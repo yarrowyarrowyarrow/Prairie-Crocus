@@ -126,6 +126,12 @@
             { label: '🌳 Make deciduous', action: function() {
                 if (group._pdExisting)
                   _setExistingFoliage(group._pdExisting, 'deciduous'); } },
+            // What it is and how tall (V3.81, F276: src/tree_details.py).
+            { label: '📝 Tree details…', action: function() {
+                var st = group._pdExisting;
+                if (st && bridge && bridge.onExistingTreeDetails)
+                  bridge.onExistingTreeDetails(st.id, st.structId, st.lat,
+                                               st.lng); } },
             'sep',
             { label: '🗑 Remove tree', action: _remove },
           ]);

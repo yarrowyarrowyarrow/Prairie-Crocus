@@ -315,6 +315,9 @@ class MapEventRouter:
         # only meaningful on trees, absent on legacy marks.
         if etype == "existing_tree" and foliage:
             props["tree_foliage"] = foliage
+        species = getattr(self._main, "_existing_feature_species", None)
+        if etype == "existing_tree" and species:            # V3.81, F276
+            props["tree_species"] = species
         self._main._project["features"].append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
@@ -1217,13 +1220,17 @@ class MapEventRouter:
         # (and only records when the overlay actually turns ON).
         self._main._persistence.begin_shade_undo()
         self._main.statusBar().showMessage("Computing shade…")
+        # The design's plants at the 3D's year (V3.81, F293, the owner's D6).
+        from src.follow_design import shade_plants_year
+        year = shade_plants_year(self._main)[0]
         if _HAVE_SHAPELY:
             from src.shade import ShadowPolygonWorker
-            self._run_worker(
-                ShadowPolygonWorker(self._main._project, boundary, sc, when),
+            self._run_worker(ShadowPolygonWorker(
+                self._main._project, boundary, sc, when, plants_year=year),
                 self._on_shadow_polygons_ready, "shade")
         else:
-            self._run_worker(ShadeWorker(self._main._project, boundary, sc, when),
+            self._run_worker(ShadeWorker(self._main._project, boundary, sc,
+                                         when, plants_year=year),
                              self._on_shade_ready, "shade")
 
     def _on_shadow_polygons_ready(self, payload):
@@ -1311,8 +1318,11 @@ class MapEventRouter:
             return
 
         self._main.analysis_panel.set_shade_zone_status("Classifying planting zones…")
-        self._run_worker(ShadeZoneWorker(self._main._project, boundary, sc),
-                         self._on_shade_zones_ready, "shade_zone")
+        from src.follow_design import shade_plants_year
+        self._run_worker(ShadeZoneWorker(
+            self._main._project, boundary, sc,
+            plants_year=shade_plants_year(self._main)[0]),
+            self._on_shade_zones_ready, "shade_zone")
 
     def _on_shade_zones_ready(self, rows):
         if not rows:

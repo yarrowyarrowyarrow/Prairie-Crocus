@@ -7,7 +7,8 @@ each split across two to five of them. The owner answered it page by page
 (docs/SURFACE_AUDIT.md, the Decision column), and this is the shape that
 follows:
 
-    Site       Site Info · Slope · Sun & Shade · Wind · Features · Notes
+    Site       Site Info · Slope · Sun & Shade · Wind · Notes (Features went
+               to Placement › Yard › Already here in V3.81)
     Placement  Plants · Communities · Structures
     Design     Overview · Through the year · Planted · Habitat · Over time
                · Water

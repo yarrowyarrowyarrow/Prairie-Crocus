@@ -903,6 +903,8 @@ def open_3d_view(main, view: str = "") -> Scene3DWindow:
     if win is None:
         win = Scene3DWindow(main)
         main._scene3d_window = win
+        from src import follow_design        # the map's shade year (V3.81)
+        follow_design.watch_3d_year(main, win)
     win.show()
     win.raise_()
     win.activateWindow()

@@ -50,18 +50,29 @@ class ThePaletteTable(unittest.TestCase):
     def test_every_kind_is_under_one_heading(self):
         listed = [k for _h, keys in Y.PALETTE for k in keys]
         self.assertEqual(len(listed), len(set(listed)))
-        self.assertEqual(sorted(listed), sorted(k.key for k in Y.KINDS))
-        # V3.75: the lawn's conversion stages are their own group.
+        kinds = [k for k in listed if k not in Y.ACTIONS]
+        self.assertEqual(sorted(kinds), sorted(k.key for k in Y.KINDS))
+        self.assertFalse(set(Y.ACTIONS) & set(Y.BY_KEY))
+        # V3.75: the lawn's conversion stages are their own group. V3.81
+        # (F278, the owner's D4): what is already here comes first.
         self.assertEqual([h for h, _k in Y.PALETTE],
-                         ["Beds and ground", "Lawn conversion", "Water",
-                          "For wildlife", "Fences and hedges", "Buildings",
-                          "Around the yard"])
+                         ["Already here", "Beds and ground", "Lawn conversion",
+                          "Water", "For wildlife", "Around the yard"])
+
+    def test_already_here_holds_what_site_features_did(self):
+        """V3.81, F278: Scan this area, a building, a tree, a hedge, a fence
+        and a wall, the owner's list in V3.77, and a door, on a wall."""
+        self.assertEqual(dict(Y.PALETTE)[Y.ALREADY_HERE],
+                         ("scan", "building", "existing_tree", "hedge",
+                          "fence", "wall", "door"))
+        for key in Y.ACTIONS:
+            self.assertTrue(Y.icon_of(key), key)
 
     def test_a_hedge_is_one_already_growing(self):
         """V3.75, the owner: the living fence and the windbreak planted rows,
         which the Plants tab's Row does; a hedge is one already there."""
-        self.assertEqual(dict(Y.PALETTE)["Fences and hedges"],
-                         ("fence", "wall", "hedge"))
+        for key in ("fence", "wall", "hedge"):
+            self.assertIn(key, dict(Y.PALETTE)[Y.ALREADY_HERE])
         self.assertNotIn("living_fence", Y.BY_KEY)
         self.assertNotIn("windbreak", Y.BY_KEY)
         self.assertEqual([v for v, _w in Y.HEDGE_KINDS],
@@ -141,6 +152,60 @@ class TheYardTab(unittest.TestCase):
         return [head.child(i).data(0, Qt.ItemDataRole.UserRole)
                 for head in self.p.groups() for i in range(head.childCount())]
 
+    def test_scan_this_area_runs_the_scan_and_shows_its_settings(self):
+        """V3.81, F278: Site › Features' scan, under Already here."""
+        from PyQt6.QtWidgets import QLabel
+        extras = QLabel("status")
+        self.p.set_scan_extras(extras)
+        self.assertTrue(extras.isHidden())
+        scans = []
+        self.p.scan_requested.connect(lambda: scans.append(1))
+        self.assertTrue(self.p.choose("scan"))
+        self.assertIsNone(self.p.kind())
+        self.assertFalse(extras.isHidden())
+        self.assertEqual(self.p._verb.text(), "Scan this area")
+        self.p._on_verb()
+        self.assertEqual(scans, [1])
+        self.assertFalse(self.p.is_placing())
+        self.p.choose("pond")
+        self.assertTrue(extras.isHidden())
+
+    def test_a_tree_already_here_is_placed_with_its_kind(self):
+        """V3.81: Mark tree, with what it is (src/existing_trees.py)."""
+        from unittest import mock
+        trees = [("Picea glauca", "White Spruce", "evergreen")]
+        with mock.patch("src.existing_trees.catalogue_trees",
+                        return_value=trees):
+            self.assertTrue(self.p.choose("existing_tree"))
+            form = self.p._tree_form
+            form.what.setCurrentIndex(form.what.findData("Picea glauca"))
+            form.height.setValue(15.0)
+            self.p._inputs["crown_m"].setValue(5.0)
+            self.p._on_verb()
+        kind, sd = self.sent[-1]
+        self.assertEqual(kind, "object")
+        self.assertEqual(sd["id"], "existing_tree")
+        self.assertEqual((sd["height_m"], sd["size_m"]), (15.0, 5.0))
+        self.assertEqual(sd["tree_species"], "Picea glauca")
+        self.assertEqual(sd["tree_foliage"], "evergreen")
+        self.assertEqual(sd["name"], "White Spruce")
+        self.assertTrue(self.p.is_placing())
+
+    def test_a_tree_s_outline_only_with_advanced_tools(self):
+        self.p.choose("existing_tree")
+        self.assertNotIn("tree_place", self.p._inputs)
+        self.p.set_advanced_tools(True)
+        self.p.choose("existing_tree")
+        place = self.p._inputs["tree_place"]
+        place.setCurrentIndex(place.findData("outline"))
+        self.p._tree_form.what.setCurrentIndex(
+            self.p._tree_form.what.findData("broadleaf"))
+        self.p._on_verb()
+        kind, cfg = self.sent[-1]
+        self.assertEqual(kind, "area")
+        self.assertEqual(cfg["shape_type"], "Tree canopy")
+        self.assertEqual(cfg["tree_foliage"], "deciduous")
+
     def test_seven_groups_closed_that_cannot_be_chosen(self):
         """V3.75, the owner: "a bit messy ... some collapsing groupings"."""
         heads = self.p.groups()
@@ -149,11 +214,12 @@ class TheYardTab(unittest.TestCase):
         for h, (_words, keys) in zip(heads, Y.PALETTE):
             self.assertFalse(h.isExpanded())
             self.assertFalse(h.flags() & Qt.ItemFlag.ItemIsSelectable)
-            shown = [k for k in keys if not Y.BY_KEY[k].advanced]
+            shown = [k for k in keys
+                     if k in Y.ACTIONS or not Y.BY_KEY[k].advanced]
             self.assertTrue(h.text(0).endswith(f"({len(shown)})"), h.text(0))
 
     def test_a_click_opens_a_group_and_choosing_a_kind_opens_its_own(self):
-        head = self.p.groups()[2]                       # Water
+        head = self.p.groups()[3]                       # Water
         self.p._on_clicked(head)
         self.assertTrue(head.isExpanded())
         self.p._on_clicked(head)
@@ -199,14 +265,15 @@ class TheYardTab(unittest.TestCase):
         self.p.set_advanced_tools(True)
         rows = [head.child(i) for head in self.p.groups()
                 for i in range(head.childCount())]
-        self.assertEqual(len(rows), len(Y.KINDS))
+        self.assertEqual(len(rows), len(Y.KINDS) + len(Y.ACTIONS))
         for item in rows:
             key = item.data(0, Qt.ItemDataRole.UserRole)
-            kind = Y.BY_KEY[key]
+            words = (Y.ACTIONS[key][0] if key in Y.ACTIONS
+                     else Y.BY_KEY[key].words)
             self.assertTrue(Y.icon_of(key), key)
-            self.assertEqual(item.text(0), f"{Y.icon_of(key)}  {kind.words}")
+            self.assertEqual(item.text(0), f"{Y.icon_of(key)}  {words}")
             self.assertEqual(item.data(0, Qt.ItemDataRole.AccessibleTextRole),
-                             kind.words)
+                             words)
 
     def test_an_objects_emoji_is_its_map_markers(self):
         from src.db.structures import get_structure
@@ -426,7 +493,8 @@ class WhatTheMapHandlersStore(unittest.TestCase):
         self.assertGreater(props["canopy_radius_m"], 0)
 
     def test_an_area_from_site_features_is_not_given_a_kind(self):
-        """Site › Features' building outline arms the same tool."""
+        """An outline armed with no kind (as Site › Features' Draw building
+        did until V3.81) is stored as before."""
         from src.controllers.map_events import MapEventRouter
         from src.controllers.mode import ModeController
         main = self._main()

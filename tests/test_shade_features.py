@@ -129,7 +129,7 @@ class TheSwitch(unittest.TestCase):
         self.assertTrue(line.endswith("1 switched off below."))
         line, have = sun_shade.caster_summary(0, 0, off=2)
         self.assertFalse(have)
-        self.assertIn("Nothing is casting shade", line)
+        self.assertIn("Nothing already here is casting shade", line)
 
     def test_the_shade_leaves_it_out_and_keeps_the_plants(self):
         project = _project(_building(*_EAST), _tree(*_NW))
@@ -144,7 +144,8 @@ class TheSwitch(unittest.TestCase):
         from unittest import mock
         with mock.patch("src.db.plants.get_plant",
                         return_value={"mature_height_meters": 8,
-                                      "mature_canopy_m": 4}):
+                                      "mature_canopy_m": 4,
+                                      "plant_type": "tree"}):
             self.assertEqual(len(shade.casters_from_project(project)), 1)
 
     @unittest.skipUnless(shade._HAVE_SHAPELY, "shapely not installed")

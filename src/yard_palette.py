@@ -46,6 +46,11 @@ LIST_STYLE = (
     "{ background: #2e6a36; color: #f1f8e9; }")
 
 
+#: A tree marked by hand starts at these (m): a usual yard tree, the person's
+#: to change (Site › Features' Mark tree began at 6 m across).
+TREE_HEIGHT_M = 8.0
+TREE_CROWN_M = 6.0
+
 #: The map's mode each verb arms (``mode.py``): what the map reports back while
 #: it is placing a kind chosen here.
 ARMS = {yk.OBJECT: "structure", yk.AREA: "shape", yk.LINE: "hedgerow"}
@@ -65,6 +70,7 @@ class YardPalette(QWidget):
     draw_area_requested = pyqtSignal(dict)      # the map's shape tool
     draw_line_requested = pyqtSignal(dict)      # the map's line tool
     place_object_requested = pyqtSignal(dict)   # a structure definition
+    scan_requested = pyqtSignal()               # Already here › Scan (V3.81)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -72,6 +78,7 @@ class YardPalette(QWidget):
         # The map's mode this list armed, while the map is still in it (F294).
         self._armed_mode = None
         self._inputs: dict = {}
+        self._tree_form = None
         self._shape: dict = {}
         self._place = "outline"         # kept from one area to the next
         self._colours = {}
@@ -112,6 +119,13 @@ class YardPalette(QWidget):
         box.addWidget(self._name)
         box.addWidget(self._about)
         box.addWidget(self._form_box)
+        # Under Scan this area (V3.81): its status line and, with Advanced
+        # tools on, the imports and settings that were Site › Features'
+        # (``set_scan_extras``).
+        self._scan_extras = None
+        self._scan_box = QVBoxLayout()
+        self._scan_box.setContentsMargins(0, 0, 0, 0)
+        box.addLayout(self._scan_box)
         self._detail.setVisible(False)
         root.addWidget(self._detail)
 
@@ -134,11 +148,12 @@ class YardPalette(QWidget):
         """The kinds under their headings, each heading a group that opens
         and closes and cannot itself be chosen. All closed at first; a kind
         chosen before a refill is chosen again, its group open."""
-        current = self.kind()
+        current = self.row_key()
         self._list.clear()
         for heading, keys in yk.PALETTE:
-            kinds = [yk.BY_KEY[k] for k in keys
-                     if self._advanced or not yk.BY_KEY[k].advanced]
+            kinds = [yk.BY_KEY.get(k, k) for k in keys
+                     if k in yk.ACTIONS or self._advanced
+                     or not yk.BY_KEY[k].advanced]
             if not kinds:
                 continue
             head = QTreeWidgetItem([f"{heading} ({len(kinds)})"])
@@ -150,14 +165,22 @@ class YardPalette(QWidget):
             head.setForeground(0, QColor("#a5d6a7"))
             self._list.addTopLevelItem(head)
             for k in kinds:
+                if isinstance(k, str):                  # an action (V3.81)
+                    words, about = yk.ACTIONS[k]
+                    item = QTreeWidgetItem([f"{yk.icon_of(k)}  {words}"])
+                    item.setData(0, Qt.ItemDataRole.UserRole, k)
+                    item.setData(0, Qt.ItemDataRole.AccessibleTextRole, words)
+                    item.setToolTip(0, about)
+                    head.addChild(item)
+                    continue
                 item = QTreeWidgetItem([self._words(k)])
                 item.setData(0, Qt.ItemDataRole.UserRole, k.key)
                 # The name alone to a screen reader, not "Frog Pond".
                 item.setData(0, Qt.ItemDataRole.AccessibleTextRole, k.words)
                 item.setToolTip(0, self._about_of(k))
                 head.addChild(item)
-        if current is not None:
-            self.choose(current.key)
+        if current:
+            self.choose(current)
 
     def groups(self) -> list:
         """The group rows, in order."""
@@ -185,15 +208,38 @@ class YardPalette(QWidget):
         return _object_def(kind).get("description", "") \
             if kind.verb == yk.OBJECT else ""
 
-    def kind(self):
-        """The chosen :class:`yard_kinds.Kind`, or ``None``."""
+    def row_key(self) -> str:
+        """The chosen row's key: a kind's, or an action's (``yard_kinds.
+        ACTIONS``), or ""."""
         item = self._list.currentItem()
-        key = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        return (item.data(0, Qt.ItemDataRole.UserRole) if item else "") or ""
+
+    def kind(self):
+        """The chosen :class:`yard_kinds.Kind`, or ``None`` (an action is not
+        a kind)."""
+        key = self.row_key()
         return yk.BY_KEY.get(key) if key else None
 
+    def open_group(self, heading: str) -> bool:
+        """Open a group by its heading and show its first row (Sun & Shade's
+        link opens *Already here*, V3.81)."""
+        for head in self.groups():
+            if head.data(0, Qt.ItemDataRole.AccessibleTextRole) == heading:
+                head.setExpanded(True)
+                self._list.scrollToItem(head)
+                return True
+        return False
+
+    def set_scan_extras(self, widget) -> None:
+        """Hold the scan's status line and its advanced imports and settings
+        (``SitePanel.already_here_extras``), shown under Scan this area."""
+        self._scan_extras = widget
+        self._scan_box.addWidget(widget)
+        widget.setVisible(self.row_key() == "scan")
+
     def choose(self, key: str) -> bool:
-        """Choose a kind by its key (the Overview's buttons do), opening its
-        group. Returns whether it is listed."""
+        """Choose a kind or an action by its key (the Overview's buttons do),
+        opening its group. Returns whether it is listed."""
         for head in self.groups():
             for i in range(head.childCount()):
                 item = head.child(i)
@@ -214,11 +260,18 @@ class YardPalette(QWidget):
 
     def _on_chosen(self, *_):
         kind = self.kind()
+        key = self.row_key()
         while self._form.rowCount():
             self._form.removeRow(0)
         self._inputs = {}
-        self._detail.setVisible(kind is not None)
-        self._verb.setEnabled(kind is not None)
+        self._tree_form = None
+        if self._scan_extras is not None:
+            self._scan_extras.setVisible(key == "scan")
+        self._detail.setVisible(bool(key))
+        self._verb.setEnabled(bool(key))
+        if key in yk.ACTIONS:
+            self._on_action(key)
+            return
         if kind is None:
             return
         self._name.setText(self._words(kind))
@@ -242,6 +295,65 @@ class YardPalette(QWidget):
         # one: the owner's fire pit came down as the object chosen before it.
         if self._armed_mode is not None:
             self._on_verb()
+
+    def _on_action(self, key: str) -> None:
+        """Scan this area or Tree, under *Already here* (V3.81, F278)."""
+        words, about = yk.ACTIONS[key]
+        self._name.setText(f"{yk.icon_of(key)}  {words}")
+        self._name.setAccessibleName(words)
+        self._about.setText(about)
+        self._shape = {}
+        if key == "scan":
+            self._verb.setText(words)
+            self._verb.setAccessibleName(words)
+            return
+        self._verb.setText(yk.VERB_WORDS[yk.OBJECT])
+        self._verb.setAccessibleName(f"{yk.VERB_WORDS[yk.OBJECT]}: Tree")
+        from src.tree_details import TreeDetailsForm
+        form = TreeDetailsForm(self._form_box)
+        form.show_tree({"height_m": TREE_HEIGHT_M})
+        self._tree_form = form
+        self._form.addRow(form)
+        crown = self._metres("Crown across", TREE_CROWN_M)
+        crown.setRange(1.0, 30.0)
+        self._inputs["crown_m"] = crown
+        self._form.addRow("Crown across:", crown)
+        if self._advanced:
+            # Its outline traced, as Site › Features' Draw tree canopy did.
+            place = QComboBox()
+            place.addItem("A circle the crown's size", "circle")
+            place.addItem("Its outline, traced", "outline")
+            place.setAccessibleName("Place it as")
+            self._inputs["tree_place"] = place
+            self._form.addRow("Place it as:", place)
+        if self._armed_mode is not None:
+            self._on_verb()
+
+    def _tree_payload(self) -> tuple:
+        """``(signal, payload)`` for the Tree row: a circle the crown's size
+        placed as an existing tree, or its outline drawn as a tree canopy."""
+        from src import existing_trees
+        from src.db.structures import (EXISTING_TREE_ID, TREE_OUTLINE_SHAPE,
+                                       existing_feature_def)
+        props: dict = {}
+        choice, height = self._tree_form.answer()
+        existing_trees.apply_choice(props, choice, height_m=height)
+        fol = props.get("tree_foliage", "")
+        place = self._inputs.get("tree_place")
+        if place is not None and place.currentData() == "outline":
+            return self.draw_area_requested, {
+                "shape_type": TREE_OUTLINE_SHAPE,
+                "label": props.get("label") or existing_trees.PLAIN_LABEL,
+                "fill_color": "#44cc00", "stroke_color": "#2e7d32",
+                "fill_opacity": 0.3, "dash_array": "",
+                "height_m": height, "tree_foliage": fol}
+        sd = existing_feature_def(EXISTING_TREE_ID,
+                                  size_m=self._inputs["crown_m"].value(),
+                                  height_m=height, foliage=fol)
+        sd["name"] = props.get("label") or existing_trees.PLAIN_LABEL
+        if props.get("tree_species"):
+            sd["tree_species"] = props["tree_species"]
+        return self.place_object_requested, sd
 
     def _add_option(self, kind, opt) -> None:
         if opt.choices:
@@ -414,6 +526,17 @@ class YardPalette(QWidget):
         return out
 
     def _on_verb(self) -> None:
+        key = self.row_key()
+        if key == "scan":
+            self._armed_mode = None
+            self.scan_requested.emit()
+            return
+        if key == "existing_tree" and self._tree_form is not None:
+            signal, payload = self._tree_payload()
+            self._armed_mode = ("shape" if signal is self.draw_area_requested
+                                else "structure")
+            signal.emit(payload)
+            return
         kind = self.kind()
         if kind is None:
             return

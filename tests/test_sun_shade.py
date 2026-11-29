@@ -182,7 +182,7 @@ class TestCasterInventory(unittest.TestCase):
         from src import sun_shade
         text, have = sun_shade.caster_summary(0, 0)
         self.assertFalse(have)
-        self.assertIn("No existing features", text)
+        self.assertIn("Nothing already here yet", text)
 
     def test_the_line_is_singular_when_there_is_one(self):
         from src import sun_shade
@@ -193,12 +193,28 @@ class TestCasterInventory(unittest.TestCase):
         self.assertNotIn("1 trees", text)
 
     def test_the_two_surfaces_point_at_the_right_place(self):
-        """Same formatter, different signpost — Site says 'here', Analysis
-        sends you to Site."""
+        """Same formatter, different signpost: the scan's line points at the
+        list above it, Sun & Shade at the Yard tab's Already here (V3.81)."""
         from src import sun_shade
-        self.assertIn("this tab", sun_shade.caster_summary(0, 0, "this tab")[0])
-        self.assertIn("Site → Features",
-                      sun_shade.caster_summary(0, 0, "Site → Features")[0])
+        self.assertIn("the list above",
+                      sun_shade.caster_summary(0, 0, "the list above")[0])
+        self.assertIn("the Yard tab's Already here",
+                      sun_shade.caster_summary(0, 0)[0])
+        self.assertNotIn("Features", sun_shade.caster_summary(0, 0)[0])
+
+    def test_the_first_line_links_to_already_here(self):
+        from src import sun_shade
+        html = sun_shade.caster_line_html("Shade from 1 building & 2 trees.",
+                                          "#a5d6a7")
+        self.assertIn('href="already-here"', html)
+        self.assertIn("&amp;", html)
+
+    def test_the_plants_year_is_said(self):
+        from src import sun_shade
+        line, _ = sun_shade.caster_summary(
+            1, 0, plants="your plants as they are in the fifth summer")
+        self.assertIn("already here, and your plants as they are in the fifth "
+                      "summer.", line)
 
 
 class TestDefaultAnchor(unittest.TestCase):
@@ -392,7 +408,9 @@ class TestMergedPanel(unittest.TestCase):
     def test_the_caster_line_tracks_the_project(self):
         panel = self._panel()
         panel.update_caster_summary({"features": []})
-        self.assertIn("No existing features", panel._caster_summary.text())
+        self.assertIn("Nothing already here yet", panel._caster_summary.text())
+        # The first line on the page, with its link to Already here (V3.81).
+        self.assertIn('href="already-here"', panel._caster_summary.text())
         panel.update_caster_summary(
             {"features": [{"properties": {"element_type": "existing_tree"}}]})
         self.assertIn("1 tree", panel._caster_summary.text())

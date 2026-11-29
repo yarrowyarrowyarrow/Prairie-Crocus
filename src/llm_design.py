@@ -3801,7 +3801,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
 
     if setting == "back":
         _seat_structures(project, BACK_YARD_STRUCTURES, boundary, keepout,
-                         fills)
+                         fills, existing_features)
         keepout = keepout + keepout_areas(project.as_dict())
 
     # The deterministic critic runs offline too (V1.62): score the placed
@@ -3840,11 +3840,16 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
 BACK_YARD_STRUCTURES = ("brush_pile", "bee_hotel")
 
 
-def _seat_structures(project, ids, boundary, keepout, fills) -> int:
+def _seat_structures(project, ids, boundary, keepout, fills,
+                     existing_features=None) -> int:
     """Seat a back yard's structures (PY-7) where the plan is most open: the
     1 m cell farthest from any plant or structure, inside the planting ground
     and clear of keep-out. The main pass's anchors are spent by then, which is
-    why the structure loop there placed nothing. Returns how many."""
+    why the structure loop there placed nothing. Returns how many.
+
+    The plants already in the design count as taken too (V3.81): a bee hotel
+    had been seated 0.35 m from a plant an earlier plan put there, which it
+    shades once objects cast (F293)."""
     from src.exclusion import is_clear
     from src.geometry import point_in_ring
     cells = [c for c in positions_in_boundary(boundary, 10_000, None, 1.0)
@@ -3852,6 +3857,12 @@ def _seat_structures(project, ids, boundary, keepout, fills) -> int:
              and (not fills or any(point_in_ring(c[0], c[1], r)
                                    for r in fills))]
     taken = [(p["lat"], p["lng"]) for p in project.placed_plants]
+    for f in existing_features or ():
+        if (f.get("properties") or {}).get("element_type") == "plant":
+            lng, lat = ((f.get("geometry") or {}).get("coordinates")
+                        or (None, None))[:2]
+            if lat is not None:
+                taken.append((lat, lng))
     n = 0
     for sid in ids:
         if not cells:

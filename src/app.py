@@ -50,6 +50,7 @@ from src.controllers.generation import GenerationController
 from src.controllers.area_fill_controller import AreaFillController
 from src.project_store import ProjectStore
 from src import accessible_names, data_sources_flow, feedback_flow, keyboard_help, tree_edit_flow
+from src import tree_details
 from src import indicator_style, target_size
 from src import month_tasks, onboarding_flow, start_flow
 from src.yard_overview import bed_area_m2
@@ -793,6 +794,8 @@ class MainWindow(QMainWindow):
             lambda *a: tree_edit_flow.on_existing_feature_resized(self, *a))
         b.existing_feature_foliage.connect(
             lambda *a: tree_edit_flow.on_existing_feature_foliage(self, *a))
+        b.existing_tree_details.connect(                # V3.81, F276
+            lambda *a: tree_details.open_for(self, *a))
         b.structure_turned.connect(                     # V3.72: an object turned
             lambda *a: tree_edit_flow.on_structure_turned(self, *a))
         b.hedgerow_complete.connect(self._on_hedgerow_complete)
@@ -850,9 +853,12 @@ class MainWindow(QMainWindow):
         from src import tree_detect_flow
         self.site_panel.tree_detect_requested.connect(
             lambda: tree_detect_flow.detect_trees_for_site(self))
+        # Placement › Yard › Already here › Scan this area (V3.81, F278; Site ›
+        # Features until then), with the scan's status and settings under it.
         from src import features_scan_flow
-        self.site_panel.features_scan_requested.connect(
+        self.yard_palette.scan_requested.connect(
             lambda: features_scan_flow.scan_area(self))
+        self.yard_palette.set_scan_extras(self.site_panel.already_here_extras)
         # Sun & Shade › Existing features: which of them cast (V3.37).
         from src import shade_features_flow
         shade_features_flow.wire(self)
@@ -862,11 +868,6 @@ class MainWindow(QMainWindow):
             self._map_events._on_download_buildings_requested)
         self.site_panel.footprint_import_requested.connect(
             self._on_footprint_import_requested)
-        # Shade sub-tab: mark/draw existing trees & buildings (relocated from
-        # the Structures panel) — reuse the structure/shape placement pipeline.
-        self.site_panel.place_structure_requested.connect(
-            self._enter_structure_mode)
-        self.site_panel.place_shape_requested.connect(self._enter_shape_mode)
         # Satellite imagery alignment nudge → shift the basemap tiles (cosmetic).
         self.site_panel.satellite_offset_changed.connect(
             self.map_widget.set_satellite_offset)

@@ -64,6 +64,44 @@ def bearing_of(props: dict) -> float:
         return MAP_BEARING_DEG
 
 
+_MODELS: Optional[dict] = None
+
+
+def model_specs() -> dict:
+    """Each structure model's authored size (``html/assets/models/
+    manifest.json``'s ``structures``): ``height_m``, ``size_m`` and how it
+    scales. Read once; ``{}`` when the file cannot be read."""
+    global _MODELS
+    if _MODELS is None:
+        try:
+            import json
+            from src.resources import resource_path
+            with open(resource_path("html", "assets", "models",
+                                    "manifest.json"), encoding="utf-8") as fh:
+                _MODELS = dict(json.load(fh).get("structures") or {})
+        except (OSError, ValueError):
+            _MODELS = {}
+    return _MODELS
+
+
+def drawn_height(props: dict) -> float:
+    """How tall the 3D draws a placed structure, metres (V3.81, F293): its
+    model's authored height, scaled with its size for a model that scales
+    uniformly (``glbStructure`` in ``html/scene3d/09-models.js``). The shade
+    map casts at this height, so the map and the 3D cannot disagree; until
+    V3.81 an object cast nothing. 0 for one with no model."""
+    sd = _definition(props)
+    spec = model_specs().get(sd.get("id", ""))
+    if not spec:
+        return 0.0
+    h = float(spec.get("height_m") or 0.0)
+    if spec.get("scale_mode") == "uniform" and spec.get("size_m"):
+        size = float(sd.get("size_m") or (props or {}).get("size_m")
+                     or spec["size_m"])
+        h *= max(0.05, size / float(spec["size_m"]))
+    return round(h, 3)
+
+
 def footprint(props: dict) -> dict:
     """What the 2D map draws for a structure: ``{"shape", "size_m",
     "width_m", "bearing_deg"}``, by ``placeStructureOnMap``'s rules (size

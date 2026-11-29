@@ -20,7 +20,7 @@ and these windows follow by the same rule:
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import QEvent, QObject, QTimer
 
 #: After the last edit, before a rebuild. The 3D scene walks every feature and
 #: re-instances every mesh, so this is longer than split view's 220 ms; a drag
@@ -131,5 +131,55 @@ def _refresh_shade(main) -> None:
             main._shade_follow_timer.start()
             return
         main._map_events._refresh_shade_if_active()
+    except Exception:                                      # noqa: BLE001
+        pass
+
+
+# ── The year the map's shade counts the design's plants at (V3.81, F293) ─────
+
+def shade_plants_year(main) -> tuple:
+    """``(year, from_3d)``: the year the map's shade sizes the design's trees
+    and shrubs at, the owner's D6 (V3.77): the 3D window's year while it is
+    open, else the fifth summer the window opens on. 0 is fully grown."""
+    win = getattr(main, "_scene3d_window", None)
+    try:
+        if win is not None and win.isVisible():
+            return int(win._year.value()), True
+    except (RuntimeError, AttributeError):
+        pass
+    from src.scene3d_stops import OPENING
+    return int(OPENING["year"]), False
+
+
+def watch_3d_year(main, win) -> None:
+    """Called once when the 3D window is made: its year moving, and the
+    window closing, change what the map's shade counts."""
+    win._year.valueChanged.connect(lambda _y, m=main: plants_year_moved(m))
+    win.installEventFilter(_Closed(main, win))
+
+
+class _Closed(QObject):
+    """The 3D window hidden or closed: the shade goes back to the fifth
+    summer."""
+
+    def __init__(self, main, parent):
+        super().__init__(parent)
+        self._main = main
+
+    def eventFilter(self, obj, event):                     # noqa: N802
+        if event.type() in (QEvent.Type.Hide, QEvent.Type.Show):
+            plants_year_moved(self._main)
+        return False
+
+
+def plants_year_moved(main) -> None:
+    """Sun & Shade's first line says the year, and a shade on the map
+    follows it once the slider stops."""
+    try:
+        panel = getattr(main, "analysis_panel", None)
+        if panel is not None and hasattr(panel, "set_plants_year"):
+            panel.set_plants_year(*shade_plants_year(main))
+            panel.update_caster_summary(getattr(main, "_project", None))
+        _follow_shade(main)
     except Exception:                                      # noqa: BLE001
         pass

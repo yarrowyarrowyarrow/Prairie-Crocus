@@ -191,27 +191,43 @@ def switched_off(project_dict: dict | None) -> int:
                and shade_is_off(f.get("properties") or {}))
 
 
+#: Where what is already here is added (V3.81, F278), as Sun & Shade's link
+#: says it.
+YARD_LINK_WORDS = "the Yard tab's Already here"
+
+
 def caster_summary(buildings: int, trees: int,
-                   where: str = "the Site tab",
-                   off: int = 0, off_where: str = "in Sun & Shade"
-                   ) -> tuple[str, bool]:
+                   where: str = YARD_LINK_WORDS,
+                   off: int = 0, off_where: str = "in Sun & Shade",
+                   plants: str = "") -> tuple[str, bool]:
     """``(line, have_any)`` for the inventory shown before the shade is drawn.
 
     Told *before* the click, because a shade map cast by nothing looks the same
     as a shade map cast by a site with no shade. ``off`` is how many were
     switched off in Sun & Shade (``off_where``: "below" on that page), said so
-    a smaller count is not a mystery.
+    a smaller count is not a mystery. ``plants`` says which year the design's
+    own plants are counted at (V3.81, F293: ``shade.plants_year_words``).
     """
     note = (f" {off} switched off {off_where}." if off else "")
+    with_plants = f", and {plants}" if plants else ""
     if not buildings and not trees:
         if off:
-            return (f"Nothing is casting shade:{note}", False)
-        return (f"No existing features yet — import or draw them on "
-                f"{where} so the shade is real.", False)
-    return (f"Casting shade: {buildings} building"
-            f"{'s' if buildings != 1 else ''} · {trees} tree"
-            f"{'s' if trees != 1 else ''} (+ your placed plants, "
-            f"automatically).{note}", True)
+            return (f"Nothing already here is casting shade:{note}", False)
+        return (f"Nothing already here yet: scan this area or add the "
+                f"buildings and trees on {where}, so the shade is real.",
+                False)
+    return (f"Shade from {buildings} building"
+            f"{'s' if buildings != 1 else ''} and {trees} tree"
+            f"{'s' if trees != 1 else ''} already here{with_plants}.{note}",
+            True)
+
+
+def caster_line_html(text: str, colour: str) -> str:
+    """Sun & Shade's first line with its link to *Already here* (V3.81)."""
+    import html
+    return (f'<span style="color:{colour}">{html.escape(text)}</span> '
+            '<a href="already-here" style="color:#81d4fa">Add what is '
+            'missing on the Yard tab</a>')
 
 
 # ── The list Sun & Shade › Existing features shows (V3.37) ───────────────────
@@ -225,6 +241,10 @@ def describe_feature(feature: dict) -> str:
     height = float(props.get("height_m") or 0)
     bits = [label]
     if tree:
+        # Conifer, broadleaf, or not known (V3.81): what the shade counts.
+        if not props.get("tree_species"):
+            from src.existing_trees import foliage_words
+            bits.append(foliage_words(props))
         bits.append(f"crown {2 * float(props.get('canopy_radius_m') or 0):.0f} m")
     if height:
         bits.append(f"{height:.0f} m tall")

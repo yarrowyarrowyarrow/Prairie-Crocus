@@ -61,6 +61,8 @@ SIMPLE_MODULES = (
     "scene_season.py", "scene_timeline.py",
     # V3.55 (F270): Design › Through the year is in the simple app.
     "food_page.py", "through_the_year.py",
+    # V3.81 (F276, F278): a tree already here, said on the Yard tab.
+    "existing_trees.py", "tree_details.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.

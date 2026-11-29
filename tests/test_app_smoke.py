@@ -1038,8 +1038,13 @@ class TestMainWindowSmoke(unittest.TestCase):
                          win._project["features"][0]["properties"])
         self.assertEqual(section.list.item(0).checkState(),
                          Qt.CheckState.Checked)
-        # Drawing by hand stays an advanced tool, here as on Site › Features.
-        self.assertEqual(section.by_hand_box.isHidden(), not self.advanced)
+        # Adding one the scan missed is in both apps since V3.81 (F278): it
+        # opens the Yard tab's Already here.
+        self.assertFalse(section.by_hand_box.isHidden())
+        section.by_hand_requested.emit()
+        self.assertTrue(win.yard_palette.groups()[0].isExpanded())
+        self.assertEqual(win.yard_palette.groups()[0].data(
+            0, Qt.ItemDataRole.AccessibleTextRole), "Already here")
 
     def test_the_side_panel_follows_the_owners_answers(self):
         from src import side_panel_layout
@@ -1048,7 +1053,7 @@ class TestMainWindowSmoke(unittest.TestCase):
                          list(side_panel_layout.TOP_TABS))
         self.assertEqual(self._labels(win.site_panel._tabs),
                          ["Site Info", "Slope", "Sun & Shade", "Wind",
-                          "Features", "Notes"])
+                          "Notes"])
         # Yard replaced Structures in V3.72 (F280, the owner's Q1).
         self.assertEqual(self._labels(win._placement_tabs),
                          ["Plants", "Communities", "Yard"])

@@ -91,7 +91,8 @@ class TestTheWords(unittest.TestCase):
         from src import features_scan_flow as scan
         tree, bldg = _tree(-113.5, 53.5), _building(-113.5, 53.5)
         self.assertEqual(scan.describe(tree),
-                         "Tree (canopy height) · crown 6 m · 11 m tall")
+                         "Tree (canopy height) · kind not known · crown 6 m · "
+                         "11 m tall")
         self.assertEqual(scan.describe(bldg), "Building (OSM) · 6 m tall")
         self.assertEqual(scan.centre(tree), (53.5, -113.5))
         lat, lng = scan.centre(bldg)
@@ -131,12 +132,23 @@ class TestTheWords(unittest.TestCase):
         self.assertIn("no buildings came", line)
 
 
+#: The catalogue's trees, as the review's form lists them (no database here).
+_TREES = [("Betula papyrifera", "Paper Birch", "deciduous"),
+          ("Picea glauca", "White Spruce", "evergreen")]
+
+
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
 class TestScanThenReview(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
         cls._app = QApplication.instance() or QApplication(["sp-scan"])
+
+    def setUp(self):
+        patcher = mock.patch("src.existing_trees.catalogue_trees",
+                             return_value=_TREES)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _apply(self, main):
         """Both sources answered: one tree, one building."""
@@ -184,6 +196,49 @@ class TestScanThenReview(unittest.TestCase):
         self.assertEqual(kinds, ["existing_tree"])
         self.assertEqual(main.checkpoints,
                          ["scan this area", "remove scanned features"])
+
+    def test_a_tree_is_said_and_saved_with_the_review(self):
+        """V3.81, F276: a tree's kind and height are answered in the review,
+        and saved with what it takes out, as one undo step."""
+        from PyQt6.QtCore import Qt
+        main = _Main()
+        review = self._apply(main)
+        rows = {review.list.item(i).text(): i
+                for i in range(review.list.count())}
+        tree_row = next(i for t, i in rows.items() if t.startswith("Tree"))
+        building_row = next(i for t, i in rows.items()
+                            if t.startswith("Building"))
+        review.list.setCurrentRow(building_row)
+        self.assertFalse(review.details.isVisibleTo(review))
+        review.list.setCurrentRow(tree_row)
+        self.assertTrue(review.details.isVisibleTo(review))
+        form = review.details
+        form.what.setCurrentIndex(form.what.findData("Betula papyrifera"))
+        form.height.setValue(14.0)
+        self.assertIn("Paper Birch", review.list.item(tree_row).text())
+        review.list.item(building_row).setCheckState(Qt.CheckState.Unchecked)
+        review.accept()
+        trees = [f["properties"] for f in main._project["features"]]
+        self.assertEqual(len(trees), 1)
+        self.assertEqual(trees[0]["tree_species"], "Betula papyrifera")
+        self.assertEqual(trees[0]["tree_foliage"], "deciduous")
+        self.assertEqual(trees[0]["height_m"], 14.0)
+        self.assertEqual(main.checkpoints,
+                         ["scan this area", "remove scanned features"])
+
+    def test_answers_are_kept_with_keep_all(self):
+        main = _Main()
+        review = self._apply(main)
+        row = next(i for i in range(review.list.count())
+                   if review.list.item(i).text().startswith("Tree"))
+        review.list.setCurrentRow(row)
+        review.details.what.setCurrentIndex(
+            review.details.what.findData("conifer"))
+        review.reject()
+        tree = next(f["properties"] for f in main._project["features"]
+                    if f["properties"]["element_type"] == "existing_tree")
+        self.assertEqual(tree["tree_foliage"], "evergreen")
+        self.assertEqual(main.checkpoints, ["scan this area", "tree details"])
 
     def test_keep_all_takes_nothing_out(self):
         from PyQt6.QtCore import Qt

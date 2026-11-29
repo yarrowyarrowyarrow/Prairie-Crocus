@@ -115,8 +115,14 @@ def on_existing_feature_foliage(main, marker_id: str, struct_id: str,
     feat = _find(main, struct_id, lat, lng)
     if feat is None or feat["properties"].get("element_type") != "existing_tree":
         return
+    from src import existing_trees
     with _checkpoint(main, "set tree foliage"):
-        feat["properties"]["tree_foliage"] = foliage
+        # A named tree of the other kind is no longer that tree (V3.81).
+        props = feat["properties"]
+        if (props.get("tree_foliage") or "") != foliage:
+            existing_trees.apply_choice(
+                props, existing_trees.CONIFER if foliage == "evergreen"
+                else existing_trees.BROADLEAF)
     main._mark_modified()
 
 

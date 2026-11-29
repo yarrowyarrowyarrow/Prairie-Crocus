@@ -438,9 +438,38 @@ def icon_of(key: str) -> str:
     return ICONS.get(key, "")
 
 
+#: Rows of the Yard list that are not kinds (V3.81, F278): what is already
+#: here is found by a scan or marked as a tree, neither of which draws a kind.
+#: ``(words, about)``; the palette gives each its own options and verb.
+ACTIONS: dict = {
+    "scan": ("Scan this area",
+             "Finds the buildings and trees already here: buildings from "
+             "OpenStreetMap, trees and how tall they are from a map of tree "
+             "heights made from satellite pictures. Then a list to untick "
+             "what is not there and to say what each tree is."),
+    "existing_tree": ("Tree",
+                      "A tree already growing here. Its shade is counted "
+                      "on the map, in the planting zones and by Plan My "
+                      "Yard, and nothing is planted in its trunk's place."),
+}
+ICONS.update({"scan": "\U0001F6F0\uFE0F", "existing_tree": "\U0001F333"})
+
+#: The group a person adds what is already there with, first (V3.81, the
+#: owner's D4 in V3.77: "all under the Yard tab"). Its sentence is said at its
+#: head on the Sun & Shade page's link.
+ALREADY_HERE = "Already here"
+ALREADY_HERE_WORDS = "Shade comes from what is already here: add it first."
+
 #: Placement › Yard (V3.72): the headings, and the kinds under each in the
-#: order shown. Every kind is under exactly one (a test holds it).
+#: order shown. Every kind is under exactly one (a test holds it), and the two
+#: ``ACTIONS`` are under *Already here*.
 PALETTE: tuple = (
+    # The buildings, trees, hedges, fences and walls already on the lot, and
+    # the scan that finds them (V3.81, F278): Site › Features until then, a
+    # tab away from the Yard and after the Sun & Shade page that needs them.
+    # A door is on a building's wall, so it is here with the building.
+    (ALREADY_HERE, ("scan", "building", "existing_tree", "hedge", "fence",
+                    "wall", "door")),
     ("Beds and ground", ("bed", "mulch", "lawn", "path", "patio", "deck")),
     # The five stages of a lawn's conversion had been half of the first
     # group (V3.75, the owner: "the list is a bit messy").
@@ -451,8 +480,6 @@ PALETTE: tuple = (
     ("For wildlife", ("native_lawn", "rock_garden", "leaf_litter",
                       "bare_ground", "brush_pile", "bee_hotel", "bee_log",
                       "snag")),
-    ("Fences and hedges", ("fence", "wall", "hedge")),
-    ("Buildings", ("building", "door")),
     ("Around the yard", ("compost_bin", "fire_pit", "custom")),
 )
 

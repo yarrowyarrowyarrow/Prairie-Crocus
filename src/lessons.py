@@ -236,8 +236,9 @@ LESSONS = (
              "Before you dig anywhere, find the buried lines. In Alberta, a "
              "free locate from Utility Safety Partners (Click Before You Dig) "
              "marks gas, power and other lines a few days before you start."),
-         "look": ("In a design, Site › Features finds the trees and buildings "
-                  "on your lot, and Scan this area adds them."),
+         "look": ("In a design, Placement › Yard › Already here finds the "
+                  "trees and buildings on your lot: Scan this area adds "
+                  "them, and you say what each tree is."),
          "sources": (),
          "readout": "already"},
     )),

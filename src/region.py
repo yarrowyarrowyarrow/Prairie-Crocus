@@ -61,7 +61,8 @@ EXAMPLE_POLYGONS = {
                          "building"),
 }
 EXAMPLE_POINTS = {
-    "existing_tree": ("label", "height_m", "canopy_radius_m", "tree_foliage"),
+    "existing_tree": ("label", "height_m", "canopy_radius_m", "tree_foliage",
+                      "tree_species"),
     "existing_building": ("label", "height_m", "canopy_radius_m"),
     "structure": ("struct_id", "name", "size_m", "bearing_deg"),
 }

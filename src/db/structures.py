@@ -398,6 +398,12 @@ EXISTING_BUILDING_ID = "existing_building"
 EXISTING_FEATURE_IDS = frozenset({EXISTING_TREE_ID, EXISTING_BUILDING_ID})
 
 
+#: The shape type a tree's traced outline is stored as: the map's controller
+#: makes it a tree caster (``caster_kind``). The Yard tab's Tree traces one
+#: with Advanced tools on (V3.81; Site › Features' Draw tree canopy before).
+TREE_OUTLINE_SHAPE = "Tree canopy"
+
+
 def existing_feature_def(feature_id: str, *, size_m: float,
                          height_m: float, foliage: str = "") -> dict:
     """Build a structure-style placement payload for an existing tree/building

@@ -244,11 +244,11 @@ def review_lot() -> dict:
     from src.onboarding import FIRST_RUN_GOALS
     from src.project import new_project
 
-    def plan(setting, mine, others):
+    def plan(setting, mine, others, before=()):
         made = generate_design_offline(
             site_config=dict(SITE, yard_setting=setting), boundary=BOUNDARY,
             goals=list(FIRST_RUN_GOALS), density="balanced", cover=0.70,
-            existing_features=SCANNED + LINES + mine + others,
+            existing_features=SCANNED + LINES + mine + others + list(before),
             setting=setting,
             street_side="south" if setting == "front" else "").as_dict()
         return [f for f in made["features"]
@@ -256,6 +256,9 @@ def review_lot() -> dict:
                 or (f.get("properties") or {}).get("element_type") == "structure"]
 
     ring = [[p[1], p[0]] for p in BOUNDARY]
+    # The back yard is planned with the front's plan in the design, as the
+    # app hands a second plan everything already there (V3.81).
+    front = plan("front", FRONT, BACK)
     project = new_project("Review lot")
     # The street side, as Plan My Yard stores the person's answer for a front
     # yard (V3.29): without it the street is only assumed, and is not drawn.
@@ -266,8 +269,8 @@ def review_lot() -> dict:
           "geometry": {"type": "Polygon", "coordinates": [ring + [ring[0]]]},
           "properties": {"element_type": "property_boundary",
                          "boundary_id": "b1"}}]
-        + SCANNED + FRONT + BACK + LINES + plan("front", FRONT, BACK)
-        + plan("back", BACK, FRONT))
+        + SCANNED + FRONT + BACK + LINES + front
+        + plan("back", BACK, FRONT, front))
     return project
 
 

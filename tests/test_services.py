@@ -76,7 +76,7 @@ class TheAppSaysWhoItIs(unittest.TestCase):
         ua = http_utils.user_agent()
         self.assertTrue(ua.startswith("PrairieCrocus/"), ua)
         self.assertIn(http_utils.APP_URL, ua)
-        for name in ("osm_features", "tree_detect", "tree_detect_chm",
+        for name in ("osm_features", "tree_detect", "canopy_tiff",
                      "soil_downloader", "llm_design", "terrain_downloader"):
             mod = __import__(f"src.{name}", fromlist=["_USER_AGENT"])
             self.assertEqual(mod._USER_AGENT, http_utils._USER_AGENT, name)

@@ -7,11 +7,13 @@ the result on the main thread: boundary/margin clipping, dedupe against
 OSM/hand-marked trees, one undo checkpoint, map refresh, honest status line.
 
 **Two detection paths, height first.** The primary method reads the free Meta/WRI
-1 m canopy-height map (``src/tree_detect_chm.py``) and runs the industry-standard
-variable-window local-maxima on real heights — robust and location-independent.
-When that's unavailable (no ``rasterio``, offline, or no coverage) it falls back
-to the RGB-from-basemap heuristic (``src/tree_detect.py``), which needs the
-satellite-alignment correction and building anchors the height path doesn't.
+1 m canopy-height map (``src/tree_detect_chm.py``, read by ``canopy_tiff`` in
+plain Python since V3.81) and runs the industry-standard variable-window
+local-maxima on real heights — robust and location-independent. When that's
+unavailable (offline, or no coverage) it falls back to the RGB-from-basemap
+heuristic (``src/tree_detect.py``), which needs the satellite-alignment
+correction and building anchors the height path doesn't, and the status line
+says why it fell back.
 
 The JPEG tile decoder lives here (not in the Qt-free core) because decoding
 needs a codec: ``QImage`` ships with the app and is documented thread-safe off
@@ -105,17 +107,25 @@ def import_tree_result(main, payload, *, boundary, margin, area_note) -> dict:
     out = tree_detect.import_detected_trees(
         res, main._project, boundary=boundary, margin_m=margin,
         offset_east_m=east, offset_north_m=north, area_note=area_note)
+    why = fallback_words((payload or {}).get("chm_unread", ""))
     if res is None:
         out["message"] = (
-            "Couldn't get tree data — the canopy-height map and the satellite "
-            "imagery were both unreachable (offline, or this build lacks the "
-            "'rasterio' package for height data). Nothing was imported; mark "
-            "trees by hand below.")
+            f"Couldn't get tree data: {why}, and the satellite photo could "
+            "not be read either. Nothing was imported; add trees by hand on "
+            "the Yard tab's Already here.")
     else:
-        out["message"] = ("Couldn't reach the canopy-height map, so read the "
-                          "satellite photo instead (less reliable). "
-                          + out["message"])
+        out["message"] = (f"{why[0].upper()}{why[1:]}, so the trees were read "
+                          "off the satellite photo instead (less reliable: "
+                          "check each one). " + out["message"])
     return out
+
+
+def fallback_words(reason: str) -> str:
+    """Why the scan read the photo and not the canopy-height map, in words
+    (V3.81: it said "couldn't reach" whatever had happened, and before V3.81
+    it was always that no installed copy could read the map at all)."""
+    from src import canopy_tiff
+    return canopy_tiff.reason_words(reason)
 
 
 def detect_trees_for_site(main) -> None:
@@ -189,9 +199,10 @@ if _HAVE_QT:
             kw = ({} if self._min_height_m is None
                   else {"min_height_m": self._min_height_m})
             try:
-                res = tree_detect_chm.detect_trees_chm(self._bbox, **kw)
+                res, why = tree_detect_chm.detect_trees_chm_why(self._bbox,
+                                                                **kw)
             except Exception:  # noqa: BLE001 — never crash the worker thread
-                res = None
+                res, why = None, "unreadable"
             if res is not None:
                 # The height map has no colour, so tag conifer/broadleaf from
                 # the satellite photo at each tree (best-effort; leaves foliage
@@ -212,4 +223,4 @@ if _HAVE_QT:
                                                _decode=_qimage_decode)
             except Exception:  # noqa: BLE001
                 res = None
-            self.done.emit({"mode": "rgb", "res": res})
+            self.done.emit({"mode": "rgb", "res": res, "chm_unread": why})

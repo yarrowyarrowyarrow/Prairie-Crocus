@@ -90,7 +90,7 @@ def _placed(project, sid, x, y):
 class TheWallObjects(unittest.TestCase):
 
     def test_in_the_table_and_the_palette(self):
-        self.assertIn("door", dict(Y.PALETTE)["Buildings"])
+        self.assertIn("door", dict(Y.PALETTE)[Y.ALREADY_HERE])
         for key in ("downspout", "spigot"):
             self.assertIn(key, dict(Y.PALETTE)["Water"])
         for sid in ("door", "downspout", "spigot"):
