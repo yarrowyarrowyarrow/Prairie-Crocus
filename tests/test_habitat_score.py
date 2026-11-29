@@ -189,7 +189,8 @@ class TestComputeHabitatScoreSeeded(unittest.TestCase):
         ]
         r = compute_habitat_score(placed, structures)
         self.assertEqual(set(r.habitat_struct_types), {"pond", "bee_hotel"})
-        self.assertAlmostEqual(r.score_structs, 2 * 2)  # 2 pts per type
+        # Each kind by what it does (F256, V3.79): a pond 4, a bee hotel 2.
+        self.assertAlmostEqual(r.score_structs, 4 + 2)
 
     def test_structure_id_fallbacks(self):
         # Structures matched by 'type' or slugified 'name', not just 'id'.
@@ -204,7 +205,7 @@ class TestComputeHabitatScoreSeeded(unittest.TestCase):
         r = compute_habitat_score([], [{"id": "pond"}])
         self.assertIsInstance(r, HabitatScore)
         self.assertEqual(r.n_species, 0)
-        self.assertAlmostEqual(r.score_structs, 2)
+        self.assertAlmostEqual(r.score_structs, 4)
 
     def test_bloom_gap_months_within_growing_season(self):
         placed = [{"plant_id": pid} for pid in self.some_ids]

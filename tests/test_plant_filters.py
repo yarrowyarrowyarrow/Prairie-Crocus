@@ -271,9 +271,10 @@ class TestTheSoilWords(unittest.TestCase):
         tip = pf.soil_tip(8.0, 105)
         self.assertIn("estimate for the area", tip)
         self.assertIn(f"{_SOIL_PH_TOLERANCE:g}", tip)
-        self.assertIn("hiding 105 plants", tip)
-        self.assertNotIn("hiding", pf.soil_tip(8.0, 0))
-        self.assertIn("hiding 1 plant ", pf.soil_tip(8.0, 1))
+        # It orders and never hides since V3.79 (F201).
+        self.assertIn("none is hidden", tip)
+        self.assertIn("105 that may not grow at it come after", tip)
+        self.assertNotIn("come after", pf.soil_tip(8.0, 0))
 
 
 def _row(name, *, sci="", ptype="wildflower", water="medium", zmin=None,

@@ -38,6 +38,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.nativity import SOURCE_FIELD as _NATIVITY_SOURCE
+from src.what_it_feeds import counted, yard_records
 
 # Relationship → how it reads on the card, from the plant's side and the
 # animal's side. Same vocabulary as the hover tooltip (01-core.js _REL_WORDS)
@@ -195,7 +196,7 @@ def _photo(row: dict) -> Optional[dict]:
 
 
 def _plant_entry(plant: dict, edges: list, only_source: list,
-                 scene_year: int, plant_3d_state=None) -> dict:
+                 scene_year: int, plant_3d_state=None, records=None) -> dict:
     """One plant's card. ``edges`` are its documented fauna rows; ``only_source``
     the names of animals this plant alone supports in the current design."""
     from src.ecological_role import ecological_role_summary   # noqa: PLC0415
@@ -231,8 +232,10 @@ def _plant_entry(plant: dict, edges: list, only_source: list,
         "mature_canopy_m": plant.get("mature_canopy_m"),
         "years_to_maturity": plant.get("years_to_maturity"),
         "timeline": _timeline(plant, scene_year, plant_3d_state),
-        # What it is food for, in sentences (V3.39): the card's first lines.
-        "does": _does(users),
+        # What it is food for, in sentences (V3.39): the card's first lines,
+        # counting the animals recorded near the scene or too thinly recorded
+        # to tell (F190, V3.79), as the Overview does.
+        "does": _does([u for u in users if counted(records, u)]),
         "users": users,
         "only_source": sorted(only_source),
         "safety": _safety_notes(plant),
@@ -543,6 +546,8 @@ def build_dossier(scene: dict, *,
     pids = sorted({int(p["plant_id"]) for p in plants})
     names = {int(p["plant_id"]): p.get("common_name") or "" for p in plants}
     year = int(scene.get("year") or 0)
+    origin = scene.get("origin") or {}
+    records = yard_records(origin.get("lat"), origin.get("lng"))
 
     try:
         rows = list(fauna_edges(pids))
@@ -573,7 +578,7 @@ def build_dossier(scene: dict, *,
         only = [r.get("common_name") or "" for r in edges
                 if len(supporters.get(r.get("id"), ())) == 1]
         plant_entries[str(pid)] = _plant_entry(
-            plant, edges, only, year, plant_3d_state)
+            plant, edges, only, year, plant_3d_state, records)
 
     # Fauna are keyed by common name: that is what the scene's wildlife records
     # carry (src/scene_wildlife.py), and it is what a click has to work from.
@@ -620,19 +625,21 @@ def build_dossier(scene: dict, *,
             fauna_entries[name] = entry
 
     out = {"plants": plant_entries, "fauna": fauna_entries,
-           "reach": _reach(rows)}
+           "reach": _reach(rows, records)}
     if can_plant:
         out["plantable"] = sorted(can_plant)
     return out
 
 
-def _reach(rows: list) -> dict:
+def _reach(rows: list, records=None) -> dict:
     """``{taxon: n}``: the animals the scene's plants are recorded as food
-    for, each once; shelter alone does not count (V3.20, OV-5)."""
+    for, each once; shelter alone does not count (V3.20, OV-5), nor an animal
+    not :func:`~src.what_it_feeds.counted` near the scene (F190, V3.79)."""
     from src.what_it_feeds import FOOD_KINDS                   # noqa: PLC0415
     taxon_of: dict = {}
     for r in rows:
-        if (r.get("relationship") in FOOD_KINDS and r.get("id") is not None):
+        if (r.get("relationship") in FOOD_KINDS and r.get("id") is not None
+                and counted(records, r)):
             taxon_of[r["id"]] = r.get("taxon") or ""
     out: dict = {}
     for taxon in taxon_of.values():

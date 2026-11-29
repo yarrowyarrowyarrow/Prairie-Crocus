@@ -127,19 +127,19 @@ class TestWiderPhotoSet(unittest.TestCase):
 
 
 class TestPerTaxonLicensePolicy(unittest.TestCase):
-    """Bees are held to a stricter, commercial-safe licence bar than the rest of
-    the fauna — CC0 / CC-BY only, no ShareAlike (F37 A1). This mirrors
+    """Bees were held to CC0 / CC BY (F37 A1) until V3.79, when the owner
+    allowed CC BY-SA for bees as for other animals. This mirrors
     src/data_quality.py:validate_fauna_images so a bee photo this script writes
-    always passes validation."""
+    always passes validation. Non-commercial and no-derivatives stay out."""
 
     def _photo(self, code):
         return {"id": 1, "license_code": code,
                 "medium_url": "https://static.inaturalist.org/1.jpg",
                 "attribution": f"(c) someone ({code})"}
 
-    def test_accept_for_bee_is_strict(self):
-        self.assertEqual(F.accept_for("bee"), {"cc0", "cc-by"})
-        self.assertEqual(F.accept_for("Bee"), {"cc0", "cc-by"})   # case-insensitive
+    def test_accept_for_bee_is_the_same_as_any_animal(self):
+        self.assertEqual(F.accept_for("bee"), {"cc0", "cc-by", "cc-by-sa"})
+        self.assertEqual(F.accept_for("Bee"), F.accept_for("bird"))
 
     def test_accept_for_non_bee_allows_sharealike(self):
         for taxon in ("lepidoptera", "bird", "mammal", "", None):
@@ -147,13 +147,14 @@ class TestPerTaxonLicensePolicy(unittest.TestCase):
 
     def test_license_ok_respects_accept_arg(self):
         self.assertTrue(F.license_ok("cc-by-sa"))                       # default set
-        self.assertFalse(F.license_ok("cc-by-sa", F.BEE_ACCEPT_LICENSES))
+        self.assertTrue(F.license_ok("cc-by-sa", F.BEE_ACCEPT_LICENSES))
+        self.assertFalse(F.license_ok("cc-by-nc", F.BEE_ACCEPT_LICENSES))
 
-    def test_bee_rejects_sharealike_but_general_accepts(self):
+    def test_a_bee_takes_a_sharealike_photo(self):
         taxon = {"default_photo": self._photo("cc-by-sa")}
-        self.assertIsNotNone(F.pick_photo(F.taxon_candidates(taxon)))            # general
-        self.assertIsNone(                                                      # bees
-            F.pick_photo(F.taxon_candidates(taxon), F.BEE_ACCEPT_LICENSES))
+        out = F.pick_photo(F.taxon_candidates(taxon), F.BEE_ACCEPT_LICENSES)
+        self.assertIsNotNone(out)
+        self.assertEqual(out[2], "cc-by-sa")
 
     def test_bee_still_accepts_cc0_and_ccby(self):
         for code in ("cc0", "cc-by"):
@@ -162,10 +163,8 @@ class TestPerTaxonLicensePolicy(unittest.TestCase):
             self.assertIsNotNone(out, code)
             self.assertEqual(out[2], code)
 
-    def test_bee_skips_sa_default_for_open_alternate(self):
-        # A bee whose default is CC-BY-SA but which has a CC-BY alternate gets
-        # the alternate, not skipped outright.
-        taxon = {"default_photo": self._photo("cc-by-sa"),
+    def test_bee_skips_a_noncommercial_default_for_an_open_alternate(self):
+        taxon = {"default_photo": self._photo("cc-by-nc"),
                  "taxon_photos": [{"photo": {"id": 2, "license_code": "cc-by",
                                              "medium_url": "https://static.inaturalist.org/2.jpg",
                                              "attribution": "(c) two"}}]}

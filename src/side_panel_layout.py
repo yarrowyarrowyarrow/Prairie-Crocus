@@ -11,7 +11,7 @@ follows:
     Placement  Plants · Communities · Structures
     Design     Overview · Through the year · Planted · Habitat · Over time
                · Water
-    Share      Present · Export
+    Share      Export (Present retired in V3.79, F258)
     Learn      Field Study · Lessons
 
 Sun & Shade and Wind describe the site, not the design. *Placement* is the
@@ -22,8 +22,8 @@ one; called Food until V3.55), On This Design's Species and Communities as
 **Planted**, **Habitat**, **Over time** (the Timeline and Effort) and Water.
 The Report card, On This Design's Stats, was retired in V3.55 (F270). Planning's other page, the design journal,
 went to Site's **Notes**, under the site walk's questions. **Share** holds what
-leaves the app: Learn's Present, and the exports (``src/share_panel.py``) with
-Where to buy from Site Info beside them.
+leaves the app: the exports (``src/share_panel.py``) with Where to buy from
+Site Info beside them; Learn's Present was there until V3.79.
 
 Every panel still builds its own pages and owns what they do; this module only
 moves pages between tab widgets after they are built, so nothing about how a
@@ -188,9 +188,9 @@ def arrange(main) -> list:
     planning._tabs = None
     planning.hide()
 
-    # Share: the narrated tour, then the exports and where to buy.
+    # Share: the exports and where to buy. The narrated tour went in V3.79
+    # (F258, the owner); its script stays for the 3D stills and the API.
     share = SharePanel(main)
-    move_page(learn._present_page, share._tabs, 0)
     share.add_to_export(site._nursery_box)
     share._tabs.setCurrentIndex(0)
     main.share_panel = share

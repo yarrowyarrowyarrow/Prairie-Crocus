@@ -587,7 +587,11 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # off the photographs of the six still at 4 or less: the bedstraw's leaves
 # (lanceolate, the narrow whorled leaves the photographs show, not obovate)
 # and the leaf colours of the bedstraw and the bog cranberry.
-_SCHEMA_VERSION = 109
+# v110 (V3.79): no DDL. A reseed to take the German Yellowjacket (*Vespula
+# germanica*) out, with its six edges: it is introduced in North America and
+# had been filed as a native ground yellowjacket by a genus rule (F159, the
+# owner: "if introduced remove").
+_SCHEMA_VERSION = 110
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

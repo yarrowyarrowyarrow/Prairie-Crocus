@@ -11896,16 +11896,6 @@
   "description": "Ground yellowjackets, native."
  },
  {
-  "scientific_name": "Vespula germanica",
-  "common_name": "Vespula germanica",
-  "taxon": "other_insect",
-  "ab_native": 1,
-  "native_provinces": "AB,SK",
-  "range_notes": "Ground yellowjackets, native.",
-  "icon": "🪲",
-  "description": "Ground yellowjackets, native."
- },
- {
   "scientific_name": "Vespula pensylvanica",
   "common_name": "Vespula pensylvanica",
   "taxon": "other_insect",

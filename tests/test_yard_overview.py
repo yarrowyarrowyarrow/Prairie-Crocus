@@ -240,7 +240,9 @@ class TheSixItems(unittest.TestCase):
         self.assertIn("Enough caterpillars for a nest of chickadees.",
                       food.lines)
         self.assertEqual(food.target, yi.YEAR)
-        self.assertIn(yi.CAVEAT, food.lines)
+        # The example is in Edmonton: the count is of animals recorded near
+        # it, or too thinly recorded to tell (F190, V3.79).
+        self.assertIn(yi.NEAR_CAVEAT.format(place="Edmonton"), food.lines)
         self.assertEqual(self.by_key["flowers"].status, yi.GOOD)
         self.assertIn("about three quarters", self.by_key["cover"].lines[0])
         self.assertEqual(self.by_key["street"].status, yi.GOOD)

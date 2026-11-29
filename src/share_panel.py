@@ -5,10 +5,9 @@ The V3.05 surface audit found the ways a design leaves the app in four places:
 File's three exports, Learn › Present (the narrated tour), View › Growth
 Snapshots, and the 3D preview's Presentation still and Before / after. The owner
 moved Present out of Learn ("presenting a design is an output") and Where to buy
-off Site Info, and said yes to the 3D preview's outputs going here too. Two
-pages:
+off Site Info, and said yes to the 3D preview's outputs going here too. One
+page since V3.79, when the owner retired Present (F258):
 
-  * **Present** — the docent tour, built by ``learn_panel`` as before;
   * **Export** — the PDF, the planting plan, the order file, Growth Snapshots,
     the presentation still and before / after, and **Where to buy**, beside the
     buy list it serves.
@@ -91,7 +90,7 @@ EXPORTS = (
 
 
 class SharePanel(QWidget):
-    """The Share tab: a strip with Present and Export."""
+    """The Share tab: the Export page (Present retired in V3.79, F258)."""
 
     def __init__(self, main, parent=None):
         super().__init__(parent)
@@ -106,6 +105,8 @@ class SharePanel(QWidget):
         self._tabs.tabBar().setUsesScrollButtons(False)
         self._tabs.tabBar().setExpanding(True)
         self._tabs.setStyleSheet(inner_tab_stylesheet())
+        # One page: no strip of one tab over it (F258, V3.79).
+        self._tabs.setTabBarAutoHide(True)
         layout.addWidget(self._tabs)
         self.export_page = self._build_export()
         self._tabs.addTab(self.export_page, "Export")

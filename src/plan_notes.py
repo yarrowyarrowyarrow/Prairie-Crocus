@@ -42,6 +42,12 @@ COULD_NOT = {
                      "not do all of it.",
     "shade_left": "Nothing that grows here takes the shade of {what}, so "
                   "{names} was left out there.",
+    # F169 (V3.79): junipers and the saskatoons and hawthorns their rust spots.
+    "rust_left": "{names} was left out: junipers carry a rust that spots "
+                 "saskatoon and hawthorn berries.",
+    "rust_kept": "Your {names} are in one yard: junipers carry a rust that "
+                 "spots saskatoon and hawthorn berries, and its spores travel "
+                 "far.",
 }
 
 #: Codes whose note is a line of what the plan did (V3.52, F264), in the
@@ -49,6 +55,8 @@ COULD_NOT = {
 DID = {
     "shade_swap": "Where {what} shades the ground for much of the day, it "
                   "chose plants that take shade: {names}.",
+    "rust_swap": "It planted {names} instead of {old}: junipers carry a rust "
+                 "that spots saskatoon and hawthorn berries.",
 }
 
 #: Codes that stay in the advanced Design notes, with why.
@@ -108,6 +116,8 @@ def could_not(notes: list, table: Optional[dict] = None) -> list:
                     .replace("on it", "on them")
             if "{names} was" in words and len(set(note.get("names") or [])) > 1:
                 words = words.replace("{names} was", "{names} were")
+        if isinstance(fields.get("old"), list):
+            fields["old"] = _names(fields["old"])
         try:
             line = words.format(**fields)
         except (KeyError, IndexError):

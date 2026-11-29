@@ -42,6 +42,23 @@ EMPTY = ("Add some plants, or use Plan my yard, to see how your yard is "
          "doing.")
 CAVEAT = ("Records from across Alberta and Saskatchewan: what visits depends "
           "on what lives nearby.")
+#: Inside a region pack the count is the animals recorded near the yard, or
+#: too thinly recorded to tell (F190, V3.79).
+NEAR_CAVEAT = ("Counting animals recorded near {place}, and the ones too "
+               "rarely recorded to tell: what visits depends on what lives "
+               "nearby.")
+
+
+def caveat(records) -> str:
+    """What the food count rests on: the pack's place, or the provinces."""
+    if records is None:
+        return CAVEAT
+    try:
+        from src import region
+        place = region.regions()[records.key].short
+    except Exception:                                      # noqa: BLE001
+        return CAVEAT
+    return NEAR_CAVEAT.format(place=place)
 FILL_LINE = ("Weeds move into bare ground: fill the gaps, or keep them "
              "mulched while the plants spread.")
 #: The page the flowers and food items open: Design › Through the year, in
@@ -192,20 +209,23 @@ def item_food(d: Design) -> Item:
     from src import fauna_fit, through_the_year
     from src import what_it_feeds as w
     title = "Food for wildlife"
-    counts = w.food_counts(d.ids)
-    if not counts:
-        return Item("food", title, LOOK,
-                    ["No animal is recorded eating these plants yet.", CAVEAT],
-                    "Find a plant for caterpillars", "plants:caterpillars")
     records = fauna_fit.for_point(d.site.get("latitude"),
                                   d.site.get("longitude"))
+    # Only animals recorded near the yard, or too thinly recorded to tell
+    # (F190, V3.79).
+    counts = w.food_counts(d.ids, records=records)
+    if not counts:
+        return Item("food", title, LOOK,
+                    ["No animal is recorded eating these plants yet.",
+                     caveat(records)],
+                    "Find a plant for caterpillars", "plants:caterpillars")
     names = through_the_year.named_animals(d.placed, records=records)
     words = w.food_words(counts)
     lines = [f"{words[0].upper()}{words[1:]}"
              + (f", among them the {_and(names)}." if names else ".")]
     nest = through_the_year.caterpillars(d.placed)
     lines.append(nest["headline"])
-    lines.append(CAVEAT)
+    lines.append(caveat(records))
     if nest["status"] in ("none", "short"):
         return Item("food", title, LOOK, lines,
                     "Find a plant for caterpillars", "plants:caterpillars",
@@ -267,9 +287,18 @@ def item_native(d: Design) -> Item:
                   key=lambda pid: names[pid].lower())
     total = len(d.rows)
     kinds = _kinds(total, "kind of plant", "kinds of plant")
+    # Junipers beside saskatoons or hawthorns (F169, V3.79): said, never
+    # refused, with a swap for the juniper.
+    from src import rust_hosts
+    rust = rust_hosts.risk(d.rows.values())
     if not away:
         line = (f"The one kind of plant is {where}." if total == 1
                 else f"All {kinds} are {where}.")
+        if rust:
+            juniper = next(pid for pid, r in sorted(d.rows.items())
+                           if rust_hosts.side(r) == rust_hosts.JUNIPER)
+            return Item("native", title, LOOK, [line, rust],
+                        f"Swap {names[juniper]}", f"swap:{juniper}")
         return Item("native", title, GOOD, [line],
                     "See the plant list", "page:planted")
     shown = [names[p] for p in away[:3]]
@@ -277,8 +306,8 @@ def item_native(d: Design) -> Item:
     tail = _and(shown + ([f"{more} more"] if more else []))
     line = (f"{total - len(away)} of {kinds} are {where}. {tail} "
             f"{'is' if len(away) == 1 else 'are'} not.")
-    return Item("native", title, LOOK, [line], f"Swap {names[away[0]]}",
-                f"swap:{away[0]}")
+    return Item("native", title, LOOK, [line] + ([rust] if rust else []),
+                f"Swap {names[away[0]]}", f"swap:{away[0]}")
 
 
 # ── 4. How full it will be ──────────────────────────────────────────────────

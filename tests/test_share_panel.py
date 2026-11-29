@@ -77,15 +77,13 @@ class TestExport(unittest.TestCase):
         self.assertIs(lay.itemAt(lay.count() - 2).widget(), box)
         self.assertIsNotNone(lay.itemAt(lay.count() - 1).spacerItem())
 
-    def test_present_and_export_are_its_pages_once_arranged(self):
-        """Standalone it has Export; Present arrives from the Learn panel
-        (src/side_panel_layout.py), which still drives it."""
+    def test_export_is_its_one_page(self):
+        """Present was the other until the owner retired it in V3.79
+        (F258): one page, and no strip of one tab over it."""
         panel, _main = self._panel()
         self.assertEqual([panel._tabs.tabText(i)
                           for i in range(panel._tabs.count())], ["Export"])
-        present = QWidget()
-        panel._tabs.insertTab(0, present, "Present")
-        self.assertIs(panel._tabs.widget(1), panel.export_page)
+        self.assertTrue(panel._tabs.tabBarAutoHide())
 
 
 if __name__ == "__main__":

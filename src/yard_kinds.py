@@ -88,6 +88,8 @@ class Kind:
     ground: str = ""                 # WET | DRY: what the planner should
                                      # read it as (F281 acts on it)
     habitat: bool = False            # a habitat structure, for the score
+    points: int = 0                  # what it is worth to the score (V3.79)
+    care: tuple = ()                 # its yearly job: (month, words) (V3.79)
     water: str = ""                  # the Water page's input it answers
     cue: str = ""                    # a care cue: lawn | bed | path | border
     look: str = ""                   # its 3D surface (scene_site)
@@ -172,8 +174,9 @@ HEDGE_OPTIONS = (
 SHAPE_SIZE_M = {"bed": (3.0, 1.2), "mulch": (3.0, 2.0), "path": (5.0, 1.0),
                 "patio": (4.0, 3.0), "deck": (4.0, 3.0), "pond": (3.0, 2.0),
                 "rain_garden": (3.0, 2.0), "rock_garden": (3.0, 2.0),
-                "building": (3.0, 2.4)}
+                "building": (3.0, 2.4), "bare_ground": (1.5, 1.0)}
 SHAPE_ACROSS_M = {"pond": 3.0, "rain_garden": 3.0, "rock_garden": 2.5,
+                  "bare_ground": 1.5,
                   "bed": 2.0, "mulch": 2.0, "patio": 4.0}
 
 #: How tall a fence stands by its kind, and a wall: **stated estimates**
@@ -190,6 +193,29 @@ SHADING_FENCES = ("board",)
 #: thickness, and near enough a board fence's for a shadow metres long.
 SHADE_STRIP_M = 0.2
 
+
+#: What a habitat kind is worth to the habitat score (``points``, F256, V3.79):
+#: the V3.38 table the owner approved (its D3), with the bee items raised on
+#: the owner's word ("bee hotels and logs should be worth more", V3.77; the
+#: numbers confirmed when V3.79 was planned). The score adds them once a kind,
+#: up to its 10 (``habitat_score.STRUCTURE_MAX``).
+#:
+#: * pond 4: water draws the widest range of animals of any one feature;
+#: * snag, brush pile, leaf litter, bare ground, bee log 3: dead wood for
+#:   cavity nesters and beetles; winter cover; where caterpillars, pupae and
+#:   bumble bee queens spend the winter; where most native bees nest; nest
+#:   holes for wood-nesting bees;
+#: * rock garden, rain garden, bee hotel 2: warm dry shelter; wet ground for a
+#:   day or two; tubes some solitary bees use, which parasites and mould build
+#:   up in unless they are renewed each year (MacIvor & Packer 2015), so it
+#:   stays a point under the log;
+#: * swale, native lawn 1: mostly drainage; better than lawn, still mown.
+#:
+#: A rain barrel waters the garden and is not habitat (it had scored as much
+#: as a snag). ``care`` is a kind's one job a year, which the care calendar
+#: and Through the year say: a bee hotel's fresh tubes (the owner: "a note can
+#: be included about yearly cleaning"). Last year's tubes hold this year's
+#: bees, so they are set aside until those have come out.
 
 #: The table. **Order matters**: the readers' derived tuples keep the order
 #: they had (``yard_overview.BED_SHAPES`` then ``NOT_PLANTED``).
@@ -230,7 +256,8 @@ KINDS: tuple = (
          struct_ids=("rock_xeriscape",), planting=FILL, ground=DRY,
          habitat=True, look="rock", drawn_twin="rock_xeriscape",
          about="Rocks and dry ground, planted with what likes it dry.",
-         colours=("#bcaaa4", "#8d6e63", 0.35, ""), legacy_shape="Garden Bed"),
+         colours=("#bcaaa4", "#8d6e63", 0.35, ""), legacy_shape="Garden Bed",
+         points=2),
     # Ground Plan My Yard keeps out of.
     Kind("lawn", "Lawn", AREA, shape_types=("Lawn Area",), planting=KEEP_OUT,
          cue="lawn", look="lawn", about="Lawn you are keeping.",
@@ -241,7 +268,8 @@ KINDS: tuple = (
          cue="lawn", look="young_meadow", drawn_twin="native_lawn_patch",
          about="A low-mow lawn of native grasses and low flowers.",
          colours=("#9ccc65", "#689f38", 0.25, "2 4"),
-         legacy_shape="Lawn Area"),
+         legacy_shape="Lawn Area",
+         points=1),
     Kind("path", "Path", AREA, shape_types=("Pathway",), planting=KEEP_OUT,
          cue="path", look="path", about="A path you walk on.",
          options=(Option("surface", "Surface", PATH_SURFACES, "flagstone"),),
@@ -258,7 +286,8 @@ KINDS: tuple = (
          about="Standing water. Plan My Yard plants what grows in water in "
                "it, and nothing else.",
          colours=("#42a5f5", "#1565c0", 0.30, ""),
-         legacy_shape="Water Feature"),
+         legacy_shape="Water Feature",
+         points=4),
     Kind("remnant", _zone("existing_remnant"), AREA,
          shape_types=(_zone("existing_remnant"),), planting=KEEP_OUT,
          look="meadow", about="Wild ground already there, to keep as it is.",
@@ -271,7 +300,31 @@ KINDS: tuple = (
          planting=KEEP_OUT, ground=WET, habitat=True, look="rain_garden",
          drawn_twin="rain_garden",
          about="A shallow dip that takes the rain off a roof or a path.",
-         colours=("#4db6ac", "#00796b", 0.30, ""), legacy_shape="Custom"),
+         colours=("#4db6ac", "#00796b", 0.30, ""), legacy_shape="Custom",
+         points=2),
+    # For wildlife, drawn flat (F256, V3.79, the owner's word): two features
+    # the score had a row for and no yard could hold. Neither has a model or a
+    # catalogue row: each is its own twin, so the score and the care calendar
+    # read it as they read a drawn pond. Leaf litter lies over whatever ground
+    # it is drawn on (a bed, the ground under a tree), so it neither plants
+    # nor keeps out; bare ground is kept bare.
+    Kind("leaf_litter", "Leaf litter", AREA, struct_ids=("leaf_litter",),
+         habitat=True, look="leaves", drawn_twin="leaf_litter",
+         about="Fallen leaves left where they lie over winter, on a bed or "
+               "under a tree. Many caterpillars, bumble bee queens and "
+               "beetles spend the winter in them.",
+         colours=("#c0834a", "#8d5524", 0.30, "4 3"), legacy_shape="Custom",
+         points=3, care=(10, "Leave the fallen leaves on the leaf litter "
+                                "where they lie until late spring")),
+    Kind("bare_ground", "Bare ground for bees", AREA,
+         struct_ids=("bare_ground",), planting=KEEP_OUT, habitat=True,
+         look="bare", drawn_twin="bare_ground",
+         about="A sunny patch of bare soil, never dug or mulched, where "
+               "ground-nesting bees dig their nests. Most native bees nest "
+               "in the ground. Nothing is planted in it.",
+         colours=("#d9b98a", "#a1887f", 0.35, ""), legacy_shape="Custom",
+         points=3, care=(5, "Weed the bare ground for bees by hand. Do "
+                               "not dig it or cover it with mulch")),
     Kind("building", "Building", AREA, struct_ids=("shed",),
          planting=KEEP_OUT,
          about="A house, garage or shed. It casts shade, and nothing is "
@@ -293,7 +346,8 @@ KINDS: tuple = (
                "it in. Draw it along the slope's contour.",
          options=(Option("width_m", "Width", default=1.5, unit="m", lo=0.5,
                          hi=3.0, step=0.25),),
-         colours=("#4fc3f7",)),
+         colours=("#4fc3f7",),
+         points=1),
     Kind("fence", "Fence", LINE, struct_ids=("fence",), line_styles=("fence",),
          cue="border", about="A fence, often along a lot line.",
          options=(Option("fence_kind", "Kind", FENCE_KINDS, "rail"),),
@@ -324,17 +378,22 @@ KINDS: tuple = (
                "Advanced tools on, Design › Water says how far a hose "
                "from it reaches."),
     Kind("bee_hotel", "Bee hotel", OBJECT, struct_ids=("bee_hotel",),
-         planting=KEEP_OUT, habitat=True),
+         planting=KEEP_OUT, habitat=True,
+         points=2,
+         care=(4, "Put fresh tubes in the bee hotel. Set last year's in a box "
+                  "beside it until the bees in them have come out, then "
+                  "throw them out")),
     Kind("bee_log", "Bee log", OBJECT, struct_ids=("native_bee_log",),
-         planting=KEEP_OUT, habitat=True),
+         planting=KEEP_OUT, habitat=True, points=3),
     Kind("snag", "Snag", OBJECT, struct_ids=("snag",), planting=KEEP_OUT,
-         habitat=True),
+         habitat=True, points=3),
     Kind("brush_pile", "Brush pile", OBJECT, struct_ids=("brush_pile",),
-         planting=KEEP_OUT, habitat=True),
+         planting=KEEP_OUT, habitat=True, points=3),
     Kind("compost_bin", "Compost bin", OBJECT, struct_ids=("compost_bin",),
          planting=KEEP_OUT),
+    # A rain barrel waters the garden; it is not habitat (F256, V3.79).
     Kind("rain_barrel", "Rain barrel", OBJECT, struct_ids=("rain_barrel",),
-         planting=KEEP_OUT, ground=WET, habitat=True, water="rain_barrels"),
+         planting=KEEP_OUT, ground=WET, water="rain_barrels"),
     Kind("fire_pit", "Fire pit", OBJECT, struct_ids=("fire_pit",),
          planting=KEEP_OUT),
     # A deck sits after the objects so the readers' derived tuples keep the
@@ -370,6 +429,7 @@ ICONS: dict = {
     "bee_hotel": "\U0001F41D", "bee_log": "\U0001FAB5", "snag": "\U0001F332",
     "brush_pile": "\U0001F343", "compost_bin": "\u267B\uFE0F",
     "rain_barrel": "\U0001FAA3", "fire_pit": "\U0001F525",
+    "leaf_litter": "\U0001F341", "bare_ground": "\U0001F573\uFE0F",
 }
 
 
@@ -388,8 +448,9 @@ PALETTE: tuple = (
                          "restoration_3", "established", "remnant")),
     ("Water", ("pond", "rain_garden", "swale", "rain_barrel", "downspout",
                "spigot")),
-    ("For wildlife", ("native_lawn", "rock_garden", "brush_pile",
-                      "bee_hotel", "bee_log", "snag")),
+    ("For wildlife", ("native_lawn", "rock_garden", "leaf_litter",
+                      "bare_ground", "brush_pile", "bee_hotel", "bee_log",
+                      "snag")),
     ("Fences and hedges", ("fence", "wall", "hedge")),
     ("Buildings", ("building", "door")),
     ("Around the yard", ("compost_bin", "fire_pit", "custom")),
@@ -422,6 +483,29 @@ def struct_ids(**where) -> tuple:
         return all((bool(getattr(k, f)) if v is True else getattr(k, f) == v)
                    for f, v in where.items())
     return tuple(s for k in KINDS if ok(k) for s in k.struct_ids)
+
+
+def habitat_points() -> dict:
+    """``{structure id: points}`` for every habitat kind (the score's table)."""
+    return {sid: k.points for k in KINDS if k.habitat for sid in k.struct_ids}
+
+
+def habitat_care() -> dict:
+    """``{structure id: (month, words)}``: each kind's yearly job."""
+    return {sid: k.care for k in KINDS if k.care for sid in k.struct_ids}
+
+
+#: Kinds named without "a" in a sentence ("leaf litter", not "a leaf litter").
+_UNCOUNTED = ("leaf_litter", "bare_ground")
+
+
+def feature_words(struct_id: str) -> str:
+    """A habitat kind as a sentence names it: "a pond", "leaf litter"."""
+    k = _BY_STRUCT.get(struct_id or "")
+    if k is None:
+        return ""
+    words = k.words[:1].lower() + k.words[1:]
+    return words if k.key in _UNCOUNTED else f"a {words}"
 
 
 def surface_looks() -> dict:

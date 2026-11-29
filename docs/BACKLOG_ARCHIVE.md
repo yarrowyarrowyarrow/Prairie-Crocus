@@ -226,6 +226,7 @@ is for, or is wrong in a way a reader can see. Reasoning per row in the
 | ~~**F156**~~ | ✅ **Shipped in V2.84**, and reaches readers when the site is republished (F157). Plan: [`V2.84-a-wasp-is-not-a-bee`](plans/V2.84-a-wasp-is-not-a-bee.md) | — | Done | — |
 | ~~**F154**~~ | ✅ **Shipped in V2.85.** Province-aware nativity, locality ranking from the 0.25° grid (`src/site_fit.py`), communities and repairs under the same rules. Plan: [`V2.85-recommend-for-the-yard`](plans/V2.85-recommend-for-the-yard.md) | — | Done | — |
 | ~~**F155**~~ | ✅ **Shipped in V2.85.** 4–21 → 64–121 plants on a 216 m² yard, more species, no single species above a quarter. Plan: [`V2.85-recommend-for-the-yard`](plans/V2.85-recommend-for-the-yard.md) | — | Done | — |
+| ~~**F159**~~ | ✅ **Shipped in V3.79** ([plan](plans/V3.79-the-numbers-move-once.md)). The row and its six edges removed, and the curation script rejects it by name; schema v110. *As it stood:* **The German yellowjacket is filed as native.** *Vespula germanica* has `ab_native = 1`; it is introduced in North America. **Decided V3.77:** it is introduced, so remove the row and its edges | S | Low (reseed) | P9 |
 
 ### N · Found by answering the Bur Oak question (V2.86)
 
@@ -236,6 +237,7 @@ is for, or is wrong in a way a reader can see. Reasoning per row in the
 | ~~**F162**~~ | ✅ **Shipped in V2.86.** Birch and oak join the keystone genera; `KEYSTONE_GENERA` gated both ways; schema v87 | — | Done | — |
 | ~~**F163**~~ | ✅ **Shipped in V2.86.** A tree taller than the lot is wide is too big for it. Calgary's yard 64 → 119 plants once its Lodgepole Pine went | — | Done | — |
 | ~~**F164**~~ | ✅ **Shipped in V2.86.** "Burr Oak" finds Bur Oak, desktop and website | — | Done | — |
+| ~~**F169**~~ | ✅ **Shipped in V3.79** ([plan](plans/V3.79-the-numbers-move-once.md)). `src/rust_hosts.py`: Plan My Yard trades its junipers where they stand (8 of 72 plans had paired Creeping Juniper with Saskatoon, none do), and the bar over the map and the Overview say why when a person places both. *As it stood:* **Junipers beside saskatoons.** Juniper is the alternate host of the rusts that spot saskatoon and hawthorn fruit, and the spores travel far, so a spacing push does nothing. **Decided V3.77:** Plan My Yard never puts both in one design; when the person places both, the design notes say why that is a risk | S | Low (generator rule) | P3, P13 |
 
 ### O · Found by the 3D model audit (V2.87–V2.89)
 
@@ -274,6 +276,8 @@ V2.97 shipped F174, the birds' bodies and where they stand ([plan](plans/V2.97-b
 | ~~**F187**~~ | ✅ **Shipped in V3.53 with F265.** **The ground bounce is a seventh of what it should be.** A surface facing down is lit only by the hemisphere light's ground colour, `0x5d6e51` at 0.9 (0.13 in luminance). The viewer's own noon sun and sky, falling on the ground it draws, would reflect about 0.9. It keeps a spruce's tier undersides, trunks, walls and animals' bellies dark on their shaded side. It is not the main reason the evergreen conifers are still 45-74% near-black from a path after V2.94: two brighter ground colours were tried and the conifers gained only 0.02-0.03 in luma, where their dark recorded colours, opaque needles and the real shade between tiers weigh more. **A look for the whole viewer, so the owner's call**: every scene changes *(V3.43: the owner asked for the look to improve; this is part of F265, approved from a before/after sheet.)* | S | Med — every scene's look | P13 |
 | ~~**F188**~~ | ✅ **Shipped in V2.96.** The shrub layer asked for its leaf material without saying its geometry carries colours, which reads as no, so no shrub had drawn its baked shade or Stylised's gradient. Turned on, the old bake put 35% of a shrub's pixels near-black from a path; the eight shrub models are rebaked with the trees' `CROWN_AO`. Over the 53 shrubs from 1.6 m, near-black 19% → 25%, still brighter than the trees; from above the shade between leaf clusters rises 19%. Every `surfaceMaterial` call must now state the argument | — | Done | — |
 | ~~**F190**~~ | ✅ **Shipped in V3.37** ([plan](plans/V3.37-animals-recorded-near-the-yard.md)). Each animal is *here*, *stray*, *elsewhere* or *unrecorded* for a region pack (`src/fauna_fit.py`), from its GBIF records within the pack's circle against what its province records predict for its group; absence counts only past ten expected, or in a group recorded 1,000+ times an animal near the place (birds), so 464 of 1,144 read *unknown* and stay drawn (P9). The 3D preview draws no stray or elsewhere animal: 365 of 400 simulated Edmonton designs drew one, ptarmigans in 23; none do. The Overview names only an animal recorded near the yard. Left: "recorded as food for N kinds" still counts every animal (the owner's call), six sets of fauna rows that are one species | — | Done | — |
+| ~~**F184**~~ | ✅ **Shipped in V3.79** ([plan](plans/V3.79-the-numbers-move-once.md)). A grass, sedge or rush adds no bloom month, by the forage calendars' list; most designs do not move, a grass-heavy mix 27 → 24. *As it stood:* **The habitat score counts grass bloom.** Bloom continuity reads every `bloom_period`, grasses included; a grass-heavy prairie mix scores 52 where it would score 46, with June and July a gap the score calls covered. **Decided V3.77:** leave grasses out, as the forage calendars do: a headline change, approved, made in the same increment as F256 and F190 so the number moves once | S | Low (moves the headline) | P6, P9 |
+| ~~**F190**~~ | ✅ **Shipped in V3.79** ([plan](plans/V3.79-the-numbers-move-once.md)). `what_it_feeds.counted`: the Overview, Through the year, the Habitat page, the 3D cards, the plant page's reasons, the PDF and the API; 415 → 381 kinds on the worked example. *As it stood:* **The food counts by the yard** (the rest of F190). **Decided V3.77:** "recorded as food for N kinds" counts only animals recorded near the yard plus those too thinly recorded to tell (`fauna_fit`'s *here* and *unrecorded*), on the Overview, Through the year, the plant page, the PDF and the API alike; a headline change, approved, made with F184 and F256 | S | Med (one number in five places) | P9 |
 
 ### P · Found by the V2.98 review of picking and placing
 
@@ -324,6 +328,7 @@ the owner's decisions are in the [V3.38 plan](plans/V3.38-the-learn-side-and-the
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | ~~**F253**~~ | ✅ **Shipped in V3.38.** Help › How to Plan Your Yard opens `data/guide.md` in a window, offline; the README's five steps are held equal to it by a test | S | Low | P13 |
+| ~~**F258**~~ | ✅ **Shipped in V3.79** ([plan](plans/V3.79-the-numbers-move-once.md)). The page and `docent_widget.py` gone; `docent.py` stays for the stills and the API. *As it stood:* **Retire Share › Present.** **Decided V3.77:** the page goes; the narrated script stays for the 3D presentation stills and the scripting API | S | Low | P5 |
 
 ### U · The 3D preview, reviewed from real use (the V3.43 plan)
 
@@ -349,6 +354,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F289**~~ | ✅ **Shipped in V3.78** ([plan](plans/V3.78-the-map-tells-the-truth.md)). Every 5th line from round heights, labelled inside the boundary, else the area, else the view (`html/map/06b-contours.js`); the grid by the elevation source, said in the status line; the City's contours read between the two nearest levels. *As it stood:* **Slope you can read**: labels on every 5th line from round heights, inside the boundary or the ramp; the grid chosen by the elevation source and said, the *Slope grid* box gone. **Decided V3.77:** as written (D1, D2) | S | Low | P9 |
 | ~~**F294**~~ | ✅ **Shipped in V3.78** ([plan](plans/V3.78-the-map-tells-the-truth.md)). A choice while placing re-arms with the new kind (`yard_palette._armed_mode`), following the map's reports. *As it stood:* **Choosing in the Yard list while placing switches what is placed.** The plant list does this since V2.99 (after the first tester placed "the last thing"); the Yard list does not, so the map stays armed with the previous object, which is how the owner's fire pit came down as the object before it. Choosing a kind while an object or area is armed re-arms with the new kind, and the bar over the map names it | S | Low | — |
+
+### Parts shipped in V3.79, their rows cut to what is left
+
+| Row | The part that shipped |
+|---|---|
+| **F256** | Each habitat kind scores by what it does (`yard_kinds`' `points`: pond 4; snag, brush pile, leaf litter, bare ground, bee log 3; rock garden, rain garden, bee hotel 2; swale, native lawn 1), inside the same 10; a rain barrel no longer a habitat kind; leaf litter and bare ground for bees in the Yard tab; a bee hotel's yearly fresh tubes in the care calendar and Through the year |
+| **F201** | The soil pH orders the plant list and Plan My Yard's pool and never hides a plant (`site_fit.soil_first`) |
+| **Photographs** (group J) | Bees may take CC BY-SA photographs (`data_quality._BEE_IMAGE_LICENSES`, `fetch_inaturalist_images.accept_for`) |
+| **The recombinations** (group J) | The newer name under the familiar one on the plant page and the website, for 16 of the 18 (`src/newer_names.py`) |
 
 ### Parts shipped in V3.78, their rows cut to what is left
 

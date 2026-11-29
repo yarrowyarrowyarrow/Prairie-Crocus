@@ -450,13 +450,61 @@ def eaters_line(food: dict) -> str:
 # animal eating a plant somewhere in Alberta or Saskatchewan can (R15). Every
 # page now counts food edges, here, and says "recorded as food for".
 
-def food_counts(plant_ids: Iterable[int], *,
-                connect: Optional[Callable] = None) -> dict:
+# ── By the yard (F190, V3.79) ───────────────────────────────────────────────
+# The owner's answer to V3.77's decisions: the count takes only the animals
+# recorded near the yard, plus those too thinly recorded to tell
+# (``fauna_fit``'s *here* and *unrecorded*, the ones the 3D draws). A
+# ptarmigan recorded on bearberry in the mountains is no longer one of an
+# Edmonton yard's "kinds". Outside every region pack the app has no counts and
+# borrows none, so every animal counts, as before.
+
+_PIN = object()
+
+
+def yard_records(lat=None, lng=None):
+    """The region pack's animal counts for a yard (``fauna_fit.for_point``:
+    the default pack with no pin), or ``None`` outside every pack."""
+    try:
+        from src import fauna_fit
+        return fauna_fit.for_point(lat, lng)
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def counted(records, animal: dict) -> bool:
+    """Whether an animal counts toward "recorded as food for N kinds" for a
+    yard with ``records`` (:func:`yard_records`)."""
+    if records is None:
+        return True
+    from src.fauna_fit import DRAWN
+    return records.band(animal.get("scientific_name") or "") in DRAWN
+
+
+def counted_ids(records, connect: Optional[Callable] = None):
+    """The catalogue's fauna ids :func:`counted` for ``records``, or ``None``
+    when every animal counts (no pack)."""
+    if records is None:
+        return None
+    conn = _connect(connect)
+    try:
+        return {fid for fid, sci in conn.execute(
+                    "SELECT id, scientific_name FROM fauna")
+                if counted(records, {"scientific_name": sci})}
+    finally:
+        conn.close()
+
+
+def food_counts(plant_ids: Iterable[int], *, lat=None, lng=None,
+                records=_PIN, connect: Optional[Callable] = None) -> dict:
     """``{taxon: n}``: the animals these plants are recorded as food for, each
-    counted once, in :data:`GROUPS` order. Shelter alone does not count."""
+    counted once, in :data:`GROUPS` order, for a yard at ``lat, lng`` (or with
+    the ``records`` already looked up): only animals :func:`counted` there.
+    Shelter alone does not count."""
+    if records is _PIN:
+        records = yard_records(lat, lng)
     counts: dict = {}
     for animal in animals_fed(plant_ids, connect=connect):
-        if animal["food"]:
+        if animal["food"] and counted(records, animal):
             counts[animal["taxon"]] = counts.get(animal["taxon"], 0) + 1
     order = [t for t, _one, _plural in GROUPS]
     return dict(sorted(counts.items(),

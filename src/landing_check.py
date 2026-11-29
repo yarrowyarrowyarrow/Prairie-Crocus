@@ -134,3 +134,29 @@ def note(landing: Optional[Landing]) -> str:
         return ""
     text = "; ".join(parts)
     return text[0].upper() + text[1:] + "."
+
+
+def rust_words(new: Iterable[dict], existing: Iterable[dict], *,
+               get_plant: Optional[Callable] = None) -> str:
+    """The juniper rule's sentence (F169, V3.79, ``src/rust_hosts.py``) when
+    the plants just placed bring a juniper and a saskatoon or hawthorn into
+    one yard, else ``""``. Placed-plant records carry no scientific name, so
+    each kind is read once from the catalogue."""
+    from src import rust_hosts
+    if get_plant is None:
+        from src.db.plants import get_plant
+    rows: dict = {}
+
+    def row(p):
+        pid = p.get("plant_id")
+        if pid not in rows:
+            try:
+                rows[pid] = get_plant(pid) or {}
+            except Exception:                              # noqa: BLE001
+                rows[pid] = {}
+        return rows[pid]
+    added = rust_hosts.sides(row(p) for p in new)
+    if not added:
+        return ""
+    every = [row(p) for p in list(new) + list(existing)]
+    return rust_hosts.risk(every)

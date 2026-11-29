@@ -227,15 +227,15 @@ class TestLearnPanelSync(unittest.TestCase):
     def setUpClass(cls):
         cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
 
-    def test_set_structures_refreshes_the_readers(self):
+    def test_set_structures_refreshes_the_reader(self):
+        """The lesson track; the docent page that also refreshed here was
+        retired in V3.79 (F258)."""
         from src.learn_panel import LearnPanel
         panel = LearnPanel()
         calls = []
         panel._lesson_track.refresh = lambda: calls.append("lesson")
-        panel._docent.refresh = lambda: calls.append("docent")
         panel.set_structures([{"name": "Bee hotel"}])
         self.assertIn("lesson", calls)
-        self.assertIn("docent", calls)
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")

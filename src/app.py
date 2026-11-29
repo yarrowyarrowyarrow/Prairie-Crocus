@@ -2188,7 +2188,7 @@ class MainWindow(QMainWindow):
         self.analysis_panel.set_placed_plants(enriched)
         self.analysis_panel.set_structures(structs)
 
-        # Learn tab (Field Study / Lessons / Present) narrates the same design.
+        # Learn tab (Field Study / Lessons) reads the same design.
         self.learn_panel.set_placed_plants(enriched)
         self.learn_panel.set_structures(structs)
 

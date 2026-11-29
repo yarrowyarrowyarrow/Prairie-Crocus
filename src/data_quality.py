@@ -1391,20 +1391,24 @@ def validate_bee_taxon() -> tuple[list[str], list[str]]:
     return errors, warnings
 
 
-# Bees use only commercial-safe CC licences (F37 A1 decision: CC0 + CC-BY).
-_BEE_IMAGE_LICENSES = {"", "cc0", "cc-by"}
-
-#: Plant photos take the whole CC whitelist. Bees are held to the stricter
-#: CC0/CC-BY bar above because bee imagery is the app's most-reused asset;
-#: SA on a plant photo is fine where it is only ever displayed with its credit.
+#: Plant photos take the whole CC whitelist: SA on a photo is fine where it is
+#: only ever displayed with its credit.
 _PLANT_IMAGE_LICENSES = {"cc0", "cc-by", "cc-by-sa"}
+
+#: Bees take it too since V3.79, the owner's answer to the V3.77 decisions
+#: ("Allow CC BY-SA for bees, as for other animals"). Until then they were held
+#: to CC0 and CC BY (the F37 A1 decision, from when bee imagery was the app's
+#: most-reused asset), and 280 of 338 bees had no photograph while other
+#: animals used 39 CC BY-SA ones. Non-commercial and no-derivatives stay out.
+_BEE_IMAGE_LICENSES = {""} | _PLANT_IMAGE_LICENSES
 
 
 def validate_fauna_images() -> tuple[list[str], list[str]]:
     """Validate bee photo licences in ``data/fauna_master.json`` (F37 A1): a bee
-    photo must be CC0 or CC-BY (no NC/SA — commercial-safe), and any non-CC0
-    licensed photo must carry a non-empty attribution (CC-BY needs a visible
-    credit). Non-bee taxa are not constrained here. Returns ``(errors, warnings)``."""
+    photo must be CC0, CC BY or, since V3.79, CC BY-SA (no NC or ND), and any
+    non-CC0 licensed photo must carry a non-empty attribution (each needs a
+    visible credit). Non-bee taxa are not constrained here. Returns
+    ``(errors, warnings)``."""
     errors: list[str] = []
     warnings: list[str] = []
     path = DATA_DIR / "fauna_master.json"
@@ -1421,7 +1425,8 @@ def validate_fauna_images() -> tuple[list[str], list[str]]:
         lic = (rec.get("image_license") or "").lower().strip()
         if lic not in _BEE_IMAGE_LICENSES:
             errors.append(
-                f"fauna image: {name}: bee photo licence {lic!r} is not CC0/CC-BY")
+                f"fauna image: {name}: bee photo licence {lic!r} is not "
+                "CC0, CC BY or CC BY-SA")
         if lic and lic != "cc0" and not (rec.get("image_attribution") or "").strip():
             errors.append(
                 f"fauna image: {name}: {lic} photo needs a non-empty attribution")

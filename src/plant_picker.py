@@ -306,9 +306,9 @@ class PlantPicker(QWidget):
 
     def set_soil_ph(self, ph: Optional[float]):
         """The site's soil pH, or ``None`` for no site. The app sets it when a
-        pin's soil arrives and when a project loads; it filters until the reader
-        takes it off, which then holds for the session, so a soil re-fetch does
-        not quietly put it back."""
+        pin's soil arrives and when a project loads; it orders the list (F201,
+        V3.79: never hides) until the reader takes it off, which then holds for
+        the session, so a soil re-fetch does not quietly put it back."""
         ph = float(ph) if isinstance(ph, (int, float)) else None
         if ph == self._soil_ph:
             return
@@ -449,6 +449,10 @@ class PlantPicker(QWidget):
         if getattr(self, "_simple", False) and self._order == "priority":
             from src.plant_priority import interleave       # PR-3, §5
             rows = interleave(rows, place=self.place())
+        if self.soil_applies():            # F201 (V3.79): an order, not a filter
+            from src.site_fit import soil_first, soil_fits
+            rows = soil_first(rows, self._soil_ph)
+            self._soil_hidden = sum(not soil_fits(r, self._soil_ph) for r in rows)
         return rows
 
     def _reorder(self):
@@ -463,35 +467,28 @@ class PlantPicker(QWidget):
 
     # ── Searching ───────────────────────────────────────────────────────────
 
-    def _search(self, criteria: dict, *, soil: bool) -> list:
+    def _search(self, criteria: dict, *, soil: bool = False) -> list:
+        """Never by the soil pH, which orders the list (F201, V3.79)."""
         search_fn = self._search_fn
         if search_fn is None:
             from src.db.plants import search_plants as search_fn
-        kwargs = pf.criteria_to_kwargs({**criteria, **self._scope},
-                                       self.province())
-        if soil and self._soil_ph is not None:
-            kwargs["soil_ph"] = self._soil_ph
-        return search_fn(**kwargs)
+        return search_fn(**pf.criteria_to_kwargs({**criteria, **self._scope},
+                                                 self.province()))
 
     def refresh(self):
         """Run the search now and show the result. Reads the search box, so a
         refresh straight after typing does not wait for the debounce."""
         self._search_timer.stop()
         self._criteria["query"] = self.search_box.text()
-        soil = self.soil_applies()
         try:
-            rows = self._search(self._criteria, soil=soil)
-            # What the soil pH alone is hiding, for its chip: the plants the
-            # reader's own filters would show without it.
-            self._soil_hidden = (len(self._search(self._criteria, soil=False))
-                                 - len(rows)) if soil else 0
+            rows = self._search(self._criteria)
         except Exception as exc:                                # noqa: BLE001
             self.count_label.setText(f"Search failed: {exc}")
             return
         self._rows = self._ordered(rows)
         self.model.set_plants(self._rows)
         n = len(self._rows)
-        restricted = bool(pf.filters_on(self._criteria)) or soil
+        restricted = bool(pf.filters_on(self._criteria))
         if not restricted:
             self._catalogue = n
         self._refresh_chips()
@@ -521,12 +518,9 @@ class PlantPicker(QWidget):
         if not empty:
             self.why_empty.dismiss()
             return
-        soil = self.soil_applies()
         self.why_empty.explain(*pf.what_emptied(
-            self._criteria,
-            lambda criteria, on: len(self._search(criteria, soil=on)),
-            soil=pf.soil_label(self._soil_ph) if soil else None),
-            tab_between=(self.order_combo, self.view))
+            self._criteria, lambda criteria, _on: len(self._search(criteria)),
+            soil=None), tab_between=(self.order_combo, self.view))
 
     def _take_offer(self, key: Optional[str]):
         """An empty state's offer, taken. The button goes with the empty state,

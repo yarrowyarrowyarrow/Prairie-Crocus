@@ -77,7 +77,8 @@ class TestEveryInsectHasAGroup(unittest.TestCase):
         whole group shows up as a number rather than as a picture."""
         c = collections.Counter(_group(r) for r in _INSECTS)
         self.assertEqual(c["beetle"] + c["lady_beetle"], 78)
-        self.assertEqual(c["wasp"] + c["social_wasp"] + c["sawfly"], 98)
+        # 97 since V3.79: the German Yellowjacket, introduced, went (F159).
+        self.assertEqual(c["wasp"] + c["social_wasp"] + c["sawfly"], 97)
         self.assertEqual(c["bug"], 33)
         self.assertEqual(c["ant"], 6)
         self.assertEqual(c["grasshopper"], 7)

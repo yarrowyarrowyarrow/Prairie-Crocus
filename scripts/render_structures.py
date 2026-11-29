@@ -258,6 +258,8 @@ KIND_ROWS = (
      ("patio", {"surface": "concrete"}), ("deck", {}), ("pond", {})),
     (("rain_garden", {}), ("rock_garden", {}), ("native_lawn", {}),
      ("lawn_to_convert", {}), ("building", {"building": "shed"})),
+    # V3.79 (F256): the two For wildlife areas the score had a row for.
+    (("leaf_litter", {}), ("bare_ground", {})),
 )
 KIND_LINES = (("fence", {"fence_kind": "rail"}), ("fence", {"fence_kind": "board"}),
               ("fence", {"fence_kind": "chain_link"}), ("wall", {}),
@@ -301,8 +303,9 @@ def kinds_lot() -> tuple:
             f.append(plant_feature({"plant_id": forb["id"],
                                     "common_name": forb["common_name"],
                                     "lat": lat, "lng": lng}))
+    first = 6.0 + len(KIND_ROWS) * 20.0          # the lines, past the rows
     for i, (key, opts) in enumerate(KIND_LINES):
-        n = 62.0 + i * 3.5
+        n = first + i * 3.5
         props = yard_kinds.drawn_props(key, **opts)
         props.update({"hedge_id": f"kline_{i}", "species": "",
                       "width_m": float(opts.get("width_m") or 1.5),
@@ -311,8 +314,8 @@ def kinds_lot() -> tuple:
                   "geometry": {"type": "LineString",
                                "coordinates": [_ll(8.0, n), _ll(14.0, n)]},
                   "properties": props})
-    lines_at = (11.0, 62.0 + 2.5 * 3.5)
-    return _project("Kinds", f, 34, 84), rows, lines_at
+    lines_at = (11.0, first + 2.5 * 3.5)
+    return _project("Kinds", f, 34, first + 22.0), rows, lines_at
 
 
 def scene(project: dict, month: int = 7, hour: int = 14) -> dict:

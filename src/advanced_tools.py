@@ -42,7 +42,6 @@ ADVANCED_PAGES: tuple = (
     # V3.55 (F270, the owner: "yes"); the Report card is retired.
     "analysis_panel._over_time_page",
     "planning_panel._water_page",
-    "learn_panel._present_page",      # rank 7: Share's narrated tour
     "learn_panel",                    # rank 8: the Learn tab (S2, G2)
 )
 

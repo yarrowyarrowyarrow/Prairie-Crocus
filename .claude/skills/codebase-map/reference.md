@@ -92,8 +92,7 @@ added; trust the source over this list).
 | `src/planning_panel.py` | Builds and runs the pages Planning had: Over time's year by year and hours, Design › Water, the journal on Site › Notes; hidden itself since V3.08 |
 | `src/wind_rose_widget.py` | a small QPainter wind-rose (V1.67) |
 | `src/food_page.py` + `src/through_the_year.py` | Design › Through the year: the year month by month, who is eating here, caterpillars to birds, animals that depend on a few plants, any animal looked up (F270, V3.55) |
-| `src/learn_panel.py` | the Learn side tab: Field Study / Lessons (V2.25); still builds Present, which is Share › Present since V3.08 |
-| `src/docent_widget.py` | the docent / presentation-mode UI (F52) |
+| `src/learn_panel.py` | the Learn side tab: Field Study / Lessons (V2.25); Present (Share › Present from V3.08) retired V3.79 with its widget, the script `src/docent.py` kept for the 3D stills and the API |
 | `src/field_study_widget.py` | the Field Study quiz runner UI (F48) |
 | `src/lesson_track_widget.py` | the guided lesson-track stepper UI (F53) |
 

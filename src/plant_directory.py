@@ -122,12 +122,16 @@ def species_entry(plant_id: int, *,
 
     if fauna_for_plant is None:
         from src.db.fauna import fauna_for_plant               # noqa: PLC0415
+    from src.newer_names import newer_name                     # noqa: PLC0415
     edges = _safely(lambda: fauna_for_plant(plant_id), [])
 
     entry = {
         "id": plant_id,
         "name": plant.get("common_name") or "",
         "scientific_name": plant.get("scientific_name") or "",
+        # The name VASCAN uses, where the catalogue keeps the familiar one
+        # (V3.79, src/newer_names.py).
+        "newer_name": newer_name(plant.get("scientific_name") or ""),
         "plant_type": plant.get("plant_type") or "",
         "badges": ecological_role_summary(plant, fauna_rows=edges),
         # The use tags in words: what the Role filter matches (V3.00).

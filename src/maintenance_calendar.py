@@ -139,6 +139,24 @@ _FIRST_YEAR_MONTHS = (
     (11, "LEAVE THE STEMS STANDING. Do not tidy. See the overwintering note."),
 )
 
+def structure_care(structures) -> list:
+    """``[{"month", "task"}]``: the yearly jobs of the habitat features in
+    ``structures`` (definitions or ids), each once, by month (F256, V3.79;
+    each kind's ``care`` in ``src/yard_kinds.py``: a bee hotel's fresh tubes,
+    the owner's "note ... about yearly cleaning")."""
+    from src.yard_kinds import habitat_care                  # noqa: PLC0415
+    jobs = habitat_care()
+    seen, out = set(), []
+    for s in structures or ():
+        sid = s if isinstance(s, str) else ((s or {}).get("id")
+                                            or (s or {}).get("struct_id"))
+        if sid in jobs and sid not in seen:
+            seen.add(sid)
+            month, task = jobs[sid]
+            out.append({"month": month, "task": task})
+    return sorted(out, key=lambda c: c["month"])
+
+
 #: The months a prune agrees with this calendar: late winter and spring,
 #: before growth. The planting calendar's pruning rows are mostly March and
 #: April shrubs (17 of 21); the four in September and October are the autumn
@@ -191,6 +209,8 @@ class MaintenanceCalendar:
     first_year_months: list = field(default_factory=list)
     structure_hours: float = 0.0
     structure_detail: list = field(default_factory=list)
+    #: The habitat features' yearly jobs (:func:`structure_care`).
+    structure_care: list = field(default_factory=list)
     overwintering_note: str = OVERWINTERING_NOTE
     #: Species in THIS design whose stems shelter something over winter — the
     #: reason the spring-cut-back rule is not generic advice.
@@ -375,6 +395,7 @@ def build_maintenance_calendar(placed_plants, structures=None, *,
                            for m, t in _FIRST_YEAR_MONTHS],
         structure_hours=struct_hours,
         structure_detail=struct_detail,
+        structure_care=structure_care(structures),
         overwintering_species=overwintering_species(
             placed_plants, get_plant, fauna_edges),
     )
@@ -439,6 +460,16 @@ def render_maintenance_text(cal: MaintenanceCalendar) -> str:
         for s in cal.structure_detail:
             lines.append(f"  {s['name']} ×{s['qty']}  —  "
                          f"{s['hours_total']:.1f} h/year")
+        lines.append("")
+    if cal.structure_care:
+        lines.append("EVERY YEAR")
+        lines.append("-" * 44)
+        for entry in cal.structure_care:
+            name = _MONTH_NAME[entry["month"]]
+            chunks = _wrap(entry["task"] + ".", 58)
+            lines.append(f"  {name:<10} {chunks[0]}")
+            for chunk in chunks[1:]:
+                lines.append(f"  {'':<10} {chunk}")
         lines.append("")
 
     if cal.caveats:

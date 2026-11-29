@@ -1421,6 +1421,8 @@ class AnalysisPanel(QWidget):
     def set_structures(self, structures: list[dict]):
         """Update the list of placed structures (from app.py)."""
         self._structures = structures
+        # A bee hotel's yearly job is in Through the year's months (V3.79).
+        self._food.set_structures(structures)
         self._live.poke()
 
     def set_lawn_conversion(self, summary: dict | None):
@@ -1473,7 +1475,8 @@ class AnalysisPanel(QWidget):
         # Scoring maths moved to src/habitat_score.py (Chunk 6) so the
         # headless scripting API and this panel share one implementation.
         # The panel keeps all the rendering below.
-        from src.habitat_score import compute_habitat_score, HabitatScoreError
+        from src.habitat_score import (STRUCTURE_POINTS, HabitatScoreError,
+                                       compute_habitat_score)
         try:
             # The ecoregion re-bases the layer component onto the reference
             # community's own layers (F129) — a prairie planting is no longer
@@ -1545,9 +1548,10 @@ class AnalysisPanel(QWidget):
             *self._layer_lines(result),
             "",
             f"Habitat structures {len(result.habitat_struct_types):4d}     {result.score_structs:4.1f} / 10",
-            "  (" + (", ".join(t.replace("_", " ")
-                               for t in result.habitat_struct_types) or "—")
-            + ")",
+            # Each kind by what it does (F256, V3.79): its points beside it.
+            "  (" + (", ".join(
+                f"{t.replace('_', ' ')} {STRUCTURE_POINTS.get(t, 0)}"
+                for t in result.habitat_struct_types) or "—") + ")",
             "",
             f"Bloom continuity   {len(result.bloom_months)}/7 mo   {result.score_bloom:4.1f} / 20",
             "",
@@ -1562,7 +1566,8 @@ class AnalysisPanel(QWidget):
         # (V3.20, OV-5); "supported" claimed more than the records say.
         try:
             from src.what_it_feeds import food_counts, group_words
-            fed = food_counts({p.get("plant_id") for p in self._placed_plants})
+            fed = food_counts({p.get("plant_id") for p in self._placed_plants},
+                              lat=self._sun_lat, lng=self._sun_lng)
         except Exception:                                  # noqa: BLE001
             fed = {}
         if fed:
@@ -1803,18 +1808,5 @@ class AnalysisPanel(QWidget):
         "herbaceous":  ["herb", "root"],
         "groundcover": ["groundcover"],
         "vine":        ["vine"],
-    }
-
-    _STRUCTURE_NAMES = {
-        "pond":             "Pond",
-        "swale":            "Bioswale",
-        "rain_garden":      "Rain Garden",
-        "rain_barrel":      "Rain Barrel",
-        "native_bee_log":   "Native Bee Habitat Log",
-        "bee_hotel":        "Bee Hotel",
-        "brush_pile":       "Brush Pile",
-        "snag":             "Snag (standing deadwood)",
-        "rock_xeriscape":   "Rock Xeriscape",
-        "native_lawn_patch":"Native Lawn Patch",
     }
 

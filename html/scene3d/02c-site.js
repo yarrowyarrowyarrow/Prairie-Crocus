@@ -64,6 +64,14 @@ const SURFACE_LOOK = {
   rain_garden:  { rank: 3, tile: 3, base: '#5c5a3e', soft: true,
                   blobs: [[30, 8, 20, ['88,104,62', '70,84,54'], 0.2, 0.26]],
                   specks: [420, 'rgba(120,146,84,0.5)', 0.5, 1.4] },
+  // V3.79 (F256): leaves left over winter, over a bed or under a tree, and a
+  // patch of bare soil for ground-nesting bees.
+  leaves:       { rank: 4, tile: 2.2, base: '#8a5a32', soft: true,
+                  blobs: [[34, 6, 16, ['168,104,52', '122,78,40'], 0.3, 0.4]],
+                  specks: [520, 'rgba(196,140,70,0.55)', 0.8, 2.2] },
+  bare:         { rank: 4, tile: 3, base: '#a88e6c', soft: true,
+                  blobs: [[24, 10, 22, ['150,126,98', '186,162,128'], 0.16, 0.2]],
+                  specks: [300, 'rgba(110,90,66,0.5)', 0.4, 1.0] },
   deck:         { rank: 6, tile: 1.4, base: '#9c7a5b', hard: true, pattern: 'boards',
                   blobs: [[16, 14, 30, ['132,102,74', '170,136,104'], 0.12, 0.16]] },
   custom:       { rank: 7, tile: 1, soft: true },   // the person's own colour

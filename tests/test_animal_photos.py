@@ -62,12 +62,23 @@ class TheFold(unittest.TestCase):
         self.assertEqual(fold.problems(good, fauna), [])
         for bad in (
                 {"Nope nope": {"url": self._URL, "license": "cc0"}},
-                {"Bombus terricola": {"url": self._URL, "license": "cc-by-sa",
+                {"Bombus terricola": {"url": self._URL, "license": "cc-by-nc",
                                       "attribution": "(c) A"}},
                 {"Danaus plexippus": {"url": self._URL, "license": "cc-by"}},
                 {"Danaus plexippus": {"url": "https://example.com/a.jpg",
                                       "license": "cc0"}}):
             self.assertTrue(fold.problems(bad, fauna), bad)
+
+    def test_a_bee_may_take_share_alike_since_v379(self):
+        """The owner's answer to the V3.77 decisions: CC BY-SA for bees, as
+        for other animals."""
+        fauna = [_animal("Bombus terricola", "Yellow-banded Bumble Bee", "bee")]
+        sa = {"Bombus terricola": {"url": self._URL, "license": "cc-by-sa",
+                                   "attribution": "(c) A"}}
+        self.assertEqual(fold.problems(sa, fauna), [])
+        from src.data_quality import _BEE_IMAGE_LICENSES
+        self.assertIn("cc-by-sa", _BEE_IMAGE_LICENSES)
+        self.assertNotIn("cc-by-nc", _BEE_IMAGE_LICENSES)
 
     def test_it_fills_only_what_has_no_photo_unless_told(self):
         fauna = [_animal("Danaus plexippus", "Monarch"),

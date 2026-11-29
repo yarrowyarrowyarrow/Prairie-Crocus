@@ -186,7 +186,8 @@ class TestAnalysis(unittest.TestCase):
         p.place_structure("bee_hotel", 53.55, -113.49)
         hs = run_analysis(p)["habitat_score"]
         self.assertIsNotNone(hs)
-        self.assertEqual(hs["components"]["structures"]["score"], 4)  # 2 types * 2
+        # Each kind by what it does (F256, V3.79): a pond 4, a bee hotel 2.
+        self.assertEqual(hs["components"]["structures"]["score"], 6)
 
 
 class TestNoQtImport(unittest.TestCase):

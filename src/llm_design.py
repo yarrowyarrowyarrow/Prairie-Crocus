@@ -266,9 +266,11 @@ def _fauna_digest(limit_per_taxon: int = 4) -> str:
 
 def _site_filters(site_config: Optional[dict]) -> dict:
     """Derive the baseline ``search_plants`` filters that bind a design to the
-    measured site: hardiness zone, ecoregion, and soil pH. Empty dict when the
-    site is unknown. These are applied *under* the model's own plant queries so
-    even a vague request is constrained to site-fit species."""
+    measured site: hardiness zone and ecoregion. Empty dict when the site is
+    unknown. These are applied *under* the model's own plant queries so even a
+    vague request is constrained to site-fit species. **Not the soil pH since
+    V3.79** (F201, the owner: "Never hide by pH; rank only"): it orders the
+    pool instead (:func:`_soil_ph`, ``site_fit.soil_first``)."""
     sc = site_config or {}
     out: dict = {}
     zone = sc.get("hardiness_zone")
@@ -285,9 +287,6 @@ def _site_filters(site_config: Optional[dict]) -> dict:
         # before its GBIF run was otherwise never offered anywhere.
         from src.ecoregion_tree import expand_for_filter      # noqa: PLC0415
         out["ab_ecoregion"] = expand_for_filter([str(eco)])
-    ph = sc.get("soil_ph")
-    if isinstance(ph, (int, float)):
-        out["soil_ph"] = float(ph)
     # Native to the province the yard is in (V2.85, F154). Nativity has been
     # recorded per province since V2.80, but the generator kept filtering on
     # the Alberta flag wherever the pin was: an Edmonton yard could be handed a
@@ -1272,7 +1271,8 @@ def generate_design(prompt: str, *, site_config: Optional[dict] = None,
 
     # Deterministic backstop for whichever round won: mend the most
     # impactful remaining gaps straight from the catalogue, in open ground.
-    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center)
+    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
+                                _soil_ph(site_config))
     ponds = _plant_the_ponds(project, existing_features, scoped, center)
     ground = _open_ground(project, boundary, center, keepout, fills,
                           cell_env_map)
@@ -1389,6 +1389,38 @@ def _note_shade(project, *done) -> None:
                      + ", ".join(fields["left"]) + " (nothing that grows here "
                      "takes that much shade in its place).",
                      "shade_left", what=fields["what"], names=fields["left"])
+
+
+def _part_rust_hosts(project, existing_features, pool, refuse=None) -> dict:
+    """F169 (V3.79, the owner's rule): a plan never puts a juniper and a
+    saskatoon or hawthorn in one design (:mod:`src.rust_hosts`). Runs after
+    the shade, which may choose either. ``{}`` on any failure."""
+    try:
+        from src import rust_hosts
+        return rust_hosts.part(project, existing_features,
+                               pool() if callable(pool) else pool,
+                               refuse=refuse)
+    except Exception:  # noqa: BLE001 — the rule must never break a design
+        return {}
+
+
+def _note_rust(project, done: dict) -> None:
+    """The notes for :func:`_part_rust_hosts`."""
+    if not done:
+        return
+    from src.rust_hosts import RISK
+    if done.get("swapped"):
+        old, new = list(done["swapped"]), sorted(set(done["swapped"].values()))
+        _add_warning(project, f"{RISK}: {', '.join(new)} planted instead of "
+                     f"{', '.join(old)}.", "rust_swap", names=new, old=old)
+    if done.get("dropped"):
+        _add_warning(project, f"{RISK}: {', '.join(done['dropped'])} left "
+                     "out (nothing of the same size took its place).",
+                     "rust_left", names=done["dropped"])
+    if done.get("kept"):
+        _add_warning(project, f"{' and '.join(done['kept'])}, both yours, are "
+                     f"in one yard. {RISK}.", "rust_kept",
+                     names=done["kept"])
 
 
 def _note_vines_without_support(project, existing_features=None) -> None:
@@ -2045,8 +2077,14 @@ def _communities_for_site(communities: list, site_filters: dict,
     return kept if (kept or local is not None) else communities
 
 
+def _soil_ph(site_config: Optional[dict]):
+    """The site's soil pH, which ranks and never filters (F201, V3.79)."""
+    ph = (site_config or {}).get("soil_ph")
+    return float(ph) if isinstance(ph, (int, float)) else None
+
+
 def _site_scoped_query(query_plants, site_filters: dict, area_m2: float = 0.0,
-                       site=None):
+                       site=None, ph=None):
     """``query_plants`` as the design's follow-up steps should see it (V2.85).
 
     The critic's gap repairs and the goal and wildlife follow-ups search the
@@ -2054,7 +2092,9 @@ def _site_scoped_query(query_plants, site_filters: dict, area_m2: float = 0.0,
     so added a Saskatchewan yard's April bloom from an Alberta-only phlox after
     the main selection had been made province-aware. This wraps the search so
     those steps get the same three rules the selection does: native to the
-    yard's province, nothing too big for the ground, recorded-nearby first.
+    yard's province, nothing too big for the ground, recorded-nearby first;
+    and since V3.79 a plant that grows at the site's soil pH ``ph`` before
+    one that may not (F201), which is never hidden.
     """
     prov = (site_filters or {}).get("native_province")
     near = (site_filters or {}).get("native_near")
@@ -2069,10 +2109,12 @@ def _site_scoped_query(query_plants, site_filters: dict, area_m2: float = 0.0,
         # A plant rarely sold at all comes last (V3.14), then nearby first.
         from src.site_fit import locality_rank
         from src.sourcing import hard_to_find
+        from src.site_fit import soil_first
         priority = _priority(site)
-        return sorted(rows, key=lambda r: (hard_to_find(r), priority(r)[0], -(
-            locality_rank(r.get("scientific_name") or "", site[0], site[1])
-            if site else 0)) + priority(r)[1:])
+        return soil_first(sorted(rows, key=lambda r: (
+            hard_to_find(r), priority(r)[0], -(
+                locality_rank(r.get("scientific_name") or "", site[0], site[1])
+                if site else 0)) + priority(r)[1:]), ph)
     return scoped
 
 
@@ -3248,6 +3290,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     area_m2 = _plantable_m2(boundary, existing_features)
     plants = _rank_offline_plants(_fits_the_area(plants, area_m2), site=center,
                                   variant=variant)
+    # The soil pH ranks, never filters (F201, V3.79): a plant that may not grow
+    # at it waits behind every one that does.
+    from src.site_fit import soil_first
+    plants = soil_first(plants, _soil_ph(site_config))
 
     # If the user picked target wildlife, lead with plants that support it
     # (intersected with the goals where possible), then fill with the rest so
@@ -3354,7 +3400,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # The deterministic critic runs offline too (V1.62): score the placed
     # design and mend the most impactful gaps straight from the catalogue.
     from src.design_critic import apply_repairs
-    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center)
+    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
+                                _soil_ph(site_config))
     ponds = _plant_the_ponds(project, existing_features, scoped, center)
     ground = _open_ground(project, boundary, center, keepout, fills,
                           cell_env_map)
@@ -3374,6 +3421,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                    budget, refuse)
     _note_shade(project, _fit_to_shade(project, existing_features, plants,
                                        refuse))
+    _note_rust(project, _part_rust_hosts(project, existing_features, plants,
+                                         refuse))
     _record_budget_note(project, project.placed_plants, budget, budget_dropped)
     _note_vines_without_support(project, existing_features)
     _note_hard_to_find(project)

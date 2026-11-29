@@ -6,7 +6,7 @@ fetched into ``data/fauna_master.json`` (F270, V3.55).
 Reads ``data/fetched/animal_photos.json`` (written by
 ``scripts/fetch_animal_photos.py``) and **refuses the whole file on one bad
 row**, as ``fold_photo_picks.py`` does: an animal the catalogue does not hold,
-a licence that may not ship (a bee's CC0 or CC BY only, the data gate's rule),
+a licence that may not ship (CC0, CC BY or CC BY-SA, the data gate's rule),
 a credit missing where the licence asks for one, or an image that is not on
 iNaturalist's photo hosts. Then it writes each photo onto the animal that has
 none (``--force`` replaces one it has).

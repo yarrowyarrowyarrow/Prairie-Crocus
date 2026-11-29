@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.78: 65 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.79: 60 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -36,10 +36,9 @@ there (`ArtifactData list` on `answers`).*
 
 | What | Holds up |
 |---|---|
-| Confirm the points for a bee log and a bee hotel (proposed 3 and 2, inside the same 10) | F256 |
 | Review each walk's lead species (V3.38's D7) | F255 |
 | Approve the light from its before/after sheet (V3.53's D6; shipped, pending approval) | the 3D look |
-| A bee photograph fetch on your PC, once the gate allows CC BY-SA for bees | photographs, group J |
+| A bee photograph fetch on your PC (the gate allows CC BY-SA for bees since V3.79) | photographs, group J |
 | The site's Umami website ID and feedback URL | F157 |
 | A feedback mailbox, a second maintainer, promoting a release | F242 |
 | Three to five usability sessions with homeowners | F243 |
@@ -110,7 +109,7 @@ wait on are in the table at the top.*
 
 | Job | What is left |
 |---|---|
-| **Photographs** (F257, the bee licence) | **51 of 424 plants** have none, none of them on the Edmonton list. **849 of 1,144 animals** have none: 280 of 338 bees, 351 of 408 other insects, 215 of 343 butterflies and moths, 3 of 49 birds. The V3.76 fetch (`scripts/fetch_animal_photos.py`, on the owner's PC) asked for 258 animals, the region's named ones first, and found photographs for 237; the rest have not been asked. **Decided V3.77:** bees may take CC BY-SA, as other animals do: widen the gate's bee rule (`data_quality.validate_fauna_images`), then fetch bees on the owner's PC |
+| **Photographs** (F257) | **51 of 424 plants** have none, none of them on the Edmonton list. **849 of 1,144 animals** have none: 280 of 338 bees, 351 of 408 other insects, 215 of 343 butterflies and moths, 3 of 49 birds. The V3.76 fetch (`scripts/fetch_animal_photos.py`, on the owner's PC) asked for 258 animals, the region's named ones first, and found photographs for 237; the rest have not been asked. Bees may take CC BY-SA since V3.79 (the gate and the fetch's rule, [plan](plans/V3.79-the-numbers-move-once.md)): left is the fetch on the owner's PC, bees first |
 | **F247 lead photographs for the top 60** | Every one has photographs since V3.55; left is the owner choosing the one that leads, for beauty, on the photo review page (F251) |
 | **F248 toxicity for the top 60** | 48 of the top 60 have no record; the poison wording rests on it |
 | **F246 the spread review** | Confirm or correct 26 candidate spreaders, and say "not yet checked" for the blanks |
@@ -118,10 +117,10 @@ wait on are in the table at the top.*
 | **F243 usability sessions** | Three to five Edmonton homeowners, seven tasks; the notes page and a pre-flight test exist (V3.32) |
 | **F227 where each plant can be bought** | The mechanism and the first five lists shipped (V3.25–V3.26: 70 of 250 natives Available). Left: more nurseries' lists, pasted on the [stock review page](https://claude.ai/artifact/M34LyMq1RPqXcNRTLuDmwW) and folded in (`tools/stock_review/README.md`) |
 | **Larval-host records from life stage** | GloBI's life stage came back for 41% of records (F128, V2.62): the route to about 700 refused `larval_host` edges, and to the 18 admitted animals with no row because every record of them is an adult nectaring |
-| **The recombinations, and four names that need a flora** | 18 recombinations VASCAN accepts and the regional floras have not adopted, allowlisted in `data_quality.KNOWN_NOMENCLATURE`. **Decided V3.77:** keep the familiar names and show the newer name as a synonym on the plant page (a small feature, to build). And four look-ups in a printed flora: *Carex rostrata* / *utriculata*, *Viburnum opulus*, and "Indigenous Ricegrass" and "Rat Root" / "Bear Root" as P12 questions ([plan](plans/V2.82-the-harebells-were-not-swapped.md)) |
+| **Four names that need a flora** | The 18 recombinations VASCAN accepts keep their familiar names, and 16 show the newer one on the plant page since V3.79 (`src/newer_names.py`, [plan](plans/V3.79-the-numbers-move-once.md); *Carex raymondii* and *Spiraea betulifolia* are held back, their matches in doubt). Left: four look-ups in a printed flora: *Carex rostrata* / *utriculata*, *Viburnum opulus*, and "Indigenous Ricegrass" and "Rat Root" / "Bear Root" as P12 questions ([plan](plans/V2.82-the-harebells-were-not-swapped.md)), and the two held back |
 | **F168 candidate species** | 50 natives the catalogue does not carry, in [`CANDIDATE_SPECIES.md`](CANDIDATE_SPECIES.md); in through the pending file and a VASCAN run |
 | **F171 the real Green Milkweed** | The row is Oval-leaf Milkweed since V3.18; add *Asclepias viridiflora* through the pending file, which needs VASCAN |
-| **F201 the soil pH ranges' source** | All 424 rows carry a range and none says where it came from (102 at exactly 5.5–7.5). **Decided V3.77:** never hide a plant by pH, only rank it, so the pH chip becomes an order rather than a filter (code). Recording a source per row stays a data job |
+| **F201 the soil pH ranges' source** | All 424 rows carry a range and none says where it came from (102 at exactly 5.5–7.5). Since V3.79 the pH only orders ([plan](plans/V3.79-the-numbers-move-once.md)), so a range no longer hides a plant; recording a source per row stays a data job |
 | **The labels behind the Edmonton specimens (F220)** | The point cache keeps a sheet's place and year, not its label, where "cultivated" is written. The text of the ~2,000 sheets within 50 km would settle questions like Manitoba Maple's 14 collections. Needs egress (GBIF answers 403 in a session) |
 | **Bird morphology** | All 24 rows `verified = 0`, entered from the literature with no network; wing area null for every row. AVONET (CC BY 4.0) and Dunning's handbook, in a session with egress |
 | **"Pioneer" in 40 plants' notes** | What WD-6 (V3.19) left: the word is in the free-text `notes` of 40 rows, which no screen shows (L8). Tidy when those rows are next touched |
@@ -142,13 +141,11 @@ wait on are in the table at the top.*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F157** | **A site build anybody can repeat.** The published site has no analytics and no feedback form because the flags are typed by hand. A checked-in config and a build that refuses to publish without it; needs the owner's Umami ID and feedback URL | S | Low | P9 |
-| **F159** | **The German yellowjacket is filed as native.** *Vespula germanica* has `ab_native = 1`; it is introduced in North America. **Decided V3.77:** it is introduced, so remove the row and its edges | S | Low (reseed) | P9 |
 
 ## N · Found by the Bur Oak question (V2.86)
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F169** | **Junipers beside saskatoons.** Juniper is the alternate host of the rusts that spot saskatoon and hawthorn fruit, and the spores travel far, so a spacing push does nothing. **Decided V3.77:** Plan My Yard never puts both in one design; when the person places both, the design notes say why that is a risk | S | Low (generator rule) | P3, P13 |
 | **F166** | **Larval-host records by genus.** The butterfly and moth file names host genera (*Salix*, *Populus*) that `src/db/derived_edges.py` never expands, as it does for nectar. A new tree would get edges on arrival; it moves the edge layer and every score that reads it | M | Med | P3, P9 |
 
 ## O · Found by the 3D model audit (V2.87)
@@ -157,8 +154,6 @@ wait on are in the table at the top.*
 |----|---------|--------|------|---|
 | **F172** | **Catalogue corrections the audit found.** The flower colours are done (V3.34). Left, as listed in V3.34 and not checked again since the V3.48–V3.67 model work: three habit records (Northern Bedstraw "sprawling", Western Wood Lily "grassy", Water Arum's spathe counted as 40 flowers), 21 bird colour rows, 21 bee genera missing from the look table (64 bees wear the default), Spiked Water-milfoil's English name (the usual name of the Eurasian invasive), Buckbean's leaf size, Wild Clematis's flower | S | Low (reseed) | P9, P13 |
 | **F173** | **Insect body plans.** A wasp, a true bug, an ant, a grasshopper, a moth at rest; V2.88 put these on the nearest model and flagged them `interim`. Reaches 92 wasps and sawflies, 33 bugs, 6 ants, 7 grasshoppers and 189 moths | M | Med (Blender) | P5, P10 |
-| **F184** | **The habitat score counts grass bloom.** Bloom continuity reads every `bloom_period`, grasses included; a grass-heavy prairie mix scores 52 where it would score 46, with June and July a gap the score calls covered. **Decided V3.77:** leave grasses out, as the forage calendars do: a headline change, approved, made in the same increment as F256 and F190 so the number moves once | S | Low (moves the headline) | P6, P9 |
-| **F190** | **The food counts by the yard** (the rest of F190). **Decided V3.77:** "recorded as food for N kinds" counts only animals recorded near the yard plus those too thinly recorded to tell (`fauna_fit`'s *here* and *unrecorded*), on the Overview, Through the year, the plant page, the PDF and the API alike; a headline change, approved, made with F184 and F256 | S | Med (one number in five places) | P9 |
 
 ## P · Found by the V2.98 review of picking and placing
 
@@ -197,8 +192,7 @@ and its data jobs (F243, F246–F249) in group J.*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F255** | **The walk teaches one plant at a time, the last step.** Built V3.38–V3.39. Left: the owner's review of each walk's lead species (D7) | S | Low | P3, P5, P10 |
-| **F256** | **The score and features in the walk.** Animals fed and the Habitat Value Score above the walk with their change; a bee hotel, brush pile, snag, leaf litter or bare ground added and pulled; structure points by what each does. **Decided V3.77:** the V3.38 table with bee logs and bee hotels worth more (proposed 3 and 2, the owner to confirm), and a note in the care calendar about cleaning a bee hotel's tubes each year; a headline change, approved | M | Med | P6, P9 |
-| **F258** | **Retire Share › Present.** **Decided V3.77:** the page goes; the narrated script stays for the 3D presentation stills and the scripting API | S | Low | P5 |
+| **F256** | **The score and features in the walk.** Animals fed and the Habitat Value Score above the walk with their change; a bee hotel, brush pile, snag, leaf litter or bare ground added and pulled. The points by what each does, leaf litter and bare ground in the Yard tab and a bee hotel's yearly tubes shipped in V3.79 ([plan](plans/V3.79-the-numbers-move-once.md)) | M | Med | P6, P9 |
 
 ## U · The 3D preview (the V3.43 plan)
 
@@ -285,7 +279,7 @@ owner or a tester:
 | The PDF's status words in colour and a total cost on *What to buy* | F287's part |
 | The bee game takes the keyboard at once and says what the orbs are | F282's two small fixes |
 
-**2. V3.79, the owner's answers that change numbers and records.** One increment, so the headline
+**2. V3.79, the owner's answers that change numbers and records.** ✅ Built ([plan](plans/V3.79-the-numbers-move-once.md)). One increment, so the headline
 score moves once and its plan measures the before and after together: grasses out of bloom
 continuity (F184), feature points by what each does with the bee items raised (F256), food counts
 by the yard (F190), the juniper rule (F169), the German yellowjacket removed (F159, a reseed), soil

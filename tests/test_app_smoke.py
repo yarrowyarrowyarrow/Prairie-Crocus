@@ -288,12 +288,14 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertEqual(panel._site_source,
                          self._win.site_panel.current_coords)
 
-    def test_a_sites_soil_ph_shows_as_a_filter_you_can_remove(self):
+    def test_a_sites_soil_ph_shows_as_an_order_you_can_remove(self):
         """V1.67 made a fetched soil's pH filter Browse and nothing said so;
-        at pH 8.0 it hides a quarter of the catalogue (V3.01)."""
+        at pH 8.0 it hid a quarter of the catalogue (V3.01). Since V3.79 it
+        orders the list and hides nothing (F201)."""
         from src import soil_flow
         picker = self._win.plant_panel.picker
         every = len(picker.rows())
+        first = [r["id"] for r in picker.rows()]
         sc = (self._win._project.setdefault("properties", {})
               .setdefault("site_config", {}))
         before = dict(sc)
@@ -302,10 +304,11 @@ class TestMainWindowSmoke(unittest.TestCase):
         soil_flow.apply_soil_site_fields(
             self._win, {"summary": {"ph_top": 8.0}})
         self.assertIn("Your soil: pH 8.0", picker.chip_texts())
-        self.assertLess(len(picker.rows()), every)
+        self.assertEqual(len(picker.rows()), every)
+        self.assertNotEqual([r["id"] for r in picker.rows()], first)
         picker.remove("soil")
         self.assertNotIn("Your soil: pH 8.0", picker.chip_texts())
-        self.assertEqual(len(picker.rows()), every)
+        self.assertEqual([r["id"] for r in picker.rows()], first)
         picker.set_soil_on(True)
 
     def _leave_the_window_as_found(self):
@@ -1054,8 +1057,9 @@ class TestMainWindowSmoke(unittest.TestCase):
                           "Habitat", "Over time", "Water"])
         self.assertEqual(self._labels(win.on_this_design._tabs),
                          ["Species", "Communities"])
-        self.assertEqual(self._labels(win.share_panel._tabs),
-                         ["Present", "Export"])
+        # Present retired in V3.79 (F258): one page, and no strip over it.
+        self.assertEqual(self._labels(win.share_panel._tabs), ["Export"])
+        self.assertTrue(win.share_panel._tabs.tabBarAutoHide())
         self.assertEqual(self._labels(win.learn_panel._tabs),
                          ["Field Study", "Lessons"])
         # Moved, not rebuilt: the pages are the panels' own.
@@ -1069,7 +1073,8 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertIs(win.analysis_panel._tabs.widget(5),
                       win.planning_panel._water_page)
         self.assertIs(win.share_panel._tabs.widget(0),
-                      win.learn_panel._present_page)
+                      win.share_panel.export_page)
+        self.assertFalse(hasattr(win.learn_panel, "_present_page"))
         # Every page of Planning went, and its empty strip; the panel stays,
         # unseen, for their state and signals.
         self.assertIsNone(win.planning_panel._tabs)

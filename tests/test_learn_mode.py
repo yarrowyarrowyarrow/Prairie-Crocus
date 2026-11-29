@@ -442,10 +442,9 @@ class TestTheLearnScreens(_TempDataDir):
         self.assertIsNotNone(win.panel)
         win.close()
 
-    def test_the_lessons_window_has_no_present(self):
+    def test_no_window_has_present(self):
         """V3.38 (F258): the tour told a wild community it "began as lawn".
-        The Learn window keeps Field Study and Lessons; the main window's
-        panel still builds Present for Share › Present (the owner's D4)."""
+        The owner retired it in V3.79; its script stays for the 3D stills."""
         from src.learn_window import LearnStudioWindow
         from src.learn_panel import LearnPanel
         win = LearnStudioWindow([], "")
@@ -456,8 +455,11 @@ class TestTheLearnScreens(_TempDataDir):
         win.set_plants([])                 # refreshes without a docent
         win.close()
         panel = LearnPanel()
-        self.assertTrue(hasattr(panel, "_present_page"))
+        self.assertFalse(hasattr(panel, "_present_page"))
         panel.deleteLater()
+        from src import docent, presentation_still          # the script stays
+        self.assertTrue(callable(docent.build_docent_script))
+        self.assertTrue(presentation_still.__doc__)
 
     def test_lessons_and_quizzes_each_open_their_own_page(self):
         """V3.42 (the owner): separate doors, so each window shows the page

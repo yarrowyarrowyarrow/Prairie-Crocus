@@ -248,7 +248,9 @@ class TestSiteContext(unittest.TestCase):
         # above it, so a species known only at the ecozone is not excluded.
         self.assertIn("aspen_parkland", f["ab_ecoregion"])
         self.assertIn("zone_prairies", f["ab_ecoregion"])
-        self.assertEqual(f["soil_ph"], 7.2)
+        # Since V3.79 the soil pH ranks the pool and never filters it (F201).
+        self.assertNotIn("soil_ph", f)
+        self.assertEqual(llm._soil_ph(self._SC), 7.2)
 
     def test_conditions_line(self):
         line = llm._site_conditions_line(self._SC)

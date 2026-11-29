@@ -289,7 +289,10 @@ class SpeciesPage(QWidget):
         name = entry.get("name") or ""
         self._head.setVisible(True)
         self._name.setText(name)
-        self._sci.setText(entry.get("scientific_name") or "")
+        sci = entry.get("scientific_name") or ""
+        # The newer name under the familiar one (V3.79, src/newer_names.py).
+        newer = entry.get("newer_name") or ""
+        self._sci.setText(f"{sci}\nNewer name: {newer}" if newer else sci)
         self._placed_line.setText(
             f"{self._placed} in this design" if self._placed else "")
         self._placed_line.setVisible(bool(self._placed))

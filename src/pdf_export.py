@@ -1247,6 +1247,28 @@ def _draw_maintenance(painter: QPainter, w: float, h: float, cal,
                 y += 10.5 * s
         y += 6 * s
 
+    # The habitat features' yearly jobs (F256, V3.79): a bee hotel's tubes.
+    care = getattr(cal, "structure_care", None) or []
+    from src.maintenance_calendar import _MONTH_NAME      # noqa: PLC0415
+    if care and y < h - 60 * s:
+        painter.setPen(QColor("#1b5e20"))
+        painter.setFont(_font(10 * s, bold=True))
+        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
+                         Qt.AlignmentFlag.AlignLeft, "Every year")
+        y += 15 * s
+        painter.setPen(QColor("#333333"))
+        painter.setFont(_font(8.5 * s))
+        for entry in care:
+            text = f"{_MONTH_NAME[entry['month']]}: {entry['task']}."
+            for i, line in enumerate(_wrap(text, 100)):
+                if y > h - 60 * s:
+                    break
+                painter.drawText(QRectF(24 * s, y, w - 40 * s, 12 * s),
+                                 Qt.AlignmentFlag.AlignLeft,
+                                 ("•  " if i == 0 else "    ") + line)
+                y += 10.5 * s
+        y += 6 * s
+
     # The spring-cut-back note, boxed, because it is the instruction most often
     # got backwards and the one that costs the most habitat when it is.
     if y < h - 50 * s:

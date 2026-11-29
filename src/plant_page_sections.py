@@ -115,7 +115,10 @@ def simple(entry: Mapping, row: Optional[Mapping] = None, *,
         row = get_plant(int(entry.get("id") or 0)) or {}
     home = region.regions().get(place) if place else region.default()
     home = home or region.default()
-    a = plant_priority.assess(row, place=home.key)
+    # Its counts are of the animals recorded near the place, or too thinly
+    # recorded to tell (F190, V3.79), as the Overview's.
+    a = plant_priority.assess(row, plant_priority.records_near(home.key),
+                              place=home.key)
     good = list(a.cautions) + _safety(row)
     if entry.get("edible_parts"):
         good.append("Edible parts: " + ", ".join(_tokens(entry["edible_parts"])))

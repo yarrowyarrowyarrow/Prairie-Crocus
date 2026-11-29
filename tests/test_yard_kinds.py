@@ -129,10 +129,12 @@ class TheReadersAskTheTable(unittest.TestCase):
         from src.design_inputs import WATER_STRUCTURES
         from src.habitat_score import HABITAT_STRUCTURE_IDS
         from src.zoning import WET_STRUCTURE_IDS
+        # V3.79 (F256): a rain barrel is not habitat; leaf litter and bare
+        # ground for bees are.
         self.assertEqual(HABITAT_STRUCTURE_IDS, frozenset({
-            "pond", "swale", "rain_garden", "rain_barrel", "native_bee_log",
+            "pond", "swale", "rain_garden", "native_bee_log",
             "bee_hotel", "brush_pile", "snag", "rock_xeriscape",
-            "native_lawn_patch"}))
+            "native_lawn_patch", "leaf_litter", "bare_ground"}))
         # The downspout and the spigot answer the Water page too (V3.76).
         self.assertEqual(WATER_STRUCTURES, {"rain_barrel": "rain_barrels",
                                             "pond": "ponds",
@@ -310,7 +312,6 @@ OWNERS = {"src/yard_kinds.py", "src/db/structures.py", "src/lawn_zones.py",
           # The conversion on open names what it converts (V3.72).
           "src/yard_upgrade.py"}
 KNOWN = {
-    "src/analysis_panel.py": 10,    # the habitat structures' display names
     "src/bee_habitat.py": 5,        # which structures a bee nests in
     "src/bird_body_plan.py": 1,     # a duck stands on a pond
     "src/llm_design.py": 2,         # the back yard's two structures (Y5)

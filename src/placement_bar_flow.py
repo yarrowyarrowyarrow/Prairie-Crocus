@@ -150,7 +150,11 @@ def on_design_changed(main) -> None:
     landing = landing_check.check(
         new, old, landing_check.boundary_rings(main._project),
         lambda pid: main._plant_info(pid)[0] / 2.0)
-    bar.show_note(landing_check.note(landing))
+    words = landing_check.note(landing)
+    # A juniper and a saskatoon or hawthorn now in one yard (F169, V3.79):
+    # said once the placement brings the pair together, never refused.
+    rust = landing_check.rust_words(new, old)
+    bar.show_note(" ".join(w for w in (words, rust) if w))
 
 
 def stand_down(main) -> None:
