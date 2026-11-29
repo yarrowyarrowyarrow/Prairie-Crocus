@@ -113,6 +113,23 @@
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(group);
+      mainLine._restStyle = { color: color, weight: s.weight, opacity: s.opacity };
+      group._lineMain = mainLine;
+      // A click selects it (V3.78), as a plant's or a shape's modifier click
+      // does: with no tool armed a plain click picks it alone, Shift or Ctrl
+      // adds or takes it away, and while placing the click goes to the map.
+      mainLine.on('click', function(e) {
+        L.DomEvent.stop(e);
+        var oe = e.originalEvent || {};
+        if (oe.shiftKey || oe.ctrlKey || oe.metaKey) {
+          toggleSelection({ kind: 'line', id: id });
+        } else if (currentMode === 'none') {
+          selectedItems = [{ kind: 'line', id: id }];
+          _refreshSelectionVisuals();
+        } else {
+          onMapClick(e);
+        }
+      });
 
       // The line's length, for every style. Until V3.11 it was measured only
       // where plants are dotted along it, so a fence (no dots) threw on the
@@ -202,12 +219,15 @@
         delete hedgerowLayers[id];
         if (bridge) bridge.onHedgerowRemoved(id, JSON.stringify(linePoints));
       }
+      // Kept on the group so a right-click the map routes here finds it
+      // (lineContextMenu below): the plants' canvas covers the line.
+      group._lineMenu = function(x, y) {
+        if (typeof showContextMenu !== 'function') { removeLine(); return; }
+        showContextMenu(x, y, [{ label: '🗑 Remove the ' + lineWords, action: removeLine }]);
+      };
       mainLine.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
-        var oe = e.originalEvent;
-        if (typeof showContextMenu !== 'function') { removeLine(); return; }
-        showContextMenu(oe.clientX, oe.clientY,
-                        [{ label: '🗑 Remove the ' + lineWords, action: removeLine }]);
+        group._lineMenu(e.originalEvent.clientX, e.originalEvent.clientY);
       });
 
       hedgerowLayers[id] = group;
@@ -332,4 +352,83 @@
         map.on('mousemove', onMove); map.on('mouseup', onUp);
       });
       return st;
+    }
+
+    // ── A line in the selection (V3.78) ───────────────────────────────────────
+    // The hooks 04-tools.js passes on from 01-core.js.
+
+    // The box catches a line when a corner or the middle of a side is inside.
+    function lineMarqueeHits(bounds, hits) {
+      Object.keys(hedgerowLayers).forEach(function (id) {
+        var g = hedgerowLayers[id], line = g && g._lineMain;
+        if (!line || !map.hasLayer(g)) return;
+        var pts = line.getLatLngs();
+        var near = pts.some(function (p, i) {
+          if (bounds.contains(p)) return true;
+          var q = pts[i + 1];
+          return q && bounds.contains(L.latLng((p.lat + q.lat) / 2, (p.lng + q.lng) / 2));
+        });
+        if (near) hits.push({ kind: 'line', id: id });
+      });
+    }
+
+    function refreshLineSelection() {
+      Object.keys(hedgerowLayers).forEach(function (id) {
+        var line = hedgerowLayers[id] && hedgerowLayers[id]._lineMain;
+        if (!line || !line._restStyle) return;
+        var rest = line._restStyle;
+        line.setStyle(_selectionContains({ kind: 'line', id: id })
+          ? { color: '#fdd835', weight: rest.weight + 2, opacity: 1 }
+          : rest);
+      });
+    }
+
+    // Off the map, for a Delete (Python is told by deleteSelected, once).
+    function removeLineById(id) {
+      var g = hedgerowLayers[id];
+      if (g) { try { map.removeLayer(g); } catch (e) {} }
+      delete hedgerowLayers[id];
+    }
+
+    // The line under a map point, within its drawn width plus a few pixels,
+    // or null. Asked by the map's click and right-click (02-boundary.js),
+    // because once a plant is drawn the plants' canvas covers every line, as
+    // it covers the boundary (V3.11): the line's own handlers then hear
+    // nothing.
+    function lineAt(latlng) {
+      var p = map.latLngToContainerPoint(latlng), best = null, bestD = Infinity;
+      Object.keys(hedgerowLayers).forEach(function (id) {
+        var g = hedgerowLayers[id], line = g && g._lineMain;
+        if (!line || !map.hasLayer(g)) return;
+        var pts = line.getLatLngs().map(function (q) { return map.latLngToContainerPoint(q); });
+        var reach = Math.max(6, (line.options.weight || 3) / 2 + 3);
+        for (var i = 0; i + 1 < pts.length; i++) {
+          var d = L.LineUtil.pointToSegmentDistance(p, pts[i], pts[i + 1]);
+          if (d <= reach && d < bestD) { best = id; bestD = d; }
+        }
+      });
+      return best;
+    }
+
+    // A click with no tool armed: pick the line, or Shift/Ctrl adds or takes
+    // it away. True when it was on one.
+    function lineClicked(e) {
+      var id = lineAt(e.latlng);
+      if (!id) return false;
+      var oe = e.originalEvent || {};
+      if (oe.shiftKey || oe.ctrlKey || oe.metaKey) {
+        toggleSelection({ kind: 'line', id: id });
+      } else {
+        selectedItems = [{ kind: 'line', id: id }];
+        _refreshSelectionVisuals();
+      }
+      return true;
+    }
+
+    function lineContextMenu(e) {
+      var id = lineAt(e.latlng), g = id && hedgerowLayers[id];
+      if (!g || !g._lineMenu) return false;
+      L.DomEvent.stop(e);
+      g._lineMenu(e.originalEvent.clientX, e.originalEvent.clientY);
+      return true;
     }

@@ -27,6 +27,11 @@ from PyQt6.QtCore import QTimer
 #: of a plant is still one rebuild, after the mouse lets go.
 DELAY_MS = 400
 
+#: After the last edit, before the shade on the map is worked out again
+#: (V3.78). The shade runs off the main thread, so this only keeps a drag of a
+#: tree, or a community of eight going down, to one recompute.
+SHADE_DELAY_MS = 600
+
 #: ``(attribute on the main window, the method that rebuilds it)``.
 WINDOWS = (("_scene3d_window", "follow_design"),
            ("_snapshot_window", "refresh"))
@@ -51,6 +56,8 @@ def request_sync(main) -> None:
     live = getattr(main, "_overview_live", None)
     if live is not None:
         live.poke()
+    # The shade on the map, while it is shown (V3.78).
+    _follow_shade(main)
     for attr, method in WINDOWS:
         win = getattr(main, attr, None)
         if win is None:
@@ -86,5 +93,43 @@ def _rebuild(win, method: str) -> None:
     try:
         if is_alive(win) and win.isVisible():
             getattr(win, method)()
+    except Exception:                                      # noqa: BLE001
+        pass
+
+
+def _follow_shade(main) -> None:
+    """The shade on the map follows the design while it is shown (V3.78, the
+    first part of F293). Until V3.78 a drawn area, a moved corner and a scan
+    redrew it, and nothing else did: plant a tree with the shade showing and
+    the map kept the shade from before (the owner, after V3.76). Every edit
+    and every undo now asks for the same view again (the last request: its
+    date, hour or season), once the edits pause; with no shade on screen
+    nothing is worked out."""
+    if not getattr(main, "_shade_overlay_active", False):
+        return
+    events = getattr(main, "_map_events", None)
+    if events is None or not hasattr(events, "_refresh_shade_if_active"):
+        return
+    timer = getattr(main, "_shade_follow_timer", None)
+    if timer is None:
+        timer = QTimer(main if hasattr(main, "metaObject") else None)
+        timer.setSingleShot(True)
+        timer.setInterval(SHADE_DELAY_MS)
+        timer.timeout.connect(lambda m=main: _refresh_shade(m))
+        main._shade_follow_timer = timer
+    timer.start()
+
+
+def _refresh_shade(main) -> None:
+    """From a timer, so nothing may escape. A shade still being worked out is
+    let finish first: two at once could land out of order and leave the
+    older shade on the map."""
+    try:
+        thread = getattr(main, "_shade_thread", None)
+        from src.qt_safety import is_alive
+        if thread is not None and is_alive(thread) and thread.isRunning():
+            main._shade_follow_timer.start()
+            return
+        main._map_events._refresh_shade_if_active()
     except Exception:                                      # noqa: BLE001
         pass

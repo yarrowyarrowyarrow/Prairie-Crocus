@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">measuring…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// Where the contour heights are written (dev page + the harness behind
+// tests/test_contour_labels.py, V3.78, F289). Drives the real map.html in a
+// frame. The lines are made the way the City sends them: whole, running far
+// past the view on one side, 0.5 m apart, so the old rule (every 5 m above the
+// lowest line, at the middle vertex of the line as fetched) wrote one height,
+// off the screen. Results go into document.title as JSON for --dump-dom.
+
+const LAT = 53.5461, LNG = -113.4938, D = 0.0003;
+const YARD = [[LAT - D, LNG - D * 1.5], [LAT - D, LNG + D * 1.5],
+              [LAT + D, LNG + D * 1.5], [LAT + D, LNG - D * 1.5]];
+const out = {};
+let w;
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// One contour: an east-west line at `dlat` from the yard's middle, from a
+// little west of the view to far east of it, with a vertex every ~5 m.
+function line(elev, dlat) {
+  const seg = [];
+  for (let x = -0.004; x <= 0.03; x += 0.00007) seg.push([LAT + dlat, LNG + x]);
+  return { elevation_m: elev, segments: [seg] };
+}
+// 670.0 to 673.0 at 0.5 m, running north up the slope; 670.0 lies south of the
+// yard, 672.5 through it.
+function contours() {
+  const cs = [];
+  for (let i = 0; i <= 6; i++) cs.push(line(670 + 0.5 * i, -0.0006 + i * 0.00016));
+  return cs;
+}
+function labels() {
+  const ls = [];
+  if (!w.contourLabelLayer) return ls;
+  w.contourLabelLayer.eachLayer(function (m) {
+    const ll = m.getLatLng(), html = m.options.icon.options.html;
+    const text = (html.match(/>([^<]+)</) || [])[1] || '';
+    const p = w.map.latLngToContainerPoint(ll), size = w.map.getSize();
+    ls.push({ text: text, in_yard: w.pointInRing(ll.lat, ll.lng, YARD),
+              on_screen: p.x >= 0 && p.y >= 0 && p.x <= size.x && p.y <= size.y });
+  });
+  return ls;
+}
+function summary() {
+  const ls = labels();
+  const by = {};
+  ls.forEach(l => { by[l.text] = (by[l.text] || 0) + 1; });
+  return { count: ls.length, heights: Object.keys(by).sort(), per_height: by,
+           in_yard: ls.filter(l => l.in_yard).length,
+           on_screen: ls.filter(l => l.on_screen).length };
+}
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: () => () => {} });
+  w.map.setView([LAT, LNG], 18);
+  await wait(200);
+  const b = w.map.getBounds();
+  const bbox = { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() };
+
+  // ── No boundary: inside the area the slope was made for ─────────────────
+  w.drawAutoContours({ contours: contours(), color: '#5d4037', show_labels: true,
+                       interval_m: 0.5, bbox: bbox });
+  await wait(50);
+  out.no_boundary = summary();
+
+  // ── With the yard outlined: its index line is written inside it; one
+  //    that never enters the yard is written inside the area instead ─────
+  w.loadBoundary(JSON.stringify({ id: 'b1', color: 'green', points: YARD }), false);
+  await wait(50);
+  w.drawAutoContours({ contours: contours(), color: '#5d4037', show_labels: true,
+                       interval_m: 0.5, bbox: bbox });
+  await wait(50);
+  out.with_boundary = summary();
+
+  // ── The interval read off the lines when a reopened design has none ────
+  w.drawAutoContours({ contours: contours(), color: '#5d4037', show_labels: true });
+  await wait(50);
+  out.no_interval = summary();
+
+  // ── Zoomed in, laid out again: still on screen ──────────────────────────
+  w.map.setView([LAT, LNG], 20);
+  await wait(400);
+  out.zoomed_in = summary();
+
+  // ── Labels off ───────────────────────────────────────────────────────────
+  w.drawAutoContours({ contours: contours(), color: '#5d4037', show_labels: false,
+                       interval_m: 0.5, bbox: bbox });
+  out.off = summary().count;
+
+  // ── Cleared with the terrain ─────────────────────────────────────────────
+  w.drawAutoContours({ contours: contours(), color: '#5d4037', show_labels: true,
+                       interval_m: 0.5, bbox: bbox });
+  w.clearAutoTerrain();
+  out.cleared = summary().count;
+
+  // ── Index lines drawn heavier: 670.0 and 672.5 ──────────────────────────
+  out.index = [670, 670.5, 671, 672.5, 673].map(e => w.isIndexContour(e, 0.5));
+}
+
+run().then(
+  () => { document.title = 'MEASURED ' + JSON.stringify(out); },
+  e => { out.error = String(e && e.stack || e); document.title = 'MEASURED ' + JSON.stringify(out); }
+).finally(() => { document.getElementById('out').textContent = JSON.stringify(out, null, 1); });
+</script>
+</body></html>

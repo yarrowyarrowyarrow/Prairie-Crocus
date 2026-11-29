@@ -380,6 +380,14 @@ def test_optimize_2x2_alternating_is_optimal():
     assert ids in ([1, 2, 2, 1], [2, 1, 1, 2])
 
 
+
+def load_tests(loader, standard_tests, pattern):
+    """Run this module's test functions under unittest (V3.78): until then
+    discovery found no TestCase here, and CI never ran them."""
+    from tests._function_tests import function_suite
+    return function_suite(globals())
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     passed = failed = 0

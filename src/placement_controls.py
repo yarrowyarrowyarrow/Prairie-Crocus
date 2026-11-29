@@ -42,7 +42,7 @@ _QTY_SPIN_STYLE = """
 QSpinBox {
     background: #1a2a1a;
     color: #c8e6c9;
-    border: 1px solid #2e4a2e;
+    border: 1px solid #5a8a5a;
     border-radius: 3px;
     padding: 2px 4px;
     font-size: 13px;

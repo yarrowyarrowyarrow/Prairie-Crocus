@@ -127,6 +127,72 @@ class TestFollowDesign(unittest.TestCase):
         self.assertIn("follow_design.request_sync(self)", sync)
 
 
+class _Events:
+    """Counts the shade being asked for again."""
+
+    def __init__(self):
+        self.refreshed = 0
+
+    def _refresh_shade_if_active(self):
+        self.refreshed += 1
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestTheShadeFollows(unittest.TestCase):
+    """V3.78 (F293's first part): the shade on the map is worked out again
+    after an edit, once the edits pause, and only while it is shown. Until
+    V3.78 a tree planted under a shown shade left the old shade on the map."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = QApplication.instance() or QApplication(["sp-follow"])
+
+    def _wait(self):
+        from PyQt6.QtTest import QTest
+        from src.follow_design import SHADE_DELAY_MS
+        QTest.qWait(SHADE_DELAY_MS + 150)
+
+    def _main(self, shown):
+        main = _Main()
+        main._shade_overlay_active = shown
+        main._map_events = _Events()
+        return main
+
+    def test_a_burst_of_edits_is_one_recompute(self):
+        from src import follow_design
+        main = self._main(True)
+        for _ in range(8):                  # a community of eight going down
+            follow_design.request_sync(main)
+        self.assertEqual(main._map_events.refreshed, 0, "before the edits paused")
+        self._wait()
+        self.assertEqual(main._map_events.refreshed, 1)
+
+    def test_no_shade_shown_nothing_worked_out(self):
+        from src import follow_design
+        main = self._main(False)
+        follow_design.request_sync(main)
+        self._wait()
+        self.assertEqual(main._map_events.refreshed, 0)
+        self.assertIsNone(getattr(main, "_shade_follow_timer", None))
+
+    def test_a_shade_still_being_worked_out_finishes_first(self):
+        from PyQt6.QtCore import QThread
+        from src import follow_design
+        main = self._main(True)
+        busy = QThread()                    # its own event loop: running
+        busy.start()
+        self.addCleanup(busy.wait)
+        self.addCleanup(busy.quit)
+        main._shade_thread = busy
+        follow_design.request_sync(main)
+        self._wait()
+        self.assertEqual(main._map_events.refreshed, 0)
+        busy.quit()
+        busy.wait()
+        self._wait()
+        self.assertEqual(main._map_events.refreshed, 1)
+
+
 class TestOnePrimaryColour(unittest.TestCase):
     """F209: the main action of a page is the app's green, the rest grey.
     The V3.05 audit found orange (Sun & Shade), teal and blue (Wind) primaries

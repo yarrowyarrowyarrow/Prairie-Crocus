@@ -232,6 +232,8 @@ class MapEventRouter:
             self._on_shape_removed(shape_id)
         if gone.get("measurements"):
             self._on_measurements_removed(gone["measurements"])
+        for hedge_id in gone.get("lines") or []:      # V3.78: fences, walls,
+            self._on_hedgerow_removed(hedge_id, "[]")  # hedges and swales
         if gone.get("sunpath"):
             self._on_sun_path_removed()
 
@@ -919,7 +921,8 @@ class MapEventRouter:
 
         options = {
             "interval_m":         cfg.get("interval_m", 0.5),
-            "resolution_m":       cfg.get("resolution_m", 30.0),
+            # None: chosen by the elevation source (V3.78, F289).
+            "resolution_m":       cfg.get("resolution_m"),
             "want_contours":      cfg.get("want_contours", True),
             "want_slope_overlay": cfg.get("want_slope_overlay", True),
             "want_water":         cfg.get("want_water", False),
@@ -950,7 +953,8 @@ class MapEventRouter:
         self._main._terrain_render_prefs = job["prefs"]
 
         from PyQt6.QtCore import QThread
-        from src.terrain import TerrainWorker, grid_dims
+        from src.terrain import (TerrainWorker, grid_dims, auto_resolution_m,
+                                 COARSE_GRID_M)
         self._main._terrain_running = True
         self._main._terrain_thread = QThread(self._main)
         self._main._terrain_worker = TerrainWorker(bbox, options)
@@ -966,7 +970,8 @@ class MapEventRouter:
         self._main._terrain_thread.start()
 
         self._main._set_mode_label("Generating slope contours…")
-        cols, rows = grid_dims(bbox, options["resolution_m"])
+        cols, rows = grid_dims(bbox, options["resolution_m"]
+                               or auto_resolution_m(bbox, COARSE_GRID_M))
         n_samples = cols * rows
         prefix = self._terrain_queue_prefix()
         if n_samples > 3000:
@@ -1034,6 +1039,8 @@ class MapEventRouter:
                 contours,
                 color=prefs.get("color", "#44cc00"),
                 show_labels=prefs.get("show_labels", True),
+                interval_m=result.get("interval_m"),
+                bbox=result.get("bbox") or slope_bbox,
             )
             for c in contours:
                 # Each contour may have multiple disjoint segments;
@@ -1098,7 +1105,9 @@ class MapEventRouter:
         self._main._set_mode_label("Ready")
 
         stats = result.get("stats", {})
-        bits = [f"Source: {result.get('source', '')}"]
+        from src.terrain import grid_words
+        bits = [f"Source: {result.get('source', '')}"
+                + grid_words(result.get("resolution_m"))]
         if "max_slope_pct" in stats:
             bits.append(
                 f"Max slope: {stats['max_slope_pct']:.1f}%, "

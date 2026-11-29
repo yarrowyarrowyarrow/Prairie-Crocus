@@ -46,6 +46,11 @@ LIST_STYLE = (
     "{ background: #2e6a36; color: #f1f8e9; }")
 
 
+#: The map's mode each verb arms (``mode.py``): what the map reports back while
+#: it is placing a kind chosen here.
+ARMS = {yk.OBJECT: "structure", yk.AREA: "shape", yk.LINE: "hedgerow"}
+
+
 def _object_def(kind) -> dict:
     """An object's catalogue definition (``src/db/structures.py``)."""
     from src.db.structures import get_structure
@@ -64,6 +69,8 @@ class YardPalette(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._advanced = False
+        # The map's mode this list armed, while the map is still in it (F294).
+        self._armed_mode = None
         self._inputs: dict = {}
         self._shape: dict = {}
         self._place = "outline"         # kept from one area to the next
@@ -145,6 +152,8 @@ class YardPalette(QWidget):
             for k in kinds:
                 item = QTreeWidgetItem([self._words(k)])
                 item.setData(0, Qt.ItemDataRole.UserRole, k.key)
+                # The name alone to a screen reader, not "Frog Pond".
+                item.setData(0, Qt.ItemDataRole.AccessibleTextRole, k.words)
                 item.setToolTip(0, self._about_of(k))
                 head.addChild(item)
         if current is not None:
@@ -166,10 +175,8 @@ class YardPalette(QWidget):
 
     @staticmethod
     def _words(kind) -> str:
-        if kind.verb == yk.OBJECT:
-            sd = _object_def(kind)
-            return f"{sd.get('icon', '')}  {kind.words}".strip()
-        return kind.words
+        """The row's text: the kind's emoji and its name (V3.78)."""
+        return f"{yk.icon_of(kind.key)}  {kind.words}".strip()
 
     @staticmethod
     def _about_of(kind) -> str:
@@ -215,6 +222,7 @@ class YardPalette(QWidget):
         if kind is None:
             return
         self._name.setText(self._words(kind))
+        self._name.setAccessibleName(kind.words)
         self._about.setText(self._about_of(kind))
         self._verb.setText(yk.VERB_WORDS[kind.verb])
         self._verb.setAccessibleName(
@@ -228,6 +236,12 @@ class YardPalette(QWidget):
             self._add_size(kind)
         if kind.key == "custom":
             self._add_colours(kind)
+        # While the map is placing a kind chosen here, choosing another
+        # switches what the next click puts down (V3.78, F294), as the plant
+        # list has since V2.99. Until then the map stayed armed with the last
+        # one: the owner's fire pit came down as the object chosen before it.
+        if self._armed_mode is not None:
+            self._on_verb()
 
     def _add_option(self, kind, opt) -> None:
         if opt.choices:
@@ -407,4 +421,16 @@ class YardPalette(QWidget):
         signal = {yk.AREA: self.draw_area_requested,
                   yk.LINE: self.draw_line_requested,
                   yk.OBJECT: self.place_object_requested}[kind.verb]
+        self._armed_mode = ARMS[kind.verb]
         signal.emit(payload)
+
+    def map_mode(self, mode: str) -> None:
+        """The map reports the mode it is in (``placement_bar_flow``, current
+        reports only). Out of the one this list armed (Esc, Done, a finished
+        area or line, another tool), choosing only looks again."""
+        if mode != self._armed_mode:
+            self._armed_mode = None
+
+    def is_placing(self) -> bool:
+        """Whether the map is placing a kind chosen here."""
+        return self._armed_mode is not None

@@ -31,8 +31,8 @@ _OK = "#a5d6a7"
 _BAD = "#ef9a9a"
 _OPT_STYLE = (
     "QPushButton { text-align: left; padding: 8px 10px; color: #e8f5e9; "
-    "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px; }"
-    "QPushButton:hover:enabled { background: #24352420; border-color: #4a7a4a; }"
+    "background: #1a2a1a; border: 1px solid #5a8a5a; border-radius: 4px; }"
+    "QPushButton:hover:enabled { background: #24352420; border-color: #81c784; }"
     "QPushButton:disabled { color: #c8e6c9; }"
 )
 

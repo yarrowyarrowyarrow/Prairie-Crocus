@@ -321,6 +321,28 @@
       });
     }
 
+    // Kinds selected by their own files, through three hooks 01-core.js calls
+    // (V3.78: it is at its line ceiling): measurements here, a fence, wall,
+    // hedge or swale in 05b-yard.js. Until V3.78 a line could not be selected
+    // at all: no click, no box, no Select All, only its right-click Remove.
+    function refreshExtraSelection() {
+      refreshMeasureSelection();
+      refreshLineSelection();                         // 05b-yard.js
+    }
+    function extraMarqueeHits(bounds, hits) {
+      measureMarqueeHits(bounds, hits);
+      lineMarqueeHits(bounds, hits);                  // 05b-yard.js
+    }
+    function removeSelectedExtra(item, gone) {
+      if (item.kind === 'measure') {
+        _removeMeasureById(item.measureId);
+        gone.measurements.push(item.measureId);
+      } else if (item.kind === 'line') {
+        removeLineById(item.id);                      // 05b-yard.js
+        (gone.lines = gone.lines || []).push(item.id);
+      }
+    }
+
     // Edit › Select all, and Ctrl+A (V3.19, QF-15): what the selection box
     // would catch drawn round the whole world (_marqueeHitTest, 01-core.js),
     // less what a View switch has hidden, so a Delete after it never takes
@@ -337,6 +359,7 @@
       if (h.kind === 'plant') layer = plantLayerGroup;
       else if (h.kind === 'structure') layer = structureMarkers[h.structureId];
       else if (h.kind === 'shape') layer = shapeLayers[h.shapeId];
+      else if (h.kind === 'line') layer = hedgerowLayers[h.id];
       else if (h.kind === 'sunpath') layer = sunPathLayer;
       else if (h.kind === 'boundary') {
         boundaries.forEach(function (b) { if (b.id === h.boundaryId) layer = b.layer; });

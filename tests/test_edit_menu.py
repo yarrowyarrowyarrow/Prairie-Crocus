@@ -109,6 +109,37 @@ class SelectAllInThePage(unittest.TestCase):
         self.assertEqual(self.m["after_redraw"],
                          {"kinds": [], "count": 0, "badge": False})
 
+    # ── A fence, wall, hedge or swale (V3.78, F279's lines) ──────────────────
+    # Until V3.78 a line was in no selection path at all (the owner: "fences
+    # hedges and walls are not selected"). With plants on the map the point
+    # over a line is the plants' canvas, so the map decides, as it does for
+    # the boundary.
+
+    def test_select_all_and_the_box_take_a_line(self):
+        line = self.m["line"]
+        self.assertIn("line", line["all"])
+        self.assertEqual(line["count"], 5)
+        self.assertEqual(line["box"], ["line"])
+
+    def test_a_click_on_a_covered_line_picks_it_and_lights_it(self):
+        line = self.m["line"]
+        self.assertEqual(line["under_point"], "canvas")
+        self.assertEqual(line["clicked"], ["line"])
+        self.assertEqual(line["lit"], "#fdd835")
+
+    def test_shift_click_takes_it_away(self):
+        line = self.m["line"]
+        self.assertEqual(line["shift_again"], [])
+        self.assertEqual(line["unlit"], "#795548")
+
+    def test_its_right_click_menu_still_opens(self):
+        self.assertEqual(self.m["line"]["menu"], "🗑 Remove the board fence")
+
+    def test_one_delete_takes_it_in_one_call(self):
+        line = self.m["line"]
+        self.assertEqual((line["calls"], line["deleted"], line["off_map"]),
+                         (1, ["fence1"], True))
+
 
 def _qt_available():
     try:

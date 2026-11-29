@@ -50,7 +50,7 @@ from src.plant_list_view import (
     _PLANT_OBJ_ROLE, _RESULTS_LIST_STYLE, PlantListModel, PlantRowDelegate,
 )
 
-_SEARCH = ("QLineEdit { background: #16241a; border: 1px solid #2e4a2e; "
+_SEARCH = ("QLineEdit { background: #16241a; border: 1px solid #5a8a5a; "
            "border-radius: 4px; padding: 5px 8px; color: #c8e6c9; "
            "font-size: 13px; }"
            "QLineEdit:focus { border: 2px solid #ffe082; }")

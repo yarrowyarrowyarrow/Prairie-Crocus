@@ -433,7 +433,10 @@ class TestStructuralCeilings(unittest.TestCase):
         # objects' move and turn.
         (_HTML / "map" / "05b-yard.js", 400),          # 295 now (V3.72)
         # V2.13: + water flow & accumulation overlay (raster + arrow lattice).
-        (_HTML / "map" / "06-overlays.js", 1560),      # 1323 now (V3.11)
+        (_HTML / "map" / "06-overlays.js", 1560),      # 1290 now (V3.78)
+        # V3.78 (F289): where the contour heights are written, opted in on
+        # arrival; its pure parts are node-tested (test_contour_labels.py).
+        (_HTML / "map" / "06b-contours.js", 260),      # 185 now
         # V2.31 (F5): the relationship-web overlay went into its own chunk
         # rather than onto 06-overlays.js, which was already the biggest of
         # the six. Geometry stays in src/relationship_graph.py — if this file

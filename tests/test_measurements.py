@@ -295,6 +295,24 @@ class TestUndo(unittest.TestCase):
         self.assertEqual(sorted(self._kinds()),
                          ["measurement", "property_boundary", "property_boundary"])
 
+    def test_a_line_goes_in_the_same_one_step(self):
+        """V3.78 (F279's lines): a fence, wall, hedge or swale in the
+        selection comes off with the rest, one undo step, and comes back."""
+        feats = self.main._project["features"]
+        feats += [_boundary("b1"), {
+            "type": "Feature",
+            "geometry": {"type": "LineString",
+                         "coordinates": [[-113.49, 53.54], [-113.48, 53.54]]},
+            "properties": {"element_type": "hedgerow", "hedge_id": "h1",
+                           "kind": "fence", "style": "fence"}}]
+        depth = len(self.main._undo_stack)
+        self.router._on_selection_deleted(json.dumps({
+            "boundaries": ["b1"], "lines": ["h1"]}))
+        self.assertEqual(self._kinds(), [])
+        self.assertEqual(len(self.main._undo_stack), depth + 1)
+        self.ctl._do_undo()
+        self.assertEqual(sorted(self._kinds()), ["hedgerow", "property_boundary"])
+
     def test_naming_is_one_step_and_a_cancel_is_none(self):
         from PyQt6.QtWidgets import QInputDialog
         self.main._project["features"] += [_boundary("b1"), _boundary("b2")]

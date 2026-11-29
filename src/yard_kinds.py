@@ -349,6 +349,35 @@ _BY_SHAPE: dict = {t: k for k in KINDS for t in k.shape_types}
 _BY_STRUCT: dict = {s: k for k in KINDS for s in k.struct_ids}
 _BY_STYLE: dict = {s: k for k in KINDS for s in k.line_styles}
 
+#: A kind's emoji on the Yard list (V3.78, F292; the owner's D7: "the emojis
+#: are useful ... it helps catch the eye"). Until V3.78 only the objects had
+#: one, from the catalogue, so 21 of 31 rows had none. An object's is its
+#: catalogue icon, which the map's marker draws (a test holds them equal); the
+#: pond is a frog because the downspout keeps the drop. Every one is in Emoji
+#: 13 or older, which Windows 10 draws. A screen reader hears the name alone.
+ICONS: dict = {
+    "bed": "\U0001F331", "mulch": "\U0001F342", "lawn": "\U0001F7E9",
+    "path": "\U0001F463", "patio": "\U0001FA91", "deck": "\U0001F7EB",
+    "lawn_to_convert": "\u26CF\uFE0F", "restoration_1": "\U0001F33E",
+    "restoration_3": "\U0001F337", "established": "\U0001F33B",
+    "remnant": "\U0001F3DE\uFE0F",
+    "pond": "\U0001F438", "rain_garden": "\U0001F327\uFE0F",
+    "swale": "\U0001F30A", "rock_garden": "\U0001FAA8",
+    "native_lawn": "\U0001F33C",
+    "fence": "\U0001F6A7", "wall": "\U0001F9F1", "hedge": "\U0001F33F",
+    "building": "\U0001F3E0", "custom": "\u270F\uFE0F",
+    "door": "\U0001F6AA", "downspout": "\U0001F4A7", "spigot": "\U0001F6B0",
+    "bee_hotel": "\U0001F41D", "bee_log": "\U0001FAB5", "snag": "\U0001F332",
+    "brush_pile": "\U0001F343", "compost_bin": "\u267B\uFE0F",
+    "rain_barrel": "\U0001FAA3", "fire_pit": "\U0001F525",
+}
+
+
+def icon_of(key: str) -> str:
+    """A kind's emoji on the Yard list, or "" for one with none."""
+    return ICONS.get(key, "")
+
+
 #: Placement › Yard (V3.72): the headings, and the kinds under each in the
 #: order shown. Every kind is under exactly one (a test holds it).
 PALETTE: tuple = (

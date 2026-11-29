@@ -132,7 +132,7 @@ class SpeciesPage(QWidget):
             self._close.setFixedSize(28, 28)
             self._close.setStyleSheet(
                 "QToolButton { color: #c8e6c9; background: transparent; "
-                "border: 1px solid #2e4a2e; border-radius: 4px; "
+                "border: 1px solid #5a8a5a; border-radius: 4px; "
                 "font-size: 14px; }"
                 "QToolButton:hover { border-color: #66bb6a; }"
                 "QToolButton:focus { border: 2px solid #ffe082; }")
@@ -160,9 +160,9 @@ class SpeciesPage(QWidget):
                 "several species together in a row, grid, circle or area.")
             self._mix_btn.setStyleSheet(
                 "QPushButton { background: #1e2e1e; color: #a5d6a7; "
-                "border: 1px solid #2e4a2e; border-radius: 4px; "
+                "border: 1px solid #5a8a5a; border-radius: 4px; "
                 "padding: 4px 10px; font-size: 13px; min-height: 24px; }"
-                "QPushButton:hover { border-color: #4a7a4a; }"
+                "QPushButton:hover { border-color: #81c784; }"
                 "QPushButton:focus { border: 2px solid #ffe082; }"
                 "QPushButton:disabled { color: #7f9c82; }")
             self._mix_btn.clicked.connect(

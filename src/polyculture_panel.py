@@ -1812,9 +1812,9 @@ class PolyculturePanel(QWidget):
         )
         btn.setStyleSheet(
             "QPushButton { background: transparent; color: #90a4ae; "
-            "border: 1px solid #2e4a2e; border-radius: 3px; "
+            "border: 1px solid #5a8a5a; border-radius: 3px; "
             "padding: 1px 8px; font-size: 12px; }"
-            "QPushButton:hover { color: #c8e6c9; border-color: #4a7a4a; }"
+            "QPushButton:hover { color: #c8e6c9; border-color: #81c784; }"
         )
         btn.setToolTip(
             "Show or hide the pattern card (problem / context / forces / "
@@ -2491,12 +2491,12 @@ _POLY_MGMT_BTN_STYLE = """
 QPushButton {
     background: #1e2e1e;
     color: #c8e6c9;
-    border: 1px solid #2e4a2e;
+    border: 1px solid #5a8a5a;
     border-radius: 3px;
     padding: 4px 6px;
     font-size: 12px;
 }
-QPushButton:hover    { border-color: #4a7a4a; background: #243824; }
+QPushButton:hover    { border-color: #81c784; background: #243824; }
 QPushButton:pressed  { background: #2e5a2e; }
 QPushButton:disabled { color: #4a6a4a; border-color: #243824; }
 """

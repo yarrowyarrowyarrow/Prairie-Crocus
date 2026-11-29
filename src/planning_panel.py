@@ -523,7 +523,7 @@ class PlanningPanel(QWidget):
             "• Plant performance notes"
         )
         self._notes_edit.setStyleSheet(
-            "QTextEdit { background: #1a2a1a; color: #c8e6c9; border: 1px solid #2e4a2e; "
+            "QTextEdit { background: #1a2a1a; color: #c8e6c9; border: 1px solid #5a8a5a; "
             "border-radius: 4px; padding: 6px; font-size: 12px; font-family: 'Consolas', 'Courier New', monospace; }"
         )
         self._notes_edit.textChanged.connect(self._on_notes_changed)
@@ -584,8 +584,8 @@ class PlanningPanel(QWidget):
             btn.setStyleSheet(
                 "QPushButton { text-align: left; padding: 4px 8px; "
                 "color: #c8e6c9; background: #1a2a1a; "
-                "border: 1px solid #2e4a2e; border-radius: 4px; }"
-                "QPushButton:hover { border-color: #4a7a4a; }")
+                "border: 1px solid #5a8a5a; border-radius: 4px; }"
+                "QPushButton:hover { border-color: #81c784; }")
             lat, lng = n.get("lat"), n.get("lng")
             if lat is not None and lng is not None:
                 btn.clicked.connect(
@@ -676,7 +676,7 @@ class PlanningPanel(QWidget):
         self._conversion_schedule.setReadOnly(True)
         self._conversion_schedule.setStyleSheet(
             "QTextEdit { background: #1a2a1a; color: #c8e6c9; "
-            "border: 1px solid #2e4a2e; border-radius: 4px; padding: 6px; "
+            "border: 1px solid #5a8a5a; border-radius: 4px; padding: 6px; "
             "font-size: 12px; }")
         self._conversion_schedule.setMinimumHeight(180)
         self._conversion_schedule.setPlainText(

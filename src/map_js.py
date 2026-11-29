@@ -552,12 +552,22 @@ def request_terrain_boundary_bbox() -> str:
 
 
 def draw_auto_contours(contours: list[dict], color: str,
-                        show_labels: bool) -> str:
+                        show_labels: bool, interval_m: float | None = None,
+                        bbox: dict | None = None) -> str:
+    """The contour lines, and where their heights may be written (V3.78,
+    ``html/map/06b-contours.js``): ``interval_m`` decides which lines are every
+    fifth (read off the lines when absent) and ``bbox`` is the area the slope
+    was made for, where a line's labels go when it runs inside no boundary."""
     payload = {
         "contours": contours,
         "color": color,
         "show_labels": bool(show_labels),
     }
+    if interval_m:
+        payload["interval_m"] = float(interval_m)
+    if bbox and all(k in bbox for k in ("south", "north", "west", "east")):
+        payload["bbox"] = {k: float(bbox[k])
+                           for k in ("south", "north", "west", "east")}
     return f"drawAutoContours({_jsobj(payload)});"
 
 

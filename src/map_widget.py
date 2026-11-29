@@ -952,9 +952,12 @@ class MapWidget(QWebEngineView):
         """Enter free-draw rectangle mode for picking a terrain bbox."""
         self._run_mode_js(map_js.set_mode("terrain_rect"))
 
-    def draw_auto_contours(self, contours: list[dict], color: str, show_labels: bool):
+    def draw_auto_contours(self, contours: list[dict], color: str, show_labels: bool,
+                           interval_m: float | None = None,
+                           bbox: dict | None = None):
         """Render generated contour lines on the map. Replaces existing auto layer."""
-        self.run_js(map_js.draw_auto_contours(contours, color, show_labels))
+        self.run_js(map_js.draw_auto_contours(contours, color, show_labels,
+                                              interval_m=interval_m, bbox=bbox))
 
     def draw_slope_overlay(self, png_data_url: str, bbox: dict, opacity: float):
         """Render the slope ramp PNG as an ImageOverlay. Replaces any existing one."""

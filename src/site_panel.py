@@ -984,7 +984,7 @@ class SitePanel(QWidget):
             le.setAccessibleName(f"What you noticed: {prompt}")
             le.setStyleSheet(
                 "QLineEdit { background: #1a2a1a; color: #c8e6c9; "
-                "border: 1px solid #2e4a2e; border-radius: 3px; padding: 3px; "
+                "border: 1px solid #5a8a5a; border-radius: 3px; padding: 3px; "
                 "font-size: 12px; }")
             le.textChanged.connect(self._fn_edited)
             box_layout.addLayout(question)
@@ -1006,7 +1006,7 @@ class SitePanel(QWidget):
             "magpies nest in the spruce…")
         self._fn_free.setStyleSheet(
             "QTextEdit { background: #1a2a1a; color: #c8e6c9; "
-            "border: 1px solid #2e4a2e; border-radius: 4px; padding: 6px; "
+            "border: 1px solid #5a8a5a; border-radius: 4px; padding: 6px; "
             "font-size: 12px; }")
         self._fn_free.setMinimumHeight(110)
         self._fn_free.textChanged.connect(self._fn_edited)
@@ -1193,8 +1193,9 @@ class SitePanel(QWidget):
 
         slope_info = QLabel(
             "Choose an area, then Generate. Edmonton has the City's 0.5 m "
-            "LiDAR; elsewhere the elevation is 30 m, and a finer grid only "
-            "interpolates it."
+            "LiDAR; elsewhere NRCan's LiDAR where it has been flown, else "
+            "30 m elevation. The status line says which, and how finely the "
+            "slope was sampled."
         )
         slope_info.setWordWrap(True)
         slope_info.setStyleSheet("color: #90a4ae; font-size: 12px;")
@@ -1223,17 +1224,10 @@ class SitePanel(QWidget):
         self._auto_interval.setToolTip("Vertical spacing between contour lines.")
         slope_form.addRow("Interval:", self._auto_interval)
 
-        self._auto_resolution = QDoubleSpinBox()
-        self._auto_resolution.setRange(5.0, 60.0)
-        self._auto_resolution.setSingleStep(5.0)
-        self._auto_resolution.setValue(30.0)        # match Copernicus DEM native res
-        self._auto_resolution.setSuffix(" m")
-        self._auto_resolution.setToolTip(
-            "Horizontal sample spacing for the slope grid.\n"
-            "Open-Meteo's underlying DEM is 30 m native; setting this\n"
-            "smaller mostly slows the request without adding real detail."
-        )
-        slope_form.addRow("Slope grid:", self._auto_resolution)
+        # No Slope grid box since V3.78 (F289, the owner's D1): it changed a
+        # yard's colour ramp from a 6 x 4 to a 9 x 6 picture and nothing else
+        # a person could see. The grid follows the elevation source
+        # (terrain.auto_resolution_m) and the status line says it.
 
         # These four are what Generate draws, not switches on a drawn map:
         # a click changes nothing until Generate is pressed, so each says so
@@ -2003,7 +1997,6 @@ class SitePanel(QWidget):
         self.auto_terrain_requested.emit({
             "area_source":         area,
             "interval_m":          self._auto_interval.value(),
-            "resolution_m":        self._auto_resolution.value(),
             "want_contours":       self._auto_want_contours.isChecked(),
             "want_slope_overlay":  self._auto_want_slope.isChecked(),
             "want_water":          self._auto_want_water.isChecked(),

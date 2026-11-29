@@ -604,9 +604,9 @@ class PlantPanel(QWidget):
         self._mix_save_btn = QPushButton("Save as Community")
         self._mix_save_btn.setStyleSheet(
             "QPushButton { background: #1e2e1e; color: #a5d6a7; "
-            "border: 1px solid #2e4a2e; border-radius: 3px; "
+            "border: 1px solid #5a8a5a; border-radius: 3px; "
             "padding: 2px 8px; font-size: 12px; }"
-            "QPushButton:hover { border-color: #4a7a4a; }"
+            "QPushButton:hover { border-color: #81c784; }"
             "QPushButton:disabled { color: #455a64; border-color: #2e4a2e; }"
         )
         self._mix_save_btn.setToolTip(
@@ -620,9 +620,9 @@ class PlantPanel(QWidget):
         self._mix_open_builder_btn = QPushButton("Open in Builder…")
         self._mix_open_builder_btn.setStyleSheet(
             "QPushButton { background: #1e2e1e; color: #a5d6a7; "
-            "border: 1px solid #2e4a2e; border-radius: 3px; "
+            "border: 1px solid #5a8a5a; border-radius: 3px; "
             "padding: 2px 8px; font-size: 12px; }"
-            "QPushButton:hover { border-color: #4a7a4a; }"
+            "QPushButton:hover { border-color: #81c784; }"
             "QPushButton:disabled { color: #455a64; border-color: #2e4a2e; }"
         )
         self._mix_open_builder_btn.setToolTip(
@@ -1407,7 +1407,7 @@ _QTY_SPIN_STYLE = """
 QSpinBox {
     background: #1a2a1a;
     color: #c8e6c9;
-    border: 1px solid #2e4a2e;
+    border: 1px solid #5a8a5a;
     border-radius: 3px;
     padding: 2px 4px;
     font-size: 13px;

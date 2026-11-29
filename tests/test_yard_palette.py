@@ -193,6 +193,73 @@ class TheYardTab(unittest.TestCase):
                      (got.blue(), want.blue())):
             self.assertLessEqual(abs(a - b), 3, colours[0])
 
+    # ── An emoji for every kind (V3.78, F292; the owner's D7) ───────────────
+
+    def test_every_row_has_its_emoji_and_reads_its_name(self):
+        self.p.set_advanced_tools(True)
+        rows = [head.child(i) for head in self.p.groups()
+                for i in range(head.childCount())]
+        self.assertEqual(len(rows), len(Y.KINDS))
+        for item in rows:
+            key = item.data(0, Qt.ItemDataRole.UserRole)
+            kind = Y.BY_KEY[key]
+            self.assertTrue(Y.icon_of(key), key)
+            self.assertEqual(item.text(0), f"{Y.icon_of(key)}  {kind.words}")
+            self.assertEqual(item.data(0, Qt.ItemDataRole.AccessibleTextRole),
+                             kind.words)
+
+    def test_an_objects_emoji_is_its_map_markers(self):
+        from src.db.structures import get_structure
+        for kind in Y.KINDS:
+            if kind.verb == Y.OBJECT:
+                self.assertEqual(Y.icon_of(kind.key),
+                                 get_structure(kind.struct_ids[0])["icon"],
+                                 kind.key)
+
+    def test_no_two_kinds_share_one(self):
+        icons = [Y.icon_of(k.key) for k in Y.KINDS]
+        self.assertEqual(len(icons), len(set(icons)))
+
+    # ── Choosing while placing switches (V3.78, F294) ────────────────────────
+
+    def test_choosing_another_kind_while_placing_switches_to_it(self):
+        """The owner's fire pit came down as the object chosen before it: the
+        map stayed armed with the last one. The plant list has switched since
+        V2.99; the Yard list does now."""
+        self.p.choose("bee_hotel")
+        self.p._on_verb()
+        self.p.map_mode("structure")                 # the map is placing it
+        self.p.choose("fire_pit")
+        self.assertEqual([k for k, _d in self.sent], ["object", "object"])
+        self.assertEqual(self.sent[-1][1]["id"], "fire_pit")
+        self.assertTrue(self.p.is_placing())
+
+    def test_from_an_object_to_an_area_or_a_line(self):
+        self.p.choose("brush_pile")
+        self.p._on_verb()
+        self.p.choose("path")
+        self.assertEqual(self.sent[-1][0], "area")
+        self.p.map_mode("shape")
+        self.p.choose("fence")
+        self.assertEqual(self.sent[-1][0], "line")
+
+    def test_once_the_map_stops_placing_choosing_only_looks(self):
+        self.p.choose("bee_hotel")
+        self.p._on_verb()
+        for stopped in ("none", "plant"):            # Esc or Done; a plant armed
+            self.p.map_mode(stopped)
+            self.assertFalse(self.p.is_placing())
+            before = len(self.sent)
+            self.p.choose("compost_bin")
+            self.assertEqual(len(self.sent), before)
+            self.p.choose("bee_hotel")
+            self.p._on_verb()
+
+    def test_choosing_before_any_placing_only_looks(self):
+        self.p.choose("pond")
+        self.p.choose("bee_log")
+        self.assertEqual(self.sent, [])
+
     def test_each_kind_says_its_verb(self):
         for key, verb in (("path", "Draw on the map"),
                           ("fence", "Draw on the map"),

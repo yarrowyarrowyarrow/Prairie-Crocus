@@ -678,11 +678,13 @@ class PersistenceController:
 
         auto_contours = data.get("auto_contours") or []
         if auto_contours:
+            slope = data.get("slope_overlay") or {}
             m.map_widget.draw_auto_contours(
                 [{"elevation_m": c["elevation_m"], "segments": c["segments"]}
                  for c in auto_contours],
                 color=auto_contours[0].get("color", "#44cc00"),
-                show_labels=True)
+                show_labels=True, interval_m=slope.get("interval_m"),
+                bbox=slope.get("bbox"))
         if data.get("slope_overlay") or data.get("water_overlay"):
             layers = []
             if data.get("slope_overlay"):

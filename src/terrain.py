@@ -188,8 +188,8 @@ def validate_bbox(bbox: dict, resolution_m: float) -> Optional[str]:
                             (cols * rows) / _MAX_GRID_CELLS)))
         return (
             f"Grid too dense ({cols}×{rows} = {cols*rows} samples; "
-            f"max {_MAX_GRID_CELLS}). Try Slope grid ≥ {suggested:.0f} m, "
-            f"or pick a smaller rectangle."
+            f"max {_MAX_GRID_CELLS}). Use a grid of at least "
+            f"{suggested:.0f} m, or pick a smaller rectangle."
         )
     return None
 
@@ -931,35 +931,76 @@ _MS_CASES = {
 
 # ── Slope grid (central differences) ────────────────────────────────────────
 
+#: How finely the slope is sampled, by where the heights come from (V3.78,
+#: F289; the owner's D1 took the *Slope grid* box away). Measured on known
+#: surfaces in the V3.78 plan: from the City's 0.5 m contours a 3 m grid read
+#: a mound's 11% slope as 10% where the old 30 m default read 1.5%, and 2 m
+#: began to over-read at the contour lines; NRCan's LiDAR is sampled directly
+#: at 2 m; Open-Meteo's 30 m elevation is sampled every 15 m, which only
+#: interpolates it. Each widens to keep a view under ``_MAX_GRID_CELLS``.
+CONTOUR_GRID_M = 3.0
+CONTOUR_REACH_M = 80.0
+LIDAR_GRID_M = 2.0
+COARSE_GRID_M = 15.0
+_NICE_STEPS = (1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.5, 10.0, 15.0, 20.0,
+               30.0, 40.0, 50.0, 75.0, 100.0)
+
+
+def auto_resolution_m(bbox: dict, floor_m: float) -> float:
+    """The finest grid at or above ``floor_m`` that keeps ``bbox`` under
+    ``_MAX_GRID_CELLS``, on a round step so the status line reads plainly."""
+    width_m, height_m = bbox_size_m(bbox)
+    need = math.sqrt(max(width_m, 1.0) * max(height_m, 1.0) / _MAX_GRID_CELLS)
+    want = max(floor_m, need)
+    for step in _NICE_STEPS:
+        if step >= want - 1e-9 and grid_dims(bbox, step)[0] * \
+                grid_dims(bbox, step)[1] <= _MAX_GRID_CELLS:
+            return step
+    return float(math.ceil(want))
+
+
+def grid_words(resolution_m) -> str:
+    """The status line's few words on how finely the slope was sampled, empty
+    when nothing was (contours alone)."""
+    if not resolution_m:
+        return ""
+    r = float(resolution_m)
+    return f", slope sampled every {r:g} m"
+
+
 def _grid_from_contours(contours: list[dict], bbox: dict,
                          resolution_m: float) -> Optional[dict]:
-    """Interpolate Edmonton LiDAR contour vertices onto a regular elevation
-    grid for the existing compute_slope_grid pipeline.
+    """A regular elevation grid from LiDAR contour lines, for
+    compute_slope_grid.
 
-    Avoids the Open-Meteo round-trip + 30 m grid downsample when the user
-    already has the much finer LiDAR data cached locally. Inverse-distance
-    weighted blend over vertices in the cell's 3x3 bucket neighbourhood —
-    contours at 0.5 m sampling are dense enough that this gives a smooth
-    field at typical 5-15 m output resolution. Returns None when contours
-    are too sparse to interpolate (caller falls back to Open-Meteo).
+    Each cell takes the nearest point of each contour level around it and
+    reads its height **between the two nearest levels**, by distance
+    (V3.78). Until V3.78 the cell was an inverse-distance blend of every
+    contour point nearby, which terraces: flat at each line and steep between,
+    so at a 2 m grid a mound's 11% read as 32% (the V3.78 plan's table). The
+    search widens ring by ring until two levels are found, so near-flat
+    ground, where lines lie a hundred metres apart, is still read from them.
+    Returns None when the contours hold fewer than two heights, which says
+    nothing about slope, and the caller falls back to Open-Meteo.
     """
-    verts: list[tuple[float, float, float]] = []
+    pts: list[tuple[float, float, float]] = []
+    mid_lat = 0.5 * (bbox["south"] + bbox["north"])
+    m_lat, m_lng = metres_per_deg(mid_lat)
     for c in contours:
         e = c.get("elevation_m")
         if e is None:
             continue
-        # generate_terrain reshapes raw {coords} into {segments: [coords]} —
-        # accept either shape so callers can pass either form.
-        if "segments" in c:
-            for seg in c["segments"]:
-                for ll in seg:
-                    if len(ll) >= 2:
-                        verts.append((ll[0], ll[1], e))
-        else:
-            for ll in c.get("coords", []):
+        # generate_terrain reshapes raw {coords} into {segments: [coords]};
+        # accept either shape.
+        lines = c["segments"] if "segments" in c else [c.get("coords", [])]
+        for seg in lines:
+            for ll in seg:
                 if len(ll) >= 2:
-                    verts.append((ll[0], ll[1], e))
-    if len(verts) < 100:
+                    pts.append(((ll[1] - bbox["west"]) * m_lng,
+                                (ll[0] - bbox["south"]) * m_lat, float(e)))
+    # One height says nothing about slope: a single level would read the
+    # whole area as flat, so the caller tries the next source instead.
+    if len({e for _, _, e in pts}) < 2:
         return None
 
     # Cap output dimensions so a city-scale bbox can't explode the work.
@@ -969,66 +1010,68 @@ def _grid_from_contours(contours: list[dict], bbox: dict,
         width_m, height_m = bbox_size_m(bbox)
         new_res = max(width_m / (MAX_DIM - 1), height_m / (MAX_DIM - 1))
         cols, rows = grid_dims(bbox, new_res)
-
     width_m, height_m = bbox_size_m(bbox)
-    dx_m = width_m  / max(1, cols - 1)
-    dy_m = height_m / max(1, rows - 1)
-    bucket_m = max(dx_m, dy_m) * 4.0  # vertices ~within a 4-cell radius
 
-    mid_lat = 0.5 * (bbox["south"] + bbox["north"])
-    m_per_deg_lat, m_per_deg_lng = metres_per_deg(mid_lat)
-    deg_per_m_lat = 1.0 / m_per_deg_lat
-    deg_per_m_lng = 1.0 / m_per_deg_lng
-    buck_lat = bucket_m * deg_per_m_lat
-    buck_lng = bucket_m * deg_per_m_lng
-
-    south, north = bbox["south"], bbox["north"]
-    west,  east  = bbox["west"],  bbox["east"]
-
+    cell = max(resolution_m * 2.0, 4.0)
     buckets: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
-    for vlat, vlng, ve in verts:
-        bi = int((vlat - south) / buck_lat)
-        bj = int((vlng - west)  / buck_lng)
-        buckets.setdefault((bi, bj), []).append((vlat, vlng, ve))
+    for x, y, e in pts:
+        buckets.setdefault((int(x // cell), int(y // cell)), []).append((x, y, e))
+    # How far a cell looks for its lines: on ground flatter than this lets
+    # two lines sit apart (about 0.6% at a 0.5 m interval) one line is found
+    # and the cell reads level, a small error said in the plan, where an
+    # unbounded search took minutes on a flat view.
+    span = int(CONTOUR_REACH_M // cell) + 1
 
-    fallback_mean = sum(v[2] for v in verts) / len(verts)
-    grid = [[fallback_mean] * cols for _ in range(rows)]
-
+    grid = [[0.0] * cols for _ in range(rows)]
     for r in range(rows):
-        lat = north - (north - south) * r / max(1, rows - 1)
-        bi = int((lat - south) / buck_lat)
+        y = height_m - height_m * r / max(1, rows - 1)
+        by = int(y // cell)
         for c in range(cols):
-            lng = west + (east - west) * c / max(1, cols - 1)
-            bj = int((lng - west) / buck_lng)
+            x = width_m * c / max(1, cols - 1)
+            bx = int(x // cell)
+            best: dict[float, float] = {}
+            k = 0
+            while k <= span:
+                for i in range(bx - k, bx + k + 1):
+                    for j in range(by - k, by + k + 1):
+                        if k and max(abs(i - bx), abs(j - by)) != k:
+                            continue
+                        for vx, vy, e in buckets.get((i, j), ()):
+                            d2 = (vx - x) ** 2 + (vy - y) ** 2
+                            if d2 < best.get(e, 1e30):
+                                best[e] = d2
+                if len(best) >= 2:
+                    second = sorted(best.values())[1]
+                    if ((k - 1) * cell) ** 2 > second:
+                        break
+                k += 1
+            near = sorted(best.items(), key=lambda kv: kv[1])
+            if not near:
+                grid[r][c] = float("nan")
+                continue
+            if len(near) == 1:
+                grid[r][c] = near[0][0]
+                continue
+            (e1, d1), (e2, d2) = near[0], near[1]
+            d1, d2 = math.sqrt(d1), math.sqrt(d2)
+            grid[r][c] = (e1 * d2 + e2 * d1) / (d1 + d2) if d1 + d2 > 0 else e1
 
-            sum_w = 0.0
-            sum_we = 0.0
-            for dbi in (-1, 0, 1):
-                for dbj in (-1, 0, 1):
-                    bv = buckets.get((bi + dbi, bj + dbj))
-                    if not bv:
-                        continue
-                    for vlat, vlng, ve in bv:
-                        dlat_m = (vlat - lat) * m_per_deg_lat
-                        dlng_m = (vlng - lng) * m_per_deg_lng
-                        # Floor d² so a cell landing on a vertex doesn't
-                        # blow up the weight — half the contour-vertex
-                        # spacing (~0.25 m²) is small enough to dominate
-                        # but finite.
-                        d2 = max(dlat_m * dlat_m + dlng_m * dlng_m, 0.25)
-                        w = 1.0 / d2
-                        sum_w += w
-                        sum_we += w * ve
-            if sum_w > 0:
-                grid[r][c] = sum_we / sum_w
-
+    # A cell with no line within reach takes the mean of those that found
+    # one, as the old blend did for its empty cells.
+    found = [v for row in grid for v in row if v == v]
+    if not found:
+        return None
+    fill = sum(found) / len(found)
+    missing = sum(1 for row in grid for v in row if v != v)
+    if missing:
+        grid = [[v if v == v else fill for v in row] for row in grid]
     return {
         "grid": grid,
         "rows": rows,
         "cols": cols,
         "bbox": bbox,
         "source": "City of Edmonton LiDAR contours",
-        "missing_pct": 0.0,
+        "missing_pct": round(100.0 * missing / (rows * cols), 1),
     }
 
 
@@ -1257,7 +1300,9 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
         }
 
     ``options``: ``interval_m`` (default 0.5 in Edmonton, 1.0 elsewhere),
-    ``resolution_m`` (default 5 in Edmonton, 15 elsewhere), ``want_contours``,
+    ``resolution_m`` (by default chosen by the source: ``CONTOUR_GRID_M``,
+    ``LIDAR_GRID_M``, ``COARSE_GRID_M``, widened for a large view; the
+    result's ``resolution_m`` is the one used), ``want_contours``,
     ``want_slope_overlay``, ``force_source`` ("auto" | "edmonton" | "hrdem" |
     "openmeteo").
 
@@ -1268,7 +1313,11 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     coarse-DEM honesty flag (``stats["water_dem_coarse"]``) is set only for the
     Copernicus fallback.
     """
-    err = validate_bbox(bbox, options.get("resolution_m") or _MIN_RESOLUTION_M)
+    # The grid follows where the heights come from (V3.78, F289): a caller
+    # may still name one (the scripting API, the tests), the panel no longer
+    # does.
+    asked_res = options.get("resolution_m")
+    err = validate_bbox(bbox, asked_res or auto_resolution_m(bbox, COARSE_GRID_M))
     if err:
         return {"ok": False, "error": err, "contours": [], "slope_png_bytes": None}
 
@@ -1279,10 +1328,10 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     # fail-safe: no coverage / no rasterio / offline → falls back to Copernicus.
     try_hrdem = (force == "hrdem") or (force == "auto" and not use_edm)
     interval_m = float(options.get("interval_m") or (0.5 if use_edm else 1.0))
-    resolution_m = float(options.get("resolution_m") or (5.0 if use_edm else 15.0))
-    # LiDAR sources resolve yard scale, so sample them on a fine grid; the coarse
-    # Copernicus fallback uses the 15 m default above.
-    hrdem_resolution_m = float(options.get("resolution_m") or 5.0)
+    contour_res = float(asked_res or auto_resolution_m(bbox, CONTOUR_GRID_M))
+    hrdem_resolution_m = float(asked_res or auto_resolution_m(bbox, LIDAR_GRID_M))
+    resolution_m = float(asked_res or auto_resolution_m(bbox, COARSE_GRID_M))
+    used_res = None
     want_contours = options.get("want_contours", True)
     want_slope = options.get("want_slope_overlay", True)
     want_water = options.get("want_water", False)
@@ -1334,9 +1383,11 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
                     for f in edm
                 ]
         if slope_contours and use_edm:
-            elev = _grid_from_contours(slope_contours, bbox, resolution_m)
-            if elev is not None and not source:
-                source = "City of Edmonton — LiDAR contours (IDW grid)"
+            elev = _grid_from_contours(slope_contours, bbox, contour_res)
+            if elev is not None:
+                used_res = contour_res
+                if not source:
+                    source = "City of Edmonton — LiDAR contours"
         # NRCan HRDEM 1 m LiDAR — Edmonton-parity relief for Regina/Saskatoon/
         # Battleford and anywhere NRCan has flown LiDAR. Fail-safe: returns None
         # (no coverage / no rasterio / offline) and we drop to Copernicus below.
@@ -1346,10 +1397,14 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
                 elev = _hrdem.fetch_hrdem_grid(bbox, hrdem_resolution_m)
             except Exception:  # noqa: BLE001 — never let the LiDAR path break generation
                 elev = None
-            if elev is not None and not source:
-                source = elev.get("source") or source
+            if elev is not None:
+                used_res = hrdem_resolution_m
+                if not source:
+                    source = elev.get("source") or source
         if elev is None:
             elev = fetch_openmeteo_grid(bbox, resolution_m)
+            if elev is not None:
+                used_res = resolution_m
             if elev is None:
                 warnings.append(
                     "Open-Meteo elevation unreachable — try again, or pick a "
@@ -1432,7 +1487,10 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
         "stats": stats,
         "warnings": warnings,
         "interval_m": interval_m,
-        "resolution_m": resolution_m,
+        "resolution_m": used_res,
+        # The area asked for, where the contour labels go when no boundary
+        # is drawn (V3.78, F289).
+        "bbox": bbox,
     }
 
 

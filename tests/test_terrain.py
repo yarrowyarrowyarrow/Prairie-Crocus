@@ -70,7 +70,7 @@ def test_validate_bbox_too_dense_suggests_resolution():
     big = {"south": 53.45, "north": 53.4555, "west": -113.55, "east": -113.535}
     err = t.validate_bbox(big, 5.0)
     assert err is not None
-    assert "Slope grid" in err   # validation should suggest a coarser grid
+    assert "at least" in err   # validation should suggest a coarser grid
 
 
 def test_validate_bbox_rejects_too_dense():
@@ -711,6 +711,14 @@ def test_http_get_json_returns_none_on_error():
         assert t._http_get_json("https://example.invalid/missing") is None
     finally:
         ur.urlopen = real
+
+
+
+def load_tests(loader, standard_tests, pattern):
+    """Run this module's test functions under unittest (V3.78): until then
+    discovery found no TestCase here, and CI never ran them."""
+    from tests._function_tests import function_suite
+    return function_suite(globals())
 
 
 # ── Entry point ─────────────────────────────────────────────────────────────
