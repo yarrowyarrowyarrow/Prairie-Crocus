@@ -130,6 +130,18 @@ def fillers(project, pool: list, get_plant: Callable, *,
     return rows[step * FILLER_KINDS:(step + 1) * FILLER_KINDS]
 
 
+def fill_spacing(fillers: list, widest: float) -> float:
+    """How far apart the Overview's *Fill the gaps* plants ``fillers``: their
+    own grown width, from :data:`MIN_SPREAD_M` to ``widest`` (V3.80). On a
+    fixed 60 cm grid plants 45 cm across covered under half the bare ground,
+    and the button's promise (O3: the item turns *Looks good*) held only for
+    a design whose fillers were wider."""
+    if not fillers:
+        return widest
+    from src.yard_overview import canopy_m                    # noqa: PLC0415
+    return max(MIN_SPREAD_M, min(widest, min(canopy_m(r) for r in fillers)))
+
+
 def _narrower(project, pool, get_plant, step: int) -> tuple:
     """``(rows, misses, step)`` for the next narrower fillers (V3.80)."""
     step += 1

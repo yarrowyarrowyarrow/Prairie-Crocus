@@ -169,8 +169,7 @@ def bed_area_m2(project: dict) -> float:
 WELL_FILLED = 0.70
 
 #: Words for a share, from the top (§5.1): ``(at least, words)``.
-#: "About two fifths" since V3.80: the example and every plan made *Over two
-#: or three summers* cover 40%, which read "about a third".
+#: "About two fifths" since V3.80: a 40% plan had read "about a third".
 SHARE_WORDS = ((0.85, "almost all"), (0.72, "about three quarters"),
                (0.60, "about two thirds"), (0.45, "about half"),
                (0.37, "about two fifths"), (0.28, "about a third"),
@@ -387,17 +386,10 @@ def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
             "site_config") or {}
         place = region.for_site(site).key
     fillers = _fillers(project, get_plant, place)
-    # At the fillers' own grown width (V3.80), 40 to 60 cm: on a fixed 60 cm
-    # grid plants 45 cm across covered under half the bare ground, and the
-    # button's promise (O3, the item turns Looks good) held only for a design
-    # whose fillers were wider.
-    from src.plan_cover import MIN_SPREAD_M
-    spacing = (max(MIN_SPREAD_M, min(FILL_SPACING_M,
-                                     min(canopy_m(r) for r in fillers)))
-               if fillers else FILL_SPACING_M)
+    from src.plan_cover import fill_spacing            # their width, V3.80
+    spacing = fill_spacing(fillers, FILL_SPACING_M)
     points = fill_points(project, spacing, get_plant=get_plant)
-    if not points:
-        fillers = []
+    fillers = fillers if points else []
     records = ([(int(fillers[i % len(fillers)]["id"]), lat, lng)
                 for i, (lat, lng) in enumerate(points)] if fillers else [])
     cost = estimate_cost([(pid, 1) for pid, _la, _ln in records],
