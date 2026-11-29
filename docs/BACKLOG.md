@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.80: 59 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.81: 57 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -213,9 +213,8 @@ and its data jobs (F243, F246–F249) in group J.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F276** | **Existing trees you can trust**: installed builds have no rasterio, so the scan never reads the canopy-height map; correctable conifer or broadleaf, height and species; a read crown in 3D | M–L | Med (packaging) | P9 |
-| **F277** | **The scan in seconds**: the region's buildings, treetops and slope shipped with its pack | L | Med (installer size, licences) | P8 |
-| **F278** | **Sun and shade as one path**: existing features first, the steps in order, the time scrubber on the map, the arc tied to the shade. Extended in V3.77, **Decided V3.77:** existing buildings and trees in the Yard tab's first group, *Already here* (Scan this area, Building, Tree, Hedge, Fence, Wall), Site › Features retired, Sun & Shade's first line saying what casts its shade and linking there (D4; [plan](plans/V3.77-slope-and-the-yard-from-use.md)) | M | Low | P5, P11 |
+| **F277** | **The scan in seconds**: the region's buildings, treetops and slope shipped with its pack. (Since V3.81 the first tree scan no longer downloads Meta's 15 MB tile index: the tile is worked out from the point) | L | Med (installer size, licences) | P8 |
+| **F278** | **Sun and shade as one path**, what is left: the page's steps in order (what casts shade, show it, move through the day), the time scrubber on the map in a bar like the placement bar with a play button, and the sun's arc drawn at the slider's time so it explains the shadow. (*Already here* on the Yard tab, Site › Features retired and Sun & Shade's first line linking there shipped in V3.81, [plan](plans/V3.81-a-site-you-can-trust.md)) | M | Low | P5, P11 |
 | **F279** | **Select everything, move everything**: a drag moves every selected kind, one undo step. Extended in V3.77: a line cannot be dragged or its corners edited (click, box, Select All and Delete reach it since V3.78), and the map's notes are not selectable | S–M | Low | — |
 | **F281** | **Water in the design**: water routed from the downspouts (placed since V3.76), runoff by the slope, a rain garden planted, not kept out | M | Med (local rules) | P1, P8 |
 | **F282** | **The bee game, refined**: a short picker of the region's known pollinators with photos and cards (the viewer's focus and the orbs' words shipped in V3.78). Also the 3D's pollinator list that typing cannot search (F89's last part). The animal photographs it waited on arrived in V3.76 | M | Low | P5 |
@@ -236,7 +235,6 @@ and its data jobs (F243, F246–F249) in group J.*
 | **F290** | **Several yard things at once**: Row, Grid, Circle and Fill area for objects and for areas placed as a rectangle or circle, at their size plus a gap, one undo step. **Decided V3.77:** **all patterns in the simple app** (D5), read as plants too: Row, Grid and Circle leave the Advanced tools registry for both | M | Low | — |
 | **F291** | **A path drawn as a line** at a width, stored as its strip | S–M | Low | — |
 | **F292** | **The Yard tab finished**: lawn conversion retired into a bed's "lawn now" and *Wild ground to keep* (the emoji shipped in V3.78). **Decided V3.77:** as written (D3) | S–M | Med (P8) | P8 |
-| **F293** | **The map's shade follows the design**: objects cast at one height shared with the 3D; woody plants from 1 m (redrawn after every edit since V3.78). **Decided V3.77:** the design's own plants count **at the year the 3D view shows** (D6): the window's year when it is open, else the fifth summer, and the words say which | M | Med (the planner's shade cells) | P5, P9 |
 
 ---
 
@@ -295,8 +293,11 @@ build stopped at launch, and the tests in a session cannot open the real window.
 could, mostly tools that exist and could not be found.
 
 **6. V3.81, a site you can trust** (F276, F278 with *Already here*, F293 with the planting at the
-3D's year). Shade decides what goes where, and Plan My Yard already swaps plants by it. Measure Plan
-My Yard's shade cells before and after. Packaging rasterio is the risk.
+3D's year). ✅ Built ([plan](plans/V3.81-a-site-you-can-trust.md)): rasterio was not needed (the
+canopy-height tiles are read in plain Python, equal to rasterio's read); a tree is said and drawn
+by its kind; *Already here* opens the Yard list and Site › Features is gone; the map's shade counts
+objects and the design's trees and shrubs at the 3D's year. A first plan reads the same shade it
+did; Plan My Yard now counts its own objects' shade.
 
 **7. V3.82, placing yard things** (F290 with every pattern in the simple app, F291, F292's lawn
 half).

@@ -361,6 +361,20 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
+### Shipped in V3.81
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F276**~~ | ✅ **Shipped in V3.81** ([plan](plans/V3.81-a-site-you-can-trust.md)). The canopy-height map read in plain Python (`src/canopy_tiff.py`), equal to rasterio, so installed copies use it; one treetop a crown on whole-metre heights; a tree said in the scan's review and the map's *Tree details…* (`src/existing_trees.py`, `src/tree_details.py`); drawn by its kind's read crown, a stand-in's, or plain when unknown. *As it stood:* **Existing trees you can trust**: installed builds have no rasterio, so the scan never reads the canopy-height map; correctable conifer or broadleaf, height and species; a read crown in 3D | M–L | Med (packaging) | P9 |
+| ~~**F293**~~ | ✅ **Shipped in V3.81** ([plan](plans/V3.81-a-site-you-can-trust.md)). Objects cast at the height the 3D draws them (`scene_structures.drawn_height`), trees and shrubs from 1 m, herbaceous plants never, the design's plants at the 3D window's year or the fifth summer, said on Sun & Shade's first line; Plan My Yard counts its own objects and looks twice. *As it stood:* **The map's shade follows the design**: objects cast at one height shared with the 3D; woody plants from 1 m (redrawn after every edit since V3.78). **Decided V3.77:** the design's own plants count **at the year the 3D view shows** (D6): the window's year when it is open, else the fifth summer, and the words say which | M | Med (the planner's shade cells) | P5, P9 |
+
+### Parts shipped in V3.81, their rows cut to what is left
+
+| Row | The part that shipped |
+|---|---|
+| **F278** | *Already here* first on the Yard list (Scan this area, Building, Tree, Hedge, Fence, Wall, Door), Site › Features retired with its imports and settings under Scan this area, Sun & Shade's first line saying what casts the shade and linking there (the owner's D4) |
+| **F277** | The first tree scan no longer downloads Meta's 15 MB tile index |
+
 ### Parts shipped in V3.79, their rows cut to what is left
 
 | Row | The part that shipped |
