@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.77: 68 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.78: 65 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -165,7 +165,6 @@ wait on are in the table at the top.*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F202** | **A community drawn as one thing.** Nothing outlines a placed community: its members share an id the move tool reads, and nothing else. An outline (the members' hull or the community's radius), on placement and load, following a move, with the name on hover | M | Low | P10 |
-| **F203** | **Edges on fields and buttons.** 64 stylesheets outline fields and secondary buttons at 1.52:1; `#5a8a5a` (3.75:1) carries WCAG 1.4.11's 3:1. **Decided V3.77:** use it | S | Low | — |
 | **F204** | **3D terrain past the boundary.** The 3D fetches elevation for the boundary's box only, so on a hillside the ground past the fence is a level terrace. Fetch the scene's extent, padded, for the 3D window only | S–M | Low | P9 |
 | **F214** | **The relationship web cannot be hovered or clicked.** It sits under the plants' canvas, which covers the map from the first plant on. **Decided V3.77:** keep it under the plants and route its hovers and clicks through the map, as V3.11 did for the boundary | S | Low | P5, P10 |
 | **F219** | **A colour per species, as a third legend mode.** Set aside by the owner once the numbers could be seen (V3.11). Needs its own marker style (measured: about a dozen colours stay apart; today's marker is three quarters outline) | M | Low | P5 |
@@ -223,14 +222,14 @@ and its data jobs (F243, F246–F249) in group J.*
 | **F276** | **Existing trees you can trust**: installed builds have no rasterio, so the scan never reads the canopy-height map; correctable conifer or broadleaf, height and species; a read crown in 3D | M–L | Med (packaging) | P9 |
 | **F277** | **The scan in seconds**: the region's buildings, treetops and slope shipped with its pack | L | Med (installer size, licences) | P8 |
 | **F278** | **Sun and shade as one path**: existing features first, the steps in order, the time scrubber on the map, the arc tied to the shade. Extended in V3.77, **Decided V3.77:** existing buildings and trees in the Yard tab's first group, *Already here* (Scan this area, Building, Tree, Hedge, Fence, Wall), Site › Features retired, Sun & Shade's first line saying what casts its shade and linking there (D4; [plan](plans/V3.77-slope-and-the-yard-from-use.md)) | M | Low | P5, P11 |
-| **F279** | **Select everything, move everything**: a drag moves every selected kind, one undo step. Extended in V3.77: fences, walls, hedges and swales are in no selection path at all (click, box, Select All, drag, corners), and the map's notes are not selectable | S–M | Low | — |
+| **F279** | **Select everything, move everything**: a drag moves every selected kind, one undo step. Extended in V3.77: a line cannot be dragged or its corners edited (click, box, Select All and Delete reach it since V3.78), and the map's notes are not selectable | S–M | Low | — |
 | **F281** | **Water in the design**: water routed from the downspouts (placed since V3.76), runoff by the slope, a rain garden planted, not kept out | M | Med (local rules) | P1, P8 |
-| **F282** | **The bee game, refined**: a short picker of the region's known pollinators with photos and cards, the viewer focused on start, the orbs explained. Also the 3D's pollinator list that typing cannot search (F89's last part). The animal photographs it waited on arrived in V3.76 | M | Low | P5 |
+| **F282** | **The bee game, refined**: a short picker of the region's known pollinators with photos and cards (the viewer's focus and the orbs' words shipped in V3.78). Also the 3D's pollinator list that typing cannot search (F89's last part). The animal photographs it waited on arrived in V3.76 | M | Low | P5 |
 | **F283** | **The walk as a game in the simple app**: net, plant, smell | M | Low | P5, P13 |
 | **F284** | **The years passing, in every view**: a play button on When and Season | S–M | Low | P4 |
 | **F285** | **Words a beginner can act on**: a visible Advanced switch; Edible narrowed; Food for a fussy eater explained | S | Low (P12 on the records) | P12 |
 | **F286** | **The first launch says it is working**: no (Not Responding) at start | S–M | Low (needs a Windows measurement) | — |
-| **F287** | **The PDF report in colour, and adding up**: status words coloured, the planting map by type or species with a key, a total cost | S–M | Low | P13 |
+| **F287** | **The PDF report in colour**: the planting map by type or species with a key (the status words and the total shipped in V3.78) | S–M | Low | P13 |
 | **F288** | **Structures you can believe**, part 2: the objects that stay objects rebuilt ([review](plans/V3.69-structures-and-shapes-reviewed.md); part 1 shipped V3.70). (The owner's fire pit "drawn as a shed" in V3.77 was the map placing the previous object: F294.) | M | Low | P9, P13 |
 
 ## W · The owner on the slope and the Yard tab (the V3.77 plan)
@@ -240,12 +239,10 @@ and its data jobs (F243, F246–F249) in group J.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F289** | **Slope you can read**: labels on every 5th line from round heights, inside the boundary or the ramp; the grid chosen by the elevation source and said, the *Slope grid* box gone. **Decided V3.77:** as written (D1, D2) | S | Low | P9 |
 | **F290** | **Several yard things at once**: Row, Grid, Circle and Fill area for objects and for areas placed as a rectangle or circle, at their size plus a gap, one undo step. **Decided V3.77:** **all patterns in the simple app** (D5), read as plants too: Row, Grid and Circle leave the Advanced tools registry for both | M | Low | — |
 | **F291** | **A path drawn as a line** at a width, stored as its strip | S–M | Low | — |
-| **F292** | **The Yard tab finished**: an emoji for every kind (D7); lawn conversion retired into a bed's "lawn now" and *Wild ground to keep*. **Decided V3.77:** both, as written (D3, D7) | S–M | Med (P8) | P8 |
-| **F293** | **The map's shade follows the design**: redrawn after every edit; objects cast at one height shared with the 3D; woody plants from 1 m. **Decided V3.77:** the design's own plants count **at the year the 3D view shows** (D6): the window's year when it is open, else the fifth summer, and the words say which | M | Med (the planner's shade cells) | P5, P9 |
-| **F294** | **Choosing in the Yard list while placing switches what is placed.** The plant list does this since V2.99 (after the first tester placed "the last thing"); the Yard list does not, so the map stays armed with the previous object, which is how the owner's fire pit came down as the object before it. Choosing a kind while an object or area is armed re-arms with the new kind, and the bar over the map names it | S | Low | — |
+| **F292** | **The Yard tab finished**: lawn conversion retired into a bed's "lawn now" and *Wild ground to keep* (the emoji shipped in V3.78). **Decided V3.77:** as written (D3) | S–M | Med (P8) | P8 |
+| **F293** | **The map's shade follows the design**: objects cast at one height shared with the 3D; woody plants from 1 m (redrawn after every edit since V3.78). **Decided V3.77:** the design's own plants count **at the year the 3D view shows** (D6): the window's year when it is open, else the fifth summer, and the words say which | M | Med (the planner's shade cells) | P5, P9 |
 
 ---
 
@@ -274,7 +271,7 @@ answered the decisions page. It reads one fact first: installed copies are on **
 promoted release (25 November 2026, six downloads), so nothing since has reached anyone, and the
 user base is small enough that watching a few people use the app is worth more than any feature.
 
-**1. V3.78, the map tells the truth.** Each is small, its cause found, and most were hit by the
+**1. V3.78, the map tells the truth.** ✅ Built ([plan](plans/V3.78-the-map-tells-the-truth.md)). Each was small, its cause found, and most were hit by the
 owner or a tester:
 
 | Win | Row |

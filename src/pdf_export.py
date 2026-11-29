@@ -36,6 +36,10 @@ INK = "#1f2a22"          # body text on the page (14.9:1)
 HEAD = "#1b5e20"         # section headings on the page (7.9:1)
 MUTED = "#4a5a4f"        # column heads, footnotes (7.3:1)
 RULE = "#2e4a2e"         # dividers under table heads
+# The Overview's status words on paper, in the screen's colours deepened for
+# white (V3.78, F287): the screen's pale #a5d6a7 / #ffcc80 / #b0bec5 are 1.6 to
+# 1.9:1 on paper. All three clear 4.5:1 (5.1, 6.0, 5.4).
+STATUS_INK = {"good": "#2e7d32", "look": "#9a4f00", "plan": "#546e7a"}
 
 
 def _font(px, bold: bool = False, family: str = "Arial") -> QFont:
@@ -232,7 +236,9 @@ def export_pdf(
             plan = None
         if plan is not None:
             _draw_planting_plan(painter, w, h, plan, dpi_scale, sources=sources,
-                                heading=heading)
+                                heading=heading,
+                                site_config=(project.get("properties") or {})
+                                .get("site_config"))
         else:
             _draw_plant_list(painter, w, h, placed_plants, dpi_scale,
                              sources=sources, heading=heading)
@@ -405,8 +411,8 @@ def _draw_overview(painter: QPainter, printer, w: float, h: float, y: float,
                      yi.TITLE)
     y += 22 * s
     for it in items:
-        top = it.title + (f"  ·  {it.status_word}" if it.key != "empty"
-                          else "")
+        word = it.status_word if it.key != "empty" else ""
+        top = it.title + (f"  ·  {word}" if word else "")
         lines = list(it.lines)
         if it.strip:
             lines.append("   ".join(f"{m} {n}" for m, n in it.strip))
@@ -414,10 +420,10 @@ def _draw_overview(painter: QPainter, printer, w: float, h: float, y: float,
         if y + need > h - 10 * s:
             printer.newPage()
             y = 20 * s
-        painter.setPen(QColor(HEAD))
         painter.setFont(title)
         hh = height(top, title)
-        painter.drawText(QRectF(20 * s, y, width, hh), flags, top)
+        _draw_titled_status(painter, QRectF(20 * s, y, width, hh), flags,
+                            it.title, word, STATUS_INK.get(it.status, HEAD))
         y += hh + 2 * s
         painter.setPen(QColor(INK))
         for text in lines:
@@ -427,6 +433,26 @@ def _draw_overview(painter: QPainter, printer, w: float, h: float, y: float,
             y += hh + 1 * s
         y += 6 * s
     return y
+
+
+def _draw_titled_status(painter: QPainter, rect: QRectF, flags: int,
+                        title: str, word: str, colour: str) -> None:
+    """An Overview item's title in the heading green and its status word after
+    it in the status's own colour (V3.78, F287), as the screen shows them.
+    A title too long for one line with its word is drawn whole in the heading
+    green, wrapped, as before."""
+    from PyQt6.QtGui import QFontMetricsF
+    sep = "  ·  "
+    fm = QFontMetricsF(painter.font(), painter.device())
+    if not word or fm.horizontalAdvance(title + sep + word) > rect.width():
+        painter.setPen(QColor(HEAD))
+        painter.drawText(rect, flags, title + (sep + word if word else ""))
+        return
+    painter.setPen(QColor(HEAD))
+    painter.drawText(rect, int(Qt.AlignmentFlag.AlignLeft), title + sep)
+    painter.setPen(QColor(colour))
+    left = rect.adjusted(fm.horizontalAdvance(title + sep), 0, 0, 0)
+    painter.drawText(left, int(Qt.AlignmentFlag.AlignLeft), word)
 
 
 def _draw_plant_list(painter: QPainter, w: float, h: float,
@@ -548,8 +574,52 @@ def _wrap(text: str, width: int) -> list[str]:
     return out
 
 
+def _plan_total_lines(plan, site_config=None) -> list:
+    """The planting plan page's total (V3.78, F287), the text plan's own
+    figures (``render_plan_text``): the parts that are there, then the total
+    and what a cost range is. The V3.69 review found the page never added its
+    lines up."""
+    from src.sourcing import format_cost as fc
+    from src.planting_plan import price_words
+    parts = [f"Plants {fc(plan.plants_low, plan.plants_high)}"]
+    if plan.structures_detail:
+        parts.append(f"Structures {fc(plan.struct_low, plan.struct_high)}")
+    if plan.bed_area_m2 > 0:
+        parts.append(f"Mulch {fc(plan.mulch_low, plan.mulch_high)}")
+    words = price_words(site_config)
+    return ["   ·   ".join(parts),
+            f"Estimated total: {fc(plan.grand_low, plan.grand_high)}",
+            words[:1].upper() + words[1:] + "."]
+
+
+def _draw_plan_total(painter: QPainter, w: float, h: float, y: float,
+                     s: float, plan, site_config=None) -> float:
+    if not plan.items or y > h - 60 * s:
+        return y
+    parts, total, words = _plan_total_lines(plan, site_config)
+    painter.setPen(QPen(QColor(RULE), 1))
+    painter.drawLine(int(15 * s), int(y), int(w - 15 * s), int(y))
+    y += 5 * s
+    painter.setFont(_font(8 * s))
+    painter.setPen(QColor(INK))
+    painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
+                     Qt.AlignmentFlag.AlignLeft, parts)
+    y += 12 * s
+    painter.setFont(_font(9 * s, bold=True))
+    painter.setPen(QColor(HEAD))
+    painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
+                     Qt.AlignmentFlag.AlignLeft, total)
+    y += 14 * s
+    painter.setFont(_font(7 * s))
+    painter.setPen(QColor(MUTED))
+    painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
+                     Qt.AlignmentFlag.AlignLeft, words)
+    return y + 16 * s
+
+
 def _draw_planting_plan(painter: QPainter, w: float, h: float, plan, s: float,
-                        sources=None, heading: str = "Where to buy") -> float:
+                        sources=None, heading: str = "Where to buy",
+                        site_config=None) -> float:
     """Draw the buy-it / plant-it Planting Plan page (F40): species grouped by
     nursery source with form / qty / spacing / when / price, then a phased
     planting schedule and the nursery footer. Returns final Y."""
@@ -613,6 +683,8 @@ def _draw_planting_plan(painter: QPainter, w: float, h: float, plan, s: float,
                                  Qt.AlignmentFlag.AlignLeft, val)
             y += 11 * s
         y += 8 * s
+
+    y = _draw_plan_total(painter, w, h, y, s, plan, site_config)
 
     # Phased planting schedule
     if y < h - 90 * s:

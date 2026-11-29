@@ -606,7 +606,9 @@ function updateBeeHud(t) {
   const dx = nu.b.pos.x - camera.position.x, dz = nu.b.pos.z - camera.position.z;
   const brg = Math.atan2(dx, -dz) - beeYaw;
   const idx = ((Math.round(brg / (Math.PI / 4)) % 8) + 8) % 8;
-  h.innerHTML = icon + ' <b>Nectar ' + got + '/' + total + '</b> · nearest '
+  // What the orbs are, until the first is drunk from (V3.78, F282).
+  h.innerHTML = (got ? '' : '✨ The glowing orbs are its flowers in bloom now: fly into one to drink. ')
+    + icon + ' <b>Nectar ' + got + '/' + total + '</b> · nearest '
     + Math.max(1, Math.round(nu.d)) + ' m ' + _ARROWS[idx] + ' · ' + controls
     + ' · <b>F</b> = fly me there' + hostHint;
 }

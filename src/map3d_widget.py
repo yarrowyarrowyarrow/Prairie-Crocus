@@ -23,7 +23,7 @@ from __future__ import annotations
 import os
 from datetime import datetime
 
-from PyQt6.QtCore import QObject, QUrl, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal, pyqtSlot
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -245,8 +245,12 @@ class Map3DWidget(QWebEngineView):
         self.run_js(map3d_js.set_quality(level))
 
     def set_bee_mode(self, on: bool):
-        """Enter/leave the "fly as a bee" first-person mode (F37 increment 2)."""
+        """Enter/leave the "fly as a bee" first-person mode (F37 increment 2).
+        Entering takes the keyboard (V3.78, F282): the button pressed to start
+        kept it, so WASD went to the toolbar until the view was clicked."""
         self.run_js(map3d_js.set_bee_mode(on))
+        if on:
+            self.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def set_bee_targets(self, plant_ids: list, bee_label: str = "",
                         kind: str = "bee", host_ids: list = None,
@@ -269,8 +273,11 @@ class Map3DWidget(QWebEngineView):
         self.run_js(map3d_js.set_wildlife(creatures, summary))
 
     def set_walk_mode(self, on: bool):
-        """Enter/leave third-person "walk the garden" mode (V2.12)."""
+        """Enter/leave third-person "walk the garden" mode (V2.12); entering
+        takes the keyboard, as the fly view does (V3.78)."""
         self.run_js(map3d_js.set_walk_mode(on))
+        if on:
+            self.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def set_edit_mode(self, mode: str, pick: dict = None):
         """Put the trowel in the user's hand — ``'plant'``, ``'pull'`` or

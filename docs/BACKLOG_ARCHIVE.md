@@ -298,6 +298,7 @@ V3.01 F194 ([plan](plans/V3.01-filters-people-can-read.md)), V3.02 F195's keyboa
 | ~~**F197**~~ | ✅ **Shipped in V3.04.** The start screen's Continue, Open a design, See a finished design and Recover waited for `map_ready`, which fires once per page load and had usually fired before anyone chose (traced in V2.98: ready at 1.92 s, Continue at 25.87 s, never loaded). The map now says whether it has loaded (`MapWidget.is_ready`) and a choice made after that is carried out at once, framed again when the map is first shown (`fitWhenShown`), since a map hidden behind the start screen is 0 × 0 | — | — | — |
 | ~~**F198**~~ | ✅ **Shipped in V3.05.** The bar over the map says where each placement landed, with Undo beside it: "2 of 4 landed outside the boundary.", "It sits inside Blue Grama Grass's circle." (`src/landing_check.py`; inside means one plant's centre in the other's circle, half its spacing). It never refuses, since overlap is sometimes the design; it says nothing when the ground was clear, and nothing about a boundary when none is drawn. An undo clears it. Left: a tint on the markers that overlap | — | Done | — |
 | ~~**F200**~~ | ✅ **Shipped in V3.05.** Native, the row badge and the Native toggle's tooltip follow the pin's province (`site_fit.province_at`): a Saskatoon yard's list keeps Saskatchewan's natives, as the generator beside it has since V2.85. No pin, or a pin outside the two provinces, keeps Alberta, as before | — | Done | — |
+| ~~**F203**~~ | ✅ **Shipped in V3.78** ([plan](plans/V3.78-the-map-tells-the-truth.md)). 25 control blocks in 13 modules outlined at `#5a8a5a` (3.3–4.2:1), hovers `#81c784`; `tests/test_control_edges.py` holds it. *As it stood:* **Edges on fields and buttons.** 64 stylesheets outline fields and secondary buttons at 1.52:1; `#5a8a5a` (3.75:1) carries WCAG 1.4.11's 3:1. **Decided V3.77:** use it | S | Low | — |
 
 ### Q · From the owner's answers to the V3.05 surface audit
 
@@ -338,6 +339,26 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | ~~**F261**~~ | ✅ **Shipped in V3.44** (3D-2, [plan](plans/V3.44-getting-to-3d.md)). *See it in 3D* on the plan strip and the Overview's street item without the Advanced tools switch (M2, D1); two short rows with named moments and viewpoints, the rest behind the switch; opens on the fifth summer in July from the street (D5); a view from the house; sliders that keep up; card text at 12 px | — | Done | — |
 | ~~**F262**~~ | ✅ **Shipped in V3.45** (3D-3, [plan](plans/V3.45-your-yard-not-a-green-field.md)). Every drawn area, hedge and fence reaches the 3D scene; lawn inside the outline and pale ground outside it (D3); the street where its side is known; houses with a roof inside their recorded height | — | Done | — |
 | ~~**F263**~~ | ✅ **Shipped in V3.46** (3D-4, [plan](plans/V3.46-a-timeline-you-can-believe.md)). The season is decided once from the region's frost dates and drawn by one viewer chunk: herbs a hand high in April and dry stems from October through the snow, every deciduous woody plant bare alike (shrubs never were), a dormant meadow tawny instead of olive. The losses are said where and which (`scene.timeline_notes`, a button in the picture with a list and rings on the ground), and what shades them is the shade model's own answer. **Asking it found the model wrong twice**: a building was a circle out to its farthest corner with every plant inside it "under" it, and a wildflower shaded like a spruce all year. Both put right: the review lot's losses by the fifth summer went from 136 to 14 | M–L | Med | P4, P5, P9 |
+
+
+### W · The owner on the slope and the Yard tab (the V3.77 plan)
+
+*V3.78 shipped two rows whole and parts of five others ([plan](plans/V3.78-the-map-tells-the-truth.md)).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F289**~~ | ✅ **Shipped in V3.78** ([plan](plans/V3.78-the-map-tells-the-truth.md)). Every 5th line from round heights, labelled inside the boundary, else the area, else the view (`html/map/06b-contours.js`); the grid by the elevation source, said in the status line; the City's contours read between the two nearest levels. *As it stood:* **Slope you can read**: labels on every 5th line from round heights, inside the boundary or the ramp; the grid chosen by the elevation source and said, the *Slope grid* box gone. **Decided V3.77:** as written (D1, D2) | S | Low | P9 |
+| ~~**F294**~~ | ✅ **Shipped in V3.78** ([plan](plans/V3.78-the-map-tells-the-truth.md)). A choice while placing re-arms with the new kind (`yard_palette._armed_mode`), following the map's reports. *As it stood:* **Choosing in the Yard list while placing switches what is placed.** The plant list does this since V2.99 (after the first tester placed "the last thing"); the Yard list does not, so the map stays armed with the previous object, which is how the owner's fire pit came down as the object before it. Choosing a kind while an object or area is armed re-arms with the new kind, and the bar over the map names it | S | Low | — |
+
+### Parts shipped in V3.78, their rows cut to what is left
+
+| Row | The part that shipped |
+|---|---|
+| **F279** | Fences, walls, hedges and swales selected by a click, Shift+click, the box and Select All, deleted in one undo step, with *Remove* on their right-click menu |
+| **F282** | The 3D view takes the keyboard when flying or walking starts; the hint says what the glowing orbs are until the first is drunk from |
+| **F287** | The Overview page's status words in their colours; a total cost on the planting plan page |
+| **F292** | An emoji for every Yard kind (D7) |
+| **F293** | The shade map redrawn after every edit while it is shown |
 
 ---
 

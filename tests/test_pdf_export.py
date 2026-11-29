@@ -374,3 +374,90 @@ class TestThePrintoutSaysWhereToBuy(unittest.TestCase):
         self.assertIn("Where to buy around Edmonton", flat)
         for gone in ("seed sources near your yard", "AB retail"):
             self.assertNotIn(gone, flat)
+
+
+@unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
+class TheStatusWordsAndTheTotal(unittest.TestCase):
+    """V3.78 (F287's part): the Overview's status words in their colours on
+    paper, and the planting plan page adds its lines up."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.mkdtemp(prefix="permadesign_pdf_total_")
+        import src.db.plants as plants_mod
+        plants_mod._DATA_DIR = cls._tmp
+        plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
+        plants_mod.init_db()
+        from PyQt6.QtWidgets import QApplication
+        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+
+    def test_every_status_has_a_colour_readable_on_paper(self):
+        from src import pdf_export as pe
+        from src import yard_overview_items as yi
+        self.assertEqual(set(pe.STATUS_INK), set(yi.STATUS_WORDS))
+        for status, colour in pe.STATUS_INK.items():
+            self.assertGreaterEqual(_contrast(colour, "#ffffff"), 4.5, status)
+
+    def test_the_word_is_drawn_in_its_colour_and_the_title_in_green(self):
+        from PyQt6.QtCore import QRectF, Qt
+        from PyQt6.QtGui import QColor, QImage, QPainter
+        from src import pdf_export as pe
+
+        def colours(word, status):
+            img = QImage(900, 60, QImage.Format.Format_RGB32)
+            img.fill(QColor("#ffffff"))
+            p = QPainter(img)
+            p.setFont(pe._font(24, bold=True))
+            pe._draw_titled_status(
+                p, QRectF(0, 0, 900, 60),
+                int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap),
+                "Flowers through the season", word, pe.STATUS_INK[status])
+            p.end()
+            seen = set()
+            for x in range(0, 900, 2):
+                for y in range(0, 60, 2):
+                    seen.add(QColor(img.pixel(x, y)).name())
+            return seen
+
+        for status in ("good", "look", "plan"):
+            seen = colours("Worth a look", status)
+            self.assertIn(pe.HEAD, seen, status)
+            self.assertIn(pe.STATUS_INK[status], seen, status)
+
+    def test_the_total_is_the_text_plans_total(self):
+        from src.onboarding import build_example_project
+        from src.planting_plan import build_planting_plan, render_plan_text
+        from src.project_store import ProjectStore
+        from src.sourcing import format_cost
+        from src import pdf_export as pe
+        project, _missing = build_example_project()
+        placed = list(ProjectStore(project).placed_plants)
+        plan = build_planting_plan(placed, bed_area_m2=40.0)
+        parts, total, words = pe._plan_total_lines(plan)
+        grand = format_cost(plan.grand_low, plan.grand_high)
+        self.assertEqual(total, f"Estimated total: {grand}")
+        self.assertIn(grand, render_plan_text(plan))
+        self.assertIn("Plants ", parts)
+        self.assertIn("Mulch ", parts)
+        self.assertNotIn("Structures", parts)
+        self.assertTrue(words[0].isupper() and words.endswith("."))
+
+    def test_the_printout_carries_the_total(self):
+        import shutil
+        import subprocess
+        if not shutil.which("pdftotext"):
+            self.skipTest("pdftotext not installed")
+        from src.onboarding import build_example_project
+        from src.pdf_export import export_pdf
+        from src.project_store import ProjectStore
+        project, _missing = build_example_project()
+        placed = list(ProjectStore(project).placed_plants)
+        out = os.path.join(self._tmp, "total.pdf")
+        export_pdf(out, project, placed, [], notes="")
+        flat = " ".join(subprocess.run(
+            ["pdftotext", "-layout", out, "-"], capture_output=True,
+            text=True, encoding="utf-8").stdout.split())
+        self.assertIn("Estimated total: $", flat)
+        self.assertIn("prices vary by nursery and year.", flat)
+        # The status words are still there, now in their own colour.
+        self.assertIn("Looks good", flat)
