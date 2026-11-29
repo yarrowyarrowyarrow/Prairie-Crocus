@@ -168,8 +168,10 @@ class PlanningPanel(QWidget):
             GROWING_WEEKS, build_maintenance_calendar, year1_by_type,
         )
         from src.member_colors import TYPE_COLORS
-        cal = build_maintenance_calendar(self._placed_plants, self._structures)
-        by_type = year1_by_type(self._placed_plants)
+        ground = getattr(self, "_ground", None)
+        cal = build_maintenance_calendar(self._placed_plants, self._structures,
+                                         ground=ground)
+        by_type = year1_by_type(self._placed_plants, ground=ground)
 
         def hours(lo, hi):
             return f"{lo:.0f}–{hi:.0f} h"
@@ -766,6 +768,13 @@ class PlanningPanel(QWidget):
             box.blockSignals(True)
             box.setValue(found[key])
             box.blockSignals(False)
+        self._poke()
+
+    def set_ground(self, ground) -> None:
+        """The planting area and its cover once grown
+        (``maintenance_calendar.ground_of``), which the hours are worked out
+        from since V3.80."""
+        self._ground = ground
         self._poke()
 
     def set_site_area(self, area_m2: float) -> None:

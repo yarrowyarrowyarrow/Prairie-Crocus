@@ -76,17 +76,28 @@ class TestAPathCostsOnlyItsOwnGround(unittest.TestCase):
             if f["properties"].get("plant_id"):
                 lng, lat = f["geometry"]["coordinates"]
                 out.append(((lng - LNG0) * KX, (lat - LAT0) * KY))
-        return out
+        try:
+            from src import yard_overview
+            whole = {"features": project["features"] + list(features)}
+            cover = (yard_overview.cover(whole) or {}).get("share", 0.0)
+        except ImportError:
+            cover = None
+        return out, cover
 
     def test_a_one_metre_path_keeps_the_plan(self):
-        open_yard = self._plants([])
-        with_path = self._plants([_drawn("Pathway", 7, 0, 8, 10)])
-        # Per m2 of ground left (V3.28): a plan fills to a cover now, so
-        # 10 m2 of path is 10 m2 fewer to fill, not half the yard.
-        self.assertGreaterEqual(len(with_path),
-                                0.9 * len(open_yard) * (140 / 150),
-                                f"{len(with_path)} with the path, "
-                                f"{len(open_yard)} without")
+        open_yard, open_cover = self._plants([])
+        with_path, path_cover = self._plants([_drawn("Pathway", 7, 0, 8, 10)])
+        # Per m2 of ground left (V3.28): a plan fills to a cover, so 10 m2
+        # of path is 10 m2 fewer to fill, not half the yard. Since V3.80 the
+        # plan aims at that cover from the start, and how many plants make it
+        # depends on the kinds, so the rule is the cover (as the probe's).
+        if open_cover is not None:
+            self.assertGreaterEqual(path_cover, open_cover - 0.05,
+                                    f"{path_cover:.0%} with the path, "
+                                    f"{open_cover:.0%} without")
+        else:
+            self.assertGreaterEqual(len(with_path),
+                                    0.9 * len(open_yard) * (140 / 150))
         on_path = [p for p in with_path if 7 <= p[0] <= 8]
         self.assertEqual(on_path, [])
 

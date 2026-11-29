@@ -1519,21 +1519,23 @@ class _Positioner:
                 return p
         return None
 
-    def _pop_spread(self, lst: list):
+    def _pop_spread(self, lst: list, accept=None):
         """Remove and return the best free cell in ``lst``: the most central
         cell for the first anchor, then the cell farthest from every anchor
         handed out so far (farthest-point sampling). Returns ``None`` when the
         list holds no free cell. Ties break toward the pool's row-major order,
-        keeping selection deterministic."""
+        keeping selection deterministic. ``accept(cell)`` (V3.80) passes over
+        a cell without using it up."""
         lst[:] = [p for p in lst if p not in self._used]
-        if not lst:
+        free = [p for p in lst if accept is None or accept(p)]
+        if not free:
             return None
         if not self._taken_pts:
             c = self._centroid
-            best = (min(lst, key=lambda p: _cell_dist_m(p, c))
-                    if c is not None else lst[0])
+            best = (min(free, key=lambda p: _cell_dist_m(p, c))
+                    if c is not None else free[0])
         else:
-            best = max(lst, key=lambda p: self._mindist.get(p, float("inf")))
+            best = max(free, key=lambda p: self._mindist.get(p, float("inf")))
         lst.remove(best)
         self._used.add(best)
         self._note_taken(best)
@@ -1573,7 +1575,7 @@ class _Positioner:
                         self._used.add(cell)
                         break
 
-    def take(self, zone: Optional[str] = None):
+    def take(self, zone: Optional[str] = None, accept=None):
         from src import zoning
         if self._by_zone:
             order = []
@@ -1586,11 +1588,11 @@ class _Positioner:
                 if z and z not in order:
                     order.append(z)
             for z in order:
-                p = self._pop_spread(self._by_zone.get(z, []))
+                p = self._pop_spread(self._by_zone.get(z, []), accept)
                 if p is not None:
                     return p
             return None
-        return self._pop_spread(self._flat)
+        return self._pop_spread(self._flat, accept)
 
 
 class ScoredPositioner:
@@ -1702,7 +1704,8 @@ class ScoredPositioner:
                 self._spread_mindist[c] = d
 
     def take_best(self, plant: dict,
-                  zone: Optional[str] = None) -> Optional[tuple]:
+                  zone: Optional[str] = None,
+                  accept=None) -> Optional[tuple]:
         """Return the highest-scoring available cell for this plant.
 
         If ``cell_env_map`` is None, delegates to ``_Positioner.take(zone)``
@@ -1717,14 +1720,15 @@ class ScoredPositioner:
         dominant: a wet-obligate still beats the spread pull to a dry corner,
         because eco spans the full 0–1 while spread contributes at most 0.2."""
         if self._env_map is None:
-            return self._fallback.take(zone)
+            return self._fallback.take(zone, accept)
 
         from src.placement_score import aesthetic_score, score_cell_for_plant
         best_cell: Optional[tuple] = None
         best_score = -1.0
 
         for cell in self._all:
-            if cell in self._used:
+            if cell in self._used or (accept is not None
+                                      and not accept(cell)):
                 continue
             env = self._env_map.get(cell)
             if env is None:
@@ -1812,7 +1816,8 @@ def _apply_dripline_bonus(positioner: ScoredPositioner,
 # get to fill the spaces around them (understory, groundcover last).
 _LAYER_ORDER: dict = {
     "tree": 0, "shrub": 1, "vine": 2,
-    "grass": 3, "herb": 4, "root": 5, "groundcover": 6,
+    "grass": 3, "sedge": 3, "rush": 3, "herb": 4, "wildflower": 4,
+    "root": 5, "groundcover": 6, "fern": 6,
 }
 
 
@@ -1979,14 +1984,20 @@ def _fits_the_area(plants: list, area_m2: float) -> list:
     return kept or plants
 
 
-def _boundary_capacity(boundary, keepout=None) -> int:
+def _boundary_capacity(boundary, keepout=None, fills=None) -> int:
     """How many placement anchors the boundary holds at its anchor spacing,
-    minus cells blocked by keep-out. Used for anchor-scale decisions (how many
+    minus cells blocked by keep-out, and only inside ``fills`` (the drawn
+    beds) when given (V3.80). Used for anchor-scale decisions (how many
     community pockets fit); the fill target is `_planting_capacity`."""
-    cells = grid_cells_in_boundary(boundary, _anchor_spacing_m(boundary))
+    cells = grid_cells_in_boundary(boundary, _anchor_spacing_m(boundary, fills))
     if keepout:
         from src.exclusion import is_clear
         cells = [c for c in cells if is_clear(c[0], c[1], keepout)]
+    if fills:
+        from src.geometry import point_in_ring
+        inside = [c for c in cells
+                  if any(point_in_ring(c[0], c[1], r) for r in fills)]
+        cells = inside or cells
     return len(cells)
 
 
@@ -2119,7 +2130,9 @@ def _site_scoped_query(query_plants, site_filters: dict, area_m2: float = 0.0,
 
 
 def _apply_density(plant_items, boundary, density: str, keepout=None,
-                   already: int = 0, area_m2: Optional[float] = None):
+                   already: int = 0, area_m2: Optional[float] = None,
+                   aim: Optional[int] = None, grass_already: int = 0,
+                   grass_share: Optional[float] = None):
     """Scale per-group quantities up so the design fills ``density`` × capacity,
     instead of placing one plant per group on a near-empty lot. Returns the
     (possibly expanded) plant_items. No-op without a boundary or for an unknown
@@ -2131,12 +2144,22 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
 
     ``already`` is the plants the design has committed elsewhere (a meadow
     mix, community pockets), subtracted so the whole design lands near the
-    target rather than the individual drifts alone (V2.85)."""
+    target rather than the individual drifts alone (V2.85).
+
+    ``aim`` (V3.80) is the plants the whole plan aims at, worked out from the
+    cover it is planned to (``plan_layers.plants_for_cover``); without it the
+    lot's capacity, as before. With ``grass_share`` (a pollinator plan, where
+    grasses were let in as a minority) grasses take at most that share of it,
+    ``grass_already`` of them in the meadow."""
     frac = _DENSITY_FRACTION.get((density or "").lower())
     if not frac or not plant_items or not boundary:
         return plant_items
-    capacity = _planting_capacity(boundary, keepout)
-    target = min(int(capacity * frac), _density_ceiling(frac)) - max(0, already)
+    if aim is not None:
+        whole = min(int(aim), _density_ceiling(frac))
+    else:
+        whole = min(int(_planting_capacity(boundary, keepout) * frac),
+                    _density_ceiling(frac))
+    target = whole - max(0, already)
     target = max(len(plant_items), target)
     current = sum(it[1] for it in plant_items)
     if current >= target:
@@ -2145,16 +2168,39 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
              for it in plant_items]
     # Normalise to 3 elements (plant_id, qty, layout).
     items = [[it[0], it[1], (it[2] if len(it) > 2 else "")] for it in items]
-    weights, woody = [], []
+    weights, woody, grass = [], [], []
+    from src.plan_layers import GRASS_TYPES
     for it in items:
         try:
             from src.db.plants import get_plant
             ptype = (get_plant(it[0]) or {}).get("plant_type", "")
         except Exception:  # noqa: BLE001
             ptype = ""
-        weights.append(1 if ptype == "tree"
-                       else 2 if ptype in ("shrub", "vine") else 4)
+        weights.append(_habit_weight(ptype))
         woody.append(ptype in _WOODY_TYPES)
+        grass.append(ptype in GRASS_TYPES)
+    # Grasses a minority in a pollinator plan (V3.80): at most a fifth of the
+    # plan, the meadow's included.
+    grass_room = (grass_share * whole - grass_already
+                  if grass_share is not None else float("inf"))
+    if aim is not None:
+        # Each kind starts at a drift (V3.80): three of a herbaceous kind, one
+        # of a woody one, when the target holds them all; a grass only while
+        # the grasses have room.
+        # In the kinds' order while the target lasts: the trim
+        # (`_fewer_kinds`) leaves room for all of them, and a plan short of
+        # it gives its best kinds their drifts first.
+        from src.plan_layers import MIN_DRIFT
+        left, room = target - sum(it[1] for it in items), grass_room
+        for it, w, g in zip(items, woody, grass):
+            if w:
+                continue
+            f = MIN_DRIFT if not g else int(max(1, min(MIN_DRIFT, room)))
+            more = max(0, min(f - it[1], left))
+            it[1] += more
+            left -= more
+            room -= it[1] if g else 0
+    grass_used = sum(it[1] for it, g in zip(items, grass) if g)
     # Woody plants share a footprint budget (V2.85, F155). Weighting alone let
     # the density pass hand a 216 m^2 yard ten chokecherries, eleven
     # saskatoons and seventeen honeysuckle vines once the meadow had taken the
@@ -2174,7 +2220,15 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
     # asked for one plant.
     share_cap = (max(_DRIFT_MAX_DEFAULT, int(0.25 * target))
                  if len(items) >= 4 else target)
+    if aim is not None and len(items) >= 4:
+        # Twice a kind's fair share at most (V3.80): with twenty kinds a
+        # quarter of the plan was five times a fair share.
+        share_cap = max(_DRIFT_MAX_DEFAULT,
+                        int(math.ceil(2.0 * target / len(items))))
     full = set()
+    if aim is not None:
+        # The woody kinds come sized (V3.80, plan_layers.woody_counts).
+        full = {k for k, w in enumerate(woody) if w}
     i = 0
     while sum(it[1] for it in items) < target:
         k = sequence[i % len(sequence)]
@@ -2189,8 +2243,12 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
         if items[k][1] >= share_cap:
             full.add(k)
             continue
+        if grass[k] and grass_used + 1 > grass_room:
+            full.add(k)
+            continue
         items[k][1] += 1
         used += foot[k]
+        grass_used += 1 if grass[k] else 0
         if i > target * 4:   # safety valve
             break
     return [tuple(it) for it in items]
@@ -2256,7 +2314,8 @@ def _place_within_boundary(project, plant_items, community_groups,
                            fill_regions=None,
                            community_mixes: Optional[list] = None,
                            plant_mixes: Optional[list] = None,
-                           variant: int = 0) -> None:
+                           variant: int = 0,
+                           units_first: bool = False) -> None:
     """Place plants (in their requested LAYOUT pattern), communities and
     structures so everything lands inside the boundary, avoids keep-out zones
     (existing trees/buildings/water structures), and spreads to use the space.
@@ -2290,6 +2349,25 @@ def _place_within_boundary(project, plant_items, community_groups,
     from src.plan_variant import grid_phase, seed_offset
     phase, seed0 = grid_phase(variant), seed_offset(variant)
     spacing = _anchor_spacing_m(boundary, fill_regions)
+    if units_first:
+        # As many anchors as the plan has groups to seat, twice over (V3.80):
+        # a plan of twenty kinds is forty-odd drifts and pockets, and the 2.5 m
+        # grid of an open 150 m² yard held 24, so most drifts were never
+        # placed and the fill made up their cover with four kinds.
+        groups = (len(_split_into_drifts(plant_items))
+                  + sum(int(g.get("count") or 1) if isinstance(g, dict) else 1
+                        for g in community_groups or [])
+                  + sum(int(m.get("count") or 1)
+                        for m in community_mixes or [])
+                  + len(plant_mixes or []))
+        area = _boundary_area_m2(boundary)
+        if fill_regions:
+            beds = sum(_boundary_area_m2([(p[1], p[0]) for p in r])
+                       for r in fill_regions if r and len(r) >= 3)
+            area = beds if 0 < beds < area else area
+        if area > 0 and groups:
+            spacing = max(_MIN_BED_ANCHOR_SPACING_M,
+                          min(spacing, math.sqrt(area / (2.0 * groups))))
     grid = positions_in_boundary(boundary, 10_000, center, spacing, phase)
     flat = ([p for p in grid if is_clear(p[0], p[1], keepout)]
             if keepout else grid)
@@ -2386,230 +2464,286 @@ def _place_within_boundary(project, plant_items, community_groups,
     from src.vine_seating import VineSeats, crown_m_of
     seats = VineSeats(lambda la, ln: bool(_clip_keepout([(la, ln)])))
 
-    # ── Plant groups: layer-ordered, ecologically scored ───────────────────
-    # Sort by ecological layer so canopy trees anchor first and subsequent
-    # groups fill around them (stable sort preserves LLM order within layers).
-    def _layer_rank(item):
-        try:
-            row = get_plant(item[0]) or {}
-            return _LAYER_ORDER.get(row.get("plant_type", ""), 7)
-        except Exception:  # noqa: BLE001
-            return 7
-
-    plant_items_sorted = sorted(_split_into_drifts(plant_items),
-                                key=_layer_rank)
-
-    for group_i, item in enumerate(plant_items_sorted):
-        plant_id, qty = item[0], item[1]
-        group_layout = item[2] if len(item) > 2 else ""
-        zone = None
-        if plant_zone_for is not None:
+    def _plant_groups() -> None:
+        # ── Plant groups: layer-ordered, ecologically scored ───────────────────
+        # Sort by ecological layer so canopy trees anchor first and subsequent
+        # groups fill around them (stable sort preserves LLM order within layers).
+        def _layer_rank(item):
             try:
-                zone = plant_zone_for(plant_id)
+                row = get_plant(item[0]) or {}
+                return _LAYER_ORDER.get(row.get("plant_type", ""), 7)
             except Exception:  # noqa: BLE001
-                zone = None
+                return 7
 
-        # Fetch plant row once; embed use tags so scorer can read them without
-        # an extra DB call per cell.
-        plant_row = get_plant(plant_id) or {}
-        try:
-            plant_row["_uses"] = set(get_plant_uses(plant_id))
-        except Exception:  # noqa: BLE001
-            plant_row["_uses"] = set()
-        plant_type = plant_row.get("plant_type", "")
+        plant_items_sorted = sorted(_split_into_drifts(plant_items),
+                                    key=_layer_rank)
 
-        # A vine goes at the foot of a tree or shrub while one has room (the
-        # owner's rule, V2.89). Whatever cannot be seated is placed as before,
-        # and the design notes say it has nothing to climb (option c).
-        if plant_type == "vine" and seats.hosts:
-            placed = [(p["lat"], p["lng"]) for p in project.placed_plants]
-            seated = []
-            for _ in range(qty):
-                spot = seats.seat(placed + seated)
-                if spot is None:
-                    break
-                seated.append(spot)
-            for la, ln in seated:
-                project.place_plant(plant_id, la, ln, quantity=1)
-            why_here.stamp(project, len(seated), [why_here.VINE_SEAT])
-            qty -= len(seated)
-            if qty <= 0:
-                continue
+        for group_i, item in enumerate(plant_items_sorted):
+            plant_id, qty = item[0], item[1]
+            group_layout = item[2] if len(item) > 2 else ""
+            zone = None
+            if plant_zone_for is not None:
+                try:
+                    zone = plant_zone_for(plant_id)
+                except Exception:  # noqa: BLE001
+                    zone = None
 
-        anchor = positioner.take_best(plant_row, zone)
-        if anchor is None:
-            break
-        positioner.note_anchor(anchor, plant_row)
-        if not group_layout:
-            group_layout = _layout.default_layout_for(
-                plant_row.get("plant_type", ""))
-        spacing = _plant_spacing_m(plant_id)
-        # Per-group seed: repeated drifts of one species get different
-        # jitter/bearings instead of identical stamps (still deterministic).
-        positions = _laid_out_clear(group_layout, anchor, qty, spacing,
-                                    seed=seed0 + group_i)
-        if not positions:
-            # The pattern fell outside / onto keep-out — fall back to the anchor.
-            positions = [anchor]
-        for la, ln in positions:
-            project.place_plant(plant_id, la, ln, quantity=1)
-        why_here.stamp(project, len(positions),
-                   getattr(positioner, "last_why", None)
-                   if getattr(positioner, "_env_map", None) is not None
-                   else [NO_SITE_DATA_WHY])
-        # Reserve the group's footprint so later groups don't reuse those cells.
-        positioner.reserve_near(positions, spacing)
-        if holds_vines(plant_row):             # a tree or shrub with a crown
-            crown = crown_m_of(plant_row)
-            for la, ln in positions:
-                seats.add_host(la, ln, plant_type, crown)
-
-        # After placing a canopy tree, attract understory plants to the
-        # drip-line ring; clear the bonus once a non-tree group has used it.
-        height = plant_row.get("mature_height_meters") or 0
-        is_canopy = plant_type == "tree" and (height or 0) >= 4.0
-        if is_canopy:
-            canopy_r = plant_row.get("mature_canopy_m") or spacing
-            _apply_dripline_bonus(positioner, positions,
-                                  float(canopy_r), spacing)
-        elif positioner._bonus_cells:
-            positioner.clear_bonus()
-
-    # ── Plant mixes: several species interleaved through ONE stand ─────────
-    # The generator's equivalent of the panel's "Place Mix": one pattern of
-    # positions, one species per position by weight ratio — the same
-    # assign_species("even_split") the manual pattern handler uses, so the
-    # generated stand rotates species exactly like a hand-placed one.
-    from src.polyculture import assign_species, resolve_spacing
-    for mix_i, mix in enumerate(plant_mixes or []):
-        members = mix.get("members") or []
-        if not members:
-            continue
-        species_items = [{
-            "id": pid,
-            "weight": w,
-            "spacing_m": _plant_spacing_m(pid),
-        } for pid, w in members]
-        # "max" mirrors the manual mix default: centre-to-centre spacing wide
-        # enough that no member's canopy overlaps its neighbour.
-        spacing = resolve_spacing(species_items, "max")
-        first_row = get_plant(members[0][0]) or {}
-        zone = None
-        if plant_zone_for is not None:
+            # Fetch plant row once; embed use tags so scorer can read them without
+            # an extra DB call per cell.
+            plant_row = get_plant(plant_id) or {}
             try:
-                zone = plant_zone_for(members[0][0])
+                plant_row["_uses"] = set(get_plant_uses(plant_id))
             except Exception:  # noqa: BLE001
-                zone = None
-        anchor = positioner.take_best(first_row, zone)
-        if anchor is None:
-            break
-        positioner.note_anchor(anchor, first_row)
-        layout_name = mix.get("layout") or _layout.DRIFT
-        positions = _laid_out_clear(layout_name, anchor,
-                                    int(mix.get("quantity") or 1), spacing,
-                                    seed=seed0 + 1000 + mix_i)
-        if not positions:
-            positions = [anchor]
-        # The stand's ground was scored for its first member (F19): its own
-        # reasons are about it, and the others say whose ground it is.
-        reasons = ((getattr(positioner, "last_why", None) or [])
-                   if getattr(positioner, "_env_map", None) is not None
-                   else [NO_SITE_DATA_WHY])
-        first = first_row.get("common_name") or "its first plant"
-        whys = []
-        for (la, ln), pick in zip(positions,
-                                  assign_species(positions, species_items,
-                                                 "even_split")):
-            project.place_plant(pick["id"], la, ln, quantity=1)
-            own = pick["id"] == members[0][0] or reasons == [NO_SITE_DATA_WHY]
-            whys.append([why_here.MIX] + reasons if own
-                        else [why_here.MIX_OTHER.format(first=first)])
-        why_here.stamp_each(project, whys)
-        positioner.reserve_near(positions, spacing)
+                plant_row["_uses"] = set()
+            plant_type = plant_row.get("plant_type", "")
 
-    # ── Communities: only where the whole footprint fits + clears keep-out ──
-    skipped_comms = 0
+            # A vine goes at the foot of a tree or shrub while one has room (the
+            # owner's rule, V2.89). Whatever cannot be seated is placed as before,
+            # and the design notes say it has nothing to climb (option c).
+            if plant_type == "vine" and seats.hosts:
+                placed = [(p["lat"], p["lng"]) for p in project.placed_plants]
+                seated = []
+                for _ in range(qty):
+                    spot = seats.seat(placed + seated)
+                    if spot is None:
+                        break
+                    seated.append(spot)
+                for la, ln in seated:
+                    project.place_plant(plant_id, la, ln, quantity=1)
+                why_here.stamp(project, len(seated), [why_here.VINE_SEAT])
+                qty -= len(seated)
+                if qty <= 0:
+                    continue
 
-    def _community_radius(cid: int) -> float:
-        try:
-            return community_natural_radius(get_polyculture_by_id(cid))
-        except Exception:  # noqa: BLE001
-            return 1.0
-
-    def _place_community_at(cid: int, anchor, radius: float) -> bool:
-        """One community instance at ``anchor`` if its footprint fits the
-        boundary and clears keep-out; reserves the footprint on success."""
-        if (community_fits(boundary, anchor, radius)
-                and is_clear(anchor[0], anchor[1], keepout, radius)):
-            before = why_here.feature_count(project)
-            project.place_polyculture(cid, anchor[0], anchor[1])
-            name = (get_polyculture_by_id(cid) or {}).get("name") or "a"
-            why_here.stamp(project, why_here.feature_count(project) - before,
-                           [why_here.COMMUNITY.format(name=name)])
-            positioner.note_anchor(anchor, {})
-            positioner.reserve_near([anchor], radius * 2)
-            return True
-        return False
-
-    def _community_anchors(count: int, layout_name: str, spacing: float,
-                           seed: int) -> list:
-        """``count`` candidate anchors: a pattern around the best free cell
-        when a layout was requested, else independently spread best cells.
-        Always at least one take_best anchor; pattern positions that fall
-        outside/onto keep-out are topped up with spread anchors."""
-        first = positioner.take_best({}, None)
-        if first is None:
-            return []
-        anchors: list = []
-        if layout_name and count > 1:
-            candidates = _layout.positions_for_layout(
-                layout_name, first[0], first[1], count, spacing, seed=seed)
-            anchors = _clip_keepout(candidates)[:count]
-        if not anchors:
-            anchors = [first]
-        while len(anchors) < count:
-            extra = positioner.take_best({}, None)
-            if extra is None:
+            anchor = positioner.take_best(plant_row, zone)
+            if anchor is None:
                 break
-            anchors.append(extra)
-        return anchors
+            positioner.note_anchor(anchor, plant_row)
+            if not group_layout:
+                group_layout = _layout.default_layout_for(
+                    plant_row.get("plant_type", ""))
+            spacing = _plant_spacing_m(plant_id)
+            # Per-group seed: repeated drifts of one species get different
+            # jitter/bearings instead of identical stamps (still deterministic).
+            positions = _laid_out_clear(group_layout, anchor, qty, spacing,
+                                        seed=seed0 + group_i)
+            if not positions:
+                # The pattern fell outside / onto keep-out — fall back to the anchor.
+                positions = [anchor]
+            for la, ln in positions:
+                project.place_plant(plant_id, la, ln, quantity=1)
+            why_here.stamp(project, len(positions),
+                       getattr(positioner, "last_why", None)
+                       if getattr(positioner, "_env_map", None) is not None
+                       else [NO_SITE_DATA_WHY])
+            # Reserve the group's footprint so later groups don't reuse those cells.
+            positioner.reserve_near(positions, spacing)
+            if holds_vines(plant_row):             # a tree or shrub with a crown
+                crown = crown_m_of(plant_row)
+                for la, ln in positions:
+                    seats.add_host(la, ln, plant_type, crown)
 
-    for group_i, group in enumerate(community_groups or []):
-        cid = group["id"] if isinstance(group, dict) else group
-        count = int(group.get("count") or 1) if isinstance(group, dict) else 1
-        layout_name = (group.get("layout") or "") if isinstance(group, dict) \
-            else ""
-        radius = _community_radius(cid)
-        anchors = _community_anchors(count, layout_name,
-                                     spacing=max(radius * 2.0, 4.0),
-                                     seed=seed0 + 2000 + group_i)
-        if not anchors:
-            break
-        placed = sum(1 for a in anchors if _place_community_at(cid, a, radius))
-        skipped_comms += count - placed
+            # After placing a canopy tree, attract understory plants to the
+            # drip-line ring; clear the bonus once a non-tree group has used it.
+            height = plant_row.get("mature_height_meters") or 0
+            is_canopy = plant_type == "tree" and (height or 0) >= 4.0
+            if is_canopy:
+                canopy_r = plant_row.get("mature_canopy_m") or spacing
+                _apply_dripline_bonus(positioner, positions,
+                                      float(canopy_r), spacing)
+            elif positioner._bonus_cells:
+                positioner.clear_bonus()
 
-    # ── Community mixes: N pockets, each one community picked by ratio ─────
-    # Mirrors the Communities tab's "mix as pattern": the same
-    # assign_species("even_split") the manual handler uses decides which
-    # community each pocket becomes, so a 2:1 mix over six pockets is
-    # exactly four of one and two of the other.
-    for mix_i, mix in enumerate(community_mixes or []):
-        members = mix.get("members") or []
-        if not members:
-            continue
-        radii = {cid: _community_radius(cid) for cid, _ in members}
-        spacing = max(max(radii.values()) * 2.0, 4.0)
-        anchors = _community_anchors(int(mix.get("count") or len(members)),
-                                     mix.get("layout") or "",
-                                     spacing, seed=seed0 + 3000 + mix_i)
-        if not anchors:
-            break
-        items = [{"id": cid, "weight": w} for cid, w in members]
-        for anchor, pick in zip(anchors,
-                                assign_species(anchors, items, "even_split")):
-            cid = int(pick["id"])
-            if not _place_community_at(cid, anchor, radii[cid]):
-                skipped_comms += 1
+    def _footprint_clear(r: float):
+        """``cell -> bool``: a footprint of radius ``r`` there is inside the
+        outline, clear of keep-out and, when the plan is steered into drawn
+        beds, inside them (V3.80: placed first, a community spilled past a
+        raised bed's edge)."""
+        def clear(cell):
+            if not (community_fits(boundary, cell, r)
+                    and is_clear(cell[0], cell[1], keepout, r)):
+                return False
+            if inside_fill is None:
+                return True
+            dlat = r / 111320.0
+            dlng = r / (111320.0 * (math.cos(math.radians(cell[0])) or 1e-9))
+            return all(inside_fill(cell[0] + dlat * math.sin(a),
+                                   cell[1] + dlng * math.cos(a))
+                       for a in [k * math.pi / 4 for k in range(8)])
+        return clear
+
+    def _plant_mixes() -> None:
+        # ── Plant mixes: several species interleaved through ONE stand ─────────
+        # The generator's equivalent of the panel's "Place Mix": one pattern of
+        # positions, one species per position by weight ratio — the same
+        # assign_species("even_split") the manual pattern handler uses, so the
+        # generated stand rotates species exactly like a hand-placed one.
+        from src.polyculture import assign_species, resolve_spacing
+        for mix_i, mix in enumerate(plant_mixes or []):
+            members = mix.get("members") or []
+            if not members:
+                continue
+            species_items = [{
+                "id": pid,
+                "weight": w,
+                "spacing_m": _plant_spacing_m(pid),
+            } for pid, w in members]
+            # "max" mirrors the manual mix default: centre-to-centre spacing wide
+            # enough that no member's canopy overlaps its neighbour.
+            spacing = resolve_spacing(species_items, "max")
+            first_row = get_plant(members[0][0]) or {}
+            zone = None
+            if plant_zone_for is not None:
+                try:
+                    zone = plant_zone_for(members[0][0])
+                except Exception:  # noqa: BLE001
+                    zone = None
+            qty = int(mix.get("quantity") or 1)
+            room = _footprint_clear(spacing * math.sqrt(qty / math.pi)) \
+                if units_first else None
+            # The stand's own footprint clear (V3.80), as a community's:
+            # anchored by farthest-point sampling it sat at the yard's
+            # edge, and the outline clipped 48 plants to 15.
+            anchor = (positioner.take_best(first_row, zone, accept=room)
+                      or (positioner.take_best(first_row, zone)
+                          if room else None))
+            if anchor is None:
+                break
+            positioner.note_anchor(anchor, first_row)
+            layout_name = mix.get("layout") or _layout.DRIFT
+            positions = _laid_out_clear(layout_name, anchor, qty, spacing,
+                                        seed=seed0 + 1000 + mix_i)
+            if not positions:
+                positions = [anchor]
+            # The stand's ground was scored for its first member (F19): its own
+            # reasons are about it, and the others say whose ground it is.
+            reasons = ((getattr(positioner, "last_why", None) or [])
+                       if getattr(positioner, "_env_map", None) is not None
+                       else [NO_SITE_DATA_WHY])
+            first = first_row.get("common_name") or "its first plant"
+            whys = []
+            for (la, ln), pick in zip(positions,
+                                      assign_species(positions, species_items,
+                                                     "even_split")):
+                project.place_plant(pick["id"], la, ln, quantity=1)
+                own = pick["id"] == members[0][0] or reasons == [NO_SITE_DATA_WHY]
+                whys.append([why_here.MIX] + reasons if own
+                            else [why_here.MIX_OTHER.format(first=first)])
+            why_here.stamp_each(project, whys)
+            positioner.reserve_near(positions, spacing)
+
+    def _communities() -> int:
+        # ── Communities: only where the whole footprint fits + clears keep-out ──
+        from src.polyculture import assign_species
+        skipped = 0
+
+        def _community_radius(cid: int) -> float:
+            try:
+                return community_natural_radius(get_polyculture_by_id(cid))
+            except Exception:  # noqa: BLE001
+                return 1.0
+
+        def _place_community_at(cid: int, anchor, radius: float) -> bool:
+            """One community instance at ``anchor`` if its footprint fits the
+            boundary and clears keep-out; reserves the footprint on success."""
+            if (community_fits(boundary, anchor, radius)
+                    and is_clear(anchor[0], anchor[1], keepout, radius)):
+                before = why_here.feature_count(project)
+                project.place_polyculture(cid, anchor[0], anchor[1])
+                name = (get_polyculture_by_id(cid) or {}).get("name") or "a"
+                why_here.stamp(project, why_here.feature_count(project) - before,
+                               [why_here.COMMUNITY.format(name=name)])
+                positioner.note_anchor(anchor, {})
+                # Its own ground and a margin when the communities go first
+                # (V3.80): twice the radius took the drifts' anchors.
+                positioner.reserve_near([anchor],
+                                        radius * (1.25 if units_first else 2))
+                return True
+            return False
+
+        def _community_anchors(count: int, layout_name: str, spacing: float,
+                               seed: int, radius: float = 0.0) -> list:
+            """``count`` candidate anchors: a pattern around the best free cell
+            when a layout was requested, else independently spread best cells.
+            Always at least one take_best anchor; pattern positions that fall
+            outside/onto keep-out are topped up with spread anchors."""
+            # The best cell its whole footprint clears (V3.80), not only the
+            # best cell: in a bed that was usually by a path, and the pocket
+            # was skipped.
+            clear = _footprint_clear(radius)
+            first = positioner.take_best({}, None,
+                                         accept=clear if radius else None)
+            if first is None:
+                return []
+            anchors: list = []
+            if layout_name and count > 1:
+                candidates = _layout.positions_for_layout(
+                    layout_name, first[0], first[1], count, spacing, seed=seed)
+                anchors = _clip_keepout(candidates)[:count]
+            if not anchors:
+                anchors = [first]
+            while len(anchors) < count:
+                extra = positioner.take_best({}, None,
+                                             accept=clear if radius else None)
+                if extra is None:
+                    break
+                anchors.append(extra)
+            return anchors
+
+        for group_i, group in enumerate(community_groups or []):
+            cid = group["id"] if isinstance(group, dict) else group
+            count = int(group.get("count") or 1) if isinstance(group, dict) else 1
+            layout_name = (group.get("layout") or "") if isinstance(group, dict) \
+                else ""
+            radius = _community_radius(cid)
+            anchors = _community_anchors(count, layout_name,
+                                         spacing=max(radius * 2.0, 4.0),
+                                         seed=seed0 + 2000 + group_i,
+                                         radius=radius if units_first else 0)
+            if not anchors:
+                break
+            placed = sum(1 for a in anchors if _place_community_at(cid, a, radius))
+            skipped += count - placed
+
+        # ── Community mixes: N pockets, each one community picked by ratio ─────
+        # Mirrors the Communities tab's "mix as pattern": the same
+        # assign_species("even_split") the manual handler uses decides which
+        # community each pocket becomes, so a 2:1 mix over six pockets is
+        # exactly four of one and two of the other.
+        for mix_i, mix in enumerate(community_mixes or []):
+            members = mix.get("members") or []
+            if not members:
+                continue
+            radii = {cid: _community_radius(cid) for cid, _ in members}
+            spacing = max(max(radii.values()) * 2.0, 4.0)
+            anchors = _community_anchors(int(mix.get("count") or len(members)),
+                                         mix.get("layout") or "",
+                                         spacing, seed=seed0 + 3000 + mix_i,
+                                         radius=(max(radii.values())
+                                                 if units_first else 0))
+            if not anchors:
+                break
+            items = [{"id": cid, "weight": w} for cid, w in members]
+            for anchor, pick in zip(anchors,
+                                    assign_species(anchors, items, "even_split")):
+                cid = int(pick["id"])
+                if not _place_community_at(cid, anchor, radii[cid]):
+                    skipped += 1
+
+        return skipped
+
+    # V3.80: the offline plan places its largest units first, the
+    # communities and then the meadow, so a community finds a patch of
+    # bed clear, and the drifts fill round them. Placed last, after the
+    # drifts had the anchors, a community rarely fitted a bed.
+    if units_first:
+        skipped_comms = _communities()
+        _plant_mixes()
+        _plant_groups()
+    else:
+        _plant_groups()
+        _plant_mixes()
+        skipped_comms = _communities()
 
     # ── Structures: route to preferred zone (water → wet/low) ──────────────
     for struct_id in structure_items:
@@ -2883,8 +3017,14 @@ _MEADOW_MATRIX_TYPES = ("grass", "sedge", "rush")
 _MEADOW_FORB_TYPES = ("wildflower", "herb")
 
 
+#: The share of a plan's plants its meadow stand takes (V2.85: "35% of the
+#: fill target"), named in V3.80 when the kinds were sized around it.
+_MEADOW_SHARE = 0.35
+
+
 def _offline_plant_mix(ranked_pool: list, capacity: int,
-                       frac: float) -> Optional[dict]:
+                       frac: float, *, grass_parts: int = 3,
+                       aim: Optional[int] = None) -> Optional[dict]:
     """The offline path's signature meadow gesture: ONE interleaved stand of
     matrix grass + flowering forbs (the Rainer/West ground layer), built
     deterministically from the ranked site/goal-fit pool. Returns a
@@ -2894,7 +3034,12 @@ def _offline_plant_mix(ranked_pool: list, capacity: int,
     The stand is sized from the site's plantable capacity so a small yard
     gets a pocket meadow and an acreage gets a real sweep — clamped to
     [8, 48] plants (the mix supplements the individual drifts, it doesn't
-    replace the whole design)."""
+    replace the whole design).
+
+    Since V3.80 ``aim`` (the plants the whole plan aims at) sizes it in place
+    of the capacity, and a pollinator plan, where grasses are a minority,
+    passes ``grass_parts=1``: a flowering meadow, one part grass to one part
+    each forb."""
     matrix = next((p for p in ranked_pool
                    if p.get("plant_type") in _MEADOW_MATRIX_TYPES), None)
     forbs = [p for p in ranked_pool
@@ -2902,13 +3047,241 @@ def _offline_plant_mix(ranked_pool: list, capacity: int,
              and (matrix is None or p["id"] != matrix["id"])][:3]
     if matrix is not None and forbs:
         # Matrix-dominant: 3 parts grass to 1 part each forb.
-        members = [(matrix["id"], 3)] + [(f["id"], 1) for f in forbs[:2]]
+        members = ([(matrix["id"], max(1, int(grass_parts)))]
+                   + [(f["id"], 1) for f in forbs[:2]])
     elif matrix is None and len(forbs) >= 3:
         members = [(f["id"], 1) for f in forbs]   # wildflower blend
     else:
         return None
-    quantity = max(8, min(48, int((capacity or 20) * (frac or 0.6) * 0.35)))
+    whole = aim if aim is not None else (capacity or 20) * (frac or 0.6)
+    quantity = max(8, min(48, int(whole * _MEADOW_SHARE)))
     return {"members": members, "quantity": quantity, "layout": "drift"}
+
+
+def _habit_weight(ptype: str) -> int:
+    """How fast a habit's quantity grows in the density pass (V2.20): a tree
+    one, a shrub or vine two, the herbaceous layers four."""
+    return (1 if ptype == "tree" else 2 if ptype in ("shrub", "vine") else 4)
+
+
+def _kinds_and_aim(plants: list, in_mix: list, in_comms: list,
+                   area_m2: float, target: float, around: tuple = ()
+                   ) -> tuple[list, Optional[int], dict]:
+    """``(kinds, aim, woody)``: the main pass's drift kinds, by layer and bed
+    size (:func:`src.plan_layers.pick`), the plants the whole plan aims at to
+    cover ``target`` of ``area_m2`` once grown, and how many of each woody
+    kind (V3.80).
+
+    The trees and shrubs carry up to a third of the cover
+    (:func:`src.plan_layers.woody_counts`), the herbaceous plants the rest
+    (:func:`src.plan_layers.plants_for_cover`), the meadow's (``in_mix``) and
+    the communities' (``in_comms``) among them. ``in_mix`` counts against the
+    kinds; ``in_comms`` is kept out of the drifts and not counted, because a
+    community is placed whole and its kinds are extra. The drift kinds are no
+    more than the drifts' share of the aim makes drifts of. The aim is
+    ``None`` with no area to measure, which leaves the density pass to the
+    lot's capacity. ``around`` are the kinds already growing in the yard
+    (``plan_layers.pick``)."""
+    from src import plan_layers
+    comm_ids = {r.get("id") for r in in_comms}
+    pool = [p for p in plants if p.get("id") not in comm_ids]
+    k = plan_layers.kinds_for(area_m2)
+    chosen, aim, woody = [], None, {}
+    drift_share = (1.0 - (_MEADOW_SHARE if in_mix else 0.0)
+                   - (plan_layers.COMMUNITY_SHARE if in_comms else 0.0))
+    tried: set = set()
+    for _ in range(6):
+        tried.add(k)
+        chosen = plan_layers.pick(pool, k, already=in_mix,
+                                  around=list(around) + list(in_comms))
+        woody = plan_layers.woody_counts(area_m2, target, chosen)
+        chosen = [r for r in chosen if woody.get(r.get("id"), 1)]
+        left = max(0.0, target * area_m2
+                   - plan_layers.woody_cover_m2(chosen, woody))
+        herbs = [r for r in chosen + list(in_mix) + list(in_comms)
+                 if plan_layers.layer_of(r) != "woody"]
+        n = (plan_layers.plants_for_cover(area_m2, left / area_m2, herbs)
+             if herbs and area_m2 > 0 and left > 0 else len(herbs))
+        aim = n + sum(woody.values()) if area_m2 > 0 else 0
+        drifts = int(aim * drift_share)
+        settled = max(plan_layers.MIN_KINDS,
+                      min(plan_layers.kinds_for(area_m2),
+                          len(in_mix) + max(1, drifts // plan_layers.MIN_DRIFT)))
+        if not aim or settled == k or settled in tried:
+            break
+        k = settled
+    woody = {pid: n for pid, n in woody.items() if n}
+    return chosen, (aim or None), woody
+
+
+def _growing(existing_features) -> tuple:
+    """The catalogue rows of the plants already in the yard, each kind once
+    (V3.80): a plan made beside them spreads the months and genera across
+    the whole yard (``plan_layers.pick``'s ``around``)."""
+    from src.db.plants import get_plant
+    seen, out = set(), []
+    for f in existing_features or []:
+        pid = (f.get("properties") or {}).get("plant_id")
+        if pid is None or pid in seen:
+            continue
+        seen.add(pid)
+        row = get_plant(pid)
+        if row:
+            out.append(row)
+    return tuple(out)
+
+
+def _community_rows(community_ids, exclude=()) -> list:
+    """The catalogue rows of the members of ``community_ids``, each once and
+    none in ``exclude``: kinds a plan holds through its communities, which
+    ``plan_layers.pick`` counts against their layers (V3.80)."""
+    from src.db.plants import get_plant
+    from src.db.polycultures import get_polyculture_by_id
+    seen = {r.get("id") for r in exclude}
+    out = []
+    for cid in community_ids or []:
+        try:
+            members = (get_polyculture_by_id(int(cid)) or {}).get("members")
+        except Exception:  # noqa: BLE001
+            members = []
+        for m in members or []:
+            pid = m.get("plant_id")
+            if pid in seen:
+                continue
+            seen.add(pid)
+            row = get_plant(pid)
+            if row:
+                out.append(row)
+    return out
+
+
+def _kept_communities(c_groups: list, c_mixes: list) -> list:
+    """The ids of the communities a community plan places: every group's,
+    and a mosaic's first ``count`` (its members are by weight, the top pick
+    first)."""
+    ids = [g.get("id") for g in c_groups or []]
+    for mix in c_mixes or []:
+        members = [cid for cid, _w in (mix.get("members") or [])]
+        ids += members[:max(1, int(mix.get("count") or 1))]
+    return [i for i in ids if i is not None]
+
+
+def _with_room(c_groups: list, c_mixes: list, boundary, keepout,
+               fills) -> tuple:
+    """The community plan without the communities no cell of the ground has
+    room for (V3.80): the placement asks the same (the whole footprint inside
+    the outline and clear of keep-out), and a community counted as the plan's
+    kinds that then never fitted left a back bed two kinds."""
+    from src.db.polycultures import (community_natural_radius,
+                                     get_polyculture_by_id)
+    from src.exclusion import is_clear
+    from src.geometry import point_in_ring
+    if not boundary:
+        return c_groups, c_mixes           # a pin alone: nothing to measure
+    cells = grid_cells_in_boundary(boundary, _anchor_spacing_m(boundary, fills))
+    if fills:
+        cells = [c for c in cells
+                 if any(point_in_ring(c[0], c[1], r) for r in fills)] or cells
+    if not cells:
+        return c_groups, c_mixes
+    seen: dict = {}
+
+    def room(cid) -> bool:
+        if cid not in seen:
+            try:
+                r = community_natural_radius(get_polyculture_by_id(int(cid)))
+            except Exception:  # noqa: BLE001
+                r = 1.0
+            seen[cid] = any(community_fits(boundary, c, r)
+                            and is_clear(c[0], c[1], keepout or [], r)
+                            and in_beds(c, r) for c in cells)
+        return seen[cid]
+
+    def in_beds(cell, r) -> bool:
+        if not fills:
+            return True
+        dlat = r / 111320.0
+        dlng = r / (111320.0 * (math.cos(math.radians(cell[0])) or 1e-9))
+        return all(any(point_in_ring(cell[0] + dlat * math.sin(a),
+                                     cell[1] + dlng * math.cos(a), ring)
+                       for ring in fills)
+                   for a in [k * math.pi / 4 for k in range(8)])
+    groups = [g for g in c_groups or [] if room(g.get("id"))]
+    mixes = []
+    for mix in c_mixes or []:
+        members = [(cid, w) for cid, w in mix.get("members") or []
+                   if room(cid)]
+        if members:
+            mixes.append(dict(mix, members=members))
+    return groups, mixes
+
+
+def _pocket_plants(group: dict) -> int:
+    return int(group.get("count") or 1) * _community_size(group.get("id"))
+
+
+def _within_share(c_groups: list, c_mixes: list, aim: int) -> tuple:
+    """The community plan cut to its share of the aim (V3.80,
+    ``plan_layers.COMMUNITY_SHARE``): pockets come off while the communities
+    hold more, and a community one pocket of which would be more than
+    ``COMMUNITY_MAX_SHARE`` of the plan is not placed (a 21-plant community
+    in a bed planned for 20 would be the whole plan)."""
+    from src.plan_layers import COMMUNITY_MAX_SHARE, COMMUNITY_SHARE
+    groups = [dict(g) for g in c_groups or []
+              if _community_size(g.get("id")) <= COMMUNITY_MAX_SHARE * aim]
+    mixes = [dict(m) for m in c_mixes or []]
+    while (_planned_elsewhere([], groups, mixes) > COMMUNITY_SHARE * aim):
+        big = [g for g in groups if int(g.get("count") or 1) > 1]
+        many = [m for m in mixes if int(m.get("count") or 1) > 1]
+        if big:
+            max(big, key=_pocket_plants)["count"] -= 1
+        elif many:
+            many[0]["count"] -= 1
+        else:
+            break
+    return groups, mixes
+
+
+def _fewer_kinds(chosen: list, room: int, woody: Optional[dict] = None
+                 ) -> list:
+    """``chosen`` cut from the end until each kind has a drift's worth of the
+    ``room`` the meadow and communities leave (``plan_layers.MIN_DRIFT`` a
+    herbaceous kind, a woody one as many as ``woody`` sized it), keeping at
+    least four."""
+    from src.plan_layers import MIN_DRIFT
+    kept = list(chosen)
+    woody = woody or {}
+
+    def need(rows):
+        return sum(woody.get(r.get("id"), 1)
+                   if (r.get("plant_type") or "") in _WOODY_TYPES
+                   else MIN_DRIFT for r in rows)
+    while len(kept) > 4 and need(kept) > max(0, room):
+        kept.pop()
+    return kept
+
+
+def _meadow_grass(meadow: dict, by_id: dict) -> int:
+    """About how many of ``meadow``'s plants are grasses, by its weights."""
+    from src.plan_layers import is_grass
+    members = meadow.get("members") or []
+    total = sum(w for _pid, w in members) or 1
+    grass = sum(w for pid, w in members if is_grass(by_id.get(pid) or {}))
+    return int(round(int(meadow.get("quantity") or 0) * grass / total))
+
+
+def _with_grasses(plants: list, query_plants, filters: dict) -> list:
+    """``plants`` and the grasses, sedges and rushes that pass every filter
+    but pollinator food (V3.80): a pollinator plan holds a few, for structure,
+    winter cover and nest material. The ranking puts the wet ones last."""
+    from src.plan_layers import GRASS_TYPES
+    rest = {k: v for k, v in filters.items() if k != "pollinator_only"}
+    try:
+        rows = query_plants(plant_type=sorted(GRASS_TYPES), **rest)
+    except Exception:  # noqa: BLE001
+        rows = []
+    seen = {p["id"] for p in plants}
+    return list(plants) + [r for r in rows if r["id"] not in seen]
 
 
 def _offline_community_plan(community_ids: list[int],
@@ -2951,7 +3324,7 @@ def _fauna_names(fauna_ids) -> list:
 
 
 def _fill_to_cover(project, existing_features, ground, pool, density, cover,
-                   budget, refuse=None) -> None:
+                   budget, refuse=None, grass_share=None) -> None:
     """PY-4 (V3.28): plants until the planted area's mature cover reaches the
     target (:mod:`src.plan_cover`). Not with a budget, which the trim has
     already spent; not without shapely, which the overview needs too."""
@@ -2965,7 +3338,8 @@ def _fill_to_cover(project, existing_features, ground, pool, density, cover,
     try:
         done = plan_cover.fill_to_cover(
             project, existing_features, ground, pool, target,
-            limit=_MAX_GENERATED_PLANTS, refuse=refuse)
+            limit=_MAX_GENERATED_PLANTS, refuse=refuse,
+            grass_share=grass_share)
     except ImportError:
         return
     if done["added"]:
@@ -3282,6 +3656,11 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                                   **_local_only(site_filters))
         except Exception:  # noqa: BLE001
             plants = []
+    # Grasses, a minority, in a pollinator plan (V3.80, the owner): the goal's
+    # filter is "recorded as pollinator food", which no grass is, so no plan
+    # the simple app made held one.
+    if goal_filters.get("pollinator_only"):
+        plants = _with_grasses(plants, query_plants, goal_filters)
 
     # Rank the pool ecologically before capping — pre-V2.20 the cap took the
     # first N rows in catalogue (alphabetical) order, which led generic yards
@@ -3318,11 +3697,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         plants = chosen
 
     # (plant_id, qty, layout) with a habit-based default layout; the offline
-    # path has no LLM to choose a pattern. Quantities/fill are sized later by
-    # the density-aware space-fill in _place_within_boundary.
+    # path has no LLM to choose a pattern. Which kinds is decided below, by
+    # layer (V3.80); quantities by the density pass.
     from src.layout import default_layout_for
-    plant_items = [(p["id"], 1, default_layout_for(p.get("plant_type", "")))
-                   for p in plants[:_OFFLINE_PLANT_CAP]]
+    from src import plan_cover
 
     communities = _communities_for_site(list_polycultures(), site_filters,
                                         area_m2)
@@ -3351,20 +3729,48 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     capacity = _boundary_capacity(boundary, keepout)
     frac = _DENSITY_FRACTION.get((density or "balanced").lower()) or 0.6
     p_mixes: list[dict] = []
-    # Sized in plants, not anchors (V2.85): 35% of the fill target.
-    meadow = _offline_plant_mix(plants[:_OFFLINE_PLANT_CAP * 2],
-                                _planting_capacity(boundary, keepout), frac)
-    if meadow and setting != "front":        # a front yard has no meadow
+    # The meadow's members, then the kinds by layer and bed size around them
+    # (V3.80, src/plan_layers.py), then the plants the whole plan aims at:
+    # enough to cover the target share of the ground it plants. Until V3.80
+    # the aim was the lot's capacity, so a plan in beds filled every anchor
+    # before the cover was asked (half covered at "40%").
+    grassy = 1 if goal_filters.get("pollinator_only") else 3
+    from src.plan_layers import GRASS_SHARE
+    grass_share = GRASS_SHARE if goal_filters.get("pollinator_only") else None
+    meadow = (_offline_plant_mix(plants[:_OFFLINE_PLANT_CAP * 2], capacity,
+                                 frac, grass_parts=grassy)
+              if setting != "front" else None)    # a front yard has no meadow
+    by_id = {p["id"]: p for p in plants}
+    in_mix = [by_id[pid] for pid, _ in (meadow or {}).get("members", [])
+              if pid in by_id]
+    target_cover = plan_cover.target_for(density, cover)
+    # The communities are sized on the ground the plan plants (the beds, when
+    # there are any), kept only where one has room, and take at most their
+    # share of the aim (V3.80): on the whole lot's anchors three pockets were
+    # planned in one front bed, and placed last none fitted. Their kinds are
+    # extra variety: kept out of the drifts, not counted against them.
+    c_groups, c_mixes = _with_room(*_offline_community_plan(
+        community_ids, _boundary_capacity(boundary, keepout, fills)),
+        boundary, keepout, fills)
+    in_comms = _community_rows(_kept_communities(c_groups, c_mixes), in_mix)
+    chosen, aim, woody = _kinds_and_aim(plants, in_mix, in_comms, area_m2,
+                                        target_cover,
+                                        _growing(existing_features))
+    if aim:
+        c_groups, c_mixes = _within_share(c_groups, c_mixes, aim)
+    grass_in_mix = 0
+    if meadow:
+        meadow = _offline_plant_mix(plants[:_OFFLINE_PLANT_CAP * 2], capacity,
+                                    frac, grass_parts=grassy, aim=aim)
         p_mixes.append(meadow)
-        in_mix = {pid for pid, _ in meadow["members"]}
-        # The next `_OFFLINE_PLANT_CAP` species the meadow did not take, not
-        # the first seven minus the meadow's (V2.85): the old way left three or
-        # four individual species, often one herbaceous one, and the density
-        # pass then planted 49 of a single violet on a 216 m^2 yard.
-        plant_items = [(p["id"], 1, default_layout_for(p.get("plant_type", "")))
-                       for p in plants if p["id"] not in in_mix
-                       ][:_OFFLINE_PLANT_CAP]
-    c_groups, c_mixes = _offline_community_plan(community_ids, capacity)
+        grass_in_mix = _meadow_grass(meadow, by_id)
+    if aim:
+        chosen = _fewer_kinds(
+            chosen, aim - _planned_elsewhere(p_mixes, c_groups, c_mixes),
+            woody)
+    plant_items = [(p["id"], woody.get(p["id"], 1) if aim else 1,
+                    default_layout_for(p.get("plant_type", "")))
+                   for p in chosen]
 
     plant_items, p_mixes, c_groups, c_mixes, budget_dropped = \
         _trim_spec_to_budget(plant_items, p_mixes, c_groups, c_mixes, budget)
@@ -3380,14 +3786,15 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     plant_items = _apply_density(
         plant_items, boundary, density, keepout,
         already=_planned_elsewhere(p_mixes, c_groups, c_mixes),
-        area_m2=area_m2)
+        area_m2=area_m2, aim=aim, grass_already=grass_in_mix,
+        grass_share=grass_share)
     _place_within_boundary(project, plant_items, c_groups, [],
                            boundary, center, elev=elev, zones=zones,
                            plant_zone_for=pzone, structure_zone_for=szone,
                            keepout=keepout,
                            cell_env_map=cell_env_map, fill_regions=fills,
                            community_mixes=c_mixes, plant_mixes=p_mixes,
-                           variant=variant)
+                           variant=variant, units_first=True)
     for msg in seat_water(project, water, pond_comms,
                           _pond_seats(project, existing_features)):
         _add_warning(project, msg, _water_code(msg))
@@ -3418,7 +3825,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         refuse = _street_band(project, boundary, site_config, street_side,
                               plants, keepout, fills)
     _fill_to_cover(project, existing_features, ground, plants, density, cover,
-                   budget, refuse)
+                   budget, refuse, grass_share=grass_share)
     _note_shade(project, _fit_to_shade(project, existing_features, plants,
                                        refuse))
     _note_rust(project, _part_rust_hosts(project, existing_features, plants,

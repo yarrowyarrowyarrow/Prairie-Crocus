@@ -153,10 +153,16 @@ def failures(m: dict) -> list:
     if alone["placed"] < 8 or alone["on_shape"] < 0.9 * alone["placed"]:
         bad.append(f"Garden Bed, no outline: {alone['on_shape']} of "
                    f"{alone['placed']} in it")
+    # PY-3 measured a path by the plants left (a 1 m path's keep-out circle
+    # had emptied half a yard). Since V3.80 a plan aims at a cover, and how
+    # many plants make it depends on which kinds, so the rule is the cover,
+    # by enough kinds to be a planting, as for the converted lawn below.
     path, open_yard = s["Pathway, 1 x 10 m"], m["open"]
-    if path["on_shape"] or path["placed"] < 0.9 * open_yard["placed"] * 0.93:
-        bad.append(f"Pathway: {path['placed']} placed, {path['on_shape']} "
-                   f"on it, open yard {open_yard['placed']}")
+    if (path["on_shape"] or path["cover"] < open_yard["cover"] - 0.05
+            or path["kinds"] < 6):
+        bad.append(f"Pathway: {path['placed']} placed of {path['kinds']} "
+                   f"kinds, {path['on_shape']} on it, {path['cover']:.0%} "
+                   f"cover, open yard {open_yard['cover']:.0%}")
     patio = s["Patio / Deck, south 60%"]
     if patio["on_shape"] or patio["cover"] < 0.35:
         bad.append(f"Patio: {patio['on_shape']} on it, "

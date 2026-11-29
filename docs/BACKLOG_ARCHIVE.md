@@ -355,6 +355,12 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | ~~**F289**~~ | ✅ **Shipped in V3.78** ([plan](plans/V3.78-the-map-tells-the-truth.md)). Every 5th line from round heights, labelled inside the boundary, else the area, else the view (`html/map/06b-contours.js`); the grid by the elevation source, said in the status line; the City's contours read between the two nearest levels. *As it stood:* **Slope you can read**: labels on every 5th line from round heights, inside the boundary or the ramp; the grid chosen by the elevation source and said, the *Slope grid* box gone. **Decided V3.77:** as written (D1, D2) | S | Low | P9 |
 | ~~**F294**~~ | ✅ **Shipped in V3.78** ([plan](plans/V3.78-the-map-tells-the-truth.md)). A choice while placing re-arms with the new kind (`yard_palette._armed_mode`), following the map's reports. *As it stood:* **Choosing in the Yard list while placing switches what is placed.** The plant list does this since V2.99 (after the first tester placed "the last thing"); the Yard list does not, so the map stays armed with the previous object, which is how the owner's fire pit came down as the object before it. Choosing a kind while an object or area is armed re-arms with the new kind, and the bar over the map names it | S | Low | — |
 
+### Shipped in V3.80
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
+
 ### Parts shipped in V3.79, their rows cut to what is left
 
 | Row | The part that shipped |

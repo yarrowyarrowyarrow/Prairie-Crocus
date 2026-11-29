@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.79: 60 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.80: 59 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -45,6 +45,7 @@ there (`ArtifactData list` on `answers`).*
 | Correct the 28 familiar animals drafted in V3.37 | F249 |
 | More nursery lists on the stock review page | F227 |
 | Own photograph picks on the photo review page (optional: every native has photographs) | F247, F251 |
+| How big Plan My Yard's shrubs may be on an open yard: since V3.80 trees and shrubs carry at most half a plan's cover, so *Over two or three summers* on an open 150 m² yard plans about 153 plants where V3.79 planned 79, two thirds of whose cover was two 4.5 m shrubs and a willow ([plan](plans/V3.80-more-kinds-fewer-plants.md#for-the-owner)) | Plan My Yard's plan sizes |
 
 ---
 
@@ -204,7 +205,6 @@ and its data jobs (F243, F246–F249) in group J.*
 | **F267** | **Runs on the laptop it is for** (3D-8). The software path where Chromium blocks the graphics driver (F211, the owner's yes), and detail chosen from the measured frame rate | M | Med | P5 |
 | **F268** | **The plant models against photographs**, ongoing. All 250 Edmonton natives read and drawn from their own numbers (V3.48–V3.67: wildflowers, shrubs, trees, vines, grasses; mean score 5.86 after V3.67c). Left: the water plants' own bodies (the arrowheads, pond-lily, floating marsh-marigold), the horsetails, prickly-pear, cones and the clematis's seed heads, the jack pine at 4, and the 174 plants outside the Edmonton list, unread. The V3.62 and V3.67 plans' tables rank what is still wrong. Absorbed F115, F116 and F180 in V3.77 | L, ongoing | Low | P5, P13 |
 | **F270** | **Who is eating here, by the animal's own season.** *Through the year* shipped in V3.55 and its animal photographs in V3.76; a month is still the plant's month, because only bees record a flight season | S | Med | P10 |
-| **F269** | **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
 ## V · A new tester (the V3.69 plan)
 
@@ -286,7 +286,7 @@ by the yard (F190), the juniper rule (F169), the German yellowjacket removed (F1
 pH ranks and never hides (F201), the newer names as synonyms on the plant page, Share › Present
 retired (F258), and the bee photo licence widened so the owner can fetch bee photographs.
 
-**3. V3.80, the example lighter and more varied** (F269's rest), because the sessions open on it.
+**3. V3.80, the example lighter and more varied** (F269's rest), because the sessions open on it. ✅ Built ([plan](plans/V3.80-more-kinds-fewer-plants.md)): on the owner's answers it became Plan My Yard's own change, so every new plan holds kinds by layer and bed size (the example: 399 plants of 16 kinds to 95 of 21), a pollinator plan holds grasses as a minority, the main pass aims at the cover it was asked for, and the hours come from the bed's ground (the example's first year 679–1,409 hours to 60–125).
 
 **4. Promote a release**, after trying its installer on a real Windows machine: V3.76's first
 build stopped at launch, and the tests in a session cannot open the real window.

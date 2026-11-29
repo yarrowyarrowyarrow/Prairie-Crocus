@@ -411,8 +411,10 @@ def item_cost(d: Design) -> Item:
                      native=bool(d.rows.get(p.get("plant_id"), {})
                                  .get("native_to_alberta")))
                 for p in d.placed]
-    cal = build_maintenance_calendar(d.placed, d.structures,
-                                     get_plant=d.get_plant)
+    from src.maintenance_calendar import ground_of
+    cal = build_maintenance_calendar(
+        d.placed, d.structures, get_plant=d.get_plant,
+        ground=ground_of(d.project, get_plant=d.get_plant))
     first, last = cal.bands[0], cal.bands[-1]
     work = (f"First year: {_range(first.hours_low, first.hours_high)} hours "
             "of work, mostly weeding")

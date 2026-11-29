@@ -64,11 +64,13 @@ def conversion_section(project: dict, placed_plants: list) -> str:
         summary=conversion_summary((project or {}).get("features", []))))
 
 
-def maintenance_section(placed_plants: list, structures: list) -> str:
+def maintenance_section(placed_plants: list, structures: list,
+                        project: Optional[dict] = None) -> str:
     from src.maintenance_calendar import (build_maintenance_calendar,
-                                          render_maintenance_text)
-    return render_maintenance_text(
-        build_maintenance_calendar(placed_plants, structures))
+                                          ground_of, render_maintenance_text)
+    return render_maintenance_text(build_maintenance_calendar(
+        placed_plants, structures,
+        ground=ground_of(project) if project else None))
 
 
 def assemble(project: dict, placed_plants: list, structures: list, plan,
@@ -92,6 +94,7 @@ def assemble(project: dict, placed_plants: list, structures: list, plan,
         plan_text,
         _section(lambda: planting_map_section(project, placed_plants, plan)),
         _section(lambda: conversion_section(project, placed_plants)),
-        _section(lambda: maintenance_section(placed_plants, structures)),
+        _section(lambda: maintenance_section(placed_plants, structures,
+                                             project)),
     ]
     return "\n\n".join(s.rstrip() for s in sections if s.strip()) + "\n"

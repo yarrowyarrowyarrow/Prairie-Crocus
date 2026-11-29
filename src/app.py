@@ -2165,6 +2165,8 @@ class MainWindow(QMainWindow):
         from src.design_inputs import boundary_area_m2
         self.planning_panel.set_site_area(boundary_area_m2(self._project))
         self.plant_panel.set_site_area(boundary_area_m2(self._project))
+        from src.maintenance_calendar import ground_of   # the hours (V3.80)
+        self.planning_panel.set_ground(ground_of(self._project))
         from src.water_budget import tap_reach        # city water (V3.76)
         self.planning_panel.set_tap_reach(tap_reach(self._project))
         self.planning_panel.set_site_config(

@@ -295,7 +295,11 @@ class TestTheFollowUpSteps(_Base):
         # makes it add more. The mix went in V3.14: its forbs rank by
         # availability too since then, and the Smooth Aster it now takes
         # flowers into October, the gap this test had relied on.
-        with mock.patch.object(llm, "_OFFLINE_PLANT_CAP", 1), \
+        # Since V3.80 the kinds come from src/plan_layers.py, not the old
+        # seven-kind cap: one kind is its bounds set to one.
+        from src import plan_layers
+        with mock.patch.object(plan_layers, "MIN_KINDS", 1), \
+                mock.patch.object(plan_layers, "MAX_KINDS", 1), \
                 mock.patch.object(llm, "_select_offline_communities",
                                   lambda *a, **k: []), \
                 mock.patch.object(llm, "_offline_plant_mix",

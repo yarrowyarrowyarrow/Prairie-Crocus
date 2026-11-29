@@ -277,10 +277,12 @@ def export_pdf(
 
         # ── Page 6: Maintenance calendar (F42) ────────────────────────────
         try:
-            from src.maintenance_calendar import build_maintenance_calendar
+            from src.maintenance_calendar import (build_maintenance_calendar,
+                                                  ground_of)
             from src.yard_kinds import structure_defs
             structs_for_cal = [sd for sd in structure_defs(project) if sd]
-            cal = build_maintenance_calendar(placed_plants, structs_for_cal)
+            cal = build_maintenance_calendar(placed_plants, structs_for_cal,
+                                             ground=ground_of(project))
         except Exception:
             cal = None
         if cal is not None and placed_plants:

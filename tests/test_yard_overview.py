@@ -99,7 +99,8 @@ class CoverOnceGrown(unittest.TestCase):
     def test_the_share_words(self):
         for share, words in ((0.9, "almost all"), (0.31, "about a third"),
                              (0.75, "about three quarters"), (0.5,
-                             "about half"), (0.1, "less than a fifth")):
+                             "about half"), (0.41, "about two fifths"),
+                             (0.1, "less than a fifth")):
             self.assertEqual(yo.share_words(share), words)
 
     def test_no_outline_no_cover(self):
@@ -201,7 +202,8 @@ class TheSixItems(unittest.TestCase):
     def test_numbers_come_from_their_sources(self):
         """§4 rule 5: one number, one source."""
         from src import sourcing, what_it_feeds as w
-        from src.maintenance_calendar import build_maintenance_calendar
+        from src.maintenance_calendar import (build_maintenance_calendar,
+                                              ground_of)
         from src.project_store import ProjectStore
         placed = ProjectStore(self.example).placed_plants
         ids = {p["plant_id"] for p in placed}
@@ -216,8 +218,10 @@ class TheSixItems(unittest.TestCase):
                       self.by_key["cost"].lines[0])
         # Its structures too, as the item counts them (the example has a
         # brush pile and a bee hotel since V3.54).
+        # And its ground (V3.80): the hours are the bed's, not the plants'.
         band = build_maintenance_calendar(
-            placed, yi._gather(self.example, None).structures).bands[0]
+            placed, yi._gather(self.example, None).structures,
+            ground=ground_of(self.example)).bands[0]
         self.assertIn(f"{band.hours_low:,.0f}–{band.hours_high:,.0f} hours",
                       self.by_key["cost"].lines[1])
         gaps = w.month_by_month(ids)["gaps"]
@@ -226,15 +230,18 @@ class TheSixItems(unittest.TestCase):
     def test_the_example_reads_as_the_plan_says(self):
         """§6.1, with the catalogue as it is now. The example has been the
         owner's chosen lot since V3.54, planned by Plan My Yard front and back
-        (docs/plans/V3.54-the-example-lot.md); the old one read "about a
-        third" covered, a Cedar Waxwing and no October flower."""
+        (docs/plans/V3.54-the-example-lot.md), and since V3.80 lighter and
+        more varied, at *Over two or three summers*: 399 plants of 16 kinds
+        became 95 of 21 (docs/plans/V3.80-more-kinds-fewer-plants.md)."""
         # V3.55: named animals, not counts by group, and no "few birds"
         # flag, which the catalogue's thin bird records raised on nearly
         # every design, this one included (the owner: "drop the flag").
         food = self.by_key["food"]
         self.assertRegex(food.lines[0], r"^Recorded as food for \d+ kinds of "
                                         r"wildlife, among them the ")
-        self.assertIn("Monarch", food.lines[0])
+        # Three animals by English name (V3.55); which three is the plan's.
+        self.assertRegex(food.lines[0], r"among them the [^,]+, [^,]+ and "
+                                        r"[^,]+\.$")
         self.assertNotIn("Few birds", " ".join(food.lines))
         self.assertEqual(food.status, yi.GOOD)
         self.assertIn("Enough caterpillars for a nest of chickadees.",
@@ -244,13 +251,21 @@ class TheSixItems(unittest.TestCase):
         # it, or too thinly recorded to tell (F190, V3.79).
         self.assertIn(yi.NEAR_CAVEAT.format(place="Edmonton"), food.lines)
         self.assertEqual(self.by_key["flowers"].status, yi.GOOD)
-        self.assertIn("about three quarters", self.by_key["cover"].lines[0])
+        # Planted to two fifths (V3.80), so the cover item asks to fill the
+        # gaps or mulch: the example shows that action working.
+        cover = self.by_key["cover"]
+        self.assertIn("about two fifths", cover.lines[0])
+        self.assertEqual(cover.status, yi.LOOK)
+        self.assertEqual(cover.target, "fill_gaps")
         self.assertEqual(self.by_key["street"].status, yi.GOOD)
         self.assertIn("4 of 4 signs of care", self.by_key["street"].lines[0])
         self.assertIn("at Edmonton native nurseries",
                       self.by_key["cost"].lines[0])
         self.assertIn(yi.heading(self.example).split(" · ")[-1],
-                      "399 plants, 16 kinds")
+                      "95 plants, 21 kinds")
+        # Lighter (V3.80): the first year is the bed's work, not 680 hours.
+        self.assertRegex(self.by_key["cost"].lines[1],
+                         r"^First year: \d{2,3}–\d{2,3} hours of work")
 
     def test_the_street_item_leads_to_the_3d_preview(self):
         """The owner's M2 (V3.44): one door from the Overview to the 3D

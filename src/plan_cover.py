@@ -96,9 +96,13 @@ def _round(x: float, money: bool = False) -> int:
     return int(x)
 
 
-def fillers(project, pool: list, get_plant: Callable) -> list:
+def fillers(project, pool: list, get_plant: Callable, *,
+            step: int = 0) -> list:
     """The rows the fill takes turns with: the design's own fillable plants,
-    most numerous first, then the pool's, up to :data:`FILLER_KINDS`."""
+    most numerous first, then the pool's, the widest :data:`FILLER_KINDS`.
+    ``step`` (V3.80) is how many times the fill found no room: each takes the
+    next :data:`FILLER_KINDS` narrower, so gaps too small for the widest are
+    filled with smaller plants rather than left. ``[]`` past the narrowest."""
     from src.zoning import needs_standing_water
     counts: dict = {}
     for p in project.placed_plants:
@@ -122,12 +126,20 @@ def fillers(project, pool: list, get_plant: Callable) -> list:
     from src.yard_overview import canopy_m
     wide = sorted((r for r in out if canopy_m(r) >= MIN_SPREAD_M),
                   key=lambda r: -canopy_m(r))
-    return (wide if len(wide) >= 2 else out)[:FILLER_KINDS]
+    rows = wide if len(wide) >= 2 else out
+    return rows[step * FILLER_KINDS:(step + 1) * FILLER_KINDS]
+
+
+def _narrower(project, pool, get_plant, step: int) -> tuple:
+    """``(rows, misses, step)`` for the next narrower fillers (V3.80)."""
+    step += 1
+    return fillers(project, pool, get_plant, step=step), 0, step
 
 
 def fill_to_cover(project, existing_features, ground, pool: list, target: float,
                   *, limit: int, get_plant: Optional[Callable] = None,
-                  refuse: Optional[Callable] = None) -> dict:
+                  refuse: Optional[Callable] = None,
+                  grass_share: Optional[float] = None) -> dict:
     """Add plants to ``project`` until its cover reaches ``target``.
 
     ``ground`` is the design's ``OpenGround``; ``pool`` the ranked catalogue
@@ -150,7 +162,14 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
     def share():
         return (covered.area / total) if covered is not None else 0.0
 
+    step = 0
     rows = fillers(project, pool, get_plant)
+    # Grasses stay a minority in a pollinator plan (V3.80, ``grass_share``,
+    # src/plan_layers.py): the widest fillers are often grasses, and a fill of
+    # them made half a plan grass.
+    from src.plan_layers import grass_room
+    room = grass_room((get_plant(p.get("plant_id")) or {}
+                       for p in project.placed_plants), grass_share)
     added, misses, turn = 0, 0, 0
     stopped = STOP_FULL
     while rows:
@@ -162,6 +181,12 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
             break
         row = rows[turn % len(rows)]
         turn += 1
+        if not room(row):
+            misses += 1
+            if misses >= _MISSES * len(rows):
+                rows, misses, step = _narrower(project, pool, get_plant,
+                                               step)
+            continue
         lat, lng = ground.spot_for(row)
         x, y = proj.to_xy(lat, lng)
         disc = Point(x, y).buffer(yard_overview.canopy_m(row) / 2.0, 24)
@@ -171,10 +196,12 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
         if gain < MIN_GAIN * disc.area or (refuse and refuse(lat, lng, row)):
             misses += 1
             if misses >= _MISSES * len(rows):
-                break
+                rows, misses, step = _narrower(project, pool, get_plant,
+                                               step)
             continue
         misses = 0
         project.place_plant(row["id"], lat, lng, quantity=1)
+        room.note(row)
         covered = new if covered is None else covered.union(new)
         added += 1
     return {"added": added, "cover": share(), "stopped": stopped}

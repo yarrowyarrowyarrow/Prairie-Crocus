@@ -237,8 +237,8 @@ class TheOverviewPage(unittest.TestCase):
         def plant(dialog):
             dialog.buttons["plant"].click()
             return 1
-        # The example is about three quarters covered since V3.54, so its card
-        # has no step; the action a thin cover gives is run as its button would.
+        # The example is planted to two fifths since V3.80, so its card has
+        # this step of its own; run here as its button would run it.
         from src import yard_overview_flow
         with mock.patch.object(yard_overview_dialogs, "_exec", plant):
             yard_overview_flow.run_action(self.win, "fill_gaps")

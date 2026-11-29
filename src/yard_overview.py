@@ -169,10 +169,12 @@ def bed_area_m2(project: dict) -> float:
 WELL_FILLED = 0.70
 
 #: Words for a share, from the top (§5.1): ``(at least, words)``.
+#: "About two fifths" since V3.80: the example and every plan made *Over two
+#: or three summers* cover 40%, which read "about a third".
 SHARE_WORDS = ((0.85, "almost all"), (0.72, "about three quarters"),
                (0.60, "about two thirds"), (0.45, "about half"),
-               (0.28, "about a third"), (0.18, "about a quarter"),
-               (0.0, "less than a fifth"))
+               (0.37, "about two fifths"), (0.28, "about a third"),
+               (0.18, "about a quarter"), (0.0, "less than a fifth"))
 
 #: Bare patches smaller than this are not worth planting (OV-9).
 SLIVER_M2 = 0.5
@@ -371,9 +373,10 @@ def _fillers(project: dict, get_plant, place: str) -> list:
 
 
 def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
-    """``{"bare_m2", "points", "fillers", "records", "cost"}``: where Plant
-    them would put low plants 60 cm apart, which ones (alternating), and what
-    they would cost, before anything is placed."""
+    """``{"bare_m2", "points", "fillers", "records", "cost", "spacing_m"}``:
+    where Plant
+    them would put low plants their own width apart (40 to 60 cm), which ones
+    (alternating), and what they would cost, before anything is placed."""
     from src import region
     from src.sourcing import estimate_cost
     if get_plant is None:
@@ -383,12 +386,22 @@ def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
         site = ((project or {}).get("properties") or {}).get(
             "site_config") or {}
         place = region.for_site(site).key
-    points = fill_points(project, FILL_SPACING_M, get_plant=get_plant)
-    fillers = _fillers(project, get_plant, place) if points else []
+    fillers = _fillers(project, get_plant, place)
+    # At the fillers' own grown width (V3.80), 40 to 60 cm: on a fixed 60 cm
+    # grid plants 45 cm across covered under half the bare ground, and the
+    # button's promise (O3, the item turns Looks good) held only for a design
+    # whose fillers were wider.
+    from src.plan_cover import MIN_SPREAD_M
+    spacing = (max(MIN_SPREAD_M, min(FILL_SPACING_M,
+                                     min(canopy_m(r) for r in fillers)))
+               if fillers else FILL_SPACING_M)
+    points = fill_points(project, spacing, get_plant=get_plant)
+    if not points:
+        fillers = []
     records = ([(int(fillers[i % len(fillers)]["id"]), lat, lng)
                 for i, (lat, lng) in enumerate(points)] if fillers else [])
     cost = estimate_cost([(pid, 1) for pid, _la, _ln in records],
                          get_plant=get_plant)
     return {"bare_m2": float(bare.area) if bare is not None else 0.0,
             "points": points, "fillers": fillers, "records": records,
-            "cost": cost}
+            "cost": cost, "spacing_m": spacing}
