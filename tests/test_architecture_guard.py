@@ -431,7 +431,9 @@ class TestStructuralCeilings(unittest.TestCase):
         # V3.11 left 7 lines and said the next feature here needs a split
         # first; V3.72 made it, the line drawing going to 05b-yard.js with the
         # objects' move and turn.
-        (_HTML / "map" / "05b-yard.js", 400),          # 295 now (V3.72)
+        (_HTML / "map" / "05b-yard.js", 400),          # 355 now (V3.78)
+        # V3.78: lines in the selection, split out when 05b reached 434.
+        (_HTML / "map" / "05e-lines.js", 200),
         # V2.13: + water flow & accumulation overlay (raster + arrow lattice).
         (_HTML / "map" / "06-overlays.js", 1560),      # 1290 now (V3.78)
         # V3.78 (F289): where the contour heights are written, opted in on
