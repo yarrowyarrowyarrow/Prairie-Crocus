@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.81: 57 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.82: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -225,19 +225,6 @@ and its data jobs (F243, F246–F249) in group J.*
 | **F287** | **The PDF report in colour**: the planting map by type or species with a key (the status words and the total shipped in V3.78) | S–M | Low | P13 |
 | **F288** | **Structures you can believe**, part 2: the objects that stay objects rebuilt ([review](plans/V3.69-structures-and-shapes-reviewed.md); part 1 shipped V3.70). (The owner's fire pit "drawn as a shed" in V3.77 was the map placing the previous object: F294.) | M | Low | P9, P13 |
 
-## W · The owner on the slope and the Yard tab (the V3.77 plan)
-
-*Verbatim in [`USER_FEEDBACK.md`](USER_FEEDBACK.md); traced, with seven decisions, in
-[the V3.77 plan](plans/V3.77-slope-and-the-yard-from-use.md).*
-
-| ID | Feature | Effort | Risk | P |
-|----|---------|--------|------|---|
-| **F290** | **Several yard things at once**: Row, Grid, Circle and Fill area for objects and for areas placed as a rectangle or circle, at their size plus a gap, one undo step. **Decided V3.77:** **all patterns in the simple app** (D5), read as plants too: Row, Grid and Circle leave the Advanced tools registry for both | M | Low | — |
-| **F291** | **A path drawn as a line** at a width, stored as its strip | S–M | Low | — |
-| **F292** | **The Yard tab finished**: lawn conversion retired into a bed's "lawn now" and *Wild ground to keep* (the emoji shipped in V3.78). **Decided V3.77:** as written (D3) | S–M | Med (P8) | P8 |
-
----
-
 ## Set aside for now
 
 *Not built, and not on the list either. The owner, V3.77: "The focus is on Edmonton and questions
@@ -300,7 +287,9 @@ objects and the design's trees and shrubs at the 3D's year. A first plan reads t
 did; Plan My Yard now counts its own objects' shade.
 
 **7. V3.82, placing yard things** (F290 with every pattern in the simple app, F291, F292's lawn
-half).
+half). ✅ Built ([plan](plans/V3.82-placing-yard-things.md)): a row, grid, circle or fill of any yard
+object or area placed whole, one undo step; Row, Grid and Circle in the simple app for plants too;
+a path drawn along its middle; the Lawn conversion group retired into a bed's *There now*.
 
 **8. V3.83, water in the design** (F281): downspouts exist since V3.76; a rain garden planted,
 water routed by the slope.

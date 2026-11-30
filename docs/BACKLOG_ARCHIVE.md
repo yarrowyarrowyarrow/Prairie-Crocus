@@ -361,6 +361,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
+### Shipped in V3.82
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F290**~~ | ✅ **Shipped in V3.82** ([plan](plans/V3.82-placing-yard-things.md)). The Yard tab's *How many* (one, a row, a grid, a circle, a fill) for every object off a wall and every area placed whole, at its footprint plus a gap; laid out by `html/map/05f-yardpatterns.js`, added as one undo step and one group by `src/yard_pattern_flow.py`; Row, Grid and Circle in the simple app for plants too. *As it stood:* **Several yard things at once**: Row, Grid, Circle and Fill area for objects and for areas placed as a rectangle or circle, at their size plus a gap, one undo step. **Decided V3.77:** **all patterns in the simple app** (D5), read as plants too: Row, Grid and Circle leave the Advanced tools registry for both | M | Low | — |
+| ~~**F291**~~ | ✅ **Shipped in V3.82** ([plan](plans/V3.82-placing-yard-things.md)). *A line, along its middle* for a path, at a width, kept as its strip's outline with the centre line and width beside it (`src/path_line.py`). *As it stood:* **A path drawn as a line** at a width, stored as its strip | S–M | Low | — |
+| ~~**F292**~~ | ✅ **Shipped in V3.82** ([plan](plans/V3.82-placing-yard-things.md)). The Lawn conversion group retired: a bed says *There now: Lawn or Bare ground* (`yard_kinds.BED_NOW`), read by the conversion schedule, the lawn contrast and site prep; *Wild ground to keep* under For wildlife; older designs converted on open (`yard_upgrade`). *As it stood:* **The Yard tab finished**: lawn conversion retired into a bed's "lawn now" and *Wild ground to keep* (the emoji shipped in V3.78). **Decided V3.77:** as written (D3) | S–M | Med (P8) | P8 |
+
 ### Shipped in V3.81
 
 | ID | Feature | Effort | Risk | P |
