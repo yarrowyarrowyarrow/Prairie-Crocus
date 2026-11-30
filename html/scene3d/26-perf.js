@@ -33,6 +33,10 @@ function _perfText() {
     + p.worst_ms + ')<br>' + p.triangles.toLocaleString() + ' triangles \u00b7 '
     + p.calls + ' draw calls \u00b7 ' + p.plants + ' plants<br>'
     + (names[p.detail] || '') + ' \u00b7 ' + p.pixels + ' pixels'
+    // V3.84 (F267): what draws it, and what 28-adapt.js turned down.
+    + (window.permaRenderer ? '<br>' + (window.permaRenderer.name || '?') : '')
+    + (window.permaAdapt && window.permaAdapt().taken.length
+       ? '<br>turned down: ' + window.permaAdapt().taken.join(', ') : '')
     + '<br><span style="opacity:.7">Ctrl+Shift+F hides this</span>';
 }
 

@@ -141,6 +141,8 @@ class ReferenceEcosystemWindow(QWidget):
                                       year=self._year, month=6, hour=13)
         self.toolbar.time_changed.connect(self._on_time_changed)
         self.toolbar.detail_changed.connect(self.viewer.set_quality)
+        from src.graphics_flow import follow_detail      # V3.84, F267
+        follow_detail(self.viewer, getattr(self.toolbar, "_detail", None))
         self.toolbar.reset_view.connect(
             lambda: self.viewer.run_js(
                 "window.permaResetView && window.permaResetView();"))

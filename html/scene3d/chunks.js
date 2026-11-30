@@ -1,9 +1,7 @@
 // html/scene3d/chunks.js — the 3D viewer's chunks, in load order (V3.39).
 //
-// Moved out of scene3d.html, which was at its 400-line ceiling: the guard's
-// own note said the next chunk needed this list out of the page first. A
-// classic script, loaded before the page's module, which reads it; each
-// chunk's onload loads the next, so the global-scope declarations accumulate
+// Out of scene3d.html (at its ceiling). A classic script read by the page's
+// module; each chunk's onload loads the next, so global declarations pile up
 // in this order. Load ORDER is dependency order (see any chunk's header).
 window.SCENE3D_CHUNKS = [
   'scene3d/01-core.js',
@@ -117,4 +115,6 @@ window.SCENE3D_CHUNKS = [
   // moment in words (F261). 08-modes.js, where the camera presets live, was
   // at its ceiling; its two callers in earlier chunks are typeof-guarded.
   'scene3d/27-views.js',
+  // V3.84 (F267): detail from the frame rate; it wraps permaSetScene (last).
+  'scene3d/28-adapt.js',
 ];

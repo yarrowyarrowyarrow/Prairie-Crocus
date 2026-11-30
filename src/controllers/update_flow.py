@@ -161,7 +161,8 @@ class UpdateFlowController:
             f"<b>{APP_NAME}</b><br>"
             f"Branch: <b>{branch}</b><br>"
             f"Commit: {commit}<br>"
-            f"Schema version: v{schema_v}<br><br>"
+            f"Schema version: v{schema_v}<br>"
+            f"{_graphics_line()}<br>"                  # F267 (V3.84)
             f"Native-plant landscape designer for Alberta and the "
             f"Canadian prairies.<br><br>"
             f"{about_licence_line()}<br><br>{ID_LINE}"   # WD-8 (V3.26)
@@ -754,6 +755,19 @@ class UpdateFlowController:
 
     def _open_releases_page(self):
         QDesktopServices.openUrl(QUrl(_REPO_RELEASES_URL))
+
+
+def _graphics_line() -> str:
+    """What drew the 3D view last and how it was asked to (V3.84, F267), for
+    a person reporting a slow or blank 3D view."""
+    from PyQt6.QtCore import QSettings
+    from src import graphics_flow, graphics_mode
+    mode = graphics_mode.mode_of(QSettings())
+    how = {graphics_mode.AUTO: "as Chromium chooses",
+           graphics_mode.CARD: "graphics card, block lifted",
+           graphics_mode.SOFTWARE: "without the graphics card"}[mode]
+    drawn = graphics_flow.renderer_words() or "not opened yet"
+    return f"3D drawn by: {drawn} ({how})"
 
 
 def _privacy() -> str:

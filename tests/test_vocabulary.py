@@ -53,6 +53,8 @@ SIMPLE_MODULES = (
     "mulch_rings_flow.py", "water_budget.py",
     # V3.83: where a downspout's water runs, and what a rain garden holds.
     "runoff.py", "runoff_flow.py", "rain_garden_planting.py",
+    # V3.84: how the 3D view is drawn, and the question before a restart.
+    "graphics_mode.py", "graphics_flow.py",
     "species_page.py", "plant_filters.py", "filter_area.py",
     "placement_bar.py", "landing_check.py", "plain_messages.py",
     "month_tasks.py", "advanced_tools_flow.py", "start_flow.py",

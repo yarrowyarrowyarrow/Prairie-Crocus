@@ -118,9 +118,21 @@ def builtin_viewer_path() -> str | None:
     return p if p and os.path.exists(p) else None
 
 
+def graphics_query() -> str:
+    """``?graphics=<mode>&os=<win|mac|linux>`` for the page (V3.84): which way
+    it is being drawn, so its error screen offers the right next step, and a
+    line said once when the last launch's choice was undone."""
+    from src import graphics_flow
+    return graphics_flow.query()
+
+
 class Map3DWidget(QWebEngineView):
     """Embedded 3D viewport — the map3d fork build when present, else the
     built-in scene3d viewer. Sun/scene are driven via ``map3d_js``."""
+
+    #: The page turned its detail down to keep moving (V3.84, F267): a
+    #: window's Detail list follows it, without saving it as the choice.
+    detail_lowered = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -173,14 +185,22 @@ class Map3DWidget(QWebEngineView):
             # behaves like a normal web page — not subject to file:// origin
             # rules or the bundled Chromium version (see src/web_assets.py).
             from src.web_assets import builtin_viewer_url
-            url = builtin_viewer_url()
+            url = builtin_viewer_url() + graphics_query()
             _wlog(f"loading built-in viewer via {url}")
             self.load(QUrl(url))
+            # A button on the page's error screen asks for another way to
+            # draw by setting the page's title (V3.84, F267): the bridge is
+            # not up when WebGL failed, and a title always arrives.
+            self.titleChanged.connect(self._on_title)
         else:   # neither shipped (broken bundle) — don't crash the window
             self.setHtml("<html><body style='background:#16201a;color:#90a4ae;"
                          "font-family:sans-serif'><p style='padding:2em'>"
                          "3D viewer assets missing (html/scene3d.html)."
                          "</p></body></html>")
+
+    def _on_title(self, title: str):
+        from src import graphics_flow
+        graphics_flow.on_page_title(self, title)
 
     def _on_load_finished(self, ok: bool):
         try:

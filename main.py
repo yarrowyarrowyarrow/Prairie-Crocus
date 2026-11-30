@@ -22,6 +22,21 @@ ensure_ca_bundle()
 from src.log import init_logging
 init_logging()
 
+# How the 3D view is drawn (V3.84, F267): a choice the person made on the 3D
+# view's error screen, put into Chromium's switches before the web engine
+# starts, and undone if the last launch with it never settled.
+from PyQt6.QtCore import QSettings
+from src import graphics_mode
+
+
+def app_settings():
+    """The app's settings before the application names them (main() sets the
+    same organisation and name)."""
+    return QSettings("PermaDesign", "PermaDesign")
+
+
+graphics_mode.at_launch(app_settings(), os.environ)
+
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import Qt, QtMsgType, QTimer, qInstallMessageHandler
@@ -102,6 +117,11 @@ def main():
     # door is picked.
     built: dict = {}
     QTimer.singleShot(0, lambda: built.setdefault("window", MainWindow()))
+    # The graphics choice this launch runs with works once it has run a while
+    # (V3.84), counted from here: the window and its web pages start behind
+    # the start screen, whose own event loop runs this timer.
+    QTimer.singleShot(graphics_mode.SETTLE_S * 1000,
+                      lambda: graphics_mode.confirm(app_settings()))
     choice = onboarding_flow.choose_start_action()
 
     # Closing the start screen at launch quits (V3.23, S7). The window built

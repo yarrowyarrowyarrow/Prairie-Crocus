@@ -629,6 +629,7 @@ class TestStructuralCeilings(unittest.TestCase):
         # 08-modes.js, where the camera presets live, had eleven lines left.
         # Where each view stands is src/scene_views.py's; this only draws it.
         (_HTML / "scene3d" / "27-views.js", 200),      # 89 now
+        (_HTML / "scene3d" / "28-adapt.js", 260),      # 207 now (V3.84)
     ]
 
     def test_module_line_ceilings(self):
