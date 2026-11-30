@@ -250,7 +250,11 @@ Kintsugi philosophy, Cradle to Cradle design, regenerative landscaping, and myco
 > repair of soil *structure* rather than a shopping list; and the **maintenance calendar**
 > (`src/maintenance_calendar.py`, roadmap F42) carries the restoration past install day — including
 > cutting back in spring rather than fall, so the overwintering habitat the rest of the app models
-> is not tidied away every October. **State: strong.**
+> is not tidied away every October. Since V3.83 (F281) the roof's water is part of the repair:
+> each downspout's water is followed over the ground on the City's LiDAR heights
+> (`src/runoff.py`, `src/site_heights.py`), a rain garden is offered where it runs, and a rain
+> garden is planted with what takes a soaking and dry weeks (`src/rain_garden_planting.py`), not
+> kept out of. **State: strong.**
 
 ### 9. Uncertainty is a feature, not a bug
 

@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.82: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.83: 55 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -45,6 +45,8 @@ there (`ArtifactData list` on `answers`).*
 | Correct the 28 familiar animals drafted in V3.37 | F249 |
 | More nursery lists on the stock review page | F227 |
 | Own photograph picks on the photo review page (optional: every native has photographs) | F247, F251 |
+| Suggest or place a rain garden (V3.83 built it as a suggestion with one click to add, recommended), and whether its figures fit Edmonton: a downspout's water 2 m out, a rain garden 3 m from a foundation, 5 to 10% of the roof, 1 m inside the lot line, quoted from search summaries of the City's, EPCOR's and Saskatoon's pages ([plan](plans/V3.83-water-in-the-design.md#for-the-owner)) | F281's figures |
+| A look at the rain garden's floor list (62 natives filed wet but not standing water) by someone who has planted rain gardens here | F281 |
 | How big Plan My Yard's shrubs may be on an open yard: since V3.80 trees and shrubs carry at most half a plan's cover, so *Over two or three summers* on an open 150 m² yard plans about 153 plants where V3.79 planned 79, two thirds of whose cover was two 4.5 m shrubs and a willow ([plan](plans/V3.80-more-kinds-fewer-plants.md#for-the-owner)) | Plan My Yard's plan sizes |
 
 ---
@@ -216,7 +218,8 @@ and its data jobs (F243, F246–F249) in group J.*
 | **F277** | **The scan in seconds**: the region's buildings, treetops and slope shipped with its pack. (Since V3.81 the first tree scan no longer downloads Meta's 15 MB tile index: the tile is worked out from the point) | L | Med (installer size, licences) | P8 |
 | **F278** | **Sun and shade as one path**, what is left: the page's steps in order (what casts shade, show it, move through the day), the time scrubber on the map in a bar like the placement bar with a play button, and the sun's arc drawn at the slider's time so it explains the shadow. (*Already here* on the Yard tab, Site › Features retired and Sun & Shade's first line linking there shipped in V3.81, [plan](plans/V3.81-a-site-you-can-trust.md)) | M | Low | P5, P11 |
 | **F279** | **Select everything, move everything**: a drag moves every selected kind, one undo step. Extended in V3.77: a line cannot be dragged or its corners edited (click, box, Select All and Delete reach it since V3.78), and the map's notes are not selectable | S–M | Low | — |
-| **F281** | **Water in the design**: water routed from the downspouts (placed since V3.76), runoff by the slope, a rain garden planted, not kept out | M | Med (local rules) | P1, P8 |
+| **F281** | **Water in the design**, what is left: a rain barrel offered on a downspout, the Water page counting the roof's water, a plant placed by hand in a rain garden's floor that would drown there said on the bar over the map. (A rain garden planted by its own rule, each downspout's water followed and a rain garden offered where it runs shipped in V3.83, [plan](plans/V3.83-water-in-the-design.md)) | S–M | Low | P1, P8 |
+| **F295** | **Plan My Yard's wet and dry zones from the fine heights**: `zoning.site_elevation_grid` asks Open-Meteo at 10 m or coarser, even in Edmonton, where the City's LiDAR heights V3.83 reads for the downspouts are to be had (found in V3.83) | S–M | Med (changes every Edmonton plan's zones) | P5, P9 |
 | **F282** | **The bee game, refined**: a short picker of the region's known pollinators with photos and cards (the viewer's focus and the orbs' words shipped in V3.78). Also the 3D's pollinator list that typing cannot search (F89's last part). The animal photographs it waited on arrived in V3.76 | M | Low | P5 |
 | **F283** | **The walk as a game in the simple app**: net, plant, smell | M | Low | P5, P13 |
 | **F284** | **The years passing, in every view**: a play button on When and Season | S–M | Low | P4 |
@@ -292,7 +295,10 @@ object or area placed whole, one undo step; Row, Grid and Circle in the simple a
 a path drawn along its middle; the Lawn conversion group retired into a bed's *There now*.
 
 **8. V3.83, water in the design** (F281): downspouts exist since V3.76; a rain garden planted,
-water routed by the slope.
+water routed by the slope. ✅ Built ([plan](plans/V3.83-water-in-the-design.md)): a rain garden
+planted with what takes a soaking and dry weeks; each downspout's water followed on the City's
+LiDAR heights, drawn on the map and said in the Yard tab; a rain garden offered where it runs and
+added with one click.
 
 **9. 3D on the laptop it is for** (F267, before F266): on a machine whose graphics driver Chromium
 blocks, the 3D shows only an error.
