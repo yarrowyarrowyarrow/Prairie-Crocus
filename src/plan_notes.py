@@ -80,6 +80,9 @@ ADVANCED_ONLY = {
     "goal_pond": "said on the plant's page",
     "goal_water_only": "the advanced goals only",
     "budget": "the cost line says it",
+    # F295 (V3.86): which heights the wet and dry ground was read from.
+    "heights_fine": "the ground's heights, shown by an advanced tool",
+    "heights_level": "the ground's heights, shown by an advanced tool",
 }
 
 #: Words the simple summary never uses (§4.5).

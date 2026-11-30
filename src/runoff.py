@@ -28,7 +28,11 @@ with one click when they agree.
   out from the downspout) where a rain garden of the size the roof asks for
   sits :data:`SETBACK_M` from every building and inside the lot line, clear of
   paths, patios, trees and plants.
-* :func:`words`: the sentences the Yard tab shows.
+* :func:`barrel_spot` (V3.86): where a rain barrel would stand at the
+  downspout's foot, against the wall beside it, when none is there yet; a
+  barrel already within :data:`BARREL_NEAR_M` is counted instead.
+* :func:`words`: the sentences the Yard tab shows; :func:`barrel_words` its
+  offer of a barrel.
 
 The distances and the size are guidance, quoted with their sources, not rules
 the app enforces; the person's own city may say otherwise, and the plan for
@@ -73,6 +77,17 @@ STORM_MM = 25.0
 STRAIGHT_OUT_M = 12.0
 #: A downspout this close to a building's outline is on it, metres.
 ON_BUILDING_M = 3.5
+#: A rain barrel holds this many litres: the catalogue's barrel is "200-300L"
+#: and the Water page has counted 200 since V3.05.
+BARREL_L = 200.0
+#: A rain barrel whose middle is this close to a downspout is at its foot,
+#: metres: a stated estimate, a barrel's width and a little.
+BARREL_NEAR_M = 1.5
+#: The share of a summer's rain a roof sends down its downspouts, over a
+#: season of light rains that each wet the roof first: a stated estimate,
+#: the Water page's since V3.05. A single heavy storm (:data:`STORM_MM`) is
+#: counted whole.
+ROOF_SHED = 0.8
 
 LEAVES, POOLS, CAUGHT, RUNS_ON, FLAT, UNKNOWN = (
     "leaves", "pools", "caught", "runs_on", "flat", "unknown")
@@ -99,6 +114,8 @@ class Runoff:
     area_m2: float = 0.0
     no_room: bool = False
     small: bool = False               # under the guides' 5% of the roof
+    barrels: int = 0                  # rain barrels at its foot (V3.86)
+    barrel_spot: Optional[tuple] = None   # (lat, lng) where one would stand
 
     def as_map(self) -> dict:
         """What the map draws (``html/map/05g-runoff.js``)."""
@@ -394,6 +411,103 @@ def spot_for(path: list, start: tuple, facing: Optional[float], area_m2: float,
     return None, False
 
 
+# ── a rain barrel at its foot (V3.86) ──────────────────────────────────────
+
+_BARRELS = frozenset(yard_kinds.struct_ids(water="rain_barrels"))
+
+
+def _structures(features) -> list:
+    """``(struct_id, lat, lng, radius_m)`` of every placed object."""
+    out = []
+    for f in features or []:
+        props = (f or {}).get("properties") or {}
+        geom = (f or {}).get("geometry") or {}
+        if (props.get("element_type") != "structure"
+                or geom.get("type") != "Point"):
+            continue
+        c = geom.get("coordinates") or []
+        if len(c) >= 2:
+            sd = props.get("struct_def") or {}
+            size = float(props.get("size_m") or sd.get("size_m") or 0.5)
+            out.append((yard_kinds.struct_id_of(props), float(c[1]),
+                        float(c[0]), size / 2.0))
+    return out
+
+
+def barrels_at(lat: float, lng: float, features) -> int:
+    """How many rain barrels stand within :data:`BARREL_NEAR_M` of the
+    downspout at ``(lat, lng)``."""
+    to_xy, _ = _xy(lat, lng)
+    return sum(1 for sid, la, ln, _r in _structures(features)
+               if sid in _BARRELS
+               and math.hypot(*to_xy(la, ln)) <= BARREL_NEAR_M)
+
+
+def _barrel_def() -> dict:
+    """The catalogue's rain barrel (``yard_kinds`` names its id)."""
+    from src.db.structures import get_structure
+    sid = min(_BARRELS)
+    return dict(get_structure(sid) or {"id": sid, "size_m": 0.8})
+
+
+def barrel_spot(lat: float, lng: float, props: dict,
+                features) -> Optional[tuple]:
+    """``(lat, lng)`` where a rain barrel would stand at the downspout's
+    foot: against the wall, beside the downspout along it (either side,
+    whichever is clear of buildings, other objects and plants). ``None`` for
+    a downspout on no wall, or with no room either side."""
+    facing, bearing = props.get("facing_deg"), props.get("bearing_deg")
+    if facing is None:
+        return None
+    if bearing is None:                 # the wall runs across its facing
+        bearing = (float(facing) + 90.0) % 180.0
+    from src.wall_objects import WALL_GAP_M
+    r = float(_barrel_def().get("size_m") or 0.8) / 2.0
+    sd = props.get("struct_def") or {}
+    spout_along = float(props.get("size_m") or sd.get("size_m") or 0.3) / 2.0
+    f, b = math.radians(float(facing)), math.radians(float(bearing))
+    fx, fy = math.sin(f), math.cos(f)
+    bx, by = math.sin(b), math.cos(b)
+    to_xy, to_ll = _xy(lat, lng)
+    walls = [[to_xy(p[1], p[0]) for p in ring] for ring in _buildings(features)]
+    wall = min((_dist_to_ring(0.0, 0.0, xy) for xy in walls), default=None)
+    if wall is None or wall > ON_BUILDING_M:
+        return None
+    out = r + WALL_GAP_M - wall         # its back to the wall, as the spout's
+    along = spout_along + r + 0.05
+    others = [(to_xy(la, ln), rr) for sid, la, ln, rr in _structures(features)
+              if math.hypot(*to_xy(la, ln)) > 0.05]       # not the downspout
+    plants = [to_xy(float(g["coordinates"][1]), float(g["coordinates"][0]))
+              for ft in features or []
+              if ((ft or {}).get("properties") or {}).get("element_type")
+              == "plant" and (g := (ft.get("geometry") or {})).get("type")
+              == "Point"]
+    for side in (1.0, -1.0):
+        x = fx * out + bx * along * side
+        y = fy * out + by * along * side
+        if any(_inside_xy(x, y, xy) or _dist_to_ring(x, y, xy) < r
+               for xy in walls):
+            continue
+        if any(math.hypot(x - ox, y - oy) < r + orr for (ox, oy), orr in
+               others):
+            continue
+        if any(math.hypot(x - px, y - py) < r for px, py in plants):
+            continue
+        return to_ll(x, y)
+    return None
+
+
+def barrel_mm(roof_m2: Optional[float], barrels: int = 1) -> Optional[float]:
+    """How many mm of rain on the roof fill ``barrels`` barrels."""
+    if not roof_m2:
+        return None
+    return barrels * BARREL_L / float(roof_m2)
+
+
+def _mm(mm: float) -> str:
+    return "under 1" if mm < 0.5 else f"{int(mm + 0.5)}"
+
+
 # ── one design's downspouts ────────────────────────────────────────────────
 
 def follow(features, boundary: Optional[list], elev: Optional[dict] = None,
@@ -419,7 +533,10 @@ def follow(features, boundary: Optional[list], elev: Optional[dict] = None,
                    caught_by=t["caught_by"], length_m=t["length_m"],
                    fall_m=t["fall_m"], roof_m2=roof,
                    why_unknown=why_unknown if t["ends"] == UNKNOWN else "",
-                   area_m2=round(garden_area_m2(roof), 1))
+                   area_m2=round(garden_area_m2(roof), 1),
+                   barrels=barrels_at(lat, lng, features))
+        if r.barrels == 0:
+            r.barrel_spot = barrel_spot(lat, lng, props, features)
         if r.ends != CAUGHT:
             for size in sizes_m2(roof):
                 r.spot, r.straight_out = spot_for(
@@ -454,6 +571,16 @@ def words(r: Runoff) -> list:
         lines.append(f"It drains about {r.roof_m2:.0f} m² of roof: a "
                      f"{STORM_MM:.0f} mm rain sends about "
                      f"{round(litres, -1):,.0f} litres down it.")
+    if r.barrels:
+        held = r.barrels * BARREL_L
+        mm = barrel_mm(r.roof_m2, r.barrels)
+        lines.append(
+            (f"The rain barrel at its foot holds {held:,.0f} litres"
+             if r.barrels == 1 else
+             f"The {r.barrels} rain barrels at its foot hold {held:,.0f} "
+             "litres")
+            + (f", full after about {_mm(mm)} mm of rain on this roof; the "
+               "rest overflows." if mm is not None else "."))
     where = _direction(r.path)
     run = (f"Its water runs about {r.length_m:.0f} m {where}"
            if r.length_m >= 1 and where else "Its water")
@@ -510,6 +637,31 @@ GUIDANCE = (f"Rain garden guides keep one at least {SETBACK_M:.0f} m from a "
             f"Send a downspout's water at least {DISCHARGE_M:.0f} m from the "
             "house, never onto a neighbour's yard. Have buried lines marked "
             "before you dig.")
+
+
+def barrel_words(r: Runoff) -> str:
+    """The Yard tab's offer of a rain barrel for one downspout, ``""`` when
+    one is there already or there is no room for one."""
+    if r.barrels or r.barrel_spot is None:
+        return ""
+    mm = barrel_mm(r.roof_m2)
+    fills = (f": on this roof it fills in about the first {_mm(mm)} mm of a "
+             "rain, so most of a storm still runs on" if mm is not None
+             else "")
+    return (f"A rain barrel at its foot would keep {BARREL_L:,.0f} litres "
+            f"for watering in a dry week{fills}. Keep its lid on, or "
+            "mosquitoes breed in it.")
+
+
+def barrel_feature(r: Runoff) -> Optional[dict]:
+    """The rain barrel :func:`barrel_spot` found for ``r``, as a placed
+    object (``yard_patterns.object_features``), or ``None``."""
+    if r.barrel_spot is None:
+        return None
+    from src import yard_patterns
+    la, ln = r.barrel_spot
+    return yard_patterns.object_features(
+        _barrel_def(), [{"lat": la, "lng": ln, "bearing": 0.0}])[0]
 
 
 def ring_for(spot: tuple, sides: int = 24) -> list:

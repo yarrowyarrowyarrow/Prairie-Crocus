@@ -1314,7 +1314,9 @@ def _zone_context(boundary, site_config, project_dict):
         from src import terrain as _terrain
         from src.placement_score import build_cell_env_map
 
-        elev = zoning.site_elevation_grid(boundary, site_config)
+        # The fine heights where there are any, the coarse model elsewhere
+        # (V3.86, F295: until then the coarse model, even in Edmonton).
+        elev = zoning.plan_elevation_grid(boundary, site_config)
         if not elev:
             return (None, None, None, None, None)
         shade_g = shade.shade_grid_for_design(project_dict, elev)
@@ -1343,11 +1345,55 @@ def _zone_context(boundary, site_config, project_dict):
                     cells, shade_g, elev, slope_g, aspect_g, spacing_m=spacing)
         except Exception:  # noqa: BLE001
             cell_env_map = None
+        if cell_env_map and elev.get("fine"):
+            cell_env_map = _moisture_from_zones(cell_env_map, elev, zones)
 
         return (elev, zones, plant_zone_for,
                 zoning.preferred_zone_for_structure, cell_env_map)
     except Exception:  # noqa: BLE001 — zoning is best-effort
         return (None, None, None, None, None)
+
+
+def _moisture_from_zones(cell_env_map: dict, elev: dict, zones: dict) -> dict:
+    """On the fine heights (V3.86, F295) a scored cell's moisture is the
+    zones': wet where the ground's water gathers, dry on a steep high slope,
+    level everywhere else. The score reads moisture as ``1 -
+    elevation_pct`` (``placement_score._moisture_match``), which on the
+    coarse model is the cell's height across the grid; on a lot graded to
+    drain that would make the low end of an even slope wet."""
+    from dataclasses import replace
+    from src import zoning
+    from src.placement_score import _latlng_to_rc
+    wet = zoning._fine_wet(elev)
+    out = {}
+    for (lat, lng), env in cell_env_map.items():
+        rc = _latlng_to_rc(lat, lng, elev)
+        pct = (0.0 if rc in wet else 1.0 if zones.get(rc) == zoning.DRY
+               else 0.5)
+        out[(lat, lng)] = replace(env, elevation_pct=pct)
+    return out
+
+
+def _note_heights(project, elev, zones, boundary) -> None:
+    """Say in the Design notes which heights the wet and dry ground was read
+    from, when they were the fine ones (V3.86, F295)."""
+    if not elev or not elev.get("fine"):
+        return
+    from src import site_heights, zoning
+    if elev.get("flat") or elev.get("source") == site_heights.FLAT_SOURCE:
+        _add_warning(project, f"The ground's heights ({elev.get('source')}) "
+                     "put this yard within half a metre of level, so no spot "
+                     "was planted as wet or dry by its height.",
+                     "heights_level")
+        return
+    pos = zoning.zone_positions(elev, zones or {}, boundary)
+    wet, dry = len(pos.get(zoning.WET) or []), len(pos.get(zoning.DRY) or [])
+    res = elev.get("resolution_m")
+    _add_warning(
+        project, f"Wet and dry ground read from {elev.get('source')}"
+        + (f" every {res:g} m" if res else "") + f": {wet} spots where "
+        f"water stands or gathers, {dry} on a steep high slope.",
+        "heights_fine", wet=wet, dry=dry)
 
 
 def _add_warning(project, message: str, code: str = "", **fields) -> None:
@@ -3763,6 +3809,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     project = Project.create(name, site_config=site_config, boundary=boundary)
     elev, zones, pzone, szone, cell_env_map = _zone_context(
         boundary, site_config, project.as_dict() if match_site else None)
+    _note_heights(project, elev, zones, boundary)
     # F5: the user's existing drawn layer steers placement — keep out of
     # existing-remnant zones / hardscape / existing trees & buildings, and fill
     # into drawn restoration / lawn-conversion zones.

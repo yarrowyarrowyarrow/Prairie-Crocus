@@ -4,6 +4,9 @@ site_heights.py — the finest ground heights to be had for a yard, or none
 
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md.
 
+Read by the downspouts' traces (``src/runoff_flow.py``) and, since V3.86 (F295),
+by Plan My Yard's wet and dry zones (``zoning.plan_elevation_grid``).
+
 Where a downspout's water runs is a question of a few centimetres over a few
 metres, which only the fine sources answer: the City of Edmonton's 0.5 m LiDAR
 contours (read into a 3 m grid, ``terrain._grid_from_contours``) and NRCan's
@@ -43,11 +46,39 @@ def bbox_round(points: list, margin_m: float = MARGIN_M) -> Optional[dict]:
             "west": min(lngs) - dlng, "east": max(lngs) + dlng}
 
 
+#: What a level grid read from one contour says it is (V3.86): the contours'
+#: own source (``terrain``, which names the place), and that one level only
+#: was in reach.
+def _flat_source() -> str:
+    from src import terrain
+    return terrain.CONTOUR_GRID_SOURCE + ", one level in reach"
+
+
+FLAT_SOURCE = _flat_source()
+
+
+def level_grid(bbox: dict, height_m: float, resolution_m: float) -> dict:
+    """A grid at one height over ``bbox``, marked ``flat``: the City's
+    survey covers the ground and finds it within one contour interval
+    (0.5 m) of one line, with no second line to say which way it falls."""
+    from src import terrain
+    cols, rows = terrain.grid_dims(bbox, resolution_m)
+    return {"grid": [[float(height_m)] * cols for _ in range(rows)],
+            "rows": rows, "cols": cols, "bbox": dict(bbox),
+            "source": FLAT_SOURCE, "flat": True}
+
+
 def fine_grid(bbox: dict) -> tuple:
     """``(elev, source, resolution_m)`` from the finest source that covers
     ``bbox``, or ``(None, why, None)``: ``why`` is ``"unreachable"`` when the
     City's contours could not be fetched, else ``"coarse"`` (no LiDAR to be
-    had here: HRDEM needs rasterio, which the installed app leaves out)."""
+    had here: HRDEM needs rasterio, which the installed app leaves out).
+
+    Where the City's contours come back with lines of one level only, the
+    ground is too flat for them to say which way it falls: a
+    :func:`level_grid`, marked ``flat``, so the downspouts say "too flat"
+    and Plan My Yard calls no spot wet or dry by its height (V3.86). No line
+    at all is not that: the box may be outside the City's survey."""
     from src import terrain
     res = terrain.auto_resolution_m(bbox, terrain.CONTOUR_GRID_M)
     # The box's size is checked as the Slope page checks it: at the coarse
@@ -68,6 +99,10 @@ def fine_grid(bbox: dict) -> tuple:
             elev = terrain._grid_from_contours(contours, bbox, res)
             if elev is not None:
                 return elev, terrain.CONTOUR_GRID_SOURCE, res
+            levels = {f.get("elevation_m") for f in edm} - {None}
+            if len(levels) == 1:
+                return (level_grid(bbox, levels.pop(), res), FLAT_SOURCE,
+                        res)
     lidar = terrain.auto_resolution_m(bbox, terrain.LIDAR_GRID_M)
     try:
         from src import hrdem

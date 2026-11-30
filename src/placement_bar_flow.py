@@ -154,7 +154,11 @@ def on_design_changed(main) -> None:
     # A juniper and a saskatoon or hawthorn now in one yard (F169, V3.79):
     # said once the placement brings the pair together, never refused.
     rust = landing_check.rust_words(new, old)
-    bar.show_note(" ".join(w for w in (words, rust) if w))
+    # A plant that would drown in a rain garden's floor, or dry out in one
+    # (F281, V3.86): said, never refused.
+    rain = landing_check.rain_garden_words(
+        new, (main._project or {}).get("features"))
+    bar.show_note(" ".join(w for w in (words, rust, rain) if w))
 
 
 def stand_down(main) -> None:

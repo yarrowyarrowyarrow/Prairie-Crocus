@@ -8,8 +8,10 @@ window: once the edits pause, off the window's thread, every downspout's path
 is worked out again (the heights read once a yard and kept), drawn on the map
 (``html/map/05g-runoff.js``: a dashed blue line, and a dashed circle where a
 rain garden would catch it), and said under the Yard tab's Downspout and Rain
-garden rows, each with *Add the rain garden*. A click on the circle does the
-same. Adding it is one undo step; nothing is added unasked.
+garden rows, each with *Add the rain garden*, and *Add a rain barrel* at a
+downspout with none (V3.86). A click on the circle does the same as the first.
+Adding either is one undo step; nothing is added unasked. The results go to
+Design › Water too, which counts the roof's water by where it goes.
 """
 
 from __future__ import annotations
@@ -131,6 +133,10 @@ def _show(main, results: list) -> None:
     panel = getattr(main, "_runoff_panel", None)
     if panel is not None:
         panel.show_results(main._runoff)
+    # The Water page counts the roof's water by where it goes (V3.86).
+    planning = getattr(main, "planning_panel", None)
+    if planning is not None and hasattr(planning, "set_roof_water"):
+        planning.set_roof_water(main._runoff)
 
 
 def redraw(main) -> None:
@@ -178,6 +184,25 @@ def accept(main, key: str) -> bool:
     return True
 
 
+def accept_barrel(main, key: str) -> bool:
+    """Add the rain barrel offered at the downspout ``key``'s foot: one undo
+    step. Returns whether one was added."""
+    r = runoff.find(getattr(main, "_runoff", None), key)
+    feature = runoff.barrel_feature(r) if r is not None else None
+    if feature is None:
+        return False
+    with main._persistence.checkpoint("add a rain barrel"):
+        main._project.setdefault("features", []).append(feature)
+        main._mark_modified()
+    main._persistence.render_project_to_map()
+    if hasattr(main, "_sync_planning_panel"):
+        main._sync_planning_panel()
+    main.statusBar().showMessage(
+        f"Rain barrel added at the downspout, {runoff.BARREL_L:.0f} litres: "
+        "with Advanced tools on, Design › Water counts it.", 6000)
+    return True
+
+
 class RunoffPanel(QWidget):
     """Under the Yard tab's Downspout and Rain garden rows: each downspout's
     water in words, with *Add the rain garden* where one would catch it."""
@@ -189,6 +214,7 @@ class RunoffPanel(QWidget):
         self._col.setContentsMargins(0, 4, 0, 0)
         self._col.setSpacing(4)
         self.buttons: dict = {}
+        self.barrel_buttons: dict = {}
         self.show_results([])
 
     def _clear(self) -> None:
@@ -198,6 +224,7 @@ class RunoffPanel(QWidget):
                 w.setParent(None)
                 w.deleteLater()
         self.buttons = {}
+        self.barrel_buttons = {}
 
     @staticmethod
     def _label(text: str, style: str = "color: #cfd8dc; font-size: 12px;"):
@@ -229,6 +256,19 @@ class RunoffPanel(QWidget):
                     self._main, k))
                 self._col.addWidget(btn)
                 self.buttons[r.key] = btn
+            # Or a rain barrel at its foot (V3.86): the other half of what
+            # V3.69 asked for, kept for a dry week.
+            barrel = runoff.barrel_words(r)
+            if barrel:
+                self._col.addWidget(self._label(barrel))
+                btn = QPushButton("Add a rain barrel")
+                btn.setAccessibleName(
+                    f"Add a rain barrel at the "
+                    f"{facing_words(props.get(r.key) or {}).lower()}")
+                btn.clicked.connect(lambda _c=False, k=r.key: accept_barrel(
+                    self._main, k))
+                self._col.addWidget(btn)
+                self.barrel_buttons[r.key] = btn
         if any(r.spot is not None for r in results):
             self._col.addWidget(self._label(
                 runoff.GUIDANCE, "color: #90a4ae; font-size: 12px;"))

@@ -230,6 +230,78 @@ class TheWords(unittest.TestCase):
             self.assertNotIn(f" {word} ", f" {text.lower()} ", word)
 
 
+class ARainBarrel(unittest.TestCase):
+    """V3.69 asked for a rain garden *or* a barrel (V3.86): a barrel offered
+    at the downspout's foot, against the wall beside it, and one already
+    there counted instead."""
+
+    def follow(self, extra=()):
+        feats = [HOUSE, downspout(10.2, 12, 90)] + list(extra)
+        (r,) = R.follow(feats, LOT, EAST_SLOPE)
+        return r, feats
+
+    def test_offered_against_the_wall_beside_the_downspout(self):
+        r, _f = self.follow()
+        self.assertEqual(r.barrels, 0)
+        lat, lng = r.barrel_spot
+        east, north = (lng - LNG0) * KX, (lat - LAT0) * 111320
+        # Its back to the east wall (at 10 m), clear of the downspout.
+        self.assertAlmostEqual(east, 10.0 + 0.4 + 0.05, delta=0.02)
+        self.assertAlmostEqual(abs(north - 12.0), 0.6, delta=0.02)
+
+    def test_the_offer_in_words(self):
+        r, _f = self.follow()
+        text = R.barrel_words(r)
+        self.assertIn("200 litres for watering in a dry week", text)
+        # 200 L on 64 m² of roof: about 3 mm of rain fills it.
+        self.assertIn("the first 3 mm of a rain", text)
+        self.assertIn("lid", text)
+
+    def test_one_there_is_counted_not_offered_again(self):
+        r, feats = self.follow()
+        barrel = R.barrel_feature(r)
+        self.assertEqual(Y.kind_of(barrel).water, "rain_barrels")
+        r2, _f = self.follow([barrel])
+        self.assertEqual((r2.barrels, r2.barrel_spot), (1, None))
+        self.assertEqual(R.barrel_words(r2), "")
+        self.assertIn("The rain barrel at its foot holds 200 litres, full "
+                      "after about 3 mm of rain on this roof; the rest "
+                      "overflows.", R.words(r2))
+
+    def test_a_barrel_across_the_yard_is_not_at_its_foot(self):
+        lat, lng = pt(20, 5)
+        far = {"type": "Feature",
+               "geometry": {"type": "Point", "coordinates": [lng, lat]},
+               "properties": {"element_type": "structure",
+                              "struct_id": "rain_barrel", "size_m": 0.8}}
+        r, _f = self.follow([far])
+        self.assertEqual(r.barrels, 0)
+        self.assertIsNotNone(r.barrel_spot)
+
+    def test_the_other_side_when_one_side_is_taken(self):
+        r, _f = self.follow()
+        lat, lng = r.barrel_spot
+        taken = {"type": "Feature",
+                 "geometry": {"type": "Point", "coordinates": [lng, lat]},
+                 "properties": {"element_type": "structure",
+                                "struct_id": "bee_hotel", "size_m": 0.5}}
+        r2, _f = self.follow([taken])
+        lat2, _lng2 = r2.barrel_spot
+        # Mirrored along the wall, the downspout between them.
+        self.assertAlmostEqual(((lat2 - LAT0) * 111320 - 12.0),
+                               -((lat - LAT0) * 111320 - 12.0), delta=0.02)
+
+    def test_a_downspout_on_no_wall_is_offered_none(self):
+        lat, lng = pt(20, 5)
+        loose = {"type": "Feature",
+                 "geometry": {"type": "Point", "coordinates": [lng, lat]},
+                 "properties": {"element_type": "structure",
+                                "struct_id": "downspout"}}
+        (r,) = R.follow([HOUSE, loose], LOT, EAST_SLOPE)
+        self.assertIsNone(r.barrel_spot)
+        self.assertEqual(R.barrel_words(r), "")
+
+
 class TheHeights(unittest.TestCase):
     def test_the_box_round_the_yard(self):
         from src import site_heights
@@ -376,6 +448,30 @@ class TheWindowsSide(unittest.TestCase):
         self.assertTrue(panel.isHidden())
         self.assertEqual(runoff_flow.facing_words({"facing_deg": 90}),
                          "Downspout facing east")
+
+    def test_one_click_adds_the_rain_barrel_as_one_step(self):
+        main, panel, results = self._main()
+        (btn,) = panel.barrel_buttons.values()
+        btn.click()
+        self.assertEqual(main.checkpoints, ["add a rain barrel"])
+        added = main._project["features"][-1]
+        self.assertEqual(Y.kind_of(added).water, "rain_barrels")
+        self.assertEqual(main.rendered, 1)
+        self.assertIn("Rain barrel added", main.status[-1])
+        from src import runoff_flow
+        self.assertFalse(runoff_flow.accept_barrel(main, "nowhere"))
+
+    def test_the_water_page_is_handed_the_results(self):
+        from src import runoff_flow
+        main, _panel, results = self._main()
+        got = []
+
+        class _Planning:
+            def set_roof_water(self, r):
+                got.append(r)
+        main.planning_panel = _Planning()
+        runoff_flow._show(main, results)
+        self.assertEqual(got, [results])
 
     def test_with_no_downspout_it_says_what_to_do(self):
         from src import runoff_flow

@@ -117,5 +117,77 @@ class ThePage(unittest.TestCase):
         self.assertNotIn("City Centre A normal", site)
 
 
+class TheRoofsWater(unittest.TestCase):
+    """The Water page counting the roof's water (V3.86, F281): what the roof
+    sends down the downspouts May–Sep, by where each downspout's water
+    goes as ``src/runoff.py`` followed it."""
+
+    def _r(self, ends, roof, caught_by="", barrels=0):
+        from src import runoff
+        return runoff.Runoff(key=f"{ends}{roof}", start=(0, 0), ends=ends,
+                             roof_m2=roof, caught_by=caught_by,
+                             barrels=barrels)
+
+    def test_by_where_it_goes(self):
+        from src import runoff as R
+        got = wb.roof_water([self._r(R.LEAVES, 40.0),
+                             self._r(R.CAUGHT, 40.0, "rain garden"),
+                             self._r(R.FLAT, 20.0)], 300.0)
+        self.assertEqual(got["roof_m2"], 100.0)
+        self.assertAlmostEqual(got["litres"], 100 * 300 * R.ROOF_SHED)
+        words = [w for w, _l in got["rows"]]
+        # Caught first, not known last.
+        self.assertEqual(words[0], "Into the rain garden")
+        self.assertEqual(words[1], "Leaves the yard")
+        self.assertTrue(words[2].startswith("Where it runs is not known"))
+        self.assertAlmostEqual(sum(l for _w, l in got["rows"]),
+                               got["litres"])
+
+    def test_a_downspout_on_no_building_has_no_roof(self):
+        from src import runoff as R
+        got = wb.roof_water([self._r(R.LEAVES, None)], 300.0)
+        self.assertEqual((got["unroofed"], got["litres"]), (1, 0.0))
+        self.assertIn("no drawn building", wb.roof_words(got))
+
+    def test_the_sentence_says_what_a_barrel_holds(self):
+        from src import runoff as R
+        got = wb.roof_water([self._r(R.LEAVES, 80.0, barrels=1)], 300.0)
+        text = wb.roof_words(got)
+        self.assertIn("19,200 L down its downspout", text)
+        self.assertIn("80%", text)
+        self.assertIn("200 L at a time, about the first 3 mm of a rain on "
+                      "the roof they are on", text)
+        self.assertEqual(wb.roof_words(wb.roof_water([], 300.0)), "")
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TheRoofOnThePage(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = QApplication.instance() or QApplication(["sp-water"])
+
+    def test_the_downspouts_roof_and_where_it_goes(self):
+        from src import runoff as R
+        from src.planning_panel import PlanningPanel
+        panel = PlanningPanel()
+        self.addCleanup(panel.close)
+        panel.set_placed_plants(PLANTS)
+        panel._calc_water()
+        text = panel._water_results.text()
+        self.assertIn("The roof's water, May–Sep", text)
+        self.assertIn("Off a roof of 80 m² (the box above)", text)
+        self.assertIn("held at a time", text)
+        self.assertNotIn("roof-fed", text)
+        panel.set_roof_water([R.Runoff(key="a", start=(0, 0), ends=R.LEAVES,
+                                       roof_m2=81.0)])
+        self.assertEqual(panel._roof_area.value(), 81.0)
+        panel._calc_water()
+        text = panel._water_results.text()
+        self.assertIn("Leaves the yard", text)
+        self.assertIn("from 81 m² of roof", text)
+        self.assertNotIn("the box above", text)
+
+
 if __name__ == "__main__":
     unittest.main()

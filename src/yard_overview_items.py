@@ -421,7 +421,7 @@ def item_cost(d: Design) -> Item:
     litres = water_budget.first_summer_weekly_litres(enriched)
     if litres > 0:
         work += (", and a deep soak once a week in any week without a good "
-                 f"rain (about {water_budget._round_litres(litres)} L)")
+                 f"rain (about {water_budget.round_litres(litres)} L)")
     lines = [line, work + ".",
              f"Once it has filled in: {_range(last.hours_low, last.hours_high)}"
              " hours a year."]

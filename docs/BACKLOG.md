@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.85: 50 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.86: 49 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -47,6 +47,7 @@ there (`ArtifactData list` on `answers`).*
 | Own photograph picks on the photo review page (optional: every native has photographs) | F247, F251 |
 | Suggest or place a rain garden (V3.83 built it as a suggestion with one click to add, recommended), and whether its figures fit Edmonton: a downspout's water 2 m out, a rain garden 3 m from a foundation, 5 to 10% of the roof, 1 m inside the lot line, quoted from search summaries of the City's, EPCOR's and Saskatoon's pages ([plan](plans/V3.83-water-in-the-design.md#for-the-owner)) | F281's figures |
 | A look at the rain garden's floor list (62 natives filed wet but not standing water) by someone who has planted rain gardens here | F281 |
+| The barrel and roof figures (a barrel 200 L, at a downspout's foot within 1.5 m, a roof shedding 80% of a summer's rain) and what counts as wet on the City's heights (a basin over 5 cm deep, a draw gathering 400 m² of runoff), each one line in `src/runoff.py` or `src/zoning.py` ([plan](plans/V3.86-the-water-work-finished.md#for-the-owner)) | F281, F295's figures |
 | The 3D view on the laptop it is for: open it, press Ctrl+Shift+F and send a screenshot of the readout (frames a second, the renderer, what was turned down); and, where the 3D view says it has no graphics, which of the error screen's buttons worked ([plan](plans/V3.84-the-laptop-it-is-for.md#for-the-owner)) | F266's budgets |
 | How big Plan My Yard's shrubs may be on an open yard: since V3.80 trees and shrubs carry at most half a plan's cover, so *Over two or three summers* on an open 150 m² yard plans about 153 plants where V3.79 planned 79, two thirds of whose cover was two 4.5 m shrubs and a willow ([plan](plans/V3.80-more-kinds-fewer-plants.md#for-the-owner)) | Plan My Yard's plan sizes |
 
@@ -216,8 +217,7 @@ and its data jobs (F243, F246–F249) in group J.*
 |----|---------|--------|------|---|
 | **F277** | **The scan in seconds**: the region's buildings, treetops and slope shipped with its pack. (Since V3.81 the first tree scan no longer downloads Meta's 15 MB tile index: the tile is worked out from the point) | L | Med (installer size, licences) | P8 |
 | **F278** | **Sun and shade as one path**, what is left: the page's steps in order (what casts shade, show it, move through the day), the time scrubber on the map in a bar like the placement bar with a play button, and the sun's arc drawn at the slider's time so it explains the shadow. (*Already here* on the Yard tab, Site › Features retired and Sun & Shade's first line linking there shipped in V3.81, [plan](plans/V3.81-a-site-you-can-trust.md)) | M | Low | P5, P11 |
-| **F281** | **Water in the design**, what is left: a rain barrel offered on a downspout, the Water page counting the roof's water, a plant placed by hand in a rain garden's floor that would drown there said on the bar over the map. (A rain garden planted by its own rule, each downspout's water followed and a rain garden offered where it runs shipped in V3.83, [plan](plans/V3.83-water-in-the-design.md)) | S–M | Low | P1, P8 |
-| **F295** | **Plan My Yard's wet and dry zones from the fine heights**: `zoning.site_elevation_grid` asks Open-Meteo at 10 m or coarser, even in Edmonton, where the City's LiDAR heights V3.83 reads for the downspouts are to be had (found in V3.83) | S–M | Med (changes every Edmonton plan's zones) | P5, P9 |
+| **F296** | **Plan My Yard's zones see what is already on the lot**: `llm_design._zone_context` works its shade grid out from the new, empty project, so the buildings and trees in `existing_features` cast nothing in it (an 8 m house: 0 shaded cells, 46 given it); the main pass's shaded zone and its scored cells' shade term are blind, and V3.52's shade fit trades afterwards (found in V3.86, [plan](plans/V3.86-the-water-work-finished.md#f296--plan-my-yards-zones-do-not-see-what-is-on-the-lot)) | S | Med (changes every plan with a building or tree) | P2, P9 |
 | **F282** | **The bee game, refined**: a short picker of the region's known pollinators with photos and cards (the viewer's focus and the orbs' words shipped in V3.78). Also the 3D's pollinator list that typing cannot search (F89's last part). The animal photographs it waited on arrived in V3.76 | M | Low | P5 |
 | **F283** | **The walk as a game in the simple app**: net, plant, smell | M | Low | P5, P13 |
 | **F284** | **The years passing, in every view**: a play button on When and Season | S–M | Low | P4 |
@@ -306,9 +306,16 @@ a drag moves everything selected while what marks what is really there stays, an
 move; the relationship web answers under the plants; the PDF's planting map in colour with a key;
 the Advanced tools switch under the side panel and *Fruit or nuts to pick*.
 
-**11. Next**: F266 (3D-7, big trees and full beds), which F267 held back, now that the readout and the
-ladder can say what it costs on the laptop it is for. Before it, if a tester is due: F281's rest and
-F295 (water finished), or F278 and F284 (time on the map).
+**11. V3.86, the water work finished** (F281's rest, F295). ✅ Built
+([plan](plans/V3.86-the-water-work-finished.md)): a rain barrel offered at a downspout's foot; the
+Water page counting the roof's water by where it goes; a hand-placed plant that would drown in a
+rain garden's floor said on the bar; Plan My Yard's wet and dry ground from the City's LiDAR
+heights, wet where water gathers. Found on the way: F296.
+
+**12. Next**: **F296** (the planner's zones see the buildings and trees on the lot), small and
+measurable, then F266 (3D-7, big trees and full beds), which F267 held back, now that the readout
+and the ladder can say what it costs on the laptop it is for. If a tester is due first: F278 and
+F284 (time on the map).
 
 **Held back, on purpose:** more model polish (F268) until F266; the designer's workflow
 (F113, F93), written for professionals before the V3.17 turn to the Edmonton homeowner; everything

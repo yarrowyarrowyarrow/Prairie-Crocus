@@ -78,5 +78,88 @@ class TestWhereItLanded(unittest.TestCase):
         self.assertEqual(lc.check([at(20, 20)], [], rings, radius).outside, 1)
 
 
+def _garden(east, north, r_m, n=32):
+    """A rain garden, drawn as a circle ``r_m`` across from its middle."""
+    import math
+    from src import yard_kinds
+    ring = []
+    for i in range(n):
+        t = i / n * math.tau
+        p = at(east + r_m * math.cos(t), north + r_m * math.sin(t))
+        ring.append([p["lng"], p["lat"]])
+    ring.append(ring[0])
+    return {"type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "properties": yard_kinds.drawn_props("rain_garden")}
+
+
+_ROWS = {
+    10: {"common_name": "Prairie Smoke", "water_needs": "low,medium",
+         "plant_type": "wildflower"},                     # a rim plant
+    11: {"common_name": "Blue Grama Grass", "water_needs": "low",
+         "plant_type": "grass"},                          # dry ground only
+    12: {"common_name": "Swamp Milkweed", "water_needs": "medium,high",
+         "plant_type": "wildflower"},                     # a floor plant
+    13: {"common_name": "Wild Calla", "water_needs": "high",
+         "plant_type": "aquatic"},                        # a pond's
+}
+
+
+class TestInARainGarden(unittest.TestCase):
+    """A plant placed by hand where a rain garden would kill it (F281,
+    V3.86): said with the rest of the bar's note, never refused."""
+
+    def setUp(self):
+        try:
+            import shapely  # noqa: F401
+        except ImportError:                                # pragma: no cover
+            self.skipTest("shapely is not installed")
+        # A 5 m rain garden: its rim is a metre wide, its floor 3 m across.
+        self.features = [_garden(5, 5, 2.5)]
+
+    def words(self, *plants):
+        return lc.rain_garden_words(list(plants), self.features,
+                                    get_plant=lambda pid: _ROWS.get(pid))
+
+    def test_a_dry_ground_plant_in_the_floor_would_drown(self):
+        self.assertEqual(
+            self.words(at(5, 5, pid=10, name="Prairie Smoke")),
+            "It landed in the rain garden's floor, where water stands after "
+            "a storm, and Prairie Smoke is not recorded for wet ground: it "
+            "would drown there. The rim suits it.")
+
+    def test_no_rim_offered_to_a_plant_the_rim_does_not_suit(self):
+        got = self.words(at(5, 5, pid=11, name="Blue Grama Grass"),
+                         at(5.5, 5, pid=11, name="Blue Grama Grass"))
+        self.assertIn("All 2 landed in the rain garden's floor", got)
+        self.assertIn("Blue Grama Grass is not recorded for wet ground: "
+                      "they would drown there.", got)
+        self.assertNotIn("rim", got)
+
+    def test_a_floor_plant_in_the_floor_and_a_rim_plant_on_the_rim(self):
+        self.assertEqual(self.words(at(5, 5, pid=12),
+                                    at(7.2, 5, pid=10)), "")
+
+    def test_a_pond_plant_dries_out_anywhere_in_it(self):
+        self.assertEqual(
+            self.words(at(5, 5, pid=13, name="Wild Calla")),
+            "Wild Calla needs standing water, and a rain garden is dry for "
+            "weeks between storms: a pond suits it.")
+
+    def test_outside_every_rain_garden_says_nothing(self):
+        self.assertEqual(self.words(at(20, 20, pid=11)), "")
+
+    def test_no_rain_garden_says_nothing(self):
+        self.assertEqual(lc.rain_garden_words(
+            [at(5, 5, pid=11)], [], get_plant=lambda pid: _ROWS.get(pid)), "")
+
+    def test_some_of_a_row(self):
+        got = self.words(at(5, 5, pid=11, name="Blue Grama Grass"),
+                         at(15, 5, pid=11, name="Blue Grama Grass"),
+                         at(16, 5, pid=11, name="Blue Grama Grass"))
+        self.assertTrue(got.startswith("1 of 3 landed in the rain garden's "
+                                       "floor"), got)
+
+
 if __name__ == "__main__":
     unittest.main()

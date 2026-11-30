@@ -119,12 +119,12 @@ def weekly_rule(plants) -> str:
     litres = first_summer_weekly_litres(plants)
     if litres <= 0:
         return ""
-    return (f"First summer: about {_round_litres(litres)} L a week in any "
+    return (f"First summer: about {round_litres(litres)} L a week in any "
             f"week without a good rain ({GOOD_RAIN}). From year 3: only in a "
             f"drought.")
 
 
-def _round_litres(litres: float) -> str:
+def round_litres(litres: float) -> str:
     """To 10 L, or 5 under 100, with a thousands comma: an estimate, said as
     one (P9)."""
     step = 5 if litres < 100 else 10
@@ -196,6 +196,82 @@ def tap_words(reach: dict, plants) -> str:
     if litres > 0:
         minutes = max(1, int(round(litres / TAP_L_MIN)))
         words += (f" The first summer's weekly watering, about "
-                  f"{_round_litres(litres)} L, is about {minutes} minutes "
+                  f"{round_litres(litres)} L, is about {minutes} minutes "
                   f"at the tap.")
     return words
+
+
+# ── The roof's water (V3.86, F281) ──────────────────────────────────────────
+
+#: Where a downspout's water goes, in the order the page lists them, by the
+#: ending ``src/runoff.py`` gave its path.
+_WHERE = ("caught", "pools", "runs_on", "leaves", "unknown")
+
+
+def _where(r) -> tuple:
+    """``(order, words)`` for where one downspout's water goes."""
+    from src import runoff                                   # noqa: PLC0415
+    if r.ends == runoff.CAUGHT:
+        return 0, f"Into the {r.caught_by or 'rain garden'}"
+    if r.ends == runoff.POOLS:
+        return 1, "Pools in a low spot in the yard"
+    if r.ends == runoff.RUNS_ON:
+        return 2, f"Runs on past {runoff.MAX_PATH_M:.0f} m"
+    if r.ends == runoff.LEAVES:
+        return 3, "Leaves the yard"
+    return 4, "Where it runs is not known (Placement › Yard › Downspout)"
+
+
+def roof_water(results, season_mm: float) -> dict:
+    """What the roof sends down the design's downspouts May–Sep and where
+    it goes, from each downspout's water as ``src/runoff.py`` followed it
+    (``runoff.follow``): ``{"downspouts", "roof_m2", "litres", "rows":
+    [(words, litres)], "barrels", "barrel_litres", "barrel_roof_m2",
+    "unroofed"}``. A
+    downspout on no drawn building has no roof to count (``unroofed``)."""
+    from src import runoff                                   # noqa: PLC0415
+    by: dict = {}
+    roof, unroofed, barrels, barrel_roof = 0.0, 0, 0, 0.0
+    for r in results or []:
+        n = int(getattr(r, "barrels", 0) or 0)
+        barrels += n
+        if not r.roof_m2:
+            unroofed += 1
+            continue
+        roof += float(r.roof_m2)
+        barrel_roof += float(r.roof_m2) if n else 0.0
+        key = _where(r)
+        by[key] = by.get(key, 0.0) + (float(r.roof_m2) * float(season_mm)
+                                      * runoff.ROOF_SHED)
+    rows = [(words, litres) for (_o, words), litres in sorted(by.items())]
+    return {"downspouts": len(results or []), "roof_m2": roof,
+            "litres": sum(by.values()), "rows": rows, "barrels": barrels,
+            "barrel_litres": barrels * runoff.BARREL_L,
+            "barrel_roof_m2": barrel_roof, "unroofed": unroofed}
+
+
+def roof_words(summary: dict) -> str:
+    """The sentence above the roof's rows: how much, and that a barrel holds
+    only a little of it at a time. ``""`` with no downspout."""
+    from src import runoff                                   # noqa: PLC0415
+    n = (summary or {}).get("downspouts") or 0
+    if not n:
+        return ""
+    if not summary.get("roof_m2"):
+        return ("The downspouts are on no drawn building, so there is no roof "
+                "to count: draw the house (Placement › Yard › Already here › "
+                "Building) and put them on its walls.")
+    text = (f"May to September the roof sends about "
+            f"{round_litres(summary['litres'])} L down "
+            + ("its downspout" if n == 1 else f"its {n} downspouts")
+            + f", from {summary['roof_m2']:.0f} m² of roof: a roof sheds "
+            f"about {runoff.ROOF_SHED:.0%} of a summer's rain, an estimate.")
+    if summary.get("barrels"):
+        mm = (summary["barrel_litres"] / summary["barrel_roof_m2"]
+              if summary.get("barrel_roof_m2") else None)
+        text += (f" Its rain barrels hold {summary['barrel_litres']:,.0f} L "
+                 "at a time"
+                 + (f", about the first {runoff._mm(mm)} mm of a rain on the "
+                    "roof they are on" if mm is not None else "")
+                 + ": used between rains, they catch more.")
+    return text
