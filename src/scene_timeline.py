@@ -46,7 +46,8 @@ from typing import Mapping, Optional
 PLACE_WORDS = {
     "bed": "garden bed", "mulch": "mulched area", "lawn": "lawn",
     "meadow": "meadow", "young_meadow": "young meadow",
-    "seeded": "seeded area", "water": "water", "path": "path",
+    # "seeded" went with Restoration — Year 1 (V3.82, F292).
+    "water": "water", "path": "path",
     "patio": "paving", "custom": "drawn area",
 }
 
