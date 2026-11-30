@@ -1,0 +1,235 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">measuring…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// A drag moves everything selected (dev page + the harness behind
+// tests/test_move_selection.py, V3.85, F279). Drives the real map.html in a
+// frame, as select_all_probe.html does, recording every call the page makes to
+// Python instead of sending it. Results go into document.title as JSON.
+
+const LAT = 53.5461, LNG = -113.4938, D = 0.0002;
+const YARD = [[LAT - D, LNG - D * 1.5], [LAT - D, LNG + D * 1.5],
+              [LAT + D, LNG + D * 1.5], [LAT + D, LNG - D * 1.5]];
+const out = {};
+let w, calls = [];
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+function called(name) { return calls.filter(c => c[0] === name); }
+function kinds() { return w.selectedItems.map(s => s.kind).sort(); }
+function px(lat, lng) {
+  const p = w.map.latLngToContainerPoint([lat, lng]);
+  const r = w.map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}
+function ev(type, p, extra) {
+  return new w.MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, view: w,
+    clientX: p.x, clientY: p.y, button: 0, buttons: type === 'mouseup' ? 0 : 1 }, extra || {}));
+}
+// Press at a, move to b in steps, let go: on what is under the pointer, as a
+// person's hand would, then the click a browser sends after it.
+async function drag(a, b) {
+  const el = w.document.elementFromPoint(a.x, a.y);
+  el.dispatchEvent(ev('mousedown', a));
+  for (let i = 1; i <= 6; i++) {
+    const p = { x: a.x + (b.x - a.x) * i / 6, y: a.y + (b.y - a.y) * i / 6 };
+    (w.document.elementFromPoint(p.x, p.y) || el).dispatchEvent(ev('mousemove', p));
+    await wait(10);
+  }
+  const end = w.document.elementFromPoint(b.x, b.y) || el;
+  end.dispatchEvent(ev('mouseup', b));
+  end.dispatchEvent(ev('click', b));
+  return el;
+}
+function click(p, extra) {
+  const el = w.document.elementFromPoint(p.x, p.y);
+  ['mousedown', 'mouseup', 'click'].forEach(t => el.dispatchEvent(ev(t, p, extra)));
+}
+function structNamed(structId) {
+  return Object.keys(w.structureMarkers).find(k =>
+    w.structureMarkers[k]._pdStruct.structId === structId);
+}
+function where(structId) {
+  const p = w.structureMarkers[structNamed(structId)]._pdStruct;
+  return [p.lat, p.lng];
+}
+
+async function design() {
+  w.clearAll();
+  w.clearMeasure();
+  w.clearAnnotations();
+  w.loadBoundary(JSON.stringify({ id: 'b1', color: 'green', points: YARD }), false);
+  w.placePlantMarker(42, 'Wild Bergamot', LAT + D * 0.5, LNG + D, 2, 'wildflower', null);
+  w.placePlantMarker(43, 'Saskatoon', LAT - D * 0.5, LNG - D, 2, 'shrub', null);
+  w.loadStructure({ id: 'pond', name: 'Pond', size_m: 3, shape: 'circle' }, LAT, LNG - D * 0.6);
+  w.loadStructure({ id: 'brush_pile', name: 'Brush pile', size_m: 2 }, LAT - D * 0.2, LNG + D * 0.3);
+  w.loadStructure({ id: 'existing_tree', name: 'Tree', size_m: 6, shape: 'circle',
+                    category: 'Existing' }, LAT + D * 0.7, LNG - D * 1.2);
+  w.loadStructure({ id: 'door', name: 'Door', size_m: 1.2, width_m: 0.3, on_wall: true },
+                  LAT + D * 0.9, LNG + D * 0.9);
+  w.loadShape({ shape_id: 'bed1', shape_type: 'Garden Bed',
+                points: [[LAT - D * 0.9, LNG], [LAT - D * 0.9, LNG + D * 0.6],
+                         [LAT - D * 0.5, LNG + D * 0.6], [LAT - D * 0.5, LNG]] });
+  w.loadShape({ shape_id: 'house', shape_type: 'Building', height_m: 6,
+                points: [[LAT + D * 0.85, LNG + D * 0.6], [LAT + D * 0.85, LNG + D * 1.3],
+                         [LAT + D * 0.98, LNG + D * 1.3], [LAT + D * 0.98, LNG + D * 0.6]] });
+  w.loadHedgerow({ points: [[LAT + D * 0.4, LNG - D], [LAT + D * 0.4, LNG],
+                            [LAT + D * 0.2, LNG + D * 0.4]],
+                   hedge_id: 'fence1', style: 'fence', fence_kind: 'board',
+                   color: '#795548', width_m: 0.3, spacing_m: 1, species: '' });
+  w.loadMeasurement('m1', [[LAT - D * 0.6, LNG - D * 0.8], [LAT - D * 0.6, LNG + D * 0.4]]);
+  w.placeAnnotation('n1', LAT + D * 0.1, LNG + D * 1.1, 'Wet here in May');
+  await wait(50);
+}
+
+function positions() {
+  const plants = {};
+  Object.keys(w.plantMarkers).forEach(k => {
+    const c = w.plantMarkers[k];
+    plants[c._pd.plantId] = [c._pd.lat, c._pd.lng, c.getLatLng().lat, c.getLatLng().lng];
+  });
+  const bed = w._getShapePolygon('bed1')._shape.points[0];
+  const house = w._getShapePolygon('house')._shape.points[0];
+  const fence = w.hedgerowLayers.fence1._lineMain.getLatLngs()[0];
+  const m1 = w.measureLayers[0]._measure.points[0];
+  const n1 = w.annotations.n1.marker.getLatLng();
+  return { plants: plants, pond: where('pond'), brush: where('brush_pile'),
+           tree: where('existing_tree'), door: where('door'), bed: bed, house: house,
+           fence: [fence.lat, fence.lng], measure: m1, note: [n1.lat, n1.lng],
+           boundary: w.boundaries[0].points[0] };
+}
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: (t, name) => (...args) => { calls.push([name].concat(args)); } });
+  await design();
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [60, 60] });
+  await wait(300);
+
+  // ── Everything selected; a press on the pond, dragged 60 px east ─────────
+  w.selectAll();
+  out.selected = kinds();
+  const before = positions();
+  calls = [];
+  const a = px(LAT, LNG - D * 0.6);
+  out.under_pond = (await drag(a, { x: a.x + 60, y: a.y })).tagName;
+  const after = positions();
+  const sent = called('onSelectionDragged');
+  out.pond = { calls: sent.length, old_call: called('onSelectionMoved').length,
+               payload: sent.length ? JSON.parse(sent[0][1]) : null,
+               before: before, after: after, still: kinds() };
+
+  // ── The same, from a plant: its own drag carries the rest ────────────────
+  await design();
+  w.selectAll();
+  calls = [];
+  const b0 = positions();
+  const p = px(LAT + D * 0.5, LNG + D);
+  out.under_plant = (await drag(p, { x: p.x, y: p.y + 50 })).tagName;
+  const s2 = called('onSelectionDragged');
+  out.plant = { calls: s2.length, old_call: called('onSelectionMoved').length,
+                payload: s2.length ? JSON.parse(s2[0][1]) : null,
+                before: b0, after: positions() };
+
+  // ── Plants alone keep their own call ─────────────────────────────────────
+  await design();
+  w.selectPlantsBySpecies(42);
+  w.toggleSelection(Object.assign({}, w.plantMarkers[Object.keys(w.plantMarkers)
+    .find(k => w.plantMarkers[k]._pd.plantId === 43)]._pd));
+  calls = [];
+  await drag(px(LAT + D * 0.5, LNG + D), { x: px(LAT + D * 0.5, LNG + D).x - 40,
+                                          y: px(LAT + D * 0.5, LNG + D).y });
+  out.plants_only = { dragged: called('onSelectionDragged').length,
+                      moved: called('onSelectionMoved').length };
+
+  // ── A press on a drawn area nobody picked pans the map; picked, it moves ─
+  await design();
+  w.clearSelection();
+  calls = [];
+  const bedPx = px(LAT - D * 0.7, LNG + D * 0.3);
+  await drag(bedPx, { x: bedPx.x + 40, y: bedPx.y });
+  out.bed_unpicked = { dragged: called('onSelectionDragged').length,
+                       first: w._getShapePolygon('bed1')._shape.points[0] };
+  await design();
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [60, 60] });
+  await wait(100);
+  w.selectedItems = [{ kind: 'shape', shapeId: 'bed1' }];
+  w._refreshSelectionVisuals();
+  calls = [];
+  const bedAt = px(LAT - D * 0.7, LNG + D * 0.3);
+  await drag(bedAt, { x: bedAt.x + 40, y: bedAt.y });
+  const s3 = called('onSelectionDragged');
+  out.bed_picked = { calls: s3.length, payload: s3.length ? JSON.parse(s3[0][1]) : null,
+                     edit: w.shapeEditId };
+
+  // ── A note: picked by a click, in the box, gone with a Delete ────────────
+  await design();
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [60, 60] });
+  await wait(100);
+  w.clearSelection();
+  const noteEl = w.annotations.n1.marker.getElement().querySelector('span');
+  const nr = noteEl.getBoundingClientRect();
+  click({ x: nr.left + 4, y: nr.top + 4 });
+  out.note = { clicked: kinds(), lit: w.annotations.n1.marker.getElement()
+                                      .classList.contains('sp-picked') };
+  w.selectAll();
+  out.note.in_all = kinds().includes('note');
+  out.note.in_box = w._marqueeHitTest(w.L.latLngBounds([LAT, LNG + D], [LAT + D * 0.2, LNG + D * 1.2]))
+                     .map(h => h.kind).includes('note');
+  calls = [];
+  w.deleteSelected();
+  const del = called('onSelectionDeleted');
+  out.note.deleted = del.length ? JSON.parse(del[0][1]).notes : null;
+  // Dragged on its own, unpicked: Python hears it (until V3.85 only the page did).
+  await design();
+  w.clearSelection();
+  calls = [];
+  const m = w.annotations.n1.marker;
+  m.fire('dragstart');
+  m.setLatLng([LAT + D * 0.3, LNG + D * 1.1]);
+  m.fire('dragend');
+  const nd = called('onSelectionDragged');
+  out.note.own_drag = nd.length ? JSON.parse(nd[0][1]) : null;
+
+  // ── A line's corners ─────────────────────────────────────────────────────
+  await design();
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [60, 60] });
+  await wait(100);
+  w.clearSelection();
+  const onFence = px(LAT + D * 0.4, LNG - D * 0.5);
+  click(onFence);
+  out.corners = { first_click: kinds(), handles_after_one: w._lineHandles.length };
+  click(onFence);
+  out.corners.handles = w._lineHandles.length;
+  calls = [];
+  const h = w._lineHandles[1];
+  h.fire('dragstart');
+  h.setLatLng([LAT + D * 0.6, LNG]);
+  h.fire('drag');
+  h.fire('dragend');
+  const lg = called('onLineGeomChanged');
+  out.corners.call = lg.length ? [lg[0][1], JSON.parse(lg[0][2])] : null;
+  out.corners.drawn = w.hedgerowLayers.fence1._lineMain.getLatLngs().map(q => [q.lat, q.lng]);
+  out.corners.still_editing = w._lineHandles.length;
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  out.corners.after_escape = w._lineHandles.length;
+  const menuAt = px(LAT + D * 0.6, LNG - D * 0.01);
+  const mel = w.document.elementFromPoint(menuAt.x, menuAt.y);
+  mel.dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true,
+    view: w, clientX: menuAt.x, clientY: menuAt.y, button: 2 }));
+  const menu = w.document.getElementById('_pd_ctx_menu');
+  out.corners.menu = menu ? menu.textContent.trim() : null;
+  if (menu && menu.parentNode) menu.parentNode.removeChild(menu);
+}
+
+run().then(
+  () => { document.title = 'MEASURED ' + JSON.stringify(out); },
+  e => { out.error = String(e && e.stack || e); document.title = 'MEASURED ' + JSON.stringify(out); }
+).finally(() => { document.getElementById('out').textContent = JSON.stringify(out, null, 1); });
+</script>
+</body></html>

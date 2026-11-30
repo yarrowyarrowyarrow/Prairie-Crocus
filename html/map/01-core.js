@@ -473,7 +473,7 @@
           var shg = shapeLayers[item.shapeId];
           if (shg) { map.removeLayer(shg); delete shapeLayers[item.shapeId]; }
           gone.shapes.push(item.shapeId);
-        } else if (item.kind === 'measure' || item.kind === 'line') {
+        } else if (/^(measure|line|note)$/.test(item.kind)) {
           removeSelectedExtra(item, gone);   // 04-tools.js: measurements, lines
         } else if (item.kind === 'sunpath') {
           clearSunPath();

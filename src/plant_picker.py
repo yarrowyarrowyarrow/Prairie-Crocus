@@ -233,7 +233,7 @@ class PlantPicker(QWidget):
         """Show exactly these filters. **Replaces** rather than merges: a
         window kept between uses would otherwise AND today's request onto
         whatever was left in it last time."""
-        self._criteria = dict(criteria or {})
+        self._criteria = pf.renamed(criteria)        # an old saved key, V3.85
         self.search_box.blockSignals(True)
         self.search_box.setText(self._criteria.get("query") or "")
         self.search_box.blockSignals(False)

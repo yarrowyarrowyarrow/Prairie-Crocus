@@ -27,7 +27,9 @@ class TestDesignGoals(unittest.TestCase):
 
     def test_filters_merge_for_backed_goals(self):
         merged = dg.filters_for_goals(["food_producing", "native_only"])
-        self.assertEqual(merged, {"edible_only": True, "native_only": True})
+        # V3.85 (F285): fruit or nuts, as Plan My Yard's box says; it had
+        # read any part recorded as edible (leaves, roots, resin).
+        self.assertEqual(merged, {"fruit_to_pick": True, "native_only": True})
 
     def test_filters_skip_unknown_and_unbacked(self):
         # flowers_all_season is hint-only (no filters); the bogus key is ignored.

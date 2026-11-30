@@ -86,15 +86,18 @@ class TheYardOnTheMap(unittest.TestCase):
     # ── An existing hedge (V3.75) ────────────────────────────────────────────
 
     def test_a_hedge_draws_no_dots_says_what_it_is_and_only_removes(self):
+        """Nothing to plant it with (V3.75); its corners move since V3.85."""
         h = self.m["hedges"]
         self.assertEqual(h["dots"], 0)
         self.assertEqual(h["label"], "Cotoneaster hedge")
         self.assertEqual(h["old_label"], "Hedge")      # a V3.74 living fence
-        self.assertEqual(h["menu"], ["🗑 Remove the cotoneaster hedge"])
+        self.assertEqual(h["menu"], ["✎ Move its corners",
+                                     "🗑 Remove the cotoneaster hedge"])
         self.assertEqual(h["removed_at_once"], 0)
         self.assertEqual(h["removed"], ["hedge_cot"])
         self.assertTrue(h["gone"])
-        self.assertEqual(h["fence_menu"], ["🗑 Remove the fence"])
+        self.assertEqual(h["fence_menu"], ["✎ Move its corners",
+                                           "🗑 Remove the fence"])
 
     # ── A line finishes the way an area closes (V3.75) ───────────────────────
 

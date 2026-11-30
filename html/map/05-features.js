@@ -465,7 +465,8 @@
         fillOpacity: fillOpacity,
         dashArray: dashArray,
         areaM2: areaM2,
-        heightM: heightM
+        heightM: heightM,
+        casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
       };
 
       // Right-click: edit height (shade casters) or remove. A shade caster

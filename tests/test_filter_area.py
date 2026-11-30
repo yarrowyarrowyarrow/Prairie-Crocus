@@ -78,12 +78,14 @@ class TestTwoTiers(unittest.TestCase):
 
     def test_a_filter_past_the_fold_is_never_silent(self):
         picker = self._picker()
+        # "edible_only" as a search saved before V3.85 holds it: it lights
+        # the filter that replaced it (F285, plant_filters.renamed).
         picker.set_criteria({"fruit_months": ["8"], "edible_only": True})
         area = picker.filter_area
         self.assertIn("2 on", area.more_button.text())
         self.assertIn("Fruits in: August", picker.chip_texts())
-        self.assertIn("Edible", picker.chip_texts())
-        picker.remove("edible_only")
+        self.assertIn("Fruit or nuts to pick", picker.chip_texts())
+        picker.remove("fruit_to_pick")
         self.assertIn("1 on", area.more_button.text())
         picker.clear_filters()
         self.assertEqual(area.more_button.text(), "More filters ▸")

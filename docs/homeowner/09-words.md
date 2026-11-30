@@ -142,7 +142,8 @@ app does not have.
 |---|---|---|
 | `src/plant_filters.py` `QUALITIES` | *Native* | *Native to Alberta* (advanced; simple shows *Native around Edmonton*, on by default, ED-10) |
 | same | *Edmonton native* | *Native around Edmonton* |
-| same | *Feeds a specialist* | *Food for a fussy eater* — or advanced only (W4) |
+| same | *Feeds a specialist* | *Food for a fussy eater* — or advanced only (W4). **V3.85 (F285):** *Feeds an animal that eats only a few plants*: a tester never saw the tooltip that explained the shorter words |
+| same | *Edible* | **V3.85 (F285):** *Fruit or nuts to pick*: fruit, berries or nuts recorded as food (45 plants, where *Edible* was any part, 180); no record reworded (P12). Plan My Yard's box *Food for people: berries and fruit* reads the same rule |
 | same | *Pet safe* / *Child safe* | *Not known to be poisonous to pets* / *…to people* (R10) |
 | same | *Well behaved* | *Leaves out known spreaders* (owner's answer L5: a plant not yet checked shows nothing about spreading; the label claims only what the data knows) |
 | same | *Easy to find* | *Easy to buy* |

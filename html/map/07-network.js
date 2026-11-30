@@ -14,6 +14,8 @@
     var relationshipLayer = null;     // L.layerGroup — edges + nodes
     var _relGraph = null;             // last payload (for hover recolouring)
     var _relEdgeLines = [];           // {line, a, b} parallel to payload.edges
+    var _relNodeMarks = [];           // {m, n}: every node drawn, for the router
+    var _relHovered = null;           // the node or line the pointer is over
 
     // Edges live in their own pane below markers so the web never swallows a
     // click meant for a plant.
@@ -276,6 +278,7 @@
           m.on('popupclose', function() { _relSetFocus(null); });
         })(n.id);
         m.addTo(relationshipLayer);
+        _relNodeMarks.push({ m: m, n: n });
       }
       _relLegend(payload);
     }
@@ -290,6 +293,76 @@
       if (relationshipLayer) { map.removeLayer(relationshipLayer); }
       relationshipLayer = null;
       _relEdgeLines = [];
+      _relNodeMarks = [];
+      _relHovered = null;
       _relGraph = null;
       _relLegend(null);
+    }
+
+    // ── Hover and click, routed by the map (V3.85, F214) ─────────────────────
+    // The web is drawn under the plants (the owner, V3.77: keep it there), and
+    // the plants' canvas covers every pane below its own, so from the first
+    // plant on the web's chips, halos and lines heard nothing: no tooltip, no
+    // fading, no popup. The map asks here, as it asks the boundary and the
+    // lines (02-boundary.js): an animal's chip by its drawn box, a plant's halo
+    // by its radius, a line by its distance. Animals first, as they are drawn.
+    function relationshipAt(e) {
+      if (!relationshipLayer || !map.hasLayer(relationshipLayer)) return null;
+      var oe = e.originalEvent || {}, p = map.latLngToContainerPoint(e.latlng);
+      var i, rec, best = null, bestD = Infinity;
+      for (i = 0; i < _relNodeMarks.length; i++) {
+        rec = _relNodeMarks[i];
+        if (rec.n.type !== 'fauna') continue;
+        var el = rec.m.getElement && rec.m.getElement();
+        var r = el && el.firstChild && el.firstChild.getBoundingClientRect();
+        if (r && oe.clientX >= r.left - 2 && oe.clientX <= r.right + 2 &&
+            oe.clientY >= r.top - 2 && oe.clientY <= r.bottom + 2) {
+          return { kind: 'node', rec: rec };
+        }
+      }
+      for (i = 0; i < _relNodeMarks.length; i++) {
+        rec = _relNodeMarks[i];
+        if (rec.n.type === 'fauna') continue;
+        var d = p.distanceTo(map.latLngToContainerPoint(rec.m.getLatLng()));
+        if (d <= rec.m.getRadius() + 2 && d < bestD) { best = rec; bestD = d; }
+      }
+      if (best) return { kind: 'node', rec: best };
+      for (i = 0; i < _relEdgeLines.length; i++) {
+        var ll = _relEdgeLines[i].line.getLatLngs();
+        var dd = L.LineUtil.pointToSegmentDistance(p,
+          map.latLngToContainerPoint(ll[0]), map.latLngToContainerPoint(ll[1]));
+        var reach = Math.max(4, (_relEdgeLines[i].line.options.weight || 2) / 2 + 3);
+        if (dd <= reach && dd < bestD) { best = _relEdgeLines[i]; bestD = dd; }
+      }
+      return best ? { kind: 'line', rec: best } : null;
+    }
+
+    function _relLayerOf(hit) { return hit.kind === 'node' ? hit.rec.m : hit.rec.line; }
+
+    // The map's mousemove while no tool is on: the tooltip and the fading a
+    // pointer over the web gave when nothing covered it.
+    function relationshipHover(e) {
+      var hit = currentMode === 'none' ? relationshipAt(e) : null;
+      var same = hit && _relHovered && hit.rec === _relHovered.rec;
+      if (_relHovered && !same) {
+        _relLayerOf(_relHovered).closeTooltip();
+        if (!_relLayerOf(_relHovered).isPopupOpen ||
+            !_relLayerOf(_relHovered).isPopupOpen()) _relSetFocus(null);
+        _relHovered = null;
+      }
+      if (!hit) return;
+      _relLayerOf(hit).openTooltip(e.latlng);
+      if (!same) {
+        _relSetFocus(hit.kind === 'node' ? hit.rec.n.id : null);
+        _relHovered = hit;
+      }
+    }
+
+    // The map's click while no tool is on: a node's popup. True when the
+    // click was on the web.
+    function relationshipClicked(e) {
+      var hit = relationshipAt(e);
+      if (!hit || hit.kind !== 'node') return false;
+      hit.rec.m.openPopup();
+      return true;
     }

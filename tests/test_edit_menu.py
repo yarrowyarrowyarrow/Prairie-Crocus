@@ -133,7 +133,9 @@ class SelectAllInThePage(unittest.TestCase):
         self.assertEqual(line["unlit"], "#795548")
 
     def test_its_right_click_menu_still_opens(self):
-        self.assertEqual(self.m["line"]["menu"], "🗑 Remove the board fence")
+        # V3.85 (F279): Move its corners comes first, Remove after it.
+        self.assertEqual(self.m["line"]["menu"],
+                         "✎ Move its corners🗑 Remove the board fence")
 
     def test_one_delete_takes_it_in_one_call(self):
         line = self.m["line"]

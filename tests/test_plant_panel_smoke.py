@@ -212,7 +212,7 @@ class TestPlantPanelSmoke(unittest.TestCase):
                      "_keystone_btn", "_host_btn", "_birdfood_btn"):
             self.assertFalse(hasattr(self._panel, attr), attr)
         # The non-use extras are the shared picker's qualities.
-        for key in ("edible_only", "sold_locally", "kid_safe_only"):
+        for key in ("fruit_to_pick", "sold_locally", "kid_safe_only"):  # V3.85
             self.assertIn(key, self._panel.picker.chips)
 
     def test_facet_combos_are_multiselect(self):

@@ -76,7 +76,7 @@ class TestThePicker(unittest.TestCase):
 
     def test_clear_keeps_what_was_typed(self):
         self.picker.search_box.setText("aster")
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self.picker.clear_filters()
         self.assertEqual(self.picker.search_box.text(), "aster")
         self.assertTrue(all("aster" in (r["common_name"] + r["scientific_name"]
@@ -128,9 +128,9 @@ class TestThePicker(unittest.TestCase):
             self.assertGreater(narrowed, 0, key)
 
     def test_set_criteria_replaces_rather_than_merges(self):
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self.picker.set_criteria({"type": ["tree"]})
-        self.assertFalse(self.picker.chips["edible_only"].isChecked())
+        self.assertFalse(self.picker.chips["fruit_to_pick"].isChecked())
         self.assertEqual({r["plant_type"] for r in self.picker.rows()}, {"tree"})
 
     def test_best_picks_first_is_the_default_and_no_site_no_suits(self):
@@ -256,16 +256,16 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
 
     def test_a_chip_removes_its_own_filter_and_nothing_else(self):
         self.picker.set_facet("type", ["shrub", "tree"])
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         chips = self.picker.filter_line.chips()
         self.assertEqual(chips[0].accessibleName(),
                          "Remove Kind: Shrubs or Trees")
         chips[0].click()
         self.assertEqual(self.picker.combos["type"].checked_keys(), [])
-        self.assertTrue(self.picker.chips["edible_only"].isChecked())
-        self.assertEqual(self.picker.chip_texts(), ["Edible"])
+        self.assertTrue(self.picker.chips["fruit_to_pick"].isChecked())
+        self.assertEqual(self.picker.chip_texts(), ["Fruit or nuts to pick"])
         self.picker.filter_line.chips()[0].click()
-        self.assertFalse(self.picker.chips["edible_only"].isChecked())
+        self.assertFalse(self.picker.chips["fruit_to_pick"].isChecked())
         self.assertEqual(self.picker.chip_texts(), [])
 
     def test_a_removed_chip_hands_the_keyboard_on(self):
@@ -274,7 +274,7 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         self.holder.show()
         self._app.processEvents()
         self.picker.set_facet("type", ["shrub"])
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self._app.processEvents()
         first = self.picker.filter_line.chips()[0]
         first.setFocus()
@@ -308,7 +308,7 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         """Clear all hides itself once nothing is on."""
         self.holder.show()
         self._app.processEvents()
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self._app.processEvents()
         self.picker.clear_button.setFocus()
         self._app.processEvents()

@@ -234,6 +234,8 @@ class MapEventRouter:
             self._on_measurements_removed(gone["measurements"])
         for hedge_id in gone.get("lines") or []:      # V3.78: fences, walls,
             self._on_hedgerow_removed(hedge_id, "[]")  # hedges and swales
+        for ann_id in gone.get("notes") or []:        # V3.85: map notes
+            self._on_annotation_removed(ann_id)
         if gone.get("sunpath"):
             self._on_sun_path_removed()
 

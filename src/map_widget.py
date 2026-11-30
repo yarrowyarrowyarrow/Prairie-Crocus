@@ -97,6 +97,11 @@ class MapBridge(QObject):
     # step (V3.11): {plants, boundaries, structures, shapes, measurements,
     # sunpath}
     selection_deleted = pyqtSignal(str)
+    # Everything one drag of the selection moved, and what it left (V3.85,
+    # F279): {dlat, dlng, plants, structures, shapes, lines, measurements,
+    # notes, stayed}; and a line's corners moved: (hedge_id, points JSON)
+    selection_dragged = pyqtSignal(str)
+    line_geom_changed = pyqtSignal(str, str)
     # How many things are selected now, so Edit › Delete is offered only when
     # there is something to delete (V3.19, QF-15)
     selection_count_changed = pyqtSignal(int)
@@ -357,6 +362,14 @@ class MapBridge(QObject):
     @pyqtSlot(str, str)
     def onSelectionMoved(self, originals_json: str, moved_json: str):
         self.selection_moved.emit(originals_json, moved_json)
+
+    @pyqtSlot(str)
+    def onSelectionDragged(self, payload_json: str):
+        self.selection_dragged.emit(payload_json or "{}")
+
+    @pyqtSlot(str, str)
+    def onLineGeomChanged(self, hedge_id: str, points_json: str):
+        self.line_geom_changed.emit(hedge_id, points_json or "[]")
 
     @pyqtSlot(str)
     def onFillAreaComplete(self, points_json: str):

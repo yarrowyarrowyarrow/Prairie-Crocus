@@ -422,8 +422,11 @@ class TestStructuralCeilings(unittest.TestCase):
         # copies the boundary's vertex drag, moved out whole, loaded straight
         # after this file so nothing runs in a new order.
         (_HTML / "map" / "02b-shape-edit.js", 200),    # 142 now
-        (_HTML / "map" / "03-plants.js", 950),         # 939 now (V3.11)
-        (_HTML / "map" / "04-tools.js", 450),          # 380 now (V3.11)
+        (_HTML / "map" / "03-plants.js", 950),         # 944 now (V3.85)
+        (_HTML / "map" / "04-tools.js", 450),          # 436 now (V3.85)
+        # V3.85 (F279): a drag moves everything selected, its own chunk on
+        # arrival because 03-plants.js and 01-core.js are at their ceilings.
+        (_HTML / "map" / "04b-move.js", 350),          # 286 now
         # V2.26: +editable existing features (drag + scroll-resize of detected/
         # marked trees & buildings) — in-domain growth for the features file,
         # kept together to avoid the cross-chunk load-order traps a split adds.

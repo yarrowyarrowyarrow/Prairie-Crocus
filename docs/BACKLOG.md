@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.84: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.85: 50 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -165,7 +165,6 @@ wait on are in the table at the top.*
 |----|---------|--------|------|---|
 | **F202** | **A community drawn as one thing.** Nothing outlines a placed community: its members share an id the move tool reads, and nothing else. An outline (the members' hull or the community's radius), on placement and load, following a move, with the name on hover | M | Low | P10 |
 | **F204** | **3D terrain past the boundary.** The 3D fetches elevation for the boundary's box only, so on a hillside the ground past the fence is a level terrace. Fetch the scene's extent, padded, for the 3D window only | S–M | Low | P9 |
-| **F214** | **The relationship web cannot be hovered or clicked.** It sits under the plants' canvas, which covers the map from the first plant on. **Decided V3.77:** keep it under the plants and route its hovers and clicks through the map, as V3.11 did for the boundary | S | Low | P5, P10 |
 | **F219** | **A colour per species, as a third legend mode.** Set aside by the owner once the numbers could be seen (V3.11). Needs its own marker style (measured: about a dozen colours stay apart; today's marker is three quarters outline) | M | Low | P5 |
 
 ## Q · From the owner's answers to the V3.05 surface audit
@@ -217,15 +216,12 @@ and its data jobs (F243, F246–F249) in group J.*
 |----|---------|--------|------|---|
 | **F277** | **The scan in seconds**: the region's buildings, treetops and slope shipped with its pack. (Since V3.81 the first tree scan no longer downloads Meta's 15 MB tile index: the tile is worked out from the point) | L | Med (installer size, licences) | P8 |
 | **F278** | **Sun and shade as one path**, what is left: the page's steps in order (what casts shade, show it, move through the day), the time scrubber on the map in a bar like the placement bar with a play button, and the sun's arc drawn at the slider's time so it explains the shadow. (*Already here* on the Yard tab, Site › Features retired and Sun & Shade's first line linking there shipped in V3.81, [plan](plans/V3.81-a-site-you-can-trust.md)) | M | Low | P5, P11 |
-| **F279** | **Select everything, move everything**: a drag moves every selected kind, one undo step. Extended in V3.77: a line cannot be dragged or its corners edited (click, box, Select All and Delete reach it since V3.78), and the map's notes are not selectable | S–M | Low | — |
 | **F281** | **Water in the design**, what is left: a rain barrel offered on a downspout, the Water page counting the roof's water, a plant placed by hand in a rain garden's floor that would drown there said on the bar over the map. (A rain garden planted by its own rule, each downspout's water followed and a rain garden offered where it runs shipped in V3.83, [plan](plans/V3.83-water-in-the-design.md)) | S–M | Low | P1, P8 |
 | **F295** | **Plan My Yard's wet and dry zones from the fine heights**: `zoning.site_elevation_grid` asks Open-Meteo at 10 m or coarser, even in Edmonton, where the City's LiDAR heights V3.83 reads for the downspouts are to be had (found in V3.83) | S–M | Med (changes every Edmonton plan's zones) | P5, P9 |
 | **F282** | **The bee game, refined**: a short picker of the region's known pollinators with photos and cards (the viewer's focus and the orbs' words shipped in V3.78). Also the 3D's pollinator list that typing cannot search (F89's last part). The animal photographs it waited on arrived in V3.76 | M | Low | P5 |
 | **F283** | **The walk as a game in the simple app**: net, plant, smell | M | Low | P5, P13 |
 | **F284** | **The years passing, in every view**: a play button on When and Season | S–M | Low | P4 |
-| **F285** | **Words a beginner can act on**: a visible Advanced switch; Edible narrowed; Food for a fussy eater explained | S | Low (P12 on the records) | P12 |
 | **F286** | **The first launch says it is working**: no (Not Responding) at start | S–M | Low (needs a Windows measurement) | — |
-| **F287** | **The PDF report in colour**: the planting map by type or species with a key (the status words and the total shipped in V3.78) | S–M | Low | P13 |
 | **F288** | **Structures you can believe**, part 2: the objects that stay objects rebuilt ([review](plans/V3.69-structures-and-shapes-reviewed.md); part 1 shipped V3.70). (The owner's fire pit "drawn as a shed" in V3.77 was the map placing the previous object: F294.) | M | Low | P9, P13 |
 
 ## Set aside for now
@@ -305,8 +301,14 @@ blocks, the 3D shows only an error. ✅ Built ([plan](plans/V3.84-the-laptop-it-
 screen offers the card anyway or, on Windows, WARP, chosen at launch and undone if a launch never
 settles; detail turned down from the measured frame rate; 60 frames only with an animal in view.
 
-**10. Next**: F266 (3D-7, big trees and full beds), which F267 held back, now that the readout and the
-ladder can say what it costs on the laptop it is for.
+**10. V3.85, the small asks** (F285, F287, F279, F214). ✅ Built ([plan](plans/V3.85-the-small-asks.md)):
+a drag moves everything selected while what marks what is really there stays, and a line's corners
+move; the relationship web answers under the plants; the PDF's planting map in colour with a key;
+the Advanced tools switch under the side panel and *Fruit or nuts to pick*.
+
+**11. Next**: F266 (3D-7, big trees and full beds), which F267 held back, now that the readout and the
+ladder can say what it costs on the laptop it is for. Before it, if a tester is due: F281's rest and
+F295 (water finished), or F278 and F284 (time on the map).
 
 **Held back, on purpose:** more model polish (F268) until F266; the designer's workflow
 (F113, F93), written for professionals before the V3.17 turn to the Edmonton homeowner; everything

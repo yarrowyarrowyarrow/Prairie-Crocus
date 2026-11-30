@@ -56,6 +56,7 @@ class MapPlacement:
     common_name: str
     x_m: float
     y_m: float
+    color: str = ""                  # its fill (V3.85, F287)
 
 
 @dataclass
@@ -68,6 +69,7 @@ class MapKeyEntry:
     plant_type: str
     qty: int
     spacing_m: float
+    color: str = ""                  # its swatch (V3.85, F287)
 
 
 @dataclass
@@ -81,6 +83,12 @@ class PlantingMap:
     #: the reader knows.
     north_note: str = "North is up. Distances are in metres."
     caveats: list = field(default_factory=list)
+    #: How the plants are coloured (V3.85, F287): "type" or "species".
+    colour_by: str = "type"
+    #: ``[(words, colour)]`` above the numbered key: the kinds drawn, by type.
+    type_key: list = field(default_factory=list)
+    #: A line under it, when not every plant has a colour of its own.
+    colour_note: str = ""
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -116,9 +124,59 @@ def _boundary_rings(project: dict) -> list:
     return rings
 
 
+#: Colours for the most numerous kinds when the map is coloured by species
+#: (V3.85, F287): Paul Tol's "muted" scheme, made to stay apart for colour-
+#: blind readers and in print. Past about ten, colours stop being told apart
+#: (V2.69 measured the same for ecoregions), so the rest are grey and found
+#: by their number.
+SPECIES_PALETTE = ("#CC6677", "#332288", "#DDCC77", "#117733", "#88CCEE",
+                   "#882255", "#44AA99", "#999933", "#AA4499")
+OTHER_GREY = "#DDDDDD"
+#: The kinds' words in the type key, as the plant list says them.
+_TYPE_WORDS = {"tree": "Trees", "shrub": "Shrubs", "wildflower": "Wildflowers",
+               "herb": "Herbs & foliage", "groundcover": "Groundcovers",
+               "grass": "Grasses", "sedge": "Sedges", "rush": "Rushes",
+               "vine": "Vines", "fern": "Ferns", "aquatic": "Water plants"}
+
+
+def colours_for(key: list, placements: list, get_plant: Callable,
+                colour_by: str = "type") -> tuple:
+    """``({plant_id: colour}, type_key, note)``. By type, each kind in its
+    type's colour, or the colour the person gave the species (the map's own
+    rule, ``member_colors.plant_color``); by species, the most numerous
+    :data:`SPECIES_PALETTE` kinds a colour each and the rest grey."""
+    from src import member_colors
+    if colour_by == "species":
+        counts: dict = {}
+        for mp in placements:
+            counts[mp.plant_id] = counts.get(mp.plant_id, 0) + 1
+        order = sorted(counts, key=lambda pid: (-counts[pid], next(
+            (e.number for e in key if e.plant_id == pid), 0)))
+        colours = {pid: (SPECIES_PALETTE[i] if i < len(SPECIES_PALETTE)
+                         else OTHER_GREY) for i, pid in enumerate(order)}
+        rest = len(order) - len(SPECIES_PALETTE)
+        note = (f"The {len(SPECIES_PALETTE)} most numerous kinds have a "
+                f"colour each; the other {rest} are grey: find them by "
+                "number." if rest > 0 else "")
+        return colours, [], note
+    colours, seen, own = {}, {}, False
+    for entry in key:
+        row = get_plant(entry.plant_id) or {"plant_type": entry.plant_type}
+        colours[entry.plant_id] = member_colors.plant_color(row)
+        if row.get("marker_color"):
+            own = True
+            continue
+        t = (row.get("plant_type") or entry.plant_type or "").lower()
+        seen.setdefault(_TYPE_WORDS.get(t, "Other"),
+                        member_colors.TYPE_COLORS.get(
+                            t, member_colors.DEFAULT_COLOR))
+    note = "A kind you gave a colour of its own is drawn in it." if own else ""
+    return colours, sorted(seen.items()), note
+
+
 def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
-                       plan=None, get_plant: Optional[Callable] = None
-                       ) -> PlantingMap:
+                       plan=None, get_plant: Optional[Callable] = None,
+                       colour_by: str = "type") -> PlantingMap:
     """Build the numbered planting plan.
 
     ``plan`` is an optional :class:`src.planting_plan.PlantingPlan`; when given,
@@ -178,6 +236,15 @@ def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
             common_name=p.get("common_name") or "", x_m=x, y_m=y))
     pm.placements.sort(key=lambda mp: (mp.number, mp.y_m, mp.x_m))
     pm.key = _key_entries(placed_plants, numbers, plan, get_plant)
+    if get_plant is None:
+        from src.db.plants import get_plant                       # noqa: PLC0415
+    pm.colour_by = "species" if colour_by == "species" else "type"
+    colours, pm.type_key, pm.colour_note = colours_for(
+        pm.key, pm.placements, get_plant, pm.colour_by)
+    for mp in pm.placements:
+        mp.color = colours.get(mp.plant_id, "")
+    for entry in pm.key:
+        entry.color = colours.get(entry.plant_id, "")
     pm.caveats.append(
         "Positions are where the plants sit on the map, to about a "
         "centimetre — but the map is only as right as your boundary. Measure "

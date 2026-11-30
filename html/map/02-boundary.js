@@ -276,6 +276,7 @@
       // that ended the edit after every corner: the handles are the boundary.
       if (t && t.closest && t.closest('.sp-boundary-handle')) return true;
       if (_landedOnAFeature(e)) return false;
+      if (relationshipClicked(e)) return true;   // the web (07-network.js, V3.85)
       if (lineClicked(e)) return true;   // a line lies over it (05b-yard.js, V3.78)
       var b = _editedAt(e.latlng) || boundaryAt(e.latlng);
       if (!b) return false;
@@ -311,6 +312,7 @@
     // A pointer over a boundary while idle says it can be pressed, the cue an
     // interactive polygon gave by itself.
     function boundaryHover(e) {
+      relationshipHover(e);                      // the web (07-network.js, V3.85)
       var b = currentMode === 'none' && !_landedOnAFeature(e) && boundaryAt(e.latlng);
       map.getContainer().classList.toggle('sp-over-boundary', !!b && b.showHandles);
     }

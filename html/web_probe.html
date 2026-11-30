@@ -1,0 +1,117 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">measuring…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// The relationship web under the plants, hovered and clicked through the map
+// (dev page + the harness behind tests/test_web_on_the_map.py, V3.85, F214).
+// Drives the real map.html in a frame with a plant drawn, so the plants'
+// canvas covers the web, as in every design. Results go into document.title.
+
+const LAT = 53.5461, LNG = -113.4938, D = 0.0002;
+const YARD = [[LAT - D, LNG - D * 1.5], [LAT - D, LNG + D * 1.5],
+              [LAT + D, LNG + D * 1.5], [LAT + D, LNG - D * 1.5]];
+const PLANT = [LAT - D * 0.4, LNG - D * 0.5], BEE = [LAT + D * 0.8, LNG + D * 1.2],
+      MOTH = [LAT - D * 0.8, LNG - D * 1.2];
+const out = {};
+let w;
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+function px(lat, lng) {
+  const p = w.map.latLngToContainerPoint([lat, lng]);
+  const r = w.map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}
+// Leaflet hands the map a move over its canvas at most every 32 ms, so each
+// event waits a little first, as a hand moving across the map would.
+async function fire(type, p) {
+  await wait(60);
+  const el = w.document.elementFromPoint(p.x, p.y);
+  el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, view: w,
+    clientX: p.x, clientY: p.y, button: 0 }));
+  return el.tagName;
+}
+function node(id) { return w._relNodeMarks.find(r => r.n.id === id).m; }
+function edgeOpacity(i) { return w._relEdgeLines[i].line.options.opacity; }
+
+const PAYLOAD = {
+  nodes: [
+    { id: 'p:1', type: 'plant', lat: PLANT[0], lng: PLANT[1], label: 'Wild Bergamot',
+      count: 3, degree: 2, supports: [{ name: 'Bumble bee', how: 'nectar', mark: '🐝' }] },
+    { id: 'f:1', type: 'fauna', lat: BEE[0], lng: BEE[1], label: 'Bumble bee', mark: '🐝',
+      named: true, anchor: 'right', count: 1, supported_by: ['Wild Bergamot'] },
+    { id: 'f:2', type: 'fauna', lat: MOTH[0], lng: MOTH[1], label: 'Hummingbird moth',
+      mark: '🦋', named: true, anchor: 'left', count: 1, supported_by: ['Wild Bergamot'] }],
+  edges: [
+    { a: 'p:1', b: 'f:1', a_lat: PLANT[0], a_lng: PLANT[1], b_lat: BEE[0], b_lng: BEE[1],
+      color: '#ffb300', strength: 0.8, evidence: 'documented', phrase: 'Nectar for the bee' },
+    { a: 'p:1', b: 'f:2', a_lat: PLANT[0], a_lng: PLANT[1], b_lat: MOTH[0], b_lng: MOTH[1],
+      color: '#8bc34a', strength: 0.5, evidence: 'documented', phrase: 'Nectar for the moth' }],
+  legend: [], ring: { lat: LAT, lng: LNG, radius_m: 30, lanes: 1 }, stats: {}
+};
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: () => () => {} });
+  w.loadBoundary(JSON.stringify({ id: 'b1', color: 'green', points: YARD }), false);
+  w.placePlantMarker(42, 'Wild Bergamot', PLANT[0], PLANT[1], 1, 'wildflower', null);
+  w.drawRelationshipGraph(PAYLOAD);
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [60, 60] });
+  await wait(300);
+
+  // The chip's own box, as drawn (its label hangs off the point).
+  const chip = node('f:1').getElement().firstChild.getBoundingClientRect();
+  const onChip = { x: chip.left + chip.width / 2, y: chip.top + chip.height / 2 };
+  out.under_chip = w.document.elementFromPoint(onChip.x, onChip.y).tagName;
+
+  // ── Hover: the tooltip, and the other animal's line fades ───────────────
+  await fire('mousemove', onChip);
+  out.hover = { tooltip: node('f:1').isTooltipOpen(), bee_line: edgeOpacity(0),
+                moth_line: edgeOpacity(1) };
+  await fire('mousemove', px(LAT - D * 0.2, LNG + D * 1.2));    // open ground
+  out.away = { tooltip: node('f:1').isTooltipOpen(), moth_line: edgeOpacity(1) };
+
+  // ── A line, by its distance ─────────────────────────────────────────────
+  const mid = px((PLANT[0] + MOTH[0]) / 2, (PLANT[1] + MOTH[1]) / 2);
+  await fire('mousemove', mid);
+  out.line_tooltip = w._relEdgeLines[1].line.isTooltipOpen();
+  await fire('mousemove', px(LAT - D * 0.2, LNG + D * 1.2));
+  out.line_after = w._relEdgeLines[1].line.isTooltipOpen();
+
+  // ── Click: the animal's popup; the plant's halo, outside the plant ──────
+  out.click_chip = await fire('click', onChip);
+  out.chip_popup = node('f:1').isPopupOpen();
+  w.map.closePopup();
+  // The rim below the plant (its number may be drawn over its middle).
+  const halo = node('p:1'), hr = halo.getRadius();
+  const c = px(PLANT[0], PLANT[1]);
+  out.under_halo = await fire('click', { x: c.x, y: c.y + hr - 2 });
+  out.halo_popup = halo.isPopupOpen();
+  w.map.closePopup();
+
+  // ── Placing: the web keeps out of the way ───────────────────────────────
+  w.setMode('measure');
+  await fire('mousemove', onChip);
+  out.placing_tooltip = node('f:1').isTooltipOpen();
+  w.setMode('none');
+
+  // ── Hidden or cleared: nothing answers ──────────────────────────────────
+  w.setRelationshipGraphVisible(false);
+  await fire('click', onChip);
+  out.hidden_popup = node('f:1').isPopupOpen();
+  w.clearRelationshipGraph();
+  out.cleared = w.relationshipAt({ latlng: w.L.latLng(BEE[0], BEE[1]),
+                                   originalEvent: { clientX: onChip.x, clientY: onChip.y } });
+}
+
+run().then(
+  () => { document.title = 'MEASURED ' + JSON.stringify(out); },
+  e => { out.error = String(e && e.stack || e); document.title = 'MEASURED ' + JSON.stringify(out); }
+).finally(() => { document.getElementById('out').textContent = JSON.stringify(out, null, 1); });
+</script>
+</body></html>

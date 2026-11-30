@@ -44,7 +44,8 @@ _SPACING_M = 6.0
 # emits is dropped so a hallucinated filter name can't crash search_plants.
 _ALLOWED_FILTERS = {
     "query", "plant_type", "sun_req", "water_needs", "zone",
-    "native_only", "edible_only", "perennial_only", "pollinator_only",
+    "native_only", "edible_only", "fruit_to_pick", "perennial_only",
+    "pollinator_only",
     "host_plant_only", "keystone_only", "bird_food_only", "ab_ecoregion",
     "max_unit_price", "common_only",
     "host_for_fauna_id", "supports_fauna_id", "supports_specialist",

@@ -50,7 +50,7 @@ from src.controllers.generation import GenerationController
 from src.controllers.area_fill_controller import AreaFillController
 from src.project_store import ProjectStore
 from src import accessible_names, data_sources_flow, feedback_flow, keyboard_help, tree_edit_flow
-from src import tree_details
+from src import selection_move, tree_details
 from src import indicator_style, target_size
 from src import month_tasks, onboarding_flow, start_flow
 from src.yard_overview import bed_area_m2
@@ -250,7 +250,10 @@ class MainWindow(QMainWindow):
         self._side_wrapper = CollapsibleSidebar(
             "Side Panel", panel_id="main_sidebar", expanded=True
         )
-        self._side_wrapper.set_content(self._side_tabs)
+        # The Advanced tools switch at the panel's foot (V3.85, F285).
+        from src import advanced_tools_flow
+        self._side_wrapper.set_content(
+            advanced_tools_flow.with_switch(self, self._side_tabs))
 
         # Build the left column: Draw toolbar + View toolbar + map.
         # The toolbars used to live in QMainWindow's toolbar area above
@@ -681,6 +684,10 @@ class MainWindow(QMainWindow):
         b.plant_moved.connect(self._on_plant_moved)
         b.plant_group_moved.connect(self._on_plant_group_moved)
         b.selection_moved.connect(self._on_selection_moved)
+        # Every kind a drag of the selection moved; a line's corners (V3.85).
+        b.selection_dragged.connect(lambda p: selection_move.on_dragged(self, p))
+        b.line_geom_changed.connect(
+            lambda i, p: selection_move.on_line_corners(self, i, p))
         b.fill_area_complete.connect(self._on_fill_area_complete)
         b.map_ready.connect(self._on_map_ready)
         # Crash recovery: once the map can render, offer any autosave left

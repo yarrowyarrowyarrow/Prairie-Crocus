@@ -117,6 +117,8 @@
       }).addTo(group);
       mainLine._restStyle = { color: color, weight: s.weight, opacity: s.opacity };
       group._lineMain = mainLine;
+      group._lineCfg = Object.assign({}, cfg, { points: hedgerowPoints.slice(),
+                                                hedge_id: id });   // redrawLine
       // A click selects it (V3.78), as a plant's or a shape's modifier click
       // does: with no tool armed a plain click picks it alone, Shift or Ctrl
       // adds or takes it away, and while placing the click goes to the map.
@@ -126,8 +128,7 @@
         if (oe.shiftKey || oe.ctrlKey || oe.metaKey) {
           toggleSelection({ kind: 'line', id: id });
         } else if (currentMode === 'none') {
-          selectedItems = [{ kind: 'line', id: id }];
-          _refreshSelectionVisuals();
+          lineClicked(e);              // picks it, or its corners (05e-lines.js)
         } else {
           onMapClick(e);
         }
@@ -197,7 +198,8 @@
       if (species) tooltipText += '<br>' + escH(species);
       tooltipText += '<br><span style="color:#b0bec5;font-size:12px">' +
         (numPlants ? '~' + Number(numPlants) + ' plants · ' : '') +
-        totalLen.toFixed(1) + 'm<br>Right-click to remove</span>';
+        totalLen.toFixed(1) + 'm<br>Click to pick it, again to move its corners' +
+        ' · drag it once picked · right-click for more</span>';
       mainLine.bindTooltip(tooltipText, { className: 'plant-marker-label' });
 
       // Store metadata
@@ -225,7 +227,9 @@
       // (lineContextMenu below): the plants' canvas covers the line.
       group._lineMenu = function(x, y) {
         if (typeof showContextMenu !== 'function') { removeLine(); return; }
-        showContextMenu(x, y, [{ label: '🗑 Remove the ' + lineWords, action: removeLine }]);
+        showContextMenu(x, y, [
+          { label: '✎ Move its corners', action: function () { editLineCorners(id); } },
+          'sep', { label: '🗑 Remove the ' + lineWords, action: removeLine }]);
       };
       mainLine.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
@@ -312,7 +316,8 @@
                                 sizeM, widthM, name, remove) {
       var st = { id: id, structId: structDef.id, lat: lat, lng: lng,
                  sizeM: sizeM, widthM: widthM, bearing: +structDef.bearing_deg || 0,
-                 layer: layer, label: label, group: group, name: name };
+                 layer: layer, label: label, group: group, name: name,
+                 onWall: !!structDef.on_wall };   // stays with its wall (04b-move.js)
       group._pdObject = st;
       var el = layer.getElement && layer.getElement();
       if (el) el.style.cursor = 'move';

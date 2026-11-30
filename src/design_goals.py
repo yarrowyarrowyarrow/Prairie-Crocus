@@ -73,8 +73,11 @@ GOALS: list[Goal] = [
     Goal(
         key="food_producing",
         label="Food producing",
-        filters={"edible_only": True},
-        prompt_hint="Favour plants with edible fruit, nuts, leaves, or roots.",
+        # V3.85 (F285): fruit or nuts, as Plan My Yard's box says ("Food for
+        # people: berries and fruit"); it had read any part recorded as
+        # edible, leaves, roots and resin included.
+        filters={"fruit_to_pick": True},
+        prompt_hint="Favour plants with edible fruit, berries or nuts.",
         community_hints=("Edible", "Berry"),
     ),
     Goal(

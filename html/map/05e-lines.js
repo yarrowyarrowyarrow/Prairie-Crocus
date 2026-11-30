@@ -25,6 +25,7 @@ function lineMarqueeHits(bounds, hits) {
 }
 
 function refreshLineSelection() {
+  if (_lineEditId && !hedgerowLayers[_lineEditId]) exitLineCorners();  // a redraw
   Object.keys(hedgerowLayers).forEach(function (id) {
     var line = hedgerowLayers[id] && hedgerowLayers[id]._lineMain;
     if (!line || !line._restStyle) return;
@@ -66,10 +67,13 @@ function lineAt(latlng) {
 // it away. True when it was on one.
 function lineClicked(e) {
   var id = lineAt(e.latlng);
+  if (_lineEditId && id !== _lineEditId) exitLineCorners();
   if (!id) return false;
   var oe = e.originalEvent || {};
   if (oe.shiftKey || oe.ctrlKey || oe.metaKey) {
     toggleSelection({ kind: 'line', id: id });
+  } else if (selectedItems.length === 1 && _selectionContains({ kind: 'line', id: id })) {
+    editLineCorners(id);              // picked already: its corners (V3.85)
   } else {
     selectedItems = [{ kind: 'line', id: id }];
     _refreshSelectionVisuals();
@@ -84,3 +88,53 @@ function lineContextMenu(e) {
   g._lineMenu(e.originalEvent.clientX, e.originalEvent.clientY);
   return true;
 }
+
+// ── A line redrawn, and its corners moved (V3.85, F279) ────────────────────
+// Until V3.85 a line could not be moved or reshaped, only removed. A line is
+// drawn again from what it was drawn with (05b-yard.js keeps it on the group
+// as _lineCfg), so its length, label and right-click menu follow it.
+function redrawLine(id, pts) {
+  var g = hedgerowLayers[id], cfg = g && g._lineCfg, keep = currentMode;
+  if (!cfg || !pts || pts.length < 2) return;
+  loadHedgerow(Object.assign({}, cfg, { points: pts, hedge_id: id }));
+  if (currentMode !== keep) setMode(keep);     // loadHedgerow ends in 'none'
+}
+
+var _lineEditId = null, _lineHandles = [];
+
+// A handle on every corner; drag one and the line follows, and Python is told
+// the new corners when it is let go (one undo step).
+function editLineCorners(id) {
+  exitLineCorners();
+  var g = hedgerowLayers[id], line = g && g._lineMain;
+  if (!line) return;
+  _lineEditId = id;
+  var pts = line.getLatLngs().map(function (p) { return [p.lat, p.lng]; });
+  pts.forEach(function (pt, i) {
+    var h = L.marker(pt, { draggable: true, keyboard: false, icon: L.divIcon({
+      className: 'sp-line-handle', iconSize: [12, 12] }) }).addTo(map);
+    h.on('drag', function () {
+      var at = h.getLatLng();
+      pts[i] = [at.lat, at.lng];
+      var cur = hedgerowLayers[id] && hedgerowLayers[id]._lineMain;
+      if (cur) cur.setLatLngs(pts);
+    });
+    h.on('dragend', function () {
+      redrawLine(id, pts.slice());
+      if (bridge && bridge.onLineGeomChanged)
+        bridge.onLineGeomChanged(id, JSON.stringify(pts));
+      editLineCorners(id);              // the redrawn line's handles
+    });
+    _lineHandles.push(h);
+  });
+}
+
+function exitLineCorners() {
+  _lineHandles.forEach(function (h) { try { map.removeLayer(h); } catch (e) {} });
+  _lineHandles = [];
+  _lineEditId = null;
+}
+
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape' && _lineEditId) exitLineCorners();
+});

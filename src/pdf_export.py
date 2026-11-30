@@ -248,7 +248,10 @@ def export_pdf(
         # page that goes outside with a tape measure.
         try:
             from src.planting_map import build_planting_map
-            pmap = build_planting_map(placed_plants, project, plan=plan)
+            # Coloured as the map's legend is set (V3.85, F287): by type, or
+            # by species when the legend lists species.
+            pmap = build_planting_map(placed_plants, project, plan=plan,
+                                      colour_by=_legend_plants())
         except Exception:
             pmap = None
         if pmap is not None and pmap.placements:
@@ -1112,6 +1115,16 @@ def _draw_site_prep(painter: QPainter, w: float, h: float, prep, s: float) -> fl
 
 # ── The numbered planting map (F41) ─────────────────────────────────────────
 
+def _legend_plants() -> str:
+    """"type" or "species": how the map's legend lists plants (View ›
+    Legend, ``legend_flow``), which the PDF's planting map follows."""
+    try:
+        from src import legend_flow
+        return legend_flow.state()[0]
+    except Exception:                                      # noqa: BLE001
+        return "type"
+
+
 def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
                        s: float) -> float:
     """A scale plan drawing with numbered positions and a key.
@@ -1151,15 +1164,19 @@ def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
             prev = cur
 
     # Numbered positions. Radius is fixed on the page, not scaled with the
-    # plot — a legible marker matters more than a true-to-scale dot.
+    # plot — a legible marker matters more than a true-to-scale dot. In their
+    # colours since V3.85 (F287): every plant had been one pale green, the
+    # type colours and a person's own ignored. The number stays, in black or
+    # white to suit the fill, so the page reads in greyscale too.
     r = max(4.0, 7 * s)
     painter.setFont(_font(7 * s, bold=True))
     for mp in pmap.placements:
         cx, cy = to_page(mp.x_m, mp.y_m)
-        painter.setPen(QPen(QColor("#33691e"), max(1.0, 1.0 * s)))
-        painter.setBrush(QColor("#dcedc8"))
+        fill = QColor(mp.color or "#dcedc8")
+        painter.setPen(QPen(fill.darker(160), max(1.0, 1.0 * s)))
+        painter.setBrush(fill)
         painter.drawEllipse(QRectF(cx - r, cy - r, r * 2, r * 2))
-        painter.setPen(QColor("#1b5e20"))
+        painter.setPen(QColor(number_ink(fill.name())))
         painter.drawText(QRectF(cx - r, cy - r, r * 2, r * 2),
                          Qt.AlignmentFlag.AlignCenter, str(mp.number))
     painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -1193,25 +1210,87 @@ def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
     painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
                      Qt.AlignmentFlag.AlignLeft, "Key")
     y += 16 * s
+    y = _draw_colour_key(painter, w, y, pmap, s)
     painter.setPen(QColor("#333333"))
     painter.setFont(_font(8 * s))
     col_w = (w - 30 * s) / 2.0
     rows_per_col = max(1, int((h - y - 20 * s) / (11 * s)))
+    sw = 7 * s                                          # a key row's swatch
     for i, entry in enumerate(pmap.key):
         col, row = divmod(i, rows_per_col)
         if col > 1:
             break
         ky = y + row * 11 * s
+        if entry.color:
+            _swatch(painter, 15 * s + col * col_w, ky + 1.5 * s, sw,
+                    entry.color)
         text = (f"{entry.number}.  {entry.common_name}  "
                 f"×{entry.qty}"
                 # The plant page's spacing in the plant page's words (V3.19,
                 # QF-9): ".1f" printed 0.25 m as "0.2" and 0.45 m as "0.5".
                 + (f"  ·  {spacing_words(entry.spacing_m)} apart"
                    if entry.spacing_m else ""))
-        painter.drawText(QRectF(15 * s + col * col_w, ky, col_w - 10 * s,
-                                11 * s),
+        indent = (sw + 4 * s) if entry.color else 0.0
+        painter.drawText(QRectF(15 * s + col * col_w + indent, ky,
+                                col_w - 10 * s - indent, 11 * s),
                          Qt.AlignmentFlag.AlignLeft, text)
     return h
+
+
+def number_ink(fill: str) -> str:
+    """Black or white for a number on ``fill``, whichever reads better
+    (WCAG relative luminance, V3.85)."""
+    def channel(c: int) -> float:
+        c /= 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    def lum(colour: str) -> float:
+        h = colour.lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    fill_l, dark_l = lum(fill or "#dcedc8"), lum("#111111")
+    # Weigh the ink actually drawn (#111111), not pure black.
+    on_dark = (fill_l + 0.05) / (dark_l + 0.05)
+    on_white = 1.05 / (fill_l + 0.05)
+    return "#111111" if on_dark >= on_white else "#ffffff"
+
+
+def _swatch(painter: QPainter, x: float, y: float, size: float,
+            colour: str) -> None:
+    fill = QColor(colour)
+    painter.save()
+    painter.setPen(QPen(fill.darker(160), 1.0))
+    painter.setBrush(fill)
+    painter.drawEllipse(QRectF(x, y, size, size))
+    painter.restore()
+
+
+def _draw_colour_key(painter: QPainter, w: float, y: float, pmap,
+                     s: float) -> float:
+    """The kinds' colours in one line above the numbered key (by type), and
+    the note when not every plant has a colour of its own (V3.85, F287).
+    Returns where the numbered key starts."""
+    font = _font(8 * s)
+    painter.setFont(font)
+    painter.setPen(QColor("#333333"))
+    x, sw = 15 * s, 7 * s
+    metrics = QFontMetricsF(font, painter.device())   # the font set, not read back
+    for words, colour in getattr(pmap, "type_key", None) or []:
+        need = sw + 4 * s + metrics.horizontalAdvance(words) + 12 * s
+        if x + need > w - 15 * s:
+            x, y = 15 * s, y + 11 * s
+        _swatch(painter, x, y + 1.5 * s, sw, colour)
+        painter.drawText(QRectF(x + sw + 4 * s, y, need, 11 * s),
+                         Qt.AlignmentFlag.AlignLeft, words)
+        x += need
+    if getattr(pmap, "type_key", None):
+        y += 13 * s
+    note = getattr(pmap, "colour_note", "")
+    if note:
+        painter.setPen(QColor("#555555"))
+        painter.drawText(QRectF(15 * s, y, w - 30 * s, 11 * s),
+                         Qt.AlignmentFlag.AlignLeft, note)
+        y += 13 * s
+    return y
 
 
 # ── Maintenance calendar (F42) ──────────────────────────────────────────────

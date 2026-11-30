@@ -2849,6 +2849,24 @@ def get_plant(plant_id: int) -> Optional[dict]:
     return dict(p) if p is not None else None
 
 
+#: Fruit or nuts to pick (V3.85, F285): a part recorded as ``fruit``,
+#: ``berries`` or ``nuts`` (or the singular) at the start of one of
+#: ``edible_parts``' comma-separated entries, and not one written with a
+#: question mark. ``edible_only`` matches any recorded part, 180 of 424 plants
+#: with needles, resin, inner bark, pollen and entries marked "?"; this is 45.
+#: It narrows what the filter promotes and changes no record (P12: many of the
+#: other entries are plant-use traditions, and rewording them is the owner's).
+_PICK_WORDS = ("fruit", "fruits", "berries", "berry", "nuts", "nut")
+_PICK_PARTS = ("(',' || replace(replace(lower(edible_parts), ', ', ','), "
+               "'; ', ','))")
+FRUIT_TO_PICK_SQL = (
+    " AND edible_parts IS NOT NULL AND (" + " OR ".join(
+        f"(({_PICK_PARTS} LIKE '%,{w} %' OR {_PICK_PARTS} LIKE '%,{w},%' "
+        f"OR {_PICK_PARTS} LIKE '%,{w}' OR {_PICK_PARTS} LIKE '%,{w} (%') "
+        f"AND {_PICK_PARTS} NOT LIKE '%,{w}?%')"
+        for w in _PICK_WORDS) + ")")
+
+
 def search_plants(
     query: str = "",
     plant_type: str = "",
@@ -2858,6 +2876,7 @@ def search_plants(
     zone: Optional[int] = None,
     native_only: bool = False,
     edible_only: bool = False,
+    fruit_to_pick: bool = False,
     medicinal_only: bool = False,
     nfixer_only: bool = False,
     pollinator_only: bool = False,
@@ -2985,6 +3004,9 @@ def search_plants(
 
     if edible_only:
         sql += " AND edible_parts IS NOT NULL AND edible_parts != ''"
+
+    if fruit_to_pick:
+        sql += FRUIT_TO_PICK_SQL
 
     if medicinal_only:
         sql += _use_filter("medicinal")
