@@ -419,6 +419,11 @@ def set_mulch_rings(rings: list) -> str:
     return f"setMulchRings({_jsobj(rings)});"
 
 
+def set_runoff(items: list) -> str:
+    """Where the downspouts' water runs (V3.83, ``05g-runoff.js``)."""
+    return f"setRunoff({_jsobj(items)});"
+
+
 def undo_hedgerow_by_id(hedge_id: str) -> str:
     return f"undoHedgerowById({_jsstr(hedge_id)});"
 

@@ -365,6 +365,35 @@ async function run() {
                 sent: calledWith('onMulchRingToggled').map(c => [c[1], c[4], c[5]]) };
   if (w.hideContextMenu) w.hideContextMenu();
 
+  // Where a downspout's water runs (V3.83, F281): Python's path drawn as a
+  // line, a dashed circle where a rain garden would catch it, over the
+  // plants' canvas; a click on it with no tool asks for the rain garden, and
+  // with a tool chosen the click is the tool's.
+  const WL = LAT - D * 44, WG = LNG;
+  w.map.setView([WL, WG + 3 / kx], 21);
+  await wait(60);
+  w.placePlantMarker(5, 'Under', WL, WG + 6 / kx, 1.0, 'shrub', null, null, null);
+  w.setRunoff([{ key: 'k1', start: [WL, WG], ends: 'leaves',
+                 path: [[WL, WG], [WL, WG + 3 / kx], [WL, WG + 8 / kx]],
+                 spot: { lat: WL, lng: WG + 6 / kx, r: 1.2 } }]);
+  const rpane = w.map.getPane('runoffPane');
+  calls = [];
+  w.setMode('none');
+  fire('click', px(WL, WG + 6 / kx));
+  const offered = calledWith('onRainGardenOffered').map(c => c[1]);
+  calls = [];
+  w.setMode('structure', { id: 'native_bee_log', name: 'Bee log', size_m: 1.2,
+                           shape: 'circle', color: '#795548' });
+  fire('click', px(WL, WG + 6 / kx));
+  out.runoff = { paths: rpane ? rpane.querySelectorAll('path').length : -1,
+                 pane_z: rpane ? +rpane.style.zIndex : null,
+                 offered: offered,
+                 while_placing: calledWith('onRainGardenOffered').length,
+                 placed: calledWith('onStructurePlaced').length };
+  w.setMode('none');
+  w.setRunoff([]);
+  out.runoff.cleared = rpane ? rpane.querySelectorAll('path').length : -1;
+
   document.title = 'MEASURED ' + JSON.stringify(out);
 }
 run().catch(e => { document.title = 'MEASURED ' + JSON.stringify({ error: String(e) + ' ' + (e.stack || '') }); });

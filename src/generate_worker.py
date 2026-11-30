@@ -31,7 +31,8 @@ class GenerateWorker(QObject):
                  density: str = "balanced",
                  cover: Optional[float] = None,
                  setting: str = "", street_side: str = "", variant: int = 0,
-                 existing_features: Optional[list] = None):
+                 existing_features: Optional[list] = None,
+                 own_only: bool = False):
         super().__init__()
         self._site_config = site_config
         self._boundary = boundary
@@ -44,6 +45,7 @@ class GenerateWorker(QObject):
         self._setting, self._street_side = setting, street_side
         self._variant = variant
         self._existing_features = existing_features or []
+        self._own_only = own_only
 
     @pyqtSlot()
     def run(self):
@@ -58,7 +60,8 @@ class GenerateWorker(QObject):
                 density=self._density, cover=self._cover,
                 setting=self._setting, street_side=self._street_side,
                 variant=self._variant,
-                existing_features=self._existing_features)
+                existing_features=self._existing_features,
+                own_only=self._own_only)
             self.finished.emit(project)
         except PermaDesignError as exc:
             self.failed.emit(str(exc))

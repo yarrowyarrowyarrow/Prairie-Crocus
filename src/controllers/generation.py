@@ -136,12 +136,21 @@ class GenerationController:
         main = self._main
         existing_features = without_plan(
             main._project.get("features", []) or [], self._replacing)
+        own_only = False
         if answers.get("where") == "yard":
-            # Anywhere in the outline: the beds stop being the only ground.
+            # Anywhere in the outline: the beds stop being the only ground. A
+            # rain garden is still one, planted by its own rule (V3.83).
             existing_features = [f for f in existing_features
                                  if not _is_bed(f)]
+        else:
+            from src import yard_kinds
+            # The beds asked for, and every one a rain garden: plant only them.
+            own_only = (any(yard_kinds.own_planting_of(f)
+                            for f in existing_features)
+                        and not any(_is_bed(f) for f in existing_features))
         kw = {k: v for k, v in answers.items() if k != "where"}
-        self._start(existing_features=existing_features, **kw)
+        self._start(existing_features=existing_features, own_only=own_only,
+                    **kw)
 
     def try_another(self) -> None:
         """PY-6: the same answers, the next variant, replacing the plan just
@@ -185,7 +194,7 @@ class GenerationController:
     def _start(self, *, site_config, boundary, goals,
                budget=None, fauna_ids=None, match_site=True,
                density="balanced", cover=None, existing_features=None,
-               setting="", street_side="", variant=0):
+               setting="", street_side="", variant=0, own_only=False):
         from src.generate_worker import GenerateWorker
         main = self._main
         if hasattr(main, "_act_generate"):
@@ -205,7 +214,8 @@ class GenerationController:
                                 match_site=match_site, density=density,
                                 cover=cover, setting=setting,
                                 street_side=street_side, variant=variant,
-                                existing_features=existing_features)
+                                existing_features=existing_features,
+                                own_only=own_only)
         worker.moveToThread(thread)
 
         thread.started.connect(worker.run)
@@ -384,11 +394,13 @@ def _draw_on_map(map_widget, feature) -> None:
 
 def _is_bed(feature) -> bool:
     """A drawn bed, or since V3.71 a placed raised bed or rock garden: ground
-    the plan plants into (``src/yard_kinds.py``)."""
+    the plan plants into (``src/yard_kinds.py``). A rain garden is not one
+    here (V3.83): it is planted by a rule of its own, wherever the plan goes."""
     from src import yard_kinds
     props = feature.get("properties") or {}
     return (props.get("element_type") in ("custom_shape", "structure")
-            and yard_kinds.is_fill(feature))
+            and yard_kinds.is_fill(feature)
+            and not yard_kinds.own_planting_of(feature))
 
 
 def _iter_generated_structures(project):

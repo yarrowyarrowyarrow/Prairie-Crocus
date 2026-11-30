@@ -20,6 +20,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from src import plan_notes  # noqa: E402
 
+# WebEngine before any QApplication (V3.83): See it in 3D's test patches the
+# 3D window, which imports it, and alone this module made the application
+# first, so that test passed only after another module had imported it.
+try:
+    import PyQt6.QtWebEngineWidgets  # noqa: F401
+except ImportError:                                        # pragma: no cover
+    pass
+
 try:
     import shapely  # noqa: F401
     _HAVE_SHAPELY = True
@@ -318,6 +326,7 @@ class TheWidgets(unittest.TestCase):
         Advanced tools as they were."""
         from unittest import mock
         from src import advanced_tools_flow, plan_bar
+        import src.scene3d_window  # noqa: F401  (the patch below needs it)
 
         class Main:
             _generation = mock.Mock()

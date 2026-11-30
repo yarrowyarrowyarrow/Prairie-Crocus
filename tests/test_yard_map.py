@@ -168,6 +168,18 @@ class TheYardOnTheMap(unittest.TestCase):
         self.assertIn("Add a mulch ring", m["bare_menu"])
         self.assertEqual(m["sent"], [[5, "", False]])
 
+    def test_a_downspouts_water_is_drawn_and_its_rain_garden_offered(self):
+        """V3.83 (F281): the path and the circle drawn in a pane over the
+        plants' canvas; a click on the circle with no tool asks for the rain
+        garden, and with a tool chosen it is the tool's."""
+        r = self.m["runoff"]
+        self.assertGreaterEqual(r["paths"], 4)   # line, two drops, circle
+        self.assertGreater(r["pane_z"], 400)
+        self.assertEqual(r["offered"], ["k1"])
+        self.assertEqual(r["while_placing"], 0)
+        self.assertEqual(r["placed"], 1)
+        self.assertEqual(r["cleared"], 0)
+
 
 class TheTurnIsStored(unittest.TestCase):
     """The Python side of a turn and a move (no browser)."""
@@ -217,7 +229,6 @@ class TheTurnIsStored(unittest.TestCase):
         props = self._main()._project["features"][0]["properties"]
         props["bearing_deg"] = 90.0
         self.assertEqual(record(props, 0, 0)["bearing_deg"], 90.0)
-
 
 if __name__ == "__main__":
     unittest.main()

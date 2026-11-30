@@ -708,6 +708,10 @@ class PersistenceController:
         # The mulch rings (V3.76), which clearAll wiped too.
         from src import mulch_rings_flow
         mulch_rings_flow.send(m)
+        # Where the downspouts' water runs (V3.83), likewise.
+        if getattr(m, "_runoff_panel", None) is not None:
+            from src import runoff_flow
+            runoff_flow.redraw(m)
 
     # ── per-action handlers ──────────────────────────────────────────────────
 

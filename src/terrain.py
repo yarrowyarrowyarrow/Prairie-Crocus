@@ -939,6 +939,9 @@ _MS_CASES = {
 #: at 2 m; Open-Meteo's 30 m elevation is sampled every 15 m, which only
 #: interpolates it. Each widens to keep a view under ``_MAX_GRID_CELLS``.
 CONTOUR_GRID_M = 3.0
+#: What a grid read from the City's contours says it is (V3.83: read by
+#: ``site_heights`` too, which may not name the place itself).
+CONTOUR_GRID_SOURCE = "City of Edmonton — LiDAR contours"
 CONTOUR_REACH_M = 80.0
 LIDAR_GRID_M = 2.0
 COARSE_GRID_M = 15.0
@@ -1387,7 +1390,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
             if elev is not None:
                 used_res = contour_res
                 if not source:
-                    source = "City of Edmonton — LiDAR contours"
+                    source = CONTOUR_GRID_SOURCE
         # NRCan HRDEM 1 m LiDAR — Edmonton-parity relief for Regina/Saskatoon/
         # Battleford and anywhere NRCan has flown LiDAR. Fail-safe: returns None
         # (no coverage / no rasterio / offline) and we drop to Copernicus below.

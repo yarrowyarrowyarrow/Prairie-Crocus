@@ -1,0 +1,389 @@
+"""
+tests/test_runoff.py — where a downspout's water runs, and the rain garden
+offered on its way (V3.83, F281).
+
+The tester (V3.69) wanted "possible recommendations where to place things
+based on location of water (downspouts and rain gardens)". These hold the
+trace (steepest way down over the depression-filled ground, until it leaves
+the yard, pools, is caught or runs on), what it refuses to guess (ground too
+flat, heights too coarse), the roof a downspout drains, the spot (the setback
+from every building, inside the lot line, clear of what is there), the words,
+the heights' fallbacks, and the window's side: one click adds the rain garden
+as one undo step, and nothing is added unasked.
+"""
+
+import math
+import os
+import sys
+import unittest
+from contextlib import contextmanager
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from src import runoff as R  # noqa: E402
+from src import yard_kinds as Y  # noqa: E402
+
+LAT0, LNG0 = 53.5207, -113.5304
+KX = 111320 * math.cos(math.radians(LAT0))
+
+
+def pt(east, north):
+    return (LAT0 + north / 111320, LNG0 + east / KX)
+
+
+def ring_of(pts):
+    r = [[p[1], p[0]] for p in pts]
+    return r + [r[0]]
+
+
+def building(e0, n0, e1, n1):
+    props = Y.drawn_props("building")
+    props["element_type"] = "canopy_footprint"
+    return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [
+        ring_of([pt(e0, n0), pt(e1, n0), pt(e1, n1), pt(e0, n1)])]},
+        "properties": props}
+
+
+def downspout(east, north, facing):
+    lat, lng = pt(east, north)
+    return {"type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lng, lat]},
+            "properties": {"element_type": "structure",
+                           "struct_id": "downspout", "facing_deg": facing,
+                           "struct_def": {"id": "downspout", "on_wall": True}}}
+
+
+def grid(fn, west=-10, south=-10, size=40, res=1.0):
+    """A ``size`` m square grid at ``res`` whose height is ``fn(east, north)``."""
+    n = int(size / res) + 1
+    sw, ne = pt(west, south), pt(west + size, south + size)
+    g = [[fn(west + c * res, south + size - r * res) for c in range(n)]
+         for r in range(n)]
+    return {"grid": g, "rows": n, "cols": n,
+            "bbox": {"south": sw[0], "north": ne[0], "west": sw[1],
+                     "east": ne[1]}}
+
+
+#: A house 8 x 8 m with its east wall at 10 m, in a lot 25 x 20 m.
+HOUSE = building(2, 10, 10, 18)
+LOT = [pt(0, 0), pt(25, 0), pt(25, 20), pt(0, 20)]
+EAST_SLOPE = grid(lambda e, n: 100.0 - 0.02 * e - 0.005 * n)
+
+
+class TheDownspout(unittest.TestCase):
+    def test_its_water_lands_two_metres_out(self):
+        lat, lng = R.discharge_point(*pt(10.2, 12), {"facing_deg": 90})
+        self.assertAlmostEqual((lng - LNG0) * KX, 12.2, delta=0.01)
+        self.assertAlmostEqual((lat - LAT0) * 111320, 12.0, delta=0.01)
+        self.assertEqual(R.DISCHARGE_M, 2.0)
+
+    def test_off_a_wall_it_lands_where_it_stands(self):
+        self.assertEqual(R.discharge_point(1.0, 2.0, {}), (1.0, 2.0))
+
+    def test_the_roof_is_shared_among_the_downspouts_on_it(self):
+        one = [HOUSE, downspout(10.2, 12, 90)]
+        self.assertAlmostEqual(R.roof_share_m2(*pt(10.2, 12), one), 64.0,
+                               delta=0.5)
+        two = one + [downspout(1.8, 16, 270)]
+        self.assertAlmostEqual(R.roof_share_m2(*pt(10.2, 12), two), 32.0,
+                               delta=0.5)
+        self.assertIsNone(R.roof_share_m2(*pt(20, 2), one))
+
+    def test_the_garden_is_sized_by_the_roof(self):
+        self.assertAlmostEqual(R.garden_area_m2(64.0), 4.8)
+        self.assertEqual(R.garden_area_m2(None), R.DEFAULT_GARDEN_M2)
+        self.assertEqual(R.garden_area_m2(10.0), R.MIN_GARDEN_M2)
+        self.assertEqual(R.garden_area_m2(900.0), R.MAX_GARDEN_M2)
+
+
+class WhereItRuns(unittest.TestCase):
+    def follow(self, elev, extra=()):
+        feats = [HOUSE, downspout(10.2, 12, 90)] + list(extra)
+        (r,) = R.follow(feats, LOT, elev)
+        return r
+
+    def test_downhill_until_it_leaves_the_yard(self):
+        r = self.follow(EAST_SLOPE)
+        self.assertEqual(r.ends, R.LEAVES)
+        self.assertGreater(r.length_m, 10)
+        self.assertGreater(r.fall_m, R.MIN_FALL_M)
+        self.assertEqual(R._direction(r.path), "east")
+
+    def test_into_a_dip_it_pools(self):
+        def dip(e, n):
+            d = math.hypot(e - 18, n - 12)
+            return 100.0 - 0.02 * e + (0.0 if d > 2.5 else -0.3 + 0.12 * d)
+        r = self.follow(grid(dip))
+        self.assertEqual(r.ends, R.POOLS)
+
+    def test_a_rain_garden_on_its_way_catches_it(self):
+        ring = [[pt(17 + 1.5 * math.cos(t), 12 + 1.5 * math.sin(t))[1],
+                 pt(17 + 1.5 * math.cos(t), 12 + 1.5 * math.sin(t))[0]]
+                for t in (i / 24 * math.tau for i in range(24))]
+        garden = {"type": "Feature",
+                  "geometry": {"type": "Polygon",
+                               "coordinates": [ring + [ring[0]]]},
+                  "properties": Y.drawn_props("rain_garden")}
+        r = self.follow(EAST_SLOPE, [garden])
+        self.assertEqual((r.ends, r.caught_by), (R.CAUGHT, "rain garden"))
+        self.assertIsNone(r.spot)                  # nothing more to offer
+
+    def test_too_flat_to_tell_is_said_not_guessed(self):
+        r = self.follow(grid(lambda e, n: 100.0))
+        self.assertEqual(r.ends, R.FLAT)
+        self.assertEqual(r.path, [])
+        self.assertIn("too flat", " ".join(R.words(r)))
+
+    def test_with_no_fine_heights_it_says_so(self):
+        feats = [HOUSE, downspout(10.2, 12, 90)]
+        (r,) = R.follow(feats, LOT, None, "coarse")
+        self.assertEqual(r.ends, R.UNKNOWN)
+        self.assertIn("no heights fine enough", " ".join(R.words(r)))
+        (r,) = R.follow(feats, LOT, None, "unreachable")
+        self.assertIn("could not be fetched", " ".join(R.words(r)))
+        # Straight out from the downspout, and said so.
+        self.assertTrue(r.straight_out)
+        self.assertIn("extension", " ".join(R.words(r)))
+
+
+class WhereTheGardenGoes(unittest.TestCase):
+    def _gap(self, r, feats):
+        lat, lng, radius = r.spot
+        to_xy, _ = R._xy(lat, lng)
+        out = []
+        for f in feats:
+            if Y.is_building_footprint(f["properties"]):
+                xy = [to_xy(p[1], p[0]) for p in Y.footprint_ring(f)]
+                out.append(R._dist_to_ring(0, 0, xy) - radius)
+        return min(out)
+
+    def test_three_metres_from_every_building_and_inside_the_lot(self):
+        shed = building(16, 2, 19, 5)
+        feats = [HOUSE, shed, downspout(10.2, 12, 90)]
+        (r,) = R.follow(feats, LOT, EAST_SLOPE)
+        self.assertIsNotNone(r.spot)
+        self.assertGreaterEqual(self._gap(r, feats), R.SETBACK_M - 0.01)
+        lat, lng, radius = r.spot
+        to_xy, _ = R._xy(lat, lng)
+        lot = [to_xy(p[0], p[1]) for p in LOT] + [to_xy(*LOT[0])]
+        self.assertGreaterEqual(R._dist_to_ring(0, 0, lot) - radius,
+                                R.LOT_LINE_M - 0.01)
+        self.assertIn("would catch it", " ".join(R.words(r)))
+
+    def test_clear_of_a_path_and_of_plants(self):
+        from src.exclusion import is_clear, keepout_areas
+        path = {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [
+            ring_of([pt(14, 0), pt(15, 0), pt(15, 20), pt(14, 20)])]},
+            "properties": Y.drawn_props("path")}
+        feats = [HOUSE, path, downspout(10.2, 12, 90)]
+        (r,) = R.follow(feats, LOT, EAST_SLOPE)
+        self.assertIsNotNone(r.spot)                # past the path
+        self.assertTrue(is_clear(r.spot[0], r.spot[1],
+                                 keepout_areas({"features": [path]}),
+                                 extra_margin_m=r.spot[2] - 0.01))
+        east = (r.spot[1] - LNG0) * KX
+        self.assertGreater(east - r.spot[2], 15.0 - 0.01)
+
+    def test_a_smaller_one_where_the_size_asked_for_has_no_room(self):
+        def on(east):
+            lot = [pt(0, 0), pt(east, 0), pt(east, 20), pt(0, 20)]
+            (r,) = R.follow([HOUSE, downspout(10.2, 12, 90)], lot, EAST_SLOPE)
+            return r
+        r = on(16.3)                    # the guides' least, 5% of the roof
+        self.assertEqual((r.area_m2, r.small), (3.2, False))
+        r = on(15.9)                    # only the smallest: said so
+        self.assertEqual((r.area_m2, r.small), (R.MIN_GARDEN_M2, True))
+        self.assertIn("overflow in a heavy rain", " ".join(R.words(r)))
+        self.assertEqual(R.sizes_m2(64.0), [4.8, 3.2, 2.0])
+
+    def test_no_room_is_said(self):
+        tight = [pt(0, 0), pt(14, 0), pt(14, 20), pt(0, 20)]
+        (r,) = R.follow([HOUSE, downspout(10.2, 12, 90)], tight, EAST_SLOPE)
+        self.assertIsNone(r.spot)
+        self.assertTrue(r.no_room)
+        self.assertIn("no room", " ".join(R.words(r)))
+
+    def test_its_outline_is_the_size_offered(self):
+        ring = R.ring_for((LAT0, LNG0, 1.5))
+        self.assertAlmostEqual(Y.ring_area_m2(ring), math.pi * 2.25,
+                               delta=0.2)
+
+
+class TheWords(unittest.TestCase):
+    def test_the_roof_in_litres_and_the_guidance(self):
+        (r,) = R.follow([HOUSE, downspout(10.2, 12, 90)], LOT, EAST_SLOPE)
+        text = " ".join(R.words(r))
+        self.assertIn("64 m² of roof", text)
+        self.assertIn("1,600 litres", text)
+        self.assertIn("5 to 10% of the roof", text)
+        for words in ("3 m from a house", "2 m from the house",
+                      "neighbour", "buried lines"):
+            self.assertIn(words, R.GUIDANCE)
+
+    def test_no_word_a_homeowner_is_not_given(self):
+        from src import vocabulary
+        (r,) = R.follow([HOUSE, downspout(10.2, 12, 90)], LOT, EAST_SLOPE)
+        text = " ".join(R.words(r)) + " " + R.GUIDANCE
+        for word in tuple(vocabulary.NEVER) + tuple(vocabulary.ADVANCED_ONLY):
+            self.assertNotIn(f" {word} ", f" {text.lower()} ", word)
+
+
+class TheHeights(unittest.TestCase):
+    def test_the_box_round_the_yard(self):
+        from src import site_heights
+        b = site_heights.bbox_round([pt(0, 0), pt(10, 10)])
+        self.assertAlmostEqual((b["north"] - b["south"]) * 111320, 50, delta=1)
+
+    def test_the_coarse_model_is_never_read(self):
+        from src import site_heights, terrain
+        b = site_heights.bbox_round([pt(0, 0), pt(10, 10)])
+        with mock.patch.object(terrain, "fetch_openmeteo_grid") as om, \
+                mock.patch.object(terrain, "bbox_in_edmonton",
+                                  return_value=False), \
+                mock.patch("src.hrdem.fetch_hrdem_grid", return_value=None):
+            elev, why, res = site_heights.fine_grid(b)
+        om.assert_not_called()
+        self.assertEqual((elev, why, res), (None, "coarse", None))
+
+    def test_the_citys_contours_when_they_answer(self):
+        from src import site_heights, terrain
+        b = site_heights.bbox_round([pt(0, 0), pt(10, 10)])
+        lines = [{"elevation_m": 670.0 + 0.5 * i,
+                  "coords": [[b["south"] + i * (b["north"] - b["south"]) / 4,
+                              b["west"]],
+                             [b["south"] + i * (b["north"] - b["south"]) / 4,
+                              b["east"]]]} for i in range(5)]
+        with mock.patch.object(terrain, "bbox_in_edmonton",
+                               return_value=True), \
+                mock.patch.object(terrain, "fetch_edmonton_contours",
+                                  return_value=lines):
+            elev, source, res = site_heights.fine_grid(b)
+        self.assertIsNotNone(elev)
+        self.assertEqual(res, terrain.CONTOUR_GRID_M)
+        self.assertIn("Edmonton", source)
+
+    def test_a_failed_fetch_is_unreachable_and_not_kept(self):
+        from src import runoff_flow, site_heights, terrain
+        b = site_heights.bbox_round([pt(0, 0), pt(10, 10)])
+        runoff_flow._GRIDS.clear()
+        with mock.patch.object(terrain, "bbox_in_edmonton",
+                               return_value=True), \
+                mock.patch.object(terrain, "fetch_edmonton_contours",
+                                  return_value=None), \
+                mock.patch("src.hrdem.fetch_hrdem_grid", return_value=None):
+            got = runoff_flow.heights_for(b)
+        self.assertEqual(got[:2], (None, "unreachable"))
+        self.assertEqual(runoff_flow._GRIDS, {})
+
+
+try:
+    from PyQt6.QtWidgets import QApplication
+    _HAVE_QT = True
+except ImportError:                                        # pragma: no cover
+    _HAVE_QT = False
+
+
+class _Main:
+    def __init__(self, features):
+        self._project = {"features": list(features)}
+        self.checkpoints, self.rendered, self.status = [], 0, []
+        self.drawn = []
+        main = self
+
+        class _P:
+            @contextmanager
+            def checkpoint(self, label):
+                main.checkpoints.append(label)
+                yield
+
+            def render_project_to_map(self):
+                main.rendered += 1
+        self._persistence = _P()
+
+        class _Map:
+            def set_runoff(self, items):
+                main.drawn.append(items)
+        self.map_widget = _Map()
+
+    def _mark_modified(self):
+        pass
+
+    def statusBar(self):
+        main = self
+
+        class _B:
+            def showMessage(self, t, *_):
+                main.status.append(t)
+        return _B()
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TheWindowsSide(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._app = QApplication.instance() or QApplication(["sp-runoff"])
+
+    def _main(self):
+        from src import runoff_flow
+        feats = [HOUSE, downspout(10.2, 12, 90)]
+        main = _Main(feats)
+        results = R.follow(feats, LOT, EAST_SLOPE)
+        panel = runoff_flow.RunoffPanel(main)
+        self.addCleanup(panel.deleteLater)
+        main._runoff_panel = panel
+        runoff_flow._show(main, results)
+        return main, panel, results
+
+    def test_the_map_is_handed_every_downspout(self):
+        main, _panel, results = self._main()
+        (items,) = main.drawn
+        self.assertEqual(items[0]["key"], results[0].key)
+        self.assertIn("spot", items[0])
+
+    def test_one_click_adds_the_rain_garden_as_one_step(self):
+        main, panel, results = self._main()
+        (btn,) = panel.buttons.values()
+        btn.click()
+        self.assertEqual(main.checkpoints, ["add a rain garden"])
+        added = main._project["features"][-1]
+        self.assertEqual(Y.kind_of(added).key, "rain_garden")
+        self.assertEqual(Y.own_planting_of(added), Y.WET_AND_DRY)
+        self.assertAlmostEqual(added["properties"]["area_m2"],
+                               results[0].area_m2, delta=0.3)
+        self.assertEqual(main.rendered, 1)
+        self.assertIn("Rain garden added", main.status[-1])
+
+    def test_nothing_is_added_unasked(self):
+        main, _panel, _results = self._main()
+        self.assertEqual(len(main._project["features"]), 2)
+        from src import runoff_flow
+        self.assertFalse(runoff_flow.accept(main, "nowhere"))
+
+    def test_it_shows_under_the_downspout_and_rain_garden_rows(self):
+        from src import runoff_flow
+        from src.yard_palette import YardPalette
+        p = YardPalette()
+        self.addCleanup(p.deleteLater)
+        main, panel, _r = self._main()
+        p.set_water_extras(panel)
+        p.choose("downspout")
+        self.assertFalse(panel.isHidden())
+        p.choose("rain_garden")
+        self.assertFalse(panel.isHidden())
+        p.choose("bed")
+        self.assertTrue(panel.isHidden())
+        self.assertEqual(runoff_flow.facing_words({"facing_deg": 90}),
+                         "Downspout facing east")
+
+    def test_with_no_downspout_it_says_what_to_do(self):
+        from src import runoff_flow
+        main = _Main([])
+        panel = runoff_flow.RunoffPanel(main)
+        self.addCleanup(panel.deleteLater)
+        self.assertEqual(panel.buttons, {})
+
+
+if __name__ == "__main__":
+    unittest.main()

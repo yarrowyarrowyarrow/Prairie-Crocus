@@ -131,6 +131,12 @@ class YardPalette(QWidget):
         self._scan_box = QVBoxLayout()
         self._scan_box.setContentsMargins(0, 0, 0, 0)
         box.addLayout(self._scan_box)
+        # Under Downspout and Rain garden (V3.83, F281): where each
+        # downspout's water runs (``runoff_flow.RunoffPanel``).
+        self._water_extras = None
+        self._water_box = QVBoxLayout()
+        self._water_box.setContentsMargins(0, 0, 0, 0)
+        box.addLayout(self._water_box)
         self._detail.setVisible(False)
         root.addWidget(self._detail)
 
@@ -242,6 +248,18 @@ class YardPalette(QWidget):
         self._scan_box.addWidget(widget)
         widget.setVisible(self.row_key() == "scan")
 
+    def set_water_extras(self, widget) -> None:
+        """Hold where the downspouts' water runs (V3.83), shown under the
+        Downspout and Rain garden rows."""
+        self._water_extras = widget
+        self._water_box.addWidget(widget)
+        widget.setVisible(self._shows_water(self.kind()))
+
+    @staticmethod
+    def _shows_water(kind) -> bool:
+        return kind is not None and (kind.water == "downspouts"
+                                     or bool(kind.own_planting))
+
     def choose(self, key: str) -> bool:
         """Choose a kind or an action by its key (the Overview's buttons do),
         opening its group. Returns whether it is listed."""
@@ -272,6 +290,8 @@ class YardPalette(QWidget):
         self._tree_form = None
         if self._scan_extras is not None:
             self._scan_extras.setVisible(key == "scan")
+        if self._water_extras is not None:
+            self._water_extras.setVisible(self._shows_water(kind))
         self._detail.setVisible(bool(key))
         self._verb.setEnabled(bool(key))
         if key in yk.ACTIONS:

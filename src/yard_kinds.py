@@ -53,6 +53,9 @@ NONE = ""
 
 AREA, LINE, OBJECT = "area", "line", "object"
 WET, DRY = "wet", "dry"
+#: A kind's own planting rule (V3.83): plants that take standing water for a
+#: day after a storm and dry weeks after it (``src/rain_garden_planting.py``).
+WET_AND_DRY = "wet_and_dry"
 
 #: The words on the button that puts a kind on the map (V3.72).
 VERB_WORDS = {AREA: "Draw on the map", LINE: "Draw on the map",
@@ -87,6 +90,11 @@ class Kind:
     planting: str = NONE             # FILL | KEEP_OUT | NONE
     ground: str = ""                 # WET | DRY: what the planner should
                                      # read it as (F281 acts on it)
+    # Planted by a rule of its own, not by the plan's main pass (V3.83,
+    # F281): a rain garden is ground the plan plants, with what takes wet
+    # feet and dry spells (``src/rain_garden_planting.py``). The main pass
+    # and its follow-ups keep out of it (``src/exclusion.py``).
+    own_planting: str = ""
     habitat: bool = False            # a habitat structure, for the score
     points: int = 0                  # what it is worth to the score (V3.79)
     care: tuple = ()                 # its yearly job: (month, words) (V3.79)
@@ -292,13 +300,15 @@ KINDS: tuple = (
                "or dug in it.",
          colours=_zone_colours("existing_remnant"),
          legacy_shape=_zone("existing_remnant")),
-    # A rain garden is kept out of until F281 can plant it with what takes wet
-    # feet: the planner's cells carry no moisture, and ordinary plants in a
-    # rain garden's floor would be worse than none (the V3.71 plan).
+    # A rain garden is planted ground since V3.83 (F281), with what takes wet
+    # feet and dry spells: the plants that need standing water in its floor
+    # would die in its dry weeks, and a dry-ground plant would drown. Kept out
+    # of until then: ordinary plants in its floor are worse than none.
     Kind("rain_garden", "Rain garden", AREA, struct_ids=("rain_garden",),
-         planting=KEEP_OUT, ground=WET, habitat=True, look="rain_garden",
-         drawn_twin="rain_garden",
-         about="A shallow dip that takes the rain off a roof or a path.",
+         planting=FILL, own_planting=WET_AND_DRY, ground=WET, habitat=True,
+         look="rain_garden", drawn_twin="rain_garden",
+         about="A shallow dip that takes the rain off a roof or a path. Plan "
+               "My Yard plants it with what takes a soaking and dry spells.",
          colours=("#4db6ac", "#00796b", 0.30, ""), legacy_shape="Custom",
          points=2),
     # For wildlife, drawn flat (F256, V3.79, the owner's word): two features
@@ -371,7 +381,8 @@ KINDS: tuple = (
     Kind("downspout", "Downspout", OBJECT, struct_ids=("downspout",),
          water="downspouts",
          about="Where the roof's water comes down a wall, onto a splash "
-               "block."),
+               "block. Placed on the house, it shows where that water runs "
+               "and where a rain garden would catch it."),
     Kind("spigot", "Spigot", OBJECT, struct_ids=("spigot",), water="spigots",
          about="An outdoor tap for city water, on a building's wall. With "
                "Advanced tools on, Design › Water says how far a hose "
@@ -637,6 +648,13 @@ def is_keep_out(feature: dict) -> bool:
     """Ground Plan My Yard keeps out of."""
     k = kind_of(feature)
     return k is not None and k.planting == KEEP_OUT
+
+
+def own_planting_of(feature: dict) -> str:
+    """The rule a kind is planted by instead of the plan's main pass (V3.83:
+    :data:`WET_AND_DRY` for a rain garden), or ``""``."""
+    k = kind_of(feature)
+    return k.own_planting if k is not None else ""
 
 
 # ── where it is ─────────────────────────────────────────────────────────────

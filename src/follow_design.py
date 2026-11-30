@@ -52,6 +52,10 @@ def request_sync(main) -> None:
     if getattr(main, "map_widget", None) is not None:
         from src import mulch_rings_flow
         mulch_rings_flow.request(main)
+    # Where the downspouts' water runs (V3.83), once the edits pause.
+    if getattr(main, "_runoff_panel", None) is not None:
+        from src import runoff_flow
+        runoff_flow.request(main)
     # Design › Overview, while it is on screen (V3.27, OV-2).
     live = getattr(main, "_overview_live", None)
     if live is not None:

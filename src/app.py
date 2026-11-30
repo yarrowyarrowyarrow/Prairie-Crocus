@@ -801,6 +801,8 @@ class MainWindow(QMainWindow):
             lambda payload: yard_pattern_flow.on_placed(self, payload))
         self.yard_palette.fill_requested.connect(
             lambda spec: yard_pattern_flow.arm_fill(self, spec))
+        from src import runoff_flow                     # V3.83, F281
+        runoff_flow.install(self, b)
         b.structure_turned.connect(                     # V3.72: an object turned
             lambda *a: tree_edit_flow.on_structure_turned(self, *a))
         b.hedgerow_complete.connect(self._on_hedgerow_complete)

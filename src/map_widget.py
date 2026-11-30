@@ -142,6 +142,7 @@ class MapBridge(QObject):
     existing_feature_foliage = pyqtSignal(str, str, float, float, str)
     existing_tree_details = pyqtSignal(str, str, float, float)   # V3.81
     yard_pattern_placed = pyqtSignal(str)        # V3.82: a row of yard things
+    rain_garden_offered = pyqtSignal(str)        # V3.83: a downspout's key
         # markerId, structId, lat, lng, foliage ("evergreen"|"deciduous")
     # An object turned on the map (V3.72): its new bearing. A move rides
     # existing_feature_moved, as an existing tree's does.
@@ -412,6 +413,10 @@ class MapBridge(QObject):
     @pyqtSlot(str)
     def onYardPatternPlaced(self, payload_json: str):
         self.yard_pattern_placed.emit(payload_json)
+
+    @pyqtSlot(str)
+    def onRainGardenOffered(self, key: str):
+        self.rain_garden_offered.emit(key)
 
     # ── Hedgerow slots ────────────────────────────────────────────────────────
 
@@ -902,6 +907,10 @@ class MapWidget(QWebEngineView):
     def set_mulch_rings(self, rings: list):
         """Draw the mulch rings (V3.76, ``src/mulch_rings.py``)."""
         self.run_js(map_js.set_mulch_rings(rings))
+
+    def set_runoff(self, items: list):
+        """Draw where the downspouts' water runs (V3.83, ``src/runoff.py``)."""
+        self.run_js(map_js.set_runoff(items))
 
     # ── Shape helpers ─────────────────────────────────────────────────────────
 

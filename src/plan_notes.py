@@ -48,6 +48,9 @@ COULD_NOT = {
     "rust_kept": "Your {names} are in one yard: junipers carry a rust that "
                  "spots saskatoon and hawthorn berries, and its spores travel "
                  "far.",
+    # F281 (V3.83).
+    "rain_garden_bare": "Nothing that grows here suits the rain garden, so "
+                        "it was left for you to plant.",
 }
 
 #: Codes whose note is a line of what the plan did (V3.52, F264), in the
@@ -57,6 +60,9 @@ DID = {
                   "chose plants that take shade: {names}.",
     "rust_swap": "It planted {names} instead of {old}: junipers carry a rust "
                  "that spots saskatoon and hawthorn berries.",
+    "rain_garden_planted": "It planted the rain garden with {names}: they "
+                           "take a soaking after a storm and dry weeks after "
+                           "it.",
 }
 
 #: Codes that stay in the advanced Design notes, with why.

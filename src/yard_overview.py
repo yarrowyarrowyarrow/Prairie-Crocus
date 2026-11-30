@@ -351,10 +351,9 @@ def _fillers(project: dict, get_plant, place: str) -> list:
                 or (row.get("plant_type") == "wildflower"
                     and tall <= FILLER_MAX_HEIGHT_M)):
             own.append(row)
-    # The widest of them, as Plan My Yard's own fill chooses (V3.29's
-    # MIN_SPREAD_M): until V3.54 this took the two most numerous whatever
-    # their size, and on the example's lot that was a strawberry and a violet,
-    # 20 cm across at 60 cm apart, so a bare bed filled came back to 59%.
+    # The widest of them, as Plan My Yard's own fill chooses (V3.29): until
+    # V3.54 the two most numerous whatever their size, on the example's lot a
+    # strawberry and a violet 60 cm apart, so a filled bed came back to 59%.
     from src.plan_cover import MIN_SPREAD_M
     wide = [r for r in own if canopy_m(r) >= MIN_SPREAD_M]
     if len(wide) >= 2:
@@ -390,8 +389,10 @@ def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
     spacing = fill_spacing(fillers, FILL_SPACING_M)
     points = fill_points(project, spacing, get_plant=get_plant)
     fillers = fillers if points else []
-    records = ([(int(fillers[i % len(fillers)]["id"]), lat, lng)
-                for i, (lat, lng) in enumerate(points)] if fillers else [])
+    from src.rain_garden_planting import fill_records   # its own rule, V3.83
+    records = fill_records(project, [(int(fillers[i % len(fillers)]["id"]),
+                           la, ln) for i, (la, ln) in enumerate(points)]
+                           if fillers else [], get_plant, place)
     cost = estimate_cost([(pid, 1) for pid, _la, _ln in records],
                          get_plant=get_plant)
     return {"bare_m2": float(bare.area) if bare is not None else 0.0,

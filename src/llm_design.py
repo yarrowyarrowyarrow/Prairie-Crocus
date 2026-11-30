@@ -1274,6 +1274,10 @@ def generate_design(prompt: str, *, site_config: Optional[dict] = None,
     scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
                                 _soil_ph(site_config))
     ponds = _plant_the_ponds(project, existing_features, scoped, center)
+    from src import plan_cover
+    _plant_rain_gardens(project, existing_features, scoped(**goal_filters),
+                        lambda: scoped(**_native_default(site_filters)),
+                        plan_cover.target_for(density))
     ground = _open_ground(project, boundary, center, keepout, fills,
                           cell_env_map)
     for msg in apply_repairs(project, scoped, ground.spot_for):
@@ -1285,7 +1289,8 @@ def generate_design(prompt: str, *, site_config: Optional[dict] = None,
     _apply_fauna_feedback(project, fauna_ids, scoped, center, boundary,
                           spot=ground.spot_for, pond=ponds)
     _note_shade(project, _fit_to_shade(project, existing_features,
-                                       lambda: scoped(**goal_filters)))
+                                       lambda: scoped(**goal_filters),
+                                       _with_rain_gardens(existing_features)))
     _record_budget_note(project, project.placed_plants, budget, budget_dropped)
     _note_vines_without_support(project, existing_features)
     _note_hard_to_find(project)
@@ -3393,6 +3398,41 @@ def _plant_the_ponds(project, existing_features, scoped, center):
     return _pond_seats(project, existing_features)
 
 
+def _plant_rain_gardens(project, existing_features, pool, wider, target,
+                        variant: int = 0) -> None:
+    """F281 (V3.83): plant every rain garden, drawn or placed, with what takes
+    a soaking and dry weeks (:mod:`src.rain_garden_planting`), from ``pool``
+    (the plan's own ranked list) and then ``wider()`` (the site's natives,
+    when a goal's filter left too few wet-ground plants). The main pass keeps
+    out of a rain garden, so this is the only step that plants one."""
+    from src import rain_garden_planting
+    if not rain_garden_planting.gardens(
+            list(project.as_dict().get("features") or [])
+            + list(existing_features or [])):
+        return
+    rows = list(pool or [])
+    try:
+        seen = {r.get("id") for r in rows}
+        rows += [r for r in (wider() or []) if r.get("id") not in seen]
+    except Exception:  # noqa: BLE001 — the plan's own pool is enough
+        pass
+    try:
+        notes = rain_garden_planting.plant(project, existing_features, rows,
+                                           target, variant=variant)
+    except Exception:  # noqa: BLE001 — never let it break a design
+        return
+    for code, fields in notes:
+        _add_warning(project, rain_garden_planting.words(code, fields), code,
+                     **fields)
+
+
+def _with_rain_gardens(existing_features, refuse=None):
+    """``refuse`` that also keeps a dry-ground plant out of a rain garden, for
+    the steps that trade plants where they stand (V3.83)."""
+    from src import rain_garden_planting
+    return rain_garden_planting.refuser(existing_features, refuse)
+
+
 def _water_only_note(animal: str, supporters: list) -> str:
     """The design note for a chosen animal whose every recorded plant grows in
     standing water, which the follow-up steps never add (F183, V2.91)."""
@@ -3592,8 +3632,12 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                             cover: Optional[float] = None,
                             variant: int = 0,
                             setting: str = "",
-                            street_side: str = ""):
+                            street_side: str = "",
+                            own_only: bool = False):
     """Generate a :class:`~src.permadesign_api.Project` WITHOUT an LLM.
+
+    ``own_only`` (V3.83): the person asked for the beds and every bed is one
+    planted by a rule of its own (a rain garden), so only those are planted.
 
     ``variant`` is *Try another* (V3.29, PY-6, :mod:`src.plan_variant`): 0 is
     the plan this always made; another number is a different plan of the same
@@ -3695,6 +3739,12 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
             if pl["id"] not in seen:
                 seen.add(pl["id"]); chosen.append(pl)
         plants = chosen
+
+    if own_only:
+        return _plan_rain_gardens_only(name, site_config, boundary,
+                                       existing_features, plants, site_filters,
+                                       area_m2, center, density, cover,
+                                       variant)
 
     # (plant_id, qty, layout) with a habit-based default layout; the offline
     # path has no LLM to choose a pattern. Which kinds is decided below, by
@@ -3798,6 +3848,11 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     for msg in seat_water(project, water, pond_comms,
                           _pond_seats(project, existing_features)):
         _add_warning(project, msg, _water_code(msg))
+    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
+                                _soil_ph(site_config))
+    _plant_rain_gardens(project, existing_features, plants,
+                        lambda: scoped(**_native_default(site_filters)),
+                        target_cover, variant)
 
     if setting == "back":
         _seat_structures(project, BACK_YARD_STRUCTURES, boundary, keepout,
@@ -3807,8 +3862,6 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # The deterministic critic runs offline too (V1.62): score the placed
     # design and mend the most impactful gaps straight from the catalogue.
     from src.design_critic import apply_repairs
-    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
-                                _soil_ph(site_config))
     ponds = _plant_the_ponds(project, existing_features, scoped, center)
     ground = _open_ground(project, boundary, center, keepout, fills,
                           cell_env_map)
@@ -3824,6 +3877,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     if setting == "front":
         refuse = _street_band(project, boundary, site_config, street_side,
                               plants, keepout, fills)
+    refuse = _with_rain_gardens(existing_features, refuse)
     _fill_to_cover(project, existing_features, ground, plants, density, cover,
                    budget, refuse, grass_share=grass_share)
     _note_shade(project, _fit_to_shade(project, existing_features, plants,
@@ -3832,6 +3886,28 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                                          refuse))
     _record_budget_note(project, project.placed_plants, budget, budget_dropped)
     _note_vines_without_support(project, existing_features)
+    _note_hard_to_find(project)
+    return project
+
+
+def _plan_rain_gardens_only(name, site_config, boundary, existing_features,
+                            plants, site_filters, area_m2, center, density,
+                            cover, variant):
+    """The plan when the only beds asked for are rain gardens (V3.83): each
+    planted by its own rule, fitted to the shade, nothing else added."""
+    from src.permadesign_api import Project, query_plants
+    from src import plan_cover
+    project = Project.create(name, site_config=site_config, boundary=boundary)
+    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
+                                _soil_ph(site_config))
+    _plant_rain_gardens(project, existing_features, plants,
+                        lambda: scoped(**_native_default(site_filters)),
+                        plan_cover.target_for(density, cover), variant)
+    if not project.placed_plants:
+        raise LLMError("nothing that grows here suits the rain garden")
+    _note_shade(project, _fit_to_shade(
+        project, existing_features, plants,
+        _with_rain_gardens(existing_features)))
     _note_hard_to_find(project)
     return project
 

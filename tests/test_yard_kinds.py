@@ -148,8 +148,10 @@ class TheReadersAskTheTable(unittest.TestCase):
         """V3.71's change: a shed, a fire pit and the other objects join the
         water structures and the brush pile."""
         from src.exclusion import EXCLUDING_STRUCTURE_IDS
+        # A rain garden is planted by its own rule since V3.83 (F281), so the
+        # main pass keeps out of it too.
         self.assertEqual(EXCLUDING_STRUCTURE_IDS, frozenset(
-            Y.struct_ids(planting=Y.KEEP_OUT)))
+            Y.struct_ids(planting=Y.KEEP_OUT)) | {"rain_garden"})
         for sid in ("shed", "fire_pit", "compost_bin", "bee_hotel",
                     "native_lawn_patch", "pond", "brush_pile"):
             self.assertIn(sid, EXCLUDING_STRUCTURE_IDS, sid)

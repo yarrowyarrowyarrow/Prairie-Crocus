@@ -437,6 +437,7 @@ class TestStructuralCeilings(unittest.TestCase):
         # V3.82 (F290): several yard things at once, its own chunk on
         # arrival; the layout is pure and node-tested (test_yard_patterns).
         (_HTML / "map" / "05f-yardpatterns.js", 250),  # 172 now
+        (_HTML / "map" / "05g-runoff.js", 150),       # 81 now (V3.83)
         # V2.13: + water flow & accumulation overlay (raster + arrow lattice).
         (_HTML / "map" / "06-overlays.js", 1560),      # 1290 now (V3.78)
         # V3.78 (F289): where the contour heights are written, opted in on

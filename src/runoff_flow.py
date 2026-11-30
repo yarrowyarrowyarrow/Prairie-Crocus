@@ -1,0 +1,248 @@
+"""
+runoff_flow.py — the window's side of where a downspout's water runs (V3.83,
+F281).
+
+``src/runoff.py`` follows the water and finds a rain garden's spot;
+``src/site_heights.py`` reads the ground's heights. This puts them in the
+window: once the edits pause, off the window's thread, every downspout's path
+is worked out again (the heights read once a yard and kept), drawn on the map
+(``html/map/05g-runoff.js``: a dashed blue line, and a dashed circle where a
+rain garden would catch it), and said under the Yard tab's Downspout and Rain
+garden rows, each with *Add the rain garden*. A click on the circle does the
+same. Adding it is one undo step; nothing is added unasked.
+"""
+
+from __future__ import annotations
+
+import math
+import uuid
+
+from PyQt6.QtCore import QObject, QThread, QTimer, pyqtSignal, pyqtSlot
+from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+
+from src import runoff, yard_kinds
+
+#: How long after an edit the water is followed again, ms.
+DELAY_MS = 800
+#: The heights read, by the box they cover: ``(elev, why, source)``. A box
+#: whose fetch failed is not kept, so it is asked again.
+_GRIDS: dict = {}
+_DIRS = runoff._DIRS
+
+
+def _box_key(bbox: dict) -> tuple:
+    """The box snapped outward to 0.0002° (about 20 m), so a downspout moved
+    a little reads the same heights."""
+    q = 0.0002
+    return (math.floor(bbox["south"] / q), math.ceil(bbox["north"] / q),
+            math.floor(bbox["west"] / q), math.ceil(bbox["east"] / q))
+
+
+def _box(key: tuple) -> dict:
+    q = 0.0002
+    return {"south": key[0] * q, "north": key[1] * q,
+            "west": key[2] * q, "east": key[3] * q}
+
+
+def heights_for(bbox: dict) -> tuple:
+    """``(elev, why, source)`` for ``bbox``, read once (network-bound)."""
+    from src import site_heights
+    key = _box_key(bbox)
+    if key in _GRIDS:
+        return _GRIDS[key]
+    elev, said, _res = site_heights.fine_grid(_box(key))
+    got = (elev, "", said) if elev is not None else (None, said, "")
+    if elev is not None or said == "coarse":
+        _GRIDS[key] = got
+    return got
+
+
+class _Worker(QObject):
+    done = pyqtSignal(object)
+
+    def __init__(self, features, boundary):
+        super().__init__()
+        self._features, self._boundary = features, boundary
+
+    @pyqtSlot()
+    def run(self):
+        from src.qt_safety import emit_if_alive
+        from src import site_heights
+        try:
+            pts = [(la, ln) for _k, la, ln, _p in
+                   runoff.downspouts(self._features)] + list(
+                       self._boundary or [])
+            bbox = site_heights.bbox_round(pts)
+            elev, why, _source = heights_for(bbox) if bbox else (
+                None, "coarse", "")
+            out = runoff.follow(self._features, self._boundary, elev, why)
+        except Exception:                                  # noqa: BLE001
+            out = []
+        emit_if_alive(self, "done", out)
+
+
+def request(main) -> None:
+    """Follow the water again once the edits pause."""
+    timer = getattr(main, "_runoff_timer", None)
+    if timer is None:
+        timer = QTimer(main)
+        timer.setSingleShot(True)
+        timer.setInterval(DELAY_MS)
+        timer.timeout.connect(lambda: _start(main))
+        main._runoff_timer = timer
+    timer.start()
+
+
+def _start(main) -> None:
+    """From a timer, so nothing may escape."""
+    try:
+        features = list(main._project.get("features") or [])
+        if not runoff.downspouts(features):
+            _show(main, [])
+            return
+        if getattr(main, "_runoff_job", None) is not None:
+            main._runoff_again = True           # once this one is back
+            return
+        boundary = main._map_events._project_boundary_latlng()
+        worker = _Worker(features, boundary)
+        thread = QThread(main)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.done.connect(lambda out: _arrived(main, out))
+        worker.done.connect(thread.quit)
+        thread.finished.connect(thread.deleteLater)
+        main._runoff_job = (worker, thread)
+        thread.start()
+    except Exception:                                      # noqa: BLE001
+        main._runoff_job = None
+
+
+def _arrived(main, out) -> None:
+    main._runoff_job = None
+    _show(main, out)
+    if getattr(main, "_runoff_again", False):
+        main._runoff_again = False
+        request(main)
+
+
+def _show(main, results: list) -> None:
+    main._runoff = list(results or [])
+    redraw(main)
+    panel = getattr(main, "_runoff_panel", None)
+    if panel is not None:
+        panel.show_results(main._runoff)
+
+
+def redraw(main) -> None:
+    """Hand the map every downspout's water (after every full redraw too,
+    which clears it). Never raises."""
+    try:
+        main.map_widget.set_runoff(
+            [r.as_map() for r in getattr(main, "_runoff", []) or []])
+    except Exception:                                      # noqa: BLE001
+        pass
+
+
+def facing_words(props: dict) -> str:
+    """"Downspout facing east"."""
+    facing = props.get("facing_deg")
+    if facing is None:
+        return "Downspout"
+    return f"Downspout facing {_DIRS[int((float(facing) + 22.5) // 45) % 8]}"
+
+
+def accept(main, key: str) -> bool:
+    """Add the rain garden offered for the downspout ``key``: one undo step.
+    Returns whether one was added."""
+    r = runoff.find(getattr(main, "_runoff", None), key)
+    if r is None or r.spot is None:
+        return False
+    ring = runoff.ring_for(r.spot)
+    # The kind planted with what takes a soaking and dry spells: a rain garden.
+    kind = next(k.key for k in yard_kinds.KINDS
+                if k.own_planting == yard_kinds.WET_AND_DRY)
+    props = yard_kinds.drawn_props(kind)
+    props.update({"shape_id": f"shape_{uuid.uuid4().hex[:12]}",
+                  "label": "",
+                  "area_m2": round(yard_kinds.ring_area_m2(ring), 1)})
+    feature = {"type": "Feature",
+               "geometry": {"type": "Polygon", "coordinates": [ring]},
+               "properties": props}
+    with main._persistence.checkpoint("add a rain garden"):
+        main._project.setdefault("features", []).append(feature)
+        main._mark_modified()
+    main._persistence.render_project_to_map()
+    main.statusBar().showMessage(
+        f"Rain garden added, {props['area_m2']:.0f} m²: Plan My Yard plants "
+        "it with what takes a soaking and dry spells.", 6000)
+    return True
+
+
+class RunoffPanel(QWidget):
+    """Under the Yard tab's Downspout and Rain garden rows: each downspout's
+    water in words, with *Add the rain garden* where one would catch it."""
+
+    def __init__(self, main, parent=None):
+        super().__init__(parent)
+        self._main = main
+        self._col = QVBoxLayout(self)
+        self._col.setContentsMargins(0, 4, 0, 0)
+        self._col.setSpacing(4)
+        self.buttons: dict = {}
+        self.show_results([])
+
+    def _clear(self) -> None:
+        while self._col.count():
+            w = self._col.takeAt(0).widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+        self.buttons = {}
+
+    @staticmethod
+    def _label(text: str, style: str = "color: #cfd8dc; font-size: 12px;"):
+        lab = QLabel(text)
+        lab.setWordWrap(True)
+        lab.setStyleSheet(style)
+        return lab
+
+    def show_results(self, results: list) -> None:
+        self._clear()
+        props = {k: p for k, _la, _ln, p in runoff.downspouts(
+            (self._main._project or {}).get("features"))}
+        if not results:
+            self._col.addWidget(self._label(
+                "Place a downspout on the house's wall and this says where "
+                "its water runs, and where a rain garden would catch it."))
+            return
+        for r in results:
+            self._col.addWidget(self._label(
+                facing_words(props.get(r.key) or {}),
+                "color: #a5d6a7; font-weight: bold; font-size: 12px;"))
+            self._col.addWidget(self._label(" ".join(runoff.words(r))))
+            if r.spot is not None:
+                btn = QPushButton("Add the rain garden")
+                btn.setAccessibleName(
+                    f"Add the rain garden for the "
+                    f"{facing_words(props.get(r.key) or {}).lower()}")
+                btn.clicked.connect(lambda _c=False, k=r.key: accept(
+                    self._main, k))
+                self._col.addWidget(btn)
+                self.buttons[r.key] = btn
+        if any(r.spot is not None for r in results):
+            self._col.addWidget(self._label(
+                runoff.GUIDANCE, "color: #90a4ae; font-size: 12px;"))
+
+
+def install(main, bridge=None) -> RunoffPanel:
+    """The panel under the Yard tab's water rows, and a click on the map's
+    dashed circle (``bridge``'s ``rain_garden_offered``)."""
+    panel = RunoffPanel(main)
+    main._runoff_panel = panel
+    main._runoff = []
+    palette = getattr(main, "yard_palette", None)
+    if palette is not None and hasattr(palette, "set_water_extras"):
+        palette.set_water_extras(panel)
+    if bridge is not None:
+        bridge.rain_garden_offered.connect(lambda key: accept(main, key))
+    return panel

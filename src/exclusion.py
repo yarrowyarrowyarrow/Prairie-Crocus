@@ -42,8 +42,11 @@ _M_PER_DEG = 111320.0
 # whose kind Plan My Yard keeps out of (``src/yard_kinds.py``), at the footprint
 # the map draws for it. Until then only the water structures and a brush pile
 # were (V3.29), and a plan put plants inside a shed or a fire pit.
+#: A rain garden is planted by a rule of its own since V3.83 (F281,
+#: ``src/rain_garden_planting.py``), so the main pass keeps out of it too.
 EXCLUDING_STRUCTURE_IDS = frozenset(
-    yard_kinds.struct_ids(planting=yard_kinds.KEEP_OUT))
+    yard_kinds.struct_ids(planting=yard_kinds.KEEP_OUT)
+    + yard_kinds.struct_ids(own_planting=True))
 
 #: A structure feature's id, wherever it was stored.
 _struct_id_of = yard_kinds.struct_id_of
@@ -66,10 +69,26 @@ def fill_regions(project_dict: dict) -> list:
     for f in (project_dict or {}).get("features", []) or []:
         props = f.get("properties", {}) or {}
         if (props.get("element_type") in _AREA_TYPES + ("structure",)
-                and yard_kinds.is_fill(f)):
+                and yard_kinds.is_fill(f)
+                and not yard_kinds.own_planting_of(f)):
             ring = yard_kinds.footprint_ring(f)
             if ring and len(ring) >= 3:
                 out.append(ring)
+    return out
+
+
+def own_planted(project_dict: dict) -> list:
+    """``(ring, rule, feature)`` for each area planted by a rule of its own
+    (V3.83, F281: a rain garden, drawn or placed): ground the plan plants, but
+    not with its main pass, which keeps out of it (:func:`keepout_areas`)."""
+    out: list = []
+    for f in (project_dict or {}).get("features", []) or []:
+        props = f.get("properties", {}) or {}
+        rule = yard_kinds.own_planting_of(f)
+        if rule and props.get("element_type") in _AREA_TYPES + ("structure",):
+            ring = yard_kinds.footprint_ring(f)
+            if ring and len(ring) >= 3:
+                out.append((ring, rule, f))
     return out
 
 
@@ -170,7 +189,9 @@ def _keepout_items(project_dict: dict):
         # Drawn "existing remnant" / hardscape areas, and since V3.72 a swale
         # drawn as a line (its strip) → keep planting out. A building's
         # outline is kept out of below, by its stored radius.
-        if (et in _AREA_TYPES + ("hedgerow",) and yard_kinds.is_keep_out(f)
+        if (et in _AREA_TYPES + ("hedgerow",)
+                and (yard_kinds.is_keep_out(f)
+                     or yard_kinds.own_planting_of(f))
                 and not yard_kinds.is_building_footprint(props)):
             for ring in yard_kinds.footprint_rings(f):
                 c = ring_centroid(ring)
