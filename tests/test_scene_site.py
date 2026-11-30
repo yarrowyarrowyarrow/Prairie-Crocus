@@ -112,7 +112,9 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
         from src import yard_kinds as Y
         from src.lawn_zones import ZONE_TYPES
         areas = [k for k in Y.KINDS if k.verb == Y.AREA]
-        self.assertGreaterEqual(len(areas), 17)
+        # 17 until V3.82, when the four lawn conversion stages were retired
+        # into a bed (F292).
+        self.assertGreaterEqual(len(areas), 15)
         for k in areas:
             if k.key == "building":
                 continue
@@ -135,8 +137,9 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
         for name in BED_SHAPES:
             self.assertNotIn(S.surface_kind(name), hard, name)
         self.assertEqual(S.surface_kind("Lawn Area"), "lawn")
-        self.assertEqual(S.surface_kind("Lawn — to convert"), "lawn",
-                         "it is lawn today, whatever is planned for it")
+        # V3.82 (F292): the retired zone is read as the bed it becomes.
+        self.assertEqual(S.surface_kind("Lawn — to convert"),
+                         S.surface_kind("Garden Bed"))
         self.assertNotEqual(S.surface_kind("Garden Bed"), "lawn")
         self.assertTrue(set(NOT_PLANTED) <= set(S.SURFACE_KINDS))
 

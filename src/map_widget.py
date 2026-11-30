@@ -141,6 +141,7 @@ class MapBridge(QObject):
         # markerId, structId, lat, lng, newDiameterM
     existing_feature_foliage = pyqtSignal(str, str, float, float, str)
     existing_tree_details = pyqtSignal(str, str, float, float)   # V3.81
+    yard_pattern_placed = pyqtSignal(str)        # V3.82: a row of yard things
         # markerId, structId, lat, lng, foliage ("evergreen"|"deciduous")
     # An object turned on the map (V3.72): its new bearing. A move rides
     # existing_feature_moved, as an existing tree's does.
@@ -407,6 +408,10 @@ class MapBridge(QObject):
     def onExistingTreeDetails(self, marker_id: str, struct_id: str,
                               lat: float, lng: float):
         self.existing_tree_details.emit(marker_id, struct_id, lat, lng)
+
+    @pyqtSlot(str)
+    def onYardPatternPlaced(self, payload_json: str):
+        self.yard_pattern_placed.emit(payload_json)
 
     # ── Hedgerow slots ────────────────────────────────────────────────────────
 

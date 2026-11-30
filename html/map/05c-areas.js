@@ -41,7 +41,10 @@
 
     // The ghost under the cursor while placing (01-core.js's mouse move).
     function updateAreaGhost(latlng) {
-      if (!_placingArea()) { _dropAreaGhost(); return; }
+      // A row, a grid or a circle of them is being laid out (05f, V3.82).
+      if (updateYardPattern(latlng) || !_placingArea()) {
+        _dropAreaGhost(); return;
+      }
       var pts = areaOutline(currentShape, latlng.lat, latlng.lng, _areaBearing);
       var colour = currentShape.stroke_color || '#2e7d32';
       if (_areaGhost) _areaGhost.setLatLngs(pts);
@@ -56,6 +59,7 @@
     // Returns whether it did.
     function placeAreaAt(lat, lng) {
       if (!_placingArea()) return false;
+      if (yardPatternClick(lat, lng)) return true;            // 05f, V3.82
       _dropAreaGhost();
       shapePoints = areaOutline(currentShape, lat, lng, _areaBearing);
       finishShape();

@@ -142,7 +142,7 @@ def frontage_is_assumed(project: Optional[dict] = None) -> bool:
 def _cue_mown_edge(project: dict) -> Cue:
     """A mown or deliberately managed strip. The single strongest cue there is:
     it is what tells a passer-by the meadow behind it is on purpose."""
-    has = bool({"lawn", "lawn_zone"} & _kind_cues(project))
+    has = bool({"lawn"} & _kind_cues(project))
     if has:
         return Cue(MOWN_EDGE, True,
                    "There is a mown or managed strip — the strongest single "

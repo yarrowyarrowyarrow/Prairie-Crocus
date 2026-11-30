@@ -279,6 +279,64 @@ async function run() {
                  r_min: radii.length ? +Math.min(...radii).toFixed(2) : 0,
                  r_max: radii.length ? +Math.max(...radii).toFixed(2) : 0 };
 
+  // V3.82 (F290): a row of raised beds side by side, and a grid of bee logs,
+  // each in two clicks: every footprint follows the cursor after the first,
+  // and the second sends the lot to Python in one call, not one by one.
+  calls = [];
+  const PL = LAT - D * 24, PG = LNG - D * 8;
+  w.setMode('shape', { kind: 'bed', shape_type: 'Garden Bed', fill_color: '#4caf50',
+                       stroke_color: '#2e7d32', fill_opacity: 0.25,
+                       place: 'rectangle', place_length_m: 3, place_width_m: 1.2,
+                       pattern: { kind: 'row', gap_m: 0.6, turn: 'across' } });
+  w.handleShapeClick(PL, PG);
+  w.updateAreaGhost(w.L.latLng(PL, PG + 10 / kx));
+  const rowPreview = w._yardPreview ? w._yardPreview.getLayers().filter(l => l.getLatLngs).length : 0;
+  const rowGhost = !!w._areaGhost;
+  w.handleShapeClick(PL, PG + 10 / kx);
+  const sentRow = calledWith('onYardPatternPlaced');
+  out.bed_row = { preview: rowPreview, single_ghost: rowGhost,
+                  sent: sentRow.length,
+                  items: sentRow.length ? JSON.parse(sentRow[0][1]).items.length : 0,
+                  what: sentRow.length ? JSON.parse(sentRow[0][1]).what : '',
+                  one_by_one: calledWith('onShapeComplete').length,
+                  still_armed: w.currentMode === 'shape' };
+  calls = [];
+  const GL = LAT - D * 30, GG = LNG + D * 6;
+  w.setMode('structure', { id: 'native_bee_log', name: 'Bee log', size_m: 1.2,
+                           shape: 'circle', color: '#795548',
+                           pattern: { kind: 'grid', gap_m: 1.0 } });
+  w.map.setView([GL + 2 / ky, GG + 2 / kx], 21);
+  await wait(60);
+  fire('click', px(GL, GG));
+  fire('click', px(GL + 4.5 / ky, GG + 4.5 / kx));
+  const sentGrid = calledWith('onYardPatternPlaced');
+  out.log_grid = { sent: sentGrid.length,
+                   items: sentGrid.length ? JSON.parse(sentGrid[0][1]).items.length : 0,
+                   id: sentGrid.length ? JSON.parse(sentGrid[0][1]).id : '',
+                   one_by_one: calledWith('onStructurePlaced').length };
+  w.setMode('none');
+  w.map.setView([LAT, LNG], 21);
+  await wait(60);
+
+  // V3.82 (F291): a path drawn along its middle goes through the line tool
+  // and reaches Python as a line with the path's style.
+  calls = [];
+  w.setMode('hedgerow', { style: 'path', kind: 'path', path_line: true,
+                          color: '#5d4037', width_m: 1.2, surface: 'gravel' });
+  const QL = LAT - D * 34, QG = LNG - D * 4;
+  w.map.setView([QL, QG + 3 / kx], 21);
+  await wait(60);
+  w.handleHedgerowClick(QL, QG);
+  w.handleHedgerowClick(QL, QG + 6 / kx);
+  w.finishDrawing();
+  const pathSent = calledWith('onHedgerowComplete');
+  out.path_line = { sent: pathSent.length,
+                    style: pathSent.length ? pathSent[0][4] : '',
+                    points: pathSent.length ? JSON.parse(pathSent[0][2]).length : 0 };
+  w.setMode('none');
+  w.map.setView([LAT, LNG], 21);
+  await wait(60);
+
   // Mulch rings (V3.76): Python's list drawn under the plants, the one in a
   // bed left out; a plant's right-click menu gives or takes away its ring.
   if (w.hideContextMenu) w.hideContextMenu();

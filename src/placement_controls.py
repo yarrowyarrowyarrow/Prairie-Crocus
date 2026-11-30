@@ -315,9 +315,10 @@ class PlacementControlsWidget(QWidget):
                 self._on_kind_changed(btn)
                 return
 
-    #: The patterns behind View → Advanced tools (V3.21, src/advanced_tools.py):
-    #: the simple app places one at a time or fills an area.
-    ADVANCED_KINDS = ("row", "grid", "circle")
+    #: The patterns behind View → Advanced tools: Row, Grid and Circle from
+    #: V3.21 to V3.81. The owner's D5 (V3.77): every pattern in the simple app,
+    #: for plants as for yard things (V3.82, F290), so none is hidden now.
+    ADVANCED_KINDS: tuple = ()
 
     def set_advanced_tools(self, on: bool) -> None:
         """Offer Row, Grid and Circle only with Advanced tools on. A pattern

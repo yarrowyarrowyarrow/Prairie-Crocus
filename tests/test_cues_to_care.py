@@ -73,10 +73,9 @@ class TestEachCueFiresIndependently(unittest.TestCase):
     is not, and never leaning on another cue's evidence."""
 
     def test_mown_edge(self):
-        from src.lawn_zones import ZONE_TYPES
         self.assertFalse(_cue(_project(), cc.MOWN_EDGE).present)
-        for shapes in (("Lawn Area",),
-                       (ZONE_TYPES["lawn_remaining"]["label"],)):
+        # V3.82: lawn to convert is a bed now, not a mown strip.
+        for shapes in (("Lawn Area",),):
             with self.subTest(shapes=shapes):
                 self.assertTrue(_cue(_project(shapes=shapes),
                                      cc.MOWN_EDGE).present)

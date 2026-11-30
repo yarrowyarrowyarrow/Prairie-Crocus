@@ -434,6 +434,9 @@ class TestStructuralCeilings(unittest.TestCase):
         (_HTML / "map" / "05b-yard.js", 400),          # 355 now (V3.78)
         # V3.78: lines in the selection, split out when 05b reached 434.
         (_HTML / "map" / "05e-lines.js", 200),
+        # V3.82 (F290): several yard things at once, its own chunk on
+        # arrival; the layout is pure and node-tested (test_yard_patterns).
+        (_HTML / "map" / "05f-yardpatterns.js", 250),  # 172 now
         # V2.13: + water flow & accumulation overlay (raster + arrow lattice).
         (_HTML / "map" / "06-overlays.js", 1560),      # 1290 now (V3.78)
         # V3.78 (F289): where the contour heights are written, opted in on

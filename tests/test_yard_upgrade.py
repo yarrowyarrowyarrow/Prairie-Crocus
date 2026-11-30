@@ -152,12 +152,43 @@ class EachDrawnShapeAndLine(unittest.TestCase):
     def test_every_old_shape_gains_its_kind(self):
         for shape_type, key in (("Garden Bed", "bed"), ("Pathway", "path"),
                                 ("Patio / Deck", "patio"),
-                                ("Lawn Area", "lawn"), ("Custom", "custom"),
-                                ("Lawn — to convert", "lawn_to_convert")):
+                                ("Lawn Area", "lawn"), ("Custom", "custom")):
             props = _upgraded(_shape(shape_type, _rect(6, 6, 3, 4)))[
                 "properties"]
             self.assertEqual(props["kind"], key, shape_type)
             self.assertEqual(props["shape_type"], shape_type)
+
+    def test_the_lawn_conversion_group_becomes_beds(self):
+        """V3.82 (F292, the owner's D3): Lawn — to convert is a bed on lawn,
+        the three stages beds on bare ground, the remnant Wild ground to
+        keep; by its stored kind or an older copy's shape type."""
+        for shape_type, kind, now in (
+                ("Lawn — to convert", "bed", "lawn"),
+                ("Restoration — Year 1", "bed", "bare"),
+                ("Restoration — Year 3", "bed", "bare"),
+                ("Established native", "bed", "bare"),
+                ("Existing remnant", "remnant", None)):
+            f = _shape(shape_type, _rect(6, 6, 3, 4))
+            f["properties"].update({"label": "Front", "area_m2": 12.0})
+            props = _upgraded(f)["properties"]
+            self.assertEqual((props["kind"], props.get("now")), (kind, now),
+                             shape_type)
+            self.assertEqual((props["label"], props["area_m2"]),
+                             ("Front", 12.0))
+        f = _shape("Restoration — Year 3", _rect(6, 6, 3, 4))
+        f["properties"]["kind"] = "restoration_3"
+        self.assertEqual(_upgraded(f)["properties"]["kind"], "bed")
+
+    def test_a_converted_raised_bed_says_nothing_of_lawn(self):
+        from src.yard_upgrade import upgrade_feature
+        sd = {"id": "raised_bed", "size_m": 3.0, "width_m": 1.2}
+        f = {"type": "Feature",
+             "geometry": {"type": "Point", "coordinates": [-113.5, 53.5]},
+             "properties": {"element_type": "structure",
+                            "struct_id": "raised_bed", "struct_def": sd}}
+        new, changed = upgrade_feature(f)
+        self.assertTrue(changed)
+        self.assertNotIn("now", new["properties"])
 
     def test_a_garden_bed_with_a_height_is_a_raised_bed(self):
         """The V3.69 trap: a Garden Bed given 0.6 m drew as a building."""

@@ -100,7 +100,9 @@
         'hedge':       { weight: 8, opacity: 0.75, dashArray: null,  fillDots: false },
         'fence':       { weight: 3, opacity: 0.8, dashArray: '8 6',  fillDots: false },
         'wall':        { weight: 5, opacity: 0.85, dashArray: null,   fillDots: false },
-        'swale':       { weight: 9, opacity: 0.45, dashArray: '2 6', fillDots: false }
+        'swale':       { weight: 9, opacity: 0.45, dashArray: '2 6', fillDots: false },
+        // A path drawn along its middle (V3.82): Python keeps its strip.
+        'path':        { weight: 10, opacity: 0.5, dashArray: '8 4', fillDots: false }
       };
       var s = styleMap[style] || styleMap['hedge'];
 

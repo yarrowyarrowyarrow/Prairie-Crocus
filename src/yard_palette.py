@@ -33,6 +33,9 @@ from src import yard_kinds as yk
 PLACE_AS = (("outline", "Outline"), ("rectangle", "Rectangle"),
             ("circle", "Circle"))
 
+#: The areas that can also be drawn as a line along their middle (V3.82, F291).
+PLACE_AS_LINE = ("path",)
+
 #: Every row highlights the same way, hovered or chosen. Until V3.75 the
 #: alternate rows' colour was declared after the chosen one's, so it won on
 #: every second row (the owner: "only every 2nd item highlights").
@@ -71,6 +74,7 @@ class YardPalette(QWidget):
     draw_line_requested = pyqtSignal(dict)      # the map's line tool
     place_object_requested = pyqtSignal(dict)   # a structure definition
     scan_requested = pyqtSignal()               # Already here › Scan (V3.81)
+    fill_requested = pyqtSignal(dict)           # Fill an area (V3.82, F290)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -79,6 +83,7 @@ class YardPalette(QWidget):
         self._armed_mode = None
         self._inputs: dict = {}
         self._tree_form = None
+        self._pattern: dict = {}
         self._shape: dict = {}
         self._place = "outline"         # kept from one area to the next
         self._colours = {}
@@ -283,12 +288,16 @@ class YardPalette(QWidget):
         self._shape = {}
         for opt in kind.options:
             self._add_option(kind, opt)
+        self._pattern = {}
         if kind.verb == yk.AREA:
             self._add_shape(kind)
         if kind.verb == yk.OBJECT:
             self._add_size(kind)
         if kind.key == "custom":
             self._add_colours(kind)
+        if kind.verb == yk.OBJECT and not _object_def(kind).get("on_wall") \
+                or kind.verb == yk.AREA and kind.key != "custom":
+            self._add_pattern(kind)
         # While the map is placing a kind chosen here, choosing another
         # switches what the next click puts down (V3.78, F294), as the plant
         # list has since V2.99. Until then the map stayed armed with the last
@@ -387,16 +396,22 @@ class YardPalette(QWidget):
         place = QComboBox()
         for value, words in PLACE_AS:
             place.addItem(words, value)
+        # A path along its middle (V3.82, F291, the owner: the outline is
+        # "cumbersome and unintuitive" for a winding path).
+        if kind.key in PLACE_AS_LINE:
+            place.addItem("A line, along its middle", "line")
         place.setAccessibleName("Place it as")
         length, width = yk.SHAPE_SIZE_M.get(kind.key, (3.0, 2.0))
+        from src.path_line import WIDTH_M
         self._shape = {"place": place,
                        "length": self._metres("Length", length),
                        "width": self._metres("Width", width),
                        "across": self._metres("Across",
                                               yk.SHAPE_ACROSS_M.get(kind.key,
-                                                                    3.0))}
+                                                                    3.0)),
+                       "line_width": self._metres("Path width", WIDTH_M)}
         self._form.addRow("Place it as:", place)
-        for key in ("length", "width", "across"):
+        for key in ("length", "width", "across", "line_width"):
             box = self._shape[key]
             self._form.addRow(box.accessibleName() + ":", box)
         place.setCurrentIndex(max(0, place.findData(self._place)))
@@ -419,8 +434,66 @@ class YardPalette(QWidget):
         place = self._shape["place"].currentData()
         self._place = place
         for key, wanted in (("length", "rectangle"), ("width", "rectangle"),
-                            ("across", "circle")):
+                            ("across", "circle"), ("line_width", "line")):
             self._form.setRowVisible(self._shape[key], place == wanted)
+        self._on_pattern()
+
+    def _add_pattern(self, kind) -> None:
+        """*How many* (V3.82, F290, the owner's D5: every pattern in the simple
+        app): one, a row, a grid, a circle or a fill, at the thing's own size
+        plus a gap; a row of rectangles lies along it or across it. An area
+        takes a pattern when it is placed whole, not traced."""
+        from src import yard_patterns as yp
+        how = QComboBox()
+        for value, words in yp.PATTERNS:
+            how.addItem(words, value)
+        how.setAccessibleName("How many")
+        gap = self._metres("Gap", yp.GAP_M)
+        gap.setRange(0.0, 20.0)
+        turn = QComboBox()
+        for value, words in yp.TURNS:
+            turn.addItem(words, value)
+        turn.setAccessibleName("Long side")
+        self._pattern = {"how": how, "gap": gap, "turn": turn}
+        self._form.addRow("How many:", how)
+        self._form.addRow("Gap:", gap)
+        self._form.addRow("Long side:", turn)
+        how.currentIndexChanged.connect(self._on_pattern)
+        self._on_pattern()
+
+    def _on_pattern(self, *_) -> None:
+        """Show the gap and the long side only where they mean something."""
+        if not self._pattern:
+            return
+        kind = self.kind()
+        whole = (kind is None or kind.verb != yk.AREA
+                 or self._place in ("rectangle", "circle"))
+        self._form.setRowVisible(self._pattern["how"], whole)
+        how = self._pattern["how"].currentData() if whole else "single"
+        self._form.setRowVisible(self._pattern["gap"], how != "single")
+        round_ = self._is_round()
+        self._form.setRowVisible(self._pattern["turn"],
+                                 how in ("row", "circle") and not round_)
+
+    def _is_round(self) -> bool:
+        kind = self.kind()
+        if kind is not None and kind.verb == yk.OBJECT:
+            from src.yard_patterns import footprint
+            return footprint({}, _object_def(kind))[2]
+        return self._place == "circle"
+
+    def pattern(self) -> dict:
+        """``{kind, gap_m, turn}`` for the chosen thing; kind "single" when
+        one at a time (or an area traced corner by corner)."""
+        if not self._pattern:
+            return {"kind": "single"}
+        kind = self.kind()
+        if kind is not None and kind.verb == yk.AREA and \
+                self._place not in ("rectangle", "circle"):
+            return {"kind": "single"}
+        return {"kind": self._pattern["how"].currentData(),
+                "gap_m": round(self._pattern["gap"].value(), 2),
+                "turn": self._pattern["turn"].currentData()}
 
     def _on_hedge(self, *_) -> None:
         """A hedge's height and width follow what it is until changed."""
@@ -499,6 +572,9 @@ class YardPalette(QWidget):
         if kind.verb == yk.OBJECT:
             sd = _object_def(kind)
             sd["size_m"] = opts.get("size_m", sd.get("size_m"))
+            pattern = self.pattern()
+            if pattern["kind"] not in ("single", "fill"):
+                sd["pattern"] = pattern
             return sd
         opts.update(self._colours if kind.key == "custom" else {})
         props = yk.drawn_props(kind.key, **opts)
@@ -509,7 +585,32 @@ class YardPalette(QWidget):
         props.update({"label": "", "height_m": props.get("height_m", 0.0),
                       "kind_words": kind.words})
         props.update(self.placing())
+        pattern = self.pattern()
+        if pattern["kind"] not in ("single", "fill"):
+            props["pattern"] = pattern
         return props
+
+    def path_line(self, payload: dict) -> dict:
+        """What the line tool is handed for a path drawn along its middle:
+        the line's look while it is drawn and, for ``path_line.store``, the
+        surface and the width (V3.82, F291)."""
+        return {"style": "path", "kind": "path", "path_line": True,
+                "surface": payload.get("surface"),
+                "color": payload.get("stroke_color") or "#5d4037",
+                "width_m": round(self._shape["line_width"].value(), 2)}
+
+    def fill_spec(self, kind, payload: dict) -> dict:
+        """What *Fill an area* hands the map's fill tool: the thing and the
+        gap (``yard_pattern_flow.fill`` lays it out)."""
+        if kind.verb == yk.OBJECT:
+            what = {"what": "object", "id": payload.get("id"),
+                    "name": payload.get("name", ""),
+                    "size_m": payload.get("size_m"),
+                    "width_m": payload.get("width_m")}
+        else:
+            what = {"what": "area", "config": payload}
+        return {"payload": what, "gap_m": self.pattern().get("gap_m", 0.0),
+                "words": kind.words}
 
     def placing(self) -> dict:
         """How the chosen area goes on the map: ``{"place": "outline"}``, or a
@@ -541,6 +642,14 @@ class YardPalette(QWidget):
         if kind is None:
             return
         payload = self.payload()
+        if self.pattern()["kind"] == "fill":
+            self._armed_mode = "fill"
+            self.fill_requested.emit(self.fill_spec(kind, payload))
+            return
+        if kind.verb == yk.AREA and self._place == "line":
+            self._armed_mode = ARMS[yk.LINE]
+            self.draw_line_requested.emit(self.path_line(payload))
+            return
         signal = {yk.AREA: self.draw_area_requested,
                   yk.LINE: self.draw_line_requested,
                   yk.OBJECT: self.place_object_requested}[kind.verb]

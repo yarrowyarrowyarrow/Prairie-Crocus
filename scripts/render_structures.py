@@ -257,7 +257,7 @@ KIND_ROWS = (
     (("path", {"surface": "wood_chips"}), ("path", {"surface": "stepping_stones"}),
      ("patio", {"surface": "concrete"}), ("deck", {}), ("pond", {})),
     (("rain_garden", {}), ("rock_garden", {}), ("native_lawn", {}),
-     ("lawn_to_convert", {}), ("building", {"building": "shed"})),
+     ("remnant", {}), ("building", {"building": "shed"})),
     # V3.79 (F256): the two For wildlife areas the score had a row for.
     (("leaf_litter", {}), ("bare_ground", {})),
 )

@@ -138,6 +138,25 @@ class TheYardOnTheMap(unittest.TestCase):
 
     # ── Mulch rings (V3.76) ──────────────────────────────────────────────────
 
+    def test_a_row_of_raised_beds_in_two_clicks(self):
+        """V3.82 (F290): six 1.2 m beds side by side in 10 m, previewed
+        after the first click, sent in one call, the tool still armed."""
+        self.assertEqual(self.m["bed_row"],
+                         {"preview": 6, "single_ghost": False, "sent": 1,
+                          "items": 6, "what": "area", "one_by_one": 0,
+                          "still_armed": True})
+
+    def test_a_grid_of_bee_logs_in_two_clicks(self):
+        # 4.5 m each way at 1.2 m + 1 m: 3 x 3.
+        self.assertEqual(self.m["log_grid"],
+                         {"sent": 1, "items": 9, "id": "native_bee_log",
+                          "one_by_one": 0})
+
+    def test_a_path_along_its_middle_is_sent_as_a_path_line(self):
+        """V3.82 (F291): Python makes the strip (tests/test_path_line.py)."""
+        self.assertEqual(self.m["path_line"],
+                         {"sent": 1, "style": "path", "points": 2})
+
     def test_mulch_rings_under_the_plants_and_none_in_a_bed(self):
         m = self.m["mulch"]
         self.assertEqual(m["drawn"], 1)                 # the bed's is left out

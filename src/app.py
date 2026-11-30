@@ -796,6 +796,11 @@ class MainWindow(QMainWindow):
             lambda *a: tree_edit_flow.on_existing_feature_foliage(self, *a))
         b.existing_tree_details.connect(                # V3.81, F276
             lambda *a: tree_details.open_for(self, *a))
+        from src import yard_pattern_flow               # V3.82, F290
+        b.yard_pattern_placed.connect(
+            lambda payload: yard_pattern_flow.on_placed(self, payload))
+        self.yard_palette.fill_requested.connect(
+            lambda spec: yard_pattern_flow.arm_fill(self, spec))
         b.structure_turned.connect(                     # V3.72: an object turned
             lambda *a: tree_edit_flow.on_structure_turned(self, *a))
         b.hedgerow_complete.connect(self._on_hedgerow_complete)
@@ -1478,7 +1483,11 @@ class MainWindow(QMainWindow):
         ring = [[p[1], p[0]] for p in pts]
         kind = spec.get("kind")
         matrix = bool(spec.get("matrix"))
-        if kind == "community":
+        if kind == "yard":                           # V3.82, F290: yard things
+            from src import yard_pattern_flow
+            n = yard_pattern_flow.fill(self, ring, spec)
+            what = (spec.get("words") or "them").lower() + "s"
+        elif kind == "community":
             n = self._area_fill.fill_communities(ring, spec["polyculture"],
                                                  spec["spacing"], matrix=matrix)
             what = "communities"

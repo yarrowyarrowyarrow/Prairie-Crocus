@@ -55,9 +55,10 @@ class ThePaletteTable(unittest.TestCase):
         self.assertFalse(set(Y.ACTIONS) & set(Y.BY_KEY))
         # V3.75: the lawn's conversion stages are their own group. V3.81
         # (F278, the owner's D4): what is already here comes first.
+        # V3.82 (F292): the Lawn conversion group retired into a bed's answer.
         self.assertEqual([h for h, _k in Y.PALETTE],
-                         ["Already here", "Beds and ground", "Lawn conversion",
-                          "Water", "For wildlife", "Around the yard"])
+                         ["Already here", "Beds and ground", "Water",
+                          "For wildlife", "Around the yard"])
 
     def test_already_here_holds_what_site_features_did(self):
         """V3.81, F278: Scan this area, a building, a tree, a hedge, a fence
@@ -219,7 +220,7 @@ class TheYardTab(unittest.TestCase):
             self.assertTrue(h.text(0).endswith(f"({len(shown)})"), h.text(0))
 
     def test_a_click_opens_a_group_and_choosing_a_kind_opens_its_own(self):
-        head = self.p.groups()[3]                       # Water
+        head = self.p.groups()[2]                       # Water
         self.p._on_clicked(head)
         self.assertTrue(head.isExpanded())
         self.p._on_clicked(head)

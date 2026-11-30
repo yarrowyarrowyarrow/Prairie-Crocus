@@ -125,6 +125,12 @@ PATH_SURFACES = (("flagstone", "Flagstone"), ("pavers", "Pavers"),
                  ("stepping_stones", "Stepping stones"))
 PATIO_SURFACES = (("pavers", "Pavers"), ("flagstone", "Flagstone"),
                   ("concrete", "Concrete"))
+#: What a bed is on now (V3.82, F292, the owner's D3): lawn means the sod
+#: comes off first, which the site prep sheet, the conversion schedule and the
+#: lawn contrast count (the *Lawn — to convert* area did until then). A bed
+#: from before V3.82 has no answer and is read as it was.
+BED_NOW = (("lawn", "Lawn: the sod comes off first"),
+           ("bare", "Bare ground"))
 #: A raised bed's height, centimetres; 0 is a bed at ground level.
 RAISED_CM = ((0, "No, at ground level"), (30, "30 cm"), (45, "45 cm"),
              (60, "60 cm"), (90, "90 cm"))
@@ -221,37 +227,27 @@ SHADE_STRIP_M = 0.2
 #: they had (``yard_overview.BED_SHAPES`` then ``NOT_PLANTED``).
 KINDS: tuple = (
     # Beds and ground Plan My Yard plants.
-    Kind("bed", "Bed", AREA, shape_types=("Garden Bed",),
+    # The retired Lawn conversion zones' labels read as a bed (V3.82), so an
+    # older area that reaches a reader before ``yard_upgrade`` is still
+    # planted ground.
+    Kind("bed", "Bed", AREA, shape_types=("Garden Bed", _zone("lawn_remaining"),
+                                          _zone("restoration_year_1"),
+                                          _zone("restoration_year_3"),
+                                          _zone("established_native")),
          struct_ids=("raised_bed",), planting=FILL, cue="bed", look="bed",
          drawn_twin="raised_bed",
          about="Ground to plant. Raised, it is a bed built up in a frame.",
-         options=(Option("raised_cm", "Raised", RAISED_CM, 0),),
+         options=(Option("now", "There now", BED_NOW, "lawn"),
+                  Option("raised_cm", "Raised", RAISED_CM, 0)),
          colours=("#4caf50", "#2e7d32", 0.25, ""), legacy_shape="Garden Bed"),
     Kind("mulch", "Mulch", AREA, shape_types=("Mulch Area",), planting=FILL,
          cue="bed", look="mulch",
          about="A mulched bed: ground to plant, under wood chips.",
          colours=("#795548", "#5d4037", 0.30, ""), legacy_shape="Mulch Area"),
-    Kind("lawn_to_convert", _zone("lawn_remaining"), AREA,
-         shape_types=(_zone("lawn_remaining"),), planting=FILL,
-         cue="lawn_zone", look="lawn",
-         about="Lawn you mean to turn into planting.",
-         colours=_zone_colours("lawn_remaining"),
-         legacy_shape=_zone("lawn_remaining")),
-    Kind("restoration_1", _zone("restoration_year_1"), AREA,
-         shape_types=(_zone("restoration_year_1"),), planting=FILL,
-         look="seeded", about="Ground prepared and newly seeded.",
-         colours=_zone_colours("restoration_year_1"),
-         legacy_shape=_zone("restoration_year_1")),
-    Kind("restoration_3", _zone("restoration_year_3"), AREA,
-         shape_types=(_zone("restoration_year_3"),), planting=FILL,
-         look="young_meadow", about="A planting in its third year.",
-         colours=_zone_colours("restoration_year_3"),
-         legacy_shape=_zone("restoration_year_3")),
-    Kind("established", _zone("established_native"), AREA,
-         shape_types=(_zone("established_native"),), planting=FILL,
-         look="meadow", about="Native planting that has filled in.",
-         colours=_zone_colours("established_native"),
-         legacy_shape=_zone("established_native")),
+    # The Lawn conversion group (Lawn — to convert, Restoration Year 1 and
+    # Year 3, Established native) was retired in V3.82 (F292, the owner's D3):
+    # a stage told the timeline and Plan My Yard nothing. A bed says whether it
+    # is on lawn now; ``yard_upgrade`` converts an older design's areas.
     Kind("rock_garden", "Rock garden", AREA,
          struct_ids=("rock_xeriscape",), planting=FILL, ground=DRY,
          habitat=True, look="rock", drawn_twin="rock_xeriscape",
@@ -288,9 +284,12 @@ KINDS: tuple = (
          colours=("#42a5f5", "#1565c0", 0.30, ""),
          legacy_shape="Water Feature",
          points=4),
-    Kind("remnant", _zone("existing_remnant"), AREA,
+    # Existing remnant until V3.82, in the retired Lawn conversion group.
+    Kind("remnant", "Wild ground to keep", AREA,
          shape_types=(_zone("existing_remnant"),), planting=KEEP_OUT,
-         look="meadow", about="Wild ground already there, to keep as it is.",
+         look="meadow",
+         about="Wild ground already here, kept as it is: nothing is planted "
+               "or dug in it.",
          colours=_zone_colours("existing_remnant"),
          legacy_shape=_zone("existing_remnant")),
     # A rain garden is kept out of until F281 can plant it with what takes wet
@@ -417,8 +416,6 @@ _BY_STYLE: dict = {s: k for k in KINDS for s in k.line_styles}
 ICONS: dict = {
     "bed": "\U0001F331", "mulch": "\U0001F342", "lawn": "\U0001F7E9",
     "path": "\U0001F463", "patio": "\U0001FA91", "deck": "\U0001F7EB",
-    "lawn_to_convert": "\u26CF\uFE0F", "restoration_1": "\U0001F33E",
-    "restoration_3": "\U0001F337", "established": "\U0001F33B",
     "remnant": "\U0001F3DE\uFE0F",
     "pond": "\U0001F438", "rain_garden": "\U0001F327\uFE0F",
     "swale": "\U0001F30A", "rock_garden": "\U0001FAA8",
@@ -471,13 +468,9 @@ PALETTE: tuple = (
     (ALREADY_HERE, ("scan", "building", "existing_tree", "hedge", "fence",
                     "wall", "door")),
     ("Beds and ground", ("bed", "mulch", "lawn", "path", "patio", "deck")),
-    # The five stages of a lawn's conversion had been half of the first
-    # group (V3.75, the owner: "the list is a bit messy").
-    ("Lawn conversion", ("lawn_to_convert", "restoration_1",
-                         "restoration_3", "established", "remnant")),
     ("Water", ("pond", "rain_garden", "swale", "rain_barrel", "downspout",
                "spigot")),
-    ("For wildlife", ("native_lawn", "rock_garden", "leaf_litter",
+    ("For wildlife", ("native_lawn", "rock_garden", "remnant", "leaf_litter",
                       "bare_ground", "brush_pile", "bee_hotel", "bee_log",
                       "snag")),
     ("Around the yard", ("compost_bin", "fire_pit", "custom")),

@@ -157,9 +157,9 @@ class TestTheWorkedExample(unittest.TestCase):
         self.assertIn("Soil:  loam\n", text)
         self.assertNotIn("unknown texture", text)
         flat = " ".join(text.split())
-        self.assertIn("Draw the lawn you are replacing on the map first, "
-                      "from Placement › Yard, and this sheet will size the "
-                      "job.",
+        self.assertIn("Draw your beds on the map first, from Placement › "
+                      "Yard, and say whether each is on lawn now: this sheet "
+                      "will size the job.",
                       flat)
         self.assertNotIn("Site → Features", text)
 

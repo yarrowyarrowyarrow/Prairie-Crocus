@@ -22,6 +22,9 @@ saved by any earlier version into that form, **at the outline the map showed**
   that height, and any other shape given a height (not a tree's crown) a
   building, which is what the shade map already took it for;
 * every other drawn area and line gains the ``kind`` it already was;
+* an area of the Lawn conversion group (retired in V3.82) becomes a bed: *Lawn
+  — to convert* a bed on lawn, the Year 1, Year 3 and Established stages a
+  bed on bare ground; *Existing remnant* is *Wild ground to keep*;
 * a hedge, living fence or windbreak line becomes an existing hedge (V3.75), at
   the height the 3D drew it and what it is read from the words typed on it,
   and a line V3.74 planted is taken off, its plants staying as plants.
@@ -53,9 +56,18 @@ AREA_STRUCTURES = {"pond": "pond", "rain_garden": "rain_garden",
 LINE_STRUCTURES = {"swale": "swale", "fence": "fence"}
 #: What a converted one is: a placed raised bed was 45 cm (the catalogue's
 #: model), a shed 2.4 m (``yard_kinds.BUILDING_HEIGHT_M``).
-CONVERTED_OPTIONS = {"raised_bed": {"raised_cm": 45},
+CONVERTED_OPTIONS = {"raised_bed": {"raised_cm": 45, "now": ""},
                      "shed": {"building": "shed"},
                      "fence": {"fence_kind": "rail"}}
+#: The Lawn conversion group's areas (retired V3.82, F292, the owner's D3):
+#: each, by its ``kind`` or the shape type an older copy stored, becomes a bed,
+#: on lawn for *Lawn — to convert* and bare for the stages planted already.
+#: *Existing remnant* stays, as *Wild ground to keep*.
+LAWN_STAGE_KINDS = {"lawn_to_convert": "lawn", "restoration_1": "bare",
+                    "restoration_3": "bare", "established": "bare"}
+LAWN_STAGE_ZONES = {"lawn_remaining": "lawn", "restoration_year_1": "bare",
+                    "restoration_year_3": "bare", "established_native": "bare"}
+
 #: The tallest shape given a height that is read as a raised bed rather than
 #: a building: a bed is not built higher (the V3.71 plan).
 RAISED_BED_MAX_M = 1.2
@@ -144,10 +156,35 @@ def _is_tree_crown(props: dict) -> bool:
             or props.get("shape_type") == "Tree canopy")
 
 
+def _lawn_stage(props: dict) -> Optional[str]:
+    """What a retired Lawn conversion area is on now ("lawn" or "bare"), or
+    ``None`` for anything else."""
+    if props.get("kind") in LAWN_STAGE_KINDS:
+        return LAWN_STAGE_KINDS[props["kind"]]
+    if props.get("kind") in yard_kinds.BY_KEY:
+        return None
+    from src.lawn_zones import zone_key_for
+    return LAWN_STAGE_ZONES.get(zone_key_for(props.get("shape_type") or ""))
+
+
+def _bed_from_stage(props: dict, now: str) -> None:
+    """A retired Lawn conversion area as a bed, in place: on lawn or bare,
+    keeping its outline, its name, its area and the plan that drew it."""
+    keep = {k: props[k] for k in ("shape_id", "label", "area_m2", "plan_run",
+                                  "feature_id", "source") if k in props}
+    props.clear()
+    props.update(yard_kinds.drawn_props("bed", now=now))
+    props.update(keep)
+
+
 def _upgrade_shape(f: dict) -> bool:
     """Give a drawn area its kind, in place. A shape with a height is a raised
     bed or a building. ``True`` when anything changed."""
     props = f.setdefault("properties", {})
+    now = _lawn_stage(props)
+    if now is not None:
+        _bed_from_stage(props, now)
+        return True
     if props.get("kind") in yard_kinds.BY_KEY or _is_tree_crown(props):
         return False
     height = float(props.get("height_m") or 0.0)

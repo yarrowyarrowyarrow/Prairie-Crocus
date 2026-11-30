@@ -260,12 +260,19 @@ class InTheWindow(unittest.TestCase):
         self.assertIs(win.site_panel._tabs.currentWidget(), slope)
         self.assertIs(win._side_tabs.currentWidget(), win.site_panel)
 
-    def test_a_hidden_pattern_is_not_left_chosen(self):
+    def test_every_pattern_is_in_the_simple_app(self):
+        """The owner's D5 (V3.77; built V3.82, F290): Row, Grid and Circle
+        are in the simple app, for plants as for yard things. Until V3.82
+        the switch hid them and set a hidden one back to Single."""
         self.flow.set_and_apply(self._win, True)
         controls = self._win.plant_panel._placement
         controls.set_kind("grid")
         self.flow.set_and_apply(self._win, False)
-        self.assertEqual(controls.kind, "single")
+        self.assertEqual(controls.kind, "grid")
+        shown = {b.property("pattern_kind") for b in
+                 controls._btn_group.buttons() if not b.isHidden()}
+        self.assertEqual(shown, {"single", "row", "grid", "circle", "fill"})
+        controls.set_kind("single")
 
     def test_a_tool_the_switch_hides_is_not_left_armed(self):
         self.flow.set_and_apply(self._win, True)

@@ -771,9 +771,9 @@
       } else if (currentMode === 'contour') {
         handleContourClick(lat, lng);
       } else if (currentMode === 'structure' && currentStructure) {
+        if (yardPatternClick(lat, lng)) return;   // a row, grid, circle (05f)
         placeStructureOnMap(currentStructure, lat, lng);
         if (bridge) bridge.onStructurePlaced(currentStructure.id, currentStructure.name, lat, lng, currentStructure.size_m);
-        // Stay in structure mode for multiple placements
       } else if (currentMode === 'hedgerow') {
         handleHedgerowClick(lat, lng);
       } else if (currentMode === 'shape' || currentMode === 'fill') {

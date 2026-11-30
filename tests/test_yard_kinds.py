@@ -117,10 +117,10 @@ class TheReadersAskTheTable(unittest.TestCase):
 
     def test_the_overviews_shapes_are_unchanged(self):
         from src.yard_overview import BED_SHAPES, NOT_PLANTED
+        # V3.82 (F292): the retired zones read as beds, so they stay planted.
         self.assertEqual(BED_SHAPES, (
-            "Garden Bed", "Mulch Area", "Lawn — to convert",
-            "Restoration — Year 1", "Restoration — Year 3",
-            "Established native"))
+            "Garden Bed", "Lawn — to convert", "Restoration — Year 1",
+            "Restoration — Year 3", "Established native", "Mulch Area"))
         self.assertEqual(NOT_PLANTED, (
             "Lawn Area", "Pathway", "Patio / Deck", "Water Feature",
             "Existing remnant"))
