@@ -361,6 +361,12 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
+### Shipped in V3.84
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F267**~~ | ✅ **Shipped in V3.84** ([plan](plans/V3.84-the-laptop-it-is-for.md)). Where the 3D view gets no graphics, its error screen offers *Try the graphics card anyway* (`--ignore-gpu-blocklist`) and, on Windows, *Draw without the graphics card* (WARP), chosen at launch (`src/graphics_mode.py`, `src/graphics_flow.py`) and undone if a launch never settles; drawn in software it says so, and detail is turned down from the measured frame rate (`html/scene3d/28-adapt.js`); 60 frames only while an animal is in view; the About box names the renderer. *As it stood:* **Runs on the laptop it is for** (3D-8). The software path where Chromium blocks the graphics driver (F211, the owner's yes), and detail chosen from the measured frame rate | M | Med | P5 |
+
 ### Parts shipped in V3.83, their rows cut to what is left
 
 | Row | The part that shipped |

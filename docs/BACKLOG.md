@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.83: 55 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.84: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -47,6 +47,7 @@ there (`ArtifactData list` on `answers`).*
 | Own photograph picks on the photo review page (optional: every native has photographs) | F247, F251 |
 | Suggest or place a rain garden (V3.83 built it as a suggestion with one click to add, recommended), and whether its figures fit Edmonton: a downspout's water 2 m out, a rain garden 3 m from a foundation, 5 to 10% of the roof, 1 m inside the lot line, quoted from search summaries of the City's, EPCOR's and Saskatoon's pages ([plan](plans/V3.83-water-in-the-design.md#for-the-owner)) | F281's figures |
 | A look at the rain garden's floor list (62 natives filed wet but not standing water) by someone who has planted rain gardens here | F281 |
+| The 3D view on the laptop it is for: open it, press Ctrl+Shift+F and send a screenshot of the readout (frames a second, the renderer, what was turned down); and, where the 3D view says it has no graphics, which of the error screen's buttons worked ([plan](plans/V3.84-the-laptop-it-is-for.md#for-the-owner)) | F266's budgets |
 | How big Plan My Yard's shrubs may be on an open yard: since V3.80 trees and shrubs carry at most half a plan's cover, so *Over two or three summers* on an open 150 m² yard plans about 153 plants where V3.79 planned 79, two thirds of whose cover was two 4.5 m shrubs and a willow ([plan](plans/V3.80-more-kinds-fewer-plants.md#for-the-owner)) | Plan My Yard's plan sizes |
 
 ---
@@ -204,7 +205,6 @@ and its data jobs (F243, F246–F249) in group J.*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F266** | **Big trees, full beds** (3D-7). Triangle budgets by crown size, herb bodies with leaf mass, detail levels that differ (D7). Blender | L | Med | P5, P13 |
-| **F267** | **Runs on the laptop it is for** (3D-8). The software path where Chromium blocks the graphics driver (F211, the owner's yes), and detail chosen from the measured frame rate | M | Med | P5 |
 | **F268** | **The plant models against photographs**, ongoing. All 250 Edmonton natives read and drawn from their own numbers (V3.48–V3.67: wildflowers, shrubs, trees, vines, grasses; mean score 5.86 after V3.67c). Left: the water plants' own bodies (the arrowheads, pond-lily, floating marsh-marigold), the horsetails, prickly-pear, cones and the clematis's seed heads, the jack pine at 4, and the 174 plants outside the Edmonton list, unread. The V3.62 and V3.67 plans' tables rank what is still wrong. Absorbed F115, F116 and F180 in V3.77 | L, ongoing | Low | P5, P13 |
 | **F270** | **Who is eating here, by the animal's own season.** *Through the year* shipped in V3.55 and its animal photographs in V3.76; a month is still the plant's month, because only bees record a flight season | S | Med | P10 |
 
@@ -301,9 +301,14 @@ LiDAR heights, drawn on the map and said in the Yard tab; a rain garden offered 
 added with one click.
 
 **9. 3D on the laptop it is for** (F267, before F266): on a machine whose graphics driver Chromium
-blocks, the 3D shows only an error.
+blocks, the 3D shows only an error. ✅ Built ([plan](plans/V3.84-the-laptop-it-is-for.md)): the error
+screen offers the card anyway or, on Windows, WARP, chosen at launch and undone if a launch never
+settles; detail turned down from the measured frame rate; 60 frames only with an animal in view.
 
-**Held back, on purpose:** more model polish (F268, F266) until F267; the designer's workflow
+**10. Next**: F266 (3D-7, big trees and full beds), which F267 held back, now that the readout and the
+ladder can say what it costs on the laptop it is for.
+
+**Held back, on purpose:** more model polish (F268) until F266; the designer's workflow
 (F113, F93), written for professionals before the V3.17 turn to the Edmonton homeowner; everything
 in *Set aside for now*.
 
