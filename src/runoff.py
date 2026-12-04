@@ -34,6 +34,18 @@ with one click when they agree.
 * :func:`words`: the sentences the Yard tab shows; :func:`barrel_words` its
   offer of a barrel.
 
+**V3.87 (F297, F298)**: the water goes round what stands on the ground. The
+trace is ``src/runoff_ground.py``'s walk on a 0.5 m grid with the design's
+buildings (the neighbours' too), walls, raised beds and solid objects in it,
+the rain gardens, ponds and swales as cells (a narrow one is no longer
+stepped over), and paving; water that stands against a wall is said, a rain
+garden's overflow is followed, a swale that falls carries the water to its
+lower end, and where it leaves the yard is said against the street's side. A
+downspout's water is led out as far as its ``extension_m`` (2 m unless the
+person sets it, in the Yard tab, or adds a rain garden straight out from it,
+which sets it to reach the garden), never into a building or past the lot
+line: :func:`landing`.
+
 The distances and the size are guidance, quoted with their sources, not rules
 the app enforces; the person's own city may say otherwise, and the plan for
 V3.83 asks the owner which apply. Qt-free and network-free.
@@ -45,6 +57,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Optional
 
+from src import runoff_ground as _ground
 from src import yard_kinds
 
 #: Where a downspout's water should land, metres from the house: "at least 2
@@ -67,9 +80,19 @@ MIN_GARDEN_M2, MAX_GARDEN_M2 = 2.0, 15.0
 DEFAULT_GARDEN_M2 = 3.0
 #: Less fall than this along the path, metres: too flat for the heights to say
 #: which way it goes (the contours are 0.5 m apart).
-MIN_FALL_M = 0.05
+MIN_FALL_M = _ground.MIN_FALL_M
 #: A path is followed this far, metres.
-MAX_PATH_M = 40.0
+MAX_PATH_M = _ground.MAX_PATH_M
+#: A downspout's water is led no closer than this to the lot line, metres:
+#: "at least 15 cm from the neighbouring property" (City of Edmonton, lot
+#: grading FAQ, as V3.83 quoted it).
+LOT_LINE_LEAD_M = 0.15
+#: Nor nearer another building's wall than this, metres: a stated estimate,
+#: a splash block's water kept off the wall it would run into.
+WALL_LEAD_M = 0.3
+#: The extension a person may set, metres: from a splash block to a long
+#: buried pipe.
+LEAD_RANGE_M = (0.5, 15.0)
 #: The rain the litres are given for, mm: a heavy summer storm, a stated
 #: example (1 mm on 1 m² is 1 litre).
 STORM_MM = 25.0
@@ -89,8 +112,9 @@ BARREL_NEAR_M = 1.5
 #: counted whole.
 ROOF_SHED = 0.8
 
-LEAVES, POOLS, CAUGHT, RUNS_ON, FLAT, UNKNOWN = (
-    "leaves", "pools", "caught", "runs_on", "flat", "unknown")
+LEAVES, POOLS, CAUGHT, RUNS_ON, FLAT, UNKNOWN, AGAINST = (
+    _ground.LEAVES, _ground.POOLS, _ground.CAUGHT, _ground.RUNS_ON,
+    _ground.FLAT, _ground.UNKNOWN, _ground.AGAINST)
 
 _M_PER_DEG = 111320.0
 _DIRS = ("north", "north-east", "east", "south-east", "south", "south-west",
@@ -116,6 +140,19 @@ class Runoff:
     small: bool = False               # under the guides' 5% of the roof
     barrels: int = 0                  # rain barrels at its foot (V3.86)
     barrel_spot: Optional[tuple] = None   # (lat, lng) where one would stand
+    # V3.87 (F297, F298).
+    spout: Optional[tuple] = None     # (lat, lng) of the downspout
+    asked_m: float = DISCHARGE_M      # how far out its water is to be led
+    lead_m: float = 0.0               # how far out it lands
+    lead_stop: str = ""               # what stopped it short, in words
+    against: str = ""                 # the wall it stands against
+    exit: str = ""                    # runoff_ground.TO_STREET, OUT_BACK, a
+                                      # side's compass word, or ""
+    crosses: list = field(default_factory=list)   # paving it runs over
+    carried: list = field(default_factory=list)   # [(swale words, m)]
+    along: list = field(default_factory=list)     # [(wall words, m)] it
+                                                  # runs beside
+    overflow: Optional[dict] = None   # a full rain garden's spill
 
     def as_map(self) -> dict:
         """What the map draws (``html/map/05g-runoff.js``)."""
@@ -124,6 +161,10 @@ class Runoff:
         if self.spot is not None:
             out["spot"] = {"lat": self.spot[0], "lng": self.spot[1],
                            "r": self.spot[2]}
+        if self.spout is not None and self.lead_m > 0.05:
+            out["lead"] = [list(self.spout), list(self.start)]
+        if self.overflow and len(self.overflow.get("path") or []) > 1:
+            out["overflow"] = [list(p) for p in self.overflow["path"]]
         return out
 
 
@@ -164,15 +205,82 @@ def _xy(lat0, lng0):
     return to_xy, to_ll
 
 
+def lead_of(props: dict) -> float:
+    """How far out a downspout's water is to be led, metres: its
+    ``extension_m`` (V3.87), else :data:`DISCHARGE_M`."""
+    try:
+        got = float((props or {}).get("extension_m"))
+    except (TypeError, ValueError):
+        return DISCHARGE_M
+    return max(LEAD_RANGE_M[0], min(LEAD_RANGE_M[1], got))
+
+
 def discharge_point(lat: float, lng: float, props: dict) -> tuple:
-    """Where the water lands: :data:`DISCHARGE_M` out along the downspout's
-    ``facing_deg`` (set when it was put on a wall), else where it stands."""
+    """Where the water lands with nothing in the way: :func:`lead_of` out
+    along the downspout's ``facing_deg`` (set when it was put on a wall),
+    else where it stands. :func:`landing` stops it short of what is in the
+    way."""
     facing = props.get("facing_deg")
     if facing is None:
         return lat, lng
     to_xy, to_ll = _xy(lat, lng)
     b = math.radians(float(facing))
-    return to_ll(DISCHARGE_M * math.sin(b), DISCHARGE_M * math.cos(b))
+    d = lead_of(props)
+    return to_ll(d * math.sin(b), d * math.cos(b))
+
+
+def _blocking_rings(features) -> list:
+    """``(ring, words)`` of everything the water goes round, ``[lng, lat]``
+    rings (a wall line as its strip)."""
+    out = []
+    for f in features or []:
+        if yard_kinds.blocks_water(f):
+            words = _ground.thing_words(f)
+            for ring in yard_kinds.footprint_rings(f):
+                if ring and len(ring) >= 4:
+                    out.append((ring, words))
+    return out
+
+
+def landing(lat: float, lng: float, props: dict, features,
+            boundary: Optional[list] = None) -> tuple:
+    """``((lat, lng), lead_m, stopped_by)``: where a downspout's water lands,
+    led out along its facing as far as :func:`lead_of` asks, but never into
+    a building or anything else solid (it stops :data:`WALL_LEAD_M` short)
+    and never past the lot line (:data:`LOT_LINE_LEAD_M` inside it, V3.87).
+    ``stopped_by`` says what stopped it short ("the lot line", "the house
+    next door"), ``""`` when nothing did."""
+    facing = props.get("facing_deg")
+    if facing is None:
+        return (lat, lng), 0.0, ""
+    asked = lead_of(props)
+    to_xy, to_ll = _xy(lat, lng)
+    b = math.radians(float(facing))
+    ux, uy = math.sin(b), math.cos(b)
+    solid = [([to_xy(p[1], p[0]) for p in ring], words)
+             for ring, words in _blocking_rings(features)]
+    lot = ([to_xy(p[0], p[1]) for p in boundary]
+           + [to_xy(*boundary[0])] if boundary else None)
+    near = [_dist_to_ring(0.0, 0.0, xy) for xy, _w in solid]
+    ok, d, stop = 0.0, 0.0, ""
+    while d < asked - 1e-9 and not stop:
+        d = min(asked, d + 0.1)
+        x, y = ux * d, uy * d
+        for i, (xy, words) in enumerate(solid):
+            gap = _dist_to_ring(x, y, xy)
+            # Into it, or up to a wall it is heading for (not the one the
+            # downspout is on, which it is leaving).
+            if _inside_xy(x, y, xy) or (gap < WALL_LEAD_M and gap < near[i]):
+                stop = words
+                break
+            near[i] = gap
+        if not stop and lot is not None and (
+                not _inside_xy(x, y, lot)
+                or _dist_to_ring(x, y, lot) < LOT_LINE_LEAD_M):
+            stop = "the lot line"
+        if not stop:
+            ok = d
+    return to_ll(ux * ok, uy * ok), round(ok, 2), stop
 
 
 def _buildings(features) -> list:
@@ -252,91 +360,10 @@ def garden_area_m2(roof_m2: Optional[float]) -> float:
 
 # ── where the water goes ───────────────────────────────────────────────────
 
-def _cell(elev, lat, lng) -> Optional[tuple]:
-    b = elev["bbox"]
-    rows, cols = elev["rows"], elev["cols"]
-    if not (b["south"] <= lat <= b["north"] and b["west"] <= lng <= b["east"]):
-        return None
-    r = round((b["north"] - lat) / (b["north"] - b["south"]) * (rows - 1))
-    c = round((lng - b["west"]) / (b["east"] - b["west"]) * (cols - 1))
-    return int(r), int(c)
-
-
-def _cell_ll(elev, r, c) -> tuple:
-    from src.zoning import cell_latlng
-    return cell_latlng(elev, r, c)
-
-
-def catchers(features) -> list:
-    """``(ring, words)`` of what catches water on the ground: a rain garden,
-    a pond, a swale (a line's strip)."""
-    out = []
-    for f in features or []:
-        k = yard_kinds.kind_of(f)
-        # Wet ground on the ground: not a barrel, which is filled by a pipe.
-        if k is None or k.ground != yard_kinds.WET or \
-                k.verb == yard_kinds.OBJECT:
-            continue
-        for ring in yard_kinds.footprint_rings(f):
-            out.append((ring, k.words.lower()))
-    return out
-
-
-def trace(elev: Optional[dict], flow: Optional[dict], lat: float, lng: float,
-          *, boundary: Optional[list] = None, catch=(),
-          why_unknown: str = "") -> dict:
-    """The water's path from ``(lat, lng)``: ``{"path", "ends", "caught_by",
-    "length_m", "fall_m"}``. ``flow`` is ``hydrology.flow_accumulation(elev)``
-    (made once for every downspout); ``boundary`` ``[(lat, lng)]``, the lot;
-    ``catch`` :func:`catchers`."""
-    from src.geometry import point_in_polygon
-    out = {"path": [], "ends": UNKNOWN, "caught_by": "", "length_m": 0.0,
-           "fall_m": 0.0}
-    if elev is None or flow is None:
-        return out
-    rc = _cell(elev, lat, lng)
-    if rc is None:
-        return out
-    lot = ([[[p[1], p[0]] for p in boundary]
-            + [[boundary[0][1], boundary[0][0]]]] if boundary else None)
-    grid, rec, pond = elev["grid"], flow["receivers"], flow["ponding"]
-    z0 = grid[rc[0]][rc[1]]
-    path = [(lat, lng)]
-    length, ends, caught = 0.0, RUNS_ON, ""
-    seen = set()
-    while True:
-        r, c = rc
-        if pond[r][c]:
-            ends = POOLS
-            break
-        nxt = rec[r][c]
-        if nxt is None or nxt in seen:
-            ends = LEAVES
-            break
-        seen.add(nxt)
-        la, ln = _cell_ll(elev, *nxt)
-        to_xy, _ = _xy(*path[-1])
-        step = math.hypot(*to_xy(la, ln))
-        path.append((la, ln))
-        length += step
-        rc = nxt
-        hit = next((w for ring, w in catch
-                    if point_in_polygon(la, ln, [ring])), "")
-        if hit:
-            ends, caught = CAUGHT, hit
-            break
-        if lot is not None and not point_in_polygon(la, ln, lot):
-            ends = LEAVES
-            break
-        if length >= MAX_PATH_M:
-            ends = RUNS_ON
-            break
-    fall = z0 - grid[rc[0]][rc[1]]
-    if ends != CAUGHT and fall < MIN_FALL_M:
-        return dict(out, ends=FLAT, fall_m=round(max(0.0, fall), 2))
-    out.update(path=path, ends=ends, caught_by=caught,
-               length_m=round(length, 1), fall_m=round(fall, 2))
-    return out
+def lot_ring(boundary: Optional[list]) -> Optional[list]:
+    """The lot's outline as ``[(lat, lng)]``, ``None`` with none drawn."""
+    return [(float(p[0]), float(p[1])) for p in boundary] if boundary \
+        else None
 
 
 # ── where a rain garden would go ───────────────────────────────────────────
@@ -400,11 +427,18 @@ def spot_for(path: list, start: tuple, facing: Optional[float], area_m2: float,
         if _fits(la, ln, radius, buildings, lot, keepout, plants):
             return (la, ln, round(radius, 2)), False
     if facing is not None:
+        from src.geometry import point_in_polygon
+        solid = [ring for ring, _w in _blocking_rings(features)]
         to_xy, to_ll = _xy(*start)
         b = math.radians(float(facing))
         d = 0.0
         while d <= STRAIGHT_OUT_M:
             la, ln = to_ll(d * math.sin(b), d * math.cos(b))
+            # An extension does not run through a building or over the lot
+            # line to reach it (V3.87).
+            if any(point_in_polygon(la, ln, [ring]) for ring in solid) or (
+                    lot is not None and not point_in_polygon(la, ln, [lot])):
+                break
             if _fits(la, ln, radius, buildings, lot, keepout, plants):
                 return (la, ln, round(radius, 2)), True
             d += 0.25
@@ -510,31 +544,59 @@ def _mm(mm: float) -> str:
 
 # ── one design's downspouts ────────────────────────────────────────────────
 
+def ground(features, boundary: Optional[list], elev: dict):
+    """The ground the design's water runs over (V3.87, F297):
+    ``runoff_ground.ground_for`` with each downspout's share of its roof
+    arriving where its water lands. The roofs' cells gather nothing where
+    they stand: their rain is counted at the foot of the downspouts, as that
+    much ground. A building with no downspout drawn sends its roof's water
+    nowhere this can say. Plan My Yard's wet ground and the map's water
+    overlay read it too, so all three route the same water."""
+    roofs = []
+    for _key, lat, lng, props in downspouts(features):
+        roof = roof_share_m2(lat, lng, features)
+        if roof:
+            (la, ln), _lead, _stop = landing(lat, lng, props, features,
+                                             boundary)
+            roofs.append((la, ln, roof))
+    return _ground.ground_for(features, elev, roofs)
+
+
+def stands_on(features) -> bool:
+    """Whether the design has anything the water goes round or that sends a
+    roof's water down: without one, the bare ground's routing is the
+    answer."""
+    return any(yard_kinds.blocks_water(f) for f in features or []) or bool(
+        downspouts(features))
+
+
 def follow(features, boundary: Optional[list], elev: Optional[dict] = None,
-           why_unknown: str = "") -> list:
+           why_unknown: str = "", *, street: Optional[float] = None) -> list:
     """A :class:`Runoff` for every downspout in ``features``, on ``elev`` (a
     fine grid, ``site_heights.fine_grid``, or ``None`` with ``why_unknown``
-    its reason)."""
+    its reason). ``street``: the street's bearing from the lot, when it is
+    told or measured (``src/frontage.py``), so where the water leaves can be
+    said against it."""
     spouts = downspouts(features)
     if not spouts:
         return []
-    flow = None
-    if elev is not None:
-        from src.hydrology import flow_accumulation
-        flow = flow_accumulation(elev)
-    catch = catchers(features)
+    on = ground(features, boundary, elev) if elev is not None else None
+    lot = lot_ring(boundary)
     out = []
     for key, lat, lng, props in spouts:
-        start = discharge_point(lat, lng, props)
-        t = trace(elev, flow, start[0], start[1], boundary=boundary,
-                  catch=catch)
+        start, lead, stop = landing(lat, lng, props, features, boundary)
+        t = _ground.walk(on, start[0], start[1], lot=lot, street=street)
         roof = roof_share_m2(lat, lng, features)
         r = Runoff(key=key, start=start, path=t["path"], ends=t["ends"],
                    caught_by=t["caught_by"], length_m=t["length_m"],
                    fall_m=t["fall_m"], roof_m2=roof,
                    why_unknown=why_unknown if t["ends"] == UNKNOWN else "",
                    area_m2=round(garden_area_m2(roof), 1),
-                   barrels=barrels_at(lat, lng, features))
+                   barrels=barrels_at(lat, lng, features),
+                   spout=(lat, lng), asked_m=lead_of(props), lead_m=lead,
+                   lead_stop=stop, against=t["against"], exit=t["exit"],
+                   crosses=list(t["crosses"]), carried=list(t["carried"]),
+                   along=list(t.get("along") or []), overflow=t["overflow"])
         if r.barrels == 0:
             r.barrel_spot = barrel_spot(lat, lng, props, features)
         if r.ends != CAUGHT:
@@ -552,6 +614,17 @@ def follow(features, boundary: Optional[list], elev: Optional[dict] = None,
     return out
 
 
+def lead_to_spot(r: Runoff) -> Optional[float]:
+    """The extension that lands ``r``'s water in the middle of the rain
+    garden offered straight out from its downspout (V3.87), metres; ``None``
+    when the offer is on the water's own path, or there is none."""
+    if r.spot is None or not r.straight_out or r.spout is None:
+        return None
+    to_xy, _ = _xy(*r.spout)
+    d = math.hypot(*to_xy(r.spot[0], r.spot[1]))
+    return round(max(LEAD_RANGE_M[0], min(LEAD_RANGE_M[1], d)), 1)
+
+
 # ── in words ───────────────────────────────────────────────────────────────
 
 def _direction(path: list) -> str:
@@ -561,6 +634,46 @@ def _direction(path: list) -> str:
     x, y = to_xy(*path[-1])
     b = math.degrees(math.atan2(x, y)) % 360.0
     return _DIRS[int((b + 22.5) // 45) % 8]
+
+
+def _m(x: float) -> str:
+    """"6 m", "1.2 m"."""
+    return f"{x:.0f} m" if abs(x - round(x)) < 0.05 else f"{x:.1f} m"
+
+
+#: Where it leaves the yard, after "leaves the yard" (V3.87).
+_EXITS = {_ground.TO_STREET: " toward the street",
+          _ground.OUT_BACK: " out the back"}
+#: What to do about water by a wall, after where it was met (V3.87).
+ADVICE = ("Watch it in the next rain, and lead the water further out (a "
+          "longer extension, or a swale) if it does.")
+#: Said once when the water leaves across a side lot line.
+NEIGHBOUR = ("The City asks that a downspout's water not be sent onto a "
+             "neighbour's property: lead it toward the street or out the "
+             "back instead.")
+
+
+def _exit_words(code: str) -> str:
+    if not code:
+        return ""
+    return _EXITS.get(code, f" onto the neighbour's yard to the {code}")
+
+
+def _ending(ends: str, caught: str, against: str, exit_: str) -> str:
+    """How a run ends, after "Its water runs about 6 m east"."""
+    return {
+        LEAVES: f" and leaves the yard{_exit_words(exit_)}",
+        POOLS: " and pools in a low spot",
+        AGAINST: f" and stands against {against}",
+        CAUGHT: f" into the {caught}",
+        RUNS_ON: f", and on past {MAX_PATH_M:.0f} m",
+    }.get(ends, "")
+
+
+def _run_words(path: list, length_m: float, subject: str) -> str:
+    where = _direction(path)
+    return (f"{subject} runs about {length_m:.0f} m {where}"
+            if length_m >= 1 and where else subject)
 
 
 def words(r: Runoff) -> list:
@@ -581,30 +694,61 @@ def words(r: Runoff) -> list:
              "litres")
             + (f", full after about {_mm(mm)} mm of rain on this roof; the "
                "rest overflows." if mm is not None else "."))
-    where = _direction(r.path)
-    run = (f"Its water runs about {r.length_m:.0f} m {where}"
-           if r.length_m >= 1 and where else "Its water")
-    lines.append({
-        LEAVES: f"{run} and leaves the yard.",
-        POOLS: f"{run} and pools in a low spot.",
-        CAUGHT: f"{run} into the {r.caught_by}.",
-        RUNS_ON: f"{run}, and on past {MAX_PATH_M:.0f} m.",
-        FLAT: "The ground round it is too flat for the map's heights to say "
-              "which way its water runs. Watch where it goes in the next "
-              "rain.",
-        UNKNOWN: ("The ground's heights could not be fetched just now, so "
-                  "where its water runs is not known. Watch where it goes in "
-                  "the next rain."
-                  if r.why_unknown == "unreachable" else
-                  "The map has no heights fine enough here to say where its "
-                  "water runs. Watch where it goes in the next rain."),
-    }[r.ends])
+    # How far out it is led (V3.87).
+    if r.lead_stop:
+        lines.append(f"There is room to lead it only {_m(r.lead_m)} out, "
+                     f"before {r.lead_stop}.")
+    elif r.spout is not None and abs(r.asked_m - DISCHARGE_M) > 0.05 \
+            and r.lead_m > 0:
+        lines.append(f"An extension leads it {_m(r.lead_m)} out.")
+    if r.ends in (FLAT, UNKNOWN):
+        lines.append({
+            FLAT: "The ground round it is too flat for the map's heights to "
+                  "say which way its water runs. Watch where it goes in the "
+                  "next rain.",
+            UNKNOWN: ("The ground's heights could not be fetched just now, "
+                      "so where its water runs is not known. Watch where it "
+                      "goes in the next rain."
+                      if r.why_unknown == "unreachable" else
+                      "The map has no heights fine enough here to say where "
+                      "its water runs. Watch where it goes in the next "
+                      "rain."),
+        }[r.ends])
+    else:
+        lines.append(_run_words(r.path, r.length_m, "Its water")
+                     + _ending(r.ends, r.caught_by, r.against, r.exit) + ".")
+        for swale, metres in r.carried:
+            lines.append(f"The {swale} carries it about {_m(metres)} to its "
+                         "lower end.")
+        for thing, metres in r.along[:1]:
+            lines.append(f"It runs along {thing} for about "
+                         f"{_m(math.floor(metres + 0.5))} of that, within a "
+                         "metre of it.")
+        if r.ends == AGAINST:
+            lines.append("On the map's heights the ground there falls "
+                         "toward it. " + ADVICE)
+        elif r.along:
+            lines.append(ADVICE)
+        if r.crosses:
+            lines.append(f"On the way it runs over {_and(r.crosses)}, where "
+                         "it can freeze in a thaw.")
+        over = r.overflow
+        if r.ends == CAUGHT and over and len(over.get("path") or []) > 1:
+            lines.append(
+                _run_words(over["path"], over["length_m"],
+                           "When it fills in a heavy rain, the overflow")
+                + _ending(over["ends"], over["caught_by"], over["against"],
+                          over["exit"]) + ".")
+        exits = [r.exit] + ([over["exit"]] if r.ends == CAUGHT and over
+                            else [])
+        if any(e and e not in _EXITS for e in exits):
+            lines.append(NEIGHBOUR)
     if r.ends == CAUGHT:
         return lines
-    lo = SIZE_SHARE[0] * (r.roof_m2 or 0)
-    hi = SIZE_SHARE[1] * (r.roof_m2 or 0)
-    span = (f"{max(MIN_GARDEN_M2, lo):.0f} to {max(MIN_GARDEN_M2, hi):.0f} m²"
-            if r.roof_m2 else "")
+    lo = round(max(MIN_GARDEN_M2, SIZE_SHARE[0] * (r.roof_m2 or 0)))
+    hi = round(max(MIN_GARDEN_M2, SIZE_SHARE[1] * (r.roof_m2 or 0)))
+    span = ("" if not r.roof_m2 else f"{lo:.0f} m²" if lo == hi
+            else f"{lo:.0f} to {hi:.0f} m²")
     if r.small:
         size = (f"about {r.area_m2:.0f} m² (the guides ask {span} for this "
                 "roof, so it will overflow in a heavy rain)")
@@ -614,13 +758,14 @@ def words(r: Runoff) -> list:
         size = f"about {r.area_m2:.0f} m²"
     if r.no_room:
         size = (f"even {MIN_GARDEN_M2:.0f} m²" if not r.roof_m2 else
+                f"{span} (5 to 10% of the roof)" if lo <= MIN_GARDEN_M2 else
                 f"{span} (5 to 10% of the roof), or even {MIN_GARDEN_M2:.0f} m²")
     if r.spot is not None and r.straight_out:
         lines.append(f"A rain garden of {size} straight out from the "
                      f"downspout, at least {SETBACK_M:.0f} m from the house "
                      "and inside the lot line, could take it with an "
                      "extension leading the water there: the dashed circle "
-                     "on the map.")
+                     "on the map. Adding it sets the extension.")
     elif r.spot is not None:
         lines.append(f"A rain garden of {size} where its water runs would "
                      f"catch it, at least {SETBACK_M:.0f} m from the house "
@@ -629,6 +774,14 @@ def words(r: Runoff) -> list:
         lines.append(f"There is no room for a rain garden of {size} at least "
                      f"{SETBACK_M:.0f} m from the house inside the lot line.")
     return lines
+
+
+def _and(items: list) -> str:
+    """"a", "a and b", "a, b and c"."""
+    items = list(items)
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
 
 
 #: What the Yard tab says under the offer, once: the guidance it rests on.

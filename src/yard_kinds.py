@@ -57,6 +57,13 @@ WET, DRY = "wet", "dry"
 #: day after a storm and dry weeks after it (``src/rain_garden_planting.py``).
 WET_AND_DRY = "wet_and_dry"
 
+#: What a thing does to water running over the ground (V3.87, F297): it goes
+#: round it. A building, a wall, a raised bed's frame and the solid things
+#: that stand on the ground; water runs on over a path or a patio, under a
+#: deck, under a fence (lot grading keeps a fence off the ground's drainage)
+#: and through a hedge, a brush pile or a planting.
+BLOCKS = "blocks"
+
 #: The words on the button that puts a kind on the map (V3.72).
 VERB_WORDS = {AREA: "Draw on the map", LINE: "Draw on the map",
               OBJECT: "Place on the map"}
@@ -99,6 +106,7 @@ class Kind:
     points: int = 0                  # what it is worth to the score (V3.79)
     care: tuple = ()                 # its yearly job: (month, words) (V3.79)
     water: str = ""                  # the Water page's input it answers
+    water_way: str = ""              # BLOCKS: water goes round it (V3.87)
     cue: str = ""                    # a care cue: lawn | bed | path | border
     look: str = ""                   # its 3D surface (scene_site)
     drawn_twin: str = ""             # the structure a drawn one counts as
@@ -335,7 +343,7 @@ KINDS: tuple = (
          points=3, care=(5, "Weed the bare ground for bees by hand. Do "
                                "not dig it or cover it with mulch")),
     Kind("building", "Building", AREA, struct_ids=("shed",),
-         planting=KEEP_OUT,
+         planting=KEEP_OUT, water_way=BLOCKS,
          about="A house, garage or shed. It casts shade, and nothing is "
                "planted inside it.",
          options=(Option("building", "It is a", BUILDINGS, "shed"),
@@ -362,6 +370,7 @@ KINDS: tuple = (
          options=(Option("fence_kind", "Kind", FENCE_KINDS, "rail"),),
          colours=("#795548",)),
     Kind("wall", "Wall", LINE, line_styles=("wall",), cue="border",
+         water_way=BLOCKS,
          about="A wall of brick, block or stone.", colours=("#9e9e9e",)),
     # A hedge already growing (V3.75); the living fence and the windbreak
     # V3.74 planted are read as one.
@@ -394,18 +403,19 @@ KINDS: tuple = (
                   "beside it until the bees in them have come out, then "
                   "throw them out")),
     Kind("bee_log", "Bee log", OBJECT, struct_ids=("native_bee_log",),
-         planting=KEEP_OUT, habitat=True, points=3),
+         planting=KEEP_OUT, habitat=True, points=3, water_way=BLOCKS),
     Kind("snag", "Snag", OBJECT, struct_ids=("snag",), planting=KEEP_OUT,
          habitat=True, points=3),
     Kind("brush_pile", "Brush pile", OBJECT, struct_ids=("brush_pile",),
          planting=KEEP_OUT, habitat=True, points=3),
     Kind("compost_bin", "Compost bin", OBJECT, struct_ids=("compost_bin",),
-         planting=KEEP_OUT),
+         planting=KEEP_OUT, water_way=BLOCKS),
     # A rain barrel waters the garden; it is not habitat (F256, V3.79).
     Kind("rain_barrel", "Rain barrel", OBJECT, struct_ids=("rain_barrel",),
-         planting=KEEP_OUT, ground=WET, water="rain_barrels"),
+         planting=KEEP_OUT, ground=WET, water="rain_barrels",
+         water_way=BLOCKS),
     Kind("fire_pit", "Fire pit", OBJECT, struct_ids=("fire_pit",),
-         planting=KEEP_OUT),
+         planting=KEEP_OUT, water_way=BLOCKS),
     # A deck sits after the objects so the readers' derived tuples keep the
     # order they had: it has no shape type of its own (V3.72).
     Kind("deck", "Deck", AREA, planting=KEEP_OUT, cue="path", look="deck",
@@ -655,6 +665,46 @@ def own_planting_of(feature: dict) -> str:
     :data:`WET_AND_DRY` for a rain garden), or ``""``."""
     k = kind_of(feature)
     return k.own_planting if k is not None else ""
+
+
+def blocks_water(feature: dict) -> bool:
+    """Whether water running over the ground goes round this thing (V3.87,
+    F297): a building (drawn or scanned, the neighbours' too), a wall, a bed
+    raised in a frame, and the solid things that stand on the ground
+    (:data:`BLOCKS`). Water runs on over everything else."""
+    props = (feature or {}).get("properties") or {}
+    if is_building_footprint(props):
+        return True
+    k = kind_of(feature)
+    if k is None:
+        return False
+    if k.water_way == BLOCKS:
+        return True
+    if option(k, "raised_cm") is None:
+        return False
+    # A bed: a placed raised bed is raised; a drawn one when it says so.
+    if props.get("element_type") == "structure":
+        return True
+    try:
+        return float(props.get("raised_cm") or 0) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+#: The surfaces water runs straight over, and freezes on in a thaw (V3.87).
+PAVED_SURFACES = ("flagstone", "pavers", "concrete")
+
+
+def is_paved(feature: dict) -> bool:
+    """A path or a patio of flagstone, pavers or concrete (its kind's own
+    surface when none was chosen): ground a downspout's water runs over
+    rather than into (V3.87)."""
+    k = kind_of(feature)
+    if k is None or option(k, "surface") is None:
+        return False
+    props = (feature or {}).get("properties") or {}
+    surface = props.get("surface") or option(k, "surface").default
+    return surface in PAVED_SURFACES
 
 
 # ── where it is ─────────────────────────────────────────────────────────────

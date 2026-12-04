@@ -1114,7 +1114,8 @@ def generate_design(prompt: str, *, site_config: Optional[dict] = None,
     project_ctx = Project.create(name, site_config=site_config, boundary=boundary)
     from src.exclusion import keepout_areas, fill_regions
     elev, zones, pzone, szone, cell_env_map = _zone_context(
-        boundary, site_config, project_ctx.as_dict() if match_site else None)
+        boundary, site_config, project_ctx.as_dict() if match_site else None,
+        existing_features)
     # F5: fold the user's existing drawn layer (existing trees/buildings,
     # existing-remnant + hardscape zones, restoration fill zones) into the
     # context so it both informs the prompt and steers placement.
@@ -1298,7 +1299,7 @@ def generate_design(prompt: str, *, site_config: Optional[dict] = None,
     return project
 
 
-def _zone_context(boundary, site_config, project_dict):
+def _zone_context(boundary, site_config, project_dict, features=None):
     """Build the Tier-2 micro-zoning context for placement, or all-``None`` when
     zoning is disabled (``project_dict is None``) or unavailable (no grid,
     offline). Returns ``(elev, zones, plant_zone_for, structure_zone_for,
@@ -1306,7 +1307,9 @@ def _zone_context(boundary, site_config, project_dict):
     for scored placement (``None`` on any failure).
 
     Best-effort and side-effect-free: any failure degrades to property-wide
-    placement (the Tier-1 path), which already keeps everything in-boundary."""
+    placement (the Tier-1 path), which already keeps everything in-boundary.
+    ``features``: the person's drawn features (the house, its downspouts),
+    which the wet ground is routed round and fed by (V3.87, F297)."""
     if project_dict is None:
         return (None, None, None, None, None)
     try:
@@ -1320,7 +1323,13 @@ def _zone_context(boundary, site_config, project_dict):
         if not elev:
             return (None, None, None, None, None)
         shade_g = shade.shade_grid_for_design(project_dict, elev)
-        zones = zoning.classify_zones(elev, shade_g)
+        # Where the water gathers round what stands on the ground, with the
+        # roofs' water at the downspouts (V3.87, F297).
+        drawn = list(project_dict.get("features") or []) + list(features
+                                                                 or [])
+        wet = (zoning._fine_wet(elev, drawn, boundary)
+               if elev.get("fine") else None)
+        zones = zoning.classify_zones(elev, shade_g, wet=wet)
         if not zones:
             return (None, None, None, None, None)
 
@@ -1346,7 +1355,8 @@ def _zone_context(boundary, site_config, project_dict):
         except Exception:  # noqa: BLE001
             cell_env_map = None
         if cell_env_map and elev.get("fine"):
-            cell_env_map = _moisture_from_zones(cell_env_map, elev, zones)
+            cell_env_map = _moisture_from_zones(cell_env_map, elev, zones,
+                                                wet)
 
         return (elev, zones, plant_zone_for,
                 zoning.preferred_zone_for_structure, cell_env_map)
@@ -1354,7 +1364,8 @@ def _zone_context(boundary, site_config, project_dict):
         return (None, None, None, None, None)
 
 
-def _moisture_from_zones(cell_env_map: dict, elev: dict, zones: dict) -> dict:
+def _moisture_from_zones(cell_env_map: dict, elev: dict, zones: dict,
+                         wet: Optional[set] = None) -> dict:
     """On the fine heights (V3.86, F295) a scored cell's moisture is the
     zones': wet where the ground's water gathers, dry on a steep high slope,
     level everywhere else. The score reads moisture as ``1 -
@@ -1364,7 +1375,8 @@ def _moisture_from_zones(cell_env_map: dict, elev: dict, zones: dict) -> dict:
     from dataclasses import replace
     from src import zoning
     from src.placement_score import _latlng_to_rc
-    wet = zoning._fine_wet(elev)
+    if wet is None:
+        wet = zoning._fine_wet(elev)
     out = {}
     for (lat, lng), env in cell_env_map.items():
         rc = _latlng_to_rc(lat, lng, elev)
@@ -3808,7 +3820,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
 
     project = Project.create(name, site_config=site_config, boundary=boundary)
     elev, zones, pzone, szone, cell_env_map = _zone_context(
-        boundary, site_config, project.as_dict() if match_site else None)
+        boundary, site_config, project.as_dict() if match_site else None,
+        existing_features)
     _note_heights(project, elev, zones, boundary)
     # F5: the user's existing drawn layer steers placement — keep out of
     # existing-remnant zones / hardscape / existing trees & buildings, and fill

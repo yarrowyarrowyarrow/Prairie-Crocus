@@ -391,6 +391,17 @@ async function run() {
                  while_placing: calledWith('onRainGardenOffered').length,
                  placed: calledWith('onStructurePlaced').length };
   w.setMode('none');
+  // V3.87 (F298): the extension, the overflow and the end against a wall.
+  w.setRunoff([{ key: 'k2', start: [WL, WG + 2 / kx], ends: 'against',
+                 lead: [[WL, WG], [WL, WG + 2 / kx]],
+                 path: [[WL, WG + 2 / kx], [WL, WG + 4 / kx]],
+                 overflow: [[WL, WG + 4 / kx], [WL, WG + 9 / kx]] }]);
+  const strokes = rpane ? Array.from(rpane.querySelectorAll('path'))
+    .map(p => p.getAttribute('stroke')) : [];
+  out.runoff.steered = { paths: strokes.length,
+                         lead: strokes.includes('#607d8b'),
+                         overflow: strokes.includes('#26a69a'),
+                         wall: strokes.includes('#ef6c00') };
   w.setRunoff([]);
   out.runoff.cleared = rpane ? rpane.querySelectorAll('path').length : -1;
 

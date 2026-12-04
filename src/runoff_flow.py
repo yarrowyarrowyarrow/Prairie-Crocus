@@ -12,6 +12,13 @@ garden rows, each with *Add the rain garden*, and *Add a rain barrel* at a
 downspout with none (V3.86). A click on the circle does the same as the first.
 Adding either is one undo step; nothing is added unasked. The results go to
 Design › Water too, which counts the roof's water by where it goes.
+
+Since V3.87 (F298) a person steers the water: each downspout on a wall has an
+*Extension* box (how far out a pipe or splash pad leads its water, 0.5 to
+15 m, one undo step a change), a rain garden offered straight out sets the
+extension that reaches it, and the worker is handed the street's side when it
+is told or measured (``src/frontage.py``), so where the water leaves the lot
+is said against it.
 """
 
 from __future__ import annotations
@@ -20,7 +27,8 @@ import math
 import uuid
 
 from PyQt6.QtCore import QObject, QThread, QTimer, pyqtSignal, pyqtSlot
-from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QDoubleSpinBox, QHBoxLayout, QLabel, QPushButton,
+                             QVBoxLayout, QWidget)
 
 from src import runoff, yard_kinds
 
@@ -62,9 +70,10 @@ def heights_for(bbox: dict) -> tuple:
 class _Worker(QObject):
     done = pyqtSignal(object)
 
-    def __init__(self, features, boundary):
+    def __init__(self, features, boundary, street=None):
         super().__init__()
         self._features, self._boundary = features, boundary
+        self._street = street
 
     @pyqtSlot()
     def run(self):
@@ -77,7 +86,8 @@ class _Worker(QObject):
             bbox = site_heights.bbox_round(pts)
             elev, why, _source = heights_for(bbox) if bbox else (
                 None, "coarse", "")
-            out = runoff.follow(self._features, self._boundary, elev, why)
+            out = runoff.follow(self._features, self._boundary, elev, why,
+                                street=self._street)
         except Exception:                                  # noqa: BLE001
             out = []
         emit_if_alive(self, "done", out)
@@ -106,7 +116,7 @@ def _start(main) -> None:
             main._runoff_again = True           # once this one is back
             return
         boundary = main._map_events._project_boundary_latlng()
-        worker = _Worker(features, boundary)
+        worker = _Worker(features, boundary, street_bearing(main._project))
         thread = QThread(main)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
@@ -149,6 +159,19 @@ def redraw(main) -> None:
         pass
 
 
+def street_bearing(project) -> "float | None":
+    """The street's bearing from the lot, degrees from north, when the
+    person said which side it is on or the roads kept with the design show
+    it; ``None`` when it is only assumed (P9: the water is never said to go
+    toward a street the app has guessed)."""
+    try:
+        from src import frontage
+        got = frontage.frontage_for_project(project or {})
+    except Exception:                                      # noqa: BLE001
+        return None
+    return float(got.bearing) if got.known else None
+
+
 def facing_words(props: dict) -> str:
     """"Downspout facing east"."""
     facing = props.get("facing_deg")
@@ -157,12 +180,43 @@ def facing_words(props: dict) -> str:
     return f"Downspout facing {_DIRS[int((float(facing) + 22.5) // 45) % 8]}"
 
 
+def _downspout_props(main, key: str):
+    """The stored properties of the downspout ``key``, or ``None``."""
+    for k, _la, _ln, props in runoff.downspouts(
+            (main._project or {}).get("features")):
+        if k == key:
+            return props
+    return None
+
+
+def set_extension(main, key: str, metres: float) -> bool:
+    """Lead the downspout ``key``'s water ``metres`` out (V3.87): one undo
+    step. Returns whether it changed."""
+    props = _downspout_props(main, key)
+    if props is None:
+        return False
+    lo, hi = runoff.LEAD_RANGE_M
+    metres = round(max(lo, min(hi, float(metres))), 1)
+    if abs(runoff.lead_of(props) - metres) < 0.05:
+        return False
+    with main._persistence.checkpoint("change a downspout's extension"):
+        props["extension_m"] = metres
+        main._mark_modified()
+    main.statusBar().showMessage(
+        f"The downspout's water is led {metres:g} m out.", 4000)
+    return True
+
+
 def accept(main, key: str) -> bool:
     """Add the rain garden offered for the downspout ``key``: one undo step.
-    Returns whether one was added."""
+    One offered straight out from the downspout sets the extension that
+    leads its water there (V3.87), in the same step. Returns whether one was
+    added."""
     r = runoff.find(getattr(main, "_runoff", None), key)
     if r is None or r.spot is None:
         return False
+    lead = runoff.lead_to_spot(r)
+    spout = _downspout_props(main, key) if lead is not None else None
     ring = runoff.ring_for(r.spot)
     # The kind planted with what takes a soaking and dry spells: a rain garden.
     kind = next(k.key for k in yard_kinds.KINDS
@@ -176,11 +230,15 @@ def accept(main, key: str) -> bool:
                "properties": props}
     with main._persistence.checkpoint("add a rain garden"):
         main._project.setdefault("features", []).append(feature)
+        if spout is not None:
+            spout["extension_m"] = lead
         main._mark_modified()
     main._persistence.render_project_to_map()
+    led = (f", and the downspout's extension set to {lead:g} m to lead its "
+           "water there" if spout is not None else "")
     main.statusBar().showMessage(
-        f"Rain garden added, {props['area_m2']:.0f} m²: Plan My Yard plants "
-        "it with what takes a soaking and dry spells.", 6000)
+        f"Rain garden added, {props['area_m2']:.0f} m²{led}: Plan My Yard "
+        "plants it with what takes a soaking and dry spells.", 6000)
     return True
 
 
@@ -215,6 +273,7 @@ class RunoffPanel(QWidget):
         self._col.setSpacing(4)
         self.buttons: dict = {}
         self.barrel_buttons: dict = {}
+        self.extensions: dict = {}
         self.show_results([])
 
     def _clear(self) -> None:
@@ -225,6 +284,33 @@ class RunoffPanel(QWidget):
                 w.deleteLater()
         self.buttons = {}
         self.barrel_buttons = {}
+        self.extensions = {}
+
+    def _extension_row(self, key: str, props: dict) -> QWidget:
+        """*Extension* and a box in metres: how far out the downspout's
+        water is led (V3.87). A change is one undo step."""
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self._label("Extension, leading its water out"))
+        box = QDoubleSpinBox()
+        lo, hi = runoff.LEAD_RANGE_M
+        box.setRange(lo, hi)
+        box.setSingleStep(0.5)
+        box.setDecimals(1)
+        box.setSuffix(" m")
+        box.setKeyboardTracking(False)       # a typed number when finished
+        box.setValue(runoff.lead_of(props))
+        box.setAccessibleName(
+            f"Extension for the {facing_words(props).lower()}, in metres")
+        box.setToolTip("A pipe or splash pad that carries the water this far "
+                       "from the wall before it reaches the ground.")
+        box.valueChanged.connect(
+            lambda v, k=key: set_extension(self._main, k, v))
+        line.addWidget(box)
+        line.addStretch(1)
+        self.extensions[key] = box
+        return row
 
     @staticmethod
     def _label(text: str, style: str = "color: #cfd8dc; font-size: 12px;"):
@@ -234,7 +320,18 @@ class RunoffPanel(QWidget):
         return lab
 
     def show_results(self, results: list) -> None:
+        # The panel is rebuilt after every change: an extension box being
+        # changed from the keyboard keeps the focus (V3.87).
+        held = next((k for k, box in self.extensions.items()
+                     if box.hasFocus()), None)
         self._clear()
+        try:
+            self._fill(results)
+        finally:
+            if held in self.extensions:
+                self.extensions[held].setFocus()
+
+    def _fill(self, results: list) -> None:
         props = {k: p for k, _la, _ln, p in runoff.downspouts(
             (self._main._project or {}).get("features"))}
         if not results:
@@ -247,6 +344,9 @@ class RunoffPanel(QWidget):
                 facing_words(props.get(r.key) or {}),
                 "color: #a5d6a7; font-weight: bold; font-size: 12px;"))
             self._col.addWidget(self._label(" ".join(runoff.words(r))))
+            spout = props.get(r.key) or {}
+            if spout.get("facing_deg") is not None:
+                self._col.addWidget(self._extension_row(r.key, spout))
             if r.spot is not None:
                 btn = QPushButton("Add the rain garden")
                 btn.setAccessibleName(

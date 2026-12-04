@@ -10,6 +10,13 @@
 // the Yard tab's Downspout row has the same as a button, for the keyboard.
 // The line and the drop take no clicks; the circle sits in a pane above the
 // plants' canvas so it can take one.
+//
+// V3.87 (F298): the water goes round what stands on the ground (Python's
+// src/runoff_ground.py), so this draws three more things Python hands over:
+// `lead`, the extension from the downspout to where the water lands, as a
+// solid grey-blue pipe; `overflow`, where a full rain garden or pond spills,
+// dotted; and an orange end where the water stands against a wall
+// (`ends: 'against'`), a foundation's problem, said in the Yard tab.
 
     var _runoffLayer = null, _runoffItems = [];
 
@@ -35,15 +42,29 @@
       if (_runoffLayer) map.removeLayer(_runoffLayer);
       _runoffLayer = L.layerGroup();
       _runoffItems.forEach(function(r) {
+        if (r.lead && r.lead.length > 1) {
+          L.polyline(r.lead, {
+            pane: pane, interactive: false, color: '#607d8b', weight: 4,
+            opacity: 0.95, lineCap: 'butt'
+          }).addTo(_runoffLayer);
+        }
         if (r.path && r.path.length > 1) {
           L.polyline(r.path, {
             pane: pane, interactive: false, color: '#1e88e5', weight: 3,
             opacity: 0.9, dashArray: '6 5', lineCap: 'round'
           }).addTo(_runoffLayer);
           var end = r.path[r.path.length - 1];
+          var wall = r.ends === 'against';
           L.circleMarker(end, {
-            pane: pane, interactive: false, radius: 4, color: '#1e88e5',
-            weight: 2, fillColor: '#bbdefb', fillOpacity: 1
+            pane: pane, interactive: false, radius: wall ? 6 : 4,
+            color: wall ? '#ef6c00' : '#1e88e5', weight: 2,
+            fillColor: wall ? '#ffcc80' : '#bbdefb', fillOpacity: 1
+          }).addTo(_runoffLayer);
+        }
+        if (r.overflow && r.overflow.length > 1) {
+          L.polyline(r.overflow, {
+            pane: pane, interactive: false, color: '#26a69a', weight: 3,
+            opacity: 0.9, dashArray: '1 6', lineCap: 'round'
           }).addTo(_runoffLayer);
         }
         if (r.start) {

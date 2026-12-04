@@ -1452,9 +1452,22 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     water_arrows: list = []
     if want_water and elev is not None:
         from src import hydrology
-        flow = hydrology.flow_accumulation(elev)
-        water_png = hydrology.water_png(elev, flow)
-        water_arrows = hydrology.flow_arrows(elev, flow)
+        on, flow = elev, None
+        drawn = options.get("features") or []
+        try:
+            from src import runoff
+            if runoff.stands_on(drawn):
+                # Round the design's buildings, walls and raised beds, with
+                # the roofs' water at the downspouts: the downspouts' paths
+                # and Plan My Yard's wet ground read the same (V3.87, F297).
+                ground = runoff.ground(drawn, options.get("boundary"), elev)
+                on, flow = ground.elev, ground.flow
+        except Exception:  # noqa: BLE001 — the bare ground's routing stands
+            on, flow = elev, None
+        if flow is None:
+            flow = hydrology.flow_accumulation(elev)
+        water_png = hydrology.water_png(on, flow)
+        water_arrows = hydrology.flow_arrows(on, flow)
         stats["n_ponding"] = flow["n_ponding"]
         # Honesty flag (P9): routing on the 30 m Copernicus DEM shows broad
         # drainage patterns, not yard-scale flow — the UI says so.

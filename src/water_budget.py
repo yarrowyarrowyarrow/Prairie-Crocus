@@ -203,23 +203,34 @@ def tap_words(reach: dict, plants) -> str:
 
 # ── The roof's water (V3.86, F281) ──────────────────────────────────────────
 
-#: Where a downspout's water goes, in the order the page lists them, by the
-#: ending ``src/runoff.py`` gave its path.
-_WHERE = ("caught", "pools", "runs_on", "leaves", "unknown")
+#: Where a downspout's water leaves the yard, by the side
+#: ``src/runoff_ground.py`` measured against the street (V3.87).
+_LEAVES = {"street": "Leaves the yard toward the street",
+           "back": "Leaves the yard out the back"}
 
 
 def _where(r) -> tuple:
-    """``(order, words)`` for where one downspout's water goes."""
+    """``(order, words)`` for where one downspout's water goes: caught
+    first, then what stays in the yard, then what leaves it, not known
+    last."""
     from src import runoff                                   # noqa: PLC0415
     if r.ends == runoff.CAUGHT:
         return 0, f"Into the {r.caught_by or 'rain garden'}"
     if r.ends == runoff.POOLS:
         return 1, "Pools in a low spot in the yard"
+    if r.ends == runoff.AGAINST:
+        # A foundation's problem (V3.87): said apart from a low spot.
+        return 2, f"Stands against {getattr(r, 'against', '') or 'a wall'}"
     if r.ends == runoff.RUNS_ON:
-        return 2, f"Runs on past {runoff.MAX_PATH_M:.0f} m"
+        return 3, f"Runs on past {runoff.MAX_PATH_M:.0f} m"
     if r.ends == runoff.LEAVES:
-        return 3, "Leaves the yard"
-    return 4, "Where it runs is not known (Placement › Yard › Downspout)"
+        side = getattr(r, "exit", "") or ""
+        if not side:
+            return 4, "Leaves the yard"
+        if side in _LEAVES:
+            return 4, _LEAVES[side]
+        return 5, "Leaves the yard onto a neighbour's"
+    return 6, "Where it runs is not known (Placement › Yard › Downspout)"
 
 
 def roof_water(results, season_mm: float) -> dict:

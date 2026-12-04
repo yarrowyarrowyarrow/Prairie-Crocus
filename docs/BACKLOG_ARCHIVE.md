@@ -361,6 +361,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
+### Shipped in V3.87
+
+*Not filed before: both found in the V3.87 review of the water work and built in it.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F297**~~ | ✅ **Shipped in V3.87** ([plan](plans/V3.87-water-that-goes-round.md)). A downspout's water goes round buildings (the neighbours' too), walls, raised beds and solid objects on a 0.5 m routing grid (`src/runoff_ground.py`, `hydrology.flow_accumulation(blocked=…)`), never diagonally between two; fences, hedges and decks let it through. Each roof's water arrives at its downspouts, and the paths, Plan My Yard's wet ground and the map's water overlay read the same routing. *As found:* the City's heights are bare earth, so the trace ran through the house it came off and the house next door, and the overlay and the wet ground did the same | M | Med | P5, P9 |
+| ~~**F298**~~ | ✅ **Shipped in V3.87** ([plan](plans/V3.87-water-that-goes-round.md)). An extension per downspout (0.5–15 m, one undo step, stopped short of a wall and inside the lot line), a rain garden straight out setting the extension that reaches it, a swale that falls carrying the water, a full garden's overflow followed, water sent back against a wall or running beside one said, paving said, and where the water leaves said when the street's side is known. *As found:* the water landed 2 m out whatever the design, a swale never carried, an overflow was never asked about | M | Low | P5, P8 |
+
 ### Shipped in V3.86
 
 | ID | Feature | Effort | Risk | P |

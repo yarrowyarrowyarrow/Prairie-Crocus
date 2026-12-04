@@ -183,6 +183,16 @@ class TheYardOnTheMap(unittest.TestCase):
         self.assertEqual(r["placed"], 1)
         self.assertEqual(r["cleared"], 0)
 
+    def test_the_extension_the_overflow_and_a_wall_are_drawn(self):
+        """V3.87 (F298): the pipe from the downspout to where its water
+        lands, the dotted overflow of a full rain garden, and an orange end
+        where the water stands against a wall."""
+        s = self.m["runoff"]["steered"]
+        self.assertEqual(s["paths"], 5)   # pipe, line, end, overflow, drop
+        self.assertTrue(s["lead"])
+        self.assertTrue(s["overflow"])
+        self.assertTrue(s["wall"])
+
 
 class TheTurnIsStored(unittest.TestCase):
     """The Python side of a turn and a move (no browser)."""

@@ -26,6 +26,14 @@ sheds its water like the rest. Ground the contours read as level within one
 interval (``site_heights.level_grid``) has no wet or dry spot by its height.
 Until V3.86 the plan asked the coarse model at 10 m even in Edmonton, where a
 whole lot is one or two of its cells.
+
+**Round what stands on it (V3.87, F297).** The fine heights are bare earth,
+so until V3.87 the water was routed through the house and a roof's cells were
+counted as ground draining where they stood. Given the design's features,
+:func:`_fine_wet` reads the same ground the downspouts' paths do
+(``runoff.ground``): the water goes round buildings, walls and raised beds on
+a 0.5 m grid, and each downspout's share of its roof arrives where its water
+lands, so the wet ground follows the roofs' water.
 """
 
 from __future__ import annotations
@@ -126,10 +134,13 @@ def plan_elevation_grid(boundary, site_config) -> Optional[dict]:
     return site_elevation_grid(boundary, site_config)
 
 
-def _fine_wet(elev: dict) -> set:
+def _fine_wet(elev: dict, features=None, boundary=None) -> set:
     """The cells where the ground's water gathers, on a fine grid: a basin
     deeper than ``hydrology.PONDING_MIN_DEPTH_M``, or a draw that gathers
-    :data:`WET_UPSLOPE_M2` of runoff. None on a level grid."""
+    :data:`WET_UPSLOPE_M2` of runoff. None on a level grid. With the
+    design's ``features`` (V3.87), round what stands on the ground and with
+    the roofs' water at the downspouts (``runoff.ground``); ``boundary`` is
+    the lot's ``[(lat, lng)]``."""
     grid = elev.get("grid") or []
     flat = [v for row in grid for v in row]
     if elev.get("flat") or not flat:
@@ -137,10 +148,31 @@ def _fine_wet(elev: dict) -> set:
     from src import hydrology
     if max(flat) - min(flat) < hydrology.PONDING_MIN_DEPTH_M:
         return set()
+    from src import runoff
+    if features and runoff.stands_on(features):
+        on = runoff.ground(features, boundary, elev)
+        from src import runoff_ground
+        return _onto(elev, on.elev,
+                     runoff_ground.wet_cells(on, WET_UPSLOPE_M2), on.walls)
     flow = hydrology.flow_accumulation(elev)
     rows, cols = elev["rows"], elev["cols"]
     return {(r, c) for r in range(rows) for c in range(cols)
             if flow["ponding"][r][c] or flow["accum"][r][c] >= WET_UPSLOPE_M2}
+
+
+def _onto(elev: dict, fine: dict, cells: set, walls=()) -> set:
+    """``cells`` of ``fine`` (the same box at a finer step) as the cells of
+    ``elev`` they fall in, leaving out a cell whose middle something stands
+    on (``walls``, cells of ``fine``)."""
+    if fine is elev or (fine["rows"], fine["cols"]) == (elev["rows"],
+                                                        elev["cols"]):
+        return set(cells) - set(walls)
+    kr = (elev["rows"] - 1) / max(1, fine["rows"] - 1)
+    kc = (elev["cols"] - 1) / max(1, fine["cols"] - 1)
+    out = {(int(round(r * kr)), int(round(c * kc))) for r, c in cells}
+    return {(r, c) for r, c in out
+            if (int(round(r / kr)) if kr else 0,
+                int(round(c / kc)) if kc else 0) not in walls}
 
 
 def cell_latlng(elev: dict, r: int, c: int) -> tuple[float, float]:
@@ -174,14 +206,17 @@ def _is_depression(grid, r, c, rows, cols) -> bool:
 
 
 def classify_zones(elev: Optional[dict],
-                   shade_grid: Optional[list] = None) -> dict:
+                   shade_grid: Optional[list] = None,
+                   wet: Optional[set] = None) -> dict:
     """Classify each grid cell into WET / DRY / SHADED / NEUTRAL.
 
     Returns ``{(r, c): zone}``. ``shade_grid`` (optional, from
     ``src.shade.shade_grid``) is a parallel ``[[fraction]]``; cells shaded a
     meaningful fraction of the day become SHADED (this takes priority since a
     cool shaded hollow should grow shade plants, not be called merely "wet").
-    Empty dict when there is no grid."""
+    Empty dict when there is no grid. ``wet``: the fine grid's wet cells
+    when the caller has them (:func:`_fine_wet` with the design's features,
+    V3.87)."""
     if not elev or not elev.get("grid"):
         return {}
     grid = elev["grid"]
@@ -205,7 +240,8 @@ def classify_zones(elev: Optional[dict],
     shade_thresh = 0.4
     # The fine heights say where water gathers (V3.86); the coarse model only
     # which ground is lower.
-    fine_wet = _fine_wet(elev) if elev.get("fine") else None
+    fine_wet = ((wet if wet is not None else _fine_wet(elev))
+                if elev.get("fine") else None)
     zones: dict = {}
     for r in range(rows):
         for c in range(cols):

@@ -925,6 +925,9 @@ class MapEventRouter:
             "want_contours":      cfg.get("want_contours", True),
             "want_slope_overlay": cfg.get("want_slope_overlay", True),
             "want_water":         cfg.get("want_water", False),
+            # What the water goes round, and the lot (V3.87, F297).
+            "features": list(self._main._project.get("features") or []),
+            "boundary": self._project_boundary_latlng(),
         }
         prefs = {
             "color":       cfg.get("color", "#44cc00"),
