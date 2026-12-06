@@ -153,10 +153,12 @@ class OpenGround:
         (V3.88) the best spot that is not ``Composer.misplaced`` for ``row``,
         ``None`` where none is left, and beside the plant before it while
         the fill adds a run of one kind (``Composer.run``), so a run is a
-        clump. Asked for its one best spot and then refused it, the fill
-        asked again for the same spot until it gave up: a 6 x 3 m bed stopped
-        at 60% cover with ground at every depth open. Sent each to the most
-        open spot, half to four fifths of these plants stood alone."""
+        clump; a new run starts beside a drift of its kind where one leaves
+        :data:`RUN_ROOM`. Asked for its one best spot and then refused it,
+        the fill asked again for the same spot until it gave up: a 6 x 3 m
+        bed stopped at 60% cover with ground at every depth open. Sent each
+        to the most open spot, half to four fifths of these plants stood
+        alone; starting each run there, a fifth to a half still did."""
         comp = self.composer
         if comp is None:
             return self.spot_for(row)
@@ -166,9 +168,13 @@ class OpenGround:
 
         placed = self._project.placed_plants
         last = placed[-1] if placed else None
-        if last is not None and last.get("plant_id") == row.get("id"):
-            spot = self._bud(row, [self._proj.to_xy(last["lat"],
-                                                    last["lng"])], refuse,
+        pid = row.get("id")
+        # A run goes on beside its last plant, a new one beside its kind.
+        around = ([last] if last is not None and last.get("plant_id") == pid
+                  else [p for p in placed if p.get("plant_id") == pid])
+        if around:
+            spot = self._bud(row, [self._proj.to_xy(p["lat"], p["lng"])
+                                   for p in around], refuse,
                              room_min=RUN_ROOM)
             if spot is not None:
                 return spot

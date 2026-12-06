@@ -193,12 +193,12 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
 
     # Grasses stay a minority in a pollinator plan (V3.80, ``grass_share``,
     # src/plan_layers.py): the widest fillers are often grasses, and a fill of
-    # them made half a plan grass. So do tall plants in a composed one (V3.88).
-    from src.plan_layers import both, grass_room, tall_room
+    # them made half a plan grass. So do tall plants, and each kind (V3.88).
+    from src.plan_layers import both, grass_room, kind_room, tall_room
     rows_now = [get_plant(p.get("plant_id")) or {}
                 for p in project.placed_plants]
     room = both(grass_room(rows_now, grass_share),
-                tall_room(rows_now, tall_share))
+                tall_room(rows_now, tall_share), kind_room(rows_now))
     comp = getattr(ground, "composer", None)
     need, wide, rows = (comp.filling(
         project, pool, get_plant, target - share(), total,

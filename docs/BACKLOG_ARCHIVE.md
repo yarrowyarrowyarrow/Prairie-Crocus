@@ -367,7 +367,7 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| ~~**F301**~~ | ✅ **Shipped in V3.88** ([plan](plans/V3.88-plans-with-intention.md)). Plans with intention: Plan My Yard lays every plan by a planting grammar (`src/bed_composition.py`) read from garden-design sources and preference studies. Each bed knows the side it is seen from, heights rise from that front by rank, tall plants are a fifth, drifts are sized by height and run along the bed, the cell score reads depth and room instead of north, the meadow is low, the fill grows the drifts and adds its last plants in clumps, and the later steps keep each plant to its depth; the plant page says where a plant stands. Layering rose from about 0 to 0.36–0.75, tall plants in front fell to 0–4%; the cost is 9–35% more plants. Found: F302 | L | Med | P2, P13 |
+| ~~**F301**~~ | ✅ **Shipped in V3.88** ([plan](plans/V3.88-plans-with-intention.md)). Plans with intention: Plan My Yard lays every plan by a planting grammar (`src/bed_composition.py`) read from garden-design sources and preference studies. Each bed knows the side it is seen from, heights rise from that front by rank, tall plants are a fifth, drifts are sized by height and run along the bed, the cell score reads depth and room instead of north, the meadow is low, the fill grows the drifts and adds its last plants in clumps beside their kind, no kind passes 15% of a plan, and the later steps keep each plant to its depth; the plant page says where a plant stands. Layering rose from about 0 to 0.39–0.75, tall plants in front fell to 0–4%; the cost is 10–46% more plants. Found: F302 | L | Med | P2, P13 |
 
 ### Shipped in V3.87
 

@@ -3716,7 +3716,9 @@ def _fill_to_cover(project, existing_features, ground, pool, density, cover,
     if done["added"]:
         from src import why_here
         why_here.stamp(project, done["added"], [why_here.FILL])
-    if done["stopped"] != plan_cover.STOP_TARGET and done["cover"] < target:
+    # A whole point short: never "about 70% cover, short of 70%".
+    if (done["stopped"] != plan_cover.STOP_TARGET
+            and round(done["cover"] * 100) < round(target * 100)):
         reason = ("the most plants a plan holds"
                   if done["stopped"] == plan_cover.STOP_LIMIT
                   else "no open ground left for the plants it uses")

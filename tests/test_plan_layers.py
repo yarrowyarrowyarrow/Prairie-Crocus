@@ -101,6 +101,29 @@ class TheRule(unittest.TestCase):
         counts = PL.woody_counts(60, 0.4, [big, _row(3, "tree", canopy=4.5)])
         self.assertEqual(counts[3], 0)
 
+    def test_one_kind_is_kept_within_its_share(self):
+        """V3.80's rule, which the fill keeps since V3.88 (``kind_room``):
+        15% in a plan of 20 kinds or more."""
+        rows = [_row(1, "wildflower")] * 2 + [_row(i, "wildflower")
+                                               for i in range(2, 22)]
+        room = PL.kind_room(rows)                   # kind 1: 2 of 22
+        self.assertTrue(room(rows[0]))              # 3 of 23 is within 15%
+        room.note(rows[0])
+        self.assertFalse(room(rows[0]))             # 4 of 24 is not
+        self.assertTrue(room(rows[2]))              # another kind still fits
+        self.assertTrue(PL.kind_room(rows, None)(rows[0]))
+
+    def test_a_plan_of_few_kinds_may_hold_more_of_one(self):
+        """Three times the average share below 20 kinds: a small bed's drifts
+        are not cut to 15% of its plants."""
+        rows = [_row(1, "groundcover")] * 2 + [_row(i, "wildflower")
+                                                for i in range(2, 8)]
+        room = PL.kind_room(rows)                   # 7 kinds, kind 1: 2 of 8
+        for _ in range(2):                          # 3 of 9, 4 of 10: in 3/7
+            self.assertTrue(room(rows[0]))
+            room.note(rows[0])
+        self.assertFalse(room(rows[0]))             # 5 of 11 is not
+
 
 @unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
 class APlanHeldToTheRule(unittest.TestCase):
@@ -133,7 +156,8 @@ class APlanHeldToTheRule(unittest.TestCase):
     def test_many_kinds_and_none_of_them_the_design(self):
         counts = Counter(r["id"] for r in self.rows)
         self.assertGreaterEqual(len(counts), 15)
-        self.assertLessEqual(max(counts.values()), 0.15 * len(self.rows))
+        self.assertLessEqual(max(counts.values()),
+                             PL.KIND_SHARE * len(self.rows))
 
     def test_grasses_are_there_and_a_minority(self):
         grass = sum(1 for r in self.rows if PL.is_grass(r))

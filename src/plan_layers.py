@@ -49,6 +49,7 @@ Qt-free.
 from __future__ import annotations
 
 import math
+from collections import Counter
 from typing import Callable, Iterable, Optional
 
 #: One kind for about this much planted ground, in m² (V3.80): a 50 m² front
@@ -87,6 +88,19 @@ GRASS_SHARE = 0.20
 #: or more (V3.87's, 35-69%), more than a bed has a back for. A fifth, as for
 #: the grasses, so a plan keeps its goldenrods.
 TALL_SHARE = 0.20
+#: The most of a plan's plants one kind may be: the owner's "more varied"
+#: (V3.80), whose test holds a plan of 15 kinds or more to it. Nothing enforced
+#: it while kinds were only chosen; V3.88's fill grows the drifts already
+#: planted, which took one aster to 24 of 157 plants, so the fill keeps to it
+#: (``kind_room``). A plan of fewer than 20 kinds may hold one at
+#: ``KIND_FAIR`` times the average share, about what V3.80's own example
+#: holds (13 of 95 plants among 21 kinds is 2.9 times). Held to 15%, a 6 x 3 m
+#: bed of ten kinds stopped at 58% cover where 70% was asked; at twice the
+#: average it reached 70% with 30% of its plants standing alone (21% with no
+#: cap; 24% at three times), before the fill's runs started beside their kind
+#: (22% since).
+KIND_SHARE = 0.15
+KIND_FAIR = 3.0
 
 #: The most of a plan's plants its seeded communities take, and the most one
 #: community's single pocket may be before it is not placed at all.
@@ -267,6 +281,30 @@ def tall_room(placed_rows: Iterable[dict],
     """:func:`grass_room` for the tall plants (V3.88)."""
     from src.bed_composition import is_tall                  # noqa: PLC0415
     return share_room(placed_rows, share, is_tall)
+
+
+def kind_room(placed_rows: Iterable[dict],
+              share: Optional[float] = KIND_SHARE) -> Callable[[dict], bool]:
+    """:func:`grass_room` for each kind on its own (V3.88): whether one more
+    of ``row`` keeps its kind within ``share`` of the plants, or within
+    ``KIND_FAIR`` times the average share in a plan of fewer kinds."""
+    rows = list(placed_rows)
+    state = {"all": len(rows), "each": Counter(r.get("id") for r in rows)}
+
+    def ok(row: dict) -> bool:
+        if share is None:
+            return True
+        each, pid = state["each"], row.get("id")
+        kinds = len(each) + (pid not in each)
+        cap = max(share, KIND_FAIR / kinds)
+        return each[pid] + 1 <= cap * (state["all"] + 1)
+
+    def note(row: dict) -> None:
+        state["all"] += 1
+        state["each"][row.get("id")] += 1
+
+    ok.note = note                                  # type: ignore[attr-defined]
+    return ok
 
 
 def share_room(placed_rows: Iterable[dict], share: Optional[float],

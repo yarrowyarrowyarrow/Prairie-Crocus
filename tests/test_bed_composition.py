@@ -407,22 +407,31 @@ class TheGapsAreFilledByTheDriftsGrowing(unittest.TestCase):
                 mid, la, ln))
 
         last = _ll(12 * 0.84, 6 * 0.84)                 # between four
-        run = ground(field(0.84) + [{"plant_id": 2, "lat": last[0],
-                                     "lng": last[1]}])
-        spot = run.fill_spot(mid)
-        self.assertIsNotNone(spot)
-        gap = math.hypot((spot[1] - last[1]) * KX, (spot[0] - last[0]) * KY)
-        self.assertLessEqual(gap, 0.6 * max(BUD_STEPS) + 0.01)
-        self.assertGreaterEqual(gap, 0.6 * min(BUD_STEPS) - 0.01)
-        room = min(math.hypot((spot[1] - p["lng"]) * KX,
-                              (spot[0] - p["lat"]) * KY)
-                   for p in run._project.placed_plants) / 0.6
-        self.assertGreaterEqual(room, RUN_ROOM - 1e-6)
-        self.assertFalse(comp.misplaced(mid, *spot))
-        # A run's first plant takes the roomiest gap, as before.
+
+        def beside(g):
+            spot = g.fill_spot(mid)
+            self.assertIsNotNone(spot)
+            gap = math.hypot((spot[1] - last[1]) * KX,
+                             (spot[0] - last[0]) * KY)
+            self.assertLessEqual(gap, 0.6 * max(BUD_STEPS) + 0.01)
+            self.assertGreaterEqual(gap, 0.6 * min(BUD_STEPS) - 0.01)
+            room = min(math.hypot((spot[1] - p["lng"]) * KX,
+                                  (spot[0] - p["lat"]) * KY)
+                       for p in g._project.placed_plants) / 0.6
+            self.assertGreaterEqual(room, RUN_ROOM - 1e-6)
+            self.assertFalse(comp.misplaced(mid, *spot))
+
+        beside(ground(field(0.84) + [{"plant_id": 2, "lat": last[0],
+                                      "lng": last[1]}]))
+        # A new run starts beside a drift of its kind too: started in the
+        # roomiest gap, a fifth to a half of these plants still stood alone.
         first = ground([{"plant_id": 2, "lat": last[0], "lng": last[1]}]
                        + field(0.84))
-        self.assertEqual(first.fill_spot(mid), plain(first))
+        self.assertNotEqual(first.fill_spot(mid), plain(first))
+        beside(first)
+        # None of its kind planted yet: the roomiest gap.
+        none = ground(field(0.84))
+        self.assertEqual(none.fill_spot(mid), plain(none))
         # Too tight beside the plant before it: the roomiest gap after all.
         tight = ground(field(0.6) + [{"plant_id": 2, "lat": last[0],
                                       "lng": last[1]}])
@@ -734,7 +743,7 @@ class PlansMadeWithIt(unittest.TestCase):
         said = sum(1 for f in self.front[1]
                    if words & set(f["properties"].get("why_here") or []))
         # Said only where the plant's height and its spot agree (``why``):
-        # 31% of this plan's plants with no heights to read, 37% with the
+        # 28% of this plan's plants with no heights to read, 34% with the
         # City's; a mixed stand, a community, a shade or rust trade and the
         # fill's knitting kinds say their own reasons instead (the plan).
         self.assertGreater(said, len(self.front[1]) // 4)
