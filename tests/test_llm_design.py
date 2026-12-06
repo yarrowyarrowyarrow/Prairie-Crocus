@@ -130,8 +130,11 @@ class TestGenerateDesign(unittest.TestCase):
         self.assertEqual(len(project.structures), 0)
 
     def test_boundary_supplies_center_without_site_config(self):
-        boundary = [(53.55, -113.50), (53.55, -113.49),
-                    (53.54, -113.49), (53.54, -113.50)]
+        # A 30 m lot: until V3.90 this was 1.1 km by 0.66 km (73 ha), and the
+        # planner's elevation lookup for it took nearly five minutes of the
+        # suite. What it checks does not depend on the size.
+        boundary = [(53.55, -113.5), (53.55, -113.49955),
+                    (53.54973, -113.49955), (53.54973, -113.5)]
         client = _FakeClient({"plants": [{"query": "yarrow"}]})
         project = llm.generate_design("x", boundary=boundary, client=client)
         # A boundary alone anchors placement (no site_config needed); plants are

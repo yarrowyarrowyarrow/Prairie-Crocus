@@ -41,6 +41,7 @@ import urllib.request
 import zlib
 from typing import Iterable, Optional
 
+from src import http_utils
 from src.http_utils import http_get_json
 
 # PyQt6 is optional at import time so the pure-Python helpers (and tests)
@@ -69,6 +70,20 @@ _OPEN_METEO_BATCH = 100
 _OPEN_METEO_INTERVAL = 0.30  # seconds between batches; the API throttles
                               # bursts under ~3-4 req/s on the free tier
 _OPEN_METEO_RETRY_ATTEMPTS = 4
+
+# Asking again helps only when the server was busy or slow, or its answer
+# was cut short (V3.90). With no connection at all it cannot: until V3.90
+# every batch was asked four times with 3.5 s of pauses, which an offline
+# Plan My Yard waited through on each elevation lookup, and the test suite,
+# whose network guard fails every request at once, for 560 s of its run.
+_WORTH_ASKING_AGAIN = (http_utils.BUSY, http_utils.SLOW, http_utils.GARBLED)
+# A lookup that waited out a dead connection (a connect timeout, a DNS
+# lookup with no network) is not tried again for a minute. One that failed
+# at once costs nothing to try, so it is not remembered: nothing then hangs
+# on a failure from minutes ago, in the app or between tests.
+_OFFLINE_SLOW_S = 2.0
+_OFFLINE_FOR_S = 60.0
+_offline_until = 0.0        # time.monotonic() before which Open-Meteo is not asked
 
 # Hard caps so a sloppy bbox can't lock the app up.
 _MAX_GRID_CELLS = 10000      # ≤ 100 batched Open-Meteo requests; ~1 km at 10 m grid
@@ -110,23 +125,41 @@ def _http_get_json(url: str, timeout: float = _TIMEOUT) -> Optional[dict]:
     return http_get_json(url, timeout=timeout)
 
 
-def _http_get_json_retry(url: str, attempts: int = _OPEN_METEO_RETRY_ATTEMPTS,
-                         timeout: float = _TIMEOUT) -> Optional[dict]:
+def _ask(url: str, timeout: float = _TIMEOUT) -> tuple[Optional[dict], Optional[str]]:
+    """One request: ``(answer, None)`` or ``(None, why)``, in
+    :mod:`src.http_utils`' words. Kept apart so tests can replace it."""
+    return http_utils.get_json(url, timeout=timeout)
+
+
+def _ask_open_meteo(url: str, attempts: int = _OPEN_METEO_RETRY_ATTEMPTS,
+                    timeout: float = _TIMEOUT) -> tuple[Optional[dict], Optional[str]]:
     """
-    Like ``_http_get_json`` but retries transient failures with exponential
-    backoff (0.5 s, 1.0 s, 2.0 s, …). Open-Meteo occasionally drops a
-    request under load; without retry, one 500/timeout in a 100-batch grid
-    sample fails a meaningful fraction of cells.
+    :func:`_ask`, asked again after 0.5 s, 1 s, 2 s, … while the failure is
+    one asking again can help (:data:`_WORTH_ASKING_AGAIN`). Open-Meteo
+    occasionally drops a request under load; without retry, one 500 or
+    timeout in a 100-batch grid sample fails a meaningful fraction of cells.
+    No connection, or a refusal, is answered at once.
     """
+    global _offline_until
+    if time.monotonic() < _offline_until:
+        return None, http_utils.UNREACHABLE
     delay = 0.5
+    why: Optional[str] = None
     for i in range(attempts):
-        result = _http_get_json(url, timeout=timeout)
+        started = time.monotonic()
+        result, why = _ask(url, timeout=timeout)
         if result is not None:
-            return result
+            return result, None
+        if why == http_utils.UNREACHABLE:
+            if time.monotonic() - started >= _OFFLINE_SLOW_S:
+                _offline_until = time.monotonic() + _OFFLINE_FOR_S
+            return None, why
+        if why not in _WORTH_ASKING_AGAIN:
+            return None, why
         if i < attempts - 1:
             time.sleep(delay)
             delay *= 2.0
-    return None
+    return None, why
 
 
 # ── Bbox / projection helpers ───────────────────────────────────────────────
@@ -601,12 +634,20 @@ def fetch_openmeteo_grid(bbox: dict, resolution_m: float) -> Optional[dict]:
         lats = ",".join(f"{p[0]:.6f}" for p in batch)
         lngs = ",".join(f"{p[1]:.6f}" for p in batch)
         url = f"https://api.open-meteo.com/v1/elevation?latitude={lats}&longitude={lngs}"
-        data = _http_get_json_retry(url)
+        data, why = _ask_open_meteo(url)
         if not data or "elevation" not in data:
             # Don't fail the whole grid for one bad batch — fill with None
             # and median-impute below. Only give up if most batches drop.
             elevations.extend([None] * len(batch))
             failed_batches += 1
+            if why == http_utils.UNREACHABLE:
+                # No connection: the batches left would fail the same way.
+                left = len(points) - len(elevations)
+                elevations.extend([None] * left)
+                skipped = -(-left // _OPEN_METEO_BATCH)
+                failed_batches += skipped
+                n_batches += skipped
+                break
         else:
             elevations.extend(data["elevation"])
         if batch_start + _OPEN_METEO_BATCH < len(points):

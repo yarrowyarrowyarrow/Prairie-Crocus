@@ -42,6 +42,14 @@ tests can monkeypatch `<module>._http_get_json`* — the real logic stays in one
 place. Mirror that: add a `_http_get_json` alias in your module and call it, so
 your tests have a seam.
 
+**A fetcher that asks again uses `http_utils.get_json`** (V3.90), which returns
+`(answer, None)` or `(None, why)`: `busy` (429, 502-504, a dropped connection),
+`slow`, `garbled`, `refused` (any other HTTP error) or `unreachable` (no
+connection). Ask again only for the first three; `terrain._ask_open_meteo` is
+the example. Until V3.90 it retried everything, so with no network each
+elevation lookup waited 3.5 s for nothing, and the suite, whose guard fails
+every request at once, spent 560 s of its run asleep.
+
 The User-Agent is one string, `http_utils.user_agent()`
 (`SiteAndPattern/<version> (+repo URL)`), sent by every Python request and by
 the map's tiles (V3.31, FN-6). It kept the pre-rebrand `PermaDesign/1.0` until

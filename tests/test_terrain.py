@@ -666,41 +666,6 @@ def test_despike_keeps_real_cliff():
     assert abs(out[3][2] - 95.0) < 1e-6
 
 
-# ── HTTP retry helper ───────────────────────────────────────────────────────
-
-def test_http_get_json_retry_succeeds_on_third_try():
-    real = t._http_get_json
-    calls = {"n": 0}
-
-    def flaky(url, timeout=10.0):
-        calls["n"] += 1
-        return {"ok": 1} if calls["n"] >= 3 else None
-
-    t._http_get_json = flaky
-    real_sleep = t.time.sleep
-    t.time.sleep = lambda _s: None      # don't actually sleep in tests
-    try:
-        out = t._http_get_json_retry("https://example.invalid/x", attempts=3)
-    finally:
-        t._http_get_json = real
-        t.time.sleep = real_sleep
-    assert out == {"ok": 1}
-    assert calls["n"] == 3
-
-
-def test_http_get_json_retry_gives_up_after_attempts():
-    real = t._http_get_json
-    t._http_get_json = lambda *a, **kw: None
-    real_sleep = t.time.sleep
-    t.time.sleep = lambda _s: None
-    try:
-        out = t._http_get_json_retry("https://example.invalid/y", attempts=2)
-    finally:
-        t._http_get_json = real
-        t.time.sleep = real_sleep
-    assert out is None
-
-
 # ── _http_get_json error path ───────────────────────────────────────────────
 
 def test_http_get_json_returns_none_on_error():

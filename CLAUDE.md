@@ -384,6 +384,10 @@ dependent on somebody else's uptime, and a user on Windows started getting
 `HTTP 429` back mid-run. `tests/__init__.py` now raises `URLError` for anything
 past the machine (`file://` and localhost still work, since neither is the
 internet). `SITEANDPATTERN_ALLOW_NETWORK=1` lifts it; nothing needs it today.
+**A failure it causes must cost nothing (V3.90)**: `terrain` asked each failed
+elevation request four times with 3.5 s of pauses, so the suite spent 560 s of
+its 25 minutes asleep. Retry only through `http_utils.get_json`, which says why
+a request failed, and never on `unreachable`.
 
 **The suite needs PyQt6 *and* the Qt runtime libs**, or ~156 widget tests skip
 *silently* — which is how a `NameError` on every PDF export survived four minor
