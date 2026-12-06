@@ -361,6 +361,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
+### Shipped in V3.89
+
+*Not filed before: the owner's ask, built in the increment that took it.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F303**~~ | ✅ **Shipped in V3.89** ([plan](plans/V3.89-seen-from-the-path.md#5--the-height-page-in-the-pdf)). A height page in the design PDF, after the planting map (`src/height_map.py`, Qt-free; `src/pdf_height_map.py`): every plant a disc as wide as it grows, in three blues at the grammar's height steps (40 cm, 90 cm), trees, shrubs, vines and water plants grey, a plant with no height drawn open; what was drawn under them; each path, patio, deck and lawn named, the street only where its side is known; a scale, north, a key with counts, and one line per viewpoint naming the tallest plant within 1.5 m | S | Low | P5, P13 |
+| ~~**F304**~~ | ✅ **Shipped in V3.89** ([plan](plans/V3.89-seen-from-the-path.md)). A drawn path, patio, deck or lawn is a place the planting is seen from: a flower, grass or groundcover stands no taller than 0.2 m plus two thirds of its distance to the nearest one (`src/sight_lines.py`), asked through `Composer.forward`, so every step that places a plant keeps it; a seeded community is seated only where every member keeps it and a mixed stand's tall member trades places or is left out. Plants above the line went from 8–27 a plan to 0.25–1.25 on four path yards, none of them herbaceous; plans with nothing drawn to stand on are unchanged | M | Med | P2, P13 |
+
 ### Shipped in V3.88
 
 *Not filed before: the owner's ask, built in the increment that took it.*

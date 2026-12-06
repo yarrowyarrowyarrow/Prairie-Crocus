@@ -72,7 +72,10 @@ Fukuoka's do-nothing farming, Alexander's "quality without a name," Weaner's man
 > (`src/bed_composition.py`, F301): each bed knows the side it is seen from, heights rise from
 > that front by rank, tall plants are a fifth, each kind goes in drifts sized by its height
 > and run along the bed, and the fill grows those drifts instead of scattering single plants
-> (the north gradient stays only where nothing is composed, the CLI's AI path); and the
+> (the north gradient stays only where nothing is composed, the CLI's AI path). **Since V3.89
+> a drawn path, patio, deck or lawn is a place the planting is seen from** (`src/sight_lines.py`,
+> F304): no flower, grass or groundcover stands above a line rising two in three from where a
+> person stands, so a walkway or a trail runs between low plants with the tall ones behind; and the
 > **walkable reference-ecosystem library** (`src/reference_ecosystem.py`,
 > roadmap F50) that lets the user walk the natural community their ecoregion is reaching toward —
 > the "grown, not designed" endpoint made concrete as a target to design against. **State: strong.**
@@ -429,7 +432,11 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > about 0, two in five plants 90 cm or taller): every plan is graded now from the side a person
 > stands on, low plants in front and tall ones a few of many
 > ([`bed_composition.py`](../src/bed_composition.py), F301), which is Nassauer's orderly frame
-> drawn by the plan itself. **Flower colour became a filter** in
+> drawn by the plan itself; since V3.89 from the paths a person draws too, low enough beside a
+> walkway to be seen over ([`sight_lines.py`](../src/sight_lines.py), F304), and the design PDF
+> draws every plant by how tall it grows with where it is seen from named
+> ([`height_map.py`](../src/height_map.py), F303), so the grading can be checked on paper.
+> **Flower colour became a filter** in
 > V2.47 ([`flower_colour.py`](../src/flower_colour.py), F108) — the hex had been in the schema
 > since v31 driving the 3D florets, and none of the thirty search parameters could ask about
 > it, which meant the catalogue could answer every ecological question and not the one a

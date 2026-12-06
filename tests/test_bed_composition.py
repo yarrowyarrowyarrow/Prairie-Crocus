@@ -783,6 +783,24 @@ class PlansMadeWithIt(unittest.TestCase):
                            (TALL_SHARE + 0.05) * len(plain),
                            "the review lot's plan without the grammar")
 
+    def test_seen_over_from_its_path_patio_and_lawn(self):
+        """V3.89 (F304): the review lot's walkway, patios and lawn are where
+        its beds are seen from, and no flower, grass or groundcover stands
+        above the line from them (``sight_lines``)."""
+        from src import sight_lines
+        comp = self.front[3]
+        self.assertEqual(sorted(comp.views.nouns), ["lawn", "path", "patio"])
+        over = []
+        for f in self.front[1]:
+            row = self.get_plant(f["properties"]["plant_id"]) or {}
+            if row.get("plant_type") in ("tree", "shrub", "vine", "aquatic"):
+                continue
+            lng, lat = f["geometry"]["coordinates"][:2]
+            d = comp.views.distance(*comp._proj.to_xy(lat, lng))
+            if BC.height_of(row) > sight_lines.tallest(d) + 1e-9:
+                over.append((row.get("common_name"), round(d, 2)))
+        self.assertEqual(over, [])
+
     def test_the_plan_stays_under_the_plant_ceiling_it_had(self):
         from src.llm_design import _MAX_GENERATED_PLANTS
         for made in (self.front, self.open):

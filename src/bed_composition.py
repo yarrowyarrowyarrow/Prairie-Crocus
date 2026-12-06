@@ -207,7 +207,7 @@ class Composer:
     open ground (``open_ground``) and the fill (``plan_cover``)."""
 
     def __init__(self, proj, areas: list, fronts, backs, kinds: list,
-                 heights: list):
+                 heights: list, views=None):
         self._proj = proj
         self._areas = areas          # [(polygon, F, B, lo, hi, kind)]
         self._fronts = fronts
@@ -215,6 +215,9 @@ class Composer:
         self.kinds = kinds           # each area's: border, island, enclosed
         self._heights = sorted(heights)
         self._cache: dict = {}
+        # The drawn paths, patios, decks and lawns, seen over (V3.89, F304).
+        self.views = views if views else None
+        self._sight: dict = {}
         # The kinds that knit the last gaps (:meth:`filling`).
         self.matrix: frozenset = frozenset()
 
@@ -271,7 +274,9 @@ class Composer:
             kinds.append(kind)
         heights = [height_of(r) for r in rows or ()
                    if _type(r) not in OWN_RULES and height_of(r) > 0]
-        return cls(proj, areas, front_geom, back_geom, kinds, heights)
+        from src import sight_lines
+        return cls(proj, areas, front_geom, back_geom, kinds, heights,
+                   views=sight_lines.views_for(proj, features))
 
     # ── Depth ────────────────────────────────────────────────────────────
 
@@ -390,6 +395,11 @@ class Composer:
         part = _third(d)
         if part != _third(t):
             return None
+        if part == 0 and self.views is not None:
+            from src import sight_lines
+            dist, noun = self.views.nearest(*self._proj.to_xy(lat, lng))
+            if dist is not None and dist <= sight_lines.BESIDE_M:
+                return sight_lines.beside(noun)
         return WHY[self.kind_at(lat, lng)][part]
 
     # ── The gaps ─────────────────────────────────────────────────────────
@@ -435,10 +445,28 @@ class Composer:
         :data:`MISFIT` allows: the misplacement the fill, a growing drift and
         a kind's next drift refuse. Behind its depth a low plant is the
         ground layer under taller ones (Rainer & West's ground cover runs
-        through the whole planting), so that is never refused."""
+        through the whole planting), so that is never refused. Since V3.89
+        a spot is also forward of a plant taller than a person on a drawn
+        path, patio, deck or lawn sees over there (:meth:`blocks_view`), so
+        every step that asks this keeps the sight line (F304)."""
         t = self.target(row)
         d = self.depth(lat, lng) if t is not None else None
-        return d is not None and d < t - (1.0 - MISFIT) * DEPTH_TOLERANCE
+        if d is not None and d < t - (1.0 - MISFIT) * DEPTH_TOLERANCE:
+            return True
+        return t is not None and self.blocks_view(row, lat, lng)
+
+    def blocks_view(self, row: dict, lat: float, lng: float) -> bool:
+        """Whether ``row`` would stand taller than a person on a drawn path,
+        patio, deck or lawn can see over (``sight_lines``, V3.89)."""
+        if self.views is None or _type(row) in OWN_RULES:
+            return False
+        key = (round(lat, 7), round(lng, 7))
+        if key not in self._sight:
+            self._sight[key] = self.views.distance(
+                *self._proj.to_xy(lat, lng))
+        d = self._sight[key]
+        from src.sight_lines import tallest
+        return d is not None and height_of(row) > tallest(d) + 1e-9
 
     def hidden(self, row: dict, lat: float, lng: float) -> bool:
         """Whether a plant of the ground layer (under :data:`GROUND_M`) would

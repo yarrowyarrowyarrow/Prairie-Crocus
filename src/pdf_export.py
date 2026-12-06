@@ -264,6 +264,22 @@ def export_pdf(
             printer.newPage()
             _draw_missing_map_note(painter, w, h, dpi_scale, project)
 
+        # ── Page 4b: Heights, once grown (V3.89, F303) ────────────────────
+        # The same plants as wide as they grow, shaded by how tall they grow,
+        # with where the beds are seen from named: the owner's "height map".
+        try:
+            from src.height_map import build_height_map
+            hmap = build_height_map(project)
+        except Exception:                                  # noqa: BLE001
+            import logging
+            logging.getLogger(__name__).warning(
+                "The height page was left out", exc_info=True)
+            hmap = None
+        if hmap is not None and hmap.discs:
+            from src.pdf_height_map import draw_height_map
+            printer.newPage()
+            draw_height_map(painter, w, h, hmap, dpi_scale)
+
         # ── Page 5: Phased conversion schedule (F17) ──────────────────────
         # Year-by-year "remove this / plant that, when" — only when there is a
         # design (or drawn lawn zones) to schedule.

@@ -27,7 +27,7 @@ import os
 import re
 import urllib.error
 import urllib.request
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from src.errors import LLMError
 from src.pond_planting import seat_water, split_water
@@ -2871,14 +2871,17 @@ def _place_within_boundary(project, plant_items, community_groups,
             elif positioner._bonus_cells:
                 positioner.clear_bonus()
 
-    def _footprint_clear(r: float):
+    def _footprint_clear(r: float, sight=None):
         """``cell -> bool``: a footprint of radius ``r`` there is inside the
         outline, clear of keep-out and, when the plan is steered into drawn
         beds, inside them (V3.80: placed first, a community spilled past a
-        raised bed's edge)."""
+        raised bed's edge); with ``sight``, a community seated there keeps
+        the drawn paths' sight line (V3.89)."""
         def clear(cell):
             if not (community_fits(boundary, cell, r)
                     and is_clear(cell[0], cell[1], keepout, r)):
+                return False
+            if sight is not None and not sight(cell):
                 return False
             if inside_fill is None:
                 return True
@@ -2956,6 +2959,7 @@ def _place_within_boundary(project, plant_items, community_groups,
             picks = assign_species(positions, species_items, "even_split")
             if composer is not None:
                 picks = _graded(positions, picks, seed0 + 1000 + mix_i)
+                positions, picks = _seen_over(positions, picks)
             for (la, ln), pick in zip(positions, picks):
                 project.place_plant(pick["id"], la, ln, quantity=1)
                 own = pick["id"] == lead or reasons == [NO_SITE_DATA_WHY]
@@ -2983,6 +2987,28 @@ def _place_within_boundary(project, plant_items, community_groups,
             out[i] = pick
         return out
 
+    def _seen_over(positions, picks):
+        """A mixed stand keeps the sight line from a drawn path, patio, deck
+        or lawn (V3.89, F304): a member taller than the line where it stands
+        trades places with one that fits there, else is left out, and the
+        fill plants the gap low. Nothing changes with no viewpoint drawn."""
+        if composer.views is None:
+            return positions, picks
+        rows = [get_plant(p["id"]) or {} for p in picks]
+        at = list(range(len(positions)))
+
+        def blocks(i, k):
+            return composer.blocks_view(rows[k], *positions[i])
+        for i in range(len(positions)):
+            if not blocks(i, at[i]):
+                continue
+            for j in range(len(positions)):
+                if j != i and not blocks(i, at[j]) and not blocks(j, at[i]):
+                    at[i], at[j] = at[j], at[i]
+                    break
+        keep = [i for i in range(len(positions)) if not blocks(i, at[i])]
+        return [positions[i] for i in keep], [picks[at[i]] for i in keep]
+
     def _communities() -> int:
         # ── Communities: only where the whole footprint fits + clears keep-out ──
         from src.polyculture import assign_species
@@ -2997,8 +3023,10 @@ def _place_within_boundary(project, plant_items, community_groups,
         def _place_community_at(cid: int, anchor, radius: float) -> bool:
             """One community instance at ``anchor`` if its footprint fits the
             boundary and clears keep-out; reserves the footprint on success."""
+            sight = _community_sight(composer, cid)
             if (community_fits(boundary, anchor, radius)
-                    and is_clear(anchor[0], anchor[1], keepout, radius)):
+                    and is_clear(anchor[0], anchor[1], keepout, radius)
+                    and (sight is None or sight(anchor))):
                 before = why_here.feature_count(project)
                 project.place_polyculture(cid, anchor[0], anchor[1])
                 name = (get_polyculture_by_id(cid) or {}).get("name") or "a"
@@ -3013,7 +3041,8 @@ def _place_within_boundary(project, plant_items, community_groups,
             return False
 
         def _community_anchors(count: int, layout_name: str, spacing: float,
-                               seed: int, radius: float = 0.0) -> list:
+                               seed: int, radius: float = 0.0,
+                               cid: Optional[int] = None) -> list:
             """``count`` candidate anchors: a pattern around the best free cell
             when a layout was requested, else independently spread best cells.
             Always at least one take_best anchor; pattern positions that fall
@@ -3021,7 +3050,7 @@ def _place_within_boundary(project, plant_items, community_groups,
             # The best cell its whole footprint clears (V3.80), not only the
             # best cell: in a bed that was usually by a path, and the pocket
             # was skipped.
-            clear = _footprint_clear(radius)
+            clear = _footprint_clear(radius, _community_sight(composer, cid))
             first = positioner.take_best({}, None,
                                          accept=clear if radius else None)
             if first is None:
@@ -3050,7 +3079,8 @@ def _place_within_boundary(project, plant_items, community_groups,
             anchors = _community_anchors(count, layout_name,
                                          spacing=max(radius * 2.0, 4.0),
                                          seed=seed0 + 2000 + group_i,
-                                         radius=radius if units_first else 0)
+                                         radius=radius if units_first else 0,
+                                         cid=cid)
             if not anchors:
                 break
             placed = sum(1 for a in anchors if _place_community_at(cid, a, radius))
@@ -3759,6 +3789,34 @@ def _composer_for(boundary, fills, existing_features, setting: str,
             setting=setting, street_bearing=bearing, rows=rows)
     except Exception:  # noqa: BLE001 — composing must never break a plan
         return None
+
+
+def _community_sight(composer, cid) -> Optional[Callable]:
+    """``(lat, lng) -> bool`` for a seat of community ``cid``: whether every
+    member, at its own offset, keeps the sight line of the drawn paths, patios,
+    decks and lawns (V3.89, F304; ``sight_lines``). ``None`` when there is
+    nothing to keep. A community keeps its layout (F302 is open): only its
+    seat is chosen."""
+    if composer is None or composer.views is None or cid is None:
+        return None
+    from src.db.plants import get_plant
+    from src.db.polycultures import get_polyculture_by_id
+    from src.projection import metres_per_deg
+    try:
+        members = [((get_plant(m.get("plant_id")) or {}),
+                    float(m.get("offset_x") or 0.0),
+                    float(m.get("offset_y") or 0.0))
+                   for m in (get_polyculture_by_id(cid) or {})
+                   .get("members") or []]
+    except Exception:  # noqa: BLE001 — a seat is never refused on an error
+        return None
+
+    def keeps(cell) -> bool:
+        m_lat, m_lng = metres_per_deg(cell[0])
+        return not any(composer.blocks_view(row, cell[0] + dy / m_lat,
+                                            cell[1] + dx / m_lng)
+                       for row, dx, dy in members)
+    return keeps
 
 
 def _pond_seats(project, existing_features=None):
