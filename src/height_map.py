@@ -291,7 +291,8 @@ def _inside(xy: list) -> tuple:
         pt = Polygon(xy).buffer(0).representative_point()
         return (round(pt.x, 3), round(pt.y, 3))
     except Exception:                                      # noqa: BLE001
-        return (sum(p[0] for p in xy) / len(xy), sum(p[1] for p in xy) / len(xy))
+        n = len(xy)
+        return (sum(p[0] for p in xy) / n, sum(p[1] for p in xy) / n)
 
 
 def _street(hm: HeightMap, project: dict, lot: list, at) -> None:

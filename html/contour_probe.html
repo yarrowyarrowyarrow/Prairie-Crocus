@@ -86,10 +86,19 @@ async function run() {
   await wait(50);
   out.no_interval = summary();
 
-  // ── Zoomed in, laid out again: still on screen ──────────────────────────
-  w.map.setView([LAT, LNG], 20);
-  await wait(400);
+  // ── Zoomed in, laid out again: still on screen. Not animated: under the
+  //    harness's virtual time an animated zoom had not begun 400 ms later in
+  //    a container, so this passed with no zoom at all (V3.78), and on CI it
+  //    had begun but not ended (V3.89). The zoom is recorded and checked. ──
+  w.map.setView([LAT, LNG], 20, { animate: false });
+  await wait(50);
   out.zoomed_in = summary();
+  out.zoom = w.map.getZoom();
+
+  // ── Panned: laid out again for what is on screen now ───────────────────
+  w.map.panBy([300, 0], { animate: false });
+  await wait(50);
+  out.panned = summary();
 
   // ── Labels off ───────────────────────────────────────────────────────────
   w.drawAutoContours({ contours: contours(), color: '#5d4037', show_labels: false,

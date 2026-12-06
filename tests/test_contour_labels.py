@@ -145,7 +145,18 @@ class WhereTheLabelsLand(unittest.TestCase):
         self.assertEqual(self.m["no_interval"]["heights"], ["670.0 m", "672.5 m"])
 
     def test_laid_out_again_after_a_zoom(self):
+        # V3.89: the probe had not zoomed in a container (the test passed on
+        # the labels laid out before), and the map never re-laid them: its
+        # hook was set before the map existed. 670.0 runs off the screen at
+        # zoom 20, so a layout after the zoom writes it nowhere.
+        self.assertEqual(self.m["zoom"], 20)
         s = self.m["zoomed_in"]
+        self.assertGreater(s["count"], 0)
+        self.assertEqual(s["on_screen"], s["count"])
+        self.assertNotIn("670.0 m", s["per_height"])
+
+    def test_laid_out_again_after_a_pan(self):
+        s = self.m["panned"]
         self.assertGreater(s["count"], 0)
         self.assertEqual(s["on_screen"], s["count"])
 

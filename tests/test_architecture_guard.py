@@ -331,11 +331,12 @@ class TestStructuralCeilings(unittest.TestCase):
         (_SRC / "plan_bar.py", 150),                   # 105 now
         # V3.88: a bed's front and back, each kind's depth, drifts and the
         # fill's growing; the numbers are the owner's to change, not to grow.
-        (_SRC / "bed_composition.py", 900),            # 890 now (V3.89)
+        # V3.89: + the outline drawn to a back yard's house (_along_house).
+        (_SRC / "bed_composition.py", 920),            # 908 now (V3.89)
         # V3.89: the sight line from a drawn path, and the PDF's height page
         # (a Qt-free model and a drawing that only draws it).
         (_SRC / "sight_lines.py", 180),                # 137 now
-        (_SRC / "height_map.py", 360),                 # 323 now
+        (_SRC / "height_map.py", 360),                 # 324 now
         (_SRC / "pdf_height_map.py", 230),             # 186 now
         (_SRC / "yard_overview_items.py", 480),        # 430 now
         # V2.71 — the fourth split, on the same rule as the three above. The

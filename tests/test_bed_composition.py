@@ -232,7 +232,7 @@ class IslandsAndEnclosedGround(unittest.TestCase):
                 [ln, la] for la, ln in (_ll(4, 1), _ll(16, 1), _ll(16, 9),
                                         _ll(4, 9), _ll(4, 1))]]},
             "properties": {"shape_type": "Building", "kind": "building",
-                           "canopy_footprint": True, "caster_kind":
+                           "element_type": "canopy_footprint", "caster_kind":
                            "building", "height_m": 6.0}}
         comp = BC.Composer.for_plan(boundary=_lot(20, 30),
                                     fills=[_ring(2, 11, 18, 28)],
@@ -242,6 +242,48 @@ class IslandsAndEnclosedGround(unittest.TestCase):
         near_house, far_end = comp.depth(*_ll(10, 11.5)), comp.depth(
             *_ll(10, 27.5))
         self.assertLess(near_house, far_end)
+
+    def test_an_outline_drawn_to_the_house_stops_at_the_front(self):
+        """V3.89: a back yard outlined on its own, its edge half a metre
+        from the house, read that edge as a lot line, a backdrop nearer than
+        the house, and stood tall plants at the back door."""
+        def house(x0, y0, x1, y1):
+            return {"type": "Feature", "geometry": {
+                "type": "Polygon", "coordinates": [_ring(x0, y0, x1, y1)]},
+                "properties": {"shape_type": "Building", "kind": "building",
+                               "element_type": "canopy_footprint",
+                               "caster_kind": "building", "height_m": 6.0}}
+        from src import yard_kinds
+        behind = house(4, -9, 16, -0.5)
+        # With a patio at the house's end, as most back yards have: in a
+        # yard seen from the house alone the spots nearest it are the
+        # shallowest whatever the lot line does, and scale to the front.
+        patio = {"type": "Feature", "properties": yard_kinds.drawn_props(
+            "patio"), "geometry": {"type": "Polygon", "coordinates": [
+                _ring(16.5, 0.5, 19.5, 3.5)]}}
+        comp = BC.Composer.for_plan(boundary=_lot(20, 15),
+                                    features=[behind, patio],
+                                    setting="back", rows=[LOW, TALL])
+        self.assertLess(comp.depth(*_ll(10, 1.0)), 0.3)
+        self.assertLess(comp.depth(*_ll(7, 0.5)), 0.3)
+        # Past the house's end the side lot line is still a back.
+        self.assertGreater(comp.depth(*_ll(1, 1.0)),
+                           comp.depth(*_ll(10, 1.0)) + 0.3)
+        # In a front yard the house behind the outline is a backdrop.
+        front = BC.Composer.for_plan(boundary=_lot(20, 15),
+                                     features=[behind, patio],
+                                     setting="front", street_bearing=0.0,
+                                     rows=[LOW, TALL])
+        self.assertGreater(front.depth(*_ll(10, 1.0)), 0.7)
+        # A house inside the outline leaves every lot line a back.
+        from shapely.geometry import LineString
+        from src.projection import Projector
+        proj = Projector(*_ll(10, 15))
+        lot = [proj.to_xy(*p) for p in _lot(20, 30)]
+        backs, _f = BC._sources(proj, lot, [house(1, 1, 16, 9)], "back",
+                                None, LineString)
+        self.assertAlmostEqual(sum(b.length for b in backs[:4]), 100.0,
+                               delta=0.1)
 
     def test_no_outline_no_composer(self):
         self.assertIsNone(BC.Composer.for_plan(boundary=[]))

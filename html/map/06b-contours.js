@@ -11,7 +11,10 @@
 // (670.0, 672.5, 675.0 m at 0.5 m), and its labels go where it runs inside
 // the boundary, else inside the area the slope was made for, else inside the
 // view it was made from: one per ~220 px of line on screen, laid out again
-// on every zoom. The pure parts (contourStep, isIndexContour,
+// after every pan and zoom. V3.89: the zoom hook had been set when this file
+// loaded, before initMap made the map, so it was never set and a zoom left
+// the labels where they were; it is set with the first labels now, and only
+// what is on screen is labelled. The pure parts (contourStep, isIndexContour,
 // contourLabelSpots, pointInRing) take no map, so node tests them
 // (tests/test_contour_labels.py).
 
@@ -134,6 +137,10 @@ function layoutContourLabels() {
     payload.contours.map(function (c) { return c.elevation_m; }));
   var areas = _contourLabelAreas(payload);
   var color = payload.color || '#5d4037';
+  var size = map.getSize();
+  function onScreen(p) {
+    return p.x >= 0 && p.y >= 0 && p.x <= size.x && p.y <= size.y;
+  }
   payload.contours.forEach(function (c) {
     if (!isIndexContour(c.elevation_m, interval)) return;
     var segs = (c.segments || []).map(function (seg) {
@@ -145,7 +152,7 @@ function layoutContourLabels() {
     for (var a = 0; a < areas.length; a++) {
       var spots = [];
       segs.forEach(function (pts) {
-        pts.forEach(function (p) { p.inside = areas[a](p.lat, p.lng); });
+        pts.forEach(function (p) { p.inside = onScreen(p) && areas[a](p.lat, p.lng); });
         spots = spots.concat(contourLabelSpots(
           pts, CONTOUR_LABEL_SPACING_PX, CONTOUR_LABEL_MIN_RUN_PX));
       });
@@ -169,7 +176,9 @@ function layoutContourLabels() {
 }
 
 // drawAutoContours (06-overlays.js) hands its payload here. The view it was
-// made from is kept, the last place a label may go.
+// made from is kept, the last place a label may go. The map exists by now, so
+// this is where the labels learn to follow it (moveend ends a zoom too).
+var _contourLabelsFollow = false;
 function setContourLabels(payload) {
   if (!payload) { clearContourLabels(); return; }
   var b = map.getBounds();
@@ -177,9 +186,9 @@ function setContourLabels(payload) {
     view: { south: b.getSouth(), north: b.getNorth(),
             west: b.getWest(), east: b.getEast() }
   });
+  if (!_contourLabelsFollow) {
+    map.on('moveend', function () { if (_contourLabelPayload) layoutContourLabels(); });
+    _contourLabelsFollow = true;
+  }
   layoutContourLabels();
-}
-
-if (typeof map !== 'undefined' && map && map.on) {
-  map.on('zoomend', function () { if (_contourLabelPayload) layoutContourLabels(); });
 }

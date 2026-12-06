@@ -728,6 +728,7 @@ def _sources(proj, lot: list, features: list, setting: str,
             fronts.append(line)
         else:
             backs.append(line)
+    n_lot = len(backs)
     buildings = []
     for f in features:
         geom = (f or {}).get("geometry") or {}
@@ -749,7 +750,24 @@ def _sources(proj, lot: list, features: list, setting: str,
              if buildings and setting == "back" else None)
     for xy in buildings:
         (fronts if xy is house else backs).append(LineString(xy))
+    if house is not None:
+        backs[:n_lot] = _along_house(backs[:n_lot], lot, house)
     return backs, fronts
+
+
+def _along_house(lines: list, lot: list, house: list) -> list:
+    """The lot line less where it runs along a back yard's house outside the
+    outline: an outline drawn to the house stops at the bed's front, not at
+    a backdrop, which had stood tall plants at the back door (V3.89)."""
+    from shapely.geometry import Polygon
+    try:
+        out = _valid(Polygon(house)).difference(_valid(Polygon(lot)))
+    except Exception:                                      # noqa: BLE001
+        return lines
+    if out.is_empty:
+        return lines
+    near = out.buffer(BACKDROP_M)
+    return [g for g in (ln.difference(near) for ln in lines) if not g.is_empty]
 
 
 def _signed_area(xy: list) -> float:

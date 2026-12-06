@@ -4421,9 +4421,10 @@ def _seat_structures(project, ids, boundary, keepout, fills,
                 taken.append((lat, lng))
     n = 0
     for sid in ids:
-        if not cells:
-            break
-        best = max(cells, key=lambda c: min(
+        fit = _seat_cells(cells, sid, boundary, keepout)
+        if not fit:
+            continue                      # a smaller one may still fit
+        best = max(fit, key=lambda c: min(
             (_cell_dist_m(c, t) for t in taken), default=0.0))
         if taken and min(_cell_dist_m(best, t) for t in taken) < 1.0:
             break                         # no open ground worth a structure
@@ -4431,6 +4432,31 @@ def _seat_structures(project, ids, boundary, keepout, fills,
         taken.append(best)
         n += 1
     return n
+
+
+def _seat_cells(cells, sid, boundary, keepout) -> list:
+    """The cells where structure ``sid`` stands whole: its footprint inside
+    the outline and clear of keep-out, not its centre alone. A brush pile
+    2.5 m across had hung a quarter to nearly half over the lot line in 7 of
+    10 back-yard plans (V3.89). Without shapely, the centre alone."""
+    from src.db.structures import get_structure
+    from src.exclusion import is_clear
+    s = get_structure(sid) or {}
+    size = float(s.get("size_m") or 1.0)
+    reach = (size / 2.0 if s.get("shape") in ("circle", "ellipse")
+             else math.hypot(size, float(s.get("width_m") or size)) / 2.0)
+    try:
+        from shapely.geometry import Point, Polygon
+        from src.projection import Projector
+        proj = Projector(sum(p[0] for p in boundary) / len(boundary),
+                         sum(p[1] for p in boundary) / len(boundary))
+        inner = Polygon([proj.to_xy(p[0], p[1]) for p in boundary]
+                        ).buffer(0).buffer(-reach)
+    except Exception:                                      # noqa: BLE001
+        inner = None
+    return [c for c in cells
+            if (inner is None or inner.covers(Point(*proj.to_xy(*c[:2]))))
+            and is_clear(c[0], c[1], keepout, max(1.0, reach))]
 
 
 def _street_band(project, boundary, site_config, street_side, pool, keepout,

@@ -199,6 +199,40 @@ class TryAnotherAndFrontOrBack(unittest.TestCase):
         self.assertLessEqual(len(text.splitlines()), 12)
 
 
+@unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
+class AStructureIsSeatedWhole(unittest.TestCase):
+    """PY-7, V3.89: a back yard's structure is seated where its whole
+    footprint is inside the outline. Only its centre had to be, and a brush
+    pile 2.5 m across hung a quarter to nearly half over the lot line in 7
+    of 10 back-yard plans."""
+
+    def test_the_most_open_corner_is_not_over_the_lot_line(self):
+        import math
+        from src.llm_design import BACK_YARD_STRUCTURES, _seat_structures
+        lat0, lng0 = 53.5, -113.5
+        kx = 111320.0 * math.cos(math.radians(lat0))
+
+        def ll(e, n):
+            return (lat0 + n / 111320.0, lng0 + e / kx)
+        # Plants in the middle leave the corners the most open ground.
+        placed, plants = [], [dict(zip(("lat", "lng"), ll(e, n)))
+                              for e in range(3, 8) for n in range(3, 8)]
+
+        class Plan:
+            placed_plants = plants
+
+            def place_structure(self, sid, lat, lng):
+                placed.append((sid, lat, lng))
+        boundary = [ll(0, 0), ll(10, 0), ll(10, 10), ll(0, 10)]
+        self.assertEqual(_seat_structures(Plan(), BACK_YARD_STRUCTURES,
+                                          boundary, [], None), 2)
+        reach = {"brush_pile": 1.25, "bee_hotel": math.hypot(0.6, 0.3) / 2}
+        for sid, lat, lng in placed:
+            e, n = (lng - lng0) * kx, (lat - lat0) * 111320.0
+            self.assertGreaterEqual(min(e, n, 10 - e, 10 - n),
+                                    reach[sid] - 0.01, sid)
+
+
 class ThePersonsStreetSide(unittest.TestCase):
     """PY-7: the side the person said wins over the measured and assumed."""
 
