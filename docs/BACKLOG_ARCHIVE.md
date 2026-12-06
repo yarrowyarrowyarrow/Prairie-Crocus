@@ -361,6 +361,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
+### Shipped in V3.88
+
+*Not filed before: the owner's ask, built in the increment that took it.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F301**~~ | ✅ **Shipped in V3.88** ([plan](plans/V3.88-plans-with-intention.md)). Plans with intention: Plan My Yard lays every plan by a planting grammar (`src/bed_composition.py`) read from garden-design sources and preference studies. Each bed knows the side it is seen from, heights rise from that front by rank, tall plants are a fifth, drifts are sized by height and run along the bed, the cell score reads depth and room instead of north, the meadow is low, the fill grows the drifts and adds its last plants in clumps, and the later steps keep each plant to its depth; the plant page says where a plant stands. Layering rose from about 0 to 0.36–0.75, tall plants in front fell to 0–4%; the cost is 9–35% more plants. Found: F302 | L | Med | P2, P13 |
+
 ### Shipped in V3.87
 
 *Not filed before: both found in the V3.87 review of the water work and built in it.*

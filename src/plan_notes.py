@@ -65,6 +65,11 @@ DID = {
                            "it.",
 }
 
+#: Codes said in the summary's first line, not as a line of their own
+#: (V3.88, F301: a composed plan's beds are graded).
+FIRST_LINE = {"graded": "graded from low plants where you see it to taller "
+                        "ones further away"}
+
 #: Codes that stay in the advanced Design notes, with why.
 ADVANCED_ONLY = {
     "revised": "a second round only the command line runs",
@@ -97,7 +102,7 @@ MAX_COULD_NOT = 2
 
 
 def known_codes() -> set:
-    return set(COULD_NOT) | set(DID) | set(ADVANCED_ONLY)
+    return set(COULD_NOT) | set(DID) | set(FIRST_LINE) | set(ADVANCED_ONLY)
 
 
 def _names(names) -> str:
@@ -173,6 +178,8 @@ def summary(project: dict, notes: list, *, where: str = "",
                 for s in d.structures if s.get("id") or s.get("name")]
         if made:
             parts.append(f"with {_names(made)}")
+    codes = {(n or {}).get("code") for n in notes or []}
+    parts += [w for c, w in FIRST_LINE.items() if c in codes]
     first = ", ".join(p for p in parts if p)
     if first:
         lines.append(first[0].upper() + first[1:] + ".")

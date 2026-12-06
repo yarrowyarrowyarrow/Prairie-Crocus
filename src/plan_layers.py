@@ -27,7 +27,11 @@ of the next candidates: a kind whose flowers add a month the plan has no
 flower in comes first, and so does a genus the plan does not hold yet. The
 nudges can lift a plant a few places, never past the window, so a plan is
 still the best plants for the site, now spread over the year and over more
-than three genera.
+than three genera. Since V3.88 a third: a kind that looks like two the plan
+holds already (the same flower colour and form: five yellow goldenrod plumes
+across three genera, three purple asters) waits like a crowded genus, because
+a look-alike adds a name to the list and nothing a person sees
+(``bed_composition``'s plan, F301).
 
 **Grasses are a minority** (the owner, V3.80: "Yes, a minority"): at most
 :data:`GRASS_SHARE` of a plan's plants. They stand for structure, winter cover
@@ -74,6 +78,15 @@ LAYER_SHARE = 0.15
 #: The grasses, sedges and rushes a plan may hold, as a share of its plants.
 GRASS_TYPES = frozenset({"grass", "sedge", "rush"})
 GRASS_SHARE = 0.20
+#: The tall plants (``bed_composition.is_tall``: not woody, 90 cm and up) a
+#: composed plan may hold, as a share of its plants (V3.88, F301). The
+#: sources put a planting's structure layer at about a tenth of its plants:
+#: the German mixed plantings' structure plants (over 70 cm) at 1-10% or
+#: 5-15% (two Julius Kühn-Institut papers, as quoted), a guide built on
+#: Rainer & West's layers at 10-15%. Plans ranked for wildlife held a third
+#: or more (V3.87's, 35-69%), more than a bed has a back for. A fifth, as for
+#: the grasses, so a plan keeps its goldenrods.
+TALL_SHARE = 0.20
 
 #: The most of a plan's plants its seeded communities take, and the most one
 #: community's single pocket may be before it is not placed at all.
@@ -84,6 +97,8 @@ COMMUNITY_MAX_SHARE = 0.50
 WINDOW = 6
 #: A genus held this many times is passed over inside the window.
 GENUS_MAX = 2
+#: A look (flower colour and form) held this many times is passed over too.
+LOOK_MAX = 2
 
 
 def layer_of(row: dict) -> Optional[str]:
@@ -134,6 +149,19 @@ def _genus(row: dict) -> str:
     return ((row.get("scientific_name") or "").split() or [""])[0].lower()
 
 
+def _look(row: dict) -> tuple:
+    """What a wildflower looks like at a glance: its flower colour and form
+    (V3.88). ``()`` for anything else, or no form recorded, which nothing
+    counts as alike: a shrub is told by its size and shape before its petals
+    (three white-clustered shrubs, saskatoon, chokecherry and raspberry, are
+    three of the region's best), and a grass by its blades."""
+    form = (row.get("flower_form") or "").strip().lower()
+    if not form or form == "none" or layer_of(row) != "flowers":
+        return ()
+    from src.flower_colour import classify                    # noqa: PLC0415
+    return (classify(row), form)
+
+
 def allot(k: int, offered: dict, already: Optional[dict] = None) -> dict:
     """``{layer: kinds}`` for ``k`` kinds, given how many each layer can
     ``offer`` and how many it holds ``already`` (a meadow's grass and forbs)."""
@@ -158,7 +186,8 @@ def allot(k: int, offered: dict, already: Optional[dict] = None) -> dict:
 
 
 def _choose(rows: list, n: int, months: set, genera: dict) -> list:
-    """``n`` of ``rows`` in ranked order, nudged as the module says."""
+    """``n`` of ``rows`` in ranked order, nudged as the module says.
+    ``genera`` also counts looks, under the look's tuple."""
     rows, out = list(rows), []
     while rows and len(out) < n:
         window = rows[:WINDOW]
@@ -166,7 +195,9 @@ def _choose(rows: list, n: int, months: set, genera: dict) -> list:
         def key(i_row):
             i, row = i_row
             new = bool(_months(row) - months)
-            crowded = genera.get(_genus(row), 0) >= GENUS_MAX
+            look = _look(row)
+            crowded = (genera.get(_genus(row), 0) >= GENUS_MAX
+                       or bool(look) and genera.get(look, 0) >= LOOK_MAX)
             seen = genera.get(_genus(row), 0) > 0
             return (crowded, not new, _small(row), seen, i)
         # (A kind held ``around`` the plan shares its own genus, so it is
@@ -175,8 +206,9 @@ def _choose(rows: list, n: int, months: set, genera: dict) -> list:
         rows.remove(best)
         out.append(best)
         months |= _months(best)
-        g = _genus(best)
-        genera[g] = genera.get(g, 0) + 1
+        for g in (_genus(best), _look(best)):
+            if g:
+                genera[g] = genera.get(g, 0) + 1
     return out
 
 
@@ -210,7 +242,9 @@ def pick(ranked: Iterable[dict], k: int, already: Iterable[dict] = (),
     months, genera = set(), {}
     for row in already + around:
         months |= _months(row)
-        genera[_genus(row)] = genera.get(_genus(row), 0) + 1
+        for g in (_genus(row), _look(row)):
+            if g:
+                genera[g] = genera.get(g, 0) + 1
     chosen: list = []
     for name, _types in LAYERS:
         chosen += _choose(by_layer[name], want.get(name, 0), months, genera)
@@ -225,17 +259,45 @@ def grass_room(placed_rows: Iterable[dict],
     """``row -> bool``: whether one more of ``row`` keeps the grasses within
     ``share`` of the plants (no limit with ``None``). Reads and updates its
     own count, so a loop can ask it once a plant and tell it with ``note``."""
+    return share_room(placed_rows, share, is_grass)
+
+
+def tall_room(placed_rows: Iterable[dict],
+              share: Optional[float] = TALL_SHARE) -> Callable[[dict], bool]:
+    """:func:`grass_room` for the tall plants (V3.88)."""
+    from src.bed_composition import is_tall                  # noqa: PLC0415
+    return share_room(placed_rows, share, is_tall)
+
+
+def share_room(placed_rows: Iterable[dict], share: Optional[float],
+               counts: Callable[[dict], bool]) -> Callable[[dict], bool]:
+    """``row -> bool``: whether one more of ``row`` keeps the plants that
+    ``counts`` within ``share`` of all of them (no limit with ``None``); tell
+    it each plant added with ``note``."""
     rows = list(placed_rows)
-    state = {"all": len(rows), "grass": sum(1 for r in rows if is_grass(r))}
+    state = {"all": len(rows), "some": sum(1 for r in rows if counts(r))}
 
     def ok(row: dict) -> bool:
-        if share is None or not is_grass(row):
+        if share is None or not counts(row):
             return True
-        return state["grass"] + 1 <= share * (state["all"] + 1)
+        return state["some"] + 1 <= share * (state["all"] + 1)
 
     def note(row: dict) -> None:
         state["all"] += 1
-        state["grass"] += 1 if is_grass(row) else 0
+        state["some"] += 1 if counts(row) else 0
+
+    ok.note = note                                  # type: ignore[attr-defined]
+    return ok
+
+
+def both(*rooms: Callable[[dict], bool]) -> Callable[[dict], bool]:
+    """One room made of ``rooms``: a row fits when it fits all of them."""
+    def ok(row: dict) -> bool:
+        return all(r(row) for r in rooms)
+
+    def note(row: dict) -> None:
+        for r in rooms:
+            r.note(row)                             # type: ignore[attr-defined]
 
     ok.note = note                                  # type: ignore[attr-defined]
     return ok

@@ -163,9 +163,15 @@ class TryAnotherAndFrontOrBack(unittest.TestCase):
                             get_plant(pid)["common_name"])
 
     def test_a_front_yard_reads_as_cared_for(self):
+        """Its heights step up from the street, and it has every cue the
+        plain plan has. Until V3.88 it also had one cue more, because only
+        the front yard was graded; since V3.88 (F301) every plan is, so the
+        plain plan has that cue too (the plan, docs/plans/V3.88-*)."""
         from src import cues_to_care
+        graded = {c.key: c.present for c in cues_to_care.assess(self.front)}
+        self.assertIs(graded[cues_to_care.HEIGHT_GRADED], True)
         self.assertGreaterEqual(cues_to_care.tally(self.front)[0],
-                                cues_to_care.tally(self.v0)[0] + 1)
+                                cues_to_care.tally(self.v0)[0])
 
     def test_a_back_yard_may_add_a_brush_pile_and_no_more_than_two(self):
         made = [(f["properties"].get("struct_def") or {}).get("id")

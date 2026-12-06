@@ -1659,6 +1659,15 @@ class _Positioner:
         return self._pop_spread(self._flat, accept)
 
 
+#: How a composed plan scores a cell (V3.88, F301): ecology, depth in the
+#: bed, arrangement beside the drifts laid (cohesion and rhythm), and room
+#: for the whole drift there. Ecology still spans the most, so a plant never
+#: goes where it would fail for the sake of its height; without site data
+#: the depth leads.
+_COMPOSED_WEIGHTS = (0.45, 0.30, 0.05, 0.20)
+_COMPOSED_NO_SITE = (0.65, 0.10, 0.25)
+
+
 class ScoredPositioner:
     """Placement cell pool that picks ecologically optimal positions (V1.51).
 
@@ -1675,9 +1684,18 @@ class ScoredPositioner:
     def __init__(self, cell_env_map: Optional[dict],
                  zone_positions: Optional[dict],
                  flat: list,
-                 elev: Optional[dict] = None):
+                 elev: Optional[dict] = None,
+                 composer=None,
+                 group_spacing_m: Optional[float] = None):
         self._env_map = cell_env_map  # {(lat,lng): CellEnv} or None
         self._fallback = _Positioner(zone_positions, flat)
+        # V3.88 (F301): where each kind belongs in its bed
+        # (src/bed_composition.py), and the plan's own group spacing for the
+        # cohesion and rhythm terms.
+        self._composer = composer
+        self._group_m = group_spacing_m or _SPACING_M
+        self._plant_mindist: dict = {}
+        self._room_m = self._group_m
         # All available cells as a list so we can iterate and score.
         if zone_positions:
             all_pts: list = []
@@ -1769,7 +1787,8 @@ class ScoredPositioner:
 
     def take_best(self, plant: dict,
                   zone: Optional[str] = None,
-                  accept=None) -> Optional[tuple]:
+                  accept=None, room_m: Optional[float] = None
+                  ) -> Optional[tuple]:
         """Return the highest-scoring available cell for this plant.
 
         If ``cell_env_map`` is None, delegates to ``_Positioner.take(zone)``
@@ -1783,29 +1802,40 @@ class ScoredPositioner:
         ``_Positioner``'s never-drop-a-plant guarantee. Ecological fit stays
         dominant: a wet-obligate still beats the spread pull to a dry corner,
         because eco spans the full 0–1 while spread contributes at most 0.2."""
-        if self._env_map is None:
-            return self._fallback.take(zone, accept)
+        composed = bool(plant) and self._composer is not None and \
+            self._composer.target(plant) is not None
+        self._room_m = room_m or self._group_m
+        if self._env_map is None and not composed:
+            cell = self._fallback.take(zone, accept)
+            if cell is not None and self._composer is not None:
+                self._used.add(cell)
+                self._note_spread(cell)
+            return cell
 
         from src.placement_score import aesthetic_score, score_cell_for_plant
         best_cell: Optional[tuple] = None
         best_score = -1.0
+        env_map = self._env_map or {}
 
         for cell in self._all:
             if cell in self._used or (accept is not None
                                       and not accept(cell)):
                 continue
-            env = self._env_map.get(cell)
+            env = env_map.get(cell)
             if env is None:
                 # Cell not in env map (e.g. added from flat fallback);
                 # give it a neutral score so it can still be selected.
                 eco = 0.5
             else:
                 eco = score_cell_for_plant(plant, env)
-            beauty = aesthetic_score(plant, cell,
-                                     lat_range=self._lat_range,
-                                     anchors=self._anchors)
-            score = (0.65 * eco + 0.15 * beauty
-                     + 0.20 * self._spread_score(cell))
+            if composed:
+                score = self._composed_score(plant, cell, eco)
+            else:
+                beauty = aesthetic_score(plant, cell,
+                                         lat_range=self._lat_range,
+                                         anchors=self._anchors)
+                score = (0.65 * eco + 0.15 * beauty
+                         + 0.20 * self._spread_score(cell))
             score += self._bonus_cells.get(cell, 0.0)
             if not self._spread_pts and self._pool_centroid is not None:
                 # Epsilon-weight centrality: breaks exact ties toward the
@@ -1824,7 +1854,7 @@ class ScoredPositioner:
             self._note_spread(best_cell)
             # Why this cell, for the plant's page (F19, V3.05).
             from src.placement_score import explain_cell_for_plant
-            env = self._env_map.get(best_cell)
+            env = env_map.get(best_cell)
             self.last_why = (explain_cell_for_plant(plant, env)
                              if env is not None and plant else [])
             if plant and self._bonus_cells.get(best_cell, 0.0) > 0:
@@ -1833,11 +1863,67 @@ class ScoredPositioner:
             return best_cell
         return None
 
+    def _composed_score(self, plant: dict, cell: tuple, eco: float) -> float:
+        """A cell's score in a plan whose beds know where they are seen from
+        (V3.88): its ecology, how near its depth is to the plant's
+        (``bed_composition``), its place beside the drifts already laid
+        (cohesion and rhythm at the plan's own spacing) and new ground."""
+        from src.placement_score import aesthetic_score
+        fit = self._composer.fit(plant, cell[0], cell[1])
+        fit = 0.5 if fit is None else fit
+        arrange = aesthetic_score(plant, cell, lat_range=None,
+                                  anchors=self._anchors,
+                                  spacing_m=self._group_m, gradient=False)
+        spread = self._room_score(cell)
+        if self._env_map is not None:
+            w_eco, w_fit, w_arr, w_spr = _COMPOSED_WEIGHTS
+            return w_eco * eco + w_fit * fit + w_arr * arrange + w_spr * spread
+        w_fit, w_arr, w_spr = _COMPOSED_NO_SITE
+        return w_fit * fit + w_arr * arrange + w_spr * spread
+
     def reserve_near(self, positions, radius_m: float) -> None:
         """Delegate to ``_Positioner.reserve_near``; also marks cells in our
-        own ``_used`` set so ``take_best`` skips them."""
+        own ``_used`` set so ``take_best`` skips them, and, in a composed plan,
+        how near each free cell now is to a plant."""
         self._fallback.reserve_near(positions, radius_m)
         self._used |= self._fallback._used
+        if self._composer is None:
+            return
+        for c in self._all:
+            if c in self._used:
+                continue
+            d = min((_cell_dist_m(c, p) for p in positions), default=None)
+            if d is not None and d < self._plant_mindist.get(c, float("inf")):
+                self._plant_mindist[c] = d
+
+    def _room_score(self, cell: tuple) -> float:
+        """0–1: room for the drift being anchored (``room_m`` across, set by
+        :meth:`take_best`) between this cell and the nearest plant placed, in
+        a composed plan (V3.88): new ground by the drift's own size, not the
+        yard's, so a drift is anchored where it fits rather than over the
+        drift before it."""
+        d = self._plant_mindist.get(cell)
+        if d is None:
+            return 1.0
+        return min(1.0, d / max(self._room_m, 0.5))
+
+    def reopen(self, free, placed) -> int:
+        """Hand back the cells held back for spread that ``free(cell)`` says
+        are open ground after all, each with its room to ``placed`` (every
+        plant's ``(lat, lng)``), and say how many (V3.88). Without site data
+        every cell near a drift's plants is held back, and an open yard's
+        back was taken before its tall drifts were anchored: they were left
+        out, and the fill grew narrow kinds to the plant ceiling instead.
+        A cell a drift was anchored on stays taken."""
+        anchors = {(a[0], a[1]) for a in self._anchors}
+        back = [c for c in self._used if c not in anchors and free(c)]
+        for c in back:
+            self._used.discard(c)
+            self._fallback._used.discard(c)
+            d = min((_cell_dist_m(c, p) for p in placed), default=None)
+            if d is not None:
+                self._plant_mindist[c] = d
+        return len(back)
 
     def clear_bonus(self) -> None:
         """Clear temporary drip-line bonuses."""
@@ -2196,7 +2282,9 @@ def _site_scoped_query(query_plants, site_filters: dict, area_m2: float = 0.0,
 def _apply_density(plant_items, boundary, density: str, keepout=None,
                    already: int = 0, area_m2: Optional[float] = None,
                    aim: Optional[int] = None, grass_already: int = 0,
-                   grass_share: Optional[float] = None):
+                   grass_share: Optional[float] = None,
+                   tall_already: int = 0,
+                   tall_share: Optional[float] = None):
     """Scale per-group quantities up so the design fills ``density`` × capacity,
     instead of placing one plant per group on a near-empty lot. Returns the
     (possibly expanded) plant_items. No-op without a boundary or for an unknown
@@ -2214,7 +2302,8 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
     cover it is planned to (``plan_layers.plants_for_cover``); without it the
     lot's capacity, as before. With ``grass_share`` (a pollinator plan, where
     grasses were let in as a minority) grasses take at most that share of it,
-    ``grass_already`` of them in the meadow."""
+    ``grass_already`` of them in the meadow; with ``tall_share`` (a composed
+    plan, V3.88) the tall plants likewise, ``tall_already`` in the meadow."""
     frac = _DENSITY_FRACTION.get((density or "").lower())
     if not frac or not plant_items or not boundary:
         return plant_items
@@ -2232,21 +2321,27 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
              for it in plant_items]
     # Normalise to 3 elements (plant_id, qty, layout).
     items = [[it[0], it[1], (it[2] if len(it) > 2 else "")] for it in items]
-    weights, woody, grass = [], [], []
+    weights, woody, grass, tall = [], [], [], []
+    from src.bed_composition import is_tall
     from src.plan_layers import GRASS_TYPES
     for it in items:
         try:
             from src.db.plants import get_plant
-            ptype = (get_plant(it[0]) or {}).get("plant_type", "")
+            row = get_plant(it[0]) or {}
         except Exception:  # noqa: BLE001
-            ptype = ""
+            row = {}
+        ptype = row.get("plant_type", "")
         weights.append(_habit_weight(ptype))
         woody.append(ptype in _WOODY_TYPES)
         grass.append(ptype in GRASS_TYPES)
+        tall.append(tall_share is not None and is_tall(row))
     # Grasses a minority in a pollinator plan (V3.80): at most a fifth of the
     # plan, the meadow's included.
     grass_room = (grass_share * whole - grass_already
                   if grass_share is not None else float("inf"))
+    # Tall plants a minority in a composed plan (V3.88), the meadow's included.
+    tall_room = (tall_share * whole - tall_already
+                 if tall_share is not None else float("inf"))
     if aim is not None:
         # Each kind starts at a drift (V3.80): three of a herbaceous kind, one
         # of a woody one, when the target holds them all; a grass only while
@@ -2256,15 +2351,19 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
         # it gives its best kinds their drifts first.
         from src.plan_layers import MIN_DRIFT
         left, room = target - sum(it[1] for it in items), grass_room
-        for it, w, g in zip(items, woody, grass):
+        troom = tall_room
+        for it, w, g, t in zip(items, woody, grass, tall):
             if w:
                 continue
             f = MIN_DRIFT if not g else int(max(1, min(MIN_DRIFT, room)))
+            f = f if not t else int(max(1, min(f, troom)))
             more = max(0, min(f - it[1], left))
             it[1] += more
             left -= more
             room -= it[1] if g else 0
+            troom -= it[1] if t else 0
     grass_used = sum(it[1] for it, g in zip(items, grass) if g)
+    tall_used = sum(it[1] for it, t in zip(items, tall) if t)
     # Woody plants share a footprint budget (V2.85, F155). Weighting alone let
     # the density pass hand a 216 m^2 yard ten chokecherries, eleven
     # saskatoons and seventeen honeysuckle vines once the meadow had taken the
@@ -2310,9 +2409,13 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
         if grass[k] and grass_used + 1 > grass_room:
             full.add(k)
             continue
+        if tall[k] and tall_used + 1 > tall_room:
+            full.add(k)
+            continue
         items[k][1] += 1
         used += foot[k]
         grass_used += 1 if grass[k] else 0
+        tall_used += 1 if tall[k] else 0
         if i > target * 4:   # safety valve
             break
     return [tuple(it) for it in items]
@@ -2343,21 +2446,32 @@ _DRIFT_MAX: dict = {"tree": 3, "shrub": 6}
 _DRIFT_MAX_DEFAULT = 9
 
 
-def _split_into_drifts(plant_items) -> list:
+def _split_into_drifts(plant_items, composed: bool = False) -> list:
     """Split each ``(plant_id, qty, layout?)`` item into repeated groups of at
     most the habit's per-drift cap, so a species distributes across the space
     (farthest-point anchoring then pushes the repeats apart, and the rhythm
     aesthetic term rewards the recurrence). Item order is preserved — the
-    stable layer sort in ``_place_within_boundary`` runs after this."""
+    stable layer sort in ``_place_within_boundary`` runs after this.
+
+    ``composed`` (V3.88): sized by what the plant does in a bed
+    (``bed_composition.drift_sizes``: a tall plant in threes, a middle one in
+    fives to sevens, a low one in bands of up to twelve), as even as they
+    divide. A tree keeps its own cap."""
     from src.db.plants import get_plant
+    from src import bed_composition
     out: list = []
     for item in plant_items:
         pid, qty = item[0], max(1, int(item[1] or 1))
         group_layout = item[2] if len(item) > 2 else ""
         try:
-            ptype = (get_plant(pid) or {}).get("plant_type", "")
+            row = get_plant(pid) or {}
         except Exception:  # noqa: BLE001
-            ptype = ""
+            row = {}
+        ptype = row.get("plant_type", "")
+        if composed and ptype != "tree":
+            out += [(pid, n, group_layout)
+                    for n in bed_composition.drift_sizes(qty, row)]
+            continue
         cap = _DRIFT_MAX.get(ptype, _DRIFT_MAX_DEFAULT)
         while qty > 0:
             take = min(qty, cap)
@@ -2379,7 +2493,8 @@ def _place_within_boundary(project, plant_items, community_groups,
                            community_mixes: Optional[list] = None,
                            plant_mixes: Optional[list] = None,
                            variant: int = 0,
-                           units_first: bool = False) -> None:
+                           units_first: bool = False,
+                           composer=None) -> None:
     """Place plants (in their requested LAYOUT pattern), communities and
     structures so everything lands inside the boundary, avoids keep-out zones
     (existing trees/buildings/water structures), and spreads to use the space.
@@ -2418,7 +2533,7 @@ def _place_within_boundary(project, plant_items, community_groups,
         # a plan of twenty kinds is forty-odd drifts and pockets, and the 2.5 m
         # grid of an open 150 m² yard held 24, so most drifts were never
         # placed and the fill made up their cover with four kinds.
-        groups = (len(_split_into_drifts(plant_items))
+        groups = (len(_split_into_drifts(plant_items, composer is not None))
                   + sum(int(g.get("count") or 1) if isinstance(g, dict) else 1
                         for g in community_groups or [])
                   + sum(int(m.get("count") or 1)
@@ -2471,7 +2586,10 @@ def _place_within_boundary(project, plant_items, community_groups,
                 zpos = {z: [p for p in pts if _in_fill(p[0], p[1])]
                         for z, pts in zpos.items()}
 
-    positioner = ScoredPositioner(cell_env_map, zpos, flat, elev=elev)
+    # V3.88 (F301): with a composer every kind is scored by where it
+    # belongs in its bed, at the plan's own group spacing.
+    positioner = ScoredPositioner(cell_env_map, zpos, flat, elev=elev,
+                                  composer=composer, group_spacing_m=spacing)
 
     def _clip_keepout(positions, half_canopy_m=0.0):
         """Keep only positions inside the boundary (and the drawn beds, when
@@ -2487,24 +2605,52 @@ def _place_within_boundary(project, plant_items, community_groups,
             out.append((la, ln))
         return out
 
-    def _laid_out_clear(layout_name, anchor, qty, spacing, seed):
+    def _crowded(spacing):
+        """``(lat, lng) -> bool``: a spot on top of a plant already placed, in
+        a composed plan (V3.88): nearer than ``CROWD`` of the two plants'
+        spacings. Drifts laid over each other were the plan's confetti, and
+        a quarter more plants for the same cover."""
+        from src.bed_composition import CROWD
+        cell = 2.0
+        buckets: dict = {}
+        cos_a = math.cos(math.radians(center[0])) or 1e-9
+        for p in project.placed_plants:
+            x = p["lng"] * 111320.0 * cos_a
+            y = p["lat"] * 111320.0
+            buckets.setdefault((math.floor(x / cell), math.floor(y / cell)),
+                               []).append((x, y, _plant_spacing_m(
+                                   p.get("plant_id"))))
+
+        def crowded(la, ln):
+            x, y = ln * 111320.0 * cos_a, la * 111320.0
+            bx, by = math.floor(x / cell), math.floor(y / cell)
+            return any(math.hypot(px - x, py - y) < CROWD * (spacing + ps) / 2
+                       for i in (-1, 0, 1) for j in (-1, 0, 1)
+                       for px, py, ps in buckets.get((bx + i, by + j), ()))
+        return crowded
+
+    def _laid_out_clear(layout_name, anchor, qty, spacing, seed,
+                        bearing=None, aspect=None, crowded=None):
         """The pattern's positions inside the boundary and clear of keep-out.
 
         A member keep-out would have taken (a drawn path, a patio, a building)
         moves to the same pattern's next free place beside it, nearest the
         anchor first, rather than being lost (V3.18, PY-3): a 1 m path through
         a drift had cost it a third of its plants. One the boundary cuts off
-        is dropped as before, so a design with nothing drawn is unchanged."""
+        is dropped as before, so a design with nothing drawn is unchanged.
+        ``crowded`` (V3.88) leaves out a member on a plant already placed,
+        so a drift is laid beside the drifts before it, not over them."""
         laid = _layout.positions_for_layout(
-            layout_name, anchor[0], anchor[1], qty, spacing, seed=seed)
+            layout_name, anchor[0], anchor[1], qty, spacing, seed=seed,
+            bearing_deg=bearing, aspect=aspect)
         kept = _clip_keepout(laid, half_canopy_m=spacing / 2.0)
         if not keepout:
-            return kept
+            return _uncrowded(kept, crowded, spacing, anchor)
         inside = [p for p in laid
                   if not boundary or _inside_boundary(boundary, p[0], p[1])]
         lost = len(inside) - len(kept)
         if lost <= 0:
-            return kept
+            return _uncrowded(kept, crowded, spacing, anchor)
         cos_a = math.cos(math.radians(anchor[0])) or 1e-9
 
         def _m(p, q):
@@ -2513,14 +2659,64 @@ def _place_within_boundary(project, plant_items, community_groups,
 
         wider = _clip_keepout(_layout.positions_for_layout(
             layout_name, anchor[0], anchor[1], qty * 3 + lost, spacing,
-            seed=seed), half_canopy_m=spacing / 2.0)
+            seed=seed, bearing_deg=bearing, aspect=aspect),
+            half_canopy_m=spacing / 2.0)
         for p in sorted(wider, key=lambda q: _m(q, anchor)):
             if lost <= 0:
                 break
             if all(_m(p, q) >= spacing * 0.5 for q in kept):
                 kept.append(p)
                 lost -= 1
-        return kept
+        return _uncrowded(kept, crowded, spacing, anchor)
+
+    def _uncrowded(kept, crowded, spacing, anchor):
+        """``kept`` with each member on top of a plant already placed moved
+        to its own drift's edge (V3.88): beside a member kept, where there is
+        room (``_bud``). Moved to the pattern's next free place, members had
+        landed across the yard and broken the drift in pieces; left out, they
+        had left lone plants. One with no room beside its drift is left out,
+        and the fill grows the drift later (``open_ground.grow_spot``)."""
+        if crowded is None:
+            return kept
+        out = [p for p in kept if not crowded(*p)]
+        short = len(kept) - len(out)
+        if (short and not out and not crowded(*anchor)
+                and _clip_keepout([anchor], half_canopy_m=spacing / 2.0)):
+            out, short = [anchor], short - 1
+        return out + _bud(out, short, spacing, crowded)
+
+    def _bud(members, n, spacing, crowded):
+        """Up to ``n`` spots a spacing out from ``members``, clear of every
+        plant placed, of keep-out and of each other, nearest the drift's
+        middle first, so the drift stays one patch."""
+        if n <= 0 or not members:
+            return []
+        cos_a = math.cos(math.radians(members[0][0])) or 1e-9
+
+        def _m(p, q):
+            return math.hypot((p[1] - q[1]) * 111320.0 * cos_a,
+                              (p[0] - q[0]) * 111320.0)
+
+        mid = (sum(p[0] for p in members) / len(members),
+               sum(p[1] for p in members) / len(members))
+        cands = []
+        for la, ln in members:
+            for k in range(12):
+                a = math.radians(30.0 * k)
+                for r in (1.0, 1.25, 1.5):
+                    cands.append((la + r * spacing * math.sin(a) / 111320.0,
+                                  ln + r * spacing * math.cos(a)
+                                  / (111320.0 * cos_a)))
+        out, taken = [], list(members)
+        for p in sorted(cands, key=lambda q: _m(q, mid)):
+            if len(out) >= n:
+                break
+            if (crowded(*p) or any(_m(p, q) < 0.9 * spacing for q in taken)
+                    or not _clip_keepout([p], half_canopy_m=spacing / 2.0)):
+                continue
+            out.append(p)
+            taken.append(p)
+        return out
 
     # V2.90 (F181): each tree and shrub placed below becomes a host, and each
     # vine is seated at the foot of one (src/vine_seating.py).
@@ -2539,8 +2735,9 @@ def _place_within_boundary(project, plant_items, community_groups,
             except Exception:  # noqa: BLE001
                 return 7
 
-        plant_items_sorted = sorted(_split_into_drifts(plant_items),
-                                    key=_layer_rank)
+        plant_items_sorted = sorted(
+            _split_into_drifts(plant_items, composer is not None),
+            key=_layer_rank)
 
         for group_i, item in enumerate(plant_items_sorted):
             plant_id, qty = item[0], item[1]
@@ -2579,7 +2776,37 @@ def _place_within_boundary(project, plant_items, community_groups,
                 if qty <= 0:
                     continue
 
-            anchor = positioner.take_best(plant_row, zone)
+            # A composed drift is anchored where it has room (V3.88): the
+            # radius of a disc as big as the drift, plus half a plant.
+            room_m = (_plant_spacing_m(plant_id) * (math.sqrt(qty / math.pi)
+                                                    * 1.12 + 0.5)
+                      if composer is not None else None)
+            # A composed drift is not anchored in front of its depth in the
+            # bed (V3.88): in a small bed the back is soon taken, and tall
+            # kinds landed at the front. Where nothing else is left a shrub
+            # goes where it can (the woody plants are counted to the cover);
+            # a flower or grass drift is left out, and the fill grows the
+            # kinds that have room.
+            accept = None
+            if composer is not None and composer.target(plant_row) is not None:
+                accept = (lambda c, r=plant_row:
+                          not composer.forward(r, c[0], c[1]))
+            anchor = positioner.take_best(plant_row, zone, accept=accept,
+                                          room_m=room_m)
+            # The cells held back near the drifts placed come back where
+            # this drift's plants would not be on top of one (V3.88).
+            if anchor is None and accept is not None:
+                on = _crowded(_plant_spacing_m(plant_id))
+                if positioner.reopen(lambda c, on=on: not on(c[0], c[1]),
+                                     [(p["lat"], p["lng"])
+                                      for p in project.placed_plants]):
+                    anchor = positioner.take_best(plant_row, zone,
+                                                  accept=accept,
+                                                  room_m=room_m)
+            if anchor is None and accept is not None:
+                if plant_type != "shrub":
+                    continue
+                anchor = positioner.take_best(plant_row, zone, room_m=room_m)
             if anchor is None:
                 break
             positioner.note_anchor(anchor, plant_row)
@@ -2587,19 +2814,45 @@ def _place_within_boundary(project, plant_items, community_groups,
                 group_layout = _layout.default_layout_for(
                     plant_row.get("plant_type", ""))
             spacing = _plant_spacing_m(plant_id)
+            # A composed drift runs along its bed, as a band, a drift or a
+            # clump by what the plant does there (V3.88, F301).
+            aspect = bearing = None
+            if composer is not None:
+                group_layout, aspect = composer.layout_for(plant_row,
+                                                           group_layout)
+                bearing = composer.drift_bearing(plant_row, anchor[0],
+                                                 anchor[1],
+                                                 seed=seed0 + group_i)
             # Per-group seed: repeated drifts of one species get different
             # jitter/bearings instead of identical stamps (still deterministic).
-            positions = _laid_out_clear(group_layout, anchor, qty, spacing,
-                                        seed=seed0 + group_i)
+            # A composed drift is laid beside the drifts before it, never
+            # over them (V3.88); a tree or a shrub is placed as before, and
+            # what was planted first is the layer under it.
+            # A member in front of its depth moves to the drift's edge too:
+            # in a bed 3 m deep a drift anchored behind it reached its front.
+            crowd = None
+            if composer is not None and composer.target(plant_row) is not None:
+                on_plant = (_crowded(spacing) if plant_type != "shrub"
+                            else (lambda _la, _ln: False))
+                crowd = (lambda la, ln, r=plant_row, on=on_plant:
+                         on(la, ln) or composer.forward(r, la, ln))
+            positions = _laid_out_clear(
+                group_layout, anchor, qty, spacing, seed=seed0 + group_i,
+                bearing=bearing, aspect=aspect, crowded=crowd)
+            if not positions and crowd is not None and plant_type != "shrub":
+                continue      # every spot on a plant placed (V3.88): no drift
             if not positions:
                 # The pattern fell outside / onto keep-out — fall back to the anchor.
                 positions = [anchor]
             for la, ln in positions:
                 project.place_plant(plant_id, la, ln, quantity=1)
+            why = (getattr(positioner, "last_why", None)
+                   if getattr(positioner, "_env_map", None) is not None
+                   else [NO_SITE_DATA_WHY])
+            where = (composer.why(plant_row, anchor[0], anchor[1])
+                     if composer is not None else None)
             why_here.stamp(project, len(positions),
-                       getattr(positioner, "last_why", None)
-                       if getattr(positioner, "_env_map", None) is not None
-                       else [NO_SITE_DATA_WHY])
+                           [where] + list(why or []) if where else why)
             # Reserve the group's footprint so later groups don't reuse those cells.
             positioner.reserve_near(positions, spacing)
             if holds_vines(plant_row):             # a tree or shrub with a crown
@@ -2656,10 +2909,20 @@ def _place_within_boundary(project, plant_items, community_groups,
             # enough that no member's canopy overlaps its neighbour.
             spacing = resolve_spacing(species_items, "max")
             first_row = get_plant(members[0][0]) or {}
+            if composer is not None:
+                # A composed plan seats a stand where its tallest member
+                # belongs (V3.88, F301): scored for its grass, a meadow of
+                # 1.8 m asters through 30 cm grama stood at a bed's front.
+                from src.bed_composition import height_of
+                tall = max((get_plant(pid) or {} for pid, _ in members),
+                           key=height_of)
+                if composer.target(tall) is not None:
+                    first_row = tall
+            lead = first_row.get("id", members[0][0])
             zone = None
             if plant_zone_for is not None:
                 try:
-                    zone = plant_zone_for(members[0][0])
+                    zone = plant_zone_for(lead)
                 except Exception:  # noqa: BLE001
                     zone = None
             qty = int(mix.get("quantity") or 1)
@@ -2675,8 +2938,12 @@ def _place_within_boundary(project, plant_items, community_groups,
                 break
             positioner.note_anchor(anchor, first_row)
             layout_name = mix.get("layout") or _layout.DRIFT
+            bearing = (composer.drift_bearing(first_row, anchor[0], anchor[1],
+                                              seed=seed0 + 1000 + mix_i)
+                       if composer is not None else None)
             positions = _laid_out_clear(layout_name, anchor, qty, spacing,
-                                        seed=seed0 + 1000 + mix_i)
+                                        seed=seed0 + 1000 + mix_i,
+                                        bearing=bearing)
             if not positions:
                 positions = [anchor]
             # The stand's ground was scored for its first member (F19): its own
@@ -2686,15 +2953,35 @@ def _place_within_boundary(project, plant_items, community_groups,
                        else [NO_SITE_DATA_WHY])
             first = first_row.get("common_name") or "its first plant"
             whys = []
-            for (la, ln), pick in zip(positions,
-                                      assign_species(positions, species_items,
-                                                     "even_split")):
+            picks = assign_species(positions, species_items, "even_split")
+            if composer is not None:
+                picks = _graded(positions, picks, seed0 + 1000 + mix_i)
+            for (la, ln), pick in zip(positions, picks):
                 project.place_plant(pick["id"], la, ln, quantity=1)
-                own = pick["id"] == members[0][0] or reasons == [NO_SITE_DATA_WHY]
+                own = pick["id"] == lead or reasons == [NO_SITE_DATA_WHY]
                 whys.append([why_here.MIX] + reasons if own
                             else [why_here.MIX_OTHER.format(first=first)])
             why_here.stamp_each(project, whys)
             positioner.reserve_near(positions, spacing)
+
+    def _graded(positions, picks, seed):
+        """A composed plan grades a mixed stand too (V3.88): its lowest plants
+        on the side it is seen from, its tallest behind, mingling where they
+        meet (a stand's own depth, give or take ``MINGLE``)."""
+        import random as _random
+        from src.bed_composition import MINGLE, height_of
+        rng = _random.Random(seed)
+
+        def depth(i):
+            d = composer.depth(*positions[i])
+            return (0.5 if d is None else d) + rng.uniform(-MINGLE, MINGLE)
+        order = sorted(range(len(positions)), key=depth)
+        low_first = sorted(picks, key=lambda p: height_of(
+            get_plant(p["id"]) or {}))
+        out = list(picks)
+        for i, pick in zip(order, low_first):
+            out[i] = pick
+        return out
 
     def _communities() -> int:
         # ── Communities: only where the whole footprint fits + clears keep-out ──
@@ -3088,7 +3375,8 @@ _MEADOW_SHARE = 0.35
 
 def _offline_plant_mix(ranked_pool: list, capacity: int,
                        frac: float, *, grass_parts: int = 3,
-                       aim: Optional[int] = None) -> Optional[dict]:
+                       aim: Optional[int] = None,
+                       reserve: tuple = ()) -> Optional[dict]:
     """The offline path's signature meadow gesture: ONE interleaved stand of
     matrix grass + flowering forbs (the Rainer/West ground layer), built
     deterministically from the ranked site/goal-fit pool. Returns a
@@ -3103,12 +3391,28 @@ def _offline_plant_mix(ranked_pool: list, capacity: int,
     Since V3.80 ``aim`` (the plants the whole plan aims at) sizes it in place
     of the capacity, and a pollinator plan, where grasses are a minority,
     passes ``grass_parts=1``: a flowering meadow, one part grass to one part
-    each forb."""
-    matrix = next((p for p in ranked_pool
-                   if p.get("plant_type") in _MEADOW_MATRIX_TYPES), None)
-    forbs = [p for p in ranked_pool
-             if p.get("plant_type") in _MEADOW_FORB_TYPES
-             and (matrix is None or p["id"] != matrix["id"])][:3]
+    each forb.
+
+    Since V3.88 (F301) the meadow is low: its grass and its forbs are kinds
+    under ``bed_composition.STRUCTURE_M`` when the pool has them, so the tall
+    plants stand behind it in drifts and not through it. It is the matrix of
+    Rainer & West's layers, laid where its grass belongs in the bed; a stand
+    of 1.8 m asters through 30 cm grama had put the plan's tallest plants
+    along a bed's front. ``reserve`` is the ranking past ``ranked_pool``,
+    where it looks for low kinds when the top of the ranking has too few: in
+    a pollinator plan the top forbs were all a metre or taller, and a meadow
+    of them was a fifth of the plan in tall plants."""
+    from src.bed_composition import STRUCTURE_M, height_of
+
+    def low(types: tuple, need: int) -> list:
+        rows = [p for p in ranked_pool if p.get("plant_type") in types]
+        short = [p for p in list(rows) + list(reserve)
+                 if p.get("plant_type") in types
+                 and 0 < height_of(p) < STRUCTURE_M]
+        return short if len(short) >= need else rows
+    matrix = next(iter(low(_MEADOW_MATRIX_TYPES, 1)), None)
+    forbs = [p for p in low(_MEADOW_FORB_TYPES, 3 if matrix is None else 2)
+             if matrix is None or p["id"] != matrix["id"]][:3]
     if matrix is not None and forbs:
         # Matrix-dominant: 3 parts grass to 1 part each forb.
         members = ([(matrix["id"], max(1, int(grass_parts)))]
@@ -3325,12 +3629,14 @@ def _fewer_kinds(chosen: list, room: int, woody: Optional[dict] = None
     return kept
 
 
-def _meadow_grass(meadow: dict, by_id: dict) -> int:
-    """About how many of ``meadow``'s plants are grasses, by its weights."""
+def _meadow_grass(meadow: dict, by_id: dict, counts=None) -> int:
+    """About how many of ``meadow``'s plants are grasses, by its weights (or
+    are what ``counts`` says, V3.88)."""
     from src.plan_layers import is_grass
+    counts = counts or is_grass
     members = meadow.get("members") or []
     total = sum(w for _pid, w in members) or 1
-    grass = sum(w for pid, w in members if is_grass(by_id.get(pid) or {}))
+    grass = sum(w for pid, w in members if counts(by_id.get(pid) or {}))
     return int(round(int(meadow.get("quantity") or 0) * grass / total))
 
 
@@ -3388,7 +3694,8 @@ def _fauna_names(fauna_ids) -> list:
 
 
 def _fill_to_cover(project, existing_features, ground, pool, density, cover,
-                   budget, refuse=None, grass_share=None) -> None:
+                   budget, refuse=None, grass_share=None,
+                   tall_share=None) -> None:
     """PY-4 (V3.28): plants until the planted area's mature cover reaches the
     target (:mod:`src.plan_cover`). Not with a budget, which the trim has
     already spent; not without shapely, which the overview needs too."""
@@ -3403,7 +3710,7 @@ def _fill_to_cover(project, existing_features, ground, pool, density, cover,
         done = plan_cover.fill_to_cover(
             project, existing_features, ground, pool, target,
             limit=_MAX_GENERATED_PLANTS, refuse=refuse,
-            grass_share=grass_share)
+            grass_share=grass_share, tall_share=tall_share)
     except ImportError:
         return
     if done["added"]:
@@ -3421,16 +3728,35 @@ def _fill_to_cover(project, existing_features, ground, pool, density, cover,
 
 
 def _open_ground(project, boundary, center: tuple[float, float],
-                 keepout=None, fills=None, cell_env_map=None):
+                 keepout=None, fills=None, cell_env_map=None, composer=None):
     """Where the follow-up steps plant what they add (F183, V2.91): open
     ground, read from the plants actually placed, by the main pass's rules
     (:mod:`src.open_ground`). Until V2.91 every addition went on the
     boundary's first 6 m grid cell, so the critic's three repairs and the
-    top-ups stood on one point."""
+    top-ups stood on one point. With a ``composer`` (V3.88) each leans
+    toward its depth in its bed and its own kind."""
     from src.open_ground import OpenGround
     return OpenGround(project, boundary, center, keepout=keepout,
                       fills=fills, cell_env_map=cell_env_map,
-                      spacing_of=_plant_spacing_m)
+                      spacing_of=_plant_spacing_m, composer=composer)
+
+
+def _composer_for(boundary, fills, existing_features, setting: str,
+                  street_side: str, site_config, project, rows: list):
+    """The plan's :class:`~src.bed_composition.Composer` (V3.88, F301): where
+    each kind belongs in its bed, by the side the bed is seen from. ``None``
+    when it cannot be worked out, and the plan is laid out as before."""
+    try:
+        from src import bed_composition
+        whole = {"features": list(project.as_dict().get("features") or [])
+                 + list(existing_features or [])}
+        bearing = bed_composition.street_bearing_for(setting, street_side,
+                                                     site_config, whole)
+        return bed_composition.Composer.for_plan(
+            boundary=boundary, fills=fills, features=whole["features"],
+            setting=setting, street_bearing=bearing, rows=rows)
+    except Exception:  # noqa: BLE001 — composing must never break a plan
+        return None
 
 
 def _pond_seats(project, existing_features=None):
@@ -3848,8 +4174,9 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     grassy = 1 if goal_filters.get("pollinator_only") else 3
     from src.plan_layers import GRASS_SHARE
     grass_share = GRASS_SHARE if goal_filters.get("pollinator_only") else None
+    reserve = tuple(plants[_OFFLINE_PLANT_CAP * 2:_OFFLINE_PLANT_CAP * 6])
     meadow = (_offline_plant_mix(plants[:_OFFLINE_PLANT_CAP * 2], capacity,
-                                 frac, grass_parts=grassy)
+                                 frac, grass_parts=grassy, reserve=reserve)
               if setting != "front" else None)    # a front yard has no meadow
     by_id = {p["id"]: p for p in plants}
     in_mix = [by_id[pid] for pid, _ in (meadow or {}).get("members", [])
@@ -3869,12 +4196,15 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                                         _growing(existing_features))
     if aim:
         c_groups, c_mixes = _within_share(c_groups, c_mixes, aim)
-    grass_in_mix = 0
+    grass_in_mix = tall_in_mix = 0
     if meadow:
         meadow = _offline_plant_mix(plants[:_OFFLINE_PLANT_CAP * 2], capacity,
-                                    frac, grass_parts=grassy, aim=aim)
+                                    frac, grass_parts=grassy, aim=aim,
+                                    reserve=reserve)
         p_mixes.append(meadow)
         grass_in_mix = _meadow_grass(meadow, by_id)
+        from src.bed_composition import is_tall
+        tall_in_mix = _meadow_grass(meadow, by_id, is_tall)
     if aim:
         chosen = _fewer_kinds(
             chosen, aim - _planned_elsewhere(p_mixes, c_groups, c_mixes),
@@ -3882,6 +4212,12 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     plant_items = [(p["id"], woody.get(p["id"], 1) if aim else 1,
                     default_layout_for(p.get("plant_type", "")))
                    for p in chosen]
+    composer = _composer_for(boundary, fills, existing_features, setting,
+                             street_side, site_config, project,
+                             list(chosen) + list(in_mix) + list(in_comms))
+    # A composed plan keeps its tall plants a minority (V3.88, F301).
+    from src.plan_layers import TALL_SHARE
+    tall_share = TALL_SHARE if composer is not None else None
 
     plant_items, p_mixes, c_groups, c_mixes, budget_dropped = \
         _trim_spec_to_budget(plant_items, p_mixes, c_groups, c_mixes, budget)
@@ -3898,14 +4234,21 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         plant_items, boundary, density, keepout,
         already=_planned_elsewhere(p_mixes, c_groups, c_mixes),
         area_m2=area_m2, aim=aim, grass_already=grass_in_mix,
-        grass_share=grass_share)
+        grass_share=grass_share, tall_already=tall_in_mix,
+        tall_share=tall_share)
     _place_within_boundary(project, plant_items, c_groups, [],
                            boundary, center, elev=elev, zones=zones,
                            plant_zone_for=pzone, structure_zone_for=szone,
                            keepout=keepout,
                            cell_env_map=cell_env_map, fill_regions=fills,
                            community_mixes=c_mixes, plant_mixes=p_mixes,
-                           variant=variant, units_first=True)
+                           variant=variant, units_first=True,
+                           composer=composer)
+    if composer is not None:
+        _add_warning(project, "Each bed was graded from the side it is seen "
+                     "from: low plants along its front, taller ones behind "
+                     "them or in its middle, each kind in drifts sized by its "
+                     "height and run along the bed.", "graded")
     for msg in seat_water(project, water, pond_comms,
                           _pond_seats(project, existing_features)):
         _add_warning(project, msg, _water_code(msg))
@@ -3925,7 +4268,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     from src.design_critic import apply_repairs
     ponds = _plant_the_ponds(project, existing_features, scoped, center)
     ground = _open_ground(project, boundary, center, keepout, fills,
-                          cell_env_map)
+                          cell_env_map, composer)
     for msg in apply_repairs(project, scoped, ground.spot_for):
         _add_warning(project, msg, "repair")
 
@@ -3937,10 +4280,12 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     refuse = None
     if setting == "front":
         refuse = _street_band(project, boundary, site_config, street_side,
-                              plants, keepout, fills)
+                              plants, keepout, fills, composer)
     refuse = _with_rain_gardens(existing_features, refuse)
     _fill_to_cover(project, existing_features, ground, plants, density, cover,
-                   budget, refuse, grass_share=grass_share)
+                   budget, refuse, grass_share=grass_share,
+                   tall_share=tall_share)
+    refuse = _with_depths(refuse, composer)
     _note_shade(project, _fit_to_shade(project, existing_features, plants,
                                        refuse))
     _note_rust(project, _part_rust_hosts(project, existing_features, plants,
@@ -3949,6 +4294,20 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     _note_vines_without_support(project, existing_features)
     _note_hard_to_find(project)
     return project
+
+
+def _with_depths(refuse, composer):
+    """``refuse`` and, in a composed plan, a spot a kind would stand in front
+    of its depth at or be hidden at (V3.88): what the shade and the rust trade
+    in where a plant stands. The shade's trade had put a 90 cm grass along a
+    front yard's street edge where the house shades it."""
+    if composer is None:
+        return refuse
+
+    def either(lat, lng, row):
+        return (bool(refuse and refuse(lat, lng, row))
+                or composer.misplaced(row, lat, lng))
+    return either
 
 
 def _plan_rain_gardens_only(name, site_config, boundary, existing_features,
@@ -4015,10 +4374,12 @@ def _seat_structures(project, ids, boundary, keepout, fills,
 
 
 def _street_band(project, boundary, site_config, street_side, pool, keepout,
-                 fills):
+                 fills, composer=None):
     """A front yard's street edge (PY-7): clear the band of anything tall or
     spreading and plant it with repeated short plants. Returns the fill's
-    ``refuse``, which keeps the band short. ``None`` without shapely."""
+    ``refuse``, which keeps the band short. ``None`` without shapely. In a
+    composed plan a tall plant steps back only to a spot not in front of its
+    depth in its bed (V3.88)."""
     try:
         from src import street_band
         from src.db.plants import get_plant
@@ -4035,7 +4396,9 @@ def _street_band(project, boundary, site_config, street_side, pool, keepout,
                 and (not fills or any(point_in_ring(la, ln, r)
                                       for r in fills)))
 
-    street_band.grade(project, band, get_plant)
+    street_band.grade(project, band, get_plant, fits=(
+        None if composer is None
+        else lambda row, la, ln: not composer.forward(row, la, ln)))
     done = street_band.plant_band(project, band, pool, get_plant=get_plant,
                                   keep=keep)
     if done["added"]:

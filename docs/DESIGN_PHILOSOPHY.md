@@ -68,7 +68,12 @@ Fukuoka's do-nothing farming, Alexander's "quality without a name," Weaner's man
 > bed grouping), `_rhythm` (natural repetition, not mega-clumps) — joined by naturalistic
 > drift layouts in `src/layout.py` and layer/spread-aware spacing in
 > `src/planting_spacing.py` (roadmap F22/F35, shipped) so plantings read as grown rather
-> than gridded; and the **walkable reference-ecosystem library** (`src/reference_ecosystem.py`,
+> than gridded. **Since V3.88 Plan My Yard lays every plan by a planting grammar**
+> (`src/bed_composition.py`, F301): each bed knows the side it is seen from, heights rise from
+> that front by rank, tall plants are a fifth, each kind goes in drifts sized by its height
+> and run along the bed, and the fill grows those drifts instead of scattering single plants
+> (the north gradient stays only where nothing is composed, the CLI's AI path); and the
+> **walkable reference-ecosystem library** (`src/reference_ecosystem.py`,
 > roadmap F50) that lets the user walk the natural community their ecoregion is reaching toward —
 > the "grown, not designed" endpoint made concrete as a target to design against. **State: strong.**
 
@@ -419,15 +424,21 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > ([`scene3d_stops.py`](../src/scene3d_stops.py), F261). **Until V3.45 that picture was plants
 > on one meadow running to the horizon**: the bed, the lawn, the path and the house's roof are
 > drawn now, and what nobody recorded (the ground outside the outline, a street whose side is only
-> assumed) is left pale or left out ([`scene_site.py`](../src/scene_site.py), F262). **Flower colour became a filter** in
+> assumed) is left pale or left out ([`scene_site.py`](../src/scene_site.py), F262). **Until
+> V3.88 a plan's heights had no relation to where it is seen from** (a rank correlation of
+> about 0, two in five plants 90 cm or taller): every plan is graded now from the side a person
+> stands on, low plants in front and tall ones a few of many
+> ([`bed_composition.py`](../src/bed_composition.py), F301), which is Nassauer's orderly frame
+> drawn by the plan itself. **Flower colour became a filter** in
 > V2.47 ([`flower_colour.py`](../src/flower_colour.py), F108) — the hex had been in the schema
 > since v31 driving the 3D florets, and none of the thirty search parameters could ask about
 > it, which meant the catalogue could answer every ecological question and not the one a
 > person asks when they are choosing a plant because they want to look at it. **State:
-> partial** — the app can now render and print the argument, but it does not yet critique a
-> design for the moves that decide whether it survives socially (roadmap F75), it cannot yet
-> put before / after / in-five-years on one page (F76), and colour is a *filter* rather than
-> an analysis: nothing yet says "your June is all yellow".
+> partial** — the app renders and prints the argument, critiques a design for the cues that
+> decide whether it survives socially ([`cues_to_care.py`](../src/cues_to_care.py), F75) and
+> puts before / after / in-five-years on one page (F76), both since V2.56, and since V3.88 lays
+> its plans out to be read; but colour is a *filter* rather than an analysis (nothing yet says
+> "your June is all yellow"), and no rule yet chooses colours to go together.
 
 ---
 

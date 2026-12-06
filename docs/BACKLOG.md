@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.87: 51 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.88: 52 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -51,6 +51,7 @@ there (`ArtifactData list` on `answers`).*
 | What the water goes round (buildings, walls, raised beds, solid objects; not fences, hedges or decks), an extension's range (0.5 to 15 m, stopped 0.3 m short of a wall and 0.15 m inside the lot line), when water by a wall is said (standing within 1 m of it, or running within 1 m of it for 2 m), and the sentence asking that a downspout's water not be sent onto a neighbour's property, against Bylaw 18093's own words ([plan](plans/V3.87-water-that-goes-round.md#for-the-owner)) | F297, F298's figures |
 | The 3D view on the laptop it is for: open it, press Ctrl+Shift+F and send a screenshot of the readout (frames a second, the renderer, what was turned down); and, where the 3D view says it has no graphics, which of the error screen's buttons worked ([plan](plans/V3.84-the-laptop-it-is-for.md#for-the-owner)) | F266's budgets |
 | How big Plan My Yard's shrubs may be on an open yard: since V3.80 trees and shrubs carry at most half a plan's cover, so *Over two or three summers* on an open 150 m² yard plans about 153 plants where V3.79 planned 79, two thirds of whose cover was two 4.5 m shrubs and a willow ([plan](plans/V3.80-more-kinds-fewer-plants.md#for-the-owner)) | Plan My Yard's plan sizes |
+| Plan My Yard's planting grammar (V3.88): the tall share (a fifth of a plan, where the sources say a tenth or less), the 300-plant ceiling, which four of the sixteen open- and back-yard plans measured now reach short of the cover asked for, a yard with no front known seen from the south, the two-look-alikes limit for the whole plan and not only the kinds it picks, the open yard's band of Canada Anemone along its back lot lines, and the blank `spread_habit` of Canada Anemone and Spreading Dogbane, which spread by runners ([plan](plans/V3.88-plans-with-intention.md#for-the-owner)) | F301's numbers, F302 |
 
 ---
 
@@ -221,6 +222,7 @@ and its data jobs (F243, F246–F249) in group J.*
 | **F296** | **Plan My Yard's zones see what is already on the lot**: `llm_design._zone_context` works its shade grid out from the new, empty project, so the buildings and trees in `existing_features` cast nothing in it (an 8 m house: 0 shaded cells, 46 given it); the main pass's shaded zone and its scored cells' shade term are blind, and V3.52's shade fit trades afterwards (found in V3.86, [plan](plans/V3.86-the-water-work-finished.md#f296--plan-my-yards-zones-do-not-see-what-is-on-the-lot)). Since V3.87 `_zone_context` is handed the drawn features for the wet ground, so the fix is one line, still to be measured | S | Med (changes every plan with a building or tree) | P2, P9 |
 | **F299** | **How much water a rain garden holds**, not only where the water goes: a garden's depth and the storm it holds, so the offer is a choice rather than the 5–10% rule; how often its overflow runs; a building with no downspout drawn, whose roof's water is counted nowhere (found in V3.87, [plan](plans/V3.87-water-that-goes-round.md#found-f299-and-f300-f296-stays-open)) | S–M | Low | P4, P9 |
 | **F300** | **Shaping the ground**: a berm, or ground graded away from a wall, as a kind the water's walk reads as a change in height, so water standing against a foundation can be fixed in the design and not only led away (found in V3.87, [plan](plans/V3.87-water-that-goes-round.md#found-f299-and-f300-f296-stays-open)) | M | Med (the heights are the City's; a drawn change must say it is the design's) | P8, P9 |
+| **F302** | **A seeded community laid out by the bed's depth**: a community Plan My Yard places keeps its own layout (`community_layout`, V3.59) and is seated by the plain cell score, so its tall members can stand at a bed's front; every other plant is graded from where the bed is seen since V3.88 (found in V3.88, [plan](plans/V3.88-plans-with-intention.md#found-f302)) | M | Med (changes the library's pages too) | P2, P13 |
 | **F282** | **The bee game, refined**: a short picker of the region's known pollinators with photos and cards (the viewer's focus and the orbs' words shipped in V3.78). Also the 3D's pollinator list that typing cannot search (F89's last part). The animal photographs it waited on arrived in V3.76 | M | Low | P5 |
 | **F283** | **The walk as a game in the simple app**: net, plant, smell | M | Low | P5, P13 |
 | **F284** | **The years passing, in every view**: a play button on When and Season | S–M | Low | P4 |
@@ -322,10 +324,17 @@ that falls carries the water; a full rain garden's overflow followed; water sent
 wall, or running beside one, said; where it leaves said when the street's side is known; the same routing for Plan My
 Yard's wet ground and the map's water overlay. Found on the way: F299 and F300.
 
-**13. Next**: **F296** (the planner's zones see the buildings and trees on the lot), one line now
-and a measurement, then F299 (how much water a garden holds), then F266 (3D-7, big trees and full
-beds), which F267 held back, now that the readout and the ladder can say what it costs on the
-laptop it is for. If a tester is due first: F278 and F284 (time on the map).
+**13. V3.88, plans with intention** (F301). ✅ Built
+([plan](plans/V3.88-plans-with-intention.md)): the owner found the plans lacking intention. Plan My
+Yard lays every plan by a planting grammar from garden-design sources and preference studies: each
+bed seen from a side, heights rising from it, tall plants a fifth, drifts sized by height and run
+along the bed, the fill growing them and adding its last plants in clumps. Found on the way: F302.
+
+**14. Next**: **F296** (the planner's zones see the buildings and trees on the lot), one line now
+and a measurement, then F302 (communities by depth, which finishes the grammar), then F299 (how
+much water a garden holds), then F266 (3D-7, big trees and full beds), which F267 held back, now
+that the readout and the ladder can say what it costs on the laptop it is for. If a tester is due
+first: F278 and F284 (time on the map).
 
 **Held back, on purpose:** more model polish (F268) until F266; the designer's workflow
 (F113, F93), written for professionals before the V3.17 turn to the Edmonton homeowner; everything

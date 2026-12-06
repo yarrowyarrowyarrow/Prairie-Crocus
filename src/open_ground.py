@@ -22,6 +22,11 @@ it never knew about the vines F181 seats.
 * **Among free spots, the ground that suits the plant** (the main pass's own
   cell score) when the terrain is known, and then the spot nearest the planting,
   so an addition joins the design instead of standing alone in a far corner.
+* **In a composed plan (V3.88, ``src/bed_composition.py``) a free spot also
+  leans toward the plant's depth in its bed and toward its own kind**, so what
+  the review adds joins the drifts at their own height instead of standing
+  alone; and the fill asks :meth:`OpenGround.grow_spot`, which grows a drift
+  by one plant from its edge, the way a planted bed fills in.
 * **With no free spot, the least crowded one.**
 * **A vine at the foot of a tree or shrub** when one has room (F181's seats).
 
@@ -49,6 +54,22 @@ RATIO_CAP = 4.0
 #: Among free spots: how well the ground suits the plant, then how near it is.
 W_FIT = 0.75
 W_NEAR = 0.25
+#: A drift grows (V3.88, :meth:`OpenGround.grow_spot`) by a plant these many of
+#: its spacings from one of its own, tried at ``BUD_ANGLES`` angles round each,
+#: and leans to spots beside more of its own (``W_HUG``), so a mass grows round
+#: rather than as a tendril.
+BUD_STEPS = (1.05, 1.25)
+BUD_ANGLES = 12
+W_HUG = 0.15
+#: A kind the plan has none of starts only where the nearest plant is this many
+#: times the room the two need (:meth:`OpenGround.seed_spot`): a drift's room.
+#: Started in any gap, 26 of the 27 kinds a fill started stayed one plant.
+SEED_ROOM = 2.0
+#: The fill's last plants go where the most room is left, and little is: by
+#: then no spot is a whole spacing from every plant. A run of one kind there
+#: takes the spot beside the plant before it that leaves this much of the room
+#: two plants need, so the run is a clump and not a scatter (V3.88).
+RUN_ROOM = 0.75
 
 
 class OpenGround:
@@ -63,7 +84,8 @@ class OpenGround:
 
     def __init__(self, project, boundary=None, center=None, *,
                  keepout=None, fills=None, cell_env_map=None,
-                 spacing_of: Optional[Callable[[int], float]] = None):
+                 spacing_of: Optional[Callable[[int], float]] = None,
+                 composer=None):
         from src.exclusion import as_keepout, keepout_areas
         self._project = project
         self._poly = _polygon(boundary)
@@ -72,6 +94,7 @@ class OpenGround:
         self._fills = [r for r in (fills or []) if r and len(r) >= 3]
         self._env = dict(cell_env_map or {})
         self._spacing_of = spacing_of or _generator_spacing
+        self.composer = composer
         self._rows: dict = {}
         self._spacings: dict = {}
         ring = self._poly[0] if self._poly else []
@@ -88,8 +111,11 @@ class OpenGround:
 
     # ── The question ────────────────────────────────────────────────────────
 
-    def spot_for(self, row: dict) -> tuple[float, float]:
-        """Where to plant one of ``row`` (a catalogue row, with its ``id``)."""
+    def spot_for(self, row: dict, ok: Optional[Callable] = None
+                 ) -> Optional[tuple[float, float]]:
+        """Where to plant one of ``row`` (a catalogue row, with its ``id``).
+        ``ok(lat, lng)``, when given, turns spots down, and then ``None``
+        means none is left (:meth:`fill_spot`)."""
         placed = [(p["lat"], p["lng"], p.get("plant_id"))
                   for p in self._project.placed_plants]
         if (row.get("plant_type") or "").lower() == "vine":
@@ -98,20 +124,159 @@ class OpenGround:
                 return seat
         own = self._spacing(row.get("id"))
         cands = self._clear(self._grid(placed, own), own)
+        if ok is not None:
+            cands = [c for c in cands if ok(*c)]
+            if not cands:
+                return None
         if not cands:
             return self._center
         near = self._neighbours(placed, own)
         plant = dict(row, _uses=_uses_of(row))
+        lean = (self.composer.leaning(row, placed, own)
+                if self.composer is not None else None)
         best, best_key = cands[0], None
         for la, ln in cands:
             x, y = self._proj.to_xy(la, ln)
             room = _room(x, y, *near)
             fit = self._fit(plant, x, y)
             if room >= 1.0:
-                key = (1, W_FIT * fit + W_NEAR / min(room, RATIO_CAP))
+                key = (1, W_FIT * fit + W_NEAR / min(room, RATIO_CAP)
+                       + (lean(la, ln) if lean is not None else 0.0))
             else:
                 key = (0, room + 1e-3 * fit)
             if best_key is None or key > best_key:
+                best, best_key = (la, ln), key
+        return best
+
+    def fill_spot(self, row: dict) -> Optional[tuple[float, float]]:
+        """:meth:`spot_for` for the fill's own fillers: in a composed plan
+        (V3.88) the best spot that is not ``Composer.misplaced`` for ``row``,
+        ``None`` where none is left, and beside the plant before it while
+        the fill adds a run of one kind (``Composer.run``), so a run is a
+        clump. Asked for its one best spot and then refused it, the fill
+        asked again for the same spot until it gave up: a 6 x 3 m bed stopped
+        at 60% cover with ground at every depth open. Sent each to the most
+        open spot, half to four fifths of these plants stood alone."""
+        comp = self.composer
+        if comp is None:
+            return self.spot_for(row)
+
+        def refuse(la: float, ln: float) -> bool:
+            return comp.misplaced(row, la, ln)
+
+        placed = self._project.placed_plants
+        last = placed[-1] if placed else None
+        if last is not None and last.get("plant_id") == row.get("id"):
+            spot = self._bud(row, [self._proj.to_xy(last["lat"],
+                                                    last["lng"])], refuse,
+                             room_min=RUN_ROOM)
+            if spot is not None:
+                return spot
+        return self.spot_for(row, ok=lambda la, ln: not refuse(la, ln))
+
+    def grow_spot(self, row: dict) -> Optional[tuple[float, float]]:
+        """In a composed plan (V3.88, ``src/bed_composition.py``): where a
+        drift of ``row`` grows by one plant: beside one of its own at its
+        spacing, in open ground, nearest the depth in the bed it belongs at
+        and only within reach of it (``Composer.astray``), so a drift seeded
+        at the wrong depth is not grown there. ``None`` when no plant of it
+        has such ground beside it. A kind with no plant yet is started where
+        a drift of it has room (:meth:`seed_spot`); one of the kinds that
+        knit the last gaps (``Composer.matrix``) is otherwise put in the gap
+        :meth:`spot_for` finds, which leans to its depth and its own kind,
+        where that is within reach of its depth."""
+        comp, pid = self.composer, row.get("id")
+        if comp is None:
+            return None
+        mine = [self._proj.to_xy(p["lat"], p["lng"])
+                for p in self._project.placed_plants
+                if p.get("plant_id") == pid]
+        knit = pid in comp.matrix
+        if not mine:
+            return self.seed_spot(row) or (self._knit(row) if knit else None)
+        best = self._bud(row, mine, lambda la, ln: comp.astray(row, la, ln))
+        return best if best is not None or not knit else self._knit(row)
+
+    def _bud(self, row: dict, around: list, refuse: Callable,
+             room_min: float = 1.0) -> Optional[tuple[float, float]]:
+        """The best open spot beside one of ``around`` (plants of ``row``,
+        as metres) at ``row``'s spacing, inside, in the fill zones, clear of
+        keep-out and not turned down by ``refuse(lat, lng)``: nearest its
+        depth in the bed, then its fit, then hugging its own kind (V3.88).
+        ``room_min`` is the least room a spot may leave (:func:`_room`); below
+        a whole spacing, the roomier spot wins."""
+        from src.bed_composition import W_DEPTH
+        from src.exclusion import is_clear
+        comp, pid = self.composer, row.get("id")
+        placed = [(p["lat"], p["lng"], p.get("plant_id"))
+                  for p in self._project.placed_plants]
+        mine = [self._proj.to_xy(la, ln) for la, ln, p in placed if p == pid]
+        own = self._spacing(pid)
+        near = self._neighbours(placed, own)
+        plant = dict(row, _uses=_uses_of(row))
+        best, best_key = None, None
+        buds = [(st * own * math.cos(2.0 * math.pi * k / BUD_ANGLES),
+                 st * own * math.sin(2.0 * math.pi * k / BUD_ANGLES))
+                for st in BUD_STEPS for k in range(BUD_ANGLES)]
+        for x0, y0 in around:
+            for dx, dy in buds:
+                x, y = x0 + dx, y0 + dy
+                room = _room(x, y, *near)
+                if room < room_min:
+                    continue
+                la, ln = self._proj.to_latlng(x, y)
+                depth = comp.fit(row, la, ln)
+                if refuse(la, ln) or not (
+                        self._inside(la, ln) and self._in_fill(la, ln)
+                        and (not self._keepout or is_clear(
+                            la, ln, self._keepout, own / 2.0))):
+                    continue
+                hug = sum(1 for mx, my in mine
+                          if math.hypot(mx - x, my - y) <= 1.6 * own)
+                key = (min(room, 1.0),
+                       W_DEPTH * (0.5 if depth is None else depth)
+                       + W_FIT * self._fit(plant, x, y)
+                       + W_HUG * min(hug, 3) / 3.0)
+                if best_key is None or key > (best_key[0],
+                                              best_key[1] + 1e-9):
+                    best, best_key = (la, ln), key
+        return best
+
+    def _knit(self, row: dict) -> Optional[tuple[float, float]]:
+        """:meth:`spot_for`'s gap for a kind that knits, unless it is astray
+        of the kind's depth (V3.88): the gaps at each depth are its own."""
+        spot = self.spot_for(row)
+        return None if self.composer.astray(row, *spot) else spot
+
+    def seed_spot(self, row: dict) -> Optional[tuple[float, float]]:
+        """Where a kind the plan has none of starts a drift (V3.88, the wide
+        kinds of ``Composer.filling``): open ground :data:`SEED_ROOM` of its
+        room from any plant, clear of keep-out, at its depth in the bed (not
+        astray, not misplaced), the best fitting first and then the snuggest;
+        ``None`` where no such ground is left."""
+        from src.bed_composition import W_DEPTH
+        from src.exclusion import is_clear
+        comp = self.composer
+        placed = [(p["lat"], p["lng"], p.get("plant_id"))
+                  for p in self._project.placed_plants]
+        own = self._spacing(row.get("id"))
+        near = self._neighbours(placed, own)
+        plant = dict(row, _uses=_uses_of(row))
+        best, best_key = None, None
+        for la, ln in self._grid(placed, own):
+            x, y = self._proj.to_xy(la, ln)
+            room = _room(x, y, *near)
+            if room < SEED_ROOM or (comp is not None and (
+                    comp.astray(row, la, ln) or comp.misplaced(row, la, ln))):
+                continue
+            if self._keepout and not is_clear(la, ln, self._keepout,
+                                              own / 2.0):
+                continue
+            depth = comp.fit(row, la, ln) if comp is not None else None
+            key = (W_DEPTH * (0.5 if depth is None else depth)
+                   + W_FIT * self._fit(plant, x, y)
+                   + W_NEAR / min(room, RATIO_CAP))
+            if best_key is None or key > best_key + 1e-9:
                 best, best_key = (la, ln), key
         return best
 
@@ -158,6 +323,13 @@ class OpenGround:
         inside = [c for c in cands
                   if any(point_in_ring(c[0], c[1], r) for r in self._fills)]
         return inside or cands
+
+    def _in_fill(self, lat: float, lng: float) -> bool:
+        """Inside a drawn restoration zone, when there are any."""
+        if not self._fills:
+            return True
+        from src.geometry import point_in_ring
+        return any(point_in_ring(lat, lng, r) for r in self._fills)
 
     def _clear(self, cands: list, own: float) -> list:
         """Clear of keep-out by half the plant's spread, else by its centre,

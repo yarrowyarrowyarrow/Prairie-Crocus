@@ -387,7 +387,8 @@ def _rhythm(dist_to_same_m: Optional[float], spacing_m: float) -> float:
 def aesthetic_score(plant: dict, cell: tuple, *,
                     lat_range: Optional[tuple],
                     anchors: list,
-                    spacing_m: float = _SPACING_M) -> float:
+                    spacing_m: float = _SPACING_M,
+                    gradient: bool = True) -> float:
     """Composition fitness (0–1) of anchoring ``plant``'s group at ``cell``.
 
     ``lat_range`` is ``(min_lat, max_lat)`` of the placement pool (for the
@@ -396,6 +397,11 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     tuples — see ``ScoredPositioner.note_anchor``.
 
     Weights: height gradient 40%, bed cohesion 35%, repetition rhythm 25%.
+    ``gradient=False`` (V3.88) leaves the gradient out, cohesion 58% and
+    rhythm 42%: a plan whose beds know where they are seen from grades its
+    heights by that (``src/bed_composition.py``), not by north. Pass the
+    plan's own group ``spacing_m``: at the 6 m default, in a bed both terms
+    only pushed groups apart (the V3.88 plan).
     """
     north_frac = 0.5
     if lat_range and lat_range[1] > lat_range[0]:
@@ -416,6 +422,8 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     c_s = _cohesion(d_bed, spacing_m)
     r_s = _rhythm(d_same, spacing_m)
 
+    if not gradient:
+        return max(0.0, min(1.0, 0.58 * c_s + 0.42 * r_s))
     return max(0.0, min(1.0, 0.40 * h_s + 0.35 * c_s + 0.25 * r_s))
 
 

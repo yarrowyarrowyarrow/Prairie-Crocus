@@ -237,22 +237,29 @@ def drift_positions(center_lat: float, center_lng: float, count: int,
 
 
 def positions_for_layout(layout: str, center_lat: float, center_lng: float,
-                         count: int, spacing_m: float, *, seed: int = 0
+                         count: int, spacing_m: float, *, seed: int = 0,
+                         bearing_deg: float | None = None,
+                         aspect: float | None = None
                          ) -> list[tuple[float, float]]:
     """Dispatch to the requested pattern. Unknown / empty ``layout`` falls back
     to ``scatter`` (the safe, natural default). ``seed`` varies the jitter and
     drift bearing of the seeded-random patterns — pass a per-group value so
-    repeated drifts of one species don't come out as identical stamps."""
+    repeated drifts of one species don't come out as identical stamps.
+    ``bearing_deg`` and ``aspect`` (V3.88) lay a drift or a row along a bed's
+    run (``src/bed_composition.py``); left out, the pattern's own."""
     layout = (layout or "").lower().strip()
     if layout == ROW:
-        return row_positions(center_lat, center_lng, count, spacing_m)
+        return row_positions(center_lat, center_lng, count, spacing_m,
+                             bearing_deg=(90.0 if bearing_deg is None
+                                          else bearing_deg))
     if layout == GRID:
         return grid_positions(center_lat, center_lng, count, spacing_m)
     if layout == CIRCLE:
         return circle_positions(center_lat, center_lng, count, spacing_m)
     if layout == DRIFT:
         return drift_positions(center_lat, center_lng, count, spacing_m,
-                               seed=seed)
+                               seed=seed, bearing_deg=bearing_deg,
+                               aspect=2.6 if aspect is None else aspect)
     return scatter_positions(center_lat, center_lng, count, spacing_m,
                              seed=seed)
 

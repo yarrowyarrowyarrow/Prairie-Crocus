@@ -707,6 +707,24 @@ def is_paved(feature: dict) -> bool:
     return surface in PAVED_SURFACES
 
 
+#: What a planted bed is seen against, and seen from (V3.88, F301,
+#: ``src/bed_composition.py``): a bed's edge along a building, a fence, a wall
+#: or a hedge is its back; along ground a person stands on, its front.
+BED_BACKDROPS = ("building", "fence", "wall", "hedge")
+BED_VIEWPOINTS = ("path", "patio", "deck", "lawn", "native_lawn")
+
+
+def bed_edge(feature: dict) -> str:
+    """``"back"`` for what a bed stands against, ``"front"`` for ground a
+    person stands on to see it, else ``""``. A scanned building is a back."""
+    if is_building_footprint((feature or {}).get("properties") or {}):
+        return "back"
+    k = kind_of(feature)
+    key = k.key if k is not None else ""
+    return ("back" if key in BED_BACKDROPS
+            else "front" if key in BED_VIEWPOINTS else "")
+
+
 # ── where it is ─────────────────────────────────────────────────────────────
 
 _M_PER_DEG = 111320.0
