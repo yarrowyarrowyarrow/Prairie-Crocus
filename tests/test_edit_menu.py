@@ -40,6 +40,7 @@ try:
 except Exception:                                    # pragma: no cover
     pass
 
+from tests._support import slow                              # noqa: E402
 from tests.test_scene3d_render import _find_chromium  # noqa: E402
 
 _MAP = pathlib.Path(__file__).resolve().parent.parent / "html" / "map"
@@ -251,6 +252,7 @@ class TheMenuInTheWindow(unittest.TestCase):
             act.trigger()
         run.assert_called_once_with("selectAll();")
 
+    @slow("waits for the real map page to load")
     def test_ctrl_a_is_the_maps_unless_a_text_box_has_the_keys(self):
         """Pressed in the map, Ctrl+A selects on it (the page lets the key
         through, nothing in it being editable); pressed in a text box, it

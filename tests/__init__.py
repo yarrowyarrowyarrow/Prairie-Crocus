@@ -34,6 +34,7 @@ package before any test module, and there is no pytest conftest to hang it on.
 """
 
 import os
+import sys
 import urllib.error
 import urllib.request
 
@@ -63,4 +64,29 @@ def _install_offline_guard() -> None:
     urllib.request.urlopen = guarded
 
 
+def _chromium_without_the_graphics_card() -> None:
+    """The suite's QtWebEngine draws without the graphics card (V3.90).
+
+    On the owner's Windows PC a whole run died in ``test_app_smoke``, which
+    shows the window to walk every tab: Chromium lost its Direct3D 11 context
+    and took the Python process with it, with no summary printed. QtWebEngine
+    runs Chromium's GPU thread inside the process, so a driver fault there is
+    the test process's fault. CI and the containers never saw it because they
+    have no graphics card to lose. ``--disable-gpu`` makes every machine draw
+    the way they do. ``test_undo_redo`` had set it for itself since V2.40.
+
+    As root on Linux, Chromium's sandbox will not start (CLAUDE.md, "Running
+    tests"), so ``--no-sandbox`` is added there too rather than left for every
+    person to remember. Flags already set are kept. The app itself sets no
+    Chromium switch unasked (``src/graphics_mode.py``): this is the suite's.
+    """
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").split()
+    wanted = ["--disable-gpu"]
+    if sys.platform.startswith("linux") and getattr(os, "geteuid", lambda: 1)() == 0:
+        wanted.append("--no-sandbox")
+    flags += [f for f in wanted if f not in flags]
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags)
+
+
 _install_offline_guard()
+_chromium_without_the_graphics_card()

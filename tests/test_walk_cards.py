@@ -21,6 +21,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import slow                              # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -261,6 +262,7 @@ def _chromium():
         return None
 
 
+@slow("the walk's probe renders for 45 s of page time in software WebGL")
 @unittest.skipIf(_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class AClickInTheWalkOpensTheCard(unittest.TestCase):

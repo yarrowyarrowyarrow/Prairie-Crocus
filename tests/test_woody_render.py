@@ -47,6 +47,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import render_yard                                            # noqa: E402
 from src import data_quality, shrub_habit                     # noqa: E402
 from src import sprite_gallery as sg                          # noqa: E402
+from tests._support import slow                              # noqa: E402
 from tests.test_scene3d_render import fail_on_viewer_errors   # noqa: E402
 
 _ROW = {"common_name": "Test Dogwood", "scientific_name": "Testus cornus",
@@ -135,6 +136,7 @@ FORMS = {"read": "clump", "thicket": "thicket", "arching": "arching", "mat": "ma
          "big": "clump"}
 
 
+@slow("builds every shrub in the real viewer")
 class TheShrubInTheRealViewer(unittest.TestCase):
     got = None
 

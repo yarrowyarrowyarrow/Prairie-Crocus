@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import render_yard                                            # noqa: E402
 from src.project_store import plant_feature                   # noqa: E402
 from src.scene_contract import build_scene, standing_plants   # noqa: E402
+from tests._support import slow                              # noqa: E402
 from tests.test_scene3d_render import fail_on_viewer_errors   # noqa: E402
 from tests.test_scene_contract import _FAKE_PLANTS            # noqa: E402
 
@@ -263,6 +264,7 @@ def _seasons():
     return out, meadow
 
 
+@slow("draws a whole yard in the real viewer")
 @unittest.skipIf(render_yard.find_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class TheWholeYard(unittest.TestCase):

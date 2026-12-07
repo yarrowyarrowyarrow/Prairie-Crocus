@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.db.plants as _plants_mod  # noqa: E402
 from src import pond_habit, scene_wildlife, vine_habit  # noqa: E402
+from tests._support import slow                              # noqa: E402
 from tests.test_scene3d_render import (  # noqa: E402
     _Server, _find_chromium, _read_js, fail_on_viewer_errors)
 
@@ -222,6 +223,7 @@ def _build_cases():
     return {"plants": plants, "bees": bee_cases, "birds": bird_cases}
 
 
+@slow("measures the drawn plants in the real viewer")
 @unittest.skipIf(_find_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class AccuracyRenderTest(unittest.TestCase):

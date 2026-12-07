@@ -122,9 +122,22 @@ class TestCli(unittest.TestCase):
         died with "no such table: plants" on a checkout that had not: every
         other subcommand goes through the facade, which seeds the DB, and this
         one talked to `search_plants` directly. The test module redirects the
-        DB to a temp dir, so it exercises exactly that cold path."""
+        DB to a temp dir, so it exercises exactly that cold path.
+
+        On three species since V3.90: the whole catalogue took 96 s, all of it
+        rendering pages `test_static_site` renders already. The cold database
+        is still the real one, read by the real `search_plants`."""
+        from unittest import mock
+        from src import static_site
+        from src.db.plants import search_plants
+        whole = static_site.build_model
+
+        def three_species(**kw):
+            return whole(search_fn=lambda: search_plants()[:3], **kw)
+
         out = tempfile.mkdtemp(prefix="cli_site_")
-        code, stdout, _ = _run(["build-site", out, "--no-photos"])
+        with mock.patch.object(static_site, "build_model", three_species):
+            code, stdout, _ = _run(["build-site", out, "--no-photos"])
         self.assertEqual(code, 0)
         self.assertIn("species pages", stdout)
         root = Path(out)

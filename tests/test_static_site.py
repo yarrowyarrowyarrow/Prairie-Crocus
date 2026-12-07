@@ -30,6 +30,7 @@ from unittest import mock
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import slow                              # noqa: E402
 
 _TMP_DIR = tempfile.mkdtemp(prefix="permadesign_site_test_")
 
@@ -280,6 +281,7 @@ class TestSlugify(unittest.TestCase):
                             for s in slugs.values()), slugs)
 
 
+@slow("renders the fixture site")
 class TestTheRenderedSite(unittest.TestCase):
     """Renders the whole fixture site to a temp directory and inspects it."""
 
@@ -921,6 +923,7 @@ class TestTheWildlifeIndexIsSearchable(unittest.TestCase):
         self.assertEqual(self._animal("Prairie Bee")["kinds"], ["pollen"])
 
 
+@slow("renders the fixture site once per case")
 class TestAnalyticsIsOptInAndDisclosed(unittest.TestCase):
     """V2.71. The site made no external request of any kind; a beacon is a real
     change to that promise, so it is off by default, refuses a malformed token

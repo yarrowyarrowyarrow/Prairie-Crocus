@@ -20,6 +20,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import slow                              # noqa: E402
 
 import scripts.plot_occurrences as P              # noqa: E402
 import scripts.seed_ecoregion_ranges as S        # noqa: E402
@@ -516,6 +517,7 @@ class TestAFilteredMapSaysSo(unittest.TestCase):
         b = P.species_svg("Testus", self.PTS, width=360, dots=self.PTS)
         self.assertEqual(a, b)
 
+    @slow("reads the 18 MB point cache")
     def test_the_tiers_never_go_negative_on_real_data(self):
         """The V2.78 caption printed *"the other -5 fall in regions with too
         few records to shade"* on Blanketflower.

@@ -39,6 +39,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import slow                              # noqa: E402
 from tests.test_scene3d_render import (  # noqa: E402
     _find_chromium, _Server, fail_on_viewer_errors)
 
@@ -71,6 +72,7 @@ def _run_probe():
     return json.loads(match.group(1))
 
 
+@slow("draws a sloped yard in the real viewer")
 @unittest.skipIf(_find_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class TheGroundOnASlope(unittest.TestCase):
