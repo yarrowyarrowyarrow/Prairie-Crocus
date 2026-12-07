@@ -34,7 +34,9 @@ package before any test module, and there is no pytest conftest to hang it on.
 """
 
 import os
+import shutil
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 
@@ -88,5 +90,111 @@ def _chromium_without_the_graphics_card() -> None:
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags)
 
 
+def _a_folder_of_its_own() -> str:
+    """The app's data folder, for this test process alone (V3.90).
+
+    The suite redirected the plant database and nothing else, so on the owner's
+    PC the tests read the app's real data folder (``%APPDATA%\\Site & Pattern``):
+    the elevation the app had cached around Edmonton gave Plan My Yard site data
+    that no other machine has, and ``test_why_here`` failed there and nowhere
+    else. That folder also holds the person's saved designs and the recovery
+    copy of their unsaved work, which no test should be able to touch.
+    ``src/user_paths.py`` builds it on ``APPDATA`` on Windows and
+    ``XDG_DATA_HOME`` on Linux; both now point here. (macOS keeps
+    ``~/Library/Application Support``, which no variable moves.)"""
+    folder = tempfile.mkdtemp(prefix="prairie_crocus_tests_")
+    data = os.path.join(folder, "data")
+    os.makedirs(data)
+    if os.name == "nt":
+        import site
+        # A Python a test starts still finds packages installed with --user,
+        # which Windows keeps under APPDATA as well.
+        os.environ.setdefault("PYTHONUSERBASE", site.getuserbase())
+        os.environ["APPDATA"] = data
+    else:
+        os.environ["XDG_DATA_HOME"] = data
+    return folder
+
+
+def _settings_of_its_own(folder: str) -> None:
+    """QSettings in files in that folder, the same on every system (V3.90).
+
+    On Windows the app's settings are the registry, and a QSettings made with
+    no organisation name, as every test's is, can neither save nor read there:
+    ``test_doors_taps_and_mulch`` ticked the mulch box and read it back
+    unticked, on the owner's PC only. As INI files in a folder of the process's
+    own they behave as they always did on Linux, start empty, and are shared
+    with no other test process running beside it."""
+    try:
+        from PyQt6.QtCore import QSettings
+    except ImportError:
+        return
+    QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+    for scope in (QSettings.Scope.UserScope, QSettings.Scope.SystemScope):
+        QSettings.setPath(QSettings.Format.IniFormat, scope,
+                          os.path.join(folder, "settings"))
+
+
+#: The fonts the suite's Qt draws in on Windows: Segoe UI, which the app's
+#: style asks for first and Windows draws it in, else Arial.
+_WINDOWS_FONTS = (("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "segoeuiz.ttf"),
+                  ("arial.ttf", "arialbd.ttf", "ariali.ttf", "arialbi.ttf"))
+
+
+def _fonts_for_qt_on_windows(env=os.environ, on_windows: bool = os.name == "nt",
+                             windows_fonts: str = None, temp: str = None) -> None:
+    """Give Qt's offscreen platform fonts on Windows (V3.90).
+
+    Offscreen, which the suite runs Qt on, reads fonts on Windows from Qt's own
+    ``lib/fonts`` folder, which PyQt6 does not ship ("QFontDatabase: Cannot find
+    font directory"), and with none it draws every character as a box a whole
+    em wide. On the owner's PC the window measured 1898 px where it is 1366,
+    "Place Wild Bergamot on the map" read "Place Wi… on the map", and twenty
+    tests of what fits failed there and nowhere else; with no fonts here they
+    fail with the same numbers. ``QT_QPA_FONTDIR`` is where that platform looks
+    instead: a folder holding copies of Segoe UI, made once and shared, since
+    a family that is not there falls back to the first font that is. A run
+    that set ``QT_QPA_FONTDIR`` itself is left as it is."""
+    if not on_windows or env.get("QT_QPA_FONTDIR"):
+        return
+    windows = windows_fonts or os.path.join(env.get("WINDIR", r"C:\Windows"),
+                                            "Fonts")
+    for names in _WINDOWS_FONTS:
+        found = [n for n in names if os.path.isfile(os.path.join(windows, n))]
+        if found:
+            break
+    else:
+        return
+    folder = os.path.join(temp or tempfile.gettempdir(),
+                          "prairie_crocus_test_fonts")
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError:
+        return
+    for name in found:
+        target = os.path.join(folder, name)
+        if os.path.isfile(target):
+            continue
+        # Copied under a name of this process's own, then moved into place, so
+        # eight processes starting at once never read half a font. The move
+        # fails when another process has just put the font there and its Qt
+        # has it open, which is as good.
+        part = f"{target}.{os.getpid()}.part"
+        try:
+            shutil.copyfile(os.path.join(windows, name), part)
+            os.replace(part, target)
+        except OSError:
+            if os.path.exists(part):
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
+            if not os.path.isfile(target):
+                return
+    env["QT_QPA_FONTDIR"] = folder
+
+
 _install_offline_guard()
 _chromium_without_the_graphics_card()
+_fonts_for_qt_on_windows()
+_settings_of_its_own(_a_folder_of_its_own())

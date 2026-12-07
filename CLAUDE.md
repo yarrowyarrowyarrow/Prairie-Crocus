@@ -356,7 +356,13 @@ redirected output is in the code page, and the first failure with an arrow in it
 
 `tests/__init__.py` gives the suite's QtWebEngine `--disable-gpu`, and `--no-sandbox` as root on
 Linux (V3.90): no test needs the graphics card, and a driver fault inside the in-process GPU
-thread ends the test process. `python -m unittest discover -s tests -t .` still works (every
+thread ends the test process. **Each test process also gets its own data folder and settings, and
+on Windows fonts** (V3.90; `tests/test_suite_setup.py`): `APPDATA` / `XDG_DATA_HOME` and
+QSettings (as INI) point at a temp folder, because the owner's PC had read the app's real data
+folder and a Windows QSettings with no organisation name saves nothing; `QT_QPA_FONTDIR` points
+Qt's offscreen platform at a copy of Segoe UI, because on Windows it has no fonts otherwise and
+draws every character as a box an em wide (20 tests of what fits failed there and nowhere else).
+The render tests find Chrome, then Edge, where Windows installs them. `python -m unittest discover -s tests -t .` still works (every
 tier but the slow one, in one process). There is no `pytest` configuration. **A module written as
 bare `test_*` functions runs only through a `load_tests` hook** (`tests/_function_tests.py`,
 V3.78): five such modules, 166 tests, had never run in CI. Write new tests as `TestCase`s.

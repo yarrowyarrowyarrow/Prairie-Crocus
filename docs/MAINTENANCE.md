@@ -57,6 +57,11 @@ Everything it prints is also saved in `test-results.txt`, in the repository's
 folder, with a heading that says which version it ran. That is the file to open
 or pass on when something fails; each run replaces it, and git ignores it.
 
+The tests never touch the app's own data folder or settings, and on Windows
+they find Chrome or Edge by themselves. About 22 tests still skip on a Windows
+PC for tools it does not have (`pdftotext`, Blender's `bpy`, NSIS); the
+ceiling of 25 allows for them.
+
 ## The build's versions
 
 `scripts/packaging/constraints-windows.txt` and `constraints-macos.txt` say the

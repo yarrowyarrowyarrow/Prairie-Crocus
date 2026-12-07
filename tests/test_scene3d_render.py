@@ -70,7 +70,28 @@ def _find_chromium():
         found = shutil.which(name)
         if found:
             return found
+    # Where Windows and macOS install them, which is not on PATH (V3.90): on
+    # the owner's PC 121 tests skipped for want of a browser that was there.
+    # Edge is Chromium and comes with Windows 10 and 11.
+    for cand in _installed_browsers():
+        if os.path.isfile(cand):
+            return cand
     return None
+
+
+def _installed_browsers():
+    if os.name == "nt":
+        roots = [os.environ.get(v) for v in
+                 ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+        roots = [r for r in roots if r]
+        for rel in (r"Google\Chrome\Application\chrome.exe",
+                    r"Chromium\Application\chrome.exe",
+                    r"Microsoft\Edge\Application\msedge.exe"):
+            for root in roots:
+                yield os.path.join(root, rel)
+    elif sys.platform == "darwin":
+        yield "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        yield "/Applications/Chromium.app/Contents/MacOS/Chromium"
 
 
 def viewer_errors(dom):
