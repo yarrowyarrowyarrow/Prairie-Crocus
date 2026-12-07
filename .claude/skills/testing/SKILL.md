@@ -13,7 +13,8 @@ never touch the real user DB.
 
 ```bash
 # The suite (from the repo root): each module in its own process, several at
-# a time, the slow tier left out. Read the RESULT: line.
+# a time, the slow tier left out. Read the RESULT: line. The same report is
+# saved in test-results.txt (UTF-8, gitignored): the file to share.
 python3 scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
 
 # Everything, the slow tier too (what CI runs)

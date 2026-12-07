@@ -349,7 +349,10 @@ run (Chromium losing its graphics context on the owner's Windows PC printed no s
 point-cache re-derivations, the 3D render probes. **CI runs `--all`**; at a desk the default leaves
 them out. Their skips are counted apart, so `--max-skips` still catches a missing dependency
 (13 skip here with every dependency present under `--all`, 12 without it; a missing Qt runtime adds ~156). Mark a new slow test
-rather than letting the everyday run absorb it. Read the `RESULT:` line.
+rather than letting the everyday run absorb it. Read the `RESULT:` line. **Every run also writes
+`test-results.txt`** (gitignored; `--report FILE`), in UTF-8 with a heading naming the branch and
+commit: the file to ask the owner for. Never ask for the console redirected instead: on Windows
+redirected output is in the code page, and the first failure with an arrow in it ended the report.
 
 `tests/__init__.py` gives the suite's QtWebEngine `--disable-gpu`, and `--no-sandbox` as root on
 Linux (V3.90): no test needs the graphics card, and a driver fault inside the in-process GPU

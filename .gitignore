@@ -149,3 +149,5 @@ data/fetched/model_refs/
 
 # The test runner's record of how long each module took (scripts/run_tests.py)
 .test-times.json
+# ...and its report, written on every run to read or pass on
+/test-results.txt

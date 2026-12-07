@@ -53,6 +53,10 @@ builds, the 3D render checks); add `--all` to run them too, which is what CI
 runs on every push, so you rarely need to. A module that crashes is named with
 the test it was in, and the rest still report.
 
+Everything it prints is also saved in `test-results.txt`, in the repository's
+folder, with a heading that says which version it ran. That is the file to open
+or pass on when something fails; each run replaces it, and git ignores it.
+
 ## The build's versions
 
 `scripts/packaging/constraints-windows.txt` and `constraints-macos.txt` say the

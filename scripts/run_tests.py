@@ -9,6 +9,11 @@ scripts/run_tests.py — run the suite and report what it actually did.
     python scripts/run_tests.py --max-skips 25            # fail on silent skips
     python scripts/run_tests.py --one-process tests.test_x   # all in this process
 
+Everything it prints is also written to ``test-results.txt`` in the repository
+(gitignored; ``--report FILE`` to put it elsewhere), in UTF-8 whatever the
+console's code page, with a heading saying which code it ran: the file to
+open, read or pass on.
+
 Each module in its own process (V3.90)
 --------------------------------------
 Until V3.90 every module ran in this one process, one after another. Two
@@ -71,6 +76,53 @@ TIMES_FILE = os.path.join(ROOT, ".test-times.json")   # gitignored
 SLOW_TIER = "slow tier"                               # tests/_support.py's word
 DEFAULT_JOBS = min(os.cpu_count() or 1, 8)
 MODULE_TIMEOUT_S = 1200
+REPORT_FILE = os.path.join(ROOT, "test-results.txt")  # gitignored
+
+
+class Both:
+    """What the run prints, on the screen and in the report file.
+
+    The file is written in UTF-8 whatever the console's code page. That is
+    why it exists: on Windows, output sent on to a file or a pipe is encoded
+    in the code page, and the first failure whose message holds an arrow ended
+    the report with ``UnicodeEncodeError``, so a person who saved the output
+    to share lost exactly the part worth sharing."""
+
+    def __init__(self, screen, file=None):
+        self.screen, self.file = screen, file
+
+    def write(self, text: str) -> int:
+        self.screen.write(text)
+        if self.file:
+            self.file.write(text)
+        return len(text)
+
+    def flush(self) -> None:
+        self.screen.flush()
+        if self.file:
+            self.file.flush()
+
+
+def run_heading(argv: list[str]) -> str:
+    """The report file's first lines: what was run, on which code, where."""
+    import platform
+
+    def git(*a: str) -> str:
+        try:
+            return subprocess.run(["git", *a], cwd=ROOT, capture_output=True,
+                                  text=True, encoding="utf-8", errors="replace",
+                                  timeout=10).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    branch = git("rev-parse", "--abbrev-ref", "HEAD") or "?"
+    commit = git("rev-parse", "--short", "HEAD") or "?"
+    changed = git("status", "--porcelain", "--untracked-files=no")
+    return (f"Prairie Crocus test run, {time.strftime('%Y-%m-%d %H:%M')}\n"
+            f"code:    {branch} at {commit}"
+            f"{', with uncommitted changes' if changed else ''}\n"
+            f"python:  {platform.python_version()} on {platform.platform()}\n"
+            f"command: python scripts/run_tests.py {' '.join(argv)}".rstrip()
+            + "\n\n")
 
 
 def all_test_modules() -> list[str]:
@@ -348,8 +400,8 @@ def run_parallel(names: list[str], args, env: dict) -> int:
     waiting = [Module(n, folder) for n in order]
     running: list[Module] = []
     done: list[Module] = []
-    out = sys.stdout
-    print(f"{len(names)} modules, {'every tier' if args.all else 'the fast tier (--all adds the slow tier)'}, "
+    out = args.out
+    print(f"{plural(len(names), 'module')}, {'every tier' if args.all else 'the fast tier (--all adds the slow tier)'}, "
           f"{args.jobs} at a time.", file=out, flush=True)
     column = 0
     wall0 = time.monotonic()
@@ -393,8 +445,15 @@ def run_parallel(names: list[str], args, env: dict) -> int:
         shutil.rmtree(folder, ignore_errors=True)
     else:
         print(f"each module's whole output is in {folder}", file=out)
+    say_where_the_report_is(args, sys.stdout)
     print("RESULT: " + ("OK" if ok else "FAILED"), file=out, flush=True)
     return 0 if ok else 1
+
+
+def say_where_the_report_is(args, screen) -> None:
+    """On the screen only, and before RESULT, which stays the last line."""
+    if args.out.file:
+        print(f"this report is saved in {os.path.abspath(args.report)}", file=screen)
 
 
 def report(done: list[Module], names: list[str], args, wall: float, out) -> bool:
@@ -459,9 +518,9 @@ def run_one_process(names: list[str], args) -> int:
         sys.path.insert(0, ROOT)
     faulthandler.enable()
     suite = unittest.defaultTestLoader.loadTestsFromNames(names)
+    out = Both(sys.stderr, args.out.file)
     result = unittest.TextTestRunner(
-        verbosity=2 if args.verbose else 1, stream=sys.stderr).run(suite)
-    out = sys.stderr
+        verbosity=2 if args.verbose else 1, stream=out).run(suite)
     reasons = [r for _t, r in result.skipped]
     slow = [r for r in reasons if is_slow_tier(r)]
     other = [r for r in reasons if not is_slow_tier(r)]
@@ -483,11 +542,18 @@ def run_one_process(names: list[str], args) -> int:
               f"{args.max_skips} allowed -- a dependency is probably missing, "
               "and a skipped test proves nothing.", file=out)
         ok = False
+    say_where_the_report_is(args, sys.stderr)
     print("RESULT: " + ("OK" if ok else "FAILED"), file=out)
     return 0 if ok else 1
 
 
 def main(argv=None) -> int:
+    # A character the console cannot show is shown as "?" rather than ending
+    # the run; the report file has it as it was.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+    argv = sys.argv[1:] if argv is None else argv
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("modules", nargs="*",
                     help="dotted module names (default: every tests/test_*.py)")
@@ -510,6 +576,10 @@ def main(argv=None) -> int:
                          "as before V3.90 (for a debugger)")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="a line for every module, not only the ones that failed")
+    ap.add_argument("--report", default=REPORT_FILE, metavar="FILE",
+                    help="also write the report here, in UTF-8, to read or "
+                         "share (default: test-results.txt in the repository; "
+                         "--report \"\" writes none)")
     args = ap.parse_args(argv)
     args.jobs = max(1, args.jobs)
     if os.environ.get("RUN_SLOW") == "1":
@@ -530,16 +600,39 @@ def main(argv=None) -> int:
         os.environ["RUN_SLOW"] = "1"
     else:
         os.environ.pop("RUN_SLOW", None)
-    if args.one_process:
-        return run_one_process(names, args)
+    args.out = Both(sys.stdout, open_report(args.report, argv))
+    try:
+        if args.one_process:
+            return run_one_process(names, args)
+        return run_parallel(names, args, child_env())
+    finally:
+        if args.out.file:
+            args.out.file.close()
 
+
+def open_report(path: str, argv: list[str]):
+    """The report file, its heading written; None when not wanted or when it
+    cannot be written (said once, and the run goes on)."""
+    if not path:
+        return None
+    try:
+        f = open(path, "w", encoding="utf-8")
+    except OSError as exc:
+        print(f"could not write the report to {path} ({exc}); "
+              "the run goes on without it", file=sys.stderr)
+        return None
+    f.write(run_heading(argv))
+    return f
+
+
+def child_env() -> dict:
     env = dict(os.environ)
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
     env["PYTHONUNBUFFERED"] = "1"
     # A child's output goes to a file, which Windows would otherwise write in
     # its own code page: a test printing an arrow would fail for that alone.
     env["PYTHONIOENCODING"] = "utf-8"
-    return run_parallel(names, args, env)
+    return env
 
 
 if __name__ == "__main__":
