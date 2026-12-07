@@ -51,6 +51,16 @@ class PolycultureColumnBudgetTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # A seeded database of its own (V3.90). It had none, and read the app's
+        # real one at the default path: on a person's computer their own, in
+        # one process whichever another module had left, and with a data folder
+        # of its own, nothing at all ("no such table: polycultures").
+        import tempfile
+        import src.db.plants as plants
+        tmp = tempfile.mkdtemp(prefix="polyculture_layout_test_")
+        plants._DATA_DIR = tmp
+        plants._DB_PATH = os.path.join(tmp, "permadesign_test.db")
+        plants.init_db()
         from PyQt6.QtWidgets import QApplication
         cls.app = QApplication.instance() or QApplication(["permadesign-tests"])
 
