@@ -6,8 +6,8 @@ built. Split out in V3.77, on the owner's word that the backlog had become cumbe
 then shipped rows stayed in their tables, struck through, beside the open ones, and the file
 carried the running totals of every release from V2.52 to V3.45 in one paragraph.
 
-The reasoning behind each row is where it always was: [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md)'s
-ID ledger for F63 and up, [`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md) for F1–F62, and the
+The reasoning behind each row is where it always was: [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md)'s
+ID ledger for F63 and up, [`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md) for F1–F62, and the
 release plans under [`plans/`](plans/). **A row comes here when it ships**: add it under
 *Shipped, by the group it was filed in*, with its version.
 
@@ -244,7 +244,7 @@ is for, or is wrong in a way a reader can see. Reasoning per row in the
 *Every plant and animal the 3D preview draws, rendered through the real viewer and
 checked against the species: 424 plants and 1,144 animals
 ([report](https://claude.ai/artifact/4DxfwtbLxQsLHWMdUkELXD), summarised in the
-sixth pass of [`SPRITE_AUDIT.md`](SPRITE_AUDIT.md)). Batch A, the code fixes,
+sixth pass of [`SPRITE_AUDIT.md`](archive/SPRITE_AUDIT.md)). Batch A, the code fixes,
 shipped in V2.88 ([plan](plans/V2.88-reading-what-was-recorded.md)). These are the
 batches that need a new model, a data decision or a flora. The audit's advice on
 size: **one family per increment**, smallest first (horsetails, then the pond, then

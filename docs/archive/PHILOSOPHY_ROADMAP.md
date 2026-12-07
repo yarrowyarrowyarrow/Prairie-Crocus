@@ -1,5 +1,7 @@
 # Site & Pattern — Philosophy-Driven Feature Roadmap
 
+> **Archived in V3.90.** This is the first roadmap: F1–F62 by the principle each serves, and what of them shipped. Last edited at V3.05. The principles themselves, with an honest State marker each, are [`../DESIGN_PHILOSOPHY.md`](../DESIGN_PHILOSOPHY.md); what is still open is [`../BACKLOG.md`](../BACKLOG.md); feature IDs are [`../ID_LEDGER.md`](../ID_LEDGER.md). Kept as history: links to it still work, and it describes the app as it was, not as it is.
+
 > **What's next now lives in [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md)** (V2.32 →). That document
 > carries the forward plan — the 3D-preview and photography work (F63–F74), the WANT/SHOW
 > features, the designer workflow, and a proposed thirteenth principle. **This** file remains the
@@ -8,9 +10,9 @@
 > and the **ID ledger** enumerating them lives at the top of `ROADMAP_NEXT.md`.
 >
 > **For a straight list of everything not yet built**, across all three documents, see
-> [`BACKLOG.md`](BACKLOG.md) (V2.52).
+> [`BACKLOG.md`](../BACKLOG.md) (V2.52).
 
-A catalogue of what the design philosophy ([`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md))
+A catalogue of what the design philosophy ([`DESIGN_PHILOSOPHY.md`](../DESIGN_PHILOSOPHY.md))
 makes *possible*, grounded in what the codebase already does — and **ranked by impact** so
 the next move can be chosen deliberately. Each entry states **Impact / Effort / Risk**,
 the principle(s) it serves, and a concrete **how I'd build it** (the actual functions and
@@ -69,7 +71,7 @@ parks the high-effort power-user-depth items until activation/action prove out.
 ## Shipped since this roadmap was written
 
 These started life as entries below and have since landed — the State markers in
-[`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md) reflect the lift. The detail entries are kept
+[`DESIGN_PHILOSOPHY.md`](../DESIGN_PHILOSOPHY.md) reflect the lift. The detail entries are kept
 (marked **✅ Shipped**) as the historical record of how they were built.
 
 | ID | Feature | Lives in | Advances |
@@ -342,7 +344,7 @@ which is a fact about the record rather than a guess.
 > lepidoptera attribute files — and already inferred at runtime by `bee_habitat.py` for one panel —
 > are now materialised into `plant_fauna_derived` (**46.5%** coverage), and a new `fauna_fauna`
 > table reaches the cuckoo bees, whose host is another *bee* and who were structurally
-> unreachable here (**orphans 56 → 3**). See [`DATA_AUDIT.md`](DATA_AUDIT.md) §6.
+> unreachable here (**orphans 56 → 3**). See [`DATA_AUDIT.md`](../DATA_AUDIT.md) §6.
 >
 > Congeneric transfer was measured (+633 edges, 51.3%) and **declined**: it breaks this module's
 > standing rule that nothing is inferred from taxonomy. Expanding a *published genus-level record*
@@ -468,7 +470,7 @@ same comparison has filtered Browse since V1.67, silently until V3.01 made it a 
 > reason is per plant. The chosen cell is read back in words, every other placing rule names
 > itself (`src/why_here.py`), and a click on a placed plant opens its page with the reasons first.
 > The click had never been listened to. Plan:
-> [`V3.05-every-surface-counted`](plans/V3.05-every-surface-counted.md).
+> [`V3.05-every-surface-counted`](../plans/V3.05-every-surface-counted.md).
 
 Explain why the generator placed a plant where it did — turn the black box into a teacher.
 **How:** `placement_score` already produces the ecological + aesthetic sub-scores per cell;
@@ -1155,7 +1157,7 @@ Sequenced for **more ecosystems created** — the short version of the V2.31 rev
 - **Discipline:** respect the architecture guard — keep map-JS thin and domain logic
   Qt-free/Python-side; mind `plant_panel.py`'s line ceiling for any browser change.
 - **Indigenous knowledge (P12):** anything touching Indigenous land knowledge is gated by
-  **core principle #12** in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md) (*Indigenous
+  **core principle #12** in [`DESIGN_PHILOSOPHY.md`](../DESIGN_PHILOSOPHY.md) (*Indigenous
   knowledge is honoured through relationship, not extraction*) — directional only until
   consultation and free, prior, and informed consent. This is a hard guardrail, not a backlog
   item: there is no feature to "build" here without consent.

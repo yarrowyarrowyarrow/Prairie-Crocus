@@ -7,8 +7,8 @@ Checked against the ID ledger and the code on 27 November 2026.
 
 **How this relates to the other documents.** This is the *index*: one line per thing, enough to
 choose from. The **reasoning** for each entry stays where it was written:
-[`ROADMAP_NEXT.md`](ROADMAP_NEXT.md)'s ID ledger for F63 and up,
-[`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md) for F1–F62, and the plans under
+[`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md)'s ID ledger for F63 and up,
+[`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md) for F1–F62, and the plans under
 [`plans/`](plans/). Follow the ID. New IDs come from the ledger's *Next free ID*, never from memory.
 
 **The rule that keeps this file short.** When a row ships, move it to the archive with its version.
@@ -135,7 +135,7 @@ wait on are in the table at the top.*
 
 ## K · Legacy ledger
 
-*Still "Planned" in [`ROADMAP.md`](ROADMAP.md), which is otherwise history. Not ranked.*
+*Still "Planned" in [`ROADMAP.md`](archive/ROADMAP.md), which is otherwise history. Not ranked.*
 
 | ID | Feature | Note |
 |----|---------|---|

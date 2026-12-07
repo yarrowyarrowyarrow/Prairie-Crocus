@@ -46,7 +46,7 @@ calendar will be set by the owner's decisions and reviews more than by coding
    add its row to `docs/plans/README.md`. Copy the items' acceptance lines into
    it; amend it as the work changes your mind.
 4. **Take the feature ID from §8** (reserved here, so nothing collides), and
-   mark it shipped in `docs/ROADMAP_NEXT.md` and `docs/BACKLOG.md` when done.
+   mark it shipped in `docs/ID_LEDGER.md` and `docs/BACKLOG.md` when done.
 5. **Run the suite the CI way** before pushing:
    `QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox QT_QPA_PLATFORM=offscreen python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`
    and read its `RESULT:` line, not the exit code.
@@ -328,7 +328,7 @@ defects worth fixing before the region pack exists. Each is S.
 
 ## 5. The first review's findings, R1 to R40
 
-Every R-number in [`../SALE_READINESS_REVIEW.md`](../SALE_READINESS_REVIEW.md)
+Every R-number in [`../SALE_READINESS_REVIEW.md`](../archive/SALE_READINESS_REVIEW.md)
 and the item that fixes it. None is left alone.
 
 | R | Finding (short) | Fixed by | Increment |
@@ -409,7 +409,7 @@ typing.
 
 ## 8. Feature IDs reserved (F233 to F249)
 
-Taken from the ledger in [`../ROADMAP_NEXT.md`](../ROADMAP_NEXT.md) (next free
+Taken from the ledger, now [`../ID_LEDGER.md`](../ID_LEDGER.md) (then in `ROADMAP_NEXT.md`) (next free
 was F233) and registered there and in [`../BACKLOG.md`](../BACKLOG.md) (group S)
 in the same commit as this plan. **Next free ID after this plan: F250.**
 

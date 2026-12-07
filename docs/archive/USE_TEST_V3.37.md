@@ -1,5 +1,7 @@
 # A second round of test use, at V3.37
 
+> **Archived in V3.90.** This is the second round of test use, at V3.37. What it found was built or moved into [`../BACKLOG.md`](../BACKLOG.md). Kept as history: links to it still work, and it describes the app as it was, not as it is.
+
 *Asked for by the owner on 23 October 2026: "another round of test use of the
 actual app. Do all features work? Is the app simple and intuitive? Is there
 anything that is overly wordy or cumbersome in a way that does not serve the

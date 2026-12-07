@@ -4,9 +4,9 @@ The record of feedback from real people using the app, **in their words**, with
 what was done about it.
 
 This document exists because the other three backlogs cannot do this job.
-[`ROADMAP.md`](ROADMAP.md) is the historical effort/impact ledger,
-[`ROADMAP_NEXT.md`](ROADMAP_NEXT.md) is the live plan, and
-[`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md) is the principle-by-principle
+[`ROADMAP.md`](archive/ROADMAP.md) is the historical effort/impact ledger,
+[`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md) is the live plan, and
+[`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md) is the principle-by-principle
 lens — all three are the *author's* view of what matters. None of them records
 evidence from outside. `ROADMAP_NEXT.md` is candid that the stated priority
 "keeps losing to whatever is more interesting" across nine increments; a

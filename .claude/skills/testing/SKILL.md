@@ -80,6 +80,11 @@ All three are now guarded statically by
 `TestEveryTextFileReadPinsItsEncoding`, so the strict run should stay clean;
 reach for it when adding code that touches files or spawns processes.
 
+
+**The whole test environment** (what each optional dependency unlocks, how to
+install it, and the table of process aborts that end a run with no summary) is
+[environment.md](environment.md), moved from CLAUDE.md in V3.90.
+
 ## The temp-DB pattern (copy-paste template)
 
 Every DB-touching test redirects `src.db.plants` module globals **before**

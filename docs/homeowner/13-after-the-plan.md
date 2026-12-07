@@ -3,7 +3,7 @@
 *Written at the end of V3.32, when the fifteen increments of
 [11-work-plan.md](11-work-plan.md) had all shipped their code. It draws on the
 fifteen plan files (V3.18 to V3.32), a survey of every open item in
-[`BACKLOG.md`](../BACKLOG.md) and [`ROADMAP_NEXT.md`](../ROADMAP_NEXT.md), and a
+[`BACKLOG.md`](../BACKLOG.md) and [`ROADMAP_NEXT.md`](../archive/ROADMAP_NEXT.md), and a
 walk through the simple app's screens at 1366 × 768 with the worked example
 (`scripts/surface_inventory.py --mode simple --click --dialogs`). Claims below
 were checked against the code or GitHub; anything inferred says so.*

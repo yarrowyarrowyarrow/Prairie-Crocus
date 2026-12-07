@@ -207,4 +207,4 @@ pushed — and the diagnosis was yours. **That's graduation.**
 last time and look at the wall of full bars. Then redraw your L4.5
 diagram, compare, and write the final journal entry: a letter to the
 person who started Phase 0. After that — the app has a roadmap full of
-features (`docs/PHILOSOPHY_ROADMAP.md`), and it has a developer.
+features (`docs/archive/PHILOSOPHY_ROADMAP.md`), and it has a developer.

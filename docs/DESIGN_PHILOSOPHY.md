@@ -13,10 +13,10 @@
 >
 > **Companion documents:**
 > - [`REFERENCES.md`](REFERENCES.md) — the complete bibliography (every source text).
-> - [`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md) — an in-depth, in-breadth map of
+> - [`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md) — an in-depth, in-breadth map of
 >   the features this framework makes possible, organized by principle (and the shipped
 >   record of F1–F62).
-> - [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md) — the forward roadmap (V2.32 →), including a
+> - [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md) — the forward roadmap (V2.32 →), including a
 >   **proposed thirteenth principle** on beauty as the mechanism by which a native planting
 >   survives contact with people. Proposed, not adopted — this document still carries twelve.
 >
@@ -195,10 +195,10 @@ Yong's Umwelt research, Deutscher's linguistic relativity, Berger's visual cultu
 > catalogue as a reference work are all made visible. What is *not* yet visible is the thing the
 > eye judges first: the app can show you what a design **means** far better than it can show you
 > what it will **look like**. The 3D preview resolves 434 species into ~75 distinguishable looks
-> (`docs/SPRITE_AUDIT.md`), and 111 of 434 species have no photograph at all while the named
+> (`docs/archive/SPRITE_AUDIT.md`), and 111 of 434 species have no photograph at all while the named
 > photo-slot table (F70) ships empty — the directory now makes that gap *visible* rather than
 > merely true, which is the honest first step toward closing it (roadmap F63–F74 in
-> [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md)).
+> [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md)).
 
 ### 6. Conventional value metrics miss ecological value
 
@@ -391,7 +391,7 @@ Until such consultation has taken place, references to Indigenous knowledge in t
 > constraint, not a feature: the app deliberately does **not** encode Indigenous knowledge
 > into its data model, recommendations, or UI. The gate is consent. It surfaces as a guardrail
 > wherever work could brush against it — the "Indigenous knowledge" method note in
-> [`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md), the directional framing in
+> [`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md), the directional framing in
 > [`REFERENCES.md`](REFERENCES.md), and the consent-gate rule injected at session start (see
 > `CLAUDE.md` and the `.claude/` SessionStart hook). **State: directional guardrail** —
 > references stay directional until free, prior, and informed consent is obtained.
@@ -404,7 +404,7 @@ Nassauer's *cues to care*, Alexander's "quality without a name", and the plain e
 
 This is not a softening of the other twelve. It is the missing half of Tallamy's own argument, which is the app's stated *why*: his strategy depends on suburban neighbours tolerating and then copying each other's yards, and that is a social mechanism, not an ecological one. A design that scores 82/100 for habitat value and gets torn out in year two has produced nothing. The honest consequence is that "make the preview beautiful" and "show the plant as it really looks" are **core work, not polish** — which is how V2.33's 3D and photography work should be read.
 
-Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md). The missing citation it rests on — Joan Nassauer, *Messy Ecosystems, Orderly Frames* (Landscape Journal, 1995) — is now in [`REFERENCES.md`](REFERENCES.md).
+Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md). The missing citation it rests on — Joan Nassauer, *Messy Ecosystems, Orderly Frames* (Landscape Journal, 1995) — is now in [`REFERENCES.md`](REFERENCES.md).
 
 > **Where this lives in the code:** the aesthetic-composition terms in
 > [`placement_score.py`](../src/placement_score.py) (`_height_gradient`, `_cohesion`,

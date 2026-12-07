@@ -1,5 +1,7 @@
 # Sprite accuracy audit — V2.29
 
+> **Archived in V3.90.** This is the V2.29 audit of the 3D sprites; everything it ranked has since been built. The models' current readings are in `data/fetched/model_review.json` (`scripts/model_review.py summary`). Kept as history: links to it still work, and it describes the app as it was, not as it is.
+
 > **Status: all five ranked improvements below have since been built, plus a
 > second pass on grass, fern, pine and the poplar/aspen split, and a third pass
 > (V2.33) that closed everything the second left open — and found the worst
@@ -415,7 +417,7 @@ stiffness class — a spruce barely moves in wind that has a grass lying flat.
 
 ## Seventh pass — V3.48 (each species against its photographs)
 
-Plan: [`V3.48-models-against-photographs`](plans/V3.48-models-against-photographs.md).
+Plan: [`V3.48-models-against-photographs`](../plans/V3.48-models-against-photographs.md).
 
 The first pass to hold each plant's model beside photographs of that plant: the
 250 natives of the Edmonton region, 3,288 research-grade photographs, one sheet
@@ -527,7 +529,7 @@ pollinator-access statement rather than a picture. Same separation
 draws the old billboard, so partial coverage degrades to the previous release
 rather than to a hole (P9).
 
-![The same twenty-species bed before and after](3d/meadow_before_after_v234.png)
+![The same twenty-species bed before and after](../3d/meadow_before_after_v234.png)
 
 *The same 121-plant, 20-species bed, same camera, year 3, July. Top: V2.33's
 billboards — flat orange and yellow plates lying in the air, taking no light.
@@ -711,7 +713,7 @@ number, and each one reached hundreds of species through one expression.
 
 ### What V2.88 fixed (batch A, no new models)
 
-Plan: [`V2.88-reading-what-was-recorded`](plans/V2.88-reading-what-was-recorded.md).
+Plan: [`V2.88-reading-what-was-recorded`](../plans/V2.88-reading-what-was-recorded.md).
 
 **26 · Each flower in a cluster at its own size.** `15-florets.js` scaled every
 floret by the reach of the WHOLE raceme, spike, panicle, umbel or cyme. Over the
@@ -769,7 +771,7 @@ real plant at the scale it is drawn, and the right answer to it is F180's tuning
 
 ### What V2.89 fixed (F179 climbers, F176 horsetails)
 
-Plan: [`V2.89-climbers-and-horsetails`](plans/V2.89-climbers-and-horsetails.md).
+Plan: [`V2.89-climbers-and-horsetails`](../plans/V2.89-climbers-and-horsetails.md).
 
 **32 · A vine on what it climbs.** A vine's recorded height is how far it
 climbs, and the viewer had drawn it as how tall it stands: a 6 m Wild Clematis
@@ -798,7 +800,7 @@ data, it counts the plume on the two horsetails that wore one.
 
 ### What V2.90 fixed (F175 the pond, and F181)
 
-Plan: [`V2.90-vines-find-hosts-and-the-pond`](plans/V2.90-vines-find-hosts-and-the-pond.md).
+Plan: [`V2.90-vines-find-hosts-and-the-pond`](../plans/V2.90-vines-find-hosts-and-the-pond.md).
 
 **34 · The pond.** Seventeen aquatics were one reed tuft, so a pond-lily stood
 20 cm up in the air and a submerged pondweed half a metre. `src/pond_habit.py`
@@ -828,7 +830,7 @@ apart.
 
 ### What V2.92 fixed (F178 trees with their own shape)
 
-Plan: [`V2.92-trees-with-their-own-shape`](plans/V2.92-trees-with-their-own-shape.md).
+Plan: [`V2.92-trees-with-their-own-shape`](../plans/V2.92-trees-with-their-own-shape.md).
 
 **36 · Ten trees drawn as themselves.** Six new baked archetypes and four
 rebuilt, each authored at its species' recorded proportions, so none borrows
@@ -856,7 +858,7 @@ from its shaded side, with the baked shading adding to it.
 
 ### What V2.93 fixed (F177 succulents and cacti)
 
-Plan: [`V2.93-succulents-and-cacti`](plans/V2.93-succulents-and-cacti.md).
+Plan: [`V2.93-succulents-and-cacti`](../plans/V2.93-succulents-and-cacti.md).
 
 **38 · Succulents with bodies of their own.** The six succulents had each
 borrowed another plant's body:
@@ -893,7 +895,7 @@ recorded as a rosette has no crown, so a vine beside one now lies on the ground.
 
 ### What V2.94 fixed (F186 the dark crowns)
 
-Plan: [`V2.94-leaves-let-light-through`](plans/V2.94-leaves-let-light-through.md).
+Plan: [`V2.94-leaves-let-light-through`](../plans/V2.94-leaves-let-light-through.md).
 
 **39 · Crowns that read green from a path.** This audit looked at the trees from
 above, where a crown is its sunlit tops. From a person's height more than half of
@@ -932,7 +934,7 @@ Found on the way:
 
 ### What V2.95 fixed (F185 water plants in the pond)
 
-Plan: [`V2.95-water-plants-go-in-the-pond`](plans/V2.95-water-plants-go-in-the-pond.md).
+Plan: [`V2.95-water-plants-go-in-the-pond`](../plans/V2.95-water-plants-go-in-the-pond.md).
 
 **40 · The pond-lily on the lawn.** V2.90 drew each wetland plant by its own
 body, and drew a floating one on a pond's water when it stood in one. None ever
@@ -949,7 +951,7 @@ generated structures reach the map.
 
 ### What V2.96 fixed (F188 the shrubs' shade)
 
-Plan: [`V2.96-shrubs-show-their-shade`](plans/V2.96-shrubs-show-their-shade.md).
+Plan: [`V2.96-shrubs-show-their-shade`](../plans/V2.96-shrubs-show-their-shade.md).
 
 **41 · Shrubs that are not cut-outs.** Every shrub model carries a baked shade,
 and none was ever drawn. The shrub layer asked for its leaf material without
@@ -972,7 +974,7 @@ green, because nothing records a shrub's leaf colour (noted under F180).
 
 ### What V2.97 fixed (F174 the birds)
 
-Plan: [`V2.97-birds-with-their-own-bodies`](plans/V2.97-birds-with-their-own-bodies.md).
+Plan: [`V2.97-birds-with-their-own-bodies`](../plans/V2.97-birds-with-their-own-bodies.md).
 
 **42 · Birds at their own size, where they would be.** The audit found twelve big
 birds drawn as a songbird perched inside a plant. Measuring them found more:

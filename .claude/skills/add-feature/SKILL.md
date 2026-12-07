@@ -18,10 +18,11 @@ the guards work for you instead.
 This app is opinionated. Work that ignores the philosophy is "technically fine
 but spiritually off" and tends to get reworked.
 
-1. Skim `docs/DESIGN_PHILOSOPHY.md` — find which of the twelve principles your
+1. Skim `docs/DESIGN_PHILOSOPHY.md` — find which of the thirteen principles your
    feature serves. If none, question the feature.
-2. Check `docs/PHILOSOPHY_ROADMAP.md` — your feature may already exist as an
-   F-number (F1–F53) with a thought-through "how I'd build it". Use it.
+2. Check `docs/BACKLOG.md` and `docs/ID_LEDGER.md` — your feature may already
+   exist as an F-number with its reasoning written down. Use it; if it is new,
+   take the next free ID from the ledger.
 3. **HARD RULE (P12):** never encode Indigenous ecological knowledge into data,
    recommendations, or UI without documented free, prior, and informed
    consent. If the task drifts that way, stop and raise it with the user.
@@ -104,8 +105,8 @@ Exemplar to copy — the wind feature (V1.67/68):
      controller method.
    - Qt widgets: AST-level or smoke tests that skip headless (pattern in
      `tests/test_app_smoke.py`).
-9. **Docs**: mark the F-number **✅ Shipped** in `docs/PHILOSOPHY_ROADMAP.md`
-   ("Shipped since this roadmap was written" section is the record), and
+9. **Docs**: mark the F-number shipped in `docs/ID_LEDGER.md` and move its
+   `docs/BACKLOG.md` row to `docs/BACKLOG_ARCHIVE.md` (see `philosophy-check`), and
    upgrade the principle's **State** marker in `docs/DESIGN_PHILOSOPHY.md` if
    your feature genuinely moved it (gap → partial → strong). Keep these honest
    — an inflated State marker is worse than none.
@@ -206,7 +207,7 @@ the time; **current** counts move — measure, don't trust comments):
 | `src/controllers/map_events.py` | Where gesture handlers live (delegate-only now). |
 | `tests/test_architecture_guard.py` | The ceilings + frozen API contract. |
 | `tests/test_controller_shims.py` | Shim → controller-method resolution guard. |
-| `docs/DESIGN_PHILOSOPHY.md` / `docs/PHILOSOPHY_ROADMAP.md` | Principle fit, F-numbers, Shipped ledger. |
+| `docs/DESIGN_PHILOSOPHY.md` / `docs/ID_LEDGER.md` / `docs/BACKLOG.md` | Principle fit, F-numbers, what is open. |
 
 ## Validation
 

@@ -1,5 +1,7 @@
 # Ready to sell? A review of Site & Pattern at V3.17
 
+> **Archived in V3.90.** This is the owner's V3.17 review of whether the app was ready for strangers. The plan it led to is [`../homeowner/`](../homeowner/README.md), and what is still open from it is in [`../BACKLOG.md`](../BACKLOG.md). Kept as history: links to it still work, and it describes the app as it was, not as it is.
+
 *Asked for by the owner on 12 October 2026: "a full thorough user experience
 directed review to analyze what remains to be done to make this polished to a
 point I could literally sell it", for "an individual that does not know much
@@ -17,7 +19,7 @@ is scheduled, take its F-number from the ledger in `ROADMAP_NEXT.md`.
 > Read section 8 with that in mind: the licence and the public installers stop
 > being blockers, while signing, the services' terms, support and the release
 > cadence still matter. The second pass, which turns these findings into a plan
-> for the homeowner's path, is [`homeowner/`](homeowner/README.md); every R-number
+> for the homeowner's path, is [`homeowner/`](../homeowner/README.md); every R-number
 > here is either scheduled there or named as left alone.
 
 ---
@@ -151,7 +153,7 @@ plants yet it is noise, and "harvest Broad-leaved Arrowhead" is baffling (R26).
 intersection or town name"*, which blames the address (R6). Online this should
 work; it could not be checked here.
 
-![Offline address search: "No Alberta results", for a correct Edmonton address](img/review/address-offline.jpg)
+![Offline address search: "No Alberta results", for a correct Edmonton address](../img/review/address-offline.jpg)
 
 **Pin Drop.** Works, and Site Info fills from the offline fallbacks. But the map
 **stays at city scale** (zoom 12, a 2 km scale bar), so drawing the boundary,
@@ -159,7 +161,7 @@ the next step, starts seven zoom levels from the yard (R7). The Site Info page
 now **scrolls sideways by 56 px** at 1366 px wide: the Find and Clear pin
 buttons and several lines are cut off (R8).
 
-![Site Info after the pin: the Find button and Clear pin are cut off, and a sideways scrollbar appears at the bottom](img/review/site-info-scrolls-sideways.jpg)
+![Site Info after the pin: the Find button and Clear pin are cut off, and a sideways scrollbar appears at the bottom](../img/review/site-info-scrolls-sideways.jpg)
 
 Site Info itself is the outside tester's "overwhelming" page: growing-degree
 days, frost window, snow-melt recharge in millimetres, sand/silt/clay
@@ -203,7 +205,7 @@ completions: [Errno 111] Connection refused…"* (R3, R25).
 **11% of the yard** (R13). The report card then says **90/100, "Excellent
 habitat"** and *"510 wildlife species supported"* (R12, R15).
 
-![Report card after Generate: 90/100 Excellent habitat, beside a yard that is mostly empty](img/review/generated-yard-scores-90.jpg)
+![Report card after Generate: 90/100 Excellent habitat, beside a yard that is mostly empty](../img/review/generated-yard-scores-90.jpg)
 
 **Save.** Saves without asking where (good) as "Untitled Design", a name the
 user never chose; the PDF is then titled "Site & Pattern — Untitled Design"
@@ -216,7 +218,7 @@ Conversion are printed in pale green on white**, about 1.2 : 1 contrast, which
 is unreadable on paper (R1). Page 1 prints the map's zoom buttons, "Legend"
 button and the "0.005 km" scale bar.
 
-![The planting plan page as exported: the buy list is nearly invisible](img/review/pdf-planting-plan.jpg)
+![The planting plan page as exported: the buy list is nearly invisible](../img/review/pdf-planting-plan.jpg)
 
 **3D Preview.** Opens with its creature set to *"Agapostemon femoratus"* (R23).
 Not otherwise judged (no WebGL here).
@@ -280,7 +282,7 @@ bed will not spread, and finds otherwise, does not come back.
 | R38 | Water: "Year 1: surplus 24,783 L" | Summed over the season; a new planting dies in a two-week July dry spell regardless of the season's total. Over time and the maintenance page rightly say "water deeply once a week through the first summer"; the Water page implies you need not |
 | R39 | Score tips: "Try: Alpine Aster, Balsam Poplar, Basket Willow, Bebb's Willow, Dwarf Birch", "Add an overstory: Balsam Fir, Balsam Poplar" for an 11 × 8 m front bed | `examples_for_tag` takes the first five Alberta natives **A–Z** (`ORDER BY p.common_name`), not by fit, and not from the Edmonton list; Balsam Poplar is a suckering 20 m+ tree. The generator has a rule against trees taller than the lot is wide (F163); the tips do not use it (`analysis_panel.py:1893–1914`) |
 
-![Design › Habitat on the worked example: "Prairie, Purple, Wild" as matched species (R5), and tips that start at the top of the alphabet (R39)](img/review/habitat-page.jpg)
+![Design › Habitat on the worked example: "Prairie, Purple, Wild" as matched species (R5), and tips that start at the top of the alphabet (R39)](../img/review/habitat-page.jpg)
 
 The pattern is the one `DESIGN_PHILOSOPHY.md` already names: **absent is not
 estimated**, and here absent is quietly treated as *safe*, *well behaved* or
@@ -529,6 +531,6 @@ Phase 2. It will find things this review cannot.
 *Evidence: screenshots of every page, the scripted journey and the edge cases,
 the exported PDF, plan and order file, and the probe's `inventory.json` were
 made in the review session's scratch space; the five images above are kept in
-[`img/review/`](img/review/). To re-run the click pass, see the command in
-[`SURFACE_AUDIT.md`](SURFACE_AUDIT.md); add `--disable-gpu` to
+[`img/review/`](../img/review). To re-run the click pass, see the command in
+[`SURFACE_AUDIT.md`](../SURFACE_AUDIT.md); add `--disable-gpu` to
 `QTWEBENGINE_CHROMIUM_FLAGS` to see the map in screenshots.*

@@ -88,8 +88,8 @@ class TestListGestures(unittest.TestCase):
         from src.place_action import ListGestures
         view = QListView()
         # Parented to the view: a model only Python holds dies with the view's
-        # wrapper, which can go before the view does (see CLAUDE.md's table of
-        # whole-run aborts, V2.98).
+        # wrapper, which can go before the view does (see the table of
+        # whole-run aborts, .claude/skills/testing/environment.md, V2.98).
         view.setModel(QStringListModel([f"plant {n}" for n in range(6)], view))
         view.setItemDelegate(_TakesClicks(view))
         view.resize(240, 200)

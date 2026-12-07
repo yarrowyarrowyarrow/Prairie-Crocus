@@ -92,7 +92,7 @@ wearing a bloom, so that group is the honest answer to "how many different thing
 can this app draw". If two combos look alike there, every species built from them
 looks alike in a design.
 
-**How good are they, really?** [`SPRITE_AUDIT.md`](SPRITE_AUDIT.md) scores every
+**How good are they, really?** [`SPRITE_AUDIT.md`](archive/SPRITE_AUDIT.md) scores every
 archetype for fidelity *and* distinctness, names what is wrong with each, and
 ranks what it would cost to improve them.
 
@@ -198,7 +198,7 @@ because it is visible.
 
 **What this bench does not do yet is painting.** A per-species wing *texture* —
 the author drawing a monarch's veins rather than choosing three colours — is
-F107 in [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md), and it is a real piece of work
+F107 in [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md), and it is a real piece of work
 because the fauna GLBs ship with no UVs and no textures by design.
 
 **The vocabulary is drawn (V2.36).** Asking somebody to choose *corymb* or

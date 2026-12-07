@@ -38,7 +38,7 @@ this automatically — it no longer depends on remembering:
   hook bug can never block real work or corrupt git state.
 
 `.claude/hooks/philosophy_primer.sh` also fires on SessionStart, printing the
-twelve-principles primer (see `philosophy-check`).
+thirteen-principles primer (see `philosophy-check`).
 
 ### Finding the next branch number
 
@@ -89,9 +89,9 @@ Before you push, confirm:
 2. **Schema/seed bump if data changed.** Any change to `src/db/schema.sql` or
    seeded `data/*.json` requires a `_SCHEMA_VERSION` bump + reseed-wipe-list
    update (see `schema-change` / `seed-data`). Note it in the subject line.
-3. **Docs/roadmap updated if philosophy-relevant.** If the change ships a
-   roadmap feature, move it to the Shipped section of
-   `docs/PHILOSOPHY_ROADMAP.md` and keep the State markers in
+3. **Docs updated if philosophy-relevant.** If the change ships a feature,
+   mark it in `docs/ID_LEDGER.md`, move its `docs/BACKLOG.md` row to
+   `docs/BACKLOG_ARCHIVE.md`, and keep the State markers in
    `docs/DESIGN_PHILOSOPHY.md` honest; add the `Design principle P#` anchor to
    strongly-aligned new modules (see `philosophy-check`). `tests/test_philosophy.py`
    guards the anchors.
@@ -139,7 +139,7 @@ is enforced by a hook rather than by trust.
 | Path | What |
 |---|---|
 | `.claude/hooks/branch_policy.py` | SessionStart auto-switch + PreToolUse codename-block. |
-| `.claude/hooks/philosophy_primer.sh` | SessionStart twelve-principles primer. |
+| `.claude/hooks/philosophy_primer.sh` | SessionStart thirteen-principles primer. |
 | `.claude/settings.json` | Wires both hooks. |
 | `src/version_branch.py` | `parse_version_branch`, `next_version_branch`, `newest_remote_version_branch`. |
 | `src/controllers/update_flow.py` | In-app updater that consumes the convention. |

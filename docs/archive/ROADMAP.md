@@ -1,15 +1,17 @@
 # Site & Pattern — Feature ledger
 
+> **Archived in V3.90.** This is the effort/impact feature ledger as it stood at V2.52. Feature IDs are [`../ID_LEDGER.md`](../ID_LEDGER.md) and what is open is [`../BACKLOG.md`](../BACKLOG.md). Kept as history: links to it still work, and it describes the app as it was, not as it is.
+
 The effort/impact ledger: what has been built, tier by tier. It is the
 **historical** view — a record of what shipped and roughly what it cost.
 
 > **Looking for what is being worked on now?** That is
 > [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md), which carries the live plan (F63–F119 and
 > beyond). For a straight list of **everything not yet built**, see
-> [`BACKLOG.md`](BACKLOG.md). For the philosophy-driven lens over both — features
+> [`BACKLOG.md`](../BACKLOG.md). For the philosophy-driven lens over both — features
 > organized by the principle they serve — see
 > [`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md) and the founding text it
-> derives from, [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
+> derives from, [`DESIGN_PHILOSOPHY.md`](../DESIGN_PHILOSOPHY.md).
 
 The "Current Sprint" table below is from the V1.x reframe (**early V1.x, before
 V1.5**) and is kept as the record of that pivot; everything in it is long done.

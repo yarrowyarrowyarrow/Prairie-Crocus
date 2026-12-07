@@ -12,6 +12,11 @@ skill when you: add a field to the Scene JSON, change plant/building/terrain
 rendering, add a `window.perma*`
 hook, or edit `html/scene3d.html`.
 
+
+**Read [models.md](models.md) first** (moved from CLAUDE.md in V3.90): which
+plans hold the 3D review, the owner's decisions, and every plant model read
+against its photographs, with what is still wrong.
+
 ## Architecture in one page
 
 ```

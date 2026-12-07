@@ -11,13 +11,17 @@ Prairie Crocus is a PyQt6 desktop app for designing native-plant landscapes
 (lawn-to-habitat conversion, Alberta/prairies focus). This skill is the router:
 read it to know where things live and where your change belongs, then jump to
 the specialist skill (see "Deeper dives" at the bottom). Full per-module
-inventory: [reference.md](reference.md).
+inventory: [reference.md](reference.md). **The notes on each module** (what it
+is for, the rules it carries, why; CLAUDE.md's *Key directories* until V3.90)
+are [modules.md](modules.md): search it for a module's file name before
+changing that module.
 
 ## The app in 30 seconds
 
 - Entry: `main.py` → `src/app.py` `MainWindow`. Left: Leaflet map in
   QWebEngineView (`src/map_widget.py` + `html/map.html` + `html/map/`). Right:
-  six side tabs (Site / Plants / Structures / Analysis / Planning / Learn).
+  five side tabs (Site / Placement / Design / Share / Learn, since V3.07–V3.08;
+  `src/side_panel_layout.py`).
 - Reference data (plant catalogue, fauna, communities) lives in a per-user
   SQLite DB seeded from `data/*.json` — never in the repo tree
   (`src/user_paths.py` is the single source of truth for the directory).
@@ -205,11 +209,11 @@ scripts), `.github/workflows/release-macos.yml` and
 
 | Doc | One line |
 |---|---|
-| `docs/DESIGN_PHILOSOPHY.md` | The twelve principles + "where this lives in the code" + honest State markers. Read before designing features. |
-| `docs/PHILOSOPHY_ROADMAP.md` | Features F1–F53 ranked by principle/impact; "Shipped" section is the historical record — keep it honest. |
+| `docs/DESIGN_PHILOSOPHY.md` | The thirteen principles + "where this lives in the code" + honest State markers. Read before designing features. |
+| `docs/BACKLOG.md` | Everything not yet built, with the owner's pending decisions at its top; shipped rows move to `docs/BACKLOG_ARCHIVE.md`. |
+| `docs/ID_LEDGER.md` | Every feature ID and the next free one. |
 | `docs/README.md` | **Index of every document here and what it is for — start with this one.** |
-| `docs/ROADMAP_NEXT.md` | The LIVE plan (F63–F82 and beyond), grouped by theme. |
-| `docs/ROADMAP.md` | The effort/impact feature ledger — historical, not live. |
+| `docs/archive/` | The old roadmaps (`ROADMAP_NEXT.md`, `PHILOSOPHY_ROADMAP.md`, `ROADMAP.md`) and reviews of a passed moment: history, not instructions (V3.90). |
 | `docs/REFERENCES.md` | Full bibliography behind the philosophy. Directional only — see the P12 hard rule in `CLAUDE.md`. |
 | `docs/AGENT_API.md` | Scripting/CLI/MCP reference (lags the code slightly — the contract test is the truth). |
 | `docs/PROJECT_FILE_FORMAT.md` | The `*.perma.geojson` format, feature `element_type`s, schema history. |
@@ -217,7 +221,6 @@ scripts), `.github/workflows/release-macos.yml` and
 | `docs/BUILD.md` | Run locally + build the 1-click installers. |
 | `docs/USER_GUIDE.md` | 5-minute tour of the controls. |
 | `docs/3D_SPRITES.md` | Catalogue of procedural 3D plant sprites/archetypes, the live gallery, and the flower-tuning bench. |
-| `docs/SPRITE_AUDIT.md` | How good the sprites really are — fidelity and distinctness, scored, four passes deep. |
 | `docs/review.md` | Priorities/history primer for deep-dive code reviews. |
 | `docs/DATA_GAPS.md` | Known seed-data gaps — the Generate Design goals, and the photo/provenance gaps (F70). |
 
@@ -237,7 +240,7 @@ scripts), `.github/workflows/release-macos.yml` and
 
 ## Onboarding reading order
 
-1. `CLAUDE.md`, then skim `docs/DESIGN_PHILOSOPHY.md` (the twelve principles).
+1. `CLAUDE.md`, then skim `docs/DESIGN_PHILOSOPHY.md` (the thirteen principles).
 2. `src/project.py` + `docs/PROJECT_FILE_FORMAT.md` — the data model.
 3. `src/project_store.py` — the placed-plant invariant.
 4. `src/app.py` down through `_connect_signals` — how everything is wired.
