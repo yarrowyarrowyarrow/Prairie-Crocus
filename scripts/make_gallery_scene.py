@@ -2,7 +2,7 @@
 """
 make_gallery_scene.py — write the 3D sprite-gallery scenes JSON.
 
-Thin wrapper around ``src.sprite_gallery.gallery_scenes()`` (the single source of
+Thin wrapper around ``scripts.lib.sprite_gallery.gallery_scenes()`` (the single source of
 truth, shared with the in-app gallery window). Writes
 ``html/sprite_gallery_scenes.json`` for the standalone ``html/sprite_gallery.html``.
 
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.sprite_gallery import gallery_scenes   # noqa: E402
+from scripts.lib.sprite_gallery import gallery_scenes   # noqa: E402
 
 OUT = ROOT / "html" / "sprite_gallery_scenes.json"
 

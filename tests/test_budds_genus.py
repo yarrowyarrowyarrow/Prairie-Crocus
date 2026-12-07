@@ -14,8 +14,8 @@ So the list has to be measured from the book rather than judged by anyone.
 
 import unittest
 
-from src.budds_colour import read
-from src.budds_genus import genus_blocks, genus_of, inherit, needs_checking, uniformity
+from scripts.lib.budds_colour import read
+from scripts.lib.budds_genus import genus_blocks, genus_of, inherit, needs_checking, uniformity
 
 #: One uniform genus and one that is not, written the way the real scan is:
 #: family heading in capitals, genus heading as name + English common name on

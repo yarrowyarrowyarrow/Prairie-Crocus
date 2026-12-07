@@ -7,7 +7,7 @@ white-barked aspen/birch, red-stemmed dogwood…) and one per flower form, each
 built through the *real* :func:`src.scene_contract.build_scene` so it matches the
 contract the viewer reads. Consumed by:
 
-  * ``src/sprite_gallery_window.py`` — the in-app gallery (drives the real viewer
+  * ``scripts/lib/sprite_gallery_window.py`` — the in-app gallery (drives the real viewer
     via ``Map3DWidget.apply_scene``), and
   * ``scripts/make_gallery_scene.py`` — writes ``html/sprite_gallery_scenes.json``
     for the standalone ``html/sprite_gallery.html``.
@@ -30,7 +30,7 @@ from pathlib import Path
 from src.scene_contract import build_scene
 from src.project_store import plant_feature
 
-_ROOT = Path(__file__).resolve().parent.parent
+_ROOT = Path(__file__).resolve().parents[2]      # scripts/lib/ -> the repository
 WHEN = datetime.datetime(2024, 7, 15, 12, 0)        # July noon → month 7
 LAT0, LNG0 = 51.05, -114.07
 _M_PER_DEG_LAT = 111320.0

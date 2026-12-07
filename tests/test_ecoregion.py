@@ -733,7 +733,7 @@ class TestEveryRegionHasItsOwnColour(unittest.TestCase):
 # applied first. Reimplemented rather than imported because the app ships no
 # colour-science dependency and this is thirty lines.
 
-from src.colour_distance import (chroma as _chroma,  # noqa: E402
+from scripts.lib.colour_distance import (chroma as _chroma,  # noqa: E402
                                  delta_e as _delta_e,
                                  lightness as _lightness,
                                  worst_cvd_delta_e as _worst_cvd)

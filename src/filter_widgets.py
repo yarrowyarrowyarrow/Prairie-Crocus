@@ -463,18 +463,6 @@ class CheckableComboBox(QComboBox):
                 self._set_expanded(child, True)
         self.view().viewport().update()
 
-    def expand_all(self):
-        for row in self._rows():
-            if self._has_children(row):
-                self._set_expanded(row, True)
-
-    def collapse_all(self):
-        for row in self._rows():
-            if row.data(DEPTH_ROLE):
-                self.view().setRowHidden(row.row(), True)
-            row.setData(False, EXPANDED_ROLE)
-        self.view().viewport().update()
-
     def _ensure_two_line_view(self):
         """Install the two-line painter, and widen the popup past the combo.
 

@@ -108,7 +108,7 @@ class TheBlock(unittest.TestCase):
 class TheScene(unittest.TestCase):
 
     def test_a_read_native_tree_is_drawn_from_its_crown(self):
-        from src import sprite_gallery as sg
+        from scripts.lib import sprite_gallery as sg
         with open(os.path.join(_ROOT, "data", "plants_master.json"), encoding="utf-8") as fh:
             row = next(r for r in json.load(fh) if r["scientific_name"] == "Picea glauca")
         p = sg._scene_for(sg._species_specimen(row), 1, row["common_name"], 1)["plants"][0]

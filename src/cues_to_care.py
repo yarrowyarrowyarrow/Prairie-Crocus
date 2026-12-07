@@ -132,11 +132,6 @@ def frontage_for(project: dict):
         return frontage.ASSUMED
 
 
-def frontage_is_assumed(project: Optional[dict] = None) -> bool:
-    """Whether the frontage is still a guess rather than a measurement."""
-    return not frontage_for(project or {}).known
-
-
 # ── The six cues ─────────────────────────────────────────────────────────────
 
 def _cue_mown_edge(project: dict) -> Cue:

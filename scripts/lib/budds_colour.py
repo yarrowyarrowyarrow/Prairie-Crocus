@@ -1,5 +1,5 @@
 """
-src/budds_colour.py — read flower colour out of a regional flora's prose.
+scripts/lib/budds_colour.py — read flower colour out of a regional flora's prose.
 
 *Budd's Flora of the Canadian Prairie Provinces* (Agriculture Canada
 publication 1662) is the right authority for exactly this ground, and it is a

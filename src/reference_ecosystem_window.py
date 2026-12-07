@@ -210,8 +210,8 @@ class ReferenceEcosystemWindow(QWidget):
     def _connect_bridge(self) -> None:
         """Wire the viewer's JS→Python channel, when there is one.
 
-        There is none in the ``web3d/dist`` fork build, and none if the page
-        failed to load. Editing then simply does nothing, which is the right
+        ``Map3DWidget`` always has one; a viewer without one (a test's
+        stand-in) leaves editing off rather than raising, which is the right
         failure: the window still walks the community, which is what it did
         before V2.43.
         """

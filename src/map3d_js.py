@@ -2,13 +2,13 @@
 map3d_js.py — Python→JS builders for the embedded map3d 3D view (V1.56).
 
 Mirrors ``src/map_js.py``: every Python→JS call is built here with ``json.dumps``
-so callers (a ``Map3DWidget``/``QWebEngineView`` hosting the map3d fork under
-``web3d/``) never format JavaScript by hand.
+so callers (``Map3DWidget``, hosting the built-in viewer ``html/scene3d.html``)
+never format JavaScript by hand.
 
-The 3D scene exposes ``window.permaSetSun(azimuthDeg, altitudeDeg)`` (added to
-the map3d fork's ``src/state/sunStore.ts``), which points a shadow-casting
-``THREE.DirectionalLight`` — so the 3D shadows track the *same* sun path as the
-2D shade engine when we drive them from ``src/solar.py``. Angles follow the
+The 3D scene exposes ``window.permaSetSun(azimuthDeg, altitudeDeg)``, which
+points a shadow-casting ``THREE.DirectionalLight`` — so the 3D shadows track
+the *same* sun path as the 2D shade engine when we drive them from
+``src/solar.py``. Angles follow the
 project convention: azimuth degrees clockwise from north (0 = N, 90 = E,
 180 = S, 270 = W); altitude degrees above the horizon.
 """
@@ -242,8 +242,7 @@ def set_edit_mode(mode: str, pick: dict = None) -> str:
     ``mode`` is ``'plant'``, ``'pull'`` or ``''`` (off); ``pick`` is the
     ``{plant_id, common_name}`` on the trowel, needed only for ``'plant'``.
     Guarded with ``&&`` so it's a no-op until the viewer registers
-    ``window.permaSetEditMode`` — and permanently a no-op in the web3d/dist
-    fork build, which does not carry that chunk.
+    ``window.permaSetEditMode``.
     """
     return ("window.permaSetEditMode && window.permaSetEditMode("
             f"{json.dumps(str(mode or ''))}, {json.dumps(pick or None)});")

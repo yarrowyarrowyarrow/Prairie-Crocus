@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import datetime
 import sqlite3
-from typing import Iterable, Optional
+from typing import Optional
 
 #: How a species came to be discovered. Kept as a closed vocabulary so a later
 #: achievement can distinguish "walked past it in a scene" from "went out and
@@ -122,21 +122,6 @@ def record_seen(kind: str, scientific_name: str, *,
             pass
 
 
-def record_many(kind: str, names: Iterable[str], *,
-                how: str = HOW_INSPECTED, where: str = "") -> list[str]:
-    """Record a batch; return the names that were newly discovered.
-
-    Used when a scene is built — everything visible in a landscape you walked
-    into counts as seen — so it must stay cheap enough to call on every scene
-    push.
-    """
-    fresh: list[str] = []
-    for n in names or ():
-        if record_seen(kind, n, how=how, where=where):
-            fresh.append(n)
-    return fresh
-
-
 # ── Reading ──────────────────────────────────────────────────────────────────
 
 def discovered(kind: str = "") -> set[str]:
@@ -155,25 +140,6 @@ def discovered(kind: str = "") -> set[str]:
         return {r[0] for r in rows}
     except Exception:                                      # noqa: BLE001
         return set()
-    finally:
-        try:
-            conn.close()
-        except Exception:                                  # noqa: BLE001
-            pass
-
-
-def is_discovered(kind: str, scientific_name: str) -> bool:
-    conn = _conn()
-    if conn is None:
-        return False
-    try:
-        row = conn.execute(
-            "SELECT 1 FROM discovered_species "
-            " WHERE kind = ? AND scientific_name = ?",
-            (kind, (scientific_name or "").strip())).fetchone()
-        return row is not None
-    except Exception:                                      # noqa: BLE001
-        return False
     finally:
         try:
             conn.close()

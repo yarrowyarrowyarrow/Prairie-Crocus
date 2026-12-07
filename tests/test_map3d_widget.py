@@ -40,15 +40,13 @@ class TestMap3DWidget(unittest.TestCase):
         import PyQt6.QtWebEngineWidgets  # noqa: F401
         cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
 
-    def test_constructs_without_built_dist(self):
-        from src.map3d_widget import (Map3DWidget, builtin_viewer_path,
-                                      dist_index_path)
+    def test_constructs_with_the_built_in_viewer_and_its_bridge(self):
+        from src.map3d_widget import Map3DWidget, builtin_viewer_path
         w = Map3DWidget()
-        # No built map3d dist checked in → the built-in scene3d viewer.
-        self.assertEqual(w.has_scene, dist_index_path() is not None)
-        if dist_index_path() is None:
-            self.assertEqual(w.mode, "builtin")
-            self.assertIsNotNone(builtin_viewer_path())
+        self.assertIsNotNone(builtin_viewer_path())
+        # The bridge is registered before the page loads (V3.91: always,
+        # now that the web3d/dist fork lookup is gone).
+        self.assertIsNotNone(w.bridge)
         w.deleteLater()
 
     def test_js_queued_until_load_finished(self):

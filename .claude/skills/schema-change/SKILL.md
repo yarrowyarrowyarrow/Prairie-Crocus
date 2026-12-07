@@ -250,7 +250,7 @@ existing installs.
 |---|---|
 | `src/db/plants.py` | `init_db`, `_SCHEMA_VERSION`, all `_migrate_to_vNN`, the reseed wipe list, the `_seed_*` helpers, `get_connection` (FK pragma), read-side `_attach_permaculture_uses`. |
 | `src/db/schema.sql` | Authoritative DDL, applied every `init_db`. Must stay idempotent. |
-| `src/db/seed_data.py` | `SEED_COMPANIONS`, `load_plants_from_master`, `reseed()`. |
+| `src/db/seed_data.py` | `SEED_COMPANIONS`, `reseed()`. |
 | `src/db/polycultures.py` | `EXAMPLE_POLYCULTURES`, `seed_example_polycultures` (seeded after plants). |
 | `src/db/fauna.py` | Read-side query API for `fauna` / `bee_attributes` / `lepidoptera_attributes`. |
 | `src/db/nurseries.py` | Read-side query API for the `nurseries` table (schema v44). |

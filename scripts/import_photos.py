@@ -41,7 +41,7 @@ Two destinations, and the difference is the whole of F72:
   and the row goes straight into the local DB with ``origin='user'``, which the
   reseed never touches. Nothing is committed.
 
-Every import is **stripped of EXIF first** (:mod:`src.photo_import`). A photo of
+Every import is **stripped of EXIF first** (:mod:`scripts.lib.photo_import`). A photo of
 your own yard carries your home's coordinates, and the natural next step for a
 photo you like is to commit it somewhere public.
 
@@ -60,7 +60,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from src.photo_import import (import_photo, shipped_photo_dir,   # noqa: E402
+from scripts.lib.photo_import import (import_photo, shipped_photo_dir,   # noqa: E402
                               slugify, user_photo_dir)
 
 _MASTER = os.path.join(_ROOT, "data", "plants_master.json")

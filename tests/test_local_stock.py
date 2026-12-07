@@ -181,7 +181,7 @@ class TheAppReadsIt(unittest.TestCase):
 
 
 class ReadingANurseryList(unittest.TestCase):
-    """``src/stock_lists`` and ``scripts/merge_stock.py``."""
+    """``scripts/lib/stock_lists`` and ``scripts/merge_stock.py``."""
 
     def test_a_binomial_wins_over_the_common_name_on_its_line(self):
         """Arnica's "Artemisia ludoviciana - Prairie Sagewort": the catalogue's
@@ -194,7 +194,7 @@ class ReadingANurseryList(unittest.TestCase):
                                  "Helianthus pauciflorus"])
 
     def setUp(self):
-        from src import stock_lists
+        from scripts.lib import stock_lists
         with open(os.path.join(ROOT, "data", "plants_master.json"),
                   encoding="utf-8") as fh:
             self.table = stock_lists.name_table(json.load(fh))

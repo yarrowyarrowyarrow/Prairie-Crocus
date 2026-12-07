@@ -229,8 +229,8 @@ class TestStructuralCeilings(unittest.TestCase):
         # the only seam on offer is "which dataset", and splitting one concern
         # by dataset is how two palettes drift apart — which is the exact
         # failure the shared-dict rule exists to prevent. The colour *maths*
-        # did come out, into src/colour_distance.py, because that is a
-        # different concern and three callers wanted it.
+        # did come out, into colour_distance.py (scripts/lib/ since V3.91): a
+        # different concern, and three callers wanted it.
         # V2.67: reading the ecozone from the polygon file instead of trusting
         # a hand-typed copy cost ~40 lines and removed a whole class of drift -
         # the transcription was already wrong about Interlake Plain.
@@ -239,11 +239,6 @@ class TestStructuralCeilings(unittest.TestCase):
         # by level would put one question ("what colour is this region?") in
         # three files, which is the drift the shared-dict rule exists to stop.
         (_SRC / "ecoregion_palette.py", 520),          # 474 now
-        # V2.69: 160 -> 200 for `oklch_step` and the OKLab inverse it needs.
-        # Measuring a colour and moving one are the same concern; a module that
-        # can say two fills are ΔE 0.3 apart and cannot propose a better pair
-        # is half a tool.
-        (_SRC / "colour_distance.py", 200),            # 149 now
         # V2.68 — the three-level vocabulary and the tree the filter draws it
         # with. Opted in on arrival, the V2.41 precedent. The tree logic is
         # deliberately in `filter_widgets.py` and not in the panel that shows
@@ -912,7 +907,7 @@ class TestEveryTextFileReadPinsItsEncoding(unittest.TestCase):
     ``plants_master.json`` dies at byte 0x8f.
 
     **This project has now learned it twice.** V1.95 hit it in
-    ``src/sprite_gallery.py`` and answered with a guard --
+    ``scripts/lib/sprite_gallery.py`` and answered with a guard --
     ``test_seed_reads_pin_utf8_encoding`` -- that reads exactly one file. So
     when V2.75's data-quality tests read the same seed JSON the same bare way,
     nothing objected, and **seven tests errored on the author's machine while

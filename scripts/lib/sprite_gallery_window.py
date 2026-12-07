@@ -1,10 +1,10 @@
 """
-src/sprite_gallery_window.py — the in-app 3D Sprite Gallery (V1.94).
+scripts/lib/sprite_gallery_window.py — the in-app 3D Sprite Gallery (V1.94).
 
 A native window for inspecting every plant-body archetype and flower sprite the
 3D viewer can render. It reuses the *real* viewer (:class:`Map3DWidget`, the same
 one the 3D Preview uses) driven by Python ``apply_scene`` — no http server,
-iframe, or CORS dance. Scenes come from :func:`src.sprite_gallery.gallery_scenes`
+iframe, or CORS dance. Scenes come from :func:`scripts.lib.sprite_gallery.gallery_scenes`
 (shared with the standalone ``html/sprite_gallery.html`` generator), so the app
 and the web gallery always show the same specimens.
 
@@ -23,7 +23,7 @@ renders. It honours the search box, so "Ribes" is a sheet of just the currants.
 Gallery… until the owner retired it from the menu on the V3.05 surface audit:
 a gardener has no use for every archetype side by side. It opens on its own:
 
-    python -m src.sprite_gallery_window
+    python -m scripts.lib.sprite_gallery_window
 
 ``open_sprite_gallery(main)`` keeps a singleton on
 ``main._sprite_gallery_window`` when given a window, and none without one.
@@ -62,7 +62,7 @@ class SpriteGalleryWindow(QWidget):
         self.resize(1040, 720)
 
         # Built lazily/once — gallery_scenes() runs build_scene per specimen.
-        from src.sprite_gallery import gallery_scenes
+        from scripts.lib.sprite_gallery import gallery_scenes
         self._scenes = gallery_scenes()
 
         self.viewer = Map3DWidget(self)

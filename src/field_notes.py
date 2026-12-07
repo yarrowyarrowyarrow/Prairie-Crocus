@@ -48,11 +48,6 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
 
 
-def empty_field_notes() -> dict:
-    """A fresh, empty field-notes block."""
-    return {"observations": {}, "free_text": "", "updated": ""}
-
-
 def normalize(notes) -> dict:
     """Return a clean field-notes dict from whatever is stored (tolerant of
     missing keys, legacy shapes, or ``None``).

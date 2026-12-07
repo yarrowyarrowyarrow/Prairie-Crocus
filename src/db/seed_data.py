@@ -8,18 +8,11 @@ Can be run directly to reset the database:
     python -m src.db.seed_data
 """
 
-import json
 import os
 
 from src.resources import resource_path
 
 _MASTER_JSON  = resource_path("data", "plants_master.json")
-
-
-def load_plants_from_master() -> list[dict]:
-    """Load all plant records from data/plants_master.json."""
-    with open(_MASTER_JSON, "r", encoding="utf-8") as f:
-        return json.load(f)
 
 
 # ── Companion planting relationships ──────────────────────────────────────────

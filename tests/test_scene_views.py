@@ -502,7 +502,7 @@ class InTheSceneTest(unittest.TestCase):
         """It frames one specimen by setting ``bounds``; the design's focus
         would have pulled every tile back to 8 m."""
         try:
-            from src.sprite_gallery import gallery_scenes
+            from scripts.lib.sprite_gallery import gallery_scenes
             scenes = gallery_scenes()
         except Exception as exc:                           # noqa: BLE001
             self.skipTest(f"the gallery needs the catalogue: {exc}")

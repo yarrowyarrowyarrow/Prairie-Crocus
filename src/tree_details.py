@@ -84,11 +84,6 @@ class TreeDetailsForm(QWidget):
         """``(choice, height_m)``."""
         return self.what.currentData(), round(self.height.value(), 1)
 
-    def apply_to(self, props: dict) -> bool:
-        choice, height = self.answer()
-        return existing_trees.apply_choice(props, choice, height_m=height,
-                                           trees=self._trees)
-
 
 def _imagery_years() -> str:
     from src.canopy_tiff import IMAGERY_YEARS

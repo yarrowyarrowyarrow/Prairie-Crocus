@@ -182,7 +182,7 @@ class TheCardInNode(unittest.TestCase):
 class TheReviewStage(unittest.TestCase):
 
     def test_a_herbaceous_vine_scrambles_over_a_low_shrub(self):
-        from src import sprite_gallery as sg
+        from scripts.lib import sprite_gallery as sg
         rows = _rows()
         for name, host in (("Purple Peavine", sg.VINE_HOST_LOW), ("Wild Vetch", sg.VINE_HOST_LOW),
                            ("Blue Clematis", sg.VINE_HOST)):

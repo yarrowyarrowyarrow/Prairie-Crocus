@@ -139,21 +139,5 @@ def flowering_line(summary: dict, shown: int = 2) -> str:
     return head + said + "."
 
 
-def catalogue_size(count_fn: Optional[Callable] = None) -> int:
-    """How many species the catalogue holds, for the start screen's directory
-    row. Never raises: a front door must not fail to open over a count."""
-    if count_fn is not None:
-        return int(count_fn())
-    try:
-        from src.db.plants import get_connection             # noqa: PLC0415
-        conn = get_connection()
-        try:
-            return int(conn.execute("SELECT COUNT(*) FROM plants").fetchone()[0])
-        finally:
-            conn.close()
-    except Exception:                                        # noqa: BLE001
-        return 0
-
-
 _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July",
                 "August", "September", "October", "November", "December")

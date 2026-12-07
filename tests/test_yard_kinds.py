@@ -323,7 +323,6 @@ KNOWN = {
     "src/project.py": 1,            # a shape with no type is Custom
     "src/scene_site.py": 2,         # the fence line style
     "src/scene_structures.py": 3,   # a Fence / Wall is a fence line
-    "src/sprite_gallery.py": 2,     # the gallery's specimens
 }
 
 

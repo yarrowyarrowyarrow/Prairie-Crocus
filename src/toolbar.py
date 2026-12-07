@@ -171,7 +171,7 @@ class MainToolbar(QToolBar):
         self.setMovable(False)
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
 
-        # Sibling View bar — attached on a second row via attach_to().
+        # Sibling View bar — stacked under Draw by attach_to_layout().
         self.layers_bar = QToolBar("View", parent)
         self.layers_bar.setMovable(False)
         self.layers_bar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -379,12 +379,6 @@ class MainToolbar(QToolBar):
 
     # ── Helpers ───────────────────────────────────────────────────────────────
 
-    def attach_to(self, main_window):
-        """Add Draw on the top row, View on a second row below it."""
-        main_window.addToolBar(self)
-        main_window.addToolBarBreak()
-        main_window.addToolBar(self.layers_bar)
-
     def attach_to_layout(self, layout):
         """Add Draw + View as stacked widgets inside a vertical layout.
 
@@ -392,8 +386,8 @@ class MainToolbar(QToolBar):
         it can extend from just below the menu bar to the status bar,
         while the toolbars only span the map column on the left.
         """
-        # The QToolBar is reparented when added to a layout; clear the
-        # QMainWindow-side state in case attach_to() was called earlier.
+        # The QToolBar is reparented when added to a layout; clear any
+        # QMainWindow-side parent first.
         self.setParent(None)
         self.layers_bar.setParent(None)
         layout.addWidget(self)

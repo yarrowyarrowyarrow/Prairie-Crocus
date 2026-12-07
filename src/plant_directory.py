@@ -40,10 +40,10 @@ import datetime
 from typing import Callable, Optional
 
 from src.nativity import SOURCE_FIELD
-# Re-exported: the start-screen trio moved out in V2.80 when this
+# Re-exported: the start-screen pair moved out in V2.80 when this
 # file hit its line ceiling. Callers import them from here.
 from src.plant_directory_bloom import (  # noqa: F401
-    bloom_line, catalogue_size, in_bloom_now)
+    bloom_line, in_bloom_now)
 
 # ── The filter vocabulary ────────────────────────────────────────────────────
 #

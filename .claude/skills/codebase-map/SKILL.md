@@ -69,7 +69,7 @@ changing that module.
 | `src/db/schema.sql` | Authoritative DDL, loaded on every `init_db`. |
 | `src/db/seed_data.py` | Seeds the catalogue from `data/*.json`. |
 | `src/db/polycultures.py` | Spatial plant communities (the recipe table's reader, `recipes.py`, went in V3.22; the table stays). |
-| `src/db/fauna.py`, `src/db/nurseries.py`, `src/db/calendar_data.py`, `src/db/shade_zones.py`, `src/db/structures.py`, `src/db/import_usda.py` | Fauna registry, nursery directory, planting calendar, shade-tag cache, hard-coded structures, USDA import. |
+| `src/db/fauna.py`, `src/db/nurseries.py`, `src/db/calendar_data.py`, `src/db/shade_zones.py`, `src/db/structures.py` | Fauna registry, nursery directory, planting calendar, shade-tag cache, hard-coded structures. (The USDA importer went in V3.91: ranges come from VASCAN.) |
 
 ### Map frontend (Leaflet in QWebEngineView)
 
@@ -151,11 +151,11 @@ Offline packs (terrain/buildings/soil) follow one pattern: SQLite/GeoTIFF store
 
 `src/scene_contract.py` (versioned Scene JSON — the project→3D contract),
 `src/scene3d.py`, `src/scene3d_window.py`, `src/map3d_widget.py`,
-`src/map3d_js.py`, `src/scene_wildlife.py`, `src/sprite_gallery.py` +
-`src/sprite_gallery_window.py`, `src/web_assets.py` (localhost server for the
-viewer). HTML: `html/scene3d.html`, `html/sprite_gallery.html`; vendored
-three.js in `html/vendor/`; optional map3d fork build in `web3d/`. (The
-Gaussian-splat backdrop went in V3.22; see `scene-3d`.)
+`src/map3d_js.py`, `src/scene_wildlife.py`, `src/web_assets.py` (localhost server for the
+viewer); the sprite gallery, a dev tool, is `scripts/lib/sprite_gallery.py` and
+its window. HTML: `html/scene3d.html`, `html/sprite_gallery.html`; vendored
+three.js in `html/vendor/`. (The Gaussian-splat backdrop went in V3.22, the
+`web3d/dist` fork lookup in V3.91; see `scene-3d`.)
 
 ### Import pipelines
 

@@ -98,7 +98,7 @@ class TheIconFiles(unittest.TestCase):
 
     def test_the_photograph_carries_no_metadata(self):
         """A phone photo can hold the coordinates of where it was taken, and
-        this one is committed and shipped (the rule src/photo_import.py
+        this one is committed and shipped (the rule scripts/lib/photo_import.py
         applies to imported photos)."""
         for photo in _ICON.glob("source_*"):
             data = photo.read_bytes()

@@ -574,9 +574,9 @@ class TestTheDesignCanBeEditedToo(unittest.TestCase):
                         "the 3D window depends on")
 
     def test_editing_degrades_when_there_is_no_bridge(self):
-        """The web3d/dist fork build has no QWebChannel. Editing must disable
-        itself rather than raise — the window still previews the design, which
-        is what it did before V2.46."""
+        """A viewer with no QWebChannel (a stand-in) must leave editing off
+        rather than raise — the window still previews the design, which is
+        what it did before V2.46."""
         import types
         from src import scene3d_edit_flow as flow
         win = types.SimpleNamespace(viewer=types.SimpleNamespace(bridge=None))

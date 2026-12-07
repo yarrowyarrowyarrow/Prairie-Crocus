@@ -61,7 +61,7 @@ the **live gallery** below lets you rotate and inspect each one.
 
 ## See them live
 
-**As a window:** `python -m src.sprite_gallery_window` — a native window that
+**As a window:** `python -m scripts.lib.sprite_gallery_window` — a native window that
 drives the real viewer; pick any sprite from the sidebar, and set a **Detail**
 level (Stylised / Balanced / Lifelike) if the view is sluggish on your machine.
 It was **View → 3D Sprite Gallery…** until V3.07, when the owner retired it from
@@ -113,7 +113,7 @@ The archetype specimens stay: they are the labelled reference for what the
 builders can draw, and they are what this doc points at.
 
 Berries are the one thing a species page can miss. `fruit_color` is curated in
-the database rather than the seed JSON, and `src/sprite_gallery.py` is
+the database rather than the seed JSON, and `scripts/lib/sprite_gallery.py` is
 deliberately DB-free so `scripts/make_gallery_scene.py` can build the standalone
 page offline; only the hand-authored specimens fruit.
 
@@ -131,7 +131,7 @@ Each specimen is framed to fill the same share of the view. The framing box used
 to have a 0.7 m floor, which only ever applied to plants shorter and narrower
 than that — most wildflowers — so pussytoes filled 12% of the frame while every
 tree filled 43%: the gallery was worst at exactly the species it was most needed
-for (`src/sprite_gallery.py:_scene_for`).
+for (`scripts/lib/sprite_gallery.py:_scene_for`).
 
 Deep-link a single sprite with `?sprite=KEY`, e.g.
 `…/sprite_gallery.html?sprite=conifer_pine` or `?sprite=shrub_dogwood`.

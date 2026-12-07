@@ -537,12 +537,6 @@ def animation_hz(hz: float) -> float:
     return 6.0                       # a blur only has to shimmer
 
 
-def is_slowed(hz: float) -> bool:
-    """Whether the viewer is showing this beat slower than it really is — the
-    thing the label has to admit to."""
-    return render_mode(hz) == "slowed"
-
-
 def describe(flight: dict) -> str:
     """One honest sentence, for a dossier or a tooltip (P5, P9).
 

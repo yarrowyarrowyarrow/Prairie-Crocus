@@ -52,7 +52,7 @@ stop. Two problems, in order of discovery:
 
 So the source is **Budd's Flora of the Canadian Prairie Provinces**
 (Agriculture Canada 1662), which is the right authority for this ground and is
-a scanned book with no colour column at all. `src/budds_colour.py` reads the
+a scanned book with no colour column at all. `scripts/lib/budds_colour.py` reads the
 colour out of its sentences.
 
 **The point of that module is not extraction, it is making 348 species
@@ -91,7 +91,7 @@ captions, index entries and tribe headings.
 That makes the 23 readings it did produce a liability rather than a gain: a
 species heading whose authority the OCR dropped matches the genus-heading
 shape exactly and would lend one species' colour to all its siblings. So
-`--genus` is off by default and `src/budds_genus.py` records why. The code is
+`--genus` is off by default and `scripts/lib/budds_genus.py` records why. The code is
 sound; the source does not support it, and a flora that carries genus
 descriptions would work unchanged.
 

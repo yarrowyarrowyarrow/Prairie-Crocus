@@ -150,13 +150,6 @@ def _write_meta_locked(meta: dict) -> None:
     _meta_cache, _meta_stamp = meta, _meta_key(p)
 
 
-def _save_meta(meta: dict) -> None:
-    """Write the whole index. Prefer :func:`_remember` for a single entry —
-    this one still clobbers concurrent additions, it just no longer tears."""
-    with _META_LOCK:
-        _write_meta_locked(dict(meta))
-
-
 def _remember(url: str, entry: dict) -> None:
     """Merge one entry into the index without losing a concurrent writer's."""
     with _META_LOCK:

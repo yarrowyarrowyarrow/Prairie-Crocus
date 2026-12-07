@@ -1321,9 +1321,8 @@ class SitePanel(QWidget):
         # & slope ramp section above generates contours from the DEM
         # for any chosen area — that covers every real workflow we
         # could think of. The `contour_requested` / `contour_cleared`
-        # signals + `_on_draw_contour` / `_pick_contour_color` helpers
-        # remain in place (they're cheap) so re-enabling the section
-        # is a single block of UI build code if the need arises.
+        # signals are still declared and connected but nothing emits
+        # them; the two no-op helpers kept beside them went in V3.91.
 
         layout.addWidget(self._slope_box)
 
@@ -2236,19 +2235,6 @@ class SitePanel(QWidget):
         self._bldg_dl_btn.setEnabled(True)
         self._bldg_cancel_btn.setVisible(False)
 
-    # ── Manual contour drawing (UI removed V1.37) ──────────────────────────
-    # Helpers below are intentional no-ops kept as placeholders so any
-    # stray callsite — e.g. a saved JSON pulled from an older session —
-    # finds the method names and doesn't crash. To re-enable manual
-    # contour drawing, restore the QGroupBox section in `_build_ui`
-    # and revert these stubs to the pre-V1.37 implementation.
-
-    def _pick_contour_color(self):
-        return
-
-    def _on_draw_contour(self):
-        return
-
     # ── Terrain Data section ───────────────────────────────────────────────
 
     def _build_terrain_data_section(self, layout):
@@ -2461,12 +2447,6 @@ class SitePanel(QWidget):
                 thread.quit()
             except RuntimeError:
                 pass
-
-    def _cleanup_geocode(self):
-        # Retained for backward-compat; teardown is now driven by the
-        # signal chain wired up in _run_geocode.
-        self._geo_worker = None
-        self._geo_thread = None
 
 
 # ── Styling ──────────────────────────────────────────────────────────────────

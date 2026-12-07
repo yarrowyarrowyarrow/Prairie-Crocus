@@ -891,12 +891,6 @@ def features_of(project_or_features) -> list:
     return list(project_or_features or [])
 
 
-def fill_rings(project_or_features) -> list:
-    """The outlines Plan My Yard plants into, drawn or placed."""
-    return [r for f in features_of(project_or_features)
-            if is_fill(f) and (r := footprint_ring(f))]
-
-
 # ── what the score, the Water page, the hours and the costs are handed ──────
 
 def twin_of(feature: dict) -> str:

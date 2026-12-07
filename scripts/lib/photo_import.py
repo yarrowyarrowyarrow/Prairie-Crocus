@@ -1,5 +1,5 @@
 """
-src/photo_import.py — bring a photograph into the library, safely (V2.35, F72).
+scripts/lib/photo_import.py — bring a photograph into the library, safely (V2.35, F72).
 
 Design principle P11 (the body and the site know things the screen does not) —
 see docs/DESIGN_PHILOSOPHY.md. The whole point of a user's own photograph is
@@ -115,13 +115,6 @@ def _strip_png(blob: bytes) -> bytes:
     return bytes(out)
 
 
-def has_metadata(blob: bytes) -> bool:
-    """Whether the blob still carries any of the markers we strip. Used by the
-    tests — a check that the stripper is doing something is worth more than a
-    check that it ran."""
-    return strip_metadata(blob) != blob
-
-
 # ── resizing (needs Pillow; degrades honestly) ───────────────────────────────
 
 def _pillow():
@@ -204,7 +197,7 @@ def import_photo(src_path: str, scientific_name: str, slot: str,
 
 def shipped_photo_dir() -> str:
     """`data/photos` — photographs that travel with the app."""
-    root = pathlib.Path(__file__).resolve().parent.parent
+    root = pathlib.Path(__file__).resolve().parents[2]      # scripts/lib/ -> root
     return str(root / "data" / "photos")
 
 

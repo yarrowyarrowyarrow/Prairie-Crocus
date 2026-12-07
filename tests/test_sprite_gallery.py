@@ -1,7 +1,7 @@
 """
 test_sprite_gallery.py — the gallery scene generator (Qt-free).
 
-`src.sprite_gallery.gallery_scenes()` is the single source of truth for the
+`scripts.lib.sprite_gallery.gallery_scenes()` is the single source of truth for the
 in-app gallery window AND the standalone html gallery, so it must cover every
 genus archetype + flower form and emit valid, serialisable Scene JSON.
 """
@@ -11,8 +11,8 @@ import re
 import unittest
 from pathlib import Path
 
-import src.sprite_gallery as sprite_gallery
-from src.sprite_gallery import gallery_scenes, GEOMETRY, FORMS
+import scripts.lib.sprite_gallery as sprite_gallery
+from scripts.lib.sprite_gallery import gallery_scenes, GEOMETRY, FORMS
 
 
 class TestGalleryScenes(unittest.TestCase):

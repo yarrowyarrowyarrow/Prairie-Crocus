@@ -24,7 +24,7 @@ directory of its database rows (collections ``lists`` and ``rulings``):
     python scripts/merge_stock.py --merge <file or directory> [--write]
 
 A ``lists`` row carries the pasted text, which is read here again by
-``src/stock_lists.match`` (the page's own matching is only a preview). A
+``scripts/lib/stock_lists.match`` (the page's own matching is only a preview). A
 ``rulings`` row is ``{"scientific_name", "tier", "on"}``; an empty tier takes
 an answer back. Only a tier and a date are kept, never a reason.
 
@@ -57,7 +57,7 @@ def _catalogue() -> list:
 def read_list(text: str, supplier: str, seen: str, form: str = "plants",
               source: str = "") -> tuple:
     """``(list row, unread lines)`` from a nursery's text."""
-    from src import stock_lists
+    from scripts.lib import stock_lists
     found, unread = stock_lists.match(text, stock_lists.name_table(_catalogue()))
     row = {"supplier": supplier, "seen": seen, "form": form,
            "source": source, "species": found}

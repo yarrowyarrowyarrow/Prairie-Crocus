@@ -1,5 +1,5 @@
 """
-src/flora_read.py — read four numbers off ONE published description, on a click.
+scripts/lib/flora_read.py — read four numbers off ONE published description, on a click.
 
 Design principle P9 (uncertainty is a feature) — see docs/DESIGN_PHILOSOPHY.md.
 

@@ -40,7 +40,7 @@ _plants_mod._DB_PATH = os.path.join(_TMP_DIR, "photos_test.db")
 from src.db import photos                                # noqa: E402
 from src.db.plants import (PHOTO_SLOTS, get_all_plants,  # noqa: E402
                            get_connection, init_db)
-from src import photo_import                             # noqa: E402
+from scripts.lib import photo_import                             # noqa: E402
 
 _SCI = "Ratibida columnifera"
 

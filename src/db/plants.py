@@ -3294,17 +3294,6 @@ def get_companions(plant_id: int) -> dict[str, list[dict]]:
         conn.close()
 
 
-def get_distinct_types() -> list[str]:
-    conn = get_connection()
-    try:
-        rows = conn.execute(
-            "SELECT DISTINCT plant_type FROM plants ORDER BY plant_type"
-        ).fetchall()
-        return [r[0] for r in rows]
-    finally:
-        conn.close()
-
-
 # ── plant_uses junction helpers (schema v13) ──────────────────────────────────
 
 def get_plant_uses(plant_id: int) -> list[str]:
@@ -3363,28 +3352,6 @@ def plant_uses_for_ids(plant_ids: list[int]) -> dict[int, set[str]]:
 
 
 # ── Planting calendar ─────────────────────────────────────────────────────────
-
-def _seed_calendar(conn: sqlite3.Connection):
-    """Populate planting_calendar from seed_data if the table is empty."""
-    count = conn.execute("SELECT COUNT(*) FROM planting_calendar").fetchone()[0]
-    if count > 0:
-        return
-    from src.db.seed_data import SEED_CALENDAR
-    # Resolve common_name -> id
-    name_to_id: dict[str, int] = {}
-    for row in conn.execute("SELECT id, common_name FROM plants"):
-        name_to_id[row["common_name"]] = row["id"]
-    rows: list[tuple] = []
-    for common_name, month, status, notes in SEED_CALENDAR:
-        pid = name_to_id.get(common_name)
-        if pid is None:
-            continue
-        rows.append((pid, month, status, notes))
-    conn.executemany(
-        "INSERT OR IGNORE INTO planting_calendar (plant_id, month, status, notes) "
-        "VALUES (?,?,?,?)", rows
-    )
-    conn.commit()
 
 
 def get_calendar(plant_id: int) -> list[dict]:

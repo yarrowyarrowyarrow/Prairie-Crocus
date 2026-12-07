@@ -598,8 +598,8 @@ class TestTheEditingBridge(unittest.TestCase):
         self.assertIn("-_hitPoint.z", self._js())
 
     def test_it_degrades_without_qt(self):
-        """A plain browser, the fork build, a screenshot harness — all must
-        behave exactly as the viewer did before V2.43."""
+        """A plain browser and a screenshot harness must both see the viewer
+        behave exactly as it did before V2.43."""
         js = self._js()
         self.assertIn("typeof QWebChannel === 'undefined'", js)
         self.assertIn("if (!_editMode || !_bridge) return;", js)
@@ -619,19 +619,6 @@ class TestTheEditingBridge(unittest.TestCase):
         from src.map3d_widget import Scene3DBridge
         self.assertTrue(callable(getattr(Scene3DBridge, "inspected", None)))
         self.assertIn("species_inspected", dir(Scene3DBridge))
-
-    def test_the_fork_build_gets_no_bridge(self):
-        """web3d/dist is a separate app that does not carry 16-editing.js, so
-        a channel there would register an object nothing ever calls."""
-        import ast
-        import pathlib
-        src = (pathlib.Path(__file__).resolve().parent.parent
-               / "src" / "map3d_widget.py").read_text(encoding="utf-8")
-        self.assertIn('if self.mode == "builtin":', src)
-        tree = ast.parse(src)
-        self.assertTrue(any(isinstance(n, ast.ClassDef)
-                            and n.name == "Scene3DBridge"
-                            for n in ast.walk(tree)))
 
     def test_the_edit_mode_js_builder_round_trips(self):
         from src import map3d_js

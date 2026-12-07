@@ -573,7 +573,7 @@ class MainWindow(QMainWindow):
         act_snapshots.triggered.connect(lambda: _open_snapshot_view(self))
 
         # The 3D Sprite Gallery left this menu in V3.07 (the owner retired it
-        # on the surface audit): `python -m src.sprite_gallery_window`.
+        # on the surface audit): `python -m scripts.lib.sprite_gallery_window`.
 
         view_menu.addSeparator()
         # F205 (V3.06): a north arrow and a scale bar on the map, and so in

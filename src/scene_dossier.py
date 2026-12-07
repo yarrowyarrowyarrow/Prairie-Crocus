@@ -673,18 +673,3 @@ def _attrs_for(fauna_rows: dict) -> dict:
     finally:
         conn.close()
     return out
-
-
-def _default_attrs(fauna_id: int, taxon: str) -> dict:
-    """Taxon-specific attribute row, best-effort — the card degrades to the
-    shared fauna fields when the narrow table has nothing."""
-    try:
-        if taxon == "bee":
-            from src.db.fauna import bee_attributes_for      # noqa: PLC0415
-            return bee_attributes_for(int(fauna_id)) or {}
-        if taxon == "lepidoptera":
-            from src.db.fauna import lep_attributes_for      # noqa: PLC0415
-            return lep_attributes_for(int(fauna_id)) or {}
-    except Exception:                                        # noqa: BLE001
-        pass
-    return {}

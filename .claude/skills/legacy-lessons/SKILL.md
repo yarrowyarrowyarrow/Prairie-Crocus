@@ -365,7 +365,7 @@ it is cp1252, and `data/plants_master.json` carries 966 non-ASCII bytes
 (en dashes, accented names) that cp1252 cannot decode at all.
 
 **This project had already learned this.** V1.95 hit it in
-`src/sprite_gallery.py`, fixed it, left an explanatory comment beside the
+`scripts/lib/sprite_gallery.py`, fixed it, left an explanatory comment beside the
 fix, and wrote a guard — `test_seed_reads_pin_utf8_encoding` — which reads
 **exactly one file**. So when V2.75's data-quality tests read the same seed
 JSON the same bare way, nothing objected. Two releases shipped a suite that

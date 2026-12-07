@@ -1,5 +1,5 @@
 """
-src/budds_genus.py — the colour a flora states once, at the genus.
+scripts/lib/budds_genus.py — the colour a flora states once, at the genus.
 
 OFF BY DEFAULT, AND THE MEASUREMENT SAYS WHY (V2.80)
 ====================================================
@@ -78,7 +78,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from src.budds_colour import Finding, _is_heading, colour_in, normalise
+from scripts.lib.budds_colour import Finding, _is_heading, colour_in, normalise
 
 
 def genus_of(name: str) -> str:
@@ -156,7 +156,7 @@ def inherit(text: str, wanted: Iterable[str], common: dict,
     So the caller passes readings over the **whole catalogue**, sourced or
     not, and the genus is judged on every species of it the book describes.
     """
-    from src.budds_colour import blocks
+    from scripts.lib.budds_colour import blocks
 
     done = {f.scientific_name for f in species_findings}
     uni = uniformity(measured_from if measured_from is not None

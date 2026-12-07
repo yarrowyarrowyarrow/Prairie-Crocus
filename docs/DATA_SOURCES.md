@@ -133,7 +133,7 @@ The V2.33 procedural bee models exist because of that decision.
 
 ### Your own photographs
 
-`src/photo_import.py` strips EXIF from every imported image, **unconditionally
+`scripts/lib/photo_import.py` strips EXIF from every imported image, **unconditionally
 and with the standard library** so it cannot be skipped by Pillow being absent.
 A photo of your own yard carries your home's GPS coordinates and the natural next
 step for a photo you like is to commit it somewhere public. That is a privacy
@@ -225,7 +225,7 @@ In rough order of how freely the numbers may be reused:
 | **Flora of North America** (eFloras) | © FNAA — free to read, not to copy | yes, and most precisely |
 | **TRY / BIEN** | data request; mostly not redistributable | leaf/seed/height, little floral |
 
-**A reading aid, built so it cannot become a scrape.** `src/flora_read.py` will
+**A reading aid, built so it cannot become a scrape.** `scripts/lib/flora_read.py` will
 read the four numbers off *one* page, and the constraints are structural rather
 than promised:
 

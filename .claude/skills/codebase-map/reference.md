@@ -51,7 +51,6 @@ added; trust the source over this list).
 | `src/db/calendar_data.py` | Edmonton Zone 3b planting calendar seed data |
 | `src/db/shade_zones.py` | Storage helper for the derived shade-tag cache (V1.53) |
 | `src/db/structures.py` | Structure definitions for placeable landscape elements |
-| `src/db/import_usda.py` | Import native-species data from the USDA PLANTS database CSV |
 
 ## Map frontend
 
@@ -199,9 +198,23 @@ added; trust the source over this list).
 | `src/map3d_widget.py` | Map3DWidget, the embedded 3D viewport |
 | `src/map3d_js.py` | Python→JS builders for the embedded map3d 3D view (V1.56) |
 | `src/scene_wildlife.py` | populate a 3D scene with the animals the design's plants |
-| `src/sprite_gallery.py` | specimen scenes for the 3D sprite gallery (V1.93–94) |
-| `src/sprite_gallery_window.py` | the in-app 3D Sprite Gallery (V1.94) |
 | `src/web_assets.py` | a localhost HTTP server for the built-in 3D viewer (V1.77) |
+
+## Dev modules (`scripts/lib/`, not the app)
+
+Moved out of `src/` in V3.91: the scripts, the review tools and the tests import
+them; the app never does, and the installer leaves them out.
+
+| Module | Purpose |
+|---|---|
+| `scripts/lib/sprite_gallery.py` | specimen scenes for the 3D sprite gallery (V1.93–94) |
+| `scripts/lib/sprite_gallery_window.py` | the 3D Sprite Gallery window, started by hand (V1.94) |
+| `scripts/lib/budds_colour.py` | read flower colour out of a regional flora's prose |
+| `scripts/lib/budds_genus.py` | the colour a flora states once, at the genus |
+| `scripts/lib/flora_read.py` | read four numbers off one published description, on a click |
+| `scripts/lib/photo_import.py` | bring a photograph into the library, EXIF stripped (V2.35) |
+| `scripts/lib/colour_distance.py` | how far apart two colours look, colour-vision deficiency included |
+| `scripts/lib/stock_lists.py` | read a nursery's plant list into scientific names (V3.25) |
 
 ## Import pipelines & export
 

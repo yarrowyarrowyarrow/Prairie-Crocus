@@ -157,7 +157,7 @@ class TestFloraFetchIsOffByDefault(unittest.TestCase):
         """The structural property that makes this a reading aid rather than a
         scrape. If a loop over species ever appears in flora_read.py, that is
         the change worth arguing about, and this fails so it gets argued."""
-        with open(os.path.join(_ROOT, "src", "flora_read.py"),
+        with open(os.path.join(_ROOT, "scripts", "lib", "flora_read.py"),
                   encoding="utf-8") as fh:
             src = fh.read()
         import re                                            # noqa: PLC0415

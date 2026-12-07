@@ -1,19 +1,17 @@
 """
 src/map3d_widget.py — Map3DWidget, the embedded 3D viewport.
 
-A ``QWebEngineView`` that mirrors ``src/map_widget.MapWidget`` for 3D. Two
-page sources, picked at construction:
+A ``QWebEngineView`` that mirrors ``src/map_widget.MapWidget`` for 3D. It
+shows the built-in viewer ``html/scene3d.html`` (V1.62), a self-contained
+three.js scene that renders the *design itself*: terrain, extruded
+buildings/footprints, instanced plant archetypes on the growth timeline,
+boundary, structures, and a sun-driven shadow light. (Until V3.91 it first
+looked for a separately built viewer in ``web3d/dist/``; nobody built it, and
+it had none of the editing, walking or flight, so the lookup went.)
 
-  * the built map3d fork from ``web3d/dist/`` when present (buildings +
-    roads context — see ``web3d/README.md``), or
-  * the built-in viewer ``html/scene3d.html`` (V1.62) — a self-contained
-    three.js scene that renders the *design itself*: terrain, extruded
-    buildings/footprints, instanced plant archetypes on the growth
-    timeline, boundary, structures, and a sun-driven shadow light.
-
-Both register the same guarded hooks (``window.permaSetSun``,
-``window.permaSetPlants``, and — built-in viewer — ``window.permaSetScene``),
-driven from Python via ``src/map3d_js`` builders. The widget re-pushes the
+The page registers guarded hooks (``window.permaSetSun``,
+``window.permaSetPlants``, ``window.permaSetScene`` and the rest), driven from
+Python via ``src/map3d_js`` builders. The widget re-pushes the
 last scene on ``loadFinished`` so a push that raced the page load is never
 lost (the ``&&`` guards silently drop early calls).
 """
@@ -106,12 +104,6 @@ def _repo_path(*parts) -> str:
             *parts)
 
 
-def dist_index_path() -> str | None:
-    """Path to the built map3d ``index.html`` if it exists, else ``None``."""
-    p = _repo_path("web3d", "dist", "index.html")
-    return p if p and os.path.exists(p) else None
-
-
 def builtin_viewer_path() -> str | None:
     """Path to the built-in three.js viewer (``html/scene3d.html``)."""
     p = _repo_path("html", "scene3d.html")
@@ -127,8 +119,8 @@ def graphics_query() -> str:
 
 
 class Map3DWidget(QWebEngineView):
-    """Embedded 3D viewport — the map3d fork build when present, else the
-    built-in scene3d viewer. Sun/scene are driven via ``map3d_js``."""
+    """Embedded 3D viewport: the built-in scene3d viewer. Sun and scene are
+    driven via ``map3d_js``."""
 
     #: The page turned its detail down to keep moving (V3.84, F267): a
     #: window's Detail list follows it, without saving it as the choice.
@@ -143,25 +135,17 @@ class Map3DWidget(QWebEngineView):
         # clutter the terminal. Set before load() so early messages are caught.
         from src.map_widget import _LoggingPage
         self.setPage(_LoggingPage(self))
-        dist = dist_index_path()
         builtin = builtin_viewer_path()
-        self.has_scene = bool(dist)
-        self.mode = "fork" if dist else "builtin"
         self._pending_js: list[str] = []
         self._loaded = False
         self.loadFinished.connect(self._on_load_finished)
 
-        # JS → Python (V2.43). Only for the built-in viewer: the web3d/dist
-        # fork is a separate app that does not carry 16-editing.js, so a
-        # channel there would register an object nothing ever calls. Wired
-        # before load() so the page cannot finish loading ahead of it.
-        self.bridge = None
-        self._channel = None
-        if self.mode == "builtin":
-            self.bridge = Scene3DBridge(self)
-            self._channel = QWebChannel(self.page())
-            self._channel.registerObject("bridge", self.bridge)
-            self.page().setWebChannel(self._channel)
+        # JS → Python (V2.43). Wired before load() so the page cannot finish
+        # loading ahead of it.
+        self.bridge = Scene3DBridge(self)
+        self._channel = QWebChannel(self.page())
+        self._channel.registerObject("bridge", self.bridge)
+        self.page().setWebChannel(self._channel)
 
         # Relaxations from when the viewer loaded over file:// (mirrors
         # MapWidget). The yard scan's .ply they also served went in V3.22
@@ -173,13 +157,8 @@ class Map3DWidget(QWebEngineView):
             QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
 
         from src.web_assets import _log as _wlog
-        _wlog(f"Map3DWidget: dist={dist!r} builtin={builtin!r} mode={self.mode}")
-        if dist:
-            # The map3d fork build (web3d/dist) is a separate, self-contained app
-            # with relative assets — keep loading it from file:// as before.
-            _wlog(f"loading fork dist via file://: {dist}")
-            self.load(QUrl.fromLocalFile(dist))
-        elif builtin:
+        _wlog(f"Map3DWidget: builtin={builtin!r}")
+        if builtin:
             # The built-in viewer is an ES-module app; serve it (and its vendored
             # three.js + Spark) over a localhost http:// origin so module loading
             # behaves like a normal web page — not subject to file:// origin
@@ -192,7 +171,7 @@ class Map3DWidget(QWebEngineView):
             # draw by setting the page's title (V3.84, F267): the bridge is
             # not up when WebGL failed, and a title always arrives.
             self.titleChanged.connect(self._on_title)
-        else:   # neither shipped (broken bundle) — don't crash the window
+        else:   # not shipped (a broken bundle): do not crash the window
             self.setHtml("<html><body style='background:#16201a;color:#90a4ae;"
                          "font-family:sans-serif'><p style='padding:2em'>"
                          "3D viewer assets missing (html/scene3d.html)."
@@ -302,8 +281,7 @@ class Map3DWidget(QWebEngineView):
     def set_edit_mode(self, mode: str, pick: dict = None):
         """Put the trowel in the user's hand — ``'plant'``, ``'pull'`` or
         ``''`` (V2.43). Answers on ``bridge.plant_requested`` /
-        ``bridge.pull_requested``; a no-op in the fork build, which has no
-        bridge and no editing chunk."""
+        ``bridge.pull_requested``."""
         self.run_js(map3d_js.set_edit_mode(mode, pick))
 
     def set_cinematic(self, on: bool):

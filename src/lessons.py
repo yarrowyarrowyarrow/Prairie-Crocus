@@ -348,10 +348,6 @@ SOURCES = {
 }
 
 
-def lesson_keys() -> list[str]:
-    return [key for key, _t, _p in LESSONS]
-
-
 def lesson(key: str) -> dict:
     """``{key, title, pages}`` with ``{place}`` filled in."""
     for k, title, pages in LESSONS:

@@ -372,11 +372,6 @@ def get_structure(structure_id: str) -> dict | None:
     return _BY_ID.get(structure_id)
 
 
-def get_structures_by_category(category: str) -> list[dict]:
-    """Return all structures in a given category."""
-    return [s for s in STRUCTURES if s["category"] == category]
-
-
 def get_all_structures() -> list[dict]:
     """Return all structure definitions."""
     return STRUCTURES.copy()
