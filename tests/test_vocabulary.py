@@ -33,8 +33,6 @@ EXEMPT = {
     "cli.py": "the command line, out of the product (part 03 §4)",
     "mcp_server.py": "Claude's way into the app, out of the product",
     "permadesign_api.py": "the scripting facade, out of the product",
-    "llm_design.py": "the AI prompts and their errors; the AI leaves the "
-                     "app in RM-3",
     "vocabulary.py": "the glossary itself",
 }
 

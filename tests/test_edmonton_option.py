@@ -8,7 +8,8 @@ not showing up". V2.85 is the warning about the second half: the province rule
 reached the plant pool and Bur Oak still arrived by community, then a
 Saskatchewan yard's April bloom by the critic's repair. So each door is tried
 here: the search, the community library and its page, the generator's pool,
-its communities, its repairs, and the AI path's name resolver.
+its communities and its repairs. (The AI path's name resolver went with it in
+V3.92.)
 """
 
 import contextlib
