@@ -12,16 +12,13 @@ inputs start from the design (``src/design_inputs.py``).
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_live_pages_")
-import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "live_pages.db")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db("live_pages.db")
 
 from src.design_inputs import boundary_area_m2, water_features  # noqa: E402
 
@@ -87,7 +84,7 @@ class TestLiveRefresh(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-live-tests"])
+        cls._app = qapp()
 
     def _owner(self):
         from src.live_refresh import LiveRefresh
@@ -148,7 +145,7 @@ class TestThePagesFillThemselves(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-live-tests"])
+        cls._app = qapp()
         cls._plants = _catalogue_plants()
 
     def _buttons(self, panel):

@@ -34,6 +34,7 @@ try:
 except Exception:                                    # pragma: no cover
     pass
 
+from tests._support import qapp  # noqa: E402
 from src import month_tasks  # noqa: E402
 
 
@@ -216,8 +217,7 @@ class TheWindowsStatusBar(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["month-tasks"])
+        cls._app = qapp()
         try:
             from src.app import MainWindow
             cls._win = MainWindow()

@@ -26,12 +26,10 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from tests._support import slow                              # noqa: E402
+from tests._support import slow, temp_db  # noqa: E402
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_ecoranges_")
+_TMP_DIR = temp_db("t.db")
 import src.db.plants as _plants_mod                       # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "t.db")
 
 from src import ecoregion_ranges as R                     # noqa: E402
 

@@ -14,18 +14,18 @@ system and mode, and the title a click sets, which is how Python hears it.
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tests.test_scene3d_render import _Server, _find_chromium  # noqa: E402
+from tests._support import headless_dom, node  # noqa: E402
+from tests.test_scene3d_render import _find_chromium  # noqa: E402
 
 _CHUNK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
     __file__))), "html", "scene3d", "28-adapt.js")
-_NODE = shutil.which("node")
+_NODE = node()
 
 
 def _node(expr: str):
@@ -85,22 +85,8 @@ class TheRules(unittest.TestCase):
 
 
 def _probe(args: list, query: str) -> dict:
-    chrome = _find_chromium()
-    try:
-        server = _Server()
-    except OSError as exc:
-        raise unittest.SkipTest(f"cannot bind a local port: {exc}")
-    try:
-        url = (f"http://127.0.0.1:{server.port}/graphics_probe.html?q="
-               + query.replace("&", "%26"))
-        proc = subprocess.run(
-            [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox",
-             *args, "--virtual-time-budget=45000", "--dump-dom", url],
-            capture_output=True, text=True, timeout=240, encoding="utf-8")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
-    finally:
-        server.stop()
+    proc = headless_dom("graphics_probe.html?q=" + query.replace("&", "%26"),
+                        "--disable-gpu-sandbox", *args)
     match = re.search(r"MEASURED (\{.*?\})</title>", proc.stdout, re.S)
     if not match:
         raise unittest.SkipTest(

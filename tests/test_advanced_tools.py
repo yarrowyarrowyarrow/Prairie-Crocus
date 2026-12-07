@@ -29,6 +29,7 @@ try:
 except Exception:                                    # pragma: no cover
     pass
 
+from tests._support import qapp  # noqa: E402
 from src import advanced_tools  # noqa: E402
 
 
@@ -107,8 +108,7 @@ class InTheWindow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["advanced-tools"])
+        cls._app = qapp()
         cls._patch = mock.patch.object(advanced_tools, "QSettings", _Settings)
         cls._patch.start()
         _Settings.store = {}

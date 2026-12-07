@@ -24,15 +24,13 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP = tempfile.mkdtemp(prefix="existing_hedge_")
+from tests._support import temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src import yard_kinds as Y  # noqa: E402
 from src import yard_upgrade as U  # noqa: E402

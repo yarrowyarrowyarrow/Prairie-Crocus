@@ -20,6 +20,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import member_colors  # noqa: E402
 from src import planting_map as pm  # noqa: E402
 
@@ -82,7 +83,7 @@ class BySpecies(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -116,7 +117,7 @@ class TheNumbersStayReadable(unittest.TestCase):
 class TheExportedPage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-pdf-colours"])
+        cls._app = qapp()
         import src.db.plants as plants
         cls._saved = (plants._DATA_DIR, plants._DB_PATH)
         tmp = tempfile.mkdtemp(prefix="pdf_colours_")

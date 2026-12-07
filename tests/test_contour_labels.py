@@ -20,11 +20,8 @@ least on the screen the slope was made from. V3.77 found why
   old inverse-distance blend terraced, reading a mound's 11% as 32% at 2 m.
 """
 
-import json
 import math
 import os
-import shutil
-import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -32,25 +29,18 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.terrain as T                                         # noqa: E402
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _SCRIPT = Path(__file__).resolve().parent.parent / "html" / "map" / "06b-contours.js"
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 def _js(expr: str):
     script = _SCRIPT.read_text(encoding="utf-8") + \
         f"\nconsole.log(JSON.stringify({expr}));"
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TheIndexLines(unittest.TestCase):
     """Every 5th line counted from round heights, at any interval."""
 
@@ -73,7 +63,7 @@ class TheIndexLines(unittest.TestCase):
         self.assertEqual(_js("contourStep([670])"), 1)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TheSpots(unittest.TestCase):
     """Where along a line its height is written."""
 

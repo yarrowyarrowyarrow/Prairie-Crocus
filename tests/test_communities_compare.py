@@ -11,20 +11,18 @@ community laid out by hand without asking.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_communities_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
+    from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -39,7 +37,7 @@ class TestTheRowSaysWhatItIs(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
         _plants.init_db()
 
     def test_the_facts_read_plainly(self):
@@ -70,7 +68,7 @@ class TestFindACreature(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
         _plants.init_db()
 
     def test_typing_narrows_the_list(self):
@@ -93,7 +91,7 @@ class TestCancelAsksFirst(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
         _plants.init_db()
 
     def _dialog(self):

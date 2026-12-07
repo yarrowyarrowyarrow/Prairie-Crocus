@@ -21,6 +21,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import qapp  # noqa: E402
 from src import saves                                       # noqa: E402
 
 
@@ -301,7 +302,7 @@ if __name__ == "__main__":
 
 try:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -311,7 +312,7 @@ except Exception:                                          # noqa: BLE001
 class TestTheBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="sp_saves_")

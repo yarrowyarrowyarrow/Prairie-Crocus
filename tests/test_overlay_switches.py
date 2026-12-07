@@ -22,6 +22,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -52,8 +53,7 @@ class OverlaySwitches(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["overlay-switches"])
+        cls._app = qapp()
         try:
             from src.app import MainWindow
             cls._win = MainWindow()

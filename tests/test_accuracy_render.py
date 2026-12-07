@@ -25,7 +25,6 @@ import html
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -35,9 +34,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.db.plants as _plants_mod  # noqa: E402
 from src import pond_habit, scene_wildlife, vine_habit  # noqa: E402
-from tests._support import slow                              # noqa: E402
+from tests._support import SWIFTSHADER, headless_dom, slow   # noqa: E402
 from tests.test_scene3d_render import (  # noqa: E402
-    _Server, _find_chromium, _read_js, fail_on_viewer_errors)
+    _find_chromium, _read_js, fail_on_viewer_errors)
 
 _TMP_DIR = tempfile.mkdtemp(prefix="permadesign_accuracy_test_")
 
@@ -242,23 +241,9 @@ class AccuracyRenderTest(unittest.TestCase):
         finally:
             _plants_mod._DATA_DIR, _plants_mod._DB_PATH = saved
 
-        chrome = _find_chromium()
-        try:
-            server = _Server()
-        except OSError as exc:                       # no loopback port
-            raise unittest.SkipTest(f"cannot bind a local port: {exc}")
         payload = quote(json.dumps(cls.cases, separators=(",", ":")), safe="")
-        try:
-            url = f"http://127.0.0.1:{server.port}/accuracy_probe.html#{payload}"
-            proc = subprocess.run(
-                [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox",
-                 "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
-                 "--virtual-time-budget=60000", "--dump-dom", url],
-                capture_output=True, text=True, timeout=300, encoding="utf-8")
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            server.stop()
-            raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
-        server.stop()
+        proc = headless_dom(f"accuracy_probe.html#{payload}", *SWIFTSHADER,
+                            budget=60000, timeout=300)
         fail_on_viewer_errors(proc.stdout)
         match = re.search(r"ACCURACY (\{.*\})</title>", proc.stdout, re.S)
         if not match:

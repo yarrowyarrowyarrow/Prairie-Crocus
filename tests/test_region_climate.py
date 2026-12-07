@@ -12,6 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import qapp  # noqa: E402
 from src import region, region_climate  # noqa: E402
 
 TORONTO = {"latitude": 43.65, "longitude": -79.38}
@@ -19,7 +20,7 @@ RED_DEER = {"latitude": 52.27, "longitude": -113.81}
 DOWNTOWN = {"latitude": 53.52, "longitude": -113.52}
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -108,7 +109,7 @@ class WhatTheScreensSay(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-region-climate"])
+        cls._app = qapp()
 
     def test_plan_my_yard_outside_the_provinces(self):
         """Decision E3: no plan, and the first line says why (V3.28: §4.2,

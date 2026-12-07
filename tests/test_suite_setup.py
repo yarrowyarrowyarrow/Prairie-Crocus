@@ -7,9 +7,14 @@ run there. Twenty were Qt with no fonts (every character drawn as a box a whole
 em wide), one a test's settings that could not be saved, one the tests reading
 the app's real data folder, and the skips a browser the tests did not know
 where to find.
+
+It also holds the move to ``tests/_support.py`` (V3.93): the count of modules
+that still point the database somewhere themselves only falls.
 """
 
+import ast
 import os
+import pathlib
 import sys
 import tempfile
 import unittest
@@ -142,6 +147,71 @@ class BrowsersWhereWindowsInstallsThem(unittest.TestCase):
         from tests import test_scene3d_render
         self.assertIs(test_scene3d_render._find_chromium,
                       render_yard.find_chromium)
+
+
+def _test_modules():
+    return [(p.name, ast.parse(p.read_text(encoding="utf-8")))
+            for p in sorted(pathlib.Path(__file__).resolve().parent
+                            .glob("test_*.py"))]
+
+
+def _sets(tree, attr: str) -> bool:
+    """Whether the module assigns ``<anything>.<attr>`` anywhere."""
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Assign):
+            targets = []
+            for t in n.targets:
+                targets += t.elts if isinstance(t, (ast.Tuple, ast.List)) else [t]
+            if any(isinstance(t, ast.Attribute) and t.attr == attr
+                   for t in targets):
+                return True
+    return False
+
+
+class ModulesShareTheSupportModule(unittest.TestCase):
+    """``tests/_support.py`` holds what more than one module needs (V3.93, T6
+    of the V3.90 plan): until then 85 modules seeded the catalogue for
+    themselves (0.8 s each), 86 built the ``QApplication`` and 28 found Node.
+    (The ``QApplication`` rule is ``test_architecture_guard``'s.)"""
+
+    #: Modules that still point the plant database at a folder themselves.
+    #: Some must: one that seeds from a fixture of its own, one that wants an
+    #: empty database, one that keeps a class's rows apart from the next. The
+    #: rest move to ``temp_db()`` when they are touched, and this only falls.
+    OWN_DATABASE = 79
+
+    def test_the_database_is_pointed_through_temp_db(self):
+        own = [name for name, tree in _test_modules()
+               if _sets(tree, "_DB_PATH")]
+        if len(own) > self.OWN_DATABASE:
+            self.fail(f"{len(own)} modules point the plant database somewhere "
+                      f"themselves, more than {self.OWN_DATABASE}: use "
+                      "tests._support.temp_db() (its docstring says when "
+                      "a module must not)")
+        if len(own) < self.OWN_DATABASE:
+            self.fail(f"{len(own)} modules now: write {len(own)} in "
+                      "OWN_DATABASE")
+
+    def test_node_is_found_in_one_place(self):
+        """``_support.node()``: one module learned ``nodejs`` (the name some
+        Linux packages use) and the others did not."""
+        found = []
+        for name, tree in _test_modules():
+            for n in ast.walk(tree):
+                if (isinstance(n, ast.Call)
+                        and isinstance(n.func, ast.Attribute)
+                        and n.func.attr == "which" and n.args
+                        and isinstance(n.args[0], ast.Constant)
+                        and n.args[0].value in ("node", "nodejs")):
+                    found.append(f"{name}:{n.lineno}")
+        self.assertEqual(found, [], "use tests._support.node(), run_node() "
+                                    "or skip_without_node")
+
+    def test_the_guards_see_what_they_count(self):
+        tree = ast.parse("import src.db.plants as P\n"
+                         "P._DATA_DIR, P._DB_PATH = d, f\n")
+        self.assertTrue(_sets(tree, "_DB_PATH"))
+        self.assertFalse(_sets(tree, "_USER"))
 
 
 if __name__ == "__main__":

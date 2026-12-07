@@ -33,6 +33,7 @@ try:
 except Exception:  # pragma: no cover
     pass
 
+from tests._support import qapp  # noqa: E402
 from src import before_after as ba  # noqa: E402
 from src.project_store import ProjectStore  # noqa: E402
 
@@ -231,8 +232,7 @@ class TestTheCaptureChain(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["test_before_after"])
+        cls._app = qapp()
 
     def _win(self):
         """A stand-in Scene3DWindow: the six attributes the flow touches."""

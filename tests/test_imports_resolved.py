@@ -23,6 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import parsed  # noqa: E402
+
 _SRC_DIR = Path(__file__).resolve().parent.parent / "src"
 
 
@@ -89,10 +91,8 @@ class TestPrivateConstantsResolve(unittest.TestCase):
     moved constant silently broke at runtime."""
 
     def _scan(self, py_file: Path) -> list[str]:
-        with open(py_file, encoding="utf-8") as f:
-            src = f.read()
         try:
-            tree = ast.parse(src)
+            src, tree = parsed(py_file)
         except SyntaxError as e:
             return [f"  syntax error at line {e.lineno}: {e.msg}"]
 
@@ -182,7 +182,7 @@ class TestFromImportsResolve(unittest.TestCase):
         cache: dict = {}
         offenders: list[str] = []
         for path in sorted(_SRC_DIR.rglob("*.py")):
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            tree = parsed(path)[1]
             for node in ast.walk(tree):
                 if not (isinstance(node, ast.ImportFrom) and node.level == 0
                         and node.module and (node.module == "src"
@@ -198,8 +198,7 @@ class TestFromImportsResolve(unittest.TestCase):
                     offenders.append(f"{where}: no module {node.module}")
                     continue
                 if target not in cache:
-                    cache[target] = _top_level_names(
-                        ast.parse(target.read_text(encoding="utf-8")))
+                    cache[target] = _top_level_names(parsed(target)[1])
                 defined = cache[target]
                 if "__getattr__" in defined:
                     continue        # a module that answers any name it is asked

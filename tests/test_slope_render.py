@@ -33,43 +33,31 @@ import json
 import os
 import pathlib
 import re
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tests._support import slow                              # noqa: E402
+from tests._support import SWIFTSHADER, headless_dom, slow   # noqa: E402
 from tests.test_scene3d_render import (  # noqa: E402
-    _find_chromium, _Server, fail_on_viewer_errors)
+    _find_chromium, fail_on_viewer_errors)
 
 _JS = pathlib.Path(__file__).resolve().parent.parent / "html" / "scene3d"
 
 
 def _run_probe():
-    chrome = _find_chromium()
-    try:
-        server = _Server()
-    except OSError as exc:                              # no loopback port
-        raise unittest.SkipTest(f"cannot bind a local port: {exc}")
-    try:
-        url = f"http://127.0.0.1:{server.port}/slope_probe.html"
-        proc = subprocess.run(
-            [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox",
-             "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
-             "--virtual-time-budget=30000", "--dump-dom", url],
-            capture_output=True, text=True, timeout=240, encoding="utf-8")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
-    finally:
-        server.stop()
+    # 45 s: the page waits up to 30 for the whole viewer to load (V3.93).
+    proc = headless_dom("slope_probe.html", *SWIFTSHADER, budget=45000)
     fail_on_viewer_errors(proc.stdout)
     match = re.search(r"MEASURED (\{.*?\})</title>", proc.stdout, re.S)
     if not match:
         raise unittest.SkipTest(
             "the probe never reported — no WebGL in this environment "
             f"(chromium exit {proc.returncode})")
-    return json.loads(match.group(1))
+    got = json.loads(match.group(1))
+    if "error" in got:            # a chunk never arrived: a failure, not a skip
+        raise AssertionError("slope probe: " + got["error"])
+    return got
 
 
 @slow("draws a sloped yard in the real viewer")

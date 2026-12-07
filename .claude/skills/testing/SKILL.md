@@ -6,8 +6,8 @@ description: Use when running the test suite, writing a new test, or when a guar
 # Testing
 
 The suite is **stdlib `unittest` only** — there is no `pytest` config. Every
-test module redirects the DB to a `tempfile.mkdtemp` directory, so tests
-never touch the real user DB.
+test module redirects the DB to a temp directory (`tests._support.temp_db()`),
+so tests never touch the real user DB.
 
 ## Running
 
@@ -87,32 +87,44 @@ install it, and the table of process aborts that end a run with no summary) is
 
 ## The temp-DB pattern (copy-paste template)
 
-Every DB-touching test redirects `src.db.plants` module globals **before**
-`init_db()` runs, so nothing hits `~/.local/share/Site & Pattern/`:
+Every DB-touching test points `src.db.plants` at a temp folder **before**
+`init_db()` runs, so nothing hits `~/.local/share/Site & Pattern/`.
+`tests/_support.py` does it (V3.93), with a catalogue this run has already
+seeded copied in, so `init_db()` finds it current and returns in milliseconds
+instead of seeding for 0.8 s:
 
 ```python
-import os, sys, tempfile, unittest
+import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Redirect the DB to a temp dir BEFORE importing anything that opens it.
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_mytest_")
-import src.db.plants as _plants_mod          # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
+# Point the DB at a temp folder BEFORE importing anything that opens it.
+from tests._support import temp_db      # noqa: E402
+_TMP_DIR = temp_db()                    # or temp_db("my.db")
 
 from src.db.plants import init_db, get_connection   # noqa: E402
 
 class TestThing(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        init_db()                              # seeds the temp DB once
+        init_db()                              # finds the copy current
     # ... tests use get_connection() etc.
 ```
 
-Copy the header from `tests/test_uses_junction.py` or
-`tests/test_polycultures.py` verbatim — the ordering (patch globals, *then*
-import the things that open the DB) is load-bearing. `tests/test_polycultures.py`
-also asserts the DB never lands inside the source tree; don't defeat that.
+The ordering (point the database, *then* import the things that open it) is
+load-bearing. **Not `temp_db()`** for a module that changes what is seeded
+before `init_db()` (a fixture file in place of a shipped one): the copy would
+be found current and the fixture never read; redirect by hand there, as
+`_support.temp_db` does, with an empty folder. `tests/test_suite_setup.py`
+counts the modules that redirect by hand (79 at V3.93), and that number only
+falls. `tests/test_polycultures.py` also asserts the DB never lands inside the
+source tree; don't defeat that.
+
+The other shared pieces in `tests/_support.py`: `qapp()` (the one
+`QApplication`, named; `test_architecture_guard` fails a module that builds its
+own), `node()` / `run_node(script)` / `skip_without_node` (the map's and the
+viewers' JavaScript under Node), `headless_dom(page, *flags)` and
+`SWIFTSHADER` (one of `html/`'s probe pages in headless Chromium), and
+`@slow("why")`.
 
 ## Offscreen Qt tests
 

@@ -30,12 +30,11 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="sitepattern_photos_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db("photos_test.db")
 
 import src.db.plants as _plants_mod                      # noqa: E402
 
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "photos_test.db")
 
 from src.db import photos                                # noqa: E402
 from src.db.plants import (PHOTO_SLOTS, get_all_plants,  # noqa: E402

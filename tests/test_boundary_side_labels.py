@@ -14,9 +14,8 @@ The real page is checked offline by tests/test_offline_map.py.
 
 import json
 import pathlib
-import shutil
-import subprocess
 import unittest
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MAP = _ROOT / "html" / "map"
@@ -38,21 +37,13 @@ _YARD = [[_LAT - _D, _LNG - _D * 1.5], [_LAT - _D, _LNG + _D * 1.5],
          [_LAT + _D, _LNG + _D * 1.5], [_LAT + _D, _LNG - _D * 1.5]]
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _run(steps: str):
     script = "\n".join([_STUBS, (_MAP / "02-boundary.js").read_text(encoding="utf-8"),
                         steps])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestASideLabel(unittest.TestCase):
 
     def test_no_label_under_five_centimetres(self):

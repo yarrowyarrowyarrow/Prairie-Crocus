@@ -21,9 +21,10 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                   # pragma: no cover
     _HAVE_QT = False
@@ -38,7 +39,7 @@ class TestPullComboFollowsTheDesign(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _panel(self):
         from src.analysis_panel import AnalysisPanel

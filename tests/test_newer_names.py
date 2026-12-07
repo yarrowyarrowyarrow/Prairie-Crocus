@@ -7,16 +7,14 @@ show the newer as a synonym on the plant page).
 import os
 import re
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="permadesign_newer_names_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db("newer.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "newer.db")
 
 from src import newer_names as N  # noqa: E402
 from src.data_quality import KNOWN_NOMENCLATURE  # noqa: E402
@@ -80,10 +78,10 @@ class ThePlantPageShowsIt(unittest.TestCase):
 
     def test_the_desktop_page_says_it(self):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except ImportError:                                # pragma: no cover
             self.skipTest("PyQt6 not installed in this env")
-        self._app = QApplication.instance() or QApplication(["sp-newer"])
+        self._app = qapp()
         from src.species_page import SpeciesPage
         page = SpeciesPage()
         self.addCleanup(page.deleteLater)

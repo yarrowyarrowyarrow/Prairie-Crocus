@@ -8,16 +8,15 @@ fault) now gives the view the keyboard, and the hint says what an orb is until
 the first one is drunk from.
 """
 
-import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _FLY = Path(__file__).resolve().parent.parent / "html" / "scene3d" / "06-fly.js"
 
@@ -61,10 +60,6 @@ class TheViewTakesTheKeyboard(unittest.TestCase):
         self.assertEqual(v.focused, 1)
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _hud(got: int, total: int) -> str:
     """Run the viewer's own updateBeeHud with the scene stubbed."""
     src = _FLY.read_text(encoding="utf-8")
@@ -88,14 +83,10 @@ for (var i = 0; i < %d; i++)
 """ % (total, got)
     script = stubs + hud.group(0) + "\nupdateBeeHud(0);\n" \
         "console.log(JSON.stringify(el.innerHTML));"
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(proc.stderr)
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TheOrbsAreExplained(unittest.TestCase):
 
     def test_said_before_the_first_drink(self):

@@ -12,6 +12,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 
 def _qt_available():
@@ -31,8 +32,7 @@ class TestFillTabWidget(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_tabs_fill_the_bar_width(self):
         from PyQt6.QtWidgets import QWidget
@@ -75,8 +75,7 @@ class TestNoLabelIsCutOff(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _settle(self, w):
         w.show()

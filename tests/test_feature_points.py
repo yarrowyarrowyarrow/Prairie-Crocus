@@ -12,15 +12,12 @@ owner's answers to the V3.77 decisions (docs/plans/V3.79-the-numbers-move-once.m
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_feature_points_")
-import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
 from src import habitat_score as H  # noqa: E402
 from src import yard_kinds as Y  # noqa: E402

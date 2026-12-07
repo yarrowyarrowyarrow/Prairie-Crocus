@@ -14,11 +14,12 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
     from PyQt6.QtCore import QObject, pyqtSignal
-    from PyQt6.QtWidgets import QApplication, QComboBox, QToolBar
+    from PyQt6.QtWidgets import QApplication, QComboBox, QToolBar  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -39,7 +40,7 @@ class TestTheZoomStep(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
 
     def setUp(self):
         from src import map_settings_flow as flow

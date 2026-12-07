@@ -28,13 +28,13 @@ import json
 import os
 import pathlib
 import re
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tests.test_scene3d_render import _find_chromium, _Server  # noqa: E402
+from tests._support import headless_dom  # noqa: E402
+from tests.test_scene3d_render import _find_chromium  # noqa: E402
 
 _MAP = pathlib.Path(__file__).resolve().parent.parent / "html" / "map"
 
@@ -42,28 +42,16 @@ _MAP = pathlib.Path(__file__).resolve().parent.parent / "html" / "map"
 def _run_probe(page: str = "boundary_probe.html"):
     """Run one of html/'s probe pages headlessly; its MEASURED JSON. Shared by
     tests/test_measurements.py and tests/test_legend.py (V3.11)."""
-    chrome = _find_chromium()
-    try:
-        server = _Server()
-    except OSError as exc:                              # no loopback port
-        raise unittest.SkipTest(f"cannot bind a local port: {exc}")
-    try:
-        url = f"http://127.0.0.1:{server.port}/{page}"
-        proc = subprocess.run(
-            # Offline: no name resolves but the local server's, and no proxy
-            # resolves one for it. Without --no-proxy-server a session whose
-            # environment sets HTTPS_PROXY (a cloud container) fetched the map
-            # tiles through the proxy, so the offline line never showed and
-            # four of test_offline_map's checks failed there and nowhere else.
-            [chrome, "--headless", "--no-sandbox", "--no-proxy-server",
-             "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
-             "--window-size=1000,800", "--virtual-time-budget=20000",
-             "--dump-dom", url],
-            capture_output=True, text=True, timeout=240, encoding="utf-8")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
-    finally:
-        server.stop()
+    proc = headless_dom(
+        page,
+        # Offline: no name resolves but the local server's, and no proxy
+        # resolves one for it. Without --no-proxy-server a session whose
+        # environment sets HTTPS_PROXY (a cloud container) fetched the map
+        # tiles through the proxy, so the offline line never showed and
+        # four of test_offline_map's checks failed there and nowhere else.
+        "--no-proxy-server",
+        "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
+        "--window-size=1000,800", budget=20000)
     match = re.search(r"MEASURED (\{.*?\})</title>", proc.stdout, re.S)
     if not match:
         raise unittest.SkipTest(

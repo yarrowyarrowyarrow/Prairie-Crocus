@@ -25,12 +25,12 @@ import math
 import os
 import pathlib
 import re
-import shutil
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import qapp, run_node, skip_without_node  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -38,17 +38,13 @@ try:
     from PyQt6.QtCore import QPoint, QStringListModel, Qt
     from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import (QApplication, QListView, QProxyStyle,
-                                 QStyle, QStyledItemDelegate)
+                                 QStyle, QStyledItemDelegate)  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                  # pragma: no cover
     _HAVE_QT = False
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MAP = _ROOT / "html" / "map"
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 # ── What a list reports ──────────────────────────────────────────────────────
@@ -82,7 +78,7 @@ class TestListGestures(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _list(self, **options):
         from src.place_action import ListGestures
@@ -190,7 +186,7 @@ class TestPlaceButton(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _button(self, **kw):
         from src.place_action import PlaceButton
@@ -289,15 +285,11 @@ def _run_footprint(setup_js: str, also: str = "null"):
         "sizes: spec.sizes, at: spec.at(53.5, -113.5), outline: spec.outline,"
         " badge: spec.badge}}));",
     ])
-    proc = subprocess.run([_node(), "-e", script], capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    out = json.loads(proc.stdout)
+    out = run_node(script)
     return out["spec"] if also == "null" else (out["spec"], out["also"])
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheFootprintOnTheMap(unittest.TestCase):
     """The viewer's own footprint code, run against Python's placement."""
 

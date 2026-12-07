@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+from tests._support import node  # noqa: E402
 from src import colour_checks as cc  # noqa: E402
 from src import flower_colour  # noqa: E402
 
@@ -243,13 +244,13 @@ class TheFetchAndThePage(unittest.TestCase):
         self.assertEqual(len(data["colours"]), len(cc.HEX))
         self.assertIn("Save my answers", page)
         script = page.split("<script>", 1)[1].split("</script>", 1)[0]
-        node = shutil.which("node")
-        if node is None:
+        exe = node()
+        if exe is None:
             self.skipTest("node is not installed")
         path = os.path.join(tempfile.mkdtemp(), "page.js")
         with open(path, "w", encoding="utf-8") as f:
             f.write(script)
-        done = subprocess.run([node, "--check", path], capture_output=True,
+        done = subprocess.run([exe, "--check", path], capture_output=True,
                               text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
 

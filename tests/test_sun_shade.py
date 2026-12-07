@@ -27,11 +27,12 @@ import unittest
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                    # noqa: BLE001
     _HAVE_QT = False
@@ -275,7 +276,7 @@ class TestDefaultAnchor(unittest.TestCase):
 class TestMergedPanel(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _panel(self):
         from src.analysis_panel import AnalysisPanel
@@ -433,7 +434,7 @@ class TestMergedPanel(unittest.TestCase):
 class TestSitePanelKeepsOnlyTheCapture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_the_shade_map_is_gone_from_the_site_panel(self):
         from src.site_panel import SitePanel
@@ -595,7 +596,7 @@ class TestTheDeferredStartChoiceSurvivesADeletedWindow(unittest.TestCase):
     @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
     def test_a_dead_window_is_a_no_op_rather_than_a_crash(self):
         from PyQt6.QtWidgets import QWidget
-        _app = QApplication.instance() or QApplication(["permadesign-tests"])
+        _app = qapp()
         from src import onboarding_flow
         w = QWidget()
         import PyQt6.sip as sip
@@ -645,7 +646,7 @@ class TestWorkersAreJoinedOnClose(unittest.TestCase):
     def test_a_running_worker_is_waited_for(self):
         from PyQt6.QtCore import QThread
         from PyQt6.QtWidgets import QWidget
-        _app = QApplication.instance() or QApplication(["permadesign-tests"])
+        _app = qapp()
         from src.qt_safety import stop_threads
 
         owner = QWidget()
@@ -659,7 +660,7 @@ class TestWorkersAreJoinedOnClose(unittest.TestCase):
     def test_a_dead_owner_is_a_no_op(self):
         from PyQt6.QtWidgets import QWidget
         import PyQt6.sip as sip
-        _app = QApplication.instance() or QApplication(["permadesign-tests"])
+        _app = qapp()
         from src.qt_safety import stop_threads
         w = QWidget()
         sip.delete(w)

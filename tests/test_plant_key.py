@@ -15,12 +15,13 @@ import json
 import os
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import node, run_node, skip_without_node  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MAP = _ROOT / "html" / "map"
@@ -31,20 +32,12 @@ _KEY = (_MAP / "10-plant-key.js").read_text(encoding="utf-8")
 _YARD = (195, 213, 195)
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _run(steps: str):
     """Run 10-plant-key.js, then ``steps``; return what they put in ``out``.
     (It touches no page since V3.11, when the legend moved to 12-legend.js.)"""
     script = "\n".join([_KEY, "var out = {};", steps,
                         "console.log(JSON.stringify(out));"])
-    proc = subprocess.run([_node(), "-e", script], capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
 def _hex(h):
@@ -92,7 +85,7 @@ class TestTheTablesAgree(unittest.TestCase):
         self.assertEqual(set(_TYPE_LABELS) - set(TYPE_COLORS), set())
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheOutline(unittest.TestCase):
 
     def _edges(self):
@@ -143,14 +136,10 @@ def _legend_html(snap: dict) -> str:
         _KEY, (_MAP / "12-legend.js").read_text(encoding="utf-8"),
         "console.log(JSON.stringify(legendHtml(legendModel(" + json.dumps(snap) +
         ", {plants: 'type', boundaries: 'simple'}))));"])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheLegend(unittest.TestCase):
     """Since V3.11 the legend names only the types on the map (F217,
     tests/test_legend.py); what V3.03 pinned here still holds for every type
@@ -243,14 +232,14 @@ console.log(JSON.stringify(out));
                     .replace("@@LEAFLET@@",
                              json.dumps(_LEAFLET.read_text(encoding="utf-8"))))
     # On stdin: Leaflet is past the 128 KB a single argument may be.
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
+    proc = subprocess.run([node(), "-"], input=script, capture_output=True,
                           text=True, timeout=60, encoding="utf-8")
     if proc.returncode != 0:
         raise AssertionError(f"node failed: {proc.stderr[-500:]}")
     return json.loads(proc.stdout)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestAPlantIsDrawnRound(unittest.TestCase):
     """Leaflet 1.9 drew a 0.1 m plant 4.75 px wide and 8.42 tall at the
     example's zoom, and its neighbour 8.23 wide: a meadow of ellipses. Run

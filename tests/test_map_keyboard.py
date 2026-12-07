@@ -8,11 +8,9 @@ against a stubbed map and page, the way ``test_place_action`` runs the
 footprint: the real script, not a description of it.
 """
 
-import json
 import pathlib
-import shutil
-import subprocess
 import unittest
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MAP = _ROOT / "html" / "map"
@@ -63,10 +61,6 @@ function mark() {
 """
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _run(steps: str):
     """Run 09-keyboard.js with ``steps`` after ``initMapKeyboard()``; return
     what the steps report through ``out``."""
@@ -78,14 +72,10 @@ def _run(steps: str):
         steps,
         "console.log(JSON.stringify({out: out, calls: calls}));",
     ])
-    proc = subprocess.run([_node(), "-e", script], capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestEnterActsAtTheCentre(unittest.TestCase):
 
     def test_enter_places_at_the_centre_while_a_tool_is_chosen(self):
@@ -119,7 +109,7 @@ class TestEnterActsAtTheCentre(unittest.TestCase):
         self.assertFalse(got["out"]["prevented"])
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheCentreMark(unittest.TestCase):
 
     def test_the_mark_shows_while_the_keyboard_drives_a_tool(self):
@@ -146,7 +136,7 @@ class TestTheCentreMark(unittest.TestCase):
         self.assertIn(got["out"]["after"], ("absent", "none"))
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheMapsFocusRing(unittest.TestCase):
     """The browser's own ring sat a pixel outside a container that fills the
     page, so the map was the one Tab stop with no visible focus. The page
@@ -183,7 +173,7 @@ class TestTheMapsFocusRing(unittest.TestCase):
         self.assertIn("pointer-events: none", rule)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestWhatTheMapSaysAboutItself(unittest.TestCase):
 
     def test_a_screen_reader_hears_how_to_use_it(self):

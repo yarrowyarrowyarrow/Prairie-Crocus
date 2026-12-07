@@ -11,21 +11,19 @@ had a picker of its own until V3.00.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_picker_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 try:
     from PyQt6.QtCore import QRect, Qt
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QApplication, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -36,7 +34,7 @@ def tearDownModule():
 
 
 def _app():
-    return QApplication.instance() or QApplication(["permadesign-tests"])
+    return qapp()
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")

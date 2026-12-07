@@ -10,18 +10,16 @@ and v100 way, through a real reseed.
 import json
 import os
 import sys
-import tempfile
 import unittest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
 
-_TMP_DIR = tempfile.mkdtemp(prefix="siteandpattern_grass_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
 import src.db.plants as _plants_mod                   # noqa: E402
 
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src import data_quality as dq, grass_habit       # noqa: E402
 from src.db.plants import (                           # noqa: E402

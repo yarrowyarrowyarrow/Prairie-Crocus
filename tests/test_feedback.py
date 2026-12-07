@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import feedback  # noqa: E402
 
 
@@ -142,8 +143,7 @@ def _qt_available():
 class TestFeedbackDialog(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _dialog(self, address="feedback@example.org"):
         from src.feedback_dialog import FeedbackDialog
@@ -253,8 +253,7 @@ class TestWorkerEmitSafety(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_emit_reaches_a_live_object(self):
         from PyQt6.QtCore import QObject, pyqtSignal

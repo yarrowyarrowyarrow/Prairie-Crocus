@@ -7,18 +7,14 @@ the ptarmigans, and the Overview's named animal.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_fauna_fit_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod  # noqa: E402
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src import fauna_fit as F  # noqa: E402
 

@@ -15,6 +15,7 @@ import unittest
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -38,7 +39,7 @@ class TestMap3DWidget(unittest.TestCase):
         # WebEngine needs this set before the QApplication is created.
         QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
         import PyQt6.QtWebEngineWidgets  # noqa: F401
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_constructs_with_the_built_in_viewer_and_its_bridge(self):
         from src.map3d_widget import Map3DWidget, builtin_viewer_path

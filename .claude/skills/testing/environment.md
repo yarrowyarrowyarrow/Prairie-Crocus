@@ -127,7 +127,7 @@ one fires, read the guard, not the abort.
 
 | What you see | Cause |
 |---|---|
-| `Argument list is empty, the program name is not passed to QCoreApplication` | Some module built `QApplication([])`. The first one wins for the whole process, and the next `QWebEngineView` anywhere aborts. Pass a name. |
+| `Argument list is empty, the program name is not passed to QCoreApplication` | Some module built `QApplication([])`. The first one wins for the whole process, and the next `QWebEngineView` anywhere aborts. Build it with `tests._support.qapp()`, which names it (guarded since V3.93: no module builds its own). |
 | `Running as root without --no-sandbox is not supported` | The flag above, missing from an environment a test built itself. |
 | `Fatal Python error: Aborted` in a widget test on Windows, after Chromium logs a lost D3D11 context (V3.90) | The graphics driver failed inside QtWebEngine's in-process GPU thread. `tests/__init__.py`'s `--disable-gpu` keeps the suite off the graphics card; a run that set its own `QTWEBENGINE_CHROMIUM_FLAGS` still gets it added. |
 | `QThread: Destroyed while thread '' is still running` | A teardown called `deleteLater()` on a window without `close()`, so `closeEvent` never stopped its workers. Nothing happens until the *next* event loop runs — some unrelated later test opening a dialog. |
@@ -148,8 +148,8 @@ on a stashed tree, so it is the environment, not the diff. In a container, leave
 (`--exclude tests.test_undo_redo`, as CI does) and run it on a real desktop; since V3.90 its crash
 would end only its own process, reported as crashed.
 
-Each test module redirects the DB to a `tempfile.mkdtemp` directory so
-tests never touch the real user DB at `~/.local/share/Site & Pattern/`.
+Each test module redirects the DB to a temp directory (`tests._support.temp_db()`)
+so tests never touch the real user DB at `~/.local/share/Site & Pattern/`.
 
 Some tests create temporary git repos via subprocess and disable
 `commit.gpgsign` locally in those repos — this is test infrastructure

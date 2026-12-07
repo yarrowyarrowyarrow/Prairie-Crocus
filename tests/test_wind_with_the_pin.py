@@ -14,6 +14,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # The panels read the catalogue: a database of the test's own.
@@ -23,7 +24,7 @@ _plants_mod._DATA_DIR = _TMP
 _plants_mod._DB_PATH = os.path.join(_TMP, "wind_pin.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -107,7 +108,7 @@ class TestTheSitePanelPassesItOn(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
 
     def test_the_rose_the_pin_read_is_handed_on(self):
         from src.site_panel import SitePanel

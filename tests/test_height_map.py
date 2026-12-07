@@ -20,6 +20,7 @@ if ROOT not in sys.path:
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from src import bed_composition as BC  # noqa: E402
+from tests._support import qapp  # noqa: E402
 from src import height_map as HM  # noqa: E402
 from src import yard_kinds  # noqa: E402
 
@@ -268,9 +269,7 @@ class ThePage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(
-            ["permadesign-tests"])
+        cls._app = qapp()
 
     def _draw(self, hm, w=794, h=1123):
         from PyQt6.QtGui import QColor, QImage, QPainter
@@ -319,9 +318,7 @@ class ThePageInTheDesignPdf(unittest.TestCase):
         plants._DATA_DIR = cls._tmp
         plants._DB_PATH = os.path.join(cls._tmp, "t.db")
         plants.init_db()
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(
-            ["permadesign-tests"])
+        cls._app = qapp()
 
     @classmethod
     def tearDownClass(cls):

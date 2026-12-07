@@ -31,6 +31,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -61,8 +62,7 @@ class PolycultureColumnBudgetTest(unittest.TestCase):
         plants._DATA_DIR = tmp
         plants._DB_PATH = os.path.join(tmp, "permadesign_test.db")
         plants.init_db()
-        from PyQt6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls.app = qapp()
 
     def _panel(self):
         from src.polyculture_panel import PolyculturePanel

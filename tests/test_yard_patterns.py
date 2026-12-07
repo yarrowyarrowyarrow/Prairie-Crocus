@@ -13,8 +13,6 @@ out in Python.
 import json
 import math
 import os
-import shutil
-import subprocess
 import sys
 import unittest
 from contextlib import contextmanager
@@ -22,16 +20,13 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import qapp, run_node, skip_without_node  # noqa: E402
 from src import yard_patterns as yp  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
 _SCRIPT = _ROOT / "html" / "map" / "05f-yardpatterns.js"
 _LAT, _LNG = 53.5, -113.5
 _KX = 111320.0 * math.cos(math.radians(_LAT))
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 def _layout(kind, b_east, b_north, fp, gap, turn="along"):
@@ -42,11 +37,7 @@ def _layout(kind, b_east, b_north, fp, gap, turn="along"):
         "console.log(JSON.stringify(yardPatternLayout(%s, %s, %s, %s, %s, %s)));"
         % tuple(json.dumps(x) for x in (kind, a, b, fp, gap, turn)),
     ])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    out = json.loads(proc.stdout)
+    out = run_node(script)
     return [((p["lng"] - _LNG) * _KX, (p["lat"] - _LAT) * 111320.0,
              p["bearing"]) for p in out]
 
@@ -55,7 +46,7 @@ _BED = {"len": 3.0, "wid": 1.2, "round": False}
 _LOG = {"len": 1.2, "wid": 1.2, "round": True}
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TheMapLaysThemOut(unittest.TestCase):
     def test_a_row_of_raised_beds_side_by_side(self):
         """Across the row: each bed's long side across it, 1.2 m wide plus a
@@ -220,7 +211,7 @@ if __name__ == "__main__":
 
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -231,7 +222,7 @@ class TheYardTabsControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        cls._app = QApplication.instance() or QApplication(["sp-patterns"])
+        cls._app = qapp()
 
     def setUp(self):
         from src.yard_palette import YardPalette

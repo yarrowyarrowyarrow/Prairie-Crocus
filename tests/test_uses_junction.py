@@ -10,18 +10,14 @@ Each test runs against a fresh temp DB so we never touch the real user data.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Redirect the DB to a temp directory before importing anything that opens it.
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_uses_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod  # noqa: E402
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src.db.plants import (  # noqa: E402
     init_db,

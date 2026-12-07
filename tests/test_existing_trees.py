@@ -19,6 +19,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import existing_trees as et  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +28,7 @@ _TREES = [("Betula papyrifera", "Paper Birch", "deciduous"),
           ("Populus tremuloides", "Trembling Aspen", "deciduous")]
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -129,7 +130,7 @@ class _Main:
 class TestTreeDetailsFromTheMap(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-trees"])
+        cls._app = qapp()
 
     def setUp(self):
         patcher = mock.patch("src.existing_trees.catalogue_trees",

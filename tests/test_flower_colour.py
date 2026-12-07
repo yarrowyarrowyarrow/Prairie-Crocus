@@ -20,18 +20,16 @@ import json
 import os
 import pathlib
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_colour_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 _DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 import src.db.plants as _plants_mod  # noqa: E402
 
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = _DB_PATH
 
 from src.db.plants import init_db, search_plants          # noqa: E402
 

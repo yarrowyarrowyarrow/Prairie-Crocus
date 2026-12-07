@@ -19,13 +19,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import plain_messages as pm  # noqa: E402
 
 
 def _qt():
     try:
-        from PyQt6.QtWidgets import QApplication
-        return QApplication.instance() or QApplication(["plain-messages"])
+        from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
+        return qapp()
     except Exception:                                      # noqa: BLE001
         return None
 

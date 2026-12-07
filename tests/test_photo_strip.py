@@ -6,19 +6,17 @@ the first large, the rest as thumbnails, each with its own credit.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP = tempfile.mkdtemp(prefix="photo_strip_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 try:
     from PyQt6.QtGui import QColor, QImage
-    from PyQt6.QtWidgets import QApplication, QToolButton
+    from PyQt6.QtWidgets import QApplication, QToolButton  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -31,7 +29,7 @@ def tearDownModule():
 
 
 def _app():
-    return QApplication.instance() or QApplication(["permadesign-tests"])
+    return qapp()
 
 
 def _image(name: str, colour: str) -> str:

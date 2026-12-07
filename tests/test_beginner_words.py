@@ -18,6 +18,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,7 +94,7 @@ class TheWords(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication, QTabWidget, QWidget
+    from PyQt6.QtWidgets import QApplication, QTabWidget, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -103,7 +104,7 @@ except ImportError:                                        # pragma: no cover
 class TheSwitchAtTheFoot(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-words"])
+        cls._app = qapp()
 
     def test_it_says_what_it_adds_and_drives_the_one_switch(self):
         from src import advanced_tools_flow as af

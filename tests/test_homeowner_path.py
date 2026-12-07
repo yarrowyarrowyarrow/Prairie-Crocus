@@ -27,6 +27,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 _TMP = tempfile.mkdtemp(prefix="sp_homeowner_")
@@ -75,8 +76,7 @@ class TheSevenTasks(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication(["homeowner-path"])
+        cls.app = qapp()
         from src import saves
         cls.saves_dir = os.path.join(_TMP, "saves")
         os.makedirs(cls.saves_dir, exist_ok=True)

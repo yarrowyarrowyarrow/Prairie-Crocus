@@ -13,20 +13,18 @@ count food edges and say "recorded as food for".
 import os
 import re
 import sys
-import tempfile
 import unittest
 import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_one_count_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db("one_count.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "one_count.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -54,7 +52,7 @@ class ThreePagesOneNumber(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-one-count"])
+        cls._app = qapp()
         _plants_mod.init_db()
         from src.onboarding import resolve_example_planting
         placements, missing = resolve_example_planting()

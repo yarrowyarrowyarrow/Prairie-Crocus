@@ -26,19 +26,14 @@ opened from a file dragged outward.
 
 import json
 import pathlib
-import shutil
-import subprocess
 import unittest
 
+from tests._support import run_node, skip_without_node  # noqa: E402
 from src import outline_check
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _SCRIPT = _ROOT / "html" / "map" / "11-map-furniture.js"
 _TEXT = "The map needs an internet connection to load. Your design is safe."
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 _STUBS = r"""
@@ -84,14 +79,10 @@ function shown() {
 def _run(steps: str):
     """11-map-furniture.js with stubs, then ``steps``, which must print."""
     script = "\n".join([_STUBS, _SCRIPT.read_text(encoding="utf-8"), steps])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheVerdict(unittest.TestCase):
 
     def test_what_a_screenful_says(self):
@@ -105,7 +96,7 @@ class TestTheVerdict(unittest.TestCase):
         self.assertEqual(out, ["ok", "ok", "next", "offline", "offline"])
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestWatchingTheTiles(unittest.TestCase):
 
     def test_the_last_base_map_failing_says_so_until_a_tile_draws(self):

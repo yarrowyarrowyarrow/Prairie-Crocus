@@ -14,22 +14,20 @@ file's key. These read the real catalogue row.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="one_spacing_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src import planting_spacing  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication, QLabel
+    from PyQt6.QtWidgets import QApplication, QLabel  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -48,7 +46,7 @@ def setUpModule():
 def _app():
     """The one QApplication, held so it is not collected under a widget."""
     global _APP
-    _APP = QApplication.instance() or QApplication(["permadesign-tests"])
+    _APP = qapp()
     return _APP
 
 

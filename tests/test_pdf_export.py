@@ -15,6 +15,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -40,8 +41,7 @@ class TestPdfExport(unittest.TestCase):
         plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
         from src.db.plants import init_db
         init_db()
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _sample(self):
         from src.db.plants import search_plants
@@ -285,8 +285,7 @@ class TestTheNotesWrap(unittest.TestCase):
         import re
         from src.pdf_export import export_pdf
         tmp = tempfile.mkdtemp(prefix="permadesign_pdf_notes_")
-        from PyQt6.QtWidgets import QApplication
-        QApplication.instance() or QApplication(["permadesign-tests"])
+        qapp()
 
         def pages(notes):
             out = os.path.join(tmp, f"n{len(notes)}.pdf")
@@ -315,8 +314,7 @@ class TestTheFirstPageIsTheOverview(unittest.TestCase):
         plants_mod._DATA_DIR = cls._tmp
         plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
         plants_mod.init_db()
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_the_six_titles_and_the_plant_cost(self):
         import shutil
@@ -353,8 +351,7 @@ class TestThePrintoutSaysWhereToBuy(unittest.TestCase):
         plants_mod._DATA_DIR = cls._tmp
         plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
         plants_mod.init_db()
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_where_to_buy_around_edmonton(self):
         import shutil
@@ -388,8 +385,7 @@ class TheStatusWordsAndTheTotal(unittest.TestCase):
         plants_mod._DATA_DIR = cls._tmp
         plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
         plants_mod.init_db()
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_every_status_has_a_colour_readable_on_paper(self):
         from src import pdf_export as pe

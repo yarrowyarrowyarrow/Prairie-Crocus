@@ -25,6 +25,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import hydrology as H  # noqa: E402
 from src import runoff as R  # noqa: E402
 from src import runoff_ground as G  # noqa: E402
@@ -418,7 +419,7 @@ class TheMapsWaterOverlay(unittest.TestCase):
 # ── the window ─────────────────────────────────────────────────────────────
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -428,7 +429,7 @@ except ImportError:                                        # pragma: no cover
 class TheExtensionBox(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-water"])
+        cls._app = qapp()
 
     def _panel(self, feats, elev=EAST_SLOPE):
         from src import runoff_flow

@@ -31,6 +31,7 @@ import unittest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
+from tests._support import node  # noqa: E402
 
 _JS = os.path.join(_ROOT, "html", "botany", "diagrams.js")
 _DIAGRAM_DIR = os.path.join(_ROOT, "docs", "img", "botany")
@@ -212,7 +213,7 @@ class TestCommittedDiagrams(unittest.TestCase):
             refs - have, set(),
             "the field guide references a diagram that is not committed")
 
-    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    @unittest.skipIf(node() is None, "node not installed")
     def test_the_committed_files_match_the_source(self):
         """Regenerate into a temp tree and diff. Catches the case where a
         drawing was corrected but `render_botany_diagrams.js` was never re-run,

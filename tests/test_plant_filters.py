@@ -10,17 +10,15 @@ import inspect
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import temp_db  # noqa: E402
 from src import plant_filters as pf  # noqa: E402
 
-_TMP = tempfile.mkdtemp(prefix="sp_filters_")
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 
 def tearDownModule():

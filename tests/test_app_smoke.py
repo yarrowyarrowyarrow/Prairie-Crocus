@@ -25,6 +25,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 # Force offscreen platform BEFORE importing anything Qt-touching.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -66,8 +67,7 @@ class TestMainWindowSmoke(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         try:
             from src.app import MainWindow
             cls._win = MainWindow()
@@ -1498,8 +1498,7 @@ class TestGenerateDesignDialog(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_one_checkbox_per_goal_and_getters(self):
         """With the Advanced tools on, one box per goal that plant data backs

@@ -11,17 +11,15 @@ One list under six headings; each kind's options as the owner answered them
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # A hedge's plant lists read the catalogue (V3.74): never the person's own.
-_TMP = tempfile.mkdtemp(prefix="yard_palette_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants                                # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src import yard_kinds as Y                                # noqa: E402
 
@@ -135,7 +133,7 @@ class TheYardTab(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["yard-palette"])
+        cls._app = qapp()
 
     def setUp(self):
         from src.yard_palette import YardPalette

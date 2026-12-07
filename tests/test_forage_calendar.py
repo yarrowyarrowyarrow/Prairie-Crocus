@@ -18,6 +18,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import qapp  # noqa: E402
 from src.forage_calendar import (build_forage_calendar,   # noqa: E402
                                  gap_filling_suggestions)
 from src.habitat_score import GROWING_SEASON_MONTHS  # noqa: E402
@@ -197,9 +198,7 @@ class TestFoodMonthByMonth(unittest.TestCase):
         plants_mod._DB_PATH = os.path.join(tmp, "permadesign_test.db")
         plants_mod.init_db()
         api._DB_READY = True
-        from PyQt6.QtWidgets import QApplication
-        cls._app = (QApplication.instance()
-                    or QApplication(["test_forage_calendar"]))
+        cls._app = qapp()
         cls.rows = {r["common_name"]: r for r in api.query_plants()}
 
     def _june_and_july(self, names):

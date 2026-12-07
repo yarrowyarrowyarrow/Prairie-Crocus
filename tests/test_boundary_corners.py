@@ -23,10 +23,9 @@ runs it. The real page, with real presses, is tests/test_offline_map.py.
 
 import json
 import pathlib
-import shutil
-import subprocess
 import unittest
 
+from tests._support import run_node, skip_without_node  # noqa: E402
 from src import outline_check
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -63,23 +62,15 @@ _SQUARE = [[_LAT - _D, _LNG - _D], [_LAT - _D, _LNG + _D],
            [_LAT + _D, _LNG + _D], [_LAT + _D, _LNG - _D]]
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _run(steps: str):
     script = "\n".join([_STUBS, (_MAP / "02-boundary.js").read_text(encoding="utf-8"),
                         # Closing is finishBoundaryPolygon's, not this test's.
                         "finishBoundaryPolygon = function () { closed += 1; };",
                         steps])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestAPressOnTheLastCorner(unittest.TestCase):
 
     def _square_then(self, dx, dy):
@@ -120,7 +111,7 @@ class TestAPressOnTheLastCorner(unittest.TestCase):
         self.assertEqual(len(out["corners"]), 4)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheCornersTheMapKeeps(unittest.TestCase):
 
     CASES = {

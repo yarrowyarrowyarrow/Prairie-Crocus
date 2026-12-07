@@ -16,10 +16,11 @@ import src.db.plants as _plants_mod  # noqa: E402
 _plants_mod._DATA_DIR = _TMP
 _plants_mod._DB_PATH = os.path.join(_TMP, "water.db")
 
+from tests._support import qapp  # noqa: E402
 from src import water_budget as wb  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -81,7 +82,7 @@ class ThePage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-water"])
+        cls._app = qapp()
 
     def _page(self, site_config=None):
         from src.planning_panel import PlanningPanel
@@ -165,7 +166,7 @@ class TheRoofOnThePage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-water"])
+        cls._app = qapp()
 
     def test_the_downspouts_roof_and_where_it_goes(self):
         from src import runoff as R

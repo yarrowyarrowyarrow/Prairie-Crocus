@@ -19,6 +19,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import graphics_mode as gm  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -118,7 +119,7 @@ class TheTitle(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication, QComboBox
+    from PyQt6.QtWidgets import QApplication, QComboBox  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -128,7 +129,7 @@ except ImportError:                                        # pragma: no cover
 class TheWindowsSide(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-graphics"])
+        cls._app = qapp()
 
     def test_a_choice_asks_and_restarts(self):
         from src import graphics_flow as gf

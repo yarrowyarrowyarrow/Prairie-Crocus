@@ -23,6 +23,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 # Force offscreen platform BEFORE importing anything Qt-touching.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -55,8 +56,7 @@ class TestPlantPanelSmoke(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         try:
             from src.db.plants import init_db
             init_db()  # seeds the temp DB so PlantPanel queries succeed
@@ -415,13 +415,13 @@ class TestTheEcoregionFilterIsATree(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except ImportError as exc:                                # pragma: no cover
             raise unittest.SkipTest(f"PyQt6 not installed: {exc}")
         # A NAME, not an empty list: the first QApplication built in a process
         # wins for the whole process, and one built as QApplication([]) makes
         # the next QWebEngineView abort. See CLAUDE.md.
-        cls.app = QApplication.instance() or QApplication(["tests"])
+        cls.app = qapp()
 
     def _combo(self):
         from src.filter_widgets import (CheckableComboBox,

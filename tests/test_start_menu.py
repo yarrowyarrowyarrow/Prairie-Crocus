@@ -22,6 +22,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -41,7 +42,7 @@ class TestWhatTheMenuOffers(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _screen(self, **kwargs):
         from src.start_screen import StartScreen
@@ -331,7 +332,7 @@ class TestItActuallyStaysAStartMenu(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _flow_fn(self, name):
         import ast
@@ -444,8 +445,7 @@ class TestItOpensBeforeTheMap(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         if _HAVE_QT:
-            cls._app = (QApplication.instance()
-                        or QApplication(["permadesign-tests"]))
+            cls._app = qapp()
 
     def _tree(self, relpath):
         import ast
@@ -790,7 +790,7 @@ class TestAChoiceAfterTheMapHasLoaded(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _main(self, ready: bool):
         """A stand-in window: a live Qt object (the choice is dropped for a

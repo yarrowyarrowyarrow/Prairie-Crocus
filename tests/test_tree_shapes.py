@@ -32,13 +32,12 @@ draws these trees without the baked models, on purpose.
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import run_node, skip_without_node  # noqa: E402
 from tests.test_model_assets import _read_accessor, parse_glb  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -349,10 +348,6 @@ class TreeShapesTest(unittest.TestCase):
                                 "the top is as broad as the base")
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _lift(src, pattern, what):
     m = re.search(pattern, src, re.S | re.M)
     if not m:
@@ -361,7 +356,7 @@ def _lift(src, pattern, what):
     return m.group(0)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class ProceduralTreeArchitectureTest(unittest.TestCase):
     """Stylised draws trees with the viewer's own generator (03b-trees.js),
     not the baked models, so the architecture has to be there too: the clump
@@ -406,11 +401,7 @@ for (const p of %s) {
 }
 console.log(JSON.stringify(out));
 """ % json.dumps(trees)
-        proc = subprocess.run([_node(), "-e", script], capture_output=True,
-                              text=True, timeout=60, encoding="utf-8")
-        if proc.returncode != 0:
-            raise AssertionError(f"node failed: {proc.stderr}")
-        cls.trees = json.loads(proc.stdout)
+        cls.trees = run_node(script)
 
     def test_the_multi_stemmed_trees_are_clumps(self):
         for name, least in (("Betula occidentalis", 3), ("Salix bebbiana", 3),

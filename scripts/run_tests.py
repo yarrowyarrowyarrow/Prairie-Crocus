@@ -397,6 +397,9 @@ def run_parallel(names: list[str], args, env: dict) -> int:
     # to be long, so a new slow module cannot be the last one started.
     order = sorted(names, key=lambda m: -known.get(m, float("inf")))
     folder = tempfile.mkdtemp(prefix="run_tests_")
+    # One seeded catalogue for the whole run, made by the first module to ask
+    # (tests/_support.temp_db): a copy is milliseconds, a seed most of a second.
+    env = dict(env, PRAIRIE_CROCUS_TEST_TEMPLATE=os.path.join(folder, "template"))
     waiting = [Module(n, folder) for n in order]
     running: list[Module] = []
     done: list[Module] = []

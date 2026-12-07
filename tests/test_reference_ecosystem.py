@@ -14,15 +14,12 @@ Logic tests inject ``resolve_genus``; DB-backed tests use the seeded temp DB.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_ref_test_")
-import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
 from src.reference_ecosystem import (  # noqa: E402
     community_keys, reference_community, resolve_reference_community,

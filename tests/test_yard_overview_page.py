@@ -16,6 +16,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 _TMP = tempfile.mkdtemp(prefix="overview_page_")
@@ -30,7 +31,7 @@ except Exception:                                          # noqa: BLE001
 
 try:
     import PyQt6.QtWebEngineWidgets  # noqa: F401
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -45,7 +46,7 @@ class TheOverviewPage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         _plants._DATA_DIR = _TMP
         _plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
         from src import advanced_tools

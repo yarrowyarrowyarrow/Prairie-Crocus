@@ -36,6 +36,7 @@ try:
 except Exception:                                    # pragma: no cover
     pass
 
+from tests._support import qapp  # noqa: E402
 from src import onboarding  # noqa: E402
 
 
@@ -277,8 +278,7 @@ class TestFirstStepBar(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def _bar(self):
         from src.first_step_bar import FirstStepBar
@@ -340,8 +340,7 @@ class TestStartScreen(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def test_the_three_doors_are_gone(self):
         """V3.23 (ST-4): Learn, Design and Open a design said the same thing

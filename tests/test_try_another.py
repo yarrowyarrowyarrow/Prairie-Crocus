@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import plan_notes  # noqa: E402
 
 # WebEngine before any QApplication (V3.83): See it in 3D's test patches the
@@ -336,10 +337,10 @@ class TheWidgets(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except Exception as exc:  # noqa: BLE001
             raise unittest.SkipTest(f"needs PyQt6: {exc}")
-        cls.app = QApplication.instance() or QApplication(["try-another"])
+        cls.app = qapp()
 
     def test_the_bar_goes_with_its_plan(self):
         from src.plan_bar import PlanBar

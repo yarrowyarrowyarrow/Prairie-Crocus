@@ -13,15 +13,13 @@ placed plant, per render. These tests pin the cache's contract:
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_cache_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 import src.db.plants as plants_mod              # noqa: E402
-plants_mod._DATA_DIR = _TMP_DIR
-plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src.db.plants import (                     # noqa: E402
     get_all_plants, get_plant, init_db, update_marker_color,

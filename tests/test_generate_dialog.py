@@ -19,6 +19,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 # Force offscreen platform BEFORE importing anything Qt-touching.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -46,8 +47,7 @@ class TestGenerateDialogFaunaPicker(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _make(self, **kw):
         from src.generate_design_dialog import GenerateDesignDialog
@@ -93,8 +93,7 @@ class TestTheDialogFitsALaptop(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _many(self, n=720):
         return [{"id": i, "common_name": f"Animal {i}", "taxon": "bee",
@@ -162,8 +161,7 @@ class TestWhatIsMissing(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _buttons(self, dlg):
         return [(b.text(), b) for b in dlg._step_buttons]
@@ -235,8 +233,7 @@ class TestTheFourQuestions(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_where_is_asked_only_with_beds(self):
         dlg = _dialog()

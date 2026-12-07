@@ -12,17 +12,14 @@ import math
 import os
 import struct
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_pond_test_")
-import src.db.plants as _plants_mod  # noqa: E402
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src import grass_habit  # noqa: E402
 from src import pond_habit as PH  # noqa: E402

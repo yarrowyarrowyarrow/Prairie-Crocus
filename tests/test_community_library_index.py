@@ -9,18 +9,14 @@ storm, so the index must carry everything the list needs.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Redirect the DB to a temp directory so tests never touch the real user DB.
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src.db import polycultures
 from src.db.plants import init_db, get_connection

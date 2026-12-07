@@ -27,10 +27,11 @@ import src.db.plants as _plants_mod  # noqa: E402
 _plants_mod._DATA_DIR = _TMP
 _plants_mod._DB_PATH = os.path.join(_TMP, "address_search.db")
 
+from tests._support import qapp  # noqa: E402
 from src import property_data  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -106,7 +107,7 @@ class TestThePanelSaysWhich(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
 
     def _panel(self):
         from src.site_panel import SitePanel
@@ -244,7 +245,7 @@ class TestAMissNearTheViewAsksBothProvinces(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
 
     def _run(self, answers, near=_EDMONTON, *, on_first=None):
         """Run a worker against a stubbed Nominatim that answers ``answers``

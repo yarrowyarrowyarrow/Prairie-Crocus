@@ -41,6 +41,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import parsed  # noqa: E402
+
 _SRC = Path(__file__).resolve().parent.parent / "src"
 
 
@@ -448,8 +450,7 @@ class TestEveryTextFileReadPinsItsEncoding(unittest.TestCase):
     def _offenders(path: Path):
         """``[(lineno, source line)]`` for calls with no ``encoding=``."""
         try:
-            text = path.read_text(encoding="utf-8")
-            tree = ast.parse(text)
+            text, tree = parsed(path)
         except (SyntaxError, UnicodeDecodeError):
             return []
         lines = text.splitlines()
@@ -499,8 +500,7 @@ class TestEveryTextFileReadPinsItsEncoding(unittest.TestCase):
         history dies on the first em dash in a commit subject.
         """
         try:
-            text = path.read_text(encoding="utf-8")
-            tree = ast.parse(text)
+            text, tree = parsed(path)
         except (SyntaxError, UnicodeDecodeError):
             return []
         lines = text.splitlines()
@@ -550,8 +550,7 @@ class TestEveryTextFileReadPinsItsEncoding(unittest.TestCase):
     @classmethod
     def _stdlib_offenders(cls, path: Path):
         try:
-            text = path.read_text(encoding="utf-8")
-            tree = ast.parse(text)
+            text, tree = parsed(path)
         except (SyntaxError, UnicodeDecodeError):
             return []
         lines = text.splitlines()
@@ -635,29 +634,31 @@ class TestTheTestSuiteCanReachItsOwnSummary(unittest.TestCase):
     failing a test. Each cost hours to find, because the abort happens in a
     *later* module than the one at fault and prints no test name."""
 
-    def test_no_module_builds_a_qapplication_with_an_empty_argv(self):
-        """``QApplication([])`` leaves Chromium without an ``argv[0]``.
+    def test_every_module_asks_for_the_one_qapplication(self):
+        """``tests._support.qapp()`` builds the process's ``QApplication``.
 
-        Whichever module constructs the QApplication first decides this for the
-        whole process, and the next ``QWebEngineView`` anywhere in the run dies
-        with *"Argument list is empty, the program name is not passed to
+        ``QApplication([])`` leaves Chromium without an ``argv[0]``. Whichever
+        module constructs the QApplication first decides this for the whole
+        process, and the next ``QWebEngineView`` anywhere in the run dies with
+        *"Argument list is empty, the program name is not passed to
         QCoreApplication"* — a process abort, in a module that did nothing
-        wrong. Pass a name.
+        wrong. Until V3.93 each of 86 modules built its own and this checked
+        that each passed a name; now one function builds it, named. (A child
+        process a test starts builds its own, in a string this does not read.)
         """
         offenders = []
         for path in sorted(Path(__file__).resolve().parent.glob("test_*.py")):
-            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            for node in ast.walk(parsed(path)[1]):
                 if (isinstance(node, ast.Call)
-                        and isinstance(node.func, ast.Name)
-                        and node.func.id == "QApplication"
-                        and len(node.args) == 1
-                        and isinstance(node.args[0], ast.List)
-                        and not node.args[0].elts):
+                        and getattr(node.func, "id",
+                                    getattr(node.func, "attr", None))
+                        == "QApplication"):
                     offenders.append(f"{path.name}:{node.lineno}")
         self.assertEqual(
             offenders, [],
-            "QApplication([]) aborts any later QWebEngineView in the run — "
-            'pass a program name, e.g. QApplication(["permadesign-tests"])')
+            "use tests._support.qapp(): one QApplication per process, built "
+            "with a name, since QApplication([]) aborts any later "
+            "QWebEngineView in the run")
 
     def test_every_window_teardown_closes_before_it_deletes(self):
         """A ``QThread`` destroyed while running is ``qFatal()``.
@@ -706,7 +707,7 @@ class TestTheTestSuiteCanReachItsOwnSummary(unittest.TestCase):
         src_root = Path(__file__).resolve().parent.parent / "src"
         offenders, seen = [], 0
         for path in sorted(src_root.rglob("*.py")):
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            tree = parsed(path)[1]
             built = {ast.unparse(n.targets[0]): n.value for n in ast.walk(tree)
                      if isinstance(n, ast.Assign) and len(n.targets) == 1
                      and isinstance(n.value, ast.Call)}

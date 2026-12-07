@@ -40,7 +40,7 @@ try:
 except Exception:                                    # pragma: no cover
     pass
 
-from tests._support import slow                              # noqa: E402
+from tests._support import qapp, slow  # noqa: E402
 from tests.test_scene3d_render import _find_chromium  # noqa: E402
 
 _MAP = pathlib.Path(__file__).resolve().parent.parent / "html" / "map"
@@ -160,8 +160,7 @@ class TheMenuInTheWindow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["edit-menu"])
+        cls._app = qapp()
         try:
             from src.app import MainWindow
             cls._win = MainWindow()

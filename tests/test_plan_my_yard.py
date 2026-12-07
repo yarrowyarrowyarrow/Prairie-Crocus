@@ -36,6 +36,7 @@ def _use_our_db():
     _plants_mod.init_db()
 
 
+from tests._support import qapp  # noqa: E402
 from src.project_store import (  # noqa: E402
     ProjectStore, last_plan, without_plan,
 )
@@ -279,11 +280,11 @@ class TestTheDialogSaysSo(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except Exception as exc:  # noqa: BLE001
             raise unittest.SkipTest(f"needs PyQt6: {exc}")
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        cls.app = QApplication.instance() or QApplication(["plan-tests"])
+        cls.app = qapp()
 
     def _dialog(self, last):
         from src.generate_design_dialog import GenerateDesignDialog

@@ -234,8 +234,9 @@ scripts), `.github/workflows/release-macos.yml` and
   flora/fauna expanders, sprite renderers, DOCX export) + `scripts/packaging/`.
 - `tests/` — stdlib `unittest` only. Run everything:
   `python -m unittest discover -s tests -t .`. Qt-dependent tests self-skip
-  headless. Every DB test redirects `src.db.plants._DATA_DIR`/`_DB_PATH` to a
-  tempdir BEFORE importing consumers. The suite doubles as the architecture's
+  headless. Every DB test points the database at a tempdir BEFORE importing
+  consumers; `tests/_support.py` holds that (`temp_db()`), the `QApplication`,
+  Node and headless Chromium. The suite doubles as the architecture's
   enforcement: guard tests fail builds on line-limit/contract/path violations.
 
 ## Onboarding reading order

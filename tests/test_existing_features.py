@@ -20,6 +20,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import qapp  # noqa: E402
 from src.db.structures import (  # noqa: E402
     existing_feature_def, get_all_structures, get_structure,
     EXISTING_TREE_ID, EXISTING_BUILDING_ID, EXISTING_FEATURE_IDS,
@@ -215,8 +216,7 @@ class TestSitePanelHasNoFeaturesTab(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_no_features_tab_and_the_scan_extras(self):
         from src.site_panel import SitePanel

@@ -32,11 +32,12 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                  # pragma: no cover
     _HAVE_QT = False
@@ -48,7 +49,7 @@ import src.db.plants as _plants_mod                  # noqa: E402
 class TestPlantPanelArming(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         cls._tmp = tempfile.mkdtemp(prefix="permadesign_arm_")
         _plants_mod._DATA_DIR = cls._tmp
         _plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
@@ -459,7 +460,7 @@ class TestCommunityPanelArming(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         cls._tmp = tempfile.mkdtemp(prefix="permadesign_arm_c_")
         _plants_mod._DATA_DIR = cls._tmp
         _plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
@@ -629,7 +630,7 @@ class TestTwoLineFacetItems(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _combo(self):
         from src.filter_widgets import CheckableComboBox

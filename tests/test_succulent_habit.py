@@ -13,17 +13,15 @@ import json
 import os
 import re
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_succulent_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 import src.db.plants as _plants_mod  # noqa: E402
 
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src import succulent_habit as SH  # noqa: E402
 

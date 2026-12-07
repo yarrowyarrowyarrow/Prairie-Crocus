@@ -30,6 +30,7 @@ import unittest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
+from tests._support import node  # noqa: E402
 sys.path.insert(0, os.path.join(_ROOT, "scripts"))
 
 _JS = os.path.join(_ROOT, "html", "botany", "fauna.js")
@@ -247,7 +248,7 @@ class TestCommittedDiagrams(unittest.TestCase):
                 body = fh.read().replace("http://www.w3.org/2000/svg", "")
             self.assertIsNone(banned.search(body), f"external ref in {name}")
 
-    @unittest.skipIf(shutil.which("node") is None, "node not installed")
+    @unittest.skipIf(node() is None, "node not installed")
     def test_the_committed_files_match_the_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             staged = os.path.join(tmp, "repo")

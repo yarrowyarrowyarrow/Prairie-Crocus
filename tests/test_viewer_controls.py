@@ -21,6 +21,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import unittest
+from tests._support import qapp  # noqa: E402
 
 try:
     # QtWebEngineWidgets MUST be imported before any QApplication exists, or
@@ -33,7 +34,7 @@ try:
     _HAVE_WEBENGINE = True
 except ImportError:                                        # pragma: no cover
     try:
-        from PyQt6.QtWidgets import QApplication, QPushButton
+        from PyQt6.QtWidgets import QApplication, QPushButton  # noqa: F401 (is Qt here?)
         _HAVE_QT = True
     except ImportError:
         _HAVE_QT = False
@@ -97,7 +98,7 @@ class TestTheToolbarWidget(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def test_it_reports_what_the_user_set(self):
         from src.scene3d_toolbar import Scene3DToolBar
@@ -158,7 +159,7 @@ class TestTheNamedGroups(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def _simple(self, **kw):
         from src.scene3d_toolbar import SIMPLE, Scene3DToolBar
@@ -492,7 +493,7 @@ class TestSplitViewReparenting(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def _fake_main(self):
         from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget

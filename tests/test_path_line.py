@@ -16,6 +16,7 @@ from contextlib import contextmanager
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import path_line as pl  # noqa: E402
 from src import yard_kinds as Y  # noqa: E402
 
@@ -140,7 +141,7 @@ class TheLineToolHandsItOver(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -150,7 +151,7 @@ except ImportError:                                        # pragma: no cover
 class TheYardTabOffersIt(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-path"])
+        cls._app = qapp()
 
     def test_only_a_path_draws_as_a_line(self):
         from src.yard_palette import YardPalette

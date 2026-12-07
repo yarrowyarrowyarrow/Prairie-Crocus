@@ -315,26 +315,25 @@ existing installs.
 
 ## Writing the temp-DB test
 
-Every DB test redirects the DB to a `tempfile.mkdtemp` dir **before importing
-anything that opens it**, so the real user DB at
-`~/.local/share/Site & Pattern/` is never touched. The exact pattern (from
-`tests/test_uses_junction.py`):
+Every DB test points the DB at a temp folder **before importing anything
+that opens it**, so the real user DB at `~/.local/share/Site & Pattern/` is
+never touched. `tests._support.temp_db()` does it (V3.93) and copies in a
+catalogue this run seeded, from this run's `schema.sql` and data, so a schema
+change is in it:
 
 ```python
-import os, sys, tempfile, unittest
+import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_mychange_test_")
-import src.db.plants as _plants_mod          # import the MODULE first
-_plants_mod._DATA_DIR = _TMP_DIR             # then monkeypatch the paths
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
+from tests._support import temp_db                 # noqa: E402
+_TMP_DIR = temp_db()                               # before the API is imported
 
 from src.db.plants import init_db, get_connection  # now safe to import the API
 
 class TestMyChange(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        init_db()                            # builds schema + seeds into the temp DB
+        init_db()                            # finds the seeded copy current
 
     def test_new_column_present(self):
         conn = get_connection()

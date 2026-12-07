@@ -16,12 +16,13 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QApplication, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -53,7 +54,7 @@ class TestFollowDesign(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-follow"])
+        cls._app = qapp()
 
     def _wait(self):
         from PyQt6.QtTest import QTest
@@ -145,7 +146,7 @@ class TestTheShadeFollows(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-follow"])
+        cls._app = qapp()
 
     def _wait(self):
         from PyQt6.QtTest import QTest
@@ -220,7 +221,7 @@ class TestTheWindowsAreDark(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-follow"])
+        cls._app = qapp()
 
     def test_growth_snapshots_is_dark_and_has_no_refresh(self):
         from PyQt6.QtWidgets import QPushButton

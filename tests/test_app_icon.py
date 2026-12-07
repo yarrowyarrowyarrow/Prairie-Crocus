@@ -22,6 +22,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
+from tests._support import qapp  # noqa: E402
 from src import app_icon  # noqa: E402
 
 _ICON = _ROOT / "assets" / "icon"
@@ -157,8 +158,7 @@ def _qt():
 class TheWindowIcon(unittest.TestCase):
 
     def test_qt_draws_every_size(self):
-        QApplication = _qt()
-        self._app = QApplication.instance() or QApplication(["sp-app-icon"])
+        self._app = qapp()
         ic = app_icon.icon()
         self.assertFalse(ic.isNull())
         sizes = sorted(s.width() for s in ic.availableSizes())

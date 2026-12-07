@@ -14,7 +14,6 @@ since V3.72.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 from types import SimpleNamespace
 
@@ -22,15 +21,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="plan_soil_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src import site_prep  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -166,7 +164,7 @@ class TestTheWorkedExample(unittest.TestCase):
     @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
     def test_its_site_prep_page(self):
         global _APP
-        _APP = QApplication.instance() or QApplication(["permadesign-tests"])
+        _APP = qapp()
         from src import pdf_export
         from src.lawn_zones import conversion_summary
         project, placed = _example()
@@ -189,7 +187,7 @@ class TestSiteInfo(unittest.TestCase):
         """Site Info printed the atlas's own spelling, ``loam`` and
         ``sandy_loam``, beside a plan that now says *loam*."""
         global _APP
-        _APP = QApplication.instance() or QApplication(["permadesign-tests"])
+        _APP = qapp()
         from src import property_data
         from src.site_panel import SitePanel
         panel = SitePanel()

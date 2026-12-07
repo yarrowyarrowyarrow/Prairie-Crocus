@@ -21,6 +21,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # The ecoregion row counts communities from the catalogue: a database of the
@@ -33,7 +34,7 @@ _plants_mod._DB_PATH = os.path.join(_TMP, "site_info_mac.db")
 try:
     from PyQt6.QtWidgets import (
         QApplication, QFormLayout, QLabel, QProxyStyle, QStyle, QStyleFactory,
-        QVBoxLayout, QWidget)
+        QVBoxLayout, QWidget)  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -53,7 +54,7 @@ class TestSiteInfoValuesDrawWhole(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
         # Lives as long as the process: a widget keeps only a guarded pointer
         # to the style it is given, and must never outlive it unguarded.
         cls._mac = _HeldToHint(QStyleFactory.create("Fusion"))

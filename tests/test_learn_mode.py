@@ -22,9 +22,10 @@ import os
 import shutil
 import tempfile
 import unittest
+from tests._support import qapp  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -355,7 +356,7 @@ class TestTheLearnScreens(_TempDataDir):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def _screen(self, **kwargs):
         from src.start_screen import StartScreen

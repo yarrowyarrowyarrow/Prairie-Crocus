@@ -33,6 +33,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import parsed  # noqa: E402
+
 from src import region  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,8 +116,8 @@ def _tokens(text: str):
 
 def place_hits(path: Path, shorts) -> int:
     """Name and string tokens (no docstrings, no comments) naming a pack."""
-    text = path.read_text(encoding="utf-8")
-    docs = _docstrings(ast.parse(text))
+    text, tree = parsed(path)
+    docs = _docstrings(tree)
     pats = [re.compile(rf"\b{re.escape(s)}\b", re.I) for s in shorts]
     n = 0
     for kind, string, line in _tokens(text):
@@ -146,8 +148,8 @@ def _strip_js_comments(js: str) -> str:
 def _python_code_only(path: Path) -> str:
     """The module's tokens without comments and docstrings, so a number in
     prose is not counted."""
-    text = path.read_text(encoding="utf-8")
-    docs = _docstrings(ast.parse(text))
+    text, tree = parsed(path)
+    docs = _docstrings(tree)
     keep = []
     for kind, string, line in _tokens(text):
         if kind == tokenize.COMMENT:
@@ -161,7 +163,7 @@ def _python_code_only(path: Path) -> str:
 def literal_native_near(path: Path) -> int:
     """``native_near`` given a string literal: a keyword, a dict key's value,
     an assignment or a comparison."""
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = parsed(path)[1]
     n = 0
     for node in ast.walk(tree):
         if isinstance(node, ast.keyword) and node.arg == "native_near" \

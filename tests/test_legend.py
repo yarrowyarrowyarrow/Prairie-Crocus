@@ -23,19 +23,15 @@ species numbers are laid out at every zoom by ``html/map/13-species-numbers.js``
 import json
 import os
 import pathlib
-import shutil
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import run_node, skip_without_node  # noqa: E402
+
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MAP = _ROOT / "html" / "map"
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 def _run(steps: str):
@@ -46,11 +42,7 @@ def _run(steps: str):
         (_MAP / "12-legend.js").read_text(encoding="utf-8"),
         (_MAP / "13-species-numbers.js").read_text(encoding="utf-8"),
         "var out = {};", steps, "console.log(JSON.stringify(out));"])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
 def _model(snap: dict, plants="type", boundaries="simple"):
@@ -69,7 +61,7 @@ _PLANTS = [
 ]
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestOnlyWhatIsDrawn(unittest.TestCase):
 
     def test_an_empty_map_says_so(self):
@@ -113,7 +105,7 @@ class TestOnlyWhatIsDrawn(unittest.TestCase):
         self.assertIn('<div id="legend-body"></div>', legend)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestSpecies(unittest.TestCase):
 
     def test_numbered_counted_and_in_the_planting_plans_order(self):
@@ -153,7 +145,7 @@ def _plant(key, species, num, x, y, r=3):
     return {"key": key, "id": species, "num": num, "x": x, "y": y, "r": r}
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestNumbersAtEveryZoom(unittest.TestCase):
     """F218. The owner, of the first Species legend: "I didn't realize there
     were numbers as I did not zoom in enough." A number was drawn only on a
@@ -227,7 +219,7 @@ class TestNumbersAtEveryZoom(unittest.TestCase):
         self.assertNotIn("setOpacity", js)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestBoundaries(unittest.TestCase):
 
     _B = [{"id": "b1", "colour": "#4caf50", "name": ""},
@@ -257,7 +249,7 @@ class TestBoundaries(unittest.TestCase):
                           ("boundaries", "named", ["simple", "named"])])
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheHtml(unittest.TestCase):
 
     def _html(self, snap, plants="type", boundaries="simple"):

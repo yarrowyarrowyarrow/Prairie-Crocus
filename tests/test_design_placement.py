@@ -18,16 +18,13 @@ deterministic and offline-safe. Temp-DB pattern; no Qt.
 import math
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import src.db.plants as _plants_mod  # noqa: E402
+from tests._support import temp_db  # noqa: E402
 
-_TMP = tempfile.mkdtemp(prefix="permadesign_placement_test_")
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "t.db")
+_TMP = temp_db("t.db")
 
 from src.db.plants import init_db, search_plants  # noqa: E402
 import src.llm_design as llm  # noqa: E402
