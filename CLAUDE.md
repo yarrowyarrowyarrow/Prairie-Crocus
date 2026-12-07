@@ -334,29 +334,35 @@ the abstract. The concrete case is what sticks.
 ## Running tests
 
 ```bash
-python -m unittest discover -s tests -t .
+python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
 ```
 
-There is no `pytest` configuration; the suite uses stdlib `unittest`. **A module written as bare
-`test_*` functions runs only through a `load_tests` hook** (`tests/_function_tests.py`, V3.78):
-five such modules, 166 tests, had never run in CI. Write new tests as `TestCase`s, or add the hook.
+**Each module runs in its own process, `-j` at a time** (default: the cores, at most 8;
+V3.90), longest first by the times it keeps in `.test-times.json`, and each writes every test's
+outcome as it happens: **a module that crashes is reported with how it ended, the test it was in
+and the end of its output, and the others' results stand.** Until V3.90 one abort lost the whole
+run (Chromium losing its graphics context on the owner's Windows PC printed no summary at all).
+`--one-process` runs them in one process as before, for a debugger.
 
-**CI runs it now (V2.83).** `.github/workflows/tests.yml` runs on every push to
-a `V*.*` branch and on pull requests, with the whole Qt stack and
-rasterio/pyproj installed, then `validate-data`. Until then the suite ran only
-inside sessions, most without PyQt6, and a widget test was red from V2.80 to
-V2.82 with nobody able to see it. CI calls the runner below rather than
-`unittest` directly, and it is the better command in a container too:
+**The slow tier (V3.90).** A test or class that takes 10 s or more is marked `@slow("why")`
+(`tests/_support.py`) and skips unless `--all` or `RUN_SLOW=1`: the website builds, the
+point-cache re-derivations, the 3D render probes. **CI runs `--all`**; at a desk the default leaves
+them out. Their skips are counted apart, so `--max-skips` still catches a missing dependency
+(13 skip here with every dependency present under `--all`, 12 without it; a missing Qt runtime adds ~156). Mark a new slow test
+rather than letting the everyday run absorb it. Read the `RESULT:` line.
 
-```bash
-QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox QT_QPA_PLATFORM=offscreen \
-  python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
-```
+`tests/__init__.py` gives the suite's QtWebEngine `--disable-gpu`, and `--no-sandbox` as root on
+Linux (V3.90): no test needs the graphics card, and a driver fault inside the in-process GPU
+thread ends the test process. `python -m unittest discover -s tests -t .` still works (every
+tier but the slow one, in one process). There is no `pytest` configuration. **A module written as
+bare `test_*` functions runs only through a `load_tests` hook** (`tests/_function_tests.py`,
+V3.78): five such modules, 166 tests, had never run in CI. Write new tests as `TestCase`s.
 
-It prints the skip reasons with counts, **fails when more tests skip than
-`--max-skips`** (17 skip with every dependency present, 16 on CI where the
-runner is not root; a missing Qt runtime adds ~156), and exits before interpreter teardown, so the WebEngine segfault
-described below cannot turn a green run into exit 139. Read its `RESULT:` line.
+**CI runs it (V2.83).** `.github/workflows/tests.yml` runs on every push to a `V*.*` branch and
+on pull requests, with the whole Qt stack and rasterio/pyproj installed, then `validate-data`.
+Until then the suite ran only inside sessions, most without PyQt6, and a widget test was red from
+V2.80 to V2.82 with nobody able to see it. Every process leaves before interpreter teardown, so the
+WebEngine segfault described below cannot turn a green run into exit 139.
 
 **The `-t .` is load-bearing (V2.38).** Without it `unittest discover` makes
 `tests/` the top-level directory, its modules import as top-level names, and
@@ -427,12 +433,9 @@ not confuse it with the V2.37 segfault, which was a real use-after-free
 (worker threads emitting into deleted widgets, fixed in `src/qt_safety.py`) and
 appeared *mid*-run.
 
-**As root in a container, add `--no-sandbox`** or QtWebEngine's zygote refuses
-to start and takes the process with it, with no summary line:
-
-```bash
-QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox python -m unittest discover -s tests -t .
-```
+**As root, Chromium needs `--no-sandbox`** or QtWebEngine's zygote refuses to start and takes
+the process with it, with no summary line. `tests/__init__.py` adds it since V3.90; a test that
+starts Python or Chromium with an environment of its own does not inherit it.
 
 ### When the run dies with no summary at all (V2.40)
 
@@ -445,7 +448,8 @@ one fires, read the guard, not the abort.
 | What you see | Cause |
 |---|---|
 | `Argument list is empty, the program name is not passed to QCoreApplication` | Some module built `QApplication([])`. The first one wins for the whole process, and the next `QWebEngineView` anywhere aborts. Pass a name. |
-| `Running as root without --no-sandbox is not supported` | The env var above. |
+| `Running as root without --no-sandbox is not supported` | The flag above, missing from an environment a test built itself. |
+| `Fatal Python error: Aborted` in a widget test on Windows, after Chromium logs a lost D3D11 context (V3.90) | The graphics driver failed inside QtWebEngine's in-process GPU thread. `tests/__init__.py`'s `--disable-gpu` keeps the suite off the graphics card; a run that set its own `QTWEBENGINE_CHROMIUM_FLAGS` still gets it added. |
 | `QThread: Destroyed while thread '' is still running` | A teardown called `deleteLater()` on a window without `close()`, so `closeEvent` never stopped its workers. Nothing happens until the *next* event loop runs — some unrelated later test opening a dialog. |
 | `Fatal Python error: Segmentation fault` with a bare `processEvents()` as the top Python frame; native frame `QMetaObjectPublisher::classInfoForObject` (V2.98) | An object registered on a `QWebChannel` was freed while its page lived on. `deleteLater()` hands a window to C++, the deferred delete never runs outside an event loop, and a garbage-collection pass then frees anything the window's wrappers were the only owner of. Give it a Qt parent. Guarded. |
 
@@ -460,16 +464,9 @@ the native frame. A subset that includes `test_app_smoke` needs
 `tests/test_undo_redo.py` segfaults (139) *mid-run* in its own `tearDown`, at
 `processEvents()` after `deleteLater()` — Chromium tearing a `QWebEngineView`
 down in a GPU-less, dbus-less container, once per test. Reproduces identically
-on a stashed tree, so it is the environment, not the diff. To get a number out
-of a container, run everything else:
-
-```bash
-MODS=$(ls tests/test_*.py | sed 's#tests/##; s#\.py##' \
-       | grep -v '^test_undo_redo$' | sed 's/^/tests./' | tr '\n' ' ')
-QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox python -m unittest $MODS
-```
-
-and run `tests.test_undo_redo` on a real desktop.
+on a stashed tree, so it is the environment, not the diff. In a container, leave it out
+(`--exclude tests.test_undo_redo`, as CI does) and run it on a real desktop; since V3.90 its crash
+would end only its own process, reported as crashed.
 
 Each test module redirects the DB to a `tempfile.mkdtemp` directory so
 tests never touch the real user DB at `~/.local/share/Site & Pattern/`.

@@ -82,9 +82,10 @@ user explicitly asks (CLAUDE.md → Do not).
 
 Before you push, confirm:
 
-1. **Tests green.** `python3 -m unittest discover -s tests -t .` passes (slow,
-   ~7 min; expect optional-dep skips — see `testing`). During iteration run
-   the touched module + guard tests, full suite once before push.
+1. **Tests green.** `python3 scripts/run_tests.py --exclude tests.test_undo_redo
+   --max-skips 25` says `RESULT: OK` (a few minutes; `--all` adds the slow tier,
+   which CI runs; see `testing`). During iteration run the touched module +
+   guard tests, the suite once before push.
 2. **Schema/seed bump if data changed.** Any change to `src/db/schema.sql` or
    seeded `data/*.json` requires a `_SCHEMA_VERSION` bump + reseed-wipe-list
    update (see `schema-change` / `seed-data`). Note it in the subject line.

@@ -12,8 +12,12 @@ never touch the real user DB.
 ## Running
 
 ```bash
-# Full suite (from the repo root)
-python3 -m unittest discover -s tests -t .
+# The suite (from the repo root): each module in its own process, several at
+# a time, the slow tier left out. Read the RESULT: line.
+python3 scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
+
+# Everything, the slow tier too (what CI runs)
+python3 scripts/run_tests.py --all --exclude tests.test_undo_redo --max-skips 25
 
 # One module
 python3 -m unittest tests.test_project_store -v
@@ -23,20 +27,21 @@ python3 -m unittest tests.test_architecture_guard.TestAgentApiContract -v
 python3 -m unittest tests.test_philosophy.TestBranding.test_app_name_is_site_and_pattern -v
 ```
 
-### What the full suite actually does here (observed)
+### What the suite does (V3.90)
 
-- **Exit 0 — it passes.** Observed here: **1598 tests, ~9.5 min
-  (575s), 178 skipped**. It's slow because a handful of tests make real
-  network calls that wait on their own timeouts against the sandbox proxy —
-  budget for it; don't assume it hung.
-- The **178 skips are not failures** — they are optional-dependency and Qt
-  gates (below), skipping cleanly when a dep is absent. In this container
-  `PyQt6`, `shapely`, `numpy`, and `rasterio` are all absent, so every
-  Qt-smoke, shapely-geometry, and raster test skips. On a fully-provisioned
-  dev machine those run and the skip count drops.
-- Because slow network tests dominate wall-clock, during iteration run the
-  **specific module(s)** you touched plus the guard tests, and run the full
-  suite once before you push.
+- **About 7,000 tests; the fast tier takes a few minutes on four cores**, the
+  whole suite about five. Until V3.90 a run took 25 minutes in one process, a
+  third of it asleep in the elevation fetch's retries.
+- **The slow tier**: a test or class that takes 10 s or more is marked
+  `@slow("why")` from `tests/_support.py` and skips unless `--all` or
+  `RUN_SLOW=1`. Its skips are counted apart, so `--max-skips` still catches a
+  missing dependency. Mark a new slow test; take the mark off one made fast.
+- **A crash ends one module, not the run**: the runner names how the process
+  ended, the test it was in, and the end of its output.
+- **13 skips with every dependency present under `--all`, 12 without**; a missing Qt runtime adds ~156,
+  WebEngine 47, rasterio 42 (below). A skipped test proves nothing.
+- `python3 -m unittest discover -s tests -t .` still works, in one process,
+  without the slow tier.
 
 ### Fast, dep-light guard-only pass
 
@@ -197,5 +202,5 @@ to the snapshot the test defends.
 ## Validation
 
 ```bash
-python3 -m unittest discover -s tests -t .      # full (slow, ~7min, expect skips, exit 0)
+python3 scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25   # RESULT: OK
 ```

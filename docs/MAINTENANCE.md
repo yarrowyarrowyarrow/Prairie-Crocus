@@ -44,12 +44,14 @@ purpose: the new build is the one nobody has tried.
 ## Run the tests yourself
 
 ```bash
-QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox QT_QPA_PLATFORM=offscreen \
-  python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
+python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
 ```
 
-Read its `RESULT:` line. About 5,200 tests, half an hour. CI runs the same
-command on every push, so you rarely need to.
+Read its `RESULT:` line. About 7,000 tests, each module in its own process,
+several at a time: a few minutes. It leaves out the slow tier (the website
+builds, the 3D render checks); add `--all` to run them too, which is what CI
+runs on every push, so you rarely need to. A module that crashes is named with
+the test it was in, and the rest still report.
 
 ## The build's versions
 
