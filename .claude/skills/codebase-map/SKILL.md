@@ -42,8 +42,8 @@ changing that module.
 | Path | What |
 |---|---|
 | `main.py` | Entry point: SSL bootstrap, Qt warning filter, constructs `MainWindow`. |
-| `src/app.py` | `MainWindow`: layout, menu, signal wiring, one-line shims. **At its 135-method guard ceiling** — behaviour goes in controllers/modules, wired via lambdas. |
-| `src/controllers/map_events.py` | MapBridge → project-state event router (~50 `_on_*` handlers, `@undoable`). **2 lines under its 1950-line ceiling** — new handlers must delegate to flow modules. |
+| `src/app.py` | `MainWindow`: layout, menu, signal wiring, one-line shims. **Near its 140-method ceiling (124, V3.93) and held at its length** — behaviour goes in controllers/modules, wired via lambdas. |
+| `src/controllers/map_events.py` | MapBridge → project-state event router (~50 `_on_*` handlers, `@undoable`). **Held at its V3.93 length (2,068)** — new handlers must delegate to flow modules. |
 | `src/controllers/persistence.py` | Save/autosave, the whole undo/redo engine (`checkpoint`, `_HANDLERS`), `render_project_to_map`. |
 | `src/controllers/mode.py` | Drawing-mode enter/cancel + mode label. |
 | `src/controllers/generation.py` | One-click "Generate Design" orchestration. |
@@ -78,7 +78,7 @@ changing that module.
 | `src/map_widget.py` | Qt wrapper + `MapBridge` (QWebChannel signals JS → Python). |
 | `src/map_js.py` | Typed Python→JS builders for every JS entry point (never hand-format JS strings). |
 | `html/map.html` | Thin shell; loads the six split scripts **in order**. |
-| `html/map/01-core.js` … `html/map/06-overlays.js` | Shared-global classic scripts, NOT ES modules: core/bridge, boundary, plants, tools, features, overlays. Each has a guard line ceiling. |
+| `html/map/01-core.js` … `html/map/06-overlays.js` | Shared-global classic scripts, NOT ES modules: core/bridge, boundary, plants, tools, features, overlays. Each is held to the guard's line limit. |
 | `src/member_colors.py` | Qt-free: the one plant colour table, by type, and `plant_color` (V3.03; was by layer for community members). |
 
 ### Side panels & Qt widgets
@@ -185,8 +185,8 @@ scripts), `.github/workflows/release-macos.yml` and
 2. **Orchestration that touches MainWindow, threads, or several widgets?**
    → `src/<feature>_flow.py`: free functions taking `main`, wired from
    `src/app.py` `_connect_signals` (see `src/wind_flow.py`,
-   `src/wind_shadow_flow.py`). Do NOT add MainWindow methods — it is at its
-   method ceiling (135).
+   `src/wind_shadow_flow.py`). Do NOT add MainWindow methods — it is near its
+   method ceiling (140).
 3. **New visual element?** → A widget module (`src/<feature>_widget.py`) that
    only paints, or a new tab inside an existing panel. Self-managing windows
    get their own `src/<feature>_window.py` opened via a lambda from the menu.
@@ -199,7 +199,7 @@ scripts), `.github/workflows/release-macos.yml` and
    and `seed-data` skills).
 6. **New map visual?** → JS in the right `html/map/0*.js` file (overlays →
    `html/map/06-overlays.js`) + a typed builder in `src/map_js.py` + a method
-   on `src/map_widget.py`. Mind the per-file line ceilings.
+   on `src/map_widget.py`. Mind the line limit (1,000; the big files only shrink).
 7. **Mutating placed plants?** → Only through `src/project_store.py`
    (`placed-plants` skill). Mutating any feature? Decorate with `@undoable`.
 8. **Headless/agent access?** → Extend `src/permadesign_api.py` AND the
@@ -236,7 +236,7 @@ scripts), `.github/workflows/release-macos.yml` and
   `python -m unittest discover -s tests -t .`. Qt-dependent tests self-skip
   headless. Every DB test redirects `src.db.plants._DATA_DIR`/`_DB_PATH` to a
   tempdir BEFORE importing consumers. The suite doubles as the architecture's
-  enforcement: guard tests fail builds on ceiling/contract/path violations.
+  enforcement: guard tests fail builds on line-limit/contract/path violations.
 
 ## Onboarding reading order
 
@@ -244,14 +244,14 @@ scripts), `.github/workflows/release-macos.yml` and
 2. `src/project.py` + `docs/PROJECT_FILE_FORMAT.md` — the data model.
 3. `src/project_store.py` — the placed-plant invariant.
 4. `src/app.py` down through `_connect_signals` — how everything is wired.
-5. `tests/test_architecture_guard.py` — the ceilings and frozen contracts.
+5. `tests/test_architecture_guard.py` — the line limit, the method ceiling and the frozen contracts.
 6. One exemplar triad end-to-end: `src/wind.py` → `src/wind_flow.py` →
    `src/wind_rose_widget.py` → its wiring in `src/app.py`.
 7. `src/permadesign_api.py` + `examples/agent_session.py` — the headless view.
 
 ## Deeper dives (skills in .claude/skills/)
 
-- **add-feature** — end-to-end feature playbook (triad pattern, ceilings, wiring, docs).
+- **add-feature** — end-to-end feature playbook (triad pattern, the line limit, wiring, docs).
 - **generate-design** — rank → deterministic placement → critic pipeline + Habitat Score (one rule-based planner since V3.92).
 - **placed-plants** — the ProjectStore single-write-path rule.
 - **agent-api** — scripting facade / CLI / MCP and the frozen contract.

@@ -10,8 +10,8 @@ What these hold down:
     directory's whole cheapness rests on driving a query layer it did not write;
   * a species page carries its **evidence**, not just its claims;
   * the in-bloom line never implies a regional count it cannot support;
-  * ``plant_panel.py`` gains no lines — it is at its ceiling, and the directory
-    exists partly so it never has to grow.
+  * the directory never reaches into ``plant_panel.py``, which exists partly
+    so it never has to grow (the architecture guard holds its length).
 """
 
 import ast
@@ -312,11 +312,6 @@ class TestItCostsThePickerNothing(unittest.TestCase):
         for name in ("plant_directory", "PlantDirectoryWindow",
                      "open_plant_directory"):
             self.assertNotIn(name, panel)
-
-    def test_plant_panel_is_still_within_its_ceiling(self):
-        panel = _ROOT / "src" / "plant_panel.py"
-        with open(panel, encoding="utf-8") as f:
-            self.assertLessEqual(sum(1 for _ in f), 1600)
 
     def test_the_core_stays_qt_free(self):
         """It is imported by the start screen's footer before any window

@@ -161,7 +161,7 @@ to the snapshot the test defends.
 | Guard test | Protects | When it fails, you… |
 |---|---|---|
 | `tests/test_architecture_guard.py` `TestEveryTextFileReadPinsItsEncoding` | Every text file read/write, `subprocess(text=True)` and text-mode `tempfile` pins `encoding="utf-8"` | …**add the encoding**, never suppress. The locale codec is never the right answer here: it is UTF-8 on Linux and cp1252 on Windows, and the seed JSON and this repo's own commit subjects both break cp1252. Note the guard is tree-wide on purpose — V1.95 fixed this in one file with a one-file guard and it came back in V2.75. |
-| `tests/test_architecture_guard.py` `TestStructuralCeilings` | Per-file line ceilings + MainWindow method cap (decomposition won't backslide) | …**extract** the new logic into a module/controller. Don't just raise the ceiling — see `add-feature`. Raise it only with a written reason, as prior bumps did. |
+| `tests/test_architecture_guard.py` `TestStructuralCeilings` | One 1,000-line limit for the app's own files, the 19 bigger ones held at their V3.93 size and only shrinking, + MainWindow method cap (V3.93) | Over the limit: **extract** a piece that is one thing into a module/controller — see `add-feature`; never raise a number in `OVER_THE_LIMIT`. *"N under its number; write N in"*: a big file shrank, so bring its number down. |
 | `tests/test_architecture_guard.py` `TestAgentApiContract` | The frozen scripting/MCP surface (`EXPECTED_*` maps) | …if the API change was intended, **deliberately** update the map; if not, you broke the surface — revert. See `agent-api`. |
 | `tests/test_architecture_guard.py` `TestAnalysisPanelTabsRegistered` | Every `_build_*_tab` actually calls `addTab` (a real regression where a tab vanished) | …make your `_build_*_tab` register its tab; don't move `addTab` into a setter. |
 | `tests/test_philosophy.py` | Doc documents all 12 themes; every `Design principle P#` anchor names a real principle; app name flows from `src/branding.py` | …fix the anchor/doc/branding. See `philosophy-check`. |
@@ -200,7 +200,7 @@ to the snapshot the test defends.
 | `tests/test_polycultures.py` | Temp-DB + "DB not in source tree" assertion. |
 | `tests/test_app_smoke.py` | Offscreen-Qt MainWindow smoke; `_qt_available()` gate. |
 | `tests/test_plant_panel_smoke.py` | Offscreen-Qt widget smoke. |
-| `tests/test_architecture_guard.py` | Structural ceilings + frozen API contract. |
+| `tests/test_architecture_guard.py` | The line limit, the method ceiling + frozen API contract. |
 | `tests/test_philosophy.py` | Philosophy anchors, themes, branding. |
 | `tests/test_project_store.py` | Placed-plant single-write-path guard. |
 | `tests/test_skill_library.py` | Skill-library guard. |

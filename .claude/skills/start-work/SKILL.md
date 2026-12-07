@@ -95,7 +95,7 @@ Before you push, confirm:
    `docs/DESIGN_PHILOSOPHY.md` honest; add the `Design principle P#` anchor to
    strongly-aligned new modules (see `philosophy-check`). `tests/test_philosophy.py`
    guards the anchors.
-4. **Guard tests pass** for anything you touched (architecture ceilings,
+4. **Guard tests pass** for anything you touched (the architecture guard's line limit,
    API contract, placed-plant write path, skill library) — see `testing`.
 5. **Push to the V-branch with `-u`:**
 

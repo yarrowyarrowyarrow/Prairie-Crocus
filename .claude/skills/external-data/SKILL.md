@@ -124,7 +124,7 @@ wraps each fetch in `try/except → None` and, when the live fetch yields nothin
 falls back to the bundled regional approximation (`wind_flow._fallback_rose`
 reads `data/wind_fallback_prairie.json` by nearest centroid). Keep worker/thread
 state on `main` (`main._wind_thread`/`_wind_worker`) so it isn't GC'd. The flow
-lives **off** the controllers (line-ceiling discipline). Copy this for any new
+lives **off** the controllers (the line limit). Copy this for any new
 off-thread source.
 
 ## `src/ssl_bootstrap.py` — HTTPS for frozen builds

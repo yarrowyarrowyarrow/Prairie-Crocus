@@ -1,6 +1,6 @@
 ---
 name: map-frontend
-description: Use when editing the Leaflet map, html/map JS, overlays, map modes/tools, src/map_widget.py, src/map_js.py, or src/controllers/map_events.py. Covers the classic-script split (V1.64, fourteen files since V3.11; shared globals, load order), the QWebChannel Python↔JS bridge in both directions, the contract tests that pin it, the wind-shadow worked exemplar for adding an overlay, JS line ceilings, and how to see JS console output / renderer crashes.
+description: Use when editing the Leaflet map, html/map JS, overlays, map modes/tools, src/map_widget.py, src/map_js.py, or src/controllers/map_events.py. Covers the classic-script split (V1.64, fourteen files since V3.11; shared globals, load order), the QWebChannel Python↔JS bridge in both directions, the contract tests that pin it, the wind-shadow worked exemplar for adding an overlay, the line limit, and how to see JS console output / renderer crashes.
 ---
 
 # Map frontend — Leaflet inside QWebEngineView
@@ -97,8 +97,8 @@ That block **is** the load-order definition. Rules that follow from it:
   existing `var` name throws at parse time and kills every later script.
 - A new `html/map/<NN-name>.js` file needs a `<script>` tag added to
   `html/map.html` in position. The contract tests glob `html/map/*.js` so they
-  pick it up automatically; the line-ceiling guard does **not** — add the new
-  file to `LINE_CEILINGS` in `tests/test_architecture_guard.py`.
+  pick it up automatically, and so does the line limit (every file under
+  `html/` but `vendor/`).
 
 ### Which file owns what
 
@@ -162,8 +162,8 @@ Gotchas encoded in existing builders — copy them, don't reinvent:
 3. Connect the signal in `src/app.py:_connect_signals` — either straight to a
    `MapEventRouter` handler (`self._map_events._on_…`) or to a one-line
    MainWindow shim that delegates (both patterns exist; new handlers go **in
-   the controller**, never as fat MainWindow methods — the method/line
-   ceilings in `tests/test_architecture_guard.py` enforce this).
+   the controller**, never as fat MainWindow methods — the method ceiling and
+   the line limit in `tests/test_architecture_guard.py` enforce this).
 4. Write the handler in `src/controllers/map_events.py:MapEventRouter`.
    Decorate any handler that mutates `project["features"]` with
    `@undoable("label")` (`src/controllers/undo_support.py`) so it becomes one
@@ -197,7 +197,7 @@ any interactive overlay:
 4. **Flow module** — `src/wind_shadow_flow.py`: free functions taking `main`
    (`enable`, `on_angle_live`, `on_angle_commit`, `on_plants_changed`,
    `recompute_merged`). It exists *because* `MainWindow` and
-   `MapEventRouter` are at their guard ceilings — wiring goes from `src/app.py`
+   `MapEventRouter` had no room — wiring goes from `src/app.py`
    straight to these functions via lambdas. Copy this pattern when the
    controller has no headroom.
 5. **Tests** — `tests/test_wind_shadow.py` (geometry),
@@ -218,21 +218,24 @@ toggle wired in `src/app.py`. Vector overlays take `[[lat, lng], …]` ring list
 Give each overlay its **own** layer global so overlays compose instead of
 replacing each other.
 
-## Line ceilings — extract, don't grow
+## The line limit — extract, don't grow
 
-`tests/test_architecture_guard.py:TestStructuralCeilings.LINE_CEILINGS` caps
-(current ceilings, V3.11): `src/app.py` 2600, `src/plant_panel.py` 1600,
-`src/controllers/map_events.py` 2100, `html/map.html` 400,
-`01-core.js` 950, `02-boundary.js` 750, `02b-shape-edit.js` 200,
-`03-plants.js` 950, `04-tools.js` 450, `05-features.js` 1200 (1193 used: split
-before adding), `06-overlays.js` 1560, `12-legend.js` 520. `MainWindow` is also
-capped at 140 methods. When your change would trip one:
+Since V3.93 `tests/test_architecture_guard.py:TestStructuralCeilings` holds
+every file of the app's own to 1,000 lines (`LINE_LIMIT`). The few already
+over it are held at their V3.93 size in `OVER_THE_LIMIT`, and those numbers
+only come down: on the map's side `src/app.py` (2,415),
+`src/controllers/map_events.py` (2,068), `src/map_widget.py` (1,243),
+`06-overlays.js` (1,290) and `05-features.js` (1,029). So **new code cannot
+go into those files without the same number of lines coming out.**
+`MainWindow` is also capped at 140 methods. When your change would trip one:
 
 - Python: put behaviour in a new/existing flow module (the
   `src/wind_shadow_flow.py` pattern) or controller, wired from `app.py`.
-- JS: extract a new numbered file (add its `<script>` tag + a ceiling entry)
-  rather than raising an existing ceiling. Raising a ceiling is a deliberate,
-  reviewed act with a comment explaining why — never a drive-by +200.
+- JS: extract a new numbered file (add its `<script>` tag) for a piece that
+  is one thing: an overlay, a tool. Never raise a number in
+  `OVER_THE_LIMIT`, and never split a file at an arbitrary line to get under
+  the limit. The map draws what Python decides: geometry and ecology belong in
+  `src/`.
 
 ## Debugging the embedded page
 

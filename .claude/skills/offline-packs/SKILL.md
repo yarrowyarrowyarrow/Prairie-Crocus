@@ -36,7 +36,7 @@ pure core must stay Qt-free and headlessly testable.
    `QObject`/`pyqtSignal` worker defined only when PyQt6 imports. The pure
    function is unit-tested headlessly; the worker just wraps it for a QThread.
 3. **Flow** (`*_flow.py`) — free functions taking `main` (the MainWindow),
-   kept **off** the controllers so they stay under their line ceilings. Wires
+   kept **off** the controllers so they stay under the line limit. Wires
    the worker on a `QThread` with `progress`/`finished`/`error`/`cancel`, and
    provides the per-use "serve from pack if present" fast path.
 
