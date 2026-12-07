@@ -151,9 +151,8 @@ your change needs — mixing them up loses user data or fails to ship your chang
    COLUMN` (each wrapped in `try/except sqlite3.OperationalError` so a
    fresh install where `schema.sql` already created the column is a no-op).
    They **keep every existing row.** Use for new columns and for any table that
-   holds *user-created* data (e.g. `polyculture_members` — the layer/functions
-   backfill is a migration, deliberately outside the reseed path so user
-   communities survive).
+   holds *user-created* data (communities, photos, discovered species), which
+   the reseed must never wipe.
 
 2. **The reseed block** — *destructive wipe + repopulate from shipped JSON.*
    Triggered when `count < 100 OR current_version < _SCHEMA_VERSION`. It
@@ -164,8 +163,15 @@ your change needs — mixing them up loses user data or fails to ship your chang
 
 A single change often needs both: a `_migrate_to_vNN` to add the column to old
 DBs, **and** the `_SCHEMA_VERSION` bump so the reseed fills that column from the
-JSON. `_migrate_to_v24` / `_migrate_to_v31` / `_migrate_to_v35` /
-`_migrate_to_v42` in `plants.py` are the canonical examples.
+JSON. `_migrate_to_v79` / `_migrate_to_v98` / `_migrate_to_v100` in `plants.py`
+are the canonical examples.
+
+**The chain starts at v46 (V3.94).** A database older than that is set aside as
+`permadesign.db.before-v46` and rebuilt, and the communities and plant mixes a
+person made in it are copied across by plant name (`src/db/migration_floor.py`);
+the twelve migrations up to v46 were deleted. Raising the floor later is the same
+move: check which user tables existed below the new floor, and copy them in
+`migration_floor._copy`.
 
 ## When a bump is needed vs not
 
@@ -193,7 +199,7 @@ existing installs.
    existing columns do.
 
 2. **Write a migration helper if you added a column/table to an existing
-   table.** Follow `_migrate_to_v31`:
+   table.** Follow `_migrate_to_v98`:
    ```python
    def _migrate_to_v47(conn):
        for col_name, col_def in (("my_col", "TEXT DEFAULT ''"),):
@@ -288,8 +294,8 @@ existing installs.
   the next `init_db`. Keep that in mind when writing tests that insert a handful
   of dummy rows into a fresh DB.
 
-- **`ecoregion` was `ab_ecoregion` before v42.** `_migrate_to_v42` renames the
-  column (province-neutral) and `_row_to_dict` re-exposes `ab_ecoregion` as a
+- **`ecoregion` was `ab_ecoregion` before v42.** The column was renamed
+  (province-neutral) and `_row_to_dict` re-exposes `ab_ecoregion` as a
   synthesized alias for the frozen MCP/`permadesign_api` contract. If you touch
   ecoregion, keep both the column (`ecoregion`) and the alias working; the seed
   loader accepts either JSON key.
@@ -297,9 +303,8 @@ existing installs.
 - **Migrations must be idempotent and order-independent going forward.** They
   run in ascending `if current_version < NN` order every launch until the stored
   version catches up. Never assume a prior migration's *data* state — only its
-  *shape*. The `_migrate_to_v42` column-resolution branch (handling both the
-  "only `ab_ecoregion` exists" upgrade path and the "both exist" fresh-install
-  path) is the reference for writing a robust one.
+  *shape*. Every one also runs on a fresh install (stored version 0), against
+  tables `schema.sql` has already built whole, so each must be a no-op there.
 
 - **Don't renumber or reuse a version.** `_SCHEMA_VERSION` only ever increases.
   A user's stored version gates which migrations run; reusing a number strands

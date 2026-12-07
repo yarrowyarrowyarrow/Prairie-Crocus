@@ -178,7 +178,7 @@ class ModulesShareTheSupportModule(unittest.TestCase):
     #: Some must: one that seeds from a fixture of its own, one that wants an
     #: empty database, one that keeps a class's rows apart from the next. The
     #: rest move to ``temp_db()`` when they are touched, and this only falls.
-    OWN_DATABASE = 79
+    OWN_DATABASE = 78
 
     def test_the_database_is_pointed_through_temp_db(self):
         own = [name for name, tree in _test_modules()

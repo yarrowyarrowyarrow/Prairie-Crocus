@@ -103,7 +103,10 @@ class TestDiscoveryLedger(_TempDataDir):
 
         conn = plants.get_connection()
         with conn:
-            conn.execute("UPDATE _schema_version SET version = 1")
+            # One version back (version 1 would be older than the migration
+            # floor since V3.94, and rebuild rather than reseed).
+            conn.execute("UPDATE _schema_version SET version = ?",
+                         (plants._SCHEMA_VERSION - 1,))
         conn.close()
         plants.init_db()             # forces the full reseed path
 

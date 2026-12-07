@@ -18,7 +18,6 @@ import os
 import pathlib
 import shutil
 import sqlite3
-import sys
 from typing import Optional
 
 from src.log import get_logger
@@ -196,9 +195,10 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # v46 (V2.22): added polycultures.origin ('seed' | 'user'). The reseed now
 # wipes ONLY origin='seed' rows, so communities users author in the builder
 # finally survive schema bumps (they were silently destroyed on every bump
-# since the builder shipped). _migrate_to_v46 adds the column to old DBs and
-# stamps the shipped examples by name so the first v46 reseed doesn't
-# duplicate them.
+# since the builder shipped). Since V3.94 v46 is also the floor: an older
+# database is rebuilt, not migrated, and the communities and mixes a person
+# made in it copied across (src/db/migration_floor.py). The ALTERs for v2 to
+# v46 named in these notes are gone with it.
 # v50 (V2.30): no DDL — reseed for the morphology of data/garden_plants.json.
 # Those five rows (both apples, Evans and Nanking cherry, bee balm) were the
 # ONLY species in the catalogue with no leaf_shape / leaf_size_cm / bark_color:
@@ -681,178 +681,6 @@ def _set_schema_version(conn: sqlite3.Connection, version: int):
     conn.commit()
 
 
-def _migrate_to_v2(conn: sqlite3.Connection):
-    """Add columns introduced in schema v2 to an existing plants table."""
-    new_columns = [
-        ("bloom_period",       "TEXT"),
-        ("fruit_period",       "TEXT"),
-        ("native_to_alberta",  "INTEGER DEFAULT 0"),
-        ("edible_parts",       "TEXT"),
-        ("deciduous_evergreen","TEXT"),
-        ("soil_ph_min",        "REAL"),
-        ("soil_ph_max",        "REAL"),
-        ("perennial_or_annual","TEXT"),
-    ]
-    for col_name, col_def in new_columns:
-        try:
-            conn.execute(f"ALTER TABLE plants ADD COLUMN {col_name} {col_def}")
-        except sqlite3.OperationalError:
-            pass  # column already present
-
-    # Create companion tables (idempotent via schema.sql CREATE IF NOT EXISTS)
-    conn.commit()
-
-
-def _migrate_to_v4(conn: sqlite3.Connection):
-    """Add marker_color column introduced in schema v4."""
-    try:
-        conn.execute("ALTER TABLE plants ADD COLUMN marker_color TEXT")
-    except sqlite3.OperationalError:
-        pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v5(conn: sqlite3.Connection):
-    """Add growth rate, years to maturity, and growth curve for succession planning."""
-    new_columns = [
-        ("growth_rate", "TEXT"),            # slow | moderate | fast
-        ("years_to_maturity", "INTEGER"),   # estimated years to reach mature size
-        ("growth_curve", "TEXT"),           # fast_early | steady | slow_start
-    ]
-    for col_name, col_def in new_columns:
-        try:
-            conn.execute(f"ALTER TABLE plants ADD COLUMN {col_name} {col_def}")
-        except sqlite3.OperationalError:
-            pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v8(conn: sqlite3.Connection):
-    """Add mature_canopy_m (horizontal canopy spread at maturity)."""
-    try:
-        conn.execute("ALTER TABLE plants ADD COLUMN mature_canopy_m REAL")
-    except sqlite3.OperationalError:
-        pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v11(conn: sqlite3.Connection):
-    """Add ab_ecoregion column (Reference Ecosystem picker, N1)."""
-    try:
-        conn.execute("ALTER TABLE plants ADD COLUMN ab_ecoregion TEXT")
-    except sqlite3.OperationalError:
-        pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v18(conn: sqlite3.Connection):
-    """Add the safety + spread columns (V1.44 chunk 2). Existing installs get
-    the columns added; the reseed that the version bump triggers then fills the
-    classified values from the seed JSON."""
-    new_columns = [
-        ("toxicity_pets",   "TEXT DEFAULT ''"),
-        ("toxicity_humans", "TEXT DEFAULT ''"),
-        ("has_thorns",      "INTEGER DEFAULT 0"),
-        ("spread_habit",    "TEXT DEFAULT ''"),
-        ("safety_source",   "TEXT DEFAULT ''"),
-    ]
-    for col_name, col_def in new_columns:
-        try:
-            conn.execute(f"ALTER TABLE plants ADD COLUMN {col_name} {col_def}")
-        except sqlite3.OperationalError:
-            pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v19(conn: sqlite3.Connection):
-    """Add the sourcing + cost columns (V1.45). The version bump triggers a
-    reseed that fills the values from the seed JSON."""
-    new_columns = [
-        ("price_low_cad",      "REAL"),
-        ("price_high_cad",     "REAL"),
-        ("availability_class", "TEXT DEFAULT ''"),
-        ("sourcing_notes",     "TEXT DEFAULT ''"),
-    ]
-    for col_name, col_def in new_columns:
-        try:
-            conn.execute(f"ALTER TABLE plants ADD COLUMN {col_name} {col_def}")
-        except sqlite3.OperationalError:
-            pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v31(conn: sqlite3.Connection):
-    """Add the flower colour + form columns (V1.90) used by the 3D viewer to
-    render real-coloured flowers. The version bump triggers a reseed that fills
-    the values from the seed JSON."""
-    new_columns = [
-        ("flower_color", "TEXT DEFAULT ''"),
-        ("flower_form",  "TEXT DEFAULT 'none'"),
-    ]
-    for col_name, col_def in new_columns:
-        try:
-            conn.execute(f"ALTER TABLE plants ADD COLUMN {col_name} {col_def}")
-        except sqlite3.OperationalError:
-            pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v35(conn: sqlite3.Connection):
-    """Add the fruit colour column (V2.0) used by the 3D viewer to render berries
-    on fleshy-fruited plants in their fruit season. The bump triggers a reseed
-    that fills it from the curated seed JSON."""
-    try:
-        conn.execute("ALTER TABLE plants ADD COLUMN fruit_color TEXT DEFAULT ''")
-    except sqlite3.OperationalError:
-        pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v24(conn: sqlite3.Connection):
-    """Add the imagery columns (V1.60) to plants and fauna. The version bump
-    triggers a reseed that fills any values present in the seed JSON; existing
-    installs keep their rows and just gain the (empty) columns here."""
-    for table in ("plants", "fauna"):
-        for col_name in ("image_url", "image_attribution", "image_license"):
-            try:
-                conn.execute(
-                    f"ALTER TABLE {table} ADD COLUMN {col_name} TEXT DEFAULT ''")
-            except sqlite3.OperationalError:
-                pass  # column already present
-    conn.commit()
-
-
-def _migrate_to_v42(conn: sqlite3.Connection):
-    """Province-neutral data model (V2.15, Saskatchewan expansion).
-
-    Renames ``plants.ab_ecoregion`` -> ``plants.ecoregion`` (the ecoregion is
-    not province-specific — P1/P2) and adds a ``native_provinces`` column to
-    ``plants`` and ``fauna`` (comma-separated province codes, e.g. ``"AB,SK"``).
-    All ALTERs are guarded so a fresh install (schema.sql already has the new
-    shape) skips them; the version bump triggers a reseed that fills the new
-    values from the seed JSON. ``native_to_alberta`` / ``ab_native`` are kept as
-    back-compat flags.
-
-    Column resolution handles both entry paths cleanly: on a v41 upgrade the
-    table has only ``ab_ecoregion`` (rename it); on a fresh install the DDL
-    already created ``ecoregion`` and the historical v11 migration re-added a
-    stray empty ``ab_ecoregion`` (drop it)."""
-    cols = {r[1] for r in conn.execute("PRAGMA table_info(plants)").fetchall()}
-    if "ecoregion" not in cols and "ab_ecoregion" in cols:
-        conn.execute("ALTER TABLE plants RENAME COLUMN ab_ecoregion TO ecoregion")
-    elif "ecoregion" in cols and "ab_ecoregion" in cols:
-        try:
-            conn.execute("ALTER TABLE plants DROP COLUMN ab_ecoregion")
-        except sqlite3.OperationalError:
-            pass  # SQLite < 3.35 — harmless; _row_to_dict aliases authoritatively
-    for table in ("plants", "fauna"):
-        try:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN native_provinces TEXT")
-        except sqlite3.OperationalError:
-            pass  # column already present
-    conn.commit()
-
-
 def _migrate_to_v55(conn: sqlite3.Connection):
     """Photo sets with named slots (V2.35, F70).
 
@@ -1298,42 +1126,12 @@ def _migrate_to_v47(conn: sqlite3.Connection):
     conn.commit()
 
 
-def _migrate_to_v46(conn: sqlite3.Connection):
-    """Polyculture provenance (V2.22) — the end of reseed data loss.
-
-    Adds ``polycultures.origin`` ('seed' | 'user') so the reseed can wipe
-    shipped examples without touching communities the user authored in the
-    builder. On an upgraded DB every existing row lands as 'user' (the safe
-    default); the shipped examples are then re-stamped 'seed' **by name**
-    so the reseed that immediately follows this migration replaces them
-    instead of duplicating them. A user community that happens to share an
-    example's name is treated as the example (replaced) — the pre-v46
-    behaviour for every community, now confined to that one collision.
-    """
-    try:
-        conn.execute("ALTER TABLE polycultures "
-                     "ADD COLUMN origin TEXT NOT NULL DEFAULT 'user'")
-    except sqlite3.OperationalError:
-        return  # column already present → fresh install / already migrated
-    from src.db.polycultures import EXAMPLE_POLYCULTURES  # lazy: avoid cycle
-
-    def _names(defs):
-        for d in defs:
-            yield d["name"]
-            yield from _names(d.get("variations", []))
-
-    names = list(_names(EXAMPLE_POLYCULTURES))
-    qmarks = ",".join("?" for _ in names)
-    conn.execute(
-        f"UPDATE polycultures SET origin = 'seed' WHERE name IN ({qmarks})",
-        names)
-    conn.commit()
-
-
-# Vegetation layers and ecological functions used to split the legacy
-# single `role` field on polyculture_members. Mirrored in
-# src/polyculture_panel.py so the UI and the migration use one source of
-# truth; if these lists change, update both places.
+# Vegetation layers and ecological functions that the legacy single `role`
+# field on polyculture_members splits into: when a member has only a role,
+# the builder and the reader derive the two from it (src/db/polycultures.py),
+# and so does a community copied from a database older than v46
+# (src/db/migration_floor.py). Mirrored in src/polyculture_panel.py; if these
+# lists change, update both places.
 _LAYER_VALUES = {"overstory", "understory", "shrub_layer", "groundcover",
                  "herbaceous", "vine", "root"}
 _FUNCTION_VALUES = {"nitrogen_fixer", "soil_builder", "pest_deterrent",
@@ -1356,60 +1154,6 @@ def _role_to_layer_functions(role):
         layer, fn = _LEGACY_ROLE_TO_LAYER_FUNC[role]
         return layer, ([fn] if fn else [])
     return None, []
-
-
-def _migrate_polyculture_member_layer_functions(conn: sqlite3.Connection):
-    """Add `layer` and `functions` columns to polyculture_members and
-    backfill them from the existing `role`. Idempotent: re-running is a
-    no-op once every row has either a layer or a non-empty functions
-    list."""
-    import json as _json
-
-    for col_def in ("layer TEXT", "functions TEXT"):
-        try:
-            conn.execute(f"ALTER TABLE polyculture_members ADD COLUMN {col_def}")
-        except sqlite3.OperationalError:
-            pass  # column already present
-
-    # Backfill only rows that haven't been migrated yet — i.e. layer is
-    # NULL AND functions is NULL/empty. Already-migrated rows are left
-    # alone so user edits aren't clobbered.
-    rows = conn.execute(
-        "SELECT id, role FROM polyculture_members "
-        "WHERE layer IS NULL AND (functions IS NULL OR functions = '' OR functions = '[]')"
-    ).fetchall()
-    for r in rows:
-        layer, functions = _role_to_layer_functions(r["role"])
-        if layer is None and not functions:
-            # Nothing useful to backfill; still write '[]' so the row is
-            # marked as "considered" and we don't keep iterating it.
-            conn.execute(
-                "UPDATE polyculture_members SET functions = '[]' WHERE id = ?",
-                (r["id"],)
-            )
-        else:
-            conn.execute(
-                "UPDATE polyculture_members SET layer = ?, functions = ? WHERE id = ?",
-                (layer, _json.dumps(functions), r["id"])
-            )
-    conn.commit()
-
-
-def _migrate_polyculture_pattern_columns(conn: sqlite3.Connection):
-    """Add the Alexander pattern-language columns (problem/context/forces/
-    solution) to `polycultures` for existing installs (schema v27, F4).
-
-    Idempotent: each ALTER is wrapped so re-running once the column exists is a
-    no-op. No backfill is needed — the v27 version bump triggers a reseed that
-    repopulates the seeded communities (and their authored text) wholesale; the
-    columns just have to exist before that reseed writes into them."""
-    for col_def in ("problem TEXT", "context TEXT",
-                    "forces TEXT", "solution TEXT"):
-        try:
-            conn.execute(f"ALTER TABLE polycultures ADD COLUMN {col_def}")
-        except sqlite3.OperationalError:
-            pass  # column already present
-    conn.commit()
 
 
 def _seed_uses_lookup(conn: sqlite3.Connection) -> None:
@@ -2275,6 +2019,10 @@ def init_db() -> None:
     """
     _ensure_data_dir()
     _migrate_legacy_db()
+    # A database older than v46 is set aside and rebuilt, not migrated; what a
+    # person made in it is copied across at the end (V3.94).
+    from src.db import migration_floor
+    kept = migration_floor.set_aside_if_too_old(_DB_PATH)
     conn = get_connection()
     try:
         # Apply full schema (creates any missing tables)
@@ -2284,38 +2032,6 @@ def init_db() -> None:
 
         current_version = _get_schema_version(conn)
 
-        if current_version < 2:
-            _migrate_to_v2(conn)
-
-        if current_version < 4:
-            _migrate_to_v4(conn)
-
-        if current_version < 5:
-            _migrate_to_v5(conn)
-
-        if current_version < 8:
-            _migrate_to_v8(conn)
-
-        if current_version < 11:
-            _migrate_to_v11(conn)
-
-        if current_version < 18:
-            _migrate_to_v18(conn)
-
-        if current_version < 19:
-            _migrate_to_v19(conn)
-
-        if current_version < 24:
-            _migrate_to_v24(conn)
-
-        if current_version < 31:
-            _migrate_to_v31(conn)
-        if current_version < 35:
-            _migrate_to_v35(conn)
-        if current_version < 42:
-            _migrate_to_v42(conn)
-        if current_version < 46:
-            _migrate_to_v46(conn)
         if current_version < 47:
             _migrate_to_v47(conn)
         if current_version < 48:
@@ -2379,24 +2095,6 @@ def init_db() -> None:
 
         if current_version < 104:
             _migrate_to_v104(conn)
-
-        # Add parent_id to polycultures if missing
-        try:
-            conn.execute("ALTER TABLE polycultures ADD COLUMN parent_id INTEGER REFERENCES polycultures(id) ON DELETE SET NULL")
-            conn.commit()
-        except sqlite3.OperationalError:
-            pass  # column already present
-
-        # Idempotent additive migration — adds layer/functions columns to
-        # polyculture_members and backfills them from the existing role.
-        # (User-created communities are protected from the reseed itself by
-        # the origin='seed' scoping below, schema v46.)
-        _migrate_polyculture_member_layer_functions(conn)
-
-        # Idempotent additive migration — adds the pattern-language columns to
-        # polycultures so the v27 reseed below can write authored problem/
-        # context/forces/solution text into them (F4).
-        _migrate_polyculture_pattern_columns(conn)
 
         count = conn.execute("SELECT COUNT(*) FROM plants").fetchone()[0]
 
@@ -2519,6 +2217,10 @@ def init_db() -> None:
         # Non-critical; polycultures can be created manually — but a broken
         # seed used to ship silently, so leave the evidence in the log.
         _log.exception("seeding example polycultures failed")
+
+    # After the examples, so a copied variation can find its parent by name.
+    if kept:
+        migration_floor.carry_across(kept)
 
     # Any init may have reseeded/migrated the catalogue — drop the cache.
     invalidate_plant_cache()

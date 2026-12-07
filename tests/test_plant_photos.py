@@ -65,7 +65,9 @@ _LEGACY = _legacy_species()
 def _reseed():
     """Force the reseed path exactly as a schema bump does."""
     conn = get_connection()
-    _plants_mod._set_schema_version(conn, 1)
+    # One version back: version 1 would be older than the migration floor
+    # (V3.94) and rebuild the database rather than reseed it.
+    _plants_mod._set_schema_version(conn, _plants_mod._SCHEMA_VERSION - 1)
     conn.commit()
     conn.close()
     _plants_mod._plant_cache = None

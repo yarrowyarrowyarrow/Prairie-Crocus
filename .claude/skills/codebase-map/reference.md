@@ -44,6 +44,7 @@ added; trust the source over this list).
 | Module | One line |
 |---|---|
 | `src/db/plants.py` | SQLite database access layer for the plant catalogue |
+| `src/db/migration_floor.py` | A database too old to migrate is rebuilt (V3.94) |
 | `src/db/seed_data.py` | Plant catalogue seeding for Prairie Crocus |
 | `src/db/polycultures.py` | (no module docstring) |
 | `src/db/fauna.py` | Query API for the fauna registry and plant ↔ fauna junction |

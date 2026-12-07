@@ -385,6 +385,13 @@ plus the derived caches (`climate_cache`, `wind_cache`,
 **only where `origin='seed'`** (schema v46) — user-authored communities
 are never touched by the reseed.
 
+**A database older than v46 is rebuilt, not migrated (V3.94).** `init_db` renames
+it `permadesign.db.before-v46` (kept, never deleted), builds a new one, then copies
+across the communities and plant mixes the person made in it, plants matched by
+scientific name, then common name (`src/db/migration_floor.py`). A community is
+theirs when its name is not one the app ships, the rule v46 itself used. Nothing
+else a person makes existed before v46.
+
 > FK constraints are ON at runtime but disabled during the bulk reseed
 > (Python 3.14 enforces FKs at statement time, not commit time).
 

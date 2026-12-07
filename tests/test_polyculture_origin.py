@@ -12,8 +12,9 @@ release. These tests pin the fix:
     (and their members) survive, without duplicating the examples,
   * user members are re-pointed at the reseeded plant rows by name
     (plant ids shift on every reseed — AUTOINCREMENT is never reset),
-  * the v45→v46 upgrade path itself (column added, examples re-stamped by
-    name, no duplicates after the first v46 reseed).
+  * (a v45 database is older than the migration floor since V3.94: it is
+    rebuilt, its communities copied across, in
+    ``tests/test_migration_floor.py``).
 """
 
 import os
@@ -130,56 +131,6 @@ class TestUserPolyculturesSurviveReseed(unittest.TestCase):
         finally:
             conn.close()
             polycultures.delete_polyculture(row["id"])
-
-    def test_v45_to_v46_upgrade_restamps_examples_without_duplicates(self):
-        # Simulate a pre-v46 DB: drop the origin column (SQLite ≥3.35) and
-        # rewind the version, then run the real upgrade path.
-        conn = get_connection()
-        try:
-            names_before = {r[0] for r in conn.execute(
-                "SELECT name FROM polycultures WHERE origin='seed'")}
-            conn.execute("ALTER TABLE polycultures DROP COLUMN origin")
-            conn.execute("UPDATE _schema_version SET version = 45")
-            conn.commit()
-        finally:
-            conn.close()
-
-        # Insert a "legacy" user community directly (no origin column now).
-        conn = get_connection()
-        try:
-            cur = conn.execute(
-                "INSERT INTO polycultures (name, description) "
-                "VALUES ('Legacy User Guild', 'pre-v46 row')")
-            legacy_id = cur.lastrowid
-            conn.commit()
-        finally:
-            conn.close()
-
-        init_db()   # runs _migrate_to_v46 + the v46 reseed
-
-        conn = get_connection()
-        try:
-            # Legacy user row survived and was classified 'user'.
-            row = conn.execute(
-                "SELECT origin FROM polycultures WHERE name=?",
-                ("Legacy User Guild",)).fetchone()
-            self.assertIsNotNone(row, "legacy user community lost on upgrade")
-            self.assertEqual(row["origin"], "user")
-            # Examples present exactly once each (re-stamped, wiped, re-seeded).
-            dupes = conn.execute(
-                "SELECT name, COUNT(*) c FROM polycultures "
-                "GROUP BY name HAVING c > 1").fetchall()
-            self.assertFalse([tuple(d) for d in dupes],
-                             "upgrade must not duplicate shipped examples")
-            names_after = {r[0] for r in conn.execute(
-                "SELECT name FROM polycultures WHERE origin='seed'")}
-            self.assertEqual(names_before, names_after)
-            legacy = conn.execute(
-                "SELECT id FROM polycultures WHERE name='Legacy User Guild'"
-            ).fetchone()
-        finally:
-            conn.close()
-        polycultures.delete_polyculture(legacy["id"])
 
 
 if __name__ == "__main__":
