@@ -32,7 +32,6 @@ import html
 import json
 import os
 import re
-import shutil
 import socket
 import subprocess
 import sys
@@ -51,47 +50,10 @@ _HTML = os.path.join(_ROOT, "html")
 ASPECT_TOLERANCE = 0.30
 
 
-def _find_chromium():
-    """A Chromium/Chrome binary, or None. Honours CHROME, then the Playwright
-    browser dir this project already relies on, then PATH."""
-    env = os.environ.get("CHROME")
-    if env and os.path.isfile(env):
-        return env
-    pw = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
-    if os.path.isdir(pw):
-        for entry in sorted(os.listdir(pw)):
-            # Playwright's folder was chrome-linux and is chrome-linux64 now
-            # (V3.37): the old name alone skipped every gate in a session.
-            for folder in ("chrome-linux", "chrome-linux64"):
-                cand = os.path.join(pw, entry, folder, "chrome")
-                if os.path.isfile(cand):
-                    return cand
-    for name in ("chromium", "chromium-browser", "google-chrome", "chrome"):
-        found = shutil.which(name)
-        if found:
-            return found
-    # Where Windows and macOS install them, which is not on PATH (V3.90): on
-    # the owner's PC 121 tests skipped for want of a browser that was there.
-    # Edge is Chromium and comes with Windows 10 and 11.
-    for cand in _installed_browsers():
-        if os.path.isfile(cand):
-            return cand
-    return None
-
-
-def _installed_browsers():
-    if os.name == "nt":
-        roots = [os.environ.get(v) for v in
-                 ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
-        roots = [r for r in roots if r]
-        for rel in (r"Google\Chrome\Application\chrome.exe",
-                    r"Chromium\Application\chrome.exe",
-                    r"Microsoft\Edge\Application\msedge.exe"):
-            for root in roots:
-                yield os.path.join(root, rel)
-    elif sys.platform == "darwin":
-        yield "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-        yield "/Applications/Chromium.app/Contents/MacOS/Chromium"
+# A Chromium/Chrome binary, or None: the one finder, the yard renderer's
+# (V3.90; this module had a copy of its own, and only one learned where Windows
+# keeps its browsers, so four gates still skipped on the owner's PC).
+from scripts.render_yard import find_chromium as _find_chromium  # noqa: E402,F401
 
 
 def viewer_errors(dom):

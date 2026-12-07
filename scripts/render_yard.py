@@ -65,13 +65,19 @@ _OWN_PAGES = ("/yard_probe.html", "/probe_watch.js")
 
 def find_chromium():
     """A Chromium or Chrome binary, or ``None``: ``CHROME``, then Playwright's
-    browser folder, then PATH (as ``tests/test_scene3d_render.py`` looks)."""
+    browser folder, then PATH, then where Windows and macOS install them.
+
+    The one finder: every render gate in ``tests/`` asks it, through
+    ``tests/test_scene3d_render._find_chromium`` (V3.90; there had been two
+    copies, and the Windows places reached only one)."""
     env = os.environ.get("CHROME")
     if env and os.path.isfile(env):
         return env
     pw = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
     if os.path.isdir(pw):
         for entry in sorted(os.listdir(pw)):
+            # Playwright's folder was chrome-linux and is chrome-linux64 now
+            # (V3.37): the old name alone skipped every gate in a session.
             for folder in ("chrome-linux", "chrome-linux64"):
                 cand = os.path.join(pw, entry, folder, "chrome")
                 if os.path.isfile(cand):
@@ -80,7 +86,29 @@ def find_chromium():
         found = shutil.which(name)
         if found:
             return found
+    # Where Windows and macOS install them, which is not on PATH (V3.90): on
+    # the owner's PC 121 tests skipped for want of a browser that was there.
+    # Edge is Chromium and comes with Windows 10 and 11.
+    for cand in installed_browsers():
+        if os.path.isfile(cand):
+            return cand
     return None
+
+
+def installed_browsers():
+    """Where Chrome, Chromium and Edge install themselves, Chrome first."""
+    if os.name == "nt":
+        roots = [os.environ.get(v) for v in
+                 ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+        roots = [r for r in roots if r]
+        for rel in (r"Google\Chrome\Application\chrome.exe",
+                    r"Chromium\Application\chrome.exe",
+                    r"Microsoft\Edge\Application\msedge.exe"):
+            for root in roots:
+                yield os.path.join(root, rel)
+    elif sys.platform == "darwin":
+        yield "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        yield "/Applications/Chromium.app/Contents/MacOS/Chromium"
 
 
 class _Handler(SimpleHTTPRequestHandler):

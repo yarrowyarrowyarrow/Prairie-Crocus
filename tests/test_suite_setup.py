@@ -121,18 +121,27 @@ class FontsForQtOnWindows(unittest.TestCase):
 class BrowsersWhereWindowsInstallsThem(unittest.TestCase):
 
     def test_chrome_then_edge(self):
-        from tests import test_scene3d_render as render
+        from scripts import render_yard as render
         places = {"PROGRAMFILES": "PF", "PROGRAMFILES(X86)": "PF86",
                   "LOCALAPPDATA": "LAD"}
         with mock.patch.object(render.os, "name", "nt"), \
                 mock.patch.dict(os.environ, places):
-            found = list(render._installed_browsers())
+            found = list(render.installed_browsers())
         chrome = [i for i, p in enumerate(found) if p.endswith("chrome.exe")]
         edge = [i for i, p in enumerate(found) if p.endswith("msedge.exe")]
         self.assertTrue(chrome and edge, found)
         self.assertLess(max(chrome), min(edge))
         self.assertTrue(any(p.startswith("PF86") and p.endswith("msedge.exe")
                             for p in found), found)
+
+    def test_one_finder_for_every_gate(self):
+        """The yard and structure gates asked a copy of their own, which never
+        learned these places: four tests skipped on the owner's PC after the
+        rest had found Edge."""
+        from scripts import render_yard
+        from tests import test_scene3d_render
+        self.assertIs(test_scene3d_render._find_chromium,
+                      render_yard.find_chromium)
 
 
 if __name__ == "__main__":
