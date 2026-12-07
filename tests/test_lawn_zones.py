@@ -13,8 +13,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.lawn_zones import (  # noqa: E402
-    ZONE_TYPES, LABEL_TO_KEY, is_zone_label, zone_key_for,
-    conversion_summary, format_conversion_summary,
+    ZONE_TYPES, conversion_summary,
     LAWN_HABITAT_SCORE, lawn_counterfactual, format_lawn_counterfactual,
 )
 
@@ -37,24 +36,7 @@ class TestZoneCatalogue(unittest.TestCase):
             {"lawn_remaining", "restoration_year_1", "restoration_year_3",
              "established_native", "existing_remnant"})
 
-    def test_label_roundtrip(self):
-        for key, spec in ZONE_TYPES.items():
-            self.assertTrue(is_zone_label(spec["label"]))
-            self.assertEqual(zone_key_for(spec["label"]), key)
-
-    def test_non_zone_label(self):
-        self.assertFalse(is_zone_label("Garden Bed"))
-        self.assertIsNone(zone_key_for("Patio / Deck"))
-
-
 class TestConversionSummary(unittest.TestCase):
-    def test_empty(self):
-        s = conversion_summary([])
-        self.assertEqual(s["converted_m2"], 0.0)
-        self.assertEqual(s["lawn_remaining_m2"], 0.0)
-        self.assertEqual(s["pct_converted"], 0.0)
-        self.assertEqual(format_conversion_summary(s), "")
-
     def test_tally_and_percentages(self):
         feats = [
             _shape("lawn_remaining", 100.0),
@@ -80,14 +62,6 @@ class TestConversionSummary(unittest.TestCase):
         s = conversion_summary(feats)
         self.assertEqual(s["converted_m2"], 25.0)
         self.assertEqual(s["total_zone_m2"], 25.0)
-
-    def test_format_nonempty(self):
-        s = conversion_summary([_shape("lawn_remaining", 100.0),
-                                _shape("established_native", 100.0)])
-        text = format_conversion_summary(s)
-        self.assertIn("Converted", text)
-        self.assertIn("50%", text)
-
 
 class TestLawnCounterfactual(unittest.TestCase):
     """F10 — the Tallamy lawn-equivalent contrast."""

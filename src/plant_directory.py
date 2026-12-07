@@ -22,7 +22,6 @@ This module is the Qt-free half:
     parameter.
   * :func:`search` — criteria in, species out.
   * :func:`species_entry` — one species page as a plain dict.
-  * :func:`in_bloom_now` — what is flowering this week, for the start screen.
 
 **Nothing here is new knowledge.** Every field it surfaces already existed;
 what did not exist was a room to read them in. Where a fact is uncertain it is
@@ -36,14 +35,9 @@ No ethnobotanical content is added and no field is relabelled to imply any.
 
 from __future__ import annotations
 
-import datetime
 from typing import Callable, Optional
 
 from src.nativity import SOURCE_FIELD
-# Re-exported: the start-screen pair moved out in V2.80 when this
-# file hit its line ceiling. Callers import them from here.
-from src.plant_directory_bloom import (  # noqa: F401
-    bloom_line, in_bloom_now)
 
 # ── The filter vocabulary ────────────────────────────────────────────────────
 #

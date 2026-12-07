@@ -514,19 +514,3 @@ def build_reference_project(ecoregion: Optional[str], *,
     }
 
 
-def build_reference_scene(ecoregion: Optional[str], *,
-                          center_lat: float = 51.05,
-                          center_lng: float = -114.07,
-                          size_m: float = SIZE_M,
-                          resolve_genus: Optional[Callable] = None,
-                          resolve_names: Optional[Callable] = None,
-                          get_plant: Optional[Callable] = None) -> dict:
-    """Convenience: build the reference project and run it through
-    ``scene_contract.build_scene`` at maturity (year 12) so the viewer sees the
-    community grown in. Returns the Scene JSON."""
-    from src.scene_contract import build_scene
-    project = build_reference_project(
-        ecoregion, center_lat=center_lat, center_lng=center_lng,
-        size_m=size_m, resolve_genus=resolve_genus,
-        resolve_names=resolve_names)
-    return build_scene(project, year=12, get_plant=get_plant)

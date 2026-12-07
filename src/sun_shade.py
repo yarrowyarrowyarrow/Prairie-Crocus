@@ -117,12 +117,6 @@ def daylight_window(lat, lng, d: date) -> tuple[int, int]:
     return lo, hi
 
 
-def clamp_to_window(minutes: int, window: tuple[int, int]) -> int:
-    """Keep a clock reading inside its date's daylight."""
-    lo, hi = window
-    return max(lo, min(hi, int(minutes)))
-
-
 def clock(minutes: int) -> str:
     """``HH:MM`` for minutes since midnight."""
     m = max(0, int(minutes))

@@ -2965,37 +2965,6 @@ def _month_filter(plants: list[dict], column: str, months) -> list[dict]:
             if wanted & set(parse_month_range(p.get(column) or ""))]
 
 
-def get_companions(plant_id: int) -> dict[str, list[dict]]:
-    """
-    Return {'friends': [...plant dicts...], 'enemies': [...plant dicts...]}
-    for the given plant_id.  Companion relationships are bidirectional.
-    """
-    conn = get_connection()
-    try:
-        def _fetch(table: str) -> list[dict]:
-            rows = conn.execute(
-                f"""SELECT p.* FROM plants p
-                    JOIN {table} c ON (
-                        (c.plant_id_a = ? AND c.plant_id_b = p.id) OR
-                        (c.plant_id_b = ? AND c.plant_id_a = p.id)
-                    )
-                    ORDER BY p.common_name""",
-                (plant_id, plant_id)
-            ).fetchall()
-            result = [_row_to_dict(r) for r in rows]
-            _attach_permaculture_uses(result)
-            _attach_ecoregions(result, conn)
-            _attach_photos(result)
-            return result
-
-        return {
-            "friends": _fetch("companion_friends"),
-            "enemies": _fetch("companion_enemies"),
-        }
-    finally:
-        conn.close()
-
-
 # ── plant_uses junction helpers (schema v13) ──────────────────────────────────
 
 def get_plant_uses(plant_id: int) -> list[str]:

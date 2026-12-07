@@ -257,17 +257,6 @@ class SpeciesPage(QWidget):
         if not same:
             self._scroll.verticalScrollBar().setValue(0)
 
-    def set_placement(self, *, placed: Optional[int] = None,
-                      in_mix: Optional[bool] = None):
-        """How many are in the design, and whether it is in the mix, changed
-        while the page was open."""
-        if placed is not None:
-            self._placed = int(placed)
-        if in_mix is not None:
-            self._in_mix = bool(in_mix)
-        if self._entry:
-            self._render_head()
-
     def refresh_photo(self, plant_id: int):
         """A photo finished downloading: redraw if it is this plant's."""
         if self._entry and int(plant_id) == self.shown_id():

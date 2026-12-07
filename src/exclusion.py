@@ -278,10 +278,3 @@ def is_clear(lat: float, lng: float, circles,
     return True
 
 
-def filter_clear(positions, circles, extra_margin_m: float = 0.0):
-    """Keep only the positions that clear every keep-out circle. Accepts and
-    returns ``(lat, lng)`` tuples."""
-    if not circles:
-        return list(positions)
-    return [p for p in positions
-            if is_clear(p[0], p[1], circles, extra_margin_m)]

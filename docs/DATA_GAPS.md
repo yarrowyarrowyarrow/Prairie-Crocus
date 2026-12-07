@@ -383,8 +383,8 @@ allowlist mode is ever wanted.
   query plants that share its `hardiness_zone` / `sun_requirement` but bring a
   *complementary* `root_strategy` and vegetation layer (`plant_type`) to suggest
   a vertical stack — saved as a new **plant community**. This is woven into the
-  *existing* plant-community system (`src/db/polycultures.py`,
-  `get_companions`, the builder UI in `src/polyculture_panel.py`), not a
+  *existing* plant-community system (`src/db/polycultures.py`, the builder UI
+  in `src/polyculture_panel.py`), not a
   separate concept — it drops results into the same communities the app already
   uses. Expose via the scripting API + a "Build a community around this plant"
   GUI action.

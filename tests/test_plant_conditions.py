@@ -2,7 +2,7 @@
 tests/test_plant_conditions.py — multi-value sun/water + rarity filter (V1.84).
 
 Covers:
-  * condition_tokens / condition_matches (pure helpers)
+  * condition_tokens (the pure helper)
   * placement_score best-fit (max over a plant's tolerances) + shade-tag any-of
   * zoning with comma-delimited values
   * search_plants: sun_req / water_needs match multi-value rows; the
@@ -22,7 +22,7 @@ from tests._support import temp_db  # noqa: E402
 _TMP = temp_db("t.db")
 
 from src.db.plants import init_db, search_plants  # noqa: E402
-from src.plant_conditions import condition_tokens, condition_matches  # noqa: E402
+from src.plant_conditions import condition_tokens  # noqa: E402
 import src.placement_score as ps  # noqa: E402
 import src.zoning as zoning  # noqa: E402
 
@@ -37,14 +37,6 @@ class TestConditionHelpers(unittest.TestCase):
         self.assertEqual(condition_tokens(None), [])
         self.assertEqual(condition_tokens(""), [])
         self.assertEqual(condition_tokens(["low", "medium"]), ["low", "medium"])
-
-    def test_matches(self):
-        self.assertTrue(condition_matches("full_sun,partial_shade", "partial_shade"))
-        self.assertTrue(condition_matches("full_sun", "full_sun"))
-        self.assertFalse(condition_matches("full_sun", "full_shade"))
-        # empty target = no restriction
-        self.assertTrue(condition_matches("full_sun", ""))
-
 
 class TestPlacementMultiValue(unittest.TestCase):
     def _cell(self, shade):

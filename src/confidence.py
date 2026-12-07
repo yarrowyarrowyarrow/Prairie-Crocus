@@ -250,11 +250,6 @@ def mark(value: Optional[str]) -> Mark:
     return MARKS.get((value or "").strip().lower(), UNRECORDED)
 
 
-def is_inferred(value: Optional[str]) -> bool:
-    """True when nobody checked this particular value (F28's whole question)."""
-    return mark(value).inferred
-
-
 def annotate(text: str, value: Optional[str], *, symbol: bool = True) -> str:
     """``text`` with its provenance appended, or unchanged when it is checked.
 

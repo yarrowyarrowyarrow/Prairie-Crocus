@@ -18,8 +18,7 @@ for:
     the Yard palette's kinds (src/yard_kinds.py, V3.72) and the tally here, so the drawer and
     the readout never drift;
   * ``conversion_summary`` — tallies m² per zone from the project features and
-    derives "lawn remaining", "converted so far" and a stage-by-stage breakdown;
-  * ``format_conversion_summary`` — a compact human-readable readout.
+    derives "lawn remaining", "converted so far" and a stage-by-stage breakdown.
 
 Zone keys match the brainstorm enum: lawn_remaining, restoration_year_1,
 restoration_year_3, established_native, existing_remnant.
@@ -65,11 +64,6 @@ ZONE_TYPES: "OrderedDict[str, dict]" = OrderedDict([
 
 # Reverse lookup: stored shape_type label → zone key.
 LABEL_TO_KEY = {spec["label"]: key for key, spec in ZONE_TYPES.items()}
-
-
-def is_zone_label(shape_type: str) -> bool:
-    """True if a drawn shape's ``shape_type`` is one of the conversion zones."""
-    return shape_type in LABEL_TO_KEY
 
 
 def zone_key_for(shape_type: str) -> str | None:
@@ -194,25 +188,3 @@ def _area_str(m2: float) -> str:
     return f"{m2:,.0f} m²" if m2 < 10000 else f"{m2 / 10000:.2f} ha"
 
 
-def format_conversion_summary(summary: dict) -> str:
-    """Compact multi-line readout, or '' when nothing is drawn."""
-    if not summary or summary.get("total_zone_m2", 0) <= 0:
-        return ""
-    by = summary["by_zone"]
-    if summary.get("converted_m2", 0) > 0:
-        lines = [
-            f"Converted: {_area_str(summary['converted_m2'])} "
-            f"({summary['pct_converted']:.0f}% of lawn+restoration); "
-            f"lawn left: {_area_str(summary['lawn_remaining_m2'])}."
-        ]
-    else:
-        lines = [f"Lawn to clear for planting: "
-                 f"{_area_str(summary['lawn_remaining_m2'])}."]
-    # Stage-by-stage breakdown, only the zones actually present.
-    parts = []
-    for key, spec in ZONE_TYPES.items():
-        if by.get(key, 0) > 0:
-            parts.append(f"{spec['label']}: {_area_str(by[key])}")
-    if parts:
-        lines.append(" · ".join(parts))
-    return "\n".join(lines)

@@ -23,7 +23,7 @@ _TMP_DIR = temp_db()
 
 from src.reference_ecosystem import (  # noqa: E402
     community_keys, reference_community, resolve_reference_community,
-    build_reference_project, build_reference_scene,
+    build_reference_project,
 )
 from src.project_store import plant_record_from_feature  # noqa: E402
 
@@ -106,7 +106,9 @@ class TestReferenceIntegration(unittest.TestCase):
                                f"{key} resolved no species from the seed data")
 
     def test_build_scene_is_walkable(self):
-        scene = build_reference_scene("boreal_mixedwood", size_m=22)
+        from src.scene_contract import build_scene
+        scene = build_scene(build_reference_project("boreal_mixedwood",
+                                                    size_m=22), year=12)
         self.assertIn("plants", scene)
         self.assertTrue(scene["plants"], "reference scene should place plants")
         # canopy trees should be taller than the forb layer

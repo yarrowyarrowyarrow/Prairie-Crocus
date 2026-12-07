@@ -66,9 +66,9 @@ class TestAbsentIsNotEstimated(unittest.TestCase):
     def test_checked_values_are_not_inferred(self):
         for key in ("measured", "flora", "photo", "checked", "name",
                     "epithet", "documented"):
-            self.assertFalse(C.is_inferred(key), key)
+            self.assertFalse(C.mark(key).inferred, key)
         for key in ("estimated", "derived", "recorded"):
-            self.assertTrue(C.is_inferred(key), key)
+            self.assertTrue(C.mark(key).inferred, key)
 
     def test_annotate_marks_only_what_needs_marking(self):
         """Marking everything trains the eye to skip the mark."""

@@ -84,15 +84,6 @@ def _load_features() -> list[dict]:
     return features
 
 
-def _point_in_ring(lat: float, lng: float, ring: list[list[float]]) -> bool:
-    """Back-compat shim — the implementation now lives in ``src.geometry``
-    (extracted in V1.48 so the design generator can reuse it for boundary
-    clipping). Kept here so existing imports of ``ecoregion._point_in_ring``
-    keep working."""
-    from src.geometry import point_in_ring
-    return point_in_ring(lat, lng, ring)
-
-
 def _point_in_polygon(lat: float, lng: float, polygon: list[list[list[float]]]) -> bool:
     """Back-compat shim for ``src.geometry.point_in_polygon`` (see above)."""
     from src.geometry import point_in_polygon

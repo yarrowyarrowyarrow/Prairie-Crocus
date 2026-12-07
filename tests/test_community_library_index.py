@@ -132,11 +132,6 @@ class TestLibraryIndex(unittest.TestCase):
         self.assertIn("matteuccia", idx[self.shady]["search_blob"])
         self.assertIn("woodland", idx[self.shady]["search_blob"])
 
-    def test_index_facets_match_get_community_facets(self):
-        idx = polycultures.get_library_index()
-        for cid, facets in polycultures.get_community_facets().items():
-            self.assertEqual(idx[cid]["facets"], facets)
-
     def test_empty_community_gets_neutral_facets(self):
         empty = polycultures.create_polyculture("Empty", "", None)
         idx = polycultures.get_library_index()

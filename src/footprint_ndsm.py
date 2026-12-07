@@ -188,10 +188,6 @@ class NdsmExtractor:
             out.append((ring_ll, height_m))
         return out
 
-    def extract_footprints(self, tiff_path: str) -> list:
-        return [ring for ring, _h in self.extract_with_heights(tiff_path)]
-
-
 def read_ndsm_geotiff(tiff_path: str):
     """Read an nDSM GeoTIFF → ``(ndsm_array, geotransform, to_lnglat)``.
 

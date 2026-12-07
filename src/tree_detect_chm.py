@@ -41,7 +41,7 @@ never as "no trees".
 
 Public API:
   * ``detect_treetops(chm, gt, to_lnglat, *, min_height_m, …) -> list``  (pure)
-  * ``detect_trees_chm(bbox, *, min_height_m, _reader=…) -> dict | None``
+  * ``detect_trees_chm_why(bbox, *, min_height_m, _reader=…) -> (dict | None, str)``
   * ``import_chm_result(res, project_dict, *, boundary, margin_m, area_note)``
 """
 
@@ -274,26 +274,11 @@ def _pixel_size_from(gt: tuple, to_lnglat: Callable) -> float:
     return d if d > 1e-6 else 1.0
 
 
-def detect_trees_chm(bbox: dict, *, min_height_m: float = _MIN_TREE_HEIGHT_M,
-                     _reader: Optional[Callable] = None) -> Optional[dict]:
-    """Detect trees over ``bbox`` from the canopy-height map. ``_reader(bbox) ->
-    (chm_array, gt, to_lnglat) | None | reason`` is injectable (real: the Meta
-    map through ``canopy_tiff``; tests: synthetic). Returns ``None`` when no
-    height data could be read (caller falls back / reports honestly);
-    otherwise::
-
-        {"trees": [...], "m_per_px": float, "source": "canopy-height",
-         "mae_m": 2.8, "min_height_m": float}
-    """
-    return detect_trees_chm_why(bbox, min_height_m=min_height_m,
-                                _reader=_reader)[0]
-
-
 def detect_trees_chm_why(bbox: dict, *,
                          min_height_m: float = _MIN_TREE_HEIGHT_M,
                          _reader: Optional[Callable] = None) -> tuple:
-    """``(result, reason)``: :func:`detect_trees_chm`'s result, and when it is
-    ``None`` why (a ``canopy_tiff`` reason), which the scan says (V3.81: it had
+    """``(result, reason)``: the detected trees (``None`` when there are
+    none to give), and when it is ``None`` why (a ``canopy_tiff`` reason), which the scan says (V3.81: it had
     said "couldn't reach" whatever happened)."""
     reader = _reader or _default_reader
     res = reader(bbox)

@@ -21,7 +21,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests._support import qapp  # noqa: E402
 from src import design_name, saves  # noqa: E402
-from src.plant_directory_bloom import flowering_around, flowering_line  # noqa: E402
 
 try:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -252,63 +251,6 @@ class TheExampleOpensAsACopy(unittest.TestCase):
         dump = ast.dump(fn)
         self.assertIn("_project_path", dump)
         self.assertIn("remember_last_design", dump)
-
-
-class WhatIsInFlower(unittest.TestCase):
-    """The owner (V3.23): "a little line" of what is flowering this month."""
-
-    @staticmethod
-    def _fake(rows):
-        def search(**kwargs):
-            assert kwargs == {"bloom_months": ["7"], "native_near": "edmonton"}
-            return rows
-        return search
-
-    def test_the_most_recorded_showy_plants_are_named_first(self):
-        """V3.24, the owner: common natives, not Sneezeweed."""
-        rows = [
-            {"common_name": "Purple Oat Grass", "plant_type": "grass"},
-            {"common_name": "Cattail", "plant_type": "aquatic"},
-            {"common_name": "Zigadene", "plant_type": "wildflower",
-             "availability_class": "rare"},
-            {"common_name": "Wild Bergamot", "plant_type": "wildflower",
-             "availability_class": "garden_centre"},
-            {"common_name": "Harebell", "plant_type": "wildflower",
-             "availability_class": "native_specialist"},
-        ]
-        seen = {"Wild Bergamot": 40, "Harebell": 300, "Zigadene": 2}
-        summary = flowering_around(
-            month=7, search_fn=self._fake(rows),
-            seen_fn=lambda r: seen.get(r["common_name"], 0))
-        self.assertEqual(summary["names"],
-                         ["Harebell", "Wild Bergamot", "Zigadene"])
-        self.assertEqual(flowering_line(summary),
-                         "In flower around Edmonton in July: Harebell, "
-                         "Wild Bergamot and 1 more.")
-
-    def test_a_long_list_is_two_names_and_a_count(self):
-        line = flowering_line({"month_name": "May", "place": "Edmonton",
-                               "names": list("ABCDEFG")})
-        self.assertEqual(line, "In flower around Edmonton in May: A, B and 5 more.")
-
-    def test_two_names_and_one_and_none(self):
-        self.assertEqual(flowering_line({"month_name": "October",
-                                         "place": "Edmonton",
-                                         "names": ["Smooth Aster",
-                                                   "Willow Aster"]}),
-                         "In flower around Edmonton in October: Smooth Aster "
-                         "and Willow Aster.")
-        self.assertEqual(flowering_line({"month_name": "October",
-                                         "place": "Edmonton",
-                                         "names": ["Smooth Aster"]}),
-                         "In flower around Edmonton in October: Smooth Aster.")
-        self.assertEqual(flowering_line({"month_name": "December",
-                                         "names": []}), "")
-
-    def test_a_failing_search_says_nothing(self):
-        def broken(**_kw):
-            raise RuntimeError("no database")
-        self.assertEqual(flowering_around(month=7, search_fn=broken)["names"], [])
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")

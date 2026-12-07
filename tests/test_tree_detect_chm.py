@@ -199,7 +199,7 @@ class TestDetectTreesChm(unittest.TestCase):
         lng_e, lat_n = to_ll(80, 0)
         bbox = {"west": lng_w - 0.001, "south": lat_s - 0.001,
                 "east": lng_e + 0.001, "north": lat_n + 0.001}
-        res = chm.detect_trees_chm(bbox, _reader=self._reader())
+        res, _why = chm.detect_trees_chm_why(bbox, _reader=self._reader())
         self.assertIsNotNone(res)
         self.assertEqual(res["source"], "canopy-height")
         self.assertEqual(len(res["trees"]), 2)
@@ -209,12 +209,12 @@ class TestDetectTreesChm(unittest.TestCase):
             self.assertGreaterEqual(t["height_m"], 3.0)
 
     def test_reader_none_returns_none(self):
-        self.assertIsNone(chm.detect_trees_chm(
+        self.assertIsNone(chm.detect_trees_chm_why(
             {"west": -113.4, "south": 53.4, "east": -113.2, "north": 53.6},
-            _reader=lambda b: None))
+            _reader=lambda b: None)[0])
 
     def test_import_adds_and_messages(self):
-        res = chm.detect_trees_chm(
+        res, _why = chm.detect_trees_chm_why(
             self._bbox(), _reader=self._reader())
         project = {"features": []}
         out = chm.import_chm_result(res, project)

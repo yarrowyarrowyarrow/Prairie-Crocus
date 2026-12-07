@@ -165,41 +165,6 @@ def english_name(animal: dict) -> str:
     return name
 
 
-def example_animal(animals: list, familiar: tuple = (), records=None) -> str:
-    """The one animal the item names (§5.2): from the pack's familiar list
-    when it has one (O4), else a bird that eats the seed or fruit, else a
-    butterfly or moth, else a bumble bee; most of the design's plants first.
-
-    ``records`` (``fauna_fit.Records``, V3.37) names only an animal recorded
-    near the yard, and in each tier puts first the familiar ones, recorded
-    there at least as often as the middle of their group (F249, until the
-    owner's list), so a moth one person noted never outranks the Mourning
-    Cloak."""
-    named = [a for a in animals if a["food"] and english_name(a)]
-    if records is not None:
-        def sci(a):
-            return a.get("scientific_name") or ""
-        from src.fauna_fit import HERE                       # noqa: PLC0415
-        named = [a for a in named if records.band(sci(a)) == HERE]
-        named.sort(key=lambda a: not records.familiar(sci(a)))
-    if familiar:
-        known = [a for a in named if english_name(a) in familiar]
-        if known:
-            return english_name(known[0])
-
-    def eats_fruit(a):
-        return any(k in ("fruit_food", "seed_food")
-                   for ks in a["plants"].values() for k in ks)
-    for test in (lambda a: a["taxon"] == "bird" and eats_fruit(a),
-                 lambda a: a["taxon"] == "lepidoptera",
-                 lambda a: (a.get("scientific_name") or "").startswith(
-                     "Bombus")):
-        pick = [a for a in named if test(a)]
-        if pick:                     # animals_fed sorts most plants first
-            return english_name(pick[0])
-    return ""
-
-
 def item_food(d: Design) -> Item:
     """A few animals by name (``through_the_year.named_animals``: recorded
     eating these plants and, inside a pack, recorded near the yard), the one

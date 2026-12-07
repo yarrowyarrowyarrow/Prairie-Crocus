@@ -14,8 +14,8 @@ garden is a hole somebody digs, near a house, under rules the app can only
 quote (P11: the site knows things the screen does not), so the person adds it
 with one click when they agree.
 
-* :func:`discharge_point`: where the water lands, the end of a splash block
-  :data:`DISCHARGE_M` out from the wall the downspout is on.
+* Where the water lands: the end of a splash block :data:`DISCHARGE_M` out
+  from the wall the downspout is on.
 * :func:`roof_share_m2`: the roof it drains, the building's outline shared
   among the downspouts on it.
 * :func:`trace`: the water's path over the ground, steepest way down on the
@@ -215,20 +215,6 @@ def lead_of(props: dict) -> float:
     except (TypeError, ValueError):
         return DISCHARGE_M
     return max(LEAD_RANGE_M[0], min(LEAD_RANGE_M[1], got))
-
-
-def discharge_point(lat: float, lng: float, props: dict) -> tuple:
-    """Where the water lands with nothing in the way: :func:`lead_of` out
-    along the downspout's ``facing_deg`` (set when it was put on a wall),
-    else where it stands. :func:`landing` stops it short of what is in the
-    way."""
-    facing = props.get("facing_deg")
-    if facing is None:
-        return lat, lng
-    to_xy, to_ll = _xy(lat, lng)
-    b = math.radians(float(facing))
-    d = lead_of(props)
-    return to_ll(d * math.sin(b), d * math.cos(b))
 
 
 def _blocking_rings(features) -> list:

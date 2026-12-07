@@ -74,15 +74,6 @@ EAST_SLOPE = grid(lambda e, n: 100.0 - 0.02 * e - 0.005 * n)
 
 
 class TheDownspout(unittest.TestCase):
-    def test_its_water_lands_two_metres_out(self):
-        lat, lng = R.discharge_point(*pt(10.2, 12), {"facing_deg": 90})
-        self.assertAlmostEqual((lng - LNG0) * KX, 12.2, delta=0.01)
-        self.assertAlmostEqual((lat - LAT0) * 111320, 12.0, delta=0.01)
-        self.assertEqual(R.DISCHARGE_M, 2.0)
-
-    def test_off_a_wall_it_lands_where_it_stands(self):
-        self.assertEqual(R.discharge_point(1.0, 2.0, {}), (1.0, 2.0))
-
     def test_the_roof_is_shared_among_the_downspouts_on_it(self):
         one = [HOUSE, downspout(10.2, 12, 90)]
         self.assertAlmostEqual(R.roof_share_m2(*pt(10.2, 12), one), 64.0,

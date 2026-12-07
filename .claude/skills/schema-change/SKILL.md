@@ -280,8 +280,8 @@ existing installs.
 - **`permaculture_uses` is a junction, synthesized on read (schema v37+).** The
   denormalized `plants.permaculture_uses` column was **dropped**. Do not add it
   back or `SELECT` it. The comma-string still visible to read-side consumers is
-  built in `_attach_permaculture_uses` (called from `get_plant`,
-  `get_all_plants`, `search_plants`, `get_companions`) from the `plant_uses`
+  built in `_attach_permaculture_uses` (called from `get_all_plants`, which
+  `get_plant` reads through its cache, and `search_plants`) from the `plant_uses`
   junction. Tag filters in `search_plants` (`keystone_only`, `host_plant_only`,
   …) go through an `EXISTS`-on-`plant_uses` subquery, not a string LIKE. The
   JSON seed field `permaculture_uses` stays — it feeds both the junction

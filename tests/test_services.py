@@ -54,7 +54,9 @@ class EveryServiceIsCredited(unittest.TestCase):
             self.assertTrue(s.used_for and s.sent, s.name)
 
     def test_the_credits_providers_ask_for(self):
-        text = " ".join(services.credit_lines())
+        """Help › Data sources prints each service's ``credit`` as it stands
+        (``data_sources_flow``)."""
+        text = " ".join(s.credit for s in services.SERVICES if s.credit)
         for words in ("Weather data by Open-Meteo.com",
                       "© OpenStreetMap contributors", "SoilGrids by ISRIC"):
             self.assertIn(words, text)

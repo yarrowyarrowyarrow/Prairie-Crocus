@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.sourcing import (  # noqa: E402
     plant_price_range, estimate_cost, trim_to_budget, format_cost,
     TYPE_PRICE_DEFAULTS,
-    structure_cost, mulch_cost, design_cost, cost_by_type,
+    structure_cost, mulch_cost,
 )
 
 # ── Fake catalogue for the pure-helper tests ────────────────────────────────
@@ -128,43 +128,6 @@ class TestWholeDesignCost(unittest.TestCase):
     def test_mulch_cost_zero_or_none_area(self):
         self.assertEqual(mulch_cost(0), (0.0, 0.0))
         self.assertEqual(mulch_cost(None), (0.0, 0.0))
-
-    def test_design_cost_combines_and_totals(self):
-        bd = design_cost([(1, 1)], structures=["pond"], mulch_area_m2=100.0,
-                         get_plant=_fake_get, get_structure=_fake_struct)
-        self.assertEqual(bd["plants"], (60.0, 150.0))
-        self.assertEqual(bd["structures"], (400.0, 2000.0))
-        self.assertEqual(bd["total"][0],
-                         bd["plants"][0] + bd["structures"][0] + bd["mulch"][0])
-        self.assertEqual(bd["total"][1],
-                         bd["plants"][1] + bd["structures"][1] + bd["mulch"][1])
-
-
-class TestCostByType(unittest.TestCase):
-    def test_groups_and_sums_by_type(self):
-        # tree id1 (60-150), shrub id3 (25-50)x2, herb id2 (default 8-16)
-        out = cost_by_type([(1, 1), (3, 2), (2, 1)], get_plant=_fake_get)
-        self.assertEqual(out["tree"], (60.0, 150.0, 1))
-        self.assertEqual(out["shrub"], (50.0, 100.0, 2))
-        self.assertEqual(out["herb"], (*TYPE_PRICE_DEFAULTS["herb"], 1))
-
-    def test_counts_enable_per_plant_math(self):
-        # R4: the per-type count divides back to the per-plant range.
-        out = cost_by_type([(3, 2)], get_plant=_fake_get)
-        lo, hi, n = out["shrub"]
-        self.assertEqual((lo / n, hi / n), (25.0, 50.0))
-
-    def test_totals_match_estimate_cost(self):
-        items = [(1, 1), (3, 2), (2, 1)]
-        by = cost_by_type(items, get_plant=_fake_get)
-        lo = sum(v[0] for v in by.values())
-        hi = sum(v[1] for v in by.values())
-        self.assertEqual((round(lo, 2), round(hi, 2)),
-                         estimate_cost(items, get_plant=_fake_get))
-
-    def test_empty(self):
-        self.assertEqual(cost_by_type([], get_plant=_fake_get), {})
-
 
 class TestStructureCatalogueCost(unittest.TestCase):
     def test_every_structure_has_install_cost(self):

@@ -100,32 +100,6 @@ def set_field_notes(project, notes) -> dict:
     return clean
 
 
-def format_field_notes(notes) -> str:
-    """Human-readable readout (for export / display), or ``""`` when empty.
-
-    One line per answered prompt (its question + the observation), then the
-    free-text block."""
-    n = normalize(notes)
-    if is_empty(n):
-        return ""
-    prompt_text = dict(FIELD_PROMPTS)
-    lines = ["SITE-WALK FIELD NOTES", ""]
-    for key, _q in FIELD_PROMPTS:
-        entry = n["observations"].get(key)
-        if not entry:
-            continue
-        note = entry.get("note") or ""
-        lines.append(f"• {prompt_text[key]}")
-        if note:
-            lines.append(f"    {note}")
-    if n["free_text"]:
-        if len(lines) > 2:
-            lines.append("")
-        lines.append("Other observations:")
-        lines.append(n["free_text"])
-    return "\n".join(lines).rstrip() + "\n"
-
-
 def walk_sheet(notes) -> list[dict]:
     """The site-walk sheet's rows (F32, V3.05): every prompt in walking order,
     ticked or not, with what is already noted, so the printed page carries the

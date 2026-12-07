@@ -141,19 +141,6 @@ def places() -> dict:
             for k, p in _places().items()}
 
 
-def place_at(lat, lng) -> str:
-    """The place whose circle holds ``(lat, lng)``, or ``""``."""
-    from src.local_flora import distance_km                  # noqa: PLC0415
-    try:
-        point = (float(lat), float(lng))
-    except (TypeError, ValueError):
-        return ""
-    for key, p in _places().items():
-        if distance_km(p["centre"], point) <= float(p["radius_km"]):
-            return key
-    return ""
-
-
 def entry(scientific_name: str, place: str = EDMONTON) -> dict:
     """The list's entry for a species, ``{}`` when it has none."""
     p = _places().get(place) or {}

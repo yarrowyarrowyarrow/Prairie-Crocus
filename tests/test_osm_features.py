@@ -243,7 +243,8 @@ class TestFetchFailureHonesty(unittest.TestCase):
             "elements": []}
         try:
             osm.fetch_buildings(self._BBOX)
-            osm.fetch_trees(self._BBOX)
+            osm.fetch_existing_features(self._BBOX, trees=True,
+                                        buildings=False, roads=False)
         finally:
             osm._fetch_overpass = orig
         self.assertEqual(len(asked), 2)

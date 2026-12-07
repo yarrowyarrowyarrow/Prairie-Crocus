@@ -20,8 +20,8 @@ Data → project features:
 
 Public API:
   * ``fetch_buildings(bbox) -> list[dict]``
-  * ``fetch_trees(bbox) -> list[dict]``
-  * ``fetch_existing_features(bbox) -> dict`` (both, one Overpass call)
+  * ``fetch_existing_features(bbox) -> dict`` (buildings and trees, one
+    Overpass call)
 Each returned item: ``{"kind": "tree"|"building", "lat", "lng", "height_m",
 "radius_m"}`` — ready for ``design_api.add_existing_tree/building``.
 
@@ -610,12 +610,6 @@ def fetch_buildings_or_none(bbox: dict,
 def fetch_buildings(bbox: dict) -> list[dict]:
     """Buildings only, with the legacy []-on-failure contract."""
     return fetch_buildings_or_none(bbox) or []
-
-
-def fetch_trees(bbox: dict) -> list[dict]:
-    res = fetch_existing_features(bbox, trees=True, buildings=False,
-                                  roads=False)
-    return res["trees"] if res else []
 
 
 def _too_close(lat, lng, existing, min_m=2.0) -> bool:

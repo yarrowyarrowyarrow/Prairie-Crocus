@@ -212,38 +212,5 @@ class TheScene(unittest.TestCase):
         self.assertTrue([n for n in drawn if "Ptarmigan" in n], drawn)
 
 
-class TheOverviewsAnimal(unittest.TestCase):
-
-    def test_named_only_if_recorded_here_and_familiar_first(self):
-        """animals_fed's order is most of the design's plants first. With the
-        counts, a stray is never named and a familiar animal comes before one
-        people seldom record, whatever it eats."""
-        from src import yard_overview_items as yi
-        r = _records(Pheucticus_melanocephalus=("bird", 1, 19000),
-                     Pinicola_enucleator=("bird", 800, 9000),
-                     Bombycilla_cedrorum=("bird", 17000, 140000),
-                     Turdus_migratorius=("bird", 50000, 400000))
-        animals = [
-            {"name": "Black-headed Grosbeak", "scientific_name":
-             "Pheucticus melanocephalus", "taxon": "bird", "food": True,
-             "plants": {1: ["seed_food"], 2: ["seed_food"], 3: ["seed_food"]}},
-            {"name": "Pine Grosbeak", "scientific_name": "Pinicola enucleator",
-             "taxon": "bird", "food": True,
-             "plants": {1: ["fruit_food"], 2: ["fruit_food"], 3: ["seed_food"]}},
-            {"name": "Cedar Waxwing", "scientific_name": "Bombycilla cedrorum",
-             "taxon": "bird", "food": True,
-             "plants": {1: ["fruit_food"], 2: ["fruit_food"]}},
-            {"name": "American Robin", "scientific_name": "Turdus migratorius",
-             "taxon": "bird", "food": True, "plants": {1: ["fruit_food"]}},
-        ]
-        self.assertEqual(yi.example_animal(animals), "Black-headed Grosbeak",
-                         "without counts: most of the design's plants")
-        self.assertFalse(r.familiar("Pinicola enucleator"))
-        self.assertEqual(yi.example_animal(animals, (), r), "Cedar Waxwing",
-                         "familiar, then most of the design's plants")
-        self.assertEqual(yi.example_animal(animals, ("American Robin",), r),
-                         "American Robin", "the pack's familiar list leads")
-
-
 if __name__ == "__main__":
     unittest.main()

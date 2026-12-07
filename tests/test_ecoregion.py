@@ -23,11 +23,11 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from src.geometry import point_in_ring as _point_in_ring  # noqa: E402
 from src.ecoregion import (  # noqa: E402
     lookup_ecoregion,
     lookup_ecoregions,
     label_for_key,
-    _point_in_ring,
     _point_in_polygon,
     _load_features,
 )

@@ -317,21 +317,6 @@ def missing(project: dict, *, get_plant: Optional[Callable] = None) -> list:
             if c.present is False]
 
 
-def cue_lines(project: dict, *, get_plant: Optional[Callable] = None,
-              limit: int = 4) -> list:
-    """Lines to show, absences first, then the sign prompt.
-
-    Present cues are not listed: a panel that recites what is already fine
-    buries the one thing worth changing. The count is available separately for
-    callers that want to say "4 of 5".
-    """
-    cues = assess(project, get_plant=get_plant)
-    out = [c.line for c in cues if c.present is False]
-    if len(out) < limit:
-        out += [c.line for c in cues if c.present is None and c.line]
-    return out[:limit]
-
-
 def tally(project: dict, *, get_plant: Optional[Callable] = None) -> tuple:
     """``(present, judged)`` — how many cues are there, out of how many could be
     judged at all. The sign prompt and anything indeterminate are excluded from

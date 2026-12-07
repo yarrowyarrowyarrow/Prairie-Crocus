@@ -220,19 +220,6 @@ def list_releases(
     return releases
 
 
-def latest_release(
-    repo: str = DEFAULT_REPO,
-    *,
-    include_prereleases: bool = False,
-    fetch_json: Callable[[str], object] = _default_fetch_json,
-) -> Optional[Release]:
-    """The newest published release, or ``None`` if there are none."""
-    rels = list_releases(
-        repo, include_prereleases=include_prereleases, fetch_json=fetch_json
-    )
-    return rels[0] if rels else None
-
-
 def download_asset(
     asset: Asset,
     dest_path: str,

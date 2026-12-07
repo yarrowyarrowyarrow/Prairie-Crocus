@@ -91,31 +91,6 @@ def estimate_cost(items, get_plant=None) -> tuple[float, float]:
     return (round(total_lo, 2), round(total_hi, 2))
 
 
-def cost_by_type(items, get_plant=None) -> dict:
-    """Estimated ``(low, high, count)`` CAD per ``plant_type`` across ``items``
-    × quantity — so a design's plant cost can be shown broken down by tree /
-    shrub / herb / … with the per-plant math (count × each) instead of one
-    intimidating total. ``items`` are placed-plant dicts or ``(plant_id, qty)``
-    tuples; ``get_plant`` is injectable for tests."""
-    if get_plant is None:
-        from src.db.plants import get_plant as _gp
-        get_plant = _gp
-    out: dict = {}
-    cache: dict = {}
-    for pid, qty in _as_pairs(items):
-        if pid is None:
-            continue
-        rec = cache.get(pid)
-        if rec is None:
-            rec = get_plant(pid) or {}
-            cache[pid] = rec
-        ptype = (rec.get("plant_type") or "other").strip().lower()
-        lo, hi = plant_price_range(rec)
-        clo, chi, cn = out.get(ptype, (0.0, 0.0, 0))
-        out[ptype] = (clo + lo * qty, chi + hi * qty, cn + qty)
-    return {k: (round(v[0], 2), round(v[1], 2), v[2]) for k, v in out.items()}
-
-
 def polyculture_cost(poly_ids, get_polyculture=None,
                      get_plant=None) -> tuple[float, float]:
     """Estimated ``(low, high)`` CAD to plant the given communities — the sum of
@@ -230,17 +205,6 @@ def mulch_cost(area_m2, depth_cm=None,
     area = max(0.0, float(area_m2 or 0.0))
     return (round(area * max(0.0, float(shallow)) / 100.0 * price_per_m3[0], 2),
             round(area * max(0.0, float(deep)) / 100.0 * price_per_m3[1], 2))
-
-
-def design_cost(plants, structures=None, mulch_area_m2: float = 0.0,
-                get_plant=None, get_structure=None) -> dict:
-    """Whole-design cost breakdown. Returns a dict of ``(low, high)`` CAD tuples
-    keyed ``plants`` / ``structures`` / ``mulch`` / ``total``."""
-    p = estimate_cost(plants, get_plant=get_plant)
-    s = structure_cost(structures or [], get_structure=get_structure)
-    m = mulch_cost(mulch_area_m2)
-    total = (round(p[0] + s[0] + m[0], 2), round(p[1] + s[1] + m[1], 2))
-    return {"plants": p, "structures": s, "mulch": m, "total": total}
 
 
 #: How readily a tier can be bought (V3.14). The generator ranks by it, so the

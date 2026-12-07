@@ -141,14 +141,6 @@ class TestIsClear(unittest.TestCase):
     def test_empty_circles_always_clear(self):
         self.assertTrue(X.is_clear(_LAT, _LNG, []))
 
-    def test_filter_clear(self):
-        cl = math.cos(_LAT * math.pi / 180)
-        pts = [(_LAT, _LNG),                                  # at centre — out
-               (_LAT + 20.0 / 111320.0, _LNG)]               # 20 m away — in
-        kept = X.filter_clear(pts, self.circles)
-        self.assertEqual(len(kept), 1)
-
-
 class TestZoneSteering(unittest.TestCase):
     """F5 — drawn zones steer the generator: keep out of existing-remnant +
     hardscape areas; fill into restoration / lawn-conversion areas."""

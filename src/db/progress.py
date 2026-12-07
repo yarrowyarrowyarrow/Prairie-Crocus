@@ -7,8 +7,9 @@ docs/DESIGN_PHILOSOPHY.md.
 
 Learn mode needs one thing before any of the rest of it is worth building: a
 reason to look closely. This is that reason, at its cheapest — a record of
-every species the person has actually found, and a count of how much of the
-catalogue is still dark.
+every species the person has actually found. (A count of how much of the
+catalogue was still dark fed a line on the start screen; the line went, and
+the count with it in V3.94.)
 
 Two tables, both schema v62, both **user-authored**:
 
@@ -66,8 +67,7 @@ def _conn() -> Optional[sqlite3.Connection]:
     """A connection, or ``None`` if the database cannot be opened.
 
     Imported lazily and defensively: this module is called from paint-adjacent
-    code (a start screen counting discoveries) and must never be the reason a
-    window fails to open.
+    code and must never be the reason a window fails to open.
     """
     try:
         from src.db.plants import get_connection
@@ -145,54 +145,6 @@ def discovered(kind: str = "") -> set[str]:
             conn.close()
         except Exception:                                  # noqa: BLE001
             pass
-
-
-def coverage() -> dict:
-    """``{plants_seen, plants_total, fauna_seen, fauna_total, seen, total}``.
-
-    The totals come from the live catalogue rather than a stored constant, so
-    the fraction stays honest when the catalogue grows — a "37 of 576" that
-    silently means "of the 480 we shipped last year" is exactly the kind of
-    false precision P9 rules out.
-    """
-    out = {"plants_seen": 0, "plants_total": 0,
-           "fauna_seen": 0, "fauna_total": 0, "seen": 0, "total": 0}
-    conn = _conn()
-    if conn is None:
-        return out
-    try:
-        for kind, seen_key, total_key, table in (
-                (PLANT, "plants_seen", "plants_total", "plants"),
-                (FAUNA, "fauna_seen", "fauna_total", "fauna")):
-            try:
-                out[seen_key] = conn.execute(
-                    "SELECT COUNT(*) FROM discovered_species WHERE kind = ?",
-                    (kind,)).fetchone()[0]
-                out[total_key] = conn.execute(
-                    f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-            except Exception:                              # noqa: BLE001
-                pass
-        out["seen"] = out["plants_seen"] + out["fauna_seen"]
-        out["total"] = out["plants_total"] + out["fauna_total"]
-        return out
-    except Exception:                                      # noqa: BLE001
-        return out
-    finally:
-        try:
-            conn.close()
-        except Exception:                                  # noqa: BLE001
-            pass
-
-
-def coverage_line() -> str:
-    """One phrase for the boot menu. ``""`` when there is nothing to say —
-    a start screen must never fail to open over a count."""
-    c = coverage()
-    if not c["total"]:
-        return ""
-    if not c["seen"]:
-        return f"{c['total']} species to find"
-    return f"{c['seen']} of {c['total']} species discovered"
 
 
 # ── Where the learner is up to ───────────────────────────────────────────────

@@ -128,12 +128,6 @@ class TestDaylightWindow(unittest.TestCase):
                 self.assertGreaterEqual(lo, 0)
                 self.assertLess(hi, 24 * 60)
 
-    def test_clamping_keeps_a_reading_inside_its_day(self):
-        from src import sun_shade
-        self.assertEqual(sun_shade.clamp_to_window(3 * 60, (540, 960)), 540)
-        self.assertEqual(sun_shade.clamp_to_window(23 * 60, (540, 960)), 960)
-        self.assertEqual(sun_shade.clamp_to_window(700, (540, 960)), 700)
-
     def test_the_clock_reads_as_a_clock(self):
         from src import sun_shade
         self.assertEqual(sun_shade.clock(0), "00:00")

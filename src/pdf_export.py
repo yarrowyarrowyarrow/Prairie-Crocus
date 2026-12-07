@@ -347,36 +347,6 @@ def place_line(site_config) -> str:
         return ""
 
 
-#: Every catalogue type, woody first, as ``plant_facets._TYPE_LABELS`` orders
-#: them, with its plural for "3 shrubs, 12 wildflowers".
-_TYPE_PLURALS = {
-    "tree": "trees", "shrub": "shrubs", "vine": "vines",
-    "wildflower": "wildflowers", "herb": "herbs", "groundcover": "groundcovers",
-    "grass": "grasses", "sedge": "sedges", "rush": "rushes", "fern": "ferns",
-    "aquatic": "aquatic plants",
-}
-
-
-def type_breakdown(type_counts) -> str:
-    """"3 shrubs, 12 wildflowers, 3 grasses, 1 groundcover", every type placed.
-
-    Until V3.18 the summary listed six types by name, and wildflower, grass,
-    sedge, rush, fern and aquatic were not among them: the worked example's 19
-    plants printed as "3 shrubs, 2 groundcovers"."""
-    counts = Counter()
-    for t, n in type_counts.items():
-        counts[str(t or "other")] += n
-    order = list(_TYPE_PLURALS) + sorted(set(counts) - set(_TYPE_PLURALS))
-    parts = []
-    for t in order:
-        n = counts.get(t, 0)
-        if n > 0:
-            word = (_TYPE_PLURALS.get(t, t) if n != 1
-                    else ("aquatic plant" if t == "aquatic" else t))
-            parts.append(f"{n} {word}")
-    return ", ".join(parts)
-
-
 def _draw_title_block(painter: QPainter, w: float, name: str,
                       zone, created: str, s: float, place: str = "") -> float:
     """Draw the title block at the top. Returns the Y position after."""

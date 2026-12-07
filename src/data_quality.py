@@ -707,10 +707,14 @@ def validate_records(
     return errors, warnings
 
 
-def validate_file(path: Path) -> tuple[list[str], list[str]]:
+def validate_file(path: Path, *, use_keys: set[str] | None = None,
+                  ecoregion_keys: set[str] | None = None,
+                  ) -> tuple[list[str], list[str]]:
     """Validate one plant JSON file at ``path``. Returns
     ``(errors, warnings)``. Missing-file / parse-error / bad-shape
-    failures land in ``errors`` since they prevent any further validation."""
+    failures land in ``errors`` since they prevent any further validation.
+    The two key sets are loaded here unless a caller checking several files
+    loads them once and passes them in."""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -724,7 +728,8 @@ def validate_file(path: Path) -> tuple[list[str], list[str]]:
             f"{path.name}: top-level should be a list, "
             f"got {type(records).__name__}"
         ], []
-    return validate_records(records, path.name)
+    return validate_records(records, path.name, use_keys=use_keys,
+                            ecoregion_keys=ecoregion_keys)
 
 
 def validate_all() -> tuple[list[str], list[str]]:
@@ -746,26 +751,8 @@ def validate_all() -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     for path in files:
-        try:
-            text = path.read_text(encoding="utf-8")
-            records = json.loads(text)
-        except FileNotFoundError:
-            errors.append(f"{path.name}: not found")
-            continue
-        except json.JSONDecodeError as e:
-            errors.append(f"{path.name}: JSON parse error: {e}")
-            continue
-        if not isinstance(records, list):
-            errors.append(
-                f"{path.name}: top-level should be a list, "
-                f"got {type(records).__name__}"
-            )
-            continue
-        e, w = validate_records(
-            records, path.name,
-            use_keys=use_keys,
-            ecoregion_keys=ecoregion_keys,
-        )
+        e, w = validate_file(path, use_keys=use_keys,
+                             ecoregion_keys=ecoregion_keys)
         errors.extend(e)
         warnings.extend(w)
 

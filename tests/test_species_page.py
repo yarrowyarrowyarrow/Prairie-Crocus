@@ -151,7 +151,7 @@ class TestThePage(unittest.TestCase):
         self.assertEqual([p["id"] for p in mixed], [self.row["id"]])
 
     def test_in_the_mix_says_so_and_cannot_be_added_twice(self):
-        self.page.set_placement(in_mix=True)
+        self.page.show_plant(self.row, placed=2, in_mix=True)
         mix = self.page.findChild(QWidget, "speciesPageMix")
         self.assertEqual(mix.text(), "In the mix")
         self.assertFalse(mix.isEnabled())

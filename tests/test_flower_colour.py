@@ -34,7 +34,7 @@ import src.db.plants as _plants_mod  # noqa: E402
 from src.db.plants import init_db, search_plants          # noqa: E402
 
 from src.flower_colour import (                           # noqa: E402
-    COLOUR_KEYS, COLOUR_LABELS, WIND_POLLINATED_TYPES, bucket_counts, classify,
+    COLOUR_KEYS, COLOUR_LABELS, WIND_POLLINATED_TYPES, classify,
     classify_hex, colours, matches,
 )
 
@@ -57,6 +57,15 @@ def _use_our_db() -> None:
 def _seed_rows() -> list:
     return json.loads((_ROOT / "data" / "plants_master.json")
                       .read_text(encoding="utf-8"))
+
+
+def _bucket_counts() -> dict:
+    """``{colour_key: n}`` over the seed, uncoloured rows under ``""``."""
+    counts: dict = {}
+    for plant in _seed_rows():
+        key = classify(plant)
+        counts[key] = counts.get(key, 0) + 1
+    return counts
 
 
 class TestTheClassifierAgainstTheShippedData(unittest.TestCase):
@@ -130,7 +139,7 @@ class TestTheClassifierAgainstTheShippedData(unittest.TestCase):
     }
 
     def test_every_seeded_species_lands_where_it_did(self):
-        counts = bucket_counts(_seed_rows())
+        counts = _bucket_counts()
         got = {k: v for k, v in counts.items() if k}
         self.assertEqual(got, self.EXPECTED)
 
@@ -149,7 +158,7 @@ class TestTheClassifierAgainstTheShippedData(unittest.TestCase):
         gave 25 of them a colour (Trembling Aspen's catkins are brown, Wild
         Sarsaparilla is white), and found duckweed's guessed white was no
         showy flower."""
-        self.assertEqual(bucket_counts(_seed_rows()).get(""), 27)
+        self.assertEqual(_bucket_counts().get(""), 27)
 
     def test_no_seeded_hex_falls_through_unclassified(self):
         unclassified = sorted({
@@ -159,7 +168,7 @@ class TestTheClassifierAgainstTheShippedData(unittest.TestCase):
         self.assertEqual(unclassified, [])
 
     def test_every_bucket_key_is_in_the_published_vocabulary(self):
-        for key in bucket_counts(_seed_rows()):
+        for key in _bucket_counts():
             if key:
                 self.assertIn(key, COLOUR_KEYS)
                 self.assertIn(key, COLOUR_LABELS)

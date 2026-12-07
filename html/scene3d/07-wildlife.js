@@ -230,9 +230,11 @@ function _sizeLine(size) {
                             : Math.round(trueM * 100) + ' cm';
   if (size.what) measure = size.what + ' ' + measure;     // "wingspan 198 cm"
   const boost = Number(size.boost || 1);
-  return boost >= 1.15
-    ? measure + ' — shown ' + Math.round(boost) + '× life size so you can see it'
-    : measure + ' — shown life size';
+  if (boost < 1.15) return measure + ' — shown life size';
+  // Under 2× a whole number reads "shown 1× life size" (V3.94): one decimal.
+  const times = boost < 2 ? (Math.round(boost * 10) / 10).toFixed(1)
+                          : String(Math.round(boost));
+  return measure + ' — shown ' + times + '× life size so you can see it';
 }
 
 function rebuildWildlife() {

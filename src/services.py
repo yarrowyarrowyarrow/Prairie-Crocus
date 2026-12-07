@@ -139,13 +139,3 @@ def hosts() -> set:
     return {h for s in SERVICES for h in s.hosts}
 
 
-def credit_lines() -> list:
-    """``["Open-Meteo: elevation, climate history, wind. Weather data by …"]``."""
-    out = []
-    for s in SERVICES:
-        line = f"{s.name}: {s.used_for}."
-        if s.credit:
-            line += f" {s.credit}."
-        line += f" Sent: {s.sent}."
-        out.append(line)
-    return out

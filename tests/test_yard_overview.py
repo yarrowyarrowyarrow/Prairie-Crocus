@@ -150,19 +150,6 @@ class AnimalsByEnglishName(unittest.TestCase):
         self.assertEqual(yi.english_name({"name": "Cedar Waxwing"}),
                          "Cedar Waxwing")
 
-    def test_a_berry_eating_bird_first_then_the_familiar_list(self):
-        animals = [
-            {"name": "Monarch", "taxon": "lepidoptera", "food": True,
-             "plants": {1: ["larval_host"]}},
-            {"name": "Cedar Waxwing", "taxon": "bird", "food": True,
-             "plants": {2: ["fruit_food"]}},
-            {"name": "Ruby-throated Hummingbird", "taxon": "bird",
-             "food": True, "plants": {3: ["nectar"]}},
-        ]
-        self.assertEqual(yi.example_animal(animals), "Cedar Waxwing")
-        self.assertEqual(yi.example_animal(animals, ("Monarch",)), "Monarch")
-
-
 class TheSixItems(unittest.TestCase):
 
     @classmethod

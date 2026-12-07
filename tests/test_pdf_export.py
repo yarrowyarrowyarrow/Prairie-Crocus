@@ -225,31 +225,6 @@ class TestThePlaceLine(unittest.TestCase):
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
-class TestTheSummaryCountsEveryType(unittest.TestCase):
-    """V3.18: the summary named six types and not wildflower or grass, so the
-    worked example's 19 plants printed as "3 shrubs, 2 groundcovers"."""
-
-    def test_wildflowers_and_grasses_are_counted(self):
-        from collections import Counter
-        from src.pdf_export import type_breakdown
-        self.assertEqual(
-            type_breakdown(Counter({"shrub": 3, "wildflower": 12,
-                                    "grass": 3, "groundcover": 1})),
-            "3 shrubs, 12 wildflowers, 1 groundcover, 3 grasses")
-
-    def test_every_catalogue_type_has_a_word(self):
-        from src.pdf_export import _TYPE_PLURALS
-        from src.plant_facets import _TYPE_LABELS
-        self.assertEqual(set(_TYPE_LABELS) - set(_TYPE_PLURALS), set())
-
-    def test_an_unknown_or_missing_type_is_still_counted(self):
-        from collections import Counter
-        from src.pdf_export import type_breakdown
-        self.assertEqual(type_breakdown(Counter({None: 1, "aquatic": 2})),
-                         "2 aquatic plants, 1 other")
-
-
-@unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
 class TestTheNotesWrap(unittest.TestCase):
     """V3.18: the notes page cut every line at the right edge and dropped
     whatever ran past the bottom of the page."""

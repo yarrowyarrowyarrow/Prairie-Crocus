@@ -28,6 +28,8 @@ import re
 import struct
 import unittest
 
+from tests._support import run_node, skip_without_node
+
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _SCENE3D = _ROOT / "html" / "scene3d"
 
@@ -211,6 +213,43 @@ class TestHowBigTheyAre(unittest.TestCase):
         self.assertIn("size: _sizeLine(spec.size)", _code("07-wildlife.js"))
         self.assertIn("info.size", _code("01-core.js"),
                       "the hover tip does not show how big the creature is")
+
+    def test_a_modest_boost_is_not_called_one_times(self):
+        """A 40 mm butterfly is drawn 1.3 times too big. Rounded to a whole
+        number that said "shown 1× life size so you can see it" (V3.94)."""
+        from src.scene_wildlife import _size_for, size_sentence
+        size = _size_for({"taxon": "lepidoptera"}, {"kind": "butterfly"},
+                         lep_m={"wingspan_min_mm": 35, "wingspan_max_mm": 45})
+        self.assertIn("shown 1.3× life size", size_sentence(size))
+        self.assertIn("shown 3× life size",
+                      size_sentence({"true_m": 0.011, "boost": 3.08}))
+
+
+@skip_without_node
+class TestTheViewerSaysWhatPythonSays(unittest.TestCase):
+    """``size_sentence`` is the reference the viewer's ``_sizeLine`` copies;
+    the viewer's is the one a person reads. Until V3.94 nothing compared them,
+    and they disagreed on every half (Python's rounding took 12.5 mm to 12,
+    ``Math.round`` to 13)."""
+
+    def test_every_size_reads_the_same_in_both(self):
+        from src.scene_wildlife import _drawn_size, size_sentence
+        source = re.search(r"^function _sizeLine\(size\) \{.*?^\}",
+                           (_SCENE3D / "07-wildlife.js").read_text(
+                               encoding="utf-8"), re.S | re.M)
+        self.assertIsNotNone(source, "_sizeLine moved or was renamed")
+        cases = [{"true_m": mm / 1000, "boost": round(_drawn_size(mm / 1000)
+                                                     / (mm / 1000), 2)}
+                 for mm in [x / 2 for x in range(1, 400)]]
+        cases += [{"true_m": 0.225, "what": "wingspan"},
+                  {"true_m": 1.98, "what": "wingspan", "boost": 1.0},
+                  {"m": 0.04}, {"true_m": 0.02, "boost": 1.14},
+                  {"true_m": 0.02, "boost": 1.15}, {"true_m": 0.02, "boost": 2.5},
+                  {"true_m": 0}, {}]
+        got = run_node(source.group(0) + "\nconsole.log(JSON.stringify("
+                       + json.dumps(cases) + ".map(_sizeLine)));")
+        for case, line in zip(cases, got):
+            self.assertEqual(line, size_sentence(case), case)
 
 
 class TestFlapFlapGlide(unittest.TestCase):

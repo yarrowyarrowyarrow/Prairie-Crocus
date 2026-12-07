@@ -126,26 +126,13 @@ class TestDiscoveryLedger(_TempDataDir):
                              f"{table} holds user-authored rows and must "
                              f"never be wiped by the reseed")
 
-    def test_coverage_counts_against_the_live_catalogue(self):
-        """A fraction whose denominator is a stored constant goes stale and
-        lies (P9)."""
-        from src.db import progress
-        progress.record_seen("plant", "Monarda fistulosa")
-        cov = progress.coverage()
-        self.assertEqual(cov["plants_seen"], 1)
-        self.assertGreater(cov["plants_total"], 100)
-        self.assertEqual(cov["total"],
-                         cov["plants_total"] + cov["fauna_total"])
-        self.assertIn("species discovered", progress.coverage_line())
-
     def test_nothing_here_raises_on_a_broken_database(self):
-        """These feed a start screen. A count that cannot be read must never
-        be the reason the app's front door fails to open."""
+        """These are read beside painting. A ledger that cannot be read must
+        never be the reason a window fails to open."""
         from unittest import mock
         from src.db import progress
         with mock.patch.object(progress, "_conn", return_value=None):
             self.assertEqual(progress.discovered(), set())
-            self.assertEqual(progress.coverage_line(), "")
             self.assertFalse(progress.record_seen("fauna", "X"))
             self.assertEqual(progress.get_state("k", "fallback"), "fallback")
 

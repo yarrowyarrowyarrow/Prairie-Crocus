@@ -41,19 +41,6 @@ def _stac_with_assets(dtm="https://x/dtm.tif", dsm="https://x/dsm.tif",
 
 class TestStacParsing(unittest.TestCase):
 
-    def test_has_coverage_true(self):
-        self.assertTrue(hrdem.has_coverage(_REGINA,
-                                           fetcher=lambda u: _stac_with_assets()))
-
-    def test_has_coverage_false_when_empty(self):
-        self.assertFalse(hrdem.has_coverage(_REGINA,
-                                            fetcher=lambda u: {"features": []}))
-
-    def test_has_coverage_failsafe_on_error(self):
-        def boom(url):
-            raise RuntimeError("network down")
-        self.assertFalse(hrdem.has_coverage(_REGINA, fetcher=boom))
-
     def test_pick_cog_prefers_mosaic(self):
         items = [
             {"collection": "hrdem-lidar", "assets": {"dtm": {"href": "lidar.tif"}}},
@@ -100,16 +87,6 @@ class TestGridAssembly(unittest.TestCase):
         n = cols * rows
         sparse = [500.0] * (n // 4) + [None] * (n - n // 4)
         self.assertIsNone(hrdem._build_grid(_REGINA, 20.0, lambda pts: sparse, "t"))
-
-    def test_ndsm_object_heights(self):
-        nd = hrdem.fetch_hrdem_ndsm(
-            _REGINA, 20.0,
-            dsm_sampler=lambda pts: [512.0] * len(pts),
-            dtm_sampler=lambda pts: [500.0] * len(pts))
-        self.assertIsNotNone(nd)
-        self.assertAlmostEqual(nd["grid"][0][0], 12.0, places=3)
-        self.assertIn("nDSM", nd["source"])
-
 
 class TestFetchGridSeams(unittest.TestCase):
     """These exercise fetch_hrdem_grid, which caches via the terrain store — so

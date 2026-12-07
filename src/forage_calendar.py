@@ -157,36 +157,3 @@ def _note(n_flowering: int, gap_months: list[int], covered: int,
             f"add something that flowers then so pollinators aren't left hungry.")
 
 
-def gap_filling_suggestions(plants: Optional[list[dict]],
-                            candidate_plants: Optional[list[dict]],
-                            limit: int = 8) -> list[dict]:
-    """Native ``candidate_plants`` that flower in the design's bloom gaps and
-    aren't already placed — the "add these" list. Each result carries the gap
-    months it fills. Empty when there are no gaps or no candidates.
-
-    ``candidate_plants`` is typically the full native plant list; only flowering,
-    Alberta-native candidates that hit a gap month are returned, best-fit first
-    (most gap months covered)."""
-    cal = build_forage_calendar(plants)
-    gaps = set(cal["gap_months"])
-    if not gaps or not candidate_plants:
-        return []
-    placed_names = {(p.get("common_name") or "").lower() for p in (plants or [])}
-    out: list[dict] = []
-    for c in candidate_plants:
-        if (c.get("common_name") or "").lower() in placed_names:
-            continue
-        if not is_pollinator_forage(c):
-            continue
-        fills = sorted(gaps.intersection(_bloom_months(c)))
-        if not fills:
-            continue
-        out.append({
-            "common_name": c.get("common_name", ""),
-            "scientific_name": c.get("scientific_name", ""),
-            "bloom_period": c.get("bloom_period", ""),
-            "flower_color": (c.get("flower_color") or "").strip() or _FALLBACK_FLOWER,
-            "fills": fills,
-        })
-    out.sort(key=lambda r: (-len(r["fills"]), r["common_name"].lower()))
-    return out[:max(0, limit)]

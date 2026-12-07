@@ -143,15 +143,6 @@ def first_step(project: dict) -> dict:
                       "and when to plant it."}
 
 
-def first_step_line(project: dict) -> str:
-    """One-line version for a panel header. Plain text, no markup."""
-    step = first_step(project)
-    if step["complete"]:
-        return step["title"] + "."
-    return (f"Step {step['index']} of {step['total']}: {step['title']} "
-            f"— {step['detail']}")
-
-
 # ── The worked example ───────────────────────────────────────────────────────
 # A front-yard lawn conversion at the scale most people actually have: one
 # 11 x 8 m bed. Offsets are metres east (x) / north (y) from the plot's

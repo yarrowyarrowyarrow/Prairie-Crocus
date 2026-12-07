@@ -37,7 +37,7 @@ the owner PROMOTES it: release page → Edit → untick "Set as a pre-release"
       │   (or Actions → "Promote a release", promote-release.yml, which checks both
       │   installers first; runnable only once that file is on the default branch, main)
       ▼
-in-app updater  src/github_releases.py  (list_releases / latest_release by tag)
+in-app updater  src/github_releases.py  (list_releases, read by tag_name)
                 + src/controllers/update_flow.py  →  Help → Check for Updates downloads it
       │   Windows (V3.15): app starts the installer with `/UPDATE /D=<its folder>` and closes;
       ▼   installer.nsi waits for its files, replaces the program, reopens it as the user

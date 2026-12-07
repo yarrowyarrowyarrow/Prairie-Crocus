@@ -108,13 +108,8 @@ class TestListReleases(unittest.TestCase):
         rels = ghr.list_releases(fetch_json=self._fetch, include_prereleases=True)
         self.assertEqual([r.tag for r in rels], ["V2.0", "V1.73", "V1.72"])
 
-    def test_latest_release(self):
-        latest = ghr.latest_release(fetch_json=self._fetch)
-        self.assertEqual(latest.tag, "V1.73")
-        self.assertEqual(latest.version, (1, 73))
-
     def test_assets_parsed(self):
-        latest = ghr.latest_release(fetch_json=self._fetch)
+        latest = ghr.list_releases(fetch_json=self._fetch)[0]
         self.assertEqual(len(latest.assets), 2)
         names = {a.name for a in latest.assets}
         self.assertIn("SiteAndPattern-V1.73.dmg", names)

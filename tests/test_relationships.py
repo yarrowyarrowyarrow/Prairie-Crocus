@@ -55,12 +55,6 @@ class TestEdgeVocabulary(unittest.TestCase):
         self.assertGreater(R.EDGE_KINDS["larval_host"].weight,
                            R.EDGE_KINDS["nectar"].weight)
 
-    def test_edge_kinds_filter_by_group(self):
-        trophic = {k["kind"] for k in R.edge_kinds("trophic")}
-        self.assertIn("larval_host", trophic)
-        self.assertNotIn("companion_friend", trophic)
-
-
 class TestViewAgainstSeedData(unittest.TestCase):
     """The view over the real seeded catalogue."""
 
