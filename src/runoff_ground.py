@@ -34,6 +34,8 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from src import hydrology, yard_kinds
+from src.geometry import in_ring
+from src.projection import M_PER_DEG_LAT
 
 LEAVES, POOLS, CAUGHT, RUNS_ON, FLAT, UNKNOWN, AGAINST = (
     "leaves", "pools", "caught", "runs_on", "flat", "unknown", "against")
@@ -51,7 +53,7 @@ AGAINST_M = 1.0
 #: it, and is said: the foundation's problem again, met on the way.
 ALONG_MIN_M = 2.0
 
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 _DIRS = ("north", "north-east", "east", "south-east", "south", "south-west",
          "west", "north-west")
 
@@ -220,16 +222,6 @@ def direction(a: tuple, b: tuple) -> str:
     bearing = math.degrees(math.atan2((b[1] - a[1]) * kx,
                                       (b[0] - a[0]) * _M_PER_DEG)) % 360.0
     return _DIRS[int((bearing + 22.5) // 45) % 8]
-
-
-def _inside(lat, lng, ring) -> bool:
-    """``(lat, lng)`` inside a ``[(lat, lng)]`` ring."""
-    hit = False
-    for (y0, x0), (y1, x1) in zip(ring, ring[1:] + ring[:1]):
-        if (y0 > lat) != (y1 > lat) and \
-                lng < x0 + (lat - y0) * (x1 - x0) / (y1 - y0):
-            hit = not hit
-    return hit
 
 
 def exit_side(lot: list, p_in: tuple, p_out: tuple,
@@ -418,7 +410,7 @@ def _run(ground: Ground, rc: tuple, start: tuple, lot, street,
                 if nxt is None:
                     ends = LEAVES
                     break
-                if lot is not None and not _inside(*path[-1], lot):
+                if lot is not None and not in_ring(*path[-1], lot):
                     exit_ = exit_side(lot, path[-2], path[-1], street)
                     ends = LEAVES
                     break
@@ -449,7 +441,7 @@ def _run(ground: Ground, rc: tuple, start: tuple, lot, street,
             break
         seen.add(nxt)
         p = hydrology.cell_latlng(elev, *nxt)
-        if lot is not None and not _inside(*p, lot):
+        if lot is not None and not in_ring(*p, lot):
             exit_ = exit_side(lot, path[-1], p, street)
             go(p)
             ends = LEAVES

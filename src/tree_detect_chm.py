@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import math
 from typing import Callable, Optional
+from src.projection import M_PER_DEG_LAT
 
 try:
     import numpy as np
@@ -103,8 +104,8 @@ def _pixel_to_xy(col: float, row: float, gt: tuple) -> tuple:
 def _ground_m(lat1, lng1, lat2, lng2) -> float:
     """Ground distance in metres (cosLat metric — see src/projection.py)."""
     cos_lat = math.cos(math.radians((lat1 + lat2) / 2)) or 1e-9
-    dx = (lng2 - lng1) * 111320.0 * cos_lat
-    dy = (lat2 - lat1) * 111320.0
+    dx = (lng2 - lng1) * M_PER_DEG_LAT * cos_lat
+    dy = (lat2 - lat1) * M_PER_DEG_LAT
     return math.hypot(dx, dy)
 
 

@@ -70,6 +70,7 @@ from __future__ import annotations
 
 import math
 from typing import Callable, Iterable, Optional
+from src.geometry import signed_area
 
 #: Herbaceous plants at least this tall (m, grown) are the plan's structure:
 #: singly or in threes. The German mixed-planting roles put the structure
@@ -665,7 +666,7 @@ def _pieces(poly, front_geom, back_geom, LineString) -> tuple:
     within reach of the fence too, but the fence is behind the bed."""
     from shapely.geometry import Point
     ring = list(poly.exterior.coords)
-    ccw = _signed_area(ring[:-1]) > 0
+    ccw = signed_area(ring[:-1]) > 0
     fronts, backs = [], []
     for a, b in zip(ring, ring[1:]):
         length = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -719,7 +720,7 @@ def _sources(proj, lot: list, features: list, setting: str,
     from src import yard_kinds
     backs, fronts = [], []
     # The lot line: a back except the street's side, which is a front.
-    ccw = _signed_area(lot) > 0
+    ccw = signed_area(lot) > 0
     for a, b in zip(lot, lot[1:] + lot[:1]):
         line = LineString([a, b])
         if line.length <= 0:
@@ -746,7 +747,7 @@ def _sources(proj, lot: list, features: list, setting: str,
             buildings.append(xy)
         else:
             fronts.append(LineString(xy))
-    house = (max(buildings, key=lambda r: abs(_signed_area(r)))
+    house = (max(buildings, key=lambda r: abs(signed_area(r)))
              if buildings and setting == "back" else None)
     for xy in buildings:
         (fronts if xy is house else backs).append(LineString(xy))
@@ -768,11 +769,6 @@ def _along_house(lines: list, lot: list, house: list) -> list:
         return lines
     near = out.buffer(BACKDROP_M)
     return [g for g in (ln.difference(near) for ln in lines) if not g.is_empty]
-
-
-def _signed_area(xy: list) -> float:
-    return 0.5 * sum(a[0] * b[1] - b[0] * a[1]
-                     for a, b in zip(xy, xy[1:] + xy[:1]))
 
 
 def _faces(a, b, ccw: bool, bearing: float) -> bool:

@@ -117,5 +117,31 @@ class TestProjector(unittest.TestCase):
         self.assertTrue(math.isfinite(x) and math.isfinite(y))
 
 
+
+class TestTheConstantIsWrittenOnce(unittest.TestCase):
+    """V3.93 (C6): 23 modules wrote 111320 themselves, 70 times. Each now
+    reads ``M_PER_DEG_LAT``, or goes through ``Projector``; this holds that
+    none writes it again. Read as tokens, so a docstring that names the
+    figure is free to."""
+
+    def test_only_projection_writes_the_number(self):
+        import io
+        import tokenize
+        from pathlib import Path
+        src = Path(__file__).resolve().parent.parent / "src"
+        found = []
+        for path in sorted(src.rglob("*.py")):
+            if "__pycache__" in path.parts or path.name == "projection.py":
+                continue
+            text = path.read_text(encoding="utf-8")
+            for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+                if (tok.type == tokenize.NUMBER
+                        and tok.string.replace("_", "").split(".")[0]
+                        == "111320"):
+                    found.append(f"{path.relative_to(src.parent)}:"
+                                 f"{tok.start[0]}")
+        self.assertEqual(found, [], "use src.projection.M_PER_DEG_LAT "
+                                    "(or Projector)")
+
 if __name__ == "__main__":
     unittest.main()

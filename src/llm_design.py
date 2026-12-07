@@ -28,6 +28,7 @@ from typing import Callable, Optional
 
 from src.errors import LLMError
 from src.pond_planting import seat_water, split_water
+from src.projection import M_PER_DEG_LAT
 
 # Grid cell size (metres) between placed items in the generated layout. Wide
 # enough that adjacent communities don't overlap; the user fine-tunes after.
@@ -217,8 +218,8 @@ def _grid_positions(center_lat: float, center_lng: float, n: int,
         dx = (col - (cols - 1) / 2.0) * spacing_m
         dy = (row - (cols - 1) / 2.0) * spacing_m
         positions.append((
-            center_lat + dy / 111320.0,
-            center_lng + dx / (111320.0 * cos_lat),
+            center_lat + dy / M_PER_DEG_LAT,
+            center_lng + dx / (M_PER_DEG_LAT * cos_lat),
         ))
     return positions
 
@@ -263,8 +264,8 @@ def grid_cells_in_boundary(boundary, spacing_m: float = _SPACING_M,
     min_lat, min_lng, max_lat, max_lng = ring_bbox(poly[0])
     mid_lat = (min_lat + max_lat) / 2.0
     cos_lat = math.cos(mid_lat * math.pi / 180) or 1e-9
-    dlat = spacing_m / 111320.0
-    dlng = spacing_m / (111320.0 * cos_lat)
+    dlat = spacing_m / M_PER_DEG_LAT
+    dlng = spacing_m / (M_PER_DEG_LAT * cos_lat)
     if dlat <= 0 or dlng <= 0:
         return []
     from src.geometry import point_in_polygon
@@ -309,8 +310,8 @@ def community_fits(boundary, center: tuple[float, float], radius_m: float
     cos_lat = math.cos(center[0] * math.pi / 180) or 1e-9
     for ang in range(0, 360, 45):
         rad = math.radians(ang)
-        dlat = (radius_m * math.cos(rad)) / 111320.0
-        dlng = (radius_m * math.sin(rad)) / (111320.0 * cos_lat)
+        dlat = (radius_m * math.cos(rad)) / M_PER_DEG_LAT
+        dlng = (radius_m * math.sin(rad)) / (M_PER_DEG_LAT * cos_lat)
         if not point_in_polygon(center[0] + dlat, center[1] + dlng, poly):
             return False
     return True
@@ -539,8 +540,8 @@ def _cell_dist_m(a: tuple, b: tuple) -> float:
     """Metres between two ``(lat, lng)`` points — local cos-lat model (matches
     the inline math in ``reserve_near`` / ``placement_score``)."""
     cos_lat = math.cos(a[0] * math.pi / 180) or 1e-9
-    dx = (b[1] - a[1]) * 111320.0 * cos_lat
-    dy = (b[0] - a[0]) * 111320.0
+    dx = (b[1] - a[1]) * M_PER_DEG_LAT * cos_lat
+    dy = (b[0] - a[0]) * M_PER_DEG_LAT
     return math.hypot(dx, dy)
 
 
@@ -648,8 +649,8 @@ class _Positioner:
                     continue
                 cl = _m.cos(cell[0] * _m.pi / 180) or 1e-9
                 for (la, ln) in positions:
-                    dx = (cell[1] - ln) * 111320.0 * cl
-                    dy = (cell[0] - la) * 111320.0
+                    dx = (cell[1] - ln) * M_PER_DEG_LAT * cl
+                    dy = (cell[0] - la) * M_PER_DEG_LAT
                     if dx * dx + dy * dy < radius_m * radius_m:
                         self._used.add(cell)
                         break
@@ -968,8 +969,8 @@ def _apply_dripline_bonus(positioner: ScoredPositioner,
         if cell in positioner._used:
             continue
         for (la, ln) in positions:
-            dx = (cell[1] - ln) * 111320.0 * cos_lat
-            dy = (cell[0] - la) * 111320.0
+            dx = (cell[1] - ln) * M_PER_DEG_LAT * cos_lat
+            dy = (cell[0] - la) * M_PER_DEG_LAT
             dist = _m.hypot(dx, dy)
             if inner <= dist <= outer:
                 positioner._bonus_cells[cell] = (
@@ -1003,11 +1004,9 @@ def _boundary_area_m2(boundary) -> float:
            if isinstance(p, (list, tuple)) and len(p) >= 2]
     if len(pts) < 3:
         return 0.0
+    from src.geometry import signed_area
     from src.projection import to_local_xy
-    xy = to_local_xy(pts)
-    twice = sum(xy[i][0] * xy[(i + 1) % len(xy)][1]
-                - xy[(i + 1) % len(xy)][0] * xy[i][1] for i in range(len(xy)))
-    return abs(twice) / 2.0
+    return abs(signed_area(to_local_xy(pts)))
 
 
 # ── Small lots (V2.85, F155) ─────────────────────────────────────────────────
@@ -1631,14 +1630,14 @@ def _place_within_boundary(project, plant_items, community_groups,
         buckets: dict = {}
         cos_a = math.cos(math.radians(center[0])) or 1e-9
         for p in project.placed_plants:
-            x = p["lng"] * 111320.0 * cos_a
-            y = p["lat"] * 111320.0
+            x = p["lng"] * M_PER_DEG_LAT * cos_a
+            y = p["lat"] * M_PER_DEG_LAT
             buckets.setdefault((math.floor(x / cell), math.floor(y / cell)),
                                []).append((x, y, _plant_spacing_m(
                                    p.get("plant_id"))))
 
         def crowded(la, ln):
-            x, y = ln * 111320.0 * cos_a, la * 111320.0
+            x, y = ln * M_PER_DEG_LAT * cos_a, la * M_PER_DEG_LAT
             bx, by = math.floor(x / cell), math.floor(y / cell)
             return any(math.hypot(px - x, py - y) < CROWD * (spacing + ps) / 2
                        for i in (-1, 0, 1) for j in (-1, 0, 1)
@@ -1670,8 +1669,8 @@ def _place_within_boundary(project, plant_items, community_groups,
         cos_a = math.cos(math.radians(anchor[0])) or 1e-9
 
         def _m(p, q):
-            return math.hypot((p[1] - q[1]) * 111320.0 * cos_a,
-                              (p[0] - q[0]) * 111320.0)
+            return math.hypot((p[1] - q[1]) * M_PER_DEG_LAT * cos_a,
+                              (p[0] - q[0]) * M_PER_DEG_LAT)
 
         wider = _clip_keepout(_layout.positions_for_layout(
             layout_name, anchor[0], anchor[1], qty * 3 + lost, spacing,
@@ -1710,8 +1709,8 @@ def _place_within_boundary(project, plant_items, community_groups,
         cos_a = math.cos(math.radians(members[0][0])) or 1e-9
 
         def _m(p, q):
-            return math.hypot((p[1] - q[1]) * 111320.0 * cos_a,
-                              (p[0] - q[0]) * 111320.0)
+            return math.hypot((p[1] - q[1]) * M_PER_DEG_LAT * cos_a,
+                              (p[0] - q[0]) * M_PER_DEG_LAT)
 
         mid = (sum(p[0] for p in members) / len(members),
                sum(p[1] for p in members) / len(members))
@@ -1720,9 +1719,9 @@ def _place_within_boundary(project, plant_items, community_groups,
             for k in range(12):
                 a = math.radians(30.0 * k)
                 for r in (1.0, 1.25, 1.5):
-                    cands.append((la + r * spacing * math.sin(a) / 111320.0,
+                    cands.append((la + r * spacing * math.sin(a) / M_PER_DEG_LAT,
                                   ln + r * spacing * math.cos(a)
-                                  / (111320.0 * cos_a)))
+                                  / (M_PER_DEG_LAT * cos_a)))
         out, taken = [], list(members)
         for p in sorted(cands, key=lambda q: _m(q, mid)):
             if len(out) >= n:
@@ -1902,8 +1901,8 @@ def _place_within_boundary(project, plant_items, community_groups,
                 return False
             if inside_fill is None:
                 return True
-            dlat = r / 111320.0
-            dlng = r / (111320.0 * (math.cos(math.radians(cell[0])) or 1e-9))
+            dlat = r / M_PER_DEG_LAT
+            dlng = r / (M_PER_DEG_LAT * (math.cos(math.radians(cell[0])) or 1e-9))
             return all(inside_fill(cell[0] + dlat * math.sin(a),
                                    cell[1] + dlng * math.cos(a))
                        for a in [k * math.pi / 4 for k in range(8)])
@@ -2586,8 +2585,8 @@ def _with_room(c_groups: list, c_mixes: list, boundary, keepout,
     def in_beds(cell, r) -> bool:
         if not fills:
             return True
-        dlat = r / 111320.0
-        dlng = r / (111320.0 * (math.cos(math.radians(cell[0])) or 1e-9))
+        dlat = r / M_PER_DEG_LAT
+        dlng = r / (M_PER_DEG_LAT * (math.cos(math.radians(cell[0])) or 1e-9))
         return all(any(point_in_ring(cell[0] + dlat * math.sin(a),
                                      cell[1] + dlng * math.cos(a), ring)
                        for ring in fills)

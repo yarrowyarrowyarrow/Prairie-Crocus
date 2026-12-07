@@ -30,13 +30,14 @@ import uuid
 from typing import Optional
 
 from src import yard_kinds
+from src.projection import M_PER_DEG_LAT
 
 #: A path's width when drawn as a line, metres: ``SHAPE_SIZE_M``'s path.
 WIDTH_M = 1.0
 #: A mitred corner longer than this many half-widths is bevelled instead, or a
 #: sharp turn would throw a spike far past the path.
 MITRE_LIMIT = 3.0
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 
 
 def _dedupe(points: list) -> list:

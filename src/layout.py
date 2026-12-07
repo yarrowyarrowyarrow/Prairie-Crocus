@@ -36,8 +36,9 @@ from __future__ import annotations
 
 import math
 import random
+from src.projection import M_PER_DEG_LAT
 
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 
 # Canonical pattern names. ``LAYOUTS`` is all of them.
 ROW = "row"

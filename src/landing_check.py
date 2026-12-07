@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import math
 from typing import Callable, Iterable, NamedTuple, Optional
+from src.geometry import in_ring
+from src.projection import M_PER_DEG_LAT
 
 #: The map's floor on a marker's radius, in metres (03-plants.js).
 MIN_RADIUS_M = 0.05
@@ -38,26 +40,10 @@ class Landing(NamedTuple):
 def _metres(a_lat, a_lng, b_lat, b_lng) -> float:
     """Planar distance in metres by the cos-lat metric src/projection.py uses
     at yard scale."""
-    k = 111320.0
+    k = M_PER_DEG_LAT
     dx = (b_lng - a_lng) * k * math.cos(math.radians((a_lat + b_lat) / 2.0))
     dy = (b_lat - a_lat) * k
     return math.hypot(dx, dy)
-
-
-def _inside(lat: float, lng: float, ring: list) -> bool:
-    """Ray-casting point-in-polygon on a ``[[lat, lng], ...]`` ring."""
-    inside = False
-    n = len(ring)
-    j = n - 1
-    for i in range(n):
-        yi, xi = ring[i][0], ring[i][1]
-        yj, xj = ring[j][0], ring[j][1]
-        if (yi > lat) != (yj > lat):
-            x_cross = xi + (lat - yi) * (xj - xi) / ((yj - yi) or 1e-15)
-            if lng < x_cross:
-                inside = not inside
-        j = i
-    return inside
 
 
 def boundary_rings(project: dict) -> list:
@@ -83,7 +69,7 @@ def check(new: Iterable[dict], existing: Iterable[dict], rings: list,
     outside = 0
     if rings:
         outside = sum(1 for p in new
-                      if not any(_inside(p["lat"], p["lng"], r) for r in rings))
+                      if not any(in_ring(p["lat"], p["lng"], r) for r in rings))
     on_top = []
     radii: dict = {}
 

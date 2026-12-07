@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.osm_features as osm  # noqa: E402
 from src.project import new_project  # noqa: E402
+from src.geometry import in_ring  # noqa: E402
 
 # A representative Overpass response: a 2-storey building way, two trees
 # (one with a crown diameter, one with a height tag), and a non-building way
@@ -390,8 +391,8 @@ class TestBoundaryFilter(unittest.TestCase):
                 "height_m": 5.0, "radius_m": 4.0}
 
     def test_point_in_polygon(self):
-        self.assertTrue(osm._point_in_polygon(53.5005, -113.4995, self._POLY))
-        self.assertFalse(osm._point_in_polygon(53.5020, -113.4995, self._POLY))
+        self.assertTrue(in_ring(53.5005, -113.4995, self._POLY))
+        self.assertFalse(in_ring(53.5020, -113.4995, self._POLY))
 
     def test_dist_to_polygon(self):
         # ~22 m north of the north edge (53.5009).

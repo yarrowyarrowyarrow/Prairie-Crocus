@@ -35,8 +35,10 @@ from __future__ import annotations
 import math
 
 from src import yard_kinds
+from src.geometry import in_ring
+from src.projection import M_PER_DEG_LAT
 
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 
 # Design-placed structures that exclude planting on top: since V3.71 every one
 # whose kind Plan My Yard keeps out of (``src/yard_kinds.py``), at the footprint
@@ -120,14 +122,8 @@ class _Shape:
         x0, y0, x1, y1 = self.box
         if x < x0 - margin or x > x1 + margin or y < y0 - margin or y > y1 + margin:
             return False
-        inside = False
         pts = self.pts
-        j = len(pts) - 1
-        for i in range(len(pts)):
-            (xi, yi), (xj, yj) = pts[i], pts[j]
-            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-                inside = not inside
-            j = i
+        inside = in_ring(x, y, pts)
         if inside or margin <= 0:
             return inside
         m2 = margin * margin

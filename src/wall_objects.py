@@ -26,6 +26,7 @@ import math
 from typing import Iterable, Optional
 
 from src import yard_kinds
+from src.geometry import in_ring
 
 #: How far from a wall a click still means that wall: **a stated estimate**,
 #: about the length of a step and a half either side of a wall drawn from a
@@ -51,14 +52,6 @@ def _rings(project) -> Iterable[tuple]:
             except (TypeError, ValueError):
                 height = 0.0
             yield ring, height
-
-
-def _inside(x: float, y: float, ring: list) -> bool:
-    hit = False
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-            hit = not hit
-    return hit
 
 
 def snap(project, lat: float, lng: float, struct_def: dict) -> Optional[dict]:
@@ -95,7 +88,7 @@ def snap(project, lat: float, lng: float, struct_def: dict) -> Optional[dict]:
             t = max(half, min(length - half, t))
             qx, qy = a[0] + ux * t, a[1] + uy * t
             nx, ny = uy, -ux
-            if _inside(qx + nx * 0.1, qy + ny * 0.1, xy):
+            if in_ring(qx + nx * 0.1, qy + ny * 0.1, xy):
                 nx, ny = -nx, -ny                  # out of the building
             best = (dist, qx + nx * out_m, qy + ny * out_m, ux, uy, nx, ny,
                     height)

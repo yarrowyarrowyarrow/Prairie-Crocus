@@ -59,6 +59,8 @@ from typing import Optional
 
 from src import runoff_ground as _ground
 from src import yard_kinds
+from src.geometry import in_ring
+from src.projection import M_PER_DEG_LAT
 
 #: Where a downspout's water should land, metres from the house: "at least 2
 #: metres away from the house" (City of Edmonton, lot grading and surface
@@ -116,7 +118,7 @@ LEAVES, POOLS, CAUGHT, RUNS_ON, FLAT, UNKNOWN, AGAINST = (
     _ground.LEAVES, _ground.POOLS, _ground.CAUGHT, _ground.RUNS_ON,
     _ground.FLAT, _ground.UNKNOWN, _ground.AGAINST)
 
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 _DIRS = ("north", "north-east", "east", "south-east", "south", "south-west",
          "west", "north-west")
 
@@ -270,12 +272,12 @@ def landing(lat: float, lng: float, props: dict, features,
             gap = _dist_to_ring(x, y, xy)
             # Into it, or up to a wall it is heading for (not the one the
             # downspout is on, which it is leaving).
-            if _inside_xy(x, y, xy) or (gap < WALL_LEAD_M and gap < near[i]):
+            if in_ring(x, y, xy) or (gap < WALL_LEAD_M and gap < near[i]):
                 stop = words
                 break
             near[i] = gap
         if not stop and lot is not None and (
-                not _inside_xy(x, y, lot)
+                not in_ring(x, y, lot)
                 or _dist_to_ring(x, y, lot) < LOT_LINE_LEAD_M):
             stop = "the lot line"
         if not stop:
@@ -303,14 +305,6 @@ def _dist_to_ring(x, y, xy) -> float:
                                                        + (y - a[1]) * dy) / d2))
         best = min(best, math.hypot(x - a[0] - t * dx, y - a[1] - t * dy))
     return best
-
-
-def _inside_xy(x, y, xy) -> bool:
-    inside = False
-    for (x1, y1), (x2, y2) in zip(xy, xy[1:]):
-        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
-            inside = not inside
-    return inside
 
 
 def roof_share_m2(lat: float, lng: float, features) -> Optional[float]:
@@ -387,12 +381,12 @@ def _fits(lat, lng, radius, buildings, lot, keepout, plants) -> bool:
     to_xy, _ = _xy(lat, lng)
     for ring in buildings:
         xy = [to_xy(p[1], p[0]) for p in ring]
-        if _inside_xy(0.0, 0.0, xy) or \
+        if in_ring(0.0, 0.0, xy) or \
                 _dist_to_ring(0.0, 0.0, xy) < SETBACK_M + radius:
             return False
     if lot is not None:
         xy = [to_xy(p[1], p[0]) for p in lot]
-        if not _inside_xy(0.0, 0.0, xy) or \
+        if not in_ring(0.0, 0.0, xy) or \
                 _dist_to_ring(0.0, 0.0, xy) < LOT_LINE_M + radius:
             return False
     if not is_clear(lat, lng, keepout, extra_margin_m=radius):
@@ -519,7 +513,7 @@ def barrel_spot(lat: float, lng: float, props: dict,
     for side in (1.0, -1.0):
         x = fx * out + bx * along * side
         y = fy * out + by * along * side
-        if any(_inside_xy(x, y, xy) or _dist_to_ring(x, y, xy) < r
+        if any(in_ring(x, y, xy) or _dist_to_ring(x, y, xy) < r
                for xy in walls):
             continue
         if any(math.hypot(x - ox, y - oy) < r + orr for (ox, oy), orr in

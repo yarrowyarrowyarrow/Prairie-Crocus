@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from src.plant_conditions import condition_tokens
+from src.projection import M_PER_DEG_LAT
 
 _SPACING_M = 6.0  # matches llm_design._SPACING_M
 
@@ -54,8 +55,8 @@ def classify_edge_cells(all_cells: list, spacing_m: float = _SPACING_M) -> set:
         return set()
     ref_lat = sum(c[0] for c in all_cells) / len(all_cells)
     cos_lat = math.cos(ref_lat * math.pi / 180) or 1e-9
-    dlat = spacing_m / 111320.0
-    dlng = spacing_m / (111320.0 * cos_lat)
+    dlat = spacing_m / M_PER_DEG_LAT
+    dlng = spacing_m / (M_PER_DEG_LAT * cos_lat)
 
     min_lat = min(c[0] for c in all_cells)
     min_lng = min(c[1] for c in all_cells)
@@ -338,8 +339,8 @@ LOW_HEIGHT_M = 1.0     # mature height < this → "front of border" plant
 
 def _latlng_dist_m(a: tuple, b: tuple) -> float:
     cos_lat = math.cos(a[0] * math.pi / 180) or 1e-9
-    dx = (b[1] - a[1]) * 111320.0 * cos_lat
-    dy = (b[0] - a[0]) * 111320.0
+    dx = (b[1] - a[1]) * M_PER_DEG_LAT * cos_lat
+    dy = (b[0] - a[0]) * M_PER_DEG_LAT
     return math.hypot(dx, dy)
 
 
@@ -586,8 +587,8 @@ def check_companion_spacing(placed_plants: list,
 
     def _dist_m(a, b):
         cos_lat = math.cos(a[0] * math.pi / 180) or 1e-9
-        dx = (b[1] - a[1]) * 111320.0 * cos_lat
-        dy = (b[0] - a[0]) * 111320.0
+        dx = (b[1] - a[1]) * M_PER_DEG_LAT * cos_lat
+        dy = (b[0] - a[0]) * M_PER_DEG_LAT
         return math.hypot(dx, dy)
 
     try:

@@ -40,6 +40,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from typing import Mapping, Optional
+from src.geometry import in_ring
 
 #: What a drawn area is called in a sentence, by the scene's surface kind
 #: (``scene_site.KINDS``; a test keeps every kind worded).
@@ -86,18 +87,6 @@ ABOUT = ("This is the app's estimate of shade over the years, from the plants "
 
 
 # ── geometry ─────────────────────────────────────────────────────────────────
-
-def _in_ring(x: float, y: float, ring: list) -> bool:
-    inside = False
-    j = len(ring) - 1
-    for i in range(len(ring)):
-        ax, ay = ring[j][0], ring[j][1]
-        bx, by = ring[i][0], ring[i][1]
-        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
-            inside = not inside
-        j = i
-    return inside
-
 
 def _centre(ring: list) -> tuple:
     return (sum(p[0] for p in ring) / len(ring),
@@ -174,7 +163,7 @@ def place_of(x: float, y: float, surfaces: list) -> Optional[int]:
     for i, s in enumerate(surfaces or []):
         if s.get("base") or len(s.get("ring") or []) < 3:
             continue
-        if _in_ring(x, y, s["ring"]):
+        if in_ring(x, y, s["ring"]):
             found = i
     return found
 
@@ -231,14 +220,14 @@ def shader_words(shader: Optional[Mapping], plants: list, buildings: list,
         if len(ring) < 3:
             continue
         cx, cy = _centre(ring)
-        if not (_in_ring(x, y, ring) or math.hypot(cx - x, cy - y) < 1.0):
+        if not (in_ring(x, y, ring) or math.hypot(cx - x, cy - y) < 1.0):
             continue
         if b.get("kind") == "canopy":
             return "the tree drawn on the map"
         if house and math.hypot(*(a - c for a, c in
                                   zip(_centre(house), (cx, cy)))) < 0.5:
             return "the house"
-        if boundary and _in_ring(cx, cy, boundary):
+        if boundary and in_ring(cx, cy, boundary):
             return "a building in the yard"
         return "the building next door"
     if shader.get("is_tree"):

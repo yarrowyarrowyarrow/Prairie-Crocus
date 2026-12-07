@@ -10,8 +10,13 @@ description: Use when writing any coordinate, distance, area, bearing, or polygo
 **The map and the project file store only `(lat, lon)` in WGS-84. Every
 distance, area, offset, or bearing computation converts to local metres
 through `src/projection.py` — never with inline `111320`-style arithmetic in
-new code.** The constant exists once as `projection.M_PER_DEG_LAT`; modules
-that need it (`src/shade.py`, `src/property_data.py`) import it from there.
+new code.** The constant exists once as `projection.M_PER_DEG_LAT`, and since
+V3.93 it is written nowhere else in `src/`: `tests/test_projection.py` reads
+every module's tokens and fails on a literal `111320`. Some older distance and
+offset helpers still do the cosLat sum themselves with that constant (each
+with its own reference latitude); they were left so, because the planner
+compares those distances with spacings at exact lattice ties, and a new code
+path could flip one. New code uses `Projector`.
 
 Why: an inline formula silently disagrees with the UTM upgrade path, can't be
 switched per-project, and is where degree-vs-metre bugs breed.
@@ -112,14 +117,25 @@ if you change reach/band constants in one, change the other.
 
 ## Pure-Python polygon tests: `src/geometry.py`
 
-Ray-casting point-in-polygon, no deps, no projection (containment is
-projection-invariant):
+**The one point-in-polygon test and the one ring area** (V3.93: until then
+thirteen modules had a ray-casting loop of their own and six a shoelace sum).
+No deps, no projection (containment is projection-invariant):
 
-- `point_in_ring(lat, lng, ring)` / `point_in_polygon(lat, lng, polygon)` /
-  `ring_bbox(ring)`.
-- Rings follow the **GeoJSON convention: `[lng, lat]` pairs**; the public
-  functions take `(lat, lng)` scalars and swap internally. Used by ecoregion
-  lookup and the design generator's boundary clipping (`src/llm_design.py`).
+- `in_ring(a, b, ring)` — any plane, either axis order, so long as the point
+  and the ring agree: `(x, y)` metres, `(lat, lng)` or `(lng, lat)`. Open or
+  closed rings, either winding.
+- `point_in_ring(lat, lng, ring)` / `point_in_polygon(lat, lng, polygon)` —
+  **GeoJSON rings, `[lng, lat]` pairs**, the point as `(lat, lng)`; a polygon is
+  `[exterior, *holes]`.
+- `signed_area(xy)` — the shoelace over planar points (positive anticlockwise;
+  `abs()` it). Project first: `yard_kinds.ring_area_m2` for a `[lng, lat]`
+  ring, or `projection.to_local_xy`; `project._ring_area_m2` keeps the map
+  JavaScript's own reference point so the stored area matches what it shows.
+- `ring_bbox(ring)`.
+
+`tests/test_geometry.py` fails on a new ray-casting loop anywhere else in
+`src/` (a loop that tests whether an edge straddles a line *and* flips a flag;
+a scanline fill or a segment-crossing test straddles but does not flip).
 
 ## Ordering cheat sheet — memorise this table
 
@@ -132,6 +148,7 @@ projection-invariant):
 | `_MetricOrigin.to_xy(...)` (shadow_geometry) | args `(lng, lat)` |
 | `shadow_geometry.latlng_rings` output | `[lat, lng]` rings (Leaflet-ready) |
 | `geometry.point_in_ring` ring arg | `[lng, lat]` (GeoJSON), scalars `(lat, lng)` |
+| `geometry.in_ring(a, b, ring)` | whatever order the ring is in; the point in the same |
 | pyproj `Transformer` (built with `always_xy=True`) | `(lng, lat)` in, `(easting, northing)` out |
 
 When a feature "lands in the ocean off Ghana" (≈ `[0, 0]`) or appears mirrored
@@ -143,8 +160,8 @@ swap-when-writing-GeoJSON example: `[[pt[1], pt[0]] for pt in coords]`.
 
 - **Area on raw degrees is wrong twice**: a degree of longitude at Edmonton is
   ~0.59× a degree of latitude, and both are ~111 km. Project to metres first
-  (`Projector`/`to_local_xy`), then shoelace — see the reference
-  implementation in `tests/test_map_features.py:shoelace_area_m2`.
+  (`Projector`/`to_local_xy`), then `geometry.signed_area` (the JS map's
+  mirror is `tests/test_map_features.py:shoelace_area_m2`).
 - **Degree/metre unit mixing**: grid cell sizes cross the bridge in degrees
   (`d_lat`/`d_lng` in `map_js.draw_shade_zones`) but geometry math wants
   metres. Name variables with units (`half_m`, `d_lat_deg`) and convert at the

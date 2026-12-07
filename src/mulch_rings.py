@@ -28,6 +28,7 @@ import math
 from typing import Callable, Optional
 
 from src import yard_kinds
+from src.geometry import in_ring
 
 #: A ring's width across, metres: never less (a small plant still gets a
 #: ring a trowel can make) and never more (a tree's ring, not its drip line).
@@ -62,14 +63,6 @@ def _getter(get_plant: Optional[Callable]) -> Callable:
     return _get
 
 
-def _inside(x: float, y: float, ring: list) -> bool:
-    hit = False
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-            hit = not hit
-    return hit
-
-
 def _mulched_rings(project) -> list:
     """The drawn beds and mulch areas' outlines, ``[lng, lat]``."""
     out = []
@@ -93,7 +86,7 @@ def rings(project, get_plant: Optional[Callable] = None) -> list:
         if not p.get("mulch_ring"):
             continue
         lat, lng = float(p["lat"]), float(p["lng"])
-        shown = not any(_inside(lng, lat, ring) for ring in beds)
+        shown = not any(in_ring(lng, lat, ring) for ring in beds)
         out.append({"lat": lat, "lng": lng, "plant_id": p.get("plant_id"),
                     "r": ring_diameter_m(get(p.get("plant_id"))) / 2.0,
                     "shown": shown})

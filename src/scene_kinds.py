@@ -33,6 +33,7 @@ import zlib
 from typing import Optional
 
 from src import yard_kinds
+from src.geometry import in_ring, signed_area
 
 #: A pond's band of pebbles along its outline, half in the water.
 POND_SHORE_M = 0.5
@@ -61,14 +62,6 @@ def fence_height(fence_kind: str, default: float) -> float:
 
 # ── geometry (scene metres, open rings) ─────────────────────────────────────
 
-def _inside(x: float, y: float, ring: list) -> bool:
-    hit = False
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-            hit = not hit
-    return hit
-
-
 def _edge_distance(x: float, y: float, ring: list) -> float:
     best = math.inf
     for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
@@ -77,11 +70,6 @@ def _edge_distance(x: float, y: float, ring: list) -> float:
         t = max(0.0, min(1.0, t))
         best = min(best, math.hypot(x - x0 - t * dx, y - y0 - t * dy))
     return best
-
-
-def _area(ring: list) -> float:
-    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1)
-                   in zip(ring, ring[1:] + ring[:1]))) / 2.0
 
 
 def inset(ring: list, by_m: float) -> Optional[list]:
@@ -114,7 +102,7 @@ def rocks(ring: list, seed: str, plants_xy=()) -> list:
     spare from the edge, the others and every plant."""
     if len(ring) < 3:
         return []
-    want = min(ROCK_MAX, int(round(_area(ring) / ROCK_EVERY_M2)))
+    want = min(ROCK_MAX, int(round(abs(signed_area(ring)) / ROCK_EVERY_M2)))
     if want <= 0:
         return []
     rng = random.Random(zlib.crc32(str(seed).encode("utf-8")))
@@ -125,7 +113,7 @@ def rocks(ring: list, seed: str, plants_xy=()) -> list:
             break
         r = rng.uniform(*ROCK_R_M)
         x, y = rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys))
-        if (not _inside(x, y, ring)
+        if (not in_ring(x, y, ring)
                 or _edge_distance(x, y, ring) < r + ROCK_CLEAR_M):
             continue
         if any(math.hypot(x - ox, y - oy) < r + orr + ROCK_CLEAR_M

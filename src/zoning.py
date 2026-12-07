@@ -42,6 +42,7 @@ import math
 from typing import Optional
 
 from src.plant_conditions import condition_tokens
+from src.projection import M_PER_DEG_LAT
 
 # Zone labels (module-level constants so callers compare symbolically).
 WET = "wet"
@@ -85,8 +86,8 @@ def _pin_bbox(site_config, radius_m: float = _DEFAULT_RADIUS_M
         return None
     lat = float(lat); lng = float(lng)
     cos_lat = math.cos(lat * math.pi / 180) or 1e-9
-    dlat = radius_m / 111320.0
-    dlng = radius_m / (111320.0 * cos_lat)
+    dlat = radius_m / M_PER_DEG_LAT
+    dlng = radius_m / (M_PER_DEG_LAT * cos_lat)
     return {"north": lat + dlat, "south": lat - dlat,
             "east": lng + dlng, "west": lng - dlng}
 

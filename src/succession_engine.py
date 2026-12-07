@@ -56,6 +56,7 @@ from src.plant_conditions import condition_tokens
 from src.scene3d import plant_3d_state
 from src import shade as _shade
 from src.solar import sun_position, shadow_azimuth, shadow_length_factor
+from src.geometry import in_ring
 
 # ── Tuning constants ─────────────────────────────────────────────────────────
 # Shade-fraction a plant of each sun requirement can sit in before it starts to
@@ -153,18 +154,6 @@ def _leaf_weight(foliage) -> float:
             else 1.0)
 
 
-def _in_ring(x: float, y: float, ring: list) -> bool:
-    inside = False
-    j = len(ring) - 1
-    for i in range(len(ring)):
-        ax, ay = ring[j]
-        bx, by = ring[i]
-        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
-            inside = not inside
-        j = i
-    return inside
-
-
 def _crosses(ax, ay, bx, by, cx, cy, dx, dy) -> bool:
     """Whether segment a-b crosses segment c-d (touching does not count)."""
     d1 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx)
@@ -181,7 +170,7 @@ def in_swept_ring(px: float, py: float, tx: float, ty: float,
     shadow's length. True when the stretch from ``p`` back toward the sun
     (``p`` to ``p - t``) starts or ends inside the footprint or crosses a wall."""
     qx, qy = px - tx, py - ty
-    if _in_ring(px, py, ring) or _in_ring(qx, qy, ring):
+    if in_ring(px, py, ring) or in_ring(qx, qy, ring):
         return True
     j = len(ring) - 1
     for i in range(len(ring)):

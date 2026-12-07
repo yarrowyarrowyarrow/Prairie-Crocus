@@ -185,8 +185,8 @@ added; trust the source over this list).
 | `src/http_utils.py` | Shared stdlib JSON-over-HTTP helper |
 | `src/ssl_bootstrap.py` | point Python's SSL stack at a usable CA bundle |
 | `src/image_cache.py` | local cache + resolver for flora/fauna photos (I1) |
-| `src/geometry.py` | Shared 2-D geometry helpers (Qt-free, no external deps) |
-| `src/projection.py` | Lat/lng ↔ local-metre projection with a UTM upgrade path |
+| `src/geometry.py` | The one point-in-polygon test (`in_ring`, any axis order; `point_in_ring`/`point_in_polygon` for GeoJSON) and the one ring area (`signed_area`); Qt-free, no deps (V3.93) |
+| `src/projection.py` | Lat/lng ↔ local-metre projection (`Projector`, the cosLat metric); `M_PER_DEG_LAT`, written nowhere else in `src/` (V3.93) |
 
 ## 3D & scene
 

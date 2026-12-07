@@ -1834,8 +1834,8 @@ class MapEventRouter:
         if (self._main._current_mode != 'polyculture'
                 or not hasattr(self._main, '_pending_polyculture')):
             return
-        import math
         import src.project as project_io
+        from src.projection import Projector
 
         polyculture = self._main._pending_polyculture
         members = polyculture.get("members", [])
@@ -1845,7 +1845,7 @@ class MapEventRouter:
         poly_name = polyculture.get("name", "")
         group_id = project_io.new_placement_group_id()
         community_id = project_io.community_id_for(lat, lng)
-        cos_lat = math.cos(lat * math.pi / 180) or 1e-9
+        to_latlng = Projector(lat, lng).to_latlng   # a member's offset, in m
 
         batch_placements: list[tuple[int, str]] = []
         for m in members:
@@ -1856,8 +1856,7 @@ class MapEventRouter:
             # coloured by layer until the design was reopened.
             spacing_m, plant_type, color = self._main._plant_info(pid)
 
-            mlat = lat + (m.get("offset_y", 0)) / 111320
-            mlng = lng + (m.get("offset_x", 0)) / (111320 * cos_lat)
+            mlat, mlng = to_latlng(m.get("offset_x", 0), m.get("offset_y", 0))
 
             self._main.map_widget.place_plant_marker(
                 pid, name, mlat, mlng,

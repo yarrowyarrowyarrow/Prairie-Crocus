@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import math
 from typing import Optional
+from src.projection import M_PER_DEG_LAT
 
 try:
     from shapely.geometry import Polygon, Point
@@ -40,7 +41,7 @@ except ImportError:  # pragma: no cover - exercised on shapely-less installs
 # Metres per degree of latitude (WGS-84 mean) — the same constant the legacy
 # circle model and src/projection.py use, so metric geometry here lines up with
 # the rest of the app's ad-hoc cosLat projection.
-_M_PER_DEG_LAT = 111320.0
+_M_PER_DEG_LAT = M_PER_DEG_LAT
 
 # Shared with src/shade.py — kept in sync so the polygon and circle paths agree
 # on when the sun is too low to cast and how far a shadow may stretch.

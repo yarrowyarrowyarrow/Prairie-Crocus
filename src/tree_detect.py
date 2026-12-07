@@ -1081,9 +1081,8 @@ def _shift_latlng(lat: float, lng: float,
     centimetre-accurate at the ≤30 m alignment nudges involved here)."""
     if not east_m and not north_m:
         return lat, lng
-    cos_lat = math.cos(math.radians(lat)) or 1e-9
-    return (lat + north_m / 111320.0,
-            lng + east_m / (111320.0 * cos_lat))
+    from src.projection import Projector
+    return Projector(lat, lng).to_latlng(east_m, north_m)
 
 
 def import_detected_trees(res: Optional[dict], project_dict: dict, *,

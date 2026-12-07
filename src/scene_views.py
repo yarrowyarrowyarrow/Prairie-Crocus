@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import math
 from typing import Optional
+from src.geometry import in_ring
 
 #: Metres added round the design's extent.
 FOCUS_PAD_M = 2.0
@@ -126,17 +127,6 @@ def street_bearing(project: dict) -> tuple:
     return float(f.bearing), bool(f.measured or f.told)
 
 
-def _in_ring(x: float, y: float, ring: list) -> bool:
-    inside = False
-    n = len(ring)
-    for i in range(n):
-        x0, y0 = ring[i]
-        x1, y1 = ring[(i + 1) % n]
-        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
-            inside = not inside
-    return inside
-
-
 def _segments_cross(a, b, c, d) -> bool:
     def side(p, q, r):
         return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
@@ -154,7 +144,7 @@ def _clearance(eye, look, trunks, buildings, outside: float) -> float:
     dx, dy = look[0] - ex, look[1] - ey
     length = math.hypot(dx, dy) or 1.0
     near = (ex + dx * _NEAR_SHARE, ey + dy * _NEAR_SHARE)
-    if any(_in_ring(ex, ey, ring) for ring in buildings):
+    if any(in_ring(ex, ey, ring) for ring in buildings):
         return -2.0
     for ring in buildings:
         for i in range(len(ring)):
@@ -321,11 +311,11 @@ def house_ring(boundary: Optional[list], buildings: list,
     if boundary and len(boundary) >= 3:
         outline = [(float(p[0]), float(p[1])) for p in boundary]
         inside = [ring for ring in walls
-                  if _in_ring(*_centroid(ring), outline)]
+                  if in_ring(*_centroid(ring), outline)]
         return max(inside, key=_area) if inside else None
     if pin is not None:
         under = [ring for ring in walls
-                 if _in_ring(float(pin[0]), float(pin[1]), ring)]
+                 if in_ring(float(pin[0]), float(pin[1]), ring)]
         return max(under, key=_area) if under else None
     return None
 

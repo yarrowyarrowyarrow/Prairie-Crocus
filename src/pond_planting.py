@@ -34,6 +34,7 @@ from typing import Callable, Iterable, Optional
 
 from src import pond_habit, why_here
 from src.projection import Projector
+from src.geometry import in_ring
 from src.zoning import needs_standing_water
 
 OPEN, MARGIN = "open", "margin"
@@ -192,13 +193,7 @@ class DrawnPond:
 
     def holds(self, lat: float, lng: float) -> bool:
         x, y = self._proj.to_xy(lat, lng)
-        inside = False
-        ring = self._ring
-        for i in range(len(ring)):
-            (ax, ay), (bx, by) = ring[i - 1], ring[i]
-            if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
-                inside = not inside
-        return inside
+        return in_ring(x, y, self._ring)
 
 
 def ponds_in(features: Iterable[dict]) -> list:

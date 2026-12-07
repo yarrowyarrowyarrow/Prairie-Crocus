@@ -10,6 +10,7 @@ import os
 import tempfile
 from datetime import datetime, timezone
 from typing import Optional
+from src.projection import M_PER_DEG_LAT
 
 
 def _utc_now_iso() -> str:
@@ -217,13 +218,10 @@ def _ring_area_m2(ring_lnglat: list) -> float:
         return 0.0
     ref_lng, ref_lat = pts[0][0], pts[0][1]
     cos_lat = math.cos(ref_lat * math.pi / 180.0) or 1e-9
-    m = [((p[0] - ref_lng) * 111320.0 * cos_lat,
-          (p[1] - ref_lat) * 111320.0) for p in pts]
-    area = 0.0
-    for i in range(len(m)):
-        j = (i + 1) % len(m)
-        area += m[i][0] * m[j][1] - m[j][0] * m[i][1]
-    return abs(area / 2.0)
+    m = [((p[0] - ref_lng) * M_PER_DEG_LAT * cos_lat,
+          (p[1] - ref_lat) * M_PER_DEG_LAT) for p in pts]
+    from src.geometry import signed_area
+    return abs(signed_area(m))
 
 
 def update_shape_geometry(project: dict, shape_id: str,

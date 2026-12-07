@@ -29,6 +29,8 @@ import uuid
 from typing import Iterable, Optional
 
 from src import yard_kinds
+from src.geometry import point_in_ring
+from src.projection import M_PER_DEG_LAT
 
 #: The patterns, in the Yard tab's order: (key, words).
 PATTERNS = (("single", "One"), ("row", "A row"), ("grid", "A grid"),
@@ -43,7 +45,7 @@ GAP_M = 0.6
 #: round a whole block at a 0 m gap), and is not put down.
 MAX_ITEMS = 300
 _CIRCLE_SIDES = 32
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 
 
 def _kx(lat: float) -> float:
@@ -80,20 +82,6 @@ def circle(lat: float, lng: float, across_m: float) -> list:
     return ring + [list(ring[0])]
 
 
-def _inside(lat: float, lng: float, ring: list) -> bool:
-    """Ray casting on a ``[lng, lat]`` ring."""
-    inside = False
-    n = len(ring)
-    for i in range(n):
-        x1, y1 = ring[i][0], ring[i][1]
-        x2, y2 = ring[(i + 1) % n][0], ring[(i + 1) % n][1]
-        if (y1 > lat) != (y2 > lat):
-            x = x1 + (lat - y1) * (x2 - x1) / ((y2 - y1) or 1e-15)
-            if lng < x:
-                inside = not inside
-    return inside
-
-
 def fill_positions(ring: list, length_m: float, width_m: float,
                    gap_m: float = GAP_M, *, round_: bool = False) -> list:
     """Where things ``length_m`` north-south by ``width_m`` east-west go to
@@ -125,7 +113,7 @@ def fill_positions(ring: list, length_m: float, width_m: float,
             else:
                 corners = [(lat + dn, lng + de) for dn in (-hn, hn)
                            for de in (-he, he)]
-            if all(_inside(la, ln, ring) for la, ln in corners + [(lat, lng)]):
+            if all(point_in_ring(la, ln, ring) for la, ln in corners + [(lat, lng)]):
                 out.append((lat, lng))
                 if len(out) >= MAX_ITEMS:
                     return out

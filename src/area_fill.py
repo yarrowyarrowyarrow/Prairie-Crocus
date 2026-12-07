@@ -15,8 +15,9 @@ from __future__ import annotations
 import math
 
 from src.geometry import point_in_ring, ring_bbox
+from src.projection import M_PER_DEG_LAT
 
-_M_PER_DEG_LAT = 111_320.0
+_M_PER_DEG_LAT = M_PER_DEG_LAT
 
 
 def _deg_steps(spacing_m: float, lat0: float) -> tuple[float, float]:

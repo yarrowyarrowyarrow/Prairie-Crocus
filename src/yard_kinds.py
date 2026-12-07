@@ -45,6 +45,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from typing import Iterable, Optional
+from src.projection import M_PER_DEG_LAT
 
 #: What Plan My Yard does with a kind's ground: plants into it, or keeps out.
 FILL = "fill"
@@ -727,7 +728,7 @@ def bed_edge(feature: dict) -> str:
 
 # ── where it is ─────────────────────────────────────────────────────────────
 
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 _CIRCLE_SIDES = 32
 
 
@@ -870,10 +871,8 @@ def ring_area_m2(ring: list) -> float:
         return 0.0
     lat0 = sum(p[1] for p in ring) / len(ring)
     kx = _M_PER_DEG * math.cos(math.radians(lat0))
-    pts = [(p[0] * kx, p[1] * _M_PER_DEG) for p in ring]
-    s = sum(x0 * y1 - x1 * y0
-            for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))
-    return abs(s) / 2.0
+    from src.geometry import signed_area
+    return abs(signed_area((p[0] * kx, p[1] * _M_PER_DEG) for p in ring))
 
 
 def line_length_m(points: list) -> float:

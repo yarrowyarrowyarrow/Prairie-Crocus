@@ -42,6 +42,7 @@ import math
 from typing import Callable, Iterable, Optional
 
 from src import why_here, yard_kinds
+from src.projection import M_PER_DEG_LAT
 
 FLOOR, RIM = "floor", "rim"
 
@@ -157,7 +158,7 @@ def choose(pool: Iterable[dict], area_m2: float, width_m: float,
 
 # ── geometry, in local metres ──────────────────────────────────────────────
 
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 
 
 class _Frame:

@@ -23,12 +23,13 @@ off the window's thread (``src/runoff_flow.py``).
 from __future__ import annotations
 
 from typing import Optional
+from src.projection import M_PER_DEG_LAT
 
 #: A grid coarser than this cannot say where a downspout's water runs.
 FINE_ENOUGH_M = 5.0
 #: How far round the yard the heights are read, metres: a trace may leave it.
 MARGIN_M = 20.0
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 
 
 def bbox_round(points: list, margin_m: float = MARGIN_M) -> Optional[dict]:
