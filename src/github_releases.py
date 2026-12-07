@@ -37,9 +37,13 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
 # The canonical repo slug for the Releases API. The repo was renamed from
-# "PermaDesign" to "Site-and-Pattern"; GitHub redirects the old name, but we
-# target the current name directly so the updater never depends on a redirect.
-DEFAULT_REPO = "yarrowyarrowyarrow/Site-and-Pattern"
+# "PermaDesign" to "Site-and-Pattern", then to "Prairie-Crocus" (found in
+# V3.90, switched here in V3.91); GitHub redirects the old names, but we target
+# the current name directly so the updater never depends on a redirect.
+# Copies installed before V3.91 still ask for "Site-and-Pattern" and DO depend
+# on that redirect: never create a new repository of that name under this
+# account, or every one of those copies stops finding updates.
+DEFAULT_REPO = "yarrowyarrowyarrow/Prairie-Crocus"
 
 _API_BASE = "https://api.github.com"
 #: Pages of 100 releases :func:`list_releases` reads at most.

@@ -87,9 +87,9 @@ Useful if an installer isn't available for the version you want, or if you plan
 to tinker with the code. Requires **Python 3.10+** and **Git**.
 
 ```bash
-# 1. Clone the repository (creates a Site-and-Pattern folder)
-git clone https://github.com/yarrowyarrowyarrow/Site-and-Pattern.git
-cd Site-and-Pattern
+# 1. Clone the repository (creates a Prairie-Crocus folder)
+git clone https://github.com/yarrowyarrowyarrow/Prairie-Crocus.git
+cd Prairie-Crocus
 
 # 2. Create and activate a virtual environment
 python -m venv venv
@@ -157,7 +157,7 @@ version…**.
 
 ### From source — terminal
 ```bash
-cd Site-and-Pattern
+cd Prairie-Crocus      # Site-and-Pattern, if you cloned before the rename
 git pull
 source venv/bin/activate
 pip install -r requirements.txt   # usually a no-op

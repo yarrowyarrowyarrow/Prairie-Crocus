@@ -21,8 +21,9 @@ The product was named **PermaDesign** until V1.69 and **Site & Pattern** until V
 user-facing surfaces now read **Prairie Crocus** (`src/branding.py`), while internal
 identifiers keep older names on purpose (see the Database-path note below and
 `docs/plans/V3.68-prairie-crocus.md`). The GitHub repository was renamed from
-`Site-and-Pattern` to `Prairie-Crocus` (found during V3.90); GitHub redirects the old
-address, and a clone's folder may keep the old name. The design philosophy that
+`Site-and-Pattern` to `Prairie-Crocus` (found during V3.90; the app's links follow it
+since V3.91); GitHub redirects the old address, which copies installed before V3.91
+still use, and a clone's folder may keep the old name. The design philosophy that
 drives the app lives in `docs/DESIGN_PHILOSOPHY.md` — strongly-aligned modules carry a
 one-line `Design principle P#` anchor pointing back to it, guarded by
 `tests/test_philosophy.py`.

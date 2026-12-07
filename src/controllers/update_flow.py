@@ -55,7 +55,7 @@ from src.version_branch import (
 _GIT_TEXT = {"encoding": "utf-8", "errors": "replace"}
 
 
-_REPO_RELEASES_URL = "https://github.com/yarrowyarrowyarrow/Site-and-Pattern/releases"
+_REPO_RELEASES_URL = "https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases"
 
 
 def _human_size(num_bytes) -> str:
@@ -76,7 +76,7 @@ def about_licence_line() -> str:
             "change it, and a copy you pass on carries the same freedoms. "
             "The full text is in the LICENSE file installed with the app; "
             "the source code is at github.com/yarrowyarrowyarrow/"
-            "Site-and-Pattern.")
+            "Prairie-Crocus.")
 
 
 class UpdateFlowController:

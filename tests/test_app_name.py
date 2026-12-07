@@ -19,9 +19,6 @@ _OLD = re.compile(r"Site\s*(?:&|&amp;|and)\s*Pattern|SiteAndPattern|Site-and-Pat
 
 #: Old-name strings in ``src/`` that are identities, each with its reason.
 _KEPT = (
-    # The repository is still named Site-and-Pattern; GitHub redirects it if
-    # it is renamed, and the updater reads its releases.
-    re.compile(r"yarrowyarrowyarrow/Site-and-Pattern", re.I),
     # Unsaved work from before the update is recovered from this file.
     re.compile(r"\.site-and-pattern_autosave"),
     # The updater finds the stash it made by this label.

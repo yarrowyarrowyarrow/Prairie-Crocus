@@ -75,7 +75,7 @@ class TestTheAboutBox(unittest.TestCase):
         line = about_licence_line()
         self.assertIn(branding.LICENCE_NAME, line)
         self.assertIn("LICENSE file", line)
-        self.assertIn("github.com/yarrowyarrowyarrow/Site-and-Pattern", line)
+        self.assertIn("github.com/yarrowyarrowyarrow/Prairie-Crocus", line)
 
 
 if __name__ == "__main__":

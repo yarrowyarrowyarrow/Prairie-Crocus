@@ -207,7 +207,7 @@ def _page(title: str, description: str, body: str, depth: int,
 <footer class="foot">
   <div class="foot-inner">
     <p class="foot-lede">{_esc(TAGLINE)}</p>
-    <p>Made from an <a href="https://github.com/yarrowyarrowyarrow/Site-and-Pattern">open
+    <p>Made from an <a href="https://github.com/yarrowyarrowyarrow/Prairie-Crocus">open
     catalogue</a> of native plants. Photographs are open-licensed and credited
     individually to their photographers. Every other figure carries its source
     on the page it appears on, and where a fact is unknown the page says so

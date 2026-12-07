@@ -123,7 +123,7 @@ that depend on them. The ecoregions here stop at the Saskatchewan border, and
 they're not all prairie; a third of these species are recorded from boreal or
 montane ground.</p>
 <p>It's also the catalogue behind <a
-href="https://github.com/yarrowyarrowyarrow/Site-and-Pattern">{_esc(APP_NAME)}</a>,
+href="https://github.com/yarrowyarrowyarrow/Prairie-Crocus">{_esc(APP_NAME)}</a>,
 a desktop app for lawn-to-habitat conversion, pollinator gardens and
 restoration planting. I published this website so you can read it without
 installing anything.</p>

@@ -183,7 +183,7 @@ jobs:
 
             **What leaves your computer:** the address you type (to OpenStreetMap's address search), your yard's location (to Open-Meteo and SoilGrids, for its climate and soil) and the part of the map on screen (to the map's tile servers). No account, no analytics. Help › About says the same.
 
-            **Feedback:** Help › Send Feedback… in the app, or [open an issue](https://github.com/yarrowyarrowyarrow/Site-and-Pattern/issues/new) if you have a GitHub account.
+            **Feedback:** Help › Send Feedback… in the app, or [open an issue](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/issues/new) if you have a GitHub account.
 
             ---
           generate_release_notes: true

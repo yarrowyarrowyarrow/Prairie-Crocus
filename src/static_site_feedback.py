@@ -120,7 +120,7 @@ confused you, a plant you expected to find, or an error."></textarea>
 <p class="note">We keep the message, and the email only if you gave one. No
 account, no name, no tracking on this page. If you would rather use GitHub, the
 catalogue and its data are
-<a href="https://github.com/yarrowyarrowyarrow/Site-and-Pattern">public</a>.</p>
+<a href="https://github.com/yarrowyarrowyarrow/Prairie-Crocus">public</a>.</p>
 """
     return _page("Feedback", "Tell us what worked and what could be better. "
                              "No account needed.", body, 1)
@@ -153,6 +153,6 @@ def _no_endpoint_body() -> str:
 welcome.</p>
 <p>This build has no feedback address configured, so there is no form here.
 Anything you would have written can go as an issue on the
-<a href="https://github.com/yarrowyarrowyarrow/Site-and-Pattern">project
+<a href="https://github.com/yarrowyarrowyarrow/Prairie-Crocus">project
 repository</a>.</p>
 """

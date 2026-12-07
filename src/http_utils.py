@@ -24,7 +24,7 @@ from src.log import get_logger
 log = get_logger(__name__)
 
 #: Where the app can be found, said on every request (V3.31, FN-6).
-APP_URL = "https://github.com/yarrowyarrowyarrow/Site-and-Pattern"
+APP_URL = "https://github.com/yarrowyarrowyarrow/Prairie-Crocus"
 
 
 def user_agent() -> str:

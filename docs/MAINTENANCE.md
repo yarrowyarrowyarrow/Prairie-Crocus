@@ -130,6 +130,10 @@ vegetable garden), and point them where that section says.
 - **Never push to `main`.** Releases come from V-branches.
 - **Never delete a tag or a release.** Each one is what installed copies read to
   find updates.
+- **Never create a new repository called `Site-and-Pattern`** under the owner's
+  account. The repository was renamed to `Prairie-Crocus`, and copies installed
+  before V3.91 still ask GitHub for the old name. GitHub forwards them only
+  while that name stays free.
 - **Never promote a release you have not installed.**
 - **Never put Indigenous knowledge into the data or the app** without the free,
   prior and informed consent of the communities it belongs to (Design principle

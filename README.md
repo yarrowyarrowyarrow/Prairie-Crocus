@@ -16,7 +16,7 @@ Prairie Crocus is a desktop application for designing landscapes with native pla
 
 ### Download
 
-Download the newest installer from the [Releases page](https://github.com/yarrowyarrowyarrow/Site-and-Pattern/releases): **`PrairieCrocus-V…-Setup.exe`** for Windows 10 or 11, **`PrairieCrocus-V….dmg`** for macOS 11 Big Sur or newer. The app is free and needs no account.
+Download the newest installer from the [Releases page](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases): **`PrairieCrocus-V…-Setup.exe`** for Windows 10 or 11, **`PrairieCrocus-V….dmg`** for macOS 11 Big Sur or newer. The app is free and needs no account.
 
 The installers are not code-signed, so the first launch shows a warning once:
 
@@ -39,7 +39,7 @@ The same five steps open from **Help → How to Plan Your Yard**. The rest of th
 
 **What leaves your computer.** The address you type goes to OpenStreetMap's address search when you press Find. Your yard's location goes to Open-Meteo and SoilGrids for its climate and soil, and the map's tile servers see the part of the map on screen. When you ask, a box around your yard goes to Overpass, Natural Resources Canada or the City of Edmonton. Nothing else leaves: no account, no analytics. **Help → About** says the same, and **Help → Where This Data Came From** credits every service.
 
-**Feedback.** **Help → Send Feedback…** copies your message, ready to email, with no account needed; or [open an issue](https://github.com/yarrowyarrowyarrow/Site-and-Pattern/issues/new) if you have a GitHub account.
+**Feedback.** **Help → Send Feedback…** copies your message, ready to email, with no account needed; or [open an issue](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/issues/new) if you have a GitHub account.
 
 ---
 
@@ -70,14 +70,14 @@ The same five steps open from **Help → How to Plan Your Yard**. The rest of th
 
 ## Installation
 
-> **Installers** for Windows and macOS are on the [Releases page](https://github.com/yarrowyarrowyarrow/Site-and-Pattern/releases); [Get started](#get-started) says what the first launch looks like, and [INSTALL.md](INSTALL.md) has the details. The instructions below are for installing from source.
+> **Installers** for Windows and macOS are on the [Releases page](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases); [Get started](#get-started) says what the first launch looks like, and [INSTALL.md](INSTALL.md) has the details. The instructions below are for installing from source.
 
 ### From source
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/yarrowyarrowyarrow/Site-and-Pattern.git
-   cd Site-and-Pattern
+   git clone https://github.com/yarrowyarrowyarrow/Prairie-Crocus.git
+   cd Prairie-Crocus
    ```
 
 2. Create a virtual environment and install dependencies:

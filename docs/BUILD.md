@@ -12,8 +12,8 @@ This document explains how to run Prairie Crocus locally and create a 1-click in
 
 ```bash
 # Clone or navigate to the repository
-git clone https://github.com/yarrowyarrowyarrow/Site-and-Pattern.git
-cd Site-and-Pattern
+git clone https://github.com/yarrowyarrowyarrow/Prairie-Crocus.git
+cd Prairie-Crocus
 
 # Create a virtual environment
 python3 -m venv venv
@@ -99,8 +99,8 @@ python3 --version                 # 3.10+ ; install from python.org if missing
 ```
 
 ```bash
-git clone https://github.com/yarrowyarrowyarrow/Site-and-Pattern.git
-cd Site-and-Pattern
+git clone https://github.com/yarrowyarrowyarrow/Prairie-Crocus.git
+cd Prairie-Crocus
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
