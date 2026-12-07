@@ -100,7 +100,7 @@ added; trust the source over this list).
 | Module | One line |
 |---|---|
 | `src/design_api.py` | Programmatic interface for generating landscape designs |
-| `src/llm_design.py` | Design generation: rule-based `generate_design_offline` (the GUI's, V3.22) and the LLM `generate_design` (CLI/MCP only) |
+| `src/llm_design.py` | Plan My Yard's planner, `generate_design_offline` (the GUI's, the CLI's and MCP's; the AI `generate_design` was retired in V3.92) |
 | `src/design_critic.py` | evaluate-and-repair intelligence for Generate Design |
 | `src/placement_score.py` | Ecological cell-scoring for design generation (V1.51) |
 | `src/layout.py` | Plant-group layout patterns for the design generator (V1.50) |

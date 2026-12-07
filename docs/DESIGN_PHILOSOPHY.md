@@ -45,8 +45,8 @@ Complex ecological order emerges from simple rules applied locally, not from top
 
 > **Where this lives in the code:** `src/placement_score.py` scores every candidate cell
 > for a plant on continuous ecological fitness (shade, moisture, slope, edge) rather than
-> stamping a fixed layout; `src/llm_design.py` turns an ecological brief into deterministic,
-> scored placement; `src/pattern_language.py` now frames seeded communities
+> stamping a fixed layout; `src/llm_design.py` ranks the catalogue for the yard and places by
+> rule, deterministically; `src/pattern_language.py` now frames seeded communities
 > (`src/db/polycultures.py`) as Alexander patterns (problem → context → forces → solution →
 > related patterns). **State: strong** — generative scoring *plus* an explicit pattern-language
 > framing (roadmap F4, shipped); and the design now *self-heals* over time — the V2.24 gap
@@ -72,7 +72,7 @@ Fukuoka's do-nothing farming, Alexander's "quality without a name," Weaner's man
 > (`src/bed_composition.py`, F301): each bed knows the side it is seen from, heights rise from
 > that front by rank, tall plants are a fifth, each kind goes in drifts sized by its height
 > and run along the bed, and the fill grows those drifts instead of scattering single plants
-> (the north gradient stays only where nothing is composed, the CLI's AI path). **Since V3.89
+> (the north gradient stays only where nothing is composed). **Since V3.89
 > a drawn path, patio, deck or lawn is a place the planting is seen from** (`src/sight_lines.py`,
 > F304): no flower, grass or groundcover stands above a line rising two in three from where a
 > person stands, so a walkway or a trail runs between low plants with the tall ones behind; and the

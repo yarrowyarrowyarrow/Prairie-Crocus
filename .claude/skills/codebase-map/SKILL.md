@@ -107,8 +107,8 @@ the measuring helpers in `tests/_visual.py`.
 ### Generation & placement scoring (Qt-free)
 
 `src/design_api.py` (programmatic `DesignGenerator` — also the backbone of the
-agent API), `src/llm_design.py` (deterministic placement; the GUI always calls
-`generate_design_offline`, the LLM `generate_design` is CLI/MCP only since V3.22),
+agent API), `src/llm_design.py` (the rule-based planner, `generate_design_offline`, which the
+GUI, the CLI and MCP all call; the AI planner beside it was retired in V3.92),
 `src/design_critic.py` (evaluate→revise→repair), `src/placement_score.py`
 (per-cell scoring), `src/layout.py`, `src/exclusion.py` (keep-out),
 `src/area_fill.py`, `src/zoning.py`, `src/design_goals.py`,
@@ -252,7 +252,7 @@ scripts), `.github/workflows/release-macos.yml` and
 ## Deeper dives (skills in .claude/skills/)
 
 - **add-feature** — end-to-end feature playbook (triad pattern, ceilings, wiring, docs).
-- **generate-design** — spec → deterministic placement → critic pipeline + Habitat Score (rule-based in the GUI; LLM spec in CLI/MCP only).
+- **generate-design** — rank → deterministic placement → critic pipeline + Habitat Score (one rule-based planner since V3.92).
 - **placed-plants** — the ProjectStore single-write-path rule.
 - **agent-api** — scripting facade / CLI / MCP and the frozen contract.
 - **schema-change**, **seed-data** — DB schema and shipped JSON changes.

@@ -279,34 +279,11 @@ def annotate(text: str, value: Optional[str], *, symbol: bool = True) -> str:
 # support. See `data_quality.validate_use_tags_against_edges`, which measures
 # the specific case where the app's own cited edges contradict the tag the
 # absence was read off.
+#
+# The two phrasing helpers that fixed it (``no_record_of``: "Nothing in this
+# design is recorded as …"; ``hedge_count``: "12 documented bee species")
+# served only the critic's issue lines, which fed the AI planner's revision
+# round; both went with it in V3.92. The rule stands for any new line that
+# reports a count or an absence.
 
 
-def no_record_of(what: str) -> str:
-    """Phrase an absence as what it actually is: a gap in the catalogue.
-
-    "Nothing provides bird food" is a claim about the yard. "Nothing in this
-    design is recorded as providing bird food" is a claim about the record, and
-    only the second one is true — the app knows what it has been told, and its
-    own data audit puts documented plant-fauna coverage near half the catalogue.
-    """
-    return f"Nothing in this design is recorded as {what}"
-
-
-def hedge_count(n: int, noun: str, *, plural: Optional[str] = None) -> str:
-    """``"12 documented bee species"`` — a count that says what it counts.
-
-    Every wildlife count in this app is a count of *records*, not of animals.
-    It is a floor, and phrasing it as a total is the commonest way this codebase
-    over-claims.
-
-    A noun already ending in ``s`` is left alone unless ``plural`` says
-    otherwise: every noun this is called with is some flavour of "species", and
-    "speciess" is the kind of error that makes the honest phrasing look careless.
-    """
-    if n == 1:
-        word = noun
-    elif plural:
-        word = plural
-    else:
-        word = noun if noun.endswith("s") else f"{noun}s"
-    return f"{n} documented {word}"

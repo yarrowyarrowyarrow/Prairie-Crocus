@@ -13,7 +13,8 @@ Qt-free, no deps. Metre→degree uses the same local cos-lat projection as the
 rest of the app (``/111320`` lat, ``/(111320·cosLat)`` lng) so positions line up
 with ``llm_design`` placement and ``geometry.point_in_polygon`` clipping.
 
-The patterns the LLM can request (see ``llm_design._SYSTEM_PROMPT``):
+The patterns (the planner picks one per kind by its habit,
+``default_layout_for``):
 
   * ``row``     — a straight line, good for hedges and bed edges.
   * ``grid``    — a rectangular block (mass planting / formal block).
@@ -38,7 +39,7 @@ import random
 
 _M_PER_DEG = 111320.0
 
-# Canonical pattern names. ``LAYOUTS`` is the validated set the spec accepts.
+# Canonical pattern names. ``LAYOUTS`` is all of them.
 ROW = "row"
 GRID = "grid"
 CIRCLE = "circle"
@@ -265,7 +266,7 @@ def positions_for_layout(layout: str, center_lat: float, center_lng: float,
 
 
 def default_layout_for(plant_type: str) -> str:
-    """Deterministic pattern when the LLM doesn't specify one — by habit:
+    """The pattern a kind is laid out in, by habit:
     trees space out on a grid, shrubs cluster in circles, grasses/forbs lay out
     as naturalistic drifts, edges/groundcover run in rows."""
     pt = (plant_type or "").lower()

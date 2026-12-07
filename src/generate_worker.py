@@ -4,9 +4,9 @@ generate_worker.py — background worker for one-click design generation.
 Runs the generator off the GUI thread, mirroring the ``QThread`` pattern in
 :mod:`src.site_panel`. Since V3.22 (RM-3) the app always builds with the
 rule-based generator, ``generate_design_offline``: the local language model,
-and the brief only it read, left the app, and stay in the command line and the
-MCP server. Genuinely fatal problems (e.g. no site location) surface via the
-``failed`` signal.
+and the brief only it read, left the app then, and the command line and the
+MCP server in V3.92. Genuinely fatal problems (e.g. no site location) surface
+via the ``failed`` signal.
 """
 
 from __future__ import annotations

@@ -254,7 +254,7 @@ python -m src.cli <subcommand> …      # or `permadesign <subcommand> …` once
 | `analyze <project.perma.geojson> [--json]` | habitat score of a saved project |
 | `export-catalogue <out.docx>` | plant catalogue → DOCX |
 | `build-site <dir> [--base-url --no-photos --include-notes]` | plant directory → static website (§4a) |
-| `generate <prompt> --out <project> [--lat --lng --endpoint --model]` | generate a design from a prompt via a local LLM (§4) |
+| `generate --out <project> [--lat --lng --goal --fauna --density --budget --variant --setting --street-side]` | plan a yard, as Plan My Yard does (§4) |
 | `validate-data [--quiet --no-warnings]` | check shipped seed JSON |
 
 `--json` gives machine-readable output. Exit code is `0` on success, `2`
@@ -264,8 +264,8 @@ for bad usage.
 ```bash
 python -m src.cli query --native --pollinator "milkweed" --json
 python -m src.cli analyze my_yard.perma.geojson
-python -m src.cli generate "pollinator garden for a sunny Edmonton backyard" \
-    --lat 53.5 --lng -113.5 --out garden.perma.geojson   # needs a local LLM, see §4
+python -m src.cli generate --goal pollinator \
+    --lat 53.5 --lng -113.5 --out garden.perma.geojson   # see §4
 ```
 
 ---
@@ -302,14 +302,14 @@ claude mcp add permadesign -- python -m src.mcp_server
 | `analyze_project` | `project_path` | habitat-score analysis |
 | `project_summary` | `project_path` | name, counts, warnings |
 | `export_catalogue` | `out_path` | `{"path": …}` |
-| `generate_design` | `project_path`, `prompt`, `lat`, `lng`, `endpoint`, `model` | summary of a design generated from a prompt via a local LLM (§4) |
+| `generate_design` | `project_path`, `prompt`, `lat`, `lng`, `endpoint`, `model` | summary of a design planned as Plan My Yard plans it (§4); `prompt`, `endpoint` and `model` are not read since V3.92, and the summary's `note` says so |
 
 A project summary is `{path, name, n_plants, n_structures, warnings}`.
 
-### Prompt-driven generation, two ways
+### Designing from a brief
 
 An agent can build a design from a natural-language brief by **composing the
-tools itself** — no LLM-of-its-own required, since the agent *is* the LLM:
+tools itself** — the agent reads the brief:
 
 > "Design a pollinator garden at 53.5, -113.5."
 
@@ -322,9 +322,11 @@ tools itself** — no LLM-of-its-own required, since the agent *is* the LLM:
 That sequence is exercised offline (no SDK, no network) by
 [`tests/test_agent_generation_loop.py`](../tests/test_agent_generation_loop.py).
 
-Alternatively, the **`generate_design` tool** delegates the whole brief to a
-*separate local LLM* in one call — useful for a non-agentic MCP client. It
-uses the same machinery as the CLI `generate` command; see §4.
+Alternatively, the **`generate_design` tool** plans the whole yard in one
+call, as the app's *Plan my yard* does (§4) — useful for a non-agentic MCP
+client. It does not read a brief: until V3.92 it sent one to a local language
+model, and that planner was retired
+([V3.92's plan](plans/V3.92-the-ai-planner-retired.md)).
 
 The tool *logic* lives in plain `tool_*` functions in `src/mcp_server.py`
 (testable without the MCP SDK); `build_server()` wires them into a
@@ -334,71 +336,44 @@ the tool surface can't change by accident.
 
 ---
 
-## 4. Prompt-driven generation with a local LLM (`src.llm_design`)
+## 4. Planning a yard (`src.llm_design`)
 
-`generate_design(prompt, …)` turns a sentence into a starting
-`Project` using **any OpenAI-compatible chat endpoint** — by default a
-local [Ollama](https://ollama.com) server, so it runs fully offline with no
-API key and no extra dependencies (stdlib `urllib` only).
-
-**Division of labour.** The LLM does the ecological selection it's good at
-(which species, communities, and structures suit the brief) and returns a
-compact JSON spec. Python does the geometry — resolving names/queries to
-catalogue ids and laying everything out on a grid around the site — so the
-coordinates are always valid no matter how weak the model is at arithmetic.
-The result is a normal project the user opens in the GUI and refines.
-
-The model is asked to return JSON of this shape:
-
-```json
-{
-  "summary": "one sentence",
-  "plants":      [{"query": "wild bergamot", "quantity": 3}],
-  "communities": [{"query": "pollinator"}],
-  "structures":  [{"structure_id": "bee_hotel"}]
-}
-```
-
-`plants[].query` is run against the plant database (first match wins);
-`communities[].query` is matched against the seeded community names;
-`structures[].structure_id` must be a real structure id. Unresolvable
-entries are skipped; an empty/garbled response raises `LLMError`.
-
-### Setup (Ollama)
-
-```bash
-ollama serve                 # starts the local server on :11434
-ollama run llama3.2          # pull a model once
-python -m src.cli generate "pollinator garden for a sunny Edmonton backyard" \
-    --lat 53.5 --lng -113.5 --out garden.perma.geojson
-python -m src.cli analyze garden.perma.geojson
-```
-
-### Configuration
-
-Endpoint and model resolve in this order: explicit argument →
-environment variable → `~/.permadesign_config.json` → built-in default.
-
-| setting | env var | config key | default |
-|---|---|---|---|
-| endpoint (base URL) | `PERMADESIGN_LLM_ENDPOINT` | `llm_endpoint` | `http://localhost:11434/v1` |
-| model | `PERMADESIGN_LLM_MODEL` | `llm_model` | `llama3.2` |
-
-Any server speaking `POST /v1/chat/completions` works (LM Studio,
-llama.cpp's server, a cloud gateway). From Python:
+`generate_design_offline(…)` is the planner behind the app's *Plan my yard*,
+the CLI's `generate` and the MCP `generate_design` tool. It ranks the
+catalogue against the yard (its province, ecoregion, soil, sun and wet ground,
+the goals and the animals asked for) and lays the plan out by rule: layers,
+drifts, communities and a meadow mix inside the outline, water plants in a
+pond the person drew, vines on a host, then the design review's repairs. It
+needs no API key; it reads the ground's heights over the network when it can
+(cached), and plans without them when it cannot (`match_site=False` skips
+them). The result is a normal project the user opens in the GUI and refines.
 
 ```python
-from src.llm_design import generate_design, LLMClient
-proj = generate_design(
-    "shade-tolerant native groundcover under a spruce",
+from src.llm_design import generate_design_offline
+proj = generate_design_offline(
     site_config={"latitude": 53.5, "longitude": -113.5},
-    client=LLMClient(model="mistral"),
+    goals=["pollinator"],          # src.design_goals keys
+    fauna_ids=[],                  # animals to design for
+    density="balanced",            # sparse / balanced / full
+    variant=0,                     # Try another: 1, 2, … a different plan
 )
-proj.save("understory.perma.geojson")
+proj.save("garden.perma.geojson")
 ```
 
-Tests inject a fake client (a canned spec), so generation is verified
-offline — see [`tests/test_llm_design.py`](../tests/test_llm_design.py).
+Pass `boundary=[(lat, lng), …]` for the outline, `existing_features=` for what
+is already in the yard (a pond, a tree, a house), and `setting="front"` or
+`"back"` for which yard it is. Without a boundary or a pin it raises
+`LLMError` (a name left from the retired planner). Its notes are in the
+project's `properties.generation_warnings`.
+
+**The language-model planner is gone (V3.92).** `generate_design(prompt, …)`,
+`LLMClient` and the endpoint and model settings (`PERMADESIGN_LLM_ENDPOINT`,
+`PERMADESIGN_LLM_MODEL`, `llm_endpoint`, `llm_model`) sent a brief to a local
+Ollama-style server and laid out the plant list it sent back. Nothing in the
+app used it, and it was retired with its tests
+([V3.92's plan](plans/V3.92-the-ai-planner-retired.md)). The CLI and the MCP
+tool still accept the brief, endpoint and model they took, and do not read
+them.
 
 ---
 

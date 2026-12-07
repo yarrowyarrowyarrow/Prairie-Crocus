@@ -192,7 +192,7 @@ or someone when "fixed" naively):
 | DB filename `permadesign.db` | Renaming it orphans every existing install's data. |
 | `src/permadesign_api.py`, CLI prog, MCP server name | Frozen public contract — renaming breaks every agent/script (see `agent-api`). |
 | QSettings org/app name | Renaming silently resets all user preferences. |
-| `~/.permadesign_config.json` | Existing users' LLM endpoint config. |
+| `~/.permadesign_config.json` | Existing users' settings (the sidebar's state, a Mapbox token, the last design opened). It also held the AI planner's endpoint and model until V3.92. |
 
 The data *folder* did migrate (`PermaDesign` → `Site & Pattern`, once,
 in place — `src/user_paths.py:migrate_legacy_into`), and all

@@ -14,6 +14,7 @@ Subcommands:
     list-structures   list habitat structures
     analyze           score a saved project's habitat value
     export-catalogue  write the plant catalogue to a .docx
+    generate          plan a yard from goals, as Plan My Yard does
     validate-data     check the shipped seed JSON for errors
 
 Most subcommands accept ``--json`` for machine-readable output (handy for
@@ -128,46 +129,29 @@ def _cmd_export_catalogue(args) -> int:
 
 
 def _cmd_generate(args) -> int:
-    from src.llm_design import (
-        generate_design, generate_design_offline, LLMClient,
-    )
-    from src.errors import LLMError
+    """Plan a yard with the planner the app uses (``generate_design_offline``).
+
+    A brief, ``--no-llm``, ``--endpoint`` and ``--model`` are still accepted,
+    so a script written before V3.92 runs, and are not read: the language-model
+    planner they steered was retired then."""
+    from src.llm_design import generate_design_offline
     site_config = None
     if args.lat is not None and args.lng is not None:
         site_config = {"latitude": args.lat, "longitude": args.lng}
-    goals = args.goals or []
-
-    budget = args.budget
-    fauna_ids = args.fauna or []
-    match_site = not args.no_match_site
-    density = args.density
-    if args.no_llm:
-        print("Building design offline (no LLM) …")
-        project = generate_design_offline(site_config=site_config, goals=goals,
-                                          budget=budget, fauna_ids=fauna_ids,
-                                          match_site=match_site, density=density,
-                                          variant=args.variant,
-                                          setting=args.setting or "",
-                                          street_side=args.street_side or "")
-    else:
-        client = LLMClient(endpoint=args.endpoint or None, model=args.model or None)
-        print(f"Generating design via {client.model} at {client.endpoint} …")
-        try:
-            project = generate_design(args.prompt, site_config=site_config,
-                                      client=client, goals=goals, budget=budget,
-                                      fauna_ids=fauna_ids, match_site=match_site,
-                                      density=density)
-        except LLMError as exc:
-            # Unreachable model (or an unusable response): degrade to the
-            # deterministic, goal-driven path rather than failing outright.
-            print(f"LLM unavailable ({exc}); falling back to offline generation.",
-                  file=sys.stderr)
-            project = generate_design_offline(site_config=site_config,
-                                              goals=goals, budget=budget,
-                                              fauna_ids=fauna_ids,
-                                              match_site=match_site,
-                                              density=density)
-
+    if args.prompt or args.endpoint or args.model:
+        print("note: the brief, --endpoint and --model are not read since "
+              "V3.92; the plan is made by rule from the site, the goals and "
+              "the animals.", file=sys.stderr)
+    print("Planning the yard …")
+    project = generate_design_offline(site_config=site_config,
+                                      goals=args.goals or [],
+                                      budget=args.budget,
+                                      fauna_ids=args.fauna or [],
+                                      match_site=not args.no_match_site,
+                                      density=args.density,
+                                      variant=args.variant,
+                                      setting=args.setting or "",
+                                      street_side=args.street_side or "")
     project.save(args.out)
     print(f"Wrote generated design ({len(project.placed_plants)} plant placements, "
           f"{len(project.structures)} structures) → {args.out}")
@@ -322,11 +306,11 @@ def _build_parser() -> argparse.ArgumentParser:
     # generate
     from src.design_goals import goal_keys
     ge = sub.add_parser("generate",
-                        help="generate a design from goals / a prompt (local LLM, "
-                             "with an offline fallback)")
-    ge.add_argument("prompt", nargs="?", default="",
-                    help="natural-language design brief "
-                         "(optional when using --goal / --no-llm)")
+                        help="plan a yard from goals, as Plan My Yard does")
+    # Before V3.92 a brief and --no-llm/--endpoint/--model steered a
+    # language-model planner. They are still accepted, so old scripts run,
+    # and hidden from --help.
+    ge.add_argument("prompt", nargs="?", default="", help=argparse.SUPPRESS)
     ge.add_argument("--out", required=True,
                     help="output .perma.geojson path")
     ge.add_argument("--goal", action="append", dest="goals", default=[],
@@ -334,8 +318,7 @@ def _build_parser() -> argparse.ArgumentParser:
                     help="design goal, repeatable (choices: "
                          + ", ".join(goal_keys()) + ")")
     ge.add_argument("--no-llm", action="store_true", dest="no_llm",
-                    help="skip the LLM; build deterministically from the goals "
-                         "and seeded plant communities")
+                    help=argparse.SUPPRESS)
     ge.add_argument("--no-match-site", action="store_true", dest="no_match_site",
                     help="skip terrain micro-zoning (wet/dry/shaded placement); "
                          "still keeps the design inside the boundary")
@@ -343,12 +326,11 @@ def _build_parser() -> argparse.ArgumentParser:
                     default="balanced",
                     help="how much of the boundary to fill (default: balanced)")
     ge.add_argument("--variant", type=int, default=0,
-                    help="with --no-llm: another plan of the same quality from "
-                         "the same answers (Try another); 0 is the usual plan")
+                    help="another plan of the same quality from the same "
+                         "answers (Try another); 0 is the usual plan")
     ge.add_argument("--setting", choices=("front", "back"), default=None,
-                    help="with --no-llm: a front yard keeps short plants along "
-                         "the street; a back yard may add a brush pile and a "
-                         "bee hotel")
+                    help="a front yard keeps short plants along the street; a "
+                         "back yard may add a brush pile and a bee hotel")
     ge.add_argument("--street-side", default=None, dest="street_side",
                     choices=("north", "north-east", "east", "south-east",
                              "south", "south-west", "west", "north-west"),
@@ -362,10 +344,8 @@ def _build_parser() -> argparse.ArgumentParser:
                     dest="fauna", metavar="FAUNA_ID",
                     help="fauna id to design for (repeatable); ensures plants "
                          "supporting that species are included")
-    ge.add_argument("--endpoint", default="",
-                    help="OpenAI-compatible base URL (default: local Ollama)")
-    ge.add_argument("--model", default="",
-                    help="model name (default: env / config / llama3.2)")
+    ge.add_argument("--endpoint", default="", help=argparse.SUPPRESS)
+    ge.add_argument("--model", default="", help=argparse.SUPPRESS)
     ge.set_defaults(func=_cmd_generate)
 
     # build-site

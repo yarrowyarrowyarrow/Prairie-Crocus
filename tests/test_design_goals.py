@@ -49,14 +49,6 @@ class TestDesignGoals(unittest.TestCase):
     def test_filters_none_is_empty(self):
         self.assertEqual(dg.filters_for_goals(None), {})
 
-    def test_hints_present_for_backed_and_unbacked(self):
-        hints = dg.hints_for_goals(["native_only", "pet_friendly"])
-        self.assertEqual(len(hints), 2)
-        self.assertTrue(any("toxic" in h.lower() for h in hints))
-
-    def test_hints_deduplicated(self):
-        self.assertEqual(len(dg.hints_for_goals(["pet_friendly", "pet_friendly"])), 1)
-
     def test_community_hints(self):
         self.assertIn("Berry", dg.community_name_hints(["food_producing"]))
 

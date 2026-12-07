@@ -54,16 +54,8 @@ DEFAULT_SPACING_M = 0.5
 #: A community goes in a pond when at least this share of its members does.
 POND_COMMUNITY_SHARE = 0.5
 
-#: The review's planting for a pond the design left bare: (bodies, species,
-#: plants of each). Seven plants on a 6 m pond, a design choice.
-BARE_POND_PLANTING = (
-    (("floating",), 1, 1),
-    (("submerged",), 1, 2),
-    (None, 2, 2),                       # None: the margin's emergents
-)
-
-#: Never chosen by the generator on its own. The AI may still ask for them by
-#: name; this only keeps the generator from putting the name on a list itself.
+#: Never chosen by the planner on its own. A person may still place them by
+#: hand; this only keeps the planner from putting the name on a list itself.
 NOT_CHOSEN_AUTOMATICALLY = {
     "Myriophyllum sibiricum": (
         "catalogued as 'Spiked Water-milfoil', the usual name of the Eurasian "
@@ -481,78 +473,3 @@ def _short_note(short: list) -> str:
         merged[name] = (p + placed, a + asked)
     parts = [f"{p} of the {a} {n}" for n, (p, a) in merged.items()]
     return f"The pond had room for {_names(parts)}."
-
-
-# ── the review: a pond the design left bare ─────────────────────────────────
-
-def plant_bare_ponds(project, ponds, pool: Iterable[dict], site=None, *,
-                     row_of: Optional[Callable] = None) -> list:
-    """Plant each of ``ponds`` that has no water plant in it with
-    :func:`bare_pond_choices` from ``pool``. Returns the design notes."""
-    row_of = row_of or _catalogue_row
-    pool = list(pool or [])
-    notes = []
-    for pond in ponds or []:
-        seats = PondSeats(project, [pond], row_of=row_of)
-        here = [row for _, _, _, row in seats._in(pond)]
-        if any(role_of(r) for r in here):
-            continue
-        planted = []
-        for row, count in bare_pond_choices(pool, site):
-            n = 0
-            for _ in range(count):
-                spot = seats.seat(row)
-                if spot is None:
-                    break
-                project.place_plant(row["id"], spot[0], spot[1], quantity=1)
-                why_here.stamp(project, 1, [why_here.BARE_POND, why_here.POND])
-                n += 1
-            if n:
-                planted.append(row.get("common_name") or "plant")
-        if planted:
-            notes.append(f"Planted the pond with {_names(planted)}: a pond needs "
-                         "plants in its water and along its shore.")
-    return notes
-
-
-# ── the review's planting for a bare pond ───────────────────────────────────
-
-def bare_pond_choices(rows: Iterable[dict], site=None) -> list:
-    """``(row, count)`` for a pond the design left bare, per
-    ``BARE_POND_PLANTING``, from ``rows`` (the site-scoped pool): recorded near
-    the site first, then by ecological value, then catalogue order."""
-    pool = [r for r in rows or [] if role_of(r) is not None
-            and (r.get("scientific_name") or "") not in NOT_CHOSEN_AUTOMATICALLY]
-
-    def near(r):
-        if not site:
-            return 0
-        from src.site_fit import locality_rank
-        return locality_rank(r.get("scientific_name") or "", site[0], site[1])
-
-    pool = sorted(pool, key=lambda r: (near(r), _value(r)), reverse=True)
-    chosen, seen = [], set()
-    for bodies, n_species, each in BARE_POND_PLANTING:
-        taken = 0
-        for r in pool:
-            if taken >= n_species:
-                break
-            if r.get("id") in seen:
-                continue
-            body = pond_habit.body_for(r)
-            fits = (body in bodies) if bodies else (role_of(r) == MARGIN)
-            if fits:
-                chosen.append((r, each))
-                seen.add(r.get("id"))
-                taken += 1
-    return chosen
-
-
-def _value(row: dict) -> int:
-    """The offline generator's ecological value, less its water penalty (every
-    plant here is a water plant)."""
-    uses = row.get("permaculture_uses") or ""
-    return ((3 if "keystone_species" in uses else 0)
-            + (2 if "host_plant" in uses else 0)
-            + (1 if "pollinator" in uses else 0)
-            + (1 if "bird_food" in uses else 0))

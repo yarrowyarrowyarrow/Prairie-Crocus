@@ -7,10 +7,16 @@ plants stood in water, 9 to 28 m from the pond. A seeded pond community landed o
 dry ground as a unit, a pond the spec left bare stayed bare, and in the app the
 generated pond never reached the map at all.
 
-The first class is the geometry, no database. The second drives the generator end
-to end with a fake AI client (no network, no zoning) and asks the 3D scene where
-each water plant is, since the scene is what decides whether a pond-lily floats.
-The third is the app's side: the generated structures reach the live project.
+The first class is the geometry, no database. The second places a plant list
+round a pond the person drew, with the layout engine and the water seating the
+planner runs (no network, no zoning), and asks the 3D scene where each water
+plant is, since the scene is what decides whether a pond-lily floats. The third
+is the app's side: a plan's structures reach the live project.
+
+Until V3.92 the second class drove the language-model planner with a fake
+client, whose plans placed a pond of their own; the planner that is left never
+places a pond, so the pond here is drawn, as the person's would be. Planting a
+pond the plan left bare went with that planner.
 """
 
 import math
@@ -179,33 +185,7 @@ class TheRule(unittest.TestCase):
         self.assertFalse(pp.is_pond_community(dry + [self.rows["Cattail"]]))
         self.assertFalse(pp.is_pond_community([]))
 
-    def test_the_milfoil_is_never_chosen_by_the_generator_itself(self):
-        # First in the pool, so without the rule it would be the submerged pick.
-        milfoil = self.rows["Spiked Water-milfoil"]
-        rows = [milfoil] + [r for r in self.rows.values()
-                            if needs_standing_water(r) and r is not milfoil]
-        self.assertEqual(pond_habit.body_for(milfoil), "submerged")
-        chosen = pp.bare_pond_choices(rows)
-        names = [r["common_name"] for r, _ in chosen]
-        self.assertNotIn("Spiked Water-milfoil", names)
-        self.assertEqual([pp.role_of(r) for r, _ in chosen],
-                         [pp.OPEN, pp.OPEN, pp.MARGIN, pp.MARGIN])
-        bodies = [pond_habit.body_for(r) for r, _ in chosen]
-        self.assertEqual(bodies[:2], ["floating", "submerged"])
-
-
 # ── the generator, end to end ────────────────────────────────────────────────
-
-class _FakeClient:
-    endpoint = "fake://local"
-    model = "fake-model"
-
-    def __init__(self, spec):
-        self._spec = spec
-
-    def generate_spec(self, prompt, context, extra_hints=None):
-        return self._spec
-
 
 def _square(side_m=30.0):
     dlat = side_m / 111320.0
@@ -214,10 +194,50 @@ def _square(side_m=30.0):
             (_LAT, _LNG + dlng)]
 
 
-def _generate(spec, **kw):
-    return llm.generate_design(
-        "pond", boundary=_square(), client=_FakeClient(spec),
-        match_site=False, revise=False, density="none", **kw)
+def _drawn_pond() -> dict:
+    """A pond the person placed 20 m north-east of the corner: the structure
+    feature the map writes."""
+    from src.db.structures import get_structure
+    lat = _LAT + 20 / 111320.0
+    lng = _LNG + 20 / (111320.0 * math.cos(math.radians(_LAT)))
+    return {"type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lng, lat]},
+            "properties": {"element_type": "structure", "struct_id": "pond",
+                           "struct_def": dict(get_structure("pond"))}}
+
+
+def _generate(plants, communities=(), pond=True):
+    """Place ``plants`` (name, quantity) and ``communities`` (name, count) in
+    a 30 m square round a drawn pond, as the planner does: water plants and
+    pond communities split out first, the rest laid out clear of the pond,
+    then the water seated in it. Returns ``(project, drawn)``: the plan, and
+    the person's own features beside it."""
+    from src.exclusion import keepout_areas
+    from src.layout import default_layout_for
+    from src.permadesign_api import Project, list_polycultures, query_plants
+    drawn = [_drawn_pond()] if pond else []
+    b = _square()
+    center = llm._design_center(b, None)
+    project = Project.create("pond", boundary=b)
+    items = []
+    for e in plants:
+        rows = query_plants(query=e["query"])
+        row = next((r for r in rows if (r.get("common_name") or "").lower()
+                    == e["query"].lower()), rows[0])
+        items.append((row["id"], e["quantity"],
+                      default_layout_for(row.get("plant_type"))))
+    by_name = {c["name"]: c["id"] for c in list_polycultures()}
+    groups = [{"id": by_name[c["name"]], "count": c.get("count", 1),
+               "layout": ""} for c in communities]
+    items, p_mixes, groups, c_mixes, water, pond_comms = pp.split_water(
+        items, [], groups, [])
+    llm._place_within_boundary(project, items, groups, b, center,
+                               keepout=keepout_areas({"features": drawn}),
+                               community_mixes=c_mixes, plant_mixes=p_mixes)
+    for msg in pp.seat_water(project, water, pond_comms,
+                             llm._pond_seats(project, drawn)):
+        llm._add_warning(project, msg, llm._water_code(msg))
+    return project, drawn
 
 
 _DRY = [{"query": "Wild Bergamot", "quantity": 4},
@@ -226,7 +246,6 @@ _DRY = [{"query": "Wild Bergamot", "quantity": 4},
 _WET = [{"query": "Yellow Pond-lily", "quantity": 2},
         {"query": "Cattail", "quantity": 3},
         {"query": "Sago Pondweed", "quantity": 1}]
-_POND = [{"id": "pond"}]
 
 
 def _notes(project):
@@ -243,8 +262,12 @@ class TheGenerator(unittest.TestCase):
         cls.build_scene = staticmethod(build_scene)
         cls.get_plant = staticmethod(get_plant)
 
-    def scene(self, project):
-        return self.build_scene(project.as_dict(), year=0, wind=False)
+    def scene(self, project, drawn):
+        """The scene of the yard as the app holds it: the person's features
+        and the plan's plants in one project."""
+        d = project.as_dict()
+        return self.build_scene({**d, "features": d["features"] + drawn},
+                                year=0, wind=False)
 
     def water_plants(self, scene):
         return [p for p in scene["plants"]
@@ -263,18 +286,23 @@ class TheGenerator(unittest.TestCase):
                     self.assertGreater(p["drawn"]["water_m"], 0.0,
                                        "the scene draws it on the ground")
 
-    def test_the_spec_water_plants_go_in_the_pond(self):
-        proj = _generate({"plants": _DRY + _WET, "structures": _POND})
-        scene = self.scene(proj)
+    def test_the_water_plants_go_in_the_pond(self):
+        proj, drawn = _generate(_DRY + _WET)
+        scene = self.scene(proj, drawn)
         wet = self.water_plants(scene)
         self.assertEqual(sorted(p["common_name"] for p in wet),
                          ["Cattail"] * 3 + ["Sago Pondweed"]
                          + ["Yellow Pond-lily"] * 2)
         self.assert_in_the_pond(scene, wet)
+        pond = pp.ponds_in(drawn)[0]
+        for q in proj.placed_plants:
+            if needs_standing_water(self.get_plant(q["plant_id"]) or {}):
+                u, v = pond.uv(q["lat"], q["lng"])
+                self.assertLessEqual(math.hypot(u, v), 1.0, q["common_name"])
 
     def test_with_no_pond_they_are_left_out_and_named(self):
-        proj = _generate({"plants": _DRY + _WET})
-        self.assertEqual(self.water_plants(self.scene(proj)), [])
+        proj, drawn = _generate(_DRY + _WET, pond=False)
+        self.assertEqual(self.water_plants(self.scene(proj, drawn)), [])
         notes = [n for n in _notes(proj) if n.startswith("Left out")]
         self.assertEqual(len(notes), 1, _notes(proj))
         for name in ("Yellow Pond-lily", "Cattail", "Sago Pondweed"):
@@ -282,96 +310,64 @@ class TheGenerator(unittest.TestCase):
         self.assertIn("no pond", notes[0])
 
     def test_the_dry_design_is_not_moved_by_its_water_plants(self):
-        """Water plants are taken out of the spec before anything is placed, so
-        the spec's dry plants are laid out exactly as they would be without
-        them. (What the design review adds afterwards may differ, and should:
-        a pond's plants flower too, and fill part of a bloom gap. V3.26.)"""
-        with_water = _generate({"plants": _DRY + _WET, "structures": _POND})
-        without = _generate({"plants": _DRY, "structures": _POND})
+        """Water plants are taken out of the list before anything is placed,
+        so the dry plants are laid out exactly as they would be without
+        them."""
+        with_water, _ = _generate(_DRY + _WET)
+        without, _ = _generate(_DRY)
         spec = {d["query"] for d in _DRY}
 
         def dry(p):
             return sorted((q["common_name"], round(q["lat"], 7), round(q["lng"], 7))
                           for q in p.placed_plants
                           if q["common_name"] in spec)
+        self.assertTrue(dry(without))
         self.assertEqual(dry(with_water), dry(without))
 
-    def test_a_bare_pond_is_planted(self):
-        proj = _generate({"plants": _DRY, "structures": _POND})
-        scene = self.scene(proj)
-        wet = self.water_plants(scene)
-        self.assert_in_the_pond(scene, wet)
-        bodies = [(p.get("drawn") or {}).get("body") for p in wet]
-        self.assertIn("floating", bodies)
-        self.assertIn("submerged", bodies)
-        margin = {p["common_name"] for p in wet
-                  if (p.get("drawn") or {}).get("body")
-                  not in ("floating", "submerged")}
-        self.assertGreaterEqual(len(margin), 2, wet)
-        self.assertNotIn("Spiked Water-milfoil",
-                         {p["common_name"] for p in wet})
-        self.assertTrue(any(n.startswith("Planted the pond") for n in _notes(proj)),
-                        _notes(proj))
-
     def test_a_pond_community_is_seated_in_the_pond(self):
-        proj = _generate({"plants": _DRY, "structures": _POND,
-                          "communities": [{"name": "Pond & Aquatic Edge",
-                                           "count": 1}]})
+        proj, drawn = _generate(_DRY, communities=[
+            {"name": "Pond & Aquatic Edge", "count": 1}])
         members = [q for q in proj.placed_plants
                    if q.get("polyculture_name") == "Pond & Aquatic Edge"]
         self.assertEqual(len(members), 9, [q["common_name"] for q in members])
-        pond = pp.ponds_in(proj.as_dict()["features"])[0]
+        pond = pp.ponds_in(drawn)[0]
         for q in members:
             u, v = pond.uv(q["lat"], q["lng"])
             with self.subTest(q["common_name"]):
                 self.assertLessEqual(math.hypot(u, v), 1.0,
                                      "a pond-community member out of the water")
-        self.assertFalse(any(n.startswith("Planted the pond")
-                             for n in _notes(proj)),
-                         "a pond the spec planted was planted again")
-
-    def test_a_pond_the_user_drew_takes_the_water_plants(self):
-        from src.db.structures import get_structure
-        pond_ll = (_LAT + 20 / 111320.0,
-                   _LNG + 20 / (111320.0 * math.cos(math.radians(_LAT))))
-        existing = [{"type": "Feature",
-                     "geometry": {"type": "Point",
-                                  "coordinates": [pond_ll[1], pond_ll[0]]},
-                     "properties": {"element_type": "structure",
-                                    "struct_id": "pond",
-                                    "struct_def": dict(get_structure("pond"))}}]
-        proj = _generate({"plants": _DRY + _WET}, existing_features=existing)
-        pond = pp.ponds_in(existing)[0]
-        wet = [q for q in proj.placed_plants
-               if needs_standing_water(self.get_plant(q["plant_id"]) or {})]
-        self.assertEqual(len(wet), 6)
-        for q in wet:
-            u, v = pond.uv(q["lat"], q["lng"])
-            self.assertLessEqual(math.hypot(u, v), 1.0, q["common_name"])
-        self.assertFalse(any(n.startswith("Planted the pond")
-                             for n in _notes(proj)),
-                         "the user's own pond was planted for them")
 
     def test_an_animal_fed_only_by_water_plants_gets_one_in_the_pond(self):
         from src.db.fauna import list_fauna
         animal = list_fauna()[0]
-        # Neither is among what the review plants in a bare pond, so the animal
-        # is not already served when its top-up runs.
         wet = [self.get_plant(self._id("Giant Bur-reed")),
                self.get_plant(self._id("Yellow Pond-lily"))]
-        proj = _generate({"plants": _DRY, "structures": _POND})
+        proj, drawn = _generate(_DRY)
         before = len(proj.placed_plants)
-        seats = llm._pond_seats(proj)
+        seats = llm._pond_seats(proj, drawn)
         llm._apply_fauna_feedback(proj, [animal["id"]], lambda **f: list(wet),
                                   (_LAT, _LNG), _square(), pond=seats)
         self.assertEqual(len(proj.placed_plants), before + 1)
         added = proj.placed_plants[-1]
         self.assertIn(added["common_name"], ("Giant Bur-reed", "Yellow Pond-lily"))
-        pond = pp.ponds_in(proj.as_dict()["features"])[0]
+        pond = pp.ponds_in(drawn)[0]
         u, v = pond.uv(added["lat"], added["lng"])
         self.assertLessEqual(math.hypot(u, v), 1.0)
         self.assertFalse(any("standing water" in n and animal["common_name"] in n
                              for n in _notes(proj)))
+
+    def test_the_milfoil_is_never_chosen_by_the_planner_itself(self):
+        """F172: catalogued as 'Spiked Water-milfoil', the usual name of a
+        prohibited invasive. First in the list, it is passed over for the
+        next water plant that fits."""
+        milfoil = self.get_plant(self._id("Spiked Water-milfoil"))
+        sago = self.get_plant(self._id("Sago Pondweed"))
+        proj, drawn = _generate(_DRY)
+        seated = llm._seat_in_pond(proj, llm._pond_seats(proj, drawn),
+                                   [milfoil, sago], set())
+        self.assertEqual((seated or {}).get("common_name"), "Sago Pondweed")
+        self.assertNotIn("Spiked Water-milfoil",
+                         {q["common_name"] for q in proj.placed_plants})
 
     def _id(self, name):
         from src.db.plants import get_connection
@@ -383,7 +379,7 @@ class TheGenerator(unittest.TestCase):
             conn.close()
 
 
-# ── the app: the generated structures reach the map ─────────────────────────
+# ── the app: a plan's structures reach the map ──────────────────────────────
 
 class TheAppKeepsTheStructures(unittest.TestCase):
     """``_render`` copied only plants into the live project (until V2.95)."""
@@ -398,8 +394,13 @@ class TheAppKeepsTheStructures(unittest.TestCase):
         _use_our_db()
 
     def test_render_carries_the_pond_onto_the_map(self):
+        # A plan holding a pond and its plants. No planner places a pond
+        # since V3.92 (the back-yard plan adds a brush pile and a bee hotel),
+        # but _render takes whatever structures a plan holds, so the plan is
+        # built here by hand.
         from unittest import mock
-        proj = _generate({"plants": _DRY + _WET, "structures": _POND})
+        proj, _drawn = _generate(_DRY, pond=False)
+        proj.place_structure("pond", _LAT + 20 / 111320.0, _LNG)
 
         main = mock.MagicMock()
         main._project = {"type": "FeatureCollection", "features": [],

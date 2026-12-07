@@ -41,19 +41,6 @@ _BOUNDARY = [(53.5000, -113.5000), (53.5000, -113.4991),
 _CENTER = (53.5003, -113.49955)
 
 
-class _FakeClient:
-    def __init__(self, spec):
-        self._spec = spec
-        self.endpoint = "fake://local"
-        self.model = "fake"
-        self.extra_hints_seen = []
-
-    def generate_spec(self, prompt, context, extra_hints=None):
-        self.extra_hints_seen.append(list(extra_hints or []))
-        self._last_context = context
-        return self._spec
-
-
 class TestGeometry(unittest.TestCase):
     def test_point_in_polygon_and_bbox(self):
         ring = [[-113.5000, 53.5000], [-113.4991, 53.5000],
@@ -82,11 +69,11 @@ class TestBoundaryClipping(unittest.TestCase):
         return llm._boundary_polygon(_BOUNDARY)
 
     def test_all_plants_inside_boundary(self):
-        client = _FakeClient({"plants": [{"query": "willow", "quantity": 1}] * 25})
-        proj = llm.generate_design("x", site_config={"latitude": _CENTER[0],
-                                   "longitude": _CENTER[1]},
-                                   boundary=_BOUNDARY, client=client,
-                                   match_site=False)
+        """The whole plan: its drifts, communities, meadow, fill, the review's
+        repairs and the top-ups."""
+        proj = llm.generate_design_offline(
+            site_config={"latitude": _CENTER[0], "longitude": _CENTER[1]},
+            boundary=_BOUNDARY, match_site=False)
         poly = self._poly()
         self.assertTrue(proj.placed_plants)
         for pp in proj.placed_plants:
@@ -101,18 +88,14 @@ class TestBoundaryClipping(unittest.TestCase):
 
     def test_fills_within_capacity_no_overflow(self):
         # V1.50: a tiny boundary fills up to (not beyond) its plantable
-        # capacity — every plant stays inside, none spill out, even when the
-        # spec asks for many. (Trim-to-fit was replaced by capacity-bounded,
+        # capacity — every plant stays inside, none spill out, however full
+        # it is asked to be. (Trim-to-fit was replaced by capacity-bounded,
         # density-driven fill.)
         tiny = [(53.5000, -113.50000), (53.5000, -113.49988),
                 (53.50007, -113.49988), (53.50007, -113.50000)]
-        client = _FakeClient({"plants": [{"query": "yarrow", "quantity": 5,
-                                          "layout": "grid"}] * 4})
-        proj = llm.generate_design("x",
-                                   site_config={"latitude": 53.50003,
-                                                "longitude": -113.49994},
-                                   boundary=tiny, client=client,
-                                   match_site=False, density="full")
+        proj = llm.generate_design_offline(
+            site_config={"latitude": 53.50003, "longitude": -113.49994},
+            boundary=tiny, match_site=False, density="full")
         poly = self._poly_for(tiny)
         placed = proj.placed_plants
         self.assertTrue(placed)
@@ -136,29 +119,35 @@ class TestBoundaryClipping(unittest.TestCase):
 
 
 class TestV150Intelligence(unittest.TestCase):
-    """Density-driven space fill, keep-out, and LLM-chosen layout (V1.50)."""
+    """Density-driven space fill and keep-out (V1.50), on the layout engine
+    the planner runs: the density pass, then placement."""
 
     @classmethod
     def setUpClass(cls):
         init_db()
 
-    def _gen(self, spec, **kw):
-        client = _FakeClient(spec)
-        return llm.generate_design(
-            "x", site_config={"latitude": _CENTER[0], "longitude": _CENTER[1]},
-            boundary=_BOUNDARY, client=client, match_site=False, **kw)
+    def _place(self, density):
+        """Three yarrow, filled to ``density`` and placed in ``_BOUNDARY``."""
+        from src.layout import default_layout_for
+        from src.permadesign_api import Project
+        row = search_plants(query="yarrow")[0]
+        proj = Project.create("t", site_config={"latitude": _CENTER[0],
+                              "longitude": _CENTER[1]}, boundary=_BOUNDARY)
+        items = llm._apply_density(
+            [(row["id"], 3, default_layout_for(row.get("plant_type")))],
+            _BOUNDARY, density, [])
+        llm._place_within_boundary(proj, items, [], _BOUNDARY, _CENTER)
+        return proj
 
     def test_full_denser_than_sparse(self):
-        spec = {"plants": [{"query": "yarrow", "quantity": 3}]}
-        sparse = self._gen(dict(spec), density="sparse")
-        full = self._gen(dict(spec), density="full")
+        sparse = self._place("sparse")
+        full = self._place("full")
         self.assertGreater(len(full.placed_plants), len(sparse.placed_plants))
         # Full should fill a good chunk of the ~60 m boundary.
         self.assertGreater(len(full.placed_plants), 20)
 
     def test_density_fill_stays_inside(self):
-        proj = self._gen({"plants": [{"query": "yarrow", "quantity": 3}]},
-                         density="full")
+        proj = self._place("full")
         poly = llm._boundary_polygon(_BOUNDARY)
         for pp in proj.placed_plants:
             self.assertTrue(point_in_polygon(pp["lat"], pp["lng"], poly))
@@ -176,7 +165,7 @@ class TestV150Intelligence(unittest.TestCase):
         keep = keepout_circles(proj.as_dict())
         yid = search_plants(query="yarrow")[0]["id"]
         items = llm._apply_density([(yid, 4, "scatter")], _BOUNDARY, "full", keep)
-        llm._place_within_boundary(proj, items, [], [], _BOUNDARY, _CENTER,
+        llm._place_within_boundary(proj, items, [], _BOUNDARY, _CENTER,
                                    keepout=keep)
         cl = math.cos(tlat * math.pi / 180)
 
@@ -185,15 +174,6 @@ class TestV150Intelligence(unittest.TestCase):
         viol = [pp for pp in proj.placed_plants if d(pp["lat"], pp["lng"]) < 10.0]
         self.assertTrue(proj.placed_plants)
         self.assertEqual(viol, [])
-
-    def test_layout_field_parsed_from_spec(self):
-        from src.permadesign_api import query_plants
-        items = llm._resolve_plants(
-            [{"query": "yarrow", "quantity": 4, "layout": "row"}], query_plants)
-        self.assertTrue(items)
-        self.assertEqual(len(items[0]), 3)        # (id, qty, layout)
-        self.assertEqual(items[0][2], "row")
-
 
 class TestSiteFitFilters(unittest.TestCase):
     @classmethod
@@ -224,11 +204,6 @@ class TestSiteFitFilters(unittest.TestCase):
         self.assertTrue(all("low" in (p["water_needs"] or "").split(",")
                             for p in dry))
 
-    def test_filters_in_allowlist(self):
-        self.assertIn("soil_ph", llm._ALLOWED_FILTERS)
-        self.assertIn("moisture", llm._ALLOWED_FILTERS)
-
-
 class TestSiteContext(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -251,26 +226,6 @@ class TestSiteContext(unittest.TestCase):
         # Since V3.79 the soil pH ranks the pool and never filters it (F201).
         self.assertNotIn("soil_ph", f)
         self.assertEqual(llm._soil_ph(self._SC), 7.2)
-
-    def test_conditions_line(self):
-        line = llm._site_conditions_line(self._SC)
-        for token in ("hardiness zone 3", "Aspen Parkland", "GDD5",
-                      "frost-free", "rain", "slope", "pH"):
-            self.assertIn(token, line)
-
-    def test_prompt_carries_rich_context(self):
-        client = _FakeClient({"plants": [{"query": "willow"}]})
-        llm.generate_design("a garden", site_config=self._SC, client=client,
-                            match_site=False)
-        ctx = client._last_context
-        msgs = llm._build_messages("a garden", ctx)
-        sys_text = msgs[0]["content"]
-        self.assertIn("SITE CONDITIONS", sys_text)
-        self.assertIn("PLANT PALETTE", sys_text)
-        self.assertIn("AVAILABLE COMMUNITIES", sys_text)
-        # community digest carries a description, not just a name
-        self.assertTrue(any(" — " in line for line in sys_text.splitlines()))
-
 
 class TestZoning(unittest.TestCase):
     def _grid(self):
@@ -297,12 +252,6 @@ class TestZoning(unittest.TestCase):
         self.assertEqual(zoning.preferred_zone_for_plant(
             {"ab_ecoregion": "wet_meadow,riparian"}), zoning.WET)
 
-    def test_structure_zone_mapping(self):
-        self.assertEqual(zoning.preferred_zone_for_structure("pond"),
-                         zoning.WET)
-        self.assertEqual(zoning.preferred_zone_for_structure("bee_hotel"),
-                         zoning.NEUTRAL)
-
     def test_zone_positions_clipped_to_boundary(self):
         elev = self._grid()
         zones = zoning.classify_zones(elev)
@@ -328,9 +277,8 @@ class TestZoning(unittest.TestCase):
             return zoning.preferred_zone_for_plant(get_plant(pid) or {})
 
         llm._place_within_boundary(
-            proj, [(aquatic["id"], 1), (dry["id"], 1)], [], [], _BOUNDARY,
-            _CENTER, elev=elev, zones=zones, plant_zone_for=pzone,
-            structure_zone_for=zoning.preferred_zone_for_structure)
+            proj, [(aquatic["id"], 1), (dry["id"], 1)], [], _BOUNDARY,
+            _CENTER, elev=elev, zones=zones, plant_zone_for=pzone)
 
         placed = {p["plant_id"]: (p["lat"], p["lng"])
                   for p in proj.placed_plants}

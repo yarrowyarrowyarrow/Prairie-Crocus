@@ -23,7 +23,7 @@ them; they are part of the change, not an afterthought.
 | Starting or finishing a unit of work (branches, commits, definition of done) | `start-work` |
 | Designing or reviewing a feature against the thirteen principles / P12 hard rule | `philosophy-check` |
 | Adding a feature (controllers, core+flow+widget triad, ceilings, anchors) | `add-feature` |
-| Touching Generate Design — placement scoring, critic loop, goals, Habitat Score (LLM spec: CLI/MCP only) | `generate-design` |
+| Touching Plan My Yard (Generate Design) — placement scoring, critic, goals, Habitat Score | `generate-design` |
 | Changing `src/db/schema.sql` or anything needing a `_SCHEMA_VERSION` bump | `schema-change` |
 | Editing seed JSON in `data/` (plants, fauna, junctions, nurseries) | `seed-data` |
 | Touching placed-plant state, undo/redo, or the project dict | `placed-plants` |

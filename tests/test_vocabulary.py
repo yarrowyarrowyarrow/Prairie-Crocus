@@ -79,7 +79,6 @@ KNOWN = {
     ('db/polycultures.py', 'Alberta native'): 2,
     ('db/polycultures.py', 'guild'): 15,
     ('db/polycultures.py', 'polyculture'): 5,
-    ('design_critic.py', 'Alberta native'): 1,
     ('design_goals.py', 'pet friendly'): 2,
     ('feedback_flow.py', 'project'): 1,
     ('landing_check.py', 'boundary'): 3,

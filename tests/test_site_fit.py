@@ -216,21 +216,6 @@ class TestTheYard(unittest.TestCase):
         # communities may add a few more, hence the headroom.
         self.assertLess(foot, 0.6 * 216.0)
 
-    def test_the_palette_the_model_sees_follows_the_same_rules(self):
-        """The AI path picks from this list, and it showed the first eight of
-        each type in alphabetical order, Bur Oak among the trees."""
-        lat, lng = EDMONTON
-        text = llm._plant_palette(
-            _api.query_plants,
-            llm._site_filters({"latitude": lat, "longitude": lng}),
-            site=EDMONTON, area_m2=216.0)
-        self.assertTrue(text)
-        self.assertNotIn("Bur Oak", text)
-        self.assertNotIn("Sitka Valerian", text)
-        # V2.86: nor a 20-25 m conifer with a narrow crown.
-        self.assertNotIn("Lodgepole Pine", text)
-        self.assertNotIn("Tamarack", text)
-
     def test_a_species_known_only_at_the_ecozone_is_not_excluded(self):
         """V2.86. The site filter matched the ecoregion key literally, so a
         species with no occurrence rows and an ecozone tag -- every tree

@@ -1,14 +1,17 @@
 """
-tests/test_generation_mixes.py — the generator drives the app's placement
+tests/test_generation_mixes.py — the planner drives the app's placement
 modes end-to-end (V2.23).
 
 The manual app can repeat a community N times in a pattern, scatter a
 weighted MIX of communities as pockets, and interleave a weighted MIX of
 species through one stand (the Communities tab / Place Mix gestures).
-These tests pin the generator's equivalents: spec ``communities[].count``
-+ ``layout``, ``community_mixes`` and ``plant_mixes`` — resolved, budgeted
-and placed deterministically with no LLM and no network (fake client, same
-pattern as tests/test_llm_design.py).
+These tests pin the layout engine's equivalents — a community group's
+``count`` + ``layout``, ``community_mixes`` and ``plant_mixes`` — placed
+deterministically with no network, and the planner's own picks of them
+(``TestOfflinePlanners``, ``TestOfflineEndToEnd``).
+
+Until V3.92 the engine was reached through the language-model planner with a
+fake client; it is now driven directly, with the shapes the planner hands it.
 """
 
 import os
@@ -35,16 +38,6 @@ def _use_our_db() -> None:
 import src.llm_design as llm  # noqa: E402
 
 _EDM = {"latitude": 53.5461, "longitude": -113.4938}
-
-
-class _FakeClient:
-    def __init__(self, spec):
-        self._spec = spec
-        self.endpoint = "fake://local"
-        self.model = "fake-model"
-
-    def generate_spec(self, prompt, context, extra_hints=None):
-        return self._spec
 
 
 def _smallest_communities(n: int) -> list[dict]:
@@ -76,63 +69,23 @@ def _community_instances(project) -> dict[str, set]:
     return out
 
 
-class TestResolutionUnits(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        _use_our_db()
-
-    def test_community_count_and_layout_clamped(self):
-        comm = _smallest_communities(1)[0]
-        groups = llm._resolve_communities(
-            [{"query": comm["name"], "count": 400, "layout": "spiral"}],
-            _api.list_polycultures())
-        self.assertEqual(len(groups), 1)
-        self.assertEqual(groups[0]["count"], llm._MAX_COMMUNITY_COUNT)
-        self.assertEqual(groups[0]["layout"], "",
-                         "unknown layout names must fall back to ''")
-
-    def test_bare_string_entry_is_one_instance(self):
-        comm = _smallest_communities(1)[0]
-        groups = llm._resolve_communities([comm["name"]],
-                                          _api.list_polycultures())
-        self.assertEqual(groups, [{"id": comm["id"], "count": 1,
-                                   "layout": ""}])
-
-    def test_community_mix_drops_unmatched_and_dedupes(self):
-        comms = _smallest_communities(2)
-        mixes = llm._resolve_community_mixes(
-            [{"communities": [
-                {"query": comms[0]["name"], "weight": 2},
-                {"query": comms[0]["name"], "weight": 9},  # dupe → ignored
-                {"query": "zzz no such community", "weight": 5},
-                {"query": comms[1]["name"]},
-            ], "count": 6}],
-            _api.list_polycultures())
-        self.assertEqual(len(mixes), 1)
-        self.assertEqual([m[0] for m in mixes[0]["members"]],
-                         [comms[0]["id"], comms[1]["id"]])
-        self.assertEqual(mixes[0]["members"][0][1], 2)
-        self.assertEqual(mixes[0]["count"], 6)
+class TestMixCounts(unittest.TestCase):
 
     def test_expected_mix_counts_match_even_split(self):
         counts = llm._expected_mix_counts([(1, 2), (2, 1)], 6)
         self.assertEqual(counts, {1: 4, 2: 2})
 
-    def test_plant_mix_resolution_caps_quantity(self):
-        mixes = llm._resolve_plant_mixes(
-            [{"plants": [{"query": "yarrow", "weight": 3},
-                         {"query": "wild bergamot"}],
-              "quantity": 100000, "layout": "drift"}],
-            _api.query_plants, None)
-        self.assertEqual(len(mixes), 1)
-        self.assertEqual(mixes[0]["quantity"], 60)
-        self.assertEqual(len(mixes[0]["members"]), 2)
 
-    def test_spec_with_only_mixes_is_valid(self):
-        llm._validate_spec({"community_mixes": [{"communities": []}]})
-        llm._validate_spec({"plant_mixes": [{"plants": []}]})
-        with self.assertRaises(Exception):
-            llm._validate_spec({"structures": []})
+def _place(groups=(), community_mixes=(), plant_mixes=()):
+    """Place community groups and mixes around the Edmonton pin, the way the
+    planner hands them to the layout engine."""
+    from src.permadesign_api import Project
+    project = Project.create("t", site_config=_EDM)
+    llm._place_within_boundary(
+        project, [], list(groups), None,
+        (_EDM["latitude"], _EDM["longitude"]),
+        community_mixes=list(community_mixes), plant_mixes=list(plant_mixes))
+    return project
 
 
 class TestMixPlacement(unittest.TestCase):
@@ -142,10 +95,7 @@ class TestMixPlacement(unittest.TestCase):
 
     def test_community_count_places_n_instances(self):
         comm = _smallest_communities(1)[0]
-        client = _FakeClient({"communities": [
-            {"query": comm["name"], "count": 2}]})
-        project = llm.generate_design("two pockets", site_config=_EDM,
-                                      client=client)
+        project = _place(groups=[{"id": comm["id"], "count": 2, "layout": ""}])
         instances = _community_instances(project)
         self.assertIn(comm["name"], instances)
         self.assertEqual(len(instances[comm["name"]]), 2,
@@ -153,21 +103,16 @@ class TestMixPlacement(unittest.TestCase):
 
     def test_community_row_layout_places_n_instances(self):
         comm = _smallest_communities(1)[0]
-        client = _FakeClient({"communities": [
-            {"query": comm["name"], "count": 3, "layout": "row"}]})
-        project = llm.generate_design("a community row", site_config=_EDM,
-                                      client=client)
+        project = _place(groups=[{"id": comm["id"], "count": 3,
+                                  "layout": "row"}])
         instances = _community_instances(project)
         self.assertEqual(len(instances.get(comm["name"], set())), 3)
 
     def test_community_mix_honours_weight_ratio(self):
         a, b = _smallest_communities(2)
-        client = _FakeClient({"community_mixes": [
-            {"communities": [{"query": a["name"], "weight": 2},
-                             {"query": b["name"], "weight": 1}],
-             "count": 6}]})
-        project = llm.generate_design("a mosaic", site_config=_EDM,
-                                      client=client)
+        project = _place(community_mixes=[{
+            "members": [(a["id"], 2), (b["id"], 1)], "count": 6,
+            "layout": ""}])
         instances = _community_instances(project)
         self.assertEqual(len(instances.get(a["name"], set())), 4,
                          "2:1 over six pockets = 4 of the heavier type")
@@ -176,12 +121,9 @@ class TestMixPlacement(unittest.TestCase):
     def test_plant_mix_interleaves_by_ratio(self):
         yarrow = _api.query_plants(query="yarrow")[0]["id"]
         bergamot = _api.query_plants(query="wild bergamot")[0]["id"]
-        client = _FakeClient({"plant_mixes": [
-            {"plants": [{"query": "yarrow", "weight": 3},
-                        {"query": "wild bergamot", "weight": 1}],
-             "quantity": 8, "layout": "grid"}]})
-        project = llm.generate_design("a meadow mix", site_config=_EDM,
-                                      client=client)
+        project = _place(plant_mixes=[{
+            "members": [(yarrow, 3), (bergamot, 1)], "quantity": 8,
+            "layout": "grid"}])
         counts: dict[int, int] = {}
         for p in project.placed_plants:
             counts[p["plant_id"]] = counts.get(p["plant_id"], 0) + 1
@@ -192,67 +134,24 @@ class TestMixPlacement(unittest.TestCase):
             self.assertAlmostEqual(p["lat"], _EDM["latitude"], delta=0.01)
             self.assertAlmostEqual(p["lng"], _EDM["longitude"], delta=0.01)
 
-    def test_single_member_mixes_fold_down(self):
-        comm = _smallest_communities(1)[0]
-        client = _FakeClient({
-            "community_mixes": [{"communities": [
-                {"query": comm["name"], "weight": 3},
-                {"query": "zzz nothing", "weight": 1}], "count": 2}],
-            "plant_mixes": [{"plants": [
-                {"query": "yarrow"},
-                {"query": "zzz nothing"}], "quantity": 4}],
-        })
-        project = llm.generate_design("folded", site_config=_EDM,
-                                      client=client)
-        instances = _community_instances(project)
-        self.assertEqual(len(instances.get(comm["name"], set())), 2,
-                         "1-member community mix folds to count instances")
-        yarrow = _api.query_plants(query="yarrow")[0]["id"]
-        # Only the ones the PLANT mix placed. The community mix above can also
-        # contain yarrow -- after V2.80 the smallest community does -- and
-        # counting both made this read 6 and look like a fold-down failure
-        # when fold-down was working. A community member carries the community
-        # it came from; a plain plant group does not.
-        n_yarrow = sum(1 for p in project.placed_plants
-                       if p["plant_id"] == yarrow and not p.get("polyculture_name"))
-        self.assertEqual(n_yarrow, 4,
-                         "1-member plant mix folds to a plain plant group")
-
     def test_mix_placement_is_deterministic(self):
         a, b = _smallest_communities(2)
-        spec = {
-            "plant_mixes": [{"plants": [{"query": "yarrow", "weight": 2},
-                                        {"query": "gaillardia"}],
-                             "quantity": 9, "layout": "drift"}],
-            "community_mixes": [{"communities": [
-                {"query": a["name"]}, {"query": b["name"]}], "count": 4}],
-        }
+        yarrow = _api.query_plants(query="yarrow")[0]["id"]
+        gaillardia = _api.query_plants(query="gaillardia")[0]["id"]
 
         def _coords():
-            project = llm.generate_design("same twice", site_config=_EDM,
-                                          client=_FakeClient(dict(spec)))
+            project = _place(
+                plant_mixes=[{"members": [(yarrow, 2), (gaillardia, 1)],
+                              "quantity": 9, "layout": "drift"}],
+                community_mixes=[{"members": [(a["id"], 1), (b["id"], 1)],
+                                  "count": 4, "layout": ""}])
             return sorted((p["plant_id"], round(p["lat"], 9),
                            round(p["lng"], 9))
                           for p in project.placed_plants)
 
-        self.assertEqual(_coords(), _coords())
-
-    def test_tiny_budget_drops_mixes_but_keeps_a_design(self):
-        client = _FakeClient({
-            "plants": [{"query": "yarrow", "quantity": 2}],
-            "plant_mixes": [{"plants": [{"query": "prairie crocus"},
-                                        {"query": "gaillardia"}],
-                             "quantity": 20}],
-            "community_mixes": [{"communities": [
-                {"query": c["name"]} for c in _smallest_communities(2)],
-                "count": 4}],
-        })
-        project = llm.generate_design("cheap", site_config=_EDM,
-                                      client=client, budget=5.0)
-        self.assertGreaterEqual(len(project.placed_plants), 1,
-                                "budget trim must keep at least one plant")
-        self.assertFalse(_community_instances(project),
-                         "a $5 budget cannot afford community pockets")
+        first = _coords()
+        self.assertTrue(first)
+        self.assertEqual(first, _coords())
 
 
 class TestOfflinePlanners(unittest.TestCase):

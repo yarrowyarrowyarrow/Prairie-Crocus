@@ -91,10 +91,6 @@ class TheWords(unittest.TestCase):
         self.assertEqual(dg.get_goal("food_producing").filters,
                          {"fruit_to_pick": True})
 
-    def test_the_generator_passes_it_through(self):
-        from src.llm_design import _ALLOWED_FILTERS
-        self.assertIn("fruit_to_pick", _ALLOWED_FILTERS)
-
 
 try:
     from PyQt6.QtWidgets import QApplication, QTabWidget, QWidget

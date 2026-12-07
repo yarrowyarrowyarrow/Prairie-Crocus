@@ -2,28 +2,24 @@
 design_goals.py — Registry mapping user-facing "design goals" to the
 machinery that honours them.
 
-A *goal* is a checkbox the user ticks in the Generate-Design dialog (or a
+A *goal* is a checkbox the user ticks in the Plan My Yard dialog (or a
 ``--goal`` flag on the CLI): "Food producing", "Pet friendly", etc. Each goal
-maps to three things, used by the hybrid generation path in
-:mod:`src.llm_design`:
+maps to two things, used by the planner in :mod:`src.llm_design`:
 
   * ``filters``        — hard ``search_plants`` keyword filters applied when the
                          data exists to back the goal (e.g. ``edible_only`` for
-                         "Food producing"). These are *guaranteed* — the
-                         generator binds them even if the model forgets.
-  * ``prompt_hint``    — a sentence appended to the LLM brief. Used for goals
-                         with no data backing yet (pet/kid safety, all-season
-                         bloom) *and* alongside filters, since hints also help
-                         the model choose well.
+                         "Food producing"). These are *guaranteed*.
   * ``community_hints``— substrings matched against the names of seeded plant
-                         communities (polycultures) so the deterministic
-                         fallback can pull in a fitting community.
+                         communities (polycultures), so the planner can pull in
+                         a fitting community.
 
-``backed=False`` marks a goal we can only *hint* this release because the
-supporting plant data does not exist yet (see ``docs/DATA_GAPS.md``).
-When that data lands in a later chunk, flip ``backed`` to ``True`` and add the
-``filters`` here — every caller (GUI, CLI, LLM path, fallback) picks it up at
-once, because this module is the single source of truth.
+``backed=False`` marks a goal no plant data backs yet (see
+``docs/DATA_GAPS.md``): the plan says it could not be guaranteed, and the app
+does not offer it. When that data lands, flip ``backed`` to ``True`` and add
+the ``filters`` here — every caller (GUI, CLI, MCP) picks it up at once,
+because this module is the single source of truth. (Each goal also carried a
+``prompt_hint`` for the AI planner's brief until V3.92, when that planner was
+retired.)
 
 Nothing here imports Qt or touches the database; it is a pure, declarative
 table so it can be unit-tested in isolation and imported headlessly.
@@ -43,7 +39,6 @@ class Goal:
     key: str
     label: str
     filters: dict = field(default_factory=dict)
-    prompt_hint: str = ""
     community_hints: tuple[str, ...] = ()
     backed: bool = True
     # An advisory shown when the goal is honoured by a DENYLIST (exclude
@@ -59,7 +54,6 @@ GOALS: list[Goal] = [
         key="native_only",
         label="Native only",
         filters={"native_only": True},
-        prompt_hint="Use only species native to Alberta.",
     ),
     # The region's own list (F220; from the pack since V3.24, ED-3): placed
     # here by _with_local_goal below, so the dialog keeps its order.
@@ -67,7 +61,6 @@ GOALS: list[Goal] = [
         key="pollinator",
         label="Pollinator habitat",
         filters={"pollinator_only": True},
-        prompt_hint="Maximise nectar and pollen for native bees and butterflies.",
         community_hints=("Pollinator", "Bloom"),
     ),
     Goal(
@@ -77,7 +70,6 @@ GOALS: list[Goal] = [
         # people: berries and fruit"); it had read any part recorded as
         # edible, leaves, roots and resin included.
         filters={"fruit_to_pick": True},
-        prompt_hint="Favour plants with edible fruit, berries or nuts.",
         community_hints=("Edible", "Berry"),
     ),
     Goal(
@@ -85,10 +77,6 @@ GOALS: list[Goal] = [
         label="Flowers all season",
         # No bloom-month data to filter on yet (bloom_period is free text);
         # handled as a hint until month-coded bloom data lands (data gap #2).
-        prompt_hint=(
-            "Stagger bloom so something is flowering from April through "
-            "October; avoid clustering all bloom into a single month."
-        ),
         community_hints=("Continuous Bloom", "Pollinator"),
         backed=False,
     ),
@@ -98,7 +86,6 @@ GOALS: list[Goal] = [
         # Backed by a denylist (schema v18): excludes plants classified toxic
         # to pets. Unassessed plants pass — hence the caveat.
         filters={"pet_safe_only": True},
-        prompt_hint="Avoid plants toxic to dogs and cats.",
         caveat=("Pet friendly excludes plants known to be toxic to pets, but "
                 "the absence of a flag is not a guarantee of safety — confirm "
                 "before planting where it matters."),
@@ -108,10 +95,6 @@ GOALS: list[Goal] = [
         label="Kid friendly",
         # Denylist: excludes plants toxic to people AND thorny ones.
         filters={"kid_safe_only": True},
-        prompt_hint=(
-            "Avoid plants with toxic berries or sharp thorns near areas where "
-            "children play."
-        ),
         caveat=("Kid friendly excludes plants known to be toxic to people and "
                 "those with thorns, but is not a guarantee of safety — confirm "
                 "before planting where children play."),
@@ -121,10 +104,6 @@ GOALS: list[Goal] = [
         label="Visually interesting all year",
         # deciduous_evergreen / fruit_period exist but aren't filterable yet
         # (data gap #3) — hint only, with a berry/winter-fruit community nudge.
-        prompt_hint=(
-            "Include evergreens and plants with winter-persistent fruit, bark, "
-            "or seed heads so the design has structure through winter."
-        ),
         community_hints=("Berry",),
         backed=False,
     ),
@@ -133,10 +112,6 @@ GOALS: list[Goal] = [
         label="Won't take over the yard",
         # Denylist: excludes aggressive rhizomatous spreaders + heavy self-seeders.
         filters={"well_behaved_only": True},
-        prompt_hint=(
-            "Prefer clumping, well-behaved plants; avoid aggressive "
-            "rhizomatous spreaders and heavy self-seeders."
-        ),
         caveat=("Won't-take-over excludes plants known to spread aggressively; "
                 "unassessed plants are still shown."),
     ),
@@ -147,10 +122,6 @@ GOALS: list[Goal] = [
         # (seed/plug-only or rare). Pair with the dialog's Budget field, which
         # caps the design's estimated total.
         filters={"common_only": True},
-        prompt_hint=(
-            "Prefer affordable, readily available native plants; avoid rare or "
-            "seed-only specialties and large specimen trees."
-        ),
         # The communities built from plants people can buy (V3.14).
         community_hints=("Easy",),
         caveat=("Budget-friendly uses estimated Alberta retail prices (ranges, "
@@ -168,17 +139,12 @@ _OLD_KEYS = {"edmonton_native": LOCAL_KEY}
 def local_goal(r) -> Goal:
     """The local goal for a region pack: "Edmonton natives only" for the
     Edmonton pack, "Calgary natives only" for a Calgary one, with no code."""
-    from src.native_here import PROVINCE_NAMES               # noqa: PLC0415
-    prov = PROVINCE_NAMES.get(r.province, r.province)
     km = f"{r.radius_km:g}"
     return Goal(
         key=LOCAL_KEY,
         label=f"{r.short} natives only",
         filters={"native_near": r.key},
-        prompt_hint=(f"Use only species native around {r.short}, which leaves "
-                     f"out the plants native elsewhere in {prov} but not "
-                     "here."),
-        # The pack's seeded communities lead the offline pick.
+        # The pack's seeded communities lead the planner's pick.
         community_hints=tuple(h for h in [(r.communities or {}).get("hint")]
                               if h),
         caveat=(f"{r.short} natives only keeps plants collected at least "
@@ -268,22 +234,6 @@ def filters_for_goals(keys, site_config=None) -> dict:
             if fv:
                 merged[fk] = fv
     return merged
-
-
-def hints_for_goals(keys, site_config=None) -> list[str]:
-    """Ordered, de-duplicated ``prompt_hint`` strings for ``keys`` (both backed
-    and hint-only goals contribute — hints help the model even when a hard
-    filter also applies). Unknown keys are skipped."""
-    out: list[str] = []
-    seen: set[str] = set()
-    for key in keys or ():
-        goal = _lookup(key, site_config)
-        if goal is None or not goal.prompt_hint:
-            continue
-        if goal.prompt_hint not in seen:
-            seen.add(goal.prompt_hint)
-            out.append(goal.prompt_hint)
-    return out
 
 
 def community_name_hints(keys, site_config=None) -> list[str]:

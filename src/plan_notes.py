@@ -72,11 +72,9 @@ FIRST_LINE = {"graded": "graded from low plants where you see it to taller "
 
 #: Codes that stay in the advanced Design notes, with why.
 ADVANCED_ONLY = {
-    "revised": "a second round only the command line runs",
     "repair": "the design review's additions, said on each plant's page",
     "communities_skipped": "a count of plant communities, an advanced word",
     "companion": "companion spacing, an advanced tool",
-    "pond_planted": "said on each pond plant's page",
     "for_animal": "the wildlife picker is an advanced tool",
     "water_only": "the wildlife picker is an advanced tool",
     "unbacked": "a goal no data backs is not offered",

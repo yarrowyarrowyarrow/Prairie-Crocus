@@ -1,19 +1,21 @@
 """
-llm_design.py — Prompt-driven design generation via a local LLM.
+llm_design.py — the planner behind *Plan my yard*.
 
-This is the "give it a sentence, get a starting design" path. It talks to
-any OpenAI-compatible chat-completions endpoint — by default a local
-`Ollama <https://ollama.com>`_ server at ``http://localhost:11434/v1`` —
-so it runs fully offline with no API key and no extra dependencies (stdlib
-``urllib`` only, matching :mod:`src.property_data` / :mod:`src.terrain`).
+:func:`generate_design_offline` ranks the catalogue against the yard (its
+province, ecoregion, soil, sun and wet ground, the person's goals and animals)
+and lays the plan out by rule: layers, drifts, communities and meadow mixes in
+the outline, each plant on the cell that suits it best
+(:func:`_place_within_boundary`), water plants in a drawn pond, vines on a
+host, then the design review's repairs and the top-ups for goals and animals.
+The result is a normal :class:`~src.permadesign_api.Project` the user can open
+in the GUI and refine by hand. The app, the CLI's ``generate`` and the MCP
+``generate_design`` tool all plan here.
 
-Division of labour: the LLM does the *ecological selection* it is good at
-(which species, which communities, which habitat structures suit the
-brief) and returns a compact JSON spec. Python does the *geometry* —
-resolving names/queries to catalogue ids and laying everything out on the
-map — so coordinates are always valid regardless of how good the model is
-at arithmetic. The result is a normal :class:`~src.permadesign_api.Project`
-the user can open in the GUI and refine by hand.
+The module's name is older than that. Until V3.92 it also held a second planner
+that sent the brief to a local language model and laid out the plant list it
+sent back; nothing in the app used it, and it was retired
+(``docs/plans/V3.92-the-ai-planner-retired.md``). The name stayed: forty-odd
+files import it.
 
 Nothing here imports Qt; it drives the headless facade in
 :mod:`src.permadesign_api`.
@@ -21,246 +23,15 @@ Nothing here imports Qt; it drives the headless facade in
 
 from __future__ import annotations
 
-import json
 import math
-import os
-import re
-import urllib.error
-import urllib.request
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 from src.errors import LLMError
 from src.pond_planting import seat_water, split_water
 
-DEFAULT_ENDPOINT = "http://localhost:11434/v1"
-DEFAULT_MODEL = "llama3.2"
-from src.http_utils import _USER_AGENT  # one identity (V3.31, FN-6)  # noqa: E402
-_TIMEOUT = 120.0
 # Grid cell size (metres) between placed items in the generated layout. Wide
 # enough that adjacent communities don't overlap; the user fine-tunes after.
 _SPACING_M = 6.0
-
-# Plant search filters we forward to query_plants. Anything else the model
-# emits is dropped so a hallucinated filter name can't crash search_plants.
-_ALLOWED_FILTERS = {
-    "query", "plant_type", "sun_req", "water_needs", "zone",
-    "native_only", "edible_only", "fruit_to_pick", "perennial_only",
-    "pollinator_only",
-    "host_plant_only", "keystone_only", "bird_food_only", "ab_ecoregion",
-    "max_unit_price", "common_only",
-    "host_for_fauna_id", "supports_fauna_id", "supports_specialist",
-    "soil_ph", "moisture",
-}
-
-_SYSTEM_PROMPT = """\
-You are a landscape design assistant for Prairie Crocus, a tool for native-plant
-habitat gardens in Alberta and the Canadian prairies. Given a design brief,
-respond with ONLY a single JSON object (no prose, no markdown fences) of this
-shape:
-
-{
-  "summary": "one sentence describing the design",
-  "plants": [
-    {"query": "wild bergamot", "quantity": 7, "layout": "scatter"},
-    {"query": "saskatoon", "quantity": 5, "layout": "row"}
-  ],
-  "plant_mixes": [
-    {"plants": [{"query": "blue grama grass", "weight": 3},
-                {"query": "gaillardia", "weight": 1}],
-     "quantity": 24, "layout": "drift"}
-  ],
-  "communities": [
-    {"query": "pollinator", "count": 2, "layout": "scatter"}
-  ],
-  "community_mixes": [
-    {"communities": [{"query": "meadow", "weight": 2},
-                     {"query": "aromatic", "weight": 1}],
-     "count": 3}
-  ],
-  "structures": [
-    {"structure_id": "bee_hotel"}
-  ]
-}
-
-Rules:
-- "plants[].query" is a free-text search run against the plant database;
-  use plain plant names or descriptive terms. "quantity" is a positive
-  integer (default 1). Prefer names from the PLANT PALETTE below — those are
-  real, in-stock, site-appropriate species.
-- "plants[].layout" (optional) is how that GROUP is arranged on the ground:
-  "row" for hedges, screens and bed edges; "grid" for evenly-spaced trees or a
-  formal block; "circle" for a feature specimen or herb circle; "drift" for a
-  flowing, naturalistic sweep of grasses/forbs (the preferred look for a meadow);
-  "scatter" for loosely-spread accents. Choose the layout that suits the plant's
-  role; omit it to let the app pick by growth habit.
-- "plant_mixes" (optional) interleaves 2–4 species through ONE stand — a
-  seed-mix look (matrix grass + flowering forbs is the classic meadow).
-  "weight" sets the ratio (3:1 = three of the first per one of the second);
-  "quantity" is the TOTAL plants in the stand. Use a mix when species should
-  mingle; use separate "plants" entries when each species should hold its
-  own ground.
-- Use generous quantities and several groups so the planting FILLS the
-  available space (see the planting target below) rather than leaving the lot
-  mostly bare.
-- "communities[].query" must loosely match one of the AVAILABLE COMMUNITIES
-  listed below. Choose communities whose description suits the SITE
-  CONDITIONS (e.g. a riparian/willow community for wet ground, a mixedgrass
-  or aromatic community for a dry sunny site, a boreal/shade community for
-  shade). "count" (optional, 1–6) repeats the community that many times —
-  e.g. three willow pockets along a wet edge; "layout" (optional) arranges
-  the repeats ("row" / "grid" / "circle" / "scatter").
-- "community_mixes" (optional) scatters SEVERAL community types across the
-  site in one gesture — "count" total pockets, each pocket one community
-  chosen by "weight" ratio. Use it for a mosaic (meadow + shrub island +
-  herb circle) instead of listing each community separately.
-- "structures[].structure_id" must be one of the AVAILABLE STRUCTURE IDS
-  listed below. Match structures to the site: pond / swale / rain_garden for
-  low or wet ground, bee_hotel / native_bee_log in sun, brush_pile / snag for
-  cover.
-- MATCH PLANTS TO THE SITE CONDITIONS: shade-tolerant plants for shaded
-  spots, moisture-loving / aquatic plants for wet or low ground, drought-
-  tolerant plants for dry slopes, and species whose hardiness and ecoregion
-  suit the site.
-- Favour native, pollinator-supporting, prairie-hardy species.
-- USE THE FULL VOCABULARY: for any meadow / naturalistic / lawn-conversion
-  brief include at least one "plant_mixes" stand (matrix grass + forbs);
-  when two or more communities suit the site, prefer one "community_mixes"
-  mosaic over separate single communities; give hedges/screens a "row" and
-  repeated feature pockets a "count".
-- Include at least a few plants. Omit a section by giving an empty list.
-"""
-
-
-# ── HTTP (stdlib urllib, OpenAI-compatible POST) ─────────────────────────────
-
-def _http_post_json(url: str, payload: dict, timeout: float) -> dict:
-    """POST ``payload`` as JSON, return parsed JSON. Raises LLMError on any
-    transport / decode failure (unlike the GET helpers elsewhere, generation
-    must surface the failure rather than silently degrade)."""
-    body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=body, method="POST",
-        headers={"Content-Type": "application/json", "User-Agent": _USER_AGENT},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read().decode("utf-8")
-    except urllib.error.URLError as exc:
-        raise LLMError(
-            f"could not reach LLM endpoint {url}: {getattr(exc, 'reason', exc)} "
-            f"— is a local server (e.g. Ollama) running?"
-        ) from exc
-    except Exception as exc:  # noqa: BLE001 — any transport error is an LLMError
-        raise LLMError(f"LLM request to {url} failed: {exc}") from exc
-    try:
-        return json.loads(raw)
-    except (ValueError, json.JSONDecodeError) as exc:
-        raise LLMError(f"LLM endpoint returned non-JSON: {raw[:200]!r}") from exc
-
-
-# ── Client ───────────────────────────────────────────────────────────────────
-
-class LLMClient:
-    """Thin OpenAI-compatible chat client.
-
-    Resolution order for endpoint/model: explicit arg → ``PERMADESIGN_LLM_*``
-    env var → ``~/.permadesign_config.json`` (``llm_endpoint`` / ``llm_model``)
-    → built-in default (local Ollama).
-    """
-
-    def __init__(self, endpoint: Optional[str] = None,
-                 model: Optional[str] = None, timeout: float = _TIMEOUT):
-        cfg: dict = {}
-        try:
-            from src.settings import load_config
-            cfg = load_config() or {}
-        except Exception:  # noqa: BLE001 — config is best-effort
-            cfg = {}
-        self.endpoint = (
-            endpoint or os.environ.get("PERMADESIGN_LLM_ENDPOINT")
-            or cfg.get("llm_endpoint") or DEFAULT_ENDPOINT
-        ).rstrip("/")
-        self.model = (
-            model or os.environ.get("PERMADESIGN_LLM_MODEL")
-            or cfg.get("llm_model") or DEFAULT_MODEL
-        )
-        self.timeout = timeout
-
-    def _completions_url(self) -> str:
-        if self.endpoint.endswith("/chat/completions"):
-            return self.endpoint
-        return self.endpoint + "/chat/completions"
-
-    def chat(self, messages: list[dict], *, temperature: float = 0.2) -> str:
-        """Run one chat completion; return the assistant message text."""
-        payload = {
-            "model": self.model,
-            "messages": messages,
-            "stream": False,
-            "temperature": temperature,
-        }
-        data = _http_post_json(self._completions_url(), payload, self.timeout)
-        try:
-            return data["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise LLMError(f"unexpected LLM response shape: {data!r}") from exc
-
-    def generate_spec(self, prompt: str, context: dict,
-                      extra_hints: Optional[list] = None) -> dict:
-        """Ask the model for a design spec and parse it into a dict.
-
-        ``extra_hints`` (design-goal guidance) are appended to the brief."""
-        content = self.chat(_build_messages(prompt, context, extra_hints))
-        return _parse_spec_json(content)
-
-    def revise_spec(self, prompt: str, context: dict, first_spec: dict,
-                    critique: list,
-                    extra_hints: Optional[list] = None) -> dict:
-        """One evaluate→revise round (V1.62): show the model the spec it
-        produced plus the habitat-score critique of the placed result, and
-        ask for an improved complete spec in the same format. The caller
-        re-validates, re-places, and only adopts the revision when the
-        habitat score actually improves."""
-        messages = _build_messages(prompt, context, extra_hints)
-        messages.append({"role": "assistant",
-                         "content": json.dumps(first_spec)})
-        messages.append({"role": "user", "content": (
-            "Your design was placed on the site and evaluated with the "
-            "Habitat Value Score. Issues found:\n- "
-            + "\n- ".join(str(c) for c in critique)
-            + "\n\nReturn an improved COMPLETE design spec in the exact "
-              "same JSON format (not a diff). Keep what already works; "
-              "fix the issues by adding species or communities that close "
-              "the gaps, and drop anything that doesn't serve the goals."
-        )})
-        return _parse_spec_json(self.chat(messages))
-
-
-def _fauna_digest(limit_per_taxon: int = 4) -> str:
-    """A compact, prompt-friendly summary of native fauna the catalogue can
-    support, grouped by taxon — grounds the model toward designing for real
-    species (the plant_fauna junction, schema v20). Empty string on any error."""
-    try:
-        from src.db.fauna import list_fauna
-        rows = list_fauna()
-    except Exception:  # noqa: BLE001 — context enrichment is best-effort
-        return ""
-    by_taxon: dict[str, list] = {}
-    for r in rows:
-        nm = r.get("common_name") or r.get("scientific_name")
-        if nm:
-            by_taxon.setdefault(r.get("taxon", "other"), []).append(nm)
-    label = {"lepidoptera": "butterflies/moths", "bird": "birds", "bee": "bees",
-             "other_insect": "other beneficial insects", "mammal": "mammals"}
-    parts = []
-    for taxon, names in by_taxon.items():
-        sample = ", ".join(names[:limit_per_taxon])
-        if sample:
-            parts.append(f"{label.get(taxon, taxon)}: {sample}")
-    if not parts:
-        return ""
-    return ("NATIVE FAUNA the catalogue can support (favour plants that feed or "
-            "host these): " + "; ".join(parts))
 
 
 # ── Site-fit + catalogue context (V1.48) ─────────────────────────────────────
@@ -268,8 +39,8 @@ def _fauna_digest(limit_per_taxon: int = 4) -> str:
 def _site_filters(site_config: Optional[dict]) -> dict:
     """Derive the baseline ``search_plants`` filters that bind a design to the
     measured site: hardiness zone and ecoregion. Empty dict when the site is
-    unknown. These are applied *under* the model's own plant queries so even a
-    vague request is constrained to site-fit species. **Not the soil pH since
+    unknown. These are applied *under* every plant query the plan makes, so
+    each choice is constrained to site-fit species. **Not the soil pH since
     V3.79** (F201, the owner: "Never hide by pH; rank only"): it orders the
     pool instead (:func:`_soil_ph`, ``site_fit.soil_first``)."""
     sc = site_config or {}
@@ -309,8 +80,8 @@ def _with_local(site_filters: dict, goals, site_config=None) -> dict:
     pin was.
 
     Folded in once, here, because ``site_filters`` already reaches every step
-    that chooses a plant: the pool, the AI's palette, the communities and the
-    critic's repairs. V2.85 had to make the province reach each of those
+    that chooses a plant: the pool, the communities and the critic's
+    repairs. V2.85 had to make the province reach each of those
     separately, after Bur Oak arrived by community and a Saskatchewan yard's
     April bloom by repair.
     """
@@ -337,8 +108,8 @@ def _native_default(site_filters: dict) -> dict:
 def _without_superseded_native(filters: dict) -> dict:
     """``filters`` minus ``native_only`` when ``native_province`` is present.
 
-    ``native_only`` is the Alberta flag. Ticking the "native plants" goal, or a
-    model that asks for natives, means native *here*, and on a Saskatchewan
+    ``native_only`` is the Alberta flag. Ticking the "native plants" goal
+    means native *here*, and on a Saskatchewan
     pin the Alberta flag would silently exclude that province's own natives.
     """
     if "native_province" in filters and "native_only" in filters:
@@ -346,503 +117,10 @@ def _without_superseded_native(filters: dict) -> dict:
     return filters
 
 
-def _site_conditions_line(site_config: Optional[dict]) -> str:
-    """A compact, human-readable SITE CONDITIONS summary for the prompt — every
-    measured field we have, not just lat/lng/zone. Empty string when nothing
-    beyond coordinates is known."""
-    sc = site_config or {}
-    bits: list[str] = []
-    if sc.get("hardiness_zone") is not None:
-        bits.append(f"hardiness zone {sc['hardiness_zone']}")
-    if sc.get("ecoregion_label") or sc.get("ecoregion_key"):
-        bits.append(f"ecoregion {sc.get('ecoregion_label') or sc['ecoregion_key']}")
-    if isinstance(sc.get("gdd5_mean"), (int, float)):
-        bits.append(f"GDD5 ~{sc['gdd5_mean']:.0f}")
-    if isinstance(sc.get("frost_free_days"), (int, float)):
-        bits.append(f"{sc['frost_free_days']:.0f} frost-free days")
-    if isinstance(sc.get("annual_rainfall_mm"), (int, float)):
-        bits.append(f"{sc['annual_rainfall_mm']:.0f} mm annual rain")
-    if isinstance(sc.get("slope_pct"), (int, float)):
-        asp = sc.get("aspect")
-        bits.append(f"slope {sc['slope_pct']:.0f}%"
-                    + (f" facing {asp}" if asp else ""))
-    if isinstance(sc.get("soil_ph"), (int, float)):
-        tex = sc.get("soil_texture")
-        bits.append(f"soil pH {sc['soil_ph']:.1f}"
-                    + (f" ({tex})" if tex else ""))
-    return "SITE CONDITIONS: " + "; ".join(bits) + "." if bits else ""
+# ── The plan's pieces → Project ──────────────────────────────────────────────
 
 
-def _plant_palette(query_plants, site_filters: dict,
-                   limit_per_group: int = 8, site=None,
-                   area_m2: float = 0.0) -> str:
-    """A compact, catalogue-real plant palette grouped by type, restricted to
-    site-fit natives — grounds the model so it stops inventing names that get
-    snapped to whatever search finds. Best-effort: empty string on any error."""
-    try:
-        rows = query_plants(**_native_default(site_filters), **site_filters)
-    except Exception:  # noqa: BLE001 — context enrichment is best-effort
-        try:
-            rows = query_plants(native_only=True, **_local_only(site_filters))
-        except Exception:  # noqa: BLE001
-            return ""
-    # The model sees the first `limit_per_group` of each type, so the order is
-    # the recommendation (V2.85): nothing too big for the site, and plants
-    # recorded near it first. Catalogue order was alphabetical.
-    rows = _fits_the_area(rows, area_m2)
-    priority = _priority(site)
-    if site:
-        from src.site_fit import locality_rank
-        rows = sorted(rows, key=lambda r: (priority(r)[0], -locality_rank(
-            r.get("scientific_name") or "", site[0], site[1]))
-            + priority(r)[1:])
-    else:
-        rows = sorted(rows, key=priority)
-    groups: dict[str, list[str]] = {}
-    for r in rows:
-        nm = r.get("common_name")
-        if nm:
-            groups.setdefault(r.get("plant_type", "other"),
-                              []).append(_palette_entry(r))
-    order = ["tree", "shrub", "herb", "grass", "sedge", "rush",
-             "groundcover", "vine", "root", "fern", "aquatic"]
-    parts = []
-    for ptype in order + [g for g in groups if g not in order]:
-        names = groups.get(ptype)
-        if names:
-            parts.append(f"{ptype}: " + "; ".join(names[:limit_per_group]))
-    if not parts:
-        return ""
-    return ("PLANT PALETTE (site-fit natives — prefer these; "
-            "H=height W=spread cm, sun/water/bloom/pH):\n  "
-            + "\n  ".join(parts))
-
-
-def _palette_entry(r: dict) -> str:
-    """Compact per-plant detail line: ``Name (H120×W90, full_sun, low, Jun–Aug,
-    pH6–8)`` — only the fields present, so the model can match plants to the
-    site without a second lookup. Values are abbreviated to bound prompt size."""
-    nm = r.get("common_name", "?")
-    bits = []
-
-    def _cm(v):
-        try:
-            return f"{int(round(float(v) * 100))}"
-        except (TypeError, ValueError):
-            return ""
-    h = _cm(r.get("mature_height_meters") or r.get("mature_height_m"))
-    w = _cm(r.get("mature_canopy_m") or r.get("spacing_meters")
-            or r.get("spacing_m"))
-    if h or w:
-        bits.append(f"H{h or '?'}×W{w or '?'}")
-    if r.get("sun_requirement"):
-        bits.append(str(r["sun_requirement"]))
-    if r.get("water_needs"):
-        bits.append(str(r["water_needs"]))
-    if r.get("bloom_period"):
-        bits.append(str(r["bloom_period"]))
-    lo, hi = r.get("soil_ph_min"), r.get("soil_ph_max")
-    if lo or hi:
-        bits.append(f"pH{lo or '?'}-{hi or '?'}")
-    return f"{nm} ({', '.join(bits)})" if bits else nm
-
-
-def _existing_features_note(project_dict: dict) -> str:
-    """One-line summary of marked/imported existing trees & buildings so the
-    model knows to design around them (they're also enforced as keep-out).
-    Empty when there are none."""
-    n_tree = n_bldg = 0
-    for f in (project_dict or {}).get("features", []) or []:
-        props = f.get("properties") or {}
-        et = props.get("element_type")
-        if et == "existing_tree":
-            n_tree += 1
-        elif et == "existing_building":
-            n_bldg += 1
-        elif et == "canopy_footprint" and props.get("cast_shade"):
-            # V1.58: OSM buildings + hand-drawn building/canopy perimeters import
-            # as shade-casting canopy_footprint polygons rather than points.
-            n_bldg += 1
-    if not (n_tree or n_bldg):
-        return ""
-    bits = []
-    if n_tree:
-        bits.append(f"{n_tree} existing tree" + ("s" if n_tree != 1 else ""))
-    if n_bldg:
-        bits.append(f"{n_bldg} building" + ("s" if n_bldg != 1 else ""))
-    return ("EXISTING ON SITE (avoid planting on top of these): "
-            + ", ".join(bits) + ".")
-
-
-def _zones_note(elev, zones) -> str:
-    """One-line wet/dry/shaded cell tally from the micro-zoning, so the model
-    knows the site has distinct sub-areas to design into. Empty when zoning is
-    unavailable."""
-    if not zones:
-        return ""
-    from collections import Counter
-    counts = Counter(zones.values())
-    from src import zoning
-    parts = []
-    for key, label in ((zoning.WET, "wet/low"), (zoning.DRY, "dry/high"),
-                       (zoning.SHADED, "shaded")):
-        if counts.get(key):
-            parts.append(f"{label}: {counts[key]} cells")
-    if not parts:
-        return ""
-    return "SITE ZONES (place matching plants in each): " + "; ".join(parts) + "."
-
-
-def _community_digest(limit: int = 14) -> str:
-    """Per-community one-liner: name — first sentence of description
-    [key members]. Replaces the names-only list so the model can choose a
-    community by scenario. Best-effort: empty string on any error."""
-    try:
-        from src.permadesign_api import list_polycultures
-        from src.db.polycultures import get_polyculture_by_id
-        comms = list_polycultures()
-    except Exception:  # noqa: BLE001
-        return ""
-    parts = []
-    for c in comms[:limit]:
-        name = c.get("name")
-        if not name:
-            continue
-        desc = (c.get("description") or "").strip()
-        first = desc.split(". ")[0].strip().rstrip(".") if desc else ""
-        members = []
-        try:
-            full = get_polyculture_by_id(c["id"]) if c.get("id") else None
-            # Each kind once: a seeded community plants drifts (V3.59).
-            members = list(dict.fromkeys(
-                m.get("common_name") for m in (full or {}).get("members", [])
-                if m.get("common_name")))[:4]
-        except Exception:  # noqa: BLE001
-            members = []
-        line = f"- {name}"
-        if first:
-            line += f" — {first}"
-        if members:
-            line += f" [members: {', '.join(members)}]"
-        parts.append(line)
-    if not parts:
-        return ""
-    return "AVAILABLE COMMUNITIES:\n" + "\n".join(parts)
-
-
-def _structure_digest() -> str:
-    """Per-structure siting hint: ``id (Name): <first sentence of
-    description>``. Best-effort: empty string on any error."""
-    try:
-        from src.permadesign_api import list_structures
-        structs = list_structures()
-    except Exception:  # noqa: BLE001
-        return ""
-    parts = []
-    for s in structs:
-        sid = s.get("id")
-        if not sid:
-            continue
-        name = s.get("name") or sid
-        desc = (s.get("description") or "").strip()
-        first = desc.split(". ")[0].strip() if desc else ""
-        parts.append(f"- {sid} ({name})" + (f": {first}" if first else ""))
-    if not parts:
-        return ""
-    return "AVAILABLE STRUCTURE IDS:\n" + "\n".join(parts)
-
-
-def _build_messages(prompt: str, context: dict,
-                    extra_hints: Optional[list] = None) -> list[dict]:
-    lines = [_SYSTEM_PROMPT, ""]
-
-    # Rich digests when present (V1.48); fall back to the bare name/id lists.
-    comm = context.get("community_digest")
-    if comm:
-        lines.append(comm)
-    else:
-        names = context.get("community_names") or []
-        lines.append("AVAILABLE COMMUNITIES: " + ", ".join(names) if names
-                     else "AVAILABLE COMMUNITIES: (none)")
-
-    struct = context.get("structure_digest")
-    if struct:
-        lines.append(struct)
-    else:
-        sids = context.get("structure_ids") or []
-        lines.append("AVAILABLE STRUCTURE IDS: " + ", ".join(str(s) for s in sids)
-                     if sids else "AVAILABLE STRUCTURE IDS: (none)")
-
-    site = context.get("site") or {}
-    cond = context.get("site_conditions") or _site_conditions_line(site)
-    if cond:
-        lines.append(cond)
-    if context.get("zones_note"):
-        lines.append(context["zones_note"])
-    if context.get("existing_note"):
-        lines.append(context["existing_note"])
-    if site.get("latitude") is not None and site.get("longitude") is not None:
-        lines.append(f"SITE LOCATION: lat {site['latitude']}, "
-                     f"lng {site['longitude']}")
-
-    palette = context.get("plant_palette")
-    if palette:
-        lines.append(palette)
-
-    if context.get("shade_note"):
-        lines.append(context["shade_note"])
-    if context.get("fauna_note"):
-        lines.append(context["fauna_note"])
-    if extra_hints:
-        lines.append("DESIGN GOALS (honour these): " + " ".join(extra_hints))
-    return [
-        {"role": "system", "content": "\n".join(lines)},
-        {"role": "user", "content": str(prompt)},
-    ]
-
-
-def _parse_spec_json(content: Any) -> dict:
-    """Pull a JSON object out of an LLM message, tolerating ``` fences and
-    surrounding prose."""
-    if not isinstance(content, str) or not content.strip():
-        raise LLMError("LLM returned empty content")
-    text = content.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```[a-zA-Z]*\n?", "", text)
-        text = re.sub(r"\n?```$", "", text).strip()
-    try:
-        return json.loads(text)
-    except (ValueError, json.JSONDecodeError):
-        pass
-    start, end = text.find("{"), text.rfind("}")
-    if start != -1 and end > start:
-        try:
-            return json.loads(text[start:end + 1])
-        except (ValueError, json.JSONDecodeError) as exc:
-            raise LLMError(f"could not parse design spec JSON: {exc}") from exc
-    raise LLMError("LLM response did not contain a JSON object")
-
-
-# ── Spec → Project ───────────────────────────────────────────────────────────
-
-def _validate_spec(spec: Any) -> None:
-    if not isinstance(spec, dict):
-        raise LLMError("design spec must be a JSON object")
-    for key in ("plants", "plant_mixes", "communities", "community_mixes",
-                "structures"):
-        if key in spec and not isinstance(spec[key], list):
-            raise LLMError(f"design spec field '{key}' must be a list")
-    if not (spec.get("plants") or spec.get("communities")
-            or spec.get("plant_mixes") or spec.get("community_mixes")):
-        raise LLMError("design spec contains no plants or communities")
-
-
-def _coerce_qty(value: Any) -> int:
-    try:
-        q = int(value)
-    except (TypeError, ValueError):
-        return 1
-    return q if q >= 1 else 1
-
-
-def _clean_filters(filters: dict) -> dict:
-    return {k: v for k, v in filters.items() if k in _ALLOWED_FILTERS}
-
-
-def _resolve_plants(entries: list, query_plants,
-                    goal_filters: Optional[dict] = None) -> list[tuple[int, int]]:
-    """Map each spec plant entry to ``(plant_id, quantity)`` via the catalogue.
-    Entries that resolve to nothing are skipped.
-
-    ``goal_filters`` (the hard filters for the user's selected design goals,
-    e.g. ``{"native_only": True}``) are merged *under* any per-entry filters and
-    the entry's text query, so a goal binds even when the model omits it. If the
-    goal-narrowed search finds nothing for a named plant we retry the bare text
-    query, so an explicitly requested species is never silently dropped — the
-    goal-satisfaction check in :func:`_apply_goal_feedback` flags any shortfall."""
-    goal_filters = goal_filters or {}
-    out: list[tuple[int, int, str]] = []
-    for e in entries:
-        if not isinstance(e, dict):
-            continue
-        qty = _coerce_qty(e.get("quantity", 1))
-        layout = str(e.get("layout") or "").strip().lower()
-        term = str(e.get("query") or e.get("common_name")
-                   or e.get("name") or "").strip()
-        raw_filters = e.get("filters")
-        entry_filters = (_clean_filters(raw_filters)
-                         if isinstance(raw_filters, dict) else {})
-        base = _without_superseded_native({**goal_filters, **entry_filters})
-
-        # Try most specific first, then progressively relax -- except the
-        # owner's local list (F220): "Edmonton natives only" is the user's own
-        # choice, not a site guess, and a bare retry would let a model that
-        # names Bur Oak plant it.
-        keep = ({"native_near": base["native_near"]}
-                if base.get("native_near") else {})
-        attempts: list[dict] = []
-        if term:
-            attempts.append({**base, "query": term})
-            if base:  # goals/entry-filters present — allow a bare-term retry
-                attempts.append({"query": term, **keep})
-        elif base:
-            attempts.append(base)
-
-        results: list[dict] = []
-        for kw in attempts:
-            try:
-                results = query_plants(**kw)
-            except Exception:  # noqa: BLE001 — try the next, less specific form
-                results = []
-            if results:
-                break
-        if results:
-            # (plant_id, quantity, layout) — layout is "" when the model didn't
-            # request one; _place_within_boundary fills a habit-based default.
-            out.append((results[0]["id"], qty, layout))
-    return out
-
-
-def _one_community_id(entry, by_name: dict) -> Optional[int]:
-    """Resolve one spec entry (dict or bare string) to a community id —
-    exact name match first, then loose substring either way."""
-    term = ""
-    if isinstance(entry, dict):
-        term = str(entry.get("query") or entry.get("name") or "").strip().lower()
-    elif isinstance(entry, str):
-        term = entry.strip().lower()
-    if not term:
-        return None
-    cid = by_name.get(term)
-    if cid is None:
-        for nm, nid in by_name.items():
-            if term in nm or nm in term:
-                cid = nid
-                break
-    return cid
-
-
-def _community_index(communities: list[dict]) -> dict:
-    return {c["name"].lower(): c["id"]
-            for c in communities if c.get("name") and c.get("id") is not None}
-
-
-def _clean_layout(value) -> str:
-    """Validate a spec layout name against the canonical pattern set —
-    anything unrecognized becomes '' (let placement pick)."""
-    from src import layout as _layout
-    name = str(value or "").strip().lower()
-    return name if name in _layout.LAYOUTS else ""
-
-
-def _coerce_weight(value) -> int:
-    try:
-        return max(1, min(99, int(value)))
-    except (TypeError, ValueError):
-        return 1
-
-
-# How many repeats of one community / pockets in one mix the spec may ask
-# for. Communities are big multi-plant footprints — the cap keeps a
-# hallucinated "count": 400 from carpeting the lot.
-_MAX_COMMUNITY_COUNT = 6
 _MAX_MIX_POCKETS = 12
-
-
-def _resolve_communities(entries: list, communities: list[dict]) -> list[dict]:
-    """Spec ``communities`` entries → placement groups
-    ``{"id", "count", "layout"}``. Unmatched entries drop (same contract as
-    plant resolution); a bare string or count-less dict is one instance."""
-    by_name = _community_index(communities)
-    out: list[dict] = []
-    for e in entries:
-        cid = _one_community_id(e, by_name)
-        if cid is None:
-            continue
-        count, layout = 1, ""
-        if isinstance(e, dict):
-            try:
-                count = max(1, min(_MAX_COMMUNITY_COUNT,
-                                   int(e.get("count") or 1)))
-            except (TypeError, ValueError):
-                count = 1
-            layout = _clean_layout(e.get("layout"))
-        out.append({"id": cid, "count": count, "layout": layout})
-    return out
-
-
-def _resolve_community_mixes(entries: list,
-                             communities: list[dict]) -> list[dict]:
-    """Spec ``community_mixes`` → ``{"members": [(cid, weight)], "count",
-    "layout"}``. A mix needs ≥2 resolved member types — a one-community
-    "mix" folds down to a plain community group at the caller. Mixes whose
-    members all fail to resolve drop entirely."""
-    by_name = _community_index(communities)
-    out: list[dict] = []
-    for e in entries:
-        if not isinstance(e, dict):
-            continue
-        members: list[tuple[int, int]] = []
-        seen: set[int] = set()
-        for m in (e.get("communities") or e.get("members") or []):
-            cid = _one_community_id(m, by_name)
-            if cid is None or cid in seen:
-                continue
-            seen.add(cid)
-            weight = _coerce_weight(m.get("weight") if isinstance(m, dict)
-                                    else 1)
-            members.append((cid, weight))
-        if not members:
-            continue
-        try:
-            count = max(1, min(_MAX_MIX_POCKETS, int(e.get("count") or 0)))
-        except (TypeError, ValueError):
-            count = 0
-        if count < 1:
-            count = max(2, len(members))   # sensible default: one per type
-        out.append({"members": members, "count": count,
-                    "layout": _clean_layout(e.get("layout"))})
-    return out
-
-
-def _resolve_plant_mixes(entries: list, query_plants,
-                         goal_filters: Optional[dict]) -> list[dict]:
-    """Spec ``plant_mixes`` → ``{"members": [(plant_id, weight)],
-    "quantity", "layout"}``. Members resolve through the same catalogue
-    search as ``plants`` entries (so goal filters and the bare-term retry
-    apply); a mix keeps only resolved members and drops entirely when
-    fewer than one survives."""
-    out: list[dict] = []
-    for e in entries:
-        if not isinstance(e, dict):
-            continue
-        raw_members = e.get("plants") or e.get("members") or []
-        resolved: list[tuple[int, int]] = []
-        seen: set[int] = set()
-        for m in raw_members:
-            if isinstance(m, str):
-                m = {"query": m}
-            if not isinstance(m, dict):
-                continue
-            # Reuse the single-entry plant resolution (goal filters + the
-            # bare-term retry apply); read the plant id back off the item.
-            items = _resolve_plants([m], query_plants, goal_filters)
-            if not items:
-                continue
-            pid = items[0][0]
-            if pid in seen:
-                continue
-            seen.add(pid)
-            resolved.append((pid, _coerce_weight(m.get("weight"))))
-        if not resolved:
-            continue
-        # Cap the stand: mixes bypass the density expansion, so a
-        # hallucinated quantity must not carpet the lot on its own.
-        qty = min(_coerce_qty(e.get("quantity") or e.get("qty")
-                              or (4 * len(resolved))), 60)
-        out.append({"members": resolved, "quantity": qty,
-                    "layout": _clean_layout(e.get("layout"))})
-    return out
 
 
 def _expected_mix_counts(members: list[tuple[int, int]],
@@ -861,7 +139,7 @@ def _expected_mix_counts(members: list[tuple[int, int]],
 
 
 def _trim_spec_to_budget(p_items, p_mixes, c_groups, c_mixes, budget):
-    """One money rule for BOTH generation paths (LLM and offline).
+    """The plan's one money rule.
 
     Keeps the design within budget *before* placement (no project-removal
     API needed): cost the atomic communities first (every repeat and every
@@ -911,20 +189,6 @@ def _trim_spec_to_budget(p_items, p_mixes, c_groups, c_mixes, budget):
         p_mixes = p_mixes[:-1]          # drop whole mixes, newest first
         dropped += 1
     return p_items, p_mixes, c_groups, c_mixes, dropped
-
-
-def _resolve_structures(entries: list, structures: list[dict]) -> list[str]:
-    valid = {s.get("id") for s in structures}
-    out: list[str] = []
-    for e in entries:
-        sid = None
-        if isinstance(e, dict):
-            sid = e.get("structure_id") or e.get("id")
-        elif isinstance(e, str):
-            sid = e
-        if sid in valid:
-            out.append(sid)
-    return out
 
 
 def _design_center(boundary, site_config) -> Optional[tuple[float, float]]:
@@ -1052,258 +316,10 @@ def community_fits(boundary, center: tuple[float, float], radius_m: float
     return True
 
 
-def generate_design(prompt: str, *, site_config: Optional[dict] = None,
-                    boundary: Optional[list] = None,
-                    name: str = "Generated Design",
-                    client: Optional[LLMClient] = None,
-                    endpoint: Optional[str] = None,
-                    model: Optional[str] = None,
-                    goals: Optional[list] = None,
-                    budget: Optional[float] = None,
-                    fauna_ids: Optional[list] = None,
-                    match_site: bool = True,
-                    density: str = "balanced",
-                    existing_features: Optional[list] = None,
-                    revise: bool = True):
-    """Generate a :class:`~src.permadesign_api.Project` from a prompt.
-
-    The site location comes from ``boundary`` (centroid) or
-    ``site_config['latitude'/'longitude']`` — one is required, since placed
-    geometry needs an anchor. ``client`` can be injected (tests pass a fake);
-    otherwise an :class:`LLMClient` is built from ``endpoint``/``model``/env/
-    config.
-
-    ``goals`` is a list of design-goal keys from :mod:`src.design_goals`
-    (e.g. ``["native_only", "food_producing"]``): each goal's hard filters
-    narrow plant selection and its hint is appended to the LLM brief (the
-    hybrid path). Unbacked goals, and hard goals nothing placed satisfies, are
-    reported in the returned project's ``properties.generation_warnings``.
-
-    ``revise=True`` (default) runs one evaluate→revise round: the placed
-    design is scored with the Habitat Value Score, the concrete issues are
-    fed back to the model, and its revised spec is re-placed — adopted only
-    when the score improves (see :mod:`src.design_critic`). The
-    deterministic critic repairs (keystone / host / bloom-gap fills) run
-    either way.
-
-    Raises:
-        LLMError: endpoint unreachable, response unparseable, the spec is
-            malformed/empty, or no site location was supplied.
-    """
-    from src.permadesign_api import (
-        Project, query_plants, list_polycultures, list_structures,
-    )
-
-    if not prompt or not str(prompt).strip():
-        raise LLMError("prompt is empty")
-
-    center = _design_center(boundary, site_config)
-    if center is None:
-        raise LLMError(
-            "no site location: pass a boundary or site_config with "
-            "'latitude' and 'longitude'"
-        )
-
-    if client is None:
-        client = LLMClient(endpoint=endpoint, model=model)
-
-    # Micro-zoning + keep-out are computed up front so they inform BOTH the
-    # prompt (the model designs into the wet/dry/shaded zones and around
-    # existing features) and placement. project_for_ctx carries any marked
-    # existing trees/buildings the user/site already has.
-    project_ctx = Project.create(name, site_config=site_config, boundary=boundary)
-    from src.exclusion import keepout_areas, fill_regions
-    elev, zones, pzone, szone, cell_env_map = _zone_context(
-        boundary, site_config, project_ctx.as_dict() if match_site else None,
-        existing_features)
-    # F5: fold the user's existing drawn layer (existing trees/buildings,
-    # existing-remnant + hardscape zones, restoration fill zones) into the
-    # context so it both informs the prompt and steers placement.
-    _ctx_dict = {"features": (project_ctx.as_dict().get("features") or [])
-                 + (existing_features or [])}
-    keepout = keepout_areas(_ctx_dict)
-    fills = fill_regions(_ctx_dict)
-
-    structures = list_structures()
-    site_filters = _with_local(_site_filters(site_config), goals, site_config)
-    area_m2 = _boundary_area_m2(boundary)
-    communities = _communities_for_site(list_polycultures(), site_filters,
-                                        area_m2)
-    context = {
-        "community_names": [c.get("name") for c in communities if c.get("name")],
-        "structure_ids": [s.get("id") for s in structures if s.get("id")],
-        "community_digest": _community_digest(),
-        "structure_digest": _structure_digest(),
-        "site": dict(site_config or {}),
-        "site_conditions": _site_conditions_line(site_config),
-        "zones_note": _zones_note(elev, zones),
-        "existing_note": _existing_features_note(_ctx_dict),
-        "plant_palette": _plant_palette(query_plants, site_filters,
-                                        site=center, area_m2=area_m2),
-        "fauna_note": _fauna_digest(),
-    }
-
-    from src.design_goals import filters_for_goals, hints_for_goals
-    # Bind plant selection to the measured site (zone/ecoregion/soil pH) on top
-    # of the goal filters, so even a vague LLM query stays site-appropriate.
-    goal_filters = {**site_filters,
-                    **(filters_for_goals(goals, site_config) or {})}
-
-    hints = hints_for_goals(goals, site_config)
-    if budget and budget > 0:
-        hints = hints + [
-            f"The total plant budget is about ${budget:.0f} CAD — favour "
-            "common, lower-cost native species and avoid large specimen trees."
-        ]
-    fauna_names = _fauna_names(fauna_ids)
-    if fauna_names:
-        hints = hints + [
-            "Prioritise plants that feed or host these species: "
-            + ", ".join(fauna_names) + "."
-        ]
-    # Density target — tell the model roughly how many plantings fill the space
-    # (placement also expands deterministically, so this is guidance not a hard
-    # contract).
-    cap = _planting_capacity(boundary, keepout)
-    frac = _DENSITY_FRACTION.get((density or "").lower())
-    if cap and frac:
-        hints = hints + [
-            f"Aim for roughly {min(int(cap * frac), _density_ceiling(frac))} "
-            f"total plantings to fill the space at a {density} density."
-        ]
-
-    def _realize(spec_dict, into_project=None):
-        """Resolve a spec against the catalogue and place it. Returns
-        ``(project, budget_dropped)``; raises LLMError when nothing in the
-        spec matched. Placement is deterministic, so realizing a revised
-        spec is cheap — only the LLM round costs anything."""
-        p_items = _resolve_plants(spec_dict.get("plants") or [],
-                                  query_plants, goal_filters)
-        p_mixes = _resolve_plant_mixes(spec_dict.get("plant_mixes") or [],
-                                       query_plants, goal_filters)
-        c_groups = _resolve_communities(spec_dict.get("communities") or [],
-                                        communities)
-        c_mixes = _resolve_community_mixes(
-            spec_dict.get("community_mixes") or [], communities)
-        s_items = _resolve_structures(spec_dict.get("structures") or [],
-                                      structures)
-        # A "mix" with one surviving member type is just a repeated
-        # community / a plain plant group — fold it down so placement has
-        # one code path per real concept.
-        for mix in list(c_mixes):
-            if len(mix["members"]) == 1:
-                c_mixes.remove(mix)
-                c_groups.append({
-                    "id": mix["members"][0][0],
-                    "count": min(mix["count"], _MAX_COMMUNITY_COUNT),
-                    "layout": mix["layout"],
-                })
-        for mix in list(p_mixes):
-            if len(mix["members"]) == 1:
-                p_mixes.remove(mix)
-                p_items.append((mix["members"][0][0], mix["quantity"],
-                                mix["layout"]))
-
-        p_items, p_mixes, c_groups, c_mixes, dropped = _trim_spec_to_budget(
-            p_items, p_mixes, c_groups, c_mixes, budget)
-
-        if not p_items and not c_groups and not p_mixes and not c_mixes:
-            raise LLMError(
-                "generated design had no plants or communities that "
-                "matched the catalogue"
-            )
-
-        proj = into_project if into_project is not None else Project.create(
-            name, site_config=site_config, boundary=boundary)
-        # F185: water plants and pond communities are seated in a pond after
-        # the rest is placed, since the pond is placed last.
-        p_items, p_mixes, c_groups, c_mixes, water, pond_comms = split_water(
-            p_items, p_mixes, c_groups, c_mixes)
-        p_items = _apply_density(p_items, boundary, density, keepout)
-        _place_within_boundary(proj, p_items, c_groups, s_items,
-                               boundary, center,
-                               elev=elev, zones=zones,
-                               plant_zone_for=pzone,
-                               structure_zone_for=szone,
-                               keepout=keepout,
-                               cell_env_map=cell_env_map,
-                               fill_regions=fills,
-                               community_mixes=c_mixes,
-                               plant_mixes=p_mixes)
-        for msg in seat_water(proj, water, pond_comms,
-                              _pond_seats(proj, existing_features)):
-            _add_warning(proj, msg, _water_code(msg))
-        return proj, dropped
-
-    spec = client.generate_spec(prompt, context, extra_hints=hints)
-    _validate_spec(spec)
-    # Round 1 reuses the project built up front (zoning + keep-out were
-    # already computed for the prompt).
-    project, budget_dropped = _realize(spec, into_project=project_ctx)
-
-    # ── Evaluate → revise → re-place (V1.62) ────────────────────────────
-    # Score the placed design with the same Habitat Value Score the
-    # Analysis panel shows, hand the model its own spec + the concrete
-    # issues, and re-place its revision. The revision is adopted ONLY if
-    # the score actually improves, so the loop can never make a design
-    # worse by our own metric.
-    from src.design_critic import (
-        apply_repairs, critique_lines, evaluate_design,
-    )
-    revise_fn = getattr(client, "revise_spec", None)
-    if revise and revise_fn is not None:
-        eval1 = evaluate_design(project)
-        issues = critique_lines(eval1) if eval1 else []
-        if issues:
-            try:
-                spec2 = revise_fn(prompt, context, spec, issues,
-                                  extra_hints=hints)
-                _validate_spec(spec2)
-                project2, dropped2 = _realize(spec2)
-                eval2 = evaluate_design(project2)
-                if (eval2 and eval1
-                        and eval2.get("total", 0) > eval1.get("total", 0)):
-                    project, budget_dropped = project2, dropped2
-                    _add_warning(project,
-                                 "Design revised after evaluation — "
-                                 f"Habitat Score {eval1['total']} → "
-                                 f"{eval2['total']}.", "revised")
-            except Exception:  # noqa: BLE001 — revision is opportunistic;
-                pass           # any failure keeps the valid round-1 design
-
-    # Deterministic backstop for whichever round won: mend the most
-    # impactful remaining gaps straight from the catalogue, in open ground.
-    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
-                                _soil_ph(site_config))
-    ponds = _plant_the_ponds(project, existing_features, scoped, center)
-    from src import plan_cover
-    _plant_rain_gardens(project, existing_features, scoped(**goal_filters),
-                        lambda: scoped(**_native_default(site_filters)),
-                        plan_cover.target_for(density))
-    ground = _open_ground(project, boundary, center, keepout, fills,
-                          cell_env_map)
-    for msg in apply_repairs(project, scoped, ground.spot_for):
-        _add_warning(project, msg, "repair")
-
-    _apply_goal_feedback(project, goals, scoped, center, boundary,
-                         site_config=site_config,
-                         spot=ground.spot_for, pond=ponds)
-    _apply_fauna_feedback(project, fauna_ids, scoped, center, boundary,
-                          spot=ground.spot_for, pond=ponds)
-    _note_shade(project, _fit_to_shade(project, existing_features,
-                                       lambda: scoped(**goal_filters),
-                                       _with_rain_gardens(existing_features)))
-    _record_budget_note(project, project.placed_plants, budget, budget_dropped)
-    _note_vines_without_support(project, existing_features)
-    _note_hard_to_find(project)
-    return project
-
-
 def _zone_context(boundary, site_config, project_dict, features=None):
     """Build the Tier-2 micro-zoning context for placement, or all-``None`` when
     zoning is disabled (``project_dict is None``) or unavailable (no grid,
-    offline). Returns ``(elev, zones, plant_zone_for, structure_zone_for,
-    cell_env_map)`` where ``cell_env_map`` is a ``{(lat,lng): CellEnv}`` dict
+    offline). Returns ``(elev, zones, plant_zone_for, cell_env_map)`` where ``cell_env_map`` is a ``{(lat,lng): CellEnv}`` dict
     for scored placement (``None`` on any failure).
 
     Best-effort and side-effect-free: any failure degrades to property-wide
@@ -1311,7 +327,7 @@ def _zone_context(boundary, site_config, project_dict, features=None):
     ``features``: the person's drawn features (the house, its downspouts),
     which the wet ground is routed round and fed by (V3.87, F297)."""
     if project_dict is None:
-        return (None, None, None, None, None)
+        return (None, None, None, None)
     try:
         from src import zoning, shade
         from src import terrain as _terrain
@@ -1321,7 +337,7 @@ def _zone_context(boundary, site_config, project_dict, features=None):
         # (V3.86, F295: until then the coarse model, even in Edmonton).
         elev = zoning.plan_elevation_grid(boundary, site_config)
         if not elev:
-            return (None, None, None, None, None)
+            return (None, None, None, None)
         shade_g = shade.shade_grid_for_design(project_dict, elev)
         # Where the water gathers round what stands on the ground, with the
         # roofs' water at the downspouts (V3.87, F297).
@@ -1331,7 +347,7 @@ def _zone_context(boundary, site_config, project_dict, features=None):
                if elev.get("fine") else None)
         zones = zoning.classify_zones(elev, shade_g, wet=wet)
         if not zones:
-            return (None, None, None, None, None)
+            return (None, None, None, None)
 
         def plant_zone_for(plant_id):
             try:
@@ -1358,10 +374,9 @@ def _zone_context(boundary, site_config, project_dict, features=None):
             cell_env_map = _moisture_from_zones(cell_env_map, elev, zones,
                                                 wet)
 
-        return (elev, zones, plant_zone_for,
-                zoning.preferred_zone_for_structure, cell_env_map)
+        return (elev, zones, plant_zone_for, cell_env_map)
     except Exception:  # noqa: BLE001 — zoning is best-effort
-        return (None, None, None, None, None)
+        return (None, None, None, None)
 
 
 def _moisture_from_zones(cell_env_map: dict, elev: dict, zones: dict,
@@ -2379,7 +1394,7 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
     used = sum(f * it[1] for f, it in zip(foot, items))
     sequence = [i for i, w in enumerate(weights) for _ in range(w)]
     # And no one species becomes the design: a quarter of the fill at most,
-    # once there are enough species to share it. A spec that names one plant
+    # once there are enough species to share it. A list that names one plant
     # asked for one plant.
     share_cap = (max(_DRIFT_MAX_DEFAULT, int(0.25 * target))
                  if len(items) >= 4 else target)
@@ -2481,12 +1496,11 @@ def _split_into_drifts(plant_items, composed: bool = False) -> list:
 
 
 def _place_within_boundary(project, plant_items, community_groups,
-                           structure_items, boundary,
+                           boundary,
                            center: tuple[float, float],
                            elev: Optional[dict] = None,
                            zones: Optional[dict] = None,
                            plant_zone_for=None,
-                           structure_zone_for=None,
                            keepout=None,
                            cell_env_map: Optional[dict] = None,
                            fill_regions=None,
@@ -2495,9 +1509,11 @@ def _place_within_boundary(project, plant_items, community_groups,
                            variant: int = 0,
                            units_first: bool = False,
                            composer=None) -> None:
-    """Place plants (in their requested LAYOUT pattern), communities and
-    structures so everything lands inside the boundary, avoids keep-out zones
-    (existing trees/buildings/water structures), and spreads to use the space.
+    """Place plants (in their requested LAYOUT pattern) and communities so
+    everything lands inside the boundary, avoids keep-out zones (existing
+    trees/buildings/water structures), and spreads to use the space. (The
+    structures a back yard's plan adds are seated afterwards, where the plan
+    is most open: :func:`_seat_structures`.)
 
     V1.51: Plants are placed in ecological layer order (trees first,
     groundcover last) using scored cell selection when terrain data is
@@ -2727,7 +1743,8 @@ def _place_within_boundary(project, plant_items, community_groups,
     def _plant_groups() -> None:
         # ── Plant groups: layer-ordered, ecologically scored ───────────────────
         # Sort by ecological layer so canopy trees anchor first and subsequent
-        # groups fill around them (stable sort preserves LLM order within layers).
+        # groups fill around them (stable sort keeps the ranked order within
+        # layers).
         def _layer_rank(item):
             try:
                 row = get_plant(item[0]) or {}
@@ -3126,19 +2143,6 @@ def _place_within_boundary(project, plant_items, community_groups,
         _plant_mixes()
         skipped_comms = _communities()
 
-    # ── Structures: route to preferred zone (water → wet/low) ──────────────
-    for struct_id in structure_items:
-        zone = None
-        if structure_zone_for is not None:
-            try:
-                zone = structure_zone_for(struct_id)
-            except Exception:  # noqa: BLE001
-                zone = None
-        anchor = positioner.take_best({}, zone)
-        if anchor is None:
-            break
-        project.place_structure(struct_id, anchor[0], anchor[1])
-
     if skipped_comms:
         _add_warning(project,
                      f"Skipped {skipped_comms} plant communit"
@@ -3160,9 +2164,9 @@ def _place_within_boundary(project, plant_items, community_groups,
         pass
 
 
-# ── Goal feedback + offline fallback ─────────────────────────────────────────
+# ── Goal feedback + the planner ──────────────────────────────────────────────
 
-_OFFLINE_PLANT_CAP = 7  # how many individual plants the no-LLM path places
+_OFFLINE_PLANT_CAP = 7  # how many individual plants the planner places
 
 # Habit buckets for the offline pick, in round-robin priority order: the
 # herbaceous matrix carries a naturalistic design, but one pass across all
@@ -3287,22 +2291,6 @@ def _rank_offline_plants(plants: list, site=None, variant: int = 0) -> list:
     return ordered
 
 
-def _match_communities_by_name(communities: list[dict],
-                               hints: list) -> list[int]:
-    """Return ids of seeded communities whose name contains any of ``hints``
-    (case-insensitive substring), preserving catalogue order."""
-    lowered = [h.lower() for h in (hints or []) if h]
-    out: list[int] = []
-    for c in communities:
-        name = (c.get("name") or "").lower()
-        cid = c.get("id")
-        if cid is None or not name:
-            continue
-        if any(h in name for h in lowered):
-            out.append(cid)
-    return out
-
-
 def _ecoregion_words(key: str) -> list:
     """Words a seeded community's *name* might share with this region.
 
@@ -3348,8 +2336,8 @@ def _ecoregion_words(key: str) -> list:
 def _select_offline_communities(communities: list[dict], goals, site_config,
                                 budget, max_n: int = 3,
                                 variant: int = 0) -> list[int]:
-    """Pick up to ``max_n`` seeded communities that fit the goals + site for the
-    no-LLM path, scored by goal-name match (+2 each) and ecoregion-name match
+    """Pick up to ``max_n`` seeded communities that fit the goals + site,
+    scored by goal-name match (+2 each) and ecoregion-name match
     (+3). This is the D2 upgrade: the offline design lays down a couple of
     grounded plant communities instead of a single default. Falls back to one
     sensible default when nothing scores and there's no budget pressure."""
@@ -3407,10 +2395,10 @@ def _offline_plant_mix(ranked_pool: list, capacity: int,
                        frac: float, *, grass_parts: int = 3,
                        aim: Optional[int] = None,
                        reserve: tuple = ()) -> Optional[dict]:
-    """The offline path's signature meadow gesture: ONE interleaved stand of
+    """The planner's signature meadow gesture: ONE interleaved stand of
     matrix grass + flowering forbs (the Rainer/West ground layer), built
     deterministically from the ranked site/goal-fit pool. Returns a
-    plant-mix dict (same shape the LLM spec resolves to) or None when the
+    plant-mix dict (the shape the layout engine places) or None when the
     pool can't support one (no grass and fewer than three forbs).
 
     The stand is sized from the site's plantable capacity so a small yard
@@ -3690,7 +2678,7 @@ def _offline_community_plan(community_ids: list[int],
     one pick → a repeated group (two pockets when the site has room),
     several picks → a weighted mosaic (top pick dominant 2:1), pockets
     scaled by plantable capacity. Returns ``(community_groups,
-    community_mixes)`` — the same shapes the LLM spec resolves to."""
+    community_mixes)`` — the shapes the layout engine places."""
     ids = [cid for cid in (community_ids or []) if cid is not None]
     if not ids:
         return [], []
@@ -3706,7 +2694,7 @@ def _offline_community_plan(community_ids: list[int],
 
 
 def _fauna_names(fauna_ids) -> list:
-    """Resolve fauna ids to common names (for prompt hints / warnings). Skips
+    """Resolve fauna ids to common names (for the plan's notes). Skips
     unknown ids; returns [] on any error."""
     out: list = []
     try:
@@ -3825,22 +2813,6 @@ def _pond_seats(project, existing_features=None):
     from src.pond_planting import PondSeats, ponds_in
     return PondSeats(project, ponds_in(project.as_dict().get("features"))
                      + ponds_in(existing_features or []))
-
-
-def _plant_the_ponds(project, existing_features, scoped, center):
-    """Plant a pond the design placed and left bare, before the repairs look at
-    the design; returns the seats the top-ups share. A pond the user drew is
-    theirs to plant, so only the design's own are planted here."""
-    from src.pond_planting import plant_bare_ponds, ponds_in
-    own = ponds_in(project.as_dict().get("features"))
-    if own:
-        try:
-            pool = scoped()
-        except Exception:  # noqa: BLE001
-            pool = []
-        for msg in plant_bare_ponds(project, own, pool, site=center):
-            _add_warning(project, msg, "pond_planted")
-    return _pond_seats(project, existing_features)
 
 
 def _plant_rain_gardens(project, existing_features, pool, wider, target,
@@ -3997,8 +2969,8 @@ def _apply_goal_feedback(project, goals, query_plants,
         labels = [g.label for g in (get_goal(k, site_config) for k in unbacked)
                   if g]
         warnings.append((
-            "Applied as guidance to the AI only (no plant data backs these "
-            "yet, so they can't be guaranteed): " + ", ".join(labels) + ".",
+            "No plant data backs these goals yet, so the plan can't "
+            "guarantee them: " + ", ".join(labels) + ".",
             "unbacked"))
     # Advisories for goals honoured by a denylist (e.g. the safety goals).
     warnings.extend((c, "caveat")
@@ -4079,7 +3051,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                             setting: str = "",
                             street_side: str = "",
                             own_only: bool = False):
-    """Generate a :class:`~src.permadesign_api.Project` WITHOUT an LLM.
+    """Plan a yard: a :class:`~src.permadesign_api.Project`, by rule.
 
     ``own_only`` (V3.83): the person asked for the beds and every bed is one
     planted by a rule of its own (a rain garden), so only those are planted.
@@ -4096,18 +3068,18 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     grown (Plan My Yard's *How full*, V3.28); without it the density's
     (:data:`src.plan_cover.COVER_TARGETS`).
 
-    Selects plants by the hard filters for ``goals`` (defaulting to Alberta
-    natives) and pulls in seeded plant communities whose names match the goals,
-    then lays everything out exactly like :func:`generate_design`. This is the
-    fallback the GUI/CLI use when no local model is reachable, so the one-click
-    button always produces a usable starting design.
+    Selects plants by the hard filters for ``goals`` (defaulting to the
+    yard's natives) and pulls in seeded plant communities whose names match the
+    goals, then lays everything out. The app's *Plan my yard*, the CLI's
+    ``generate`` and the MCP ``generate_design`` tool all plan here (the
+    language-model planner beside it was retired in V3.92).
 
     Raises:
         LLMError: if no site location (``boundary`` or ``site_config`` lat/lng)
             is supplied — placed geometry needs an anchor.
     """
     from src.permadesign_api import Project, query_plants, list_polycultures
-    from src.design_goals import filters_for_goals, community_name_hints
+    from src.design_goals import filters_for_goals
 
     # Beds and no outline (V3.28, PY-10): the beds' box is the outline, so a
     # bed alone is enough to plan; around the pin the plan had placed 4.
@@ -4191,8 +3163,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                                        area_m2, center, density, cover,
                                        variant)
 
-    # (plant_id, qty, layout) with a habit-based default layout; the offline
-    # path has no LLM to choose a pattern. Which kinds is decided below, by
+    # (plant_id, qty, layout) with a habit-based default layout. Which kinds
+    # is decided below, by
     # layer (V3.80); quantities by the density pass.
     from src.layout import default_layout_for
     from src import plan_cover
@@ -4205,7 +3177,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         communities, goals, site_config, budget, variant=variant)
 
     project = Project.create(name, site_config=site_config, boundary=boundary)
-    elev, zones, pzone, szone, cell_env_map = _zone_context(
+    elev, zones, pzone, cell_env_map = _zone_context(
         boundary, site_config, project.as_dict() if match_site else None,
         existing_features)
     _note_heights(project, elev, zones, boundary)
@@ -4217,12 +3189,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     keepout = keepout_areas(project.as_dict()) + keepout_areas(_ctx)
     fills = fill_regions(_ctx)
 
-    # V2.23: the offline path speaks the full placement vocabulary too.
-    # A matrix-grass + forbs meadow mix replaces those species' stand-alone
-    # drifts (sized by the site's plantable capacity), and the selected
-    # communities become repeated pockets / a weighted mosaic instead of
-    # one instance each — the same structures the LLM spec produces, placed
-    # by the same engine.
+    # V2.23: the full placement vocabulary. A matrix-grass + forbs meadow
+    # mix replaces those species' stand-alone drifts (sized by the site's
+    # plantable capacity), and the selected communities become repeated
+    # pockets / a weighted mosaic instead of one instance each.
     capacity = _boundary_capacity(boundary, keepout)
     frac = _DENSITY_FRACTION.get((density or "balanced").lower()) or 0.6
     p_mixes: list[dict] = []
@@ -4296,9 +3266,9 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         area_m2=area_m2, aim=aim, grass_already=grass_in_mix,
         grass_share=grass_share, tall_already=tall_in_mix,
         tall_share=tall_share)
-    _place_within_boundary(project, plant_items, c_groups, [],
+    _place_within_boundary(project, plant_items, c_groups,
                            boundary, center, elev=elev, zones=zones,
-                           plant_zone_for=pzone, structure_zone_for=szone,
+                           plant_zone_for=pzone,
                            keepout=keepout,
                            cell_env_map=cell_env_map, fill_regions=fills,
                            community_mixes=c_mixes, plant_mixes=p_mixes,
@@ -4326,7 +3296,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # The deterministic critic runs offline too (V1.62): score the placed
     # design and mend the most impactful gaps straight from the catalogue.
     from src.design_critic import apply_repairs
-    ponds = _plant_the_ponds(project, existing_features, scoped, center)
+    ponds = _pond_seats(project, existing_features)
     ground = _open_ground(project, boundary, center, keepout, fills,
                           cell_env_map, composer)
     for msg in apply_repairs(project, scoped, ground.spot_for):
@@ -4400,8 +3370,8 @@ def _seat_structures(project, ids, boundary, keepout, fills,
                      existing_features=None) -> int:
     """Seat a back yard's structures (PY-7) where the plan is most open: the
     1 m cell farthest from any plant or structure, inside the planting ground
-    and clear of keep-out. The main pass's anchors are spent by then, which is
-    why the structure loop there placed nothing. Returns how many.
+    and clear of keep-out. The main pass's anchors are spent by then. Returns
+    how many.
 
     The plants already in the design count as taken too (V3.81): a bee hotel
     had been seated 0.35 m from a plant an earlier plan put there, which it

@@ -229,21 +229,6 @@ class TestFaunaExpansionV20(unittest.TestCase):
             self.assertTrue(any(r.get("specificity") == "specialist"
                                 for r in rels))
 
-    def test_allowed_filters_include_fauna(self):
-        import src.llm_design as llm
-        for k in ("host_for_fauna_id", "supports_fauna_id",
-                  "supports_specialist"):
-            self.assertIn(k, llm._ALLOWED_FILTERS)
-
-    def test_fauna_digest_builds_and_reaches_brief(self):
-        import src.llm_design as llm
-        digest = llm._fauna_digest()
-        self.assertTrue(digest)
-        msgs = llm._build_messages(
-            "x", {"community_names": [], "structure_ids": [],
-                  "site": {}, "fauna_note": digest})
-        self.assertIn("NATIVE FAUNA", msgs[0]["content"])
-
     def test_habitat_score_reports_fauna_by_taxon(self):
         # The Habitat Score now carries an informational per-taxon support
         # count across all taxa (schema v20), without changing the headline.

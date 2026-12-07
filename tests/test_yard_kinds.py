@@ -125,10 +125,9 @@ class TheReadersAskTheTable(unittest.TestCase):
             "Lawn Area", "Pathway", "Patio / Deck", "Water Feature",
             "Existing remnant"))
 
-    def test_score_water_and_wet_ground_are_unchanged(self):
+    def test_score_and_water_are_unchanged(self):
         from src.design_inputs import WATER_STRUCTURES
         from src.habitat_score import HABITAT_STRUCTURE_IDS
-        from src.zoning import WET_STRUCTURE_IDS
         # V3.79 (F256): a rain barrel is not habitat; leaf litter and bare
         # ground for bees are.
         self.assertEqual(HABITAT_STRUCTURE_IDS, frozenset({
@@ -141,8 +140,6 @@ class TheReadersAskTheTable(unittest.TestCase):
                                             "swale": "swales",
                                             "downspout": "downspouts",
                                             "spigot": "spigots"})
-        self.assertEqual(WET_STRUCTURE_IDS, frozenset(
-            {"pond", "swale", "rain_garden", "rain_barrel"}))
 
     def test_every_structure_plan_my_yard_should_not_plant_is_kept_out(self):
         """V3.71's change: a shed, a fire pit and the other objects join the

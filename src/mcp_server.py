@@ -157,27 +157,32 @@ def tool_export_catalogue(out_path: str) -> dict:
 
 
 def tool_generate_design(
-    project_path: str, prompt: str,
+    project_path: str, prompt: str = "",
     lat: Optional[float] = None, lng: Optional[float] = None,
     endpoint: str = "", model: str = "",
 ) -> dict:
-    """Generate a starting design from a natural-language ``prompt`` using a
-    local OpenAI-compatible LLM (default: Ollama), save it to
-    ``project_path``, and return a summary.
+    """Plan a starting design with the planner the app's *Plan my yard* uses
+    (by rule, from the site's natives), save it to ``project_path``, and
+    return a summary.
 
-    ``lat``/``lng`` anchor the placed geometry. ``endpoint``/``model``
-    override the LLM target (otherwise env vars / config / local default).
-    Raises ``LLMError`` if the endpoint is unreachable or the response can't
-    be turned into a valid design.
+    ``lat``/``lng`` anchor the placed geometry; without them the planner
+    raises ``LLMError`` (no site to plan for). ``prompt``, ``endpoint`` and
+    ``model`` are accepted for the frozen contract and not read: until V3.92
+    they steered a language-model planner, retired then. The summary's
+    ``note`` says so whenever a prompt was sent.
     """
-    from src.llm_design import generate_design, LLMClient
+    from src.llm_design import generate_design_offline
     site_config = None
     if lat is not None and lng is not None:
         site_config = {"latitude": float(lat), "longitude": float(lng)}
-    client = LLMClient(endpoint=endpoint or None, model=model or None)
-    project = generate_design(str(prompt), site_config=site_config, client=client)
+    project = generate_design_offline(site_config=site_config)
     project.save(project_path)
-    return _summary(project, project_path)
+    out = _summary(project, project_path)
+    if prompt or endpoint or model:
+        out["note"] = ("The prompt, endpoint and model are not read since "
+                       "V3.92: the plan is made by rule from the site's "
+                       "natives, as the app's Plan my yard makes it.")
+    return out
 
 
 def _summary(project: Project, path: str) -> dict:

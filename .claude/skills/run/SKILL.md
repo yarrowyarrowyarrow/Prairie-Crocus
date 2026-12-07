@@ -71,7 +71,7 @@ python3 -m src.cli query yarrow --native      # search the catalogue
 python3 -m src.cli validate-data --quiet      # data-quality gate (exit 0, warns)
 python3 -m src.cli analyze path/to.perma.geojson
 python3 -m src.cli export-catalogue out.docx  # needs python-docx
-python3 -m src.cli generate "pollinator garden" --no-llm --out design.perma.geojson
+python3 -m src.cli generate --goal pollinator --lat 53.5461 --lng -113.4938 --out design.perma.geojson
 ```
 
 Subcommands: `query`, `list-communities`, `list-structures`, `analyze`,
@@ -140,9 +140,10 @@ packaging scripts live under `scripts/packaging/` — see `release-packaging`.
 - **First launch writes to the user data dir, not the repo.** If your edits
   to `data/*.json` don't show up, that's the reseed-trigger issue, not a
   launch problem (see `debugging` §2).
-- **`generate --no-llm`** works fully offline; without `--no-llm` it needs a
-  reachable local LLM (Ollama by default) and falls back to offline
-  generation if unreachable.
+- **`generate`** plans as Plan My Yard does, with no model and no key; it
+  needs `--lat/--lng` (or it exits 2). Since V3.92 a brief, `--no-llm`,
+  `--endpoint` and `--model` are accepted and not read (the AI planner they
+  steered was retired).
 - Offscreen ≠ headless-safe for the map subprocess; WebEngine may still need
   flags.
 
