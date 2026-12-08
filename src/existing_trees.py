@@ -97,7 +97,8 @@ def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
                  trees: Optional[list] = None) -> bool:
     """Write the person's answer onto a tree's properties, in place. A named
     tree sets its foliage from the catalogue and the label to its name; a
-    general answer clears the name. Returns whether anything changed."""
+    general answer clears the name, and an answer that changes the class
+    forgets whose map it came from. Returns whether anything changed."""
     before = dict(props)
     if choice in _FOLIAGE_OF:
         props.pop("tree_species", None)
@@ -119,7 +120,29 @@ def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
             props["tree_foliage"] = found[2]
     if height_m is not None and height_m > 0:
         props["height_m"] = round(float(height_m), 1)
+    if (props.get("tree_foliage") != before.get("tree_foliage")
+            or props.get("tree_species")):
+        props.pop("foliage_from", None)   # the class is the person's now
     return props != before
+
+
+def scan_words(props: dict) -> str:
+    """Where a scanned tree's answer came from (V3.95), for its form: the
+    city's record of it, whether its size was measured or estimated, and
+    whose its conifer-or-broadleaf class is. Empty for a tree drawn by hand."""
+    bits = []
+    if props.get("tree_record"):
+        bits.append(f"{props['tree_record']}.")
+    source = props.get("source")
+    if source in ("lidar", "city+lidar"):
+        bits.append("The scan measured its height and crown from the air, "
+                    "by laser (LiDAR).")
+    elif source == "city":
+        bits.append("Its height and crown are estimated from its trunk, not "
+                    "measured: correct them if you know better.")
+    if props.get("foliage_from"):
+        bits.append(f"Conifer or broadleaf is from {props['foliage_from']}.")
+    return " ".join(bits)
 
 
 def foliage_words(props: dict) -> str:

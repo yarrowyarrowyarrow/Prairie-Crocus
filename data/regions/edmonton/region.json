@@ -1506,5 +1506,59 @@
   },
   "elevation": {
     "municipal_contours": "edmonton_open_data"
+  },
+  "scan": {
+    "lidar": {
+      "name": "the City of Edmonton's LiDAR",
+      "flown": "June 2025",
+      "year": 2025,
+      "surface": "https://data.edmonton.ca/api/views/sz3i-y5ze/files/6c773d47-0c81-40c4-933c-ad750e32b43e?filename=FullFeature.zip",
+      "ground": "https://data.edmonton.ca/api/views/i85g-8mg6/files/5c813e1b-3d3b-4d8c-993a-2a5ad5da86d2?filename=BareEarth.zip",
+      "index": "lidar_index.json",
+      "grid": {
+        "lon0": -114.0,
+        "k0": 0.9999,
+        "fe": 0.0,
+        "fn": 0.0
+      },
+      "tiles": {
+        "west": 18749.0,
+        "south": 5911424.0,
+        "size_m": 512.0,
+        "pixels": 2560,
+        "surface_file": "ff_{col:03d}_{row:03d}.tif",
+        "ground_file": "be_{col:03d}_{row:03d}.tif"
+      },
+      "to_map_m": {
+        "east": -1.0,
+        "north": 1.25
+      }
+    },
+    "trees": {
+      "name": "the City of Edmonton's tree inventory",
+      "url": "https://data.edmonton.ca/resource/eecg-fc54.json",
+      "point": "geometry_point",
+      "fields": {
+        "common": "species",
+        "botanical": "species_botanical",
+        "genus": "genus",
+        "trunk_cm": "diameter_breast_height",
+        "planted": "planted_date",
+        "lat": "latitude",
+        "lng": "longitude",
+        "where": "location_type"
+      },
+      "owner_words": "a City tree"
+    },
+    "canopy": {
+      "name": "the City of Edmonton's tree canopy map",
+      "url": "https://data.edmonton.ca/resource/kz6v-4ubf.json",
+      "shape": "geometry_multipolygon",
+      "kind": "type",
+      "foliage": {
+        "Tree-Conf": "evergreen",
+        "Tree-Dec": "deciduous"
+      }
+    }
   }
 }

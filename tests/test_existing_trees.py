@@ -67,6 +67,39 @@ class TestTheAnswers(unittest.TestCase):
                                         trees=_TREES))
         self.assertEqual(props["height_m"], 12.3)
 
+    def test_what_the_scan_knew_is_said(self):
+        """V3.95: the City's record, measured or estimated, and whose class
+        it is reach the form; they were stored and shown nowhere at first."""
+        named = {"source": "city+lidar", "tree_species": "Betula papyrifera",
+                 "tree_record": "A City tree (boulevard), trunk 17 cm, "
+                                "planted 1990"}
+        self.assertEqual(et.scan_words(named),
+                         "A City tree (boulevard), trunk 17 cm, planted 1990. "
+                         "The scan measured its height and crown from the "
+                         "air, by laser (LiDAR).")
+        guessed = et.scan_words({"source": "city", "tree_record": "A City tree"})
+        self.assertIn("estimated from its trunk, not measured", guessed)
+        classed = et.scan_words({"source": "lidar",
+                                 "tree_foliage": "evergreen",
+                                 "foliage_from": "the city's canopy map"})
+        self.assertTrue(classed.endswith(
+            "Conifer or broadleaf is from the city's canopy map."), classed)
+        self.assertEqual(et.scan_words({"source": "osm"}), "")
+        self.assertEqual(et.scan_words({}), "")
+
+    def test_the_persons_class_is_theirs(self):
+        """Choosing the class (or a name) drops the map's credit; a height
+        alone keeps it."""
+        props = {"source": "lidar", "tree_foliage": "evergreen",
+                 "foliage_from": "the map", "height_m": 9.0}
+        et.apply_choice(props, et.CONIFER, height_m=11.0, trees=_TREES)
+        self.assertEqual(props["foliage_from"], "the map")
+        et.apply_choice(props, et.BROADLEAF, trees=_TREES)
+        self.assertNotIn("foliage_from", props)
+        props = {"tree_foliage": "deciduous", "foliage_from": "the map"}
+        et.apply_choice(props, "Betula papyrifera", trees=_TREES)
+        self.assertNotIn("foliage_from", props)
+
     def test_an_unknown_name_is_refused(self):
         props = {}
         self.assertFalse(et.apply_choice(props, "Quercus robur", trees=_TREES))
@@ -175,6 +208,19 @@ class TestTreeDetailsFromTheMap(unittest.TestCase):
         self.assertIn("2018 to 2020", form.note.text())
         form.what.setCurrentIndex(form.what.findData(et.CONIFER))
         self.assertIn("White Spruce", form.note.text())
+
+    def test_the_form_says_what_the_scan_knew(self):
+        from src.tree_details import TreeDetailsForm
+        form = TreeDetailsForm(trees=_TREES)
+        form.show_tree({"element_type": "existing_tree", "height_m": 6.0,
+                        "source": "city", "label": "Green Ash",
+                        "tree_foliage": "deciduous",
+                        "tree_record": "A City tree (boulevard), trunk 12 cm"})
+        text = form.note.text()
+        self.assertTrue(text.startswith("A City tree (boulevard), trunk "
+                                        "12 cm. Its height and crown are "
+                                        "estimated"), text)
+        self.assertIn("Trembling Aspen", text)     # and how it is drawn
 
     def test_switching_a_named_tree_s_foliage_forgets_its_name(self):
         from src import tree_edit_flow

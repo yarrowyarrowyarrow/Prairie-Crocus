@@ -35,7 +35,7 @@ from typing import Mapping, Optional
 REQUIRED = ("schema", "key", "name", "short", "province", "area",
             "local_flora", "ecoregion", "map", "address_search", "climate",
             "nurseries", "nursery_note", "example", "defaults")
-OPTIONAL = ("communities", "overview", "elevation")
+OPTIONAL = ("communities", "overview", "elevation", "scan")
 SCHEMA = 1
 
 #: The worked example's fields (V3.24, ED-1; richer since V3.38, F254, written
@@ -99,6 +99,10 @@ class Region:
     communities: dict = field(default_factory=dict)
     overview: dict = field(default_factory=dict)
     elevation: dict = field(default_factory=dict)
+    #: What *Scan this area* reads here besides the map (V3.95, F306): the
+    #: city's LiDAR (``lidar``, read by ``city_lidar``), its tree inventory
+    #: and canopy map (``trees``, ``canopy``, read by ``city_trees``).
+    scan: dict = field(default_factory=dict)
     folder: str = ""
 
     def place(self) -> dict:
@@ -151,6 +155,52 @@ def validate(doc: Mapping, folder_key: str) -> list[str]:
             errs.append(f"climate.{k} must be MM-DD")
     if "example" in doc:
         errs.extend(example_errors(doc["example"]))
+    if "scan" in doc:
+        errs.extend(scan_errors(doc["scan"]))
+    return errs
+
+
+#: What each of a pack's ``scan`` sources must name (V3.95, F306).
+SCAN_NEEDS = {
+    "lidar": ("name", "surface", "ground", "index", "grid", "tiles"),
+    "trees": ("name", "url", "point", "fields"),
+    "canopy": ("name", "url", "shape", "kind", "foliage"),
+}
+
+
+def scan_errors(scan) -> list[str]:
+    """What is wrong with a pack's ``scan`` block, as sentences: a source
+    missing what its reader needs fails the pack's load, not a person's
+    scan."""
+    if not isinstance(scan, Mapping):
+        return ["scan must be an object"]
+    errs = []
+    unknown = sorted(set(scan) - set(SCAN_NEEDS))
+    if unknown:
+        errs.append(f"scan has unknown sources {', '.join(unknown)}")
+    for source, block in scan.items():
+        needs = SCAN_NEEDS.get(source)
+        if needs is None:
+            continue
+        if not isinstance(block, Mapping):
+            errs.append(f"scan.{source} must be an object")
+            continue
+        missing = [k for k in needs if not block.get(k)]
+        if missing:
+            errs.append(f"scan.{source} is missing {', '.join(missing)}")
+        for k in ("surface", "ground", "url"):
+            if k in block and not str(block[k]).startswith("https://"):
+                errs.append(f"scan.{source}.{k} must be an https address")
+    tiles = (scan.get("lidar") or {}).get("tiles") or {}
+    if "lidar" in scan and not all(k in tiles for k in (
+            "west", "south", "size_m", "pixels")):
+        errs.append("scan.lidar.tiles needs west, south, size_m and pixels")
+    fields = (scan.get("trees") or {}).get("fields") or {}
+    if "trees" in scan and not ("lat" in fields and "lng" in fields):
+        errs.append("scan.trees.fields needs lat and lng")
+    foliage = (scan.get("canopy") or {}).get("foliage") or {}
+    if set(foliage.values()) - {"evergreen", "deciduous"}:
+        errs.append("scan.canopy.foliage says evergreen or deciduous only")
     return errs
 
 
@@ -210,7 +260,8 @@ def _from_doc(doc: Mapping, folder: str) -> Region:
         defaults=dict(doc["defaults"]),
         communities=dict(doc.get("communities") or {}),
         overview=dict(doc.get("overview") or {}),
-        elevation=dict(doc.get("elevation") or {}), folder=folder)
+        elevation=dict(doc.get("elevation") or {}),
+        scan=dict(doc.get("scan") or {}), folder=folder)
 
 
 def _data_dir() -> str:

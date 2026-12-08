@@ -2,10 +2,11 @@
 tests/test_features_scan.py — Site › Features › Scan this area (F207, V3.10).
 
 Buildings and trees in one go, added as one undo step, then a review that takes
-out whatever the person unticks. The two sources (OpenStreetMap and the tree
-detector) need the network, which the suite does not have, so they are stood
-in for here; what is tested is the scan's own part: joining them, the review,
-and the removal.
+out whatever the person unticks. The sources (the map, a city's LiDAR and tree
+records, the tree detector) need the network, which the suite does not have, so
+what they found is stood in for here; what is tested is the scan's own part:
+joining them, the review, and the removal. ``tests/test_scan_sources.py`` holds
+the read itself.
 """
 
 import os
@@ -130,7 +131,127 @@ class TestTheWords(unittest.TestCase):
         self.assertNotIn("0 buildings", line)
         self.assertIn("2 trees", line)
         self.assertIn("busy", line)
-        self.assertIn("no buildings came", line)
+        # "mapped": the LiDAR's own roofs may still have come (V3.95).
+        self.assertIn("no mapped buildings came", line)
+
+
+#: The box the stood-in scan read.
+_BBOX = {"south": 53.49, "north": 53.51, "west": -113.51, "east": -113.49}
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestWhatTheScanWaitsFor(unittest.TestCase):
+    """V3.95: where no city LiDAR is, the canopy-height map is asked at the
+    same time as the rest (as before V3.95); where there is one, only when it
+    measured nothing."""
+
+    def test_no_lidar_both_at_once(self):
+        from src.features_scan_flow import Waiting
+        w = Waiting(lidar=False)
+        self.assertTrue(w.trees_now)
+        self.assertIsNone(w.arrive("trees", {"mode": "chm"}))
+        self.assertEqual(w.arrive("gathered", {"measured": False}), w.APPLY)
+        self.assertEqual(set(w.results), {"gathered", "trees"})
+
+    def test_lidar_measured_needs_nothing_more(self):
+        from src.features_scan_flow import Waiting
+        w = Waiting(lidar=True)
+        self.assertFalse(w.trees_now)
+        self.assertEqual(w.arrive("gathered", {"measured": True}), w.APPLY)
+
+    def test_lidar_unread_then_the_canopy_height_map(self):
+        from src.features_scan_flow import Waiting
+        w = Waiting(lidar=True)
+        self.assertEqual(w.arrive("gathered", {"measured": False}), w.TREES)
+        self.assertEqual(w.arrive("trees", {"mode": "chm"}), w.APPLY)
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestTheScanRunsOnItsThreads(unittest.TestCase):
+    """``scan_area``'s Qt glue, on real threads: each case applies once,
+    after what it waits for. The sources are stand-ins (no network)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = qapp()
+
+    def _scan(self, *, survey, measured):
+        from PyQt6.QtCore import QEventLoop, QObject, QTimer, pyqtSignal
+        from src import features_scan_flow as scan
+
+        class Window(QObject, _Main):
+            def __init__(self):
+                QObject.__init__(self)
+                _Main.__init__(self)
+                self._map_events._project_boundary_latlng = lambda: None
+                self.site_panel.osm_neighbour_margin = lambda: 30.0
+                self.site_panel.tree_min_height = lambda: 3.0
+
+        asked = []
+
+        class Trees(QObject):
+            done = pyqtSignal(object)
+
+            def __init__(self, *_a):
+                super().__init__()
+
+            def run(self):
+                asked.append("trees")
+                self.done.emit({"mode": "chm", "trees": []})
+
+        def gather(bbox, **_kw):
+            asked.append("gather")
+            return {"map": {"buildings": [], "roads": [], "from": "tiles"},
+                    "buildings": [], "updates": [], "trees": [],
+                    "measured": measured, "survey": survey,
+                    "lidar_why": None if survey is None else (
+                        "" if measured else "unreachable")}
+        main = Window()
+        applied = []
+        real_apply = scan._apply
+        with mock.patch("src.city_lidar.survey_for", return_value=survey), \
+                mock.patch("src.city_lidar.cache_dir", return_value="/nowhere"), \
+                mock.patch("src.scan_sources.gather", side_effect=gather), \
+                mock.patch("src.osm_features.bbox_with_area_note",
+                           return_value=(_BBOX, "60 m round the pin")), \
+                mock.patch("src.tree_detect_flow._TreeDetectWorker", Trees), \
+                mock.patch("src.tree_detect_flow._building_anchors",
+                           return_value=[]), \
+                mock.patch("src.tree_detect_flow.import_tree_result",
+                           return_value={"added": 0, "message": ""}), \
+                mock.patch.object(scan, "_apply", side_effect=lambda m, r, **k: (
+                    applied.append(sorted(r)), real_apply(m, r, **k))):
+            scan.scan_area(main)
+            loop = QEventLoop()
+            poll = QTimer()
+            poll.timeout.connect(
+                lambda: loop.quit() if main._scan_jobs is None else None)
+            poll.start(10)
+            QTimer.singleShot(5000, loop.quit)
+            loop.exec()
+            poll.stop()
+        self.assertIsNone(main._scan_jobs, "the scan never finished")
+        return asked, applied, main
+
+    def test_measured_by_the_lidar(self):
+        class Survey:
+            name, flown = "the test survey", "June 2025"
+        asked, applied, main = self._scan(survey=Survey(), measured=True)
+        self.assertEqual(asked, ["gather"])
+        self.assertEqual(applied, [["gathered"]])
+        self.assertIn("the test survey", main.status[0])
+        self.assertEqual(main.checkpoints, ["scan this area"])
+
+    def test_no_lidar_here_both_at_once(self):
+        asked, applied, _main = self._scan(survey=None, measured=False)
+        self.assertEqual(sorted(asked), ["gather", "trees"])
+        self.assertEqual(applied, [["gathered", "trees"]])
+
+    def test_lidar_unread_then_the_canopy_height_map(self):
+        class Survey:
+            name, flown = "the test survey", "June 2025"
+        asked, applied, _main = self._scan(survey=Survey(), measured=False)
+        self.assertEqual(asked, ["gather", "trees"])
+        self.assertEqual(applied, [["gathered", "trees"]])
 
 
 #: The catalogue's trees, as the review's form lists them (no database here).
@@ -151,29 +272,47 @@ class TestScanThenReview(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def _apply(self, main):
-        """Both sources answered: one tree, one building."""
+    def _apply(self, main, *, measured=True):
+        """Every source answered (V3.95: one read, ``scan_sources.gather``):
+        one building and one tree, measured; or, when no LiDAR measured the
+        trees, the canopy-height map's tree."""
         from src import features_scan_flow as scan
-
-        def add_buildings(_res, project, **_kw):
-            project["features"].append(_building(-113.5, 53.5))
-            return {"added": 1, "message": "1 building"}
+        d = 0.0001
+        ring = [[-113.5, 53.5], [-113.5 + d, 53.5], [-113.5 + d, 53.5 + d],
+                [-113.5, 53.5 + d], [-113.5, 53.5]]
+        building = {"kind": "building", "lat": 53.50005, "lng": -113.49995,
+                    "height_m": 6.0, "radius_m": 5.0, "footprint": ring,
+                    "height_measured": True}
+        tree = {"kind": "tree", "lat": 53.5003, "lng": -113.5003,
+                "height_m": 11.0, "radius_m": 3.0, "source": "lidar",
+                "label": "Tree (LiDAR)", "foliage": None}
+        gathered = {"map": {"buildings": [building], "roads": [],
+                            "from": "tiles"},
+                    "buildings": [building], "updates": [],
+                    "trees": [tree] if measured else [],
+                    "measured": measured, "survey": None, "lidar_why": None}
+        results = {"gathered": gathered}
 
         def add_trees(main_, _payload, **_kw):
-            main_._project["features"].append(_tree(-113.5001, 53.5001))
+            main_._project["features"].append(_tree(-113.5003, 53.5003))
             return {"added": 1, "message": "1 tree"}
 
-        with mock.patch("src.building_flow.import_buildings_offline",
-                        return_value=False), \
-                mock.patch("src.osm_features.import_osm_result",
-                           side_effect=add_buildings), \
-                mock.patch("src.tree_detect_flow.import_tree_result",
-                           side_effect=add_trees):
-            scan._apply(main, {"buildings": {}, "trees": {}}, boundary=None,
-                        margin=30.0, area_note="", bbox={})
+        if not measured:
+            results["trees"] = {"mode": "chm"}
+        with mock.patch("src.tree_detect_flow.import_tree_result",
+                        side_effect=add_trees) as chm:
+            scan._apply(main, results, boundary=None, margin=30.0,
+                        area_note="", bbox=_BBOX)
+        self.assertEqual(chm.called, not measured)
         review = main._scan_review
         self.addCleanup(review.close)
         return review
+
+    def test_without_lidar_the_trees_are_the_canopy_height_maps(self):
+        main = _Main()
+        review = self._apply(main, measured=False)
+        self.assertEqual(main.checkpoints, ["scan this area"])
+        self.assertEqual(review.list.count(), 2)
 
     def test_both_sources_land_as_one_undo_step_and_are_reviewed(self):
         main = _Main()

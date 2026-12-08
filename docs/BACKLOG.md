@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.89: 53 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.95: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -176,7 +176,7 @@ wait on are in the table at the top.*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F206** | **A community's page, the rest.** The page beside the list shipped in V3.09–V3.11. Left (T9): two pages side by side, and editing a community from its page ([plan](plans/V3.09-community-page-and-features-scan.md)) | M | Med | P10, P13 |
-| **F207** | **Buildings and trees from the map and the satellite together, the heavier steps.** *Scan this area* shipped in V3.10. Left (T6–T8): open building footprints, the satellite lined up automatically, buildings from the owner's own imagery; a licensing question about Esri pixels stands in front of T7 | L | High | P5, P11 |
+| **F207** | **Buildings and trees from the map and the satellite together, the heavier steps.** *Scan this area* shipped in V3.10. Left (T6–T8): open building footprints, the satellite lined up automatically, buildings from the owner's own imagery; a licensing question about Esri pixels stands in front of T7. **Inside a region pack with a city's LiDAR, V3.95 (F306) does all three from the survey**: roofs no map has, outlines moved onto the roofs, heights measured. What is left is for everywhere else | L | High | P5, P11 |
 
 ## R · Updating an installed copy
 
@@ -218,7 +218,7 @@ and its data jobs (F243, F246–F249) in group J.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F277** | **The scan in seconds**: the region's buildings, treetops and slope shipped with its pack. (Since V3.81 the first tree scan no longer downloads Meta's 15 MB tile index: the tile is worked out from the point) | L | Med (installer size, licences) | P8 |
+| **F277** | **The scan in seconds**, what is left: the region's buildings, treetops and slope shipped with its pack, for a scan with no network. (Since V3.81 the first tree scan no longer downloads Meta's 15 MB tile index; since V3.95 a scan in Edmonton reads the map tiles and the City's LiDAR at once, 2–4 s the first time in a neighbourhood and under one after, F306) | L | Med (installer size, licences) | P8 |
 | **F278** | **Sun and shade as one path**, what is left: the page's steps in order (what casts shade, show it, move through the day), the time scrubber on the map in a bar like the placement bar with a play button, and the sun's arc drawn at the slider's time so it explains the shadow. (*Already here* on the Yard tab, Site › Features retired and Sun & Shade's first line linking there shipped in V3.81, [plan](plans/V3.81-a-site-you-can-trust.md)) | M | Low | P5, P11 |
 | **F296** | **Plan My Yard's zones see what is already on the lot**: `llm_design._zone_context` works its shade grid out from the new, empty project, so the buildings and trees in `existing_features` cast nothing in it (an 8 m house: 0 shaded cells, 46 given it); the main pass's shaded zone and its scored cells' shade term are blind, and V3.52's shade fit trades afterwards (found in V3.86, [plan](plans/V3.86-the-water-work-finished.md#f296--plan-my-yards-zones-do-not-see-what-is-on-the-lot)). Since V3.87 `_zone_context` is handed the drawn features for the wet ground, so the fix is one line, still to be measured | S | Med (changes every plan with a building or tree) | P2, P9 |
 | **F299** | **How much water a rain garden holds**, not only where the water goes: a garden's depth and the storm it holds, so the offer is a choice rather than the 5–10% rule; how often its overflow runs; a building with no downspout drawn, whose roof's water is counted nowhere (found in V3.87, [plan](plans/V3.87-water-that-goes-round.md#found-f299-and-f300-f296-stays-open)) | S–M | Low | P4, P9 |
@@ -230,6 +230,16 @@ and its data jobs (F243, F246–F249) in group J.*
 | **F284** | **The years passing, in every view**: a play button on When and Season | S–M | Low | P4 |
 | **F286** | **The first launch says it is working**: no (Not Responding) at start | S–M | Low (needs a Windows measurement) | — |
 | **F288** | **Structures you can believe**, part 2: the objects that stay objects rebuilt ([review](plans/V3.69-structures-and-shapes-reviewed.md); part 1 shipped V3.70). (The owner's fire pit "drawn as a shed" in V3.77 was the map placing the previous object: F294.) | M | Low | P9, P13 |
+
+## W · The owner's scan of their own yard (the V3.95 plan)
+
+*The owner, V3.94: the scan "took over a minute", its trees "not properly scanned whatsoever",
+and its review list could not say which row was which. Speed and accuracy shipped in V3.95
+(F306); the review is next ([plan](plans/V3.95-the-scan-measured.md)).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| **F307** | **The scan's review says which row is which**: a numbered tag on the map for each row, the row and its thing lit together as the pointer passes, a click on the map choosing its row, a tree's kind, height and crown edited in the row, a crown's edge dragged, a missed tree added with a click. V3.96 | M | Med (the map's click handling: a layer that takes clicks must stop them) | P5, P11 |
 
 ## Set aside for now
 

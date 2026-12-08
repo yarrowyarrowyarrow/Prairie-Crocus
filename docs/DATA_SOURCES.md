@@ -259,7 +259,10 @@ A draft is in [`FNA_PERMISSION_LETTER.md`](FNA_PERMISSION_LETTER.md).
 | Hardiness zones | Natural Resources Canada plant hardiness data | Government of Canada |
 | Soil | Gridded Soil Landscapes of Canada (AAFC); SoilGrids v2.0 (ISRIC, `rest.isric.org`) | GoC open data; ISRIC CC BY 4.0 |
 | Elevation / terrain | Open-Meteo elevation API (Copernicus DEM 30 m) | Copernicus free and open |
-| Building footprints & existing trees | OpenStreetMap via Overpass (`src/osm_features.py`, `src/building_downloader.py`) | **ODbL — share-alike applies to the data**, credited on the map |
+| Building footprints & existing trees | OpenStreetMap: its map tiles from OpenFreeMap (`src/vector_tiles.py`, first for *Scan this area* since V3.95), via Overpass (`src/osm_features.py`), and the offline pack (`src/building_downloader.py`) | **ODbL — share-alike applies to the data**, credited on the map |
+| Heights of buildings and trees, tree crowns, roofs no map has (*Scan this area*, V3.95) | The City of Edmonton's LiDAR survey of June 2025 (Full Feature and Bare Earth, 0.2 m GeoTIFF tiles), read a yard at a time (`src/city_lidar.py`, `src/lidar_features.py`, `scripts/build_lidar_index.py`) | City of Edmonton Open Data Licence |
+| City trees' names, and evergreen or not (*Scan this area*, V3.95) | The City of Edmonton's tree inventory (`eecg-fc54`) and tree canopy map (`kz6v-4ubf`), asked for the yard's box (`src/city_trees.py`) | City of Edmonton Open Data Licence |
+| Trees outside the City's survey | High Resolution Canopy Height Maps by Meta and WRI (`src/canopy_tiff.py`) | CC BY 4.0 |
 | Geocoding | Nominatim (OpenStreetMap) | ODbL; usage policy requires a descriptive User-Agent |
 | Climate and wind | [Open-Meteo](https://open-meteo.com/) (ERA5-Land archive + forecast) | free for non-commercial use, CC BY 4.0 |
 | Map tiles | OpenStreetMap + CARTO; Esri and Mapbox satellite layers | attributed in the Leaflet control (`html/map/01-core.js`, `05-features.js`) |

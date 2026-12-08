@@ -624,6 +624,10 @@ def _too_close(lat, lng, existing, min_m=2.0) -> bool:
     return False
 
 
+#: The sources of a building a scan adds, which a later scan does not add again.
+SCANNED = ("osm", "lidar")
+
+
 def _osm_building_feature(item: dict) -> Optional[dict]:
     """Build a shade-casting ``canopy_footprint`` Polygon feature from an OSM
     building dict carrying a ``footprint`` ring. Mirrors
@@ -649,7 +653,7 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
         "properties": {
             "element_type": "canopy_footprint",
             "shape_id": f"shape_osm_{uuid.uuid4().hex[:12]}",
-            "label": "Building (OSM)",
+            "label": item.get("label") or "Building (OSM)",
             "shape_type": "Building (OSM)",
             "fill_color": "#8d6e63",
             "stroke_color": "#5d4037",
@@ -661,7 +665,10 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
             # the polygon like the old point building without re-deriving them.
             "canopy_radius_m": float(item.get("radius_m") or 4.0),
             "lat": float(item["lat"]), "lng": float(item["lng"]),
-            "source": "osm",
+            "source": item.get("source") or "osm",
+            # V3.95: a height the city's LiDAR measured, not OSM's guess.
+            **({"height_measured": True} if item.get("height_measured")
+               else {}),
         },
     }
 
@@ -686,7 +693,7 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
             c = geom.get("coordinates") or []
             if len(c) >= 2:
                 existing_pts.append((c[1], c[0]))
-        elif et == "canopy_footprint" and props.get("source") == "osm":
+        elif et == "canopy_footprint" and props.get("source") in SCANNED:
             la, ln = props.get("lat"), props.get("lng")
             if la is None or ln is None:
                 ring = (geom.get("coordinates") or [None])[0]
@@ -732,6 +739,7 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
         }
         if etype == "existing_tree" and item.get("foliage"):
             props["tree_foliage"] = item["foliage"]
+        props.update(item.get("extra") or {})   # a city tree's name (V3.95)
         feats.append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
@@ -921,12 +929,14 @@ def import_osm_result(res: Optional[dict], project_dict: dict, *,
     # is useful precisely because it is *outside* the property, and counting it
     # as an imported feature would inflate "found 12 buildings" with things the
     # user never asked to place. Stored so src.frontage can measure which edge
-    # faces the street instead of assuming south. The map tiles' fallback
-    # brings none, which must not wipe the ones an earlier import stored.
+    # faces the street instead of assuming south. No streets read (``roads``
+    # absent, or the tiles' fallback's empty list) must not wipe the ones an
+    # earlier import stored.
     try:
         from src.frontage import store_roads
-        if not from_tiles:
-            store_roads(project_dict, res.get("roads") or [])
+        roads = res.get("roads")
+        if roads or (roads is not None and not from_tiles):
+            store_roads(project_dict, roads or [])
     except Exception:      # noqa: BLE001 — never fail an import over this
         pass
     msg = f"Found {len(feats)} nearby; "

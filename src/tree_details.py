@@ -7,7 +7,8 @@ Two places ask, with one form: the scan's review (``features_scan_flow``),
 beside each tree it found, and the map, from a tree's right-click menu
 (*Tree details…*). The form is *What it is* (``existing_trees.choices``: not
 sure, a conifer, a broadleaf tree, or a catalogue tree by name) and *Height*,
-with a line saying how the tree is drawn in 3D. Writing the answer is
+with a line saying how the tree is drawn in 3D and, for a scanned tree, what the
+scan knew of it (``existing_trees.scan_words``, V3.95). Writing the answer is
 ``existing_trees.apply_choice``; this module only asks and saves, one undo step
 an answer.
 """
@@ -72,7 +73,10 @@ class TreeDetailsForm(QWidget):
 
     @staticmethod
     def _note(props: dict) -> str:
-        line = existing_trees.drawn_words(props)
+        # What the scan knew of it first (V3.95): the city's record, measured
+        # or estimated, whose the class is; then how it is drawn.
+        line = " ".join(w for w in (existing_trees.scan_words(props),
+                                    existing_trees.drawn_words(props)) if w)
         if props.get("source") == "canopy-height":
             line += (" Its height was read off a map of tree heights, to "
                      "about 3 m, made from satellite pictures of "

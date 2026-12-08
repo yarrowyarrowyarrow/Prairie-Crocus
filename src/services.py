@@ -45,15 +45,16 @@ SERVICES: tuple = (
             "the part of the map on screen"),
     Service("Overpass API", ("overpass-api.de", "overpass.private.coffee",
                              "overpass.kumi.systems"),
-            "buildings, trees and roads near the yard (Scan this area)",
+            "buildings, trees and roads near the yard (Scan this area, when "
+            "the map tiles do not answer; Import Building Outlines)",
             "© OpenStreetMap contributors (ODbL)",
             "a box around the yard, when you ask"),
     Service("OpenFreeMap", ("tiles.openfreemap.org",),
-            "buildings for Scan this area when no Overpass server answers "
-            "(V3.37), read off OpenStreetMap's map tiles",
+            "buildings and streets for Scan this area (asked first since "
+            "V3.95), read off OpenStreetMap's map tiles",
             "OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors "
             "(ODbL)",
-            "which map tiles hold the yard, when Overpass did not answer"),
+            "which map tiles hold the yard, when you ask"),
     Service("Esri basemaps (World Topographic Map, World Imagery)",
             ("server.arcgisonline.com",),
             "the street map and the satellite view; trees for Scan this area "
@@ -77,12 +78,15 @@ SERVICES: tuple = (
             "a box around the yard, when you ask"),
     Service("City of Edmonton Open Data",
             ("data.edmonton.ca", "api.us.socrata.com"),
-            "0.5 m contours (advanced)",
+            "0.5 m contours (advanced); for Scan this area, the City's LiDAR "
+            "survey of June 2025 (roof heights, tree crowns), its tree "
+            "inventory (names) and its tree canopy map (evergreen or not)",
             "City of Edmonton Open Data Licence",
-            "a box around the yard, when you ask"),
+            "a box around the yard, when you ask (for the LiDAR, which 512 m "
+            "square of the survey holds it)"),
     Service("Meta and WRI canopy height", (
                 "dataforgood-fb-data.s3.amazonaws.com",),
-            "trees for Scan this area",
+            "trees for Scan this area where no city LiDAR measured them",
             "High Resolution Canopy Height Maps by Meta and WRI (CC BY 4.0)",
             "nothing about you: map tiles near the yard"),
     Service("iNaturalist", ("inaturalist-open-data.s3.amazonaws.com",),
@@ -128,9 +132,9 @@ PRIVACY = (
     "address search when you press Find; your yard's pin goes to Open-Meteo "
     "and SoilGrids for its climate and soil, and the map's tile servers see "
     "the part of the map on screen. When you ask, a box around your yard goes "
-    "to Overpass (or, when it does not answer, OpenFreeMap is asked for the "
-    "map tiles around it), Natural Resources Canada or the City of Edmonton. "
-    "Nothing "
+    "to OpenFreeMap for the map tiles around it (or, when they do not answer, "
+    "to Overpass), the City of Edmonton, Natural Resources Canada, or Meta's "
+    "canopy map where the City's survey does not reach. Nothing "
     "else leaves: there is no account, no analytics, and feedback is sent "
     "only when you send it. Photographs you add have their location removed.")
 

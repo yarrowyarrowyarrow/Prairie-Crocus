@@ -250,6 +250,69 @@ class TheFallback(unittest.TestCase):
         self.assertIn("tiles.openfreemap.org not reached", words)
 
 
+#: Streets (V3.95), written by the same reference encoder, OpenMapTiles'
+#: classes: a "minor" street across the middle (y 2048), a footpath, a
+#: tunnel, a primary road in two pieces (y 3000), a service lane, a pier
+#: (a polygon); and a building just above the street.
+ROADS = base64.b64decode(
+    "GtwBCg50cmFuc3BvcnRhdGlvbhIQEgIAABgCIggJAIAgCoBAABIQEgIAARgCIggJgCAACgCA"
+    "QBITEgQAAAECGAIiCQnIAcgBCtgEABIYEgIAAxgCIhAJAPAuCtAPAAmQAwAKoC0AEhESAgAE"
+    "GAIiCQn4PJADCsgBABIWEgIABRgDIg4JFBQaoAEAAKABnwEADxoFY2xhc3MaB2JydW5uZWwi"
+    "BwoFbWlub3IiBgoEcGF0aCIICgZ0dW5uZWwiCQoHcHJpbWFyeSIJCgdzZXJ2aWNlIgYKBHBp"
+    "ZXIogCB4Aho8CghidWlsZGluZxIYEgIAABgDIhAJ2B3YHRrIAQAAoAHHAQAPGg1yZW5kZXJf"
+    "aGVpZ2h0IgIgCCiAIHgC")
+
+
+class TheStreets(unittest.TestCase):
+    """*Scan this area* reads the yard's streets off the same tiles (V3.95),
+    so the frontage needs no Overpass server."""
+
+    def test_lines_are_read_as_the_reference_encoder_wrote_them(self):
+        extent, lines = vt.layer_lines(ROADS)
+        self.assertEqual(extent, 4096)
+        self.assertEqual(lines[0], ({"class": "minor"},
+                                    [[(0, 2048), (4096, 2048)]]))
+        self.assertEqual(lines[3], ({"class": "primary"},
+                                    [[(0, 3000), (1000, 3000)],
+                                     [(1200, 3000), (4096, 3000)]]))
+        # The pier is a polygon, not a line.
+        self.assertEqual(len(lines), 5)
+        # The building tile's one street is read too.
+        self.assertEqual(vt.layer_lines(TILE)[1][0][1],
+                         [[(0, 0), (4096, 4096)]])
+
+    def test_the_streets_of_a_tile(self):
+        roads = vt.tile_roads(ROADS, Z, X, Y)
+        # The footpath and the tunnel are no frontage; "minor" is a
+        # residential street to the frontage.
+        self.assertEqual([r["highway"] for r in roads],
+                         ["residential", "primary", "primary", "service"])
+        street = roads[0]
+        self.assertEqual(street["kind"], "road")
+        self.assertEqual(street["line"][0],
+                         list(vt.to_lnglat(Z, X, Y, 0, 2048)))
+        # A class OpenMapTiles never writes is passed over, not guessed.
+        self.assertEqual(vt.tile_roads(TILE, Z, X, Y), [])
+
+    def test_only_the_streets_near_the_yard_come_back(self):
+        (w, n), (e, s) = (vt.to_lnglat(Z, X, Y, 1890, 1890),
+                          vt.to_lnglat(Z, X, Y, 2010, 1990))
+        bbox = {"south": s, "north": n, "west": w, "east": e}
+        template = "https://tiles.openfreemap.org/planet/x/{z}/{x}/{y}.pbf"
+
+        def get(url):
+            if url == vt.TILEJSON_URL:
+                return json.dumps({"tiles": [template]}).encode()
+            return ROADS
+        got = vt.fetch_map(bbox, _get=get)
+        self.assertEqual([b["height_m"] for b in got["buildings"]], [8.0])
+        # The street 20 m south is; the primary road 360 m south is not.
+        self.assertEqual([r["highway"] for r in got["roads"]],
+                         ["residential"])
+        self.assertEqual(vt.fetch_buildings(bbox, _get=get),
+                         got["buildings"])
+
+
 class TheServersSay(unittest.TestCase):
     """V3.37: the failure line ends with each server's answer, so a
     screenshot of it says what the log would."""

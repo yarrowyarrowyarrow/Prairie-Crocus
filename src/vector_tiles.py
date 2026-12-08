@@ -41,6 +41,17 @@ ZOOM = 14
 #: More tiles than this is not a yard, and is asked of nobody.
 MAX_TILES = 16
 LAYER = "building"
+#: The streets' layer (V3.95), and its classes as OpenStreetMap's ``highway``
+#: values the frontage reads (``osm_features.ROAD_HIGHWAYS``): OpenMapTiles
+#: draws residential, unclassified and living streets as one "minor".
+ROADS_LAYER = "transportation"
+ROAD_CLASSES = {"motorway": "motorway", "trunk": "trunk",
+                "primary": "primary", "secondary": "secondary",
+                "tertiary": "tertiary", "minor": "residential",
+                "service": "service"}
+#: Streets further than this from the yard are not its frontage
+#: (``frontage.MAX_ROAD_DISTANCE_M``).
+ROAD_REACH_M = 60.0
 
 
 # ── Reading a protocol buffer ────────────────────────────────────────────────
@@ -142,10 +153,9 @@ def _area(ring) -> float:
                for i in range(len(ring))) / 2.0
 
 
-def layer_polygons(data, name: str = LAYER):
-    """``(extent, [(properties, outer rings), …])`` for one layer's polygons,
-    or ``None`` when the tile has no such layer. Holes are left out: a
-    building's courtyard does not change the shade it casts much."""
+def _layer(data, name: str):
+    """``(extent, [(properties, geometry type, geometry), …])`` for one
+    layer, or ``None`` when the tile has no such layer."""
     for number, wire, layer in _fields(memoryview(data)):
         if number != 3 or wire != 2:
             continue
@@ -166,7 +176,7 @@ def layer_polygons(data, name: str = LAYER):
         if found != name:
             continue
         values = [_value(v) for v in values]
-        polygons = []
+        out = []
         for feat in feats:
             kind, tags, geometry = 0, [], []
             for n3, w3, v3 in _fields(feat):
@@ -176,15 +186,39 @@ def layer_polygons(data, name: str = LAYER):
                     kind = v3
                 elif n3 == 4:
                     geometry = _packed(v3) if w3 == 2 else geometry + [v3]
-            if kind != 3:                    # 3 = POLYGON
-                continue
             props = {keys[tags[k]]: values[tags[k + 1]]
                      for k in range(0, len(tags) - 1, 2)}
-            outers = [r for r in _rings(geometry)
-                      if len(r) >= 3 and _area(r) > 0]
-            polygons.append((props, outers))
-        return extent, polygons
+            out.append((props, kind, geometry))
+        return extent, out
     return None
+
+
+def layer_polygons(data, name: str = LAYER):
+    """``(extent, [(properties, outer rings), …])`` for one layer's polygons,
+    or ``None`` when the tile has no such layer. Holes are left out: a
+    building's courtyard does not change the shade it casts much."""
+    layer = _layer(data, name)
+    if layer is None:
+        return None
+    extent, feats = layer
+    polygons = []
+    for props, kind, geometry in feats:
+        if kind != 3:                        # 3 = POLYGON
+            continue
+        outers = [r for r in _rings(geometry) if len(r) >= 3 and _area(r) > 0]
+        polygons.append((props, outers))
+    return extent, polygons
+
+
+def layer_lines(data, name: str = ROADS_LAYER):
+    """``(extent, [(properties, lines), …])`` for one layer's lines (a
+    MoveTo and LineTos each: :func:`_rings` reads them), or ``None``."""
+    layer = _layer(data, name)
+    if layer is None:
+        return None
+    extent, feats = layer
+    return extent, [(props, [ln for ln in _rings(geometry) if len(ln) >= 2])
+                    for props, kind, geometry in feats if kind == 2]
 
 
 # ── Tiles and the ground ─────────────────────────────────────────────────────
@@ -263,12 +297,60 @@ def _touches(item: dict, bbox: dict) -> bool:
                for lng, lat in item["footprint"])
 
 
+def tile_roads(data: bytes, z: int, x: int, y: int) -> list:
+    """The streets in one tile, as ``osm_features.parse_elements`` makes
+    them (no names: those are in another layer). A street crossing a tile's
+    edge comes from both tiles; the frontage reads the nearest either way."""
+    if data[:2] == b"\x1f\x8b":
+        data = gzip.decompress(data)
+    layer = layer_lines(data)
+    if layer is None:
+        return []
+    extent, feats = layer
+    out = []
+    for props, lines in feats:
+        highway = ROAD_CLASSES.get(str(props.get("class") or ""))
+        if highway is None or props.get("brunnel") == "tunnel":
+            continue
+        for line in lines:
+            out.append({"kind": "road", "name": "", "highway": highway,
+                        "line": [list(to_lnglat(z, x, y, px, py, extent))
+                                 for px, py in line]})
+    return out
+
+
+def _near(road: dict, bbox: dict) -> bool:
+    """Whether any stretch of a street passes within ``ROAD_REACH_M`` of
+    the box (by each stretch's own box: a long straight street has no
+    corner near a yard it passes)."""
+    from src.projection import metres_per_deg
+    m_lat, m_lng = metres_per_deg((bbox["south"] + bbox["north"]) / 2.0)
+    dlat, dlng = ROAD_REACH_M / m_lat, ROAD_REACH_M / m_lng
+    s, n = bbox["south"] - dlat, bbox["north"] + dlat
+    w, e = bbox["west"] - dlng, bbox["east"] + dlng
+    line = road["line"]
+    for (lng1, lat1), (lng2, lat2) in zip(line, line[1:]):
+        if (min(lat1, lat2) <= n and max(lat1, lat2) >= s
+                and min(lng1, lng2) <= e and max(lng1, lng2) >= w):
+            return True
+    return False
+
+
 def fetch_buildings(bbox: dict, *, why: Optional[list] = None,
                     _get=None) -> Optional[list]:
     """The buildings in ``bbox`` read off OpenFreeMap's tiles, or ``None``
     when the tiles could not be had, with what went wrong added to ``why``
     as for Overpass. ``_get(url)`` (bytes, or an ``Unanswered``) is
     injectable for tests."""
+    got = fetch_map(bbox, why=why, _get=_get)
+    return None if got is None else got["buildings"]
+
+
+def fetch_map(bbox: dict, *, why: Optional[list] = None,
+              _get=None) -> Optional[dict]:
+    """``{"buildings", "roads"}`` in and near ``bbox`` off OpenFreeMap's
+    tiles, or ``None`` when the tiles could not be had (V3.95: *Scan this
+    area* asks these first)."""
     from src.osm_features import GARBLED, Unanswered, _host, fetch_bytes
     get = _get or fetch_bytes
     misses = why if why is not None else []
@@ -294,6 +376,7 @@ def fetch_buildings(bbox: dict, *, why: Optional[list] = None,
         log.info("Map tiles: %d tiles is not a yard; not asked", len(tiles))
         return None
     found: list = []
+    roads: list = []
     fetched = set(tiles)
     for x, y in tiles:
         url = (template.replace("{z}", str(zoom)).replace("{x}", str(x))
@@ -310,8 +393,10 @@ def fetch_buildings(bbox: dict, *, why: Optional[list] = None,
                 bytes(raw), zoom, x, y,
                 keep=lambda tx, ty, here=here: (tx, ty) == here
                 or (tx, ty) not in fetched)
+            roads += tile_roads(bytes(raw), zoom, x, y)
         except (ValueError, IndexError, KeyError, struct.error, OSError,
                 EOFError) as exc:
             return miss(Unanswered(_host(url), GARBLED,
                                    f"unreadable tile ({exc})"))
-    return [b for b in found if _touches(b, bbox)]
+    return {"buildings": [b for b in found if _touches(b, bbox)],
+            "roads": [r for r in roads if _near(r, bbox)]}
