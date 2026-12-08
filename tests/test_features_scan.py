@@ -48,8 +48,24 @@ class _Main:
         self._project = {"type": "FeatureCollection", "features": [],
                          "properties": {}}
         self.status, self.checkpoints, self.framed = [], [], []
+        self.js = []
         self.modified = self.shade_refreshed = 0
         main = self
+
+        class _Clicks:
+            """The map's click signal, as the review connects to it."""
+            def __init__(self):
+                self.slots = []
+
+            def connect(self, fn):
+                self.slots.append(fn)
+
+            def disconnect(self, fn):
+                self.slots.remove(fn)
+
+            def emit(self, *args):
+                for fn in list(self.slots):
+                    fn(*args)
 
         class _Persistence:
             @contextmanager
@@ -71,9 +87,17 @@ class _Main:
             def set_osm_status(self, text):
                 main.status.append(text)
 
+        class _Bridge:
+            map_clicked = _Clicks()
+
         class _Map:
+            bridge = _Bridge()
+
             def fit_bounds(self, *box):
                 main.framed.append(box)
+
+            def run_js(self, js):
+                main.js.append(js)
 
         self._persistence = _Persistence()
         self._map_events = _Events()
@@ -137,6 +161,44 @@ class TestTheWords(unittest.TestCase):
 
 #: The box the stood-in scan read.
 _BBOX = {"south": 53.49, "north": 53.51, "west": -113.51, "east": -113.49}
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestEveryScannedOutlineIsDrawn(unittest.TestCase):
+    """V3.96: a building the LiDAR found and no map had (a shed, or a
+    bridge's deck before bridges were known) went into the 3D and never onto
+    the map, so it could not be seen there to be taken out."""
+
+    def test_the_lidars_buildings_are_drawn_and_a_drawn_one_left_alone(self):
+        from src.controllers.map_events import MapEventRouter
+
+        def shape(sid, source=None):
+            f = _building(-113.5, 53.5)
+            f["properties"].update(shape_id=sid,
+                                   element_type="canopy_footprint")
+            f["properties"].pop("source")
+            if source:
+                f["properties"]["source"] = source
+            return f
+
+        class _Widget:
+            def __init__(self):
+                self.shapes = []
+
+            def load_structure(self, *_a):
+                pass
+
+            def load_shape(self, sh):
+                self.shapes.append(sh["shape_id"])
+
+        class _M:
+            map_widget = _Widget()
+            _project = {"features": [shape("mapped", "osm"),
+                                     shape("shed", "lidar"),
+                                     shape("drawn")]}
+        main = _M()
+        MapEventRouter(main)._reload_existing_features()
+        self.assertEqual(main.map_widget.shapes, ["mapped", "shed"])
+
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
 class TestWhatTheScanWaitsFor(unittest.TestCase):
@@ -255,6 +317,19 @@ class TestTheScanRunsOnItsThreads(unittest.TestCase):
 
 
 #: The catalogue's trees, as the review's form lists them (no database here).
+def _row(review, first_word):
+    """The row whose words (after its number) start with ``first_word``."""
+    return next(i for i in range(review.list.count())
+                if review.list.item(i).text().split(".  ", 1)[1]
+                .startswith(first_word))
+
+
+def _js_args(js):
+    """The arguments of a call the review sent the map."""
+    import json
+    return json.loads("[" + js[js.index("(") + 1:js.rindex(")")] + "]")
+
+
 _TREES = [("Betula papyrifera", "Paper Birch", "deciduous"),
           ("Picea glauca", "White Spruce", "evergreen")]
 
@@ -337,17 +412,88 @@ class TestScanThenReview(unittest.TestCase):
         self.assertEqual(main.checkpoints,
                          ["scan this area", "remove scanned features"])
 
+    def test_a_row_and_its_find_carry_one_number(self):
+        """V3.96, F307: the owner could not tell which row was which."""
+        main = _Main()
+        review = self._apply(main)
+        self.assertEqual([review.list.item(i).text()[:3]
+                          for i in range(review.list.count())],
+                         ["1. ", "2. "])
+        self.assertTrue(main.js[0].startswith("scanReviewShow("))
+        self.assertEqual([s["n"] for s in _js_args(main.js[0])[0]], [1, 2])
+
+    def test_choosing_rings_pointing_rings_lightly(self):
+        main = _Main()
+        review = self._apply(main)
+        tree = _row(review, "Tree")
+        review.list.setCurrentRow(tree)
+        spot, how = _js_args(main.js[-1])
+        self.assertEqual((spot["struct_id"], how),
+                         ("existing_tree", "chosen"))
+        review.list.itemEntered.emit(review.list.item(_row(review,
+                                                           "Building")))
+        spot, how = _js_args(main.js[-1])
+        self.assertEqual((bool(spot["ring"]), how), (True, "hover"))
+        review.list.viewportEntered.emit()
+        self.assertEqual(main.js[-1], 'scanReviewRing(null, "hover");')
+
+    def test_unticking_takes_a_find_off_the_map_until_ticked(self):
+        from PyQt6.QtCore import Qt
+        main = _Main()
+        review = self._apply(main)
+        item = review.list.item(_row(review, "Building"))
+        item.setCheckState(Qt.CheckState.Unchecked)
+        self.assertTrue(main.js[-1].startswith("scanReviewHide("))
+        self.assertTrue(_js_args(main.js[-1])[1])
+        sent = len(main.js)
+        item.setText(item.text() + " ")          # its words, not its tick
+        self.assertEqual(len(main.js), sent)
+        item.setCheckState(Qt.CheckState.Checked)
+        self.assertFalse(_js_args(main.js[-1])[1])
+
+    def test_a_click_on_the_map_chooses_its_row(self):
+        main = _Main()
+        review = self._apply(main)
+        clicks = main.map_widget.bridge.map_clicked
+        self.assertEqual(clicks.slots, [review.choose_at])
+        clicks.emit(53.5003, -113.5003)              # the tree's middle
+        self.assertEqual(review.list.currentRow(), _row(review, "Tree"))
+        self.assertEqual(main.framed, [])      # it is on screen already
+        clicks.emit(53.6, -113.6)                    # nothing there
+        self.assertEqual(review.list.currentRow(), _row(review, "Tree"))
+        review.reject()
+        self.assertEqual(clicks.slots, [])
+        self.assertEqual(main.js[-1], "scanReviewClear();")
+
+    def test_a_crown_and_a_buildings_height_are_said_and_saved(self):
+        main = _Main()
+        review = self._apply(main)
+        review.list.setCurrentRow(_row(review, "Building"))
+        self.assertTrue(review.building.isVisibleTo(review))
+        self.assertFalse(review.details.isVisibleTo(review))
+        review.building.height.setValue(9.5)
+        self.assertIn("10 m tall", review.list.item(
+            _row(review, "Building")).text())
+        review.list.setCurrentRow(_row(review, "Tree"))
+        self.assertEqual(review.details.crown.value(), 6.0)
+        review.details.crown.setValue(8.0)
+        spot, _how = _js_args(main.js[-1])
+        self.assertEqual(spot["radius"], 4.0)        # the ring follows
+        review.accept()
+        props = {f["properties"]["element_type"]: f["properties"]
+                 for f in main._project["features"]}
+        self.assertEqual(props["existing_tree"]["canopy_radius_m"], 4.0)
+        self.assertEqual(props["canopy_footprint"]["height_m"], 9.5)
+        self.assertEqual(main.checkpoints, ["scan this area", "tree details"])
+
     def test_a_tree_is_said_and_saved_with_the_review(self):
         """V3.81, F276: a tree's kind and height are answered in the review,
         and saved with what it takes out, as one undo step."""
         from PyQt6.QtCore import Qt
         main = _Main()
         review = self._apply(main)
-        rows = {review.list.item(i).text(): i
-                for i in range(review.list.count())}
-        tree_row = next(i for t, i in rows.items() if t.startswith("Tree"))
-        building_row = next(i for t, i in rows.items()
-                            if t.startswith("Building"))
+        tree_row, building_row = _row(review, "Tree"), _row(review,
+                                                            "Building")
         review.list.setCurrentRow(building_row)
         self.assertFalse(review.details.isVisibleTo(review))
         review.list.setCurrentRow(tree_row)
@@ -369,9 +515,7 @@ class TestScanThenReview(unittest.TestCase):
     def test_answers_are_kept_with_keep_all(self):
         main = _Main()
         review = self._apply(main)
-        row = next(i for i in range(review.list.count())
-                   if review.list.item(i).text().startswith("Tree"))
-        review.list.setCurrentRow(row)
+        review.list.setCurrentRow(_row(review, "Tree"))
         review.details.what.setCurrentIndex(
             review.details.what.findData("conifer"))
         review.reject()

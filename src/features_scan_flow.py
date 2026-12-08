@@ -28,8 +28,8 @@ where no LiDAR measured them. A rescan measures buildings an earlier one left
 at a placeholder height and replaces the trees it guessed (not one the person
 named); the status line says how many.
 
-Not yet: the review telling which row is which on the map, and editing a
-find's size in place (V3.96).
+**Since V3.96 (F307) the review says which row is which** on the map, and a
+find's size is said in it (``scan_review``, ``scan_review_map``).
 """
 
 from __future__ import annotations
@@ -37,11 +37,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 from typing import Optional
 
-from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtWidgets import (
-    QDialog, QDialogButtonBox, QLabel, QListWidget, QListWidgetItem,
-    QVBoxLayout,
-)
+from PyQt6.QtCore import QObject, pyqtSignal
 
 from src import existing_trees, sun_shade
 
@@ -83,11 +79,9 @@ def summary(found: list, osm: dict, trees: dict, gathered: dict = None,
         return (f"The scan found {own}{n_trees} tree"
                 f"{'s' if n_trees != 1 else ''}. "
                 + failure_words(osm["failed"], lost="no mapped buildings came")
-                + " " + (said + " " if said else "")
-                + "Untick in the list any that are not there.")
-    line = (f"The scan found {n_bldg} building{'s' if n_bldg != 1 else ''} "
-            f"and {n_trees} tree{'s' if n_trees != 1 else ''}: untick in the "
-            f"list any that are not there.")
+                + (" " + said if said else ""))
+    line = (f"Found {n_bldg} building{'s' if n_bldg != 1 else ''} "
+            f"and {n_trees} tree{'s' if n_trees != 1 else ''}.")
     if said:
         line += " " + said
     return line
@@ -254,8 +248,13 @@ def _apply(main, results: dict, *, boundary, margin, area_note, bbox,
         replaced=put["replaced"]))
     if found:
         from PyQt6.QtWidgets import QWidget
-        review = ScanReview(found, main if isinstance(main, QWidget)
-                            else None)
+        from src.scan_review import ScanReview
+        widget = getattr(main, "map_widget", None)
+        review = ScanReview(
+            found, main if isinstance(main, QWidget) else None,
+            run_js=getattr(widget, "run_js", None),
+            clicks=getattr(getattr(widget, "bridge", None), "map_clicked",
+                           None))
         review.frame_requested.connect(
             lambda lat, lng: main.map_widget.fit_bounds(
                 lat - 0.0004, lng - 0.0006, lat + 0.0004, lng + 0.0006))
@@ -267,29 +266,38 @@ def _apply(main, results: dict, *, boundary, margin, area_note, bbox,
 
 def finish(main, review, *, keep_ticked: bool) -> None:
     """The review closed: what the person said about each tree (V3.81, F276)
-    and, with *Keep the ticked*, the unticked taken out, as one undo step."""
-    answers = review.answers()
+    and building (V3.96) and, with *Keep the ticked*, the unticked taken out,
+    as one undo step."""
+    review.leave_map()
+    answers, heights = review.answers(), review.heights()
     drop = review.unticked() if keep_ticked else []
-    if not answers and not drop:
+    if not answers and not heights and not drop:
         return
-    remove(main, drop, answers=answers)
+    remove(main, drop, answers=answers, heights=heights)
 
 
-def remove(main, features: list, *, answers: list = ()) -> int:
+def remove(main, features: list, *, answers: list = (),
+           heights: list = ()) -> int:
     """Take the unticked finds out of the design and write the answers given
-    about the trees kept, as one undo step."""
+    about the trees (``(feature, choice, height, crown)``) and buildings
+    (``(feature, height)``) kept, as one undo step."""
     drop = {id(f) for f in features}
-    kept = [(f, c, h) for f, c, h in answers if id(f) not in drop]
-    if not drop and not kept:
+    kept = [a for a in answers if id(a[0]) not in drop]
+    tall = [(f, h) for f, h in heights if id(f) not in drop]
+    if not drop and not kept and not tall:
         return 0
     persistence = getattr(main, "_persistence", None)
-    label = ("remove scanned features" if drop else "tree details")
+    label = ("remove scanned features" if drop
+             else "tree details" if kept else "building heights")
     cm = (persistence.checkpoint(label) if persistence is not None
           else nullcontext())
     with cm:
-        for feature, choice, height in kept:
+        for feature, choice, height, crown in kept:
             existing_trees.apply_choice(feature.setdefault("properties", {}),
-                                        choice, height_m=height)
+                                        choice, height_m=height, crown_m=crown)
+        for feature, height in tall:
+            props = feature.setdefault("properties", {})
+            props["height_m"], props["height_measured"] = height, False
         main._project["features"] = [f for f in main._project["features"]
                                      if id(f) not in drop]
     main._mark_modified()
@@ -301,104 +309,3 @@ def remove(main, features: list, *, answers: list = ()) -> int:
         main.site_panel.set_osm_status(
             f"Took out the {len(drop)} you unticked.")
     return len(drop)
-
-
-
-class ScanReview(QDialog):
-    """Every find, ticked; *Keep the ticked* removes the rest. Not modal, so
-    the map can be panned and the satellite switched on while reviewing."""
-
-    frame_requested = pyqtSignal(float, float)
-
-    def __init__(self, found: list, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("What the scan found")
-        self.setModal(False)
-        self._found = list(found)
-        lay = QVBoxLayout(self)
-        intro = QLabel(
-            "Untick what is not really there (a felled tree, a shrub read as a "
-            "tree, a building since taken down). Click a row to see it on the "
-            "map; switch on 🛰 Satellite to check it against the photo. Click "
-            "a tree to say what it is and how tall.")
-        intro.setWordWrap(True)
-        lay.addWidget(intro)
-        self.list = QListWidget()
-        self.list.setAccessibleName("Buildings and trees the scan found")
-        for i, f in enumerate(self._found):
-            item = QListWidgetItem(describe(f))
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked)
-            item.setData(Qt.ItemDataRole.UserRole, i)
-            self.list.addItem(item)
-        self.list.currentItemChanged.connect(self._frame)
-        self.list.currentItemChanged.connect(self._show_details)
-        lay.addWidget(self.list, 1)
-        # What a chosen tree is and how tall (V3.81, F276): the canopy-height
-        # map measures a height and nothing else; the photo's colour guesses
-        # conifer or broadleaf where it is clear.
-        from src.tree_details import TreeDetailsForm
-        self.details = TreeDetailsForm(self)
-        self.details.setVisible(False)
-        self.details.what.currentIndexChanged.connect(self._answered)
-        self.details.height.valueChanged.connect(self._answered)
-        lay.addWidget(self.details)
-        self._answers: dict = {}
-        self._showing = None
-        buttons = QDialogButtonBox()
-        keep = buttons.addButton("Keep the ticked",
-                                 QDialogButtonBox.ButtonRole.AcceptRole)
-        keep.setDefault(True)
-        buttons.addButton("Keep all", QDialogButtonBox.ButtonRole.RejectRole)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        lay.addWidget(buttons)
-        self.resize(440, 520)
-
-    def _show_details(self, item, _previous=None):
-        i = None if item is None else item.data(Qt.ItemDataRole.UserRole)
-        tree = (i is not None and (self._found[i].get("properties") or {})
-                .get("element_type") == "existing_tree")
-        self._showing = None
-        self.details.setVisible(bool(tree))
-        if tree:
-            props = dict(self._found[i].get("properties") or {})
-            if i in self._answers:
-                existing_trees.apply_choice(props, self._answers[i][0],
-                                            height_m=self._answers[i][1])
-            self.details.show_tree(props)
-            self._showing = i
-
-    def _answered(self, *_):
-        i = self._showing
-        if i is None:
-            return
-        choice, height = self.details.answer()
-        self._answers[i] = (choice, height)
-        props = dict(self._found[i].get("properties") or {})
-        existing_trees.apply_choice(props, choice, height_m=height)
-        for row in range(self.list.count()):
-            item = self.list.item(row)
-            if item.data(Qt.ItemDataRole.UserRole) == i:
-                item.setText(describe({"properties": props}))
-
-    def answers(self) -> list:
-        """``(feature, choice, height_m)`` for each tree the person changed."""
-        out = []
-        for i, (choice, height) in sorted(self._answers.items()):
-            props = dict(self._found[i].get("properties") or {})
-            if existing_trees.apply_choice(props, choice, height_m=height):
-                out.append((self._found[i], choice, height))
-        return out
-
-    def unticked(self) -> list:
-        return [self._found[self.list.item(i).data(Qt.ItemDataRole.UserRole)]
-                for i in range(self.list.count())
-                if self.list.item(i).checkState() != Qt.CheckState.Checked]
-
-    def _frame(self, item, _previous=None):
-        if item is None:
-            return
-        where = centre(self._found[item.data(Qt.ItemDataRole.UserRole)])
-        if where is not None:
-            self.frame_requested.emit(*where)

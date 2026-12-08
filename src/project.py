@@ -230,13 +230,13 @@ def update_shape_geometry(project: dict, shape_id: str,
     new outline after a map vertex-drag edit. ``points_latlng`` is the open ring
     the map sends (a list of ``[lat, lng]`` vertices). Re-sizes the footprint's
     ``canopy_radius_m`` from the new ring, refreshes the stored ``area_m2``, and
-    refreshes the stored centroid for OSM buildings, so keep-out
+    refreshes the stored centroid for scanned buildings, so keep-out
     (``src/exclusion.py``), the area readout, and the circle fallback stay in
     step with the edited shape. Returns True when a matching shape was updated.
     Pure — mutates ``project`` in place (Qt-free, unit-testable)."""
     if not points_latlng or len(points_latlng) < 3:
         return False
-    from src.osm_features import ring_radius_m, ring_centroid
+    from src.osm_features import SCANNED_SOURCES, ring_centroid, ring_radius_m
     ring = [[pt[1], pt[0]] for pt in points_latlng]    # [lat,lng] → [lng,lat]
     ring.append(ring[0])                               # close the ring
     for f in project.get("features", []):
@@ -250,7 +250,7 @@ def update_shape_geometry(project: dict, shape_id: str,
         if (props.get("cast_shade")
                 or props.get("element_type") == "canopy_footprint"):
             props["canopy_radius_m"] = max(0.5, ring_radius_m(ring))
-            if props.get("source") == "osm":
+            if props.get("source") in SCANNED_SOURCES:
                 c = ring_centroid(ring)
                 if c:
                     props["lat"], props["lng"] = c

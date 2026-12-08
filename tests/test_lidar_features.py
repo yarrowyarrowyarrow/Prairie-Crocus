@@ -175,6 +175,31 @@ class TheYard(unittest.TestCase):
         self.assertAlmostEqual(garage["radius_m"],
                                math.sqrt(4.8 * 4.8 / math.pi), delta=0.3)
 
+    def _bridge(self, row):
+        """A mapped bridge along ``row`` past both ends of the garage, as
+        far off as the map's outlines are (2 m east)."""
+        _g0, _g1, h0, h1 = GARAGE
+        return [[lng, lat] for lat, lng in
+                (self.h.latlng(row, c + 2.0 / CELL) for c in (h0 - 6, h1 + 6))]
+
+    def test_a_roof_a_mapped_bridge_crosses_is_a_deck(self):
+        """V3.96: the Mill Creek bridge's deck, 21 m over the ravine floor,
+        was a building 94 m long; a deck is no tree either."""
+        g0, g1, h0, h1 = GARAGE
+        got = lf.measure(self.h, [self.house],
+                         bridges=[self._bridge((g0 + g1) / 2)])
+        self.assertEqual([b for b in got["buildings"]
+                          if b.get("source") == "lidar"], [])
+        for t in got["trees"]:
+            r, c = self.h.rowcol(t["lat"], t["lng"])
+            self.assertFalse(g0 <= r <= g1 and h0 <= c <= h1, t)
+
+    def test_a_bridge_beside_a_roof_leaves_it_a_building(self):
+        g0, _g1, _h0, _h1 = GARAGE
+        got = lf.measure(self.h, [self.house], bridges=[self._bridge(g0 - 3)])
+        self.assertEqual(len([b for b in got["buildings"]
+                              if b.get("source") == "lidar"]), 1)
+
     def test_each_crown_its_own_and_measured(self):
         trees = self.got["trees"]
         self.assertEqual(len(trees), 2, [(t["lat"], t["height_m"])

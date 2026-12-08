@@ -226,7 +226,7 @@ def read_ndsm_geotiff(tiff_path: str):
             "the optional 'pyproj' package (pip install pyproj).") from exc
 
 
-# ── Qt worker thread (optional; mirrors shade.ShadeWorker / osm.OSMWorker) ───
+# ── Qt worker thread (optional; mirrors shade.ShadeWorker) ───────────────────
 try:
     from PyQt6.QtCore import QObject, pyqtSignal
     _HAVE_QT = True

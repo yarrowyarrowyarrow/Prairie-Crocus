@@ -50,7 +50,8 @@ def map_items(bbox: dict, *, why: list, pack: Optional[Callable] = None,
               overpass: Optional[Callable] = None) -> dict:
     """Buildings, streets and mapped trees for the box: the offline building
     pack when it covers it, else OpenStreetMap's map tiles, else its query
-    servers. ``{"buildings", "roads", "trees", "from"}``, or ``{"failed":
+    servers. ``{"buildings", "roads", "trees", "from"}`` (and ``"bridges"``
+    from the tiles), or ``{"failed":
     why}`` when nothing answered. The three readers are injectable."""
     if pack is None:
         def pack(b):
@@ -67,14 +68,16 @@ def map_items(bbox: dict, *, why: list, pack: Optional[Callable] = None,
         log.exception("offline building pack unreadable")
         got = None
     if got:
-        res = tiles(bbox, why=[])            # the streets, if the tiles answer
+        res = tiles(bbox, why=[])     # the streets and bridges, if they answer
         return {"buildings": list(got), "trees": [],
                 "roads": list((res or {}).get("roads") or []),
+                "bridges": list((res or {}).get("bridges") or []),
                 "from": FROM_PACK}
     res = tiles(bbox, why=why)
     if res is not None:
         return {"buildings": list(res.get("buildings") or []), "trees": [],
-                "roads": list(res.get("roads") or []), "from": FROM_TILES}
+                "roads": list(res.get("roads") or []),
+                "bridges": list(res.get("bridges") or []), "from": FROM_TILES}
     res = overpass(bbox, why=why)
     if res is not None:
         out = dict(res)
@@ -172,7 +175,8 @@ def gather(bbox: dict, *, outlines: list = (), catalogue: Optional[list] = None,
         out.update(_measure(heights, out["buildings"], list(outlines),
                             records, canopy, catalogue, owner,
                             (canopy_block or {}).get("name", ""),
-                            min_height_m))
+                            min_height_m,
+                            [b["line"] for b in mapped.get("bridges") or []]))
     else:
         # No measurement: each city tree at a size estimated from its trunk,
         # named; the canopy-height map's trees are deduplicated against them.
@@ -184,7 +188,7 @@ def gather(bbox: dict, *, outlines: list = (), catalogue: Optional[list] = None,
 
 def _measure(heights, new_buildings: list, outlines: list, records: list,
              canopy: list, catalogue: list, owner: str, canopy_name: str,
-             min_height_m: Optional[float]) -> dict:
+             min_height_m: Optional[float], bridges: list = ()) -> dict:
     """The LiDAR's buildings and trees, named; city trees it saw no crown
     for added at their trunk's estimate."""
     from src import city_trees, lidar_features
@@ -195,7 +199,7 @@ def _measure(heights, new_buildings: list, outlines: list, records: list,
     seeds = [(r["lat"], r["lng"], r) for r in records]
     kw = {} if not min_height_m else {"min_height_m": float(min_height_m)}
     got = lidar_features.measure(heights, with_ring + old, seeds,
-                                 canopy=canopy, **kw)
+                                 canopy=canopy, bridges=bridges, **kw)
     measured = got["buildings"]
     buildings = measured[:len(with_ring)] + without
     # An outline already in the design moves with the new ones (the fit is
@@ -338,27 +342,27 @@ def words(gathered: dict, *, updated: int = 0, replaced: int = 0) -> str:
     survey = gathered.get("survey")
     bits = []
     if gathered.get("measured") and survey is not None:
-        flown = f", flown {survey.flown}" if survey.flown else ""
-        bits.append(f"Heights and crowns measured from {survey.name}{flown}.")
-        if gathered.get("named"):
-            n = gathered["named"]
-            bits.append(f"{n} tree{'s' if n != 1 else ''} named from the "
-                        "city's tree inventory.")
+        flown = f" ({survey.flown})" if survey.flown else ""
+        named = gathered.get("named") or 0
+        bits.append(f"Measured from {survey.name}{flown}"
+                    + (f"; {named} tree{'s' if named != 1 else ''} named by "
+                       "the city." if named else "."))
     elif survey is not None:
         why = city_lidar.reason_words(gathered.get("lidar_why") or "", survey)
         bits.append(why[:1].upper() + why[1:]
                     + ": the trees came from the canopy-height map instead.")
+    # The outlines moved onto the roofs (V3.95) is the log's, not the
+    # line's: the owner found the panel said too much (V3.96).
     east, north = gathered.get("moved_m") or (0.0, 0.0)
-    off = (east * east + north * north) ** 0.5
-    if off >= 1.0:
-        bits.append(f"The map's outlines were {off:.1f} m off the roofs the "
-                    "survey saw, and were moved onto them.")
+    if (east * east + north * north) ** 0.5 >= 1.0:
+        log.info("map outlines moved %.1f m east, %.1f m north onto the "
+                 "roofs", east, north)
     if updated:
-        bits.append(f"Measured the height of {updated} building"
+        bits.append(f"Measured {updated} building"
                     f"{'s' if updated != 1 else ''} already on the map.")
     if replaced:
-        bits.append(f"Replaced {replaced} tree{'s' if replaced != 1 else ''} "
-                    "an earlier scan had guessed.")
+        bits.append(f"Replaced {replaced} guessed tree"
+                    f"{'s' if replaced != 1 else ''}.")
     if gathered.get("seconds") is not None:
         bits.append(f"({gathered['seconds']:.1f} s)")
     return " ".join(bits)

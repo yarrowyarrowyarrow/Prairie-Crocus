@@ -57,6 +57,9 @@ except ImportError:  # pragma: no cover
 
 #: Anything lower is the ground, a fence or a parked car.
 MIN_HEIGHT_M = 2.0
+#: A mapped bridge running this far across a roof of the LiDAR's own makes
+#: it a deck (V3.96).
+BRIDGE_CROSSING_M = 2.0
 #: A roof: the plane fit's residual, its planar share, its least area.
 ROOF_RESIDUAL_M = 0.25
 ROOF_PLANAR_SHARE = 0.6
@@ -216,6 +219,22 @@ def ring_mask(heights, ring_lnglat: list, shape: tuple) -> "np.ndarray":
         crosses = (ya > yy) != (yb > yy)
         inside ^= crosses & (xx < (xb - xa) * (yy - ya) / (yb - ya) + xa)
     out[r0:r1, c0:c1] = inside
+    return out
+
+
+def line_mask(heights, line_lnglat: list, shape: tuple) -> "np.ndarray":
+    """The cells a ``[[lng, lat], …]`` line passes through (sampled every
+    quarter cell along each stretch)."""
+    out = np.zeros(shape, bool)
+    h, w = shape
+    pts = [heights.rowcol(lat, lng) for lng, lat in line_lnglat]
+    for (ra, ca), (rb, cb) in zip(pts, pts[1:]):
+        steps = max(1, int(math.ceil(4 * max(abs(rb - ra), abs(cb - ca)))))
+        t = np.linspace(0.0, 1.0, steps + 1)
+        rr = np.floor(ra + (rb - ra) * t).astype(int)
+        cc = np.floor(ca + (cb - ca) * t).astype(int)
+        ok = (rr >= 0) & (rr < h) & (cc >= 0) & (cc < w)
+        out[rr[ok], cc[ok]] = True
     return out
 
 
@@ -459,6 +478,7 @@ def classes_grid(heights, canopy: list, shape: tuple):
 
 
 def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
+            bridges: list = (),
             min_height_m: float = MIN_HEIGHT_M) -> dict:
     """Buildings and trees over ``heights``.
 
@@ -466,6 +486,10 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
     with a ``footprint`` ``[[lng, lat], …]``), measured and returned moved
     onto the roofs. ``seeds``: known trunks ``(lat, lng, anything)``.
     ``canopy``: a canopy map's ``(ring, "evergreen" | "deciduous")``.
+    ``bridges``: the map's bridges, as lines ``[[lng, lat], …]``: a deck
+    stands as high over a ravine as a roof over a lawn, so a roof of the
+    LiDAR's own that a bridge crosses is no building (V3.96: the Mill Creek
+    bridge was read as one 94 m long and 21 m tall).
     Returns ``{"buildings": items, "trees": crowns as items, "moved_m":
     (east, north)}``, only what stands in the yard the heights were read for
     (not their margin); a tree item carries ``"seed"`` when a trunk named it,
@@ -502,11 +526,22 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
             got["height_m"] = top
             got["height_measured"] = True
         buildings.append(got)
+    # The map's bridges, moved as its outlines were.
+    decks = np.zeros(shape, bool)
+    for line in bridges:
+        if len(line) >= 2:
+            decks |= line_mask(heights, line, shape)
+    if decks.any() and (dy or dx):
+        decks = _shifted(decks, dy, dx)
+    on_deck = int(math.ceil(BRIDGE_CROSSING_M / cell))
     # The LiDAR's own roofs, largest first: a roof on a roof (a penthouse, a
     # dormer read apart) falls inside the outline already drawn.
     for roof in sorted(roof_masks, key=lambda m: -int(m.sum())):
         if (roof & covered).sum() > 0.3 * roof.sum():
             continue                         # a mapped building's roof
+        if (roof & decks).sum() >= on_deck:
+            covered |= roof                  # a bridge's deck
+            continue
         top = roof_height(nd, roof, planar)
         if top is None:
             continue

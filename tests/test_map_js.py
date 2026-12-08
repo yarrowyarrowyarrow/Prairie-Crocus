@@ -129,6 +129,9 @@ class TestJsEntryPointsExist(unittest.TestCase):
         "_removeBoundaryEntry",
         # V3.11: measurements in the design, names, the legend's detail.
         "loadMeasurement", "setBoundaryNames", "setLegendDetail",
+        # V3.96 (F307): the scan's review, built in src/scan_review_map.py.
+        "scanReviewShow", "scanReviewRing", "scanReviewHide",
+        "scanReviewClear",
         # Globals touched by the inline IIFEs:
         "plantMarkers", "plantLabels",
         "structureMarkers", "hedgerowLayers", "shapeLayers",

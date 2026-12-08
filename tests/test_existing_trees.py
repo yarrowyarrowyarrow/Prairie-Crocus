@@ -171,13 +171,15 @@ class TestTreeDetailsFromTheMap(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def _open(self, main, choice, height):
+    def _open(self, main, choice, height, crown=None):
         from src import tree_details
 
         def answer(dialog):
             form = dialog.form
             form.what.setCurrentIndex(form.what.findData(choice))
             form.height.setValue(height)
+            if crown is not None:
+                form.crown.setValue(crown)
             return 1
         with mock.patch("src.tree_details._exec", side_effect=answer):
             return tree_details.open_for(main, "m1", "existing_tree", 53.5,
@@ -192,6 +194,16 @@ class TestTreeDetailsFromTheMap(unittest.TestCase):
         self.assertEqual(props["height_m"], 15.0)
         self.assertEqual(main.checkpoints, ["tree details"])
         self.assertEqual(main.reloaded, 1)
+
+    def test_the_crown_across_is_said_too(self):
+        """V3.96: the owner asked to set a tree's size, crown and all."""
+        main = _Main({"element_type": "existing_tree", "height_m": 8.0,
+                      "canopy_radius_m": 2.0, "struct_id": "existing_tree",
+                      "label": "Tree"})
+        self.assertTrue(self._open(main, et.NOT_SURE, 8.0, crown=9.0))
+        props = main._project["features"][0]["properties"]
+        self.assertEqual(props["canopy_radius_m"], 4.5)
+        self.assertEqual(main.checkpoints, ["tree details"])
 
     def test_nothing_changed_saves_nothing(self):
         main = _Main({"element_type": "existing_tree", "height_m": 8.0,

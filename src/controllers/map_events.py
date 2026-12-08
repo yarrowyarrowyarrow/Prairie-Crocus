@@ -1368,43 +1368,6 @@ class MapEventRouter:
 
     # ── Existing features from OpenStreetMap (V1.51) ─────────────────────────
 
-    @undoable("import buildings")
-    def _on_osm_import_requested(self):
-        """Fetch buildings/trees from OSM for the boundary/pin area off-thread,
-        then add them as existing_* features (deduped). Degrades gracefully."""
-        from src.osm_features import OSMWorker, bbox_with_area_note
-
-        sc = dict(self._main._project.get("properties", {})
-                  .get("site_config", {}) or {})
-        boundary = self._project_boundary_latlng()
-        margin = self._main.site_panel.osm_neighbour_margin()
-        # Query bbox must cover the filter distance; results are then clipped
-        # to the boundary polygon + margin in osm_features.import_osm_result.
-        bbox, area_note = bbox_with_area_note(
-            boundary, sc, pad_m=max(30.0, margin))
-        # Stashed for _on_osm_ready (boundary-precise filtering + status).
-        self._main._osm_area_note = area_note
-        self._main._osm_boundary = boundary
-        self._main._osm_margin = margin
-        if bbox is None:
-            self._main.site_panel.set_osm_status(
-                "Find your yard or outline it first.")
-            return
-
-        # Prefer the offline building pack when this area has been downloaded
-        # (instant, no network) — same data, same canopy_footprint pipeline.
-        from src import building_flow
-        if building_flow.import_buildings_offline(self._main, bbox,
-                                                  boundary=boundary,
-                                                  margin_m=margin):
-            self._refresh_shade_if_active()      # the shade takes them in
-            return
-
-        self._main.site_panel.set_osm_status("Querying OpenStreetMap…")
-        worker = OSMWorker(bbox)
-        worker.progress.connect(self._main.site_panel.set_osm_status)
-        self._run_worker(worker, self._on_osm_ready, "osm")
-
     def _on_footprint_import_requested(self, tiff_path: str):
         """Vectorize shade-casting footprints from an nDSM GeoTIFF off-thread."""
         from src.footprint_ndsm import FootprintExtractWorker
@@ -1430,31 +1393,12 @@ class MapEventRouter:
             f"Imported {len(new_feats)} footprint(s) from the GeoTIFF."
             if new_feats else "No raised footprints found in that GeoTIFF.")
 
-    @undoable("import buildings")
-    def _on_osm_ready(self, res):
-        # Filtering to the boundary polygon, project insert, and message
-        # composition all live in osm_features.import_osm_result (pure,
-        # tested; this file is at its line ceiling). res=None = the fetch
-        # FAILED after retry+mirror — reported honestly, never as "Found 0".
-        from src.osm_features import import_osm_result
-        out = import_osm_result(
-            res, self._main._project,
-            boundary=getattr(self._main, "_osm_boundary", None),
-            margin_m=getattr(self._main, "_osm_margin", 30.0),
-            area_note=getattr(self._main, "_osm_area_note", ""))
-        if out["added"]:
-            self._main._mark_modified()
-            # Re-render the newly imported features through the structure path.
-            self._reload_existing_features()
-            self._refresh_shade_if_active()      # the shade takes them in
-        self._main.site_panel.set_osm_status(out["message"])
-
     def _reload_existing_features(self):
-        """Draw OSM-imported existing features that aren't yet on the map: trees
-        (Point structures) and buildings (V1.58 ``canopy_footprint`` polygons).
-        Both render idempotently — ``load_structure`` / ``load_shape`` reuse the
-        id and re-draw in place, so calling this after each import is safe."""
+        """Draw scanned trees (Point structures) and buildings (outlines: the
+        map's, and since V3.96 the LiDAR's own, which reached only the 3D).
+        Both redraw in place by id, so calling this after each import is safe."""
         import src.project as project_io
+        from src.osm_features import SCANNED_SOURCES
         try:
             data = project_io.project_to_map_data(self._main._project)
         except Exception:  # noqa: BLE001
@@ -1463,11 +1407,9 @@ class MapEventRouter:
             sd = s.get("struct_def", {})
             if sd.get("id") in ("existing_tree", "existing_building"):
                 self._main.map_widget.load_structure(sd, s["lat"], s["lng"])
-        # Buildings now arrive as true-outline canopy_footprint polygons — render
-        # them through the shape path so the user sees the real footprint.
         for f in self._main._project.get("features", []):
             props = f.get("properties", {}) or {}
-            if (props.get("source") == "osm"
+            if (props.get("source") in SCANNED_SOURCES
                     and props.get("element_type") in ("canopy_footprint",
                                                       "custom_shape")):
                 sh = project_io.feature_to_shape(f)

@@ -462,10 +462,8 @@ def icon_of(key: str) -> str:
 #: ``(words, about)``; the palette gives each its own options and verb.
 ACTIONS: dict = {
     "scan": ("Scan this area",
-             "Finds the buildings and trees already here: buildings from "
-             "OpenStreetMap, trees and how tall they are from a map of tree "
-             "heights made from satellite pictures. Then a list to untick "
-             "what is not there and to say what each tree is."),
+             "Finds the buildings and trees in your outline and 30 m around "
+             "it, and how tall they are, then lists them for you to check."),
     "existing_tree": ("Tree",
                       "A tree already growing here. Its shade is counted "
                       "on the map, in the planting zones and by Plan My "

@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.95: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.96: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -235,11 +235,11 @@ and its data jobs (F243, F246–F249) in group J.*
 
 *The owner, V3.94: the scan "took over a minute", its trees "not properly scanned whatsoever",
 and its review list could not say which row was which. Speed and accuracy shipped in V3.95
-(F306); the review is next ([plan](plans/V3.95-the-scan-measured.md)).*
+(F306), and the review's numbers, rings and hiding in V3.96 ([plan](plans/V3.96-which-row-is-which.md)).*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F307** | **The scan's review says which row is which**: a numbered tag on the map for each row, the row and its thing lit together as the pointer passes, a click on the map choosing its row, a tree's kind, height and crown edited in the row, a crown's edge dragged, a missed tree added with a click. V3.96 | M | Med (the map's click handling: a layer that takes clicks must stop them) | P5, P11 |
+| **F307** | **The rest of the scan's review**: a crown's edge dragged on the map (its width is a number beside the list since V3.96), and a tree the scan missed added with a click while the review is open (the map's *Tree* tool does it now, outside the review). V3.96 shipped the numbers, rings, hover, map clicks and hiding ([plan](plans/V3.96-which-row-is-which.md)) | S | Low | P5, P11 |
 
 ## Set aside for now
 

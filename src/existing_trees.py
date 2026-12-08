@@ -94,11 +94,13 @@ def choice_of(props: dict) -> str:
 
 
 def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
+                 crown_m: Optional[float] = None,
                  trees: Optional[list] = None) -> bool:
     """Write the person's answer onto a tree's properties, in place. A named
     tree sets its foliage from the catalogue and the label to its name; a
     general answer clears the name, and an answer that changes the class
-    forgets whose map it came from. Returns whether anything changed."""
+    forgets whose map it came from. ``crown_m`` is the crown across (V3.96).
+    Returns whether anything changed."""
     before = dict(props)
     if choice in _FOLIAGE_OF:
         props.pop("tree_species", None)
@@ -120,6 +122,10 @@ def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
             props["tree_foliage"] = found[2]
     if height_m is not None and height_m > 0:
         props["height_m"] = round(float(height_m), 1)
+    if crown_m is not None and crown_m > 0:
+        props["canopy_radius_m"] = round(float(crown_m) / 2.0, 2)
+        if props.get("size_m"):
+            props["size_m"] = round(float(crown_m), 1)   # the map's mark
     if (props.get("tree_foliage") != before.get("tree_foliage")
             or props.get("tree_species")):
         props.pop("foliage_from", None)   # the class is the person's now

@@ -63,7 +63,8 @@ ninth, `09-keyboard.js`, in V3.02 for the map without a mouse, and a tenth,
 V3.11 `02b-shape-edit.js` (a shape's outline editing, moved out of
 02-boundary.js unchanged and loaded straight after it), `12-legend.js`
 (the legend, built from what is drawn) and `13-species-numbers.js` (its
-species numbers on the map at every zoom, and the rings that find a species)):
+species numbers on the map at every zoom, and the rings that find a species),
+and in V3.96 `14-scan-review.js` (the scan's review on the map)):
 
 ```html
 <script src="map/01-core.js"></script>
@@ -80,6 +81,7 @@ species numbers on the map at every zoom, and the rings that find a species)):
 <script src="map/11-map-furniture.js"></script>
 <script src="map/12-legend.js"></script>
 <script src="map/13-species-numbers.js"></script>
+<script src="map/14-scan-review.js"></script>
 ```
 
 That block **is** the load-order definition. Rules that follow from it:
@@ -118,6 +120,7 @@ That block **is** the load-order definition. Rules that follow from it:
 | `html/map/11-map-furniture.js` | The north arrow and the scale bar (F205, V3.06): `setNorthArrow(on)` (a Leaflet control under the zoom buttons; the map never rotates, so it never turns) and `setScaleBar(on, unit)` (a `<button>` at the bottom centre, outside the map's container so a click never places anything; a click switches km and m and tells Python through `bridge.onScaleUnitChanged`). `scaleBarFor(metresPerPixel, maxPx, unit)` is pure and run in node by `tests/test_map_furniture.py`. The switches and their memory are `src/map_furniture_flow.py` |
 | `html/map/12-legend.js` | The legend (F217, V3.11): names only what is on the map and shown, rebuilt on Leaflet's `layeradd`/`layerremove` (debounced, only while open; its own number markers and every tooltip are ignored, or it would chase itself). Pure `legendModel(snap, detail)` + `legendHtml(sections, targets)` run in node by `tests/test_legend.py`; `legendSnapshot()` reads the map. Plants by Type or Species (numbered by `speciesNumbers`, which mirrors `planting_map._numbering`, a test keeps them equal; a species line is a `data-find` button), boundaries Simple or Named. `toggleLegend`/`setLegendVisible` live here; `setLegendDetail` comes from `src/legend_flow.py`. Every colour from a design file passes `_colour` before it reaches a style attribute |
 | `html/map/13-species-numbers.js` | The species numbers on the map and finding a species (F218, V3.11). `numberGroups(points, opts)` is pure (screen pixels in, tags out; node runs it in `tests/test_legend.py`): a plant 9 px or more in radius holds its own number, smaller plants of one species within 40 px share one on the member nearest their middle, a plant's own number is placed first, no number covers another (it tries the eight places one tag around its plant, else waits and the legend counts it), and the map's own labels (`_labelBoxes`, the marker and tooltip panes) are avoided when there is room and covered when not. Regrouped on zoom (`_refitSpeciesNumbers`, also called by the timeline), on every legend rebuild, and 150 ms after a plant stops moving. `_ringSpecies(id)` rings a species' plants in `speciesFindPane` (z 590, no pointer events); `_hoverFind`/`_pinSpecies` are the legend line's hover, focus and click. `_endSpeciesView` clears numbers, rings and the kept species when the legend closes or leaves Species |
+| `html/map/14-scan-review.js` | The scan's review on the map (F307, V3.96): `scanReviewShow(spots)` numbers every find (a 26 px tag whose click is `bridge.onMapClick` at the find's middle, so no new bridge slot), `scanReviewRing(spot, how)` rings the chosen (solid) or hovered (dashed) find in its own pane, never taking clicks, `scanReviewHide(spot, hidden)` takes an unticked find's own layer off the map (found by `shapeLayers[shape_id]`, or a tree's `_pdStruct` kind and place) and `scanReviewClear()` puts back only what it took off. Built in `src/scan_review_map.py`, not `map_js.py`, and called through the widget's `run_js`: `map_widget.py` is held at its size. Run under Node in `tests/test_scan_review.py` |
 
 ## Bridge: Python → JS
 

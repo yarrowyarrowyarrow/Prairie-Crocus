@@ -301,22 +301,32 @@ def tile_roads(data: bytes, z: int, x: int, y: int) -> list:
     """The streets in one tile, as ``osm_features.parse_elements`` makes
     them (no names: those are in another layer). A street crossing a tile's
     edge comes from both tiles; the frontage reads the nearest either way."""
+    return tile_transport(data, z, x, y)[0]
+
+
+def tile_transport(data: bytes, z: int, x: int, y: int) -> tuple:
+    """``(roads, bridges)`` in one tile: the streets as ``tile_roads`` says
+    them, and every bridge of any class (a street's, a path's, a railway's)
+    as ``{"kind": "bridge", "line"}`` (V3.96: the LiDAR reads a deck as a
+    roof, ``lidar_features.measure``)."""
     if data[:2] == b"\x1f\x8b":
         data = gzip.decompress(data)
     layer = layer_lines(data)
     if layer is None:
-        return []
+        return [], []
     extent, feats = layer
-    out = []
+    roads, bridges = [], []
     for props, lines in feats:
+        brunnel = props.get("brunnel")
         highway = ROAD_CLASSES.get(str(props.get("class") or ""))
-        if highway is None or props.get("brunnel") == "tunnel":
-            continue
         for line in lines:
-            out.append({"kind": "road", "name": "", "highway": highway,
-                        "line": [list(to_lnglat(z, x, y, px, py, extent))
-                                 for px, py in line]})
-    return out
+            pts = [list(to_lnglat(z, x, y, px, py, extent)) for px, py in line]
+            if brunnel == "bridge":
+                bridges.append({"kind": "bridge", "line": pts})
+            if highway is not None and brunnel != "tunnel":
+                roads.append({"kind": "road", "name": "", "highway": highway,
+                              "line": pts})
+    return roads, bridges
 
 
 def _near(road: dict, bbox: dict) -> bool:
@@ -348,7 +358,7 @@ def fetch_buildings(bbox: dict, *, why: Optional[list] = None,
 
 def fetch_map(bbox: dict, *, why: Optional[list] = None,
               _get=None) -> Optional[dict]:
-    """``{"buildings", "roads"}`` in and near ``bbox`` off OpenFreeMap's
+    """``{"buildings", "roads", "bridges"}`` in and near ``bbox`` off OpenFreeMap's
     tiles, or ``None`` when the tiles could not be had (V3.95: *Scan this
     area* asks these first)."""
     from src.osm_features import GARBLED, Unanswered, _host, fetch_bytes
@@ -377,6 +387,7 @@ def fetch_map(bbox: dict, *, why: Optional[list] = None,
         return None
     found: list = []
     roads: list = []
+    bridges: list = []
     fetched = set(tiles)
     for x, y in tiles:
         url = (template.replace("{z}", str(zoom)).replace("{x}", str(x))
@@ -393,10 +404,13 @@ def fetch_map(bbox: dict, *, why: Optional[list] = None,
                 bytes(raw), zoom, x, y,
                 keep=lambda tx, ty, here=here: (tx, ty) == here
                 or (tx, ty) not in fetched)
-            roads += tile_roads(bytes(raw), zoom, x, y)
+            got_roads, got_bridges = tile_transport(bytes(raw), zoom, x, y)
+            roads += got_roads
+            bridges += got_bridges
         except (ValueError, IndexError, KeyError, struct.error, OSError,
                 EOFError) as exc:
             return miss(Unanswered(_host(url), GARBLED,
                                    f"unreadable tile ({exc})"))
     return {"buildings": [b for b in found if _touches(b, bbox)],
-            "roads": [r for r in roads if _near(r, bbox)]}
+            "roads": [r for r in roads if _near(r, bbox)],
+            "bridges": [b for b in bridges if _near(b, bbox)]}

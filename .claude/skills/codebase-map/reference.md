@@ -178,12 +178,14 @@ added; trust the source over this list).
 
 | Module | One line |
 |---|---|
-| `src/osm_features.py` | Import existing trees & buildings from OpenStreetMap (V1.51) |
+| `src/osm_features.py` | Trees and buildings from OpenStreetMap, parsed for the scan's Overpass fallback (V1.51; its own import went in V3.96) |
 | `src/vector_tiles.py` | Buildings and streets off OpenFreeMap's map tiles, decoded in plain Python (V3.37; streets V3.95) |
 | `src/scan_sources.py` | Every source *Scan this area* reads, at once, and putting it into the design (V3.95) |
 | `src/city_lidar.py` | A city's LiDAR read a yard at a time by ranged reads, kept in the data folder (V3.95) |
 | `src/lidar_features.py` | Buildings, roof heights and tree crowns measured from LiDAR heights (V3.95) |
 | `src/city_trees.py` | A city's tree inventory and canopy map: names and evergreen for the scan's trees (V3.95) |
+| `src/scan_review.py` | The scan's review: which row is which find, numbered and ringed on the map, unticked finds off it, a tree's kind, height and crown and a building's height said beside the list (F307, V3.96) |
+| `src/scan_review_map.py` | Where each find of the review is, which one a map click is in, and the calls to `html/map/14-scan-review.js`; Qt-free (V3.96) |
 | `src/building_store.py` | SQLite-backed offline store for building footprints (V1.66) |
 | `src/building_downloader.py` | bulk-download a region's building footprints into the |
 | `src/building_flow.py` | orchestration for the offline building pack (V1.66) |

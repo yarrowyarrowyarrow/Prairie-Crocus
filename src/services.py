@@ -46,7 +46,7 @@ SERVICES: tuple = (
     Service("Overpass API", ("overpass-api.de", "overpass.private.coffee",
                              "overpass.kumi.systems"),
             "buildings, trees and roads near the yard (Scan this area, when "
-            "the map tiles do not answer; Import Building Outlines)",
+            "the map tiles do not answer)",
             "© OpenStreetMap contributors (ODbL)",
             "a box around the yard, when you ask"),
     Service("OpenFreeMap", ("tiles.openfreemap.org",),

@@ -85,6 +85,10 @@ class Unanswered(NamedTuple):
     kind: str
     detail: str
 
+#: Where a scanned building's outline came from: the map (``"osm"``, by
+#: whichever road it came) or the LiDAR alone (V3.95). A drawn one has none.
+SCANNED_SOURCES = ("osm", "lidar")
+
 _DEFAULT_TREE_HEIGHT_M = 7.0
 _DEFAULT_TREE_RADIUS_M = 3.0
 _DEFAULT_BUILDING_HEIGHT_M = 5.0
@@ -748,49 +752,6 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
         existing_pts.append((lat, lng))
         added += 1
     return added
-
-
-# ── Qt worker thread (optional; mirrors shade.ShadeWorker) ───────────────────
-# Defined only when PyQt6 is importable so the pure fetch above stays usable
-# headless. The GUI runs fetch_existing_features off the UI thread because it
-# does a network Overpass query.
-try:
-    from PyQt6.QtCore import QObject, pyqtSignal
-    _HAVE_QT = True
-except ImportError:
-    _HAVE_QT = False
-
-if _HAVE_QT:
-    class OSMWorker(QObject):
-        """Fetch existing OSM features for a bbox off the UI thread.
-
-            worker = OSMWorker(bbox)
-            worker.ready.connect(on_ready)   # the fetch result, or a failure
-        """
-
-        ready = pyqtSignal(object)
-        finished = pyqtSignal()
-        #: "Still asking…" while it moves between servers (V3.37).
-        progress = pyqtSignal(str)
-
-        def __init__(self, bbox, parent=None):
-            super().__init__(parent)
-            self._bbox = bbox
-
-        def run(self):
-            why: list = []
-            try:
-                res = fetch_with_fallback(
-                    self._bbox, why=why,
-                    on_miss=lambda m: self.progress.emit(trying_words(m)),
-                    on_tiles=lambda: self.progress.emit(TILES_WORDS))
-            except Exception:  # noqa: BLE001 — never crash the worker thread
-                log.exception("Overpass fetch raised")
-                res = None
-            # A failure carries what each server said (V3.37), for
-            # import_osm_result to put into words.
-            self.ready.emit(res if res is not None else {"failed": why})
-            self.finished.emit()
 
 
 def pad_bbox(bbox: dict, metres: float) -> dict:

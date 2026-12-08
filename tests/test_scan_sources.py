@@ -132,12 +132,15 @@ class TheMap(unittest.TestCase):
         self.assertEqual(got["roads"], [{"kind": "road"}])
 
     def test_the_tiles_before_the_query_servers(self):
+        deck = {"kind": "bridge", "line": [[0, 0], [1, 1]]}
         asked, readers = self._readers(
-            tiles={"buildings": [{"kind": "building"}], "roads": []},
+            tiles={"buildings": [{"kind": "building"}], "roads": [],
+                   "bridges": [deck]},
             overpass={"buildings": []})
         got = ss.map_items(BOX, why=[], **readers)
         self.assertEqual(asked, ["pack", "tiles"])
         self.assertEqual(got["from"], ss.FROM_TILES)
+        self.assertEqual(got["bridges"], [deck])      # V3.96
 
     def test_the_query_servers_last_and_then_why(self):
         why = []
@@ -183,6 +186,18 @@ class TheGather(unittest.TestCase):
                          read_map=lambda b: self.map,
                          read_lidar=lambda b, s, cache_dir=None: lidar,
                          get=get, **kw)
+
+    def test_the_maps_bridges_reach_the_measure(self):
+        """V3.96: a deck the map calls a bridge is no building."""
+        seen = {}
+
+        def spy(heights, outlines, seeds, *, bridges=(), **kw):
+            seen["bridges"] = bridges
+            return fake_measure(heights, outlines, seeds, **kw)
+        lidar_features.measure = spy
+        self.map["bridges"] = [{"kind": "bridge", "line": [[1, 2], [3, 4]]}]
+        self._gather()
+        self.assertEqual(seen["bridges"], [[[1, 2], [3, 4]]])
 
     def test_measured_and_named(self):
         old = [{"lat": 53.5005, "lng": -113.519,
@@ -267,11 +282,15 @@ class TheGather(unittest.TestCase):
     def test_the_words(self):
         got = self._gather()
         words = ss.words(got, updated=2, replaced=3)
-        self.assertIn("measured from the test survey, flown June 2025", words)
-        self.assertIn("1 tree named from the city's tree inventory", words)
-        self.assertIn("height of 2 buildings already on the map", words)
-        self.assertIn("Replaced 3 trees an earlier scan had guessed", words)
-        self.assertIn("3.0 m off the roofs", words)
+        # V3.96: the owner found the panel said too much.
+        self.assertEqual(words, "Measured from the test survey (June 2025); "
+                                "1 tree named by the city. Measured 2 "
+                                "buildings already on the map. Replaced 3 "
+                                "guessed trees. (%.1f s)" % got["seconds"])
+        # The outlines' move is the log's.
+        with self.assertLogs(ss.log, "INFO") as said:
+            ss.words(got)
+        self.assertIn("moved 3.0 m east", said.output[0])
 
 
 class IntoTheDesign(unittest.TestCase):

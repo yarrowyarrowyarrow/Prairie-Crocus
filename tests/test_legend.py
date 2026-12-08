@@ -310,7 +310,10 @@ class TestTheSwitchesAreRemembered(unittest.TestCase):
         page = (_ROOT / "html" / "map.html").read_text(encoding="utf-8")
         order = [line.split('"')[1] for line in page.splitlines()
                  if '<script src="map/' in line]
-        self.assertEqual(order[-2:], ["map/12-legend.js", "map/13-species-numbers.js"])
+        # Only the scan's review follows them (V3.96): it runs nothing at load
+        # and the legend never reads its numbers or rings.
+        self.assertEqual(order[-3:], ["map/12-legend.js", "map/13-species-numbers.js",
+                                      "map/14-scan-review.js"])
         self.assertEqual(order.index("map/02b-shape-edit.js"),
                          order.index("map/02-boundary.js") + 1)
 

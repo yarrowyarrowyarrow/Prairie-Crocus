@@ -233,6 +233,25 @@ class TestSitePanelHasNoFeaturesTab(unittest.TestCase):
         panel.set_osm_status("Scanning")
         self.assertEqual(panel._osm_status.text(), "Scanning")
 
+    def test_the_scans_settings_are_folded_and_its_old_imports_gone(self):
+        """V3.96, the owner: the page "is a bit verbose and I believe could
+        be tremendously simplified"."""
+        from PyQt6.QtWidgets import QPushButton
+        from src.site_panel import SitePanel
+        panel = SitePanel()
+        self.addCleanup(panel.deleteLater)
+        words = [b.text() for b in
+                 panel.already_here_extras.findChildren(QPushButton)]
+        self.assertNotIn("Import Building Outlines", words)
+        self.assertNotIn("Import Tree Outlines", words)
+        fold = panel._scan_settings
+        self.assertTrue(fold.isAncestorOf(panel._sat_align_box))
+        self.assertTrue(fold.isAncestorOf(panel._tree_min_height))
+        self.assertTrue(fold.isHidden())
+        panel._scan_settings_btn.setChecked(True)
+        self.assertFalse(fold.isHidden())
+        self.assertTrue(panel._scan_settings_btn.text().startswith("▾"))
+
 
 if __name__ == "__main__":
     unittest.main()

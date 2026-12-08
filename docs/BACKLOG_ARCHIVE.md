@@ -361,6 +361,12 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F269**~~ | ✅ **Shipped in V3.80** ([plan](plans/V3.80-more-kinds-fewer-plants.md)). On the owner's four answers: Plan My Yard picks kinds by layer and bed size (`src/plan_layers.py`), grasses a minority in a pollinator plan, the main pass aims at the cover, the hours from the bed's ground; the example re-planned at *Over two or three summers*: 399 plants of 16 kinds to 95 of 21, $3,597–$7,289 to $886–$1,777, the first year 679–1,409 hours to 60–125. *As it stood:* **The example, lighter and more varied** (the rest of F269). **Decided V3.77:** keep the owner's lot, plant it more lightly (fewer plants, fewer first-year hours than 399 and 680–1,400) and with more kinds; the owner: "This design may need to be reworked eventually before official launch." Before the usability sessions, which open on it | S–M | Low | P13 |
 
+### Parts shipped in V3.96, their rows cut to what is left
+
+| Row | The part that shipped |
+|---|---|
+| **F307** | ([plan](plans/V3.96-which-row-is-which.md)) The scan's review says which row is which: each row numbered and its find carrying the number on the map, the chosen row's find ringed, the row under the pointer ringing its find lightly, a click on a number choosing its row, an unticked find off the map until the review closes, and a tree's kind, height and crown across, and a building's height, said beside the list (`src/scan_review.py`, `src/scan_review_map.py`, `html/map/14-scan-review.js`). The crown across is a number, not a dragged edge. |
+
 ### Shipped in V3.89
 
 *Not filed before: the owner's ask, built in the increment that took it.*

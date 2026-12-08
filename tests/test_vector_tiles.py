@@ -263,6 +263,15 @@ ROADS = base64.b64decode(
     "aGVpZ2h0IgIgCCiAIHgC")
 
 
+#: Bridges (V3.96), by mapbox-vector-tile 2.x: a secondary road's bridge
+#: across the middle (y 2048), a footbridge (class "path") down it (x 2048),
+#: and a minor street on the ground.
+BRIDGES = base64.b64decode(
+    "GogBCg50cmFuc3BvcnRhdGlvbhISEgQAAAEBGAIiCAkAgCAKgEAAEhISBAACAQEYAiIICYAg"
+    "AAoAgEASERICAAMYAiIJCcgByAEK2AQAGgVjbGFzcxoHYnJ1bm5lbCILCglzZWNvbmRhcnki"
+    "CAoGYnJpZGdlIgYKBHBhdGgiBwoFbWlub3IogCB4Ag==")
+
+
 class TheStreets(unittest.TestCase):
     """*Scan this area* reads the yard's streets off the same tiles (V3.95),
     so the frontage needs no Overpass server."""
@@ -293,6 +302,18 @@ class TheStreets(unittest.TestCase):
                          list(vt.to_lnglat(Z, X, Y, 0, 2048)))
         # A class OpenMapTiles never writes is passed over, not guessed.
         self.assertEqual(vt.tile_roads(TILE, Z, X, Y), [])
+
+    def test_a_bridge_of_any_class_is_kept_apart(self):
+        """V3.96: the LiDAR reads a deck as a roof; the map says which are
+        bridges, a footbridge's too, which is no street."""
+        roads, bridges = vt.tile_transport(BRIDGES, Z, X, Y)
+        self.assertEqual([r["highway"] for r in roads],
+                         ["secondary", "residential"])
+        self.assertEqual([b["kind"] for b in bridges], ["bridge", "bridge"])
+        self.assertEqual(bridges[1]["line"],
+                         [list(vt.to_lnglat(Z, X, Y, 2048, 0)),
+                          list(vt.to_lnglat(Z, X, Y, 2048, 4096))])
+        self.assertEqual(vt.tile_transport(ROADS, Z, X, Y)[1], [])
 
     def test_only_the_streets_near_the_yard_come_back(self):
         (w, n), (e, s) = (vt.to_lnglat(Z, X, Y, 1890, 1890),

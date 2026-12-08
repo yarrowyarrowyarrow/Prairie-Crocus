@@ -379,12 +379,6 @@ class SitePanel(QWidget):
     # went with them and now live on AnalysisPanel. What stays here is the
     # capture of what is already on the ground, below.
 
-    # Import existing trees/buildings from OpenStreetMap (V1.51).
-    osm_import_requested = pyqtSignal()
-    # Detect existing tree crowns from the satellite photo itself (V2.26) —
-    # OSM rarely maps individual trees outside cities, so rural/acreage
-    # properties get their shade casters from the imagery instead.
-    tree_detect_requested = pyqtSignal()
     # The import's status line changed: Sun & Shade › Existing features
     # repeats it (V3.37, src/shade_features_flow.py).
     osm_status_changed = pyqtSignal(str)
@@ -1345,7 +1339,7 @@ class SitePanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         self._build_osm_section(layout)
-        self._build_imagery_align_section(layout)
+        self._build_imagery_align_section(self._scan_settings.layout())
 
     def _build_imagery_align_section(self, layout):
         """Nudge the satellite basemap a few metres to line it up with OSM
@@ -2037,19 +2031,9 @@ class SitePanel(QWidget):
         box = QWidget()
         v = QVBoxLayout(box)
         v.setContentsMargins(0, 0, 0, 0)
-        hint = QLabel("Scans inside your outline and 30 m around it (60 m "
-                      "around the pin with no outline). The shade is only as "
-                      "real as what is here.")
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        v.addWidget(hint)
-        slow_note = QLabel("A first scan in a new area can take 10–30 s; "
-                           "later ones nearby are quicker.")
-        slow_note.setWordWrap(True)
-        slow_note.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        v.addWidget(slow_note)
         # The scan's progress and result, and what casts shade now (the
-        # Yard list's Scan this area button runs it, V3.81).
+        # Yard list's Scan this area button runs it, V3.81). Its extent and
+        # speed went from here to the page's words (V3.96: "a bit verbose").
         self._osm_status = QLabel("")
         self._osm_status.setWordWrap(True)
         self._osm_status.setStyleSheet("color: #ffcc80; font-size: 12px;")
@@ -2059,47 +2043,33 @@ class SitePanel(QWidget):
         self.update_caster_summary(None)
         v.addWidget(self._caster_summary)
 
-        # Everything below Scan this area is behind View → Advanced tools
-        # (V3.21, src/advanced_tools.py): the two imports it runs together,
-        # their settings, the offline pack and the survey import.
+        # Everything below is behind View → Advanced tools (V3.21,
+        # src/advanced_tools.py) and, since V3.96, folded under one toggle:
+        # the scan's settings, the offline pack, the survey import and the
+        # satellite's alignment. The two imports the scan runs together
+        # (buildings, then trees) went: the scan does both, better.
         self._features_more = QWidget()
-        mv = QVBoxLayout(self._features_more)
+        outer = QVBoxLayout(self._features_more)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._scan_settings_btn = QPushButton("▸ Scan settings")
+        self._scan_settings_btn.setCheckable(True)
+        self._scan_settings_btn.setStyleSheet(_BTN_SECONDARY)
+        self._scan_settings_btn.setToolTip(
+            "How far around your yard the scan looks, the smallest tree it "
+            "counts, an offline copy of the buildings, your own survey, and "
+            "the satellite photo's alignment.")
+        outer.addWidget(self._scan_settings_btn)
+        self._scan_settings = QWidget()
+        self._scan_settings.setVisible(False)
+        mv = QVBoxLayout(self._scan_settings)
         mv.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self._scan_settings)
 
-        # "&&": a single "&" is a Qt mnemonic marker and vanishes from view.
-        btn = QPushButton("Import Building Outlines")
-        btn.setStyleSheet(_BTN_SECONDARY)
-        btn.setToolTip(
-            "Traces nearby building perimeters — with heights from "
-            "OpenStreetMap's height / storey tags where present, otherwise "
-            "≈5 m (3 m per storey) — plus mapped trees (≈7 m unless tagged).\n"
-            "Keeps what's inside your drawn boundary plus neighbours within "
-            "the margin below; with no boundary, ≈60 m around the pin.\n"
-            "Works offline from a downloaded building pack (buildings only — "
-            "trees need the online import).\n"
-            "Imported features cast shade and keep plants off them.")
-        btn.clicked.connect(self.osm_import_requested.emit)
-        mv.addWidget(btn)
-
-        # Trees from the imagery itself (V2.26): OSM's tree coverage is near
-        # zero outside city cores, so treed acreages got nothing from the
-        # import above — this reads crowns off the same satellite photo the
-        # map displays, anywhere in the world.
-        btn_trees = QPushButton("Import Tree Outlines")
-        btn_trees.setStyleSheet(_BTN_SECONDARY)
-        btn_trees.setToolTip(
-            "Finds individual trees on the property so the shade map has real "
-            "casters — OpenStreetMap rarely maps trees outside cities.\n"
-            "Reads the free global 1 m canopy-height map (Meta/WRI): each "
-            "tree's position and HEIGHT are measured from real height data "
-            "(±≈3 m), and crown size is estimated from height — the same "
-            "method professional forestry tools use.\n"
-            "Uses your boundary plus the neighbour margin below. Select any "
-            "tree and press Delete to remove it. Needs internet; falls back "
-            "to reading the satellite photo (less reliable) when height data "
-            "can't be reached.")
-        btn_trees.clicked.connect(self.tree_detect_requested.emit)
-        mv.addWidget(btn_trees)
+        def _fold(on):
+            self._scan_settings.setVisible(on)
+            self._scan_settings_btn.setText(
+                ("▾" if on else "▸") + " Scan settings")
+        self._scan_settings_btn.toggled.connect(_fold)
 
         # Detection sensitivity: the shortest crown to call a tree. Lower =
         # more (and smaller) trees — the canopy-height map underestimates
@@ -2107,9 +2077,9 @@ class SitePanel(QWidget):
         # missed; raise it if a busy site picks up shrubs.
         mh_row = QHBoxLayout()
         mh_lbl = QLabel("Min tree height:")
-        mh_tip = ("Trees shorter than this (measured from the canopy-height "
-                  "map) are skipped. Lower it to catch more/smaller trees; "
-                  "raise it if detection picks up shrubs or hedges.")
+        mh_tip = ("Trees shorter than this are skipped. Lower it to catch "
+                  "more and smaller trees; raise it if the scan picks up "
+                  "shrubs or hedges.")
         mh_lbl.setToolTip(mh_tip)
         mh_row.addWidget(mh_lbl)
         self._tree_min_height = QDoubleSpinBox()
@@ -2184,8 +2154,8 @@ class SitePanel(QWidget):
                 "or LiDAR survey of the site. Building and canopy outlines "
                 "are vectorized from it, with heights, as editable "
                 "shade-casting footprints.\n"
-                "Not needed for the normal path — the OSM import above "
-                "covers most yards.")
+                "Not needed for the normal path: Scan this area covers "
+                "most yards.")
             btn_tiff.clicked.connect(self._on_pick_footprint_tiff)
             mv.addWidget(btn_tiff)
 

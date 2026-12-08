@@ -1,0 +1,131 @@
+// html/map/14-scan-review.js — the scan's review on the map (V3.96, F307).
+//
+// Classic script, loaded last by map.html: the shared-global model of
+// html/map/*.js (see the header of 01-core.js). Nothing here runs at load but
+// declarations, so node can load it (tests/test_scan_review.py).
+//
+// The owner: "it is impossible to know which object is being referred to so
+// being able to select which to keep is not yet useful." While *What the scan
+// found* is open (src/features_scan_flow.py, the calls src/scan_review_map.py
+// writes):
+//   - every find carries its row's number;
+//   - the chosen row's find is ringed, the one under the pointer lightly;
+//   - an unticked find is off the map until the review closes;
+//   - a click on a number is the map's own click at the find's middle
+//     (bridge.onMapClick), which the review reads to choose its row.
+// The rings take no click; a number's click is stopped there.
+
+    var _scanTags = {};          // number -> its tag (an L.marker)
+    var _scanRings = { chosen: null, hover: null };
+    var _scanHidden = {};        // number -> the layers it took off the map
+
+    function _scanPane() {
+      if (!map.getPane('scanReviewPane')) {
+        var pane = map.createPane('scanReviewPane');
+        pane.style.zIndex = 645;    // over the runoff (640), under tooltips
+      }
+      return 'scanReviewPane';
+    }
+
+    // A find's own layers: a building's outline by its shape id, a tree (or a
+    // building with no outline) by its kind and place, as loadStructure keeps
+    // them (05-features.js).
+    function scanFindLayers(spot) {
+      if (spot.ring) {
+        var shape = shapeLayers[spot.shape_id];
+        return shape ? [shape] : [];
+      }
+      var out = [];
+      Object.keys(structureMarkers).forEach(function(k) {
+        var g = structureMarkers[k], s = g && g._pdStruct;
+        if (s && s.structId === spot.struct_id &&
+            Math.abs(s.lat - spot.lat) < 1e-7 &&
+            Math.abs(s.lng - spot.lng) < 1e-7) out.push(g);
+      });
+      return out;
+    }
+
+    function _scanTagIcon(n, chosen) {
+      var bg = chosen ? '#ffd54f' : '#ffffff';
+      return L.divIcon({
+        className: '', iconSize: [26, 26], iconAnchor: [13, 13],
+        html: '<div style="box-sizing:border-box;width:26px;height:26px;' +
+              'border-radius:13px;border:2px solid #1b1b1b;background:' + bg +
+              ';color:#1b1b1b;font:700 12px \'Segoe UI\',Arial,sans-serif;' +
+              'line-height:22px;text-align:center;cursor:pointer;' +
+              'box-shadow:0 1px 3px rgba(0,0,0,0.6)">' + n + '</div>'
+      });
+    }
+
+    function scanReviewShow(spots) {
+      scanReviewClear();
+      spots.forEach(function(spot) {
+        var tag = L.marker([spot.lat, spot.lng], {
+          pane: _scanPane(), icon: _scanTagIcon(spot.n, false),
+          keyboard: false, title: 'Row ' + spot.n });
+        tag.on('click', function(e) {
+          L.DomEvent.stop(e);
+          if (bridge) bridge.onMapClick(spot.lat, spot.lng);
+        });
+        tag.addTo(map);
+        _scanTags[spot.n] = tag;
+      });
+    }
+
+    function scanReviewRing(spot, how) {
+      var slot = how === 'hover' ? 'hover' : 'chosen';
+      if (_scanRings[slot]) {
+        map.removeLayer(_scanRings[slot]);
+        if (slot === 'chosen' && _scanRings.chosenN !== undefined) {
+          var was = _scanTags[_scanRings.chosenN];
+          if (was) was.setIcon(_scanTagIcon(_scanRings.chosenN, false));
+        }
+        _scanRings[slot] = null;
+      }
+      if (!spot) return;
+      var style = slot === 'hover'
+        ? { color: '#fff59d', weight: 3, dashArray: '6 5', fill: false }
+        : { color: '#ffd54f', weight: 5, fill: false };
+      style.pane = _scanPane();
+      style.interactive = false;
+      var layer = spot.ring ? L.polygon(spot.ring, style)
+        : L.circle([spot.lat, spot.lng], L.extend({ radius: spot.radius },
+                                                  style));
+      layer.addTo(map);
+      _scanRings[slot] = layer;
+      if (slot === 'chosen') {
+        _scanRings.chosenN = spot.n;
+        var tag = _scanTags[spot.n];
+        if (tag) tag.setIcon(_scanTagIcon(spot.n, true));
+      }
+    }
+
+    function scanReviewHide(spot, hidden) {
+      var tag = _scanTags[spot.n];
+      if (tag) tag.setOpacity(hidden ? 0.5 : 1);
+      if (hidden) {
+        if (_scanHidden[spot.n]) return;
+        var gone = scanFindLayers(spot).filter(function(g) {
+          return map.hasLayer(g);
+        });
+        gone.forEach(function(g) { map.removeLayer(g); });
+        _scanHidden[spot.n] = gone;
+      } else {
+        (_scanHidden[spot.n] || []).forEach(function(g) { g.addTo(map); });
+        delete _scanHidden[spot.n];
+      }
+    }
+
+    function scanReviewClear() {
+      Object.keys(_scanHidden).forEach(function(n) {
+        _scanHidden[n].forEach(function(g) { g.addTo(map); });
+      });
+      _scanHidden = {};
+      Object.keys(_scanTags).forEach(function(n) {
+        map.removeLayer(_scanTags[n]);
+      });
+      _scanTags = {};
+      scanReviewRing(null, 'chosen');
+      scanReviewRing(null, 'hover');
+      delete _scanRings.chosenN;
+    }
