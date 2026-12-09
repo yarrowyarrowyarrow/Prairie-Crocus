@@ -35,6 +35,7 @@ try:
 except Exception:  # pragma: no cover
     pass
 
+from tests._support import qapp  # noqa: E402
 from src import glossary  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -173,11 +174,10 @@ class TestTheTooltipsReallyLand(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
         # A name, not []: the first QApplication built in a process wins for the
         # whole run, and an empty argv aborts the next QWebEngineView anywhere
         # in the suite (see CLAUDE.md and the architecture guard).
-        cls._app = QApplication.instance() or QApplication(["test_glossary"])
+        cls._app = qapp()
         from src.site_panel import SitePanel
         cls._panel = SitePanel()
 

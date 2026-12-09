@@ -27,19 +27,15 @@ import json
 import math
 import os
 import sys
-import tempfile
 import unittest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, "scripts", "blender"))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_birds_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod  # noqa: E402
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from assetlib import bird_builds as BB  # noqa: E402  (bpy-free)
 from src import bird_body_plan as BP  # noqa: E402

@@ -39,9 +39,6 @@ try:
 except Exception:  # pragma: no cover
     pass
 
-from src.design_critic import critique_lines  # noqa: E402
-
-
 def _habitat(**food_web):
     fw = {"caterpillars": False, "n_caterpillars": 0,
           "caterpillars_evidence": "none",
@@ -93,40 +90,6 @@ class TestCompleteMeansDocumented(unittest.TestCase):
         self.assertIsNotNone(block)
         self.assertNotIn("birds that eat them", block.group(1),
                          "the unverified state reuses the completed wording")
-
-
-class TestCoverageIsReported(unittest.TestCase):
-    """Absence of data must never read as absence of relationships."""
-
-    def test_nothing_recorded_says_so_plainly(self):
-        lines = critique_lines(_habitat(species_scored=16,
-                                        species_with_records=0))
-        self.assertTrue(lines, "no coverage line at all")
-        first = lines[0].lower()
-        self.assertIn("gap in the catalogue", first)
-        self.assertIn("16", lines[0])
-
-    def test_partial_coverage_says_how_partial(self):
-        lines = critique_lines(_habitat(species_scored=16,
-                                        species_with_records=1))
-        self.assertIn("1 of these 16", lines[0])
-        self.assertIn("not recorded as supporting", lines[0].lower())
-
-    def test_full_coverage_says_nothing(self):
-        """A design whose species are all recorded should not be told about
-        coverage — the line exists to explain a gap, not to natter."""
-        lines = critique_lines(_habitat(species_scored=5,
-                                        species_with_records=5))
-        for ln in lines:
-            self.assertNotIn("not recorded yet", ln.lower())
-
-    def test_the_coverage_line_comes_first(self):
-        """It reframes everything under it: a design of unrecorded species
-        should not read as a design that supports nothing."""
-        habitat = _habitat(species_scored=16, species_with_records=0)
-        habitat["components"] = {"keystone": {"score": 0}}
-        lines = critique_lines(habitat)
-        self.assertIn("catalogue", lines[0].lower())
 
 
 class TestAgainstTheRealCatalogue(unittest.TestCase):

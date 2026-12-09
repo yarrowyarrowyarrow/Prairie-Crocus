@@ -14,7 +14,7 @@ place first.
 
 For each it asks iNaturalist for the species, reads its own photo set first
 (``fetch_inaturalist_images``, whose licence rules this uses unchanged: CC0,
-CC BY and CC BY-SA, **a bee CC0 or CC BY only**), and when none of those may
+CC BY and CC BY-SA, bees too since V3.79), and when none of those may
 ship, the most-liked research-grade observations whose photo may. V3.34 found
 that the species' own set is where the old fetch fell short, not the licences:
 observations are where the open photographs are.

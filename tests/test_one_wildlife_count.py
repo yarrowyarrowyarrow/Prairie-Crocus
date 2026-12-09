@@ -13,20 +13,18 @@ count food edges and say "recorded as food for".
 import os
 import re
 import sys
-import tempfile
 import unittest
 import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_one_count_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db("one_count.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "one_count.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -54,7 +52,7 @@ class ThreePagesOneNumber(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-one-count"])
+        cls._app = qapp()
         _plants_mod.init_db()
         from src.onboarding import resolve_example_planting
         placements, missing = resolve_example_planting()
@@ -73,23 +71,88 @@ class ThreePagesOneNumber(unittest.TestCase):
         from src.food_page import FoodPage
         from src.what_it_feeds import food_counts, food_words
 
-        food = FoodPage()
-        self.addCleanup(food.close)
-        food.set_placed_plants(self.placed)
-        food.refresh()
-        on_food = self._number(food._summary_line.text())
+        for lat, lng in ((None, None), EDMONTON, CALGARY):
+            food = FoodPage()
+            self.addCleanup(food.close)
+            food.set_placed_plants(self.placed)
+            food.set_site(lat, lng)
+            food.refresh()
+            on_food = self._number(food._summary_line.text())
 
-        on_overview = self._number(food_words(food_counts(
-            {p["plant_id"] for p in self.placed})))
+            on_overview = self._number(food_words(food_counts(
+                {p["plant_id"] for p in self.placed}, lat=lat, lng=lng)))
 
-        habitat = AnalysisPanel()
-        self.addCleanup(habitat.close)
-        habitat.set_placed_plants(self.placed)
-        habitat._calc_habitat_score()
-        on_habitat = self._number(habitat._habitat_breakdown.text())
+            habitat = AnalysisPanel()
+            self.addCleanup(habitat.close)
+            habitat.set_placed_plants(self.placed)
+            habitat.set_site_location(lat, lng)
+            habitat._calc_habitat_score()
+            on_habitat = self._number(habitat._habitat_breakdown.text())
 
-        self.assertEqual((on_overview, on_habitat), (on_food, on_food))
-        self.assertGreater(on_food, 0)
+            self.assertEqual((on_overview, on_habitat), (on_food, on_food),
+                             (lat, lng))
+            self.assertGreater(on_food, 0)
+
+
+EDMONTON = (53.5461, -113.4938)
+CALGARY = (51.05, -114.07)          # outside every region pack
+
+
+class ByTheYard(unittest.TestCase):
+    """F190, V3.79 (the owner's answer to V3.77's decisions): the count takes
+    only animals recorded near the yard, or too thinly recorded to tell."""
+
+    @classmethod
+    def setUpClass(cls):
+        _plants_mod.init_db()
+        conn = _plants_mod.get_connection()
+        cls.bearberry = conn.execute(
+            "SELECT id FROM plants WHERE common_name LIKE 'Bearberry%'"
+        ).fetchone()[0]
+        conn.close()
+
+    def test_an_animal_never_recorded_near_edmonton_is_not_counted(self):
+        from src import fauna_fit
+        from src import what_it_feeds as feeds
+        here = feeds.food_counts([self.bearberry], lat=EDMONTON[0],
+                                 lng=EDMONTON[1])
+        away = feeds.food_counts([self.bearberry], lat=CALGARY[0],
+                                 lng=CALGARY[1])
+        self.assertLess(sum(here.values()), sum(away.values()))
+        records = fauna_fit.for_point(*EDMONTON)
+        out = [a["name"] for a in feeds.animals_fed([self.bearberry])
+               if a["food"] and not feeds.counted(records, a)]
+        self.assertIn("Willow Ptarmigan", out)
+        for a in feeds.animals_fed([self.bearberry]):
+            if a["food"] and feeds.counted(records, a):
+                self.assertIn(records.band(a["scientific_name"]),
+                              fauna_fit.DRAWN, a["name"])
+
+    def test_outside_every_pack_every_animal_counts(self):
+        from src import what_it_feeds as feeds
+        everything = {}
+        for a in feeds.animals_fed([self.bearberry]):
+            if a["food"]:
+                everything[a["taxon"]] = everything.get(a["taxon"], 0) + 1
+        self.assertEqual(feeds.food_counts([self.bearberry], lat=CALGARY[0],
+                                           lng=CALGARY[1]), everything)
+
+    def test_the_overview_says_what_it_counts(self):
+        from src import fauna_fit
+        from src.yard_overview_items import CAVEAT, caveat
+        self.assertIn("near Edmonton", caveat(fauna_fit.for_point(*EDMONTON)))
+        self.assertEqual(caveat(None), CAVEAT)
+
+    def test_the_plant_page_counts_the_same_way(self):
+        from src import plant_priority
+        from src.db.plants import get_plant
+        row = get_plant(self.bearberry)
+        near = plant_priority.assess(row, plant_priority.records_near(
+            "edmonton"), place="edmonton")
+        every = plant_priority.assess(row, place="edmonton")
+        n = lambda a: sum(int(w) for r in a.reasons  # noqa: E731
+                          for w in re.findall(r"for (\d+) kinds", r))
+        self.assertLessEqual(n(near), n(every))
 
 
 class NoPageSaysSupported(unittest.TestCase):

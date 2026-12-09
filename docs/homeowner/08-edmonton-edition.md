@@ -16,7 +16,7 @@ The owner asked *"what it would mean for this app to be local to just Edmonton
 [which could be used as a template to build out the Calgary or Regina apps]"*.
 
 Sources: the code at V3.17, the shipped data, the first-pass review
-([`../SALE_READINESS_REVIEW.md`](../SALE_READINESS_REVIEW.md) §7 and R4, R14,
+([`../SALE_READINESS_REVIEW.md`](../archive/SALE_READINESS_REVIEW.md) §7 and R4, R14,
 R30, R32), and offline derivations run against the repository's own occurrence
 cache. **Nothing here reopens** the decisions in V2.79's *Handing this over*
 or the V3.12 rules for the Edmonton list (the VASCAN gate, specimens only,

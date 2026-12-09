@@ -182,6 +182,8 @@ class Scene3DWindow(QWidget):
         self._detail.setCurrentIndex(
             max(0, min(2, int(QSettings().value(_DETAIL_KEY, 1)))))
         self._detail.currentIndexChanged.connect(self._on_detail)
+        from src.graphics_flow import follow_detail      # V3.84, F267
+        follow_detail(self.viewer, self._detail)
 
         # A render you can put in a proposal (F69). The docent's beats have
         # carried a camera, a year and a season since V2.13 and nothing read
@@ -903,6 +905,8 @@ def open_3d_view(main, view: str = "") -> Scene3DWindow:
     if win is None:
         win = Scene3DWindow(main)
         main._scene3d_window = win
+        from src import follow_design        # the map's shade year (V3.81)
+        follow_design.watch_3d_year(main, win)
     win.show()
     win.raise_()
     win.activateWindow()

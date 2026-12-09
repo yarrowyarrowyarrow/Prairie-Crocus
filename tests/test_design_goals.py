@@ -27,7 +27,9 @@ class TestDesignGoals(unittest.TestCase):
 
     def test_filters_merge_for_backed_goals(self):
         merged = dg.filters_for_goals(["food_producing", "native_only"])
-        self.assertEqual(merged, {"edible_only": True, "native_only": True})
+        # V3.85 (F285): fruit or nuts, as Plan My Yard's box says; it had
+        # read any part recorded as edible (leaves, roots, resin).
+        self.assertEqual(merged, {"fruit_to_pick": True, "native_only": True})
 
     def test_filters_skip_unknown_and_unbacked(self):
         # flowers_all_season is hint-only (no filters); the bogus key is ignored.
@@ -46,14 +48,6 @@ class TestDesignGoals(unittest.TestCase):
 
     def test_filters_none_is_empty(self):
         self.assertEqual(dg.filters_for_goals(None), {})
-
-    def test_hints_present_for_backed_and_unbacked(self):
-        hints = dg.hints_for_goals(["native_only", "pet_friendly"])
-        self.assertEqual(len(hints), 2)
-        self.assertTrue(any("toxic" in h.lower() for h in hints))
-
-    def test_hints_deduplicated(self):
-        self.assertEqual(len(dg.hints_for_goals(["pet_friendly", "pet_friendly"])), 1)
 
     def test_community_hints(self):
         self.assertIn("Berry", dg.community_name_hints(["food_producing"]))

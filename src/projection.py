@@ -1,7 +1,7 @@
 """
 projection.py — Lat/lng ↔ local-metre projection (single source of truth).
 
-Site & Pattern's distance and area maths uses an equirectangular
+Prairie Crocus's distance and area maths uses an equirectangular
 ("cosLat") approximation: one degree of latitude is ~111,320 m
 everywhere, and one degree of longitude is that scaled by cos(latitude).
 That's accurate to ~1% over spans under a couple of km at prairie
@@ -96,3 +96,78 @@ def to_local_xy(positions: list) -> list[tuple[float, float]]:
     if not positions:
         return []
     return Projector.for_positions(positions).project_many(positions)
+
+
+# ── Transverse Mercator (V3.95, F306) ────────────────────────────────────────
+# A city's survey comes in its own grid (Alberta's 3TM for Edmonton's LiDAR),
+# and a yard's half-metre cells cannot take the cosLat ~1%. Krüger's series to
+# the fourth order of n (the form in Karney 2011), good to a millimetre within
+# a few degrees of the central meridian. The parameters come from the region
+# pack, never from code. ``tests/test_projection_tm.py`` holds it to EPSG's
+# worked example (Guidance Note 7-2, British National Grid).
+
+#: GRS 1980, the ellipsoid of NAD83: ``(a, f)``.
+GRS80 = (6378137.0, 1 / 298.257222101)
+
+
+def _tm_series(ellipsoid):
+    a, f = ellipsoid
+    n = f / (2 - f)
+    n2, n3, n4 = n * n, n ** 3, n ** 4
+    big_a = a / (1 + n) * (1 + n2 / 4 + n4 / 64)
+    alpha = (n / 2 - 2 * n2 / 3 + 5 * n3 / 16 + 41 * n4 / 180,
+             13 * n2 / 48 - 3 * n3 / 5 + 557 * n4 / 1440,
+             61 * n3 / 240 - 103 * n4 / 140,
+             49561 * n4 / 161280)
+    beta = (n / 2 - 2 * n2 / 3 + 37 * n3 / 96 - n4 / 360,
+            n2 / 48 + n3 / 15 - 437 * n4 / 1440,
+            17 * n3 / 480 - 37 * n4 / 840,
+            4397 * n4 / 161280)
+    delta = (2 * n - 2 * n2 / 3 - 2 * n3 + 116 * n4 / 45,
+             7 * n2 / 3 - 8 * n3 / 5 - 227 * n4 / 45,
+             56 * n3 / 15 - 136 * n4 / 35,
+             4279 * n4 / 630)
+    return n, big_a, alpha, beta, delta
+
+
+def _tm_xi_eta(lat, dlng, n, alpha):
+    phi, lam = math.radians(lat), math.radians(dlng)
+    c = 2 * math.sqrt(n) / (1 + n)
+    t = math.sinh(math.atanh(math.sin(phi)) - c * math.atanh(c * math.sin(phi)))
+    xi0 = math.atan2(t, math.cos(lam))
+    eta0 = math.atanh(math.sin(lam) / math.sqrt(1 + t * t))
+    xi = xi0 + sum(al * math.sin(2 * j * xi0) * math.cosh(2 * j * eta0)
+                   for j, al in enumerate(alpha, 1))
+    eta = eta0 + sum(al * math.cos(2 * j * xi0) * math.sinh(2 * j * eta0)
+                     for j, al in enumerate(alpha, 1))
+    return xi, eta
+
+
+def tm_forward(lat: float, lng: float, *, lon0: float, k0: float = 1.0,
+               fe: float = 0.0, fn: float = 0.0, lat0: float = 0.0,
+               ellipsoid=GRS80) -> tuple[float, float]:
+    """``(easting, northing)`` in metres of a point on a transverse Mercator
+    grid with central meridian ``lon0`` and origin latitude ``lat0``."""
+    n, big_a, alpha, _b, _d = _tm_series(ellipsoid)
+    xi, eta = _tm_xi_eta(lat, lng - lon0, n, alpha)
+    xi_origin, _ = _tm_xi_eta(lat0, 0.0, n, alpha)
+    return fe + k0 * big_a * eta, fn + k0 * big_a * (xi - xi_origin)
+
+
+def tm_inverse(x: float, y: float, *, lon0: float, k0: float = 1.0,
+               fe: float = 0.0, fn: float = 0.0, lat0: float = 0.0,
+               ellipsoid=GRS80) -> tuple[float, float]:
+    """``(lat, lng)`` of a transverse Mercator grid point (the inverse of
+    :func:`tm_forward`)."""
+    n, big_a, alpha, beta, delta = _tm_series(ellipsoid)
+    xi_origin, _ = _tm_xi_eta(lat0, 0.0, n, alpha)
+    xi = (y - fn) / (k0 * big_a) + xi_origin
+    eta = (x - fe) / (k0 * big_a)
+    xi0 = xi - sum(b * math.sin(2 * j * xi) * math.cosh(2 * j * eta)
+                   for j, b in enumerate(beta, 1))
+    eta0 = eta - sum(b * math.cos(2 * j * xi) * math.sinh(2 * j * eta)
+                     for j, b in enumerate(beta, 1))
+    chi = math.asin(math.sin(xi0) / math.cosh(eta0))
+    phi = chi + sum(d * math.sin(2 * j * chi) for j, d in enumerate(delta, 1))
+    lam = math.atan2(math.sinh(eta0), math.cos(xi0))
+    return math.degrees(phi), lon0 + math.degrees(lam)

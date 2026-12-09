@@ -49,7 +49,7 @@ EXPECTED_SKILLS = {
 # dirs/files skills legitimately reference; ``:symbol`` suffixes are split
 # off before the existence check.
 _PATH_RE = re.compile(
-    r"`((?:src|docs|data|tests|html|scripts|examples|web3d|\.claude|\.github)"
+    r"`((?:src|docs|data|tests|html|scripts|examples|tools|\.claude|\.github)"
     r"/[^`\s]+|main\.py|CLAUDE\.md|README\.md|INSTALL\.md|pyproject\.toml|"
     r"requirements(?:-optional)?\.txt)`"
 )

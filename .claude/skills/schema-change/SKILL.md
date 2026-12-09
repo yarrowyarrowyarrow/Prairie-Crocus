@@ -3,7 +3,7 @@ name: schema-change
 description: Use when changing src/db/schema.sql, adding a table/column, bumping _SCHEMA_VERSION in src/db/plants.py, editing the reseed wipe list, writing a _migrate_to_vNN helper, or changing seeded data that must reach existing installs. Covers the migration-vs-reseed distinction, FK-off-during-reseed, the junction-backed permaculture_uses read synthesis, updating docs/DATABASE_SCHEMA.md, and the temp-DB test pattern.
 ---
 
-# Changing the SQLite schema (Site & Pattern)
+# Changing the SQLite schema (Prairie Crocus)
 
 ## Purpose / when to use
 
@@ -20,7 +20,7 @@ Use this skill when you:
 - are writing a `_migrate_to_vNN` helper or editing the reseed block.
 
 **Current facts (verify before quoting):** branch `V3.14`,
-`_SCHEMA_VERSION = 108` (in `src/db/plants.py`; V3.67 reseeds twice, for the 39 models at 4 or less read again and then three values of the six still there; V3.65 reseeds for the flower-cluster sizes of 40 wildflowers (`head_length_cm`, `head_width_cm`, read off photographs); V3.64 reseeds for the leaf colours of the 169 natives that had none; V3.63 added `plants.fruit_held_until` and reseeds for the 34 native shrubs read again (leaf colour and surface, crown outline, fruit held into winter, seven fruit colours); V3.61 brings back the Edmonton natives' photographs V3.55 folded in; V3.59 reseeds the communities as Edmonton's, laid out in drifts; V3.51 added `leaf_color` and a graminoid's blades and seed head (`blade_width_mm`, `blade_habit`, `head_length_cm`, `head_width_cm`, `head_count`, `head_color`, `head_attitude`) and reseeds for the 47 grass-like natives read; V3.50 added `crown_shape`, `crown_clear` and `limb_habit` and reseeds for the 10 native trees and 5 vines read; V3.49 added `plants.woody_stems` and reseeds for the 34 native shrubs read off their photographs; V3.48 added `plants.stem_leaf_nodes` and reseeds for the leaf and habit numbers read off the reference photographs; V3.34 folded in the owner's 343 flower colour answers, each now `photo`; V3.26 renamed the Edmonton Native Plant Group to the Edmonton Native Plant Society; V3.18 renamed Green Milkweed Oval-leaf Milkweed, the row being *Asclepias ovalifolia*; V3.14 re-ranked availability and added five "Easy" communities; V3.12 added the seven Edmonton
+`_SCHEMA_VERSION = 110` (in `src/db/plants.py`; V3.79 reseeds to remove the German Yellowjacket and its edges (F159); V3.76 reseeds for the 237 animal photographs folded in (F270); V3.67 reseeds twice, for the 39 models at 4 or less read again and then three values of the six still there; V3.65 reseeds for the flower-cluster sizes of 40 wildflowers (`head_length_cm`, `head_width_cm`, read off photographs); V3.64 reseeds for the leaf colours of the 169 natives that had none; V3.63 added `plants.fruit_held_until` and reseeds for the 34 native shrubs read again (leaf colour and surface, crown outline, fruit held into winter, seven fruit colours); V3.61 brings back the Edmonton natives' photographs V3.55 folded in; V3.59 reseeds the communities as Edmonton's, laid out in drifts; V3.51 added `leaf_color` and a graminoid's blades and seed head (`blade_width_mm`, `blade_habit`, `head_length_cm`, `head_width_cm`, `head_count`, `head_color`, `head_attitude`) and reseeds for the 47 grass-like natives read; V3.50 added `crown_shape`, `crown_clear` and `limb_habit` and reseeds for the 10 native trees and 5 vines read; V3.49 added `plants.woody_stems` and reseeds for the 34 native shrubs read off their photographs; V3.48 added `plants.stem_leaf_nodes` and reseeds for the leaf and habit numbers read off the reference photographs; V3.34 folded in the owner's 343 flower colour answers, each now `photo`; V3.26 renamed the Edmonton Native Plant Group to the Edmonton Native Plant Society; V3.18 renamed Green Milkweed Oval-leaf Milkweed, the row being *Asclepias ovalifolia*; V3.14 re-ranked availability and added five "Easy" communities; V3.12 added the seven Edmonton
 communities and corrected five notes that contradicted VASCAN, F221/F222, with
 no DDL).
 
@@ -151,9 +151,8 @@ your change needs — mixing them up loses user data or fails to ship your chang
    COLUMN` (each wrapped in `try/except sqlite3.OperationalError` so a
    fresh install where `schema.sql` already created the column is a no-op).
    They **keep every existing row.** Use for new columns and for any table that
-   holds *user-created* data (e.g. `polyculture_members` — the layer/functions
-   backfill is a migration, deliberately outside the reseed path so user
-   communities survive).
+   holds *user-created* data (communities, photos, discovered species), which
+   the reseed must never wipe.
 
 2. **The reseed block** — *destructive wipe + repopulate from shipped JSON.*
    Triggered when `count < 100 OR current_version < _SCHEMA_VERSION`. It
@@ -164,8 +163,15 @@ your change needs — mixing them up loses user data or fails to ship your chang
 
 A single change often needs both: a `_migrate_to_vNN` to add the column to old
 DBs, **and** the `_SCHEMA_VERSION` bump so the reseed fills that column from the
-JSON. `_migrate_to_v24` / `_migrate_to_v31` / `_migrate_to_v35` /
-`_migrate_to_v42` in `plants.py` are the canonical examples.
+JSON. `_migrate_to_v79` / `_migrate_to_v98` / `_migrate_to_v100` in `plants.py`
+are the canonical examples.
+
+**The chain starts at v46 (V3.94).** A database older than that is set aside as
+`permadesign.db.before-v46` and rebuilt, and the communities and plant mixes a
+person made in it are copied across by plant name (`src/db/migration_floor.py`);
+the twelve migrations up to v46 were deleted. Raising the floor later is the same
+move: check which user tables existed below the new floor, and copy them in
+`migration_floor._copy`.
 
 ## When a bump is needed vs not
 
@@ -193,7 +199,7 @@ existing installs.
    existing columns do.
 
 2. **Write a migration helper if you added a column/table to an existing
-   table.** Follow `_migrate_to_v31`:
+   table.** Follow `_migrate_to_v98`:
    ```python
    def _migrate_to_v47(conn):
        for col_name, col_def in (("my_col", "TEXT DEFAULT ''"),):
@@ -250,7 +256,7 @@ existing installs.
 |---|---|
 | `src/db/plants.py` | `init_db`, `_SCHEMA_VERSION`, all `_migrate_to_vNN`, the reseed wipe list, the `_seed_*` helpers, `get_connection` (FK pragma), read-side `_attach_permaculture_uses`. |
 | `src/db/schema.sql` | Authoritative DDL, applied every `init_db`. Must stay idempotent. |
-| `src/db/seed_data.py` | `SEED_COMPANIONS`, `load_plants_from_master`, `reseed()`. |
+| `src/db/seed_data.py` | `SEED_COMPANIONS`, `reseed()`. |
 | `src/db/polycultures.py` | `EXAMPLE_POLYCULTURES`, `seed_example_polycultures` (seeded after plants). |
 | `src/db/fauna.py` | Read-side query API for `fauna` / `bee_attributes` / `lepidoptera_attributes`. |
 | `src/db/nurseries.py` | Read-side query API for the `nurseries` table (schema v44). |
@@ -274,8 +280,8 @@ existing installs.
 - **`permaculture_uses` is a junction, synthesized on read (schema v37+).** The
   denormalized `plants.permaculture_uses` column was **dropped**. Do not add it
   back or `SELECT` it. The comma-string still visible to read-side consumers is
-  built in `_attach_permaculture_uses` (called from `get_plant`,
-  `get_all_plants`, `search_plants`, `get_companions`) from the `plant_uses`
+  built in `_attach_permaculture_uses` (called from `get_all_plants`, which
+  `get_plant` reads through its cache, and `search_plants`) from the `plant_uses`
   junction. Tag filters in `search_plants` (`keystone_only`, `host_plant_only`,
   …) go through an `EXISTS`-on-`plant_uses` subquery, not a string LIKE. The
   JSON seed field `permaculture_uses` stays — it feeds both the junction
@@ -288,8 +294,8 @@ existing installs.
   the next `init_db`. Keep that in mind when writing tests that insert a handful
   of dummy rows into a fresh DB.
 
-- **`ecoregion` was `ab_ecoregion` before v42.** `_migrate_to_v42` renames the
-  column (province-neutral) and `_row_to_dict` re-exposes `ab_ecoregion` as a
+- **`ecoregion` was `ab_ecoregion` before v42.** The column was renamed
+  (province-neutral) and `_row_to_dict` re-exposes `ab_ecoregion` as a
   synthesized alias for the frozen MCP/`permadesign_api` contract. If you touch
   ecoregion, keep both the column (`ecoregion`) and the alias working; the seed
   loader accepts either JSON key.
@@ -297,9 +303,8 @@ existing installs.
 - **Migrations must be idempotent and order-independent going forward.** They
   run in ascending `if current_version < NN` order every launch until the stored
   version catches up. Never assume a prior migration's *data* state — only its
-  *shape*. The `_migrate_to_v42` column-resolution branch (handling both the
-  "only `ab_ecoregion` exists" upgrade path and the "both exist" fresh-install
-  path) is the reference for writing a robust one.
+  *shape*. Every one also runs on a fresh install (stored version 0), against
+  tables `schema.sql` has already built whole, so each must be a no-op there.
 
 - **Don't renumber or reuse a version.** `_SCHEMA_VERSION` only ever increases.
   A user's stored version gates which migrations run; reusing a number strands
@@ -315,26 +320,25 @@ existing installs.
 
 ## Writing the temp-DB test
 
-Every DB test redirects the DB to a `tempfile.mkdtemp` dir **before importing
-anything that opens it**, so the real user DB at
-`~/.local/share/Site & Pattern/` is never touched. The exact pattern (from
-`tests/test_uses_junction.py`):
+Every DB test points the DB at a temp folder **before importing anything
+that opens it**, so the real user DB at `~/.local/share/Site & Pattern/` is
+never touched. `tests._support.temp_db()` does it (V3.93) and copies in a
+catalogue this run seeded, from this run's `schema.sql` and data, so a schema
+change is in it:
 
 ```python
-import os, sys, tempfile, unittest
+import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_mychange_test_")
-import src.db.plants as _plants_mod          # import the MODULE first
-_plants_mod._DATA_DIR = _TMP_DIR             # then monkeypatch the paths
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
+from tests._support import temp_db                 # noqa: E402
+_TMP_DIR = temp_db()                               # before the API is imported
 
 from src.db.plants import init_db, get_connection  # now safe to import the API
 
 class TestMyChange(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        init_db()                            # builds schema + seeds into the temp DB
+        init_db()                            # finds the seeded copy current
 
     def test_new_column_present(self):
         conn = get_connection()

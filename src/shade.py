@@ -51,7 +51,10 @@ import math
 from datetime import datetime, timedelta
 from typing import Optional
 
+from src.log import get_logger
 from src.projection import M_PER_DEG_LAT
+
+_log = get_logger(__name__)
 
 try:
     from src import shadow_geometry
@@ -67,6 +70,11 @@ _SAMPLE_HOURS_LOCAL = [9, 12, 15]          # mid-morning, noon, mid-afternoon
 _MIN_SUN_ALT = 5.0                          # below this the sun casts no useful
                                             # shadow (and 1/tan blows up)
 _MAX_SHADOW_M = 60.0                        # clamp absurd low-sun shadows
+#: The map's shade at one moment draws a sun this low (V3.97): opened in
+#: December it starts on 21 December at 15:00, with the sun 3.6° up in
+#: Edmonton, and drew nothing at all while the 3D drew the long shadows.
+#: Every average over the year keeps ``_MIN_SUN_ALT``.
+INSTANT_MIN_SUN_ALT = 0.5
 
 # Leaf-off phenology (V2.13). A deciduous crown is bare in Alberta from
 # roughly October through April (flush ~mid-May, drop ~late September), and a
@@ -104,23 +112,98 @@ def _caster(lat: float, lng: float, height_m: float, radius_m: float,
     return c
 
 
-def casters_from_project(project_dict: dict) -> list[dict]:
+def _line_casters(feature: dict) -> list[dict]:
+    """A wall's or a board fence's shade, the owner's Q3 (V3.74), and an
+    existing hedge's (V3.75): each segment a strip extruded to its height, as
+    a building's footprint is (``yard_kinds.SHADE_STRIP_M`` wide, a hedge at
+    its own width). A deciduous hedge carries its foliage, so it takes the
+    leaf-off break a deciduous crown does. Any other line casts nothing."""
+    from src import yard_kinds
+    height = yard_kinds.shade_height(feature)
+    if height <= 0:
+        return []
+    out = []
+    pts = (feature.get("geometry") or {}).get("coordinates") or []
+    foliage = yard_kinds.hedge_foliage(feature)
+    width = yard_kinds.SHADE_STRIP_M
+    if foliage:
+        props = feature.get("properties") or {}
+        width = float(props.get("width_m") or width)
+    for ring in yard_kinds.line_strips(pts, width):
+        body = ring[:-1]
+        lng = sum(p[0] for p in body) / len(body)
+        lat = sum(p[1] for p in body) / len(body)
+        # A hedge is extruded as a building is (every reader asks only
+        # whether a caster is a tree); its own kind lets its leaves drop.
+        c = _caster(lat, lng, height, width / 2, footprint=ring,
+                    kind="hedge" if foliage else "building",
+                    foliage=foliage or None)
+        # What it is, for the 3D timeline's notes ("the fence", "the
+        # cotoneaster hedge"), which would otherwise call it a building.
+        c["what"] = _line_words(feature)
+        out.append(c)
+    return out
+
+
+def _line_words(feature: dict) -> str:
+    from src import yard_kinds
+    what = yard_kinds.hedge_kind(feature)
+    if what and what != "other":
+        words = dict(yard_kinds.HEDGE_KINDS)[what].lower()
+        return f"{words} hedge"
+    return (yard_kinds.kind_of(feature).words or "").lower()
+
+
+#: The design's trees and shrubs cast shade from this height (V3.81, F293;
+#: 2 m until then, any plant): a shrub a metre tall shades the ground beside it
+#: as the 3D shows. Herbaceous plants never cast: they die back each autumn,
+#: and what they do to each other is crowding, which the timeline says.
+WOODY_CASTS_FROM_M = 1.0
+WOODY_TYPES = ("tree", "shrub")
+#: A placed object casts from this height at the height the 3D draws it
+#: (``scene_structures.drawn_height``): a snag, a bee hotel, a rain barrel, a
+#: compost bin, a brush pile. A fire pit or a bee log (0.45 m) throws a shadow
+#: that falls mostly inside its own kept-out ground. Objects on a wall (a door,
+#: a downspout, a spigot) are the building's.
+OBJECT_CASTS_FROM_M = 1.0
+
+
+def casters_from_project(project_dict: dict, *,
+                         plants_year: Optional[int] = None,
+                         get_plant=None) -> list[dict]:
     """Collect shade casters from a project FeatureCollection: marked existing
-    trees/buildings plus already-placed plants/structures with a known height.
-    Plant heights come from the catalogue (mature_height_meters / canopy)."""
+    trees/buildings, placed objects at the height the 3D draws them, and the
+    design's trees and shrubs from 1 m.
+
+    ``plants_year`` (V3.81, F293, the owner's D6) sizes the design's plants as
+    the 3D does at that year (``scene3d.plant_3d_state``: 0 is fully grown,
+    5 the fifth summer); ``None`` keeps them at their grown size from the
+    catalogue, which Plan My Yard reads (it plans for the long run).
+    ``get_plant`` is injectable for tests (defaults to the DB)."""
     casters: list[dict] = []
     feats = (project_dict or {}).get("features") or []
 
     # Lazy plant lookup so this module stays import-light / DB-optional.
-    def _plant_dims(pid):
+    def _plant_dims(pid, lat, lng, planted_year):
         try:
-            from src.db.plants import get_plant
-            row = get_plant(pid) or {}
-            h = row.get("mature_height_meters") or row.get("mature_height_m")
-            cw = row.get("mature_canopy_m") or row.get("spacing_meters")
+            if get_plant is None:
+                from src.db.plants import get_plant as _gp
+            else:
+                _gp = get_plant
+            row = _gp(pid) or {}
+            if (row.get("plant_type") or "").lower() not in WOODY_TYPES:
+                return (0.0, 0.5, None)
             fol = (row.get("deciduous_evergreen") or "").strip().lower()
             if fol not in ("deciduous", "evergreen"):
-                fol = None                    # herbaceous/unknown → legacy opaque
+                fol = None                    # unknown → legacy opaque
+            if plants_year is not None:
+                from src.scene3d import plant_3d_state
+                st = plant_3d_state(row, lat, lng, int(plants_year),
+                                    planted_year=planted_year)
+                return (float(st.get("height_m") or 0.0),
+                        max(0.25, float(st.get("canopy_m") or 0.5) / 2), fol)
+            h = row.get("mature_height_meters") or row.get("mature_height_m")
+            cw = row.get("mature_canopy_m") or row.get("spacing_meters")
             return (float(h) if h else 0.0, float(cw) / 2 if cw else 0.5, fol)
         except Exception:  # noqa: BLE001
             return (0.0, 0.5, None)
@@ -131,6 +214,9 @@ def casters_from_project(project_dict: dict) -> list[dict]:
         geom = f.get("geometry", {}) or {}
         coords = geom.get("coordinates")
         if not coords or (et != "plant" and props.get(SHADE_OFF)):
+            continue
+        if et == "hedgerow":
+            casters.extend(_line_casters(f))
             continue
         # Point geometry → (lng, lat); polygon → centroid proxy + keep the ring
         # so the shapely path can cast the true footprint.
@@ -178,23 +264,58 @@ def casters_from_project(project_dict: dict) -> list[dict]:
                                        foliage=foliage))
         elif et == "plant":
             pid = props.get("plant_id")
-            h, r, fol = _plant_dims(pid)
-            if h >= 2.0:                      # only trees/large shrubs matter
+            h, r, fol = _plant_dims(pid, lat, lng, props.get("planted_year"))
+            if h >= WOODY_CASTS_FROM_M:
                 casters.append(_caster(lat, lng, h, r, kind="tree",
                                        foliage=fol))
+        elif et == "structure":
+            c = _object_caster(f, lat, lng)
+            if c is not None:
+                casters.append(c)
     return casters
+
+
+def _object_caster(feature: dict, lat: float, lng: float) -> Optional[dict]:
+    """A placed object's caster (V3.81, F293): its outline as the map draws
+    it, at the height the 3D draws it, or ``None`` below
+    :data:`OBJECT_CASTS_FROM_M`, on a wall, or with no model."""
+    from src import scene_structures, yard_kinds
+    props = feature.get("properties") or {}
+    sd = props.get("struct_def") or {}
+    if sd.get("on_wall") or props.get("on_wall"):
+        return None
+    h = scene_structures.drawn_height(props)
+    if h < OBJECT_CASTS_FROM_M:
+        return None
+    ring = yard_kinds.footprint_ring(feature)
+    fp = scene_structures.footprint(props)
+    radius = max(fp["size_m"], fp["width_m"]) / 2.0
+    return _caster(lat, lng, h, radius, footprint=ring, kind="building")
+
+
+def plants_year_words(year: Optional[int], from_3d: bool = False) -> str:
+    """Which year the design's own plants are counted at, in words (V3.81,
+    F293): what Sun & Shade's first line says."""
+    if year is None or int(year) <= 0:
+        when = "fully grown"
+    else:
+        from src.scene3d_stops import when_words
+        when = f"as they will be in the {when_words(int(year)).lower()}"
+    where = " (the 3D window's year)" if from_3d else ""
+    return f"your trees and shrubs {when}{where}"
 
 
 def _split_casters_by_leaf(casters, month):
     """Partition casters into (full-shade, leaf-off-reduced) for a sample
     month. Outside the leaf-off window — or with no month — everything is
-    full; inside it, declared-deciduous tree crowns move to the reduced list.
-    Untagged trees always stay full (unknown ≠ transparent)."""
+    full; inside it, declared-deciduous tree crowns and hedges (V3.75) move to
+    the reduced list. Untagged trees always stay full (unknown ≠ transparent),
+    and a building never does, whatever it carries."""
     if month is None or month not in _LEAF_OFF_MONTHS:
         return list(casters or []), []
     full, reduced = [], []
     for c in casters or []:
-        if c.get("kind") == "tree" and c.get("foliage") == "deciduous":
+        if c.get("kind") in ("tree", "hedge") and c.get("foliage") == "deciduous":
             reduced.append(c)
         else:
             full.append(c)
@@ -480,13 +601,16 @@ def shade_grid_at(casters: list[dict], elev: dict, when: datetime,
 def shade_grid_for_design(project_dict: dict, elev: dict,
                           extra_casters: Optional[list] = None,
                           when: Optional[datetime] = None,
-                          terrain: bool = True
+                          terrain: bool = True,
+                          plants_year: Optional[int] = None
                           ) -> list[list[float]]:
     """Convenience wrapper: gather casters from the project (existing + placed)
     plus any ``extra_casters`` and compute the shade grid over ``elev``. With
     ``when`` set, returns the single-instant grid; otherwise the season-average.
-    ``terrain`` toggles the DEM self-shadowing pass (default on)."""
-    casters = casters_from_project(project_dict)
+    ``terrain`` toggles the DEM self-shadowing pass (default on).
+    ``plants_year`` sizes the design's plants at that year (V3.81, F293);
+    Plan My Yard leaves it out and reads them fully grown."""
+    casters = casters_from_project(project_dict, plants_year=plants_year)
     if extra_casters:
         casters = casters + list(extra_casters)
     if when is not None:
@@ -531,7 +655,8 @@ def shade_ramp_rgba(shade_grid_vals: list[list[float]]) -> tuple[bytes, int, int
 
 
 def shade_overlay_payload(project_dict: dict, boundary, site_config,
-                          when: Optional[datetime] = None) -> Optional[dict]:
+                          when: Optional[datetime] = None,
+                          plants_year: Optional[int] = None) -> Optional[dict]:
     """Qt-free orchestration for the shade map overlay (called by the GUI's
     ShadeWorker off-thread). Builds the elevation grid for the site, computes
     the shade grid (single-instant when ``when`` is given, else season-average),
@@ -543,7 +668,8 @@ def shade_overlay_payload(project_dict: dict, boundary, site_config,
         elev = zoning.site_elevation_grid(boundary, site_config)
         if not elev:
             return None
-        grid = shade_grid_for_design(project_dict, elev, when=when)
+        grid = shade_grid_for_design(project_dict, elev, when=when,
+                                     plants_year=plants_year)
         # All-zero (no casters / nothing shaded) → nothing to draw.
         if not any(v > 0 for row in grid for v in row):
             return None
@@ -581,7 +707,9 @@ def _casters_extent_bbox(casters: list) -> Optional[dict]:
 
 
 def shadow_polygons_payload(project_dict: dict, boundary, site_config,
-                            when: Optional[datetime] = None) -> Optional[dict]:
+                            when: Optional[datetime] = None,
+                            plants_year: Optional[int] = None
+                            ) -> Optional[dict]:
     """Qt-free: build true-shape shadow polygons (lat/lng) for the map's vector
     overlay — crisp, real-shape shadows at any zoom, decoupled from the coarse
     elevation grid (which can drop a small building's short noon shadow).
@@ -596,7 +724,7 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
     if not _HAVE_SHAPELY:
         return None
     try:
-        casters = casters_from_project(project_dict)
+        casters = casters_from_project(project_dict, plants_year=plants_year)
         casters = [c for c in casters if c.get("height_m", 0.0) > 0]
         if not casters:
             return None
@@ -638,6 +766,7 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
         clng = (bbox["east"] + bbox["west"]) / 2.0
 
         moments: list = []
+        floor = _MIN_SUN_ALT if when is None else INSTANT_MIN_SUN_ALT
         if when is not None:
             moments.append(when)
         else:
@@ -650,16 +779,16 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
             # sun_position expects UTC and re-derives local solar time from lng.
             dt_utc = local_dt + timedelta(hours=-clng / 15.0)
             sun = sun_position(clat, clng, dt_utc)
-            if sun.altitude < _MIN_SUN_ALT:
+            if sun.altitude < floor:
                 continue
             if metric_buildings:
                 g = shadow_geometry.union_shadows(
-                    metric_buildings, sun.azimuth, sun.altitude)
+                    metric_buildings, sun.azimuth, sun.altitude, floor)
                 if g is not None and not g.is_empty:
                     shadows.append(g)
             for xy, rad, h in metric_trees:
                 tg = shadow_geometry.cast_tree_shadow(
-                    xy, rad, h, sun.azimuth, sun.altitude)
+                    xy, rad, h, sun.azimuth, sun.altitude, floor)
                 if tg is not None and not tg.is_empty:
                     shadows.append(tg)
         if not shadows:
@@ -675,13 +804,17 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
         all_lng = [pt[1] for poly in polygons for ring in poly for pt in ring]
         out_bbox = {"south": min(all_lat), "north": max(all_lat),
                     "west": min(all_lng), "east": max(all_lng)}
-        return {"polygons": polygons, "bbox": out_bbox}
+        out = {"polygons": polygons, "bbox": out_bbox}
+        if when is not None:       # the status line says how low it is
+            out["altitude"] = round(sun.altitude, 1)
+        return out
     except Exception:  # noqa: BLE001 — overlay is best-effort
+        _log.exception("the map's shade could not be worked out")
         return None
 
 
-def classify_zone_tags(project_dict: dict, boundary, site_config
-                       ) -> Optional[list]:
+def classify_zone_tags(project_dict: dict, boundary, site_config,
+                       plants_year: Optional[int] = None) -> Optional[list]:
     """Qt-free: compute the season-average shade grid for the site and turn each
     cell into a shade-tag row for the SQLite cache (``src/db/shade_zones.py``).
 
@@ -697,7 +830,8 @@ def classify_zone_tags(project_dict: dict, boundary, site_config
         elev = zoning.site_elevation_grid(boundary, site_config)
         if not elev:
             return None
-        grid = shade_grid_for_design(project_dict, elev)   # season average
+        grid = shade_grid_for_design(project_dict, elev,   # season average
+                                     plants_year=plants_year)
         rows = elev.get("rows", len(grid))
         cols = elev.get("cols", len(grid[0]) if grid else 0)
         out: list = []
@@ -740,17 +874,19 @@ if _HAVE_QT:
         finished = pyqtSignal()
 
         def __init__(self, project_dict, boundary, site_config, when=None,
-                     parent=None):
+                     parent=None, plants_year=None):
             super().__init__(parent)
             self._project = project_dict
             self._boundary = boundary
             self._site_config = site_config
             self._when = when
+            self._plants_year = plants_year
 
         def run(self):
             try:
                 payload = shade_overlay_payload(
-                    self._project, self._boundary, self._site_config, self._when)
+                    self._project, self._boundary, self._site_config, self._when,
+                    plants_year=self._plants_year)
             except Exception:  # noqa: BLE001 — never crash the worker thread
                 payload = None
             self.ready.emit(payload)
@@ -765,17 +901,24 @@ if _HAVE_QT:
         finished = pyqtSignal()
 
         def __init__(self, project_dict, boundary, site_config, when=None,
-                     parent=None):
+                     parent=None, plants_year=None):
             super().__init__(parent)
             self._project = project_dict
             self._boundary = boundary
             self._site_config = site_config
             self._when = when
+            self._plants_year = plants_year
 
         def run(self):
             try:
                 payload = shadow_polygons_payload(
-                    self._project, self._boundary, self._site_config, self._when)
+                    self._project, self._boundary, self._site_config, self._when,
+                    plants_year=self._plants_year)
+                if payload is None:          # why, for the status line (V3.97)
+                    from src import shade_words
+                    payload = {"polygons": [], "words": shade_words.nothing(
+                        self._project, self._when,
+                        plants_year=self._plants_year)}
             except Exception:  # noqa: BLE001 — never crash the worker thread
                 payload = None
             self.ready.emit(payload)
@@ -795,16 +938,19 @@ if _HAVE_QT:
         ready = pyqtSignal(object)   # list[row] dicts, or None
         finished = pyqtSignal()
 
-        def __init__(self, project_dict, boundary, site_config, parent=None):
+        def __init__(self, project_dict, boundary, site_config, parent=None,
+                     plants_year=None):
             super().__init__(parent)
             self._project = project_dict
             self._boundary = boundary
             self._site_config = site_config
+            self._plants_year = plants_year
 
         def run(self):
             try:
                 rows = classify_zone_tags(
-                    self._project, self._boundary, self._site_config)
+                    self._project, self._boundary, self._site_config,
+                    plants_year=self._plants_year)
             except Exception:  # noqa: BLE001 — never crash the worker thread
                 rows = None
             self.ready.emit(rows)

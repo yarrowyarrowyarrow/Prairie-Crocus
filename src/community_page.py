@@ -47,7 +47,7 @@ _SECTION = ("color: #a5d6a7; font-size: 13px; font-weight: bold; "
             "padding: 6px 0 2px 0;")
 _TILE_STYLE = (
     "QToolButton { color: #c8e6c9; background: transparent; font-size: 12px; "
-    "border: 1px solid #2e4a2e; border-radius: 4px; padding: 2px; }"
+    "border: 1px solid #5a8a5a; border-radius: 4px; padding: 2px; }"
     "QToolButton:hover { border-color: #66bb6a; }"
     "QToolButton:focus { border: 2px solid #ffe082; }")
 
@@ -100,7 +100,7 @@ class CommunityPage(QWidget):
         self._close.setFixedSize(28, 28)
         self._close.setStyleSheet(
             "QToolButton { color: #c8e6c9; background: transparent; "
-            "border: 1px solid #2e4a2e; border-radius: 4px; font-size: 14px; }"
+            "border: 1px solid #5a8a5a; border-radius: 4px; font-size: 14px; }"
             "QToolButton:hover { border-color: #66bb6a; }"
             "QToolButton:focus { border: 2px solid #ffe082; }")
         self._close.clicked.connect(self.close_requested)

@@ -184,13 +184,6 @@ def dumps(doc: Mapping) -> str:
 _override: Optional[dict] = None
 
 
-def set_records(packs: Optional[dict]) -> None:
-    """Tests: use ``packs`` (``{key: Records or None}``) instead of the
-    shipped files; ``None`` goes back to the files."""
-    global _override
-    _override = None if packs is None else dict(packs)
-
-
 @functools.lru_cache(maxsize=None)
 def _shipped(key: str) -> Optional[Records]:
     from src import region                                   # noqa: PLC0415

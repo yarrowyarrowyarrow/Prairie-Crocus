@@ -11,18 +11,14 @@ relationship junction. Confirms the headline data claims:
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Redirect the DB to a temp directory before importing anything that opens it.
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_fauna_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod  # noqa: E402
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src.db.plants import init_db, get_connection  # noqa: E402
 from src.db.fauna import (  # noqa: E402
@@ -228,21 +224,6 @@ class TestFaunaExpansionV20(unittest.TestCase):
             rels = fauna_for_plant(p["id"])
             self.assertTrue(any(r.get("specificity") == "specialist"
                                 for r in rels))
-
-    def test_allowed_filters_include_fauna(self):
-        import src.llm_design as llm
-        for k in ("host_for_fauna_id", "supports_fauna_id",
-                  "supports_specialist"):
-            self.assertIn(k, llm._ALLOWED_FILTERS)
-
-    def test_fauna_digest_builds_and_reaches_brief(self):
-        import src.llm_design as llm
-        digest = llm._fauna_digest()
-        self.assertTrue(digest)
-        msgs = llm._build_messages(
-            "x", {"community_names": [], "structure_ids": [],
-                  "site": {}, "fauna_note": digest})
-        self.assertIn("NATIVE FAUNA", msgs[0]["content"])
 
     def test_habitat_score_reports_fauna_by_taxon(self):
         # The Habitat Score now carries an informational per-taxon support

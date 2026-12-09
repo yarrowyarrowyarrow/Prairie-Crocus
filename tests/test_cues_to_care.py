@@ -73,10 +73,9 @@ class TestEachCueFiresIndependently(unittest.TestCase):
     is not, and never leaning on another cue's evidence."""
 
     def test_mown_edge(self):
-        from src.lawn_zones import ZONE_TYPES
         self.assertFalse(_cue(_project(), cc.MOWN_EDGE).present)
-        for shapes in (("Lawn Area",),
-                       (ZONE_TYPES["lawn_remaining"]["label"],)):
+        # V3.82: lawn to convert is a bed now, not a mown strip.
+        for shapes in (("Lawn Area",),):
             with self.subTest(shapes=shapes):
                 self.assertTrue(_cue(_project(shapes=shapes),
                                      cc.MOWN_EDGE).present)
@@ -205,23 +204,6 @@ class TestTheReadout(unittest.TestCase):
         present, judged = cc.tally(p, get_plant=_GP)
         self.assertEqual((present, judged), (5, 5))
         self.assertEqual(cc.missing(p, get_plant=_GP), [])
-
-    def test_lines_lead_with_absences(self):
-        """A panel that recites what is already fine buries the one thing worth
-        changing."""
-        p = _project(shapes=("Lawn Area",))
-        lines = cc.cue_lines(p, get_plant=_GP)
-        self.assertTrue(lines)
-        for line in lines:
-            self.assertNotIn("There is a mown", line,
-                             "a satisfied cue was listed among the findings")
-
-    def test_the_sign_prompt_appears_when_there_is_room_for_it(self):
-        p = _project(
-            shapes=("Lawn Area", "Garden Bed", "Pathway"),
-            plants=((1, 51.0500, 4), (2, 51.0510, 3)))
-        self.assertTrue(any("sign" in ln.lower()
-                            for ln in cc.cue_lines(p, get_plant=_GP)))
 
     def test_the_tally_excludes_what_it_could_not_judge(self):
         """Otherwise the ratio implies a verdict that was never reached."""

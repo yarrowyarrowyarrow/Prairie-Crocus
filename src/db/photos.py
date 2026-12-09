@@ -129,17 +129,6 @@ def add_photo(scientific_name: str, slot: str, url: str, *,
         conn.close()
 
 
-def remove_photo(photo_id: int) -> bool:
-    """Delete one photo row. Returns whether anything was removed."""
-    conn = get_connection()
-    try:
-        cur = conn.execute("DELETE FROM plant_photos WHERE id = ?", (int(photo_id),))
-        conn.commit()
-        return cur.rowcount > 0
-    finally:
-        conn.close()
-
-
 def coverage() -> dict:
     """How much of the catalogue actually has photographs, per slot.
 

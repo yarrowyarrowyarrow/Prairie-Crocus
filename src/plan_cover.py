@@ -18,7 +18,9 @@ plants of its pool, the widest first (since V3.29; most numerous first before,
 which filled with 22 cm violets), so a fill reads as more of the same; each at
 the open spot
 ``OpenGround`` finds for it. It stops at the target, at the plant ceiling, or
-when the next plants find no open ground, and says which.
+when the next plants find no open ground, and says which. A composed plan
+(V3.88, ``src/bed_composition.py``) first grows its own drifts from their
+edges, at their depth, then adds kinds as wide as the plants left need.
 
 Qt-free.
 """
@@ -96,9 +98,13 @@ def _round(x: float, money: bool = False) -> int:
     return int(x)
 
 
-def fillers(project, pool: list, get_plant: Callable) -> list:
+def fillers(project, pool: list, get_plant: Callable, *,
+            step: int = 0) -> list:
     """The rows the fill takes turns with: the design's own fillable plants,
-    most numerous first, then the pool's, up to :data:`FILLER_KINDS`."""
+    most numerous first, then the pool's, the widest :data:`FILLER_KINDS`.
+    ``step`` (V3.80) is how many times the fill found no room: each takes the
+    next :data:`FILLER_KINDS` narrower, so gaps too small for the widest are
+    filled with smaller plants rather than left. ``[]`` past the narrowest."""
     from src.zoning import needs_standing_water
     counts: dict = {}
     for p in project.placed_plants:
@@ -122,12 +128,47 @@ def fillers(project, pool: list, get_plant: Callable) -> list:
     from src.yard_overview import canopy_m
     wide = sorted((r for r in out if canopy_m(r) >= MIN_SPREAD_M),
                   key=lambda r: -canopy_m(r))
-    return (wide if len(wide) >= 2 else out)[:FILLER_KINDS]
+    rows = wide if len(wide) >= 2 else out
+    return rows[step * FILLER_KINDS:(step + 1) * FILLER_KINDS]
+
+
+def fill_spacing(fillers: list, widest: float) -> float:
+    """How far apart the Overview's *Fill the gaps* plants ``fillers``: their
+    own grown width, from :data:`MIN_SPREAD_M` to ``widest`` (V3.80). On a
+    fixed 60 cm grid plants 45 cm across covered under half the bare ground,
+    and the button's promise (O3: the item turns *Looks good*) held only for
+    a design whose fillers were wider."""
+    if not fillers:
+        return widest
+    from src.yard_overview import canopy_m                    # noqa: PLC0415
+    return max(MIN_SPREAD_M, min(widest, min(canopy_m(r) for r in fillers)))
+
+
+def _narrower(project, pool, get_plant, step: int) -> tuple:
+    """``(rows, misses, step)`` for the next narrower fillers (V3.80)."""
+    step += 1
+    return fillers(project, pool, get_plant, step=step), 0, step
+
+
+def _next_rows(project, pool, get_plant, step: int, comp, fits,
+               need=MIN_SPREAD_M, wide=()) -> tuple:
+    """``(rows, misses, step, growing)`` once the current rows find no room:
+    a composed plan's next drifts ``need`` wide, then its ``wide`` kinds
+    (V3.88), then the widest fillers, then narrower ones."""
+    if comp is not None and step >= 0:
+        rows = comp.growing(project, get_plant, need, FILLER_TYPES,
+                            step + 1, fits, wide, MIN_SPREAD_M)
+        if rows:
+            return rows, 0, step + 1, True
+        return fillers(project, pool, get_plant), 0, -1, False
+    return (*_narrower(project, pool, get_plant, max(step, 0)), False)
 
 
 def fill_to_cover(project, existing_features, ground, pool: list, target: float,
                   *, limit: int, get_plant: Optional[Callable] = None,
-                  refuse: Optional[Callable] = None) -> dict:
+                  refuse: Optional[Callable] = None,
+                  grass_share: Optional[float] = None,
+                  tall_share: Optional[float] = None) -> dict:
     """Add plants to ``project`` until its cover reaches ``target``.
 
     ``ground`` is the design's ``OpenGround``; ``pool`` the ranked catalogue
@@ -150,8 +191,22 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
     def share():
         return (covered.area / total) if covered is not None else 0.0
 
-    rows = fillers(project, pool, get_plant)
-    added, misses, turn = 0, 0, 0
+    # Grasses stay a minority in a pollinator plan (V3.80, ``grass_share``,
+    # src/plan_layers.py): the widest fillers are often grasses, and a fill of
+    # them made half a plan grass. So do tall plants, and each kind (V3.88).
+    from src.plan_layers import both, grass_room, kind_room, tall_room
+    rows_now = [get_plant(p.get("plant_id")) or {}
+                for p in project.placed_plants]
+    room = both(grass_room(rows_now, grass_share),
+                tall_room(rows_now, tall_share), kind_room(rows_now))
+    comp = getattr(ground, "composer", None)
+    need, wide, rows = (comp.filling(
+        project, pool, get_plant, target - share(), total,
+        limit - len(project.placed_plants), MIN_SPREAD_M, FILLER_TYPES, room)
+        if comp else (MIN_SPREAD_M, [], []))
+    growing, step = bool(rows), (0 if rows else -1)
+    rows = rows or fillers(project, pool, get_plant)
+    added, misses, turn, streak = 0, 0, 0, 0
     stopped = STOP_FULL
     while rows:
         if share() >= target:
@@ -161,20 +216,35 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
             stopped = STOP_LIMIT
             break
         row = rows[turn % len(rows)]
-        turn += 1
-        lat, lng = ground.spot_for(row)
-        x, y = proj.to_xy(lat, lng)
-        disc = Point(x, y).buffer(yard_overview.canopy_m(row) / 2.0, 24)
-        new = disc.intersection(area)
-        gain = (new.difference(covered).area if covered is not None
-                else new.area)
-        if gain < MIN_GAIN * disc.area or (refuse and refuse(lat, lng, row)):
-            misses += 1
-            if misses >= _MISSES * len(rows):
-                break
+        # A composed plan's drifts grow from their edges (V3.88).
+        spot = ((ground.grow_spot(row) if growing else ground.fill_spot(row))
+                if room(row) else None)
+        if spot is not None:
+            lat, lng = spot
+            x, y = proj.to_xy(lat, lng)
+            disc = Point(x, y).buffer(yard_overview.canopy_m(row) / 2.0, 24)
+            new = disc.intersection(area)
+            gain = (new.difference(covered).area if covered is not None
+                    else new.area)
+            if (gain < MIN_GAIN * disc.area
+                    or (refuse and refuse(lat, lng, row))
+                    or (comp is not None and comp.misplaced(row, lat, lng))):
+                spot = None
+        if spot is None:
+            misses, turn, streak = misses + 1, turn + 1, 0
+            # A drift that cannot grow cannot until another does: one round.
+            if misses >= (1 if growing else _MISSES) * len(rows):
+                rows, misses, step, growing = _next_rows(
+                    project, pool, get_plant, step, comp if growing else None,
+                    room, need, wide)
             continue
         misses = 0
         project.place_plant(row["id"], lat, lng, quantity=1)
+        room.note(row)
         covered = new if covered is None else covered.union(new)
         added += 1
+        # A composed plan adds a few of one kind in a row (V3.88): a clump.
+        streak += 1
+        if comp is None or streak >= comp.run(row):
+            turn, streak = turn + 1, 0
     return {"added": added, "cover": share(), "stopped": stopped}

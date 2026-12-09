@@ -10,21 +10,19 @@ that start closed. Never the notes (L8, P12).
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="page_sections_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src import plant_page_sections as pps  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
+    from PyQt6.QtWidgets import QApplication, QLabel, QPushButton  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -164,7 +162,7 @@ class ThePage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         _db()
 
     def setUp(self):

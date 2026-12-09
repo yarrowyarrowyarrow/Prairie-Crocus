@@ -20,7 +20,6 @@ them. What can go wrong quietly, each with a test here:
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import unittest
@@ -29,6 +28,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, "scripts"))
 
+from tests._support import node  # noqa: E402
 from src import data_quality, native_here, shrub_habit  # noqa: E402
 from src.scene_contract import _foliage_color, _fruit_window  # noqa: E402
 
@@ -174,7 +174,7 @@ class TheViewerAgrees(unittest.TestCase):
         self.assertIsNone(re.search(r"month\s*[<>=!]=?\s*\d", _js("15d-woodyfruit.js")))
 
 
-@unittest.skipUnless(shutil.which("node") or shutil.which("nodejs"), "needs node")
+@unittest.skipUnless(node(), "needs node")
 class TheFruitMonths(unittest.TestCase):
     """fruitInSeason, run in node: in season, held after it, across the new year."""
 
@@ -183,8 +183,8 @@ class TheFruitMonths(unittest.TestCase):
         fn = src[src.index("function fruitInSeason"):]
         fn = fn[:fn.index("\n}\n") + 2]
         prog = fn + f"\nconst p = {json.dumps(p)};\nconsole.log(JSON.stringify({json.dumps(months)}.map(m => fruitInSeason(p, m))));"
-        node = shutil.which("node") or shutil.which("nodejs")
-        out = subprocess.run([node, "-e", prog], capture_output=True, text=True, encoding="utf-8", check=True)
+        exe = node()
+        out = subprocess.run([exe, "-e", prog], capture_output=True, text=True, encoding="utf-8", check=True)
         return json.loads(out.stdout)
 
     def test_a_snowberry_holds_into_march(self):

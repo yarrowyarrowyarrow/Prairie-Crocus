@@ -19,17 +19,13 @@ present:
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_rel_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod  # noqa: E402
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src.db.plants import init_db, get_connection  # noqa: E402
 from src.db import relationships as R  # noqa: E402
@@ -58,12 +54,6 @@ class TestEdgeVocabulary(unittest.TestCase):
         # more consequential service.
         self.assertGreater(R.EDGE_KINDS["larval_host"].weight,
                            R.EDGE_KINDS["nectar"].weight)
-
-    def test_edge_kinds_filter_by_group(self):
-        trophic = {k["kind"] for k in R.edge_kinds("trophic")}
-        self.assertIn("larval_host", trophic)
-        self.assertNotIn("companion_friend", trophic)
-
 
 class TestViewAgainstSeedData(unittest.TestCase):
     """The view over the real seeded catalogue."""

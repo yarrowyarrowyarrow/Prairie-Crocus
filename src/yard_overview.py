@@ -33,18 +33,20 @@ from __future__ import annotations
 
 from typing import Optional
 
+from src import yard_kinds
+
 #: Shapes a person plants in: their union is the planting area when any exists.
 #: Plan My Yard plants exactly here (V3.28, PY-2; ``exclusion`` reads these).
 #: *Lawn — to convert* is one since V3.28: a person who draws it and asks for a
 #: plan means "turn this into garden" (part 07 §2); V3.20 had counted it as lawn.
-BED_SHAPES = ("Garden Bed", "Mulch Area", "Lawn — to convert",
-              "Restoration — Year 1", "Restoration — Year 3",
-              "Established native")
+#: Read from ``src/yard_kinds.py`` since V3.71, which also makes a placed raised
+#: bed or rock garden one (:func:`_parts`).
+BED_SHAPES = yard_kinds.shape_types(planting=yard_kinds.FILL)
 
 #: Shapes nobody plants in, taken off the boundary when no bed is drawn, and
-#: kept out of a plan (the remnant is left undisturbed).
-NOT_PLANTED = ("Lawn Area", "Pathway", "Patio / Deck", "Water Feature",
-               "Existing remnant")
+#: kept out of a plan (the remnant is left undisturbed). Since V3.71 a placed
+#: pond, rain garden, native lawn patch, shed or object is one too.
+NOT_PLANTED = yard_kinds.shape_types(planting=yard_kinds.KEEP_OUT)
 
 
 def _ring(feature) -> Optional[list]:
@@ -63,15 +65,28 @@ def _parts(project: dict) -> tuple:
         ring = _ring(f)
         if ring is None:
             continue
-        et, kind = props.get("element_type"), props.get("shape_type") or ""
+        et = props.get("element_type")
         if et == "property_boundary":
             bounds.append(ring)
-        elif et == "custom_shape" and kind in BED_SHAPES:
+        elif yard_kinds.is_building_footprint(props):
+            holes.append(ring)
+        # A drawn area by its kind (V3.72), so a deck, a rain garden or a
+        # native lawn, stored with an older copy's shape type, is what it is.
+        elif et == "custom_shape" and yard_kinds.is_fill(f):
             beds.append(ring)
-        elif et == "custom_shape" and kind in NOT_PLANTED:
+        elif et == "custom_shape" and yard_kinds.is_keep_out(f):
             holes.append(ring)
-        elif et == "canopy_footprint" and kind.startswith("Building"):
-            holes.append(ring)
+    # A placed structure is what its kind is (V3.71): a raised bed or a rock
+    # garden is a bed, a pond or a shed is not planted, at the footprint the
+    # map draws for it. A swale drawn as a line is its strip (V3.72).
+    for f in (project or {}).get("features", []) or []:
+        et = (f.get("properties") or {}).get("element_type")
+        if et not in ("structure", "hedgerow"):
+            continue
+        if yard_kinds.is_fill(f):
+            beds.extend(yard_kinds.footprint_rings(f))
+        elif yard_kinds.is_keep_out(f):
+            holes.extend(yard_kinds.footprint_rings(f))
     return bounds, beds, holes
 
 
@@ -154,10 +169,11 @@ def bed_area_m2(project: dict) -> float:
 WELL_FILLED = 0.70
 
 #: Words for a share, from the top (§5.1): ``(at least, words)``.
+#: "About two fifths" since V3.80: a 40% plan had read "about a third".
 SHARE_WORDS = ((0.85, "almost all"), (0.72, "about three quarters"),
                (0.60, "about two thirds"), (0.45, "about half"),
-               (0.28, "about a third"), (0.18, "about a quarter"),
-               (0.0, "less than a fifth"))
+               (0.37, "about two fifths"), (0.28, "about a third"),
+               (0.18, "about a quarter"), (0.0, "less than a fifth"))
 
 #: Bare patches smaller than this are not worth planting (OV-9).
 SLIVER_M2 = 0.5
@@ -256,8 +272,7 @@ def _house(project: dict, proj):
     best = None
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties", {}) or {}
-        if (props.get("element_type") == "canopy_footprint"
-                and (props.get("shape_type") or "").startswith("Building")):
+        if yard_kinds.is_building_footprint(props):
             ring = _ring(f)
             if ring is not None:
                 shape = _poly(proj, ring)
@@ -336,10 +351,9 @@ def _fillers(project: dict, get_plant, place: str) -> list:
                 or (row.get("plant_type") == "wildflower"
                     and tall <= FILLER_MAX_HEIGHT_M)):
             own.append(row)
-    # The widest of them, as Plan My Yard's own fill chooses (V3.29's
-    # MIN_SPREAD_M): until V3.54 this took the two most numerous whatever
-    # their size, and on the example's lot that was a strawberry and a violet,
-    # 20 cm across at 60 cm apart, so a bare bed filled came back to 59%.
+    # The widest of them, as Plan My Yard's own fill chooses (V3.29): until
+    # V3.54 the two most numerous whatever their size, on the example's lot a
+    # strawberry and a violet 60 cm apart, so a filled bed came back to 59%.
     from src.plan_cover import MIN_SPREAD_M
     wide = [r for r in own if canopy_m(r) >= MIN_SPREAD_M]
     if len(wide) >= 2:
@@ -357,9 +371,10 @@ def _fillers(project: dict, get_plant, place: str) -> list:
 
 
 def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
-    """``{"bare_m2", "points", "fillers", "records", "cost"}``: where Plant
-    them would put low plants 60 cm apart, which ones (alternating), and what
-    they would cost, before anything is placed."""
+    """``{"bare_m2", "points", "fillers", "records", "cost", "spacing_m"}``:
+    where Plant
+    them would put low plants their own width apart (40 to 60 cm), which ones
+    (alternating), and what they would cost, before anything is placed."""
     from src import region
     from src.sourcing import estimate_cost
     if get_plant is None:
@@ -369,12 +384,17 @@ def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
         site = ((project or {}).get("properties") or {}).get(
             "site_config") or {}
         place = region.for_site(site).key
-    points = fill_points(project, FILL_SPACING_M, get_plant=get_plant)
-    fillers = _fillers(project, get_plant, place) if points else []
-    records = ([(int(fillers[i % len(fillers)]["id"]), lat, lng)
-                for i, (lat, lng) in enumerate(points)] if fillers else [])
+    fillers = _fillers(project, get_plant, place)
+    from src.plan_cover import fill_spacing            # their width, V3.80
+    spacing = fill_spacing(fillers, FILL_SPACING_M)
+    points = fill_points(project, spacing, get_plant=get_plant)
+    fillers = fillers if points else []
+    from src.rain_garden_planting import fill_records   # its own rule, V3.83
+    records = fill_records(project, [(int(fillers[i % len(fillers)]["id"]),
+                           la, ln) for i, (la, ln) in enumerate(points)]
+                           if fillers else [], get_plant, place)
     cost = estimate_cost([(pid, 1) for pid, _la, _ln in records],
                          get_plant=get_plant)
     return {"bare_m2": float(bare.area) if bare is not None else 0.0,
             "points": points, "fillers": fillers, "records": records,
-            "cost": cost}
+            "cost": cost, "spacing_m": spacing}

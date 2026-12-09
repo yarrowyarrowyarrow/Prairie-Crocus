@@ -218,6 +218,10 @@ def plant_season(plant: Mapping, when: _dt.datetime, cal: Mapping) -> Optional[d
     foliage = (plant.get("foliage_type") or "herbaceous").lower()
     if foliage == "evergreen":
         return None
+    if foliage == "unknown":
+        # A tree already in the yard that nobody has said is a conifer or a
+        # broadleaf tree (V3.81): in leaf all year, as the shade counts it.
+        return {"look": "green"}
     body = (plant.get("drawn") or {}).get("body") or ""
     if body in _KEEPS_ITS_BODY:
         return None

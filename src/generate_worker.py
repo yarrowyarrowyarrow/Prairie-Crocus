@@ -4,9 +4,9 @@ generate_worker.py — background worker for one-click design generation.
 Runs the generator off the GUI thread, mirroring the ``QThread`` pattern in
 :mod:`src.site_panel`. Since V3.22 (RM-3) the app always builds with the
 rule-based generator, ``generate_design_offline``: the local language model,
-and the brief only it read, left the app, and stay in the command line and the
-MCP server. Genuinely fatal problems (e.g. no site location) surface via the
-``failed`` signal.
+and the brief only it read, left the app then, and the command line and the
+MCP server in V3.92. Genuinely fatal problems (e.g. no site location) surface
+via the ``failed`` signal.
 """
 
 from __future__ import annotations
@@ -31,7 +31,8 @@ class GenerateWorker(QObject):
                  density: str = "balanced",
                  cover: Optional[float] = None,
                  setting: str = "", street_side: str = "", variant: int = 0,
-                 existing_features: Optional[list] = None):
+                 existing_features: Optional[list] = None,
+                 own_only: bool = False):
         super().__init__()
         self._site_config = site_config
         self._boundary = boundary
@@ -44,6 +45,7 @@ class GenerateWorker(QObject):
         self._setting, self._street_side = setting, street_side
         self._variant = variant
         self._existing_features = existing_features or []
+        self._own_only = own_only
 
     @pyqtSlot()
     def run(self):
@@ -58,7 +60,8 @@ class GenerateWorker(QObject):
                 density=self._density, cover=self._cover,
                 setting=self._setting, street_side=self._street_side,
                 variant=self._variant,
-                existing_features=self._existing_features)
+                existing_features=self._existing_features,
+                own_only=self._own_only)
             self.finished.emit(project)
         except PermaDesignError as exc:
             self.failed.emit(str(exc))

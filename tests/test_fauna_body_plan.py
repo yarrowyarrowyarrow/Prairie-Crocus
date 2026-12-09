@@ -21,17 +21,13 @@ import json
 import os
 import random
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_bodyplan_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod  # noqa: E402
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src.db.plants import get_connection, init_db  # noqa: E402
 from src import fauna_body_plan as B  # noqa: E402
@@ -77,7 +73,8 @@ class TestEveryInsectHasAGroup(unittest.TestCase):
         whole group shows up as a number rather than as a picture."""
         c = collections.Counter(_group(r) for r in _INSECTS)
         self.assertEqual(c["beetle"] + c["lady_beetle"], 78)
-        self.assertEqual(c["wasp"] + c["social_wasp"] + c["sawfly"], 98)
+        # 97 since V3.79: the German Yellowjacket, introduced, went (F159).
+        self.assertEqual(c["wasp"] + c["social_wasp"] + c["sawfly"], 97)
         self.assertEqual(c["bug"], 33)
         self.assertEqual(c["ant"], 6)
         self.assertEqual(c["grasshopper"], 7)

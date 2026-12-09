@@ -2208,6 +2208,13 @@ GENUS: dict[str, tuple] = {
 
 #: species → (verdict, reason). Overrides the genus rule.
 SPECIES: dict[str, tuple] = {
+    # ── F159, V3.79: the owner, "if introduced remove" ───────────────────
+    "Vespula germanica": (
+        "reject",
+        "German Yellowjacket. European, introduced to North America; the "
+        "genus rule below admitted it as a native ground yellowjacket. "
+        "Removed with its six edges in V3.79 (F159)."),
+
     # ── The honeybee, and the reason this review exists ──────────────────
     "Apis mellifera": (
         "reject",

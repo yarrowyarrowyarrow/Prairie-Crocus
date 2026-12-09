@@ -6,14 +6,19 @@ description: Use when running the test suite, writing a new test, or when a guar
 # Testing
 
 The suite is **stdlib `unittest` only** — there is no `pytest` config. Every
-test module redirects the DB to a `tempfile.mkdtemp` directory, so tests
-never touch the real user DB.
+test module redirects the DB to a temp directory (`tests._support.temp_db()`),
+so tests never touch the real user DB.
 
 ## Running
 
 ```bash
-# Full suite (from the repo root)
-python3 -m unittest discover -s tests -t .
+# The suite (from the repo root): each module in its own process, several at
+# a time, the slow tier left out. Read the RESULT: line. The same report is
+# saved in test-results.txt (UTF-8, gitignored): the file to share.
+python3 scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
+
+# Everything, the slow tier too (what CI runs)
+python3 scripts/run_tests.py --all --exclude tests.test_undo_redo --max-skips 25
 
 # One module
 python3 -m unittest tests.test_project_store -v
@@ -23,20 +28,21 @@ python3 -m unittest tests.test_architecture_guard.TestAgentApiContract -v
 python3 -m unittest tests.test_philosophy.TestBranding.test_app_name_is_site_and_pattern -v
 ```
 
-### What the full suite actually does here (observed)
+### What the suite does (V3.90)
 
-- **Exit 0 — it passes.** Observed here: **1598 tests, ~9.5 min
-  (575s), 178 skipped**. It's slow because a handful of tests make real
-  network calls that wait on their own timeouts against the sandbox proxy —
-  budget for it; don't assume it hung.
-- The **178 skips are not failures** — they are optional-dependency and Qt
-  gates (below), skipping cleanly when a dep is absent. In this container
-  `PyQt6`, `shapely`, `numpy`, and `rasterio` are all absent, so every
-  Qt-smoke, shapely-geometry, and raster test skips. On a fully-provisioned
-  dev machine those run and the skip count drops.
-- Because slow network tests dominate wall-clock, during iteration run the
-  **specific module(s)** you touched plus the guard tests, and run the full
-  suite once before you push.
+- **About 7,000 tests; the fast tier takes a few minutes on four cores**, the
+  whole suite about five. Until V3.90 a run took 25 minutes in one process, a
+  third of it asleep in the elevation fetch's retries.
+- **The slow tier**: a test or class that takes 10 s or more is marked
+  `@slow("why")` from `tests/_support.py` and skips unless `--all` or
+  `RUN_SLOW=1`. Its skips are counted apart, so `--max-skips` still catches a
+  missing dependency. Mark a new slow test; take the mark off one made fast.
+- **A crash ends one module, not the run**: the runner names how the process
+  ended, the test it was in, and the end of its output.
+- **13 skips with every dependency present under `--all`, 12 without**; a missing Qt runtime adds ~156,
+  WebEngine 47, rasterio 42 (below). A skipped test proves nothing.
+- `python3 -m unittest discover -s tests -t .` still works, in one process,
+  without the slow tier.
 
 ### Fast, dep-light guard-only pass
 
@@ -74,34 +80,51 @@ All three are now guarded statically by
 `TestEveryTextFileReadPinsItsEncoding`, so the strict run should stay clean;
 reach for it when adding code that touches files or spawns processes.
 
+
+**The whole test environment** (what each optional dependency unlocks, how to
+install it, and the table of process aborts that end a run with no summary) is
+[environment.md](environment.md), moved from CLAUDE.md in V3.90.
+
 ## The temp-DB pattern (copy-paste template)
 
-Every DB-touching test redirects `src.db.plants` module globals **before**
-`init_db()` runs, so nothing hits `~/.local/share/Site & Pattern/`:
+Every DB-touching test points `src.db.plants` at a temp folder **before**
+`init_db()` runs, so nothing hits `~/.local/share/Site & Pattern/`.
+`tests/_support.py` does it (V3.93), with a catalogue this run has already
+seeded copied in, so `init_db()` finds it current and returns in milliseconds
+instead of seeding for 0.8 s:
 
 ```python
-import os, sys, tempfile, unittest
+import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Redirect the DB to a temp dir BEFORE importing anything that opens it.
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_mytest_")
-import src.db.plants as _plants_mod          # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
+# Point the DB at a temp folder BEFORE importing anything that opens it.
+from tests._support import temp_db      # noqa: E402
+_TMP_DIR = temp_db()                    # or temp_db("my.db")
 
 from src.db.plants import init_db, get_connection   # noqa: E402
 
 class TestThing(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        init_db()                              # seeds the temp DB once
+        init_db()                              # finds the copy current
     # ... tests use get_connection() etc.
 ```
 
-Copy the header from `tests/test_uses_junction.py` or
-`tests/test_polycultures.py` verbatim — the ordering (patch globals, *then*
-import the things that open the DB) is load-bearing. `tests/test_polycultures.py`
-also asserts the DB never lands inside the source tree; don't defeat that.
+The ordering (point the database, *then* import the things that open it) is
+load-bearing. **Not `temp_db()`** for a module that changes what is seeded
+before `init_db()` (a fixture file in place of a shipped one): the copy would
+be found current and the fixture never read; redirect by hand there, as
+`_support.temp_db` does, with an empty folder. `tests/test_suite_setup.py`
+counts the modules that redirect by hand (79 at V3.93), and that number only
+falls. `tests/test_polycultures.py` also asserts the DB never lands inside the
+source tree; don't defeat that.
+
+The other shared pieces in `tests/_support.py`: `qapp()` (the one
+`QApplication`, named; `test_architecture_guard` fails a module that builds its
+own), `node()` / `run_node(script)` / `skip_without_node` (the map's and the
+viewers' JavaScript under Node), `headless_dom(page, *flags)` and
+`SWIFTSHADER` (one of `html/`'s probe pages in headless Chromium), and
+`@slow("why")`.
 
 ## Offscreen Qt tests
 
@@ -150,7 +173,8 @@ to the snapshot the test defends.
 | Guard test | Protects | When it fails, you… |
 |---|---|---|
 | `tests/test_architecture_guard.py` `TestEveryTextFileReadPinsItsEncoding` | Every text file read/write, `subprocess(text=True)` and text-mode `tempfile` pins `encoding="utf-8"` | …**add the encoding**, never suppress. The locale codec is never the right answer here: it is UTF-8 on Linux and cp1252 on Windows, and the seed JSON and this repo's own commit subjects both break cp1252. Note the guard is tree-wide on purpose — V1.95 fixed this in one file with a one-file guard and it came back in V2.75. |
-| `tests/test_architecture_guard.py` `TestStructuralCeilings` | Per-file line ceilings + MainWindow method cap (decomposition won't backslide) | …**extract** the new logic into a module/controller. Don't just raise the ceiling — see `add-feature`. Raise it only with a written reason, as prior bumps did. |
+| `tests/test_architecture_guard.py` `TestStructuralCeilings` | One 1,000-line limit for the app's own files, the 19 bigger ones held at their V3.93 size and only shrinking, + MainWindow method cap (V3.93) | Over the limit: **extract** a piece that is one thing into a module/controller — see `add-feature`; never raise a number in `OVER_THE_LIMIT`. *"N under its number; write N in"*: a big file shrank, so bring its number down. |
+| `tests/test_geometry.py` `NoCopyGrowsBack`, `tests/test_projection.py` `TestTheConstantIsWrittenOnce` | One point-in-polygon loop (`src/geometry.py`) and one literal `111320` (`src/projection.py`) in `src/` (V3.93) | Call `geometry.in_ring` / `point_in_ring` / `signed_area`, and read `projection.M_PER_DEG_LAT` or use `Projector`; never copy the loop or the number. |
 | `tests/test_architecture_guard.py` `TestAgentApiContract` | The frozen scripting/MCP surface (`EXPECTED_*` maps) | …if the API change was intended, **deliberately** update the map; if not, you broke the surface — revert. See `agent-api`. |
 | `tests/test_architecture_guard.py` `TestAnalysisPanelTabsRegistered` | Every `_build_*_tab` actually calls `addTab` (a real regression where a tab vanished) | …make your `_build_*_tab` register its tab; don't move `addTab` into a setter. |
 | `tests/test_philosophy.py` | Doc documents all 12 themes; every `Design principle P#` anchor names a real principle; app name flows from `src/branding.py` | …fix the anchor/doc/branding. See `philosophy-check`. |
@@ -189,7 +213,7 @@ to the snapshot the test defends.
 | `tests/test_polycultures.py` | Temp-DB + "DB not in source tree" assertion. |
 | `tests/test_app_smoke.py` | Offscreen-Qt MainWindow smoke; `_qt_available()` gate. |
 | `tests/test_plant_panel_smoke.py` | Offscreen-Qt widget smoke. |
-| `tests/test_architecture_guard.py` | Structural ceilings + frozen API contract. |
+| `tests/test_architecture_guard.py` | The line limit, the method ceiling + frozen API contract. |
 | `tests/test_philosophy.py` | Philosophy anchors, themes, branding. |
 | `tests/test_project_store.py` | Placed-plant single-write-path guard. |
 | `tests/test_skill_library.py` | Skill-library guard. |
@@ -197,5 +221,5 @@ to the snapshot the test defends.
 ## Validation
 
 ```bash
-python3 -m unittest discover -s tests -t .      # full (slow, ~7min, expect skips, exit 0)
+python3 scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25   # RESULT: OK
 ```

@@ -257,7 +257,7 @@ def scene_for(row: dict, i: int, month: int) -> dict:
     """The plant's specimen scene in ``month``, by the gallery's own builder,
     so it is the sprite a design holding that plant shows."""
     import datetime
-    from src import sprite_gallery as sg
+    from scripts.lib import sprite_gallery as sg
     return sg._scene_for(sg._species_specimen(row), i + 1, row["common_name"], i + 1,
                          when=datetime.datetime(2024, month, 15, 12, 0))
 

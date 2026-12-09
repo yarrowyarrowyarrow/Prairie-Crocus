@@ -435,13 +435,23 @@ def size_sentence(size: dict) -> str:
         return ""
     if true_m <= 0:
         return ""
-    measure = (f"{true_m * 1000:.0f} mm" if true_m < 0.1
-               else f"{true_m * 100:.0f} cm")
+    # Halves round up, as `Math.round` does in the viewer's `_sizeLine`, which
+    # must say the same words: Python's own rounding takes 12.5 mm to 12.
+    measure = (f"{_round_half_up(true_m * 1000)} mm" if true_m < 0.1
+               else f"{_round_half_up(true_m * 100)} cm")
     if size.get("what"):              # "wingspan": a crane 1.1 m tall is 198 cm
         measure = f"{size['what']} {measure}"
     if boost >= _BOOST_WORTH_SAYING:
-        return f"{measure} — shown {boost:.0f}× life size so you can see it"
+        # Under 2x a whole number would say "shown 1x life size" of a 40 mm
+        # butterfly drawn 1.3 times too big (V3.94), so it keeps one decimal.
+        times = (f"{_round_half_up(boost * 10) / 10:.1f}" if boost < 2
+                 else f"{_round_half_up(boost)}")
+        return f"{measure} — shown {times}× life size so you can see it"
     return f"{measure} — shown life size"
+
+
+def _round_half_up(x: float) -> int:
+    return math.floor(x + 0.5)
 
 
 def _drawn_size(m: float) -> float:

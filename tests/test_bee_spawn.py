@@ -14,15 +14,10 @@ bee flies and every building; this runs it in node over a scene's plants.
 import json
 import pathlib
 import re
-import shutil
-import subprocess
 import unittest
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _JS = pathlib.Path(__file__).resolve().parent.parent / "html" / "scene3d"
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 def _function(name, filename):
@@ -41,18 +36,14 @@ def _start(scene, x=0.0, z=6.0):
         _function("clearOfCrowns", "08-modes.js"),
         "console.log(JSON.stringify(clearOfCrowns(%r, %r)));" % (x, z),
     ])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
 def _plant(x, y, h, c, kind="shrub"):
     return {"x": x, "y": y, "height_m": h, "canopy_m": c, "plant_type": kind}
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TheBeeStartsInTheOpen(unittest.TestCase):
 
     def test_open_ground_is_left_where_it_was(self):

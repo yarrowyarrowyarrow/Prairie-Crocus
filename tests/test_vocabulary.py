@@ -33,8 +33,6 @@ EXEMPT = {
     "cli.py": "the command line, out of the product (part 03 §4)",
     "mcp_server.py": "Claude's way into the app, out of the product",
     "permadesign_api.py": "the scripting facade, out of the product",
-    "llm_design.py": "the AI prompts and their errors; the AI leaves the "
-                     "app in RM-3",
     "vocabulary.py": "the glossary itself",
 }
 
@@ -47,7 +45,16 @@ EXEMPT_PREFIXES = ("static_site",)
 #: rewrites land.
 SIMPLE_MODULES = (
     "first_step_bar.py", "onboarding.py", "start_screen.py", "start_rows.py",
-    "structure_panel.py", "share_panel.py", "community_page.py",
+    # V3.72: the Yard tab, and the table its words come from.
+    "yard_palette.py", "yard_kinds.py", "share_panel.py", "community_page.py",
+    # V3.76: the mulch rings' placing box, and the Water page's tap line.
+    "mulch_rings_flow.py", "water_budget.py",
+    # V3.83: where a downspout's water runs, and what a rain garden holds.
+    "runoff.py", "runoff_flow.py", "rain_garden_planting.py",
+    # V3.87: what the water goes round, is caught by and runs over.
+    "runoff_ground.py",
+    # V3.84: how the 3D view is drawn, and the question before a restart.
+    "graphics_mode.py", "graphics_flow.py",
     "species_page.py", "plant_filters.py", "filter_area.py",
     "placement_bar.py", "landing_check.py", "plain_messages.py",
     "month_tasks.py", "advanced_tools_flow.py", "start_flow.py",
@@ -58,6 +65,8 @@ SIMPLE_MODULES = (
     "scene_season.py", "scene_timeline.py",
     # V3.55 (F270): Design › Through the year is in the simple app.
     "food_page.py", "through_the_year.py",
+    # V3.81 (F276, F278): a tree already here, said on the Yard tab.
+    "existing_trees.py", "tree_details.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.
@@ -68,7 +77,6 @@ KNOWN = {
     ('db/polycultures.py', 'Alberta native'): 2,
     ('db/polycultures.py', 'guild'): 15,
     ('db/polycultures.py', 'polyculture'): 5,
-    ('design_critic.py', 'Alberta native'): 1,
     ('design_goals.py', 'pet friendly'): 2,
     ('feedback_flow.py', 'project'): 1,
     ('landing_check.py', 'boundary'): 3,

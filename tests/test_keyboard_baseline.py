@@ -11,17 +11,15 @@ keys is in ``test_app_smoke``, which builds the window once.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_keyboard_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 try:
     from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
@@ -39,7 +37,7 @@ def tearDownModule():
 
 
 def _app():
-    return QApplication.instance() or QApplication(["permadesign-tests"])
+    return qapp()
 
 
 def _key(widget, key, modifiers=None):

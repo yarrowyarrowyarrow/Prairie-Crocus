@@ -7,7 +7,6 @@ Covers src/field_notes.py:
   2. get/set on a project's properties (round-trip, stamps updated, clears when
      empty).
   3. is_empty.
-  4. format_field_notes content.
 
 Pure — no Qt, no DB.
 """
@@ -86,23 +85,6 @@ class TestIsEmpty(unittest.TestCase):
 
 
 class TestFormat(unittest.TestCase):
-    def test_empty_returns_blank(self):
-        self.assertEqual(fn.format_field_notes({}), "")
-
-    def test_renders_prompts_and_free_text(self):
-        text = fn.format_field_notes({
-            "observations": {
-                "water_pools": {"checked": True, "note": "back corner stays wet"},
-                "volunteers": {"checked": True, "note": ""},
-            },
-            "free_text": "clay near the fence",
-        })
-        self.assertIn("SITE-WALK FIELD NOTES", text)
-        self.assertIn("water pool", text.lower())
-        self.assertIn("back corner stays wet", text)
-        self.assertIn("Other observations:", text)
-        self.assertIn("clay near the fence", text)
-
     def test_prompts_have_unique_stable_keys(self):
         keys = [k for k, _ in fn.FIELD_PROMPTS]
         self.assertEqual(len(keys), len(set(keys)))

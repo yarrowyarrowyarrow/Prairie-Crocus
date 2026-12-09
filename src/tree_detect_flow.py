@@ -1,17 +1,21 @@
 """
 tree_detect_flow.py — orchestration for tree detection (V2.26).
 
-Free functions taking ``main`` (kept off MainWindow/controller, like
-``wind_flow``/``building_flow``). Runs detection off the UI thread, then applies
-the result on the main thread: boundary/margin clipping, dedupe against
-OSM/hand-marked trees, one undo checkpoint, map refresh, honest status line.
+What *Scan this area* asks of the canopy-height map where no LiDAR measured
+the trees (``features_scan_flow``): the worker that reads it off the UI thread,
+and ``import_tree_result``, which applies the result on the main thread
+(boundary/margin clipping, dedupe against mapped and hand-marked trees, an
+honest status line). Its own button, *Import Tree Outlines*, went in V3.96:
+the scan does it.
 
 **Two detection paths, height first.** The primary method reads the free Meta/WRI
-1 m canopy-height map (``src/tree_detect_chm.py``) and runs the industry-standard
-variable-window local-maxima on real heights — robust and location-independent.
-When that's unavailable (no ``rasterio``, offline, or no coverage) it falls back
-to the RGB-from-basemap heuristic (``src/tree_detect.py``), which needs the
-satellite-alignment correction and building anchors the height path doesn't.
+1 m canopy-height map (``src/tree_detect_chm.py``, read by ``canopy_tiff`` in
+plain Python since V3.81) and runs the industry-standard variable-window
+local-maxima on real heights — robust and location-independent. When that's
+unavailable (offline, or no coverage) it falls back to the RGB-from-basemap
+heuristic (``src/tree_detect.py``), which needs the satellite-alignment
+correction and building anchors the height path doesn't, and the status line
+says why it fell back.
 
 The JPEG tile decoder lives here (not in the Qt-free core) because decoding
 needs a codec: ``QImage`` ships with the app and is documented thread-safe off
@@ -19,8 +23,6 @@ the GUI thread (unlike ``QPixmap``), so the RGB worker decodes as it fetches.
 """
 
 from __future__ import annotations
-
-from contextlib import nullcontext
 
 from src import tree_detect
 from src import tree_detect_chm
@@ -105,72 +107,25 @@ def import_tree_result(main, payload, *, boundary, margin, area_note) -> dict:
     out = tree_detect.import_detected_trees(
         res, main._project, boundary=boundary, margin_m=margin,
         offset_east_m=east, offset_north_m=north, area_note=area_note)
+    why = fallback_words((payload or {}).get("chm_unread", ""))
     if res is None:
         out["message"] = (
-            "Couldn't get tree data — the canopy-height map and the satellite "
-            "imagery were both unreachable (offline, or this build lacks the "
-            "'rasterio' package for height data). Nothing was imported; mark "
-            "trees by hand below.")
+            f"Couldn't get tree data: {why}, and the satellite photo could "
+            "not be read either. Nothing was imported; add trees by hand on "
+            "the Yard tab's Already here.")
     else:
-        out["message"] = ("Couldn't reach the canopy-height map, so read the "
-                          "satellite photo instead (less reliable). "
-                          + out["message"])
+        out["message"] = (f"{why[0].upper()}{why[1:]}, so the trees were read "
+                          "off the satellite photo instead (less reliable: "
+                          "check each one). " + out["message"])
     return out
 
 
-def detect_trees_for_site(main) -> None:
-    """Detect existing trees over the drawn boundary (or ≈60 m around the pin)
-    off-thread and import them as ``existing_tree`` shade casters. Tries the
-    canopy-height map first, falls back to the satellite photo. Status lands in
-    the same line the OSM import uses; the whole import is one undo step."""
-    from src.osm_features import bbox_with_area_note
-
-    sc = dict(main._project.get("properties", {}).get("site_config", {}) or {})
-    boundary = main._map_events._project_boundary_latlng()
-    margin = main.site_panel.osm_neighbour_margin()
-    bbox, area_note = bbox_with_area_note(boundary, sc,
-                                          pad_m=max(30.0, margin))
-    if bbox is None:
-        main.site_panel.set_osm_status("Find your yard or outline it first.")
-        return
-    main.site_panel.set_osm_status(
-        "Detecting trees from the canopy-height map… (~10–30 s)")
-
-    from PyQt6.QtCore import QThread
-    thread = QThread(main)
-    try:
-        min_h = float(main.site_panel.tree_min_height())
-    except Exception:  # noqa: BLE001 — fall back to the core default
-        min_h = None
-    worker = _TreeDetectWorker(bbox, _building_anchors(main._project), min_h)
-    worker.moveToThread(thread)
-    main._tree_detect_thread = thread
-    main._tree_detect_worker = worker
-
-    def _apply(payload):
-        persistence = getattr(main, "_persistence", None)
-        cm = (persistence.checkpoint("detect trees") if persistence is not None
-              else nullcontext())
-        with cm:
-            out = import_tree_result(main, payload, boundary=boundary,
-                                     margin=margin, area_note=area_note)
-        if out["added"]:
-            main._mark_modified()
-            main._map_events._reload_existing_features()
-            main._map_events._refresh_shade_if_active()
-        main.site_panel.set_osm_status(out["message"])
-
-    def _done():
-        worker.deleteLater()
-        thread.deleteLater()
-        main._tree_detect_worker = None
-        main._tree_detect_thread = None
-
-    thread.started.connect(worker.run)
-    worker.done.connect(_apply)
-    worker.done.connect(thread.quit)
-    thread.finished.connect(_done)
-    thread.start()
+def fallback_words(reason: str) -> str:
+    """Why the scan read the photo and not the canopy-height map, in words
+    (V3.81: it said "couldn't reach" whatever had happened, and before V3.81
+    it was always that no installed copy could read the map at all)."""
+    from src import canopy_tiff
+    return canopy_tiff.reason_words(reason)
 
 
 if _HAVE_QT:
@@ -189,9 +144,10 @@ if _HAVE_QT:
             kw = ({} if self._min_height_m is None
                   else {"min_height_m": self._min_height_m})
             try:
-                res = tree_detect_chm.detect_trees_chm(self._bbox, **kw)
+                res, why = tree_detect_chm.detect_trees_chm_why(self._bbox,
+                                                                **kw)
             except Exception:  # noqa: BLE001 — never crash the worker thread
-                res = None
+                res, why = None, "unreadable"
             if res is not None:
                 # The height map has no colour, so tag conifer/broadleaf from
                 # the satellite photo at each tree (best-effort; leaves foliage
@@ -212,4 +168,4 @@ if _HAVE_QT:
                                                _decode=_qimage_decode)
             except Exception:  # noqa: BLE001
                 res = None
-            self.done.emit({"mode": "rgb", "res": res})
+            self.done.emit({"mode": "rgb", "res": res, "chm_unread": why})

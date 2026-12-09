@@ -192,12 +192,21 @@ or someone when "fixed" naively):
 | DB filename `permadesign.db` | Renaming it orphans every existing install's data. |
 | `src/permadesign_api.py`, CLI prog, MCP server name | Frozen public contract — renaming breaks every agent/script (see `agent-api`). |
 | QSettings org/app name | Renaming silently resets all user preferences. |
-| `~/.permadesign_config.json` | Existing users' LLM endpoint config. |
+| `~/.permadesign_config.json` | Existing users' settings (the sidebar's state, a Mapbox token, the last design opened). It also held the AI planner's endpoint and model until V3.92. |
 
 The data *folder* did migrate (`PermaDesign` → `Site & Pattern`, once,
 in place — `src/user_paths.py:migrate_legacy_into`), and all
 user-facing strings flow from `src/branding.py` (guarded by
 `tests/test_philosophy.py`).
+**The second rename (V3.68): Site & Pattern became Prairie Crocus** on the same
+rule, and this time the data folder stayed `Site & Pattern`: designs live in its
+`saves` folder now, and a move that fails half way (a file held open, a synced
+folder) shows a person an empty start screen. Also kept: `SiteAndPattern.exe`
+(a pinned taskbar icon points at it, and the program's code is inside it), the
+installer's registry keys, the autosave file, the updater's stash label, the
+review pages' storage keys. The download files and the Mac bundle were renamed,
+which is safe only because the updater picks a release asset by its extension.
+`tests/test_app_name.py` holds both halves.
 **Rule:** a rebrand renames surfaces, not identities. Before "fixing" a
 legacy name, find out who depends on it. When you meet a weird name,
 check this table before renaming.
@@ -356,7 +365,7 @@ it is cp1252, and `data/plants_master.json` carries 966 non-ASCII bytes
 (en dashes, accented names) that cp1252 cannot decode at all.
 
 **This project had already learned this.** V1.95 hit it in
-`src/sprite_gallery.py`, fixed it, left an explanatory comment beside the
+`scripts/lib/sprite_gallery.py`, fixed it, left an explanatory comment beside the
 fix, and wrote a guard — `test_seed_reads_pin_utf8_encoding` — which reads
 **exactly one file**. So when V2.75's data-quality tests read the same seed
 JSON the same bare way, nothing objected. Two releases shipped a suite that

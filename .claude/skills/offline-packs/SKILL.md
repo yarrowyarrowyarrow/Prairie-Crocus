@@ -3,7 +3,7 @@ name: offline-packs
 description: Use when adding or changing a download-once offline data pack (SQLite tile store, GeoTIFF pack, or similar) — buildings, terrain/contours, soil — or wiring a bulk downloader + Qt worker + flow orchestration. Covers the shared tile_store primitives, user_paths as the single data-dir source, fetch-order conventions (pack → live → regional), the pure-loop-plus-Qt-worker split, and testing with stubbed downloads.
 ---
 
-# Offline data packs (Site & Pattern)
+# Offline data packs (Prairie Crocus)
 
 ## Purpose / when to use
 
@@ -36,7 +36,7 @@ pure core must stay Qt-free and headlessly testable.
    `QObject`/`pyqtSignal` worker defined only when PyQt6 imports. The pure
    function is unit-tested headlessly; the worker just wraps it for a QThread.
 3. **Flow** (`*_flow.py`) — free functions taking `main` (the MainWindow),
-   kept **off** the controllers so they stay under their line ceilings. Wires
+   kept **off** the controllers so they stay under the line limit. Wires
    the worker on a `QThread` with `progress`/`finished`/`error`/`cancel`, and
    provides the per-use "serve from pack if present" fast path.
 
@@ -102,10 +102,11 @@ labels it honestly (P9 — never present an approximation as a point measurement
 - **Soil** (`property_data.fetch_soil`): `soil_grid.sample_soil` (offline pack,
   instant, real) → SoilGrids v2.0 (online, often paused) →
   `_prairie_soil_fallback` (`data/soil_fallback_prairie.json`, nearest centroid).
-- **Buildings** (`building_flow.import_buildings_offline`): if
-  `BuildingStore().has_data()` and the bbox has buildings, place them from disk
-  and return `True` so the caller **skips** the live Overpass fetch; else return
-  `False` to fall through to the online import.
+- **Buildings** (`scan_sources.map_items`, since V3.96): if
+  `BuildingStore().has_data()` and the bbox has buildings, *Scan this area*
+  takes them from disk (and only the streets from the map tiles); else it reads
+  OpenFreeMap's tiles, then Overpass. The per-design import that read the pack
+  went with its button in V3.96.
 - **Terrain elevation** (`property_data.fetch_elevation`): Open-Meteo Copernicus
   DEM → Edmonton LiDAR pack (`terrain.lookup_point_elevation_edmonton`) for
   higher resolution / river-valley null fill.
@@ -177,7 +178,7 @@ no Qt**. Patterns from the existing tests:
 | `src/user_paths.py` | Single source of the per-user data dir + legacy-folder migration. |
 | `src/building_store.py` | `BuildingStore` — footprint tiles, footprint-hash dedupe, bbox query. |
 | `src/building_downloader.py` | Pure `download_region` + `BuildingDownloadWorker`. |
-| `src/building_flow.py` | `import_buildings_offline` (fast path) + `start_building_download`. |
+| `src/building_flow.py` | `start_building_download` (the scan reads the pack in `scan_sources.map_items`). |
 | `src/terrain_store.py` | `TerrainStore` (staging→commit contours + SRTM cache) + tile geometry helpers. |
 | `src/terrain_downloader.py` | Edmonton LiDAR bulk downloader (Socrata + bundled-seed fallback). |
 | `src/soil_grid.py` | GeoTIFF pack sampler (`sample_soil`, `has_soil_pack`, `soil_pack_dir`). |

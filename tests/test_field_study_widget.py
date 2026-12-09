@@ -19,11 +19,12 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                  # pragma: no cover
     _HAVE_QT = False
@@ -35,7 +36,7 @@ import src.db.plants as _plants_mod                  # noqa: E402
 class TestFieldStudyWidgetFlow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         cls._tmp = tempfile.mkdtemp(prefix="permadesign_fsw_")
         _plants_mod._DATA_DIR = cls._tmp
         _plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
@@ -225,17 +226,17 @@ class TestLearnPanelSync(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
-    def test_set_structures_refreshes_the_readers(self):
+    def test_set_structures_refreshes_the_reader(self):
+        """The lesson track; the docent page that also refreshed here was
+        retired in V3.79 (F258)."""
         from src.learn_panel import LearnPanel
         panel = LearnPanel()
         calls = []
         panel._lesson_track.refresh = lambda: calls.append("lesson")
-        panel._docent.refresh = lambda: calls.append("docent")
         panel.set_structures([{"name": "Bee hotel"}])
         self.assertIn("lesson", calls)
-        self.assertIn("docent", calls)
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
@@ -247,7 +248,7 @@ class TestWarmerIsCancellable(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_the_widget_owns_a_cancel_flag(self):
         from src.field_study_widget import FieldStudyWidget

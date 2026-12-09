@@ -42,6 +42,15 @@ COULD_NOT = {
                      "not do all of it.",
     "shade_left": "Nothing that grows here takes the shade of {what}, so "
                   "{names} was left out there.",
+    # F169 (V3.79): junipers and the saskatoons and hawthorns their rust spots.
+    "rust_left": "{names} was left out: junipers carry a rust that spots "
+                 "saskatoon and hawthorn berries.",
+    "rust_kept": "Your {names} are in one yard: junipers carry a rust that "
+                 "spots saskatoon and hawthorn berries, and its spores travel "
+                 "far.",
+    # F281 (V3.83).
+    "rain_garden_bare": "Nothing that grows here suits the rain garden, so "
+                        "it was left for you to plant.",
 }
 
 #: Codes whose note is a line of what the plan did (V3.52, F264), in the
@@ -49,15 +58,23 @@ COULD_NOT = {
 DID = {
     "shade_swap": "Where {what} shades the ground for much of the day, it "
                   "chose plants that take shade: {names}.",
+    "rust_swap": "It planted {names} instead of {old}: junipers carry a rust "
+                 "that spots saskatoon and hawthorn berries.",
+    "rain_garden_planted": "It planted the rain garden with {names}: they "
+                           "take a soaking after a storm and dry weeks after "
+                           "it.",
 }
+
+#: Codes said in the summary's first line, not as a line of their own
+#: (V3.88, F301: a composed plan's beds are graded).
+FIRST_LINE = {"graded": "graded from low plants where you see it to taller "
+                        "ones further away"}
 
 #: Codes that stay in the advanced Design notes, with why.
 ADVANCED_ONLY = {
-    "revised": "a second round only the command line runs",
     "repair": "the design review's additions, said on each plant's page",
     "communities_skipped": "a count of plant communities, an advanced word",
     "companion": "companion spacing, an advanced tool",
-    "pond_planted": "said on each pond plant's page",
     "for_animal": "the wildlife picker is an advanced tool",
     "water_only": "the wildlife picker is an advanced tool",
     "unbacked": "a goal no data backs is not offered",
@@ -66,6 +83,9 @@ ADVANCED_ONLY = {
     "goal_pond": "said on the plant's page",
     "goal_water_only": "the advanced goals only",
     "budget": "the cost line says it",
+    # F295 (V3.86): which heights the wet and dry ground was read from.
+    "heights_fine": "the ground's heights, shown by an advanced tool",
+    "heights_level": "the ground's heights, shown by an advanced tool",
 }
 
 #: Words the simple summary never uses (§4.5).
@@ -80,7 +100,7 @@ MAX_COULD_NOT = 2
 
 
 def known_codes() -> set:
-    return set(COULD_NOT) | set(DID) | set(ADVANCED_ONLY)
+    return set(COULD_NOT) | set(DID) | set(FIRST_LINE) | set(ADVANCED_ONLY)
 
 
 def _names(names) -> str:
@@ -108,6 +128,8 @@ def could_not(notes: list, table: Optional[dict] = None) -> list:
                     .replace("on it", "on them")
             if "{names} was" in words and len(set(note.get("names") or [])) > 1:
                 words = words.replace("{names} was", "{names} were")
+        if isinstance(fields.get("old"), list):
+            fields["old"] = _names(fields["old"])
         try:
             line = words.format(**fields)
         except (KeyError, IndexError):
@@ -154,6 +176,8 @@ def summary(project: dict, notes: list, *, where: str = "",
                 for s in d.structures if s.get("id") or s.get("name")]
         if made:
             parts.append(f"with {_names(made)}")
+    codes = {(n or {}).get("code") for n in notes or []}
+    parts += [w for c, w in FIRST_LINE.items() if c in codes]
     first = ", ".join(p for p in parts if p)
     if first:
         lines.append(first[0].upper() + first[1:] + ".")

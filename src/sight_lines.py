@@ -1,0 +1,137 @@
+"""
+sight_lines.py — a planting a person on the path can see over (V3.89, F304).
+
+Design principle P13 — see docs/DESIGN_PHILOSOPHY.md.
+
+The owner (V3.89): "id like to implement a way for it to factor in pathways i
+draw. Like a sidewalk leading up to the house or a trail through a larger
+yard. So the height is considered for these vantage points."
+
+V3.88 (``bed_composition``) already read a drawn path, patio, deck or lawn as a
+bed's front and gave every spot a depth from it. That depth is a share of the
+way to the bed's back, so it says nothing about distance: where a trail ran
+within two metres of the lot line, a spot 0.9 m from the trail was half way
+back, and a 1.2 m plant stood there. Measured on four yards with a drawn path
+(the V3.89 plan), one plant in eleven within a metre of the path was 90 cm or
+taller.
+
+The rule here is absolute. A plant stands no taller than :data:`SIGHT` of its
+distance from the nearest place a person stands to look, plus :data:`BASE_M`.
+Extension guides cap a border's tallest plant at two thirds of the border's
+width; read from every point of the edge, the same ratio keeps every plant's
+top under a line rising two in three from where a person stands, so the
+planting is seen from the path, low plants first. The base lets a low edge run
+up to the path, as path-edge guides plant it. Both numbers are the owner's to
+change; neither is a measurement.
+
+Only what a person drew counts: a path, patio, deck, lawn or native lawn
+(``yard_kinds.BED_VIEWPOINTS``). The street keeps its own band
+(``street_band``), and the house in a back yard keeps V3.88's depth, since a
+window is a metre or more above the ground. Every viewpoint is kept out of
+(``exclusion``), so no plant stands on one.
+
+Qt-free; shapely, as ``bed_composition``.
+"""
+
+from __future__ import annotations
+
+from typing import Iterable, Optional
+
+#: How much taller a plant may be for each metre it stands from the edge: a
+#: border's tallest plant at two thirds of its width (the V3.89 plan's
+#: sources).
+SIGHT = 2.0 / 3.0
+#: How tall a plant may be at the edge itself (m): a low edge to the path.
+BASE_M = 0.2
+#: Within this many metres of a viewpoint, a plant is said to stand beside it.
+BESIDE_M = 1.5
+#: The plant page's words for a low plant beside a viewpoint.
+BESIDE = "Beside the {}, low enough to see over"
+#: What each viewpoint is called in those words.
+NOUNS = {"path": "path", "patio": "patio", "deck": "deck", "lawn": "lawn",
+         "native_lawn": "lawn"}
+
+
+def tallest(distance_m: float) -> float:
+    """The tallest plant (m) that keeps the sight line ``distance_m`` from
+    where a person stands."""
+    return BASE_M + SIGHT * max(0.0, float(distance_m))
+
+
+class Views:
+    """The places a person stands to look at the planting, in the plan's
+    local metres: ``[(polygon, noun)]``."""
+
+    def __init__(self, shapes: list):
+        self._shapes = list(shapes)
+        self._all = None
+        if self._shapes:
+            from shapely.ops import unary_union
+            self._all = unary_union([s for s, _n in self._shapes])
+
+    def __bool__(self) -> bool:
+        return bool(self._shapes)
+
+    @property
+    def nouns(self) -> list:
+        """The viewpoints' words, each once, as drawn."""
+        out = []
+        for _s, noun in self._shapes:
+            if noun not in out:
+                out.append(noun)
+        return out
+
+    def distance(self, x: float, y: float) -> Optional[float]:
+        """Metres to the nearest viewpoint, or ``None`` with none."""
+        if self._all is None:
+            return None
+        from shapely.geometry import Point
+        return float(self._all.distance(Point(x, y)))
+
+    def nearest(self, x: float, y: float) -> tuple:
+        """``(metres, noun)`` of the nearest viewpoint; ``(None, "")`` with
+        none."""
+        from shapely.geometry import Point
+        pt, best = Point(x, y), (None, "")
+        for shape, noun in self._shapes:
+            d = float(shape.distance(pt))
+            if best[0] is None or d < best[0]:
+                best = (d, noun)
+        return best
+
+    def allows(self, height_m: float, x: float, y: float) -> bool:
+        """Whether a plant ``height_m`` tall keeps the sight line at
+        ``(x, y)``: always, with no height recorded or no viewpoint."""
+        d = self.distance(x, y)
+        if d is None or not height_m or height_m <= 0:
+            return True
+        return height_m <= tallest(d) + 1e-9
+
+
+def views_for(proj, features: Iterable[dict]) -> Views:
+    """The drawn viewpoints among ``features``, projected by ``proj``
+    (``src.projection.Projector``)."""
+    from shapely.geometry import Polygon
+    from src import yard_kinds
+    shapes = []
+    for f in features or ():
+        if yard_kinds.bed_edge(f) != "front":
+            continue
+        ring = yard_kinds.footprint_ring(f)
+        if not ring or len(ring) < 4:
+            continue
+        kind = yard_kinds.kind_of(f)
+        noun = NOUNS.get(kind.key if kind is not None else "", "path")
+        try:
+            shape = Polygon([proj.to_xy(p[1], p[0]) for p in ring])
+            shape = shape if shape.is_valid else shape.buffer(0)
+        except Exception:                                  # noqa: BLE001
+            continue
+        if not shape.is_empty and shape.area > 0:
+            shapes.append((shape, noun))
+    return Views(shapes)
+
+
+def beside(noun: str) -> str:
+    """The plant page's line for a low plant beside a viewpoint."""
+    return BESIDE.format(noun or "path")

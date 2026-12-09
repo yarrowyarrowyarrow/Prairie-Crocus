@@ -34,10 +34,10 @@ from src.flow_layout import FlowLayout
 DIM = "color: #a8b8b0; font-size: 12px;"
 SMALL_BUTTON = (
     "QToolButton, QPushButton { background: transparent; "
-    "color: #c8e6c9; border: 1px solid #2e4a2e; border-radius: 3px; "
+    "color: #c8e6c9; border: 1px solid #5a8a5a; border-radius: 3px; "
     "padding: 2px 8px; font-size: 12px; min-height: 20px; }"
     "QToolButton:checked { border-color: #66bb6a; }"
-    "QToolButton:hover, QPushButton:hover { border-color: #4a7a4a; }"
+    "QToolButton:hover, QPushButton:hover { border-color: #81c784; }"
     "QToolButton:focus, QPushButton:focus { border: 2px solid #ffe082; }")
 # A filter that is on: the toggles' checked look, as a pill. #e8f5e9 on #2e5a2e
 # is 7.1:1.
@@ -49,7 +49,7 @@ _ON_CHIP = (
     "QPushButton:focus { border: 2px solid #ffe082; }")
 _OFFER = (
     "QPushButton { background: transparent; color: #c8e6c9; text-align: left; "
-    "border: 1px solid #2e4a2e; border-radius: 3px; padding: 3px 8px; "
+    "border: 1px solid #5a8a5a; border-radius: 3px; padding: 3px 8px; "
     "font-size: 12px; }"
     "QPushButton:hover { border-color: #66bb6a; }"
     "QPushButton:focus { border: 2px solid #ffe082; }")
@@ -66,11 +66,11 @@ def wrapped(tip: str) -> str:
 # A quality toggle, off and on.
 CHIP_STYLE = (
     "QPushButton { background: #1e2e1e; color: #a8b8b0; "
-    "border: 1px solid #2e4a2e; border-radius: 3px; padding: 3px 8px; "
+    "border: 1px solid #5a8a5a; border-radius: 3px; padding: 3px 8px; "
     "font-size: 12px; min-height: 18px; }"
     "QPushButton:checked { background: #2e5a2e; color: #e8f5e9; "
     "border-color: #66bb6a; }"
-    "QPushButton:hover { border-color: #4a7a4a; }"
+    "QPushButton:hover { border-color: #81c784; }"
     "QPushButton:focus { border: 2px solid #ffe082; }"
 )
 

@@ -36,6 +36,10 @@ INK = "#1f2a22"          # body text on the page (14.9:1)
 HEAD = "#1b5e20"         # section headings on the page (7.9:1)
 MUTED = "#4a5a4f"        # column heads, footnotes (7.3:1)
 RULE = "#2e4a2e"         # dividers under table heads
+# The Overview's status words on paper, in the screen's colours deepened for
+# white (V3.78, F287): the screen's pale #a5d6a7 / #ffcc80 / #b0bec5 are 1.6 to
+# 1.9:1 on paper. All three clear 4.5:1 (5.1, 6.0, 5.4).
+STATUS_INK = {"good": "#2e7d32", "look": "#9a4f00", "plan": "#546e7a"}
 
 
 def _font(px, bold: bool = False, family: str = "Arial") -> QFont:
@@ -200,7 +204,8 @@ def export_pdf(
         try:
             from src.lawn_zones import conversion_summary
             from src.site_prep import build_site_prep
-            prep_bed_area = bed_area_m2(project)
+            from src.mulch_rings import mulch_area_m2   # rings too (V3.76)
+            prep_bed_area = mulch_area_m2(project)
             prep = build_site_prep(
                 project.get("properties", {}).get("site_config") or {},
                 placed_plants, bed_area_m2=prep_bed_area,
@@ -218,13 +223,11 @@ def export_pdf(
         printer.newPage()
         try:
             from src.planting_plan import build_planting_plan
-            structs = [
-                f["properties"]["struct_def"]
-                for f in project.get("features", [])
-                if f.get("properties", {}).get("element_type") == "structure"
-                and f.get("properties", {}).get("struct_def")
-            ]
-            plan_bed_area = bed_area_m2(project)
+            # A drawn pond is bought as a pond (V3.71, yard_kinds).
+            from src.yard_kinds import structure_defs
+            structs = [sd for sd in structure_defs(project) if sd]
+            from src.mulch_rings import mulch_area_m2   # rings too (V3.76)
+            plan_bed_area = mulch_area_m2(project)
             plan = build_planting_plan(
                 placed_plants, structures=structs, bed_area_m2=plan_bed_area,
                 site_config=(project.get("properties") or {}).get(
@@ -233,7 +236,9 @@ def export_pdf(
             plan = None
         if plan is not None:
             _draw_planting_plan(painter, w, h, plan, dpi_scale, sources=sources,
-                                heading=heading)
+                                heading=heading,
+                                site_config=(project.get("properties") or {})
+                                .get("site_config"))
         else:
             _draw_plant_list(painter, w, h, placed_plants, dpi_scale,
                              sources=sources, heading=heading)
@@ -243,7 +248,10 @@ def export_pdf(
         # page that goes outside with a tape measure.
         try:
             from src.planting_map import build_planting_map
-            pmap = build_planting_map(placed_plants, project, plan=plan)
+            # Coloured as the map's legend is set (V3.85, F287): by type, or
+            # by species when the legend lists species.
+            pmap = build_planting_map(placed_plants, project, plan=plan,
+                                      colour_by=_legend_plants())
         except Exception:
             pmap = None
         if pmap is not None and pmap.placements:
@@ -255,6 +263,22 @@ def export_pdf(
             # whether the feature existed. Say why (V2.37).
             printer.newPage()
             _draw_missing_map_note(painter, w, h, dpi_scale, project)
+
+        # ── Page 4b: Heights, once grown (V3.89, F303) ────────────────────
+        # The same plants as wide as they grow, shaded by how tall they grow,
+        # with where the beds are seen from named: the owner's "height map".
+        try:
+            from src.height_map import build_height_map
+            hmap = build_height_map(project)
+        except Exception:                                  # noqa: BLE001
+            import logging
+            logging.getLogger(__name__).warning(
+                "The height page was left out", exc_info=True)
+            hmap = None
+        if hmap is not None and hmap.discs:
+            from src.pdf_height_map import draw_height_map
+            printer.newPage()
+            draw_height_map(painter, w, h, hmap, dpi_scale)
 
         # ── Page 5: Phased conversion schedule (F17) ──────────────────────
         # Year-by-year "remove this / plant that, when" — only when there is a
@@ -272,14 +296,12 @@ def export_pdf(
 
         # ── Page 6: Maintenance calendar (F42) ────────────────────────────
         try:
-            from src.maintenance_calendar import build_maintenance_calendar
-            structs_for_cal = [
-                f["properties"]["struct_def"]
-                for f in project.get("features", [])
-                if f.get("properties", {}).get("element_type") == "structure"
-                and f.get("properties", {}).get("struct_def")
-            ]
-            cal = build_maintenance_calendar(placed_plants, structs_for_cal)
+            from src.maintenance_calendar import (build_maintenance_calendar,
+                                                  ground_of)
+            from src.yard_kinds import structure_defs
+            structs_for_cal = [sd for sd in structure_defs(project) if sd]
+            cal = build_maintenance_calendar(placed_plants, structs_for_cal,
+                                             ground=ground_of(project))
         except Exception:
             cal = None
         if cal is not None and placed_plants:
@@ -323,36 +345,6 @@ def place_line(site_config) -> str:
         return region.place_line(sc.get("latitude"), sc.get("longitude"))
     except (TypeError, ValueError):
         return ""
-
-
-#: Every catalogue type, woody first, as ``plant_facets._TYPE_LABELS`` orders
-#: them, with its plural for "3 shrubs, 12 wildflowers".
-_TYPE_PLURALS = {
-    "tree": "trees", "shrub": "shrubs", "vine": "vines",
-    "wildflower": "wildflowers", "herb": "herbs", "groundcover": "groundcovers",
-    "grass": "grasses", "sedge": "sedges", "rush": "rushes", "fern": "ferns",
-    "aquatic": "aquatic plants",
-}
-
-
-def type_breakdown(type_counts) -> str:
-    """"3 shrubs, 12 wildflowers, 3 grasses, 1 groundcover", every type placed.
-
-    Until V3.18 the summary listed six types by name, and wildflower, grass,
-    sedge, rush, fern and aquatic were not among them: the worked example's 19
-    plants printed as "3 shrubs, 2 groundcovers"."""
-    counts = Counter()
-    for t, n in type_counts.items():
-        counts[str(t or "other")] += n
-    order = list(_TYPE_PLURALS) + sorted(set(counts) - set(_TYPE_PLURALS))
-    parts = []
-    for t in order:
-        n = counts.get(t, 0)
-        if n > 0:
-            word = (_TYPE_PLURALS.get(t, t) if n != 1
-                    else ("aquatic plant" if t == "aquatic" else t))
-            parts.append(f"{n} {word}")
-    return ", ".join(parts)
 
 
 def _draw_title_block(painter: QPainter, w: float, name: str,
@@ -410,8 +402,8 @@ def _draw_overview(painter: QPainter, printer, w: float, h: float, y: float,
                      yi.TITLE)
     y += 22 * s
     for it in items:
-        top = it.title + (f"  ·  {it.status_word}" if it.key != "empty"
-                          else "")
+        word = it.status_word if it.key != "empty" else ""
+        top = it.title + (f"  ·  {word}" if word else "")
         lines = list(it.lines)
         if it.strip:
             lines.append("   ".join(f"{m} {n}" for m, n in it.strip))
@@ -419,10 +411,10 @@ def _draw_overview(painter: QPainter, printer, w: float, h: float, y: float,
         if y + need > h - 10 * s:
             printer.newPage()
             y = 20 * s
-        painter.setPen(QColor(HEAD))
         painter.setFont(title)
         hh = height(top, title)
-        painter.drawText(QRectF(20 * s, y, width, hh), flags, top)
+        _draw_titled_status(painter, QRectF(20 * s, y, width, hh), flags,
+                            it.title, word, STATUS_INK.get(it.status, HEAD))
         y += hh + 2 * s
         painter.setPen(QColor(INK))
         for text in lines:
@@ -432,6 +424,26 @@ def _draw_overview(painter: QPainter, printer, w: float, h: float, y: float,
             y += hh + 1 * s
         y += 6 * s
     return y
+
+
+def _draw_titled_status(painter: QPainter, rect: QRectF, flags: int,
+                        title: str, word: str, colour: str) -> None:
+    """An Overview item's title in the heading green and its status word after
+    it in the status's own colour (V3.78, F287), as the screen shows them.
+    A title too long for one line with its word is drawn whole in the heading
+    green, wrapped, as before."""
+    from PyQt6.QtGui import QFontMetricsF
+    sep = "  ·  "
+    fm = QFontMetricsF(painter.font(), painter.device())
+    if not word or fm.horizontalAdvance(title + sep + word) > rect.width():
+        painter.setPen(QColor(HEAD))
+        painter.drawText(rect, flags, title + (sep + word if word else ""))
+        return
+    painter.setPen(QColor(HEAD))
+    painter.drawText(rect, int(Qt.AlignmentFlag.AlignLeft), title + sep)
+    painter.setPen(QColor(colour))
+    left = rect.adjusted(fm.horizontalAdvance(title + sep), 0, 0, 0)
+    painter.drawText(left, int(Qt.AlignmentFlag.AlignLeft), word)
 
 
 def _draw_plant_list(painter: QPainter, w: float, h: float,
@@ -553,8 +565,52 @@ def _wrap(text: str, width: int) -> list[str]:
     return out
 
 
+def _plan_total_lines(plan, site_config=None) -> list:
+    """The planting plan page's total (V3.78, F287), the text plan's own
+    figures (``render_plan_text``): the parts that are there, then the total
+    and what a cost range is. The V3.69 review found the page never added its
+    lines up."""
+    from src.sourcing import format_cost as fc
+    from src.planting_plan import price_words
+    parts = [f"Plants {fc(plan.plants_low, plan.plants_high)}"]
+    if plan.structures_detail:
+        parts.append(f"Structures {fc(plan.struct_low, plan.struct_high)}")
+    if plan.bed_area_m2 > 0:
+        parts.append(f"Mulch {fc(plan.mulch_low, plan.mulch_high)}")
+    words = price_words(site_config)
+    return ["   ·   ".join(parts),
+            f"Estimated total: {fc(plan.grand_low, plan.grand_high)}",
+            words[:1].upper() + words[1:] + "."]
+
+
+def _draw_plan_total(painter: QPainter, w: float, h: float, y: float,
+                     s: float, plan, site_config=None) -> float:
+    if not plan.items or y > h - 60 * s:
+        return y
+    parts, total, words = _plan_total_lines(plan, site_config)
+    painter.setPen(QPen(QColor(RULE), 1))
+    painter.drawLine(int(15 * s), int(y), int(w - 15 * s), int(y))
+    y += 5 * s
+    painter.setFont(_font(8 * s))
+    painter.setPen(QColor(INK))
+    painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
+                     Qt.AlignmentFlag.AlignLeft, parts)
+    y += 12 * s
+    painter.setFont(_font(9 * s, bold=True))
+    painter.setPen(QColor(HEAD))
+    painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
+                     Qt.AlignmentFlag.AlignLeft, total)
+    y += 14 * s
+    painter.setFont(_font(7 * s))
+    painter.setPen(QColor(MUTED))
+    painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
+                     Qt.AlignmentFlag.AlignLeft, words)
+    return y + 16 * s
+
+
 def _draw_planting_plan(painter: QPainter, w: float, h: float, plan, s: float,
-                        sources=None, heading: str = "Where to buy") -> float:
+                        sources=None, heading: str = "Where to buy",
+                        site_config=None) -> float:
     """Draw the buy-it / plant-it Planting Plan page (F40): species grouped by
     nursery source with form / qty / spacing / when / price, then a phased
     planting schedule and the nursery footer. Returns final Y."""
@@ -618,6 +674,8 @@ def _draw_planting_plan(painter: QPainter, w: float, h: float, plan, s: float,
                                  Qt.AlignmentFlag.AlignLeft, val)
             y += 11 * s
         y += 8 * s
+
+    y = _draw_plan_total(painter, w, h, y, s, plan, site_config)
 
     # Phased planting schedule
     if y < h - 90 * s:
@@ -1043,6 +1101,16 @@ def _draw_site_prep(painter: QPainter, w: float, h: float, prep, s: float) -> fl
 
 # ── The numbered planting map (F41) ─────────────────────────────────────────
 
+def _legend_plants() -> str:
+    """"type" or "species": how the map's legend lists plants (View ›
+    Legend, ``legend_flow``), which the PDF's planting map follows."""
+    try:
+        from src import legend_flow
+        return legend_flow.state()[0]
+    except Exception:                                      # noqa: BLE001
+        return "type"
+
+
 def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
                        s: float) -> float:
     """A scale plan drawing with numbered positions and a key.
@@ -1082,15 +1150,19 @@ def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
             prev = cur
 
     # Numbered positions. Radius is fixed on the page, not scaled with the
-    # plot — a legible marker matters more than a true-to-scale dot.
+    # plot — a legible marker matters more than a true-to-scale dot. In their
+    # colours since V3.85 (F287): every plant had been one pale green, the
+    # type colours and a person's own ignored. The number stays, in black or
+    # white to suit the fill, so the page reads in greyscale too.
     r = max(4.0, 7 * s)
     painter.setFont(_font(7 * s, bold=True))
     for mp in pmap.placements:
         cx, cy = to_page(mp.x_m, mp.y_m)
-        painter.setPen(QPen(QColor("#33691e"), max(1.0, 1.0 * s)))
-        painter.setBrush(QColor("#dcedc8"))
+        fill = QColor(mp.color or "#dcedc8")
+        painter.setPen(QPen(fill.darker(160), max(1.0, 1.0 * s)))
+        painter.setBrush(fill)
         painter.drawEllipse(QRectF(cx - r, cy - r, r * 2, r * 2))
-        painter.setPen(QColor("#1b5e20"))
+        painter.setPen(QColor(number_ink(fill.name())))
         painter.drawText(QRectF(cx - r, cy - r, r * 2, r * 2),
                          Qt.AlignmentFlag.AlignCenter, str(mp.number))
     painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -1124,25 +1196,87 @@ def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
     painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
                      Qt.AlignmentFlag.AlignLeft, "Key")
     y += 16 * s
+    y = _draw_colour_key(painter, w, y, pmap, s)
     painter.setPen(QColor("#333333"))
     painter.setFont(_font(8 * s))
     col_w = (w - 30 * s) / 2.0
     rows_per_col = max(1, int((h - y - 20 * s) / (11 * s)))
+    sw = 7 * s                                          # a key row's swatch
     for i, entry in enumerate(pmap.key):
         col, row = divmod(i, rows_per_col)
         if col > 1:
             break
         ky = y + row * 11 * s
+        if entry.color:
+            _swatch(painter, 15 * s + col * col_w, ky + 1.5 * s, sw,
+                    entry.color)
         text = (f"{entry.number}.  {entry.common_name}  "
                 f"×{entry.qty}"
                 # The plant page's spacing in the plant page's words (V3.19,
                 # QF-9): ".1f" printed 0.25 m as "0.2" and 0.45 m as "0.5".
                 + (f"  ·  {spacing_words(entry.spacing_m)} apart"
                    if entry.spacing_m else ""))
-        painter.drawText(QRectF(15 * s + col * col_w, ky, col_w - 10 * s,
-                                11 * s),
+        indent = (sw + 4 * s) if entry.color else 0.0
+        painter.drawText(QRectF(15 * s + col * col_w + indent, ky,
+                                col_w - 10 * s - indent, 11 * s),
                          Qt.AlignmentFlag.AlignLeft, text)
     return h
+
+
+def number_ink(fill: str) -> str:
+    """Black or white for a number on ``fill``, whichever reads better
+    (WCAG relative luminance, V3.85)."""
+    def channel(c: int) -> float:
+        c /= 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    def lum(colour: str) -> float:
+        h = colour.lstrip("#")
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    fill_l, dark_l = lum(fill or "#dcedc8"), lum("#111111")
+    # Weigh the ink actually drawn (#111111), not pure black.
+    on_dark = (fill_l + 0.05) / (dark_l + 0.05)
+    on_white = 1.05 / (fill_l + 0.05)
+    return "#111111" if on_dark >= on_white else "#ffffff"
+
+
+def _swatch(painter: QPainter, x: float, y: float, size: float,
+            colour: str) -> None:
+    fill = QColor(colour)
+    painter.save()
+    painter.setPen(QPen(fill.darker(160), 1.0))
+    painter.setBrush(fill)
+    painter.drawEllipse(QRectF(x, y, size, size))
+    painter.restore()
+
+
+def _draw_colour_key(painter: QPainter, w: float, y: float, pmap,
+                     s: float) -> float:
+    """The kinds' colours in one line above the numbered key (by type), and
+    the note when not every plant has a colour of its own (V3.85, F287).
+    Returns where the numbered key starts."""
+    font = _font(8 * s)
+    painter.setFont(font)
+    painter.setPen(QColor("#333333"))
+    x, sw = 15 * s, 7 * s
+    metrics = QFontMetricsF(font, painter.device())   # the font set, not read back
+    for words, colour in getattr(pmap, "type_key", None) or []:
+        need = sw + 4 * s + metrics.horizontalAdvance(words) + 12 * s
+        if x + need > w - 15 * s:
+            x, y = 15 * s, y + 11 * s
+        _swatch(painter, x, y + 1.5 * s, sw, colour)
+        painter.drawText(QRectF(x + sw + 4 * s, y, need, 11 * s),
+                         Qt.AlignmentFlag.AlignLeft, words)
+        x += need
+    if getattr(pmap, "type_key", None):
+        y += 13 * s
+    note = getattr(pmap, "colour_note", "")
+    if note:
+        painter.setPen(QColor("#555555"))
+        painter.drawText(QRectF(15 * s, y, w - 30 * s, 11 * s),
+                         Qt.AlignmentFlag.AlignLeft, note)
+        y += 13 * s
+    return y
 
 
 # ── Maintenance calendar (F42) ──────────────────────────────────────────────
@@ -1177,6 +1311,28 @@ def _draw_maintenance(painter: QPainter, w: float, h: float, cal,
                     QRectF(24 * s, y, w - 40 * s, 12 * s),
                     Qt.AlignmentFlag.AlignLeft,
                     ("•  " if i == 0 else "    ") + line)
+                y += 10.5 * s
+        y += 6 * s
+
+    # The habitat features' yearly jobs (F256, V3.79): a bee hotel's tubes.
+    care = getattr(cal, "structure_care", None) or []
+    from src.maintenance_calendar import _MONTH_NAME      # noqa: PLC0415
+    if care and y < h - 60 * s:
+        painter.setPen(QColor("#1b5e20"))
+        painter.setFont(_font(10 * s, bold=True))
+        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
+                         Qt.AlignmentFlag.AlignLeft, "Every year")
+        y += 15 * s
+        painter.setPen(QColor("#333333"))
+        painter.setFont(_font(8.5 * s))
+        for entry in care:
+            text = f"{_MONTH_NAME[entry['month']]}: {entry['task']}."
+            for i, line in enumerate(_wrap(text, 100)):
+                if y > h - 60 * s:
+                    break
+                painter.drawText(QRectF(24 * s, y, w - 40 * s, 12 * s),
+                                 Qt.AlignmentFlag.AlignLeft,
+                                 ("•  " if i == 0 else "    ") + line)
                 y += 10.5 * s
         y += 6 * s
 

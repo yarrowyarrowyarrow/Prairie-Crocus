@@ -48,11 +48,6 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
 
 
-def empty_field_notes() -> dict:
-    """A fresh, empty field-notes block."""
-    return {"observations": {}, "free_text": "", "updated": ""}
-
-
 def normalize(notes) -> dict:
     """Return a clean field-notes dict from whatever is stored (tolerant of
     missing keys, legacy shapes, or ``None``).
@@ -103,32 +98,6 @@ def set_field_notes(project, notes) -> dict:
     clean["updated"] = _utc_now_iso()
     props["field_notes"] = clean
     return clean
-
-
-def format_field_notes(notes) -> str:
-    """Human-readable readout (for export / display), or ``""`` when empty.
-
-    One line per answered prompt (its question + the observation), then the
-    free-text block."""
-    n = normalize(notes)
-    if is_empty(n):
-        return ""
-    prompt_text = dict(FIELD_PROMPTS)
-    lines = ["SITE-WALK FIELD NOTES", ""]
-    for key, _q in FIELD_PROMPTS:
-        entry = n["observations"].get(key)
-        if not entry:
-            continue
-        note = entry.get("note") or ""
-        lines.append(f"• {prompt_text[key]}")
-        if note:
-            lines.append(f"    {note}")
-    if n["free_text"]:
-        if len(lines) > 2:
-            lines.append("")
-        lines.append("Other observations:")
-        lines.append(n["free_text"])
-    return "\n".join(lines).rstrip() + "\n"
 
 
 def walk_sheet(notes) -> list[dict]:

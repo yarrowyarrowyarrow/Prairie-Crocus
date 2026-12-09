@@ -18,7 +18,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import plan_notes  # noqa: E402
+
+# WebEngine before any QApplication (V3.83): See it in 3D's test patches the
+# 3D window, which imports it, and alone this module made the application
+# first, so that test passed only after another module had imported it.
+try:
+    import PyQt6.QtWebEngineWidgets  # noqa: F401
+except ImportError:                                        # pragma: no cover
+    pass
 
 try:
     import shapely  # noqa: F401
@@ -155,9 +164,15 @@ class TryAnotherAndFrontOrBack(unittest.TestCase):
                             get_plant(pid)["common_name"])
 
     def test_a_front_yard_reads_as_cared_for(self):
+        """Its heights step up from the street, and it has every cue the
+        plain plan has. Until V3.88 it also had one cue more, because only
+        the front yard was graded; since V3.88 (F301) every plan is, so the
+        plain plan has that cue too (the plan, docs/plans/V3.88-*)."""
         from src import cues_to_care
+        graded = {c.key: c.present for c in cues_to_care.assess(self.front)}
+        self.assertIs(graded[cues_to_care.HEIGHT_GRADED], True)
         self.assertGreaterEqual(cues_to_care.tally(self.front)[0],
-                                cues_to_care.tally(self.v0)[0] + 1)
+                                cues_to_care.tally(self.v0)[0])
 
     def test_a_back_yard_may_add_a_brush_pile_and_no_more_than_two(self):
         made = [(f["properties"].get("struct_def") or {}).get("id")
@@ -183,6 +198,40 @@ class TryAnotherAndFrontOrBack(unittest.TestCase):
         for bad in plan_notes.BANNED:
             self.assertNotIn(bad, text)
         self.assertLessEqual(len(text.splitlines()), 12)
+
+
+@unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
+class AStructureIsSeatedWhole(unittest.TestCase):
+    """PY-7, V3.89: a back yard's structure is seated where its whole
+    footprint is inside the outline. Only its centre had to be, and a brush
+    pile 2.5 m across hung a quarter to nearly half over the lot line in 7
+    of 10 back-yard plans."""
+
+    def test_the_most_open_corner_is_not_over_the_lot_line(self):
+        import math
+        from src.llm_design import BACK_YARD_STRUCTURES, _seat_structures
+        lat0, lng0 = 53.5, -113.5
+        kx = 111320.0 * math.cos(math.radians(lat0))
+
+        def ll(e, n):
+            return (lat0 + n / 111320.0, lng0 + e / kx)
+        # Plants in the middle leave the corners the most open ground.
+        placed, plants = [], [dict(zip(("lat", "lng"), ll(e, n)))
+                              for e in range(3, 8) for n in range(3, 8)]
+
+        class Plan:
+            placed_plants = plants
+
+            def place_structure(self, sid, lat, lng):
+                placed.append((sid, lat, lng))
+        boundary = [ll(0, 0), ll(10, 0), ll(10, 10), ll(0, 10)]
+        self.assertEqual(_seat_structures(Plan(), BACK_YARD_STRUCTURES,
+                                          boundary, [], None), 2)
+        reach = {"brush_pile": 1.25, "bee_hotel": math.hypot(0.6, 0.3) / 2}
+        for sid, lat, lng in placed:
+            e, n = (lng - lng0) * kx, (lat - lat0) * 111320.0
+            self.assertGreaterEqual(min(e, n, 10 - e, 10 - n),
+                                    reach[sid] - 0.01, sid)
 
 
 class ThePersonsStreetSide(unittest.TestCase):
@@ -288,10 +337,10 @@ class TheWidgets(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except Exception as exc:  # noqa: BLE001
             raise unittest.SkipTest(f"needs PyQt6: {exc}")
-        cls.app = QApplication.instance() or QApplication(["try-another"])
+        cls.app = qapp()
 
     def test_the_bar_goes_with_its_plan(self):
         from src.plan_bar import PlanBar
@@ -318,6 +367,7 @@ class TheWidgets(unittest.TestCase):
         Advanced tools as they were."""
         from unittest import mock
         from src import advanced_tools_flow, plan_bar
+        import src.scene3d_window  # noqa: F401  (the patch below needs it)
 
         class Main:
             _generation = mock.Mock()

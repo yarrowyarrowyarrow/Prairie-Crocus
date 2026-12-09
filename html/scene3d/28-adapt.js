@@ -1,0 +1,216 @@
+// html/scene3d/28-adapt.js — the 3D view on the laptop it is for (V3.84, F267).
+//
+// Part of the Prairie Crocus 3D viewer: a classic script sharing the global
+// scope with its siblings (see any chunk's header). No ES import or export.
+//
+// The V3.43 review's 3D-8: every picture any session has looked at was drawn in
+// software, and nobody knew whether a 365-plant yard moves at 60 frames a
+// second or 6 on a real laptop. Three things here:
+//
+// * **What draws it.** The renderer WebGL reports; drawn in software (WARP,
+//   llvmpipe, SwiftShader), a line at the bottom says so, and how it is kept
+//   moving. The name goes to Python by the page's title, for the About box.
+// * **Detail from the measured frame rate.** Frames are counted for a few
+//   seconds once a scene has settled; while they come slower than SLOW_FPS a
+//   rung is taken: the pixel ratio to 1, softer shadows off (a cheaper filter,
+//   a smaller map), the pixel ratio to 0.75, then the Detail list one step
+//   down (never below Stylised). Each rung once, never back up in a session,
+//   so it cannot see-saw; the person's own Detail choice is the ceiling, and a
+//   level lowered here is shown on the window's list (title message) and not
+//   saved as their choice.
+// * **60 frames only while an animal is in view** (animalInView, asked by the
+//   loop in 08-modes.js): wildlife anywhere in the scene had held every frame
+//   at 60, the cap's whole cost, with the animals behind the camera.
+//
+// The pure parts (isSoftwareRenderer, nextRung) run in node
+// (tests/test_graphics_adapt.py).
+
+const SLOW_FPS = 22;            // under this the view stops reading as motion
+// The detail step changes the look (Balanced to Stylised is a style, V2.34),
+// so it waits for a view that is choppy, not merely slow.
+const DETAIL_FPS = 15;
+const SETTLE_MS = 2000;         // after a scene push, before counting
+const WINDOW_MS = 3000;         // frames are counted over this long
+const AFTER_STEP_MS = 1500;     // after a rung, before counting again
+// Shadows and detail recompile every material (detail rebuilds the plants
+// too): measured on llvmpipe, the count right after a shadow change read 2.5
+// frames a second where the view settled at 6.
+const AFTER_RECOMPILE_MS = 4000;
+const RUNGS = ['pixels', 'shadows', 'fewer_pixels', 'detail'];
+
+function isSoftwareRenderer(name) {
+  return /swiftshader|llvmpipe|softpipe|lavapipe|basic render|\bwarp\b|software/i
+    .test(name || '');
+}
+
+// The next rung to take for a view counted at `fps`, given what is drawn now
+// (`ctx`: {ratio, soft, quality}) and the rungs already taken; null when none.
+function nextRung(fps, ctx, taken) {
+  if (!(fps < SLOW_FPS)) return null;
+  for (const r of RUNGS) {
+    if (taken.indexOf(r) >= 0) continue;
+    if (r === 'pixels' && !(ctx.ratio > 1)) continue;
+    if (r === 'shadows' && !ctx.soft) continue;
+    if (r === 'fewer_pixels' && !(ctx.ratio > 0.75)) continue;
+    if (r === 'detail' && !(ctx.quality > 0 && fps < DETAIL_FPS)) continue;
+    return r;
+  }
+  return null;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { isSoftwareRenderer, nextRung, SLOW_FPS, DETAIL_FPS,
+                     RUNGS };
+}
+
+if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
+  (function adapt() {
+    const params = new URLSearchParams(location.search);
+    const mode = params.get('graphics') || 'auto';
+    const gl = renderer.getContext();
+    let name = '';
+    try {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL
+                                        : gl.RENDERER) || '');
+    } catch (e) { name = ''; }
+    const software = isSoftwareRenderer(name);
+    window.permaRenderer = { webgl: true, name, software, mode };
+    document.title = 'prairie-crocus:renderer:' + encodeURIComponent(name);
+
+    const state = { taken: [], fps: null, stepAt: 0 };
+    // three.js counts every render call (info.render.frame): the loop's
+    // frames, and now and then a snapshot's. Read, never wrapped, so the
+    // frame-rate readout's own wrap (26-perf.js) cannot undo it.
+    let pushedAt = performance.now(), since = 0, startFrame = 0;
+    const frameNow = () => renderer.info.render.frame;
+    // A scene push builds geometry for a second or more: never counted.
+    const setScene = window.permaSetScene;
+    if (typeof setScene === 'function') {
+      window.permaSetScene = function () {
+        pushedAt = performance.now();
+        return setScene.apply(this, arguments);
+      };
+    }
+
+    function ctxNow() {
+      return { ratio: renderer.getPixelRatio(),
+               soft: renderer.shadowMap.type === THREE.PCFSoftShadowMap,
+               quality: typeof QUALITY === 'undefined' ? 0 : QUALITY };
+    }
+
+    function take(rung) {
+      state.taken.push(rung);
+      if (rung === 'pixels') renderer.setPixelRatio(1);
+      if (rung === 'fewer_pixels') renderer.setPixelRatio(0.75);
+      if (rung === 'pixels' || rung === 'fewer_pixels') {
+        renderer.setSize(innerWidth, innerHeight);
+      }
+      if (rung === 'shadows') {
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        sun.shadow.mapSize.set(512, 512);
+        scene.traverse((o) => {
+          const ms = o.material ? [].concat(o.material) : [];
+          ms.forEach((m) => { m.needsUpdate = true; });
+        });
+      }
+      if (rung === 'detail' && typeof window.permaSetQuality === 'function') {
+        const q = Math.max(0, QUALITY - 1);
+        window.permaSetQuality(q);
+        document.title = 'prairie-crocus:detail:' + q + ':' + Date.now();
+      }
+      state.stepAt = performance.now();
+      showNote();
+    }
+
+    const WORDS = {
+      pixels: 'a lower resolution', shadows: 'plainer shadows',
+      fewer_pixels: 'a lower resolution', detail: 'less detail',
+    };
+
+    function showNote() {
+      const box = document.getElementById('gfx-note');
+      if (!box) return;
+      const lines = [];
+      const undone = params.get('undone');
+      if (undone) {
+        lines.push('The way of drawing you chose last time did not start, '
+          + 'so it is drawn as before.');
+      }
+      if (software) {
+        lines.push('Drawn without the graphics card, so it moves slowly.');
+      } else if (mode === 'card') {
+        lines.push('Drawn with a graphics card the browser inside the app '
+          + 'distrusts. If the picture looks wrong, use it as before.');
+      }
+      const how = [...new Set(state.taken.map((r) => WORDS[r]))];
+      if (how.length) {
+        lines.push('To keep it moving, it is drawn with '
+          + (how.length > 1 ? how.slice(0, -1).join(', ') + ' and '
+             + how[how.length - 1] : how[0]) + '.');
+      }
+      let html = lines.join(' ');
+      if (mode === 'card' || mode === 'software') {
+        html += '<br><button type="button" '
+          + 'onclick="permaAskGraphics(\'auto\')">'
+          + 'Use the graphics card as before</button>';
+      }
+      box.innerHTML = html;
+      box.style.display = lines.length ? 'block' : 'none';
+    }
+
+    // Counted from the loop's own frames, once a second.
+    setInterval(() => {
+      const t = performance.now();
+      const restart = () => { since = t; startFrame = frameNow(); };
+      if (document.hidden || t - pushedAt < SETTLE_MS) { restart(); return; }
+      const last = state.taken[state.taken.length - 1];
+      const wait = last === 'detail' || last === 'shadows'
+        ? AFTER_RECOMPILE_MS : AFTER_STEP_MS;
+      if (state.stepAt && t - state.stepAt < wait) { restart(); return; }
+      if (!since) { restart(); return; }
+      if (t - since < WINDOW_MS) return;
+      state.fps = (frameNow() - startFrame) * 1000 / (t - since);
+      restart();
+      const rung = nextRung(state.fps, ctxNow(), state.taken);
+      if (rung) take(rung);
+    }, 1000);
+
+    // For a probe or a person at the readout: what was measured and taken.
+    window.permaAdapt = () => Object.assign(ctxNow(), {
+      fps: state.fps, taken: state.taken.slice(), renderer: name, software,
+      mode, map: sun.shadow.mapSize.x });
+    // A probe steps it without waiting for frames headless Chromium stops
+    // drawing (see the scene-3d notes): the rung a slow count would take.
+    window.permaAdaptStep = (fps) => {
+      const rung = nextRung(fps == null ? 1 : fps, ctxNow(), state.taken);
+      if (rung) take(rung);
+      return rung;
+    };
+    showNote();
+  })();
+}
+
+// Whether any animal is inside the camera's view, worked out at most every
+// 400 ms (the loop asks every frame). With none in view the loop keeps its
+// 30-frame cap; an animal behind the camera beats its wings unseen.
+let _inViewAt = -1e9, _inView = false;
+function animalInView(t) {
+  if (t - _inViewAt < 400) return _inView;
+  _inViewAt = t;
+  _inView = false;
+  if (typeof wildlifeGroup === 'undefined' || !wildlifeGroup
+      || !wildlifeGroup.visible) return false;
+  const fr = new THREE.Frustum().setFromProjectionMatrix(
+    new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,
+                                         camera.matrixWorldInverse));
+  const p = new THREE.Vector3();
+  const kids = wildlifeGroup.children;
+  for (let i = 0; i < kids.length && i < 400; i++) {
+    if (!kids[i].visible) continue;
+    kids[i].getWorldPosition(p);
+    if (fr.containsPoint(p)) { _inView = true; break; }
+  }
+  return _inView;
+}

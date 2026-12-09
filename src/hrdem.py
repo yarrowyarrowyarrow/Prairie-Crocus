@@ -139,14 +139,6 @@ def _pick_cog(items: list[dict], keys: tuple[str, ...]) -> Optional[str]:
     return None
 
 
-def has_coverage(bbox: dict, *, fetcher: Optional[Callable] = None) -> bool:
-    """True if NRCan HRDEM has a DTM covering ``bbox``. Fail-safe → False."""
-    try:
-        return _pick_cog(_stac_search(bbox, fetcher=fetcher), _DTM_KEYS) is not None
-    except Exception:  # noqa: BLE001
-        return False
-
-
 # ── COG point sampler (lazy rasterio + pyproj — the soil_grid pattern) ────────
 
 def _rasterio_sampler(cog_url: str) -> Optional[Callable]:
@@ -285,48 +277,6 @@ def fetch_hrdem_grid(bbox: dict, resolution_m: float = DEFAULT_RESOLUTION_M, *,
     except Exception:  # noqa: BLE001
         pass
     return out
-
-
-def fetch_hrdem_ndsm(bbox: dict, resolution_m: float = DEFAULT_RESOLUTION_M, *,
-                     fetcher: Optional[Callable] = None,
-                     dtm_sampler: Optional[Callable] = None,
-                     dsm_sampler: Optional[Callable] = None) -> Optional[dict]:
-    """Return an nDSM (normalized DSM = DSM − DTM) object-height grid for ``bbox``
-    — heights of trees, buildings, hedges above bare earth — or ``None``.
-
-    Feeds the canopy / building-footprint pipeline (``footprint_ndsm.py``): a
-    positive-height blob is a tree or structure that casts shade. Same grid dict
-    shape; ``source`` notes it is an nDSM."""
-    items = None
-    dsamp = dsm_sampler
-    tsamp = dtm_sampler
-    if dsamp is None or tsamp is None:
-        items = _stac_search(bbox, fetcher=fetcher)
-        if dsamp is None:
-            dsm_cog = _pick_cog(items, _DSM_KEYS)
-            dsamp = _rasterio_sampler(dsm_cog) if dsm_cog else None
-        if tsamp is None:
-            dtm_cog = _pick_cog(items, _DTM_KEYS)
-            tsamp = _rasterio_sampler(dtm_cog) if dtm_cog else None
-    if dsamp is None or tsamp is None:
-        return None
-
-    dsm = _build_grid(bbox, resolution_m, dsamp, "hrdem-dsm")
-    dtm = _build_grid(bbox, resolution_m, tsamp, "hrdem-dtm")
-    if dsm is None or dtm is None or dsm["cols"] != dtm["cols"] \
-            or dsm["rows"] != dtm["rows"]:
-        return None
-
-    ndsm = [
-        [max(0.0, dsm["grid"][r][c] - dtm["grid"][r][c])
-         for c in range(dsm["cols"])]
-        for r in range(dsm["rows"])
-    ]
-    return {
-        "grid": ndsm, "cols": dsm["cols"], "rows": dsm["rows"], "bbox": bbox,
-        "resolution_m": resolution_m,
-        "source": "NRCan HRDEM nDSM (DSM − DTM object heights)",
-    }
 
 
 def diagnose(bbox: dict) -> dict:

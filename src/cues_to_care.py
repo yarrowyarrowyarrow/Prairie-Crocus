@@ -58,14 +58,17 @@ REPEAT_MIN = 3
 GRADED_HIGH = 0.55
 GRADED_LOW = 0.45
 
-#: Shapes and structures that ARE a cue, by the vocabulary the drawer already
-#: uses (src/shape_tool.py presets + src/lawn_zones.py labels). Restated
-#: nowhere: the zone labels are imported so the drawer and this cannot drift.
-_LAWN_SHAPES = ("Lawn Area",)
-_BED_SHAPES = ("Garden Bed", "Mulch Area")
-_PATH_SHAPES = ("Pathway", "Patio / Deck")
-_LAWN_STRUCTURES = ("native_lawn_patch",)
-_BORDER_STRUCTURES = ("fence",)
+#: Shapes and structures that ARE a cue: each kind's ``cue`` in
+#: ``src/yard_kinds.py`` since V3.71, the one vocabulary the drawer, the
+#: structures and this read, so they cannot drift.
+from src import yard_kinds as _yk                       # noqa: E402
+_LAWN_SHAPES = _yk.shape_types(cue="lawn")
+_BED_SHAPES = _yk.shape_types(cue="bed")
+_PATH_SHAPES = _yk.shape_types(cue="path")
+_LAWN_STRUCTURES = _yk.struct_ids(cue="lawn")
+#: A fence, and since V3.71 a placed raised bed: a bed's edge like a drawn
+#: bed's.
+_BORDER_STRUCTURES = _yk.struct_ids(cue="border") + _yk.struct_ids(cue="bed")
 
 
 class Cue(NamedTuple):
@@ -86,27 +89,11 @@ def _features(project: dict) -> list:
     return (project or {}).get("features") or []
 
 
-def _shape_types(project: dict) -> set:
-    out = set()
-    for f in _features(project):
-        props = f.get("properties") or {}
-        if props.get("element_type") in ("custom_shape", "canopy_footprint"):
-            st = props.get("shape_type")
-            if st:
-                out.add(st)
-    return out
-
-
-def _structure_ids(project: dict) -> set:
-    out = set()
-    for f in _features(project):
-        props = f.get("properties") or {}
-        if props.get("element_type") != "structure":
-            continue
-        sid = props.get("structure_id") or (props.get("struct_def") or {}).get("id")
-        if sid:
-            out.add(sid)
-    return out
+def _kind_cues(project: dict) -> set:
+    """The cue of each thing in the design, drawn or placed, by its kind
+    (V3.72): a deck is a path, a fence line a border, as the table says."""
+    return {k.cue for f in _features(project)
+            if (k := _yk.kind_of(f)) is not None and k.cue}
 
 
 def _has_boundary(project: dict) -> bool:
@@ -117,11 +104,6 @@ def _has_boundary(project: dict) -> bool:
 def _placed(project: dict) -> list:
     from src.project_store import ProjectStore
     return list(ProjectStore(project).placed_plants)
-
-
-def _lawn_zone_labels() -> set:
-    from src.lawn_zones import ZONE_TYPES
-    return {ZONE_TYPES["lawn_remaining"]["label"]}
 
 
 # ── The frontage assumption ──────────────────────────────────────────────────
@@ -150,20 +132,12 @@ def frontage_for(project: dict):
         return frontage.ASSUMED
 
 
-def frontage_is_assumed(project: Optional[dict] = None) -> bool:
-    """Whether the frontage is still a guess rather than a measurement."""
-    return not frontage_for(project or {}).known
-
-
 # ── The six cues ─────────────────────────────────────────────────────────────
 
 def _cue_mown_edge(project: dict) -> Cue:
     """A mown or deliberately managed strip. The single strongest cue there is:
     it is what tells a passer-by the meadow behind it is on purpose."""
-    shapes = _shape_types(project)
-    has = bool(shapes & set(_LAWN_SHAPES)
-               or shapes & _lawn_zone_labels()
-               or _structure_ids(project) & set(_LAWN_STRUCTURES))
+    has = bool({"lawn"} & _kind_cues(project))
     if has:
         return Cue(MOWN_EDGE, True,
                    "There is a mown or managed strip — the strongest single "
@@ -177,10 +151,8 @@ def _cue_mown_edge(project: dict) -> Cue:
 
 def _cue_crisp_border(project: dict) -> Cue:
     """A hard edge around the planting — a drawn bed, a boundary, or a fence."""
-    shapes = _shape_types(project)
-    has = bool(shapes & set(_BED_SHAPES)
-               or _has_boundary(project)
-               or _structure_ids(project) & set(_BORDER_STRUCTURES))
+    has = bool({"bed", "border"} & _kind_cues(project)
+               or _has_boundary(project))
     if has:
         return Cue(CRISP_BORDER, True,
                    "The planting has a defined edge — a bed line, boundary or "
@@ -252,7 +224,7 @@ def _cue_height_graded(project: dict,
 
 def _cue_visible_path(project: dict) -> Cue:
     """A path or entry. Access is a cue: it says a person comes in here."""
-    if _shape_types(project) & set(_PATH_SHAPES):
+    if "path" in _kind_cues(project):
         return Cue(VISIBLE_PATH, True,
                    "There is a path or hard surface — a way in tells people "
                    "the space is used, not just left.")
@@ -343,21 +315,6 @@ def missing(project: dict, *, get_plant: Optional[Callable] = None) -> list:
     """Only the cues that are absent — what to act on."""
     return [c for c in assess(project, get_plant=get_plant)
             if c.present is False]
-
-
-def cue_lines(project: dict, *, get_plant: Optional[Callable] = None,
-              limit: int = 4) -> list:
-    """Lines to show, absences first, then the sign prompt.
-
-    Present cues are not listed: a panel that recites what is already fine
-    buries the one thing worth changing. The count is available separately for
-    callers that want to say "4 of 5".
-    """
-    cues = assess(project, get_plant=get_plant)
-    out = [c.line for c in cues if c.present is False]
-    if len(out) < limit:
-        out += [c.line for c in cues if c.present is None and c.line]
-    return out[:limit]
 
 
 def tally(project: dict, *, get_plant: Optional[Callable] = None) -> tuple:

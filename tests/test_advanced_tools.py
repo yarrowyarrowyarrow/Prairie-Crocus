@@ -29,6 +29,7 @@ try:
 except Exception:                                    # pragma: no cover
     pass
 
+from tests._support import qapp  # noqa: E402
 from src import advanced_tools  # noqa: E402
 
 
@@ -72,13 +73,17 @@ class TheSwitch(unittest.TestCase):
             feature(element_type="measurement"),
             feature(element_type="auto_contour"),
             feature(element_type="measurement"),
-            feature(element_type="hedgerow"),
+            # A fence is in the simple app since V3.72, and a rain garden is
+            # stored as Custom for older copies: neither is advanced work.
+            feature(element_type="hedgerow", style="fence"),
+            feature(element_type="custom_shape", shape_type="Custom",
+                    kind="rain_garden"),
             feature(element_type="annotation"),
             feature(element_type="custom_shape", shape_type="Custom"),
         ]
         self.assertEqual(advanced_tools.uses_advanced(made), [
             "contours or a slope map", "measurements", "notes on the map",
-            "hedges, fences or windbreaks", "custom shapes"])
+            "custom shapes"])
         self.assertEqual(advanced_tools.uses_advanced(None), [])
 
     def test_the_registry_names_each_surface_once(self):
@@ -103,8 +108,7 @@ class InTheWindow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["advanced-tools"])
+        cls._app = qapp()
         cls._patch = mock.patch.object(advanced_tools, "QSettings", _Settings)
         cls._patch.start()
         _Settings.store = {}
@@ -256,12 +260,19 @@ class InTheWindow(unittest.TestCase):
         self.assertIs(win.site_panel._tabs.currentWidget(), slope)
         self.assertIs(win._side_tabs.currentWidget(), win.site_panel)
 
-    def test_a_hidden_pattern_is_not_left_chosen(self):
+    def test_every_pattern_is_in_the_simple_app(self):
+        """The owner's D5 (V3.77; built V3.82, F290): Row, Grid and Circle
+        are in the simple app, for plants as for yard things. Until V3.82
+        the switch hid them and set a hidden one back to Single."""
         self.flow.set_and_apply(self._win, True)
         controls = self._win.plant_panel._placement
         controls.set_kind("grid")
         self.flow.set_and_apply(self._win, False)
-        self.assertEqual(controls.kind, "single")
+        self.assertEqual(controls.kind, "grid")
+        shown = {b.property("pattern_kind") for b in
+                 controls._btn_group.buttons() if not b.isHidden()}
+        self.assertEqual(shown, {"single", "row", "grid", "circle", "fill"})
+        controls.set_kind("single")
 
     def test_a_tool_the_switch_hides_is_not_left_armed(self):
         self.flow.set_and_apply(self._win, True)

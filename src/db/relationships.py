@@ -121,12 +121,6 @@ DOCUMENTED_KINDS: tuple[str, ...] = tuple(
 DERIVED_KINDS: tuple[str, ...] = ("shared_fauna",)
 
 
-def edge_kinds(group: str = "") -> list[dict]:
-    """The edge vocabulary as plain dicts — for legends, filter rows and the
-    scripting API. Optionally narrowed to one ``group``."""
-    return [asdict(k) for k in _KINDS if not group or k.group == group]
-
-
 # ── The edge record ───────────────────────────────────────────────────────────
 
 @dataclass(frozen=True)

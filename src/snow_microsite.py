@@ -66,17 +66,3 @@ def winter_prevailing_deg(wind_rose: Optional[dict]) -> Optional[float]:
     return float(deg) if deg is not None else None
 
 
-def interpretation(winter_wind_label: Optional[str] = None) -> list[str]:
-    """Plain-language guidance for reading the snow-catch overlay."""
-    notes = [
-        "Snow drifts into the lee of trees, shrubs and structures — the same "
-        "shelter a windbreak gives. Those drifts are deeper-insulated, moister "
-        "and slightly warmer: site marginal or moisture-loving plants here.",
-        "Open, windward ground is scoured bare — colder and drier. Put the "
-        "toughest, most exposure- and drought-hardy plants there, or add a "
-        "windbreak to build a catch.",
-    ]
-    if winter_wind_label:
-        notes.append(f"Computed for the prevailing winter wind "
-                     f"(from {winter_wind_label}).")
-    return notes

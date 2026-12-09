@@ -24,6 +24,7 @@ import os
 from typing import Optional
 
 from src.db.plants import get_connection
+from src.projection import M_PER_DEG_LAT
 
 # Shade-fraction → tag thresholds. Single source of truth, aligned with the
 # _SHADE_RAMP buckets in src/shade.py and zoning's 0.4 SHADED threshold:
@@ -161,8 +162,8 @@ def tag_at(project_key: str, lat: float, lng: float,
         clng = info.get("centroid_lng")
         if clat is None or clng is None:
             continue
-        dx = (clng - lng) * 111320.0 * cos_lat
-        dy = (clat - lat) * 111320.0
+        dx = (clng - lng) * M_PER_DEG_LAT * cos_lat
+        dy = (clat - lat) * M_PER_DEG_LAT
         d2 = dx * dx + dy * dy
         if best_d2 is None or d2 < best_d2:
             best_d2 = d2

@@ -3,7 +3,7 @@ name: seed-data
 description: Use when editing shipped seed JSON in data/ (plants_master.json, garden_plants.json, fauna_master.json, plant_fauna_master.json, bee_attributes_master.json, lepidoptera_attributes_master.json, nurseries_master.json, *_fallback_prairie.json), adding a plant or fauna entry, running the data-quality gate, or applying provenance/safety/sourcing tags. Covers required fields, which file flows into which table, the mandatory schema-version bump, and the P12 Indigenous-knowledge hard rule.
 ---
 
-# Editing shipped seed data (Site & Pattern)
+# Editing shipped seed data (Prairie Crocus)
 
 ## Purpose / when to use
 
@@ -33,7 +33,7 @@ version is older than `_SCHEMA_VERSION` (or the plant count is `< 100`), so
 without a bump existing installs never pick up your rows. Do the bump and add a
 one-line changelog comment above the constant (the file's history is full of
 "no DDL — reseed to pick up …" entries). See the `schema-change` skill for the
-full protocol. Current value in this session: `_SCHEMA_VERSION = 108`.
+full protocol. Current value in this session: `_SCHEMA_VERSION = 110`.
 
 **Nativity is the weakest claim in the seed data, and V2.75 retired the thing
 that generated it.** `native_provinces` was written by

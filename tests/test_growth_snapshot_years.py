@@ -11,19 +11,17 @@ window renders by, and reads them again as the design changes.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_snapshot_years_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db("snapshot_years.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "snapshot_years.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -84,7 +82,7 @@ class TestTheLineAndTheWindowAgree(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-snap-years"])
+        cls._app = qapp()
         _plants_mod.init_db()
 
     def test_share_says_what_the_window_draws_for_the_example(self):

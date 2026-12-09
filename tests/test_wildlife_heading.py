@@ -27,12 +27,12 @@ import json
 import math
 import os
 import re
-import shutil
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _WILDLIFE = os.path.join(_ROOT, "html", "scene3d", "07-wildlife.js")
@@ -44,10 +44,6 @@ _DIRECTIONS = [
     (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0),
     (0.3, -2.7), (-4.1, 0.9), (2.2, 3.8),
 ]
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 def _read(path):
@@ -70,7 +66,7 @@ def _read_all():
         for n in sorted(os.listdir(_SCENE3D)) if n.endswith(".js"))
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class CritterHeadingTest(unittest.TestCase):
     """Run the viewer's own heading function and check where the nose ends up."""
 
@@ -93,11 +89,7 @@ for (const [dx, dz] of %s) {
 }
 console.log(JSON.stringify(out));
 """ % json.dumps(_DIRECTIONS)
-        proc = subprocess.run([_node(), "-e", script],
-                              capture_output=True, text=True, timeout=60, encoding="utf-8")
-        if proc.returncode != 0:
-            raise AssertionError(f"node failed: {proc.stderr}")
-        cls.noses = json.loads(proc.stdout)
+        cls.noses = run_node(script)
 
     def test_the_nose_points_the_way_the_critter_is_going(self):
         for (dx, dz), (nx, nz) in zip(_DIRECTIONS, self.noses):

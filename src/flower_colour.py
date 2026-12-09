@@ -204,12 +204,3 @@ def matches(plant: dict, wanted) -> bool:
     return bool(keys & set(colours(plant)))
 
 
-def bucket_counts(plants) -> dict:
-    """``{colour_key: n}`` over ``plants``, for the pages that show how big each
-    colour is before you click it. Uncoloured rows are counted under ``""`` so a
-    caller can report the gap rather than having it vanish."""
-    counts: dict = {}
-    for plant in plants or []:
-        key = classify(plant)
-        counts[key] = counts.get(key, 0) + 1
-    return counts

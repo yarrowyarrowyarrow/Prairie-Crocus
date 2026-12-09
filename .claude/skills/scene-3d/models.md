@@ -1,0 +1,51 @@
+# Before any 3D work: what to read (moved from CLAUDE.md, V3.90)
+
+This was a bullet in CLAUDE.md's design-philosophy section, loaded into every
+session. It is the reading list for the 3D preview and the plant models: which
+plans hold the review, the owner's decisions, the readings of every model
+against its photographs, and what is still open.
+
+[`docs/plans/V3.43-the-3d-preview-reviewed.md`](../../../docs/plans/V3.43-the-3d-preview-reviewed.md) —
+**the 3D preview's review and its eight increments** (V3.43 to V3.50, F260–F267). Read it
+before any 3D work: the findings, what each increment is for, the owner's decisions and the
+guardrails. It is the handover, and it lifts the V3.17 freeze on the preview (G4). 3D-1
+(V3.43), 3D-2 ([V3.44](../../../docs/plans/V3.44-getting-to-3d.md)), 3D-3
+([V3.45](../../../docs/plans/V3.45-your-yard-not-a-green-field.md)) and 3D-4
+([V3.46](../../../docs/plans/V3.46-a-timeline-you-can-believe.md)) are built, and 3D-5
+([V3.52](../../../docs/plans/V3.52-a-plan-that-survives-its-preview.md)) and 3D-6
+([V3.53](../../../docs/plans/V3.53-light.md), light: `html/scene3d/01e-light.js`, the owner approving
+from its sheet, D6); 3D-7 is next, on the next free version. **Fetch the `V*` branches before trusting the hook's proposed branch**: it
+counts only refs the clone has, and proposed V3.50 when V3.50 and V3.51 were on the server. **For the plant models**, read
+[V3.48](../../../docs/plans/V3.48-models-against-photographs.md) first: all 250 Edmonton natives were read
+against their iNaturalist reference photographs, and what each sheet showed (the photographs to
+use, a score, the faults) is in `data/fetched/model_review.json`
+(`scripts/model_review.py summary`); the plan ranks what to fix next. **Then read
+[V3.62](../../../docs/plans/V3.62-the-models-read-again.md)**: all 250 re-read after the rebuilds (V3.48's
+reading kept under `earlier`, `model_review.py compare`), the ranking of what is still wrong, and
+why the shrubs look alike; [V3.63](../../../docs/plans/V3.63-shrubs-you-can-tell-apart.md) did the shrubs'
+leaf colours, crown outlines (`SHRUB_CROWN_SHAPES`) and fruit as cards held into winter
+(`html/scene3d/15d-woodyfruit.js`, `fruit_held_until`); [V3.64](../../../docs/plans/V3.64-leaves-heads-and-spikes.md)
+gave every native a leaf colour, drew daisy heads at least 3 cm and facing out, and dense spikes
+as cards (`html/scene3d/15e-heads.js`); [V3.65](../../../docs/plans/V3.65-mats-vines-and-big-leaves.md)
+drew the mats as leafy shoots (no plate), big ternate leaves divided twice, opposite leaves as
+turning pairs, and 40 wildflowers' clusters at the size read (`head_length_cm` on a wildflower).
+[V3.66](../../../docs/plans/V3.66-leafy-stems-and-a-fresh-reading.md) gave a leafy wildflower's stems
+leafy-shoot cards (`html/scene3d/03g-stemleaves.js`) and read all 250 again (mean 5.50): its
+"Still wrong" table is the current ranking; [V3.67](../../../docs/plans/V3.67-flowers-you-can-see.md) opened
+the branched wildflowers' tops and made their flowers readable (`HEAD_COVER`, `LOOSE_MIN_M`).
+[Its second sitting](../../../docs/plans/V3.67-the-lowest-models.md) (pass `V3.67b`) reworked the 39 at 4
+or below by cause: hanging flowers (`head_attitude` on a wildflower, `15f-nodding.js`),
+umbrellas, fronds and thin tufts (`03h-leafyforms.js`, which now holds the rosettes and tufts),
+water plants by their parts (`23b-pondforms.js`), vines over their host's near side, a woody
+mat filed as a groundcover (`shrub_habit.WOODY_MATS`); a third sitting (`V3.67c`) took five of
+the six left at 4 or less up (herbaceous vines as a few stems, `VINE_LEAFLETS` by genus; the
+jack pine stays at 4); mean 5.86, the plan's tables the ranking. **A flower layer never steps
+through anchors by a fixed stride** (`(k * 7 + seed) % n` stacked 14 anchors' clusters on two):
+write `n % 7 ? 7 : 1`, which `tests/test_bloom_anchors.py` holds.
+**A flower recorded by its characters is drawn whatever its `flower_form`**, which stays the
+pollinator logic's: never change it to make a flower show.
+[V3.49](../../../docs/plans/V3.49-shrubs-from-their-own-stems.md) did the shrubs and
+[V3.50](../../../docs/plans/V3.50-trees-and-vines-from-their-photographs.md) the trees and vines,
+[V3.51](../../../docs/plans/V3.51-grasses-sedges-and-rushes-by-their-heads.md) the grasses, sedges and rushes;
+still open: the arrowheads, pond-lily and floating marsh-marigold (`23-pond.js`), the
+horsetails, prickly-pear, leaf colour for the plants read before V3.51, cones.

@@ -5,9 +5,10 @@ is not. Kept version-free on purpose (it was `data_gaps_v1.44.md` until V2.35),
 because the debt outlives any one release.
 
 Two sections. The first is the original one — the **Generate Design goals**
-(V1.44) that are honoured as an LLM *hint* because no column exists to filter
-on. The second, added in V2.35, is the **photography and provenance** debt that
-the 3D fidelity work exposed.
+(V1.44) that the planner cannot honour yet because no column exists to filter
+on: the plan says so in its notes (until V3.92 they reached a language model as
+a *hint*). The second, added in V2.35, is the **photography and provenance**
+debt that the 3D fidelity work exposed.
 
 ---
 
@@ -52,7 +53,7 @@ stop. Two problems, in order of discovery:
 
 So the source is **Budd's Flora of the Canadian Prairie Provinces**
 (Agriculture Canada 1662), which is the right authority for this ground and is
-a scanned book with no colour column at all. `src/budds_colour.py` reads the
+a scanned book with no colour column at all. `scripts/lib/budds_colour.py` reads the
 colour out of its sentences.
 
 **The point of that module is not extraction, it is making 348 species
@@ -91,7 +92,7 @@ captions, index entries and tribe headings.
 That makes the 23 readings it did produce a liability rather than a gain: a
 species heading whose authority the OCR dropped matches the genus-heading
 shape exactly and would lend one species' colour to all its siblings. So
-`--genus` is off by default and `src/budds_genus.py` records why. The code is
+`--genus` is off by default and `scripts/lib/budds_genus.py` records why. The code is
 sound; the source does not support it, and a flora that carries genus
 descriptions would work unchanged.
 
@@ -294,8 +295,7 @@ stems on a mature plant, and how far the bloom sits above the foliage.
   pattern from `tests/test_polycultures.py`.
 - **Flip the goal as data lands.** When a field below ships, set the matching
   `Goal.backed = True` and add its `filters=` in `src/design_goals.py`. Every
-  caller (GUI dialog, CLI `--goal`, LLM path, offline fallback) picks it up at
-  once.
+  caller (GUI dialog, CLI `--goal`) picks it up at once: there is one planner.
 - **Safety fields must never default to "safe."** An unknown toxicity value is
   *not* a safe value — default to unknown/unrated and require an explicit,
   sourced classification before a plant counts as pet/kid safe.
@@ -376,15 +376,15 @@ allowlist mode is ever wanted.
 
 - **Host-plant filter:** expose the existing `plant_fauna` junction as a
   `search_plants` filter (e.g. `host_for_fauna_id`, `supports_specialist`) plus
-  a fauna picker in the dialog and the LLM context. Mostly query + UI.
+  a fauna picker in the dialog. Mostly query + UI.
 - `root_strategy TEXT` ∈ `taproot | fibrous | shallow_runners` — the mechanical
   data for assembling plant communities without root competition.
 - **Community Builder:** given a centerpiece plant (e.g. a Saskatoon Berry),
   query plants that share its `hardiness_zone` / `sun_requirement` but bring a
   *complementary* `root_strategy` and vegetation layer (`plant_type`) to suggest
   a vertical stack — saved as a new **plant community**. This is woven into the
-  *existing* plant-community system (`src/db/polycultures.py`,
-  `get_companions`, the builder UI in `src/polyculture_panel.py`), not a
+  *existing* plant-community system (`src/db/polycultures.py`, the builder UI
+  in `src/polyculture_panel.py`), not a
   separate concept — it drops results into the same communities the app already
   uses. Expose via the scripting API + a "Build a community around this plant"
   GUI action.
@@ -399,8 +399,8 @@ allowlist mode is ever wanted.
   CLI, and an estimated-cost line in the analysis panel. Prices are *estimates*
   (ranges, AB retail, as-of year), surfaced with that disclaimer.
 - `polyculture_tags` table (or a `goals` CSV column on `polycultures`) so the
-  offline fallback selects communities by **tag** rather than name-substring
-  matching — the single biggest lever for making the no-LLM path precise.
+  planner selects communities by **tag** rather than name-substring matching
+  — the single biggest lever for making its choice of communities precise.
 - Optional: a canonical `edible` / `food` use-key in the `plant_uses` junction
   to distinguish human-edible from merely bird-food, refining `food_producing`.
 

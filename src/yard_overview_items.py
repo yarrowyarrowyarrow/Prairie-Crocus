@@ -42,6 +42,23 @@ EMPTY = ("Add some plants, or use Plan my yard, to see how your yard is "
          "doing.")
 CAVEAT = ("Records from across Alberta and Saskatchewan: what visits depends "
           "on what lives nearby.")
+#: Inside a region pack the count is the animals recorded near the yard, or
+#: too thinly recorded to tell (F190, V3.79).
+NEAR_CAVEAT = ("Counting animals recorded near {place}, and the ones too "
+               "rarely recorded to tell: what visits depends on what lives "
+               "nearby.")
+
+
+def caveat(records) -> str:
+    """What the food count rests on: the pack's place, or the provinces."""
+    if records is None:
+        return CAVEAT
+    try:
+        from src import region
+        place = region.regions()[records.key].short
+    except Exception:                                      # noqa: BLE001
+        return CAVEAT
+    return NEAR_CAVEAT.format(place=place)
 FILL_LINE = ("Weeds move into bare ground: fill the gaps, or keep them "
              "mulched while the plants spread.")
 #: The page the flowers and food items open: Design › Through the year, in
@@ -58,16 +75,17 @@ STRIP = tuple(range(4, 11))
 SEE_3D = ("See it in 3D", "view3d:street")
 
 #: The street cues: (what is there, the next step, the action, its target).
-#: Only a drawn shape has an action; the order is ``cues_to_care``'s.
+#: Only a drawn kind has an action, which opens Placement › Yard on it (V3.72;
+#: it opened Draw › Shape); the order is ``cues_to_care``'s.
 _CUES = {
     "mown_edge": ("a mown strip", "a mown strip about a metre wide along the "
-                  "street", "Draw a mown strip", "shape:Lawn Area"),
+                  "street", "Draw a mown strip", "yard:lawn"),
     "crisp_border": ("a clear edge", "a clear edge around the bed",
-                     "Draw the bed's edge", "shape:Garden Bed"),
+                     "Draw the bed's edge", "yard:bed"),
     "height_graded": ("tall plants at the back", "the tallest plants toward "
                       "the back", "", ""),
     "visible_path": ("a path", "a path or a way in", "Draw a path",
-                     "shape:Pathway"),
+                     "yard:path"),
     "showy_repeat": ("a repeated showy flower", "one showy flower repeated "
                      "three or more times", "", ""),
 }
@@ -117,10 +135,9 @@ def _gather(project: dict, get_plant: Optional[Callable]) -> Design:
         if pid not in rows:
             rows[pid] = get_plant(pid) or {}
     site = ((project or {}).get("properties") or {}).get("site_config") or {}
-    structures = [(f.get("properties") or {}).get("struct_def") or {}
-                  for f in (project or {}).get("features", []) or []
-                  if (f.get("properties") or {}).get("element_type")
-                  == "structure"]
+    # A drawn pond is a pond to the cost and the hours (V3.71, yard_kinds).
+    from src.yard_kinds import structure_defs
+    structures = structure_defs(project or {})
     return Design(project, placed, list(rows), rows, site, structures,
                   get_plant)
 
@@ -148,41 +165,6 @@ def english_name(animal: dict) -> str:
     return name
 
 
-def example_animal(animals: list, familiar: tuple = (), records=None) -> str:
-    """The one animal the item names (§5.2): from the pack's familiar list
-    when it has one (O4), else a bird that eats the seed or fruit, else a
-    butterfly or moth, else a bumble bee; most of the design's plants first.
-
-    ``records`` (``fauna_fit.Records``, V3.37) names only an animal recorded
-    near the yard, and in each tier puts first the familiar ones, recorded
-    there at least as often as the middle of their group (F249, until the
-    owner's list), so a moth one person noted never outranks the Mourning
-    Cloak."""
-    named = [a for a in animals if a["food"] and english_name(a)]
-    if records is not None:
-        def sci(a):
-            return a.get("scientific_name") or ""
-        from src.fauna_fit import HERE                       # noqa: PLC0415
-        named = [a for a in named if records.band(sci(a)) == HERE]
-        named.sort(key=lambda a: not records.familiar(sci(a)))
-    if familiar:
-        known = [a for a in named if english_name(a) in familiar]
-        if known:
-            return english_name(known[0])
-
-    def eats_fruit(a):
-        return any(k in ("fruit_food", "seed_food")
-                   for ks in a["plants"].values() for k in ks)
-    for test in (lambda a: a["taxon"] == "bird" and eats_fruit(a),
-                 lambda a: a["taxon"] == "lepidoptera",
-                 lambda a: (a.get("scientific_name") or "").startswith(
-                     "Bombus")):
-        pick = [a for a in named if test(a)]
-        if pick:                     # animals_fed sorts most plants first
-            return english_name(pick[0])
-    return ""
-
-
 def item_food(d: Design) -> Item:
     """A few animals by name (``through_the_year.named_animals``: recorded
     eating these plants and, inside a pack, recorded near the yard), the one
@@ -192,20 +174,23 @@ def item_food(d: Design) -> Item:
     from src import fauna_fit, through_the_year
     from src import what_it_feeds as w
     title = "Food for wildlife"
-    counts = w.food_counts(d.ids)
-    if not counts:
-        return Item("food", title, LOOK,
-                    ["No animal is recorded eating these plants yet.", CAVEAT],
-                    "Find a plant for caterpillars", "plants:caterpillars")
     records = fauna_fit.for_point(d.site.get("latitude"),
                                   d.site.get("longitude"))
+    # Only animals recorded near the yard, or too thinly recorded to tell
+    # (F190, V3.79).
+    counts = w.food_counts(d.ids, records=records)
+    if not counts:
+        return Item("food", title, LOOK,
+                    ["No animal is recorded eating these plants yet.",
+                     caveat(records)],
+                    "Find a plant for caterpillars", "plants:caterpillars")
     names = through_the_year.named_animals(d.placed, records=records)
     words = w.food_words(counts)
     lines = [f"{words[0].upper()}{words[1:]}"
              + (f", among them the {_and(names)}." if names else ".")]
     nest = through_the_year.caterpillars(d.placed)
     lines.append(nest["headline"])
-    lines.append(CAVEAT)
+    lines.append(caveat(records))
     if nest["status"] in ("none", "short"):
         return Item("food", title, LOOK, lines,
                     "Find a plant for caterpillars", "plants:caterpillars",
@@ -267,9 +252,18 @@ def item_native(d: Design) -> Item:
                   key=lambda pid: names[pid].lower())
     total = len(d.rows)
     kinds = _kinds(total, "kind of plant", "kinds of plant")
+    # Junipers beside saskatoons or hawthorns (F169, V3.79): said, never
+    # refused, with a swap for the juniper.
+    from src import rust_hosts
+    rust = rust_hosts.risk(d.rows.values())
     if not away:
         line = (f"The one kind of plant is {where}." if total == 1
                 else f"All {kinds} are {where}.")
+        if rust:
+            juniper = next(pid for pid, r in sorted(d.rows.items())
+                           if rust_hosts.side(r) == rust_hosts.JUNIPER)
+            return Item("native", title, LOOK, [line, rust],
+                        f"Swap {names[juniper]}", f"swap:{juniper}")
         return Item("native", title, GOOD, [line],
                     "See the plant list", "page:planted")
     shown = [names[p] for p in away[:3]]
@@ -277,8 +271,8 @@ def item_native(d: Design) -> Item:
     tail = _and(shown + ([f"{more} more"] if more else []))
     line = (f"{total - len(away)} of {kinds} are {where}. {tail} "
             f"{'is' if len(away) == 1 else 'are'} not.")
-    return Item("native", title, LOOK, [line], f"Swap {names[away[0]]}",
-                f"swap:{away[0]}")
+    return Item("native", title, LOOK, [line] + ([rust] if rust else []),
+                f"Swap {names[away[0]]}", f"swap:{away[0]}")
 
 
 # ── 4. How full it will be ──────────────────────────────────────────────────
@@ -358,15 +352,16 @@ def _dollars(lo: float, hi: float) -> str:
 def item_cost(d: Design) -> Item:
     from src import sourcing, water_budget, region
     from src.maintenance_calendar import build_maintenance_calendar
+    from src.mulch_rings import mulch_area_m2
     from src.site_prep import MULCH_DEPTH_CM
-    from src.yard_overview import bed_area_m2
     pack = region.for_site(d.site) or region.default()
     note = ((pack.overview or {}).get("price_note") or "").strip()
     lo, hi = sourcing.estimate_cost(d.placed, get_plant=d.get_plant)
     n = len(d.placed)
     line = (f"Plants: about {_dollars(lo, hi)} for "
             f"{_kinds(n, 'plant', 'plants')}" + (f" {note}." if note else "."))
-    area = bed_area_m2(d.project)
+    # The beds and any mulch rings outside them (V3.76).
+    area = mulch_area_m2(d.project, get_plant=d.get_plant)
     if area > 0:
         m_lo, m_hi = sourcing.mulch_cost(area)
         v_lo = area * MULCH_DEPTH_CM[0] / 100.0
@@ -381,15 +376,17 @@ def item_cost(d: Design) -> Item:
                      native=bool(d.rows.get(p.get("plant_id"), {})
                                  .get("native_to_alberta")))
                 for p in d.placed]
-    cal = build_maintenance_calendar(d.placed, d.structures,
-                                     get_plant=d.get_plant)
+    from src.maintenance_calendar import ground_of
+    cal = build_maintenance_calendar(
+        d.placed, d.structures, get_plant=d.get_plant,
+        ground=ground_of(d.project, get_plant=d.get_plant))
     first, last = cal.bands[0], cal.bands[-1]
     work = (f"First year: {_range(first.hours_low, first.hours_high)} hours "
             "of work, mostly weeding")
     litres = water_budget.first_summer_weekly_litres(enriched)
     if litres > 0:
         work += (", and a deep soak once a week in any week without a good "
-                 f"rain (about {water_budget._round_litres(litres)} L)")
+                 f"rain (about {water_budget.round_litres(litres)} L)")
     lines = [line, work + ".",
              f"Once it has filled in: {_range(last.hours_low, last.hours_high)}"
              " hours a year."]

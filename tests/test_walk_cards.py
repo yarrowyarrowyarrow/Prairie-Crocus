@@ -13,21 +13,18 @@ import json
 import os
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import run_node, skip_without_node, slow, temp_db  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_walk_cards_test_")
+_TMP_DIR = temp_db()
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src import walk_cards  # noqa: E402
 
@@ -261,6 +258,7 @@ def _chromium():
         return None
 
 
+@slow("the walk's probe renders for 45 s of page time in software WebGL")
 @unittest.skipIf(_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class AClickInTheWalkOpensTheCard(unittest.TestCase):
@@ -311,10 +309,6 @@ class AClickInTheWalkOpensTheCard(unittest.TestCase):
         self.assertTrue(self.card["roster_folded"])
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _walk_zoom(cases):
     """``walkZoom(dist, deltaY)`` over ``cases``, run in node from the page's
     own source: the constants line and the function, cut out of 08-modes.js
@@ -329,14 +323,10 @@ def _walk_zoom(cases):
         "console.log(JSON.stringify(cases.map(function (c) {"
         " return walkZoom(c[0], c[1]); })));",
     ])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TheWheelZoomsTheWalk(unittest.TestCase):
 
     def test_a_notch_moves_the_camera_about_a_sixth(self):

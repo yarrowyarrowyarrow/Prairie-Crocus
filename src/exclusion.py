@@ -34,51 +34,63 @@ from __future__ import annotations
 
 import math
 
-_M_PER_DEG = 111320.0
+from src import yard_kinds
+from src.geometry import in_ring
+from src.projection import M_PER_DEG_LAT
 
-# Design-placed structures that should exclude planting on top (the water-
-# management group; mirrors zoning.WET_STRUCTURE_IDS but kept local so exclusion
-# has no import cycle and can diverge if needed).
-# A brush pile too since V3.29: a back-yard plan seats one and plants around it.
-EXCLUDING_STRUCTURE_IDS = frozenset({"pond", "swale", "rain_garden", "rain_barrel",
-                                     "brush_pile"})
+_M_PER_DEG = M_PER_DEG_LAT
 
+# Design-placed structures that exclude planting on top: since V3.71 every one
+# whose kind Plan My Yard keeps out of (``src/yard_kinds.py``), at the footprint
+# the map draws for it. Until then only the water structures and a brush pile
+# were (V3.29), and a plan put plants inside a shed or a fire pit.
+#: A rain garden is planted by a rule of its own since V3.83 (F281,
+#: ``src/rain_garden_planting.py``), so the main pass keeps out of it too.
+EXCLUDING_STRUCTURE_IDS = frozenset(
+    yard_kinds.struct_ids(planting=yard_kinds.KEEP_OUT)
+    + yard_kinds.struct_ids(own_planting=True))
 
-def _struct_id_of(props: dict) -> str:
-    """A structure feature stores its id either directly (``struct_id``, the
-    interactive path) or inside ``struct_def`` (the generator path)."""
-    return (props.get("struct_id")
-            or (props.get("struct_def") or {}).get("id")
-            or "")
-
-
-# Drawn custom_shape shape_types the generator plants AROUND, not on, and the
-# ones it plants INTO: one list with the overview's planting area since V3.28
-# (PY-2, ``yard_overview.NOT_PLANTED`` and ``BED_SHAPES``), so a plan goes where
-# the overview measures. Until then a Lawn Area was planted (32 of 42 plants on
-# a lawn over 60% of a yard) and a Garden Bed was ignored (1 of 42 in it).
-def _avoid_shape_types() -> set:
-    from src.yard_overview import NOT_PLANTED
-    return set(NOT_PLANTED)
+#: A structure feature's id, wherever it was stored.
+_struct_id_of = yard_kinds.struct_id_of
 
 
-def _fill_zone_shape_types() -> set:
-    from src.yard_overview import BED_SHAPES
-    return set(BED_SHAPES)
+# What the generator plants AROUND, not on, and what it plants INTO: one answer
+# with the overview's planting area since V3.28 (PY-2), so a plan goes where the
+# overview measures. Until then a Lawn Area was planted (32 of 42 plants on a
+# lawn over 60% of a yard) and a Garden Bed was ignored (1 of 42 in it). Read
+# from each feature's kind since V3.72 (``src/yard_kinds.py``): a deck or a rain
+# garden is stored with an older copy's shape type.
+_AREA_TYPES = ("custom_shape", "canopy_footprint")
 
 
 def fill_regions(project_dict: dict) -> list:
-    """Rings ``[[lng, lat], …]`` of the drawn beds and conversion zones: the
-    areas the generator plants INTO. Empty when none is drawn."""
-    want = _fill_zone_shape_types()
+    """Rings ``[[lng, lat], …]`` of the beds and conversion zones, drawn or
+    (since V3.71) placed: the areas the generator plants INTO. Empty when
+    there are none."""
     out: list = []
     for f in (project_dict or {}).get("features", []) or []:
         props = f.get("properties", {}) or {}
-        if (props.get("element_type") in ("custom_shape", "canopy_footprint")
-                and props.get("shape_type") in want):
-            ring = (f.get("geometry", {}) or {}).get("coordinates") or []
-            if ring and ring[0] and len(ring[0]) >= 3:
-                out.append(ring[0])
+        if (props.get("element_type") in _AREA_TYPES + ("structure",)
+                and yard_kinds.is_fill(f)
+                and not yard_kinds.own_planting_of(f)):
+            ring = yard_kinds.footprint_ring(f)
+            if ring and len(ring) >= 3:
+                out.append(ring)
+    return out
+
+
+def own_planted(project_dict: dict) -> list:
+    """``(ring, rule, feature)`` for each area planted by a rule of its own
+    (V3.83, F281: a rain garden, drawn or placed): ground the plan plants, but
+    not with its main pass, which keeps out of it (:func:`keepout_areas`)."""
+    out: list = []
+    for f in (project_dict or {}).get("features", []) or []:
+        props = f.get("properties", {}) or {}
+        rule = yard_kinds.own_planting_of(f)
+        if rule and props.get("element_type") in _AREA_TYPES + ("structure",):
+            ring = yard_kinds.footprint_ring(f)
+            if ring and len(ring) >= 3:
+                out.append((ring, rule, f))
     return out
 
 
@@ -110,14 +122,8 @@ class _Shape:
         x0, y0, x1, y1 = self.box
         if x < x0 - margin or x > x1 + margin or y < y0 - margin or y > y1 + margin:
             return False
-        inside = False
         pts = self.pts
-        j = len(pts) - 1
-        for i in range(len(pts)):
-            (xi, yi), (xj, yj) = pts[i], pts[j]
-            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-                inside = not inside
-            j = i
+        inside = in_ring(x, y, pts)
         if inside or margin <= 0:
             return inside
         m2 = margin * margin
@@ -172,19 +178,22 @@ def _keepout_items(project_dict: dict):
     ``("shape", ring, (lat, lng, r))``, the circle being the coarse view of
     the shape."""
     from src.osm_features import ring_centroid, ring_radius_m   # ring helpers
-    avoid_shapes = _avoid_shape_types()
     for f in (project_dict or {}).get("features", []) or []:
         props = f.get("properties", {}) or {}
         et = props.get("element_type")
         geom = f.get("geometry", {}) or {}
-        # Drawn "existing remnant" / hardscape areas → keep planting out.
-        if (et in ("custom_shape", "canopy_footprint")
-                and props.get("shape_type") in avoid_shapes):
-            ring = (geom.get("coordinates") or [None])[0]
-            c = ring_centroid(ring) if ring else None
-            if c is not None:
-                yield ("shape", ring, (float(c[0]), float(c[1]),
-                                       max(0.5, ring_radius_m(ring, c))))
+        # Drawn "existing remnant" / hardscape areas, and since V3.72 a swale
+        # drawn as a line (its strip) → keep planting out. A building's
+        # outline is kept out of below, by its stored radius.
+        if (et in _AREA_TYPES + ("hedgerow",)
+                and (yard_kinds.is_keep_out(f)
+                     or yard_kinds.own_planting_of(f))
+                and not yard_kinds.is_building_footprint(props)):
+            for ring in yard_kinds.footprint_rings(f):
+                c = ring_centroid(ring)
+                if c is not None:
+                    yield ("shape", ring, (float(c[0]), float(c[1]),
+                                           max(0.5, ring_radius_m(ring, c))))
             continue
         if geom.get("type") != "Point":
             # canopy_footprint Polygons (OSM buildings, hand-drawn building/canopy
@@ -222,7 +231,11 @@ def _keepout_items(project_dict: dict):
             if sid in EXCLUDING_STRUCTURE_IDS:
                 size = props.get("size_m") or (
                     props.get("struct_def") or {}).get("size_m") or 4.0
-                yield ("circle", (lat, lng, max(0.5, float(size) / 2.0)))
+                circle = (lat, lng, max(0.5, float(size) / 2.0))
+                # The footprint the map draws (V3.71): a swale is its 10 x
+                # 1.5 m strip, not a circle 10 m across.
+                ring = yard_kinds.footprint_ring(f)
+                yield ("shape", ring, circle) if ring else ("circle", circle)
 
 
 def keepout_areas(project_dict: dict) -> KeepOut:
@@ -265,10 +278,3 @@ def is_clear(lat: float, lng: float, circles,
     return True
 
 
-def filter_clear(positions, circles, extra_margin_m: float = 0.0):
-    """Keep only the positions that clear every keep-out circle. Accepts and
-    returns ``(lat, lng)`` tuples."""
-    if not circles:
-        return list(positions)
-    return [p for p in positions
-            if is_clear(p[0], p[1], circles, extra_margin_m)]

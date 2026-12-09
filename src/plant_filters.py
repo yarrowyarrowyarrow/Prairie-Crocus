@@ -140,14 +140,12 @@ def _home():
     return region.default()
 
 QUALITIES: tuple = (
-    # F220 (V3.12), the owner's "Edmonton specific native plants": collected
-    # near the city. Named and keyed by the default region pack since V3.24
-    # (ED-3): "Calgary native" in a Calgary edition, with no code.
+    # F220 (V3.12): collected near the city, named and keyed by the default
+    # region pack since V3.24 (ED-3): "Calgary native" in a Calgary edition.
     Quality("local_native", f"Native around {_home().short}", "native_near",
             _around_tip(_home().key), _home().key),
     # V3.57, the owner: on a local nursery's list, nothing else. It replaced
-    # "Easy to buy" (187 of the 250, the unlisted counted in) and the
-    # Availability dropdown (whose "Available" kept 70): two answers.
+    # "Easy to buy" (187 of 250) and Availability's "Available" (70).
     Quality("sold_locally", "Sold locally", "stock_in",
             "On a plant list from a native-plant nursery or plant sale near "
             "you. Few nurseries publish one, so a plant not listed may still "
@@ -155,23 +153,37 @@ QUALITIES: tuple = (
     Quality("pet_safe_only", "Not known to harm pets", "pet_safe_only",
             "No recorded poison for pets. Silence is not a guarantee: a plant "
             "nobody has checked passes this filter."),
-    # Read from the province list VASCAN supplies (V2.80), not from the
-    # native_to_alberta flag: five species still carry the seed's "1?" there.
+    # From VASCAN's province list (V2.80), not native_to_alberta ("1?" x5).
     Quality("native_only", "Native to Alberta", "native_province",
             "Native to Alberta, as VASCAN records it.", "AB"),
-    Quality("supports_specialist", "Food for a fussy eater",
-            "supports_specialist", "Food for at least one animal that eats "
-            "only a few kinds of plant."),
-    Quality("edible_only", "Edible", "edible_only",
-            "Has parts recorded as edible for people."),
+    # V3.85 (F285): words that say it, and fruit or nuts, not any part
+    # recorded as edible (45 plants, not 180; no record changed, P12).
+    Quality("supports_specialist", "Feeds an animal that eats only a few "
+            "plants", "supports_specialist", "Recorded as food for at least "
+            "one animal that eats only a few kinds of plant."),
+    Quality("fruit_to_pick", "Fruit or nuts to pick", "fruit_to_pick",
+            "Fruit, berries or nuts recorded as food for people. Check a "
+            "plant with a book or a person before you eat it."),
     Quality("kid_safe_only", "Not known to harm people", "kid_safe_only",
             "No recorded poison for people and no thorns. Same caveat."),
 )
 #: Needless where the region's list is the catalogue (``catalogue_scope``).
 SCOPED_OUT = ("local_native", "native_only", "ecoregion")
 from src.native_here import catalogue_scope  # noqa: E402,F401  (V3.58)
-#: Criteria saved before V3.57 name filters that went: what each became.
-_RENAMED = {"common_only": "sold_locally", "edmonton_native": "local_native"}
+#: Criteria saved with a filter that went (V3.57, V3.85): what each became.
+_RENAMED = {"common_only": "sold_locally", "edmonton_native": "local_native",
+            "edible_only": "fruit_to_pick"}
+
+
+def renamed(criteria) -> dict:
+    """Saved criteria in today's names: the search and the picker's chips."""
+    c = dict(criteria or {})
+    for old, new in _RENAMED.items():
+        if c.pop(old, None):
+            c[new] = True
+    if "available" in (c.pop("availability", None) or ()):
+        c["sold_locally"] = True
+    return c
 
 #: ``(key, label, tooltip)``. "suits" is offered only where there is a site.
 ORDERS: tuple = (
@@ -185,9 +197,8 @@ ORDERS: tuple = (
      "plants, grasses and water plants, each A to Z."),
     ("height", "Tallest first", "Tallest at maturity first."),
 )
-# "suits" and "wildlife" left the menu in V3.57 (the owner), and order_plants
-# still takes both. The first was "Best picks first" until V3.58: the owner
-# found it implied the others were not good picks.
+# "suits" and "wildlife" left the menu in V3.57 (order_plants takes both); the
+# first was "Best picks first" until V3.58, which implied the rest were not.
 
 
 def facet(key: str) -> Optional[Facet]:
@@ -218,14 +229,7 @@ def criteria_to_kwargs(criteria: Optional[dict], province: str = "") -> dict:
     Saskatchewan's. Empty (no pin, or a pin outside the catalogue's provinces)
     keeps Alberta, as before.
     """
-    criteria = dict(criteria or {})
-    # Criteria said "edmonton_native" until V3.24 (ED-3), "common_only" and
-    # an Availability list until V3.57.
-    for old, new in _RENAMED.items():
-        if criteria.pop(old, None):
-            criteria[new] = True
-    if "available" in (criteria.pop("availability", None) or ()):
-        criteria["sold_locally"] = True
+    criteria = renamed(criteria)
     kwargs: dict = {}
     query = (criteria.get("query") or "").strip()
     if query:
@@ -244,9 +248,8 @@ def criteria_to_kwargs(criteria: Optional[dict], province: str = "") -> dict:
             kwargs[f.param] = [t for v in chosen
                                for t in KIND_TYPES.get(v, (v,))]
         elif f.key == "ecoregion":
-            # Along the lineage both ways: a ticked ecozone matches plants
-            # tagged with any region inside it, and a ticked region matches
-            # plants only ever tagged at its ecozone (src/ecoregion_tree.py).
+            # Along the lineage both ways (src/ecoregion_tree.py): an ecozone
+            # matches its regions' plants, a region its ecozone's.
             from src.ecoregion_tree import expand_for_filter   # noqa: PLC0415
             kwargs[f.param] = expand_for_filter(list(chosen))
         else:
@@ -382,13 +385,12 @@ def soil_label(ph: float) -> str:
 
 def soil_tip(ph: float, hidden: Optional[int] = None) -> str:
     from src.db.plants import _SOIL_PH_TOLERANCE                 # noqa: PLC0415
-    tip = (f"Only plants whose recorded pH range reaches your site's soil pH, "
-           f"{float(ph):.1f}, give or take {_SOIL_PH_TOLERANCE:g}. The pH is "
-           "an estimate for the area, not a measurement in your yard, and the "
-           "plants' ranges are reference values.")
-    if hidden:
-        tip += (f" It is hiding {hidden} plant{'s' if hidden != 1 else ''} "
-                "from this list.")
+    tip = (f"Plants whose recorded pH range reaches your site's soil pH, "
+           f"{float(ph):.1f}, give or take {_SOIL_PH_TOLERANCE:g}, come first. "
+           "The pH is an estimate for the area, not a measurement in your yard,"
+           " and the plants' ranges are reference values, so none is hidden.")
+    if hidden:                          # F201 (V3.79): listed after, not hidden
+        tip += f" {hidden} that may not grow at it come after the rest."
     return tip
 
 
@@ -396,9 +398,8 @@ def _value_names(f: Facet, keys: list) -> list:
     if f.key == "ecoregion":
         return [_ecoregion_name(k) for k in _outermost(keys)]
     labels = f.values or {}
-    # In the facet's own order, not the order they were ticked or set in: the
-    # dropdown reads its rows top to bottom, and a chip naming the same values
-    # in another order looked like another filter.
+    # In the facet's own order, not the order ticked: a chip naming the same
+    # values in another order looked like another filter.
     order = {k: i for i, k in enumerate(labels)}
     keys = sorted((str(k) for k in keys), key=lambda k: order.get(k, len(order)))
     return [labels.get(k, k) for k in keys]

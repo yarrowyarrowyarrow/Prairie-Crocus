@@ -182,8 +182,8 @@ def budds_review(text_path: Path, use_genus: bool = False) -> int:
     reading a quote rather than looking a species up. Uncertain rows sort to
     the top, because those are the ones that need a person.
     """
-    from src.budds_colour import blocks, read
-    from src.budds_genus import inherit, needs_checking
+    from scripts.lib.budds_colour import blocks, read
+    from scripts.lib.budds_genus import inherit, needs_checking
     from src.flower_colour import COLOUR_SWATCHES
 
     need = catalogue_needing_colour()
@@ -259,7 +259,7 @@ def budds_review(text_path: Path, use_genus: bool = False) -> int:
     # "the rest got nothing" is not a finding: it is two different failures
     # needing opposite fixes -- a genus heading this reader cannot find, or a
     # genus the book states no colour for either. Counted apart.
-    from src.budds_genus import genus_blocks, genus_of
+    from scripts.lib.budds_genus import genus_blocks, genus_of
     silent_genera = sorted({genus_of(n) for n in silent} - {""})
     with_heading = genus_blocks(text, silent_genera)
     print(f"       {len(silent_genera):4d} genera hold them, of which "
@@ -267,7 +267,7 @@ def budds_review(text_path: Path, use_genus: bool = False) -> int:
     print(f"       {len(silent_genera) - len(with_heading):4d} do not, so "
           f"nothing can be inherited for those")
     if not use_genus and with_heading:
-        print("       (--genus would read those; see src/budds_genus.py for "
+        print("       (--genus would read those; see scripts/lib/budds_genus.py for "
               "why it is off)")
     print(f"  {len(absent):4d} not in this book under either name\n")
     print(f"Written to {REVIEW_PATH}")
@@ -297,7 +297,7 @@ def _name_leads(scientific: str, keys: list) -> list:
     already trusts as the ``name`` provenance, and data_quality enforces the
     agreement -- both of these were errors there before this existed.
     """
-    from src.budds_colour import COLOUR_TERMS
+    from scripts.lib.budds_colour import COLOUR_TERMS
     common = catalogue_common_names().get(scientific, "").lower()
     for word in re.findall(r"[a-z]+", common):
         bucket = COLOUR_TERMS.get(word)
@@ -577,7 +577,7 @@ def main(argv=None) -> int:
                         "OFF because Budd's has no genus descriptions: 0 "
                         "headings found for the 80 genera that would need "
                         "them, and what matches instead is key couplets and "
-                        "figure captions. See src/budds_genus.py")
+                        "figure captions. See scripts/lib/budds_genus.py")
     p.add_argument("--from-review", metavar="FILE", dest="from_review",
                    help="apply the review spreadsheet after you have been "
                         "over it. Reports without --apply")
@@ -587,7 +587,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     if args.peek:
-        from src.budds_colour import peek
+        from scripts.lib.budds_colour import peek
         path = Path(args.peek)
         if not path.exists():
             print(f"No file at {path}.", file=sys.stderr)
@@ -596,7 +596,7 @@ def main(argv=None) -> int:
         return 0
 
     if args.peek_species:
-        from src.budds_colour import blocks, colour_in
+        from scripts.lib.budds_colour import blocks, colour_in
         path = Path(args.peek_species[0])
         if not path.exists():
             print(f"No file at {path}.", file=sys.stderr)
@@ -630,7 +630,7 @@ def main(argv=None) -> int:
         return 0
 
     if args.peek_genus:
-        from src.budds_colour import _is_heading, normalise
+        from scripts.lib.budds_colour import _is_heading, normalise
         path = Path(args.peek_genus[0])
         if not path.exists():
             print(f"No file at {path}.", file=sys.stderr)
@@ -645,7 +645,7 @@ def main(argv=None) -> int:
             # scan, and guessing at it from here is how the heading pattern
             # came to be written for one shape ("Viola violet") that is
             # evidently not the common one.
-            from src.budds_genus import genus_of
+            from scripts.lib.budds_genus import genus_of
             try:
                 rows = list(csv.DictReader(
                     MISSES_PATH.read_text(encoding="utf-8").splitlines(),

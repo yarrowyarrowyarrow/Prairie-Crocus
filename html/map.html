@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Site &amp; Pattern Map</title>
+  <title>Prairie Crocus Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- Leaflet 1.9.4 + Leaflet.draw 1.0.4, vendored (V2.83). These came from
@@ -42,6 +42,9 @@
       white-space: nowrap;
     }
 
+    .annotation-label.sp-picked span { border-color: #fdd835; box-shadow: 0 0 0 2px #fdd835; }
+    .sp-line-handle { box-sizing: border-box; border-radius: 50%; background: #5d4037;
+                      border: 2px solid #fff; cursor: move; }
     .annotation-label span {
       background: rgba(30, 40, 30, 0.85);
       border: 1px solid #7cb342;
@@ -256,8 +259,16 @@
   <script src="map/02b-shape-edit.js"></script>
   <script src="map/03-plants.js"></script>
   <script src="map/04-tools.js"></script>
+  <script src="map/04b-move.js"></script>
   <script src="map/05-features.js"></script>
+  <script src="map/05b-yard.js"></script>
+  <script src="map/05c-areas.js"></script>
+  <script src="map/05d-mulch.js"></script>
+  <script src="map/05e-lines.js"></script>
+  <script src="map/05f-yardpatterns.js"></script>
+  <script src="map/05g-runoff.js"></script>
   <script src="map/06-overlays.js"></script>
+  <script src="map/06b-contours.js"></script>
   <script src="map/07-network.js"></script>
   <script src="map/08-footprint.js"></script>
   <script src="map/09-keyboard.js"></script>
@@ -266,5 +277,6 @@
   <script src="map/11b-turn.js"></script>
   <script src="map/12-legend.js"></script>
   <script src="map/13-species-numbers.js"></script>
+  <script src="map/14-scan-review.js"></script>
 </body>
 </html>

@@ -152,7 +152,7 @@ class TheScene(unittest.TestCase):
     """build_scene gives a read plant its block and leaves an estimate alone."""
 
     def _scene(self, **over):
-        from src import sprite_gallery as sg
+        from scripts.lib import sprite_gallery as sg
         row = {"common_name": "Test Aster", "scientific_name": "Testus asterus",
                "plant_type": "wildflower", "mature_height_m": "1", "spacing_m": "0.3",
                "bloom_period": "July–August", "deciduous_evergreen": "herbaceous",

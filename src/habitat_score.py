@@ -24,8 +24,11 @@ Score components (100 pts total):
   5. Vegetation layers     15 pts   against the REFERENCE community's layers
                                     when an ecoregion is known (F129); the
                                     universal 5-layer stack otherwise
-  6. Habitat structures    10 pts   2 pts per distinct type, max 5
-  7. Bloom continuity      20 pts   bloom-months in Apr–Oct / 7 * 20
+  6. Habitat structures    10 pts   each kind by what it does
+                                    (STRUCTURE_POINTS, V3.79), up to 10
+  7. Bloom continuity      20 pts   bloom-months in Apr–Oct / 7 * 20, from
+                                    the plants that flower for animals: a
+                                    grass, sedge or rush does not (V3.79)
 
 Lepidoptera-supported is reported alongside the score (informational),
 not summed into the headline — so existing scores don't drift as the
@@ -41,6 +44,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Optional
+
+# The plant types whose flowers are for the wind, not for animals (F184,
+# V3.79): the forage calendars' rule (``forage_calendar``, V2.91), so a
+# meadow's grasses no longer fill June and July with bloom no bee can use.
+from src.flower_colour import WIND_POLLINATED_TYPES
 
 
 # Canonical layer names paired with the plant_types that fulfil them.
@@ -116,13 +124,37 @@ def layer_for_plant(plant_type: str, height_m: Optional[float] = None) -> str:
         return layer
     return "groundcover" if h < _GROUNDCOVER_MAX_M else layer
 
-# Structure ids that contribute to habitat value (Water + Habitat
-# categories from src/db/structures.py).
-HABITAT_STRUCTURE_IDS: frozenset[str] = frozenset({
-    "pond", "swale", "rain_garden", "rain_barrel",
-    "native_bee_log", "bee_hotel", "brush_pile", "snag",
-    "rock_xeriscape", "native_lawn_patch",
-})
+# Structure ids that contribute to habitat value: the kinds
+# ``src/yard_kinds.py`` marks as habitat (V3.71; the Water and Habitat
+# categories of src/db/structures.py). A drawn pond counts as a pond: the
+# callers hand this module ``yard_kinds.structure_defs``.
+def _habitat_structure_ids() -> frozenset:
+    from src import yard_kinds
+    return frozenset(yard_kinds.struct_ids(habitat=True))
+
+
+HABITAT_STRUCTURE_IDS: frozenset[str] = _habitat_structure_ids()
+
+#: What each habitat feature is worth (F256, V3.79): each kind's ``points`` in
+#: ``src/yard_kinds.py``, where the reasoning is. A kind counts once, however
+#: many are placed, and the part stays 10 of the 100 points
+#: (:data:`STRUCTURE_MAX`), so no design scores more than it could before; a
+#: pond, a snag and a bee log reach the 10 that took five kinds at a flat two.
+def _structure_points() -> dict:
+    from src import yard_kinds
+    return yard_kinds.habitat_points()
+
+
+STRUCTURE_POINTS: dict[str, int] = _structure_points()
+STRUCTURE_MAX = 10
+
+
+def structure_points(types) -> float:
+    """The structure part for a set of habitat kinds: each kind's
+    :data:`STRUCTURE_POINTS`, once, up to :data:`STRUCTURE_MAX`."""
+    return float(min(sum(STRUCTURE_POINTS.get(t, 0) for t in set(types)),
+                     STRUCTURE_MAX))
+
 
 # Growing-season months Apr(4)..Oct(10) used for bloom continuity.
 GROWING_SEASON_MONTHS: frozenset[int] = frozenset(range(4, 11))
@@ -378,14 +410,20 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
         add(head, f"Missing layers: {pretty} — stacking more vegetation layers "
                   f"adds up to +{int(round(head))} pts and niches for wildlife.")
 
-    # Habitat structures (2 pts each, up to 5).
-    n_struct = len(getattr(score, "habitat_struct_types", []) or [])
-    if n_struct < 5:
-        head = 10.0 - (getattr(score, "score_structs", 0.0) or 0.0)
-        add(head, f"{n_struct} habitat structure type"
-                  f"{'s' if n_struct != 1 else ''} — a bee hotel, brush pile or "
-                  f"small pond adds up to +{int(round(head))} pts "
-                  "(Placement → Structures).")
+    # Habitat features, each by what it does (F256, V3.79): name the three
+    # worth most that the design does not have yet, in the table's order.
+    from src import yard_kinds
+    have = set(getattr(score, "habitat_struct_types", []) or [])
+    head = STRUCTURE_MAX - (getattr(score, "score_structs", 0.0) or 0.0)
+    order = list(STRUCTURE_POINTS)
+    worth = sorted((t for t in STRUCTURE_POINTS if t not in have),
+                   key=lambda t: (-STRUCTURE_POINTS[t], order.index(t)))[:3]
+    if head > 0 and worth:
+        listed = [yard_kinds.feature_words(t) for t in worth]
+        text = (", ".join(listed[:-1]) + " or " + listed[-1]
+                if len(listed) > 1 else listed[0])
+        add(head, f"{text[:1].upper()}{text[1:]} adds up to "
+                  f"+{int(round(head))} pts (Placement → Yard).")
 
     nudges.sort(key=lambda d: -d["headroom"])
     return nudges[:limit]
@@ -619,18 +657,22 @@ def compute_habitat_score(
     if against_reference is not None:
         score_layers, layer_basis, layer_detail = against_reference
 
-    # ── 6. Structural diversity (10 pts, 2 pts per distinct type) ─────
+    # ── 6. Habitat features (10 pts, each kind by what it does, F256) ──
     habitat_struct_types: set[str] = set()
     for s in structures:
         sid = s.get("id") or s.get("type") or s.get("name", "").lower().replace(" ", "_")
         if sid in HABITAT_STRUCTURE_IDS:
             habitat_struct_types.add(sid)
-    score_structs = min(len(habitat_struct_types), 5) * 2
+    score_structs = structure_points(habitat_struct_types)
 
     # ── 7. Bloom continuity across growing season Apr–Oct (20 pts) ────
+    # Flowers for animals only (F184, V3.79): a grass, sedge or rush records
+    # a bloom period and feeds no pollinator with it.
     growing = set(GROWING_SEASON_MONTHS)
     bloom_months: set[int] = set()
     for r in plant_rows.values():
+        if (r.get("plant_type") or "").strip().lower() in WIND_POLLINATED_TYPES:
+            continue
         if r.get("bloom_period"):
             for m in parse_month_range(r["bloom_period"]):
                 if m in growing:

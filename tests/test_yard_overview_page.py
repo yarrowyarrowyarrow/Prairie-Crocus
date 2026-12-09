@@ -16,6 +16,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 _TMP = tempfile.mkdtemp(prefix="overview_page_")
@@ -30,7 +31,7 @@ except Exception:                                          # noqa: BLE001
 
 try:
     import PyQt6.QtWebEngineWidgets  # noqa: F401
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -45,7 +46,7 @@ class TheOverviewPage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         _plants._DATA_DIR = _TMP
         _plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
         from src import advanced_tools
@@ -145,16 +146,17 @@ class TheOverviewPage(unittest.TestCase):
         self.assertEqual(picker.combos["bloom_months"].checked_keys(), ["10"])
         picker.set_facet("bloom_months", [])
 
-    def test_draw_a_mown_strip_opens_shape_on_lawn(self):
+    def test_draw_a_mown_strip_opens_the_yard_tab_on_lawn(self):
         # The example has all four signs of care since V3.54, so its card has
         # no step; the action a missing mown strip gives is run as its button
-        # would.
+        # would. It opened Draw › Shape until V3.72.
         from src import yard_overview_flow
-        yard_overview_flow.run_action(self.win, "shape:Lawn Area")
+        yard_overview_flow.run_action(self.win, "yard:lawn")
         self._app.processEvents()
-        tool = self.win.toolbar.shape_tool
-        self.assertEqual(tool._type.currentText(), "Lawn Area")
-        self.win.toolbar._shape_btn.menu().close()
+        palette = self.win.yard_palette
+        self.assertEqual(palette.kind().key, "lawn")
+        self.assertTrue(palette.isVisibleTo(self.win))
+        self.assertTrue(palette._verb.isEnabled())
 
     def test_print_calls_export(self):
         with mock.patch.object(self.win, "_on_export_pdf") as export:
@@ -236,8 +238,8 @@ class TheOverviewPage(unittest.TestCase):
         def plant(dialog):
             dialog.buttons["plant"].click()
             return 1
-        # The example is about three quarters covered since V3.54, so its card
-        # has no step; the action a thin cover gives is run as its button would.
+        # The example is planted to two fifths since V3.80, so its card has
+        # this step of its own; run here as its button would run it.
         from src import yard_overview_flow
         with mock.patch.object(yard_overview_dialogs, "_exec", plant):
             yard_overview_flow.run_action(self.win, "fill_gaps")

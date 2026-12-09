@@ -28,6 +28,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import qapp  # noqa: E402
 from src import design_name, saves  # noqa: E402
 
 try:
@@ -190,7 +191,7 @@ class EachDesignCanBeRenamedFromTheScreen(_TempSaves):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _screen(self):
         from src import start_flow, start_screen
@@ -283,7 +284,7 @@ class EachDesignCanBeDeletedFromTheScreen(_TempSaves):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def setUp(self):
         super().setUp()
@@ -424,7 +425,7 @@ class TheListOpensBeforeTheMap(_TempSaves):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _scripted(self, screen_answers, picker_answers):
         """Run ``_menu_loop`` with the screen and the picker answering from
@@ -531,7 +532,7 @@ class TheSavesList(_TempSaves):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_no_sideways_scroll_bar_and_its_own_dark_stripe(self):
         from PyQt6.QtCore import Qt

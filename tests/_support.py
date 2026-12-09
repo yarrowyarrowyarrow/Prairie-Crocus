@@ -1,0 +1,245 @@
+"""
+tests/_support.py — what more than one test module needs (V3.90).
+
+The slow tier
+-------------
+A test that takes ten seconds or more is marked ``@slow("why")`` and skipped
+unless ``RUN_SLOW=1`` is set, which ``scripts/run_tests.py --all`` does and CI
+runs. At a desk the everyday run leaves them out: the website builds, the
+re-derivations from the 18 MB point cache, and the 3D render probes, which
+between them were half of the suite's time (V3.90 plan, T3).
+
+What is slow was measured, not guessed: a test or a class whose setup took
+ten seconds or more on the V3.90 measurement. A cheap test stays in the fast
+tier even when it drives a browser, and an expensive one moves out even when
+it reads only data. When one gets slow, mark it here rather than leaving the
+everyday run to absorb it; when one gets fast, take the mark off.
+
+The skip reason begins ``slow tier``, which is how ``run_tests.py`` counts these
+apart from the skips ``--max-skips`` guards: a missing dependency must still
+fail CI, and leaving the slow tier out at a desk is not one.
+
+A seeded catalogue, once per run (V3.93, T6)
+--------------------------------------------
+Most modules point the plant database at a temp folder and call
+``init_db()``, which seeds the whole catalogue: 0.84 s, in about 130 modules.
+``temp_db()`` does the pointing and puts a copy of a catalogue this run has
+already seeded in the folder, so the module's own ``init_db()`` finds it current
+and returns in milliseconds. The copy is made by this run's code from this
+run's data, so it is what a fresh seed would have made.
+
+The first process to ask seeds it; ``scripts/run_tests.py`` names one folder for
+the whole run (``TEMPLATE_ENV``), and the others wait for it. Without the runner
+(``python -m unittest``, one module by hand) each process seeds its own once.
+If it cannot be had, ``temp_db()`` leaves the folder empty and ``init_db()``
+seeds as it always did: slower, never wrong.
+
+A module that changes what is seeded before it calls ``init_db()`` (a fixture
+file in place of a shipped one) must not use ``temp_db()``: the copy would be
+found current and the fixture never read.
+
+The other shared pieces
+-----------------------
+- ``qapp()``: the one ``QApplication`` a process may have.
+- ``node()`` and ``run_node(script)``: the map's and the viewers' JavaScript
+  run under Node, for the tests that check a function without a browser.
+  ``skip_without_node`` is their class decorator.
+- ``headless_dom(page, *flags)``: one of ``html/``'s pages, served on a
+  loopback port and opened in headless Chromium, for the render gates. The
+  browser is found by ``scripts/render_yard.find_chromium``, the one finder.
+- ``parsed(path)``: a source file's text and tree, once a process, for the
+  guards that walk ``src/`` several times.
+
+``tests/test_suite_setup.py`` counts the modules that still write their own
+database redirection or ``QApplication``, and that count only falls: a module
+moves here when it is touched.
+"""
+
+from __future__ import annotations
+
+import ast
+import functools
+import gc
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import unittest
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+_HTML = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                     "html")
+
+SLOW_TIER = "slow tier"
+
+
+def run_slow() -> bool:
+    """Whether this run includes the slow tier."""
+    return os.environ.get("RUN_SLOW") == "1"
+
+
+def slow(why: str):
+    """Mark a test, or a class, as slow tier. A marked class runs neither its
+    tests nor its ``setUpClass``, which is usually where the time is."""
+    return unittest.skipUnless(
+        run_slow(),
+        f"{SLOW_TIER}: {why} (RUN_SLOW=1 or scripts/run_tests.py --all)")
+
+
+#: The folder a run's processes share the seeded catalogue in, named by
+#: ``scripts/run_tests.py``.
+TEMPLATE_ENV = "PRAIRIE_CROCUS_TEST_TEMPLATE"
+_template: "str | None" = None      # this process's answer once asked: a path or ""
+
+
+def _build_template(path: str) -> None:
+    import src.db.plants as plants
+    saved = (plants._DATA_DIR, plants._DB_PATH)
+    build = tempfile.mkdtemp(dir=os.path.dirname(path))
+    try:
+        plants._DATA_DIR = build
+        plants._DB_PATH = os.path.join(build, "catalogue.db")
+        plants.init_db()
+        os.replace(plants._DB_PATH, path)
+    finally:
+        plants._DATA_DIR, plants._DB_PATH = saved
+        shutil.rmtree(build, ignore_errors=True)
+
+
+def seeded_template() -> "str | None":
+    """The path of this run's seeded catalogue, seeding it if no process has;
+    ``None`` when it cannot be had."""
+    global _template
+    if _template is not None:
+        return _template or None
+    folder = os.environ.get(TEMPLATE_ENV)
+    if not folder:
+        folder = tempfile.mkdtemp(prefix="prairie_crocus_template_")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "catalogue.db")
+    failed = path + ".failed"
+    if not os.path.exists(path):
+        try:
+            os.close(os.open(path + ".lock",
+                             os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            mine = True
+        except FileExistsError:
+            mine = False
+        if mine:
+            try:
+                _build_template(path)
+            except Exception as exc:                       # noqa: BLE001
+                with open(failed, "w", encoding="utf-8") as fh:
+                    fh.write(repr(exc))
+        else:
+            # Another process is seeding it: a few seconds, a minute at most.
+            deadline = time.monotonic() + 60
+            while (not os.path.exists(path) and not os.path.exists(failed)
+                   and time.monotonic() < deadline):
+                time.sleep(0.05)
+    _template = path if os.path.exists(path) else ""
+    return _template or None
+
+
+def temp_db(name: str = "permadesign_test.db",
+            prefix: str = "permadesign_test_") -> str:
+    """Point the plant database at a new temp folder, with this run's seeded
+    catalogue copied into it, and return the folder. The module still calls
+    ``init_db()`` itself, as before; it now finds the catalogue current."""
+    import src.db.plants as plants
+    folder = tempfile.mkdtemp(prefix=prefix)
+    plants._DATA_DIR = folder
+    plants._DB_PATH = os.path.join(folder, name)
+    template = seeded_template()
+    if template:
+        shutil.copyfile(template, plants._DB_PATH)
+    return folder
+
+
+def qapp():
+    """The process's one ``QApplication``, made if there is none. Named: an
+    empty argv aborts the next ``QWebEngineView`` in the process (see
+    ``test_architecture_guard``'s ``…_with_an_empty_argv``)."""
+    from PyQt6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication(["prairie-crocus-tests"])
+
+
+@functools.lru_cache(maxsize=None)
+def parsed(path) -> "tuple[str, ast.Module]":
+    """A source file's text and syntax tree, read and parsed once a process.
+
+    The guards that walk the tree walked it again for each check:
+    ``test_architecture_guard`` parsed 3,454 files where 907 are read (V3.93).
+    A module runs in a process of its own, so nothing is kept past it and no
+    tree can be stale. The tree is shared: read it, never change it. A file
+    that will not parse raises, as ``ast.parse`` does.
+
+    Kept trees are frozen out of the garbage collector: a few hundred of them
+    alive made every later collection walk them, and the cache alone made the
+    module slower (10.9 s to 13.8 s; frozen, 6 s). ``gc.freeze()`` freezes
+    everything alive at the time, which in a process that ends with its
+    module only means cyclic garbage from before it is not reclaimed."""
+    text = pathlib.Path(path).read_text(encoding="utf-8")
+    tree = ast.parse(text)
+    gc.freeze()
+    return text, tree
+
+
+def node() -> "str | None":
+    """A Node.js binary, or ``None``."""
+    return shutil.which("node") or shutil.which("nodejs")
+
+
+skip_without_node = unittest.skipIf(node() is None, "no node binary")
+
+
+def run_node(script: str):
+    """Run ``script`` under Node, read from stdin, and return what it printed,
+    parsed as JSON: the script ends with ``console.log(JSON.stringify(…))``."""
+    proc = subprocess.run([node(), "-"], input=script, capture_output=True,
+                          text=True, timeout=60, encoding="utf-8")
+    if proc.returncode != 0:
+        raise AssertionError(f"node failed: {proc.stderr}")
+    return json.loads(proc.stdout)
+
+
+#: What a WebGL page needs to draw in a headless Chromium with no GPU.
+SWIFTSHADER = ("--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
+               "--use-angle=swiftshader")
+
+
+class _Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def headless_dom(page: str, *flags: str, budget: int = 45000,
+                 timeout: int = 240) -> subprocess.CompletedProcess:
+    """Serve ``html/`` on a loopback port, open ``html/<page>`` (a query or a
+    fragment may follow) in headless Chromium with ``flags``, and return the
+    finished process: its ``stdout`` is the page as ``--dump-dom`` printed it
+    after ``budget`` ms of virtual time. Skips the test when no port is free
+    or Chromium will not run; the caller has already skipped when there is
+    no Chromium at all."""
+    from scripts.render_yard import find_chromium
+    try:
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0),
+                                    functools.partial(_Quiet, directory=_HTML))
+    except OSError as exc:                              # no loopback port
+        raise unittest.SkipTest(f"cannot bind a local port: {exc}")
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/{page}"
+    try:
+        return subprocess.run(
+            [find_chromium(), "--headless", "--no-sandbox", *flags,
+             f"--virtual-time-budget={budget}", "--dump-dom", url],
+            capture_output=True, text=True, timeout=timeout, encoding="utf-8")
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

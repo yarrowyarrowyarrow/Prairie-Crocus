@@ -402,12 +402,26 @@ def load_structure(struct_def: dict, lat: float, lng: float) -> str:
     return f"loadStructure({_jsobj(struct_def)}, {lat}, {lng});"
 
 
+def turn_hovered_object() -> str:
+    return "turnHoveredObject();"
+
+
 def undo_structure_at(struct_id: str, lat: float, lng: float) -> str:
     return f"undoStructureAt({_jsstr(struct_id)}, {lat}, {lng});"
 
 
 def load_hedgerow(hedge_def: dict) -> str:
     return f"loadHedgerow({_jsobj(hedge_def)});"
+
+
+def set_mulch_rings(rings: list) -> str:
+    """The rings of mulch under plants (V3.76, ``05d-mulch.js``)."""
+    return f"setMulchRings({_jsobj(rings)});"
+
+
+def set_runoff(items: list) -> str:
+    """Where the downspouts' water runs (V3.83, ``05g-runoff.js``)."""
+    return f"setRunoff({_jsobj(items)});"
 
 
 def undo_hedgerow_by_id(hedge_id: str) -> str:
@@ -543,12 +557,22 @@ def request_terrain_boundary_bbox() -> str:
 
 
 def draw_auto_contours(contours: list[dict], color: str,
-                        show_labels: bool) -> str:
+                        show_labels: bool, interval_m: float | None = None,
+                        bbox: dict | None = None) -> str:
+    """The contour lines, and where their heights may be written (V3.78,
+    ``html/map/06b-contours.js``): ``interval_m`` decides which lines are every
+    fifth (read off the lines when absent) and ``bbox`` is the area the slope
+    was made for, where a line's labels go when it runs inside no boundary."""
     payload = {
         "contours": contours,
         "color": color,
         "show_labels": bool(show_labels),
     }
+    if interval_m:
+        payload["interval_m"] = float(interval_m)
+    if bbox and all(k in bbox for k in ("south", "north", "west", "east")):
+        payload["bbox"] = {k: float(bbox[k])
+                           for k in ("south", "north", "west", "east")}
     return f"drawAutoContours({_jsobj(payload)});"
 
 

@@ -152,9 +152,9 @@ class _TwoLineDelegate(QStyledItemDelegate):
 # a row of facets reads as a single control strip.
 
 COMBO_STYLE = (
-    "QComboBox { background: #1e2e1e; color: #a5d6a7; border: 1px solid #2e4a2e; "
+    "QComboBox { background: #1e2e1e; color: #a5d6a7; border: 1px solid #5a8a5a; "
     "border-radius: 3px; padding: 2px 6px; font-size: 12px; }"
-    "QComboBox:hover { border-color: #4a7a4a; }"
+    "QComboBox:hover { border-color: #81c784; }"
     "QComboBox::drop-down { border: none; width: 16px; }"
     "QComboBox QLineEdit { background: transparent; color: #a5d6a7; border: none; }"
     "QComboBox QAbstractItemView { background: #1e2e1e; color: #cfd8dc; "
@@ -163,10 +163,10 @@ COMBO_STYLE = (
 )
 
 TOGGLE_STYLE = (
-    "QPushButton { background: #1e2e1e; color: #90a4ae; border: 1px solid #2e4a2e; "
+    "QPushButton { background: #1e2e1e; color: #90a4ae; border: 1px solid #5a8a5a; "
     "border-radius: 3px; padding: 2px 6px; font-size: 12px; }"
     "QPushButton:checked { background: #2e5a2e; color: #a5d6a7; border-color: #66bb6a; }"
-    "QPushButton:hover { border-color: #4a7a4a; }"
+    "QPushButton:hover { border-color: #81c784; }"
 )
 
 
@@ -461,18 +461,6 @@ class CheckableComboBox(QComboBox):
                 self._set_expanded(child, False)
             elif self._is_expanded(child):
                 self._set_expanded(child, True)
-        self.view().viewport().update()
-
-    def expand_all(self):
-        for row in self._rows():
-            if self._has_children(row):
-                self._set_expanded(row, True)
-
-    def collapse_all(self):
-        for row in self._rows():
-            if row.data(DEPTH_ROLE):
-                self.view().setRowHidden(row.row(), True)
-            row.setData(False, EXPANDED_ROLE)
         self.view().viewport().update()
 
     def _ensure_two_line_view(self):

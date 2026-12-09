@@ -9,20 +9,18 @@ the rest wait behind More filters, which says how many of them are on.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_filter_area_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QApplication, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -37,8 +35,7 @@ class TestTwoTiers(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = (QApplication.instance()
-                    or QApplication(["permadesign-tests"]))
+        cls._app = qapp()
         _plants.init_db()
 
     def _picker(self, **kwargs):
@@ -78,12 +75,14 @@ class TestTwoTiers(unittest.TestCase):
 
     def test_a_filter_past_the_fold_is_never_silent(self):
         picker = self._picker()
+        # "edible_only" as a search saved before V3.85 holds it: it lights
+        # the filter that replaced it (F285, plant_filters.renamed).
         picker.set_criteria({"fruit_months": ["8"], "edible_only": True})
         area = picker.filter_area
         self.assertIn("2 on", area.more_button.text())
         self.assertIn("Fruits in: August", picker.chip_texts())
-        self.assertIn("Edible", picker.chip_texts())
-        picker.remove("edible_only")
+        self.assertIn("Fruit or nuts to pick", picker.chip_texts())
+        picker.remove("fruit_to_pick")
         self.assertIn("1 on", area.more_button.text())
         picker.clear_filters()
         self.assertEqual(area.more_button.text(), "More filters ▸")

@@ -303,6 +303,14 @@ def test_doy_to_date_label():
     assert doy_to_date_label(None) == "—"
 
 
+
+def load_tests(loader, standard_tests, pattern):
+    """Run this module's test functions under unittest (V3.78): until then
+    discovery found no TestCase here, and CI never ran them."""
+    from tests._function_tests import function_suite
+    return function_suite(globals())
+
+
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":

@@ -186,7 +186,8 @@ class TestAnalysis(unittest.TestCase):
         p.place_structure("bee_hotel", 53.55, -113.49)
         hs = run_analysis(p)["habitat_score"]
         self.assertIsNotNone(hs)
-        self.assertEqual(hs["components"]["structures"]["score"], 4)  # 2 types * 2
+        # Each kind by what it does (F256, V3.79): a pond 4, a bee hotel 2.
+        self.assertEqual(hs["components"]["structures"]["score"], 6)
 
 
 class TestNoQtImport(unittest.TestCase):
@@ -218,15 +219,18 @@ class TestNoQtImport(unittest.TestCase):
                 )
 
     def test_import_does_not_pull_in_pyqt6(self):
-        import sys
-        # If PyQt6 is genuinely installed in this env, this assertion is
-        # vacuous but harmless; in CI (no PyQt6) it proves the facade's
-        # transitive imports are Qt-free.
-        if "PyQt6" in sys.modules:
-            self.skipTest("PyQt6 already imported by another test/module")
-        import importlib
-        importlib.import_module("src.permadesign_api")
-        self.assertNotIn("PyQt6", sys.modules)
+        """In a fresh interpreter (V3.90). In the suite's own process another
+        module had always imported PyQt6 first, so this skipped on every run,
+        CI's included, and proved nothing."""
+        import subprocess
+        root = str(Path(__file__).resolve().parent.parent)
+        out = subprocess.run(
+            [sys.executable, "-c",
+             "import sys; import src.permadesign_api; print('PyQt6' in sys.modules)"],
+            cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        self.assertEqual(out.stdout.split()[-1], "False",
+                         "importing the facade imported PyQt6")
 
 
 if __name__ == "__main__":

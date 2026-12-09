@@ -6,8 +6,8 @@ Free functions taking ``main``, wired once from ``app._connect_signals`` (the
 window is at its method ceiling, the map controller near its line ceiling).
 The section (``src/shade_features.py``) says what the person ticked; this
 writes it into the design as one undo step and asks a shade map on screen to
-follow. Scan this area runs the same scan as Site › Features, and the
-section's status line repeats the one there.
+follow. Scan this area runs the same scan as the Yard tab's Already here,
+and the section's status line repeats the one there.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ def wire(main) -> None:
     from src import features_scan_flow
     section.scan_requested.connect(lambda: features_scan_flow.scan_area(main))
     section.by_hand_requested.connect(lambda: by_hand(main))
+    main.analysis_panel.add_casters_requested.connect(lambda: by_hand(main))
     main.site_panel.osm_status_changed.connect(section.set_status)
 
 
@@ -60,6 +61,10 @@ def frame(main, lat: float, lng: float) -> None:
 
 
 def by_hand(main) -> None:
-    """Site › Features in front, where the hand tools are."""
+    """Placement › Yard in front with *Already here* open (V3.81, F278; Site
+    › Features until then), where a building, a tree, a hedge, a fence or a
+    wall already there is added, and the scan runs."""
     from src.keyboard_help import show_panel
-    show_panel(main.site_panel.features_page)
+    from src.yard_kinds import ALREADY_HERE
+    show_panel(main.yard_palette)
+    main.yard_palette.open_group(ALREADY_HERE)

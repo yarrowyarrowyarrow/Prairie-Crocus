@@ -13,9 +13,9 @@ is checked in tests/test_app_smoke.py (the order of the hold, the save box and
 the grab).
 """
 
-import shutil
 import unittest
 
+from tests._support import skip_without_node  # noqa: E402
 from src import map_js
 
 try:
@@ -23,10 +23,6 @@ try:
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 class TestTheBuilder(unittest.TestCase):
@@ -38,7 +34,7 @@ class TestTheBuilder(unittest.TestCase):
                          "holdOfflineNotice(false);")
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheHold(unittest.TestCase):
     """11-map-furniture.js in node, with test_offline_map's stubs."""
 

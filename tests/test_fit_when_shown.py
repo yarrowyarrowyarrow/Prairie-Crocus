@@ -13,11 +13,9 @@ map is hidden or that small, fits again once when it is first given a real size.
 Run in node against a stubbed map, the real script, as test_map_keyboard does.
 """
 
-import json
 import pathlib
-import shutil
-import subprocess
 import unittest
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MAP = _ROOT / "html" / "map"
@@ -39,10 +37,6 @@ function resize(x, y, vis) {
 """
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _run(steps: str):
     """02-boundary.js with ``steps`` after it; returns every fitBounds call as
     [bounds, options, width, height] and how many resize listeners it added."""
@@ -53,14 +47,10 @@ def _run(steps: str):
         "console.log(JSON.stringify({fits: fits,"
         " listeners: (handlers.resize || []).length}));",
     ])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestAFitMadeBeforeTheMapIsShown(unittest.TestCase):
 
     def test_is_made_again_when_the_map_has_a_size(self):
@@ -85,7 +75,7 @@ class TestAFitMadeBeforeTheMapIsShown(unittest.TestCase):
         self.assertEqual(r["fits"][1][1], {"padding": [30, 30]})
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestAFitMadeOnAVisibleMap(unittest.TestCase):
 
     def test_is_made_once_and_left_alone(self):

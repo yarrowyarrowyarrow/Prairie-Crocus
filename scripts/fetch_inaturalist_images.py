@@ -68,17 +68,17 @@ _USER_AGENT = ("PermaDesign image sourcing "
 # (cc-by-nc*, cc-by-nd, c / all-rights-reserved, null) is skipped.
 ACCEPT_LICENSES = {"cc0", "cc-by", "cc-by-sa"}
 
-# Bee photos are held to a stricter, commercial-safe bar than the rest of the
-# fauna: CC0 / CC-BY only — no ShareAlike (the F37 A1 decision, mirrored by
-# src/data_quality.py:_BEE_IMAGE_LICENSES which rejects any bee photo outside
-# this set). Kept in sync here so a bee image this script writes always passes
-# validate_fauna_images().
-BEE_ACCEPT_LICENSES = {"cc0", "cc-by"}
+# Bee photos were held to a stricter bar than the rest of the fauna (CC0 / CC
+# BY, the F37 A1 decision) until V3.79, when the owner allowed CC BY-SA for
+# bees as for other animals. Mirrored by src/data_quality.py:
+# _BEE_IMAGE_LICENSES, so a bee image this script writes always passes
+# validate_fauna_images(). The name stays for the scripts that import it.
+BEE_ACCEPT_LICENSES = set(ACCEPT_LICENSES)
 
 
 def accept_for(taxon) -> set:
-    """The licence whitelist to apply to a record of this ``taxon``. Bees use the
-    stricter commercial-safe set; every other taxon may also use CC-BY-SA."""
+    """The licence whitelist to apply to a record of this ``taxon``: the same
+    for every taxon since V3.79, bees included."""
     return BEE_ACCEPT_LICENSES if (taxon or "").strip().lower() == "bee" \
         else ACCEPT_LICENSES
 

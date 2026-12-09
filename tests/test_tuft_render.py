@@ -36,7 +36,8 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import render_yard                                            # noqa: E402
 from src import grass_habit, native_here                      # noqa: E402
-from src import sprite_gallery as sg                          # noqa: E402
+from scripts.lib import sprite_gallery as sg                          # noqa: E402
+from tests._support import slow                              # noqa: E402
 from tests.test_scene3d_render import fail_on_viewer_errors   # noqa: E402
 
 with open(os.path.join(ROOT, "data", "plants_master.json"), encoding="utf-8") as _fh:
@@ -65,6 +66,7 @@ SCENES.update({
 HEADS = list(grass_habit.HEADS)
 
 
+@slow("builds every grass in the real viewer")
 class TheTuftInTheRealViewer(unittest.TestCase):
     got = None
 

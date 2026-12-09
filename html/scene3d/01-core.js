@@ -1,4 +1,4 @@
-// Part of the Site & Pattern 3D viewer, split out of the former
+// Part of the Prairie Crocus 3D viewer, split out of the former
 // single html/scene3d.html <script> (V2.24). Loaded as an ordered
 // CLASSIC script by the bootstrap in scene3d.html — it shares the
 // global scope with its siblings (THREE/OrbitControls/mergeGeometries
@@ -87,15 +87,54 @@ function seasonalColor(hex, foliageType, month, fallHex) {
 }
 
 let renderer;
+// ── When there is no WebGL (V3.84, F267) ────────────────────────────────────
+// Chromium keeps a list of graphics drivers it will not use, and with the
+// driver on it WebGL is off: the 3D view showed only an error. The app passes
+// the way it is drawing in the address (src/graphics_flow.query), and the
+// error screen offers the next way to try; a button asks Python by setting the
+// page's title, because the bridge is not up when this fails. Choosing
+// restarts the app (src/graphics_mode.py holds the switches).
+const GRAPHICS_WORDS = {
+  card: 'Try the graphics card anyway',
+  software: 'Draw without the graphics card (slower)',
+  auto: 'Use the graphics card as before',
+};
+window.permaAskGraphics = function (mode) {
+  document.title = 'prairie-crocus:graphics:' + mode + ':' + Date.now();
+};
+function bootGraphicsHtml(params) {
+  const mode = params.get('graphics') || 'auto';
+  const win = (params.get('os') || '') === 'win'
+    || (!params.get('os') && /Windows/.test(navigator.userAgent));
+  const offer = mode === 'auto' ? (win ? ['card', 'software'] : ['card'])
+    : mode === 'card' ? (win ? ['software', 'auto'] : ['auto']) : ['auto'];
+  const why = {
+    auto: 'This computer\'s graphics are not available to the 3D view: its '
+      + 'driver may be one the browser inside the app will not use, or this '
+      + 'is a virtual machine or a remote desktop.',
+    card: 'Even with the driver\'s block lifted, this computer gives the 3D '
+      + 'view no graphics.',
+    software: 'Even drawn without the graphics card, the 3D view could not '
+      + 'start.',
+  }[mode] || '';
+  const buttons = offer.map((m) => '<button type="button" class="gfx-ask" '
+    + 'onclick="permaAskGraphics(\'' + m + '\')">' + GRAPHICS_WORDS[m]
+    + '</button>').join(' ');
+  const undone = params.get('undone') ? 'The way of drawing you chose last '
+    + 'time did not start, so it is drawn as before. ' : '';
+  return '<b>3D needs WebGL</b><br>' + undone + why + ' The map and '
+    + 'everything else still work.<br><br>' + buttons + '<br><br><span style="font-size:12px">'
+    + 'Choosing one starts the app again.</span>';
+}
+
 try {
   // preserveDrawingBuffer lets the yard-photo bake read the canvas back with
   // toDataURL after an off-axis render (V1.65); negligible cost at this scale.
   renderer = new THREE.WebGLRenderer({ antialias: true,
                                        preserveDrawingBuffer: true });
 } catch (e) {
-  window.permaBootError = '<b>3D needs WebGL</b><br>This computer\'s graphics '
-    + 'are not available to the viewer (an old or blocked driver, a virtual '
-    + 'machine or a remote desktop). The map and everything else still work.';
+  window.permaRenderer = { webgl: false, name: '', software: false };
+  window.permaBootError = bootGraphicsHtml(new URLSearchParams(location.search));
   window.permaFatal(window.permaBootError);
   throw e;
 }

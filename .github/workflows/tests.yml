@@ -83,6 +83,11 @@ jobs:
       # reasons are printed in the log; V2.84 repaired four that had skipped
       # only because the data moved). A missing Qt library adds ~156, WebEngine
       # 47, rasterio 42 -- each clears this ceiling and fails the job.
+      #
+      # --all (V3.90): the slow tier too, which a desk run leaves out (the site
+      # builds, the point-cache re-derivations, the 3D render probes). Each
+      # module runs in its own process, as many at a time as the runner has
+      # cores; a module that crashes is reported and the rest still run.
       - name: Test suite
         if: ${{ !cancelled() }}
-        run: python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
+        run: python scripts/run_tests.py --all --exclude tests.test_undo_redo --max-skips 25

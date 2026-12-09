@@ -27,11 +27,12 @@ import unittest
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                    # noqa: BLE001
     _HAVE_QT = False
@@ -127,12 +128,6 @@ class TestDaylightWindow(unittest.TestCase):
                 self.assertGreaterEqual(lo, 0)
                 self.assertLess(hi, 24 * 60)
 
-    def test_clamping_keeps_a_reading_inside_its_day(self):
-        from src import sun_shade
-        self.assertEqual(sun_shade.clamp_to_window(3 * 60, (540, 960)), 540)
-        self.assertEqual(sun_shade.clamp_to_window(23 * 60, (540, 960)), 960)
-        self.assertEqual(sun_shade.clamp_to_window(700, (540, 960)), 700)
-
     def test_the_clock_reads_as_a_clock(self):
         from src import sun_shade
         self.assertEqual(sun_shade.clock(0), "00:00")
@@ -182,7 +177,7 @@ class TestCasterInventory(unittest.TestCase):
         from src import sun_shade
         text, have = sun_shade.caster_summary(0, 0)
         self.assertFalse(have)
-        self.assertIn("No existing features", text)
+        self.assertIn("Nothing already here yet", text)
 
     def test_the_line_is_singular_when_there_is_one(self):
         from src import sun_shade
@@ -193,12 +188,28 @@ class TestCasterInventory(unittest.TestCase):
         self.assertNotIn("1 trees", text)
 
     def test_the_two_surfaces_point_at_the_right_place(self):
-        """Same formatter, different signpost — Site says 'here', Analysis
-        sends you to Site."""
+        """Same formatter, different signpost: the scan's line points at the
+        list above it, Sun & Shade at the Yard tab's Already here (V3.81)."""
         from src import sun_shade
-        self.assertIn("this tab", sun_shade.caster_summary(0, 0, "this tab")[0])
-        self.assertIn("Site → Features",
-                      sun_shade.caster_summary(0, 0, "Site → Features")[0])
+        self.assertIn("the list above",
+                      sun_shade.caster_summary(0, 0, "the list above")[0])
+        self.assertIn("the Yard tab's Already here",
+                      sun_shade.caster_summary(0, 0)[0])
+        self.assertNotIn("Features", sun_shade.caster_summary(0, 0)[0])
+
+    def test_the_first_line_links_to_already_here(self):
+        from src import sun_shade
+        html = sun_shade.caster_line_html("Shade from 1 building & 2 trees.",
+                                          "#a5d6a7")
+        self.assertIn('href="already-here"', html)
+        self.assertIn("&amp;", html)
+
+    def test_the_plants_year_is_said(self):
+        from src import sun_shade
+        line, _ = sun_shade.caster_summary(
+            1, 0, plants="your plants as they are in the fifth summer")
+        self.assertIn("already here, and your plants as they are in the fifth "
+                      "summer.", line)
 
 
 class TestDefaultAnchor(unittest.TestCase):
@@ -259,7 +270,7 @@ class TestDefaultAnchor(unittest.TestCase):
 class TestMergedPanel(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _panel(self):
         from src.analysis_panel import AnalysisPanel
@@ -392,7 +403,9 @@ class TestMergedPanel(unittest.TestCase):
     def test_the_caster_line_tracks_the_project(self):
         panel = self._panel()
         panel.update_caster_summary({"features": []})
-        self.assertIn("No existing features", panel._caster_summary.text())
+        self.assertIn("Nothing already here yet", panel._caster_summary.text())
+        # The first line on the page, with its link to Already here (V3.81).
+        self.assertIn('href="already-here"', panel._caster_summary.text())
         panel.update_caster_summary(
             {"features": [{"properties": {"element_type": "existing_tree"}}]})
         self.assertIn("1 tree", panel._caster_summary.text())
@@ -415,7 +428,7 @@ class TestMergedPanel(unittest.TestCase):
 class TestSitePanelKeepsOnlyTheCapture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_the_shade_map_is_gone_from_the_site_panel(self):
         from src.site_panel import SitePanel
@@ -577,7 +590,7 @@ class TestTheDeferredStartChoiceSurvivesADeletedWindow(unittest.TestCase):
     @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
     def test_a_dead_window_is_a_no_op_rather_than_a_crash(self):
         from PyQt6.QtWidgets import QWidget
-        _app = QApplication.instance() or QApplication(["permadesign-tests"])
+        _app = qapp()
         from src import onboarding_flow
         w = QWidget()
         import PyQt6.sip as sip
@@ -627,7 +640,7 @@ class TestWorkersAreJoinedOnClose(unittest.TestCase):
     def test_a_running_worker_is_waited_for(self):
         from PyQt6.QtCore import QThread
         from PyQt6.QtWidgets import QWidget
-        _app = QApplication.instance() or QApplication(["permadesign-tests"])
+        _app = qapp()
         from src.qt_safety import stop_threads
 
         owner = QWidget()
@@ -641,7 +654,7 @@ class TestWorkersAreJoinedOnClose(unittest.TestCase):
     def test_a_dead_owner_is_a_no_op(self):
         from PyQt6.QtWidgets import QWidget
         import PyQt6.sip as sip
-        _app = QApplication.instance() or QApplication(["permadesign-tests"])
+        _app = qapp()
         from src.qt_safety import stop_threads
         w = QWidget()
         sip.delete(w)

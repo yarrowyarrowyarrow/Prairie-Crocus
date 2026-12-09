@@ -132,7 +132,7 @@ class SpeciesPage(QWidget):
             self._close.setFixedSize(28, 28)
             self._close.setStyleSheet(
                 "QToolButton { color: #c8e6c9; background: transparent; "
-                "border: 1px solid #2e4a2e; border-radius: 4px; "
+                "border: 1px solid #5a8a5a; border-radius: 4px; "
                 "font-size: 14px; }"
                 "QToolButton:hover { border-color: #66bb6a; }"
                 "QToolButton:focus { border: 2px solid #ffe082; }")
@@ -160,9 +160,9 @@ class SpeciesPage(QWidget):
                 "several species together in a row, grid, circle or area.")
             self._mix_btn.setStyleSheet(
                 "QPushButton { background: #1e2e1e; color: #a5d6a7; "
-                "border: 1px solid #2e4a2e; border-radius: 4px; "
+                "border: 1px solid #5a8a5a; border-radius: 4px; "
                 "padding: 4px 10px; font-size: 13px; min-height: 24px; }"
-                "QPushButton:hover { border-color: #4a7a4a; }"
+                "QPushButton:hover { border-color: #81c784; }"
                 "QPushButton:focus { border: 2px solid #ffe082; }"
                 "QPushButton:disabled { color: #7f9c82; }")
             self._mix_btn.clicked.connect(
@@ -257,17 +257,6 @@ class SpeciesPage(QWidget):
         if not same:
             self._scroll.verticalScrollBar().setValue(0)
 
-    def set_placement(self, *, placed: Optional[int] = None,
-                      in_mix: Optional[bool] = None):
-        """How many are in the design, and whether it is in the mix, changed
-        while the page was open."""
-        if placed is not None:
-            self._placed = int(placed)
-        if in_mix is not None:
-            self._in_mix = bool(in_mix)
-        if self._entry:
-            self._render_head()
-
     def refresh_photo(self, plant_id: int):
         """A photo finished downloading: redraw if it is this plant's."""
         if self._entry and int(plant_id) == self.shown_id():
@@ -289,7 +278,10 @@ class SpeciesPage(QWidget):
         name = entry.get("name") or ""
         self._head.setVisible(True)
         self._name.setText(name)
-        self._sci.setText(entry.get("scientific_name") or "")
+        sci = entry.get("scientific_name") or ""
+        # The newer name under the familiar one (V3.79, src/newer_names.py).
+        newer = entry.get("newer_name") or ""
+        self._sci.setText(f"{sci}\nNewer name: {newer}" if newer else sci)
         self._placed_line.setText(
             f"{self._placed} in this design" if self._placed else "")
         self._placed_line.setVisible(bool(self._placed))

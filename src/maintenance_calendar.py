@@ -21,9 +21,11 @@ nesting bees inside hollow and pithy stems, lepidoptera eggs and pupae on and
 under standing growth, seed heads for winter birds. The calendar says why, and
 names the species in *your* design it applies to.
 
-The hour figures share their constants with Design › Over time's hours
-(:data:`PLANT_MAINTENANCE_HOURS` lives here now and is imported there), so the
-two surfaces cannot drift into quoting different numbers for the same design.
+The hour figures are Design › Over time's hours too (it calls
+:func:`build_maintenance_calendar` and :func:`year1_by_type`), so the two
+surfaces cannot drift into quoting different numbers for the same design.
+Since V3.80 they come from the bed's ground, not the plant count (the block
+below says what they were set against).
 
 Qt-free, dependency-injectable, JSON-serialisable.
 """
@@ -36,31 +38,71 @@ from typing import Callable, Optional
 from src import succession
 
 # ── The shared effort model ──────────────────────────────────────────────────
-# Annual hours per plant, by type, at a mature steady state. Moved here from
-# src/planning_panel.py (which now imports them) so the Effort tab and this
-# calendar quote one set of numbers.
-PLANT_MAINTENANCE_HOURS: dict[str, float] = {
-    "tree":        3.0,   # pruning, watering establishment
-    "shrub":       2.5,   # pruning, mulching
-    "herb":        1.5,   # dividing, weeding
-    "wildflower":  1.5,
-    "grass":       1.0,
-    "groundcover": 0.5,   # minimal once established
-    "vine":        3.0,   # training, pruning
-    "root":        1.0,   # harvest, replant
-}
-_HOURS_FALLBACK = 1.5
+# Hours from the ground, not the plant count (V3.80; the owner chose it, docs/
+# plans/V3.80-more-kinds-fewer-plants.md). Until V3.80 a plant cost hours by
+# its type (a wildflower 1.5 h a year, twice that in year 1), a figure from the
+# early permaculture Effort tab that no source backed: 80 m² of beds read 680 to
+# 1,400 hours in the first year, and every plant the Overview asked for to fill
+# the gaps added hours, where filling the gaps is what takes the weeding away.
+#
+# Now the work is the bed's: weeding and mulching its bare ground, cutting back
+# and editing what the plants cover, a weekly soak through the first summer,
+# and putting the plants in. Every rate is an estimate, stated here, and the
+# result keeps its ±35% spread. What the rates were set against, none of them
+# a measured study (none was found):
+#
+#   * Diblik, *The Know Maintenance Perennial Garden* (Timber Press, 2014): a
+#     planted module takes 15 to 25 minutes every two weeks once established.
+#   * The rule of thumb in North American garden writing: about an hour a
+#     month per 100 sq ft (9.3 m²) of perennial bed through the season.
+#   * A UK designer's comparison: 18 to 25 hours a year for 30 m² of
+#     plant-community border, 38 to 45 for a traditional one.
+#
+# They put an established, filled-in bed at about 0.3 to 0.8 hours per m² a
+# year; a native one, cut back once in spring, at the low end. The first year is
+# about twice the established figure on bare ground, as every native-planting
+# guide says, because the weeds have the ground until the plants close over it.
 
-#: Per-band multipliers on the steady-state hours. Natives ramp down hard once
-#: established; cultivated plants stay near a steady annual cost. Same values
-#: the Effort tab has always used for years 1 and 3+, extended across the bands.
-_BAND_MULT_NATIVE = {"establish": 2.0, "fill": 1.0, "close": 0.5, "mature": 0.3}
-_BAND_MULT_CULTIVATED = {"establish": 1.5, "fill": 1.3, "close": 1.1,
-                         "mature": 1.0}
+#: Hours a year per m² the plants have covered: the spring cut-back, editing,
+#: a walk round. A cultivated plant (not native here) is deadheaded, divided
+#: and watered, and keeps costing about three times as much.
+COVERED_RATE = {"native": 0.2, "cultivated": 0.6}
+#: Hours a year per m² of bare bed, by band: weeding and topping up mulch.
+BARE_RATE = {"establish": 1.0, "fill": 0.6, "close": 0.45, "mature": 0.4}
+#: How far the plants have grown into the cover they will have once grown, by
+#: band: about a third in the first summer, nearly all of it by year 5.
+GROWN_SHARE = {"establish": 0.3, "fill": 0.7, "close": 1.0, "mature": 1.0}
+#: The first summer's weekly deep soak, hours per m² of bed for the season:
+#: about 15 seconds a m² a week, by hose or can, for 22 weeks.
+WATER_RATE = 0.1
+#: Minutes to put one plant in, by type: a plug or a small pot a few minutes,
+#: a shrub's hole more, a tree's most. Year 1 only.
+PLANTING_MINUTES = {"tree": 45.0, "shrub": 20.0, "vine": 15.0}
+PLANTING_MINUTES_DEFAULT = 5.0
+#: The bare ground counted is at most this many times what the plants will
+#: cover once grown: five plants in a 600 m² outline are not 595 m² of beds to
+#: weed, and the Overview says so in its cover line.
+MAX_BARE_PER_COVERED = 3.0
 
 #: An estimate is a spread, not a figure. ±35% is wide enough to be honest about
 #: how much this varies with the weather, the weeds and the gardener.
 _HOURS_SPREAD = 0.35
+
+
+def ground_of(project: dict, *, get_plant=None) -> Optional[dict]:
+    """``{"area_m2", "covered_m2"}``: the planting area and what the placed
+    plants cover once grown, as Design › Overview measures them
+    (``yard_overview.cover``), or ``None`` with no area or no shapely; the
+    hours then take the plants' own grown spread as their ground."""
+    try:
+        from src.yard_overview import cover                    # noqa: PLC0415
+        c = cover(project or {}, get_plant=get_plant)
+    except ImportError:
+        return None
+    if not c:
+        return None
+    return {"area_m2": float(c["area_m2"]), "covered_m2": float(c["covered_m2"])}
+
 
 # ── The bands ────────────────────────────────────────────────────────────────
 # Year ranges chosen to line up with succession.restoration_stage, so the
@@ -139,6 +181,24 @@ _FIRST_YEAR_MONTHS = (
     (11, "LEAVE THE STEMS STANDING. Do not tidy. See the overwintering note."),
 )
 
+def structure_care(structures) -> list:
+    """``[{"month", "task"}]``: the yearly jobs of the habitat features in
+    ``structures`` (definitions or ids), each once, by month (F256, V3.79;
+    each kind's ``care`` in ``src/yard_kinds.py``: a bee hotel's fresh tubes,
+    the owner's "note ... about yearly cleaning")."""
+    from src.yard_kinds import habitat_care                  # noqa: PLC0415
+    jobs = habitat_care()
+    seen, out = set(), []
+    for s in structures or ():
+        sid = s if isinstance(s, str) else ((s or {}).get("id")
+                                            or (s or {}).get("struct_id"))
+        if sid in jobs and sid not in seen:
+            seen.add(sid)
+            month, task = jobs[sid]
+            out.append({"month": month, "task": task})
+    return sorted(out, key=lambda c: c["month"])
+
+
 #: The months a prune agrees with this calendar: late winter and spring,
 #: before growth. The planting calendar's pruning rows are mostly March and
 #: April shrubs (17 of 21); the four in September and October are the autumn
@@ -191,6 +251,8 @@ class MaintenanceCalendar:
     first_year_months: list = field(default_factory=list)
     structure_hours: float = 0.0
     structure_detail: list = field(default_factory=list)
+    #: The habitat features' yearly jobs (:func:`structure_care`).
+    structure_care: list = field(default_factory=list)
     overwintering_note: str = OVERWINTERING_NOTE
     #: Species in THIS design whose stems shelter something over winter — the
     #: reason the spring-cut-back rule is not generic advice.
@@ -245,13 +307,19 @@ def _structure_hours(structures, get_structure=None) -> tuple[float, list]:
             rec = get_structure(sid) or s
         name = (rec or {}).get("name") or str(sid or "structure")
         hours = float((rec or {}).get("maintenance_hours_year") or 0.0)
-        slot = counts.setdefault(name, {"qty": 0, "hours": hours})
+        # By size (V3.72): a drawn pond twice the catalogue's takes twice the
+        # hours, as the buy list costs it (src/yard_kinds.scale).
+        from src.yard_kinds import scale                         # noqa: PLC0415
+        hours_here = hours * scale(s)
+        slot = counts.setdefault(name, {"qty": 0, "hours": hours,
+                                        "total": 0.0})
         slot["qty"] += 1
-        total += hours
+        slot["total"] += hours_here
+        total += hours_here
     for name, slot in sorted(counts.items()):
         detail.append({"name": name, "qty": slot["qty"],
                        "hours_each": slot["hours"],
-                       "hours_total": round(slot["hours"] * slot["qty"], 1)})
+                       "hours_total": round(slot["total"], 1)})
     return round(total, 1), detail
 
 
@@ -286,39 +354,82 @@ def overwintering_species(placed_plants, get_plant=None,
     return sorted(out)
 
 
-def _plant_hours(placed_plants, get_plant):
-    """``(plant type, steady-state hours, native)`` for each placed plant."""
+def _plant_parts(placed_plants, get_plant):
+    """``(plant type, grown spread m², native)`` for each placed plant."""
+    from src.yard_overview import canopy_m                     # noqa: PLC0415
+    import math
+    rows: dict = {}
     for p in placed_plants or []:
         pid = p.get("plant_id")
-        plant = (get_plant(pid) or {}) if pid is not None else {}
+        if pid not in rows:
+            rows[pid] = (get_plant(pid) or {}) if pid is not None else {}
+        plant = rows[pid]
         ptype = (p.get("plant_type") or plant.get("plant_type")
                  or "herb").strip().lower()
         native = p.get("native", p.get("native_to_alberta"))
         if native is None:
             native = plant.get("native_to_alberta")
-        yield ptype, PLANT_MAINTENANCE_HOURS.get(ptype, _HOURS_FALLBACK), \
-            bool(native)
+        yield ptype, math.pi * (canopy_m(plant) / 2.0) ** 2, bool(native)
 
 
-def year1_by_type(placed_plants, *, get_plant: Optional[Callable] = None
-                  ) -> dict:
+def _effort(placed_plants, get_plant, ground: Optional[dict]) -> dict:
+    """``{band key: hours}`` for the plants and their ground, and
+    ``{"by_type": {type: {"count", "native", "share", "planting"}}}``: what
+    :func:`build_maintenance_calendar` and :func:`year1_by_type` share."""
+    by_type: dict = {}
+    grown = native_grown = planting = 0.0
+    for ptype, disc, native in _plant_parts(placed_plants, get_plant):
+        slot = by_type.setdefault(ptype, {"count": 0, "native": 0,
+                                          "grown": 0.0, "planting": 0.0})
+        mins = PLANTING_MINUTES.get(ptype, PLANTING_MINUTES_DEFAULT) / 60.0
+        slot["count"] += 1
+        slot["native"] += 1 if native else 0
+        slot["grown"] += disc
+        slot["planting"] += mins
+        grown += disc
+        native_grown += disc if native else 0.0
+        planting += mins
+    if ground and ground.get("area_m2"):
+        covered = min(float(ground.get("covered_m2") or 0.0),
+                      float(ground["area_m2"]))
+        area = min(float(ground["area_m2"]),
+                   covered * (1.0 + MAX_BARE_PER_COVERED))
+    else:
+        covered = area = grown           # the plants are their own ground
+    native_share = (native_grown / grown) if grown else 1.0
+    covered_rate = (COVERED_RATE["native"] * native_share
+                    + COVERED_RATE["cultivated"] * (1.0 - native_share))
+    hours = {}
+    for key, bare_rate in BARE_RATE.items():
+        now = covered * GROWN_SHARE[key]
+        h = now * covered_rate + max(0.0, area - now) * bare_rate
+        if key == "establish":
+            h += area * WATER_RATE + planting
+        hours[key] = h if placed_plants else 0.0
+    for slot in by_type.values():
+        slot["share"] = (slot["grown"] / grown) if grown else 0.0
+    return {"hours": hours, "by_type": by_type, "planting": planting}
+
+
+def year1_by_type(placed_plants, *, get_plant: Optional[Callable] = None,
+                  ground: Optional[dict] = None) -> dict:
     """``{plant type: {"count", "native", "low", "high"}}``: each type's share
-    of the Year 1 band, by the band's own arithmetic and spread, so the rows
-    of Design › Over time's hours add up to the band the PDF prints (V3.20,
-    OV-6). Structures are not in it: their hours are the same every year."""
+    of the Year 1 band, so the rows of Design › Over time's hours add up to the
+    band the PDF prints (V3.20, OV-6). Since V3.80 the band is the ground's
+    (:func:`_effort`): a type takes the share of it its plants will cover once
+    grown, and its own planting time. Structures are not in it: their hours are
+    the same every year."""
     if get_plant is None:
         from src.db.plants import get_plant as _gp                # noqa: PLC0415
         get_plant = _gp
+    e = _effort(placed_plants, get_plant, ground)
+    ground_hours = e["hours"].get("establish", 0.0) - e["planting"]
     out: dict = {}
-    for ptype, base, native in _plant_hours(placed_plants, get_plant):
-        mult = (_BAND_MULT_NATIVE if native else _BAND_MULT_CULTIVATED)
-        slot = out.setdefault(ptype, {"count": 0, "native": 0, "hours": 0.0})
-        slot["count"] += 1
-        slot["native"] += 1 if native else 0
-        slot["hours"] += base * mult["establish"]
-    for slot in out.values():
-        slot["low"], slot["high"] = _hours_range(slot["hours"], slot["hours"])
-        del slot["hours"]
+    for ptype, slot in e["by_type"].items():
+        h = ground_hours * slot["share"] + slot["planting"]
+        lo, hi = _hours_range(h, h)
+        out[ptype] = {"count": slot["count"], "native": slot["native"],
+                      "low": lo, "high": hi}
     return out
 
 
@@ -332,29 +443,22 @@ def build_maintenance_calendar(placed_plants, structures=None, *,
                                get_plant: Optional[Callable] = None,
                                get_structure: Optional[Callable] = None,
                                fauna_edges: Optional[Callable] = None,
+                               ground: Optional[dict] = None,
                                ) -> MaintenanceCalendar:
-    """Assemble the year-by-year cadence for a placed design."""
+    """Assemble the year-by-year cadence for a placed design. ``ground`` is
+    :func:`ground_of` the design (the planting area and its cover once grown);
+    without it the plants' own grown spread is the ground."""
     if get_plant is None:
         from src.db.plants import get_plant as _gp                # noqa: PLC0415
         get_plant = _gp
 
-    # Steady-state hours, split native / cultivated so the ramp-down is honest
-    # about which plants actually ramp down.
-    native_base = cultivated_base = 0.0
-    for _ptype, base, native in _plant_hours(placed_plants, get_plant):
-        if native:
-            native_base += base
-        else:
-            cultivated_base += base
-
+    effort = _effort(placed_plants, get_plant, ground)["hours"]
     struct_hours, struct_detail = _structure_hours(structures, get_structure)
 
     bands = []
     for spec in _BANDS:
         y_from, y_to = spec["years"]
-        hours = (native_base * _BAND_MULT_NATIVE[spec["key"]]
-                 + cultivated_base * _BAND_MULT_CULTIVATED[spec["key"]]
-                 + struct_hours)
+        hours = effort.get(spec["key"], 0.0) + struct_hours
         lo, hi = _hours_range(hours, hours)
         bands.append(MaintenanceBand(
             key=spec["key"], label=spec["label"], headline=spec["headline"],
@@ -369,14 +473,18 @@ def build_maintenance_calendar(placed_plants, structures=None, *,
                            for m, t in _FIRST_YEAR_MONTHS],
         structure_hours=struct_hours,
         structure_detail=struct_detail,
+        structure_care=structure_care(structures),
         overwintering_species=overwintering_species(
             placed_plants, get_plant, fauna_edges),
     )
     cal.caveats.append(
         "Hours are estimates with a wide spread — how weedy the ground was, "
         "how the summer goes and how fussy you are all move them more than the "
-        "plant list does. The shape matters more than the numbers: the work "
-        "falls by roughly two thirds as the natives establish."
+        "plant list does. They come from the bed, not the plant count: bare "
+        "ground is what takes the weeding, so the work falls as the plants "
+        "close over it, and filling the gaps lowers it after the first year. "
+        "Set against published rules of thumb for perennial beds (about 0.3 "
+        "to 0.8 hours per m² a year once established), not a measured study."
     )
     if not any(b.hours_low for b in bands):
         cal.caveats.append("No plants placed yet, so there is nothing to cost.")
@@ -433,6 +541,16 @@ def render_maintenance_text(cal: MaintenanceCalendar) -> str:
         for s in cal.structure_detail:
             lines.append(f"  {s['name']} ×{s['qty']}  —  "
                          f"{s['hours_total']:.1f} h/year")
+        lines.append("")
+    if cal.structure_care:
+        lines.append("EVERY YEAR")
+        lines.append("-" * 44)
+        for entry in cal.structure_care:
+            name = _MONTH_NAME[entry["month"]]
+            chunks = _wrap(entry["task"] + ".", 58)
+            lines.append(f"  {name:<10} {chunks[0]}")
+            for chunk in chunks[1:]:
+                lines.append(f"  {'':<10} {chunk}")
         lines.append("")
 
     if cal.caveats:

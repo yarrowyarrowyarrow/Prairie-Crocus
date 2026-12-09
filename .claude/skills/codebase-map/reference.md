@@ -9,8 +9,8 @@ added; trust the source over this list).
 
 | Module | One line |
 |---|---|
-| `main.py` | Site & Pattern entry point |
-| `src/app.py` | Main application window for Site & Pattern |
+| `main.py` | Prairie Crocus entry point |
+| `src/app.py` | Main application window for Prairie Crocus |
 | `src/toolbar.py` | The Draw row (Boundary, Shape, Measure, Note, Select, Undo/Redo/Cancel) and the View row's layer toggles |
 | `src/ui_style.py` | shared Qt stylesheet snippets so panels look consistent |
 | `src/collapsible_panel.py` | Reusable header-with-chevron panel widget |
@@ -35,7 +35,7 @@ added; trust the source over this list).
 
 | Module | One line |
 |---|---|
-| `src/project.py` | Save/load Site & Pattern projects as GeoJSON (Step 4 implementation) |
+| `src/project.py` | Save/load Prairie Crocus projects as GeoJSON (Step 4 implementation) |
 | `src/project_store.py` | single write path for placed-plant state (V1.62) |
 | `src/errors.py` | Typed exception hierarchy for the PermaDesign scripting API |
 
@@ -44,14 +44,14 @@ added; trust the source over this list).
 | Module | One line |
 |---|---|
 | `src/db/plants.py` | SQLite database access layer for the plant catalogue |
-| `src/db/seed_data.py` | Plant catalogue seeding for Site & Pattern |
+| `src/db/migration_floor.py` | A database too old to migrate is rebuilt (V3.94) |
+| `src/db/seed_data.py` | Plant catalogue seeding for Prairie Crocus |
 | `src/db/polycultures.py` | (no module docstring) |
 | `src/db/fauna.py` | Query API for the fauna registry and plant ↔ fauna junction |
 | `src/db/nurseries.py` | Query API for the native-plant nursery directory (schema v44+) |
 | `src/db/calendar_data.py` | Edmonton Zone 3b planting calendar seed data |
 | `src/db/shade_zones.py` | Storage helper for the derived shade-tag cache (V1.53) |
 | `src/db/structures.py` | Structure definitions for placeable landscape elements |
-| `src/db/import_usda.py` | Import native-species data from the USDA PLANTS database CSV |
 
 ## Map frontend
 
@@ -80,21 +80,19 @@ added; trust the source over this list).
 | `src/on_this_design_panel.py` | What is on the design: Species + Communities (Design › Planted); its Stats page, the Report card, was retired in V3.55 |
 | `src/placement_controls.py` | Shared placement-controls widget used by the Plants tab and the Plant |
 | `src/polyculture_panel.py` | (no module docstring) |
-| `src/structure_panel.py` | Placement › Structures: browse and place habitat structures |
+| `src/yard_palette.py` | Placement › Yard (V3.72): every kind of thing in a yard that is not a plant, one list under six headings, each with its options and its verb (draw an area or a line, place an object); replaced Placement › Structures and Draw › Shape. The kinds are `src/yard_kinds.py`; older designs are converted on open by `src/yard_upgrade.py` |
 | `src/side_panel_layout.py` | The side panel's five tabs, Site · Placement · Design · Share · Learn (F94, V3.07–V3.08): moves built pages between tab widgets; address pages by widget, never index; a page put in a layout must be shown again |
 | `src/food_page.py` | Design › Food: one animal, any animal, and month by month with people's harvest kept apart (V3.08) |
 | `src/what_it_feeds.py` | Food's Qt-free arithmetic over the edges layer, and Planted's "feeds N · flowers … · fruit …" line (V3.08) |
 | `src/share_panel.py` | Share: Present and Export (every export, Growth Snapshots, the 3D outputs, Where to buy) (V3.08) |
 | `src/follow_design.py` | The 3D preview and Growth Snapshots rebuild when the design changes; no Refresh (F89, V3.08) |
-| `src/shape_tool.py` | Draw › Shape: areas, lawn-conversion zones and hedge/fence/windbreak lines in one form under a Draw-row button (V3.07) |
 | `src/map_settings_flow.py` | View › Map Settings: the zoom step, saved and sent on every map load (V3.07) |
 | `src/site_panel.py` | Side-panel tab for the property pin and auto-filled site data |
 | `src/analysis_panel.py` | The Design tab's widget (its strip: Overview, Through the year, Planted, Habitat, Over time, Water) and the Site tab's Sun & Shade and Wind pages, which it builds and runs |
 | `src/planning_panel.py` | Builds and runs the pages Planning had: Over time's year by year and hours, Design › Water, the journal on Site › Notes; hidden itself since V3.08 |
 | `src/wind_rose_widget.py` | a small QPainter wind-rose (V1.67) |
 | `src/food_page.py` + `src/through_the_year.py` | Design › Through the year: the year month by month, who is eating here, caterpillars to birds, animals that depend on a few plants, any animal looked up (F270, V3.55) |
-| `src/learn_panel.py` | the Learn side tab: Field Study / Lessons (V2.25); still builds Present, which is Share › Present since V3.08 |
-| `src/docent_widget.py` | the docent / presentation-mode UI (F52) |
+| `src/learn_panel.py` | the Learn side tab: Field Study / Lessons (V2.25); Present (Share › Present from V3.08) retired V3.79 with its widget, the script `src/docent.py` kept for the 3D stills and the API |
 | `src/field_study_widget.py` | the Field Study quiz runner UI (F48) |
 | `src/lesson_track_widget.py` | the guided lesson-track stepper UI (F53) |
 
@@ -103,7 +101,7 @@ added; trust the source over this list).
 | Module | One line |
 |---|---|
 | `src/design_api.py` | Programmatic interface for generating landscape designs |
-| `src/llm_design.py` | Design generation: rule-based `generate_design_offline` (the GUI's, V3.22) and the LLM `generate_design` (CLI/MCP only) |
+| `src/llm_design.py` | Plan My Yard's planner, `generate_design_offline` (the GUI's, the CLI's and MCP's; the AI `generate_design` was retired in V3.92) |
 | `src/design_critic.py` | evaluate-and-repair intelligence for Generate Design |
 | `src/placement_score.py` | Ecological cell-scoring for design generation (V1.51) |
 | `src/layout.py` | Plant-group layout patterns for the design generator (V1.50) |
@@ -159,6 +157,7 @@ added; trust the source over this list).
 | `src/solar.py` | Solar position calculations for sun path overlay |
 | `src/shade.py` | Cast-shade estimation for the design grid (V1.48; polygon V1.53) |
 | `src/shadow_geometry.py` | Footprint-polygon shadow casting (V1.53) |
+| `src/shade_words.py` | What the status line says about the map's shade: drawn (and how low the sun is), or why nothing was (V3.97) |
 | `src/hydrology.py` | Where the water actually goes: D8 flow routing + accumulation |
 | `src/water_flow.py` | map-side glue for the water flow & accumulation overlay (V2.13) |
 | `src/precip_split.py` | separate precipitation by *when its water is available* |
@@ -180,7 +179,14 @@ added; trust the source over this list).
 
 | Module | One line |
 |---|---|
-| `src/osm_features.py` | Import existing trees & buildings from OpenStreetMap (V1.51) |
+| `src/osm_features.py` | Trees and buildings from OpenStreetMap, parsed for the scan's Overpass fallback (V1.51; its own import went in V3.96) |
+| `src/vector_tiles.py` | Buildings and streets off OpenFreeMap's map tiles, decoded in plain Python (V3.37; streets V3.95) |
+| `src/scan_sources.py` | Every source *Scan this area* reads, at once, and putting it into the design (V3.95) |
+| `src/city_lidar.py` | A city's LiDAR read a yard at a time by ranged reads, kept in the data folder (V3.95) |
+| `src/lidar_features.py` | Buildings, roof heights and tree crowns measured from LiDAR heights (V3.95) |
+| `src/city_trees.py` | A city's tree inventory and canopy map: names and evergreen for the scan's trees (V3.95) |
+| `src/scan_review.py` | The scan's review: which row is which find, numbered and ringed on the map, unticked finds off it, a tree's kind, height and crown and a building's height said beside the list (F307, V3.96) |
+| `src/scan_review_map.py` | Where each find of the review is, which one a map click is in, and the calls to `html/map/14-scan-review.js`; Qt-free (V3.96) |
 | `src/building_store.py` | SQLite-backed offline store for building footprints (V1.66) |
 | `src/building_downloader.py` | bulk-download a region's building footprints into the |
 | `src/building_flow.py` | orchestration for the offline building pack (V1.66) |
@@ -188,8 +194,8 @@ added; trust the source over this list).
 | `src/http_utils.py` | Shared stdlib JSON-over-HTTP helper |
 | `src/ssl_bootstrap.py` | point Python's SSL stack at a usable CA bundle |
 | `src/image_cache.py` | local cache + resolver for flora/fauna photos (I1) |
-| `src/geometry.py` | Shared 2-D geometry helpers (Qt-free, no external deps) |
-| `src/projection.py` | Lat/lng ↔ local-metre projection with a UTM upgrade path |
+| `src/geometry.py` | The one point-in-polygon test (`in_ring`, any axis order; `point_in_ring`/`point_in_polygon` for GeoJSON) and the one ring area (`signed_area`); Qt-free, no deps (V3.93) |
+| `src/projection.py` | Lat/lng ↔ local-metre projection (`Projector`, the cosLat metric); `M_PER_DEG_LAT`, written nowhere else in `src/` (V3.93); a transverse Mercator grid (`tm_forward`/`tm_inverse`, a pack's parameters) for a city's survey (V3.95) |
 
 ## 3D & scene
 
@@ -201,9 +207,23 @@ added; trust the source over this list).
 | `src/map3d_widget.py` | Map3DWidget, the embedded 3D viewport |
 | `src/map3d_js.py` | Python→JS builders for the embedded map3d 3D view (V1.56) |
 | `src/scene_wildlife.py` | populate a 3D scene with the animals the design's plants |
-| `src/sprite_gallery.py` | specimen scenes for the 3D sprite gallery (V1.93–94) |
-| `src/sprite_gallery_window.py` | the in-app 3D Sprite Gallery (V1.94) |
 | `src/web_assets.py` | a localhost HTTP server for the built-in 3D viewer (V1.77) |
+
+## Dev modules (`scripts/lib/`, not the app)
+
+Moved out of `src/` in V3.91: the scripts, the review tools and the tests import
+them; the app never does, and the installer leaves them out.
+
+| Module | Purpose |
+|---|---|
+| `scripts/lib/sprite_gallery.py` | specimen scenes for the 3D sprite gallery (V1.93–94) |
+| `scripts/lib/sprite_gallery_window.py` | the 3D Sprite Gallery window, started by hand (V1.94) |
+| `scripts/lib/budds_colour.py` | read flower colour out of a regional flora's prose |
+| `scripts/lib/budds_genus.py` | the colour a flora states once, at the genus |
+| `scripts/lib/flora_read.py` | read four numbers off one published description, on a click |
+| `scripts/lib/photo_import.py` | bring a photograph into the library, EXIF stripped (V2.35) |
+| `scripts/lib/colour_distance.py` | how far apart two colours look, colour-vision deficiency included |
+| `scripts/lib/stock_lists.py` | read a nursery's plant list into scientific names (V3.25) |
 
 ## Import pipelines & export
 
@@ -220,7 +240,7 @@ added; trust the source over this list).
 | Module | One line |
 |---|---|
 | `src/permadesign_api.py` | Public, Qt-free scripting facade for PermaDesign |
-| `src/cli.py` | Command-line interface for Site & Pattern's headless operations |
+| `src/cli.py` | Command-line interface for Prairie Crocus's headless operations |
 | `src/mcp_server.py` | Model Context Protocol server exposing PermaDesign to |
 | `src/version_branch.py` | Helpers for the V<major>.<minor> release-branch |
 | `src/github_releases.py` | GitHub Releases lookup for the in-app updater |

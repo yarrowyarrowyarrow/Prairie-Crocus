@@ -25,7 +25,7 @@ sizes use a tighter crop of the same photograph (``TIGHT``) than the large ones
 The photograph is committed beside the icons (``SOURCE``) so the icon can be
 made again; ``tests/test_app_icon.py`` checks it carries no EXIF, since a phone
 photo can hold the coordinates of where it was taken (the rule
-``src/photo_import.py`` applies to imported photos).
+``scripts/lib/photo_import.py`` applies to imported photos).
 
 Run from the repo root (Pillow needed, a build-time tool only):
 

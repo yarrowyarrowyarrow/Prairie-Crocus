@@ -32,14 +32,8 @@ import html
 import json
 import os
 import re
-import shutil
-import socket
-import subprocess
 import sys
-import threading
 import unittest
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -51,26 +45,11 @@ _HTML = os.path.join(_ROOT, "html")
 ASPECT_TOLERANCE = 0.30
 
 
-def _find_chromium():
-    """A Chromium/Chrome binary, or None. Honours CHROME, then the Playwright
-    browser dir this project already relies on, then PATH."""
-    env = os.environ.get("CHROME")
-    if env and os.path.isfile(env):
-        return env
-    pw = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
-    if os.path.isdir(pw):
-        for entry in sorted(os.listdir(pw)):
-            # Playwright's folder was chrome-linux and is chrome-linux64 now
-            # (V3.37): the old name alone skipped every gate in a session.
-            for folder in ("chrome-linux", "chrome-linux64"):
-                cand = os.path.join(pw, entry, folder, "chrome")
-                if os.path.isfile(cand):
-                    return cand
-    for name in ("chromium", "chromium-browser", "google-chrome", "chrome"):
-        found = shutil.which(name)
-        if found:
-            return found
-    return None
+# A Chromium/Chrome binary, or None: the one finder, the yard renderer's
+# (V3.90; this module had a copy of its own, and only one learned where Windows
+# keeps its browsers, so four gates still skipped on the owner's PC).
+from scripts.render_yard import find_chromium as _find_chromium  # noqa: E402,F401
+from tests._support import SWIFTSHADER, headless_dom  # noqa: E402
 
 
 def viewer_errors(dom):
@@ -93,27 +72,6 @@ def fail_on_viewer_errors(dom):
                              "finish:\n" + errors)
 
 
-class _Server:
-    """Serve html/ on an ephemeral loopback port for the life of the test."""
-
-    def __init__(self):
-        handler = partial(_QuietHandler, directory=_HTML)
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        self.port = self.httpd.server_address[1]
-        self.thread = threading.Thread(target=self.httpd.serve_forever,
-                                       daemon=True)
-        self.thread.start()
-
-    def stop(self):
-        self.httpd.shutdown()
-        self.httpd.server_close()
-
-
-class _QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
-
-
 @unittest.skipIf(_find_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class Scene3DRenderTest(unittest.TestCase):
@@ -121,22 +79,7 @@ class Scene3DRenderTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        chrome = _find_chromium()
-        try:
-            server = _Server()
-        except OSError as exc:                       # no loopback port
-            raise unittest.SkipTest(f"cannot bind a local port: {exc}")
-        try:
-            url = f"http://127.0.0.1:{server.port}/aspect_probe.html"
-            proc = subprocess.run(
-                [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox",
-                 "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
-                 "--virtual-time-budget=45000", "--dump-dom", url],
-                capture_output=True, text=True, timeout=240, encoding="utf-8")
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            server.stop()
-            raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
-        server.stop()
+        proc = headless_dom("aspect_probe.html", *SWIFTSHADER)
         fail_on_viewer_errors(proc.stdout)
         match = re.search(r"MEASURED (\[.*?\])</title>", proc.stdout, re.S)
         if not match:

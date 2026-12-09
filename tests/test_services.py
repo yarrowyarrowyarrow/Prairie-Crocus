@@ -15,10 +15,6 @@ from src import services  # noqa: E402
 
 _HOST = re.compile(r"https?://([A-Za-z0-9.-]+)")
 
-#: Named only by the command line's local model, which left the app in V3.22
-#: (RM-3); kept here, not in services.py, which the app's own words test reads.
-CLI_ONLY = {"ollama.com"}
-
 
 def _code_hosts() -> dict:
     """``{host: [file]}`` for every URL in ``src/`` and the map's scripts."""
@@ -46,7 +42,7 @@ def _code_hosts() -> dict:
 class EveryServiceIsCredited(unittest.TestCase):
 
     def test_every_host_in_the_code_is_a_service_or_said_why_not(self):
-        known = services.hosts() | set(services.NOT_ASKED) | CLI_ONLY
+        known = services.hosts() | set(services.NOT_ASKED)
         missing = {h: f for h, f in _code_hosts().items()
                    if h not in known
                    and not any(h.startswith(k) for k in known)}
@@ -58,7 +54,9 @@ class EveryServiceIsCredited(unittest.TestCase):
             self.assertTrue(s.used_for and s.sent, s.name)
 
     def test_the_credits_providers_ask_for(self):
-        text = " ".join(services.credit_lines())
+        """Help › Data sources prints each service's ``credit`` as it stands
+        (``data_sources_flow``)."""
+        text = " ".join(s.credit for s in services.SERVICES if s.credit)
         for words in ("Weather data by Open-Meteo.com",
                       "© OpenStreetMap contributors", "SoilGrids by ISRIC"):
             self.assertIn(words, text)
@@ -74,10 +72,10 @@ class TheAppSaysWhoItIs(unittest.TestCase):
     def test_one_user_agent(self):
         from src import http_utils
         ua = http_utils.user_agent()
-        self.assertTrue(ua.startswith("SiteAndPattern/"), ua)
+        self.assertTrue(ua.startswith("PrairieCrocus/"), ua)
         self.assertIn(http_utils.APP_URL, ua)
-        for name in ("osm_features", "tree_detect", "tree_detect_chm",
-                     "soil_downloader", "llm_design", "terrain_downloader"):
+        for name in ("osm_features", "tree_detect", "canopy_tiff",
+                     "soil_downloader", "terrain_downloader"):
             mod = __import__(f"src.{name}", fromlist=["_USER_AGENT"])
             self.assertEqual(mod._USER_AGENT, http_utils._USER_AGENT, name)
 

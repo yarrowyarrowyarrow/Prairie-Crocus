@@ -1,23 +1,27 @@
 ---
 name: codebase-map
-description: Orientation map of the Site & Pattern codebase. Use when starting a session, exploring the repo, finding where something lives, or deciding where new code goes (Qt-free core vs _flow glue vs widget vs controller vs db layer). Covers every subsystem — app shell, controllers, SQLite DB layer, Leaflet map JS, panels, generation/scoring, terrain/climate/soil/wind, 3D scene, import pipelines, agent API — plus a docs index, onboarding reading order, and a router to the other skills.
+description: Orientation map of the Prairie Crocus codebase. Use when starting a session, exploring the repo, finding where something lives, or deciding where new code goes (Qt-free core vs _flow glue vs widget vs controller vs db layer). Covers every subsystem — app shell, controllers, SQLite DB layer, Leaflet map JS, panels, generation/scoring, terrain/climate/soil/wind, 3D scene, import pipelines, agent API — plus a docs index, onboarding reading order, and a router to the other skills.
 ---
 
 # Codebase Map
 
 ## Purpose
 
-Site & Pattern is a PyQt6 desktop app for designing native-plant landscapes
+Prairie Crocus is a PyQt6 desktop app for designing native-plant landscapes
 (lawn-to-habitat conversion, Alberta/prairies focus). This skill is the router:
 read it to know where things live and where your change belongs, then jump to
 the specialist skill (see "Deeper dives" at the bottom). Full per-module
-inventory: [reference.md](reference.md).
+inventory: [reference.md](reference.md). **The notes on each module** (what it
+is for, the rules it carries, why; CLAUDE.md's *Key directories* until V3.90)
+are [modules.md](modules.md): search it for a module's file name before
+changing that module.
 
 ## The app in 30 seconds
 
 - Entry: `main.py` → `src/app.py` `MainWindow`. Left: Leaflet map in
   QWebEngineView (`src/map_widget.py` + `html/map.html` + `html/map/`). Right:
-  six side tabs (Site / Plants / Structures / Analysis / Planning / Learn).
+  five side tabs (Site / Placement / Design / Share / Learn, since V3.07–V3.08;
+  `src/side_panel_layout.py`).
 - Reference data (plant catalogue, fauna, communities) lives in a per-user
   SQLite DB seeded from `data/*.json` — never in the repo tree
   (`src/user_paths.py` is the single source of truth for the directory).
@@ -38,8 +42,8 @@ inventory: [reference.md](reference.md).
 | Path | What |
 |---|---|
 | `main.py` | Entry point: SSL bootstrap, Qt warning filter, constructs `MainWindow`. |
-| `src/app.py` | `MainWindow`: layout, menu, signal wiring, one-line shims. **At its 135-method guard ceiling** — behaviour goes in controllers/modules, wired via lambdas. |
-| `src/controllers/map_events.py` | MapBridge → project-state event router (~50 `_on_*` handlers, `@undoable`). **2 lines under its 1950-line ceiling** — new handlers must delegate to flow modules. |
+| `src/app.py` | `MainWindow`: layout, menu, signal wiring, one-line shims. **Near its 140-method ceiling (124, V3.93) and held at its length** — behaviour goes in controllers/modules, wired via lambdas. |
+| `src/controllers/map_events.py` | MapBridge → project-state event router (~50 `_on_*` handlers, `@undoable`). **Held at its V3.93 length (2,068)** — new handlers must delegate to flow modules. |
 | `src/controllers/persistence.py` | Save/autosave, the whole undo/redo engine (`checkpoint`, `_HANDLERS`), `render_project_to_map`. |
 | `src/controllers/mode.py` | Drawing-mode enter/cancel + mode label. |
 | `src/controllers/generation.py` | One-click "Generate Design" orchestration. |
@@ -65,7 +69,7 @@ inventory: [reference.md](reference.md).
 | `src/db/schema.sql` | Authoritative DDL, loaded on every `init_db`. |
 | `src/db/seed_data.py` | Seeds the catalogue from `data/*.json`. |
 | `src/db/polycultures.py` | Spatial plant communities (the recipe table's reader, `recipes.py`, went in V3.22; the table stays). |
-| `src/db/fauna.py`, `src/db/nurseries.py`, `src/db/calendar_data.py`, `src/db/shade_zones.py`, `src/db/structures.py`, `src/db/import_usda.py` | Fauna registry, nursery directory, planting calendar, shade-tag cache, hard-coded structures, USDA import. |
+| `src/db/fauna.py`, `src/db/nurseries.py`, `src/db/calendar_data.py`, `src/db/shade_zones.py`, `src/db/structures.py` | Fauna registry, nursery directory, planting calendar, shade-tag cache, hard-coded structures. (The USDA importer went in V3.91: ranges come from VASCAN.) |
 
 ### Map frontend (Leaflet in QWebEngineView)
 
@@ -74,7 +78,7 @@ inventory: [reference.md](reference.md).
 | `src/map_widget.py` | Qt wrapper + `MapBridge` (QWebChannel signals JS → Python). |
 | `src/map_js.py` | Typed Python→JS builders for every JS entry point (never hand-format JS strings). |
 | `html/map.html` | Thin shell; loads the six split scripts **in order**. |
-| `html/map/01-core.js` … `html/map/06-overlays.js` | Shared-global classic scripts, NOT ES modules: core/bridge, boundary, plants, tools, features, overlays. Each has a guard line ceiling. |
+| `html/map/01-core.js` … `html/map/06-overlays.js` | Shared-global classic scripts, NOT ES modules: core/bridge, boundary, plants, tools, features, overlays. Each is held to the guard's line limit. |
 | `src/member_colors.py` | Qt-free: the one plant colour table, by type, and `plant_color` (V3.03; was by layer for community members). |
 
 ### Side panels & Qt widgets
@@ -86,11 +90,10 @@ the one plant picker and species page every plant list shares since V3.00
 and empty state in `src/filter_status.py` since V3.01;
 `src/species_page.py`, shown beside the Browse list by `src/species_flyout.py`;
 the Plant Directory window was retired in V3.22, `src/plant_directory.py` stays),
-`src/structure_panel.py`, `src/site_panel.py`, `src/analysis_panel.py`,
-`src/planning_panel.py`, `src/learn_panel.py` (Field Study / Lessons /
-Present, V2.25), plus small QPainter widgets
-(`src/wind_rose_widget.py`,
-`src/docent_widget.py`, `src/field_study_widget.py`,
+`src/yard_palette.py`, `src/site_panel.py`, `src/analysis_panel.py`,
+`src/planning_panel.py`, `src/learn_panel.py` (Field Study / Lessons,
+V2.25; Present retired V3.79), plus small QPainter widgets
+(`src/wind_rose_widget.py`, `src/field_study_widget.py`,
 `src/lesson_track_widget.py`). Widgets draw; they never compute — the maths
 lives in a Qt-free sibling module. Keyboard and screen reader across all of them
 (V3.02): `src/focus_ring.py` (the one focus ring), `src/keyboard_help.py` (the
@@ -104,8 +107,8 @@ the measuring helpers in `tests/_visual.py`.
 ### Generation & placement scoring (Qt-free)
 
 `src/design_api.py` (programmatic `DesignGenerator` — also the backbone of the
-agent API), `src/llm_design.py` (deterministic placement; the GUI always calls
-`generate_design_offline`, the LLM `generate_design` is CLI/MCP only since V3.22),
+agent API), `src/llm_design.py` (the rule-based planner, `generate_design_offline`, which the
+GUI, the CLI and MCP all call; the AI planner beside it was retired in V3.92),
 `src/design_critic.py` (evaluate→revise→repair), `src/placement_score.py`
 (per-cell scoring), `src/layout.py`, `src/exclusion.py` (keep-out),
 `src/area_fill.py`, `src/zoning.py`, `src/design_goals.py`,
@@ -148,11 +151,11 @@ Offline packs (terrain/buildings/soil) follow one pattern: SQLite/GeoTIFF store
 
 `src/scene_contract.py` (versioned Scene JSON — the project→3D contract),
 `src/scene3d.py`, `src/scene3d_window.py`, `src/map3d_widget.py`,
-`src/map3d_js.py`, `src/scene_wildlife.py`, `src/sprite_gallery.py` +
-`src/sprite_gallery_window.py`, `src/web_assets.py` (localhost server for the
-viewer). HTML: `html/scene3d.html`, `html/sprite_gallery.html`; vendored
-three.js in `html/vendor/`; optional map3d fork build in `web3d/`. (The
-Gaussian-splat backdrop went in V3.22; see `scene-3d`.)
+`src/map3d_js.py`, `src/scene_wildlife.py`, `src/web_assets.py` (localhost server for the
+viewer); the sprite gallery, a dev tool, is `scripts/lib/sprite_gallery.py` and
+its window. HTML: `html/scene3d.html`, `html/sprite_gallery.html`; vendored
+three.js in `html/vendor/`. (The Gaussian-splat backdrop went in V3.22, the
+`web3d/dist` fork lookup in V3.91; see `scene-3d`.)
 
 ### Import pipelines
 
@@ -182,8 +185,8 @@ scripts), `.github/workflows/release-macos.yml` and
 2. **Orchestration that touches MainWindow, threads, or several widgets?**
    → `src/<feature>_flow.py`: free functions taking `main`, wired from
    `src/app.py` `_connect_signals` (see `src/wind_flow.py`,
-   `src/wind_shadow_flow.py`). Do NOT add MainWindow methods — it is at its
-   method ceiling (135).
+   `src/wind_shadow_flow.py`). Do NOT add MainWindow methods — it is near its
+   method ceiling (140).
 3. **New visual element?** → A widget module (`src/<feature>_widget.py`) that
    only paints, or a new tab inside an existing panel. Self-managing windows
    get their own `src/<feature>_window.py` opened via a lambda from the menu.
@@ -196,7 +199,7 @@ scripts), `.github/workflows/release-macos.yml` and
    and `seed-data` skills).
 6. **New map visual?** → JS in the right `html/map/0*.js` file (overlays →
    `html/map/06-overlays.js`) + a typed builder in `src/map_js.py` + a method
-   on `src/map_widget.py`. Mind the per-file line ceilings.
+   on `src/map_widget.py`. Mind the line limit (1,000; the big files only shrink).
 7. **Mutating placed plants?** → Only through `src/project_store.py`
    (`placed-plants` skill). Mutating any feature? Decorate with `@undoable`.
 8. **Headless/agent access?** → Extend `src/permadesign_api.py` AND the
@@ -206,11 +209,11 @@ scripts), `.github/workflows/release-macos.yml` and
 
 | Doc | One line |
 |---|---|
-| `docs/DESIGN_PHILOSOPHY.md` | The twelve principles + "where this lives in the code" + honest State markers. Read before designing features. |
-| `docs/PHILOSOPHY_ROADMAP.md` | Features F1–F53 ranked by principle/impact; "Shipped" section is the historical record — keep it honest. |
+| `docs/DESIGN_PHILOSOPHY.md` | The thirteen principles + "where this lives in the code" + honest State markers. Read before designing features. |
+| `docs/BACKLOG.md` | Everything not yet built, with the owner's pending decisions at its top; shipped rows move to `docs/BACKLOG_ARCHIVE.md`. |
+| `docs/ID_LEDGER.md` | Every feature ID and the next free one. |
 | `docs/README.md` | **Index of every document here and what it is for — start with this one.** |
-| `docs/ROADMAP_NEXT.md` | The LIVE plan (F63–F82 and beyond), grouped by theme. |
-| `docs/ROADMAP.md` | The effort/impact feature ledger — historical, not live. |
+| `docs/archive/` | The old roadmaps (`ROADMAP_NEXT.md`, `PHILOSOPHY_ROADMAP.md`, `ROADMAP.md`) and reviews of a passed moment: history, not instructions (V3.90). |
 | `docs/REFERENCES.md` | Full bibliography behind the philosophy. Directional only — see the P12 hard rule in `CLAUDE.md`. |
 | `docs/AGENT_API.md` | Scripting/CLI/MCP reference (lags the code slightly — the contract test is the truth). |
 | `docs/PROJECT_FILE_FORMAT.md` | The `*.perma.geojson` format, feature `element_type`s, schema history. |
@@ -218,7 +221,6 @@ scripts), `.github/workflows/release-macos.yml` and
 | `docs/BUILD.md` | Run locally + build the 1-click installers. |
 | `docs/USER_GUIDE.md` | 5-minute tour of the controls. |
 | `docs/3D_SPRITES.md` | Catalogue of procedural 3D plant sprites/archetypes, the live gallery, and the flower-tuning bench. |
-| `docs/SPRITE_AUDIT.md` | How good the sprites really are — fidelity and distinctness, scored, four passes deep. |
 | `docs/review.md` | Priorities/history primer for deep-dive code reviews. |
 | `docs/DATA_GAPS.md` | Known seed-data gaps — the Generate Design goals, and the photo/provenance gaps (F70). |
 
@@ -232,25 +234,26 @@ scripts), `.github/workflows/release-macos.yml` and
   flora/fauna expanders, sprite renderers, DOCX export) + `scripts/packaging/`.
 - `tests/` — stdlib `unittest` only. Run everything:
   `python -m unittest discover -s tests -t .`. Qt-dependent tests self-skip
-  headless. Every DB test redirects `src.db.plants._DATA_DIR`/`_DB_PATH` to a
-  tempdir BEFORE importing consumers. The suite doubles as the architecture's
-  enforcement: guard tests fail builds on ceiling/contract/path violations.
+  headless. Every DB test points the database at a tempdir BEFORE importing
+  consumers; `tests/_support.py` holds that (`temp_db()`), the `QApplication`,
+  Node and headless Chromium. The suite doubles as the architecture's
+  enforcement: guard tests fail builds on line-limit/contract/path violations.
 
 ## Onboarding reading order
 
-1. `CLAUDE.md`, then skim `docs/DESIGN_PHILOSOPHY.md` (the twelve principles).
+1. `CLAUDE.md`, then skim `docs/DESIGN_PHILOSOPHY.md` (the thirteen principles).
 2. `src/project.py` + `docs/PROJECT_FILE_FORMAT.md` — the data model.
 3. `src/project_store.py` — the placed-plant invariant.
 4. `src/app.py` down through `_connect_signals` — how everything is wired.
-5. `tests/test_architecture_guard.py` — the ceilings and frozen contracts.
+5. `tests/test_architecture_guard.py` — the line limit, the method ceiling and the frozen contracts.
 6. One exemplar triad end-to-end: `src/wind.py` → `src/wind_flow.py` →
    `src/wind_rose_widget.py` → its wiring in `src/app.py`.
 7. `src/permadesign_api.py` + `examples/agent_session.py` — the headless view.
 
 ## Deeper dives (skills in .claude/skills/)
 
-- **add-feature** — end-to-end feature playbook (triad pattern, ceilings, wiring, docs).
-- **generate-design** — spec → deterministic placement → critic pipeline + Habitat Score (rule-based in the GUI; LLM spec in CLI/MCP only).
+- **add-feature** — end-to-end feature playbook (triad pattern, the line limit, wiring, docs).
+- **generate-design** — rank → deterministic placement → critic pipeline + Habitat Score (one rule-based planner since V3.92).
 - **placed-plants** — the ProjectStore single-write-path rule.
 - **agent-api** — scripting facade / CLI / MCP and the frozen contract.
 - **schema-change**, **seed-data** — DB schema and shipped JSON changes.

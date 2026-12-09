@@ -20,8 +20,8 @@ Data → project features:
 
 Public API:
   * ``fetch_buildings(bbox) -> list[dict]``
-  * ``fetch_trees(bbox) -> list[dict]``
-  * ``fetch_existing_features(bbox) -> dict`` (both, one Overpass call)
+  * ``fetch_existing_features(bbox) -> dict`` (buildings and trees, one
+    Overpass call)
 Each returned item: ``{"kind": "tree"|"building", "lat", "lng", "height_m",
 "radius_m"}`` — ready for ``design_api.add_existing_tree/building``.
 
@@ -49,6 +49,8 @@ from typing import NamedTuple, Optional
 _TIMEOUT = 30.0
 from src.http_utils import _USER_AGENT  # one identity (V3.31, FN-6)  # noqa: E402
 from src.log import get_logger  # noqa: E402
+from src.geometry import in_ring  # noqa: E402
+from src.projection import M_PER_DEG_LAT  # noqa: E402
 
 log = get_logger(__name__)
 
@@ -82,6 +84,10 @@ class Unanswered(NamedTuple):
     host: str
     kind: str
     detail: str
+
+#: Where a scanned building's outline came from: the map (``"osm"``, by
+#: whichever road it came) or the LiDAR alone (V3.95). A drawn one has none.
+SCANNED_SOURCES = ("osm", "lidar")
 
 _DEFAULT_TREE_HEIGHT_M = 7.0
 _DEFAULT_TREE_RADIUS_M = 3.0
@@ -450,8 +456,8 @@ def ring_radius_m(ring_lnglat: list, center: Optional[tuple] = None) -> float:
     cos_lat = math.cos(clat * math.pi / 180) or 1e-9
     radius = 0.0
     for la, ln in pts:
-        dx = (ln - clng) * 111320.0 * cos_lat
-        dy = (la - clat) * 111320.0
+        dx = (ln - clng) * M_PER_DEG_LAT * cos_lat
+        dy = (la - clat) * M_PER_DEG_LAT
         radius = max(radius, math.hypot(dx, dy))
     return radius
 
@@ -610,22 +616,20 @@ def fetch_buildings(bbox: dict) -> list[dict]:
     return fetch_buildings_or_none(bbox) or []
 
 
-def fetch_trees(bbox: dict) -> list[dict]:
-    res = fetch_existing_features(bbox, trees=True, buildings=False,
-                                  roads=False)
-    return res["trees"] if res else []
-
-
 def _too_close(lat, lng, existing, min_m=2.0) -> bool:
     """True when an (lat,lng) is within ``min_m`` of an already-present feature
     point — used to dedupe OSM imports against hand-marked features."""
     cos_lat = math.cos(lat * math.pi / 180) or 1e-9
     for elat, elng in existing:
-        dx = (lng - elng) * 111320.0 * cos_lat
-        dy = (lat - elat) * 111320.0
+        dx = (lng - elng) * M_PER_DEG_LAT * cos_lat
+        dy = (lat - elat) * M_PER_DEG_LAT
         if dx * dx + dy * dy < min_m * min_m:
             return True
     return False
+
+
+#: The sources of a building a scan adds, which a later scan does not add again.
+SCANNED = ("osm", "lidar")
 
 
 def _osm_building_feature(item: dict) -> Optional[dict]:
@@ -653,7 +657,7 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
         "properties": {
             "element_type": "canopy_footprint",
             "shape_id": f"shape_osm_{uuid.uuid4().hex[:12]}",
-            "label": "Building (OSM)",
+            "label": item.get("label") or "Building (OSM)",
             "shape_type": "Building (OSM)",
             "fill_color": "#8d6e63",
             "stroke_color": "#5d4037",
@@ -665,7 +669,10 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
             # the polygon like the old point building without re-deriving them.
             "canopy_radius_m": float(item.get("radius_m") or 4.0),
             "lat": float(item["lat"]), "lng": float(item["lng"]),
-            "source": "osm",
+            "source": item.get("source") or "osm",
+            # V3.95: a height the city's LiDAR measured, not OSM's guess.
+            **({"height_measured": True} if item.get("height_measured")
+               else {}),
         },
     }
 
@@ -690,7 +697,7 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
             c = geom.get("coordinates") or []
             if len(c) >= 2:
                 existing_pts.append((c[1], c[0]))
-        elif et == "canopy_footprint" and props.get("source") == "osm":
+        elif et == "canopy_footprint" and props.get("source") in SCANNED:
             la, ln = props.get("lat"), props.get("lng")
             if la is None or ln is None:
                 ring = (geom.get("coordinates") or [None])[0]
@@ -736,6 +743,7 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
         }
         if etype == "existing_tree" and item.get("foliage"):
             props["tree_foliage"] = item["foliage"]
+        props.update(item.get("extra") or {})   # a city tree's name (V3.95)
         feats.append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
@@ -746,49 +754,6 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
     return added
 
 
-# ── Qt worker thread (optional; mirrors shade.ShadeWorker) ───────────────────
-# Defined only when PyQt6 is importable so the pure fetch above stays usable
-# headless. The GUI runs fetch_existing_features off the UI thread because it
-# does a network Overpass query.
-try:
-    from PyQt6.QtCore import QObject, pyqtSignal
-    _HAVE_QT = True
-except ImportError:
-    _HAVE_QT = False
-
-if _HAVE_QT:
-    class OSMWorker(QObject):
-        """Fetch existing OSM features for a bbox off the UI thread.
-
-            worker = OSMWorker(bbox)
-            worker.ready.connect(on_ready)   # the fetch result, or a failure
-        """
-
-        ready = pyqtSignal(object)
-        finished = pyqtSignal()
-        #: "Still asking…" while it moves between servers (V3.37).
-        progress = pyqtSignal(str)
-
-        def __init__(self, bbox, parent=None):
-            super().__init__(parent)
-            self._bbox = bbox
-
-        def run(self):
-            why: list = []
-            try:
-                res = fetch_with_fallback(
-                    self._bbox, why=why,
-                    on_miss=lambda m: self.progress.emit(trying_words(m)),
-                    on_tiles=lambda: self.progress.emit(TILES_WORDS))
-            except Exception:  # noqa: BLE001 — never crash the worker thread
-                log.exception("Overpass fetch raised")
-                res = None
-            # A failure carries what each server said (V3.37), for
-            # import_osm_result to put into words.
-            self.ready.emit(res if res is not None else {"failed": why})
-            self.finished.emit()
-
-
 def pad_bbox(bbox: dict, metres: float) -> dict:
     """Grow a bbox by ``metres`` on every side. Load-bearing for the import
     (V2.13): Overpass returns a building way only when at least one of its
@@ -796,8 +761,8 @@ def pad_bbox(bbox: dict, metres: float) -> dict:
     building can contain the building but none of its corners — the margin
     catches them (the full footprint comes back via ``out geom`` regardless)."""
     clat = (bbox["south"] + bbox["north"]) / 2.0
-    dlat = metres / 111320.0
-    dlng = metres / (111320.0 * max(1e-9, math.cos(clat * math.pi / 180)))
+    dlat = metres / M_PER_DEG_LAT
+    dlng = metres / (M_PER_DEG_LAT * max(1e-9, math.cos(clat * math.pi / 180)))
     return {"south": bbox["south"] - dlat, "north": bbox["north"] + dlat,
             "west": bbox["west"] - dlng, "east": bbox["east"] + dlng}
 
@@ -821,8 +786,8 @@ def bbox_with_area_note(boundary, site_config: dict,
     if lat is None or lng is None:
         return None, ""
     cos_lat = math.cos(lat * math.pi / 180) or 1e-9
-    dlat = radius_m / 111320.0
-    dlng = radius_m / (111320.0 * cos_lat)
+    dlat = radius_m / M_PER_DEG_LAT
+    dlng = radius_m / (M_PER_DEG_LAT * cos_lat)
     return ({"north": lat + dlat, "south": lat - dlat,
              "east": lng + dlng, "west": lng - dlng},
             f"≈{radius_m:.0f} m around the pin — draw a property boundary "
@@ -841,24 +806,6 @@ def bbox_from_boundary_or_pin(boundary, site_config: dict,
 # pure-Python helpers (no shapely; it's an optional dependency) clip the
 # results back to the drawn boundary plus a user-controlled neighbour margin.
 
-def _point_in_polygon(lat: float, lng: float, poly: list) -> bool:
-    """Ray-cast point-in-polygon; ``poly`` = [(lat, lng), …] (open or closed)."""
-    n = len(poly)
-    if n < 3:
-        return False
-    inside = False
-    j = n - 1
-    for i in range(n):
-        yi, xi = poly[i][0], poly[i][1]
-        yj, xj = poly[j][0], poly[j][1]
-        if (yi > lat) != (yj > lat):
-            x_cross = xj + (lat - yj) / (yi - yj) * (xi - xj)
-            if lng < x_cross:
-                inside = not inside
-        j = i
-    return inside
-
-
 def _dist_to_polygon_m(lat: float, lng: float, poly: list) -> float:
     """Min distance (metres, equirectangular) from a point to the polygon's
     edges. Zero-ish for points on the boundary; combine with
@@ -868,7 +815,7 @@ def _dist_to_polygon_m(lat: float, lng: float, poly: list) -> float:
     cos_lat = math.cos(lat * math.pi / 180) or 1e-9
 
     def _xy(p):
-        return ((p[1] - lng) * 111320.0 * cos_lat, (p[0] - lat) * 111320.0)
+        return ((p[1] - lng) * M_PER_DEG_LAT * cos_lat, (p[0] - lat) * M_PER_DEG_LAT)
 
     best = float("inf")
     n = len(poly)
@@ -893,7 +840,7 @@ def _feature_near_boundary(item: dict, boundary: list, margin_m: float) -> bool:
     for la, ln in pts:
         if la is None or ln is None:
             continue
-        if _point_in_polygon(la, ln, boundary):
+        if in_ring(la, ln, boundary):
             return True
         if margin_m > 0 and _dist_to_polygon_m(la, ln, boundary) <= margin_m:
             return True
@@ -911,7 +858,7 @@ def filter_to_boundary(feats: list, boundary, margin_m: float = 30.0):
     for item in feats or []:
         la, ln = item.get("lat"), item.get("lng")
         centroid_inside = (la is not None and ln is not None
-                           and _point_in_polygon(la, ln, boundary))
+                           and in_ring(la, ln, boundary))
         if centroid_inside:
             kept.append(item)
             n_inside += 1
@@ -943,12 +890,14 @@ def import_osm_result(res: Optional[dict], project_dict: dict, *,
     # is useful precisely because it is *outside* the property, and counting it
     # as an imported feature would inflate "found 12 buildings" with things the
     # user never asked to place. Stored so src.frontage can measure which edge
-    # faces the street instead of assuming south. The map tiles' fallback
-    # brings none, which must not wipe the ones an earlier import stored.
+    # faces the street instead of assuming south. No streets read (``roads``
+    # absent, or the tiles' fallback's empty list) must not wipe the ones an
+    # earlier import stored.
     try:
         from src.frontage import store_roads
-        if not from_tiles:
-            store_roads(project_dict, res.get("roads") or [])
+        roads = res.get("roads")
+        if roads or (roads is not None and not from_tiles):
+            store_roads(project_dict, roads or [])
     except Exception:      # noqa: BLE001 — never fail an import over this
         pass
     msg = f"Found {len(feats)} nearby; "

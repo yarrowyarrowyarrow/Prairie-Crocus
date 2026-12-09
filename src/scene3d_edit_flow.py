@@ -175,8 +175,8 @@ def _button_attr(mode: str) -> str:
 def connect_bridge(win) -> bool:
     """Wire the viewer's JS→Python channel. False when there is none.
 
-    There is none in the ``web3d/dist`` fork build, and none if the page failed
-    to load. Editing then simply does nothing — the right failure, because the
+    ``Map3DWidget`` always has one; a viewer without one (a test's stand-in)
+    leaves editing off rather than raising — the right failure, because the
     window still previews the design, which is what it did before V2.46.
     """
     bridge = getattr(win.viewer, "bridge", None)

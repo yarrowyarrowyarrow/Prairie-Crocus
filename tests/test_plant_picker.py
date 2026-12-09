@@ -11,21 +11,19 @@ had a picker of its own until V3.00.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_picker_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 try:
     from PyQt6.QtCore import QRect, Qt
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QApplication, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -36,7 +34,7 @@ def tearDownModule():
 
 
 def _app():
-    return QApplication.instance() or QApplication(["permadesign-tests"])
+    return qapp()
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
@@ -76,7 +74,7 @@ class TestThePicker(unittest.TestCase):
 
     def test_clear_keeps_what_was_typed(self):
         self.picker.search_box.setText("aster")
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self.picker.clear_filters()
         self.assertEqual(self.picker.search_box.text(), "aster")
         self.assertTrue(all("aster" in (r["common_name"] + r["scientific_name"]
@@ -128,9 +126,9 @@ class TestThePicker(unittest.TestCase):
             self.assertGreater(narrowed, 0, key)
 
     def test_set_criteria_replaces_rather_than_merges(self):
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self.picker.set_criteria({"type": ["tree"]})
-        self.assertFalse(self.picker.chips["edible_only"].isChecked())
+        self.assertFalse(self.picker.chips["fruit_to_pick"].isChecked())
         self.assertEqual({r["plant_type"] for r in self.picker.rows()}, {"tree"})
 
     def test_best_picks_first_is_the_default_and_no_site_no_suits(self):
@@ -189,13 +187,20 @@ class TestThePicker(unittest.TestCase):
         self.picker.set_order("height")
         self.assertEqual(self.picker.current_plant()["id"], chosen)
 
-    def test_an_app_set_restriction_is_applied(self):
-        """The site's soil pH: set by the app, not ticked by the reader."""
-        every = len(self.picker.rows())
+    def test_an_app_set_soil_ph_orders_and_never_hides(self):
+        """The site's soil pH: set by the app, not ticked by the reader. Since
+        V3.79 it orders the list (F201, the owner: "Never hide by pH; rank
+        only"): the plants that may not grow at it come last."""
+        from src.site_fit import soil_fits
+        every = [r["id"] for r in self.picker.rows()]
         self.picker.set_soil_ph(8.6)
-        self.assertLess(len(self.picker.rows()), every)
+        rows = self.picker.rows()
+        self.assertEqual(sorted(r["id"] for r in rows), sorted(every))
+        fits = [soil_fits(r, 8.6) for r in rows]
+        self.assertIn(False, fits)
+        self.assertEqual(fits, sorted(fits, reverse=True))
         self.picker.set_soil_ph(None)
-        self.assertEqual(len(self.picker.rows()), every)
+        self.assertEqual([r["id"] for r in self.picker.rows()], every)
 
     def test_the_count_says_when_nothing_matches(self):
         self.picker.search_box.setText("zzzz no such plant")
@@ -249,16 +254,16 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
 
     def test_a_chip_removes_its_own_filter_and_nothing_else(self):
         self.picker.set_facet("type", ["shrub", "tree"])
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         chips = self.picker.filter_line.chips()
         self.assertEqual(chips[0].accessibleName(),
                          "Remove Kind: Shrubs or Trees")
         chips[0].click()
         self.assertEqual(self.picker.combos["type"].checked_keys(), [])
-        self.assertTrue(self.picker.chips["edible_only"].isChecked())
-        self.assertEqual(self.picker.chip_texts(), ["Edible"])
+        self.assertTrue(self.picker.chips["fruit_to_pick"].isChecked())
+        self.assertEqual(self.picker.chip_texts(), ["Fruit or nuts to pick"])
         self.picker.filter_line.chips()[0].click()
-        self.assertFalse(self.picker.chips["edible_only"].isChecked())
+        self.assertFalse(self.picker.chips["fruit_to_pick"].isChecked())
         self.assertEqual(self.picker.chip_texts(), [])
 
     def test_a_removed_chip_hands_the_keyboard_on(self):
@@ -267,7 +272,7 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         self.holder.show()
         self._app.processEvents()
         self.picker.set_facet("type", ["shrub"])
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self._app.processEvents()
         first = self.picker.filter_line.chips()[0]
         first.setFocus()
@@ -301,7 +306,7 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         """Clear all hides itself once nothing is on."""
         self.holder.show()
         self._app.processEvents()
-        self.picker.chips["edible_only"].setChecked(True)
+        self.picker.chips["fruit_to_pick"].setChecked(True)
         self._app.processEvents()
         self.picker.clear_button.setFocus()
         self._app.processEvents()
@@ -393,37 +398,41 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         self.assertEqual(self.picker.why_empty.offers(), ["Clear all filters"])
 
     def test_the_soil_ph_is_a_chip_and_a_toggle(self):
+        from src.site_fit import soil_fits
         self.assertTrue(self.picker.soil_toggle.isHidden(),
                         "a toggle for a pH nobody has")
         every = len(self.picker.rows())
         self.picker.set_soil_ph(8.0)
-        shown = len(self._search(soil_ph=8.0))
-        self.assertEqual(len(self.picker.rows()), shown)
+        later = sum(not soil_fits(r, 8.0) for r in self.picker.rows())
+        self.assertEqual(len(self.picker.rows()), every)        # none hidden
+        self.assertGreater(later, 0)
         self.assertEqual(self.picker.chip_texts(), ["Your soil: pH 8.0"])
         self.assertFalse(self.picker.soil_toggle.isHidden())
         self.assertTrue(self.picker.soil_toggle.isChecked())
-        self.assertEqual(self.picker.count_label.text(),
-                         f"{shown} of {every} plants")
+        self.assertEqual(self.picker.count_label.text(), f"{every} plants")
         chip = self.picker.filter_line.chips()[0]
-        self.assertIn(f"hiding {every - shown} plants", chip.toolTip())
+        self.assertIn(f"{later} that may not grow at it come after",
+                      chip.toolTip())
+        self.assertIn("none is hidden", chip.toolTip())
         # Rich text, so Qt wraps it (plain, it ran 1,340 px across a 1,366 px
         # screen); a screen reader is handed the words, not the markup.
         self.assertTrue(chip.toolTip().startswith("<p>"))
-        self.assertIn(f"hiding {every - shown} plants",
-                      chip.accessibleDescription())
+        self.assertIn(f"{later} that may not grow", chip.accessibleDescription())
         self.assertNotIn("<", chip.accessibleDescription())
 
     def test_removing_the_soil_ph_holds_through_a_refetch(self):
-        every = len(self.picker.rows())
+        every = [r["id"] for r in self.picker.rows()]
         self.picker.set_soil_ph(8.0)
+        ordered = [r["id"] for r in self.picker.rows()]
+        self.assertNotEqual(ordered, every)
         self.picker.filter_line.chips()[0].click()
-        self.assertEqual(len(self.picker.rows()), every)
+        self.assertEqual([r["id"] for r in self.picker.rows()], every)
         self.assertFalse(self.picker.soil_toggle.isChecked())
         self.picker.set_soil_ph(7.9)            # a re-fetch, a new pin
-        self.assertEqual(len(self.picker.rows()), every)
+        self.assertEqual([r["id"] for r in self.picker.rows()], every)
         self.assertEqual(self.picker.chip_texts(), [])
         self.picker.soil_toggle.setChecked(True)
-        self.assertLess(len(self.picker.rows()), every)
+        self.assertNotEqual([r["id"] for r in self.picker.rows()], every)
         self.assertEqual(self.picker.chip_texts(), ["Your soil: pH 7.9"])
 
     def test_clear_all_clears_the_soil_ph_too(self):

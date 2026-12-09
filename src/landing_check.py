@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import math
 from typing import Callable, Iterable, NamedTuple, Optional
+from src.geometry import in_ring
+from src.projection import M_PER_DEG_LAT
 
 #: The map's floor on a marker's radius, in metres (03-plants.js).
 MIN_RADIUS_M = 0.05
@@ -38,26 +40,10 @@ class Landing(NamedTuple):
 def _metres(a_lat, a_lng, b_lat, b_lng) -> float:
     """Planar distance in metres by the cos-lat metric src/projection.py uses
     at yard scale."""
-    k = 111320.0
+    k = M_PER_DEG_LAT
     dx = (b_lng - a_lng) * k * math.cos(math.radians((a_lat + b_lat) / 2.0))
     dy = (b_lat - a_lat) * k
     return math.hypot(dx, dy)
-
-
-def _inside(lat: float, lng: float, ring: list) -> bool:
-    """Ray-casting point-in-polygon on a ``[[lat, lng], ...]`` ring."""
-    inside = False
-    n = len(ring)
-    j = n - 1
-    for i in range(n):
-        yi, xi = ring[i][0], ring[i][1]
-        yj, xj = ring[j][0], ring[j][1]
-        if (yi > lat) != (yj > lat):
-            x_cross = xi + (lat - yi) * (xj - xi) / ((yj - yi) or 1e-15)
-            if lng < x_cross:
-                inside = not inside
-        j = i
-    return inside
 
 
 def boundary_rings(project: dict) -> list:
@@ -83,7 +69,7 @@ def check(new: Iterable[dict], existing: Iterable[dict], rings: list,
     outside = 0
     if rings:
         outside = sum(1 for p in new
-                      if not any(_inside(p["lat"], p["lng"], r) for r in rings))
+                      if not any(in_ring(p["lat"], p["lng"], r) for r in rings))
     on_top = []
     radii: dict = {}
 
@@ -134,3 +120,109 @@ def note(landing: Optional[Landing]) -> str:
         return ""
     text = "; ".join(parts)
     return text[0].upper() + text[1:] + "."
+
+
+def rust_words(new: Iterable[dict], existing: Iterable[dict], *,
+               get_plant: Optional[Callable] = None) -> str:
+    """The juniper rule's sentence (F169, V3.79, ``src/rust_hosts.py``) when
+    the plants just placed bring a juniper and a saskatoon or hawthorn into
+    one yard, else ``""``. Placed-plant records carry no scientific name, so
+    each kind is read once from the catalogue."""
+    from src import rust_hosts
+    if get_plant is None:
+        from src.db.plants import get_plant
+    rows: dict = {}
+
+    def row(p):
+        pid = p.get("plant_id")
+        if pid not in rows:
+            try:
+                rows[pid] = get_plant(pid) or {}
+            except Exception:                              # noqa: BLE001
+                rows[pid] = {}
+        return rows[pid]
+    added = rust_hosts.sides(row(p) for p in new)
+    if not added:
+        return ""
+    every = [row(p) for p in list(new) + list(existing)]
+    return rust_hosts.risk(every)
+
+
+def rain_garden_words(new: Iterable[dict], features, *,
+                      get_plant: Optional[Callable] = None) -> str:
+    """What the bar says when plants just placed are in a rain garden and
+    would not live there (F281, V3.86), else ``""``. A rain garden's floor
+    holds a roof's water for a day after a storm, so a plant not recorded for
+    wet ground drowns there; the whole garden is dry for weeks between
+    storms, so a plant that needs standing water dries out anywhere in it.
+    Plan My Yard plants a rain garden by these rules
+    (``src/rain_garden_planting.py``); a person placing by hand is told,
+    never refused. Placed-plant records carry no water needs, so each kind is
+    read once from the catalogue."""
+    from src import rain_garden_planting as rg
+    from src.zoning import needs_standing_water
+    try:
+        rings = rg.gardens(features)
+    except Exception:                                      # noqa: BLE001
+        return ""
+    new = [p for p in new if p.get("lat") is not None]
+    if not rings or not new:
+        return ""
+    if get_plant is None:
+        from src.db.plants import get_plant
+    rows: dict = {}
+
+    def row(p):
+        pid = p.get("plant_id")
+        if pid not in rows:
+            try:
+                rows[pid] = get_plant(pid) or {}
+            except Exception:                              # noqa: BLE001
+                rows[pid] = {}
+        return rows[pid]
+
+    drown, dry, rim_ok = [], [], True
+    for p in new:
+        try:
+            zone = next((z for z in (rg.zone_at(r, p["lat"], p["lng"])
+                                     for r in rings) if z), None)
+        except Exception:                                  # noqa: BLE001
+            return ""                     # no shapely: nothing to say
+        if zone is None:
+            continue
+        rec = row(p)
+        name = p.get("common_name") or rec.get("common_name") or "a plant"
+        if needs_standing_water(rec):
+            dry.append(name)
+        elif zone == rg.FLOOR and rg.zone_of(rec) != rg.FLOOR:
+            drown.append(name)
+            rim_ok = rim_ok and rg.zone_of(rec) == rg.RIM
+    parts = []
+    if drown:
+        k, n = len(drown), len(new)
+        who = ("It" if n == 1 else f"All {k}" if k == n
+               else f"{k} of {n}")
+        kinds = _and(drown)
+        one = len(set(drown)) == 1
+        parts.append(
+            f"{who} landed in the rain garden's floor, where water stands "
+            f"after a storm, and {kinds} {'is' if one else 'are'} not "
+            f"recorded for wet ground: {'it' if k == 1 else 'they'} would "
+            "drown there."
+            + (f" The rim suits {'it' if k == 1 else 'them'}." if rim_ok
+               else ""))
+    if dry:
+        one = len(set(dry)) == 1
+        parts.append(
+            f"{_and(dry)} {'needs' if one else 'need'} standing water, and a "
+            "rain garden is dry for weeks between storms: a pond suits "
+            f"{'it' if len(dry) == 1 else 'them'}.")
+    return " ".join(parts)
+
+
+def _and(names: list) -> str:
+    """Each name once, in the order placed: "A", "A and B", "A, B and C"."""
+    names = list(dict.fromkeys(names))
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]

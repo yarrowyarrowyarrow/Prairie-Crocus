@@ -22,6 +22,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
+from tests._support import qapp  # noqa: E402
 from src import app_icon  # noqa: E402
 
 _ICON = _ROOT / "assets" / "icon"
@@ -98,7 +99,7 @@ class TheIconFiles(unittest.TestCase):
 
     def test_the_photograph_carries_no_metadata(self):
         """A phone photo can hold the coordinates of where it was taken, and
-        this one is committed and shipped (the rule src/photo_import.py
+        this one is committed and shipped (the rule scripts/lib/photo_import.py
         applies to imported photos)."""
         for photo in _ICON.glob("source_*"):
             data = photo.read_bytes()
@@ -131,7 +132,7 @@ class WhereTheIconIsUsed(unittest.TestCase):
             # NSIS reads paths from the script's own folder.
             target = (packaging / m.group(1).replace("\\", os.sep)).resolve()
             self.assertEqual(target, _ICO.resolve(), name)
-        install = nsi.split('Section "Site & Pattern"', 1)[1].split("SectionEnd", 1)[0]
+        install = nsi.split('Section "Prairie Crocus"', 1)[1].split("SectionEnd", 1)[0]
         self.assertIn("SHChangeNotify(i 0x08000000", install,
                       "without it a replaced program can keep its old icon "
                       "on the desktop until the next sign-in")
@@ -157,8 +158,7 @@ def _qt():
 class TheWindowIcon(unittest.TestCase):
 
     def test_qt_draws_every_size(self):
-        QApplication = _qt()
-        self._app = QApplication.instance() or QApplication(["sp-app-icon"])
+        self._app = qapp()
         ic = app_icon.icon()
         self.assertFalse(ic.isNull())
         sizes = sorted(s.width() for s in ic.availableSizes())

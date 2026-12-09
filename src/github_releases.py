@@ -37,14 +37,18 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
 # The canonical repo slug for the Releases API. The repo was renamed from
-# "PermaDesign" to "Site-and-Pattern"; GitHub redirects the old name, but we
-# target the current name directly so the updater never depends on a redirect.
-DEFAULT_REPO = "yarrowyarrowyarrow/Site-and-Pattern"
+# "PermaDesign" to "Site-and-Pattern", then to "Prairie-Crocus" (found in
+# V3.90, switched here in V3.91); GitHub redirects the old names, but we target
+# the current name directly so the updater never depends on a redirect.
+# Copies installed before V3.91 still ask for "Site-and-Pattern" and DO depend
+# on that redirect: never create a new repository of that name under this
+# account, or every one of those copies stops finding updates.
+DEFAULT_REPO = "yarrowyarrowyarrow/Prairie-Crocus"
 
 _API_BASE = "https://api.github.com"
 #: Pages of 100 releases :func:`list_releases` reads at most.
 _MAX_PAGES = 5
-_USER_AGENT = "SiteAndPattern-Updater"
+_USER_AGENT = "PrairieCrocus-Updater"
 
 #: A release tag, in both spellings this repo has used.
 #:
@@ -131,7 +135,7 @@ def platform_asset_extensions(platform: Optional[str] = None) -> Tuple[str, ...]
 #: The switch that tells the Windows installer the app started it to update
 #: itself in place (V3.15, F228). With it the installer skips its folder and
 #: finish pages, waits for the running copy to close, replaces it, and opens
-#: Site & Pattern again. ``scripts/packaging/installer.nsi`` reads it;
+#: Prairie Crocus again. ``scripts/packaging/installer.nsi`` reads it;
 #: ``tests/test_installer_script.py`` keeps the two spellings equal.
 UPDATE_SWITCH = "/UPDATE"
 
@@ -214,19 +218,6 @@ def list_releases(
         )
     releases.sort(key=lambda r: r.version, reverse=True)
     return releases
-
-
-def latest_release(
-    repo: str = DEFAULT_REPO,
-    *,
-    include_prereleases: bool = False,
-    fetch_json: Callable[[str], object] = _default_fetch_json,
-) -> Optional[Release]:
-    """The newest published release, or ``None`` if there are none."""
-    rels = list_releases(
-        repo, include_prereleases=include_prereleases, fetch_json=fetch_json
-    )
-    return rels[0] if rels else None
 
 
 def download_asset(

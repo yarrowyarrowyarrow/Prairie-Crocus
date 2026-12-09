@@ -1,0 +1,176 @@
+"""
+tests/test_graphics_adapt.py — the 3D view on the laptop it is for, in the page
+(V3.84, F267).
+
+The V3.43 review's 3D-8: no picture where Chromium blocks the graphics driver,
+and a frame rate nobody had measured. These hold, in node, the two rules the
+page decides by (what counts as drawn in software; which rung a slow count
+takes next), and, in the real viewer in headless Chromium, what each case
+looks like: drawn in software (SwiftShader), the note and every rung of the
+ladder with what it changed; WebGL off, the error screen's buttons for each
+system and mode, and the title a click sets, which is how Python hears it.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import headless_dom, node  # noqa: E402
+from tests.test_scene3d_render import _find_chromium  # noqa: E402
+
+_CHUNK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
+    __file__))), "html", "scene3d", "28-adapt.js")
+_NODE = node()
+
+
+def _node(expr: str):
+    """Evaluate ``expr`` in node with the chunk's pure parts in scope."""
+    code = (f"const A = require({json.dumps(_CHUNK)});"
+            f"console.log(JSON.stringify({expr}));")
+    out = subprocess.run([_NODE, "-e", code], capture_output=True, text=True,
+                         timeout=60, encoding="utf-8")
+    if out.returncode:
+        raise AssertionError(out.stderr)
+    return json.loads(out.stdout)
+
+
+@unittest.skipIf(_NODE is None, "node is not installed")
+class TheRules(unittest.TestCase):
+    def test_what_counts_as_drawn_in_software(self):
+        names = [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), "
+            "SwiftShader driver)",
+            "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL ES 3.2)",
+            "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 "
+            "vs_5_0 ps_5_0, D3D11-10.0.19041.1)",
+            "ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0)",
+            "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+            ""]
+        got = _node("[" + ",".join(f"A.isSoftwareRenderer({json.dumps(n)})"
+                                   for n in names) + "]")
+        self.assertEqual(got, [True, True, True, False, False, False])
+
+    def test_the_ladder_in_order_each_rung_once(self):
+        ctx = {"ratio": 1.5, "soft": True, "quality": 2}
+        got = _node(f"[A.nextRung(10, {json.dumps(ctx)}, []),"
+                    f" A.nextRung(10, {json.dumps(ctx)}, ['pixels']),"
+                    f" A.nextRung(10, {json.dumps(ctx)}, ['pixels','shadows']),"
+                    f" A.nextRung(10, {json.dumps(ctx)},"
+                    f"   ['pixels','shadows','fewer_pixels']),"
+                    f" A.nextRung(10, {json.dumps(ctx)}, A.RUNGS)]")
+        self.assertEqual(got, ["pixels", "shadows", "fewer_pixels", "detail",
+                               None])
+
+    def test_detail_waits_for_a_choppy_view(self):
+        got = _node("[A.nextRung(18, {ratio: 0.75, soft: false, quality: 1},"
+                    " []), A.nextRung(A.DETAIL_FPS - 1, {ratio: 0.75, "
+                    "soft: false, quality: 1}, [])]")
+        self.assertEqual(got, [None, "detail"])
+
+    def test_a_view_fast_enough_takes_nothing(self):
+        got = _node("[A.nextRung(A.SLOW_FPS, {ratio: 1.5, soft: true, "
+                    "quality: 2}, []), A.nextRung(60, {ratio: 2, soft: true, "
+                    "quality: 2}, [])]")
+        self.assertEqual(got, [None, None])
+
+    def test_what_is_already_low_is_skipped_and_stylised_is_the_floor(self):
+        got = _node("[A.nextRung(5, {ratio: 0.75, soft: false, quality: 0}, []),"
+                    " A.nextRung(5, {ratio: 0.75, soft: false, quality: 1}, [])]")
+        self.assertEqual(got, [None, "detail"])
+
+
+def _probe(args: list, query: str) -> dict:
+    proc = headless_dom("graphics_probe.html?q=" + query.replace("&", "%26"),
+                        "--disable-gpu-sandbox", *args)
+    match = re.search(r"MEASURED (\{.*?\})</title>", proc.stdout, re.S)
+    if not match:
+        raise unittest.SkipTest(
+            f"the probe never reported (chromium exit {proc.returncode})")
+    got = json.loads(match.group(1).replace("&amp;", "&")
+                     .replace("&lt;", "<").replace("&gt;", ">"))
+    if "error" in got:
+        raise AssertionError(got["error"])
+    return got
+
+
+_SOFTWARE = ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+_NO_GL = ["--disable-webgl", "--disable-3d-apis"]
+
+
+@unittest.skipIf(_find_chromium() is None,
+                 "no Chromium binary (set CHROME= to run this gate)")
+class DrawnInSoftware(unittest.TestCase):
+    m = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = _probe(_SOFTWARE, "graphics=auto&os=win")
+
+    def test_it_says_what_drew_it_and_that_it_is_slow(self):
+        self.assertTrue(self.m["renderer"]["webgl"])
+        self.assertTrue(self.m["renderer"]["software"])
+        self.assertIn("SwiftShader", self.m["renderer"]["name"])
+        self.assertTrue(self.m["title"].startswith("prairie-crocus:renderer:"))
+        self.assertIn("without the graphics card", self.m["note"])
+
+    def test_a_fast_count_changes_nothing(self):
+        self.assertIsNone(self.m["fast"])
+
+    def test_a_slow_count_steps_down_each_rung_once(self):
+        steps = [s for s in self.m["steps"] if s]
+        self.assertEqual(steps[-1], "detail")
+        self.assertEqual(len(steps), len(set(steps)))
+        self.assertTrue(self.m["before"]["soft"])
+        self.assertFalse(self.m["after"]["soft"])
+        self.assertEqual(self.m["after"]["map"], 512)
+        self.assertEqual(self.m["after"]["ratio"], 0.75)
+        self.assertEqual(self.m["after"]["quality"],
+                         self.m["before"]["quality"] - 1)
+
+    def test_the_detail_it_lowered_is_told_to_python(self):
+        self.assertTrue(self.m["after_title"].startswith(
+            f"prairie-crocus:detail:{self.m['after']['quality']}:"))
+        self.assertIn("plainer shadows", self.m["after_note"])
+        self.assertIn("less detail", self.m["after_note"])
+
+    def test_sixty_frames_only_with_an_animal_in_view(self):
+        self.assertIs(self.m["in_view"], False)          # none at all
+        self.assertEqual(self.m["animal"], {"ahead": True, "behind": False})
+
+    def test_the_loop_asks_it(self):
+        with open(os.path.join(os.path.dirname(_CHUNK), "08-modes.js"),
+                  encoding="utf-8") as fh:
+            loop = fh.read()
+        self.assertIn("typeof animalInView === 'function' ? animalInView(t)",
+                      loop)
+
+
+@unittest.skipIf(_find_chromium() is None,
+                 "no Chromium binary (set CHROME= to run this gate)")
+class NoWebGL(unittest.TestCase):
+    def test_windows_is_offered_both_ways(self):
+        m = _probe(_NO_GL, "graphics=auto&os=win")
+        self.assertFalse(m["renderer"]["webgl"])
+        self.assertEqual(m["buttons"], ["Try the graphics card anyway",
+                                        "Draw without the graphics card "
+                                        "(slower)"])
+        self.assertTrue(m["clicked_title"].startswith(
+            "prairie-crocus:graphics:card:"))
+        self.assertIn("map and everything else still work", m["message"])
+
+    def test_after_the_card_failed_elsewhere_it_offers_the_way_back(self):
+        m = _probe(_NO_GL, "graphics=card&os=linux&undone=software")
+        self.assertEqual(m["buttons"], ["Use the graphics card as before"])
+        self.assertIn("block lifted", m["message"])
+        self.assertIn("did not start", m["message"])
+        self.assertTrue(m["clicked_title"].startswith(
+            "prairie-crocus:graphics:auto:"))
+
+
+if __name__ == "__main__":
+    unittest.main()

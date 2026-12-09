@@ -23,12 +23,12 @@ source-shape guards at the bottom run everywhere.
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _WILDLIFE = os.path.join(_ROOT, "html", "scene3d", "07-wildlife.js")
@@ -41,16 +41,12 @@ _FRAMES = [1000.0 + 16.7 * i for i in range(10)]
 _STALLED = [1000.0, 1016.7, 11016.7]
 
 
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
-
-
 def _read(path):
     with open(path, "r", encoding="utf-8") as fh:
         return fh.read()
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class WildlifeClockTest(unittest.TestCase):
     """Run the viewer's own ``_wildDt`` and check what the clock does."""
 
@@ -84,11 +80,7 @@ console.log(JSON.stringify({
   resumed: run(1,    %(stalled)s)
 }));
 """ % {"frames": json.dumps(_FRAMES), "stalled": json.dumps(_STALLED)}
-        proc = subprocess.run([_node(), "-e", script],
-                              capture_output=True, text=True, timeout=60, encoding="utf-8")
-        if proc.returncode != 0:
-            raise AssertionError(f"node failed: {proc.stderr}")
-        cls.runs = json.loads(proc.stdout)
+        cls.runs = run_node(script)
 
     def test_paused_really_is_still(self):
         """Speed 0 is the pause. Nothing may advance — not the travel clock and

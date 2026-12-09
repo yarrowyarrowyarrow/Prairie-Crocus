@@ -1,6 +1,6 @@
 ---
 name: scene-3d
-description: Use when working on the 3D preview, Scene JSON, html/scene3d.html, src/scene_contract.py, src/map3d_widget.py, src/map3d_js.py, or sprites. Covers the versioned project→3D contract (build_scene), the built-in three.js viewer vs the web3d/dist fork, window.perma* hook mechanics and their contract test, what is left of the yard-scan/splat feature (removed V3.22), and what to test when touching any of it.
+description: Use when working on the 3D preview, Scene JSON, html/scene3d.html, src/scene_contract.py, src/map3d_widget.py, src/map3d_js.py, or sprites. Covers the versioned project→3D contract (build_scene), the built-in three.js viewer and how it is served, window.perma* hook mechanics and their contract test, what is left of the yard-scan/splat feature (removed V3.22), and what to test when touching any of it.
 ---
 
 # The 2D→3D pipeline (View → 3D Preview)
@@ -11,6 +11,11 @@ Everything between the project dict and pixels in the 3D window. Use this
 skill when you: add a field to the Scene JSON, change plant/building/terrain
 rendering, add a `window.perma*`
 hook, or edit `html/scene3d.html`.
+
+
+**Read [models.md](models.md) first** (moved from CLAUDE.md in V3.90): which
+plans hold the 3D review, the owner's decisions, and every plant model read
+against its photographs, with what is still wrong.
 
 ## Architecture in one page
 
@@ -35,8 +40,6 @@ src/map3d_js.py         builders emit "window.permaX && window.permaX(json)"
 html/scene3d.html       built-in three.js viewer (ES modules + importmap,
                         vendored three.js in html/vendor/, served over
                         http://127.0.0.1 by src/web_assets.py)
-        — OR —
-web3d/dist/<index.html> optional map3d fork build (city context; see web3d/README.md)
 ```
 
 Nothing renders until Python pushes a scene: every hook is registered by the
@@ -83,7 +86,7 @@ Rules of the contract:
   `growth_scale_factor(0, …) == 1.0`. Off-by-one thinking here breaks the
   timeline slider.
 - Scene bounds floor at ±25 m so near-empty designs still get a stage
-  (`src/sprite_gallery.py` deliberately fights this for single specimens).
+  (`scripts/lib/sprite_gallery.py` deliberately fights this for single specimens).
 
 ## The whole yard (V3.43; read `docs/plans/V3.43-the-3d-preview-reviewed.md`)
 
@@ -233,26 +236,21 @@ anything you add to it:
   says the year in the toolbar's words (`whenWords`, held equal to
   `scene3d_stops.when_words` by a test).
 
-## Viewer selection: built-in vs fork
+## How the viewer is served
 
-`src/map3d_widget.py:Map3DWidget.__init__` picks at construction:
+`src/map3d_widget.py:Map3DWidget.__init__` loads `html/scene3d.html`, the
+**built-in viewer**, over a loopback HTTP server
+(`src/web_assets.py:builtin_viewer_url`). It is an ES-module app (importmap);
+`file://` module loading broke on a newer bundled Chromium (V1.76), hence the
+server. three.js is **vendored** under `html/vendor/three` —
+`tests/test_scene3d_assets.py` fails the build if a CDN import sneaks back into
+`html/scene3d.html`.
 
-1. a built `web3d/<dist/index.html>` exists → the **map3d fork** build, loaded
-   via `file://` (self-contained classic bundle). That `dist/` output under
-   `web3d/` is **not checked into the repo** — it's produced only when you
-   build the optional fork; only `web3d/README.md` and
-   `web3d/map3d-sun-shadows.patch` ship. Most installs don't have the fork.
-2. else `html/scene3d.html` → the **built-in viewer**, served over a loopback
-   HTTP server (`src/web_assets.py:builtin_viewer_url`). It is an ES-module
-   app (importmap); `file://` module loading broke on a newer bundled Chromium
-   (V1.76), hence the server. three.js is **vendored** under
-   `html/vendor/three` — `tests/test_scene3d_assets.py`
-   fails the build if a CDN import sneaks back into `html/scene3d.html`.
-   (An older comment in `src/map3d_widget.py` still says "fetches from a CDN"
-   — the code and the guard test win.)
-
-Both register the shared hooks; only the built-in viewer implements the full
-set (`permaSetScene`, wildlife, dossier, snapshot…).
+Until V3.91 the widget first looked for a separately built "map3d fork" in
+`web3d/dist/` and loaded that instead. Nobody built it, and it had none of the
+editing, walking or flight, so the lookup and `web3d/` went
+(`docs/plans/V3.91-dead-code-dev-tools-and-the-fork.md`). The JS→Python bridge
+is now registered on every `Map3DWidget`.
 
 ## The `window.perma*` hook mechanic (Python→JS only)
 
@@ -379,10 +377,10 @@ sprites; `fruit_color` + fruit window drive berries. The catalogue with the
 builder-function names (`buildConiferGeo`, `generateDaVinciTree`,
 `buildShrubGeo`…) is `docs/3D_SPRITES.md` — read it before adding a form.
 
-- `src/sprite_gallery.py:gallery_scenes()` builds one specimen scene per
+- `scripts/lib/sprite_gallery.py:gallery_scenes()` builds one specimen scene per
   archetype/flower form **through the real `build_scene`** — so the gallery
   can never drift from the contract.
-- As a window: `python -m src.sprite_gallery_window` (off the View menu since V3.07).
+- As a window: `python -m scripts.lib.sprite_gallery_window` (off the View menu since V3.07).
 - Standalone: `html/sprite_gallery.html` + generated
   `html/sprite_gallery_scenes.json`; regenerate with
   `scripts/make_gallery_scene.py` (and `scripts/render_flower_sprites.py` for
@@ -442,7 +440,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | old designs carrying a `splat_backdrop` feature | `tests/test_old_scan_designs.py` |
 | `src/footprint_ndsm.py` / `src/footprint_extract.py` | `tests/test_footprint_ndsm.py`, `tests/test_footprint_extract.py` |
 | `src/scene_wildlife.py` | `tests/test_scene_wildlife.py` |
-| `src/sprite_gallery.py` / sprite forms | `tests/test_sprite_gallery.py` (+ regenerate the gallery JSON) |
+| `scripts/lib/sprite_gallery.py` / sprite forms | `tests/test_sprite_gallery.py` (+ regenerate the gallery JSON) |
 | `html/scene3d/09-models.js` / `html/assets/models/` | `tests/test_model_assets.py` + `tests/test_scene3d_assets.py` + `tests/test_bridge_contract.py` |
 | `scripts/blender/assetlib` generators | regenerate (`docs/3D_ASSETS.md`), then `tests/test_model_assets.py` + the model_probe screenshots |
 | `src/scene3d_window.py` / `src/map3d_widget.py` | `tests/test_scene3d_window.py`, `tests/test_map3d_widget.py` (Qt-gated; self-skip headless) |

@@ -92,30 +92,35 @@ def _scene(project, **kw):
 
 
 def _site_js() -> str:
-    with open(os.path.join(_ROOT, "html", "scene3d", "02c-site.js"),
-              encoding="utf-8") as fh:
-        return fh.read()
+    """The chunks that draw the site: 02c, and 02d since V3.73."""
+    out = []
+    for name in ("02c-site.js", "02d-kinds.js"):
+        with open(os.path.join(_ROOT, "html", "scene3d", name),
+                  encoding="utf-8") as fh:
+            out.append(fh.read())
+    return "\n".join(out)
 
 
 class OneVocabularyOfSurfaces(unittest.TestCase):
     """A shape type the tools can draw and the scene cannot name would be
     drawn as nothing, which is what all of them were until V3.45."""
 
-    def test_every_type_the_shape_tool_offers_has_a_kind(self):
+    def test_every_area_the_yard_tab_draws_has_a_look(self):
+        """Every area kind in Placement › Yard (V3.72; Draw › Shape's types
+        before it) has a look the scene names, but a building, which is drawn
+        as a building, and Custom, in the person's own colour."""
+        from src import yard_kinds as Y
         from src.lawn_zones import ZONE_TYPES
-        try:
-            from src.shape_tool import AREA_PRESETS
-            names = list(AREA_PRESETS)
-        except Exception:                       # no Qt here: read the source
-            src = open(os.path.join(_ROOT, "src", "shape_tool.py"),
-                       encoding="utf-8").read()
-            start = src.index("AREA_PRESETS = {")
-            block = src[start:src.index("\n}\n", start)]
-            names = re.findall(r'^\s+"([^"]+)":\s+\{', block, re.M)
-        names += [z["label"] for z in ZONE_TYPES.values()]
-        self.assertGreaterEqual(len(names), 12)
-        for name in names:
-            self.assertIn(name, S.SURFACE_KINDS, name)
+        areas = [k for k in Y.KINDS if k.verb == Y.AREA]
+        # 17 until V3.82, when the four lawn conversion stages were retired
+        # into a bed (F292).
+        self.assertGreaterEqual(len(areas), 15)
+        for k in areas:
+            if k.key == "building":
+                continue
+            self.assertIn(k.look, S.KINDS, k.key)
+        for z in ZONE_TYPES.values():
+            self.assertIn(z["label"], S.SURFACE_KINDS, z["label"])
 
     def test_every_shape_the_overview_measures_has_a_kind(self):
         from src.yard_overview import BED_SHAPES, NOT_PLANTED
@@ -132,8 +137,9 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
         for name in BED_SHAPES:
             self.assertNotIn(S.surface_kind(name), hard, name)
         self.assertEqual(S.surface_kind("Lawn Area"), "lawn")
-        self.assertEqual(S.surface_kind("Lawn — to convert"), "lawn",
-                         "it is lawn today, whatever is planned for it")
+        # V3.82 (F292): the retired zone is read as the bed it becomes.
+        self.assertEqual(S.surface_kind("Lawn — to convert"),
+                         S.surface_kind("Garden Bed"))
         self.assertNotEqual(S.surface_kind("Garden Bed"), "lawn")
         self.assertTrue(set(NOT_PLANTED) <= set(S.SURFACE_KINDS))
 
@@ -150,6 +156,13 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
         js = _site_js()
         block = js[js.index("const SURFACE_LOOK = {"):js.index("\n};\n")]
         looks = set(re.findall(r"^\s{2}(\w+):\s+\{", block, re.M))
+        # V3.73: the chosen surfaces' looks, added in 02d-kinds.js.
+        with open(os.path.join(_ROOT, "html", "scene3d", "02d-kinds.js"),
+                  encoding="utf-8") as fh:
+            kinds_js = fh.read()
+        more = kinds_js[kinds_js.index("Object.assign(SURFACE_LOOK, {"):
+                        kinds_js.index("\n});\n")]
+        looks |= set(re.findall(r"^\s{2}(\w+):\s+\{", more, re.M))
         self.assertTrue(set(S.KINDS) <= looks, set(S.KINDS) - looks)
         # ... and for what is not the design: the ground and the street.
         self.assertTrue({"pale", "sidewalk", "road"} <= looks)
@@ -158,8 +171,12 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
         js = _site_js()
         self.assertIn("ln.kind === 'fence'", js)
         for kind in S.LINE_HEIGHT_M:
-            if kind != "fence":
+            if kind not in ("fence", "hedge"):
                 self.assertRegex(js, rf"\b{kind}: 0x[0-9a-f]{{6}}", kind)
+        # An existing hedge is drawn in its kind's green (V3.75).
+        from src import yard_kinds as Y
+        for kind, _words in Y.HEDGE_KINDS:
+            self.assertRegex(js, rf"\b{kind}: {{ green: 0x[0-9a-f]{{6}}", kind)
 
 
 class TheGround(unittest.TestCase):
@@ -241,23 +258,17 @@ class TheLines(unittest.TestCase):
 
     def test_a_height_is_one_estimate_a_kind(self):
         """Nothing in a design records how tall a hedge or a fence is."""
-        self.assertEqual(sorted(S.LINE_HEIGHT_M),
-                         ["fence", "hedge", "living_fence", "windbreak"])
-        try:
-            from src.shape_tool import LINE_KINDS
-            styles = {style for _w, style in LINE_KINDS}
-        except Exception:                       # no Qt here: read the source
-            src = open(os.path.join(_ROOT, "src", "shape_tool.py"),
-                       encoding="utf-8").read()
-            start = src.index("LINE_KINDS = (")
-            block = src[start:src.index("\n)\n", start)]
-            styles = set(re.findall(r'\("[^"]+", "(\w+)"\)', block))
-        self.assertEqual(styles, set(S.LINE_HEIGHT_M))
+        self.assertEqual(sorted(S.LINE_HEIGHT_M), ["fence", "hedge", "wall"])
+        # Every line the Yard tab draws (V3.72) but a swale, which lies on the
+        # ground as a strip.
+        from src import yard_kinds as Y
+        styles = {k.line_styles[0] for k in Y.KINDS if k.verb == Y.LINE}
+        self.assertEqual(styles - {"swale"}, set(S.LINE_HEIGHT_M))
         for kind, height in S.LINE_HEIGHT_M.items():
             row = S.lines(_project(_line(kind, [(0, 0), (5, 0)])), _Proj())[0]
+            if kind == "hedge":           # its own height since V3.75
+                height = Y.HEDGE_SIZE_M["other"][0]
             self.assertEqual(row["height_m"], height)
-        self.assertGreater(S.LINE_HEIGHT_M["windbreak"],
-                           S.LINE_HEIGHT_M["hedge"])
         self.assertLess(S.LINE_HEIGHT_M["fence"], 1.6,
                         "a fence a person can see over, not a wall nobody drew")
 

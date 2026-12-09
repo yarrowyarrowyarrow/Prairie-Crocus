@@ -14,22 +14,20 @@ file's key. These read the real catalogue row.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="one_spacing_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src import planting_spacing  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication, QLabel
+    from PyQt6.QtWidgets import QApplication, QLabel  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -48,7 +46,7 @@ def setUpModule():
 def _app():
     """The one QApplication, held so it is not collected under a widget."""
     global _APP
-    _APP = QApplication.instance() or QApplication(["permadesign-tests"])
+    _APP = qapp()
     return _APP
 
 
@@ -68,15 +66,16 @@ def _row(name):
 
 
 def _example():
-    """The worked example on the real catalogue, with two Wild Bergamot in it.
-    The example held two until V3.54 gave it the owner's lot; they are planted
-    here now, beside its first plant, so the case is still the example's."""
+    """The worked example on the real catalogue, with Wild Bergamot in it.
+    The example held two until V3.54 gave it the owner's lot, none until
+    V3.80, and six since; when it holds none, two are planted beside its
+    first plant, so the case is still the example's."""
     from src import onboarding
     from src.project_store import ProjectStore
     project, missing = onboarding.build_example_project()
     assert not missing, missing
     store = ProjectStore(project)
-    if sum(p["common_name"] == "Wild Bergamot" for p in store.placed_plants) != 2:
+    if not any(p["common_name"] == "Wild Bergamot" for p in store.placed_plants):
         first = store.placed_plants[0]
         berg = _row("Wild Bergamot")
         for k in (1, 2):
@@ -165,7 +164,8 @@ class TestWildBergamotAgrees(unittest.TestCase):
         text = planting_plan_export.assemble(project, placed, [], plan)
         berg = [ln for ln in text.splitlines() if "Wild Bergamot" in ln]
         self.assertTrue(any("space ~0.3 m" in ln for ln in berg), berg)
-        self.assertTrue(any("2 plants, 0.3 m apart" in ln for ln in berg),
+        n = sum(p["common_name"] == "Wild Bergamot" for p in placed)
+        self.assertTrue(any(f"{n} plants, 0.3 m apart" in ln for ln in berg),
                         berg)
         self.assertFalse(any("0.9 m" in ln for ln in berg), berg)
 
@@ -184,7 +184,8 @@ class TestWildBergamotAgrees(unittest.TestCase):
             1.0)
         key = [t for t in page.texts if "Wild Bergamot" in t]
         self.assertEqual(len(key), 1, page.texts)
-        self.assertTrue(key[0].endswith("×2  ·  0.3 m apart"), key)
+        n = sum(p["common_name"] == "Wild Bergamot" for p in placed)
+        self.assertTrue(key[0].endswith(f"×{n}  ·  0.3 m apart"), key)
 
         page = _Recorder()
         pdf_export._draw_planting_plan(page, 600.0, 800.0, plan, 1.0)

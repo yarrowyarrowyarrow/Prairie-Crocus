@@ -16,6 +16,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -49,7 +50,7 @@ class TestScene3DWindow(unittest.TestCase):
         from PyQt6.QtWidgets import QApplication
         QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
         import PyQt6.QtWebEngineWidgets  # noqa: F401
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _fake_main(self):
         class _Fake:

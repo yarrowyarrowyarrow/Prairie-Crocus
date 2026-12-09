@@ -14,7 +14,6 @@ import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -157,17 +156,6 @@ class TheSeat(unittest.TestCase):
         self.assertIsNotNone(seats.seat([self.HOST, stray]))
 
 
-class _FakeClient:
-    endpoint = "fake://local"
-    model = "fake-model"
-
-    def __init__(self, spec):
-        self._spec = spec
-
-    def generate_spec(self, prompt, context, extra_hints=None):
-        return self._spec
-
-
 def _square(side_m=30.0):
     dlat = side_m / 111320.0
     dlng = side_m / (111320.0 * math.cos(math.radians(_LAT)))
@@ -175,10 +163,30 @@ def _square(side_m=30.0):
             (_LAT, _LNG + dlng)]
 
 
-def _generate(plants):
-    return llm.generate_design(
-        "vines", boundary=_square(), client=_FakeClient({"plants": plants}),
-        match_site=False, revise=False, density="none")
+def _generate(plants, review=True):
+    """Place exactly ``plants`` (name, quantity) in a 30 m square with the
+    layout engine the planner runs, then, with ``review``, the design review's
+    repairs on open ground, then the note the planner ends with. (Until V3.92
+    a fake model handed the language-model planner this list.)"""
+    from src.design_critic import apply_repairs
+    from src.layout import default_layout_for
+    from src.permadesign_api import Project, query_plants
+    b = _square()
+    center = llm._design_center(b, None)
+    project = Project.create("vines", boundary=b)
+    items = []
+    for e in plants:
+        rows = query_plants(query=e["query"])
+        row = next((r for r in rows if (r.get("common_name") or "").lower()
+                    == e["query"].lower()), rows[0])
+        items.append((row["id"], e["quantity"],
+                      default_layout_for(row.get("plant_type"))))
+    llm._place_within_boundary(project, items, [], b, center)
+    if review:
+        ground = llm._open_ground(project, b, center)
+        apply_repairs(project, query_plants, ground.spot_for)
+    llm._note_vines_without_support(project, None)
+    return project
 
 
 def _vines(scene):
@@ -186,7 +194,7 @@ def _vines(scene):
 
 
 class TheGenerator(unittest.TestCase):
-    """End to end: a generated design, asked of the 3D scene."""
+    """End to end: a placed design, asked of the 3D scene."""
 
     WOODY_AND_VINES = [
         {"query": "Red Osier Dogwood", "quantity": 1},
@@ -253,8 +261,7 @@ class TheGenerator(unittest.TestCase):
     def test_with_nothing_to_climb_a_vine_is_placed_and_noted(self):
         # The design review is held off here: since V2.91 it plants in open
         # ground beside the planting, and a willow it adds can hold a vine up.
-        with mock.patch("src.design_critic.apply_repairs", return_value=[]):
-            project = _generate(self.VINES_ONLY)
+        project = _generate(self.VINES_ONLY, review=False)
         names = [p["common_name"] for p in project.placed_plants]
         self.assertEqual(names.count("Wild Clematis"), 1)
         self.assertEqual(names.count("Wild Vetch"), 2)
@@ -289,11 +296,10 @@ class TheGenerator(unittest.TestCase):
              for p in _generate(self.WOODY_AND_VINES).placed_plants]
         self.assertEqual(a, b)
 
-    def test_both_generators_end_with_the_note(self):
-        for fn in (llm.generate_design, llm.generate_design_offline):
-            with self.subTest(fn.__name__):
-                self.assertIn("_note_vines_without_support(project, "
-                              "existing_features)", inspect.getsource(fn))
+    def test_the_planner_ends_with_the_note(self):
+        self.assertIn("_note_vines_without_support(project, "
+                      "existing_features)",
+                      inspect.getsource(llm.generate_design_offline))
 
 
 class TheNote(unittest.TestCase):

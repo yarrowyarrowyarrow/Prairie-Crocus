@@ -20,19 +20,14 @@ import json
 import math
 import pathlib
 import re
-import shutil
-import subprocess
 import unittest
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 _JS = pathlib.Path(__file__).resolve().parent.parent / "html" / "scene3d"
 
 HOUSE = {"kind": "building", "height_m": 6.5,
          "ring": [[-5.4, -9.3], [5.4, -9.3], [5.4, 2.7], [-5.4, 2.7]]}
 #: Scene y is north; the viewer's z is south. A point (x, y) is (x, -y) to it.
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 def _function(name, filename):
@@ -61,11 +56,7 @@ def _run(scene, tail, extra=""):
         "buildWalkObstacles();",
         tail,
     ])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
 def _resolve(scene, x, y):
@@ -79,7 +70,7 @@ def _tree(x, y, **more):
     return {"x": x, "y": y, "plant_type": "tree", "height_m": 8.0, **more}
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class AHouseHasWalls(unittest.TestCase):
 
     def test_the_side_yard_is_open(self):
@@ -154,7 +145,7 @@ def _spawn(bounds, views):
     return out
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class WhereHeStarts(unittest.TestCase):
     BOUNDS = {"min_x": -25, "min_y": -25, "max_x": 25, "max_y": 25}
 

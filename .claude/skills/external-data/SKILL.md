@@ -3,7 +3,7 @@ name: external-data
 description: Use when adding or changing a networked data source (Open-Meteo, SoilGrids, Nominatim, Overpass/OSM, NRCan, iNaturalist images) or its cache/fallback — anything calling http_utils.http_get_json or urllib. Covers the offline-first discipline (graceful degradation, DB-cached results, regional fallback JSONs), the fetch-order chains in property_data.py, SSL bootstrap for frozen builds, timeout discipline, and testing network code without a network.
 ---
 
-# Networked data sources (Site & Pattern)
+# Networked data sources (Prairie Crocus)
 
 ## Purpose / when to use
 
@@ -41,6 +41,14 @@ module-local `_http_get_json` wrapper (with its own default timeout) *purely so
 tests can monkeypatch `<module>._http_get_json`* — the real logic stays in one
 place. Mirror that: add a `_http_get_json` alias in your module and call it, so
 your tests have a seam.
+
+**A fetcher that asks again uses `http_utils.get_json`** (V3.90), which returns
+`(answer, None)` or `(None, why)`: `busy` (429, 502-504, a dropped connection),
+`slow`, `garbled`, `refused` (any other HTTP error) or `unreachable` (no
+connection). Ask again only for the first three; `terrain._ask_open_meteo` is
+the example. Until V3.90 it retried everything, so with no network each
+elevation lookup waited 3.5 s for nothing, and the suite, whose guard fails
+every request at once, spent 560 s of its run asleep.
 
 The User-Agent is one string, `http_utils.user_agent()`
 (`SiteAndPattern/<version> (+repo URL)`), sent by every Python request and by
@@ -116,7 +124,7 @@ wraps each fetch in `try/except → None` and, when the live fetch yields nothin
 falls back to the bundled regional approximation (`wind_flow._fallback_rose`
 reads `data/wind_fallback_prairie.json` by nearest centroid). Keep worker/thread
 state on `main` (`main._wind_thread`/`_wind_worker`) so it isn't GC'd. The flow
-lives **off** the controllers (line-ceiling discipline). Copy this for any new
+lives **off** the controllers (the line limit). Copy this for any new
 off-thread source.
 
 ## `src/ssl_bootstrap.py` — HTTPS for frozen builds

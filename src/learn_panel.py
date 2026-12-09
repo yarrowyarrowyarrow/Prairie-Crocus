@@ -1,17 +1,21 @@
 """
 learn_panel.py — Side-panel tab for the learning & sharing tools (V2.25).
 
-Groups the three teaching surfaces that used to crowd the Analysis tab:
+Groups the teaching surfaces that used to crowd the Analysis tab:
   F48: Field Study — retrieval-practice quiz (photo ID, specialist links,
        spot-the-gap in your own design)
   F53: Lessons — the guided lesson track
-  F52: Present — docent/presentation mode narrating the live design
 
-Analysis answers "what is this site/design doing?"; these tabs teach it and
-help you tell its story. **Present has been Share › Present since V3.08**
-(``src/side_panel_layout.py`` moves the page); this panel still builds and
-drives it. All three are design-aware: they read the live
-placed-plant/structure lists pushed by app.py's ``_sync_planning_panel``.
+Analysis answers "what is this site/design doing?"; these tabs teach it. Both
+are design-aware: they read the live placed-plant/structure lists pushed by
+app.py's ``_sync_planning_panel``.
+
+**Present, the narrated tour, is retired (F258, V3.79; the owner's answer to the
+V3.77 decisions).** It was Share › Present from V3.08, and the Overview and the
+PDF say what a design does in plain words with the same numbers, where the tour
+read like a sales pitch and once told a wild community it "began as lawn". Its
+script, ``src/docent.py``, stays: the 3D preview's presentation stills and the
+scripting API read it.
 
 Design principle P5 — see docs/DESIGN_PHILOSOPHY.md (perception is
 constructed; retrieval practice and narration build the mental model the
@@ -25,18 +29,12 @@ from PyQt6.QtWidgets import QFrame, QScrollArea, QVBoxLayout, QWidget
 
 
 class LearnPanel(QWidget):
-    """Panel housing the Field Study quiz, the guided lesson track, and the
-    docent/presentation mode."""
+    """Panel housing the Field Study quiz and the guided lesson track."""
 
-    def __init__(self, parent=None, *, present: bool = True):
+    def __init__(self, parent=None):
         super().__init__(parent)
         self._placed_plants: list[dict] = []
         self._structures: list[dict] = []
-        # The Learn window builds no Present (V3.38, F258): the tour says the
-        # landscape "began as lawn", which is false of a wild community, and
-        # presenting a design is not learning. The main window's panel still
-        # builds it for Share › Present until the owner's D4.
-        self._with_present = present
         self._build_ui()
 
     def _build_ui(self):
@@ -55,8 +53,6 @@ class LearnPanel(QWidget):
 
         self._build_field_study_tab()
         self._build_lesson_tab()
-        if self._with_present:
-            self._build_present_tab()
 
         layout.addWidget(self._tabs)
 
@@ -90,19 +86,6 @@ class LearnPanel(QWidget):
             structures_provider=lambda: self._structures)
         self._tabs.addTab(self._scroll_page(self._lesson_track), "Lessons")
 
-    # ── F52 — Docent / presentation mode ─────────────────────────────────────
-
-    def _build_present_tab(self):
-        from src.docent_widget import DocentWidget
-        # Design-aware: the narration is generated from the live project's facts.
-        self._docent = DocentWidget(
-            plants_provider=lambda: self._placed_plants,
-            structures_provider=lambda: self._structures)
-        # Share › Present since V3.08 (src/side_panel_layout.py): presenting a
-        # design is an output, in the owner's words.
-        self._present_page = self._scroll_page(self._docent)
-        self._tabs.addTab(self._present_page, "Present")
-
     # ── Live-design sync (pushed from app.py's _sync_planning_panel) ─────────
 
     def set_placed_plants(self, plants: list[dict]):
@@ -111,19 +94,14 @@ class LearnPanel(QWidget):
         # Guided lesson track reads the live design.
         if hasattr(self, "_lesson_track"):
             self._lesson_track.refresh()
-        # Docent presentation script is regenerated from the live design.
-        if hasattr(self, "_docent"):
-            self._docent.refresh()
 
     def set_structures(self, structures: list[dict]):
         """Update the list of placed structures (from app.py).
 
-        Refreshes the same two readers as :meth:`set_placed_plants`: both the
-        lesson track and the docent script count structures, so dropping a bee
-        hotel used to leave them describing the design as it was beforehand.
+        Refreshes the lesson track, as :meth:`set_placed_plants` does: it
+        counts structures, so dropping a bee hotel used to leave it describing
+        the design as it was beforehand.
         """
         self._structures = structures
         if hasattr(self, "_lesson_track"):
             self._lesson_track.refresh()
-        if hasattr(self, "_docent"):
-            self._docent.refresh()

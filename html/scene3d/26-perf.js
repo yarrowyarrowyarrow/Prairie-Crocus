@@ -1,6 +1,6 @@
 // html/scene3d/26-perf.js — how fast the 3D view is drawing (V3.43).
 //
-// Part of the Site & Pattern 3D viewer: a classic script sharing the global
+// Part of the Prairie Crocus 3D viewer: a classic script sharing the global
 // scope with its siblings (see any chunk's header). No ES import or export.
 //
 // No session has ever seen the preview on the laptop it is for: every render
@@ -33,6 +33,10 @@ function _perfText() {
     + p.worst_ms + ')<br>' + p.triangles.toLocaleString() + ' triangles \u00b7 '
     + p.calls + ' draw calls \u00b7 ' + p.plants + ' plants<br>'
     + (names[p.detail] || '') + ' \u00b7 ' + p.pixels + ' pixels'
+    // V3.84 (F267): what draws it, and what 28-adapt.js turned down.
+    + (window.permaRenderer ? '<br>' + (window.permaRenderer.name || '?') : '')
+    + (window.permaAdapt && window.permaAdapt().taken.length
+       ? '<br>turned down: ' + window.permaAdapt().taken.join(', ') : '')
     + '<br><span style="opacity:.7">Ctrl+Shift+F hides this</span>';
 }
 

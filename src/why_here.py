@@ -42,7 +42,6 @@ FILL = "Added so the planting fills the ground you outlined"
 STREET = "Along the street: short plants, repeated, so it reads as a garden"
 #: A plant that needs standing water, seated in a pond (F185).
 POND = "In the pond: it grows in standing water"
-BARE_POND = "Planted so the pond was not left bare"
 
 
 def stamp(project, n: int, why) -> None:

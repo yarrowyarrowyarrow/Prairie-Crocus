@@ -128,9 +128,10 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   kind: scene_site.KINDS; "custom"
                                        #   carries the person's color
       "lines": [{kind, points: [[x, y], ...], width_m, height_m}, ...],
-                                       # kind: hedge | fence | living_fence |
-                                       #   windbreak. height_m is an estimate by
-                                       #   kind: no design records one
+                                       # kind: hedge | fence | wall | strip |
+                                       #   frame. A hedge (V3.75) carries its
+                                       #   own height_m and hedge_kind; a
+                                       #   fence's or wall's is an estimate
       "season": {snow: bool, ground: snow | dormant | waking | green |
                  turning, leaves, herbs, known: bool, basis: str},
                                        # V3.46: the season, decided once from
@@ -151,7 +152,12 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   (None where it is assumed, and with
                                        #   no outline). roads: the recorded
                                        #   lines, where there are any
-      "structures": [{x, y, struct_id, name, size_m, height_m}, ...],
+      "structures": [{x, y, struct_id, name, size_m, height_m,
+                      width_m?, bearing_deg?}, ...],  # V3.70: a rectangle's
+                                       #   short side and the bearing of its
+                                       #   long side, as the 2D map draws it
+                                       #   (src/scene_structures.py); a Fence /
+                                       #   Wall is a fence in "lines" instead
       "terrain": {rows, cols, min_x, min_y, max_x, max_y, base_m,
                   heights: [[m above base_m, row 0 = north], ...]} | None,
       # (scan_points and splat, the yard scan's, went with it in V3.22, RM-2:
@@ -178,6 +184,7 @@ from typing import Callable, Optional
 from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
+from src import scene_structures, yard_kinds
 from src.scene3d import plant_3d_state
 
 SCENE_VERSION = 1
@@ -187,10 +194,6 @@ SCENE_VERSION = 1
 _DEFAULT_WHEN = datetime(2025, 6, 21, 13, 0)
 
 _FALLBACK_PLANT_COLOR = "#66bb6a"   # map.html's marker fallback
-
-# Existing trees marked on the map get a muted colour so proposed plants
-# stand out against what's already there.
-_EXISTING_TREE_COLOR = "#4e6e52"
 
 # ── Natural foliage + bloom (V1.90) ──────────────────────────────────────────
 # The 3D viewer used to colour plants by their map-marker (plant-type) colour —
@@ -506,10 +509,15 @@ def build_scene(project: dict, *, year: int = 0,
                 elevation: Optional[dict] = None,
                 when: Optional[datetime] = None,
                 wind: Optional[bool] = True,
-                memo: Optional[dict] = None) -> dict:
+                memo: Optional[dict] = None,
+                plant_by_name: Optional[Callable] = None) -> dict:
     """Build the Scene JSON for ``project`` at growth-timeline ``year``.
 
     ``get_plant`` is injectable for tests (defaults to the DB);
+    ``plant_by_name`` (V3.81) finds an existing tree's species, or its
+    stand-in's, by scientific name: the DB's when ``get_plant`` is too, and
+    none when only ``get_plant`` is injected, so a test's scene never reads
+    the user's database;
     ``elevation`` is an optional ``fetch_openmeteo_grid`` result;
     ``when`` is the local-solar moment for the sun (default summer noon);
     ``wind`` set False skips the site's wind block (:mod:`src.wind_scene`),
@@ -524,6 +532,11 @@ def build_scene(project: dict, *, year: int = 0,
     if get_plant is None:
         from src.db.plants import get_plant as _gp
         get_plant = _gp
+        if plant_by_name is None:
+            from src.existing_trees import plant_by_name
+    if plant_by_name is None:
+        def plant_by_name(_sci):
+            return None
 
     boundary = _boundary_ring(project)
     lat0, lng0 = _scene_origin(project, boundary)
@@ -669,6 +682,60 @@ def build_scene(project: dict, *, year: int = 0,
             d["gone"] = gone
         return d
 
+    def _existing_tree(props, lat, lng, x, y):
+        """A tree already in the yard (V3.81, F276; src/existing_trees.py):
+        a named tree with its species' crown, a conifer or a broadleaf tree
+        with a stand-in's (White Spruce, Trembling Aspen), each at the height
+        and width measured or set, and a tree nobody has said as a plain
+        rounded crown in a neutral colour that keeps its leaves all year, as
+        the shade model counts it. Until V3.81 every tree that was not
+        marked deciduous was drawn as a spruce, and none had a read crown."""
+        from src import existing_trees
+        canopy = float(props.get("canopy_radius_m")
+                       or (props.get("size_m") or 6.0) / 2.0) * 2.0
+        height = float(props.get("height_m") or 6.0)
+        sci, how = existing_trees.drawn_as(props)
+        plant = plant_by_name(sci) if sci else None
+        if plant:
+            st = plant_3d_state(plant, lat, lng, 0)
+            d = _plant_scene_dict(None, props.get("label") or
+                                  plant.get("common_name", ""), plant, x, y,
+                                  st, opacity=1.0, health=1.0,
+                                  health_state="healthy")
+            d.update({"height_m": height, "canopy_m": canopy,
+                      "mature_height_m": height, "mature_canopy_m": canopy,
+                      "plant_type": "tree", "scale_factor": 1.0,
+                      "spread_factor": 1.0, "spread_rate": 0.0,
+                      "flower_form": "none", "existing": True,
+                      "drawn_as": how})
+            return d
+        # No catalogue row to draw it with: a tree nobody has said, or (in a
+        # test, or with no database) a stand-in that could not be looked up,
+        # which keeps the conifer or broadleaf the viewer draws for it.
+        fol = (props.get("tree_foliage") or "").lower()
+        if fol not in ("evergreen", "deciduous"):
+            fol = ""
+        return {
+            "plant_id": None,
+            "common_name": props.get("label", "Existing tree"),
+            "x": round(x, 2), "y": round(y, 2),
+            "height_m": height, "canopy_m": canopy,
+            "plant_type": "tree", "genus": "",
+            # Not "evergreen" when unknown, which the viewer draws as a
+            # conifer whatever the genus; src/scene_season.py keeps an
+            # unknown crown in leaf.
+            "foliage_type": fol or "unknown",
+            # Existing trees are mature with no modelled colony spread.
+            "scale_factor": 1.0, "spread_factor": 1.0, "spread_rate": 0.0,
+            "growth_curve": "steady",
+            "color": (existing_trees.UNKNOWN_COLOUR if not fol
+                      else existing_trees.KNOWN_COLOUR),
+            "flower_color": "", "flower_form": "none",
+            "bloom_start": 0, "bloom_end": 0,
+            "opacity": 1.0, "existing": True,
+            "drawn_as": how if not fol else "plain",
+        }
+
     # ── Temporal succession (V2.21) ──────────────────────────────────────────
     # Which placed plants the growing canopy has shaded past their tolerance by
     # this year. Aligned to the placed-plant features in iteration order; folds
@@ -753,42 +820,7 @@ def build_scene(project: dict, *, year: int = 0,
         if etype == "existing_tree" and geom.get("type") == "Point":
             lng, lat = geom["coordinates"]
             x, y = proj.to_xy(lat, lng)
-            canopy = float(props.get("canopy_radius_m")
-                           or (props.get("size_m") or 6.0) / 2.0) * 2.0
-            # Foliage drives BOTH the 3D crown shape (the viewer keys conifer
-            # off genus AND foliage_type — 04-quality.js) and its seasonal
-            # colour / winter bareness (foliage_type). Rule: an explicitly
-            # deciduous crown is broadleaf-and-bare-in-winter; everything else
-            # — evergreen OR unknown — renders as a conifer, matching the
-            # shade model (which treats unknown foliage as year-round shade)
-            # and the conifer-dominated sites this serves. Setting foliage_type
-            # was the fix for "conifers showed as deciduous in 3D": genus alone
-            # gave a conifer shape but _isDecid(undefined) still coloured and
-            # bared it like a broadleaf.
-            _foliage = (props.get("tree_foliage") or "").lower()
-            _ft = "deciduous" if _foliage == "deciduous" else "evergreen"
-            plants.append({
-                "plant_id": None,
-                "common_name": props.get("label", "Existing tree"),
-                "x": round(x, 2), "y": round(y, 2),
-                "height_m": float(props.get("height_m") or 6.0),
-                "canopy_m": canopy,
-                "plant_type": "tree",
-                "genus": "spruce" if _ft == "evergreen" else "",
-                "foliage_type": _ft,
-                # Existing trees are mature with no modelled colony spread.
-                "scale_factor": 1.0,
-                "spread_factor": 1.0,
-                "spread_rate": 0.0,
-                "growth_curve": "steady",
-                "color": _EXISTING_TREE_COLOR,
-                "flower_color": "",
-                "flower_form": "none",
-                "bloom_start": 0,
-                "bloom_end": 0,
-                "opacity": 1.0,
-                "existing": True,
-            })
+            plants.append(_existing_tree(props, lat, lng, x, y))
 
         elif etype == "existing_building" and geom.get("type") == "Point":
             lng, lat = geom["coordinates"]
@@ -824,16 +856,11 @@ def build_scene(project: dict, *, year: int = 0,
                 })
 
         elif etype == "structure" and geom.get("type") == "Point":
+            # Turned and sized as the map draws it (V3.70, src/scene_structures).
             lng, lat = geom["coordinates"]
-            x, y = proj.to_xy(lat, lng)
-            sd = props.get("struct_def", {}) or {}
-            structures.append({
-                "x": round(x, 2), "y": round(y, 2),
-                "struct_id": sd.get("id", ""),
-                "name": sd.get("name", ""),
-                "size_m": float(sd.get("size_m") or 1.0),
-                "height_m": float(sd.get("height_m") or 1.0),
-            })
+            rec = scene_structures.record(props, *proj.to_xy(lat, lng))
+            if rec is not None:
+                structures.append(rec)
 
     # Regeneration (V2.24): self-seeding herbaceous natives fill the gaps the
     # closing canopy has opened, so the mature scene shows recovery rather than
@@ -950,8 +977,10 @@ def build_scene(project: dict, *, year: int = 0,
         pin = None
         if site.get("latitude") is not None and site.get("longitude") is not None:
             pin = proj.to_xy(float(site["latitude"]), float(site["longitude"]))
-        house = scene_views.house_view(boundary_xy, plants, buildings,
-                                       pin=pin, extent=yard)
+        house = scene_views.house_view(
+            boundary_xy, plants, buildings, pin=pin, extent=yard,
+            doors=[s for s in structures
+                   if yard_kinds.is_door(s.get("struct_id"))])
         if house:
             views["house"] = house
         house_at = scene_views.house_ring(boundary_xy, buildings, pin)

@@ -55,7 +55,7 @@ from src.version_branch import (
 _GIT_TEXT = {"encoding": "utf-8", "errors": "replace"}
 
 
-_REPO_RELEASES_URL = "https://github.com/yarrowyarrowyarrow/Site-and-Pattern/releases"
+_REPO_RELEASES_URL = "https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases"
 
 
 def _human_size(num_bytes) -> str:
@@ -76,7 +76,7 @@ def about_licence_line() -> str:
             "change it, and a copy you pass on carries the same freedoms. "
             "The full text is in the LICENSE file installed with the app; "
             "the source code is at github.com/yarrowyarrowyarrow/"
-            "Site-and-Pattern.")
+            "Prairie-Crocus.")
 
 
 class UpdateFlowController:
@@ -161,7 +161,8 @@ class UpdateFlowController:
             f"<b>{APP_NAME}</b><br>"
             f"Branch: <b>{branch}</b><br>"
             f"Commit: {commit}<br>"
-            f"Schema version: v{schema_v}<br><br>"
+            f"Schema version: v{schema_v}<br>"
+            f"{_graphics_line()}<br>"                  # F267 (V3.84)
             f"Native-plant landscape designer for Alberta and the "
             f"Canadian prairies.<br><br>"
             f"{about_licence_line()}<br><br>{ID_LINE}"   # WD-8 (V3.26)
@@ -580,7 +581,7 @@ class UpdateFlowController:
         downloads = os.path.join(os.path.expanduser("~"), "Downloads")
         if not os.path.isdir(downloads):
             downloads = tempfile.gettempdir()
-        dest = os.path.join(downloads, asset.name or f"SiteAndPattern-{tag}")
+        dest = os.path.join(downloads, asset.name or f"PrairieCrocus-{tag}")
 
         progress = QProgressDialog(
             f"Downloading {label}…", "Cancel", 0, 100, self._main
@@ -661,9 +662,12 @@ class UpdateFlowController:
                     "The new version has been downloaded and its installer "
                     "window opened.\n\n"
                     "To finish:\n"
-                    "  1. Drag Site & Pattern onto the Applications folder and "
+                    "  1. Drag Prairie Crocus onto the Applications folder and "
                     "choose Replace.\n"
-                    "  2. Quit this older copy, then open Site & Pattern again.\n\n"
+                    "  2. Quit this older copy, then open Prairie Crocus again.\n"
+                    "  3. If an older copy named SiteAndPattern is still in "
+                    "Applications, move it to the Bin. Your designs are kept "
+                    "either way.\n\n"
                     "Because the app downloaded the update itself, macOS won't "
                     "show the usual “unverified developer” warning."
                 )
@@ -751,6 +755,19 @@ class UpdateFlowController:
 
     def _open_releases_page(self):
         QDesktopServices.openUrl(QUrl(_REPO_RELEASES_URL))
+
+
+def _graphics_line() -> str:
+    """What drew the 3D view last and how it was asked to (V3.84, F267), for
+    a person reporting a slow or blank 3D view."""
+    from PyQt6.QtCore import QSettings
+    from src import graphics_flow, graphics_mode
+    mode = graphics_mode.mode_of(QSettings())
+    how = {graphics_mode.AUTO: "as Chromium chooses",
+           graphics_mode.CARD: "graphics card, block lifted",
+           graphics_mode.SOFTWARE: "without the graphics card"}[mode]
+    drawn = graphics_flow.renderer_words() or "not opened yet"
+    return f"3D drawn by: {drawn} ({how})"
 
 
 def _privacy() -> str:

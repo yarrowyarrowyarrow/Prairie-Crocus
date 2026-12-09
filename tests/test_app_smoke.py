@@ -25,6 +25,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 # Force offscreen platform BEFORE importing anything Qt-touching.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -66,8 +67,7 @@ class TestMainWindowSmoke(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         try:
             from src.app import MainWindow
             cls._win = MainWindow()
@@ -288,12 +288,14 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertEqual(panel._site_source,
                          self._win.site_panel.current_coords)
 
-    def test_a_sites_soil_ph_shows_as_a_filter_you_can_remove(self):
+    def test_a_sites_soil_ph_shows_as_an_order_you_can_remove(self):
         """V1.67 made a fetched soil's pH filter Browse and nothing said so;
-        at pH 8.0 it hides a quarter of the catalogue (V3.01)."""
+        at pH 8.0 it hid a quarter of the catalogue (V3.01). Since V3.79 it
+        orders the list and hides nothing (F201)."""
         from src import soil_flow
         picker = self._win.plant_panel.picker
         every = len(picker.rows())
+        first = [r["id"] for r in picker.rows()]
         sc = (self._win._project.setdefault("properties", {})
               .setdefault("site_config", {}))
         before = dict(sc)
@@ -302,10 +304,11 @@ class TestMainWindowSmoke(unittest.TestCase):
         soil_flow.apply_soil_site_fields(
             self._win, {"summary": {"ph_top": 8.0}})
         self.assertIn("Your soil: pH 8.0", picker.chip_texts())
-        self.assertLess(len(picker.rows()), every)
+        self.assertEqual(len(picker.rows()), every)
+        self.assertNotEqual([r["id"] for r in picker.rows()], first)
         picker.remove("soil")
         self.assertNotIn("Your soil: pH 8.0", picker.chip_texts())
-        self.assertEqual(len(picker.rows()), every)
+        self.assertEqual([r["id"] for r in picker.rows()], first)
         picker.set_soil_on(True)
 
     def _leave_the_window_as_found(self):
@@ -966,7 +969,7 @@ class TestMainWindowSmoke(unittest.TestCase):
             win._on_new()
         # No name is asked for any more (V3.23, ST-6): the address gives one.
         self.assertEqual(win.windowTitle(),
-                         "Site & Pattern V9.99 — Untitled Design")
+                         "Prairie Crocus V9.99 — Untitled Design")
 
     def test_the_version_picker_is_gone_and_updates_stay(self):
         """V3.18 (RM-1): Help › Switch to a specific version… was a
@@ -1035,8 +1038,13 @@ class TestMainWindowSmoke(unittest.TestCase):
                          win._project["features"][0]["properties"])
         self.assertEqual(section.list.item(0).checkState(),
                          Qt.CheckState.Checked)
-        # Drawing by hand stays an advanced tool, here as on Site › Features.
-        self.assertEqual(section.by_hand_box.isHidden(), not self.advanced)
+        # Adding one the scan missed is in both apps since V3.81 (F278): it
+        # opens the Yard tab's Already here.
+        self.assertFalse(section.by_hand_box.isHidden())
+        section.by_hand_requested.emit()
+        self.assertTrue(win.yard_palette.groups()[0].isExpanded())
+        self.assertEqual(win.yard_palette.groups()[0].data(
+            0, Qt.ItemDataRole.AccessibleTextRole), "Already here")
 
     def test_the_side_panel_follows_the_owners_answers(self):
         from src import side_panel_layout
@@ -1045,16 +1053,18 @@ class TestMainWindowSmoke(unittest.TestCase):
                          list(side_panel_layout.TOP_TABS))
         self.assertEqual(self._labels(win.site_panel._tabs),
                          ["Site Info", "Slope", "Sun & Shade", "Wind",
-                          "Features", "Notes"])
+                          "Notes"])
+        # Yard replaced Structures in V3.72 (F280, the owner's Q1).
         self.assertEqual(self._labels(win._placement_tabs),
-                         ["Plants", "Communities", "Structures"])
+                         ["Plants", "Communities", "Yard"])
         self.assertEqual(self._labels(win.analysis_panel._tabs),
                          ["Overview", "Through the year", "Planted",
                           "Habitat", "Over time", "Water"])
         self.assertEqual(self._labels(win.on_this_design._tabs),
                          ["Species", "Communities"])
-        self.assertEqual(self._labels(win.share_panel._tabs),
-                         ["Present", "Export"])
+        # Present retired in V3.79 (F258): one page, and no strip over it.
+        self.assertEqual(self._labels(win.share_panel._tabs), ["Export"])
+        self.assertTrue(win.share_panel._tabs.tabBarAutoHide())
         self.assertEqual(self._labels(win.learn_panel._tabs),
                          ["Field Study", "Lessons"])
         # Moved, not rebuilt: the pages are the panels' own.
@@ -1068,7 +1078,8 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertIs(win.analysis_panel._tabs.widget(5),
                       win.planning_panel._water_page)
         self.assertIs(win.share_panel._tabs.widget(0),
-                      win.learn_panel._present_page)
+                      win.share_panel.export_page)
+        self.assertFalse(hasattr(win.learn_panel, "_present_page"))
         # Every page of Planning went, and its empty strip; the panel stays,
         # unseen, for their state and signals.
         self.assertIsNone(win.planning_panel._tabs)
@@ -1265,33 +1276,44 @@ class TestMainWindowSmoke(unittest.TestCase):
             self._press(Qt.Key.Key_D)
             self.assertIs(self._win._side_tabs.currentWidget(),
                           self._win.analysis_panel)
-            self._press(Qt.Key.Key_S)
-            self.assertTrue(self._win.structure_panel.isVisibleTo(self._win))
+            # Y for Placement › Yard since V3.72 (S was Structures).
+            self._press(Qt.Key.Key_Y)
+            self.assertTrue(self._win.yard_palette.isVisibleTo(self._win))
 
-    def test_shape_on_the_draw_row_arms_the_map(self):
-        """The Structures tab's Shapes and Hedgerow pages, from the Draw row,
-        to the same handlers."""
+    def test_the_yard_tab_arms_the_map(self):
+        """Placement › Yard (V3.72): an area, a line and an object, to the
+        handlers Draw › Shape and the Structures tab used. The Draw row has no
+        Shape button."""
         win = self._win
         sent = []
         original = (win.map_widget.set_shape_mode,
-                    win.map_widget.set_hedgerow_mode)
+                    win.map_widget.set_hedgerow_mode,
+                    win.map_widget.set_structure_mode)
         win.map_widget.set_shape_mode = lambda cfg: sent.append(("shape", cfg))
         win.map_widget.set_hedgerow_mode = lambda cfg: sent.append(("line", cfg))
+        win.map_widget.set_structure_mode = lambda cfg: sent.append(
+            ("object", cfg))
         self.addCleanup(setattr, win.map_widget, "set_shape_mode", original[0])
         self.addCleanup(setattr, win.map_widget, "set_hedgerow_mode", original[1])
+        self.addCleanup(setattr, win.map_widget, "set_structure_mode",
+                        original[2])
         self.addCleanup(win._cancel_draw)
-        tool = win.toolbar.shape_tool
-        tool.set_type("Garden Bed")
-        tool._draw.click()
+        self.assertFalse(hasattr(win.toolbar, "shape_tool"))
+        palette = win.yard_palette
+        palette.choose("bed")
+        palette._verb.click()
         self.assertEqual(win._current_mode, "shape")
-        self.assertEqual(sent[-1][0], "shape")
-        self.assertTrue(win.toolbar._shape_btn.isChecked())
-        tool.set_type("Hedge")
-        tool._draw.click()
+        self.assertEqual((sent[-1][0], sent[-1][1]["kind"]), ("shape", "bed"))
+        palette.choose("fence")
+        palette._verb.click()
         self.assertEqual(win._current_mode, "hedgerow")
-        self.assertEqual(sent[-1], ("line", tool.line_payload()))
+        self.assertEqual((sent[-1][0], sent[-1][1]["kind"]), ("line", "fence"))
+        palette.choose("bee_hotel")
+        palette._verb.click()
+        self.assertEqual(win._current_mode, "structure")
+        self.assertEqual((sent[-1][0], sent[-1][1]["id"]),
+                         ("object", "bee_hotel"))
         win._cancel_draw()
-        self.assertFalse(win.toolbar._shape_btn.isChecked())
 
     def test_the_pins_wind_reaches_the_wind_page(self):
         win = self._win
@@ -1386,8 +1408,9 @@ class TestMainWindowSmoke(unittest.TestCase):
             places.setdefault(norm(bar.windowTitle()), set()).update(
                 norm(a.text()) for a in bar.actions()
                 if a.text() and shown_act(a))
-            # A row's own buttons count too: Draw › Shape is a button the row
-            # holds, not an action with text (V3.19, QF-11, the plan's pointer).
+            # A row's own buttons count too: a row can hold a button rather
+            # than an action with text (V3.19, QF-11; Draw › Shape was one
+            # until V3.72).
             places[norm(bar.windowTitle())].update(
                 norm(b.text()) for b in bar.findChildren(
                     QToolButton, options=Qt.FindChildOption.FindDirectChildrenOnly)
@@ -1475,8 +1498,7 @@ class TestGenerateDesignDialog(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_one_checkbox_per_goal_and_getters(self):
         """With the Advanced tools on, one box per goal that plant data backs

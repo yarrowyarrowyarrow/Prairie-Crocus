@@ -18,7 +18,6 @@ What can go wrong quietly, each with a test here:
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import unittest
@@ -27,6 +26,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, "scripts"))
 
+from tests._support import node  # noqa: E402
 from src import herb_habit  # noqa: E402
 
 _JS = os.path.join(_ROOT, "html", "scene3d")
@@ -152,15 +152,15 @@ class TheViewer(unittest.TestCase):
         self.assertGreater(float(soft.group(1)), float(m.group(1)))
 
 
-@unittest.skipUnless(shutil.which("node") or shutil.which("nodejs"), "needs node")
+@unittest.skipUnless(node(), "needs node")
 class TheCardInNode(unittest.TestCase):
 
     def _run(self, expr):
         src = _js("15c-woodybloom.js")
         prog = "\n".join([_fn(src, "_wbFill"), _fn(src, "_wbShare"),
                           f"console.log(JSON.stringify({expr}));"])
-        node = shutil.which("node") or shutil.which("nodejs")
-        out = subprocess.run([node, "-e", prog], capture_output=True, text=True,
+        exe = node()
+        out = subprocess.run([exe, "-e", prog], capture_output=True, text=True,
                              encoding="utf-8", check=True)
         return json.loads(out.stdout)
 
@@ -182,7 +182,7 @@ class TheCardInNode(unittest.TestCase):
 class TheReviewStage(unittest.TestCase):
 
     def test_a_herbaceous_vine_scrambles_over_a_low_shrub(self):
-        from src import sprite_gallery as sg
+        from scripts.lib import sprite_gallery as sg
         rows = _rows()
         for name, host in (("Purple Peavine", sg.VINE_HOST_LOW), ("Wild Vetch", sg.VINE_HOST_LOW),
                            ("Blue Clematis", sg.VINE_HOST)):

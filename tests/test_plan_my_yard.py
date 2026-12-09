@@ -36,6 +36,7 @@ def _use_our_db():
     _plants_mod.init_db()
 
 
+from tests._support import qapp  # noqa: E402
 from src.project_store import (  # noqa: E402
     ProjectStore, last_plan, without_plan,
 )
@@ -76,17 +77,28 @@ class TestAPathCostsOnlyItsOwnGround(unittest.TestCase):
             if f["properties"].get("plant_id"):
                 lng, lat = f["geometry"]["coordinates"]
                 out.append(((lng - LNG0) * KX, (lat - LAT0) * KY))
-        return out
+        try:
+            from src import yard_overview
+            whole = {"features": project["features"] + list(features)}
+            cover = (yard_overview.cover(whole) or {}).get("share", 0.0)
+        except ImportError:
+            cover = None
+        return out, cover
 
     def test_a_one_metre_path_keeps_the_plan(self):
-        open_yard = self._plants([])
-        with_path = self._plants([_drawn("Pathway", 7, 0, 8, 10)])
-        # Per m2 of ground left (V3.28): a plan fills to a cover now, so
-        # 10 m2 of path is 10 m2 fewer to fill, not half the yard.
-        self.assertGreaterEqual(len(with_path),
-                                0.9 * len(open_yard) * (140 / 150),
-                                f"{len(with_path)} with the path, "
-                                f"{len(open_yard)} without")
+        open_yard, open_cover = self._plants([])
+        with_path, path_cover = self._plants([_drawn("Pathway", 7, 0, 8, 10)])
+        # Per m2 of ground left (V3.28): a plan fills to a cover, so 10 m2
+        # of path is 10 m2 fewer to fill, not half the yard. Since V3.80 the
+        # plan aims at that cover from the start, and how many plants make it
+        # depends on the kinds, so the rule is the cover (as the probe's).
+        if open_cover is not None:
+            self.assertGreaterEqual(path_cover, open_cover - 0.05,
+                                    f"{path_cover:.0%} with the path, "
+                                    f"{open_cover:.0%} without")
+        else:
+            self.assertGreaterEqual(len(with_path),
+                                    0.9 * len(open_yard) * (140 / 150))
         on_path = [p for p in with_path if 7 <= p[0] <= 8]
         self.assertEqual(on_path, [])
 
@@ -211,10 +223,14 @@ class TestRunningItTwice(unittest.TestCase):
         self.ctl._finish_ui()
 
     def _kinds(self):
+        # A plan's pond lands as the Yard palette draws one since V3.72, an
+        # area of the pond kind (src/yard_upgrade.py), and the plan owns it.
+        from src import yard_kinds
         out = {"generated": 0, "by_hand": 0, "ponds": 0}
         for f in self.main._project["features"]:
             p = f["properties"]
-            if p["element_type"] == "structure":
+            kind = yard_kinds.kind_of(f)
+            if kind is not None and kind.key == "pond":
                 out["ponds"] += 1
             elif p.get("plan_run"):
                 out["generated"] += 1
@@ -264,11 +280,11 @@ class TestTheDialogSaysSo(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except Exception as exc:  # noqa: BLE001
             raise unittest.SkipTest(f"needs PyQt6: {exc}")
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        cls.app = QApplication.instance() or QApplication(["plan-tests"])
+        cls.app = qapp()
 
     def _dialog(self, last):
         from src.generate_design_dialog import GenerateDesignDialog

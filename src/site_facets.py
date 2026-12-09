@@ -97,10 +97,6 @@ class Facet:
             return []
 
 
-def _from_db(column: str, labels: dict) -> tuple:
-    return tuple((value, label) for value, label in labels.items())
-
-
 _TYPE = {
     "tree": "Tree", "shrub": "Shrub", "vine": "Vine", "wildflower": "Wildflower",
     "herb": "Herb / foliage", "groundcover": "Groundcover", "grass": "Grass",
@@ -314,8 +310,3 @@ HUB_FACETS: tuple = tuple(f for f in FACETS if f.hub)
 def index_row(plant: dict) -> dict:
     """``{facet key: [values]}`` for one plant, for the browse index."""
     return {f.key: f.values(plant) for f in FACETS}
-
-
-def option_labels(key: str) -> dict:
-    facet = FACETS_BY_KEY.get(key)
-    return dict(facet.options) if facet else {}

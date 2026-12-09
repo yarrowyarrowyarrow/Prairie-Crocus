@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import math
 import random
+from src.projection import M_PER_DEG_LAT
 
 # Spacing multiplier by plant_type, relative to the ground/base unit (1.0).
 TYPE_FACTOR: dict[str, float] = {
@@ -231,8 +232,8 @@ def arrange_concentric(members, max_radius_m: float | None = None):
 # ── Layered fill (per-type spacing over a polygon) ───────────────────────────
 
 def _dist_m(lat1, lng1, lat2, lng2) -> float:
-    dlat = (lat2 - lat1) * 111320.0
-    dlng = (lng2 - lng1) * 111320.0 * math.cos(math.radians((lat1 + lat2) / 2.0))
+    dlat = (lat2 - lat1) * M_PER_DEG_LAT
+    dlng = (lng2 - lng1) * M_PER_DEG_LAT * math.cos(math.radians((lat1 + lat2) / 2.0))
     return math.hypot(dlat, dlng)
 
 

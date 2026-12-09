@@ -523,12 +523,6 @@ class TestWords(unittest.TestCase):
             nh.native_names("calgary")
         self.assertEqual(nh.around("A a", "calgary"), {})
 
-    def test_place_at_reads_the_circle(self):
-        self.assertEqual(nh.place_at(53.62, -113.37), "edmonton")
-        self.assertEqual(nh.place_at(52.27, -113.81), "")      # Red Deer
-        self.assertEqual(nh.place_at(None, None), "")
-
-
 class TestShippedWords(unittest.TestCase):
 
     def test_no_dash_the_website_refuses_reaches_a_sentence(self):

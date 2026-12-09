@@ -97,6 +97,11 @@ class MapBridge(QObject):
     # step (V3.11): {plants, boundaries, structures, shapes, measurements,
     # sunpath}
     selection_deleted = pyqtSignal(str)
+    # Everything one drag of the selection moved, and what it left (V3.85,
+    # F279): {dlat, dlng, plants, structures, shapes, lines, measurements,
+    # notes, stayed}; and a line's corners moved: (hedge_id, points JSON)
+    selection_dragged = pyqtSignal(str)
+    line_geom_changed = pyqtSignal(str, str)
     # How many things are selected now, so Edit › Delete is offered only when
     # there is something to delete (V3.19, QF-15)
     selection_count_changed = pyqtSignal(int)
@@ -140,10 +145,18 @@ class MapBridge(QObject):
     existing_feature_resized = pyqtSignal(str, str, float, float, float)
         # markerId, structId, lat, lng, newDiameterM
     existing_feature_foliage = pyqtSignal(str, str, float, float, str)
+    existing_tree_details = pyqtSignal(str, str, float, float)   # V3.81
+    yard_pattern_placed = pyqtSignal(str)        # V3.82: a row of yard things
+    rain_garden_offered = pyqtSignal(str)        # V3.83: a downspout's key
         # markerId, structId, lat, lng, foliage ("evergreen"|"deciduous")
+    # An object turned on the map (V3.72): its new bearing. A move rides
+    # existing_feature_moved, as an existing tree's does.
+    structure_turned = pyqtSignal(str, str, float, float, float)
+        # markerId, structId, lat, lng, bearingDeg
 
     # Hedgerow signals
     hedgerow_complete = pyqtSignal(str, str, str, str, float, int)  # id, pointsJson, species, style, lengthM, numPlants
+    mulch_ring_toggled = pyqtSignal(int, float, float, str, bool)  # V3.76
     hedgerow_removed = pyqtSignal(str, str)                         # id, pointsJson
 
     # Shape signals
@@ -351,6 +364,14 @@ class MapBridge(QObject):
         self.selection_moved.emit(originals_json, moved_json)
 
     @pyqtSlot(str)
+    def onSelectionDragged(self, payload_json: str):
+        self.selection_dragged.emit(payload_json or "{}")
+
+    @pyqtSlot(str, str)
+    def onLineGeomChanged(self, hedge_id: str, points_json: str):
+        self.line_geom_changed.emit(hedge_id, points_json or "[]")
+
+    @pyqtSlot(str)
     def onFillAreaComplete(self, points_json: str):
         self.fill_area_complete.emit(points_json)
 
@@ -385,11 +406,30 @@ class MapBridge(QObject):
         self.existing_feature_resized.emit(marker_id, struct_id, lat, lng,
                                            new_diameter_m)
 
+    @pyqtSlot(str, str, float, float, float)
+    def onStructureTurned(self, marker_id: str, struct_id: str, lat: float,
+                          lng: float, bearing_deg: float):
+        self.structure_turned.emit(marker_id, struct_id, lat, lng,
+                                   bearing_deg)
+
     @pyqtSlot(str, str, float, float, str)
     def onExistingFeatureFoliage(self, marker_id: str, struct_id: str,
                                  lat: float, lng: float, foliage: str):
         self.existing_feature_foliage.emit(marker_id, struct_id, lat, lng,
                                            foliage)
+
+    @pyqtSlot(str, str, float, float)
+    def onExistingTreeDetails(self, marker_id: str, struct_id: str,
+                              lat: float, lng: float):
+        self.existing_tree_details.emit(marker_id, struct_id, lat, lng)
+
+    @pyqtSlot(str)
+    def onYardPatternPlaced(self, payload_json: str):
+        self.yard_pattern_placed.emit(payload_json)
+
+    @pyqtSlot(str)
+    def onRainGardenOffered(self, key: str):
+        self.rain_garden_offered.emit(key)
 
     # ── Hedgerow slots ────────────────────────────────────────────────────────
 
@@ -401,6 +441,12 @@ class MapBridge(QObject):
     @pyqtSlot(str, str)
     def onHedgerowRemoved(self, hedge_id: str, points_json: str):
         self.hedgerow_removed.emit(hedge_id, points_json)
+
+    @pyqtSlot(int, float, float, str, bool)
+    def onMulchRingToggled(self, plant_id: int, lat: float, lng: float,
+                           group_id: str, on: bool):
+        """A plant's right-click menu gave or took away a ring (V3.76)."""
+        self.mulch_ring_toggled.emit(plant_id, lat, lng, group_id, on)
 
     # ── Shape slots ───────────────────────────────────────────────────────────
 
@@ -857,6 +903,10 @@ class MapWidget(QWebEngineView):
         """Load a structure from a saved project."""
         self.run_js(map_js.load_structure(struct_def, lat, lng))
 
+    def turn_hovered_object(self):
+        """Turn the object under the pointer 45° (R on the map, V3.72)."""
+        self.run_js(map_js.turn_hovered_object())
+
     # ── Hedgerow helpers ──────────────────────────────────────────────────────
 
     def set_hedgerow_mode(self, hedge_config: dict):
@@ -866,6 +916,14 @@ class MapWidget(QWebEngineView):
     def load_hedgerow(self, hedge_def: dict):
         """Load a hedgerow from a saved project."""
         self.run_js(map_js.load_hedgerow(hedge_def))
+
+    def set_mulch_rings(self, rings: list):
+        """Draw the mulch rings (V3.76, ``src/mulch_rings.py``)."""
+        self.run_js(map_js.set_mulch_rings(rings))
+
+    def set_runoff(self, items: list):
+        """Draw where the downspouts' water runs (V3.83, ``src/runoff.py``)."""
+        self.run_js(map_js.set_runoff(items))
 
     # ── Shape helpers ─────────────────────────────────────────────────────────
 
@@ -927,9 +985,12 @@ class MapWidget(QWebEngineView):
         """Enter free-draw rectangle mode for picking a terrain bbox."""
         self._run_mode_js(map_js.set_mode("terrain_rect"))
 
-    def draw_auto_contours(self, contours: list[dict], color: str, show_labels: bool):
+    def draw_auto_contours(self, contours: list[dict], color: str, show_labels: bool,
+                           interval_m: float | None = None,
+                           bbox: dict | None = None):
         """Render generated contour lines on the map. Replaces existing auto layer."""
-        self.run_js(map_js.draw_auto_contours(contours, color, show_labels))
+        self.run_js(map_js.draw_auto_contours(contours, color, show_labels,
+                                              interval_m=interval_m, bbox=bbox))
 
     def draw_slope_overlay(self, png_data_url: str, bbox: dict, opacity: float):
         """Render the slope ramp PNG as an ImageOverlay. Replaces any existing one."""

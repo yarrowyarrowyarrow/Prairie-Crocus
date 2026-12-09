@@ -22,6 +22,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import map_js, outline_check  # noqa: E402
 from src.controllers.map_events import MapEventRouter  # noqa: E402
 
@@ -191,7 +192,7 @@ class TestThePageIsTold(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -202,7 +203,7 @@ class TestTheWords(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
 
     def test_the_box_says_what_happened_and_what_to_do(self):
         from src import plain_messages

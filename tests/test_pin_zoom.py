@@ -18,8 +18,6 @@ tests/test_fit_when_shown.py runs 02-boundary.js.
 import json
 import os
 import pathlib
-import shutil
-import subprocess
 import sys
 import unittest
 from types import SimpleNamespace
@@ -27,6 +25,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import run_node, skip_without_node  # noqa: E402
 from src import map_js  # noqa: E402
 from src.controllers.map_events import PIN_ZOOM, MapEventRouter  # noqa: E402
 
@@ -39,10 +38,6 @@ def _function(name: str) -> str:
     src = _OVERLAYS.read_text(encoding="utf-8")
     start = src.index(f"function {name}(")
     return src[start:src.index("\n    }\n", start) + 6]
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 _STUBS = r"""
@@ -67,11 +62,7 @@ def _zoom_from(current: float, pin_in_view: bool):
         f"zoomToSitePin(53.52, -113.49, {PIN_ZOOM});",
         "console.log(JSON.stringify(calls));",
     ])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
 class TestTheZoom(unittest.TestCase):
@@ -95,7 +86,7 @@ class TestTheZoom(unittest.TestCase):
             self.assertNotIn(move, body)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestThePageDecides(unittest.TestCase):
 
     def test_from_city_scale_it_zooms_to_the_yard(self):

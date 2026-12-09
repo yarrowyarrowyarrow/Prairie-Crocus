@@ -7,11 +7,12 @@ each split across two to five of them. The owner answered it page by page
 (docs/SURFACE_AUDIT.md, the Decision column), and this is the shape that
 follows:
 
-    Site       Site Info · Slope · Sun & Shade · Wind · Features · Notes
+    Site       Site Info · Slope · Sun & Shade · Wind · Notes (Features went
+               to Placement › Yard › Already here in V3.81)
     Placement  Plants · Communities · Structures
     Design     Overview · Through the year · Planted · Habitat · Over time
                · Water
-    Share      Present · Export
+    Share      Export (Present retired in V3.79, F258)
     Learn      Field Study · Lessons
 
 Sun & Shade and Wind describe the site, not the design. *Placement* is the
@@ -22,8 +23,8 @@ one; called Food until V3.55), On This Design's Species and Communities as
 **Planted**, **Habitat**, **Over time** (the Timeline and Effort) and Water.
 The Report card, On This Design's Stats, was retired in V3.55 (F270). Planning's other page, the design journal,
 went to Site's **Notes**, under the site walk's questions. **Share** holds what
-leaves the app: Learn's Present, and the exports (``src/share_panel.py``) with
-Where to buy from Site Info beside them.
+leaves the app: the exports (``src/share_panel.py``) with Where to buy from
+Site Info beside them; Learn's Present was there until V3.79.
 
 Every panel still builds its own pages and owns what they do; this module only
 moves pages between tab widgets after they are built, so nothing about how a
@@ -92,7 +93,7 @@ def move_page(page: QWidget, to: QTabWidget, index: int,
 
 
 def placement_tab(main) -> QWidget:
-    """Placement: Plants, Communities, Structures."""
+    """Placement: Plants, Communities, Yard."""
     from src.fill_tab_widget import FillTabWidget
     from src.ui_style import inner_tab_stylesheet
     inner = FillTabWidget()
@@ -104,7 +105,9 @@ def placement_tab(main) -> QWidget:
     # because Plants was also the tab it sat under.
     inner.addTab(main.plant_panel, "Plants")
     inner.addTab(main.polyculture_panel, "Communities")
-    inner.addTab(main.structure_panel, "Structures")
+    # Yard (V3.72, the owner's Q1): everything else in a yard, which was
+    # Structures here and Draw › Shape on the Draw row.
+    inner.addTab(main.yard_palette, "Yard")
     main._placement_tabs = inner
     return inner
 
@@ -186,9 +189,9 @@ def arrange(main) -> list:
     planning._tabs = None
     planning.hide()
 
-    # Share: the narrated tour, then the exports and where to buy.
+    # Share: the exports and where to buy. The narrated tour went in V3.79
+    # (F258, the owner); its script stays for the 3D stills and the API.
     share = SharePanel(main)
-    move_page(learn._present_page, share._tabs, 0)
     share.add_to_export(site._nursery_box)
     share._tabs.setCurrentIndex(0)
     main.share_panel = share

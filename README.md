@@ -1,12 +1,14 @@
-# Site & Pattern — Native Habitat Designer
+# Prairie Crocus — Native Habitat Designer
 
 **Turn your lawn into native habitat.** A landscape design tool for native plants, ecological restoration, and pollinator/wildlife habitat in Alberta and the Canadian prairies.
 
-Site & Pattern is a desktop application for designing landscapes with native plants — focused on lawn-to-habitat conversion, pollinator gardens, and ecological restoration projects. It combines site analysis, plant community planning, plant companion relationships, native habitat structures, and a catalogue of over 400 plants native to Alberta and Saskatchewan. Search and filter by habitat value (keystone species, larval host plants, bird food) to prioritize the natives that do the most for local food webs.
+*Formerly **Site & Pattern** (until V3.68), and PermaDesign before that.*
+
+Prairie Crocus is a desktop application for designing landscapes with native plants — focused on lawn-to-habitat conversion, pollinator gardens, and ecological restoration projects. It combines site analysis, plant community planning, plant companion relationships, native habitat structures, and a catalogue of over 400 plants native to Alberta and Saskatchewan. Search and filter by habitat value (keystone species, larval host plants, bird food) to prioritize the natives that do the most for local food webs.
 
 > **Status:** nearly finished. The homeowner's path (find your yard, plan it, read how it is doing, print it) is built; the last step is watching five homeowners use it ([`tools/usability/`](tools/usability/README.md)). After that it is maintained for fixes, by the runbook in [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md).
 
-> **Why it's built this way:** [`docs/DESIGN_PHILOSOPHY.md`](docs/DESIGN_PHILOSOPHY.md) lays out the design philosophy — thirteen principles (relationships over components, time as a design variable, ecological value made legible, Indigenous knowledge honoured through relationship not extraction, beauty as the mechanism the ecology survives by, …) mapped to where each one lives in the code. See also [`docs/PHILOSOPHY_ROADMAP.md`](docs/PHILOSOPHY_ROADMAP.md) and [`docs/REFERENCES.md`](docs/REFERENCES.md).
+> **Why it's built this way:** [`docs/DESIGN_PHILOSOPHY.md`](docs/DESIGN_PHILOSOPHY.md) lays out the design philosophy — thirteen principles (relationships over components, time as a design variable, ecological value made legible, Indigenous knowledge honoured through relationship not extraction, beauty as the mechanism the ecology survives by, …) mapped to where each one lives in the code. See also [`docs/PHILOSOPHY_ROADMAP.md`](docs/archive/PHILOSOPHY_ROADMAP.md) and [`docs/REFERENCES.md`](docs/REFERENCES.md).
 
 ---
 
@@ -14,12 +16,12 @@ Site & Pattern is a desktop application for designing landscapes with native pla
 
 ### Download
 
-Download the newest installer from the [Releases page](https://github.com/yarrowyarrowyarrow/Site-and-Pattern/releases): **`SiteAndPattern-V…-Setup.exe`** for Windows 10 or 11, **`SiteAndPattern-V….dmg`** for macOS 11 Big Sur or newer. The app is free and needs no account.
+Download the newest installer from the [Releases page](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases): **`PrairieCrocus-V…-Setup.exe`** for Windows 10 or 11, **`PrairieCrocus-V….dmg`** for macOS 11 Big Sur or newer. The app is free and needs no account.
 
 The installers are not code-signed, so the first launch shows a warning once:
 
 - **Windows:** SmartScreen says *"Windows protected your PC"*. Click **More info**, then **Run anyway**. Then follow the installer.
-- **macOS:** open the `.dmg` and drag **Site & Pattern** onto **Applications**. Double-click it once; macOS blocks it. Then open the Apple menu → **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On macOS 11 to 14, right-click the app → **Open** → **Open** also works.) On Apple Silicon, click Install if macOS offers Rosetta.
+- **macOS:** open the `.dmg` and drag **Prairie Crocus** onto **Applications**. Double-click it once; macOS blocks it. Then open the Apple menu → **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On macOS 11 to 14, right-click the app → **Open** → **Open** also works.) On Apple Silicon, click Install if macOS offers Rosetta.
 
 After that it opens normally, and **Help → Check for Updates** installs new versions.
 
@@ -37,7 +39,7 @@ The same five steps open from **Help → How to Plan Your Yard**. The rest of th
 
 **What leaves your computer.** The address you type goes to OpenStreetMap's address search when you press Find. Your yard's location goes to Open-Meteo and SoilGrids for its climate and soil, and the map's tile servers see the part of the map on screen. When you ask, a box around your yard goes to Overpass, Natural Resources Canada or the City of Edmonton. Nothing else leaves: no account, no analytics. **Help → About** says the same, and **Help → Where This Data Came From** credits every service.
 
-**Feedback.** **Help → Send Feedback…** copies your message, ready to email, with no account needed; or [open an issue](https://github.com/yarrowyarrowyarrow/Site-and-Pattern/issues/new) if you have a GitHub account.
+**Feedback.** **Help → Send Feedback…** copies your message, ready to email, with no account needed; or [open an issue](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/issues/new) if you have a GitHub account.
 
 ---
 
@@ -68,14 +70,14 @@ The same five steps open from **Help → How to Plan Your Yard**. The rest of th
 
 ## Installation
 
-> **Installers** for Windows and macOS are on the [Releases page](https://github.com/yarrowyarrowyarrow/Site-and-Pattern/releases); [Get started](#get-started) says what the first launch looks like, and [INSTALL.md](INSTALL.md) has the details. The instructions below are for installing from source.
+> **Installers** for Windows and macOS are on the [Releases page](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases); [Get started](#get-started) says what the first launch looks like, and [INSTALL.md](INSTALL.md) has the details. The instructions below are for installing from source.
 
 ### From source
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/yarrowyarrowyarrow/Site-and-Pattern.git
-   cd Site-and-Pattern
+   git clone https://github.com/yarrowyarrowyarrow/Prairie-Crocus.git
+   cd Prairie-Crocus
    ```
 
 2. Create a virtual environment and install dependencies:
@@ -93,13 +95,13 @@ The same five steps open from **Help → How to Plan Your Yard**. The rest of th
    python main.py
    ```
 
-On first run, the database is seeded automatically with the included plant data. The database lives at `~/.local/share/Site & Pattern/permadesign.db`.
+On first run, the database is seeded automatically with the included plant data. The database lives at `~/.local/share/Site & Pattern/permadesign.db` (the folder keeps the app's name before V3.68, so existing designs stay where they are).
 
 ---
 
 ## Plant Database
 
-Site & Pattern ships with a catalogue of over 400 plants native to Alberta and Saskatchewan. The data covers:
+Prairie Crocus ships with a catalogue of over 400 plants native to Alberta and Saskatchewan. The data covers:
 
 - Common and scientific names, plant type
 - Hardiness zone range, sun and water requirements, soil pH range
@@ -114,7 +116,7 @@ Plant data loads from `data/plants_master.json` on first run. The hardiness zone
 
 ## AI agent usage (headless scripting, CLI, MCP)
 
-Site & Pattern can be driven entirely without the GUI through a Qt-free
+Prairie Crocus can be driven entirely without the GUI through a Qt-free
 scripting surface — useful for automation, batch design, and AI agents.
 None of the surfaces below need a display, PyQt6, or a `QApplication`.
 
@@ -239,7 +241,7 @@ were not re-checked one by one; the V2.83 plan lists them so none is lost.)*
 
 ## Project History
 
-Site & Pattern was built as a personal tool by Marci while studying ecological design in Alberta, with the goal of bringing native plant communities into landscape design more easily. The codebase has grown to include plant communities, site analysis, native habitat structures, planning tools, PDF export, and a headless scripting API (with CLI and MCP surfaces for AI agents), and now centres on lawn-to-habitat conversion for Alberta and prairie ecosystems.
+Prairie Crocus was built as a personal tool by Marci while studying ecological design in Alberta, with the goal of bringing native plant communities into landscape design more easily. The codebase has grown to include plant communities, site analysis, native habitat structures, planning tools, PDF export, and a headless scripting API (with CLI and MCP surfaces for AI agents), and now centres on lawn-to-habitat conversion for Alberta and prairie ecosystems.
 
 ---
 
@@ -249,7 +251,7 @@ Site & Pattern was built as a personal tool by Marci while studying ecological d
 - [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) — In-app feature reference
 - [`docs/BUILD.md`](docs/BUILD.md) — Building the installers (Windows `.exe`, macOS `.dmg`, Linux zip) and the release/packaging internals
 - [`docs/README.md`](docs/README.md) — **What every document in `docs/` is for** — start here
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) — The effort/impact feature ledger; [`docs/ROADMAP_NEXT.md`](docs/ROADMAP_NEXT.md) carries the live plan
+- [`docs/BACKLOG.md`](docs/BACKLOG.md) — Everything not yet built; [`docs/ID_LEDGER.md`](docs/ID_LEDGER.md) holds every feature ID (the old roadmaps are in [`docs/archive/`](docs/archive/README.md))
 - [`docs/AGENT_API.md`](docs/AGENT_API.md) — Headless scripting API, CLI, and MCP tool reference for automation & AI agents
 - [`docs/PROJECT_FILE_FORMAT.md`](docs/PROJECT_FILE_FORMAT.md) — The `.perma.geojson` project file format
 - [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) — SQLite schema, seeding, and the version-bump checklist
@@ -263,7 +265,7 @@ Site & Pattern was built as a personal tool by Marci while studying ecological d
 
 ## License
 
-Site & Pattern is free software, licensed under the **[GNU General Public License, version 3](LICENSE)** (GPL-3.0-only).
+Prairie Crocus is free software, licensed under the **[GNU General Public License, version 3](LICENSE)** (GPL-3.0-only).
 
 In plain English, this means:
 
@@ -295,7 +297,7 @@ each licence obliges us to do and where the gaps still are. In short:
 If a photograph of yours is here and the credit is wrong — or you would rather it
 weren't here at all — open an issue and it will be fixed or removed.
 
-Site & Pattern was developed with significant assistance from AI coding tools.
+Prairie Crocus was developed with significant assistance from AI coding tools.
 
 ---
 

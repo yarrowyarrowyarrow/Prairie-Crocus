@@ -12,8 +12,28 @@ points return ``None`` / empty and the caller falls back to property-wide fit.
 
 Reuses ``src/terrain.py`` for the elevation grid + slope, and the row-major
 grid geometry (row 0 = north edge) so cell→(lat,lng) matches the rest of the
-app. Wetness is a *relative* terrain signal (low ground + local depressions),
-not a hydrology model — enough to steer placement, honest about its limits.
+app. On the coarse model wetness is a *relative* terrain signal (low ground +
+local depressions), not a hydrology model — enough to steer placement, honest
+about its limits.
+
+**On the fine heights (V3.86, F295)** — the City of Edmonton's LiDAR contours,
+or NRCan's HRDEM where it is read — Plan My Yard's grid is
+:func:`plan_elevation_grid`'s, and a cell is wet where the ground's water
+gathers (``src/hydrology.py``: a basin it stands in, or a draw that gathers
+the runoff of :data:`WET_UPSLOPE_M2` or more), not because it is in the
+yard's lowest quarter: on a lot graded to drain, the low end of an even slope
+sheds its water like the rest. Ground the contours read as level within one
+interval (``site_heights.level_grid``) has no wet or dry spot by its height.
+Until V3.86 the plan asked the coarse model at 10 m even in Edmonton, where a
+whole lot is one or two of its cells.
+
+**Round what stands on it (V3.87, F297).** The fine heights are bare earth,
+so until V3.87 the water was routed through the house and a roof's cells were
+counted as ground draining where they stood. Given the design's features,
+:func:`_fine_wet` reads the same ground the downspouts' paths do
+(``runoff.ground``): the water goes round buildings, walls and raised beds on
+a 0.5 m grid, and each downspout's share of its roof arrives where its water
+lands, so the wet ground follows the roofs' water.
 """
 
 from __future__ import annotations
@@ -22,6 +42,7 @@ import math
 from typing import Optional
 
 from src.plant_conditions import condition_tokens
+from src.projection import M_PER_DEG_LAT
 
 # Zone labels (module-level constants so callers compare symbolically).
 WET = "wet"
@@ -37,6 +58,12 @@ _DRY_SLOPE_PCT = 12.0
 _WET_QUANTILE = 0.25
 _DEFAULT_RADIUS_M = 30.0          # half-extent of the bbox around a bare pin
 _MIN_GRID_RES_M = 10.0            # matches terrain._MIN_RESOLUTION_M intent
+#: On the fine heights, a cell through which the runoff of at least this much
+#: ground runs is a draw, and wet: **a stated estimate**, about a city lot's
+#: area. Measured V3.86 on four Edmonton yards in the plan's own box: the
+#: most any cell gathered was 260 and 380 m² on the two with under half a
+#: metre of fall, 500 and 1,430 m² on the two with more.
+WET_UPSLOPE_M2 = 400.0
 
 
 def _boundary_bbox(boundary) -> Optional[dict]:
@@ -59,8 +86,8 @@ def _pin_bbox(site_config, radius_m: float = _DEFAULT_RADIUS_M
         return None
     lat = float(lat); lng = float(lng)
     cos_lat = math.cos(lat * math.pi / 180) or 1e-9
-    dlat = radius_m / 111320.0
-    dlng = radius_m / (111320.0 * cos_lat)
+    dlat = radius_m / M_PER_DEG_LAT
+    dlng = radius_m / (M_PER_DEG_LAT * cos_lat)
     return {"north": lat + dlat, "south": lat - dlat,
             "east": lng + dlng, "west": lng - dlng}
 
@@ -84,6 +111,69 @@ def site_elevation_grid(boundary, site_config,
         return terrain.fetch_openmeteo_grid(bbox, resolution_m)
     except Exception:  # noqa: BLE001 — zoning is best-effort
         return None
+
+
+def plan_elevation_grid(boundary, site_config) -> Optional[dict]:
+    """The grid Plan My Yard's zones are read from (V3.86, F295): the fine
+    heights where there are any (``site_heights.fine_grid``, the same source
+    and box the downspouts' traces read), marked ``fine``, else
+    :func:`site_elevation_grid`'s coarse model as before. ``None`` when
+    neither answers. Network-bound: the planner runs off the window's
+    thread."""
+    try:
+        from src import site_heights
+        if boundary and len(boundary) >= 3:
+            bbox = site_heights.bbox_round(boundary)
+        else:
+            bbox = _pin_bbox(site_config)
+        if bbox is not None:
+            elev, source, res = site_heights.fine_grid(bbox)
+            if elev is not None:
+                return dict(elev, fine=True, source=source, resolution_m=res)
+    except Exception:  # noqa: BLE001 — zoning is best-effort
+        pass
+    return site_elevation_grid(boundary, site_config)
+
+
+def _fine_wet(elev: dict, features=None, boundary=None) -> set:
+    """The cells where the ground's water gathers, on a fine grid: a basin
+    deeper than ``hydrology.PONDING_MIN_DEPTH_M``, or a draw that gathers
+    :data:`WET_UPSLOPE_M2` of runoff. None on a level grid. With the
+    design's ``features`` (V3.87), round what stands on the ground and with
+    the roofs' water at the downspouts (``runoff.ground``); ``boundary`` is
+    the lot's ``[(lat, lng)]``."""
+    grid = elev.get("grid") or []
+    flat = [v for row in grid for v in row]
+    if elev.get("flat") or not flat:
+        return set()
+    from src import hydrology
+    if max(flat) - min(flat) < hydrology.PONDING_MIN_DEPTH_M:
+        return set()
+    from src import runoff
+    if features and runoff.stands_on(features):
+        on = runoff.ground(features, boundary, elev)
+        from src import runoff_ground
+        return _onto(elev, on.elev,
+                     runoff_ground.wet_cells(on, WET_UPSLOPE_M2), on.walls)
+    flow = hydrology.flow_accumulation(elev)
+    rows, cols = elev["rows"], elev["cols"]
+    return {(r, c) for r in range(rows) for c in range(cols)
+            if flow["ponding"][r][c] or flow["accum"][r][c] >= WET_UPSLOPE_M2}
+
+
+def _onto(elev: dict, fine: dict, cells: set, walls=()) -> set:
+    """``cells`` of ``fine`` (the same box at a finer step) as the cells of
+    ``elev`` they fall in, leaving out a cell whose middle something stands
+    on (``walls``, cells of ``fine``)."""
+    if fine is elev or (fine["rows"], fine["cols"]) == (elev["rows"],
+                                                        elev["cols"]):
+        return set(cells) - set(walls)
+    kr = (elev["rows"] - 1) / max(1, fine["rows"] - 1)
+    kc = (elev["cols"] - 1) / max(1, fine["cols"] - 1)
+    out = {(int(round(r * kr)), int(round(c * kc))) for r, c in cells}
+    return {(r, c) for r, c in out
+            if (int(round(r / kr)) if kr else 0,
+                int(round(c / kc)) if kc else 0) not in walls}
 
 
 def cell_latlng(elev: dict, r: int, c: int) -> tuple[float, float]:
@@ -117,14 +207,17 @@ def _is_depression(grid, r, c, rows, cols) -> bool:
 
 
 def classify_zones(elev: Optional[dict],
-                   shade_grid: Optional[list] = None) -> dict:
+                   shade_grid: Optional[list] = None,
+                   wet: Optional[set] = None) -> dict:
     """Classify each grid cell into WET / DRY / SHADED / NEUTRAL.
 
     Returns ``{(r, c): zone}``. ``shade_grid`` (optional, from
     ``src.shade.shade_grid``) is a parallel ``[[fraction]]``; cells shaded a
     meaningful fraction of the day become SHADED (this takes priority since a
     cool shaded hollow should grow shade plants, not be called merely "wet").
-    Empty dict when there is no grid."""
+    Empty dict when there is no grid. ``wet``: the fine grid's wet cells
+    when the caller has them (:func:`_fine_wet` with the design's features,
+    V3.87)."""
     if not elev or not elev.get("grid"):
         return {}
     grid = elev["grid"]
@@ -146,6 +239,10 @@ def classify_zones(elev: Optional[dict],
         slope = [[0.0] * cols for _ in range(rows)]
 
     shade_thresh = 0.4
+    # The fine heights say where water gathers (V3.86); the coarse model only
+    # which ground is lower.
+    fine_wet = ((wet if wet is not None else _fine_wet(elev))
+                if elev.get("fine") else None)
     zones: dict = {}
     for r in range(rows):
         for c in range(cols):
@@ -155,7 +252,12 @@ def classify_zones(elev: Optional[dict],
                 zones[(r, c)] = SHADED
                 continue
             elev_frac = (grid[r][c] - lo) / span
-            if grid[r][c] <= wet_cut or _is_depression(grid, r, c, rows, cols):
+            if fine_wet is not None:
+                wet = (r, c) in fine_wet
+            else:
+                wet = (grid[r][c] <= wet_cut
+                       or _is_depression(grid, r, c, rows, cols))
+            if wet:
                 zones[(r, c)] = WET
             elif slope[r][c] >= _DRY_SLOPE_PCT and elev_frac >= 0.5:
                 zones[(r, c)] = DRY
@@ -227,12 +329,3 @@ def needs_standing_water(plant: dict) -> bool:
     water = set(condition_tokens(plant.get("water_needs")))
     return ptype == "aquatic" or form in WATER_HABITS or water == {"high"}
 
-
-# Structures that belong in low / wet ground (the water-management group).
-WET_STRUCTURE_IDS = frozenset({"pond", "swale", "rain_garden", "rain_barrel"})
-
-
-def preferred_zone_for_structure(struct_id: str) -> str:
-    """Water structures want WET/low ground; everything else is NEUTRAL (the
-    generator may still nudge sun-loving structures toward open cells)."""
-    return WET if struct_id in WET_STRUCTURE_IDS else NEUTRAL

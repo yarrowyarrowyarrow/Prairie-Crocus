@@ -16,15 +16,13 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP = tempfile.mkdtemp(prefix="community_layout_")
+from tests._support import node, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src import community_layout as cl  # noqa: E402
 from src import community_turn as ct  # noqa: E402
@@ -200,7 +198,7 @@ class Turning(unittest.TestCase):
                         page.index('src="map/12-legend.js"'))
 
 
-@unittest.skipIf(not (shutil.which("node") or shutil.which("nodejs")),
+@unittest.skipIf(not node(),
                  "no node binary")
 class TheMapTurnsAPlacedOne(unittest.TestCase):
 
@@ -212,8 +210,8 @@ var pts = [{lat: 53.5, lng: -113.5}, {lat: 53.5, lng: -113.49985}];
 var out = turnedPoints(pts, 90);
 console.log(JSON.stringify(out));
 """
-        node = shutil.which("node") or shutil.which("nodejs")
-        proc = subprocess.run([node, "-"], input=script, capture_output=True,
+        exe = node()
+        proc = subprocess.run([exe, "-"], input=script, capture_output=True,
                               text=True, encoding="utf-8", timeout=30)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = json.loads(proc.stdout)

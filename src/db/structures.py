@@ -81,6 +81,40 @@ STRUCTURES: list[dict] = [
         "description": "Rainwater collection barrel (200-300L). Place under downspouts; use to water new plantings during establishment.",
         "maintenance_hours_year": 2,
     },
+    # On a building's wall (V3.76): placed onto the nearest wall within
+    # src/wall_objects.WALL_SNAP_M, the long side along it. Their width is
+    # what stands out from the wall: a door's doorstep, a downspout's splash
+    # block, a spigot's reach.
+    {
+        "id": "downspout",
+        "name": "Downspout",
+        "category": "Water",
+        "icon": "\U0001F4A7",      # 💧
+        "shape": "rectangle",
+        "size_m": 0.3,
+        "width_m": 0.6,
+        "on_wall": True,
+        "color": "#546e7a",
+        "fill_color": "#90a4ae",
+        "fill_opacity": 0.6,
+        "description": "Where the roof's water comes down a wall, onto a splash block. A rain barrel or a rain garden can take it.",
+        "maintenance_hours_year": 0,
+    },
+    {
+        "id": "spigot",
+        "name": "Spigot",
+        "category": "Water",
+        "icon": "\U0001F6B0",      # 🚰
+        "shape": "rectangle",
+        "size_m": 0.3,
+        "width_m": 0.3,
+        "on_wall": True,
+        "color": "#1565c0",
+        "fill_color": "#42a5f5",
+        "fill_opacity": 0.7,
+        "description": "An outdoor tap for city water. With Advanced tools on, Design › Water says how far a hose from it reaches.",
+        "maintenance_hours_year": 0,
+    },
 
     # ── Habitat (native wildlife shelter & nesting structures) ────────
     {
@@ -212,6 +246,21 @@ STRUCTURES: list[dict] = [
 
     # ── Infrastructure ────────────────────────────────────────────────
     {
+        "id": "door",
+        "name": "Door",
+        "category": "Infrastructure",
+        "icon": "\U0001F6AA",      # 🚪
+        "shape": "rectangle",
+        "size_m": 0.9,
+        "width_m": 1.2,
+        "on_wall": True,
+        "color": "#6d4c41",
+        "fill_color": "#bcaaa4",
+        "fill_opacity": 0.5,
+        "description": "A door out to the yard. Its doorstep is kept clear, and the 3D's From the house stands here.",
+        "maintenance_hours_year": 0,
+    },
+    {
         "id": "fence",
         "name": "Fence / Wall",
         "category": "Infrastructure",
@@ -267,6 +316,46 @@ _INSTALL_COST_CAD: dict[str, list[float]] = {
 for _s in STRUCTURES:
     _s.setdefault("install_cost_cad", _INSTALL_COST_CAD.get(_s["id"], [0.0, 0.0]))
 
+# What Placement › Yard's Size box (Structures' until V3.72) allows for each kind, in metres, as
+# [low, high] (V3.70). Until then it ran 0.5 to 50 m for everything, and a
+# bee hotel set to 50 m was drawn 133 m tall. **Estimates**, by form: a
+# backyard wildlife pond to a large one, one rain barrel to a big cistern, a
+# small stack of branches to a pile wildlife agencies call large. Kept out of
+# the definitions themselves, which are saved into every placed structure.
+_SIZE_RANGE_M: dict[str, tuple[float, float]] = {
+    "pond":             (1.5, 12.0),
+    "swale":            (3.0, 30.0),
+    "rain_garden":      (1.5, 10.0),
+    "rain_barrel":      (0.5, 1.2),
+    "native_bee_log":   (0.5, 2.5),
+    "bee_hotel":        (0.2, 1.2),
+    "brush_pile":       (1.0, 5.0),
+    "snag":             (0.3, 1.5),
+    "rock_xeriscape":   (1.0, 10.0),
+    "native_lawn_patch": (2.0, 30.0),
+    "raised_bed":       (1.0, 8.0),
+    "compost_bin":      (0.8, 3.0),
+    "shed":             (1.5, 6.0),
+    "fence":            (1.0, 50.0),
+    "fire_pit":         (1.0, 4.0),
+    "door":             (0.7, 2.5),
+    "downspout":        (0.2, 0.6),
+    "spigot":           (0.1, 0.5),
+}
+
+
+def size_range(structure_id: str) -> tuple[float, float]:
+    """``(low, high)`` in metres for a structure's Size box (V3.70)."""
+    return _SIZE_RANGE_M.get(structure_id, (0.5, 50.0))
+
+
+def size_words(structure: dict) -> str:
+    """What the Size box measures for a structure: a rectangle's length (its
+    width stays the catalogue's, as the map draws it), else its width across."""
+    return "Length (m):" if structure.get("shape") == "rectangle" \
+        else "Across (m):"
+
+
 # Quick lookup by id
 _BY_ID: dict[str, dict] = {s["id"]: s for s in STRUCTURES}
 
@@ -281,11 +370,6 @@ def get_structure(structure_id: str) -> dict | None:
     placeholder marker rather than crashing.
     """
     return _BY_ID.get(structure_id)
-
-
-def get_structures_by_category(category: str) -> list[dict]:
-    """Return all structures in a given category."""
-    return [s for s in STRUCTURES if s["category"] == category]
 
 
 def get_all_structures() -> list[dict]:
@@ -307,6 +391,12 @@ def get_all_structures() -> list[dict]:
 EXISTING_TREE_ID = "existing_tree"
 EXISTING_BUILDING_ID = "existing_building"
 EXISTING_FEATURE_IDS = frozenset({EXISTING_TREE_ID, EXISTING_BUILDING_ID})
+
+
+#: The shape type a tree's traced outline is stored as: the map's controller
+#: makes it a tree caster (``caster_kind``). The Yard tab's Tree traces one
+#: with Advanced tools on (V3.81; Site › Features' Draw tree canopy before).
+TREE_OUTLINE_SHAPE = "Tree canopy"
 
 
 def existing_feature_def(feature_id: str, *, size_m: float,

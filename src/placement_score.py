@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from src.plant_conditions import condition_tokens
+from src.projection import M_PER_DEG_LAT
 
 _SPACING_M = 6.0  # matches llm_design._SPACING_M
 
@@ -54,8 +55,8 @@ def classify_edge_cells(all_cells: list, spacing_m: float = _SPACING_M) -> set:
         return set()
     ref_lat = sum(c[0] for c in all_cells) / len(all_cells)
     cos_lat = math.cos(ref_lat * math.pi / 180) or 1e-9
-    dlat = spacing_m / 111320.0
-    dlng = spacing_m / (111320.0 * cos_lat)
+    dlat = spacing_m / M_PER_DEG_LAT
+    dlng = spacing_m / (M_PER_DEG_LAT * cos_lat)
 
     min_lat = min(c[0] for c in all_cells)
     min_lng = min(c[1] for c in all_cells)
@@ -338,8 +339,8 @@ LOW_HEIGHT_M = 1.0     # mature height < this → "front of border" plant
 
 def _latlng_dist_m(a: tuple, b: tuple) -> float:
     cos_lat = math.cos(a[0] * math.pi / 180) or 1e-9
-    dx = (b[1] - a[1]) * 111320.0 * cos_lat
-    dy = (b[0] - a[0]) * 111320.0
+    dx = (b[1] - a[1]) * M_PER_DEG_LAT * cos_lat
+    dy = (b[0] - a[0]) * M_PER_DEG_LAT
     return math.hypot(dx, dy)
 
 
@@ -387,7 +388,8 @@ def _rhythm(dist_to_same_m: Optional[float], spacing_m: float) -> float:
 def aesthetic_score(plant: dict, cell: tuple, *,
                     lat_range: Optional[tuple],
                     anchors: list,
-                    spacing_m: float = _SPACING_M) -> float:
+                    spacing_m: float = _SPACING_M,
+                    gradient: bool = True) -> float:
     """Composition fitness (0–1) of anchoring ``plant``'s group at ``cell``.
 
     ``lat_range`` is ``(min_lat, max_lat)`` of the placement pool (for the
@@ -396,6 +398,11 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     tuples — see ``ScoredPositioner.note_anchor``.
 
     Weights: height gradient 40%, bed cohesion 35%, repetition rhythm 25%.
+    ``gradient=False`` (V3.88) leaves the gradient out, cohesion 58% and
+    rhythm 42%: a plan whose beds know where they are seen from grades its
+    heights by that (``src/bed_composition.py``), not by north. Pass the
+    plan's own group ``spacing_m``: at the 6 m default, in a bed both terms
+    only pushed groups apart (the V3.88 plan).
     """
     north_frac = 0.5
     if lat_range and lat_range[1] > lat_range[0]:
@@ -416,6 +423,8 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     c_s = _cohesion(d_bed, spacing_m)
     r_s = _rhythm(d_same, spacing_m)
 
+    if not gradient:
+        return max(0.0, min(1.0, 0.58 * c_s + 0.42 * r_s))
     return max(0.0, min(1.0, 0.40 * h_s + 0.35 * c_s + 0.25 * r_s))
 
 
@@ -578,8 +587,8 @@ def check_companion_spacing(placed_plants: list,
 
     def _dist_m(a, b):
         cos_lat = math.cos(a[0] * math.pi / 180) or 1e-9
-        dx = (b[1] - a[1]) * 111320.0 * cos_lat
-        dy = (b[0] - a[0]) * 111320.0
+        dx = (b[1] - a[1]) * M_PER_DEG_LAT * cos_lat
+        dy = (b[0] - a[0]) * M_PER_DEG_LAT
         return math.hypot(dx, dy)
 
     try:

@@ -30,12 +30,13 @@ import unittest
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
     from PyQt6.QtCore import QObject, pyqtSignal
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QApplication, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                  # pragma: no cover
     _HAVE_QT = False
@@ -204,7 +205,7 @@ class TestPlacementBar(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _bar(self):
         from PyQt6.QtWidgets import QLabel, QVBoxLayout
@@ -295,7 +296,7 @@ class TestPlacementBarFlow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         cls._tmp = tempfile.mkdtemp(prefix="permadesign_bar_")
         _plants_mod._DATA_DIR = cls._tmp
         _plants_mod._DB_PATH = os.path.join(cls._tmp, "t.db")
@@ -470,7 +471,7 @@ class TestScrollColumn(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _column(self, heights, *, wrap=False):
         from PyQt6.QtWidgets import QLabel

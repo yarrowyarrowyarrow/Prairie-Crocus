@@ -124,6 +124,7 @@
         });
       }
       if (typeof turnMenuItems === 'function') items = items.concat(turnMenuItems(pd));
+      if (typeof mulchMenuItems === 'function') items = items.concat(mulchMenuItems(pd));
       // "The nursery is out" (F91, V2.58) — above Remove, being the
       // alternative TO removing. File is AT its ceiling: extract
       // showPlantContextMenu before adding anything else here.
@@ -195,10 +196,10 @@
       var scopes = [];
       // Marquee selection (G1) wins first: dragging a plant that's part of a
       // multi-plant selection moves the whole selected set as a unit.
-      if (_selectedPlantCount() >= 2 &&
+      if ((_selectedPlantCount() >= 2 || selectedItems.length >= 2) &&
           _selectionContains({ kind: 'plant', markerId: pd.markerId })) {
-        scopes.push({ name: 'selection', size: _selectedPlantCount(),
-                      label: 'selection' });
+        scopes.push({ name: 'selection', size: _selectedPlantCount(), label:
+          selectedItems.length > _selectedPlantCount() ? 'everything selected' : 'selection' });
       }
       var gSize = pd.groupId ? _groupSize(pd.groupId) : 0;
       var cSize = pd.communityId ? _communitySize(pd.communityId) : 0;
@@ -373,6 +374,7 @@
             lat: sm._pd.lat, lng: sm._pd.lng,
           });
         }
+        if (st.scopeName === 'selection') selMoveBegin(st.circle.getLatLng(), false);
         // Live wind-shadow: match casters to the members being dragged (V1.68).
         if (typeof windShadowDragStart === 'function') {
           windShadowDragStart(st.originals);
@@ -394,6 +396,7 @@
         var lbl = plantLabels[m._pd.markerId];
         if (lbl) lbl.setLatLng(newLL);
       }
+      if (st.scopeName === 'selection') selMoveTo(st.circle.getLatLng());  // the rest (04b-move.js)
       // Live wind-shadow: stream the moved members' current positions (V1.68).
       if (typeof windShadowApplyDrag === 'function' && st.originals) {
         var cur = {};
@@ -434,8 +437,9 @@
       }
       if (st.scopeName === 'selection') {
         // Marquee selection (G1): may span several placement groups, so persist
-        // via the group-agnostic handler (matches by plant_id + old-coords).
-        if (bridge && bridge.onSelectionMoved) {
+        // via the group-agnostic handler (matches by plant_id + old-coords);
+        // with anything else selected, Python hears the lot (04b-move.js).
+        if (!selMoveEnd(st.originals, moved) && bridge && bridge.onSelectionMoved) {
           bridge.onSelectionMoved(
             JSON.stringify(st.originals), JSON.stringify(moved)
           );

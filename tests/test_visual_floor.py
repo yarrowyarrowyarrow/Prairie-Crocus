@@ -17,6 +17,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -32,7 +33,7 @@ try:
         QApplication, QCheckBox, QComboBox, QLineEdit, QMainWindow,
         QPushButton, QSlider, QSpinBox, QToolBar, QToolButton, QVBoxLayout,
         QWidget,
-    )
+    )  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -100,7 +101,7 @@ class TestEveryControlAt24px(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         from src import target_size
         target_size.install(cls._app)
 
@@ -201,7 +202,7 @@ class TestABoxYouCanSee(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         from src import indicator_style
         indicator_style.install(cls._app)
 
@@ -263,7 +264,7 @@ class TestFieldNotesQuestionsWrap(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
         from src.site_panel import SitePanel
         cls._panel = SitePanel()
 

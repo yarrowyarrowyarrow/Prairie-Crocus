@@ -187,7 +187,7 @@ _PHOTO_DIR = os.path.join(_ROOT, "data", "photos")
 # Reading numbers off a published description is OFF unless somebody turns it
 # on, and it is a module-level switch rather than a UI toggle so that turning it
 # on is a decision made at the command line by a person who has read the site's
-# terms. See src/flora_read.py for why the whole design is shaped this way.
+# terms. See scripts/lib/flora_read.py for why the whole design is shaped this way.
 FLORA_FETCH = False
 
 
@@ -441,7 +441,7 @@ def _scene_for(sci, records):
     so the render on the left is exactly what the app draws, never a preview of
     a preview."""
     from src.scene_contract import build_scene              # noqa: PLC0415
-    from src.sprite_gallery import _boundary, _fc, LAT0, LNG0, WHEN  # noqa: PLC0415
+    from scripts.lib.sprite_gallery import _boundary, _fc, LAT0, LNG0, WHEN  # noqa: PLC0415
     from src.project_store import plant_feature             # noqa: PLC0415
 
     rec = next((r for r in records
@@ -495,7 +495,7 @@ class _Handler(SimpleHTTPRequestHandler):
             url = unquote(self.path[len("/api/flora/"):])
             if urlparse(url).scheme not in ("http", "https"):
                 return self._json({"error": "not a http(s) url"}, 400)
-            from src.flora_read import NotPermitted, read_species  # noqa: PLC0415
+            from scripts.lib.flora_read import NotPermitted, read_species  # noqa: PLC0415
             try:
                 reading = read_species(url)
             except NotPermitted as exc:
@@ -623,7 +623,7 @@ class _Handler(SimpleHTTPRequestHandler):
         lic = self.headers.get("X-License", "cc-by-sa")
 
         import tempfile                                     # noqa: PLC0415
-        from src.photo_import import import_photo           # noqa: PLC0415
+        from scripts.lib.photo_import import import_photo           # noqa: PLC0415
         tmp = tempfile.NamedTemporaryFile(suffix=".img", delete=False)
         tmp.write(blob)
         tmp.close()

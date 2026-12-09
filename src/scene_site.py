@@ -39,6 +39,8 @@ from __future__ import annotations
 import math
 from typing import Optional
 
+from src import yard_kinds
+
 GROUND_PALE = "pale"
 GROUND_MEADOW = "meadow"
 
@@ -47,42 +49,48 @@ GROUND_MEADOW = "meadow"
 #: A drawn area's ``shape_type`` → the kind the viewer has a look for
 #: (``html/scene3d/02c-site.js``: ``SURFACE_LOOK``, held equal by a test).
 #: One vocabulary with ``yard_overview.BED_SHAPES`` / ``NOT_PLANTED``,
-#: ``shape_tool.AREA_PRESETS`` and ``lawn_zones.ZONE_TYPES``: a test fails on a
+#: the Yard palette's kinds and ``lawn_zones.ZONE_TYPES``: a test fails on a
 #: type any of them offers that is not here.
-SURFACE_KINDS = {
-    "Garden Bed": "bed",
-    "Mulch Area": "mulch",
-    "Lawn Area": "lawn",
-    "Lawn — to convert": "lawn",          # it is lawn today
-    "Pathway": "path",
-    "Patio / Deck": "patio",
-    "Water Feature": "water",
-    "Restoration — Year 1": "seeded",     # prepared ground, newly seeded
-    "Restoration — Year 3": "young_meadow",
-    "Established native": "meadow",
-    "Existing remnant": "meadow",
-    "Custom": "custom",
-}
+#: Read from ``src/yard_kinds.py`` since V3.71 (each kind's ``look``): a lawn to
+#: convert is lawn today, a year-1 restoration prepared ground newly seeded.
+def _surface_kinds() -> dict:
+    from src import yard_kinds
+    return yard_kinds.surface_looks()
+
+
+SURFACE_KINDS = _surface_kinds()
 
 #: What a type the table does not know is drawn as: the person's own colour.
 CUSTOM = "custom"
 
-#: Every kind a surface can have. ``lawn`` is also the outline's inside (D3).
-KINDS = tuple(sorted(set(SURFACE_KINDS.values())))
+#: Every kind a surface can have: every kind's look in the table, a kind that
+#: has no shape type of its own (a deck, a rock garden) included since V3.72.
+#: ``lawn`` is also the outline's inside (D3).
+def _all_looks() -> tuple:
+    from src import yard_kinds
+    return tuple(sorted({k.look for k in yard_kinds.KINDS if k.look}
+                        | set(yard_kinds.MATERIAL_LOOKS.values())))
+
+
+KINDS = _all_looks()
 
 # ── lines ───────────────────────────────────────────────────────────────────
 
-#: ``style`` → metres tall. **Estimates by form**: nothing in a design records
-#: how tall a hedge or a fence is (the tool asks its width, spacing and a
-#: species in free text). A rail fence a person can see over; a clipped hedge;
-#: a taller living fence; a windbreak of shrubs.
-LINE_HEIGHT_M = {"fence": 1.2, "hedge": 1.2, "living_fence": 1.6,
-                 "windbreak": 3.0}
+#: ``style`` → metres tall. **Estimates by form**: a rail fence a person can
+#: see over, a wall. A hedge carries its own height since V3.75
+#: (``yard_kinds.line_height``); a fence its kind's.
+LINE_HEIGHT_M = {"fence": 1.2, "hedge": 1.2, "wall": yard_kinds.WALL_HEIGHT_M}
+#: A wall's thickness, and a raised bed's frame's (V3.72): stated estimates,
+#: like the heights above.
+WALL_WIDTH_M = 0.2
+FRAME_WIDTH_M = 0.05
 #: The width a line is drawn when the design holds none.
 LINE_WIDTH_M = 1.5
 #: A fence is boards, not a planting: it is drawn this thick whatever the
 #: width the line carries (which the map tool fills in for every line).
 FENCE_WIDTH_M = 0.1
+#: The lines drawn at their own thickness, whatever width the line carries.
+_SOLID_WIDTH_M = {"fence": FENCE_WIDTH_M, "wall": WALL_WIDTH_M}
 
 # ── the street ──────────────────────────────────────────────────────────────
 
@@ -156,6 +164,8 @@ def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
     if boundary_xy and len(boundary_xy) >= 3 and not is_walk(project):
         out.append({"kind": "lawn", "ring": [list(p) for p in boundary_xy],
                     "base": True})
+    from src import scene_kinds
+    planted = None                       # where the plants stand, once
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties") or {}
         geom = f.get("geometry") or {}
@@ -166,8 +176,18 @@ def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
         ring = _open_ring((geom.get("coordinates") or [[]])[0], proj)
         if len(ring) < 3:
             continue
-        kind = surface_kind(props.get("shape_type"))
+        # By the feature's kind (V3.72): a deck or a rock garden is stored with
+        # an older copy's shape type.
+        from src import yard_kinds
+        kind = yard_kinds.look_of(f)
         row = {"kind": kind, "ring": ring}
+        if props.get("raised_cm"):
+            # A raised bed's soil, at its frame's top (lines() draws the frame).
+            row["lift_m"] = round(float(props["raised_cm"]) / 100.0, 2)
+        # A pond's shore, a rain garden's floor, a rock garden's rocks (V3.73).
+        if planted is None:
+            planted = scene_kinds.plants_xy(project, proj)
+        scene_kinds.dress(row, f, ring, planted)
         if kind == CUSTOM:
             row["color"] = props.get("fill_color") or "#9e9e9e"
         if props.get("label"):
@@ -178,7 +198,9 @@ def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
 
 def lines(project: dict, proj) -> list:
     """Hedges, fences, living fences and windbreaks: ``[{kind, points,
-    width_m, height_m}]``. The height is :data:`LINE_HEIGHT_M`'s estimate."""
+    width_m, height_m}]``. The height is :data:`LINE_HEIGHT_M`'s estimate,
+    or a fence kind's (``scene_kinds.FENCE_HEIGHT_M``, V3.73)."""
+    from src import scene_kinds
     out = []
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties") or {}
@@ -192,14 +214,50 @@ def lines(project: dict, proj) -> list:
             pts.append([round(x, 2), round(y, 2)])
         if len(pts) < 2:
             continue
-        kind = props.get("style") if props.get("style") in LINE_HEIGHT_M \
-            else "hedge"
-        width = FENCE_WIDTH_M if kind == "fence" else float(
-            props.get("width_m") or LINE_WIDTH_M)
-        out.append({"kind": kind, "points": pts,
-                    "width_m": round(width, 2),
-                    "height_m": LINE_HEIGHT_M[kind]})
-    return out
+        from src import yard_kinds
+        k = yard_kinds.kind_of(f)
+        if k is not None and k.look:
+            # A line with a look (a swale) lies on the ground as a strip at
+            # its width (V3.72), in that look until V3.73 draws it.
+            width = float(props.get("width_m") or LINE_WIDTH_M)
+            out.append({"kind": "strip", "look": k.look, "points": pts,
+                        "height_m": 0.0, "width_m": round(width, 2),
+                        # Its floor down the middle (V3.73).
+                        "floor_m": round(width * scene_kinds.SWALE_FLOOR_SHARE,
+                                         2)})
+            continue
+        style = props.get("kind") or props.get("style")
+        kind = style if style in LINE_HEIGHT_M else "hedge"
+        width = _SOLID_WIDTH_M.get(kind) or float(props.get("width_m")
+                                                   or LINE_WIDTH_M)
+        row = {"kind": kind, "points": pts, "width_m": round(width, 2),
+               "height_m": LINE_HEIGHT_M[kind]}
+        if kind == "hedge":
+            # An existing hedge at its own height, in its own green (V3.75).
+            row["height_m"] = round(yard_kinds.line_height(f), 2)
+            row["hedge_kind"] = yard_kinds.hedge_kind(f) or "other"
+        if props.get("fence_kind"):          # rail, board, chain link (V3.72)
+            row["fence_kind"] = props["fence_kind"]
+            row["height_m"] = scene_kinds.fence_height(props["fence_kind"],
+                                                       row["height_m"])
+        out.append(row)
+    # A raised bed's frame, along its outline at its height (V3.72).
+    for f in (project or {}).get("features", []) or []:
+        props = f.get("properties") or {}
+        geom = f.get("geometry") or {}
+        if (props.get("element_type") != "custom_shape"
+                or not props.get("raised_cm")
+                or geom.get("type") != "Polygon"):
+            continue
+        ring = _open_ring((geom.get("coordinates") or [[]])[0], proj)
+        if len(ring) >= 3:
+            out.append({"kind": "frame", "points": ring + [ring[0]],
+                        "width_m": FRAME_WIDTH_M,
+                        "height_m": round(float(props["raised_cm"]) / 100.0,
+                                          2)})
+    # A placed Fence / Wall is drawn as the same fence (V3.70).
+    from src.scene_structures import fence_lines
+    return out + fence_lines(project, proj)
 
 
 # ── the street ──────────────────────────────────────────────────────────────
@@ -345,9 +403,12 @@ def site_fields(project: dict, proj, boundary_xy: Optional[list],
     """The scene's ``ground``, ``surfaces``, ``lines`` and ``street``, and a
     ``roof`` on each of ``buildings`` (in place)."""
     add_roofs(buildings)
+    from src import mulch_rings
     return {
         "ground": ground_kind(project),
         "surfaces": surfaces(project, proj, boundary_xy),
         "lines": lines(project, proj),
         "street": street(project, proj, boundary_xy),
+        # A ring of mulch under a plant that asked for one (V3.76).
+        "mulch_rings": mulch_rings.scene_rings(project, proj),
     }

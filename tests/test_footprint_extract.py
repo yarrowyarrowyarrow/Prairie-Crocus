@@ -32,28 +32,23 @@ class TestExtractorDefault(unittest.TestCase):
         ex = fe.get_extractor()
         self.assertIsInstance(ex, fe.NotImplementedExtractor)
         with self.assertRaises(NotImplementedError):
-            ex.extract_footprints("/tmp/whatever.tif")
+            ex.extract_with_heights("/tmp/whatever.tif")
 
     def test_stub_raises_not_implemented_directly(self):
         ex = fe.NotImplementedExtractor()
-        with self.assertRaises(NotImplementedError):
-            ex.extract_footprints("/tmp/whatever.tif")
         with self.assertRaises(NotImplementedError):
             ex.extract_with_heights("/tmp/whatever.tif")
 
     def test_register_backend(self):
         class _Fake:
-            def extract_footprints(self, p):
-                return [[(0.0, 0.0), (0.0, 1.0), (1.0, 1.0)]]
-
             def extract_with_heights(self, p):
                 return [([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0)], 5.0)]
 
         fe.set_extractor(_Fake())
         try:
             self.assertTrue(fe.extraction_available())
-            rings = fe.get_extractor().extract_footprints("x")
-            self.assertEqual(len(rings), 1)
+            found = fe.get_extractor().extract_with_heights("x")
+            self.assertEqual(len(found), 1)
         finally:
             fe._extractor = None
 

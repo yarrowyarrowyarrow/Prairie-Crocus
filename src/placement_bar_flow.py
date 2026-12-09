@@ -48,6 +48,8 @@ def install(main) -> None:
     main.polyculture_panel.armedChanged.connect(
         lambda info: on_armed(main, "communities", info))
     main.map_widget.bridge.mode_changed.connect(
+        lambda mode, seq: _yard_follows(main, mode, seq))
+    main.map_widget.bridge.mode_changed.connect(
         lambda mode, seq: on_map_mode(main, mode, seq))
 
 
@@ -112,6 +114,18 @@ def on_map_mode(main, mode: str, seq: int) -> None:
             pass
 
 
+def _yard_follows(main, mode: str, seq: int) -> None:
+    """The Yard list hears the map's current mode (V3.78, F294), so choosing
+    there switches what is placed only while the map is still placing what it
+    armed. A report older than Python's latest change is dropped, as above."""
+    try:
+        if int(seq) < int(main.map_widget.mode_seq):
+            return
+        main.yard_palette.map_mode(mode)
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        pass
+
+
 def _placed_ids(main) -> set:
     return {p.get("feature_id") or id(p)
             for p in getattr(main, "_placed_plants", []) or []}
@@ -136,7 +150,15 @@ def on_design_changed(main) -> None:
     landing = landing_check.check(
         new, old, landing_check.boundary_rings(main._project),
         lambda pid: main._plant_info(pid)[0] / 2.0)
-    bar.show_note(landing_check.note(landing))
+    words = landing_check.note(landing)
+    # A juniper and a saskatoon or hawthorn now in one yard (F169, V3.79):
+    # said once the placement brings the pair together, never refused.
+    rust = landing_check.rust_words(new, old)
+    # A plant that would drown in a rain garden's floor, or dry out in one
+    # (F281, V3.86): said, never refused.
+    rain = landing_check.rain_garden_words(
+        new, (main._project or {}).get("features"))
+    bar.show_note(" ".join(w for w in (words, rust, rain) if w))
 
 
 def stand_down(main) -> None:

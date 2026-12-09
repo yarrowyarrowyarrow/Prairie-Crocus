@@ -7,9 +7,8 @@ Unit tests for src/db/polycultures.py covering the crash scenarios:
   3. add_polyculture_member works with a real plant_id
   4. delete_polyculture removes polyculture and its members
   5. duplicate_polyculture copies all members
-  6. remove_polyculture_member removes one row and leaves others
-  7. Readonly DB raises an informative exception (not a silent hang)
-  8. DB is stored in the user-data dir, not next to the source tree
+  6. Readonly DB raises an informative exception (not a silent hang)
+  7. DB is stored in the user-data dir, not next to the source tree
 """
 
 import os
@@ -17,7 +16,6 @@ import pathlib
 import sqlite3
 import stat
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -25,13 +23,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # ---------------------------------------------------------------------------
 # Redirect the DB to a temp directory so tests never touch the real user DB
 # ---------------------------------------------------------------------------
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
 import importlib
 import src.db.plants as _plants_mod
 
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 # Now safe to import polycultures (it calls get_connection which uses the patched paths)
 from src.db import polycultures
@@ -110,25 +107,6 @@ class TestPolycultureCRUD(unittest.TestCase):
         detail = polycultures.get_polyculture_by_id(gid)
         self.assertEqual(len(detail["members"]), 1)
         self.assertEqual(detail["members"][0]["common_name"], "Stinging Nettle")
-
-    # ── remove_polyculture_member ──────────────────────────────────────────────────
-
-    def test_remove_member(self):
-        conn = get_connection()
-        pid1 = _add_dummy_plant(conn, "PlantA")
-        pid2 = _add_dummy_plant(conn, "PlantB")
-        conn.close()
-
-        gid = polycultures.create_polyculture("G3", "", None)
-        polycultures.add_polyculture_member(gid, pid1, "canopy", 0, 0)
-        polycultures.add_polyculture_member(gid, pid2, "understory", 1, 0)
-
-        detail = polycultures.get_polyculture_by_id(gid)
-        member_id = detail["members"][0]["id"]
-        polycultures.remove_polyculture_member(member_id)
-
-        detail2 = polycultures.get_polyculture_by_id(gid)
-        self.assertEqual(len(detail2["members"]), 1)
 
     # ── delete_polyculture ─────────────────────────────────────────────────────────
 
@@ -291,6 +269,14 @@ class TestPatternLanguageColumns(unittest.TestCase):
         self.assertEqual(rec["solution"], data["solution"])
 
 
+def _facets() -> dict:
+    """``{community_id: facets}`` for every top-level community with members,
+    as the library panel reads them (``get_library_index``)."""
+    return {cid: e["facets"]
+            for cid, e in polycultures.get_library_index().items()
+            if e["parent_id"] is None and e["member_count"]}
+
+
 class TestCommunityFacets(unittest.TestCase):
     """V1.88 — Group By lenses: derive habitat/structure/sun/moisture per
     top-level community from member plants."""
@@ -306,7 +292,7 @@ class TestCommunityFacets(unittest.TestCase):
         polycultures.seed_example_polycultures()
 
     def test_facets_cover_top_level_communities(self):
-        facets = polycultures.get_community_facets()
+        facets = _facets()
         tops = polycultures.get_all_polycultures(top_level_only=True)
         # every community with members has a facet entry
         with_members = [g for g in tops
@@ -315,7 +301,7 @@ class TestCommunityFacets(unittest.TestCase):
             self.assertIn(g["id"], facets, g["name"])
 
     def test_each_facet_has_all_lenses(self):
-        for cid, f in polycultures.get_community_facets().items():
+        for cid, f in _facets().items():
             for lens in ("structure", "sun", "moisture"):
                 self.assertIn(lens, f)
                 self.assertTrue(str(f[lens]).strip())
@@ -330,11 +316,11 @@ class TestCommunityFacets(unittest.TestCase):
         # A tree-anchored community groups under "Canopy".
         apple = polycultures.get_polyculture_by_name("Chokecherry Community")
         self.assertEqual(
-            polycultures.get_community_facets()[apple["id"]]["structure"],
+            _facets()[apple["id"]]["structure"],
             "Canopy")
 
     def test_function_labels_for_known_communities(self):
-        facets = polycultures.get_community_facets()
+        facets = _facets()
 
         def fns(name):
             pc = polycultures.get_polyculture_by_name(name)
@@ -378,7 +364,7 @@ class TestCommunityFacets(unittest.TestCase):
         polycultures.add_polyculture_member(pid, p1, "herbaceous", 0, 0)
         polycultures.add_polyculture_member(pid, p2, "herbaceous", 1, 0)
 
-        habitat = polycultures.get_community_facets()[pid]["habitat"]
+        habitat = _facets()[pid]["habitat"]
         for label in ("Aspen Parkland", "Moist Mixed Grassland", "Riparian"):
             self.assertIn(label, habitat,
                           f"{label} missing — the facet still collapses to one")
@@ -442,7 +428,7 @@ class TestCommunityFacets(unittest.TestCase):
         polycultures.add_polyculture_member(pid, p1, "herbaceous", 0, 0)
         polycultures.add_polyculture_member(pid, p2, "herbaceous", 1, 0)
         self.assertEqual(
-            polycultures.get_community_facets()[pid]["function"], ["Generalist"])
+            _facets()[pid]["function"], ["Generalist"])
 
 
 class TestCommunityCoverage(unittest.TestCase):

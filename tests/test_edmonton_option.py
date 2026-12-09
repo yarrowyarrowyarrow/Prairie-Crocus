@@ -8,7 +8,8 @@ not showing up". V2.85 is the warning about the second half: the province rule
 reached the plant pool and Bur Oak still arrived by community, then a
 Saskatchewan yard's April bloom by the critic's repair. So each door is tried
 here: the search, the community library and its page, the generator's pool,
-its communities, its repairs, and the AI path's name resolver.
+its communities and its repairs. (The AI path's name resolver went with it in
+V3.92.)
 """
 
 import contextlib
@@ -183,18 +184,6 @@ class TestTheGenerator(unittest.TestCase):
                 self.assertIn(m["scientific_name"], _local(), c["name"])
         self.assertNotIn("Bur Oak Community", {c["name"] for c in kept})
 
-    def test_a_model_naming_a_non_local_plant_does_not_get_it(self):
-        """The resolver retries a named plant with no filters so a model's
-        choice is never silently dropped; it must still keep the user's."""
-        got = llm._resolve_plants([{"common_name": "Bur Oak"}],
-                                  _api.query_plants,
-                                  {"native_near": "edmonton"})
-        self.assertEqual(got, [])
-        got = llm._resolve_plants([{"common_name": "Saskatoon Berry"}],
-                                  _api.query_plants,
-                                  {"native_near": "edmonton"})
-        self.assertEqual(len(got), 1)
-
     def test_an_offline_design_for_an_edmonton_yard_is_all_local(self):
         """Pool, communities, repairs and top-ups together."""
         from src.db.plants import get_plant
@@ -210,18 +199,6 @@ class TestTheGenerator(unittest.TestCase):
         strays = sorted({r.get("common_name") for r in rows
                          if r.get("scientific_name") not in _local()})
         self.assertEqual(strays, [])
-
-    def test_the_palette_the_model_sees_is_the_list(self):
-        lat, lng = EDMONTON
-        text = llm._plant_palette(
-            _api.query_plants,
-            llm._with_local(llm._site_filters(
-                {"latitude": lat, "longitude": lng}), ["edmonton_native"]),
-            site=EDMONTON, area_m2=216.0)
-        self.assertTrue(text)
-        for gone in ("Yellow Columbine", "Glacier Lily", "Bur Oak"):
-            self.assertNotIn(gone, text)
-
 
 class TestTheWebsite(unittest.TestCase):
     """The same list on grownativeplants.ca: a filter, a page, a row on every

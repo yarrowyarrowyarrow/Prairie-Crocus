@@ -1,5 +1,6 @@
 """
-features_scan_flow.py — Site › Features › Scan this area (F207, V3.10).
+features_scan_flow.py — Scan this area (F207, V3.10): Placement › Yard ›
+Already here since V3.81 (F278), Site › Features before.
 
 Design principle P8 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -18,21 +19,27 @@ and tree found, ticked, so what is not really there (a felled tree, a
 demolished garage, a shrub read as a tree) comes out in one go. A row frames
 its find on the map.
 
-Not yet: buildings read off the satellite pixels, open building footprints, or
-the satellite lined up by itself (the V3.09 plan's T6–T8).
+**Since V3.95 (F306) every source is read at once** (``scan_sources``):
+buildings and streets off the map tiles first, and, where the region pack has
+a city's LiDAR, buildings' heights and trees' crowns measured from it, named
+from the city's tree inventory. The owner's scan had taken over a minute and
+read every building as 5 m. The canopy-height map's trees are asked for only
+where no LiDAR measured them. A rescan measures buildings an earlier one left
+at a placeholder height and replaces the trees it guessed (not one the person
+named); the status line says how many.
+
+**Since V3.96 (F307) the review says which row is which** on the map, and a
+find's size is said in it (``scan_review``, ``scan_review_map``).
 """
 
 from __future__ import annotations
 
 from contextlib import nullcontext
+from typing import Optional
 
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (
-    QDialog, QDialogButtonBox, QLabel, QListWidget, QListWidgetItem,
-    QVBoxLayout,
-)
+from PyQt6.QtCore import QObject, pyqtSignal
 
-from src import sun_shade
+from src import existing_trees, sun_shade
 
 #: What a scan adds, and so what the review lists.
 FOUND_TYPES = ("existing_tree", "existing_building", "canopy_footprint")
@@ -44,33 +51,39 @@ describe = sun_shade.describe_feature
 centre = sun_shade.feature_centre
 
 
-def summary(found: list, osm: dict, trees: dict) -> str:
-    """The status line: what the scan found, or, when it added nothing, what
-    each source said (offline, nothing nearby, all already marked).
+def summary(found: list, osm: dict, trees: dict, gathered: dict = None,
+            *, updated: int = 0, replaced: int = 0) -> str:
+    """The status line: what the scan found and where it came from, or, when
+    it added nothing, what each source said (offline, nothing nearby, all
+    already marked).
 
     A building fetch that failed is said even when trees came (V3.37): until
     then the line read "found 0 buildings and 4 trees", which is a yard with
     no buildings, the "Found 0" lie V2.13 took out of the import."""
+    from src.scan_sources import words
     osm = osm or {}
+    said = words(gathered, updated=updated,
+                 replaced=replaced) if gathered else ""
     if not found:
-        said = [m for m in (osm.get("message"),
-                            (trees or {}).get("message")) if m]
-        return "The scan added nothing new. " + " ".join(said)
+        bits = [m for m in (osm.get("message"), (trees or {}).get("message"),
+                            said) if m]
+        return "The scan added nothing new. " + " ".join(bits)
     n_trees = sum(1 for f in found
                   if (f.get("properties") or {}).get("element_type")
                   == "existing_tree")
     n_bldg = len(found) - n_trees
     if "failed" in osm:
         from src.osm_features import failure_words
-        return (f"The scan found {n_trees} tree{'s' if n_trees != 1 else ''}. "
-                + failure_words(osm["failed"], lost="no buildings came")
-                + " Untick in the list any tree that is not there.")
-    line = (f"The scan found {n_bldg} building{'s' if n_bldg != 1 else ''} "
-            f"and {n_trees} tree{'s' if n_trees != 1 else ''}: untick in the "
-            f"list any that are not there.")
-    if osm.get("from_tiles"):
-        from src.osm_features import TILES_NOTE
-        line += " " + TILES_NOTE
+        own = (f"{n_bldg} building{'s' if n_bldg != 1 else ''} the LiDAR saw "
+               "and " if n_bldg else "")
+        return (f"The scan found {own}{n_trees} tree"
+                f"{'s' if n_trees != 1 else ''}. "
+                + failure_words(osm["failed"], lost="no mapped buildings came")
+                + (" " + said if said else ""))
+    line = (f"Found {n_bldg} building{'s' if n_bldg != 1 else ''} "
+            f"and {n_trees} tree{'s' if n_trees != 1 else ''}.")
+    if said:
+        line += " " + said
     return line
 
 
@@ -83,11 +96,12 @@ def found_since(project: dict, before: set) -> list:
 
 
 def scan_area(main) -> None:
-    """Buildings and trees for the boundary (or 60 m round the pin), both at
-    once, off the UI thread; added together; then reviewed."""
-    from PyQt6.QtCore import QThread
-    from src.osm_features import OSMWorker, bbox_with_area_note
-    from src import tree_detect_flow
+    """Buildings and trees for the boundary (or 60 m round the pin), every
+    source at once off the UI thread (``scan_sources``, V3.95); the
+    canopy-height map's trees only where no city LiDAR measured them; added
+    together; then reviewed."""
+    from src.osm_features import bbox_with_area_note
+    from src import city_lidar, scan_sources
 
     # One scan at a time (V3.37): a second press used to start a second scan,
     # two more queries at a server that limits each address.
@@ -102,92 +116,188 @@ def scan_area(main) -> None:
     if bbox is None:
         main.site_panel.set_osm_status("Find your yard or outline it first.")
         return
-    main.site_panel.set_osm_status(
-        "Scanning: buildings from OpenStreetMap, trees from the canopy-height "
-        "map… (~10–30 s)")
     try:
         min_h = float(main.site_panel.tree_min_height())
     except Exception:                                      # noqa: BLE001
         min_h = None
-    results: dict = {}
-    jobs = {
-        "buildings": OSMWorker(bbox),
-        "trees": tree_detect_flow._TreeDetectWorker(
-            bbox, tree_detect_flow._building_anchors(main._project), min_h),
-    }
-    # "Still asking…" while the building fetch moves between servers (V3.37).
-    jobs["buildings"].progress.connect(main.site_panel.set_osm_status)
-    threads = []
-    main._scan_jobs = (jobs, threads)            # kept alive while they run
+    survey = city_lidar.survey_for((bbox["south"] + bbox["north"]) / 2,
+                                   (bbox["west"] + bbox["east"]) / 2)
+    main.site_panel.set_osm_status(
+        f"Scanning: buildings off the map, heights and trees from "
+        f"{survey.name}… (a few seconds)" if survey is not None else
+        "Scanning: buildings off the map, trees from the canopy-height "
+        "map… (~10–30 s)")
+    outline_feats, outlines = scan_sources.unmeasured_outlines(
+        main._project, bbox)
+    worker = _ScanWorker(dict(
+        bbox=bbox, outlines=outlines, catalogue=existing_trees.catalogue_trees(),
+        min_height_m=min_h, cache_dir=city_lidar.cache_dir(), survey=survey))
+    where = dict(boundary=boundary, margin=margin, area_note=area_note,
+                 bbox=bbox, outline_feats=outline_feats)
+    main._scan_jobs = ([worker], [])             # kept alive while it runs
+    waiting = Waiting(lidar=survey is not None)
+
+    def _start_trees():
+        # The canopy-height map's trees: where no LiDAR is, from the start;
+        # where the LiDAR could not be read, once that is known.
+        from src import tree_detect_flow
+        trees = tree_detect_flow._TreeDetectWorker(
+            bbox, tree_detect_flow._building_anchors(main._project), min_h)
+        main._scan_jobs[0].append(trees)
+        _run(main, trees, trees.done, lambda p: _arrived("trees", p))
 
     def _arrived(name, payload):
-        results[name] = payload
-        if len(results) == len(jobs):
+        step = waiting.arrive(name, payload)
+        if step == Waiting.TREES:
+            _start_trees()
+        elif step == Waiting.APPLY:
             main._scan_jobs = None
-            _apply(main, results, boundary=boundary, margin=margin,
-                   area_note=area_note, bbox=bbox)
+            _apply(main, waiting.results, **where)
 
-    for name, worker in jobs.items():
-        thread = QThread(main)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        signal = worker.ready if name == "buildings" else worker.done
-        signal.connect(lambda payload, n=name: _arrived(n, payload))
-        signal.connect(thread.quit)
-        thread.finished.connect(thread.deleteLater)
-        threads.append(thread)
-        thread.start()
+    _run(main, worker, worker.done, lambda g: _arrived("gathered", g))
+    if waiting.trees_now:
+        _start_trees()
 
 
-def _apply(main, results: dict, *, boundary, margin, area_note, bbox) -> None:
-    """Both answered: add buildings and trees as one undo step, then review."""
-    from src import building_flow, tree_detect_flow
-    from src.osm_features import import_osm_result
+class Waiting:
+    """What a scan still waits for (Qt-free, so it is tested). Where no
+    city LiDAR is, the canopy-height map is asked at the same time as the
+    rest; where there is one, only if it measured nothing."""
+
+    TREES, APPLY = "start the canopy-height map", "apply"
+
+    def __init__(self, *, lidar: bool):
+        self.results: dict = {}
+        self.trees_now = not lidar
+        self._want = {"gathered"} | ({"trees"} if self.trees_now else set())
+
+    def arrive(self, name: str, payload) -> Optional[str]:
+        self.results[name] = payload
+        if (name == "gathered" and "trees" not in self._want
+                and not (payload or {}).get("measured")):
+            self._want.add("trees")
+            return self.TREES
+        return self.APPLY if self._want <= set(self.results) else None
+
+
+def _run(main, worker, signal, then) -> None:
+    """Run a worker on a thread of its own and hand its answer to ``then``
+    on the UI thread."""
+    from PyQt6.QtCore import QThread
+    thread = QThread(main)
+    worker.moveToThread(thread)
+    thread.started.connect(worker.run)
+    signal.connect(then)
+    signal.connect(thread.quit)
+    thread.finished.connect(thread.deleteLater)
+    main._scan_jobs[1].append(thread)
+    thread.start()
+
+
+class _ScanWorker(QObject):
+    """``scan_sources.gather`` off the UI thread."""
+
+    done = pyqtSignal(object)
+
+    def __init__(self, kwargs: dict):
+        super().__init__()
+        self._kw = kwargs
+
+    def run(self):
+        from src import scan_sources
+        kw = dict(self._kw)
+        bbox = kw.pop("bbox")
+        try:
+            got = scan_sources.gather(bbox, **kw)
+        except Exception:                                  # noqa: BLE001
+            from src.log import get_logger
+            get_logger(__name__).exception("scan failed")
+            got = {"map": {"failed": []}, "measured": False, "trees": [],
+                   "buildings": [], "survey": None, "lidar_why": None}
+        self.done.emit(got)
+
+
+def _apply(main, results: dict, *, boundary, margin, area_note, bbox,
+           outline_feats=()) -> None:
+    """Everything answered: add buildings and trees as one undo step, then
+    review."""
+    from src import scan_sources, tree_detect_flow
+    gathered = results.get("gathered") or {}
     before = {id(f) for f in main._project.get("features", [])}
     persistence = getattr(main, "_persistence", None)
     cm = (persistence.checkpoint("scan this area") if persistence is not None
           else nullcontext())
     with cm:
-        # The offline pack first, when it covers the area, as the building
-        # import does; else what OpenStreetMap sent.
-        if building_flow.import_buildings_offline(main, bbox, boundary=boundary,
-                                                  margin_m=margin):
-            osm = {"message": "Buildings from the offline pack."}
-        else:
-            osm = import_osm_result(results.get("buildings"), main._project,
-                                    boundary=boundary, margin_m=margin,
-                                    area_note=area_note)
-        trees = tree_detect_flow.import_tree_result(
-            main, results.get("trees"), boundary=boundary, margin=margin,
-            area_note=area_note)
+        put = scan_sources.apply_to_project(
+            main._project, gathered, bbox=bbox, boundary=boundary,
+            margin_m=margin, area_note=area_note, outline_feats=outline_feats)
+        osm = put["osm"]
+        trees = None
+        if "trees" in results:
+            trees = tree_detect_flow.import_tree_result(
+                main, results.get("trees"), boundary=boundary, margin=margin,
+                area_note=area_note)
     found = found_since(main._project, before)
-    if found:
+    if found or put["updated"] or put["replaced"] or put["moved"]:
         main._mark_modified()
         main._map_events._reload_existing_features()
         # A shade map on screen takes in what was found (V3.37).
         main._map_events._refresh_shade_if_active()
-    main.site_panel.set_osm_status(summary(found, osm, trees))
+    main.site_panel.set_osm_status(summary(
+        found, osm, trees, gathered, updated=put["updated"],
+        replaced=put["replaced"]))
     if found:
         from PyQt6.QtWidgets import QWidget
-        review = ScanReview(found, main if isinstance(main, QWidget)
-                            else None)
+        from src.scan_review import ScanReview
+        widget = getattr(main, "map_widget", None)
+        review = ScanReview(
+            found, main if isinstance(main, QWidget) else None,
+            run_js=getattr(widget, "run_js", None),
+            clicks=getattr(getattr(widget, "bridge", None), "map_clicked",
+                           None))
         review.frame_requested.connect(
             lambda lat, lng: main.map_widget.fit_bounds(
                 lat - 0.0004, lng - 0.0006, lat + 0.0004, lng + 0.0006))
-        review.accepted.connect(lambda: remove(main, review.unticked()))
+        review.accepted.connect(lambda: finish(main, review, keep_ticked=True))
+        review.rejected.connect(lambda: finish(main, review, keep_ticked=False))
         main._scan_review = review
         review.show()
 
 
-def remove(main, features: list) -> int:
-    """Take the unticked finds out of the design, as one undo step."""
-    if not features:
-        return 0
+def finish(main, review, *, keep_ticked: bool) -> None:
+    """The review closed: what the person said about each tree (V3.81, F276)
+    and building (V3.96) and, with *Keep the ticked*, the unticked taken out,
+    as one undo step."""
+    review.leave_map()
+    answers, heights = review.answers(), review.heights()
+    drop = review.unticked() if keep_ticked else []
+    if not answers and not heights and not drop:
+        return
+    remove(main, drop, answers=answers, heights=heights)
+
+
+def remove(main, features: list, *, answers: list = (),
+           heights: list = ()) -> int:
+    """Take the unticked finds out of the design and write the answers given
+    about the trees (``(feature, choice, height, crown)``) and buildings
+    (``(feature, height)``) kept, as one undo step."""
     drop = {id(f) for f in features}
+    kept = [a for a in answers if id(a[0]) not in drop]
+    tall = [(f, h) for f, h in heights if id(f) not in drop]
+    if not drop and not kept and not tall:
+        return 0
     persistence = getattr(main, "_persistence", None)
-    cm = (persistence.checkpoint("remove scanned features")
-          if persistence is not None else nullcontext())
+    label = ("remove scanned features" if drop
+             else "tree details" if kept else "building heights")
+    cm = (persistence.checkpoint(label) if persistence is not None
+          else nullcontext())
     with cm:
+        for feature, choice, height, crown in kept:
+            existing_trees.apply_choice(feature.setdefault("properties", {}),
+                                        choice, height_m=height, crown_m=crown)
+        for feature, height in tall:
+            props = feature.setdefault("properties", {})
+            props["height_m"], props["height_measured"] = height, False
         main._project["features"] = [f for f in main._project["features"]
                                      if id(f) not in drop]
     main._mark_modified()
@@ -195,58 +305,7 @@ def remove(main, features: list) -> int:
         persistence.render_project_to_map()
     main._sync_planning_panel()
     main._map_events._refresh_shade_if_active()
-    main.site_panel.set_osm_status(
-        f"Took out the {len(drop)} you unticked.")
+    if drop:
+        main.site_panel.set_osm_status(
+            f"Took out the {len(drop)} you unticked.")
     return len(drop)
-
-
-
-class ScanReview(QDialog):
-    """Every find, ticked; *Keep the ticked* removes the rest. Not modal, so
-    the map can be panned and the satellite switched on while reviewing."""
-
-    frame_requested = pyqtSignal(float, float)
-
-    def __init__(self, found: list, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("What the scan found")
-        self.setModal(False)
-        self._found = list(found)
-        lay = QVBoxLayout(self)
-        intro = QLabel(
-            "Untick what is not really there (a felled tree, a shrub read as a "
-            "tree, a building since taken down). Click a row to see it on the "
-            "map; switch on 🛰 Satellite to check it against the photo.")
-        intro.setWordWrap(True)
-        lay.addWidget(intro)
-        self.list = QListWidget()
-        self.list.setAccessibleName("Buildings and trees the scan found")
-        for i, f in enumerate(self._found):
-            item = QListWidgetItem(describe(f))
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked)
-            item.setData(Qt.ItemDataRole.UserRole, i)
-            self.list.addItem(item)
-        self.list.currentItemChanged.connect(self._frame)
-        lay.addWidget(self.list, 1)
-        buttons = QDialogButtonBox()
-        keep = buttons.addButton("Keep the ticked",
-                                 QDialogButtonBox.ButtonRole.AcceptRole)
-        keep.setDefault(True)
-        buttons.addButton("Keep all", QDialogButtonBox.ButtonRole.RejectRole)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        lay.addWidget(buttons)
-        self.resize(420, 420)
-
-    def unticked(self) -> list:
-        return [self._found[self.list.item(i).data(Qt.ItemDataRole.UserRole)]
-                for i in range(self.list.count())
-                if self.list.item(i).checkState() != Qt.CheckState.Checked]
-
-    def _frame(self, item, _previous=None):
-        if item is None:
-            return
-        where = centre(self._found[item.data(Qt.ItemDataRole.UserRole)])
-        if where is not None:
-            self.frame_requested.emit(*where)

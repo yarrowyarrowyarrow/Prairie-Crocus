@@ -3,7 +3,7 @@
 *Start here. Written in V3.17 (13 October 2026) as the second pass of a review,
 before any code changes. Nothing in this folder changes the app; it is the plan
 for the work, to be carried out by the owner and a friend, increment by
-increment. The first pass is [`../SALE_READINESS_REVIEW.md`](../SALE_READINESS_REVIEW.md)
+increment. The first pass is [`../SALE_READINESS_REVIEW.md`](../archive/SALE_READINESS_REVIEW.md)
 (findings R1–R40).*
 
 ## What the owner asked for

@@ -10,15 +10,13 @@ did the Report card's "What your spend creates".
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP = tempfile.mkdtemp(prefix="sp_habitat_tidy_")
+from tests._support import temp_db  # noqa: E402
+_TMP = temp_db("habitat_tidy.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "habitat_tidy.db")
 
 from src import reference_fidelity  # noqa: E402
 

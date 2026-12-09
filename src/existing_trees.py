@@ -1,0 +1,207 @@
+"""
+existing_trees.py — what a tree already in the yard is, as the person says it
+(V3.81, F276).
+
+Design principle P9 — see docs/DESIGN_PHILOSOPHY.md.
+
+A tree the scan finds, or one marked by hand, carries a height, a crown and,
+when the satellite photo's colour was clear, whether it is a conifer. The
+V3.69 tester found the trees wrong three ways: missed, heights off, conifer and
+broadleaf mixed up, and all of them drawn in 3D as the generic pre-V3.50 tree,
+every unknown one as a spruce. The scan now reads the canopy-height map in
+installed copies (``canopy_tiff``); this module is the other half, the person's
+word:
+
+* **What it is**, one list: *Not sure*, *A conifer*, *A broadleaf tree*, or one
+  of the catalogue's trees by name. A named tree sets conifer or broadleaf from
+  the catalogue, so the shade (a conifer shades all year), the map's colour and
+  the 3D follow from one answer. Stored as ``tree_foliage`` (as since V2.13)
+  and ``tree_species``, the scientific name (ids change with a reseed).
+* **Its height**, which the canopy-height map measures to about 3 m.
+
+How it is drawn in 3D (``scene_contract``'s ``_existing_tree``): a named tree with its species' own
+crown (``tree_habit``, V3.50) at the measured height and width; a conifer or a
+broadleaf tree with a **stand-in's** crown, White Spruce or Trembling Aspen,
+and its card says so; a tree nobody has said as **neither**, a plain rounded
+crown in a neutral colour that keeps its leaves all year, which is what the
+shade model assumes of it (year-round shade), and its card says to tell the app
+what it is. Until V3.81 an unknown tree was drawn as a spruce.
+
+An existing tree is not a plant of the design: no ``plant_id``, so it is not
+counted in the score, the food pages or the buy list.
+
+Qt-free.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+#: The list's first three answers; the rest are catalogue trees by name.
+NOT_SURE = ""
+CONIFER = "conifer"
+BROADLEAF = "broadleaf"
+GENERAL = ((NOT_SURE, "Not sure"), (CONIFER, "A conifer"),
+           (BROADLEAF, "A broadleaf tree"))
+_FOLIAGE_OF = {CONIFER: "evergreen", BROADLEAF: "deciduous", NOT_SURE: ""}
+
+#: The crown a conifer or a broadleaf tree is drawn with when nobody has said
+#: which tree it is: the region's commonest of each, both read (V3.50).
+STAND_INS = {"evergreen": "Picea glauca", "deciduous": "Populus tremuloides"}
+
+#: An unknown tree's crown colour: neither a conifer's blue-green nor a
+#: broadleaf's yellow-green.
+UNKNOWN_COLOUR = "#6b7d6a"
+#: A conifer's or broadleaf's crown when no catalogue row could draw it (the
+#: muted green existing trees had before V3.81).
+KNOWN_COLOUR = "#4e6e52"
+
+#: What the map's label calls a tree with no name.
+PLAIN_LABEL = "Tree"
+
+
+def catalogue_trees() -> list:
+    """The catalogue's trees as ``(scientific_name, common_name, foliage)``,
+    by common name. Empty when the database cannot be read."""
+    try:
+        from src.db.plants import get_connection
+        conn = get_connection()
+        try:
+            rows = conn.execute(
+                "SELECT scientific_name, common_name, deciduous_evergreen "
+                "FROM plants WHERE lower(plant_type) = 'tree' "
+                "ORDER BY common_name").fetchall()
+        finally:
+            conn.close()
+    except Exception:                                      # noqa: BLE001
+        return []
+    return [(r[0], r[1], (r[2] or "").lower()) for r in rows if r[0]]
+
+
+def choices(trees: Optional[list] = None) -> list:
+    """The *What it is* list: ``(value, words)``, the three general answers
+    first, then each catalogue tree (its value is its scientific name)."""
+    trees = catalogue_trees() if trees is None else trees
+    return list(GENERAL) + [(sci, common) for sci, common, _f in trees]
+
+
+def choice_of(props: dict) -> str:
+    """The list's value for a tree as stored."""
+    if props.get("tree_species"):
+        return props["tree_species"]
+    fol = (props.get("tree_foliage") or "").lower()
+    return {"evergreen": CONIFER, "deciduous": BROADLEAF}.get(fol, NOT_SURE)
+
+
+def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
+                 crown_m: Optional[float] = None,
+                 trees: Optional[list] = None) -> bool:
+    """Write the person's answer onto a tree's properties, in place. A named
+    tree sets its foliage from the catalogue and the label to its name; a
+    general answer clears the name, and an answer that changes the class
+    forgets whose map it came from. ``crown_m`` is the crown across (V3.96).
+    Returns whether anything changed."""
+    before = dict(props)
+    if choice in _FOLIAGE_OF:
+        props.pop("tree_species", None)
+        fol = _FOLIAGE_OF[choice]
+        if fol:
+            props["tree_foliage"] = fol
+        else:
+            props.pop("tree_foliage", None)
+        if before.get("tree_species"):
+            props["label"] = PLAIN_LABEL
+    else:
+        trees = catalogue_trees() if trees is None else trees
+        found = next((t for t in trees if t[0] == choice), None)
+        if found is None:
+            return False
+        props["tree_species"] = found[0]
+        props["label"] = found[1]
+        if found[2] in ("evergreen", "deciduous"):
+            props["tree_foliage"] = found[2]
+    if height_m is not None and height_m > 0:
+        props["height_m"] = round(float(height_m), 1)
+    if crown_m is not None and crown_m > 0:
+        props["canopy_radius_m"] = round(float(crown_m) / 2.0, 2)
+        if props.get("size_m"):
+            props["size_m"] = round(float(crown_m), 1)   # the map's mark
+    if (props.get("tree_foliage") != before.get("tree_foliage")
+            or props.get("tree_species")):
+        props.pop("foliage_from", None)   # the class is the person's now
+    return props != before
+
+
+def scan_words(props: dict) -> str:
+    """Where a scanned tree's answer came from (V3.95), for its form: the
+    city's record of it, whether its size was measured or estimated, and
+    whose its conifer-or-broadleaf class is. Empty for a tree drawn by hand."""
+    bits = []
+    if props.get("tree_record"):
+        bits.append(f"{props['tree_record']}.")
+    source = props.get("source")
+    if source in ("lidar", "city+lidar"):
+        bits.append("The scan measured its height and crown from the air, "
+                    "by laser (LiDAR).")
+    elif source == "city":
+        bits.append("Its height and crown are estimated from its trunk, not "
+                    "measured: correct them if you know better.")
+    if props.get("foliage_from"):
+        bits.append(f"Conifer or broadleaf is from {props['foliage_from']}.")
+    return " ".join(bits)
+
+
+def foliage_words(props: dict) -> str:
+    fol = (props.get("tree_foliage") or "").lower()
+    return {"evergreen": "conifer", "deciduous": "broadleaf"}.get(
+        fol, "kind not known")
+
+
+def describe(props: dict) -> str:
+    """One line for a list: what it is and how tall."""
+    h = props.get("height_m")
+    height = f", {float(h):.0f} m" if h else ""
+    if props.get("tree_species"):
+        return f"🌳 {props.get('label') or PLAIN_LABEL}{height}"
+    icon = "🌲" if (props.get("tree_foliage") or "") == "evergreen" else "🌳"
+    return f"{icon} Tree ({foliage_words(props)}){height}"
+
+
+def drawn_as(props: dict) -> tuple:
+    """``(scientific_name or None, how)``: the species whose crown draws this
+    tree, and ``"named"``, ``"stand_in"`` or ``"unknown"``."""
+    if props.get("tree_species"):
+        return props["tree_species"], "named"
+    fol = (props.get("tree_foliage") or "").lower()
+    if fol in STAND_INS:
+        return STAND_INS[fol], "stand_in"
+    return None, "unknown"
+
+
+def drawn_words(props: dict) -> str:
+    """How the tree is drawn in 3D, in a sentence (the form says it)."""
+    _sci, how = drawn_as(props)
+    if how == "named":
+        return "In 3D it is drawn as its kind, at the height given here."
+    if how == "stand_in":
+        kind = ("a White Spruce's" if props.get("tree_foliage") == "evergreen"
+                else "a Trembling Aspen's")
+        return (f"In 3D it is drawn with {kind} crown at this height: choose "
+                "its kind to draw it as itself.")
+    return ("Not known whether it is a conifer, so its shade is counted all "
+            "year and in 3D it is drawn as a plain crown.")
+
+
+def plant_by_name(scientific_name: str) -> Optional[dict]:
+    """The catalogue row for a scientific name, or ``None``."""
+    try:
+        from src.db.plants import get_connection, get_plant
+        conn = get_connection()
+        try:
+            row = conn.execute("SELECT id FROM plants WHERE scientific_name = ?",
+                               (scientific_name,)).fetchone()
+        finally:
+            conn.close()
+        return get_plant(row[0]) if row else None
+    except Exception:                                      # noqa: BLE001
+        return None

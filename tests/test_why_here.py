@@ -15,22 +15,20 @@ a community, what the design review added, a pond plant) names the rule
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_why_here_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 from src.placement_score import (CellEnv, NO_SITE_DATA_WHY,  # noqa: E402
                                  explain_cell_for_plant)
 
 try:
-    from PyQt6.QtWidgets import QApplication, QLabel
+    from PyQt6.QtWidgets import QApplication, QLabel  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -105,8 +103,9 @@ class TestTheWords(unittest.TestCase):
 
 
 class TestEveryRuleNamesItself(unittest.TestCase):
-    """A generated design end to end, with a fake model: the plants the
-    generator scored, and the ones it placed by a rule."""
+    """A planned design end to end: the plants the planner scored, and the
+    ones it placed by a rule. (Until V3.92 this drove the language-model
+    planner with a fake model; it now plans as the app does.)"""
 
     @classmethod
     def setUpClass(cls):
@@ -114,22 +113,14 @@ class TestEveryRuleNamesItself(unittest.TestCase):
         _plants.init_db()
         api._DB_READY = True
 
-    def _generate(self, spec, **kw):
+    def _generate(self, **kw):
         import src.llm_design as llm
-
-        class _Client:
-            endpoint, model = "fake://", "fake"
-
-            def generate_spec(self, prompt, context, extra_hints=None):
-                return spec
-
         lat0, lng0, d = 53.5461, -113.4938, 0.0006
         ring = [[lat0, lng0], [lat0, lng0 + 2 * d], [lat0 + d, lng0 + 2 * d],
                 [lat0 + d, lng0], [lat0, lng0]]
-        return llm.generate_design(
-            "habitat", site_config={"latitude": lat0, "longitude": lng0},
-            boundary=ring, client=_Client(), revise=False, density="sparse",
-            **kw)
+        return llm.generate_design_offline(
+            site_config={"latitude": lat0, "longitude": lng0},
+            boundary=ring, density="sparse", **kw)
 
     def _plants(self, project):
         return [f["properties"] for f in project.as_dict()["features"]
@@ -137,30 +128,24 @@ class TestEveryRuleNamesItself(unittest.TestCase):
 
     def test_vines_stands_and_communities_say_how_they_were_placed(self):
         from src import why_here
-        project = self._generate({
-            "plants": [{"query": "trembling aspen", "quantity": 1},
-                       {"query": "clematis", "quantity": 1}],
-            "plant_mixes": [{"plants": [{"query": "blue grama"},
-                                        {"query": "prairie crocus"}],
-                             "quantity": 6}],
-            "communities": [{"query": "Backyard Meadow Patch"}]})
-        plants = self._plants(project)
-        vines = [p for p in plants if "Clematis" in p.get("common_name", "")]
-        stand = [p for p in plants
-                 if p.get("common_name") in ("Blue Grama Grass", "Prairie Crocus")
-                 and not p.get("polyculture_name")]
-        community = [p for p in plants
-                     if p.get("polyculture_name") == "Backyard Meadow Patch"]
-        self.assertTrue(vines and stand and community,
-                        (len(vines), len(stand), len(community)))
-        # A vine with no host left to climb is placed by score like any plant.
-        self.assertIn([why_here.VINE_SEAT], [p.get("why_here") for p in vines])
-        self.assertTrue(all(p.get("why_here") for p in vines))
-        for p in stand:
-            self.assertEqual(p["why_here"][0], why_here.MIX)
+        from src.db.plants import get_plant
+        plants = self._plants(self._generate())
+        self.assertGreater(len(plants), 50)
+        self.assertEqual([p.get("common_name") for p in plants
+                          if not p.get("why_here")], [],
+                         "a plant placed with no reason")
+        seated = [p for p in plants if p["why_here"] == [why_here.VINE_SEAT]]
+        stand = [p for p in plants if p["why_here"][0] == why_here.MIX]
+        community = [p for p in plants if p.get("polyculture_name")]
+        self.assertTrue(seated and stand and community,
+                        (len(seated), len(stand), len(community)))
+        # A vine seated at the foot of a host planted for it.
+        for p in seated:
+            self.assertEqual((get_plant(p["plant_id"]) or {}).get("plant_type"),
+                             "vine", p["common_name"])
         for p in community:
             self.assertEqual(p["why_here"], [why_here.COMMUNITY.format(
-                name="Backyard Meadow Patch")])
+                name=p["polyculture_name"])])
 
     def test_the_review_says_why_it_added_a_plant(self):
         from src import why_here
@@ -183,7 +168,7 @@ class TestThePage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
         _plants.init_db()
 
     def _texts(self, page):

@@ -34,6 +34,7 @@ from typing import Callable, Iterable, Optional
 
 from src import pond_habit, why_here
 from src.projection import Projector
+from src.geometry import in_ring
 from src.zoning import needs_standing_water
 
 OPEN, MARGIN = "open", "margin"
@@ -54,16 +55,8 @@ DEFAULT_SPACING_M = 0.5
 #: A community goes in a pond when at least this share of its members does.
 POND_COMMUNITY_SHARE = 0.5
 
-#: The review's planting for a pond the design left bare: (bodies, species,
-#: plants of each). Seven plants on a 6 m pond, a design choice.
-BARE_POND_PLANTING = (
-    (("floating",), 1, 1),
-    (("submerged",), 1, 2),
-    (None, 2, 2),                       # None: the margin's emergents
-)
-
-#: Never chosen by the generator on its own. The AI may still ask for them by
-#: name; this only keeps the generator from putting the name on a list itself.
+#: Never chosen by the planner on its own. A person may still place them by
+#: hand; this only keeps the planner from putting the name on a list itself.
 NOT_CHOSEN_AUTOMATICALLY = {
     "Myriophyllum sibiricum": (
         "catalogued as 'Spiked Water-milfoil', the usual name of the Eurasian "
@@ -139,20 +132,93 @@ class Pond:
         return math.hypot(x, y) <= self.size_m / 2.0
 
 
+class DrawnPond:
+    """A pond drawn on the map (V3.71): its water is its outline. The seats are
+    asked the way a placed :class:`Pond`'s are, as fractions of the way from
+    the middle to the water's edge, along the ray through them; on an ellipse
+    that is exactly where :class:`Pond` puts them."""
+
+    def __init__(self, ring: list):
+        pts = [(float(p[1]), float(p[0])) for p in ring or []]
+        if len(pts) > 1 and pts[0] == pts[-1]:
+            pts = pts[:-1]
+        if len(pts) < 3:
+            raise ValueError("a pond needs three corners")
+        lat0 = sum(p[0] for p in pts) / len(pts)
+        lng0 = sum(p[1] for p in pts) / len(pts)
+        rough = Projector(lat0, lng0)
+        xy = [rough.to_xy(la, ln) for la, ln in pts]
+        a = cx = cy = 0.0
+        for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1]):
+            cross = x0 * y1 - x1 * y0
+            a += cross
+            cx += (x0 + x1) * cross
+            cy += (y0 + y1) * cross
+        if abs(a) < 1e-9:
+            raise ValueError("a pond with no area")
+        self.lat, self.lng = rough.to_latlng(cx / (3.0 * a), cy / (3.0 * a))
+        self._proj = Projector(self.lat, self.lng)
+        self._ring = [self._proj.to_xy(la, ln) for la, ln in pts]
+        self._area = abs(a) / 2.0
+        self.size_m = 2.0 * math.sqrt(self._area / math.pi)
+
+    @property
+    def water_m2(self) -> float:
+        return self._area
+
+    def _edge(self, dx: float, dy: float) -> float:
+        """How far the water's edge is from the middle along ``(dx, dy)``."""
+        best = 0.0
+        for (ax, ay), (bx, by) in zip(self._ring, self._ring[1:] + self._ring[:1]):
+            ex, ey = bx - ax, by - ay
+            den = dx * ey - dy * ex
+            if abs(den) < 1e-12:
+                continue
+            t = (ax * ey - ay * ex) / den           # along the ray
+            s = (ax * dy - ay * dx) / den           # along the side
+            if t > 0 and 0.0 <= s <= 1.0 and (best == 0.0 or t < best):
+                best = t
+        return best
+
+    def at(self, u: float, v: float) -> tuple[float, float]:
+        f = math.hypot(u, v)
+        if f == 0:
+            return self.lat, self.lng
+        dx, dy = u / f, v / f
+        d = f * self._edge(dx, dy)
+        return self._proj.to_latlng(d * dx, d * dy)
+
+    def xy(self, lat: float, lng: float) -> tuple[float, float]:
+        return self._proj.to_xy(lat, lng)
+
+    def holds(self, lat: float, lng: float) -> bool:
+        x, y = self._proj.to_xy(lat, lng)
+        return in_ring(x, y, self._ring)
+
+
 def ponds_in(features: Iterable[dict]) -> list:
-    """The ponds among a project's features, in their order."""
+    """The ponds among a project's features, in their order: placed ones, and
+    since V3.71 drawn ones (a Water Feature is a pond, ``src/yard_kinds``)."""
+    from src import yard_kinds
     out = []
     for f in features or []:
         props = f.get("properties", {}) or {}
-        if props.get("element_type") != "structure":
-            continue
-        sd = props.get("struct_def") or {}
-        if (props.get("struct_id") or sd.get("id")) != "pond":
+        kind = yard_kinds.kind_of(f)
+        if kind is None or kind.key != "pond":
             continue
         geom = f.get("geometry", {}) or {}
         coords = geom.get("coordinates") or []
+        if props.get("element_type") == "custom_shape":
+            try:
+                out.append(DrawnPond((coords or [None])[0]))
+            except (TypeError, ValueError, IndexError):
+                pass
+            continue
+        if props.get("element_type") != "structure":
+            continue
         if geom.get("type") != "Point" or len(coords) < 2:
             continue
+        sd = props.get("struct_def") or {}
         size = props.get("size_m") or sd.get("size_m") or 6.0
         try:
             out.append(Pond(coords[1], coords[0], float(size)))
@@ -402,78 +468,3 @@ def _short_note(short: list) -> str:
         merged[name] = (p + placed, a + asked)
     parts = [f"{p} of the {a} {n}" for n, (p, a) in merged.items()]
     return f"The pond had room for {_names(parts)}."
-
-
-# ── the review: a pond the design left bare ─────────────────────────────────
-
-def plant_bare_ponds(project, ponds, pool: Iterable[dict], site=None, *,
-                     row_of: Optional[Callable] = None) -> list:
-    """Plant each of ``ponds`` that has no water plant in it with
-    :func:`bare_pond_choices` from ``pool``. Returns the design notes."""
-    row_of = row_of or _catalogue_row
-    pool = list(pool or [])
-    notes = []
-    for pond in ponds or []:
-        seats = PondSeats(project, [pond], row_of=row_of)
-        here = [row for _, _, _, row in seats._in(pond)]
-        if any(role_of(r) for r in here):
-            continue
-        planted = []
-        for row, count in bare_pond_choices(pool, site):
-            n = 0
-            for _ in range(count):
-                spot = seats.seat(row)
-                if spot is None:
-                    break
-                project.place_plant(row["id"], spot[0], spot[1], quantity=1)
-                why_here.stamp(project, 1, [why_here.BARE_POND, why_here.POND])
-                n += 1
-            if n:
-                planted.append(row.get("common_name") or "plant")
-        if planted:
-            notes.append(f"Planted the pond with {_names(planted)}: a pond needs "
-                         "plants in its water and along its shore.")
-    return notes
-
-
-# ── the review's planting for a bare pond ───────────────────────────────────
-
-def bare_pond_choices(rows: Iterable[dict], site=None) -> list:
-    """``(row, count)`` for a pond the design left bare, per
-    ``BARE_POND_PLANTING``, from ``rows`` (the site-scoped pool): recorded near
-    the site first, then by ecological value, then catalogue order."""
-    pool = [r for r in rows or [] if role_of(r) is not None
-            and (r.get("scientific_name") or "") not in NOT_CHOSEN_AUTOMATICALLY]
-
-    def near(r):
-        if not site:
-            return 0
-        from src.site_fit import locality_rank
-        return locality_rank(r.get("scientific_name") or "", site[0], site[1])
-
-    pool = sorted(pool, key=lambda r: (near(r), _value(r)), reverse=True)
-    chosen, seen = [], set()
-    for bodies, n_species, each in BARE_POND_PLANTING:
-        taken = 0
-        for r in pool:
-            if taken >= n_species:
-                break
-            if r.get("id") in seen:
-                continue
-            body = pond_habit.body_for(r)
-            fits = (body in bodies) if bodies else (role_of(r) == MARGIN)
-            if fits:
-                chosen.append((r, each))
-                seen.add(r.get("id"))
-                taken += 1
-    return chosen
-
-
-def _value(row: dict) -> int:
-    """The offline generator's ecological value, less its water penalty (every
-    plant here is a water plant)."""
-    uses = row.get("permaculture_uses") or ""
-    return ((3 if "keystone_species" in uses else 0)
-            + (2 if "host_plant" in uses else 0)
-            + (1 if "pollinator" in uses else 0)
-            + (1 if "bird_food" in uses else 0))

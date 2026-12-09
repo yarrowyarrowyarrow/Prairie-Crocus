@@ -12,7 +12,7 @@ right from a flora's own sentences.
 
 import unittest
 
-from src.budds_colour import (
+from scripts.lib.budds_colour import (
     DESCRIPTIVE_STARTS, Finding, blocks, colour_in, normalise, peek, read,
 )
 

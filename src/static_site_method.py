@@ -251,7 +251,7 @@ errors please <a href="../feedback/">send me feedback</a>.</p>
 <p>Not all the information has been checked by me by hand. If you come across
 something you know to be false I would appreciate any
 <a href="../feedback/">feedback</a>. The catalogue and its underlying data are
-<a href="https://github.com/yarrowyarrowyarrow/Site-and-Pattern">public</a> and
+<a href="https://github.com/yarrowyarrowyarrow/Prairie-Crocus">public</a> and
 I'd like this public facing resource to be as accurate as possible.</p>
 """
     return _page("How these pages are made",

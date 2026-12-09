@@ -105,13 +105,11 @@ class OneDepthOfMulch(unittest.TestCase):
                                * sourcing.MULCH_PRICE_PER_M3[1], places=1)
 
     def test_a_path_does_not_change_the_mulch_cost(self):
-        with_path = sourcing.design_cost(
-            [], mulch_area_m2=yard_overview.bed_area_m2(
-                _project(BOUNDARY, BED, PATH)))
-        without = sourcing.design_cost(
-            [], mulch_area_m2=yard_overview.bed_area_m2(
-                _project(BOUNDARY, BED)))
-        self.assertEqual(with_path["mulch"], without["mulch"])
+        with_path = sourcing.mulch_cost(
+            yard_overview.bed_area_m2(_project(BOUNDARY, BED, PATH)))
+        without = sourcing.mulch_cost(
+            yard_overview.bed_area_m2(_project(BOUNDARY, BED)))
+        self.assertEqual(with_path, without)
 
 
 class NoPlaceSumsTheShapesItself(unittest.TestCase):

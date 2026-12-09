@@ -379,15 +379,6 @@ class SitePanel(QWidget):
     # went with them and now live on AnalysisPanel. What stays here is the
     # capture of what is already on the ground, below.
 
-    # Import existing trees/buildings from OpenStreetMap (V1.51).
-    osm_import_requested = pyqtSignal()
-    # Detect existing tree crowns from the satellite photo itself (V2.26) —
-    # OSM rarely maps individual trees outside cities, so rural/acreage
-    # properties get their shade casters from the imagery instead.
-    tree_detect_requested = pyqtSignal()
-    # F207 (V3.10): buildings and trees in one scan, then a review
-    # (src/features_scan_flow.py).
-    features_scan_requested = pyqtSignal()
     # The import's status line changed: Sun & Shade › Existing features
     # repeats it (V3.37, src/shade_features_flow.py).
     osm_status_changed = pyqtSignal(str)
@@ -397,10 +388,6 @@ class SitePanel(QWidget):
     # Import shade-casting footprints from an nDSM GeoTIFF (V1.53).
     footprint_import_requested = pyqtSignal(str)   # tiff path
 
-    # Mark/draw existing shade casters on the Shade sub-tab (V1.59 — relocated
-    # from the Structures panel). Reuse the existing placement pipeline.
-    place_structure_requested = pyqtSignal(dict)   # existing tree/building point
-    place_shape_requested     = pyqtSignal(dict)   # draw footprint / tree canopy
 
     # Satellite imagery alignment nudge (V1.60) — (east_m, north_m). Cosmetic:
     # shifts only the basemap tiles so they line up with OSM/placements.
@@ -496,8 +483,10 @@ class SitePanel(QWidget):
         self.info_page = tabs.widget(tabs.count() - 1)
         self._build_slope_page(self._add_scroll_page(tabs, "Slope"))
         self.slope_page = tabs.widget(tabs.count() - 1)
-        self._build_features_page(self._add_scroll_page(tabs, "Features"))
-        self.features_page = tabs.widget(tabs.count() - 1)
+        # Site › Features retired in V3.81 (F278, the owner's D4): what is
+        # already on the site is added on Placement › Yard › Already here,
+        # which shows this under Scan this area.
+        self._build_already_here_extras()
         # "Notes" since V3.08: the site walk's questions, and below them the
         # design journal and the notes pinned on the map, which the Planning
         # tab built (src/side_panel_layout.py puts them in _journal_slot).
@@ -984,7 +973,7 @@ class SitePanel(QWidget):
             le.setAccessibleName(f"What you noticed: {prompt}")
             le.setStyleSheet(
                 "QLineEdit { background: #1a2a1a; color: #c8e6c9; "
-                "border: 1px solid #2e4a2e; border-radius: 3px; padding: 3px; "
+                "border: 1px solid #5a8a5a; border-radius: 3px; padding: 3px; "
                 "font-size: 12px; }")
             le.textChanged.connect(self._fn_edited)
             box_layout.addLayout(question)
@@ -1006,7 +995,7 @@ class SitePanel(QWidget):
             "magpies nest in the spruce…")
         self._fn_free.setStyleSheet(
             "QTextEdit { background: #1a2a1a; color: #c8e6c9; "
-            "border: 1px solid #2e4a2e; border-radius: 4px; padding: 6px; "
+            "border: 1px solid #5a8a5a; border-radius: 4px; padding: 6px; "
             "font-size: 12px; }")
         self._fn_free.setMinimumHeight(110)
         self._fn_free.textChanged.connect(self._fn_edited)
@@ -1193,8 +1182,9 @@ class SitePanel(QWidget):
 
         slope_info = QLabel(
             "Choose an area, then Generate. Edmonton has the City's 0.5 m "
-            "LiDAR; elsewhere the elevation is 30 m, and a finer grid only "
-            "interpolates it."
+            "LiDAR; elsewhere NRCan's LiDAR where it has been flown, else "
+            "30 m elevation. The status line says which, and how finely the "
+            "slope was sampled."
         )
         slope_info.setWordWrap(True)
         slope_info.setStyleSheet("color: #90a4ae; font-size: 12px;")
@@ -1223,17 +1213,10 @@ class SitePanel(QWidget):
         self._auto_interval.setToolTip("Vertical spacing between contour lines.")
         slope_form.addRow("Interval:", self._auto_interval)
 
-        self._auto_resolution = QDoubleSpinBox()
-        self._auto_resolution.setRange(5.0, 60.0)
-        self._auto_resolution.setSingleStep(5.0)
-        self._auto_resolution.setValue(30.0)        # match Copernicus DEM native res
-        self._auto_resolution.setSuffix(" m")
-        self._auto_resolution.setToolTip(
-            "Horizontal sample spacing for the slope grid.\n"
-            "Open-Meteo's underlying DEM is 30 m native; setting this\n"
-            "smaller mostly slows the request without adding real detail."
-        )
-        slope_form.addRow("Slope grid:", self._auto_resolution)
+        # No Slope grid box since V3.78 (F289, the owner's D1): it changed a
+        # yard's colour ramp from a 6 x 4 to a 9 x 6 picture and nothing else
+        # a person could see. The grid follows the elevation source
+        # (terrain.auto_resolution_m) and the status line says it.
 
         # These four are what Generate draws, not switches on a drawn map:
         # a click changes nothing until Generate is pressed, so each says so
@@ -1332,9 +1315,8 @@ class SitePanel(QWidget):
         # & slope ramp section above generates contours from the DEM
         # for any chosen area — that covers every real workflow we
         # could think of. The `contour_requested` / `contour_cleared`
-        # signals + `_on_draw_contour` / `_pick_contour_color` helpers
-        # remain in place (they're cheap) so re-enabling the section
-        # is a single block of UI build code if the need arises.
+        # signals are still declared and connected but nothing emits
+        # them; the two no-op helpers kept beside them went in V3.91.
 
         layout.addWidget(self._slope_box)
 
@@ -1342,18 +1324,22 @@ class SitePanel(QWidget):
 
         layout.addStretch()
 
-    def _build_features_page(self, layout):
-        """What is already on the site: import it, then add what the import
-        missed by hand. The satellite-alignment nudge stays last (cosmetic).
+    def _build_already_here_extras(self):
+        """What Scan this area shows under it on Placement › Yard (V3.81,
+        F278): the status line, what casts shade, and with Advanced tools on
+        the two imports the scan runs together, their settings, the offline
+        building pack, the survey import and the satellite alignment.
 
-        This was "Features && Shade" until V2.38, and it was two things under
-        one label — capturing existing trees and buildings is data entry, and
-        the shade they cast is analysis. The shade map lives on Sun & Shade,
-        next to the sun that casts it (Analysis until V3.07, now this tab)."""
+        Site › Features until V3.81, a tab after the Sun & Shade page that
+        needs it. Its hand tools (Mark tree, Mark building, Draw building,
+        Draw tree canopy) are the Yard list's Building and Tree."""
+        self.already_here_extras = QWidget()
+        self.already_here_extras.setAccessibleName("Scan this area")
+        layout = QVBoxLayout(self.already_here_extras)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
         self._build_osm_section(layout)
-        self._build_existing_features_section(layout)
-        self._build_imagery_align_section(layout)
-        layout.addStretch()
+        self._build_imagery_align_section(self._scan_settings.layout())
 
     def _build_imagery_align_section(self, layout):
         """Nudge the satellite basemap a few metres to line it up with OSM
@@ -2003,7 +1989,6 @@ class SitePanel(QWidget):
         self.auto_terrain_requested.emit({
             "area_source":         area,
             "interval_m":          self._auto_interval.value(),
-            "resolution_m":        self._auto_resolution.value(),
             "want_contours":       self._auto_want_contours.isChecked(),
             "want_slope_overlay":  self._auto_want_slope.isChecked(),
             "want_water":          self._auto_want_water.isChecked(),
@@ -2034,247 +2019,57 @@ class SitePanel(QWidget):
         from src import sun_shade
         buildings, trees = sun_shade.caster_counts(project_dict)
         text, have = sun_shade.caster_summary(
-            buildings, trees, where="this tab",
+            buildings, trees, where="the list above",
             off=sun_shade.switched_off(project_dict))
         lbl.setText(text)
         lbl.setStyleSheet(
             f"color: {'#a5d6a7' if have else '#ffcc80'}; font-size: 12px;")
 
-    # ── Existing shade casters: mark/draw trees & buildings ────────────────
-    # Relocated from the Structures panel (V1.59) so all shade casters — drawn,
-    # marked, and OSM-imported — live together on the Shade sub-tab. Reuses the
-    # structure/shape placement pipeline via the panel's signals.
-
-    def _build_existing_features_section(self, layout):
-        from src.db.structures import EXISTING_TREE_ID, EXISTING_BUILDING_ID
-        box = QGroupBox("Existing features — by hand")
-        box.setStyleSheet(_GROUP_STYLE)
-        box.setToolTip(
-            "Add trees and buildings the import missed so the design "
-            "generator places shade-loving plants in their cast shade."
-        )
-        vb = QVBoxLayout(box)
-        vb.setContentsMargins(6, 6, 6, 6)
-        vb.setSpacing(4)
-
-        hint = QLabel("Set height/size, click a button, then click the map. "
-                      "Draw traces the real outline (best shadows); Mark "
-                      "drops a quick circle or box.")
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        vb.addWidget(hint)
-
-        # Running total of what will cast shade, refreshed by
-        # update_caster_summary — so an import that found nothing says so here,
-        # where you would go to fix it.
-        self._caster_summary = QLabel("")
-        self._caster_summary.setWordWrap(True)
-        self._caster_summary.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        self.update_caster_summary(None)
-        vb.addWidget(self._caster_summary)
-
-        dims = QHBoxLayout()
-        height_lbl = QLabel("Height (m):")
-        dims.addWidget(height_lbl)
-        self._exist_height = QDoubleSpinBox()
-        height_lbl.setBuddy(self._exist_height)
-        self._exist_height.setRange(1.0, 60.0)
-        self._exist_height.setSingleStep(0.5)
-        self._exist_height.setValue(6.0)
-        dims.addWidget(self._exist_height)
-        size_lbl = QLabel("Canopy dia. (m):")
-        size_lbl.setToolTip("Canopy diameter (tree) or footprint width "
-                            "(building).")
-        dims.addWidget(size_lbl)
-        self._exist_size = QDoubleSpinBox()
-        size_lbl.setBuddy(self._exist_size)
-        self._exist_size.setRange(0.5, 40.0)
-        self._exist_size.setSingleStep(0.5)
-        self._exist_size.setValue(6.0)
-        self._exist_size.setToolTip("Canopy diameter (tree) or footprint width "
-                                    "(building).")
-        dims.addWidget(self._exist_size)
-        vb.addLayout(dims)
-
-        # Tree foliage (V2.13): drives honest winter shade — a bare deciduous
-        # crown casts ~30% shade at the Winter Solstice instead of a solid
-        # shadow. Applies to Mark tree and Draw tree canopy; persisted so a
-        # spruce-heavy yard doesn't re-toggle every session.
-        fol_row = QHBoxLayout()
-        fol_lbl = QLabel("Tree type:")
-        fol_row.addWidget(fol_lbl)
-        self._exist_foliage = QComboBox()
-        fol_lbl.setBuddy(self._exist_foliage)
-        self._exist_foliage.addItem("🍂 Deciduous (bare in winter)", "deciduous")
-        self._exist_foliage.addItem("🌲 Evergreen (year-round shade)", "evergreen")
-        self._exist_foliage.setToolTip(
-            "Deciduous crowns drop their leaves — in the leaf-off months\n"
-            "(Oct–Apr) they cast only ~30% shade, so winter and early-spring\n"
-            "shade maps stay honest. Evergreens cast full shade all year.")
-        saved_fol = QSettings().value("site/tree_foliage", "deciduous", type=str)
-        _fi = self._exist_foliage.findData(saved_fol)
-        if _fi >= 0:
-            self._exist_foliage.setCurrentIndex(_fi)
-        self._exist_foliage.currentIndexChanged.connect(
-            lambda _i: QSettings().setValue(
-                "site/tree_foliage", self._exist_foliage.currentData()))
-        fol_row.addWidget(self._exist_foliage, 1)
-        vb.addLayout(fol_row)
-
-        # All four placement buttons share the secondary chrome so the row of
-        # emoji labels lines up as buttons, not floating text. Draw comes
-        # first (V2.13): a traced outline casts the true shadow; Mark is the
-        # quick-and-rough fallback.
-        draw_btns = QHBoxLayout()
-        btn_tree_outline = QPushButton("🌲 Draw tree canopy")
-        btn_tree_outline.setStyleSheet(_BTN_SECONDARY)
-        btn_tree_outline.setToolTip(
-            "Draw a tree canopy outline (click points, double-click to finish). "
-            "Uses the height above; casts a tapering tree shadow.")
-        btn_tree_outline.clicked.connect(self._on_draw_tree_canopy)
-        draw_btns.addWidget(btn_tree_outline)
-
-        btn_outline = QPushButton("✏️ Draw building")
-        btn_outline.setStyleSheet(_BTN_SECONDARY)
-        btn_outline.setToolTip(
-            "Draw the building's outline (click corners, double-click to "
-            "finish). Uses the height above; casts an accurate shadow.")
-        btn_outline.clicked.connect(self._on_draw_building_footprint)
-        draw_btns.addWidget(btn_outline)
-        vb.addLayout(draw_btns)
-
-        btns = QHBoxLayout()
-        btn_tree = QPushButton("🌳 Mark tree")
-        btn_tree.setStyleSheet(_BTN_SECONDARY)
-        btn_tree.setToolTip("Quick version: drops a circle of the canopy "
-                            "diameter above where you click.")
-        btn_tree.clicked.connect(lambda: self._on_mark_existing(EXISTING_TREE_ID))
-        btn_bldg = QPushButton("🏠 Mark building")
-        btn_bldg.setStyleSheet(_BTN_SECONDARY)
-        btn_bldg.setToolTip("Quick version: drops a box of the width above "
-                            "where you click — Draw building gives the real "
-                            "outline and a truer shadow.")
-        btn_bldg.clicked.connect(
-            lambda: self._on_mark_existing(EXISTING_BUILDING_ID))
-        btns.addWidget(btn_tree)
-        btns.addWidget(btn_bldg)
-        vb.addLayout(btns)
-
-        layout.addWidget(box)
-        self._existing_box = box        # advanced (V3.21)
-
-    def _on_mark_existing(self, feature_id: str):
-        """Emit a placement request for an existing tree/building, reusing the
-        structure placement pipeline (the controller routes the reserved id to
-        an existing_* feature)."""
-        from src.db.structures import existing_feature_def
-        payload = existing_feature_def(
-            feature_id, size_m=self._exist_size.value(),
-            height_m=self._exist_height.value(),
-            foliage=self._exist_foliage.currentData())
-        self.place_structure_requested.emit(payload)
-
-    def _on_draw_building_footprint(self):
-        """Start shape-draw pre-set as a building footprint at the entered
-        height, so the finished polygon becomes a shade-casting canopy."""
-        self.place_shape_requested.emit({
-            "shape_type": "Building footprint",
-            "label": "Building",
-            "fill_color": "#8d6e63",
-            "stroke_color": "#5d4037",
-            "fill_opacity": 0.3,
-            "dash_array": "",
-            "height_m": self._exist_height.value(),
-        })
-
-    def _on_draw_tree_canopy(self):
-        """Start shape-draw pre-set as a tree canopy at the entered height; the
-        finished polygon becomes a tapering tree shade caster (shape_type
-        'Tree canopy' → caster_kind='tree' in the controller)."""
-        self.place_shape_requested.emit({
-            "shape_type": "Tree canopy",
-            "label": "Tree",
-            "fill_color": "#44cc00",
-            "stroke_color": "#2e7d32",
-            "fill_opacity": 0.3,
-            "dash_array": "",
-            "height_m": self._exist_height.value(),
-            "tree_foliage": self._exist_foliage.currentData(),
-        })
-
     # ── Existing features from OpenStreetMap (V1.51) ───────────────────────
 
     def _build_osm_section(self, parent_layout):
-        box = QGroupBox("Existing features — import")
-        box.setToolTip("Start here: pull what's already on and around the "
-                       "site from OpenStreetMap so the shade map (Site → "
-                       "Sun & Shade) has real casters to work with. Anything "
-                       "missing can be marked by hand with Advanced tools on.")
+        box = QWidget()
         v = QVBoxLayout(box)
-        v.setContentsMargins(6, 6, 6, 6)
-        hint = QLabel("Imports what is already there, inside your boundary "
-                      "and the margin below (60 m around the pin with no "
-                      "boundary). The shade is only as real as these.")
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        v.addWidget(hint)
-        slow_note = QLabel("A first scan in a new area can take 10–30 s; "
-                           "later ones nearby are quicker.")
-        slow_note.setWordWrap(True)
-        slow_note.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        v.addWidget(slow_note)
-        # The section's one primary action since V3.10: both imports below in
-        # one go, as one undo step, then a list to untick what is not there.
-        scan = QPushButton("Scan this area")
-        scan.setStyleSheet(_BTN_PRIMARY)
-        scan.setToolTip(
-            "Buildings from OpenStreetMap (or your offline building pack) and "
-            "trees from the canopy-height map, together, then a list of what "
-            "was found to untick anything that is not really there.")
-        scan.clicked.connect(self.features_scan_requested.emit)
-        v.addWidget(scan)
+        v.setContentsMargins(0, 0, 0, 0)
+        # The scan's progress and result, and what casts shade now (the
+        # Yard list's Scan this area button runs it, V3.81). Its extent and
+        # speed went from here to the page's words (V3.96: "a bit verbose").
+        self._osm_status = QLabel("")
+        self._osm_status.setWordWrap(True)
+        self._osm_status.setStyleSheet("color: #ffcc80; font-size: 12px;")
+        v.addWidget(self._osm_status)
+        self._caster_summary = QLabel("")
+        self._caster_summary.setWordWrap(True)
+        self.update_caster_summary(None)
+        v.addWidget(self._caster_summary)
 
-        # Everything below Scan this area is behind View → Advanced tools
-        # (V3.21, src/advanced_tools.py): the two imports it runs together,
-        # their settings, the offline pack and the survey import.
+        # Everything below is behind View → Advanced tools (V3.21,
+        # src/advanced_tools.py) and, since V3.96, folded under one toggle:
+        # the scan's settings, the offline pack, the survey import and the
+        # satellite's alignment. The two imports the scan runs together
+        # (buildings, then trees) went: the scan does both, better.
         self._features_more = QWidget()
-        mv = QVBoxLayout(self._features_more)
+        outer = QVBoxLayout(self._features_more)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._scan_settings_btn = QPushButton("▸ Scan settings")
+        self._scan_settings_btn.setCheckable(True)
+        self._scan_settings_btn.setStyleSheet(_BTN_SECONDARY)
+        self._scan_settings_btn.setToolTip(
+            "How far around your yard the scan looks, the smallest tree it "
+            "counts, an offline copy of the buildings, your own survey, and "
+            "the satellite photo's alignment.")
+        outer.addWidget(self._scan_settings_btn)
+        self._scan_settings = QWidget()
+        self._scan_settings.setVisible(False)
+        mv = QVBoxLayout(self._scan_settings)
         mv.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self._scan_settings)
 
-        # "&&": a single "&" is a Qt mnemonic marker and vanishes from view.
-        btn = QPushButton("Import Building Outlines")
-        btn.setStyleSheet(_BTN_SECONDARY)
-        btn.setToolTip(
-            "Traces nearby building perimeters — with heights from "
-            "OpenStreetMap's height / storey tags where present, otherwise "
-            "≈5 m (3 m per storey) — plus mapped trees (≈7 m unless tagged).\n"
-            "Keeps what's inside your drawn boundary plus neighbours within "
-            "the margin below; with no boundary, ≈60 m around the pin.\n"
-            "Works offline from a downloaded building pack (buildings only — "
-            "trees need the online import).\n"
-            "Imported features cast shade and keep plants off them.")
-        btn.clicked.connect(self.osm_import_requested.emit)
-        mv.addWidget(btn)
-
-        # Trees from the imagery itself (V2.26): OSM's tree coverage is near
-        # zero outside city cores, so treed acreages got nothing from the
-        # import above — this reads crowns off the same satellite photo the
-        # map displays, anywhere in the world.
-        btn_trees = QPushButton("Import Tree Outlines")
-        btn_trees.setStyleSheet(_BTN_SECONDARY)
-        btn_trees.setToolTip(
-            "Finds individual trees on the property so the shade map has real "
-            "casters — OpenStreetMap rarely maps trees outside cities.\n"
-            "Reads the free global 1 m canopy-height map (Meta/WRI): each "
-            "tree's position and HEIGHT are measured from real height data "
-            "(±≈3 m), and crown size is estimated from height — the same "
-            "method professional forestry tools use.\n"
-            "Uses your boundary plus the neighbour margin below. Select any "
-            "tree and press Delete to remove it. Needs internet; falls back "
-            "to reading the satellite photo (less reliable) when height data "
-            "can't be reached.")
-        btn_trees.clicked.connect(self.tree_detect_requested.emit)
-        mv.addWidget(btn_trees)
+        def _fold(on):
+            self._scan_settings.setVisible(on)
+            self._scan_settings_btn.setText(
+                ("▾" if on else "▸") + " Scan settings")
+        self._scan_settings_btn.toggled.connect(_fold)
 
         # Detection sensitivity: the shortest crown to call a tree. Lower =
         # more (and smaller) trees — the canopy-height map underestimates
@@ -2282,9 +2077,9 @@ class SitePanel(QWidget):
         # missed; raise it if a busy site picks up shrubs.
         mh_row = QHBoxLayout()
         mh_lbl = QLabel("Min tree height:")
-        mh_tip = ("Trees shorter than this (measured from the canopy-height "
-                  "map) are skipped. Lower it to catch more/smaller trees; "
-                  "raise it if detection picks up shrubs or hedges.")
+        mh_tip = ("Trees shorter than this are skipped. Lower it to catch "
+                  "more and smaller trees; raise it if the scan picks up "
+                  "shrubs or hedges.")
         mh_lbl.setToolTip(mh_tip)
         mh_row.addWidget(mh_lbl)
         self._tree_min_height = QDoubleSpinBox()
@@ -2359,17 +2154,12 @@ class SitePanel(QWidget):
                 "or LiDAR survey of the site. Building and canopy outlines "
                 "are vectorized from it, with heights, as editable "
                 "shade-casting footprints.\n"
-                "Not needed for the normal path — the OSM import above "
-                "covers most yards.")
+                "Not needed for the normal path: Scan this area covers "
+                "most yards.")
             btn_tiff.clicked.connect(self._on_pick_footprint_tiff)
             mv.addWidget(btn_tiff)
 
         v.addWidget(self._features_more)
-
-        self._osm_status = QLabel("")
-        self._osm_status.setWordWrap(True)
-        self._osm_status.setStyleSheet("color: #ffcc80; font-size: 12px;")
-        v.addWidget(self._osm_status)
         parent_layout.addWidget(box)
 
     def _on_pick_footprint_tiff(self):
@@ -2414,19 +2204,6 @@ class SitePanel(QWidget):
     def reset_buildings_download(self):
         self._bldg_dl_btn.setEnabled(True)
         self._bldg_cancel_btn.setVisible(False)
-
-    # ── Manual contour drawing (UI removed V1.37) ──────────────────────────
-    # Helpers below are intentional no-ops kept as placeholders so any
-    # stray callsite — e.g. a saved JSON pulled from an older session —
-    # finds the method names and doesn't crash. To re-enable manual
-    # contour drawing, restore the QGroupBox section in `_build_ui`
-    # and revert these stubs to the pre-V1.37 implementation.
-
-    def _pick_contour_color(self):
-        return
-
-    def _on_draw_contour(self):
-        return
 
     # ── Terrain Data section ───────────────────────────────────────────────
 
@@ -2640,12 +2417,6 @@ class SitePanel(QWidget):
                 thread.quit()
             except RuntimeError:
                 pass
-
-    def _cleanup_geocode(self):
-        # Retained for backward-compat; teardown is now driven by the
-        # signal chain wired up in _run_geocode.
-        self._geo_worker = None
-        self._geo_thread = None
 
 
 # ── Styling ──────────────────────────────────────────────────────────────────

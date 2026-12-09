@@ -42,7 +42,6 @@ ADVANCED_PAGES: tuple = (
     # V3.55 (F270, the owner: "yes"); the Report card is retired.
     "analysis_panel._over_time_page",
     "planning_panel._water_page",
-    "learn_panel._present_page",      # rank 7: Share's narrated tour
     "learn_panel",                    # rank 8: the Learn tab (S2, G2)
 )
 
@@ -72,9 +71,7 @@ ADVANCED_TOOLBAR_ITEMS: tuple = (
 #: so nothing else that shows or hides the controls inside it is overruled.
 ADVANCED_CONTROLS: tuple = (
     "analysis_panel._sun_arc_box",    # Sun & Shade's arc and shadow arrows
-    "analysis_panel.shade_features.by_hand_box",  # its features' hand tools
-    "site_panel._features_more",      # Features beyond Scan this area (rank 4)
-    "site_panel._existing_box",
+    "site_panel._features_more",      # Scan this area's imports (rank 4)
     "site_panel._sat_align_box",
     "site_panel._browse_box",         # Site Info's communities link and the
     "site_panel._soil_dl_box",        # soil download (V3.30, WD-2)
@@ -94,7 +91,7 @@ ADVANCED_HOOKS: tuple = (
     "polyculture_panel.placement_widget",
     "species_flyout.page",            # the plant page's Add to mix
     "species_flyout.community",       # the community page's pattern card
-    "toolbar.shape_tool",             # Draw › Shape's lines and Custom
+    "yard_palette",                   # Placement › Yard's Custom (V3.72)
     "site_panel",                     # Site Info opens on its details (WD-2)
     # The 3D preview's fine sliders, Detail, Flyover, Identify, pollinator
     # tools, Plant and Remove, and outputs (V3.44, F261). The window opens
@@ -132,11 +129,18 @@ _ADVANCED_IN_DESIGN = (
         "contour_line", "auto_contour", "slope_overlay", "water_overlay")),
     ("measurements", lambda p: p.get("element_type") == "measurement"),
     ("notes on the map", lambda p: p.get("element_type") == "annotation"),
-    ("hedges, fences or windbreaks",
-     lambda p: p.get("element_type") == "hedgerow"),
+    # Hedges, fences and windbreaks are in the simple app since V3.72 (the
+    # owner's Q2). A Custom area by its kind: a rain garden is stored with
+    # Custom as its shape type, for older copies of the app.
     ("custom shapes", lambda p: p.get("element_type") == "custom_shape"
-     and p.get("shape_type") == "Custom"),
+     and _kind_key(p) == "custom"),
 )
+
+
+def _kind_key(props: dict) -> str:
+    from src.yard_kinds import kind_of
+    k = kind_of({"properties": props})
+    return k.key if k is not None else ""
 
 #: What the bar says (decision W1's plain words).
 BAR_TEXT = "This design uses advanced tools."

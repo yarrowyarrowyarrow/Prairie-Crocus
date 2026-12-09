@@ -199,7 +199,9 @@ def band_of(plant: dict, place: str) -> tuple:
     key = (plant.get("id"), place)
     if key not in _BANDS:
         from src import plant_priority                        # noqa: PLC0415
-        a = plant_priority.assess(plant, place=place)
+        # The reasons count as the plant page does (F190, V3.79).
+        a = plant_priority.assess(plant, plant_priority.records_near(place),
+                                  place=place)
         _BANDS[key] = (a.band, list(a.reasons))
     return _BANDS[key]
 

@@ -9,15 +9,13 @@ is that page's arithmetic, over the edges layer and the real catalogue.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP = tempfile.mkdtemp(prefix="sp_what_it_feeds_")
+from tests._support import temp_db  # noqa: E402
+_TMP = temp_db("what_it_feeds.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "what_it_feeds.db")
 
 from src import what_it_feeds as feeds  # noqa: E402
 

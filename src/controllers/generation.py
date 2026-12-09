@@ -87,6 +87,7 @@ class GenerationController:
             coverage=region.message(cov), outside=cov.kind == region.OUTSIDE,
             coverage_warns=cov.kind in (region.PROVINCE, region.OUTSIDE),
             areas=yard_overview.where_areas(main._project),
+            mulch_rings=bool(site_config.get("plan_mulch_rings")),
             place=pack.short if pack is not None else "",
             advanced=advanced,
             fauna_options=self._fauna_options() if advanced else [],
@@ -110,6 +111,8 @@ class GenerationController:
             "site_config", {})
         stored["priorities"] = goals
         stored["yard_setting"] = dlg.setting()
+        stored["plan_mulch_rings"] = dlg.mulch_rings()           # V3.76
+        self._mulch = dlg.mulch_rings()
         if dlg.setting() == "front":
             stored["street_side"] = dlg.street_side()
         site_config = dict(stored)
@@ -133,12 +136,21 @@ class GenerationController:
         main = self._main
         existing_features = without_plan(
             main._project.get("features", []) or [], self._replacing)
+        own_only = False
         if answers.get("where") == "yard":
-            # Anywhere in the outline: the beds stop being the only ground.
+            # Anywhere in the outline: the beds stop being the only ground. A
+            # rain garden is still one, planted by its own rule (V3.83).
             existing_features = [f for f in existing_features
                                  if not _is_bed(f)]
+        else:
+            from src import yard_kinds
+            # The beds asked for, and every one a rain garden: plant only them.
+            own_only = (any(yard_kinds.own_planting_of(f)
+                            for f in existing_features)
+                        and not any(_is_bed(f) for f in existing_features))
         kw = {k: v for k, v in answers.items() if k != "where"}
-        self._start(existing_features=existing_features, **kw)
+        self._start(existing_features=existing_features, own_only=own_only,
+                    **kw)
 
     def try_another(self) -> None:
         """PY-6: the same answers, the next variant, replacing the plan just
@@ -182,7 +194,7 @@ class GenerationController:
     def _start(self, *, site_config, boundary, goals,
                budget=None, fauna_ids=None, match_site=True,
                density="balanced", cover=None, existing_features=None,
-               setting="", street_side="", variant=0):
+               setting="", street_side="", variant=0, own_only=False):
         from src.generate_worker import GenerateWorker
         main = self._main
         if hasattr(main, "_act_generate"):
@@ -202,7 +214,8 @@ class GenerationController:
                                 match_site=match_site, density=density,
                                 cover=cover, setting=setting,
                                 street_side=street_side, variant=variant,
-                                existing_features=existing_features)
+                                existing_features=existing_features,
+                                own_only=own_only)
         worker.moveToThread(thread)
 
         thread.started.connect(worker.run)
@@ -319,7 +332,8 @@ class GenerationController:
                 pid, name, lat, lng, placement_group_id=group_id,
                 polyculture_name=poly_name, pattern_kind="generated",
                 quantity=qty, why_here=props.get("why_here"),
-                plan_run=group_id)
+                plan_run=group_id,
+                mulch_ring=bool(getattr(self, "_mulch", False)))
             batch.append((pid, name))
 
         # The structures come too (V2.95, F185). The generator places a pond,
@@ -328,11 +342,15 @@ class GenerationController:
         # would have stood in a ring on the lawn. Written as the map's own
         # structure tool writes them; this method's checkpoint makes the whole
         # design, structures included, one undo step.
+        # A pond the plan places is drawn at its outline, as the Yard palette
+        # draws one (V3.72, src/yard_upgrade.py); a bee hotel stays an object.
+        from src import yard_upgrade
         placed_structures = 0
         for struct_def, lat, lng in _iter_generated_structures(project):
-            main._project["features"].append(
+            feature, _ = yard_upgrade.upgrade_feature(
                 _structure_feature(struct_def, lat, lng, plan_run=group_id))
-            main.map_widget.load_structure(struct_def, lat, lng)
+            main._project["features"].append(feature)
+            _draw_on_map(main.map_widget, feature)
             placed_structures += 1
 
         main.plant_panel.on_plants_placed_batch(batch)
@@ -358,11 +376,31 @@ class GenerationController:
                           group_id)
 
 
-def _is_bed(feature) -> bool:
-    from src.yard_overview import BED_SHAPES
+def _draw_on_map(map_widget, feature) -> None:
+    """Draw a design feature on the map as a design's open draws it."""
     props = feature.get("properties") or {}
-    return (props.get("element_type") == "custom_shape"
-            and props.get("shape_type") in BED_SHAPES)
+    et = props.get("element_type")
+    if et == "structure":
+        lng, lat = feature["geometry"]["coordinates"][:2]
+        map_widget.load_structure(project_io.structure_map_def(props), lat,
+                                  lng)
+    elif et == "hedgerow":
+        line = project_io.feature_to_hedgerow(feature)
+        if line:
+            map_widget.load_hedgerow(line)
+    elif (shape := project_io.feature_to_shape(feature)) is not None:
+        map_widget.load_shape(shape)
+
+
+def _is_bed(feature) -> bool:
+    """A drawn bed, or since V3.71 a placed raised bed or rock garden: ground
+    the plan plants into (``src/yard_kinds.py``). A rain garden is not one
+    here (V3.83): it is planted by a rule of its own, wherever the plan goes."""
+    from src import yard_kinds
+    props = feature.get("properties") or {}
+    return (props.get("element_type") in ("custom_shape", "structure")
+            and yard_kinds.is_fill(feature)
+            and not yard_kinds.own_planting_of(feature))
 
 
 def _iter_generated_structures(project):

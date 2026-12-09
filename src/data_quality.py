@@ -707,10 +707,14 @@ def validate_records(
     return errors, warnings
 
 
-def validate_file(path: Path) -> tuple[list[str], list[str]]:
+def validate_file(path: Path, *, use_keys: set[str] | None = None,
+                  ecoregion_keys: set[str] | None = None,
+                  ) -> tuple[list[str], list[str]]:
     """Validate one plant JSON file at ``path``. Returns
     ``(errors, warnings)``. Missing-file / parse-error / bad-shape
-    failures land in ``errors`` since they prevent any further validation."""
+    failures land in ``errors`` since they prevent any further validation.
+    The two key sets are loaded here unless a caller checking several files
+    loads them once and passes them in."""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -724,7 +728,8 @@ def validate_file(path: Path) -> tuple[list[str], list[str]]:
             f"{path.name}: top-level should be a list, "
             f"got {type(records).__name__}"
         ], []
-    return validate_records(records, path.name)
+    return validate_records(records, path.name, use_keys=use_keys,
+                            ecoregion_keys=ecoregion_keys)
 
 
 def validate_all() -> tuple[list[str], list[str]]:
@@ -746,26 +751,8 @@ def validate_all() -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
     for path in files:
-        try:
-            text = path.read_text(encoding="utf-8")
-            records = json.loads(text)
-        except FileNotFoundError:
-            errors.append(f"{path.name}: not found")
-            continue
-        except json.JSONDecodeError as e:
-            errors.append(f"{path.name}: JSON parse error: {e}")
-            continue
-        if not isinstance(records, list):
-            errors.append(
-                f"{path.name}: top-level should be a list, "
-                f"got {type(records).__name__}"
-            )
-            continue
-        e, w = validate_records(
-            records, path.name,
-            use_keys=use_keys,
-            ecoregion_keys=ecoregion_keys,
-        )
+        e, w = validate_file(path, use_keys=use_keys,
+                             ecoregion_keys=ecoregion_keys)
         errors.extend(e)
         warnings.extend(w)
 
@@ -1391,20 +1378,24 @@ def validate_bee_taxon() -> tuple[list[str], list[str]]:
     return errors, warnings
 
 
-# Bees use only commercial-safe CC licences (F37 A1 decision: CC0 + CC-BY).
-_BEE_IMAGE_LICENSES = {"", "cc0", "cc-by"}
-
-#: Plant photos take the whole CC whitelist. Bees are held to the stricter
-#: CC0/CC-BY bar above because bee imagery is the app's most-reused asset;
-#: SA on a plant photo is fine where it is only ever displayed with its credit.
+#: Plant photos take the whole CC whitelist: SA on a photo is fine where it is
+#: only ever displayed with its credit.
 _PLANT_IMAGE_LICENSES = {"cc0", "cc-by", "cc-by-sa"}
+
+#: Bees take it too since V3.79, the owner's answer to the V3.77 decisions
+#: ("Allow CC BY-SA for bees, as for other animals"). Until then they were held
+#: to CC0 and CC BY (the F37 A1 decision, from when bee imagery was the app's
+#: most-reused asset), and 280 of 338 bees had no photograph while other
+#: animals used 39 CC BY-SA ones. Non-commercial and no-derivatives stay out.
+_BEE_IMAGE_LICENSES = {""} | _PLANT_IMAGE_LICENSES
 
 
 def validate_fauna_images() -> tuple[list[str], list[str]]:
     """Validate bee photo licences in ``data/fauna_master.json`` (F37 A1): a bee
-    photo must be CC0 or CC-BY (no NC/SA — commercial-safe), and any non-CC0
-    licensed photo must carry a non-empty attribution (CC-BY needs a visible
-    credit). Non-bee taxa are not constrained here. Returns ``(errors, warnings)``."""
+    photo must be CC0, CC BY or, since V3.79, CC BY-SA (no NC or ND), and any
+    non-CC0 licensed photo must carry a non-empty attribution (each needs a
+    visible credit). Non-bee taxa are not constrained here. Returns
+    ``(errors, warnings)``."""
     errors: list[str] = []
     warnings: list[str] = []
     path = DATA_DIR / "fauna_master.json"
@@ -1421,7 +1412,8 @@ def validate_fauna_images() -> tuple[list[str], list[str]]:
         lic = (rec.get("image_license") or "").lower().strip()
         if lic not in _BEE_IMAGE_LICENSES:
             errors.append(
-                f"fauna image: {name}: bee photo licence {lic!r} is not CC0/CC-BY")
+                f"fauna image: {name}: bee photo licence {lic!r} is not "
+                "CC0, CC BY or CC BY-SA")
         if lic and lic != "cc0" and not (rec.get("image_attribution") or "").strip():
             errors.append(
                 f"fauna image: {name}: {lic} photo needs a non-empty attribution")

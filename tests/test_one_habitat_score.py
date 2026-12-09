@@ -10,16 +10,14 @@ bed). The owner chose the rebased score everywhere (decision O2).
 import os
 import re
 import sys
-import tempfile
 import types
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP = tempfile.mkdtemp(prefix="sp_one_score_")
+from tests._support import temp_db  # noqa: E402
+_TMP = temp_db("one_score.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "one_score.db")
 
 from src import habitat_score  # noqa: E402
 

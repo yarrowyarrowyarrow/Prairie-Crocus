@@ -111,6 +111,9 @@ def render_species(entry: dict, model: dict, photo_src: dict,
     #   have rendered no mark at all here and read as verified, which is the
     #   silent-default failure `src.confidence` exists to prevent.
     colour_cell = colour_cell_html(entry, colour, depth)
+    # The newer name under the familiar one (V3.79, src/newer_names.py).
+    newer = (f'\n      <p class="sci">Newer name: {_esc(entry["newer_name"])}</p>'
+             if entry.get("newer_name") else "")
 
     body = f"""
 {_crumb([("plants/", "Plants"), ("", entry.get("name") or "")], depth)}
@@ -118,7 +121,7 @@ def render_species(entry: dict, model: dict, photo_src: dict,
   <header class="spechead">
     <div>
       <h1>{_esc(entry.get("name"))}</h1>
-      <p class="sci">{_esc(entry.get("scientific_name"))}</p>
+      <p class="sci">{_esc(entry.get("scientific_name"))}</p>{newer}
       <p class="badges">{badges}</p>
     </div>
   </header>

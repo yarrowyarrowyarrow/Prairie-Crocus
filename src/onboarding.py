@@ -37,6 +37,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.projection import metres_per_deg
+from src.geometry import signed_area
 
 # ── The Generate defaults a first-timer should land on ───────────────────────
 # Not "everything ticked": a beginner's first design should be native, feed
@@ -88,14 +89,15 @@ def _has_pin(project: dict) -> bool:
 
 
 def _has_boundary(project: dict) -> bool:
-    """An outline, or a bed (V3.28, PY-10): either is somewhere to plant."""
-    from src.yard_overview import BED_SHAPES                 # noqa: PLC0415
+    """An outline, or a bed (V3.28, PY-10): either is somewhere to plant. A
+    placed raised bed is a bed since V3.71 (``src/yard_kinds.py``)."""
+    from src import yard_kinds                               # noqa: PLC0415
     for f in (project or {}).get("features") or []:
         props = f.get("properties") or {}
         if props.get("element_type") == "property_boundary":
             return True
-        if (props.get("element_type") == "custom_shape"
-                and props.get("shape_type") in BED_SHAPES):
+        if (props.get("element_type") in ("custom_shape", "structure")
+                and yard_kinds.is_fill(f)):
             return True
     return False
 
@@ -139,15 +141,6 @@ def first_step(project: dict) -> dict:
             "detail": "Design → Planted says what each plant feeds; "
                       "File → Export Planting Plan… says what to buy "
                       "and when to plant it."}
-
-
-def first_step_line(project: dict) -> str:
-    """One-line version for a panel header. Plain text, no markup."""
-    step = first_step(project)
-    if step["complete"]:
-        return step["title"] + "."
-    return (f"Step {step['index']} of {step['total']}: {step['title']} "
-            f"— {step['detail']}")
 
 
 # ── The worked example ───────────────────────────────────────────────────────
@@ -253,12 +246,6 @@ def example_boundary_ring(lat: float, lng: float, *,
     return _ring_at(lat, lng, [(0.0, 0.0), (w, 0.0), (w, d), (0.0, d)])
 
 
-def _shoelace_m2(points) -> float:
-    pts = [(float(x), float(y)) for x, y in points]
-    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2)
-                   in zip(pts, pts[1:] + pts[:1]))) / 2.0
-
-
 def example_features(sw_lat: float, sw_lng: float,
                      example: Optional[dict] = None) -> list:
     """The example's beds, paths, house, trees, fences and structures
@@ -276,7 +263,8 @@ def example_features(sw_lat: float, sw_lng: float,
         if kind in region.EXAMPLE_POLYGONS:
             ring = _ring_at(sw_lat, sw_lng, f["ring"])
             props["shape_id"] = f"shape_example_{i}"
-            props["area_m2"] = round(_shoelace_m2(f["ring"]), 1)
+            props["area_m2"] = round(abs(signed_area(
+                (float(x), float(y)) for x, y in f["ring"])), 1)
             if kind == "canopy_footprint":
                 from src.osm_features import ring_radius_m   # noqa: PLC0415
                 props["canopy_radius_m"] = max(0.5, ring_radius_m(ring))
@@ -406,6 +394,10 @@ def build_example_project(lat: Optional[float] = None,
                        "show_lengths": True, "show_area": True},
     })
     project["features"].extend(example_features(sw_lat, sw_lng, ex))
+    # In the Yard palette's form (V3.72): a fence is a fence line with its kind,
+    # as it would be had the person drawn it.
+    from src import yard_upgrade                            # noqa: PLC0415
+    yard_upgrade.upgrade(project)
 
     store = ProjectStore(project)
     placements, missing = resolve_example_planting(

@@ -52,6 +52,7 @@ class AnalysisPanel(QWidget):
     shade_cleared   = pyqtSignal()
     shade_opacity   = pyqtSignal(float)   # 0..1, live slider
     shade_zones_requested = pyqtSignal()  # classify planting zones → tag cache
+    add_casters_requested = pyqtSignal()  # the first line's link (V3.81)
     shade_zones_visible_changed = pyqtSignal(bool)  # show/hide the zone grid
 
     # A4: Wind/windbreak
@@ -157,8 +158,9 @@ class AnalysisPanel(QWidget):
         two together is what made "Features & Shade" two things under one
         label. V3.37 brought the features back as a list, at the owner's ask,
         closed until opened: which of them cast the shade, a tick each, and
-        Scan this area to bring them in (src/shade_features.py). The tools
-        for drawing them stay on Site › Features.
+        Scan this area to bring them in (src/shade_features.py). Since V3.81
+        (F278) they are added on Placement › Yard › Already here, which the
+        page's first line links to.
         """
         page = QScrollArea()
         page.setWidgetResizable(True)
@@ -168,6 +170,17 @@ class AnalysisPanel(QWidget):
         layout = QVBoxLayout(tab)
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(8)
+
+        # The first line says what casts the shade and links to where it is
+        # added (V3.81, F278, the owner's D4): Placement › Yard › Already
+        # here. Refreshed by update_caster_summary.
+        self._caster_summary = QLabel("")
+        self._caster_summary.setWordWrap(True)
+        self._caster_summary.setTextFormat(Qt.TextFormat.RichText)
+        self._caster_summary.setOpenExternalLinks(False)
+        self._caster_summary.linkActivated.connect(
+            lambda _href: self.add_casters_requested.emit())
+        layout.addWidget(self._caster_summary)
 
         info = QLabel(
             "Pick a date and drag the clock: the sun moves, and the shadows "
@@ -355,17 +368,12 @@ class AnalysisPanel(QWidget):
         v.setContentsMargins(6, 6, 6, 6)
         v.setSpacing(4)
 
-        # Caster inventory (V2.13): tells the user whether the shade below
-        # will be real BEFORE they click — refreshed by update_caster_summary.
-        self._caster_summary = QLabel("")
-        self._caster_summary.setWordWrap(True)
-        self._caster_summary.setStyleSheet("color: #90a4ae; font-size: 12px;")
         # V3.37, the owner's ask: the trees and buildings themselves, closed
         # until opened, each ticked while it casts (src/shade_features.py).
+        # The caster inventory (V2.13) is the page's first line since V3.81.
         from src.shade_features import ShadeFeatures
         self.shade_features = ShadeFeatures()
         self.update_caster_summary(None)
-        v.addWidget(self._caster_summary)
         v.addWidget(self.shade_features)
 
         opa_row = QHBoxLayout()
@@ -594,6 +602,12 @@ class AnalysisPanel(QWidget):
 
     # ── The caster inventory, shown here and on the Site tab ────────────────
 
+    def set_plants_year(self, year: int, from_3d: bool = False) -> None:
+        """The year the map's shade counts the design's plants at (V3.81,
+        F293): Sun & Shade's first line says it."""
+        from src.shade import plants_year_words
+        self._plants_words = plants_year_words(year, from_3d)
+
     def update_caster_summary(self, project_dict: dict | None):
         """Refresh the 'Casting shade: …' line from the project's existing
         features. Same formatter as the Site tab's copy — that one answers
@@ -603,12 +617,17 @@ class AnalysisPanel(QWidget):
             return
         from src import sun_shade
         buildings, trees = sun_shade.caster_counts(project_dict)
+        if not hasattr(self, "_plants_words"):
+            from src.scene3d_stops import OPENING
+            self.set_plants_year(OPENING["year"])
         text, have = sun_shade.caster_summary(
-            buildings, trees, where="Site → Features",
-            off=sun_shade.switched_off(project_dict), off_where="below")
-        lbl.setText(text)
-        lbl.setStyleSheet(
-            f"color: {'#a5d6a7' if have else '#ffcc80'}; font-size: 12px;")
+            buildings, trees, where=sun_shade.YARD_LINK_WORDS,
+            off=sun_shade.switched_off(project_dict), off_where="below",
+            plants=self._plants_words)
+        colour = "#a5d6a7" if have else "#ffcc80"
+        lbl.setText(sun_shade.caster_line_html(text, colour))
+        lbl.setAccessibleName(text)
+        lbl.setStyleSheet("font-size: 12px;")
         sc = ((project_dict or {}).get("properties") or {}).get("site_config")
         self.shade_features.refresh(project_dict, sc)
 
@@ -1421,6 +1440,8 @@ class AnalysisPanel(QWidget):
     def set_structures(self, structures: list[dict]):
         """Update the list of placed structures (from app.py)."""
         self._structures = structures
+        # A bee hotel's yearly job is in Through the year's months (V3.79).
+        self._food.set_structures(structures)
         self._live.poke()
 
     def set_lawn_conversion(self, summary: dict | None):
@@ -1473,7 +1494,8 @@ class AnalysisPanel(QWidget):
         # Scoring maths moved to src/habitat_score.py (Chunk 6) so the
         # headless scripting API and this panel share one implementation.
         # The panel keeps all the rendering below.
-        from src.habitat_score import compute_habitat_score, HabitatScoreError
+        from src.habitat_score import (STRUCTURE_POINTS, HabitatScoreError,
+                                       compute_habitat_score)
         try:
             # The ecoregion re-bases the layer component onto the reference
             # community's own layers (F129) — a prairie planting is no longer
@@ -1545,9 +1567,10 @@ class AnalysisPanel(QWidget):
             *self._layer_lines(result),
             "",
             f"Habitat structures {len(result.habitat_struct_types):4d}     {result.score_structs:4.1f} / 10",
-            "  (" + (", ".join(t.replace("_", " ")
-                               for t in result.habitat_struct_types) or "—")
-            + ")",
+            # Each kind by what it does (F256, V3.79): its points beside it.
+            "  (" + (", ".join(
+                f"{t.replace('_', ' ')} {STRUCTURE_POINTS.get(t, 0)}"
+                for t in result.habitat_struct_types) or "—") + ")",
             "",
             f"Bloom continuity   {len(result.bloom_months)}/7 mo   {result.score_bloom:4.1f} / 20",
             "",
@@ -1562,7 +1585,8 @@ class AnalysisPanel(QWidget):
         # (V3.20, OV-5); "supported" claimed more than the records say.
         try:
             from src.what_it_feeds import food_counts, group_words
-            fed = food_counts({p.get("plant_id") for p in self._placed_plants})
+            fed = food_counts({p.get("plant_id") for p in self._placed_plants},
+                              lat=self._sun_lat, lng=self._sun_lng)
         except Exception:                                  # noqa: BLE001
             fed = {}
         if fed:
@@ -1803,18 +1827,5 @@ class AnalysisPanel(QWidget):
         "herbaceous":  ["herb", "root"],
         "groundcover": ["groundcover"],
         "vine":        ["vine"],
-    }
-
-    _STRUCTURE_NAMES = {
-        "pond":             "Pond",
-        "swale":            "Bioswale",
-        "rain_garden":      "Rain Garden",
-        "rain_barrel":      "Rain Barrel",
-        "native_bee_log":   "Native Bee Habitat Log",
-        "bee_hotel":        "Bee Hotel",
-        "brush_pile":       "Brush Pile",
-        "snag":             "Snag (standing deadwood)",
-        "rock_xeriscape":   "Rock Xeriscape",
-        "native_lawn_patch":"Native Lawn Patch",
     }
 

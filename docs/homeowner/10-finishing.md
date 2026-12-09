@@ -159,7 +159,7 @@ person types goes to OpenStreetMap's search; the pin's coordinates go to
 Open-Meteo, SoilGrids, the map tile servers and, when asked, Overpass, NRCan and
 the City of Edmonton; nothing else leaves the computer; the app has no analytics
 and no account; feedback is sent only when the person sends it. Photographs a
-person adds have their location data removed (`src/photo_import.py`, V2.35).
+person adds have their location data removed (`scripts/lib/photo_import.py`, V2.35).
 
 **Identifying the app (FN-6).** The Python requests send
 `PermaDesign/1.0 (https://github.com/yarrowyarrowyarrow/permadesign)`

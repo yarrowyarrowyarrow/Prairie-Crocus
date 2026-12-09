@@ -18,7 +18,6 @@ What can go wrong quietly, each with a test here:
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import unittest
@@ -27,6 +26,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, "scripts"))
 
+from tests._support import node  # noqa: E402
 from src import native_here  # noqa: E402
 
 _JS = os.path.join(_ROOT, "html", "scene3d")
@@ -110,7 +110,7 @@ class TheViewerAgrees(unittest.TestCase):
             self.assertIn(word, head)
 
 
-@unittest.skipUnless(shutil.which("node") or shutil.which("nodejs"), "needs node")
+@unittest.skipUnless(node(), "needs node")
 class TheRulesInNode(unittest.TestCase):
 
     def _run(self, expr):
@@ -126,8 +126,8 @@ class TheRulesInNode(unittest.TestCase):
             _fn(src, "headsPerCluster"),
             "let s = 7; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);",
             f"console.log(JSON.stringify({expr}));"])
-        node = shutil.which("node") or shutil.which("nodejs")
-        out = subprocess.run([node, "-e", prog], capture_output=True, text=True,
+        exe = node()
+        out = subprocess.run([exe, "-e", prog], capture_output=True, text=True,
                              encoding="utf-8", check=True)
         return json.loads(out.stdout)
 

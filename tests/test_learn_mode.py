@@ -22,9 +22,10 @@ import os
 import shutil
 import tempfile
 import unittest
+from tests._support import qapp  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -102,7 +103,10 @@ class TestDiscoveryLedger(_TempDataDir):
 
         conn = plants.get_connection()
         with conn:
-            conn.execute("UPDATE _schema_version SET version = 1")
+            # One version back (version 1 would be older than the migration
+            # floor since V3.94, and rebuild rather than reseed).
+            conn.execute("UPDATE _schema_version SET version = ?",
+                         (plants._SCHEMA_VERSION - 1,))
         conn.close()
         plants.init_db()             # forces the full reseed path
 
@@ -122,26 +126,13 @@ class TestDiscoveryLedger(_TempDataDir):
                              f"{table} holds user-authored rows and must "
                              f"never be wiped by the reseed")
 
-    def test_coverage_counts_against_the_live_catalogue(self):
-        """A fraction whose denominator is a stored constant goes stale and
-        lies (P9)."""
-        from src.db import progress
-        progress.record_seen("plant", "Monarda fistulosa")
-        cov = progress.coverage()
-        self.assertEqual(cov["plants_seen"], 1)
-        self.assertGreater(cov["plants_total"], 100)
-        self.assertEqual(cov["total"],
-                         cov["plants_total"] + cov["fauna_total"])
-        self.assertIn("species discovered", progress.coverage_line())
-
     def test_nothing_here_raises_on_a_broken_database(self):
-        """These feed a start screen. A count that cannot be read must never
-        be the reason the app's front door fails to open."""
+        """These are read beside painting. A ledger that cannot be read must
+        never be the reason a window fails to open."""
         from unittest import mock
         from src.db import progress
         with mock.patch.object(progress, "_conn", return_value=None):
             self.assertEqual(progress.discovered(), set())
-            self.assertEqual(progress.coverage_line(), "")
             self.assertFalse(progress.record_seen("fauna", "X"))
             self.assertEqual(progress.get_state("k", "fallback"), "fallback")
 
@@ -355,7 +346,7 @@ class TestTheLearnScreens(_TempDataDir):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def _screen(self, **kwargs):
         from src.start_screen import StartScreen
@@ -442,10 +433,9 @@ class TestTheLearnScreens(_TempDataDir):
         self.assertIsNotNone(win.panel)
         win.close()
 
-    def test_the_lessons_window_has_no_present(self):
+    def test_no_window_has_present(self):
         """V3.38 (F258): the tour told a wild community it "began as lawn".
-        The Learn window keeps Field Study and Lessons; the main window's
-        panel still builds Present for Share › Present (the owner's D4)."""
+        The owner retired it in V3.79; its script stays for the 3D stills."""
         from src.learn_window import LearnStudioWindow
         from src.learn_panel import LearnPanel
         win = LearnStudioWindow([], "")
@@ -456,8 +446,11 @@ class TestTheLearnScreens(_TempDataDir):
         win.set_plants([])                 # refreshes without a docent
         win.close()
         panel = LearnPanel()
-        self.assertTrue(hasattr(panel, "_present_page"))
+        self.assertFalse(hasattr(panel, "_present_page"))
         panel.deleteLater()
+        from src import docent, presentation_still          # the script stays
+        self.assertTrue(callable(docent.build_docent_script))
+        self.assertTrue(presentation_still.__doc__)
 
     def test_lessons_and_quizzes_each_open_their_own_page(self):
         """V3.42 (the owner): separate doors, so each window shows the page
@@ -468,7 +461,7 @@ class TestTheLearnScreens(_TempDataDir):
                                    (app_mode.QUIZZES, "Quizzes", "_field_study")):
             win = LearnStudioWindow([], "Aspen Parkland grove", page=page)
             self.assertEqual(win.windowTitle(),
-                             f"Site & Pattern: {title} — Aspen Parkland grove")
+                             f"Prairie Crocus: {title} — Aspen Parkland grove")
             tabs = win.panel._tabs
             self.assertTrue(tabs.currentWidget().isAncestorOf(
                 getattr(win.panel, shown)), page)
@@ -596,8 +589,8 @@ class TestTheEditingBridge(unittest.TestCase):
         self.assertIn("-_hitPoint.z", self._js())
 
     def test_it_degrades_without_qt(self):
-        """A plain browser, the fork build, a screenshot harness — all must
-        behave exactly as the viewer did before V2.43."""
+        """A plain browser and a screenshot harness must both see the viewer
+        behave exactly as it did before V2.43."""
         js = self._js()
         self.assertIn("typeof QWebChannel === 'undefined'", js)
         self.assertIn("if (!_editMode || !_bridge) return;", js)
@@ -617,19 +610,6 @@ class TestTheEditingBridge(unittest.TestCase):
         from src.map3d_widget import Scene3DBridge
         self.assertTrue(callable(getattr(Scene3DBridge, "inspected", None)))
         self.assertIn("species_inspected", dir(Scene3DBridge))
-
-    def test_the_fork_build_gets_no_bridge(self):
-        """web3d/dist is a separate app that does not carry 16-editing.js, so
-        a channel there would register an object nothing ever calls."""
-        import ast
-        import pathlib
-        src = (pathlib.Path(__file__).resolve().parent.parent
-               / "src" / "map3d_widget.py").read_text(encoding="utf-8")
-        self.assertIn('if self.mode == "builtin":', src)
-        tree = ast.parse(src)
-        self.assertTrue(any(isinstance(n, ast.ClassDef)
-                            and n.name == "Scene3DBridge"
-                            for n in ast.walk(tree)))
 
     def test_the_edit_mode_js_builder_round_trips(self):
         from src import map3d_js

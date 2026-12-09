@@ -11,19 +11,17 @@ the Planted list says, under each species, what eats it and when.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_food_page_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db("food_page.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "food_page.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -34,7 +32,7 @@ class TestFoodPage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-food-page"])
+        cls._app = qapp()
         _plants_mod.init_db()
         import src.permadesign_api as api
         api._DB_READY = True
@@ -290,7 +288,7 @@ class TestPlantedSaysWhatEatsIt(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-food-page"])
+        cls._app = qapp()
         _plants_mod.init_db()
         import src.permadesign_api as api
         api._DB_READY = True

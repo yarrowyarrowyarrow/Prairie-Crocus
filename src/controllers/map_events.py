@@ -28,7 +28,7 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import outline_check
+from src import outline_check, shade_words
 from src.climate import get_zone, zone_label
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
@@ -232,6 +232,10 @@ class MapEventRouter:
             self._on_shape_removed(shape_id)
         if gone.get("measurements"):
             self._on_measurements_removed(gone["measurements"])
+        for hedge_id in gone.get("lines") or []:      # V3.78: fences, walls,
+            self._on_hedgerow_removed(hedge_id, "[]")  # hedges and swales
+        for ann_id in gone.get("notes") or []:        # V3.85: map notes
+            self._on_annotation_removed(ann_id)
         if gone.get("sunpath"):
             self._on_sun_path_removed()
 
@@ -265,17 +269,15 @@ class MapEventRouter:
         else:
             struct_def = {"id": struct_id, "name": name, "size_m": size_m}
 
+        props = {"element_type": "structure", "struct_id": struct_id,
+                 "name": name, "size_m": size_m, "struct_def": struct_def}
+        # A door, a downspout or a spigot goes onto the nearest wall (V3.76).
+        from src.tree_edit_flow import onto_wall
+        lat, lng = onto_wall(self._main, props, lat, lng)
         self._main._project["features"].append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
-            "properties": {
-                "element_type": "structure",
-                "struct_id": struct_id,
-                "name": name,
-                "size_m": size_m,
-                "struct_def": struct_def,
-            }
-        })
+            "properties": props})
         self._main._push_undo({
             "action": "place_structure",
             "struct_id": struct_id,
@@ -315,6 +317,9 @@ class MapEventRouter:
         # only meaningful on trees, absent on legacy marks.
         if etype == "existing_tree" and foliage:
             props["tree_foliage"] = foliage
+        species = getattr(self._main, "_existing_feature_species", None)
+        if etype == "existing_tree" and species:            # V3.81, F276
+            props["tree_species"] = species
         self._main._project["features"].append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
@@ -361,40 +366,37 @@ class MapEventRouter:
 
     # ── Hedgerow handlers ────────────────────────────────────────────────────
 
+    @undoable("draw a line")
     def _on_hedgerow_complete(self, hedge_id: str, points_json: str,
                                species: str, style: str, length_m: float,
                                num_plants: int):
         import json as _json
         points = _json.loads(points_json)
+        if (getattr(self._main, "_hedge_config", None) or {}).get("path_line"):
+            from src import path_line              # a path drawn as a line, V3.82
+            return path_line.store(self._main, points)
         # Store as GeoJSON LineString (lng, lat order)
         coords = [[pt[1], pt[0]] for pt in points]
-        # What the person set in Draw › Shape (the mode's stash, V3.45).
+        # What the person set in Placement › Yard (the mode's stash, V3.45).
         cfg = getattr(self._main, "_hedge_config", None) or {}
+        props = {"element_type": "hedgerow", "hedge_id": hedge_id,
+                 "species": species, "style": style, "length_m": length_m,
+                 "num_plants": num_plants,
+                 "color": cfg.get("color") or "#4caf50",
+                 "width_m": float(cfg.get("width_m") or 1.5),
+                 "spacing_m": float(cfg.get("spacing_m") or 1.0)}
+        # Its kind from the Yard palette (V3.72), else its style's, and what
+        # an existing hedge is (V3.75).
+        props.update({k: cfg[k] for k in ("kind", "fence_kind", "hedge_kind",
+                                          "height_m") if cfg.get(k)})
         self._main._project["features"].append({
             "type": "Feature",
             "geometry": {"type": "LineString", "coordinates": coords},
-            "properties": {
-                "element_type": "hedgerow",
-                "hedge_id": hedge_id,
-                "species": species,
-                "style": style,
-                "length_m": length_m,
-                "num_plants": num_plants,
-                "color": cfg.get("color") or "#4caf50",
-                "width_m": float(cfg.get("width_m") or 1.5),
-                "spacing_m": float(cfg.get("spacing_m") or 1.0),
-            }
-        })
-        self._main._push_undo({
-            "action": "place_hedgerow",
-            "hedge_id": hedge_id,
-            "length_m": length_m,
-        })
+            "properties": props})
         self._main._mark_modified()
         self._main._set_mode_label("Ready")
-        self._main.statusBar().showMessage(
-            f"Hedgerow placed: {length_m:.1f}m, ~{num_plants} plants", 3000
-        )
+        self._main.statusBar().showMessage(f"Line drawn: {length_m:.1f} m",
+                                           3000)
 
     @undoable("remove hedgerow")
     def _on_hedgerow_removed(self, hedge_id: str, points_json: str):
@@ -431,6 +433,14 @@ class MapEventRouter:
             "dash_array": dash_array,
             "area_m2": area_m2,
         }
+        # The Yard palette's kind and options (V3.72, src/yard_kinds.py); a
+        # Building is a shade caster as a scanned one is.
+        cfg = getattr(self._main, "_area_config", None) or {}
+        if cfg.get("kind"):
+            from src.yard_kinds import drawn_props
+            props.update(drawn_props(cfg["kind"], **cfg))
+            casts_shade = props["element_type"] == "canopy_footprint"
+            height_m = props.get("height_m") or 0.0
         if casts_shade:
             props["height_m"] = float(height_m)
             props["cast_shade"] = True
@@ -462,20 +472,11 @@ class MapEventRouter:
         self._main._set_mode_label("Ready")
         area_str = f"{area_m2:.1f} m²" if area_m2 < 10000 else f"{area_m2/10000:.2f} ha"
         extra = f", {height_m:.1f} m tall — casts shade" if casts_shade else ""
-        # Lawn-conversion zone (N2): report the running converted total.
-        from src.lawn_zones import is_zone_label, conversion_summary
-        if is_zone_label(shape_type):
-            summ = conversion_summary(self._main._project["features"])
-            self._main.statusBar().showMessage(
-                f"Zone added: {label or shape_type} ({area_str}). "
-                f"Converted so far: {summ['converted_m2']:,.0f} m² "
-                f"({summ['pct_converted']:.0f}% of lawn+restoration); "
-                f"lawn left: {summ['lawn_remaining_m2']:,.0f} m².", 6000
-            )
-        else:
-            self._main.statusBar().showMessage(
-                f"Shape placed: {label or shape_type} ({area_str}{extra})", 3000
-            )
+        # A lawn zone's "converted so far" line went with the zones (V3.82,
+        # F292): a bed says whether it is on lawn now.
+        self._main.statusBar().showMessage(
+            f"Shape placed: {label or shape_type} ({area_str}{extra})", 3000
+        )
         if casts_shade:
             self._refresh_shade_if_active()   # new caster updates a live overlay
 
@@ -813,14 +814,15 @@ class MapEventRouter:
         # Single-click placement: each plant gets its own singleton group.
         import src.project as project_io
         group_id = project_io.new_placement_group_id()
+        record = store_for(self._main).add_plant(
+            plant_id, common_name, lat, lng, placement_group_id=group_id)
         self._main._push_undo({
             "action": "place_plant",
             "plant_id": plant_id, "common_name": common_name,
             "lat": lat, "lng": lng,
             "placement_group_id": group_id,
+            "mulch_ring": bool(record.get("mulch_ring")),    # V3.76
         })
-        store_for(self._main).add_plant(
-            plant_id, common_name, lat, lng, placement_group_id=group_id)
         # Tell JS the marker's group id so right-click → "Delete group" works.
         self._main.map_widget.set_plant_group_for_latest(plant_id, lat, lng, group_id)
         self._main.plant_panel.on_plant_placed(plant_id, common_name)
@@ -918,10 +920,14 @@ class MapEventRouter:
 
         options = {
             "interval_m":         cfg.get("interval_m", 0.5),
-            "resolution_m":       cfg.get("resolution_m", 30.0),
+            # None: chosen by the elevation source (V3.78, F289).
+            "resolution_m":       cfg.get("resolution_m"),
             "want_contours":      cfg.get("want_contours", True),
             "want_slope_overlay": cfg.get("want_slope_overlay", True),
             "want_water":         cfg.get("want_water", False),
+            # What the water goes round, and the lot (V3.87, F297).
+            "features": list(self._main._project.get("features") or []),
+            "boundary": self._project_boundary_latlng(),
         }
         prefs = {
             "color":       cfg.get("color", "#44cc00"),
@@ -949,7 +955,8 @@ class MapEventRouter:
         self._main._terrain_render_prefs = job["prefs"]
 
         from PyQt6.QtCore import QThread
-        from src.terrain import TerrainWorker, grid_dims
+        from src.terrain import (TerrainWorker, grid_dims, auto_resolution_m,
+                                 COARSE_GRID_M)
         self._main._terrain_running = True
         self._main._terrain_thread = QThread(self._main)
         self._main._terrain_worker = TerrainWorker(bbox, options)
@@ -965,7 +972,8 @@ class MapEventRouter:
         self._main._terrain_thread.start()
 
         self._main._set_mode_label("Generating slope contours…")
-        cols, rows = grid_dims(bbox, options["resolution_m"])
+        cols, rows = grid_dims(bbox, options["resolution_m"]
+                               or auto_resolution_m(bbox, COARSE_GRID_M))
         n_samples = cols * rows
         prefix = self._terrain_queue_prefix()
         if n_samples > 3000:
@@ -1033,6 +1041,8 @@ class MapEventRouter:
                 contours,
                 color=prefs.get("color", "#44cc00"),
                 show_labels=prefs.get("show_labels", True),
+                interval_m=result.get("interval_m"),
+                bbox=result.get("bbox") or slope_bbox,
             )
             for c in contours:
                 # Each contour may have multiple disjoint segments;
@@ -1097,7 +1107,9 @@ class MapEventRouter:
         self._main._set_mode_label("Ready")
 
         stats = result.get("stats", {})
-        bits = [f"Source: {result.get('source', '')}"]
+        from src.terrain import grid_words
+        bits = [f"Source: {result.get('source', '')}"
+                + grid_words(result.get("resolution_m"))]
         if "max_slope_pct" in stats:
             bits.append(
                 f"Max slope: {stats['max_slope_pct']:.1f}%, "
@@ -1207,13 +1219,17 @@ class MapEventRouter:
         # (and only records when the overlay actually turns ON).
         self._main._persistence.begin_shade_undo()
         self._main.statusBar().showMessage("Computing shade…")
+        # The design's plants at the 3D's year (V3.81, F293, the owner's D6).
+        from src.follow_design import shade_plants_year
+        year = shade_plants_year(self._main)[0]
         if _HAVE_SHAPELY:
             from src.shade import ShadowPolygonWorker
-            self._run_worker(
-                ShadowPolygonWorker(self._main._project, boundary, sc, when),
+            self._run_worker(ShadowPolygonWorker(
+                self._main._project, boundary, sc, when, plants_year=year),
                 self._on_shadow_polygons_ready, "shade")
         else:
-            self._run_worker(ShadeWorker(self._main._project, boundary, sc, when),
+            self._run_worker(ShadeWorker(self._main._project, boundary, sc,
+                                         when, plants_year=year),
                              self._on_shade_ready, "shade")
 
     def _on_shadow_polygons_ready(self, payload):
@@ -1227,9 +1243,7 @@ class MapEventRouter:
             self._main._shade_overlay_active = False
             self._main._last_shade_payload = None
             self._main._persistence.commit_shade_undo()
-            self._main.statusBar().showMessage(
-                "No shade to show — mark or import some trees/buildings, or add "
-                "trees to the design first.", 5000)
+            self._main.statusBar().showMessage(shade_words.of(payload), 6000)
             return
         self._main.map_widget.draw_shadow_polygons(
             payload["polygons"], payload.get("bbox"),
@@ -1241,7 +1255,7 @@ class MapEventRouter:
             "kind": "vector", "polygons": payload["polygons"],
             "bbox": payload.get("bbox")}
         self._main._persistence.commit_shade_undo()
-        self._main.statusBar().showMessage("Shade overlay updated.", 3000)
+        self._main.statusBar().showMessage(shade_words.of(payload), 5000)
 
     def _on_shade_ready(self, payload):
         self._main.map_widget.clear_shadow_polygons()
@@ -1250,9 +1264,7 @@ class MapEventRouter:
             self._main._shade_overlay_active = False
             self._main._last_shade_payload = None
             self._main._persistence.commit_shade_undo()
-            self._main.statusBar().showMessage(
-                "No shade to show — mark or import some trees/buildings, or add "
-                "trees to the design first.", 5000)
+            self._main.statusBar().showMessage(shade_words.of(None), 6000)
             return
         self._main.map_widget.draw_shade_overlay(
             payload["data_url"], payload["bbox"],
@@ -1301,8 +1313,11 @@ class MapEventRouter:
             return
 
         self._main.analysis_panel.set_shade_zone_status("Classifying planting zones…")
-        self._run_worker(ShadeZoneWorker(self._main._project, boundary, sc),
-                         self._on_shade_zones_ready, "shade_zone")
+        from src.follow_design import shade_plants_year
+        self._run_worker(ShadeZoneWorker(
+            self._main._project, boundary, sc,
+            plants_year=shade_plants_year(self._main)[0]),
+            self._on_shade_zones_ready, "shade_zone")
 
     def _on_shade_zones_ready(self, rows):
         if not rows:
@@ -1349,43 +1364,6 @@ class MapEventRouter:
 
     # ── Existing features from OpenStreetMap (V1.51) ─────────────────────────
 
-    @undoable("import buildings")
-    def _on_osm_import_requested(self):
-        """Fetch buildings/trees from OSM for the boundary/pin area off-thread,
-        then add them as existing_* features (deduped). Degrades gracefully."""
-        from src.osm_features import OSMWorker, bbox_with_area_note
-
-        sc = dict(self._main._project.get("properties", {})
-                  .get("site_config", {}) or {})
-        boundary = self._project_boundary_latlng()
-        margin = self._main.site_panel.osm_neighbour_margin()
-        # Query bbox must cover the filter distance; results are then clipped
-        # to the boundary polygon + margin in osm_features.import_osm_result.
-        bbox, area_note = bbox_with_area_note(
-            boundary, sc, pad_m=max(30.0, margin))
-        # Stashed for _on_osm_ready (boundary-precise filtering + status).
-        self._main._osm_area_note = area_note
-        self._main._osm_boundary = boundary
-        self._main._osm_margin = margin
-        if bbox is None:
-            self._main.site_panel.set_osm_status(
-                "Find your yard or outline it first.")
-            return
-
-        # Prefer the offline building pack when this area has been downloaded
-        # (instant, no network) — same data, same canopy_footprint pipeline.
-        from src import building_flow
-        if building_flow.import_buildings_offline(self._main, bbox,
-                                                  boundary=boundary,
-                                                  margin_m=margin):
-            self._refresh_shade_if_active()      # the shade takes them in
-            return
-
-        self._main.site_panel.set_osm_status("Querying OpenStreetMap…")
-        worker = OSMWorker(bbox)
-        worker.progress.connect(self._main.site_panel.set_osm_status)
-        self._run_worker(worker, self._on_osm_ready, "osm")
-
     def _on_footprint_import_requested(self, tiff_path: str):
         """Vectorize shade-casting footprints from an nDSM GeoTIFF off-thread."""
         from src.footprint_ndsm import FootprintExtractWorker
@@ -1411,31 +1389,12 @@ class MapEventRouter:
             f"Imported {len(new_feats)} footprint(s) from the GeoTIFF."
             if new_feats else "No raised footprints found in that GeoTIFF.")
 
-    @undoable("import buildings")
-    def _on_osm_ready(self, res):
-        # Filtering to the boundary polygon, project insert, and message
-        # composition all live in osm_features.import_osm_result (pure,
-        # tested; this file is at its line ceiling). res=None = the fetch
-        # FAILED after retry+mirror — reported honestly, never as "Found 0".
-        from src.osm_features import import_osm_result
-        out = import_osm_result(
-            res, self._main._project,
-            boundary=getattr(self._main, "_osm_boundary", None),
-            margin_m=getattr(self._main, "_osm_margin", 30.0),
-            area_note=getattr(self._main, "_osm_area_note", ""))
-        if out["added"]:
-            self._main._mark_modified()
-            # Re-render the newly imported features through the structure path.
-            self._reload_existing_features()
-            self._refresh_shade_if_active()      # the shade takes them in
-        self._main.site_panel.set_osm_status(out["message"])
-
     def _reload_existing_features(self):
-        """Draw OSM-imported existing features that aren't yet on the map: trees
-        (Point structures) and buildings (V1.58 ``canopy_footprint`` polygons).
-        Both render idempotently — ``load_structure`` / ``load_shape`` reuse the
-        id and re-draw in place, so calling this after each import is safe."""
+        """Draw scanned trees (Point structures) and buildings (outlines: the
+        map's, and since V3.96 the LiDAR's own, which reached only the 3D).
+        Both redraw in place by id, so calling this after each import is safe."""
         import src.project as project_io
+        from src.osm_features import SCANNED_SOURCES
         try:
             data = project_io.project_to_map_data(self._main._project)
         except Exception:  # noqa: BLE001
@@ -1444,11 +1403,9 @@ class MapEventRouter:
             sd = s.get("struct_def", {})
             if sd.get("id") in ("existing_tree", "existing_building"):
                 self._main.map_widget.load_structure(sd, s["lat"], s["lng"])
-        # Buildings now arrive as true-outline canopy_footprint polygons — render
-        # them through the shape path so the user sees the real footprint.
         for f in self._main._project.get("features", []):
             props = f.get("properties", {}) or {}
-            if (props.get("source") == "osm"
+            if (props.get("source") in SCANNED_SOURCES
                     and props.get("element_type") in ("canopy_footprint",
                                                       "custom_shape")):
                 sh = project_io.feature_to_shape(f)
@@ -1815,8 +1772,8 @@ class MapEventRouter:
         if (self._main._current_mode != 'polyculture'
                 or not hasattr(self._main, '_pending_polyculture')):
             return
-        import math
         import src.project as project_io
+        from src.projection import Projector
 
         polyculture = self._main._pending_polyculture
         members = polyculture.get("members", [])
@@ -1826,7 +1783,7 @@ class MapEventRouter:
         poly_name = polyculture.get("name", "")
         group_id = project_io.new_placement_group_id()
         community_id = project_io.community_id_for(lat, lng)
-        cos_lat = math.cos(lat * math.pi / 180) or 1e-9
+        to_latlng = Projector(lat, lng).to_latlng   # a member's offset, in m
 
         batch_placements: list[tuple[int, str]] = []
         for m in members:
@@ -1837,8 +1794,7 @@ class MapEventRouter:
             # coloured by layer until the design was reopened.
             spacing_m, plant_type, color = self._main._plant_info(pid)
 
-            mlat = lat + (m.get("offset_y", 0)) / 111320
-            mlng = lng + (m.get("offset_x", 0)) / (111320 * cos_lat)
+            mlat, mlng = to_latlng(m.get("offset_x", 0), m.get("offset_y", 0))
 
             self._main.map_widget.place_plant_marker(
                 pid, name, mlat, mlng,

@@ -10,8 +10,8 @@ What these hold down:
     directory's whole cheapness rests on driving a query layer it did not write;
   * a species page carries its **evidence**, not just its claims;
   * the in-bloom line never implies a regional count it cannot support;
-  * ``plant_panel.py`` gains no lines — it is at its ceiling, and the directory
-    exists partly so it never has to grow.
+  * the directory never reaches into ``plant_panel.py``, which exists partly
+    so it never has to grow (the architecture guard holds its length).
 """
 
 import ast
@@ -250,57 +250,6 @@ class TestASpeciesPageCarriesItsEvidence(unittest.TestCase):
         self.assertEqual(self._entry()["photos"], [])
 
 
-class TestWhatIsInBloomNow(unittest.TestCase):
-    def test_it_counts_this_month(self):
-        from src import plant_directory as pd
-        seen = {}
-
-        def fake(**kwargs):
-            seen.update(kwargs)
-            return [{"common_name": "A"}, {"common_name": "B"}]
-
-        out = pd.in_bloom_now(month=6, search_fn=fake)
-        self.assertEqual(seen["bloom_months"], [6])
-        self.assertEqual(out["count"], 2)
-        self.assertEqual(out["month_name"], "June")
-
-    def test_without_a_location_it_says_so(self):
-        """"14 species are in bloom" reads as a local claim. It would not be
-        one — the start screen runs before any project is open (P9)."""
-        from src import plant_directory as pd
-        line = pd.bloom_line(pd.in_bloom_now(
-            month=6, search_fn=lambda **_k: [{"common_name": "A"}]))
-        self.assertIn("catalogue-wide", line)
-        self.assertNotIn("in None", line)
-
-    def test_with_a_region_it_names_it(self):
-        from src import plant_directory as pd
-        out = pd.in_bloom_now(month=6, ecoregion="aspen_parkland",
-                              search_fn=lambda **_k: [{"common_name": "A"}])
-        self.assertIn("Aspen", pd.bloom_line(out))
-        self.assertNotIn("catalogue-wide", pd.bloom_line(out))
-
-    def test_nothing_in_bloom_draws_no_line(self):
-        from src import plant_directory as pd
-        self.assertEqual(pd.bloom_line(pd.in_bloom_now(
-            month=1, search_fn=lambda **_k: [])), "")
-
-    def test_the_line_is_short_enough_to_be_a_link(self):
-        """It sits in a footer beside a version string. The first cut read
-        "41 species are in bloom this August across the catalogue", which is a
-        sentence where a label belongs."""
-        from src import plant_directory as pd
-        line = pd.bloom_line(pd.in_bloom_now(
-            month=6, search_fn=lambda **_k: [{"common_name": "A"}] * 41))
-        self.assertLessEqual(len(line.split()), 6, line)
-
-    def test_one_species_reads_as_one(self):
-        from src import plant_directory as pd
-        line = pd.bloom_line(pd.in_bloom_now(
-            month=6, search_fn=lambda **_k: [{"common_name": "A"}]))
-        self.assertIn("1 species flowering now", line)
-
-
 class TestItCostsThePickerNothing(unittest.TestCase):
     """The directory was built as a separate surface partly so the browser
     never had to grow to hold a reference work's worth of controls. Since
@@ -312,11 +261,6 @@ class TestItCostsThePickerNothing(unittest.TestCase):
         for name in ("plant_directory", "PlantDirectoryWindow",
                      "open_plant_directory"):
             self.assertNotIn(name, panel)
-
-    def test_plant_panel_is_still_within_its_ceiling(self):
-        panel = _ROOT / "src" / "plant_panel.py"
-        with open(panel, encoding="utf-8") as f:
-            self.assertLessEqual(sum(1 for _ in f), 1600)
 
     def test_the_core_stays_qt_free(self):
         """It is imported by the start screen's footer before any window

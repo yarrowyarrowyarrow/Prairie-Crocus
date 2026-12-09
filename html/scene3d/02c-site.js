@@ -15,7 +15,8 @@
 //   * WHAT IS NOT THE DESIGN IS PALE (the owner's D3). The ground outside the
 //     outline, the sidewalk and the road are pale and plain; houses are massing,
 //     with no window and no colour nobody recorded.
-//   * ANYTHING LYING ON THE GROUND ASKS terrainHeightAt (V3.04). A surface is
+//   * ANYTHING LYING ON THE GROUND ASKS THE GROUND (V3.04; groundHeightAt since
+//     V3.73, terrainHeightAt being what stands on a raised bed). A surface is
 //     cut finer where there is terrain, so it follows a slope instead of
 //     cutting through it. tests/test_slope_render.py reads it back.
 //
@@ -55,6 +56,24 @@ const SURFACE_LOOK = {
                   specks: [800, 'rgba(120,112,98,0.5)', 0.4, 1.1] },
   patio:        { rank: 6, tile: 2.4, base: '#aab0b3', hard: true, joints: 4,
                   blobs: [[16, 20, 40, ['156,162,166', '186,190,192'], 0.12, 0.14]] },
+  // V3.72: kinds the palette draws that had only a model before. Plain and
+  // honest until V3.73 draws each at its outline.
+  rock:         { rank: 3, tile: 2.5, base: '#a59a8c', hard: true,
+                  blobs: [[26, 6, 16, ['140,132,122', '186,178,166'], 0.3, 0.4]],
+                  specks: [600, 'rgba(96,88,78,0.5)', 0.6, 1.6] },
+  rain_garden:  { rank: 3, tile: 3, base: '#5c5a3e', soft: true,
+                  blobs: [[30, 8, 20, ['88,104,62', '70,84,54'], 0.2, 0.26]],
+                  specks: [420, 'rgba(120,146,84,0.5)', 0.5, 1.4] },
+  // V3.79 (F256): leaves left over winter, over a bed or under a tree, and a
+  // patch of bare soil for ground-nesting bees.
+  leaves:       { rank: 4, tile: 2.2, base: '#8a5a32', soft: true,
+                  blobs: [[34, 6, 16, ['168,104,52', '122,78,40'], 0.3, 0.4]],
+                  specks: [520, 'rgba(196,140,70,0.55)', 0.8, 2.2] },
+  bare:         { rank: 4, tile: 3, base: '#a88e6c', soft: true,
+                  blobs: [[24, 10, 22, ['150,126,98', '186,162,128'], 0.16, 0.2]],
+                  specks: [300, 'rgba(110,90,66,0.5)', 0.4, 1.0] },
+  deck:         { rank: 6, tile: 1.4, base: '#9c7a5b', hard: true, pattern: 'boards',
+                  blobs: [[16, 14, 30, ['132,102,74', '170,136,104'], 0.12, 0.16]] },
   custom:       { rank: 7, tile: 1, soft: true },   // the person's own colour
   // Not surfaces of the design: the ground where nothing is recorded, and the
   // street. Pale, plain, and under everything.
@@ -102,6 +121,7 @@ function _siteTexture(look, seed) {
       g.beginPath(); g.moveTo(0, p); g.lineTo(s, p); g.stroke();
     }
   }
+  if (look.pattern) sitePattern(g, look, s, rng);   // V3.73, 02d-kinds.js
   const t = new THREE.CanvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
@@ -200,7 +220,7 @@ function drapedShape(ring, terrain, lift, tile) {
   }
   const pos = new Float32Array(pts.length * 3), uv = new Float32Array(pts.length * 2);
   pts.forEach(([x, y], i) => {
-    pos[i * 3] = x; pos[i * 3 + 1] = terrainHeightAt(x, y, terrain) + lift;
+    pos[i * 3] = x; pos[i * 3 + 1] = groundHeightAt(x, y, terrain) + lift;
     pos[i * 3 + 2] = -y;
     uv[i * 2] = x / tile; uv[i * 2 + 1] = y / tile;
   });
@@ -212,11 +232,11 @@ function drapedShape(ring, terrain, lift, tile) {
   return geo;
 }
 
-function _surfaceMesh(group, ring, kind, mat, terrain, name) {
+function _surfaceMesh(group, ring, kind, mat, terrain, name, lift) {
   if (!ring || ring.length < 3) return null;
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
-  const mesh = new THREE.Mesh(
-    drapedShape(ring, terrain, _SITE_LIFT_M * (look.rank + 1), look.tile), mat);
+  const mesh = new THREE.Mesh(drapedShape(ring, terrain,
+    _SITE_LIFT_M * (look.rank + 1) + (lift || 0), look.tile), mat);
   mesh.name = name;
   mesh.receiveShadow = true;
   mesh.renderOrder = look.rank;
@@ -245,7 +265,7 @@ function _ribbonRings(points, width) {
 // two ends and leaning with the slope between them. `top` narrows its top to
 // that share of its width: a clipped hedge is not a wall.
 function _boxBetween(ax, ay, bx, by, terrain, up, h, w, top) {
-  const ga = terrainHeightAt(ax, ay, terrain), gb = terrainHeightAt(bx, by, terrain);
+  const ga = groundHeightAt(ax, ay, terrain), gb = groundHeightAt(bx, by, terrain);
   const dx = bx - ax, dz = -(by - ay), run = Math.hypot(dx, dz) || 1e-6;
   const geo = new THREE.BoxGeometry(Math.hypot(run, gb - ga), h, w);
   if (top) {
@@ -273,19 +293,29 @@ function _stops(points, step) {
   return out;
 }
 
-const _LINE_GREEN = { hedge: 0x58794a, living_fence: 0x5f8050, windbreak: 0x4f6f47 };
+const _LINE_SOLID = { wall: 0x9a958c, frame: 0x8a6a4c };     // V3.72: slabs
 function buildLines(group, lines, terrain, month) {
-  const fence = [], green = {};
+  const fence = [], green = {}, slabs = { wall: [], frame: [] };
   for (const ln of lines || []) {
     const pts = ln.points || [];
     if (pts.length < 2) continue;
     const h = ln.height_m || 1.2;
+    if (ln.kind === 'strip') continue;        // on the ground: buildSite
+    if (_LINE_SOLID[ln.kind]) {
+      // A wall, and a raised bed's frame (V3.72): plain slabs along the line.
+      for (let i = 0; i + 1 < pts.length; i++)
+        slabs[ln.kind].push(_boxBetween(
+          pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], terrain, 0, h,
+          ln.width_m || 0.2));
+      continue;
+    }
+    if (ln.kind === 'fence' && buildFenceKind(group, ln, terrain, month)) continue;
     if (ln.kind === 'fence') {
       // Posts and three rails: a fence a person can see through and over.
       const posts = _stops(pts, 2.4);
       for (const [x, y] of posts) {
         const p = new THREE.BoxGeometry(0.1, h + 0.08, 0.1);
-        p.translate(x, terrainHeightAt(x, y, terrain) + (h + 0.08) / 2, -y);
+        p.translate(x, groundHeightAt(x, y, terrain) + (h + 0.08) / 2, -y);
         fence.push(p);
       }
       for (let i = 0; i + 1 < posts.length; i++)
@@ -293,10 +323,10 @@ function buildLines(group, lines, terrain, month) {
           fence.push(_boxBetween(posts[i][0], posts[i][1], posts[i + 1][0],
             posts[i + 1][1], terrain, up * h, 0.12 * h, 0.03));
     } else {
-      // A hedge, a living fence, a windbreak: one plain mass. Nothing records
-      // its plants one by one, so none is drawn.
+      // An existing hedge (V3.75): one plain mass at its height and width,
+      // in its kind's green (HEDGE_LOOK, 02d-kinds.js).
       const stops = _stops(pts, 2), w = ln.width_m || 1.5;
-      const key = _LINE_GREEN[ln.kind] ? ln.kind : 'hedge';
+      const key = HEDGE_LOOK[ln.hedge_kind] ? ln.hedge_kind : 'other';
       for (let i = 0; i + 1 < stops.length; i++)
         (green[key] = green[key] || []).push(_boxBetween(stops[i][0], stops[i][1],
           stops[i + 1][0], stops[i + 1][1], terrain, 0, h, w, 0.6));
@@ -311,14 +341,17 @@ function buildLines(group, lines, terrain, month) {
     group.add(mesh);
   };
   add(fence, 0xb9a98c, 'fences');
+  add(slabs.wall, _LINE_SOLID.wall, 'walls');
+  add(slabs.frame, _LINE_SOLID.frame, 'frames');
   for (const key in green)        // bare and twiggy with its leaves down
-    add(green[key], seasonLeavesDown(month) ? 0x6f6a55 : _LINE_GREEN[key], 'hedges:' + key);
+    add(green[key], hedgeColour(key, month), 'hedges:' + key);
 }
 
 // ── everything on the ground ────────────────────────────────────────────────
 
 function buildSite(group, sc) {
   const t = sc.terrain || null, m = sc.month;
+  setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
   const street = sc.street || null;
   if (street) {
     for (const r of street.roads || [])
@@ -339,9 +372,14 @@ function buildSite(group, sc) {
         polygonOffsetUnits: -2 * SURFACE_LOOK.custom.rank });
       mat.userData.look = 'custom';
     }
-    _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind);
+    _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m);
   }
+  for (const ln of sc.lines || [])        // a swale: a strip at its width
+    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look])
+      for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5))
+        _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
   buildLines(group, sc.lines, t, m);
+  buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
 }
 
 // ── the outline ─────────────────────────────────────────────────────────────
@@ -356,7 +394,7 @@ function buildBoundary(group, ring, terrain) {
     const n = terrain ? Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))) : 1;
     for (let k = 0; k < n; k++) {
       const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
-      pts.push(new THREE.Vector3(x, terrainHeightAt(x, y, terrain) + 0.12, -y));
+      pts.push(new THREE.Vector3(x, groundHeightAt(x, y, terrain) + 0.12, -y));
     }
   }
   pts.push(pts[0].clone());
@@ -434,7 +472,7 @@ function buildBuildings(group, buildings, terrain, month) {
   for (const bld of buildings || []) {
     const ring = bld.ring || [];
     if (ring.length < 3) continue;
-    const hs = ring.map(p => terrainHeightAt(p[0], p[1], terrain));
+    const hs = ring.map(p => groundHeightAt(p[0], p[1], terrain));
     const lo = Math.min(...hs), hi = Math.max(...hs);
     const height = Math.max(0.3, bld.height_m || 3), top = hi + height;
     if (bld.kind === 'canopy') { canopies.push(_extruded(ring, lo, top - lo)); continue; }

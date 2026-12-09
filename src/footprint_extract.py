@@ -40,15 +40,9 @@ class FootprintExtractor(Protocol):
     """Protocol every extraction backend implements.
 
     Implementations convert a georeferenced raster into ground footprints in
-    WGS-84 lng/lat. ``extract_with_heights`` is preferred where the backend can
-    estimate height (e.g. an nDSM from whiteboxtools); ``extract_footprints``
-    is the geometry-only fallback (e.g. SAM masks over RGB) whose heights the
-    user fills in manually afterward."""
-
-    def extract_footprints(self, tiff_path: str) -> list:
-        """Return a list of lng/lat rings (``list[Ring]``) for the structures /
-        canopies detected in ``tiff_path``."""
-        ...
+    WGS-84 lng/lat, each with a height where the backend can estimate one
+    (an nDSM from whiteboxtools). A geometry-only backend (SAM masks over RGB)
+    would return a height of 0 for the user to fill in afterward."""
 
     def extract_with_heights(self, tiff_path: str) -> list:
         """Return a list of ``(ring, height_m)`` tuples where the backend can
@@ -70,9 +64,6 @@ class NotImplementedExtractor:
         "Install/enable a SAM or whiteboxtools backend, or draw the "
         "canopy/structure perimeter and height manually on the map."
     )
-
-    def extract_footprints(self, tiff_path: str) -> list:
-        raise NotImplementedError(self._MSG)
 
     def extract_with_heights(self, tiff_path: str) -> list:
         raise NotImplementedError(self._MSG)

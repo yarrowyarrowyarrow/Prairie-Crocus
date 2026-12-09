@@ -141,6 +141,8 @@ class ReferenceEcosystemWindow(QWidget):
                                       year=self._year, month=6, hour=13)
         self.toolbar.time_changed.connect(self._on_time_changed)
         self.toolbar.detail_changed.connect(self.viewer.set_quality)
+        from src.graphics_flow import follow_detail      # V3.84, F267
+        follow_detail(self.viewer, getattr(self.toolbar, "_detail", None))
         self.toolbar.reset_view.connect(
             lambda: self.viewer.run_js(
                 "window.permaResetView && window.permaResetView();"))
@@ -208,8 +210,8 @@ class ReferenceEcosystemWindow(QWidget):
     def _connect_bridge(self) -> None:
         """Wire the viewer's JS→Python channel, when there is one.
 
-        There is none in the ``web3d/dist`` fork build, and none if the page
-        failed to load. Editing then simply does nothing, which is the right
+        ``Map3DWidget`` always has one; a viewer without one (a test's
+        stand-in) leaves editing off rather than raising, which is the right
         failure: the window still walks the community, which is what it did
         before V2.43.
         """

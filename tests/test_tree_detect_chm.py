@@ -133,29 +133,51 @@ class TestDetectTreetops(unittest.TestCase):
 
 
 @unittest.skipUnless(_HAVE_NUMPY, "numpy not installed")
-class TestTileIndex(unittest.TestCase):
-    def _index(self):
-        return {"type": "FeatureCollection", "features": [
-            {"properties": {"quadkey": "0231301"},
-             "geometry": {"type": "Polygon", "coordinates": [[
-                 [-114.0, 53.0], [-113.0, 53.0],
-                 [-113.0, 54.0], [-114.0, 54.0], [-114.0, 53.0]]]}},
-            {"properties": {"quadkey": "9999999"},
-             "geometry": {"type": "Polygon", "coordinates": [[
-                 [10.0, 10.0], [11.0, 10.0],
-                 [11.0, 11.0], [10.0, 11.0], [10.0, 10.0]]]}},
-        ]}
+class TestWholeMetrePlateaus(unittest.TestCase):
+    """The published tiles store heights in whole metres (V3.81), so a crown's
+    top is a plateau, and the old 3 x 3 peak test put a treetop on most of its
+    pixels: 102 on the example lot for about 28 crowns."""
 
-    def test_bbox_matches_covering_tile_only(self):
-        bbox = {"west": -113.31, "south": 53.49,
-                "east": -113.29, "north": 53.51}
-        qks = chm.quadkeys_for_bbox(bbox, self._index())
-        self.assertEqual(qks, ["0231301"])
+    def _flat_topped(self, arr, row, col, apex, radius_px):
+        _cone(arr, row, col, apex, radius_px)
+        return arr
 
-    def test_tile_url(self):
-        self.assertTrue(chm._quadkey_tile_url("0231301").endswith(
-            "/chm/0231301.tif"))
-        self.assertIn("dataforgood-fb-data", chm._quadkey_tile_url("x"))
+    def test_a_whole_metre_crown_is_one_tree(self):
+        gt, to_ll = _geo(px_m=0.71)
+        arr = np.zeros((60, 60))
+        self._flat_topped(arr, 30, 30, 11.0, 9)
+        arr = np.floor(arr)                    # as the tiles store it
+        tops = chm.detect_treetops(arr, gt, to_ll, pixel_size_m=0.71)
+        self.assertEqual(len(tops), 1, [t["height_m"] for t in tops])
+
+    def test_two_crowns_with_a_saddle_stay_two(self):
+        gt, to_ll = _geo(px_m=0.71)
+        arr = np.zeros((60, 80))
+        _cone(arr, 30, 28, 10.0, 8)
+        _cone(arr, 30, 44, 9.0, 8)             # 11 m apart, touching
+        arr = np.floor(arr)
+        tops = chm.detect_treetops(arr, gt, to_ll, pixel_size_m=0.71)
+        self.assertEqual(len(tops), 2)
+
+    def test_a_shoulder_of_one_crown_is_not_a_tree(self):
+        gt, to_ll = _geo(px_m=0.71)
+        arr = np.zeros((60, 80))
+        # One broad crown, its top at 10 m, with two bumps 11 m tall 5.7 m
+        # apart and no dip between them below 10 m.
+        _cone(arr, 30, 32, 10.0, 14)
+        arr[24:37, 22:43] = np.maximum(arr[24:37, 22:43], 10.0)
+        arr[28:33, 25:28] = 11.0
+        arr[28:33, 33:36] = 11.0
+        arr = np.floor(arr)
+        tops = chm.detect_treetops(arr, gt, to_ll, pixel_size_m=0.71)
+        self.assertEqual(len(tops), 1)
+
+    def test_a_reason_comes_back_with_no_result(self):
+        res, why = chm.detect_trees_chm_why(
+            {"west": -113.4, "south": 53.4, "east": -113.2, "north": 53.6},
+            _reader=lambda b: "no_map")
+        self.assertIsNone(res)
+        self.assertEqual(why, "no_map")
 
 
 @unittest.skipUnless(_HAVE_NUMPY, "numpy not installed")
@@ -177,7 +199,7 @@ class TestDetectTreesChm(unittest.TestCase):
         lng_e, lat_n = to_ll(80, 0)
         bbox = {"west": lng_w - 0.001, "south": lat_s - 0.001,
                 "east": lng_e + 0.001, "north": lat_n + 0.001}
-        res = chm.detect_trees_chm(bbox, _reader=self._reader())
+        res, _why = chm.detect_trees_chm_why(bbox, _reader=self._reader())
         self.assertIsNotNone(res)
         self.assertEqual(res["source"], "canopy-height")
         self.assertEqual(len(res["trees"]), 2)
@@ -187,12 +209,12 @@ class TestDetectTreesChm(unittest.TestCase):
             self.assertGreaterEqual(t["height_m"], 3.0)
 
     def test_reader_none_returns_none(self):
-        self.assertIsNone(chm.detect_trees_chm(
+        self.assertIsNone(chm.detect_trees_chm_why(
             {"west": -113.4, "south": 53.4, "east": -113.2, "north": 53.6},
-            _reader=lambda b: None))
+            _reader=lambda b: None)[0])
 
     def test_import_adds_and_messages(self):
-        res = chm.detect_trees_chm(
+        res, _why = chm.detect_trees_chm_why(
             self._bbox(), _reader=self._reader())
         project = {"features": []}
         out = chm.import_chm_result(res, project)

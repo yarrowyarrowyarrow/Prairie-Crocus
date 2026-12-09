@@ -1,6 +1,6 @@
 ---
 name: philosophy-check
-description: Use before designing or reviewing any feature, and whenever a change touches recommendations, seed data, scoring, or UI copy. Covers the pre-design fit check against the twelve principles, the P12 Indigenous-knowledge hard rule (stop-and-ask), the exact `Design principle P#` anchor convention that tests/test_philosophy.py enforces, keeping the State markers honest, and updating the roadmap Shipped section.
+description: Use before designing or reviewing any feature, and whenever a change touches recommendations, seed data, scoring, or UI copy. Covers the pre-design fit check against the thirteen principles, the P12 Indigenous-knowledge hard rule (stop-and-ask), the exact `Design principle P#` anchor convention that tests/test_philosophy.py enforces, keeping the State markers honest, and recording a shipped feature in the ID ledger and the backlog.
 ---
 
 # Philosophy check
@@ -10,13 +10,15 @@ coherent philosophy, and work that ignores it tends to be technically fine
 but spiritually off. Do this check **before** you design, not after.
 
 Sources of truth:
-- `docs/DESIGN_PHILOSOPHY.md` — the twelve principles, each with a "Where
+- `docs/DESIGN_PHILOSOPHY.md` — the thirteen principles, each with a "Where
   this lives in the code" note and an honest **State** marker.
-- `docs/PHILOSOPHY_ROADMAP.md` — features (F1–F…) organized by principle,
-  with a **Shipped** section at the top and Impact/Effort/Risk ratings.
+- `docs/BACKLOG.md` — everything not yet built, with the owner's pending
+  decisions at its top; `docs/ID_LEDGER.md` — every feature ID and the next
+  free one. (The first roadmap, F1–F62 by principle, is
+  `docs/archive/PHILOSOPHY_ROADMAP.md`: history since V3.90.)
 - `docs/REFERENCES.md` — the full bibliography (the source texts).
 
-## The twelve principles (State as documented; verify against the doc)
+## The thirteen principles (State as documented; verify against the doc)
 
 | # | One line | State | Where it lives (see doc for the authoritative note) |
 |---|---|---|---|
@@ -32,6 +34,7 @@ Sources of truth:
 | 10 | Design for relationships, not objects — plants are nodes in a network | partial | `src/plant_impact.py`, fauna links |
 | 11 | The body and the site know things the screen does not — drive the user outside | strong (was a gap) | `src/field_study.py`, field-notes, phenology "go verify" prompts |
 | 12 | Indigenous knowledge is honoured through relationship, not extraction | directional guardrail | `CLAUDE.md`, the SessionStart hook — **see hard rule below** |
+| 13 | A native planting has to be loved to survive — beauty is how the ecology survives contact with people | partial | `src/placement_score.py` (composition terms), `src/cues_to_care.py`, `src/bed_composition.py`, `src/scene3d_stops.py` |
 
 Treat this table as a map; the doc is authoritative. When your feature
 changes a State, update the doc (below), not just this table.
@@ -56,9 +59,10 @@ informed consent* from the relevant communities.**
 
 1. **Which principle(s) does this serve?** Name them. If you can't, the
    feature may be off-philosophy — reconsider or reframe.
-2. **Does the roadmap already have it?** Search `docs/PHILOSOPHY_ROADMAP.md`
-   for an F-number (`F5`, `F23`, …). If so, use that handle and its "how I'd
-   build it" notes; if not, consider adding an entry.
+2. **Is it already an F-number?** Search `docs/BACKLOG.md` and
+   `docs/ID_LEDGER.md` (`F5`, `F23`, …). If so, use that handle and the
+   reasoning in its row or plan; if not, take the next free ID from the
+   ledger and move its pointer.
 3. **Does it conflict with any principle?** Common traps:
    - **P9 (uncertainty):** does it present a single hard number where a
      *range + confidence* is honest? False precision violates P9. Prefer
@@ -87,9 +91,9 @@ Exact mechanics `tests/test_philosophy.py` checks:
   `P13` fails the build).
 - At least **6 modules** must carry an anchor (a refactor that strips them
   all trips the test).
-- The doc must document all twelve themes as `### N. ` headings, link
-  `REFERENCES.md` and `PHILOSOPHY_ROADMAP.md`, and the app name must flow
-  from `src/branding.py` (`APP_NAME == "Site & Pattern"`), not a hard-coded
+- The doc must document all thirteen themes as `### N. ` headings, link
+  `REFERENCES.md` and the archived `PHILOSOPHY_ROADMAP.md`, and the app name must flow
+  from `src/branding.py` (`APP_NAME == "Prairie Crocus"`), not a hard-coded
   title in `src/app.py`.
 
 **When to add an anchor:** only when the module is *strongly* aligned with a
@@ -106,12 +110,14 @@ mention your module. Honesty cuts both ways — don't upgrade a State on
 aspiration; upgrade it when the code actually earns it. Overclaiming here is
 worse than a gap, because the doc is how the next engineer calibrates.
 
-## Updating the roadmap Shipped section
+## When a feature ships
 
-When you ship a roadmap feature, move it into the **Shipped** section at the
-top of `docs/PHILOSOPHY_ROADMAP.md` (keep its F-id as the stable handle). Note
-it in your commit subject too (`... (F46)`), matching the house style (see
-`start-work`).
+Move its row in `docs/BACKLOG.md`, as it stood, to `docs/BACKLOG_ARCHIVE.md`
+(or cut a partly shipped row to what is left), and mark it shipped in
+`docs/ID_LEDGER.md` with its version and plan (keep its F-id as the stable
+handle). Note it in your commit subject too (`... (F46)`), matching the house
+style (see `start-work`). The old roadmaps' Shipped sections are archived
+(V3.90) and are not kept any more.
 
 ## Pitfalls
 
@@ -129,8 +135,8 @@ it in your commit subject too (`... (F46)`), matching the house style (see
 
 | Path | What |
 |---|---|
-| `docs/DESIGN_PHILOSOPHY.md` | The twelve principles + State markers (source of truth). |
-| `docs/PHILOSOPHY_ROADMAP.md` | Features by principle + Shipped section. |
+| `docs/DESIGN_PHILOSOPHY.md` | The thirteen principles + State markers (source of truth). |
+| `docs/BACKLOG.md` / `docs/ID_LEDGER.md` | What is open; every feature ID and the next free one. |
 | `docs/REFERENCES.md` | The bibliography. |
 | `tests/test_philosophy.py` | Enforces themes, anchors, and branding. |
 | `src/branding.py` | `APP_NAME` / `APP_TITLE` — the rebrand's single source. |

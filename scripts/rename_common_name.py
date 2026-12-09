@@ -21,7 +21,7 @@ is not.** That is the opposite of what anybody expects, and it is why
 * ``static_site._unique_slugs`` slugifies the common name, so **a rename moves
   a public URL** and there is no redirect anywhere in the build.
 * The seeded communities in ``src/db/polycultures.py``, the worked example in
-  ``src/onboarding.py`` and the bench scenes in ``src/sprite_gallery.py`` name
+  ``src/onboarding.py`` and the bench scenes in ``scripts/lib/sprite_gallery.py`` name
   their plants as literal Python strings.
 
 The last of those is not rewritten here, deliberately, on the rule

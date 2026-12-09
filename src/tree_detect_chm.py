@@ -22,9 +22,10 @@ position, crown size and **height** are all measured, not inferred from pixels
 or shadows. Location-independent; no per-photo tuning.
 
 Architecture reuse:
-  * The GeoTIFF read mirrors ``footprint_ndsm.read_ndsm_geotiff`` / the soil
-    pack — ``rasterio`` (+ ``pyproj``) when present, graceful ``None`` otherwise.
-    A canopy-height map *is* an nDSM restricted to vegetation.
+  * The GeoTIFF is read by ``src/canopy_tiff.py`` in plain Python (V3.81,
+    F276): rasterio read it until then, and the installed builds never carried
+    rasterio, so no installed copy had ever used this path. A failed read says
+    why. A canopy-height map *is* an nDSM restricted to vegetation.
   * Detected trees are emitted in the exact item shape ``tree_detect``/
     ``osm_features.add_features_to_project`` consume, so boundary clipping,
     dedupe and project insertion are reused unchanged.
@@ -40,15 +41,15 @@ never as "no trees".
 
 Public API:
   * ``detect_treetops(chm, gt, to_lnglat, *, min_height_m, …) -> list``  (pure)
-  * ``detect_trees_chm(bbox, *, min_height_m, _reader=…) -> dict | None``
+  * ``detect_trees_chm_why(bbox, *, min_height_m, _reader=…) -> (dict | None, str)``
   * ``import_chm_result(res, project_dict, *, boundary, margin_m, area_note)``
 """
 
 from __future__ import annotations
 
 import math
-import os
 from typing import Callable, Optional
+from src.projection import M_PER_DEG_LAT
 
 try:
     import numpy as np
@@ -56,15 +57,9 @@ try:
 except ImportError:  # pragma: no cover
     _HAVE_NUMPY = False
 
-# Meta/WRI High-Resolution Canopy Height (v1, global, 1 m). Anonymous S3 over
-# HTTPS — no credentials. Tiles are quadkey-named GeoTIFFs; tiles.geojson maps
-# quadkey → footprint polygon.
-_CHM_BASE = ("https://dataforgood-fb-data.s3.amazonaws.com/"
-             "forests/v1/alsgedi_global_v6_float")
-_CHM_TILE_URL = _CHM_BASE + "/chm/{quadkey}.tif"
-_CHM_INDEX_URL = _CHM_BASE + "/tiles.geojson"
-from src.http_utils import _USER_AGENT  # one identity (V3.31, FN-6)  # noqa: E402
-
+# Meta/WRI High-Resolution Canopy Height (v1, global, 1 m): read by
+# src/canopy_tiff.py in plain Python since V3.81 (F276). Until then rasterio
+# read it, which the installed builds never carried.
 # Detection tuning (all stated estimates; heights themselves are measured).
 # 2 m default: the Meta CHM underestimates isolated/small crowns (MAE ≈ 2.8 m),
 # so a 3 m floor dropped real trees on spaced acreages (the under-count report).
@@ -84,6 +79,19 @@ _MIN_SEP_M = 1.5             # two distinct treetops are at least this far apart
 _SUPPRESS_FACTOR = 0.5       # crowns closer than this × radius are one tree
 _HEIGHT_MAX_M = 40.0         # sanity clamp (a bad nodata cell can't be a 300 m tree)
 _CHM_MAE_M = 2.8             # published mean absolute error, surfaced honestly
+# Smoothing before the peaks are looked for, in metres (V3.81). The published
+# tiles store heights in whole metres, so a crown's top is a flat plateau and
+# every pixel on it passed the 3 x 3 peak test: on the example lot 102 tops for
+# about 28 crowns, on a ravine's closed canopy 747. A Gaussian of 1 m turns a
+# plateau into a dome with one top. Read off the example lot and the ravine
+# against the satellite photo; a stated estimate.
+_SMOOTH_M = 1.0
+# Two peaks within a couple of crowns of each other are one tree when the
+# canopy between them never dips below this share of the lower peak (V3.81):
+# two trees side by side have a gap or a saddle between them; one broad crown
+# does not.
+_SAME_CROWN_DIP = 0.2
+_SAME_CROWN_REACH = 2.2      # crown radii of the taller tree
 
 
 # ── Geo helpers (shared convention with footprint_ndsm) ──────────────────────
@@ -96,8 +104,8 @@ def _pixel_to_xy(col: float, row: float, gt: tuple) -> tuple:
 def _ground_m(lat1, lng1, lat2, lng2) -> float:
     """Ground distance in metres (cosLat metric — see src/projection.py)."""
     cos_lat = math.cos(math.radians((lat1 + lat2) / 2)) or 1e-9
-    dx = (lng2 - lng1) * 111320.0 * cos_lat
-    dy = (lat2 - lat1) * 111320.0
+    dx = (lng2 - lng1) * M_PER_DEG_LAT * cos_lat
+    dy = (lat2 - lat1) * M_PER_DEG_LAT
     return math.hypot(dx, dy)
 
 
@@ -116,6 +124,32 @@ def _box_blur3(arr):
         for dc in (0, 1, 2):
             acc += p[dr:dr + arr.shape[0], dc:dc + arr.shape[1]]
     return acc / 9.0
+
+
+def _gaussian(arr, sigma_px: float):
+    """A separable Gaussian blur, edge-replicated (V3.81): a whole-metre
+    plateau becomes a dome with one top. At most a 3 x 3 mean when the
+    pixels are coarser than the blur."""
+    if sigma_px < 0.6:
+        return _box_blur3(arr)
+    r = max(1, int(math.ceil(3 * sigma_px)))
+    x = np.arange(-r, r + 1, dtype="float64")
+    k = np.exp(-x * x / (2 * sigma_px * sigma_px))
+    k /= k.sum()
+    rows, cols = arr.shape
+    p = np.pad(arr, ((0, 0), (r, r)), mode="edge")
+    a = sum(k[i] * p[:, i:i + cols] for i in range(2 * r + 1))
+    p = np.pad(a, ((r, r), (0, 0)), mode="edge")
+    return sum(k[i] * p[i:i + rows, :] for i in range(2 * r + 1))
+
+
+def _one_crown(work, r: int, c: int, ar: int, ac: int, h: float) -> bool:
+    """Whether the canopy between two peaks stays high: the lower (``r, c``,
+    smoothed height ``h``) is a shoulder of the taller, not a tree."""
+    n = int(math.hypot(r - ar, c - ac)) + 2
+    rr = np.round(np.linspace(r, ar, n)).astype(int)
+    cc = np.round(np.linspace(c, ac, n)).astype(int)
+    return float(work[rr, cc].min()) >= h * (1.0 - _SAME_CROWN_DIP)
 
 
 def _local_max3(arr):
@@ -155,7 +189,7 @@ def detect_treetops(chm, gt: tuple, to_lnglat: Callable, *,
     if pixel_size_m is None:
         pixel_size_m = math.sqrt(abs(gt[1]) * abs(gt[5])) or 1.0
 
-    work = _box_blur3(arr) if smooth else arr
+    work = _gaussian(arr, _SMOOTH_M / pixel_size_m) if smooth else arr
     cand = _local_max3(work) & (work >= float(min_height_m))
     ys, xs = np.where(cand)
     if ys.size == 0:
@@ -179,6 +213,10 @@ def detect_treetops(chm, gt: tuple, to_lnglat: Callable, *,
         for (ar, ac, arad) in accepted:
             d = math.hypot(c - ac, r - ar)
             if d < supp or d < _SUPPRESS_FACTOR * arad:
+                skip = True
+                break
+            if d < _SAME_CROWN_REACH * arad and _one_crown(
+                    work, r, c, ar, ac, float(work[r, c])):
                 skip = True
                 break
             if nearest is None or d < nearest:
@@ -207,140 +245,21 @@ def detect_treetops(chm, gt: tuple, to_lnglat: Callable, *,
     return tops
 
 
-# ── Tile lookup + windowed GeoTIFF read (needs rasterio; graceful None) ───────
-
-def _quadkey_tile_url(quadkey: str) -> str:
-    return _CHM_TILE_URL.format(quadkey=quadkey)
-
-
-def _index_cache_path() -> str:
-    from src import user_paths
-    d = os.path.join(str(user_paths.user_data_dir()), "canopy")
-    os.makedirs(d, exist_ok=True)
-    return os.path.join(d, "tiles.geojson")
-
-
-def _load_tile_index(_fetch: Optional[Callable] = None) -> Optional[dict]:
-    """The Meta tiles.geojson (quadkey → footprint), cached once under the user
-    data dir. ``_fetch`` is injectable for tests. ``None`` on any failure."""
-    import json
-    path = _index_cache_path()
-    if os.path.exists(path):
-        try:
-            with open(path, encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:  # noqa: BLE001 — refetch below
-            pass
-    fetch = _fetch or _http_get_bytes
-    raw = fetch(_CHM_INDEX_URL)
-    if not raw:
-        return None
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except Exception:  # noqa: BLE001
-        return None
-    try:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-    except OSError:
-        pass
-    return data
-
-
-def _http_get_bytes(url: str, timeout: float = 30.0) -> Optional[bytes]:
-    import urllib.request
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.read()
-    except Exception:  # noqa: BLE001 — offline-graceful
-        return None
-
-
-def _feature_bbox(geom: dict) -> Optional[tuple]:
-    """(west, south, east, north) of a GeoJSON Polygon/MultiPolygon ring set."""
-    coords = geom.get("coordinates")
-    if not coords:
-        return None
-    xs, ys = [], []
-
-    def _walk(c):
-        if not c:
-            return
-        if isinstance(c[0], (int, float)):
-            xs.append(c[0])
-            ys.append(c[1])
-        else:
-            for cc in c:
-                _walk(cc)
-    _walk(coords)
-    if not xs:
-        return None
-    return (min(xs), min(ys), max(xs), max(ys))
-
-
-def quadkeys_for_bbox(bbox: dict, index: dict) -> list:
-    """Quadkeys of tiles whose footprint bbox intersects ``bbox``. Property-
-    scale queries fall inside one tile (occasionally two at a seam)."""
-    out = []
-    for feat in (index or {}).get("features", []) or []:
-        props = feat.get("properties") or {}
-        qk = (props.get("quadkey") or props.get("QuadKey")
-              or props.get("tile") or props.get("id"))
-        fb = _feature_bbox(feat.get("geometry") or {})
-        if qk is None or fb is None:
-            continue
-        w, s, e, n = fb
-        if not (e < bbox["west"] or w > bbox["east"]
-                or n < bbox["south"] or s > bbox["north"]):
-            out.append(str(qk))
-    return out
-
-
-def _read_window_vsicurl(url: str, bbox: dict):
-    """Windowed read of the CHM tile at ``url`` over ``bbox`` via rasterio's
-    /vsicurl (range requests — fetches only the needed window, not the whole
-    tile). Returns ``(chm_array, gt, to_lnglat)`` or ``None``. Mirrors
-    ``footprint_ndsm.read_ndsm_geotiff``'s dependency handling."""
-    try:
-        import rasterio
-        from rasterio.windows import from_bounds
-    except ImportError:
-        return None
-    try:
-        with rasterio.open("/vsicurl/" + url) as ds:
-            west, south = bbox["west"], bbox["south"]
-            east, north = bbox["east"], bbox["north"]
-            crs = ds.crs
-            to_lnglat = (lambda x, y: (x, y))
-            if crs is not None and (crs.to_epsg() or 0) != 4326:
-                from rasterio.warp import transform_bounds
-                from pyproj import Transformer
-                west, south, east, north = transform_bounds(
-                    4326, crs, west, south, east, north)
-                tr = Transformer.from_crs(crs, 4326, always_xy=True)
-                to_lnglat = (lambda x, y: tr.transform(x, y))
-            win = from_bounds(west, south, east, north, ds.transform)
-            arr = ds.read(1, window=win, boundless=True,
-                          fill_value=float("nan"))
-            wt = ds.window_transform(win)
-            gt = (wt.c, wt.a, wt.b, wt.f, wt.d, wt.e)
-            return arr, gt, to_lnglat
-    except Exception:  # noqa: BLE001 — network / GDAL / coverage all degrade
-        return None
-
+# ── The read: src/canopy_tiff.py, plain Python (V3.81) ───────────────────────
 
 def _default_reader(bbox: dict):
-    """Fetch + windowed-read the Meta CHM for ``bbox``. ``None`` when there's no
-    rasterio, no network, or no coverage — the caller then falls back."""
-    index = _load_tile_index()
-    if not index:
-        return None
-    for qk in quadkeys_for_bbox(bbox, index):
-        res = _read_window_vsicurl(_quadkey_tile_url(qk), bbox)
-        if res is not None and _HAVE_NUMPY and np.asarray(res[0]).size:
-            return res
-    return None
+    """Heights over ``bbox`` from the canopy-height map, or the reason there
+    are none (a ``canopy_tiff`` reason string): no network, no tile here, a
+    file this copy cannot read, or an area too big for a yard."""
+    from src import canopy_tiff
+    if not _HAVE_NUMPY:
+        return canopy_tiff.UNREADABLE
+    try:
+        return canopy_tiff.read_canopy(bbox)
+    except canopy_tiff.Unread as exc:
+        return exc.reason
+    except Exception:  # noqa: BLE001 — a decoder bug must not end the scan
+        return canopy_tiff.UNREADABLE
 
 
 def _pixel_size_from(gt: tuple, to_lnglat: Callable) -> float:
@@ -355,20 +274,17 @@ def _pixel_size_from(gt: tuple, to_lnglat: Callable) -> float:
     return d if d > 1e-6 else 1.0
 
 
-def detect_trees_chm(bbox: dict, *, min_height_m: float = _MIN_TREE_HEIGHT_M,
-                     _reader: Optional[Callable] = None) -> Optional[dict]:
-    """Detect trees over ``bbox`` from the canopy-height map. ``_reader(bbox) ->
-    (chm_array, gt, to_lnglat) | None`` is injectable (real: Meta CHM via
-    rasterio; tests: synthetic). Returns ``None`` when no height data could be
-    read (caller falls back / reports honestly); otherwise::
-
-        {"trees": [...], "m_per_px": float, "source": "canopy-height",
-         "mae_m": 2.8, "min_height_m": float}
-    """
+def detect_trees_chm_why(bbox: dict, *,
+                         min_height_m: float = _MIN_TREE_HEIGHT_M,
+                         _reader: Optional[Callable] = None) -> tuple:
+    """``(result, reason)``: the detected trees (``None`` when there are
+    none to give), and when it is ``None`` why (a ``canopy_tiff`` reason), which the scan says (V3.81: it had
+    said "couldn't reach" whatever happened)."""
     reader = _reader or _default_reader
     res = reader(bbox)
-    if res is None:
-        return None
+    if res is None or isinstance(res, str):
+        from src import canopy_tiff
+        return None, (res or canopy_tiff.UNREACHABLE)
     chm, gt, to_lnglat = res
     pixel_size_m = _pixel_size_from(gt, to_lnglat)
     tops = detect_treetops(chm, gt, to_lnglat, min_height_m=min_height_m,
@@ -378,7 +294,7 @@ def detect_trees_chm(bbox: dict, *, min_height_m: float = _MIN_TREE_HEIGHT_M,
              and bbox["west"] <= t["lng"] <= bbox["east"]]
     return {"trees": trees, "m_per_px": round(pixel_size_m, 2),
             "source": "canopy-height", "mae_m": _CHM_MAE_M,
-            "min_height_m": min_height_m}
+            "min_height_m": min_height_m}, ""
 
 
 # ── Import tail (reuses the OSM/RGB filter + insert; CHM-specific message) ────

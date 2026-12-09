@@ -122,9 +122,22 @@ class TestCli(unittest.TestCase):
         died with "no such table: plants" on a checkout that had not: every
         other subcommand goes through the facade, which seeds the DB, and this
         one talked to `search_plants` directly. The test module redirects the
-        DB to a temp dir, so it exercises exactly that cold path."""
+        DB to a temp dir, so it exercises exactly that cold path.
+
+        On three species since V3.90: the whole catalogue took 96 s, all of it
+        rendering pages `test_static_site` renders already. The cold database
+        is still the real one, read by the real `search_plants`."""
+        from unittest import mock
+        from src import static_site
+        from src.db.plants import search_plants
+        whole = static_site.build_model
+
+        def three_species(**kw):
+            return whole(search_fn=lambda: search_plants()[:3], **kw)
+
         out = tempfile.mkdtemp(prefix="cli_site_")
-        code, stdout, _ = _run(["build-site", out, "--no-photos"])
+        with mock.patch.object(static_site, "build_model", three_species):
+            code, stdout, _ = _run(["build-site", out, "--no-photos"])
         self.assertEqual(code, 0)
         self.assertIn("species pages", stdout)
         root = Path(out)
@@ -134,7 +147,7 @@ class TestCli(unittest.TestCase):
                          "assets/browse.js"):
             self.assertTrue((root / expected).exists(), expected)
 
-    # ── generate (offline path — no LLM required) ────────────────────────────
+    # ── generate (the planner the app uses) ──────────────────────────────────
 
     def test_generate_offline_with_goals(self):
         path = os.path.join(_TMP_DIR, "gen_offline.perma.geojson")
@@ -178,6 +191,38 @@ class TestCli(unittest.TestCase):
         with self.assertRaises(SystemExit):   # argparse `choices` rejects it
             _run(["generate", "--no-llm", "--goal", "definitely_not_a_goal",
                   "--lat", "53.5", "--lng", "-113.5", "--out", path])
+
+    def test_generate_takes_a_brief_and_says_it_is_not_read(self):
+        """V3.92: a script written for the language-model planner still runs.
+        Its brief, endpoint and model are accepted and named as not read, and
+        the plan is the same rule-made plan the flags alone give."""
+        old = os.path.join(_TMP_DIR, "gen_brief.perma.geojson")
+        new = os.path.join(_TMP_DIR, "gen_nobrief.perma.geojson")
+        code, out, err = _run([
+            "generate", "a pollinator meadow", "--endpoint", "http://x/v1",
+            "--model", "m", "--lat", "53.5461", "--lng", "-113.4938",
+            "--out", old])
+        self.assertEqual(code, 0, err)
+        self.assertIn("not read", err)
+        self.assertIn("plant placements", out)
+        code, _out, err2 = _run([
+            "generate", "--lat", "53.5461", "--lng", "-113.4938", "--out", new])
+        self.assertEqual(code, 0, err2)
+        self.assertNotIn("not read", err2)
+        from src.permadesign_api import Project
+
+        def plants(path):
+            return sorted((p["common_name"], round(p["lat"], 7))
+                          for p in Project.load(path).placed_plants)
+        self.assertTrue(plants(old))
+        self.assertEqual(plants(old), plants(new))
+
+    def test_generate_help_no_longer_offers_a_model(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            main(["generate", "--help"])
+        for word in ("LLM", "--endpoint", "--model", "--no-llm", "Ollama"):
+            self.assertNotIn(word, out.getvalue())
 
     def test_generate_offline_needs_location(self):
         path = os.path.join(_TMP_DIR, "gen_noloc.perma.geojson")

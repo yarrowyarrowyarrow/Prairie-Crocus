@@ -4,10 +4,10 @@ docs/homeowner/03-what-goes.md, the owner's G1 and Y1).
 
 A homeowner cannot install and run a local language model, and when it was
 missing they saw raw error text and a brief that was silently ignored (R3).
-The app now always builds with the rule-based generator. The command line and
-the MCP server keep ``generate_design``, whose prompts and errors live in
-``llm_design.py``; no other string in ``src/`` says "AI" as a word or
-"Ollama". Docstrings are read by developers, not homeowners, and are left out.
+The app now always builds with the rule-based generator. Since V3.92 the
+command line and the MCP server do too (V3.90's plan, C4): the language-model
+planner is gone, so no string in ``src/`` says "AI" as a word or "Ollama".
+Docstrings are read by developers, not homeowners, and are left out.
 """
 
 import ast
@@ -20,7 +20,8 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
-ALLOWED = {"llm_design.py", "cli.py", "mcp_server.py"}
+#: Modules allowed to say it. None since V3.92.
+ALLOWED: set = set()
 
 
 def strings(path: Path):
@@ -60,10 +61,19 @@ class TheAppSaysNoAI(unittest.TestCase):
         self.assertNotRegex(src, r"\bgenerate_design\(")
         self.assertNotIn("LLMError", src)
 
-    def test_the_command_line_and_mcp_keep_it(self):
+    def test_the_command_line_and_mcp_plan_by_rule_too(self):
         for name in ("cli.py", "mcp_server.py"):
-            self.assertIn("generate_design",
-                          (_SRC / name).read_text(encoding="utf-8"), name)
+            src = (_SRC / name).read_text(encoding="utf-8")
+            with self.subTest(name):
+                self.assertIn("generate_design_offline(", src)
+                self.assertNotRegex(src, r"\bgenerate_design\(")
+                self.assertNotIn("LLMClient", src)
+
+    def test_the_language_model_planner_is_gone(self):
+        from src import llm_design
+        for name in ("generate_design", "LLMClient", "_SYSTEM_PROMPT",
+                     "_build_messages", "_parse_spec_json"):
+            self.assertFalse(hasattr(llm_design, name), name)
 
 
 if __name__ == "__main__":

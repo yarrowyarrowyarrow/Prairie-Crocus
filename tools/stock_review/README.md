@@ -29,7 +29,7 @@ tier is an answer taken back). A Claude Code session folds them in:
 1. `ArtifactData` `list` on `lists` and on `rulings` of the page above, with
    `query.limit` 1000 and `out_dir` set to one scratch directory.
 2. `python scripts/merge_stock.py --merge <that directory>`: a dry run that
-   reads every list again with `src/stock_lists.match`, checks each nursery
+   reads every list again with `scripts/lib/stock_lists.match`, checks each nursery
    against the pack and each name against the catalogue, and prints what it
    would change and every line it could not read.
 3. The same with `--write`, which rewrites `data/regions/edmonton/stock.json`.

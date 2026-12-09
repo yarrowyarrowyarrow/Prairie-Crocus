@@ -97,11 +97,12 @@ def apply(main, on=None) -> None:
         target = resolve(main, path)
         if target is not None and hasattr(target, "set_advanced_tools"):
             target.set_advanced_tools(on)
-    switch = getattr(main, "_act_advanced", None)
-    if switch is not None and switch.isChecked() != on:
-        blocked = switch.blockSignals(True)
-        switch.setChecked(on)
-        switch.blockSignals(blocked)
+    for switch in (getattr(main, "_act_advanced", None),
+                   getattr(main, "advanced_box", None)):
+        if switch is not None and switch.isChecked() != on:
+            blocked = switch.blockSignals(True)
+            switch.setChecked(on)
+            switch.blockSignals(blocked)
     refresh_bar(main)
 
 
@@ -132,6 +133,49 @@ def install(main, view_menu) -> None:
         "presentations. Your design is the same either way.")
     act.triggered.connect(lambda checked: set_and_apply(main, checked))
     main._act_advanced = act
+
+
+# ── The switch at the side panel's foot (V3.85, F285) ───────────────────────
+
+#: Under the switch: what it adds. The tester (V3.69, item 14) never found
+#: View › Advanced tools: a beginner does not open View.
+FOOT_WORDS = ("More pages and controls: terrain, wind, habitat analysis and "
+              "the 3D tools. Your design is the same either way.")
+
+
+def with_switch(main, tabs: QWidget) -> QWidget:
+    """``tabs`` (the side panel) with the Advanced tools switch under it, the
+    View menu's own switch in another place: one state, both kept in step by
+    :func:`apply`."""
+    from PyQt6.QtWidgets import QCheckBox, QVBoxLayout
+    holder = QWidget(main)
+    holder.setAccessibleName("Side panel and its Advanced tools switch")
+    col = QVBoxLayout(holder)
+    col.setContentsMargins(0, 0, 0, 0)
+    col.setSpacing(0)
+    col.addWidget(tabs, 1)
+    foot = QFrame(holder)
+    foot.setObjectName("advancedFoot")
+    foot.setStyleSheet(
+        "QFrame#advancedFoot { background: #1a251a; border-top: 1px solid "
+        "#2e4a2e; } QCheckBox { color: #c8e6c9; font-size: 13px; }"
+        " QLabel { color: #9fb8a3; font-size: 12px; }")
+    row = QVBoxLayout(foot)
+    row.setContentsMargins(10, 6, 10, 6)
+    row.setSpacing(2)
+    box = QCheckBox(advanced_tools.NAME, foot)
+    box.setAccessibleName(advanced_tools.NAME)
+    box.setAccessibleDescription(FOOT_WORDS)
+    box.setToolTip(FOOT_WORDS)
+    box.setChecked(advanced_tools.is_on())
+    box.toggled.connect(lambda checked: set_and_apply(main, checked))
+    words = QLabel(FOOT_WORDS, foot)
+    words.setWordWrap(True)
+    row.addWidget(box)
+    row.addWidget(words)
+    col.addWidget(foot)
+    main.advanced_box = box
+    return holder
 
 
 # ── "This design uses advanced tools." (MD-3) ───────────────────────────────

@@ -11,22 +11,20 @@ had, and the gestures that open and close it beside the Browse list.
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_page_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
+    from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
@@ -37,7 +35,7 @@ def tearDownModule():
 
 
 def _app():
-    return QApplication.instance() or QApplication(["permadesign-tests"])
+    return qapp()
 
 
 def _saskatoon():
@@ -153,7 +151,7 @@ class TestThePage(unittest.TestCase):
         self.assertEqual([p["id"] for p in mixed], [self.row["id"]])
 
     def test_in_the_mix_says_so_and_cannot_be_added_twice(self):
-        self.page.set_placement(in_mix=True)
+        self.page.show_plant(self.row, placed=2, in_mix=True)
         mix = self.page.findChild(QWidget, "speciesPageMix")
         self.assertEqual(mix.text(), "In the mix")
         self.assertFalse(mix.isEnabled())

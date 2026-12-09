@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}</style>
+</head><body>
+<iframe id="v"></iframe>
+<script>
+// How the 3D view is drawn (V3.84, F267): the harness behind
+// tests/test_graphics_adapt.py. Loads the real viewer with the address the app
+// would give it (?q=graphics=auto%26os=win, passed through) and reports, in
+// document.title for --dump-dom:
+// * with WebGL: the renderer it saw, whether it called it software, the note,
+//   then each rung the ladder takes for a slow count (pixels, shadows,
+//   resolution, detail) with what each changed, and that a fast count takes
+//   none; the title messages Python listens for;
+// * without WebGL (Chromium run with --disable-webgl): the error screen's
+//   buttons, and the title a click on the first one sets.
+const out = {};
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+async function run() {
+  const q = new URLSearchParams(location.search).get('q') || 'graphics=auto&os=win';
+  const f = document.getElementById('v');
+  f.src = 'scene3d.html?' + q;
+  let w = null;
+  for (let i = 0; i < 400; i++) {
+    await wait(50);
+    w = f.contentWindow;
+    if (w && w.permaRenderer && (typeof w.permaAdapt === 'function'
+        || w.document.getElementById('offline').style.display === 'flex')) break;
+  }
+  if (!w || !w.permaRenderer) throw new Error('the viewer never said how it is drawn');
+  out.renderer = w.permaRenderer;
+  out.title = w.document.title;
+  if (!w.permaRenderer.webgl) {
+    const bs = Array.from(w.document.querySelectorAll('#offline .gfx-ask'));
+    out.buttons = bs.map(b => b.textContent);
+    out.message = w.document.getElementById('offline-msg').textContent;
+    if (bs.length) bs[0].click();
+    out.clicked_title = w.document.title;
+  } else {
+    // The page's own state through permaAdapt: renderer, sun and QUALITY are
+    // top-level lets, which a frame's window does not carry.
+    const now = () => { const a = w.permaAdapt();
+      return { ratio: a.ratio, soft: a.soft, map: a.map, quality: a.quality }; };
+    out.note = w.document.getElementById('gfx-note').textContent;
+    out.before = now();
+    out.fast = w.permaAdaptStep(40);
+    out.steps = [];
+    for (let i = 0; i < 6; i++) out.steps.push(w.permaAdaptStep(5));
+    out.after = now();
+    out.after_title = w.document.title;
+    out.after_note = w.document.getElementById('gfx-note').textContent;
+    out.in_view = typeof w.animalInView === 'function' ? w.animalInView(1e12) : null;
+    // An animal in front of the camera, then behind it (eval reaches the
+    // page's top-level lets: wildlifeGroup, camera, controls).
+    out.animal = w.eval(`(() => {
+      const made = !wildlifeGroup;
+      if (made) { wildlifeGroup = new THREE.Group(); scene.add(wildlifeGroup); }
+      const a = new THREE.Object3D(); wildlifeGroup.add(a); wildlifeGroup.visible = true;
+      camera.updateMatrixWorld(); a.position.copy(controls.target);
+      const ahead = animalInView(2e12);
+      const back = new THREE.Vector3().subVectors(camera.position, controls.target);
+      a.position.copy(camera.position).add(back);
+      const behind = animalInView(3e12);
+      wildlifeGroup.remove(a);
+      if (made) { scene.remove(wildlifeGroup); wildlifeGroup = null; }
+      return { ahead, behind };
+    })()`);
+  }
+  document.title = 'MEASURED ' + JSON.stringify(out);
+}
+run().catch(e => { document.title = 'MEASURED ' + JSON.stringify({ error: String(e) }); });
+</script></body></html>

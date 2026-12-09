@@ -196,7 +196,7 @@ class PersistenceController:
     def _on_save_as(self):
         path, _ = QFileDialog.getSaveFileName(
             self._main, "Save Design", "",
-            "Site & Pattern Files (*.perma.geojson);;GeoJSON (*.geojson)"
+            "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson)"
         )
         if path:
             if not path.endswith('.perma.geojson') and not path.endswith('.geojson'):
@@ -312,7 +312,7 @@ class PersistenceController:
         self._recovery_checked = True
         r = QMessageBox.question(
             self._main, "Restore autosaved design?",
-            f"Site & Pattern closed without saving last time.\n\n"
+            f"Prairie Crocus closed without saving last time.\n\n"
             f"An autosaved copy of “{name}” was recovered"
             + (f" (last saved to:\n{source})" if source else "")
             + ".\n\nRestore it now?",
@@ -678,11 +678,13 @@ class PersistenceController:
 
         auto_contours = data.get("auto_contours") or []
         if auto_contours:
+            slope = data.get("slope_overlay") or {}
             m.map_widget.draw_auto_contours(
                 [{"elevation_m": c["elevation_m"], "segments": c["segments"]}
                  for c in auto_contours],
                 color=auto_contours[0].get("color", "#44cc00"),
-                show_labels=True)
+                show_labels=True, interval_m=slope.get("interval_m"),
+                bbox=slope.get("bbox"))
         if data.get("slope_overlay") or data.get("water_overlay"):
             layers = []
             if data.get("slope_overlay"):
@@ -703,6 +705,13 @@ class PersistenceController:
         # undo of an import that added/removed it stays in sync.
         from src import site_photo_flow
         site_photo_flow.restore_site_photo(m)
+        # The mulch rings (V3.76), which clearAll wiped too.
+        from src import mulch_rings_flow
+        mulch_rings_flow.send(m)
+        # Where the downspouts' water runs (V3.83), likewise.
+        if getattr(m, "_runoff_panel", None) is not None:
+            from src import runoff_flow
+            runoff_flow.redraw(m)
 
     # ── per-action handlers ──────────────────────────────────────────────────
 
@@ -731,7 +740,8 @@ class PersistenceController:
             group_id)
         m._store.add_plant(pid, name, lat, lng,
                            placement_group_id=group_id,
-                           feature_id=entry.get("feature_id", ""))
+                           feature_id=entry.get("feature_id", ""),
+                           mulch_ring=bool(entry.get("mulch_ring")))
         m.plant_panel.on_plant_placed(pid, name)
         m.statusBar().showMessage("Redo: placed plant", 2000)
 
@@ -837,18 +847,9 @@ class PersistenceController:
     def _redo_place_hedgerow(self, entry):
         m = self._main
         for f in self._restore_stashed(entry):
-            geom = f.get("geometry", {})
-            props = f.get("properties", {})
-            if geom.get("type") != "LineString":
-                continue
-            m.map_widget.load_hedgerow({
-                "points": [[pt[1], pt[0]] for pt in geom["coordinates"]],
-                "style": props.get("style", "hedge"),
-                "color": props.get("color", "#4caf50"),
-                "width_m": props.get("width_m", 1.5),
-                "spacing_m": props.get("spacing_m", 1.0),
-                "species": props.get("species", ""),
-            })
+            line = project_io.feature_to_hedgerow(f)
+            if line:
+                m.map_widget.load_hedgerow(line)
         m.statusBar().showMessage("Redo: placed hedgerow", 2000)
 
     def _undo_place_custom_shape(self, entry):

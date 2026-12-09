@@ -1,5 +1,5 @@
 """
-app.py — Main application window for Site & Pattern.
+app.py — Main application window for Prairie Crocus.
 
 Layout
 ------
@@ -33,7 +33,7 @@ from src.map_widget       import MapWidget
 from src.plant_panel        import PlantPanel
 from src.on_this_design_panel import OnThisDesignPanel
 from src.polyculture_panel      import PolyculturePanel
-from src.structure_panel  import StructurePanel
+from src.yard_palette    import YardPalette
 from src.analysis_panel   import AnalysisPanel
 from src.planning_panel   import PlanningPanel
 from src.learn_panel      import LearnPanel
@@ -49,7 +49,8 @@ from src.controllers.map_events import MapEventRouter
 from src.controllers.generation import GenerationController
 from src.controllers.area_fill_controller import AreaFillController
 from src.project_store import ProjectStore
-from src import accessible_names, community_turn, data_sources_flow, feedback_flow, keyboard_help
+from src import accessible_names, data_sources_flow, feedback_flow, keyboard_help, tree_edit_flow
+from src import selection_move, tree_details
 from src import indicator_style, target_size
 from src import month_tasks, onboarding_flow, start_flow
 from src.yard_overview import bed_area_m2
@@ -199,7 +200,8 @@ class MainWindow(QMainWindow):
         # _sync_planning_panel + PlantPanel's placed_counts_changed. Its pages
         # sit in the Design tab since V3.07 (src/side_panel_layout.py).
         self.on_this_design = OnThisDesignPanel()
-        self.structure_panel = StructurePanel(self)
+        # Placement › Yard (V3.72): everything in a yard that is not a plant.
+        self.yard_palette = YardPalette(self)
         self.analysis_panel  = AnalysisPanel(self)
         self.planning_panel  = PlanningPanel(self)
         self.learn_panel     = LearnPanel(self)
@@ -248,7 +250,10 @@ class MainWindow(QMainWindow):
         self._side_wrapper = CollapsibleSidebar(
             "Side Panel", panel_id="main_sidebar", expanded=True
         )
-        self._side_wrapper.set_content(self._side_tabs)
+        # The Advanced tools switch at the panel's foot (V3.85, F285).
+        from src import advanced_tools_flow
+        self._side_wrapper.set_content(
+            advanced_tools_flow.with_switch(self, self._side_tabs))
 
         # Build the left column: Draw toolbar + View toolbar + map.
         # The toolbars used to live in QMainWindow's toolbar area above
@@ -568,7 +573,7 @@ class MainWindow(QMainWindow):
         act_snapshots.triggered.connect(lambda: _open_snapshot_view(self))
 
         # The 3D Sprite Gallery left this menu in V3.07 (the owner retired it
-        # on the surface audit): `python -m src.sprite_gallery_window`.
+        # on the surface audit): `python -m scripts.lib.sprite_gallery_window`.
 
         view_menu.addSeparator()
         # F205 (V3.06): a north arrow and a scale bar on the map, and so in
@@ -653,7 +658,7 @@ class MainWindow(QMainWindow):
 
         act_about = help_menu.addAction(f"&About / Version: {version_disp}")
         act_about.setStatusTip(
-            "Show the current Site & Pattern version, schema version, and "
+            "Show the current Prairie Crocus version, schema version, and "
             "git commit hash"
         )
         act_about.triggered.connect(self._on_about)
@@ -679,6 +684,10 @@ class MainWindow(QMainWindow):
         b.plant_moved.connect(self._on_plant_moved)
         b.plant_group_moved.connect(self._on_plant_group_moved)
         b.selection_moved.connect(self._on_selection_moved)
+        # Every kind a drag of the selection moved; a line's corners (V3.85).
+        b.selection_dragged.connect(lambda p: selection_move.on_dragged(self, p))
+        b.line_geom_changed.connect(
+            lambda i, p: selection_move.on_line_corners(self, i, p))
         b.fill_area_complete.connect(self._on_fill_area_complete)
         b.map_ready.connect(self._on_map_ready)
         # Crash recovery: once the map can render, offer any autosave left
@@ -745,6 +754,12 @@ class MainWindow(QMainWindow):
         # map included, which Python could not see before. See the module.
         from src import placement_bar_flow
         placement_bar_flow.install(self)
+        # Mulch rings (V3.76): the placing box on that bar, and a plant's
+        # right-click menu.
+        from src import mulch_rings_flow
+        mulch_rings_flow.install(self)
+        b.mulch_ring_toggled.connect(              # MapBridge's signal
+            lambda *a: mulch_rings_flow.toggle(self, *a))
         # A plant's page beside the side panel (F192, V3.00): opened by
         # choosing a plant in Browse, closed by placing. See the module.
         from src import species_flyout
@@ -768,26 +783,35 @@ class MainWindow(QMainWindow):
             )
         )
 
-        # Structure panel → map
-        self.structure_panel.place_structure_requested.connect(self._enter_structure_mode)
-        # Draw › Shape (V3.07): what the Structures tab's Hedgerow and Shapes
-        # pages emitted, now from the Draw row, to the same handlers.
-        self.toolbar.place_hedgerow_requested.connect(self._enter_hedgerow_mode)
-        self.toolbar.place_shape_requested.connect(self._enter_shape_mode)
+        # Placement › Yard → map (V3.72): an object, an area or a line, to the
+        # handlers the Structures tab and Draw › Shape used before it.
+        self.yard_palette.place_object_requested.connect(self._enter_structure_mode)
+        self.yard_palette.draw_line_requested.connect(self._enter_hedgerow_mode)
+        self.yard_palette.draw_area_requested.connect(self._enter_shape_mode)
 
         # Map → structures/hedgerows/shapes
         b.structure_placed.connect(self._on_structure_placed)
         b.structure_removed.connect(self._on_structure_removed)
-        # Drag / scroll-resize of existing tree & building marks (V2.26) —
-        # straight to the flow via lambdas (map controller + MainWindow both
-        # at their guard ceilings).
-        from src import tree_edit_flow
+        # Drag / scroll-resize of existing tree & building marks (V2.26), and
+        # since V3.72 an object's move and turn — straight to the flow via
+        # lambdas (map controller + MainWindow both at their guard ceilings).
         b.existing_feature_moved.connect(
             lambda *a: tree_edit_flow.on_existing_feature_moved(self, *a))
         b.existing_feature_resized.connect(
             lambda *a: tree_edit_flow.on_existing_feature_resized(self, *a))
         b.existing_feature_foliage.connect(
             lambda *a: tree_edit_flow.on_existing_feature_foliage(self, *a))
+        b.existing_tree_details.connect(                # V3.81, F276
+            lambda *a: tree_details.open_for(self, *a))
+        from src import yard_pattern_flow               # V3.82, F290
+        b.yard_pattern_placed.connect(
+            lambda payload: yard_pattern_flow.on_placed(self, payload))
+        self.yard_palette.fill_requested.connect(
+            lambda spec: yard_pattern_flow.arm_fill(self, spec))
+        from src import runoff_flow                     # V3.83, F281
+        runoff_flow.install(self, b)
+        b.structure_turned.connect(                     # V3.72: an object turned
+            lambda *a: tree_edit_flow.on_structure_turned(self, *a))
         b.hedgerow_complete.connect(self._on_hedgerow_complete)
         b.hedgerow_removed.connect(self._on_hedgerow_removed)
         b.shape_complete.connect(self._on_shape_complete)
@@ -836,16 +860,12 @@ class MainWindow(QMainWindow):
             self._on_shade_zones_requested)
         self.analysis_panel.shade_zones_visible_changed.connect(
             self.map_widget.set_shade_zones_visible)
-        # OSM import (V1.51) — the casters stay on the Site tab.
-        self.site_panel.osm_import_requested.connect(self._on_osm_import_requested)
-        # Tree crowns from the satellite photo (V2.26) — wired straight to the
-        # flow module via a lambda (MainWindow is at its method ceiling).
-        from src import tree_detect_flow
-        self.site_panel.tree_detect_requested.connect(
-            lambda: tree_detect_flow.detect_trees_for_site(self))
+        # Placement › Yard › Already here › Scan this area (V3.81, F278; Site ›
+        # Features until then), with the scan's status and settings under it.
         from src import features_scan_flow
-        self.site_panel.features_scan_requested.connect(
+        self.yard_palette.scan_requested.connect(
             lambda: features_scan_flow.scan_area(self))
+        self.yard_palette.set_scan_extras(self.site_panel.already_here_extras)
         # Sun & Shade › Existing features: which of them cast (V3.37).
         from src import shade_features_flow
         shade_features_flow.wire(self)
@@ -855,11 +875,6 @@ class MainWindow(QMainWindow):
             self._map_events._on_download_buildings_requested)
         self.site_panel.footprint_import_requested.connect(
             self._on_footprint_import_requested)
-        # Shade sub-tab: mark/draw existing trees & buildings (relocated from
-        # the Structures panel) — reuse the structure/shape placement pipeline.
-        self.site_panel.place_structure_requested.connect(
-            self._enter_structure_mode)
-        self.site_panel.place_shape_requested.connect(self._enter_shape_mode)
         # Satellite imagery alignment nudge → shift the basemap tiles (cosmetic).
         self.site_panel.satellite_offset_changed.connect(
             self.map_widget.set_satellite_offset)
@@ -1369,9 +1384,6 @@ class MainWindow(QMainWindow):
     def _on_shade_zones_requested(self):
         return self._map_events._on_shade_zones_requested()
 
-    def _on_osm_import_requested(self):
-        return self._map_events._on_osm_import_requested()
-
     def _on_footprint_import_requested(self, tiff_path: str):
         return self._map_events._on_footprint_import_requested(tiff_path)
 
@@ -1470,7 +1482,11 @@ class MainWindow(QMainWindow):
         ring = [[p[1], p[0]] for p in pts]
         kind = spec.get("kind")
         matrix = bool(spec.get("matrix"))
-        if kind == "community":
+        if kind == "yard":                           # V3.82, F290: yard things
+            from src import yard_pattern_flow
+            n = yard_pattern_flow.fill(self, ring, spec)
+            what = (spec.get("words") or "them").lower() + "s"
+        elif kind == "community":
             n = self._area_fill.fill_communities(ring, spec["polyculture"],
                                                  spec["spacing"], matrix=matrix)
             what = "communities"
@@ -2011,13 +2027,12 @@ class MainWindow(QMainWindow):
 
         from src.planting_plan import build_planting_plan
 
-        structs = [
-            f["properties"]["struct_def"]
-            for f in self._project.get("features", [])
-            if f.get("properties", {}).get("element_type") == "structure"
-            and f.get("properties", {}).get("struct_def")
-        ]
-        bed_area = bed_area_m2(self._project)
+        # A drawn pond is bought as a pond (V3.71, src/yard_kinds.py).
+        from src.yard_kinds import structure_defs
+        structs = [sd for sd in structure_defs(self._project) if sd]
+        # The beds and any mulch rings outside them (V3.76).
+        from src.mulch_rings import mulch_area_m2
+        bed_area = mulch_area_m2(self._project)
         plan = build_planting_plan(
             self._placed_plants, structures=structs, bed_area_m2=bed_area,
             site_config=self._project.get("properties", {}).get("site_config"))
@@ -2084,12 +2099,9 @@ class MainWindow(QMainWindow):
                     pass
                 enriched.append(entry)
 
-            # Gather structures from project
-            structs = [
-                f["properties"].get("struct_def", {})
-                for f in self._project.get("features", [])
-                if f.get("properties", {}).get("element_type") == "structure"
-            ]
+            # The structures, a drawn pond as a pond (V3.71, yard_kinds).
+            from src.yard_kinds import structure_defs
+            structs = structure_defs(self._project)
 
             notes = self.planning_panel.get_notes()
 
@@ -2154,16 +2166,18 @@ class MainWindow(QMainWindow):
             enriched.append(entry)
         self.planning_panel.set_placed_plants(enriched)
 
-        structs = []
-        for f in self._project.get("features", []):
-            props = f.get("properties", {})
-            if props.get("element_type") == "structure":
-                sd = props.get("struct_def", {})
-                structs.append(sd)
+        # The structures the score, the Water page, the hours and the Learn
+        # pages read: a drawn pond is a pond (V3.71, src/yard_kinds.py).
+        from src.yard_kinds import structure_defs
+        structs = structure_defs(self._project)
         self.planning_panel.set_structures(structs)
         from src.design_inputs import boundary_area_m2
         self.planning_panel.set_site_area(boundary_area_m2(self._project))
         self.plant_panel.set_site_area(boundary_area_m2(self._project))
+        from src.maintenance_calendar import ground_of   # the hours (V3.80)
+        self.planning_panel.set_ground(ground_of(self._project))
+        from src.water_budget import tap_reach        # city water (V3.76)
+        self.planning_panel.set_tap_reach(tap_reach(self._project))
         self.planning_panel.set_site_config(
             self._project.get("properties", {}).get("site_config") or {})
 
@@ -2185,7 +2199,7 @@ class MainWindow(QMainWindow):
         self.analysis_panel.set_placed_plants(enriched)
         self.analysis_panel.set_structures(structs)
 
-        # Learn tab (Field Study / Lessons / Present) narrates the same design.
+        # Learn tab (Field Study / Lessons) reads the same design.
         self.learn_panel.set_placed_plants(enriched)
         self.learn_panel.set_structures(structs)
 
@@ -2356,9 +2370,9 @@ class MainWindow(QMainWindow):
             "legend": self.map_widget.toggle_legend,
             "plants": lambda: show(self.plant_panel),
             "communities": lambda: show(self.polyculture_panel),
-            "structures": lambda: show(self.structure_panel),
+            "yard": lambda: show(self.yard_palette),
             "design": lambda: show(self.analysis_panel),
-            "turn": lambda: community_turn.turn_pending(self),
+            "turn": lambda: tree_edit_flow.turn_key(self),
         }.get(keyboard_help.letter_action(event))
         if act is not None:
             act()

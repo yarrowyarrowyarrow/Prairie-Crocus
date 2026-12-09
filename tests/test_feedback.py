@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import feedback  # noqa: E402
 
 
@@ -104,7 +105,7 @@ class TestFeedbackCore(unittest.TestCase):
         self.assertTrue(url.startswith("mailto:feedback@example.org?subject="))
         q = parse_qs(urlparse(url).query)
         self.assertEqual(q["subject"][0],
-                         "Site & Pattern: Idea: Show bloom by week & month")
+                         "Prairie Crocus: Idea: Show bloom by week & month")
         self.assertIn("App version: V3.31", q["body"][0])
         self.assertNotIn("+", url, "spaces are %20 in a mailto link")
         self.assertEqual(feedback.mailto_url("", "idea", "x"), "")
@@ -142,8 +143,7 @@ def _qt_available():
 class TestFeedbackDialog(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _dialog(self, address="feedback@example.org"):
         from src.feedback_dialog import FeedbackDialog
@@ -167,7 +167,7 @@ class TestFeedbackDialog(unittest.TestCase):
         d._copy.click()
         from PyQt6.QtWidgets import QApplication
         copied = QApplication.clipboard().text()
-        self.assertTrue(copied.startswith("Subject: Site & Pattern: Confusing:"))
+        self.assertTrue(copied.startswith("Subject: Prairie Crocus: Confusing:"))
         self.assertIn("The map stayed grey", copied)
         self.assertIn("App version: V2.37", copied)
         self.assertIn("feedback@example.org", d._copied.text())
@@ -253,8 +253,7 @@ class TestWorkerEmitSafety(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_emit_reaches_a_live_object(self):
         from PyQt6.QtCore import QObject, pyqtSignal

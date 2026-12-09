@@ -32,10 +32,10 @@ EMAIL, GITHUB = "email", "github"
 
 _CAT_STYLE = """
 QPushButton {
-    background: #1a2a1a; color: #c8e6c9; border: 1px solid #2e4a2e;
+    background: #1a2a1a; color: #c8e6c9; border: 1px solid #5a8a5a;
     border-radius: 4px; padding: 7px 10px; font-size: 12px;
 }
-QPushButton:hover { border-color: #4a7a4a; }
+QPushButton:hover { border-color: #81c784; }
 QPushButton:checked {
     background: #2e4a2e; color: #e8f5e9; border-color: #66bb6a; font-weight: bold;
 }
@@ -91,7 +91,7 @@ class FeedbackDialog(QDialog):
         self._text.setMinimumHeight(120)
         self._text.setStyleSheet(
             "QPlainTextEdit { background: #142014; color: #e8f5e9; "
-            "border: 1px solid #2e4a2e; border-radius: 4px; padding: 6px; }")
+            "border: 1px solid #5a8a5a; border-radius: 4px; padding: 6px; }")
         root.addWidget(self._text)
 
         self._attach = QCheckBox("Include my setup details")

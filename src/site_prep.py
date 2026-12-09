@@ -296,8 +296,21 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
     #    habitat, so it leads (P8).
     lawn_m2 = float((lawn_summary or {}).get("lawn_remaining_m2") or 0.0)
     converted_m2 = float((lawn_summary or {}).get("converted_m2") or 0.0)
-    area = bed_area_m2 or (lawn_m2 + converted_m2)
-    if lawn_m2 > 0 or converted_m2 > 0 or bed_area_m2 > 0:
+    # A bed on bare ground has nothing to clear (V3.82, F292: a bed says what
+    # is there now); a bed with no answer, drawn before V3.82, is cleared as
+    # every bed was.
+    bare_m2 = float((lawn_summary or {}).get("bare_beds_m2") or 0.0)
+    area = (max(lawn_m2, bed_area_m2 - bare_m2) if bed_area_m2
+            else lawn_m2 + converted_m2)
+    if area <= 0.5 and bare_m2 > 0:
+        prep.lawn_line = "Nothing to clear: the beds are bare ground"
+        prep.steps.append(PrepStep(
+            order=order, title="Nothing to clear first",
+            detail="Your beds are on bare ground, so there is no sod to take "
+                   "off. Pull any weeds that have come up before you plant.",
+            basis="general"))
+        order += 1
+    elif lawn_m2 > 0 or converted_m2 > 0 or bed_area_m2 > 0:
         prep.lawn_line = (
             f"About {area:.0f} m² to clear"
             if area > 0 else "Area not measured yet")
@@ -311,13 +324,13 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
         prep.steps.append(PrepStep(
             order=order,
             title="Decide how the existing cover comes off",
-            # The lawn and its conversion zones are drawn with Draw › Shape
-            # (V3.07); this pointed at Site → Features, which holds buildings
-            # and trees (V3.19, QF-11, R24).
-            detail="Draw the lawn you are replacing on the map first, with "
-                   "Draw › Shape, and this sheet will size the job. The "
-                   "three methods are sheet mulch, cutting the sod, and "
-                   "solarising.",
+            # The lawn and its conversion zones are drawn from Placement ›
+            # Yard (V3.72; Draw › Shape from V3.07); this pointed at Site →
+            # Features, which holds buildings and trees (V3.19, QF-11, R24).
+            detail="Draw your beds on the map first, from Placement › Yard, "
+                   "and say whether each is on lawn now: this sheet will size "
+                   "the job. The three methods are sheet mulch, cutting the "
+                   "sod, and solarising.",
             basis="general"))
         order += 1
 

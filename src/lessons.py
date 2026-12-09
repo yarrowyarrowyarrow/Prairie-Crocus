@@ -121,8 +121,8 @@ LESSONS = (
              "buy. A bee hotel helps some bees, but its tubes must be "
              "cleaned or replaced every year, or they spread parasites and "
              "disease."),
-         "look": ("In a design, Placement › Structures has brush piles, bee "
-                  "logs, rock piles and ponds to place."),
+         "look": ("In a design, Placement › Yard has brush piles, bee logs, "
+                  "rock gardens and ponds to put in."),
          "sources": ("Tallamy 2019", "MacIvor & Packer 2015"),
          "readout": "shelter"},
         {"title": "Ranges, not certainties",
@@ -236,8 +236,9 @@ LESSONS = (
              "Before you dig anywhere, find the buried lines. In Alberta, a "
              "free locate from Utility Safety Partners (Click Before You Dig) "
              "marks gas, power and other lines a few days before you start."),
-         "look": ("In a design, Site › Features finds the trees and buildings "
-                  "on your lot, and Scan this area adds them."),
+         "look": ("In a design, Placement › Yard › Already here finds the "
+                  "trees and buildings on your lot: Scan this area adds "
+                  "them, and you say what each tree is."),
          "sources": (),
          "readout": "already"},
     )),
@@ -322,7 +323,7 @@ LESSONS = (
              "frame around a messy ecosystem. The frame is what lets the "
              "planting inside it be wild, and it is often what makes "
              "neighbours start their own."),
-         "look": ("In a design, Draw › Shape draws a path, a fence or a "
+         "look": ("In a design, Placement › Yard draws a path, a fence or a "
                   "mown edge."),
          "sources": ("Nassauer 1995",),
          "readout": ""},
@@ -345,10 +346,6 @@ SOURCES = {
                               "Conservation: A Premature Verdict?, PLOS ONE "
                               "10(3): e0122126 (2015)"),
 }
-
-
-def lesson_keys() -> list[str]:
-    return [key for key, _t, _p in LESSONS]
 
 
 def lesson(key: str) -> dict:
@@ -400,10 +397,9 @@ def from_project(project: dict, *, name: str = "",
     from src.project_store import ProjectStore
     project = project or {}
     feats = project.get("features") or []
-    structures = [(f.get("properties") or {}).get("struct_def") or {}
-                  for f in feats
-                  if (f.get("properties") or {}).get("element_type")
-                  == "structure"]
+    # A drawn pond is a pond to the lessons too (V3.71, yard_kinds).
+    from src.yard_kinds import structure_defs
+    structures = structure_defs(feats)
     props = project.get("properties") or {}
     return landscape(ProjectStore(project).placed_plants,
                      structures=structures,

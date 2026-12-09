@@ -108,9 +108,10 @@ class Record:
     bird_food: str = ""       # "fruit", "seed" or "both" (V3.56)
 
 
-def load_records(conn=None) -> dict:
+def load_records(conn=None, *, keep=None) -> dict:
     """``{plant_id: Record}`` from documented edges to animals recorded in
-    Alberta (no derived, companion or shared-fauna edges), read once."""
+    Alberta (no derived, companion or shared-fauna edges), read once; only the
+    fauna ids in ``keep`` when it is given."""
     own = conn is None
     if own:
         from src.db.plants import get_connection             # noqa: PLC0415
@@ -122,6 +123,7 @@ def load_records(conn=None) -> dict:
             "pf.specificity, f.common_name FROM plant_fauna pf "
             "JOIN fauna f ON f.id = pf.fauna_id WHERE f.ab_native = 1")
         for pid, rel, taxon, fid, spec, fname in rows:
+            if keep is not None and fid not in keep: continue  # noqa: E701
             r = out.setdefault(int(pid), Record())
             if rel == "larval_host" and taxon == "lepidoptera":
                 r.lep.add(fid)
@@ -149,8 +151,18 @@ def _shared_records() -> dict:
     return load_records()
 
 
+@functools.lru_cache(maxsize=8)
+def records_near(place: str) -> dict:
+    """Only the animals the food counts count in ``place`` (F190, V3.79), for
+    the page's words; Impact reads every record, so the picks do not move."""
+    from src import fauna_fit, what_it_feeds                 # noqa: PLC0415
+    keep = what_it_feeds.counted_ids(fauna_fit.records(place) if place else None)
+    return _shared_records() if keep is None else load_records(keep=keep)
+
+
 def clear_cache() -> None:
     _shared_records.cache_clear()
+    records_near.cache_clear()
     impact_by_id.cache_clear()
 
 

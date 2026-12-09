@@ -35,11 +35,3 @@ def condition_tokens(value) -> list[str]:
     return [t.strip().lower() for t in (str(i) for i in items) if t.strip()]
 
 
-def condition_matches(value, target: str) -> bool:
-    """True when ``target`` is one of the plant's condition tokens.
-
-    ``target`` empty/None means "no restriction" → always True.
-    """
-    if not target:
-        return True
-    return target.strip().lower() in condition_tokens(value)

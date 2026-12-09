@@ -242,10 +242,24 @@ function measure(w) {
 }
 
 const out = document.getElementById('out');
-let phase = 0, result = null;
+let phase = 0, result = null, booting = 0;
+// Every viewer function this page calls, across the chunks that define them
+// (V3.93). It waited for groundPointAt (16-editing.js) alone, and the chunks
+// after it load one at a time: on a busy machine showTimeline (25b) had not
+// arrived when the rings were measured. A chunk that never arrives is
+// reported, so the test fails rather than skips (accuracy_probe's way).
+const NEEDS = ['permaSetScene', 'groundPointAt', 'terrainHeightAt',
+               'animatePlant', 'showTimeline', 'keepAboveGround'];
 function step() {
   const w = document.getElementById('v').contentWindow;
-  if (!w || typeof w.permaSetScene !== 'function' || typeof w.groundPointAt !== 'function') {
+  const missing = !w || !w.document ? NEEDS
+    : NEEDS.filter((f) => typeof w[f] !== 'function');
+  if (missing.length || w.document.readyState !== 'complete') {
+    if ((booting += 250) > 30000) {
+      document.title = 'MEASURED ' + JSON.stringify({ error: 'the viewer never '
+        + 'finished loading; missing ' + (missing.join(', ') || 'the load event') });
+      return;
+    }
     setTimeout(step, 250); return;
   }
   if (phase === 0) {

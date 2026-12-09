@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import guide  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -113,8 +114,7 @@ class TheWindow(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls.app = QApplication.instance() or QApplication(["test_guide"])
+        cls.app = qapp()
 
     def test_it_shows_the_steps(self):
         from PyQt6.QtWidgets import QWidget

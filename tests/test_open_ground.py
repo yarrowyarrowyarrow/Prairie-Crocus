@@ -61,17 +61,6 @@ def _m(a, b):
     return Projector(*a).distance_m(a[0], a[1], b[0], b[1])
 
 
-class _Fake:
-    endpoint = "fake://"
-    model = "fake"
-
-    def __init__(self, spec):
-        self.spec = spec
-
-    def generate_spec(self, prompt, context, extra_hints=None):
-        return self.spec
-
-
 class _Base(unittest.TestCase):
 
     @classmethod
@@ -261,27 +250,49 @@ class TestOpenGround(_Base):
 class TestTheFollowUpSteps(_Base):
     """The generator's repairs and top-ups, end to end and with fakes."""
 
-    def _llm_design(self, **kw):
+    def _thin_plan(self, **kw):
+        """An offline plan from a thin pool (one kind, no communities, no
+        meadow mix, no fill to cover), so the review and the top-ups have
+        gaps to mend, and what they add is all that stands beside the one
+        kind."""
+        from src import plan_layers
+        with mock.patch.object(plan_layers, "MIN_KINDS", 1), \
+                mock.patch.object(plan_layers, "MAX_KINDS", 1), \
+                mock.patch.object(llm, "_select_offline_communities",
+                                  lambda *a, **k: []), \
+                mock.patch.object(llm, "_offline_plant_mix",
+                                  lambda *a, **k: None), \
+                mock.patch.object(llm, "_fill_to_cover",
+                                  lambda *a, **k: None):
+            return llm.generate_design_offline(site_config=_EDM,
+                                               match_site=False, **kw)
+
+    def test_what_the_review_adds_stands_apart(self):
+        """The review's repairs and the wildlife top-up, together: each on
+        open ground of its own, and none a water plant in a dry yard. (Until
+        V3.92 this drove the language-model planner with three yarrow.)"""
+        from src import why_here
         from src.db.fauna import list_fauna
+        from src.db.plants import get_plant
+        from src.zoning import needs_standing_water
         monarch = next((f for f in list_fauna()
                         if "monarch" in (f.get("common_name") or "").lower()),
                        None)
-        return llm.generate_design(
-            "x", boundary=_box(30, 30), site_config=_EDM,
-            client=_Fake({"plants": [{"query": "yarrow", "quantity": 3}]}),
-            fauna_ids=[monarch["id"]] if monarch else None,
-            match_site=False, revise=False, density="none", **kw)
-
-    def test_what_the_review_adds_stands_apart(self):
-        proj = self._llm_design()
-        added = [p for p in proj.placed_plants
-                 if p["common_name"] != "Boreal Yarrow"]
-        self.assertGreaterEqual(len(added), 3, "the review added nothing")
+        proj = self._thin_plan(boundary=_box(30, 30),
+                               fauna_ids=[monarch["id"]] if monarch else None)
+        marks = (why_here.REVIEW.split("{")[0],
+                 why_here.FOR_ANIMAL.split("{")[0], why_here.FOR_GOAL)
+        added = []
+        for f in proj.as_dict()["features"]:
+            props = f["properties"]
+            if (props.get("element_type") == "plant"
+                    and (props.get("why_here") or [""])[0].startswith(marks)):
+                lng, lat = f["geometry"]["coordinates"][:2]
+                added.append({**props, "lat": lat, "lng": lng})
+        self.assertGreaterEqual(len(added), 2, "the review added nothing")
         spots = {(round(p["lat"], 7), round(p["lng"], 7)) for p in added}
         self.assertEqual(len(spots), len(added),
                          "two additions share a spot")
-        from src.zoning import needs_standing_water
-        from src.db.plants import get_plant
         for p in added:
             with self.subTest(p["common_name"]):
                 self.assertGreater(self.others(proj, (p["lat"], p["lng"])),
@@ -295,17 +306,11 @@ class TestTheFollowUpSteps(_Base):
         # makes it add more. The mix went in V3.14: its forbs rank by
         # availability too since then, and the Smooth Aster it now takes
         # flowers into October, the gap this test had relied on.
-        with mock.patch.object(llm, "_OFFLINE_PLANT_CAP", 1), \
-                mock.patch.object(llm, "_select_offline_communities",
-                                  lambda *a, **k: []), \
-                mock.patch.object(llm, "_offline_plant_mix",
-                                  lambda *a, **k: None), \
-                mock.patch.object(llm, "_fill_to_cover",
-                                  lambda *a, **k: None):
-            # Without the fill to cover (V3.28), which adds more of the same
-            # kinds and would be counted here as the review's additions.
-            proj = llm.generate_design_offline(
-                boundary=_box(12, 18), site_config=_EDM, match_site=False)
+        # Since V3.80 the kinds come from src/plan_layers.py, not the old
+        # seven-kind cap: one kind is its bounds set to one.
+        # Without the fill to cover (V3.28), which adds more of the same
+        # kinds and would be counted here as the review's additions.
+        proj = self._thin_plan(boundary=_box(12, 18))
         notes = proj.as_dict()["properties"].get("generation_warnings", [])
         names = [n.split("Added ", 1)[1].split(" — ")[0]
                  for n in notes if n.startswith("Added ") and " — " in n]

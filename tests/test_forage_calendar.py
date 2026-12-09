@@ -18,8 +18,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.forage_calendar import (build_forage_calendar,   # noqa: E402
-                                 gap_filling_suggestions)
+from tests._support import qapp  # noqa: E402
+from src.forage_calendar import build_forage_calendar  # noqa: E402
 from src.habitat_score import GROWING_SEASON_MONTHS  # noqa: E402
 
 
@@ -91,33 +91,6 @@ class TestForageCalendar(unittest.TestCase):
         self.assertEqual(cal["covered_growing"], cal["growing_total"])
         self.assertIn("every growing-season month", cal["note"])
 
-    def test_gap_suggestions(self):
-        design = [_p("Bergamot", "Jul-Aug"), _p("Goldenrod", "Aug-Sep")]
-        cands = [
-            _p("Prairie Crocus", "Apr-May"),
-            _p("Golden Bean", "May-Jun"),
-            _p("Bergamot", "Jul-Aug"),          # already placed → skipped
-            _p("Late Sunflower", "Sep-Oct"),    # Oct is a gap
-        ]
-        sugg = gap_filling_suggestions(design, cands)
-        names = [s["common_name"] for s in sugg]
-        self.assertIn("Prairie Crocus", names)
-        self.assertNotIn("Bergamot", names)          # already placed
-        # Best-fit first: the leader covers the most gap months (Crocus and
-        # Golden Bean both fill 2; the single-month sunflower ranks below them).
-        self.assertEqual(len(sugg[0]["fills"]), 2)
-        fill_counts = [len(s["fills"]) for s in sugg]
-        self.assertEqual(fill_counts, sorted(fill_counts, reverse=True))
-        gaps = set(build_forage_calendar(design)["gap_months"])
-        self.assertTrue(all(set(s["fills"]) <= gaps for s in sugg))
-        # The single-gap sunflower sorts after the two-gap fillers.
-        self.assertLess(names.index("Golden Bean"), names.index("Late Sunflower"))
-
-    def test_no_suggestions_when_no_gaps(self):
-        design = [_p("Crocus", "Apr-May"), _p("Bergamot", "Jun-Aug"),
-                  _p("Goldenrod", "Aug-Oct")]
-        self.assertEqual(gap_filling_suggestions(design, [_p("X", "Jul-Jul")]), [])
-
     def test_a_grass_sedge_or_rush_is_never_forage(self):
         # V2.91 (F182): all 78 carry a bloom period, and a bloom period used
         # to count before anything else was looked at. The owner's rule: they
@@ -146,15 +119,6 @@ class TestForageCalendar(unittest.TestCase):
         self.assertEqual(cal["gap_months"], [6, 7])
         self.assertEqual(cal["flowering_plants"], 2)
         self.assertNotIn("every growing-season month", cal["note"])
-
-    def test_a_grass_is_never_suggested_for_a_gap(self):
-        design = [_p("Crocus", "Apr-May"), _p("Goldenrod", "Aug-Oct")]
-        cands = [_p("Rough Fescue", "June-July", form="plume",
-                    plant_type="grass"),
-                 _p("Wild Bergamot", "Jul-Aug")]
-        names = [s["common_name"]
-                 for s in gap_filling_suggestions(design, cands)]
-        self.assertEqual(names, ["Wild Bergamot"])
 
     def test_agrees_with_score_bloom_months(self):
         # The calendar's covered growing months == the score's bloom_months set.
@@ -197,9 +161,7 @@ class TestFoodMonthByMonth(unittest.TestCase):
         plants_mod._DB_PATH = os.path.join(tmp, "permadesign_test.db")
         plants_mod.init_db()
         api._DB_READY = True
-        from PyQt6.QtWidgets import QApplication
-        cls._app = (QApplication.instance()
-                    or QApplication(["test_forage_calendar"]))
+        cls._app = qapp()
         cls.rows = {r["common_name"]: r for r in api.query_plants()}
 
     def _june_and_july(self, names):

@@ -13,10 +13,11 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PyQt6.QtWidgets import QApplication, QLabel, QWidget
+    from PyQt6.QtWidgets import QApplication, QLabel, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -27,7 +28,7 @@ class TestExport(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-share-panel"])
+        cls._app = qapp()
 
     def _panel(self):
         from src.share_panel import SharePanel
@@ -77,15 +78,13 @@ class TestExport(unittest.TestCase):
         self.assertIs(lay.itemAt(lay.count() - 2).widget(), box)
         self.assertIsNotNone(lay.itemAt(lay.count() - 1).spacerItem())
 
-    def test_present_and_export_are_its_pages_once_arranged(self):
-        """Standalone it has Export; Present arrives from the Learn panel
-        (src/side_panel_layout.py), which still drives it."""
+    def test_export_is_its_one_page(self):
+        """Present was the other until the owner retired it in V3.79
+        (F258): one page, and no strip of one tab over it."""
         panel, _main = self._panel()
         self.assertEqual([panel._tabs.tabText(i)
                           for i in range(panel._tabs.count())], ["Export"])
-        present = QWidget()
-        panel._tabs.insertTab(0, present, "Present")
-        self.assertIs(panel._tabs.widget(1), panel.export_page)
+        self.assertTrue(panel._tabs.tabBarAutoHide())
 
 
 if __name__ == "__main__":

@@ -11,15 +11,13 @@ plants. Each rule below is one the plan states.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP = tempfile.mkdtemp(prefix="sp_through_the_year_")
+from tests._support import temp_db  # noqa: E402
+_TMP = temp_db("through_the_year.db")
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "through_the_year.db")
 
 from src import through_the_year as ty  # noqa: E402
 from src import what_it_feeds as feeds  # noqa: E402

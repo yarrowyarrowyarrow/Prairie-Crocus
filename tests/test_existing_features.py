@@ -20,6 +20,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import qapp  # noqa: E402
 from src.db.structures import (  # noqa: E402
     existing_feature_def, get_all_structures, get_structure,
     EXISTING_TREE_ID, EXISTING_BUILDING_ID, EXISTING_FEATURE_IDS,
@@ -207,58 +208,49 @@ def _qt_available():
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
-class TestSitePanelShadeButtons(unittest.TestCase):
-    """V1.59 — the mark/draw tools moved from Structures to Site → Shade. The
-    buttons emit place_structure_requested (existing tree/building) and
-    place_shape_requested (draw building / draw tree canopy) payloads carrying
-    the height/size from the spinboxes."""
-
-    _app = None
+class TestSitePanelHasNoFeaturesTab(unittest.TestCase):
+    """V3.81 (F278): Site › Features retired. Its hand tools are the Yard
+    tab's Building and Tree (tests/test_yard_palette.py), and what Scan this
+    area shows under it is built here and held by the Yard tab."""
 
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
-    def test_mark_tree_emits_structure_payload(self):
+    def test_no_features_tab_and_the_scan_extras(self):
         from src.site_panel import SitePanel
         panel = SitePanel()
-        captured = []
-        panel.place_structure_requested.connect(captured.append)
-        panel._exist_height.setValue(12.0)
-        panel._exist_size.setValue(9.0)
-        panel._on_mark_existing(EXISTING_TREE_ID)
-        self.assertEqual(len(captured), 1)
-        payload = captured[0]
-        self.assertEqual(payload["id"], EXISTING_TREE_ID)
-        self.assertEqual(payload["height_m"], 12.0)
-        self.assertEqual(payload["size_m"], 9.0)
-        panel.deleteLater()
+        self.addCleanup(panel.deleteLater)
+        labels = [panel._tabs.tabText(i) for i in range(panel._tabs.count())]
+        self.assertNotIn("Features", labels)
+        self.assertFalse(hasattr(panel, "features_page"))
+        self.assertFalse(hasattr(panel, "_existing_box"))
+        extras = panel.already_here_extras
+        for name in ("_osm_status", "_features_more", "_sat_align_box",
+                     "_caster_summary"):
+            self.assertTrue(extras.isAncestorOf(getattr(panel, name)), name)
+        panel.set_osm_status("Scanning")
+        self.assertEqual(panel._osm_status.text(), "Scanning")
 
-    def test_draw_tree_canopy_emits_tree_shape(self):
+    def test_the_scans_settings_are_folded_and_its_old_imports_gone(self):
+        """V3.96, the owner: the page "is a bit verbose and I believe could
+        be tremendously simplified"."""
+        from PyQt6.QtWidgets import QPushButton
         from src.site_panel import SitePanel
         panel = SitePanel()
-        captured = []
-        panel.place_shape_requested.connect(captured.append)
-        panel._exist_height.setValue(7.0)
-        panel._on_draw_tree_canopy()
-        self.assertEqual(len(captured), 1)
-        self.assertEqual(captured[0]["shape_type"], "Tree canopy")
-        self.assertEqual(captured[0]["height_m"], 7.0)
-        panel.deleteLater()
-
-    def test_draw_building_emits_building_shape(self):
-        from src.site_panel import SitePanel
-        panel = SitePanel()
-        captured = []
-        panel.place_shape_requested.connect(captured.append)
-        panel._exist_height.setValue(5.0)
-        panel._on_draw_building_footprint()
-        self.assertEqual(len(captured), 1)
-        self.assertEqual(captured[0]["shape_type"], "Building footprint")
-        self.assertEqual(captured[0]["height_m"], 5.0)
-        panel.deleteLater()
+        self.addCleanup(panel.deleteLater)
+        words = [b.text() for b in
+                 panel.already_here_extras.findChildren(QPushButton)]
+        self.assertNotIn("Import Building Outlines", words)
+        self.assertNotIn("Import Tree Outlines", words)
+        fold = panel._scan_settings
+        self.assertTrue(fold.isAncestorOf(panel._sat_align_box))
+        self.assertTrue(fold.isAncestorOf(panel._tree_min_height))
+        self.assertTrue(fold.isHidden())
+        panel._scan_settings_btn.setChecked(True)
+        self.assertFalse(fold.isHidden())
+        self.assertTrue(panel._scan_settings_btn.text().startswith("▾"))
 
 
 if __name__ == "__main__":

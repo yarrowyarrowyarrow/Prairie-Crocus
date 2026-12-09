@@ -5,7 +5,8 @@ yard_overview_dialogs.py — the two dialogs behind the Overview's buttons
 Design principle P8 — see docs/DESIGN_PHILOSOPHY.md.
 
 **Fill the gaps** says how much ground the grown plants will leave bare and
-offers three equal answers (O3): plant low plants 60 cm apart, with the count
+offers three equal answers (O3): plant low plants their own width apart
+(40 to 60 cm since V3.80, 60 before), with the count
 and the cost said before anything is placed; keep the gaps mulched, which costs
 least and is how the care calendar already expects years 2 to 4 to look; or
 outline only the beds being planted. **Swap** offers plants that do a similar
@@ -83,7 +84,9 @@ def fill_dialog(main, plan: dict) -> QDialog:
                              plan["fillers"])
         n = len(plan["records"])
         _choice(dialog, col,
-                f"Plant low plants 60 cm apart: about {n} more plants "
+                f"Plant low plants "
+                f"{round(100 * plan.get('spacing_m', 0.6))} cm apart: "
+                f"about {n} more plants "
                 f"({names}), {format_cost(*plan['cost'])} at nursery prices. "
                 "They fill in over two or three summers.",
                 "Plant them", "plant")
@@ -109,7 +112,7 @@ def fill_gaps(main) -> str:
             main._area_fill._place_plant_records(plan["records"])
     elif dialog.answer == "outline":
         from src.yard_overview_flow import run_action
-        run_action(main, "shape:Garden Bed")
+        run_action(main, "yard:bed")
     return dialog.answer
 
 
@@ -189,15 +192,16 @@ def replace(main, old_id: int, new_id: int) -> int:
     """Every ``old_id`` becomes ``new_id`` at the same spot; one undo step."""
     from src.db.plants import get_plant
     store = main._store
-    spots = [(p["plant_id"], p["lat"], p["lng"]) for p in store.placed_plants
-             if p.get("plant_id") == old_id]
+    olds = [p for p in store.placed_plants if p.get("plant_id") == old_id]
+    spots = [(p["plant_id"], p["lat"], p["lng"]) for p in olds]
     if not spots:
         return 0
     name = (get_plant(new_id) or {}).get("common_name") or ""
     with main._persistence.checkpoint("swap plant"):
+        rings = [bool(p.get("mulch_ring")) for p in olds]    # kept (V3.76)
         store.remove_plants_batch(spots)
-        for _pid, lat, lng in spots:
-            store.add_plant(new_id, name, lat, lng)
+        for (_pid, lat, lng), ring in zip(spots, rings):
+            store.add_plant(new_id, name, lat, lng, mulch_ring=ring)
         main._persistence.redraw()
         try:
             main.plant_panel.on_plants_removed_batch([old_id] * len(spots))

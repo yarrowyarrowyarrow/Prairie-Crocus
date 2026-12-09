@@ -168,8 +168,10 @@ class PlanningPanel(QWidget):
             GROWING_WEEKS, build_maintenance_calendar, year1_by_type,
         )
         from src.member_colors import TYPE_COLORS
-        cal = build_maintenance_calendar(self._placed_plants, self._structures)
-        by_type = year1_by_type(self._placed_plants)
+        ground = getattr(self, "_ground", None)
+        cal = build_maintenance_calendar(self._placed_plants, self._structures,
+                                         ground=ground)
+        by_type = year1_by_type(self._placed_plants, ground=ground)
 
         def hours(lo, hi):
             return f"{lo:.0f}–{hi:.0f} h"
@@ -331,10 +333,11 @@ class PlanningPanel(QWidget):
         self._garden_area.setSuffix(" m²")
         form.addRow("Garden area:", self._garden_area)
 
+        from src.runoff import BARREL_L
         self._rain_barrels = QSpinBox()
         self._rain_barrels.setRange(0, 50)
         self._rain_barrels.setValue(2)
-        form.addRow("Rain barrels (200L):", self._rain_barrels)
+        form.addRow(f"Rain barrels ({BARREL_L:.0f}L):", self._rain_barrels)
 
         self._roof_area = QDoubleSpinBox()
         self._roof_area.setRange(0, 1000)
@@ -415,17 +418,19 @@ class PlanningPanel(QWidget):
         months, source = wb.rainfall(getattr(self, "_site_config", None))
         season_mm = sum(months[4:9])
         garden_m2 = self._garden_area.value()
-        captured = min(season_mm * self._roof_area.value() * 0.8,
-                       self._rain_barrels.value() * 200)
+        from src.runoff import BARREL_L, ROOF_SHED
+        # What the barrels hold at a time: until V3.86 this was the lesser of
+        # it and the season's roof water, as if a barrel filled once a summer.
+        held = self._rain_barrels.value() * BARREL_L
         # The source on its own line: inside the row's brackets it read
         # "(…, Edmonton (Aspen Parkland — central)))" (V3.55).
         supply = [(f"Rain on the garden: {garden_m2:.0f} m², "
                    f"{season_mm:.0f} mm May–Sep<br><span style='color:#90a4ae;'>"
                    f"{source}</span>",
                    season_mm * garden_m2)]
-        if captured > 0:
+        if held > 0:
             supply.append((f"Rain barrels ({self._rain_barrels.value()} × "
-                           f"200 L, roof-fed)", captured))
+                           f"{BARREL_L:.0f} L), held at a time", held))
         if self._has_swale.value():
             supply.append((f"Swales ({self._has_swale.value()})",
                            self._has_swale.value() * 2000))
@@ -444,13 +449,67 @@ class PlanningPanel(QWidget):
                 f"{litres:,.0f} L</td></tr>" for label, litres in supply)
             + "</table>")
 
+        # The roof's water by where each downspout sends it (V3.86, F281):
+        # from the design's downspouts when there are any, else the roof
+        # entered above, said as such.
+        import html as _html
+        roof = wb.roof_water(getattr(self, "_roof_results", None) or [],
+                             season_mm)
+        if roof["downspouts"]:
+            roof_rows = roof["rows"]
+            roof_note = wb.roof_words(roof)
+        else:
+            roof_rows = [(f"Off a roof of {self._roof_area.value():.0f} m² "
+                          "(the box above)",
+                          self._roof_area.value() * season_mm * ROOF_SHED)]
+            roof_note = ("Put the downspouts on the house's walls (Placement "
+                         "› Yard › Water › Downspout) and this counts your "
+                         "roof's water and says where it goes.")
+        roof_html = (
+            "<table cellpadding='4' cellspacing='0' "
+            "style='border-collapse:collapse; width:100%; margin-bottom:8px;'>"
+            "<tr style='background:#1e3a1e; color:#a5d6a7;'>"
+            "<th align='left' colspan='2'>The roof's water, May–Sep</th></tr>"
+            + (f"<tr><td colspan='2' style='color:#90a4ae; padding:3px 6px;'>"
+               f"{_html.escape(roof_note)}</td></tr>" if roof_note else "")
+            + "".join(
+                f"<tr><td style='color:#c8e6c9; padding:3px 6px;'>"
+                f"{_html.escape(label)}</td>"
+                f"<td align='right' style='color:#c8e6c9; padding:3px 6px;'>"
+                f"{wb.round_litres(litres)} L</td></tr>"
+                for label, litres in roof_rows)
+            + "</table>")
+
+        # City water (V3.76): how far a hose from a spigot reaches, and how
+        # long the first summer's watering is at the tap.
+        taps = wb.tap_words(getattr(self, "_tap_reach", None),
+                            self._placed_plants)
         self._water_answer.setText(
             "<div style='font-size:12px;'>"
             + self._callout("good", wb.weekly_rule(self._placed_plants))
+            + (self._callout("good", _html.escape(taps)) if taps else "")
             + "</div>")
         self._water_results.setText(
             "<div style='font-size:12px;'>" + demand_html + supply_html
-            + "</div>")
+            + roof_html + "</div>")
+
+    def set_tap_reach(self, reach: dict) -> None:
+        """Each plant's distance to the nearest spigot (V3.76,
+        ``water_budget.tap_reach``), for the page's city-water line."""
+        self._tap_reach = dict(reach or {})
+        self._poke()
+
+    def set_roof_water(self, results: list) -> None:
+        """Each downspout's water as ``src/runoff.py`` followed it (V3.86,
+        F281), for the page's roof table; the roof box starts from the roof
+        the downspouts drain, as the garden area starts from the outline."""
+        self._roof_results = list(results or [])
+        roof = sum(r.roof_m2 or 0.0 for r in self._roof_results)
+        if roof > 0:
+            self._roof_area.blockSignals(True)
+            self._roof_area.setValue(round(roof, 1))
+            self._roof_area.blockSignals(False)
+        self._poke()
 
     def set_site_config(self, site_config: dict) -> None:
         """The site's fetched data, for the Water page's rainfall (V3.20)."""
@@ -511,7 +570,7 @@ class PlanningPanel(QWidget):
             "• Plant performance notes"
         )
         self._notes_edit.setStyleSheet(
-            "QTextEdit { background: #1a2a1a; color: #c8e6c9; border: 1px solid #2e4a2e; "
+            "QTextEdit { background: #1a2a1a; color: #c8e6c9; border: 1px solid #5a8a5a; "
             "border-radius: 4px; padding: 6px; font-size: 12px; font-family: 'Consolas', 'Courier New', monospace; }"
         )
         self._notes_edit.textChanged.connect(self._on_notes_changed)
@@ -572,8 +631,8 @@ class PlanningPanel(QWidget):
             btn.setStyleSheet(
                 "QPushButton { text-align: left; padding: 4px 8px; "
                 "color: #c8e6c9; background: #1a2a1a; "
-                "border: 1px solid #2e4a2e; border-radius: 4px; }"
-                "QPushButton:hover { border-color: #4a7a4a; }")
+                "border: 1px solid #5a8a5a; border-radius: 4px; }"
+                "QPushButton:hover { border-color: #81c784; }")
             lat, lng = n.get("lat"), n.get("lng")
             if lat is not None and lng is not None:
                 btn.clicked.connect(
@@ -664,7 +723,7 @@ class PlanningPanel(QWidget):
         self._conversion_schedule.setReadOnly(True)
         self._conversion_schedule.setStyleSheet(
             "QTextEdit { background: #1a2a1a; color: #c8e6c9; "
-            "border: 1px solid #2e4a2e; border-radius: 4px; padding: 6px; "
+            "border: 1px solid #5a8a5a; border-radius: 4px; padding: 6px; "
             "font-size: 12px; }")
         self._conversion_schedule.setMinimumHeight(180)
         self._conversion_schedule.setPlainText(
@@ -754,6 +813,13 @@ class PlanningPanel(QWidget):
             box.blockSignals(True)
             box.setValue(found[key])
             box.blockSignals(False)
+        self._poke()
+
+    def set_ground(self, ground) -> None:
+        """The planting area and its cover once grown
+        (``maintenance_calendar.ground_of``), which the hours are worked out
+        from since V3.80."""
+        self._ground = ground
         self._poke()
 
     def set_site_area(self, area_m2: float) -> None:

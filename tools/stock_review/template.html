@@ -214,7 +214,7 @@ code { font-size: 0.9em; }
 
 <main class="wrap">
   <header>
-    <p class="eyebrow">Site &amp; Pattern · what the nurseries stock</p>
+    <p class="eyebrow">Prairie Crocus · what the nurseries stock</p>
     <h1 id="title">Edmonton nursery stock: your review</h1>
     <p class="lede" id="lede"></p>
     <p id="meaning"></p>
@@ -303,7 +303,7 @@ code { font-size: 0.9em; }
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const slug = (t) => String(t).replace(/ /g, "_").replace(/[^A-Za-z0-9_.~:@+-]/g, "_");
 
-  // ---- the same reading as src/stock_lists.match ----------------------------
+  // ---- the same reading as scripts/lib/stock_lists.match ----------------------------
   const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
   function match(text) {
     const found = [], unread = [];

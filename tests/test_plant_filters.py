@@ -10,17 +10,15 @@ import inspect
 import os
 import shutil
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import temp_db  # noqa: E402
 from src import plant_filters as pf  # noqa: E402
 
-_TMP = tempfile.mkdtemp(prefix="sp_filters_")
+_TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
-_plants._DATA_DIR = _TMP
-_plants._DB_PATH = os.path.join(_TMP, "permadesign_test.db")
 
 
 def tearDownModule():
@@ -271,9 +269,10 @@ class TestTheSoilWords(unittest.TestCase):
         tip = pf.soil_tip(8.0, 105)
         self.assertIn("estimate for the area", tip)
         self.assertIn(f"{_SOIL_PH_TOLERANCE:g}", tip)
-        self.assertIn("hiding 105 plants", tip)
-        self.assertNotIn("hiding", pf.soil_tip(8.0, 0))
-        self.assertIn("hiding 1 plant ", pf.soil_tip(8.0, 1))
+        # It orders and never hides since V3.79 (F201).
+        self.assertIn("none is hidden", tip)
+        self.assertIn("105 that may not grow at it come after", tip)
+        self.assertNotIn("come after", pf.soil_tip(8.0, 0))
 
 
 def _row(name, *, sci="", ptype="wildflower", water="medium", zmin=None,

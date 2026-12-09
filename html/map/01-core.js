@@ -109,7 +109,7 @@
       if (a.kind === 'shape')     return a.shapeId === b.shapeId;
       if (a.kind === 'measure')   return a.measureId === b.measureId;
       if (a.kind === 'sunpath')   return true;   // single sunpath at a time
-      return false;
+      return !!a.id && a.id === b.id;   // a kind keyed by id: a line (V3.78)
     }
 
     // How many plants are in the current marquee selection (drives group-move).
@@ -213,7 +213,7 @@
           });
         });
       }
-      refreshMeasureSelection();                      // 04-tools.js
+      refreshExtraSelection();             // 04-tools.js: measurements, lines
       _updateSelectionBadge();
     }
 
@@ -425,7 +425,7 @@
           if (hit) hits.push({ kind: 'shape', shapeId: shid });
         });
       }
-      measureMarqueeHits(bounds, hits);               // 04-tools.js
+      extraMarqueeHits(bounds, hits);      // 04-tools.js: measurements, lines
       // Sun path — represented by its centre tooltip; we check the
       // existing centre marker via sunPathLayer if present.
       if (typeof sunPathLayer !== 'undefined' && sunPathLayer && sunPathLayer.getLayers) {
@@ -473,9 +473,8 @@
           var shg = shapeLayers[item.shapeId];
           if (shg) { map.removeLayer(shg); delete shapeLayers[item.shapeId]; }
           gone.shapes.push(item.shapeId);
-        } else if (item.kind === 'measure') {
-          _removeMeasureById(item.measureId);
-          gone.measurements.push(item.measureId);
+        } else if (/^(measure|line|note)$/.test(item.kind)) {
+          removeSelectedExtra(item, gone);   // 04-tools.js: measurements, lines
         } else if (item.kind === 'sunpath') {
           clearSunPath();
           gone.sunpath = true;
@@ -772,9 +771,9 @@
       } else if (currentMode === 'contour') {
         handleContourClick(lat, lng);
       } else if (currentMode === 'structure' && currentStructure) {
+        if (yardPatternClick(lat, lng)) return;   // a row, grid, circle (05f)
         placeStructureOnMap(currentStructure, lat, lng);
         if (bridge) bridge.onStructurePlaced(currentStructure.id, currentStructure.name, lat, lng, currentStructure.size_m);
-        // Stay in structure mode for multiple placements
       } else if (currentMode === 'hedgerow') {
         handleHedgerowClick(lat, lng);
       } else if (currentMode === 'shape' || currentMode === 'fill') {
@@ -814,6 +813,7 @@
         _drawPatternPreview(e.latlng);
       }
       if (typeof updateCursorFootprint === 'function') updateCursorFootprint(e.latlng);
+      if (typeof updateAreaGhost === 'function') updateAreaGhost(e.latlng);   // 05c
       boundaryHover(e);
     }
 

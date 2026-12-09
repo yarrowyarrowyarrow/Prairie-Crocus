@@ -36,6 +36,7 @@ try:
 except Exception:                                    # pragma: no cover
     pass
 
+from tests._support import qapp  # noqa: E402
 from src import onboarding  # noqa: E402
 
 
@@ -97,11 +98,6 @@ class TestSteps(unittest.TestCase):
         for step in onboarding.STEPS:
             self.assertTrue(step.get("short"), step)
             self.assertLess(len(step["short"]), len(step["title"]) + 6, step)
-
-    def test_first_step_line_is_plain_text(self):
-        line = onboarding.first_step_line(_project())
-        self.assertIn("Step 1 of 3", line)
-        self.assertNotIn("<", line)
 
     def test_missing_site_config_is_not_a_crash(self):
         self.assertEqual(onboarding.first_step({})["key"], "pin")
@@ -277,8 +273,7 @@ class TestFirstStepBar(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def _bar(self):
         from src.first_step_bar import FirstStepBar
@@ -340,8 +335,7 @@ class TestStartScreen(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["tests"])
+        cls._app = qapp()
 
     def test_the_three_doors_are_gone(self):
         """V3.23 (ST-4): Learn, Design and Open a design said the same thing

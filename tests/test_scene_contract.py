@@ -102,36 +102,73 @@ def _existing_tree(foliage=""):
 
 
 class TestExistingTreeFoliageShape(unittest.TestCase):
-    """An existing tree's foliage must drive BOTH its 3D crown shape (the
-    viewer keys conifer off genus + foliage_type) and its seasonal colour /
-    winter bareness (foliage_type). Rule (V2.26): explicit deciduous →
-    broadleaf; evergreen OR unknown → conifer (matching the shade model's
-    unknown-is-year-round rule). Setting foliage_type was the fix for
-    conifers rendering as deciduous — genus alone left _isDecid(undefined)
-    colouring/baring them like broadleaf."""
+    """What an existing tree is drawn as (V3.81, F276; it was V2.26's rule
+    that evergreen OR unknown is a spruce, which drew every unknown poplar as
+    a conifer). A named tree has its species' crown; a conifer or broadleaf
+    tree a stand-in's (White Spruce, Trembling Aspen); an unknown one a
+    neutral crown that keeps its leaves, as the shade counts it. The height
+    and width are the tree's own, never the species'."""
 
-    def _tree_plant(self, foliage):
-        scene = build_scene(_project([_existing_tree(foliage)]),
-                            get_plant=_get_plant)
+    _ROWS = {
+        "Picea glauca": {"id": 901, "common_name": "White Spruce",
+                         "scientific_name": "Picea glauca",
+                         "plant_type": "tree", "height_m": 25,
+                         "deciduous_evergreen": "evergreen"},
+        "Populus tremuloides": {"id": 902, "common_name": "Trembling Aspen",
+                                "scientific_name": "Populus tremuloides",
+                                "plant_type": "tree", "height_m": 20,
+                                "deciduous_evergreen": "deciduous"},
+        "Betula papyrifera": {"id": 903, "common_name": "Paper Birch",
+                              "scientific_name": "Betula papyrifera",
+                              "plant_type": "tree", "height_m": 20,
+                              "deciduous_evergreen": "deciduous"},
+    }
+
+    def _tree_plant(self, foliage, **extra):
+        feat = _existing_tree(foliage)
+        feat["properties"].update(extra)
+        scene = build_scene(_project([feat]), get_plant=_get_plant,
+                            plant_by_name=self._ROWS.get)
         trees = [p for p in scene["plants"] if p.get("existing")]
         self.assertEqual(len(trees), 1)
         return trees[0]
 
-    def test_evergreen_renders_as_conifer(self):
+    def test_a_conifer_has_white_spruce_s_crown_at_its_own_size(self):
         p = self._tree_plant("evergreen")
-        self.assertEqual(p["genus"], "spruce")
-        self.assertEqual(p["foliage_type"], "evergreen")
+        self.assertEqual(p["species"], "picea glauca")
+        self.assertEqual(p["genus"], "picea")
+        self.assertEqual(p["drawn_as"], "stand_in")
+        self.assertEqual(p["height_m"], 10.0)
+        self.assertEqual(p["canopy_m"], 6.0)
+        self.assertIsNone(p["plant_id"])
 
-    def test_unknown_defaults_to_conifer(self):
-        # Conifer-dominated sites + shade model treats unknown as year-round.
-        p = self._tree_plant("")
-        self.assertEqual(p["genus"], "spruce")
-        self.assertEqual(p["foliage_type"], "evergreen")
-
-    def test_explicit_deciduous_is_broadleaf(self):
+    def test_a_broadleaf_tree_has_aspen_s(self):
         p = self._tree_plant("deciduous")
+        self.assertEqual(p["genus"], "populus")
+        self.assertEqual(p["drawn_as"], "stand_in")
+
+    def test_a_named_tree_is_drawn_as_its_kind(self):
+        p = self._tree_plant("deciduous", tree_species="Betula papyrifera")
+        self.assertEqual(p["genus"], "betula")
+        self.assertEqual(p["drawn_as"], "named")
+        self.assertEqual(p["mature_height_m"], 10.0)
+
+    def test_a_test_scene_never_reads_the_user_s_database(self):
+        """With ``get_plant`` injected and no name lookup, a stand-in is not
+        looked up anywhere: the tree is drawn plain, the same everywhere."""
+        feat = _existing_tree("evergreen")
+        scene = build_scene(_project([feat]), get_plant=_get_plant)
+        tree = next(p for p in scene["plants"] if p.get("existing"))
+        self.assertEqual(tree["genus"], "")
+        self.assertEqual(tree["foliage_type"], "evergreen")
+        self.assertEqual(tree["drawn_as"], "plain")
+
+    def test_unknown_is_neither_and_keeps_its_leaves(self):
+        p = self._tree_plant("")
         self.assertEqual(p["genus"], "")
-        self.assertEqual(p["foliage_type"], "deciduous")
+        self.assertEqual(p["foliage_type"], "unknown")
+        self.assertEqual(p["drawn_as"], "unknown")
+        self.assertEqual(p.get("season"), {"look": "green"})
 
 
 class TestSceneBasics(unittest.TestCase):

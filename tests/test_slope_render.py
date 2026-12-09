@@ -33,44 +33,34 @@ import json
 import os
 import pathlib
 import re
-import subprocess
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from tests._support import SWIFTSHADER, headless_dom, slow   # noqa: E402
 from tests.test_scene3d_render import (  # noqa: E402
-    _find_chromium, _Server, fail_on_viewer_errors)
+    _find_chromium, fail_on_viewer_errors)
 
 _JS = pathlib.Path(__file__).resolve().parent.parent / "html" / "scene3d"
 
 
 def _run_probe():
-    chrome = _find_chromium()
-    try:
-        server = _Server()
-    except OSError as exc:                              # no loopback port
-        raise unittest.SkipTest(f"cannot bind a local port: {exc}")
-    try:
-        url = f"http://127.0.0.1:{server.port}/slope_probe.html"
-        proc = subprocess.run(
-            [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox",
-             "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
-             "--virtual-time-budget=30000", "--dump-dom", url],
-            capture_output=True, text=True, timeout=240, encoding="utf-8")
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
-    finally:
-        server.stop()
+    # 45 s: the page waits up to 30 for the whole viewer to load (V3.93).
+    proc = headless_dom("slope_probe.html", *SWIFTSHADER, budget=45000)
     fail_on_viewer_errors(proc.stdout)
     match = re.search(r"MEASURED (\{.*?\})</title>", proc.stdout, re.S)
     if not match:
         raise unittest.SkipTest(
             "the probe never reported — no WebGL in this environment "
             f"(chromium exit {proc.returncode})")
-    return json.loads(match.group(1))
+    got = json.loads(match.group(1))
+    if "error" in got:            # a chunk never arrived: a failure, not a skip
+        raise AssertionError("slope probe: " + got["error"])
+    return got
 
 
+@slow("draws a sloped yard in the real viewer")
 @unittest.skipIf(_find_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class TheGroundOnASlope(unittest.TestCase):
@@ -147,7 +137,8 @@ class TheGroundOnASlope(unittest.TestCase):
 
     def test_a_fence_and_a_hedge_stand_on_the_slope(self):
         lines = self.m["lines"]
-        self.assertEqual(sorted(lines), ["fences", "hedges:hedge"])
+        # An existing hedge nobody named is Other (V3.75).
+        self.assertEqual(sorted(lines), ["fences", "hedges:other"])
         for name, ln in lines.items():
             self.assertGreaterEqual(ln["foot_m"], -0.25, f"{name} is sunk in the hill")
             self.assertLessEqual(ln["foot_m"], 0.3, f"{name} hangs over the ground")
@@ -219,7 +210,8 @@ class TheSourceAsksTheGround(unittest.TestCase):
 
     def test_the_ground_is_built_from_terrain_height(self):
         body = _fn("02-plants.js", "buildGround")
-        self.assertIn("terrainHeightAt(", body)
+        # The bare ground since V3.73: terrainHeightAt adds a raised bed's soil.
+        self.assertIn("groundHeightAt(", body)
         self.assertNotIn("apron", body, "a separate flat apron is back")
 
     def test_the_contact_shadows_lie_on_the_ground(self):
@@ -233,7 +225,14 @@ class TheSourceAsksTheGround(unittest.TestCase):
         self.assertIn("buildBuildings(designGroup, sc.buildings, sc.terrain,", src)
         # Both live in 02c-site.js since V3.45, with the surfaces.
         for name in ("buildBoundary", "buildBuildings"):
-            self.assertIn("terrainHeightAt(", _fn("02c-site.js", name), name)
+            self.assertIn("groundHeightAt(", _fn("02c-site.js", name), name)
+
+    def test_what_stands_asks_the_ground_and_a_raised_beds_soil(self):
+        """V3.73: terrainHeightAt is the bare ground plus siteRiseAt, so what
+        stands in a raised bed stands on its soil."""
+        body = _fn("02-plants.js", "terrainHeightAt")
+        self.assertIn("groundHeightAt(", body)
+        self.assertIn("siteRiseAt(", body)
 
     def test_a_click_asks_the_ground(self):
         self.assertIn("terrainHeightAt(", _fn("16-editing.js", "groundPointAt"))

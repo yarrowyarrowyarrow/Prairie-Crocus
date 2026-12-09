@@ -321,6 +321,34 @@
       });
     }
 
+    // Kinds selected by their own files, through three hooks 01-core.js calls
+    // (V3.78: it is at its line ceiling): measurements here, a fence, wall,
+    // hedge or swale in 05b-yard.js. Until V3.78 a line could not be selected
+    // at all: no click, no box, no Select All, only its right-click Remove.
+    function refreshExtraSelection() {
+      refreshMeasureSelection();
+      refreshLineSelection();                         // 05e-lines.js
+      refreshNoteSelection();                         // 04b-move.js (V3.85)
+    }
+    function extraMarqueeHits(bounds, hits) {
+      measureMarqueeHits(bounds, hits);
+      lineMarqueeHits(bounds, hits);                  // 05e-lines.js
+      noteMarqueeHits(bounds, hits);                  // 04b-move.js
+    }
+    function removeSelectedExtra(item, gone) {
+      if (item.kind === 'measure') {
+        _removeMeasureById(item.measureId);
+        gone.measurements.push(item.measureId);
+      } else if (item.kind === 'line') {
+        removeLineById(item.id);                      // 05e-lines.js
+        (gone.lines = gone.lines || []).push(item.id);
+      } else if (item.kind === 'note' && annotations[item.id]) {
+        map.removeLayer(annotations[item.id].marker);
+        delete annotations[item.id];
+        (gone.notes = gone.notes || []).push(item.id);
+      }
+    }
+
     // Edit › Select all, and Ctrl+A (V3.19, QF-15): what the selection box
     // would catch drawn round the whole world (_marqueeHitTest, 01-core.js),
     // less what a View switch has hidden, so a Delete after it never takes
@@ -333,10 +361,11 @@
 
     function _shownOnMap(h) {
       var layer = null;
-      if (h.kind === 'measure') return true;
+      if (h.kind === 'measure' || h.kind === 'note') return true;
       if (h.kind === 'plant') layer = plantLayerGroup;
       else if (h.kind === 'structure') layer = structureMarkers[h.structureId];
       else if (h.kind === 'shape') layer = shapeLayers[h.shapeId];
+      else if (h.kind === 'line') layer = hedgerowLayers[h.id];
       else if (h.kind === 'sunpath') layer = sunPathLayer;
       else if (h.kind === 'boundary') {
         boundaries.forEach(function (b) { if (b.id === h.boundaryId) layer = b.layer; });
@@ -386,11 +415,15 @@
         delete annotations[id];
         if (bridge) bridge.onAnnotationRemoved(id);
       });
+      var from = null;
+      marker.on('dragstart', function() { from = marker.getLatLng(); });
       marker.on('dragend', function() {
         var pos = marker.getLatLng();
         annotations[id].lat = pos.lat;
         annotations[id].lng = pos.lng;
+        if (from) noteDragged(id, from, pos);   // Python hears it (V3.85)
       });
+      marker.on('click', function(e) { noteClicked(id, e); });   // 04b-move.js
       annotations[id] = { marker: marker, text: text, lat: lat, lng: lng };
     }
 

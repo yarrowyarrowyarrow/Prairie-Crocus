@@ -26,11 +26,10 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import slow, temp_db  # noqa: E402
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_ecoranges_")
+_TMP_DIR = temp_db("t.db")
 import src.db.plants as _plants_mod                       # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "t.db")
 
 from src import ecoregion_ranges as R                     # noqa: E402
 
@@ -1395,8 +1394,10 @@ class TestDerivingWithoutTheNetwork(unittest.TestCase):
         self.assertEqual(none, ["Absent sp."])
         self.assertEqual(failed, [])
 
+    @slow("re-derives every range from the point cache")
     def test_the_committed_points_agree_with_the_committed_ranges(self):
-        """A spot check on the real pair, cheap enough to run every time.
+        """A spot check on the real pair. Cheap beside the full run below, but
+        about 40 s, so it is in the slow tier, which CI runs (V3.90).
 
         The full re-derivation over 555,477 points takes about forty minutes of
         CPU and was run once (V2.77: 420 species, zero differing rows). This

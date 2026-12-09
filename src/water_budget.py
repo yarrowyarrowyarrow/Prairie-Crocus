@@ -119,13 +119,170 @@ def weekly_rule(plants) -> str:
     litres = first_summer_weekly_litres(plants)
     if litres <= 0:
         return ""
-    return (f"First summer: about {_round_litres(litres)} L a week in any "
+    return (f"First summer: about {round_litres(litres)} L a week in any "
             f"week without a good rain ({GOOD_RAIN}). From year 3: only in a "
             f"drought.")
 
 
-def _round_litres(litres: float) -> str:
+def round_litres(litres: float) -> str:
     """To 10 L, or 5 under 100, with a thousands comma: an estimate, said as
     one (P9)."""
     step = 5 if litres < 100 else 10
     return f"{max(step, int(round(litres / step)) * step):,}"
+
+
+# ── City water: the spigot (V3.76) ──────────────────────────────────────────
+
+#: The garden hoses a person is likely to own, metres: 50 ft and 75 ft.
+HOSE_M = (15.0, 23.0)
+#: Litres a minute through a garden hose on city pressure: **a stated
+#: estimate** (a 5/8" hose runs about 10 to 20).
+TAP_L_MIN = 12.0
+
+
+def tap_reach(project) -> dict:
+    """``{"taps": n, "metres": [...]}``: how many spigots are on the map, and
+    each placed plant's straight-line distance to the nearest one (empty
+    with none). ``src/yard_kinds.py`` says what a spigot is."""
+    from src import yard_kinds                               # noqa: PLC0415
+    from src.project_store import ProjectStore               # noqa: PLC0415
+    from src.projection import Projector                     # noqa: PLC0415
+    taps = []
+    for f in (project or {}).get("features", []) or []:
+        props = f.get("properties") or {}
+        geom = f.get("geometry") or {}
+        k = yard_kinds.kind_of(f)
+        if (k is not None and k.water == "spigots"
+                and geom.get("type") == "Point"):
+            lng, lat = geom["coordinates"][:2]
+            taps.append((lat, lng))
+    if not taps:
+        return {"taps": 0, "metres": []}
+    proj = Projector(*taps[0])
+    xy = [proj.to_xy(lat, lng) for lat, lng in taps]
+    metres = []
+    for p in ProjectStore(project).placed_plants:
+        px, py = proj.to_xy(p["lat"], p["lng"])
+        metres.append(min(((px - x) ** 2 + (py - y) ** 2) ** 0.5
+                          for x, y in xy))
+    return {"taps": len(taps), "metres": metres}
+
+
+def tap_words(reach: dict, plants) -> str:
+    """What the Water page says about city water: how far the planting is
+    from a spigot, how much of it a garden hose reaches, and how long the
+    first summer's weekly watering is at the tap. ``""`` with no plants."""
+    metres = (reach or {}).get("metres") or []
+    litres = first_summer_weekly_litres(plants)
+    if not (reach or {}).get("taps"):
+        return ("No spigot is on the map yet. Placement › Yard › Water › "
+                "Spigot puts one on a wall, and this says how far a hose from "
+                "it reaches." if plants else "")
+    if not metres:
+        return ""
+    far = max(metres)
+    short, long_ = HOSE_M
+    words = (f"From the nearest spigot the farthest plant is {far:.0f} m "
+             f"away in a straight line. ")
+    if far <= short:
+        words += f"A {short:.0f} m (50 ft) hose reaches all of them."
+    else:
+        n_short = sum(m <= short for m in metres)
+        n_long = sum(m <= long_ for m in metres)
+        words += (f"A {short:.0f} m (50 ft) hose reaches {n_short} of "
+                  f"{len(metres)} plants, a {long_:.0f} m (75 ft) one "
+                  f"{n_long}.")
+    words += " Going round the house takes more hose."
+    if litres > 0:
+        minutes = max(1, int(round(litres / TAP_L_MIN)))
+        words += (f" The first summer's weekly watering, about "
+                  f"{round_litres(litres)} L, is about {minutes} minutes "
+                  f"at the tap.")
+    return words
+
+
+# ── The roof's water (V3.86, F281) ──────────────────────────────────────────
+
+#: Where a downspout's water leaves the yard, by the side
+#: ``src/runoff_ground.py`` measured against the street (V3.87).
+_LEAVES = {"street": "Leaves the yard toward the street",
+           "back": "Leaves the yard out the back"}
+
+
+def _where(r) -> tuple:
+    """``(order, words)`` for where one downspout's water goes: caught
+    first, then what stays in the yard, then what leaves it, not known
+    last."""
+    from src import runoff                                   # noqa: PLC0415
+    if r.ends == runoff.CAUGHT:
+        return 0, f"Into the {r.caught_by or 'rain garden'}"
+    if r.ends == runoff.POOLS:
+        return 1, "Pools in a low spot in the yard"
+    if r.ends == runoff.AGAINST:
+        # A foundation's problem (V3.87): said apart from a low spot.
+        return 2, f"Stands against {getattr(r, 'against', '') or 'a wall'}"
+    if r.ends == runoff.RUNS_ON:
+        return 3, f"Runs on past {runoff.MAX_PATH_M:.0f} m"
+    if r.ends == runoff.LEAVES:
+        side = getattr(r, "exit", "") or ""
+        if not side:
+            return 4, "Leaves the yard"
+        if side in _LEAVES:
+            return 4, _LEAVES[side]
+        return 5, "Leaves the yard onto a neighbour's"
+    return 6, "Where it runs is not known (Placement › Yard › Downspout)"
+
+
+def roof_water(results, season_mm: float) -> dict:
+    """What the roof sends down the design's downspouts May–Sep and where
+    it goes, from each downspout's water as ``src/runoff.py`` followed it
+    (``runoff.follow``): ``{"downspouts", "roof_m2", "litres", "rows":
+    [(words, litres)], "barrels", "barrel_litres", "barrel_roof_m2",
+    "unroofed"}``. A
+    downspout on no drawn building has no roof to count (``unroofed``)."""
+    from src import runoff                                   # noqa: PLC0415
+    by: dict = {}
+    roof, unroofed, barrels, barrel_roof = 0.0, 0, 0, 0.0
+    for r in results or []:
+        n = int(getattr(r, "barrels", 0) or 0)
+        barrels += n
+        if not r.roof_m2:
+            unroofed += 1
+            continue
+        roof += float(r.roof_m2)
+        barrel_roof += float(r.roof_m2) if n else 0.0
+        key = _where(r)
+        by[key] = by.get(key, 0.0) + (float(r.roof_m2) * float(season_mm)
+                                      * runoff.ROOF_SHED)
+    rows = [(words, litres) for (_o, words), litres in sorted(by.items())]
+    return {"downspouts": len(results or []), "roof_m2": roof,
+            "litres": sum(by.values()), "rows": rows, "barrels": barrels,
+            "barrel_litres": barrels * runoff.BARREL_L,
+            "barrel_roof_m2": barrel_roof, "unroofed": unroofed}
+
+
+def roof_words(summary: dict) -> str:
+    """The sentence above the roof's rows: how much, and that a barrel holds
+    only a little of it at a time. ``""`` with no downspout."""
+    from src import runoff                                   # noqa: PLC0415
+    n = (summary or {}).get("downspouts") or 0
+    if not n:
+        return ""
+    if not summary.get("roof_m2"):
+        return ("The downspouts are on no drawn building, so there is no roof "
+                "to count: draw the house (Placement › Yard › Already here › "
+                "Building) and put them on its walls.")
+    text = (f"May to September the roof sends about "
+            f"{round_litres(summary['litres'])} L down "
+            + ("its downspout" if n == 1 else f"its {n} downspouts")
+            + f", from {summary['roof_m2']:.0f} m² of roof: a roof sheds "
+            f"about {runoff.ROOF_SHED:.0%} of a summer's rain, an estimate.")
+    if summary.get("barrels"):
+        mm = (summary["barrel_litres"] / summary["barrel_roof_m2"]
+              if summary.get("barrel_roof_m2") else None)
+        text += (f" Its rain barrels hold {summary['barrel_litres']:,.0f} L "
+                 "at a time"
+                 + (f", about the first {runoff._mm(mm)} mm of a rain on the "
+                    "roof they are on" if mm is not None else "")
+                 + ": used between rains, they catch more.")
+    return text

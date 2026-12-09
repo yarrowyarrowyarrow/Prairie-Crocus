@@ -37302,13 +37302,6 @@
  },
  {
   "plant": "Canada Goldenrod",
-  "fauna": "Vespula germanica",
-  "relationship": "nectar",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Canada Goldenrod",
   "fauna": "Vespula acadica",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
@@ -38527,13 +38520,6 @@
  },
  {
   "plant": "Fireweed",
-  "fauna": "Vespula germanica",
-  "relationship": "pollen",
-  "source": "globi_bascompte_clements_r_e_and_f_l_long_1923_experimental_pollin",
-  "notes": "GloBI pollinatedBy"
- },
- {
-  "plant": "Fireweed",
   "fauna": "Melissodes agilis",
   "relationship": "pollen",
   "source": "globi_bascompte_clements_r_e_and_f_l_long_1923_experimental_pollin",
@@ -39536,13 +39522,6 @@
  {
   "plant": "Flat-topped White Aster",
   "fauna": "Ectemnius ruficornis",
-  "relationship": "nectar",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Flat-topped White Aster",
-  "fauna": "Vespula germanica",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
   "notes": "GloBI flowersVisitedBy"
@@ -45611,13 +45590,6 @@
  },
  {
   "plant": "Smooth Aster",
-  "fauna": "Vespula germanica",
-  "relationship": "nectar",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Smooth Aster",
   "fauna": "Epicauta ferruginea",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
@@ -46867,13 +46839,6 @@
  },
  {
   "plant": "Tall Goldenrod",
-  "fauna": "Vespula germanica",
-  "relationship": "nectar",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Tall Goldenrod",
   "fauna": "Epiblema scudderiana",
   "relationship": "larval_host",
   "source": "globi_inaturalist_org",
@@ -47752,13 +47717,6 @@
   "fauna": "Lyroda subita",
   "relationship": "pollen",
   "source": "globi_bascompte_robertson_c_1929_flowers_and_insects_lists_of_visi",
-  "notes": "GloBI pollinatedBy"
- },
- {
-  "plant": "Wild Bergamot",
-  "fauna": "Vespula germanica",
-  "relationship": "pollen",
-  "source": "globi_bascompte_clements_r_e_and_f_l_long_1923_experimental_pollin",
   "notes": "GloBI pollinatedBy"
  },
  {

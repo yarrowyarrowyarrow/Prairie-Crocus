@@ -15,18 +15,14 @@ Covers ``src.creature_community.build_creature_community`` (V2.12) — the
 
 import os
 import sys
-import tempfile
 import unittest
 from contextlib import closing
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_cc_test_")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
-import src.db.plants as _plants_mod  # noqa: E402
-
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH  = os.path.join(_TMP_DIR, "permadesign_test.db")
 
 from src.db.plants import init_db, get_connection  # noqa: E402
 from src.db import polycultures  # noqa: E402

@@ -111,6 +111,28 @@ class EveryPackIsWhole(unittest.TestCase):
         self.assertEqual((float(m.group(1)), float(m.group(2))),
                          tuple(region.default().map["centre"]))
 
+    def test_a_scan_block_names_what_its_readers_need(self):
+        """V3.95: a pack's ``scan`` sources fail its load, not a scan."""
+        for key, r in self.packs.items():
+            if r.scan:
+                self.assertEqual(region.scan_errors(r.scan), [], key)
+        self.assertEqual(region.scan_errors({
+            "lidar": {"name": "x", "surface": "http://plain", "ground": "",
+                      "index": "i.json", "grid": {"lon0": 0}, "tiles": {}},
+            "trees": {"name": "t", "url": "https://t", "point": "p",
+                      "fields": {"lat": "y"}},
+            "canopy": {"name": "c", "url": "https://c", "shape": "s",
+                       "kind": "k", "foliage": {"Tree-Conf": "conifer"}},
+            "photos": {}}), [
+            "scan has unknown sources photos",
+            "scan.lidar is missing ground, tiles",
+            "scan.lidar.surface must be an https address",
+            "scan.lidar.ground must be an https address",
+            "scan.lidar.tiles needs west, south, size_m and pixels",
+            "scan.trees.fields needs lat and lng",
+            "scan.canopy.foliage says evergreen or deciduous only"])
+        self.assertEqual(region.scan_errors([]), ["scan must be an object"])
+
     def test_the_edition_names_a_shipped_pack(self):
         with open(os.path.join(ROOT, "data", "edition.json"),
                   encoding="utf-8") as fh:
@@ -135,12 +157,12 @@ class ThePinChoosesThePack(unittest.TestCase):
                          "Edmonton region.")
         far = region.message(region.coverage(52.27, -113.81))
         self.assertTrue(far.startswith("This pin is 144 km from Edmonton, "
-                                       "outside the area Site & Pattern is "
+                                       "outside the area Prairie Crocus is "
                                        "set up for."), far)
         self.assertIn("everything native to Alberta", far)
         self.assertEqual(
             region.message(region.coverage(43.65, -79.38)),
-            "This pin is outside Alberta and Saskatchewan. Site & Pattern "
+            "This pin is outside Alberta and Saskatchewan. Prairie Crocus "
             "knows the plants, climate and nurseries of the Edmonton region "
             "only, so it can't suggest plants for this yard.")
         self.assertEqual(region.message(region.coverage()), "")

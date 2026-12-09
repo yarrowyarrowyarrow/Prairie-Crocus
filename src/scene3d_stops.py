@@ -70,8 +70,8 @@ VIEWS = (
 
 #: Said on *From the house* when the scene has no house: no building stands
 #: inside the yard's outline or, with nothing outlined, under the yard's pin.
-NO_HOUSE = ("No house is recorded in this yard. Scan this area, on the Site "
-            "tab's Features page, finds buildings; the house is the one "
+NO_HOUSE = ("No house is recorded in this yard. Scan this area, on the Yard "
+            "tab's Already here, finds buildings; the house is the one "
             "inside your yard outline, or under your yard's pin.")
 
 #: What the window opens on (decision D5 of the V3.43 plan): the fifth summer,

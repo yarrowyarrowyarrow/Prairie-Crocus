@@ -13,7 +13,8 @@ Qt-free, no deps. Metre→degree uses the same local cos-lat projection as the
 rest of the app (``/111320`` lat, ``/(111320·cosLat)`` lng) so positions line up
 with ``llm_design`` placement and ``geometry.point_in_polygon`` clipping.
 
-The patterns the LLM can request (see ``llm_design._SYSTEM_PROMPT``):
+The patterns (the planner picks one per kind by its habit,
+``default_layout_for``):
 
   * ``row``     — a straight line, good for hedges and bed edges.
   * ``grid``    — a rectangular block (mass planting / formal block).
@@ -35,10 +36,11 @@ from __future__ import annotations
 
 import math
 import random
+from src.projection import M_PER_DEG_LAT
 
-_M_PER_DEG = 111320.0
+_M_PER_DEG = M_PER_DEG_LAT
 
-# Canonical pattern names. ``LAYOUTS`` is the validated set the spec accepts.
+# Canonical pattern names. ``LAYOUTS`` is all of them.
 ROW = "row"
 GRID = "grid"
 CIRCLE = "circle"
@@ -237,28 +239,35 @@ def drift_positions(center_lat: float, center_lng: float, count: int,
 
 
 def positions_for_layout(layout: str, center_lat: float, center_lng: float,
-                         count: int, spacing_m: float, *, seed: int = 0
+                         count: int, spacing_m: float, *, seed: int = 0,
+                         bearing_deg: float | None = None,
+                         aspect: float | None = None
                          ) -> list[tuple[float, float]]:
     """Dispatch to the requested pattern. Unknown / empty ``layout`` falls back
     to ``scatter`` (the safe, natural default). ``seed`` varies the jitter and
     drift bearing of the seeded-random patterns — pass a per-group value so
-    repeated drifts of one species don't come out as identical stamps."""
+    repeated drifts of one species don't come out as identical stamps.
+    ``bearing_deg`` and ``aspect`` (V3.88) lay a drift or a row along a bed's
+    run (``src/bed_composition.py``); left out, the pattern's own."""
     layout = (layout or "").lower().strip()
     if layout == ROW:
-        return row_positions(center_lat, center_lng, count, spacing_m)
+        return row_positions(center_lat, center_lng, count, spacing_m,
+                             bearing_deg=(90.0 if bearing_deg is None
+                                          else bearing_deg))
     if layout == GRID:
         return grid_positions(center_lat, center_lng, count, spacing_m)
     if layout == CIRCLE:
         return circle_positions(center_lat, center_lng, count, spacing_m)
     if layout == DRIFT:
         return drift_positions(center_lat, center_lng, count, spacing_m,
-                               seed=seed)
+                               seed=seed, bearing_deg=bearing_deg,
+                               aspect=2.6 if aspect is None else aspect)
     return scatter_positions(center_lat, center_lng, count, spacing_m,
                              seed=seed)
 
 
 def default_layout_for(plant_type: str) -> str:
-    """Deterministic pattern when the LLM doesn't specify one — by habit:
+    """The pattern a kind is laid out in, by habit:
     trees space out on a grid, shrubs cluster in circles, grasses/forbs lay out
     as naturalistic drifts, edges/groundcover run in rows."""
     pt = (plant_type or "").lower()

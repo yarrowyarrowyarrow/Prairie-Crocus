@@ -51,6 +51,47 @@ Ranked by direct relevance to the application's architecture, data modeling, UX,
   or a deliberate repeat are **cues to care** that buy an ecologically messy planting its
   social licence. Tallamy's whole strategy — suburban neighbours tolerating and then copying
   each other's yards — depends on it.
+- Nassauer, Wang & Dayrell — *What will the neighbors think? Cultural norms and ecological
+  design*, Landscape and Urban Planning 92 (2009)
+
+*The planting grammar Plan My Yard lays its plans by (V3.88, F301,
+[`bed_composition.py`](../src/bed_composition.py); [plan](plans/V3.88-plans-with-intention.md#what-the-sources-say)).
+Every one was read as a search excerpt, none whole: the hosts were not on the session's network
+allowlist. "Secondary" means one source describing another. Authors are given as the excerpts
+gave them.*
+- Hoyle, Hitchmough & Jorgensen — *All about the "wow factor"? The relationships between
+  aesthetics, restorative effect and perceived biodiversity in designed urban planting*,
+  Landscape and Urban Planning 164 (2017). Planting with 27% or more flower cover rated most
+  attractive (1,411 people).
+- Hoyle, Norton, Dunnett et al. — *Plant species or flower colour diversity?*, on designed annual
+  meadows (2018): colour diversity moved people, bumblebees and hoverflies
+- Graves, Pearson & Turner — *Species richness alone does not predict cultural ecosystem service
+  value*, PNAS 114(14) (2017): evenness, flower-colour diversity and abundance, not richness
+- Lindemann-Matthies, Junge & Matthies — on plant diversity and people's appreciation of
+  grassland, Biological Conservation (2010): richness, and evenness at equal richness
+- Southon et al. (2017), biodiverse perennial meadows and residents' sense of a site's quality;
+  and Hoyle et al., *"Not in their front yard"* (2017), on perennial urban meadows: why the
+  meadow is low and the street band stays
+- Hůla & Flegr — on the shape and colour of flowers people rate beautiful, PeerJ (2016)
+- Kendal, Williams & Williams — plant traits and people's plant preferences in their gardens,
+  Landscape and Urban Planning 105 (2012)
+- Rachel & Stephen Kaplan — *The Experience of Nature: A Psychological Perspective* (1989): the
+  preference matrix (coherence, legibility, complexity, mystery)
+- Richard Hansen & Friedrich Stahl — *Perennials and Their Garden Habitats* (1993): sociability,
+  levels I to V. Secondary, as a paper on mixed perennial plantings and the Dyck Arboretum quote
+  it; the source of `DRIFT_CAP`.
+- Piet Oudolf & Noel Kingsbury — *Planting: A New Perspective* (2013). Secondary, and the
+  accounts disagree on its structure share; not used.
+- Gertrude Jekyll — *Colour Schemes for the Flower Garden* (1908): drifts, long groups overlapping
+  as seen from the front. Secondary.
+- Julius Kühn-Institut, *Fachschriften Stadtgrün* 5: Schmidt (no. 1) and Hofmann (no. 10), the
+  shares of structure, companion and ground-covering plants in a mixed planting
+- University of Arizona Cooperative Extension — *Perennial Border Design*: tall plants at the
+  back, middle heights in the middle, short ones in front
+- UF/IFAS — Hansen, *Landscape Design: Arranging Plants in the Landscape* (EP449), and *Basic
+  Principles of Landscape Design* (MG086): mass and repeat
+- The Xerces Society — urban habitat checklist and *Plants for Native Bees*: clumps of one kind at
+  least 1 m across
 
 ### Ecological Design & Native Plant Science
 - Christopher Alexander — *A Pattern Language* (1977)

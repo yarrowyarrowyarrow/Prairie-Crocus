@@ -28,7 +28,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src import local_stock, native_here, region, stock_lists  # noqa: E402
+from src import local_stock, native_here, region  # noqa: E402
+from scripts.lib import stock_lists  # noqa: E402
 
 
 def _load(path: Path):

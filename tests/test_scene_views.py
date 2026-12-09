@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import scene_views as V                              # noqa: E402
 from src.scene_contract import build_scene                    # noqa: E402
 from src.project_store import plant_feature                   # noqa: E402
+from src.geometry import in_ring                               # noqa: E402
 
 # A 15 x 37 m lot about its own centre, street on the south.
 LOT = [[-7.6, -18.3], [7.6, -18.3], [7.6, 18.3], [-7.6, 18.3]]
@@ -151,7 +152,7 @@ class StreetViewTest(unittest.TestCase):
                   "ring": [[-7.0, -24.0], [4.0, -24.0], [4.0, -18.0],
                            [-7.0, -18.0]]}
         view = V.street_view(LOT, FRONT_BED, [HOUSE, garage], 180.0)
-        self.assertFalse(V._in_ring(view["eye"][0], view["eye"][1],
+        self.assertFalse(in_ring(view["eye"][0], view["eye"][1],
                                     [tuple(p) for p in garage["ring"]]))
 
     def test_a_tree_canopy_footprint_is_not_a_wall(self):
@@ -274,7 +275,7 @@ class HouseViewTest(unittest.TestCase):
         for subject in (FRONT_BED, BACK_BED, FRONT_BED + BACK_BED, []):
             view = V.house_view(LOT, subject, [HOUSE, GARAGE, NEIGHBOUR])
             for b in (HOUSE, GARAGE, NEIGHBOUR):
-                self.assertFalse(V._in_ring(*view["eye"],
+                self.assertFalse(in_ring(*view["eye"],
                                             [tuple(p) for p in b["ring"]]),
                                  (subject[:1], view))
 
@@ -344,7 +345,7 @@ class HouseViewTest(unittest.TestCase):
     def test_with_nothing_planted_it_looks_at_the_yard(self):
         view = V.house_view(LOT, [], [HOUSE])
         self.assertIsNotNone(view)
-        self.assertFalse(V._in_ring(*view["look"],
+        self.assertFalse(in_ring(*view["look"],
                                     [tuple(p) for p in HOUSE["ring"]]))
 
 
@@ -502,7 +503,7 @@ class InTheSceneTest(unittest.TestCase):
         """It frames one specimen by setting ``bounds``; the design's focus
         would have pulled every tile back to 8 m."""
         try:
-            from src.sprite_gallery import gallery_scenes
+            from scripts.lib.sprite_gallery import gallery_scenes
             scenes = gallery_scenes()
         except Exception as exc:                           # noqa: BLE001
             self.skipTest(f"the gallery needs the catalogue: {exc}")

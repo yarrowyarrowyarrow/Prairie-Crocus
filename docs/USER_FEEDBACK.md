@@ -4,9 +4,9 @@ The record of feedback from real people using the app, **in their words**, with
 what was done about it.
 
 This document exists because the other three backlogs cannot do this job.
-[`ROADMAP.md`](ROADMAP.md) is the historical effort/impact ledger,
-[`ROADMAP_NEXT.md`](ROADMAP_NEXT.md) is the live plan, and
-[`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md) is the principle-by-principle
+[`ROADMAP.md`](archive/ROADMAP.md) is the historical effort/impact ledger,
+[`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md) is the live plan, and
+[`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md) is the principle-by-principle
 lens — all three are the *author's* view of what matters. None of them records
 evidence from outside. `ROADMAP_NEXT.md` is candid that the stated priority
 "keeps losing to whatever is more interesting" across nine increments; a
@@ -53,7 +53,7 @@ next round of feedback is likelier to be about *reach* than about capability.
 | # | What they said | Where it went |
 |---|---|---|
 | 13 | *"A 'clippy' like helper (I would make it a fauna like a caterpillar or bird) that guides you through using the app and explains/breaks down certain things. For example Site Info is overwhelming to most beginner users and even long time landscape designers."* | **F85** — needs a glossary reachable from Python, a widget-anchoring concept, a beginner/expert flag and mascot art, none of which exist. Note ~12 of 20 Site Info metrics still have no explanation at all, while `climate.zone_description()` returns exactly the right sentence and is never called — that half is cheap and should go first. *V3.05 measured it ([`SURFACE_AUDIT.md`](SURFACE_AUDIT.md)): Site Info is 252 words in five paragraphs and 1.9 screens tall at 1366 × 768, opening with 31 words on dropping a pin above a box and a button that say the same; across the side panel, 20 of 26 pages open on a paragraph. The audit counts it per page and leaves the rewriting to the owner.* |
-| 14 | *"Note taking should be more functional. There should be an option to make a note from any menu or on the design itself and have all these notes feed a master note doc that can use this info in a functional way rather than just a record."* | **F86** — there are five disconnected note stores today, and `field_notes.format_field_notes()` is called from nowhere. |
+| 14 | *"Note taking should be more functional. There should be an option to make a note from any menu or on the design itself and have all these notes feed a master note doc that can use this info in a functional way rather than just a record."* | **F86** — there are five disconnected note stores today, and `field_notes.format_field_notes()` was called from nowhere (cut in V3.94). |
 | 15 | *"Saving a file should be more simple and similar to how game files are saved and loaded... They should appear as a list of past save files and we can also include an example/test file/design."* | **Shipped V2.39.** A `saves/` folder beside the database, Save that stops asking where, and File → Open showing your designs with enough to tell them apart (name · when · plants · species · site). The crash-recovery autosave moved out of its hidden `$HOME` dotfile at the same time — nobody's mental model of where their work lives, and the one moment it matters is the moment a user is most upset. |
 | 16 | *"Learn tab can include a range of topics from learn the app, learn landscape design/philosophy, learn about native flora and fauna. Can gamify this somewhat too."* | **F88** — a curriculum, not a patch. |
 | — | *"This whole 3-D preview could use an UI and UX review."* | **F89** — ten buttons over two rows. `ROADMAP_NEXT.md` Theme F already prescribes an honest retirement pass before any restructure. *V3.05 did that pass ([`SURFACE_AUDIT.md`](SURFACE_AUDIT.md)): at 1366 × 768 the Year, Time of year and Time of day sliders were 15 px wide, now on a row of their own; the rest is listed for the owner.* |
@@ -171,3 +171,74 @@ worse than the thing that prompted the look.
   spent a whole increment saying the region outlines were "hand-drawn boxes"
   after they had become surveyed polygons. It sounds humble, which is exactly
   why nobody re-read it.
+
+---
+
+## 2026-11 — a fourth tester, with the owner watching
+
+A person new to the app tested it while the owner watched. Their words, plus
+what the owner saw them do (marked *observed*), were recorded in V3.69. Nothing
+is fixed yet. [The overview plan](plans/V3.69-a-new-tester.md) groups the items
+into sections F276–F287, each to be planned before it is built.
+
+**The shape of this round:** reach again, as in round 1, but for a new reason.
+The simple app (V3.21) hides tools on purpose, and four of the complaints are
+tools that exist behind the switch the tester never found: the walker's net,
+planting from the walk, the Flyover and *Tour the year*. The other big theme is
+the site scan, which the tester trusted and which is weaker in an installed copy
+than anyone had noticed: **installed builds have no rasterio, so the tree scan
+never uses the canopy-height map** and always reads the satellite photo instead.
+
+| # | What they said (or what was observed) | Verdict | Where it went |
+|---|---|---|---|
+| 1 | *"Tree detection wrong/off the mark. Some trees missed. Height of trees not entirely correct. Some deciduous and coniferous trees mixed up. The 3D render should show models closer to the current deciduous and coniferous trees rather than the old placeholder."* | 🐞 + 🕳 | **F276.** The tester used the V3.67 installer, and installed builds lack rasterio, so the scan always falls back to the satellite photo's colours. Unknown foliage is drawn as a spruce. An existing tree gets the pre-V3.50 generic tree, not a read crown. |
+| 2 | *"Building and tree detection took a long time. Possible it would be good just to include the building/slope data with the app rather than needing to do a live search which took over a minute to return and sometimes simply doesn't."* | 🕳 | **F277.** Three Overpass servers at 30 s each, with a retry, before the tile fallback. Offline building and contour packs exist but must be downloaded by hand. |
+| 3 | *Observed:* the user missed the shade slider. | 🔍 | **F278.** The time slider sits above *Show shade*, out of sight once the shade is drawn. |
+| 4 | *"The shade work flow of placing/scanning for existing features, generating the shade, then viewing it across the day is not intuitive. The walk trough steps/pointers did not do this effectively. I think the order of the tabs should have existing features before sun/shade. The sun path is not the most useful and would be cool to link with the shade data/visualisation to an extent."* | 🕳 | **F278.** Site tab order is Sun & Shade before Features. The sun arc and the shade know nothing of each other. |
+| 5 | *"Can't select all items for moving around such as water feature, brush pile."* | 🐞 | **F279.** Ctrl+A selects every kind, but a drag moves only the plants. |
+| 6 | *"Most excited about the bee game and the 'report card'."* | — | **F287.** Answered: the tester ran V3.67, and the "report card" is the PDF's first page, *How your yard is doing*. |
+| 7 | *"Bee game could use some refinement. There are probably some more prominent native butterflies/bees, I'd like to include the picture of these insects and a little description of them when you click it which shows the plants and then you could click on"* | 🕳 | **F282.** 681 animals in genus order, 475 with only a Latin name, not filtered to the yard. 58 of 1,144 animals have a photo. The walk's cards already do the rest. |
+| 8 | *"Person walking the landscape game did not work in that he was not able to catch an insect. He suggested that the person could possible smell the flowers, plant more items."* | 🔍 + ✨ | **F283.** The Net and Plant buttons are in the 3D window's advanced rows. *Smell* is new. |
+| 9 | *Observed:* the app upon first loading read "(not responding)" but it did eventually load. *"This was slightly disconcerting to see and maybe could be addressed?"* | 🐞 | **F286.** The database is set up on the main thread before any window, then the web engine starts. To be measured on Windows. |
+| 10 | *"Wanted to be able to add pathways of different kinds (stone, mulch, gravel), doors, water spouts. Wanted mulch around the plants."* | ✨ | **F280.** One *Pathway*, no doors or spouts, mulch only as a drawn area. |
+| 11 | *"Wanted the water locations to be considered in the design and possible recommendations where to place things based on location of water (downspouts and rain gardens)."* | ✨ + 🐞 | **F281.** No downspouts anywhere. A placed rain garden is a keep-out, so the planner plants around it, never in it. |
+| 12 | *"There is some duplicity between the features one can place and the shapes one can draw."* | 🕳 | **F280.** Pond / Water Feature, Fence / Wall / Fence, Native Lawn Patch / Lawn Area, Raised Bed / Garden Bed. |
+| 13 | *"The timelapse feature works only in bee mode and should work from a landscape view too even in basic mode."* | 🕳 | **F284.** *Tour the year* runs only while flying. The Flyover is advanced. |
+| 14 | *Observed:* user did not find the advanced features button. | 🔍 | **F285.** It is View → Advanced tools and nowhere else. |
+| 15 | *"Edible filter includes any use, some of which are obscurely edible. Balsam Poplar (bark can be used for tea) vs Saskatoon Berry (edible berries)."* | 🕳 | **F285.** 180 of 424 plants pass. The filter reads any non-blank `edible_parts`. P12 applies to any change in the records themselves. |
+| 16 | *"Food for fussy eater doesn't show what this means."* | 🔍 | **F285.** The meaning is only in a tooltip. |
+| 17 | *"When raised bed feature is placed it does not appear the same way in the 3D view."* | 🐞 | **F280.** The 3D scene gets only the bed's length, not its width or turn, and draws a stock model. |
+| 18 | *"Fly as a bee mode - you need to click before you can use the keys to move. It isn't clear that you need to fly to the glowing orbs."* | 🐞 + 🔍 | **F282.** The viewer is not given keyboard focus. The HUD never says what the orbs are. |
+| 19 | *"Report is nice. Would be nice to utilize colour better. The plants colour can be changed manually but there ought to be an option to have each species show a different colour with a legend, or even have the type colour for the plants show."* | 🕳 | **F287.** On screen plants are coloured by type; the legend's Species mode keeps the type colour. The PDF planting map draws every plant the same pale green, ignoring type colours and hand-picked ones. |
+| 20 | *"The report card actually referred to the first word section of the pdf report. The user says the feedback 'Looks good' or 'worth a look' could be colour coded as they all appear green atm."* | 🐞 | **F287.** The screen colours each status; the PDF writes them all in the heading green. |
+| 21 | *"Planting plan portion could benefit from a sum total for cost."* | 🐞 | **F287.** The text planting plan ends with an estimated total; the PDF's *What to buy* page never adds its lines up. |
+
+---
+
+## 2026-11 — the owner, after V3.76
+
+The owner used V3.76 (the Yard tab's last increment) and sent one message about
+the slope page and the Yard tab. Their words, split into items; nothing is fixed
+yet. [The overview plan](plans/V3.77-slope-and-the-yard-from-use.md) traces each
+into the code and groups them into F289–F293, with three extending F278, F279
+and F288.
+
+**The shape of this round:** most items are two ways of doing one thing, or a
+control that does less than it says. The *Slope grid* box changes a 6 × 4-pixel
+picture into a 9 × 6 one; *Label every 5th contour* labels every 10th line at
+Edmonton's interval and puts the label at the middle of a line nobody cut to the
+view; a building can be put down four ways; the map's shade stays as it was when
+a tree is planted under it.
+
+| # | What they said | Verdict | Where it went |
+|---|---|---|---|
+| 1 | *"Slope is mostly good but needs a slight simplification and 'slope grid' I'm not sure if changing the number actually does anything."* | 🐞 | **F289.** In Edmonton the contours do not use it; the ramp is one pixel per cell, so at the default 30 m a yard is a 3 × 2 to 6 × 4 picture the browser blurs, and it reads a mound's slope at a fifth of what a 5 m grid reads. The engine's own defaults (5 m Edmonton, 15 m elsewhere) never run. Recommended: the box goes and the grid follows the source (D1). |
+| 2 | *"The labels for label every 5th contour should land within my boundary area or at least on the screen that I view when the slope image is created. Slope lines extend beyond the boundary area to the area that is within the scope of the screen I am viewing. This is all good however the contour labels should fall in this area of the heat map as well."* | 🐞 | **F289.** The rule is every 5 m above the lowest line (every 10th line at 0.5 m; a pair 0.25 m apart at 0.25 m), so a yard under 5 m of relief labels only its lowest line, at the edge. The label sits at the middle of the line as fetched, and the City's lines are never cut to the area. |
+| 3 | *"The yard features, I'd like to be able to place multiple, like a row of raised beds for instance. Or a fill area of bee logs. Basically, bring over the placement options from plants/communities."* | ✨ | **F290.** An object stays armed (one click each); nothing lays out several. The plant patterns' geometry is general and can be reused. |
+| 4 | *"I'd also add a draw as line option for the paths as the fill area method is a bit cumbersome and unintuitive."* | ✨ | **F291.** A path is an area only; a line at a width, stored as its strip. |
+| 5 | *"Lawn conversion seems almost useless as it doesn't tie into any other planting info, i would consider removing these."* | 🕳 | **F292**, D3. Two meanings are real (the sod comes off first; wild ground to keep); the three stages tell neither the timeline nor Plan My Yard anything. |
+| 6 | *"Ensure all features can be selected, currently fences hedges and walls are not selected, possibly others as well."* | 🐞 | **F279.** Lines (fence, wall, hedge, swale) are in no selection path: no click, box or Select All; no drag or corners; only right-click Remove. Map notes are not selectable either. |
+| 7 | *"Yard -> building overlaps with the Site -> Features placement of existing buildings. I'm not sure what the best way to mitigate this overlap is but something to consider. I like it all falling under the Yard Tab in a way that makes it clear that if you are doing shade you need to do that first, a sentence with a link directing you to the right place to do the existing features before doing shade."* | 🕳 | **F278**, D4. Four ways to put a building down; an existing tree only on Site › Features. Recommended: an *Already here* group at the top of the Yard tab, Sun & Shade linking to it. |
+| 8 | *"I'd like the shade to reflect on the map as well the trees and shrubs and structures we are adding (I believe they already do a good job in the 3D view so this should not be difficult."* | 🐞 + 🕳 | **F293**, D6. The map counts planted woody plants from 2 m, fully grown; never objects (the catalogue gives them no height); and the shade on screen is not redrawn after placing a plant, object or line. |
+| 9 | *"The fire pit has turned into a shed for some reason, this needs to be added to the 3D work."* | 🐞 | **F288.** Not reproduced: the real viewer draws a fire pit as stones, ash and logs. Likeliest: the placeholder box for an object whose model has not loaded, a 2 × 2 m box in the Building's brown. Needs the design or a screenshot. |
+| 10 | *"Lastly I think the emojis are useful in the context on the yard tab as it helps catch the eye what you are looking for, lets fill in the gaps for the ones without emojis."* | 🕳 | **F292**, D7. 21 of the 31 kinds (every area and line) have none; a proposed set is in the plan. |

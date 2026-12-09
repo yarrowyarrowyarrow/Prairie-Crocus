@@ -66,33 +66,15 @@ class TestAbsentIsNotEstimated(unittest.TestCase):
     def test_checked_values_are_not_inferred(self):
         for key in ("measured", "flora", "photo", "checked", "name",
                     "epithet", "documented"):
-            self.assertFalse(C.is_inferred(key), key)
+            self.assertFalse(C.mark(key).inferred, key)
         for key in ("estimated", "derived", "recorded"):
-            self.assertTrue(C.is_inferred(key), key)
+            self.assertTrue(C.mark(key).inferred, key)
 
     def test_annotate_marks_only_what_needs_marking(self):
         """Marking everything trains the eye to skip the mark."""
         self.assertEqual(C.annotate("13 rays", "measured"), "13 rays")
         self.assertIn("not verified", C.annotate("13 rays", "estimated"))
         self.assertIn("not recorded", C.annotate("13 rays", ""))
-
-
-class TestTheLanguageHelpers(unittest.TestCase):
-
-    def test_an_absence_is_phrased_as_an_absence_of_record(self):
-        line = C.no_record_of("providing bird food")
-        self.assertIn("recorded", line)
-        self.assertNotIn("Nothing provides", line)
-
-    def test_a_count_says_what_it_counts(self):
-        self.assertEqual(C.hedge_count(3, "bee species"),
-                         "3 documented bee species")
-
-    def test_a_noun_already_plural_is_not_pluralised_again(self):
-        self.assertNotIn("speciess", C.hedge_count(4, "bird species"))
-
-    def test_one_is_singular(self):
-        self.assertEqual(C.hedge_count(1, "bird"), "1 documented bird")
 
 
 class TestEstablishmentBand(unittest.TestCase):
@@ -277,36 +259,6 @@ class TestReferenceFidelity(unittest.TestCase):
         reference disagree about the same design."""
         from src.reference_ecosystem import _LAYER_TYPES
         self.assertEqual(LAYER_TYPES, _LAYER_TYPES)
-
-
-class TestTheCriticStoppedAssertingAbsences(unittest.TestCase):
-    """F8. The bug was not loose wording; it was an absence claim read off the
-    weaker of two sources the app holds for the same question."""
-
-    @staticmethod
-    def _habitat(**food_web):
-        return {"components": {"host": {"score": 0}, "bird_food": {"score": 0},
-                               "keystone": {"score": 9}, "bloom": {},
-                               "layers": {"present": ["tree", "shrub", "forb"]},
-                               "structures": {"score": 5}},
-                "food_web": food_web}
-
-    def test_it_does_not_deny_host_plants_its_own_edges_document(self):
-        from src.design_critic import critique_lines
-        lines = critique_lines(self._habitat(
-            caterpillars=True, n_caterpillars=7, birds=True, n_birds=3,
-            status="complete"))
-        joined = " ".join(lines)
-        self.assertIn("recorded laying eggs", joined)
-        self.assertNotIn("without host plants there are no caterpillars",
-                         joined)
-
-    def test_a_real_absence_is_still_reported_as_one(self):
-        from src.design_critic import critique_lines
-        lines = critique_lines(self._habitat(
-            caterpillars=False, n_caterpillars=0, birds=False, n_birds=0,
-            status="empty"))
-        self.assertTrue(any("recorded" in ln for ln in lines))
 
 
 class TestTheDataGateSeesTheContradiction(unittest.TestCase):

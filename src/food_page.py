@@ -131,6 +131,7 @@ class FoodPage(QScrollArea):
         self._placed: list = []
         self._plant_ids: list = []
         self._site = (None, None)
+        self._structures: list = []
         self._plan = None            # the bee plan or the animal plan shown
         self._plan_is_bee = False
         self._fed: list = []
@@ -396,6 +397,11 @@ class FoodPage(QScrollArea):
                 pass
         self._plant_ids = sorted(set(ids))
 
+    def set_structures(self, structures: list) -> None:
+        """The design's features: a bee hotel's yearly job is in its month
+        (V3.79)."""
+        self._structures = list(structures or [])
+
     def set_site(self, lat, lng) -> None:
         """Where the yard is: who is eating here is read against the animals
         recorded near it (``fauna_fit``)."""
@@ -416,15 +422,18 @@ class FoodPage(QScrollArea):
             self._fed = []
         records = self._records()
         self._fill_months(records)
-        self._summary_line.setText(self._fed_summary())
+        self._summary_line.setText(self._fed_summary(records))
         self._fill_stories(records)
         self._fill_animals()
 
-    def _fed_summary(self) -> str:
+    def _fed_summary(self, records=None) -> str:
         if not self._plant_ids:
             return "Place plants to see their year, and who they feed."
         lines = [f"<b>{_esc(self._flowering)}</b>"] if self._flowering else []
-        food = [a for a in self._fed if a["food"]]
+        # The Overview's count: only animals recorded near the yard, or too
+        # thinly recorded to tell (F190, V3.79).
+        food = [a for a in self._fed
+                if a["food"] and feeds.counted(records, a)]
         if not food:
             lines.append("No animal is recorded eating these plants yet.")
             return "<br>".join(lines)
@@ -447,7 +456,8 @@ class FoodPage(QScrollArea):
         the first one ahead with something in flower or fruit instead: in
         November the page had opened on "resting"."""
         try:
-            data = (year_of.year(self._placed, records=records)
+            data = (year_of.year(self._placed, records=records,
+                                 structures=self._structures)
                     if self._plant_ids else None)
         except Exception:                                  # noqa: BLE001
             data = None

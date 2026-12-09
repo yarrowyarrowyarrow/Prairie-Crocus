@@ -15,16 +15,13 @@ last class uses the seeded temp DB.
 
 import os
 import sys
-import tempfile
 import types
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_lesson_test_")
-import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
 from src.lesson_track import build_lesson_track  # noqa: E402
 
@@ -129,11 +126,11 @@ class TestALongDesignNameDoesNotWidenThePage(unittest.TestCase):
 
     def test_the_page_keeps_its_width(self):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except ImportError:                                # pragma: no cover
             self.skipTest("PyQt6 not installed in this env")
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        _app = QApplication.instance() or QApplication(["tests"])  # noqa: F841
+        _app = qapp()  # noqa: F841
         from unittest import mock
         from src import saves
         from src.lesson_track_widget import LessonTrackWidget

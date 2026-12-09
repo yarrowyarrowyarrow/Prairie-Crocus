@@ -125,3 +125,39 @@ def locality_rank(scientific_name: str, lat, lng) -> int:
     if lat is None or lng is None:
         return 0
     return LOCALITY_RANK[locality(scientific_name, lat, lng)]
+
+
+# ── The site's soil pH: a ranking too (F201, V3.79) ─────────────────────────
+# The owner, on the V3.77 decisions page: "Never hide by pH; rank only." Every
+# plant carries a pH range and none says where it came from (102 sit at exactly
+# 5.5-7.5, which reads as a default), and the site's pH is an estimate for the
+# area, so until V3.79 two estimates could hide a plant: 105 of 424 at pH 8.0.
+# Now a plant whose range reaches the site's pH comes first, and the rest are
+# listed after it, in the plant list and in Plan My Yard alike.
+
+def soil_fits(row: dict, ph) -> bool:
+    """Whether a plant's recorded pH range reaches ``ph``, give or take
+    ``search_plants``' tolerance (the rule it filtered by until V3.79). A plant
+    with no range recorded fits: absent is not a misfit (P9)."""
+    if not isinstance(ph, (int, float)):
+        return True
+    from src.db.plants import _SOIL_PH_TOLERANCE              # noqa: PLC0415
+    lo, hi = row.get("soil_ph_min"), row.get("soil_ph_max")
+    try:
+        if lo is not None and float(lo) > float(ph) + _SOIL_PH_TOLERANCE:
+            return False
+        if hi is not None and float(hi) < float(ph) - _SOIL_PH_TOLERANCE:
+            return False
+    except (TypeError, ValueError):
+        return True
+    return True
+
+
+def soil_first(rows, ph) -> list:
+    """``rows`` with the plants that grow at ``ph`` first, each part in the
+    order it had. Never drops one."""
+    rows = list(rows or ())
+    if not isinstance(ph, (int, float)):
+        return rows
+    return ([r for r in rows if soil_fits(r, ph)]
+            + [r for r in rows if not soil_fits(r, ph)])

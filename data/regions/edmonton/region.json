@@ -68,492 +68,294 @@
     ],
     "name": "Example — A city lot, front and back",
     "width_m": 41.7,
-    "depth_m": 53.65,
+    "depth_m": 53.66,
     "planting": [
       [
         [
-          "Pussy Willow"
+          "Late Goldenrod"
         ],
         [
-          33.52,
-          32.86
+          36.18,
+          33.81
         ]
       ],
       [
         [
-          "Wild Raspberry"
+          "Late Goldenrod"
         ],
         [
-          8.19,
-          24.31
+          36.41,
+          32.06
         ]
       ],
       [
         [
-          "Wild Raspberry"
+          "Late Goldenrod"
         ],
         [
-          7.29,
-          24.31
+          36.09,
+          31.94
         ]
       ],
       [
         [
-          "Wild Raspberry"
+          "Wild Bergamot"
         ],
         [
-          9.09,
-          24.31
+          37.2,
+          34.0
         ]
       ],
       [
         [
-          "Wild Raspberry"
+          "Wild Bergamot"
         ],
         [
-          9.99,
-          24.31
+          37.06,
+          33.71
         ]
       ],
       [
         [
-          "Wild Raspberry"
+          "Wild Bergamot"
         ],
         [
-          40.51,
-          25.09
+          37.52,
+          34.11
         ]
       ],
       [
         [
-          "Wild Raspberry"
-        ],
-        [
-          40.06,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          33.52,
-          32.26
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          8.19,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          7.29,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          9.09,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          9.99,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          40.51,
-          24.84
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          40.06,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          32.92,
-          32.86
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          17.13,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          38.96,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.46,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.96,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.46,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.96,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.71,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.93,
-          31.79
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.7,
-          31.04
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.31,
-          30.58
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.15,
-          27.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.1,
-          31.64
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.57,
-          32.12
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.45,
-          26.46
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.38,
-          25.92
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.02,
-          30.52
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          34.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          34.99,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          35.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          35.99,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          36.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          36.99,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          37.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
+          "Blanketflower"
         ],
         [
           37.99,
-          31.75
+          33.31
         ]
       ],
       [
         [
-          "Wild Strawberry"
+          "Blanketflower"
         ],
         [
-          38.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.76,
-          30.66
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.6,
-          27.61
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.18,
-          32.3
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.11,
-          27.73
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.07,
-          30.41
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.76,
-          31.11
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.5,
-          31.2
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.43,
-          27.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.11,
-          26.47
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.06,
-          32.8
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          14.16,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          12.16,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          38.59,
+          38.29,
           27.48
         ]
       ],
       [
         [
-          "Fireweed"
+          "Blanketflower"
         ],
         [
-          12.16,
-          30.26
+          36.5,
+          33.93
+        ]
+      ],
+      [
+        [
+          "Smooth Aster"
+        ],
+        [
+          35.68,
+          32.9
+        ]
+      ],
+      [
+        [
+          "Smooth Aster"
+        ],
+        [
+          35.54,
+          32.62
+        ]
+      ],
+      [
+        [
+          "Smooth Aster"
+        ],
+        [
+          36.0,
+          33.01
+        ]
+      ],
+      [
+        [
+          "Prairie Crocus"
+        ],
+        [
+          38.22,
+          32.81
+        ]
+      ],
+      [
+        [
+          "Prairie Crocus"
+        ],
+        [
+          38.67,
+          27.57
+        ]
+      ],
+      [
+        [
+          "Prairie Crocus"
+        ],
+        [
+          37.5,
+          33.51
+        ]
+      ],
+      [
+        [
+          "Wild Bergamot"
+        ],
+        [
+          37.09,
+          31.66
+        ]
+      ],
+      [
+        [
+          "Wild Bergamot"
+        ],
+        [
+          37.22,
+          31.82
+        ]
+      ],
+      [
+        [
+          "Wild Bergamot"
+        ],
+        [
+          36.85,
+          31.62
+        ]
+      ],
+      [
+        [
+          "Rough Fescue"
+        ],
+        [
+          37.93,
+          32.27
+        ]
+      ],
+      [
+        [
+          "Rough Fescue"
+        ],
+        [
+          38.06,
+          32.43
+        ]
+      ],
+      [
+        [
+          "Rough Fescue"
+        ],
+        [
+          37.7,
+          32.23
+        ]
+      ],
+      [
+        [
+          "Pussy Willow"
+        ],
+        [
+          40.63,
+          24.09
+        ]
+      ],
+      [
+        [
+          "Wild Raspberry"
+        ],
+        [
+          31.88,
+          30.34
+        ]
+      ],
+      [
+        [
+          "Wild Raspberry"
+        ],
+        [
+          32.33,
+          31.12
+        ]
+      ],
+      [
+        [
+          "Wild Raspberry"
+        ],
+        [
+          32.78,
+          30.34
+        ]
+      ],
+      [
+        [
+          "Wild Raspberry"
+        ],
+        [
+          33.23,
+          31.12
+        ]
+      ],
+      [
+        [
+          "Wild Raspberry"
+        ],
+        [
+          31.88,
+          31.89
+        ]
+      ],
+      [
+        [
+          "Wild Vetch"
+        ],
+        [
+          40.03,
+          24.09
+        ]
+      ],
+      [
+        [
+          "Canada Wild Rye"
+        ],
+        [
+          36.03,
+          33.53
+        ]
+      ],
+      [
+        [
+          "Canada Wild Rye"
+        ],
+        [
+          35.94,
+          31.66
+        ]
+      ],
+      [
+        [
+          "Purple Oat Grass"
+        ],
+        [
+          40.52,
+          31.52
+        ]
+      ],
+      [
+        [
+          "Purple Oat Grass"
+        ],
+        [
+          40.12,
+          31.23
         ]
       ],
       [
@@ -561,8 +363,8 @@
           "Fireweed"
         ],
         [
-          14.66,
-          24.31
+          33.18,
+          33.92
         ]
       ],
       [
@@ -570,8 +372,8 @@
           "Fireweed"
         ],
         [
-          13.66,
-          30.26
+          32.57,
+          34.19
         ]
       ],
       [
@@ -579,8 +381,8 @@
           "Fireweed"
         ],
         [
-          11.16,
-          24.31
+          34.08,
+          33.93
         ]
       ],
       [
@@ -588,8 +390,8 @@
           "Fireweed"
         ],
         [
-          38.34,
-          27.05
+          34.51,
+          33.33
         ]
       ],
       [
@@ -597,8 +399,116 @@
           "Fireweed"
         ],
         [
-          14.16,
-          30.26
+          33.11,
+          33.37
+        ]
+      ],
+      [
+        [
+          "Purple-stemmed Tall Aster (Swamp Aster)"
+        ],
+        [
+          35.74,
+          30.2
+        ]
+      ],
+      [
+        [
+          "Purple-stemmed Tall Aster (Swamp Aster)"
+        ],
+        [
+          35.22,
+          31.32
+        ]
+      ],
+      [
+        [
+          "Purple-stemmed Tall Aster (Swamp Aster)"
+        ],
+        [
+          36.58,
+          30.39
+        ]
+      ],
+      [
+        [
+          "Stiff Goldenrod"
+        ],
+        [
+          39.31,
+          33.99
+        ]
+      ],
+      [
+        [
+          "Stiff Goldenrod"
+        ],
+        [
+          38.85,
+          33.75
+        ]
+      ],
+      [
+        [
+          "Stiff Goldenrod"
+        ],
+        [
+          39.73,
+          33.95
+        ]
+      ],
+      [
+        [
+          "Many-flowered Aster (Tufted White Prairie Aster)"
+        ],
+        [
+          40.17,
+          27.54
+        ]
+      ],
+      [
+        [
+          "Many-flowered Aster (Tufted White Prairie Aster)"
+        ],
+        [
+          40.49,
+          26.95
+        ]
+      ],
+      [
+        [
+          "Wild Strawberry"
+        ],
+        [
+          37.63,
+          30.34
+        ]
+      ],
+      [
+        [
+          "Wild Strawberry"
+        ],
+        [
+          38.13,
+          30.34
+        ]
+      ],
+      [
+        [
+          "Wild Strawberry"
+        ],
+        [
+          38.63,
+          30.34
+        ]
+      ],
+      [
+        [
+          "Purple-stemmed Tall Aster (Swamp Aster)"
+        ],
+        [
+          40.53,
+          30.66
         ]
       ],
       [
@@ -606,8 +516,35 @@
           "Fireweed"
         ],
         [
-          38.99,
-          30.84
+          39.52,
+          25.62
+        ]
+      ],
+      [
+        [
+          "Late Goldenrod"
+        ],
+        [
+          35.49,
+          34.18
+        ]
+      ],
+      [
+        [
+          "Many-flowered Aster (Tufted White Prairie Aster)"
+        ],
+        [
+          39.02,
+          27.13
+        ]
+      ],
+      [
+        [
+          "Purple-stemmed Tall Aster (Swamp Aster)"
+        ],
+        [
+          33.98,
+          32.67
         ]
       ],
       [
@@ -615,53 +552,35 @@
           "Fireweed"
         ],
         [
-          13.16,
-          24.31
+          40.53,
+          32.17
         ]
       ],
       [
         [
-          "Fireweed"
+          "Late Goldenrod"
         ],
         [
-          11.66,
-          30.26
+          37.51,
+          31.16
         ]
       ],
       [
         [
-          "Fireweed"
+          "Late Goldenrod"
         ],
         [
-          38.09,
-          30.49
+          33.98,
+          31.16
         ]
       ],
       [
         [
-          "Fireweed"
+          "Purple-stemmed Tall Aster (Swamp Aster)"
         ],
         [
-          11.16,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          38.48,
-          30.7
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          39.1,
-          31.3
+          37.0,
+          32.67
         ]
       ],
       [
@@ -670,601 +589,61 @@
         ],
         [
           38.51,
-          31.46
+          26.63
+        ]
+      ],
+      [
+        [
+          "Late Goldenrod"
+        ],
+        [
+          39.52,
+          26.63
+        ]
+      ],
+      [
+        [
+          "Late Goldenrod"
+        ],
+        [
+          36.5,
+          31.16
+        ]
+      ],
+      [
+        [
+          "Purple-stemmed Tall Aster (Swamp Aster)"
+        ],
+        [
+          40.53,
+          26.13
         ]
       ],
       [
         [
           "Fireweed"
-        ],
-        [
-          9.91,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          9.08,
-          29.6
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          9.94,
-          29.55
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          8.67,
-          29.54
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          10.88,
-          29.71
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          9.74,
-          30.28
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          11.3,
-          29.45
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          10.51,
-          30.32
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          8.22,
-          30.01
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          11.04,
-          30.14
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          13.45,
-          29.2
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          13.78,
-          29.54
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          12.82,
-          29.32
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          13.14,
-          29.91
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          13.91,
-          30.29
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          38.07,
-          33.31
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          37.7,
-          32.76
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          38.29,
-          33.81
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          15.48,
-          24.55
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          16.23,
-          24.18
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          15.03,
-          23.91
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          16.98,
-          24.6
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          14.03,
-          24.36
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          10.66,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          11.66,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          8.19,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          12.66,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          10.66,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          13.16,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          13.66,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          12.66,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.97,
-          30.94
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          37.1,
-          30.92
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.4,
-          30.59
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.44,
-          31.17
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          38.18,
-          31.17
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          34.93,
-          30.39
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          38.05,
-          30.73
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          36.84,
-          31.85
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.9,
-          31.79
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          7.77,
-          29.58
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          8.69,
-          29.36
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          8.29,
-          30.14
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          9.54,
-          29.73
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          10.41,
-          29.45
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          10.3,
-          30.3
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          11.19,
-          30.25
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          33.99,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          31.97,
-          31.66
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          38.52,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
         ],
         [
           34.49,
-          31.15
+          30.66
         ]
       ],
       [
         [
-          "Smooth Aster"
-        ],
-        [
-          33.99,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.0,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          16.87,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          33.48,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          32.98,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.5,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          32.48,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          32.48,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          37.51,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          32.98,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
+          "Late Goldenrod"
         ],
         [
           31.97,
-          30.65
+          33.68
         ]
       ],
       [
         [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
+          "Blue Grama Grass"
         ],
         [
-          31.97,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          9.32,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          8.81,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          40.53,
-          26.62
+          12.1,
+          29.16
         ]
       ],
       [
@@ -1272,1682 +651,35 @@
           "Fireweed"
         ],
         [
-          36.51,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          24.61
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          39.53,
-          25.11
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          17.88,
-          24.61
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          24.1
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          37.01,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          36.51,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          39.02,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          37.01,
-          33.17
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          36.0,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          38.52,
-          25.11
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          38.52,
-          26.12
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          35.5,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          36.0,
-          33.17
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          38.52,
-          24.1
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          17.88,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.03,
-          26.12
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          40.03,
-          25.62
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          40.03,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.02,
-          24.61
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          26.12
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          25.62
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          27.13
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          40.53,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          10.83,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          11.33,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          11.83,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          10.32,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          12.34,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          12.84,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          13.34,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          13.85,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          14.35,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          7.3,
-          30.15
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.53,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          39.02,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          18.38,
-          24.1
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          7.8,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          11.83,
-          29.14
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          31.97,
-          33.17
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          15.86,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          33.48,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          9.82,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.0,
-          33.17
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          12.34,
-          29.64
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          8.31,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          39.02,
-          25.62
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          32.98,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          7.3,
-          29.14
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.53,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          7.3,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          33.99,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          39.53,
-          31.66
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          27.63
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          32.48,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          36.51,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          41.04,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          40.53,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          32.98,
-          31.66
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          39.53,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.02,
-          27.13
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          40.53,
-          31.66
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          33.99,
-          31.66
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          39.53,
-          24.1
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          9.32,
-          29.14
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          38.02,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          37.51,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          35.0,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          37.01,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          18.38,
-          24.61
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          18.38,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Pussy Willow"
-        ],
-        [
-          32.02,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Raspberry"
-        ],
-        [
-          8.19,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Raspberry"
-        ],
-        [
-          7.29,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Raspberry"
-        ],
-        [
-          9.09,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Raspberry"
-        ],
-        [
-          9.99,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Raspberry"
-        ],
-        [
-          40.96,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Raspberry"
-        ],
-        [
-          40.51,
-          25.09
-        ]
-      ],
-      [
-        [
-          "Wild Raspberry"
-        ],
-        [
-          40.06,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Basket Willow"
-        ],
-        [
-          17.13,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          32.62,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          8.19,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          7.29,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          9.09,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          9.99,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          40.96,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          40.51,
-          24.84
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          40.06,
-          24.06
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          17.13,
-          23.71
-        ]
-      ],
-      [
-        [
-          "Wild Vetch"
-        ],
-        [
-          32.02,
-          30.86
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          38.96,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.46,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          39.96,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.46,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.96,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          40.71,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          10.66,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          11.16,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          11.66,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          12.16,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          12.66,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          13.16,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          13.66,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          14.16,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          9.91,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          34.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          34.99,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          35.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          35.99,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          36.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          36.99,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          37.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          37.99,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          38.49,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          12.16,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          12.66,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Wild Strawberry"
-        ],
-        [
-          13.16,
-          24.31
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          7.19,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          7.69,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          8.19,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          8.69,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          9.19,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          9.69,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          10.19,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          10.69,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          11.19,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          38.47,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          38.97,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          39.47,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          39.97,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          40.47,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          40.97,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          38.72,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          40.22,
-          27.28
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          32.01,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          32.51,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          33.01,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          33.51,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          34.01,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          34.51,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          35.01,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          35.51,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          33.26,
-          33.24
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          38.97,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          39.47,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Early Blue Violet"
-        ],
-        [
-          39.97,
-          30.26
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          9.74,
-          28.82
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          9.17,
-          28.83
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          9.4,
+          12.58,
           29.06
         ]
       ],
       [
         [
-          "Stiff Goldenrod"
-        ],
-        [
-          10.16,
-          28.93
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          9.93,
-          29.13
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          9.59,
-          29.7
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          10.2,
-          29.33
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          9.16,
-          29.46
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          8.78,
-          29.04
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          14.06,
-          28.91
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          13.59,
-          28.91
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          14.03,
-          29.31
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          13.66,
-          29.49
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          14.2,
-          29.65
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          13.12,
-          29.19
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          13.18,
-          29.7
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          13.58,
-          30.11
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          14.06,
-          30.32
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          37.96,
-          33.26
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          37.54,
-          33.55
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          38.04,
-          33.83
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          37.91,
-          32.89
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          38.31,
-          32.97
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          37.46,
-          32.92
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          38.42,
-          33.35
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          37.21,
-          33.44
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          38.62,
-          33.92
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          11.25,
-          24.16
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          10.6,
-          24.26
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          11.73,
-          24.22
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          11.44,
-          29.69
-        ]
-      ],
-      [
-        [
           "Purple-stemmed Tall Aster (Swamp Aster)"
         ],
         [
-          10.39,
-          29.56
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          12.01,
-          29.8
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          10.91,
-          30.33
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          10.04,
-          29.31
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          13.17,
-          29.14
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          13.12,
-          29.95
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          8.76,
-          29.25
-        ]
-      ],
-      [
-        [
-          "Smooth Aster"
-        ],
-        [
-          9.32,
+          11.1,
           29.87
         ]
       ],
       [
         [
+          "Blue Grama Grass"
+        ],
+        [
+          12.71,
+          30.11
+        ]
+      ],
+      [
+        [
           "Fireweed"
         ],
         [
-          13.83,
-          29.37
+          13.88,
+          29.45
         ]
       ],
       [
@@ -2955,8 +687,17 @@
           "Purple-stemmed Tall Aster (Swamp Aster)"
         ],
         [
-          8.15,
-          29.89
+          9.38,
+          29.53
+        ]
+      ],
+      [
+        [
+          "Woods' Rose"
+        ],
+        [
+          18.13,
+          24.09
         ]
       ],
       [
@@ -2964,26 +705,8 @@
           "Smooth Aster"
         ],
         [
-          8.49,
-          30.34
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          14.18,
-          30.29
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          7.23,
-          29.5
+          8.24,
+          24.15
         ]
       ],
       [
@@ -2991,26 +714,8 @@
           "Smooth Aster"
         ],
         [
-          12.22,
-          24.24
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          9.6,
-          24.29
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          10.38,
-          24.05
+          7.6,
+          23.97
         ]
       ],
       [
@@ -3018,26 +723,8 @@
           "Smooth Aster"
         ],
         [
-          13.07,
-          24.32
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          11.26,
-          23.86
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          8.68,
-          24.43
+          7.87,
+          24.46
         ]
       ],
       [
@@ -3045,26 +732,8 @@
           "Smooth Aster"
         ],
         [
-          13.94,
-          24.28
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          12.64,
-          23.63
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          13.59,
-          23.87
+          8.34,
+          23.81
         ]
       ],
       [
@@ -3072,53 +741,134 @@
           "Smooth Aster"
         ],
         [
-          14.41,
-          24.1
+          8.66,
+          23.97
         ]
       ],
       [
         [
-          "Fireweed"
+          "Smooth Aster"
         ],
         [
-          15.4,
-          23.93
+          7.98,
+          23.58
         ]
       ],
       [
         [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
+          "Stiff Goldenrod"
         ],
         [
-          15.84,
+          13.28,
+          23.97
+        ]
+      ],
+      [
+        [
+          "Stiff Goldenrod"
+        ],
+        [
+          12.94,
+          24.69
+        ]
+      ],
+      [
+        [
+          "Stiff Goldenrod"
+        ],
+        [
+          13.12,
+          23.61
+        ]
+      ],
+      [
+        [
+          "Stiff Sunflower (Rhombic-leaved Sunflower)"
+        ],
+        [
+          7.6,
+          29.67
+        ]
+      ],
+      [
+        [
+          "Stiff Sunflower (Rhombic-leaved Sunflower)"
+        ],
+        [
+          9.05,
+          30.08
+        ]
+      ],
+      [
+        [
+          "Stiff Sunflower (Rhombic-leaved Sunflower)"
+        ],
+        [
+          8.51,
+          29.34
+        ]
+      ],
+      [
+        [
+          "Field Chickweed"
+        ],
+        [
+          10.13,
+          24.09
+        ]
+      ],
+      [
+        [
+          "Field Chickweed"
+        ],
+        [
+          10.63,
+          24.09
+        ]
+      ],
+      [
+        [
+          "Field Chickweed"
+        ],
+        [
+          11.13,
+          24.09
+        ]
+      ],
+      [
+        [
+          "Marsh Aster"
+        ],
+        [
+          12.33,
+          29.65
+        ]
+      ],
+      [
+        [
+          "Stiff Sunflower (Rhombic-leaved Sunflower)"
+        ],
+        [
+          11.83,
           24.11
         ]
       ],
       [
         [
-          "Smooth Aster"
+          "Purple-stemmed Tall Aster (Swamp Aster)"
         ],
         [
-          17.32,
-          24.88
+          9.31,
+          23.61
         ]
       ],
       [
         [
-          "Meadow Blazingstar"
+          "Fireweed"
         ],
         [
-          39.47,
-          31.75
-        ]
-      ],
-      [
-        [
-          "Giant Hyssop"
-        ],
-        [
-          40.47,
-          32.35
+          10.32,
+          30.15
         ]
       ],
       [
@@ -3126,125 +876,17 @@
           "Smooth Aster"
         ],
         [
-          38.47,
-          32.45
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          39.97,
-          30.75
-        ]
-      ],
-      [
-        [
-          "Prairie Crocus"
-        ],
-        [
-          38.87,
-          30.85
-        ]
-      ],
-      [
-        [
-          "Heart-leaved Alexanders (Golden Alexanders)"
-        ],
-        [
-          40.77,
-          31.25
-        ]
-      ],
-      [
-        [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          38.07,
-          31.55
-        ]
-      ],
-      [
-        [
-          "June Grass"
-        ],
-        [
-          39.67,
-          33.05
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          32.48,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          37.51,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          33.99,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          39.53,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          33.99,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          36.0,
-          33.67
-        ]
-      ],
-      [
-        [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          41.04,
-          26.62
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
           11.83,
-          29.14
+          29.65
+        ]
+      ],
+      [
+        [
+          "Stiff Sunflower (Rhombic-leaved Sunflower)"
+        ],
+        [
+          9.31,
+          24.62
         ]
       ],
       [
@@ -3252,8 +894,8 @@
           "Purple-stemmed Tall Aster (Swamp Aster)"
         ],
         [
-          36.0,
-          32.66
+          10.32,
+          29.15
         ]
       ],
       [
@@ -3261,404 +903,26 @@
           "Fireweed"
         ],
         [
-          14.85,
-          24.61
+          13.34,
+          30.15
         ]
       ],
       [
         [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          38.02,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          39.02,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.0,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          36.0,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          39.02,
-          24.1
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          37.51,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          35.0,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          37.01,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          33.99,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          40.53,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          32.98,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          31.97,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          39.53,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          35.0,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          40.53,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          41.04,
-          32.16
-        ]
-      ],
-      [
-        [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          7.8,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          33.48,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          33.48,
-          31.66
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          38.52,
-          24.61
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          36.51,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          36.51,
-          34.18
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          31.97,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          35.5,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Stiff Goldenrod"
-        ],
-        [
-          34.49,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          41.04,
-          25.62
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          36.51,
-          33.17
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          8.81,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          14.85,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          40.03,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Purple-stemmed Tall Aster (Swamp Aster)"
-        ],
-        [
-          11.83,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          40.03,
-          31.66
-        ]
-      ],
-      [
-        [
-          "Oval-leaf Milkweed"
-        ],
-        [
-          37.01,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          7.8,
-          29.14
-        ]
-      ],
-      [
-        [
-          "Fireweed"
-        ],
-        [
-          9.82,
-          23.6
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          38.52,
-          31.15
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          12.34,
-          29.14
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          39.02,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          34.49,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          41.04,
-          30.65
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          32.98,
-          32.66
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
+          "Smooth Aster"
         ],
         [
           11.33,
-          29.14
+          23.61
         ]
       ],
       [
         [
-          "Meadow Blazingstar"
+          "Stiff Sunflower (Rhombic-leaved Sunflower)"
         ],
         [
-          11.33,
-          24.61
-        ]
-      ],
-      [
-        [
-          "Meadow Blazingstar"
-        ],
-        [
-          10.83,
-          29.14
+          13.85,
+          24.62
         ]
       ]
     ],
@@ -3666,11 +930,11 @@
     "outline": [
       [
         0.0,
-        23.26
+        23.27
       ],
       [
         41.7,
-        23.26
+        23.27
       ],
       [
         41.7,
@@ -3689,24 +953,25 @@
           "shape_type": "Building (OSM)",
           "height_m": 5.5,
           "cast_shade": true,
-          "caster_kind": "building"
+          "caster_kind": "building",
+          "kind": "building"
         },
         "ring": [
           [
             30.91,
-            38.02
+            38.03
           ],
           [
             30.91,
-            24.16
+            24.17
           ],
           [
             19.19,
-            24.16
+            24.17
           ],
           [
             19.19,
-            38.02
+            38.03
           ]
         ]
       },
@@ -3717,7 +982,8 @@
           "shape_type": "Building (OSM)",
           "height_m": 3.5,
           "cast_shade": true,
-          "caster_kind": "building"
+          "caster_kind": "building",
+          "kind": "building"
         },
         "ring": [
           [
@@ -3730,11 +996,11 @@
           ],
           [
             14.57,
-            30.56
+            30.57
           ],
           [
             6.39,
-            30.56
+            30.57
           ]
         ]
       },
@@ -3745,7 +1011,8 @@
           "shape_type": "Building (OSM)",
           "height_m": 5.5,
           "cast_shade": true,
-          "caster_kind": "building"
+          "caster_kind": "building",
+          "kind": "building"
         },
         "ring": [
           [
@@ -3789,12 +1056,13 @@
           "shape_type": "Building (OSM)",
           "height_m": 3.5,
           "cast_shade": true,
-          "caster_kind": "building"
+          "caster_kind": "building",
+          "kind": "building"
         },
         "ring": [
           [
             5.68,
-            8.53
+            8.54
           ],
           [
             5.68,
@@ -3806,7 +1074,7 @@
           ],
           [
             13.86,
-            8.53
+            8.54
           ]
         ]
       },
@@ -3817,16 +1085,17 @@
           "shape_type": "Building (OSM)",
           "height_m": 3.5,
           "cast_shade": true,
-          "caster_kind": "building"
+          "caster_kind": "building",
+          "kind": "building"
         },
         "ring": [
           [
             5.33,
-            7.82
+            7.83
           ],
           [
             12.79,
-            7.82
+            7.83
           ],
           [
             12.79,
@@ -3845,12 +1114,13 @@
           "shape_type": "Building (OSM)",
           "height_m": 3.5,
           "cast_shade": true,
-          "caster_kind": "building"
+          "caster_kind": "building",
+          "kind": "building"
         },
         "ring": [
           [
             14.57,
-            53.65
+            53.66
           ],
           [
             14.57,
@@ -3862,7 +1132,7 @@
           ],
           [
             6.39,
-            53.65
+            53.66
           ]
         ]
       },
@@ -3873,7 +1143,8 @@
           "shape_type": "Building (OSM)",
           "height_m": 5.5,
           "cast_shade": true,
-          "caster_kind": "building"
+          "caster_kind": "building",
+          "kind": "building"
         },
         "ring": [
           [
@@ -3886,19 +1157,19 @@
           ],
           [
             31.98,
-            45.48
+            45.49
           ],
           [
             30.56,
-            45.48
+            45.49
           ],
           [
             30.56,
-            39.8
+            39.81
           ],
           [
             19.54,
-            39.8
+            39.81
           ]
         ]
       },
@@ -3912,7 +1183,7 @@
         },
         "at": [
           39.2,
-          41.86
+          41.87
         ]
       },
       {
@@ -3925,7 +1196,7 @@
         },
         "at": [
           34.1,
-          24.36
+          24.37
         ]
       },
       {
@@ -3951,7 +1222,7 @@
         },
         "at": [
           2.5,
-          23.46
+          23.47
         ]
       },
       {
@@ -3971,7 +1242,8 @@
         "kind": "custom_shape",
         "props": {
           "label": "Front walk",
-          "shape_type": "Pathway"
+          "shape_type": "Pathway",
+          "kind": "path"
         },
         "ring": [
           [
@@ -3984,11 +1256,11 @@
           ],
           [
             41.7,
-            29.56
+            29.57
           ],
           [
             30.9,
-            29.56
+            29.57
           ]
         ]
       },
@@ -3996,16 +1268,17 @@
         "kind": "custom_shape",
         "props": {
           "label": "Front bed",
-          "shape_type": "Garden Bed"
+          "shape_type": "Garden Bed",
+          "kind": "bed"
         },
         "ring": [
           [
             31.7,
-            30.16
+            30.17
           ],
           [
             41.1,
-            30.16
+            30.17
           ],
           [
             41.1,
@@ -4021,16 +1294,17 @@
         "kind": "custom_shape",
         "props": {
           "label": "Bed by the walk",
-          "shape_type": "Garden Bed"
+          "shape_type": "Garden Bed",
+          "kind": "bed"
         },
         "ring": [
           [
             38.1,
-            23.76
+            23.77
           ],
           [
             41.1,
-            23.76
+            23.77
           ],
           [
             41.1,
@@ -4046,7 +1320,8 @@
         "kind": "custom_shape",
         "props": {
           "label": "Deck",
-          "shape_type": "Patio / Deck"
+          "shape_type": "Patio / Deck",
+          "kind": "patio"
         },
         "ring": [
           [
@@ -4059,11 +1334,11 @@
           ],
           [
             19.2,
-            35.56
+            35.57
           ],
           [
             16.9,
-            35.56
+            35.57
           ]
         ]
       },
@@ -4071,7 +1346,8 @@
         "kind": "custom_shape",
         "props": {
           "label": "Lawn",
-          "shape_type": "Lawn Area"
+          "shape_type": "Lawn Area",
+          "kind": "lawn"
         },
         "ring": [
           [
@@ -4096,24 +1372,25 @@
         "kind": "custom_shape",
         "props": {
           "label": "Sunny bed by the garage",
-          "shape_type": "Garden Bed"
+          "shape_type": "Garden Bed",
+          "kind": "bed"
         },
         "ring": [
           [
             6.9,
-            28.76
+            28.77
           ],
           [
             14.3,
-            28.76
+            28.77
           ],
           [
             14.3,
-            30.36
+            30.37
           ],
           [
             6.9,
-            30.36
+            30.37
           ]
         ]
       },
@@ -4121,16 +1398,17 @@
         "kind": "custom_shape",
         "props": {
           "label": "Bed by the south fence",
-          "shape_type": "Garden Bed"
+          "shape_type": "Garden Bed",
+          "kind": "bed"
         },
         "ring": [
           [
             6.9,
-            23.56
+            23.57
           ],
           [
             18.5,
-            23.56
+            23.57
           ],
           [
             18.5,
@@ -4149,16 +1427,18 @@
           "species": "",
           "color": "#8d6e63",
           "width_m": 0.2,
-          "spacing_m": 1.0
+          "spacing_m": 1.0,
+          "kind": "fence",
+          "fence_kind": "rail"
         },
         "points": [
           [
             0.0,
-            23.26
+            23.27
           ],
           [
             19.2,
-            23.26
+            23.27
           ]
         ]
       },
@@ -4169,7 +1449,9 @@
           "species": "",
           "color": "#8d6e63",
           "width_m": 0.2,
-          "spacing_m": 1.0
+          "spacing_m": 1.0,
+          "kind": "fence",
+          "fence_kind": "rail"
         },
         "points": [
           [
@@ -4190,8 +1472,8 @@
           "size_m": 2.5
         },
         "at": [
-          39.5,
-          25.96
+          3.0,
+          27.21
         ]
       },
       {
@@ -4202,12 +1484,12 @@
           "size_m": 0.6
         },
         "at": [
-          32.5,
-          31.96
+          12.0,
+          30.26
         ]
       }
     ],
-    "notes": "This is a worked example, not a recommendation for your yard.\n\nIt holds 399 plants of 16 kinds, every one native around Edmonton. Design → Overview says what it feeds, when it flowers and how full it is.",
+    "notes": "This is a worked example, not a recommendation for your yard.\n\nIt holds 95 plants of 21 kinds, every one native around Edmonton, planted to cover about two fifths of the beds once grown (Plan My Yard's Over two or three summers): they grow to fill the rest, and the mulch keeps the weeds down until they do. Design → Overview says what it feeds, when it flowers and how full it is.",
     "street_side": "east"
   },
   "overview": {
@@ -4224,5 +1506,59 @@
   },
   "elevation": {
     "municipal_contours": "edmonton_open_data"
+  },
+  "scan": {
+    "lidar": {
+      "name": "the City of Edmonton's LiDAR",
+      "flown": "June 2025",
+      "year": 2025,
+      "surface": "https://data.edmonton.ca/api/views/sz3i-y5ze/files/6c773d47-0c81-40c4-933c-ad750e32b43e?filename=FullFeature.zip",
+      "ground": "https://data.edmonton.ca/api/views/i85g-8mg6/files/5c813e1b-3d3b-4d8c-993a-2a5ad5da86d2?filename=BareEarth.zip",
+      "index": "lidar_index.json",
+      "grid": {
+        "lon0": -114.0,
+        "k0": 0.9999,
+        "fe": 0.0,
+        "fn": 0.0
+      },
+      "tiles": {
+        "west": 18749.0,
+        "south": 5911424.0,
+        "size_m": 512.0,
+        "pixels": 2560,
+        "surface_file": "ff_{col:03d}_{row:03d}.tif",
+        "ground_file": "be_{col:03d}_{row:03d}.tif"
+      },
+      "to_map_m": {
+        "east": -1.0,
+        "north": 1.25
+      }
+    },
+    "trees": {
+      "name": "the City of Edmonton's tree inventory",
+      "url": "https://data.edmonton.ca/resource/eecg-fc54.json",
+      "point": "geometry_point",
+      "fields": {
+        "common": "species",
+        "botanical": "species_botanical",
+        "genus": "genus",
+        "trunk_cm": "diameter_breast_height",
+        "planted": "planted_date",
+        "lat": "latitude",
+        "lng": "longitude",
+        "where": "location_type"
+      },
+      "owner_words": "a City tree"
+    },
+    "canopy": {
+      "name": "the City of Edmonton's tree canopy map",
+      "url": "https://data.edmonton.ca/resource/kz6v-4ubf.json",
+      "shape": "geometry_multipolygon",
+      "kind": "type",
+      "foliage": {
+        "Tree-Conf": "evergreen",
+        "Tree-Dec": "deciduous"
+      }
+    }
   }
 }

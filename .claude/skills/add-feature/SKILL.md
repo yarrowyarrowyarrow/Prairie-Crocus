@@ -1,6 +1,6 @@
 ---
 name: add-feature
-description: End-to-end playbook for adding a feature to Site & Pattern. Use when adding a feature, extending MainWindow, adding a menu item, panel tab, overlay, analysis, or background fetch. Covers the philosophy-fit check, the Qt-free core + _flow + widget triad, the controller shim pattern, architecture-guard line/method ceilings (and what to do when one trips), signal/menu wiring from app.py, tests to add, and the docs to update.
+description: End-to-end playbook for adding a feature to Prairie Crocus. Use when adding a feature, extending MainWindow, adding a menu item, panel tab, overlay, analysis, or background fetch. Covers the philosophy-fit check, the Qt-free core + _flow + widget triad, the controller shim pattern, the architecture guard's line limit and method ceiling (and what to do when one trips), signal/menu wiring from app.py, tests to add, and the docs to update.
 ---
 
 # Adding a Feature
@@ -18,10 +18,11 @@ the guards work for you instead.
 This app is opinionated. Work that ignores the philosophy is "technically fine
 but spiritually off" and tends to get reworked.
 
-1. Skim `docs/DESIGN_PHILOSOPHY.md` — find which of the twelve principles your
+1. Skim `docs/DESIGN_PHILOSOPHY.md` — find which of the thirteen principles your
    feature serves. If none, question the feature.
-2. Check `docs/PHILOSOPHY_ROADMAP.md` — your feature may already exist as an
-   F-number (F1–F53) with a thought-through "how I'd build it". Use it.
+2. Check `docs/BACKLOG.md` and `docs/ID_LEDGER.md` — your feature may already
+   exist as an F-number with its reasoning written down. Use it; if it is new,
+   take the next free ID from the ledger.
 3. **HARD RULE (P12):** never encode Indigenous ecological knowledge into data,
    recommendations, or UI without documented free, prior, and informed
    consent. If the task drifts that way, stop and raise it with the user.
@@ -58,7 +59,7 @@ Exemplar to copy — the wind feature (V1.67/68):
   `src/wind_shadow_flow.py` (pushes casters/angle to the map; live scrub is
   JS-only, Python recomputes the authoritative merge on commit) — wired from
   `app.py` **straight to the flow via lambdas** because both MainWindow and
-  `src/controllers/map_events.py` are at their guard ceilings.
+  `src/controllers/map_events.py` were full at the time.
 - Tests: `tests/test_wind.py` (temp-DB + monkeypatched `wind._http_get_json`),
   `tests/test_wind_shadow.py`.
 
@@ -89,7 +90,7 @@ Exemplar to copy — the wind feature (V1.67/68):
    lambda.
 6. **Wire it from `src/app.py`** (see next section). Prefer, in order:
    lambda → flow function; signal → existing controller method; only lastly a
-   new MainWindow shim (the method ceiling is FULL — see Pitfalls).
+   new MainWindow shim (the method ceiling is close — see Pitfalls).
 7. **Feature mutates `project["features"]`?** Route placed-plant writes
    through `src/project_store.py` (see the `placed-plants` skill) and decorate
    the mutating handler with `@undoable("label")` from
@@ -104,8 +105,8 @@ Exemplar to copy — the wind feature (V1.67/68):
      controller method.
    - Qt widgets: AST-level or smoke tests that skip headless (pattern in
      `tests/test_app_smoke.py`).
-9. **Docs**: mark the F-number **✅ Shipped** in `docs/PHILOSOPHY_ROADMAP.md`
-   ("Shipped since this roadmap was written" section is the record), and
+9. **Docs**: mark the F-number shipped in `docs/ID_LEDGER.md` and move its
+   `docs/BACKLOG.md` row to `docs/BACKLOG_ARCHIVE.md` (see `philosophy-check`), and
    upgrade the principle's **State** marker in `docs/DESIGN_PHILOSOPHY.md` if
    your feature genuinely moved it (gap → partial → strong). Keep these honest
    — an inflated State marker is worse than none.
@@ -130,49 +131,42 @@ Exemplar to copy — the wind feature (V1.67/68):
   builder in `src/map_js.py`, and a thin method on `src/map_widget.py`. Never
   format JS strings inline elsewhere (see the `map-frontend` skill).
 
-## Architecture-guard ceilings (quote of current state)
+## The architecture guard: one line limit, one method ceiling
 
-From `tests/test_architecture_guard.py` (ceilings set ~15% above the state at
-the time; **current** counts move — measure, don't trust comments):
+`tests/test_architecture_guard.py:TestStructuralCeilings` (V3.93):
 
-| File | Ceiling | Now (V2.19) | Headroom |
-|---|---|---|---|
-| `src/app.py` | 2600 lines | 2201 | comfortable |
-| `src/plant_panel.py` | 1600 lines | 1467 | ok |
-| `src/controllers/map_events.py` | 1950 lines | 1948 | **2 lines** |
-| `html/map.html` | 400 lines | 235 | ok |
-| `html/map/01-core.js` | 950 | 885 | tight |
-| `html/map/02-boundary.js` | 750 | 623 | ok |
-| `html/map/03-plants.js` | 950 | 931 | **tight** |
-| `html/map/04-tools.js` | 450 | 367 | ok |
-| `html/map/05-features.js` | 1100 | 1008 | ok |
-| `html/map/06-overlays.js` | 1560 | 1490 | tight |
-| `MainWindow` method count | 135 | **135 — FULL** | zero |
+- **Every file of the app's own stays at or under 1,000 lines** (`LINE_LIMIT`:
+  `src/**/*.py`, and `html/`'s JavaScript and pages but `vendor/`).
+- **The 19 files already over it are held at their V3.93 size**
+  (`OVER_THE_LIMIT`), and those numbers only come down. Among them `src/app.py`
+  (2,415), `src/controllers/map_events.py` (2,068), `src/plant_panel.py`
+  (1,446), `html/map/06-overlays.js` (1,290) and `05-features.js` (1,029): **a
+  line added to one of these needs a line taken out of it.** A file that
+  shrinks more than 20 lines under its number has the number brought down to
+  it (the test says so), and one that falls under 1,000 leaves the table.
+- **`MainWindow` is capped at 140 methods** (124 at V3.93).
 
-**When a ceiling trips: extract, don't raise.** The correct responses:
+**When one trips: extract, don't raise.** The correct responses:
 
 - MainWindow method ceiling → don't add the method. Use a lambda or wire the
   signal straight to a controller/flow function.
-- `map_events.py` line ceiling → new handlers are 2–4 lines delegating to a
-  `src/<feature>_flow.py`; or bypass the controller entirely and wire the
-  signal to the flow from `app.py`.
-- JS file ceiling → is the code really an overlay/tool/etc.? Move
-  self-contained subsystems into better-fitting split files, or (rarely) a new
-  numbered file added to `html/map.html`'s load order.
-- Raising a ceiling is allowed only when the growth is legitimately in-domain
-  (the file's own concern grew, not a foreign blob) — do it as a deliberate,
-  commented edit to `LINE_CEILINGS`, the way V2.13 did for
-  `html/map/06-overlays.js`.
+- A big file at its number (`map_events.py`, say) → new handlers are 2–4 lines
+  delegating to a `src/<feature>_flow.py`; or bypass the controller entirely
+  and wire the signal to the flow from `app.py`.
+- A file reaching 1,000 → move a piece that is one thing (an overlay, a tool,
+  a section of a page) to a module or numbered chunk named for it. Never split
+  at an arbitrary line just to get under, and never raise a number.
 
 ## Pitfalls & gotchas (real ones)
 
-- **`MainWindow` is at exactly 135/135 methods.** Adding ONE method fails
+- **`MainWindow` is near its method ceiling** (124 of 140 at V3.93). Going
+  past it fails
   `tests/test_architecture_guard.py:test_mainwindow_method_ceiling`. This is
   by design — it forces the flow-module pattern. Note the existing trick:
   `_project`/`_placed_plants` are `property(lambda …)` class attributes, not
   `@property` methods, precisely so they don't count.
-- **`map_events.py` has ~2 lines of headroom.** A "small" handler there breaks
-  the build. Delegate immediately (see `_on_fetch_wind_requested` — 2 lines).
+- **`map_events.py` has no headroom**: it is held at its V3.93 size. A
+  "small" handler there breaks the build. Delegate immediately (see `_on_fetch_wind_requested` — 2 lines).
 - **Shim typos fail at click-time, not import-time.** That's why
   `tests/test_controller_shims.py` exists (the V1.40 fallout). If you rename a
   controller method, grep `src/app.py` for its shim.
@@ -204,9 +198,9 @@ the time; **current** counts move — measure, don't trust comments):
 | `src/wind_shadow.py` / `src/wind_shadow_flow.py` | The JS-overlay + live/commit variant. |
 | `src/controllers/undo_support.py` | `@undoable` — one decorator = exhaustive undo. |
 | `src/controllers/map_events.py` | Where gesture handlers live (delegate-only now). |
-| `tests/test_architecture_guard.py` | The ceilings + frozen API contract. |
+| `tests/test_architecture_guard.py` | The line limit, the method ceiling + frozen API contract. |
 | `tests/test_controller_shims.py` | Shim → controller-method resolution guard. |
-| `docs/DESIGN_PHILOSOPHY.md` / `docs/PHILOSOPHY_ROADMAP.md` | Principle fit, F-numbers, Shipped ledger. |
+| `docs/DESIGN_PHILOSOPHY.md` / `docs/ID_LEDGER.md` / `docs/BACKLOG.md` | Principle fit, F-numbers, what is open. |
 
 ## Validation
 

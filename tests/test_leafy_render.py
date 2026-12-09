@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import render_yard                                            # noqa: E402
 from src import data_quality, herb_habit                      # noqa: E402
-from src import sprite_gallery as sg                          # noqa: E402
+from scripts.lib import sprite_gallery as sg                          # noqa: E402
 from tests.test_scene3d_render import fail_on_viewer_errors   # noqa: E402
 
 _ROW = {"common_name": "Test Aster", "scientific_name": "Testus asterus",

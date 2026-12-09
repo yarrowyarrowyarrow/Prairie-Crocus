@@ -65,13 +65,19 @@ _OWN_PAGES = ("/yard_probe.html", "/probe_watch.js")
 
 def find_chromium():
     """A Chromium or Chrome binary, or ``None``: ``CHROME``, then Playwright's
-    browser folder, then PATH (as ``tests/test_scene3d_render.py`` looks)."""
+    browser folder, then PATH, then where Windows and macOS install them.
+
+    The one finder: every render gate in ``tests/`` asks it, through
+    ``tests/test_scene3d_render._find_chromium`` (V3.90; there had been two
+    copies, and the Windows places reached only one)."""
     env = os.environ.get("CHROME")
     if env and os.path.isfile(env):
         return env
     pw = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers")
     if os.path.isdir(pw):
         for entry in sorted(os.listdir(pw)):
+            # Playwright's folder was chrome-linux and is chrome-linux64 now
+            # (V3.37): the old name alone skipped every gate in a session.
             for folder in ("chrome-linux", "chrome-linux64"):
                 cand = os.path.join(pw, entry, folder, "chrome")
                 if os.path.isfile(cand):
@@ -80,7 +86,29 @@ def find_chromium():
         found = shutil.which(name)
         if found:
             return found
+    # Where Windows and macOS install them, which is not on PATH (V3.90): on
+    # the owner's PC 121 tests skipped for want of a browser that was there.
+    # Edge is Chromium and comes with Windows 10 and 11.
+    for cand in installed_browsers():
+        if os.path.isfile(cand):
+            return cand
     return None
+
+
+def installed_browsers():
+    """Where Chrome, Chromium and Edge install themselves, Chrome first."""
+    if os.name == "nt":
+        roots = [os.environ.get(v) for v in
+                 ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+        roots = [r for r in roots if r]
+        for rel in (r"Google\Chrome\Application\chrome.exe",
+                    r"Chromium\Application\chrome.exe",
+                    r"Microsoft\Edge\Application\msedge.exe"):
+            for root in roots:
+                yield os.path.join(root, rel)
+    elif sys.platform == "darwin":
+        yield "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        yield "/Applications/Chromium.app/Contents/MacOS/Chromium"
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -222,8 +250,9 @@ BACK = [_shape("Patio / Deck", _rect(3.0, 21.2, 9.0, 25.0)),
         _shape("Garden Bed", _rect(0.6, 31.4, 7.8, 36.0)),
         _shape("Garden Bed", _rect(9.4, 21.4, 14.6, 29.2))]
 #: V3.45: the back yard's fence along the west and north lot lines, and a
-#: hedge along the east one. Not handed to the planner, so the plan is the
-#: same plan as the sheets before it.
+#: hedge along the east one. Handed to the planner since V3.75, as the app
+#: hands it every drawn line: an existing hedge casts shade and is kept out
+#: of, and a plan made without it put four plants in its shade.
 LINES = [_line("fence", [(0.0, 21.0), (0.0, D), (8.0, D)]),
          _line("hedge", [(W - 0.8, 21.6), (W - 0.8, 29.0)])]
 
@@ -243,17 +272,21 @@ def review_lot() -> dict:
     from src.onboarding import FIRST_RUN_GOALS
     from src.project import new_project
 
-    def plan(setting, mine, others):
+    def plan(setting, mine, others, before=()):
         made = generate_design_offline(
             site_config=dict(SITE, yard_setting=setting), boundary=BOUNDARY,
             goals=list(FIRST_RUN_GOALS), density="balanced", cover=0.70,
-            existing_features=SCANNED + mine + others, setting=setting,
+            existing_features=SCANNED + LINES + mine + others + list(before),
+            setting=setting,
             street_side="south" if setting == "front" else "").as_dict()
         return [f for f in made["features"]
                 if (f.get("properties") or {}).get("plant_id")
                 or (f.get("properties") or {}).get("element_type") == "structure"]
 
     ring = [[p[1], p[0]] for p in BOUNDARY]
+    # The back yard is planned with the front's plan in the design, as the
+    # app hands a second plan everything already there (V3.81).
+    front = plan("front", FRONT, BACK)
     project = new_project("Review lot")
     # The street side, as Plan My Yard stores the person's answer for a front
     # yard (V3.29): without it the street is only assumed, and is not drawn.
@@ -264,8 +297,8 @@ def review_lot() -> dict:
           "geometry": {"type": "Polygon", "coordinates": [ring + [ring[0]]]},
           "properties": {"element_type": "property_boundary",
                          "boundary_id": "b1"}}]
-        + SCANNED + FRONT + BACK + LINES + plan("front", FRONT, BACK)
-        + plan("back", BACK, FRONT))
+        + SCANNED + FRONT + BACK + LINES + front
+        + plan("back", BACK, FRONT, front))
     return project
 
 

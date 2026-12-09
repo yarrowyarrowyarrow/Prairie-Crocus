@@ -22,7 +22,6 @@ This module is the Qt-free half:
     parameter.
   * :func:`search` — criteria in, species out.
   * :func:`species_entry` — one species page as a plain dict.
-  * :func:`in_bloom_now` — what is flowering this week, for the start screen.
 
 **Nothing here is new knowledge.** Every field it surfaces already existed;
 what did not exist was a room to read them in. Where a fact is uncertain it is
@@ -36,14 +35,9 @@ No ethnobotanical content is added and no field is relabelled to imply any.
 
 from __future__ import annotations
 
-import datetime
 from typing import Callable, Optional
 
 from src.nativity import SOURCE_FIELD
-# Re-exported: the start-screen trio moved out in V2.80 when this
-# file hit its line ceiling. Callers import them from here.
-from src.plant_directory_bloom import (  # noqa: F401
-    bloom_line, catalogue_size, in_bloom_now)
 
 # ── The filter vocabulary ────────────────────────────────────────────────────
 #
@@ -122,12 +116,16 @@ def species_entry(plant_id: int, *,
 
     if fauna_for_plant is None:
         from src.db.fauna import fauna_for_plant               # noqa: PLC0415
+    from src.newer_names import newer_name                     # noqa: PLC0415
     edges = _safely(lambda: fauna_for_plant(plant_id), [])
 
     entry = {
         "id": plant_id,
         "name": plant.get("common_name") or "",
         "scientific_name": plant.get("scientific_name") or "",
+        # The name VASCAN uses, where the catalogue keeps the familiar one
+        # (V3.79, src/newer_names.py).
+        "newer_name": newer_name(plant.get("scientific_name") or ""),
         "plant_type": plant.get("plant_type") or "",
         "badges": ecological_role_summary(plant, fauna_rows=edges),
         # The use tags in words: what the Role filter matches (V3.00).

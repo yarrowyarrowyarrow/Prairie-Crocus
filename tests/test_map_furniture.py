@@ -10,8 +10,6 @@ never writes the real profile's.
 import json
 import os
 import pathlib
-import shutil
-import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -19,6 +17,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp, run_node, skip_without_node  # noqa: E402
 from src import map_js  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -26,14 +25,10 @@ _SCRIPT = _ROOT / "html" / "map" / "11-map-furniture.js"
 
 try:
     from PyQt6.QtCore import QObject, pyqtSignal
-    from PyQt6.QtWidgets import QApplication, QMenu
+    from PyQt6.QtWidgets import QApplication, QMenu  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
-
-
-def _node():
-    return shutil.which("node") or shutil.which("nodejs")
 
 
 def _scales(cases):
@@ -44,14 +39,10 @@ def _scales(cases):
         "console.log(JSON.stringify(cases.map(function (c) {"
         " return scaleBarFor(c[0], SCALE_MAX_PX, c[1]); })));",
     ])
-    proc = subprocess.run([_node(), "-"], input=script, capture_output=True,
-                          text=True, timeout=60, encoding="utf-8")
-    if proc.returncode != 0:
-        raise AssertionError(f"node failed: {proc.stderr}")
-    return json.loads(proc.stdout)
+    return run_node(script)
 
 
-@unittest.skipIf(_node() is None, "no node binary")
+@skip_without_node
 class TestTheScale(unittest.TestCase):
 
     def test_kilometres_or_metres_when_asked_for(self):
@@ -128,7 +119,7 @@ class TestTheSwitches(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-tests"])
+        cls._app = qapp()
 
     def setUp(self):
         from src import map_furniture_flow as flow

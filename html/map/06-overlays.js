@@ -530,12 +530,14 @@
 
     function drawAutoContours(payload) {
       // payload: {contours: [{elevation_m, segments: [[[lat,lng],...], ...]}],
-      //           color: hex, show_labels: bool}
+      //           color: hex, show_labels: bool, interval_m?: m,
+      //           bbox?: {south, north, west, east}, the area asked for}
       if (autoContourLayer) {
         map.removeLayer(autoContourLayer);
         autoContourLayer = null;
       }
       if (!payload || !payload.contours || payload.contours.length === 0) {
+        clearContourLabels();
         return;
       }
       // The contour-count log below is the safest of the diagnostics
@@ -554,46 +556,28 @@
       autoContourLayer = L.layerGroup().addTo(map);
 
       var color = payload.color || '#5d4037';
-      var showLabels = payload.show_labels !== false;
-      // Find the elevation range so we can pick "index" contours (every 5th).
-      var elevs = payload.contours.map(function(c) { return c.elevation_m; });
-      var minE = Math.min.apply(null, elevs);
-      var maxE = Math.max.apply(null, elevs);
+      // Every 5th line counted from round heights is an index line, drawn a
+      // little heavier and labelled (06b-contours.js, V3.78). Until V3.78 the
+      // index lines were every 5 m above the lowest line in the data.
+      var interval = payload.interval_m || contourStep(
+        payload.contours.map(function(c) { return c.elevation_m; }));
 
-      payload.contours.forEach(function(c, i) {
-        var elev = c.elevation_m;
-        // Index contours every 5th; emphasised slightly.
-        var isIndex = (Math.round((elev - minE) * 2) % 10 === 0);
+      payload.contours.forEach(function(c) {
+        var isIndex = isIndexContour(c.elevation_m, interval);
         var weight  = isIndex ? 2.0 : 1.2;
         var opacity = isIndex ? 0.85 : 0.55;
 
         c.segments.forEach(function(seg) {
-          var line = L.polyline(seg, {
+          L.polyline(seg, {
             renderer: canvasRenderer,
             color: color, weight: weight, opacity: opacity,
             interactive: false
           }).addTo(autoContourLayer);
         });
-
-        // Label: pick the longest segment's mid-point for index contours only.
-        if (showLabels && isIndex && c.segments.length > 0) {
-          var longest = c.segments[0];
-          var longestLen = longest.length;
-          c.segments.forEach(function(s) {
-            if (s.length > longestLen) { longest = s; longestLen = s.length; }
-          });
-          var mid = longest[Math.floor(longest.length / 2)];
-          var labelIcon = L.divIcon({
-            className: 'structure-label',
-            html: '<span style="font-size:12px;color:' + color +
-                  ';background:rgba(255,255,255,0.55);padding:0 3px;border-radius:2px">' +
-                  elev.toFixed(1) + 'm</span>',
-            iconSize: [0, 0],
-            iconAnchor: [0, 6]
-          });
-          L.marker(mid, { icon: labelIcon, interactive: false }).addTo(autoContourLayer);
-        }
       });
+      // The heights go where the lines run inside the boundary, else the
+      // area asked for, else the view (06b-contours.js).
+      setContourLabels(payload);
     }
 
     function drawSlopeOverlay(payload) {
@@ -626,6 +610,7 @@
         map.removeLayer(autoContourLayer);
         autoContourLayer = null;
       }
+      clearContourLabels();                          // 06b-contours.js
       if (slopeOverlayLayer) {
         map.removeLayer(slopeOverlayLayer);
         slopeOverlayLayer = null;

@@ -1,6 +1,6 @@
 ---
 name: map-frontend
-description: Use when editing the Leaflet map, html/map JS, overlays, map modes/tools, src/map_widget.py, src/map_js.py, or src/controllers/map_events.py. Covers the classic-script split (V1.64, fourteen files since V3.11; shared globals, load order), the QWebChannel Python↔JS bridge in both directions, the contract tests that pin it, the wind-shadow worked exemplar for adding an overlay, JS line ceilings, and how to see JS console output / renderer crashes.
+description: Use when editing the Leaflet map, html/map JS, overlays, map modes/tools, src/map_widget.py, src/map_js.py, or src/controllers/map_events.py. Covers the classic-script split (V1.64, fourteen files since V3.11; shared globals, load order), the QWebChannel Python↔JS bridge in both directions, the contract tests that pin it, the wind-shadow worked exemplar for adding an overlay, the line limit, and how to see JS console output / renderer crashes.
 ---
 
 # Map frontend — Leaflet inside QWebEngineView
@@ -63,7 +63,8 @@ ninth, `09-keyboard.js`, in V3.02 for the map without a mouse, and a tenth,
 V3.11 `02b-shape-edit.js` (a shape's outline editing, moved out of
 02-boundary.js unchanged and loaded straight after it), `12-legend.js`
 (the legend, built from what is drawn) and `13-species-numbers.js` (its
-species numbers on the map at every zoom, and the rings that find a species)):
+species numbers on the map at every zoom, and the rings that find a species),
+and in V3.96 `14-scan-review.js` (the scan's review on the map)):
 
 ```html
 <script src="map/01-core.js"></script>
@@ -80,6 +81,7 @@ species numbers on the map at every zoom, and the rings that find a species)):
 <script src="map/11-map-furniture.js"></script>
 <script src="map/12-legend.js"></script>
 <script src="map/13-species-numbers.js"></script>
+<script src="map/14-scan-review.js"></script>
 ```
 
 That block **is** the load-order definition. Rules that follow from it:
@@ -97,8 +99,8 @@ That block **is** the load-order definition. Rules that follow from it:
   existing `var` name throws at parse time and kills every later script.
 - A new `html/map/<NN-name>.js` file needs a `<script>` tag added to
   `html/map.html` in position. The contract tests glob `html/map/*.js` so they
-  pick it up automatically; the line-ceiling guard does **not** — add the new
-  file to `LINE_CEILINGS` in `tests/test_architecture_guard.py`.
+  pick it up automatically, and so does the line limit (every file under
+  `html/` but `vendor/`).
 
 ### Which file owns what
 
@@ -118,6 +120,7 @@ That block **is** the load-order definition. Rules that follow from it:
 | `html/map/11-map-furniture.js` | The north arrow and the scale bar (F205, V3.06): `setNorthArrow(on)` (a Leaflet control under the zoom buttons; the map never rotates, so it never turns) and `setScaleBar(on, unit)` (a `<button>` at the bottom centre, outside the map's container so a click never places anything; a click switches km and m and tells Python through `bridge.onScaleUnitChanged`). `scaleBarFor(metresPerPixel, maxPx, unit)` is pure and run in node by `tests/test_map_furniture.py`. The switches and their memory are `src/map_furniture_flow.py` |
 | `html/map/12-legend.js` | The legend (F217, V3.11): names only what is on the map and shown, rebuilt on Leaflet's `layeradd`/`layerremove` (debounced, only while open; its own number markers and every tooltip are ignored, or it would chase itself). Pure `legendModel(snap, detail)` + `legendHtml(sections, targets)` run in node by `tests/test_legend.py`; `legendSnapshot()` reads the map. Plants by Type or Species (numbered by `speciesNumbers`, which mirrors `planting_map._numbering`, a test keeps them equal; a species line is a `data-find` button), boundaries Simple or Named. `toggleLegend`/`setLegendVisible` live here; `setLegendDetail` comes from `src/legend_flow.py`. Every colour from a design file passes `_colour` before it reaches a style attribute |
 | `html/map/13-species-numbers.js` | The species numbers on the map and finding a species (F218, V3.11). `numberGroups(points, opts)` is pure (screen pixels in, tags out; node runs it in `tests/test_legend.py`): a plant 9 px or more in radius holds its own number, smaller plants of one species within 40 px share one on the member nearest their middle, a plant's own number is placed first, no number covers another (it tries the eight places one tag around its plant, else waits and the legend counts it), and the map's own labels (`_labelBoxes`, the marker and tooltip panes) are avoided when there is room and covered when not. Regrouped on zoom (`_refitSpeciesNumbers`, also called by the timeline), on every legend rebuild, and 150 ms after a plant stops moving. `_ringSpecies(id)` rings a species' plants in `speciesFindPane` (z 590, no pointer events); `_hoverFind`/`_pinSpecies` are the legend line's hover, focus and click. `_endSpeciesView` clears numbers, rings and the kept species when the legend closes or leaves Species |
+| `html/map/14-scan-review.js` | The scan's review on the map (F307, V3.96): `scanReviewShow(spots)` numbers every find (a 26 px tag whose click is `bridge.onMapClick` at the find's middle, so no new bridge slot), `scanReviewRing(spot, how)` rings the chosen (solid) or hovered (dashed) find in its own pane, never taking clicks, `scanReviewHide(spot, hidden)` takes an unticked find's own layer off the map (found by `shapeLayers[shape_id]`, or a tree's `_pdStruct` kind and place) and `scanReviewClear()` puts back only what it took off. Built in `src/scan_review_map.py`, not `map_js.py`, and called through the widget's `run_js`: `map_widget.py` is held at its size. Run under Node in `tests/test_scan_review.py` |
 
 ## Bridge: Python → JS
 
@@ -162,8 +165,8 @@ Gotchas encoded in existing builders — copy them, don't reinvent:
 3. Connect the signal in `src/app.py:_connect_signals` — either straight to a
    `MapEventRouter` handler (`self._map_events._on_…`) or to a one-line
    MainWindow shim that delegates (both patterns exist; new handlers go **in
-   the controller**, never as fat MainWindow methods — the method/line
-   ceilings in `tests/test_architecture_guard.py` enforce this).
+   the controller**, never as fat MainWindow methods — the method ceiling and
+   the line limit in `tests/test_architecture_guard.py` enforce this).
 4. Write the handler in `src/controllers/map_events.py:MapEventRouter`.
    Decorate any handler that mutates `project["features"]` with
    `@undoable("label")` (`src/controllers/undo_support.py`) so it becomes one
@@ -197,7 +200,7 @@ any interactive overlay:
 4. **Flow module** — `src/wind_shadow_flow.py`: free functions taking `main`
    (`enable`, `on_angle_live`, `on_angle_commit`, `on_plants_changed`,
    `recompute_merged`). It exists *because* `MainWindow` and
-   `MapEventRouter` are at their guard ceilings — wiring goes from `src/app.py`
+   `MapEventRouter` had no room — wiring goes from `src/app.py`
    straight to these functions via lambdas. Copy this pattern when the
    controller has no headroom.
 5. **Tests** — `tests/test_wind_shadow.py` (geometry),
@@ -218,21 +221,24 @@ toggle wired in `src/app.py`. Vector overlays take `[[lat, lng], …]` ring list
 Give each overlay its **own** layer global so overlays compose instead of
 replacing each other.
 
-## Line ceilings — extract, don't grow
+## The line limit — extract, don't grow
 
-`tests/test_architecture_guard.py:TestStructuralCeilings.LINE_CEILINGS` caps
-(current ceilings, V3.11): `src/app.py` 2600, `src/plant_panel.py` 1600,
-`src/controllers/map_events.py` 2100, `html/map.html` 400,
-`01-core.js` 950, `02-boundary.js` 750, `02b-shape-edit.js` 200,
-`03-plants.js` 950, `04-tools.js` 450, `05-features.js` 1200 (1193 used: split
-before adding), `06-overlays.js` 1560, `12-legend.js` 520. `MainWindow` is also
-capped at 140 methods. When your change would trip one:
+Since V3.93 `tests/test_architecture_guard.py:TestStructuralCeilings` holds
+every file of the app's own to 1,000 lines (`LINE_LIMIT`). The few already
+over it are held at their V3.93 size in `OVER_THE_LIMIT`, and those numbers
+only come down: on the map's side `src/app.py` (2,415),
+`src/controllers/map_events.py` (2,068), `src/map_widget.py` (1,243),
+`06-overlays.js` (1,290) and `05-features.js` (1,029). So **new code cannot
+go into those files without the same number of lines coming out.**
+`MainWindow` is also capped at 140 methods. When your change would trip one:
 
 - Python: put behaviour in a new/existing flow module (the
   `src/wind_shadow_flow.py` pattern) or controller, wired from `app.py`.
-- JS: extract a new numbered file (add its `<script>` tag + a ceiling entry)
-  rather than raising an existing ceiling. Raising a ceiling is a deliberate,
-  reviewed act with a comment explaining why — never a drive-by +200.
+- JS: extract a new numbered file (add its `<script>` tag) for a piece that
+  is one thing: an overlay, a tool. Never raise a number in
+  `OVER_THE_LIMIT`, and never split a file at an arbitrary line to get under
+  the limit. The map draws what Python decides: geometry and ecology belong in
+  `src/`.
 
 ## Debugging the embedded page
 

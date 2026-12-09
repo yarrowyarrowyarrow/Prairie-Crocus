@@ -138,11 +138,15 @@ class Band:
 TALL_M = 1.2
 
 
-def grade(project, band: Band, get_plant: Callable) -> int:
+def grade(project, band: Band, get_plant: Callable,
+          fits: Optional[Callable] = None) -> int:
     """Taller plants step back (PY-7): each tall plant in the street half
     trades places with a short plant in the back half, the tallest nearest
     the street first, so a passer-by sees the whole planting. A plant a vine
-    was seated beside stays, so the vine keeps its host. Returns the swaps."""
+    was seated beside stays, so the vine keeps its host. ``fits(row, lat,
+    lng)`` (a composed plan, V3.88) says where a tall plant may stand: a
+    short plant's spot at the front of a bed by the house path is not one.
+    Returns the swaps."""
     from src.project_store import ProjectStore
     if band.proj is None:
         return 0
@@ -176,7 +180,12 @@ def grade(project, band: Band, get_plant: Callable) -> int:
                     and d[p["feature_id"]] < mid),
                    key=lambda p: d[p["feature_id"]])
     swaps = 0
-    for t, s_ in zip(tall, short):
+    for t in tall:
+        s_ = next((p for p in short if fits is None or fits(
+            rows[t["feature_id"]], p["lat"], p["lng"])), None)
+        if s_ is None:
+            continue
+        short.remove(s_)
         (tl, tg), (sl, sg) = (t["lat"], t["lng"]), (s_["lat"], s_["lng"])
         store.move_plant(t["plant_id"], tl, tg, sl, sg,
                          feature_id=t["feature_id"])

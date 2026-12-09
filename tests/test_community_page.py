@@ -9,19 +9,17 @@ a click away. The page is ``src/community_page.py``; the frame is
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TMP = tempfile.mkdtemp(prefix="sp_community_page_")
+from tests._support import qapp, temp_db  # noqa: E402
+_TMP = temp_db("community_page.db")
 import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP
-_plants_mod._DB_PATH = os.path.join(_TMP, "community_page.db")
 
 try:
-    from PyQt6.QtWidgets import QApplication, QToolButton, QWidget
+    from PyQt6.QtWidgets import QApplication, QToolButton, QWidget  # noqa: F401 (is Qt here?)
     _HAVE_QT = True
 except ImportError:                                        # pragma: no cover
     _HAVE_QT = False
@@ -32,7 +30,7 @@ class TestCommunityPage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-community"])
+        cls._app = qapp()
         _plants_mod.init_db()
         from src.db import polycultures
         rows = polycultures.get_all_polycultures(top_level_only=True)
@@ -183,7 +181,7 @@ class TestTheListOpensIt(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._app = QApplication.instance() or QApplication(["sp-community"])
+        cls._app = qapp()
         _plants_mod.init_db()
 
     def _first_community(self, panel):

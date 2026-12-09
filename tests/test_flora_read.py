@@ -27,8 +27,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src import flora_read                                  # noqa: E402
-from src.flora_read import (NotPermitted, parse_description,  # noqa: E402
+from scripts.lib import flora_read                                  # noqa: E402
+from scripts.lib.flora_read import (NotPermitted, parse_description,  # noqa: E402
                             robots_allows, strip_html)
 
 # An FNA-style description. Written to the idiom, not copied from one.
@@ -120,7 +120,7 @@ class TestKeepsNoProse(unittest.TestCase):
         """A disk cache would mean the page is stored, which is the thing this
         module says it does not do."""
         with open(os.path.join(os.path.dirname(__file__), os.pardir,
-                               "src", "flora_read.py"), encoding="utf-8") as fh:
+                               "scripts", "lib", "flora_read.py"), encoding="utf-8") as fh:
             src = fh.read()
         for bad in ("shelve", "pickle", "sqlite3", "cache_dir", "CACHE_DIR"):
             self.assertNotIn(bad, src, f"flora_read.py grew a {bad}")
@@ -154,7 +154,7 @@ class TestRefusesRatherThanAsks(unittest.TestCase):
         objected to. The operator of any server this touches should be able to
         tell what it is and who to complain to."""
         ua = flora_read.USER_AGENT
-        self.assertIn("Site-and-Pattern", ua)
+        self.assertIn("PrairieCrocus", ua)
         self.assertIn("noncommercial", ua)
         self.assertIn("http", ua)
 

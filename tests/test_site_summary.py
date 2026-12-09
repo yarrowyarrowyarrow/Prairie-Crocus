@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._support import qapp  # noqa: E402
 from src import site_summary  # noqa: E402
 
 EDMONTON = (53.52, -113.50)
@@ -72,10 +73,10 @@ class TheSiteInfoPage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         try:
-            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)
         except Exception as exc:  # noqa: BLE001
             raise unittest.SkipTest(f"needs PyQt6: {exc}")
-        cls.app = QApplication.instance() or QApplication(["site-summary"])
+        cls.app = qapp()
         import src.db.plants as P
         tmp = tempfile.mkdtemp()
         P._DATA_DIR, P._DB_PATH = tmp, os.path.join(tmp, "t.db")

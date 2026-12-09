@@ -74,12 +74,12 @@ python -m src.cli build-site public
 git -C public init -b gh-pages
 git -C public add -A
 git -C public commit -m "Publish the plant directory"
-git -C public remote add origin https://github.com/yarrowyarrowyarrow/Site-and-Pattern.git
+git -C public remote add origin https://github.com/yarrowyarrowyarrow/Prairie-Crocus.git
 git -C public push -f origin gh-pages
 ```
 
 A minute or two later the site is at
-`https://yarrowyarrowyarrow.github.io/Site-and-Pattern/`.
+`https://yarrowyarrowyarrow.github.io/Prairie-Crocus/`.
 
 **Why `git -C public` and not `cd public` (V2.81).** These commands used to
 start with `cd public`, and every one after it did real damage if that `cd` did
@@ -183,8 +183,10 @@ DNS takes minutes to hours to propagate. Until it does, the domain may show a
 GitHub 404 page; that is normal and not a sign the records are wrong.
 
 The old address keeps working: GitHub redirects
-`yarrowyarrowyarrow.github.io/Site-and-Pattern/` to the custom domain, so no
-existing link breaks.
+`yarrowyarrowyarrow.github.io/Prairie-Crocus/` to the custom domain, so no
+existing link breaks. (The repository was called Site-and-Pattern until V3.90's
+time. Whether GitHub still forwards the Pages address under that old name was
+not checked; a link to the custom domain does not depend on it.)
 
 ---
 

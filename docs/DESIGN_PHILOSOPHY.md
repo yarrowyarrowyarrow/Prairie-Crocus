@@ -1,6 +1,6 @@
-# Site & Pattern — Design Philosophy & Intellectual Foundation
+# Prairie Crocus — Design Philosophy & Intellectual Foundation
 
-> **About this document.** This is the source of truth for *why* Site & Pattern is
+> **About this document.** This is the source of truth for *why* Prairie Crocus is
 > built the way it is. The body below preserves the founding philosophy document in
 > full; what's added — interleaved after each theme — is a **"Where this lives in the
 > code"** note that ties the idea to the modules that implement it, with an honest
@@ -13,25 +13,27 @@
 >
 > **Companion documents:**
 > - [`REFERENCES.md`](REFERENCES.md) — the complete bibliography (every source text).
-> - [`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md) — an in-depth, in-breadth map of
+> - [`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md) — an in-depth, in-breadth map of
 >   the features this framework makes possible, organized by principle (and the shipped
 >   record of F1–F62).
-> - [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md) — the forward roadmap (V2.32 →), including a
+> - [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md) — the forward roadmap (V2.32 →), including a
 >   **proposed thirteenth principle** on beauty as the mechanism by which a native planting
 >   survives contact with people. Proposed, not adopted — this document still carries twelve.
 >
-> **A note on the name.** The application is **Site & Pattern** (formerly PermaDesign).
-> What users see now reads "Site & Pattern"; a few internal identifiers keep the legacy
-> `PermaDesign` name on purpose — the GitHub repo, the QSettings keys, the on-disk
-> database *filenames*, and the frozen scripting/MCP API — so existing installs keep
-> their data and the update path keeps working. The on-disk data *folder* is migrated
-> from `PermaDesign` to `Site & Pattern` once, on first launch (see `src/user_paths.py`).
+> **A note on the name.** The application is **Prairie Crocus** (V3.68), after the native
+> flower on its icon; it was **Site & Pattern** from V1.69, a name drawn from this
+> document, and PermaDesign before that. What users see reads "Prairie Crocus"; internal
+> identifiers keep older names on purpose — the GitHub repo, the QSettings keys, the
+> on-disk database *filenames*, the data *folder* (still `Site & Pattern`, migrated once
+> from `PermaDesign` in V1.69, see `src/user_paths.py`), the Windows program file and the
+> frozen scripting/MCP API — so existing installs keep their data and the update path
+> keeps working (`src/branding.py` lists them).
 
 ---
 
 ## Introduction
 
-Site & Pattern is a native plant landscape design application for Alberta (hardiness zones 3b–4a) built on a simple conviction: the most effective landscape designs are the ones that work *with* ecological intelligence rather than against it. This philosophy is drawn from a synthesis of complexity science, ecological design, indigenous land stewardship, systems thinking, software architecture, and contemplative practice. The application treats landscapes not as static arrangements of individual plants but as dynamic, self-organizing communities operating across multiple timescales — from seasonal ground cover shifts to century-scale canopy succession. The design methodology encodes ecological archetypes (plant community patterns observed in natural systems) into repeatable, site-responsive planting formulas, supported by a relational data model that prioritizes connections between species (mycorrhizal associations, pollinator dependencies, competitive and complementary dynamics, successional sequences) over individual plant attributes. This document lays out the core themes and source material that inform the application's architecture, data modeling, user experience, and long-term development direction.
+Prairie Crocus is a native plant landscape design application for Alberta (hardiness zones 3b–4a) built on a simple conviction: the most effective landscape designs are the ones that work *with* ecological intelligence rather than against it. This philosophy is drawn from a synthesis of complexity science, ecological design, indigenous land stewardship, systems thinking, software architecture, and contemplative practice. The application treats landscapes not as static arrangements of individual plants but as dynamic, self-organizing communities operating across multiple timescales — from seasonal ground cover shifts to century-scale canopy succession. The design methodology encodes ecological archetypes (plant community patterns observed in natural systems) into repeatable, site-responsive planting formulas, supported by a relational data model that prioritizes connections between species (mycorrhizal associations, pollinator dependencies, competitive and complementary dynamics, successional sequences) over individual plant attributes. This document lays out the core themes and source material that inform the application's architecture, data modeling, user experience, and long-term development direction.
 
 ---
 
@@ -43,8 +45,8 @@ Complex ecological order emerges from simple rules applied locally, not from top
 
 > **Where this lives in the code:** `src/placement_score.py` scores every candidate cell
 > for a plant on continuous ecological fitness (shade, moisture, slope, edge) rather than
-> stamping a fixed layout; `src/llm_design.py` turns an ecological brief into deterministic,
-> scored placement; `src/pattern_language.py` now frames seeded communities
+> stamping a fixed layout; `src/llm_design.py` ranks the catalogue for the yard and places by
+> rule, deterministically; `src/pattern_language.py` now frames seeded communities
 > (`src/db/polycultures.py`) as Alexander patterns (problem → context → forces → solution →
 > related patterns). **State: strong** — generative scoring *plus* an explicit pattern-language
 > framing (roadmap F4, shipped); and the design now *self-heals* over time — the V2.24 gap
@@ -66,7 +68,15 @@ Fukuoka's do-nothing farming, Alexander's "quality without a name," Weaner's man
 > bed grouping), `_rhythm` (natural repetition, not mega-clumps) — joined by naturalistic
 > drift layouts in `src/layout.py` and layer/spread-aware spacing in
 > `src/planting_spacing.py` (roadmap F22/F35, shipped) so plantings read as grown rather
-> than gridded; and the **walkable reference-ecosystem library** (`src/reference_ecosystem.py`,
+> than gridded. **Since V3.88 Plan My Yard lays every plan by a planting grammar**
+> (`src/bed_composition.py`, F301): each bed knows the side it is seen from, heights rise from
+> that front by rank, tall plants are a fifth, each kind goes in drifts sized by its height
+> and run along the bed, and the fill grows those drifts instead of scattering single plants
+> (the north gradient stays only where nothing is composed). **Since V3.89
+> a drawn path, patio, deck or lawn is a place the planting is seen from** (`src/sight_lines.py`,
+> F304): no flower, grass or groundcover stands above a line rising two in three from where a
+> person stands, so a walkway or a trail runs between low plants with the tall ones behind; and the
+> **walkable reference-ecosystem library** (`src/reference_ecosystem.py`,
 > roadmap F50) that lets the user walk the natural community their ecoregion is reaching toward —
 > the "grown, not designed" endpoint made concrete as a target to design against. **State: strong.**
 
@@ -185,10 +195,10 @@ Yong's Umwelt research, Deutscher's linguistic relativity, Berger's visual cultu
 > catalogue as a reference work are all made visible. What is *not* yet visible is the thing the
 > eye judges first: the app can show you what a design **means** far better than it can show you
 > what it will **look like**. The 3D preview resolves 434 species into ~75 distinguishable looks
-> (`docs/SPRITE_AUDIT.md`), and 111 of 434 species have no photograph at all while the named
+> (`docs/archive/SPRITE_AUDIT.md`), and 111 of 434 species have no photograph at all while the named
 > photo-slot table (F70) ships empty — the directory now makes that gap *visible* rather than
 > merely true, which is the honest first step toward closing it (roadmap F63–F74 in
-> [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md)).
+> [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md)).
 
 ### 6. Conventional value metrics miss ecological value
 
@@ -248,7 +258,11 @@ Kintsugi philosophy, Cradle to Cradle design, regenerative landscaping, and myco
 > repair of soil *structure* rather than a shopping list; and the **maintenance calendar**
 > (`src/maintenance_calendar.py`, roadmap F42) carries the restoration past install day — including
 > cutting back in spring rather than fall, so the overwintering habitat the rest of the app models
-> is not tidied away every October. **State: strong.**
+> is not tidied away every October. Since V3.83 (F281) the roof's water is part of the repair:
+> each downspout's water is followed over the ground on the City's LiDAR heights
+> (`src/runoff.py`, `src/site_heights.py`), a rain garden is offered where it runs, and a rain
+> garden is planted with what takes a soaking and dry weeks (`src/rain_garden_planting.py`), not
+> kept out of. **State: strong.**
 
 ### 9. Uncertainty is a feature, not a bug
 
@@ -314,7 +328,7 @@ Ecological succession, Buddhist impermanence, Taleb's antifragility, Carse's inf
 
 ### 10. Design for relationships, not objects
 
-This is the synthesis of all preceding themes. Every other landscape application treats plants as individual items to be placed on a map. Site & Pattern treats them as nodes in a network — connected by mycorrhizal associations, pollinator dependencies, succession sequences, competitive dynamics, and complementary resource use. The 35-field species schema is a strong foundation, but the application's true value will come from modeling the edges between plants, not just the nodes themselves.
+This is the synthesis of all preceding themes. Every other landscape application treats plants as individual items to be placed on a map. Prairie Crocus treats them as nodes in a network — connected by mycorrhizal associations, pollinator dependencies, succession sequences, competitive dynamics, and complementary resource use. The 35-field species schema is a strong foundation, but the application's true value will come from modeling the edges between plants, not just the nodes themselves.
 
 > **Where this lives in the code:** the synthesis of #3 — `src/db/fauna.py`,
 > `src/db/polycultures.py`, the companion tables, and the `plant_uses` junction (the
@@ -364,7 +378,7 @@ Knowledge lives in hands, soil, wind, and direct observation — not only in abs
 
 ### 12. Indigenous knowledge is honoured through relationship, not extraction
 
-Several of this document's sources — notably Kimmerer's *Braiding Sweetgrass*, Yunkaporta's *Sand Talk*, and elements of Ohlsen's *The Regenerative Landscaper* — draw on Indigenous knowledge systems, land stewardship, and ecological worldviews developed over millennia by Indigenous peoples. This knowledge is consistently among the most sophisticated and empirically validated ecological design wisdom available, often anticipating findings Western ecology has only recently arrived at. But Indigenous knowledge is **not an open resource to be extracted, encoded, or productized** without the explicit involvement and consent of the communities it originates from — to do so would replicate the very colonial pattern of extraction these knowledge systems critique. The same ecological thinking that drives the rest of this document insists that knowledge, like an ecosystem, functions through relationship and reciprocity, not extraction. So this is a design principle, not a footnote: Site & Pattern will not incorporate Indigenous ecological knowledge, land-management practices, plant-use traditions, or design frameworks into its data model, recommendations, or interface without:
+Several of this document's sources — notably Kimmerer's *Braiding Sweetgrass*, Yunkaporta's *Sand Talk*, and elements of Ohlsen's *The Regenerative Landscaper* — draw on Indigenous knowledge systems, land stewardship, and ecological worldviews developed over millennia by Indigenous peoples. This knowledge is consistently among the most sophisticated and empirically validated ecological design wisdom available, often anticipating findings Western ecology has only recently arrived at. But Indigenous knowledge is **not an open resource to be extracted, encoded, or productized** without the explicit involvement and consent of the communities it originates from — to do so would replicate the very colonial pattern of extraction these knowledge systems critique. The same ecological thinking that drives the rest of this document insists that knowledge, like an ecosystem, functions through relationship and reciprocity, not extraction. So this is a design principle, not a footnote: Prairie Crocus will not incorporate Indigenous ecological knowledge, land-management practices, plant-use traditions, or design frameworks into its data model, recommendations, or interface without:
 
 - **Direct consultation** with Indigenous elders, knowledge keepers, and/or community leaders relevant to the specific knowledge in question and to the Treaty 6 territory (Alberta) context in which this application operates.
 - **Free, prior, and informed consent** from appropriate Indigenous community representatives, consistent with UNDRIP (the United Nations Declaration on the Rights of Indigenous Peoples) and the Truth and Reconciliation Commission's Calls to Action.
@@ -377,7 +391,7 @@ Until such consultation has taken place, references to Indigenous knowledge in t
 > constraint, not a feature: the app deliberately does **not** encode Indigenous knowledge
 > into its data model, recommendations, or UI. The gate is consent. It surfaces as a guardrail
 > wherever work could brush against it — the "Indigenous knowledge" method note in
-> [`PHILOSOPHY_ROADMAP.md`](PHILOSOPHY_ROADMAP.md), the directional framing in
+> [`PHILOSOPHY_ROADMAP.md`](archive/PHILOSOPHY_ROADMAP.md), the directional framing in
 > [`REFERENCES.md`](REFERENCES.md), and the consent-gate rule injected at session start (see
 > `CLAUDE.md` and the `.claude/` SessionStart hook). **State: directional guardrail** —
 > references stay directional until free, prior, and informed consent is obtained.
@@ -390,7 +404,7 @@ Nassauer's *cues to care*, Alexander's "quality without a name", and the plain e
 
 This is not a softening of the other twelve. It is the missing half of Tallamy's own argument, which is the app's stated *why*: his strategy depends on suburban neighbours tolerating and then copying each other's yards, and that is a social mechanism, not an ecological one. A design that scores 82/100 for habitat value and gets torn out in year two has produced nothing. The honest consequence is that "make the preview beautiful" and "show the plant as it really looks" are **core work, not polish** — which is how V2.33's 3D and photography work should be read.
 
-Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.md`](ROADMAP_NEXT.md). The missing citation it rests on — Joan Nassauer, *Messy Ecosystems, Orderly Frames* (Landscape Journal, 1995) — is now in [`REFERENCES.md`](REFERENCES.md).
+Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md). The missing citation it rests on — Joan Nassauer, *Messy Ecosystems, Orderly Frames* (Landscape Journal, 1995) — is now in [`REFERENCES.md`](REFERENCES.md).
 
 > **Where this lives in the code:** the aesthetic-composition terms in
 > [`placement_score.py`](../src/placement_score.py) (`_height_gradient`, `_cohesion`,
@@ -413,15 +427,25 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > ([`scene3d_stops.py`](../src/scene3d_stops.py), F261). **Until V3.45 that picture was plants
 > on one meadow running to the horizon**: the bed, the lawn, the path and the house's roof are
 > drawn now, and what nobody recorded (the ground outside the outline, a street whose side is only
-> assumed) is left pale or left out ([`scene_site.py`](../src/scene_site.py), F262). **Flower colour became a filter** in
+> assumed) is left pale or left out ([`scene_site.py`](../src/scene_site.py), F262). **Until
+> V3.88 a plan's heights had no relation to where it is seen from** (a rank correlation of
+> about 0, two in five plants 90 cm or taller): every plan is graded now from the side a person
+> stands on, low plants in front and tall ones a few of many
+> ([`bed_composition.py`](../src/bed_composition.py), F301), which is Nassauer's orderly frame
+> drawn by the plan itself; since V3.89 from the paths a person draws too, low enough beside a
+> walkway to be seen over ([`sight_lines.py`](../src/sight_lines.py), F304), and the design PDF
+> draws every plant by how tall it grows with where it is seen from named
+> ([`height_map.py`](../src/height_map.py), F303), so the grading can be checked on paper.
+> **Flower colour became a filter** in
 > V2.47 ([`flower_colour.py`](../src/flower_colour.py), F108) — the hex had been in the schema
 > since v31 driving the 3D florets, and none of the thirty search parameters could ask about
 > it, which meant the catalogue could answer every ecological question and not the one a
 > person asks when they are choosing a plant because they want to look at it. **State:
-> partial** — the app can now render and print the argument, but it does not yet critique a
-> design for the moves that decide whether it survives socially (roadmap F75), it cannot yet
-> put before / after / in-five-years on one page (F76), and colour is a *filter* rather than
-> an analysis: nothing yet says "your June is all yellow".
+> partial** — the app renders and prints the argument, critiques a design for the cues that
+> decide whether it survives socially ([`cues_to_care.py`](../src/cues_to_care.py), F75) and
+> puts before / after / in-five-years on one page (F76), both since V2.56, and since V3.88 lays
+> its plans out to be read; but colour is a *filter* rather than an analysis (nothing yet says
+> "your June is all yellow"), and no rule yet chooses colours to go together.
 
 ---
 

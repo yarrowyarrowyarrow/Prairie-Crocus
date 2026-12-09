@@ -215,7 +215,7 @@ def _check_colour_separation(regions, result: Result) -> None:
     import sys as _sys
 
     _sys.path.insert(0, str(REPO))
-    from src.colour_distance import worst_cvd_delta_e            # noqa: PLC0415
+    from scripts.lib.colour_distance import worst_cvd_delta_e            # noqa: PLC0415
     from src.ecoregion_palette import (HATCHED, elc_fill,        # noqa: PLC0415
                                        elc_zone_of)
 

@@ -1,48 +1,57 @@
 """
 geometry.py — Shared 2-D geometry helpers (Qt-free, no external deps).
 
-Extracted from ``src/ecoregion.py`` in V1.48 so the same ray-casting
-point-in-polygon test can back both ecoregion lookup AND the design
-generator's boundary clipping (``src/llm_design.py``). Keeping it in one
-place avoids two divergent copies of a subtle algorithm.
+**The one point-in-polygon test and the one ring area** (V3.93, C6 of the
+V3.90 plan). Until then thirteen modules carried a ray-casting test of their
+own and six a shoelace sum: each a place for two parts of the app to disagree
+about whether a point is inside a bed. Extracted from ``src/ecoregion.py`` in
+V1.48, it backs everything that asks now.
 
-All rings/polygons follow the **GeoJSON convention**: a ring is a list of
-``[lng, lat]`` pairs; a polygon is ``[exterior_ring, *hole_rings]``. The
-public functions take ``(lat, lng)`` as separate scalars (the order the
-rest of the app passes coordinates) and handle the lng/lat swap internally.
+- :func:`in_ring` works in any plane and either axis order, so long as the
+  point and the ring agree: ``(x, y)`` metres, ``(lat, lng)`` or ``(lng,
+  lat)``. A ray cast along one axis gives the same answer as one cast along
+  the other, so swapping both changes nothing.
+- :func:`point_in_ring` and :func:`point_in_polygon` take a **GeoJSON** ring
+  (``[lng, lat]`` pairs) or polygon (``[exterior, *holes]``) with the point as
+  ``(lat, lng)``, the order the rest of the app passes it.
+- :func:`signed_area` is the shoelace sum over planar points. Projecting a
+  ``[lng, lat]`` ring to metres first is the caller's (``src/projection.py``,
+  or ``yard_kinds.ring_area_m2``), because one of them must match the map's
+  own JavaScript.
 
-Pure Python, lat/lng comparison with no projection — correct for the
-point-in-polygon decision regardless of projection (a point is inside the
-same ring whether or not the plane is distorted).
+Pure Python, no projection: a point is inside the same ring whether or not
+the plane is distorted.
 """
 
 from __future__ import annotations
 
 
-def point_in_ring(lat: float, lng: float, ring: list[list[float]]) -> bool:
-    """Standard ray-casting point-in-polygon test. ``ring`` is a list of
-    [lng, lat] pairs (GeoJSON convention) describing a closed ring.
+def in_ring(a: float, b: float, ring) -> bool:
+    """Whether the point ``(a, b)`` is inside ``ring``, a sequence of ``(a,
+    b)`` pairs in the same order as the point (extra values in a pair, a
+    height, are ignored). Open or closed, either winding.
 
-    Casts a horizontal ray east from (lng, lat) and counts the number
-    of times it crosses polygon edges; odd = inside, even = outside.
-    Robust against ring vertex ordering (CW or CCW both work)."""
+    Casts a ray from the point along ``+a`` and counts the edges it crosses:
+    odd is inside. An edge is crossed only when its ends lie on either side of
+    the point's ``b``, so a flat edge is never divided by zero."""
     inside = False
     n = len(ring)
     if n < 3:
         return False
     j = n - 1
     for i in range(n):
-        xi, yi = ring[i][0], ring[i][1]
-        xj, yj = ring[j][0], ring[j][1]
-        # Edge from (xj, yj) to (xi, yi) straddles the horizontal line
-        # at y=lat, and the intersection x is east of lng.
-        intersect = ((yi > lat) != (yj > lat)) and (
-            lng < (xj - xi) * (lat - yi) / (yj - yi) + xi
-        )
-        if intersect:
+        ai, bi = ring[i][0], ring[i][1]
+        aj, bj = ring[j][0], ring[j][1]
+        if ((bi > b) != (bj > b)) and (
+                a < (aj - ai) * (b - bi) / (bj - bi) + ai):
             inside = not inside
         j = i
     return inside
+
+
+def point_in_ring(lat: float, lng: float, ring: list[list[float]]) -> bool:
+    """``(lat, lng)`` inside a GeoJSON ring of ``[lng, lat]`` pairs."""
+    return in_ring(lng, lat, ring)
 
 
 def point_in_polygon(lat: float, lng: float,
@@ -68,3 +77,11 @@ def ring_bbox(ring: list[list[float]]) -> tuple[float, float, float, float]:
     lngs = [p[0] for p in ring]
     lats = [p[1] for p in ring]
     return (min(lats), min(lngs), max(lats), max(lngs))
+
+
+def signed_area(points) -> float:
+    """The shoelace area of a planar ring of ``(x, y)`` points, open or
+    closed: positive when they run anticlockwise. ``abs()`` it for a size."""
+    pts = list(points)
+    return sum(p[0] * q[1] - q[0] * p[1]
+               for p, q in zip(pts, pts[1:] + pts[:1])) / 2.0

@@ -55,7 +55,7 @@ class LearnStudioWindow(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
 
         from src.learn_panel import LearnPanel
-        self.panel = LearnPanel(self, present=False)
+        self.panel = LearnPanel(self)
         lay.addWidget(self.panel)
         # The lessons' first landscape is the walk planted in, not "your
         # design" (V3.41).

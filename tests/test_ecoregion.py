@@ -23,11 +23,11 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from src.geometry import point_in_ring as _point_in_ring  # noqa: E402
 from src.ecoregion import (  # noqa: E402
     lookup_ecoregion,
     lookup_ecoregions,
     label_for_key,
-    _point_in_ring,
     _point_in_polygon,
     _load_features,
 )
@@ -733,7 +733,7 @@ class TestEveryRegionHasItsOwnColour(unittest.TestCase):
 # applied first. Reimplemented rather than imported because the app ships no
 # colour-science dependency and this is thirty lines.
 
-from src.colour_distance import (chroma as _chroma,  # noqa: E402
+from scripts.lib.colour_distance import (chroma as _chroma,  # noqa: E402
                                  delta_e as _delta_e,
                                  lightness as _lightness,
                                  worst_cvd_delta_e as _worst_cvd)

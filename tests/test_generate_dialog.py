@@ -19,6 +19,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests._support import qapp  # noqa: E402
 
 # Force offscreen platform BEFORE importing anything Qt-touching.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -46,8 +47,7 @@ class TestGenerateDialogFaunaPicker(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _make(self, **kw):
         from src.generate_design_dialog import GenerateDesignDialog
@@ -93,8 +93,7 @@ class TestTheDialogFitsALaptop(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _many(self, n=720):
         return [{"id": i, "common_name": f"Animal {i}", "taxon": "bee",
@@ -162,8 +161,7 @@ class TestWhatIsMissing(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def _buttons(self, dlg):
         return [(b.text(), b) for b in dlg._step_buttons]
@@ -205,7 +203,7 @@ class TestWhatIsMissing(unittest.TestCase):
         from src.generate_design_dialog import NEXT_STEP
         for kw, want in (({"has_pin": False}, ["site"]),
                          ({"has_boundary": False, "areas": {}},
-                          ["draw", "shape:Garden Bed"])):
+                          ["draw", "yard:bed"])):
             for i, target in enumerate(want):
                 dlg = _dialog(**kw)
                 dlg._step_buttons[i].click()
@@ -222,8 +220,11 @@ class TestWhatIsMissing(unittest.TestCase):
         main.site_panel.focus_address_search.assert_called_once()
         yard_overview_flow.run_action(main, "draw")
         main._enter_boundary_mode.assert_called_once()
-        yard_overview_flow.run_action(main, "shape:Garden Bed")
-        main.toolbar.shape_tool.set_type.assert_called_once_with("Garden Bed")
+        # Placement › Yard on a bed since V3.72 (it was Draw › Shape).
+        with mock.patch("src.keyboard_help.show_panel") as show:
+            yard_overview_flow.run_action(main, "yard:bed")
+        show.assert_called_once_with(main.yard_palette)
+        main.yard_palette.choose.assert_called_once_with("bed")
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
@@ -232,8 +233,7 @@ class TestTheFourQuestions(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from PyQt6.QtWidgets import QApplication
-        cls._app = QApplication.instance() or QApplication(["permadesign-tests"])
+        cls._app = qapp()
 
     def test_where_is_asked_only_with_beds(self):
         dlg = _dialog()

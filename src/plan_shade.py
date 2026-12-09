@@ -53,6 +53,8 @@ TALLER_TIMES, TALLER_M, SHORTER_SHARE = 2.0, 0.5, 0.3
 #: The part-shade limit (``succession_engine``'s): a drift's spots under it and
 #: over it are told apart, so part shade does not get only full-shade plants.
 _TIER = 0.70
+#: How many times the fit looks again at what it swapped (V3.81).
+PASSES = 3
 
 WHY = "Shaded by {what} for much of the day: a kind that takes shade"
 WHAT = {"building": "a building", "tree": "a tree already here",
@@ -139,16 +141,17 @@ def fit(project, existing_features: Optional[list], pool: list, *,
     empty when nothing needed it."""
     from src.project_store import ProjectStore
     from src.succession_engine import static_casters_from_project
-    from src.zoning import needs_standing_water
     if get_plant is None:
         from src.db.plants import get_plant
+    plan = project.as_dict()
+    # The plan's own objects cast too (V3.81, F293): a bee hotel or a brush
+    # pile is drawn casting a shadow in 3D, and the map's shade and the
+    # timeline count it from V3.81, so a plant set in its shadow is fitted.
+    own = [f for f in plan.get("features", [])
+           if (f.get("properties") or {}).get("element_type") == "structure"]
     statics = static_casters_from_project(
-        {"features": list(existing_features or [])})
-    store = ProjectStore(project.as_dict())
-    placed = [p for p in store.placed_plants if p.get("feature_id")]
-    found = misfits(placed, statics, get_plant)
-    if not found:
-        return {}
+        {"features": list(existing_features or []) + own})
+    store = ProjectStore(plan)
     rows: dict = {}
 
     def row_of(pid):
@@ -156,6 +159,34 @@ def fit(project, existing_features: Optional[list], pool: list, *,
             rows[pid] = get_plant(pid) or {}
         return rows[pid]
 
+    swapped: dict = {}
+    dropped: list = []
+    whats: set = set()
+    # Looked at again after each round of swaps (V3.81): a shorter kind put
+    # in a plant's place is overtopped by more (a bee hotel the plan seated,
+    # which casts from V3.81), so it can stand in more shade than the plant
+    # it replaced. Three rounds; what still does not fit after them is left
+    # out, as a plant nothing takes always was.
+    for round_ in range(PASSES):
+        placed = [p for p in store.placed_plants if p.get("feature_id")]
+        found = misfits(placed, statics, get_plant)
+        if not found:
+            break
+        last = round_ == PASSES - 1
+        _one_round(store, placed, found, pool, refuse, row_of, swapped,
+                   dropped, whats, last=last)
+    if not swapped and not dropped:
+        return {}
+    return {"swapped": swapped, "dropped": list(dict.fromkeys(dropped)),
+            "what": "both" if len(whats) > 1 else next(iter(whats))}
+
+
+def _one_round(store, placed, found, pool, refuse, row_of, swapped, dropped,
+               whats, *, last: bool) -> None:
+    """One round of :func:`fit`: each misfit drift traded for a kind that
+    takes its shade, or left out; on the ``last`` round everything still a
+    misfit is left out."""
+    from src.zoning import needs_standing_water
     in_plan = [row_of(pid) for pid in dict.fromkeys(
         p.get("plant_id") for p in placed)]
     candidates = [r for r in in_plan + list(pool or []) if r.get("id")
@@ -167,9 +198,6 @@ def fit(project, existing_features: Optional[list], pool: list, *,
         key = (p.get("plant_id"), p.get("placement_group_id") or "",
                _TIER if shade <= _TIER else 1.0)
         groups.setdefault(key, []).append((p, shade, what))
-    swapped: dict = {}
-    dropped: list = []
-    whats = set()
     for (pid, _group, _tier), members in groups.items():
         original = row_of(pid)
         shade = max(s for _p, s, _w in members)
@@ -180,7 +208,8 @@ def fit(project, existing_features: Optional[list], pool: list, *,
         def allowed(row, spots=spots):
             return refuse is None or not any(refuse(la, ln, row)
                                              for la, ln in spots)
-        new = choose(original, shade, candidates, allowed=allowed)
+        new = None if last else choose(original, shade, candidates,
+                                       allowed=allowed)
         name = original.get("common_name") or ""
         if new is None:
             store.remove_plants_batch(
@@ -193,8 +222,6 @@ def fit(project, existing_features: Optional[list], pool: list, *,
             store.change_species(p["feature_id"], new["id"],
                                  new.get("common_name") or "", why_here=why)
         swapped.setdefault(name, new.get("common_name") or "")
-    return {"swapped": swapped, "dropped": list(dict.fromkeys(dropped)),
-            "what": "both" if len(whats) > 1 else next(iter(whats))}
 
 
 def merged(*done: dict) -> dict:

@@ -1,0 +1,109 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">reviewing…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// The scan's review on the real map (dev page + the harness behind
+// tests/test_scan_review.py, V3.96, F307). The node tests there run
+// html/map/14-scan-review.js over a stand-in for Leaflet; this runs it over the
+// real one, in the real map.html, and presses it with mouse events sent to
+// whatever is under each point (document.elementFromPoint, the browser's own
+// hit test), as html/boundary_probe.html does. It holds what the stand-in
+// cannot: that a number is on top and its click reaches Python once, and that
+// the rings take no click from the tree or the outline under them.
+//
+// The tree and the outline are drawn as src/map_js.py's loadStructure and
+// loadShape draw a scanned one. Results go into document.title as JSON.
+
+const LAT = 53.5461, LNG = -113.4938, D = 0.0001;
+const TREE_DEF = { id: 'existing_tree', name: 'Tree (LiDAR)', icon: '🌳',
+  shape: 'circle', size_m: 6.0, color: '#33691e', fill_color: '#7cb342',
+  fill_opacity: 0.3, height_m: 11.0, category: 'Existing' };
+const HOUSE_DEF = { points: [[LAT, LNG], [LAT, LNG + D], [LAT + D, LNG + D], [LAT + D, LNG]],
+  shape_id: 'shape_b1', shape_type: 'Custom', label: '', fill_color: '#4caf50',
+  stroke_color: '#2e7d32', fill_opacity: 0.25, dash_array: '', height_m: 6.0,
+  kind: '', kind_words: '' };
+// As src/scan_review_map.spot writes them.
+const TREE = { n: 1, lat: LAT, lng: LNG + 2 * D, struct_id: 'existing_tree', radius: 3.0 };
+const HOUSE = { n: 2, lat: LAT + D / 2, lng: LNG + D / 2, shape_id: 'shape_b1',
+  ring: HOUSE_DEF.points };
+const out = {};
+let w, calls = [];
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+function px(lat, lng) {
+  const p = w.map.latLngToContainerPoint([lat, lng]);
+  const r = w.map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}
+function fire(type, p) {
+  const el = w.document.elementFromPoint(p.x, p.y);
+  el.dispatchEvent(new w.MouseEvent(type, {
+    bubbles: true, cancelable: true, view: w, clientX: p.x, clientY: p.y,
+    button: 0, buttons: type === 'mousedown' ? 1 : 0 }));
+  return el;
+}
+function click(p) { fire('mousedown', p); fire('mouseup', p); return fire('click', p); }
+function paneOf(el) { const p = el.closest('.leaflet-pane'); return p ? p.className : ''; }
+function clicksTo(name) { return calls.filter(c => c[0] === name); }
+// The review's own pane: its numbers, and its rings' outlines.
+function inPane() {
+  const pane = w.map.getPane('scanReviewPane');
+  return { numbers: pane.querySelectorAll('.leaflet-marker-icon').length,
+           rings: pane.querySelectorAll('path').length };
+}
+function treeLayer() { return w.structureMarkers[Object.keys(w.structureMarkers)[0]]; }
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: (t, name) => (...args) => { calls.push([name].concat(args)); } });
+  w.map.setView([LAT, LNG + D], 20, { animate: false });
+  w.loadStructure(TREE_DEF, TREE.lat, TREE.lng);
+  w.loadShape(HOUSE_DEF);
+  out.drawn = [!!treeLayer(), !!w.shapeLayers.shape_b1];
+
+  w.scanReviewShow([TREE, HOUSE]);
+  w.scanReviewRing(TREE, 'chosen');
+  w.scanReviewRing(HOUSE, 'hover');
+  await wait(50);
+  out.open = inPane();
+
+  // A number is on top of its find, and its click is one map click at the
+  // find's middle (the review reads it to choose the row).
+  calls = [];
+  const tag = click(px(HOUSE.lat, HOUSE.lng));
+  out.tag = { text: tag.textContent, clicks: clicksTo('onMapClick') };
+
+  // Inside the chosen ring, off the number: the tree takes its own press, not
+  // the ring (a click on a crown keeps its job of moving it).
+  calls = [];
+  const inCrown = fire('mousemove', px(TREE.lat, TREE.lng + D * 0.35));
+  out.in_crown = { pane: paneOf(inCrown) };
+  // Inside the hovered outline, off its number: the outline's own.
+  const inHouse = fire('mousemove', px(LAT + D * 0.15, LNG + D * 0.15));
+  out.in_outline = { pane: paneOf(inHouse) };
+
+  // Unticked: off the map; ticked again: back; closed: everything back.
+  w.scanReviewHide(TREE, true);
+  w.scanReviewHide(HOUSE, true);
+  out.hidden = [w.map.hasLayer(treeLayer()), w.map.hasLayer(w.shapeLayers.shape_b1)];
+  w.scanReviewHide(TREE, false);
+  out.ticked_again = [w.map.hasLayer(treeLayer()), w.map.hasLayer(w.shapeLayers.shape_b1)];
+  w.scanReviewClear();
+  out.closed = { tree: w.map.hasLayer(treeLayer()), house: w.map.hasLayer(w.shapeLayers.shape_b1),
+                 pane: inPane() };
+}
+
+function report(obj) {
+  document.title = 'MEASURED ' + JSON.stringify(obj);
+  document.getElementById('out').textContent = JSON.stringify(obj, null, 1);
+}
+
+run().then(() => report(out)).catch(e => report(Object.assign(out, { error: String(e && e.stack || e) })));
+</script>
+</body></html>

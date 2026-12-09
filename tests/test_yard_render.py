@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import render_yard                                            # noqa: E402
 from src.project_store import plant_feature                   # noqa: E402
 from src.scene_contract import build_scene, standing_plants   # noqa: E402
+from tests._support import slow                              # noqa: E402
 from tests.test_scene3d_render import fail_on_viewer_errors   # noqa: E402
 from tests.test_scene_contract import _FAKE_PLANTS            # noqa: E402
 
@@ -51,6 +52,13 @@ _PLANTS[12] = {"plant_type": "wildflower", "years_to_maturity": 2,
                "growth_curve": "steady", "mature_height_meters": 0.9,
                "mature_canopy_m": 0.6, "common_name": "Marked forb"}
 DECLINING = 12
+#: V3.73: a forb in a raised bed, and the same forb on the ground beside it.
+RAISED, BESIDE = 13, 14
+for _pid in (RAISED, BESIDE):
+    _PLANTS[_pid] = {"plant_type": "wildflower", "years_to_maturity": 2,
+                     "growth_curve": "steady", "mature_height_meters": 0.6,
+                     "mature_canopy_m": 0.4, "common_name": f"Bed forb {_pid}",
+                     "sun_requirement": "full_sun,partial_shade"}
 YEAR = 25
 
 
@@ -97,6 +105,48 @@ DRAWN = [
 ]
 
 
+def _kind(key, geometry, **options):
+    """A kind as Placement › Yard stores it (V3.72, ``yard_kinds.drawn_props``)."""
+    from src.yard_kinds import drawn_props
+    props = drawn_props(key, **options)
+    props.setdefault("width_m", options.get("width_m", 0.3))
+    return {"type": "Feature", "geometry": geometry, "properties": props}
+
+
+#: ... and what the Yard palette draws that Draw › Shape could not (V3.72).
+DRAWN += [
+    # In the sunny front bed since V3.73, with a forb in it (RAISED).
+    _kind("bed", {"type": "Polygon",
+                  "coordinates": [_ring(1.0, -17.2, 3.5, -15.8)]},
+          raised_cm=45),
+    _kind("deck", {"type": "Polygon",
+                   "coordinates": [_ring(-7.2, -8.8, -5.8, -6.0)]}),
+    _kind("wall", {"type": "LineString",
+                   "coordinates": [_ll(7.3, -9.0), _ll(7.3, 0.0)]}),
+    _kind("swale", {"type": "LineString",
+                    "coordinates": [_ll(7.0, -17.5), _ll(7.0, -11.0)]},
+          width_m=0.8),
+]
+
+#: ... and what V3.73 draws at its outline: a surface's own look, a rock
+#: garden's rocks, a rain garden's floor, and fences by kind.
+DRAWN += [
+    _kind("path", {"type": "Polygon",
+                   "coordinates": [_ring(5.6, -8.8, 6.8, -1.0)]},
+          surface="flagstone"),
+    _kind("rock_garden", {"type": "Polygon",
+                          "coordinates": [_ring(-3.0, 13.5, -1.0, 16.5)]}),
+    _kind("rain_garden", {"type": "Polygon",
+                          "coordinates": [_ring(2.5, 13.0, 6.0, 15.0)]}),
+    _kind("fence", {"type": "LineString",
+                    "coordinates": [_ll(0.0, 18.3), _ll(7.6, 18.3)]},
+          fence_kind="board"),
+    _kind("fence", {"type": "LineString",
+                    "coordinates": [_ll(7.6, 13.0), _ll(7.6, 18.3)]},
+          fence_kind="chain_link"),
+]
+
+
 def _yard() -> dict:
     """A 15 x 37 m lot, street to the south, as a scan and a plan leave it."""
     feats = [
@@ -126,6 +176,8 @@ def _yard() -> dict:
                         "canopy_radius_m": 5.5, "tree_foliage": "deciduous",
                         "label": "Tree"}},
         _plant(7, "Aspen", -3.0, -13.0),
+        _plant(RAISED, "Bed forb 13", 2.2, -16.5),     # in the raised bed
+        _plant(BESIDE, "Bed forb 14", -1.5, -17.0),    # on the ground
         _plant(6, "Saskatoon", 4.5, -15.0),
         _plant(DECLINING, "Marked forb", 5.5, -12.0),
     ]
@@ -135,10 +187,38 @@ def _yard() -> dict:
     for i in range(30):                   # a short-lived kind, in the back
         feats.append(_plant(10, "Short-lived forb", -6.0 + (i % 6) * 0.9,
                             7.0 + (i // 6) * 0.9))
+    # V3.76: mulch rings on three of them (on the lawn) and on the saskatoon
+    # (in the bed, mulched already, so not drawn).
+    for f in feats[-30:-27] + [f for f in feats
+                               if f["properties"].get("plant_id") == 6]:
+        f["properties"]["mulch_ring"] = True
+    feats += _on_the_house(feats[1])
     # The person's answer in Plan My Yard: the street is to the south.
     return {"type": "FeatureCollection",
             "properties": {"site_config": {"street_side": "south"}},
             "features": feats + DRAWN}
+
+
+#: A door, a downspout and a spigot on the house (V3.76), clicked a little
+#: off its walls: the back wall (y = 2.7), its corner, the east wall.
+WALL_CLICKS = (("door", (0.0, 3.5)), ("downspout", (5.0, 3.2)),
+               ("spigot", (6.0, -3.0)))
+
+
+def _on_the_house(house) -> list:
+    from src import wall_objects
+    from src.db.structures import get_structure
+    out = []
+    for sid, (x, y) in WALL_CLICKS:
+        sd = dict(get_structure(sid))
+        props = {"element_type": "structure", "struct_id": sid,
+                 "name": sd["name"], "size_m": sd["size_m"], "struct_def": sd}
+        lng, lat = _ll(x, y)
+        lat, lng = wall_objects.place({"features": [house]}, props, lat, lng)
+        out.append({"type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [lng, lat]},
+                    "properties": props})
+    return out
 
 
 def _scenes():
@@ -184,6 +264,7 @@ def _seasons():
     return out, meadow
 
 
+@slow("draws a whole yard in the real viewer")
 @unittest.skipIf(render_yard.find_chromium() is None,
                  "no Chromium binary (set CHROME= to run this gate)")
 class TheWholeYard(unittest.TestCase):
@@ -198,6 +279,7 @@ class TheWholeYard(unittest.TestCase):
                "declining_id": DECLINING,
                # V3.46: a herb, a shrub and a tree to read through the year.
                "herb_id": DECLINING, "shrub_id": 6, "tree_id": 7,
+               "raised_id": RAISED, "beside_id": BESIDE,
                "seasons": seasons, "meadow_october": meadow,
                "walk_points": [["side_yard", -6.6, -3.0],
                                ["in_the_house", 0.5, -3.0]]}
@@ -239,9 +321,11 @@ class TheWholeYard(unittest.TestCase):
         self.assertTrue(self.scene["views"]["house"])
         self.assertEqual([s_["kind"] for s_ in self.scene["surfaces"]],
                          ["lawn", "bed", "path", "lawn", "water", "mulch",
-                          "custom"])
+                          "custom", "bed", "deck", "flagstone", "rock",
+                          "rain_garden"])
         self.assertEqual([ln["kind"] for ln in self.scene["lines"]],
-                         ["fence", "hedge"])
+                         ["fence", "hedge", "wall", "strip", "fence", "fence",
+                          "frame"])
         self.assertEqual(self.scene["street"]["how"], "told")
         # V3.46: notes of more than one kind, and a herb that stands all year.
         kinds = [n["kind"] for n in self.scene["timeline_notes"]["notes"]]
@@ -345,13 +429,65 @@ class TheWholeYard(unittest.TestCase):
         r, g, b = walls["colour"]
         self.assertLess(max(r, g, b) - min(r, g, b), 30, "the walls are coloured")
 
+    def test_a_raised_bed_a_wall_and_a_swale(self):
+        """V3.72: what had only a model before the Yard palette drew it at its
+        outline, plainly until V3.73."""
+        lines = self.got["site"]["lines"]
+        self.assertAlmostEqual(lines["frames"]["top"], 0.45, delta=0.02)
+        self.assertAlmostEqual(lines["walls"]["top"], 1.2, delta=0.02)
+        r, g, b = lines["walls"]["colour"]
+        self.assertLess(max(r, g, b) - min(r, g, b), 30, "a wall is coloured")
+        self.assertLess(lines["strip"]["top"], 0.05, "a swale stands up")
+        beds = [s_ for s_ in self.got["site"]["surfaces"]
+                if s_["name"] == "surface:bed"]
+        self.assertEqual(len(beds), 2)
+        self.assertGreater(beds[1]["lift"], 0.44,
+                           "a raised bed's soil is at the ground")
+        self.assertLess(beds[0]["lift"], 0.05)
+        deck = self._surface("deck")["colour"]
+        self.assertGreater(deck[0], deck[2], "a deck is not wood-coloured")
+
+    def test_the_drawn_kinds_at_their_outlines(self):
+        """V3.73: each kind's own look, from what was chosen."""
+        site = self.got["site"]
+        # A plant in a raised bed stands on its soil; one beside it does not.
+        raised = self.got["july"]["raised"]
+        beside = self.got["july"]["beside"]
+        self.assertTrue(raised and beside, "the bed forbs were not drawn")
+        self.assertGreater(min(r["base"] for r in raised), 0.44)
+        self.assertLess(max(r["base"] for r in beside), 0.05)
+        # A flagstone path is not the plain path.
+        self.assertGreater(self._apart(self._surface("flagstone")["colour"],
+                                       self._surface("path")["colour"]), 10)
+        # The rocks the scene laid, all of them, and nothing else.
+        laid = [r for s_ in self.scene["surfaces"] for r in s_.get("rocks", [])]
+        self.assertGreater(len(laid), 0)
+        self.assertEqual(site["extras"]["rocks"]["count"], len(laid))
+        # The pond's shore, a strip a side of the four-sided pond, and two
+        # floors (the rain garden's, the swale's).
+        self.assertEqual(len(site["extras"]["shore"]), 4)
+        self.assertEqual(len(site["extras"]["floor"]), 2)
+        # A board fence is closed and 1.8 m, a chain link one see-through.
+        lines = site["lines"]
+        self.assertFalse(lines["fence-panels:board"]["see_through"])
+        self.assertAlmostEqual(lines["fences:board"]["top"], 1.85, delta=0.03)
+        self.assertTrue(lines["fence-panels:chain_link"]["see_through"])
+        self.assertAlmostEqual(lines["fences:chain_link"]["top"], 1.25,
+                               delta=0.03)
+
     def test_a_fence_and_a_hedge_stand_where_they_were_drawn(self):
         lines = self.got["site"]["lines"]
-        self.assertEqual(sorted(lines), ["fences", "hedges:hedge"])
+        self.assertEqual(sorted(lines), [
+            "fence-panels:board", "fence-panels:chain_link", "fences",
+            "fences:board", "fences:chain_link", "frames", "hedges:other",
+            "strip", "walls"])
         self.assertAlmostEqual(lines["fences"]["low"], 0.0, delta=0.02)
         self.assertAlmostEqual(lines["fences"]["top"], 1.28, delta=0.03)
-        self.assertAlmostEqual(lines["hedges:hedge"]["top"], 1.2, delta=0.02)
-        r, g, b = lines["hedges:hedge"]["colour"]
+        # An existing hedge nobody named (V3.75): Other, at its stated height.
+        from src.yard_kinds import HEDGE_SIZE_M
+        self.assertAlmostEqual(lines["hedges:other"]["top"],
+                               HEDGE_SIZE_M["other"][0], delta=0.02)
+        r, g, b = lines["hedges:other"]["colour"]
         self.assertGreater(g, max(r, b), "a hedge is not green")
 
     def test_snow_lies_on_the_soft_ground_and_the_roofs(self):
@@ -473,7 +609,7 @@ class TheWholeYard(unittest.TestCase):
 
     def test_a_hedge_is_twigs_when_the_leaves_are_down(self):
         def hedge(site):
-            return site["lines"]["hedges:hedge"]["colour"]
+            return site["lines"]["hedges:other"]["colour"]
         r, g, b = hedge(self.got["site"])
         self.assertGreater(g, max(r, b))
         for name in ("apr", "oct", "jan"):
@@ -723,6 +859,36 @@ class TheWholeYard(unittest.TestCase):
         self.assertTrue(2.7 < ey < 2.7 + 1.5, ey)
         self.assertGreater(ly, ey, "it looks away from the house")
         self.assertNotEqual(at, self.got["views"]["street"]["at"])
+
+    # ── a door, a downspout, a spigot, mulch rings (V3.76) ───────────────────
+
+    def test_the_wall_objects_stand_against_the_house(self):
+        ex = self.got["site"]["extras"]
+        door, pipe, tap = ex["wall:door"], ex["wall:downspout"], ex["wall:spigot"]
+        # The door on the back wall (y = 2.7), a person's height.
+        self.assertAlmostEqual(door["y"], 2.7, delta=0.6)
+        self.assertAlmostEqual(door["top"], 2.2, delta=0.1)
+        # The downspout from near the eave down to its splash block.
+        self.assertAlmostEqual(pipe["low"], 0.0, delta=0.05)
+        self.assertGreater(pipe["top"], 3.0)
+        # The spigot on the east wall (x = 5.4), low down.
+        self.assertAlmostEqual(tap["x"], 5.4, delta=0.3)
+        self.assertLess(tap["top"], 0.7)
+        self.assertGreater(tap["low"], 0.3)
+
+    def test_from_the_house_stands_at_the_door(self):
+        house = self.scene["views"]["house"]
+        self.assertTrue(house.get("at_door"))
+        door = next(s for s in self.scene["structures"]
+                    if s["struct_id"] == "door")
+        self.assertAlmostEqual(house["eye"][0], door["x"], delta=0.05)
+
+    def test_mulch_rings_on_the_lawn_and_none_in_the_bed(self):
+        rings = self.scene["mulch_rings"]
+        self.assertEqual(len(rings), 3, rings)          # the saskatoon's is not
+        mulch = self.got["site"]["extras"]["mulch"]
+        self.assertEqual(mulch["count"], 3)
+        self.assertLess(mulch["top"], 0.1)              # lying on the ground
 
     def test_from_above_holds_the_whole_yard_north_up(self):
         above = self.got["views"]["above"]

@@ -28,7 +28,7 @@ of the landscape you built arrives on your pin.
 pin, and refusing to proceed would put a wall exactly where this feature is
 trying to open a door. The landscape comes across at its own coordinates and the
 existing first-step machinery asks for an address, which is the app's normal way
-of saying "this needs a location" — see :func:`src.onboarding.first_step_line`.
+of saying "this needs a location" — see :func:`src.onboarding.first_step`.
 """
 
 from __future__ import annotations

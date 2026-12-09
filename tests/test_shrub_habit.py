@@ -111,7 +111,7 @@ class TheScene(unittest.TestCase):
     """build_scene gives a read shrub its block and leaves an estimate alone."""
 
     def _scene(self, **over):
-        from src import sprite_gallery as sg
+        from scripts.lib import sprite_gallery as sg
         row = {"common_name": "Test Dogwood", "scientific_name": "Testus cornus",
                "plant_type": "shrub", "mature_height_m": "3", "spacing_m": "2",
                "bloom_period": "June–July", "deciduous_evergreen": "deciduous",
@@ -134,7 +134,7 @@ class TheScene(unittest.TestCase):
     def test_it_still_drops_its_leaves(self):
         """A body of its own must not take a deciduous shrub out of the season."""
         import datetime
-        from src import sprite_gallery as sg
+        from scripts.lib import sprite_gallery as sg
         row = {"common_name": "Test Dogwood", "scientific_name": "Testus cornus",
                "plant_type": "shrub", "mature_height_m": "3", "spacing_m": "2",
                "deciduous_evergreen": "deciduous", "branching": "multi_stem",

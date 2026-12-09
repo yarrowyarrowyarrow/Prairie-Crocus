@@ -10,15 +10,12 @@ plain rows, and the saved-walk upgrade (src/reference_upgrade.py).
 import math
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_layout_test_")
-import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
 from src import reference_layout as RL  # noqa: E402
 from src import reference_ecosystem as RE  # noqa: E402

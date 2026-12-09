@@ -175,26 +175,6 @@ def _community_structure(members) -> str:
     return "Unsorted"
 
 
-def _community_habitat(members, ranges=None) -> list:
-    """The labels of the regions this community is filed under.
-
-    Multi-valued, like `_community_functions` and unlike sun/moisture: a
-    community can belong in several ecoregions, and collapsing that to one
-    filed it under one habitat and hid it from the others (V2.37). Both
-    consumers handle a list: `filter_library` intersects, and the panel's
-    group-by clones the tree item into each bucket.
-
-    Since V3.14 the regions are the ones *every* member has been recorded in,
-    from the occurrence ranges (`src/community_regions.py`, which says why);
-    before, any member's unsourced column tag, which named Aspen Parkland on no
-    plant at all. Strongest first, so the primary habitat still leads where a
-    caller shows only one. ``ranges`` is ``community_regions.ranges_by_plant``.
-    """
-    from src.community_regions import FALLBACK_LABELS, community_regions
-    return [_GROUP_ECOREGION.get(key) or FALLBACK_LABELS.get(key) or key
-            for key in community_regions(members, ranges or {})]
-
-
 def _community_sun(members) -> str:
     suns = []
     for m in members:
@@ -265,50 +245,6 @@ def _community_functions(members) -> list:
     return labels or ["Generalist"]
 
 
-def get_community_facets() -> dict:
-    """Return ``{community_id: {"habitat","structure","sun","moisture",
-    "function"}}`` for every top-level community, derived from its member plants
-    in one batch query. ``function`` is a *list* of labels (multi-valued); the
-    rest are single strings. Communities with no members are simply absent (the
-    caller buckets them under an "Other" group)."""
-    conn = get_connection()
-    try:
-        # GROUP_CONCAT collapses the plant_uses fan-out back to one row per
-        # member while gathering that member's use keys; eco/sun/water are
-        # constant within a member so the GROUP BY leaves them untouched.
-        rows = conn.execute(
-            "SELECT gm.id AS mid, gm.polyculture_id AS cid, gm.layer AS layer, "
-            "gm.role AS role, gm.functions AS functions, p.ecoregion AS eco, "
-            "gm.plant_id AS plant_id, "
-            "p.sun_requirement AS sun, p.water_needs AS water, "
-            "GROUP_CONCAT(u.key) AS use_keys "
-            "FROM polyculture_members gm "
-            "JOIN plants p ON gm.plant_id = p.id "
-            "JOIN polycultures g ON g.id = gm.polyculture_id "
-            "LEFT JOIN plant_uses pu ON pu.plant_id = gm.plant_id "
-            "LEFT JOIN uses u ON u.id = pu.use_id "
-            "WHERE g.parent_id IS NULL "
-            "GROUP BY gm.id"
-        ).fetchall()
-        from src.community_regions import ranges_by_plant
-        ranges = ranges_by_plant(conn)
-    finally:
-        conn.close()
-    by_cid: dict = {}
-    for r in rows:
-        by_cid.setdefault(r["cid"], []).append(dict(r))
-    return {
-        cid: {
-            "structure": _community_structure(members),
-            "habitat":   _community_habitat(members, ranges),
-            "sun":       _community_sun(members),
-            "moisture":  _community_moisture(members),
-            "function":  _community_functions(members),
-        }
-        for cid, members in by_cid.items()
-    }
-
-
 # ── Library index: batched search / filter / sort backbone (V2.13) ──────────
 # The Plant Community Library panel used to run one query per community (and
 # per variation) on every keystroke; these functions replace that with a few
@@ -354,7 +290,7 @@ def get_library_index() -> dict:
       fauna_count (distinct fauna supported by any member),
       members_brief ([(common_name, role), …] for tooltips),
       search_blob (lowercased name + description + member common & scientific
-      names), facets — the same labels get_community_facets() produces — and
+      names), facets (structure, habitat, sun, moisture, function) — and
       not_around ({place: [common names of members not native around it]},
       F220: a community is native around a place when every member is).
     """
@@ -756,26 +692,6 @@ def replace_polyculture_members(polyculture_id, members):
             "UPDATE polycultures SET modified = datetime('now') WHERE id = ?",
             (polyculture_id,),
         )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
-
-
-def remove_polyculture_member(member_id):
-    conn = get_connection()
-    try:
-        row = conn.execute(
-            "SELECT polyculture_id FROM polyculture_members WHERE id = ?", (member_id,)
-        ).fetchone()
-        conn.execute("DELETE FROM polyculture_members WHERE id = ?", (member_id,))
-        if row:
-            conn.execute(
-                "UPDATE polycultures SET modified = datetime('now') WHERE id = ?",
-                (row["polyculture_id"],),
-            )
         conn.commit()
     except Exception:
         conn.rollback()

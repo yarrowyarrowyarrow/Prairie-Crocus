@@ -23,6 +23,26 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 function called(name) { return calls.filter(c => c[0] === name); }
 function lastCount() { const c = called('onSelectionCount'); return c.length ? c[c.length - 1][1] : null; }
 function kinds() { return w.selectedItems.map(s => s.kind).sort(); }
+function px(lat, lng) {
+  const p = w.map.latLngToContainerPoint([lat, lng]);
+  const r = w.map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}
+function click(p, extra) {
+  const el = w.document.elementFromPoint(p.x, p.y);
+  ['mousedown', 'mouseup', 'click'].forEach(type => el.dispatchEvent(new w.MouseEvent(type,
+    Object.assign({ bubbles: true, cancelable: true, view: w, clientX: p.x, clientY: p.y,
+                    button: 0, buttons: type === 'mousedown' ? 1 : 0 }, extra || {}))));
+}
+function fence() {
+  w.loadHedgerow({ points: [[LAT + D * 0.8, LNG - D], [LAT + D * 0.8, LNG + D]],
+                   hedge_id: 'fence1', style: 'fence', fence_kind: 'board',
+                   color: '#795548', width_m: 0.3, spacing_m: 1, species: '' });
+}
+function fenceColour() {
+  const g = w.hedgerowLayers.fence1;
+  return g && g._lineMain ? g._lineMain.options.color : null;
+}
 
 async function design() {
   w.clearAll();
@@ -89,6 +109,43 @@ async function run() {
   w.clearAll();
   out.after_redraw = { kinds: kinds(), count: lastCount(),
                        badge: !!w.document.getElementById('_pd_sel_badge') };
+
+  // ── A fence, wall, hedge or swale is selectable (V3.78) ─────────────────
+  // Until V3.78 a line was in no selection path: no click, no box, no
+  // Select all; only its right-click Remove.
+  await design();
+  fence();
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [80, 80] });
+  await wait(300);
+  w.selectAll();
+  out.line = { all: kinds(), count: lastCount() };
+  const box = w.L.latLngBounds([LAT + D * 0.7, LNG - D * 0.2], [LAT + D * 0.9, LNG + D * 0.2]);
+  out.line.box = w._marqueeHitTest(box).map(h => h.kind).sort();
+  w.setMode('none');
+  w.clearSelection();
+  click(px(LAT + D * 0.8, LNG + D * 0.5));
+  out.line.clicked = kinds();
+  out.line.lit = fenceColour();
+  click(px(LAT + D * 0.8, LNG + D * 0.5), { shiftKey: true });
+  out.line.shift_again = kinds();
+  out.line.unlit = fenceColour();
+  // Its right-click menu, with plants on the map: the map routes it, since
+  // the plants' canvas covers the line's own handler.
+  const at = px(LAT + D * 0.8, LNG + D * 0.5);
+  const el = w.document.elementFromPoint(at.x, at.y);
+  out.line.under_point = el.tagName.toLowerCase();
+  el.dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true,
+    view: w, clientX: at.x, clientY: at.y, button: 2 }));
+  const menu = w.document.getElementById('_pd_ctx_menu');
+  out.line.menu = menu ? menu.textContent.trim() : null;
+  if (menu && menu.parentNode) menu.parentNode.removeChild(menu);
+  w.selectAll();
+  calls = [];
+  w.deleteSelected();
+  const gone = called('onSelectionDeleted');
+  out.line.deleted = gone.length ? (JSON.parse(gone[0][1]).lines || []) : [];
+  out.line.calls = gone.length;
+  out.line.off_map = !w.hedgerowLayers.fence1;
 
   // ── Nothing on the map: nothing selected, and Python is told 0 ──────────
   w.clearAll();

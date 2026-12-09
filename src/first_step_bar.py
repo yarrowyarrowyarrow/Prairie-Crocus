@@ -165,7 +165,7 @@ class FirstStepBar(QWidget):
                     "padding: 2px 4px; font-size: 12px; font-weight: bold; }")
         if done:
             return ("QPushButton { color: #7a9f7a; background: transparent; "
-                    "border: 1px solid #2e4a2e; border-radius: 10px; "
+                    "border: 1px solid #5a8a5a; border-radius: 10px; "
                     "padding: 2px 4px; font-size: 12px; }")
         return ("QPushButton { color: #b0bec5; background: transparent; "
                 "border: 1px dashed #3e5c3e; border-radius: 10px; "

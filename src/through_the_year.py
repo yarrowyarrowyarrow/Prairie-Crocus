@@ -295,7 +295,8 @@ def flowering_line(months: list) -> str:
 def year(placed_plants, *, records=None,
          connect: Optional[Callable] = None,
          get_calendar: Optional[Callable] = None,
-         get_plant: Optional[Callable] = None) -> dict:
+         get_plant: Optional[Callable] = None,
+         structures=()) -> dict:
     """The design's year: ``{"months": [{month, name, flowering, fruit,
     harvest, gap, visitors, look, jobs}], "near": bool, "gaps": [m…]}``.
 
@@ -304,7 +305,9 @@ def year(placed_plants, *, records=None,
     ``gap`` a growing-season month with nothing in flower; ``look`` one thing
     to go outside and check (``phenology``, P11); ``jobs`` the month's jobs
     from the planting calendar, and the first summer's (harvest is not a job
-    here: it is its own line)."""
+    here: it is its own line), led by the yearly job of a habitat feature in
+    ``structures`` (a bee hotel's fresh tubes, ``maintenance_calendar``'s
+    ``structure_care``, V3.79)."""
     from src import phenology
     counts = _counts(placed_plants)
     ids = sorted(counts)
@@ -314,6 +317,10 @@ def year(placed_plants, *, records=None,
                                        get_plant=get_plant)
              if ids else None)
     growing = set(feeds.GROWING_SEASON_MONTHS)
+    from src.maintenance_calendar import structure_care
+    care: dict = {}
+    for c in structure_care(structures):
+        care.setdefault(c["month"], []).append(c["task"])
     months = []
     for slot in base["months"]:
         m = slot["month"]
@@ -333,6 +340,7 @@ def year(placed_plants, *, records=None,
             # The first year's care is the printed care plan's (the owner:
             # "no one will read all that"); the month keeps its own jobs.
             jobs = jobs[:JOBS]
+        jobs = care.get(m, []) + jobs
         months.append({
             "month": m, "name": MONTHS[m - 1],
             "flowering": slot["pollinators"], "fruit": slot["birds"],

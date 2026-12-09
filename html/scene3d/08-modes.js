@@ -1,4 +1,4 @@
-// Part of the Site & Pattern 3D viewer, split out of the former
+// Part of the Prairie Crocus 3D viewer, split out of the former
 // single html/scene3d.html <script> (V2.24). Loaded as an ordered
 // CLASSIC script by the bootstrap in scene3d.html — it shares the
 // global scope with its siblings (THREE/OrbitControls/mergeGeometries
@@ -476,7 +476,9 @@ renderer.setAnimationLoop((t) => {
   // all — six frames per cycle is roughly where repeating motion starts
   // reading as motion, which at 30 fps caps out at 5 Hz, below almost
   // every bird here. See src/flight_model.VISIBLE_HZ.
-  const watching = wildlifeGroup && wildlifeGroup.visible;
+  // V3.84: and only while one is in view (animalInView, 28-adapt.js, later).
+  const watching = wildlifeGroup && wildlifeGroup.visible
+    && (typeof animalInView === 'function' ? animalInView(t) : true);
   const frameMs = (beeMode || walkMode || cinematic || watching)
     ? 1000 / 60 : _FRAME_MS;
   if (document.hidden || (t - _lastFrame) < frameMs) return;

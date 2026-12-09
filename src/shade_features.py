@@ -118,24 +118,26 @@ class ShadeFeatures(QWidget):
         self.scan.setStyleSheet(BTN_SECONDARY)
         self.scan.setToolTip(
             "Buildings from OpenStreetMap and trees from the canopy-height map, "
-            "as on Site › Features, then a list to untick what is not there.")
+            "as on the Yard tab's Already here, then a list to untick what is "
+            "not there.")
         self.scan.clicked.connect(self.scan_requested.emit)
         body.addWidget(self.scan)
-        # Drawing and marking by hand stay on Site › Features, behind View ›
-        # Advanced tools as they are there (src/advanced_tools.py).
+        # A tree or building the scan missed is added on the Yard tab's
+        # Already here, in both apps (V3.81, F278; Site › Features, an
+        # advanced tool, until then).
         self.by_hand_box = QWidget()
         bh = QHBoxLayout(self.by_hand_box)
         bh.setContentsMargins(0, 0, 0, 0)
-        by_hand = QPushButton("Draw or mark one by hand…")
+        by_hand = QPushButton("Add one the scan missed…")
         by_hand.setStyleSheet(BTN_SECONDARY)
-        by_hand.setToolTip("Opens Site › Features, where a tree or building "
-                           "the scan missed can be drawn or marked.")
+        by_hand.setToolTip("Opens the Yard tab's Already here, where a "
+                           "building, tree, hedge, fence or wall is added.")
         by_hand.clicked.connect(self.by_hand_requested.emit)
         bh.addWidget(by_hand)
         body.addWidget(self.by_hand_box)
 
-        # What Site › Features' status line says (a scan's progress, its
-        # result, why OpenStreetMap did not answer), said here too.
+        # The scan's status line (its progress, its result, why OpenStreetMap
+        # did not answer), said here too.
         self.status = QLabel("")
         self.status.setWordWrap(True)
         self.status.setStyleSheet("color: #ffcc80; font-size: 12px;")

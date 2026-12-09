@@ -1,4 +1,4 @@
-# Keeping Site & Pattern going
+# Keeping Prairie Crocus going
 
 *The runbook (V3.32, FN-13 and FN-14; [`homeowner/10-finishing.md`](homeowner/10-finishing.md) §10).
 Short on purpose: for whoever looks after the app once its owner has moved on.
@@ -44,12 +44,23 @@ purpose: the new build is the one nobody has tried.
 ## Run the tests yourself
 
 ```bash
-QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox QT_QPA_PLATFORM=offscreen \
-  python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
+python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25
 ```
 
-Read its `RESULT:` line. About 5,200 tests, half an hour. CI runs the same
-command on every push, so you rarely need to.
+Read its `RESULT:` line. About 7,000 tests, each module in its own process,
+several at a time: a few minutes. It leaves out the slow tier (the website
+builds, the 3D render checks); add `--all` to run them too, which is what CI
+runs on every push, so you rarely need to. A module that crashes is named with
+the test it was in, and the rest still report.
+
+Everything it prints is also saved in `test-results.txt`, in the repository's
+folder, with a heading that says which version it ran. That is the file to open
+or pass on when something fails; each run replaces it, and git ignores it.
+
+The tests never touch the app's own data folder or settings, and on Windows
+they find Chrome or Edge by themselves. About 20 tests still skip on a Windows
+PC for tools it does not have (`pdftotext`, Blender's `bpy`, NSIS); the
+ceiling of 25 allows for them.
 
 ## The build's versions
 
@@ -119,6 +130,10 @@ vegetable garden), and point them where that section says.
 - **Never push to `main`.** Releases come from V-branches.
 - **Never delete a tag or a release.** Each one is what installed copies read to
   find updates.
+- **Never create a new repository called `Site-and-Pattern`** under the owner's
+  account. The repository was renamed to `Prairie-Crocus`, and copies installed
+  before V3.91 still ask GitHub for the old name. GitHub forwards them only
+  while that name stays free.
 - **Never promote a release you have not installed.**
 - **Never put Indigenous knowledge into the data or the app** without the free,
   prior and informed consent of the communities it belongs to (Design principle

@@ -165,7 +165,7 @@ beginner** (P9: no false precision); the advanced plant page shows the parts.
 
 ### 4.4 The place term
 
-When the pin is inside a place with a local list (`native_here.place_at`), a
+When the pin is inside a place with a local list (`region.at`), a
 plant not on that list goes to a sixth band, **"Not native around Edmonton"**,
 at the end. An order, not a filter: the *Edmonton native* toggle stays the
 filter, and the Edmonton edition may switch it on (decision L10). Without this

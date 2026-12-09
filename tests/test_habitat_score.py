@@ -12,16 +12,13 @@ The pure-function tests (parse_month_range) need no DB at all.
 
 import os
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Redirect the DB to a temp dir BEFORE importing anything that opens it.
-_TMP_DIR = tempfile.mkdtemp(prefix="permadesign_habitat_test_")
-import src.db.plants as _plants_mod  # noqa: E402
-_plants_mod._DATA_DIR = _TMP_DIR
-_plants_mod._DB_PATH = os.path.join(_TMP_DIR, "permadesign_test.db")
+from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
 
 from src.db.plants import init_db, get_connection, get_all_plants  # noqa: E402
 from src.habitat_score import (  # noqa: E402
@@ -189,7 +186,8 @@ class TestComputeHabitatScoreSeeded(unittest.TestCase):
         ]
         r = compute_habitat_score(placed, structures)
         self.assertEqual(set(r.habitat_struct_types), {"pond", "bee_hotel"})
-        self.assertAlmostEqual(r.score_structs, 2 * 2)  # 2 pts per type
+        # Each kind by what it does (F256, V3.79): a pond 4, a bee hotel 2.
+        self.assertAlmostEqual(r.score_structs, 4 + 2)
 
     def test_structure_id_fallbacks(self):
         # Structures matched by 'type' or slugified 'name', not just 'id'.
@@ -204,7 +202,7 @@ class TestComputeHabitatScoreSeeded(unittest.TestCase):
         r = compute_habitat_score([], [{"id": "pond"}])
         self.assertIsInstance(r, HabitatScore)
         self.assertEqual(r.n_species, 0)
-        self.assertAlmostEqual(r.score_structs, 2)
+        self.assertAlmostEqual(r.score_structs, 4)
 
     def test_bloom_gap_months_within_growing_season(self):
         placed = [{"plant_id": pid} for pid in self.some_ids]

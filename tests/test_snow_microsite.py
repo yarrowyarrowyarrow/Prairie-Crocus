@@ -62,18 +62,5 @@ class TestWinterPrevailing(unittest.TestCase):
         self.assertIsNone(sm.winter_prevailing_deg({"seasons": {}, "annual": {}}))
 
 
-class TestInterpretation(unittest.TestCase):
-    def test_mentions_lee_and_windward(self):
-        text = " ".join(sm.interpretation("NW")).lower()
-        self.assertIn("lee", text)
-        self.assertIn("windward", text)
-        self.assertIn("winter wind", text)
-
-    def test_no_label_omits_wind_line(self):
-        notes = sm.interpretation()
-        self.assertTrue(notes)
-        self.assertFalse(any("winter wind" in n.lower() for n in notes))
-
-
 if __name__ == "__main__":
     unittest.main()
