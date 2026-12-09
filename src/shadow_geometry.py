@@ -170,7 +170,8 @@ def _swept_region(poly, dx, dy):
     return swept
 
 
-def cast_shadow(polygon, height_m: float, azimuth: float, altitude: float):
+def cast_shadow(polygon, height_m: float, azimuth: float, altitude: float,
+                min_alt: float = _MIN_SUN_ALT):
     """Cast a single footprint ``polygon`` (metric shapely Polygon) into its
     ground shadow for a sun at ``azimuth``/``altitude`` (degrees).
 
@@ -179,11 +180,12 @@ def cast_shadow(polygon, height_m: float, azimuth: float, altitude: float):
     Minkowski-sum silhouette (see ``_swept_region``), so concave footprints
     (L-shaped buildings, courtyards) keep their notches instead of being filled
     in by a convex hull. Returns an empty/None geometry when the sun is below
-    ``_MIN_SUN_ALT`` (no useful shadow, and ``1/tan`` blows up) or inputs are
+    ``min_alt`` (``_MIN_SUN_ALT`` unless the map's at-a-moment view asks for
+    a lower sun, V3.97; the length is clamped either way) or inputs are
     unusable."""
     if not _HAVE_SHAPELY or polygon is None or polygon.is_empty:
         return None
-    if altitude < _MIN_SUN_ALT or height_m <= 0:
+    if altitude < min_alt or altitude <= 0 or height_m <= 0:
         return None
     shadow_len = min(height_m / math.tan(math.radians(altitude)), _MAX_SHADOW_M)
     # Shadow points away from the sun. Azimuth is degrees CW from north, so the
@@ -199,7 +201,8 @@ def cast_shadow(polygon, height_m: float, azimuth: float, altitude: float):
 
 
 def cast_tree_shadow(center_xy, radius_m: float, height_m: float,
-                     azimuth: float, altitude: float):
+                     azimuth: float, altitude: float,
+                     min_alt: float = _MIN_SUN_ALT):
     """Cast a tree's shadow as a thin trunk streak plus a tapering canopy blob.
 
     ``center_xy`` is the trunk base in the metric plane (``(x, y)`` metres east /
@@ -216,7 +219,7 @@ def cast_tree_shadow(center_xy, radius_m: float, height_m: float,
     inputs are unusable."""
     if not _HAVE_SHAPELY or center_xy is None:
         return None
-    if altitude < _MIN_SUN_ALT or height_m <= 0:
+    if altitude < min_alt or altitude <= 0 or height_m <= 0:
         return None
     r = max(0.5, float(radius_m))
     full = min(height_m / math.tan(math.radians(altitude)), _MAX_SHADOW_M)
@@ -251,7 +254,8 @@ def cast_tree_shadow(center_xy, radius_m: float, height_m: float,
         return None
 
 
-def union_shadows(metric_casters: list, azimuth: float, altitude: float):
+def union_shadows(metric_casters: list, azimuth: float, altitude: float,
+                  min_alt: float = _MIN_SUN_ALT):
     """Union the shadows of every caster for one sun moment. ``metric_casters``
     is a list of ``(polygon, height_m)`` tuples (metric footprints). Returns a
     single (Multi)Polygon, or ``None`` when nothing casts."""
@@ -259,7 +263,7 @@ def union_shadows(metric_casters: list, azimuth: float, altitude: float):
         return None
     shadows = []
     for poly, height_m in metric_casters:
-        shp = cast_shadow(poly, height_m, azimuth, altitude)
+        shp = cast_shadow(poly, height_m, azimuth, altitude, min_alt)
         if shp is not None and not shp.is_empty:
             shadows.append(shp)
     if not shadows:

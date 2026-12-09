@@ -157,6 +157,7 @@ added; trust the source over this list).
 | `src/solar.py` | Solar position calculations for sun path overlay |
 | `src/shade.py` | Cast-shade estimation for the design grid (V1.48; polygon V1.53) |
 | `src/shadow_geometry.py` | Footprint-polygon shadow casting (V1.53) |
+| `src/shade_words.py` | What the status line says about the map's shade: drawn (and how low the sun is), or why nothing was (V3.97) |
 | `src/hydrology.py` | Where the water actually goes: D8 flow routing + accumulation |
 | `src/water_flow.py` | map-side glue for the water flow & accumulation overlay (V2.13) |
 | `src/precip_split.py` | separate precipitation by *when its water is available* |

@@ -51,7 +51,10 @@ import math
 from datetime import datetime, timedelta
 from typing import Optional
 
+from src.log import get_logger
 from src.projection import M_PER_DEG_LAT
+
+_log = get_logger(__name__)
 
 try:
     from src import shadow_geometry
@@ -67,6 +70,11 @@ _SAMPLE_HOURS_LOCAL = [9, 12, 15]          # mid-morning, noon, mid-afternoon
 _MIN_SUN_ALT = 5.0                          # below this the sun casts no useful
                                             # shadow (and 1/tan blows up)
 _MAX_SHADOW_M = 60.0                        # clamp absurd low-sun shadows
+#: The map's shade at one moment draws a sun this low (V3.97): opened in
+#: December it starts on 21 December at 15:00, with the sun 3.6° up in
+#: Edmonton, and drew nothing at all while the 3D drew the long shadows.
+#: Every average over the year keeps ``_MIN_SUN_ALT``.
+INSTANT_MIN_SUN_ALT = 0.5
 
 # Leaf-off phenology (V2.13). A deciduous crown is bare in Alberta from
 # roughly October through April (flush ~mid-May, drop ~late September), and a
@@ -758,6 +766,7 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
         clng = (bbox["east"] + bbox["west"]) / 2.0
 
         moments: list = []
+        floor = _MIN_SUN_ALT if when is None else INSTANT_MIN_SUN_ALT
         if when is not None:
             moments.append(when)
         else:
@@ -770,16 +779,16 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
             # sun_position expects UTC and re-derives local solar time from lng.
             dt_utc = local_dt + timedelta(hours=-clng / 15.0)
             sun = sun_position(clat, clng, dt_utc)
-            if sun.altitude < _MIN_SUN_ALT:
+            if sun.altitude < floor:
                 continue
             if metric_buildings:
                 g = shadow_geometry.union_shadows(
-                    metric_buildings, sun.azimuth, sun.altitude)
+                    metric_buildings, sun.azimuth, sun.altitude, floor)
                 if g is not None and not g.is_empty:
                     shadows.append(g)
             for xy, rad, h in metric_trees:
                 tg = shadow_geometry.cast_tree_shadow(
-                    xy, rad, h, sun.azimuth, sun.altitude)
+                    xy, rad, h, sun.azimuth, sun.altitude, floor)
                 if tg is not None and not tg.is_empty:
                     shadows.append(tg)
         if not shadows:
@@ -795,8 +804,12 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
         all_lng = [pt[1] for poly in polygons for ring in poly for pt in ring]
         out_bbox = {"south": min(all_lat), "north": max(all_lat),
                     "west": min(all_lng), "east": max(all_lng)}
-        return {"polygons": polygons, "bbox": out_bbox}
+        out = {"polygons": polygons, "bbox": out_bbox}
+        if when is not None:       # the status line says how low it is
+            out["altitude"] = round(sun.altitude, 1)
+        return out
     except Exception:  # noqa: BLE001 — overlay is best-effort
+        _log.exception("the map's shade could not be worked out")
         return None
 
 
@@ -901,6 +914,11 @@ if _HAVE_QT:
                 payload = shadow_polygons_payload(
                     self._project, self._boundary, self._site_config, self._when,
                     plants_year=self._plants_year)
+                if payload is None:          # why, for the status line (V3.97)
+                    from src import shade_words
+                    payload = {"polygons": [], "words": shade_words.nothing(
+                        self._project, self._when,
+                        plants_year=self._plants_year)}
             except Exception:  # noqa: BLE001 — never crash the worker thread
                 payload = None
             self.ready.emit(payload)

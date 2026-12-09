@@ -319,6 +319,37 @@ class TestShadowPolygonsPayload(unittest.TestCase):
         self.assertGreaterEqual(env_dlat, ins_dlat - 1e-9)
         self.assertGreaterEqual(env_dlng, ins_dlng - 1e-9)
 
+    def test_a_low_winter_sun_still_casts_at_one_moment(self):
+        """V3.97: opened in December the map's shade starts on 21 December at
+        15:00, the sun 3.6° up here; it drew nothing (the 5° floor) and said
+        nothing casts, while the 3D drew the long shadows."""
+        when = datetime(2025, 12, 21, 15, 0)
+        payload = shade.shadow_polygons_payload(
+            self._building_project(), None, {}, when=when)
+        self.assertIsNotNone(payload)
+        self.assertTrue(payload["polygons"])
+        self.assertLess(payload["altitude"], shade._MIN_SUN_ALT)
+        self.assertGreater(payload["altitude"], 0)
+        # After sunset there is still nothing.
+        self.assertIsNone(shade.shadow_polygons_payload(
+            self._building_project(), None, {},
+            when=datetime(2025, 12, 21, 16, 0)))
+
+    def test_the_year_round_envelope_keeps_its_floor(self):
+        """Only the moment drops the floor: averages over the year (Plan My
+        Yard's sun hours, the Typical envelope) keep 5°."""
+        from src import shadow_geometry as sg
+        if not sg._HAVE_SHAPELY:
+            self.skipTest("shapely not installed")
+        house = sg.Polygon([(0, 0), (8, 0), (8, 8), (0, 8)])
+        self.assertIsNone(sg.cast_shadow(house, 6.0, 180.0, 3.6))
+        self.assertIsNotNone(sg.cast_shadow(house, 6.0, 180.0, 3.6,
+                                            shade.INSTANT_MIN_SUN_ALT))
+        self.assertIsNone(sg.cast_tree_shadow((0, 0), 3.0, 10.0, 180.0, 3.6))
+        self.assertIsNone(sg.cast_shadow(house, 6.0, 180.0, -1.0, 0.0))
+        self.assertNotIn("altitude", shade.shadow_polygons_payload(
+            self._building_project(), None, {}, when=None))
+
     def test_none_without_shapely(self):
         orig = shade._HAVE_SHAPELY
         shade._HAVE_SHAPELY = False

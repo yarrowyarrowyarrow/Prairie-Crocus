@@ -28,7 +28,7 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import outline_check
+from src import outline_check, shade_words
 from src.climate import get_zone, zone_label
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
@@ -1243,9 +1243,7 @@ class MapEventRouter:
             self._main._shade_overlay_active = False
             self._main._last_shade_payload = None
             self._main._persistence.commit_shade_undo()
-            self._main.statusBar().showMessage(
-                "No shade to show — mark or import some trees/buildings, or add "
-                "trees to the design first.", 5000)
+            self._main.statusBar().showMessage(shade_words.of(payload), 6000)
             return
         self._main.map_widget.draw_shadow_polygons(
             payload["polygons"], payload.get("bbox"),
@@ -1257,7 +1255,7 @@ class MapEventRouter:
             "kind": "vector", "polygons": payload["polygons"],
             "bbox": payload.get("bbox")}
         self._main._persistence.commit_shade_undo()
-        self._main.statusBar().showMessage("Shade overlay updated.", 3000)
+        self._main.statusBar().showMessage(shade_words.of(payload), 5000)
 
     def _on_shade_ready(self, payload):
         self._main.map_widget.clear_shadow_polygons()
@@ -1266,9 +1264,7 @@ class MapEventRouter:
             self._main._shade_overlay_active = False
             self._main._last_shade_payload = None
             self._main._persistence.commit_shade_undo()
-            self._main.statusBar().showMessage(
-                "No shade to show — mark or import some trees/buildings, or add "
-                "trees to the design first.", 5000)
+            self._main.statusBar().showMessage(shade_words.of(None), 6000)
             return
         self._main.map_widget.draw_shade_overlay(
             payload["data_url"], payload["bbox"],
