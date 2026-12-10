@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.97: 63 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.97: 68 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -248,7 +248,7 @@ Each row starts by checking the claim on the real window: the review saw no code
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F308** | **The cross-tab number audit.** First lead: the Overview's first-year hours (the calendar's Year 1 band) and Design › Over time's (`year1_by_type`, without structures) seem to differ (60–125 against 62–129 h). Then water and cost figures shown twice, trailing zeros ("10.00"), and one date form on the start screen | M | Low | P9 |
+| **F308** | **The cross-tab number audit**: water and cost figures shown in more than one place, trailing zeros ("10.00"), one date form on the start screen. (The hours lead, 60–125 against 62–129 h, was two screenshots either side of two communities added, the owner says: check once with one design, expect no bug) | M | Low | P9 |
 | **F309** | **Every colour in a key, or removed**: scan, contour, shade, wind and list dots; the boundary's hue used by nothing else; checked under a colour-blind simulation | M | Low | P5 |
 | **F310** | **One month strip (12 cells, ranges not bars)**, used for rain, bloom, water supply against demand and cover over time | M | Low | P4, P5 |
 | **F311** | **Map labels that do not collide**; a scan's finds summarised in a chip, detail on hover | M | Med | P5 |
@@ -258,6 +258,11 @@ Each row starts by checking the claim on the real window: the review saw no code
 | **F315** | **The relationship web on its own canvas**, off the map. *Owner's call* | L | Med | P3, P10 |
 | **F316** | **A warning when a plant is placed by hand** on a scanned tree, a building or over the lot line (check `exclusion.py`: Plan My Yard already avoids them) | S | Low | P11 |
 
+| **F317** | **A dark title bar on Windows** to match the window (about ten lines; check first what the app looks like on Windows) | S | Low | P13 |
+| **F318** | **An icon for each yard element** that reads at 16 px (Snag and Bee log look alike), from `yard_kinds` | M | Low | P13 |
+| **F319** | **One photo credit string** everywhere a photograph is credited, built by one function | S | Low | — |
+| **F320** | **The Advanced tools and start-screen preference boxes** in Settings, or kept where V3.05's answers put them: *owner's call* | S | Low | — |
+| **F321** | **An accessibility check of what the V3.02–V3.03 rules miss**: secondary text contrast, keyboard through tree views | S | Low | — |
 ## Set aside for now
 
 *Not built, and not on the list either. The owner, V3.77: "The focus is on Edmonton and questions

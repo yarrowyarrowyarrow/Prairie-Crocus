@@ -1,6 +1,6 @@
 # The feature ID ledger
 
-**Next free ID: F317.** Take it from here, never from memory, and move this pointer in
+**Next free ID: F322.** Take it from here, never from memory, and move this pointer in
 the same commit that claims it. Feature IDs are one sequence across the whole project
 (F1 on) so "let's do F70" means one thing.
 
@@ -180,6 +180,11 @@ is derived from it.
 | **F314** | The plant page made scannable | **open**, from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
 | **F315** | The relationship web on its own canvas | **open**, from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
 | **F316** | A warning on placing a plant over a scanned tree, a building or the lot line | **open**, from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
+| **F317** | A dark title bar on Windows | **open**, polish from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
+| **F318** | An icon for each yard element | **open**, polish from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
+| **F319** | One photo credit string | **open**, polish from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
+| **F320** | Where the Advanced tools and start-screen boxes live | **open**, polish from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
+| **F321** | An accessibility check of what the V3.02–V3.03 rules miss | **open**, polish from an outside review ([plan](plans/V3.97-a-review-weighed.md)) |
 | **F181** | The design generator has no rule that seats a vine beside a tree or shrub, so under V2.89's rule a generated vine climbs only by chance | ✅ **V2.90** — each vine seated at the base of a tree or shrub the generator planted, sunny side first; with none, placed anyway and named in the design notes (the owner's option c), the check being the 3D scene's own answer |
 | **F172–F180** | The V2.87 3D model audit's batches B to E: catalogue corrections · insect body plans · bird body plans · the pond · horsetails · succulents and cacti · trees with their own shape · climbers · telling species apart. *(V2.96: 40 of the 53 shrubs share one default leaf green, `#4f7a3a`, since nothing records a shrub's leaf colour; noted under F180)* | **open** except **F176 and F179 ✅ V2.89** ([plan](plans/V2.89-climbers-and-horsetails.md)), **F175 ✅ V2.90** ([plan](plans/V2.90-vines-find-hosts-and-the-pond.md)), **F178 ✅ V2.92** ([plan](plans/V2.92-trees-with-their-own-shape.md)), **F177 ✅ V2.93** ([plan](plans/V2.93-succulents-and-cacti.md)) and **F174 ✅ V2.97** ([plan](plans/V2.97-birds-with-their-own-bodies.md)). Found by the audit that V2.88 answered with batch A ([plan](plans/V2.88-reading-what-was-recorded.md)); one row each in `BACKLOG.md` group O. F179 took the owner's decision: a vine climbs the tree or shrub beside it, and with none it lies on the ground |
 | **F171** | The "Green Milkweed" row is two species: filed *Asclepias ovalifolia*, named, coloured and described as *A. viridiflora* | **open** — found by V2.87. The row's half ✅ **V3.18** ([V3.18 plan](plans/V3.18-trust-fixes.md)): renamed Oval-leaf Milkweed with `rename_common_name.py` (three edges moved), its colour white from two published descriptions rather than green from the wrong name, its note no longer "critical" to the Monarch. Left: add the real *A. viridiflora* through the pending file, which needs VASCAN |
