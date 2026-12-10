@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.96: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.97: 63 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -240,6 +240,23 @@ and its review list could not say which row was which. Speed and accuracy shippe
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F307** | **The rest of the scan's review**: a crown's edge dragged on the map (its width is a number beside the list since V3.96), and a tree the scan missed added with a click while the review is open (the map's *Tree* tool does it now, outside the review). V3.96 shipped the numbers, rings, hover, map clicks and hiding ([plan](plans/V3.96-which-row-is-which.md)) | S | Low | P5, P11 |
+
+## X · An outside review of the screenshots (V3.97, [plan](plans/V3.97-a-review-weighed.md))
+
+*A local model's review of screenshots, weighed against the code and the owner's decisions.
+Each row starts by checking the claim on the real window: the review saw no code.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| **F308** | **The cross-tab number audit.** First lead: the Overview's first-year hours (the calendar's Year 1 band) and Design › Over time's (`year1_by_type`, without structures) seem to differ (60–125 against 62–129 h). Then water and cost figures shown twice, trailing zeros ("10.00"), and one date form on the start screen | M | Low | P9 |
+| **F309** | **Every colour in a key, or removed**: scan, contour, shade, wind and list dots; the boundary's hue used by nothing else; checked under a colour-blind simulation | M | Low | P5 |
+| **F310** | **One month strip (12 cells, ranges not bars)**, used for rain, bloom, water supply against demand and cover over time | M | Low | P4, P5 |
+| **F311** | **Map labels that do not collide**; a scan's finds summarised in a chip, detail on hover | M | Med | P5 |
+| **F312** | **Every disabled control says why**; the two wind toggles and the *Prevailing wind* dial named for what they do | S | Low | — |
+| **F313** | **A copy pass** on the strings the review quotes (find each first; the shade one may be gone since V3.97), and a "last checked" date on supplier lists | S | Low | P9 |
+| **F314** | **The plant page made scannable**: sections that fold, citations folded, the first animals then "show all" | M | Low | P13 |
+| **F315** | **The relationship web on its own canvas**, off the map. *Owner's call* | L | Med | P3, P10 |
+| **F316** | **A warning when a plant is placed by hand** on a scanned tree, a building or over the lot line (check `exclusion.py`: Plan My Yard already avoids them) | S | Low | P11 |
 
 ## Set aside for now
 
