@@ -71,7 +71,11 @@ class TheStepsNameRealControls(unittest.TestCase):
     """A guide that names a button the app no longer has sends a beginner
     looking for something that is not there."""
 
-    CONTROLS = ("Click my yard on the map", "Draw on the map", "Garden Bed",
+    # V3.98: "Garden Bed" left this list. It was Draw › Shape's word, and
+    # Shape went in V3.72; the source still held it as a legacy shape type,
+    # so the test passed while step 2 named a button that was gone. A bed is
+    # drawn from Placement › Yard › Bed, held below by the yard's own table.
+    CONTROLS = ("Click my yard on the map", "Draw on the map",
                 "Plan my yard", "Try another", "Export PDF",
                 "Where This &Data Came From", "Send &Feedback",
                 "&Start Screen",
@@ -85,6 +89,23 @@ class TheStepsNameRealControls(unittest.TestCase):
         for control in self.CONTROLS:
             with self.subTest(control=control):
                 self.assertIn(control, source)
+
+    def test_step_two_names_the_yard_tab_and_its_bed(self):
+        from src import yard_kinds                     # Qt-free
+        layout = (_ROOT / "src" / "side_panel_layout.py").read_text(
+            encoding="utf-8")                          # imports Qt: read it
+        self.assertIn('(placement_tab(main), "Placement")', layout)
+        self.assertIn('addTab(main.yard_palette, "Yard")', layout)
+        beds = [k for k in yard_kinds.KINDS if k.words == "Bed"]
+        self.assertEqual(len(beds), 1, "one kind labelled Bed in the Yard list")
+        listed = [key for _, keys in yard_kinds.PALETTE for key in keys]
+        self.assertIn(beds[0].key, listed)
+        self.assertEqual(yard_kinds.VERB_WORDS[beds[0].verb],
+                         "Draw on the map")
+        step = guide.numbered_steps(guide.guide_text())[1]
+        for words in ("**Placement**", "**Yard**", "**Bed**",
+                      "**Draw on the map**"):
+            self.assertIn(words, step)
 
     def test_the_guide_names_them(self):
         text = guide.guide_text()
