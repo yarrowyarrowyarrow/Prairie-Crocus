@@ -354,12 +354,16 @@ function buildSite(group, sc) {
   setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
   const street = sc.street || null;
   if (street) {
+    // The street runs 150 m each way, past the stage: it fades into the haze
+    // with the ground (V3.99, F313, 02-plants.js), or it stood out of it as
+    // a hard strip. Its looks are only the street's, so they are patched.
+    const road = stageGround(siteMat('road', m), sc.bounds);
+    const walk = stageGround(siteMat('sidewalk', m), sc.bounds);
     for (const r of street.roads || [])
       for (const ring of _ribbonRings(r.points || [], r.width_m || 8))
-        _surfaceMesh(group, ring, 'road', siteMat('road', m), t, 'street:road');
-    _surfaceMesh(group, street.road, 'road', siteMat('road', m), t, 'street:road');
-    _surfaceMesh(group, street.sidewalk, 'sidewalk', siteMat('sidewalk', m), t,
-                 'street:sidewalk');
+        _surfaceMesh(group, ring, 'road', road, t, 'street:road');
+    _surfaceMesh(group, street.road, 'road', road, t, 'street:road');
+    _surfaceMesh(group, street.sidewalk, 'sidewalk', walk, t, 'street:sidewalk');
   }
   for (const s of sc.surfaces || []) {
     const kind = SURFACE_LOOK[s.kind] ? s.kind : 'custom';

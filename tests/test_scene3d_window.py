@@ -351,9 +351,25 @@ class TestScene3DWindow(unittest.TestCase):
         import re
         order = [re.search(r"&& window\.(perma\w+\(.*\));$", js).group(1)
                  for js in captured if "WalkMode" in js or "ShowView" in js]
-        self.assertEqual(order, ["permaSetWalkMode(true)",
-                                 "permaSetWalkMode(false)",
-                                 'permaShowView("above")'])
+        # A person's click moves the camera rather than cutting (V3.99, F309).
+        self.assertEqual(order, ["permaSetWalkMode(true, true)",
+                                 "permaSetWalkMode(false, true)",
+                                 'permaShowView("above", true)'])
+
+    def test_space_in_the_picture_holds_the_flyover(self):
+        """V3.99 (F309): the viewer's pause reaches the window through the
+        bridge, and the storyboard waits with it."""
+        win, _captured = self._window()
+        win.refresh()
+        win._fly_btn.click()
+        self.assertTrue(win._fly_timer.isActive())
+        win.viewer.bridge.flyoverPaused(True)
+        self.assertFalse(win._fly_timer.isActive())
+        win.viewer.bridge.flyoverPaused(False)
+        self.assertTrue(win._fly_timer.isActive())
+        win._fly_btn.click()
+        win.viewer.bridge.flyoverPaused(False)     # after it is off: nothing
+        self.assertFalse(win._fly_timer.isActive())
 
     def test_from_the_house_says_what_it_needs(self):
         """No building in the outline: the button is off and says why, as a

@@ -252,13 +252,8 @@ steps).*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F308** | **The 3D window's controls in one strip.** Three Qt rows (when, how you move, the trowel) plus the Advanced rows become one header in three groups: camera (the views, Reset), time (year, season, hour), display (detail, presentation). The `#hud` summary becomes a pill that opens on a click; the walk and bee hints one pill per mode; a presentation mode hides everything but its exit; the viewer's white overlays dark and held to 12 px, 4.5:1 and 24 px. Measure the canvas's share at 1366 × 768 first, and keep the sliders at 110 px (V3.05). Later: open 3D at the plant chosen on the map | M | Med | P13 |
-| **F309** | **The camera moves, it does not cut.** Views and *Reset view* eased over about half a second with `17-anim.js`'s tweens; *Reset view* on R (check `keyboard_help` first); the tour and flyover paused, and the camera taken back, without a snap | S–M | Low | P13 |
-| **F310** | **Walk and fly that cannot get stuck or lost.** Fences, walls and hedges in `buildWalkObstacles` (today only trunks, tall shrubs and buildings); the stage's edge a soft bound for the walker and the bee; `walkSpawn`'s neighbour's spot checked for room, stepped clear if not | S–M | Low | P11, P13 |
 | **F311** | **The year slider grows, it does not jump.** Sizes eased in the viewer between one year's scene and the next while dragging, the shade and ecology recomputed on release. The season still never changes `height_m` | M | Med | P4 |
-| **F312** | **Softer markers in Fly as a bee.** The 2.6 m light beam over each nectar plant (`06-fly.js`) becomes a ring or halo at the flower, readable across a meadow without towering over it | S | Low | P13, P5 |
-| **F313** | **The ground past the lot fades.** A little grain and a soft fade to the fog past the stage, nothing invented (D3: pale outside, plain massing). Check curbs and walks for z-fighting while there | S | Low | P13 |
 | **F314** | **Labels that do not pile up.** Wildlife and food-web thread labels hidden where they collide on screen (nearest wins), one species repeated shown once with its count. `10-inspect.js` staggers them by index only today | M | Low | P5 |
-| **F315** | **Sliders that say where you are.** Season marks on *Time of year*, dawn, noon and dusk on *Time of day*, the value over the handle while dragging | S | Low | P4 |
 | **F316** | **The first second.** Check a cold start on Windows for a white flash before the dark window paints; if there is one, set the window and web views' background before they show | S | Low | P13 |
 
 ## Set aside for now
@@ -377,9 +372,9 @@ much water a garden holds), then F266 (3D-7, big trees and full beds), which F26
 that the readout and the ladder can say what it costs on the laptop it is for. If a tester is due
 first: F278 and F284 (time on the map).
 
-**16. The 3D window, alongside** (V3.98's review, group X): first **F309 + F310 + F315** as one
-small increment (the camera eased, the walker kept in, sliders marked), then **F308** (one strip
-of controls) before F266 adds anything to the window, then F311 and F314.
+**16. The 3D window, alongside** (V3.98's review, group X): F309, F310, F312, F313 and F315
+shipped in V3.99 (the camera eased, the walker kept in, halos, the ground's fade, sliders marked);
+next **F308** (one strip of controls) before F266 adds anything to the window, then F311 and F314.
 
 **Held back, on purpose:** more model polish (F268) until F266; the designer's workflow
 (F113, F93), written for professionals before the V3.17 turn to the Edmonton homeowner; everything

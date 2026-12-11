@@ -41,6 +41,7 @@ from src.map3d_widget import Map3DWidget
 from src.scene3d_workers import (PhotoWarmWorker as _PhotoWarmWorker,
                                  TerrainWorker as _TerrainWorker)
 from src.scene_contract import build_scene
+from src.scene3d_slider_marks import TimeMarks, marked
 from src.branding import APP_NAME
 
 # V2.44: these three live in src/scene3d_toolbar.py, which both 3D windows
@@ -153,6 +154,9 @@ class Scene3DWindow(QWidget):
                              (self._month, "Time of year"),
                              (self._hour, "Time of day")):
             slider.setAccessibleName(name)
+        # Marks under each, and the moment over the handle while it is
+        # dragged (V3.99, F315): when the sun is up here follows the month.
+        self._marks = TimeMarks(self._year, self._month, self._hour)
 
         # The two rows a homeowner reads (V3.44): the moment as named stops,
         # and where to look from. The sliders above stay the record of the
@@ -165,9 +169,9 @@ class Scene3DWindow(QWidget):
         self.when_bar.hour_changed.connect(self._hour.setValue)
         self.view_bar = Scene3DToolBar(self, groups=(_VIEWS,))
         self.view_bar.view_requested.connect(self._show_view)
+        # A person's click moves the camera rather than cutting (V3.99, F309).
         self.view_bar.reset_view.connect(
-            lambda: self.viewer.run_js(
-                "window.permaResetView && window.permaResetView();"))
+            lambda: self.viewer.reset_view(ease=True))
 
         # Detail / quality — lower it if the 3D view is sluggish on this machine
         # (drives window.permaSetQuality in the viewer). Shared with the gallery.
@@ -267,6 +271,9 @@ class Scene3DWindow(QWidget):
         self._fly_timer = None
         self._fly_frames: list = []
         self._fly_idx = 0
+        # Space in the picture pauses the Flyover (V3.99, F309): the viewer
+        # holds its orbit and says so, and the storyboard waits here.
+        self.viewer.bridge.flyover_paused.connect(self._on_flyover_paused)
 
         # "Identify" — the "who lives here" roster + always-on name labels over
         # the ambient wildlife, so you can read the scene without hovering (V2.13).
@@ -284,14 +291,14 @@ class Scene3DWindow(QWidget):
         # Row 1 — the "when / how it looks" scene controls.
         bar = QHBoxLayout()
         bar.addWidget(QLabel("Year:"))
-        bar.addWidget(self._year, 2)
+        bar.addWidget(marked(self._year, self._marks.year), 2)
         bar.addWidget(self._year_lbl)
         bar.addSpacing(16)
         bar.addWidget(QLabel("Time of year:"))
-        bar.addWidget(self._month, 1)
+        bar.addWidget(marked(self._month, self._marks.month), 1)
         bar.addWidget(self._month_lbl)
         bar.addWidget(QLabel("Time of day:"))
-        bar.addWidget(self._hour, 1)
+        bar.addWidget(marked(self._hour, self._marks.hour), 1)
         bar.addWidget(self._sun_lbl)
         bar.addSpacing(16)
         bar.addWidget(QLabel("Detail:"))
@@ -382,7 +389,7 @@ class Scene3DWindow(QWidget):
         for btn in (self._walk_btn, self._bee_btn, self._fly_btn):
             if btn.isChecked():
                 btn.setChecked(False)
-        self.viewer.show_view(key)
+        self.viewer.show_view(key, ease=True)
 
     def _current_plant_pick(self) -> dict | None:
         """What the Plants panel has selected, as ``{plant_id, common_name}``.
@@ -412,6 +419,7 @@ class Scene3DWindow(QWidget):
         self._year_lbl.setText("fully grown" if y == 0 else f"year {y}")
         self._month_lbl.setText(_MONTH_FULL[self._month.value() - 1])
         self._sun_lbl.setText(f"{self._hour.value()}:00")
+        self._marks.place(self._last_origin, self._month.value())
         # The named stops say what the sliders say, whoever moved them.
         self.when_bar.set_time(year=y, month=self._month.value(),
                                hour=self._hour.value(), quiet=True)
@@ -429,6 +437,7 @@ class Scene3DWindow(QWidget):
         # Keep the origin and the built scene for the "show its plants"
         # spotlight.
         self._last_origin = scene.get("origin")
+        self._marks.place(self._last_origin, self._month.value())
         self._scene = scene
         self.viewer.apply_scene(scene)
         self.view_bar.set_view_available(
@@ -665,7 +674,7 @@ class Scene3DWindow(QWidget):
             # Leaving fly mode also ends any running tour.
             if self._tour_btn.isChecked():
                 self._tour_btn.setChecked(False)
-        self.viewer.set_bee_mode(on)
+        self.viewer.set_bee_mode(on, ease=True)
 
     def _on_walk(self, on: bool):
         """Toggle the third-person walk-through. Exclusive with fly + flyover."""
@@ -673,7 +682,7 @@ class Scene3DWindow(QWidget):
             for b in (self._bee_btn, self._fly_btn):
                 if b.isChecked():
                     b.setChecked(False)
-        self.viewer.set_walk_mode(on)
+        self.viewer.set_walk_mode(on, ease=True)
         # The net is the walker's tool, so its button follows him (V2.46d).
         edit_flow.set_walking(self, on)
 
@@ -772,6 +781,16 @@ class Scene3DWindow(QWidget):
             if self._fly_timer is not None:
                 self._fly_timer.stop()
             self.viewer.set_cinematic(False)
+
+    def _on_flyover_paused(self, paused: bool):
+        """Hold or go on with the Flyover's storyboard (Space in the picture).
+        A pause after the Flyover was switched off changes nothing."""
+        if self._fly_timer is None or not self._fly_btn.isChecked():
+            return
+        if paused:
+            self._fly_timer.stop()
+        else:
+            self._fly_timer.start(2200)
 
     def _advance_flyover(self):
         """Apply the next storyboard keyframe (looping), pushing the scene once

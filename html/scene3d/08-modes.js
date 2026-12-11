@@ -46,6 +46,46 @@ function buildWalkObstacles() {
     if (ring.length >= 3 && b.kind !== 'canopy')
       walkObstacles.push({ ring: ring.map((pt) => [pt[0], -pt[1]]) });
   }
+  // A fence, a wall or a hedge stops him too (V3.99, F310): he walked through
+  // the review lot's back fence and its hedge. Each run of a line is a
+  // segment as wide as it is drawn. A swale's strip lies on the ground and a
+  // raised bed's frame is stepped over onto its soil, so neither is one.
+  for (const ln of sc.lines || []) {
+    if (!_WALK_LINES.has(ln.kind) || !((ln.height_m || 0) >= _WALK_LINE_MIN_M)) continue;
+    const r = Math.max(0.05, (ln.width_m || 0.1) / 2), pts = ln.points || [];
+    for (let i = 1; i < pts.length; i++)
+      walkObstacles.push({ seg: [pts[i - 1][0], -pts[i - 1][1], pts[i][0], -pts[i][1]], r });
+  }
+}
+const _WALK_LINES = new Set(['fence', 'wall', 'hedge']);
+const _WALK_LINE_MIN_M = 0.4;
+
+// The stage the walker and the flyer keep to (V3.99, F310): the scene's
+// bounds (floored at ±25 m) and a margin. Past its edge a spring draws them
+// back, so a held key slows to a stop a step or so past it rather than at a
+// wall; before, the walker had a hard clamp 20 m out and the flyer nothing.
+// `p` is a THREE.Vector3 in the viewer's axes, changed in place.
+const _STAGE_PAD_M = 8, _STAGE_PULL = 8;
+function keepOnStage(p, dt) {
+  if (!lastBounds) return;
+  const b = lastBounds, k = 1 - Math.exp(-_STAGE_PULL * dt);
+  const lo = [b.min_x - _STAGE_PAD_M, -b.max_y - _STAGE_PAD_M];
+  const hi = [b.max_x + _STAGE_PAD_M, -b.min_y + _STAGE_PAD_M];
+  if (p.x < lo[0]) p.x += (lo[0] - p.x) * k; else if (p.x > hi[0]) p.x -= (p.x - hi[0]) * k;
+  if (p.z < lo[1]) p.z += (lo[1] - p.z) * k; else if (p.z > hi[1]) p.z -= (p.z - hi[1]) * k;
+}
+// How high the flyer may go: the tallest thing on the stage and 25 m more.
+let _ceilingFor = null, _ceilingM = 40;
+function stageCeiling() {
+  const sc = lastSceneObj;
+  if (sc && sc !== _ceilingFor) {
+    _ceilingFor = sc;
+    let top = 0;
+    for (const p of (sc.plants || []).filter(standing)) top = Math.max(top, p.height_m || 0);
+    for (const b of sc.buildings || []) top = Math.max(top, b.height_m || 0);
+    _ceilingM = top + 25;
+  }
+  return _ceilingM;
 }
 // The nearest point on a ring's edge to (x, z), how far it is, and whether
 // (x, z) is inside the ring.
@@ -162,6 +202,19 @@ function clearOfCrowns(x, z) {
 function resolveWalkCollision(x, z) {
   for (let pass = 0; pass < 2; pass++) {
     for (const o of walkObstacles) {
+      if (o.seg) {                     // a fence, wall or hedge: off to its side
+        const [ax, az, bx, bz] = o.seg, ex = bx - ax, ez = bz - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
+        const qx = ax + ex * t, qz = az + ez * t, rr = o.r + _WALKER_R;
+        let dx = x - qx, dz = z - qz, d = Math.hypot(dx, dz);
+        if (d >= rr) continue;
+        if (d < 1e-4) {                // on the line itself: either side will do
+          const len = Math.hypot(ex, ez) || 1;
+          dx = -ez / len; dz = ex / len; d = 1;
+        }
+        x = qx + dx / d * rr; z = qz + dz / d * rr;
+        continue;
+      }
       if (o.ring) {                    // a wall: out through it, or back off it
         const q = ringNearest(o.ring, x, z);
         if (!q.inside && q.d >= _WALKER_R) continue;
@@ -204,10 +257,32 @@ function walkSpawn() {
     cx = st.eye[0]; cz = -st.eye[1];
     walkYaw = Math.atan2(st.look[0] - st.eye[0], st.look[1] - st.eye[1]);
   }
+  [cx, cz] = roomToStand(cx, cz);
   walkAvatar.position.set(cx, groundAt(cx, cz), cz);
   walkPitch = 0.22; walkFacing = walkYaw;
   walkAvatar.rotation.y = walkYaw;
   walkPrevT = 0;
+}
+
+// Where he can stand at or near (x, z) (V3.99, F310). The neighbour's spot
+// is worked out clear of trunks and buildings in Python (scene_views), but not
+// of a fence, a hedge or a shrub that has grown into it: from inside one he
+// could only be pushed out sideways by the first step. The nearest clear spot
+// on rings out to 8 m, else where the obstacles push him.
+function _blocked(x, z) {
+  const [rx, rz] = resolveWalkCollision(x, z);
+  return Math.hypot(rx - x, rz - z) > 1e-3;
+}
+function roomToStand(x, z) {
+  if (!_blocked(x, z)) return [x, z];
+  for (let r = 0.5; r <= 8; r += 0.5) {
+    const n = Math.max(8, Math.round(r * 8));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (!_blocked(px, pz)) return [px, pz];
+    }
+  }
+  return resolveWalkCollision(x, z);
 }
 
 function setWalkHintUI(on) {
@@ -241,14 +316,16 @@ function enterWalkMode() {
   setWalkHintUI(true);
 }
 
-function exitWalkMode() {
+function exitWalkMode(ease) {
   walkKeys.clear(); walkDragging = false;
   if (walkAvatar) walkAvatar.visible = false;
   // No arm, no reach, no ring (V2.46c).
   if (typeof hideReachRing === 'function') hideReachRing();
   setWalkHintUI(false);
   controls.enabled = true;
-  if (lastBounds) frameCamera(frameBox()); else controls.update();
+  // Back to the overview, as a move when a person asked (V3.99, F309).
+  const back = () => { if (lastBounds) frameCamera(frameBox()); else controls.update(); };
+  if (typeof moveCamera === 'function') moveCamera(back, ease); else back();
 }
 
 function walkStep(t) {
@@ -276,14 +353,11 @@ function walkStep(t) {
   // Don't walk through trunks or the house.
   const [rx, rz] = resolveWalkCollision(walkAvatar.position.x, walkAvatar.position.z);
   walkAvatar.position.x = rx; walkAvatar.position.z = rz;
-  // Keep bounded to a sensible stage around the design.
-  if (lastBounds) {
-    const pad = 20;
-    walkAvatar.position.x = Math.max(lastBounds.min_x - pad,
-      Math.min(lastBounds.max_x + pad, walkAvatar.position.x));
-    walkAvatar.position.z = Math.max(-(lastBounds.max_y) - pad,
-      Math.min(-(lastBounds.min_y) + pad, walkAvatar.position.z));
-  }
+  // On the stage: past its edge a spring draws him back (V3.99, F310). Then
+  // the walls again, so the spring cannot draw him into one.
+  keepOnStage(walkAvatar.position, dt);
+  const [sx, sz] = resolveWalkCollision(walkAvatar.position.x, walkAvatar.position.z);
+  walkAvatar.position.x = sx; walkAvatar.position.z = sz;
   walkAvatar.position.y = groundAt(walkAvatar.position.x, walkAvatar.position.z);
   walkAvatar.rotation.y = walkFacing;
   // Swing legs + arms while walking; settle when still.
@@ -347,11 +421,13 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   walkLastX = e.clientX; walkLastY = e.clientY;
 });
 
-window.permaSetWalkMode = function (on) {
+// `ease`: leaving moves the camera back rather than cutting (the window's
+// button passes it; a probe does not, and reads the camera at once).
+window.permaSetWalkMode = function (on, ease) {
   const want = !!on;
   if (want === walkMode) return;
   walkMode = want;
-  if (walkMode) enterWalkMode(); else exitWalkMode();
+  if (walkMode) enterWalkMode(); else exitWalkMode(!!ease);
 };
 
 // ── Cinematic flyover (V2.13) ────────────────────────────────────────────────
@@ -361,6 +437,16 @@ window.permaSetWalkMode = function (on) {
 // input is frozen; toggling off restores the free camera.
 let cinematic = false;
 let _cineBaseR = 0, _cinePrevAuto = false;
+// The Flyover gives the camera back (V3.99, F309). It used to hold the camera
+// until it was switched off, then snap to the overview. Now a hand on the
+// camera (a right drag, the wheel: 29-camera.js) holds the orbit while the
+// years go on playing, and CINE_HAND_MS after it lets go the orbit picks up
+// from where the camera is; Space pauses the whole tour, the years with it
+// (the window's timer, told through the bridge); and leaving it leaves the
+// camera where it is.
+const CINE_HAND_MS = 4000;
+let _cineHand = 0;            // 0: orbiting; Infinity: held; else resume at
+let _cinePaused = false, _cinePrevT = 0;
 function setCinematicCaption(big, sub) {
   const cap = document.getElementById('cine-cap');
   if (!cap) return;
@@ -368,24 +454,56 @@ function setCinematicCaption(big, sub) {
   cap.querySelector('.sub').textContent = sub || '';
   cap.style.display = (big || sub) ? 'block' : 'none';
 }
+// What the keys do, in the bottom letterbox bar.
+function cineHint() {
+  const bar = document.getElementById('cine-bottom');
+  if (!bar) return;
+  bar.innerHTML = !cinematic ? '' : '<span class="cine-hint">' + (_cinePaused
+    ? 'Paused · press Space to go on · drag with the right button to look around'
+    : 'Press Space to pause · drag with the right button to look around') + '</span>';
+}
+function cineHandOn() { _cineHand = Infinity; controls.autoRotate = false; }
+function cineHandOff() {
+  if (_cineHand === Infinity) _cineHand = performance.now() + CINE_HAND_MS;
+}
+function cinePaused() { return _cinePaused; }
+function setCinePaused(on) {
+  _cinePaused = !!on && cinematic;
+  _cineHand = 0;
+  controls.autoRotate = cinematic && !_cinePaused;
+  if (!_cinePaused) _cineFromHere();
+  if (typeof _bridge !== 'undefined' && _bridge && _bridge.flyoverPaused)
+    _bridge.flyoverPaused(_cinePaused);
+  cineHint();
+}
+// The orbit's size from where the camera is now, so taking it up again does
+// not pull the camera in or out.
+function _cineFromHere() {
+  const d = new THREE.Vector3().subVectors(camera.position, controls.target);
+  d.y = 0;
+  _cineBaseR = Math.max(1, d.length() / 0.92);
+}
 window.permaSetCinematic = function (on) {
   const want = !!on;
   if (want === cinematic) return;
   cinematic = want;
   document.body.classList.toggle('cinematic', cinematic);
   const tip = document.getElementById('plant-tip'); if (tip) tip.style.display = 'none';
+  _cineHand = 0; _cinePaused = false; _cinePrevT = 0;
   if (cinematic) {
-    if (lastBounds) frameCamera(frameBox());
-    _cineBaseR = camera.position.distanceTo(controls.target);
+    // Into the overview, as a move; the orbit blends in from there.
+    const frame = () => {
+      if (lastBounds) frameCamera(frameBox());
+      _cineBaseR = camera.position.distanceTo(controls.target);
+    };
+    if (typeof moveCamera === 'function') moveCamera(frame, true); else frame();
     _cinePrevAuto = controls.autoRotate;
     controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
-    controls.enableRotate = false; controls.enablePan = false;
   } else {
     controls.autoRotate = _cinePrevAuto;
-    controls.enableRotate = true; controls.enablePan = true;
     setCinematicCaption('', '');
-    if (lastBounds) frameCamera(frameBox());
   }
+  cineHint();
 };
 // The host sets the lower-third caption for the current beat ("Year 5", "October").
 // ── camera presets (V2.33, F69) ─────────────────────────────────────────────
@@ -446,16 +564,30 @@ window.permaSetCinematicCaption = function (big, sub) {
   if (cinematic) setCinematicCaption(big, sub);
 };
 // A slow breathing dolly layered on the auto-orbit — pushes in/out and rises a
-// touch, so the shot never feels like a rigid turntable.
+// touch, so the shot never feels like a rigid turntable. Since V3.99 it
+// blends toward that pose (about a second to close most of the way) instead
+// of setting it, so starting the Flyover, or taking it up again after a hand
+// or a pause, never jumps.
 function cineStep(t) {
+  const dt = _cinePrevT ? Math.min(0.1, (t - _cinePrevT) / 1000) : 0.016;
+  _cinePrevT = t;
+  if (_cinePaused) return;
+  if (_cineHand) {
+    if (t < _cineHand) return;                  // held, or letting go
+    _cineHand = 0;
+    _cineFromHere();
+    controls.autoRotate = true;
+  }
+  const k = 1 - Math.exp(-1.6 * dt);
   const breath = 1 + 0.08 * Math.sin(t * 0.00035);
   const dir = new THREE.Vector3().subVectors(camera.position, controls.target);
   dir.y = 0; const flat = dir.length() || 1;
   const wantFlat = _cineBaseR * 0.92 * breath;
-  dir.multiplyScalar(wantFlat / flat);
+  dir.multiplyScalar((flat + (wantFlat - flat) * k) / flat);
   camera.position.x = controls.target.x + dir.x;
   camera.position.z = controls.target.z + dir.z;
-  camera.position.y = controls.target.y + _cineBaseR * (0.55 + 0.08 * Math.sin(t * 0.0003 + 1.6));
+  const wantY = controls.target.y + _cineBaseR * (0.55 + 0.08 * Math.sin(t * 0.0003 + 1.6));
+  camera.position.y += (wantY - camera.position.y) * k;
 }
 
 addEventListener('resize', () => {

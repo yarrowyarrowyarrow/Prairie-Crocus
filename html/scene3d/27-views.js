@@ -46,12 +46,18 @@ function _viewFromAbove() {
 
 // 'street' | 'house' | 'above' | 'whole'. A view the scene cannot give (no
 // building in the outline) is the whole yard too, which is never wrong.
-window.permaShowView = function (name) {
-  if (!frameBox()) return;
+// `ease` (the window's buttons, V3.99, F309): move there over half a second
+// (moveCamera, 29-camera.js) instead of cutting.
+function _showView(name) {
   if (name === 'street') { window.permaSetCameraPreset('sidewalk'); return; }
   if (name === 'house' && _viewFromHouse()) return;
   if (name === 'above' && _viewFromAbove()) return;
   window.permaResetView();
+}
+window.permaShowView = function (name, ease) {
+  if (!frameBox()) return;
+  if (typeof moveCamera === 'function') moveCamera(() => _showView(name), !!ease);
+  else _showView(name);
 };
 
 // ── the moment, in the toolbar's words ──────────────────────────────────────

@@ -186,7 +186,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
 
     def _build_view(self, row):
         self._reset_btn = QPushButton("Reset view")
-        self._reset_btn.setToolTip("Re-center the camera")
+        self._reset_btn.setToolTip("Re-center the camera (or press R in the picture)")
         self._reset_btn.clicked.connect(self.reset_view.emit)
         row.addWidget(self._reset_btn)
 

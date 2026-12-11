@@ -117,4 +117,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/27-views.js',
   // V3.84 (F267): detail from the frame rate; it wraps permaSetScene (last).
   'scene3d/28-adapt.js',
+  // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
+  // Space to pause the Flyover. Its callers in earlier chunks are typeof-
+  // guarded, and only a person's click asks it for a move, long after load.
+  'scene3d/29-camera.js',
 ];

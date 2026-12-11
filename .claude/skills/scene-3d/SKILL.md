@@ -200,7 +200,10 @@ anything you add to it:
   homeowner needs it**, and a tool the switch hides must be stopped by
   `set_advanced_tools(False)`.
 - **The sliders are the record of the moment.** `self._year` / `_month` /
-  `_hour` are read in a dozen places; the lists set them and follow them
+  `_hour` are read in a dozen places, so they stay plain `QSlider`s; their
+  marks (V3.99, F315) are a strip beside each (`scene3d_slider_marks.TimeMarks`,
+  words from the Qt-free `scene3d_marks`), the day's band from the scene's own
+  night rule; the lists set them and follow them
   (`when_bar.set_time(..., quiet=True)` in `_update_labels`). A list never
   names a stop the picture is not at: off a stop it gains one entry that says
   where it is ("Seventh summer").
@@ -219,9 +222,25 @@ anything you add to it:
   in for the outline (the simple app's usual design is a pin and a bed). A
   walk through a wild community (`reference_version` in the project's
   properties) has no views.
-- **`27-views.js` is the last chunk.** A probe that needs it waits for
-  `permaShowView`. Its two callers in earlier chunks (`hudText`, the speed
-  bar) are `typeof`-guarded.
+- **`29-camera.js` is the last chunk** (V3.99; `27-views.js` was before it).
+  A probe that needs the whole viewer waits for `moveCamera` and every other
+  function it calls. Earlier chunks call into it `typeof`-guarded.
+- **The camera moves, it does not cut, only when a person asks** (V3.99,
+  F309). `moveCamera(place, ease)` runs a placement and, with `ease`, replays
+  it over 450 to 650 ms on `17-anim.js`'s tweens; a hand on the controls ends
+  it. `permaShowView`, `permaResetView`, `permaSetWalkMode` and
+  `permaSetBeeMode` take a trailing `ease`, and only the windows' buttons pass
+  it (`map3d_js`'s `ease=True`): a still, the before/after page, the contact
+  sheets and every probe place the camera and read it back at once. R is
+  Reset view and Space pauses the Flyover, on the page, never while typing.
+- **Fences, walls and hedges are the walker's walls** (V3.99, F310): a line
+  in `scene.lines` of those kinds 0.4 m or taller is a run of segments in
+  `walkObstacles`. Past the stage (bounds and 8 m) `keepOnStage` draws the
+  walker and the flyer back; the flyer also has `stageCeiling()`.
+- **The pale ground and the street fade into the fog past the stage**
+  (`stageGround`, 02-plants.js, F313): one shader patch with shared uniforms
+  and its own program key. A new ground-like material outside the yard goes
+  through it, or it will stand out as a hard edge through the haze.
 - **A scene push is cheap only because of two rules.** `build_scene(...,
   memo=self._memo)` keeps the shade simulation between pushes (a year already
   shown costs about 0.02 s, not 0.2 to 0.9 s), and `wind_scene` reads the wind

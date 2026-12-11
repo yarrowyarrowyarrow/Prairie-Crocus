@@ -120,7 +120,8 @@ class NamedGroups:
         self._walk_btn.toggled.connect(self.walk_toggled.emit)
         row.addWidget(self._walk_btn)
         self._reset_btn = QPushButton("Reset view")
-        self._reset_btn.setToolTip("Show the whole yard again")
+        self._reset_btn.setToolTip(
+            "Show the whole yard again (or press R in the picture)")
         self._reset_btn.clicked.connect(self.reset_view.emit)
         row.addWidget(self._reset_btn)
 

@@ -68,6 +68,10 @@ class Scene3DBridge(QObject):
     #: that plant on the trowel. ``choosePlant`` is the slot, for the reason
     #: ``species_inspected`` is not named ``inspected``.
     plant_chosen = pyqtSignal(int)
+    #: (paused) — Space in the Flyover (V3.99, F309): the window holds the
+    #: storyboard while the viewer holds the orbit. ``flyoverPaused`` is the
+    #: slot, for the reason ``species_inspected`` is not named ``inspected``.
+    flyover_paused = pyqtSignal(bool)
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -92,6 +96,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot(str)
     def outOfReach(self, name: str):
         self.out_of_reach.emit(name)
+
+    @pyqtSlot(bool)
+    def flyoverPaused(self, paused: bool):
+        self.flyover_paused.emit(bool(paused))
 
 
 def _repo_path(*parts) -> str:
@@ -226,9 +234,14 @@ class Map3DWidget(QWebEngineView):
         'sidewalk')."""
         self.run_js(map3d_js.set_camera_preset(name))
 
-    def show_view(self, name: str):
-        """Look from a named viewpoint: 'street' | 'house' | 'above' (V3.44)."""
-        self.run_js(map3d_js.show_view(name))
+    def show_view(self, name: str, ease: bool = False):
+        """Look from a named viewpoint: 'street' | 'house' | 'above' (V3.44);
+        ``ease`` moves there rather than cutting (V3.99, a person's click)."""
+        self.run_js(map3d_js.show_view(name, ease))
+
+    def reset_view(self, ease: bool = False):
+        """Reset view: the whole yard, or the walker or flyer at their start."""
+        self.run_js(map3d_js.reset_view(ease))
 
     def models_ready(self, callback):
         """Ask whether the baked GLB archetypes have loaded (``bool`` to
@@ -243,11 +256,11 @@ class Map3DWidget(QWebEngineView):
         """Set the viewer's geometry detail (0 Stylised · 1 Balanced · 2 Lifelike)."""
         self.run_js(map3d_js.set_quality(level))
 
-    def set_bee_mode(self, on: bool):
+    def set_bee_mode(self, on: bool, ease: bool = False):
         """Enter/leave the "fly as a bee" first-person mode (F37 increment 2).
         Entering takes the keyboard (V3.78, F282): the button pressed to start
         kept it, so WASD went to the toolbar until the view was clicked."""
-        self.run_js(map3d_js.set_bee_mode(on))
+        self.run_js(map3d_js.set_bee_mode(on, ease))
         if on:
             self.setFocus(Qt.FocusReason.OtherFocusReason)
 
@@ -271,10 +284,11 @@ class Map3DWidget(QWebEngineView):
         support summary (V2.12/V2.13)."""
         self.run_js(map3d_js.set_wildlife(creatures, summary))
 
-    def set_walk_mode(self, on: bool):
+    def set_walk_mode(self, on: bool, ease: bool = False):
         """Enter/leave third-person "walk the garden" mode (V2.12); entering
-        takes the keyboard, as the fly view does (V3.78)."""
-        self.run_js(map3d_js.set_walk_mode(on))
+        takes the keyboard, as the fly view does (V3.78); ``ease`` moves the
+        camera back to the overview on leaving rather than cutting (V3.99)."""
+        self.run_js(map3d_js.set_walk_mode(on, ease))
         if on:
             self.setFocus(Qt.FocusReason.OtherFocusReason)
 

@@ -173,10 +173,63 @@ function buildGround(group, sc) {
   // Pale where nothing is recorded (a yard, the owner's D3: 02c-site.js);
   // meadow for a walk and for any scene that does not say.
   const pale = typeof sitePaleGround === 'function' ? sitePaleGround(sc) : null;
-  const mesh = new THREE.Mesh(geo, pale || groundMatFor(sc.month));
+  const mesh = new THREE.Mesh(geo, stageGround(pale || groundMatFor(sc.month), b));
   mesh.name = 'ground';
   mesh.receiveShadow = true;
   group.add(mesh);
+}
+
+// The ground past the stage fades into the haze (V3.99, F313). The pale
+// ground was one 9 m tile repeated to the fog at 1.5 km, and the fog is
+// opaque only there, so from every view a person uses the yard sat on a flat
+// table that went on for ever. Nothing is added past the lot (the owner's D3:
+// pale outside, plain massing): only a little grain at two sizes, so the tile
+// does not repeat as a pattern, and a fade into the fog's own colour from the
+// stage's edge to STAGE_FADE_TO stages out, so it follows the sun and the
+// night as the horizon does. The ground's materials are only the ground's
+// (02c-site.js copies their textures, never the materials), so they are
+// patched in place, once, and share one set of uniforms set per scene.
+const STAGE_FADE_TO = 4;
+const _STAGE_U = {
+  uStageC: { value: new THREE.Vector2() },
+  uStageR: { value: new THREE.Vector2(1e6, 2e6) },
+};
+const _STAGE_GLSL = [
+  'uniform vec2 uStageC;', 'uniform vec2 uStageR;', 'varying vec3 vStageW;',
+  'float sgHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+  'float sgNoise(vec2 p) {',
+  '  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);',
+  '  return mix(mix(sgHash(i), sgHash(i + vec2(1.0, 0.0)), u.x),',
+  '             mix(sgHash(i + vec2(0.0, 1.0)), sgHash(i + vec2(1.0, 1.0)), u.x), u.y);',
+  '}'].join('\n');
+function stageGround(mat, bounds) {
+  const w = bounds.max_x - bounds.min_x, d = bounds.max_y - bounds.min_y;
+  const r = Math.hypot(w, d) / 2;
+  _STAGE_U.uStageC.value.set((bounds.min_x + bounds.max_x) / 2, -(bounds.min_y + bounds.max_y) / 2);
+  _STAGE_U.uStageR.value.set(r, r * STAGE_FADE_TO);
+  if (mat.userData.stageGround) return mat;
+  mat.userData.stageGround = true;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, _STAGE_U);
+    shader.vertexShader = 'varying vec3 vStageW;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvStageW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = _STAGE_GLSL + '\n' + shader.fragmentShader
+      .replace('#include <map_fragment>', [
+        '#include <map_fragment>',
+        // About ±4 %: a 23 m mottle and a 5 m one, in the ground's own metres.
+        'diffuseColor.rgb *= 1.0 + (sgNoise(vStageW.xz * 0.043) - 0.5) * 0.08',
+        '                        + (sgNoise(vStageW.xz * 0.21) - 0.5) * 0.05;'].join('\n'))
+      .replace('#include <fog_fragment>', [
+        '#ifdef USE_FOG',
+        'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor,',
+        '  smoothstep(uStageR.x, uStageR.y, distance(vStageW.xz, uStageC)));',
+        '#endif',
+        '#include <fog_fragment>'].join('\n'));
+  };
+  mat.customProgramCacheKey = () => 'stage-ground';
+  mat.needsUpdate = true;
+  return mat;
 }
 
 // The ground stays a PAINTED plane (makeMeadowTexture / makeSnowTexture).

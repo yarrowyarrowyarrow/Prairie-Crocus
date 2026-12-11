@@ -143,10 +143,11 @@ class ReferenceEcosystemWindow(QWidget):
         self.toolbar.detail_changed.connect(self.viewer.set_quality)
         from src.graphics_flow import follow_detail      # V3.84, F267
         follow_detail(self.viewer, getattr(self.toolbar, "_detail", None))
+        # A person's click moves the camera rather than cutting (V3.99, F309).
         self.toolbar.reset_view.connect(
-            lambda: self.viewer.run_js(
-                "window.permaResetView && window.permaResetView();"))
-        self.toolbar.walk_toggled.connect(self.viewer.set_walk_mode)
+            lambda: self.viewer.reset_view(ease=True))
+        self.toolbar.walk_toggled.connect(
+            lambda on: self.viewer.set_walk_mode(on, ease=True))
         # The net is the walker's tool, so its button follows him (V2.46d).
         self.toolbar.walk_toggled.connect(self._set_net_visible)
         self.toolbar.identify_toggled.connect(self.viewer.set_wildlife_labels)

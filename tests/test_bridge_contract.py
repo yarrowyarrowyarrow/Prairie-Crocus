@@ -223,5 +223,23 @@ class TestScene3DHooks(unittest.TestCase):
                 f"{page} no longer calls {hook} — it is dead code now")
 
 
+class TestScene3DBridgeCalls(unittest.TestCase):
+    """The other way: every ``_bridge.x(...)`` the viewer makes is a slot on
+    ``Scene3DBridge`` (V3.99 added ``flyoverPaused``). A renamed slot fails
+    silently in the page, as a ``bridge.`` call on the map would."""
+
+    def test_every_viewer_call_is_a_slot(self):
+        try:
+            from src.map3d_widget import Scene3DBridge
+        except Exception as exc:                          # noqa: BLE001
+            self.skipTest(f"PyQt6 not importable: {exc}")
+        called = set(re.findall(r"\b_bridge\.(\w+)\s*\(", _scene_viewer_source()))
+        self.assertIn("flyoverPaused", called)
+        missing = sorted(c for c in called
+                         if not callable(getattr(Scene3DBridge, c, None)))
+        self.assertFalse(missing, "the 3D viewer calls bridge slots that do "
+                                  f"not exist on Scene3DBridge: {missing}")
+
+
 if __name__ == "__main__":
     unittest.main()

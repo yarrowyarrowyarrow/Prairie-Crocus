@@ -62,15 +62,31 @@ def set_camera_preset(name: str) -> str:
             f"{json.dumps(str(name))});")
 
 
-def show_view(name: str) -> str:
+def _eased(ease: bool) -> str:
+    """The trailing argument that asks the viewer to move the camera there
+    over half a second instead of cutting (V3.99, F309,
+    ``html/scene3d/29-camera.js``). Only a person's click asks: a still, a
+    page of stills or a probe places the camera and reads it at once."""
+    return ", true" if ease else ""
+
+
+def show_view(name: str, ease: bool = False) -> str:
     """JS placing the camera at one of the window's named viewpoints (V3.44,
     ``html/scene3d/27-views.js``): ``'street'`` | ``'house'`` | ``'above'``
     (``src.scene3d_stops.VIEWS``) or ``'whole'``. Where each stands is in the
     scene (``views``, ``focus``); a view the scene cannot give shows the whole
-    yard.
+    yard. ``ease``: move there rather than cut (V3.99).
     Guarded with ``&&``."""
     return ("window.permaShowView && window.permaShowView("
-            f"{json.dumps(str(name))});")
+            f"{json.dumps(str(name))}{_eased(ease)});")
+
+
+def reset_view(ease: bool = False) -> str:
+    """JS for Reset view: the whole yard, or the walker or the flyer back at
+    their start (``html/scene3d/06-fly.js``). Driven raw by the sprite gallery
+    as well. ``ease``: move there rather than cut (V3.99)."""
+    return ("window.permaResetView && window.permaResetView("
+            f"{'true' if ease else ''});")
 
 
 def snapshot(px: int = 320, *, height: int = 0, pixel_ratio: int = 0,
@@ -116,13 +132,14 @@ def set_plants(records: list) -> str:
             f"{json.dumps(records or [])});")
 
 
-def set_bee_mode(on: bool) -> str:
+def set_bee_mode(on: bool, ease: bool = False) -> str:
     """JS to enter/leave the "fly as a bee" first-person mode in the built-in
     viewer (F37 increment 2). When on, OrbitControls is disabled and a low fly
-    camera + bee-vision overlay take over; when off, the orbit view is restored.
+    camera + bee-vision overlay take over; when off, the orbit view is restored
+    (``ease``: as a move, V3.99).
     Guarded with ``&&`` so it's a no-op until the viewer registers the hook."""
     return ("window.permaSetBeeMode && window.permaSetBeeMode("
-            f"{json.dumps(bool(on))});")
+            f"{json.dumps(bool(on))}{_eased(ease)});")
 
 
 def set_bee_targets(plant_ids: list, bee_label: str = "",
@@ -209,13 +226,14 @@ def set_cinematic_caption(big: str, sub: str = "") -> str:
             f"{json.dumps(str(big or ''))}, {json.dumps(str(sub or ''))});")
 
 
-def set_walk_mode(on: bool) -> str:
+def set_walk_mode(on: bool, ease: bool = False) -> str:
     """JS to enter/leave the third-person "walk the garden" mode (V2.12): a
     walking human avatar with a follow camera, strolling among the ambient
-    wildlife. Guarded with ``&&`` so it's a no-op until the viewer registers
+    wildlife; leaving returns to the overview (``ease``: as a move, V3.99).
+    Guarded with ``&&`` so it's a no-op until the viewer registers
     ``window.permaSetWalkMode``."""
     return ("window.permaSetWalkMode && window.permaSetWalkMode("
-            f"{json.dumps(bool(on))});")
+            f"{json.dumps(bool(on))}{_eased(ease)});")
 
 
 def set_bee_tour(on: bool) -> str:

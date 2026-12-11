@@ -204,6 +204,8 @@ added; trust the source over this list).
 | `src/scene_contract.py` | the versioned Scene JSON contract (V1.62) |
 | `src/scene3d.py` | shared placement/timeline state for the 2D map and a future |
 | `src/scene3d_window.py` | the "3D Preview" window (V1.62) |
+| `src/scene3d_marks.py` | what the 3D window's Year, Time of year and Time of day sliders say under them and over the handle; the day's band by the scene's night rule (V3.99, F315; Qt-free) |
+| `src/scene3d_slider_marks.py` | paints those marks under each slider and the readout while dragging (V3.99, F315) |
 | `src/map3d_widget.py` | Map3DWidget, the embedded 3D viewport |
 | `src/map3d_js.py` | Python→JS builders for the embedded map3d 3D view (V1.56) |
 | `src/scene_wildlife.py` | populate a 3D scene with the animals the design's plants |

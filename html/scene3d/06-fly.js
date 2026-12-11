@@ -18,7 +18,7 @@ let beeTargetIds = new Set();            // String(plant_id) of the adult nectar
 let beeHostIds = new Set();              // String(plant_id) of larval host plants (leps)
 let beeLabel = '';                       // display name of the chosen creature (HUD)
 let beaconGroup = null;
-let beeBeacons = [];                     // [{key,name,pos,core,glow,beam,phase,visited}]
+let beeBeacons = [];                     // [{key,name,pos,core,glow,halo,phase,visited}]
 let beeHosts = [];                       // [{marker,glow,phase}] caterpillar-host markers
 let beeVisited = new Set();              // beacon keys collected this run
 let beeBursts = [];                      // live sparkle bursts [{pts,vel,t0}]
@@ -36,6 +36,8 @@ const beeKeys = new Set();
 let beeYaw = 0, beePitch = -0.05;        // radians; yaw 0 → looking north (−z)
 let beeDragging = false, beeLastX = 0, beeLastY = 0;
 let beePrevT = 0;
+let beeHandAt = 0;                       // a move key or a drag, last (V3.99)
+const TOUR_HOLD_MS = 4000;               // the tour waits this long after it
 const BEE_SPEED = 4.0;                    // flyer cruise (m/s) — an unhurried bee (was 7)
 let beeNameSprite = null, beeNameText = '';   // floating flower-name label on approach
 const _MONTHS3 = ['', 'January', 'February', 'March', 'April', 'May', 'June',
@@ -397,6 +399,21 @@ function makeGlowTexture() {
   return t;
 }
 
+// A thin soft ring, the halo round a flower in bloom (V3.99, F312).
+let HALO_TEX = null;
+function makeHaloTexture() {
+  const s = 128, cv = document.createElement('canvas');
+  cv.width = cv.height = s;
+  const g = cv.getContext('2d');
+  g.strokeStyle = 'rgba(255,255,255,1)';
+  g.shadowColor = 'rgba(255,255,255,0.9)'; g.shadowBlur = 10;
+  g.lineWidth = 5;
+  g.beginPath(); g.arc(s / 2, s / 2, s * 0.36, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function disposeBeacons() {
   if (beaconGroup) {
     scene.remove(beaconGroup);
@@ -411,9 +428,11 @@ function disposeBeacons() {
   beeHosts = [];
 }
 
-// Nectar beacons (V2.12): a small warm core + an additive glow sprite + a faint
-// light beam rising over each nectar plant — readable across a meadow without
-// looking like a second sun. BLOOM-GATED: a plant only beacons in the months it
+// Nectar beacons (V2.12): a small warm core, a soft glow, and since V3.99 a
+// halo, a thin ring facing the flyer, in place of the 2.6 m light beam that
+// stood over each one (F312: over a planted bed the beams were a fence of
+// white posts taller than the shrubs, and the glows washed the bed white). A
+// ring reads as a target across the lot and stays the flower's size. BLOOM-GATED: a plant only beacons in the months it
 // actually flowers (the V2.12 fix — nectar used to be collectable year-round).
 // Butterflies/moths also get low green "caterpillar nursery" markers over their
 // larval host plants (present-gated, never collectable).
@@ -422,9 +441,9 @@ function rebuildBeacons() {
   if (!beeMode || !lastSceneObj) { updateBeeHud(); return; }
   if (beeTargetIds.size === 0 && beeHostIds.size === 0) { updateBeeHud(); return; }
   if (!GLOW_TEX) GLOW_TEX = makeGlowTexture();
+  if (!HALO_TEX) HALO_TEX = makeHaloTexture();
   beaconGroup = new THREE.Group();
-  const coreGeo = new THREE.SphereGeometry(0.12, 10, 8);
-  const beamGeo = new THREE.CylinderGeometry(0.03, 0.10, 2.6, 6, 1, true);
+  const coreGeo = new THREE.SphereGeometry(0.08, 10, 8);
   const hostGeo = new THREE.IcosahedronGeometry(0.16, 0);
   for (const p of (lastSceneObj.plants || [])) {
     if ((p.opacity ?? 1) < 0.25) continue;     // not yet present this year
@@ -439,16 +458,16 @@ function rebuildBeacons() {
         color: 0xffd75e, transparent: true, opacity: 0.95 }));
       core.position.copy(pos);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: GLOW_TEX, color: 0xffc94d, transparent: true, opacity: 0.75,
+        map: GLOW_TEX, color: 0xffc94d, transparent: true, opacity: 0.45,
         blending: THREE.AdditiveBlending, depthWrite: false }));
-      glow.position.copy(pos); glow.scale.setScalar(1.5);
-      const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
-        color: 0xffd75e, transparent: true, opacity: 0.10, side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending, depthWrite: false }));
-      beam.position.set(x, top + 1.1, z);
-      beaconGroup.add(core, glow, beam);
+      glow.position.copy(pos); glow.scale.setScalar(0.5);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: HALO_TEX, color: 0xffcf4a, transparent: true, opacity: 0.9,
+        depthWrite: false }));
+      halo.position.copy(pos); halo.scale.setScalar(0.45);
+      beaconGroup.add(core, glow, halo);
       const b = { key: pid + '@' + x + ',' + wy,
-                  name: p.common_name || 'flower', pos, core, glow, beam,
+                  name: p.common_name || 'flower', pos, core, glow, halo,
                   phase: (hashPid(p.plant_id) % 100) / 16, visited: false };
       if (beeVisited.has(b.key)) styleBeaconVisited(b);
       beeBeacons.push(b);
@@ -482,7 +501,7 @@ function styleBeaconVisited(b) {
   b.glow.material.color.set(0x9fd68a);
   b.glow.material.opacity = 0.12;
   b.glow.scale.setScalar(0.45);
-  b.beam.visible = false;
+  b.halo.visible = false;
 }
 
 function collectBeacon(b, t) {
@@ -575,7 +594,7 @@ function updateBeeHud(t) {
   if (tourMode) {
     h.innerHTML = '🌸 <b>Touring the year</b> — ' + _MONTHS3[sceneMonth]
       + ' · ' + icon + ' ' + who + ' · nectar collected ' + beeVisited.size
-      + hostHint + ' · toggle <b>Tour</b> off to fly yourself';
+      + hostHint + ' · steer with WASD any time and the tour waits for you';
     return;
   }
 
@@ -715,7 +734,7 @@ function _showWalkerForScale(on) {
   if (typeof setWalkerNet === 'function') setWalkerNet(false);
 }
 
-function exitBeeMode() {
+function exitBeeMode(ease) {
   beeKeys.clear();
   beeDragging = false;
   beeAuto = null;
@@ -732,8 +751,9 @@ function exitBeeMode() {
   _showWalkerForScale(false);
   if (spotGroup) spotGroup.visible = true;           // spotlight returns too
   controls.enabled = true;
-  if (lastBounds) frameCamera(frameBox());   // back to a sensible orbit
-  else controls.update();
+  // Back to a sensible orbit, as a move when a person asked (V3.99).
+  const back = () => { if (lastBounds) frameCamera(frameBox()); else controls.update(); };
+  if (typeof moveCamera === 'function') moveCamera(back, ease); else back();
 }
 
 // F = autopilot: glide to the nearest unvisited flower (any move key cancels).
@@ -758,10 +778,13 @@ function beeStep(t) {
   const dt = beePrevT ? Math.min(0.05, (t - beePrevT) / 1000) : 0.016;
   beePrevT = t;
 
+  if (beeKeys.size || beeDragging) beeHandAt = t;
   if (beeAuto && beeKeys.size) beeAuto = null;   // manual input takes over
   // Seasonal tour: keep auto-hopping to the nearest unvisited bloom (silent — the
   // HUD shows the touring state). The host advances the month underneath us.
-  if (tourMode && !beeAuto && beeKeys.size === 0) {
+  // A hand on the keys holds it until TOUR_HOLD_MS after the last (V3.99): it
+  // took the bee back the moment a key was up.
+  if (tourMode && !beeAuto && t - beeHandAt > TOUR_HOLD_MS) {
     const nu = nearestUnvisited();
     if (nu) beeAuto = { key: nu.b.key, pos: nu.b.pos.clone() };
   }
@@ -798,6 +821,12 @@ function beeStep(t) {
   camera.position.y += Math.sin(t * 0.004) * 0.006;   // gentle idle bob
   const g = groundAtCamera() + 0.3;                   // never sink below ground
   if (camera.position.y < g) camera.position.y = g;
+  // Kept on the stage, and under a ceiling (V3.99, F310: 08-modes.js).
+  if (typeof keepOnStage === 'function') {
+    keepOnStage(camera.position, dt);
+    const top = stageCeiling();
+    if (camera.position.y > top) camera.position.y -= (camera.position.y - top) * (1 - Math.exp(-8 * dt));
+  }
   camera.lookAt(camera.position.x + dir.x,
                 camera.position.y + dir.y,
                 camera.position.z + dir.z);
@@ -853,8 +882,8 @@ function beeStep(t) {
 
   // Pulse the unvisited glows; float the cores gently. Everything melts away
   // as the bee arrives (nearFade) — a marker 0.6 m from the camera would
-  // otherwise fill half the screen — and the additive glow/beam also dim with
-  // proximity so a close beacon never washes the view white.
+  // otherwise fill half the screen — and the glow and the halo also dim
+  // with proximity so a close beacon never washes the view white.
   for (const b of beeBeacons) {
     const d = camera.position.distanceTo(b.pos);
     const nearFade = Math.max(0, Math.min(1, (d - 0.7) / 1.1));
@@ -864,11 +893,16 @@ function beeStep(t) {
       continue;
     }
     const near = Math.max(0.3, Math.min(1, d / 6));
-    b.glow.scale.setScalar(1.5 * near * (1 + 0.16 * Math.sin(t * 0.005 + b.phase)));
-    b.glow.material.opacity = 0.75 * Math.max(0.35, Math.min(1, d / 5)) * nearFade;
-    b.beam.material.opacity = 0.10 * Math.max(0.25, Math.min(1, d / 6)) * nearFade;
+    const pulse = Math.sin(t * 0.004 + b.phase);
+    b.glow.scale.setScalar(0.5 * near * (1 + 0.12 * pulse));
+    b.glow.material.opacity = 0.45 * Math.max(0.35, Math.min(1, d / 5)) * nearFade;
+    // The halo holds a few pixels' width far off (it grows a little with the
+    // distance) and breathes, so it reads as alive rather than as a sign.
+    b.halo.scale.setScalar((0.34 + Math.min(0.5, d * 0.022)) * (1 + 0.08 * pulse));
+    b.halo.material.opacity = 0.9 * nearFade;
     b.core.material.opacity = 0.95 * nearFade;
     b.core.position.y = b.pos.y + Math.sin(t * 0.0035 + b.phase) * 0.08;
+    b.halo.position.y = b.core.position.y;
   }
   // Caterpillar-host markers: slow spin + a gentle green pulse.
   for (const hst of beeHosts) {
@@ -902,11 +936,11 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   beeLastX = e.clientX; beeLastY = e.clientY;
 });
 
-window.permaSetBeeMode = function (on) {
+window.permaSetBeeMode = function (on, ease) {
   const want = !!on;
   if (want === beeMode) return;
   beeMode = want;
-  if (beeMode) enterBeeMode(); else exitBeeMode();
+  if (beeMode) enterBeeMode(); else exitBeeMode(!!ease);
 };
 // Set the chosen pollinator's plants + avatar kind. ``ids`` are adult nectar
 // plants (bloom-gated beacons); ``hostIds`` are larval hosts (butterflies/moths)
@@ -935,9 +969,11 @@ window.permaSetBeeTour = function (on) {
 // Reset view — registered for BOTH callers (the 3D window's "Reset view"
 // button and the sprite gallery); before V2.12 this hook was never defined,
 // so the button silently did nothing. In fly mode it re-spawns the flyer.
-window.permaResetView = function () {
+// `ease` (the button and the R key, V3.99): as a move (29-camera.js).
+window.permaResetView = function (ease) {
   if (beeMode) { beeSpawn(); updateBeeHud(); return; }
   if (walkMode) { walkSpawn(); return; }
-  if (lastBounds) frameCamera(frameBox());
+  const whole = () => { if (lastBounds) frameCamera(frameBox()); };
+  if (typeof moveCamera === 'function') moveCamera(whole, !!ease); else whole();
 };
 

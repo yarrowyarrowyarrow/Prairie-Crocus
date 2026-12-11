@@ -43,16 +43,31 @@ def _walker_radius():
     return float(re.search(r"const _WALKER_R = ([\d.]+);", src).group(1))
 
 
+def _consts(*names):
+    """The ``const`` lines of 08-modes.js that declare ``names``."""
+    src = (_JS / "08-modes.js").read_text(encoding="utf-8")
+    out = []
+    for name in names:
+        match = re.search(r"^const [^\n]*\b%s\b[^\n]*;$" % name, src, re.M)
+        if not match:
+            raise AssertionError(f"08-modes.js no longer declares {name}")
+        out.append(match.group(0))
+    return "\n".join(out)
+
+
 def _run(scene, tail, extra=""):
     script = "\n".join([
         "var lastSceneObj = %s;" % json.dumps(scene),
         "var walkObstacles = [];",
         "const _WALKER_R = %r;" % _walker_radius(),
+        _consts("_WALK_LINES", "_WALK_LINE_MIN_M"),
         extra,
         _function("standing", "01-core.js"),
         _function("buildWalkObstacles", "08-modes.js"),
         _function("ringNearest", "08-modes.js"),
         _function("resolveWalkCollision", "08-modes.js"),
+        _function("_blocked", "08-modes.js"),
+        _function("roomToStand", "08-modes.js"),
         "buildWalkObstacles();",
         tail,
     ])
@@ -171,6 +186,84 @@ class WhereHeStarts(unittest.TestCase):
             got = _spawn({"min_x": -30, "min_y": -20, "max_x": 20, "max_y": 30},
                          views)
             self.assertEqual((got["x"], got["y"], got["yaw"]), (-5, 5, 0))
+
+
+#: The review lot's back fence, 1.8 m, along y = 20 from x = -8 to 8, and a
+#: hedge 1.2 m across with a gap at x = 0 (V3.99, F310).
+FENCE = {"kind": "fence", "points": [[-8.0, 20.0], [8.0, 20.0]],
+         "width_m": 0.1, "height_m": 1.8}
+HEDGE = {"kind": "hedge", "points": [[2.0, -14.0], [2.0, -20.0]],
+         "width_m": 1.2, "height_m": 1.4}
+
+
+@skip_without_node
+class AFenceAndAHedgeAreWalls(unittest.TestCase):
+    """He walked through the review lot's back fence and its hedge."""
+
+    def test_a_fence_stops_him_a_body_width_out(self):
+        scene = {"plants": [], "buildings": [], "lines": [FENCE]}
+        x, y = _resolve(scene, 0.0, 19.9)
+        self.assertAlmostEqual(y, 20.0 - 0.05 - _walker_radius(), places=3)
+        self.assertAlmostEqual(x, 0.0, places=3)
+
+    def test_walking_into_a_fence_never_lets_him_through(self):
+        scene = {"plants": [], "buildings": [], "lines": [FENCE]}
+        end = _run(scene, """
+          let x = 3, z = -15;                          // y = 15, walking north
+          for (let i = 0; i < 80; i++) [x, z] = resolveWalkCollision(x, z - 0.25);
+          console.log(JSON.stringify([x, -z]));""")
+        self.assertLess(end[1], 20.0, "he walked through the fence")
+
+    def test_he_goes_round_the_end_of_a_fence(self):
+        scene = {"plants": [], "buildings": [], "lines": [FENCE]}
+        self.assertEqual(_resolve(scene, 9.0, 20.0), (9.0, 20.0))
+
+    def test_a_hedge_is_as_wide_as_it_is_drawn(self):
+        scene = {"plants": [], "buildings": [], "lines": [HEDGE]}
+        x, _y = _resolve(scene, 2.8, -17.0)
+        self.assertAlmostEqual(x, 2.0 + 0.6 + _walker_radius(), places=3)
+
+    def test_what_lies_on_the_ground_is_stepped_over(self):
+        """A swale's strip, a bed's edging, a line with no height: not walls."""
+        for line in (dict(FENCE, kind="swale"), dict(FENCE, height_m=0.2),
+                     {k: v for k, v in FENCE.items() if k != "height_m"}):
+            scene = {"plants": [], "buildings": [], "lines": [line]}
+            self.assertEqual(_resolve(scene, 0.0, 19.9), (0.0, 19.9), line)
+
+    def test_he_never_starts_inside_a_hedge(self):
+        """The neighbour's spot is clear of trunks and buildings (scene_views)
+        but not of a hedge grown over it: he starts at the nearest clear spot."""
+        scene = {"plants": [], "buildings": [], "lines": [HEDGE]}
+        x, z = _run(scene, "console.log(JSON.stringify(roomToStand(2.0, 17.0)));")
+        self.assertGreaterEqual(abs(x - 2.0), 0.6 + _walker_radius() - 1e-6)
+        self.assertLess(math.hypot(x - 2.0, z - 17.0), 1.5)
+
+
+def _stage(x, y, seconds):
+    """Where the stage's spring has drawn a point held at scene (x, y)."""
+    src = (_JS / "08-modes.js").read_text(encoding="utf-8")
+    pad = re.search(r"^const _STAGE_PAD_M = [^\n]*;$", src, re.M).group(0)
+    out = run_node("\n".join([
+        "var lastBounds = {min_x: -25, min_y: -25, max_x: 25, max_y: 25};",
+        pad, _function("keepOnStage", "08-modes.js"),
+        "const p = {x: %r, z: %r};" % (x, -y),
+        "for (let i = 0; i < %d; i++) keepOnStage(p, 1 / 30);" % (seconds * 30),
+        "console.log(JSON.stringify([p.x, -p.z]));"]))
+    return out
+
+
+@skip_without_node
+class TheStageHasAnEdge(unittest.TestCase):
+    """The walker had a hard clamp 20 m out and the flyer none at all; past
+    the stage's edge (its bounds and 8 m) a spring draws either back."""
+
+    def test_on_the_stage_nothing_moves(self):
+        self.assertEqual(_stage(30.0, -32.0, 1), [30.0, -32.0])
+
+    def test_past_the_edge_he_is_drawn_back_to_it(self):
+        x, y = _stage(60.0, 70.0, 2)
+        self.assertAlmostEqual(x, 33.0, places=1)
+        self.assertAlmostEqual(y, 33.0, places=1)
 
 
 if __name__ == "__main__":

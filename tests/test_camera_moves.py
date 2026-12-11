@@ -1,0 +1,178 @@
+"""
+tests/test_camera_moves.py — the camera moves and the walker stays (V3.99).
+
+V3.98's outside review of the 3D preview (docs/plans/V3.98-the-3d-polish-review.md):
+every named view and Reset view cut to its frame (F309), leaving Walk or a
+flight snapped back, the Flyover held the camera until it was switched off; the
+walker went through fences and hedges and had a hard wall 20 m out, the flyer
+none at all (F310); the nectar beacons' 2.6 m beams stood over a planted bed
+as a fence of white posts (F312); and the pale ground ran flat to the horizon
+(F313).
+
+This boots the real viewer in headless Chromium with ``html/camera_probe.html``
+and reads what it measured. A move is stepped by hand there, at chosen moments
+of its own clock, so the render loop cannot step it between two readings.
+Self-skips with no Chromium or no WebGL; the source guards at the bottom need
+neither.
+"""
+
+import json
+import os
+import pathlib
+import re
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import SWIFTSHADER, headless_dom, slow   # noqa: E402
+from tests.test_scene3d_render import (  # noqa: E402
+    _find_chromium, fail_on_viewer_errors)
+
+_ROOT = pathlib.Path(__file__).resolve().parent.parent
+_JS = _ROOT / "html" / "scene3d"
+
+
+def _run_probe():
+    proc = headless_dom("camera_probe.html", *SWIFTSHADER, budget=45000)
+    fail_on_viewer_errors(proc.stdout)
+    match = re.search(r"MEASURED (\{.*?\})</title>", proc.stdout, re.S)
+    if not match:
+        raise unittest.SkipTest(
+            "the probe never reported — no WebGL in this environment "
+            f"(chromium exit {proc.returncode})")
+    got = json.loads(match.group(1))
+    if "error" in got:
+        raise AssertionError("camera probe: " + got["error"])
+    return got
+
+
+@slow("moves the camera in the real viewer")
+@unittest.skipIf(_find_chromium() is None,
+                 "no Chromium binary (set CHROME= to run this gate)")
+class TheCameraMoves(unittest.TestCase):
+    m = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = _run_probe()
+
+    def test_a_named_view_is_a_move_and_ends_where_the_cut_did(self):
+        v = self.m["view"]
+        self.assertTrue(v["tweened"], "From above cut instead of moving")
+        self.assertEqual(v["at_once_m"], 0.0, "the camera jumped before moving")
+        self.assertTrue(450 <= v["ms"] <= 650, v)
+        self.assertGreater(v["mid_from_start_m"], 1.0, v)
+        self.assertGreater(v["mid_from_end_m"], 1.0, v)
+        self.assertLess(v["end_vs_instant_m"], 1e-3, v)
+        self.assertLess(v["target_vs_instant_m"], 1e-3, v)
+
+    def test_a_long_move_rises_over_the_house(self):
+        v = self.m["view"]
+        self.assertGreater(v["mid_lift_m"], 1.0, v)
+        self.assertLessEqual(v["mid_lift_m"], 12.0, v)
+
+    def test_without_ease_the_view_is_placed_at_once(self):
+        """The stills, the before/after page and every probe place the camera
+        and read it back in the same breath."""
+        self.assertGreater(self.m["instant_moved_m"], 1.0)
+
+    def test_a_hand_on_the_camera_ends_a_move(self):
+        self.assertEqual(self.m["hand_kept_m"], 0.0)
+
+    def test_r_is_reset_view_but_not_in_a_text_field(self):
+        r = self.m["r_key"]
+        self.assertTrue(r["tweened"], "R did nothing")
+        self.assertLess(r["end_vs_reset_m"], 1e-3)
+        self.assertFalse(self.m["r_in_a_field_moves"],
+                         "typing an R in a field moved the camera")
+
+    def test_a_move_takes_half_a_second_or_a_little_more(self):
+        lo, mid, hi = self.m["ease_ms"]
+        self.assertEqual((lo, hi), (450, 650))
+        self.assertTrue(lo < mid < hi)
+
+    def test_the_flyover_says_its_keys_pauses_and_waits_for_a_hand(self):
+        c = self.m["cine"]
+        self.assertIn("Space", c["hint"])
+        self.assertTrue(c["paused"])
+        self.assertIn("Paused", c["paused_hint"])
+        self.assertTrue(c["resumed"])
+        self.assertEqual(c["held_moved_m"], 0.0, "the orbit fought the hand")
+        self.assertGreater(c["after_hand_moved_m"], 0.0,
+                           "the orbit never took up again after the hand let go")
+
+    def test_leaving_the_flyover_leaves_the_camera_where_it_is(self):
+        c = self.m["cine"]
+        self.assertEqual(c["left_moved_m"], 0.0)
+        self.assertEqual(c["hint_after"], "")
+
+    def test_a_fence_and_a_hedge_are_walls(self):
+        w = self.m["walk"]
+        self.assertEqual(w["walls"], 2)
+        # 10 cm south of the fence at y = 10: out to its face and his body.
+        self.assertAlmostEqual(w["fence"][1], 10 - 0.05 - 0.35, places=2)
+
+    def test_the_stage_draws_him_back(self):
+        x, y = self.m["walk"]["stage"]
+        self.assertAlmostEqual(x, 33.0, delta=0.5)
+        self.assertAlmostEqual(y, 33.0, delta=0.5)
+
+    def test_a_flower_in_bloom_has_a_halo_and_no_beam(self):
+        b = self.m["bee"]
+        self.assertEqual(b["beacons"], 3)
+        self.assertEqual(b["halos"], 3)
+        self.assertEqual((b["beams"], b["cylinders"]), (0, 0))
+
+    def test_the_ground_and_the_street_fade_and_their_shader_compiles(self):
+        g = self.m["ground"]
+        self.assertEqual(g["meshes"], 3, "ground, road and sidewalk")
+        self.assertGreaterEqual(g["programs"], 1)
+        self.assertEqual(g["broken"], 0, "the stage-ground shader failed")
+        inner, outer = g["uniform_r"]
+        self.assertAlmostEqual(outer, inner * 4, places=1)
+
+
+class TheSourceHoldsIt(unittest.TestCase):
+    """Guards that need no browser."""
+
+    def test_only_the_windows_buttons_ease(self):
+        """A probe or a still that places the camera and reads it back must
+        get the pose at once: the builders' defaults say nothing of ease."""
+        from src import map3d_js
+        self.assertEqual(map3d_js.show_view("above"),
+                         'window.permaShowView && window.permaShowView("above");')
+        self.assertTrue(map3d_js.show_view("above", ease=True)
+                        .endswith('window.permaShowView("above", true);'))
+        self.assertEqual(map3d_js.reset_view(),
+                         "window.permaResetView && window.permaResetView();")
+        self.assertTrue(map3d_js.reset_view(ease=True).endswith(
+            "window.permaResetView(true);"))
+        self.assertTrue(map3d_js.set_walk_mode(False, ease=True).endswith(
+            "window.permaSetWalkMode(false, true);"))
+        self.assertTrue(map3d_js.set_bee_mode(True, ease=True).endswith(
+            "window.permaSetBeeMode(true, true);"))
+
+    def test_the_camera_chunk_loads_last(self):
+        """29-camera.js listens on the controls and the keys, and calls into
+        06-fly, 08-modes and 27-views: it has to come after them."""
+        chunks = (_ROOT / "html" / "scene3d" / "chunks.js").read_text(
+            encoding="utf-8")
+        names = re.findall(r"'scene3d/([\w-]+\.js)'", chunks)
+        self.assertEqual(names[-1], "29-camera.js")
+
+    def test_the_beam_is_gone(self):
+        src = (_JS / "06-fly.js").read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"\.beam\b|\bbeam\s*[:,}]", src))
+
+    def test_no_hard_clamp_on_the_walker(self):
+        """The clamp 20 m out is the stage's spring now (keepOnStage)."""
+        src = (_JS / "08-modes.js").read_text(encoding="utf-8")
+        self.assertNotIn("const pad = 20;", src)
+        self.assertIn("keepOnStage(walkAvatar.position", src)
+        self.assertIn("keepOnStage(camera.position",
+                      (_JS / "06-fly.js").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

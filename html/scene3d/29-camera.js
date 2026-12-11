@@ -1,0 +1,92 @@
+// html/scene3d/29-camera.js — the camera moves, it does not cut (V3.99, F309).
+//
+// Part of the Prairie Crocus 3D viewer: a classic script sharing the global
+// scope with its siblings (see any chunk's header). No ES import or export.
+//
+// Design principle P13 (a native planting has to be loved to survive: the
+// view it is shown in should not jolt the person looking) — see
+// docs/DESIGN_PHILOSOPHY.md.
+//
+// V3.98's outside review (2.1, 2.3): every named view and Reset view put the
+// camera in one frame, a cut of 50 m from the street to above, and leaving
+// Walk or a flight snapped back to the overview. Here:
+//
+// * **moveCamera(place, ease)**: `place` puts the camera where it has always
+//   put it. With `ease` that move is captured (from, to) and replayed over
+//   about half a second, rising a little on a long one, so the street to above
+//   goes over the house rather than through it. Without `ease` it is placed at
+//   once, which is what the stills, the before/after page and every probe ask
+//   for: each places the camera and reads it back in the same breath. Only the
+//   window's buttons pass `ease` (src/map3d_js.py).
+// * **A hand on the camera ends a move**: OrbitControls' 'start' (a right or
+//   middle drag, the wheel).
+// * **R is Reset view** while the picture has the keyboard, in every mode, as
+//   the button: it re-spawns the walker or the flyer there. R on the 2D map is
+//   Turn, and acts only while the map has focus (src/keyboard_help.py): this
+//   is another window, and the same rule (WCAG 2.1.4, active only on focus).
+// * **Space pauses the Flyover**, and the keys it needs are said in its
+//   letterbox (cineHint, 08-modes.js).
+//
+// Nothing here runs in the render loop: the moves ride 17-anim.js's tweens.
+
+const _EASE_MIN_MS = 450, _EASE_MAX_MS = 650;
+let _camMove = 0;            // the move in flight; a newer one, or a hand, ends it
+
+function _easeInOut(k) {
+  return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+}
+
+// How long a move of `metres` takes: half a second, a little longer for a long
+// one (the review asked for 450 to 650 ms).
+function easeMs(metres) {
+  return Math.round(Math.min(_EASE_MAX_MS, _EASE_MIN_MS + Math.max(0, metres) * 3));
+}
+
+function moveCamera(place, ease) {
+  // Walking and flying own the camera every frame: their own steps place it.
+  if (!ease || walkMode || beeMode || typeof addTween !== 'function') {
+    _camMove++; place(); return;
+  }
+  const p0 = camera.position.clone(), t0 = controls.target.clone();
+  place();               // which may itself place through moveCamera, at once
+  const tok = ++_camMove;
+  const p1 = camera.position.clone(), t1 = controls.target.clone();
+  const far = p0.distanceTo(p1);
+  if (far + t0.distanceTo(t1) < 0.05) return;
+  const lift = Math.min(12, far * 0.18);
+  camera.position.copy(p0); controls.target.copy(t0); controls.update();
+  addTween(easeMs(far), (k) => {
+    if (tok !== _camMove || walkMode || beeMode) return;
+    const e = _easeInOut(k);
+    camera.position.lerpVectors(p0, p1, e);
+    camera.position.y += Math.sin(Math.PI * e) * lift;
+    controls.target.lerpVectors(t0, t1, e);
+    controls.update();
+  });
+}
+
+// A hand on the camera: the move stops where it is, and the Flyover's orbit
+// waits for the hand to let go (08-modes.js).
+controls.addEventListener('start', () => {
+  _camMove++;
+  if (cinematic && typeof cineHandOn === 'function') cineHandOn();
+});
+controls.addEventListener('end', () => {
+  if (cinematic && typeof cineHandOff === 'function') cineHandOff();
+});
+
+function _typingIn(target) {
+  const tag = (target && target.tagName) || '';
+  return /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || !!(target && target.isContentEditable);
+}
+
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || _typingIn(e.target)) return;
+  if (e.code === 'KeyR') {
+    window.permaResetView(true);
+    e.preventDefault();
+  } else if (e.code === 'Space' && cinematic && typeof setCinePaused === 'function') {
+    setCinePaused(!cinePaused());
+    e.preventDefault();
+  }
+});
