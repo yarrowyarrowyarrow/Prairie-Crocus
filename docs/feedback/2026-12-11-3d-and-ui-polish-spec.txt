@@ -1,0 +1,298 @@
+================================================================================
+PRAIRIE CROCUS: 3D VIEWPORT & APPLICATION UI/UX POLISH SPECIFICATION
+================================================================================
+
+DOCUMENT PURPOSE
+This document defines the engineering, visual design, interaction, and UX tasks
+required to elevate the Prairie Crocus 3D landscape visualizer and core
+application interface into a cohesive, intuitive, high-craft product. All
+specifications are written as standalone, actionable requirements for product,
+design, rendering, and frontend engineering teams.
+
+--------------------------------------------------------------------------------
+1. VISUAL ARCHITECTURE, LIGHTING & ENVIRONMENTAL POLISH
+--------------------------------------------------------------------------------
+
+1.1 Environmental Context & Ground Continuity
+- Objective: Eliminate the "floating lot in a void" effect and ground the user's
+  garden within a believable residential neighborhood context.
+- Ground Plane & Horizon Treatment:
+  - Replace flat, single-tone beige/grey exterior ground planes with a layered
+    ground material featuring subtle procedural noise, micro-grain texture, and
+    soft tonal variation so adjacent parcels, sidewalks, alleys, and roadways
+    read naturally.
+  - Add a subtle distance fog / atmospheric horizon blend (matching sky color at
+    horizon) and a soft radial ground fade beyond the immediate surrounding block
+    so the world edge never terminates in a hard geometric cliff.
+- Surrounding Structures & Parcels:
+  - Standardize neighboring buildings as clean, architectural massing models
+    with subtle roof/wall material differentiation, soft ambient occlusion at
+    ground contact seams, and muted, non-competing neutral palettes so the user's
+    designed yard remains the clear visual focal point.
+  - Ensure sidewalks, driveways, curbs, and roads have consistent thickness,
+    clean bevels/edges, and zero z-fighting with ground planes.
+
+1.2 Physically Plausible Lighting, Sky & Time-of-Day System
+- Objective: Make scrubbing across Time of Day (00:00–24:00) and Seasons
+  smooth, legible, and aesthetically pleasing at every timestamp.
+- Tone Mapping & Exposure Control:
+  - Implement ACES Filmic (or equivalent) tone mapping with calibrated exposure
+    clamping so bright surfaces (concrete, light siding, snow) never blow out
+    to pure white, and shaded north-facing areas never crush to unreadable black.
+- Sky Dome & Hemisphere Fill:
+  - Pair the directional sun light with a dynamic sky dome and hemisphere
+    ambient light whose zenith, horizon, and ground-bounce colors interpolate
+    smoothly across Dawn, Morning, Midday, Afternoon, Golden Hour, Dusk, and
+    Night.
+  - Maintain a minimum legible ambient fill during Dusk and Night modes so
+    spatial layout, pathways, and plant silhouettes remain readable without
+    looking washed out.
+- Shadow Quality & Stability:
+  - Configure cascaded or properly fitted shadow maps covering the active lot
+    and immediate perimeter to eliminate jagged shadow edges and shadow acne.
+  - Smoothly attenuate shadow intensity during overcast/winter conditions and
+    low sun angles rather than snapping abruptly.
+- Seasonal Atmosphere & Snow Rendering:
+  - Refine winter snow coverage so snow accumulates coherently on ground
+    planes, roofs, and horizontal surfaces with soft specular response rather
+    than flat uniform white.
+  - Ensure dormant winter stems, seed heads, and evergreens retain crisp
+    silhouette contrast against snow.
+
+1.3 Art Direction Consistency Across All Assets
+- Objective: Unify visual styling across plants, structures, characters, wildlife,
+  and world indicators so nothing feels like a placeholder or prototype asset.
+- Aesthetic Unification:
+  - Establish a single cohesive art style: clean, warm, tactile architectural-
+    botanical illustration (realistic proportions and accurate native plant
+    morphology paired with clean, uncluttered surface materials).
+- Human Figure & Scale Reference:
+  - Redesign the human scale figure (used in Walk mode and yard scale reference)
+    with clean, modern stylized proportions, smooth shading, natural posture, and
+    subtle idle/walking animation. Remove boxy/voxel-like geometry that clashes
+    with organic plant silhouettes.
+- Pollinator & Wildlife Models:
+  - Give the bee avatar in Fly-as-a-Bee mode a clean, appealing anatomical
+    silhouette with subtle wing-blur animation, gentle hover bobbing, and soft
+    ground/foliage proximity shadow so spatial depth is easy to judge.
+- World-Space Indicators & Waypoints:
+  - Replace harsh vertical light pillars or overly bright glowing orbs with
+    refined, botanical-appropriate visual cues: e.g., soft pulsing pollen rings,
+    subtle translucent nectar halos around active blooms, or clean floating map-
+    pin style markers that scale gently with camera distance.
+
+1.4 Botanical Asset Fidelity, Placement & Temporal Transitions
+- Objective: Ensure plants look compelling both from elevated overview angles and
+  at close-up pollinator/eye-level distances, and transition gracefully over
+  time.
+- Close-Up & Multi-Angle Plant Rendering:
+  - Audit all plant species for close-up inspection quality. Eliminate flat,
+    obvious single-card billboard artifacts when viewed up close; use crossed/
+    curved foliage clusters, varied leaf orientations, distinct stem structure,
+    and species-accurate flower heads.
+  - Add per-instance variation in scale (+/- 10–15%), rotation, and slight tint
+    shift so mass plantings of the same species look organic rather than cloned.
+- Collision, Grounding & Clipping Prevention:
+  - Enforce ground-snapping at each plant's root base on placement and terrain
+    updates so zero specimens float above or sink below soil/mulch beds.
+  - Prevent foliage and woody canopies from awkwardly intersecting solid walls,
+    fences, and adjacent structures; apply subtle canopy clearance or soft
+    bounding offsets near hard architectural surfaces.
+- Smooth Multi-Year & Seasonal Interpolation:
+  - Smoothly interpolate plant height, spread, stem count, foliage density, and
+    bloom state across the Year slider (Year 1 through maturity) and Time of
+    Year slider so scrubbing feels fluid rather than popping between discrete
+    states.
+  - Visually distinguish lifecycle states (establishing Year 1 plugs/seedlings,
+    vigorous mid-year growth, peak bloom, late-season seed heads, winter
+    dormancy, and shade-stressed or short-lived species) with clear visual
+    cues.
+
+--------------------------------------------------------------------------------
+2. CAMERA ARCHITECTURE, NAVIGATION & INTERACTIVE MODES
+--------------------------------------------------------------------------------
+
+2.1 Camera Presets & Spatial Framing
+- Objective: Ensure every camera preset frames the garden intentionally with
+  clean composition, predictable orientation, and smooth transitions.
+- Unified Camera Preset System:
+  - Consolidate redundant camera selectors into a single clear Camera View
+    control bar with distinct, well-framed presets:
+    1. Overview (angled 3/4 bird's-eye framing the entire property and beds)
+    2. Street View (human eye-level perspective from the front sidewalk/street)
+    3. House View (eye-level perspective looking out from the main patio/entry)
+    4. Top-Down Plan (orthographic or high-angle plan view matching the 2D map)
+    5. Walk Mode (grounded third-person or first-person garden stroll)
+    6. Fly as a Bee (pollinator-scale flight exploration)
+  - Include a dedicated, always-accessible "Reset Camera" action (and keyboard
+    shortcut `R`) that smoothly returns to the default Overview framing.
+- Smooth Camera Transitions:
+  - Interpolate position, target, and field-of-view over ~450–650 ms using an
+    ease-in-out curve whenever switching presets, rather than hard-cutting.
+
+2.2 Spawn Safety & Collision Handling (Walk & Bee Modes)
+- Objective: Guarantee that entering Walk or Fly-as-a-Bee mode never spawns the
+  camera inside walls, fences, dense tree canopies, or obstructed blind spots.
+- Validated Spawn Points:
+  - Calculate spawn coordinates dynamically from open path/lawn geometry with a
+    guaranteed minimum clearance radius (e.g., >= 1.5 m from walls/fences) and
+    orient the initial gaze vector directly toward the primary planted beds.
+- Smooth Collision & Boundary Guidance:
+  - Implement soft capsule/sphere collision sliding along walls, fences, and
+    ground planes so the camera glides smoothly rather than clipping through
+    architecture or getting stuck on corners.
+  - Enforce gentle yard perimeter bounds in Walk/Bee modes so users cannot
+    accidentally fly off into empty exterior space.
+
+2.3 Controls, Input Ergonomics & Guided Tours
+- Objective: Make manual navigation and automated tours effortless to learn and
+  consistent across modes.
+- Standardized Input Mapping:
+  - Support intuitive, industry-standard controls across modes:
+    - Orbit/Overview: Left-drag to orbit, Right-drag (or Shift+drag) to pan,
+      Scroll wheel to zoom toward cursor, Click plant to inspect.
+    - Walk Mode: `WASD` or Arrow keys to move, Right-drag (or pointer-lock
+      toggle) to look, Scroll to adjust walk speed/zoom, Click plant to inspect.
+    - Fly as a Bee: `WASD` / Arrows to fly forward/back/strafe, `Space` / `E` to
+      ascend, `Shift` / `Q` to descend, Right-drag to steer/look, `F` or Click
+      to fly directly to a highlighted flower.
+- Context-Sensitive Control Pill:
+  - Display a single, compact, semi-transparent control hint pill at the bottom
+    center of the viewport that updates cleanly per mode and can be dismissed or
+    minimized.
+- Guided Tour Refinement ("Tour the Year" & Pollinator Flight):
+  - Choreograph automated camera splines during "Tour the Year" so the camera
+    follows smooth, collision-free arcs from bloom to bloom at a comfortable
+    viewing distance, pausing briefly on each featured plant so labels and
+    ecological notes are easy to read.
+  - Allow users to pause, scrub, or take manual control seamlessly at any point
+    during a tour without jarring camera snaps.
+
+--------------------------------------------------------------------------------
+3. 3D VIEWPORT HUD & INFORMATION ARCHITECTURE
+--------------------------------------------------------------------------------
+
+3.1 Viewport Layout & HUD De-Cluttering
+- Objective: Maximize unobstructed 3D canvas space while keeping core time,
+  view, and ecological controls immediately discoverable.
+- Canvas-First Spatial Hierarchy:
+  - Reserve at least 80–85% of the 3D window area for unobstructed scene
+    rendering.
+  - Eliminate stacked multi-row toolbars and floating unanchored boxes that
+    occlude the garden.
+- Consolidated Top Control Strip (Single Unified Header):
+  - Organize top controls into three clearly separated functional groups:
+    1. Camera Group: View mode segmented control + Reset View button.
+    2. Timeline Group: Compact Year selector (`Year 1`–`25`), Month/Season
+       scrubber, and Time-of-Day scrubber with current value readouts.
+    3. Display & Presentation Group: Toggle buttons for Plant Labels, Before/
+       After Comparison, Detail/Quality settings, and Presentation Mode (hides
+       all HUD except a minimal exit button).
+
+3.2 Contextual Drawers & Ecological Inspector
+- Objective: Present rich native plant and pollinator data cleanly without
+  crowding the 3D scene when not actively inspecting.
+- Collapsible Summary Pill:
+  - Collapse the persistent yard summary box (`Season | Plant count | Existing
+    trees | Lifecycle notes`) into a compact, single-line status badge in the
+    top-left corner that expands into a detailed breakdown popover only when
+    clicked.
+- Right-Hand Contextual Drawer (Slide-Over):
+  - Keep the right side of the viewport completely open by default.
+  - Slide in a clean, well-padded contextual drawer only when the user:
+    - Selects a specific plant in the 3D scene (showing botanical name, common
+      name, mature size, bloom window, sun/moisture fit, and supported wildlife).
+    - Activates the Wildlife / Pollinator filter (showing the target pollinator
+      selector, nectar/host plant matches in the yard, and a toggle to highlight
+      matching plants in 3D).
+    - Opens the Quick Plant / Edit palette.
+- Clean 3D Floating Plant Labels ("Show All Plants"):
+  - Prevent overlapping text tags when "Show All Plants" is enabled by using
+    screen-space collision avoidance / decluttering (hiding lower-priority or
+    distant labels that collide, grouping identical adjacent species into a
+    single callout with count badge e.g. `Smooth Aster (x4)`, and connecting
+    labels with subtle leader lines).
+
+3.3 Visual Design System & Typography Polish
+- Objective: Bring cohesive spacing, hierarchy, contrast, and polish to both the
+  3D window and the main 2D planning workspace.
+- Unified Component & Token System:
+  - Standardize button heights, border radii, icon stroke weights, padding
+    scales (4px/8px/12px/16px grid), and dark/light surface elevation tokens
+    across the Start Screen, 2D Map Workspace, and 3D Preview Window.
+  - Ensure all HUD panels use consistent frosted/translucent dark-slate
+    surfaces with crisp 1px subtle borders and WCAG AA+ text contrast over both
+    bright snow and dark night scenes.
+- Slider & Scrubbing Micro-Interactions:
+  - Add tick marks or key milestone labels on sliders (e.g., Spring / Summer /
+    Fall / Winter on the Time-of-Year slider; Dawn / Noon / Dusk / Night on the
+    Time-of-Day slider) and show a crisp tooltip readout directly above the
+    slider thumb while dragging.
+
+--------------------------------------------------------------------------------
+4. GENERAL APPLICATION UI, ONBOARDING & PERFORMANCE
+--------------------------------------------------------------------------------
+
+4.1 Launch Screen & Workspace Transition
+- Objective: Make application startup and project loading feel immediate,
+  polished, and free of placeholder artifacts.
+- Smooth Startup & Loading States:
+  - Eliminate blank white window flashes during startup by matching the initial
+    window background color to the dark forest-green theme before UI mount.
+  - Replace generic blocking spinners with lightweight skeleton placeholders or
+    an inline progress bar when loading site climate/soil data or initializing
+    the 3D scene.
+- Production Copy & Data Hygiene:
+  - Audit all visible strings across the Start Screen, Sample Yards, and Site
+    Panel to remove development/placeholder phrasing and ensure warm, clear,
+    user-facing copy.
+
+4.2 2D Map Workspace & Inspector Refinements
+- Objective: Ensure the 2D design workspace feels equally refined and pairs
+  effortlessly with the 3D view.
+- Sidebar & Tool Clarity:
+  - Tighten visual hierarchy in the right-hand inspector tabs (`Site`,
+    `Placement`, `Design`, `Share`) with clear section dividers, consistent
+    card spacing, and concise helper text.
+  - Make the transition between 2D editing and 3D preview seamless—allowing
+    users to open 3D View via a prominent primary toolbar button (in addition to
+    the View menu) and optionally sync camera/selection state between 2D and 3D.
+
+4.3 Rendering & Frame-Rate Optimization
+- Objective: Maintain a smooth, responsive 60 FPS experience during camera
+  orbiting, slider scrubbing, and 2D map panning.
+- 3D Performance Targets:
+  - Use GPU instancing for repeated plant foliage/flower meshes and batch static
+    architectural geometry to minimize draw calls.
+  - Debounce or throttle expensive ecological/shade recalculations while the
+    user is actively dragging timeline sliders, updating visual transforms at
+    full frame rate and finalizing secondary calculations on release.
+  - Provide an explicit Detail/Quality preset (`Low / Medium / High / Lifelike`)
+    that scales shadow resolution, foliage density, and anti-aliasing cleanly
+    based on hardware capability.
+- 2D Map Rendering Optimization:
+  - Optimize Leaflet overlay redraws during pan/zoom (e.g., canvas rendering for
+    dense plant circles/labels and throttling hover hit-tests) so map interaction
+    remains fluid without frame drops.
+
+--------------------------------------------------------------------------------
+5. RECOMMENDED IMPLEMENTATION PHASING
+--------------------------------------------------------------------------------
+
+- Phase 1: HUD Consolidation & Camera Ergonomics (High Impact, Immediate UX Win)
+  - Unify top control bar, collapse secondary boxes into contextual drawers,
+    add label decluttering, fix Walk/Bee spawn clearances, and smooth camera
+    preset transitions.
+- Phase 2: Lighting, Atmosphere & Ground Continuity
+  - Implement tone-mapped sky/sun/hemisphere lighting across Time of Day and
+    Seasons, upgrade exterior ground/neighborhood materials, and refine snow/
+    night readability.
+- Phase 3: Botanical Close-Up Fidelity & Asset Unification
+  - Upgrade close-up plant meshes, enforce ground/wall collision offsets,
+    redesign human/bee/marker assets to match a unified visual style, and
+    smooth multi-year growth interpolation.
+- Phase 4: Performance Optimization & Final Polish
+  - Implement GPU instancing for plants, optimize 2D/3D frame pacing during
+    slider scrubbing and panning, refine startup/loading transitions, and
+    complete a full visual QA pass across all presets and screen sizes.
+================================================================================

@@ -242,3 +242,28 @@ a tree is planted under it.
 | 8 | *"I'd like the shade to reflect on the map as well the trees and shrubs and structures we are adding (I believe they already do a good job in the 3D view so this should not be difficult."* | 🐞 + 🕳 | **F293**, D6. The map counts planted woody plants from 2 m, fully grown; never objects (the catalogue gives them no height); and the shade on screen is not redrawn after placing a plant, object or line. |
 | 9 | *"The fire pit has turned into a shed for some reason, this needs to be added to the 3D work."* | 🐞 | **F288.** Not reproduced: the real viewer draws a fire pit as stones, ash and logs. Likeliest: the placeholder box for an object whose model has not loaded, a 2 × 2 m box in the Building's brown. Needs the design or a screenshot. |
 | 10 | *"Lastly I think the emojis are useful in the context on the yard tab as it helps catch the eye what you are looking for, lets fill in the gaps for the ones without emojis."* | 🕳 | **F292**, D7. 21 of the 31 kinds (every area and line) have none; a proposed set is in the plan. |
+
+## 2026-12 — an outside review of the 3D view and the UI
+
+The owner passed on a written specification, *"Prairie Crocus: 3D Viewport &
+Application UI/UX Polish Specification"*, five sections and about forty asks.
+It is kept **word for word** in
+[`feedback/2026-12-11-3d-and-ui-polish-spec.txt`](feedback/2026-12-11-3d-and-ui-polish-spec.txt);
+too long to quote here, so this table gives each section its verdict and
+[the plan](plans/V3.98-the-3d-polish-review.md) goes ask by ask.
+
+**The shape of this round:** about a third already existed, some under another
+name (ACES tone mapping, the sky and ground light of V3.53, instancing, the bee's
+E/Q/F keys, a 3D button on the plan bar, the map on canvas). Several asks run
+against decisions already taken (D3's plain ground past the lot, V3.84's 30
+frames a second, D7's detail nouns, drawn sizes being true sizes). What is left
+agrees with what the V3.43 review and the testers found: the window's controls
+take three rows, the camera cuts, the walker walks through fences.
+
+| # | Section | Verdict | Where it went |
+|---|---|---|---|
+| 1 | Look and light: ground past the lot, tone mapping, sky, shadows, snow, assets, markers, plant variation, growth between years | ◐ mostly built; three agreed; cascaded shadows and ±15 % size declined | **F311**, **F312**, **F313**; F118 and F266 extended; the light waits on the owner's D6 |
+| 2 | Camera and modes: presets, eased moves, Reset on R, spawn and collision, key map, tours | 🕳 eased moves and fences missing; most presets and keys exist | **F309**, **F310** |
+| 3 | The window's controls: one header, summary pill, drawer, labels, dark panels, slider marks | 🕳 agreed: three rows of controls, a summary across the picture, labels that pile up | **F308**, **F314**, **F315** |
+| 4 | The rest of the app: white flash, copy, inspector, 3D button, 60 fps, detail presets, Leaflet | ◐ 3D button and canvas map exist; 60 fps and four presets declined (V3.84, D7) | **F316** (look first) |
+

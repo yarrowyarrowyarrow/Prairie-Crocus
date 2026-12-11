@@ -20,7 +20,7 @@ ship, and is in the archive.
 (a program of work). Risk: Low / Med / High, the chance of breakage, scope creep or a hard
 dependency. **P** names the principle in [`DESIGN_PHILOSOPHY.md`](DESIGN_PHILOSOPHY.md).
 
-**Open at V3.96: 54 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
+**Open at V3.98: 63 features · 15 data jobs · 4 legacy items**, counted from the rows below, and 7 set aside for now.
 
 ---
 
@@ -107,7 +107,7 @@ there (`ArtifactData list` on `answers`).*
 |----|---------|--------|------|---|
 | **F114** | **Wing patterns as geometry**: eyespots and bands, deferred from F84. Written and removed once (the marks would not render, a coplanar ordering problem); the data, vocabulary and bench are in place | M | Med | P13 |
 | **F117** | **Fruit drawn at its size.** A shrub's fruit is a card held into winter since V3.63 (`15d-woodyfruit.js`); every other fruit is still a point sized by its form (3–16 cm since V3.43), estimates until a fruit's own size is recorded | S–M | Low (schema for the size) | P13 |
-| **F118** | **Better creature models.** As filed, the bee is spheres and two flat discs; the birds were rebuilt in V2.97 (F174). Blender work in `scripts/blender/assetlib/fauna.py`, driven by the morphology all flying groups now have | M | Med | P13 |
+| **F118** | **Better creature models.** As filed, the bee is spheres and two flat discs; the birds were rebuilt in V2.97 (F174). Blender work in `scripts/blender/assetlib/fauna.py`, driven by the morphology all flying groups now have. The V3.98 review adds a soft shadow under the flyer, so its height over the plants can be judged | M | Med | P13 |
 | **F119** | **Birds and mammals from data, not name tables.** Birds take their body from their genus since V2.97, their colours still from a name table; one span-to-length ratio per build draws long- and short-tailed birds 14–25% off, and `bird_morphology` records no body length | M | Med (schema) | P13 |
 
 ## J · Data jobs
@@ -207,7 +207,7 @@ and its data jobs (F243, F246–F249) in group J.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F266** | **Big trees, full beds** (3D-7). Triangle budgets by crown size, herb bodies with leaf mass, detail levels that differ (D7). Blender | L | Med | P5, P13 |
+| **F266** | **Big trees, full beds** (3D-7). Triangle budgets by crown size, herb bodies with leaf mass, detail levels that differ (D7). Also, from the V3.98 review: each plant turned and tinted a little, its drawn size within ±5 % (so the size a card states is the size drawn), and crowns kept off walls. Blender | L | Med | P5, P13 |
 | **F268** | **The plant models against photographs**, ongoing. All 250 Edmonton natives read and drawn from their own numbers (V3.48–V3.67: wildflowers, shrubs, trees, vines, grasses; mean score 5.86 after V3.67c). Left: the water plants' own bodies (the arrowheads, pond-lily, floating marsh-marigold), the horsetails, prickly-pear, cones and the clematis's seed heads, the jack pine at 4, and the 174 plants outside the Edmonton list, unread. The V3.62 and V3.67 plans' tables rank what is still wrong. Absorbed F115, F116 and F180 in V3.77 | L, ongoing | Low | P5, P13 |
 | **F270** | **Who is eating here, by the animal's own season.** *Through the year* shipped in V3.55 and its animal photographs in V3.76; a month is still the plant's month, because only bees record a flight season | S | Med | P10 |
 
@@ -240,6 +240,26 @@ and its review list could not say which row was which. Speed and accuracy shippe
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F307** | **The rest of the scan's review**: a crown's edge dragged on the map (its width is a number beside the list since V3.96), and a tree the scan missed added with a click while the review is open (the map's *Tree* tool does it now, outside the review). V3.96 shipped the numbers, rings, hover, map clicks and hiding ([plan](plans/V3.96-which-row-is-which.md)) | S | Low | P5, P11 |
+
+## X · The 3D and UI polish review (V3.98)
+
+*An outside review the owner passed on, 11 December 2026, kept word for word in
+[`feedback/2026-12-11-3d-and-ui-polish-spec.txt`](feedback/2026-12-11-3d-and-ui-polish-spec.txt). About a
+third of it was already built; [the plan](plans/V3.98-the-3d-polish-review.md) gives each ask its verdict and says what
+was not taken and why (cascaded shadows, an orthographic camera, a 60-frame target, four detail
+steps).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| **F308** | **The 3D window's controls in one strip.** Three Qt rows (when, how you move, the trowel) plus the Advanced rows become one header in three groups: camera (the views, Reset), time (year, season, hour), display (detail, presentation). The `#hud` summary becomes a pill that opens on a click; the walk and bee hints one pill per mode; a presentation mode hides everything but its exit; the viewer's white overlays dark and held to 12 px, 4.5:1 and 24 px. Measure the canvas's share at 1366 × 768 first, and keep the sliders at 110 px (V3.05). Later: open 3D at the plant chosen on the map | M | Med | P13 |
+| **F309** | **The camera moves, it does not cut.** Views and *Reset view* eased over about half a second with `17-anim.js`'s tweens; *Reset view* on R (check `keyboard_help` first); the tour and flyover paused, and the camera taken back, without a snap | S–M | Low | P13 |
+| **F310** | **Walk and fly that cannot get stuck or lost.** Fences, walls and hedges in `buildWalkObstacles` (today only trunks, tall shrubs and buildings); the stage's edge a soft bound for the walker and the bee; `walkSpawn`'s neighbour's spot checked for room, stepped clear if not | S–M | Low | P11, P13 |
+| **F311** | **The year slider grows, it does not jump.** Sizes eased in the viewer between one year's scene and the next while dragging, the shade and ecology recomputed on release. The season still never changes `height_m` | M | Med | P4 |
+| **F312** | **Softer markers in Fly as a bee.** The 2.6 m light beam over each nectar plant (`06-fly.js`) becomes a ring or halo at the flower, readable across a meadow without towering over it | S | Low | P13, P5 |
+| **F313** | **The ground past the lot fades.** A little grain and a soft fade to the fog past the stage, nothing invented (D3: pale outside, plain massing). Check curbs and walks for z-fighting while there | S | Low | P13 |
+| **F314** | **Labels that do not pile up.** Wildlife and food-web thread labels hidden where they collide on screen (nearest wins), one species repeated shown once with its count. `10-inspect.js` staggers them by index only today | M | Low | P5 |
+| **F315** | **Sliders that say where you are.** Season marks on *Time of year*, dawn, noon and dusk on *Time of day*, the value over the handle while dragging | S | Low | P4 |
+| **F316** | **The first second.** Check a cold start on Windows for a white flash before the dark window paints; if there is one, set the window and web views' background before they show | S | Low | P13 |
 
 ## Set aside for now
 
@@ -356,6 +376,10 @@ finish the grammar), then F299 (how
 much water a garden holds), then F266 (3D-7, big trees and full beds), which F267 held back, now
 that the readout and the ladder can say what it costs on the laptop it is for. If a tester is due
 first: F278 and F284 (time on the map).
+
+**16. The 3D window, alongside** (V3.98's review, group X): first **F309 + F310 + F315** as one
+small increment (the camera eased, the walker kept in, sliders marked), then **F308** (one strip
+of controls) before F266 adds anything to the window, then F311 and F314.
 
 **Held back, on purpose:** more model polish (F268) until F266; the designer's workflow
 (F113, F93), written for professionals before the V3.17 turn to the Edmonton homeowner; everything
