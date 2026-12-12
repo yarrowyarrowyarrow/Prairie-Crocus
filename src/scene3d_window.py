@@ -258,8 +258,9 @@ class Scene3DWindow(QWidget):
         self._spot_btn = QPushButton("✨ Show its plants")
         self._spot_btn.setCheckable(True)
         self._spot_btn.setToolTip(
-            "See from above the plants in your design that feed or host this "
-            "creature, with one of it visiting each; press again to fly on")
+            "See from above the plants in your design recorded as food for "
+            "this creature, with one of it visiting each; press again to fly "
+            "on")
         self._spot_btn.toggled.connect(self._on_spotlight)
 
         # "Flyover" — a hands-free cinematic tour that grows the design, cycles

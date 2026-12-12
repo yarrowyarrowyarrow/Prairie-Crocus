@@ -68,8 +68,8 @@ _TOOLS = (
 #: The Walk door's first tool, the one on when no verb is (V4.03).
 LOOK_CLOSER = (
     "🔍 Look closer",
-    "Click a plant or an animal to read about it: what it is, what it feeds "
-    "and who feeds on it")
+    "Click a plant or an animal to read about it: what it is, what it is "
+    "recorded as food for and what it is recorded eating")
 
 
 def build_walk_tools(win) -> list:
