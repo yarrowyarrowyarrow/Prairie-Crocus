@@ -98,8 +98,9 @@ State markers stay honest; `tests/test_philosophy.py` holds both. The
 ## Branch naming convention (READ FIRST)
 
 **Release branches are named `V<major>.<minor>`** (`V3.93`, `V3.94`), one
-increment each. The next branch is the newest one on `origin` plus one minor.
-**One branch, one version**: a second increment committed on an old branch
+increment each. The next branch is the newest one on `origin` plus one minor,
+**up to `.99`: after `V3.99` comes `V4.01`** (the owner's rule; one `V3.100`
+went out before it, and leads to `V4.01` too). **One branch, one version**: a second increment committed on an old branch
 re-runs that branch's release, and installs never see it (V2.81 and V2.82 were
 committed on V2.80, and no install received them).
 

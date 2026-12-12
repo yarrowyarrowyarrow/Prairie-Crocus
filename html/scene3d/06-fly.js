@@ -466,7 +466,7 @@ function rebuildBeacons() {
         depthWrite: false }));
       halo.position.copy(pos); halo.scale.setScalar(0.45);
       beaconGroup.add(core, glow, halo);
-      const b = { key: pid + '@' + x + ',' + wy,
+      const b = { key: pid + '@' + x + ',' + wy, pid,
                   name: p.common_name || 'flower', pos, core, glow, halo,
                   phase: (hashPid(p.plant_id) % 100) / 16, visited: false };
       if (beeVisited.has(b.key)) styleBeaconVisited(b);
@@ -509,6 +509,7 @@ function collectBeacon(b, t) {
   beeVisited.add(b.key);
   spawnBurst(b.pos, t);
   if (beeAuto && beeAuto.key === b.key) beeAuto = null;
+  if (typeof tourCollected === 'function') tourCollected(b);   // 06b-tour.js
   const got = beeBeacons.filter(x => x.visited).length;
   if (got < beeBeacons.length) {           // else the standard line celebrates
     beeMsg = '🌼 <b>' + _esc(b.name) + '</b> — nectar collected!';
@@ -590,13 +591,8 @@ function updateBeeHud(t) {
   const total = beeBeacons.length;
   const got = beeBeacons.filter(b => b.visited).length;
 
-  // Seasonal tour: show the month and the running nectar tally.
-  if (tourMode) {
-    h.innerHTML = '🌸 <b>Touring the year</b> — ' + _MONTHS3[sceneMonth]
-      + ' · ' + icon + ' ' + who + ' · nectar collected ' + beeVisited.size
-      + hostHint + ' · steer with WASD any time and the tour waits for you';
-    return;
-  }
+  // Seasonal tour: the month, its kinds in flower and how many are visited.
+  if (tourMode && typeof tourHud === 'function') { h.innerHTML = tourHud(icon, who, hostHint); return; }
 
   if (!total) {
     // No collectable nectar THIS MONTH. Distinguish "not in bloom now" from
@@ -646,9 +642,15 @@ function setBeeVisionUI(on) {
   if (h) h.style.display = on ? 'block' : 'none';
 }
 
-// Spawn at the design centre, flower height, facing the nearest target so the
-// first glowing flower is on screen immediately (also the bee-mode Reset view).
+// Spawn at the front of the yard facing its nearest flower in bloom (V4.01,
+// F317: flyStart, 08-modes.js); with no street, near the design's centre
+// facing the nearest target. Also the bee-mode Reset view.
 function beeSpawn() {
+  const at = typeof flyStart === 'function' ? flyStart(beeBeacons.map((b) => b.pos)) : null;
+  beeVel.set(0, 0, 0);
+  beeAuto = null;
+  beeGraceUntil = performance.now() + 800;
+  if (at) { camera.position.set(at.x, at.y, at.z); beeYaw = at.yaw; beePitch = at.pitch; return; }
   if (lastBounds) {
     const cx = (lastBounds.min_x + lastBounds.max_x) / 2;
     const cz = -(lastBounds.min_y + lastBounds.max_y) / 2;
@@ -656,9 +658,6 @@ function beeSpawn() {
   }
   beeYaw = 0; beePitch = -0.05;
   camera.position.y = groundAtCamera() + 1.6;   // flower-and-a-bit height
-  beeVel.set(0, 0, 0);
-  beeAuto = null;
-  beeGraceUntil = performance.now() + 800;
   const nu = nearestUnvisited();
   if (nu) beeYaw = Math.atan2(nu.b.pos.x - camera.position.x,
                               -(nu.b.pos.z - camera.position.z));
@@ -780,14 +779,10 @@ function beeStep(t) {
 
   if (beeKeys.size || beeDragging) beeHandAt = t;
   if (beeAuto && beeKeys.size) beeAuto = null;   // manual input takes over
-  // Seasonal tour: keep auto-hopping to the nearest unvisited bloom (silent — the
-  // HUD shows the touring state). The host advances the month underneath us.
-  // A hand on the keys holds it until TOUR_HOLD_MS after the last (V3.99): it
-  // took the bee back the moment a key was up.
-  if (tourMode && !beeAuto && t - beeHandAt > TOUR_HOLD_MS) {
-    const nu = nearestUnvisited();
-    if (nu) beeAuto = { key: nu.b.key, pos: nu.b.pos.clone() };
-  }
+  // Seasonal tour: one flower of each kind in bloom, then the next month
+  // (V4.01, F319: 06b-tour.js). A hand on the keys holds it until TOUR_HOLD_MS
+  // after the last (V3.99): it took the bee back the moment a key was up.
+  if (tourMode && t - beeHandAt > TOUR_HOLD_MS && typeof tourStep === 'function') tourStep(t);
   const want = new THREE.Vector3();
   let strafe = 0;
   if (beeAuto) {
@@ -821,6 +816,15 @@ function beeStep(t) {
   camera.position.y += Math.sin(t * 0.004) * 0.006;   // gentle idle bob
   const g = groundAtCamera() + 0.3;                   // never sink below ground
   if (camera.position.y < g) camera.position.y = g;
+  // A wall stops it and a roof is a floor; the autopilot climbs over (F317).
+  if (typeof keepOutOfBuildings === 'function'
+      && keepOutOfBuildings(camera.position, beeAuto && beeAuto.pos)) {
+    if (beeAuto) camera.position.y += 3 * dt;
+    else if (t > beeMsgUntil) {
+      beeMsg = '🧱 A wall: <b>E</b> flies you up and over the roof';
+      beeMsgUntil = t + 2500; updateBeeHud(t);
+    }
+  }
   // Kept on the stage, and under a ceiling (V3.99, F310: 08-modes.js).
   if (typeof keepOnStage === 'function') {
     keepOnStage(camera.position, dt);
@@ -956,14 +960,6 @@ window.permaSetBeeTargets = function (ids, label, kind, hostIds, appearance) {
   beeVisited.clear();                 // a new creature starts a fresh nectar run
   beeAuto = null;
   rebuildBeacons();
-};
-
-// Toggle the seasonal nectar tour: the flyer auto-hops flower to flower while
-// the host advances the scene month, so blooms come and go across the year.
-window.permaSetBeeTour = function (on) {
-  tourMode = !!on;
-  if (!tourMode) beeAuto = null;
-  updateBeeHud();
 };
 
 // Reset view — registered for BOTH callers (the 3D window's "Reset view"

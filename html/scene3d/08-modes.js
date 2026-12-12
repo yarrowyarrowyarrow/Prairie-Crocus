@@ -285,6 +285,132 @@ function roomToStand(x, z) {
   return resolveWalkCollision(x, z);
 }
 
+// ── Where the flyer starts, and the walls that stop it (V4.01, F317) ─────────
+//
+// The owner: *"For one you can fly through buildings which shouldn't happen.
+// You also should start in the front yard not an arbitrary point (you start in
+// the neighbour yard in the example)."* beeSpawn put it 6 m south of the
+// stage's centre, which on the worked example is 16 m outside the lot facing
+// a garage, its nearest flower 17 m off; only the ground and the stage's edge
+// stopped it. Now it starts at
+// the front of the yard, where the neighbour's line of sight (scene.views.
+// street, the walker's start) meets the outline, facing the flower in bloom
+// nearest there; and a building's walls stop it below the roof, which it
+// crosses by flying up. Trees and shrubs stay open to it, as a crown is to a bee.
+
+// Where the street view's line of sight enters the outline, in scene metres:
+// the front of the yard. The eye when the line never enters it; null with no
+// street (a walk through a wild community keeps its centre).
+function frontOfYard() {
+  const st = lastViews && lastViews.street;
+  if (!st) return null;
+  const ring = (lastSceneObj && lastSceneObj.boundary) || [];
+  const [ex, ey] = st.eye, dx = st.look[0] - ex, dy = st.look[1] - ey;
+  const len = Math.hypot(dx, dy) || 1;
+  for (let s = 0; ring.length >= 3 && s <= len; s += 0.25) {
+    const x = ex + dx / len * s, y = ey + dy / len * s;
+    if (ringNearest(ring, x, y).inside) return [x, y];
+  }
+  return [ex, ey];
+}
+
+// Each building as the flyer meets it, in scene metres: its ring, its walls'
+// height and its top, and a gable's ridge line (a point and the normal to it)
+// with its half-width, as 02c-site.js draws them. Built once a scene.
+let _flySolidsFor = null, _flySolids = [];
+function flySolids() {
+  const sc = lastSceneObj;
+  if (sc === _flySolidsFor) return _flySolids;
+  _flySolidsFor = sc; _flySolids = [];
+  for (const b of (sc && sc.buildings) || []) {
+    const ring = b.ring || [], roof = b.roof || {};
+    if (ring.length < 3 || b.kind === 'canopy') continue;
+    const hs = ring.map((p) => groundHeightAt(p[0], p[1], lastTerrain));
+    const s = { ring, top: Math.max(...hs) + Math.max(0.3, b.height_m || 3) };
+    s.wall = s.top;
+    if (roof.form === 'gable' && roof.ridge && roof.rise_m > 0) {
+      const [[ax, ay], [bx, by]] = roof.ridge, len = Math.hypot(bx - ax, by - ay) || 1;
+      s.wall = s.top - roof.rise_m;
+      s.ridge = [ax, ay, -(by - ay) / len, (bx - ax) / len];
+      s.half = ring.reduce((t, [x, y]) =>
+        t + Math.abs((x - ax) * s.ridge[2] + (y - ay) * s.ridge[3]), 0) / ring.length;
+    }
+    _flySolids.push(s);
+  }
+  return _flySolids;
+}
+// How high a building's roof is over (x, y): across a gable the ridge falls
+// to the walls; anywhere else it is the top.
+function roofAt(s, x, y) {
+  if (!s.ridge) return s.top;
+  const [ax, ay, vx, vy] = s.ridge, off = Math.abs((x - ax) * vx + (y - ay) * vy);
+  return Math.max(s.wall, s.top - (s.top - s.wall) * off / (s.half || 1));
+}
+// Keep the flyer out of every building, in place on `p` (a THREE.Vector3 in
+// the viewer's axes). It is moved the shorter way out: up, when it has come
+// down onto a roof, which is then a floor; sideways, when it has flown at a
+// wall, which stops it. True when a wall did, so the autopilot can climb, but
+// not at the wall of a bed it is flying to (`aim`, within 1.5 m of the wall).
+const _FLY_SIDE_M = 0.5, _FLY_OVER_M = 0.4;    // past the eaves' overhang
+function keepOutOfBuildings(p, aim) {
+  let walled = false;
+  for (const s of flySolids()) {
+    const x = p.x, y = -p.z, q = ringNearest(s.ring, x, y);
+    if (!q.inside && q.d >= _FLY_SIDE_M) continue;
+    const roof = roofAt(s, q.inside ? x : q.x, q.inside ? y : q.z) + _FLY_OVER_M;
+    if (p.y >= roof) continue;
+    if (roof - p.y <= (q.inside ? q.d + _FLY_SIDE_M : _FLY_SIDE_M - q.d)) { p.y = roof; continue; }
+    const k = (q.inside ? -1 : 1) * _FLY_SIDE_M / (q.d || 1e-4);
+    p.x = q.x + (x - q.x) * k; p.z = -(q.z + (y - q.z) * k);
+    walled = walled || !aim || ringNearest(s.ring, aim.x, -aim.z).d > 1.5;
+  }
+  return walled;
+}
+// Is (x, y) at height `h` inside a building or the crown of a plant taller
+// than that? Where the flyer may not start.
+function _flyBlocked(x, y, h) {
+  for (const s of flySolids()) {
+    const q = ringNearest(s.ring, x, y);
+    if ((q.inside || q.d < _FLY_SIDE_M) && h < roofAt(s, x, y) + _FLY_OVER_M) return true;
+  }
+  return ((lastSceneObj && lastSceneObj.plants) || []).some((p) => standing(p)
+    && terrainHeightAt(p.x, p.y, lastTerrain) + (p.height_m || 0) > h - 0.2
+    && Math.hypot(p.x - x, p.y - y) < (p.canopy_m || 0.6) / 2 + 0.3);
+}
+// Where the flyer starts and looks (`flowers`: the beacons' positions, the
+// viewer's axes): at the front of the yard, at least _FLY_START_M short of the
+// flower in bloom nearest it and level with it, else 1.6 m up facing the
+// street view's look; the nearest clear spot on rings out to 8 m. Null with
+// no street: beeSpawn keeps its own start.
+const _FLY_START_M = 2.5;
+function flyStart(flowers) {
+  const front = frontOfYard(), st = lastViews && lastViews.street;
+  if (!front) return null;
+  let [x, y] = front, aim = null, d = Infinity;
+  for (const f of flowers || []) {
+    const fd = Math.hypot(f.x - x, -f.z - y);
+    if (fd < d) { d = fd; aim = f; }
+  }
+  if (aim && d < _FLY_START_M) {             // back off it, toward the street
+    let ux = x - aim.x, uy = y + aim.z, n = Math.hypot(ux, uy);
+    if (n < 1e-3) { ux = st.eye[0] - st.look[0]; uy = st.eye[1] - st.look[1]; n = Math.hypot(ux, uy) || 1; }
+    x = aim.x + ux / n * _FLY_START_M; y = -aim.z + uy / n * _FLY_START_M;
+  }
+  const g = terrainHeightAt(x, y, lastTerrain);
+  const h = aim ? Math.max(g + 1.0, aim.y) : g + 1.6;
+  search: for (let r = 0; r <= 8 && _flyBlocked(x, y, h); r += 0.5) {
+    const n = Math.max(8, Math.round(r * 8));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (!_flyBlocked(px, py, h)) { x = px; y = py; break search; }
+    }
+  }
+  const tx = aim ? aim.x : st.look[0], tz = aim ? aim.z : -st.look[1];
+  const dist = Math.hypot(tx - x, tz + y) || 1;
+  const pitch = aim ? Math.max(-0.4, Math.min(0.3, Math.atan2(aim.y - h, dist))) : -0.05;
+  return { x, y: h, z: -y, yaw: Math.atan2(tx - x, -(tz + y)), pitch };
+}
+
 function setWalkHintUI(on) {
   const h = document.getElementById('bee-hint');
   if (!h) return;
@@ -297,8 +423,8 @@ function setWalkHintUI(on) {
     // first thing that happens. V2.46c: and it no longer asks you to hit a
     // 34 mm moving target — walk up, and the ringed one is the one you get.
     + (window.__permaEditVerb === 'net'
-       ? ' · 🥅 <b>net out</b> — walk up to a creature until a ring appears '
-         + 'round it, then left-click anywhere to swing'
+       ? ' · 🥅 <b>net out</b> — walk within ' + NET_REACH_M + ' m of an insect '
+         + 'until a ring appears round it, then left-click anywhere to swing'
        : '');
 }
 

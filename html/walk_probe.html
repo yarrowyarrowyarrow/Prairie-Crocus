@@ -82,6 +82,16 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
                            does: card.querySelectorAll('.does p').length,
                            shown: card.querySelectorAll(':scope > ul.ilist > li.arow').length,
                            folded: !!card.querySelector('details.amore'),
+                           far: !!card.querySelector('details.afar'),
+                           about: card.querySelectorAll('.iabout p').length,
+                           // F320 (V4.01): the plant comes before its animals.
+                           about_first: (() => {
+                             const a = card.querySelector('.iabout');
+                             const d = card.querySelector('.isec');
+                             return !!a && !!d && !!(a.compareDocumentPosition(d)
+                               & Node.DOCUMENT_POSITION_FOLLOWING);
+                           })(),
+                           facts: (card.querySelector('.ifacts') || {}).textContent || '',
                            more: !!card.querySelector('details.more') };
           // V3.39: an animal on the card opens its card, which leads back.
           const link = card.querySelector('[data-open-fauna]');

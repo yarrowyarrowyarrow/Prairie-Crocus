@@ -245,6 +245,28 @@ def set_bee_tour(on: bool) -> str:
             f"{json.dumps(bool(on))});")
 
 
+def set_tour_plan(plan: dict) -> str:
+    """JS to give the fly view's tour its months and, for each, the plants
+    that would flower for the creature (V4.01, F319, ``src.scene3d_tour.plan``):
+    ``{"months": [m…], "would": {month: [names]}}``. Guarded with ``&&`` so
+    it's a no-op until the viewer registers ``window.permaSetTourPlan``."""
+    p = plan or {}
+    clean = {"months": [int(m) for m in p.get("months") or []],
+             "would": {str(int(m)): [str(n) for n in names]
+                       for m, names in (p.get("would") or {}).items()},
+             "recorded": bool(p.get("recorded", True))}
+    return ("window.permaSetTourPlan && window.permaSetTourPlan("
+            f"{json.dumps(clean)});")
+
+
+def say(text: str) -> str:
+    """JS to show a line in the 3D window for a few seconds, where the mode's
+    hint is (V4.01, F318): a catch, a miss, a planting. Guarded with ``&&`` so
+    it's a no-op until the viewer registers ``window.permaSay``; the text is
+    JSON-encoded and the viewer escapes it, so a name cannot become markup."""
+    return f"window.permaSay && window.permaSay({json.dumps(str(text or ''))});"
+
+
 def set_quality(level: int) -> str:
     """JS to set the viewer's geometry detail (0 Stylised · 1 Balanced · 2 Lifelike). The
     viewer drops its archetype caches and re-renders the current scene at the new

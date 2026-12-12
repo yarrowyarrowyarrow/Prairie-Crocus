@@ -275,14 +275,24 @@ class AClickInTheWalkOpensTheCard(unittest.TestCase):
         self.assertEqual(card["name"], entry["name"])
         self.assertFalse(card["notes"], "no free-text notes on the card")
 
-    def test_it_leads_with_what_the_plant_is_food_for(self):
-        """V3.39: sentences first, eight animals, the rest folded, and
-        everything else the card had under More about this plant."""
+    def test_it_leads_with_the_plant_then_what_it_is_food_for(self):
+        """F320 (V4.01): the plant first and open, in the plant page's
+        sentences, with the design's native words; then the food sentences,
+        eight animals, the rest folded, the records elsewhere in a fold of
+        their own and the works behind them in another (V3.39 had led with
+        the animals and folded the plant under More about this plant)."""
         entry = self.dossier["plants"][self.card["key"]]
+        self.assertEqual(self.card["about"], len(entry["about"]))
+        self.assertTrue(self.card["about_first"])
+        if entry["native"]:
+            self.assertIn(entry["native"], self.card["facts"])
+        self.assertNotIn("AB,SK", self.card["facts"])
         self.assertEqual(self.card["does"], len(entry["does"]))
         self.assertLessEqual(self.card["shown"], 8)
         self.assertEqual(self.card["folded"], len(entry["users"]) > 8)
-        self.assertTrue(self.card["more"])
+        self.assertEqual(self.card["far"], bool(entry["elsewhere_users"]))
+        self.assertEqual(self.card["more"],
+                         bool((entry.get("sources") or {}).get("works")))
 
     def test_an_animal_on_the_card_opens_its_card_and_leads_back(self):
         card = self.card

@@ -202,6 +202,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       // MISS and has to say so — a click that silently does nothing reads as a
       // broken button, which is half of "impossible".
       if (typeof walkerHasNet === 'function' && walkerHasNet()) {
+        // Said in this window (V4.01, F318), and told to Python for its record.
+        if (typeof viewerSay === 'function') viewerSay(netMissText(aimed), 6000);
         if (ai && ai.name) _bridge.outOfReach && _bridge.outOfReach(String(ai.name));
         return;
       }
@@ -212,6 +214,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       // Nothing in reach and nothing aimed at. Say that too, rather than
       // leaving the user to wonder whether the button works.
       if (typeof walkerHasNet === 'function' && walkerHasNet()) {
+        if (typeof viewerSay === 'function') viewerSay(netMissText(null), 6000);
         _bridge.outOfReach && _bridge.outOfReach('');
       }
       return;

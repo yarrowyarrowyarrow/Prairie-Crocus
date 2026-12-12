@@ -20,6 +20,11 @@ from typing import Callable, Optional, Tuple
 
 _VERSION_BRANCH_RE = re.compile(r"^V(\d+)\.(\d+)$")
 
+# A minor runs up to .99 and the next release starts the next major at .01
+# (V3.99 → V4.01, the owner, V4.01). V3.100 went out once before this was
+# written; ``next_version_branch`` treats it as the end of V3 too.
+LAST_MINOR = 99
+
 
 def normalize_branch_ref(name: Optional[str]) -> Optional[str]:
     """Strip the ref-namespace prefix git prepends when a branch name is
@@ -241,7 +246,9 @@ def next_version_branch(
       continuation of an existing release branch, so we must NOT bump.
     * Otherwise (a ``claude/*`` codename branch, ``main``, or detached HEAD),
       return the newest published V-branch with its minor incremented by one
-      (e.g. newest ``V2.05`` → ``V2.06``).
+      (e.g. newest ``V2.05`` → ``V2.06``), up to ``.99``: after ``V3.99``
+      comes ``V4.01`` (the owner's rule, V4.01). The one ``V3.100`` that
+      went out before the rule was written also leads to ``V4.01``.
     * ``None`` when no V-branches exist on ``origin`` yet, so the caller can
       leave the branch untouched rather than inventing a version.
 
@@ -257,6 +264,8 @@ def next_version_branch(
         return None
     major = int(m.group(1))
     minor_str = m.group(2)
+    if int(minor_str) >= LAST_MINOR:
+        return f"V{major + 1}.01"
     # Preserve the source minor's zero-padding width (the current release line
     # is padded, e.g. V2.05 → V2.06; an unpadded V1.31 → V1.32 is unchanged).
     width = len(minor_str)

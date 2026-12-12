@@ -45,6 +45,9 @@ window.SCENE3D_CHUNKS = [
   'scene3d/04-quality.js',
   'scene3d/05-flowers.js',
   'scene3d/06-fly.js',
+  // V4.01 (F319): Tour the year, paced by its flowers. Called from 06-fly.js's
+  // step and HUD, both typeof-guarded.
+  'scene3d/06b-tour.js',
   'scene3d/07-wildlife.js',
   'scene3d/08-modes.js',
   'scene3d/09-models.js',

@@ -141,6 +141,31 @@ class TestBeeMode(unittest.TestCase):
         self.assertTrue(on.strip().endswith(");"))
         self.assertIn("false", m3.set_bee_tour(False))
 
+    def test_set_tour_plan_sends_clean_months_and_names(self):
+        """V4.01 (F319): the tour's months and what would flower in each.
+        Month keys become strings (a JSON object's keys are) and months ints."""
+        js = m3.set_tour_plan({"months": ["4", 5],
+                               "would": {4: ["Prairie Crocus"], "5": []}})
+        self.assertTrue(js.startswith(
+            "window.permaSetTourPlan && window.permaSetTourPlan("))
+        self.assertIn('"months": [4, 5]', js)
+        self.assertIn('"4": ["Prairie Crocus"]', js)
+        self.assertIn('"5": []', js)
+        self.assertIn('"recorded": true', js, "recorded unless it says not")
+        self.assertIn('{"months": [], "would": {}, "recorded": true}',
+                      m3.set_tour_plan(None))
+        self.assertIn('"recorded": false',
+                      m3.set_tour_plan({"months": [], "recorded": False}))
+
+    def test_say_is_guarded_and_json_encoded(self):
+        """V4.01 (F318): a line in the 3D window. The text is a JSON string,
+        so a quote or a tag in a creature's name cannot break out of it."""
+        js = m3.say('Caught the "Mourning Cloak" <b>')
+        self.assertTrue(js.startswith("window.permaSay && window.permaSay("))
+        self.assertIn('"Caught the \\"Mourning Cloak\\" <b>"', js)
+        self.assertTrue(js.endswith(");"))
+        self.assertIn('window.permaSay("")', m3.say(None))
+
     def test_set_bee_targets_appearance(self):
         # The flown avatar's look spec is JSON-encoded as the 5th arg; None by
         # default so an un-styled bee still flies (V2.12).

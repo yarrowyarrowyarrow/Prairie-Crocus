@@ -62,6 +62,7 @@ from src import scene3d_stops as stops
 # V2.46: plant / remove / net in the design itself. The buttons, the mode and
 # the bridge slots all live there, so this window gains one layout call.
 from src import scene3d_edit_flow as edit_flow
+from src import scene3d_tour_flow as tour_flow
 
 #: While a slider moves, at most one scene push in this many milliseconds;
 #: the last value always lands (V3.44: a drag of Year was up to 25 pushes).
@@ -235,9 +236,10 @@ class Scene3DWindow(QWidget):
         self._tour_btn = QPushButton("🌸 Tour the year")
         self._tour_btn.setCheckable(True)
         self._tour_btn.setToolTip(
-            "Fly a hands-free tour: the flyer visits each flower in turn while "
-            "the months roll forward, revealing what blooms when for this "
-            "creature. Toggle off to take back the controls.")
+            "Fly a hands-free tour of this creature's months: it visits one "
+            "flower of each kind in bloom, then moves to the next month, and "
+            "says when a month has nothing for it. Toggle off to take back the "
+            "controls.")
         self._tour_btn.toggled.connect(self._on_tour)
         self._tour_months: list = []          # flight months of the current creature
         self._tour_timer = None
@@ -274,6 +276,9 @@ class Scene3DWindow(QWidget):
         # Space in the picture pauses the Flyover (V3.99, F309): the viewer
         # holds its orbit and says so, and the storyboard waits here.
         self.viewer.bridge.flyover_paused.connect(self._on_flyover_paused)
+        # The tour's flyer asks for the next month when it has visited each
+        # kind in flower (V4.01, F319).
+        self.viewer.bridge.tour_next.connect(self._on_tour_next)
 
         # "Identify" — the "who lives here" roster + always-on name labels over
         # the ambient wildlife, so you can read the scene without hovering (V2.13).
@@ -642,25 +647,28 @@ class Scene3DWindow(QWidget):
         fid, kind, name = creature["fid"], creature["kind"], creature["name"]
         nectar_ids: list = []
         host_ids: list = []
+        flight: list = []
         appearance = None
         try:
             if creature["taxon"] == "bee":
                 from src.bee_habitat import (target_plant_ids_for_bee,
                                              flight_months_for_bee)
                 nectar_ids = target_plant_ids_for_bee(fid)
-                self._tour_months = flight_months_for_bee(fid)
+                flight = flight_months_for_bee(fid)
             else:
                 from src.lep_habitat import (nectar_plant_ids_for_lep,
                                              larval_host_ids_for_lep,
                                              flight_months_for_lep)
                 nectar_ids = nectar_plant_ids_for_lep(fid)
                 host_ids = larval_host_ids_for_lep(fid)
-                self._tour_months = flight_months_for_lep(fid)
+                flight = flight_months_for_lep(fid)
             from src.scene_wildlife import appearance_for_fauna
             appearance = appearance_for_fauna(fid)   # style the avatar to species
         except Exception:      # noqa: BLE001
             nectar_ids, host_ids = [], []
         self.viewer.set_bee_targets(nectar_ids, name, kind, host_ids, appearance)
+        # The tour's months, and what would flower in each (V4.01, F319).
+        tour_flow.push_plan(self, nectar_ids, flight)
 
     def _on_bee_mode(self, on: bool):
         """Toggle the first-person fly view. Pushes the current creature's target
@@ -730,34 +738,16 @@ class Scene3DWindow(QWidget):
 
     # ── Seasonal "Tour the year" (V2.12) ──────────────────────────────────
 
+    # The viewer paces the tour since V4.01 (F319): it asks for the next month
+    # when it has visited each kind in flower. The glue is scene3d_tour_flow.
     def _on_tour(self, on: bool):
-        """Start/stop the hands-free seasonal tour. Ensures fly mode is on, tells
-        the viewer to auto-hop flowers, and steps the month on a timer so the
-        blooms change across the creature's flight season."""
-        from PyQt6.QtCore import QTimer
-        if on:
-            if not self._bee_btn.isChecked():
-                self._bee_btn.setChecked(True)   # enters fly mode + pushes targets
-            self.viewer.set_bee_tour(True)
-            if self._tour_timer is None:
-                self._tour_timer = QTimer(self)
-                self._tour_timer.timeout.connect(self._advance_tour_month)
-            self._tour_timer.start(4000)
-        else:
-            if self._tour_timer is not None:
-                self._tour_timer.stop()
-            self.viewer.set_bee_tour(False)
+        tour_flow.on_tour(self, on)
+
+    def _on_tour_next(self):
+        tour_flow.on_next(self)
 
     def _advance_tour_month(self):
-        """Move the month slider to the creature's next flight month (cycling),
-        or through all twelve when the flight season is undocumented. Changing
-        the slider re-pushes the scene, which the viewer keeps in step (the
-        camera stays put in fly mode)."""
-        months = self._tour_months or list(range(1, 13))
-        cur = self._month.value()
-        later = [m for m in months if m > cur]
-        nxt = later[0] if later else months[0]
-        self._month.setValue(nxt)            # → _on_controls_changed → _push_scene
+        tour_flow.advance(self)
 
     # ── Cinematic "Flyover" (V2.13) ───────────────────────────────────────
 
@@ -831,10 +821,13 @@ class Scene3DWindow(QWidget):
         from src.scene_contract import _boundary_ring
         return _boundary_ring(self._main._project)
 
+    def _site_config(self) -> dict:
+        return (self._main._project.get("properties", {})
+                or {}).get("site_config", {}) or {}
+
     def _start_terrain_fetch(self):
         boundary = self._boundary_latlng()
-        site_config = (self._main._project.get("properties", {})
-                       or {}).get("site_config", {}) or {}
+        site_config = self._site_config()
         if not boundary and site_config.get("latitude") is None:
             return    # nowhere to fetch terrain for
         self._thread = QThread(self)

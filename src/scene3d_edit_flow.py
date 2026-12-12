@@ -44,10 +44,12 @@ from __future__ import annotations
 
 from typing import Optional
 
-#: What to say when a swing finds nothing at all (V2.46c).
+#: What to say when a swing finds nothing at all (V2.46c). The viewer says
+#: more in its own window since V4.01 (F318): which insect is nearest, and
+#: which way (``netMissText``, html/scene3d/20-walker.js).
 MISS_HINT = (
-    "Nothing in reach — walk right up to a creature until a ring appears "
-    "round it, then swing.")
+    "No insect within 5 m — walk toward one until a ring appears round it, "
+    "then swing.")
 
 #: The three verbs, and the attribute each button hangs off ``win``.
 _TOOLS = (
@@ -57,8 +59,8 @@ _TOOLS = (
     ("pull", "_pull_btn", "✖ Remove",
      "Click a plant to take it out — and see what loses support."),
     ("net", "_net_btn", "🥅 Net",
-     "Walk up to a creature until a ring appears round it, then click "
-     "anywhere to swing. Recorded in your field guide, then released — "
+     "Walk within 5 m of an insect until a ring appears round it, then "
+     "click anywhere to swing. Recorded in your field guide, then released — "
      "caught counts for more than seen."),
 )
 
@@ -206,8 +208,10 @@ def on_out_of_reach(win, name: str):
     that silently does nothing is indistinguishable from a broken button, and
     that was half of *"catching the bugs is impossible"*.
     """
+    # The viewer has said it already, in its own window and with more to say
+    # (which insect is nearest, and which way): this is the main window's copy.
     _say(win, f"{name} is out of reach — walk closer and swing again."
-         if name else MISS_HINT)
+         if name else MISS_HINT, in_view=False)
 
 
 def scene_center(win) -> Optional[tuple]:
@@ -224,13 +228,20 @@ def scene_center(win) -> Optional[tuple]:
         return None
 
 
-def _say(win, text: str) -> None:
-    """Put a line where the user is looking.
+def _say(win, text: str, *, in_view: bool = True) -> None:
+    """Put a line where the user is looking: in the 3D window, where the
+    mode's hint is (V4.01, F318), and in the main window's status bar, the
+    surface every other design edit reports through.
 
-    The 3D window has no consequence row of its own, so this uses the main
-    window's status bar — the surface every other design edit already reports
-    through.
+    Until V4.01 it went only to the status bar, behind the 3D window, so a
+    catch, a miss or a planting said nothing anyone could see: *"Not catching
+    anything feelings bad and like something is broken."*
     """
+    if in_view:
+        try:
+            win.viewer.say(text)
+        except Exception:      # noqa: BLE001
+            pass
     try:
         win._main.statusBar().showMessage(text, 6000)
     except Exception:      # noqa: BLE001

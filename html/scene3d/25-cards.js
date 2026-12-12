@@ -13,10 +13,11 @@
 // bit about that animal, especially the plants it relies on, both on the
 // design and not yet on the design. Relationality is key."
 //
-// So a plant's card leads with what it is recorded as food for, in sentences
+// So a plant's card says what it is recorded as food for, in sentences
 // (src/scene_dossier.py `_does`), then the animals, eight at most, the ones a
-// person can get to know first, the rest folded; everything else the card
-// had waits under "More about this plant". An animal's card shows its plants
+// person can get to know first, the rest folded. Since V4.01 (F320, the
+// owner's notes) the plant itself comes first and open, where V3.39 had
+// folded it under "More about this plant". An animal's card shows its plants
 // here and the plants it uses that are not here yet; in the walk, Plant one
 // puts one on the trowel (src/walk_cards.py). Every name is a link, and a
 // back link leads to the card you came from.
@@ -139,30 +140,20 @@ function onlyHere(names) {
       + (rest ? ' and ' + rest + ' more' : '') : '') + '.</div>';
 }
 
-function plantCardHtml(e) {
-  let h = backLink() + photoBlock(e) + cardHead(e, e.scientific_name);
-  if (e.does && e.does.length) {
-    h += '<div class="does">' + e.does.map((l) => '<p>' + esc(l) + '</p>').join('') + '</div>';
-  } else {
-    h += '<div class="isec">no animal recorded with it yet</div>';
-  }
-  if (e.only_source && e.only_source.length) h += onlyHere(e.only_source);
-  const users = sortedUsers(e.users || []);
-  if (users.length) {
-    h += '<div class="isec">who uses it</div><ul class="ilist">'
-      + users.slice(0, CARD_ROWS).map(animalRow).join('') + '</ul>'
-      + foldedUsers(users.slice(CARD_ROWS));
-  }
-  h += '<details class="more"><summary>More about this plant</summary>';
-  h += chips(e.badges, 'good');
-  const bits = [];
-  if (e.plant_type) bits.push(esc(e.plant_type));
-  if (e.sun) bits.push(esc(e.sun));
-  if (e.water) bits.push(esc(e.water) + ' water');
-  if (e.native) bits.push('native to ' + esc(e.native));
-  if (bits.length) h += '<div class="ifacts">' + bits.join(' · ') + '</div>';
-  if (e.morphology && e.morphology.length) {
-    h += '<div class="ifacts">' + esc(e.morphology.join(' · ')) + '</div>';
+// The plant first, open (F320, V4.01). The owner: "When a plant is selected
+// I'd like the 'more about this plant' drop down to come first. I'd like this
+// to be revised to include useful information." and "AB and SK native can be
+// dropped as this app is focused on Edmonton now." So: what kind of plant and
+// whether it is native around the yard (design_native), how it looks, how big
+// and how soon, sun and soil, in the plant page's own sentences
+// (scene_dossier._about); the months and the years against the moment on
+// screen; what to watch for and what it costs. Then its animals.
+function aboutPlant(e) {
+  const kind = e.plant_type ? e.plant_type.charAt(0).toUpperCase() + e.plant_type.slice(1) : '';
+  const facts = [kind, e.native].filter(Boolean);
+  let h = facts.length ? '<div class="ifacts">' + esc(facts.join(' · ')) + '</div>' : '';
+  if (e.about && e.about.length) {
+    h += '<div class="iabout">' + e.about.map((l) => '<p>' + esc(l) + '</p>').join('') + '</div>';
   }
   h += seasonBar(e) + growthStrip(e);
   if (e.safety && e.safety.length) h += chips(e.safety, 'warn');
@@ -170,19 +161,51 @@ function plantCardHtml(e) {
     h += '<div class="isrc">' + esc([e.sourcing.price, e.sourcing.availability]
       .filter(Boolean).join(' · ')) + '</div>';
   }
+  return h;
+}
+
+// The animals recorded with it somewhere in the two provinces and rarely or
+// never near the yard (F320): the sentences, the badges and the list above
+// count none of them, so they wait in a fold of their own.
+function elsewhereUsers(e) {
+  const far = sortedUsers(e.elsewhere_users || []);
+  if (!far.length) return '';
+  const where = e.place ? 'near ' + e.place : 'near this yard';
+  return '<details class="afar"><summary>' + esc(far.length + ' more recorded with it '
+    + 'elsewhere, rarely or never ' + where) + '</summary><ul class="ilist">'
+    + far.map(animalRow).join('') + '</ul></details>';
+}
+
+function plantCardHtml(e) {
+  let h = backLink() + photoBlock(e) + cardHead(e, e.scientific_name) + aboutPlant(e);
+  h += '<div class="isec">animals recorded with it</div>' + chips(e.badges, 'good');
+  if (e.does && e.does.length) {
+    h += '<div class="does">' + e.does.map((l) => '<p>' + esc(l) + '</p>').join('') + '</div>';
+  } else {
+    h += '<div class="isrc">No animal recorded with it'
+      + (e.place ? ' near ' + esc(e.place) : '') + ' yet.</div>';
+  }
+  if (e.only_source && e.only_source.length) h += onlyHere(e.only_source);
+  const users = sortedUsers(e.users || []);
+  if (users.length) {
+    h += '<ul class="ilist">' + users.slice(0, CARD_ROWS).map(animalRow).join('') + '</ul>'
+      + foldedUsers(users.slice(CARD_ROWS));
+  }
+  h += elsewhereUsers(e);
   // F12 (V2.53): the works behind every row, once each. An unattributable
   // record is counted, never dressed up as a reference.
   if (e.sources && (e.sources.works || []).length) {
-    h += '<div class="isec">where the records come from</div><ul class="ilist plain">';
+    h += '<details class="more"><summary>Where the records come from</summary>'
+      + '<ul class="ilist plain">';
     for (const w of e.sources.works) h += '<li>' + esc(w) + '</li>';
     if (e.sources.unattributed) {
       h += '<li class="dim">' + e.sources.unattributed + ' of these records were '
         + 'seeded without naming a specific work, and are not yet attributable.</li>';
     }
-    h += '</ul>';
+    h += '</ul></details>';
   }
   // No free-text notes (V3.38, L8, P12): scene_dossier does not send them.
-  return h + '</details>';
+  return h;
 }
 
 function canPlant(pid) {

@@ -153,12 +153,22 @@ function walkerHasNet() {
 
 // How far he can reach with it. A creature further than this is not caught —
 // you walk up to it, which is the whole difference between a net and a click
-// (P11: the body knows things the screen does not).
-const NET_REACH_M = 3.0;
+// (P11: the body knows things the screen does not). 5 m since V4.01 (F318),
+// the owner's figure: *"The catch a bug feature is too hard and it should work
+// to catch whatever insect is nearest with say 5 meters."* It was 3 m.
+const NET_REACH_M = 5.0;
 
 // How far the LATCHED target may drift before it is genuinely gone. See
 // netTarget: the ring and the click must not be two independent queries.
-const NET_KEEP_M = 4.2;
+const NET_KEEP_M = 6.0;
+
+// What a net is for: insects (V4.01, F318). It caught the nearest creature of
+// any kind, so a chickadee in reach beat a bee, and nobody nets a bird.
+const NET_KINDS = new Set(['bee', 'butterfly', 'moth', 'fly', 'beetle']);
+function netCatches(o) {
+  const info = o && o.userData && o.userData.critterInfo;
+  return !!(info && info.name && o.visible && NET_KINDS.has(info.kind));
+}
 
 function walkerCanReach(worldPos) {
   if (!walkAvatar || !worldPos) return false;
@@ -190,21 +200,61 @@ function walkerCanReach(worldPos) {
 // back in a milder form. If two creatures are in arm's reach, getting the other
 // one is not a failure — that is a net.
 function critterInReach() {
+  const n = nearestInsect();
+  return n && n.d <= NET_REACH_M ? n.o : null;
+}
+// The nearest insect out in the yard, at any distance, and how far it is from
+// the walker's hand: what the net would catch, and what a miss points to.
+function nearestInsect() {
   if (!walkAvatar || typeof wildlifeCritters === 'undefined') return null;
   let best = null, bestD = Infinity;
   for (const c of wildlifeCritters) {
     const o = c && c.obj;
-    const info = o && o.userData && o.userData.critterInfo;
-    if (!o || !info || !info.name || !o.visible) continue;
+    if (!netCatches(o)) continue;
     const dx = o.position.x - walkAvatar.position.x;
     const dz = o.position.z - walkAvatar.position.z;
     const dy = o.position.y - (walkAvatar.position.y + 1.4);
     const d2 = dx * dx + dz * dz + dy * dy;
     if (d2 < bestD) { bestD = d2; best = o; }
   }
-  if (!best || bestD > NET_REACH_M * NET_REACH_M) return null;
-  return best;
+  return best ? { o: best, d: Math.sqrt(bestD) } : null;
 }
+
+// What a swing that caught nothing says, in the 3D window (V4.01, F318): how
+// far the insect clicked on is, or the nearest one and which way, or that none
+// is out. *"Not catching anything feelings bad and like something is broken."*
+// The miss went to the main window's status bar, behind this one.
+function netMissText(aimed) {
+  const info = aimed && aimed.userData && aimed.userData.critterInfo;
+  if (info && info.name && !netCatches(aimed))
+    return '🥅 The net is for insects: the <b>' + _esc(info.name) + '</b> goes free.';
+  const n = info && info.name ? null : nearestInsect();
+  const o = n ? n.o : aimed;
+  if (!o || !walkAvatar) return '🥅 No insect is out in the yard just now.';
+  const dx = o.position.x - walkAvatar.position.x, dz = o.position.z - walkAvatar.position.z;
+  const d = n ? n.d : Math.hypot(dx, dz);
+  const arrow = _ARROWS[((Math.round((Math.atan2(dx, -dz) - walkYaw) / (Math.PI / 4)) % 8) + 8) % 8];
+  return '🥅 ' + (n ? 'Nothing within ' + NET_REACH_M + ' m. Nearest insect: ' : '')
+    + '<b>' + _esc(o.userData.critterInfo.name) + '</b>, ' + Math.max(1, Math.round(d))
+    + ' m ' + arrow + ': walk toward it until a ring appears round it, then swing.';
+}
+
+// A line in the 3D window for a few seconds, where the mode's hint is (V4.01,
+// F318); then the hint comes back. In the fly view it is the HUD's message.
+// Python's lines (a catch, a planting) arrive through window.permaSay.
+let _sayTimer = 0;
+function viewerSay(html, ms) {
+  const h = document.getElementById('bee-hint');
+  if (!h || !html) return;
+  if (beeMode) { beeMsg = html; beeMsgUntil = performance.now() + (ms || 4500); updateBeeHud(); return; }
+  h.style.display = 'block'; h.innerHTML = html;
+  clearTimeout(_sayTimer);
+  _sayTimer = setTimeout(() => {
+    if (beeMode) return;
+    if (walkMode) setWalkHintUI(true); else h.style.display = 'none';
+  }, ms || 4500);
+}
+window.permaSay = function (text) { viewerSay(_esc(String(text || ''))); };
 
 // ── The one the ring is on, not "whatever is in reach right now" ────────────
 //

@@ -72,6 +72,10 @@ class Scene3DBridge(QObject):
     #: storyboard while the viewer holds the orbit. ``flyoverPaused`` is the
     #: slot, for the reason ``species_inspected`` is not named ``inspected``.
     flyover_paused = pyqtSignal(bool)
+    #: Tour the year's flyer has visited each kind in flower this month, or
+    #: found none (V4.01, F319): the window moves the month on. ``tourNext``
+    #: is the slot, for the reason ``species_inspected`` is not ``inspected``.
+    tour_next = pyqtSignal()
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -100,6 +104,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot(bool)
     def flyoverPaused(self, paused: bool):
         self.flyover_paused.emit(bool(paused))
+
+    @pyqtSlot()
+    def tourNext(self):
+        self.tour_next.emit()
 
 
 def _repo_path(*parts) -> str:
@@ -274,6 +282,15 @@ class Map3DWidget(QWebEngineView):
         ``appearance`` styles the avatar to the species (V2.12)."""
         self.run_js(map3d_js.set_bee_targets(
             plant_ids, bee_label, kind, host_ids, appearance))
+
+    def set_tour_plan(self, plan: dict):
+        """Tell the fly view the tour's months and, for each, the plants that
+        would flower for the creature (``src.scene3d_tour.plan``, V4.01)."""
+        self.run_js(map3d_js.set_tour_plan(plan))
+
+    def say(self, text: str):
+        """Show a line in the 3D window for a few seconds (V4.01, F318)."""
+        self.run_js(map3d_js.say(text))
 
     def set_bee_tour(self, on: bool):
         """Toggle the fly-through's seasonal nectar tour (V2.12)."""

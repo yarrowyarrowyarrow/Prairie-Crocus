@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -227,6 +228,103 @@ class PlantEntryTest(unittest.TestCase):
         e = _build(scene=_scene(2))["plants"]["2"]
         self.assertIn("Hosts 1 caterpillar", e["badges"])
         self.assertIn("Specialist host", e["badges"])
+
+
+class _Records:
+    """A stand-in for a pack's animal counts (``fauna_fit.Records``): the
+    band of each named animal, every other one too thinly recorded to tell."""
+    key = "edmonton"
+
+    def __init__(self, **bands):
+        self.bands = bands
+
+    def band(self, name):
+        return self.bands.get(name, "unrecorded")
+
+
+_EDMONTON = {"lat": 53.5461, "lng": -113.4938}
+
+
+class TheCardOpensOnThePlantTest(unittest.TestCase):
+    """F320 (V4.01), the owner's notes: "When a plant is selected I'd like the
+    'more about this plant' drop down to come first. I'd like this to be
+    revised to include useful information." and "AB and SK native can be
+    dropped as this app is focused on Edmonton now." """
+
+    def _entry(self, pid, origin=None, **kw):
+        scene = _scene(1, 2)
+        if origin:
+            scene["origin"] = origin
+        return _build(scene=scene, **kw)["plants"][str(pid)]
+
+    def test_native_is_the_designs_words_not_the_catalogues_provinces(self):
+        saskatoon = self._entry(1, _EDMONTON)
+        milkweed = self._entry(2, _EDMONTON)
+        self.assertEqual(saskatoon["native"], "native around Edmonton")
+        self.assertEqual(milkweed["native"], "not native around Edmonton")
+        self.assertNotIn("AB", saskatoon["native"] + milkweed["native"])
+
+    def test_about_speaks_in_the_plant_pages_words(self):
+        """One source: the card's lines are what ``plant_page_sections``
+        says about the same fields, so the card and the page cannot drift."""
+        from src.plant_page_sections import growing_words, size_words
+        e = self._entry(1, _EDMONTON)
+        self.assertIn(size_words(e), e["about"])
+        self.assertEqual(e["about"][-1], growing_words(e))
+        self.assertEqual(growing_words(e), "Full sun. Dry soil.")
+        self.assertTrue(size_words(e).startswith(
+            "Grows to 4 m tall in about 5 years."), size_words(e))
+        self.assertNotIn("A prairie keystone.", json.dumps(e["about"]))
+
+    def test_about_says_the_colour_in_words_never_the_hex(self):
+        plant = dict(_PLANTS[1], flower_colours="white")
+        e = self._entry(1, _EDMONTON,
+                        get_plant=lambda pid: plant if pid == 1 else _get_plant(pid))
+        self.assertTrue(e["about"][0].startswith("White flowers"), e["about"])
+        self.assertNotIn("#", " ".join(e["about"]))
+
+    def test_the_sentences_the_badges_and_the_list_count_the_same_animals(self):
+        """Fireweed's card said its flowers fed 120 kinds over a list of 142,
+        and "Hosts 6 caterpillars" over "the caterpillars of 5": the list and
+        the badges counted every record, the sentences only the animals
+        recorded near the yard or too thinly recorded to tell (F190)."""
+        far = _Records(**{"Danaus plexippus": "elsewhere"})
+        with unittest.mock.patch("src.scene_dossier.yard_records",
+                                 return_value=far):
+            e = self._entry(2, _EDMONTON)
+        self.assertEqual([u["name"] for u in e["users"]], ["Bumble Bee"])
+        self.assertEqual([u["name"] for u in e["elsewhere_users"]], ["Monarch"])
+        self.assertEqual(e["place"], "Edmonton")
+        self.assertEqual(e["does"],
+                         ["Its flowers are recorded as food for 1 bee."])
+        self.assertNotIn("Hosts 1 caterpillar", e["badges"])
+        self.assertNotIn("Specialist host", e["badges"])
+        # Pulling it loses no animal the card counts.
+        self.assertEqual(e["only_source"], [])
+
+    def test_a_caterpillar_badge_and_its_sentence_agree(self):
+        edges = _EDGES + [{"plant_id": 2, "id": 13, "common_name": "Queen",
+                           "scientific_name": "Danaus gilippus",
+                           "taxon": "lepidoptera",
+                           "relationship": "larval_host",
+                           "specificity": "specialist"}]
+        far = _Records(**{"Danaus gilippus": "stray"})
+        with unittest.mock.patch("src.scene_dossier.yard_records",
+                                 return_value=far):
+            e = self._entry(2, _EDMONTON, fauna_edges=lambda pids: [
+                dict(r) for r in edges if r["plant_id"] in pids])
+        self.assertIn("Hosts 1 caterpillar", e["badges"])
+        self.assertIn("Its leaves are recorded as food for the caterpillars "
+                      "of 1 butterfly or moth.", e["does"])
+        self.assertEqual([u["name"] for u in e["elsewhere_users"]], ["Queen"])
+
+    def test_without_a_pack_every_animal_counts(self):
+        with unittest.mock.patch("src.scene_dossier.yard_records",
+                                 return_value=None):
+            e = self._entry(2)
+        self.assertEqual(e["elsewhere_users"], [])
+        self.assertEqual(e["place"], "")
+        self.assertEqual(len(e["users"]), 2)
 
 
 class FaunaEntryTest(unittest.TestCase):
