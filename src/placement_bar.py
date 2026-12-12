@@ -21,7 +21,9 @@ Floating costs a strip of map instead, inset past the zoom buttons.
 to the map view is absent from the accessibility tree: measured, 0 of 440 lines
 of an AT-SPI dump, where the same label parented to the map's column appears by
 name. So the bar is a child of the map's column and follows the map widget's
-geometry, which also keeps it over the map in split view.
+geometry, which also keeps it over the map while the 3D view sits beside it
+(``src/scene3d_dock.py``, V4.04): the map is then in a splitter in this column,
+and :meth:`PlacementBar.refit` maps through it.
 
 Presentation only: what to say comes from :func:`src.placement_arming.describe`,
 and when to show it from :mod:`src.placement_bar_flow`.

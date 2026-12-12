@@ -556,8 +556,12 @@ class TestTheEditingBridge(unittest.TestCase):
     def test_the_chunk_is_loaded_by_the_viewer(self):
         import pathlib
         html_dir = pathlib.Path(__file__).resolve().parent.parent / "html"
-        html = (html_dir / "scene3d.html").read_text(encoding="utf-8")
-        self.assertIn("qwebchannel.js", html)
+        # The channel script reaches the page before its own scripts: put in
+        # by the viewer widget since V4.04, where a qrc: tag on a page served
+        # over http is refused by newer Qt WebEngine (tests/test_scene3d_dock).
+        widget = (html_dir.parent / "src" / "map3d_widget.py").read_text(
+            encoding="utf-8")
+        self.assertIn("inject_channel_script(self.page())", widget)
         # The chunk list left the page in V3.39 (html/scene3d/chunks.js).
         chunks = (html_dir / "scene3d" / "chunks.js").read_text(
             encoding="utf-8")

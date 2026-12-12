@@ -202,3 +202,21 @@ def builtin_viewer_url() -> str:
     """URL for the built-in three.js viewer (starts the server on first call)."""
     return _ensure_server() + "/scene3d.html"
 
+
+
+def allow_local_page(settings) -> None:
+    """Let a page of the app's own reach the web and its own files (V4.04).
+
+    The map is loaded from a file and draws remote tiles; the 3D viewer has
+    kept the same two since it too was loaded from a file. **Both are said**:
+    on Qt WebEngine 6.14 file access is on by default only while remote
+    access is off, so allowing remote access alone turned it off, and the
+    map lost its own scripts without a word (opened empty, with no Leaflet
+    and no bridge). Said outright, file access stays on whichever is said
+    first; 6.11, the Windows installer's, keeps it on either way.
+    ``settings`` is a page's ``QWebEngineSettings``.
+    """
+    from PyQt6.QtWebEngineCore import QWebEngineSettings
+    attr = QWebEngineSettings.WebAttribute
+    settings.setAttribute(attr.LocalContentCanAccessRemoteUrls, True)
+    settings.setAttribute(attr.LocalContentCanAccessFileUrls, True)

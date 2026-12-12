@@ -301,12 +301,13 @@ class Scene3DWindow(QWidget):
         # for everyone (the owner's YD14), with Detail.
         for slider in (self._year, self._month, self._hour):
             slider.setMinimumWidth(110)
-        fine = [(QLabel("Year:"), 0), (marked(self._year, self._marks.year), 2),
-                (self._year_lbl, 0), (QLabel("Time of year:"), 0),
-                (marked(self._month, self._marks.month), 1),
-                (self._month_lbl, 0), (QLabel("Time of day:"), 0),
-                (marked(self._hour, self._marks.hour), 1), (self._sun_lbl, 0),
-                (QLabel("Detail:"), 0), (self._detail, 0)]
+        fine = [(QLabel("Year:"), marked(self._year, self._marks.year),
+                 self._year_lbl, 2),
+                (QLabel("Time of year:"),
+                 marked(self._month, self._marks.month), self._month_lbl, 1),
+                (QLabel("Time of day:"), marked(self._hour, self._marks.hour),
+                 self._sun_lbl, 1),
+                (QLabel("Detail:"), self._detail, None, 0)]
 
         # The strip (V4.03, F327): three doors, the moment and ⚙, and the
         # open door's own tools. The trowel, the net and Look closer are the
@@ -836,18 +837,27 @@ class Scene3DWindow(QWidget):
         super().closeEvent(event)
 
 
-def open_3d_view(main, view: str = "") -> Scene3DWindow:
-    """Show (or raise) the singleton 3D preview for ``main``'s design.
-
-    ``view`` is a named viewpoint to show (``scene3d_stops.VIEWS``): the
-    Overview's street item asks for the street. Without one a window already
-    open keeps the camera where the person left it."""
+def window_for(main) -> Scene3DWindow:
+    """The singleton 3D preview of ``main``'s design, made if there is none
+    and not shown: :func:`open_3d_view` shows it as a window, and
+    ``scene3d_dock`` beside the map (V4.04)."""
     win = getattr(main, "_scene3d_window", None)
     if win is None:
         win = Scene3DWindow(main)
         main._scene3d_window = win
         from src import follow_design        # the map's shade year (V3.81)
         follow_design.watch_3d_year(main, win)
+    return win
+
+
+def open_3d_view(main, view: str = "") -> Scene3DWindow:
+    """Show (or raise) the singleton 3D preview for ``main``'s design, where
+    it is: in its own window, or beside the map.
+
+    ``view`` is a named viewpoint to show (``scene3d_stops.VIEWS``): the
+    Overview's street item asks for the street. Without one a window already
+    open keeps the camera where the person left it."""
+    win = window_for(main)
     win.show()
     win.raise_()
     win.activateWindow()

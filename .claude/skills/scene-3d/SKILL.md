@@ -208,11 +208,27 @@ anything you add to it:
   Qt-free table, `src/scene3d_stops.py`. Esc that nothing else used goes back
   to Look (`Scene3DBridge.backToLook`); the viewer knows the door through
   `window.permaSetDoor`.
+- **The window can sit beside the map (V4.04, `src/scene3d_dock.py`;
+  `docs/plans/V4.04-beside-the-map.md`).** Look's ◫ (and View › *3D Beside the
+  Map*, Ctrl+Shift+3, behind Advanced) moves the window itself into a
+  splitter in the map's place; ⧉ takes it back, ✕ closes it. The same page
+  throughout, so nothing you add needs a second copy, but **everything in the
+  strip must fit a pane of about 450 px**: below its full width the strip
+  makes the doors signs, folds the moment into one button, puts MENU tools
+  under » in the order they were `add`ed (so add them in the order they
+  matter) and stacks ⚙'s settings one to a row. Show or hide a tool with its
+  own `setVisible`: the strip shows and hides only the tool's slot, and reads
+  the owner's wish as `isVisibleTo(slot)`. `test_scene3d_dock` fits every
+  door at 458 px.
 - **The picture's overlays share the app's dark surface and never touch**
   (V4.03): the summary, the graphics note, the creature chips and the mode's
   hint; the note over the chips in `#corner`, the hint in `#bottom-row`.
   `html/overlay_probe.html` and `tests/test_scene3d_overlays.py` read every
-  rectangle at 960 × 700 and 1366 × 728: a new overlay goes in that probe.
+  rectangle at 960 × 700, 1366 × 728 and 446 × 531, the picture beside the map
+  (V4.04): a new overlay goes in that probe. Narrower than 600 px the card
+  takes the width and the summary and hint step aside while it is open; the
+  summary reserves the roster's room only while the roster shows
+  (`body.roster-open`, set by `_rosterShown` in `19-roster.js`).
 - **The sliders are the record of the moment.** `self._year` / `_month` /
   `_hour` are read in a dozen places, so they stay plain `QSlider`s; their
   marks (V3.99, F315) are a strip beside each (`scene3d_slider_marks.TimeMarks`,
@@ -285,13 +301,23 @@ editing, walking or flight, so the lookup and `web3d/` went
 (`docs/plans/V3.91-dead-code-dev-tools-and-the-fork.md`). The JS→Python bridge
 is now registered on every `Map3DWidget`.
 
-## The `window.perma*` hook mechanic (Python→JS only)
+**The page gets Qt's `qwebchannel.js` from Python, never from a script tag**
+(V4.04): `map3d_widget.inject_channel_script(page)` adds it as a
+`QWebEngineScript` (DocumentCreation, MainWorld). A `<script src="qrc:…">` is
+refused on a page served over http by Qt WebEngine 6.14, silently: the bridge
+never connects and every JS→Python call is lost. `tests/test_scene3d_dock.py`
+holds both halves.
 
-Unlike the 2D map there is **no QWebChannel here** — the 3D bridge is
-one-directional: `src/map3d_js.py` builders emit
+## The `window.perma*` hook mechanic
+
+Python talks to the viewer one way: `src/map3d_js.py` builders emit
 `window.permaX && window.permaX(<json.dumps payload>);` and
-`Map3DWidget.run_js` executes them. Results come back only via
-`page().runJavaScript(js, callback)`.
+`Map3DWidget.run_js` executes them; a result comes back through
+`page().runJavaScript(js, callback)`. The viewer talks back through the
+QWebChannel's `Scene3DBridge` (`src/map3d_widget.py`, registered as
+`bridge`): a slot per message (`plantAt`, `pullAt`, `caught`, `inspected`,
+`tourNext`, `backToLook` and the rest), every `bridge.<name>(` call in the
+viewer pinned to a slot by `tests/test_bridge_contract.py`.
 
 To add a hook:
 

@@ -23,6 +23,20 @@ tools.** The ⚙ opens a third row for the exact year, month and hour and the
 Detail (the owner's YD14). The doors are one choice, and the window is the
 same with Advanced tools on or off (YD12).
 
+**Narrow, it shortens itself (V4.04, beside the map).** Beside the map on a
+laptop the 3D has about 456 px, where the strip needed 868: the doors keep
+their signs (their names on hover and to a screen reader), the moment folds
+into one button that says it and opens its three lists as menus, a door's
+tools that do not fit go under », in order, and the ⚙ row stacks its
+sliders. Wide again, it opens out. A tool shows when its owner shows it and
+the row has room. **Each tool sits in a slot of its own, and the strip shows
+and hides only the slot**: the tool's own visibility is its owner's (the
+creature's photograph comes and goes, *Beside the map* goes while the view is
+beside it), read with ``isVisibleTo(slot)``, and the strip fits the row again
+on each of the owner's shows and hides. Hiding the tool itself, the strip
+lost an owner's hide of a tool it had already folded (Qt sends nothing for
+it), and *Beside the map* came back beside the map once there was room.
+
 Presentation only, like ``scene3d_toolbar``: it holds no viewer and no
 project, and says which door was chosen (:attr:`DoorStrip.door_chosen`). The
 window's glue (``scene3d_doors_flow``) puts each door's tools in its row and
@@ -31,10 +45,12 @@ decides what a door means.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QAction, QActionGroup
 from PyQt6.QtWidgets import (
-    QButtonGroup, QHBoxLayout, QPushButton, QStackedWidget, QToolButton,
-    QVBoxLayout, QWidget,
+    QAbstractButton, QButtonGroup, QGridLayout, QHBoxLayout, QMenu,
+    QPushButton, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout,
+    QWidget,
 )
 
 LOOK, WALK, FLY = "look", "walk", "fly"
@@ -54,11 +70,23 @@ DOORS = (
 #: The Fly door's sign follows the creature chosen.
 FLY_SIGN = {"bee": "🐝", "butterfly": "🦋", "moth": "🌙"}
 
+#: How a door's tool behaves when its row is short of room: ``MENU`` goes
+#: under », ``KEEP`` always shows (the Fly door's list is the door), and
+#: ``DROP`` is words or a picture beside the tools, left out until there is
+#: room again.
+MENU, KEEP, DROP = "menu", "keep", "drop"
+
+#: The narrowest the strip goes: the doors' signs, the moment's button, ⧉, ✕
+#: and ⚙ in a pane beside the map, with a door's first tools beside ».
+NARROWEST = 360
+
 #: The doors read as one choice: the chosen one lit, the others plain.
 _DOOR_STYLE = (
     "QPushButton { padding: 4px 12px; font-weight: 600; }"
     "QPushButton:checked { background: #3d7a3d; color: #ffffff;"
     " border: 1px solid #a5d6a7; }")
+#: Narrow, a door is its sign, with less round it.
+_NARROW_DOOR_STYLE = _DOOR_STYLE.replace("4px 12px", "4px 8px")
 
 #: The window's stylesheet styles QPushButton; a QToolButton has to be told.
 TOOL_STYLE = (
@@ -68,30 +96,55 @@ TOOL_STYLE = (
     "QToolButton:checked { background: #2e5a2e; color: #e8f5e9;"
     " border-color: #66bb6a; }"
     "QToolButton::menu-indicator { subcontrol-position: right center; }")
+_MORE_STYLE = TOOL_STYLE + "QToolButton::menu-indicator { image: none; width: 0; }"
+
+
+def _tool_button(text: str, name: str, tip: str) -> QToolButton:
+    btn = QToolButton()
+    btn.setText(text)
+    btn.setAccessibleName(name)
+    btn.setToolTip(tip)
+    btn.setMinimumSize(28, 28)
+    btn.setStyleSheet(TOOL_STYLE)
+    return btn
 
 
 class DoorStrip(QWidget):
     """Row 1 (the doors, the moment, ⚙), the doors' rows, and the ⚙'s row.
 
     ``moment`` is the widget that shows the moment (the window's ``WHEN``
-    toolbar); the strip only places it.
+    toolbar); the strip places it, and folds it into one button when narrow
+    through its ``moment_words`` and ``moment_lists``.
     """
 
     #: A door was clicked, chosen or already open: ``LOOK``, ``WALK`` or
     #: ``FLY``. Clicking the open door again is a choice too (the Fly door
     #: takes you back into the flight from its overview).
     door_chosen = pyqtSignal(str)
+    #: ⧉, beside the map: back to a window of its own (V4.04).
+    window_asked = pyqtSignal()
+    #: ✕, beside the map: close the 3D view (V4.04).
+    close_asked = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None, *,
                  moment: QWidget | None = None):
         super().__init__(parent)
+        # The strip takes the width it is given, down to NARROWEST, and fits
+        # itself into it (resizeEvent), rather than holding its parent open.
+        self.setSizePolicy(QSizePolicy.Policy.Ignored,
+                           QSizePolicy.Policy.Preferred)
+        self.setMinimumWidth(NARROWEST)
+        self._moment = moment
+        self._narrow = False
+        self._full_door_widths: dict = {}
         root = QVBoxLayout(self)
         root.setContentsMargins(8, 2, 8, 2)
         root.setSpacing(4)
 
-        row1 = QHBoxLayout()
+        self._row1 = row1 = QHBoxLayout()
         row1.setSpacing(6)
         self.door_buttons: dict = {}
+        self._door_words: dict = {}
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
         for key, words, name, tip in DOORS:
@@ -104,26 +157,49 @@ class DoorStrip(QWidget):
             btn.clicked.connect(lambda _c=False, k=key: self.door_chosen.emit(k))
             self._group.addButton(btn)
             self.door_buttons[key] = btn
+            self._door_words[key] = words
             row1.addWidget(btn)
         self.door_buttons[LOOK].setChecked(True)
+        row1.addSpacing(10)
         if moment is not None:
-            row1.addSpacing(10)
             row1.addWidget(moment)
+        self.moment_btn = _tool_button(
+            "", "The moment shown",
+            "How long after planting, the time of year and the time of day")
+        self.moment_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._moment_menu = QMenu(self.moment_btn)
+        self._moment_menu.aboutToShow.connect(self._fill_moment_menu)
+        self.moment_btn.setMenu(self._moment_menu)
+        self.moment_btn.setVisible(False)
+        row1.addWidget(self.moment_btn)
+        if moment is not None and hasattr(moment, "shown"):
+            moment.shown.connect(self._say_moment)
         row1.addStretch(1)
-        self.fine_btn = QToolButton()
-        self.fine_btn.setText("⚙")
-        self.fine_btn.setCheckable(True)
-        self.fine_btn.setAccessibleName("Exact time and detail")
-        self.fine_btn.setToolTip(
+        self.window_btn = _tool_button(
+            "⧉", "Own window", "Put the 3D view back in a window of its own")
+        self.window_btn.clicked.connect(self.window_asked.emit)
+        self.close_btn = _tool_button("✕", "Close the 3D view",
+                                      "Close the 3D view beside the map")
+        self.close_btn.clicked.connect(self.close_asked.emit)
+        for btn in (self.window_btn, self.close_btn):
+            btn.setVisible(False)
+            row1.addWidget(btn)
+        self.fine_btn = _tool_button(
+            "⚙", "Exact time and detail",
             "The exact year, month and hour, and how much detail to draw")
-        self.fine_btn.setMinimumSize(28, 28)
-        self.fine_btn.setStyleSheet(TOOL_STYLE)
+        self.fine_btn.setCheckable(True)
         self.fine_btn.toggled.connect(self._on_fine)
         row1.addWidget(self.fine_btn)
         root.addLayout(row1)
 
         self._rows = QStackedWidget(self)
+        # A stacked widget is as wide as its widest page; this one is as wide
+        # as the strip, and each row fits itself into that.
+        self._rows.setSizePolicy(QSizePolicy.Policy.Ignored,
+                                 QSizePolicy.Policy.Preferred)
         self._pages: dict = {}
+        self._tools: dict = {}
+        self._more: dict = {}
         for key, _words, name, _tip in DOORS:
             page = QWidget()
             page.setAccessibleName(f"{name} tools")
@@ -132,29 +208,59 @@ class DoorStrip(QWidget):
             lay.setSpacing(6)
             self._rows.addWidget(page)
             self._pages[key] = (page, lay)
+            self._tools[key] = []
+            more = _tool_button("»", f"More {name} tools",
+                                "The rest of this door's tools")
+            more.setStyleSheet(_MORE_STYLE)      # » says it: no arrow too
+            more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+            menu = QMenu(more)
+            menu.aboutToShow.connect(lambda k=key: self._fill_more(k))
+            more.setMenu(menu)
+            more.setVisible(False)
+            self._more[key] = more
         root.addWidget(self._rows)
+        #: Each tool's slot: the strip shows and hides the slot, for room;
+        #: the tool itself is shown or hidden only by its owner.
+        self._slots: dict = {}
 
         self.fine_row = QWidget(self)
         self.fine_row.setAccessibleName("Exact time and detail")
-        fine = QHBoxLayout(self.fine_row)
+        fine = QGridLayout(self.fine_row)
         fine.setContentsMargins(0, 0, 0, 0)
+        fine.setHorizontalSpacing(6)
+        self._fine_groups: list = []
         self.fine_row.setVisible(False)
         root.addWidget(self.fine_row)
 
     # ── what the glue fills in ──────────────────────────────────────────────
 
-    def row(self, door: str) -> QHBoxLayout:
-        """The layout of ``door``'s own row, for the glue to fill."""
-        return self._pages[door][1]
+    def add(self, door: str, widget: QWidget, fold: str = MENU) -> None:
+        """Put ``widget`` at the end of ``door``'s row. ``fold`` says what
+        becomes of it when the row is short of room (``MENU``, ``KEEP`` or
+        ``DROP``)."""
+        _page, lay = self._pages[door]
+        slot = QWidget()
+        slot_lay = QHBoxLayout(slot)
+        slot_lay.setContentsMargins(0, 0, 0, 0)
+        slot_lay.setSpacing(0)
+        slot_lay.addWidget(widget)
+        lay.addWidget(slot)
+        self._slots[widget] = slot
+        self._tools[door].append((widget, fold))
+        widget.installEventFilter(self)
 
-    def fine_layout(self) -> QHBoxLayout:
-        return self.fine_row.layout()
+    def add_fine(self, label: QWidget, control: QWidget,
+                 value: QWidget | None = None, stretch: int = 1) -> None:
+        """One of the ⚙ row's settings: its name, its control and what it
+        reads, side by side when there is room and one to a line when not."""
+        self._fine_groups.append((label, control, value, stretch))
 
     def finish(self) -> None:
-        """Each row's tools from the left, the rest of the row empty."""
-        for _page, lay in self._pages.values():
+        """Each row's tools from the left, » at its end, the rest empty."""
+        for key, (_page, lay) in self._pages.items():
             lay.addStretch(1)
-        self.fine_layout().addStretch(0)
+            lay.addWidget(self._more[key])
+        self._arrange_fine()
 
     # ── the door ────────────────────────────────────────────────────────────
 
@@ -166,10 +272,229 @@ class DoorStrip(QWidget):
         when it has entered the door."""
         self.door_buttons[door].setChecked(True)
         self._rows.setCurrentWidget(self._pages[door][0])
+        self._fit_row(door)
 
     def set_fly_kind(self, kind: str) -> None:
         """The Fly door's sign follows the creature: 🐝, 🦋 or 🌙."""
-        self.door_buttons[FLY].setText(f"{FLY_SIGN.get(kind, '🐝')} Fly")
+        words = f"{FLY_SIGN.get(kind, '🐝')} Fly"
+        self._door_words[FLY] = words
+        btn = self.door_buttons[FLY]
+        btn.setText(words.split(" ")[0] if self._narrow else words)
+
+    def set_docked(self, on: bool) -> None:
+        """Beside the map, ⧉ and ✕ are row 1's; in a window, its title bar
+        has the close (V4.04)."""
+        self.window_btn.setVisible(bool(on))
+        self.close_btn.setVisible(bool(on))
+        self.fit()
+
+    def is_narrow(self) -> bool:
+        return self._narrow
 
     def _on_fine(self, on: bool) -> None:
         self.fine_row.setVisible(bool(on))
+
+    # ── fitting the width it has ────────────────────────────────────────────
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
+
+    def eventFilter(self, obj, event):
+        """A tool's owner showed or hid it (only an owner does: the strip
+        hides slots): fit its row again once the owner is done."""
+        if obj in self._slots and event.type() in (QEvent.Type.ShowToParent,
+                                                   QEvent.Type.HideToParent):
+            QTimer.singleShot(0, self.fit)
+        return False
+
+    def _wants(self, widget) -> bool:
+        """Whether ``widget``'s owner shows it, whatever room it has."""
+        return widget.isVisibleTo(self._slots[widget])
+
+    def fit(self) -> None:
+        """Row 1 full or narrow, the open door's row with what fits, the ⚙
+        row side by side or stacked, all for the width the strip has now."""
+        if not self.isVisible() and not self.width():
+            return
+        narrow = self.width() < self._full_width()
+        if narrow != self._narrow:
+            self._narrow = narrow
+            for key, btn in self.door_buttons.items():
+                words = self._door_words[key]
+                btn.setText(words.split(" ")[0] if narrow else words)
+                btn.setStyleSheet(_NARROW_DOOR_STYLE if narrow else _DOOR_STYLE)
+            if self._moment is not None:
+                self._moment.setVisible(not narrow)
+                self.moment_btn.setVisible(narrow)
+            self._arrange_fine()
+        self._say_moment()
+        self._fit_row(self.door())
+
+    def _full_width(self) -> int:
+        """What row 1 needs with every word on it: the doors' names, the
+        moment's three lists, and ⧉ and ✕ when they show."""
+        if not self._full_door_widths or not self._narrow:
+            self._full_door_widths = {k: b.sizeHint().width()
+                                      for k, b in self.door_buttons.items()}
+        row = self._row1
+        spacing = row.spacing()
+        parts = list(self._full_door_widths.values())
+        if self._moment is not None:
+            parts.append(self._moment.sizeHint().width())
+        for btn in (self.window_btn, self.close_btn):
+            if not btn.isHidden():
+                parts.append(btn.sizeHint().width())
+        parts.append(self.fine_btn.sizeHint().width())
+        margins = self.contentsMargins()
+        return (sum(parts) + spacing * len(parts) + 10
+                + margins.left() + margins.right())
+
+    def _fit_row(self, door: str) -> None:
+        """The tools their owners show, in order, as far as the row has room;
+        then the words and pictures where there is still room; » when any tool
+        is left out."""
+        _page, lay = self._pages[door]
+        more = self._more[door]
+        items = [(w, f) for w, f in self._tools[door] if self._wants(w)]
+        room = self.contentsRect().width()
+        spacing = lay.spacing()
+        widths = {w: w.sizeHint().width() for w, _f in items}
+        need = sum(widths.values()) + spacing * max(0, len(items) - 1)
+        if need <= room:
+            shown = {w for w, _f in items}
+        else:
+            room -= more.sizeHint().width() + spacing
+            used, spilled, shown = 0, False, set()
+            for w, fold in items:                  # the tools, in order
+                if fold == DROP:
+                    continue
+                add = widths[w] + (spacing if used else 0)
+                if fold == KEEP or (not spilled and used + add <= room):
+                    used += add
+                    shown.add(w)
+                else:
+                    spilled = True
+            for w, fold in items:                  # then words and pictures
+                add = widths[w] + spacing
+                if fold == DROP and used + add <= room:
+                    used += add
+                    shown.add(w)
+        # A slot whose tool its owner hides is hidden too: an empty slot
+        # would still take its spacing in the row.
+        for w, _f in self._tools[door]:
+            self._slots[w].setVisible(w in shown)
+        more.setVisible(any(f == MENU and w not in shown for w, f in items))
+
+    def tools(self, door: str) -> list:
+        """``door``'s row, in order: ``(widget, fold)`` for each tool."""
+        return list(self._tools[door])
+
+    def more_button(self, door: str) -> QToolButton:
+        """The » at the end of ``door``'s row."""
+        return self._more[door]
+
+    def folded(self, door: str) -> list:
+        """The tools of ``door`` that are under » now, in order."""
+        return [w for w, f in self._tools[door]
+                if f == MENU and self._wants(w) and self._slots[w].isHidden()]
+
+    def _fill_more(self, door: str) -> None:
+        """» lists the tools left out, each doing what its button does."""
+        menu = self._more[door].menu()
+        menu.clear()
+        for w in self.folded(door):
+            if isinstance(w, QToolButton) and w.menu() is not None:
+                w.menu().setTitle(w.text())
+                menu.addMenu(w.menu())
+                continue
+            if not isinstance(w, QAbstractButton):
+                continue
+            act = QAction(w.text(), menu)
+            act.setToolTip(w.toolTip())
+            act.setEnabled(w.isEnabled())
+            act.setCheckable(w.isCheckable())
+            act.setChecked(w.isChecked())
+            act.triggered.connect(lambda _c=False, b=w: b.click())
+            menu.addAction(act)
+
+    # ── the moment, folded ──────────────────────────────────────────────────
+
+    def _say_moment(self) -> None:
+        """The folded moment says it, cut to the room row 1 leaves it; the
+        whole of it is its tooltip, and its menus tick each part."""
+        moment = self._moment
+        if moment is None or not hasattr(moment, "moment_words"):
+            return
+        words = moment.moment_words()
+        self.moment_btn.setToolTip(words)
+        if not self._narrow:
+            self.moment_btn.setText(words)
+            return
+        row = self._row1
+        others = [b for b in self.door_buttons.values()]
+        others += [b for b in (self.window_btn, self.close_btn, self.fine_btn)
+                   if not b.isHidden()]
+        margins = self.contentsMargins()
+        taken = (sum(b.sizeHint().width() for b in others)
+                 + row.spacing() * (len(others) + 1) + 10
+                 + margins.left() + margins.right())
+        # The button's own padding and its arrow, as its style draws them.
+        frame = self.moment_btn.sizeHint().width() - \
+            self.moment_btn.fontMetrics().horizontalAdvance(
+                self.moment_btn.text())
+        room = max(40, self.width() - taken - frame)
+        self.moment_btn.setText(self.moment_btn.fontMetrics().elidedText(
+            words, Qt.TextElideMode.ElideRight, room))
+
+    def _fill_moment_menu(self) -> None:
+        """When, Season and Time of day, each a menu of its stops with the one
+        shown ticked, as the three lists offer them."""
+        menu = self._moment_menu
+        for old in menu.findChildren(QMenu):
+            old.deleteLater()
+        menu.clear()
+        moment = self._moment
+        if moment is None or not hasattr(moment, "moment_lists"):
+            return
+        for key, name, rows in moment.moment_lists():
+            sub = menu.addMenu(name)
+            group = QActionGroup(sub)
+            group.setExclusive(True)
+            for value, words, chosen in rows:
+                act = QAction(words, sub)
+                act.setCheckable(True)
+                act.setChecked(chosen)
+                act.triggered.connect(
+                    lambda _c=False, k=key, v=value: moment.set_time(**{k: v}))
+                group.addAction(act)
+                sub.addAction(act)
+
+    # ── the ⚙ row ───────────────────────────────────────────────────────────
+
+    def _arrange_fine(self) -> None:
+        """Side by side in one line, or one setting to a line when narrow."""
+        grid = self.fine_row.layout()
+        for label, control, value, _s in self._fine_groups:
+            for w in (label, control, value):
+                if w is not None:
+                    grid.removeWidget(w)
+        for col in range(grid.columnCount()):
+            grid.setColumnStretch(col, 0)
+        col = 0
+        for row, (label, control, value, stretch) in enumerate(
+                self._fine_groups):
+            if self._narrow:
+                grid.addWidget(label, row, 0)
+                grid.addWidget(control, row, 1)
+                grid.setColumnStretch(1, 1)
+                if value is not None:
+                    grid.addWidget(value, row, 2)
+                continue
+            grid.addWidget(label, 0, col)
+            grid.addWidget(control, 0, col + 1)
+            grid.setColumnStretch(col + 1, stretch)
+            col += 2
+            if value is not None:
+                grid.addWidget(value, 0, col)
+                col += 1

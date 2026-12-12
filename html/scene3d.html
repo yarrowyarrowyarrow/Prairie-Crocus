@@ -56,10 +56,13 @@
     font-family: system-ui, sans-serif; font-size: 13px; color: #eef4ec;
     background: rgba(18,28,20,.86); border: 1px solid #3a5a3a;
     border-radius: 16px; padding: 6px 14px; box-sizing: border-box;
-    max-width: calc(100% - 296px); pointer-events: none; line-height: 1.45;
+    max-width: calc(100% - 20px); pointer-events: none; line-height: 1.45;
   }
-  /* Clear of the roster (264 px wide with its padding, 10 px in) and of an
-     open card (360 px, 12 px in), with 10 px between. */
+  /* Clear of the roster while it shows (264 px wide with its padding, 10 px
+     in) and of an open card (360 px, 12 px in), with 10 px between. Until
+     V4.04 it kept clear of the roster always: beside the map, where the
+     picture can be 446 px, that left the summary 150 px and five lines. */
+  body.roster-open #hud { max-width: calc(100% - 296px); }
   body.card-open #hud { max-width: calc(100% - 394px); }
   #offline {
     position: absolute; inset: 0; display: none; z-index: 10;
@@ -200,6 +203,13 @@
     font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.45;
     backdrop-filter: blur(3px);
   }
+  /* Narrow (beside the map, V4.04): at 360 px the card would leave the
+     picture's words a column of 60 px, so it takes the width and they wait
+     under it till it closes. After the card's own rule, which it overrides. */
+  @media (max-width: 600px) {
+    #inspect-card { left: 12px; width: auto; }
+    body.card-open #hud, body.card-open #bottom-row { display: none; }
+  }
   #inspect-close {
     position: absolute; right: 8px; top: 6px; background: none; border: 0;
     color: #9fb096; font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 5px;
@@ -328,12 +338,13 @@ The bundled 3D engine failed to load. The 2D map is unaffected.</div></div>
 <div id="cine-cap"><div class="big"></div><div class="sub"></div></div>
 <div id="inspect-card"></div>
 
-<!-- Qt WebChannel (V2.43) — the viewer's first Python channel, used by
-     scene3d/16-editing.js to report a click back. The qrc: URL only resolves
-     inside QtWebEngine; in a plain browser this 404s and 16-editing.js's
-     guards turn every bridge call into a no-op, which is the intended
-     degraded behaviour rather than an error. -->
-<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<!-- Qt WebChannel (V2.43) — the viewer's Python channel, used by
+     scene3d/16-editing.js to report a click back. Qt's qwebchannel.js is put
+     into the page by src/map3d_widget.py (inject_channel_script) before this
+     page's scripts run, since V4.04: this page is served over http, and a
+     newer Qt WebEngine refuses an http page a qrc: script. In a plain browser
+     there is none, and 16-editing.js's guards turn every bridge call into a
+     no-op, which is the intended degraded behaviour rather than an error. -->
 
 <script type="importmap">
 {

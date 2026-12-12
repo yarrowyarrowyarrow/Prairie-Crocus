@@ -132,5 +132,38 @@ class ContainmentTest(unittest.TestCase):
         finally:
             os.unlink(ply)
 
+
+class WhatALocalPageMayReachTest(unittest.TestCase):
+    """``allow_local_page`` (V4.04): the map and the 3D viewer may reach the
+    web and their own files, both said outright. On Qt WebEngine 6.14 file
+    access is on by default only while remote access is off, so allowing
+    remote access alone turned it off, and the map opened empty: its own
+    scripts refused without a word."""
+
+    _ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+    def test_both_views_ask_it_and_neither_says_it_alone(self):
+        for name in ("map_widget.py", "map3d_widget.py"):
+            text = (self._ROOT / "src" / name).read_text(encoding="utf-8")
+            self.assertIn("allow_local_page(", text, name)
+            self.assertNotIn("LocalContentCanAccessRemoteUrls", text, name)
+
+    def test_a_new_page_keeps_its_own_files_with_the_web(self):
+        try:
+            os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+            from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
+            from tests._support import qapp
+        except ImportError as exc:
+            self.skipTest(f"no Qt WebEngine: {exc}")
+        self._app = qapp()
+        page = QWebEnginePage()
+        self.addCleanup(page.deleteLater)
+        attr = QWebEngineSettings.WebAttribute
+        settings = page.settings()      # file access at Qt's default, as the map's was
+        wa.allow_local_page(settings)
+        self.assertTrue(settings.testAttribute(attr.LocalContentCanAccessRemoteUrls))
+        self.assertTrue(settings.testAttribute(attr.LocalContentCanAccessFileUrls))
+
+
 if __name__ == "__main__":
     unittest.main()

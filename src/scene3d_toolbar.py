@@ -107,6 +107,9 @@ class Scene3DToolBar(NamedGroups, QWidget):
     identify_toggled = pyqtSignal(bool)
     #: A named viewpoint was asked for: a key of ``scene3d_stops.VIEWS``.
     view_requested = pyqtSignal(str)
+    #: What the bar shows moved, quietly or not (the 3D strip's folded
+    #: moment says it, V4.04).
+    shown = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None, *,
                  groups=ALL, year: int = 0, month: int = 6, hour: int = 13):
@@ -252,6 +255,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
                     self._at[key] = slider.value()
         self._sync_labels()
         self._fill_lists()
+        self.shown.emit()
         if quiet or not changed:
             return
         for key in changed:

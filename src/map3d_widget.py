@@ -23,7 +23,6 @@ from datetime import datetime
 
 from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal, pyqtSlot
 from PyQt6.QtWebChannel import QWebChannel
-from PyQt6.QtWebEngineCore import QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 from src import map3d_js
@@ -118,6 +117,28 @@ class Scene3DBridge(QObject):
         self.back_to_look.emit()
 
 
+def inject_channel_script(page) -> bool:
+    """Give ``page`` Qt's ``qwebchannel.js`` before any of its own scripts
+    run, read from the Qt in use, so it always matches the C++ side. False
+    when this Qt has no such resource (the page's guards then make every
+    bridge call a no-op, as in a plain browser)."""
+    from PyQt6.QtCore import QFile, QIODevice
+    from PyQt6.QtWebEngineCore import QWebEngineScript
+    source = QFile(":/qtwebchannel/qwebchannel.js")
+    if not source.open(QIODevice.OpenModeFlag.ReadOnly):
+        return False
+    text = bytes(source.readAll()).decode("utf-8")
+    source.close()
+    script = QWebEngineScript()
+    script.setName("qwebchannel")
+    script.setSourceCode(text)
+    script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+    script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+    script.setRunsOnSubFrames(False)
+    page.scripts().insert(script)
+    return True
+
+
 def _repo_path(*parts) -> str:
     try:
         from src.resources import resource_path
@@ -170,15 +191,19 @@ class Map3DWidget(QWebEngineView):
         self._channel = QWebChannel(self.page())
         self._channel.registerObject("bridge", self.bridge)
         self.page().setWebChannel(self._channel)
+        # Qt's qwebchannel.js, put in before the page's own scripts (V4.04).
+        # The page is served over http://127.0.0.1, and a newer Qt WebEngine
+        # (6.14; 6.11 still allowed it) refuses a remote page a qrc: script,
+        # so the bridge never connected: Plant, Remove, the net and Esc did
+        # nothing. Qt's advice for a page that is not local is to inject it.
+        inject_channel_script(self.page())
 
-        # Relaxations from when the viewer loaded over file:// (mirrors
-        # MapWidget). The yard scan's .ply they also served went in V3.22
-        # (RM-2); they are left as they were, not re-audited here.
-        s = self.settings()
-        s.setAttribute(
-            QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
-        s.setAttribute(
-            QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
+        # Relaxations from when the viewer loaded over file:// (as MapWidget's,
+        # both said outright for 6.14: web_assets.allow_local_page). The yard
+        # scan's .ply they also served went in V3.22 (RM-2); they are left as
+        # they were, not re-audited here.
+        from src.web_assets import allow_local_page
+        allow_local_page(self.settings())
 
         from src.web_assets import _log as _wlog
         _wlog(f"Map3DWidget: builtin={builtin!r}")

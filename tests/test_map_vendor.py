@@ -16,7 +16,8 @@ Map TILES still come from the network, and are allowed to: they are data, and
 the map starts and draws without them. What this pins is that the code does
 not.
 
-Pure file reads -- no Qt, no DB.
+Pure file reads -- no Qt, no DB -- but for the last class: the page, loaded in
+the map widget, has its own scripts on the Qt in use (V4.04).
 """
 
 import os
@@ -115,6 +116,60 @@ class TestVendoredLeaflet(unittest.TestCase):
         for sub in ("leaflet", "leaflet-draw"):
             self.assertTrue(os.path.isfile(os.path.join(_VENDOR, sub, "LICENSE")),
                             f"html/vendor/{sub}/LICENSE is missing")
+
+
+def _have_webengine() -> bool:
+    try:
+        from PyQt6.QtWebEngineWidgets import QWebEngineView  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+@unittest.skipUnless(_have_webengine(), "PyQt6-WebEngine not installed")
+class TestTheMapPageHasItsOwnScripts(unittest.TestCase):
+    """The same empty map, from another cause (V4.04). On Qt WebEngine 6.14
+    (PyQt6 6.12), allowing the page remote tiles turns its file access off:
+    ``leaflet.js`` and every ``html/map/*.js`` are refused without a console
+    line, and the window opens with no map and no bridge. Found taking V4.04's
+    screenshots; 6.11, the Windows installer's, kept both on."""
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from tests._support import qapp
+        cls._app = qapp()
+
+    def _widget(self):
+        from src.map_widget import MapWidget
+        w = MapWidget()
+        self.addCleanup(w.deleteLater)
+        self.addCleanup(w.close)
+        return w
+
+    def test_it_may_read_its_own_files_and_the_tiles(self):
+        from PyQt6.QtWebEngineCore import QWebEngineSettings
+        s = self._widget().page().settings()
+        attr = QWebEngineSettings.WebAttribute
+        self.assertTrue(s.testAttribute(attr.LocalContentCanAccessFileUrls))
+        self.assertTrue(s.testAttribute(attr.LocalContentCanAccessRemoteUrls))
+
+    def test_leaflet_is_there_once_the_page_has_loaded(self):
+        import time
+        from PyQt6.QtCore import QEventLoop, QTimer
+        w = self._widget()
+        w.resize(400, 300)
+        w.show()
+        answer, deadline = [], time.monotonic() + 30
+        while time.monotonic() < deadline:
+            loop = QEventLoop()
+            QTimer.singleShot(250, loop.quit)
+            loop.exec()
+            if answer and answer[-1] == "object":
+                break
+            w.page().runJavaScript("typeof L", answer.append)
+        self.assertEqual(answer[-1:], ["object"],
+                         "the map page has no Leaflet: its scripts were refused")
 
 
 if __name__ == "__main__":

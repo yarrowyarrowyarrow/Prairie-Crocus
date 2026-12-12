@@ -8,10 +8,12 @@ reach of everyone, and each way of seeing with only what it needs).
 The strip (``scene3d_doors.DoorStrip``) only shows; this is the glue on the
 window. :func:`build` makes the strip and puts every control the window has
 in its door's row (the table in the V4.02 plan): **Look** has the three
-viewpoints, Reset view, the Flyover and *Save a picture*; **Walk** has *Look
-closer*, Plant, Remove, the Net and *Who's here*; **Fly** has the creature,
-*Tour its year* and *Show its plants*; the ⚙ row has the exact year, month and
-hour and the Detail.
+viewpoints, Reset view, *◫ Beside the map* (V4.04, ``scene3d_dock``), the
+Flyover and *Save a picture*; **Walk** has *Look closer*, Plant, Remove, the
+Net and *Who's here*; **Fly** has the creature, *Tour its year* and *Show its
+plants*; the ⚙ row has the exact year, month and hour and the Detail. In a
+narrow strip a door keeps its first tools and puts the rest under », in this
+order, so the order is the priority.
 
 :func:`enter` is the one way into a door. It stops what only the door being
 left can stop (the rule the Advanced tools switch kept: nothing is left
@@ -30,21 +32,33 @@ from __future__ import annotations
 
 from src import scene3d_creature_list as creature_list
 from src import scene3d_edit_flow as edit_flow
-from src.scene3d_doors import FLY, LOOK, TOOL_STYLE, WALK, DoorStrip
+from src.scene3d_doors import (DROP, FLY, KEEP, LOOK, TOOL_STYLE, WALK,
+                               DoorStrip)
+
+BESIDE = ("◫ Beside the map",
+          "Put the 3D view to the right of the map, with its doors: an edit "
+          "on the map shows here as it is made, and ⧉ brings the window back")
 
 
-def build(win, fine_widgets) -> DoorStrip:
-    """The strip, filled from ``win``'s controls. ``fine_widgets`` are the
-    ⚙ row's, in order."""
-    from PyQt6.QtWidgets import QLabel, QMenu, QSizePolicy, QToolButton
+def build(win, fine) -> DoorStrip:
+    """The strip, filled from ``win``'s controls. ``fine`` is the ⚙ row's
+    settings, ``(label, control, value or None, stretch)`` each."""
+    from PyQt6.QtWidgets import (QLabel, QMenu, QPushButton, QSizePolicy,
+                                 QToolButton)
 
     strip = DoorStrip(win, moment=win.when_bar)
     _snug(win.when_bar, QSizePolicy)
-    _snug(win.view_bar, QSizePolicy)
 
-    look = strip.row(LOOK)
-    look.addWidget(win.view_bar)
-    look.addWidget(win._fly_btn)
+    for btn in win.view_bar.viewpoint_buttons():
+        strip.add(LOOK, btn)
+    win.view_bar.setVisible(False)          # its buttons are in the row
+    beside = QPushButton(BESIDE[0])
+    beside.setAccessibleName("Beside the map")
+    beside.setToolTip(BESIDE[1])
+    beside.clicked.connect(lambda _c=False: _beside(win))
+    win._beside_btn = beside
+    strip.add(LOOK, beside)
+    strip.add(LOOK, win._fly_btn)
     save = QToolButton()
     save.setText("🖼 Save a picture")
     save.setAccessibleName("Save a picture")
@@ -58,32 +72,41 @@ def build(win, fine_widgets) -> DoorStrip:
     menu.addAction(win._ba_btn)
     save.setMenu(menu)
     win._save_btn = save
-    look.addWidget(save)
+    strip.add(LOOK, save)
 
-    walk = strip.row(WALK)
     for widget in edit_flow.build_walk_tools(win):
-        walk.addWidget(widget)
-    walk.addWidget(win._id_btn)
-    walk.addWidget(win._edit_hint)
+        strip.add(WALK, widget)
+    strip.add(WALK, win._id_btn)
+    strip.add(WALK, win._edit_hint, DROP)
 
-    fly = strip.row(FLY)
     as_label = QLabel("As:")
     as_label.setBuddy(win._bee_combo)
-    fly.addWidget(as_label)
-    fly.addWidget(win._bee_combo)
+    strip.add(FLY, as_label, KEEP)
+    strip.add(FLY, win._bee_combo, KEEP)
     for widget in creature_list.photo_widgets(win):
-        fly.addWidget(widget)
-    fly.addWidget(win._tour_btn)
-    fly.addWidget(win._spot_btn)
+        strip.add(FLY, widget, DROP)
+    strip.add(FLY, win._tour_btn)
+    strip.add(FLY, win._spot_btn)
 
-    fine = strip.fine_layout()
-    for widget, stretch in fine_widgets:
-        fine.addWidget(widget, stretch)
+    for label, control, value, stretch in fine:
+        strip.add_fine(label, control, value, stretch)
     strip.finish()
 
     strip.door_chosen.connect(lambda door: enter(win, door))
+    strip.window_asked.connect(lambda: _dock().undock(win._main))
+    strip.close_asked.connect(lambda: _dock().close(win._main))
     win._door = LOOK
     return strip
+
+
+def _dock():
+    from src import scene3d_dock
+    return scene3d_dock
+
+
+def _beside(win) -> None:
+    """◫ Beside the map: the window moves into the main window (V4.04)."""
+    _dock().dock(win._main)
 
 
 def _snug(bar, QSizePolicy) -> None:

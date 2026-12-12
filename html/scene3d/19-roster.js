@@ -44,10 +44,17 @@ function _rosterRow(name) {
     + '" tabindex="0' : '') + '">' + _escHtml(name) + '</div>';
 }
 
+// Shown or not, said on the body too, so the summary keeps clear of the
+// roster only while it is there (V4.04).
+function _rosterShown(el, on) {
+  el.style.display = on ? 'block' : 'none';
+  document.body.classList.toggle('roster-open', !!on);
+}
+
 function updateRoster() {
   const el = document.getElementById('wild-roster');
   if (!el) return;
-  if (!wildLabelsOn || !WILDLIFE.length) { el.style.display = 'none'; return; }
+  if (!wildLabelsOn || !WILDLIFE.length) { _rosterShown(el, false); return; }
   const byKind = {}, seen = new Set();
   for (const c of WILDLIFE) {
     if (!c.name || seen.has(c.name)) continue;
@@ -75,7 +82,7 @@ function updateRoster() {
     }
   }
   el.innerHTML = html + '</details>';
-  el.style.display = 'block';
+  _rosterShown(el, true);
   const fold = el.querySelector('details.outnow');
   if (fold) fold.addEventListener('toggle', () => { _rosterOpen = fold.open; });
 }
@@ -107,7 +114,7 @@ function clearWildLabels() {
 window.permaSetWildlifeLabels = function (on) {
   wildLabelsOn = !!on;
   if (wildLabelsOn) { buildWildLabels(); updateRoster(); }
-  else { clearWildLabels(); const el = document.getElementById('wild-roster'); if (el) el.style.display = 'none'; }
+  else { clearWildLabels(); const el = document.getElementById('wild-roster'); if (el) _rosterShown(el, false); }
 };
 
 // ── "Show its plants" spotlight (V2.12) ──────────────────────────────────────

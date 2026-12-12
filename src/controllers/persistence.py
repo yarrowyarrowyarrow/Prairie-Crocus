@@ -113,17 +113,10 @@ class PersistenceController:
         self._main._modified = True
         if not self._main.windowTitle().endswith(' *'):
             self._main.setWindowTitle(self._main.windowTitle() + ' *')
-        # V2.44: keep the split view's 3D pane in step. Every feature mutation
-        # in the app lands here, which is exactly why it is the hook — a
-        # per-call-site wiring would miss one within a release. Debounced
-        # inside, and a no-op when the split is closed, so a plant drag pays
-        # nothing extra.
-        try:
-            from src.controllers import split_view
-            split_view.request_sync(self._main)
-        except Exception:                                  # noqa: BLE001
-            pass
-        # V3.08: the 3D preview and Growth Snapshots follow it too (F89).
+        # The 3D preview (in its window or beside the map, V4.04) and Growth
+        # Snapshots follow every edit (V3.08, F89). Every feature mutation in
+        # the app lands here, which is exactly why it is the hook: a
+        # per-call-site wiring would miss one within a release (V2.44).
         try:
             from src import follow_design
             follow_design.request_sync(self._main)

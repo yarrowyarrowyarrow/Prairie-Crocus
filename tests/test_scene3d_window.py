@@ -219,7 +219,8 @@ class TestScene3DWindow(unittest.TestCase):
                   "Exact time and detail"]
     _DOORS = {
         "look": ["From the street", "From the house", "From above",
-                 "Reset view", "🎬 Flyover", "Save a picture"],
+                 "Reset view", "Beside the map", "🎬 Flyover",
+                 "Save a picture"],
         "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net",
                  "🔎 Who's here"],
         "fly": ["Fly as", "🌸 Tour its year", "✨ Show its plants"],
@@ -258,7 +259,7 @@ class TestScene3DWindow(unittest.TestCase):
         from PyQt6.QtWidgets import QAbstractButton
         win, _captured = self._window()
         self._shown(win)
-        rows = {"look": (win._fly_btn, win._save_btn),
+        rows = {"look": (win._beside_btn, win._fly_btn, win._save_btn),
                 "walk": (win._look_btn, win._plant_btn, win._pull_btn,
                          win._net_btn, win._id_btn),
                 "fly": (win._bee_combo, win._tour_btn, win._spot_btn)}

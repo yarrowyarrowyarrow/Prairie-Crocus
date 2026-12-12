@@ -18,6 +18,7 @@ from PyQt6.QtWebChannel import QWebChannel
 
 from src import map_js
 from src.resources import resource_path
+from src.web_assets import allow_local_page
 from src.settings import get_mapbox_token
 
 
@@ -607,9 +608,8 @@ class MapWidget(QWebEngineView):
         self.is_ready = False
         self.loadStarted.connect(self._on_load_started)
 
-        # Allow the local HTML file to load remote tile/CDN URLs (needed on Windows)
         s = self.page().settings()
-        s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
+        allow_local_page(s)     # the remote tiles and its own scripts (V4.04)
         s.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
 
         html_path = resource_path("html", "map.html")

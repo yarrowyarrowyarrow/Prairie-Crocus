@@ -47,7 +47,8 @@ ADVANCED_PAGES: tuple = (
 
 #: Menu actions, by object name (set where each is made).
 ADVANCED_ACTIONS: tuple = (
-    "view_split",                     # rank 6: the View menu's windows
+    "view_beside_map",                # rank 6: the View menu's windows
+                                      # (split view until V4.04)
     "view_3d_preview",                # M2: the simple app's doors to it are
                                       # the plan strip and the Overview
     "view_wild_landscape",

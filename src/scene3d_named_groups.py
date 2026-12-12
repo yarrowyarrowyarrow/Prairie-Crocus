@@ -30,6 +30,17 @@ WHEN = "when"
 VIEWS = "views"
 VIEWPOINTS = "viewpoints"
 
+#: The moment's three lists: ``(key, name, entries, tooltip)``.
+LISTS = (
+    ("year", "When", stops.when_entries,
+     "How long after planting: from the first summer to every plant fully "
+     "grown"),
+    ("month", "Season", stops.season_entries,
+     "The time of year: what is green, in flower, or under snow"),
+    ("hour", "Time of day", stops.day_entries,
+     "Where the sun is, and where the shade falls"),
+)
+
 
 class NamedGroups:
     """``_build_when`` / ``_build_views`` and what keeps them true."""
@@ -37,14 +48,7 @@ class NamedGroups:
     def _build_when(self, row):
         """The moment as three lists of named stops (V3.44)."""
         self._lists = {}
-        for key, words, entries, tip in (
-                ("year", "When", stops.when_entries,
-                 "How long after planting: from the first summer to every "
-                 "plant fully grown"),
-                ("month", "Season", stops.season_entries,
-                 "The time of year: what is green, in flower, or under snow"),
-                ("hour", "Time of day", stops.day_entries,
-                 "Where the sun is, and where the shade falls")):
+        for key, words, entries, tip in LISTS:
             box = QComboBox()
             box.setAccessibleName(words)
             box.setToolTip(tip)
@@ -63,6 +67,24 @@ class NamedGroups:
             if key == "month":
                 self._season_tip = tip
         self._fill_lists()
+
+    def moment_words(self) -> str:
+        """The moment as the lists say it: "Fifth summer · July · Afternoon"
+        (the 3D strip's folded moment, V4.04)."""
+        return " · ".join(box.currentText()
+                          for box, _e in getattr(self, "_lists", {}).values())
+
+    def moment_lists(self) -> list:
+        """``[(key, name, [(value, words, chosen)])]``: the three lists as
+        they stand, for a menu of them."""
+        out = []
+        for key, name, _entries, _tip in LISTS:
+            if key not in getattr(self, "_lists", {}):
+                continue
+            box, entries = self._lists[key]
+            out.append((key, name, [(v, w, v == self._at[key])
+                                    for v, w in entries(self._at[key])]))
+        return out
 
     def set_season_basis(self, words: str) -> None:
         """Say on the Season list what its seasons are drawn from (V3.46):
@@ -132,6 +154,11 @@ class NamedGroups:
             "Show the whole yard again (or press R in the picture)")
         self._reset_btn.clicked.connect(self.reset_view.emit)
         row.addWidget(self._reset_btn)
+
+    def viewpoint_buttons(self) -> list:
+        """The viewpoints and Reset view, in order: the 3D strip places them
+        one by one, so a narrow row can keep the first (V4.04)."""
+        return [*self.view_buttons.values(), self._reset_btn]
 
     def set_view_available(self, key: str, on: bool, why: str = "") -> None:
         """Offer a viewpoint or not; when not, its tooltip says what it needs

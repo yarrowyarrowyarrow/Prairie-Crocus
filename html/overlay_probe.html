@@ -13,11 +13,12 @@ iframe{width:960px;height:700px;border:0;display:block}
 // The summary, the graphics note, the creature-speed chips, the mode's hint,
 // the roster and the card are plain page: no WebGL is needed to place them,
 // so a viewer that could not start is measured too. Each is filled with the
-// longest words it is given, at two window sizes, and every rectangle, font
+// longest words it is given, at three sizes (the window on a laptop, a wide
+// one, and the picture beside the map, V4.04), and every rectangle, font
 // size and contrast is written into document.title as JSON for a headless
 // `--dump-dom` run.
 
-const SIZES = [[960, 700], [1366, 728]];
+const SIZES = [[960, 700], [1366, 728], [446, 531]];
 const OVERLAYS = ['hud', 'gfx-note', 'wild-speed', 'bee-hint', 'wild-roster',
                   'inspect-card'];
 
@@ -120,6 +121,7 @@ function show(w, name) {
   $('inspect-card').innerHTML = CARD;
   $('inspect-card').style.display = c.card ? 'block' : 'none';
   d.body.classList.toggle('card-open', !!c.card);
+  d.body.classList.toggle('roster-open', !!c.roster);
 }
 
 function measure(w, size) {

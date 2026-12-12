@@ -286,7 +286,8 @@ class TheSevenTasks(unittest.TestCase):
             self.assertCountEqual(shown, [
                 "Look", "Walk", "Fly", "When", "Season", "Time of day",
                 "Exact time and detail", "From the street", "From the house",
-                "From above", "Reset view", "🎬 Flyover", "Save a picture"])
+                "From above", "Reset view", "Beside the map", "🎬 Flyover",
+                "Save a picture"])
             first = view._bee_combo.itemData(0)
             self.assertIsInstance(first, dict, "nothing to fly as")
             scene = view._scene

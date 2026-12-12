@@ -13,9 +13,11 @@ the bottom row or goes up a line, and the summary and the row stop short of
 the roster and of an open card.
 
 ``html/overlay_probe.html`` fills each overlay with the longest words it is
-given, at 960 × 700 and 1366 × 728, and reads every rectangle, the smallest
-text and the lowest contrast (against its own backgrounds laid on white, the
-worst sky). The overlays are plain page, so no WebGL is needed to place them;
+given, at 960 × 700 and 1366 × 728, and since V4.04 at 446 × 531, the picture
+beside the map on a laptop, and reads every rectangle, the smallest text and
+the lowest contrast (against its own backgrounds laid on white, the worst
+sky). Beside the map the summary keeps clear of the roster only while it
+shows, and an open card takes the width with the picture's words under it. The overlays are plain page, so no WebGL is needed to place them;
 the source guards at the bottom need no Chromium either.
 """
 
@@ -39,6 +41,13 @@ _PAGE = _ROOT / "html" / "scene3d.html"
 
 #: Between two overlays, at least this much picture (px).
 GAP = 2
+
+#: The picture beside the map (V4.04): the 3D's half of a 1366 × 728 window
+#: with the side panel open, less its strip.
+BESIDE = [446, 531]
+
+#: Narrower than this, an open card takes the width (html/scene3d.html).
+NARROW = 600
 
 
 def _run_probe():
@@ -70,10 +79,12 @@ class TheOverlays(unittest.TestCase):
     def setUpClass(cls):
         cls.m = _run_probe()
 
-    def test_both_sizes_and_every_case_were_measured(self):
+    def test_every_size_and_every_case_was_measured(self):
         self.assertEqual([s["viewport"] for s in self.m["sizes"]],
-                         [[960, 700], [1366, 728]])
+                         [[960, 700], [1366, 728], BESIDE])
         for size, case, boxes in _cases(self.m):
+            if case == "card" and size["viewport"][0] <= NARROW:
+                continue                    # under the card, by design
             self.assertIn("hud", boxes, (size["size"], case))
             self.assertIn("bee-hint", boxes, (size["size"], case))
         walk = self.m["sizes"][0]["cases"]["walk"]
@@ -106,13 +117,34 @@ class TheOverlays(unittest.TestCase):
                                         (case, name, r["worst"]))
 
     def test_an_open_card_keeps_the_picture_s_words_to_its_left(self):
+        """Or, narrow, takes the width with them under it till it closes: at
+        360 px beside a 446-px picture it left them a column of 60 px."""
+        words = ("hud", "bee-hint", "gfx-note", "wild-speed")
         for size, case, boxes in _cases(self.m):
             if case != "card":
                 continue
-            left = boxes["inspect-card"]["left"]
-            for name in ("hud", "bee-hint", "gfx-note", "wild-speed"):
-                self.assertLessEqual(boxes[name]["right"] + GAP, left,
+            card = boxes["inspect-card"]
+            width = size["viewport"][0]
+            if width <= NARROW:
+                self.assertFalse(set(words) & set(boxes), size["size"])
+                self.assertLessEqual(card["left"], 12 + GAP, size["size"])
+                self.assertGreaterEqual(card["right"], width - 12 - GAP,
+                                        size["size"])
+                continue
+            for name in words:
+                self.assertLessEqual(boxes[name]["right"] + GAP, card["left"],
                                      (size["size"], name))
+
+    def test_the_summary_has_the_width_until_the_roster_shows(self):
+        """Beside the map it was held clear of a roster that was not there:
+        150 px and five lines (V4.04)."""
+        size = next(s for s in self.m["sizes"] if s["viewport"] == BESIDE)
+        hud = size["cases"]["walk"]["hud"]
+        self.assertGreaterEqual(hud["right"] - hud["left"],
+                                0.9 * (BESIDE[0] - 20))
+        with_roster = size["cases"]["roster"]
+        self.assertLessEqual(with_roster["hud"]["right"] + GAP,
+                             with_roster["wild-roster"]["left"])
 
 
 class TheSourceSaysSo(unittest.TestCase):
@@ -144,6 +176,19 @@ class TheSourceSaysSo(unittest.TestCase):
         for name in ("gfx-note", "wild-speed", "bee-hint"):
             self.assertEqual(body.count(f'id="{name}"'), 1, name)
             self.assertNotIn("position: absolute", self._rule("#" + name), name)
+
+    def test_the_roster_says_on_the_body_when_it_shows(self):
+        """The summary keeps clear of it by ``body.roster-open``: a roster
+        shown or hidden anywhere but ``_rosterShown`` would leave the two
+        overlapping, or the summary held short for nothing (V4.04)."""
+        roster = (_ROOT / "html" / "scene3d" / "19-roster.js").read_text(
+            encoding="utf-8")
+        start = roster.index("function _rosterShown(")
+        helper = roster[start:roster.index("\n}\n", start)]
+        rest = roster.replace(helper, "")
+        self.assertIn("roster-open", helper)
+        self.assertNotIn("style.display", rest)
+        self.assertIn("body.roster-open #hud", self.css)
 
     def test_the_summary_keeps_every_word(self):
         """V3.43: what died is not hidden behind a click. The summary is a
