@@ -267,3 +267,36 @@ take three rows, the camera cuts, the walker walks through fences.
 | 3 | The window's controls: one header, summary pill, drawer, labels, dark panels, slider marks | 🕳 agreed: three rows of controls, a summary across the picture, labels that pile up | **F308**, **F314**, **F315** |
 | 4 | The rest of the app: white flash, copy, inspector, 3D button, 60 fps, detail presets, Leaflet | ◐ 3D button and canvas map exist; 60 fps and four presets declined (V3.84, D7) | **F316** (look first) |
 
+
+## 2026-12 — the owner, after many sessions with the 3D preview
+
+The owner's own notes from using the 3D preview, kept **word for word** in
+[`feedback/2026-12-12-owner-3d-notes.txt`](feedback/2026-12-12-owner-3d-notes.txt), with the
+ask: "look at it from a beginners mind perspective and come up with some creative solutions for
+integration. The current state of the 3d is like a demo and I want to work toward a final
+product." [The plan](plans/V3.100-from-a-demo-to-a-place.md) walks the preview as a newcomer
+meets it, with screenshots, and goes note by note; this table is the short form.
+
+**The shape of this round:** most of the notes have a cause that can be pointed at in the code.
+The bee starts at the stage's centre, which is in the neighbour's yard; nothing in its flight
+checks a building; the tour moves the month on a 4-second timer; the net's miss is said in the
+main window, behind the 3D one; the creatures' routes ignore what is in flower. And the parts the
+owner calls exciting (Fly as a bee, the tour, the net) are behind Advanced tools, so a newcomer
+never meets them. The plan's answer is one design: three doors, Look, Walk and Fly, each showing
+only what it needs.
+
+| # | Note | Verdict | Where it went |
+|---|---|---|---|
+| 1 | Too many buttons; split by use: view beside the map, walk, fly | 🕳 27 controls with Advanced on | **F327** (absorbs F308) |
+| 2 | Fly as a bee: through buildings, starts in the neighbour's yard | 🕳 both, causes found | **F317** |
+| 3 | Plants more realistic, from images the owner picks | ◐ read off photographs since V3.48, none picked by the owner | **F268**, YD8 |
+| 4 | The walker more human and part of the garden | 🕳 | **F328** |
+| 5 | Catching too hard; nearest insect in 5 m; a real net | ◐ 3 m, birds too, the miss said out of sight | **F318**, **F329** |
+| 6 | Tour the year: all the plants, say when none, only its months | 🕳 a fixed 4 s a month | **F319** |
+| 7 | Click a month for what is in bloom and in flight | 🕳 | **F322** |
+| 8 | The year and season sliders emphasise the wrong part; growth rates doubtful | 🕳 equal steps; no source for growth | **F324**, **F325**, **F326** |
+| 9 | Bugs fly arbitrarily; the lines are not useful | 🕳 routes ignore bloom | **F323** |
+| 10 | "More about this plant" first and useful; drop AB and SK | ✋ V3.39's order, on the owner's word then | **F320** |
+| 11 | Houses closer to reality, small and not intrusive | ✋ D3 | **F331**, YD4 |
+| 12 | Show its plants clutters; a hover list instead | 🕳 74 labels in the example | **F321** |
+| 13 | The example yard: door, windows, spigot, eavestroughs | ◐ drawable since V3.76, none placed | **F330** |
