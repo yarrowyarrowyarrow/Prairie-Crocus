@@ -5,7 +5,6 @@
   "Grus canadensis",
   "Speyeria cybele",
   "Speyeria atlantis",
-  "Speyeria aphrodite",
   "Ellychnia corrusca",
   "Speyeria mormonia",
   "Cimbex americana",
@@ -128,13 +127,6 @@
    "page": "https://www.inaturalist.org/taxa/129576",
    "taxon_id": 129576,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/10783887/medium.jpeg"
-  },
-  "Argynnis aphrodite": {
-   "attribution": "(c) Dan Vickers, some rights reserved (CC BY)",
-   "license": "cc-by",
-   "page": "https://www.inaturalist.org/observations/241457078",
-   "taxon_id": 1456585,
-   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/430339097/medium.jpg"
   },
   "Bembix americana": {
    "attribution": "(c) Garth Harwood, some rights reserved (CC BY)",
@@ -1500,6 +1492,13 @@
    "page": "https://www.inaturalist.org/taxa/14801",
    "taxon_id": 14801,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/169033925/medium.jpg"
+  },
+  "Speyeria aphrodite": {
+   "attribution": "(c) Dan Vickers, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/241457078",
+   "taxon_id": 1456585,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/430339097/medium.jpg"
   },
   "Sphex ichneumoneus": {
    "attribution": "(c) Daughter Dad, some rights reserved (CC BY)",

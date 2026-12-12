@@ -2095,8 +2095,9 @@
   "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "specificity": "generalist",
-  "source": "acorn_sheldon_butterflies_ab",
-  "notes": "Documented adult nectar source (V2.12)."
+  "source": "acorn_sheldon_butterflies_ab,globi_inaturalist_org",
+  "notes": "Documented adult nectar source (V2.12). GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Prairie Thistle",
@@ -2127,8 +2128,9 @@
   "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "specificity": "generalist",
-  "source": "acorn_sheldon_butterflies_ab",
-  "notes": "Documented adult nectar source (V2.12)."
+  "source": "acorn_sheldon_butterflies_ab,globi_inaturalist_org",
+  "notes": "Documented adult nectar source (V2.12). GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Canada Goldenrod",
@@ -2143,8 +2145,9 @@
   "fauna": "Speyeria mormonia",
   "relationship": "nectar",
   "specificity": "generalist",
-  "source": "acorn_sheldon_butterflies_ab",
-  "notes": "Documented adult nectar source (V2.12)."
+  "source": "acorn_sheldon_butterflies_ab,globi_inaturalist_org",
+  "notes": "Documented adult nectar source (V2.12). GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis mormonia"
  },
  {
   "plant": "Boreal Yarrow",
@@ -19363,10 +19366,11 @@
  },
  {
   "plant": "Blanketflower",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Blanketflower",
@@ -19853,10 +19857,11 @@
  },
  {
   "plant": "Canada Goldenrod",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Canada Goldenrod",
@@ -20854,13 +20859,6 @@
  },
  {
   "plant": "Dotted Blazingstar",
-  "fauna": "Argynnis aphrodite",
-  "relationship": "nectar",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Dotted Blazingstar",
   "fauna": "Euptoieta claudia",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
@@ -21645,10 +21643,11 @@
  },
  {
   "plant": "Fireweed",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Fireweed",
@@ -22100,10 +22099,11 @@
  },
  {
   "plant": "Flat-topped Goldenrod",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Flat-topped Goldenrod",
@@ -22324,10 +22324,11 @@
  },
  {
   "plant": "Flat-topped White Aster",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Flat-topped White Aster",
@@ -23542,10 +23543,11 @@
  },
  {
   "plant": "Joe-Pye Weed",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Joe-Pye Weed",
@@ -24747,10 +24749,11 @@
  },
  {
   "plant": "Meadow Blazingstar",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Meadow Blazingstar",
@@ -25083,10 +25086,11 @@
  },
  {
   "plant": "Meadowsweet",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Meadowsweet",
@@ -27050,10 +27054,11 @@
  },
  {
   "plant": "Purple-stemmed Tall Aster (Swamp Aster)",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Purple-stemmed Tall Aster (Swamp Aster)",
@@ -27295,10 +27300,11 @@
  },
  {
   "plant": "Rabbitbrush",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Rabbitbrush",
@@ -27876,10 +27882,11 @@
  },
  {
   "plant": "Self-heal",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Self-heal",
@@ -28401,10 +28408,11 @@
  },
  {
   "plant": "Shrubby Cinquefoil",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Shrubby Cinquefoil",
@@ -30025,10 +30033,11 @@
  },
  {
   "plant": "Spreading Dogbane",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis aphrodite"
  },
  {
   "plant": "Spreading Dogbane",
@@ -32070,13 +32079,6 @@
  {
   "plant": "Wild Bergamot",
   "fauna": "Physocephala tibialis",
-  "relationship": "nectar",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Wild Bergamot",
-  "fauna": "Argynnis aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
   "notes": "GloBI flowersVisitedBy"
@@ -34901,11 +34903,11 @@
  },
  {
   "plant": "Boreal Yarrow",
-  "fauna": "Argynnis aphrodite",
+  "fauna": "Speyeria aphrodite",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
   "notes": "GloBI flowersVisitedBy",
-  "renamed_from": "Achillea millefolium"
+  "renamed_from": "Achillea millefolium, Argynnis aphrodite"
  },
  {
   "plant": "Boreal Yarrow",
@@ -35951,10 +35953,11 @@
  },
  {
   "plant": "Alpine Forget-me-not",
-  "fauna": "Argynnis mormonia",
+  "fauna": "Speyeria mormonia",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis mormonia"
  },
  {
   "plant": "American Brooklime",
@@ -40032,10 +40035,11 @@
  },
  {
   "plant": "Greater Northern Aster",
-  "fauna": "Argynnis mormonia",
+  "fauna": "Speyeria mormonia",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis mormonia"
  },
  {
   "plant": "Ground Plum",
@@ -42556,10 +42560,11 @@
  },
  {
   "plant": "Pearly Everlasting",
-  "fauna": "Argynnis mormonia",
+  "fauna": "Speyeria mormonia",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis mormonia"
  },
  {
   "plant": "Pearly Everlasting",
@@ -42661,10 +42666,11 @@
  },
  {
   "plant": "Pearly Everlasting",
-  "fauna": "Argynnis hydaspe",
+  "fauna": "Speyeria hydaspe",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis hydaspe"
  },
  {
   "plant": "Pearly Everlasting",
@@ -43767,10 +43773,11 @@
  },
  {
   "plant": "Rabbitbrush",
-  "fauna": "Argynnis mormonia",
+  "fauna": "Speyeria mormonia",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis mormonia"
  },
  {
   "plant": "Rabbitbrush",
@@ -44694,10 +44701,11 @@
  },
  {
   "plant": "Showy Milkweed",
-  "fauna": "Argynnis idalia",
+  "fauna": "Speyeria idalia",
   "relationship": "nectar",
   "source": "globi",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis idalia"
  },
  {
   "plant": "Showy Milkweed",
@@ -45583,13 +45591,6 @@
  },
  {
   "plant": "Smooth Aster",
-  "fauna": "Argynnis mormonia",
-  "relationship": "nectar",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Smooth Aster",
   "fauna": "Epicauta ferruginea",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
@@ -45989,10 +45990,11 @@
  },
  {
   "plant": "Spreading Dogbane",
-  "fauna": "Argynnis hydaspe",
+  "fauna": "Speyeria hydaspe",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis hydaspe"
  },
  {
   "plant": "Spreading Dogbane",
@@ -47742,10 +47744,11 @@
  },
  {
   "plant": "Wild Bergamot",
-  "fauna": "Argynnis idalia",
+  "fauna": "Speyeria idalia",
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
-  "notes": "GloBI flowersVisitedBy"
+  "notes": "GloBI flowersVisitedBy",
+  "renamed_from": "Argynnis idalia"
  },
  {
   "plant": "Wild Bergamot",

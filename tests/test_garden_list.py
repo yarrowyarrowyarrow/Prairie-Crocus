@@ -155,8 +155,8 @@ class TheExample(unittest.TestCase):
         self.assertTrue(self.month[7]["recorded"])
 
     def test_each_animal_is_named_once(self):
-        """The catalogue holds the Aphrodite Fritillary under two genera
-        (*Speyeria* and *Argynnis*), and July named it twice."""
+        """The catalogue held the Aphrodite Fritillary under two genera
+        (*Speyeria* and *Argynnis*) until V4.07, and July named it twice."""
         for m, g in self.month.items():
             names = [r["name"] for r in g["recorded"]]
             self.assertEqual(len(names), len(set(names)), m)

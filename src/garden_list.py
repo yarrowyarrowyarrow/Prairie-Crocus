@@ -206,10 +206,10 @@ def _recorded(base: dict, month: int) -> list:
     seasons = base["seasons"]
     out, named = [], set()
     for r in rows:
-        # Each animal once, by the name a person reads: the catalogue holds
-        # a few butterflies under two genera (*Speyeria* and *Argynnis*
-        # aphrodite, one Aphrodite Fritillary; docs/BACKLOG.md), and the
-        # better-ranked row speaks for it.
+        # Each animal once, by the name a person reads: until V4.07 the
+        # catalogue held the Aphrodite Fritillary under two genera (F333,
+        # scripts/rename_animal.py merged them), and two rows one name
+        # would show again; the better-ranked row speaks for it.
         if r["name"] in named:
             continue
         named.add(r["name"])

@@ -802,15 +802,6 @@
   "overwintering_stage": "unknown"
  },
  {
-  "scientific_name": "Argynnis aphrodite",
-  "kind": "butterfly",
-  "activity": "day",
-  "flight_season": "unknown",
-  "source": "globi",
-  "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py; flight season not recorded, so the warm-season default applies.",
-  "overwintering_stage": "unknown"
- },
- {
   "scientific_name": "Autographa precationis",
   "kind": "moth",
   "activity": "night",
@@ -1405,7 +1396,7 @@
   "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py. Flight season and overwintering stage are not recorded for this species and are not guessed; the scene falls back to the warm-season default."
  },
  {
-  "scientific_name": "Argynnis hydaspe",
+  "scientific_name": "Speyeria hydaspe",
   "kind": "butterfly",
   "activity": "day",
   "flight_season": "unknown",
@@ -1414,16 +1405,7 @@
   "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py. Flight season and overwintering stage are not recorded for this species and are not guessed; the scene falls back to the warm-season default."
  },
  {
-  "scientific_name": "Argynnis idalia",
-  "kind": "butterfly",
-  "activity": "day",
-  "flight_season": "unknown",
-  "overwintering_stage": "unknown",
-  "source": "globi",
-  "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py. Flight season and overwintering stage are not recorded for this species and are not guessed; the scene falls back to the warm-season default."
- },
- {
-  "scientific_name": "Argynnis mormonia",
+  "scientific_name": "Speyeria idalia",
   "kind": "butterfly",
   "activity": "day",
   "flight_season": "unknown",

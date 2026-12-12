@@ -2767,7 +2767,8 @@ COMMON_NAMES: dict[str, str] = {
     "Vanessa virginiensis": "American Lady",
     "Speyeria atlantis": "Atlantis Fritillary",
     "Speyeria cybele": "Great Spangled Fritillary",
-    "Argynnis aphrodite": "Aphrodite Fritillary",
+    # Argynnis aphrodite: merged into the catalogue's Speyeria aphrodite,
+    # which has the name, in V4.07 (F333, scripts/rename_animal.py).
     "Boloria bellona": "Meadow Fritillary",
     "Boloria chariclea": "Arctic Fritillary",
     "Phyciodes tharos": "Pearl Crescent",

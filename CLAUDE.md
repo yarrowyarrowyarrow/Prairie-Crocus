@@ -341,7 +341,8 @@ skills are the playbooks.
 - **Taxon names.** The common name is the foreign key here (edges in
   `plant_fauna_master.json` join on it; public URLs are slugged from it). Rename
   with `scripts/rename_common_name.py` or `scripts/rename_taxon.py`, merge with
-  `scripts/remove_taxon.py --merge-into`, and compare names with
+  `scripts/remove_taxon.py --merge-into` (plants only: an animal, which joins
+  by its scientific name, with `scripts/rename_animal.py`), and compare names with
   `taxon_names.binomial()`, never by eye. Sixteen newer names the site has not
   adopted (*Galium* → *Trichogalium* and the like) stay as the owner chose in
   V3.77, shown beneath the familiar one (`src/newer_names.py`); the data gate

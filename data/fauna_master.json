@@ -126,7 +126,14 @@
   "ab_native": 1,
   "range_notes": "Meadows and openings across central and southern Alberta.",
   "icon": "🦋",
-  "description": "Orange fritillary butterfly. Caterpillars feed only on native violets (Viola)."
+  "description": "Orange fritillary butterfly. Caterpillars feed only on native violets (Viola).",
+  "native_provinces": "AB,SK",
+  "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/430339097/medium.jpg",
+  "image_attribution": "(c) Dan Vickers, some rights reserved (CC BY)",
+  "image_license": "cc-by",
+  "renamed_from": "Argynnis aphrodite",
+  "renamed_authority": "F333, the owner (V4.07): the greater fritillaries under Speyeria, as the catalogue already filed seven of them",
+  "renamed_on": "2026-12-12"
  },
  {
   "scientific_name": "Speyeria mormonia",
@@ -135,7 +142,11 @@
   "ab_native": 1,
   "range_notes": "Mountain meadows and foothills.",
   "icon": "🦋",
-  "description": "Smaller orange fritillary of higher elevations. Caterpillars feed only on violets."
+  "description": "Smaller orange fritillary of higher elevations. Caterpillars feed only on violets.",
+  "native_provinces": "AB,SK",
+  "renamed_from": "Argynnis mormonia",
+  "renamed_authority": "F333, the owner (V4.07): the greater fritillaries under Speyeria, as the catalogue already filed seven of them",
+  "renamed_on": "2026-12-12"
  },
  {
   "scientific_name": "Cercyonis pegala",
@@ -2237,19 +2248,6 @@
   "range_notes": "Mining bees. One of the largest bee genera in the prairies; dozens of species across AB and SK.",
   "icon": "🐝",
   "description": "Mining bees. One of the largest bee genera in the prairies; dozens of species across AB and SK."
- },
- {
-  "scientific_name": "Argynnis aphrodite",
-  "common_name": "Aphrodite Fritillary",
-  "taxon": "lepidoptera",
-  "ab_native": 1,
-  "native_provinces": "AB,SK",
-  "range_notes": "Aphrodite Fritillary — prairie and parkland.",
-  "icon": "🦋",
-  "description": "Aphrodite Fritillary — prairie and parkland.",
-  "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/430339097/medium.jpg",
-  "image_attribution": "(c) Dan Vickers, some rights reserved (CC BY)",
-  "image_license": "cc-by"
  },
  {
   "scientific_name": "Augochlorella aurata",
@@ -4707,34 +4705,30 @@
   "description": "Ant-hunting wasps, native."
  },
  {
-  "scientific_name": "Argynnis hydaspe",
-  "common_name": "Argynnis hydaspe",
+  "scientific_name": "Speyeria hydaspe",
+  "common_name": "Speyeria hydaspe",
   "taxon": "lepidoptera",
   "ab_native": 1,
   "native_provinces": "AB,SK",
   "range_notes": "Fritillaries, prairie and parkland.",
   "icon": "🦋",
-  "description": "Fritillaries, prairie and parkland."
+  "description": "Fritillaries, prairie and parkland.",
+  "renamed_from": "Argynnis hydaspe",
+  "renamed_authority": "F333, the owner (V4.07): the greater fritillaries under Speyeria, as the catalogue already filed seven of them",
+  "renamed_on": "2026-12-12"
  },
  {
-  "scientific_name": "Argynnis idalia",
-  "common_name": "Argynnis idalia",
+  "scientific_name": "Speyeria idalia",
+  "common_name": "Speyeria idalia",
   "taxon": "lepidoptera",
   "ab_native": 1,
   "native_provinces": "AB,SK",
   "range_notes": "Fritillaries, prairie and parkland.",
   "icon": "🦋",
-  "description": "Fritillaries, prairie and parkland."
- },
- {
-  "scientific_name": "Argynnis mormonia",
-  "common_name": "Argynnis mormonia",
-  "taxon": "lepidoptera",
-  "ab_native": 1,
-  "native_provinces": "AB,SK",
-  "range_notes": "Fritillaries, prairie and parkland.",
-  "icon": "🦋",
-  "description": "Fritillaries, prairie and parkland."
+  "description": "Fritillaries, prairie and parkland.",
+  "renamed_from": "Argynnis idalia",
+  "renamed_authority": "F333, the owner (V4.07): the greater fritillaries under Speyeria, as the catalogue already filed seven of them",
+  "renamed_on": "2026-12-12"
  },
  {
   "scientific_name": "Asemosyrphus polygrammus",
