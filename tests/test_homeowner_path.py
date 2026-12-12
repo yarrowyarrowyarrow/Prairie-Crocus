@@ -283,11 +283,12 @@ class TheSevenTasks(unittest.TestCase):
             shown = [w.accessibleName() or w.text() for w in
                      view.findChildren((QComboBox, QAbstractButton, QSlider))
                      if w.isVisible()]
+            # In this garden is row 1's, every door's (V4.06, F321).
             self.assertCountEqual(shown, [
                 "Look", "Walk", "Fly", "When", "Season", "Time of day",
-                "Exact time and detail", "From the street", "From the house",
-                "From above", "Reset view", "Beside the map", "🎬 Flyover",
-                "Save a picture"])
+                "In this garden", "Exact time and detail", "From the street",
+                "From the house", "From above", "Reset view",
+                "Beside the map", "🎬 Flyover", "Save a picture"])
             first = view._bee_combo.itemData(0)
             self.assertIsInstance(first, dict, "nothing to fly as")
             scene = view._scene

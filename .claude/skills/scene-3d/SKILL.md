@@ -192,18 +192,20 @@ anything you add to it:
 - **Three doors, the same window for everyone (V4.03, F327;
   `docs/plans/V4.03-the-three-doors-built.md`).** Row 1 holds the doors (👁
   Look, 🚶 Walk, 🐝 Fly), *When*, *Season* and *Time of day* as lists of named
-  stops, and ⚙ (the exact sliders and Detail); row 2 the open door's own tools:
+  stops, 🌼 *In this garden* (below) and ⚙ (the exact sliders and Detail);
+  row 2 the open door's own tools:
   Look the viewpoints (`Scene3DToolBar`'s `VIEWPOINTS` group), Reset, the
-  Flyover and *Save a picture*; Walk *Look closer*, Plant, Remove, Net and
-  *Who's here* (`src/scene3d_edit_flow.py`); Fly the creature
+  Flyover and *Save a picture*; Walk *Look closer*, Plant, Remove and Net
+  (`src/scene3d_edit_flow.py`); Fly the creature
   (`src/scene3d_creature_list.py`, the order Qt-free in
   `src/scene3d_picker.py`), *Tour its year* and *Show its plants*. The strip is
   `src/scene3d_doors.py` (presentation only), the glue
   `src/scene3d_doors_flow.py`: **`enter(win, door)` is the one way into a
   door**, and it stops whatever only the door being left can stop. The modes
   are checkable actions (`win._walking`, `win._flying`), the doors their own
-  buttons. **A new control goes in its door's row** (`build`), at most 14 in
-  sight in any door (`test_scene3d_window`); the Advanced tools switch no
+  buttons. **A new control goes in its door's row** (`build`), at most 15 in
+  sight in any door (`test_scene3d_window`; 14 was V4.02's own target, and 🌼
+  took Look to 15 in V4.06); the Advanced tools switch no
   longer reaches the window (YD12). The words and values of the stops are one
   Qt-free table, `src/scene3d_stops.py`. Esc that nothing else used goes back
   to Look (`Scene3DBridge.backToLook`); the viewer knows the door through
@@ -229,6 +231,24 @@ anything you add to it:
   takes the width and the summary and hint step aside while it is open; the
   summary reserves the roster's room only while the roster shows
   (`body.roster-open`, set by `_rosterShown` in `19-roster.js`).
+- **🌼 *In this garden* (V4.06, F321; `docs/plans/V4.06-in-this-garden.md`)**
+  is a drawer at the picture's right, in every door. Its words are Qt-free in
+  `src/garden_list.py` (`build(scene)`: the plants standing, by the month;
+  what depends on what stands is kept in a memo, so a slider tick pays only
+  for the month), pushed with every scene by `src/scene3d_garden_flow.py`
+  through `window.permaSetGarden(block)`; 🌼 sends `window.permaShowGarden(on)`
+  and the page's own ✕ answers on the bridge (`gardenShown(bool)`). The page
+  is `html/scene3d/28b-garden.js` (28b because `29-camera.js` stays last): a
+  row hovered or tapped lights that kind's plants with a ring on the ground
+  (`onGround`), an animal row rings the creature. The animals are the Design
+  tab's, out by **`what_it_feeds.out_in`, the one rule for who is out in a
+  month** (F332): ask it, never a month list of your own. The Fly door's ✨
+  *Show its plants* sends `window.permaShowCreature({name, plant_ids})`, which
+  opens the creature's card and presses the card's own light button, so the
+  card and the lights always agree. Below 600 px the drawer is a sheet over
+  the top half and the summary and hint step aside (`!important`: the modes
+  set the hint's display inline). The spotlight and *Who's here* are gone;
+  the roster and labels stay for the reference window's Identify.
 - **The sliders are the record of the moment.** `self._year` / `_month` /
   `_hour` are read in a dozen places, so they stay plain `QSlider`s; their
   marks (V3.99, F315) are a strip beside each (`scene3d_slider_marks.TimeMarks`,

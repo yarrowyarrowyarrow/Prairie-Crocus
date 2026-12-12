@@ -213,7 +213,11 @@ def _build_cases():
     bird_cases = []
     for bird, plant_name in _BIRDS:
         sc = scene_of(feature(plant_name))
-        sc["month"], sc["is_night"] = 7, bird in _NIGHT_BIRDS
+        # September: since V4.06 a bird is drawn only when the one rule lets
+        # it out (what_it_feeds.out_in, F332), and four of these eat the
+        # plant's fruit or seed, which is on in August and September. What is
+        # measured here, the bird's look and size, is the same in any month.
+        sc["month"], sc["is_night"] = 9, bird in _NIGHT_BIRDS
         fid = bird_ids[bird]
         crit = scene_wildlife.wildlife_for_scene(
             sc, fauna_edges=lambda pids, fid=fid: [

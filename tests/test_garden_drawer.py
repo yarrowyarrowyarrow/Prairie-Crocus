@@ -14,7 +14,8 @@ window's side (the button, the bridge) is ``tests/test_scene3d_window.py``'s.
 * A click opens the card in the drawer's place, its back link returns.
 * The animals are the picture's, each once (YD18); hovering one rings it.
 * A creature's card lights all its plants here and puts them out again, and
-  the Fly door's ✨ *Show its plants* opens that card lit (YD17).
+  the Fly door's ✨ *Show its plants* opens that card with that light on
+  (YD17), the one light, in the card's count.
 * × closes it and tells the window, whose button follows.
 * Beside the map it is a sheet over the top half of the picture.
 """
@@ -190,10 +191,18 @@ class TheDrawerInTheViewer(unittest.TestCase):
         self.assertEqual(r["light_off"], 0)
 
     def test_show_its_plants_opens_the_card_lit(self):
+        """✨ presses the card's own light: what is lit is the card's count,
+        the button says it is on, and pressing it puts them out (it lit the
+        Fly door's list at first, 74 plants beside the card's 73, and left
+        the card's button saying off)."""
         r = self.r
         self.assertEqual(r["show_card"], self.data["creature"]["name"])
+        self.assertEqual(r["show_pressed"], "true")
         self.assertGreater(r["show_lit"], 0)
         self.assertEqual(r["show_lit"], r["show_want"])
+        self.assertTrue(r["show_words"].endswith(f"{r['show_lit']} plants"),
+                        r["show_words"])
+        self.assertEqual(r["show_pressed_again"], 0)
         self.assertEqual(r["show_off"], 0, "closing the card puts them out")
 
     def test_the_cross_closes_it_and_tells_the_window(self):

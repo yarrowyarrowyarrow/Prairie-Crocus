@@ -95,11 +95,16 @@ function run(w, D) {
     if (back2) back2.click();
   }
   el().querySelector('[data-gtab="plants"]').click();
-  // ✨ Show its plants: the Fly door's creature's card, its plants lit.
+  // ✨ Show its plants: the Fly door's creature's card, with its own light
+  // pressed: what is lit is what the card lists, and pressing it puts it out.
   w.permaShowCreature(D.creature);
   R.show_card = shown(card) ? ((card.querySelector('.iname') || {}).textContent || '') : '';
   R.show_lit = lit(w);
-  R.show_want = w.gardenPlants(D.creature.plant_ids).length;
+  const sb = card.querySelector('[data-light-plants]');
+  R.show_pressed = sb ? sb.getAttribute('aria-pressed') : '';
+  R.show_want = sb ? w.gardenPlants(sb.getAttribute('data-light-plants').split(',')).length : -1;
+  R.show_words = sb ? sb.textContent : '';
+  if (sb) { sb.click(); R.show_pressed_again = lit(w); sb.click(); }
   w.clearSelection();
   R.show_off = lit(w);
   // × closes it and tells the window, whose 🌼 button follows.

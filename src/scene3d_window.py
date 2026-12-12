@@ -6,13 +6,15 @@ the 3D view useful for lawn-to-habitat persuasion:
 
   * **three doors (V4.03, F327; ``src/scene3d_doors_flow.py``):** *Look*
     (the three viewpoints, Reset view, the Flyover, *Save a picture*),
-    *Walk* (*Look closer*, Plant, Remove, the Net, *Who's here*) and *Fly*
+    *Walk* (*Look closer*, Plant, Remove, the Net) and *Fly*
     (the creature, from a dozen of the design's own visitors, *Tour its
     year*, *Show its plants*), each showing only its own tools, the same
     with Advanced tools on or off;
   * in every door's first row, *When*, *Season* and *Time of day* as lists
     of named stops (V3.44, F261); it opens on the fifth summer, in July,
-    mid-afternoon, from the street (``src/scene3d_stops.py``);
+    mid-afternoon, from the street (``src/scene3d_stops.py``); and 🌼 *In
+    this garden*, what the moment holds (V4.06, F321;
+    ``src/scene3d_garden_flow.py``);
   * behind ⚙, a growth-timeline year slider, month + hour sliders driving
     the shadow-casting sun (same ``src/solar`` path as the 2D shade engine,
     so the two always agree), and Detail. The sliders are the one record of

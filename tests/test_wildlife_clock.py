@@ -32,7 +32,6 @@ from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _WILDLIFE = os.path.join(_ROOT, "html", "scene3d", "07-wildlife.js")
-_ROSTER = os.path.join(_ROOT, "html", "scene3d", "19-roster.js")
 
 # Ten frames at a steady 60 fps, in the milliseconds setAnimationLoop hands out.
 _FRAMES = [1000.0 + 16.7 * i for i in range(10)]
@@ -154,9 +153,10 @@ class WildlifeClockSourceTest(unittest.TestCase):
             "wingbeat, bob, wobble and hop are back on real time")
 
     def test_the_clock_advances_before_the_visibility_check(self):
-        """19-roster.js's spotlight creature reads the same clock and can be on
-        screen while wildlifeGroup is hidden. If the early return comes first,
-        its wings freeze in a mode where nothing is paused."""
+        """The clock is the creatures' time, and it moves while wildlifeGroup
+        is hidden, so anything that reads it then sees it move. Its first such
+        reader, V2.12's spotlight creature in 19-roster.js, went in V4.06 with
+        the spotlight (``test_map3d_js``'s ``test_the_spotlight_is_gone``)."""
         src = _read(_WILDLIFE)
         fn = re.search(r"function animateWildlife\(\w+\) \{(.*?)\n  for ",
                        src, re.S)
@@ -167,18 +167,6 @@ class WildlifeClockSourceTest(unittest.TestCase):
             "animateWildlife checks visibility before advancing the clock — "
             "the spotlight creature's wingbeat stalls whenever the ambient "
             "wildlife is hidden")
-
-    def test_the_spotlight_creature_obeys_the_speed(self):
-        src = _read(_ROSTER)
-        self.assertIn(
-            "wildlifeSpeed()", src,
-            "19-roster.js's spotlight creature no longer scales by the wildlife "
-            "speed — the one creature the user deliberately asked to look at "
-            "would be the only one that will not hold still")
-        self.assertIn(
-            "_wildClock", src,
-            "the spotlight creature's wingbeat is back on raw frame time, so "
-            "pausing stops its body and not its wings")
 
     def test_pause_does_not_steal_the_bees_ascend_key(self):
         """Space is bound to 'ascend' by _BEE_MOVE_CODES in 06-fly.js. The pause

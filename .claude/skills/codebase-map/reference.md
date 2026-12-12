@@ -46,6 +46,7 @@ added; trust the source over this list).
 | `src/db/plants.py` | SQLite database access layer for the plant catalogue |
 | `src/db/migration_floor.py` | A database too old to migrate is rebuilt (V3.94) |
 | `src/db/seed_data.py` | Plant catalogue seeding for Prairie Crocus |
+| `src/db/seed_birds.py` | Seeds the birds' bodies and their seasons in Alberta from `data/bird_*_master.json` (V4.06) |
 | `src/db/polycultures.py` | (no module docstring) |
 | `src/db/fauna.py` | Query API for the fauna registry and plant ↔ fauna junction |
 | `src/db/nurseries.py` | Query API for the native-plant nursery directory (schema v44+) |
@@ -83,7 +84,7 @@ added; trust the source over this list).
 | `src/yard_palette.py` | Placement › Yard (V3.72): every kind of thing in a yard that is not a plant, one list under six headings, each with its options and its verb (draw an area or a line, place an object); replaced Placement › Structures and Draw › Shape. The kinds are `src/yard_kinds.py`; older designs are converted on open by `src/yard_upgrade.py` |
 | `src/side_panel_layout.py` | The side panel's five tabs, Site · Placement · Design · Share · Learn (F94, V3.07–V3.08): moves built pages between tab widgets; address pages by widget, never index; a page put in a layout must be shown again |
 | `src/food_page.py` | Design › Food: one animal, any animal, and month by month with people's harvest kept apart (V3.08) |
-| `src/what_it_feeds.py` | Food's Qt-free arithmetic over the edges layer, and Planted's "feeds N · flowers … · fruit …" line (V3.08) |
+| `src/what_it_feeds.py` | Food's Qt-free arithmetic over the edges layer, and Planted's "feeds N · flowers … · fruit …" line (V3.08); `out_in`, the one rule for who is out in a month (V4.06, F332) |
 | `src/share_panel.py` | Share: Present and Export (every export, Growth Snapshots, the 3D outputs, Where to buy) (V3.08) |
 | `src/follow_design.py` | The 3D preview and Growth Snapshots rebuild when the design changes; no Refresh (F89, V3.08) |
 | `src/map_settings_flow.py` | View › Map Settings: the zoom step, saved and sent on every map load (V3.07) |
@@ -209,6 +210,8 @@ added; trust the source over this list).
 | `src/scene3d_dock.py` | the 3D window beside the map in a splitter and back to a window of its own; one view, replacing the V2.44 split view (V4.04, F327) |
 | `src/scene3d_creature_list.py` | the Fly door's list: the design's visitors, then *More…*, the dialog typing searches, the chosen one's photograph and credit (V4.03, F282) |
 | `src/scene3d_picker.py` | which creatures the Fly door offers and in what order, and the whole list's search; Qt-free (V4.03, F282) |
+| `src/garden_list.py` | *In this garden*'s words: the plants standing by the month, the year's bars, the animals out this month by the one rule; Qt-free (V4.06, F321) |
+| `src/scene3d_garden_flow.py` | the window's part of *In this garden*: push the month's block with each scene, the 🌼 button, ✨ *Show its plants* (V4.06, F321) |
 | `src/scene3d_marks.py` | what the 3D window's Year, Time of year and Time of day sliders say under them and over the handle; the day's band by the scene's night rule (V3.99, F315; Qt-free) |
 | `src/scene3d_slider_marks.py` | paints those marks under each slider and the readout while dragging (V3.99, F315) |
 | `src/map3d_widget.py` | Map3DWidget, the embedded 3D viewport |

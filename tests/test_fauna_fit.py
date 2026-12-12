@@ -196,7 +196,12 @@ class TheScene(unittest.TestCase):
         sc = build_scene({"type": "FeatureCollection",
                           "properties": {"site_config": {}},
                           "features": feats}, year=5, wind=False)
-        sc["month"], sc["is_night"] = 7, False
+        # August: the ptarmigans eat Dwarf Birch and Bearberry fruit, which
+        # is on in August and September, and since V4.06 a bird is drawn only
+        # when the one rule lets it out (what_it_feeds.out_in, F332). In July
+        # neither yard would draw one, and the Edmonton test would pass for
+        # the wrong reason.
+        sc["month"], sc["is_night"] = 8, False
 
         def birds(ids):
             return [r for r in fauna_for_plants(ids) if r["taxon"] == "bird"]

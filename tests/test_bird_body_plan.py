@@ -351,7 +351,12 @@ class ThroughTheSceneTest(unittest.TestCase):
         finally:
             conn.close()
 
-    def _one(self, bird, plant, pond=False, night=False):
+    def _one(self, bird, plant, pond=False, night=False, month=7):
+        """The one ``bird`` the scene draws at ``plant`` in ``month``. Since
+        V4.06 a bird is drawn only in a month the one rule lets it out
+        (``what_it_feeds.out_in``, F332): its season, and for fruit or seed,
+        the months the plant has them. So a bird that eats the plant's fruit
+        is asked about in September, when the fruit is on."""
         from src.db.fauna import fauna_for_plants
         from src.db.structures import get_structure
         from src.project_store import plant_feature
@@ -367,7 +372,7 @@ class ThroughTheSceneTest(unittest.TestCase):
                                          "struct_def": dict(get_structure("pond"))}})
         sc = build_scene({"type": "FeatureCollection", "properties": {"site_config": {}},
                           "features": feats}, year=0, wind=False)
-        sc["month"], sc["is_night"] = 7, night
+        sc["month"], sc["is_night"] = month, night
         fid = self.fauna_id[bird]
         found = wildlife_for_scene(
             sc, fauna_edges=lambda ids: [r for r in fauna_for_plants(ids)
@@ -410,11 +415,11 @@ class ThroughTheSceneTest(unittest.TestCase):
         self.assertGreater(owl[0]["h"], heights["Trembling Aspen"])
 
     def test_the_grouse_is_on_the_ground_by_its_bearberry(self):
-        grouse, _sc = self._one("Ruffed Grouse", "Bearberry")
+        grouse, _sc = self._one("Ruffed Grouse", "Bearberry", month=9)
         self.assertEqual((grouse["h"], grouse["app"]["anim"]), (0.0, "walk"))
 
     def test_the_goose_is_on_the_pond(self):
-        goose, sc = self._one("Snow Goose", "Saltgrass", pond=True)
+        goose, sc = self._one("Snow Goose", "Saltgrass", pond=True, month=9)
         pond = sc["structures"][0]
         self.assertGreater(math.hypot(goose["x"] - sc["plants"][0]["x"],
                                       goose["y"] - sc["plants"][0]["y"]), 3.0,
@@ -424,7 +429,8 @@ class ThroughTheSceneTest(unittest.TestCase):
                         POND_WATER_RX * pond["size_m"])
 
     def test_the_label_says_what_the_size_is(self):
-        crane, _sc = self._one("Sandhill Crane", "Broad-leaved Arrowhead")
+        crane, _sc = self._one("Sandhill Crane", "Broad-leaved Arrowhead",
+                               month=9)
         self.assertEqual(crane["size"].get("what"), "wingspan")
         from src.scene_wildlife import size_sentence
         self.assertTrue(size_sentence(crane["size"]).startswith("wingspan 198 cm"),

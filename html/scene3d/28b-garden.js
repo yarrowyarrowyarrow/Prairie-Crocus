@@ -90,7 +90,8 @@ const _GARDEN_CSS = [
   '#garden .gname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;',
   '  white-space: nowrap; }',
   '#garden .gn { flex: none; color: #cfdcc8; font-variant-numeric: tabular-nums; }',
-  '#garden .gm { flex: none; width: 92px; text-align: right; color: #b5c4ae; font-size: 12px; }',
+  '#garden .gm { flex: none; min-width: 92px; white-space: nowrap; text-align: right;',
+  '  color: #b5c4ae; font-size: 12px; }',
   '#garden details { margin: 6px 0 0; }',
   '#garden summary { cursor: pointer; color: #cfe8c8; min-height: 24px; line-height: 24px; }',
   '#garden .gnone, #garden .gabout { color: #b5c4ae; font-size: 12px; margin: 4px 0; }',
@@ -182,8 +183,8 @@ function _gFold(key, summary, rows, open) {
 }
 
 function _gPlants(g) {
-  let h = '<div class="gsec">In flower in ' + esc(g.name) + ' · '
-    + _gKinds(g.flowering.length) + '</div>';
+  let h = '<div class="gsec">In flower in ' + esc(g.name)
+    + (g.flowering.length ? ' · ' + _gKinds(g.flowering.length) : '') + '</div>';
   if (g.flowering.length) h += '<ul>' + g.flowering.map(_gPlantRow).join('') + '</ul>';
   else h += '<div class="gnone">Nothing here is in flower in ' + esc(g.name) + '.</div>';
   const grasses = g.grasses.length;
@@ -540,16 +541,25 @@ window.permaSetGarden = function (block) {
 // The 🌼 button in row 1.
 window.permaShowGarden = function (on) { showGarden(on, false); };
 
-// The Fly door's ✨ Show its plants: its plants lit and its card open, from
-// wherever the camera is; the flight goes on.
+// The Fly door's ✨ Show its plants: its card open with *Light its plants
+// here* pressed, from wherever the camera is; the flight goes on. The card's
+// button is the one light, so what is lit is what the card lists, in its
+// count, and pressing it again puts them out (the Fly door's own list of the
+// creature's plants can hold a kind the card does not name). Only a creature
+// with no card is lit from the window's list.
 window.permaShowCreature = function (c) {
   if (!c || !c.name) return;
-  const ids = (c.plant_ids || []).map(Number);
   const key = 'fauna:' + c.name;
   if (DOSSIER.fauna && DOSSIER.fauna[c.name]) {
     resetCardTrail();
     selection = null;
+    _gPinned = null;
+    _gHover = null;
     openCard('fauna', c.name, true);
+    const button = document.querySelector('#inspect-card [data-light-plants]');
+    if (button) button.click();
+    else _gRelight();
+    return;
   }
-  _gPin(ids, key);
+  _gPin((c.plant_ids || []).map(Number), key);
 };
