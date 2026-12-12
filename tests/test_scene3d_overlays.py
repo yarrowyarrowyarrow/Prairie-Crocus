@@ -17,8 +17,11 @@ given, at 960 × 700 and 1366 × 728, and since V4.04 at 446 × 531, the picture
 beside the map on a laptop, and reads every rectangle, the smallest text and
 the lowest contrast (against its own backgrounds laid on white, the worst
 sky). Beside the map the summary keeps clear of the roster only while it
-shows, and an open card takes the width with the picture's words under it. The overlays are plain page, so no WebGL is needed to place them;
-the source guards at the bottom need no Chromium either.
+shows, and an open card takes the width with the picture's words under it.
+Since V4.06 *In this garden* is measured too: at the right like the card, and
+beside the map a sheet over the top half. The overlays are plain page, so no
+WebGL is needed to place them; the source guards at the bottom need no
+Chromium either.
 """
 
 import html
@@ -83,12 +86,15 @@ class TheOverlays(unittest.TestCase):
         self.assertEqual([s["viewport"] for s in self.m["sizes"]],
                          [[960, 700], [1366, 728], BESIDE])
         for size, case, boxes in _cases(self.m):
-            if case == "card" and size["viewport"][0] <= NARROW:
+            if case in ("card", "garden") and size["viewport"][0] <= NARROW:
                 continue                    # under the card, by design
             self.assertIn("hud", boxes, (size["size"], case))
             self.assertIn("bee-hint", boxes, (size["size"], case))
         walk = self.m["sizes"][0]["cases"]["walk"]
         self.assertTrue({"gfx-note", "wild-speed"} <= set(walk), walk)
+        for size, case, boxes in _cases(self.m):
+            self.assertEqual("garden" in boxes, case == "garden",
+                             (size["size"], case))
 
     def test_no_two_overlays_touch(self):
         for size, case, boxes in _cases(self.m):
@@ -116,6 +122,20 @@ class TheOverlays(unittest.TestCase):
                 self.assertGreaterEqual(r["contrast"], 4.5,
                                         (case, name, r["worst"]))
 
+    def test_every_control_is_24px(self):
+        """CLAUDE.md's floor for a control, read off the page: a button, a
+        fold, a row a person can focus (since V4.06, for the drawer's rows)."""
+        measured = 0
+        for size, case, boxes in _cases(self.m):
+            for name, r in boxes.items():
+                if "target_px" not in r:
+                    continue
+                measured += 1
+                self.assertGreaterEqual(r["target_px"], 24,
+                                        (size["size"], case, name,
+                                         r["smallest"]))
+        self.assertTrue(measured, "no control was measured")
+
     def test_an_open_card_keeps_the_picture_s_words_to_its_left(self):
         """Or, narrow, takes the width with them under it till it closes: at
         360 px beside a 446-px picture it left them a column of 60 px."""
@@ -134,6 +154,31 @@ class TheOverlays(unittest.TestCase):
             for name in words:
                 self.assertLessEqual(boxes[name]["right"] + GAP, card["left"],
                                      (size["size"], name))
+
+    def test_in_this_garden_keeps_the_picture_s_words_clear(self):
+        """V4.06: the drawer at the picture's right, with the summary and
+        the bottom row to its left as for a card; beside the map a sheet over
+        the top half, the summary and the hint stepping aside and the corner
+        left below it, where the planting it lights stays in sight."""
+        for size, case, boxes in _cases(self.m):
+            if case != "garden":
+                continue
+            drawer = boxes["garden"]
+            width, height = size["viewport"]
+            self.assertGreaterEqual(drawer["right"], width - 12 - GAP)
+            if width <= NARROW:
+                self.assertFalse({"hud", "bee-hint"} & set(boxes),
+                                 size["size"])
+                self.assertLessEqual(drawer["left"], 12 + GAP)
+                self.assertLessEqual(drawer["bottom"], height / 2 + GAP)
+                for name in ("gfx-note", "wild-speed"):
+                    self.assertGreaterEqual(boxes[name]["top"],
+                                            drawer["bottom"] + GAP, name)
+                continue
+            self.assertLessEqual(drawer["right"] - drawer["left"], 330 + GAP)
+            for name in ("hud", "bee-hint", "gfx-note", "wild-speed"):
+                self.assertLessEqual(boxes[name]["right"] + GAP,
+                                     drawer["left"], (size["size"], name))
 
     def test_the_summary_has_the_width_until_the_roster_shows(self):
         """Beside the map it was held clear of a roster that was not there:

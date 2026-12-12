@@ -52,10 +52,12 @@ const _GARDEN_CSS = [
   'body.garden-open:not(.card-open) #bottom-row { right: 384px; }',
   // Beside the map: a sheet over the top half, where the street and the house
   // see sky and roofs, so the planting it lights stays in sight below it.
+  // The modes show the hint with an inline display (06-fly.js, 08-modes.js,
+  // 20-walker.js), which only !important outranks.
   '@media (max-width: 600px) {',
   '  #garden { left: 12px; width: auto; max-height: calc(50vh - 12px); }',
   '  body.garden-open:not(.card-open) #hud, body.garden-open:not(.card-open) #bee-hint',
-  '    { display: none; }',
+  '    { display: none !important; }',
   '  body.garden-open:not(.card-open) #bottom-row { right: 10px; }',
   '}',
   '#garden h3 { margin: 0 30px 8px 0; font-size: 16px; font-weight: 700; }',
@@ -99,7 +101,7 @@ const _GARDEN_CSS = [
   '  background: rgba(90,140,70,.22); outline: none; }',
   '#garden .arow .atext { display: flex; flex-direction: column; min-width: 0; }',
   '#garden .how, #garden .cite { color: #b5c4ae; font-size: 12px; }',
-  '#garden .rrow { padding: 3px 6px; border-radius: 6px; }',
+  '#garden .rrow { padding: 3px 6px; border-radius: 6px; min-height: 24px; box-sizing: border-box; }',
   '#garden .rrow[data-open-fauna] { cursor: pointer; }',
   '#garden .rrow[data-open-fauna]:hover, #garden .rrow[data-open-fauna]:focus {',
   '  background: rgba(90,140,70,.22); outline: none; }',

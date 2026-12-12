@@ -11,7 +11,8 @@ iframe{width:960px;height:700px;border:0;display:block}
 // behind tests/test_scene3d_overlays.py, V4.03, F308's part).
 //
 // The summary, the graphics note, the creature-speed chips, the mode's hint,
-// the roster and the card are plain page: no WebGL is needed to place them,
+// the roster, the card and In this garden (V4.06) are plain page: no WebGL is
+// needed to place them,
 // so a viewer that could not start is measured too. Each is filled with the
 // longest words it is given, at three sizes (the window on a laptop, a wide
 // one, and the picture beside the map, V4.04), and every rectangle, font
@@ -20,7 +21,7 @@ iframe{width:960px;height:700px;border:0;display:block}
 
 const SIZES = [[960, 700], [1366, 728], [446, 531]];
 const OVERLAYS = ['hud', 'gfx-note', 'wild-speed', 'bee-hint', 'wild-roster',
-                  'inspect-card'];
+                  'inspect-card', 'garden'];
 
 const HUD = '<b>Fifth summer</b> &nbsp;·&nbsp; July &nbsp;·&nbsp; 92 plants'
   + ' &nbsp;·&nbsp; 3 trees already here &nbsp;·&nbsp; 12 lost to shade'
@@ -47,12 +48,29 @@ const CARD = '<button id="inspect-close" type="button">×</button>'
   + '<div class="isci">Monarda fistulosa</div></div>'
   + '<div class="does"><p>Recorded as food for 23 kinds of animal near Edmonton.</p></div>';
 
+// In this garden (V4.06, 28b-garden.js), with the longest month and the
+// longest name in the catalogue, as src/garden_list.py sends it.
+const LONG = 'Purple-stemmed Tall Aster (Swamp Aster)';
+const GROW = (i, n) => ({ plant_id: 900 + i, name: i ? 'Wild Bergamot ' + i : LONG,
+  color: '#b48ad6', count: n, months: 'May–Sep' });
+const GARDEN = {
+  month: 9, name: 'September', kinds: 21, plants: 92, near: true,
+  about: 'Recorded near this yard eating these plants; out by its own season.',
+  bars: 'JFMAMJJASOND'.split('').map((l, i) => ({ m: i + 1, letter: l,
+    name: 'September', kinds: [0, 0, 1, 3, 6, 9, 8, 7, 5, 2, 0, 0][i],
+    gap: i === 9 })),
+  flowering: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => GROW(i, 12 - i)),
+  grasses: [8, 9].map((i) => GROW(i, 6)), fruit: [GROW(10, 4)],
+  later: [GROW(11, 3)], done: [GROW(12, 2)], unknown: [], recorded: [],
+};
+
 // The cases: which overlays are up, and whether a card is open.
 const CASES = {
   walk: { hint: 'walk', speed: true, note: true },
   fly: { hint: 'fly', speed: false, note: true },
   card: { hint: 'walk', speed: true, note: true, card: true },
   roster: { hint: 'walk', speed: true, note: false, roster: true },
+  garden: { hint: 'walk', speed: true, note: true, garden: true },
 };
 
 function rgba(text) {
@@ -95,6 +113,18 @@ function readable(w, el) {
   return { contrast: +low.toFixed(2), worst, font_px: small };
 }
 
+// The smallest control a person can press in one overlay (CLAUDE.md: 24 px).
+function targets(w, el) {
+  let low = 99, worst = '';
+  for (const node of el.querySelectorAll('button, summary, a[href], [tabindex]')) {
+    const r = node.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const least = Math.min(r.width, r.height);
+    if (least < low) { low = least; worst = node.tagName + ' ' + node.textContent.trim().slice(0, 30); }
+  }
+  return low === 99 ? {} : { target_px: +low.toFixed(1), smallest: worst };
+}
+
 function show(w, name) {
   const d = w.document, c = CASES[name];
   const $ = (id) => d.getElementById(id);
@@ -122,6 +152,10 @@ function show(w, name) {
   $('inspect-card').style.display = c.card ? 'block' : 'none';
   d.body.classList.toggle('card-open', !!c.card);
   d.body.classList.toggle('roster-open', !!c.roster);
+  if (typeof w.permaSetGarden === 'function') {
+    w.permaSetGarden(GARDEN);
+    w.permaShowGarden(!!c.garden);
+  }
 }
 
 function measure(w, size) {
@@ -135,7 +169,7 @@ function measure(w, size) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       boxes[id] = Object.assign({ left: r.left, top: r.top, right: r.right,
-                                  bottom: r.bottom }, readable(w, el));
+                                  bottom: r.bottom }, readable(w, el), targets(w, el));
     }
     out[name] = boxes;
   }

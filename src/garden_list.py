@@ -11,7 +11,7 @@ docs/DESIGN_PHILOSOPHY.md.
 The owner, of the 3D view (docs/feedback/2026-12-12-owner-3d-notes.txt):
 what is in the garden belongs to the moment, which every door shares, so the
 list is one button in row 1 and a drawer in every door (YD16). This module is
-its content, as data; ``html/scene3d/30-garden.js`` draws it, lights a kind's
+its content, as data; ``html/scene3d/28b-garden.js`` draws it, lights a kind's
 plants when its row is hovered, and rings a creature.
 
 * **The plants** are the ones standing in the year shown
@@ -204,14 +204,22 @@ def _recorded(base: dict, month: int) -> list:
     except Exception:                                      # noqa: BLE001
         return []
     seasons = base["seasons"]
-    out = []
+    out, named = [], set()
     for r in rows:
+        # Each animal once, by the name a person reads: the catalogue holds
+        # a few butterflies under two genera (*Speyeria* and *Argynnis*
+        # aphrodite, one Aphrodite Fritillary; docs/BACKLOG.md), and the
+        # better-ranked row speaks for it.
+        if r["name"] in named:
+            continue
+        named.add(r["name"])
         caterpillar = r["kind"] == "larval_host" and r["taxon"] != "bee"
         line = r["line"]
         what = line[len(r["name"]) + 2:] if line.startswith(r["name"] + ": ") \
             else line
         out.append({
             "name": r["name"], "taxon": r["taxon"], "what": what,
+            "fauna_id": r["fauna_id"],
             "in_flight": (r["taxon"] in ("bee", "lepidoptera")
                           and not caterpillar
                           and r["fauna_id"] in seasons),

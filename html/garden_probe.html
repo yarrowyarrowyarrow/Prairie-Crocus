@@ -1,0 +1,173 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#101815;color:#dfe;font:14px system-ui}
+  iframe{width:1280px;height:820px;border:0;display:block}
+  #status{position:fixed;left:8px;top:8px;background:#000a;padding:6px 10px;
+          z-index:99;font-weight:600}
+</style></head><body>
+<div id="status">booting…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// In this garden, end to end (V4.06, F321; dev page, not shipped).
+// tests/test_garden_drawer.py serves garden_probe_data.json: the worked
+// example's July scene, wildlife, cards and month, built by the functions the
+// 3D window calls (build_scene → scene_wildlife, walk_cards, garden_list), and
+// the Fly door's first creature with its plants (scene3d_creatures). This opens
+// the drawer as the 🌼 button does, works it as a person would (hover, click,
+// back, the animals, a creature's card and its light, ✨ Show its plants, ×),
+// then puts the picture beside the map, and writes what it found into the
+// title:  GARDEN {…}  or  GARDEN_FAIL {"error": …}.
+const STEPS = [];
+const rect = (el) => { const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+const lit = (w) => { const g = w.eval('gardenGroup'); return g ? g.children.length / 2 : 0; };
+const hover = (w, el, on) => el.dispatchEvent(new w.MouseEvent(on ? 'mouseover' : 'mouseout',
+  { bubbles: true, relatedTarget: on ? null : w.document.body }));
+
+function run(w, D) {
+  const d = w.document, R = {}, G = D.garden;
+  const el = () => d.getElementById('garden');
+  const card = d.getElementById('inspect-card');
+  const shown = (x) => !!x && w.getComputedStyle(x).display !== 'none';
+  w.permaShowGarden(true);
+  const g = el();
+  R.open = d.body.classList.contains('garden-open') && shown(g);
+  R.head = g.querySelector('h3').textContent;
+  R.bars = g.querySelectorAll('.gbar').length;
+  R.now = [...g.querySelectorAll('.gbar')].findIndex((b) => b.classList.contains('now')) + 1;
+  R.tabs = [...g.querySelectorAll('[data-gtab]')].map((b) => b.textContent);
+  const rows = [...g.querySelectorAll('[role=tabpanel] > ul > [data-gplant]')];
+  R.rows = rows.map((r) => r.querySelector('.gname').textContent);
+  R.folds = [...g.querySelectorAll('details[data-gfold]')].map((x) =>
+    x.getAttribute('data-gfold') + (x.open ? ':open' : ''));
+  R.rect = rect(g);
+  // Hover lights that kind's plants, only those; leaving puts them out.
+  R.hover = rows.map((row) => {
+    const pid = Number(row.getAttribute('data-gplant'));
+    hover(w, row, true);
+    const n = lit(w);
+    const want = w.eval('lastSceneObj.plants.filter((p) => standing(p) && p.plant_id === '
+      + pid + ').length');
+    hover(w, row, false);
+    return { pid: pid, lit: n, standing: want, out: lit(w) };
+  });
+  // A click opens its card in the drawer's place, still lit; back returns.
+  const first = rows[0];
+  first.click();
+  R.card_open = shown(card) && d.body.classList.contains('card-open');
+  R.card_name = (card.querySelector('.iname') || {}).textContent || '';
+  R.drawer_under_card = !shown(el());
+  R.lit_with_card = lit(w);
+  const back = card.querySelector('[data-card-back]');
+  R.back = back ? back.textContent : '';
+  if (back) back.click();
+  R.back_to_drawer = shown(el()) && !shown(card);
+  R.lit_after_back = lit(w);
+  // The animals: the picture's, each once, with photographs where cached.
+  el().querySelector('[data-gtab="animals"]').click();
+  const a = el();
+  R.animal_rows = [...a.querySelectorAll('.arow[data-gcritter]')].map((r) =>
+    r.getAttribute('data-gcritter'));
+  R.drawn = w.eval('[...new Set(WILDLIFE.map((c) => c.name))].length');
+  R.recorded_rows = a.querySelectorAll('details[data-gfold="recorded"] li').length;
+  const crit = a.querySelector('.arow[data-open-fauna]');
+  if (crit) {
+    hover(w, crit, true);
+    R.ringed = w.eval('_gCrit !== null ? _gRingName : ""');
+    hover(w, crit, false);
+    R.unringed = w.eval('_gCrit === null');
+    // Its card, and the card's light: all its plants here, then none.
+    crit.click();
+    R.fauna_card = (card.querySelector('.iname') || {}).textContent || '';
+    const lb = card.querySelector('[data-light-plants]');
+    R.light_words = lb ? lb.textContent : '';
+    if (lb) {
+      const ids = lb.getAttribute('data-light-plants').split(',').filter(Boolean);
+      lb.click();
+      R.light_pressed = lb.getAttribute('aria-pressed');
+      R.light_lit = lit(w);
+      R.light_want = w.gardenPlants(ids).length;
+      lb.click();
+      R.light_off = lit(w);
+    }
+    const back2 = card.querySelector('[data-card-back]');
+    if (back2) back2.click();
+  }
+  el().querySelector('[data-gtab="plants"]').click();
+  // ✨ Show its plants: the Fly door's creature's card, its plants lit.
+  w.permaShowCreature(D.creature);
+  R.show_card = shown(card) ? ((card.querySelector('.iname') || {}).textContent || '') : '';
+  R.show_lit = lit(w);
+  R.show_want = w.gardenPlants(D.creature.plant_ids).length;
+  w.clearSelection();
+  R.show_off = lit(w);
+  // × closes it and tells the window, whose 🌼 button follows.
+  w.eval('_bridge = { gardenShown: function (on) { window.__shown = on; },'
+         + ' inspected: function () {} };');
+  el().querySelector('[data-gclose]').click();
+  R.closed = !d.body.classList.contains('garden-open') && !shown(el());
+  R.told = w.__shown;
+  w.eval('_bridge = null;');
+  return R;
+}
+
+function beside(w, R, done) {
+  // The picture beside the map (V4.04): the drawer is a sheet over the top half.
+  const frame = document.getElementById('v');
+  frame.style.width = '446px'; frame.style.height = '531px';
+  setTimeout(() => {
+    const d = w.document;
+    w.permaShowGarden(true);
+    R.sheet = rect(d.getElementById('garden'));
+    R.sheet_vp = [w.innerWidth, w.innerHeight];
+    R.sheet_hides = ['hud', 'bee-hint'].filter((id) =>
+      w.getComputedStyle(d.getElementById(id)).display === 'none');
+    done();
+  }, 400);
+}
+
+fetch('./garden_probe_data.json').then((r) => r.json()).then((D) => {
+  const v = document.getElementById('v');
+  const status = document.getElementById('status');
+  let pushed = false;
+  const timer = setInterval(() => {
+    const w = v.contentWindow;
+    // Wait for the LAST chunk (29-camera.js defines permaSetDoor), as the
+    // app's widget holds every push until the page has loaded.
+    if (!w || typeof w.permaSetDoor !== 'function'
+        || typeof w.permaSetGarden !== 'function') return;
+    if (!pushed) {
+      w.permaSetScene(D.scene);
+      w.permaSetWildlife(D.wildlife, D.support);
+      w.permaSetDossier(D.dossier);
+      w.permaSetGarden(D.garden);
+      pushed = true;
+      status.textContent = 'pushed';
+      return;
+    }
+    clearInterval(timer);
+    let waited = 0;
+    const tick = () => {
+      if ((w.permaModelsReady && w.permaModelsReady()) || waited > 12000) {
+        setTimeout(() => {
+          let R;
+          try { R = run(w, D); } catch (e) {
+            document.title = 'GARDEN_FAIL ' + JSON.stringify({ error: String(e && e.stack || e) });
+            return;
+          }
+          beside(w, R, () => {
+            status.textContent = 'done';
+            document.title = 'GARDEN ' + JSON.stringify(R);
+          });
+        }, 800);
+        return;
+      }
+      waited += 100;
+      setTimeout(tick, 100);
+    };
+    tick();
+  }, 250);
+});
+</script>
+</body></html>
