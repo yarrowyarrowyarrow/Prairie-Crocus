@@ -23,9 +23,12 @@ from PyQt6.QtWidgets import QComboBox, QPushButton
 
 from src import scene3d_stops as stops
 
-#: The group names, as ``scene3d_toolbar`` exports them.
+#: The group names, as ``scene3d_toolbar`` exports them. ``VIEWPOINTS`` is
+#: ``VIEWS`` without its label and its Walk: the 3D window's Look door (V4.03),
+#: where walking is a door of its own.
 WHEN = "when"
 VIEWS = "views"
+VIEWPOINTS = "viewpoints"
 
 
 class NamedGroups:
@@ -101,6 +104,10 @@ class NamedGroups:
         if row.count():
             row.addSpacing(10)
         row.addWidget(self._label("View:"))
+        self._build_viewpoints(row, walk=True)
+
+    def _build_viewpoints(self, row, walk: bool = False):
+        """The three named viewpoints, Walk when asked for, and Reset."""
         self.view_buttons = {}
         self._view_tips = {}
         for key, words, tip in stops.VIEWS:
@@ -111,14 +118,15 @@ class NamedGroups:
             row.addWidget(btn)
             self.view_buttons[key] = btn
             self._view_tips[key] = tip
-        self._walk_btn = QPushButton("Walk")
-        self._walk_btn.setCheckable(True)
-        self._walk_btn.setToolTip(
-            "Walk through the yard: arrow keys or W A S D to walk, drag with "
-            "the right button to look around, click a plant to read about "
-            "it. Press again to stop.")
-        self._walk_btn.toggled.connect(self.walk_toggled.emit)
-        row.addWidget(self._walk_btn)
+        if walk:
+            self._walk_btn = QPushButton("Walk")
+            self._walk_btn.setCheckable(True)
+            self._walk_btn.setToolTip(
+                "Walk through the yard: arrow keys or W A S D to walk, drag "
+                "with the right button to look around, click a plant to read "
+                "about it. Press again to stop.")
+            self._walk_btn.toggled.connect(self.walk_toggled.emit)
+            row.addWidget(self._walk_btn)
         self._reset_btn = QPushButton("Reset view")
         self._reset_btn.setToolTip(
             "Show the whole yard again (or press R in the picture)")

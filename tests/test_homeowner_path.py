@@ -248,8 +248,9 @@ class TheSevenTasks(unittest.TestCase):
     def _see_it_in_3d(self):
         """The same question, as a picture (V3.44; the owner's M2): the
         Overview's link opens the 3D preview from the street, on the fifth
-        summer, with the two short rows, and the app stays simple (D1)."""
-        from PyQt6.QtWidgets import QComboBox, QPushButton, QSlider
+        summer, in the Look door (V4.03), and the app stays simple (D1). The
+        Fly door is there, with one of this plan's visitors to fly as."""
+        from PyQt6.QtWidgets import QAbstractButton, QComboBox, QSlider
         from src import advanced_tools
         win = self.win
         self.assertIsNone(getattr(win, "_scene3d_window", None))
@@ -278,13 +279,16 @@ class TheSevenTasks(unittest.TestCase):
             self.assertTrue(view.isVisible())
             self.assertFalse(advanced_tools.is_on(),
                              "the door turned Advanced tools on")
-            self.assertFalse(view.advanced_rows.isVisible())
+            self.assertEqual(view._door, "look")
             shown = [w.accessibleName() or w.text() for w in
-                     view.findChildren((QComboBox, QPushButton, QSlider))
+                     view.findChildren((QComboBox, QAbstractButton, QSlider))
                      if w.isVisible()]
-            self.assertEqual(shown, ["When", "Season", "Time of day",
-                                     "From the street", "From the house",
-                                     "From above", "Walk", "Reset view"])
+            self.assertCountEqual(shown, [
+                "Look", "Walk", "Fly", "When", "Season", "Time of day",
+                "Exact time and detail", "From the street", "From the house",
+                "From above", "Reset view", "🎬 Flyover", "Save a picture"])
+            first = view._bee_combo.itemData(0)
+            self.assertIsInstance(first, dict, "nothing to fly as")
             scene = view._scene
             self.assertEqual((scene["year"], scene["month"]), (5, 7))
             placed = [p for p in scene["plants"] if p.get("plant_id")]

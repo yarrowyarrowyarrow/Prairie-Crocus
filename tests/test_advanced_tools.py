@@ -176,12 +176,12 @@ class InTheWindow(unittest.TestCase):
             self.assertTrue(callable(getattr(target, "set_advanced_tools",
                                              None)), path)
 
-    def test_the_3d_preview_follows_the_switch(self):
-        """V3.44 (F261): the 3D window opens from the simple app with two
-        short rows, and its other rows are the Advanced tools'. It does not
-        exist until it is opened, so the registry names a holder the main
-        window always has, which tells an open window."""
-        self.assertIn("scene3d_tools", advanced_tools.ADVANCED_HOOKS)
+    def test_the_3d_preview_does_not_follow_the_switch(self):
+        """V3.44 (F261) hid the 3D window's other rows behind the switch;
+        since V4.03 (F327, the owner's YD12) its three doors are the same
+        window for everyone, and an open one is told nothing."""
+        self.assertNotIn("scene3d_tools", advanced_tools.ADVANCED_HOOKS)
+        self.assertFalse(hasattr(self._win, "scene3d_tools"))
 
         class Open3D:
             def __init__(self):
@@ -193,8 +193,6 @@ class InTheWindow(unittest.TestCase):
             def close(self):
                 pass
 
-        self.flow.set_and_apply(self._win, True)      # none open: no error
-        self.flow.set_and_apply(self._win, False)
         view = Open3D()
         self._win._scene3d_window = view
         try:
@@ -202,7 +200,7 @@ class InTheWindow(unittest.TestCase):
             self.flow.set_and_apply(self._win, False)
         finally:
             self._win._scene3d_window = None
-        self.assertEqual(view.told, [True, False])
+        self.assertEqual(view.told, [])
 
     def test_a_cold_start_is_simple(self):
         self.assertFalse(self._win._act_advanced.isChecked())

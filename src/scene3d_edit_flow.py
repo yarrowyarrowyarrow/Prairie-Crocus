@@ -54,7 +54,7 @@ MISS_HINT = (
 #: The three verbs, and the attribute each button hangs off ``win``.
 _TOOLS = (
     ("plant", "_plant_btn", "🌱 Plant",
-     "Click the ground to plant the species selected in the Plants panel — "
+     "Click the ground to put in the plant chosen in the Plants panel — "
      "at the year on the slider, so it grows in from nursery stock."),
     ("pull", "_pull_btn", "✖ Remove",
      "Click a plant to take it out — and see what loses support."),
@@ -65,65 +65,74 @@ _TOOLS = (
 )
 
 
-def build_tools(win):
-    """The edit row for :class:`~src.scene3d_window.Scene3DWindow`.
+#: The Walk door's first tool, the one on when no verb is (V4.03).
+LOOK_CLOSER = (
+    "🔍 Look closer",
+    "Click a plant or an animal to read about it: what it is, what it feeds "
+    "and who feeds on it")
+
+
+def build_walk_tools(win) -> list:
+    """The Walk door's tools (V4.03, F327): *Look closer*, then the three
+    verbs, as one choice, and the line that says what the chosen one does.
 
     Built here rather than in the window for the reason every flow module
-    exists: the window stays a layout, and one file owns this whole feature —
-    the buttons, the mode, the bridge and the handlers — so none of them can be
-    changed without the others being visible.
+    exists: one file owns this whole feature — the buttons, the mode, the
+    bridge and the handlers. Until V4.03 they were Advanced tools' *Edit:*
+    row, and clicking the active verb again was the way back to looking; now
+    *Look closer* is that way, and it is on whenever no verb is.
     """
-    from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton
+    from PyQt6.QtWidgets import QButtonGroup, QLabel, QPushButton
 
-    bar = QHBoxLayout()
-    lab = QLabel("Edit:")
-    lab.setStyleSheet("color: #90a4ae; font-size: 12px;")
-    bar.addWidget(lab)
+    group = QButtonGroup(win)
+    group.setExclusive(True)
+    look = QPushButton(LOOK_CLOSER[0])
+    look.setCheckable(True)
+    look.setToolTip(LOOK_CLOSER[1])
+    look.clicked.connect(lambda _c=False: clear_mode(win))
+    group.addButton(look)
+    win._look_btn = look
+    widgets = [look]
     for mode, attr, text, tip in _TOOLS:
         btn = QPushButton(text)
         btn.setCheckable(True)
         btn.setToolTip(tip)
         btn.clicked.connect(lambda _c=False, m=mode: set_mode(win, m))
+        group.addButton(btn)
         setattr(win, attr, btn)
-        bar.addWidget(btn)
-    # Hidden until he is actually walking — see set_walking.
-    win._net_btn.setVisible(False)
+        widgets.append(btn)
+    look.setChecked(True)
     win._edit_hint = QLabel("")
     win._edit_hint.setStyleSheet("color: #cfe8d2; font-size: 12px;")
-    bar.addWidget(win._edit_hint)
-    bar.addStretch(1)
-    return bar
+    return widgets
 
 
 def set_walking(win, on: bool) -> None:
-    """Show the net only while he is out there to hold it (V2.46d).
+    """Leaving the walk puts every verb down (V4.03).
 
-        *"The buttons for the human character should only be visible when you
-        enter that character mode."*
-
-    Right, and it was worse than clutter: the net is the WALKER's tool — it has
-    a hand, an arm and a 3 m reach — so out of walk mode the button was offering
-    a verb that could not work the way its own tooltip described. Plant and
-    Remove stay visible, because clicking the ground from the overview is a
-    perfectly good way to place a plant and has nothing to do with the avatar.
+    V2.46d showed the net only while the walker was out there to hold it, and
+    kept Plant and Remove in the overview, reasoning that clicking the ground
+    from above is a good way to place a plant. Since V4.03 all three are the
+    Walk door's (the owner's YD12: *"walking as a person (this can include the
+    planting/removing plants, catching creatures…)"*), so their row shows only
+    while walking, and a trowel left out would plant on the next click in
+    Look: leaving the walk clears it.
     """
-    btn = getattr(win, "_net_btn", None)
-    if btn is None:
-        return
-    btn.setVisible(bool(on))
-    if not on and btn.isChecked():
-        btn.setChecked(False)
-        set_mode(win, "net")          # clears it, since the button is now off
+    if not on:
+        clear_mode(win)
 
 
 def set_mode(win, mode: str) -> None:
-    """Turn one verb on and the other two off (click again to turn it off).
+    """Turn one verb on and the other two off.
 
-    Checkable buttons in a plain row are not a QButtonGroup, so the exclusivity
-    is explicit — and clicking the *active* verb clears it, which is what makes
-    it possible to get back to plain looking without a fourth button.
+    Since V4.03 the verbs and *Look closer* are one ``QButtonGroup``, so
+    clicking the active verb leaves it on and *Look closer* is the way back to
+    looking. A window without the group (a test's stand-in) still clears a
+    verb whose button is off.
     """
     want = mode if getattr(win, _button_attr(mode)).isChecked() else ""
+    if not want and getattr(win, "_look_btn", None) is not None:
+        win._look_btn.setChecked(True)
     for m, attr, _t, _tip in _TOOLS:
         getattr(win, attr).setChecked(m == want)
     hint = ""
@@ -143,7 +152,7 @@ def _plant_hint(win) -> str:
     in (V2.44), and since V3.44 the window opens on the fifth summer."""
     pick = win._current_plant_pick()
     if not pick:
-        return "Pick a species in the Plants panel first."
+        return "Choose a plant in the Plants panel first."
     from src.scene3d_stops import when_words
     year = int(win._year.value())
     when = f" in the {when_words(year).lower()}" if year > 0 else ""
@@ -158,8 +167,11 @@ def refresh_hint(win) -> None:
 
 
 def clear_mode(win) -> None:
-    """Put every verb down (V3.44): the Advanced tools switch is hiding these
-    buttons, and a trowel left out would plant on the next click."""
+    """Put every verb down and *Look closer* up (V3.44; V4.03): the walk is
+    being left, and a trowel left out would plant on the next click."""
+    look = getattr(win, "_look_btn", None)
+    if look is not None:
+        look.setChecked(True)         # the group puts the verbs down
     for _m, attr, _t, _tip in _TOOLS:
         btn = getattr(win, attr, None)
         if btn is not None and btn.isChecked():
@@ -261,7 +273,7 @@ def on_plant_requested(win, x: float, y: float,
     pick = win._current_plant_pick()
     pid = int(plant_id or 0) or int((pick or {}).get("plant_id") or 0)
     if center is None or not pid:
-        _say(win, "Pick a species to plant first.")
+        _say(win, "Choose a plant in the Plants panel first.")
         return
     name = common_name or (pick or {}).get("common_name") or "plant"
     lat, lng = offset_latlng(center[0], center[1], float(x), float(y))

@@ -76,6 +76,10 @@ class Scene3DBridge(QObject):
     #: found none (V4.01, F319): the window moves the month on. ``tourNext``
     #: is the slot, for the reason ``species_inspected`` is not ``inspected``.
     tour_next = pyqtSignal()
+    #: Esc in the picture, in Walk or Fly or during the Flyover (V4.03,
+    #: F327): back to Look. ``backToLook`` is the slot, for the reason
+    #: ``species_inspected`` is not named ``inspected``.
+    back_to_look = pyqtSignal()
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -108,6 +112,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot()
     def tourNext(self):
         self.tour_next.emit()
+
+    @pyqtSlot()
+    def backToLook(self):
+        self.back_to_look.emit()
 
 
 def _repo_path(*parts) -> str:
@@ -291,6 +299,10 @@ class Map3DWidget(QWebEngineView):
     def say(self, text: str):
         """Show a line in the 3D window for a few seconds (V4.01, F318)."""
         self.run_js(map3d_js.say(text))
+
+    def set_door(self, name: str):
+        """Tell the viewer which door is open, for Esc (V4.03, F327)."""
+        self.run_js(map3d_js.set_door(name))
 
     def set_bee_tour(self, on: bool):
         """Toggle the fly-through's seasonal nectar tour (V2.12)."""

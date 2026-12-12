@@ -33,11 +33,13 @@ function _tlStyle() {
   const st = document.createElement('style');
   st.id = 'timeline-style';
   st.textContent = [
+    // On the summary's dark surface since V4.03 (scene3d.html's #hud).
     '#timeline-chip { display: block; margin-top: 5px; pointer-events: auto;',
-    '  font: inherit; font-size: 12px; color: #1b3a26; cursor: pointer;',
-    '  background: #fff; border: 1px solid #7d9a80; border-radius: 6px;',
-    '  padding: 2px 10px; min-height: 24px; }',
-    '#timeline-chip:hover { background: #eef5ee; }',
+    '  font: inherit; font-size: 12px; color: #eef4ec; cursor: pointer;',
+    '  background: rgba(90,140,70,.22); border: 1px solid #5f8a5a;',
+    '  border-radius: 12px; padding: 2px 10px; min-height: 24px; }',
+    '#timeline-chip:hover { background: rgba(90,140,70,.38); }',
+    '#timeline-chip:focus { outline: 2px solid #b6dfa6; }',
     '#timeline-notes { position: absolute; left: 10px; z-index: 6; width: 340px;',
     '  max-width: calc(100% - 20px); max-height: 62%; overflow-y: auto;',
     '  box-sizing: border-box; font-family: system-ui, sans-serif;',
@@ -100,7 +102,14 @@ function _tlPanel(t) {
     document.body.appendChild(panel);
   }
   const hud = document.getElementById('hud').getBoundingClientRect();
-  panel.style.top = Math.round(hud.bottom + 6) + 'px';
+  const top = Math.round(hud.bottom + 6);
+  panel.style.top = top + 'px';
+  // Clear of the bottom row (the graphics note, the creature chips, the
+  // mode's hint; V4.03), as the summary is clear of the roster.
+  const row = document.getElementById('bottom-row');
+  const floor = row ? row.getBoundingClientRect().top : innerHeight - 10;
+  panel.style.maxHeight = Math.max(120, Math.min(Math.round(innerHeight * 0.62),
+                                                 Math.round(floor - 8 - top))) + 'px';
   panel.textContent = '';
   const h = document.createElement('h4');
   h.textContent = 'By ' + t.when;

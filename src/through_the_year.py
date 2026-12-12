@@ -82,6 +82,14 @@ def _near(records, animal: dict) -> bool:
     return records.band(animal.get("scientific_name") or "") == HERE
 
 
+def nameable(records, animal: dict) -> bool:
+    """Whether the Overview may name ``animal`` for a yard with ``records``
+    (``fauna_fit.for_point``): one species with an English name, recorded
+    near the yard, or anywhere outside every pack. The 3D window's Fly
+    picker offers the same animals first (V4.03, ``scene3d_picker``)."""
+    return one_species(animal) and _near(records, animal)
+
+
 def _familiar(records, animal: dict) -> bool:
     return bool(records is not None
                 and records.familiar(animal.get("scientific_name") or ""))
@@ -121,7 +129,7 @@ def _candidates(plant_ids, records, counts, connect) -> list:
              for pid, r in feeds._plant_rows(ids, connect).items()}
     out = []
     for a in feeds.animals_fed(ids, connect=connect):
-        if not a["food"] or not one_species(a) or not _near(records, a):
+        if not a["food"] or not nameable(records, a):
             continue
         by_month: dict = {}
         for pid, kinds in a["plants"].items():

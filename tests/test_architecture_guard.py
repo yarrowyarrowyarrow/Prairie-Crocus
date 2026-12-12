@@ -100,7 +100,7 @@ class TestStructuralCeilings(unittest.TestCase):
         "src/polyculture_panel.py": 2502,
         "src/site_panel.py": 2429,
         "src/data_quality.py": 2422,
-        "src/app.py": 2405,
+        "src/app.py": 2401,
         "src/controllers/map_events.py": 2005,
         "src/analysis_panel.py": 1831,
         "src/terrain.py": 1601,

@@ -80,6 +80,14 @@ function _typingIn(target) {
   return /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || !!(target && target.isContentEditable);
 }
 
+// Which of the window's doors is open (V4.03, F327): look, walk or fly. Esc
+// goes back to Look from Walk or Fly, and stops the Flyover; the window does
+// the leaving (bridge.backToLook), as it does for its own buttons.
+let viewerDoor = 'look';
+window.permaSetDoor = function (name) {
+  viewerDoor = (name === 'walk' || name === 'fly') ? name : 'look';
+};
+
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || _typingIn(e.target)) return;
   if (e.code === 'KeyR') {
@@ -87,6 +95,10 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
   } else if (e.code === 'Space' && cinematic && typeof setCinePaused === 'function') {
     setCinePaused(!cinePaused());
+    e.preventDefault();
+  } else if (e.code === 'Escape' && !e.defaultPrevented
+             && (viewerDoor !== 'look' || cinematic)) {
+    if (typeof _bridge !== 'undefined' && _bridge && _bridge.backToLook) _bridge.backToLook();
     e.preventDefault();
   }
 });

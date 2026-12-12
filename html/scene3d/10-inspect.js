@@ -304,8 +304,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   buildThreads();
 });
 
+// Esc closes an open card first; only the next Esc goes back to Look
+// (29-camera.js reads defaultPrevented, V4.03).
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && selection) clearSelection();
+  if (e.key === 'Escape' && selection) { clearSelection(); e.preventDefault(); }
 });
 
 // The threads are anchored to live creature positions and to plants whose size

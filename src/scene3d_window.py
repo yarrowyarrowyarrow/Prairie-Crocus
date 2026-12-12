@@ -4,17 +4,19 @@ src/scene3d_window.py — the "3D Preview" window (V1.62).
 Hosts a :class:`src.map3d_widget.Map3DWidget` with the controls that make
 the 3D view useful for lawn-to-habitat persuasion:
 
-  * **two short rows a homeowner can read (V3.44, F261):** *When*, *Season*
-    and *Time of day* as lists of named stops, and *View* (From the street,
-    From the house, From above, Walk, Reset view). It opens on the fifth
-    summer, in July, mid-afternoon, from the street
-    (``src/scene3d_stops.py``);
-  * with **Advanced tools** on, the rows it always had: a growth-timeline
-    year slider, month + hour sliders driving the shadow-casting sun (same
-    ``src/solar`` path as the 2D shade engine, so the two always agree),
-    Detail, the Flyover, Identify, the pollinator tools, Plant and Remove,
-    and the two outputs. The sliders are the one record of the moment; the
-    lists set them and follow them;
+  * **three doors (V4.03, F327; ``src/scene3d_doors_flow.py``):** *Look*
+    (the three viewpoints, Reset view, the Flyover, *Save a picture*),
+    *Walk* (*Look closer*, Plant, Remove, the Net, *Who's here*) and *Fly*
+    (the creature, from a dozen of the design's own visitors, *Tour its
+    year*, *Show its plants*), each showing only its own tools, the same
+    with Advanced tools on or off;
+  * in every door's first row, *When*, *Season* and *Time of day* as lists
+    of named stops (V3.44, F261); it opens on the fifth summer, in July,
+    mid-afternoon, from the street (``src/scene3d_stops.py``);
+  * behind ⚙, a growth-timeline year slider, month + hour sliders driving
+    the shadow-casting sun (same ``src/solar`` path as the 2D shade engine,
+    so the two always agree), and Detail. The sliders are the one record of
+    the moment; the lists set them and follow them;
   * since V3.08 no Refresh button: the window follows the design, rebuilding
     once edits pause (``src/follow_design.py``, F89).
 
@@ -33,8 +35,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from PyQt6.QtCore import Qt, QThread, QSettings, QTimer
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
+    QComboBox, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 
 from src.map3d_widget import Map3DWidget
@@ -46,8 +49,9 @@ from src.branding import APP_NAME
 
 # V2.44: these three live in src/scene3d_toolbar.py, which both 3D windows
 # build controls from, so the numbers and labels have one home
-# (tests/test_viewer_controls.py). V3.44: the two rows a homeowner reads are
-# that toolbar's WHEN and VIEWS groups. The fine sliders are still built
+# (tests/test_viewer_controls.py). V3.44: the moment is that toolbar's WHEN
+# group, and since V4.03 the Look door's viewpoints are its VIEWPOINTS
+# group (VIEWS without its Walk, which is a door now). The fine sliders are still built
 # here, because a dozen places read `self._year` / `_month` / `_hour`
 # (`_when`, `_push_scene`, the Flyover, the stills, before_after_flow) and
 # they are the one record of the moment; the named lists set and follow them.
@@ -55,10 +59,14 @@ from src.scene3d_toolbar import (
     MAX_YEAR as _MAX_YEAR,
     DETAIL_KEY as _DETAIL_KEY,
     DETAIL_LABELS as _DETAIL_LABELS,
-    Scene3DToolBar, WHEN as _WHEN, VIEWS as _VIEWS,
+    Scene3DToolBar, WHEN as _WHEN, VIEWPOINTS as _VIEWPOINTS,
 )
 from src import scene3d_creatures as creatures
 from src import scene3d_stops as stops
+# V4.03 (F327): the three doors (Look, Walk, Fly) over the viewer, and the
+# short list of creatures the Fly door offers.
+from src import scene3d_doors_flow as doors_flow
+from src import scene3d_creature_list as creature_list
 # V2.46: plant / remove / net in the design itself. The buttons, the mode and
 # the bridge slots all live there, so this window gains one layout call.
 from src import scene3d_edit_flow as edit_flow
@@ -159,16 +167,17 @@ class Scene3DWindow(QWidget):
         # dragged (V3.99, F315): when the sun is up here follows the month.
         self._marks = TimeMarks(self._year, self._month, self._hour)
 
-        # The two rows a homeowner reads (V3.44): the moment as named stops,
-        # and where to look from. The sliders above stay the record of the
-        # moment (a dozen places read them); these set them and follow them.
+        # The moment as named stops (V3.44), in every door's first row, and
+        # where to look from, in the Look door's (V4.03). The sliders above
+        # stay the record of the moment (a dozen places read them); the lists
+        # set them and follow them.
         self.when_bar = Scene3DToolBar(
             self, groups=(_WHEN,), year=self._year.value(),
             month=self._month.value(), hour=self._hour.value())
         self.when_bar.year_changed.connect(self._year.setValue)
         self.when_bar.month_changed.connect(self._month.setValue)
         self.when_bar.hour_changed.connect(self._hour.setValue)
-        self.view_bar = Scene3DToolBar(self, groups=(_VIEWS,))
+        self.view_bar = Scene3DToolBar(self, groups=(_VIEWPOINTS,))
         self.view_bar.view_requested.connect(self._show_view)
         # A person's click moves the camera rather than cutting (V3.99, F309).
         self.view_bar.reset_view.connect(
@@ -190,50 +199,48 @@ class Scene3DWindow(QWidget):
         from src.graphics_flow import follow_detail      # V3.84, F267
         follow_detail(self.viewer, self._detail)
 
-        # A render you can put in a proposal (F69). The docent's beats have
-        # carried a camera, a year and a season since V2.13 and nothing read
-        # them; this places the camera at the beat's own preset, renders the
-        # real viewer offscreen at print resolution, and saves a PNG.
-        self._still_btn = QPushButton("🖼 Presentation still…")
+        # A render you can put in a proposal (F69), and before / after / in
+        # five years (F76): the Look door's *Save a picture* menu (V4.03).
+        self._still_btn = QAction("🖼 Presentation still…", self)
         self._still_btn.setToolTip(
             "Render this design at print resolution — pick the moment and the "
             "viewpoint, and save an image for a proposal or a printout")
-        self._still_btn.clicked.connect(self._on_presentation_still)
-
-        # Before / after / in five years (F76) — the argument a single still
-        # cannot make, because a planting is judged on what it becomes.
-        self._ba_btn = QPushButton("⏳ Before / after…")
+        self._still_btn.triggered.connect(self._on_presentation_still)
+        self._ba_btn = QAction("⏳ Before / after…", self)
         self._ba_btn.setToolTip(
             "Render your yard now, at year 1 and at year 5 as one page — "
             "included in the next PDF you export")
-        self._ba_btn.clicked.connect(self._on_before_after)
+        self._ba_btn.triggered.connect(self._on_before_after)
 
-        # "Fly as a pollinator" — first-person fly-through (F37 increment 2; V2.12
-        # adds butterflies & moths). Pick a native bee, butterfly or moth, then
-        # drop into a low fly camera: its adult nectar plants are glowing beacons
-        # (bloom-gated), a butterfly/moth also shows its caterpillar-host plants.
+        # The two modes that take the camera (V4.03): the Walk and Fly doors
+        # turn them on (src/scene3d_doors_flow.py), and the handlers below
+        # listen to them, as they listened to the old buttons.
+        self._walking = QAction(self)
+        self._walking.setCheckable(True)
+        self._walking.toggled.connect(self._on_walk)
+        # "Fly as a pollinator": a first-person fly-through (F37; butterflies
+        # and moths V2.12) as a native bee, butterfly or moth whose nectar
+        # plants glow (bloom-gated), a butterfly's caterpillar hosts green.
+        self._flying = QAction(self)
+        self._flying.setCheckable(True)
+        self._flying.toggled.connect(self._on_bee_mode)
+        # Which one: the Fly door's *As:* list, a dozen of the design's own
+        # visitors and then all of them (V4.03, src/scene3d_creature_list.py).
         self._bee_combo = QComboBox()
         self._bee_combo.setToolTip(
-            "Choose a native pollinator — a bee, butterfly or moth. Its nectar "
-            "plants get marked in the fly view (butterflies/moths also show "
-            "their caterpillar host plants).")
-        self._bee_combo.setAccessibleName("Pollinator")
-        self._populate_creature_combo()
+            "Choose the bee, butterfly or moth to fly as: first the ones "
+            "recorded near your yard that your plants are food for, the "
+            "ones on the most of your plants first, then all of them")
+        self._bee_combo.setAccessibleName("Fly as")
+        self._bee_combo.setMinimumHeight(24)
+        self._creature_rows = creatures.rows()
         self._bee_combo.currentIndexChanged.connect(self._on_bee_target_changed)
-        self._bee_combo.activated.connect(
-            lambda _i: setattr(self, "_creature_chosen", True))
-        self._bee_btn = QPushButton("🐝 Fly as a bee")
-        self._bee_btn.setCheckable(True)
-        self._bee_btn.setToolTip(
-            "Drop into a first-person nectar run — WASD/arrows to fly, "
-            "Q/E up-down, drag to look, F flies you to the nearest flower. "
-            "Brush a glowing flower to collect its nectar.")
-        self._bee_btn.toggled.connect(self._on_bee_mode)
+        self._bee_combo.activated.connect(self._on_creature_activated)
 
-        # "Tour the year" — auto-hop flower to flower while the season advances
-        # under you, so you watch the design's bloom succession (V2.12). Steps
-        # the month through the creature's flight season on a timer.
-        self._tour_btn = QPushButton("🌸 Tour the year")
+        # "Tour its year": hop flower to flower while the season advances
+        # under you (V2.12), each kind in flower before the month moves on
+        # (V4.01, F319).
+        self._tour_btn = QPushButton("🌸 Tour its year")
         self._tour_btn.setCheckable(True)
         self._tour_btn.setToolTip(
             "Fly a hands-free tour of this creature's months: it visits one "
@@ -244,20 +251,15 @@ class Scene3DWindow(QWidget):
         self._tour_months: list = []          # flight months of the current creature
         self._tour_timer = None
 
-        # Walk: a third-person stroll among the ambient wildlife (V2.12),
-        # mutually exclusive with the first-person fly view. The button is the
-        # View row's since V3.44; the handlers below still switch it off.
-        self._walk_btn = self.view_bar._walk_btn
-        self._walk_btn.toggled.connect(self._on_walk)
-
         # "Show its plants" — spotlight (illuminate + a touring creature) the
         # plants in THIS design that the chosen creature benefits from (V2.12).
+        # Drawn for the overview, so in the Fly door it lifts the camera out
+        # of the flight; off again, the flight goes on (V4.03).
         self._spot_btn = QPushButton("✨ Show its plants")
         self._spot_btn.setCheckable(True)
         self._spot_btn.setToolTip(
-            "Light up the plants in your design that feed or host the selected "
-            "creature, and send one of it to visit each — an at-a-glance answer "
-            "to 'which of my plants help this bee / butterfly?'")
+            "See from above the plants in your design that feed or host this "
+            "creature, with one of it visiting each; press again to fly on")
         self._spot_btn.toggled.connect(self._on_spotlight)
 
         # "Flyover" — a hands-free cinematic tour that grows the design, cycles
@@ -280,9 +282,10 @@ class Scene3DWindow(QWidget):
         # kind in flower (V4.01, F319).
         self.viewer.bridge.tour_next.connect(self._on_tour_next)
 
-        # "Identify" — the "who lives here" roster + always-on name labels over
-        # the ambient wildlife, so you can read the scene without hovering (V2.13).
-        self._id_btn = QPushButton("🔎 Identify")
+        # "Who's here" — the "who lives here" roster + always-on name labels
+        # over the ambient wildlife, so you can read the scene without hovering
+        # (V2.13; *Identify* until V4.03, now the Walk door's).
+        self._id_btn = QPushButton("🔎 Who's here")
         self._id_btn.setCheckable(True)
         self._id_btn.setToolTip(
             "Label every creature and list who lives here — the wildlife your "
@@ -292,108 +295,44 @@ class Scene3DWindow(QWidget):
 
         self._last_origin = None
 
-        # The rows below are the Advanced tools' (set_advanced_tools).
-        # Row 1 — the "when / how it looks" scene controls.
-        bar = QHBoxLayout()
-        bar.addWidget(QLabel("Year:"))
-        bar.addWidget(marked(self._year, self._marks.year), 2)
-        bar.addWidget(self._year_lbl)
-        bar.addSpacing(16)
-        bar.addWidget(QLabel("Time of year:"))
-        bar.addWidget(marked(self._month, self._marks.month), 1)
-        bar.addWidget(self._month_lbl)
-        bar.addWidget(QLabel("Time of day:"))
-        bar.addWidget(marked(self._hour, self._marks.hour), 1)
-        bar.addWidget(self._sun_lbl)
-        bar.addSpacing(16)
-        bar.addWidget(QLabel("Detail:"))
-        bar.addWidget(self._detail)
-        # V3.05: this row is *when*, and only that. It also held Reset view,
-        # Refresh and the three outputs, and at the 1148 px the window opens at
-        # on a 1366 x 768 screen those squeezed Year, Time of year and Time of
-        # day to 15 px each: a handle that looked like a checkbox, on the
-        # controls that watch the design grow (the surface audit measured it).
+        # V3.05: the sliders need room (at 1148 px they were once 15 px wide,
+        # a handle that read as a checkbox). Since V4.03 they are the ⚙ row's,
+        # for everyone (the owner's YD14), with Detail.
         for slider in (self._year, self._month, self._hour):
             slider.setMinimumWidth(110)
+        fine = [(QLabel("Year:"), 0), (marked(self._year, self._marks.year), 2),
+                (self._year_lbl, 0), (QLabel("Time of year:"), 0),
+                (marked(self._month, self._marks.month), 1),
+                (self._month_lbl, 0), (QLabel("Time of day:"), 0),
+                (marked(self._hour, self._marks.hour), 1), (self._sun_lbl, 0),
+                (QLabel("Detail:"), 0), (self._detail, 0)]
 
-        # Row 2 — how you move through the scene first, then whose eyes you
-        # borrow. The old order led with "Creature: [combo]", so the strip
-        # opened by asking you to pick a bee before anything had said why you
-        # would want one; walking your own garden is the thing most people came
-        # for and it needs no setup (V2.37 user feedback: "walk the garden
-        # should be the first option, fly as creature should be second and
-        # choosing the creature should be 3rd").
-        #
-        # The grouping follows the real dependency: Walk / Flyover / Identify
-        # stand alone, while Fly / Tour / Show its plants all read the creature
-        # combo, so the combo sits with them rather than ahead of everything.
-        bar2 = QHBoxLayout()
-        bar2.addWidget(QLabel("Tour:"))
-        bar2.addWidget(self._fly_btn)
-        bar2.addSpacing(16)
-        bar2.addWidget(QLabel("Wildlife:"))
-        bar2.addWidget(self._id_btn)
-        bar2.addWidget(self._bee_btn)
-        bar2.addWidget(self._bee_combo)
-        bar2.addWidget(self._tour_btn)
-        bar2.addWidget(self._spot_btn)
-        bar2.addStretch(1)
-
-        # Row 3 — the trowel, the same three verbs the reference sandbox has
-        # had since V2.43/V2.44 (V2.46). *"I want the 3D view and the tour a
-        # reference ecosystem to have the same functionality."* The viewer was
-        # already capable of all of it — 16-editing.js does not know which
-        # window it is in — so this is the missing Python side, and it lives in
-        # src/scene3d_edit_flow.py because a design edit is not a sandbox edit:
-        # it goes on the undo stack, redraws the map, and counts toward the
-        # score.
-        bar3 = edit_flow.build_tools(self)
-        for btn in (self._still_btn, self._ba_btn):
-            bar3.addWidget(btn)
-
-        # One container for everything the Advanced tools add, so nothing else
-        # that shows or hides a control inside it is overruled (the Net button
-        # follows the walker, for one).
-        self.advanced_rows = QWidget(self)
-        self.advanced_rows.setAccessibleName("Advanced tools")
-        rows = QVBoxLayout(self.advanced_rows)
-        rows.setContentsMargins(8, 0, 8, 0)     # in line with the rows above
-        for layout in (bar, bar2, bar3):
-            rows.addLayout(layout)
+        # The strip (V4.03, F327): three doors, the moment and ⚙, and the
+        # open door's own tools. The trowel, the net and Look closer are the
+        # Walk door's (src/scene3d_edit_flow.py: a design edit goes on the undo
+        # stack, redraws the map and counts toward the score); the window is
+        # the same with Advanced tools on or off (the owner's YD12).
+        self.doors = doors_flow.build(self, fine)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(6, 6, 6, 6)
-        root.addWidget(self.when_bar)
-        root.addWidget(self.view_bar)
-        root.addWidget(self.advanced_rows)
+        root.addWidget(self.doors)
         root.addWidget(self.viewer, 1)
 
+        creature_list.fill(self)
         self._update_labels()
         self._editable = edit_flow.connect_bridge(self)
-        from src import advanced_tools
-        self.set_advanced_tools(advanced_tools.is_on())
-
-    # ── simple by default (V3.44) ─────────────────────────────────────────
-
-    def set_advanced_tools(self, on: bool) -> None:
-        """Show the fine sliders, Detail, the Flyover, Identify, the
-        pollinator tools, Plant and Remove and the outputs, or only the two
-        short rows. A tool about to be hidden is stopped first, as the switch
-        cancels Measure on the map: nothing is left running with no button."""
-        if not on:
-            for btn in (self._fly_btn, self._tour_btn, self._bee_btn,
-                        self._spot_btn, self._id_btn):
-                if btn.isChecked():
-                    btn.setChecked(False)
-            edit_flow.clear_mode(self)
-        self.advanced_rows.setVisible(bool(on))
+        # Esc in the picture: back to Look (V4.03).
+        self.viewer.bridge.back_to_look.connect(
+            lambda: doors_flow.back_to_look(self))
 
     def _show_view(self, key: str) -> None:
-        """Look from a named viewpoint (``scene3d_stops.VIEWS``). Walking, a
-        flight and the Flyover own the camera, so each is left first."""
-        for btn in (self._walk_btn, self._bee_btn, self._fly_btn):
-            if btn.isChecked():
-                btn.setChecked(False)
+        """Look from a named viewpoint (``scene3d_stops.VIEWS``), in the Look
+        door: a walk, a flight and the Flyover own the camera, so each is
+        left first."""
+        doors_flow.enter(self, "look")
+        if self._fly_btn.isChecked():
+            self._fly_btn.setChecked(False)
         self.viewer.show_view(key, ease=True)
 
     def _current_plant_pick(self) -> dict | None:
@@ -451,6 +390,9 @@ class Scene3DWindow(QWidget):
         if scene.get("origin") != self._shown_origin:
             self._shown_origin = scene.get("origin")
             self._on_new_design(scene)
+        # The Fly door's short list: this design's visitors (V4.03), refilled
+        # only when what stands in the yard changes.
+        creature_list.fill_for(self, scene)
         # Ambient wildlife: the animals the design's plants support, placed on
         # the plants they use (V2.12). Recomputed each push so it tracks the
         # year/season. Never let a data hiccup break the scene.
@@ -480,20 +422,17 @@ class Scene3DWindow(QWidget):
         """The first scene of a design (the window just opened, or another
         design was): the opening view (D5: from the street, or from the house
         when the house hides the planting from the street), unless a walk, a
-        flight or the Flyover owns the camera, and the pollinator the tools
-        start on, unless the person has picked one."""
-        if not any(b.isChecked() for b in
-                   (self._walk_btn, self._bee_btn, self._fly_btn)):
+        flight or the Flyover owns the camera. The creature the Fly door
+        starts on follows in ``creature_list.fill_for``."""
+        if not any(c.isChecked() for c in
+                   (self._walking, self._flying, self._fly_btn)):
             from src.scene_views import opening_view
             self.viewer.show_view(opening_view(scene.get("views")))
-        if self._creature_chosen:
-            return
-        from src.scene_contract import standing_plants
-        index = creatures.default_row(
-            self._creature_rows,
-            [p.get("plant_id") for p in standing_plants(scene)])
-        if index is not None and index != self._bee_combo.currentIndex():
-            self._bee_combo.setCurrentIndex(index)
+
+    def _on_creature_activated(self, index: int) -> None:
+        """The person picked from the list: their creature from now on, kept
+        through edits and other designs, or *More…*, every one of them."""
+        creature_list.on_activated(self, index)
 
     # ── the presentation still (F69) ────────────────────────────────────────
 
@@ -607,34 +546,12 @@ class Scene3DWindow(QWidget):
         self.viewer.set_quality(level)
 
     # ── "Fly as a pollinator" (F37 increment 2; butterflies/moths V2.12) ──
-
-    def _populate_creature_combo(self):
-        """Fill the pollinator list (``scene3d_creatures.rows``): bees genus
-        by genus, then butterflies and moths. A heading cannot be chosen;
-        each other item's userData is the creature."""
-        combo = self._bee_combo
-        combo.blockSignals(True)
-        combo.clear()
-        self._creature_rows = creatures.rows()
-        for label, creature in self._creature_rows:
-            combo.addItem(label, userData=creature)
-            if creature is None:
-                item = combo.model().item(combo.count() - 1)
-                if item is not None:
-                    item.setEnabled(False)
-        combo.blockSignals(False)
-        index = creatures.default_row(self._creature_rows, [])
-        if index is not None:
-            combo.setCurrentIndex(index)
+    # The list is the Fly door's short one since V4.03
+    # (src/scene3d_creature_list.py); the door is the verb.
 
     def _current_creature(self):
-        """The selected creature dict, or None on a disabled header row."""
-        return self._bee_combo.itemData(self._bee_combo.currentIndex())
-
-    def _fly_verb(self, creature) -> str:
-        kind = (creature or {}).get("kind", "bee")
-        return {"bee": "🐝 Fly as a bee", "butterfly": "🦋 Fly as a butterfly",
-                "moth": "🌙 Fly as a moth"}.get(kind, "🐝 Fly as a bee")
+        """The chosen creature dict, or None (an empty list)."""
+        return creature_list.current(self)
 
     def _push_targets(self):
         """Push the selected creature's plant selections + avatar kind to the
@@ -671,12 +588,13 @@ class Scene3DWindow(QWidget):
         tour_flow.push_plan(self, nectar_ids, flight)
 
     def _on_bee_mode(self, on: bool):
-        """Toggle the first-person fly view. Pushes the current creature's target
-        plants before entering so the beacons are ready."""
+        """The first-person flight (the Fly door, ``self._flying``). Pushes
+        the current creature's target plants before entering so the beacons
+        are ready; the walk, the Flyover and the spotlight's lift give way."""
         if on:
-            for b in (self._walk_btn, self._fly_btn):   # fly view is exclusive
-                if b.isChecked():
-                    b.setChecked(False)
+            for mode in (self._walking, self._fly_btn, self._spot_btn):
+                if mode.isChecked():
+                    mode.setChecked(False)
             self._push_targets()
         else:
             # Leaving fly mode also ends any running tour.
@@ -685,13 +603,14 @@ class Scene3DWindow(QWidget):
         self.viewer.set_bee_mode(on, ease=True)
 
     def _on_walk(self, on: bool):
-        """Toggle the third-person walk-through. Exclusive with fly + flyover."""
+        """The third-person walk (the Walk door, ``self._walking``).
+        Exclusive with the flight and the Flyover."""
         if on:
-            for b in (self._bee_btn, self._fly_btn):
-                if b.isChecked():
-                    b.setChecked(False)
+            for mode in (self._flying, self._fly_btn):
+                if mode.isChecked():
+                    mode.setChecked(False)
         self.viewer.set_walk_mode(on, ease=True)
-        # The net is the walker's tool, so its button follows him (V2.46d).
+        # Leaving the walk puts the trowel and the net down (V4.03).
         edit_flow.set_walking(self, on)
 
     # ── "Show its plants" spotlight (V2.12) ───────────────────────────────
@@ -719,21 +638,30 @@ class Scene3DWindow(QWidget):
         self.viewer.set_plant_spotlight(items, appearance)
 
     def _on_spotlight(self, on: bool):
-        """Toggle the spotlight. Exclusive with fly mode (it's an orbit/walk
-        overlay); pushes an empty list to clear."""
+        """Toggle the spotlight. It is drawn for the overview, so it lifts
+        the camera out of the flight (and the Flyover stops); off again in
+        the Fly door, the flight goes on (V4.03). Pushes an empty list to
+        clear."""
         if on:
-            for b in (self._bee_btn, self._fly_btn):
-                if b.isChecked():
-                    b.setChecked(False)
+            for mode in (self._flying, self._fly_btn):
+                if mode.isChecked():
+                    mode.setChecked(False)
             self._push_spotlight()
         else:
             self.viewer.set_plant_spotlight([])
+            if getattr(self, "_door", None) == "fly" \
+                    and not self._flying.isChecked():
+                self._flying.setChecked(True)
 
     def _on_bee_target_changed(self, *_):
-        self._bee_btn.setText(self._fly_verb(self._current_creature()))
-        if self._bee_btn.isChecked():
+        if creature_list.on_index_changed(self):
+            return                      # *More…* is not a creature
+        creature = self._current_creature()
+        self.doors.set_fly_kind((creature or {}).get("kind", "bee"))
+        creature_list.show_photo(self)
+        if self._flying.isChecked():
             self._push_targets()
-        if getattr(self, "_spot_btn", None) is not None and self._spot_btn.isChecked():
+        if self._spot_btn.isChecked():
             self._push_spotlight()
 
     # ── Seasonal "Tour the year" (V2.12) ──────────────────────────────────
@@ -756,9 +684,9 @@ class Scene3DWindow(QWidget):
         enables the viewer's auto-orbit, and steps the storyboard on a timer."""
         from PyQt6.QtCore import QTimer
         if on:
-            for b in (self._bee_btn, self._walk_btn, self._spot_btn):
-                if b.isChecked():
-                    b.setChecked(False)
+            for mode in (self._flying, self._walking, self._spot_btn):
+                if mode.isChecked():
+                    mode.setChecked(False)
             self.viewer.set_cinematic(True)
             self._fly_frames = stops.flyover_storyboard()
             self._fly_idx = 0
@@ -927,26 +855,3 @@ def open_3d_view(main, view: str = "") -> Scene3DWindow:
         win._show_view(view)
     return win
 
-
-class _ToolsHook:
-    """What ``advanced_tools.ADVANCED_HOOKS`` tells the switch's state.
-
-    The main window holds one from the start: the 3D window does not exist
-    until it is opened, and the registry's test wants every entry present.
-    A window opened later reads the switch itself."""
-
-    def __init__(self, main):
-        self._main = main
-
-    def set_advanced_tools(self, on: bool) -> None:
-        win = getattr(self._main, "_scene3d_window", None)
-        if win is None:
-            return
-        try:
-            win.set_advanced_tools(on)
-        except RuntimeError:                 # the window was deleted
-            pass
-
-
-def tools_hook(main) -> _ToolsHook:
-    return _ToolsHook(main)

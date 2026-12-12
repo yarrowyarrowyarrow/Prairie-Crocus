@@ -1,0 +1,160 @@
+"""
+tests/test_scene3d_overlays.py — the picture's overlays on the app's dark
+surface, apart and readable (V4.03, F308's part; planned in
+docs/plans/V4.02-three-doors.md).
+
+The summary (``#hud``) was a white box on a pale sky; the graphics note
+(``#gfx-note``, white too) and the creature-speed chips (``#wild-speed``)
+were both placed at the bottom-left corner, so they overlapped whenever the
+note showed (every software-rendered shot since V3.84), and the mode's hint
+(``#bee-hint``) ran under the note in a narrow window. Now the note sits over
+the chips in one column (``#corner``), the hint is centred in what is left of
+the bottom row or goes up a line, and the summary and the row stop short of
+the roster and of an open card.
+
+``html/overlay_probe.html`` fills each overlay with the longest words it is
+given, at 960 × 700 and 1366 × 728, and reads every rectangle, the smallest
+text and the lowest contrast (against its own backgrounds laid on white, the
+worst sky). The overlays are plain page, so no WebGL is needed to place them;
+the source guards at the bottom need no Chromium either.
+"""
+
+import html
+import itertools
+import json
+import os
+import pathlib
+import re
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import SWIFTSHADER, headless_dom   # noqa: E402
+from tests.test_scene3d_render import (  # noqa: E402
+    _find_chromium, fail_on_viewer_errors)
+
+_ROOT = pathlib.Path(__file__).resolve().parent.parent
+_PAGE = _ROOT / "html" / "scene3d.html"
+
+#: Between two overlays, at least this much picture (px).
+GAP = 2
+
+
+def _run_probe():
+    proc = headless_dom("overlay_probe.html", *SWIFTSHADER, budget=30000)
+    fail_on_viewer_errors(proc.stdout)
+    match = re.search(r"MEASURED (\{.*?\})</title>", proc.stdout, re.S)
+    if not match:
+        raise unittest.SkipTest(
+            "the probe never reported — Chromium could not load the page "
+            f"(chromium exit {proc.returncode})")
+    got = json.loads(html.unescape(match.group(1)))
+    if "error" in got:
+        raise AssertionError("overlay probe: " + got["error"])
+    return got
+
+
+def _cases(measured):
+    for size in measured["sizes"]:
+        for case, boxes in size["cases"].items():
+            yield size, case, boxes
+
+
+@unittest.skipIf(_find_chromium() is None,
+                 "no Chromium binary (set CHROME= to run this gate)")
+class TheOverlays(unittest.TestCase):
+    m = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = _run_probe()
+
+    def test_both_sizes_and_every_case_were_measured(self):
+        self.assertEqual([s["viewport"] for s in self.m["sizes"]],
+                         [[960, 700], [1366, 728]])
+        for size, case, boxes in _cases(self.m):
+            self.assertIn("hud", boxes, (size["size"], case))
+            self.assertIn("bee-hint", boxes, (size["size"], case))
+        walk = self.m["sizes"][0]["cases"]["walk"]
+        self.assertTrue({"gfx-note", "wild-speed"} <= set(walk), walk)
+
+    def test_no_two_overlays_touch(self):
+        for size, case, boxes in _cases(self.m):
+            for (a, ra), (b, rb) in itertools.combinations(boxes.items(), 2):
+                apart = (ra["right"] + GAP <= rb["left"]
+                         or rb["right"] + GAP <= ra["left"]
+                         or ra["bottom"] + GAP <= rb["top"]
+                         or rb["bottom"] + GAP <= ra["top"])
+                self.assertTrue(apart, f"{a} and {b} touch at {size['size']} "
+                                       f"in the {case} case: {ra} {rb}")
+
+    def test_every_overlay_is_inside_the_picture(self):
+        for size, case, boxes in _cases(self.m):
+            w, h = size["viewport"]
+            for name, r in boxes.items():
+                self.assertTrue(0 <= r["left"] and r["right"] <= w
+                                and 0 <= r["top"] and r["bottom"] <= h,
+                                (size["size"], case, name, r))
+
+    def test_every_word_is_12px_and_4_5_to_1(self):
+        """CLAUDE.md's floors, read off the page as it draws."""
+        for size, case, boxes in _cases(self.m):
+            for name, r in boxes.items():
+                self.assertGreaterEqual(r["font_px"], 12, (case, name, r))
+                self.assertGreaterEqual(r["contrast"], 4.5,
+                                        (case, name, r["worst"]))
+
+    def test_an_open_card_keeps_the_picture_s_words_to_its_left(self):
+        for size, case, boxes in _cases(self.m):
+            if case != "card":
+                continue
+            left = boxes["inspect-card"]["left"]
+            for name in ("hud", "bee-hint", "gfx-note", "wild-speed"):
+                self.assertLessEqual(boxes[name]["right"] + GAP, left,
+                                     (size["size"], name))
+
+
+class TheSourceSaysSo(unittest.TestCase):
+    """What the probe would find, held without Chromium."""
+
+    css = _PAGE.read_text(encoding="utf-8")
+
+    def _rule(self, selector):
+        start = self.css.index(selector + " {")
+        return self.css[start:self.css.index("}", start)]
+
+    def test_the_overlays_are_on_the_dark_surface(self):
+        for selector in ("#hud", "#gfx-note", "#wild-speed", "#bee-hint",
+                         "#wild-roster"):
+            rule = self._rule(selector)
+            self.assertIn("rgba(18,28,20,.86)", rule, selector)
+            self.assertNotIn("rgba(255,255,255", rule, selector)
+
+    def test_the_note_and_the_chips_share_one_corner(self):
+        body = self.css[self.css.index("<body>"):]
+        row = body[body.index('<div id="bottom-row">'):]
+        row = row[:row.index("</div>\n</div>") + 12]
+        self.assertIn('<div id="corner">', row)
+        corner = row[row.index('<div id="corner">'):]
+        self.assertLess(corner.index('id="gfx-note"'),
+                        corner.index('id="wild-speed"'),
+                        "the note goes over the chips")
+        self.assertIn('id="bee-hint"', row)
+        for name in ("gfx-note", "wild-speed", "bee-hint"):
+            self.assertEqual(body.count(f'id="{name}"'), 1, name)
+            self.assertNotIn("position: absolute", self._rule("#" + name), name)
+
+    def test_the_summary_keeps_every_word(self):
+        """V3.43: what died is not hidden behind a click. The summary is a
+        dark pill now, and still says the trees, the shade and the gone."""
+        core = (_ROOT / "html" / "scene3d" / "01-core.js").read_text(
+            encoding="utf-8")
+        start = core.index("function hudText(sc)")
+        body = core[start:core.index("\n}\n", start)]
+        for words in ("already here", "lost to shade", "short-lived, gone"):
+            self.assertIn(words, body)
+
+
+if __name__ == "__main__":
+    unittest.main()

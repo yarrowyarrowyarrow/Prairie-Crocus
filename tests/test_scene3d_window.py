@@ -103,11 +103,12 @@ class TestScene3DWindow(unittest.TestCase):
         Year, Time of year and Time of day were 15 px wide, a handle that read
         as a checkbox, because their row also held six buttons (the surface
         audit measured it). Their row now holds only when and how it looks.
-        They are the Advanced tools' since V3.44, so the switch is on here."""
+        They were the Advanced tools' from V3.44 and are the ⚙ row's since
+        V4.03, so it is open here."""
         from src.scene3d_window import Scene3DWindow
         win = Scene3DWindow(self._fake_main())
         win.viewer.run_js = lambda js: None
-        win.set_advanced_tools(True)
+        win.doors.fine_btn.setChecked(True)
         win.resize(1148, 700)
         win.show()
         for _ in range(5):
@@ -206,77 +207,190 @@ class TestScene3DWindow(unittest.TestCase):
 
     def test_it_does_not_take_the_camera_from_a_walk(self):
         win, captured = self._window()
-        win._walk_btn.setChecked(True)
+        win.doors.door_buttons["walk"].click()
         win.refresh()
         self.assertEqual([j for j in captured if "permaShowView" in j], [])
 
-    def test_the_simple_window_is_two_short_rows(self):
-        """Finding 13: sixteen controls in three rows, a quarter of them the
-        pollinator tools. A homeowner sees three lists and five buttons, each
-        with its name on it, and the window is not forced wide."""
-        from PyQt6.QtWidgets import QComboBox, QPushButton, QSlider
-        win, _captured = self._window()
-        self._shown(win)
-        self.assertFalse(win.advanced_rows.isVisible())
-        seen = [w for w in win.findChildren((QComboBox, QPushButton, QSlider))
-                if w.isVisible()]
-        names = [w.accessibleName() or w.text() for w in seen]
-        self.assertEqual(names, ["When", "Season", "Time of day",
-                                 "From the street", "From the house",
-                                 "From above", "Walk", "Reset view"])
-        self.assertTrue(all(names), "a control with no name")
-        self.assertLessEqual(win.minimumSizeHint().width(), 960)
-        for w, name in zip(seen, names):
-            self.assertGreaterEqual(w.height(), 24, name)
+    # ── V4.03 (F327): three doors, each with only what it needs ────────────
 
-    def test_advanced_tools_bring_the_rest_back(self):
-        from PyQt6.QtWidgets import QPushButton
+    #: What each door shows, besides the first row's (the doors, the moment
+    #: and ⚙): the table in docs/plans/V4.02-three-doors.md.
+    _FIRST_ROW = ["Look", "Walk", "Fly", "When", "Season", "Time of day",
+                  "Exact time and detail"]
+    _DOORS = {
+        "look": ["From the street", "From the house", "From above",
+                 "Reset view", "🎬 Flyover", "Save a picture"],
+        "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net",
+                 "🔎 Who's here"],
+        "fly": ["Fly as", "🌸 Tour its year", "✨ Show its plants"],
+    }
+
+    def _controls(self, win):
+        from PyQt6.QtWidgets import QAbstractButton, QComboBox, QSlider
+        seen = [w for w in win.findChildren((QAbstractButton, QComboBox,
+                                             QSlider)) if w.isVisible()]
+        return seen, [w.accessibleName() or w.text() for w in seen]
+
+    def test_each_door_shows_only_its_own_tools(self):
+        """Finding 13 again, and the owner's notes on V3.100: twenty-odd
+        controls in five rows. Each door shows its own and the first row, at
+        most fourteen, each with its name on it, at least 24 px tall, and the
+        window is not forced wider than a laptop's 960 px."""
         win, _captured = self._window()
         self._shown(win)
-        win.set_advanced_tools(True)
+        for door in ("look", "walk", "fly", "look"):
+            win.doors.door_buttons[door].click()
+            self._app.processEvents()
+            seen, names = self._controls(win)
+            self.assertCountEqual(names, self._FIRST_ROW + self._DOORS[door],
+                                  door)
+            self.assertLessEqual(len(names), 14, door)
+            self.assertTrue(all(names), "a control with no name")
+            for w, name in zip(seen, names):
+                self.assertGreaterEqual(w.height(), 24, name)
+            self.assertLessEqual(win.minimumSizeHint().width(), 960, door)
+        self.assertFalse(win.doors.fine_row.isVisible())
+
+    def test_every_tool_is_behind_one_door(self):
+        """Nothing the window had is gone: each control is in one door's
+        row, the sliders and Detail in the ⚙ row, the two pictures in *Save a
+        picture*'s menu, and there is one Walk and one Reset."""
+        from PyQt6.QtWidgets import QAbstractButton
+        win, _captured = self._window()
+        self._shown(win)
+        rows = {"look": (win._fly_btn, win._save_btn),
+                "walk": (win._look_btn, win._plant_btn, win._pull_btn,
+                         win._net_btn, win._id_btn),
+                "fly": (win._bee_combo, win._tour_btn, win._spot_btn)}
+        for door, mine in rows.items():
+            win.doors.door_buttons[door].click()
+            self._app.processEvents()
+            for other, theirs in rows.items():
+                for w in theirs:
+                    self.assertEqual(w.isVisible(), other == door,
+                                     (door, w.accessibleName() or w.text()))
+        self.assertEqual(win._save_btn.menu().actions(),
+                         [win._still_btn, win._ba_btn])
+        fine = (win._year, win._month, win._hour, win._detail)
+        self.assertFalse(any(w.isVisible() for w in fine))
+        win.doors.fine_btn.click()
         self._app.processEvents()
-        self.assertTrue(win.advanced_rows.isVisible())
-        for w in (win._year, win._month, win._hour, win._detail, win._fly_btn,
-                  win._id_btn, win._bee_btn, win._bee_combo, win._tour_btn,
-                  win._spot_btn, win._plant_btn, win._pull_btn,
-                  win._still_btn, win._ba_btn):
-            self.assertTrue(w.isVisible(), w)
-        walks = [b for b in win.findChildren(QPushButton)
+        self.assertTrue(all(w.isVisible() for w in fine))
+        walks = [b for b in win.findChildren(QAbstractButton)
                  if "Walk" in b.text()]
-        self.assertEqual(len(walks), 1, "one Walk button, in the View row")
-        resets = [b for b in win.findChildren(QPushButton)
+        self.assertEqual(walks, [win.doors.door_buttons["walk"]])
+        resets = [b for b in win.findChildren(QAbstractButton)
                   if "Reset" in b.text()]
         self.assertEqual(len(resets), 1)
 
-    def test_a_new_window_reads_the_switch(self):
+    def test_it_is_the_same_window_with_advanced_tools_on(self):
+        """The owner's YD12: the doors are for everyone, and the Advanced
+        tools switch no longer changes the 3D window."""
         from unittest import mock
         from src import advanced_tools
-        with mock.patch.object(advanced_tools, "is_on", lambda *_a: True):
-            win, _captured = self._window()
-            self._shown(win)
-            self.assertTrue(win.advanced_rows.isVisible())
+        names = {}
+        for on in (False, True):
+            with mock.patch.object(advanced_tools, "is_on", lambda *_a, v=on: v):
+                win, _captured = self._window()
+                self._shown(win)
+                names[on] = self._controls(win)[1]
+        self.assertEqual(names[True], names[False])
+        self.assertNotIn("scene3d_tools", advanced_tools.ADVANCED_HOOKS)
 
-    def test_switching_off_stops_what_it_hides(self):
-        """As the switch cancels Measure on the map: nothing is left running
-        with no button to stop it."""
+    def test_a_door_keeps_the_moment(self):
+        """The moment is the first row's, the same in every door."""
+        win, captured = self._window()
+        win.refresh()
+        win._year.setValue(10)
+        win._month.setValue(9)
+        for door in ("walk", "fly", "look"):
+            win.doors.door_buttons[door].click()
+            self.assertEqual((win._year.value(), win._month.value()), (10, 9))
+
+    def test_walk_walks_and_fly_flies(self):
+        win, captured = self._window()
+        win.refresh()
+        del captured[:]
+        win.doors.door_buttons["walk"].click()
+        self.assertTrue(win._walking.isChecked())
+        win.doors.door_buttons["fly"].click()
+        self.assertFalse(win._walking.isChecked())
+        self.assertTrue(win._flying.isChecked())
+        win.doors.door_buttons["look"].click()
+        self.assertFalse(win._flying.isChecked())
+        sent = [js for js in captured if "WalkMode" in js or "BeeMode" in js
+                or "SetDoor" in js]
+        self.assertEqual(sent, [
+            'window.permaSetDoor && window.permaSetDoor("walk");',
+            'window.permaSetWalkMode && window.permaSetWalkMode(true, true);',
+            'window.permaSetWalkMode && window.permaSetWalkMode(false, true);',
+            'window.permaSetDoor && window.permaSetDoor("fly");',
+            'window.permaSetBeeMode && window.permaSetBeeMode(true, true);',
+            'window.permaSetBeeMode && window.permaSetBeeMode(false, true);',
+            'window.permaSetDoor && window.permaSetDoor("look");'])
+
+    def test_leaving_a_door_stops_what_only_it_can_stop(self):
+        """As the Advanced tools switch did until V4.03, and as it cancels
+        Measure on the map: nothing is left running with no button to stop
+        it."""
         from src import scene3d_edit_flow as edit_flow
         win, captured = self._window()
-        win.set_advanced_tools(True)
-        win._id_btn.setChecked(True)
-        win._spot_btn.setChecked(True)
-        win._fly_btn.setChecked(True)
+        win.refresh()
+        win._fly_btn.setChecked(True)                    # Look's Flyover
+        del captured[:]
+        win.doors.door_buttons["walk"].click()
+        self.assertFalse(win._fly_btn.isChecked())
+        self.assertIn("permaSetCinematic(false)", "".join(captured))
+        self.assertFalse(win._fly_timer.isActive())
+        win._id_btn.setChecked(True)                     # Walk's tools
         win._plant_btn.setChecked(True)
         edit_flow.set_mode(win, "plant")
         del captured[:]
-        win.set_advanced_tools(False)
-        for btn in (win._id_btn, win._spot_btn, win._fly_btn, win._plant_btn):
+        win.doors.door_buttons["fly"].click()
+        for btn in (win._id_btn, win._plant_btn):
             self.assertFalse(btn.isChecked(), btn.text())
+        self.assertTrue(win._look_btn.isChecked())
         sent = "".join(captured)
         self.assertIn("permaSetWildlifeLabels(false)", sent)
-        self.assertIn("permaSetCinematic(false)", sent)
         self.assertIn('permaSetEditMode("", null)', sent)
-        self.assertIsNotNone(win._fly_timer)
-        self.assertFalse(win._fly_timer.isActive())
+        win._tour_btn.setChecked(True)                   # Fly's tools
+        win._spot_btn.setChecked(True)
+        win.doors.door_buttons["look"].click()
+        for mode in (win._tour_btn, win._spot_btn, win._flying):
+            self.assertFalse(mode.isChecked())
+        self.assertFalse(win._flying.isChecked(),
+                         "leaving Fly must not drop back into the flight")
+
+    def test_show_its_plants_lifts_out_of_the_flight_and_back(self):
+        """The spotlight is drawn for the overview (19-roster.js), so it
+        lifts the camera out of the flight; pressed again, the flight goes
+        on, and so does the Fly door pressed while lifted."""
+        win, captured = self._window()
+        win.refresh()
+        win.doors.door_buttons["fly"].click()
+        win._spot_btn.click()
+        self.assertFalse(win._flying.isChecked())
+        self.assertEqual(win._door, "fly")
+        win._spot_btn.click()
+        self.assertTrue(win._flying.isChecked())
+        win._spot_btn.click()
+        win.doors.door_buttons["fly"].click()
+        self.assertTrue(win._flying.isChecked())
+        self.assertFalse(win._spot_btn.isChecked())
+
+    def test_esc_in_the_picture_goes_back_to_look(self):
+        """The viewer sends Esc it did not use (a card or a selection takes
+        it first) through the bridge; the Flyover stops with it."""
+        win, captured = self._window()
+        win.refresh()
+        win.doors.door_buttons["walk"].click()
+        win.viewer.bridge.backToLook()
+        self.assertEqual(win._door, "look")
+        self.assertFalse(win._walking.isChecked())
+        self.assertTrue(win.doors.door_buttons["look"].isChecked())
+        win._fly_btn.click()
+        win.viewer.bridge.backToLook()
+        self.assertFalse(win._fly_btn.isChecked())
 
     def test_the_trowel_says_which_year_it_plants_in(self):
         """The year on the slider is the year a plant goes in (V2.44), and the
@@ -285,7 +399,7 @@ class TestScene3DWindow(unittest.TestCase):
         from unittest import mock
         from src import scene3d_edit_flow as edit_flow
         win, _captured = self._window()
-        win.set_advanced_tools(True)
+        win.doors.door_buttons["walk"].click()
         pick = {"plant_id": 3, "common_name": "Wild Bergamot"}
         with mock.patch.object(win, "_current_plant_pick", lambda: pick):
             win._plant_btn.setChecked(True)
@@ -345,9 +459,10 @@ class TestScene3DWindow(unittest.TestCase):
         win, captured = self._window()
         win.refresh()
         del captured[:]
-        win.view_bar._walk_btn.click()
+        win.doors.door_buttons["walk"].click()
         win.view_bar.view_buttons["above"].click()
-        self.assertFalse(win._walk_btn.isChecked())
+        self.assertFalse(win._walking.isChecked())
+        self.assertEqual(win._door, "look")
         import re
         order = [re.search(r"&& window\.(perma\w+\(.*\));$", js).group(1)
                  for js in captured if "WalkMode" in js or "ShowView" in js]
@@ -415,8 +530,9 @@ class TestScene3DWindow(unittest.TestCase):
         """It opened on *Agapostemon femoratus*: first by genus, Latin only,
         on a design that might hold nothing it uses. The rule is tested in
         ``test_scene3d_creatures``; this is the window obeying it, and leaving
-        the person's own choice alone."""
+        the person's own choice alone (since V4.03 one made in *More…*)."""
         from unittest import mock
+        from src import scene3d_creature_list as creature_list
         from tests.test_scene3d_creatures import ROWS
         with mock.patch("src.scene3d_creatures.rows", lambda: list(ROWS)):
             win, _captured = self._window()
@@ -428,9 +544,8 @@ class TestScene3DWindow(unittest.TestCase):
         self.assertEqual(win._current_creature()["name"],
                          "Tricoloured Bumble Bee",
                          "the one this design feeds, once there is a design")
-        win._bee_combo.setCurrentIndex(4)
-        win._bee_combo.activated.emit(4)                 # the person chose
-        win._shown_origin = None                         # another design
+        creature_list.choose(win, 4)                     # the person chose
+        win._shown_origin = win._creature_key = None     # another design
         with mock.patch("src.scene3d_creatures.default_row", fed):
             win._push_scene()
         self.assertEqual(win._current_creature()["name"],
@@ -482,22 +597,53 @@ class TestScene3DWindow(unittest.TestCase):
         win.close()
         win.deleteLater()
 
-    def test_the_switch_reaches_a_window_that_is_open(self):
-        """``advanced_tools.ADVANCED_HOOKS`` names a holder the main window
-        always has: the 3D window does not exist until it is opened."""
-        from src.scene3d_window import open_3d_view, tools_hook
-        main = self._fake_main()
-        hook = tools_hook(main)
-        hook.set_advanced_tools(True)            # no window yet: nothing to do
-        win = open_3d_view(main)
-        win.viewer.run_js = lambda js: None
-        self.assertFalse(win.advanced_rows.isVisible())
-        hook.set_advanced_tools(True)
-        self.assertTrue(win.advanced_rows.isVisible())
-        hook.set_advanced_tools(False)
-        self.assertFalse(win.advanced_rows.isVisible())
-        win.close()
-        win.deleteLater()
+    def test_the_fly_list_is_the_designs_visitors_then_more(self):
+        """F282: 721 entries under 40 headings. The list is the design's
+        visitors by the Overview's rule (``scene3d_picker``), then *More…*,
+        which opens every creature and leaves the list on the one flown."""
+        from unittest import mock
+        from src import scene3d_creature_list as creature_list
+        from tests.test_scene3d_creatures import ROWS
+        with mock.patch("src.scene3d_creatures.rows", lambda: list(ROWS)):
+            win, _captured = self._window()
+        with mock.patch("src.scene3d_picker.visitors",
+                        lambda *_a, **_k: [5, 4]):
+            win.refresh()
+        combo = win._bee_combo
+        texts = [combo.itemText(i) for i in range(combo.count())]
+        self.assertEqual(texts, ["🐝 Tricoloured Bumble Bee",
+                                 "🐝 Half-black Bumble Bee", "",
+                                 creature_list.MORE_WORDS])
+        self.assertEqual(win.doors.door_buttons["fly"].text(), "🐝 Fly")
+        more = combo.count() - 1
+        combo.setCurrentIndex(more)                      # the person's pick
+        combo.activated.emit(more)
+        for _ in range(3):
+            self._app.processEvents()
+        self.assertEqual(win._current_creature()["name"],
+                         "Tricoloured Bumble Bee")
+        dlg = win._creature_dialog
+        self.assertIsNotNone(dlg)
+        dlg.search.setText("agapostemon tex")
+        self.assertEqual(dlg.visible_names(), ["A Sweat Bee"])
+        dlg.accept()
+        self.assertEqual(win._current_creature()["name"], "A Sweat Bee")
+        self.assertEqual(combo.itemText(0), "🐝 A Sweat Bee",
+                         "a creature from More… joins the list at its top")
+        self.assertTrue(win._creature_chosen)
+
+    def test_a_list_with_no_creature_in_it_opens_nothing(self):
+        """No catalogue (a test's data folder): the list is *More…* alone,
+        and resting on it opens no dialog by itself."""
+        from unittest import mock
+        with mock.patch("src.scene3d_creatures.rows", lambda: []):
+            win, _captured = self._window()
+        win.refresh()
+        for _ in range(3):
+            self._app.processEvents()
+        self.assertIsNone(getattr(win, "_creature_dialog", None))
+        self.assertIsNone(win._current_creature())
+
 
 
 if __name__ == "__main__":

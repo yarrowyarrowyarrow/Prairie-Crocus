@@ -49,8 +49,10 @@ def on_tour(win, on: bool) -> None:
         win.viewer.set_bee_tour(False)
         return
     from PyQt6.QtCore import QTimer                          # noqa: PLC0415
-    if not win._bee_btn.isChecked():
-        win._bee_btn.setChecked(True)   # enters fly mode and pushes targets
+    if not win._flying.isChecked():
+        # Flies, and pushes the targets; from *Show its plants* it drops back
+        # into the flight (V4.03).
+        win._flying.setChecked(True)
     tour = scene3d_tour.months(win._tour_months)
     win._month.setValue(scene3d_tour.first_month(tour, win._month.value()))
     win.viewer.set_bee_tour(True)

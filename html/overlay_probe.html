@@ -1,0 +1,175 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:960px;height:700px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">measuring…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// The picture's overlays, kept apart and readable (dev page + the harness
+// behind tests/test_scene3d_overlays.py, V4.03, F308's part).
+//
+// The summary, the graphics note, the creature-speed chips, the mode's hint,
+// the roster and the card are plain page: no WebGL is needed to place them,
+// so a viewer that could not start is measured too. Each is filled with the
+// longest words it is given, at two window sizes, and every rectangle, font
+// size and contrast is written into document.title as JSON for a headless
+// `--dump-dom` run.
+
+const SIZES = [[960, 700], [1366, 728]];
+const OVERLAYS = ['hud', 'gfx-note', 'wild-speed', 'bee-hint', 'wild-roster',
+                  'inspect-card'];
+
+const HUD = '<b>Fifth summer</b> &nbsp;·&nbsp; July &nbsp;·&nbsp; 92 plants'
+  + ' &nbsp;·&nbsp; 3 trees already here &nbsp;·&nbsp; 12 lost to shade'
+  + ' &nbsp;·&nbsp; 4 short-lived, gone';
+const NOTE = 'The way of drawing you chose last time did not start, so it is '
+  + 'drawn as before. Drawn without the graphics card, so it moves slowly. To '
+  + 'keep it moving, it is drawn with a lower resolution, plainer shadows and '
+  + 'less detail.<br><button type="button">Use the graphics card as before</button>';
+const HINTS = {
+  walk: '🚶 <b>Walk the garden</b> — WASD / arrows to walk · right-drag to look '
+    + 'around · scroll to zoom · <b>left-click a plant</b> to see who uses it · '
+    + '<b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look · 🥅 <b>net out</b> — walk within 5 m of an insect '
+    + 'until a ring appears round it, then left-click anywhere to swing',
+  fly: '✨ The glowing orbs are its flowers in bloom now: fly into one to drink. '
+    + '🐝 <b>Nectar 0/14</b> · nearest 6 m ↗ · WASD fly · Q/E up-down · '
+    + 'right-drag to look · left-click a plant to learn · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look'
+    + ' · <b>F</b> = fly me there · 🌿 green = caterpillar host',
+};
+const ROSTER = '<h4>Who lives here</h4><div class="grp">Bees</div>'
+  + '<div class="row">Tricoloured Bumble Bee</div><div class="row">Hunt\'s Bumble Bee</div>'
+  + '<div class="grp">Butterflies</div><div class="row">Monarch</div>';
+const CARD = '<button id="inspect-close" type="button">×</button>'
+  + '<div class="ihead"><div class="iname">Wild Bergamot</div>'
+  + '<div class="isci">Monarda fistulosa</div></div>'
+  + '<div class="does"><p>Recorded as food for 23 kinds of animal near Edmonton.</p></div>';
+
+// The cases: which overlays are up, and whether a card is open.
+const CASES = {
+  walk: { hint: 'walk', speed: true, note: true },
+  fly: { hint: 'fly', speed: false, note: true },
+  card: { hint: 'walk', speed: true, note: true, card: true },
+  roster: { hint: 'walk', speed: true, note: false, roster: true },
+};
+
+function rgba(text) {
+  const m = String(text).match(/rgba?\(([^)]+)\)/);
+  if (!m) return [0, 0, 0, 0];
+  const p = m[1].split(',').map(Number);
+  return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+}
+function over(top, under) {           // top [r,g,b,a] composited on an opaque under
+  const a = top[3];
+  return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a));
+}
+function lum(rgb) {
+  const c = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function ratio(a, b) {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+// The lowest contrast and the smallest text in one overlay: every element with
+// words of its own, against its backgrounds laid on white (the worst sky).
+function readable(w, el) {
+  let low = 99, small = 99, worst = '';
+  const all = [el, ...el.querySelectorAll('*')];
+  for (const node of all) {
+    const own = [...node.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!own || !node.getClientRects().length) continue;
+    const cs = w.getComputedStyle(node);
+    const chain = [];
+    for (let p = node; p && p !== w.document.documentElement; p = p.parentElement) chain.push(p);
+    let bg = [255, 255, 255];
+    for (const p of chain.reverse()) bg = over(rgba(w.getComputedStyle(p).backgroundColor), bg);
+    const fg = over(rgba(cs.color), bg);
+    const r = ratio(fg, bg);
+    if (r < low) { low = r; worst = node.tagName + ' ' + node.textContent.trim().slice(0, 30); }
+    small = Math.min(small, parseFloat(cs.fontSize));
+  }
+  return { contrast: +low.toFixed(2), worst, font_px: small };
+}
+
+function show(w, name) {
+  const d = w.document, c = CASES[name];
+  const $ = (id) => d.getElementById(id);
+  $('offline').style.display = 'none';
+  $('hud').innerHTML = HUD;
+  if (typeof w._tlStyle === 'function') w._tlStyle();
+  const chip = d.createElement('button');
+  chip.id = 'timeline-chip'; chip.type = 'button';
+  chip.textContent = 'Show where, and which plants';
+  $('hud').appendChild(chip);
+  $('gfx-note').innerHTML = NOTE;
+  $('gfx-note').style.display = c.note ? 'block' : 'none';
+  const speed = $('wild-speed');
+  if (!speed.childElementCount && typeof w._buildWildSpeedChip === 'function') {
+    w._buildWildSpeedChip(speed);
+  }
+  if (!speed.childElementCount) speed.innerHTML = '<span class="lbl">Creatures</span>'
+    + '<button>⏸</button><button>¼×</button><button>½×</button><button class="sel">1×</button>';
+  speed.classList.toggle('on', !!c.speed);
+  $('bee-hint').innerHTML = HINTS[c.hint];
+  $('bee-hint').style.display = 'block';
+  $('wild-roster').innerHTML = ROSTER;
+  $('wild-roster').style.display = c.roster ? 'block' : 'none';
+  $('inspect-card').innerHTML = CARD;
+  $('inspect-card').style.display = c.card ? 'block' : 'none';
+  d.body.classList.toggle('card-open', !!c.card);
+}
+
+function measure(w, size) {
+  const out = {};
+  for (const name of Object.keys(CASES)) {
+    show(w, name);
+    const boxes = {};
+    for (const id of OVERLAYS) {
+      const el = w.document.getElementById(id);
+      if (!el || w.getComputedStyle(el).display === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      boxes[id] = Object.assign({ left: r.left, top: r.top, right: r.right,
+                                  bottom: r.bottom }, readable(w, el));
+    }
+    out[name] = boxes;
+  }
+  return { size, viewport: [w.innerWidth, w.innerHeight], cases: out };
+}
+
+let tries = 0;
+function step() {
+  const w = document.getElementById('v').contentWindow;
+  const ready = w && w.document.readyState === 'complete'
+    && (w.permaBootError || typeof w.permaSetDoor === 'function');
+  if (!ready) {
+    if (++tries > 300) {
+      document.title = 'MEASURED ' + JSON.stringify({ error: 'the viewer never loaded' });
+      return;
+    }
+    setTimeout(step, 100);
+    return;
+  }
+  const frame = document.getElementById('v'), result = { booted: !w.permaBootError, sizes: [] };
+  let i = 0;
+  (function next() {
+    if (i >= SIZES.length) {
+      document.title = 'MEASURED ' + JSON.stringify(result);
+      document.getElementById('out').textContent = JSON.stringify(result, null, 2);
+      return;
+    }
+    const [wd, ht] = SIZES[i++];
+    frame.style.width = wd + 'px'; frame.style.height = ht + 'px';
+    setTimeout(() => {
+      try { result.sizes.push(measure(w, [wd, ht])); } catch (e) {
+        result.error = String(e && e.stack || e);
+      }
+      next();
+    }, 300);
+  })();
+}
+step();
+</script></body></html>

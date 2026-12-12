@@ -134,7 +134,7 @@ class _Window:
         self._tour_months = months
         self._month = _Spy(month)
         self._tour_btn = _Spy(touring)
-        self._bee_btn = _Spy(True)
+        self._flying = _Spy(True)          # the flight (V4.03)
         self._tour_timer = _Spy()
         self.viewer = _Spy()
         self._scene = {"plants": []}

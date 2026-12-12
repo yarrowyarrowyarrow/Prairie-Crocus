@@ -267,6 +267,15 @@ def say(text: str) -> str:
     return f"window.permaSay && window.permaSay({json.dumps(str(text or ''))});"
 
 
+def set_door(name: str) -> str:
+    """JS to tell the viewer which of the 3D window's doors is open (V4.03,
+    F327): ``look``, ``walk`` or ``fly``. Esc in the picture goes back to
+    Look from the other two. Guarded with ``&&`` so it's a no-op until the
+    viewer registers ``window.permaSetDoor``."""
+    door = name if name in ("look", "walk", "fly") else "look"
+    return f"window.permaSetDoor && window.permaSetDoor({json.dumps(door)});"
+
+
 def set_quality(level: int) -> str:
     """JS to set the viewer's geometry detail (0 Stylised · 1 Balanced · 2 Lifelike). The
     viewer drops its archetype caches and re-renders the current scene at the new

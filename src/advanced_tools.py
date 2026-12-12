@@ -93,11 +93,8 @@ ADVANCED_HOOKS: tuple = (
     "species_flyout.community",       # the community page's pattern card
     "yard_palette",                   # Placement › Yard's Custom (V3.72)
     "site_panel",                     # Site Info opens on its details (WD-2)
-    # The 3D preview's fine sliders, Detail, Flyover, Identify, pollinator
-    # tools, Plant and Remove, and outputs (V3.44, F261). The window opens
-    # from the simple app (the plan strip, the Overview's street item) with
-    # its two short rows; this holder tells an open one the switch's state.
-    "scene3d_tools",
+    # The 3D preview left the switch in V4.03 (F327, the owner's YD12):
+    # its doors are the same window with Advanced tools on or off.
 )
 
 

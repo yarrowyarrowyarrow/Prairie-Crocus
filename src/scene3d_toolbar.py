@@ -81,9 +81,10 @@ VIEW = "view"        # reset view · walk · identify
 ALL = (TIME, DETAIL, VIEW)
 #: V3.44: the same moment as named stops, and named places to look from.
 #: Not in ``ALL``: a window asks for them by name.
-from src.scene3d_named_groups import WHEN, VIEWS  # noqa: E402
+from src.scene3d_named_groups import WHEN, VIEWS, VIEWPOINTS  # noqa: E402
 #: WHEN: When · Season · Time of day, as lists. VIEWS: From the street · From
-#: the house · From above · Walk · Reset view.
+#: the house · From above · Walk · Reset view. VIEWPOINTS (V4.03): VIEWS
+#: without its Walk, the 3D window's Look door.
 SIMPLE = (WHEN, VIEWS)
 
 
@@ -126,6 +127,8 @@ class Scene3DToolBar(NamedGroups, QWidget):
             self._build_detail(row)
         if VIEWS in self._groups:
             self._build_views(row)
+        if VIEWPOINTS in self._groups:
+            self._build_viewpoints(row)
         if VIEW in self._groups:
             self._build_view(row)
         row.addStretch()

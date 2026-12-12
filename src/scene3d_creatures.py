@@ -70,25 +70,23 @@ def _english(creature: dict) -> bool:
 
 
 def default_row(listed: list, plant_ids: Iterable[int], *,
-                fed=None) -> Optional[int]:
+                fed=None, records=None) -> Optional[int]:
     """The index in ``listed`` (:func:`rows`) the tools should start on, or
     ``None`` for an empty list.
+
+    Since V4.03 it is the first of the Fly door's short list
+    (``scene3d_picker.visitors``), so the creature it opens on and the list
+    it offers are one rule: the Overview's, for a yard with ``records``.
 
     ``fed`` is injectable for tests: ``plant_ids -> [{fauna_id, food}, ...]``
     with the animal on the most plants first
     (``what_it_feeds.animals_fed``)."""
+    from src.scene3d_picker import visitors
+    found = visitors(listed, plant_ids, records=records, fed=fed, limit=1)
+    if found:
+        return found[0]
     by_fid = {c["fid"]: i for i, (_label, c) in enumerate(listed)
               if c is not None and _english(c)}
-    ids = [int(p) for p in plant_ids or [] if p is not None]
-    if ids and by_fid:
-        try:
-            if fed is None:
-                from src.what_it_feeds import animals_fed as fed
-            for animal in fed(ids):
-                if animal.get("food") and animal.get("fauna_id") in by_fid:
-                    return by_fid[animal["fauna_id"]]
-        except Exception:      # noqa: BLE001 — fall back to the first named
-            pass
     if by_fid:
         return min(by_fid.values())
     return next((i for i, (_l, c) in enumerate(listed) if c is not None),

@@ -67,6 +67,10 @@ SIMPLE_MODULES = (
     "food_page.py", "through_the_year.py",
     # V3.81 (F276, F278): a tree already here, said on the Yard tab.
     "existing_trees.py", "tree_details.py",
+    # V4.03 (F327, F282): the 3D preview's three doors, the Walk door's
+    # trowel and net (Advanced tools' until now), and the Fly door's list.
+    "scene3d_doors.py", "scene3d_doors_flow.py", "scene3d_edit_flow.py",
+    "scene3d_creature_list.py", "scene3d_picker.py", "scene3d_tour_flow.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.

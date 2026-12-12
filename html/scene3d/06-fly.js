@@ -586,7 +586,8 @@ function updateBeeHud(t) {
   if (beeMsg && (t ?? performance.now()) < beeMsgUntil) { h.innerHTML = beeMsg; return; }
   const icon = _CREATURE_ICON[beeKind] || '🐝';
   const who = _esc(beeLabel) || 'this pollinator';
-  const controls = 'WASD fly · Q/E up-down · right-drag to look · left-click a plant to learn';
+  const controls = 'WASD fly · Q/E up-down · right-drag to look · left-click a plant to learn'
+    + ' · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look';
   const hostHint = beeHosts.length ? ' · 🌿 green = caterpillar host' : '';
   const total = beeBeacons.length;
   const got = beeBeacons.filter(b => b.visited).length;
@@ -599,7 +600,7 @@ function updateBeeHud(t) {
     // "adult doesn't feed" (non-feeding moths) from "no nectar plants at all".
     if (beeTargetIds.size > 0) {
       h.innerHTML = icon + ' <b>' + who + '</b> — nothing it drinks from is in bloom in '
-        + _MONTHS3[sceneMonth] + '. Try <b>🌸 Tour the year</b> or the season slider.'
+        + _MONTHS3[sceneMonth] + '. Try <b>🌸 Tour its year</b> or the Season list.'
         + hostHint;
     } else if (beeHostIds.size > 0) {
       h.innerHTML = icon + ' <b>' + who + '</b> doesn\'t feed as an adult — the 🌿 green '

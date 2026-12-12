@@ -204,6 +204,10 @@ added; trust the source over this list).
 | `src/scene_contract.py` | the versioned Scene JSON contract (V1.62) |
 | `src/scene3d.py` | shared placement/timeline state for the 2D map and a future |
 | `src/scene3d_window.py` | the "3D Preview" window (V1.62) |
+| `src/scene3d_doors.py` | the 3D window's strip: the three doors (Look, Walk, Fly), the moment, ⚙ and each door's row; presentation only (V4.03, F327) |
+| `src/scene3d_doors_flow.py` | what the doors mean: each control in its door's row, `enter` the one way into a door, Esc back to Look (V4.03, F327) |
+| `src/scene3d_creature_list.py` | the Fly door's list: the design's visitors, then *More…*, the dialog typing searches, the chosen one's photograph and credit (V4.03, F282) |
+| `src/scene3d_picker.py` | which creatures the Fly door offers and in what order, and the whole list's search; Qt-free (V4.03, F282) |
 | `src/scene3d_marks.py` | what the 3D window's Year, Time of year and Time of day sliders say under them and over the handle; the day's band by the scene's night rule (V3.99, F315; Qt-free) |
 | `src/scene3d_slider_marks.py` | paints those marks under each slider and the readout while dragging (V3.99, F315) |
 | `src/map3d_widget.py` | Map3DWidget, the embedded 3D viewport |

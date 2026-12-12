@@ -424,7 +424,12 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > its undersides. **Until V3.44 a homeowner could not reach that view at all**: the 3D preview
 > was behind the Advanced tools. It opens now from the Overview's street item and from the line
 > above the map after a plan, on the fifth summer, from where a neighbour stands
-> ([`scene3d_stops.py`](../src/scene3d_stops.py), F261). **Until V3.45 that picture was plants
+> ([`scene3d_stops.py`](../src/scene3d_stops.py), F261). **Until V4.03 flying as a bee, the
+> part people get excited about, was still behind them**: the window is three doors now, Look,
+> Walk and Fly, the same for everyone, and the Fly door's list starts with the bees and
+> butterflies recorded near the yard that its plants are recorded as food for
+> ([`scene3d_doors_flow.py`](../src/scene3d_doors_flow.py), F327).
+> **Until V3.45 that picture was plants
 > on one meadow running to the horizon**: the bed, the lawn, the path and the house's roof are
 > drawn now, and what nobody recorded (the ground outside the outline, a street whose side is only
 > assumed) is left pale or left out ([`scene_site.py`](../src/scene_site.py), F262). **Until

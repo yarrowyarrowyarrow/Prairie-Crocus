@@ -150,7 +150,7 @@ class TheWindowsSlidersCarryThem(unittest.TestCase):
                       "properties": {"site_config": {}}, "features": []}
         win = Scene3DWindow(m)
         win.viewer.run_js = lambda js: None
-        win.set_advanced_tools(True)
+        win.doors.fine_btn.setChecked(True)      # the ⚙ row (V4.03)
         win.resize(1148, 700)
         win.show()
         for _ in range(5):

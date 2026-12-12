@@ -189,16 +189,30 @@ The 3D preview opens from the simple app (the plan strip's *See it in 3D*, the
 Overview's street item) without turning Advanced tools on. What that asks of
 anything you add to it:
 
-- **Two short rows by default, the rest behind the switch.** *When*, *Season*,
-  *Time of day* as lists of named stops and *View* (From the street, From the
-  house, From above, Walk, Reset view). Their words and values are one Qt-free
-  table, `src/scene3d_stops.py`; the widgets are `Scene3DToolBar`'s `WHEN` and
-  `VIEWS` groups (`src/scene3d_named_groups.py`). Everything else sits in
-  `Scene3DWindow.advanced_rows`, shown by `set_advanced_tools(on)`, which the
-  registry reaches through `main.scene3d_tools` (the window does not exist
-  until it is opened). **A new control goes in `advanced_rows` unless a
-  homeowner needs it**, and a tool the switch hides must be stopped by
-  `set_advanced_tools(False)`.
+- **Three doors, the same window for everyone (V4.03, F327;
+  `docs/plans/V4.03-the-three-doors-built.md`).** Row 1 holds the doors (👁
+  Look, 🚶 Walk, 🐝 Fly), *When*, *Season* and *Time of day* as lists of named
+  stops, and ⚙ (the exact sliders and Detail); row 2 the open door's own tools:
+  Look the viewpoints (`Scene3DToolBar`'s `VIEWPOINTS` group), Reset, the
+  Flyover and *Save a picture*; Walk *Look closer*, Plant, Remove, Net and
+  *Who's here* (`src/scene3d_edit_flow.py`); Fly the creature
+  (`src/scene3d_creature_list.py`, the order Qt-free in
+  `src/scene3d_picker.py`), *Tour its year* and *Show its plants*. The strip is
+  `src/scene3d_doors.py` (presentation only), the glue
+  `src/scene3d_doors_flow.py`: **`enter(win, door)` is the one way into a
+  door**, and it stops whatever only the door being left can stop. The modes
+  are checkable actions (`win._walking`, `win._flying`), the doors their own
+  buttons. **A new control goes in its door's row** (`build`), at most 14 in
+  sight in any door (`test_scene3d_window`); the Advanced tools switch no
+  longer reaches the window (YD12). The words and values of the stops are one
+  Qt-free table, `src/scene3d_stops.py`. Esc that nothing else used goes back
+  to Look (`Scene3DBridge.backToLook`); the viewer knows the door through
+  `window.permaSetDoor`.
+- **The picture's overlays share the app's dark surface and never touch**
+  (V4.03): the summary, the graphics note, the creature chips and the mode's
+  hint; the note over the chips in `#corner`, the hint in `#bottom-row`.
+  `html/overlay_probe.html` and `tests/test_scene3d_overlays.py` read every
+  rectangle at 960 × 700 and 1366 × 728: a new overlay goes in that probe.
 - **The sliders are the record of the moment.** `self._year` / `_month` /
   `_hour` are read in a dozen places, so they stay plain `QSlider`s; their
   marks (V3.99, F315) are a strip beside each (`scene3d_slider_marks.TimeMarks`,
