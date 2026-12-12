@@ -1,7 +1,13 @@
 """
 tests/test_fetch_bird_months.py — the months each bird is recorded near a
 region pack and across its province (V4.06), with GBIF replaced: the check on
-the drafted bird seasons that the owner runs on a computer that can reach it.
+the bird seasons that the owner runs on a computer that can reach it.
+
+V4.07 read the owner's first run (``data/fetched/bird_months.json``): a month
+is read by the bird's share and its count at once, the province is asked by
+its own outline, a bird GBIF may file under a second name is asked under
+both, and every season the records can read ships as what they say
+(:class:`TheShippedSeasons`).
 """
 
 import io
@@ -22,10 +28,19 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import fetch_bird_months as fbm  # noqa: E402
 
 EDMONTON = ("circle", ((53.5461, -113.4938), 50.0))
-ALBERTA = ("box", (49.0, 60.0, -120.0, -110.0))
-SUMMER = [0, 0, 0, 2, 40, 60, 70, 50, 20, 1, 0, 0]
+ALBERTA = ("gadm", "CAN.1_1")
+SUMMER = [0, 0, 0, 20, 400, 600, 700, 500, 200, 10, 0, 0]
 ALL_YEAR = [100] * 12
 BASE = [1000] * 12
+
+#: The owner's first run, near Edmonton: all birds, and four birds whose
+#: months the reading was set on (V4.07).
+NEAR_ALL = [72081, 68032, 87381, 224604, 440263, 243371,
+            157808, 182070, 154944, 114531, 67392, 64058]
+ROBIN = [605, 354, 707, 7528, 14983, 8944, 5627, 4483, 5439, 3071, 463, 488]
+HUMMINGBIRD = [0, 0, 0, 0, 328, 528, 556, 1276, 53, 1, 0, 0]
+GROUSE = [223, 172, 146, 666, 934, 349, 73, 95, 287, 452, 277, 228]
+BOHEMIAN = [2583, 2888, 3600, 3337, 307, 42, 22, 39, 49, 242, 637, 1556]
 
 
 class _Failed(Exception):
@@ -39,16 +54,35 @@ class _Throttle:
         pass
 
 
-def _fake(answers):
+def _species(key, accepted=None):
+    """A GBIF match answer: an exact species, a synonym when ``accepted``."""
+    out = {"matchType": "EXACT", "usageKey": key, "rank": "SPECIES",
+           "status": "SYNONYM" if accepted else "ACCEPTED"}
+    if accepted:
+        out["acceptedUsageKey"] = accepted
+    return out
+
+
+def _fake(answers, matches=None):
     """A stand-in for the seeder's GBIF machinery: ``answers`` maps a
-    scientific name (or ``"Aves"`` for the baseline) to twelve counts, or to
-    an exception to raise."""
+    scientific name (``"Aves"`` for the baseline, ``"key:N"`` for a taxon
+    key) to twelve counts, or to an exception to raise; ``matches`` maps a
+    name to GBIF's species-match answer."""
     asked = []
+    matches = matches or {}
 
     def get_json(url, timeout, throttle):
-        q = parse_qs(urlparse(url).query)
+        u = urlparse(url)
+        q = parse_qs(u.query)
         asked.append(q)
-        key = q["scientificName"][0] if "scientificName" in q else "Aves"
+        if u.path.endswith("/species/match"):
+            return matches.get(q["name"][0], {"matchType": "NONE"})
+        if "scientificName" in q:
+            key = q["scientificName"][0]
+        elif q.get("taxonKey") == [str(fbm.AVES)]:
+            key = "Aves"
+        else:
+            key = "key:" + q["taxonKey"][0]
         got = answers[key]
         if isinstance(got, Exception):
             raise got
@@ -72,17 +106,21 @@ class TheQuery(unittest.TestCase):
         self.assertNotIn("FOSSIL_SPECIMEN", q["basisOfRecord"])
         self.assertNotIn("LIVING_SPECIMEN", q["basisOfRecord"])
 
-    def test_every_bird_is_the_baseline_and_a_province_is_a_box(self):
+    def test_a_province_is_its_own_outline_not_a_box(self):
+        """V4.06 asked a box, 49-60 N by 110-120 W, which takes in the BC
+        interior west of the divide. GBIF files every record under the GADM
+        areas it falls in; Alberta is CAN.1_1."""
         q = parse_qs(urlparse(fbm.query(ALBERTA, taxon_key=fbm.AVES)).query)
         self.assertEqual(q["taxonKey"], ["212"])
-        self.assertNotIn("scientificName", q)
-        self.assertEqual(q["decimalLatitude"], ["49.0,60.0"])
+        self.assertEqual(q["gadmGid"], ["CAN.1_1"])
+        self.assertNotIn("decimalLatitude", q)
         self.assertNotIn("geoDistance", q)
+        self.assertNotIn("scientificName", q)
 
     def test_the_places_are_each_pack_and_its_province(self):
         got = dict(fbm.places())
         self.assertEqual(got["edmonton"][0], "circle")
-        self.assertEqual(got["AB"][0], "box")
+        self.assertEqual(got["AB"], ("gadm", "CAN.1_1"))
 
     def test_the_months_are_read_off_the_facet(self):
         mod, _ = _fake({"x": SUMMER})
@@ -95,20 +133,57 @@ class TheQuery(unittest.TestCase):
         with self.assertRaises(_Failed):
             fbm.months(mod, "u", _Throttle())
 
+    def test_two_names_for_one_species_are_one_key(self):
+        mod, _ = _fake({}, {"Setophaga petechia": _species(1),
+                            "Setophaga aestiva": _species(9, accepted=1),
+                            "Vireo gilvus": _species(3),
+                            "Vireo swainsoni": _species(4)})
+        t = _Throttle()
+        self.assertEqual(fbm.species_keys(
+            mod, ["Setophaga petechia", "Setophaga aestiva"], t), [1])
+        self.assertEqual(fbm.species_keys(
+            mod, ["Vireo gilvus", "Vireo swainsoni"], t), [3, 4])
+        # A name GBIF matches only to its genus is not a species.
+        genus, _ = _fake({}, {"Vireo swainsoni": {
+            "matchType": "HIGHERRANK", "usageKey": 7, "rank": "GENUS"}})
+        self.assertEqual(fbm.match(genus, "Vireo swainsoni", t),
+                         (None, "matched only as a genus"))
+
 
 class ReadingTheCounts(unittest.TestCase):
 
     def test_a_summer_bird_is_about_in_summer(self):
         self.assertEqual(fbm.about(SUMMER, BASE), [5, 6, 7, 8, 9])
 
-    def test_its_share_follows_the_bird_not_the_birders(self):
-        # Twice the birders in May: the bird's count doubles, its share does not.
-        busy_may = list(BASE)
-        busy_may[4] *= 2
-        doubled = list(ALL_YEAR)
-        doubled[4] *= 2
-        self.assertEqual(fbm.about(doubled, busy_may), list(range(1, 13)))
-        self.assertEqual(len(set(fbm.bar(doubled, busy_may))), 1)
+    def test_the_reading_leans_neither_to_may_nor_to_winter(self):
+        """A share runs high in winter, when few birds share the records,
+        and a count in May, when the birders are out. Read by the share
+        alone (V4.06), Edmonton's robins were about in its January."""
+        self.assertEqual(fbm.about(ROBIN, NEAR_ALL), list(range(3, 11)))
+        self.assertNotIn(1, fbm.about(ROBIN, NEAR_ALL))
+        # 328 records in its late May, 53 in a September it leaves early in.
+        self.assertEqual(fbm.about(HUMMINGBIRD, NEAR_ALL), [5, 6, 7, 8])
+        # A winter bird: in by November, gone in May.
+        self.assertEqual(fbm.about(BOHEMIAN, NEAR_ALL), [1, 2, 3, 4, 11, 12])
+
+    def test_a_resident_gone_quiet_is_still_about(self):
+        """A grouse's July reads below the line (it stops drumming), but a
+        bird recorded every month, its quietest month 8% of its busiest,
+        is about all year."""
+        r = fbm.readings(GROUSE, NEAR_ALL)
+        self.assertLess(r[6], fbm.ABOUT)
+        self.assertTrue(fbm.resident(GROUSE))
+        self.assertEqual(fbm.about(GROUSE, NEAR_ALL), list(range(1, 13)))
+        # Robins winter in Edmonton too, a few: 354 in February is 2% of
+        # May's, a summer bird's stragglers, not a resident.
+        self.assertFalse(fbm.resident(ROBIN))
+
+    def test_the_bar_says_which_months(self):
+        b = fbm.bar(HUMMINGBIRD, NEAR_ALL)
+        self.assertEqual(len(b), 12)
+        self.assertEqual(b[:4], "....")
+        self.assertTrue(all(c >= "1" for c in b[4:8]), b)
+        self.assertEqual(b[8], "0", "September is read, and is not about")
 
     def test_a_winter_run_wraps_the_year_end(self):
         self.assertEqual(fbm.span([1, 2, 3, 10, 11, 12]), "Oct-Mar")
@@ -122,7 +197,7 @@ class ReadingTheCounts(unittest.TestCase):
                          "birds": {"Spinus tristis": SUMMER,
                                    "Turdus migratorius": ALL_YEAR,
                                    "Lagopus leucura": [0] * 12}},
-            "AB": {"where": ["box", [49, 60, -120, -110]], "all": BASE,
+            "AB": {"where": ["gadm", "CAN.1_1"], "all": BASE,
                    "birds": {"Lagopus leucura": ALL_YEAR}}}}
         drafts = [
             {"scientific_name": "Spinus tristis", "common_name": "Goldfinch",
@@ -141,6 +216,38 @@ class ReadingTheCounts(unittest.TestCase):
         self.assertEqual(rows["Ptarmigan"][-1], "agrees")
         self.assertEqual(rows["Magpie"][-1], "not asked yet")
 
+    def test_what_the_records_cannot_read_says_why(self):
+        blob = {"places": {
+            "edmonton": {"where": ["circle", [[53.5, -113.5], 50.0]],
+                         "province": "AB", "all": BASE,
+                         "birds": {"Setophaga petechia": SUMMER,
+                                   "Lagopus leucura": [0] * 12}},
+            "AB": {"where": ["box", [49.0, 60.0, -120.0, -110.0]],
+                   "all": BASE, "birds": {"Lagopus leucura": ALL_YEAR}}}}
+        drafts = [
+            {"scientific_name": "Setophaga petechia",
+             "common_name": "Yellow Warbler", "months": [5, 6, 7, 8, 9]},
+            {"scientific_name": "Lagopus leucura", "common_name": "Ptarmigan",
+             "months": list(range(1, 13))}]
+
+        def verdicts():
+            return {r[0]: r[-1] for r in fbm.compare(blob, drafts)}
+
+        got = verdicts()
+        self.assertEqual(got["Yellow Warbler"], "asked under one name: run again")
+        self.assertEqual(got["Ptarmigan"],
+                         "the province was asked as a box: run again")
+        blob["places"]["AB"] = {"where": ["gadm", "CAN.1_1"], "all": BASE,
+                                "birds": {"Lagopus leucura": [5] * 12}}
+        blob["places"]["edmonton"]["asked_as"] = {"Setophaga petechia": {
+            "names": fbm.asked_as("Setophaga petechia"), "keys": [1, 2]}}
+        got = verdicts()
+        self.assertEqual(got["Ptarmigan"], "too few records")
+        self.assertEqual(got["Yellow Warbler"], "agrees")
+        self.assertTrue(all(v in fbm.UNREAD for v in (
+            "too few records", "asked under one name: run again",
+            "the province was asked as a box: run again", "not asked yet")))
+
 
 class TheRun(unittest.TestCase):
 
@@ -151,22 +258,25 @@ class TheRun(unittest.TestCase):
         self.birds = [("Spinus tristis", "American Goldfinch"),
                       ("Pica hudsonia", "Black-billed Magpie")]
 
-    def _run(self, answers, argv=()):
-        mod, asked = _fake(answers)
+    def _run(self, answers, argv=(), matches=None,
+             where=(("edmonton", EDMONTON),)):
+        mod, asked = _fake(answers, matches)
         with mock.patch.object(fbm.near, "gbif", return_value=mod), \
                 mock.patch.object(fbm, "OUT", self.out), \
                 mock.patch.object(fbm, "birds", return_value=self.birds), \
-                mock.patch.object(fbm, "places",
-                                  return_value=[("edmonton", EDMONTON)]), \
+                mock.patch.object(fbm, "places", return_value=list(where)), \
                 redirect_stdout(io.StringIO()) as out:
             fbm.main(list(argv))
         return asked, out.getvalue()
 
+    def _saved(self, key):
+        with open(self.out, encoding="utf-8") as fh:
+            return json.load(fh)["places"][key]
+
     def test_counts_are_kept_and_a_failure_is_not_twelve_zeros(self):
         self._run({"Aves": BASE, "Spinus tristis": SUMMER,
                    "Pica hudsonia": _Failed("HTTP 503")})
-        with open(self.out, encoding="utf-8") as fh:
-            place = json.load(fh)["places"]["edmonton"]
+        place = self._saved("edmonton")
         self.assertEqual(place["all"], BASE)
         self.assertEqual(place["birds"], {"Spinus tristis": SUMMER})
         self.assertEqual(place["province"], "AB")
@@ -174,18 +284,81 @@ class TheRun(unittest.TestCase):
         self.assertEqual([q.get("scientificName") for q in asked],
                          [["Pica hudsonia"]], "only what was not answered")
 
+    def test_a_province_asked_as_a_box_is_asked_again_by_its_outline(self):
+        with open(self.out, "w", encoding="utf-8") as fh:
+            json.dump({"version": 1, "places": {"AB": {
+                "where": ["box", [49.0, 60.0, -120.0, -110.0]], "all": BASE,
+                "birds": {"Spinus tristis": SUMMER,
+                          "Pica hudsonia": ALL_YEAR}}}}, fh)
+        asked, said = self._run({"Aves": BASE, "Spinus tristis": SUMMER,
+                                 "Pica hudsonia": ALL_YEAR},
+                                where=(("AB", ALBERTA),))
+        self.assertEqual(len(asked), 3, "all birds and both birds again")
+        self.assertTrue(all(q.get("gadmGid") == ["CAN.1_1"] for q in asked))
+        self.assertEqual(self._saved("AB")["where"], ["gadm", "CAN.1_1"])
+        self.assertIn("asking again", said)
+        # Asked by its outline, it is not asked again.
+        asked, _ = self._run({}, where=(("AB", ALBERTA),))
+        self.assertEqual(asked, [])
+
+    def test_a_second_name_is_matched_and_each_species_counted_once(self):
+        self.birds = [("Setophaga petechia", "Yellow Warbler")]
+        split = {"Setophaga petechia": _species(1),
+                 "Setophaga aestiva": _species(2)}
+        self._run({"Aves": BASE, "key:1": [1] * 12, "key:2": SUMMER},
+                  matches=split)
+        place = self._saved("edmonton")
+        self.assertEqual(place["birds"]["Setophaga petechia"],
+                         [n + 1 for n in SUMMER])
+        self.assertEqual(place["asked_as"]["Setophaga petechia"],
+                         {"names": ["Setophaga petechia", "Setophaga aestiva"],
+                          "keys": [1, 2]})
+        # GBIF counting the two names as one species: asked once.
+        os.remove(self.out)
+        same = {"Setophaga petechia": _species(1),
+                "Setophaga aestiva": _species(9, accepted=1)}
+        asked, _ = self._run({"Aves": BASE, "key:1": SUMMER}, matches=same)
+        keys = [q["taxonKey"] for q in asked
+                if q.get("taxonKey") and q["taxonKey"] != ["212"]]
+        self.assertEqual(keys, [["1"]])
+        self.assertEqual(self._saved("edmonton")["birds"]["Setophaga petechia"],
+                         SUMMER)
+
+    def test_a_bird_asked_under_one_name_is_asked_again(self):
+        """The first run asked the Yellow Warbler under one name; the next
+        asks it under both, and nothing else near the pack."""
+        self.birds = [("Setophaga petechia", "Yellow Warbler"),
+                      ("Pica hudsonia", "Black-billed Magpie")]
+        with open(self.out, "w", encoding="utf-8") as fh:
+            json.dump({"version": 1, "places": {"edmonton": {
+                "where": fbm.stored(EDMONTON), "province": "AB", "all": BASE,
+                "birds": {"Setophaga petechia": [5] * 12,
+                          "Pica hudsonia": ALL_YEAR}}}}, fh)
+        asked, _ = self._run({"key:1": SUMMER, "key:2": SUMMER},
+                             matches={"Setophaga petechia": _species(1),
+                                      "Setophaga aestiva": _species(2)})
+        self.assertNotIn(["Pica hudsonia"],
+                         [q.get("scientificName") for q in asked])
+        self.assertEqual(self._saved("edmonton")["birds"]["Setophaga petechia"],
+                         [2 * n for n in SUMMER])
+
     def test_the_probe_writes_nothing(self):
         answers = {name: SUMMER for name, _e in fbm.PROBE}
         answers["Aves"] = BASE
-        mod, _ = _fake(answers)
+        mod, _ = _fake(answers, {"Setophaga aestiva": _species(2)})
         with mock.patch.object(fbm.near, "gbif", return_value=mod), \
                 mock.patch.object(fbm, "OUT", self.out), \
                 mock.patch.object(fbm, "places",
-                                  return_value=[("edmonton", EDMONTON)]), \
+                                  return_value=[("edmonton", EDMONTON),
+                                                ("AB", ALBERTA)]), \
                 redirect_stdout(io.StringIO()) as out:
             self.assertEqual(fbm.main(["--probe"]), 0)
         self.assertFalse(os.path.exists(self.out))
-        self.assertIn("all birds", out.getvalue())
+        said = out.getvalue()
+        self.assertIn("all birds", said)
+        self.assertIn("AB by its outline (CAN.1_1): 12000 bird records", said)
+        self.assertIn("GBIF species 2 (accepted)", said)
+        self.assertIn("not matched", said)
 
     def test_compare_needs_no_network(self):
         with mock.patch.object(fbm.near, "gbif",
@@ -195,10 +368,39 @@ class TheRun(unittest.TestCase):
             self.assertEqual(fbm.main(["--compare"]), 1)
         self.assertIn("Nothing to compare yet", out.getvalue())
 
-    def test_every_catalogue_bird_has_a_drafted_season(self):
+    def test_every_catalogue_bird_has_a_season(self):
         with open(fbm.SEASONS, encoding="utf-8") as fh:
             drafted = {e["scientific_name"] for e in json.load(fh)}
         self.assertEqual(drafted, {s for s, _c in fbm.birds()})
+
+
+class TheShippedSeasons(unittest.TestCase):
+    """``data/bird_seasons_master.json`` against the owner's run,
+    ``data/fetched/bird_months.json`` (V4.07): every season the records can
+    read is what they say, marked verified, its source the records; one they
+    cannot read yet stays a draft, never marked from the records."""
+
+    def test_every_season_the_records_read_is_theirs(self):
+        with open(fbm.SEASONS, encoding="utf-8") as fh:
+            seasons = json.load(fh)
+        with open(fbm.OUT, encoding="utf-8") as fh:
+            blob = json.load(fh)
+        verdict = {r[0]: r[-1] for r in fbm.compare(blob, seasons)}
+        read = 0
+        for e in seasons:
+            with self.subTest(e["common_name"]):
+                said = verdict[e["common_name"]]
+                if said in fbm.UNREAD or said == "no records":
+                    self.assertFalse(e["verified"])
+                    self.assertEqual(e["season_source"], "draft")
+                    continue
+                read += 1
+                self.assertEqual(said, "agrees")
+                self.assertTrue(e["verified"])
+                self.assertEqual(e["season_source"], "records")
+                self.assertIn("data/fetched/bird_months.json",
+                              e["season_citation"])
+        self.assertGreaterEqual(read, 38, "the first run read 38 birds")
 
 
 if __name__ == "__main__":

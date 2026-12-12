@@ -12,7 +12,7 @@ seeded reference data every project draws from.
   [`recipes.py`](../src/db/recipes.py),
   [`structures.py`](../src/db/structures.py),
   [`fauna.py`](../src/db/fauna.py)
-- **Current schema version:** `111` (`src/db/plants.py:_SCHEMA_VERSION` — the
+- **Current schema version:** `112` (`src/db/plants.py:_SCHEMA_VERSION` — the
   authoritative value; this doc's narrative may lag, the code wins). It sat at
   `75` here through nine bumps, which is what the parenthesis above is for and
   is also why it is worth re-reading it whenever you bump.
@@ -331,10 +331,10 @@ until V2.45.
 
 ### `bird_seasons` (schema v111, V4.06)
 
-The months each bird is in Alberta's parkland and prairie: the bird's own
-season, which the one rule for who is out in a month reads
-(`what_it_feeds.out_in`, the owner's YD19), as it reads a bee's or a
-butterfly's flight season.
+The months each bird is about: the bird's own season, which the one rule for
+who is out in a month reads (`what_it_feeds.out_in`, the owner's YD19), as it
+reads a bee's or a butterfly's flight season. Since V4.07, 38 of them are read
+off GBIF's records near the Edmonton pack (below).
 
 ```sql
 bird_seasons(fauna_id PK → fauna, season, months, season_source,
@@ -348,15 +348,25 @@ bird_seasons(fauna_id PK → fauna, season, months, season_source,
 * **Seeded from `data/bird_seasons_master.json`**, one row for each of the 49
   birds, wiped and re-seeded with `fauna` like `bird_morphology`: shipped
   data, not a person's.
-* **Every row is a session's draft (`season_source` "draft", `verified` 0,
-  P9)**, made from the catalogue's own notes and general knowledge without
-  network access. `scripts/fetch_bird_months.py`, run on the owner's PC, reads
-  each bird's records by month from GBIF and `--compare` sets them beside the
-  drafts; a row is marked verified only with a source other than the draft
+* **38 rows are read from records, 11 are still drafts (P9).** V4.06 drafted
+  all 49 (`season_source` "draft", `verified` 0) from the catalogue's notes
+  without network access. `scripts/fetch_bird_months.py`, run on the owner's
+  PC, counts each bird's GBIF records by month within 50 km of the pack and
+  across its province; V4.07 read the first run (`data/fetched/bird_months.json`)
+  and gave each bird the records could read their months, `season_source`
+  "records", `verified` 1 and a citation with the count. The 11 it could not
+  read (the province was asked as a box that takes in the BC interior, and two
+  birds GBIF may file under a second name) wait for the next run.
+  `tests/test_fetch_bird_months.py` holds every shipped row to its records;
+  a row is marked verified only with a source other than the draft
   (`tests/test_who_is_out.py`).
-* **Fruit held into winter is not yet a winter month's food**: the rule's fruit
-  months are `fruit_period`, not `fruit_held_until`, so a Bohemian Waxwing is
-  about in January and finds nothing on a held crabapple. A follow-up.
+* **The months are true near one pack.** They were read near Edmonton, and
+  the table has one row per bird, not one per pack: a second pack wants its
+  own months, read the same way (docs/plans/V4.07-the-birds-checked.md).
+* **Fruit held into winter is a winter month's food** (V4.06): the rule adds
+  the months a fruit hangs on (`what_it_feeds.held_months`, from
+  `fruit_held_until`) to a fruit eater's months, so a Bohemian Waxwing finds
+  held Highbush Cranberry from November to March.
 
 ### `discovered_species` / `learn_state` (schema v62, V2.43)
 

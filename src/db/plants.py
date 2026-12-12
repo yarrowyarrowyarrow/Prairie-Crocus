@@ -591,11 +591,11 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # germanica*) out, with its six edges: it is introduced in North America and
 # had been filed as a native ground yellowjacket by a genus rule (F159, the
 # owner: "if introduced remove").
-# v111 (V4.06): +bird_seasons, the months each of the 49 birds is about,
-# seeded from data/bird_seasons_master.json, which one rule for who is out in
-# a month asks (`what_it_feeds.out_in`, the owner's YD19). A new table, so no
-# migration: schema.sql creates it; the bump makes the reseed fill it.
-_SCHEMA_VERSION = 111
+# v111 (V4.06): +bird_seasons (data/bird_seasons_master.json), the months each
+# bird is about, which `what_it_feeds.out_in` asks (the owner's YD19); a new
+# table, no migration. v112 (V4.07): no DDL, a reseed: 38 seasons read off the
+# owner's GBIF run, and the duplicated fritillaries under Speyeria (F333).
+_SCHEMA_VERSION = 112
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

@@ -88,10 +88,10 @@ def seasons(conn: sqlite3.Connection) -> int:
     asks before a bird is drawn or named in a month.
 
     Mirrors :func:`morphology`, including the dependency (after
-    ``_seed_fauna``) and ``verified`` riding along per row (P9): every row
-    ships 0, drafted without network access and checked by
-    ``scripts/fetch_bird_months.py``. A row whose months are not 1 to 12 is
-    skipped, never stored as a season it does not say.
+    ``_seed_fauna``) and ``verified`` riding along per row (P9): a row read
+    off GBIF's records by ``scripts/fetch_bird_months.py`` ships 1 (38 since
+    V4.07), one still a session's draft ships 0. A row whose months are not 1
+    to 12 is skipped, never stored as a season it does not say.
     """
     if not os.path.exists(_SEASONS_JSON):
         return 0

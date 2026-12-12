@@ -3,40 +3,40 @@
   "scientific_name": "Spinus tristis",
   "common_name": "American Goldfinch",
   "season": "summer",
-  "months": [5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder across Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "Arrives in May; most are gone by October, a few stay some winters."
+  "months": [5, 6, 7, 8, 9, 10],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 11,942 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Sep.",
+  "verified": true,
+  "notes": "Arrives in May and stays into October; a few stay some winters."
  },
  {
   "scientific_name": "Falco sparverius",
   "common_name": "American Kestrel",
   "season": "summer",
-  "months": [4, 5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "Back in April, gone by October."
+  "months": [4, 5, 6, 7, 8, 9, 10],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 1,860 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Sep.",
+  "verified": true,
+  "notes": "Back in April; the last leave in October."
  },
  {
   "scientific_name": "Turdus migratorius",
   "common_name": "American Robin",
   "season": "summer",
-  "months": [4, 5, 6, 7, 8, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Widespread breeder across Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "The first in late March; a few winter where fruit hangs on."
+  "months": [3, 4, 5, 6, 7, 8, 9, 10],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 52,692 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Mar-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Oct.",
+  "verified": true,
+  "notes": "The first come in March; a few winter where fruit hangs on."
  },
  {
   "scientific_name": "Icterus galbula",
   "common_name": "Baltimore Oriole",
   "season": "summer",
   "months": [5, 6, 7, 8],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in mature deciduous trees, mostly central and eastern.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 3,666 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Aug. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Aug.",
+  "verified": true,
   "notes": "Mid-May to the end of summer."
  },
  {
@@ -44,9 +44,9 @@
   "common_name": "Black-billed Magpie",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 98,137 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 42% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -54,9 +54,9 @@
   "common_name": "Black-capped Chickadee",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Year-round resident throughout Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 101,090 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 47% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -65,7 +65,7 @@
   "season": "summer",
   "months": [5, 6, 7, 8],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the southern river valleys and foothills.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the southern river valleys and foothills.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (1), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "In the southern river valleys and foothills."
  },
@@ -74,20 +74,20 @@
   "common_name": "Blue Jay",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Central & southern AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 58,204 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 35% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": "Some move south in the fall."
  },
  {
   "scientific_name": "Bombycilla garrulus",
   "common_name": "Bohemian Waxwing",
   "season": "winter",
-  "months": [1, 2, 3, 4, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Winters throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "Flocks arrive in late October and leave in April; breeds in the north and the mountains."
+  "months": [1, 2, 3, 4, 11, 12],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 15,302 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Nov-Apr. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Oct-Apr.",
+  "verified": true,
+  "notes": "The first flocks may come in late October, most in November, and they leave in April; breeds in the north and the mountains."
  },
  {
   "scientific_name": "Toxostoma rufum",
@@ -95,7 +95,7 @@
   "season": "summer",
   "months": [5, 6, 7, 8, 9],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Southern and eastern shrublands and shelterbelts.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Southern and eastern shrublands and shelterbelts.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (25), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "In the southern and eastern shrublands."
  },
@@ -105,7 +105,7 @@
   "season": "summer",
   "months": [5, 6, 7, 8],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the southwestern foothills and mountains — the smallest bird in Canada.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the southwestern foothills and mountains — the smallest bird in Canada.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (2), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "In the southwestern foothills and mountains."
  },
@@ -115,7 +115,7 @@
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal & foothills.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal & foothills.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (123), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "In the boreal forest and foothills."
  },
@@ -124,9 +124,9 @@
   "common_name": "Cedar Waxwing",
   "season": "summer",
   "months": [5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Widespread breeder; nomadic in winter following fruit.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 18,216 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Sep. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Sep.",
+  "verified": true,
   "notes": "Nomadic; a few winter among Bohemian Waxwings."
  },
  {
@@ -134,9 +134,9 @@
   "common_name": "Common Grackle",
   "season": "summer",
   "months": [4, 5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Widespread breeder in towns, shelterbelts and marsh edges.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 8,793 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-Sep. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Sep.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -144,29 +144,29 @@
   "common_name": "Common Redpoll",
   "season": "winter",
   "months": [1, 2, 3, 4, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Winter visitor; breeds in the far north.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 10,512 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Nov-Apr. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Nov-Apr.",
+  "verified": true,
   "notes": "Breeds in the far north."
  },
  {
   "scientific_name": "Junco hyemalis",
   "common_name": "Dark-eyed Junco",
-  "season": "passage",
-  "months": [4, 5, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "Breeds in the boreal forest and mountains; a few winter at feeders."
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 25,628 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 22% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-May, Sep-Oct.",
+  "verified": true,
+  "notes": "Recorded in every month: most pass through in April and in September and October, some stay the summer, and a few winter at feeders."
  },
  {
   "scientific_name": "Dryobates pubescens",
   "common_name": "Downy Woodpecker",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 57,553 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 47% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -174,9 +174,9 @@
   "common_name": "Eastern Kingbird",
   "season": "summer",
   "months": [5, 6, 7, 8],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Open-country breeder; switches to fruit in late summer.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 3,820 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Aug. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Aug.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -184,9 +184,9 @@
   "common_name": "Gray Catbird",
   "season": "summer",
   "months": [5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in dense shrubbery and thickets; heavily frugivorous.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 4,860 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Sep. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Sep.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -194,9 +194,9 @@
   "common_name": "Great Horned Owl",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 4,557 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 18% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -204,9 +204,9 @@
   "common_name": "House Finch",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Native to western North America and a recent colonist of prairie cities — established, but not a species that was here historically.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 39,360 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 36% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": "In towns and cities."
  },
  {
@@ -214,59 +214,59 @@
   "common_name": "Merlin",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 9,303 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 18% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": "The city Merlins stay all year; others migrate."
  },
  {
   "scientific_name": "Zenaida macroura",
   "common_name": "Mourning Dove",
   "season": "summer",
-  "months": [4, 5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Open country and towns across the settled prairies.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "A few winter in towns."
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 1,227 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Sep. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Sep.",
+  "verified": true,
+  "notes": "Mostly May to September; a few come in April and a few stay into November."
  },
  {
   "scientific_name": "Colaptes auratus",
   "common_name": "Northern Flicker",
-  "season": "summer",
-  "months": [4, 5, 6, 7, 8, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "A few winter."
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 18,310 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 34% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Oct.",
+  "verified": true,
+  "notes": "Recorded in every month; more pass through in May and in August and September, and some winter."
  },
  {
   "scientific_name": "Anas clypeata",
   "common_name": "Northern Shoveler",
   "season": "summer",
   "months": [4, 5, 6, 7, 8, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Abundant prairie-pothole breeder; filters seeds and invertebrates.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 15,986 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Oct.",
+  "verified": true,
   "notes": "The months the sloughs are open."
  },
  {
   "scientific_name": "Pinicola enucleator",
   "common_name": "Pine Grosbeak",
   "season": "winter",
-  "months": [1, 2, 3, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal; winters south.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "Breeds in the boreal forest and mountains; winters in towns."
+  "months": [1, 2, 3, 10, 11, 12],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 4,752 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Oct-Mar. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Nov-Mar.",
+  "verified": true,
+  "notes": "Breeds in the boreal forest and mountains; in towns from October to March."
  },
  {
   "scientific_name": "Spinus pinus",
   "common_name": "Pine Siskin",
   "season": "irregular",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Year-round in boreal regions; irruptive elsewhere.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 12,997 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 20% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": "Comes and goes with the cone crop."
  },
  {
@@ -274,9 +274,9 @@
   "common_name": "Purple Finch",
   "season": "summer",
   "months": [4, 5, 6, 7, 8, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal and parkland breeder.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 6,723 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Oct.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -284,9 +284,9 @@
   "common_name": "Red Crossbill",
   "season": "irregular",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Nomadic conifer-seed specialist; breeds whenever the cone crop is good, including midwinter.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 1,203 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 10% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": "Comes and goes with the cone crop, nesting even in winter."
  },
  {
@@ -294,9 +294,9 @@
   "common_name": "Red-breasted Nuthatch",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 41,044 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 43% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": "Some years many move south."
  },
  {
@@ -304,9 +304,9 @@
   "common_name": "Red-eyed Vireo",
   "season": "summer",
   "months": [5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Deciduous canopy breeder; largely frugivorous before migration.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 12,796 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Sep. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Sep.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -314,20 +314,20 @@
   "common_name": "Red-tailed Hawk",
   "season": "summer",
   "months": [4, 5, 6, 7, 8, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 12,628 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Oct.",
+  "verified": true,
   "notes": "The first in late March; a few winter in the south."
  },
  {
   "scientific_name": "Agelaius phoeniceus",
   "common_name": "Red-winged Blackbird",
   "season": "summer",
-  "months": [4, 5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"In every cattail slough on the prairies.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": ""
+  "months": [4, 5, 6, 7, 8],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 34,514 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-Aug. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Sep.",
+  "verified": true,
+  "notes": "Arrives in April; most have left by September."
  },
  {
   "scientific_name": "Lagopus muta",
@@ -335,7 +335,7 @@
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Alpine, above treeline in the Rockies.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Alpine, above treeline in the Rockies.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (0), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "Alpine, above treeline in the Rockies."
  },
@@ -343,20 +343,20 @@
   "scientific_name": "Archilochus colubris",
   "common_name": "Ruby-throated Hummingbird",
   "season": "summer",
-  "months": [5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder in central and northern Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "Mid-May to early September."
+  "months": [5, 6, 7, 8],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 2,742 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Aug. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Sep.",
+  "verified": true,
+  "notes": "Mid-May to the end of August; a few stay into early September."
  },
  {
   "scientific_name": "Bonasa umbellus",
   "common_name": "Ruffed Grouse",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 3,902 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 8% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -365,7 +365,7 @@
   "season": "summer",
   "months": [5, 6, 7, 8],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder in western Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder in western Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (31), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "Breeds in the southwestern mountains; passes through elsewhere in July and August."
  },
@@ -374,29 +374,29 @@
   "common_name": "Sandhill Crane",
   "season": "passage",
   "months": [4, 5, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in northern muskeg, stages on the prairies in thousands.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 2,792 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-May, Sep-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-May, Sep-Oct.",
+  "verified": true,
   "notes": "Breeds in the north; a few pairs in parkland wetlands."
  },
  {
   "scientific_name": "Anser caerulescens",
   "common_name": "Snow Goose",
   "season": "passage",
-  "months": [4, 5, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Migrates through in enormous flocks; grazes shoots, rhizomes and seeds of wetland plants.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": ""
+  "months": [4, 5, 9, 10, 11],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 2,347 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-May, Sep-Nov. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-May, Sep-Oct.",
+  "verified": true,
+  "notes": "Passes over in April and May, and again from September to November."
  },
  {
   "scientific_name": "Melospiza melodia",
   "common_name": "Song Sparrow",
   "season": "summer",
   "months": [4, 5, 6, 7, 8, 9, 10],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 26,740 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about Apr-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Oct.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -405,7 +405,7 @@
   "season": "summer",
   "months": [5, 6, 7, 8, 9],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Dry southern shrublands and coulees.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Dry southern shrublands and coulees.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (6), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "In the dry southern shrublands."
  },
@@ -415,7 +415,7 @@
   "season": "summer",
   "months": [5, 6, 7, 8, 9],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Aspen and poplar canopy; one of the commonest songs of a prairie river valley.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Aspen and poplar canopy; one of the commonest songs of a prairie river valley.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. The owner's first run (fetched 2026-12-12) found 105 records near the Edmonton pack under this one name, too few for a bird this common there: GBIF may file most of its records under *Vireo swainsoni* since a checklist split, so the next run asks under both names.",
   "verified": false,
   "notes": ""
  },
@@ -423,20 +423,20 @@
   "scientific_name": "Piranga ludoviciana",
   "common_name": "Western Tanager",
   "season": "summer",
-  "months": [5, 6, 7, 8],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the foothills and boreal mixedwood.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": ""
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 2,565 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Sep. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as May-Aug.",
+  "verified": true,
+  "notes": "Passes through in May and again in August and September; a few stay the summer."
  },
  {
   "scientific_name": "Sitta carolinensis",
   "common_name": "White-breasted Nuthatch",
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Resident of aspen parkland and river-valley woods.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 38,986 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 42% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": ""
  },
  {
@@ -445,7 +445,7 @@
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Alpine specialist of the Rockies; the smallest ptarmigan.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Alpine specialist of the Rockies; the smallest ptarmigan.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (0), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "Alpine, in the Rockies."
  },
@@ -454,9 +454,9 @@
   "common_name": "White-winged Crossbill",
   "season": "irregular",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal resident; crossed bill is a tool for prising conifer cones.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 2,900 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); recorded every month, its quietest 7% of its busiest, so about all year. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as all year.",
+  "verified": true,
   "notes": "Comes and goes with the cone crop."
  },
  {
@@ -465,7 +465,7 @@
   "season": "resident",
   "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Northern boreal and alpine; winters on willow buds.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Northern boreal and alpine; winters on willow buds.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. Too few records near the Edmonton pack to read (0), and the owner's first run (fetched 2026-12-12) asked the province as a box, 49-60 N by 110-120 W, which takes in the BC interior west of the divide, so its records were not read. The next run asks by the province's own outline.",
   "verified": false,
   "notes": "In the north and the mountains."
  },
@@ -475,7 +475,7 @@
   "season": "summer",
   "months": [5, 6, 7, 8, 9],
   "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder; strongly tied to riparian willow and dogwood thickets.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder; strongly tied to riparian willow and dogwood thickets.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records yet. The owner's first run (fetched 2026-12-12) found 55 records near the Edmonton pack under this one name, too few for a bird this common there: GBIF may file most of its records under *Setophaga aestiva* since a checklist split, so the next run asks under both names.",
   "verified": false,
   "notes": ""
  },
@@ -483,10 +483,10 @@
   "scientific_name": "Setophaga coronata",
   "common_name": "Yellow-rumped Warbler",
   "season": "summer",
-  "months": [4, 5, 6, 7, 8, 9],
-  "season_source": "draft",
-  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Abundant breeder in every wooded part of the province.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
-  "verified": false,
-  "notes": "Many more pass through in May and September."
+  "months": [5, 6, 7, 8, 9, 10],
+  "season_source": "records",
+  "season_citation": "GBIF occurrence records within 50 km of the Edmonton pack's centre, counted by month against every bird record there: 14,719 records, fetched by the owner on 2026-12-12 (scripts/fetch_bird_months.py; data/fetched/bird_months.json); about May-Oct. Read in V4.07: a month is about when its reading, the geometric mean of the bird's share of that month's bird records and its count, each against its best month, is at least 0.10 from at least 3 records; a bird recorded every month, its quietest at least 5% of its busiest, is about all year. Drafted in V4.06 as Apr-Sep.",
+  "verified": true,
+  "notes": "The first come in late April; many more pass through in May and September, the last in October."
  }
 ]

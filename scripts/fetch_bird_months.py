@@ -18,9 +18,18 @@ Alberta, so every row ships ``verified: false``. This script is the check.
 
 What it counts: GBIF records of the bird in each month, within each pack's
 circle (50 km of downtown Edmonton) and across the pack's province, and the
-same for **all birds**. A bird's own count follows the birders, who are out in
-May far more than in January; its **share** of all the bird records of a month
-follows the bird. ``--compare`` turns the shares into months.
+same for **all birds**. ``--compare`` turns them into months (:func:`about`):
+a bird's own count runs high in May, when the birders are out, and its share
+of a month's bird records runs high in winter, when few birds are about to
+share them with, so each month is read by both at once.
+
+**V4.07, after the first run** (docs/plans/V4.07-the-birds-checked.md): the
+province was a box, 49-60 N by 110-120 W, which takes in the BC interior west
+of the divide (a Spotted Towhee's Okanagan winter read as Alberta's), so it is
+asked now by the province's own outline, as GBIF files each record (GADM).
+And a bird GBIF may file under a second name since a checklist split it is
+asked under both (:data:`NAMES`). A second run asks only what changed: the
+province again, and the birds with a second name.
 
 1. ``--probe`` asks about four birds whose seasons are not in doubt and prints
    their twelve months: the Black-capped Chickadee all year, the Ruby-throated
@@ -28,9 +37,10 @@ follows the bird. ``--compare`` turns the shares into months.
    Goose in spring and fall. It writes nothing. If the four do not look like
    that, send the output to a session before the full run.
 2. With no options it asks about every bird, near each pack and across its
-   province: about 100 requests, a few minutes at GBIF's pace. It caches to
-   ``data/fetched/bird_months.json``; stop it any time (Ctrl+C) and the next
-   run carries on.
+   province: about 100 requests the first time, a few minutes at GBIF's pace.
+   It caches to ``data/fetched/bird_months.json``; stop it any time (Ctrl+C)
+   and the next run carries on, asking only what is missing or was asked
+   another way.
 3. ``--compare`` reads that file, with no network, and prints each bird's
    drafted months beside the months its records say it is about. Send
    ``data/fetched/bird_months.json`` to a session either way: the session
@@ -45,6 +55,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import os
 import sys
 from urllib.parse import urlencode
@@ -54,7 +65,7 @@ sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, "scripts"))
 
 import fetch_animals_near as near  # noqa: E402  its bases, its packs, its GBIF
-import fetch_fauna_nativity as nativity  # noqa: E402  the province boxes
+import fetch_fauna_nativity as nativity  # noqa: E402  GBIF's name match
 
 OUT = os.path.join(_ROOT, "data", "fetched", "bird_months.json")
 SEASONS = os.path.join(_ROOT, "data", "bird_seasons_master.json")
@@ -68,15 +79,44 @@ PROBE = (("Poecile atricapillus", "all year"),
          ("Bombycilla garrulus", "October to April"),
          ("Anser caerulescens", "April and May, September and October"))
 
-#: A month the bird is about: its share of the month's bird records is at
-#: least this fraction of its share in its best month, from at least
-#: ``MIN_RECORDS`` records of its own. A starting point for a person reading
-#: the shares, not a verdict: ``--compare`` prints the shares themselves.
-SHARE_OF_PEAK = 0.15
+#: A month the bird is about (V4.07). Each month gets a reading, 0 to 1: the
+#: geometric mean of the bird's share of that month's bird records, against
+#: its share in its best month, and its count, against its count in its best
+#: month. A share runs high in winter and a count in May; the mean of the two
+#: leans neither way. A month reading at least ``ABOUT``, from at least
+#: ``MIN_RECORDS`` records, is one the bird is about. V4.06 read the share
+#: alone (at 0.15 of the best month), which put Edmonton's robins in January
+#: and took its Ruffed Grouse out of July. Set by reading the first run
+#: (docs/plans/V4.07-the-birds-checked.md): at 0.10 every edge month it moved
+#: is one the birds are known for, a hummingbird gone in September, a
+#: waxwing come in November.
+ABOUT = 0.10
 MIN_RECORDS = 3
+#: Recorded in every month, the quietest at least this fraction of the
+#: busiest: about all year. A grouse or an owl goes quiet in summer, and no
+#: month's records can tell quiet from gone.
+RESIDENT_FLOOR = 0.05
 #: Fewer records than this near a pack, and the province's months are read
-#: instead (a mountain bird has none near Edmonton).
-FEW_NEAR = 100
+#: instead: a mountain bird has none near Edmonton, and a Canada Jay's 123
+#: there leave months with none.
+FEW_NEAR = 500
+#: Fewer than this even across the province, and the records say nothing.
+FEW_ANYWHERE = 100
+
+#: Each pack's province by its own outline: GBIF files every record under the
+#: GADM areas its coordinates fall in (GADM 3.6, level 1). The box V4.06 asked
+#: (``fetch_fauna_nativity.PROVINCE_BOXES``) takes in the BC interior.
+PROVINCE_GADM = {"AB": "CAN.1_1", "SK": "CAN.12_1"}
+
+#: Other names GBIF may file a catalogue bird's records under, asked with its
+#: own. The first run found 55 Yellow Warbler records near Edmonton, where the
+#: Red-eyed Vireo has 12,796: its North American birds may be filed under
+#: *Setophaga aestiva* since a checklist split them from the Mangrove Warbler.
+#: The Warbling Vireo's 105 may be the same story, its western birds as
+#: *Vireo swainsoni*. Each name is matched to GBIF's own species first, so two
+#: names for one species are counted once.
+NAMES = {"Setophaga petechia": ("Setophaga aestiva",),
+         "Vireo gilvus": ("Vireo swainsoni",)}
 
 MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
               "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -84,8 +124,8 @@ MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
 
 def places() -> list:
     """``[(key, where), ...]``: each pack's circle, ``("circle", ((lat, lng),
-    radius_km))``, and each pack's province once, ``("box", (lat_min,
-    lat_max, lng_min, lng_max))``."""
+    radius_km))``, and each pack's province once, by its own outline,
+    ``("gadm", "CAN.1_1")``."""
     from src.region import regions                            # noqa: PLC0415
     out, provinces = [], []
     for key, r in sorted(regions().items()):
@@ -93,8 +133,19 @@ def places() -> list:
         if r.province and r.province not in provinces:
             provinces.append(r.province)
     for code in provinces:
-        out.append((code, ("box", tuple(nativity.PROVINCE_BOXES[code]))))
+        out.append((code, ("gadm", PROVINCE_GADM[code])))
     return out
+
+
+def stored(where) -> list:
+    """``where`` as the cache keeps it, to tell a place asked another way."""
+    kind, value = where
+    if kind == "circle":
+        (lat, lng), radius = value
+        return [kind, [[lat, lng], radius]]
+    if kind == "gadm":
+        return [kind, value]
+    return [kind, list(value)]
 
 
 def query(where, *, name: str = "", taxon_key: int = 0) -> str:
@@ -110,11 +161,66 @@ def query(where, *, name: str = "", taxon_key: int = 0) -> str:
     if kind == "circle":
         (lat, lng), radius = value
         params.append(("geoDistance", f"{lat},{lng},{radius:g}km"))
+    elif kind == "gadm":
+        params.append(("gadmGid", value))
     else:
         lat_min, lat_max, lng_min, lng_max = value
         params += [("decimalLatitude", f"{lat_min},{lat_max}"),
                    ("decimalLongitude", f"{lng_min},{lng_max}")]
     return f"{near.gbif().GBIF_SEARCH}?{urlencode(params)}"
+
+
+def match(mod, name: str, throttle) -> tuple:
+    """``(key, status)``: the GBIF species ``name`` matches exactly (for a
+    synonym, the species it is a synonym of), or ``(None, why not)``.
+    Raises ``FetchFailed``."""
+    m = mod._get_json(f"{nativity.GBIF_MATCH}?"
+                      f"{urlencode({'name': name, 'strict': 'true'})}",
+                      30.0, throttle)
+    throttle.wait()
+    key = m.get("acceptedUsageKey") or m.get("usageKey")
+    if (m.get("matchType") or "NONE") == "NONE" or not key:
+        return None, "not matched"
+    rank = str(m.get("rank") or "").lower()
+    if rank != "species":
+        return None, f"matched only as a {rank or 'name'}"
+    return int(key), str(m.get("status") or "").lower()
+
+
+def species_keys(mod, names, throttle) -> list:
+    """GBIF's species for ``names``, each once: two names GBIF counts as
+    one species are asked once. Raises ``FetchFailed``."""
+    out = []
+    for name in names:
+        key, _status = match(mod, name, throttle)
+        if key is not None and key not in out:
+            out.append(key)
+    return out
+
+
+def asked_as(sci: str) -> list:
+    """The names a catalogue bird is asked under: its own, then
+    :data:`NAMES`'."""
+    return [sci, *NAMES.get(sci, ())]
+
+
+def ask(mod, where, sci: str, throttle, keys: dict) -> list:
+    """Twelve counts for a catalogue bird at ``where``: under its own name,
+    or, for a bird in :data:`NAMES`, the sum over the species its names
+    match (``keys`` keeps the matches for the run). Raises ``FetchFailed``."""
+    if sci not in NAMES:
+        return months(mod, query(where, name=sci), throttle)
+    if sci not in keys:
+        keys[sci] = species_keys(mod, asked_as(sci), throttle)
+    if not keys[sci]:
+        raise mod.FetchFailed(f"GBIF matches none of {asked_as(sci)} "
+                              "to a species")
+    total = [0] * 12
+    for key in keys[sci]:
+        got = months(mod, query(where, taxon_key=key), throttle)
+        throttle.wait()
+        total = [a + b for a, b in zip(total, got)]
+    return total
 
 
 def months(mod, url: str, throttle) -> list:
@@ -173,23 +279,43 @@ def shares(counts: list, baseline: list) -> list:
     return [c / b if b else 0.0 for c, b in zip(counts, baseline)]
 
 
+def readings(counts: list, baseline: list) -> list:
+    """Each month's reading, 0 to 1 (:data:`ABOUT`): the geometric mean of
+    the bird's share against its best share and its count against its best
+    count."""
+    s = shares(counts, baseline)
+    best_share, best_count = max(s, default=0.0), max(counts, default=0)
+    if best_share <= 0 or best_count <= 0:
+        return [0.0] * len(counts)
+    return [math.sqrt((v / best_share) * (c / best_count))
+            for v, c in zip(s, counts)]
+
+
+def resident(counts: list) -> bool:
+    """Recorded every month, the quietest at least :data:`RESIDENT_FLOOR`
+    of the busiest."""
+    return bool(counts) and min(counts) > 0 \
+        and min(counts) >= RESIDENT_FLOOR * max(counts)
+
+
 def about(counts: list, baseline: list) -> list:
     """The months (1-12) a bird's records say it is about."""
-    s = shares(counts, baseline)
-    peak = max(s) if s else 0.0
-    if peak <= 0:
+    if not counts or max(counts) <= 0:
         return []
+    if resident(counts):
+        return list(range(1, 13))
+    r = readings(counts, baseline)
     return [m + 1 for m in range(12)
-            if counts[m] >= MIN_RECORDS and s[m] >= SHARE_OF_PEAK * peak]
+            if counts[m] >= MIN_RECORDS and r[m] >= ABOUT]
 
 
 def bar(counts: list, baseline: list) -> str:
-    """Twelve characters, January first: each month's share as 0-9 of the
-    bird's best month, '.' for none."""
-    s = shares(counts, baseline)
-    peak = max(s) if s else 0.0
-    return "".join("." if not v or not peak else str(min(9, round(9 * v / peak)))
-                   for v in s)
+    """Twelve characters, January first: each month's reading in tenths, 1 or
+    more a month the bird is about, 0 not, '.' no records."""
+    r = readings(counts, baseline)
+    return "".join("." if not c else "0" if c < MIN_RECORDS
+                    else str(min(9, int(10 * v + 1e-9)))
+                    for c, v in zip(counts, r))
 
 
 def span(ms) -> str:
@@ -213,10 +339,28 @@ def span(ms) -> str:
                      for a, b in runs)
 
 
+#: Verdicts that mean the records cannot read the bird yet.
+UNREAD = ("not asked yet", "the province was asked as a box: run again",
+          "asked under one name: run again", "too few records")
+
+
+def _counts_at(place: dict, sci: str):
+    """A place's counts for a bird, or ``None`` when not asked, or asked
+    under one name where :data:`NAMES` has more."""
+    counts = (place.get("birds") or {}).get(sci)
+    if counts is None:
+        return None
+    if sci in NAMES and ((place.get("asked_as") or {}).get(sci) or {}) \
+            .get("names") != asked_as(sci):
+        return "one name"
+    return counts
+
+
 def compare(blob: dict, drafts=None) -> list:
     """``[(common, place, records, draft, about, bar, verdict), ...]``: each
     drafted bird beside what the records near its pack say (the province's,
-    when the pack has fewer than ``FEW_NEAR``)."""
+    when the pack has fewer than :data:`FEW_NEAR`). ``verdict`` is "agrees",
+    what the records add or lack, "no records", or one of :data:`UNREAD`."""
     if drafts is None:
         with open(SEASONS, encoding="utf-8") as fh:
             drafts = json.load(fh)
@@ -225,17 +369,28 @@ def compare(blob: dict, drafts=None) -> list:
     rows = []
     for key in sorted(packs):
         pack = got[key]
-        prov = got.get(pack.get("province") or "") or {}
+        prov_key = pack.get("province") or ""
+        prov = got.get(prov_key) or {}
+        boxed = (prov.get("where") or [""])[0] == "box"
         for e in sorted(drafts, key=lambda e: e.get("common_name", "")):
             sci, place = e["scientific_name"], key
-            counts, base = (pack.get("birds") or {}).get(sci), pack.get("all")
-            if counts is None or sum(counts) < FEW_NEAR:
-                if (prov.get("birds") or {}).get(sci) is not None:
-                    counts, base = prov["birds"][sci], prov.get("all")
-                    place = pack.get("province") or "province"
-            if counts is None or base is None:
-                rows.append((e.get("common_name", sci), place, None,
-                             span(e["months"]), "", "", "not asked yet"))
+            counts, base = _counts_at(pack, sci), pack.get("all")
+            if counts != "one name" and (counts is None
+                                         or sum(counts) < FEW_NEAR):
+                place = prov_key or "province"
+                counts, base = (None if boxed else _counts_at(prov, sci),
+                                prov.get("all"))
+            unread = ("asked under one name: run again" if counts == "one name"
+                      else "the province was asked as a box: run again"
+                      if counts is None and boxed
+                      else "not asked yet" if counts is None or base is None
+                      else "too few records" if 0 < sum(counts) < FEW_ANYWHERE
+                      else "")
+            if unread:
+                rows.append((e.get("common_name", sci), place,
+                             None if not isinstance(counts, list)
+                             else sum(counts),
+                             span(e["months"]), "", "", unread))
                 continue
             draft, said = set(e["months"]), set(about(counts, base))
             if not said:
@@ -266,9 +421,13 @@ def print_compare(blob: dict) -> int:
               f"{('-' if n is None else n):>8}  {b or ' ' * 12:12s}  "
               f"{draft[:18]:18s} {said[:18]:18s} {verdict}")
     agree = sum(1 for r in rows if r[-1] == "agrees")
-    print(f"\n{agree} of {len(rows)} agree. The bar is each month's share of "
-          "all bird records there, 9 for the bird's best month. Send "
-          f"{OUT} to a session.")
+    unread = sum(1 for r in rows if r[-1] in UNREAD)
+    print(f"\n{agree} of {len(rows)} agree"
+          + (f"; {unread} the records cannot read yet" if unread else "")
+          + ". The bar is each month's reading in tenths, 1 or more a month "
+          "the bird is about (a bird recorded every month, its quietest at "
+          f"least {RESIDENT_FLOOR:.0%} of its busiest, is about all year). "
+          f"Send {OUT} to a session.")
     return 0
 
 
@@ -295,8 +454,32 @@ def probe(mod, throttle) -> int:
             continue
         print(f"  {name:24s} {bar(counts, base)}  {sum(counts):>7d} records   "
               f"about {span(about(counts, base)):20s} (expected {expect})")
-    print("\nEach bar is January to December: the month's share of all bird "
-          "records there, 9 for the bird's best month, '.' for none.")
+    # V4.07: the province by its own outline, and the second names.
+    for pkey, pwhere in places()[1:]:
+        try:
+            n = sum(months(mod, query(pwhere, taxon_key=AVES), throttle))
+            throttle.wait()
+        except mod.FetchFailed as exc:
+            print(f"  {pkey} by its outline ({pwhere[1]}): FAILED: {exc}")
+            bad += 1
+            continue
+        print(f"  {pkey} by its outline ({pwhere[1]}): {n} bird records")
+        if not n:
+            print("  No birds at all there: GBIF did not understand the "
+                  "outline.")
+            bad += 1
+    for sci in NAMES:
+        for name in asked_as(sci):
+            try:
+                key, status = match(mod, name, throttle)
+            except mod.FetchFailed as exc:
+                print(f"  {name:24s} FAILED: {exc}")
+                bad += 1
+                continue
+            print(f"  {name:24s} " + (f"GBIF species {key} ({status})"
+                                      if key is not None else status))
+    print("\nEach bar is January to December: the month's reading in tenths, "
+          "1 or more a month the bird is about, '.' for no records.")
     if bad:
         print("Something is not as this script expects. Send this output to "
               "a session before the full run.")
@@ -311,7 +494,8 @@ def main(argv=None) -> int:
         pass
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--probe", action="store_true",
-                    help="four birds near the first pack; writes nothing")
+                    help="four birds near the first pack, the province's "
+                         "outline and the second names; writes nothing")
     ap.add_argument("--compare", action="store_true",
                     help="the drafted seasons beside the records; no network")
     args = ap.parse_args(argv)
@@ -324,16 +508,25 @@ def main(argv=None) -> int:
     blob = load()
     everyone = birds()
     failed = 0
+    keys: dict = {}
     try:
         for key, where in places():
-            place = blob["places"].setdefault(key, {})
-            place["where"] = [where[0], [list(where[1][0]), where[1][1]]
-                              if where[0] == "circle" else list(where[1])]
+            place = blob["places"].get(key)
+            if place is not None and place.get("where") != stored(where):
+                print(f"{key}: asked before by a {place['where'][0]}, now by "
+                      f"its {where[0]}: asking again")
+                place = None
+            if place is None:
+                place = blob["places"][key] = {}
+            place["where"] = stored(where)
             if where[0] == "circle":
                 from src.region import regions                # noqa: PLC0415
                 place["province"] = regions()[key].province
             counts = place.setdefault("birds", {})
-            todo = [b for b in everyone if b[0] not in counts]
+            how = place.setdefault("asked_as", {})
+            todo = [b for b in everyone if b[0] not in counts
+                    or (b[0] in NAMES and (how.get(b[0]) or {}).get("names")
+                        != asked_as(b[0]))]
             print(f"{key}: {len(everyone)} birds, asking about {len(todo)}"
                   f"{'' if 'all' in place else ' and all birds'}")
             if "all" not in place:
@@ -349,8 +542,10 @@ def main(argv=None) -> int:
                     throttle.wait()
             for n, (name, common) in enumerate(todo, 1):
                 try:
-                    counts[name] = months(mod, query(where, name=name),
-                                          throttle)
+                    counts[name] = ask(mod, where, name, throttle, keys)
+                    if name in NAMES:
+                        how[name] = {"names": asked_as(name),
+                                     "keys": keys.get(name, [])}
                 except mod.FetchFailed as exc:
                     failed += 1
                     print(f"  {n:3d}/{len(todo)} {common or name}: not "

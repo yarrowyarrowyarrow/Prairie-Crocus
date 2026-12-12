@@ -89,14 +89,15 @@ class TheRule(unittest.TestCase):
 
     def test_fruit_held_into_winter_is_fruit_to_eat(self):
         """Highbush Cranberry fruits August to October and holds to March
-        (``fruit_held_until``): a Bohemian Waxwing, about October to April,
-        eats there all winter, which the picture's held fruit shows."""
+        (``fruit_held_until``): a Bohemian Waxwing, about November to April
+        near Edmonton (V4.07, the owner's GBIF run), eats there all winter,
+        which the picture's held fruit shows."""
         held = feeds.held_months([8, 9, 10], 3)
         self.assertEqual(held, {11, 12, 1, 2, 3})
         self.assertEqual(
             feeds.out_in("fruit_food", [6], [8, 9, 10], "bird",
-                         {10, 11, 12, 1, 2, 3, 4}, held=held),
-            {10, 11, 12, 1, 2, 3})
+                         {11, 12, 1, 2, 3, 4}, held=held),
+            {11, 12, 1, 2, 3})
         # Held fruit is fruit: not a flower, nor a seed.
         self.assertEqual(feeds.out_in("nectar", [6], [8], "bird",
                                       range(1, 13), held=held), {6})
@@ -120,7 +121,9 @@ class TheRule(unittest.TestCase):
 
 
 class TheBirdSeasons(unittest.TestCase):
-    """The drafted seasons, as shipped and as seeded."""
+    """The birds' seasons, as shipped and as seeded: drafted in V4.06, read
+    off the owner's GBIF run in V4.07 where the records allow
+    (``tests/test_fetch_bird_months.py`` holds each to its records)."""
 
     @classmethod
     def setUpClass(cls):
@@ -172,7 +175,9 @@ class TheBirdSeasons(unittest.TestCase):
         self.assertEqual(n, birds)
         from src.db.fauna import bird_seasons
         seasons = bird_seasons()
-        self.assertEqual(seasons[hummer], frozenset({5, 6, 7, 8, 9}))
+        # May to August near Edmonton (V4.07): its 53 September records
+        # are the last few leaving.
+        self.assertEqual(seasons[hummer], frozenset({5, 6, 7, 8}))
         self.assertTrue(all(isinstance(v, frozenset) and v
                             for v in seasons.values()))
         # And the rule reads them, with the insects' flight seasons.

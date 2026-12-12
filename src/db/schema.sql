@@ -890,10 +890,12 @@ CREATE TABLE IF NOT EXISTS bird_morphology (
 -- warm months, as an insect with no flight season is (P9).
 --
 -- `months` are the months it is regularly about for a good part of the month,
--- in Alberta's parkland and prairie, comma-separated ("5,6,7,8,9"); `season`
--- says them in words. P9: `verified` is 0 for every row today, which a session
--- drafted from the catalogue's note without network access;
--- scripts/fetch_bird_months.py is the check against GBIF's records by month.
+-- comma-separated ("5,6,7,8"); `season` says them in words. P9: a row a
+-- session drafted without network access ships `season_source` 'draft' and
+-- `verified` 0. scripts/fetch_bird_months.py is the check against GBIF's
+-- records by month: V4.07 read 38 rows off the owner's first run, near the
+-- Edmonton pack, as 'records' and verified 1; the 11 it could not read stay
+-- drafts until the next run.
 CREATE TABLE IF NOT EXISTS bird_seasons (
     fauna_id        INTEGER PRIMARY KEY REFERENCES fauna(id) ON DELETE CASCADE,
     season          TEXT NOT NULL CHECK (season IN (
