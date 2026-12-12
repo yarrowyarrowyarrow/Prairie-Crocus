@@ -890,7 +890,7 @@ class FoodPage(QScrollArea):
             note = (f"Growing-season months with nothing for it here: "
                     f"{feeds.span(plan['gaps'])}.")
         else:
-            note = "Something for it all through the growing season."
+            note = "Something for it in every growing-season month it is about."
         return _month_strip(cells) + f"<div style='padding-top:4px;'>{note}</div>"
 
     # ── A bee (the Bees page's renderers, moved in V3.08) ────────────────────

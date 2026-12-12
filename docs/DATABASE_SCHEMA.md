@@ -12,7 +12,7 @@ seeded reference data every project draws from.
   [`recipes.py`](../src/db/recipes.py),
   [`structures.py`](../src/db/structures.py),
   [`fauna.py`](../src/db/fauna.py)
-- **Current schema version:** `101` (`src/db/plants.py:_SCHEMA_VERSION` — the
+- **Current schema version:** `111` (`src/db/plants.py:_SCHEMA_VERSION` — the
   authoritative value; this doc's narrative may lag, the code wins). It sat at
   `75` here through nine bumps, which is what the parenthesis above is for and
   is also why it is worth re-reading it whenever you bump.
@@ -328,6 +328,35 @@ until V2.45.
   (Tobias et al. 2022, CC BY 4.0) and Dunning's *CRC Handbook of Avian Body
   Masses* (2nd ed., 2008), then flip the flag. `tests/test_flight_model.py`
   asserts that nothing currently claims verification.
+
+### `bird_seasons` (schema v111, V4.06)
+
+The months each bird is in Alberta's parkland and prairie: the bird's own
+season, which the one rule for who is out in a month reads
+(`what_it_feeds.out_in`, the owner's YD19), as it reads a bee's or a
+butterfly's flight season.
+
+```sql
+bird_seasons(fauna_id PK → fauna, season, months, season_source,
+             season_citation, verified, notes)
+```
+
+* **`season`** is one of `resident`, `summer`, `winter`, `passage` or
+  `irregular`; **`months`** is a comma string (`"5,6,7,8,9"`), read by
+  `src/db/fauna.py:bird_seasons` into a frozenset. A month counts when the bird
+  is regularly here for a good part of it.
+* **Seeded from `data/bird_seasons_master.json`**, one row for each of the 49
+  birds, wiped and re-seeded with `fauna` like `bird_morphology`: shipped
+  data, not a person's.
+* **Every row is a session's draft (`season_source` "draft", `verified` 0,
+  P9)**, made from the catalogue's own notes and general knowledge without
+  network access. `scripts/fetch_bird_months.py`, run on the owner's PC, reads
+  each bird's records by month from GBIF and `--compare` sets them beside the
+  drafts; a row is marked verified only with a source other than the draft
+  (`tests/test_who_is_out.py`).
+* **Fruit held into winter is not yet a winter month's food**: the rule's fruit
+  months are `fruit_period`, not `fruit_held_until`, so a Bohemian Waxwing is
+  about in January and finds nothing on a held crabapple. A follow-up.
 
 ### `discovered_species` / `learn_state` (schema v62, V2.43)
 

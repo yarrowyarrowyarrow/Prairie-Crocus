@@ -1,0 +1,492 @@
+[
+ {
+  "scientific_name": "Spinus tristis",
+  "common_name": "American Goldfinch",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder across Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Arrives in May; most are gone by October, a few stay some winters."
+ },
+ {
+  "scientific_name": "Falco sparverius",
+  "common_name": "American Kestrel",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Back in April, gone by October."
+ },
+ {
+  "scientific_name": "Turdus migratorius",
+  "common_name": "American Robin",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Widespread breeder across Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "The first in late March; a few winter where fruit hangs on."
+ },
+ {
+  "scientific_name": "Icterus galbula",
+  "common_name": "Baltimore Oriole",
+  "season": "summer",
+  "months": [5, 6, 7, 8],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in mature deciduous trees, mostly central and eastern.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Mid-May to the end of summer."
+ },
+ {
+  "scientific_name": "Pica hudsonia",
+  "common_name": "Black-billed Magpie",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Poecile atricapillus",
+  "common_name": "Black-capped Chickadee",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Year-round resident throughout Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Pheucticus melanocephalus",
+  "common_name": "Black-headed Grosbeak",
+  "season": "summer",
+  "months": [5, 6, 7, 8],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the southern river valleys and foothills.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "In the southern river valleys and foothills."
+ },
+ {
+  "scientific_name": "Cyanocitta cristata",
+  "common_name": "Blue Jay",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Central & southern AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Some move south in the fall."
+ },
+ {
+  "scientific_name": "Bombycilla garrulus",
+  "common_name": "Bohemian Waxwing",
+  "season": "winter",
+  "months": [1, 2, 3, 4, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Winters throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Flocks arrive in late October and leave in April; breeds in the north and the mountains."
+ },
+ {
+  "scientific_name": "Toxostoma rufum",
+  "common_name": "Brown Thrasher",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Southern and eastern shrublands and shelterbelts.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "In the southern and eastern shrublands."
+ },
+ {
+  "scientific_name": "Selasphorus calliope",
+  "common_name": "Calliope Hummingbird",
+  "season": "summer",
+  "months": [5, 6, 7, 8],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the southwestern foothills and mountains — the smallest bird in Canada.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "In the southwestern foothills and mountains."
+ },
+ {
+  "scientific_name": "Perisoreus canadensis",
+  "common_name": "Canada Jay",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal & foothills.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "In the boreal forest and foothills."
+ },
+ {
+  "scientific_name": "Bombycilla cedrorum",
+  "common_name": "Cedar Waxwing",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Widespread breeder; nomadic in winter following fruit.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Nomadic; a few winter among Bohemian Waxwings."
+ },
+ {
+  "scientific_name": "Quiscalus quiscula",
+  "common_name": "Common Grackle",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Widespread breeder in towns, shelterbelts and marsh edges.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Acanthis flammea",
+  "common_name": "Common Redpoll",
+  "season": "winter",
+  "months": [1, 2, 3, 4, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Winter visitor; breeds in the far north.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Breeds in the far north."
+ },
+ {
+  "scientific_name": "Junco hyemalis",
+  "common_name": "Dark-eyed Junco",
+  "season": "passage",
+  "months": [4, 5, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Breeds in the boreal forest and mountains; a few winter at feeders."
+ },
+ {
+  "scientific_name": "Dryobates pubescens",
+  "common_name": "Downy Woodpecker",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Tyrannus tyrannus",
+  "common_name": "Eastern Kingbird",
+  "season": "summer",
+  "months": [5, 6, 7, 8],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Open-country breeder; switches to fruit in late summer.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Dumetella carolinensis",
+  "common_name": "Gray Catbird",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in dense shrubbery and thickets; heavily frugivorous.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Bubo virginianus",
+  "common_name": "Great Horned Owl",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Haemorhous mexicanus",
+  "common_name": "House Finch",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Native to western North America and a recent colonist of prairie cities — established, but not a species that was here historically.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "In towns and cities."
+ },
+ {
+  "scientific_name": "Falco columbarius",
+  "common_name": "Merlin",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "The city Merlins stay all year; others migrate."
+ },
+ {
+  "scientific_name": "Zenaida macroura",
+  "common_name": "Mourning Dove",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Open country and towns across the settled prairies.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "A few winter in towns."
+ },
+ {
+  "scientific_name": "Colaptes auratus",
+  "common_name": "Northern Flicker",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "A few winter."
+ },
+ {
+  "scientific_name": "Anas clypeata",
+  "common_name": "Northern Shoveler",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Abundant prairie-pothole breeder; filters seeds and invertebrates.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "The months the sloughs are open."
+ },
+ {
+  "scientific_name": "Pinicola enucleator",
+  "common_name": "Pine Grosbeak",
+  "season": "winter",
+  "months": [1, 2, 3, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal; winters south.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Breeds in the boreal forest and mountains; winters in towns."
+ },
+ {
+  "scientific_name": "Spinus pinus",
+  "common_name": "Pine Siskin",
+  "season": "irregular",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Year-round in boreal regions; irruptive elsewhere.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Comes and goes with the cone crop."
+ },
+ {
+  "scientific_name": "Haemorhous purpureus",
+  "common_name": "Purple Finch",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal and parkland breeder.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Loxia curvirostra",
+  "common_name": "Red Crossbill",
+  "season": "irregular",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Nomadic conifer-seed specialist; breeds whenever the cone crop is good, including midwinter.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Comes and goes with the cone crop, nesting even in winter."
+ },
+ {
+  "scientific_name": "Sitta canadensis",
+  "common_name": "Red-breasted Nuthatch",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Some years many move south."
+ },
+ {
+  "scientific_name": "Vireo olivaceus",
+  "common_name": "Red-eyed Vireo",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Deciduous canopy breeder; largely frugivorous before migration.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Buteo jamaicensis",
+  "common_name": "Red-tailed Hawk",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "The first in late March; a few winter in the south."
+ },
+ {
+  "scientific_name": "Agelaius phoeniceus",
+  "common_name": "Red-winged Blackbird",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"In every cattail slough on the prairies.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Lagopus muta",
+  "common_name": "Rock Ptarmigan",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Alpine, above treeline in the Rockies.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Alpine, above treeline in the Rockies."
+ },
+ {
+  "scientific_name": "Archilochus colubris",
+  "common_name": "Ruby-throated Hummingbird",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder in central and northern Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Mid-May to early September."
+ },
+ {
+  "scientific_name": "Bonasa umbellus",
+  "common_name": "Ruffed Grouse",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Selasphorus rufus",
+  "common_name": "Rufous Hummingbird",
+  "season": "summer",
+  "months": [5, 6, 7, 8],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder in western Alberta.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Breeds in the southwestern mountains; passes through elsewhere in July and August."
+ },
+ {
+  "scientific_name": "Grus canadensis",
+  "common_name": "Sandhill Crane",
+  "season": "passage",
+  "months": [4, 5, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in northern muskeg, stages on the prairies in thousands.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Breeds in the north; a few pairs in parkland wetlands."
+ },
+ {
+  "scientific_name": "Anser caerulescens",
+  "common_name": "Snow Goose",
+  "season": "passage",
+  "months": [4, 5, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Migrates through in enormous flocks; grazes shoots, rhizomes and seeds of wetland plants.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Melospiza melodia",
+  "common_name": "Song Sparrow",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9, 10],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Throughout AB.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Pipilo maculatus",
+  "common_name": "Spotted Towhee",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Dry southern shrublands and coulees.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "In the dry southern shrublands."
+ },
+ {
+  "scientific_name": "Vireo gilvus",
+  "common_name": "Warbling Vireo",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Aspen and poplar canopy; one of the commonest songs of a prairie river valley.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Piranga ludoviciana",
+  "common_name": "Western Tanager",
+  "season": "summer",
+  "months": [5, 6, 7, 8],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Breeds in the foothills and boreal mixedwood.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Sitta carolinensis",
+  "common_name": "White-breasted Nuthatch",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Resident of aspen parkland and river-valley woods.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Lagopus leucura",
+  "common_name": "White-tailed Ptarmigan",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Alpine specialist of the Rockies; the smallest ptarmigan.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Alpine, in the Rockies."
+ },
+ {
+  "scientific_name": "Loxia leucoptera",
+  "common_name": "White-winged Crossbill",
+  "season": "irregular",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Boreal resident; crossed bill is a tool for prising conifer cones.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Comes and goes with the cone crop."
+ },
+ {
+  "scientific_name": "Lagopus lagopus",
+  "common_name": "Willow Ptarmigan",
+  "season": "resident",
+  "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Northern boreal and alpine; winters on willow buds.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "In the north and the mountains."
+ },
+ {
+  "scientific_name": "Setophaga petechia",
+  "common_name": "Yellow Warbler",
+  "season": "summer",
+  "months": [5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Summer breeder; strongly tied to riparian willow and dogwood thickets.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Setophaga coronata",
+  "common_name": "Yellow-rumped Warbler",
+  "season": "summer",
+  "months": [4, 5, 6, 7, 8, 9],
+  "season_source": "draft",
+  "season_citation": "Drafted in V4.06 from the catalogue's note (\"Abundant breeder in every wooded part of the province.\") and a session's general knowledge of the bird in Alberta's parkland and prairie, without network access. Not checked against records: scripts/fetch_bird_months.py is the check.",
+  "verified": false,
+  "notes": "Many more pass through in May and September."
+ }
+]

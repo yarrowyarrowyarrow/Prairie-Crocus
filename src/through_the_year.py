@@ -127,18 +127,23 @@ def _candidates(plant_ids, records, counts, connect) -> list:
     food = feeds.plant_food(ids, connect=connect)
     names = {pid: r["common_name"]
              for pid, r in feeds._plant_rows(ids, connect).items()}
+    seasons = feeds.animal_seasons()
     out = []
     for a in feeds.animals_fed(ids, connect=connect):
         if not a["food"] or not nameable(records, a):
             continue
+        own = feeds.own_months(a["fauna_id"], seasons)
         by_month: dict = {}
         for pid, kinds in a["plants"].items():
             f = food.get(pid) or {}
             for kind in kinds:
                 if kind not in _KIND_RANK:
                     continue
-                for m in feeds.months_for(kind, f.get("bloom") or (),
-                                          f.get("fruit") or (), a["taxon"]):
+                # One rule (V4.06): the plant feeds it then, and it is about
+                # then; its caterpillars on their host in the leaf months.
+                for m in feeds.out_in(kind, f.get("bloom") or (),
+                                      f.get("fruit") or (), a["taxon"], own,
+                                      held=f.get("held") or ()):
                     best = by_month.get(m)
                     cand = (_KIND_RANK[kind], -counts.get(pid, 0),
                             names.get(pid, ""), kind)

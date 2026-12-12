@@ -79,6 +79,7 @@ _FAUNA_JSON_PATH        = resource_path("data", "fauna_master.json")
 _PLANT_FAUNA_JSON_PATH  = resource_path("data", "plant_fauna_master.json")
 _BEE_ATTR_JSON_PATH     = resource_path("data", "bee_attributes_master.json")
 _BIRD_MORPH_JSON_PATH   = resource_path("data", "bird_morphology_master.json")
+_BIRD_SEASONS_JSON_PATH = resource_path("data", "bird_seasons_master.json")
 _LEP_ATTR_JSON_PATH     = resource_path("data", "lepidoptera_attributes_master.json")
 _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 
@@ -591,7 +592,11 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # germanica*) out, with its six edges: it is introduced in North America and
 # had been filed as a native ground yellowjacket by a genus rule (F159, the
 # owner: "if introduced remove").
-_SCHEMA_VERSION = 110
+# v111 (V4.06): +bird_seasons, the months each of the 49 birds is about,
+# seeded from data/bird_seasons_master.json, which one rule for who is out in
+# a month asks (`what_it_feeds.out_in`, the owner's YD19). A new table, so no
+# migration: schema.sql creates it; the bump makes the reseed fill it.
+_SCHEMA_VERSION = 111
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the
@@ -1602,6 +1607,49 @@ def _seed_bird_morphology(conn: sqlite3.Connection) -> int:
     return len(rows)
 
 
+def _seed_bird_seasons(conn: sqlite3.Connection) -> int:
+    """
+    Load ``data/bird_seasons_master.json`` into ``bird_seasons`` (schema v111,
+    V4.06): the months each bird is about, which ``what_it_feeds.out_in``
+    asks before a bird is drawn or named in a month.
+
+    Mirrors :func:`_seed_bird_morphology`, including the dependency (after
+    ``_seed_fauna``) and ``verified`` riding along per row (P9): every row
+    ships 0, drafted without network access and checked by
+    ``scripts/fetch_bird_months.py``. A row whose months are not 1 to 12 is
+    skipped, never stored as a season it does not say.
+    """
+    import json as _json
+
+    if not os.path.exists(_BIRD_SEASONS_JSON_PATH):
+        return 0
+    with open(_BIRD_SEASONS_JSON_PATH, "r", encoding="utf-8") as f:
+        entries = _json.load(f)
+    sci_to_fid = {
+        row["scientific_name"]: row["id"]
+        for row in conn.execute(
+            "SELECT id, scientific_name FROM fauna WHERE taxon = 'bird'"
+        ).fetchall()
+    }
+    rows: list[tuple] = []
+    for e in entries:
+        fid = sci_to_fid.get(e.get("scientific_name"))
+        months = sorted({int(m) for m in e.get("months") or ()})
+        if fid is None or not months or not all(1 <= m <= 12 for m in months):
+            continue
+        rows.append((
+            fid, e.get("season") or "", ",".join(str(m) for m in months),
+            e.get("season_source") or "", e.get("season_citation") or "",
+            1 if e.get("verified") else 0, e.get("notes") or "",
+        ))
+    if rows:
+        conn.executemany(
+            "INSERT OR IGNORE INTO bird_seasons "
+            "  (fauna_id, season, months, season_source, season_citation, "
+            "   verified, notes) VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    return len(rows)
+
+
 def _seed_lepidoptera_attributes(conn: sqlite3.Connection) -> int:
     """
     Load ``data/lepidoptera_attributes_master.json`` into the
@@ -2112,6 +2160,7 @@ def init_db() -> None:
             conn.execute("DELETE FROM bee_attributes")   # child of fauna — wipe first
             conn.execute("DELETE FROM lepidoptera_attributes")   # child of fauna
             conn.execute("DELETE FROM bird_morphology")   # child of fauna
+            conn.execute("DELETE FROM bird_seasons")      # child of fauna (v111)
             conn.execute("DELETE FROM plant_fauna")
             # schema v61 (V2.42): derived edges are recomputed from the attribute
             # files on every reseed, so they must be wiped like any other seeded
@@ -2193,6 +2242,8 @@ def init_db() -> None:
             _seed_lepidoptera_attributes(conn)
             # Bird morphology (V2.45) — same dependency; feeds flight_model.
             _seed_bird_morphology(conn)
+            # Bird seasons (V4.06) — same dependency; who is out in a month.
+            _seed_bird_seasons(conn)
             # Derived edges (V2.42) — must run after BOTH attribute seeders and
             # after _seed_fauna, since it expands their genus lists against the
             # seeded plants and resolves fauna ids.

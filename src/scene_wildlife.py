@@ -613,13 +613,13 @@ def _appearance_for(row: dict, morph: dict = None,
     return None
 
 
-# ── Season + day/night activity (V2.12) ───────────────────────────────────────
-# When each animal is out. Documented flight seasons gate the bees & leps by
-# month; birds/mammals are treated as year-round, insects as a warm-season
-# default (a coarse, honest heuristic — not per-species precision, P9). Diel:
+# ── Season + day/night activity (V2.12; the season one rule since V4.06) ──
+# When each animal is out. Whether it is about this month, and at this plant,
+# is `what_it_feeds.out_in`, the rule the Design tab and *In this garden* ask
+# too (V4.06): its own season (a bee's, butterfly's or moth's flight season, a
+# bird's season, else the warm months) and the plant feeding it then. Diel:
 # bees + most birds + flower/dragonflies are day; owls, moths, bats are night;
 # hawkmoths/hummingbird clearwings ("day_dusk") and small mammals are both.
-_WARM_MONTHS = frozenset({4, 5, 6, 7, 8, 9, 10})   # insects / bats default season
 
 
 def _diel(taxon: str, name: str, lep_activity: Optional[str]) -> str:
@@ -639,40 +639,27 @@ def _diel(taxon: str, name: str, lep_activity: Optional[str]) -> str:
     return "day"
 
 
-def _season_months(taxon: str, fid: int,
-                   bee_seasons: dict, lep_seasons: dict) -> frozenset:
-    """The months (1-12) this creature is out; empty = no seasonal gate."""
-    from src.habitat_score import parse_month_range
-    # An UNRECORDED flight season falls back to the warm months, not to "no
-    # gate" (V2.63). Only 69 bees and 31 lepidoptera have an attributes row, so
-    # `bee_seasons.get(fid)` is empty for most of the catalogue — and empty
-    # used to mean unrestricted, which put a solitary bee in an Alberta yard in
-    # January. F127's 159 new animals made that visible by arriving without
-    # attribute rows; the bug was always there, waiting for a bee nobody had
-    # measured. Absence of a season is not evidence of a winter flier (P9).
-    if taxon == "bee":
-        return (frozenset(parse_month_range(bee_seasons.get(fid) or ""))
-                or _WARM_MONTHS)
-    if taxon == "lepidoptera":
-        _act, season = lep_seasons.get(fid, (None, None))
-        return frozenset(parse_month_range(season or "")) or _WARM_MONTHS
-    if taxon in ("other_insect", "mammal"):
-        return _WARM_MONTHS
-    return frozenset()                        # birds: year-round
-
-
-def _active_now(taxon: str, name: str, fid: int, month: int, is_night: bool,
-                bee_seasons: dict, lep_seasons: dict) -> bool:
-    diel = _diel(taxon, name,
-                 (lep_seasons.get(fid, (None, None))[0]) if taxon == "lepidoptera" else None)
+def _out_now(row: dict, pid, month: int, is_night: bool, seasons: dict,
+             food_months: dict, lep_seasons: dict) -> bool:
+    """Whether this creature is out at this plant now: awake at this hour,
+    and, in a month, there by the one rule (``what_it_feeds.out_in``) for the
+    adult the scene draws. No month known: no season asked (a probe's scene)."""
+    from src import what_it_feeds as feeds
+    taxon, fid = row.get("taxon"), row.get("id")
+    diel = _diel(taxon, row.get("common_name", ""),
+                 lep_seasons.get(fid, (None, None))[0]
+                 if taxon == "lepidoptera" else None)
     if is_night and diel == "day":
         return False
     if (not is_night) and diel == "night":
         return False
-    months = _season_months(taxon, fid, bee_seasons, lep_seasons)
-    if month and months and month not in months:
-        return False
-    return True
+    if not month:
+        return True
+    f = food_months.get(pid) or {}
+    return month in feeds.out_in(row.get("relationship", ""),
+                                 f.get("bloom") or (), f.get("fruit") or (),
+                                 taxon or "", feeds.own_months(fid, seasons),
+                                 adults=True, held=f.get("held") or ())
 
 
 # ── Placement height above the anchor plant's base (metres) ───────────────────
@@ -775,10 +762,15 @@ def wildlife_for_scene(scene: dict, *,
     # out. Attribute maps are best-effort — if unavailable, nothing is gated.
     month = int(scene.get("month") or 0)
     is_night = bool(scene.get("is_night"))
+    from src import what_it_feeds as feeds
+    seasons = feeds.animal_seasons()
     try:
-        from src.db.fauna import (bee_flight_seasons, bee_morphology,
-                                  lep_activity_seasons, lep_morphology)
-        bee_seasons = bee_flight_seasons()
+        food_months = feeds.plant_months(list(by_id))
+    except Exception:      # noqa: BLE001
+        food_months = {}
+    try:
+        from src.db.fauna import (bee_morphology, lep_activity_seasons,
+                                  lep_morphology)
         lep_seasons = lep_activity_seasons()
         # Two queries for the whole roster (schema v58) rather than one per
         # creature — the same shape as the season lookups above.
@@ -788,7 +780,7 @@ def wildlife_for_scene(scene: dict, *,
         from src.db.fauna import bird_morphology
         bird_morph = bird_morphology()
     except Exception:      # noqa: BLE001
-        bee_seasons, lep_seasons = {}, {}
+        lep_seasons = {}
         bee_morph, lep_morph, bird_morph = {}, {}, {}
     try:
         # V2.88: moth or butterfly, as recorded. Its own guard, so that losing
@@ -811,9 +803,10 @@ def wildlife_for_scene(scene: dict, *,
         pid = r.get("plant_id")
         if fid is None or pid not in by_id:
             continue
-        # Season + day/night: skip creatures that aren't out right now.
-        if not _active_now(r.get("taxon"), r.get("common_name", ""), fid,
-                           month, is_night, bee_seasons, lep_seasons):
+        # Season + day/night: skip a creature that is not out at this plant
+        # now (V4.06: the plant feeds it this month, and it is about).
+        if not _out_now(r, pid, month, is_night, seasons, food_months,
+                        lep_seasons):
             continue
         prio = _REL_PRIORITY.get(r.get("taxon"), ())
         rank = prio.index(r["relationship"]) if r.get("relationship") in prio else len(prio)

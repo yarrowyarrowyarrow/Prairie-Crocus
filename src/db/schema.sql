@@ -880,6 +880,37 @@ CREATE TABLE IF NOT EXISTS bird_morphology (
 );
 -- <<< bird morphology
 
+-- >>> bird seasons (schema v111, V4.06) -------------------------------------
+-- The months each bird is about, as bees and butterflies have a flight season:
+-- `what_it_feeds.out_in` asks it before the 3D view draws a bird or the Design
+-- tab names one in a month. Until V4.06 a bird had no season and was drawn all
+-- year (a Ruby-throated Hummingbird at nectar in January). Seeded from
+-- data/bird_seasons_master.json, wiped and repopulated with `fauna` on every
+-- reseed like the other attribute tables. A bird with no row is held to the
+-- warm months, as an insect with no flight season is (P9).
+--
+-- `months` are the months it is regularly about for a good part of the month,
+-- in Alberta's parkland and prairie, comma-separated ("5,6,7,8,9"); `season`
+-- says them in words. P9: `verified` is 0 for every row today, which a session
+-- drafted from the catalogue's note without network access;
+-- scripts/fetch_bird_months.py is the check against GBIF's records by month.
+CREATE TABLE IF NOT EXISTS bird_seasons (
+    fauna_id        INTEGER PRIMARY KEY REFERENCES fauna(id) ON DELETE CASCADE,
+    season          TEXT NOT NULL CHECK (season IN (
+        'resident',    -- here all year
+        'summer',      -- comes to breed
+        'winter',      -- comes for the winter
+        'passage',     -- passes through in spring and fall
+        'irregular'    -- comes and goes with its food (crossbills, siskins)
+    )),
+    months          TEXT NOT NULL,
+    season_source   TEXT DEFAULT '',     -- 'draft' | 'records'
+    season_citation TEXT DEFAULT '',
+    verified        INTEGER NOT NULL DEFAULT 0,
+    notes           TEXT DEFAULT ''
+);
+-- <<< bird seasons
+
 -- >>> learn progress (schema v62, V2.43) ------------------------------------
 -- The species-discovery ledger behind Learn mode's collection loop, and a
 -- small key/value store for where the learner is up to.

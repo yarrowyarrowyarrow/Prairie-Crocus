@@ -208,6 +208,26 @@ def bird_morphology() -> dict:
     return _morphology("bird_morphology", _BIRD_MORPH_COLS)
 
 
+def bird_seasons() -> dict:
+    """``{fauna_id: frozenset(months)}`` for every bird with a season (schema
+    v111, V4.06): the months it is about, which ``what_it_feeds.out_in`` asks.
+    A bird missing here has no season on record, which is not a year-round
+    one."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT fauna_id, months FROM bird_seasons").fetchall()
+    finally:
+        conn.close()
+    out = {}
+    for fid, text in rows:
+        months = frozenset(int(m) for m in (text or "").split(",")
+                           if m.strip().isdigit() and 1 <= int(m) <= 12)
+        if months:
+            out[fid] = months
+    return out
+
+
 def lep_activity_seasons() -> dict:
     """``{fauna_id: (activity, flight_season)}`` for every lepidopteran with
     attributes — used to gate butterflies/moths by month and by day/night."""
