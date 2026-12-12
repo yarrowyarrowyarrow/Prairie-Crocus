@@ -6,6 +6,7 @@ shadows it casts) from src/solar.py. Pure string/JSON building + the existing
 solar math; no Qt, no network.
 """
 
+import json
 import os
 import sys
 import unittest
@@ -231,17 +232,48 @@ class TestWildlifeAndWalk(unittest.TestCase):
         self.assertTrue(on.strip().endswith(");"))
         self.assertIn("false", m3.set_wildlife_labels(False))
 
-    def test_set_plant_spotlight_json(self):
-        items = [{"plant_id": 5, "name": "Wild Bergamot", "x": 1.0, "y": 2.0, "h": 0.9}]
-        app = {"kind": "bee", "fuzz": "#f2c12e"}
-        js = m3.set_plant_spotlight(items, app)
-        self.assertIn("window.permaSetPlantSpotlight && window.permaSetPlantSpotlight(",
-                      js)
-        self.assertIn('"Wild Bergamot"', js)
-        self.assertIn('"#f2c12e"', js)
-        self.assertTrue(js.strip().endswith(");"))
-        # Empty clears; appearance defaults to null.
-        self.assertIn("permaSetPlantSpotlight([], null", m3.set_plant_spotlight([]))
+    def test_the_spotlight_is_gone(self):
+        """V4.06 (YD17): *In this garden* lights plants on the ground with no
+        labels, so the old spotlight, which hung a name over each, went."""
+        self.assertFalse(hasattr(m3, "set_plant_spotlight"))
+
+
+class TestInThisGarden(unittest.TestCase):
+    """V4.06 (F321): the drawer's month, its door, and ✨ Show its plants."""
+
+    def test_set_garden_sends_the_block_as_json(self):
+        block = {"month": 7, "name": "July",
+                 "flowering": [{"plant_id": 5, "name": "Wild Bergamot"}]}
+        js = m3.set_garden(block)
+        head = "window.permaSetGarden && window.permaSetGarden("
+        self.assertTrue(js.startswith(head))
+        self.assertTrue(js.endswith(");"))
+        self.assertEqual(json.loads(js[len(head):-2]), block)
+
+    def test_set_garden_with_nothing_sends_an_empty_month(self):
+        self.assertIn("permaSetGarden({})", m3.set_garden({}))
+        self.assertIn("permaSetGarden({})", m3.set_garden(None))
+
+    def test_show_garden_guarded_bool(self):
+        on = m3.show_garden(True)
+        self.assertEqual(
+            on, "window.permaShowGarden && window.permaShowGarden(true);")
+        self.assertIn("(false)", m3.show_garden(False))
+        self.assertIn("(false)", m3.show_garden(0))
+
+    def test_show_creature_sends_its_name_and_plant_ids(self):
+        js = m3.show_creature("Hunt's Bumble Bee", [3, "12", 7])
+        head = "window.permaShowCreature && window.permaShowCreature("
+        self.assertTrue(js.startswith(head))
+        payload = json.loads(js[len(head):-2])
+        self.assertEqual(payload, {"name": "Hunt's Bumble Bee",
+                                   "plant_ids": [3, 12, 7]})
+
+    def test_a_name_cannot_break_out_of_the_call(self):
+        js = m3.show_creature('x"}); alert("y', [])
+        self.assertEqual(js.count("window.permaShowCreature("), 1)
+        self.assertTrue(js.endswith(");"))
+        self.assertIn('\\"', js)
 
 
 if __name__ == "__main__":

@@ -213,18 +213,22 @@ class TestScene3DWindow(unittest.TestCase):
 
     # ── V4.03 (F327): three doors, each with only what it needs ────────────
 
-    #: What each door shows, besides the first row's (the doors, the moment
-    #: and ⚙): the table in docs/plans/V4.02-three-doors.md.
+    #: What each door shows, besides the first row's (the doors, the moment,
+    #: 🌼 and ⚙): the table in docs/plans/V4.02-three-doors.md, with V4.06's
+    #: 🌼 *In this garden* in row 1 (YD16) and *Who's here* gone from Walk
+    #: (YD17).
     _FIRST_ROW = ["Look", "Walk", "Fly", "When", "Season", "Time of day",
-                  "Exact time and detail"]
+                  "In this garden", "Exact time and detail"]
     _DOORS = {
         "look": ["From the street", "From the house", "From above",
                  "Reset view", "Beside the map", "🎬 Flyover",
                  "Save a picture"],
-        "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net",
-                 "🔎 Who's here"],
+        "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net"],
         "fly": ["Fly as", "🌸 Tour its year", "✨ Show its plants"],
     }
+    #: V4.02 aimed at 10 to 14 controls a door. 🌼 is the moment's, in every
+    #: door (YD16), and takes Look to 15; the rest stay under.
+    _MOST = 15
 
     def _controls(self, win):
         from PyQt6.QtWidgets import QAbstractButton, QComboBox, QSlider
@@ -235,7 +239,7 @@ class TestScene3DWindow(unittest.TestCase):
     def test_each_door_shows_only_its_own_tools(self):
         """Finding 13 again, and the owner's notes on V3.100: twenty-odd
         controls in five rows. Each door shows its own and the first row, at
-        most fourteen, each with its name on it, at least 24 px tall, and the
+        most fifteen, each with its name on it, at least 24 px tall, and the
         window is not forced wider than a laptop's 960 px."""
         win, _captured = self._window()
         self._shown(win)
@@ -245,7 +249,7 @@ class TestScene3DWindow(unittest.TestCase):
             seen, names = self._controls(win)
             self.assertCountEqual(names, self._FIRST_ROW + self._DOORS[door],
                                   door)
-            self.assertLessEqual(len(names), 14, door)
+            self.assertLessEqual(len(names), self._MOST, door)
             self.assertTrue(all(names), "a control with no name")
             for w, name in zip(seen, names):
                 self.assertGreaterEqual(w.height(), 24, name)
@@ -261,7 +265,7 @@ class TestScene3DWindow(unittest.TestCase):
         self._shown(win)
         rows = {"look": (win._beside_btn, win._fly_btn, win._save_btn),
                 "walk": (win._look_btn, win._plant_btn, win._pull_btn,
-                         win._net_btn, win._id_btn),
+                         win._net_btn),
                 "fly": (win._bee_combo, win._tour_btn, win._spot_btn)}
         for door, mine in rows.items():
             win.doors.door_buttons[door].click()
@@ -270,6 +274,7 @@ class TestScene3DWindow(unittest.TestCase):
                 for w in theirs:
                     self.assertEqual(w.isVisible(), other == door,
                                      (door, w.accessibleName() or w.text()))
+            self.assertTrue(win.doors.garden_btn.isVisible(), door)
         self.assertEqual(win._save_btn.menu().actions(),
                          [win._still_btn, win._ba_btn])
         fine = (win._year, win._month, win._hour, win._detail)
@@ -343,41 +348,79 @@ class TestScene3DWindow(unittest.TestCase):
         self.assertFalse(win._fly_btn.isChecked())
         self.assertIn("permaSetCinematic(false)", "".join(captured))
         self.assertFalse(win._fly_timer.isActive())
-        win._id_btn.setChecked(True)                     # Walk's tools
-        win._plant_btn.setChecked(True)
+        win._plant_btn.setChecked(True)                  # Walk's tools
         edit_flow.set_mode(win, "plant")
         del captured[:]
         win.doors.door_buttons["fly"].click()
-        for btn in (win._id_btn, win._plant_btn):
-            self.assertFalse(btn.isChecked(), btn.text())
+        self.assertFalse(win._plant_btn.isChecked())
         self.assertTrue(win._look_btn.isChecked())
-        sent = "".join(captured)
-        self.assertIn("permaSetWildlifeLabels(false)", sent)
-        self.assertIn('permaSetEditMode("", null)', sent)
+        self.assertIn('permaSetEditMode("", null)', "".join(captured))
         win._tour_btn.setChecked(True)                   # Fly's tools
-        win._spot_btn.setChecked(True)
         win.doors.door_buttons["look"].click()
-        for mode in (win._tour_btn, win._spot_btn, win._flying):
+        for mode in (win._tour_btn, win._flying):
             self.assertFalse(mode.isChecked())
         self.assertFalse(win._flying.isChecked(),
                          "leaving Fly must not drop back into the flight")
 
-    def test_show_its_plants_lifts_out_of_the_flight_and_back(self):
-        """The spotlight is drawn for the overview (19-roster.js), so it
-        lifts the camera out of the flight; pressed again, the flight goes
-        on, and so does the Fly door pressed while lifted."""
+    def test_the_garden_stays_open_through_the_doors(self):
+        """🌼 belongs to the moment, which every door shares (YD16): a door
+        does not close the drawer, and the page's own × un-presses it."""
+        win, captured = self._window()
+        win.refresh()
+        del captured[:]
+        win.doors.garden_btn.click()
+        self.assertEqual(captured[-1], "window.permaShowGarden && "
+                                       "window.permaShowGarden(true);")
+        for door in ("walk", "fly", "look"):
+            win.doors.door_buttons[door].click()
+            self.assertTrue(win.doors.garden_btn.isChecked(), door)
+        self.assertNotIn("permaShowGarden(false)", "".join(captured))
+        del captured[:]
+        win.viewer.bridge.gardenShown(False)             # the drawer's ×
+        self.assertFalse(win.doors.garden_btn.isChecked())
+        self.assertEqual([j for j in captured if "ShowGarden" in j], [],
+                         "the page's own news is not sent back to it")
+
+    def test_each_scene_sends_its_month_to_the_garden(self):
+        win, captured = self._window()
+        win.refresh()
+        sent = [j for j in captured if "permaSetGarden(" in j]
+        self.assertEqual(len(sent), 1)
+        block = json.loads(sent[0][sent[0].index("permaSetGarden(") + 15:-2])
+        self.assertEqual(block.get("month"), win._month.value())
+
+    def test_show_its_plants_opens_its_card_and_keeps_flying(self):
+        """V4.06 (YD17): ✨ lights the creature's plants on the ground and
+        opens its card; the lights are seen from the air, so the flight goes
+        on, where until V4.05 the button lifted the camera out of it."""
+        from unittest import mock
+        from src import scene3d_creatures as creatures
         win, captured = self._window()
         win.refresh()
         win.doors.door_buttons["fly"].click()
-        win._spot_btn.click()
-        self.assertFalse(win._flying.isChecked())
+        bee = {"fid": 9, "kind": "bee", "taxon": "bee",
+               "name": "Hunt's Bumble Bee"}
+        del captured[:]
+        with mock.patch.object(win, "_current_creature", lambda: bee), \
+                mock.patch.object(creatures, "plant_ids_for",
+                                  lambda _c: [12, 3, 12]):
+            win._spot_btn.click()
+        self.assertEqual(captured, [
+            'window.permaShowCreature && window.permaShowCreature('
+            '{"name": "Hunt\'s Bumble Bee", "plant_ids": [3, 12]});'])
+        self.assertTrue(win._flying.isChecked())
         self.assertEqual(win._door, "fly")
-        win._spot_btn.click()
-        self.assertTrue(win._flying.isChecked())
-        win._spot_btn.click()
+        self.assertFalse(win._spot_btn.isCheckable())
+
+    def test_show_its_plants_with_no_creature_sends_nothing(self):
+        from unittest import mock
+        win, captured = self._window()
+        win.refresh()
         win.doors.door_buttons["fly"].click()
-        self.assertTrue(win._flying.isChecked())
-        self.assertFalse(win._spot_btn.isChecked())
+        del captured[:]
+        with mock.patch.object(win, "_current_creature", lambda: None):
+            win._spot_btn.click()
+        self.assertEqual([j for j in captured if "ShowCreature" in j], [])
 
     def test_esc_in_the_picture_goes_back_to_look(self):
         """The viewer sends Esc it did not use (a card or a selection takes

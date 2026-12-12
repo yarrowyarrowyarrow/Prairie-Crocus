@@ -79,6 +79,10 @@ class Scene3DBridge(QObject):
     #: F327): back to Look. ``backToLook`` is the slot, for the reason
     #: ``species_inspected`` is not named ``inspected``.
     back_to_look = pyqtSignal()
+    #: (shown) — *In this garden* was closed in the page, by its × (V4.06,
+    #: F321): the 🌼 button follows. ``gardenShown`` is the slot, for the
+    #: reason ``species_inspected`` is not named ``inspected``.
+    garden_shown = pyqtSignal(bool)
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -115,6 +119,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot()
     def backToLook(self):
         self.back_to_look.emit()
+
+    @pyqtSlot(bool)
+    def gardenShown(self, shown: bool):
+        self.garden_shown.emit(bool(shown))
 
 
 def inject_channel_script(page) -> bool:
@@ -360,9 +368,17 @@ class Map3DWidget(QWebEngineView):
         """Set the flyover's lower-third caption (V2.13)."""
         self.run_js(map3d_js.set_cinematic_caption(big, sub))
 
-    def set_plant_spotlight(self, items: list, appearance: dict = None):
-        """Spotlight the plants a chosen creature uses; empty list clears (V2.12)."""
-        self.run_js(map3d_js.set_plant_spotlight(items, appearance))
+    def set_garden(self, block: dict):
+        """*In this garden*'s month, pushed with each scene (V4.06, F321)."""
+        self.run_js(map3d_js.set_garden(block))
+
+    def show_garden(self, on: bool):
+        """Open or close *In this garden*'s drawer (V4.06)."""
+        self.run_js(map3d_js.show_garden(on))
+
+    def show_creature(self, name: str, plant_ids: list):
+        """The creature's card, its plants lit on the ground (V4.06, YD17)."""
+        self.run_js(map3d_js.show_creature(name, plant_ids))
 
     def set_dossier(self, dossier: dict):
         """Hand the viewer the click-to-inspect learning content (V2.29)."""

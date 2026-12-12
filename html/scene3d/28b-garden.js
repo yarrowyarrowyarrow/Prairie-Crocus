@@ -1,0 +1,553 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings, so load ORDER is dependency
+// order. Do not add ES `import`/`export` here.
+
+// ── In this garden (V4.06, F321) ────────────────────────────────────────────
+// Design principle P5 (perception is constructed, not received) — see
+// docs/DESIGN_PHILOSOPHY.md.
+//
+// The owner, of the 3D view: what is in the garden belongs to the moment, so
+// one 🌼 button in row 1, the same in every door, opens a drawer at the
+// picture's right (YD16): the month's twelve bars, the plants in flower (and
+// fruit, and later, and done), and the animals the picture draws, then
+// everything recorded eating these plants that month near the yard (YD18).
+// Hovering a row lights that kind's plants, a ring on the ground round each
+// sized to its crown and nothing that grows with nearness (the V2.12 glow
+// blazed white over half the picture near the camera), or rings a creature,
+// with its name, and the ring follows it. A click opens the card, whose back
+// link returns to the list.
+//
+// A creature's card lights its plants too (YD17): its rows on hover, and
+// *Light its plants here* all of them, which the Fly door's ✨ *Show its
+// plants* presses (window.permaShowCreature). The labels and the touring bee
+// of V2.12's spotlight are gone with it.
+//
+// What the drawer says is Python's (src/garden_list.py, pushed with each scene
+// by window.permaSetGarden); the picture's animals are the viewer's own
+// WILDLIFE (07-wildlife.js), which change with the hour. Loaded after
+// 25-cards.js, whose card it opens and whose rows it reuses; `stepGarden` is
+// called from the animation loop through a typeof guard (08-modes.js).
+
+let GARDEN = null;            // the month's block (src/garden_list.py)
+let GARDEN_OPEN = false;      // the drawer is open (the 🌼 button)
+let _gTab = 'plants';         // 'plants' or 'animals'
+const _gFolds = {};           // which folds a person opened, kept across pushes
+let _gHover = null;           // the plant ids a hovered row lights
+let _gPinned = null;          // the plant ids a card's button lights: {ids, key}
+let _gRingName = '';          // the creature a hovered row rings
+let gardenGroup = null;       // the rings on the ground
+let _gCrit = null;            // {ring, label}: the sprites that follow a creature
+const GARDEN_LIGHT = 0xffe89a;
+
+const _GARDEN_CSS = [
+  '#garden { position: absolute; right: 12px; top: 12px; width: 330px; z-index: 11;',
+  '  display: none; max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box;',
+  '  background: rgba(20,27,22,.93); color: #eaf1e6; border-radius: 10px;',
+  '  padding: 12px 14px 12px; box-shadow: 0 6px 26px rgba(0,0,0,.45);',
+  '  font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.4; }',
+  'body.garden-open #garden { display: block; }',
+  'body.card-open #garden { display: none; }',
+  'body.garden-open:not(.card-open) #hud { max-width: calc(100% - 394px); }',
+  'body.garden-open:not(.card-open) #bottom-row { right: 384px; }',
+  // Beside the map: a sheet over the top half, where the street and the house
+  // see sky and roofs, so the planting it lights stays in sight below it.
+  '@media (max-width: 600px) {',
+  '  #garden { left: 12px; width: auto; max-height: calc(50vh - 12px); }',
+  '  body.garden-open:not(.card-open) #hud, body.garden-open:not(.card-open) #bee-hint',
+  '    { display: none; }',
+  '  body.garden-open:not(.card-open) #bottom-row { right: 10px; }',
+  '}',
+  '#garden h3 { margin: 0 30px 8px 0; font-size: 16px; font-weight: 700; }',
+  '#garden .gclose { position: absolute; right: 8px; top: 6px; background: none;',
+  '  border: 0; color: #b5c4ae; font-size: 20px; line-height: 1; cursor: pointer;',
+  '  padding: 2px 5px; min-width: 24px; min-height: 24px; }',
+  '#garden .gclose:hover { color: #ffffff; }',
+  '#garden .gbars { display: flex; gap: 1px; align-items: flex-end; margin: 2px 0 10px; }',
+  '#garden .gbar { flex: 0 0 24px; display: flex; flex-direction: column; align-items: center; }',
+  '#garden .gbar i { display: block; width: 16px; border-radius: 3px 3px 0 0; background: #e0b84a; }',
+  '#garden .gbar.gap i { background: #e8a23a; height: 4px; }',
+  '#garden .gbar span { font-size: 12px; color: #b5c4ae; margin-top: 2px; width: 22px;',
+  '  text-align: center; border-radius: 4px; line-height: 18px; }',
+  '#garden .gbar.now span { outline: 2px solid #ffe89a; color: #ffffff; font-weight: 700; }',
+  '#garden .gtabs { display: flex; gap: 6px; margin: 0 0 8px; }',
+  '#garden .gtabs button { flex: 1 1 0; font: inherit; font-weight: 600; cursor: pointer;',
+  '  min-height: 30px; border-radius: 7px; border: 1px solid #4f7a4b; color: #dcebd6;',
+  '  background: rgba(90,140,70,.14); }',
+  '#garden .gtabs button[aria-selected="true"] { background: #3d7a3d; color: #ffffff;',
+  '  border-color: #a5d6a7; }',
+  '#garden .gsec { margin: 8px 0 3px; font-size: 12px; letter-spacing: .4px;',
+  '  text-transform: uppercase; color: #b5c4ae; }',
+  '#garden ul { list-style: none; margin: 0; padding: 0; }',
+  '#garden .grow { display: flex; align-items: center; gap: 8px; min-height: 26px;',
+  '  padding: 1px 6px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }',
+  '#garden .grow:hover, #garden .grow:focus { border-color: #a5d6a7;',
+  '  background: rgba(90,140,70,.22); outline: none; }',
+  '#garden .gdot { flex: none; width: 12px; height: 12px; border-radius: 50%;',
+  '  border: 1px solid rgba(255,255,255,.35); }',
+  '#garden .gname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;',
+  '  white-space: nowrap; }',
+  '#garden .gn { flex: none; color: #cfdcc8; font-variant-numeric: tabular-nums; }',
+  '#garden .gm { flex: none; width: 92px; text-align: right; color: #b5c4ae; font-size: 12px; }',
+  '#garden details { margin: 6px 0 0; }',
+  '#garden summary { cursor: pointer; color: #cfe8c8; min-height: 24px; line-height: 24px; }',
+  '#garden .gnone, #garden .gabout { color: #b5c4ae; font-size: 12px; margin: 4px 0; }',
+  '#garden .ggrp { margin: 8px 0 2px; font-weight: 600; color: #b7d8ea; }',
+  '#garden .arow { display: flex; gap: 8px; align-items: center; padding: 3px 6px;',
+  '  border-radius: 6px; border: 1px solid transparent; cursor: pointer; }',
+  '#garden .arow:hover, #garden .arow:focus { border-color: #a5d6a7;',
+  '  background: rgba(90,140,70,.22); outline: none; }',
+  '#garden .arow .atext { display: flex; flex-direction: column; min-width: 0; }',
+  '#garden .how, #garden .cite { color: #b5c4ae; font-size: 12px; }',
+  '#garden .rrow { padding: 3px 6px; border-radius: 6px; }',
+  '#garden .rrow[data-open-fauna] { cursor: pointer; }',
+  '#garden .rrow[data-open-fauna]:hover, #garden .rrow[data-open-fauna]:focus {',
+  '  background: rgba(90,140,70,.22); outline: none; }',
+  '#garden .ghint { margin: 10px 0 0; color: #b5c4ae; font-size: 12px; }',
+  '#inspect-card .ilight { display: block; margin: 8px 0 2px; font: inherit; font-weight: 600;',
+  '  min-height: 28px; padding: 3px 10px; border-radius: 7px; cursor: pointer;',
+  '  color: #eaf1e6; background: rgba(90,140,70,.22); border: 1px solid #5f8a5a; }',
+  '#inspect-card .ilight[aria-pressed="true"] { background: #3d7a3d; border-color: #ffe89a; }',
+].join('\n');
+
+function _gStyle() {
+  if (document.getElementById('garden-style')) return;
+  const st = document.createElement('style');
+  st.id = 'garden-style';
+  st.textContent = _GARDEN_CSS;
+  document.head.appendChild(st);
+}
+
+function _gEl() {
+  let el = document.getElementById('garden');
+  if (el) return el;
+  _gStyle();
+  el = document.createElement('div');
+  el.id = 'garden';
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-label', 'In this garden');
+  document.body.appendChild(el);
+  el.addEventListener('click', _gClick);
+  el.addEventListener('keydown', _gKey);
+  el.addEventListener('mouseover', _gOver);
+  el.addEventListener('focusin', _gOver);
+  el.addEventListener('mouseout', _gOut);
+  el.addEventListener('focusout', _gOut);
+  el.addEventListener('toggle', _gToggle, true);    // toggle does not bubble
+  return el;
+}
+
+function _gAttr(s) { return esc(String(s == null ? '' : s)).replace(/"/g, '&quot;'); }
+
+// ── the drawer ──────────────────────────────────────────────────────────────
+
+function _gBars(g) {
+  const most = Math.max(1, ...g.bars.map((b) => b.kinds | 0));
+  const said = g.bars.map((b) => b.letter + ' ' + (b.kinds | 0)).join(', ');
+  let h = '<div class="gbars" role="img" aria-label="'
+    + _gAttr('Kinds in flower here each month: ' + said) + '">';
+  for (const b of g.bars) {
+    const px = b.kinds ? Math.max(4, Math.round(44 * b.kinds / most)) : 0;
+    const cls = 'gbar' + (b.m === g.month ? ' now' : '') + (b.gap ? ' gap' : '');
+    h += '<div class="' + cls + '" title="' + _gAttr(_gBarWords(b)) + '"><i'
+      + (b.gap ? '' : ' style="height:' + px + 'px"') + '></i><span>'
+      + esc(b.letter) + '</span></div>';
+  }
+  return h + '</div>';
+}
+
+function _gBarWords(b) {
+  const name = b.name || b.letter;
+  if (b.gap) return name + ': nothing here in flower';
+  return name + ': ' + (b.kinds | 0) + (b.kinds === 1 ? ' kind' : ' kinds') + ' in flower';
+}
+
+function _gKinds(n) { return n + (n === 1 ? ' kind' : ' kinds'); }
+
+function _gPlantRow(r) {
+  return '<li class="grow" data-gplant="' + _gAttr(r.plant_id) + '" tabindex="0">'
+    + '<span class="gdot" style="background:' + _gAttr(r.color || '#7d8f77') + '"></span>'
+    + '<span class="gname">' + esc(r.name) + '</span>'
+    + '<span class="gn">×' + (r.count | 0) + '</span>'
+    + '<span class="gm">' + esc(r.months || '') + '</span></li>';
+}
+
+function _gFold(key, summary, rows, open) {
+  if (!rows.length) return '';
+  const isOpen = key in _gFolds ? _gFolds[key] : !!open;
+  return '<details data-gfold="' + key + '"' + (isOpen ? ' open' : '') + '><summary>'
+    + esc(summary) + '</summary><ul>' + rows.map(_gPlantRow).join('') + '</ul></details>';
+}
+
+function _gPlants(g) {
+  let h = '<div class="gsec">In flower in ' + esc(g.name) + ' · '
+    + _gKinds(g.flowering.length) + '</div>';
+  if (g.flowering.length) h += '<ul>' + g.flowering.map(_gPlantRow).join('') + '</ul>';
+  else h += '<div class="gnone">Nothing here is in flower in ' + esc(g.name) + '.</div>';
+  const grasses = g.grasses.length;
+  h += _gFold('grasses', 'and ' + grasses + (grasses === 1 ? ' grass' : ' grasses')
+    + ' in flower', g.grasses, false);
+  h += _gFold('fruit', 'In fruit · ' + _gKinds(g.fruit.length), g.fruit,
+              !g.flowering.length);
+  h += _gFold('later', 'Flowering later · ' + _gKinds(g.later.length), g.later, false);
+  h += _gFold('done', 'Done for this year · ' + _gKinds(g.done.length), g.done, false);
+  h += _gFold('unknown', 'No flowering recorded · ' + _gKinds(g.unknown.length),
+              g.unknown, false);
+  return h;
+}
+
+const _G_TAXON = { bee: 'bee', butterfly: 'lepidoptera', moth: 'lepidoptera',
+  bird: 'bird', fly: 'other_insect', beetle: 'other_insect', mammal: 'mammal' };
+
+// The animals the picture draws now, each once, by the roster's groups.
+function _gDrawn() {
+  const byKind = {}, seen = new Set();
+  for (const c of (typeof WILDLIFE !== 'undefined' ? WILDLIFE : [])) {
+    if (!c || !c.name || seen.has(c.name)) continue;
+    seen.add(c.name);
+    (byKind[c.kind] = byKind[c.kind] || []).push(c.name);
+  }
+  return { byKind: byKind, n: seen.size };
+}
+
+function _gAnimalRow(name, kind) {
+  const f = DOSSIER.fauna && DOSSIER.fauna[name];
+  const taxon = (f && f.taxon) || _G_TAXON[kind] || '';
+  const p = faunaPhoto(name);
+  return '<li class="arow" data-gcritter="' + _gAttr(name) + '"'
+    + (f ? ' data-open-fauna="' + _gAttr(name) + '"' : '') + ' tabindex="0">'
+    + animalThumb(name, taxon) + '<span class="atext"><b>' + esc(name) + '</b>'
+    + (p ? '<span class="cite">photo: ' + esc(p.credit) + '</span>' : '')
+    + '</span></li>';
+}
+
+function _gAnimals(g) {
+  const out = _gDrawn();
+  let h = '<div class="gsec">In the picture now · ' + out.n + '</div>';
+  if (typeof beeMode !== 'undefined' && beeMode) {
+    h += '<div class="gnone">Hidden while you fly: Look or Walk to see them.</div>';
+  } else if (!out.n) {
+    h += '<div class="gnone">No animal is drawn in the picture at this moment.</div>';
+  }
+  for (const k of _KIND_ORDER) {
+    const list = out.byKind[k];
+    if (!list || !list.length) continue;
+    const named = [], latin = [];
+    for (const name of list) {
+      const f = DOSSIER.fauna && DOSSIER.fauna[name];
+      (f && f.english === false ? latin : named).push(name);
+    }
+    h += '<div class="ggrp">' + esc(_KIND_LABEL[k] || k) + ' · ' + list.length + '</div>';
+    h += '<ul>' + named.map((n) => _gAnimalRow(n, k)).join('') + '</ul>';
+    if (latin.length) {
+      const key = 'latin-' + k;
+      const open = key in _gFolds ? _gFolds[key] : false;
+      h += '<details data-gfold="' + key + '"' + (open ? ' open' : '') + '><summary>and '
+        + latin.length + ' known only by a Latin name</summary><ul>'
+        + latin.map((n) => _gAnimalRow(n, k)).join('') + '</ul></details>';
+    }
+  }
+  const rec = g.recorded || [];
+  if (rec.length) {
+    const open = 'recorded' in _gFolds ? _gFolds.recorded : !out.n;
+    h += '<details data-gfold="recorded"' + (open ? ' open' : '') + '><summary>'
+      + esc('Recorded eating these plants in ' + g.name + ' · ' + rec.length)
+      + '</summary><div class="gabout">' + esc(g.about || '') + '</div><ul>';
+    for (const r of rec) {
+      const f = DOSSIER.fauna && DOSSIER.fauna[r.name];
+      h += '<li class="rrow"' + (f ? ' data-open-fauna="' + _gAttr(r.name)
+        + '" data-gcritter="' + _gAttr(r.name) + '" tabindex="0"' : '') + '><b>'
+        + esc(r.name) + '</b><span class="how"> ' + esc(r.what)
+        + (r.in_flight ? ' · in flight' : '') + '</span></li>';
+    }
+    h += '</ul></details>';
+  } else {
+    h += '<div class="gabout">Nothing is recorded eating these plants in '
+      + esc(g.name) + '.</div>';
+  }
+  return h;
+}
+
+function renderGarden(focusSel) {
+  const el = _gEl();
+  document.body.classList.toggle('garden-open', GARDEN_OPEN);
+  if (!GARDEN_OPEN) { el.innerHTML = ''; return; }
+  const g = GARDEN;
+  const keep = el.scrollTop;
+  if (!g) {
+    el.innerHTML = '<button class="gclose" data-gclose aria-label="Close In this garden"'
+      + ' title="Close">×</button><h3>In this garden</h3>'
+      + '<div class="gnone">Nothing is planted yet.</div>';
+    return;
+  }
+  const out = _gDrawn();
+  let h = '<button class="gclose" data-gclose aria-label="Close In this garden"'
+    + ' title="Close">×</button>'
+    + '<h3>In this garden · ' + esc(g.name) + '</h3>' + _gBars(g)
+    + '<div class="gtabs" role="tablist">'
+    + '<button type="button" role="tab" data-gtab="plants" aria-selected="'
+    + (_gTab === 'plants') + '">Plants · ' + _gKinds(g.kinds) + '</button>'
+    + '<button type="button" role="tab" data-gtab="animals" aria-selected="'
+    + (_gTab === 'animals') + '">Animals · ' + out.n + ' here</button></div>'
+    + '<div role="tabpanel">' + (_gTab === 'plants' ? _gPlants(g) : _gAnimals(g)) + '</div>'
+    + '<p class="ghint">' + (_gTab === 'plants'
+      ? 'Hover a name to light its plants in the picture; click it for its card.'
+      : 'Hover a name to find it in the picture; click it for its card.') + '</p>';
+  el.innerHTML = h;
+  el.scrollTop = keep;
+  if (focusSel) { const f = el.querySelector(focusSel); if (f) f.focus(); }
+}
+
+// ── what a person does in it ────────────────────────────────────────────────
+
+function _gToggle(ev) {
+  const d = ev.target;
+  if (d && d.matches && d.matches('details[data-gfold]')) {
+    _gFolds[d.getAttribute('data-gfold')] = d.open;
+  }
+}
+
+function _gOpenCard(type, key) {
+  // The card takes the drawer's place, and its back link returns to it.
+  resetCardTrail();
+  cardTrail.push({ type: 'garden', key: '' });
+  selection = null;
+  openCard(type, key, true);
+}
+
+function _gClick(ev) {
+  const t = ev.target.closest('[data-gclose],[data-gtab],[data-gplant],[data-open-fauna]');
+  if (!t) return;
+  ev.preventDefault();
+  if (t.hasAttribute('data-gclose')) {
+    showGarden(false, true);
+  } else if (t.hasAttribute('data-gtab')) {
+    _gTab = t.getAttribute('data-gtab');
+    _gRing('');
+    renderGarden('[data-gtab="' + _gTab + '"]');
+  } else if (t.hasAttribute('data-gplant')) {
+    const pid = Number(t.getAttribute('data-gplant'));
+    _gPinned = { ids: [pid], key: 'plant:' + pid };
+    _gHover = null;
+    _gOpenCard('plant', pid);
+    _gRelight();
+  } else {
+    _gRing('');
+    _gOpenCard('fauna', t.getAttribute('data-open-fauna'));
+  }
+}
+
+function _gKey(ev) {
+  if (ev.key === 'Enter' && ev.target.matches('[data-gplant],[data-open-fauna]')) _gClick(ev);
+}
+
+function _gOver(ev) {
+  const plant = ev.target.closest && ev.target.closest('[data-gplant],[data-open-plant]');
+  if (plant) {
+    const pid = Number(plant.getAttribute('data-gplant') || plant.getAttribute('data-open-plant'));
+    if (!_gHover || _gHover[0] !== pid) { _gHover = [pid]; _gRelight(); }
+    return;
+  }
+  const crit = ev.target.closest && ev.target.closest('[data-gcritter],[data-open-fauna]');
+  if (crit) _gRing(crit.getAttribute('data-gcritter') || crit.getAttribute('data-open-fauna'));
+}
+
+function _gOut(ev) {
+  if (!ev || !ev.target || !ev.target.closest) return;
+  const row = ev.target.closest('[data-gplant],[data-open-plant],[data-gcritter],[data-open-fauna]');
+  if (!row) return;
+  const to = ev.relatedTarget;
+  if (to && row.contains(to)) return;              // still inside the row
+  if (row.matches('[data-gplant],[data-open-plant]')) { _gHover = null; _gRelight(); }
+  else _gRing('');
+}
+
+// ── the lights: rings on the ground round each plant of a kind ──────────────
+
+function _gDisposeLights() {
+  if (!gardenGroup) return;
+  scene.remove(gardenGroup);
+  gardenGroup.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) o.material.dispose();
+  });
+  gardenGroup = null;
+}
+
+// The plants of these kinds standing in the scene on screen.
+function gardenPlants(ids) {
+  const want = new Set((ids || []).map(Number));
+  const sc = (typeof lastSceneObj !== 'undefined') ? lastSceneObj : null;
+  return want.size && sc ? (sc.plants || []).filter((p) => standing(p) && want.has(p.plant_id))
+    : [];
+}
+
+function _gRelight() {
+  _gDisposeLights();
+  const ids = _gHover || (_gPinned && _gPinned.ids);
+  const plants = gardenPlants(ids);
+  if (!plants.length || typeof scene === 'undefined') return;
+  gardenGroup = new THREE.Group();
+  gardenGroup.name = 'garden-lights';
+  const ringMat = new THREE.MeshBasicMaterial({ color: GARDEN_LIGHT, side: THREE.DoubleSide,
+    transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true,
+    polygonOffsetFactor: -8, polygonOffsetUnits: -16 });
+  const discMat = new THREE.MeshBasicMaterial({ color: GARDEN_LIGHT, side: THREE.DoubleSide,
+    transparent: true, opacity: 0.18, depthWrite: false, polygonOffset: true,
+    polygonOffsetFactor: -8, polygonOffsetUnits: -16 });
+  for (const p of plants) {
+    // The crown's own size, and a band a person can see from the street.
+    const r = Math.max(0.22, (p.canopy_m || 0.5) / 2 + 0.06);
+    const w = Math.max(0.07, r * 0.16);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + w, 48).rotateX(-Math.PI / 2), ringMat);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 48).rotateX(-Math.PI / 2), discMat);
+    onGround(p.x, p.y, lastTerrain, 0.05);          // sets _v and _q (02-plants.js)
+    for (const m of [ring, disc]) {
+      m.position.copy(_v); m.quaternion.copy(_q);
+      m.renderOrder = 20;
+      gardenGroup.add(m);
+    }
+  }
+  scene.add(gardenGroup);
+}
+
+// Whether a card's button has these plants lit (25-cards.js asks when it draws).
+function gardenIsPinned(key) { return !!(_gPinned && _gPinned.key === key); }
+
+function _gPin(ids, key) {
+  _gPinned = ids && ids.length ? { ids: ids.map(Number), key: key } : null;
+  _gRelight();
+}
+
+// The card closed (10-inspect.js clearSelection): what it lit goes out.
+function gardenCardClosed() {
+  _gPinned = null; _gHover = null;
+  _gRing('');
+  _gRelight();
+  if (GARDEN_OPEN) renderGarden();
+}
+
+// ── a creature found: a ring that follows it, and its name ──────────────────
+
+function _gRingTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  g.strokeStyle = 'rgba(20,27,22,.85)'; g.lineWidth = 14;
+  g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = '#ffe89a'; g.lineWidth = 8;
+  g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.stroke();
+  const tex = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function _gRing(name) {
+  name = name || '';
+  if (name === _gRingName) return;
+  _gRingName = name;
+  if (_gCrit) {
+    for (const s of [_gCrit.ring, _gCrit.label]) {
+      scene.remove(s);
+      if (s.material.map) s.material.map.dispose();
+      s.material.dispose();
+    }
+    _gCrit = null;
+  }
+  if (!name || typeof scene === 'undefined') return;
+  const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: _gRingTexture(),
+    transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false }));
+  ring.renderOrder = 998;
+  ring.scale.set(0.075, 0.075, 1);       // a constant size on screen, near or far
+  const label = makeTextSprite();
+  setSpriteText(label, name);
+  label.material.sizeAttenuation = false;
+  label.scale.set((label.userData.aspect || 4) * 0.034, 0.034, 1);
+  ring.visible = label.visible = false;
+  scene.add(ring, label);
+  _gCrit = { ring: ring, label: label };
+}
+
+const _gAt = new THREE.Vector3();
+// Each frame (08-modes.js, typeof-guarded): the ring and the name follow the
+// creature; while it is not drawn (flying, or not out now) they hide.
+function stepGarden() {
+  if (!_gCrit) return;
+  let found = null;
+  if (wildlifeGroup && wildlifeGroup.visible) {
+    for (const c of wildlifeCritters) {
+      const info = c.obj && c.obj.userData.critterInfo;
+      if (info && info.name === _gRingName) { found = c.obj; break; }
+    }
+  }
+  _gCrit.ring.visible = _gCrit.label.visible = !!found;
+  if (!found) return;
+  found.getWorldPosition(_gAt);
+  _gCrit.ring.position.copy(_gAt);
+  // The name just above the ring, at the ring's size on screen.
+  const d = Math.max(0.5, camera.position.distanceTo(_gAt));
+  _gCrit.label.position.set(_gAt.x, _gAt.y + d * 0.05, _gAt.z);
+}
+
+// Is the drawer about the animals now (27-views.js shows the creature-speed
+// chips while one is the subject)?
+function gardenShowsAnimals() { return GARDEN_OPEN && _gTab === 'animals'; }
+
+// ── the card's light (25-cards.js draws the button) ─────────────────────────
+
+function _gCardClick(ev) {
+  const t = ev.target.closest && ev.target.closest('[data-light-plants]');
+  if (!t) return;
+  ev.preventDefault();
+  const key = t.getAttribute('data-light-key');
+  if (gardenIsPinned(key)) _gPin(null);
+  else _gPin(t.getAttribute('data-light-plants').split(',').filter(Boolean), key);
+  t.setAttribute('aria-pressed', gardenIsPinned(key) ? 'true' : 'false');
+}
+
+(function () {
+  const card = document.getElementById('inspect-card');
+  if (!card) return;
+  _gStyle();
+  card.addEventListener('click', _gCardClick);
+  card.addEventListener('mouseover', _gOver);
+  card.addEventListener('focusin', _gOver);
+  card.addEventListener('mouseout', _gOut);
+  card.addEventListener('focusout', _gOut);
+})();
+
+// ── host hooks ──────────────────────────────────────────────────────────────
+
+function showGarden(on, fromPage) {
+  GARDEN_OPEN = !!on;
+  if (!GARDEN_OPEN) { _gHover = null; _gRing(''); _gRelight(); }
+  renderGarden();
+  // Closed in the page (its ×): the window's 🌼 button follows.
+  if (fromPage && typeof _bridge !== 'undefined' && _bridge && _bridge.gardenShown) {
+    _bridge.gardenShown(GARDEN_OPEN);
+  }
+}
+
+// Pushed with each scene by src/scene3d_window.py (src/garden_list.py).
+window.permaSetGarden = function (block) {
+  GARDEN = block && Array.isArray(block.bars) ? block : null;
+  if (GARDEN_OPEN) renderGarden();
+  _gRelight();                       // the plants moved, grew or went
+};
+
+// The 🌼 button in row 1.
+window.permaShowGarden = function (on) { showGarden(on, false); };
+
+// The Fly door's ✨ Show its plants: its plants lit and its card open, from
+// wherever the camera is; the flight goes on.
+window.permaShowCreature = function (c) {
+  if (!c || !c.name) return;
+  const ids = (c.plant_ids || []).map(Number);
+  const key = 'fauna:' + c.name;
+  if (DOSSIER.fauna && DOSSIER.fauna[c.name]) {
+    resetCardTrail();
+    selection = null;
+    openCard('fauna', c.name, true);
+  }
+  _gPin(ids, key);
+};

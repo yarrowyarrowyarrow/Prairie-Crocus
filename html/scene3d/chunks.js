@@ -80,7 +80,7 @@ window.SCENE3D_CHUNKS = [
   // chunk has loaded, so it does not need to load first.
   'scene3d/17-anim.js',
   'scene3d/18-flight.js',   // V2.45: real wingbeats (src/flight_model.py)
-  // V2.46: the roster / labels / spotlight, split out of 07-wildlife.js when
+  // V2.46: the roster and labels (the spotlight went in V4.06), split out of 07-wildlife.js when
   // life-size scaling and creature collision took it past its ceiling.
   'scene3d/19-roster.js',
   // V2.46b: the walker's body and his net, split out of 08-modes.js when the
@@ -120,6 +120,10 @@ window.SCENE3D_CHUNKS = [
   'scene3d/27-views.js',
   // V3.84 (F267): detail from the frame rate; it wraps permaSetScene (last).
   'scene3d/28-adapt.js',
+  // V4.06 (F321): In this garden, the drawer of the month's plants and
+  // animals, and the lights on the ground round a kind's plants. After
+  // 25-cards.js, whose cards it opens; 29-camera.js stays the last.
+  'scene3d/28b-garden.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

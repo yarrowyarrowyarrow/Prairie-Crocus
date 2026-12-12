@@ -451,10 +451,10 @@ function _birdAttitude(c, o, flying, dt) {
 }
 
 function animateWildlife(tRaw) {
-  // Advance the clock BEFORE the visibility check, not after. 19-roster.js's
-  // spotlight creature reads the same clock, and it can be on screen in modes
-  // where `wildlifeGroup` is hidden — a clock that stalled here would freeze
-  // its wings in a mode where nothing is paused.
+  // Advance the clock BEFORE the visibility check, not after. Anything drawn
+  // outside `wildlifeGroup` that reads the same clock (V2.12's spotlight
+  // creature did, until V4.06) would otherwise freeze its wings in a mode
+  // where nothing is paused.
   const dt = _wildDt(tRaw);
   const t = _wildClock;    // creature-time; the whole body below is unchanged
   updateWildSpeedChip();   // diffs before touching the DOM; also hides the chip
@@ -767,7 +767,7 @@ window.permaSetWildlife = function (list, summary) {
 };
 let WILD_SUMMARY = null;
 
-// The roster, the always-on labels and the "show its plants" spotlight are in
+// The roster and the always-on labels are in
 // 19-roster.js (split out at V2.46 when this file hit its ceiling). They are
 // *presentation over* the wildlife; everything above is the wildlife itself.
 // `wildLabelsOn` and `WILD_SUMMARY` stay declared here because this file

@@ -71,6 +71,7 @@ from src import scene3d_creature_list as creature_list
 # the bridge slots all live there, so this window gains one layout call.
 from src import scene3d_edit_flow as edit_flow
 from src import scene3d_tour_flow as tour_flow
+from src import scene3d_garden_flow as garden_flow
 
 #: While a slider moves, at most one scene push in this many milliseconds;
 #: the last value always lands (V3.44: a drag of Year was up to 25 pushes).
@@ -251,17 +252,17 @@ class Scene3DWindow(QWidget):
         self._tour_months: list = []          # flight months of the current creature
         self._tour_timer = None
 
-        # "Show its plants" — spotlight (illuminate + a touring creature) the
-        # plants in THIS design that the chosen creature benefits from (V2.12).
-        # Drawn for the overview, so in the Fly door it lifts the camera out
-        # of the flight; off again, the flight goes on (V4.03).
+        # "Show its plants": the creature's card, with the plants in THIS
+        # design it uses lit on the ground (V4.06, the owner's YD17). Until
+        # then a spotlight with a label over each plant and one of it touring
+        # them, drawn for the overview, which lifted the camera out of the
+        # flight; the lights are seen from the air, so the flight goes on.
         self._spot_btn = QPushButton("✨ Show its plants")
-        self._spot_btn.setCheckable(True)
         self._spot_btn.setToolTip(
-            "See from above the plants in your design recorded as food for "
-            "this creature, with one of it visiting each; press again to fly "
-            "on")
-        self._spot_btn.toggled.connect(self._on_spotlight)
+            "Open this creature's card and light its plants in your design, "
+            "a ring on the ground round each; the flight goes on")
+        self._spot_btn.clicked.connect(
+            lambda _c=False: garden_flow.show_its_plants(self))
 
         # "Flyover" — a hands-free cinematic tour that grows the design, cycles
         # the seasons, and dips into night, while the camera slowly orbits: the
@@ -283,16 +284,9 @@ class Scene3DWindow(QWidget):
         # kind in flower (V4.01, F319).
         self.viewer.bridge.tour_next.connect(self._on_tour_next)
 
-        # "Who's here" — the "who lives here" roster + always-on name labels
-        # over the ambient wildlife, so you can read the scene without hovering
-        # (V2.13; *Identify* until V4.03, now the Walk door's).
-        self._id_btn = QPushButton("🔎 Who's here")
-        self._id_btn.setCheckable(True)
-        self._id_btn.setToolTip(
-            "Label every creature and list who lives here — the wildlife your "
-            "plants support, without having to hover.")
-        self._id_btn.toggled.connect(
-            lambda on: self.viewer.set_wildlife_labels(on))
+        # *Who's here* (the roster and a label over every creature, V2.13)
+        # went in V4.06: 🌼 *In this garden* lists who is out in every door,
+        # and names a creature while its row is hovered (the owner's YD17).
 
         self._last_origin = None
 
@@ -315,6 +309,7 @@ class Scene3DWindow(QWidget):
         # stack, redraws the map and counts toward the score); the window is
         # the same with Advanced tools on or off (the owner's YD12).
         self.doors = doors_flow.build(self, fine)
+        garden_flow.wire(self)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(6, 6, 6, 6)
@@ -380,8 +375,8 @@ class Scene3DWindow(QWidget):
             when=self._when(),
             memo=self._memo,
         )
-        # Keep the origin and the built scene for the "show its plants"
-        # spotlight.
+        # Keep the origin and the built scene for the creature list, the
+        # tour and In this garden.
         self._last_origin = scene.get("origin")
         self._marks.place(self._last_origin, self._month.value())
         self._scene = scene
@@ -416,9 +411,8 @@ class Scene3DWindow(QWidget):
             self.viewer.set_dossier(walk_cards.build(scene))
         except Exception:      # noqa: BLE001 — the card is a read nicety
             self.viewer.set_dossier({})
-        # Keep an active "show its plants" spotlight in sync with the new scene.
-        if getattr(self, "_spot_btn", None) is not None and self._spot_btn.isChecked():
-            self._push_spotlight()
+        # In this garden's month, from what stands now (V4.06, F321).
+        garden_flow.push(self, scene)
 
     def _on_new_design(self, scene: dict) -> None:
         """The first scene of a design (the window just opened, or another
@@ -592,9 +586,9 @@ class Scene3DWindow(QWidget):
     def _on_bee_mode(self, on: bool):
         """The first-person flight (the Fly door, ``self._flying``). Pushes
         the current creature's target plants before entering so the beacons
-        are ready; the walk, the Flyover and the spotlight's lift give way."""
+        are ready; the walk and the Flyover give way."""
         if on:
-            for mode in (self._walking, self._fly_btn, self._spot_btn):
+            for mode in (self._walking, self._fly_btn):
                 if mode.isChecked():
                     mode.setChecked(False)
             self._push_targets()
@@ -615,46 +609,6 @@ class Scene3DWindow(QWidget):
         # Leaving the walk puts the trowel and the net down (V4.03).
         edit_flow.set_walking(self, on)
 
-    # ── "Show its plants" spotlight (V2.12) ───────────────────────────────
-
-    def _push_spotlight(self):
-        """Build the spotlight item list (the design's plants the selected
-        creature uses) and push it, with the creature's avatar appearance."""
-        creature = self._current_creature()
-        scene = getattr(self, "_scene", None)
-        if creature is None or not scene:
-            self.viewer.set_plant_spotlight([])
-            return
-        used = set(creatures.plant_ids_for(creature))
-        from src.scene_contract import standing_plants
-        items = [{"plant_id": p["plant_id"], "name": p.get("common_name", ""),
-                  "x": p["x"], "y": p["y"], "h": p.get("height_m", 1.0)}
-                 for p in standing_plants(scene)
-                 if p.get("plant_id") in used]
-        appearance = None
-        try:
-            from src.scene_wildlife import appearance_for_fauna
-            appearance = appearance_for_fauna(creature["fid"])
-        except Exception:      # noqa: BLE001
-            pass
-        self.viewer.set_plant_spotlight(items, appearance)
-
-    def _on_spotlight(self, on: bool):
-        """Toggle the spotlight. It is drawn for the overview, so it lifts
-        the camera out of the flight (and the Flyover stops); off again in
-        the Fly door, the flight goes on (V4.03). Pushes an empty list to
-        clear."""
-        if on:
-            for mode in (self._flying, self._fly_btn):
-                if mode.isChecked():
-                    mode.setChecked(False)
-            self._push_spotlight()
-        else:
-            self.viewer.set_plant_spotlight([])
-            if getattr(self, "_door", None) == "fly" \
-                    and not self._flying.isChecked():
-                self._flying.setChecked(True)
-
     def _on_bee_target_changed(self, *_):
         if creature_list.on_index_changed(self):
             return                      # *More…* is not a creature
@@ -663,8 +617,6 @@ class Scene3DWindow(QWidget):
         creature_list.show_photo(self)
         if self._flying.isChecked():
             self._push_targets()
-        if self._spot_btn.isChecked():
-            self._push_spotlight()
 
     # ── Seasonal "Tour the year" (V2.12) ──────────────────────────────────
 
@@ -686,7 +638,7 @@ class Scene3DWindow(QWidget):
         enables the viewer's auto-orbit, and steps the storyboard on a timer."""
         from PyQt6.QtCore import QTimer
         if on:
-            for mode in (self._flying, self._walking, self._spot_btn):
+            for mode in (self._flying, self._walking):
                 if mode.isChecked():
                     mode.setChecked(False)
             self.viewer.set_cinematic(True)

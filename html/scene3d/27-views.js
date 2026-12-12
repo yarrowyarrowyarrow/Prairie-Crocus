@@ -80,8 +80,10 @@ function whenWords(year, month) {
 // ── are the animals what is being looked at? ────────────────────────────────
 // The speed bar (07-wildlife.js) sat over every picture. It is for looking at
 // an animal, so it shows while one is the subject: walking among them, flying
-// as one, Identify, Show its plants, or an animal's card open.
+// as one, Identify, an animal's card open, or In this garden's animals
+// (28b-garden.js, loaded later, hence the guard; V4.06).
 function animalsAreSubject() {
-  return !!(walkMode || beeMode || wildLabelsOn || (SPOT && SPOT.length)
-    || (selection && selection.type === 'fauna'));
+  return !!(walkMode || beeMode || wildLabelsOn
+    || (selection && selection.type === 'fauna')
+    || (typeof gardenShowsAnimals === 'function' && gardenShowsAnimals()));
 }

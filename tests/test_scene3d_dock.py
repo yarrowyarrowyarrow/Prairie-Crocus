@@ -436,23 +436,28 @@ class TestTheNarrowStrip(unittest.TestCase):
                 self.assertEqual(folded, menu_tools[first:], door)
             self.assertEqual(strip.more_button(door).isVisible(),
                              bool(folded), door)
-        self._door(win, "walk")
-        self.assertTrue(strip.folded("walk"), "at 400 px Walk's five fit")
+        # Look's seven do not fit in 400 px (Walk's four, since V4.06 took
+        # *Who's here* out of it, may).
+        self._door(win, "look")
+        self.assertTrue(strip.folded("look"), "at 400 px Look's seven fit")
 
     def test_more_does_what_the_folded_buttons_do(self):
         from PyQt6.QtWidgets import QToolButton
         win, _c = self._window(400)
         strip = win.doors
-        self._door(win, "walk")
-        folded = strip.folded("walk")
-        menu = strip.more_button("walk").menu()
+        self._door(win, "look")
+        folded = strip.folded("look")
+        menu = strip.more_button("look").menu()
         menu.aboutToShow.emit()
         self.assertEqual([a.text() for a in menu.actions()],
                          [w.text() for w in folded])
-        target = folded[-1]
+        plain = [i for i, w in enumerate(folded)
+                 if not (isinstance(w, QToolButton) and w.menu() is not None)]
+        self.assertTrue(plain, "something under » is a plain button")
+        target = folded[plain[-1]]
         clicks = []
         target.clicked.connect(lambda *_a: clicks.append(1))
-        menu.actions()[-1].trigger()
+        menu.actions()[plain[-1]].trigger()
         self._settle()
         self.assertEqual(clicks, [1])
         # A tool with a menu of its own comes as that menu.

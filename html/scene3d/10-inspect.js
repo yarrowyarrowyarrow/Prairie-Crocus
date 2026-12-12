@@ -257,6 +257,8 @@ function clearSelection() {
   const card = inspectCard();
   if (card) { card.style.display = 'none'; card.innerHTML = ''; }
   document.body.classList.remove('card-open');
+  // What the card lit goes out (28b-garden.js, loaded later; V4.06).
+  if (typeof gardenCardClosed === 'function') gardenCardClosed();
 }
 
 // ── picking ─────────────────────────────────────────────────────────────────

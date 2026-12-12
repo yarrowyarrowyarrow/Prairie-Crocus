@@ -749,11 +749,11 @@ renderer.setAnimationLoop((t) => {
     else if (walkMode) walkStep(t);
     else { if (cinematic) cineStep(t); controls.update(); keepAboveGround(); }   // dolly, then auto-orbit
     animateWildlife(t);             // ambient life (no-op when the group is hidden)
-    // "Show its plants" tour (orbit/walk overlay). `typeof`-guarded because
-    // stepSpotlight lives in 19-roster.js, which loads AFTER this chunk —
-    // see the note on _loopFault, and tests/test_creature_scale.py
+    // In this garden's ring round a creature follows it (V4.06). `typeof`-
+    // guarded because stepGarden lives in 28b-garden.js, which loads AFTER
+    // this chunk — see the note on _loopFault, and tests/test_creature_scale.py
     // TestTheRenderLoopSurvivesItself, which checks this rule mechanically.
-    if (!beeMode && typeof stepSpotlight === 'function') stepSpotlight(t);
+    if (typeof stepGarden === 'function') stepGarden(t);
     // 10-inspect.js loads after this chunk, and the loop is already running by
     // then — same forward-reference hazard as wildlifeGroup in 01-core.js.
     if (typeof stepThreads === 'function') stepThreads(t);   // food-web threads

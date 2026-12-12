@@ -216,6 +216,23 @@ def visitors(placed_plants, *, records=None, per_month: int = PER_MONTH,
     return out
 
 
+def candidates(placed_plants, *, records=None,
+               connect: Optional[Callable] = None) -> list:
+    """Every animal :func:`visitors` may name for ``placed_plants``, with
+    what it eats here in each month: built once, read for any month by
+    :func:`eating` (the 3D window's *In this garden*, V4.06)."""
+    counts = _counts(placed_plants)
+    return _candidates(counts, records, counts, connect)
+
+
+def eating(cands: list, month: int) -> list:
+    """Everyone of :func:`candidates` eating here in ``month``, in the order
+    a month names them (:func:`visitors`, all of them rather than the
+    first three): ``[{name, taxon, kind, plant, fauna_id, line}]``."""
+    return [_row(c, c["by_month"][month])
+            for c in _pick(cands, month, len(cands))]
+
+
 def named_animals(placed_plants, *, records=None, k: int = 3,
                   connect: Optional[Callable] = None) -> list:
     """The ``k`` animals the Overview names, by the same rule over the whole

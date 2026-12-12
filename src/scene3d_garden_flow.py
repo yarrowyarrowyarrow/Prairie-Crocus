@@ -1,0 +1,72 @@
+"""
+src/scene3d_garden_flow.py — *In this garden* in the 3D window (V4.06, F321;
+planned in docs/plans/V4.05-the-list-and-the-month.md): the window's part.
+
+Design principle P5 — see docs/DESIGN_PHILOSOPHY.md (make the invisible
+ecology visible: what is in flower now, and who eats it).
+
+What the drawer says is ``src/garden_list.py`` (Qt-free); how it looks and
+what lights is ``html/scene3d/28b-garden.js``. This is the glue on the window,
+kept out of ``scene3d_window.py`` (near its line limit): push the month's
+block with each scene, open and close the drawer from the 🌼 button in row 1
+(``DoorStrip.garden_btn``, every door's, YD16), follow it when the page closes
+it, and light a creature's plants for the Fly door's ✨ *Show its plants*,
+which opens its card and keeps the flight going (YD17).
+"""
+
+from __future__ import annotations
+
+from src import garden_list
+
+
+def wire(win) -> None:
+    """Connect the 🌼 button and the page's word back."""
+    win._garden_memo = {}
+    win.doors.garden_btn.toggled.connect(lambda on: on_toggled(win, on))
+    win.viewer.bridge.garden_shown.connect(lambda on: on_shown(win, on))
+
+
+def push(win, scene: dict) -> None:
+    """The month's block for ``scene``, built from the plants standing in it
+    (``garden_list.build``; the part that does not change with the month is
+    kept in ``win._garden_memo``). Never lets a data hiccup break the
+    scene: an empty block says nothing is planted."""
+    try:
+        from src.what_it_feeds import yard_records
+        origin = scene.get("origin") or {}
+        block = garden_list.build(
+            scene, records=yard_records(origin.get("lat"), origin.get("lng")),
+            memo=getattr(win, "_garden_memo", None))
+    except Exception:      # noqa: BLE001
+        block = {}
+    win.viewer.set_garden(block)
+
+
+def on_toggled(win, on: bool) -> None:
+    """🌼 pressed: open or close the drawer."""
+    win.viewer.show_garden(bool(on))
+
+
+def on_shown(win, on: bool) -> None:
+    """The page closed the drawer itself (its ×): the button follows,
+    without sending the page its own news back."""
+    btn = win.doors.garden_btn
+    if btn.isChecked() != bool(on):
+        btn.blockSignals(True)
+        btn.setChecked(bool(on))
+        btn.blockSignals(False)
+
+
+def show_its_plants(win) -> None:
+    """✨ *Show its plants*: the Fly door's creature's card, with every plant
+    of the kinds it uses standing here lit on the ground. The flight goes on:
+    the lights are seen from the air (YD17)."""
+    creature = win._current_creature()
+    if creature is None:
+        return
+    from src import scene3d_creatures as creatures
+    try:
+        ids = sorted({int(p) for p in creatures.plant_ids_for(creature)})
+    except Exception:      # noqa: BLE001
+        ids = []
+    win.viewer.show_creature(creature["name"], ids)

@@ -52,7 +52,7 @@ def fill(win, plant_ids=(), records=None, *, keep: bool = False) -> None:
     """The short list for a design with ``plant_ids`` in a yard with
     ``records``: its visitors, else the creature the tools start on, then
     *More…*. The person's own choice stays, at the top if it is not one of
-    the dozen, and so does the creature of a flight, a tour or a spotlight
+    the dozen, and so does the creature of a flight or a tour
     under way (``keep``). Selects it, or the first, which the window then
     pushes."""
     rows = win._creature_rows
@@ -93,7 +93,7 @@ def fill_for(win, scene: dict) -> bool:
     The plants are this year's (``standing_plants``, the one read side for
     what is in the yard), the records the yard's by the scene's origin, as
     the plant card's are (``scene_dossier``). A slider push that changes
-    neither leaves the list alone, and a flight, a tour or a spotlight keeps
+    neither leaves the list alone, and a flight or a tour keeps
     its creature through a refill."""
     from src.scene_contract import standing_plants
     ids = tuple(sorted({int(p["plant_id"]) for p in standing_plants(scene)
@@ -105,7 +105,7 @@ def fill_for(win, scene: dict) -> bool:
     win._creature_key = key
     from src.what_it_feeds import yard_records
     busy = any(control.isChecked() for control in
-               (win._flying, win._tour_btn, win._spot_btn))
+               (win._flying, win._tour_btn))
     fill(win, ids, yard_records(origin.get("lat"), origin.get("lng")),
          keep=busy)
     return True

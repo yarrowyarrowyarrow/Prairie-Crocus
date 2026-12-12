@@ -178,15 +178,30 @@ def set_wildlife(creatures: list, summary: dict = None) -> str:
             f"{json.dumps(creatures or [])}, {json.dumps(summary or None)});")
 
 
-def set_plant_spotlight(items: list, appearance: dict = None) -> str:
-    """JS to spotlight the plants a chosen creature uses (V2.12): a glowing
-    column + name label over each, and one of that creature touring them.
-    ``items`` is ``[{plant_id, name, x, y, h}, ...]`` (the design's plants the
-    creature benefits from); ``appearance`` styles the touring creature. Push an
-    empty list to clear. Guarded with ``&&`` so it's a no-op until the viewer
-    registers ``window.permaSetPlantSpotlight``."""
-    return ("window.permaSetPlantSpotlight && window.permaSetPlantSpotlight("
-            f"{json.dumps(items or [])}, {json.dumps(appearance or None)});")
+def set_garden(block: dict) -> str:
+    """JS to hand the viewer *In this garden*'s month (V4.06, F321):
+    ``src.garden_list.build`` output, pushed with each scene. Guarded with
+    ``&&`` so it's a no-op until the viewer registers
+    ``window.permaSetGarden`` (``html/scene3d/28b-garden.js``)."""
+    return ("window.permaSetGarden && window.permaSetGarden("
+            f"{json.dumps(block or {})});")
+
+
+def show_garden(on: bool) -> str:
+    """JS to open or close *In this garden*'s drawer (the 🌼 button in row 1,
+    V4.06). Guarded with ``&&``."""
+    return ("window.permaShowGarden && window.permaShowGarden("
+            f"{json.dumps(bool(on))});")
+
+
+def show_creature(name: str, plant_ids: list) -> str:
+    """JS for the Fly door's ✨ *Show its plants* (V4.06, YD17): the
+    creature's card opens and every plant of ``plant_ids`` standing in the
+    scene is lit on the ground, with no labels. Guarded with ``&&``."""
+    payload = {"name": str(name or ""),
+               "plant_ids": [int(p) for p in plant_ids or []]}
+    return ("window.permaShowCreature && window.permaShowCreature("
+            f"{json.dumps(payload)});")
 
 
 def set_dossier(dossier: dict) -> str:

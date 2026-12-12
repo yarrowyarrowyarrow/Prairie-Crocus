@@ -119,6 +119,10 @@ function cardHead(e, sub) {
 function backLink() {
   const prev = cardTrail[cardTrail.length - 1];
   if (!prev) return '';
+  // A card opened from In this garden (28b-garden.js) leads back to it.
+  if (prev.type === 'garden') {
+    return '<button class="iback" data-card-back>← back to In this garden</button>';
+  }
   const entry = prev.type === 'fauna' ? DOSSIER.fauna[prev.key]
                                       : DOSSIER.plants[String(prev.key)];
   return '<button class="iback" data-card-back>← back to '
@@ -232,7 +236,7 @@ function faunaCardHtml(e) {
         + esc(u.plant) + '</b><span class="how">' + esc(u.does || u.how + ' it')
         + '</span></li>';
     }
-    h += '</ul>';
+    h += '</ul>' + lightButton(e);
   }
   const away = e.elsewhere || [];
   if (away.length) {
@@ -253,6 +257,24 @@ function faunaCardHtml(e) {
   }
   if (e.range_notes) h += '<div class="isrc">' + esc(e.range_notes) + '</div>';
   return h;
+}
+
+// 🌼 Light its plants here (V4.06, YD17): every plant of the kinds it uses
+// standing in the scene, ringed on the ground by 28b-garden.js, which also
+// lights one kind while its row above is hovered. Where V2.12's *Show its
+// plants* labelled each plant and sent one of the creature round them.
+function lightButton(e) {
+  const ids = [...new Set((e.uses || []).map((u) => Number(u.plant_id)))];
+  const standingHere = typeof gardenPlants === 'function' ? gardenPlants(ids) : [];
+  if (!standingHere.length) return '';
+  const kinds = new Set(standingHere.map((p) => p.plant_id)).size;
+  const n = standingHere.length;
+  const key = 'fauna:' + e.name;
+  const on = typeof gardenIsPinned === 'function' && gardenIsPinned(key);
+  return '<button class="ilight" data-light-plants="' + ids.join(',')
+    + '" data-light-key="' + esc(key) + '" aria-pressed="' + on + '">🌼 Light its plants here · '
+    + kinds + (kinds === 1 ? ' kind, ' : ' kinds, ') + n + (n === 1 ? ' plant' : ' plants')
+    + '</button>';
 }
 
 function cardHtml(entry) {
@@ -289,7 +311,8 @@ function onCardClick(ev) {
     }
   } else if (t.hasAttribute('data-card-back')) {
     const prev = cardTrail.pop();
-    if (prev) openCard(prev.type, prev.key, true);
+    if (prev && prev.type === 'garden') clearSelection();   // the list shows again
+    else if (prev) openCard(prev.type, prev.key, true);
   } else if (t.hasAttribute('data-open-fauna')) {
     openCard('fauna', t.getAttribute('data-open-fauna'));
   } else {

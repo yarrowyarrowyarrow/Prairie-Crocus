@@ -9,9 +9,10 @@ The strip (``scene3d_doors.DoorStrip``) only shows; this is the glue on the
 window. :func:`build` makes the strip and puts every control the window has
 in its door's row (the table in the V4.02 plan): **Look** has the three
 viewpoints, Reset view, *◫ Beside the map* (V4.04, ``scene3d_dock``), the
-Flyover and *Save a picture*; **Walk** has *Look closer*, Plant, Remove, the
-Net and *Who's here*; **Fly** has the creature, *Tour its year* and *Show its
-plants*; the ⚙ row has the exact year, month and hour and the Detail. In a
+Flyover and *Save a picture*; **Walk** has *Look closer*, Plant, Remove and
+the Net; **Fly** has the creature, *Tour its year* and *Show its plants*; the
+⚙ row has the exact year, month and hour and the Detail; and 🌼 *In this
+garden* is row 1's, every door's (V4.06, ``scene3d_garden_flow``). In a
 narrow strip a door keeps its first tools and puts the rest under », in this
 order, so the order is the priority.
 
@@ -22,10 +23,10 @@ flies, Look gives the camera back. The moment never changes with a door.
 
 ``win._walking`` and ``win._flying`` are the two modes, checkable
 ``QAction``s the window's handlers listen to; the doors are their own
-buttons, because the Fly door can be open while the flight is not: *Show its
-plants* lifts the camera out of the flight to show the creature's plants from
-above (the spotlight is drawn for the overview, 19-roster.js), and the Fly
-door, *Tour its year* or *Show its plants* again drops back in.
+buttons, because the Fly door can be open while the flight is not (until
+V4.06 *Show its plants* lifted the camera out of it; it lights the plants on
+the ground now, seen from the air), and the Fly door or *Tour its year* drops
+back in.
 """
 
 from __future__ import annotations
@@ -76,7 +77,6 @@ def build(win, fine) -> DoorStrip:
 
     for widget in edit_flow.build_walk_tools(win):
         strip.add(WALK, widget)
-    strip.add(WALK, win._id_btn)
     strip.add(WALK, win._edit_hint, DROP)
 
     as_label = QLabel("As:")
@@ -125,17 +125,15 @@ def enter(win, door: str) -> None:
             win._flying.setChecked(True)
         win.doors.show_door(door)
         return
-    # Said first, so a handler run by what is stopped below (Show its plants
+    # Said first, so a handler run by what is stopped below (the flight
     # going off) knows the Fly door is being left, not re-entered.
     win._door = door
     if was == LOOK:
         _off(win._fly_btn)                          # the Flyover
     elif was == WALK:
-        _off(win._id_btn)
         _off(win._walking)                          # puts every verb down
     elif was == FLY:
         _off(win._tour_btn)
-        _off(win._spot_btn)
         _off(win._flying)
     win.doors.show_door(door)
     win.viewer.set_door(door)

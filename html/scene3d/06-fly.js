@@ -694,7 +694,6 @@ function enterBeeMode() {
   // scene — which is what makes the new proportions legible rather than merely
   // correct. Exactly the argument behind the V2.35 scale rule.
   _showWalkerForScale(true);
-  if (spotGroup) spotGroup.visible = false;           // the spotlight is orbit/walk-only
   rebuildBeacons();
   beeSpawn();
   updateBeeHud();
@@ -749,7 +748,6 @@ function exitBeeMode(ease) {
   // Back to a human's eyes, so the floor comes back with them.
   if (typeof setCritterLifeSize === 'function') setCritterLifeSize(false);
   _showWalkerForScale(false);
-  if (spotGroup) spotGroup.visible = true;           // spotlight returns too
   controls.enabled = true;
   // Back to a sensible orbit, as a move when a person asked (V3.99).
   const back = () => { if (lastBounds) frameCamera(frameBox()); else controls.update(); };

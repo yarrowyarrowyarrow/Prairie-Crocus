@@ -18,7 +18,8 @@ Until V4.03 the window had two short rows, and Advanced tools added three
 more, sorted by kind of control (*Tour:*, *Wildlife:*, *Edit:*) rather than by
 what a person was doing: 8 controls and no bee, or 22. Now **row 1 is the same
 in every door**: 👁 Look, 🚶 Walk, 🐝 Fly, then the moment (the V3.44 lists,
-``Scene3DToolBar``'s ``WHEN`` group), then ⚙. **Row 2 is the chosen door's own
+``Scene3DToolBar``'s ``WHEN`` group), 🌼 *In this garden* beside it (V4.06,
+F321: what the garden holds belongs to the moment), then ⚙. **Row 2 is the chosen door's own
 tools.** The ⚙ opens a third row for the exact year, month and hour and the
 Detail (the owner's YD14). The doors are one choice, and the window is the
 same with Advanced tools on or off (YD12).
@@ -69,6 +70,16 @@ DOORS = (
 
 #: The Fly door's sign follows the creature chosen.
 FLY_SIGN = {"bee": "🐝", "butterfly": "🦋", "moth": "🌙"}
+
+#: *In this garden* (V4.06, F321): row 1's, beside the moment it belongs to,
+#: the same in every door (the owner's YD16). ``(words, name, tooltip)``.
+GARDEN = ("🌼 In this garden", "In this garden",
+          "What is in flower this month and who is out, in a list beside the "
+          "picture: hover a name to light its plants, click it for its card")
+#: Its sign, which it is wherever its words would crowd the moment: at a
+#: laptop's 960 px the words would fold the moment's three lists into one
+#: button (row 1 needed 994 px of the 948 it had).
+GARDEN_SIGN = "🌼"
 
 #: How a door's tool behaves when its row is short of room: ``MENU`` goes
 #: under », ``KEEP`` always shows (the Fly door's list is the door), and
@@ -174,6 +185,9 @@ class DoorStrip(QWidget):
         row1.addWidget(self.moment_btn)
         if moment is not None and hasattr(moment, "shown"):
             moment.shown.connect(self._say_moment)
+        self.garden_btn = _tool_button(*GARDEN)
+        self.garden_btn.setCheckable(True)
+        row1.addWidget(self.garden_btn)
         row1.addStretch(1)
         self.window_btn = _tool_button(
             "⧉", "Own window", "Put the 3D view back in a window of its own")
@@ -328,6 +342,13 @@ class DoorStrip(QWidget):
                 self._moment.setVisible(not narrow)
                 self.moment_btn.setVisible(narrow)
             self._arrange_fine()
+        # 🌼 says its words where the row has room for them as well, and is
+        # its sign otherwise (its name on hover and to a screen reader).
+        sign, words = self._garden_widths()
+        roomy = not narrow and self.width() >= self._full_width() + words - sign
+        want = GARDEN[0] if roomy else GARDEN_SIGN
+        if self.garden_btn.text() != want:
+            self.garden_btn.setText(want)
         self._say_moment()
         self._fit_row(self.door())
 
@@ -342,6 +363,7 @@ class DoorStrip(QWidget):
         parts = list(self._full_door_widths.values())
         if self._moment is not None:
             parts.append(self._moment.sizeHint().width())
+        parts.append(self._garden_widths()[0])        # 🌼 as its sign
         for btn in (self.window_btn, self.close_btn):
             if not btn.isHidden():
                 parts.append(btn.sizeHint().width())
@@ -349,6 +371,16 @@ class DoorStrip(QWidget):
         margins = self.contentsMargins()
         return (sum(parts) + spacing * len(parts) + 10
                 + margins.left() + margins.right())
+
+    def _garden_widths(self) -> tuple:
+        """🌼's width as its sign and with its words, whichever it shows."""
+        btn = self.garden_btn
+        fm = btn.fontMetrics()
+        extra = fm.horizontalAdvance(GARDEN[0]) - fm.horizontalAdvance(GARDEN_SIGN)
+        now = btn.sizeHint().width()
+        if btn.text() == GARDEN[0]:
+            return now - extra, now
+        return now, now + extra
 
     def _fit_row(self, door: str) -> None:
         """The tools their owners show, in order, as far as the row has room;

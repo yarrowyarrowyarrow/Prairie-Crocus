@@ -3,15 +3,16 @@
 // with its siblings, so load ORDER is dependency order. Do not add ES
 // `import`/`export` here.
 
-// ── Who lives here: the roster, the labels, the spotlight (V2.46 split) ──────
+// ── Who lives here: the roster and the labels (V2.46 split) ─────────────────
 //
 // Split out of 07-wildlife.js when that file reached its 800-line ceiling
 // (creature life-size scaling and obstacle collision landed in the same
 // increment). The line the split follows: 07 is the ANIMALS — how they are
 // built, how big they are, where they go, what their wings do. This file is
-// everything that *explains* them to a person — the corner roster, the floating
-// name labels, and the "show me which of my plants this creature uses"
-// spotlight (P5: make the invisible ecology visible).
+// everything that *explains* them to a person — the corner roster and the
+// floating name labels (P5: make the invisible ecology visible). Since V4.06
+// the 3D window lists them in In this garden (28b-garden.js); the roster and
+// the labels are the reference ecosystems' *Identify* now.
 //
 // `wildLabelsOn`, `WILD_SUMMARY`, `WILDLIFE`, `wildlifeGroup` and
 // `wildlifeCritters` are all declared in 07-wildlife.js and shared through the
@@ -117,91 +118,7 @@ window.permaSetWildlifeLabels = function (on) {
   else { clearWildLabels(); const el = document.getElementById('wild-roster'); if (el) _rosterShown(el, false); }
 };
 
-// ── "Show its plants" spotlight (V2.12) ──────────────────────────────────────
-// An orbit/walk overlay that answers "which of my plants does this creature
-// benefit from?": a glowing column + name label rises over each plant the
-// chosen creature uses, and one of that creature tours them, visiting each in
-// turn. Both illuminate AND visit. Cleared by pushing an empty list.
-let SPOT = [], spotGroup = null, spotCritter = null, spotIdx = 0, spotPause = 0;
-
-function disposeSpot() {
-  if (spotGroup) {
-    scene.remove(spotGroup);
-    spotGroup.traverse(o => {
-      if (o.geometry && !o.isSprite) o.geometry.dispose();   // sprites share geo
-      const m = o.material;
-      if (m) for (const mm of (Array.isArray(m) ? m : [m])) {
-        if (mm && mm.map && mm.map !== GLOW_TEX && mm.map !== SHADOW_TEX) mm.map.dispose();
-        if (mm) mm.dispose();
-      }
-    });
-  }
-  spotGroup = null; spotCritter = null; SPOT = []; spotIdx = 0; spotPause = 0;
-}
-
-window.permaSetPlantSpotlight = function (items, appearance) {
-  disposeSpot();
-  const list = Array.isArray(items) ? items : [];
-  if (!list.length) return;
-  if (beeMode) window.permaSetBeeMode(false);   // an orbit/walk overlay, not fly
-  if (!GLOW_TEX) GLOW_TEX = makeGlowTexture();
-  spotGroup = new THREE.Group();
-  for (const it of list) {
-    const gy = terrainHeightAt(it.x, it.y, lastTerrain);
-    const ph = Math.max(0.8, it.h || 1);
-    const top = gy + ph;
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.18, ph + 1.4, 8, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xbfe98a, transparent: true, opacity: 0.16,
-        side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-    beam.position.set(it.x, gy + (ph + 1.4) / 2, -it.y);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX,
-      color: 0xd8f0a0, transparent: true, opacity: 0.85,
-      blending: THREE.AdditiveBlending, depthWrite: false }));
-    glow.position.set(it.x, top, -it.y); glow.scale.setScalar(1.7);
-    const label = makeTextSprite(); setSpriteText(label, it.name || 'plant');
-    const lh = 1.05; label.scale.set((label.userData.aspect || 4) * lh, lh, 1);
-    label.position.set(it.x, top + 1.0, -it.y);
-    spotGroup.add(beam, glow, label);
-    it._top = new THREE.Vector3(it.x, top, -it.y);
-  }
-  const app = appearance || { kind: 'bee' };
-  spotCritter = (app.kind === 'butterfly' || app.kind === 'moth')
-    ? makeButterflyCritter(app) : makeBeeCritter(app);
-  spotCritter.scale.multiplyScalar(1.8);
-  spotCritter.position.copy(list[0]._top);
-  spotGroup.add(spotCritter);
-  SPOT = list; spotIdx = 0; spotPause = 0;
-  scene.add(spotGroup);
-};
-
-let _spotPrevT = 0;
-function stepSpotlight(tRaw) {
-  if (!spotGroup || !SPOT.length || !spotCritter) { _spotPrevT = tRaw; return; }
-  // The spotlight creature obeys the same speed control as the ambient wildlife
-  // (F121, V2.54) — it is the one creature the user has deliberately asked to
-  // look at, so it is the last one that should be exempt from "hold still".
-  // Same two-clock rule as animateWildlife: `dt` moves it, `t` beats its wings,
-  // so both are scaled or the wings run on while the body stops.
-  const raw = _spotPrevT ? Math.min(0.05, (tRaw - _spotPrevT) / 1000) : 0.016;
-  _spotPrevT = tRaw;
-  const dt = raw * (typeof wildlifeSpeed === 'function' ? wildlifeSpeed() : 1);
-  const t = _wildClock;
-  const tgt = SPOT[spotIdx]._top;
-  if (spotPause > 0) {
-    spotPause -= dt;
-    if (spotPause <= 0) spotIdx = (spotIdx + 1) % SPOT.length;
-  } else {
-    const d = new THREE.Vector3().subVectors(tgt, spotCritter.position);
-    const dist = d.length();
-    if (dist < 0.35) { spotPause = 1.3; }        // pause and sip at each flower
-    else {
-      spotCritter.position.addScaledVector(d.multiplyScalar(1 / dist),
-                                           Math.min(dist, (BEE_SPEED * 0.8) * dt));
-      spotCritter.rotation.y = critterHeading(d.x, d.z);
-    }
-  }
-  spotCritter.position.y = tgt.y + Math.sin(t * 0.005 + spotIdx) * 0.06;
-  flapWings(spotCritter, t);
-}
-
+// V2.12's "Show its plants" spotlight (a glowing column and a name label over
+// each plant, and one of the creature touring them) went in V4.06: a
+// creature's card lights its plants now, rings on the ground with no labels
+// (28b-garden.js, the owner's YD17), and the Fly door's ✨ presses it.
