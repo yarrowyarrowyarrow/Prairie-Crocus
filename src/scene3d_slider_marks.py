@@ -72,6 +72,10 @@ class MarkStrip(QWidget):
         handle = style.subControlRect(QStyle.ComplexControl.CC_Slider, opt,
                                       QStyle.SubControl.SC_SliderHandle, s)
         lo, hi = s.minimum(), s.maximum()
+        # A StepSlider's marks are values (a year, a month) along a track of
+        # positions (V4.11, F324/F325); a plain slider's are its own.
+        if hasattr(s, "position_of"):
+            value = s.position_of(value)
         frac = 0.0 if hi == lo else (float(value) - lo) / (hi - lo)
         frac = max(0.0, min(1.0, frac))
         room = max(0, groove.width() - handle.width())

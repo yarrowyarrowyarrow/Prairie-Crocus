@@ -32,9 +32,9 @@ from datetime import datetime, timedelta
 from src import scene3d_stops as stops
 
 #: Each list's marks in the order their words are kept when room runs out.
-#: Year: the opening moment, then "grown" at the left end (year 0 is the
-#: design fully grown, the one place the slider does not count up, so it is
-#: the word most worth keeping), then the rest.
+#: Year: the opening moment, then "grown" at the right end (year 0 is the
+#: design fully grown, the one place the track does not count up, so it is
+#: the word most worth keeping; at the left since V4.11, F324), then the rest.
 _YEAR_ORDER = (5, 0, 20, 10, 1, 3)
 _SEASON_ORDER = (7, 1, 5, 9)
 

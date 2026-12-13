@@ -170,8 +170,12 @@ class TheWindowsSlidersCarryThem(unittest.TestCase):
             self.assertGreaterEqual(strip.fontInfo().pixelSize(), 12)
             g, s = slider.geometry(), strip.geometry()
             self.assertGreaterEqual(s.top(), g.bottom())
-            lo = strip.x_of(slider.minimum())
-            hi = strip.x_of(slider.maximum())
+            # Year and Time of year walk a track of values since V4.11
+            # (F324/F325): its first value is at the left, its last at the right.
+            ends = ((slider.track()[0], slider.track()[-1])
+                    if hasattr(slider, "track")
+                    else (slider.minimum(), slider.maximum()))
+            lo, hi = strip.x_of(ends[0]), strip.x_of(ends[1])
             self.assertTrue(0 <= lo < hi <= strip.width(), (lo, hi))
 
     def test_a_tick_sits_under_the_handle_at_its_value(self):

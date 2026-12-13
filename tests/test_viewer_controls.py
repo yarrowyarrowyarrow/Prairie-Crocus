@@ -68,7 +68,9 @@ class TestTheTwoWindowsCannotDrift(unittest.TestCase):
     def test_both_windows_agree_on_the_stored_detail_key(self):
         from src import scene3d_toolbar, scene3d_window
         self.assertEqual(scene3d_window._DETAIL_KEY, scene3d_toolbar.DETAIL_KEY)
-        self.assertEqual(scene3d_window._MAX_YEAR, scene3d_toolbar.MAX_YEAR)
+        # V4.11 (F324): one year track, time_track.YEAR_TRACK, in both.
+        for name in ("scene3d_window.py", "scene3d_toolbar.py"):
+            self.assertIn("StepSlider(time_track.YEAR_TRACK", _read("src", name))
         self.assertEqual(scene3d_window._DETAIL_LABELS,
                          scene3d_toolbar.DETAIL_LABELS)
 
@@ -226,9 +228,9 @@ class TestTheNamedGroups(unittest.TestCase):
     def test_lists_and_sliders_in_one_bar_agree(self):
         from src.scene3d_toolbar import Scene3DToolBar, TIME, WHEN
         bar = Scene3DToolBar(groups=(WHEN, TIME), year=5, month=7, hour=15)
-        bar._year.setValue(12)
+        bar._year.setValue(15)
         self.assertEqual(bar._lists["year"][0].currentText(),
-                         "Twelfth summer")
+                         "Fifteenth summer")
         box = bar._lists["year"][0]
         box.setCurrentIndex(box.findText("First summer"))
         bar._on_list("year")
@@ -269,12 +271,14 @@ class TestTheNamedGroups(unittest.TestCase):
         """The walk window's toolbar: nothing it had has moved."""
         from PyQt6.QtWidgets import QComboBox, QSlider
         from src.scene3d_toolbar import Scene3DToolBar
-        bar = Scene3DToolBar(year=12)
+        bar = Scene3DToolBar(year=15)
         self.assertEqual(len(bar.findChildren(QSlider)), 3)
         self.assertEqual(len(bar.findChildren(QComboBox)), 1)     # Detail
-        self.assertEqual(bar._year_lbl.text(), "yr 12")
+        self.assertEqual(bar._year_lbl.text(), "yr 15")
         bar.set_year(0)
-        self.assertEqual(bar._year_lbl.text(), "now")
+        # Year 0 is the design fully grown, said so since V4.11 ("now" was
+        # never what it meant).
+        self.assertEqual(bar._year_lbl.text(), "fully grown")
         seen = []
         bar.hour_changed.connect(seen.append)
         bar._hour.setValue(20)

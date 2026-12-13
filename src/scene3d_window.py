@@ -58,13 +58,14 @@ from src.branding import APP_NAME
 # (`_when`, `_push_scene`, the Flyover, the stills, before_after_flow) and
 # they are the one record of the moment; the named lists set and follow them.
 from src.scene3d_toolbar import (
-    MAX_YEAR as _MAX_YEAR,
     DETAIL_KEY as _DETAIL_KEY,
     DETAIL_LABELS as _DETAIL_LABELS,
     Scene3DToolBar, WHEN as _WHEN, VIEWPOINTS as _VIEWPOINTS,
 )
 from src import scene3d_creatures as creatures
 from src import scene3d_stops as stops
+from src import time_track
+from src.step_slider import StepSlider
 # V4.03 (F327): the three doors (Look, Walk, Fly) over the viewer, and the
 # short list of creatures the Fly door offers.
 from src import scene3d_doors_flow as doors_flow
@@ -138,23 +139,24 @@ class Scene3DWindow(QWidget):
 
         self.viewer = Map3DWidget(self)
 
-        self._year = QSlider(Qt.Orientation.Horizontal)
-        self._year.setRange(0, _MAX_YEAR)
-        self._year.setValue(stops.OPENING["year"])
+        # V4.11 (F324, F325): the Year slider is planting summer to Fully
+        # grown, left to right, and the months are as wide as what flowers in
+        # them in this design (src/time_track.py); value() and setValue()
+        # still speak in years and months.
+        self._year = StepSlider(time_track.YEAR_TRACK, stops.OPENING["year"])
         self._year_lbl = QLabel()
-        self._year.valueChanged.connect(self._on_controls_changed)
+        self._year.stepped.connect(self._on_controls_changed)
 
-        self._month = QSlider(Qt.Orientation.Horizontal)
-        self._month.setRange(1, 12)
-        self._month.setValue(stops.OPENING["month"])
+        self._month = StepSlider(time_track.month_track({}), stops.OPENING["month"])
         self._month_lbl = QLabel()          # shows the current month name
+        self._month_ids = None              # the kinds its track was laid for
         self._hour = QSlider(Qt.Orientation.Horizontal)
         # Full 24 h so you can drag into night — a moonlit scene with moths & bats
         # instead of the day's bees & butterflies (V2.12).
         self._hour.setRange(0, 23)
         self._hour.setValue(stops.OPENING["hour"])
         self._sun_lbl = QLabel()
-        self._month.valueChanged.connect(self._on_controls_changed)
+        self._month.stepped.connect(self._on_controls_changed)
         self._hour.valueChanged.connect(self._on_controls_changed)
 
         self._year.setToolTip("Watch the design grow — drag to a future year")
@@ -372,6 +374,19 @@ class Scene3DWindow(QWidget):
                                hour=self._hour.value(), quiet=True)
         edit_flow.refresh_hint(self)
 
+    def _lay_month_track(self, scene: dict) -> None:
+        """The Time of year slider's months as wide as what flowers in them
+        in this design (F325): laid again only when the kinds placed change,
+        every placed one counted whether or not it stands this year, so the
+        track does not shift as the Year slider moves."""
+        ids = tuple(sorted({p["plant_id"] for p in scene.get("plants") or ()
+                            if p.get("plant_id") is not None}))
+        if ids == self._month_ids:
+            return
+        self._month_ids = ids
+        self._month.set_track(time_track.month_track(time_track.in_flower(ids)))
+        self._marks.month.update()
+
     def _push_scene(self):
         self._push_waiting = False
         scene = build_scene(
@@ -385,6 +400,7 @@ class Scene3DWindow(QWidget):
         # tour and In this garden.
         self._last_origin = scene.get("origin")
         self._marks.place(self._last_origin, self._month.value())
+        self._lay_month_track(scene)
         self._scene = scene
         self.viewer.apply_scene(scene)
         self.view_bar.set_view_available(

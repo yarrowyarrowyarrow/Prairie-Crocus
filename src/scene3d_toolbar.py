@@ -53,9 +53,12 @@ from PyQt6.QtWidgets import (
 )
 
 from src.scene3d_named_groups import NamedGroups
+from src import time_track
+from src.step_slider import StepSlider
 
-#: How far the growth timeline runs. Matches ``scene3d_window._MAX_YEAR`` —
-#: imported from here by that module now, so there is one number.
+#: The furthest year the words can tell (a design saved on an older year
+#: slider can carry one). The sliders themselves stop at the years of
+#: ``time_track.YEAR_TRACK`` since V4.11 (F324).
 MAX_YEAR = 25
 
 #: Viewer detail. Level 0 is a STYLE, not a thinning (see 13-stylised.js), which
@@ -139,15 +142,15 @@ class Scene3DToolBar(NamedGroups, QWidget):
     # ── Sections ────────────────────────────────────────────────────────────
 
     def _build_time(self, row, year: int, month: int, hour: int):
-        self._year = QSlider(Qt.Orientation.Horizontal)
-        self._year.setRange(0, MAX_YEAR)
-        self._year.setValue(int(year))
+        # V4.11 (F324): planting summer to Fully grown, the first five summers
+        # a step each (src/time_track.py). F325's months as wide as what
+        # flowers are the 3D window's, which knows the design; here they are
+        # equal until a caller lays a track (``set_month_track``).
+        self._year = StepSlider(time_track.YEAR_TRACK, int(year))
         self._year.setToolTip("Watch it grow — drag to a future year")
         self._year_lbl = QLabel()
 
-        self._month = QSlider(Qt.Orientation.Horizontal)
-        self._month.setRange(1, 12)
-        self._month.setValue(int(month))
+        self._month = StepSlider(time_track.month_track({}), int(month))
         self._month.setToolTip("Season — shifts foliage colour and the sun")
         self._month_lbl = QLabel()
 
@@ -161,8 +164,8 @@ class Scene3DToolBar(NamedGroups, QWidget):
             "(moths, bats and glowing blooms)")
         self._hour_lbl = QLabel()
 
-        self._year.valueChanged.connect(self._on_year)
-        self._month.valueChanged.connect(self._on_month)
+        self._year.stepped.connect(self._on_year)
+        self._month.stepped.connect(self._on_month)
         self._hour.valueChanged.connect(self._on_hour)
 
         row.addWidget(self._label("Year:"))
@@ -270,7 +273,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
         if TIME not in self._groups:
             return
         y = self._year.value()
-        self._year_lbl.setText("now" if y <= 0 else f"yr {y}")
+        self._year_lbl.setText("fully grown" if y <= 0 else f"yr {y}")
         self._month_lbl.setText(_MONTHS[self._month.value()])
         self._hour_lbl.setText(f"{self._hour.value():02d}:00")
 
