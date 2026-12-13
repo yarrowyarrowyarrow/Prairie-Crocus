@@ -211,7 +211,8 @@ added; trust the source over this list).
 | `src/scene3d_creature_list.py` | the Fly door's list: the design's visitors, then *More…*, the dialog typing searches, the chosen one's photograph and credit (V4.03, F282) |
 | `src/scene3d_picker.py` | which creatures the Fly door offers and in what order, and the whole list's search; Qt-free (V4.03, F282) |
 | `src/garden_list.py` | *In this garden*'s words: the plants standing by the month, the year's bars, the animals out this month by the one rule; Qt-free (V4.06, F321) |
-| `src/scene3d_garden_flow.py` | the window's part of *In this garden*: push the month's block with each scene, the 🌼 button, ✨ *Show its plants* (V4.06, F321) |
+| `src/scene3d_garden_flow.py` | the window's part of *In this garden*: push the month's block with each scene, the 🌼 button, ✨ *Show its plants* (V4.06, F321), a month the page asks for (`on_month`, V4.08) |
+| `src/card_months.py` | a card's rows of months a person can open: a plant's flower and fruit by the drawer's reading, an animal's own season, a bird's draft said; Qt-free (V4.08, F322) |
 | `src/scene3d_marks.py` | what the 3D window's Year, Time of year and Time of day sliders say under them and over the handle; the day's band by the scene's night rule (V3.99, F315; Qt-free) |
 | `src/scene3d_slider_marks.py` | paints those marks under each slider and the readout while dragging (V3.99, F315) |
 | `src/map3d_widget.py` | Map3DWidget, the embedded 3D viewport |

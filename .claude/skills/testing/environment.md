@@ -27,7 +27,11 @@ redirected output is in the code page, and the first failure with an arrow in it
 
 `tests/__init__.py` gives the suite's QtWebEngine `--disable-gpu`, and `--no-sandbox` as root on
 Linux (V3.90): no test needs the graphics card, and a driver fault inside the in-process GPU
-thread ends the test process. **Each test process also gets its own data folder and settings, and
+thread ends the test process. **Under it Qt WebEngine offers a page no WebGL**, even with
+SwiftShader's switches, and the 3D viewer's chunks throw at load. A test that needs the 3D page
+running inside Qt runs its window in a child process with `--disable-gpu` taken out and
+`_support.SWIFTSHADER` put in, so no other test's process sees either switch:
+`tests/test_scene3d_round_trip.py` is the pattern (V4.08). **Each test process also gets its own data folder and settings, and
 on Windows fonts** (V3.90; `tests/test_suite_setup.py`): `APPDATA` / `XDG_DATA_HOME` and
 QSettings (as INI) point at a temp folder, because the owner's PC had read the app's real data
 folder and a Windows QSettings with no organisation name saves nothing; `QT_QPA_FONTDIR` points

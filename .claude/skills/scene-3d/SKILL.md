@@ -249,6 +249,20 @@ anything you add to it:
   the top half and the summary and hint step aside (`!important`: the modes
   set the hint's display inline). The spotlight and *Who's here* are gone;
   the roster and labels stay for the reference window's Identify.
+- **A month you can open (V4.08, F322; `docs/plans/V4.08-a-month-you-can-open.md`).**
+  Every month on a card, and each of the drawer's twelve bars, is a button
+  (`html/scene3d/28c-months.js`, after 28b). The rows come from Python with
+  the cards (`src/card_months.py` via `scene_dossier`'s `year`): **the page
+  parses no month text**, and a row with no months is not drawn. A click asks
+  the window (`_bridge.monthChosen(m)`); the window moves its own Season
+  slider (`scene3d_garden_flow.on_month`), so never set the month in the
+  page. Until the push arrives the drawer names the month and dims its lists
+  (`gardenWant`); a card's month opens the drawer with the card's subject said
+  at its head and a link back. Key handlers for a row of months stop the
+  arrows at the document: the walker and the flight listen on the window.
+  `tests/test_scene3d_round_trip.py` drives a bar's click through the real
+  `QWebChannel` to the slider and back, the one test that runs this page
+  inside Qt (in a child process, drawn in software).
 - **The sliders are the record of the moment.** `self._year` / `_month` /
   `_hour` are read in a dozen places, so they stay plain `QSlider`s; their
   marks (V3.99, F315) are a strip beside each (`scene3d_slider_marks.TimeMarks`,
@@ -522,7 +536,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | `scripts/lib/sprite_gallery.py` / sprite forms | `tests/test_sprite_gallery.py` (+ regenerate the gallery JSON) |
 | `html/scene3d/09-models.js` / `html/assets/models/` | `tests/test_model_assets.py` + `tests/test_scene3d_assets.py` + `tests/test_bridge_contract.py` |
 | `scripts/blender/assetlib` generators | regenerate (`docs/3D_ASSETS.md`), then `tests/test_model_assets.py` + the model_probe screenshots |
-| `src/scene3d_window.py` / `src/map3d_widget.py` | `tests/test_scene3d_window.py`, `tests/test_map3d_widget.py` (Qt-gated; self-skip headless) |
+| `src/scene3d_window.py` / `src/map3d_widget.py` | `tests/test_scene3d_window.py`, `tests/test_map3d_widget.py` (Qt-gated; self-skip headless); the bridge or anything the page calls on it: `tests/test_scene3d_round_trip.py` (slow tier: the real page in a real window) |
 | `src/scene_dossier.py` / `html/scene3d/10-inspect.js` | `tests/test_scene_dossier.py` + `tests/test_bridge_contract.py`; visual check via `scripts/make_inspect_probe.py` + `html/inspect_probe.html` |
 | the ground, or anything drawn lying on it (`02-plants.js` `buildGround`/`onGround`, contact shadows, boundary, buildings, `16-editing.js` `groundPointAt`, the orbit) | `tests/test_slope_render.py` (the real viewer in headless Chromium on a 6 m slope: everything that lies on the ground must agree with `terrainHeightAt`, V3.04) + `tests/test_terrain_height.py` |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
