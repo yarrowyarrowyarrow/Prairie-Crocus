@@ -215,6 +215,8 @@ added; trust the source over this list).
 | `src/card_months.py` | a card's rows of months a person can open: a plant's flower and fruit by the drawer's reading, an animal's own season, a bird's draft said; Qt-free (V4.08, F322) |
 | `src/scene3d_marks.py` | what the 3D window's Year, Time of year and Time of day sliders say under them and over the handle; the day's band by the scene's night rule (V3.99, F315; Qt-free) |
 | `src/scene3d_slider_marks.py` | paints those marks under each slider and the readout while dragging (V3.99, F315) |
+| `src/time_track.py` | where the 3D Year and Time of year sliders spend their length: planting summer to Fully grown, months as wide as what flowers in this design (V4.11, F324/F325; Qt-free) |
+| `src/step_slider.py` | `StepSlider`, a QSlider over such a track whose `value()` and `setValue()` speak in years and months, one `stepped` signal a value, keys a value at a time (V4.11) |
 | `src/map3d_widget.py` | Map3DWidget, the embedded 3D viewport |
 | `src/map3d_js.py` | Python→JS builders for the embedded map3d 3D view (V1.56) |
 | `src/scene_wildlife.py` | populate a 3D scene with the animals the design's plants |
