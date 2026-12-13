@@ -9,8 +9,8 @@ The strip (``scene3d_doors.DoorStrip``) only shows; this is the glue on the
 window. :func:`build` makes the strip and puts every control the window has
 in its door's row (the table in the V4.02 plan): **Look** has the three
 viewpoints, Reset view, *◫ Beside the map* (V4.04, ``scene3d_dock``), the
-Flyover and *Save a picture*; **Walk** has *Look closer*, Plant, Remove and
-the Net; **Fly** has the creature, *Tour its year* and *Show its plants*; the
+Flyover and *Save a picture*; **Walk** has *Look closer*, Plant, Remove,
+the Net and the 📓 *Field journal* (V4.13, ``scene3d_journal_flow``); **Fly** has the creature, *Tour its year* and *Show its plants*; the
 ⚙ row has the exact year, month and hour and the Detail; and 🌼 *In this
 garden* is row 1's, every door's (V4.06, ``scene3d_garden_flow``). In a
 narrow strip a door keeps its first tools and puts the rest under », in this
@@ -33,6 +33,7 @@ from __future__ import annotations
 
 from src import scene3d_creature_list as creature_list
 from src import scene3d_edit_flow as edit_flow
+from src import scene3d_journal_flow as journal_flow
 from src.scene3d_doors import (DROP, FLY, KEEP, LOOK, TOOL_STYLE, WALK,
                                DoorStrip)
 
@@ -77,6 +78,7 @@ def build(win, fine) -> DoorStrip:
 
     for widget in edit_flow.build_walk_tools(win):
         strip.add(WALK, widget)
+    strip.add(WALK, journal_flow.button(win))
     strip.add(WALK, win._edit_hint, DROP)
 
     as_label = QLabel("As:")
@@ -132,6 +134,7 @@ def enter(win, door: str) -> None:
         _off(win._fly_btn)                          # the Flyover
     elif was == WALK:
         _off(win._walking)                          # puts every verb down
+        journal_flow.close(win)
     elif was == FLY:
         _off(win._tour_btn)
         _off(win._flying)

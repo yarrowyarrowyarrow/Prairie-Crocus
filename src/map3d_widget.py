@@ -88,6 +88,9 @@ class Scene3DBridge(QObject):
     #: the moment. ``monthChosen`` is the slot, for the reason
     #: ``species_inspected`` is not named ``inspected``.
     month_chosen = pyqtSignal(int)
+    #: (shown) — the field journal was closed in the page, by its × (V4.13,
+    #: F329): the 📓 button follows. ``journalShown`` is the slot.
+    journal_shown = pyqtSignal(bool)
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -132,6 +135,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot(int)
     def monthChosen(self, month: int):
         self.month_chosen.emit(int(month))
+
+    @pyqtSlot(bool)
+    def journalShown(self, shown: bool):
+        self.journal_shown.emit(bool(shown))
 
 
 def inject_channel_script(page) -> bool:
@@ -384,6 +391,14 @@ class Map3DWidget(QWebEngineView):
     def show_garden(self, on: bool):
         """Open or close *In this garden*'s drawer (V4.06)."""
         self.run_js(map3d_js.show_garden(on))
+
+    def set_journal(self, block: dict):
+        """The field journal's content (V4.13, F329)."""
+        self.run_js(map3d_js.set_journal(block))
+
+    def show_journal(self, on: bool):
+        """Open or close the field journal (V4.13)."""
+        self.run_js(map3d_js.show_journal(on))
 
     def show_creature(self, name: str, plant_ids: list):
         """The creature's card, its plants lit on the ground (V4.06, YD17)."""

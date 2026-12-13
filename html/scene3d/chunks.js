@@ -137,6 +137,9 @@ window.SCENE3D_CHUNKS = [
   // After 28b-garden.js, whose drawer it opens; 25-cards.js draws its strip
   // (seasonBar) only when a card opens, long after load.
   'scene3d/28c-months.js',
+  // V4.13 (F329): the field journal, the Walk door's 📓. After 28b-garden.js,
+  // whose drawer it closes and whose showGarden it wraps.
+  'scene3d/28d-journal.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

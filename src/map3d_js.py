@@ -194,6 +194,22 @@ def show_garden(on: bool) -> str:
             f"{json.dumps(bool(on))});")
 
 
+def set_journal(block: dict) -> str:
+    """JS to hand the viewer the field journal (V4.13, F329):
+    ``src.field_journal.build`` output. Guarded with ``&&`` so it's a no-op
+    until the viewer registers ``window.permaSetJournal``
+    (``html/scene3d/28d-journal.js``)."""
+    return ("window.permaSetJournal && window.permaSetJournal("
+            f"{json.dumps(block or {})});")
+
+
+def show_journal(on: bool) -> str:
+    """JS to open or close the field journal (the Walk door's 📓, V4.13).
+    Guarded with ``&&``."""
+    return ("window.permaShowJournal && window.permaShowJournal("
+            f"{json.dumps(bool(on))});")
+
+
 def show_creature(name: str, plant_ids: list) -> str:
     """JS for the Fly door's ✨ *Show its plants* (V4.06, YD17): the
     creature's card opens and every plant of ``plant_ids`` standing in the

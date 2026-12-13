@@ -26,10 +26,13 @@ upgrade, with one simplification — those tables need an ``origin`` column
 because they hold a mix of shipped and authored rows, and these hold nothing
 shipped at all.
 
-Keyed by ``scientific_name``, never by id. Plant and fauna ids are not stable
-across a reseed; a ledger keyed on them would come back after an upgrade
-pointing at different species, which is worse than losing it outright because
-nothing would look wrong.
+Keyed by name, in the ``scientific_name`` column, never by id. (The 3D
+viewer writes an animal's **common** name there: its catch and its card both
+send the name it draws. Read it both ways, as ``field_journal`` does; see
+:func:`ledger`.) Plant and fauna ids are not stable across a reseed; a
+ledger keyed on them would come back after an upgrade pointing at different
+species, which is worse than losing it outright because nothing would look
+wrong.
 
 Nothing here raises. A ledger is an ornament on the real work: if the DB is
 locked or the table is missing, the honest result is "nothing discovered yet",
@@ -85,9 +88,13 @@ def record_seen(kind: str, scientific_name: str, *,
     querying first.
 
     Re-recording an existing species bumps ``times_seen`` and the last-seen
-    stamp but leaves ``first_seen_at`` and ``how`` alone — the first sighting
-    is the one worth keeping, and an upgrade from "inspected" to "caught" would
-    quietly rewrite history the person might be proud of.
+    stamp but leaves ``first_seen_at`` alone: the first sighting is the one
+    worth keeping. ``how`` is left alone too, with one exception (V4.13,
+    F329): a **catch raises it to ``caught``**, and nothing lowers it. Until
+    then the first ``how`` stood forever, so looking closer at a bee and then
+    netting it left it "inspected", and the field journal would have denied
+    the catch the window had just announced. A catch is the thing a person is
+    proud of; the rewrite worth refusing is the one that takes it away.
     """
     name = (scientific_name or "").strip()
     if kind not in _KINDS or not name:
@@ -101,9 +108,10 @@ def record_seen(kind: str, scientific_name: str, *,
         with conn:
             cur = conn.execute(
                 "UPDATE discovered_species "
-                "   SET times_seen = times_seen + 1, last_seen_at = ? "
+                "   SET times_seen = times_seen + 1, last_seen_at = ?, "
+                "       how = CASE WHEN ? = ? THEN ? ELSE how END "
                 " WHERE kind = ? AND scientific_name = ?",
-                (_now(), kind, name))
+                (_now(), how, HOW_CAUGHT, HOW_CAUGHT, kind, name))
             if cur.rowcount:
                 return False
             conn.execute(
@@ -140,6 +148,40 @@ def discovered(kind: str = "") -> set[str]:
         return {r[0] for r in rows}
     except Exception:                                      # noqa: BLE001
         return set()
+    finally:
+        try:
+            conn.close()
+        except Exception:                                  # noqa: BLE001
+            pass
+
+
+def ledger(kind: str = "") -> list[dict]:
+    """Every row of the ledger, for one kind or both, most recently seen
+    first: ``{kind, name, first_seen_at, last_seen_at, how, times_seen,
+    where_seen}``, for the field journal (V4.13, F329).
+
+    ``name`` is what was recorded, which is not always what the column is
+    called: the 3D viewer records an animal by its **common** name (its
+    catch and its card both send ``critterInfo.name``), so a reader looks a
+    name up both ways (``src/field_journal.py``).
+    """
+    conn = _conn()
+    if conn is None:
+        return []
+    try:
+        sql = ("SELECT kind, scientific_name, first_seen_at, last_seen_at, "
+               "how, times_seen, where_seen FROM discovered_species")
+        args: tuple = ()
+        if kind in _KINDS:
+            sql += " WHERE kind = ?"
+            args = (kind,)
+        rows = conn.execute(sql + " ORDER BY last_seen_at DESC, "
+                            "scientific_name", args).fetchall()
+        keys = ("kind", "name", "first_seen_at", "last_seen_at", "how",
+                "times_seen", "where_seen")
+        return [dict(zip(keys, r)) for r in rows]
+    except Exception:                                      # noqa: BLE001
+        return []
     finally:
         try:
             conn.close()

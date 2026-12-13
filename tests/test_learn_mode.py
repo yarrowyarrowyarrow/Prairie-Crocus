@@ -71,22 +71,61 @@ class TestDiscoveryLedger(_TempDataDir):
         self.assertFalse(progress.record_seen("fauna", "Bombus huntii"))
 
     def test_reseeing_does_not_rewrite_the_first_sighting(self):
-        """The first time you found something is the fact worth keeping. An
-        "inspected" that later became "caught" used to be the kind of thing a
-        naive upsert would quietly overwrite."""
+        """The first time you found something is the fact worth keeping: its
+        date never moves."""
         from src.db import progress
         from src.db.plants import get_connection
         progress.record_seen("fauna", "Danaus plexippus",
                              how=progress.HOW_INSPECTED)
+        conn = get_connection()
+        first = conn.execute(
+            "SELECT first_seen_at FROM discovered_species "
+            " WHERE scientific_name = 'Danaus plexippus'").fetchone()[0]
+        conn.close()
         progress.record_seen("fauna", "Danaus plexippus",
                              how=progress.HOW_CAUGHT)
         conn = get_connection()
         row = conn.execute(
-            "SELECT how, times_seen FROM discovered_species "
+            "SELECT first_seen_at, times_seen FROM discovered_species "
             " WHERE scientific_name = 'Danaus plexippus'").fetchone()
         conn.close()
-        self.assertEqual(row[0], progress.HOW_INSPECTED)
+        self.assertEqual(row[0], first)
         self.assertEqual(row[1], 2)
+
+    def test_a_catch_raises_how_and_nothing_lowers_it(self):
+        """V4.13 (F329): looking closer at a monarch and then netting it is a
+        catch, which the field journal shows. Until then the first ``how``
+        stood forever, and the journal would have denied the catch the window
+        had just announced. Nothing takes a catch away again."""
+        from src.db import progress
+        progress.record_seen("fauna", "Danaus plexippus",
+                             how=progress.HOW_INSPECTED)
+        progress.record_seen("fauna", "Danaus plexippus",
+                             how=progress.HOW_CAUGHT)
+        progress.record_seen("fauna", "Danaus plexippus",
+                             how=progress.HOW_INSPECTED)
+        row = [r for r in progress.ledger("fauna")
+               if r["name"] == "Danaus plexippus"]
+        self.assertEqual(len(row), 1)
+        self.assertEqual(row[0]["how"], progress.HOW_CAUGHT)
+        self.assertEqual(row[0]["times_seen"], 3)
+
+    def test_the_ledger_reads_newest_first(self):
+        from src.db import progress
+        from src.db.plants import get_connection
+        progress.record_seen("fauna", "Bombus huntii")
+        progress.record_seen("plant", "Liatris punctata",
+                             how=progress.HOW_PLANTED)
+        conn = get_connection()
+        with conn:
+            conn.execute("UPDATE discovered_species SET last_seen_at = "
+                         "'2026-01-01T00:00:00+00:00' WHERE scientific_name"
+                         " = 'Bombus huntii'")
+        conn.close()
+        self.assertEqual([r["name"] for r in progress.ledger()],
+                         ["Liatris punctata", "Bombus huntii"])
+        self.assertEqual([r["name"] for r in progress.ledger("fauna")],
+                         ["Bombus huntii"])
 
     def test_it_survives_a_reseed(self):
         """THE test in this file.

@@ -223,7 +223,8 @@ class TestScene3DWindow(unittest.TestCase):
         "look": ["From the street", "From the house", "From above",
                  "Reset view", "Beside the map", "🎬 Flyover",
                  "Save a picture"],
-        "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net"],
+        "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net",
+                 "Field journal"],
         "fly": ["Fly as", "🌸 Tour its year", "✨ Show its plants"],
     }
     #: V4.02 aimed at 10 to 14 controls a door. 🌼 is the moment's, in every
@@ -361,6 +362,36 @@ class TestScene3DWindow(unittest.TestCase):
             self.assertFalse(mode.isChecked())
         self.assertFalse(win._flying.isChecked(),
                          "leaving Fly must not drop back into the flight")
+
+    def test_the_field_journal_is_the_walks(self):
+        """📓 (V4.13, F329): the Walk door's, it reads the ledger and opens
+        the drawer; a catch while it is open writes the new line in; the
+        page's × un-presses it; leaving the walk closes it."""
+        from src import scene3d_edit_flow as edit_flow
+        win, captured = self._window()
+        win.refresh()
+        win.doors.door_buttons["walk"].click()
+        del captured[:]
+        win._journal_btn.click()
+        js = "".join(captured)
+        self.assertIn("window.permaSetJournal && window.permaSetJournal(", js)
+        self.assertEqual(captured[-1], "window.permaShowJournal && "
+                                       "window.permaShowJournal(true);")
+        self.assertLess(js.index("permaSetJournal("),
+                        js.index("permaShowJournal("),
+                        "the content arrives before the drawer opens")
+        del captured[:]
+        edit_flow.on_caught(win, "Hunt's Bumble Bee")
+        self.assertIn("permaSetJournal(", "".join(captured))
+        del captured[:]
+        win.viewer.bridge.journalShown(False)            # the drawer's ×
+        self.assertFalse(win._journal_btn.isChecked())
+        self.assertNotIn("permaShowJournal", "".join(captured))
+        win._journal_btn.click()
+        del captured[:]
+        win.doors.door_buttons["look"].click()
+        self.assertFalse(win._journal_btn.isChecked())
+        self.assertIn("permaShowJournal(false)", "".join(captured))
 
     def test_the_garden_stays_open_through_the_doors(self):
         """🌼 belongs to the moment, which every door shares (YD16): a door

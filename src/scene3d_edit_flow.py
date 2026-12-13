@@ -60,7 +60,7 @@ _TOOLS = (
      "Click a plant to take it out — and see what loses support."),
     ("net", "_net_btn", "🥅 Net",
      "Walk within 5 m of an insect until a ring appears round it, then "
-     "click anywhere to swing. Recorded in your field guide, then released — "
+     "click anywhere to swing. Kept in your 📓 field journal, then released: "
      "caught counts for more than seen."),
 )
 
@@ -389,6 +389,7 @@ def on_inspected(win, kind: str, key: str):
     if kind == "fauna":
         progress.record_seen(progress.FAUNA, key,
                              how=progress.HOW_INSPECTED, where="design")
+        _journal(win)
         return
     try:
         _record_seen_plant(int(key), how=progress.HOW_INSPECTED)
@@ -404,8 +405,15 @@ def on_caught(win, name: str):
                                      how=progress.HOW_CAUGHT, where="design")
     except Exception:      # noqa: BLE001
         return
-    _say(win, f"Caught {name} — new to your field guide! Released."
+    _journal(win)
+    _say(win, f"Caught {name}: new in your 📓 field journal! Released."
          if fresh else f"Caught {name} and let it go.")
+
+
+def _journal(win) -> None:
+    """The open field journal shows what was just written (V4.13)."""
+    from src import scene3d_journal_flow
+    scene3d_journal_flow.refresh(win)
 
 
 # ── Shared tail ──────────────────────────────────────────────────────────────

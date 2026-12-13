@@ -71,72 +71,136 @@ function makeWalker() {
 // ── The net, held (V2.46) ────────────────────────────────────────────────────
 //
 // Author: *"I want to be able to … catch a bug in a net the guy holds, to make
-// it more like a game."* Until now the net was a hoop that flew in from the
+// it more like a game."* Until then the net was a hoop that flew in from the
 // camera on a click — a cursor effect, not a tool anybody was carrying.
 //
-// Built in the ARM PIVOT's frame so it swings with him for free: the walk cycle
-// already rotates that pivot, so a walking figure carries the net properly with
-// no extra code, and the catch is one more rotation on the same joint.
-//
-// Sized to a real aerial net — a 38 cm hoop on a metre of handle. That number
-// now MEANS something: since the creatures are drawn life size, an 8 cm
-// swallowtail is genuinely a fifth of the hoop it goes into.
-const NET_HOOP_R = 0.21;
+// Sized to a real aerial net: a 40 cm hoop on a metre of handle (V4.13, F329:
+// the owner's figure). That number MEANS something: since the creatures are
+// drawn life size, an 8 cm swallowtail is genuinely a fifth of the hoop.
+const NET_HOOP_R = 0.20;
+const NET_HANDLE_L = 1.0;
+// The bag is twice the hoop's width deep, as an aerial net's is: deep enough
+// that a flick of the wrist folds it over the hoop and shuts the insect in.
+const NET_BAG_L = 0.78;
 
-// A real aerial net (V2.46d). The first cut was a torus, a straight cone and a
-// stick — *"I also wonder if you can make the net look a little more
-// realistic."* The shape that reads as a butterfly net is the BAG: wide at the
-// mouth, narrowing through a belly, and closed with a soft round bottom. A
-// straight cone reads as a paper funnel, which is what it was.
+// A net that looks like a net (V4.13, F329; it was V2.46d's lathe). The
+// owner: *"The net should look like a bug net."* A screenshot showed why it
+// did not: the hoop was square to the handle, threaded on it like a ring on
+// a stick, and the bag stood straight out past it like a windsock of frosted
+// plastic. A real aerial net differs in three ways, and each is here:
 //
-// Built with a lathe so the profile is a curve rather than a bevel, plus a
-// ferrule where the hoop meets the handle — a small joint is most of what makes
-// a tool look like a tool rather than two primitives sharing a coordinate.
+//   * **The handle joins the rim.** The hoop lies in the handle's plane, its
+//     lowest point at the handle's end, with a ferrule over the joint.
+//   * **The bag hangs.** Its mouth is the hoop; it falls away on the side
+//     gravity pulls, its rings shrinking and sagging toward the ground, so a
+//     net held out forward has its bag drooping under the hoop.
+//   * **It is mesh.** A pale grid on a faint fill, drawn on a canvas: you see
+//     the weave up close and the far wall through the near one, and at a
+//     distance it mips to the white haze a net is from across a garden.
+//
+// Built in the ARM PIVOT's frame so it swings with him for free: the walk
+// cycle already rotates that pivot, and the catch is one more rotation on the
+// same joint. Gravity is worked out for the pose it is held in at rest.
 function makeNet() {
   const net = new THREE.Group();
   const wood = _cmat('#a1794c', { flat: true });
   const grip = _cmat('#3f4a52', { flat: true });
   const rim = new THREE.MeshStandardMaterial({ color: 0xd8dee2, roughness: 0.45,
                                                metalness: 0.55, flatShading: true });
-  // Two-sided and thin: you should see the far wall of the bag through the near
-  // one, which is the single strongest "this is gauze" cue.
-  const gauze = new THREE.MeshStandardMaterial({
-    color: 0xf4f8f0, roughness: 0.95, transparent: true, opacity: 0.26,
-    side: THREE.DoubleSide, depthWrite: false });
 
-  const HANDLE_L = 1.02;
   const handle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.014, 0.021, HANDLE_L, 8), wood);
-  handle.position.y = HANDLE_L / 2;
+    new THREE.CylinderGeometry(0.014, 0.021, NET_HANDLE_L, 8), wood);
+  handle.position.y = NET_HANDLE_L / 2;
   const butt = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.14, 8), grip);
   butt.position.y = 0.07;
   const ferrule = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.018, 0.018, 0.06, 8), rim);
-  ferrule.position.y = HANDLE_L - 0.01;
+    new THREE.CylinderGeometry(0.017, 0.017, 0.09, 8), rim);
+  ferrule.position.y = NET_HANDLE_L - 0.02;
 
+  // In the handle's plane (a torus is drawn in XY): its lowest point is the
+  // handle's end.
   const hoop = new THREE.Mesh(
-    new THREE.TorusGeometry(NET_HOOP_R, 0.009, 8, 28), rim);
-  hoop.position.y = HANDLE_L + NET_HOOP_R;
-  hoop.rotation.x = Math.PI / 2;                 // the mouth faces the way it points
-
-  // The bag profile, in the hoop's plane: mouth → belly → rounded bottom.
-  // Points are (radius, depth); depth runs away from the handle.
-  const BAG_DEPTH = 0.52;
-  const prof = [[1.00, 0.00], [0.97, 0.12], [0.88, 0.28], [0.72, 0.46],
-                [0.52, 0.64], [0.30, 0.81], [0.13, 0.93], [0.00, 1.00]];
-  const bag = new THREE.Mesh(
-    new THREE.LatheGeometry(
-      prof.map(([r, d]) => new THREE.Vector2(r * NET_HOOP_R, d * BAG_DEPTH)), 20),
-    gauze);
-  bag.position.y = hoop.position.y;
-  net.add(handle, butt, ferrule, hoop, bag);
+    new THREE.TorusGeometry(NET_HOOP_R, 0.0065, 6, 40), rim);
+  hoop.position.y = NET_HANDLE_L + NET_HOOP_R;
 
   // Held out and forward rather than shouldered: the mouth of the net is what
   // the user is aiming, so it has to be where they can see it.
   net.position.set(0, -0.5, 0);
-  net.rotation.x = -1.05;
-  net.rotation.z = -0.18;
+  net.rotation.set(-1.05, 0, -0.18);
+  net.updateMatrix();
+  const down = new THREE.Vector3(0, -1, 0)
+    .applyQuaternion(net.quaternion.clone().invert());
+
+  const bag = new THREE.Mesh(netBagGeometry(hoop.position, down),
+                             netMeshMaterial());
+  bag.renderOrder = 2;                 // after the solid parts, being see-through
+  net.add(handle, butt, ferrule, hoop, bag);
+  net.userData.bag = bag;
   return net;
+}
+
+// The bag: rings from the hoop's mouth to a closed bottom, each smaller and
+// further along the hoop's axis on gravity's side, and sagging toward
+// `down` the deeper it is. Exported for the test that measures it.
+const NET_BAG_PROFILE = [1.00, 0.995, 0.97, 0.93, 0.87, 0.79, 0.69, 0.58,
+                         0.46, 0.34, 0.22, 0.12, 0.05, 0.0];
+function netBagGeometry(centre, down) {
+  const R = NET_HOOP_R, L = NET_BAG_L, SEG = 28;
+  const axis = new THREE.Vector3(0, 0, down.z >= 0 ? 1 : -1);  // the hoop's normal
+  const sag = down.clone().sub(axis.clone().multiplyScalar(down.dot(axis)));
+  const pos = [], uv = [], idx = [];
+  const rings = NET_BAG_PROFILE.length;
+  for (let i = 0; i < rings; i++) {
+    const d = i / (rings - 1);
+    const r = R * NET_BAG_PROFILE[i];
+    // Out along the axis at first, then more and more down: a bag that
+    // hangs from its mouth, not a cone.
+    const off = axis.clone().multiplyScalar(L * (0.62 * d - 0.12 * d * d))
+      .add(sag.clone().multiplyScalar(L * 0.55 * d * d));
+    for (let k = 0; k <= SEG; k++) {
+      const a = (k / SEG) * Math.PI * 2;
+      pos.push(centre.x + off.x + r * Math.cos(a),
+               centre.y + off.y + r * Math.sin(a),
+               centre.z + off.z);
+      uv.push(k / SEG, d);
+    }
+  }
+  for (let i = 0; i < rings - 1; i++) {
+    for (let k = 0; k < SEG; k++) {
+      const a = i * (SEG + 1) + k, b = a + SEG + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// A pale grid on a faint fill: about 1.5 cm cells, the weave of a real net.
+let _netTex = null;
+function netMeshMaterial() {
+  if (!_netTex && typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    if (x) {
+      x.fillStyle = 'rgba(244,248,240,0.16)';
+      x.fillRect(0, 0, 64, 64);
+      x.fillStyle = 'rgba(250,252,248,0.9)';
+      for (let i = 0; i < 64; i += 8) { x.fillRect(i, 0, 1.5, 64); x.fillRect(0, i, 64, 1.5); }
+      _netTex = new THREE.CanvasTexture(c);
+      _netTex.wrapS = _netTex.wrapT = THREE.RepeatWrapping;
+      _netTex.repeat.set(10, 6);
+      _netTex.anisotropy = 4;
+      if (THREE.SRGBColorSpace) _netTex.colorSpace = THREE.SRGBColorSpace;
+    }
+  }
+  return new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: _netTex, roughness: 0.95, transparent: true,
+    side: THREE.DoubleSide, depthWrite: false });
 }
 
 // Show/hide the net in his hand. Safe before the walker exists — the mode can
