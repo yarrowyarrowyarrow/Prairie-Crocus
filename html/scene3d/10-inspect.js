@@ -70,6 +70,8 @@ function addThread(group, from, to, label, index) {
     // Stagger where each label sits along its thread. Animals cluster on the
     // plant they use, so labels pinned to the midpoint pile into one unreadable
     // slab — walking them apart down the curve keeps a busy plant legible.
+    // Since V4.09 (F314, 10b-labels.js) the ones that still collide on screen
+    // are hidden, the nearest winning, and the same words are said once.
     const t = 0.3 + ((index || 0) % 5) * 0.13;
     const at = pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))];
     sp.position.set(at.x, at.y + 0.25, at.z);
@@ -79,6 +81,7 @@ function addThread(group, from, to, label, index) {
     // slab. Same distance-scaled sizing as the wildlife labels (07-wildlife.js)
     // so a thread stays legible up close and shrinks out of the way from orbit.
     sp.userData.threadLabel = true;
+    sp.userData.labelText = label;
     scaleThreadLabel(sp);
     group.add(sp);
   }
@@ -279,14 +282,19 @@ addEventListener('keydown', (e) => {
 let _threadT = 0;
 function stepThreads(t) {
   if (!selection || !threadGroup) return;
-  // Labels re-scale every frame (they track the camera); the geometry only
-  // needs rebuilding as the creatures move.
+  // The geometry only needs rebuilding as the creatures move; the labels
+  // re-scale every frame (they track the camera), and then the ones that
+  // collide are hidden (F314), so a rebuilt label never shows for a frame
+  // before the rule has seen it.
+  if (t - _threadT >= 120) {
+    _threadT = t;
+    buildThreads();
+    if (!threadGroup) return;
+  }
   for (const o of threadGroup.children) {
     if (o.userData && o.userData.threadLabel) scaleThreadLabel(o);
   }
-  if (t - _threadT < 120) return;
-  _threadT = t;
-  buildThreads();
+  if (typeof declutterThreadLabels === 'function') declutterThreadLabels(threadGroup);
 }
 
 // ── measurement hook (V2.29) ────────────────────────────────────────────────

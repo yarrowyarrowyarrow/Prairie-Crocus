@@ -66,7 +66,8 @@ def _hud(got: int, total: int) -> str:
     hud = re.search(r"// ── nectar HUD.*?(?=\n// The overlay tint)", src, re.S)
     assert hud, "the nectar HUD section moved"
     stubs = """
-var el = { innerHTML: '' };
+// V4.09: the hint takes the mouse only on the tour's empty month (classList).
+var el = { innerHTML: '', classList: { remove: function () {} } };
 var document = { getElementById: function () { return el; } };
 function V(x, z) { return { x: x, y: 0, z: z,
   distanceTo: function (o) { return Math.hypot(o.x - x, o.z - z); } }; }

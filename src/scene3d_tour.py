@@ -81,14 +81,16 @@ def would_flower(plant_ids: Iterable[int], tour: list, *,
                  placed_ids: Iterable[int] = (),
                  counts_native: Optional[Callable[[Mapping], bool]] = None,
                  get_plant: Optional[Callable[[int], Optional[dict]]] = None,
-                 limit: int = WOULD_LIMIT) -> dict:
+                 limit: int = WOULD_LIMIT, ids: bool = False) -> dict:
     """``{month: [common names]}`` for each tour month: up to ``limit`` of the
     plants the creature drinks from (``plant_ids``) that flower in it, are
     native by the design's rule (``counts_native``, ``design_native.rule``)
     and are not in the design. The ones that flower in the most of its months
     come first, then by name. A plant with no recorded bloom period is left
     out: the scene's summer fallback for one is a drawing, not a record (P9).
-    The viewer names them when a month has nothing in flower for it here."""
+    The viewer names them when a month has nothing in flower for it here.
+    ``ids=True`` gives their plant ids instead, in the same order, for *Plant
+    one* beside each name (V4.09, F335)."""
     if get_plant is None:
         from src.db.plants import get_plant              # noqa: PLC0415
     placed = {int(p) for p in placed_ids if p is not None}
@@ -103,26 +105,28 @@ def would_flower(plant_ids: Iterable[int], tour: list, *,
         bloom = set(parse_month_range(row.get("bloom_period") or "")) & tour_set
         name = (row.get("common_name") or "").strip()
         if bloom and name:
-            rows.append((-len(bloom), name.lower(), name, bloom))
+            rows.append((-len(bloom), name.lower(), name, bloom, pid))
     rows.sort()
     out = {}
     for m in tour:
-        names = [name for _n, _k, name, bloom in rows if m in bloom]
-        out[m] = names[:limit]
+        out[m] = [pid if ids else name
+                  for _n, _k, name, bloom, pid in rows if m in bloom][:limit]
     return out
 
 
 def plan(nectar_ids: Iterable[int], flight_months: Iterable[int], scene: Mapping,
          site_config: Optional[Mapping] = None, **inject) -> dict:
     """What the window pushes when a creature is chosen: ``{"months": [m…],
-    "would": {month: [names]}, "recorded": bool}``. The design's plants are
+    "would": {month: [names]}, "would_ids": {month: [plant_id…]},
+    "recorded": bool}``, the ids in the names' order (V4.09, F335). The design's plants are
     every placed plant in the scene, standing yet or not: one still to come in
     a later year is in the design, and is not suggested."""
     from src import design_native                         # noqa: PLC0415
     tour = months(flight_months)
     placed = [p.get("plant_id") for p in (scene or {}).get("plants") or ()]
+    rule = design_native.rule(site_config)
+    ask = dict(placed_ids=placed, counts_native=rule, **inject)
     return {"months": tour,
-            "would": would_flower(nectar_ids, tour, placed_ids=placed,
-                                  counts_native=design_native.rule(site_config),
-                                  **inject),
+            "would": would_flower(nectar_ids, tour, **ask),
+            "would_ids": would_flower(nectar_ids, tour, ids=True, **ask),
             "recorded": recorded(flight_months)}

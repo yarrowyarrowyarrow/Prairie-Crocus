@@ -263,12 +263,15 @@ def set_bee_tour(on: bool) -> str:
 def set_tour_plan(plan: dict) -> str:
     """JS to give the fly view's tour its months and, for each, the plants
     that would flower for the creature (V4.01, F319, ``src.scene3d_tour.plan``):
-    ``{"months": [m…], "would": {month: [names]}}``. Guarded with ``&&`` so
-    it's a no-op until the viewer registers ``window.permaSetTourPlan``."""
+    ``{"months": [m…], "would": {month: [names]}}``, and since V4.09 (F335)
+    ``would_ids``, each name's plant id for *Plant one*. Guarded with ``&&``
+    so it's a no-op until the viewer registers ``window.permaSetTourPlan``."""
     p = plan or {}
     clean = {"months": [int(m) for m in p.get("months") or []],
              "would": {str(int(m)): [str(n) for n in names]
                        for m, names in (p.get("would") or {}).items()},
+             "would_ids": {str(int(m)): [int(i) for i in ids]
+                           for m, ids in (p.get("would_ids") or {}).items()},
              "recorded": bool(p.get("recorded", True))}
     return ("window.permaSetTourPlan && window.permaSetTourPlan("
             f"{json.dumps(clean)});")

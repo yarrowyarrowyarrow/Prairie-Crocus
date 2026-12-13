@@ -303,12 +303,7 @@ function onCardClick(ev) {
   if (!t) return;
   ev.preventDefault();
   if (t.hasAttribute('data-plant-one')) {
-    const pid = Number(t.getAttribute('data-plant-one'));
-    if (typeof _bridge !== 'undefined' && _bridge && _bridge.choosePlant) {
-      _bridge.choosePlant(pid);
-      t.textContent = 'On the trowel: click the ground';
-      t.disabled = true;
-    }
+    plantOne(t);
   } else if (t.hasAttribute('data-card-back')) {
     const prev = cardTrail.pop();
     if (prev && prev.type === 'garden') clearSelection();   // the list shows again
@@ -317,6 +312,19 @@ function onCardClick(ev) {
     openCard('fauna', t.getAttribute('data-open-fauna'));
   } else {
     openCard('plant', t.getAttribute('data-open-plant'));
+  }
+}
+
+// Plant one: the plant on the trowel (src/walk_cards.py in the walks,
+// src/scene3d_edit_flow.py in the design's window, which also goes to Walk).
+// Shared by the cards, In this garden (28b-garden.js) and the tour's empty
+// month (06b-tour.js, V4.09).
+function plantOne(btn) {
+  const pid = Number(btn.getAttribute('data-plant-one'));
+  if (typeof _bridge !== 'undefined' && _bridge && _bridge.choosePlant) {
+    _bridge.choosePlant(pid);
+    btn.textContent = 'On the trowel: click the ground';
+    btn.disabled = true;
   }
 }
 

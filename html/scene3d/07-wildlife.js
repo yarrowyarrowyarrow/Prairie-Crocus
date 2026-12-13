@@ -645,6 +645,8 @@ function animateWildlife(tRaw) {
       }
     }
   }
+  // Of the labels wanted, the nearest of each name, none overlapping (F314).
+  if (wildLabelsOn && typeof declutterWildLabels === 'function') declutterWildLabels(wildlifeCritters);
 }
 // ── The creature clock (F121, V2.54) ────────────────────────────────────────
 //

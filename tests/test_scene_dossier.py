@@ -379,6 +379,44 @@ class FaunaEntryTest(unittest.TestCase):
         self.assertEqual(d["plantable"], [8])
         self.assertNotIn("elsewhere", _build(scene=_scene(2))["fauna"]["Monarch"])
 
+    def test_the_designs_window_names_what_would_feed_it(self):
+        """V4.09 (F335): with ``plant_would`` each animal's gap months name
+        the natives that would feed it then, the names once, and those
+        plants are the ones Plant one may offer."""
+        calls = []
+
+        def plans(fids, pids, **kw):
+            calls.append(kw)
+            return {12: {"elsewhere": [], "elsewhere_total": 0,
+                         "gaps": [4, 9], "would": {4: [7], 9: [7, 8]},
+                         "would_names": {7: "Pussy Willow", 8: ""}}}
+        d = _build(scene=dict(_scene(2), origin={"lat": 53.5461,
+                                                 "lng": -113.4938}),
+                   animal_plans=plans, plant_would=True)
+        self.assertEqual(calls[0]["would"], 3)
+        self.assertTrue(callable(calls[0]["counts_native"]),
+                        "the design's own rule")
+        monarch = d["fauna"]["Monarch"]
+        self.assertEqual(monarch["gaps"], [4, 9])
+        self.assertEqual(monarch["would"], {"4": [7], "9": [7]},
+                         "a plant with no name is not named")
+        self.assertEqual(d["would_names"], {"7": "Pussy Willow"})
+        self.assertEqual(d["plantable"], [7])
+        json.loads(json.dumps(d))
+
+    def test_without_it_nothing_is_asked_or_sent(self):
+        calls = []
+
+        def plans(fids, pids, **kw):
+            calls.append(kw)
+            return {12: {"elsewhere": [], "gaps": [4],
+                         "would": {4: [7]}, "would_names": {7: "Pussy Willow"}}}
+        d = _build(scene=_scene(2), animal_plans=plans)
+        self.assertNotIn("would", calls[0])
+        self.assertNotIn("gaps", d["fauna"]["Monarch"])
+        self.assertNotIn("would_names", d)
+        self.assertNotIn("plantable", d)
+
     def test_the_reach_counts_food_once_and_not_shelter(self):
         edges = _EDGES + [{"plant_id": 1, "id": 30, "common_name": "Robin",
                            "scientific_name": "Turdus migratorius",

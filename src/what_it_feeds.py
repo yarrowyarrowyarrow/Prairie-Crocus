@@ -242,8 +242,9 @@ def _plant_rows(plant_ids, connect) -> dict:
     try:
         ph = ",".join("?" * len(ids))
         rows = conn.execute(
-            f"SELECT id, common_name, plant_type, flower_form, bloom_period, "
-            f"fruit_period, fruit_held_until, edible_parts, native_provinces "
+            f"SELECT id, common_name, scientific_name, plant_type, flower_form, "
+            f"bloom_period, fruit_period, fruit_held_until, edible_parts, "
+            f"native_provinces "
             f"FROM plants "
             f"WHERE id IN ({ph})",
             ids).fetchall()
@@ -324,7 +325,8 @@ def animal_plan(fauna_id: int, plant_ids: Iterable[int], *,
 
 def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
                  elsewhere: int = 8, prefer: Iterable[int] = (),
-                 province: str = "",
+                 province: str = "", would: int = 0,
+                 counts_native: Optional[Callable] = None,
                  connect: Optional[Callable] = None) -> dict:
     """:func:`animal_plan` for many animals at once (V3.39): ``{fauna_id:
     plan}``, from four queries however many animals, because a walk's card
@@ -333,7 +335,16 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
 
     ``prefer`` puts those plants first among a plan's elsewhere after food
     (the walk offers its own community's plants); ``province`` keeps the
-    elsewhere to plants native there (the walks are Alberta's)."""
+    elsewhere to plants native there (the walks are Alberta's), and
+    ``counts_native`` (``design_native.rule``) keeps it to the design's own
+    natives where it is given.
+
+    ``would`` (V4.09, F335): each plan also says, for each of its ``gaps``,
+    up to that many plants not in the design that would feed it then by the
+    one rule (:func:`out_in`), as ``would: {month: [plant_id…]}`` with
+    ``would_names: {plant_id: name}``: the plants
+    that would fill the most of its gaps first, then the documented records,
+    the plants recorded as food for the most animals, and the name."""
     present = {int(p) for p in plant_ids}
     preferred = {int(p) for p in prefer}
     fids = sorted({int(f) for f in fauna_ids})
@@ -371,6 +382,7 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
                          connect)
     order = {k: i for i, k in enumerate(kinds)}
     seasons = animal_seasons()
+    native_memo: dict = {}
     out = {}
     for frow in frows:
         fid = frow["id"]
@@ -383,10 +395,16 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
                     "kinds": sorted(by_plant[pid], key=order.get)}
 
         def native(pid):
-            if not province:
-                return True
-            have = (plants.get(pid) or {}).get("native_provinces") or ""
-            return province in [v.strip() for v in str(have).split(",")]
+            if pid not in native_memo:
+                row = plants.get(pid) or {}
+                ok = True
+                if counts_native is not None:
+                    ok = bool(row) and bool(counts_native(row))
+                if ok and province:
+                    have = row.get("native_provinces") or ""
+                    ok = province in [v.strip() for v in str(have).split(",")]
+                native_memo[pid] = ok
+            return native_memo[pid]
 
         here = sorted((entry(pid) for pid in by_plant if pid in present),
                       key=lambda e: e["name"].lower())
@@ -425,7 +443,37 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
             "no_host": (frow["taxon"] == "lepidoptera" and hosts_known
                         and not hosts_here),
         }
+        if would and gaps:
+            out[fid]["would"] = _would_feed(others, gaps, plants, frow["taxon"],
+                                            own, would)
+            out[fid]["would_names"] = {
+                pid: (plants.get(pid) or {}).get("common_name") or ""
+                for ids in out[fid]["would"].values() for pid in ids}
     return out
+
+
+def _would_feed(others: list, gaps: list, plants: dict, taxon: str,
+                own: Iterable[int], limit: int) -> dict:
+    """``{month: [plant_id…]}`` for each gap month: up to ``limit`` of
+    ``others`` (the plants it uses that are not in the design, already
+    native and already in :func:`animal_plans`' order) that would feed it in
+    that month by :func:`out_in`. A plant with no recorded period feeds it in
+    no month: the scene's summer fallback is a drawing, not a record (P9)."""
+    feeds = []
+    for e in others:
+        f = _months_of(plants.get(e["plant_id"]) or {})
+        months: set = set()
+        for k in e["kinds"]:
+            if k in FOOD_KINDS:
+                months |= out_in(k, f["bloom"], f["fruit"], taxon, own,
+                                 held=f["held"])
+        hit = months & set(gaps)
+        if hit:
+            feeds.append((e["plant_id"], hit))
+    # Python's sort is stable: within the same number of gaps filled, the
+    # plan's own order stands.
+    feeds.sort(key=lambda t: -len(t[1]))
+    return {m: [pid for pid, hit in feeds if m in hit][:limit] for m in gaps}
 
 
 def month_by_month(plant_ids: Iterable[int], *,

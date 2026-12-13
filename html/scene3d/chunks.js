@@ -52,6 +52,9 @@ window.SCENE3D_CHUNKS = [
   'scene3d/08-modes.js',
   'scene3d/09-models.js',
   'scene3d/10-inspect.js',
+  // V4.09 (F314): labels that do not pile up, for the threads above and
+  // Identify's names (07-wildlife.js), both through typeof guards.
+  'scene3d/10b-labels.js',
   'scene3d/11-fruit.js',
   'scene3d/12-seedheads.js',
   'scene3d/13-stylised.js',

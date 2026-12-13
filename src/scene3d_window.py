@@ -343,6 +343,10 @@ class Scene3DWindow(QWidget):
         can disagree is how a user ends up planting something they did not
         choose.
         """
+        # Plant one, from a month with nothing here for a creature (V4.09,
+        # F335): the plant it put on the trowel, until the trowel goes down.
+        if getattr(self, "_trowel_pick", None):
+            return dict(self._trowel_pick)
         try:
             sel = self._main.plant_panel.selected_plant()
         except Exception:      # noqa: BLE001
@@ -410,7 +414,7 @@ class Scene3DWindow(QWidget):
         # change what the card says ("size over time" marks the current year).
         try:
             from src import walk_cards       # one card for both windows (V3.39)
-            self.viewer.set_dossier(walk_cards.build(scene))
+            self.viewer.set_dossier(walk_cards.build(scene, plant_would=True))
         except Exception:      # noqa: BLE001 — the card is a read nicety
             self.viewer.set_dossier({})
         # In this garden's month, from what stands now (V4.06, F321).
@@ -754,7 +758,7 @@ class Scene3DWindow(QWidget):
             from src import walk_cards
             scene = getattr(self, "_scene", None)
             if scene:
-                self.viewer.set_dossier(walk_cards.build(scene))
+                self.viewer.set_dossier(walk_cards.build(scene, plant_would=True))
         except Exception:      # noqa: BLE001 — the card is a read nicety
             pass
 

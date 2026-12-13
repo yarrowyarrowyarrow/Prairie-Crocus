@@ -593,7 +593,8 @@ function updateBeeHud(t) {
   const got = beeBeacons.filter(b => b.visited).length;
 
   // Seasonal tour: the month, its kinds in flower and how many are visited.
-  if (tourMode && typeof tourHud === 'function') { h.innerHTML = tourHud(icon, who, hostHint); return; }
+  if (tourMode && typeof tourHud === 'function') { tourPut(h, tourHud(icon, who, hostHint)); return; }
+  h.classList.remove('acts');      // only the tour's empty month takes the mouse
 
   if (!total) {
     // No collectable nectar THIS MONTH. Distinguish "not in bloom now" from

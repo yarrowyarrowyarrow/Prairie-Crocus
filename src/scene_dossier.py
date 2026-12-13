@@ -568,7 +568,8 @@ def build_dossier(scene: dict, *,
                   plantable: tuple = (),
                   province: str = "",
                   seasons: Optional[dict] = None,
-                  checked: Optional[frozenset] = None) -> dict:
+                  checked: Optional[frozenset] = None,
+                  plant_would: bool = False) -> dict:
     """Learning content for everything in ``scene``, ready to push to the viewer.
 
     Returns ``{"plants": {plant_id: entry}, "fauna": {name: entry}, "reach":
@@ -587,6 +588,14 @@ def build_dossier(scene: dict, *,
     Each card's rows of months (V4.08, F322; ``src/card_months.py``) take
     every animal's own season from ``seasons`` and the birds whose season is
     checked from ``checked``, each read from the catalogue once when not given.
+
+    ``plant_would`` (V4.09, F335; the design's own window) adds to each
+    animal its ``gaps`` (the growing-season months of its own season when
+    nothing here feeds it) and, for each, up
+    to :data:`WOULD_LIMIT` natives not in the design that would
+    (``would: {month: [plant_id…]}``), their names once in ``would_names``
+    and their ids in ``plantable``, so *Plant one* is offered beside them.
+    Native is the design's rule at the scene's pin (``design_native``).
 
     Every collaborator is injectable for tests; each is called **once for the
     whole design**, not once per plant, so a 119-plant yard costs one edge query
@@ -652,9 +661,13 @@ def build_dossier(scene: dict, *,
     plans = {}
     if animal_plans is not None and fauna_rows:
         try:
+            extra = {}
+            if plant_would:
+                extra = {"would": WOULD_LIMIT,
+                         "counts_native": native[0] if native else None}
             plans = animal_plans(sorted(fauna_rows), pids, elsewhere=6,
                                  prefer=tuple(plantable),
-                                 province=province) or {}
+                                 province=province, **extra) or {}
         except Exception:                                    # noqa: BLE001
             plans = {}
     can_plant = {int(p) for p in plantable}
@@ -675,6 +688,8 @@ def build_dossier(scene: dict, *,
             rels.setdefault((r["id"], int(r["plant_id"])), []).append(
                 r.get("relationship") or "")
     fauna_entries = {}
+    would_ids: set = set()
+    would_names: dict = {}
     for fid, row in fauna_rows.items():
         if fauna_attrs is not None:
             attrs = fauna_attrs(fid, row.get("taxon")) or {}
@@ -698,13 +713,32 @@ def build_dossier(scene: dict, *,
                      "plantable": e["plant_id"] in can_plant}
                     for e in plan.get("elsewhere") or []]
                 entry["elsewhere_total"] = plan.get("elsewhere_total", 0)
+                if plant_would and plan.get("gaps"):
+                    entry["gaps"] = list(plan["gaps"])
+                if plant_would and plan.get("would"):
+                    entry["would"] = {str(m): list(ids)
+                                      for m, ids in plan["would"].items()}
+                    for pid, nm in (plan.get("would_names") or {}).items():
+                        if nm:
+                            would_names[str(pid)] = nm
+                            would_ids.add(int(pid))
+                    entry["would"] = {m: [i for i in ids if str(i) in would_names]
+                                      for m, ids in entry["would"].items()}
             fauna_entries[name] = entry
 
     out = {"plants": plant_entries, "fauna": fauna_entries,
            "reach": _reach(rows, records)}
-    if can_plant:
-        out["plantable"] = sorted(can_plant)
+    if would_names:
+        out["would_names"] = would_names
+    if can_plant or would_ids:
+        out["plantable"] = sorted(can_plant | would_ids)
     return out
+
+
+#: How many natives a month with nothing here for an animal names (F335),
+#: as many as the tour names for its empty month.
+WOULD_LIMIT = 3
+
 
 
 def _design_native(origin: dict):

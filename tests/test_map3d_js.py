@@ -153,10 +153,13 @@ class TestBeeMode(unittest.TestCase):
         self.assertIn('"4": ["Prairie Crocus"]', js)
         self.assertIn('"5": []', js)
         self.assertIn('"recorded": true', js, "recorded unless it says not")
-        self.assertIn('{"months": [], "would": {}, "recorded": true}',
-                      m3.set_tour_plan(None))
+        self.assertIn('{"months": [], "would": {}, "would_ids": {}, '
+                      '"recorded": true}', m3.set_tour_plan(None))
         self.assertIn('"recorded": false',
                       m3.set_tour_plan({"months": [], "recorded": False}))
+        # V4.09 (F335): each name's plant id, for Plant one, as ints.
+        self.assertIn('"would_ids": {"4": [12, 7]}',
+                      m3.set_tour_plan({"would_ids": {4: ["12", 7]}}))
 
     def test_say_is_guarded_and_json_encoded(self):
         """V4.01 (F318): a line in the 3D window. The text is a JSON string,

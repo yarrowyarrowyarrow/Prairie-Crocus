@@ -411,6 +411,37 @@ class TestScene3DWindow(unittest.TestCase):
             win.viewer.bridge.monthChosen(wrong)
             self.assertEqual(win._month.value(), 6, wrong)
 
+    def test_plant_one_puts_that_plant_on_the_trowel_in_walk(self):
+        """V4.09 (F335): Plant one beside a native that would feed a
+        creature in an empty month (``choosePlant``): the window goes to Walk
+        with 🌱 Plant on and that plant on the trowel, whatever the Plants
+        panel has; the trowel put down, the panel's choice is back. A plant
+        that is not native by the design's rule is refused."""
+        from unittest import mock
+        from src.scene3d_doors import LOOK, WALK
+        rows = {41: {"id": 41, "common_name": "Wild Bergamot",
+                     "scientific_name": "Monarda fistulosa",
+                     "native_provinces": "AB,SK"},
+                42: {"id": 42, "common_name": "Garden Tulip",
+                     "scientific_name": "Tulipa gesneriana",
+                     "native_provinces": ""}}
+        win, captured = self._window()
+        with mock.patch("src.db.plants.get_plant", rows.get):
+            win.viewer.bridge.choosePlant(42)
+            self.assertEqual(win._door, LOOK, "not native: nothing moves")
+            self.assertIsNone(win._current_plant_pick())
+            win.viewer.bridge.choosePlant(41)
+        self.assertEqual(win._door, WALK)
+        self.assertTrue(win._plant_btn.isChecked())
+        self.assertEqual(win._current_plant_pick(),
+                         {"plant_id": 41, "common_name": "Wild Bergamot"})
+        self.assertIn("Planting Wild Bergamot", win._edit_hint.text())
+        sent = [j for j in captured if "permaSetEditMode" in j]
+        self.assertIn('"plant"', sent[-1])
+        self.assertIn("Wild Bergamot", sent[-1])
+        win._look_btn.click()                      # the trowel goes down
+        self.assertIsNone(win._current_plant_pick())
+
     def test_show_its_plants_opens_its_card_and_keeps_flying(self):
         """V4.06 (YD17): ✨ lights the creature's plants on the ground and
         opens its card; the lights are seen from the air, so the flight goes

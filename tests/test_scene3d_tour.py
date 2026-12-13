@@ -113,6 +113,16 @@ class WhatWouldFlower(unittest.TestCase):
         self.assertFalse(scene3d_tour.plan([], [], scene, {},
                                            get_plant=_ROWS.get)["recorded"])
 
+    def test_the_plan_gives_each_name_its_plant_id_in_order(self):
+        """V4.09 (F335): Plant one beside each name needs its plant."""
+        plan = scene3d_tour.plan([1, 2, 3, 4], [5, 6, 7], {"plants": []},
+                                 {"latitude": 53.5461, "longitude": -113.4938},
+                                 get_plant=_ROWS.get)
+        for m, names in plan["would"].items():
+            with self.subTest(month=m):
+                self.assertEqual([_ROWS[i]["common_name"]
+                                  for i in plan["would_ids"][m]], names)
+
 
 class _Spy:
     def __init__(self, value=None):
@@ -163,6 +173,7 @@ class TheWindowFollowsTheViewer(unittest.TestCase):
         (name, plan), = win.viewer.calls
         self.assertEqual(name, "set_tour_plan")
         self.assertEqual(plan, {"months": [6, 7], "would": {6: [], 7: []},
+                                "would_ids": {6: [], 7: []},
                                 "recorded": True})
 
     def test_a_plan_that_fails_still_tours_the_flight_months(self):
@@ -291,6 +302,57 @@ class TheViewerPacesTheTour(unittest.TestCase):
         self.assertIn("It flies only in June.", self.out["hud_single"])
         self.assertEqual(self.out["single_asked"], [])
         self.assertEqual(self.out["single_again"], "e")
+
+
+@skip_without_node
+class PlantOneFromTheToursEmptyMonth(unittest.TestCase):
+    """V4.09 (F335): an empty month's plants each with Plant one, where the
+    window can put one on the trowel, and the tour waits while someone is on
+    the hint."""
+
+    def _run(self, scenario):
+        return _tour_run(r"""
+          var held = false;
+          var hint = {classList: {contains: function () { return true; }},
+                      matches: function () { return held; },
+                      contains: function () { return false; }};
+          // Declared after the chunk ran (var is hoisted, so its load-time
+          // style block saw no document), read by tourHeld at call time.
+          document = {getElementById: function () { return hint; },
+                      activeElement: null};
+          window.permaSetBeeTour(true);
+          window.permaSetTourPlan({months: [7, 8],
+                                   would: {8: ['Wild Bergamot', 'Fireweed']},
+                                   would_ids: {8: [41, 17]}});
+          sceneMonth = 8; beeBeacons = [];
+        """ + scenario + "\nvar document;")
+
+    def test_each_name_has_a_button_with_its_plant(self):
+        out = self._run(r"""
+          window.permaEditReady = function () { return true; };
+          console.log(JSON.stringify(tourHud('🐝', 'Bee', '')));""")
+        self.assertIn('data-plant-one="41"', out)
+        self.assertIn('data-plant-one="17"', out)
+        self.assertLess(out.index('"41"'), out.index('"17"'), "in the names' order")
+        self.assertIn('aria-label="Plant one Wild Bergamot"', out)
+
+    def test_no_button_where_nothing_can_plant(self):
+        out = self._run("console.log(JSON.stringify(tourHud('🐝', 'Bee', '')));")
+        self.assertNotIn("data-plant-one", out)
+        self.assertIn("Planted, <b>Wild Bergamot</b> or <b>Fireweed</b> would be",
+                      out)
+
+    def test_the_tour_waits_while_the_pointer_is_on_the_hint(self):
+        out = self._run(r"""
+          tourStep(1000); held = true; tourStep(7000); tourStep(20000);
+          var waited = asked.slice();
+          held = false; tourStep(24000); var early = asked.slice();
+          tourStep(25100);
+          console.log(JSON.stringify([waited, early, asked]));""")
+        waited, early, after = out
+        self.assertEqual(waited, [], "held: no next month")
+        self.assertEqual(early, [], "the full wait again once let go")
+        self.assertEqual(after, [8])
 
 
 if __name__ == "__main__":                         # pragma: no cover

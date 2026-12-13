@@ -165,6 +165,66 @@ class TestAgainstTheCatalogue(unittest.TestCase):
                                      province="ZZ")[fid]
         self.assertEqual(nowhere["elsewhere"], [])
 
+    def test_a_month_with_nothing_here_names_natives_that_would(self):
+        """V4.09 (F335): for each gap month, at most ``would`` plants not in
+        the design, native by the rule given, each feeding it in that month
+        by the one rule; those filling the most gaps first."""
+        from src import design_native
+        rule = design_native.rule({"latitude": 53.5461,
+                                   "longitude": -113.4938})
+        fed = [a["fauna_id"] for a in feeds.animals_fed(self.ids)]
+        plans = feeds.animal_plans(fed, self.ids, elsewhere=5, would=3,
+                                   counts_native=rule)
+        from src.db.plants import get_plant
+        seasons = feeds.animal_seasons()
+        named = 0
+        for fid, plan in plans.items():
+            would = plan.get("would")
+            if not plan["gaps"]:
+                self.assertIsNone(would)
+                continue
+            self.assertEqual(sorted(would), plan["gaps"])
+            for m, ids in would.items():
+                self.assertLessEqual(len(ids), 3)
+                for pid in ids:
+                    named += 1
+                    with self.subTest(animal=fid, month=m, plant=pid):
+                        self.assertNotIn(pid, self.ids)
+                        row = get_plant(pid)
+                        self.assertTrue(rule(row))
+                        self.assertEqual(plan["would_names"][pid],
+                                         row["common_name"])
+                        f = feeds._months_of(row)
+                        kinds = feeds.animal_plans(
+                            [fid], [pid], elsewhere=0)[fid]["here"][0]["kinds"]
+                        months = set()
+                        for k in kinds:
+                            if k in feeds.FOOD_KINDS:
+                                months |= feeds.out_in(
+                                    k, f["bloom"], f["fruit"],
+                                    plan["fauna"]["taxon"],
+                                    feeds.own_months(fid, seasons),
+                                    held=f["held"])
+                        self.assertIn(m, months)
+        self.assertGreater(named, 20, "the three plants leave many gaps")
+        self.assertNotIn("would", feeds.animal_plans(fed[:5], self.ids)
+                         [fed[0]], "only when asked")
+
+    def test_the_plant_that_fills_most_gaps_comes_first(self):
+        others = [{"plant_id": 1, "kinds": ["nectar"]},
+                  {"plant_id": 2, "kinds": ["nectar"]},
+                  {"plant_id": 3, "kinds": ["cover"]}]
+        plants = {1: {"bloom_period": "Jun"},
+                  2: {"bloom_period": "May-Jul"},
+                  3: {"bloom_period": "May-Sep"}}
+        would = feeds._would_feed(others, [5, 6, 7], plants, "bee",
+                                  feeds.WARM_MONTHS, 3)
+        self.assertEqual(would, {5: [2], 6: [2, 1], 7: [2]},
+                         "cover is not food; the longer bloom first")
+        # Filling the same number of gaps, the plan's own order stands.
+        self.assertEqual(feeds._would_feed(others, [6], plants, "bee",
+                                           feeds.WARM_MONTHS, 1), {6: [1]})
+
     def test_an_animal_the_design_does_not_feed_is_a_shopping_list(self):
         prairie = [self.rows["Rough Fescue"]["id"]]
         fed_by_chokecherry = {a["fauna_id"] for a in

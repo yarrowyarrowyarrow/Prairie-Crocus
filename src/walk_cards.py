@@ -26,15 +26,21 @@ from __future__ import annotations
 WALK_PROVINCE = "AB"
 
 
-def build(scene: dict, *, plantable=(), province: str = "") -> dict:
+def build(scene: dict, *, plantable=(), province: str = "",
+          plant_would: bool = False) -> dict:
     """The cards for everything in ``scene``: the dossier with each animal's
     plants beyond the scene (``what_it_feeds.animal_plans``). An empty dict on
-    failure: no card is a smaller fault than a broken window."""
+    failure: no card is a smaller fault than a broken window.
+
+    ``plant_would`` is the design's window (V4.09, F335): each animal's
+    months with nothing here for it name the natives that would feed it then,
+    each one *Plant one* can put on the trowel."""
     try:
         from src.scene_dossier import build_dossier
         from src.what_it_feeds import animal_plans
         return build_dossier(scene, animal_plans=animal_plans,
-                             plantable=tuple(plantable), province=province)
+                             plantable=tuple(plantable), province=province,
+                             plant_would=plant_would)
     except Exception:      # noqa: BLE001
         return {}
 

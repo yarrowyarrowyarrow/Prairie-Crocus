@@ -169,6 +169,8 @@ def refresh_hint(win) -> None:
 def clear_mode(win) -> None:
     """Put every verb down and *Look closer* up (V3.44; V4.03): the walk is
     being left, and a trowel left out would plant on the next click."""
+    # A plant Plant one put on the trowel goes down with it (V4.09, F335).
+    win._trowel_pick = None
     look = getattr(win, "_look_btn", None)
     if look is not None:
         look.setChecked(True)         # the group puts the verbs down
@@ -209,6 +211,43 @@ def connect_bridge(win) -> bool:
         lambda kind, key: on_inspected(win, kind, key))
     bridge.species_caught.connect(lambda name: on_caught(win, name))
     bridge.out_of_reach.connect(lambda name: on_out_of_reach(win, name))
+    bridge.plant_chosen.connect(lambda pid: on_plant_chosen(win, pid))
+    return True
+
+
+def on_plant_chosen(win, plant_id: int, *, get_plant=None) -> bool:
+    """*Plant one* beside a native that would feed a creature in a month
+    with nothing here for it (V4.09, F335; the drawer and the tour's empty
+    month): that plant on the trowel, and the window in Walk with 🌱 Plant
+    on, since the trowel is the Walk door's (V4.03). It stays on the trowel
+    until the trowel goes down (:func:`clear_mode`), then the Plants panel's
+    choice is the trowel's again.
+
+    Only a native by the design's rule is put there, whatever the page
+    sends: the page offers nothing else, and the window does not take its
+    word for it. False when nothing changed."""
+    if get_plant is None:
+        from src.db.plants import get_plant                 # noqa: PLC0415
+    try:
+        pid = int(plant_id)
+        row = get_plant(pid) or {}
+    except (TypeError, ValueError):
+        return False
+    name = (row.get("common_name") or "").strip()
+    if not row or not name:
+        return False
+    from src import design_native                            # noqa: PLC0415
+    if not design_native.rule(win._site_config())(row):
+        _say(win, f"{name} is not {design_native.words(win._site_config())}, "
+                  f"so it is not offered here.")
+        return False
+    from src import scene3d_doors_flow                       # noqa: PLC0415
+    from src.scene3d_doors import WALK                       # noqa: PLC0415
+    scene3d_doors_flow.enter(win, WALK)
+    win._trowel_pick = {"plant_id": pid, "common_name": name}
+    win._plant_btn.setChecked(True)
+    set_mode(win, "plant")
+    _say(win, f"Click the ground to plant {name}.")
     return True
 
 

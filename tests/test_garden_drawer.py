@@ -62,7 +62,8 @@ def _garden_probe_data() -> bytes:
     rows = creatures.rows()
     first = creatures.default_row(rows, sorted(set(pids)), records=records)
     creature = rows[first][1]
-    dossier = walk_cards.build(scene)
+    # The design's own window sends the would-lists since V4.09 (F335).
+    dossier = walk_cards.build(scene, plant_would=True)
     garden = garden_list.build(scene, records=records)
     # June, as the window would push it when a month asks for it (V4.08).
     june = build_scene(project, year=5, when=datetime(2025, 6, 15, 13, 0))
@@ -77,7 +78,29 @@ def _garden_probe_data() -> bytes:
         "june": {"garden": garden_list.build(june, records=records),
                  "wildlife": wildlife_for_scene(june)},
         "month_subject": _month_subject(dossier, garden),
+        "would": _would_subject(project, dossier, records),
     }).encode("utf-8")
+
+
+def _would_subject(project, dossier, records) -> dict:
+    """V4.09 (F335): an animal with a flying row whose month, in its own
+    season, nothing here feeds it, and natives named that would; with the
+    drawer's block for that month."""
+    from src import garden_list
+    from src.scene_contract import build_scene
+    names = dossier.get("would_names") or {}
+    for name, e in sorted(dossier["fauna"].items()):
+        rows = [r for r in e.get("year") or () if r["row"] == "flying"]
+        for m in e.get("gaps") or ():
+            ids = [i for i in (e.get("would") or {}).get(str(m), ())
+                   if str(i) in names]
+            if rows and m in rows[0]["months"] and ids:
+                scene = build_scene(project, year=5,
+                                    when=datetime(2025, m, 15, 13, 0))
+                return {"name": name, "month": m, "ids": ids,
+                        "names": [names[str(i)] for i in ids],
+                        "garden": garden_list.build(scene, records=records)}
+    raise AssertionError("no animal in the example has a month to plant for")
 
 
 def _month_subject(dossier, garden) -> str:
@@ -351,6 +374,40 @@ class TheDrawerInTheViewer(unittest.TestCase):
         self.assertGreaterEqual(sheet["right"], w - 12.5)
         self.assertLessEqual(sheet["bottom"], h / 2 + 1)
         self.assertEqual(sorted(r["sheet_hides"]), ["bee-hint", "hud"])
+
+    # ── V4.09 ────────────────────────────────────────────────────────────
+
+    def test_a_month_with_nothing_here_offers_natives_to_plant(self):
+        """F335: from the card's month, the drawer says nothing here feeds
+        it then, names the natives that would, each with a Plant one of
+        24 px or more, and a click asks the window for that plant."""
+        p, w = self.r["plant_one"], self.data["would"]
+        self.assertTrue(p["card_month"])
+        self.assertEqual(p["asked"], w["month"])
+        self.assertEqual(p["waiting"], 0, "nothing named of a month on its way")
+        self.assertIn(f"{w['name']} flies in ", p["line"])
+        self.assertIn(": nothing here feeds it then", p["line"])
+        self.assertEqual(p["names"], w["names"])
+        self.assertEqual(p["buttons"], w["ids"])
+        for width, height in p["sizes"]:
+            self.assertGreaterEqual(min(width, height), 24)
+        self.assertEqual(p["chosen"], w["ids"][:1])
+        self.assertEqual(p["after"], ["On the trowel: click the ground", True])
+
+    def test_the_threads_labels_do_not_overlap(self):
+        """F314: on the plant with the most creatures, every thread's label
+        measured on screen, and no two of those shown overlap; one shown at
+        the least."""
+        t = self.r["threads"]
+        self.assertGreaterEqual(t["labels"], 2)
+        self.assertEqual(t["measured"], t["labels"])
+        self.assertGreaterEqual(t["shown"], 1)
+        self.assertEqual(t["overlapping_after"], 0)
+        self.assertGreaterEqual(t["least_px"], 17.99,
+                                "18 px of box: 12 px of text, or more")
+        print(f"\n  threads on plant {t['pid']}: {t['labels']} labels, "
+              f"{t['overlapping_before']} overlapping pairs before, "
+              f"{t['shown']} shown")
 
 
 if __name__ == "__main__":

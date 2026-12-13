@@ -116,6 +116,13 @@ const _GARDEN_CSS = [
   '#garden .rrow[data-open-fauna]:hover, #garden .rrow[data-open-fauna]:focus {',
   '  background: rgba(90,140,70,.22); outline: none; }',
   '#garden .ghint { margin: 10px 0 0; color: #b5c4ae; font-size: 12px; }',
+  '#garden .gwould { margin: 0 0 8px; padding: 4px 6px; border-left: 3px solid #e8a23a; }',
+  '#garden .wrow { display: flex; align-items: center; gap: 8px; min-height: 28px; }',
+  '#garden .plant-one { flex: none; font: inherit; font-size: 12px; cursor: pointer;',
+  '  border-radius: 5px; min-height: 24px; color: #10200f; background: #8fc47e;',
+  '  border: 1px solid #b6dfa6; padding: 2px 8px; }',
+  '#garden .plant-one:disabled { cursor: default; color: #dcebd6; background: rgba(90,140,70,.22);',
+  '  border-color: #4f7a4b; }',
   '#inspect-card .ilight { display: block; margin: 8px 0 2px; font: inherit; font-weight: 600;',
   '  min-height: 28px; padding: 3px 10px; border-radius: 7px; cursor: pointer;',
   '  color: #eaf1e6; background: rgba(90,140,70,.22); border: 1px solid #5f8a5a; }',
@@ -336,8 +343,32 @@ function _gAnimalSays(g, out, e) {
   if (!(row.months || []).includes(g.month)) return says[1] + g.name;
   const rec = (g.recorded || []).find((r) => r.name === e.name);
   const drawn = Object.keys(out.byKind).some((k) => out.byKind[k].includes(e.name));
-  return says[0] + g.name + (rec ? ': ' + rec.what : '')
+  const gap = !rec && (e.gaps || []).includes(g.month);
+  return says[0] + g.name + (rec ? ': ' + rec.what : gap ? ': nothing here feeds it then' : '')
     + (drawn ? ' · in the picture now' : ' · not drawn in the picture now');
+}
+
+// Plant one from a month (V4.09, F335): in a month of its own season when
+// nothing here feeds the card's animal, up to three natives not in the design
+// that would (src/what_it_feeds.py `_would_feed`), each with Plant one where
+// the window can put it on the trowel.
+function _gWould(g) {
+  if (!_gBack || _gWant || _gBack.type !== 'fauna' || _gTab !== 'animals') return '';
+  const e = DOSSIER.fauna && DOSSIER.fauna[_gBack.key];
+  if (!e || !(e.gaps || []).includes(g.month)) return '';
+  if ((g.recorded || []).some((r) => r.name === e.name)) return '';
+  const names = DOSSIER.would_names || {};
+  const ids = ((e.would || {})[String(g.month)] || []).filter((i) => names[String(i)]);
+  if (!ids.length) return '';
+  let h = '<div class="gwould"><div class="gabout">Natives that would feed it in ' + esc(g.name)
+    + ', planted:</div><ul>';
+  for (const pid of ids) {
+    h += '<li class="wrow"><span class="gname">' + esc(names[String(pid)]) + '</span>'
+      + (typeof canPlant === 'function' && canPlant(pid)
+        ? '<button class="plant-one" data-plant-one="' + _gAttr(pid) + '">Plant one</button>' : '')
+      + '</li>';
+  }
+  return h + '</ul></div>';
 }
 
 // "in flower in June", "done flowering for this year · fruit held on the
@@ -432,7 +463,7 @@ function renderGarden(focusSel) {
     + (_gTab === 'animals') + '">Animals' + (wanted ? '' : ' · ' + out.n + ' here')
     + '</button></div>'
     + '<div role="tabpanel"' + (wanted ? ' class="gbusy" aria-busy="true"' : '') + '>'
-    + _gFromLine(g, out) + (_gTab === 'plants' ? _gPlants(g) : _gAnimals(g)) + '</div>'
+    + _gFromLine(g, out) + _gWould(g) + (_gTab === 'plants' ? _gPlants(g) : _gAnimals(g)) + '</div>'
     + '<p class="ghint">'
     + (typeof monthsOpen === 'function' && monthsOpen() ? 'Click a month to go to it. ' : '')
     + (_gTab === 'plants'
@@ -474,10 +505,12 @@ function _gBackToCard() {
 
 function _gClick(ev) {
   const t = ev.target.closest('[data-gclose],[data-gtab],[data-gplant],[data-open-fauna],'
-    + '[data-gmonth],[data-gback]');
+    + '[data-gmonth],[data-gback],[data-plant-one]');
   if (!t) return;
   ev.preventDefault();
-  if (t.hasAttribute('data-gclose')) {
+  if (t.hasAttribute('data-plant-one')) {
+    if (typeof plantOne === 'function') plantOne(t);
+  } else if (t.hasAttribute('data-gclose')) {
     showGarden(false, true);
   } else if (t.hasAttribute('data-gmonth')) {
     if (typeof chooseMonth === 'function') chooseMonth(Number(t.getAttribute('data-gmonth')));

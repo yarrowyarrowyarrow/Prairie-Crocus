@@ -246,6 +246,70 @@ function onACard(w, D, M, card, el, shown, at, tab, line) {
   w.clearSelection();
 }
 
+// Plant one from a month (V4.09, F335): a card's month with nothing here for
+// its animal names the natives that would feed it then, each with Plant one,
+// which asks the window to put that plant on the trowel.
+function plantOne(w, D, R) {
+  const d = w.document, P = R.plant_one = {};
+  const card = d.getElementById('inspect-card');
+  const el = () => d.getElementById('garden');
+  w.__asked = []; w.__chosen = [];
+  w.eval('_bridge = { monthChosen: function (m) { window.__asked.push(m); },'
+    + ' choosePlant: function (p) { window.__chosen.push(p); },'
+    + ' gardenShown: function () {}, inspected: function () {} };');
+  const W = D.would;
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('fauna', W.name, true);
+  const b = card.querySelector('button.mc[data-month="' + W.month + '"]');
+  P.card_month = !!b;
+  if (!b) { w.eval('_bridge = null;'); return; }
+  b.click();
+  P.asked = w.__asked[w.__asked.length - 1];
+  P.waiting = el().querySelectorAll('.gwould').length;
+  w.permaSetGarden(W.garden);
+  const g = el();
+  P.line = ((g.querySelector('.gfromline') || {}).textContent || '');
+  P.names = [...g.querySelectorAll('.gwould .wrow .gname')].map((x) => x.textContent);
+  const btns = [...g.querySelectorAll('.gwould [data-plant-one]')];
+  P.buttons = btns.map((x) => Number(x.getAttribute('data-plant-one')));
+  P.sizes = btns.map((x) => { const r = x.getBoundingClientRect(); return [r.width, r.height]; });
+  if (btns[0]) btns[0].click();
+  P.chosen = w.__chosen.slice();
+  P.after = btns[0] ? [btns[0].textContent, btns[0].disabled] : null;
+  w.permaShowGarden(false);
+  w.clearSelection();
+  w.eval('_bridge = null;');
+}
+
+// The food-web threads' labels (V4.09, F314): the plant with the most
+// creatures on it, its card open, the threads built and sized as the frame
+// loop does; every label's rectangle on screen, and which are shown.
+function threadLabels(w, D, R) {
+  const T = R.threads = {};
+  const per = {};
+  for (const c of D.wildlife) if (c.on_id) per[c.on_id] = (per[c.on_id] || 0) + 1;
+  const pid = Number(Object.keys(per).sort((a, b) => per[b] - per[a])[0]);
+  T.pid = pid; T.creatures = per[pid];
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('plant', pid, true);
+  w.stepThreads(1e9);
+  const labels = w.eval('threadGroup ? threadGroup.children.filter((o) => o.userData.threadLabel) : []');
+  const rects = labels.map((o) => w.labelRect(o));
+  const hit = (a, b) => a && b && Math.abs(a.x - b.x) * 2 < a.w + b.w
+    && Math.abs(a.y - b.y) * 2 < a.h + b.h;
+  const pairs = (idx) => { let n = 0;
+    for (let i = 0; i < idx.length; i++) for (let j = i + 1; j < idx.length; j++)
+      if (hit(rects[idx[i]], rects[idx[j]])) n++;
+    return n; };
+  const all = labels.map((_, i) => i);
+  const vis = all.filter((i) => labels[i].visible);
+  T.labels = labels.length;
+  T.measured = rects.filter(Boolean).length;
+  T.overlapping_before = pairs(all.filter((i) => rects[i]));
+  T.shown = vis.length;
+  T.overlapping_after = pairs(vis);
+  T.least_px = Math.min(...vis.map((i) => rects[i].h));
+  w.clearSelection();
+}
+
 function beside(w, R, done) {
   // The picture beside the map (V4.04): the drawer is a sheet over the top half.
   const frame = document.getElementById('v');
@@ -294,7 +358,13 @@ fetch('./garden_probe_data.json').then((r) => r.json()).then((D) => {
             status.textContent = 'done';
             document.title = 'GARDEN ' + JSON.stringify(R);
           };
-          months(w, D, R, () => beside(w, R, report));
+          months(w, D, R, () => {
+            try { plantOne(w, D, R); threadLabels(w, D, R); } catch (e) {
+              document.title = 'GARDEN_FAIL ' + JSON.stringify({ error: String(e && e.stack || e) });
+              return;
+            }
+            beside(w, R, report);
+          });
         }, 800);
         return;
       }
