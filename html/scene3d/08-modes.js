@@ -468,9 +468,15 @@ function walkStep(t) {
   const moving = move.lengthSq() > 0;
   if (moving) {
     move.normalize();
-    const speed = (walkKeys.has('ShiftLeft') ? 7 : 3.5);
+    // A brisk walk and, with Shift, a run (V4.14, F328): 3.5 and 7 m/s were
+    // a jog and a sprint, and a walking figure at 3.5 m/s skates. The stride
+    // advances by the ground covered over the gait's own stride length
+    // (strideOf, 20b-gardener.js), so the feet keep pace with the ground.
+    const running = walkKeys.has('ShiftLeft');
+    const speed = running ? 5.0 : 2.2;
     walkAvatar.position.addScaledVector(move, speed * dt);
-    walkStride += speed * dt * 2.2;
+    walkStride += (2 * Math.PI) * speed * dt
+      / (typeof strideOf === 'function' ? strideOf(running) : 1.4);
     // Ease the avatar's heading toward its travel direction.
     const target = Math.atan2(move.x, -move.z);
     let d = (target - walkFacing + Math.PI * 3) % (Math.PI * 2) - Math.PI;
@@ -486,14 +492,10 @@ function walkStep(t) {
   walkAvatar.position.x = sx; walkAvatar.position.z = sz;
   walkAvatar.position.y = groundAt(walkAvatar.position.x, walkAvatar.position.z);
   walkAvatar.rotation.y = walkFacing;
-  // Swing legs + arms while walking; settle when still.
-  const sw = moving ? Math.sin(walkStride) * 0.5 : walkAvatar.userData._sw * 0.9 || 0;
-  walkAvatar.userData._sw = sw;
-  for (const { pivot, sign } of walkAvatar.userData.legs) pivot.rotation.x = sw * sign;
-  for (const { pivot, sign } of walkAvatar.userData.arms) pivot.rotation.x = -sw * sign;
-  // The net arm carries the swing on top of the walk cycle (V2.46).
-  if (walkAvatar.userData.netArm && walkAvatar.userData.netSwing) {
-    walkAvatar.userData.netArm.rotation.x += walkAvatar.userData.netSwing;
+  // The walk: hips, knees, arms, the bob and the net's swing (V4.14, F328),
+  // in 20b-gardener.js, which loads after the loop starts, hence the guard.
+  if (typeof poseWalker === 'function') {
+    poseWalker(walkAvatar, walkStride, moving, walkKeys.has('ShiftLeft'), dt, t);
   }
   // Ring whatever the net would catch right now (V2.46c, 20-walker.js). Guarded
   // for load order — 20-walker.js loads after this chunk, and this runs from the
@@ -749,6 +751,10 @@ renderer.setAnimationLoop((t) => {
     else if (walkMode) walkStep(t);
     else { if (cinematic) cineStep(t); controls.update(); keepAboveGround(); }   // dolly, then auto-orbit
     animateWildlife(t);             // ambient life (no-op when the group is hidden)
+    // The garden answers the walker: plants lean, insects lift (V4.14, F328).
+    // After the creatures move, so a lifted insect is drawn from where its
+    // round put it this frame. 20c-brush.js loads after this chunk: guarded.
+    if (typeof stepBrush === 'function') stepBrush(t);
     // In this garden's ring round a creature follows it (V4.06). `typeof`-
     // guarded because stepGarden lives in 28b-garden.js, which loads AFTER
     // this chunk — see the note on _loopFault, and tests/test_creature_scale.py

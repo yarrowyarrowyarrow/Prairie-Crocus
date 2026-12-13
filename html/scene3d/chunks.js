@@ -96,6 +96,14 @@ window.SCENE3D_CHUNKS = [
   // held net took it past its ceiling. Nothing here is called from the
   // animation loop — see the load-order note in the file.
   'scene3d/20-walker.js',
+  // V4.14 (F328): the gardener, his face, gloves and joints, and the walk
+  // (poseWalker, called from walkStep through a typeof guard). After
+  // 20-walker.js, whose net he holds.
+  'scene3d/20b-gardener.js',
+  // V4.14 (F328): the garden answers him, plants leaning and insects lifting
+  // (stepBrush, from the loop through a typeof guard). After 05b-grow.js,
+  // whose nearestPlanting it uses, and 07-wildlife.js, whose creatures lift.
+  'scene3d/20c-brush.js',
   // V2.46d: the procedural creature bodies, split out of 07-wildlife.js when
   // the bird flight attitude took it past its ceiling. Nothing here is called
   // from the animation loop — see 08-modes.js:_loopFault.

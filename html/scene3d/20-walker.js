@@ -22,51 +22,9 @@
 // viewer in V2.46 (see `_loopFault` in 08-modes.js, and
 // tests/test_creature_scale.TestTheRenderLoopSurvivesItself).
 
-function makeWalker() {
-  const g = new THREE.Group();
-  const skin = _cmat('#c98d63', { flat: true });
-  const coat = _cmat('#4f6b8a', { flat: true });
-  const legM = _cmat('#3a4653', { flat: true });
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.7, 8), coat);
-  torso.position.y = 1.15;
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), legM);
-  hips.scale.set(1, 0.6, 0.8); hips.position.y = 0.82;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), skin);
-  head.position.y = 1.62;
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.12, 10),
-                             _cmat('#7a5a3a', { flat: true }));
-  hat.position.y = 1.74;
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12),
-                              _cmat('#7a5a3a', { flat: true }));
-  brim.position.y = 1.69;
-  g.add(torso, hips, head, hat, brim);
-  const legs = [], arms = [];
-  const legGeo = THREE.CapsuleGeometry
-    ? new THREE.CapsuleGeometry(0.075, 0.55, 3, 6)
-    : new THREE.CylinderGeometry(0.08, 0.06, 0.7, 6);
-  const armGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.55, 6);
-  for (const s of [-1, 1]) {
-    const legPivot = new THREE.Group(); legPivot.position.set(0.1 * s, 0.82, 0);
-    const leg = new THREE.Mesh(legGeo, legM); leg.position.y = -0.32;
-    legPivot.add(leg); g.add(legPivot); legs.push({ pivot: legPivot, sign: s });
-    const armPivot = new THREE.Group(); armPivot.position.set(0.26 * s, 1.42, 0);
-    const arm = new THREE.Mesh(armGeo, coat); arm.position.y = -0.28;
-    armPivot.add(arm); g.add(armPivot); arms.push({ pivot: armPivot, sign: s });
-  }
-  g.userData.legs = legs; g.userData.arms = arms;
-  // The net goes in his right hand (V2.46) — see makeNet. Hidden until the Net
-  // verb is on, so he is not permanently carrying one.
-  const rightArm = arms.find((a) => a.sign === 1);
-  if (rightArm) {
-    const net = makeNet();
-    net.visible = false;
-    rightArm.pivot.add(net);
-    g.userData.net = net;
-    g.userData.netArm = rightArm.pivot;
-    g.userData.netSwing = 0;
-  }
-  return g;
-}
+// The walker's body is 20b-gardener.js's since V4.14 (F328): `makeWalker`,
+// and `poseWalker`, the walk. This file keeps his kit: the net and what it
+// catches.
 
 // ── The net, held (V2.46) ────────────────────────────────────────────────────
 //
@@ -101,7 +59,10 @@ const NET_BAG_L = 0.78;
 // Built in the ARM PIVOT's frame so it swings with him for free: the walk
 // cycle already rotates that pivot, and the catch is one more rotation on the
 // same joint. Gravity is worked out for the pose it is held in at rest.
-function makeNet() {
+// `holdTilt`: how far forward the hand holding it is already turned (the
+// gardener's shoulder and elbow, GARDENER_HOLD), so the net points where it
+// always did and its bag hangs for the pose it is really held in.
+function makeNet(holdTilt) {
   const net = new THREE.Group();
   const wood = _cmat('#a1794c', { flat: true });
   const grip = _cmat('#3f4a52', { flat: true });
@@ -125,11 +86,13 @@ function makeNet() {
 
   // Held out and forward rather than shouldered: the mouth of the net is what
   // the user is aiming, so it has to be where they can see it.
-  net.position.set(0, -0.5, 0);
-  net.rotation.set(-1.05, 0, -0.18);
-  net.updateMatrix();
-  const down = new THREE.Vector3(0, -1, 0)
-    .applyQuaternion(net.quaternion.clone().invert());
+  const tilt = holdTilt || 0;
+  net.position.set(0, -0.06, -0.01);              // in the palm of the glove
+  net.rotation.set(-1.05 - tilt, 0, -0.18);
+  // Gravity in the net's frame, for the pose as the world sees it: the hand's
+  // turn and the net's own, together.
+  const held = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.05, 0, -0.18));
+  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(held.invert());
 
   const bag = new THREE.Mesh(netBagGeometry(hoop.position, down),
                              netMeshMaterial());
