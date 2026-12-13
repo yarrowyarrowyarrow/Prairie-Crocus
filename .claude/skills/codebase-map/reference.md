@@ -212,6 +212,8 @@ added; trust the source over this list).
 | `src/scene3d_picker.py` | which creatures the Fly door offers and in what order, and the whole list's search; Qt-free (V4.03, F282) |
 | `src/garden_list.py` | *In this garden*'s words: the plants standing by the month, the year's bars, the animals out this month by the one rule; Qt-free (V4.06, F321) |
 | `src/scene3d_garden_flow.py` | the window's part of *In this garden*: push the month's block with each scene, the 🌼 button, ✨ *Show its plants* (V4.06, F321), a month the page asks for (`on_month`, V4.08) |
+| `src/field_journal.py` | the field journal's words: the ledger's animals, caught then seen, looked up by either name, the plants counted; Qt-free (V4.13, F329) |
+| `src/scene3d_journal_flow.py` | the window's part of the field journal: the Walk door's 📓, the push on open and after a catch, the page's × (V4.13, F329) |
 | `src/card_months.py` | a card's rows of months a person can open: a plant's flower and fruit by the drawer's reading, an animal's own season, a bird's draft said; Qt-free (V4.08, F322) |
 | `src/scene3d_marks.py` | what the 3D window's Year, Time of year and Time of day sliders say under them and over the handle; the day's band by the scene's night rule (V3.99, F315; Qt-free) |
 | `src/scene3d_slider_marks.py` | paints those marks under each slider and the readout while dragging (V3.99, F315) |
