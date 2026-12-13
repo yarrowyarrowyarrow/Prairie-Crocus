@@ -272,6 +272,11 @@ function rebuildWildlife() {
     obj.userData.critterInfo = { name: spec.name || '', on: spec.on || '',
                                  rel: spec.rel || '', kind: spec.kind,
                                  onId: spec.on_id,
+                                 // Its round (V4.10, F323): each route point's
+                                 // plant {id, name, rel}, or null (the sky, the
+                                 // water). 10c-rounds.js lists it on the card
+                                 // and 10-inspect.js draws the threads from it.
+                                 stops: Array.isArray(spec.stops) ? spec.stops : [],
                                  // How this species flies (V2.36) — see
                                  // _FLIGHT_STYLE. The key matches the column
                                  // name (lepidoptera_attributes.flight_style)

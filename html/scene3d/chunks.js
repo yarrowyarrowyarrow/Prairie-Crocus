@@ -55,6 +55,9 @@ window.SCENE3D_CHUNKS = [
   // V4.09 (F314): labels that do not pile up, for the threads above and
   // Identify's names (07-wildlife.js), both through typeof guards.
   'scene3d/10b-labels.js',
+  // V4.10 (F323): a creature's round seen: its trail, the camera following
+  // it, and its card listing the plants it visits.
+  'scene3d/10c-rounds.js',
   'scene3d/11-fruit.js',
   'scene3d/12-seedheads.js',
   'scene3d/13-stylised.js',

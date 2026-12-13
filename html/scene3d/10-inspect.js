@@ -107,31 +107,58 @@ function plantWorldPos(pid) {
   return null;
 }
 
+// Since V4.10 (F323) the threads follow the creatures' rounds: a plant's go to
+// every creature whose round takes in that plant, from the planting it visits,
+// so they say who is using this plant now; a creature's go to each stop on its
+// round. A creature with no round (an old push) falls back on its anchor.
+function _roundOf(obj) {
+  if (typeof wildlifeCritters === 'undefined') return null;
+  for (const c of wildlifeCritters) if (c.obj === obj) return c;
+  return null;
+}
+
 function buildThreads() {
   clearThreads();
   if (!selection) return;
   threadGroup = new THREE.Group();
   const crits = critterAnchors();
+  let i = 0;
   if (selection.type === 'plant') {
     const pid = selection.key;
-    const from = plantWorldPos(pid);
-    if (from) {
-      let i = 0;
-      for (const c of crits) {
-        if (c.info.onId !== pid) continue;
-        addThread(threadGroup, from, c.obj.position.clone(),
-                  (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.name, i++);
-      }
+    for (const c of crits) {
+      const stops = c.info.stops || [];
+      const k = stops.findIndex((s) => s && s.rel && s.id === pid);
+      const r = _roundOf(c.obj);
+      let from = null, rel = c.info.rel;
+      if (k >= 0 && r && r.route[k]) { from = r.route[k].clone(); rel = stops[k].rel; }
+      else if (!stops.length && c.info.onId === pid) from = plantWorldPos(pid);
+      if (!from) continue;
+      addThread(threadGroup, from, c.obj.position.clone(),
+                (REL_WORDS_SHORT[rel] || '') + ' ' + c.info.name, i++);
     }
   } else {
-    // From a creature: a thread to each of ITS plants standing in this design.
+    // From a creature: a thread to each plant on ITS round in this design.
     const name = selection.key;
-    let i = 0;
     for (const c of crits) {
       if (c.info.name !== name) continue;
-      const to = plantWorldPos(c.info.onId);
-      if (to) addThread(threadGroup, c.obj.position.clone(), to,
-                        (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.on, i++);
+      const stops = c.info.stops || [];
+      const r = _roundOf(c.obj);
+      const seen = new Set();
+      if (stops.length && r) {
+        stops.forEach((s, k) => {
+          if (!s || !r.route[k]) return;
+          const at = r.route[k];
+          const key = at.x.toFixed(2) + ',' + at.z.toFixed(2);
+          if (seen.has(key)) return;
+          seen.add(key);
+          addThread(threadGroup, c.obj.position.clone(), at.clone(),
+                    (REL_WORDS_SHORT[s.rel] || '') + ' ' + s.name, i++);
+        });
+      } else {
+        const to = plantWorldPos(c.info.onId);
+        if (to) addThread(threadGroup, c.obj.position.clone(), to,
+                          (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.on, i++);
+      }
     }
   }
   if (threadGroup.children.length) scene.add(threadGroup);

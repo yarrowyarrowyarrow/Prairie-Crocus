@@ -757,6 +757,9 @@ renderer.setAnimationLoop((t) => {
     // 10-inspect.js loads after this chunk, and the loop is already running by
     // then — same forward-reference hazard as wildlifeGroup in 01-core.js.
     if (typeof stepThreads === 'function') stepThreads(t);   // food-web threads
+    // V4.10 (F323): the trails, the camera following a creature, its round on
+    // the card (10c-rounds.js, also later than this chunk).
+    if (typeof stepRounds === 'function') stepRounds(t);
     // V2.44 edit animations. Same `typeof` guard and same reason: 17-anim.js
     // loads after this chunk and the loop is already running by then. These
     // tweens own the bridge callback that performs the edit, so a frame that

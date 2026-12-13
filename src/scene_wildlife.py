@@ -24,20 +24,19 @@ import zlib
 from typing import Callable, Optional
 
 from src import bird_body_plan, fauna_body_plan, scene_season
+from src.forage_round import PATCH_M, ROUND_STOPS, foraging_round  # noqa: F401
+from src.forage_round import stop as _stop
 from src.vine_habit import drawn_frame
 
 # Per-taxon caps so a diverse yard shows a balanced community, not 40 bees.
 _TAXON_CAP = {"bee": 8, "lepidoptera": 7, "bird": 6, "other_insect": 5, "mammal": 3}
 _TOTAL_CAP = 26
 
-# Home-range patrol (V2.24). Ranging fliers forage over the whole yard, so they
-# get scene-wide route waypoints and stop clumping in the one bed their anchor
-# plant happens to sit in (the reported "insects cluster on one part of the map").
-# Movement only — the documented host and identity stay put (P9). Ground / crawling
-# critters keep to their patch.
+# Who ranges over the yard and who keeps to its patch, and the round each
+# visits: src/forage_round.py (V4.10, F323, imported above), which also says
+# why the home-range patrol of V2.24 went.
+
 _RANGING = frozenset({"bee", "fly", "butterfly", "moth", "bird"})
-_PATROL_MIN_M = 3.0      # only patrol to plants at least this far from the anchor
-_PATROL_WAYPOINTS = 2    # extra scene-wide legs added to a ranger's route
 
 # Relationships that make sense to *stand an animal on*, best-first per taxon —
 # a bird on a fruiting shrub, a bee on a nectar flower, a mammal by cover.
@@ -721,7 +720,8 @@ def wildlife_for_scene(scene: dict, *,
 
     ``fauna_edges`` resolves ``plant_ids -> list of fauna+relationship rows``
     (defaults to ``src.db.fauna.fauna_for_plants``; injectable for tests). Each
-    returned creature: ``{kind, x, y, h, name, on, rel, seed, app}``.
+    returned creature: ``{kind, x, y, h, name, on, rel, seed, app, route,
+    stops}``, ``stops`` naming each route point's plant (V4.10, F323).
 
     ``locality`` is ``scientific_name -> band`` (``src.fauna_fit``; by default
     for the scene's ``origin``): an animal recorded only far from the yard, or
@@ -737,12 +737,10 @@ def wildlife_for_scene(scene: dict, *,
     if not plants:
         return []
     by_id = {p["plant_id"]: p for p in plants}
-    # Every plant position in the design — a ranger's home-range patrol samples
-    # these so it forages across the whole yard, not just its anchor's bed.
-    # The whole plant record, not just its position: a patrol waypoint's HEIGHT
-    # has to come from the plant it is over. Keeping only (x, y) here is what
-    # made a bird anchored on a 5 m saskatoon rest 3.6 m above a 0.4 m
-    # coneflower — it carried its anchor's perch height to every waypoint.
+    # Every planting in the design, whole: a bird's stance looks for its trees
+    # here, and a stop's HEIGHT comes from the plant it is over (an anchor's
+    # perch height carried to every waypoint once rested a bird 3.6 m above a
+    # 0.4 m coneflower).
     all_pl = list(plants)
     if fauna_edges is None:
         from src.db.fauna import fauna_for_plants as fauna_edges
@@ -872,37 +870,13 @@ def wildlife_for_scene(scene: dict, *,
                 bh = max(2.5, float(pl.get("height_m") or 1.0) + 1.5)
             return bh
         base_h = _ph(p)
-        # A route of the plants this species uses (present ones), nearest first —
-        # the viewer moves the animal between them so it visits its plants instead
-        # of orbiting one (V2.13). Cap at 4 waypoints; a single-plant species just
-        # wanders locally.
-        others = [q for q in c["plants"] if q != pid and q in by_id]
-        others.sort(key=lambda q: (by_id[q]["x"] - p["x"]) ** 2
-                    + (by_id[q]["y"] - p["y"]) ** 2)
-        route = [[p["x"], p["y"], round(base_h, 2)]]
-        for q in others[:3]:
-            pq = by_id[q]
-            route.append([pq["x"], pq["y"], round(_ph(pq), 2)])
-        # Home-range patrol: a ranging flier (bee/fly/butterfly/moth/bird) also
-        # visits spread-out plants across the design so it roams the whole yard
-        # instead of orbiting its anchor — the fix for wildlife clumping in one
-        # bed. Walk the plant list at a seed-dependent stride so different
-        # creatures head to different corners rather than all to the same plant.
-        if app["kind"] in _RANGING and len(all_pl) > 2:
-            stride = 1 + (seed % (len(all_pl) - 1))
-            j = seed % len(all_pl)
-            added = 0
-            for _ in range(len(all_pl)):
-                pq = all_pl[j]
-                qx, qy = pq["x"], pq["y"]
-                j = (j + stride) % len(all_pl)
-                if (qx - p["x"]) ** 2 + (qy - p["y"]) ** 2 >= _PATROL_MIN_M ** 2:
-                    # _ph of the plant being VISITED — same as the host loop
-                    # above. Using base_h (the anchor's) here was the bug.
-                    route.append([round(qx, 2), round(qy, 2), round(_ph(pq), 2)])
-                    added += 1
-                    if added >= _PATROL_WAYPOINTS:
-                        break
+        # Its round (V4.10, F323): the plantings that feed it now, in a
+        # foraging order, each stop saying which plant it is and why.
+        tie = {q: rel for q, (_rk, rel) in tied.get(_fid, {}).items()}
+        visits = foraging_round(p, plants, tie, app["kind"] in _RANGING)
+        route = [[q["x"], q["y"], round(_ph(q), 2)] for q in visits]
+        route[0][2] = round(base_h, 2)
+        stops = [_stop(q, tie) for q in visits]
         crit = {
             "kind": app["kind"],
             "x": round(p["x"] + math.cos(ang) * rad, 2),
@@ -935,6 +909,9 @@ def wildlife_for_scene(scene: dict, *,
             "size": _size_for(r, app, bee_morph.get(_fid),
                               lep_morph.get(_fid), bird_morph.get(_fid)),
             "route": route,
+            # What each route point is: the plant, its name and what the
+            # animal does there, or None for a point that is not a plant.
+            "stops": stops,
             "_ax": p["x"], "_ay": p["y"],
         }
         # Where its body stands (V2.97): a hawk in a tall tree, a grouse on
