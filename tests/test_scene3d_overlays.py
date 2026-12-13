@@ -19,9 +19,11 @@ the lowest contrast (against its own backgrounds laid on white, the worst
 sky). Beside the map the summary keeps clear of the roster only while it
 shows, and an open card takes the width with the picture's words under it.
 Since V4.06 *In this garden* is measured too: at the right like the card, and
-beside the map a sheet over the top half. The overlays are plain page, so no
-WebGL is needed to place them; the source guards at the bottom need no
-Chromium either.
+beside the map a sheet over the top half. Since V4.08 the card carries its
+months as buttons (the hardest colours to letter among them) and the drawer
+its bars as buttons and a link back to a card, all measured as the rest. The
+overlays are plain page, so no WebGL is needed to place them; the source
+guards at the bottom need no Chromium either.
 """
 
 import html
@@ -179,6 +181,23 @@ class TheOverlays(unittest.TestCase):
             for name in ("hud", "bee-hint", "gfx-note", "wild-speed"):
                 self.assertLessEqual(boxes[name]["right"] + GAP,
                                      drawer["left"], (size["size"], name))
+
+    def test_the_months_are_measured_as_buttons(self):
+        """V4.08 (F322): with the window listening for a month, a card's
+        months and the drawer's bars are buttons, so the floors above hold
+        them: 24 px, 12 px, and 4.5:1 for a letter on any flower's colour,
+        white and the mid grey included. The rows fit the card, and the drawer
+        a card's month opened says so at its head, with a way back."""
+        for size, case, boxes in _cases(self.m):
+            if case == "card":
+                card = boxes["inspect-card"]
+                self.assertEqual(card["months"], 12 * 5, size["size"])
+                self.assertLessEqual(card["overflow_x"], 0, size["size"])
+            if case == "garden":
+                drawer = boxes["garden"]
+                self.assertEqual(drawer["months"], 12, size["size"])
+                self.assertTrue(drawer["back"] and drawer["said"], size["size"])
+                self.assertLessEqual(drawer["overflow_x"], 0, size["size"])
 
     def test_the_summary_has_the_width_until_the_roster_shows(self):
         """Beside the map it was held clear of a roster that was not there:

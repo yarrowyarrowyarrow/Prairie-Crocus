@@ -389,6 +389,28 @@ class TestScene3DWindow(unittest.TestCase):
         block = json.loads(sent[0][sent[0].index("permaSetGarden(") + 15:-2])
         self.assertEqual(block.get("month"), win._month.value())
 
+    def test_a_month_the_page_asks_for_moves_the_season(self):
+        """V4.08 (F322): a month on a card, or a bar in the drawer, asks the
+        window (``monthChosen``); the window moves its own Season there, the
+        record of the moment, so the picture and the drawer come in that
+        month and the Season list names it. A month out of range is ignored."""
+        win, captured = self._window()
+        win.refresh()
+        win._push_timer.stop()
+        del captured[:]
+        win.viewer.bridge.monthChosen(6)
+        self.assertEqual(win._month.value(), 6)
+        self.assertEqual(_scene_payloads(captured)[-1]["month"], 6)
+        sent = [j for j in captured if "permaSetGarden(" in j]
+        self.assertTrue(sent, "the drawer's month is pushed with the scene")
+        block = json.loads(sent[-1][sent[-1].index("permaSetGarden(") + 15:-2])
+        self.assertEqual(block.get("month"), 6)
+        self.assertEqual(win.when_bar._lists["month"][0].currentText(), "June")
+        for wrong in (0, 13, -1):
+            win._push_timer.stop()
+            win.viewer.bridge.monthChosen(wrong)
+            self.assertEqual(win._month.value(), 6, wrong)
+
     def test_show_its_plants_opens_its_card_and_keeps_flying(self):
         """V4.06 (YD17): ✨ lights the creature's plants on the ground and
         opens its card; the lights are seen from the air, so the flight goes

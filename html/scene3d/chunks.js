@@ -124,6 +124,10 @@ window.SCENE3D_CHUNKS = [
   // animals, and the lights on the ground round a kind's plants. After
   // 25-cards.js, whose cards it opens; 29-camera.js stays the last.
   'scene3d/28b-garden.js',
+  // V4.08 (F322): a month you can open, on a card and in the drawer's year.
+  // After 28b-garden.js, whose drawer it opens; 25-cards.js draws its strip
+  // (seasonBar) only when a card opens, long after load.
+  'scene3d/28c-months.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

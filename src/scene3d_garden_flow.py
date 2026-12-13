@@ -12,6 +12,12 @@ block with each scene, open and close the drawer from the 🌼 button in row 1
 (``DoorStrip.garden_btn``, every door's, YD16), follow it when the page closes
 it, and light a creature's plants for the Fly door's ✨ *Show its plants*,
 which opens its card and keeps the flight going (YD17).
+
+Since V4.08 (F322) a month clicked on a card or in the drawer's year asks for
+itself (``Scene3DBridge.monthChosen``), and the window moves its own Season
+slider there: the sliders are the record of the moment, which a dozen places
+read, so the page never keeps a month of its own. The Season list in row 1
+follows and names it, and the next push brings the drawer that month.
 """
 
 from __future__ import annotations
@@ -20,10 +26,23 @@ from src import garden_list
 
 
 def wire(win) -> None:
-    """Connect the 🌼 button and the page's word back."""
+    """Connect the 🌼 button and the page's words back."""
     win._garden_memo = {}
     win.doors.garden_btn.toggled.connect(lambda on: on_toggled(win, on))
     win.viewer.bridge.garden_shown.connect(lambda on: on_shown(win, on))
+    win.viewer.bridge.month_chosen.connect(lambda m: on_month(win, m))
+
+
+def on_month(win, month: int) -> None:
+    """A month was clicked in the page: the window goes there, as it does
+    from the Season list (a tour goes on from it; the Flyover's next beat
+    takes it back). A month that is not one is ignored."""
+    try:
+        month = int(month)
+    except (TypeError, ValueError):
+        return
+    if 1 <= month <= 12:
+        win._month.setValue(month)
 
 
 def push(win, scene: dict) -> None:

@@ -93,11 +93,19 @@ def _state(plant, lat, lng, year):
     return {"height_m": h * f, "canopy_m": h * 0.8 * f}
 
 
+#: Each animal's months (``what_it_feeds.animal_seasons``' shape) and the
+#: birds whose season was read off records: the waxwing's is a draft.
+_SEASONS = {10: frozenset(range(1, 13)), 11: frozenset({4, 5, 6, 7, 8, 9}),
+            12: frozenset({6, 7, 8, 9})}
+
+
 def _build(**kw):
     kw.setdefault("get_plant", _get_plant)
     kw.setdefault("fauna_edges", _edges)
     kw.setdefault("fauna_attrs", _attrs)
     kw.setdefault("plant_3d_state", _state)
+    kw.setdefault("seasons", _SEASONS)
+    kw.setdefault("checked", frozenset())
     return build_dossier(kw.pop("scene"), **kw)
 
 
@@ -497,6 +505,35 @@ class PhotoTest(unittest.TestCase):
             self.assertEqual(entry["photo"]["key"], image_cache.cache_key(url))
         finally:
             image_cache.get_cached_image = real
+
+
+class TheMonthsTest(unittest.TestCase):
+    """V4.08 (F322): each card carries its rows of months
+    (``src/card_months.py``), which the page draws as buttons that open a
+    month; their words and rules are ``tests/test_card_months.py``'s."""
+
+    def test_a_plant_carries_its_flower_and_fruit_months(self):
+        e = _build(scene=_scene(1))["plants"]["1"]
+        self.assertEqual([(r["row"], r["months"]) for r in e["year"]],
+                         [("bloom", [5, 6]), ("fruit", [7, 8])])
+        self.assertEqual([r["color"] for r in e["year"]], ["#ffffff", "#4b2e63"])
+
+    def test_an_animal_carries_its_own_season(self):
+        f = _build(scene=_scene(1, 2))["fauna"]
+        self.assertEqual(f["Bumble Bee"]["year"], [
+            {"row": "flying", "words": "flying · Apr–Sep",
+             "months": [4, 5, 6, 7, 8, 9], "color": "#9ad0e8"}])
+        self.assertEqual(f["Monarch"]["year"][0]["words"], "flying · Jun–Sep")
+        self.assertEqual(f["Cedar Waxwing"]["year"][0]["words"],
+                         "here all year · a draft, not checked yet")
+
+    def test_a_bird_read_off_records_is_not_a_draft(self):
+        f = _build(scene=_scene(1), checked=frozenset({10}))["fauna"]
+        self.assertEqual(f["Cedar Waxwing"]["year"][0]["words"], "here all year")
+
+    def test_no_season_recorded_draws_no_row(self):
+        f = _build(scene=_scene(1, 2), seasons={})["fauna"]
+        self.assertEqual({n: e["year"] for n, e in f.items()}, {n: [] for n in f})
 
 
 if __name__ == "__main__":

@@ -153,50 +153,11 @@ function chips(list, cls) {
     (b) => '<span class="chip ' + (cls || '') + '">' + esc(b) + '</span>').join('') + '</div>';
 }
 
-// Bloom / fruit against the month on screen, so the season slider becomes a
-// teaching instrument: the bar lights up the months this plant is doing
-// something, and marks where you currently are (P4).
-function seasonBar(entry) {
-  const sc = lastSceneObj || {};
-  const now = sc.month || 0;
-  const rows = [];
-  const add = (label, span, color) => {
-    if (!span) return;
-    rows.push({ label: label, span: span, color: color });
-  };
-  add('bloom', entry.bloom, entry.bloom_color || '#e8c454');
-  add('fruit', entry.fruit, entry.fruit_color || '#b5462e');
-  if (entry.season) add('flying', entry.season, '#9ad0e8');
-  if (!rows.length) return '';
-  const MON = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-  let html = '<div class="season">';
-  html += '<div class="srow"><span class="slab"></span>'
-    + MON.map((m, i) => '<i class="' + (i + 1 === now ? 'nowm' : '') + '">'
-      + m + '</i>').join('') + '</div>';
-  for (const r of rows) {
-    const months = monthsOf(r.span);
-    html += '<div class="srow"><span class="slab">' + esc(r.label) + '</span>'
-      + MON.map((_m, i) => '<i class="' + (months.has(i + 1) ? 'on' : '')
-        + (i + 1 === now ? ' nowm' : '') + '" style="'
-        + (months.has(i + 1) ? 'background:' + esc(r.color) : '') + '"></i>').join('')
-      + '</div>';
-  }
-  return html + '</div>';
-}
-
-// 'May–Jul' / 'April-September' → the set of month numbers it covers.
-const _MON3 = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7,
-                aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-function monthsOf(span) {
-  const out = new Set();
-  if (!span) return out;
-  const parts = String(span).toLowerCase().replace(/[–—]/g, '-').split('-');
-  const nums = parts.map((p) => _MON3[p.trim().slice(0, 3)]).filter(Boolean);
-  if (!nums.length) return out;
-  const a = nums[0], b = nums[nums.length - 1];
-  for (let m = a; ; m = (m % 12) + 1) { out.add(m); if (m === b) break; }
-  return out;
-}
+// The months on a card (bloom, fruit, flying, here) are 28c-months.js's
+// `seasonBar` since V4.08 (F322): each a button that opens its month, from
+// rows Python sends (src/card_months.py). Until then this file read the
+// months out of words ("May–Jul") and drew a row for any words at all, so a
+// flight season recorded as "unknown" drew an empty row that said "never".
 
 // Size at years 1/5/15/25 as proportional bars — "when does this stop looking
 // like a twig?", the question the year slider exists to answer (P4).

@@ -117,6 +117,135 @@ function run(w, D) {
   return R;
 }
 
+// A month you can open (V4.08, F322). With a window listening for one, the
+// bars and a card's months are buttons: a bar asks for its month and the
+// drawer waits for it, dimmed, until the window's push brings it (or gives up);
+// a card's month opens the drawer on that month with a line about the card's
+// plant or animal and a way back; the arrow keys stay in a row of months.
+// Where no window listens (the reference window), the months are plain cells.
+const key = (w, el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown',
+  { key: k, bubbles: true, cancelable: true }));
+
+function months(w, D, R, done) {
+  const d = w.document, card = d.getElementById('inspect-card');
+  const el = () => d.getElementById('garden');
+  const shown = (x) => !!x && w.getComputedStyle(x).display !== 'none';
+  const at = () => d.activeElement && (d.activeElement.getAttribute('data-gmonth')
+    || d.activeElement.getAttribute('data-month'));
+  const tab = (g) => (g.querySelector('[data-gtab][aria-selected="true"]')
+    || { getAttribute: () => '' }).getAttribute('data-gtab');
+  const line = (g) => (g.querySelector('.gfromline') || {}).textContent || '';
+  const M = R.months = {};
+  w.__asked = [];
+  w.eval('_bridge = { monthChosen: function (m) { window.__asked.push(m); },'
+         + ' gardenShown: function (on) { window.__shown = on; }, inspected: function () {} };');
+  w.permaShowGarden(true);
+  let g = el();
+  const bars = [...g.querySelectorAll('button.gbar[data-gmonth]')];
+  M.bars = bars.length;
+  M.bar_labels = bars.map((b) => b.getAttribute('aria-label'));
+  M.bar_current = bars.filter((b) => b.getAttribute('aria-current') === 'true')
+    .map((b) => Number(b.getAttribute('data-gmonth')));
+  M.bar_stops = bars.filter((b) => b.tabIndex === 0).map((b) => Number(b.getAttribute('data-gmonth')));
+  // A bar asks for its month: named and ringed at once, the lists dimmed.
+  g.querySelector('[data-gmonth="6"]').click();
+  g = el();
+  M.asked = w.__asked.slice();
+  M.wait_head = g.querySelector('h3').textContent;
+  M.wait_ring = [...g.querySelectorAll('.gbar.now')].map((b) => Number(b.getAttribute('data-gmonth')));
+  const panel = g.querySelector('[role=tabpanel]');
+  M.wait_busy = panel.getAttribute('aria-busy') === 'true' && panel.classList.contains('gbusy');
+  M.wait_tab = g.querySelector('[data-gtab="animals"]').textContent;
+  M.wait_focus = at();
+  // The window's push brings it.
+  w.permaSetWildlife(D.june.wildlife, D.support);
+  w.permaSetGarden(D.june.garden);
+  g = el();
+  M.came_head = g.querySelector('h3').textContent;
+  M.came_busy = !!g.querySelector('[aria-busy]');
+  M.came_rows = [...g.querySelectorAll('[role=tabpanel] > ul > [data-gplant] .gname')]
+    .map((x) => x.textContent);
+  M.came_focus = at();
+  // The arrow keys move along the bars and ask for nothing.
+  key(w, d.activeElement, 'ArrowRight');
+  M.bar_key = at();
+  M.bar_key_asked = w.__asked.length;
+  // A month that never comes: the drawer gives up waiting for it.
+  el().querySelector('[data-gmonth="5"]').click();
+  M.wanted = w.eval('_gWant');
+  setTimeout(() => {
+    g = el();
+    M.gave_up_head = g.querySelector('h3').textContent;
+    M.gave_up_busy = !!g.querySelector('[aria-busy]');
+    onACard(w, D, M, card, el, shown, at, tab, line);
+    done();
+  }, 4300);
+}
+
+function onACard(w, D, M, card, el, shown, at, tab, line) {
+  const d = w.document;
+  const name = D.month_subject;
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('fauna', name, true);
+  const cb = [...card.querySelectorAll('button.mc[data-month]')];
+  M.card_buttons = cb.length;
+  M.card_words = [...card.querySelectorAll('.mword')].map((x) => x.textContent);
+  M.card_labels = cb.map((b) => b.getAttribute('aria-label'));
+  M.card_stops = cb.filter((b) => b.tabIndex === 0).map((b) => Number(b.getAttribute('data-month')));
+  // The keys stay in the row: the walker and the flight, listening on the
+  // window, hear none of them.
+  let heard = 0;
+  const ear = () => { heard++; };
+  w.addEventListener('keydown', ear);
+  cb.find((b) => b.tabIndex === 0).focus();
+  key(w, d.activeElement, 'ArrowRight'); M.key_right = at();
+  key(w, d.activeElement, 'End'); M.key_end = at();
+  key(w, d.activeElement, 'ArrowRight'); M.key_past_end = at();
+  key(w, d.activeElement, 'Home'); M.key_home = at();
+  key(w, d.activeElement, 'ArrowUp'); key(w, d.activeElement, 'ArrowDown');
+  w.removeEventListener('keydown', ear);
+  M.key_heard = heard;
+  M.key_stops = cb.filter((b) => b.tabIndex === 0).length;
+  // A month on the card: the drawer on its animals, waiting, with a way back.
+  card.querySelector('button.mc[data-month="7"]').click();
+  let g = el();
+  M.cf_card_shown = shown(card);
+  M.cf_open = shown(g);
+  M.cf_tab = tab(g);
+  M.cf_back = (g.querySelector('[data-gback]') || {}).textContent || '';
+  M.cf_asked = w.__asked[w.__asked.length - 1];
+  M.cf_busy = !!g.querySelector('[aria-busy="true"]');
+  M.cf_line_waiting = line(g);
+  M.cf_focus = at();
+  w.permaSetWildlife(D.wildlife, D.support);
+  w.permaSetGarden(D.garden);
+  g = el();
+  M.cf_line = line(g);
+  M.cf_marked = [...g.querySelectorAll('.gfrom')].map((x) => x.getAttribute('data-gcritter'));
+  g.querySelector('[data-gback]').click();
+  M.cf_back_card = shown(card) ? (card.querySelector('.iname') || {}).textContent || '' : '';
+  M.cf_drawer_under_card = !shown(el());
+  // A plant's month in flower, the month shown: nothing to wait for.
+  const pid = D.garden.flowering[0].plant_id;
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('plant', pid, true);
+  card.querySelector('button.mc[data-mrow="bloom"][data-month="7"]').click();
+  g = el();
+  M.pf_asked = w.__asked[w.__asked.length - 1];
+  M.pf_busy = !!g.querySelector('[aria-busy="true"]');
+  M.pf_tab = tab(g);
+  M.pf_line = line(g);
+  M.pf_marked = [...g.querySelectorAll('.gfrom')].map((x) => Number(x.getAttribute('data-gplant')));
+  M.pf_current = g.querySelectorAll('[data-gplant][aria-current="true"]').length;
+  w.permaShowGarden(false);
+  // No window listening (the reference community's): plain cells.
+  w.eval('_bridge = null;');
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('fauna', name, true);
+  M.ref_buttons = card.querySelectorAll('button.mc').length;
+  M.ref_cells = card.querySelectorAll('span.mc').length;
+  M.ref_hidden = [...card.querySelectorAll('.mrow')].every((r) =>
+    r.getAttribute('aria-hidden') === 'true');
+  w.clearSelection();
+}
+
 function beside(w, R, done) {
   // The picture beside the map (V4.04): the drawer is a sheet over the top half.
   const frame = document.getElementById('v');
@@ -161,10 +290,11 @@ fetch('./garden_probe_data.json').then((r) => r.json()).then((D) => {
             document.title = 'GARDEN_FAIL ' + JSON.stringify({ error: String(e && e.stack || e) });
             return;
           }
-          beside(w, R, () => {
+          const report = () => {
             status.textContent = 'done';
             document.title = 'GARDEN ' + JSON.stringify(R);
-          });
+          };
+          months(w, D, R, () => beside(w, R, report));
         }, 800);
         return;
       }

@@ -28,6 +28,10 @@
 // WILDLIFE (07-wildlife.js), which change with the hour. Loaded after
 // 25-cards.js, whose card it opens and whose rows it reuses; `stepGarden` is
 // called from the animation loop through a typeof guard (08-modes.js).
+//
+// Since V4.08 (F322) its twelve bars are buttons, and a month on a card opens
+// the drawer on that month (28c-months.js): the drawer names the month asked
+// for at once and dims its lists until the window's push brings it.
 
 let GARDEN = null;            // the month's block (src/garden_list.py)
 let GARDEN_OPEN = false;      // the drawer is open (the 🌼 button)
@@ -38,7 +42,12 @@ let _gPinned = null;          // the plant ids a card's button lights: {ids, key
 let _gRingName = '';          // the creature a hovered row rings
 let gardenGroup = null;       // the rings on the ground
 let _gCrit = null;            // {ring, label}: the sprites that follow a creature
+let _gWant = 0;               // the month asked for and not here yet (V4.08)
+let _gWantTimer = null;       // gives up waiting for it
+let _gBack = null;            // the card a month was opened from: {type, key, row, trail}
 const GARDEN_LIGHT = 0xffe89a;
+// How long the drawer waits for a month the window was asked for (ms).
+const GARDEN_WAIT_MS = 4000;
 
 const _GARDEN_CSS = [
   '#garden { position: absolute; right: 12px; top: 12px; width: 330px; z-index: 11;',
@@ -144,19 +153,81 @@ function _gAttr(s) { return esc(String(s == null ? '' : s)).replace(/"/g, '&quot
 
 // ── the drawer ──────────────────────────────────────────────────────────────
 
+// The year in twelve bars, the month shown ringed (the month asked for, while
+// it comes). Since V4.08 each is a button that opens its month (28c-months.js),
+// where the window listens for one; else a picture, as V4.06 drew it.
 function _gBars(g) {
   const most = Math.max(1, ...g.bars.map((b) => b.kinds | 0));
+  const shown = _gWant || g.month;
+  const open = typeof monthsOpen === 'function' && monthsOpen();
   const said = g.bars.map((b) => b.letter + ' ' + (b.kinds | 0)).join(', ');
-  let h = '<div class="gbars" role="img" aria-label="'
-    + _gAttr('Kinds in flower here each month: ' + said) + '">';
+  let h = open
+    ? '<div class="gbars" role="group" data-months aria-label="The year here: open a month">'
+    : '<div class="gbars" role="img" aria-label="'
+      + _gAttr('Kinds in flower here each month: ' + said) + '">';
   for (const b of g.bars) {
     const px = b.kinds ? Math.max(4, Math.round(44 * b.kinds / most)) : 0;
-    const cls = 'gbar' + (b.m === g.month ? ' now' : '') + (b.gap ? ' gap' : '');
-    h += '<div class="' + cls + '" title="' + _gAttr(_gBarWords(b)) + '"><i'
-      + (b.gap ? '' : ' style="height:' + px + 'px"') + '></i><span>'
-      + esc(b.letter) + '</span></div>';
+    const cls = 'gbar' + (b.m === shown ? ' now' : '') + (b.gap ? ' gap' : '');
+    const inner = '<i' + (b.gap ? '' : ' style="height:' + px + 'px"') + '></i><span>'
+      + esc(b.letter) + '</span>';
+    const words = _gAttr(_gBarWords(b));
+    h += open
+      ? '<button type="button" class="' + cls + '" data-gmonth="' + b.m + '" tabindex="'
+        + (b.m === shown ? 0 : -1) + '"' + (b.m === shown ? ' aria-current="true"' : '')
+        + ' aria-label="' + words + '" title="' + words + '">' + inner + '</button>'
+      : '<div class="' + cls + '" title="' + words + '">' + inner + '</div>';
   }
   return h + '</div>';
+}
+
+// ── a month asked for (V4.08, F322; 28c-months.js asks) ─────────────────────
+
+// Ring the month asked for and dim the lists until the window's push brings
+// it; nothing to wait for when it is the month already shown.
+function gardenWant(m) {
+  clearTimeout(_gWantTimer);
+  _gWant = GARDEN && GARDEN.month !== m ? m : 0;
+  if (_gWant) {
+    _gWantTimer = setTimeout(() => { _gWant = 0; if (GARDEN_OPEN) renderGarden(); },
+                             GARDEN_WAIT_MS);
+  }
+  if (GARDEN_OPEN) renderGarden('[data-gmonth="' + m + '"]');
+}
+
+// A month on a card: the card gives way to the drawer on that month, which
+// keeps a link back to it and marks the card's plant or animal wherever it
+// lists it (`row` is the row of months clicked: bloom, fruit, flying, here).
+function gardenFromCard(card, tab, row, m) {
+  const back = { type: card.type, key: card.key, row: row || '', trail: cardTrail.slice() };
+  clearSelection();                  // its lights go out with it
+  _gBack = back;
+  _gTab = tab === 'animals' ? 'animals' : 'plants';
+  // ... and the window's 🌼 follows; the focus goes to the month, as the
+  // card's button it was on has gone.
+  showGarden(true, true, m ? '[data-gmonth="' + m + '"]' : null);
+}
+
+function _gBackLink() {
+  if (!_gBack) return '';
+  const e = _gBack.type === 'fauna' ? DOSSIER.fauna[_gBack.key]
+                                    : DOSSIER.plants[String(_gBack.key)];
+  return e ? '<button type="button" class="gback" data-gback>← back to '
+    + esc(e.name) + '</button>' : '';
+}
+
+// Where the focus was, to put it back after the drawer is drawn again (a push
+// redraws it under a person reading it with the keyboard).
+function _gFocusOf(el) {
+  const a = document.activeElement;
+  if (!a || a === el || !el.contains(a)) return null;
+  for (const name of ['data-gmonth', 'data-gtab', 'data-gplant', 'data-gcritter',
+                      'data-open-fauna', 'data-gback', 'data-gclose']) {
+    if (a.hasAttribute(name)) {
+      const v = a.getAttribute(name);
+      return v ? '[' + name + '="' + CSS.escape(v) + '"]' : '[' + name + ']';
+    }
+  }
+  return null;
 }
 
 function _gBarWords(b) {
@@ -167,8 +238,17 @@ function _gBarWords(b) {
 
 function _gKinds(n) { return n + (n === 1 ? ' kind' : ' kinds'); }
 
+// The card a month was opened from is about this plant or animal (V4.08).
+function _gIsFrom(type, key) {
+  return !!_gBack && _gBack.type === type && String(_gBack.key) === String(key);
+}
+function _gMark(type, key) {
+  return _gIsFrom(type, key) ? ' gfrom" aria-current="true' : '';
+}
+
 function _gPlantRow(r) {
-  return '<li class="grow" data-gplant="' + _gAttr(r.plant_id) + '" tabindex="0">'
+  return '<li class="grow' + _gMark('plant', r.plant_id) + '" data-gplant="'
+    + _gAttr(r.plant_id) + '" tabindex="0">'
     + '<span class="gdot" style="background:' + _gAttr(r.color || '#7d8f77') + '"></span>'
     + '<span class="gname">' + esc(r.name) + '</span>'
     + '<span class="gn">×' + (r.count | 0) + '</span>'
@@ -217,11 +297,65 @@ function _gAnimalRow(name, kind) {
   const f = DOSSIER.fauna && DOSSIER.fauna[name];
   const taxon = (f && f.taxon) || _G_TAXON[kind] || '';
   const p = faunaPhoto(name);
-  return '<li class="arow" data-gcritter="' + _gAttr(name) + '"'
+  return '<li class="arow' + _gMark('fauna', name) + '" data-gcritter="' + _gAttr(name) + '"'
     + (f ? ' data-open-fauna="' + _gAttr(name) + '"' : '') + ' tabindex="0">'
     + animalThumb(name, taxon) + '<span class="atext"><b>' + esc(name) + '</b>'
     + (p ? '<span class="cite">photo: ' + esc(p.credit) + '</span>' : '')
     + '</span></li>';
+}
+
+// The card a month was opened from, at the head of its tab: what the drawer
+// says of its plant or animal in the month shown, in the drawer's own words,
+// so it need not be hunted for down a long list (its row there is marked too).
+// Not while the month is on its way: it would be the last month's.
+const _G_SEASON_SAYS = { flying: [' flies in ', ' does not fly in '],
+  here: [' is here in ', ' is not here in '] };
+function _gFromLine(g, out) {
+  if (!_gBack || _gWant) return '';
+  const fauna = _gBack.type === 'fauna';
+  if (fauna !== (_gTab === 'animals')) return '';
+  const e = fauna ? DOSSIER.fauna && DOSSIER.fauna[_gBack.key]
+    : DOSSIER.plants && DOSSIER.plants[String(_gBack.key)];
+  if (!e) return '';
+  const words = fauna ? _gAnimalSays(g, out, e) : _gPlantSays(g, e);
+  if (!words) return '';
+  return '<div class="gfromline"' + (fauna ? ' data-gcritter="' + _gAttr(e.name) + '"'
+    : ' data-open-plant="' + _gAttr(_gBack.key) + '"') + '><b>' + esc(e.name) + '</b>'
+    + esc(words) + '</div>';
+}
+
+// "flies in June: pollen from Wild Raspberry · not drawn in the picture now",
+// "does not fly in December": its season by the card's own row, what it is
+// recorded eating here then, and whether the picture draws it now. Nothing
+// claimed of why not.
+function _gAnimalSays(g, out, e) {
+  const rows = e.year || [];
+  const row = rows.find((r) => r.row === _gBack.row) || rows[0];
+  const says = row && _G_SEASON_SAYS[row.row];
+  if (!says) return '';
+  if (!(row.months || []).includes(g.month)) return says[1] + g.name;
+  const rec = (g.recorded || []).find((r) => r.name === e.name);
+  const drawn = Object.keys(out.byKind).some((k) => out.byKind[k].includes(e.name));
+  return says[0] + g.name + (rec ? ': ' + rec.what : '')
+    + (drawn ? ' · in the picture now' : ' · not drawn in the picture now');
+}
+
+// "in flower in June", "done flowering for this year · fruit held on the
+// plant": the sections of the Plants tab its rows are in.
+function _gPlantSays(g, e) {
+  const pid = String(_gBack.key);
+  const has = (list) => (list || []).some((r) => String(r.plant_id) === pid);
+  const said = [];
+  if (has(g.flowering) || has(g.grasses)) said.push('in flower in ' + g.name);
+  else if (has(g.later)) said.push('flowering later');
+  else if (has(g.done)) said.push('done flowering for this year');
+  else if (has(g.unknown)) said.push('no flowering recorded');
+  if (has(g.fruit)) {
+    const year = (e.year || []).find((r) => r.row === 'fruit');
+    said.push(year && (year.held || []).includes(g.month) ? 'fruit held on the plant'
+      : 'in fruit');
+  }
+  return said.length ? ': ' + said.join(' · ') : '';
 }
 
 function _gAnimals(g) {
@@ -258,7 +392,8 @@ function _gAnimals(g) {
       + '</summary><div class="gabout">' + esc(g.about || '') + '</div><ul>';
     for (const r of rec) {
       const f = DOSSIER.fauna && DOSSIER.fauna[r.name];
-      h += '<li class="rrow"' + (f ? ' data-open-fauna="' + _gAttr(r.name)
+      h += '<li class="rrow' + _gMark('fauna', r.name) + '"'
+        + (f ? ' data-open-fauna="' + _gAttr(r.name)
         + '" data-gcritter="' + _gAttr(r.name) + '" tabindex="0"' : '') + '><b>'
         + esc(r.name) + '</b><span class="how"> ' + esc(r.what)
         + (r.in_flight ? ' · in flight' : '') + '</span></li>';
@@ -277,6 +412,7 @@ function renderGarden(focusSel) {
   if (!GARDEN_OPEN) { el.innerHTML = ''; return; }
   const g = GARDEN;
   const keep = el.scrollTop;
+  const focus = focusSel || _gFocusOf(el);
   if (!g) {
     el.innerHTML = '<button class="gclose" data-gclose aria-label="Close In this garden"'
       + ' title="Close">×</button><h3>In this garden</h3>'
@@ -284,21 +420,27 @@ function renderGarden(focusSel) {
     return;
   }
   const out = _gDrawn();
+  // The month asked for is named at once; its lists come with the push.
+  const wanted = _gWant && g.bars[_gWant - 1];
   let h = '<button class="gclose" data-gclose aria-label="Close In this garden"'
-    + ' title="Close">×</button>'
-    + '<h3>In this garden · ' + esc(g.name) + '</h3>' + _gBars(g)
+    + ' title="Close">×</button>' + _gBackLink()
+    + '<h3>In this garden · ' + esc(wanted ? wanted.name : g.name) + '</h3>' + _gBars(g)
     + '<div class="gtabs" role="tablist">'
     + '<button type="button" role="tab" data-gtab="plants" aria-selected="'
     + (_gTab === 'plants') + '">Plants · ' + _gKinds(g.kinds) + '</button>'
     + '<button type="button" role="tab" data-gtab="animals" aria-selected="'
-    + (_gTab === 'animals') + '">Animals · ' + out.n + ' here</button></div>'
-    + '<div role="tabpanel">' + (_gTab === 'plants' ? _gPlants(g) : _gAnimals(g)) + '</div>'
-    + '<p class="ghint">' + (_gTab === 'plants'
+    + (_gTab === 'animals') + '">Animals' + (wanted ? '' : ' · ' + out.n + ' here')
+    + '</button></div>'
+    + '<div role="tabpanel"' + (wanted ? ' class="gbusy" aria-busy="true"' : '') + '>'
+    + _gFromLine(g, out) + (_gTab === 'plants' ? _gPlants(g) : _gAnimals(g)) + '</div>'
+    + '<p class="ghint">'
+    + (typeof monthsOpen === 'function' && monthsOpen() ? 'Click a month to go to it. ' : '')
+    + (_gTab === 'plants'
       ? 'Hover a name to light its plants in the picture; click it for its card.'
       : 'Hover a name to find it in the picture; click it for its card.') + '</p>';
   el.innerHTML = h;
   el.scrollTop = keep;
-  if (focusSel) { const f = el.querySelector(focusSel); if (f) f.focus(); }
+  if (focus) { const f = el.querySelector(focus); if (f) f.focus(); }
 }
 
 // ── what a person does in it ────────────────────────────────────────────────
@@ -312,18 +454,35 @@ function _gToggle(ev) {
 
 function _gOpenCard(type, key) {
   // The card takes the drawer's place, and its back link returns to it.
+  _gBack = null;
   resetCardTrail();
   cardTrail.push({ type: 'garden', key: '' });
   selection = null;
   openCard(type, key, true);
 }
 
+// ← back to the card a month was opened from, with the trail it had.
+function _gBackToCard() {
+  const b = _gBack;
+  _gBack = null;
+  if (!b) return;
+  resetCardTrail();
+  cardTrail.push(...b.trail);
+  selection = null;
+  openCard(b.type, b.key, true);
+}
+
 function _gClick(ev) {
-  const t = ev.target.closest('[data-gclose],[data-gtab],[data-gplant],[data-open-fauna]');
+  const t = ev.target.closest('[data-gclose],[data-gtab],[data-gplant],[data-open-fauna],'
+    + '[data-gmonth],[data-gback]');
   if (!t) return;
   ev.preventDefault();
   if (t.hasAttribute('data-gclose')) {
     showGarden(false, true);
+  } else if (t.hasAttribute('data-gmonth')) {
+    if (typeof chooseMonth === 'function') chooseMonth(Number(t.getAttribute('data-gmonth')));
+  } else if (t.hasAttribute('data-gback')) {
+    _gBackToCard();
   } else if (t.hasAttribute('data-gtab')) {
     _gTab = t.getAttribute('data-gtab');
     _gRing('');
@@ -521,10 +680,10 @@ function _gCardClick(ev) {
 
 // ── host hooks ──────────────────────────────────────────────────────────────
 
-function showGarden(on, fromPage) {
+function showGarden(on, fromPage, focusSel) {
   GARDEN_OPEN = !!on;
-  if (!GARDEN_OPEN) { _gHover = null; _gRing(''); _gRelight(); }
-  renderGarden();
+  if (!GARDEN_OPEN) { _gHover = null; _gBack = null; _gRing(''); _gRelight(); }
+  renderGarden(focusSel);
   // Closed in the page (its ×): the window's 🌼 button follows.
   if (fromPage && typeof _bridge !== 'undefined' && _bridge && _bridge.gardenShown) {
     _bridge.gardenShown(GARDEN_OPEN);
@@ -534,6 +693,9 @@ function showGarden(on, fromPage) {
 // Pushed with each scene by src/scene3d_window.py (src/garden_list.py).
 window.permaSetGarden = function (block) {
   GARDEN = block && Array.isArray(block.bars) ? block : null;
+  // The month asked for has come (V4.08); another month's push, a slider
+  // moving under it, leaves it waiting.
+  if (!GARDEN || GARDEN.month === _gWant) { _gWant = 0; clearTimeout(_gWantTimer); }
   if (GARDEN_OPEN) renderGarden();
   _gRelight();                       // the plants moved, grew or went
 };

@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from src import card_months
 from src.nativity import SOURCE_FIELD as _NATIVITY_SOURCE
 from src.what_it_feeds import counted, yard_records
 
@@ -239,6 +240,9 @@ def _plant_entry(plant: dict, edges: list, only_source: list,
         "bloom_color": plant.get("flower_color") or "",
         "fruit": _month_span(*_fruit_pair(plant)),
         "fruit_color": plant.get("fruit_color") or "",
+        # Its months as rows a person can open (V4.08, F322), in the reading
+        # In this garden lists it by, held fruit included.
+        "year": card_months.plant_rows(plant),
         # What it looks like (schema v47) — the same fields that shape the 3D
         # model, said in words, so the card explains the thing on screen.
         "morphology": _morphology(plant),
@@ -562,7 +566,9 @@ def build_dossier(scene: dict, *,
                   plant_3d_state: Optional[Callable] = None,
                   animal_plans: Optional[Callable] = None,
                   plantable: tuple = (),
-                  province: str = "") -> dict:
+                  province: str = "",
+                  seasons: Optional[dict] = None,
+                  checked: Optional[frozenset] = None) -> dict:
     """Learning content for everything in ``scene``, ready to push to the viewer.
 
     Returns ``{"plants": {plant_id: entry}, "fauna": {name: entry}, "reach":
@@ -577,6 +583,10 @@ def build_dossier(scene: dict, *,
     after food; each says whether it is ``plantable``. Opt-in: without it no
     entry is looked up beyond the scene, which keeps this a pure function for
     the tests.
+
+    Each card's rows of months (V4.08, F322; ``src/card_months.py``) take
+    every animal's own season from ``seasons`` and the birds whose season is
+    checked from ``checked``, each read from the catalogue once when not given.
 
     Every collaborator is injectable for tests; each is called **once for the
     whole design**, not once per plant, so a 119-plant yard costs one edge query
@@ -652,6 +662,13 @@ def build_dossier(scene: dict, *,
     # per animal: a walk's cards cover 450 animals and are rebuilt on every
     # edit, and the per-animal lookups were half the build (V3.41).
     preloaded = (_attrs_for(fauna_rows) if fauna_attrs is None else {})
+    # Each animal's own months as a row a person can open (V4.08, F322): the
+    # one rule's seasons and which birds' are checked, read once.
+    if seasons is None:
+        from src.what_it_feeds import animal_seasons           # noqa: PLC0415
+        seasons = animal_seasons() if fauna_rows else {}
+    if checked is None:
+        checked = card_months.checked_birds() if fauna_rows else frozenset()
     rels: dict = {}
     for r in rows:
         if r.get("id") is not None and r.get("plant_id") is not None:
@@ -671,6 +688,8 @@ def build_dossier(scene: dict, *,
         name = row.get("common_name") or ""
         if name:
             entry = _fauna_entry(row, uses, attrs)
+            entry["year"] = card_months.animal_rows(
+                fid, row.get("taxon") or "", seasons, checked)
             plan = plans.get(fid)
             if plan:
                 entry["elsewhere"] = [

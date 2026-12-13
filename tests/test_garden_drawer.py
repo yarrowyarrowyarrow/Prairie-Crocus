@@ -18,6 +18,11 @@ window's side (the button, the bridge) is ``tests/test_scene3d_window.py``'s.
   (YD17), the one light, in the card's count.
 * × closes it and tells the window, whose button follows.
 * Beside the map it is a sheet over the top half of the picture.
+* Its twelve bars, and a card's months, are buttons where a window listens
+  for a month (V4.08, F322): a click asks for the month, the drawer waits for
+  it dimmed (and gives up after four seconds), a card's month opens the drawer
+  on it with a line about the card's plant or animal and a way back, and the
+  arrow keys stay in a row of months. Where none listens, plain cells.
 """
 
 import json
@@ -57,15 +62,32 @@ def _garden_probe_data() -> bytes:
     rows = creatures.rows()
     first = creatures.default_row(rows, sorted(set(pids)), records=records)
     creature = rows[first][1]
+    dossier = walk_cards.build(scene)
+    garden = garden_list.build(scene, records=records)
+    # June, as the window would push it when a month asks for it (V4.08).
+    june = build_scene(project, year=5, when=datetime(2025, 6, 15, 13, 0))
     return json.dumps({
         "scene": scene, "wildlife": wildlife_for_scene(scene),
         "support": support_by_taxon(pids),
-        "dossier": walk_cards.build(scene),
-        "garden": garden_list.build(scene, records=records),
+        "dossier": dossier,
+        "garden": garden,
         "creature": {"name": creature["name"],
                      "plant_ids": sorted({int(p) for p in
                                           creatures.plant_ids_for(creature)})},
+        "june": {"garden": garden_list.build(june, records=records),
+                 "wildlife": wildlife_for_scene(june)},
+        "month_subject": _month_subject(dossier, garden),
     }).encode("utf-8")
+
+
+def _month_subject(dossier, garden) -> str:
+    """An animal whose card has a row of flying months, June and July in it,
+    recorded eating these plants in July, so the drawer has it to mark."""
+    recorded = {r["name"] for r in garden["recorded"]}
+    return next(name for name, e in sorted(dossier["fauna"].items())
+                if name in recorded
+                for row in e.get("year") or ()
+                if row["row"] == "flying" and {6, 7} <= set(row["months"]))
 
 
 def _run_garden_probe():
@@ -208,6 +230,117 @@ class TheDrawerInTheViewer(unittest.TestCase):
     def test_the_cross_closes_it_and_tells_the_window(self):
         self.assertTrue(self.r["closed"])
         self.assertIs(self.r["told"], False)
+
+    # ── a month you can open (V4.08, F322) ──────────────────────────────────
+
+    def test_the_bars_are_buttons_named_for_their_months(self):
+        m = self.r["months"]
+        self.assertEqual(m["bars"], 12)
+        self.assertTrue(m["bar_labels"][5].startswith("June: "), m["bar_labels"][5])
+        self.assertEqual(m["bar_current"], [7])
+        self.assertEqual(m["bar_stops"], [7], "one stop for Tab: the month shown")
+
+    def test_a_bar_asks_for_its_month_and_the_drawer_waits_for_it(self):
+        """No old list under a new month's name: from the click until the
+        window's push the month asked for is named and ringed, and the lists
+        below are dimmed and marked busy, the animals' count with them."""
+        m = self.r["months"]
+        self.assertEqual(m["asked"], [6])
+        self.assertEqual(m["wait_head"], "In this garden · June")
+        self.assertEqual(m["wait_ring"], [6])
+        self.assertTrue(m["wait_busy"])
+        self.assertEqual(m["wait_tab"], "Animals")
+        self.assertEqual(m["wait_focus"], "6", "the focus stays on the month")
+        june = self.data["june"]["garden"]
+        self.assertEqual(m["came_head"], "In this garden · June")
+        self.assertFalse(m["came_busy"])
+        self.assertEqual(m["came_rows"], [x["name"] for x in june["flowering"]])
+        self.assertEqual(m["came_focus"], "6", "a push keeps the focus where it was")
+
+    def test_the_arrow_keys_move_along_the_bars_and_ask_for_nothing(self):
+        m = self.r["months"]
+        self.assertEqual(m["bar_key"], "7")
+        self.assertEqual(m["bar_key_asked"], 1)
+
+    def test_a_month_that_never_comes_is_given_up(self):
+        m = self.r["months"]
+        self.assertEqual(m["wanted"], 5)
+        self.assertEqual(m["gave_up_head"], "In this garden · June")
+        self.assertFalse(m["gave_up_busy"])
+
+    def test_a_card_s_months_are_buttons_named_for_what_they_say(self):
+        m, name = self.r["months"], self.data["month_subject"]
+        year = self.data["dossier"]["fauna"][name]["year"]
+        self.assertEqual(m["card_buttons"], 12 * len(year))
+        self.assertEqual(m["card_words"], [r["words"] for r in year])
+        months = ("January", "February", "March", "April", "May", "June", "July",
+                  "August", "September", "October", "November", "December")
+        flying = set(year[0]["months"])
+        self.assertEqual(m["card_labels"][:12], [
+            f"{months[i]}: {'flying' if i + 1 in flying else 'not flying'}"
+            + (", shown now" if i + 1 == 7 else "") for i in range(12)])
+        self.assertEqual(m["card_stops"], [7] * len(year),
+                         "one stop for Tab in each row: the month on screen")
+
+    def test_a_card_s_arrow_keys_stay_in_its_row(self):
+        """The walker and the flight read the arrows on the window: a month
+        with the focus is not a step."""
+        m = self.r["months"]
+        self.assertEqual((m["key_right"], m["key_end"], m["key_past_end"],
+                          m["key_home"]), ("8", "12", "12", "1"))
+        self.assertEqual(m["key_heard"], 0)
+        self.assertEqual(m["key_stops"], 1)
+
+    def test_a_card_s_month_opens_the_drawer_on_it_with_a_way_back(self):
+        m, name = self.r["months"], self.data["month_subject"]
+        self.assertFalse(m["cf_card_shown"])
+        self.assertTrue(m["cf_open"])
+        self.assertEqual(m["cf_tab"], "animals", "a flying month opens the animals")
+        self.assertEqual(m["cf_back"], f"← back to {name}")
+        self.assertEqual(m["cf_asked"], 7)
+        self.assertTrue(m["cf_busy"])
+        self.assertEqual(m["cf_line_waiting"], "", "nothing said of a month on its way")
+        self.assertEqual(m["cf_focus"], "7", "the focus goes to the month")
+        self.assertEqual(m["cf_back_card"], name)
+        self.assertTrue(m["cf_drawer_under_card"])
+
+    def test_the_drawer_says_where_the_card_s_animal_is(self):
+        """At the head of its tab, the card's animal in the month: its season
+        by the card's row, what it is recorded eating here, and whether the
+        picture draws it; marked wherever the lists name it."""
+        m, name, g = self.r["months"], self.data["month_subject"], self.g
+        drawn = name in {c.get("name") for c in self.data["wildlife"]}
+        rec = next((r for r in g["recorded"] if r["name"] == name), None)
+        want = (f"{name} flies in July" + (f": {rec['what']}" if rec else "")
+                + (" · in the picture now" if drawn
+                   else " · not drawn in the picture now"))
+        self.assertEqual(m["cf_line"], want)
+        self.assertIsNotNone(rec, "the subject is chosen recorded in July")
+        self.assertEqual(m["cf_marked"], [name] * (int(drawn) + 1))
+
+    def test_a_plant_s_month_in_flower_needs_no_wait(self):
+        m, first = self.r["months"], self.g["flowering"][0]
+        pid = first["plant_id"]
+        self.assertEqual(m["pf_asked"], 7)
+        self.assertFalse(m["pf_busy"], "the month shown: nothing to wait for")
+        self.assertEqual(m["pf_tab"], "plants")
+        # Its rows are marked in each list that names it: in flower, and in
+        # fruit if it is that too.
+        in_fruit = any(x["plant_id"] == pid for x in self.g["fruit"])
+        held = next((r.get("held", []) for r in
+                     self.data["dossier"]["plants"][str(pid)]["year"]
+                     if r["row"] == "fruit"), [])
+        fruit = ("" if not in_fruit else " · fruit held on the plant" if 7 in held
+                 else " · in fruit")
+        self.assertEqual(m["pf_line"], f"{first['name']}: in flower in July{fruit}")
+        self.assertEqual(m["pf_marked"], [pid] * (1 + in_fruit))
+        self.assertEqual(m["pf_current"], 1 + in_fruit)
+
+    def test_with_no_window_listening_the_months_are_plain_cells(self):
+        m, name = self.r["months"], self.data["month_subject"]
+        rows = len(self.data["dossier"]["fauna"][name]["year"])
+        self.assertEqual((m["ref_buttons"], m["ref_cells"]), (0, 12 * rows))
+        self.assertTrue(m["ref_hidden"])
 
     def test_beside_the_map_it_is_a_sheet_over_the_top_half(self):
         r = self.r

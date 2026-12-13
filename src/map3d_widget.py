@@ -83,6 +83,11 @@ class Scene3DBridge(QObject):
     #: F321): the 🌼 button follows. ``gardenShown`` is the slot, for the
     #: reason ``species_inspected`` is not named ``inspected``.
     garden_shown = pyqtSignal(bool)
+    #: (month 1–12) — a month on a card or in *In this garden* was clicked
+    #: (V4.08, F322): the window moves its own Season there, the record of
+    #: the moment. ``monthChosen`` is the slot, for the reason
+    #: ``species_inspected`` is not named ``inspected``.
+    month_chosen = pyqtSignal(int)
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -123,6 +128,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot(bool)
     def gardenShown(self, shown: bool):
         self.garden_shown.emit(bool(shown))
+
+    @pyqtSlot(int)
+    def monthChosen(self, month: int):
+        self.month_chosen.emit(int(month))
 
 
 def inject_channel_script(page) -> bool:

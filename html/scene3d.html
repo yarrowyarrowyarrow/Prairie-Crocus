@@ -263,19 +263,8 @@
   #inspect-card .isrc, #inspect-card .inotes {
     margin-top: 9px; color: #a9bda2; font-size: 12px;
   }
-  /* season strip: one row per activity, twelve month cells */
-  #inspect-card .season { margin: 10px 0 2px; }
-  #inspect-card .srow { display: flex; align-items: center; gap: 2px; margin-bottom: 3px; }
-  #inspect-card .slab {
-    width: 58px; flex: none; font-size: 12px; color: #93a88b; text-align: right;
-    padding-right: 5px;
-  }
-  #inspect-card .srow i {
-    flex: 1; height: 15px; border-radius: 2px; background: rgba(255,255,255,.09);
-    font-style: normal; font-size: 12px; text-align: center; color: #8b9d84;
-    line-height: 15px;
-  }
-  #inspect-card .srow i.nowm { outline: 1px solid #ffe89a; }
+  /* The months on a card are buttons since V4.08 (F322): their rules are
+     28c-months.js's, with the strip. */
   /* growth strip: height at years 1 / 5 / 15 / 25 */
   #inspect-card .grow { margin: 11px 0 2px; }
   #inspect-card .ghead {

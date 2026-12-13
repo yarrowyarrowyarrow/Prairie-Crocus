@@ -228,6 +228,18 @@ def bird_seasons() -> dict:
     return out
 
 
+def bird_seasons_checked() -> frozenset:
+    """The birds whose season was read off records (``verified``, V4.07),
+    so a card can say which of the others are drafts (V4.08, F322)."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT fauna_id FROM bird_seasons WHERE verified = 1").fetchall()
+    finally:
+        conn.close()
+    return frozenset(r[0] for r in rows)
+
+
 def lep_activity_seasons() -> dict:
     """``{fauna_id: (activity, flight_season)}`` for every lepidopteran with
     attributes — used to gate butterflies/moths by month and by day/night."""

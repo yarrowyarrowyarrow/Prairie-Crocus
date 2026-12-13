@@ -47,6 +47,18 @@ const CARD = '<button id="inspect-close" type="button">×</button>'
   + '<div class="ihead"><div class="iname">Wild Bergamot</div>'
   + '<div class="isci">Monarda fistulosa</div></div>'
   + '<div class="does"><p>Recorded as food for 23 kinds of animal near Edmonton.</p></div>';
+// The card's months as buttons (V4.08, 28c-months.js), one row of each kind,
+// in the colours hardest to letter: white, a deep purple, and the mid grey
+// where black and white read least well.
+const YEAR = { year: [
+  { row: 'bloom', words: 'in flower · Jun–Aug', months: [6, 7, 8], color: '#ffffff' },
+  { row: 'bloom', words: 'in flower · May–Jul', months: [5, 6, 7], color: '#767676' },
+  { row: 'fruit', words: 'fruit · Aug–Oct, held to Mar', months: [8, 9, 10],
+    held: [1, 2, 3, 11, 12], color: '#4b2e63' },
+  { row: 'flying', words: 'flying · May–Sep', months: [5, 6, 7, 8, 9], color: '#9ad0e8' },
+  { row: 'here', words: 'here · Apr–Oct · a draft, not checked yet',
+    months: [4, 5, 6, 7, 8, 9, 10], color: '#9ad0e8', draft: true },
+] };
 
 // In this garden (V4.06, 28b-garden.js), with the longest month and the
 // longest name in the catalogue, as src/garden_list.py sends it.
@@ -63,6 +75,10 @@ const GARDEN = {
   grasses: [8, 9].map((i) => GROW(i, 6)), fruit: [GROW(10, 4)],
   later: [GROW(11, 3)], done: [GROW(12, 2)], unknown: [], recorded: [],
 };
+// A card's month opened the drawer (V4.08): its link back names the longest
+// plant, whose row is marked and said at the head of the list.
+const DOSSIER = { plants: { 900: { kind: 'plant', name: LONG, year: [YEAR.year[0]] } },
+                  fauna: {} };
 
 // The cases: which overlays are up, and whether a card is open.
 const CASES = {
@@ -148,12 +164,20 @@ function show(w, name) {
   $('bee-hint').style.display = 'block';
   $('wild-roster').innerHTML = ROSTER;
   $('wild-roster').style.display = c.roster ? 'block' : 'none';
-  $('inspect-card').innerHTML = CARD;
+  // The 3D window listens for a month (V4.08), so the months are buttons.
+  const open = typeof w.permaSetGarden === 'function';
+  if (open) {
+    w.eval('_bridge = { monthChosen: function () {}, gardenShown: function () {},'
+           + ' inspected: function () {} };');
+    w.permaSetDossier(DOSSIER);
+    w.permaSetGarden(GARDEN);
+  }
+  $('inspect-card').innerHTML = CARD + (typeof w.seasonBar === 'function' ? w.seasonBar(YEAR) : '');
   $('inspect-card').style.display = c.card ? 'block' : 'none';
   d.body.classList.toggle('card-open', !!c.card);
   d.body.classList.toggle('roster-open', !!c.roster);
-  if (typeof w.permaSetGarden === 'function') {
-    w.permaSetGarden(GARDEN);
+  if (open) {
+    if (c.garden) w.eval("_gBack = { type: 'plant', key: '900', row: 'bloom', trail: [] };");
     w.permaShowGarden(!!c.garden);
   }
 }
@@ -169,7 +193,11 @@ function measure(w, size) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       boxes[id] = Object.assign({ left: r.left, top: r.top, right: r.right,
-                                  bottom: r.bottom }, readable(w, el), targets(w, el));
+                                  bottom: r.bottom }, readable(w, el), targets(w, el),
+                                { overflow_x: el.scrollWidth - el.clientWidth,
+                                  months: el.querySelectorAll('button.mc, button.gbar').length,
+                                  back: !!el.querySelector('.gback'),
+                                  said: !!el.querySelector('.gfromline') });
     }
     out[name] = boxes;
   }
