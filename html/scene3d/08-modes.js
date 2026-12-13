@@ -760,6 +760,8 @@ renderer.setAnimationLoop((t) => {
     // V4.10 (F323): the trails, the camera following a creature, its round on
     // the card (10c-rounds.js, also later than this chunk).
     if (typeof stepRounds === 'function') stepRounds(t);
+    // V4.12 (F311): a year's growth eased in (05b-grow.js).
+    if (typeof stepGrowth === 'function') stepGrowth(t);
     // V2.44 edit animations. Same `typeof` guard and same reason: 17-anim.js
     // loads after this chunk and the loop is already running by then. These
     // tweens own the bridge callback that performs the edit, so a frame that

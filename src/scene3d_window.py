@@ -150,6 +150,7 @@ class Scene3DWindow(QWidget):
         self._month = StepSlider(time_track.month_track({}), stops.OPENING["month"])
         self._month_lbl = QLabel()          # shows the current month name
         self._month_ids = None              # the kinds its track was laid for
+        self._pushed_year = None            # the year of the last scene pushed
         self._hour = QSlider(Qt.Orientation.Horizontal)
         # Full 24 h so you can drag into night — a moonlit scene with moths & bats
         # instead of the day's bees & butterflies (V2.12).
@@ -396,6 +397,13 @@ class Scene3DWindow(QWidget):
             when=self._when(),
             memo=self._memo,
         )
+        # The year moved since the last push: the viewer grows the plants
+        # from the size they were shown at (V4.12, F311, 05b-grow.js). Only
+        # then: a probe or a still gets the scene as it is.
+        year = int(self._year.value())
+        if getattr(self, "_pushed_year", None) not in (None, year):
+            scene = dict(scene, ease_growth=True)
+        self._pushed_year = year
         # Keep the origin and the built scene for the creature list, the
         # tour and In this garden.
         self._last_origin = scene.get("origin")

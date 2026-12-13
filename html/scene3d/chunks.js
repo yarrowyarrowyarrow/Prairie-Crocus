@@ -44,6 +44,9 @@ window.SCENE3D_CHUNKS = [
   'scene3d/03f-tufts.js',
   'scene3d/04-quality.js',
   'scene3d/05-flowers.js',
+  // V4.12 (F311): the year slider grows the plants, by wrapping the push
+  // above; opt-in per push (`ease_growth`), and stills finish it first.
+  'scene3d/05b-grow.js',
   'scene3d/06-fly.js',
   // V4.01 (F319): Tour the year, paced by its flowers. Called from 06-fly.js's
   // step and HUD, both typeof-guarded.
