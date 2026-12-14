@@ -129,7 +129,9 @@ draws it. The rules for anything you add there:
   procedural texture. No blades of grass, no chips of mulch (V2.29).
 - **What is not the design is pale.** The ground outside the outline (the
   owner's D3), the sidewalk and the road. Houses are massing: light walls, a
-  darker roof, and no window, door or colour nobody recorded.
+  darker roof, and no colour nobody recorded. Since V4.15 (YD4 reopened D3)
+  windows by rule (`src/scene_house.py`), never from a photograph or a
+  record, and an eavestrough on every gable.
 - **Never draw what is only assumed.** `street` is `None` unless the street's
   side was told or measured; a roof never makes a building taller than its
   recorded height. A line's height, a road's width and a roof's pitch are

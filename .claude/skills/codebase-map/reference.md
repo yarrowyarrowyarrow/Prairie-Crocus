@@ -214,6 +214,9 @@ added; trust the source over this list).
 | `src/scene3d_garden_flow.py` | the window's part of *In this garden*: push the month's block with each scene, the 🌼 button, ✨ *Show its plants* (V4.06, F321), a month the page asks for (`on_month`, V4.08) |
 | `src/field_journal.py` | the field journal's words: the ledger's animals, caught then seen, looked up by either name, the plants counted; Qt-free (V4.13, F329) |
 | `src/scene3d_journal_flow.py` | the window's part of the field journal: the Walk door's 📓, the push on open and after a catch, the page's × (V4.13, F329) |
+| `src/scene_house.py` | windows on a building's walls by rule (a storey per 2.7 m of wall, one every 3 m, none near a corner or over a door; one small one on an outbuilding), for `scene_site.site_fields`; Qt-free (V4.15, F330) |
+| `src/scene_water.py` | each downspout's traced water (`runoff.follow`'s results) in the scene's metres, with the Water page's sentence, for the rain moment; no path where it is not known; Qt-free (V4.15, F330) |
+| `src/scene3d_rain_flow.py` | the window's part of the rain moment: Look's 🌧, the water pushed on every scene push and when the Water page's traces come back (V4.15, F330) |
 | `src/card_months.py` | a card's rows of months a person can open: a plant's flower and fruit by the drawer's reading, an animal's own season, a bird's draft said; Qt-free (V4.08, F322) |
 | `src/scene3d_marks.py` | what the 3D window's Year, Time of year and Time of day sliders say under them and over the handle; the day's band by the scene's night rule (V3.99, F315; Qt-free) |
 | `src/scene3d_slider_marks.py` | paints those marks under each slider and the readout while dragging (V3.99, F315) |
