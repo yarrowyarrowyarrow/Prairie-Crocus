@@ -184,7 +184,7 @@ added; trust the source over this list).
 | `src/vector_tiles.py` | Buildings and streets off OpenFreeMap's map tiles, decoded in plain Python (V3.37; streets V3.95) |
 | `src/scan_sources.py` | Every source *Scan this area* reads, at once, and putting it into the design (V3.95) |
 | `src/city_lidar.py` | A city's LiDAR read a yard at a time by ranged reads, kept in the data folder (V3.95) |
-| `src/lidar_features.py` | Buildings, roof heights and tree crowns measured from LiDAR heights (V3.95) |
+| `src/lidar_features.py` | Buildings, roof heights and tree crowns measured from LiDAR heights (V3.95); each measured roof's form, flat, gable or hip, and its ridge's bearing (`roof_shape`, V4.17) |
 | `src/city_trees.py` | A city's tree inventory and canopy map: names and evergreen for the scan's trees (V3.95) |
 | `src/scan_review.py` | The scan's review: which row is which find, numbered and ringed on the map, unticked finds off it, a tree's kind, height and crown and a building's height said beside the list (F307, V3.96) |
 | `src/scan_review_map.py` | Where each find of the review is, which one a map click is in, and the calls to `html/map/14-scan-review.js`; Qt-free (V3.96) |
@@ -214,7 +214,7 @@ added; trust the source over this list).
 | `src/scene3d_garden_flow.py` | the window's part of *In this garden*: push the month's block with each scene, the 🌼 button, ✨ *Show its plants* (V4.06, F321), a month the page asks for (`on_month`, V4.08) |
 | `src/field_journal.py` | the field journal's words: the ledger's animals, caught then seen, looked up by either name, the plants counted; Qt-free (V4.13, F329) |
 | `src/scene3d_journal_flow.py` | the window's part of the field journal: the Walk door's 📓, the push on open and after a catch, the page's × (V4.13, F329) |
-| `src/scene_house.py` | windows on a building's walls by rule (a storey per 2.7 m of wall, one every 3 m, none near a corner or over a door; one small one on an outbuilding), for `scene_site.site_fields`; Qt-free (V4.15, F330) |
+| `src/scene_house.py` | windows on a building's walls by rule (a storey per 2.7 m of wall, one every 3 m, none near a corner or over a door; one small one on an outbuilding), for `scene_site.site_fields`; since V4.17 (F331) whose each building is (inside the outline) and your house's paint, by rule; Qt-free (V4.15, F330) |
 | `src/scene_water.py` | each downspout's traced water (`runoff.follow`'s results) in the scene's metres, with the Water page's sentence, for the rain moment; no path where it is not known; Qt-free (V4.15, F330) |
 | `src/scene3d_rain_flow.py` | the window's part of the rain moment: the Flyover's shower (V4.16; Look's 🌧 in V4.15), the water pushed on every scene push and when the Water page's traces come back (V4.15, F330) |
 | `src/card_months.py` | a card's rows of months a person can open: a plant's flower and fruit by the drawer's reading, an animal's own season, a bird's draft said; Qt-free (V4.08, F322) |

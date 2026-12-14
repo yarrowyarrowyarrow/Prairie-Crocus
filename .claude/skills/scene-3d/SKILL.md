@@ -131,7 +131,10 @@ draws it. The rules for anything you add there:
   owner's D3), the sidewalk and the road. Houses are massing: light walls, a
   darker roof, and no colour nobody recorded. Since V4.15 (YD4 reopened D3)
   windows by rule (`src/scene_house.py`), never from a photograph or a
-  record, and an eavestrough on every gable.
+  record, and an eavestrough on every gable. Since V4.17 (F331) **your own
+  house** (inside the outline) is painted by rule and **the neighbours' go
+  quiet**; with no outline nobody's is known and all stay plain. Never a
+  button or a setting for any of it (the owner, V4.16: "less options").
 - **Never draw what is only assumed.** `street` is `None` unless the street's
   side was told or measured; a roof never makes a building taller than its
   recorded height. A line's height, a road's width and a roof's pitch are
