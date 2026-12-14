@@ -292,7 +292,24 @@ def example_features(sw_lat: float, sw_lng: float,
                 props["source"] = "example"
         out.append({"type": "Feature", "geometry": geometry,
                     "properties": props})
+    _onto_walls(out)
     return out
+
+
+def _onto_walls(features: list) -> None:
+    """Stand the example's doors, downspouts and spigots on the wall nearest
+    each, turned and facing out, as a person's placing them does (V4.15,
+    F330; ``src/wall_objects.py``): the pack keeps only where each was put."""
+    from src import wall_objects                            # noqa: PLC0415
+    project = {"features": features}
+    for f in features:
+        props = f["properties"]
+        if props.get("element_type") != "structure" or \
+                not wall_objects.is_wall_object(props.get("struct_def")):
+            continue
+        lng, lat = f["geometry"]["coordinates"]
+        lat, lng = wall_objects.place(project, props, lat, lng)
+        f["geometry"]["coordinates"] = [round(lng, 7), round(lat, 7)]
 
 
 def _default_lookup(name: str) -> Optional[dict]:

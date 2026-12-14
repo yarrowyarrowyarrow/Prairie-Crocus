@@ -401,8 +401,11 @@ def add_roofs(buildings: list) -> None:
 def site_fields(project: dict, proj, boundary_xy: Optional[list],
                 buildings: list) -> dict:
     """The scene's ``ground``, ``surfaces``, ``lines`` and ``street``, and a
-    ``roof`` on each of ``buildings`` (in place)."""
+    ``roof`` and ``windows`` on each of ``buildings`` (in place; the
+    windows by rule since V4.15, ``src/scene_house.py``)."""
     add_roofs(buildings)
+    from src import scene_house
+    scene_house.dress(buildings, project, proj)
     from src import mulch_rings
     return {
         "ground": ground_kind(project),

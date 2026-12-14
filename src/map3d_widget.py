@@ -400,6 +400,14 @@ class Map3DWidget(QWebEngineView):
         """Open or close the field journal (V4.13)."""
         self.run_js(map3d_js.show_journal(on))
 
+    def set_water(self, items: list):
+        """Each downspout's water, for the rain moment (V4.15, F330)."""
+        self.run_js(map3d_js.set_water(items))
+
+    def show_rain(self, on: bool):
+        """Start or stop the rain moment (V4.15)."""
+        self.run_js(map3d_js.show_rain(on))
+
     def show_creature(self, name: str, plant_ids: list):
         """The creature's card, its plants lit on the ground (V4.06, YD17)."""
         self.run_js(map3d_js.show_creature(name, plant_ids))

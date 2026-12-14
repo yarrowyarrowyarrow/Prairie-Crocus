@@ -261,8 +261,15 @@ function buildWallObject(group, s, month) {
     box((s.size_m || 0.9) + 0.2, 0.15, 0.06, 2.05, 0.04);            // its head
     box((s.size_m || 0.9) + 0.3, 0.18, 0.9, 0, 0.45);                // the step
   } else if (s.struct_id === 'downspout') {
-    const top = Math.max(2.4, (s.wall_h_m || 3) * 0.75);             // to the eave
-    box(0.08, top, 0.08, 0.15, 0.08);                                // the pipe
+    // Up to the eavestrough over this wall (V4.15, 02c-site.js's _EAVES), its
+    // top bent out under the overhang to meet it; on a wall with none, to
+    // three quarters of the building's height, as before.
+    const eave = _eaveOver(wx, wy);
+    const top = eave ? Math.max(1.0, eave.h - g0 - 0.2)
+                     : Math.max(2.4, (s.wall_h_m || 3) * 0.75);
+    box(0.08, top - 0.15, 0.08, 0.15, 0.08);                         // the pipe
+    if (eave) box(0.08, 0.08, eave.d, top - 0.08, eave.d / 2);       // to the trough
+    if (eave) box(0.08, 0.2, 0.08, top - 0.08, eave.d);              // into it
     box(0.08, 0.08, 0.35, 0.12, 0.25);                               // the elbow
     box(0.3, 0.05, 0.6, 0, 0.35);                                    // splash block
   } else {
@@ -278,6 +285,21 @@ function buildWallObject(group, s, month) {
   mesh.userData.structId = s.struct_id;
   group.add(mesh);
   return true;
+}
+
+// The eave line a downspout at the wall point (wx, wy) climbs to: the nearest
+// within a metre and a half that runs past it, {h, d} with d how far out from
+// the wall it is; null when none (a flat roof, a drawn box).
+function _eaveOver(wx, wy) {
+  let best = null;
+  for (const e of (typeof _EAVES !== 'undefined' ? _EAVES : [])) {
+    const dx = e.bx - e.ax, dy = e.by - e.ay, len = Math.hypot(dx, dy) || 1;
+    const t = ((wx - e.ax) * dx + (wy - e.ay) * dy) / len;
+    if (t < -0.1 || t > len + 0.1) continue;
+    const d = Math.abs((wx - e.ax) * dy - (wy - e.ay) * dx) / len;
+    if (d < 1.5 && (!best || d < best.d)) best = { h: e.h, d };
+  }
+  return best;
 }
 
 // ── a ring of mulch under a plant (V3.76, src/mulch_rings.py) ───────────────

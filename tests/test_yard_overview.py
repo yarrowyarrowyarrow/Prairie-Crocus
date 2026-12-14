@@ -217,7 +217,9 @@ class TheSixItems(unittest.TestCase):
         owner's chosen lot since V3.54, planned by Plan My Yard front and back
         (docs/plans/V3.54-the-example-lot.md), and since V3.80 lighter and
         more varied, at *Over two or three summers*: 399 plants of 16 kinds
-        became 95 of 21 (docs/plans/V3.80-more-kinds-fewer-plants.md)."""
+        became 95 of 21 (docs/plans/V3.80-more-kinds-fewer-plants.md), and
+        re-planted with today's rules in V4.15, 141 of 20
+        (docs/plans/V4.15-the-house-working.md)."""
         # V3.55: named animals, not counts by group, and no "few birds"
         # flag, which the catalogue's thin bird records raised on nearly
         # every design, this one included (the owner: "drop the flag").
@@ -243,11 +245,13 @@ class TheSixItems(unittest.TestCase):
         self.assertEqual(cover.status, yi.LOOK)
         self.assertEqual(cover.target, "fill_gaps")
         self.assertEqual(self.by_key["street"].status, yi.GOOD)
-        self.assertIn("4 of 4 signs of care", self.by_key["street"].lines[0])
+        # Five of five since V4.15: tall at the back, measured from the
+        # street (to the east), not from the north.
+        self.assertIn("5 of 5 signs of care", self.by_key["street"].lines[0])
         self.assertIn("at Edmonton native nurseries",
                       self.by_key["cost"].lines[0])
         self.assertIn(yi.heading(self.example).split(" · ")[-1],
-                      "95 plants, 21 kinds")
+                      "141 plants, 20 kinds")
         # Lighter (V3.80): the first year is the bed's work, not 680 hours.
         self.assertRegex(self.by_key["cost"].lines[1],
                          r"^First year: \d{2,3}–\d{2,3} hours of work")

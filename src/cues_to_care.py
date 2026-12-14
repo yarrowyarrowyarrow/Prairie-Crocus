@@ -28,8 +28,9 @@ and answered it in a comment — it uses the south edge, "because that is the
 street side of a north-facing prairie lot far more often than not". This module
 makes the **same** assumption, so the two cannot disagree, and **names it in the
 line it affects**, because an assumption stated is a different object from a
-measurement implied. Only :data:`MOWN_EDGE` depends on it; the other five are
-frontage-free, so a wrong guess costs one line rather than the feature.
+measurement implied. :data:`MOWN_EDGE` depends on it, and since V4.15
+:data:`HEIGHT_GRADED` too (the back is away from the street; it had silently
+taken the north for the back); the other four are frontage-free.
 
 Qt-free, and the catalogue is reached through an injected ``get_plant``, so this
 is testable with no database and no display.
@@ -170,18 +171,29 @@ def _cue_height_graded(project: dict,
     Reuses ``placement_score._height_gradient`` rather than restating the
     thresholds, so the critique and the generator's own aesthetic scoring agree
     about what "graded" means.
+
+    **The back is away from the street** (V4.15): measured along the
+    frontage the mown edge reads (:func:`frontage_for`), so with no street
+    known it is the north, as it always was, and on a lot whose street is to
+    the east it is the west. Until V4.15 it was always the north, which on
+    the worked example (street to the east) judged the planting across its
+    beds rather than from the street.
     """
+    import math
     from src.placement_score import _height_gradient
 
-    plants = _placed(project)
+    plants = [p for p in _placed(project)
+              if p.get("lat") is not None and p.get("lng") is not None]
     if len(plants) < 3:
         return Cue(HEIGHT_GRADED, None, "")
-    lats = [p.get("lat") for p in plants if p.get("lat") is not None]
-    if not lats:
-        return Cue(HEIGHT_GRADED, None, "")
-    lo, hi = min(lats), max(lats)
+    toward = math.radians(frontage_for(project).bearing)
+    ux, uy = math.sin(toward), math.cos(toward)
+    cos_lat = math.cos(math.radians(float(plants[0]["lat"])))
+    back = {id(p): -(ux * float(p["lng"]) * cos_lat + uy * float(p["lat"]))
+            for p in plants}
+    lo, hi = min(back.values()), max(back.values())
     span = hi - lo
-    if span <= 0:
+    if span <= 1e-12:
         return Cue(HEIGHT_GRADED, None, "")
 
     if get_plant is None:
@@ -204,8 +216,7 @@ def _cue_height_graded(project: dict,
             height = 0.0
         if height <= 0:
             continue                    # unknown height votes on nothing
-        north_frac = (float(p["lat"]) - lo) / span
-        scores.append(_height_gradient(height, north_frac))
+        scores.append(_height_gradient(height, (back[id(p)] - lo) / span))
     if not scores:
         return Cue(HEIGHT_GRADED, None, "")
 

@@ -75,6 +75,7 @@ from src import scene3d_creature_list as creature_list
 from src import scene3d_edit_flow as edit_flow
 from src import scene3d_tour_flow as tour_flow
 from src import scene3d_garden_flow as garden_flow
+from src import scene3d_rain_flow as rain_flow
 
 #: While a slider moves, at most one scene push in this many milliseconds;
 #: the last value always lands (V3.44: a drag of Year was up to 25 pushes).
@@ -411,6 +412,7 @@ class Scene3DWindow(QWidget):
         self._lay_month_track(scene)
         self._scene = scene
         self.viewer.apply_scene(scene)
+        rain_flow.push(self)        # the downspouts' water (V4.15, F330)
         self.view_bar.set_view_available(
             "house", "house" in (scene.get("views") or {}), stops.NO_HOUSE)
         self.when_bar.set_season_basis((scene.get("season") or {}).get("basis", ""))

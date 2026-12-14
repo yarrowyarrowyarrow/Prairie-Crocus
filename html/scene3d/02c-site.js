@@ -13,8 +13,9 @@
 //     procedural texture. No blades of grass, no chips of mulch: invented
 //     ground cover "muddles the real plants from these fake ones".
 //   * WHAT IS NOT THE DESIGN IS PALE (the owner's D3). The ground outside the
-//     outline, the sidewalk and the road are pale and plain; houses are massing,
-//     with no window and no colour nobody recorded.
+//     outline, the sidewalk and the road are pale and plain; houses are massing
+//     with windows by rule (V4.15, the owner's YD4 reopening D3), and no colour
+//     nobody recorded.
 //   * ANYTHING LYING ON THE GROUND ASKS THE GROUND (V3.04; groundHeightAt since
 //     V3.73, terrainHeightAt being what stands on a raised bed). A surface is
 //     cut finer where there is terrain, so it follows a slope instead of
@@ -411,8 +412,11 @@ function buildBoundary(group, ring, terrain) {
 
 // ── buildings / footprints ─────────────────────────────────────────────────
 
-// Plain massing (the owner's D3): light walls and a darker roof with an
-// overhang, and nothing nobody recorded: no window, no door, no colour. The
+// Massing (the owner's D3): light walls and a darker roof with an overhang,
+// and nothing nobody recorded: no colour. Since V4.15 (F330, YD4 reopening D3)
+// windows by rule (src/scene_house.py: where a house of this size would have
+// them, never where a real one does) and an eavestrough along every gable's
+// eaves, whose lines a downspout climbs to (_EAVES, read by 02d-kinds.js). The
 // roof is the scene's hint (src/scene_site.py:roof_for): a gable on a clean
 // four-corner footprint, its ridge AT the recorded height with the walls
 // stopping lower, so a house is never taller than the shade map's; flat on
@@ -442,7 +446,7 @@ function _faces(tris) {
   return geo;
 }
 
-function _gable(ring, roof, wallTop, ridgeY, walls, roofs) {
+function _gable(ring, roof, wallTop, ridgeY, walls, roofs, gutters) {
   const [[r0x, r0y], [r1x, r1y]] = roof.ridge;
   const len = Math.hypot(r1x - r0x, r1y - r0y) || 1;
   const ux = (r1x - r0x) / len, uy = (r1y - r0y) / len, vx = -uy, vy = ux;
@@ -468,11 +472,49 @@ function _gable(ring, roof, wallTop, ridgeY, walls, roofs) {
     const A = P(ax, ay, ridgeY), B = P(bx, by, ridgeY);
     const A2 = P(ax + ox, ay + oy, eave), B2 = P(bx + ox, by + oy, eave);
     roofs.push(_faces([[A, B, B2], [A, B2, A2]]));
+    // The eavestrough under this eave, and its line for the downspouts.
+    const gx = vx * side * (half + o + 0.06), gy = vy * side * (half + o + 0.06);
+    if (gutters) gutters.push(_trough(ax + gx, ay + gy, bx + gx, by + gy, eave - 0.08));
+    _EAVES.push({ ax: ax + gx, ay: ay + gy, bx: bx + gx, by: by + gy, h: eave - 0.08,
+                  wx: vx * side * half, wy: vy * side * half });
   }
 }
 
+// ── eavestroughs and windows (V4.15, F330) ─────────────────────────────────
+// Every gable's eave line this push, [{ax, ay, bx, by, h, wx, wy}] in plan
+// metres, h the trough's height (absolute) and (wx, wy) from the ridge to the
+// wall below: a downspout on that wall climbs to it.
+let _EAVES = [];
+const _TROUGH = 0.12, _GLASS = 0x56697a, _TRIM = 0xf1ede4;
+
+// A box from (ax, ay) to (bx, by) at height h: the eavestrough.
+function _trough(ax, ay, bx, by, h) {
+  const len = Math.hypot(bx - ax, by - ay) || 0.01;
+  const geo = new THREE.BoxGeometry(len, _TROUGH, _TROUGH);
+  geo.rotateY(Math.atan2(by - ay, bx - ax));        // local x along it
+  geo.translate((ax + bx) / 2, h, -(ay + by) / 2);
+  return geo;
+}
+
+// One window: its trim and its glass, [x, y, nx, ny, width, sill, head] from
+// src/scene_house.py, its sill and head above the building's base `lo`.
+function _window(w, lo, trims, panes) {
+  const [x, y, nx, ny, width, sill, head] = w;
+  const h = head - sill, turn = Math.atan2(nx, -ny);      // local +z, out
+  const at = (geo, out) => {
+    geo.rotateY(turn);
+    geo.translate(x + nx * out, lo + sill + h / 2, -(y + ny * out));
+    return geo;
+  };
+  trims.push(at(new THREE.BoxGeometry(width + 0.16, h + 0.16, 0.05), 0.02));
+  panes.push(at(new THREE.BoxGeometry(width, h, 0.04), 0.035));
+  // A muntin down the middle of a house's window: two lights, not a hole.
+  if (width >= 1) trims.push(at(new THREE.BoxGeometry(0.05, h, 0.05), 0.045));
+}
+
 function buildBuildings(group, buildings, terrain, month) {
-  const walls = [], roofs = [], canopies = [];
+  const walls = [], roofs = [], canopies = [], gutters = [], trims = [], panes = [];
+  _EAVES = [];
   for (const bld of buildings || []) {
     const ring = bld.ring || [];
     if (ring.length < 3) continue;
@@ -484,7 +526,7 @@ function buildBuildings(group, buildings, terrain, month) {
     if (roof.form === 'gable' && roof.ridge && roof.rise_m > 0) {
       const wallTop = top - roof.rise_m;
       walls.push(_extruded(ring, lo, wallTop - lo));
-      _gable(ring, roof, wallTop, top, walls, roofs);
+      _gable(ring, roof, wallTop, top, walls, roofs, gutters);
     } else if (roof.form === 'flat' && height > 1) {
       // A slab a little wider than the walls, about the footprint's middle.
       const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
@@ -498,6 +540,7 @@ function buildBuildings(group, buildings, terrain, month) {
     } else {
       walls.push(_extruded(ring, lo, top - lo));      // no hint: a box, as before
     }
+    for (const w of bld.windows || []) _window(w, lo, trims, panes);
   }
   const add = (geos, mat, name) => {
     if (!geos.length) return;
@@ -520,4 +563,7 @@ function buildBuildings(group, buildings, terrain, month) {
     side: THREE.DoubleSide }), 'roofs');
   add(canopies, new THREE.MeshStandardMaterial({ color: 0x4e6e52, roughness: 1,
     transparent: true, opacity: 0.85 }), 'canopys');
+  add(gutters, new THREE.MeshStandardMaterial({ color: _TRIM, roughness: 0.6 }), 'eavestroughs');
+  add(trims, new THREE.MeshStandardMaterial({ color: _TRIM, roughness: 0.7 }), 'window-trim');
+  add(panes, new THREE.MeshStandardMaterial({ color: _GLASS, roughness: 0.2 }), 'windows');
 }

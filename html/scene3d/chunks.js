@@ -148,6 +148,9 @@ window.SCENE3D_CHUNKS = [
   // V4.13 (F329): the field journal, the Walk door's 📓. After 28b-garden.js,
   // whose drawer it closes and whose showGarden it wraps.
   'scene3d/28d-journal.js',
+  // V4.15 (F330): the rain moment, Look's 🌧. Its stepRain is called from the
+  // render loop (08-modes.js), typeof-guarded; it wraps permaSetScene.
+  'scene3d/28e-rain.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

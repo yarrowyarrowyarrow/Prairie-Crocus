@@ -176,7 +176,9 @@ class TheWindow(unittest.TestCase):
         scene = build_scene(build_example_project()[0], year=5)
         W._lay_month_track(win, scene)
         widths = [win._month.track().count(m) for m in range(1, 13)]
-        self.assertEqual(widths, [1, 1, 2, 2, 3, 4, 5, 6, 5, 1, 1, 1])
+        # October two wide since V4.15's re-planting, whose Smooth Aster
+        # covers it.
+        self.assertEqual(widths, [1, 1, 2, 2, 3, 4, 5, 6, 5, 2, 1, 1])
         self.assertEqual(win._month.value(), 7)
 
 

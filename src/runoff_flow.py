@@ -147,6 +147,9 @@ def _show(main, results: list) -> None:
     planning = getattr(main, "planning_panel", None)
     if planning is not None and hasattr(planning, "set_roof_water"):
         planning.set_roof_water(main._runoff)
+    # The 3D's rain moment runs the same water (V4.15, F330).
+    from src import scene3d_rain_flow
+    scene3d_rain_flow.traced(main)
 
 
 def redraw(main) -> None:

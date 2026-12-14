@@ -109,7 +109,7 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        # spread_factor: ≥1.0 colony widening
                                        # spread_rate: 0–1 aggressiveness (3D
                                        #   continuous year-by-year spread)
-      "buildings": [{ring: [[x, y], ...], height_m, kind, roof?}, ...],
+      "buildings": [{ring, height_m, kind, roof?, windows?}, ...],
                                        # kind: "building" | "canopy"
                                        # roof (V3.45), on a building: {"form":
                                        #   "gable", "ridge": [[x, y], [x, y]],

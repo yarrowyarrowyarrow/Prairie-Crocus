@@ -222,14 +222,16 @@ class TestScene3DWindow(unittest.TestCase):
     _DOORS = {
         "look": ["From the street", "From the house", "From above",
                  "Reset view", "Beside the map", "🎬 Flyover",
-                 "Save a picture"],
+                 "Rain", "Save a picture"],
         "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net",
                  "Field journal"],
         "fly": ["Fly as", "🌸 Tour its year", "✨ Show its plants"],
     }
     #: V4.02 aimed at 10 to 14 controls a door. 🌼 is the moment's, in every
-    #: door (YD16), and takes Look to 15; the rest stay under.
-    _MOST = 15
+    #: door (YD16), and takes Look to 15; V4.15's 🌧 Rain takes it to 16 (a
+    #: narrow strip puts the last under », and the owner may move it). The
+    #: rest stay under.
+    _MOST = 16
 
     def _controls(self, win):
         from PyQt6.QtWidgets import QAbstractButton, QComboBox, QSlider

@@ -210,6 +210,20 @@ def show_journal(on: bool) -> str:
             f"{json.dumps(bool(on))});")
 
 
+def set_water(items: list) -> str:
+    """JS to hand the viewer each downspout's water (V4.15, F330):
+    ``src.scene_water.for_scene`` output. Guarded with ``&&`` until the viewer
+    registers ``window.permaSetWater`` (``html/scene3d/28e-rain.js``)."""
+    return ("window.permaSetWater && window.permaSetWater("
+            f"{json.dumps(items or [])});")
+
+
+def show_rain(on: bool) -> str:
+    """JS to start (or stop) the rain moment (Look's 🌧, V4.15). Guarded."""
+    return ("window.permaRain && window.permaRain("
+            f"{json.dumps(bool(on))});")
+
+
 def show_creature(name: str, plant_ids: list) -> str:
     """JS for the Fly door's ✨ *Show its plants* (V4.06, YD17): the
     creature's card opens and every plant of ``plant_ids`` standing in the

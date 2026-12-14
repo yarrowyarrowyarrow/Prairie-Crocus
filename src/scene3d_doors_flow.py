@@ -9,7 +9,8 @@ The strip (``scene3d_doors.DoorStrip``) only shows; this is the glue on the
 window. :func:`build` makes the strip and puts every control the window has
 in its door's row (the table in the V4.02 plan): **Look** has the three
 viewpoints, Reset view, *◫ Beside the map* (V4.04, ``scene3d_dock``), the
-Flyover and *Save a picture*; **Walk** has *Look closer*, Plant, Remove,
+Flyover, 🌧 *Rain* (V4.15, ``scene3d_rain_flow``) and *Save a picture*;
+**Walk** has *Look closer*, Plant, Remove,
 the Net and the 📓 *Field journal* (V4.13, ``scene3d_journal_flow``); **Fly** has the creature, *Tour its year* and *Show its plants*; the
 ⚙ row has the exact year, month and hour and the Detail; and 🌼 *In this
 garden* is row 1's, every door's (V4.06, ``scene3d_garden_flow``). In a
@@ -34,6 +35,7 @@ from __future__ import annotations
 from src import scene3d_creature_list as creature_list
 from src import scene3d_edit_flow as edit_flow
 from src import scene3d_journal_flow as journal_flow
+from src import scene3d_rain_flow as rain_flow
 from src.scene3d_doors import (DROP, FLY, KEEP, LOOK, TOOL_STYLE, WALK,
                                DoorStrip)
 
@@ -61,6 +63,7 @@ def build(win, fine) -> DoorStrip:
     win._beside_btn = beside
     strip.add(LOOK, beside)
     strip.add(LOOK, win._fly_btn)
+    strip.add(LOOK, rain_flow.button(win))      # V4.15, F330
     save = QToolButton()
     save.setText("🖼 Save a picture")
     save.setAccessibleName("Save a picture")
