@@ -277,8 +277,9 @@ class Scene3DWindow(QWidget):
         self._fly_btn.setCheckable(True)
         self._fly_btn.setToolTip(
             "Play a cinematic tour: watch the design grow year by year, the "
-            "seasons turn, and night fall — with the camera orbiting. Toggle "
-            "off to take back the controls.")
+            "seasons turn, a summer shower run off the roof (when the house "
+            "has downspouts), and night fall — with the camera orbiting. "
+            "Toggle off to take back the controls.")
         self._fly_btn.toggled.connect(self._on_flyover)
         self._fly_timer = None
         self._fly_frames: list = []
@@ -674,7 +675,10 @@ class Scene3DWindow(QWidget):
                 if mode.isChecked():
                     mode.setChecked(False)
             self.viewer.set_cinematic(True)
-            self._fly_frames = stops.flyover_storyboard()
+            # A shower after the seasons when there is roof water to show
+            # (V4.16: a beat of the tour, never a button of its own).
+            self._fly_frames = stops.flyover_storyboard(
+                rain=rain_flow.has_downspouts(self))
             self._fly_idx = 0
             if self._fly_timer is None:
                 self._fly_timer = QTimer(self)
@@ -685,6 +689,7 @@ class Scene3DWindow(QWidget):
             if self._fly_timer is not None:
                 self._fly_timer.stop()
             self.viewer.set_cinematic(False)
+            self.viewer.show_rain(False)
 
     def _on_flyover_paused(self, paused: bool):
         """Hold or go on with the Flyover's storyboard (Space in the picture).
@@ -709,6 +714,12 @@ class Scene3DWindow(QWidget):
         self._update_labels()
         self.viewer.set_cinematic_caption(big, sub)
         self._push_scene()
+        # The shower is held while it falls; every other beat is 2.2 s.
+        rain = (year, month, hour, big, sub) == stops.RAIN_BEAT
+        if rain:
+            rain_flow.play(self)
+        if self._fly_timer is not None and self._fly_timer.isActive():
+            self._fly_timer.setInterval(stops.RAIN_HOLD_MS if rain else 2200)
 
     def follow_design(self):
         """The design changed (``src/follow_design.py``): rebuild the scene,

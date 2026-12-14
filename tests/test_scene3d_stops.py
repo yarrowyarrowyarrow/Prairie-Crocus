@@ -159,6 +159,21 @@ class TheFlyover(unittest.TestCase):
             if "bare" in sub:
                 self.assertEqual(season["leaves"], "bare", (month, sub))
 
+    def test_a_shower_after_the_seasons_only_when_asked(self):
+        """V4.16: the shower comes after November and before the evening,
+        in summer (never over snow), and only on a design with a
+        downspout."""
+        from datetime import datetime
+        from src import scene_season
+        self.assertNotIn(S.RAIN_BEAT, S.flyover_storyboard())
+        frames = S.flyover_storyboard(rain=True)
+        i = frames.index(S.RAIN_BEAT)
+        self.assertEqual(frames[i - 1][1], 11)
+        self.assertEqual(frames[i + 1][3], "Evening")
+        year, month, hour = S.RAIN_BEAT[:3]
+        self.assertFalse(scene_season.apply_seasons(
+            [], datetime(2025, month, 21, hour), {})["snow"])
+
     def test_every_frame_is_a_moment_and_two_captions(self):
         for year, month, hour, big, sub in S.flyover_storyboard():
             self.assertTrue(1 <= year <= 25 and 1 <= month <= 12

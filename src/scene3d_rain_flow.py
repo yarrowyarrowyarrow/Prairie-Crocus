@@ -1,6 +1,7 @@
 """
 src/scene3d_rain_flow.py — the rain moment in the 3D window (V4.15, F330;
-docs/plans/V4.15-the-house-working.md): the window's part.
+docs/plans/V4.15-the-house-working.md): the window's part. Since V4.16 a beat
+of the Flyover, not a button (docs/plans/V4.16-fewer-buttons.md).
 
 Design principle P5 — see docs/DESIGN_PHILOSOPHY.md (water off a roof made
 visible).
@@ -8,8 +9,9 @@ visible).
 What the water does is the Water page's (``src/runoff.py`` in
 ``src/runoff_flow.py``'s worker, kept as ``main._runoff``); what the 3D is
 handed is ``src/scene_water.py``; how the rain falls is
-``html/scene3d/28e-rain.js``. This is the glue: Look's 🌧 *Rain* button, the
-water handed over on every scene push and whenever the Water page's traces
+``html/scene3d/28e-rain.js``. This is the glue: the Flyover's shower
+(:func:`play`, from ``Scene3DWindow._advance_flyover`` on
+``scene3d_stops.RAIN_BEAT``), the water handed over on every scene push and whenever the Water page's traces
 come back, and a trace asked for when the design has downspouts and none has
 been made yet.
 """
@@ -18,22 +20,16 @@ from __future__ import annotations
 
 from src import scene_water
 
-BUTTON = ("🌧 Rain",
-          "A shower on the yard: the water off the roof down each downspout "
-          "and where it runs, as the map's dashed blue lines trace it "
-          "(Design › Water, with Advanced tools on, counts it)")
 
-
-def button(win):
-    """Look's 🌧, connected; kept as ``win._rain_btn``."""
-    from PyQt6.QtWidgets import QPushButton
-
-    btn = QPushButton(BUTTON[0])
-    btn.setAccessibleName("Rain")
-    btn.setToolTip(BUTTON[1])
-    btn.clicked.connect(lambda _c=False: play(win))
-    win._rain_btn = btn
-    return btn
+def has_downspouts(win) -> bool:
+    """Whether the window's design has a downspout: the Flyover shows a
+    shower only then (with none, there is no roof water to follow)."""
+    from src import runoff
+    try:
+        return bool(runoff.downspouts(
+            (getattr(win._main, "_project", None) or {}).get("features")))
+    except Exception:                                      # noqa: BLE001
+        return False
 
 
 def _ask_for_trace(main) -> None:
@@ -64,7 +60,8 @@ def push(win) -> None:
 
 
 def play(win) -> None:
-    """🌧 pressed: the water as it is now, then the shower."""
+    """The Flyover reached its shower: the water as it is now, then the
+    rain."""
     push(win)
     win.viewer.show_rain(True)
 

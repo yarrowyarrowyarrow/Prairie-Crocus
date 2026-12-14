@@ -222,16 +222,16 @@ class TestScene3DWindow(unittest.TestCase):
     _DOORS = {
         "look": ["From the street", "From the house", "From above",
                  "Reset view", "Beside the map", "🎬 Flyover",
-                 "Rain", "Save a picture"],
+                 "Save a picture"],
         "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net",
                  "Field journal"],
         "fly": ["Fly as", "🌸 Tour its year", "✨ Show its plants"],
     }
     #: V4.02 aimed at 10 to 14 controls a door. 🌼 is the moment's, in every
-    #: door (YD16), and takes Look to 15; V4.15's 🌧 Rain takes it to 16 (a
-    #: narrow strip puts the last under », and the owner may move it). The
-    #: rest stay under.
-    _MOST = 16
+    #: door (YD16), and takes Look to 15; the rest stay under. V4.15's 🌧
+    #: Rain took it to 16 and the owner said *"I need less options not
+    #: more"*: V4.16 made rain a beat of the Flyover and put this back.
+    _MOST = 15
 
     def _controls(self, win):
         from PyQt6.QtWidgets import QAbstractButton, QComboBox, QSlider
@@ -615,6 +615,38 @@ class TestScene3DWindow(unittest.TestCase):
         win._fly_btn.click()
         win.viewer.bridge.flyoverPaused(False)     # after it is off: nothing
         self.assertFalse(win._fly_timer.isActive())
+
+    def test_the_flyover_ends_its_seasons_on_a_shower(self):
+        """V4.16: rain is a beat of the Flyover, never a button (the owner:
+        "I need less options not more"), held while it falls, and only on a
+        design with a downspout; switching the tour off stops it."""
+        from src import scene3d_stops as stops
+        win, captured = self._window()
+        win.refresh()
+        win._fly_btn.click()
+        self.assertNotIn(stops.RAIN_BEAT, win._fly_frames)   # no downspout
+        win._fly_btn.click()
+        win._main._project["features"].append({
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [-113.5, 53.5]},
+            "properties": {"element_type": "structure",
+                           "struct_id": "downspout",
+                           "struct_def": {"id": "downspout",
+                                          "on_wall": True}}})
+        win._fly_btn.click()
+        self.assertIn(stops.RAIN_BEAT, win._fly_frames)
+        win._fly_idx = win._fly_frames.index(stops.RAIN_BEAT)
+        captured.clear()
+        win._advance_flyover()
+        self.assertTrue(any("permaRain(true)" in js for js in captured))
+        self.assertTrue(any("permaSetWater" in js for js in captured))
+        self.assertEqual(win._fly_timer.interval(), stops.RAIN_HOLD_MS)
+        win._advance_flyover()                    # the evening: 2.2 s again
+        self.assertEqual(win._fly_timer.interval(), 2200)
+        captured.clear()
+        win._fly_btn.click()
+        self.assertTrue(any("permaRain(false)" in js for js in captured))
+        self.assertFalse(hasattr(win, "_rain_btn"))
 
     def test_from_the_house_says_what_it_needs(self):
         """No building in the outline: the button is off and says why, as a

@@ -288,7 +288,7 @@ class TheSevenTasks(unittest.TestCase):
                 "Look", "Walk", "Fly", "When", "Season", "Time of day",
                 "In this garden", "Exact time and detail", "From the street",
                 "From the house", "From above", "Reset view",
-                "Beside the map", "🎬 Flyover", "Rain", "Save a picture"])
+                "Beside the map", "🎬 Flyover", "Save a picture"])
             first = view._bee_combo.itemData(0)
             self.assertIsInstance(first, dict, "nothing to fly as")
             scene = view._scene

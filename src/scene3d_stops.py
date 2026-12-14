@@ -145,7 +145,17 @@ def ordinals() -> tuple:
     return _ORDINALS
 
 
-def flyover_storyboard() -> list:
+#: The Flyover's shower (V4.16): after the seasons turn, a June afternoon's
+#: rain over the grown yard and the roof's water down its downspouts, as the
+#: Water page traces it (``scene3d_rain_flow``). The owner, after V4.15's
+#: 🌧 button: *"I need less options not more"*: rain is a beat of the tour,
+#: not a button, and only on a design with a downspout to show.
+RAIN_BEAT = (25, 6, 15, "A summer shower", "where the roof's water goes")
+#: How long the Flyover holds on it, ms: the shower's 15 s.
+RAIN_HOLD_MS = 15000
+
+
+def flyover_storyboard(rain: bool = False) -> list:
     """The Flyover's ~60 s, three acts, as ``(year, month, hour, big, sub)``
     keyframes: the design grows at peak-summer midday, the seasons turn at
     maturity, and night falls (V2.13; here since V3.44, with the other named
@@ -155,7 +165,10 @@ def flyover_storyboard() -> list:
     year 0 is the design fully grown, so the tour began on the finished yard
     and then shrank it. It starts in the first summer; and it does not end on
     year 0 either, which would stand every plant the timeline has lost back
-    up."""
+    up.
+
+    ``rain``: the design has a downspout, so the seasons are followed by
+    :data:`RAIN_BEAT` (V4.16)."""
     frames = []
     # Act 1 — growth (the first summer → year 25), July midday.
     for y in (1, 2, 3, 5, 7, 9, 12, 15, 18, 22, 25):
@@ -171,6 +184,8 @@ def flyover_storyboard() -> list:
               9: "autumn colour, seed & fruit", 11: "bare stems, standing seed"}
     for m in (4, 5, 7, 9, 11):
         frames.append((25, m, 13, _MONTHS[m], season[m]))
+    if rain:
+        frames.append(RAIN_BEAT)
     # Act 3 — into the night (moths, bats, glowing blooms).
     frames.append((25, 7, 18, "Evening", "the day shift clocks off"))
     frames.append((25, 7, 21, "Dusk", "hawkmoths on the wing"))
