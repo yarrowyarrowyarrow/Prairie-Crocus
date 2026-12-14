@@ -295,6 +295,52 @@ def roof_height(nd, inside, planar) -> Optional[float]:
     return round(top, 1) if top >= MIN_HEIGHT_M else None
 
 
+#: A roof's form (V4.17, F331): flat when its planar cells span less than
+#: this from low to high; its ridge is the cells within this share of the
+#: span from the top; a gable when the ridge runs at least this share of the
+#: roof's length along it (a hip's stops short by its hips).
+ROOF_FLAT_SPAN_M = 0.6
+ROOF_RIDGE_SHARE = 0.2
+ROOF_GABLE_RUN = 0.75
+#: Its fields, kept on the building (``osm_features``, ``scan_sources``) and
+#: read by the 3D (``scene_site.roof_for``).
+ROOF_KEYS = ("roof_form", "roof_ridge_deg", "roof_rise_m")
+
+
+def roof_shape(nd, inside, planar, cell: float) -> Optional[dict]:
+    """A measured roof's form, ``{"roof_form": "flat" | "gable" | "hip",
+    "roof_ridge_deg": bearing of the ridge (0 to 180, clockwise from grid
+    north; a flat roof has none), "roof_rise_m": eave to top}``, or ``None``
+    where the survey saw too little of it. Read off the surface's mean over
+    the roof's planar cells (V4.17, F331): the 5th to 95th percentile is its
+    rise, the long axis of its highest cells its ridge."""
+    z = np.nan_to_num(nd, nan=0.0)
+    on = inside & planar & (z >= 1.0)
+    if on.sum() < 8:
+        return None
+    vals = z[on]
+    low, top = (float(v) for v in np.percentile(vals, [5, 95]))
+    span = top - low
+    if span < ROOF_FLAT_SPAN_M:
+        return {"roof_form": "flat", "roof_rise_m": round(max(span, 0.0), 1)}
+    rr, cc = np.nonzero(on & (z >= top - ROOF_RIDGE_SHARE * span))
+    if len(rr) < 3:
+        return None
+    east, north = cc * cell, -rr * cell
+    cov = np.cov(np.vstack([east - east.mean(), north - north.mean()]))
+    w, v = np.linalg.eigh(cov)
+    ax, ay = v[:, int(np.argmax(w))]               # east, north of the axis
+    bearing = math.degrees(math.atan2(ax, ay)) % 180.0
+    # How far the ridge runs against the whole roof, along the ridge.
+    ar, ac = np.nonzero(inside)
+    along = lambda e, n: e * ax + n * ay           # noqa: E731
+    roof_run = np.ptp(along(ac * cell, -ar * cell)) + cell
+    ridge_run = np.ptp(along(east, north)) + cell
+    form = "gable" if ridge_run >= ROOF_GABLE_RUN * roof_run else "hip"
+    return {"roof_form": form, "roof_ridge_deg": round(bearing, 0),
+            "roof_rise_m": round(span, 1)}
+
+
 def rectangle(mask) -> list:
     """The smallest rectangle round a mask's cells, as four ``(row, col)``
     corners: a roof's outline when no map has one (the 3D gives a
@@ -525,6 +571,7 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
         if top is not None:
             got["height_m"] = top
             got["height_measured"] = True
+            got.update(roof_shape(nd, m, planar & union, cell) or {})
         buildings.append(got)
     # The map's bridges, moved as its outlines were.
     decks = np.zeros(shape, bool)
@@ -559,7 +606,8 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
             "kind": "building", "lat": lat, "lng": lng, "height_m": top,
             "radius_m": round(math.sqrt(area / math.pi), 1),
             "footprint": ring, "label": "Building (LiDAR)",
-            "source": "lidar", "height_measured": True})
+            "source": "lidar", "height_measured": True,
+            **(roof_shape(nd, roof, planar, cell) or {})})
     # Walls, eaves, parapets and what stands on a roof are no tree.
     blocked = _dilate(covered | union, int(round(EAVE_M / cell)))
     seed_rc = []

@@ -210,8 +210,10 @@ def _measure(heights, new_buildings: list, outlines: list, records: list,
     for i, item in enumerate(measured[len(with_ring):len(with_ring) + len(old)]):
         height = item["height_m"] if item.get("height_measured") else None
         if height is not None or moved:
+            from src.lidar_features import ROOF_KEYS
+            roof = {k: item[k] for k in ROOF_KEYS if item.get(k) is not None}
             updates.append((old_at[i], height,
-                            item["footprint"] if moved else None))
+                            item["footprint"] if moved else None, roof))
     buildings += measured[len(with_ring) + len(old):]       # the LiDAR's own
     trees = got["trees"]
     named = sum(1 for t in trees if isinstance(t.get("seed"), dict))
@@ -241,14 +243,17 @@ def _in_box(lat, lng, bbox: dict) -> bool:
 
 def unmeasured_outlines(project: dict, bbox: dict) -> tuple:
     """``(features, outlines)``: the buildings an earlier scan left at a
-    placeholder height in the box, and their outlines for :func:`gather`."""
+    placeholder height in the box, or measured without the roof's form (a
+    scan before V4.17), and their outlines for :func:`gather`."""
     from src.osm_features import SCANNED
     feats, outlines = [], []
     for f in project.get("features", []):
         p = f.get("properties") or {}
         ring = ((f.get("geometry") or {}).get("coordinates") or [None])[0]
         if (p.get("element_type") != "canopy_footprint"
-                or p.get("source") not in SCANNED or p.get("height_measured")
+                or p.get("source") not in SCANNED
+                # Measured before V4.17 kept no roof form: measured again.
+                or (p.get("height_measured") and "roof_form" in p)
                 or not ring or not _in_box(p.get("lat"), p.get("lng"), bbox)):
             continue
         feats.append(f)
@@ -284,7 +289,7 @@ def apply_to_project(project: dict, gathered: dict, *, bbox: dict,
     # The outlines already here first: moved onto the roofs, the new copies
     # of them are recognised as the same buildings and not added again.
     updated = moved = 0
-    for i, height, footprint in gathered.get("updates") or []:
+    for i, height, footprint, *roof in gathered.get("updates") or []:
         if not 0 <= i < len(outline_feats):
             continue
         feat = outline_feats[i]
@@ -292,6 +297,7 @@ def apply_to_project(project: dict, gathered: dict, *, bbox: dict,
         if height is not None:
             props["height_m"] = float(height)
             props["height_measured"] = True
+            props.update(roof[0] if roof else {})     # V4.17: its roof's form
             updated += 1
         if footprint:
             feat["geometry"] = {"type": "Polygon", "coordinates": [footprint]}

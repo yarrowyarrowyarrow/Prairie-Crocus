@@ -420,7 +420,10 @@ function buildBoundary(group, ring, terrain) {
 // roof is the scene's hint (src/scene_site.py:roof_for): a gable on a clean
 // four-corner footprint, its ridge AT the recorded height with the walls
 // stopping lower, so a house is never taller than the shade map's; flat on
-// anything else, and on a scene that carries no hint.
+// anything else, and on a scene that carries no hint. Since V4.17 (F331) the
+// hint follows the City's LiDAR where a scan measured the roof (flat, a gable
+// whichever way its ridge ran, or a hip), and your own house is painted by
+// rule while the neighbours' go quiet (below, _lookOf).
 //
 // Static footprints: each ring is extruded and all of a kind merged into one
 // mesh, so N buildings cost a few draw calls. The −90° turn is baked into each
@@ -512,9 +515,113 @@ function _window(w, lo, trims, panes) {
   if (width >= 1) trims.push(at(new THREE.BoxGeometry(0.05, h, 0.05), 0.045));
 }
 
+// ── whose house, and its paint (V4.17, F331) ───────────────────────────────
+// Three looks, none of them chosen by anyone (the owner, V4.16: "I need less
+// options not more"). A building the scene marks `own` (its middle inside the
+// outline, src/scene_house.py) wears its `paint`: lap siding painted here in
+// code, the trim's colour on its corners and windows, its roof's colour. A
+// neighbour's (`own: false`) is quieter: pale, its glass near the wall's own
+// tone, so a house is there and the eye goes past it. With no outline nobody's
+// house is known and every building is the plain massing of before (D3).
+const _QUIET = { siding: 0xdcd9d2, roof: 0xb4b0aa, trim: 0xe2dfd9, glass: 0xa3aab0 };
+const _PLAIN = { siding: 0xd8d1c3, roof: 0x80766c, trim: _TRIM, glass: _GLASS };
+const _COURSE_M = 0.18, _CORNER_M = 0.12;
+
+// Lap siding, one texture for every house, white so the paint tints it: five
+// courses a repeat, a shadow under each board's lip. The walls' UVs are in
+// metres (ExtrudeGeometry's), so a course is the same height on every wall.
+let _sidingTex = null;
+function _siding() {
+  if (_sidingTex) return _sidingTex;
+  const cv = document.createElement('canvas');
+  cv.width = 32; cv.height = 160;
+  const g = cv.getContext('2d'), course = cv.height / 5;
+  for (let i = 0; i < 5; i++) {
+    const y0 = i * course;
+    const grd = g.createLinearGradient(0, y0, 0, y0 + course);
+    grd.addColorStop(0, '#e4e4e4'); grd.addColorStop(0.85, '#ffffff');
+    grd.addColorStop(0.86, '#9a9a9a'); grd.addColorStop(1, '#cdcdcd');
+    g.fillStyle = grd; g.fillRect(0, y0, cv.width, course);
+  }
+  _sidingTex = new THREE.CanvasTexture(cv);
+  _sidingTex.wrapS = _sidingTex.wrapT = THREE.RepeatWrapping;
+  _sidingTex.repeat.set(0.5, 1 / (5 * _COURSE_M));
+  if ('colorSpace' in _sidingTex) _sidingTex.colorSpace = THREE.SRGBColorSpace;
+  return _sidingTex;
+}
+
+// The look a building is drawn in, and the key its meshes merge under.
+function _lookOf(bld) {
+  if (bld.own && bld.paint) {
+    const p = bld.paint, c = (h) => new THREE.Color(h).getHex();
+    return { key: 'own:' + p.siding + p.roof + p.trim, siding: c(p.siding),
+             roof: c(p.roof), trim: c(p.trim), glass: _GLASS, lap: true, corners: true };
+  }
+  if (bld.own === false) return Object.assign({ key: 'quiet' }, _QUIET);
+  return Object.assign({ key: 'plain' }, _PLAIN);
+}
+
+// A hip roof (V4.17: the City's LiDAR saw one): the ridge between the two
+// gable-end middles, drawn in by `hip_m` at each end, four slopes past the
+// walls by the overhang, an eavestrough round all four.
+function _hip(ring, roof, wallTop, ridgeY, roofs, gutters) {
+  const [[r0x, r0y], [r1x, r1y]] = roof.ridge;
+  const len = Math.hypot(r1x - r0x, r1y - r0y) || 1;
+  const ux = (r1x - r0x) / len, uy = (r1y - r0y) / len, vx = -uy, vy = ux;
+  const half = ring.reduce((s, [x, y]) =>
+    s + Math.abs((x - r0x) * vx + (y - r0y) * vy), 0) / ring.length;
+  const o = _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
+  const cx = (r0x + r1x) / 2, cy = (r0y + r1y) / 2, L = len / 2;
+  const hip = Math.min(roof.hip_m || half, L);
+  const R0 = P(cx - ux * (L - hip), cy - uy * (L - hip), ridgeY);
+  const R1 = P(cx + ux * (L - hip), cy + uy * (L - hip), ridgeY);
+  const eave = ridgeY - (ridgeY - wallTop) * (half + o) / half;
+  const E = (a, b) => [cx + ux * a * (L + o) + vx * b * (half + o),
+                       cy + uy * a * (L + o) + vy * b * (half + o)];
+  const at = ([x, y]) => P(x, y, eave);
+  const [A, B, C, D] = [E(-1, 1), E(1, 1), E(1, -1), E(-1, -1)];
+  roofs.push(_faces([[R0, R1, at(B)], [R0, at(B), at(A)],      // +v side
+                     [R1, R0, at(D)], [R1, at(D), at(C)],      // −v side
+                     [R0, at(A), at(D)], [R1, at(C), at(B)]]));// the hips
+  for (const [p, q] of [[A, B], [B, C], [C, D], [D, A]]) {
+    const mx = (p[0] + q[0]) / 2 - cx, my = (p[1] + q[1]) / 2 - cy;
+    const k = 0.06 / (Math.hypot(mx, my) || 1);
+    const [ax, ay, bx, by] = [p[0] + mx * k, p[1] + my * k, q[0] + mx * k, q[1] + my * k];
+    if (gutters) gutters.push(_trough(ax, ay, bx, by, eave - 0.08));
+    _EAVES.push({ ax, ay, bx, by, h: eave - 0.08, wx: mx, wy: my });
+  }
+}
+
+// Corner boards: a trim-coloured post at every corner of the walls.
+function _corners(ring, lo, wallTop, trims) {
+  for (const [x, y] of ring) {
+    const geo = new THREE.BoxGeometry(_CORNER_M, wallTop - lo, _CORNER_M);
+    geo.translate(x, (lo + wallTop) / 2, -y);
+    trims.push(geo);
+  }
+}
+
+// Give hand-made faces metre UVs like the extrusions': along their own base
+// line, and up from the building's base, so the siding's courses run on.
+function _lapUV(geo, lo) {
+  const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i += 3) {
+    const ax = pos.getX(i), az = pos.getZ(i), bx = pos.getX(i + 1), bz = pos.getZ(i + 1);
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    for (let k = 0; k < 3; k++) {
+      uv[(i + k) * 2] = ((pos.getX(i + k) - ax) * (bx - ax) + (pos.getZ(i + k) - az) * (bz - az)) / l;
+      uv[(i + k) * 2 + 1] = 1 - (pos.getY(i + k) - lo);   // as ExtrudeGeometry's: 1 − depth
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
 function buildBuildings(group, buildings, terrain, month) {
-  const walls = [], roofs = [], canopies = [], gutters = [], trims = [], panes = [];
+  const canopies = [], looks = {};
   _EAVES = [];
+  const bucket = (look) => looks[look.key] || (looks[look.key] = {
+    look, walls: [], roofs: [], gutters: [], trims: [], panes: [] });
   for (const bld of buildings || []) {
     const ring = bld.ring || [];
     if (ring.length < 3) continue;
@@ -522,11 +629,14 @@ function buildBuildings(group, buildings, terrain, month) {
     const lo = Math.min(...hs), hi = Math.max(...hs);
     const height = Math.max(0.3, bld.height_m || 3), top = hi + height;
     if (bld.kind === 'canopy') { canopies.push(_extruded(ring, lo, top - lo)); continue; }
-    const roof = bld.roof || {};
-    if (roof.form === 'gable' && roof.ridge && roof.rise_m > 0) {
-      const wallTop = top - roof.rise_m;
+    const look = _lookOf(bld), b = bucket(look);
+    const walls = [], roof = bld.roof || {};
+    let wallTop = top;
+    if ((roof.form === 'gable' || roof.form === 'hip') && roof.ridge && roof.rise_m > 0) {
+      wallTop = top - roof.rise_m;
       walls.push(_extruded(ring, lo, wallTop - lo));
-      _gable(ring, roof, wallTop, top, walls, roofs, gutters);
+      if (roof.form === 'hip') _hip(ring, roof, wallTop, top, b.roofs, b.gutters);
+      else _gable(ring, roof, wallTop, top, walls, b.roofs, b.gutters);
     } else if (roof.form === 'flat' && height > 1) {
       // A slab a little wider than the walls, about the footprint's middle.
       const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
@@ -534,20 +644,24 @@ function buildBuildings(group, buildings, terrain, month) {
       const cy = (Math.min(...ys) + Math.max(...ys)) / 2, d = Math.max(...ys) - Math.min(...ys);
       const kx = (w + 2 * _ROOF_OVERHANG_M) / Math.max(w, 0.1);
       const ky = (d + 2 * _ROOF_OVERHANG_M) / Math.max(d, 0.1);
-      walls.push(_extruded(ring, lo, top - _FLAT_ROOF_M - lo));
-      roofs.push(_extruded(ring.map(([x, y]) => [cx + (x - cx) * kx, cy + (y - cy) * ky]),
-                           top - _FLAT_ROOF_M, _FLAT_ROOF_M));
+      wallTop = top - _FLAT_ROOF_M;
+      walls.push(_extruded(ring, lo, wallTop - lo));
+      b.roofs.push(_extruded(ring.map(([x, y]) => [cx + (x - cx) * kx, cy + (y - cy) * ky]),
+                             top - _FLAT_ROOF_M, _FLAT_ROOF_M));
     } else {
       walls.push(_extruded(ring, lo, top - lo));      // no hint: a box, as before
     }
-    for (const w of bld.windows || []) _window(w, lo, trims, panes);
+    // The extrusions' UVs are metres; the gable ends get the same.
+    for (const w of walls) b.walls.push(look.lap ? (w.attributes.uv ? w : _lapUV(w, lo)) : w);
+    if (look.corners) _corners(ring, lo, wallTop, b.trims);
+    for (const w of bld.windows || []) _window(w, lo, b.trims, b.panes);
   }
-  const add = (geos, mat, name) => {
+  const add = (geos, mat, name, keepUV) => {
     if (!geos.length) return;
     // The extrusions carry an index and UVs and the hand-made faces neither.
     const plain = geos.map((g) => {
       const n = g.index ? g.toNonIndexed() : g;
-      n.deleteAttribute('uv');
+      if (!keepUV) n.deleteAttribute('uv');
       if (n !== g) g.dispose();
       return n;
     });
@@ -556,14 +670,25 @@ function buildBuildings(group, buildings, terrain, month) {
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   };
-  add(walls, new THREE.MeshStandardMaterial({ color: 0xd8d1c3, roughness: 0.95,
-    side: THREE.DoubleSide }), 'buildings');
-  add(roofs, new THREE.MeshStandardMaterial({      // snow lies on a roof too
-    color: _winter(month) ? 0xe6ebf1 : 0x80766c, roughness: 0.9,
-    side: THREE.DoubleSide }), 'roofs');
+  const snow = _winter(month);
+  for (const { look, walls, roofs, gutters, trims, panes } of Object.values(looks)) {
+    // Yours and an unknown's keep the names they had ('buildings', 'roofs', …;
+    // the two never share a scene: an unknown is one with no outline), a
+    // neighbour's are marked quiet.
+    const q = look.key === 'quiet' ? '-quiet' : '';
+    const nm = (base) => base + q;
+    add(walls, new THREE.MeshStandardMaterial({ color: look.siding, roughness: 0.95,
+      map: look.lap ? _siding() : null, side: THREE.DoubleSide }), nm('buildings'), look.lap);
+    add(roofs, new THREE.MeshStandardMaterial({      // snow lies on a roof too
+      color: snow ? 0xe6ebf1 : look.roof, roughness: 0.9,
+      side: THREE.DoubleSide }), nm('roofs'));
+    add(gutters, new THREE.MeshStandardMaterial({ color: look.trim, roughness: 0.6 }),
+        nm('eavestroughs'));
+    add(trims, new THREE.MeshStandardMaterial({ color: look.trim, roughness: 0.7 }),
+        nm('window-trim'));
+    add(panes, new THREE.MeshStandardMaterial({ color: look.glass, roughness: 0.2 }),
+        nm('windows'));
+  }
   add(canopies, new THREE.MeshStandardMaterial({ color: 0x4e6e52, roughness: 1,
     transparent: true, opacity: 0.85 }), 'canopys');
-  add(gutters, new THREE.MeshStandardMaterial({ color: _TRIM, roughness: 0.6 }), 'eavestroughs');
-  add(trims, new THREE.MeshStandardMaterial({ color: _TRIM, roughness: 0.7 }), 'window-trim');
-  add(panes, new THREE.MeshStandardMaterial({ color: _GLASS, roughness: 0.2 }), 'windows');
 }

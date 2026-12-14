@@ -212,7 +212,7 @@ class TheGather(unittest.TestCase):
                           for b in got["buildings"]],
                          [("osm", 7.5), ("osm", 5.0), ("lidar", 3.1)])
         # The outline already in the design: its index, its height, moved.
-        (i, height, footprint), = got["updates"]
+        (i, height, footprint, _roof), = got["updates"]
         self.assertEqual((i, height), (0, 7.5))
         self.assertNotEqual(footprint, old[0]["footprint"])
         # The named crown, the crown nobody named, and the city tree the
@@ -337,6 +337,9 @@ class IntoTheDesign(unittest.TestCase):
         self.assertEqual(outlines[0]["footprint"],
                          project["features"][0]["geometry"]["coordinates"][0])
         project["features"][0]["properties"]["height_measured"] = True
+        # Measured before V4.17, with no roof's form: measured again.
+        self.assertEqual(len(ss.unmeasured_outlines(project, BOX)[0]), 1)
+        project["features"][0]["properties"]["roof_form"] = "gable"
         self.assertEqual(ss.unmeasured_outlines(project, BOX), ([], []))
         guessed = ss.guessed_trees(project, BOX)
         self.assertEqual(guessed, [project["features"][2]])

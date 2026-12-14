@@ -673,8 +673,13 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
             # V3.95: a height the city's LiDAR measured, not OSM's guess.
             **({"height_measured": True} if item.get("height_measured")
                else {}),
+            # V4.17 (F331): the roof's form as the same survey saw it.
+            **{k: item[k] for k in ROOF_KEYS if item.get(k) is not None},
         },
     }
+
+
+from src.lidar_features import ROOF_KEYS  # noqa: E402  (V4.17, F331)
 
 
 def add_features_to_project(features: list[dict], project_dict: dict) -> int:

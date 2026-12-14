@@ -23,6 +23,14 @@ under 2.2 m gets none.
 the window's middle on the wall line, the way out of the building, its width,
 and its sill and head above the building's lowest ground, metres.
 
+**Whose house, and its paint (V4.17, F331; ``docs/plans/V4.17-houses-by-rule.md``).**
+With nothing to choose (the owner, V4.16: "I need less options not more"): a
+building whose middle is inside the design's outline is ``own``, one outside
+it a neighbour's, and with no outline nobody's is known (no ``own`` at all).
+Your buildings wear one of :data:`PALETTES`, picked by a stable rule of the
+largest one's shape (:func:`palette_for`); the viewer paints the siding and
+draws the neighbours quieter.
+
 Qt-free, DB-free and network-free: ``build_scene`` runs it on every slider tick.
 """
 
@@ -62,10 +70,11 @@ DOOR_W = 0.9
 
 def wall_top(bld: dict) -> float:
     """How high the walls stand above the building's lowest ground, metres:
-    under a gable, the ridge's rise less; under a flat roof, the slab less."""
+    under a gable or a hip, the ridge's rise less; under a flat roof, the slab
+    less."""
     height = float(bld.get("height_m") or 0.0)
     roof = bld.get("roof") or {}
-    if roof.get("form") == "gable":
+    if roof.get("form") in ("gable", "hip"):
         return height - float(roof.get("rise_m") or 0.0)
     if roof.get("form") == "flat" and height > 1:
         return height - 0.2
@@ -171,10 +180,75 @@ def windows_for(bld: dict, door_list: list) -> list:
     return out
 
 
-def dress(buildings: list, project: Optional[dict], proj) -> None:
-    """Give every building record its ``windows`` (in place)."""
+# ── whose house, and its paint (V4.17, F331) ─────────────────────────────────
+
+#: Six quiet palettes for your own house: siding, trim, roof. Mid-tones that
+#: stand behind flowers rather than compete with them (P13): no white, which
+#: glares, nothing saturated, which shouts. Held as the render test holds any
+#: house (``tests/test_yard_render``): the siding as seen (the lap texture
+#: darkens it by about a tenth) at least 150 brighter, summed, than the roof,
+#: and its channels within about 30 of each other. None is anybody's house.
+PALETTES = (
+    {"name": "sage", "siding": "#a3ad9b", "trim": "#ece8dd", "roof": "#4f4c48"},
+    {"name": "warm grey", "siding": "#b3ab9f", "trim": "#f0ece3",
+     "roof": "#4f4a46"},
+    {"name": "slate", "siding": "#8f9ca6", "trim": "#eeeae2", "roof": "#45474a"},
+    {"name": "clay", "siding": "#ae9d8f", "trim": "#efe9de", "roof": "#574a42"},
+    {"name": "oat", "siding": "#c2b8a6", "trim": "#f3efe6", "roof": "#5e574f"},
+    {"name": "stone", "siding": "#a19f97", "trim": "#ebe8e1", "roof": "#484643"},
+)
+
+
+def _middle(ring: list) -> tuple:
+    xs = [float(p[0]) for p in ring]
+    ys = [float(p[1]) for p in ring]
+    return sum(xs) / len(xs), sum(ys) / len(ys)
+
+
+def is_own(bld: dict, boundary_xy: Optional[list]) -> Optional[bool]:
+    """Whether a building is the design's own (its middle inside the
+    outline), or ``None`` with no outline: then nobody's house is known."""
+    ring = bld.get("ring") or []
+    if not boundary_xy or len(boundary_xy) < 3 or len(ring) < 3:
+        return None
+    return in_ring(*_middle(ring), [tuple(p) for p in boundary_xy])
+
+
+def palette_for(bld: dict) -> dict:
+    """The palette a house is painted: a stable rule of its own shape (its
+    area to 5 m² and the bearing of its long side to 10°), so the same house
+    is the same colour on every push and nothing about it is claimed."""
+    ring = bld.get("ring") or []
+    walls = list(_walls(ring)) if len(ring) >= 3 else []
+    area = abs(signed_area([tuple(p) for p in ring])) if len(ring) >= 3 else 0
+    bearing = 0
+    if walls:
+        ux, uy = max(walls, key=lambda w: w[6])[2:4]
+        bearing = int(round(math.degrees(math.atan2(ux, uy))
+                            % 180.0 / 10.0)) % 18
+    key = int(round(area / 5.0)) * 31 + bearing
+    return dict(PALETTES[key % len(PALETTES)])
+
+
+def dress(buildings: list, project: Optional[dict], proj,
+          boundary_xy: Optional[list] = None) -> None:
+    """Give every building record its ``windows``, and with an outline its
+    ``own`` (in place); your buildings take the largest one's ``paint``
+    (one household, one paint; V4.17)."""
     door_list = doors(project, proj)
+    yours = []
     for bld in buildings or []:
         if bld.get("kind") == "canopy":
             continue
         bld["windows"] = windows_for(bld, door_list)
+        own = is_own(bld, boundary_xy)
+        if own is not None:
+            bld["own"] = own
+        if own:
+            yours.append(bld)
+    if yours:
+        biggest = max(yours, key=lambda b: abs(signed_area(
+            [tuple(p) for p in b.get("ring") or []])))
+        paint = palette_for(biggest)
+        for bld in yours:
+            bld["paint"] = dict(paint)

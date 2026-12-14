@@ -328,12 +328,16 @@ function flySolids() {
     const hs = ring.map((p) => groundHeightAt(p[0], p[1], lastTerrain));
     const s = { ring, top: Math.max(...hs) + Math.max(0.3, b.height_m || 3) };
     s.wall = s.top;
-    if (roof.form === 'gable' && roof.ridge && roof.rise_m > 0) {
+    if ((roof.form === 'gable' || roof.form === 'hip') && roof.ridge && roof.rise_m > 0) {
       const [[ax, ay], [bx, by]] = roof.ridge, len = Math.hypot(bx - ax, by - ay) || 1;
       s.wall = s.top - roof.rise_m;
       s.ridge = [ax, ay, -(by - ay) / len, (bx - ax) / len];
       s.half = ring.reduce((t, [x, y]) =>
         t + Math.abs((x - ax) * s.ridge[2] + (y - ay) * s.ridge[3]), 0) / ring.length;
+      // A hip (V4.17) falls toward its ends too: [middle x, y, along x, y, half run, hip].
+      if (roof.form === 'hip')
+        s.hip = [(ax + bx) / 2, (ay + by) / 2, (bx - ax) / len, (by - ay) / len, len / 2,
+                 Math.min(roof.hip_m || s.half, len / 2)];
     }
     _flySolids.push(s);
   }
@@ -344,7 +348,13 @@ function flySolids() {
 function roofAt(s, x, y) {
   if (!s.ridge) return s.top;
   const [ax, ay, vx, vy] = s.ridge, off = Math.abs((x - ax) * vx + (y - ay) * vy);
-  return Math.max(s.wall, s.top - (s.top - s.wall) * off / (s.half || 1));
+  let h = s.top - (s.top - s.wall) * off / (s.half || 1);
+  if (s.hip) {
+    const [mx, my, ux, uy, run, hip] = s.hip;
+    const past = Math.abs((x - mx) * ux + (y - my) * uy) - (run - hip);
+    if (past > 0) h = Math.min(h, s.top - (s.top - s.wall) * past / (hip || 1));
+  }
+  return Math.max(s.wall, h);
 }
 // Keep the flyer out of every building, in place on `p` (a THREE.Vector3 in
 // the viewer's axes). It is moved the shorter way out: up, when it has come

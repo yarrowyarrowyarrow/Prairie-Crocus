@@ -344,19 +344,31 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
 
 # ── roofs ───────────────────────────────────────────────────────────────────
 
-def roof_for(ring: list, height_m: float) -> dict:
+def roof_for(ring: list, height_m: float,
+             measured: Optional[dict] = None) -> dict:
     """The roof a building is drawn with: ``{"form": "gable", "ridge": [[x, y],
-    [x, y]], "rise_m": r}`` or ``{"form": "flat"}``.
+    [x, y]], "rise_m": r}``, ``{"form": "hip", ..., "hip_m": inset}`` or
+    ``{"form": "flat"}``.
 
-    A gable only on a clean four-corner footprint of house size: four corners,
-    each within a few degrees of square, neither side short of a shed nor the
-    short one wider than a house. Its ridge runs the long way through the
-    middle **at the recorded height**; the walls stop ``rise_m`` lower. So the
+    A pitched roof only on a clean four-corner footprint of house size: four
+    corners, each within a few degrees of square, neither side short of a shed
+    nor the gable end wider than a house. Its ridge runs through the middle
+    **at the recorded height**; the walls stop ``rise_m`` lower. So the
     building is never taller than the shade map's, only narrower at the top.
+
+    **What the City's LiDAR saw comes first** (V4.17, F331): ``measured``, a
+    building's ``roof_form``, ``roof_ridge_deg`` and ``roof_rise_m``
+    (``lidar_features.roof_shape``). A roof it saw flat is flat; its ridge
+    picks the pair of sides the ridge runs between, its rise is the rise
+    (within the same limits) and a hip is drawn as one. With nothing measured,
+    a gable the long way at :data:`GABLE_PITCH`, as since V3.45.
     """
     flat = {"form": "flat"}
+    measured = measured or {}
+    form = measured.get("roof_form")
     pts = [(float(p[0]), float(p[1])) for p in ring or []]
-    if len(pts) != 4 or float(height_m or 0) < GABLE_MIN_WALL_M + 0.5:
+    if (form == "flat" or len(pts) != 4
+            or float(height_m or 0) < GABLE_MIN_WALL_M + 0.5):
         return flat
     sides = []
     for i in range(4):
@@ -371,41 +383,65 @@ def roof_for(ring: list, height_m: float) -> dict:
         if abs(math.degrees(math.asin(max(-1.0, min(1.0, cos))))) \
                 > _SQUARE_WITHIN_DEG:
             return flat
-    # The two pairs of opposite sides: the ridge joins the short pair's middles.
+    # The two pairs of opposite sides: the ridge joins one pair's middles, the
+    # gable ends. Unmeasured, the short pair; measured, the pair across the
+    # ridge the survey saw.
     a = (lengths[0] + lengths[2]) / 2.0
     b = (lengths[1] + lengths[3]) / 2.0
-    short, first = (a, 0) if a <= b else (b, 1)
-    if short > GABLE_MAX_SHORT_SIDE_M:
+    first = 0 if a <= b else 1
+    ridge_deg = measured.get("roof_ridge_deg")
+    if form in ("gable", "hip") and ridge_deg is not None:
+        rx, ry = (math.sin(math.radians(float(ridge_deg))),
+                  math.cos(math.radians(float(ridge_deg))))
+        along = [abs(sides[i][0] * rx + sides[i][1] * ry) / lengths[i]
+                 for i in (0, 1)]
+        first = 0 if along[1] >= along[0] else 1
+    across, run = (a, b) if first == 0 else (b, a)
+    if across > GABLE_MAX_SHORT_SIDE_M:
         return flat
 
     def mid(i):
         (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % 4]
         return [round((x0 + x1) / 2.0, 2), round((y0 + y1) / 2.0, 2)]
 
-    rise = min(short / 2.0 * GABLE_PITCH, float(height_m) * GABLE_MAX_SHARE,
+    want = across / 2.0 * GABLE_PITCH
+    if form in ("gable", "hip") and measured.get("roof_rise_m"):
+        want = float(measured["roof_rise_m"])
+    rise = min(want, float(height_m) * GABLE_MAX_SHARE,
                float(height_m) - GABLE_MIN_WALL_M)
     if rise < 0.3:
         return flat
-    return {"form": "gable", "ridge": [mid(first), mid(first + 2)],
-            "rise_m": round(rise, 2)}
+    out = {"form": "gable", "ridge": [mid(first), mid(first + 2)],
+           "rise_m": round(rise, 2)}
+    if form == "hip":
+        # Equal pitch all round: each hip runs in half the gable end's width,
+        # and a square roof comes to a point.
+        out.update(form="hip", hip_m=round(min(across / 2.0, run / 2.0), 2))
+    return out
 
 
 def add_roofs(buildings: list) -> None:
-    """Give each building (not a drawn tree crown) its ``roof`` hint."""
+    """Give each building (not a drawn tree crown) its ``roof`` hint, from
+    what the LiDAR measured of it where it did (the fields are spent here:
+    the viewer reads only the hint)."""
+    from src.lidar_features import ROOF_KEYS
     for bld in buildings or []:
+        measured = {k: bld.pop(k) for k in ROOF_KEYS if k in bld}
         if bld.get("kind") == "canopy":
             continue
-        bld["roof"] = roof_for(bld.get("ring") or [], bld.get("height_m") or 0)
+        bld["roof"] = roof_for(bld.get("ring") or [], bld.get("height_m") or 0,
+                               measured)
 
 
 def site_fields(project: dict, proj, boundary_xy: Optional[list],
                 buildings: list) -> dict:
     """The scene's ``ground``, ``surfaces``, ``lines`` and ``street``, and a
     ``roof`` and ``windows`` on each of ``buildings`` (in place; the
-    windows by rule since V4.15, ``src/scene_house.py``)."""
+    windows by rule since V4.15, ``src/scene_house.py``; whose each is and
+    your house's paint since V4.17)."""
     add_roofs(buildings)
     from src import scene_house
-    scene_house.dress(buildings, project, proj)
+    scene_house.dress(buildings, project, proj, boundary_xy)
     from src import mulch_rings
     return {
         "ground": ground_kind(project),

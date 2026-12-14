@@ -109,12 +109,12 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        # spread_factor: ≥1.0 colony widening
                                        # spread_rate: 0–1 aggressiveness (3D
                                        #   continuous year-by-year spread)
-      "buildings": [{ring, height_m, kind, roof?, windows?}, ...],
+      "buildings": [{ring, height_m, kind, roof?, windows?, own?, paint?}],
                                        # kind: "building" | "canopy"
                                        # roof (V3.45), on a building: {"form":
-                                       #   "gable", "ridge": [[x, y], [x, y]],
-                                       #   "rise_m"} on a clean four-corner
-                                       #   footprint of house size, its ridge
+                                       #   "gable" | "hip", "ridge", "rise_m",
+                                       #   "hip_m"?} (as the LiDAR saw it, V4.17)
+                                       #   on a clean four-corner house, ridge
                                        #   AT height_m; else {"form": "flat"}
       "ground": "pale" | "meadow",     # V3.45 (src/scene_site.py, the owner's
                                        #   D3): what the ground is where nothing
@@ -181,6 +181,7 @@ import zlib
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
+from src.lidar_features import ROOF_KEYS
 from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
@@ -849,11 +850,10 @@ def build_scene(project: dict, *, year: int = 0,
                 # canopy: the house a see-through green box.
                 crown = (props.get("caster_kind") == "tree"
                          or props.get("shape_type") == "Tree canopy")
-                buildings.append({
-                    "ring": ring,
-                    "height_m": float(props.get("height_m")),
-                    "kind": "canopy" if crown else "building",
-                })
+                buildings.append(dict(     # V4.17: a roof the LiDAR saw
+                    {k: props[k] for k in ROOF_KEYS if k in props}, ring=ring,
+                    height_m=float(props.get("height_m")),
+                    kind="canopy" if crown else "building"))
 
         elif etype == "structure" and geom.get("type") == "Point":
             # Turned and sized as the map draws it (V3.70, src/scene_structures).
