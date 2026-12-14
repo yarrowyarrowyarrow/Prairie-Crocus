@@ -206,7 +206,10 @@ anything you add to it:
   `src/scene3d_picker.py`), *Tour its year* and *Show its plants*. The strip is
   `src/scene3d_doors.py` (presentation only), the glue
   `src/scene3d_doors_flow.py`: **`enter(win, door)` is the one way into a
-  door**, and it stops whatever only the door being left can stop. The modes
+  door**, and it stops whatever only the door being left can stop. **The
+  Flyover hides the strip while it plays** (V4.18, the presentation mode):
+  anything it must still offer goes in its letterbox, and a new overlay in
+  the page is hidden by the `body.cinematic` rule unless added to its list. The modes
   are checkable actions (`win._walking`, `win._flying`), the doors their own
   buttons. **A new control goes in its door's row** (`build`), at most 15 in
   sight in any door (`test_scene3d_window`; 14 was V4.02's own target, and 🌼

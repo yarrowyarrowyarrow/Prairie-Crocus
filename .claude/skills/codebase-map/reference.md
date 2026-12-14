@@ -208,7 +208,8 @@ added; trust the source over this list).
 | `src/scene3d_doors.py` | the 3D window's strip: the three doors (Look, Walk, Fly), the moment, ⚙ and each door's row, folding to fit a narrow pane; presentation only (V4.03, narrow V4.04, F327) |
 | `src/scene3d_doors_flow.py` | what the doors mean: each control in its door's row, `enter` the one way into a door, Esc back to Look (V4.03, F327) |
 | `src/scene3d_dock.py` | the 3D window beside the map in a splitter and back to a window of its own; one view, replacing the V2.44 split view (V4.04, F327) |
-| `src/scene3d_creature_list.py` | the Fly door's list: the design's visitors, then *More…*, the dialog typing searches, the chosen one's photograph and credit (V4.03, F282) |
+| `src/scene3d_creature_list.py` | the Fly door's list: the design's visitors, then *More…*, the dialog typing searches, the chosen one's photograph and credit (V4.03, F282); since V4.18 each row's photograph and credit and the list's creature's card |
+| `src/scene3d_creature_card.py` | a creature's card beside *Fly as…* (the design's dossier entry, else `scene_dossier.fauna_card`), its rich text, and every row's cached, credited photograph in one query; Qt-free (V4.18, F282) |
 | `src/scene3d_picker.py` | which creatures the Fly door offers and in what order, and the whole list's search; Qt-free (V4.03, F282) |
 | `src/garden_list.py` | *In this garden*'s words: the plants standing by the month, the year's bars, the animals out this month by the one rule; Qt-free (V4.06, F321) |
 | `src/scene3d_garden_flow.py` | the window's part of *In this garden*: push the month's block with each scene, the 🌼 button, ✨ *Show its plants* (V4.06, F321), a month the page asks for (`on_month`, V4.08) |
