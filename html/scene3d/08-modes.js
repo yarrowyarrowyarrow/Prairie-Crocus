@@ -598,7 +598,17 @@ function cineHint() {
   if (!bar) return;
   bar.innerHTML = !cinematic ? '' : '<span class="cine-hint">' + (_cinePaused
     ? 'Paused · press Space to go on · drag with the right button to look around'
-    : 'Press Space to pause · drag with the right button to look around') + '</span>';
+    : 'Press Space to pause · drag with the right button to look around') + '</span>'
+    // The way out (V4.18, F308): the window's strip is hidden while the
+    // Flyover plays, so the picture carries its exit, as Esc does.
+    + '<button id="cine-exit" type="button">Leave the Flyover (Esc)</button>';
+  const exit = document.getElementById('cine-exit');
+  if (exit) exit.onclick = cineLeave;
+}
+// Leave the Flyover as Esc does: the window stops it and shows its strip.
+function cineLeave() {
+  if (typeof _bridge !== 'undefined' && _bridge && _bridge.backToLook) _bridge.backToLook();
+  else window.permaSetCinematic(false);
 }
 function cineHandOn() { _cineHand = Infinity; controls.autoRotate = false; }
 function cineHandOff() {

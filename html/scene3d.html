@@ -191,6 +191,18 @@
   /* What the keys do in the Flyover (V3.99, F309), in the bottom bar. */
   #cine-bottom { display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .cine-hint { font: 13px system-ui, sans-serif; color: #c9d1c6; letter-spacing: .2px; }
+  /* The Flyover is the presentation mode (V4.18, F308): every overlay goes,
+     by one rule, so one added later goes too; the letterbox, its caption and
+     the shower's note stay, being the show, and so does the way out. */
+  body.cinematic > :not(canvas):not(.cine-bar):not(#cine-cap):not(#rain-tint):not(#rain-note):not(#offline):not(script):not(style) {
+    visibility: hidden !important;
+  }
+  #cine-exit {
+    pointer-events: auto; margin-left: 18px; min-height: 26px; padding: 3px 12px;
+    font: 13px system-ui, sans-serif; color: #f4f7f2; background: #2c3a2a;
+    border: 1px solid #6f8a68; border-radius: 13px; cursor: pointer;
+  }
+  #cine-exit:hover, #cine-exit:focus-visible { background: #3d5039; outline: none; }
 
   /* Click-to-inspect card (V2.29) — the learning panel for a clicked plant or
      creature. Scrolls on its own so a long species list never pushes past the

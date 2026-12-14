@@ -16,7 +16,9 @@ top, and the person's own choice is kept across edits and designs.
 photo cache has it (``scene3d_picker.photo``; never fetched here, none made
 up). An open-licensed photo is shown with its credit, which has no state in
 which it is hidden (V2.29); a dozen credits in a drop-down would crowd it, so
-the list itself is names.
+the short list itself is names. **The whole list has faces since V4.18**
+(F282): each row's photograph with its credit as its second line, and the
+list's creature's card beside it (``src/scene3d_creature_card.py``).
 
 The window keeps the combo (``win._bee_combo``) and what it pushes when the
 creature changes; this module fills it and answers the *More…* entry.
@@ -26,10 +28,11 @@ from __future__ import annotations
 
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
-    QDialog, QDialogButtonBox, QLabel, QLineEdit, QListWidget,
-    QListWidgetItem, QVBoxLayout,
+    QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QScrollArea, QVBoxLayout, QWidget,
 )
 
+from src import scene3d_creature_card as card
 from src import scene3d_creatures as creatures
 from src import scene3d_picker as picker
 
@@ -153,7 +156,8 @@ def open_all(win) -> None:
     if getattr(win, "_creature_dialog", None) is not None:
         win._creature_dialog.raise_()
         return
-    dlg = AllCreatures(win, win._creature_rows)
+    dlg = AllCreatures(win, win._creature_rows,
+                       dossier=getattr(win, "_dossier", None))
     win._creature_dialog = dlg
 
     def _closed(result):
@@ -244,16 +248,42 @@ def _row_of(rows: list, creature: dict):
                  if c is not None and _same(c, creature)), None)
 
 
+#: A row's photograph and the card's, in pixels (V4.18).
+ROW_PHOTO, CARD_PHOTO = 40, 160
+
+
+def _square(path: str, side: int):
+    """The photograph at ``path`` cropped to a ``side`` square, or None."""
+    from PyQt6.QtGui import QPixmap
+    pixmap = QPixmap(path)
+    if pixmap.isNull():
+        return None
+    pixmap = pixmap.scaled(side, side,
+                           Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                           Qt.TransformationMode.SmoothTransformation)
+    return pixmap.copy((pixmap.width() - side) // 2,
+                       (pixmap.height() - side) // 2, side, side)
+
+
 class AllCreatures(QDialog):
     """Every bee, butterfly and moth, under their headings, that typing
-    searches by the start of a word in either name (F89's last part)."""
+    searches by the start of a word in either name (F89's last part); each
+    row with its photograph and credit where the cache has one, and the
+    list's creature's card beside it (V4.18, F282)."""
 
-    def __init__(self, parent, rows: list):
+    def __init__(self, parent, rows: list, dossier=None):
         super().__init__(parent)
         self._rows = rows
+        self._dossier = dossier or {}
+        self._photos = card.cached_photos(
+            c.get("fid") for _l, c in rows if c is not None)
         self.setWindowTitle("Fly as…")
-        self.resize(420, 520)
-        lay = QVBoxLayout(self)
+        self.resize(780, 560)
+        outer = QHBoxLayout(self)
+        left = QWidget()
+        lay = QVBoxLayout(left)
+        lay.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(left, 1)
         about = QLabel("Every bee, butterfly and moth the app knows. Type the "
                        "start of a name, in English or Latin.")
         about.setWordWrap(True)
@@ -265,8 +295,20 @@ class AllCreatures(QDialog):
         lay.addWidget(self.search)
         self.list = QListWidget()
         self.list.setAccessibleName("Creatures")
+        from PyQt6.QtCore import QSize
+        from PyQt6.QtGui import QIcon
+        self.list.setIconSize(QSize(ROW_PHOTO, ROW_PHOTO))
         for index, (label, creature) in enumerate(rows):
-            item = QListWidgetItem(self._words(label, creature))
+            found = (self._photos.get(int(creature["fid"]))
+                     if creature is not None and creature.get("fid") is not None
+                     else None)
+            pixmap = _square(found["path"], ROW_PHOTO) if found else None
+            words = self._words(label, creature)
+            if pixmap is not None:
+                words = card.row_words(words, card.credit_for(found))
+            item = QListWidgetItem(words)
+            if pixmap is not None:
+                item.setIcon(QIcon(pixmap))
             item.setData(_ROW, index)
             if creature is None:
                 item.setFlags(Qt.ItemFlag.NoItemFlags)
@@ -282,9 +324,43 @@ class AllCreatures(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         lay.addWidget(buttons)
+        # The card (V4.18): the list's creature, the picture's card's words.
+        self.card_photo = QLabel()
+        self.card_photo.setFixedSize(CARD_PHOTO, CARD_PHOTO)
+        self.card_photo.setAccessibleName("Photograph of the creature")
+        self.card_text = QLabel()
+        self.card_text.setWordWrap(True)
+        self.card_text.setTextFormat(Qt.TextFormat.RichText)
+        self.card_text.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.card_text.setAccessibleName("About the creature")
+        body = QWidget()
+        side = QVBoxLayout(body)
+        side.addWidget(self.card_photo)
+        side.addWidget(self.card_text, 1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(body)
+        scroll.setMinimumWidth(320)
+        outer.addWidget(scroll, 1)
         self.search.textChanged.connect(self._filter)
+        self.list.currentItemChanged.connect(lambda *_: self._show_card())
         self.list.itemDoubleClicked.connect(lambda _i: self.accept())
+        self._show_card()
         self.search.setFocus()
+
+    def _show_card(self) -> None:
+        """The card of the creature the list is on, or nothing."""
+        index = self.chosen()
+        creature = self._rows[index][1] if index is not None else None
+        entry = card.entry_for(creature, self._dossier) if creature else {}
+        found = (self._photos.get(int(creature["fid"]))
+                 if creature and creature.get("fid") is not None else None)
+        pixmap = _square(found["path"], CARD_PHOTO) if found else None
+        self.card_photo.setVisible(pixmap is not None)
+        if pixmap is not None:
+            self.card_photo.setPixmap(pixmap)
+        self.card_text.setText(card.card_html(
+            entry, card.credit_for(found) if pixmap is not None else ""))
 
     @staticmethod
     def _words(label: str, creature) -> str:

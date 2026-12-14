@@ -441,8 +441,10 @@ class Scene3DWindow(QWidget):
         # change what the card says ("size over time" marks the current year).
         try:
             from src import walk_cards       # one card for both windows (V3.39)
-            self.viewer.set_dossier(walk_cards.build(scene, plant_would=True))
+            self._dossier = walk_cards.build(scene, plant_would=True)
+            self.viewer.set_dossier(self._dossier)   # kept for Fly as… (V4.18)
         except Exception:      # noqa: BLE001 — the card is a read nicety
+            self._dossier = {}
             self.viewer.set_dossier({})
         # In this garden's month, from what stands now (V4.06, F321).
         garden_flow.push(self, scene)
@@ -675,6 +677,11 @@ class Scene3DWindow(QWidget):
                 if mode.isChecked():
                     mode.setChecked(False)
             self.viewer.set_cinematic(True)
+            # The Flyover is the presentation mode (V4.18, F308): the strip
+            # goes, the picture has the window and the keys, and carries
+            # its own way out (Esc, or the letterbox's Leave).
+            self.doors.setVisible(False)
+            self.viewer.setFocus()
             # A shower after the seasons when there is roof water to show
             # (V4.16: a beat of the tour, never a button of its own).
             self._fly_frames = stops.flyover_storyboard(
@@ -690,6 +697,7 @@ class Scene3DWindow(QWidget):
                 self._fly_timer.stop()
             self.viewer.set_cinematic(False)
             self.viewer.show_rain(False)
+            self.doors.setVisible(True)
 
     def _on_flyover_paused(self, paused: bool):
         """Hold or go on with the Flyover's storyboard (Space in the picture).

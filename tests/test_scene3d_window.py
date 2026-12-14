@@ -648,6 +648,65 @@ class TestScene3DWindow(unittest.TestCase):
         self.assertTrue(any("permaRain(false)" in js for js in captured))
         self.assertFalse(hasattr(win, "_rain_btn"))
 
+    def test_the_flyover_is_the_presentation_mode(self):
+        """V4.18 (F308): while the Flyover plays the strip is hidden, so the
+        picture has the window; it comes back however the tour stops (its
+        button, or Esc and the letterbox's Leave, which are back_to_look)."""
+        from src import scene3d_doors_flow as doors_flow
+        win, _captured = self._window()
+        self._shown(win)
+        win.refresh()
+        self.assertFalse(win.doors.isHidden())
+        win._fly_btn.click()
+        self.assertTrue(win.doors.isHidden())
+        win._fly_btn.click()
+        self.assertFalse(win.doors.isHidden())
+        win._fly_btn.click()
+        doors_flow.back_to_look(win)                     # Esc, or Leave
+        self.assertFalse(win.doors.isHidden())
+        self.assertFalse(win._fly_btn.isChecked())
+
+    def test_the_whole_list_has_faces_and_a_card(self):
+        """V4.18 (F282): a cached, credited photograph in a row, its credit as
+        the row's second line; the list's creature's card beside it, the
+        design's own card where the design feeds it."""
+        from unittest import mock
+        from src import scene3d_creature_list as creature_list
+        from tests.test_scene3d_creatures import ROWS
+        import tempfile, os
+        from PyQt6.QtGui import QColor, QPixmap
+        pic = os.path.join(tempfile.mkdtemp(), "bee.png")
+        px = QPixmap(60, 40)
+        px.fill(QColor("#c08030"))
+        px.save(pic)
+        fid = next(c["fid"] for _l, c in ROWS if c and c["name"] == "A Sweat Bee")
+        photos = {fid: {"path": pic, "licence": "cc-by",
+                        "attribution": "(c) A. Person, some rights reserved "
+                                       "(CC BY)"}}
+        dossier = {"fauna": {"A Sweat Bee": {
+            "name": "A Sweat Bee", "scientific_name": "Agapostemon texanus",
+            "uses": [{"plant": "Wild Bergamot", "plant_id": 1,
+                      "does": "drinks its nectar"}]}}}
+        with mock.patch("src.scene3d_creature_card.cached_photos",
+                        lambda _f: photos), \
+                mock.patch("src.scene_dossier.fauna_card",
+                           lambda _fid: {"name": "Somebody"}):
+            dlg = creature_list.AllCreatures(None, list(ROWS), dossier=dossier)
+            self.addCleanup(dlg.deleteLater)
+            rows = [dlg.list.item(i) for i in range(dlg.list.count())]
+            faced = [r for r in rows if not r.icon().isNull()]
+            self.assertEqual(len(faced), 1)
+            self.assertIn("\n📷 ", faced[0].text())
+            self.assertIn("A. Person", faced[0].text())
+            dlg.search.setText("agapostemon tex")
+            self.assertIn("Wild Bergamot", dlg.card_text.text())
+            self.assertIn("A. Person", dlg.card_text.text(), "the credit")
+            self.assertFalse(dlg.card_photo.isHidden())
+            dlg.search.setText("tricol")
+            self.assertIn("Somebody", dlg.card_text.text())
+            self.assertIn("not the same as none being", dlg.card_text.text())
+            self.assertTrue(dlg.card_photo.isHidden(), "no photo, none shown")
+
     def test_from_the_house_says_what_it_needs(self):
         """No building in the outline: the button is off and says why, as a
         switch with nothing to change does (V3.19)."""

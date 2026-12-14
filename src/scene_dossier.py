@@ -735,6 +735,27 @@ def build_dossier(scene: dict, *,
     return out
 
 
+def fauna_card(fid: int, *, get_fauna: Optional[Callable] = None,
+               fauna_attrs: Optional[Callable] = None) -> dict:
+    """One animal's card by its id, for a creature no plant in the scene is
+    recorded as food for (the *Fly as…* list, V4.18, F282): who it is and how
+    it lives, with no ``uses``. ``{}`` when it cannot be read. A creature the
+    scene does feed has its card in :func:`build_dossier`'s ``fauna``."""
+    try:
+        if get_fauna is None:
+            from src.db.fauna import get_fauna                  # noqa: PLC0415
+        row = get_fauna(int(fid)) or {}
+        if not row:
+            return {}
+        if fauna_attrs is not None:
+            attrs = fauna_attrs(int(fid), row.get("taxon")) or {}
+        else:
+            attrs = _attrs_for({int(fid): row}).get(int(fid), {})
+        return _fauna_entry(row, [], attrs)
+    except Exception:                                        # noqa: BLE001
+        return {}
+
+
 #: How many natives a month with nothing here for an animal names (F335),
 #: as many as the tour names for its empty month.
 WOULD_LIMIT = 3
