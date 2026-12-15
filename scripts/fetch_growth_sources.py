@@ -107,10 +107,18 @@ class FetchFailed(Exception):
 
 # ── the network, one place ──────────────────────────────────────────────────
 
+def accept_for(url: str) -> str:
+    """Ask for JSON only from the JSON service. The checklist is a text file,
+    and asking for it as JSON drew a 406 *Not Acceptable* (the owner's first
+    probe, V4.19)."""
+    return ("application/json" if "plantsservices." in url
+            else "text/plain, */*")
+
+
 def http_get(url: str, *, timeout: float = 30.0) -> bytes:
     from src.http_utils import _USER_AGENT
     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT,
-                                               "Accept": "application/json"})
+                                               "Accept": accept_for(url)})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.read()

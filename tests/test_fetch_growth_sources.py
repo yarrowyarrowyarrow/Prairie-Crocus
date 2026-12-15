@@ -78,6 +78,15 @@ class TheNames(unittest.TestCase):
             G.read_checklist("a,b\n1,2\n")
 
 
+class WhatItAsksFor(unittest.TestCase):
+
+    def test_json_only_from_the_json_service(self):
+        """The owner's first probe: the checklist asked for as JSON was 406."""
+        self.assertEqual(G.accept_for(G.PROFILE_URL.format("QUMA2")),
+                         "application/json")
+        self.assertNotIn("json", G.accept_for(G.CHECKLIST_URL))
+
+
 class OnePlant(unittest.TestCase):
 
     def test_found_with_its_characteristics(self):
