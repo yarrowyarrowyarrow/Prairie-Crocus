@@ -270,12 +270,27 @@ def raw_rows(raw) -> list:
     return [r for r in rows if isinstance(r, dict)]
 
 
+def symbol_for(scientific: str, symbols: dict) -> Optional[str]:
+    """The name as given, else the same epithet ending in *-ii* for *-i* or
+    the other way round: an old orthographic variant the checklist does not
+    list as a synonym (the owner's fourth probe: our *Andropogon gerardi* is
+    the USDA's *gerardii*; ten of the catalogue's names end that way)."""
+    key = binomial(scientific)
+    if key in symbols:
+        return symbols[key]
+    parts = key.split()
+    if len(parts) == 2 and parts[1].endswith("i"):
+        alt = parts[1][:-1] if parts[1].endswith("ii") else parts[1] + "i"
+        return symbols.get(f"{parts[0]} {alt}")
+    return None
+
+
 def ask(scientific: str, symbols: dict, get: Callable = http_get) -> dict:
     """One plant's record: ``{"status": "ok", "symbol", "id",
     "characteristics"}``, or ``{"status": "not_in_usda"}`` when the checklist
     has no such name. Raises :class:`FetchFailed` when the USDA does not
     answer, so nothing is written for it."""
-    symbol = symbols.get(binomial(scientific))
+    symbol = symbol_for(scientific, symbols)
     if not symbol:
         return {"status": "not_in_usda"}
     profile = get_json(PROFILE_URL.format(symbol), get)
@@ -286,12 +301,22 @@ def ask(scientific: str, symbols: dict, get: Callable = http_get) -> dict:
     time.sleep(PAUSE_S if get is http_get else 0)
     raw = get_json(CHARACTERISTICS_URL.format(pid), get)
     rows = raw_rows(raw)
+    wild = [r for r in rows if not str(r.get("CultivarName") or "").strip()]
+    cultivars = sorted({str(r.get("CultivarName")).strip() for r in rows
+                        if str(r.get("CultivarName") or "").strip()})
     return {"status": "ok", "symbol": symbol, "id": pid,
             "rows": len(rows),
             # what one row holds, to learn which field tells the records
             # apart (a cultivar's name, if that is what they are)
             "row_keys": sorted(rows[0].keys()) if rows else [],
-            "characteristics": characteristics_of(raw)}
+            # the species itself where the USDA has it: a cultivar's rows
+            # are kept apart (the owner's fourth probe showed the field)
+            "cultivars": cultivars,
+            "wild": bool(wild),
+            "characteristics": characteristics_of(wild or rows),
+            "cultivar_characteristics": (characteristics_of(
+                [r for r in rows if r not in wild]) if wild and cultivars
+                else [])}
 
 
 # ── the cache ───────────────────────────────────────────────────────────────

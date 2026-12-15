@@ -197,6 +197,32 @@ class TheRun(unittest.TestCase):
             self.assertIn("Growth Rate: Slow", f.read())
 
 
+class SpellingAndCultivars(unittest.TestCase):
+    """The owner's fourth probe: our *gerardi* is the USDA's *gerardii*, and
+    each row names its cultivar."""
+
+    def test_an_i_ending_finds_its_ii_and_back(self):
+        symbols = G.read_checklist(CHECKLIST)
+        self.assertEqual(G.symbol_for("Andropogon gerardi", {
+            "andropogon gerardii": "ANGE"}), "ANGE")
+        self.assertEqual(G.symbol_for("Andropogon gerardii", {
+            "andropogon gerardi": "ANGE"}), "ANGE")
+        self.assertIsNone(G.symbol_for("Penstemon albidus", symbols))
+
+    def test_the_species_rows_win_and_cultivars_are_kept_apart(self):
+        rows = [{"CultivarName": "", "PlantCharacteristicName": "Height, "
+                 "Mature (feet)", "PlantCharacteristicValue": "6.0"},
+                {"CultivarName": "Kaw", "PlantCharacteristicName": "Height, "
+                 "Mature (feet)", "PlantCharacteristicValue": "7.0"}]
+        got = G.ask("Andropogon gerardi", {"andropogon gerardii": "ANGE"},
+                    _usda({G.PROFILE_URL.format("ANGE"): {"Id": 7},
+                           G.CHARACTERISTICS_URL.format(7): rows}))
+        self.assertEqual(G.value(got, "Height, Mature (feet)"), "6.0")
+        self.assertEqual(got["cultivars"], ["Kaw"])
+        self.assertEqual(got["cultivar_characteristics"],
+                         [["Height, Mature (feet)", "7.0"]])
+
+
 class RepeatedRecords(unittest.TestCase):
     """The owner's third probe: big bluestem's 79 characteristics came back
     about ten times over, its mature height differing between them."""
