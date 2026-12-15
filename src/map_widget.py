@@ -1207,11 +1207,11 @@ class MapWidget(QWebEngineView):
 
     def set_timeline_year_by_plant_id(self, year: int, pid_factors: dict,
                                       pid_presence: dict | None = None,
-                                      pid_spread: dict | None = None):
-        """Drive the growth-timeline animation (size + succession fade +
-        self-spreader footprint widening)."""
+                                      pid_spread=None, pid_other=None):
+        """Drive the growth-timeline animation (size, succession fade, spread
+        and, V4.21, the growth sources' rings)."""
         self.run_js(map_js.set_timeline_year_by_plant_id(
-            year, pid_factors, pid_presence, pid_spread))
+            year, pid_factors, pid_presence, pid_spread, pid_other))
 
     def toggle_legend(self):
         """Toggle the on-map legend overlay."""

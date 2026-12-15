@@ -1644,116 +1644,15 @@ class MapEventRouter:
     # ── Growth timeline ──────────────────────────────────────────────────────
 
     def _on_timeline_year_changed(self, year: int):
-        """Compute per-plant scale factors for the timeline year and send to JS."""
+        """The growth timeline at ``year``: sizes, fade, spread and the growth
+        sources' rings to the map, the summary under the slider (the
+        arithmetic is ``src/timeline_growth.py`` since V4.21, F29)."""
         from src.db.plants import get_plant
-        from src.scene3d import growth_scale_factor, spread_scale_factor
-        from src.succession import (
-            successional_role, presence_factor, restoration_stage,
-        )
-
-        _DEFAULT_YTM = {"tree": 15, "shrub": 5, "herb": 2, "groundcover": 1,
-                        "vine": 2, "root": 2}
-
-        # Build a mapping from markerId patterns to placed plants
-        # MarkerIds follow pattern: {plantId}_{timestamp}_{random}
-        # We need to iterate plantMarkers in JS, so we build scale data keyed by markerIds
-        # Since we don't have JS markerIds in Python, we build per-plant-id scale factors
-        # and let JS match by plantId
-        plant_cache = {}  # plant_id -> (ytm, curve, ptype, role, spread_habit)
-        summary_trees = 0
-        summary_mature = 0
-        summary_fading = 0
-        summary_emerging = 0
-        summary_spreading = 0
-        summary_total = len(self._main._placed_plants)
-
-        for p in self._main._placed_plants:
-            pid = p["plant_id"]
-            if pid not in plant_cache:
-                plant = get_plant(pid)
-                if plant:
-                    ytm = plant.get("years_to_maturity") or _DEFAULT_YTM.get(
-                        plant.get("plant_type", "herb"), 2)
-                    curve = plant.get("growth_curve") or "steady"
-                    ptype = plant.get("plant_type", "herb")
-                    role = successional_role(plant)
-                    spread = plant.get("spread_habit") or ""
-                else:
-                    ytm = 2
-                    curve = "steady"
-                    ptype = "herb"
-                    role = "mid"
-                    spread = ""
-                plant_cache[pid] = (ytm, curve, ptype, role, spread)
-
-            ytm, curve, ptype, role, spread = plant_cache[pid]
-            pres = presence_factor(role, year, ytm)
-            if role == "pioneer" and pres < 0.9:
-                summary_fading += 1
-            elif role == "climax" and pres < 0.9:
-                summary_emerging += 1
-
-            factor = growth_scale_factor(year, ytm, curve)
-
-            if ptype == "tree":
-                summary_trees += 1
-            if factor >= 0.95:
-                summary_mature += 1
-            if spread_scale_factor(year, spread, ytm) > 1.01:
-                summary_spreading += 1
-
-        # Build summary text
-        if year == 0:
-            summary = "Planting day — all plants at initial size."
-        else:
-            pct_mature = int(summary_mature / max(1, summary_total) * 100)
-            summary = (
-                f"Year {year} — {restoration_stage(year)}: "
-                f"{summary_mature}/{summary_total} plants at maturity "
-                f"({pct_mature}%)."
-            )
-            if summary_fading:
-                summary += (    # not "pioneer" (V3.19, WD-6)
-                    f"\n{summary_fading} early "
-                    f"plants giving way as the canopy fills in."
-                )
-            if summary_emerging:
-                summary += (
-                    f"\n{summary_emerging} climax species still coming up."
-                )
-            if summary_spreading:
-                summary += (
-                    f"\n{summary_spreading} spreading "
-                    f"species filling in the gaps."
-                )
-            if summary_trees > 0:
-                # Average tree growth — same curve as the markers (scene3d).
-                tree_scales = [
-                    growth_scale_factor(year, *plant_cache[p["plant_id"]][:2])
-                    for p in self._main._placed_plants
-                    if plant_cache[p["plant_id"]][2] == "tree"
-                ]
-                avg_tree = sum(tree_scales) / len(tree_scales) if tree_scales else 0
-                summary += f"\nTrees: ~{int(avg_tree * 100)}% of mature canopy."
-
-        self._main.planning_panel.update_timeline_summary(summary)
-
-        # Send scale data to JS — we use a per-plantId approach
-        # JS will iterate plantMarkers and look up scaleFactor by plantId.
-        # pid_presence carries the succession fade (pioneers out, climax in).
-        pid_factors = {}
-        pid_presence = {}
-        pid_spread = {}
-        for pid, (ytm, curve, ptype, role, spread) in plant_cache.items():
-            # Shared with the 3D view via src.scene3d so the two never drift on
-            # the growth/spread curves. Growth scales the whole marker; spread
-            # additionally widens self-spreaders' footprint as the colony fills in.
-            pid_factors[pid] = growth_scale_factor(year, ytm, curve)
-            pid_presence[pid] = presence_factor(role, year, ytm)
-            pid_spread[pid] = spread_scale_factor(year, spread, ytm)
-
+        from src.timeline_growth import at_year
+        t = at_year(year, self._main._placed_plants, get_plant)
+        self._main.planning_panel.update_timeline_summary(t.summary)
         self._main.map_widget.set_timeline_year_by_plant_id(
-            year, pid_factors, pid_presence, pid_spread)
+            year, t.factors, t.presence, t.spread, t.other)
 
     # ── Polyculture click placement ──────────────────────────────────────────
 

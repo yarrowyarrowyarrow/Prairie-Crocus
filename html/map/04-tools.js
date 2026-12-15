@@ -135,15 +135,34 @@
     // ── Timeline / succession visualization ─────────────────────────────────
     var timelineActive = false;
     var originalRadii = {};  // markerId -> original radius (for reset)
+    // The growth sources' rings (V4.21, F29; src/timeline_growth.py): where
+    // the USDA's growth rate and the catalogue's disagree, a faint dashed ring
+    // at the size the plant would be if the USDA's holds. Never clicked.
+    var bandGroup = L.layerGroup();
 
-    function setTimelineYearByPlantId(year, pidFactors, pidPresence, pidSpread) {
+    function _drawBandRing(m, radius) {
+      L.circle(m.getLatLng(), {
+        radius: Math.max(radius, 0.3),
+        color: '#8d6e63', weight: 1, dashArray: '3 3', opacity: 0.8,
+        fill: false, interactive: false,
+        renderer: canvasRenderer,    // see placePlantMarker for the rationale
+      }).addTo(bandGroup);
+    }
+
+    function setTimelineYearByPlantId(year, pidFactors, pidPresence, pidSpread,
+                                      pidOther) {
       // pidFactors: {plantId: scaleFactor} where scaleFactor is 0.1 to 1.0
       // pidPresence (optional): {plantId: 0..1} succession opacity — pioneers
       //   fade out, climax species fade in. Absent ⇒ all fully present.
       // pidSpread (optional): {plantId: >=1.0} footprint expansion — self-
       //   spreaders widen their canopy as the colony fills in. Absent ⇒ 1.0.
+      // pidOther (optional): {plantId: 0..1} the size if the other growth
+      //   source's rate holds; drawn as a dashed ring. Absent ⇒ none.
       pidPresence = pidPresence || {};
       pidSpread = pidSpread || {};
+      pidOther = pidOther || {};
+      bandGroup.clearLayers();
+      if (!map.hasLayer(bandGroup)) bandGroup.addTo(map);
       if (year === 0) {
         // Reset all markers to original size
         timelineActive = false;
@@ -180,6 +199,8 @@
         // footprint (radius only) as the colony fills the gaps over time.
         var currentRadius = matureRadius * factor * spread;
         m.setRadius(Math.max(currentRadius, 0.3));
+        var other = pidOther[m._pd.plantId];
+        if (other !== undefined) _drawBandRing(m, matureRadius * other * spread);
 
         // Young plants more transparent; succession presence dims pioneers as
         // they fade and keeps climax species faint until they come up.
