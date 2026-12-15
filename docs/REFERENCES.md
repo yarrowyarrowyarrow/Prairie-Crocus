@@ -199,6 +199,13 @@ against the works themselves. Nor has anyone confirmed that a given work
 supports the specific claim citing it. The app can say where a claim came from;
 it does not certify the claim.
 
+### Growth rates
+- USDA, NRCS — *The PLANTS Database*, plant characteristics (Growth Rate,
+  Lifespan, Height at 20 Years, Height Mature), read on 15 December 2026 by the
+  owner's run of `scripts/fetch_growth_sources.py` (V4.19). Public domain, a US
+  government work. The species' own record only; 200 of 424 plants. What the
+  app does with it is `src/growth_sources.py` (V4.20).
+
 ### Lepidoptera
 - John Acorn & Ian Sheldon — *Butterflies of Alberta* (Lone Pine, cited as 2006)
 - G.R. Pohl, J.-F. Landry, B.C. Schmidt et al. — *Annotated Checklist of the
