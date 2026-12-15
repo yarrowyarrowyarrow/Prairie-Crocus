@@ -93,6 +93,20 @@ PROBE = (("Quercus macrocarpa", "bur oak: Slow, a long life"),
          ("Andropogon gerardi", "big bluestem: a growth rate"),
          ("Amelanchier alnifolia", "saskatoon: a growth rate"))
 
+HOW_TO_GET_IT = (
+    "Get it by hand: open https://plants.sc.egov.usda.gov/home/downloads in "
+    "a browser, download the Complete PLANTS Checklist, and run again with "
+    "--checklist <the file>.")
+
+#: The four plants' symbols, so the probe can try the USDA's plant service
+#: even when the checklist cannot be had (the owner's second probe, V4.19:
+#: the checklist address served the website's own page).
+PROBE_SYMBOLS = {"quercus macrocarpa": "QUMA2",
+                 "populus tremuloides": "POTR5",
+                 "andropogon gerardi": "ANGE",
+                 "andropogon gerardii": "ANGE",
+                 "amelanchier alnifolia": "AMAL2"}
+
 #: The characteristics the session reads first (all are kept, raw).
 WANTED = ("Growth Rate", "Lifespan", "Height at 20 Years, Maximum (feet)",
           "Height, Mature (feet)", "Seedling Vigor", "Vegetative Spread Rate",
@@ -103,6 +117,10 @@ PAUSE_S = 1.0
 
 class FetchFailed(Exception):
     """The USDA did not answer as expected: ask again next run."""
+
+
+class ChecklistUnreadable(Exception):
+    """What came back, or what was given, is not the PLANTS checklist."""
 
 
 # ── the network, one place ──────────────────────────────────────────────────
@@ -152,6 +170,11 @@ def read_checklist(text: str) -> dict:
     Author``). A synonym's row carries the accepted symbol in ``Symbol``, so
     a name the USDA files as a synonym still finds the accepted plant; an
     accepted name wins over a synonym of the same spelling."""
+    head = text.lstrip()[:200].lower()
+    if head.startswith("<") or "<html" in head:
+        raise ChecklistUnreadable(
+            "that is a web page, not the checklist (it began "
+            f"{text.lstrip()[:40]!r})")
     reader = csv.DictReader(io.StringIO(text))
     fields = {(f or "").strip().lower(): f for f in reader.fieldnames or []}
     sym = fields.get("symbol")
@@ -159,8 +182,9 @@ def read_checklist(text: str) -> dict:
     name = next((fields[k] for k in fields if k.startswith("scientific name")),
                 None)
     if not sym or not name:
-        raise SystemExit("The checklist has no Symbol or Scientific Name "
-                         f"column; its columns are {reader.fieldnames}.")
+        raise ChecklistUnreadable("it has no Symbol or Scientific Name "
+                                  f"column; its columns are "
+                                  f"{reader.fieldnames}")
     accepted, synonyms = {}, {}
     for row in reader:
         key = binomial(row.get(name) or "")
@@ -175,18 +199,33 @@ def read_checklist(text: str) -> dict:
 
 
 def checklist(path: Optional[str] = None, get: Callable = http_get) -> dict:
-    """The checklist: ``path`` if given, else the cached copy, else fetched
-    once and cached."""
+    """The checklist: ``path`` if given (kept as the cached copy once it
+    reads), else the cached copy, else fetched. **Nothing is cached until it
+    reads as a checklist**, and a cached copy that does not read is thrown
+    away: the first real run cached the website's own page."""
     if path:
         with open(path, encoding="utf-8", errors="replace") as f:
-            return read_checklist(f.read())
-    if not os.path.exists(CHECKLIST_CACHE):
-        body = get(CHECKLIST_URL)
-        os.makedirs(os.path.dirname(CHECKLIST_CACHE), exist_ok=True)
-        with open(CHECKLIST_CACHE, "wb") as f:
-            f.write(body)
-    with open(CHECKLIST_CACHE, encoding="utf-8", errors="replace") as f:
-        return read_checklist(f.read())
+            text = f.read()
+        symbols = read_checklist(text)
+        _keep(text)
+        return symbols
+    if os.path.exists(CHECKLIST_CACHE):
+        with open(CHECKLIST_CACHE, encoding="utf-8", errors="replace") as f:
+            try:
+                return read_checklist(f.read())
+            except ChecklistUnreadable:
+                pass
+        os.remove(CHECKLIST_CACHE)
+    text = get(CHECKLIST_URL).decode("utf-8", "replace")
+    symbols = read_checklist(text)
+    _keep(text)
+    return symbols
+
+
+def _keep(text: str) -> None:
+    os.makedirs(os.path.dirname(CHECKLIST_CACHE), exist_ok=True)
+    with open(CHECKLIST_CACHE, "w", encoding="utf-8") as f:
+        f.write(text)
 
 
 # ── one plant ───────────────────────────────────────────────────────────────
@@ -355,12 +394,16 @@ def main(argv=None) -> int:
         return compare(load())
     try:
         symbols = checklist(args.checklist)
-    except FetchFailed as exc:
-        print(f"Could not download the checklist: {exc}\n"
-              "On plants.usda.gov: Downloads → Complete PLANTS Checklist; "
-              "save it, then run again with --checklist <the file>.")
-        return 1
-    print(f"The checklist names {len(symbols):,} plants.")
+        print(f"The checklist names {len(symbols):,} plants.")
+    except (FetchFailed, ChecklistUnreadable) as exc:
+        where = args.checklist or CHECKLIST_URL
+        print(f"The checklist could not be read from {where}: {exc}\n"
+              f"{HOW_TO_GET_IT}")
+        if not args.probe:
+            return 1
+        print("The probe goes on with the four plants' symbols, to try "
+              "the plant service on its own.")
+        symbols = PROBE_SYMBOLS
     if args.probe:
         return probe(symbols)
     names = catalogue()

@@ -74,8 +74,37 @@ class TheNames(unittest.TestCase):
         self.assertEqual(symbols["aster laevis"], "ASLA")
 
     def test_a_checklist_without_its_columns_says_so(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(G.ChecklistUnreadable):
             G.read_checklist("a,b\n1,2\n")
+
+    def test_a_web_page_is_not_a_checklist(self):
+        """The owner's second probe: the address served the site's page."""
+        with self.assertRaises(G.ChecklistUnreadable) as caught:
+            G.read_checklist("<!doctype html>\n<html><body></body></html>")
+        self.assertIn("web page", str(caught.exception))
+
+    def test_a_bad_download_is_never_cached_and_a_bad_cache_is_dropped(self):
+        tmp = tempfile.mkdtemp()
+        cache = os.path.join(tmp, "plantlst.txt")
+        old = G.CHECKLIST_CACHE
+        G.CHECKLIST_CACHE = cache
+        try:
+            with open(cache, "w", encoding="utf-8") as f:
+                f.write("<!doctype html>")
+            page = _usda({G.CHECKLIST_URL: b"<!doctype html><html>"})
+            with self.assertRaises(G.ChecklistUnreadable):
+                G.checklist(get=page)
+            self.assertFalse(os.path.exists(cache))
+            good = _usda({G.CHECKLIST_URL: CHECKLIST.encode()})
+            self.assertEqual(G.checklist(get=good)["quercus macrocarpa"],
+                             "QUMA2")
+            self.assertTrue(os.path.exists(cache))
+        finally:
+            G.CHECKLIST_CACHE = old
+
+    def test_the_probe_can_go_on_without_the_checklist(self):
+        for name, _ in G.PROBE:
+            self.assertIn(G.binomial(name), G.PROBE_SYMBOLS)
 
 
 class WhatItAsksFor(unittest.TestCase):
