@@ -124,6 +124,8 @@ NOT_ASKED: dict = {
     "eu.umami.is": "website analytics, off unless the site is built with it",
     "static.cloudflareinsights": "website analytics, off unless asked for",
     "plants.usda.gov": "a developer's import script, never the app",
+    "plantsservices.sc.egov.usda.gov": "a developer's import script, never "
+                                       "the app (growth rates, V4.19)",
 }
 
 #: About's paragraph (FN-5, §4): what leaves the computer.

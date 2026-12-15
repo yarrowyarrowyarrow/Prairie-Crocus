@@ -1,0 +1,160 @@
+"""
+tests/test_fetch_growth_sources.py — the growth-rate fetch script (V4.19,
+F326), offline.
+
+**These fixtures are the session's assumption of the USDA's answers**, not a
+real answer: the addresses were written from memory where they could not be
+reached (the script's docstring). The tests hold the script's own logic (the
+names matched, a failure never written down, a stopped run carrying on); the
+owner's ``--probe`` output is what checks the shapes, and these fixtures are
+to be replaced by a real answer when it comes back.
+"""
+
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))), "scripts"))
+
+import fetch_growth_sources as G  # noqa: E402
+
+CHECKLIST = (
+    '"Symbol","Synonym Symbol","Scientific Name with Author",'
+    '"Common Name","Family"\n'
+    '"QUMA2","","Quercus macrocarpa Michx.","bur oak","Fagaceae"\n'
+    '"POTR5","","Populus tremuloides Michx.","quaking aspen","Salicaceae"\n'
+    '"ANGE","","Andropogon gerardii Vitman","big bluestem","Poaceae"\n'
+    '"ANGE","ANGE3","Andropogon gerardi Vitman","","Poaceae"\n'
+    '"SYLA6","","Symphyotrichum laeve (L.) Á. Löve & D. Löve","smooth blue '
+    'aster","Asteraceae"\n'
+    '"ASLA","SYLA6x","Aster laevis L.","","Asteraceae"\n')
+
+
+def _usda(answers, asked=None):
+    """A fake ``get``: the URL's answer, as bytes, or FetchFailed."""
+    def get(url):
+        if asked is not None:
+            asked.append(url)
+        if url not in answers:
+            raise G.FetchFailed(f"{url}: refused")
+        a = answers[url]
+        return a if isinstance(a, bytes) else json.dumps(a).encode()
+    return get
+
+
+OAK = {G.PROFILE_URL.format("QUMA2"): {"Id": 101, "Symbol": "QUMA2"},
+       G.CHARACTERISTICS_URL.format(101): [
+           {"PlantCharacteristicName": "Growth Rate",
+            "PlantCharacteristicValue": "Slow"},
+           {"PlantCharacteristicName": "Lifespan",
+            "PlantCharacteristicValue": "Long"},
+           {"PlantCharacteristicName": "Height, Mature (feet)",
+            "PlantCharacteristicValue": "80.0"}]}
+
+
+class TheNames(unittest.TestCase):
+
+    def test_a_binomial_without_its_author(self):
+        self.assertEqual(G.binomial("Quercus macrocarpa Michx."),
+                         "quercus macrocarpa")
+        self.assertEqual(G.binomial("Mentha × piperita L."), "mentha xpiperita")
+        self.assertEqual(G.binomial("Carex"), "carex")
+
+    def test_the_checklist_finds_accepted_names_and_synonyms(self):
+        symbols = G.read_checklist(CHECKLIST)
+        self.assertEqual(symbols["quercus macrocarpa"], "QUMA2")
+        self.assertEqual(symbols["andropogon gerardii"], "ANGE")
+        self.assertEqual(symbols["andropogon gerardi"], "ANGE",
+                         "a synonym leads to the accepted plant")
+        self.assertEqual(symbols["aster laevis"], "ASLA")
+
+    def test_a_checklist_without_its_columns_says_so(self):
+        with self.assertRaises(SystemExit):
+            G.read_checklist("a,b\n1,2\n")
+
+
+class OnePlant(unittest.TestCase):
+
+    def test_found_with_its_characteristics(self):
+        got = G.ask("Quercus macrocarpa", G.read_checklist(CHECKLIST),
+                    _usda(OAK))
+        self.assertEqual((got["status"], got["symbol"], got["id"]),
+                         ("ok", "QUMA2", 101))
+        self.assertEqual(G.value(got, "growth rate"), "Slow")
+        self.assertEqual(G.value(got, "Lifespan"), "Long")
+
+    def test_not_in_the_usda_asks_nothing(self):
+        asked = []
+        got = G.ask("Penstemon albidus", G.read_checklist(CHECKLIST),
+                    _usda({}, asked))
+        self.assertEqual((got, asked), ({"status": "not_in_usda"}, []))
+
+    def test_a_profile_with_no_id_is_a_failure_not_an_absence(self):
+        with self.assertRaises(G.FetchFailed):
+            G.ask("Quercus macrocarpa", G.read_checklist(CHECKLIST),
+                  _usda({G.PROFILE_URL.format("QUMA2"): {"Nope": 1}}))
+
+    def test_a_page_that_is_not_json_says_how_it_began(self):
+        with self.assertRaises(G.FetchFailed) as caught:
+            G.ask("Quercus macrocarpa", G.read_checklist(CHECKLIST),
+                  _usda({G.PROFILE_URL.format("QUMA2"): b"<html>moved"}))
+        self.assertIn("<html>moved", str(caught.exception))
+
+    def test_other_likely_shapes_are_read_too(self):
+        self.assertEqual(G.characteristics_of(
+            {"Characteristics": [{"name": "Growth Rate", "value": "Rapid"}]}),
+            [["Growth Rate", "Rapid"]])
+        self.assertEqual(G.characteristics_of(None), [])
+
+
+class TheRun(unittest.TestCase):
+
+    def setUp(self):
+        self.out = os.path.join(tempfile.mkdtemp(), "growth.json")
+        self.symbols = G.read_checklist(CHECKLIST)
+
+    def test_a_failure_is_asked_again_and_a_stop_carries_on(self):
+        blob = G.load(self.out)
+        said = []
+        got = G.run(["Quercus macrocarpa", "Populus tremuloides",
+                     "Penstemon albidus"], self.symbols, blob,
+                    get=_usda(OAK), out=self.out, say=said.append)
+        self.assertEqual(got, {"asked": 2, "failed": 1})
+        saved = G.load(self.out)
+        self.assertEqual(sorted(saved["plants"]),
+                         ["Penstemon albidus", "Quercus macrocarpa"],
+                         "the aspen failed: not written down")
+        self.assertEqual(saved["source"], G.SOURCE)
+        asked = []
+        G.run(["Quercus macrocarpa", "Populus tremuloides"], self.symbols,
+              saved, get=_usda(OAK, asked), out=self.out, say=said.append)
+        self.assertTrue(all("POTR5" in u for u in asked),
+                        "only what is missing is asked again")
+
+    def test_compare_reads_the_file_and_no_network(self):
+        blob = {"plants": {"Quercus macrocarpa": G.ask(
+            "Quercus macrocarpa", self.symbols, _usda(OAK))}}
+        lines = []
+        G.compare(blob, say=lines.append)
+        oak = next(l for l in lines if l.startswith("Quercus macrocarpa"))
+        self.assertIn("rate Slow", oak)
+        self.assertIn("life Long", oak)
+        self.assertIn("1 found", lines[-1])
+
+    def test_the_probe_writes_nothing(self):
+        lines = []
+        G.probe(self.symbols, _usda(OAK), say=lines.append)
+        text = "\n".join(lines)
+        self.assertIn("Growth Rate: Slow", text)
+        self.assertIn("FAILED", text, "the aspen's refusal is shown")
+        self.assertIn("Nothing was written", text)
+        self.assertFalse(os.path.exists(self.out))
+
+
+if __name__ == "__main__":
+    unittest.main()

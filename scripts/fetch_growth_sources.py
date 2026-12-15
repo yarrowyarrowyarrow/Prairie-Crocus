@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""
+fetch_growth_sources.py — a source for how fast each plant grows (V4.19, F326;
+docs/plans/V4.19-where-the-growth-rates-come-from.md).
+
+Run on a computer with an internet connection (this project's cloud sessions
+cannot reach the USDA):
+
+    python scripts/fetch_growth_sources.py --probe
+    python scripts/fetch_growth_sources.py
+    python scripts/fetch_growth_sources.py --compare
+
+Every plant in the catalogue has ``years_to_maturity``, ``growth_curve`` and
+``growth_rate``, and none says where it came from: flower colour, nativity and
+safety each carry a ``*_source`` field, growth carries none. The owner's YD7
+(V4.11): give each a source, and a slow, expected and fast band where the
+sources disagree, its sources named on the card.
+
+**The source here is the USDA PLANTS database** (public domain, a US
+government work): for many species it records *Growth Rate* (slow, moderate,
+rapid), *Lifespan*, *Height at 20 Years* and *Height, Mature*, *Seedling Vigor*
+and *Vegetative Spread Rate*. It does not record years to first flower, so for
+a wildflower it is a check on our rate, not a number of years; for a tree or a
+shrub, its height at 20 years against its mature height is a trajectory.
+
+**Why ``--probe`` first.** The same rule ``fetch_flower_colour.py`` states:
+*a URL asserted from memory that fetches the wrong dataset and parses
+successfully is the failure hardest to notice.* The three addresses below are
+the ones the PLANTS website itself reads, written from memory in a session
+that could not reach them. ``--probe`` asks about four plants and prints what
+came back, raw, and **writes nothing**; send its output to a session before
+the full run. USDA's bulk *Advanced Search* export is not used: a real one
+(V2.8x, the flower colours) came back with no characteristic columns at all.
+
+1. ``--probe`` asks for four plants and prints, for each, the symbol it
+   matched, the plant's id and every characteristic the USDA returned. Bur
+   oak should read *Slow* growth and a long life, trembling aspen *Rapid* and
+   a short one; big bluestem and saskatoon carry a growth rate too. If it
+   prints errors, or nothing like that, send the output anyway.
+2. With no options it asks about every plant in the catalogue: two requests a
+   plant, about 850, one a second, so about fifteen minutes. It caches to
+   ``data/fetched/growth_sources.json``; stop it any time (Ctrl+C) and the
+   next run carries on with what is missing.
+3. ``--compare`` reads that file, with no network, and prints each plant's
+   growth as the catalogue has it beside the USDA's. **Send
+   ``data/fetched/growth_sources.json`` to a session** either way: the session
+   reads it before any number changes.
+
+**A failure is not an absence**: a plant the USDA would not answer for is
+asked again next run, never written down as having no data. A plant the USDA
+does not list at all is written down as such, once.
+
+``--checklist FILE``: the name-to-symbol list, if the download in step 1 is
+refused. On the PLANTS website it is *Downloads* → *Complete PLANTS
+Checklist*; save it anywhere and give its path.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import io
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from typing import Callable, Optional
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _ROOT)
+
+OUT = os.path.join(_ROOT, "data", "fetched", "growth_sources.json")
+CHECKLIST_CACHE = os.path.join(_ROOT, "data", "fetched", "usda_plantlst.txt")
+MASTER = os.path.join(_ROOT, "data", "plants_master.json")
+
+#: From memory, unverified from a session (see the docstring): the complete
+#: checklist (symbol, synonym symbol, scientific name with author, …), one
+#: plant's profile by symbol (its numeric ``Id``), and one plant's
+#: characteristics by that id.
+CHECKLIST_URL = ("https://plants.usda.gov/assets/docs/CompletePLANTSList/"
+                 "plantlst.txt")
+PROFILE_URL = "https://plantsservices.sc.egov.usda.gov/api/PlantProfile?symbol={}"
+CHARACTERISTICS_URL = ("https://plantsservices.sc.egov.usda.gov/api/"
+                       "PlantCharacteristics/{}")
+
+SOURCE = "USDA, NRCS. The PLANTS Database (plants.usda.gov)"
+
+PROBE = (("Quercus macrocarpa", "bur oak: Slow, a long life"),
+         ("Populus tremuloides", "trembling aspen: Rapid, a short life"),
+         ("Andropogon gerardi", "big bluestem: a growth rate"),
+         ("Amelanchier alnifolia", "saskatoon: a growth rate"))
+
+#: The characteristics the session reads first (all are kept, raw).
+WANTED = ("Growth Rate", "Lifespan", "Height at 20 Years, Maximum (feet)",
+          "Height, Mature (feet)", "Seedling Vigor", "Vegetative Spread Rate",
+          "Growth Habit", "Active Growth Period", "Bloom Period")
+
+PAUSE_S = 1.0
+
+
+class FetchFailed(Exception):
+    """The USDA did not answer as expected: ask again next run."""
+
+
+# ── the network, one place ──────────────────────────────────────────────────
+
+def http_get(url: str, *, timeout: float = 30.0) -> bytes:
+    from src.http_utils import _USER_AGENT
+    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT,
+                                               "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise FetchFailed(f"{url}: {exc}") from exc
+
+
+def get_json(url: str, get: Callable = http_get):
+    body = get(url)
+    try:
+        return json.loads(body.decode("utf-8", "replace"))
+    except ValueError as exc:
+        start = body[:120].decode("utf-8", "replace").replace("\n", " ")
+        raise FetchFailed(f"{url}: not JSON, it began {start!r}") from exc
+
+
+# ── names ───────────────────────────────────────────────────────────────────
+
+def binomial(name: str) -> str:
+    """'Quercus macrocarpa Michx.' → 'quercus macrocarpa'; a hybrid's '×'
+    read as 'x'; a genus alone as itself."""
+    parts = (name or "").replace("×", "x ").split()
+    if len(parts) >= 2 and parts[1] == "x" and len(parts) >= 3:
+        parts = [parts[0], "x" + parts[2]]
+    return " ".join(parts[:2]).lower()
+
+
+def read_checklist(text: str) -> dict:
+    """``{binomial: accepted symbol}`` from the complete checklist (a CSV with
+    a header naming ``Symbol``, ``Synonym Symbol`` and ``Scientific Name with
+    Author``). A synonym's row carries the accepted symbol in ``Symbol``, so
+    a name the USDA files as a synonym still finds the accepted plant; an
+    accepted name wins over a synonym of the same spelling."""
+    reader = csv.DictReader(io.StringIO(text))
+    fields = {(f or "").strip().lower(): f for f in reader.fieldnames or []}
+    sym = fields.get("symbol")
+    syn = fields.get("synonym symbol")
+    name = next((fields[k] for k in fields if k.startswith("scientific name")),
+                None)
+    if not sym or not name:
+        raise SystemExit("The checklist has no Symbol or Scientific Name "
+                         f"column; its columns are {reader.fieldnames}.")
+    accepted, synonyms = {}, {}
+    for row in reader:
+        key = binomial(row.get(name) or "")
+        code = (row.get(sym) or "").strip()
+        if not key or not code:
+            continue
+        if syn and (row.get(syn) or "").strip():
+            synonyms.setdefault(key, code)
+        else:
+            accepted.setdefault(key, code)
+    return {**synonyms, **accepted}
+
+
+def checklist(path: Optional[str] = None, get: Callable = http_get) -> dict:
+    """The checklist: ``path`` if given, else the cached copy, else fetched
+    once and cached."""
+    if path:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return read_checklist(f.read())
+    if not os.path.exists(CHECKLIST_CACHE):
+        body = get(CHECKLIST_URL)
+        os.makedirs(os.path.dirname(CHECKLIST_CACHE), exist_ok=True)
+        with open(CHECKLIST_CACHE, "wb") as f:
+            f.write(body)
+    with open(CHECKLIST_CACHE, encoding="utf-8", errors="replace") as f:
+        return read_checklist(f.read())
+
+
+# ── one plant ───────────────────────────────────────────────────────────────
+
+def characteristics_of(raw) -> list:
+    """``[[name, value], …]`` from the characteristics answer, whatever of
+    its likely shapes it came in (a list of objects naming a characteristic
+    and its value). ``[]`` for a plant with none recorded."""
+    rows = raw if isinstance(raw, list) else (
+        (raw or {}).get("Characteristics") or (raw or {}).get("characteristics")
+        or [])
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        low = {k.lower(): v for k, v in r.items()}
+        name = next((low[k] for k in ("plantcharacteristicname",
+                                      "characteristicname", "name")
+                     if low.get(k)), None)
+        value = next((low[k] for k in ("plantcharacteristicvalue",
+                                       "characteristicvalue", "value")
+                      if low.get(k) not in (None, "")), None)
+        if name and value is not None:
+            out.append([str(name).strip(), str(value).strip()])
+    return out
+
+
+def ask(scientific: str, symbols: dict, get: Callable = http_get) -> dict:
+    """One plant's record: ``{"status": "ok", "symbol", "id",
+    "characteristics"}``, or ``{"status": "not_in_usda"}`` when the checklist
+    has no such name. Raises :class:`FetchFailed` when the USDA does not
+    answer, so nothing is written for it."""
+    symbol = symbols.get(binomial(scientific))
+    if not symbol:
+        return {"status": "not_in_usda"}
+    profile = get_json(PROFILE_URL.format(symbol), get)
+    pid = (profile or {}).get("Id") if isinstance(profile, dict) else None
+    if pid is None:
+        raise FetchFailed(f"{symbol}: the profile has no Id; its keys are "
+                          f"{sorted((profile or {}).keys())[:12]}")
+    time.sleep(PAUSE_S if get is http_get else 0)
+    chars = characteristics_of(get_json(CHARACTERISTICS_URL.format(pid), get))
+    return {"status": "ok", "symbol": symbol, "id": pid,
+            "characteristics": chars}
+
+
+# ── the cache ───────────────────────────────────────────────────────────────
+
+def load(path: str = OUT) -> dict:
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return {"source": SOURCE, "plants": {}}
+
+
+def save(blob: dict, path: str = OUT) -> None:
+    blob["fetched"] = dt.date.today().isoformat()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".part"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(blob, f, indent=1, ensure_ascii=False, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def catalogue() -> list:
+    with open(MASTER, encoding="utf-8") as f:
+        rows = json.load(f)
+    return sorted({r["scientific_name"] for r in rows if r.get("scientific_name")})
+
+
+def run(names: list, symbols: dict, blob: dict, *, get: Callable = http_get,
+        save_every: int = 10, out: str = OUT, say=print) -> dict:
+    """Ask for every name not yet answered; ``{"asked", "failed"}``."""
+    plants = blob.setdefault("plants", {})
+    todo = [n for n in names if n not in plants]
+    asked = failed = 0
+    for i, name in enumerate(todo, 1):
+        try:
+            plants[name] = ask(name, symbols, get)
+            asked += 1
+        except FetchFailed as exc:
+            failed += 1
+            say(f"  could not ask about {name}: {exc}")
+        if i % save_every == 0:
+            save(blob, out)
+            say(f"  {i} of {len(todo)} asked")
+        if get is http_get:
+            time.sleep(PAUSE_S)
+    save(blob, out)
+    return {"asked": asked, "failed": failed}
+
+
+# ── what to say ─────────────────────────────────────────────────────────────
+
+def probe(symbols: dict, get: Callable = http_get, say=print) -> int:
+    bad = 0
+    for name, expect in PROBE:
+        say(f"\n{name}  (expected: {expect})")
+        try:
+            got = ask(name, symbols, get)
+        except FetchFailed as exc:
+            say(f"  FAILED: {exc}")
+            bad += 1
+            continue
+        if got["status"] != "ok":
+            say(f"  {got['status']}")
+            bad += 1
+            continue
+        say(f"  symbol {got['symbol']}, id {got['id']}, "
+            f"{len(got['characteristics'])} characteristics")
+        for k, v in got["characteristics"]:
+            say(f"    {k}: {v}")
+    say("\nNothing was written. Send all of this output to a session.")
+    return 1 if bad == len(PROBE) else 0
+
+
+def value(record: dict, name: str) -> str:
+    for k, v in (record or {}).get("characteristics") or []:
+        if k.lower() == name.lower():
+            return v
+    return ""
+
+
+def compare(blob: dict, say=print) -> int:
+    with open(MASTER, encoding="utf-8") as f:
+        rows = json.load(f)
+    plants = blob.get("plants") or {}
+    say(f"{'plant':34s} {'ours':24s} USDA")
+    counts = {"ok": 0, "not_in_usda": 0, "no rate": 0, "missing": 0}
+    for r in sorted(rows, key=lambda r: r.get("scientific_name") or ""):
+        rec = plants.get(r.get("scientific_name"))
+        if rec is None:
+            counts["missing"] += 1
+            continue
+        counts[rec.get("status", "ok")] = counts.get(rec.get("status"), 0) + 1
+        rate = value(rec, "Growth Rate")
+        if rec.get("status") == "ok" and not rate:
+            counts["no rate"] += 1
+        ours = (f"{r.get('growth_rate')}, {r.get('years_to_maturity')} y, "
+                f"{r.get('growth_curve')}")
+        usda = ", ".join(x for x in (
+            rate and f"rate {rate}",
+            value(rec, "Lifespan") and f"life {value(rec, 'Lifespan')}",
+            value(rec, "Height at 20 Years, Maximum (feet)")
+            and f"20 y {value(rec, 'Height at 20 Years, Maximum (feet)')} ft",
+            value(rec, "Height, Mature (feet)")
+            and f"mature {value(rec, 'Height, Mature (feet)')} ft") if x)
+        say(f"{(r.get('scientific_name') or '')[:34]:34s} {ours[:24]:24s} "
+            f"{usda or rec.get('status')}")
+    say(f"\n{counts['ok']} found ({counts['no rate']} of them without a growth "
+        f"rate), {counts['not_in_usda']} not in the USDA's list, "
+        f"{counts['missing']} not asked yet.")
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--probe", action="store_true",
+                    help="ask about four plants, print, write nothing")
+    ap.add_argument("--compare", action="store_true",
+                    help="print ours beside the USDA's, from the cache")
+    ap.add_argument("--checklist", metavar="FILE",
+                    help="the Complete PLANTS Checklist, downloaded by hand")
+    args = ap.parse_args(argv)
+    if args.compare:
+        return compare(load())
+    try:
+        symbols = checklist(args.checklist)
+    except FetchFailed as exc:
+        print(f"Could not download the checklist: {exc}\n"
+              "On plants.usda.gov: Downloads → Complete PLANTS Checklist; "
+              "save it, then run again with --checklist <the file>.")
+        return 1
+    print(f"The checklist names {len(symbols):,} plants.")
+    if args.probe:
+        return probe(symbols)
+    names = catalogue()
+    blob = load()
+    print(f"{len(names)} plants in the catalogue, "
+          f"{len([n for n in names if n in blob.get('plants', {})])} "
+          "already asked.")
+    try:
+        got = run(names, symbols, blob)
+    except KeyboardInterrupt:
+        save(blob)
+        print("\nStopped; what was asked is kept. Run again to carry on.")
+        return 0
+    print(f"\nAsked {got['asked']}, could not ask {got['failed']} "
+          "(asked again next run). Saved to data/fetched/growth_sources.json.")
+    print("Now: python scripts/fetch_growth_sources.py --compare, and send "
+          "the json file to a session.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
