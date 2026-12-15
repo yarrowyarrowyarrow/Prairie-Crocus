@@ -304,6 +304,10 @@ class Map3DWidget(QWebEngineView):
         ``ease`` moves there rather than cutting (V3.99, a person's click)."""
         self.run_js(map3d_js.show_view(name, ease))
 
+    def look_at_plant(self, target: dict, ease: bool = False):
+        """Look at one plant and open its card (V4.22, F308)."""
+        self.run_js(map3d_js.look_at_plant(target, ease))
+
     def reset_view(self, ease: bool = False):
         """Reset view: the whole yard, or the walker or flyer at their start."""
         self.run_js(map3d_js.reset_view(ease))

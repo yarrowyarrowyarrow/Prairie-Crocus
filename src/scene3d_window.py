@@ -867,5 +867,8 @@ def open_3d_view(main, view: str = "") -> Scene3DWindow:
     win.refresh()
     if view:
         win._show_view(view)
+    else:   # the plant whose page is open over the map (V4.22, F308)
+        from src import scene3d_chosen
+        scene3d_chosen.look(main, win)
     return win
 

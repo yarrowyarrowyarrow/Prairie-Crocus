@@ -81,6 +81,14 @@ def show_view(name: str, ease: bool = False) -> str:
             f"{json.dumps(str(name))}{_eased(ease)});")
 
 
+def look_at_plant(target: dict, ease: bool = False) -> str:
+    """JS sending the camera to one plant and opening its card (V4.22, the
+    plant chosen on the map; ``src/scene3d_chosen.py``). ``target`` is
+    ``{plant_id, x, y, h}`` in scene metres. Guarded with ``&&``."""
+    return ("window.permaLookAtPlant && window.permaLookAtPlant("
+            f"{json.dumps(target or {})}{_eased(ease)});")
+
+
 def reset_view(ease: bool = False) -> str:
     """JS for Reset view: the whole yard, or the walker or the flyer back at
     their start (``html/scene3d/06-fly.js``). Driven raw by the sprite gallery

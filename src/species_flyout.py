@@ -133,6 +133,8 @@ def _on_page_requested(main, info: dict) -> None:
     fly = getattr(main, "species_flyout", None)
     if fly is None:
         return
+    from src import scene3d_chosen       # a page from the list: no map plant
+    scene3d_chosen.forget(main)
     fly.show_plant(info.get("plant") or {}, placed=int(info.get("placed") or 0),
                    in_mix=bool(info.get("in_mix")),
                    focus=bool(info.get("focus")))
@@ -156,6 +158,8 @@ def on_plant_clicked(main, plant_id: int, lat: float, lng: float) -> bool:
                  and abs(p.get("lng", 0) - lng) < 1e-6), {})
     placed = sum(1 for p in plants if p.get("plant_id") == plant_id)
     fly.show_plant({"id": plant_id}, placed=placed, why=here.get("why_here"))
+    from src import scene3d_chosen       # the 3D opens here (V4.22, F308)
+    scene3d_chosen.remember(main, plant_id, lat, lng)
     return True
 
 
@@ -180,6 +184,8 @@ def _on_close(main) -> None:
     had_focus = (fly is not None and focused is not None
                  and fly.isAncestorOf(focused))
     main.plant_panel.close_page()
+    from src import scene3d_chosen       # nothing chosen now (V4.22)
+    scene3d_chosen.forget(main)
     if fly is not None:
         fly.hide()
     if had_focus:

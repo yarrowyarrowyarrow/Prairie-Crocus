@@ -65,6 +65,27 @@ function moveCamera(place, ease) {
   });
 }
 
+// The plant chosen on the map (V4.22, the last of F308; src/scene3d_chosen.py):
+// the camera goes to it, from the south-east and a little above, at a distance
+// its height sets, and its card opens. `t` is {plant_id, x, y, h} in scene
+// metres (y north; world z = -y); the pivot is on the ground under it.
+window.permaLookAtPlant = function (t, ease) {
+  if (!t || !isFinite(t.x) || !isFinite(t.y)) return;
+  const h = Math.max(0.4, Number(t.h) || 1);
+  const r = Math.max(3, h * 2.6);
+  moveCamera(() => {
+    const g = terrainHeightAt(t.x, t.y, lastTerrain), y = g + h * 0.45;
+    controls.target.set(t.x, y, -t.y);
+    camera.position.set(t.x + r * 0.55, y + r * 0.5, -t.y + r * 0.75);
+    controls.update();
+  }, !!ease);
+  if (typeof openCard === 'function' && DOSSIER.plants
+      && DOSSIER.plants[String(t.plant_id)]) {
+    if (typeof resetCardTrail === 'function') resetCardTrail();
+    openCard('plant', t.plant_id, true);
+  }
+};
+
 // A hand on the camera: the move stops where it is, and the Flyover's orbit
 // waits for the hand to let go (08-modes.js).
 controls.addEventListener('start', () => {
