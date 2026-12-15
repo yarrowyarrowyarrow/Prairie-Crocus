@@ -95,9 +95,9 @@ PROBE = (("Quercus macrocarpa", "bur oak: Slow, a long life"),
          ("Amelanchier alnifolia", "saskatoon: a growth rate"))
 
 HOW_TO_GET_IT = (
-    "Get it by hand: open https://plants.sc.egov.usda.gov/home/downloads in "
-    "a browser, download the Complete PLANTS Checklist, and run again with "
-    "--checklist <the file>.")
+    "Get it by hand: open https://plants.usda.gov in a browser, click "
+    "Downloads in the blue bar at the top, download the Complete PLANTS "
+    "Checklist, and run again with --checklist <the file>.")
 
 #: The four plants' symbols, so the probe can try the USDA's plant service
 #: even when the checklist cannot be had (the owner's second probe, V4.19:
