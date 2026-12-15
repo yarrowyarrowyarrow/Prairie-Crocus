@@ -151,3 +151,10 @@ data/fetched/model_refs/
 .test-times.json
 # ...and its report, written on every run to read or pass on
 /test-results.txt
+
+# The USDA's raw growth answers (V4.19, F326): the owner's run makes it, and
+# scripts/apply_growth_sources.py reads it into the committed
+# data/growth_sources.json. Not committed: 1.1 MB of raw rows, and a tracked
+# copy would block the owner's `git switch` over their own untracked one
+# (bird_months.json did, V4.19).
+data/fetched/growth_sources.json

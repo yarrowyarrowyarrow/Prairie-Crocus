@@ -1,0 +1,1288 @@
+{
+ "asked": 424,
+ "fetched": "2026-12-15",
+ "not_in_usda": [
+  "Anemonastrum canadense",
+  "Endotropis alnifolia",
+  "Eriocoma hymenoides",
+  "Eriocoma richardsonii",
+  "Erythranthe guttata",
+  "Erythranthe lewisii",
+  "Koeleria spicata",
+  "Primula conjugens",
+  "Primula pauciflora"
+ ],
+ "note": "The species' own record only; a plant the USDA lists with no growth characteristics, or only its cultivars', is absent: unknown, not slow (P9).",
+ "plants": {
+  "Abies balsamea": {
+   "height_20y_m": 5.5,
+   "height_mature_m": 18.3,
+   "lifespan": "short",
+   "rate": "slow",
+   "symbol": "ABBA"
+  },
+  "Acer glabrum": {
+   "height_20y_m": 4.6,
+   "height_mature_m": 9.1,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "ACGL"
+  },
+  "Acer negundo": {
+   "height_20y_m": 10.7,
+   "height_mature_m": 18.3,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ACNE2"
+  },
+  "Acorus americanus": {
+   "height_mature_m": 1.2,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "ACAM"
+  },
+  "Agoseris glauca": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "AGGL"
+  },
+  "Agrimonia striata": {
+   "height_mature_m": 1.8,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "AGST"
+  },
+  "Agrostis scabra": {
+   "height_mature_m": 0.8,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "AGSC5"
+  },
+  "Allium textile": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ALTE"
+  },
+  "Alnus alnobetula": {
+   "height_20y_m": 3.0,
+   "height_mature_m": 4.9,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "ALVIS"
+  },
+  "Alnus incana": {
+   "height_20y_m": 4.6,
+   "height_mature_m": 7.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ALIN2"
+  },
+  "Amelanchier alnifolia": {
+   "height_20y_m": 4.6,
+   "height_mature_m": 4.6,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "AMAL2"
+  },
+  "Anaphalis margaritacea": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ANMA"
+  },
+  "Andropogon gerardi": {
+   "height_mature_m": 1.8,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "ANGE"
+  },
+  "Anemone multifida": {
+   "height_mature_m": 0.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ANMU"
+  },
+  "Antennaria microphylla": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "slow",
+   "symbol": "ANMI3"
+  },
+  "Antennaria neglecta": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "slow",
+   "symbol": "ANNE"
+  },
+  "Aquilegia formosa": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "AQFO"
+  },
+  "Aralia nudicaulis": {
+   "height_mature_m": 0.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "ARNU2"
+  },
+  "Arctostaphylos uva-ursi": {
+   "height_mature_m": 0.2,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "ARUV"
+  },
+  "Arnica chamissonis": {
+   "height_mature_m": 0.8,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "ARCH3"
+  },
+  "Arnica cordifolia": {
+   "height_mature_m": 0.5,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ARCO9"
+  },
+  "Arnica fulgens": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "ARFU3"
+  },
+  "Arnica mollis": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "ARMO4"
+  },
+  "Artemisia cana": {
+   "height_20y_m": 1.5,
+   "height_mature_m": 1.5,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "ARCA13"
+  },
+  "Artemisia frigida": {
+   "height_mature_m": 0.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ARFR4"
+  },
+  "Artemisia ludoviciana": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "ARLU"
+  },
+  "Artemisia tridentata": {
+   "height_20y_m": 0.9,
+   "height_mature_m": 1.2,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "ARTR2"
+  },
+  "Asclepias speciosa": {
+   "height_mature_m": 1.8,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "ASSP"
+  },
+  "Aster alpinus": {
+   "height_mature_m": 0.1,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "ASAL3"
+  },
+  "Astragalus canadensis": {
+   "height_mature_m": 0.2,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "ASCA11"
+  },
+  "Balsamorhiza sagittata": {
+   "height_mature_m": 0.6,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "BASA3"
+  },
+  "Betula occidentalis": {
+   "height_20y_m": 7.6,
+   "height_mature_m": 7.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "BEOC2"
+  },
+  "Betula papyrifera": {
+   "height_20y_m": 12.2,
+   "height_mature_m": 21.3,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "BEPA"
+  },
+  "Bistorta vivipara": {
+   "height_mature_m": 0.3,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "POVI3"
+  },
+  "Bolboschoenus fluviatilis": {
+   "height_mature_m": 2.0,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "BOFL3"
+  },
+  "Bolboschoenus maritimus": {
+   "height_mature_m": 1.0,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "BOMA7"
+  },
+  "Bouteloua curtipendula": {
+   "height_mature_m": 0.9,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "BOCU"
+  },
+  "Bouteloua gracilis": {
+   "height_mature_m": 0.3,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "BOGR2"
+  },
+  "Bromus ciliatus": {
+   "height_mature_m": 1.2,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "BRCI2"
+  },
+  "Bromus marginatus": {
+   "height_mature_m": 1.2,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "BRMA4"
+  },
+  "Calamagrostis canadensis": {
+   "height_mature_m": 1.5,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "CACA4"
+  },
+  "Calamovilfa longifolia": {
+   "height_mature_m": 1.4,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "CALO"
+  },
+  "Caltha palustris": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "CAPA5"
+  },
+  "Canadanthus modestus": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "CAMO32"
+  },
+  "Carex aquatilis": {
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "CAAQ"
+  },
+  "Carex atherodes": {
+   "height_mature_m": 1.5,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "CAAT2"
+  },
+  "Carex aurea": {
+   "height_mature_m": 0.4,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "CAAU3"
+  },
+  "Carex bebbii": {
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "CABE2"
+  },
+  "Carex lacustris": {
+   "height_mature_m": 1.5,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "CALA16"
+  },
+  "Carex rostrata": {
+   "height_mature_m": 1.1,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "CARO6"
+  },
+  "Carex utriculata": {
+   "height_mature_m": 1.1,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "CAUT"
+  },
+  "Chamaenerion angustifolium": {
+   "height_mature_m": 1.7,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "CHANA2"
+  },
+  "Cinna latifolia": {
+   "height_mature_m": 1.4,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "CILA2"
+  },
+  "Clematis ligusticifolia": {
+   "height_mature_m": 0.3,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "CLLI2"
+  },
+  "Coreopsis tinctoria": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "COTI3"
+  },
+  "Cornus canadensis": {
+   "height_mature_m": 0.2,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "COCA13"
+  },
+  "Corylus cornuta": {
+   "height_20y_m": 4.6,
+   "height_mature_m": 4.6,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "COCO6"
+  },
+  "Crataegus douglasii": {
+   "height_20y_m": 4.6,
+   "height_mature_m": 4.6,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "CRDO2"
+  },
+  "Delphinium glaucum": {
+   "height_mature_m": 2.4,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "DEGL3"
+  },
+  "Deschampsia cespitosa": {
+   "height_mature_m": 1.0,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "DECE"
+  },
+  "Distichlis spicata": {
+   "height_mature_m": 0.3,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "DISP"
+  },
+  "Dryas drummondii": {
+   "height_20y_m": 0.3,
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "slow",
+   "symbol": "DRDR"
+  },
+  "Elaeagnus commutata": {
+   "height_20y_m": 3.7,
+   "height_mature_m": 3.7,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "ELCO"
+  },
+  "Eleocharis acicularis": {
+   "height_mature_m": 0.2,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "ELAC"
+  },
+  "Eleocharis palustris": {
+   "height_mature_m": 0.4,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "ELPA3"
+  },
+  "Elodea canadensis": {
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "ELCA7"
+  },
+  "Elymus canadensis": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ELCA4"
+  },
+  "Elymus glaucus": {
+   "height_mature_m": 1.0,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "ELGL"
+  },
+  "Equisetum arvense": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "EQAR"
+  },
+  "Equisetum fluviatile": {
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "EQFL"
+  },
+  "Erigeron philadelphicus": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "ERPH"
+  },
+  "Eriogonum umbellatum": {
+   "height_20y_m": 0.3,
+   "height_mature_m": 0.3,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "ERUM"
+  },
+  "Eriophorum angustifolium": {
+   "height_mature_m": 0.6,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "ERAN6"
+  },
+  "Festuca campestris": {
+   "height_mature_m": 0.5,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "FECA4"
+  },
+  "Festuca idahoensis": {
+   "height_mature_m": 0.6,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "FEID"
+  },
+  "Festuca occidentalis": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "FEOC"
+  },
+  "Fritillaria pudica": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "FRPU2"
+  },
+  "Gaillardia aristata": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "GAAR"
+  },
+  "Galium boreale": {
+   "height_mature_m": 0.9,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "GABO2"
+  },
+  "Gentiana calycosa": {
+   "height_mature_m": 0.2,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "GECA"
+  },
+  "Geranium richardsonii": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "GERI"
+  },
+  "Geranium viscosissimum": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "GEVI2"
+  },
+  "Geum macrophyllum": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "GEMA4"
+  },
+  "Geum rivale": {
+   "height_mature_m": 0.9,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "GERI2"
+  },
+  "Geum triflorum": {
+   "height_mature_m": 0.5,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "GETR"
+  },
+  "Glyceria elata": {
+   "height_mature_m": 1.7,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "GLST"
+  },
+  "Glyceria striata": {
+   "height_mature_m": 1.7,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "GLST"
+  },
+  "Glycyrrhiza lepidota": {
+   "height_mature_m": 1.2,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "GLLE3"
+  },
+  "Gutierrezia sarothrae": {
+   "height_mature_m": 0.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "GUSA2"
+  },
+  "Hedysarum americanum": {
+   "height_mature_m": 0.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "HEAL"
+  },
+  "Hedysarum boreale": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "HEBO"
+  },
+  "Hedysarum mackenziei": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "HEBOB2"
+  },
+  "Hedysarum sulphurescens": {
+   "height_mature_m": 0.5,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "HESU"
+  },
+  "Helenium autumnale": {
+   "height_mature_m": 1.5,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "HEAU"
+  },
+  "Helianthus nuttallii": {
+   "height_mature_m": 3.0,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "HENU"
+  },
+  "Helianthus tuberosus": {
+   "height_mature_m": 3.0,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "HETU"
+  },
+  "Hesperostipa spartea": {
+   "height_mature_m": 1.2,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "HESP11"
+  },
+  "Heterotheca villosa": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "HEVI4"
+  },
+  "Heuchera cylindrica": {
+   "height_mature_m": 1.8,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "HECY2"
+  },
+  "Hippuris vulgaris": {
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "HIVU2"
+  },
+  "Iliamna rivularis": {
+   "height_mature_m": 1.8,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "ILRI"
+  },
+  "Iris missouriensis": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "IRMI"
+  },
+  "Juncus drummondii": {
+   "height_mature_m": 0.5,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "JUDR"
+  },
+  "Juncus nodosus": {
+   "height_mature_m": 0.6,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "JUNO2"
+  },
+  "Juncus torreyi": {
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "JUTO"
+  },
+  "Juniperus communis": {
+   "height_20y_m": 1.5,
+   "height_mature_m": 3.0,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "JUCO6"
+  },
+  "Juniperus horizontalis": {
+   "height_20y_m": 0.3,
+   "height_mature_m": 1.2,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "JUHO2"
+  },
+  "Juniperus scopulorum": {
+   "height_20y_m": 7.6,
+   "height_mature_m": 15.2,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "JUSC2"
+  },
+  "Koeleria macrantha": {
+   "height_mature_m": 0.5,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "KOMA"
+  },
+  "Krascheninnikovia lanata": {
+   "height_20y_m": 0.3,
+   "height_mature_m": 0.6,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "KRLA2"
+  },
+  "Larix laricina": {
+   "height_20y_m": 6.1,
+   "height_mature_m": 24.4,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "LALA"
+  },
+  "Ledum groenlandicum": {
+   "height_20y_m": 0.6,
+   "height_mature_m": 0.9,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "LEGR"
+  },
+  "Lemna trisulca": {
+   "height_mature_m": 0.1,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "LETR"
+  },
+  "Leymus cinereus": {
+   "height_mature_m": 1.5,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "LECI4"
+  },
+  "Liatris punctata": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "LIPU"
+  },
+  "Linum lewisii": {
+   "height_mature_m": 0.8,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "LILE3"
+  },
+  "Lithospermum ruderale": {
+   "height_mature_m": 0.5,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "LIRU4"
+  },
+  "Lonicera involucrata": {
+   "height_20y_m": 3.0,
+   "height_mature_m": 3.0,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "LOIN5"
+  },
+  "Lupinus argenteus": {
+   "height_mature_m": 0.5,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "LUAR3"
+  },
+  "Lupinus sericeus": {
+   "height_mature_m": 1.8,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "LUSE4"
+  },
+  "Mahonia repens": {
+   "height_20y_m": 0.6,
+   "height_mature_m": 0.6,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "MARE11"
+  },
+  "Mentha canadensis": {
+   "height_mature_m": 0.8,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "MEAR4"
+  },
+  "Menyanthes trifoliata": {
+   "height_mature_m": 0.2,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "METR3"
+  },
+  "Monarda fistulosa": {
+   "height_mature_m": 1.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "MOFI"
+  },
+  "Muhlenbergia cuspidata": {
+   "height_mature_m": 0.4,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "MUCU3"
+  },
+  "Nassella viridula": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "NAVI4"
+  },
+  "Oenothera biennis": {
+   "height_mature_m": 1.5,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "OEBI"
+  },
+  "Opuntia polyacantha": {
+   "height_20y_m": 0.6,
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "OPPO"
+  },
+  "Orthocarpus luteus": {
+   "height_mature_m": 0.5,
+   "rate": "fast",
+   "symbol": "ORLU2"
+  },
+  "Oxytropis splendens": {
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "OXSP"
+  },
+  "Packera cana": {
+   "height_mature_m": 0.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "PACA15"
+  },
+  "Panicum virgatum": {
+   "height_mature_m": 1.5,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "PAVI2"
+  },
+  "Pascopyrum smithii": {
+   "height_mature_m": 0.6,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "PASM"
+  },
+  "Penstemon albertinus": {
+   "height_mature_m": 0.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "PEAL11"
+  },
+  "Penstemon confertus": {
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "PECO6"
+  },
+  "Penstemon lyallii": {
+   "height_mature_m": 0.8,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "PELY2"
+  },
+  "Peritoma serrulata": {
+   "height_mature_m": 0.9,
+   "rate": "fast",
+   "symbol": "CLSE"
+  },
+  "Picea glauca": {
+   "height_20y_m": 9.1,
+   "height_mature_m": 30.5,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "PIGL"
+  },
+  "Picea mariana": {
+   "height_20y_m": 6.1,
+   "height_mature_m": 19.8,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "PIMA"
+  },
+  "Pinus banksiana": {
+   "height_20y_m": 9.1,
+   "height_mature_m": 24.4,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "PIBA2"
+  },
+  "Pinus contorta": {
+   "height_20y_m": 9.1,
+   "height_mature_m": 30.2,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "PICO"
+  },
+  "Poa secunda": {
+   "height_mature_m": 0.4,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "POSE"
+  },
+  "Polemonium acutiflorum": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "POAC"
+  },
+  "Populus angustifolia": {
+   "height_20y_m": 18.3,
+   "height_mature_m": 18.3,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "POAN3"
+  },
+  "Populus balsamifera": {
+   "height_20y_m": 10.7,
+   "height_mature_m": 24.4,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "POBA2"
+  },
+  "Populus deltoides": {
+   "height_20y_m": 24.4,
+   "height_mature_m": 57.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "PODE3"
+  },
+  "Populus tremuloides": {
+   "height_20y_m": 12.2,
+   "height_mature_m": 19.8,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "POTR5"
+  },
+  "Potentilla anserina": {
+   "height_mature_m": 0.2,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "ARAN7"
+  },
+  "Potentilla gracilis": {
+   "height_mature_m": 0.7,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "POGR9"
+  },
+  "Prunella vulgaris": {
+   "height_mature_m": 0.5,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "PRVU"
+  },
+  "Prunus pensylvanica": {
+   "height_20y_m": 7.6,
+   "height_mature_m": 9.1,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "PRPE2"
+  },
+  "Prunus virginiana": {
+   "height_20y_m": 4.6,
+   "height_mature_m": 7.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "PRVI"
+  },
+  "Pseudotsuga menziesii": {
+   "height_20y_m": 12.2,
+   "height_mature_m": 61.0,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "PSME"
+  },
+  "Quercus macrocarpa": {
+   "height_20y_m": 7.6,
+   "height_mature_m": 30.5,
+   "lifespan": "long",
+   "rate": "slow",
+   "symbol": "QUMA2"
+  },
+  "Ratibida columnifera": {
+   "height_mature_m": 0.9,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "RACO3"
+  },
+  "Ribes americanum": {
+   "height_20y_m": 4.6,
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "symbol": "RIAM2"
+  },
+  "Ribes aureum": {
+   "height_20y_m": 3.0,
+   "height_mature_m": 3.0,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "RIAU"
+  },
+  "Ribes hudsonianum": {
+   "height_20y_m": 1.5,
+   "height_mature_m": 1.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "RIHU"
+  },
+  "Ribes lacustre": {
+   "height_20y_m": 2.1,
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "RILA"
+  },
+  "Ribes triste": {
+   "height_20y_m": 1.5,
+   "height_mature_m": 0.6,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "RITR"
+  },
+  "Rosa acicularis": {
+   "height_20y_m": 0.3,
+   "height_mature_m": 1.2,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "ROAC"
+  },
+  "Rosa woodsii": {
+   "height_20y_m": 0.9,
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "ROWO"
+  },
+  "Rubus arcticus": {
+   "height_20y_m": 0.6,
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "RUAR"
+  },
+  "Rubus idaeus": {
+   "height_20y_m": 2.7,
+   "height_mature_m": 1.8,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "RUID"
+  },
+  "Rubus parviflorus": {
+   "height_20y_m": 1.2,
+   "height_mature_m": 1.2,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "RUPA"
+  },
+  "Sagittaria cuneata": {
+   "height_mature_m": 0.8,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SACU"
+  },
+  "Sagittaria latifolia": {
+   "height_mature_m": 1.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SALA2"
+  },
+  "Salix amygdaloides": {
+   "height_20y_m": 13.7,
+   "height_mature_m": 18.3,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "SAAM2"
+  },
+  "Salix brachycarpa": {
+   "height_20y_m": 1.2,
+   "height_mature_m": 1.1,
+   "lifespan": "short",
+   "symbol": "SABR"
+  },
+  "Salix discolor": {
+   "height_20y_m": 6.1,
+   "height_mature_m": 12.2,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "SADI"
+  },
+  "Salix exigua": {
+   "height_20y_m": 3.0,
+   "height_mature_m": 3.0,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "SAEX"
+  },
+  "Salix interior": {
+   "height_20y_m": 13.7,
+   "height_mature_m": 9.1,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "SAIN3"
+  },
+  "Schizachyrium scoparium": {
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "SCSC"
+  },
+  "Scirpus microcarpus": {
+   "height_mature_m": 1.7,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "SCMI2"
+  },
+  "Shepherdia argentea": {
+   "height_20y_m": 5.5,
+   "height_mature_m": 5.5,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "SHAR"
+  },
+  "Shepherdia canadensis": {
+   "height_20y_m": 1.8,
+   "height_mature_m": 1.8,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "SHCA"
+  },
+  "Solidago altissima": {
+   "height_mature_m": 1.5,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "SOAL6"
+  },
+  "Solidago canadensis": {
+   "height_mature_m": 1.1,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "SOCA6"
+  },
+  "Solidago gigantea": {
+   "height_mature_m": 2.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SOGI"
+  },
+  "Solidago missouriensis": {
+   "height_mature_m": 0.9,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "SOMI2"
+  },
+  "Sorbus scopulina": {
+   "height_20y_m": 0.9,
+   "height_mature_m": 3.7,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SOSC2"
+  },
+  "Sparganium eurycarpum": {
+   "height_mature_m": 1.5,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SPEU"
+  },
+  "Spartina gracilis": {
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "SPGR"
+  },
+  "Spartina pectinata": {
+   "height_mature_m": 2.4,
+   "lifespan": "long",
+   "rate": "fast",
+   "symbol": "SPPE"
+  },
+  "Sphaeralcea coccinea": {
+   "height_mature_m": 0.5,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "SPCO"
+  },
+  "Sphenopholis obtusata": {
+   "height_mature_m": 1.0,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "SPOB"
+  },
+  "Spiraea alba": {
+   "height_20y_m": 0.9,
+   "height_mature_m": 0.9,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SPAL2"
+  },
+  "Spiraea betulifolia": {
+   "height_20y_m": 0.9,
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "SPBE2"
+  },
+  "Spiranthes romanzoffiana": {
+   "height_mature_m": 0.8,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "SPRO"
+  },
+  "Sporobolus heterolepis": {
+   "height_mature_m": 0.7,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SPHE"
+  },
+  "Stuckenia pectinata": {
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "STPE15"
+  },
+  "Symphoricarpos albus": {
+   "height_20y_m": 0.9,
+   "height_mature_m": 0.9,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "SYAL"
+  },
+  "Symphoricarpos occidentalis": {
+   "height_20y_m": 0.9,
+   "height_mature_m": 0.9,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "SYOC"
+  },
+  "Symphyotrichum hesperium": {
+   "height_mature_m": 1.8,
+   "lifespan": "long",
+   "rate": "moderate",
+   "symbol": "SYLAH6"
+  },
+  "Typha latifolia": {
+   "height_mature_m": 1.5,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "TYLA"
+  },
+  "Ulmus americana": {
+   "height_20y_m": 15.2,
+   "height_mature_m": 36.6,
+   "lifespan": "moderate",
+   "rate": "fast",
+   "symbol": "ULAM"
+  },
+  "Vaccinium uliginosum": {
+   "height_20y_m": 0.6,
+   "height_mature_m": 0.6,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "VAUL"
+  },
+  "Veronica americana": {
+   "height_mature_m": 0.2,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "VEAM2"
+  },
+  "Viburnum edule": {
+   "height_20y_m": 3.7,
+   "height_mature_m": 0.6,
+   "lifespan": "short",
+   "rate": "fast",
+   "symbol": "VIED"
+  },
+  "Viburnum opulus": {
+   "height_20y_m": 3.7,
+   "height_mature_m": 3.7,
+   "lifespan": "moderate",
+   "rate": "slow",
+   "symbol": "VIOP"
+  },
+  "Vicia americana": {
+   "height_mature_m": 0.4,
+   "lifespan": "moderate",
+   "rate": "moderate",
+   "symbol": "VIAM"
+  },
+  "Yucca glauca": {
+   "height_20y_m": 0.3,
+   "height_mature_m": 0.3,
+   "lifespan": "short",
+   "rate": "moderate",
+   "symbol": "YUGL"
+  }
+ },
+ "source": "USDA, NRCS. The PLANTS Database (plants.usda.gov)"
+}

@@ -149,6 +149,8 @@ def species_entry(plant_id: int, *,
         "mature_height_m": plant.get("mature_height_meters"),
         "mature_canopy_m": plant.get("mature_canopy_m"),
         "years_to_maturity": plant.get("years_to_maturity"),
+        # Read with the years, for their source and range (V4.20, F326).
+        "growth_rate": plant.get("growth_rate") or "",
         "bloom": _month_span(*_bloom_pair(plant)),
         "bloom_color": plant.get("flower_color") or "",
         # The colour as a WORD, plus whether anyone checked it (V2.48). The hex

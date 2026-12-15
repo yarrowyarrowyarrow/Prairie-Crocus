@@ -88,6 +88,11 @@ def size_words(entry: Mapping) -> str:
         text += f" in about {years:g} year{'' if years == 1 else 's'}"
     if text:
         text += "."
+    if text and years:
+        # Where the growth rate comes from, and the range (V4.20, F326).
+        from src.growth_sources import source_words          # noqa: PLC0415
+        said = source_words(entry)
+        text += (" " + said) if said else ""
     from src.planting_spacing import spacing_words           # noqa: PLC0415
     apart = spacing_words(entry.get("spacing_m"))    # one number (QF-9)
     if apart:

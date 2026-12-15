@@ -249,6 +249,8 @@ def _plant_entry(plant: dict, edges: list, only_source: list,
         "mature_height_m": plant.get("mature_height_meters"),
         "mature_canopy_m": plant.get("mature_canopy_m"),
         "years_to_maturity": plant.get("years_to_maturity"),
+        # Read with the years, for their source and range (V4.20, F326).
+        "growth_rate": plant.get("growth_rate") or "",
         # The one spacing a person is told (QF-9), as the plant page's.
         "spacing_m": spacing_to_plant_m(plant),
         "timeline": _timeline(plant, scene_year, plant_3d_state),

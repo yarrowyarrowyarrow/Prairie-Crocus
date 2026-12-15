@@ -239,7 +239,7 @@ def _facts_table(entry: dict, colour_cell: str, depth: int,
         ("Mature height", _esc(_metres(entry.get("mature_height_m")))),
         ("Mature spread", _esc(_metres(entry.get("mature_canopy_m")))),
         ("Spacing", _esc(_metres(entry.get("spacing_m")))),
-        ("Years to maturity", _esc(entry.get("years_to_maturity"))),
+        ("Years to maturity", _esc(_years(entry))),
         ("Bloom", _esc(entry.get("bloom"))),
         ("Flower colour", colour_cell),
         ("In bloom", month_links),
@@ -274,6 +274,12 @@ def _tokens(value) -> str:
     if not parts:
         return ""
     return ", ".join([parts[0][:1].upper() + parts[0][1:]] + parts[1:])
+
+
+def _years(entry: dict) -> str:
+    """'6', or '4 to 6' where the growth sources leave a range (V4.20)."""
+    from src.growth_sources import years_text                # noqa: PLC0415
+    return years_text(entry)
 
 
 def _metres(value) -> str:
