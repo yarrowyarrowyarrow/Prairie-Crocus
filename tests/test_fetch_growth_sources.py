@@ -184,15 +184,37 @@ class TheRun(unittest.TestCase):
         self.assertIn("life Long", oak)
         self.assertIn("1 found", lines[-1])
 
-    def test_the_probe_writes_nothing(self):
+    def test_the_probe_writes_a_file_to_send_and_no_growth_data(self):
         lines = []
-        G.probe(self.symbols, _usda(OAK), say=lines.append)
+        probe_out = os.path.join(os.path.dirname(self.out), "probe.txt")
+        G.probe(self.symbols, _usda(OAK), say=lines.append, out=probe_out)
         text = "\n".join(lines)
         self.assertIn("Growth Rate: Slow", text)
         self.assertIn("FAILED", text, "the aspen's refusal is shown")
-        self.assertIn("Nothing was written", text)
+        self.assertIn("No growth data was written", text)
         self.assertFalse(os.path.exists(self.out))
+        with open(probe_out, encoding="utf-8") as f:
+            self.assertIn("Growth Rate: Slow", f.read())
 
+
+class RepeatedRecords(unittest.TestCase):
+    """The owner's third probe: big bluestem's 79 characteristics came back
+    about ten times over, its mature height differing between them."""
+
+    def test_a_repeat_is_kept_once_and_a_spread_is_kept_whole(self):
+        rows = []
+        for h in ("6.0", "6.0", "6.5", "7.0"):
+            rows += [{"PlantCharacteristicName": "Growth Rate",
+                      "PlantCharacteristicValue": "Moderate"},
+                     {"PlantCharacteristicName": "Height, Mature (feet)",
+                      "PlantCharacteristicValue": h}]
+        got = G.ask("Andropogon gerardii", G.read_checklist(CHECKLIST),
+                    _usda({G.PROFILE_URL.format("ANGE"): {"Id": 7},
+                           G.CHARACTERISTICS_URL.format(7): rows}))
+        self.assertEqual(got["rows"], 8)
+        self.assertEqual(G.value(got, "Growth Rate"), "Moderate")
+        self.assertEqual(G.value(got, "Height, Mature (feet)"), "6.0/6.5/7.0")
+        self.assertIn("PlantCharacteristicName", got["row_keys"])
 
 if __name__ == "__main__":
     unittest.main()

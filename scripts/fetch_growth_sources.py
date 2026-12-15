@@ -74,6 +74,7 @@ sys.path.insert(0, _ROOT)
 
 OUT = os.path.join(_ROOT, "data", "fetched", "growth_sources.json")
 CHECKLIST_CACHE = os.path.join(_ROOT, "data", "fetched", "usda_plantlst.txt")
+PROBE_OUT = os.path.join(_ROOT, "data", "fetched", "growth_probe.txt")
 MASTER = os.path.join(_ROOT, "data", "plants_master.json")
 
 #: From memory, unverified from a session (see the docstring): the complete
@@ -233,7 +234,14 @@ def _keep(text: str) -> None:
 def characteristics_of(raw) -> list:
     """``[[name, value], …]`` from the characteristics answer, whatever of
     its likely shapes it came in (a list of objects naming a characteristic
-    and its value). ``[]`` for a plant with none recorded."""
+    and its value). ``[]`` for a plant with none recorded.
+
+    **Each pair once.** The owner's third probe: big bluestem came back as
+    790 rows, its 79 characteristics about ten times over (one set for each
+    of the USDA's records of it, its cultivars by the look of it), with the
+    mature height running from 6.0 to 7.0 ft between them. A value repeated
+    is kept once; values that differ are all kept, in the order they came,
+    since a spread like that is a range (P9), not a duplicate."""
     rows = raw if isinstance(raw, list) else (
         (raw or {}).get("Characteristics") or (raw or {}).get("characteristics")
         or [])
@@ -248,9 +256,18 @@ def characteristics_of(raw) -> list:
         value = next((low[k] for k in ("plantcharacteristicvalue",
                                        "characteristicvalue", "value")
                       if low.get(k) not in (None, "")), None)
-        if name and value is not None:
-            out.append([str(name).strip(), str(value).strip()])
+        pair = [str(name).strip(), str(value).strip()] if (
+            name and value is not None) else None
+        if pair and pair not in out:
+            out.append(pair)
     return out
+
+
+def raw_rows(raw) -> list:
+    rows = raw if isinstance(raw, list) else (
+        (raw or {}).get("Characteristics") or (raw or {}).get("characteristics")
+        or [])
+    return [r for r in rows if isinstance(r, dict)]
 
 
 def ask(scientific: str, symbols: dict, get: Callable = http_get) -> dict:
@@ -267,9 +284,14 @@ def ask(scientific: str, symbols: dict, get: Callable = http_get) -> dict:
         raise FetchFailed(f"{symbol}: the profile has no Id; its keys are "
                           f"{sorted((profile or {}).keys())[:12]}")
     time.sleep(PAUSE_S if get is http_get else 0)
-    chars = characteristics_of(get_json(CHARACTERISTICS_URL.format(pid), get))
+    raw = get_json(CHARACTERISTICS_URL.format(pid), get)
+    rows = raw_rows(raw)
     return {"status": "ok", "symbol": symbol, "id": pid,
-            "characteristics": chars}
+            "rows": len(rows),
+            # what one row holds, to learn which field tells the records
+            # apart (a cultivar's name, if that is what they are)
+            "row_keys": sorted(rows[0].keys()) if rows else [],
+            "characteristics": characteristics_of(raw)}
 
 
 # ── the cache ───────────────────────────────────────────────────────────────
@@ -320,33 +342,58 @@ def run(names: list, symbols: dict, blob: dict, *, get: Callable = http_get,
 
 # ── what to say ─────────────────────────────────────────────────────────────
 
-def probe(symbols: dict, get: Callable = http_get, say=print) -> int:
+def probe(symbols: dict, get: Callable = http_get, say=print,
+          out: Optional[str] = None) -> int:
+    """Four plants, the growth characteristics first and the rest counted.
+    Everything, every characteristic included, also goes to ``out``
+    (``data/fetched/growth_probe.txt``) to send instead of screenshots."""
+    out = out or PROBE_OUT
+    full = []
+
+    def both(line, short=True):
+        full.append(line)
+        if short:
+            say(line)
     bad = 0
     for name, expect in PROBE:
-        say(f"\n{name}  (expected: {expect})")
+        both(f"\n{name}  (expected: {expect})")
         try:
             got = ask(name, symbols, get)
         except FetchFailed as exc:
-            say(f"  FAILED: {exc}")
+            both(f"  FAILED: {exc}")
             bad += 1
             continue
         if got["status"] != "ok":
-            say(f"  {got['status']}")
+            both(f"  {got['status']}")
             bad += 1
             continue
-        say(f"  symbol {got['symbol']}, id {got['id']}, "
-            f"{len(got['characteristics'])} characteristics")
-        for k, v in got["characteristics"]:
-            say(f"    {k}: {v}")
-    say("\nNothing was written. Send all of this output to a session.")
+        both(f"  symbol {got['symbol']}, id {got['id']}, {got['rows']} rows, "
+             f"{len(got['characteristics'])} distinct")
+        both(f"  one row holds: {', '.join(got['row_keys'])}")
+        for k in WANTED:
+            v = value(got, k)
+            if v:
+                both(f"    {k}: {v}")
+        rest = [kv for kv in got["characteristics"] if kv[0] not in WANTED]
+        both(f"    … and {len(rest)} more, in the file")
+        for k, v in rest:
+            both(f"      {k}: {v}", short=False)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(full) + "\n")
+    say(f"\nThe whole of it is in {os.path.relpath(out, _ROOT)}: send that "
+        "file to a session. No growth data was written.")
     return 1 if bad == len(PROBE) else 0
 
 
+def values(record: dict, name: str) -> list:
+    return [v for k, v in (record or {}).get("characteristics") or []
+            if k.lower() == name.lower()]
+
+
 def value(record: dict, name: str) -> str:
-    for k, v in (record or {}).get("characteristics") or []:
-        if k.lower() == name.lower():
-            return v
-    return ""
+    """Every value the USDA gave, ``6.0/6.5/7.0`` where its records differ."""
+    return "/".join(values(record, name))
 
 
 def compare(blob: dict, say=print) -> int:
