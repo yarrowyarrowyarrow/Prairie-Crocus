@@ -98,7 +98,6 @@ there (`ArtifactData list` on `answers`).*
 | **F23** | **Placement rules you can read.** Density per m², native first, anti-monoculture and layer balance are constants inside `placement_score` and `llm_design`; lifted into one named, documented rule object, P1 is shown rather than claimed | M | Low | P1 |
 | **F25** | **Mycorrhizal and symbiosis edges.** Frankia, ericoid, AMF from plant notes as data: a table, a `UNION ALL` arm in the `relationship_edges` view and an `EdgeKind`, and the web and the API carry it. The data is the bottleneck (mostly genus-level) | M | Med (schema) | P3 |
 | **F26** | **Successional-sequence edges.** "Pioneer A prepares the ground for climax B", directed, driving planting order and the timeline | M | Med (schema) | P3, P4 |
-| **F29** | **Ranges on the timeline.** A slow, expected and fast growth band from `years_to_maturity`, not one line; the numbers' sources are F326 (V3.100) | M | Low | P9, P4 |
 | **F21** | **Ecosystem services as ranges.** Carbon, stormwater, cooling, pollination beside the habitat score, **only if the ranges stay wide and said** | M | Med | P6, P9 |
 | **F36** | **Community spacing from competition.** Offsets from canopy and competition rules rather than fixed ones, refining F22/F35's naturalistic spacing; partly met since V3.59, when the seeded communities are laid out by rule (`community_layout`) | L | Med (schema) | P1, P4 |
 | **F27** | **Habitat corridors.** The design against natural features nearby; needs outside data | L | Med | P3 |
