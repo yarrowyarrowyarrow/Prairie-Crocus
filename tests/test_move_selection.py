@@ -300,6 +300,18 @@ class OnTheRealMap(unittest.TestCase):
     def test_plants_alone_keep_their_own_call(self):
         self.assertEqual(self.m["plants_only"], {"dragged": 0, "moved": 1})
 
+    def test_a_growth_ring_goes_with_its_plant(self):
+        """V4.23: a drag never redraws the timeline, and the growth sources'
+        ring (V4.21) stayed where the plant had stood."""
+        r = self.m["ring"]
+        self.assertEqual(r["rings"], 1)
+        self.assertLess(r["plant"][1], -113.4938 + 0.0002 - 1e-7,
+                        "the plant was dragged west")
+        self.assertEqual(r["ring"], r["plant"])
+        self.assertEqual(r["cleared"], 0)
+        self.assertEqual(r["old_ring"], r["plant"],
+                         "a ring cleared away still followed its plant")
+
     def test_a_drawn_area_moves_only_once_picked(self):
         self.assertEqual(self.m["bed_unpicked"]["dragged"], 0)
         picked = self.m["bed_picked"]

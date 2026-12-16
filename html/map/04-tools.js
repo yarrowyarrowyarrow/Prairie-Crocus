@@ -141,12 +141,23 @@
     var bandGroup = L.layerGroup();
 
     function _drawBandRing(m, radius) {
-      L.circle(m.getLatLng(), {
+      var ring = L.circle(m.getLatLng(), {
         radius: Math.max(radius, 0.3),
         color: '#8d6e63', weight: 1, dashArray: '3 3', opacity: 0.8,
         fill: false, interactive: false,
         renderer: canvasRenderer,    // see placePlantMarker for the rationale
       }).addTo(bandGroup);
+      // A dragged, moved or turned plant takes its ring along (V4.23), as it
+      // does its number (13-species-numbers.js): a drag never redraws the
+      // timeline, and the ring stayed where the plant had stood.
+      var follow = function (ev) { ring.setLatLng(ev.latlng); };
+      m.on('move', follow);
+      ring._unfollow = function () { m.off('move', follow); };
+    }
+
+    function _clearBandRings() {
+      bandGroup.eachLayer(function (r) { if (r._unfollow) r._unfollow(); });
+      bandGroup.clearLayers();
     }
 
     function setTimelineYearByPlantId(year, pidFactors, pidPresence, pidSpread,
@@ -161,7 +172,7 @@
       pidPresence = pidPresence || {};
       pidSpread = pidSpread || {};
       pidOther = pidOther || {};
-      bandGroup.clearLayers();
+      _clearBandRings();
       if (!map.hasLayer(bandGroup)) bandGroup.addTo(map);
       if (year === 0) {
         // Reset all markers to original size

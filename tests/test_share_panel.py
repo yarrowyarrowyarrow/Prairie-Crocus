@@ -64,7 +64,9 @@ class TestExport(unittest.TestCase):
             panel.buttons["Presentation still…"].click()
             panel.buttons["Before / after…"].click()
             panel.buttons["Growth Snapshots…"].click()
-        scene3d.open_3d_view.assert_called_with(main)
+        # Each places its own camera: no glide to the plant chosen on the
+        # map (V4.23, tests/test_3d_at_chosen_plant.py).
+        scene3d.open_3d_view.assert_called_with(main, chosen=False)
         view = scene3d.open_3d_view.return_value
         view._on_presentation_still.assert_called_once_with()
         view._on_before_after.assert_called_once_with()

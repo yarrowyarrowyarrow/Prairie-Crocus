@@ -151,8 +151,14 @@ def ordinals() -> tuple:
 #: 🌧 button: *"I need less options not more"*: rain is a beat of the tour,
 #: not a button, and only on a design with a downspout to show.
 RAIN_BEAT = (25, 6, 15, "A summer shower", "where the roof's water goes")
-#: How long the Flyover holds on it, ms: the shower's 15 s.
-RAIN_HOLD_MS = 15000
+#: The shower's length and its fade, s: the viewer's own (``RAIN`` in
+#: html/scene3d/28e-rain.js), held to these by tests/test_scene3d_stops.py.
+RAIN_SECONDS = 15
+RAIN_FADE_S = 1.2
+#: How long the Flyover holds on it, ms: the shower, its fade and a moment
+#: over (V4.23). Held for the 15 s alone, the next beat's scene stopped the
+#: rain (a new scene ends it, 28e-rain.js) the moment it began to fade: cut.
+RAIN_HOLD_MS = round((RAIN_SECONDS + RAIN_FADE_S) * 1000) + 300
 
 
 def flyover_storyboard(rain: bool = False) -> list:

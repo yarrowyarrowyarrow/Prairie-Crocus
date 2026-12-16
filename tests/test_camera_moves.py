@@ -80,6 +80,25 @@ class TheCameraMoves(unittest.TestCase):
     def test_a_hand_on_the_camera_ends_a_move(self):
         self.assertEqual(self.m["hand_kept_m"], 0.0)
 
+    def test_the_chosen_plant_is_a_move_to_it(self):
+        """V4.22: the plant whose page is open over the map, eased, ending
+        where the instant pose does, the pivot 0.45 of its height over it
+        (world z is minus scene y)."""
+        p = self.m["plant"]
+        self.assertTrue(p["tweened"], p)
+        self.assertEqual(p["at_once_m"], 0.0, p)
+        self.assertLess(p["end_vs_instant_m"], 1e-3, p)
+        self.assertLess(p["target_vs_instant_m"], 1e-3, p)
+        for got, want in zip(p["target"], [3.0, 0.315, 5.0]):
+            self.assertAlmostEqual(got, want, places=2)
+
+    def test_a_cut_ends_a_glide(self):
+        """V4.23: Share's still and before/after place their camera at once
+        and take the picture 450 ms later. Opened with a plant's page over the
+        map, the glide to that plant went on under them: the first panel was
+        a close-up of one plant."""
+        self.assertEqual(self.m["cut_kept_m"], 0.0)
+
     def test_r_is_reset_view_but_not_in_a_text_field(self):
         r = self.m["r_key"]
         self.assertTrue(r["tweened"], "R did nothing")

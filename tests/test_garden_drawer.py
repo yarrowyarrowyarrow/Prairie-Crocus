@@ -76,7 +76,7 @@ def _garden_probe_data() -> bytes:
                      "plant_ids": sorted({int(p) for p in
                                           creatures.plant_ids_for(creature)})},
         "june": {"garden": garden_list.build(june, records=records),
-                 "wildlife": wildlife_for_scene(june)},
+                 "wildlife": wildlife_for_scene(june), "scene": june},
         "month_subject": _month_subject(dossier, garden),
         "would": _would_subject(project, dossier, records),
     }).encode("utf-8")
@@ -408,6 +408,23 @@ class TheDrawerInTheViewer(unittest.TestCase):
         print(f"\n  threads on plant {t['pid']}: {t['labels']} labels, "
               f"{t['overlapping_before']} overlapping pairs before, "
               f"{t['shown']} shown")
+
+    def test_the_card_stays_where_it_was_read(self):
+        """V4.23: the window sends the cards only when what they say changes,
+        so June's scene and creatures mark June on the open card themselves;
+        and the card is drawn again where it was scrolled, with the fold it
+        had open. Every push drew it afresh at its top, its folds shut."""
+        c = self.r["redraw"]
+        self.assertGreater(c["folds"], 0)
+        self.assertGreater(c["scrolled"], 0, "the card never scrolled")
+        self.assertEqual(c["now_before"], [7])
+        self.assertEqual(c["now_june"], [6])
+        self.assertTrue(c["open_june"])
+        self.assertEqual(c["scroll_june"], c["scrolled"])
+        self.assertTrue(c["fold_june"])
+        self.assertEqual(c["scroll_cards"], c["scrolled"])
+        self.assertTrue(c["fold_cards"])
+        self.assertEqual(c["now_july"], [7])
 
 
 if __name__ == "__main__":

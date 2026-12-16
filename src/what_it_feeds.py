@@ -383,6 +383,16 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
     order = {k: i for i, k in enumerate(kinds)}
     seasons = animal_seasons()
     native_memo: dict = {}
+    months_memo: dict = {}
+
+    def months_of(pid):
+        # Each plant's months parsed once a call, not once an animal it feeds
+        # (V4.23): the design's cards plan for hundreds of animals at once,
+        # and the same plants' periods were parsed for each of them.
+        if pid not in months_memo:
+            months_memo[pid] = _months_of(plants.get(pid) or {})
+        return months_memo[pid]
+
     out = {}
     for frow in frows:
         fid = frow["id"]
@@ -426,7 +436,7 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
         own = own_months(fid, seasons)
         months: set = set()
         for e in here:
-            f = _months_of(plants.get(e["plant_id"]) or {})
+            f = months_of(e["plant_id"])
             for k in e["kinds"]:
                 if k in FOOD_KINDS:
                     months |= out_in(k, f["bloom"], f["fruit"], frow["taxon"],
@@ -445,7 +455,7 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
         }
         if would and gaps:
             out[fid]["would"] = _would_feed(others, gaps, plants, frow["taxon"],
-                                            own, would)
+                                            own, would, months_of=months_of)
             out[fid]["would_names"] = {
                 pid: (plants.get(pid) or {}).get("common_name") or ""
                 for ids in out[fid]["would"].values() for pid in ids}
@@ -453,15 +463,21 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
 
 
 def _would_feed(others: list, gaps: list, plants: dict, taxon: str,
-                own: Iterable[int], limit: int) -> dict:
+                own: Iterable[int], limit: int, *,
+                months_of: Optional[Callable] = None) -> dict:
     """``{month: [plant_id…]}`` for each gap month: up to ``limit`` of
     ``others`` (the plants it uses that are not in the design, already
     native and already in :func:`animal_plans`' order) that would feed it in
     that month by :func:`out_in`. A plant with no recorded period feeds it in
-    no month: the scene's summer fallback is a drawing, not a record (P9)."""
+    no month: the scene's summer fallback is a drawing, not a record (P9).
+    ``months_of(plant_id)`` is :func:`animal_plans`' memo of
+    :func:`_months_of` (V4.23); without it each plant is read from ``plants``."""
+    if months_of is None:
+        def months_of(pid):
+            return _months_of(plants.get(pid) or {})
     feeds = []
     for e in others:
-        f = _months_of(plants.get(e["plant_id"]) or {})
+        f = months_of(e["plant_id"])
         months: set = set()
         for k in e["kinds"]:
             if k in FOOD_KINDS:

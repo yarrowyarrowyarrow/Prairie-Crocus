@@ -19,7 +19,9 @@
 //   for: each places the camera and reads it back in the same breath. Only the
 //   window's buttons pass `ease` (src/map3d_js.py).
 // * **A hand on the camera ends a move**: OrbitControls' 'start' (a right or
-//   middle drag, the wheel).
+//   middle drag, the wheel). **So does a cut** (endCameraMove, V4.23): a
+//   preset placed at once while a glide was still in flight was carried off
+//   by the glide's later steps.
 // * **R is Reset view** while the picture has the keyboard, in every mode, as
 //   the button: it re-spawns the walker or the flyer there. R on the 2D map is
 //   Turn, and acts only while the map has focus (src/keyboard_help.py): this
@@ -64,6 +66,13 @@ function moveCamera(place, ease) {
     controls.update();
   });
 }
+
+// A cut ends any move in flight (V4.23). The before/after page and the still
+// place their camera at once (permaSetCameraPreset, 08-modes.js) and take the
+// picture 450 ms later; opened with a plant's page over the map, the 3D had
+// just begun its glide to that plant (V4.22), and the glide's later steps took
+// the camera back there: the first panel was a close-up of one plant.
+function endCameraMove() { _camMove++; }
 
 // The plant chosen on the map (V4.22, the last of F308; src/scene3d_chosen.py):
 // the camera goes to it, from the south-east and a little above, at a distance

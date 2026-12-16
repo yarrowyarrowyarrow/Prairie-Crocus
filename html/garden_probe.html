@@ -310,6 +310,50 @@ function threadLabels(w, D, R) {
   w.clearSelection();
 }
 
+// The card a person is reading, as the Season moves under it (V4.23): the
+// window sends the cards again only when what they say changes (another year,
+// other plants, a photo come), and the creatures that come last with each
+// scene draw the moment into the open card, where it was scrolled, with the
+// folds it had open. Each push drew it afresh, at its top, its folds shut.
+function redraw(w, D, R) {
+  const C = R.redraw = {};
+  const card = w.document.getElementById('inspect-card');
+  w.eval('_bridge = { monthChosen: function () {}, gardenShown: function () {},'
+         + ' inspected: function () {} };');
+  const P = D.dossier.plants;
+  const pid = Number(Object.keys(P).sort((a, b) =>
+    (P[b].users || []).length - (P[a].users || []).length)[0]);
+  card.style.maxHeight = '240px';               // so it scrolls in any frame
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('plant', pid, true);
+  const now = () => [...new Set([...card.querySelectorAll('button.mc.now')]
+    .map((b) => Number(b.getAttribute('data-month'))))];
+  const fold = () => card.querySelector('details');
+  const name = () => (card.querySelector('.iname') || {}).textContent || '';
+  C.folds = card.querySelectorAll('details').length;
+  C.now_before = now();
+  if (fold()) fold().open = true;
+  card.scrollTop = 120;
+  C.scrolled = card.scrollTop;
+  const was = name();
+  // June, as the Season slider brings it: the scene, then its creatures.
+  w.permaSetScene(D.june.scene);
+  w.permaSetWildlife(D.june.wildlife, D.support);
+  C.now_june = now();
+  C.open_june = card.style.display === 'block' && name() === was;
+  C.scroll_june = card.scrollTop;
+  C.fold_june = !!(fold() && fold().open);
+  // The same cards again, as when a photo comes: drawn where it was.
+  w.permaSetDossier(D.dossier);
+  C.scroll_cards = card.scrollTop;
+  C.fold_cards = !!(fold() && fold().open);
+  w.permaSetScene(D.scene);
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.now_july = now();
+  w.clearSelection();
+  card.style.maxHeight = '';
+  w.eval('_bridge = null;');
+}
+
 function beside(w, R, done) {
   // The picture beside the map (V4.04): the drawer is a sheet over the top half.
   const frame = document.getElementById('v');
@@ -359,7 +403,7 @@ fetch('./garden_probe_data.json').then((r) => r.json()).then((D) => {
             document.title = 'GARDEN ' + JSON.stringify(R);
           };
           months(w, D, R, () => {
-            try { plantOne(w, D, R); threadLabels(w, D, R); } catch (e) {
+            try { plantOne(w, D, R); threadLabels(w, D, R); redraw(w, D, R); } catch (e) {
               document.title = 'GARDEN_FAIL ' + JSON.stringify({ error: String(e && e.stack || e) });
               return;
             }

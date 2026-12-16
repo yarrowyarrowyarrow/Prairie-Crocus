@@ -683,6 +683,8 @@ window.permaSetCameraPreset = function (name) {
   const b = frameBox();          // the design, not the 50 m stage (V3.43)
   const P = _CAMERA_PRESETS[name] || _CAMERA_PRESETS.overview;
   if (!b) return;
+  // A cut ends a glide in flight (29-camera.js, loaded later; V4.23).
+  if (typeof endCameraMove === 'function') endCameraMove();
   // Where a neighbour stands (scene.views, src/scene_views.py), and for `walk`
   // a few steps on from there into the yard. The formulas below stood the
   // sidewalk camera 22 m outside a 37 m lot with a trunk in front of it.

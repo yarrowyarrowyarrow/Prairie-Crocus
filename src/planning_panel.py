@@ -779,7 +779,19 @@ class PlanningPanel(QWidget):
         """Update the list of placed plants (from app.py)."""
         self._placed_plants = plants
         self._update_timeline_horizon()
+        self._timeline_again()
         self._poke()
+
+    def _timeline_again(self):
+        """The map's timeline shown again for the plants as they are now,
+        when it stands past planting day (V4.23). A plant placed, pulled or
+        moved, an undo, a redo or another design opened kept the sizes of the
+        plants before, and the growth sources' rings (V4.21) where they had
+        stood: a ring with no plant in it."""
+        slider = getattr(self, "_year_slider", None)
+        timer = getattr(self, "_timeline_timer", None)
+        if slider is not None and timer is not None and slider.value() > 0:
+            timer.start()                 # the slider's own debounce
 
     def _update_timeline_horizon(self):
         """Extend the timeline slider to the slowest placed plant's maturity so

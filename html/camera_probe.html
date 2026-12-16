@@ -19,7 +19,8 @@ iframe{width:900px;height:600px;border:0;display:block}
 const NEEDS = ['permaSetScene', 'permaShowView', 'permaResetView', 'moveCamera',
                'stepTweens', 'permaSetBeeTargets', 'permaSetBeeMode',
                'permaSetCinematic', 'cineStep', 'cinePaused', 'permaSetWalkMode',
-               'resolveWalkCollision', 'keepOnStage', 'easeMs'];
+               'resolveWalkCollision', 'keepOnStage', 'easeMs',
+               'permaLookAtPlant', 'permaSetCameraPreset'];
 
 function plant(id, x, y, h, type) {
   return {
@@ -104,6 +105,22 @@ function measure(w) {
   w.stepTweens(mine.t0 + mine.ms);
   E('controls').dispatchEvent({ type: 'end' });
   r.hand_kept_m = +near(cam.position, held).toFixed(4);
+  // V4.22: the plant chosen on the map is a move to it, its pivot over it.
+  const PLANT = { plant_id: 3, x: 3, y: -5, h: 0.7 };
+  w.permaShowView('street');
+  r.plant = ease(w, (e) => w.permaLookAtPlant(PLANT, e));
+  r.plant.target = v3(E('controls.target'));
+  // V4.23: a cut ends a glide in flight. Share's still and before/after
+  // place their camera at once while the glide to that plant was under way,
+  // and its later steps took the camera back to the plant.
+  w.permaShowView('street');
+  w.permaLookAtPlant(PLANT, true);
+  const glide = tw[tw.length - 1];
+  w.permaSetCameraPreset('sidewalk');
+  const cut = cam.position.clone();
+  w.stepTweens(glide.t0 + glide.ms / 2);
+  w.stepTweens(glide.t0 + glide.ms);
+  r.cut_kept_m = +near(cam.position, cut).toFixed(4);
   // R is Reset view, eased; typing in a field is not.
   w.permaShowView('street');
   const n = tw.length;

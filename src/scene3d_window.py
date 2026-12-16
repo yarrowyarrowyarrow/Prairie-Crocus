@@ -123,6 +123,9 @@ class Scene3DWindow(QWidget):
         self._photo_worker = None
         #: The shade simulation, kept between pushes (build_scene's ``memo``).
         self._memo: dict = {}
+        #: The cards and what they were built from (``walk_cards.key``, V4.23).
+        self._dossier: dict = {}
+        self._cards_key = None
         #: The design the opening view was last shown for (its scene origin).
         self._shown_origin = None
         self._creature_chosen = False     # the person picked one themselves
@@ -435,19 +438,31 @@ class Scene3DWindow(QWidget):
                                      support_by_taxon(pids))
         except Exception:      # noqa: BLE001
             self.viewer.set_wildlife([])
-        # Click-to-inspect content (V2.29): the sourced ecology behind every
-        # species on screen, pushed with the scene so a click opens a card with
-        # no round trip. Re-pushed each time because the growth/season sliders
-        # change what the card says ("size over time" marks the current year).
-        try:
-            from src import walk_cards       # one card for both windows (V3.39)
-            self._dossier = walk_cards.build(scene, plant_would=True)
-            self.viewer.set_dossier(self._dossier)   # kept for Fly as… (V4.18)
-        except Exception:      # noqa: BLE001 — the card is a read nicety
-            self._dossier = {}
-            self.viewer.set_dossier({})
+        self._send_cards(scene)
         # In this garden's month, from what stands now (V4.06, F321).
         garden_flow.push(self, scene)
+
+    def _send_cards(self, scene: dict, *, again: bool = False) -> None:
+        """Click-to-inspect content (V2.29): the sourced ecology behind every
+        species on screen, pushed so a click opens a card with no round trip.
+
+        Built again only when what the cards read changes (``walk_cards.key``:
+        the place, the year, the plants standing) or ``again`` (a photo came).
+        Until V4.23 they were built with every scene, the Season and Time
+        sliders' ticks too, which change no card: about two thirds of a tick.
+        The viewer marks the month on an open card itself (10-inspect.js)."""
+        try:
+            from src import walk_cards       # one card for both windows (V3.39)
+            key = walk_cards.key(scene)
+            if key == self._cards_key and not again:
+                return
+            self._dossier = walk_cards.build(scene, plant_would=True)
+            # An empty build (a failure reads as one) is tried again next push.
+            self._cards_key = key if self._dossier else None
+            self.viewer.set_dossier(self._dossier)   # kept for Fly as… (V4.18)
+        except Exception:      # noqa: BLE001 — the card is a read nicety
+            self._dossier, self._cards_key = {}, None
+            self.viewer.set_dossier({})
 
     def _on_new_design(self, scene: dict) -> None:
         """The first scene of a design (the window just opened, or another
@@ -743,6 +758,7 @@ class Scene3DWindow(QWidget):
         # Apply the saved detail level before the first scene push so the
         # initial build honours it (queued until the viewer's JS is ready).
         self.viewer.set_quality(self._detail.currentIndex())
+        self._cards_key = None        # opened again: the cards afresh (V4.23)
         self._push_scene()
         if self._elevation is None and self._thread is None:
             self._start_terrain_fetch()
@@ -798,14 +814,11 @@ class Scene3DWindow(QWidget):
         self._photo_thread.start()
 
     def _on_photos_warmed(self):
-        """Re-push the dossier so photos that just landed show on the next click."""
-        try:
-            from src import walk_cards
-            scene = getattr(self, "_scene", None)
-            if scene:
-                self.viewer.set_dossier(walk_cards.build(scene, plant_would=True))
-        except Exception:      # noqa: BLE001 — the card is a read nicety
-            pass
+        """Re-push the dossier so photos that just landed show on the next
+        click (and in *Fly as…*'s card, which reads ``_dossier``: V4.23)."""
+        scene = getattr(self, "_scene", None)
+        if scene:
+            self._send_cards(scene, again=True)
 
     def _cleanup_photo_thread(self):
         if self._photo_thread is not None:
@@ -823,6 +836,12 @@ class Scene3DWindow(QWidget):
         self._push_timer.stop()
         if self._tour_timer is not None:
             self._tour_timer.stop()
+        # The Flyover ends with the window (V4.23): its own handler stops the
+        # storyboard, takes the letterbox and the rain down and brings the
+        # strip back. Stopping the timer alone left the window, which is kept
+        # and shown again, frozen on one caption with no buttons.
+        if self._fly_btn.isChecked():
+            self._fly_btn.setChecked(False)
         if self._fly_timer is not None:
             self._fly_timer.stop()
         t = self._thread
@@ -853,13 +872,17 @@ def window_for(main) -> Scene3DWindow:
     return win
 
 
-def open_3d_view(main, view: str = "") -> Scene3DWindow:
+def open_3d_view(main, view: str = "", *,
+                 chosen: bool = True) -> Scene3DWindow:
     """Show (or raise) the singleton 3D preview for ``main``'s design, where
     it is: in its own window, or beside the map.
 
     ``view`` is a named viewpoint to show (``scene3d_stops.VIEWS``): the
-    Overview's street item asks for the street. Without one a window already
-    open keeps the camera where the person left it."""
+    Overview's street item asks for the street. Without one the camera goes
+    to the plant whose page is open over the map (V4.22,
+    ``scene3d_chosen``), and with none a window already open keeps the camera
+    where the person left it. ``chosen=False`` is for a caller that places
+    the camera itself, Share's still and before/after (V4.23)."""
     win = window_for(main)
     win.show()
     win.raise_()
@@ -867,7 +890,7 @@ def open_3d_view(main, view: str = "") -> Scene3DWindow:
     win.refresh()
     if view:
         win._show_view(view)
-    else:   # the plant whose page is open over the map (V4.22, F308)
+    elif chosen:   # the plant whose page is open over the map (V4.22, F308)
         from src import scene3d_chosen
         scene3d_chosen.look(main, win)
     return win

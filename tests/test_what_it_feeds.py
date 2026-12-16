@@ -210,6 +210,30 @@ class TestAgainstTheCatalogue(unittest.TestCase):
         self.assertNotIn("would", feeds.animal_plans(fed[:5], self.ids)
                          [fed[0]], "only when asked")
 
+    def test_each_plant_s_months_are_read_once_a_call(self):
+        """V4.23: the design's cards plan for hundreds of animals at once, and
+        each plant's periods were parsed again for every animal it feeds (the
+        cards for the worked example are the same byte for byte with them
+        parsed once: docs/plans/V4.23-where-the-features-meet.md)."""
+        from unittest import mock
+        from src import design_native
+        rule = design_native.rule({"latitude": 53.5461,
+                                   "longitude": -113.4938})
+        fed = [a["fauna_id"] for a in feeds.animals_fed(self.ids)]
+        seen = []
+        real = feeds._months_of
+
+        def counting(row):
+            seen.append(row.get("id", object()))
+            return real(row)
+        with mock.patch.object(feeds, "_months_of", counting):
+            plans = feeds.animal_plans(fed, self.ids, elsewhere=5, would=3,
+                                       counts_native=rule)
+        self.assertTrue(any(p.get("would") for p in plans.values()))
+        self.assertGreater(len(seen), 3)
+        self.assertEqual(len(seen), len(set(seen)),
+                         "a plant's months were read twice in one call")
+
     def test_the_plant_that_fills_most_gaps_comes_first(self):
         others = [{"plant_id": 1, "kinds": ["nectar"]},
                   {"plant_id": 2, "kinds": ["nectar"]},

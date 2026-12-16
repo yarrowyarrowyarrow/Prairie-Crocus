@@ -21,6 +21,7 @@
 let DOSSIER = { plants: {}, fauna: {} };
 let selection = null;             // {type:'plant'|'fauna', key, x, y}
 let threadGroup = null;
+let _cardMoment = '';             // what of the moment the card shows (V4.23)
 
 function inspectCard() { return document.getElementById('inspect-card'); }
 
@@ -236,6 +237,7 @@ function showCard(entry) {
     + cardHtml(entry);
   card.style.display = 'block';
   card.scrollTop = 0;
+  _cardMoment = cardMoment();           // the moment it shows (V4.23, below)
   document.body.classList.add('card-open');
   const btn = document.getElementById('inspect-close');
   if (btn) btn.addEventListener('click', clearSelection);
@@ -485,14 +487,52 @@ window.permaVisibility = function () {
 };
 
 // ── host hook ───────────────────────────────────────────────────────────────
-// Pushed alongside each scene by src/scene3d_window.py. Re-selecting after a
-// push keeps the card live while the year / season sliders move underneath it.
+// Pushed by src/scene3d_window.py when what the cards say changes: another
+// year, other plants, another place, a photo come (V4.23; until then with
+// every scene). Re-selecting after a push keeps the card live.
 window.permaSetDossier = function (d) {
   DOSSIER = d && d.plants ? d : { plants: {}, fauna: {} };
   // The roster's count and links read the cards (V3.39, 19-roster.js).
   if (typeof updateRoster === 'function' && wildLabelsOn) updateRoster();
+  redrawCard();
+};
+
+// The open card drawn again, where the person had scrolled it and with the
+// folds they had opened (V4.23). Each push drew it afresh at its top with its
+// folds shut, under the hand reading it, as the Flyover or a slider went on.
+function redrawCard() {
   if (!selection) return;
   const entry = selection.type === 'fauna'
     ? DOSSIER.fauna[selection.key] : DOSSIER.plants[String(selection.key)];
-  if (entry) { showCard(entry); buildThreads(); } else clearSelection();
-};
+  if (!entry) { clearSelection(); return; }
+  const card = inspectCard();
+  const top = card ? card.scrollTop : 0;
+  const opened = new Set();
+  const folds = () => (card ? [...card.querySelectorAll('details')] : [])
+    .map((d, i) => [d, d.className + ' ' + i]);
+  for (const [d, k] of folds()) if (d.open) opened.add(k);
+  showCard(entry);
+  for (const [d, k] of folds()) if (opened.has(k)) d.open = true;
+  if (card) card.scrollTop = top;
+  buildThreads();
+}
+
+// What a card shows of the moment on screen: the month marked now on its rows
+// (28c-months.js) and the creatures out, first among a plant's animals
+// (25-cards.js). The cards no longer come with a month's scene, so the
+// creatures, which come last with each one, draw the card again for it.
+function cardMoment() {
+  const month = (typeof lastSceneObj !== 'undefined' && lastSceneObj
+                 && lastSceneObj.month) || 0;
+  const out = typeof outNowNames === 'function' ? [...outNowNames()].sort() : [];
+  return month + '|' + out.join('|');
+}
+(function () {
+  const setWildlife = window.permaSetWildlife;
+  if (typeof setWildlife !== 'function') return;
+  window.permaSetWildlife = function () {
+    const r = setWildlife.apply(this, arguments);
+    if (selection && cardMoment() !== _cardMoment) redrawCard();
+    return r;
+  };
+})();

@@ -123,13 +123,19 @@ class ThePage(unittest.TestCase):
         fn = js[js.index("function setTimelineYearByPlantId("):]
         fn = fn[:fn.index("\n    }\n")]
         self.assertIn("pidOther", fn)
-        self.assertIn("bandGroup.clearLayers()", fn)
-        self.assertLess(fn.index("bandGroup.clearLayers()"),
+        self.assertIn("_clearBandRings()", fn)
+        self.assertLess(fn.index("_clearBandRings()"),
                         fn.index("if (year === 0)"),
                         "planting day clears the rings too")
         ring = js[js.index("function _drawBandRing"):]
         self.assertIn("interactive: false", ring[:400],
                       "a ring never takes the boundary's clicks")
+        # V4.23: a ring follows its plant's drag, and lets go when cleared
+        # (tests/test_move_selection.py drags one on the real map).
+        clear = js[js.index("function _clearBandRings"):]
+        clear = clear[:clear.index("\n    }\n")]
+        self.assertIn("_unfollow()", clear)
+        self.assertIn("bandGroup.clearLayers()", clear)
 
 
 if __name__ == "__main__":

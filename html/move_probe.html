@@ -147,6 +147,23 @@ async function run() {
   out.plants_only = { dragged: called('onSelectionDragged').length,
                       moved: called('onSelectionMoved').length };
 
+  // ── A growth source's ring goes where its plant is dragged (V4.23) ───────
+  await design();
+  w.clearSelection();
+  w.setTimelineYearByPlantId(5, { 42: 0.5, 43: 0.5 }, {}, {}, { 42: 0.8 });
+  const rings = () => { const r = []; w.bandGroup.eachLayer(l => r.push(l)); return r; };
+  const ll = o => [o.getLatLng().lat, o.getLatLng().lng];
+  const ring = rings()[0];
+  const berg = Object.values(w.plantMarkers).find(c => c._pd.plantId === 42);
+  const at = px(LAT + D * 0.5, LNG + D);
+  await drag(at, { x: at.x - 40, y: at.y });
+  out.ring = { rings: rings().length, plant: ll(berg), ring: ring ? ll(ring) : null };
+  w.setTimelineYearByPlantId(5, { 42: 0.5, 43: 0.5 }, {}, {}, {});
+  out.ring.cleared = rings().length;
+  berg.setLatLng([LAT, LNG]);                  // a ring cleared no longer listens
+  out.ring.old_ring = ring ? ll(ring) : null;
+  w.setTimelineYearByPlantId(0, {}, {}, {}, {});
+
   // ── A press on a drawn area nobody picked pans the map; picked, it moves ─
   await design();
   w.clearSelection();

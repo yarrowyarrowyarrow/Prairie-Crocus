@@ -174,6 +174,21 @@ class TheFlyover(unittest.TestCase):
         self.assertFalse(scene_season.apply_seasons(
             [], datetime(2025, month, 21, hour), {})["snow"])
 
+    def test_the_hold_lets_the_shower_fade(self):
+        """V4.23: the Flyover held the shower for its 15 s and no more, and
+        the next beat's scene (which ends the rain, 28e-rain.js) cut it the
+        moment it began to fade. The viewer's numbers are these."""
+        with open(os.path.join(_ROOT, "html", "scene3d", "28e-rain.js"),
+                  encoding="utf-8") as fh:
+            js = fh.read()
+        rain = js[js.index("const RAIN = {"):]
+        rain = rain[:rain.index("};")]
+        seconds = float(re.search(r"\bseconds:\s*([\d.]+)", rain).group(1))
+        fade = float(re.search(r"\bfade:\s*([\d.]+)", rain).group(1))
+        self.assertEqual((seconds, fade), (S.RAIN_SECONDS, S.RAIN_FADE_S))
+        self.assertGreater(S.RAIN_HOLD_MS, (seconds + fade) * 1000)
+        self.assertIn("left < -RAIN.fade", js, "the shower ends after its fade")
+
     def test_every_frame_is_a_moment_and_two_captions(self):
         for year, month, hour, big, sub in S.flyover_storyboard():
             self.assertTrue(1 <= year <= 25 and 1 <= month <= 12

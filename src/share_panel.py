@@ -37,12 +37,14 @@ _NOTE_STYLE = "color: #90a4ae; font-size: 12px;"
 
 def _open_still(main):
     from src.scene3d_window import open_3d_view
-    open_3d_view(main)._on_presentation_still()
+    # Each places its own camera: not a glide to the plant whose page is open
+    # over the map, whose card would be left open behind it (V4.23).
+    open_3d_view(main, chosen=False)._on_presentation_still()
 
 
 def _open_before_after(main):
     from src.scene3d_window import open_3d_view
-    open_3d_view(main)._on_before_after()
+    open_3d_view(main, chosen=False)._on_before_after()
 
 
 def _open_snapshots(main):

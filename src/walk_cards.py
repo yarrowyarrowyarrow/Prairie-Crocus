@@ -45,6 +45,20 @@ def build(scene: dict, *, plantable=(), province: str = "",
         return {}
 
 
+def key(scene: dict) -> tuple:
+    """What :func:`build` reads of ``scene`` (V4.23): the place, the year
+    and the plants standing in it. A window keeps its cards until this
+    changes. The month and the hour are not in it: they changed none of 20
+    plant cards and 494 animal cards, and the design's window built all of
+    them afresh on every tick of the Season and Time sliders, about two thirds
+    of a tick's work (``docs/plans/V4.23-where-the-features-meet.md``)."""
+    from src.scene_contract import standing_plants
+    origin = scene.get("origin") or {}
+    return (origin.get("lat"), origin.get("lng"), int(scene.get("year") or 0),
+            frozenset((int(p["plant_id"]), p.get("common_name") or "")
+                      for p in standing_plants(scene) if p.get("plant_id")))
+
+
 def plantable(win) -> set:
     """What *Plant one* may put on the walk's trowel: its planting list, and
     any plant that suits the community (``reference_ecosystem.plantable_ids``).
