@@ -192,6 +192,12 @@ cheaper when F7 landed and nobody has re-read them since.*
 |----|---------|--------|------|---|
 | ~~**F19**~~ | ✅ **Shipped in V3.05.** The cell the generator chose is read back in words (`placement_score.explain_cell_for_plant`: "Full sun, as it likes", "…not its best: the closest fit left", slope, edge, a tree's drip line), and every other placing rule names itself (`src/why_here.py`: a vine at its host's foot, a mixed stand, a community, the design review's additions, the pond), carried on the plant's feature as `why_here` and shown first on its page: 108 of 108 plants in a probe design, from 71 of 102 when only scored cells said. **A click on a placed plant now opens that page**: the map had always sent the click, and nothing in Python listened. With no terrain or shade for the site the page says the plants were only spread out. Hand-placed plants carry none. Left: the 3D preview's card is per species and a reason is per plant, so it does not show there | — | Done | — |
 
+### I · 3D fidelity
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F338**~~ | ✅ **Shipped in V4.25** ([plan](plans/V4.25-a-big-designs-year-tick.md)), short of its target. A caster's reach at a year as boxes (its crown and each moment's shadow), the crown's widest half-width asked before its width at a point (`shade._tree_halfwidth_max`), the candidates from a 4 m grid, each drawn area's box before its ring (`geometry.ring_box`) and each plant's area kept between ticks (`src/scene_memo.py`), each plant's stress kept year by year: on the park a year tick 0.40 → 0.15 s, opening the 3D 1.5 → 0.37 s, a tick at year 25 0.44 → 0.18 s, every answer the same to the last digit (`tests/test_big_design_tick.py`). "Well under 0.1 s" was not reached: a month tick, which does no shade work, is 0.09 s; that floor is F340. *As it stood:* **A big design's year tick.** `build_scene` measures each plant's shade against every tree (`succession_engine.experienced_shade`, `shade._tree_halfwidth`) and finds its ground against every drawn area (`scene_timeline.place_of`): on the example park's 2,033 plants a year tick is 0.24–0.35 s and opening the 3D 1.3 s ([V4.24](plans/V4.24-an-example-park.md#found-on-the-way)). A box test before each exact one, or a grid of the trees, should take most of it; the answers must not change | S–M | Low | P4 |
+
 ### J · Data work — startable today, no code required
 
 *The bottleneck on several features above is data, not engineering. These are the

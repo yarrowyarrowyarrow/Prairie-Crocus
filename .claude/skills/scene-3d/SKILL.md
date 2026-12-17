@@ -315,10 +315,12 @@ anything you add to it:
   through it, or it will stand out as a hard edge through the haze.
 - **A scene push is cheap only because of two rules.** `build_scene(...,
   memo=self._memo)` keeps the shade simulation between pushes (a year already
-  shown costs about 0.02 s, not 0.2 to 0.9 s), and `wind_scene` reads the wind
-  from the cache only. **Never let anything `build_scene` calls reach the
-  network**: it runs on the main thread on every slider tick, and the suite's
-  network guard hides the cost by failing the request at once. Slider moves
+  shown costs about 0.02 s, not 0.2 to 0.9 s; `src/scene_memo.py` says what is
+  kept), and `wind_scene` reads the wind from the cache only. **Never let
+  anything `build_scene` calls reach the network**: it runs on the main thread
+  on every slider tick, and the suite's network guard hides the cost by
+  failing the request at once. A big design's tick is held by
+  `tests/test_big_design_tick.py` (the 2,033-plant park, V4.25). Slider moves
   are coalesced (`PUSH_EVERY_MS`); a test that moves a slider twice calls
   `win._on_push_interval()` to end the interval.
 - **The words are the simple app's.** The window's modules are in the

@@ -197,7 +197,7 @@ added; trust the source over this list).
 | `src/image_cache.py` | local cache + resolver for flora/fauna photos (I1) |
 | `src/timeline_growth.py` | the map's growth timeline at a year: sizes, succession fade, spread, the growth sources' rings and the summary; Qt-free (V4.21, F29; moved out of the map controller) |
 | `src/growth_sources.py` | the one reader of `data/growth_sources.json`: a plant's USDA growth facts, the slow/expected/fast band where the USDA and the catalogue disagree, and the sentence naming the source; Qt-free (V4.20, F326) |
-| `src/geometry.py` | The one point-in-polygon test (`in_ring`, any axis order; `point_in_ring`/`point_in_polygon` for GeoJSON) and the one ring area (`signed_area`); Qt-free, no deps (V3.93) |
+| `src/geometry.py` | The one point-in-polygon test (`in_ring`, any axis order; `point_in_ring`/`point_in_polygon` for GeoJSON) and the one ring area (`signed_area`); Qt-free, no deps (V3.93); `ring_box`, the padded box to test before a ring when many points meet many rings (V4.25) |
 | `src/projection.py` | Lat/lng ↔ local-metre projection (`Projector`, the cosLat metric); `M_PER_DEG_LAT`, written nowhere else in `src/` (V3.93); a transverse Mercator grid (`tm_forward`/`tm_inverse`, a pack's parameters) for a city's survey (V3.95) |
 
 ## 3D & scene
@@ -205,6 +205,7 @@ added; trust the source over this list).
 | Module | One line |
 |---|---|
 | `src/scene_contract.py` | the versioned Scene JSON contract (V1.62) |
+| `src/scene_memo.py` | what `build_scene` keeps between slider ticks: the shade simulation and the timeline's notes and areas (V4.25, F338) |
 | `src/scene3d.py` | shared placement/timeline state for the 2D map and a future |
 | `src/scene3d_window.py` | the "3D Preview" window (V1.62) |
 | `src/scene3d_doors.py` | the 3D window's strip: the three doors (Look, Walk, Fly), the moment, ⚙ and each door's row, folding to fit a narrow pane; presentation only (V4.03, narrow V4.04, F327) |

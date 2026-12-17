@@ -137,8 +137,9 @@ Exemplar to copy — the wind feature (V1.67/68):
 
 - **Every file of the app's own stays at or under 1,000 lines** (`LINE_LIMIT`:
   `src/**/*.py`, and `html/`'s JavaScript and pages but `vendor/`).
-- **The 19 files already over it are held at their V3.93 size**
-  (`OVER_THE_LIMIT`), and those numbers only come down. Among them `src/app.py`
+- **The 18 files already over it are held at their V3.93 size**
+  (`OVER_THE_LIMIT`; 19 until `src/scene_contract.py` came under in V4.25),
+  and those numbers only come down. Among them `src/app.py`
   (2,415), `src/controllers/map_events.py` (2,068), `src/plant_panel.py`
   (1,446), `html/map/06-overlays.js` (1,290) and `05-features.js` (1,029): **a
   line added to one of these needs a line taken out of it.** A file that
