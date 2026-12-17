@@ -109,7 +109,6 @@ class TestStructuralCeilings(unittest.TestCase):
         "src/map_widget.py": 1243,
         "src/tree_detect.py": 1220,
         "src/food_page.py": 1068,
-        "src/scene_contract.py": 1028,
         "src/yard_kinds.py": 1020,
         "html/map/06-overlays.js": 1290,
         "html/map/05-features.js": 1029,

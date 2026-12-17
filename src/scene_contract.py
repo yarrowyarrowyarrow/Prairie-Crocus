@@ -185,7 +185,7 @@ from src.lidar_features import ROOF_KEYS
 from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
-from src import scene_structures, yard_kinds
+from src import scene_memo, scene_structures, yard_kinds
 from src.scene3d import plant_3d_state
 
 SCENE_VERSION = 1
@@ -444,67 +444,6 @@ def _wind_block(project, when, year, bounds, proj):
         return None
 
 
-def _succession_engine(memo, placed_recs, get_plant, casters, origin):
-    """The shade simulation for these plants, from ``memo`` when it was made
-    for the same ones (V3.44).
-
-    ``SuccessionEngine`` keeps what it has worked out per plant and year, and
-    a new engine for every scene threw that away: on a 367-plant lot a scene
-    cost 0.24 s at year 0 and 0.86 s at year 25, and stepping from year 24 to
-    25 cost the same as starting at 25. The key is everything the engine is
-    built from, so an edit to the design, a moved pin or another ``get_plant``
-    makes a new one.
-    """
-    from src.succession_engine import SuccessionEngine
-    if memo is None:
-        return SuccessionEngine(placed_recs, get_plant=get_plant,
-                                static_casters=casters, origin=origin)
-    key = (tuple((r.get("plant_id"), r.get("lat"), r.get("lng"),
-                  r.get("planted_year")) for r in placed_recs),
-           repr(casters), origin)
-    held = memo.get("succession")
-    if held and held[0] == key and held[1] is get_plant:
-        return held[2]
-    engine = SuccessionEngine(placed_recs, get_plant=get_plant,
-                              static_casters=casters, origin=origin)
-    memo["succession"] = (key, get_plant, engine)
-    return engine
-
-
-def _timeline_notes(memo, engine, year, placed, plants, surfaces, buildings,
-                    boundary, focus, street, house):
-    """``scene["timeline_notes"]`` (:mod:`src.scene_timeline`), kept in
-    ``memo`` per year while the shade simulation and the ground are what they
-    were: naming what shades each lost plant is the one part of a scene that
-    costs more with every plant lost. Best-effort, like the simulation."""
-    if int(year) <= 0 or not placed:
-        return None
-    try:
-        from src import scene3d_stops, scene_timeline
-        words = scene3d_stops.when_words(year)
-        when = ("the " if not words.startswith("Year") else "") + words.lower()
-
-        def build():
-            return scene_timeline.notes(
-                year=year, when_words=when, engine=engine, placed=placed,
-                plants=plants, surfaces=surfaces, buildings=buildings,
-                boundary=boundary, focus=focus,
-                street_bearing=street[0] if street[1] else None, house=house)
-        if memo is None or engine is None:
-            return build()
-        key = (year, repr(surfaces), repr(boundary), street,
-               tuple((p.get("gone"), p.get("health_state"))
-                     for p in placed.values()), len(plants))
-        held = memo.get("timeline")
-        if not held or held[0] is not engine:
-            held = memo["timeline"] = (engine, {})
-        if key not in held[1]:
-            held[1][key] = build()
-        return held[1][key]
-    except Exception:                                      # noqa: BLE001
-        return None
-
-
 def build_scene(project: dict, *, year: int = 0,
                 get_plant: Optional[Callable] = None,
                 elevation: Optional[dict] = None,
@@ -527,8 +466,8 @@ def build_scene(project: dict, *, year: int = 0,
     ``memo`` (V3.44) is a dict the caller keeps between calls for one design:
     the shade simulation is kept in it and reused while the placed plants, the
     shade casters and the origin are what they were, so a window moving its
-    year slider pays for each year once. Without it every call starts over,
-    as before.
+    year slider pays for each year once (:mod:`src.scene_memo` says what is
+    kept). Without it every call starts over, as before.
     """
     if get_plant is None:
         from src.db.plants import get_plant as _gp
@@ -755,7 +694,7 @@ def build_scene(project: dict, *, year: int = 0,
                         for f in project.get("features", []))
                        if r is not None]
         if placed_recs:
-            engine = _succession_engine(
+            engine = scene_memo.engine(
                 memo, placed_recs, get_plant,
                 static_casters_from_project(project), (lat0, lng0))
             for info in engine.evaluate_year(int(year))["plants"]:
@@ -994,10 +933,11 @@ def build_scene(project: dict, *, year: int = 0,
     # the shade model's own results, by the drawn area the plants are in.
     # A walk through a wild community is not a plan: nothing was planned, so
     # nothing is said to be lost.
-    timeline = None if scene_site.is_walk(project) else _timeline_notes(
-        memo, engine, int(year), placed_scene, plants, site["surfaces"],
-        buildings, boundary_xy, focus, scene_views.street_bearing(project),
-        house_at)
+    timeline = None if scene_site.is_walk(project) else (
+        scene_memo.timeline_notes(
+            memo, engine, int(year), placed_scene, plants,
+            site["surfaces"], buildings, boundary_xy, focus,
+            scene_views.street_bearing(project), house_at))
 
     return {
         "version": SCENE_VERSION,

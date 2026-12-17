@@ -40,7 +40,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from typing import Mapping, Optional
-from src.geometry import in_ring
+from src.geometry import in_ring, ring_box
 
 #: What a drawn area is called in a sentence, by the scene's surface kind
 #: (``scene_site.KINDS``; a test keeps every kind worded).
@@ -156,16 +156,38 @@ def _own_label(surface: Mapping) -> str:
     return "" if label.lower() in plain else label
 
 
-def place_of(x: float, y: float, surfaces: list) -> Optional[int]:
+def drawn_areas(surfaces: list) -> list:
+    """The drawn areas a spot can be in, as ``(index, box, ring)`` in the
+    scene's order, ``box`` the ring's :func:`src.geometry.ring_box` (V4.25,
+    F338): made once by a caller asking for many spots."""
+    return [(i, ring_box(s["ring"]), s["ring"])
+            for i, s in enumerate(surfaces or [])
+            if not s.get("base") and len(s.get("ring") or []) >= 3]
+
+
+def place_of(x: float, y: float, surfaces: list,
+             areas: Optional[list] = None) -> Optional[int]:
     """The index of the drawn area a spot is in (the topmost, as the scene
-    piles them), or ``None``: the outline's own lawn is not a drawn area."""
-    found = None
-    for i, s in enumerate(surfaces or []):
-        if s.get("base") or len(s.get("ring") or []) < 3:
-            continue
-        if in_ring(x, y, s["ring"]):
-            found = i
-    return found
+    piles them), or ``None``: the outline's own lawn is not a drawn area.
+
+    ``areas`` is :func:`drawn_areas` of ``surfaces`` when the caller has it.
+    A ring is walked only for a spot inside its box, which is outside the
+    ring otherwise (V4.25: a plant is in the boxes of 3 of the example park's
+    46 areas, and every ring was walked for each of its 2,033 plants)."""
+    for i, (a0, b0, a1, b1), ring in reversed(
+            drawn_areas(surfaces) if areas is None else areas):
+        if a0 <= x <= a1 and b0 <= y <= b1 and in_ring(x, y, ring):
+            return i
+    return None
+
+
+def places(placed: Mapping, surfaces: list) -> dict:
+    """Where each plant is: ``{index: place_of(…)}`` for ``placed`` (the
+    shade model's index to its scene record), the areas' boxes made once.
+    The year changes none of it, so the scene's memo keeps it (V4.25)."""
+    areas = drawn_areas(surfaces)
+    return {index: place_of(p["x"], p["y"], surfaces, areas)
+            for index, p in placed.items()}
 
 
 def place_words(index: Optional[int], surfaces: list, box: Optional[Mapping],
@@ -275,23 +297,27 @@ def notes(*, year: int, when_words: str, engine, placed: Mapping,
           plants: list, surfaces: list, buildings: list,
           boundary: Optional[list], focus: Optional[Mapping],
           street_bearing: Optional[float] = None,
-          house: Optional[list] = None) -> Optional[dict]:
+          house: Optional[list] = None,
+          plant_places: Optional[Mapping] = None) -> Optional[dict]:
     """``scene["timeline_notes"]``: ``{"when", "notes": [...], "about"}``, or
     ``None`` when the years have taken nothing (and at year 0, the design
     fully grown, where nothing is lost).
 
     ``placed`` maps the shade model's plant index to that plant's scene
-    record. A note is ``{"kind": "shade" | "short_lived" | "self_seeded",
-    "text", "plants": [[name, n], …], "kinds": those in words, "spots":
-    [[x, y], …]}``; a shade note
+    record; ``plant_places`` is :func:`places` of it, when the caller keeps
+    it between years. A note is ``{"kind": "shade" | "short_lived" |
+    "self_seeded", "text", "plants": [[name, n], …], "kinds": those in words,
+    "spots": [[x, y], …]}``; a shade note
     also carries ``where``, ``lost``, ``of``, ``struggling`` and ``by``."""
     if int(year) <= 0 or not placed:
         return None
     box = _box(boundary) if boundary else focus
     any_drawn = any(not s.get("base") for s in surfaces or [])
+    if plant_places is None:
+        plant_places = places(placed, surfaces)
     by_place: dict = {}
     for index, p in placed.items():
-        place = place_of(p["x"], p["y"], surfaces)
+        place = plant_places[index]
         row = by_place.setdefault(place, {"all": [], "lost": [], "weak": [],
                                           "by": Counter()})
         row["all"].append(p)

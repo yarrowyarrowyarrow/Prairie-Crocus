@@ -416,6 +416,18 @@ def _tree_halfwidth(t: float, radius_m: float) -> float:
     return radius_m * (1.0 - (t - cf) / (1.0 - cf))
 
 
+def _tree_halfwidth_max(radius_m: float) -> float:
+    """The widest :func:`_tree_halfwidth` is anywhere along the shadow: the
+    crown's radius, or the trunk's width when the crown is narrower than it
+    (V4.25, F338). A point farther than this from the shadow's axis is in no
+    part of it, so the succession engine asks it before the width at a point.
+
+    Padded by a billionth: the ramp's arithmetic can land a few units in the
+    last place above the radius, and the bound must never be below a width."""
+    tw = max(0.2, radius_m * getattr(shadow_geometry, "_TREE_TRUNK_W", 0.15))
+    return max(tw, radius_m) * (1.0 + 1e-9)
+
+
 def _accumulate_shade_circle(out, casters, sun, lat, lng, rows, cols, bbox,
                              tmask=None) -> bool:
     """Capsule shadow model: each caster's shadow is the swept region — width =

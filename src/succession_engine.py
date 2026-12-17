@@ -23,7 +23,10 @@ nothing drifts from what the 2D map and 3D viewer already draw:
     day sun envelope. Point-sampled at the receivers rather than rasterised
     over a grid, so it is ``O(years · casters · receivers · moments)`` with the
     caster↔receiver pairs pruned to those that can ever physically interact —
-    not bound to a grid resolution.
+    not bound to a grid resolution. Since V4.25 (F338) a cheap box test stands
+    before each exact one, turning away only what the exact test would
+    (:attr:`SuccessionEngine._PREFILTER`): on a 2,033-plant park a new year's
+    shade went from 0.19 s to 0.04 s, every answer the same.
 
   * **Survival evaluator** — cumulative shade *stress* against each plant's
     ``sun_requirement`` tolerance, integrated over the growth trajectory
@@ -126,6 +129,19 @@ _OVERTOP_MARGIN_M = 0.5
 # Discrete growth-matrix reporting nodes (the brief's "Year 1/3/5/10/15/30").
 GROWTH_MATRIX_YEARS = (1, 3, 5, 10, 15, 30)
 
+# The pre-filters' grid and pad (V4.25, F338). A caster is filed under every
+# cell of this size its mature reach touches, so a plant measures only the
+# casters filed under its own cell; every box is padded by a micrometre, far
+# more than the floating point of the tests it stands before.
+_GRID_M = 4.0
+_PAD_M = 1e-6
+
+
+def _cell(v: float) -> int:
+    """The grid cell a coordinate is in: one rounding for a caster's filing
+    and a plant's lookup, so the two agree at a cell's edge."""
+    return math.floor(v / _GRID_M)
+
 _HEALTHY, _DECLINING, _DEAD = "healthy", "declining", "dead"
 
 
@@ -225,6 +241,13 @@ class SuccessionEngine:
     in a spot (:mod:`src.plan_shade`).
     """
 
+    #: The pre-filters (V4.25, F338): the candidates from a grid at
+    #: construction, and a caster's reach at a year as a box, with its crown's
+    #: widest half-width asked before the width at a point. Each turns away
+    #: only what the exact test would; a test turns them off to have the
+    #: exact engine to compare with.
+    _PREFILTER = True
+
     def __init__(self, placed, get_plant: Optional[Callable] = None, *,
                  static_casters: Optional[list] = None,
                  origin: Optional[tuple] = None,
@@ -259,6 +282,7 @@ class SuccessionEngine:
             rec = _rec(pid)
             # Mature dimensions (year 0 = full size) for reach pruning.
             mature = plant_3d_state(rec, lat, lng, 0)
+            foliage = (rec.get("deciduous_evergreen") or "").strip().lower()
             self._plants.append({
                 "plant_id": pid,
                 "common_name": p.get("common_name") or rec.get("common_name", ""),
@@ -269,8 +293,9 @@ class SuccessionEngine:
                 "mature_h": mature["height_m"],
                 "mature_r": max(0.1, mature["canopy_m"] / 2.0),
                 # Foliage drives the leaf-off shade break this plant casts as a
-                # neighbour; is_tree exempts it from being shaded to *death*.
-                "foliage": (rec.get("deciduous_evergreen") or "").strip().lower(),
+                # neighbour (its leaf weight, read once: V4.25); is_tree
+                # exempts it from being shaded to *death*.
+                "foliage": foliage, "lw": _leaf_weight(foliage),
                 "is_tree": (rec.get("plant_type") or "").strip().lower() == "tree",
             })
             lat_acc.append(lat)
@@ -294,6 +319,7 @@ class SuccessionEngine:
                          if c.get("kind") != "tree" else []),
                 # A wall's or a fence's own name (V3.74), for the notes.
                 "what": c.get("what") or "",
+                "lw": _leaf_weight(c.get("foliage")),
             })
             lat_acc.append(c["lat"])
             lng_acc.append(c["lng"])
@@ -339,11 +365,16 @@ class SuccessionEngine:
         # ── Prune caster↔receiver pairs to those that can ever interact ───────
         # Longest a shadow reaches: the lowest sampled sun × its height, clamped.
         max_lf = max((m[2] for m in self._moments), default=0.0)
+        casters = self._casters(max_lf)
+        cells = (self._grid(casters)
+                 if self._PREFILTER and self._moments else None)
         self._cands: list = []      # per receiver index → list of (kind, j)
         for i, pl in enumerate(self._plants):
             cands: list = []
             if pl is not None and pl["ceiling"] < 1.0 and self._moments:
-                cands = self._candidates_for(i, pl, max_lf)
+                cands = self._candidates_for(i, pl, max_lf, casters if (
+                    cells is None) else cells.get(
+                        (_cell(pl["x"]), _cell(pl["y"])), ()))
             self._cands.append(cands)
 
         # Memo caches: growth dims per (kind,idx,year); shade fraction per
@@ -354,34 +385,79 @@ class SuccessionEngine:
         # Which sun-moments a building's shadow reaches a plant in: neither
         # grows, so once per (receiver, building).
         self._wall_cache: dict = {}
+        # A caster's reach per year (V4.25): year → {(kind, j): _reach_of}.
+        self._reach_cache: dict = {}
+        # Each plant's stress summed year by year (V4.25): index →
+        # [(stress, overtopped) after years 0, 1, 2, …].
+        self._stress_cache: dict = {}
 
     # ── frame helpers ──────────────────────────────────────────────────────
     def _to_xy(self, lat: float, lng: float) -> tuple:
         return ((lng - self._lng0) * M_PER_DEG_LAT * self._cos_lat,
                 (lat - self._lat0) * M_PER_DEG_LAT)
 
-    def _candidates_for(self, i: int, pl: dict, max_lf: float) -> list:
+    def _casters(self, max_lf: float) -> list:
+        """Every caster as ``((kind, j), x, y, mature height, mature radius,
+        mature reach)``, in the order a plant's candidates are listed: the
+        growing plants (none with ``fixed_only``), then the fixed casters. The
+        reach is the longest its shadow gets, the lowest sun's, plus its
+        crown."""
+        out: list = []
+        for j, other in enumerate(() if self._fixed_only else self._plants):
+            if other is not None:
+                h, r = other["mature_h"], other["mature_r"]
+                out.append((("g", j), other["x"], other["y"], h, r,
+                            min(h * max_lf, _shade._MAX_SHADOW_M) + r))
+        for j, s in enumerate(self._statics):
+            h, r = s["height_m"], s["radius_m"]
+            out.append((("s", j), s["x"], s["y"], h, r,
+                        min(h * max_lf, _shade._MAX_SHADOW_M) + r))
+        return out
+
+    def _grid(self, casters: list) -> Optional[dict]:
+        """``{cell: [caster, …]}``: each caster filed under every
+        :data:`_GRID_M` cell its mature reach's box touches, padded, so a
+        plant within its reach is in a cell it is filed under (V4.25, F338).
+        Each cell keeps the casters' order. ``None`` when a position or a
+        reach is not a finite number: then every plant measures every caster,
+        as before."""
+        finite = math.isfinite
+        xs = [pl["x"] for pl in self._plants if pl is not None]
+        ys = [pl["y"] for pl in self._plants if pl is not None]
+        if not xs or not all(map(finite, xs + ys)):
+            return None
+        # Only the cells a plant is in are ever asked for.
+        x0, x1 = _cell(min(xs)), _cell(max(xs))
+        y0, y1 = _cell(min(ys)), _cell(max(ys))
+        cells: dict = {}
+        for c in casters:
+            _key, x, y, _h, _r, reach = c
+            if not (finite(x) and finite(y) and finite(reach)):
+                return None
+            reach += _PAD_M
+            for cx in range(max(x0, _cell(x - reach)),
+                            min(x1, _cell(x + reach)) + 1):
+                for cy in range(max(y0, _cell(y - reach)),
+                                min(y1, _cell(y + reach)) + 1):
+                    cells.setdefault((cx, cy), []).append(c)
+        return cells
+
+    def _candidates_for(self, i: int, pl: dict, max_lf: float,
+                        pool: list) -> list:
         """Casters that could ever overtop and reach receiver ``i`` at maturity.
-        Prunes the O(N²) pair space to physically plausible interactions."""
+        Prunes the O(N²) pair space to physically plausible interactions.
+        ``pool`` is every caster (:meth:`_casters`) or those filed under the
+        plant's cell (:meth:`_grid`), the same rule over either."""
         rx, ry = pl["x"], pl["y"]
         rh = pl["mature_h"]
         out: list = []
-        for j, other in enumerate(() if self._fixed_only else self._plants):
-            if j == i or other is None:
+        for key, x, y, h, _r, reach in pool:
+            if key[1] == i and key[0] == "g":
                 continue
-            if other["mature_h"] <= rh + _OVERTOP_MARGIN_M:
+            if h <= rh + _OVERTOP_MARGIN_M:
                 continue
-            reach = (min(other["mature_h"] * max_lf, _shade._MAX_SHADOW_M)
-                     + other["mature_r"])
-            if (rx - other["x"]) ** 2 + (ry - other["y"]) ** 2 <= reach * reach:
-                out.append(("g", j))
-        for j, s in enumerate(self._statics):
-            if s["height_m"] <= rh + _OVERTOP_MARGIN_M:
-                continue
-            reach = (min(s["height_m"] * max_lf, _shade._MAX_SHADOW_M)
-                     + s["radius_m"])
-            if (rx - s["x"]) ** 2 + (ry - s["y"]) ** 2 <= reach * reach:
-                out.append(("s", j))
+            if (rx - x) ** 2 + (ry - y) ** 2 <= reach * reach:
+                out.append(key)
         return out
 
     # ── growth matrix ──────────────────────────────────────────────────────
@@ -400,6 +476,50 @@ class SuccessionEngine:
             cached = (st["height_m"], max(0.05, st["canopy_m"] / 2.0), True)
             self._grow_cache[key] = cached
         return cached
+
+    def _reach_at(self, caster: tuple, year: int) -> tuple:
+        """:meth:`_reach_of` ``caster`` at ``year``, kept for the year."""
+        reach = self._reach_cache.get(year)
+        if reach is None:
+            reach = self._reach_cache[year] = {}
+        got = reach.get(caster)
+        if got is None:
+            got = reach[caster] = self._reach_of(caster[0], caster[1], year)
+        return got
+
+    def _reach_of(self, kind: str, j: int, year: int) -> tuple:
+        """Caster ``(kind, j)`` at ``year`` as ``(height, crown radius,
+        is_tree, widest², e0, n0, e1, n1, tips)`` (V4.25, F338).
+
+        ``e0 … n1`` are a box east and north of its trunk holding its crown
+        and every shadow it casts at the sampled moments, each the
+        trunk-to-tip line widened by at most the crown's widest half-width,
+        padded by :data:`_PAD_M`: a plant whose offset from the trunk is
+        outside it is under none of them, and the caster adds nothing to its
+        shade. ``tips`` is each moment's shadow, the same for every plant it
+        reaches: ``(east, north, length²)`` of its tip and that shadow's own
+        box, padded alike, or ``None`` when it casts none. With the
+        pre-filters off every box is endless."""
+        ch, cr, is_tree = self._dims(kind, j, year)
+        wide = _shade._tree_halfwidth_max(cr) if is_tree else cr
+        pad = wide + _PAD_M if self._PREFILTER else math.inf
+        e0 = n0 = e1 = n1 = 0.0
+        tips: list = []
+        for sin_d, cos_d, lf in self._moments:
+            shadow_len = ch * lf
+            if shadow_len > _shade._MAX_SHADOW_M:
+                shadow_len = _shade._MAX_SHADOW_M
+            if shadow_len <= 1e-6:
+                tips.append(None)
+                continue
+            tip_e, tip_n = shadow_len * sin_d, shadow_len * cos_d
+            tips.append((tip_e, tip_n, shadow_len * shadow_len,
+                         min(0.0, tip_e) - pad, min(0.0, tip_n) - pad,
+                         max(0.0, tip_e) + pad, max(0.0, tip_n) + pad))
+            e0, e1 = min(e0, tip_e), max(e1, tip_e)
+            n0, n1 = min(n0, tip_n), max(n1, tip_n)
+        return (ch, cr, is_tree, wide * wide,
+                e0 - pad, n0 - pad, e1 + pad, n1 + pad, tuple(tips))
 
     def growth_matrix(self, index: int,
                       years: tuple = GROWTH_MATRIX_YEARS) -> dict:
@@ -467,17 +587,30 @@ class SuccessionEngine:
 
         rx, ry = pl["x"], pl["y"]
         rh, _, _ = self._dims("g", index, year)
+        floor = rh + _OVERTOP_MARGIN_M
         # Resolve each candidate caster's year-N dims + foliage weight once.
+        # A caster whose crown and every shadow it casts this year miss the
+        # plant's spot (its reach's box, V4.25) adds nothing, and is passed.
+        boxed = self._PREFILTER
+        reach = self._reach_cache.setdefault(year, {})
         active: list = []
-        for kind, j in cands:
-            ch, cr, is_tree = self._dims(kind, j, year)
-            if ch <= rh + _OVERTOP_MARGIN_M:
+        for c in cands:
+            got = reach.get(c) or self._reach_at(c, year)
+            ch, cr, is_tree, wide2, e0, n0, e1, n1, tips = got
+            if ch <= floor:
                 continue
+            kind, j = c
             src = self._statics[j] if kind == "s" else self._plants[j]
-            lw = _leaf_weight(src.get("foliage"))
+            # Receiver offset from caster, metres (east, north).
+            pe = rx - src["x"]
+            pn = ry - src["y"]
             walls = (self._wall_hits(index, j)
                      if kind == "s" and src.get("ring") else None)
-            active.append((src["x"], src["y"], ch, cr, is_tree, lw, walls))
+            if boxed and walls is None and not (
+                    e0 <= pe <= e1 and n0 <= pn <= n1):
+                continue
+            active.append((pe, pn, cr, is_tree, src["lw"], walls,
+                           wide2 if boxed else math.inf, tips))
         if not active:
             self._shade_cache[key] = 0.0
             return 0.0
@@ -488,34 +621,27 @@ class SuccessionEngine:
         # so take the strongest overhead cover among the crowns the plant sits
         # beneath — an evergreen overhead beats a deciduous one.
         under = 0.0
-        for cx, cy, ch, cr, is_tree, lw, _walls in active:
-            if is_tree and (rx - cx) ** 2 + (ry - cy) ** 2 <= cr * cr:
+        for pe, pn, cr, is_tree, lw, _walls, _wide2, _tips in active:
+            if is_tree and pe ** 2 + pn ** 2 <= cr * cr:
                 under = max(under, _UNDER_CANOPY_SHADE * lw)
 
         # Cast shadow — fraction of sampled sun-moments the point lies in a swept
         # down-sun shadow, each caster weighted by its foliage (a bare deciduous
-        # crown intercepts less). Per moment, keep the strongest-weighted hit.
-        wsum = 0.0
-        for mi, (sin_d, cos_d, lf) in enumerate(moments):
-            best = 0.0
-            for cx, cy, ch, cr, is_tree, lw, walls in active:
-                if lw <= best:
-                    continue          # can't beat a stronger hit already found
-                if walls is not None:            # a building with an outline
-                    if walls[mi]:
-                        best = lw
-                    continue
-                shadow_len = ch * lf
-                if shadow_len > _shade._MAX_SHADOW_M:
-                    shadow_len = _shade._MAX_SHADOW_M
-                if shadow_len <= 1e-6:
-                    continue
-                # Receiver offset from caster, metres (east, north).
-                pe = rx - cx
-                pn = ry - cy
-                tip_e = shadow_len * sin_d
-                tip_n = shadow_len * cos_d
-                seg2 = shadow_len * shadow_len          # = tip_e² + tip_n²
+        # crown intercepts less). Per moment, keep the strongest-weighted hit:
+        # the most of the casters' weights that reach it, in any order.
+        best = [0.0] * len(moments)
+        for pe, pn, cr, is_tree, lw, walls, wide2, tips in active:
+            if walls is not None:                # a building with an outline
+                for mi, hit in enumerate(walls):
+                    if hit and lw > best[mi]:
+                        best[mi] = lw
+                continue
+            for mi, tip in enumerate(tips):
+                if tip is None or lw <= best[mi]:
+                    continue      # no shadow, or can't beat a stronger hit
+                tip_e, tip_n, seg2, a0, b0, a1, b1 = tip
+                if not (a0 <= pe <= a1 and b0 <= pn <= b1):
+                    continue      # outside this shadow's own box
                 t = (pe * tip_e + pn * tip_n) / seg2
                 if t < 0.0:
                     t = 0.0
@@ -525,11 +651,19 @@ class SuccessionEngine:
                 dn = pn - t * tip_n
                 d2 = de * de + dn * dn
                 # Trees taper (thin trunk → full crown → 0 at the tip); a
-                # building-like caster is a constant-radius capsule.
-                w = _shade._tree_halfwidth(t, cr) if is_tree else cr
+                # building-like caster is a constant-radius capsule. Farther
+                # than a crown's widest is outside it wherever along it.
+                if is_tree:
+                    if d2 > wide2:
+                        continue
+                    w = _shade._tree_halfwidth(t, cr)
+                else:
+                    w = cr
                 if d2 <= w * w:
-                    best = lw
-            wsum += best
+                    best[mi] = lw
+        wsum = 0.0
+        for b in best:              # in the moments' order, as before
+            wsum += b
         cast = wsum / len(moments)
 
         # The two mechanisms combine by taking the stronger.
@@ -569,6 +703,10 @@ class SuccessionEngine:
                      if is_tree and dist2 <= cr * cr else 0.0)
             walls = (self._wall_hits(index, j)
                      if kind == "s" and src.get("ring") else None)
+            if walls is None and self._PREFILTER:
+                e0, n0, e1, n1 = self._reach_at((kind, j), year)[4:8]
+                if not (e0 <= pe <= e1 and n0 <= pn <= n1):
+                    continue      # under neither its crown nor its shadow
             hits = sum(walls) if walls is not None else 0
             for sin_d, cos_d, lf in (() if walls is not None else self._moments):
                 shadow_len = min(ch * lf, _shade._MAX_SHADOW_M)
@@ -615,17 +753,7 @@ class SuccessionEngine:
         ceiling = pl["ceiling"]
         if year <= 0 or ceiling >= 1.0 or not self._cands[index]:
             return 1.0, 0.0, False
-        inv = 1.0 / (1.0 - ceiling)
-        stress = 0.0
-        overtopped = False
-        for y in range(1, int(year) + 1):
-            over = self.experienced_shade(index, y) - ceiling
-            if over > 0:
-                overtopped = True
-                stress += over * inv if over * inv < 1.0 else 1.0
-                if stress >= self._lethal:
-                    stress = self._lethal
-                    break
+        stress, overtopped = self._stress_to(index, int(year), ceiling)
         health = max(0.0, 1.0 - stress / self._lethal)
         # Canopy trees are suppressed by crowding, not shaded to death like an
         # understory forb: a young tree overtopped in a gap grows into the
@@ -634,6 +762,30 @@ class SuccessionEngine:
         if pl.get("is_tree"):
             health = max(health, _TREE_HEALTH_FLOOR)
         return health, self.experienced_shade(index, int(year)), overtopped
+
+    def _stress_to(self, index: int, year: int, ceiling: float) -> tuple:
+        """``(stress, overtopped)`` of plant ``index`` after years 1..``year``:
+        :meth:`health_at`'s sum, kept year by year (V4.25, F338), so a later
+        year adds only its own years where it summed from year 1 every time,
+        twice a tick, for every plant. The same additions in the same order,
+        so the same number; a plant stressed to death adds no more."""
+        run = self._stress_cache.get(index)
+        if run is None:
+            run = self._stress_cache[index] = [(0.0, False)]
+        if year < len(run):
+            return run[year]
+        stress, overtopped = run[-1]
+        inv = 1.0 / (1.0 - ceiling)
+        for y in range(len(run), year + 1):
+            if stress < self._lethal:
+                over = self.experienced_shade(index, y) - ceiling
+                if over > 0:
+                    overtopped = True
+                    stress += over * inv if over * inv < 1.0 else 1.0
+                    if stress >= self._lethal:
+                        stress = self._lethal
+            run.append((stress, overtopped))
+        return run[year]
 
     def evaluate_year(self, year: int) -> dict:
         """The succession state of the whole design at ``year``.

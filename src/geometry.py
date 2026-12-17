@@ -14,6 +14,9 @@ V1.48, it backs everything that asks now.
 - :func:`point_in_ring` and :func:`point_in_polygon` take a **GeoJSON** ring
   (``[lng, lat]`` pairs) or polygon (``[exterior, *holes]``) with the point as
   ``(lat, lng)``, the order the rest of the app passes it.
+- :func:`ring_box` is the padded box a point must be in to be inside a ring
+  (V4.25), for a caller testing many points against many rings: test the box,
+  then the ring.
 - :func:`signed_area` is the shoelace sum over planar points. Projecting a
   ``[lng, lat]`` ring to metres first is the caller's (``src/projection.py``,
   or ``yard_kinds.ring_area_m2``), because one of them must match the map's
@@ -47,6 +50,33 @@ def in_ring(a: float, b: float, ring) -> bool:
             inside = not inside
         j = i
     return inside
+
+
+#: How far outside its ring's box :func:`ring_box` still sends a point to
+#: :func:`in_ring` (V4.25): a micrometre in metres, about 11 cm in degrees.
+#: A crossing ``in_ring`` computes lies between its edge's ends up to a few
+#: units in the last place (nanometres even at a UTM northing), far inside
+#: this. A wider pad only sends more points to the exact test.
+RING_BOX_PAD = 1e-6
+
+
+def ring_box(ring, pad: float = RING_BOX_PAD
+             ) -> tuple[float, float, float, float]:
+    """The box a point must be in to be inside ``ring``, as ``(min_a, min_b,
+    max_a, max_b)`` in the ring's own plane and order (:func:`in_ring`'s),
+    widened by ``pad`` on every side (V4.25, F338).
+
+    A point outside it is outside the ring: no edge straddles its ``b``, or
+    every crossing lies on one side of its ``a`` (an even number of them when
+    all are ahead, since a closed ring crosses a line an even number of times).
+    So a caller testing many points against many rings tests the box first and
+    walks a ring only for the points in its box, with :func:`in_ring`'s answer.
+    Raises ValueError on an empty ring."""
+    if not ring:
+        raise ValueError("empty ring")
+    a = [p[0] for p in ring]
+    b = [p[1] for p in ring]
+    return (min(a) - pad, min(b) - pad, max(a) + pad, max(b) + pad)
 
 
 def point_in_ring(lat: float, lng: float, ring: list[list[float]]) -> bool:
