@@ -24,8 +24,11 @@ the 3D view useful for lawn-to-habitat persuasion:
 
 The scene itself comes from :func:`src.scene_contract.build_scene` — the
 window owns no geometry. Terrain is fetched cache-first on a worker
-QThread (``zoning.site_elevation_grid``) and the scene is re-pushed when
-it lands, so opening the window never blocks the UI on the network.
+QThread (``zoning.scene_elevation_grid``: since V4.26 the fine heights, out
+to the trees and buildings round the outline) and the scene is re-pushed
+when it lands, so opening the window never blocks the UI on the network.
+It is fetched again when the design no longer fits the ground held
+(``zoning.ground_wanted``): another design opened, or a scan farther out.
 
 ``open_3d_view(main)`` is the entry point the View menu uses; it keeps a
 singleton window on ``main._scene3d_window`` (no new MainWindow method —
@@ -117,6 +120,10 @@ class Scene3DWindow(QWidget):
         super().__init__(None)   # top-level window
         self._main = main
         self._elevation = None
+        #: The box the ground held was read over, the one being read, and
+        #: whether the last read came back (``zoning.scene_box``, V4.26).
+        self._terrain_box = self._fetch_box = None
+        self._fetch_ok = False
         self._thread = None
         self._worker = None
         self._photo_thread = None
@@ -748,20 +755,18 @@ class Scene3DWindow(QWidget):
         """The design changed (``src/follow_design.py``): rebuild the scene,
         as the retired Refresh button did, without warming the photo cache
         again for every edit."""
+        self._start_terrain_fetch()     # first: it may let go of the ground
         self._push_scene()
-        if self._elevation is None and self._thread is None:
-            self._start_terrain_fetch()
 
     def refresh(self):
-        """Re-read the live project (and kick a terrain fetch if we don't
-        have a grid yet)."""
+        """Re-read the live project (and read the ground, when the one held
+        does not reach the design)."""
         # Apply the saved detail level before the first scene push so the
         # initial build honours it (queued until the viewer's JS is ready).
         self.viewer.set_quality(self._detail.currentIndex())
         self._cards_key = None        # opened again: the cards afresh (V4.23)
+        self._start_terrain_fetch()     # first: it may let go of the ground
         self._push_scene()
-        if self._elevation is None and self._thread is None:
-            self._start_terrain_fetch()
         self._start_photo_warm()
 
     # ── terrain (cache-first, off-thread) ─────────────────────────────────
@@ -775,12 +780,27 @@ class Scene3DWindow(QWidget):
                 or {}).get("site_config", {}) or {}
 
     def _start_terrain_fetch(self):
+        """Read the ground when the one held does not reach all of the
+        design (``zoning.ground_wanted``, V4.26): on opening, after another
+        design is opened, after a scan brings in trees farther out. Another
+        place's ground is let go at once: flat until its own comes."""
+        if self._thread is not None:
+            return    # one at a time; its end asks again (_cleanup_thread)
         boundary = self._boundary_latlng()
         site_config = self._site_config()
         if not boundary and site_config.get("latitude") is None:
             return    # nowhere to fetch terrain for
+        from src import zoning
+        around = zoning.scene_points(self._main._project)
+        wanted = zoning.ground_wanted(self._terrain_box, boundary,
+                                      site_config, around)
+        if wanted is None:
+            return    # the ground held reaches all of it
+        self._fetch_box, keep = wanted
+        if not keep:
+            self._elevation = self._terrain_box = None
         self._thread = QThread(self)
-        self._worker = _TerrainWorker(boundary, site_config)
+        self._worker = _TerrainWorker(boundary, site_config, around)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
         self._worker.done.connect(self._on_terrain_done)
@@ -789,8 +809,9 @@ class Scene3DWindow(QWidget):
         self._thread.start()
 
     def _on_terrain_done(self, elevation):
+        self._fetch_ok = bool(elevation)
         if elevation:
-            self._elevation = elevation
+            self._elevation, self._terrain_box = elevation, self._fetch_box
             self._push_scene()
 
     # ── species photos (cache warm, off-thread) ───────────────────────────────
@@ -831,6 +852,15 @@ class Scene3DWindow(QWidget):
             self._thread.deleteLater()
         self._thread = None
         self._worker = None
+        # The design may have moved on while its ground was read (V4.26):
+        # another design opened, a scan farther out. Not once closed, and
+        # not after a read that failed (offline): the next edit asks again,
+        # as before, where asking here would ask again at once, for ever.
+        if self._fetch_ok and self.isVisible():
+            held = self._elevation
+            self._start_terrain_fetch()
+            if self._elevation is not held:
+                self._push_scene()
 
     def closeEvent(self, event):
         self._push_timer.stop()

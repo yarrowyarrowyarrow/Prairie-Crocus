@@ -5,7 +5,7 @@ Moved out of ``src/scene3d_window.py`` unchanged, when that window sat at its
 950-line ceiling and the preview's next change (following the design, F89)
 needed room. Both run on a ``QThread`` the window owns:
 
-  * :class:`TerrainWorker` — the site's elevation grid, cache first;
+  * :class:`TerrainWorker` — the ground under the scene, cache first;
   * :class:`PhotoWarmWorker` — the catalogue's species photos into the cache,
     so a click on a plant shows its photo the first time.
 """
@@ -18,19 +18,23 @@ from PyQt6.QtCore import QObject, pyqtSignal
 
 
 class TerrainWorker(QObject):
-    """Cache-first elevation fetch off the UI thread."""
+    """The ground under the scene, off the UI thread: the fine heights out
+    to what stands round the outline (``around``, ``(lat, lng)``), else the
+    coarse model, cache first (``zoning.scene_elevation_grid``, V4.26)."""
     done = pyqtSignal(object)   # elevation dict or None
 
-    def __init__(self, boundary, site_config):
+    def __init__(self, boundary, site_config, around=()):
         super().__init__()
         self._boundary = boundary
         self._site_config = site_config
+        self._around = list(around or ())
 
     def run(self):
         elev = None
         try:
-            from src.zoning import site_elevation_grid
-            elev = site_elevation_grid(self._boundary, self._site_config)
+            from src.zoning import scene_elevation_grid
+            elev = scene_elevation_grid(self._boundary, self._site_config,
+                                        self._around)
         except Exception:
             elev = None
         self.done.emit(elev)

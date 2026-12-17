@@ -4,8 +4,10 @@ site_heights.py — the finest ground heights to be had for a yard, or none
 
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md.
 
-Read by the downspouts' traces (``src/runoff_flow.py``) and, since V3.86 (F295),
-by Plan My Yard's wet and dry zones (``zoning.plan_elevation_grid``).
+Read by the downspouts' traces (``src/runoff_flow.py``), since V3.86 (F295) by
+Plan My Yard's wet and dry zones (``zoning.plan_elevation_grid``), and since
+V4.26 (F204) by the ground the 3D preview stands a design on
+(``zoning.scene_elevation_grid``), over a box reaching the trees round it.
 
 Where a downspout's water runs is a question of a few centimetres over a few
 metres, which only the fine sources answer: the City of Edmonton's 0.5 m LiDAR

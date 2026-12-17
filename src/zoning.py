@@ -135,6 +135,100 @@ def plan_elevation_grid(boundary, site_config) -> Optional[dict]:
     return site_elevation_grid(boundary, site_config)
 
 
+#: How far past the outline the 3D's ground reaches for what the scene draws
+#: round it, metres (V4.26, F341): the trees and buildings Scan this area
+#: brings in (30 m past the outline unless asked for more), and the ravine
+#: forest round the example park (60 m). Anything farther out stands on the
+#: nearest edge's height, as everything past the outline did before.
+SCENE_REACH_M = 60.0
+
+
+def scene_points(project: Optional[dict]) -> list:
+    """``(lat, lng)`` of everything in a design: each point, and the corners
+    of each line and outline. What the 3D preview stands on its ground."""
+    out = []
+    for f in (project or {}).get("features") or []:
+        geom = f.get("geometry") or {}
+        kind, coords = geom.get("type"), geom.get("coordinates")
+        if not coords:
+            continue
+        pts = ([coords] if kind == "Point" else coords if kind == "LineString"
+               else coords[0] if kind == "Polygon" else [])
+        for p in pts:
+            try:
+                out.append((float(p[1]), float(p[0])))    # GeoJSON is lng, lat
+            except (TypeError, ValueError, IndexError):
+                continue
+    return out
+
+
+def scene_box(boundary, site_config, around=()) -> Optional[dict]:
+    """The box the 3D preview's ground is read over (V4.26, F341): the
+    outline, or the pin's box with none, and the points of ``around`` up to
+    :data:`SCENE_REACH_M` past it, ``site_heights.MARGIN_M`` wider each way
+    (a crown's spread and the stage's edge). ``None`` with neither."""
+    from src import site_heights
+    core = _boundary_bbox(boundary) or _pin_bbox(site_config)
+    if core is None:
+        return None
+    mid = math.radians(0.5 * (core["north"] + core["south"]))
+    dlat = SCENE_REACH_M / M_PER_DEG_LAT
+    dlng = SCENE_REACH_M / (M_PER_DEG_LAT * (math.cos(mid) or 1e-9))
+    pts = [(core["south"], core["west"]), (core["north"], core["east"])]
+    pts += [(lat, lng) for lat, lng in around or ()
+            if core["south"] - dlat <= lat <= core["north"] + dlat
+            and core["west"] - dlng <= lng <= core["east"] + dlng]
+    return site_heights.bbox_round(pts)
+
+
+def box_covers(outer: Optional[dict], inner: dict) -> bool:
+    """Whether box ``outer`` holds all of box ``inner``; never when there is
+    no ``outer``."""
+    return bool(outer) and (outer["south"] <= inner["south"]
+                            and inner["north"] <= outer["north"]
+                            and outer["west"] <= inner["west"]
+                            and inner["east"] <= outer["east"])
+
+
+def ground_wanted(held_box: Optional[dict], boundary, site_config,
+                  around=()) -> Optional[tuple]:
+    """What the 3D window is to do about its ground (V4.26, F341): ``None``
+    when the ground it holds, read over ``held_box``, reaches all of the
+    design; else ``(box, keep)``, the box to read now and whether the ground
+    held may stand in until it comes (it is the same place's: the two boxes
+    meet). Until V4.26 the window kept the first ground it read for the whole
+    session, and every design opened after it stood on that one's."""
+    box = scene_box(boundary, site_config, around)
+    if box is None or box_covers(held_box, box):
+        return None
+    keep = bool(held_box) and not (
+        held_box["north"] < box["south"] or box["north"] < held_box["south"]
+        or held_box["east"] < box["west"] or box["east"] < held_box["west"])
+    return box, keep
+
+
+def scene_elevation_grid(boundary, site_config, around=()) -> Optional[dict]:
+    """The ground the 3D preview stands a design on (V4.26, F341): the fine
+    heights (``site_heights.fine_grid``) over :func:`scene_box`, which reaches
+    the trees and buildings round the outline, marked ``fine``; else
+    :func:`plan_elevation_grid`'s answer, the fine heights round the outline
+    alone and then the coarse model. Until V4.26 the 3D read only the coarse
+    model, over the outline's own box: the example park, on the lip of a
+    ravine, stood on a tilted plane, and the forest down the bank on a flat
+    shelf at the lot's height. Network-bound: the window's terrain worker
+    reads it."""
+    try:
+        from src import site_heights
+        box = scene_box(boundary, site_config, around)
+        if box is not None:
+            elev, source, res = site_heights.fine_grid(box)
+            if elev is not None:
+                return dict(elev, fine=True, source=source, resolution_m=res)
+    except Exception:  # noqa: BLE001 — the ground is best-effort
+        pass
+    return plan_elevation_grid(boundary, site_config)
+
+
 def _fine_wet(elev: dict, features=None, boundary=None) -> set:
     """The cells where the ground's water gathers, on a fine grid: a basin
     deeper than ``hydrology.PONDING_MIN_DEPTH_M``, or a draw that gathers
