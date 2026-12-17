@@ -56,6 +56,7 @@ there (`ArtifactData list` on `answers`).*
 | Run `python scripts/fetch_bird_months.py --probe`, then the run, on your PC again, and send `data/fetched/bird_months.json`: about 60 requests, Alberta by its own outline and the Yellow Warbler and Warbling Vireo under their second names. V4.07 read 38 of the 49 bird seasons off the first run; the other 11 are drafts until this one ([plan](plans/V4.07-the-birds-checked.md#4-the-second-run)) | F332's last 11 bird seasons |
 | What a person on a drawn path sees over (V3.89): the sight line's numbers (a flower, grass or groundcover no taller than 20 cm plus two thirds of its distance from the path, `sight_lines.SIGHT` and `BASE_M`), which drawn kinds are places to stand (path, patio, deck, lawn, native lawn; a large lawn makes every bed's lawn edge low), a trail walked *through* with tall plants close on both sides as a per-path choice, a tall shrub with nowhere clear of the line (placed where it fits best, or left out), "beside" at 1.5 m, and whether to re-plant the example yard by V3.88 and V3.89's rules ([plan](plans/V3.89-seen-from-the-path.md#for-the-owner)) | F304's numbers |
 | Four calls from the review of the 3D increments (V4.23), each with the review's recommendation: which house is yours when the yard outline holds only part of the lot (the building under the yard's pin as the tie-breaker); Look's 15 controls, the test's ceiling (the four viewpoints folded into one); *Beside the map* following a plant clicked on the map (follow there); the Flyover's months running November, the June shower, a July evening (the shower right after high summer) ([plan](plans/V4.23-where-the-features-meet.md#for-the-owner)) | the 3D preview's polish |
+| The example park's layout, looked at in the app (*Look at the park, version 2*, V4.27); then which park stays on the start screen, the first, the second or one settled from both | F341's end |
 
 ---
 
@@ -270,6 +271,18 @@ data job, F326, in group J.*
 *Every row of group Y has shipped: the last, F331, in V4.17 ([plan](plans/V4.17-houses-by-rule.md)).
 What is left of the owner's notes is the rest of F326 (group J; the USDA's half shipped in V4.20), F268 (group X) and the open questions in
 the table at the top.*
+
+## Z · The owner's notes on the example park (V4.27)
+
+*The owner, 17 December 2026, on the park's second version and the maps drawn for it: "I really
+love the improved slope and water visuals you generated as part of the process. Perhaps there is
+room to integrate that work flow/style into the app itself?" The layout comes first ("I'd like to
+just solidify the layout before building everything out"); [the plan](plans/V4.27-the-parks-second-version.md)
+has the maps and what they were made of.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| **F342** | **The slope and water maps of the park's work, drawn by the app.** Where a pack has a city survey, the Slope page's one *Generate* reads its 2025 bare ground (`city_lidar`'s ground layer, which `read` pools but does not return) in place of the 0.5 m contour lines on a 3 m grid, which cannot rank two slopes 2% apart across 10 m: the slope in the page's colours over a hillshade, contours every 0.25 m, and the water from `hydrology.flow_accumulation` as dots sized by the ground draining through each point (from 8 m²) with standing water in cyan, the design's outlines on top. No new control (the owner's rule); the coarse model and HRDEM elsewhere as now. Mind the read's size cap and the overlay's pixels on a big box | M | Med | P5 |
 
 ## Set aside for now
 
