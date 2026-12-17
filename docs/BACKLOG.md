@@ -174,7 +174,7 @@ wait on are in the table at the top.*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F202** | **A community drawn as one thing.** Nothing outlines a placed community: its members share an id the move tool reads, and nothing else. An outline (the members' hull or the community's radius), on placement and load, following a move, with the name on hover | M | Low | P10 |
-| **F204** | **3D terrain past the boundary.** The 3D fetches elevation for the boundary's box only, so on a hillside the ground past the fence is a level terrace. Fetch the scene's extent, padded, for the 3D window only | S–M | Low | P9 |
+| **F204** | **3D terrain past the boundary, where only the coarse model answers.** Since V4.26 the 3D reads the fine heights (the City's LiDAR contours, HRDEM where read) out to what stands round the outline, 60 m at most. Where only the coarse model answers it still covers the outline's box, and past it the ground is a level terrace. Widening it multiplies the Open-Meteo requests, for a model whose cells are 30 m and which reads tree canopy as ground | S | Low | P9 |
 | **F219** | **A colour per species, as a third legend mode.** Set aside by the owner once the numbers could be seen (V3.11). Needs its own marker style (measured: about a dozen colours stay apart; today's marker is three quarters outline) | M | Low | P5 |
 
 ## Q · From the owner's answers to the V3.05 surface audit
