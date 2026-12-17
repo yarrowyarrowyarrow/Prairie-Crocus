@@ -488,10 +488,10 @@ class TestNamesOutsideTheWindow(unittest.TestCase):
                              delete=lambda *a: None)
         self.addCleanup(screen.deleteLater)
         rows = screen.findChildren(Row)
-        # Restore, Plan a new yard, the design, and the Learn card's five
-        # (the example yard, the example park since V4.24, Walk, Lessons,
-        # Quizzes).
-        self.assertEqual(len(rows), 8)
+        # Restore, Plan a new yard, the design, and the Learn card's six
+        # (the example yard, the example park since V4.24 and its second
+        # version since V4.27, Walk, Lessons, Quizzes).
+        self.assertEqual(len(rows), 9)
         for row in rows:
             self.assertTrue(row.accessibleName(), row)
             self.assertTrue(row.accessibleDescription(), row)
