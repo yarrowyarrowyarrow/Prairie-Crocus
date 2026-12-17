@@ -72,6 +72,7 @@ there (`ArtifactData list` on `answers`).*
 |----|---------|--------|------|---|
 | **F113** | **Design variants, side by side.** *(F90 until V2.52; F90 is the plant directory.)* "Duplicate as a variant", then a comparison: habitat score, cost range, first-year and steady-state hours, food-web status, species and wildlife counts, native ratio, with the differences named. Every number exists; holding two projects at once and comparing them is the missing part. Options with their trade-offs rather than one confident answer is P9 at the scale of a design | L | Med | P9, P1 |
 | **F93** | **Reusable palettes.** Save the current selection as a named palette and apply it to a new site **with site fit checked again**, which a person cannot do quickly and the app can. Extends `polycultures`, which already keeps user rows through a reseed | M | Low | P1 |
+| **F339** | **A scripted design keeps its site settings.** `Project.create` hands its `site_config` to `DesignGenerator.__init__` (`src/design_api.py`), which keeps eight keys and silently drops the rest the app stores, among them `street_side` and `soil_ph`: the design saves without its street, and the app then assumes south for Plan My Yard's front-yard band, the Overview's view from the street and the 3D sidewalk camera. The V4.24 park lost its street this way, caught before it shipped ([V4.24](plans/V4.24-an-example-park.md#found-on-the-way)). Keep every key the app itself writes, with a test that a setting given is a setting saved; the facade's signatures do not change | S | Low | P13 |
 
 ## E · The Learn side
 
@@ -111,6 +112,7 @@ there (`ArtifactData list` on `answers`).*
 | **F117** | **Fruit drawn at its size.** A shrub's fruit is a card held into winter since V3.63 (`15d-woodyfruit.js`); every other fruit is still a point sized by its form (3–16 cm since V3.43), estimates until a fruit's own size is recorded | S–M | Low (schema for the size) | P13 |
 | **F118** | **Better creature models.** As filed, the bee is spheres and two flat discs; the birds were rebuilt in V2.97 (F174). Blender work in `scripts/blender/assetlib/fauna.py`, driven by the morphology all flying groups now have. The V3.98 review adds a soft shadow under the flyer, so its height over the plants can be judged | M | Med | P13 |
 | **F119** | **Birds and mammals from data, not name tables.** Birds take their body from their genus since V2.97, their colours still from a name table; one span-to-length ratio per build draws long- and short-tailed birds 14–25% off, and `bird_morphology` records no body length | M | Med (schema) | P13 |
+| **F338** | **A big design's year tick.** `build_scene` measures each plant's shade against every tree (`succession_engine.experienced_shade`, `shade._tree_halfwidth`) and finds its ground against every drawn area (`scene_timeline.place_of`): on the example park's 2,033 plants a year tick is 0.24–0.35 s and opening the 3D 1.3 s ([V4.24](plans/V4.24-an-example-park.md#found-on-the-way)). A box test before each exact one, or a grid of the trees, should take most of it; the answers must not change | S–M | Low | P4 |
 
 ## J · Data jobs
 
