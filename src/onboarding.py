@@ -426,7 +426,23 @@ def build_example_project(lat: Optional[float] = None,
     return store.project, missing
 
 
-def example_filename() -> str:
+def example_filename(key: Optional[str] = None) -> str:
     """Filename the example is written under, so re-opening it overwrites the
-    same file rather than accumulating copies."""
-    return "example-front-yard-conversion.perma.geojson"
+    same file rather than accumulating copies: one file for each of the
+    pack's examples (V4.24, F337), the first keeping its old name."""
+    if not key:
+        return "example-front-yard-conversion.perma.geojson"
+    return f"example-{str(key).replace('_', '-')}.perma.geojson"
+
+
+def example_for(key: Optional[str] = None) -> dict:
+    """The pack's worked example named ``key`` (V4.24, F337): its first, the
+    ``example`` block, without one, else the one of its ``examples`` with that
+    key. Raises ``KeyError`` for a key the pack does not hold."""
+    if not key:
+        return _example()
+    from src import region                                   # noqa: PLC0415
+    for entry in region.default().examples:
+        if entry.get("key") == key:
+            return entry
+    raise KeyError(key)

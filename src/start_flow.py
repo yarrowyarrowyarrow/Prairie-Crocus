@@ -18,8 +18,9 @@ import os
 from src import start_screen as screen
 
 #: A listed design's choice carries its path after this separator, so the
-#: launch sequence passes one string from the screen to the dispatch.
-_SEP = "\0"
+#: launch sequence passes one string from the screen to the dispatch (the
+#: screen's own since V4.24, when an example's choice carries its key too).
+_SEP = screen.SEP
 
 
 def path_choice(path: str) -> str:
@@ -27,7 +28,8 @@ def path_choice(path: str) -> str:
 
 
 def split_choice(choice: str) -> tuple[str, str]:
-    """``(key, path)``; ``path`` is ``""`` for every choice but a design."""
+    """``(key, path)``; ``path`` is ``""`` for every choice but a design,
+    and for an example's, the example's key (V4.24)."""
     key, _, path = (choice or "").partition(_SEP)
     return key, path
 

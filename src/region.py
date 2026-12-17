@@ -35,7 +35,7 @@ from typing import Mapping, Optional
 REQUIRED = ("schema", "key", "name", "short", "province", "area",
             "local_flora", "ecoregion", "map", "address_search", "climate",
             "nurseries", "nursery_note", "example", "defaults")
-OPTIONAL = ("communities", "overview", "elevation", "scan")
+OPTIONAL = ("communities", "overview", "elevation", "scan", "examples")
 SCHEMA = 1
 
 #: The worked example's fields (V3.24, ED-1; richer since V3.38, F254, written
@@ -45,6 +45,10 @@ SCHEMA = 1
 EXAMPLE_REQUIRED = ("centre", "name", "width_m", "depth_m", "planting")
 EXAMPLE_OPTIONAL = ("own_place", "outline", "features", "notes",
                     "street_side")
+#: A pack's other worked examples (V4.24, F337): each is an ``example`` block
+#: and the start screen's words for its row, which name the place and so live
+#: here, not in a module. ``key`` names its row's choice and its file.
+EXAMPLE_ROW = ("key", "title", "line", "tooltip")
 #: The compass sides a street can be on (V3.54: the example says which).
 STREET_SIDES = ("north", "south", "east", "west")
 #: What the example may draw besides plants, and the properties each kind may
@@ -95,6 +99,9 @@ class Region:
     nurseries: tuple = ()
     nursery_note: str = ""
     example: dict = field(default_factory=dict)
+    #: The other worked examples (V4.24, F337), each an ``example`` block with
+    #: its row's ``key``, ``title``, ``line`` and ``tooltip``.
+    examples: tuple = ()
     defaults: dict = field(default_factory=dict)
     communities: dict = field(default_factory=dict)
     overview: dict = field(default_factory=dict)
@@ -155,6 +162,8 @@ def validate(doc: Mapping, folder_key: str) -> list[str]:
             errs.append(f"climate.{k} must be MM-DD")
     if "example" in doc:
         errs.extend(example_errors(doc["example"]))
+    if "examples" in doc:
+        errs.extend(examples_errors(doc["examples"]))
     if "scan" in doc:
         errs.extend(scan_errors(doc["scan"]))
     return errs
@@ -246,6 +255,29 @@ def example_errors(example) -> list[str]:
     return errs
 
 
+def examples_errors(examples) -> list[str]:
+    """What is wrong with a pack's other ``examples``, as sentences: each is
+    an ``example`` block with its row's words, and no two share a key."""
+    if not isinstance(examples, list):
+        return ["examples must be a list"]
+    errs, seen = [], set()
+    for i, entry in enumerate(examples):
+        if not isinstance(entry, Mapping):
+            errs.append(f"examples[{i}] must be an object")
+            continue
+        missing = [k for k in EXAMPLE_ROW if not str(entry.get(k) or "")]
+        if missing:
+            errs.append(f"examples[{i}] is missing {', '.join(missing)}")
+        key = str(entry.get("key") or "")
+        if key and (not _KEY.match(key) or key in seen):
+            errs.append(f"examples[{i}].key {key!r} must be [a-z_]+ and "
+                        "used once")
+        seen.add(key)
+        errs.extend(f"examples[{i}]: {e}" for e in example_errors(
+            {k: v for k, v in entry.items() if k not in EXAMPLE_ROW}))
+    return errs
+
+
 def _from_doc(doc: Mapping, folder: str) -> Region:
     area = doc["area"]
     return Region(
@@ -257,6 +289,7 @@ def _from_doc(doc: Mapping, folder: str) -> Region:
         address_search=dict(doc["address_search"]),
         climate=dict(doc["climate"]), nurseries=tuple(doc["nurseries"]),
         nursery_note=doc["nursery_note"], example=dict(doc["example"]),
+        examples=tuple(dict(e) for e in doc.get("examples") or ()),
         defaults=dict(doc["defaults"]),
         communities=dict(doc.get("communities") or {}),
         overview=dict(doc.get("overview") or {}),

@@ -54,6 +54,9 @@ UPDATE = "update"
 #: The design you were last in, opened without asking: what a launch with the
 #: screen turned off does (S8), and only then.
 CONTINUE = "continue"
+#: A choice that carries more than its key (a listed design's path, one of
+#: the pack's other examples) carries it after this (src.start_flow).
+SEP = "\0"
 
 #: How many of the person's designs the screen lists before "All N designs…".
 SHOWN = 3
@@ -87,10 +90,27 @@ def walk_note(places: int) -> str:
     return f"{word} native place{'s' if places != 1 else ''}, in 3D"
 
 
+def example_choice(key: str) -> str:
+    """The choice that opens the pack's example ``key`` (V4.24, F337)."""
+    return f"{EXAMPLE}{SEP}{key}"
+
+
+def _more_examples() -> tuple:
+    """The pack's other examples as Learn rows, in the pack's order, in its
+    own words (they name the place); none when the pack cannot be read."""
+    try:
+        from src import region
+        return tuple((example_choice(e["key"]), e["title"], e["line"],
+                      e["tooltip"]) for e in region.default().examples)
+    except Exception:                                      # noqa: BLE001
+        return ()
+
+
 def learn_rows(places: int = 0) -> tuple:
     """The Learn card, in order: ``(key, title, line, tooltip)``. Every line
     starts with a capital (the owner, V3.42). The lessons' and the quizzes'
-    tooltips are read from the lessons and the quiz topics, which own them."""
+    tooltips are read from the lessons and the quiz topics, which own them.
+    The pack's other examples follow the first (V4.24, F337)."""
     try:
         from src.lessons import LESSONS as taught
         from src.quiz_topics import GROUPS
@@ -102,6 +122,7 @@ def learn_rows(places: int = 0) -> tuple:
         (EXAMPLE, "Look at an example yard", "A finished front yard",
          f"A front-yard lawn conversion in central {_home_short()}. Opens "
          "as a copy you can change."),
+        *_more_examples(),
         (REFERENCE, "Walk a wild landscape", walk_note(places),
          "Walk into a wild place, plant in it and pull plants out."),
         (LESSONS, "Lessons", "Native plants and design", lessons),

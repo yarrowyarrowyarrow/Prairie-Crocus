@@ -14,6 +14,7 @@ project.
 from __future__ import annotations
 
 import os
+from typing import Optional
 
 try:                                   # keep importable Qt-free (headless API)
     from PyQt6.QtCore import QSettings, QTimer
@@ -314,8 +315,9 @@ def _dispatch(main, choice: str) -> None:
         main._persistence.maybe_offer_autosave_recovery()
     elif choice == CONTINUE:
         _open_last_design(main)
-    elif choice == EXAMPLE:
-        open_example(main)
+    elif start_flow.split_choice(choice)[0] == EXAMPLE:
+        # The first example, or one of the pack's others by its key (V4.24).
+        open_example(main, start_flow.split_choice(choice)[1] or None)
     elif choice == REFERENCE:
         _open_reference(main)
     elif choice in (LESSONS, QUIZZES):
@@ -375,15 +377,16 @@ def _version_line() -> str:
 
 # ── The worked example ───────────────────────────────────────────────────────
 
-def example_path() -> str:
+def example_path(key: Optional[str] = None) -> str:
     """Where the example is written — the user's data dir, so it survives as a
-    real file they can Save As, edit, or delete."""
+    real file they can Save As, edit, or delete. Each of the pack's examples
+    has its own file (V4.24)."""
     from src.onboarding import example_filename
     from src.user_paths import user_data_dir
-    return os.path.join(user_data_dir(), example_filename())
+    return os.path.join(user_data_dir(), example_filename(key))
 
 
-def open_example(main) -> None:
+def open_example(main, key: Optional[str] = None) -> None:
     """Build the worked example and open it through the normal load path.
 
     Built fresh from the authored spec every time rather than shipped as a
@@ -393,20 +396,23 @@ def open_example(main) -> None:
     means the panels, the title bar and the map restore exactly as they do for
     any other project rather than through a second, near-identical path that
     would rot.
+
+    ``key`` names one of the pack's other examples (V4.24, F337); without
+    one it is the first.
     """
-    from src.onboarding import build_example_project
+    from src.onboarding import build_example_project, example_for
     from src.project import save_project
 
     if not _confirm_discard(main, "Open Example"):
         return
 
-    lat, lng = example_position(main)
-
     from src import saves
     previous = saves.last_design()
     try:
-        project, missing = build_example_project(lat, lng)
-        path = example_path()
+        example = example_for(key)
+        lat, lng = example_position(main, example if key else None)
+        project, missing = build_example_project(lat, lng, example=example)
+        path = example_path(key)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         save_project(project, path)
         main._load_from_path(path)
@@ -420,9 +426,10 @@ def open_example(main) -> None:
                              f"Could not build the example design:\n{exc}")
         return
 
-    # Unmodified until changed; a Save then goes to Your designs.
-    note = ("Opened the example yard. Changes you save go to Your designs; "
-            "Site › Notes says what to try.")
+    # Unmodified until changed; a Save then goes to Your designs. The first
+    # example is a yard; the pack's others name themselves in its row.
+    note = (f"Opened the example{' yard' if not key else ''}. Changes you "
+            "save go to Your designs; Site › Notes says what to try.")
     if missing:
         # Never quietly ship a thinner design than the one described (P9).
         note += (f"  ({len(missing)} species in the example aren't in this "
@@ -432,15 +439,18 @@ def open_example(main) -> None:
     refresh(main)
 
 
-def example_position(main) -> tuple:
+def example_position(main, example: Optional[dict] = None) -> tuple:
     """Where the example opens: ``(None, None)`` for its own place, else the
     person's pin. Its own place when the example was made from a real lot
     (V3.38, F254: its house and walk are that lot's), and when the pin is
     outside every pack, since its plants are the pack's and would otherwise
-    be planted in Toronto (V3.25, ED-8)."""
+    be planted in Toronto (V3.25, ED-8). ``example`` is the one opening
+    (V4.24); the first without it."""
     from src import region
     from src.onboarding import EXAMPLE_OWN_PLACE
-    if EXAMPLE_OWN_PLACE:
+    own = (EXAMPLE_OWN_PLACE if example is None
+           else bool(example.get("own_place")))
+    if own:
         return None, None
     try:
         coords = main.site_panel.current_coords()

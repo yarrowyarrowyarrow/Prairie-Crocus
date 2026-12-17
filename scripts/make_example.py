@@ -11,10 +11,16 @@ to choose. This turns the design they make into the pack's ``example``:
 
     python scripts/make_example.py "<design>.perma.geojson"           # report only
     python scripts/make_example.py "<design>.perma.geojson" --write   # write it
+    python scripts/make_example.py "<design>.perma.geojson" --write \
+        --key ravine_park --name "…" --title "…" --line "…" \
+        --tooltip "…"                                              # another
 
 ``--write`` replaces the ``example`` block of
 ``data/regions/<pack>/region.json`` (``--pack``, default the app's default
-pack) and leaves the rest of the file as it was. Then run the tests
+pack) and leaves the rest of the file as it was. With ``--key`` (V4.24) it
+writes one of the pack's other ``examples`` instead, a second row on the
+start screen's Learn card, in the words ``--title``, ``--line`` and
+``--tooltip`` give it. Then run the tests
 (``tests/test_region_packs.py`` and ``tests/test_onboarding.py`` check the
 example) and commit the file. No schema bump: the pack is read from file.
 
@@ -270,13 +276,27 @@ def report(example: dict, catalogue: dict | None = None) -> list[str]:
     return lines
 
 
-def write(example: dict, pack_key: str) -> Path:
+def write(example: dict, pack_key: str, row: dict | None = None) -> Path:
     """Replace the pack's ``example`` and write region.json as it was
-    formatted (two-space indent, UTF-8, a closing newline)."""
+    formatted (two-space indent, UTF-8, a closing newline). With ``row`` (its
+    ``key``, ``title``, ``line`` and ``tooltip``, V4.24) the example is one of
+    the pack's other ``examples`` instead: the one with that key is replaced,
+    or it is added after the others."""
     path = PROJECT_ROOT / "data" / "regions" / pack_key / "region.json"
     with open(path, encoding="utf-8") as fh:
         doc = json.load(fh)
-    doc["example"] = example
+    if row:
+        entry = {**{k: row[k] for k in region.EXAMPLE_ROW}, **example}
+        others = list(doc.get("examples") or [])
+        at = next((i for i, e in enumerate(others)
+                   if e.get("key") == row["key"]), None)
+        if at is None:
+            others.append(entry)
+        else:
+            others[at] = entry
+        doc["examples"] = others
+    else:
+        doc["example"] = example
     errs = region.validate(doc, pack_key)
     if errs:
         raise Refused("; ".join(errs))
@@ -296,7 +316,28 @@ def main(argv=None) -> int:
                     help="open at the person's pin, not on this lot")
     ap.add_argument("--write", action="store_true",
                     help="write it into the pack's region.json")
+    ap.add_argument("--key", default="",
+                    help="make it one of the pack's other examples, with "
+                    "this key (V4.24); it needs --name, and its start-screen "
+                    "row --title, --line and --tooltip")
+    ap.add_argument("--title", default="", help="its Learn row's title")
+    ap.add_argument("--line", default="",
+                    help="the line under the title (five words at most)")
+    ap.add_argument("--tooltip", default="", help="the row's tooltip")
     args = ap.parse_args(argv)
+    row = None
+    if args.key:
+        row = {"key": args.key, "title": args.title, "line": args.line,
+               "tooltip": args.tooltip}
+        if not all(row.values()):
+            print("--key needs --title, --line and --tooltip")
+            return 2
+        if args.name == DEFAULT_NAME:
+            # The default is the first example's old name: another example
+            # opened under it reads as the first (V4.24 shipped one so until
+            # a run of the real window caught it).
+            print("--key needs --name: the example's own name")
+            return 2
 
     packs = region.regions()
     pack = packs.get(args.pack) if args.pack else region.default()
@@ -317,8 +358,9 @@ def main(argv=None) -> int:
         print("\nNothing written. Run again with --write to make this the "
               f"{pack.short} example.")
         return 0
-    path = write(example, pack.key)
-    print(f"\nWrote the example into {path.relative_to(PROJECT_ROOT)}.")
+    path = write(example, pack.key, row)
+    print(f"\nWrote the example into {path.relative_to(PROJECT_ROOT)}"
+          + (f" as {args.key!r}." if row else "."))
     print("It ships in every copy of the app and opens on this lot: check "
           "the lot is one you have the right to show.")
     return 0

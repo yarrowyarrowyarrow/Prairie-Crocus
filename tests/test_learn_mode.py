@@ -393,22 +393,24 @@ class TestTheLearnScreens(_TempDataDir):
         self.addCleanup(dlg.deleteLater)
         return dlg
 
-    def test_the_learn_card_offers_four_doors_in_order(self):
+    def test_the_learn_card_offers_its_doors_in_order(self):
         """V3.42 (the owner): the example, the walk, the lessons and the
         quizzes, grouped as Learn on the start screen, Lessons and Quizzes as
-        separate items. V3.22 took the Plant Directory out (RM-10, S4)."""
+        separate items. V3.22 took the Plant Directory out (RM-10, S4). V4.24
+        (F337): the pack's example park follows the example yard."""
         from src.start_rows import LearnCard
         dlg = self._screen()
         card = dlg.findChild(LearnCard)
         self.assertEqual([r.words[0] for r in card.rows],
-                         ["Look at an example yard", "Walk a wild landscape",
-                          "Lessons", "Quizzes"])
+                         ["Look at an example yard", "Look at an example park",
+                          "Walk a wild landscape", "Lessons", "Quizzes"])
 
     def test_each_learn_door_returns_its_key(self):
         from src import app_mode
         from src import start_screen as s
         from src.start_rows import LearnCard
-        keys = [s.EXAMPLE, app_mode.WALK, app_mode.LESSONS, app_mode.QUIZZES]
+        keys = [s.EXAMPLE, s.example_choice("ravine_park"), app_mode.WALK,
+                app_mode.LESSONS, app_mode.QUIZZES]
         for i, key in enumerate(keys):
             dlg = self._screen()
             dlg.findChild(LearnCard).rows[i].click()
