@@ -398,13 +398,15 @@ class TestTheLearnScreens(_TempDataDir):
         quizzes, grouped as Learn on the start screen, Lessons and Quizzes as
         separate items. V3.22 took the Plant Directory out (RM-10, S4). V4.24
         (F337): the pack's example park follows the example yard; V4.27
-        (F341): the park's second version follows it."""
+        (F341): the park's second version follows it. V4.28 (F346): its
+        third version takes that row (the key, ``ravine_park_second``, names
+        the row, not the version)."""
         from src.start_rows import LearnCard
         dlg = self._screen()
         card = dlg.findChild(LearnCard)
         self.assertEqual([r.words[0] for r in card.rows],
                          ["Look at an example yard", "Look at an example park",
-                          "Look at the park, version 2",
+                          "Look at the park, version 3",
                           "Walk a wild landscape", "Lessons", "Quizzes"])
 
     def test_each_learn_door_returns_its_key(self):
