@@ -22,9 +22,11 @@ Object.assign(SURFACE_LOOK, {
                      stones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585'] },
   pavers:          { rank: 5, tile: 1.2, base: '#6f665e', hard: true, pattern: 'bond',
                      stones: ['#a3958a', '#978a7f', '#ab9e92'] },
-  gravel:          { rank: 5, tile: 1.5, base: '#b9b2a4', hard: true,
-                     blobs: [[24, 6, 14, ['168,160,148', '198,192,180'], 0.2, 0.3]],
-                     specks: [1800, 'rgba(112,106,96,0.55)', 0.6, 1.5] },
+  // V4.28: crushed stone in tan, its stones drawn one by one. The pale grey it
+  // was read as concrete from across a yard (the owner: "gravel not concrete").
+  gravel:          { rank: 5, tile: 1.2, base: '#9d8e72', hard: true, pattern: 'grit',
+                     stones: ['#cbbd9f', '#b3a385', '#9a8a6e', '#d9cdb3', '#857660', '#bfae8e'],
+                     blobs: [[18, 10, 26, ['128,114,92', '184,170,142'], 0.22, 0.32]] },
   wood_chips:      { rank: 5, tile: 2.0, base: '#94714f', soft: true,
                      blobs: [[30, 6, 14, ['150,112,76', '178,140,100'], 0.2, 0.3]],
                      specks: [900, 'rgba(70,48,30,0.5)', 0.8, 2.2] },
@@ -103,6 +105,28 @@ function sitePattern(g, look, s, rng) {
       g.ellipse(fx * s, fy * s, s * 0.19, s * 0.14, rng() * Math.PI, 0, Math.PI * 2);
       g.fill();
       g.strokeStyle = 'rgba(80,78,70,0.6)'; g.lineWidth = 2; g.stroke();
+    }
+  } else if (look.pattern === 'grit') {
+    // Crushed stone: small five-sided stones, each with a shadow to one side,
+    // wrapped only where one crosses the tile's edge.
+    for (let i = 0; i < 1500; i++) {
+      const x = rng() * s, y = rng() * s, r = 1.2 + rng() * 2.4, a0 = rng() * Math.PI * 2;
+      const q = [];
+      for (let v = 0; v < 5; v++) {
+        const a = a0 + v * Math.PI * 0.4, rr = r * (0.7 + rng() * 0.5);
+        q.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+      }
+      const col = _pick(rng, stones), m = r * 1.3 + 1;
+      for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) {
+        if ((ox && (x + ox < -m || x + ox > s + m)) || (oy && (y + oy < -m || y + oy > s + m))) continue;
+        for (const [d, fill] of [[0.9, 'rgba(58,50,38,0.38)'], [0, col]]) {
+          g.fillStyle = fill; g.beginPath();
+          q.forEach(([px, py], v) => {
+            if (v) g.lineTo(x + px + d + ox, y + py + d + oy); else g.moveTo(x + px + d + ox, y + py + d + oy);
+          });
+          g.closePath(); g.fill();
+        }
+      }
     }
   } else if (look.pattern === 'pebbles') {
     for (let i = 0; i < 260; i++) {

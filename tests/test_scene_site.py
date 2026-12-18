@@ -167,6 +167,27 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
         # ... and for what is not the design: the ground and the street.
         self.assertTrue({"pale", "sidewalk", "road"} <= looks)
 
+    def test_gravel_is_not_drawn_as_concrete(self):
+        """V4.28 (F347): gravel was a pale grey a step from concrete's, its
+        specks lost at any distance, and the owner read the park's gravel
+        paths as concrete. It is tan, darker, and drawn stone by stone."""
+        with open(os.path.join(_ROOT, "html", "scene3d", "02d-kinds.js"),
+                  encoding="utf-8") as fh:
+            js = fh.read()
+
+        def look(name):
+            return re.search(rf"^\s{{2}}{name}:\s+\{{(.*?)\}},?\s*$", js, re.M | re.S).group(1)
+
+        def rgb(name):
+            hexa = re.search(r"base: '#([0-9a-f]{6})'", look(name)).group(1)
+            return [int(hexa[i:i + 2], 16) for i in (0, 2, 4)]
+
+        gravel, concrete = rgb("gravel"), rgb("concrete")
+        self.assertGreaterEqual(gravel[0] - gravel[2], 30, "gravel is warm, not grey")
+        self.assertLessEqual(sum(gravel), sum(concrete) - 120, "darker than concrete")
+        self.assertIn("pattern: 'grit'", look("gravel"))
+        self.assertIn("look.pattern === 'grit'", js)
+
     def test_the_viewer_knows_every_kind_of_line(self):
         js = _site_js()
         self.assertIn("ln.kind === 'fence'", js)
