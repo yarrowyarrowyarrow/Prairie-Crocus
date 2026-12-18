@@ -243,9 +243,12 @@ def export_pdf(
             _draw_plant_list(painter, w, h, placed_plants, dpi_scale,
                              sources=sources, heading=heading)
 
+        # ── Page 3b: The plan, keyed (V4.31, F351): what each place is ────
+        from src.pdf_plan_drawing import plan_page
+        plan_page(painter, printer, w, h, project, dpi_scale)
+
         # ── Page 4: The numbered planting map (F41) ───────────────────────
-        # A scale drawing, not the satellite capture on page 1: this is the
-        # page that goes outside with a tape measure.
+        # A scale drawing to take outside with a tape measure (not page 1's).
         try:
             from src.planting_map import build_planting_map
             # Coloured as the map's legend is set (V3.85, F287): by type, or
@@ -258,15 +261,12 @@ def export_pdf(
             printer.newPage()
             _draw_planting_map(painter, w, h, pmap, dpi_scale)
         elif placed_plants:
-            # Silently dropping the page taught the user nothing: they asked for
-            # a planting map, got a PDF without one, and had no way to tell
-            # whether the feature existed. Say why (V2.37).
+            # Say why, rather than silently drop the page (V2.37).
             printer.newPage()
             _draw_missing_map_note(painter, w, h, dpi_scale, project)
 
         # ── Page 4b: Heights, once grown (V3.89, F303) ────────────────────
-        # The same plants as wide as they grow, shaded by how tall they grow,
-        # with where the beds are seen from named: the owner's "height map".
+        # The plants as wide as they grow, shaded by how tall ("height map").
         try:
             from src.height_map import build_height_map
             hmap = build_height_map(project)

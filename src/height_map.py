@@ -72,6 +72,7 @@ class HeightMap:
     labels: list = field(default_factory=list)     # [(x, y, words, angle)]
     key: list = field(default_factory=list)        # [(band, words, count)]
     seen: list = field(default_factory=list)       # [(noun, count, tallest)]
+    frame: tuple = ()        # (centre lat, centre lng, x0, y0): V4.31's key
 
 
 def band_of(row: dict) -> str:
@@ -155,6 +156,7 @@ def build_height_map(project: dict, *, get_plant: Optional[Callable] = None
     x0, y0 = min(xs) - MARGIN_M, min(ys) - MARGIN_M
     hm.width_m = round(max(xs) + MARGIN_M - x0, 2)
     hm.height_m = round(max(ys) + MARGIN_M - y0, 2)
+    hm.frame = (proj.lat0, proj.lng0, x0, y0)
 
     def at(x, y):
         return (round(x - x0, 3), round(y - y0, 3))
