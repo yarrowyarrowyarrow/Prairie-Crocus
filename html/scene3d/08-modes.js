@@ -244,6 +244,19 @@ function resolveWalkCollision(x, z) {
 
 function groundAt(x, z) { return terrainHeightAt(x, -z, lastTerrain); }
 
+// The turn of the walker's body for a heading (V4.29, F343). A heading is a
+// bearing clockwise from north, as walkYaw is and as the step's forward is
+// built from it, (sin h, 0, −cos h). The gardener faces −z (20b-gardener.js),
+// and three.js turns an object anticlockwise, seen from above, for a positive
+// rotation.y: at rotation r his front is (−sin r, 0, −cos r). So the turn is
+// the heading's negative. Until V4.29 it was the heading itself, which
+// mirrored him east for west: walking east he faced west, and only due north
+// and due south came out right (the owner: "facing backwards from the
+// direction he is heading").
+function walkerTurn(heading) {
+  return -heading;
+}
+
 function walkSpawn() {
   let cx = lastBounds ? (lastBounds.min_x + lastBounds.max_x) / 2 : 0;
   let cz = lastBounds ? -(lastBounds.min_y + lastBounds.max_y) / 2 : 0;
@@ -260,7 +273,7 @@ function walkSpawn() {
   [cx, cz] = roomToStand(cx, cz);
   walkAvatar.position.set(cx, groundAt(cx, cz), cz);
   walkPitch = 0.22; walkFacing = walkYaw;
-  walkAvatar.rotation.y = walkYaw;
+  walkAvatar.rotation.y = walkerTurn(walkYaw);
   walkPrevT = 0;
 }
 
@@ -501,7 +514,7 @@ function walkStep(t) {
   const [sx, sz] = resolveWalkCollision(walkAvatar.position.x, walkAvatar.position.z);
   walkAvatar.position.x = sx; walkAvatar.position.z = sz;
   walkAvatar.position.y = groundAt(walkAvatar.position.x, walkAvatar.position.z);
-  walkAvatar.rotation.y = walkFacing;
+  walkAvatar.rotation.y = walkerTurn(walkFacing);
   // The walk: hips, knees, arms, the bob and the net's swing (V4.14, F328),
   // in 20b-gardener.js, which loads after the loop starts, hence the guard.
   if (typeof poseWalker === 'function') {

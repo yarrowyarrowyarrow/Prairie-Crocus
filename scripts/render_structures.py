@@ -7,7 +7,7 @@ viewer, and each beside the shape that draws the same thing (V3.69).
 
 Writes four contact sheets:
 
-* ``models.jpg``: the fifteen structures of Placement › Structures, each on its
+* ``models.jpg``: the sixteen structures of Placement › Structures, each on its
   own patch of lawn at its catalogue size, seen from a person's height.
 * ``map.jpg``: the same structures from above, each over the footprint the 2D
   map draws for it (magenta, computed exactly as ``html/map/05-features.js``
@@ -66,12 +66,12 @@ CAMERAS = {
     "rain_garden": (7.0, 2.8, 0.0), "rain_barrel": (2.8, 1.5, 0.6),
     "swale": (12.0, 3.6, 0.0), "raised_bed": (5.0, 2.2, 0.2),
     "compost_bin": (3.8, 1.8, 0.5), "shed": (7.5, 1.7, 1.3),
-    "fence": (7.0, 1.7, 0.6), "fire_pit": (4.0, 1.9, 0.1),
-    "native_lawn_patch": (8.5, 3.0, 0.0),
+    "fence": (7.0, 1.7, 0.6), "fire_pit": (2.8, 1.7, 0.2),
+    "bench": (3.6, 1.6, 0.4), "native_lawn_patch": (8.5, 3.0, 0.0),
 }
 ORDER = ("pond", "brush_pile", "bee_hotel", "native_bee_log", "snag",
          "rock_xeriscape", "rain_garden", "rain_barrel", "swale",
-         "raised_bed", "compost_bin", "shed", "fence", "fire_pit",
+         "raised_bed", "compost_bin", "shed", "fence", "fire_pit", "bench",
          "native_lawn_patch")
 CELL = 16.0              # metres between structures: none in another's frame
 COLS = 5

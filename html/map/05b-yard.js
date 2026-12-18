@@ -289,7 +289,16 @@
         st.layer.setLatLngs(_structureCorners(st.lat, st.lng, st.sizeM,
                                               st.widthM, st.bearing));
       if (st.label && st.label.setLatLng) st.label.setLatLng([st.lat, st.lng]);
+      if (st.back) st.back.setLatLngs(_backEdge(st));
       st.group._pdStruct.lat = st.lat; st.group._pdStruct.lng = st.lng;
+    }
+
+    // A bench's back (V4.29, F345): the long edge on the left of its bearing,
+    // drawn heavier, so the map shows the way it faces, to the bearing's
+    // right, as the 3D draws it (html/scene3d/02e-furniture.js).
+    function _backEdge(st) {
+      var c = _structureCorners(st.lat, st.lng, st.sizeM, st.widthM, st.bearing);
+      return [c[0], c[3]];
     }
 
     // Turn an object 45° clockwise and tell Python (one undo step there).
@@ -319,6 +328,9 @@
                  layer: layer, label: label, group: group, name: name,
                  onWall: !!structDef.on_wall };   // stays with its wall (04b-move.js)
       group._pdObject = st;
+      if (structDef.has_back)
+        st.back = L.polyline(_backEdge(st), { color: structDef.color || '#4e342e',
+                                              weight: 5, interactive: false }).addTo(group);
       var el = layer.getElement && layer.getElement();
       if (el) el.style.cursor = 'move';
       layer.on('mouseover', function() { _hoverObject = st; });

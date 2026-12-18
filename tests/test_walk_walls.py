@@ -152,6 +152,7 @@ var lastBounds = %s, lastViews = %s;
 
 def _spawn(bounds, views):
     out = _run({"plants": [], "buildings": [HOUSE]}, "\n".join([
+        _function("walkerTurn", "08-modes.js"),
         _function("walkSpawn", "08-modes.js"),
         "walkSpawn();",
         "console.log(JSON.stringify({x: walkAvatar.position.x,"
@@ -171,7 +172,12 @@ class WhereHeStarts(unittest.TestCase):
         # Forward is (sin yaw, cos yaw) in scene (east, north): toward the look.
         want = math.atan2(-2.3 - -0.8, -13.2 - -22.3)
         self.assertAlmostEqual(got["yaw"], want, places=6)
-        self.assertAlmostEqual(got["turned"], want, places=6)
+        # And his body faces it too (V4.29, F343): his front is −z in his own
+        # frame, which a turn r takes to (−sin r, cos r) in (east, north).
+        # Until V4.29 this held his turn equal to the yaw, which mirrored him
+        # east for west.
+        self.assertAlmostEqual(-math.sin(got["turned"]), math.sin(want), places=6)
+        self.assertAlmostEqual(math.cos(got["turned"]), math.cos(want), places=6)
         self.assertGreater(math.cos(got["yaw"]), 0.9, "he faces away from the yard")
 
     def test_the_street_can_be_to_the_east(self):

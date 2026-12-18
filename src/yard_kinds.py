@@ -417,6 +417,7 @@ KINDS: tuple = (
          water_way=BLOCKS),
     Kind("fire_pit", "Fire pit", OBJECT, struct_ids=("fire_pit",),
          planting=KEEP_OUT, water_way=BLOCKS),
+    Kind("bench", "Bench", OBJECT, struct_ids=("bench",), planting=KEEP_OUT),
     # A deck sits after the objects so the readers' derived tuples keep the
     # order they had: it has no shape type of its own (V3.72).
     Kind("deck", "Deck", AREA, planting=KEEP_OUT, cue="path", look="deck",
@@ -447,7 +448,7 @@ ICONS: dict = {
     "door": "\U0001F6AA", "downspout": "\U0001F4A7", "spigot": "\U0001F6B0",
     "bee_hotel": "\U0001F41D", "bee_log": "\U0001FAB5", "snag": "\U0001F332",
     "brush_pile": "\U0001F343", "compost_bin": "\u267B\uFE0F",
-    "rain_barrel": "\U0001FAA3", "fire_pit": "\U0001F525",
+    "rain_barrel": "\U0001FAA3", "fire_pit": "\U0001F525", "bench": "\U0001F4BA",
     "leaf_litter": "\U0001F341", "bare_ground": "\U0001F573\uFE0F",
 }
 
@@ -493,7 +494,7 @@ PALETTE: tuple = (
     ("For wildlife", ("native_lawn", "rock_garden", "remnant", "leaf_litter",
                       "bare_ground", "brush_pile", "bee_hotel", "bee_log",
                       "snag")),
-    ("Around the yard", ("compost_bin", "fire_pit", "custom")),
+    ("Around the yard", ("compost_bin", "fire_pit", "bench", "custom")),
 )
 
 

@@ -1067,12 +1067,6 @@
    "size_m": 5.0,
    "width_m": 0.3
   },
-  "fire_pit": {
-   "file": "struct_fire_pit.glb",
-   "height_m": 0.45,
-   "scale_mode": "footprint",
-   "size_m": 2.0
-  },
   "native_bee_log": {
    "file": "struct_native_bee_log.glb",
    "height_m": 0.45,

@@ -31,6 +31,8 @@ from __future__ import annotations
 import math
 from typing import Optional
 
+from src.db.structures import viewer_drawn as _viewer_drawn
+
 #: Which way the map draws a rectangle's long side until it is turned: north
 #: (0 degrees). Since V3.72 an object can be turned on the map; its
 #: ``bearing_deg`` (clockwise from north) is stored on the feature, and the map,
@@ -42,6 +44,15 @@ MAP_DEFAULT_SHAPE = "rectangle"
 
 #: Structures drawn as a line, not a model.
 AS_LINE = frozenset({"fence"})
+
+#: The objects the viewer draws itself, with no Blender model (V4.29,
+#: ``html/scene3d/02e-furniture.js``): a bench (F345), and the fire pit as a
+#: steel fire ring, which until then was a ring of stones (F348). Each one's
+#: size, as a manifest entry gives a model's, from the catalogue
+#: (``src/db/structures.viewer_drawn``): the shade map casts at its
+#: ``height_m`` (:func:`drawn_height`), and ``tests/test_furniture.py`` holds
+#: the viewer's numbers equal to these.
+VIEWER_DRAWN = _viewer_drawn()
 
 
 def _definition(props: dict) -> dict:
@@ -89,9 +100,11 @@ def drawn_height(props: dict) -> float:
     model's authored height, scaled with its size for a model that scales
     uniformly (``glbStructure`` in ``html/scene3d/09-models.js``). The shade
     map casts at this height, so the map and the 3D cannot disagree; until
-    V3.81 an object cast nothing. 0 for one with no model."""
+    V3.81 an object cast nothing. 0 for one with no model. An object the
+    viewer draws itself is read from :data:`VIEWER_DRAWN` (V4.29)."""
     sd = _definition(props)
-    spec = model_specs().get(sd.get("id", ""))
+    sid = sd.get("id", "")
+    spec = VIEWER_DRAWN.get(sid) or model_specs().get(sid)
     if not spec:
         return 0.0
     h = float(spec.get("height_m") or 0.0)

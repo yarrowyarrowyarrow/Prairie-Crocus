@@ -287,6 +287,26 @@ STRUCTURES: list[dict] = [
         "description": "Fire pit or outdoor cooking area. Keep clear of dry vegetation; treat as a gathering anchor for the human-use zone.",
         "maintenance_hours_year": 3,
     },
+    # A bench (V4.29, F345): the owner's park had its benches as Custom areas,
+    # drawn as flat patches in the 3D. It faces to the right of the way it is
+    # turned, the side away from its back, which the map draws heavier
+    # (``has_back``, html/map/05b-yard.js); the 3D draws it as a seat on two
+    # end frames with a back and arms (html/scene3d/02e-furniture.js).
+    {
+        "id": "bench",
+        "name": "Bench",
+        "category": "Infrastructure",
+        "icon": "\U0001F4BA",      # 💺
+        "shape": "rectangle",
+        "size_m": 1.8,
+        "width_m": 0.6,
+        "has_back": True,
+        "color": "#4e342e",
+        "fill_color": "#a1887f",
+        "fill_opacity": 0.6,
+        "description": "A bench with a back and arms. It faces away from its back, the heavier edge on the map: turn it with R or a right-click.",
+        "maintenance_hours_year": 1,
+    },
 ]
 
 # One-time install-cost estimate (CAD [low, high]) per structure id. Coarse
@@ -312,6 +332,7 @@ _INSTALL_COST_CAD: dict[str, list[float]] = {
     "shed":             [400.0, 2500.0],
     "fence":            [250.0, 1500.0],
     "fire_pit":         [120.0, 900.0],
+    "bench":            [200.0, 1800.0],
 }
 for _s in STRUCTURES:
     _s.setdefault("install_cost_cad", _INSTALL_COST_CAD.get(_s["id"], [0.0, 0.0]))
@@ -338,6 +359,7 @@ _SIZE_RANGE_M: dict[str, tuple[float, float]] = {
     "shed":             (1.5, 6.0),
     "fence":            (1.0, 50.0),
     "fire_pit":         (1.0, 4.0),
+    "bench":            (1.0, 3.0),
     "door":             (0.7, 2.5),
     "downspout":        (0.2, 0.6),
     "spigot":           (0.1, 0.5),
@@ -375,6 +397,33 @@ def get_structure(structure_id: str) -> dict | None:
 def get_all_structures() -> list[dict]:
     """Return all structure definitions."""
     return STRUCTURES.copy()
+
+
+# The objects the 3D viewer draws itself, with no Blender model (V4.29,
+# html/scene3d/02e-furniture.js), and how tall it draws each: a bench (F345)
+# to the top of its back, and the fire pit (F348), a steel fire ring, to the
+# top of its grate's post. Neither height grows with the size. The shade map
+# casts at these (src/scene_structures.drawn_height), and
+# tests/test_furniture.py holds the viewer's numbers to them.
+_VIEWER_DRAWN_HEIGHT_M: dict[str, float] = {
+    "bench": 0.85,
+    "fire_pit": 0.45,
+}
+
+
+def viewer_drawn() -> dict[str, dict]:
+    """Each object the viewer draws itself, described as a model's manifest
+    entry describes a model: its catalogue size (and a rectangle's width),
+    the height it is drawn and how it scales, by its footprint."""
+    out = {}
+    for sid, height in _VIEWER_DRAWN_HEIGHT_M.items():
+        sd = _BY_ID[sid]
+        spec = {"size_m": sd["size_m"], "height_m": height,
+                "scale_mode": "footprint"}
+        if "width_m" in sd:
+            spec["width_m"] = sd["width_m"]
+        out[sid] = spec
+    return out
 
 
 # ── Existing on-site features (V1.49) ────────────────────────────────────────

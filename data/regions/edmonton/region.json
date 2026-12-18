@@ -49531,363 +49531,159 @@
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, round the fire",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.8,
+            "bearing_deg": 137.0
           },
-          "ring": [
-            [
-              71.87,
-              82.54
-            ],
-            [
-              70.65,
-              83.86
-            ],
-            [
-              71.01,
-              84.2
-            ],
-            [
-              72.24,
-              82.88
-            ]
+          "at": [
+            71.44,
+            83.37
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, round the fire",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.8,
+            "bearing_deg": 47.0
           },
-          "ring": [
-            [
-              67.61,
-              83.96
-            ],
-            [
-              66.29,
-              82.74
-            ],
-            [
-              65.95,
-              83.1
-            ],
-            [
-              67.27,
-              84.33
-            ]
+          "at": [
+            66.78,
+            83.53
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, round the fire",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.8,
+            "bearing_deg": 337.8
           },
-          "ring": [
-            [
-              65.87,
-              80.78
-            ],
-            [
-              66.56,
-              79.12
-            ],
-            [
-              66.09,
-              78.93
-            ],
-            [
-              65.41,
-              80.59
-            ]
+          "at": [
+            65.98,
+            79.86
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, round the fire",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.79,
+            "bearing_deg": 292.2
           },
-          "ring": [
-            [
-              67.03,
-              78.64
-            ],
-            [
-              68.69,
-              77.96
-            ],
-            [
-              68.5,
-              77.49
-            ],
-            [
-              66.84,
-              78.18
-            ]
+          "at": [
+            67.77,
+            78.07
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, round the fire",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.79,
+            "bearing_deg": 247.8
           },
-          "ring": [
-            [
-              69.37,
-              77.96
-            ],
-            [
-              71.03,
-              78.64
-            ],
-            [
-              71.22,
-              78.18
-            ],
-            [
-              69.56,
-              77.49
-            ]
+          "at": [
+            70.3,
+            78.07
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, round the fire",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.8,
+            "bearing_deg": 202.2
           },
-          "ring": [
-            [
-              71.5,
-              79.12
-            ],
-            [
-              72.19,
-              80.78
-            ],
-            [
-              72.65,
-              80.59
-            ],
-            [
-              71.97,
-              78.93
-            ]
+          "at": [
+            72.08,
+            79.86
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, facing the woodland",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.8,
+            "bearing_deg": 330.4
           },
-          "ring": [
-            [
-              59.1,
-              107.22
-            ],
-            [
-              60.0,
-              105.66
-            ],
-            [
-              59.56,
-              105.41
-            ],
-            [
-              58.66,
-              106.97
-            ]
+          "at": [
+            59.33,
+            106.31
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, at the north gate",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.6,
+            "bearing_deg": 0.0
           },
-          "ring": [
-            [
-              55.68,
-              120.72
-            ],
-            [
-              55.68,
-              119.12
-            ],
-            [
-              55.18,
-              119.12
-            ],
-            [
-              55.18,
-              120.72
-            ]
+          "at": [
+            55.43,
+            119.92
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, under the green's tree",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.6,
+            "bearing_deg": 315.0
           },
-          "ring": [
-            [
-              56.74,
-              88.56
-            ],
-            [
-              57.87,
-              87.43
-            ],
-            [
-              57.52,
-              87.08
-            ],
-            [
-              56.39,
-              88.21
-            ]
+          "at": [
+            57.13,
+            87.82
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, over the rain meadow",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.8,
+            "bearing_deg": 330.4
           },
-          "ring": [
-            [
-              87.2,
-              65.72
-            ],
-            [
-              88.1,
-              64.16
-            ],
-            [
-              87.66,
-              63.91
-            ],
-            [
-              86.76,
-              65.47
-            ]
+          "at": [
+            87.43,
+            64.81
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, by the beds and the tap",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.8,
+            "bearing_deg": 315.0
           },
-          "ring": [
-            [
-              55.57,
-              70.53
-            ],
-            [
-              56.84,
-              69.26
-            ],
-            [
-              56.49,
-              68.91
-            ],
-            [
-              55.22,
-              70.18
-            ]
+          "at": [
+            56.03,
+            69.72
           ]
         },
         {
-          "kind": "custom_shape",
+          "kind": "structure",
           "props": {
-            "label": "Bench, in the grove",
-            "shape_type": "Custom",
-            "fill_color": "#9e9e9e",
-            "stroke_color": "#616161",
-            "fill_opacity": 0.25,
-            "dash_array": "",
-            "kind": "custom"
+            "struct_id": "bench",
+            "name": "Bench",
+            "size_m": 1.6,
+            "bearing_deg": 339.6
           },
-          "ring": [
-            [
-              97.77,
-              71.45
-            ],
-            [
-              98.32,
-              69.95
-            ],
-            [
-              97.85,
-              69.77
-            ],
-            [
-              97.3,
-              71.28
-            ]
+          "at": [
+            97.81,
+            70.61
           ]
         },
         {

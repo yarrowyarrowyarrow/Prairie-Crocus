@@ -44,7 +44,8 @@ STRUCTURE_SPECS = {
     # then a shed sized 6 m was drawn 4.8 m tall.
     "shed":              (3.0, 2.40, "footprint"),
     "fence":             (5.0, 1.25, "footprint"),
-    "fire_pit":          (2.0, 0.45, "footprint"),
+    # The fire pit has no model since V4.29: the viewer draws it as a steel
+    # fire ring (html/scene3d/02e-furniture.js), as it draws a bench.
 }
 
 #: struct_id -> authored short side, for the catalogue's rectangles: the model
@@ -340,28 +341,13 @@ def _fence(rng, coll):
             _obj(rails, "rails", coll, "MatWood")]
 
 
-def _fire_pit(rng, coll):
-    stones = bmesh.new()
-    _ring_of_stones(stones, rng, 0.82, 11, 0.16, 0.22, squash=0.75)
-    ash = bmesh.new()
-    _disc(ash, 0.62, 0.62, 0.05, segments=12)
-    logs = bmesh.new()                         # two crossed logs
-    for a in (0.5, 2.1):
-        add_cone(logs, 0.06, 0.05, 0.7, 6,
-                 place(-0.35 * math.cos(a), -0.35 * math.sin(a), 0.10,
-                       rot_z=a, tilt_y=math.pi / 2 - 0.15))
-    return [_obj(stones, "stones", coll, "MatStone"),
-            _obj(ash, "ash", coll, "MatAsh"),
-            _obj(logs, "logs", coll, "MatBark")]
-
-
 _BUILDERS = {
     "pond": _pond, "swale": _swale, "rain_garden": _rain_garden,
     "rain_barrel": _rain_barrel, "native_bee_log": _native_bee_log,
     "bee_hotel": _bee_hotel, "brush_pile": _brush_pile, "snag": _snag,
     "rock_xeriscape": _rock_xeriscape, "native_lawn_patch": _native_lawn_patch,
     "raised_bed": _raised_bed, "compost_bin": _compost_bin, "shed": _shed,
-    "fence": _fence, "fire_pit": _fire_pit,
+    "fence": _fence,
 }
 
 

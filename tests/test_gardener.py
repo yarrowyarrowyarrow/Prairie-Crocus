@@ -195,6 +195,57 @@ class InsectsLift(unittest.TestCase):
         self.assertEqual(out["high"], 0.5)
 
 
+_THREE = (_ROOT / "html" / "vendor" / "three" / "three.core.js").as_uri()
+
+
+@skip_without_node
+class HeFacesTheWayHeWalks(unittest.TestCase):
+    """F343 (V4.29). The owner: "The human figure walking walks all wrong,
+    facing backwards from the direction he is heading." walkStep's own lines,
+    the step's forward and right, the heading he eases to and the turn of his
+    body, run under Node with the vendored three.js: his front, −z in his own
+    frame (20b-gardener.js), must be where the step carries him. Until V4.29
+    the body took the heading itself, and walking east he faced west."""
+
+    def _fronts(self, headings):
+        lines = "\n".join([
+            _between("08-modes.js", "function walkerTurn", "\n}\n") + "\n}",
+            "for (const walkYaw of %s) {" % json.dumps(headings),
+            _between("08-modes.js", "  const fwd = new THREE.Vector3(", "\n"),
+            _between("08-modes.js", "  const right = new THREE.Vector3(", "\n"),
+            "  for (const move of [fwd.clone(), right.clone(), fwd.clone().negate(),"
+            " right.clone().negate()]) {",
+            _between("08-modes.js", "    const target = Math.atan2(", "\n"),
+            "    const body = new THREE.Object3D();",
+            "    body.rotation.y = walkerTurn(target);",
+            "    const front = new THREE.Vector3(0, 0, -1).applyQuaternion(body.quaternion);",
+            "    out.push([front.x, front.z, move.x, move.z]);",
+            "  }",
+            "}"])
+        return run_node("(async () => {\nconst THREE = await import(%s);\n"
+                        "const out = [];\n%s\nconsole.log(JSON.stringify(out));\n"
+                        "})();" % (json.dumps(_THREE), lines))
+
+    def test_he_faces_where_each_key_takes_him(self):
+        """Ahead, right, back and left, at headings all round the compass."""
+        headings = [0.0, 0.7, math.pi / 2, 2.4, math.pi, -math.pi / 2, -0.9]
+        for fx, fz, mx, mz in self._fronts(headings):
+            self.assertAlmostEqual(fx, mx, places=6)
+            self.assertAlmostEqual(fz, mz, places=6)
+
+    def test_walking_east_he_faces_east(self):
+        """The case the owner saw: north is −z, so east is +x."""
+        (fx, fz, _mx, _mz), *_rest = self._fronts([math.pi / 2])
+        self.assertAlmostEqual(fx, 1.0, places=6)
+        self.assertAlmostEqual(fz, 0.0, places=6)
+
+    def test_both_places_that_turn_him_use_it(self):
+        modes = (_S3D / "08-modes.js").read_text(encoding="utf-8")
+        self.assertEqual(modes.count("walkAvatar.rotation.y = walkerTurn("), 2)
+        self.assertNotIn("walkAvatar.rotation.y = walkYaw", modes)
+        self.assertNotIn("walkAvatar.rotation.y = walkFacing", modes)
+
+
 class TheWiring(unittest.TestCase):
 
     def test_the_chunks_load_in_order(self):

@@ -406,11 +406,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 ### Z · The owner's notes on the example park (the V4.27 plan)
 
-*The owner's notes on the example park's versions, from 17 December 2026. Its 3D notes (F343 to F345) and the slope and water maps (F342) stay open in the backlog.*
+*The owner's notes on the example park's versions, from 17 December 2026. A raised deck (F344) and the slope and water maps (F342) stay open in the backlog.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | ~~**F346**~~ | ✅ **Shipped in V4.28** ([plan](plans/V4.28-the-parks-third-version.md)). The park's third version: layout A, revised from the owner's notes of 18 December and planted on the owner's "Plant it with 20 beds". A whole half circle round the fire with 20 raised beds, a ring of native flowers by the fire with sweetgrass and prairie sage named among them, the overlook gone and the woodland edge carried through, and a path through the City's canopy to the nook. 2,147 plants of 110 kinds, in version 2's row on the start screen | S | Low | P13 |
+| ~~**F343**~~ | ✅ **Shipped in V4.29** ([plan](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md#the-walker-faced-backwards-f343)). The walker faces the way he walks: his turn was the heading itself, a bearing clockwise from north, and three.js turns a figure the other way, so walking east he faced west. Now its negative (`walkerTurn`), held under Node with the real three.js at every heading and key, and seen in the real viewer walking east and west | S | Low | P11, P13 |
+| ~~**F345**~~ | ✅ **Shipped in V4.29** ([plan](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md#benches-as-benches-f345)). Benches as benches: a Bench in the Yard palette's *Around the yard*, 1.8 × 0.6 m, facing to the right of the way it is turned, its back drawn heavier on the map; in the 3D a seat and a back of cedar slats on steel end frames with arms. The park's twelve bench areas placed again as benches, each facing within half a degree of what it was drawn to face | M | Low | P13 |
+| ~~**F348**~~ | ✅ **Shipped in V4.29** ([plan](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md#the-fire-pit-as-a-steel-fire-ring-f348)). The fire pit as a steel fire ring: a rolled lip, ash and three logs, a grate on a post swung half over the fire, a metre across on its 2 m footprint and growing with it. The Blender model of a ring of stones and its builder removed | S | Low | P13 |
 
 ### Shipped in V3.80
 

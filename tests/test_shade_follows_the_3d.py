@@ -88,11 +88,17 @@ class OneHeightForAnObject(unittest.TestCase):
         self.assertAlmostEqual(scene_structures.drawn_height(props),
                                spec["height_m"] * 2, places=3)
         # A footprint model keeps its authored height (09-models.js).
-        fp = self._manifest()["fire_pit"]
+        fp = self._manifest()["raised_bed"]
         self.assertEqual(fp["scale_mode"], "footprint")
-        props = _object("fire_pit", fp["size_m"] * 2)["properties"]
+        props = _object("raised_bed", fp["size_m"] * 2)["properties"]
         self.assertAlmostEqual(scene_structures.drawn_height(props),
                                fp["height_m"], places=3)
+        # What the viewer draws itself casts at its own height (V4.29): the
+        # fire pit's grate post, a bench's back, at any size.
+        for sid, spec in scene_structures.VIEWER_DRAWN.items():
+            props = _object(sid, spec["size_m"] * 1.5)["properties"]
+            self.assertAlmostEqual(scene_structures.drawn_height(props),
+                                   spec["height_m"], places=3)
 
     def test_objects_a_metre_tall_cast_at_that_height(self):
         got = _casters(_object("snag", 1.0), _object("bee_hotel", 0.6, 5),

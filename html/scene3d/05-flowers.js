@@ -456,8 +456,11 @@ function buildFlowers(plants, month, terrain) {
 function buildStructures(group, structures, month) {
   for (const s of structures || []) {
     if (s.on_wall && buildWallObject(group, s, month)) continue;  // 02d, V3.76
-    // Blender GLB structure first (09-models.js), box as the fallback.
-    const glb = window.glbStructure && window.glbStructure(s);
+    // A bench and the fire pit are drawn by the viewer (02e-furniture.js,
+    // V4.29), the rest from their Blender models (09-models.js), and a box as
+    // the fallback.
+    const glb = (typeof furnitureFor === 'function' && furnitureFor(s))
+      || (window.glbStructure && window.glbStructure(s));
     if (glb) {
       glb.position.set(s.x, terrainHeightAt(s.x, s.y, lastTerrain), -s.y);
       glb.userData.structId = s.struct_id;            // probes find it by this
@@ -484,7 +487,7 @@ function buildStructures(group, structures, month) {
 // lawn patch stayed green through January (the V3.69 review). By part name:
 // the Blender builders name them (scripts/blender/assetlib/structures.py).
 const _STRUCT_ICE = new Set(['water']);
-const _STRUCT_SNOW = new Set(['turf', 'soil', 'mulch', 'mound', 'ash', 'gravel', 'roof']);
+const _STRUCT_SNOW = new Set(['turf', 'soil', 'mulch', 'mound', 'ash', 'gravel', 'roof', 'seat']);
 function structureWinter(g, month) {
   if (!seasonSnow(month)) return;
   g.traverse((o) => {

@@ -105,7 +105,9 @@ class TheModelsAndTheCatalogueAgree(unittest.TestCase):
     def test_each_model_is_authored_at_the_catalogue_size_and_width(self):
         manifest, widths = _manifest(), _builder_widths()
         for s in STRUCTURES:
-            if s.get("on_wall"):         # drawn by the viewer (V3.76), no model
+            # Drawn by the viewer, with no model: an object on a wall (V3.76),
+            # a bench and the fire pit (V4.29, 02e-furniture.js).
+            if s.get("on_wall") or s["id"] in SS.VIEWER_DRAWN:
                 self.assertNotIn(s["id"], manifest)
                 continue
             entry = manifest[s["id"]]

@@ -61,12 +61,12 @@ const month = parseInt(q.get('month') || '7', 10);
 const close = q.get('close') === '1';
 const B = close ? {min_x: -5, min_y: -5, max_x: 7, max_y: 9}
                 : {min_x: -16, min_y: -16, max_x: 24, max_y: 14};
-// The 15 habitat structures in two rows south of the plants.
+// The 16 structures in two rows south of the plants (a bench since V4.29).
 const structs = [];
 [['pond',6],['swale',10],['rain_garden',4],['rock_xeriscape',3],
  ['native_lawn_patch',6]].forEach(([id,sz],i)=>structs.push(
   {x:-13+i*8, y:-8, struct_id:id, name:id, size_m:sz, height_m:1}));
-[['shed',3],['raised_bed',3],['compost_bin',1.5],['fence',5],['fire_pit',2],
+[['shed',3],['raised_bed',3],['compost_bin',1.5],['fence',5],['fire_pit',2],['bench',1.8],
  ['bee_hotel',0.6],['native_bee_log',1.2],['brush_pile',2.5],['snag',1],
  ['rain_barrel',0.8]].forEach(([id,sz],i)=>structs.push(
   {x:-14+i*3.4, y:-13, struct_id:id, name:id, size_m:sz, height_m:1}));
