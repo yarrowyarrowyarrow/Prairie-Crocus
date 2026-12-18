@@ -127,7 +127,10 @@ def load_project(path: str) -> dict:
     way; nothing is written back until it is saved)."""
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
-    from src import yard_upgrade
+    # Checked before it is upgraded, drawn or remembered: the file may be a
+    # stranger's (src/design_safety.py, V4.32).
+    from src import design_safety, yard_upgrade
+    design_safety.check(data)
     yard_upgrade.upgrade(data)
     return data
 

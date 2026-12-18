@@ -25,6 +25,7 @@ builder here and a unit test in ``tests/test_map_js.py``.
 from __future__ import annotations
 
 import json
+import math
 from typing import Any, Optional
 
 # ── Low-level escape helpers ─────────────────────────────────────────────────
@@ -37,6 +38,23 @@ def _jsbool(b: bool) -> str:
 def _jsstr(s: str) -> str:
     """Embed a Python string as a JS string literal, properly escaped."""
     return json.dumps(s)
+
+
+def _num(v: Any) -> str:
+    """A number as a JS number, or ``ValueError``.
+
+    Every coordinate goes through here (V4.32). A design file is somebody
+    else's JSON: a latitude that was the string ``0);evil()//`` used to be
+    pasted into the script as written and ran in the map page. ``float()``
+    refuses it, and a NaN or an infinity is refused too, since neither is a
+    place. ``tests/test_hostile_design.py`` holds every builder to it.
+    """
+    if isinstance(v, bool):
+        raise ValueError("not a number")
+    f = float(v)
+    if not math.isfinite(f):
+        raise ValueError("not a finite number")
+    return repr(f)
 
 
 def _jslit(v: Any) -> str:
@@ -186,7 +204,7 @@ def focus_by_keyboard() -> str:
 # ── Map view ────────────────────────────────────────────────────────────────
 
 def set_view(lat: float, lng: float, zoom: int = 14) -> str:
-    return f"setView({lat}, {lng}, {zoom});"
+    return f"setView({_num(lat)}, {_num(lng)}, {int(zoom)});"
 
 
 def fit_bounds(south: float, west: float, north: float, east: float) -> str:
@@ -272,7 +290,7 @@ def load_plant_marker(
     community = _jsstr(community_id) if community_id else "null"
     return (
         f"loadPlantMarker({int(plant_id)}, {_jsstr(common_name)}, "
-        f"{lat}, {lng}, {float(spacing_m)}, {_jsstr(plant_type)}, "
+        f"{_num(lat)}, {_num(lng)}, {float(spacing_m)}, {_jsstr(plant_type)}, "
         f"{color}, {group}, {community});"
     )
 
@@ -296,7 +314,7 @@ def place_plant_marker(
     community_arg = _jsstr(community_id) if community_id else "null"
     return (
         f"placePlantMarker({int(plant_id)}, {_jsstr(common_name)}, "
-        f"{lat}, {lng}, {float(spacing_m)}, {_jsstr(plant_type)}, "
+        f"{_num(lat)}, {_num(lng)}, {float(spacing_m)}, {_jsstr(plant_type)}, "
         f"{color_arg}, {group_arg}, {community_arg});"
     )
 
@@ -304,7 +322,7 @@ def place_plant_marker(
 def set_plant_group_for_latest(plant_id: int, lat: float, lng: float,
                                 group_id: str) -> str:
     return (
-        f"setPlantGroupForLatest({int(plant_id)}, {lat}, {lng}, "
+        f"setPlantGroupForLatest({int(plant_id)}, {_num(lat)}, {_num(lng)}, "
         f"{_jsstr(group_id)});"
     )
 
@@ -315,7 +333,7 @@ def update_marker_color(plant_id: int, color: str) -> str:
 
 def place_annotation(ann_id: str, lat: float, lng: float, text: str) -> str:
     return (
-        f"placeAnnotation({_jsstr(ann_id)}, {lat}, {lng}, {_jsstr(text)});"
+        f"placeAnnotation({_jsstr(ann_id)}, {_num(lat)}, {_num(lng)}, {_jsstr(text)});"
     )
 
 
@@ -338,8 +356,8 @@ def undo_place_plant(plant_id: int, lat: float, lng: float) -> str:
         "  for (var i = keys.length - 1; i >= 0; i--) {"
         "    var m = plantMarkers[keys[i]];"
         f"    if (m._pd && m._pd.plantId === {int(plant_id)}"
-        f"        && Math.abs(m._pd.lat - {lat}) < 1e-7"
-        f"        && Math.abs(m._pd.lng - {lng}) < 1e-7) {{"
+        f"        && Math.abs(m._pd.lat - {_num(lat)}) < 1e-7"
+        f"        && Math.abs(m._pd.lng - {_num(lng)}) < 1e-7) {{"
         "      map.removeLayer(m);"
         "      if (plantLabels[keys[i]]) { map.removeLayer(plantLabels[keys[i]]); delete plantLabels[keys[i]]; }"
         "      delete plantMarkers[keys[i]];"
@@ -363,12 +381,12 @@ def revert_plant_position(
         "  for (var i = keys.length - 1; i >= 0; i--) {"
         "    var m = plantMarkers[keys[i]];"
         f"    if (m._pd && m._pd.plantId === {int(plant_id)}"
-        f"        && Math.abs(m._pd.lat - {from_lat}) < 1e-7"
-        f"        && Math.abs(m._pd.lng - {from_lng}) < 1e-7) {{"
-        f"      m.setLatLng([{to_lat}, {to_lng}]);"
-        f"      m._pd.lat = {to_lat}; m._pd.lng = {to_lng};"
+        f"        && Math.abs(m._pd.lat - {_num(from_lat)}) < 1e-7"
+        f"        && Math.abs(m._pd.lng - {_num(from_lng)}) < 1e-7) {{"
+        f"      m.setLatLng([{_num(to_lat)}, {_num(to_lng)}]);"
+        f"      m._pd.lat = {_num(to_lat)}; m._pd.lng = {_num(to_lng)};"
         "      var lbl = plantLabels[keys[i]];"
-        f"      if (lbl) lbl.setLatLng([{to_lat}, {to_lng}]);"
+        f"      if (lbl) lbl.setLatLng([{_num(to_lat)}, {_num(to_lng)}]);"
         "      break;"
         "    }"
         "  }"
@@ -379,7 +397,7 @@ def revert_plant_position(
 # ── Site pin ────────────────────────────────────────────────────────────────
 
 def place_site_pin(lat: float, lng: float, label: str = "") -> str:
-    return f"placeSitePin({lat}, {lng}, {_jsstr(label)});"
+    return f"placeSitePin({_num(lat)}, {_num(lng)}, {_jsstr(label)});"
 
 
 def clear_site_pin() -> str:
@@ -399,7 +417,7 @@ def set_site_pin_drop_mode(active: bool) -> str:
 # ── Structures / hedgerows / shapes ─────────────────────────────────────────
 
 def load_structure(struct_def: dict, lat: float, lng: float) -> str:
-    return f"loadStructure({_jsobj(struct_def)}, {lat}, {lng});"
+    return f"loadStructure({_jsobj(struct_def)}, {_num(lat)}, {_num(lng)});"
 
 
 def turn_hovered_object() -> str:
@@ -407,7 +425,7 @@ def turn_hovered_object() -> str:
 
 
 def undo_structure_at(struct_id: str, lat: float, lng: float) -> str:
-    return f"undoStructureAt({_jsstr(struct_id)}, {lat}, {lng});"
+    return f"undoStructureAt({_jsstr(struct_id)}, {_num(lat)}, {_num(lng)});"
 
 
 def load_hedgerow(hedge_def: dict) -> str:
@@ -441,7 +459,7 @@ def undo_custom_shape_by_id(shape_id: str) -> str:
 def draw_sun_path(data: dict, lat: Optional[float] = None,
                    lng: Optional[float] = None) -> str:
     if lat is not None and lng is not None:
-        return f"drawSunPath({_jsobj(data)}, {lat}, {lng});"
+        return f"drawSunPath({_jsobj(data)}, {_num(lat)}, {_num(lng)});"
     return f"drawSunPath({_jsobj(data)});"
 
 

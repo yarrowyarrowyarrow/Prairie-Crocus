@@ -345,7 +345,7 @@
           var pt = contourPoints[idx];
           var labelIcon = L.divIcon({
             className: 'structure-label',
-            html: '<span style="font-size:12px;color:' + color + '">' + elevation.toFixed(1) + 'm</span>',
+            html: '<span style="font-size:12px;color:' + String(color).replace(/[^#\w]/g, '') + '">' + elevation.toFixed(1) + 'm</span>',
             iconSize: [0, 0],
             iconAnchor: [0, 8]
           });
@@ -386,7 +386,7 @@
 
         var arrowLabel = L.divIcon({
           className: 'structure-label',
-          html: '<span style="font-size:12px;color:' + color + '">▼ downhill</span>',
+          html: '<span style="font-size:12px;color:' + String(color).replace(/[^#\w]/g, '') + '">▼ downhill</span>',
           iconSize: [0, 0],
           iconAnchor: [0, -2]
         });

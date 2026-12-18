@@ -581,7 +581,8 @@ class UpdateFlowController:
         downloads = os.path.join(os.path.expanduser("~"), "Downloads")
         if not os.path.isdir(downloads):
             downloads = tempfile.gettempdir()
-        dest = os.path.join(downloads, asset.name or f"PrairieCrocus-{tag}")
+        dest = os.path.join(
+            downloads, os.path.basename(asset.name or "") or f"PrairieCrocus-{tag}")
 
         progress = QProgressDialog(
             f"Downloading {label}…", "Cancel", 0, 100, self._main

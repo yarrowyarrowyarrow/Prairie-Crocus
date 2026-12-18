@@ -296,19 +296,19 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   if (hit && hit.type === 'fauna') {
     const info = hit.info;
     const verb = _REL_WORDS[info.rel] || 'uses';
-    html = '🐾 <b>' + info.name + '</b>'
-      + (info.on ? ' · ' + verb + ' ' + info.on : '')
+    html = '🐾 <b>' + esc(info.name) + '</b>'
+      + (info.on ? ' · ' + verb + ' ' + esc(info.on) : '')
       // V2.45: the wingbeat, banded and labelled with its basis. A number
       // nobody can see teaches nothing (P5), and "measured" vs "estimated" is
       // a distinction the tip has to keep (P9).
-      + (info.beat ? '<br><span style="opacity:.75">' + info.beat + '</span>' : '')
+      + (info.beat ? '<br><span style="opacity:.75">' + esc(info.beat) + '</span>' : '')
       // V2.46c: how big it really is, and whether the screen is exaggerating.
       // This replaced a "Creatures: x3" dropdown — a control that told you the
       // whole scene was magnified but not which animals or by how much. Per
       // creature, only when it matters, with the real measurement in it.
-      + (info.size ? '<br><span style="opacity:.75">' + info.size + '</span>' : '');
+      + (info.size ? '<br><span style="opacity:.75">' + esc(info.size) + '</span>' : '');
   } else if (hit) {
-    html = hit.name || '';
+    html = esc(hit.name);   // a design file's own words: text, never markup (V4.32)
   }
   tip.innerHTML = html;
   tip.style.display = html ? 'block' : 'none';

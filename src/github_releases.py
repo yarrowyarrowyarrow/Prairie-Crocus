@@ -70,6 +70,12 @@ class DownloadCancelled(Exception):
     stop (returns ``False``)."""
 
 
+class IncompleteDownload(OSError):
+    """Raised by :func:`download_asset` when fewer bytes arrived than the
+    release said the file holds. An ``OSError``, so the update dialog's
+    ordinary "the download failed" path tells the person (V4.32)."""
+
+
 def parse_release_version(tag: str) -> Optional[Tuple[int, int]]:
     """Return ``(major, minor)`` for a release tag, else ``None``.
 
@@ -277,5 +283,14 @@ def download_asset(
         close = getattr(resp, "close", None)
         if callable(close):
             close()
+    if total and downloaded != total:
+        # A connection that dropped part-way used to be kept and opened as the
+        # installer (V4.32: 1,000 bytes of a declared 1,000,000 were accepted).
+        try:
+            os.remove(part_path)
+        except OSError:
+            pass
+        raise IncompleteDownload(
+            f"the download stopped at {downloaded} of {total} bytes")
     os.replace(part_path, dest_path)
     return dest_path

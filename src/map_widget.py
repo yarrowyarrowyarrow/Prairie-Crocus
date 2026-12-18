@@ -19,6 +19,7 @@ from PyQt6.QtWebChannel import QWebChannel
 from src import map_js
 from src.resources import resource_path
 from src.web_assets import allow_local_page
+from src.web_page import GuardedPage
 from src.settings import get_mapbox_token
 
 
@@ -519,12 +520,10 @@ class MapBridge(QObject):
         self.scale_unit_changed.emit("m" if unit == "m" else "km")
 
 
-class _LoggingPage(QWebEnginePage):
-    """QWebEnginePage that forwards every JS console.* + uncaught error to
-    Python stderr. Without this, anything Leaflet/our JS prints or throws
-    is silently swallowed inside the WebEngine sandbox — exactly the
-    "no terminal errors are reported" symptom users hit when the map
-    misbehaves."""
+class _LoggingPage(GuardedPage):
+    """Forwards every JS console.* and uncaught error to Python, which the
+    WebEngine sandbox otherwise swallows; and, as a ``GuardedPage``
+    (src/web_page.py, V4.32), stays on the app's own page."""
 
     _LEVEL = {
         QWebEnginePage.JavaScriptConsoleMessageLevel.InfoMessageLevel:    "info",
