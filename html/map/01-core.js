@@ -712,6 +712,9 @@
 
       // Enter acts at the centre, Shift+Enter finishes (V3.02).
       if (typeof initMapKeyboard === 'function') initMapKeyboard();
+      // The labels are given room by rule (V4.30, 11c-label-room.js), first,
+      // so the legend's species numbers are laid out round the labels shown.
+      if (typeof initLabelRoom === 'function') initLabelRoom();
       // The legend follows what is drawn (V3.11, 12-legend.js).
       if (typeof initLegend === 'function') initLegend();
     }

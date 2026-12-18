@@ -219,6 +219,28 @@
       white-space: nowrap;
     }
 
+    /* ── Labels given room by rule (V4.30, map/11c-label-room.js) ──── */
+    /* Sized to their words and centred on what they name. An object's and an
+       area's label had been a box 0 px wide, so its dark ground was a pill
+       beside its words, and a side's length began at the side's middle. */
+    .pd-room {
+      width: auto !important;
+      height: auto !important;
+      margin: 0 !important;
+      translate: -50% -50%;
+    }
+    /* An object too small on screen for its name keeps its icon. The name is
+       taken out of the line (font-size 0), not drawn small. */
+    .label-icon-only {
+      background: none !important;
+      border: 0 !important;
+      padding: 0 !important;
+      font-size: 0 !important;
+    }
+    .label-icon-only .struct-icon {
+      text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+    }
+
     /* Site search bar moved out of the map — it lives in the Site panel
        (right sidebar) so it no longer obscures the map visual. The
        placeSitePin / clearSitePin JS functions below are still called
@@ -275,6 +297,7 @@
   <script src="map/10-plant-key.js"></script>
   <script src="map/11-map-furniture.js"></script>
   <script src="map/11b-turn.js"></script>
+  <script src="map/11c-label-room.js"></script>
   <script src="map/12-legend.js"></script>
   <script src="map/13-species-numbers.js"></script>
   <script src="map/14-scan-review.js"></script>

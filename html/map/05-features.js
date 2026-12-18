@@ -171,7 +171,7 @@
       if (st.layer.setStyle) st.layer.setStyle({ color: s.color,
                                                  fillColor: s.fill });
       st.foliage = foliage;
-      scheduleLegend();                                   // 12-legend.js
+      scheduleLegend(); scheduleLabelRoom();   // 12-legend.js, 11c-label-room.js
       if (st.label && st.label.setIcon) {
         st.label.setIcon(L.divIcon({ className: 'structure-label',
           html: '<span class="struct-icon">' + s.icon + '</span> ' +

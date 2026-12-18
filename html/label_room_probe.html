@@ -1,0 +1,196 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">giving the labels room…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// The map's labels given room by rule (dev page + the harness behind
+// tests/test_label_room.py, V4.30). The owner, of the example park's map:
+// "The labels are overwhelming." Drives the real map.html in a frame: draws a
+// yard (an outline with one short side, four pieces of one court, a meadow, an
+// L-shaped bed, three benches, a shed, an oak and a hedge) at four zooms, and
+// reads which labels show, how, and where. Every call the page makes to Python
+// is recorded instead of sent.
+//
+// Results go into document.title as JSON, read by a headless `--dump-dom` run.
+
+const LAT = 53.5461, LNG = -113.4938;
+const M_LAT = 1 / 111320, M_LNG = 1 / (111320 * Math.cos(LAT * Math.PI / 180));
+const out = {};
+let w;
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+// Long enough for a change of layers to be laid out: before the next frame,
+// or, in a headless run that draws none, 100 ms on (11c-label-room.js).
+function settle() { return wait(150); }
+// A point x metres east and y metres north of the yard's corner.
+function ll(x, y) { return [LAT + y * M_LAT, LNG + x * M_LNG]; }
+function rect(x0, y0, x1, y1) { return [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1)]; }
+function shape(id, label, points) {
+  w.loadShape({ shape_id: id, shape_type: 'Custom', label: label, points: points,
+                fill_color: '#a5d6a7', stroke_color: '#2e7d32', fill_opacity: 0.4 });
+}
+function object(def, x, y) {
+  w.placeStructureOnMap(Object.assign({ color: '#5d4037', fill_color: '#8d6e63' }, def),
+                        ...ll(x, y));
+}
+// The zoom at which a metre is `px` pixels on screen, here.
+async function zoomTo(px) {
+  w.map.setView(ll(30, 20), Math.log2(px * 156543.03392 * Math.cos(LAT * Math.PI / 180)),
+                { animate: false });
+  await wait(50);
+}
+
+// Every label the rules give room to: its words, how it shows ('name', 'icon'
+// or 'none'), how far its middle is from its point, and its box.
+function labels() {
+  const pane = w.map.getPane('markerPane');
+  return Array.from(pane.querySelectorAll('.pd-room')).map(el => {
+    const shown = el.style.display !== 'none';
+    const r = el.getBoundingClientRect();
+    return { text: el.textContent.trim(),
+             how: !shown ? 'none' : el.classList.contains('label-icon-only') ? 'icon' : 'name',
+             box: [r.left, r.top, r.right, r.bottom] };
+  });
+}
+// {words: how} for the labels now, a list where a word is said more than once.
+function shown() {
+  const r = {};
+  labels().forEach(l => { (r[l.text] = r[l.text] || []).push(l.how); });
+  Object.keys(r).forEach(k => { if (r[k].length === 1) r[k] = r[k][0]; else r[k].sort(); });
+  return r;
+}
+// Pairs of labels shown over one another.
+function overlapping() {
+  const b = labels().filter(l => l.how !== 'none').map(l => l.box);
+  let n = 0;
+  for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
+    if (b[i][0] < b[j][2] - 0.5 && b[j][0] < b[i][2] - 0.5 &&
+        b[i][1] < b[j][3] - 0.5 && b[j][1] < b[i][3] - 0.5) n++;
+  }
+  return n;
+}
+// How far, in px, the middle of each label shown is from its marker's point,
+// the worst of them, and the narrowest label shown: a label is sized to its
+// words, centred on what it names (it had been a box 0 px wide, its words
+// spilling right of a pill).
+function placement() {
+  const box = w.map.getContainer().getBoundingClientRect();
+  let off = 0, narrowest = 1e9;
+  w.map.eachLayer(l => {
+    if (!(l instanceof w.L.Marker) || !l.getElement()) return;
+    const el = l.getElement();
+    if (!el.classList.contains('pd-room') || el.style.display === 'none') return;
+    const r = el.getBoundingClientRect(), p = w.map.latLngToContainerPoint(l.getLatLng());
+    off = Math.max(off, Math.hypot((r.left + r.right) / 2 - box.left - p.x,
+                                   (r.top + r.bottom) / 2 - box.top - p.y));
+    narrowest = Math.min(narrowest, r.width);
+  });
+  return { off: Math.round(off * 10) / 10, narrowest: Math.round(narrowest) };
+}
+async function look(px) {
+  await zoomTo(px);
+  return { shown: shown(), overlapping: overlapping(), placement: placement() };
+}
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: () => () => {} });
+  out.declared = typeof w.labelRoom === 'function' && typeof w.layoutLabels === 'function';
+
+  // A yard 60 by 40 m with one corner cut off by a side 4.0 m long.
+  w.loadBoundary(JSON.stringify({ id: 'b1', color: 'green', points:
+    [ll(0, 0), ll(60, 0), ll(60, 40), ll(2.8284, 40), ll(0, 37.1716)] }), false);
+  // One court in four pieces: three side by side, the middle one biggest, and
+  // one far off in the yard's other corner.
+  shape('gc1', 'Garden court', rect(10, 5, 16, 9));
+  shape('gc2', 'Garden court', rect(17, 5, 24, 9));
+  shape('gc3', 'Garden court', rect(25, 5, 31, 9));
+  shape('gc4', 'Garden court', rect(52, 33, 58, 37));
+  shape('meadow', 'Rain meadow', rect(35, 14, 55, 28));
+  // An L: the middle of its box is outside it, where its name would float.
+  shape('ell', 'Corner bed', [ll(2, 12), ll(12, 12), ll(12, 14), ll(4, 14), ll(4, 24), ll(2, 24)]);
+  const bench = { id: 'bench', name: 'Bench', icon: '💺', size_m: 1.8, width_m: 0.6,
+                  shape: 'rectangle' };
+  object(bench, 40, 9);
+  object(bench, 43, 9);
+  object(bench, 46, 9);
+  object({ id: 'shed', name: 'Shed', icon: '🏠', size_m: 3, width_m: 3, shape: 'rectangle' }, 8, 30);
+  object({ id: 'existing_tree', name: 'Bur oak', icon: '🌳', size_m: 12, shape: 'circle',
+           category: 'Existing' }, 25, 17);           // clear of the outline's own label
+  w.loadHedgerow({ hedge_id: 'h1', points: [ll(14, 36), ll(39, 36)], style: 'hedge',
+                   species: 'Saskatoon', color: '#558b2f' });
+  await settle();
+  out.drawn = labels().length;
+
+  // Far, middling, close, closer: a metre is 1, 3, 8 and 25 px on screen.
+  out.far = await look(1);
+  out.middling = await look(3);
+  out.close = await look(8);
+  out.closer = await look(25);
+
+  // A pan changes nothing: the layout is in the map's own pixels.
+  await zoomTo(8);
+  const before = JSON.stringify(shown());
+  w.map.panBy([230, -140], { animate: false });
+  await wait(50);
+  out.pan_same = JSON.stringify(shown()) === before;
+
+  // A pond drawn now is given room, as its icon (6 m is 48 px: too small for
+  // its name, big enough for its icon), and a barrel 1 m across (8 px) shows
+  // nothing.
+  object({ id: 'pond', name: 'Pond', icon: '💧', size_m: 6, shape: 'circle' }, 30, 31);
+  object({ id: 'rain_barrel', name: 'Rain barrel', icon: '🛢', size_m: 1, shape: 'circle' }, 33, 26);
+  await settle();
+  const now = shown();
+  out.added = { pond: now['💧 Pond'], barrel: now['🛢 Rain barrel'] };
+
+  // An object moved in place (a drag or a turn moves its label with
+  // setLatLng, no layer added): its room is decided again. The shed's label
+  // set down on the meadow's name gives way to it.
+  const group = id => Object.values(w.structureMarkers).find(g => {
+    let hit = false;
+    g.eachLayer(l => { if (l._struct && l._struct.structId === id) hit = true; });
+    return hit;
+  });
+  let shedLabel = null;
+  group('shed').eachLayer(l => {
+    if (l instanceof w.L.Marker && l.getElement().classList.contains('structure-label')) shedLabel = l;
+  });
+  out.moved = { before: shown()['🏠 Shed'] };
+  shedLabel.setLatLng(ll(45, 21));
+  await settle();
+  out.moved.after = shown()['🏠 Shed'];
+  out.moved.overlapping = overlapping();
+
+  // A tree switched to evergreen gets a new label, a new element with no
+  // event: it is given room as well.
+  w._setExistingFoliage(group('existing_tree')._pdExisting, 'evergreen');
+  await settle();
+  out.switched = shown()['🌲 Bur oak'] || null;
+
+  // The court's piece that was named goes: the next of its pieces takes its name.
+  await zoomTo(25);
+  const named = () => ['gc1', 'gc2', 'gc3'].filter(id => {
+    let it = null;
+    w.shapeLayers[id] && w.shapeLayers[id].eachLayer(l => {
+      if (l instanceof w.L.Marker) it = l.getElement();
+    });
+    return it && it.style.display !== 'none';
+  });
+  out.named_before = named();
+  w.undoCustomShapeById('gc2');
+  await settle();
+  out.named_after = named();
+}
+
+run().then(
+  () => { document.title = 'MEASURED ' + JSON.stringify(out); },
+  e => { out.error = String(e && e.stack || e); document.title = 'MEASURED ' + JSON.stringify(out); }
+).finally(() => { document.getElementById('out').textContent = JSON.stringify(out, null, 1); });
+</script>
+</body></html>
