@@ -36,6 +36,10 @@ there (`ArtifactData list` on `answers`).*
 
 | What | Holds up |
 |---|---|
+| Pick reference photographs on [the flower reference page](https://claude.ai/artifact/FwTwW89RiQgZpxyQnxuJe6) ([how](../tools/flower_refs/README.md)): thirty plants to start (V4.35) | F371, F362, F364 |
+| Yes or no to recording drawing-only flower characters: colours at a petal's base and tip, markings, then ten more (V4.35's programme, steps 3 and 5) | F362, F364 |
+| Which photograph licences may ship in the app as a petal's texture, and where the credit goes (step 7) | F368 |
+| Name the thirty flowers to be made by hand (step 8) | F369 |
 | Review each walk's lead species (V3.38's D7) | F255 |
 | Approve the light from its before/after sheet (V3.53's D6; shipped, pending approval) | the 3D look |
 | A bee photograph fetch on your PC (the gate allows CC BY-SA for bees since V3.79) | photographs, group J |
@@ -301,6 +305,23 @@ has the maps and what they were made of.*
 |----|---------|--------|------|---|
 | **F353** | **The map off `file://`.** Serve `map.html` from the app's loopback server, as the 3D viewer is, or give it a Content-Security-Policy (the two inline `onclick` handlers moved first); take `allow_local_page` off the 3D view. It is what let script in the map read files. Try it on the Qt 6.11 and 6.7 the installers ship: `allow_local_page` records a V4.04 regression | M | Med | – |
 | **F354** | **The updater checks what it downloaded.** A SHA-256 published beside each installer and compared before it is opened; then a signature whose key is not on GitHub. Pin the release workflows' actions by commit. The owner's part first: two-factor on the account, and a rule protecting `V*` branches and `release-*` tags | M | Med | – |
+
+## AB · The road to 9.8 for flowers (the V4.35 programme)
+
+*The owner, 19 December 2026: "scheme up ways to get to the 9.8/10 for the flowers because I am serious about improving how they look". [the road to 9.8](plans/V4.35-the-road-to-9.8-for-flowers.md) is the reasoning, the order and what each step needs; step 1 (F360) and the picking page (F361) shipped in V4.35. A flower is scored on seven parts by its lowest, about 3 to 4 today.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| **F371** | **A score that can be checked.** A session reads each plant the owner has picked references for and scores its flower on the programme's seven parts, beside the form readings (`scripts/model_review.py`); the model's flower colour against the picked photograph's as a number CI can hold. Waits on the owner's picks (thirty plants to start) | M | Low | P9 |
+| **F362** | **Colour from the photographs, and a second colour.** A petal's colour at base and tip, how far the base runs, its markings: drawing-only characters read off the picked photographs; `flower_color` is the filter's and stays. The cheapest large gain. **Ask first** (new data, a schema bump) | M | Low | P5, P9 |
+| **F363** | **The green parts.** A daisy's cup of bracts, a calyx, the join to the stalk, a disc's shape in profile: a flower has a back. Nearly all rule | M | Low | P5 |
+| **F364** | **A grammar of the flower's own characters.** Ten more recorded characters (ray attitude, disc shape, petal tip, corolla type, tube, lips, stamens, doubling, attitude, bracts), each a builder every flower layer shares. Several releases, by corolla type: composites, pea flowers, two-lipped | XL | Med | P1, P5 |
+| **F366** | **Light at a flower's scale.** In the Fly door: depth of field, shadow and occlusion at a petal's size, a tone curve that keeps hot colours. Lifts every flower at once. Behind the adaptive quality; the owner measures the frame rate before it is the default | L | High | P5, P13 |
+| **F368** | **Petal surfaces, and photographs as texture.** A recorded surface (matte, satin, waxy, velvet, papery); then a petal's texture cut from the owner's picked close-up. The second half **waits on the owner**: which licences may ship in the app, and where the credit goes | L | Med | P13 |
+| **F369** | **Thirty flowers by hand.** The species the grammar will not reach and the ones a yard is planted with most, each modelled for itself. The owner names the thirty (a first list is in the programme) | XL | Med | P13 |
+| **F365** | **A card is a picture of the flowers.** Each cluster's geometry drawn into its card's texture: one look at every distance, no swap to see. After F364 | M | Med | P5 |
+| **F367** | **Flowers that move.** A flower nods on its stem in the site's wind, a petal flutters | S | Low | P4, P13 |
+| **F370** | **A cluster in time.** Buds, open from the foot, seed below: drawn by how far through its flowering the month is | M | Low | P4 |
 
 ## Set aside for now
 

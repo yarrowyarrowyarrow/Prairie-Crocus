@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flower reference photos</title>
+<meta name="claude:search" content="A picking tool for the reference photographs each native flower's 3D model is drawn from. For each plant it shows the model as it is drawn now beside open-licensed photographs, and you mark which show one flower, the cluster and the whole plant, say what looks wrong and add a note. Picks are saved as you go. A photo reference picker, a plant model review sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* A herbarium sheet's cool paper, the crocus's own violet for what is picked.
+     Layout: a list of plants at the left, one plant's sheet at the right. */
+  --paper: #f2f4f0;
+  --card: #ffffff;
+  --ink: #1b2320;
+  --muted: #5a6661;
+  --line: #d5dbd4;
+  --accent: #5b3f96;
+  --accent-ink: #ffffff;
+  --accent-soft: #ebe5f6;
+  --good: #2c6e49;
+  --warn: #9a5b12;
+  --frame: #171d1a;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #141917; --card: #1d2421; --ink: #e8ede8; --muted: #9aa8a1; --line: #303a35;
+    --accent: #b39ae4; --accent-ink: #1a1228; --accent-soft: #2e2745; --good: #7cc79b;
+    --warn: #e0a85c; --frame: #0d1110;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #141917; --card: #1d2421; --ink: #e8ede8; --muted: #9aa8a1; --line: #303a35;
+  --accent: #b39ae4; --accent-ink: #1a1228; --accent-soft: #2e2745; --good: #7cc79b;
+  --warn: #e0a85c; --frame: #0d1110;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.45 var(--body); display: flex; flex-direction: column; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+header.top h1 { font: 600 22px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.progress { display: flex; align-items: center; gap: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { width: 140px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--good); }
+.status { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.status.saved .dot { background: var(--good); }
+.status.problem .dot { background: var(--warn); }
+.status.problem { color: var(--warn); }
+.ghost { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
+.ghost:hover { border-color: var(--accent); }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); }
+nav.list { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--card); }
+.filters { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+.filters input, .filters select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); min-height: 34px; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 4px 6px; min-height: 32px; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#plants { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; }
+#plants button { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; width: 100%; text-align: left; border: 0; background: none; padding: 7px 12px; min-height: 36px; }
+#plants button:hover { background: var(--paper); }
+#plants button[aria-current="true"] { background: var(--accent-soft); }
+#plants .tick { color: var(--good); font-weight: 600; }
+#plants .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#plants .score { font-size: 12px; color: var(--muted); }
+section.sheet { overflow-y: auto; padding: 18px 20px 60px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
+.head h2 { font: 600 28px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.head .sci { font: italic 400 19px var(--display); color: var(--muted); }
+.head .kind { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.recorded { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.recorded span { font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.recorded b { font-weight: 500; color: var(--muted); margin-right: 4px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); vertical-align: -1px; margin-right: 4px; }
+.read { color: var(--muted); font-size: 14px; max-width: 78ch; margin: 8px 0 0; }
+.read b { color: var(--ink); font-weight: 500; }
+h3 { font: 600 13px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 24px 0 10px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+figure.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.cell { aspect-ratio: 1; background-color: var(--frame); background-repeat: no-repeat; border: 0; padding: 0; width: 100%; display: block; }
+figure.model .cell { cursor: zoom-in; }
+figcaption { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.roles { display: flex; gap: 5px; }
+.roles button { flex: 1; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 4px 2px; min-height: 30px; font-size: 13px; }
+.roles button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+.credit { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.credit a { color: inherit; }
+.model-note { font-size: 13px; color: var(--muted); padding: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; min-height: 32px; }
+.chips button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+textarea { width: 100%; max-width: 78ch; min-height: 76px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 9px 16px; min-height: 40px; font-weight: 500; }
+.hint { color: var(--muted); font-size: 13px; max-width: 78ch; }
+dialog { border: 0; padding: 0; background: var(--frame); color: #e8ede8; max-width: min(94vw, 900px); width: 100%; border-radius: 10px; }
+dialog::backdrop { background: rgba(0, 0, 0, .7); }
+#big { width: 100%; aspect-ratio: 1; max-height: 78vh; background-repeat: no-repeat; background-color: var(--frame); }
+.dlg-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; }
+.dlg-bar .roles { flex: 1; min-width: 220px; }
+.dlg-bar .roles button { background: #232b27; border-color: #3a4640; color: #e8ede8; }
+.dlg-bar .roles button[aria-pressed="true"] { background: #b39ae4; color: #1a1228; border-color: #b39ae4; }
+.dlg-bar .ghost { border-color: #3a4640; color: #e8ede8; }
+#copybox { width: 100%; height: 40vh; background: #101412; color: #dfe; border: 0; padding: 10px; font: 12px ui-monospace, monospace; }
+.empty { padding: 30px 12px; color: var(--muted); }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+  nav.list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 38vh; }
+  .status { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Flower reference photos</h1>
+  <div class="progress"><span id="count">0 of 0 plants done</span><span class="bar" aria-hidden="true"><i id="barfill"></i></span></div>
+  <div class="status" id="status" role="status"><span class="dot"></span><span id="statustext">Loading…</span>
+    <button class="ghost" id="copyall" type="button">Copy all my picks</button></div>
+</header>
+<main>
+  <nav class="list" aria-label="Plants">
+    <div class="filters">
+      <input id="search" type="search" placeholder="Find a plant" aria-label="Find a plant">
+      <div class="seg" role="group" aria-label="Which plants">
+        <button type="button" data-show="todo" aria-pressed="true">To do</button>
+        <button type="button" data-show="done" aria-pressed="false">Done</button>
+        <button type="button" data-show="all" aria-pressed="false">All</button>
+      </div>
+      <select id="order" aria-label="Order">
+        <option value="score">Weakest model first</option>
+        <option value="name">A to Z</option>
+        <option value="type">By kind of plant</option>
+      </select>
+    </div>
+    <ul id="plants"></ul>
+  </nav>
+  <section class="sheet" id="sheet" aria-live="polite"><p class="empty">Loading the plants…</p></section>
+</main>
+
+<dialog id="zoom" aria-label="A photograph, larger">
+  <div id="big"></div>
+  <div class="dlg-bar">
+    <div class="roles" id="zoomroles"></div>
+    <span class="credit" id="zoomcredit"></span>
+    <button class="ghost" id="zprev" type="button">Previous</button>
+    <button class="ghost" id="znext" type="button">Next</button>
+    <button class="ghost" id="zclose" type="button">Close</button>
+  </div>
+</dialog>
+<dialog id="copydlg" aria-label="Your picks, as text">
+  <div class="dlg-bar"><span>Your picks, as text. Select all and copy, or use the button, then paste it into a message.</span>
+    <button class="ghost" id="copydo" type="button">Copy</button><button class="ghost" id="copyclose" type="button">Close</button></div>
+  <textarea id="copybox" readonly></textarea>
+</dialog>
+
+<script>
+// The page a person picks each flower's reference photographs on. Built by
+// tools/flower_refs/build.py (Prairie Crocus, V4.35): plants.json and one
+// sheet of pictures a plant under p/. Picks are one document a plant in the
+// artifact's database (picks/<plant id>), which a session reads back; where
+// that is not available they stay in this browser, and "Copy all my picks"
+// hands them over as text either way.
+
+const ROLES = [['flower', 'One flower'], ['cluster', 'The cluster'], ['plant', 'Whole plant']];
+const WRONG = [['colour', 'Colour'], ['petals', 'Petal shape'], ['size', 'Flower size'], ['count', 'How many flowers'],
+               ['place', 'Where they sit'], ['centre', 'The centre'], ['cluster', 'How they are held'],
+               ['leaves', 'The leaves'], ['habit', 'The whole shape'], ['right', 'It looks right']];
+const GROUP_WORDS = { flower: 'In flower', chosen: 'From its iNaturalist page', now: "The app's own photograph", plant: 'Leaves and the whole plant' };
+const RECORD_WORDS = { flower_arch: 'held as', flower_form: 'form', petal_count: 'petals', petal_shape: 'petal', flower_symmetry: 'symmetry',
+  flower_color: 'colour', flower_center_color: 'centre', flower_diameter_cm: 'across (cm)', florets_per_head: 'flowers a cluster',
+  flowering_stems: 'clusters a plant', head_length_cm: 'cluster long (cm)', head_width_cm: 'cluster wide (cm)', bloom_period: 'in flower' };
+const LS = 'flower-refs-picks-v1';
+
+const S = { plants: [], byId: {}, picks: {}, saved: {}, current: null, show: 'todo', order: 'score', q: '', db: null, timers: {}, zoom: -1,
+            loaded: null, isLoaded: null };
+S.loaded = new Promise((r) => { S.isLoaded = r; });
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, kids) => {
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    if (k === 'text') e.textContent = props[k];
+    else if (k === 'class') e.className = props[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else e.setAttribute(k, props[k]);
+  }
+  for (const c of kids || []) if (c) e.appendChild(c);
+  return e;
+};
+
+function setStatus(kind, text) {
+  $('status').className = 'status ' + kind;
+  $('statustext').textContent = text;
+}
+
+// ── a plant's picks ─────────────────────────────────────────────────────────
+// {flower: [photo ids], cluster: [...], plant: [...], wrong: [...], note, done}
+function blank(p) {
+  const pk = { flower: [], cluster: [], plant: [], wrong: [], note: '', done: false, touched: false };
+  // An earlier reading's choices, offered and not saved until something changes.
+  for (const ph of p.photos) {
+    if (ph.suggested === 'flower') pk.flower.push(ph.id);
+    if (ph.suggested === 'habit') pk.plant.push(ph.id);
+  }
+  return pk;
+}
+function picksOf(id) {
+  if (!S.picks[id]) S.picks[id] = blank(S.byId[id]);
+  return S.picks[id];
+}
+function countOf(pk) { return new Set([...pk.flower, ...pk.cluster, ...pk.plant]).size; }
+function docOf(id) {
+  const p = S.byId[id], pk = picksOf(id);
+  return { sci: p.sci, common: p.common, flower: pk.flower.slice(), cluster: pk.cluster.slice(), plant: pk.plant.slice(),
+           wrong: pk.wrong.slice(), note: pk.note, done: !!pk.done, at: new Date().toISOString() };
+}
+function fromDoc(d) {
+  const arr = (v) => Array.isArray(v) ? v.map(String) : [];
+  return { flower: arr(d.flower), cluster: arr(d.cluster), plant: arr(d.plant), wrong: arr(d.wrong),
+           note: typeof d.note === 'string' ? d.note : '', done: !!d.done, touched: true };
+}
+
+function local() {
+  try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; }
+}
+function keepLocal(id) {
+  try { const all = local(); all[id] = docOf(id); localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { /* no storage */ }
+}
+
+// One write at a time a plant, a moment after the last change.
+function changed(id) {
+  const pk = picksOf(id);
+  pk.touched = true;
+  keepLocal(id);
+  clearTimeout(S.timers[id]);
+  setStatus('', 'Saving…');
+  S.timers[id] = setTimeout(() => save(id), 700);
+  drawList(); drawProgress();
+}
+async function save(id) {
+  // Nothing is written before the saved picks have answered: a write
+  // replaces the whole document, and what is stored may be more than this
+  // browser knows of.
+  await S.loaded;
+  S.timers[id] = null;
+  if (!S.db) { setStatus('problem', 'Kept in this browser only. Use "Copy all my picks" to hand them over.'); return; }
+  try {
+    await S.db.doc('picks/' + id).set(docOf(id));
+    setStatus('saved', 'Saved');
+  } catch (e) {
+    setStatus('problem', 'Not saved (' + String(e && e.message || e).slice(0, 80) + '). Kept in this browser; use "Copy all my picks".');
+  }
+}
+
+// ── the list ────────────────────────────────────────────────────────────────
+function listed() {
+  const q = S.q.trim().toLowerCase();
+  let rows = S.plants.filter((p) => {
+    const pk = S.picks[p.id], done = !!(pk && pk.done);
+    if (S.show === 'todo' && done) return false;
+    if (S.show === 'done' && !done) return false;
+    return !q || (p.common + ' ' + p.sci).toLowerCase().includes(q);
+  });
+  const by = { name: (a, b) => a.common.localeCompare(b.common),
+               type: (a, b) => (a.type || '').localeCompare(b.type || '') || a.common.localeCompare(b.common),
+               score: (a, b) => (a.score == null ? 99 : a.score) - (b.score == null ? 99 : b.score) || a.common.localeCompare(b.common) };
+  return rows.sort(by[S.order] || by.score);
+}
+function drawList() {
+  const ul = $('plants'), rows = listed();
+  ul.textContent = '';
+  if (!rows.length) { ul.appendChild(el('li', { class: 'empty', text: S.show === 'todo' ? 'Nothing left to do here.' : 'No plant matches.' })); return; }
+  for (const p of rows) {
+    const pk = S.picks[p.id], n = pk && pk.touched ? countOf(pk) : 0;
+    const b = el('button', { type: 'button', 'aria-current': String(p.id === S.current), onclick: () => open(p.id) }, [
+      el('span', { class: 'tick', text: pk && pk.done ? '✓' : '' }),
+      el('span', {}, [el('span', { text: p.common }), el('span', { class: 'score', text: p.score == null ? '' : '  ' + p.score + '/10' })]),
+      el('span', { class: 'n', text: n ? n + ' picked' : '' })]);
+    ul.appendChild(el('li', {}, [b]));
+  }
+}
+function drawProgress() {
+  const done = S.plants.filter((p) => S.picks[p.id] && S.picks[p.id].done).length;
+  $('count').textContent = done + ' of ' + S.plants.length + ' plants done';
+  $('barfill').style.width = (S.plants.length ? 100 * done / S.plants.length : 0) + '%';
+}
+
+// ── one plant's sheet ───────────────────────────────────────────────────────
+function cellStyle(node, p, index) {
+  const cols = p.sheet.cols, rows = p.sheet.rows, c = index % cols, r = Math.floor(index / cols);
+  node.style.backgroundImage = 'url("p/' + p.id + '.jpg")';
+  node.style.backgroundSize = (cols * 100) + '% ' + (rows * 100) + '%';
+  node.style.backgroundPosition = (cols > 1 ? c / (cols - 1) * 100 : 0) + '% ' + (rows > 1 ? r / (rows - 1) * 100 : 0) + '%';
+}
+function roleButtons(p, ph, after) {
+  const pk = picksOf(p.id), box = el('div', { class: 'roles', role: 'group', 'aria-label': 'What this photograph is a reference for' });
+  for (const [key, words] of ROLES) {
+    const b = el('button', { type: 'button', 'aria-pressed': String(pk[key].includes(ph.id)), text: words, onclick: () => {
+      const i = pk[key].indexOf(ph.id);
+      if (i >= 0) pk[key].splice(i, 1); else pk[key].push(ph.id);
+      changed(p.id); after();
+    } });
+    box.appendChild(b);
+  }
+  return box;
+}
+function creditLine(ph) {
+  const span = el('span', { class: 'credit' });
+  // The licence, unless the credit already names it.
+  const named = /\bCC\b|no rights reserved/i.test(ph.credit || '');
+  span.appendChild(document.createTextNode([ph.credit, named ? '' : (ph.licence || '').toUpperCase(), ph.place, ph.taken].filter(Boolean).join(' · ') + ' '));
+  if (ph.obs && /^\d+$/.test(String(ph.obs))) {
+    span.appendChild(el('a', { href: 'https://www.inaturalist.org/observations/' + ph.obs, target: '_blank', rel: 'noopener', text: 'Full size on iNaturalist' }));
+  }
+  return span;
+}
+function open(id) {
+  if (!S.byId[id]) return;
+  S.current = id;
+  if (location.hash !== '#' + id.replace(/_/g, '-')) { try { history.replaceState(null, '', '#' + id.replace(/_/g, '-')); } catch (e) { /* sandbox */ } }
+  drawList(); drawSheet();
+  $('sheet').scrollTop = 0;
+}
+function drawSheet() {
+  const p = S.byId[S.current], sheet = $('sheet');
+  sheet.textContent = '';
+  if (!p) { sheet.appendChild(el('p', { class: 'empty', text: 'Choose a plant at the left.' })); return; }
+  const pk = picksOf(p.id), redraw = () => drawSheet();
+  sheet.appendChild(el('div', { class: 'head' }, [el('h2', { text: p.common }), el('span', { class: 'sci', text: p.sci }), el('span', { class: 'kind', text: p.type || '' })]));
+  const rec = el('div', { class: 'recorded', 'aria-label': 'What the catalogue records of its flower' });
+  for (const k in p.recorded) {
+    const v = p.recorded[k], item = el('span', {}, [el('b', { text: RECORD_WORDS[k] || k })]);
+    if (/^#[0-9a-f]{6}$/i.test(String(v))) { const sw = el('i', { class: 'sw' }); sw.style.background = v; item.appendChild(sw); }
+    item.appendChild(document.createTextNode(String(v)));
+    rec.appendChild(item);
+  }
+  sheet.appendChild(rec);
+  if (p.read) sheet.appendChild(el('p', { class: 'read' }, [el('b', { text: 'The last reading of its model' + (p.score == null ? '' : ' (' + p.score + ' of 10)') + ': ' }), document.createTextNode(p.read)]));
+
+  sheet.appendChild(el('h3', { text: 'The model as it is drawn now' }));
+  if (p.sheet.models) {
+    const g = el('div', { class: 'grid' });
+    for (let i = 0; i < p.sheet.models; i++) {
+      const cell = el('button', { class: 'cell', type: 'button', 'aria-label': 'The 3D model, larger', onclick: () => zoomTo(i) });
+      cellStyle(cell, p, i);
+      g.appendChild(el('figure', { class: 'model' }, [cell, el('div', { class: 'model-note', text: p.sheet.models > 1 && i === 0 ? 'Its flowers, from about where a bee is' : 'The whole plant, fully grown' })]));
+    }
+    sheet.appendChild(g);
+  } else sheet.appendChild(el('p', { class: 'hint', text: 'No picture of this model was drawn for this page.' }));
+
+  let lastGroup = '', grid = null;
+  p.photos.forEach((ph, j) => {
+    if (ph.group !== lastGroup) {
+      lastGroup = ph.group;
+      sheet.appendChild(el('h3', { text: GROUP_WORDS[ph.group] || ph.group }));
+      grid = el('div', { class: 'grid' }); sheet.appendChild(grid);
+    }
+    const index = p.sheet.models + j;
+    const cell = el('button', { class: 'cell', type: 'button', 'aria-label': 'This photograph, larger', onclick: () => zoomTo(index) });
+    cellStyle(cell, p, index);
+    const picked = ROLES.some(([k]) => pk[k].includes(ph.id));
+    grid.appendChild(el('figure', { class: picked ? 'picked' : '' }, [cell, el('figcaption', {}, [roleButtons(p, ph, redraw), creditLine(ph)])]));
+  });
+  if (!p.photos.length) sheet.appendChild(el('p', { class: 'hint', text: 'No open-licensed photograph was found for this plant.' }));
+
+  sheet.appendChild(el('h3', { text: 'What is most wrong with the model' }));
+  const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'What is most wrong with the model' });
+  for (const [key, words] of WRONG) {
+    chips.appendChild(el('button', { type: 'button', 'aria-pressed': String(pk.wrong.includes(key)), text: words, onclick: () => {
+      const i = pk.wrong.indexOf(key);
+      if (i >= 0) pk.wrong.splice(i, 1); else pk.wrong.push(key);
+      changed(p.id); redraw();
+    } }));
+  }
+  sheet.appendChild(chips);
+  sheet.appendChild(el('h3', { text: 'What the photographs show that the model lacks' }));
+  const note = el('textarea', { id: 'note', 'aria-label': 'What the photographs show that the model lacks', placeholder: 'For example: the rays are yellow with a red base and three teeth at the tip.' });
+  note.value = pk.note;
+  note.addEventListener('input', () => { pk.note = note.value; changed(p.id); });
+  sheet.appendChild(note);
+  const rows = listed(), at = rows.findIndex((r) => r.id === p.id), next = rows[at + 1] || rows.find((r) => r.id !== p.id);
+  sheet.appendChild(el('div', { class: 'actions' }, [
+    el('button', { class: 'primary', type: 'button', text: pk.done ? 'Done. Next plant' : 'These are right. Next plant', onclick: () => {
+      pk.done = true; changed(p.id);
+      if (next) open(next.id); else drawSheet();
+    } }),
+    pk.done ? el('button', { class: 'ghost', type: 'button', text: 'Not done after all', onclick: () => { pk.done = false; changed(p.id); drawSheet(); } }) : null,
+    next ? el('button', { class: 'ghost', type: 'button', text: 'Skip for now', onclick: () => open(next.id) }) : null]));
+  sheet.appendChild(el('p', { class: 'hint', text: 'Mark each photograph for what it shows best: one flower close up, how the flowers are held together, or the whole plant in flower. One photograph can be more than one. Two or three of each is plenty.' }));
+}
+
+// ── a photograph, larger ────────────────────────────────────────────────────
+function zoomTo(index) {
+  const p = S.byId[S.current];
+  if (!p) return;
+  const n = p.sheet.models + p.photos.length;
+  S.zoom = (index + n) % n;
+  cellStyle($('big'), p, S.zoom);
+  const ph = p.photos[S.zoom - p.sheet.models], roles = $('zoomroles'), credit = $('zoomcredit');
+  roles.textContent = ''; credit.textContent = '';
+  if (ph) { roles.appendChild(roleButtons(p, ph, () => { zoomTo(S.zoom); drawSheet(); })); credit.appendChild(creditLine(ph)); }
+  else credit.textContent = 'The 3D model as it is drawn now.';
+  if (!$('zoom').open) $('zoom').showModal();
+}
+$('zprev').addEventListener('click', () => zoomTo(S.zoom - 1));
+$('znext').addEventListener('click', () => zoomTo(S.zoom + 1));
+$('zclose').addEventListener('click', () => $('zoom').close());
+$('zoom').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); zoomTo(S.zoom - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); zoomTo(S.zoom + 1); }
+});
+
+// ── handing the picks over as text ──────────────────────────────────────────
+function allPicks() {
+  const out = {};
+  for (const p of S.plants) { const pk = S.picks[p.id]; if (pk && pk.touched) out[p.id] = docOf(p.id); }
+  return out;
+}
+$('copyall').addEventListener('click', () => { $('copybox').value = JSON.stringify(allPicks(), null, 1); $('copydlg').showModal(); $('copybox').select(); });
+$('copyclose').addEventListener('click', () => $('copydlg').close());
+$('copydo').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('copybox').value); $('copydo').textContent = 'Copied'; }
+  catch (e) { $('copybox').select(); $('copydo').textContent = 'Select all, then copy'; }
+});
+addEventListener('claude:export', (e) => {
+  const rows = S.plants.filter((p) => S.picks[p.id] && S.picks[p.id].touched).map((p) => {
+    const d = docOf(p.id);
+    return { Plant: p.common, 'Scientific name': p.sci, 'One flower': d.flower.join(' '), 'The cluster': d.cluster.join(' '),
+             'Whole plant': d.plant.join(' '), 'Most wrong': d.wrong.join(', '), Note: d.note, Done: d.done ? 'yes' : 'no' };
+  });
+  try { e.detail.setRows('#plants', rows); } catch (err) { /* older host */ }
+});
+
+// ── filters ─────────────────────────────────────────────────────────────────
+$('search').addEventListener('input', (e) => { S.q = e.target.value; drawList(); });
+$('order').addEventListener('change', (e) => { S.order = e.target.value; drawList(); });
+for (const b of document.querySelectorAll('.seg button')) {
+  b.addEventListener('click', () => {
+    S.show = b.dataset.show;
+    for (const o of document.querySelectorAll('.seg button')) o.setAttribute('aria-pressed', String(o === b));
+    drawList();
+  });
+}
+addEventListener('hashchange', () => { const id = location.hash.slice(1).replace(/-/g, '_'); if (S.byId[id] && id !== S.current) open(id); });
+
+// ── start ───────────────────────────────────────────────────────────────────
+async function start(hot) {
+  let plants = [];
+  try { plants = await (await fetch('plants.json')).json(); }
+  catch (e) { $('sheet').textContent = 'The plants did not load: ' + String(e && e.message || e); setStatus('problem', 'The plants did not load'); return; }
+  S.plants = plants; S.byId = Object.fromEntries(plants.map((p) => [p.id, p]));
+  // What this browser kept, until the saved picks answer.
+  const kept = local();
+  for (const id in kept) if (S.byId[id]) S.picks[id] = fromDoc(kept[id]);
+  drawProgress();
+  const from = (hot && hot.plant) || location.hash.slice(1).replace(/-/g, '_');
+  open(S.byId[from] ? from : (listed()[0] || plants[0] || {}).id);
+  setStatus('', 'Looking for saved picks…');
+  let answered = false;
+  const giveUp = setTimeout(() => { if (!answered) setStatus('problem', 'Saved picks have not answered yet. What you pick is kept in this browser meanwhile.'); }, 10000);
+  try {
+    const db = self.claude && self.claude.use ? await self.claude.use('db') : null;
+    S.db = db;
+    if (!db) { answered = true; clearTimeout(giveUp); S.isLoaded(); setStatus('problem', 'Picks are kept in this browser only. Use "Copy all my picks" to hand them over.'); return; }
+    const snap = await db.collection('picks').get();
+    answered = true; clearTimeout(giveUp);
+    for (const d of snap.docs) {
+      const id = d.id, data = d.data();
+      // What is saved wins over this browser's copy, unless a change here is still waiting to be written.
+      if (S.byId[id] && data && !S.timers[id]) S.picks[id] = fromDoc(data);
+    }
+    S.isLoaded();
+    drawList(); drawProgress();
+    if (!document.activeElement || document.activeElement.id !== 'note') drawSheet();
+    setStatus('saved', snap.docs.length ? 'Saved picks loaded' : 'Ready. Picks save as you go');
+  } catch (e) {
+    answered = true; clearTimeout(giveUp); S.db = null; S.isLoaded();
+    setStatus('problem', 'Saved picks could not be read (' + String(e && e.message || e).slice(0, 80) + '). Kept in this browser meanwhile.');
+  }
+}
+const hot = self.claude && self.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ plant: S.current }));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>

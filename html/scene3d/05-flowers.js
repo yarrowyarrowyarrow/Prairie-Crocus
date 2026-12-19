@@ -524,6 +524,9 @@ window.permaSnapshot = function (opts) {
   // what gets a ~300 dpi page image out of a viewport-sized capture.
   const prevRatio = renderer.getPixelRatio();
   const ratio = Math.max(1, Math.min(4, opts.pixelRatio || 0));
+  // A still is of what the eye is near now, not of what the loop last chose
+  // (V4.35, 15h-clusters.js).
+  if (typeof nearBloomsNow === 'function') nearBloomsNow();
   let url = '';
   try {
     if (ratio) renderer.setPixelRatio(ratio);

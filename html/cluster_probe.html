@@ -1,0 +1,124 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// A flower cluster near the eye is its flowers, and a card beyond (V4.35):
+// the gate behind tests/test_flower_clusters.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}}.
+//
+// For each scene it pushes it, stands the eye half a metre from the first
+// cluster's card and asks which clusters are flowers now (nearBloomsNow,
+// html/scene3d/15h-clusters.js): how many cards there are, how many became
+// flowers, what each pool of flowers is built of (its triangles, whether every
+// coordinate is a number, its extent in the card's own frame, its colour's
+// components), whether each shown cluster's card is collapsed and its flowers
+// stand at the card's own matrix. Then it moves the eye thirty metres off and
+// reads that every cluster is a card again. The result goes into
+// document.title as "MEASURED {...}", as the other probes' does.
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+function viewer() { return document.getElementById('v').contentWindow; }
+
+function state(w) {
+  const N = w.eval('_near');
+  if (!N) return { cards: 0, shown: 0, gone: 0, pools: [] };
+  let gone = 0;
+  const seen = new Set();
+  for (const c of N.cards) {
+    if (seen.has(c.mesh)) continue;
+    seen.add(c.mesh);
+    const a = c.mesh.geometry.attributes.aGone;
+    for (let i = 0; i < a.count; i++) gone += a.getX(i);
+  }
+  const pools = [];
+  for (const [key, pool] of N.pools) {
+    const g = pool.geometry, pos = g.attributes.position;
+    let bad = 0;
+    for (let i = 0; i < pos.count * 3; i++) if (!Number.isFinite(pos.array[i])) bad++;
+    g.computeBoundingBox();
+    const b = g.boundingBox;
+    let own = 0;
+    const col = g.attributes.color;
+    for (let i = 0; i < col.count; i++) if (col.getW(i) < 0.5) own++;
+    pools.push({ key, count: pool.count, triangles: g.index.count / 3, bad,
+                 box: [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z],
+                 colour: col.itemSize, own, vertices: pos.count });
+  }
+  // Each shown cluster's flowers stand at its card's own matrix.
+  let moved = 0;
+  const m1 = new w.THREE.Matrix4(), m2 = new w.THREE.Matrix4();
+  for (const [i, where] of N.at) {
+    const c = N.cards[i];
+    c.mesh.getMatrixAt(c.i, m1); where.pool.getMatrixAt(where.slot, m2);
+    for (let k = 0; k < 16; k++) if (Math.abs(m1.elements[k] - m2.elements[k]) > 1e-6) { moved++; break; }
+  }
+  return { cards: N.cards.length, shown: N.shown.size, gone, pools, moved };
+}
+
+async function run(w, job) {
+  const res = { scenes: {} };
+  for (const name in job.scenes || {}) {
+    const sc = job.scenes[name];
+    w.permaSetQuality(sc.quality == null ? 2 : sc.quality);
+    w.permaSetScene(sc);
+    await until(() => w.permaModelsReady(), 60000);
+    await sleep(400);
+    const cards = [];
+    w.eval('plantsGroup').traverse((o) => {
+      if (o.isInstancedMesh && o.userData.part === 'bloom_card') cards.push(o);
+    });
+    const row = { card_meshes: cards.length };
+    if (cards.length) {
+      const m = new w.THREE.Matrix4(), v = new w.THREE.Vector3();
+      cards[0].getMatrixAt(0, m); v.setFromMatrixPosition(m);
+      w.eval('camera').position.set(v.x + 0.3, v.y + 0.15, v.z + 0.4);
+      w.eval('camera').lookAt(v);
+      w.eval('camera').updateMatrixWorld(true);
+      w.nearBloomsNow();
+      row.near = state(w);
+      // The picture, so a shader that will not compile is an error here.
+      row.picture = w.permaSnapshot({ width: 160, height: 120 }).length;
+      w.eval('camera').position.set(v.x + 30, v.y + 10, v.z + 30);
+      w.eval('camera').lookAt(v);
+      w.eval('camera').updateMatrixWorld(true);
+      w.nearBloomsNow();
+      row.far = state(w);
+    }
+    res.scenes[name] = row;
+  }
+  return res;
+}
+
+(async function () {
+  const q = new URLSearchParams(location.search);
+  try {
+    if (!q.get('job')) {
+      out.textContent = 'Run this through tests/test_flower_clusters.py: it needs the job it serves.';
+      return;
+    }
+    const ok = await until(() => {
+      const w = viewer();
+      return w && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function'
+        && typeof w.nearBloomsNow === 'function';
+    }, 60000);
+    if (!ok) throw new Error('the viewer never finished loading its chunks');
+    const res = await run(viewer(), await (await fetch(q.get('job'))).json());
+    document.title = 'MEASURED ' + JSON.stringify(res);
+    out.textContent = JSON.stringify(res, null, 1);
+  } catch (e) {
+    document.getElementById('probe-errors').textContent += 'probe: ' + (e && e.stack || e) + '\n';
+    document.title = 'FAILED';
+  }
+})();
+</script></body></html>

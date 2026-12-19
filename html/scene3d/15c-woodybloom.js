@@ -226,9 +226,13 @@ function _wbMaterial(mk) {
        '#ifdef USE_INSTANCING_COLOR',
        '  totalEmissiveRadiance += vInstanceColor * ' + lift + ';',
        '#endif'].join('\n'));
+    // A card whose cluster is drawn as flowers just now is collapsed here, not
+    // moved: its matrix stays what every other chunk reads (15h-clusters.js).
+    shader.vertexShader = 'attribute float aGone;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
   };
-  mat.customProgramCacheKey = () => 'woodybloom' + lift;
+  mat.customProgramCacheKey = () => 'woodybloom-g' + lift;
   mk.mat = mat; mk.night = !!sceneNight;
   return mat;
 }
@@ -278,6 +282,14 @@ function buildWoodyBlooms(plants, month, terrain) {
     const Wd = L ? Math.max(d, (p.head_width_cm || p.head_length_cm * 0.4) / 100) * L * 100 / p.head_length_cm : 0;
     const mk = _wbMask(arch, petals, d / (L ? Math.max(L, Wd) : natural) * (globe ? 0.6 : 1), p.florets_per_head);
     const fit = L ? _wbFill(arch, petals, _wbShare(d / Math.max(L, Wd))) : null;
+    // What the cluster is, for the flowers it becomes near the eye
+    // (15h-clusters.js): what the card was painted from, the petal's shape and
+    // the flower's symmetry, and the card's width against its height.
+    const spec = { arch, petals, shape: p.petal_shape || '', sym: p.flower_symmetry || '',
+                   sh: _wbShare(d / (L ? Math.max(L, Wd) : natural) * (globe ? 0.6 : 1)),
+                   has: Math.max(1, Math.min(140, Math.round(p.florets_per_head || 140))),
+                   centre: p.flower_center_color || '',
+                   aspect: fit ? (Wd / fit[0]) / (L / fit[1]) : 1 / 1.1 };
     const anchors = bloomAnchors(p, WOODY_BLOOM_MAX, month);     // 15b-anchors.js
     // A wildflower whose body offers no tip to carry a card keeps its florets.
     if ((!anchors || !anchors.length) && window.denseClusterApplies && denseClusterApplies(p)) {
@@ -305,7 +317,7 @@ function buildWoodyBlooms(plants, month, terrain) {
                       lean: (0.25 + 0.5 * rnd()) * (q.top ? 0.35 : 1), spin: rnd() * 6.283, r: _c.r, g: _c.g, b: _c.b,
                       // A poplar's, an aspen's or a birch's catkins hang (src/tree_habit.py).
                       hang: !!(p.drawn && p.drawn.catkins_hang) && petals < 3 && arch === 'spike',
-                      out: tree ? 0.6 : 0.35, top: !!q.top,
+                      out: tree ? 0.6 : 0.35, top: !!q.top, spec,
                       name: p.common_name || '', id: p.plant_id });
     }
   }
@@ -341,6 +353,7 @@ function buildWoodyBlooms(plants, month, terrain) {
     mesh.userData.part = 'bloom_card';
     mesh.userData.clusterSizes = gr.items.map(it => it.size);
     plantsGroup.add(mesh);
+    if (window.nearBloomsRegister) nearBloomsRegister(mesh, gr.items.map(it => it.spec));
   }
   if (back.length && window.buildFlorets) buildFlorets(back, month, terrain);
 }

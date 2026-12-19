@@ -242,6 +242,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: a flower or a leaf is black or pure white, every petal is one flat colour, a leaf has a pale stripe down the middle and nothing else at every distance, the veins flicker as you move, or the flowers are slower to appear than before. Tell me which of these looks worst to you: the flat spike of flowers is the one I would do next.
   - From: [V4.34](plans/V4.34-closer-to-life.md)
 
+- [ ] **Open the example yard → open the 3D window → 🐝 Fly → fly slowly toward a tall spike of flowers (fireweed by the house, or any white or pink spike) from across the bed until it fills the picture, then back away.**
+  - Should see: from far off the spike is a flat picture of its flowers; within about four metres it becomes separate flowers standing round a green stem, smaller toward the tip and still in bud at the very top, and you can fly round it. A flat-topped white cluster (yarrow, everlasting) becomes a low dome of small flowers on stalks; a rose on a shrub becomes one flower with a yellow centre. Backing away, they turn back into pictures.
+  - Wrong if: a cluster vanishes or doubles as it changes, the change is a jump in size, place or colour that you notice without looking for it, clusters at the side of the picture flicker as you turn, or flying into a bed of flowers is slower than it was. Write the frames a second (Ctrl+Shift+F) inside a bed in flower. If you see the moment of change at all, say at what distance: that is the number a later release tunes.
+  - From: [V4.35](plans/V4.35-flowers-near-the-eye.md)
+- [ ] **3D window → 🚶 Walk → walk the gardener through a bed in flower so the plants lean away from him.**
+  - Should see: the flowers on a leaning plant lean with it, whether they are near you (real flowers) or far (pictures).
+  - Wrong if: a cluster stays upright while its plant leans, or a flat picture of the cluster appears beside the real flowers while the plant is leaning.
+  - From: [V4.35](plans/V4.35-flowers-near-the-eye.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**

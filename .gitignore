@@ -130,6 +130,9 @@ data/fetched/photo_review.html
 # session by scripts/model_references.py (hundreds of MB; the candidate list
 # data/fetched/photo_candidates.json IS committed, it is what rebuilds them)
 data/fetched/model_refs/
+# The page the owner picks flower references on, built from them by
+# tools/flower_refs/build.py and published as an artifact (V4.35).
+data/fetched/flower_refs/
 
 # Dev artefacts written into the repo root by scripts that render a preview.
 # `plot_occurrences.py` writes an 11 MB specimens.html; `retag_releases.py`

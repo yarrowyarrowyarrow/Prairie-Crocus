@@ -563,6 +563,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | `src/scene3d_window.py` / `src/map3d_widget.py` | `tests/test_scene3d_window.py`, `tests/test_map3d_widget.py` (Qt-gated; self-skip headless); the bridge or anything the page calls on it: `tests/test_scene3d_round_trip.py` (slow tier: the real page in a real window) |
 | `src/scene_dossier.py` / `html/scene3d/10-inspect.js` | `tests/test_scene_dossier.py` + `tests/test_bridge_contract.py`; visual check via `scripts/make_inspect_probe.py` + `html/inspect_probe.html` |
 | the ground, or anything drawn lying on it (`02-plants.js` `buildGround`/`onGround`, contact shadows, boundary, buildings, `16-editing.js` `groundPointAt`, the orbit) | `tests/test_slope_render.py` (the real viewer in headless Chromium on a 6 m slope: everything that lies on the ground must agree with `terrainHeightAt`, V3.04) + `tests/test_terrain_height.py` |
+| a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
 
 ## Validation

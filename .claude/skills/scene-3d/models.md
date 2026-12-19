@@ -103,5 +103,16 @@ load `scene3d.html` from a server over `html/`, push a scene made by `render_yar
 source contains `nextRung` before the page loads, or the software renderer steps Detail down
 mid-shoot and the pictures are not Lifelike.
 
+## For any flower work: the road to 9.8 (V4.35)
+
+[The road to 9.8 for flowers](../../../docs/plans/V4.35-the-road-to-9.8-for-flowers.md) is the
+programme the owner asked for and **the handover for every flower increment**: what 9.8 means, the
+seven parts a flower is scored on (by its lowest), ten steps in order (F362 to F371, backlog group
+AB), and what each needs from the owner. [V4.35](../../../docs/plans/V4.35-flowers-near-the-eye.md)
+did step 1: a flower cluster near the eye is its flowers (`15h-clusters.js`), the card beyond.
+**The owner picks reference photographs on an artifact** (`tools/flower_refs/README.md` names it and
+says how a session reads the picks): read the picks before reading any plant's flower, and keep the
+owner's notes word for word.
+
 The index rows in `docs/plans/README.md` say what each shipped. What nobody has seen on a
 graphics card is listed for the owner in docs/OWNER_CHECKS.md.

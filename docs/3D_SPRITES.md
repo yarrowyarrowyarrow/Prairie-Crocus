@@ -388,6 +388,12 @@ each form also has a surface, shared by every species:
   beside its mask: each leaf or flower its own tone, a midrib, a centre.
 - **The gardener** (`20b-gardener.js`) is lofted from cross-sections; **the
   insect you fly as** (`06c-flyer.js`) is built from its parts by its record.
+- **A flower cluster** (V4.35, [plan](plans/V4.35-flowers-near-the-eye.md)) is
+  a card far from the eye and its flowers near it: the nearest 110 clusters
+  (44 at Balanced) are built in three dimensions in their card's own frame
+  (`15h-clusters.js`), by the cluster's architecture, with buds at a spike's
+  tip and an axis and stalks. What is next for flowers is
+  [the road to 9.8](plans/V4.35-the-road-to-9.8-for-flowers.md).
 
 ## Regenerating the gallery & images
 

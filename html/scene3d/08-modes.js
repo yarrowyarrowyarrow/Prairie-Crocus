@@ -790,6 +790,9 @@ renderer.setAnimationLoop((t) => {
     // After the creatures move, so a lifted insect is drawn from where its
     // round put it this frame. 20c-brush.js loads after this chunk: guarded.
     if (typeof stepBrush === 'function') stepBrush(t);
+    // A flower cluster near the eye is drawn as its flowers (V4.35, F360).
+    // After the brush, whose lean its card carries. 15h-clusters.js: guarded.
+    if (typeof stepNearBlooms === 'function') stepNearBlooms(t);
     if (typeof stepRain === 'function') stepRain(t);    // V4.15, 28e-rain.js
     // In this garden's ring round a creature follows it (V4.06). `typeof`-
     // guarded because stepGarden lives in 28b-garden.js, which loads AFTER

@@ -89,6 +89,9 @@ window.SCENE3D_CHUNKS = [
   // V4.34 (F358): a petal with its outline, its curve and its pigment, and a
   // flower's centre made of florets or stamens. Called by 15-florets.js at build.
   'scene3d/15g-petals.js',
+  // V4.35 (F360): a flower cluster near the eye drawn as its flowers, the card
+  // beyond. Called by 15c-woodybloom.js at build and by 08-modes.js's loop.
+  'scene3d/15h-clusters.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
