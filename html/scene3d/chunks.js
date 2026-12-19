@@ -163,6 +163,10 @@ window.SCENE3D_CHUNKS = [
   // V4.15 (F330): the rain moment, Look's 🌧. Its stepRain is called from the
   // render loop (08-modes.js), typeof-guarded; it wraps permaSetScene.
   'scene3d/28e-rain.js',
+  // V4.37 (F377): the mode's instructions fold to a chip in the corner. After
+  // 06-fly.js and 08-modes.js, whose hint it watches and whose state the
+  // chip reads.
+  'scene3d/28f-hint-fold.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

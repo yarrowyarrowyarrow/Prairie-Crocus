@@ -444,7 +444,7 @@ function updateBeeHud(t) {
   const icon = _CREATURE_ICON[beeKind] || '🐝';
   const who = _esc(beeLabel) || 'this pollinator';
   const controls = 'WASD fly · Q/E up-down · right-drag to look · left-click a plant to learn'
-    + ' · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look';
+    + ' · <b>H</b>&nbsp;folds&nbsp;this&nbsp;away · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look';
   const hostHint = beeHosts.length ? ' · 🌿 green = caterpillar host' : '';
   const total = beeBeacons.length;
   const got = beeBeacons.filter(b => b.visited).length;
