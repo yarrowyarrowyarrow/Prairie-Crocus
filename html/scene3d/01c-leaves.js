@@ -75,3 +75,76 @@ function applyLeafLight(shader, T) {
      'reflectedLight.indirectDiffuse *= vLeafAO;',
      'reflectedLight.directDiffuse *= mix( 1.0, vLeafAO, ' + k + ' );'].join('\n'));
 }
+
+// ── A leaf's own surface: its midrib, its veins, its fold (V4.34, F359) ──────
+//
+// The owner, 19 December 2026: the plants are to be far more real. At an
+// insect's distance (the plan's sheet) every leaf was its true outline in its
+// true green, and one flat colour from edge to edge: a paper cut-out. What a
+// leaf has that paper has not is three things, none of them an outline:
+//
+//   * a **midrib**, paler than the blade, strongest at the stalk;
+//   * **veins**: leaving the midrib at an angle and running to the margin on
+//     a broad leaf, lying along the blade on a grass's or a lily's, with the
+//     blade a little quilted between them;
+//   * a **fold**: the two halves rise from the midrib, so the sun falls on
+//     one more than the other and a leaf is never evenly lit.
+//
+// None of it is geometry. A blade built by 03c-leafy.js carries where each
+// vertex is ON the leaf (`uv`: x from −1 at one margin through 0 on the midrib
+// to 1 at the other, y from 0 at the stalk to 1 at the tip; 2 to 3 for a leaf
+// whose veins run along it; x of 9 for what is not a leaf), and the fragment
+// shader draws the rest: the colour from x and y, the fold by tipping the
+// normal across the blade. It costs no triangle, so it changes no budget and
+// no plant's count of leaves. Far away, where a vein is thinner than a pixel,
+// it fades to nothing by the screen's own derivative, so it cannot shimmer.
+//
+// What nothing records, and is the same estimate for every species (P9): how
+// many pairs of veins (LEAF_VEINS), the angle they leave at, how far a blade
+// folds (LEAF_FOLD), how much paler a vein is. A species' leaf is still told
+// apart by what IS recorded: its outline, size, colour and arrangement.
+const LEAF_VEINS = 6.5;        // pairs down a broad leaf
+const LEAF_FOLD = 0.55;        // the slope each half rises at from the midrib
+// A leaf whose veins run its length: a grass's, a sedge's, a lily's, a needle.
+const LEAF_PARALLEL = { linear: 1, strap: 1, needle: 1, awl: 1, scale: 1 };
+
+function applyLeafRelief(shader) {
+  shader.vertexShader = 'varying vec2 vLeafUv;\n' + shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\nvLeafUv = uv;');
+  shader.fragmentShader = 'varying vec2 vLeafUv;\n' + shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    ['#include <color_fragment>',
+     'if ( abs( vLeafUv.x ) < 1.5 ) {',
+     '  float lrPar = step( 1.5, vLeafUv.y );',
+     '  float lrV = vLeafUv.y - 2.0 * lrPar, lrA = abs( vLeafUv.x );',
+     '  float lrFw = fwidth( vLeafUv.x );',
+     // None of it where the whole blade is a few pixels wide.
+     '  float lrNear = 1.0 - smoothstep( 0.3, 0.85, lrFw );',
+     '  float lrMid = ( 1.0 - smoothstep( 0.02, 0.09 + lrFw, lrA ) ) * ( 1.0 - 0.55 * lrV );',
+     '  float lrPh = mix( ( lrV - lrA * 0.38 ) * ' + LEAF_VEINS.toFixed(2)
+       + ', vLeafUv.x * 2.5, lrPar );',
+     '  float lrF = fwidth( lrPh );',
+     '  float lrLine = ( 1.0 - smoothstep( 0.05, 0.12 + lrF, abs( fract( lrPh ) - 0.5 ) ) )',
+     '    * ( 1.0 - smoothstep( 0.3, 0.7, lrF ) ) * ( 1.0 - 0.5 * lrA ) * mix( 1.0, 0.55, lrPar );',
+     // Veins are paler and yellower than the blade they run in.
+     '  float lrVein = max( lrMid, lrLine * 0.7 ) * lrNear;',
+     '  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.5, 1.44, 1.0 ), lrVein );',
+     // The blade deeper toward the stalk, and quilted between its veins.
+     '  diffuseColor.rgb *= mix( 1.0, ( 0.9 + 0.14 * lrV )',
+     '    * ( 1.0 + 0.085 * cos( 6.2832 * lrPh ) * ( 1.0 - lrPar ) ), lrNear );',
+     '}'].join('\n'),
+  ).replace(
+    '#include <normal_fragment_begin>',
+    ['#include <normal_fragment_begin>',
+     'if ( abs( vLeafUv.x ) < 1.5 ) {',
+     // Across the blade, in view space, from how x changes over the screen.
+     '  vec3 lrDx = dFdx( - vViewPosition ), lrDy = dFdy( - vViewPosition );',
+     '  vec3 lrR1 = cross( lrDy, normal ), lrR2 = cross( normal, lrDx );',
+     '  vec3 lrG = sign( dot( lrDx, lrR1 ) ) * ( dFdx( vLeafUv.x ) * lrR1 + dFdy( vLeafUv.x ) * lrR2 );',
+     '  float lrLen = length( lrG );',
+     '  if ( lrLen > 1e-9 ) {',
+     '    float lrSide = vLeafUv.x / ( abs( vLeafUv.x ) + 0.12 );',
+     '    normal = normalize( normal - ' + LEAF_FOLD.toFixed(2) + ' * lrSide * ( lrG / lrLen ) );',
+     '  }',
+     '}'].join('\n'));
+}

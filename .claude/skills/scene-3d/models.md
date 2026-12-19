@@ -86,5 +86,22 @@ January 2027**. Read these before changing how the window behaves:
   `docs/feedback/2026-12-11-3d-and-ui-polish-spec.txt`, the review V3.98 read). Start there for
   what the owner sees and wants next.
 
+## Since V4.34: surface, read at an insect's distance
+
+[V4.34](../../../docs/plans/V4.34-closer-to-life.md) is the first release to photograph the walker,
+the flyer and the plants from as close as the fly view puts the eye, and its finding is the one to
+carry: **every reading above scored form from two metres; what an insect sees is surface**, which no
+reading had scored. It rebuilt the gardener (`20b-gardener.js`: lofted parts) and the insect you fly
+as (`06c-flyer.js`: from its parts, by its record), and gave every plant a surface: petals with an
+outline, a curve and a pigment by a triangle budget (`15g-petals.js`), a blade's midrib, veins and
+fold in the shader (`01c-leaves.js applyLeafRelief`), and a painted relief beside every card
+(`03d-woody.js cardShade`). Its *How far from 9.8* is the ranking of what is left: a cluster is
+still a flat card; the baked crowns carry no place-on-leaf (F266); the form faults of V3.67c stand.
+**To look as closely as it did**, drive the real viewer with Playwright (pre-installed for Node):
+load `scene3d.html` from a server over `html/`, push a scene made by `render_yard.scene`, set
+`camera.position` and `controls.target` by `page.evaluate`, and screenshot. Drop the interval whose
+source contains `nextRung` before the page loads, or the software renderer steps Detail down
+mid-shoot and the pictures are not Lifelike.
+
 The index rows in `docs/plans/README.md` say what each shipped. What nobody has seen on a
 graphics card is listed for the owner in docs/OWNER_CHECKS.md.

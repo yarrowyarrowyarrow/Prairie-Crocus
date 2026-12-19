@@ -138,10 +138,46 @@ function _wdSprayLeaves(shape) {
   return r < 0.1 ? 28 : (r < 0.3 ? 16 : (r > 0.8 ? 6 : 9));
 }
 
-// One leaf of `len` pixels, painted white, pointing up the canvas from (0, 0).
+// ── a card's relief (V4.34, F359) ───────────────────────────────────────────
+// A leafy shoot's card was its leaves' outline in one flat green: every leaf
+// on it the same, and where two overlapped, one shape. Beside the mask a
+// second canvas is painted, leaf for leaf with the same strokes: each leaf in
+// a tone of its own (so two that overlap are two), one half of it a shade
+// deeper than the other (its fold), a paler midrib and, on a broad leaf, its
+// side veins. The material multiplies it into the leaf's colour (`cut.shade`,
+// 01b-surface.js plantMaterial). Grey levels of 255: CARD_NEUTRAL is "as the
+// colour is", and the material is lifted by its inverse so a card's mean
+// brightness is what it was.
+const CARD_NEUTRAL = 200;
+const _wdGrey = (v) => { const k = Math.max(0, Math.min(255, Math.round(v))); return 'rgb(' + k + ',' + k + ',' + k + ')'; };
+
+// One leaf of `len` pixels, pointing up the canvas from (0, 0): white on the
+// mask `g`, and its relief on `g._shade` where the caller gave one.
 function _wdPaintLeaf(g, shape, len) {
+  _wdLeafShape(g, shape, len);
+  const S = g._shade;
+  if (!S) return;
+  S.setTransform(g.getTransform());
+  S._n = (S._n || 0) + 1;
+  S._tone = 164 + ((S._n * 37) % 5) * 14;          // five tones, 164 to 220
+  S.lineWidth = g.lineWidth; S.lineCap = 'round';
+  S.fillStyle = S.strokeStyle = _wdGrey(S._tone);
+  _wdLeafShape(S, shape, len);
+}
+
+function _wdLeafShape(g, shape, len) {
   if (shape === 'ternate' && window.paintTernate) return paintTernate(g, len);   // 03h-leafyforms.js
-  const ell = (l, w, y0) => { g.beginPath(); g.ellipse(0, -(y0 + l / 2), w / 2, l / 2, 0, 0, 6.2832); g.fill(); };
+  const sh = g._tone;                             // set: this is the relief, not the mask
+  const ell = (l, w, y0) => {
+    g.beginPath(); g.ellipse(0, -(y0 + l / 2), w / 2, l / 2, 0, 0, 6.2832); g.fill();
+    if (!sh) return;
+    g.save();                                     // a leaflet's deeper half, and its midrib
+    g.beginPath(); g.ellipse(0, -(y0 + l / 2), w / 2, l / 2, 0, -Math.PI / 2, Math.PI / 2); g.closePath();
+    g.fillStyle = 'rgba(0,0,0,0.15)'; g.fill();
+    g.strokeStyle = _wdGrey(sh + 36); g.lineWidth = Math.max(0.8, w * 0.09);
+    g.beginPath(); g.moveTo(0, -y0); g.lineTo(0, -(y0 + l * 0.9)); g.stroke();
+    g.restore();
+  };
   const stalk = (l) => { g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -l); g.stroke(); };
   const at = (y, a, f) => { g.save(); g.translate(0, -y); g.rotate(a); f(); g.restore(); };
   switch (shape) {
@@ -184,6 +220,24 @@ function _wdPaintLeaf(g, shape, len) {
   g.bezierCurveTo(w * k, -len * pk * 0.6, w * k, -len * (pk + (1 - pk) * 0.5), 0, -len);
   g.bezierCurveTo(-w * k, -len * (pk + (1 - pk) * 0.5), -w * k, -len * pk * 0.6, 0, 0);
   g.fill();
+  if (!sh) return;
+  g.save();
+  g.beginPath(); g.moveTo(0, 0);                  // one half a shade deeper: the fold
+  g.bezierCurveTo(w * k, -len * pk * 0.6, w * k, -len * (pk + (1 - pk) * 0.5), 0, -len);
+  g.closePath();
+  g.fillStyle = 'rgba(0,0,0,0.15)'; g.fill();
+  g.globalCompositeOperation = 'source-atop';     // on a leaf, never beside one
+  if (!(typeof LEAF_PARALLEL !== 'undefined' && LEAF_PARALLEL[shape])) {
+    g.strokeStyle = _wdGrey(sh + 20); g.lineWidth = Math.max(0.6, len * 0.014);
+    for (let i = 1; i <= 5; i++) {
+      for (const s of [-1, 1]) {
+        g.beginPath(); g.moveTo(0, -len * i / 6.2); g.lineTo(s * w * 1.3, -len * (i / 6.2 + 0.2)); g.stroke();
+      }
+    }
+  }
+  g.strokeStyle = _wdGrey(sh + 42); g.lineWidth = Math.max(0.9, len * 0.024);
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.95); g.stroke();
+  g.restore();
 }
 
 // A smaller copy of a mask whose share of pixels over the cut is the same as
@@ -238,6 +292,9 @@ function _wdSpray(shape, perNode) {
   const g = cv.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = 'round';
+  // The leaves' relief, painted beside the mask (V4.34); needles have none.
+  const relief = needle ? null : document.createElement('canvas');
+  if (relief) { relief.width = W; relief.height = H; g._shade = relief.getContext('2d'); }
   const rnd = _lcg(11 + key.length * 97 + key.charCodeAt(0) * 13);      // 01b-surface.js
   const wide = needle ? 2.2 : (cluster ? 2.0 : 1.8), len = W / wide;    // one leaf, in pixels
   const K = cluster ? 6 : _wdSprayLeaves(shape), nodes = Math.max(2, Math.ceil(K / per));
@@ -273,7 +330,7 @@ function _wdSpray(shape, perNode) {
   // keeps the smaller copies honest).
   const facingPairs = !needle && per === 2 ? Math.floor(nodes / 2) : 0;
   const painted = (nodes - facingPairs + facingPairs * 0.5625) / nodes;
-  const mk = woodyMask(key, cv);
+  const mk = woodyMask(key, cv, relief);
   sp = Object.assign(mk, { w: wide, h: H / len, leaves: K, cluster,
                            leafCover: Math.min(1, mk.cover / painted) });
   _WD_SPRAYS.set(key, sp);
@@ -283,7 +340,8 @@ function _wdSpray(shape, perNode) {
 // A painted mask as the material reads it: its smaller copies made here so
 // each keeps its share of pixels over the cut (_wdMip), and a depth material
 // so the shadow is of what is painted. Shared with 03e-crowns.js's needles.
-function woodyMask(key, cv) {
+// `relief`: a canvas of the same size painted beside it, or none.
+function woodyMask(key, cv, relief) {
   const W = cv.width, H = cv.height;
   const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
   let on = 0;
@@ -300,7 +358,21 @@ function woodyMask(key, cv) {
   // The shadow of a card is the shadow of its leaves.
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking,
                                               alphaMap: map, alphaTest: WOODY_CUT });
-  return { key: 'cut:' + key, map, depth, test: WOODY_CUT, cover };
+  return { key: 'cut:' + key, map, depth, test: WOODY_CUT, cover, shade: cardShade(relief) };
+}
+
+// A relief canvas as the texture a material multiplies in: over CARD_NEUTRAL
+// where nothing was painted, so the mask's soft edge takes no dark fringe.
+function cardShade(relief) {
+  if (!relief) return null;
+  const cv = document.createElement('canvas');
+  cv.width = relief.width; cv.height = relief.height;
+  const g = cv.getContext('2d');
+  g.fillStyle = _wdGrey(CARD_NEUTRAL); g.fillRect(0, 0, cv.width, cv.height);
+  g.drawImage(relief, 0, 0);
+  const t = new THREE.CanvasTexture(cv);           // values, not colours: read as they are
+  t.anisotropy = 4;
+  return t;
 }
 
 // ── the plan: what the budget buys ──────────────────────────────────────────

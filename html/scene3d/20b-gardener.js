@@ -51,6 +51,7 @@ const GARDENER = {
   hat: '#d8c08a',       // straw
   hatBand: '#5f4b32',
   hair: '#5b4334',
+  eyes: '#5d4a36',
 };
 
 // The pose the net is held in (20-walker.js asks, to hang its bag right): the
@@ -61,95 +62,340 @@ function _gm(hex, flat) {
   return _cmat(hex, { flat: !!flat });
 }
 
-// A limb between two joints: a capsule along −y from its pivot.
-function _limb(len, r, mat) {
-  const geo = THREE.CapsuleGeometry
-    ? new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 4, 10)
-    : new THREE.CylinderGeometry(r, r * 0.9, len, 10);
-  const m = new THREE.Mesh(geo, mat);
-  m.position.y = -len / 2;
+// ── A body, lofted (V4.34, F356) ────────────────────────────────────────────
+//
+// V4.14's gardener had a face, hands and knees, and was still a jointed
+// mannequin: every limb one capsule, so a thigh was as thick at the knee as
+// at the hip, and each joint showed as a pinch between two rounded ends. The
+// owner, again: *"the human that walks"* is among what is furthest from real.
+//
+// A body is not cylinders. Each part here is LOFTED through cross-sections up
+// its length, every section an ellipse with its own width, its own depth to
+// the front and to the back, and its own centre: a thigh that tapers to the
+// knee, a calf that swells behind the shin, a chest deeper in front than the
+// waist under it, shoulders that slope to the neck. A joint is a ball of the
+// limb's own girth at the pivot, so a bent knee is a knee and not a gap.
+//
+// `secs`: [{y, rx, rz, rf?, x?, z?}] bottom to top or top to bottom. `rx` is
+// the half-width, `rz` the half-depth behind the centre and `rf` in front of
+// it (he faces −z); `x`, `z` move the centre. Smooth-shaded, closed at both
+// ends.
+function _loft(secs, mat, seg) {
+  seg = seg || 16;
+  if (secs[0].y > secs[secs.length - 1].y) secs = secs.slice().reverse();
+  const pos = [], idx = [];
+  for (const s of secs) {
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2, cz = Math.sin(a);
+      pos.push((s.x || 0) + Math.cos(a) * s.rx, s.y,
+               (s.z || 0) + cz * (cz < 0 ? (s.rf == null ? s.rz : s.rf) : s.rz));
+    }
+  }
+  const n = secs.length;
+  for (let r = 0; r < n - 1; r++) {
+    for (let i = 0; i < seg; i++) {
+      const a = r * seg + i, b = r * seg + (i + 1) % seg, c = a + seg, d = b + seg;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  // The two ends, each a fan about its section's centre.
+  for (const [r, up] of [[0, false], [n - 1, true]]) {
+    const s = secs[r], at = pos.length / 3;
+    pos.push(s.x || 0, s.y, (s.z || 0) + ((s.rz - (s.rf == null ? s.rz : s.rf)) / 2));
+    for (let i = 0; i < seg; i++) {
+      const a = r * seg + i, b = r * seg + (i + 1) % seg;
+      if (up) idx.push(at, b, a); else idx.push(at, a, b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = true;
   return m;
 }
 
-// A glove: a palm, a thumb across it, four fingers curled toward it. Built
-// hanging from the wrist, palm facing in (toward the body's midline: `side`
-// is +1 for his right hand).
+function _ball(r, mat, sx, sy, sz) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat);
+  if (sx != null) m.scale.set(sx, sy, sz);
+  m.castShadow = true;
+  return m;
+}
+
+// A finger: two joints, each bent a little more than the one before, as a
+// relaxed hand's are. Hangs along −y from its knuckle.
+function _finger(len, r, mat, curl) {
+  const f = new THREE.Group();
+  const a = _loft([{ y: 0, rx: r, rz: r }, { y: -len * 0.55, rx: r * 0.92, rz: r * 0.92 }], mat, 8);
+  const tip = new THREE.Group();
+  tip.position.y = -len * 0.55;
+  tip.add(_ball(r * 0.92, mat));
+  const b = _loft([{ y: 0, rx: r * 0.92, rz: r * 0.92 },
+                   { y: -len * 0.4, rx: r * 0.8, rz: r * 0.8 },
+                   { y: -len * 0.45, rx: r * 0.45, rz: r * 0.45 }], mat, 8);
+  tip.add(b);
+  tip.rotation.z = curl;
+  f.add(a, tip);
+  return f;
+}
+
+// A glove: a palm thicker at the heel of the hand, a thumb across it, four
+// fingers of their own lengths curled toward it, and a gauntlet over the
+// wrist. Built hanging from the wrist, palm facing in (toward the body's
+// midline: `side` is +1 for his right hand).
 function _glove(side, mat) {
   const g = new THREE.Group();
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.09, 0.085), mat);
-  palm.position.y = -0.05;
+  const palm = _loft([{ y: 0.0, rx: 0.017, rz: 0.03 },
+                      { y: -0.03, rx: 0.018, rz: 0.04 },
+                      { y: -0.075, rx: 0.015, rz: 0.043 },
+                      { y: -0.095, rx: 0.011, rz: 0.04 }], mat, 12);
   g.add(palm);
+  const lens = [0.07, 0.08, 0.074, 0.058];       // index … little
   for (let f = 0; f < 4; f++) {
-    const finger = new THREE.Group();
-    finger.position.set(0, -0.095, -0.03 + f * 0.02);
-    const seg = _limb(0.075 - (f === 3 ? 0.015 : 0), 0.0095, mat);
-    finger.add(seg);
-    finger.rotation.z = -side * 0.55;           // curled in, toward the palm
+    const finger = _finger(lens[f], 0.0092 - (f === 3 ? 0.0012 : 0), mat, -side * 0.5);
+    finger.position.set(0, -0.092, -0.031 + f * 0.0205);
+    finger.rotation.z = -side * (0.32 + f * 0.05);   // curled in, toward the palm
+    finger.rotation.x = (f - 1.5) * 0.05;            // and a little fanned
     g.add(finger);
   }
-  const thumb = new THREE.Group();
-  thumb.position.set(-side * 0.012, -0.035, -0.04);
-  thumb.add(_limb(0.06, 0.011, mat));
-  thumb.rotation.set(0.5, 0, -side * 0.35);     // forward and in, across it
+  const thumb = _finger(0.058, 0.0108, mat, -side * 0.3);
+  thumb.position.set(-side * 0.01, -0.03, -0.04);
+  thumb.rotation.set(0.6, 0, -side * 0.4);           // forward and in, across it
   g.add(thumb);
-  // A cuff, the glove's gauntlet over the wrist.
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.05, 10), mat);
-  cuff.position.y = 0.01;
-  g.add(cuff);
+  // The gauntlet, wider at its open end, a seam's welt round it.
+  const cuff = _loft([{ y: 0.055, rx: 0.036, rz: 0.04 }, { y: 0.03, rx: 0.033, rz: 0.037 },
+                      { y: -0.005, rx: 0.026, rz: 0.034 }], mat, 12);
+  const welt = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.004, 6, 16), mat);
+  welt.rotation.x = Math.PI / 2;
+  welt.scale.set(0.95, 1.05, 1);
+  welt.position.y = 0.055;
+  g.add(cuff, welt);
   return g;
+}
+
+// The head as a head: one surface shaped from a ball, not a ball with a
+// second ball for a jaw. For a direction (x, y, z) out from its centre the
+// skull is widest above the ears and deepest behind them, the face is flatter
+// than the back, the jaw narrows from the cheekbones to a chin that comes
+// forward, the brow stands over two shallow sockets, and the temples are a
+// little hollow. Each of those is one term below, in metres.
+function _headShape(x, y, z) {
+  let rx = 0.077, ry = 0.118, rz = 0.094;
+  if (z > 0) rz *= 1.06;                              // the back of the skull
+  else rz *= 0.93;                                    // a face is flatter
+  if (y > 0) { rx *= 1 + 0.03 * y; }                  // the cranium, a little wider
+  else {
+    const t = -y;                                     // 0 at the eyes … 1 at the chin
+    rx *= 1 - 0.36 * Math.pow(t, 1.5);                // jaw narrowing to the chin
+    if (z > 0) rz *= 1 - 0.42 * Math.pow(t, 1.3);     // the skull's base into the neck
+    ry *= 1 - 0.07 * (z > 0 ? z : 0);                 // the nape higher than the chin
+  }
+  let px = x * rx, py = y * ry, pz = z * rz;
+  if (z < 0) {
+    const f = -z;
+    // The chin and the mouth's muzzle come forward of the eyes' plane.
+    const chin = Math.exp(-Math.pow((y + 0.82) / 0.2, 2)) * Math.exp(-Math.pow(x / 0.4, 2));
+    pz -= 0.011 * chin * f;
+    const muzzle = Math.exp(-Math.pow((y + 0.5) / 0.22, 2)) * Math.exp(-Math.pow(x / 0.34, 2));
+    pz -= 0.006 * muzzle * f;
+    // The brow ridge, over …
+    const brow = Math.exp(-Math.pow((y - 0.2) / 0.1, 2)) * Math.exp(-Math.pow(x / 0.7, 2));
+    pz -= 0.004 * brow * f;
+    // … the two sockets.
+    for (const s of [-1, 1]) {
+      const d = Math.hypot((x - s * 0.37) / 0.2, (y - 0.03) / 0.13);
+      pz += 0.008 * Math.exp(-d * d) * f;
+    }
+    // Cheekbones.
+    for (const s of [-1, 1]) {
+      const d = Math.hypot((x - s * 0.62) / 0.22, (y + 0.2) / 0.18);
+      px += s * 0.003 * Math.exp(-d * d);
+    }
+  }
+  return [px, py, pz];
+}
+
+function _skull(mat, grow) {
+  const g = new THREE.SphereGeometry(1, 36, 28);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const v = _headShape(p.getX(i), p.getY(i), p.getZ(i));
+    p.setXYZ(i, v[0] * (grow || 1), v[1] * (grow || 1), v[2] * (grow || 1));
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = true;
+  return m;
+}
+
+// A thin curved strip of something (a brow, a lip's line): a tube through
+// three points.
+function _arc(pts, r, mat) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(q[0], q[1], q[2])));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, 10, r, 6, false), mat);
+}
+
+// Straw, woven: rings round the hat and the strands across them, on a canvas.
+let _STRAW = null;
+function _strawTexture() {
+  if (_STRAW) return _STRAW;
+  const s = 128, cv = document.createElement('canvas');
+  cv.width = cv.height = s;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#dcc48e'; c.fillRect(0, 0, s, s);
+  for (let y = 0; y < s; y += 8) {
+    for (let x = 0; x < s; x += 8) {
+      const odd = ((x + y) / 8) & 1;
+      c.fillStyle = odd ? 'rgba(120,92,44,0.28)' : 'rgba(255,244,210,0.3)';
+      c.fillRect(x, y + 1, 8, 3);
+      c.fillStyle = 'rgba(96,72,34,0.22)';
+      c.fillRect(x + (odd ? 0 : 4), y, 1, 8);
+    }
+    c.fillStyle = 'rgba(90,66,30,0.3)';
+    c.fillRect(0, y + 7, s, 1);
+  }
+  _STRAW = new THREE.CanvasTexture(cv);
+  _STRAW.wrapS = _STRAW.wrapT = THREE.RepeatWrapping;
+  _STRAW.repeat.set(18, 9);
+  if ('colorSpace' in _STRAW) _STRAW.colorSpace = THREE.SRGBColorSpace;
+  return _STRAW;
 }
 
 function _head(G) {
   const head = new THREE.Group();
   const skin = _gm(G.skin);
-  const dark = _gm('#2b2320');
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 16), skin);
-  skull.scale.set(0.86, 1.12, 0.98);
-  head.add(skull);
-  // The jaw, narrower and forward: a face is longer than it is wide.
-  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), skin);
-  jaw.scale.set(0.95, 0.85, 1.0);
-  jaw.position.set(0, -0.05, -0.02);
-  head.add(jaw);
+  const hairM = _gm(G.hair);
+  head.add(_skull(skin));
   for (const s of [-1, 1]) {
-    // Eyes the size eyes are: a ball of 12 mm showing, not a cartoon's.
-    const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 10, 8), _gm('#ece6dc'));
-    eyeWhite.scale.set(1.25, 0.62, 0.5);
-    eyeWhite.position.set(s * 0.033, 0.01, -0.09);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0052, 8, 6), dark);
-    iris.position.set(s * 0.033, 0.01, -0.0948);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.007, 0.01), _gm(G.hair));
-    brow.position.set(s * 0.035, 0.036, -0.093);
-    brow.rotation.z = -s * 0.12;
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), skin);
-    ear.scale.set(0.45, 1.0, 0.75);
-    ear.position.set(s * 0.088, 0.0, 0.0);
-    head.add(eyeWhite, iris, brow, ear);
+    // An eye is a ball in a socket, most of it behind the lids: the white, an
+    // iris with a pupil in it, a lid over the top third and a lash line.
+    const eye = new THREE.Group();
+    eye.position.set(s * 0.0305, 0.006, -0.0665);
+    eye.add(_ball(0.0118, _cmat('#efeae2')));
+    // Caps of the ball itself, so they lie on it from any side.
+    const cap = (r, half, mat) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 5, 0, Math.PI * 2, 0, half), mat);
+      m.rotation.x = -Math.PI / 2;                // the cap's pole to the front
+      return m;
+    };
+    const iris = cap(0.01192, 0.5, _cmat(G.eyes));
+    const pupil = cap(0.01202, 0.21, _cmat('#14100e'));
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0011, 6, 4),
+                                 new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    glint.position.set(-0.0022, 0.0026, -0.0118);
+    const lid = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0128, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.36), skin);
+    lid.rotation.x = -0.2;                        // over the top of the eye, to the front
+    const under = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0126, 14, 6, 0, Math.PI * 2, Math.PI * 0.76, Math.PI * 0.24), skin);
+    under.rotation.x = 0.1;
+    const lash = _arc([[-0.0108, 0.0022, -0.0072], [0, 0.0072, -0.0108], [0.0108, 0.0022, -0.0072]],
+                      0.0009, _cmat('#2b2320'));
+    eye.add(iris, pupil, glint, lid, under, lash);
+    head.add(eye);
+    // A brow: thicker toward the nose, thinning and falling to the temple.
+    const brow = _arc([[s * 0.012, 0.027, -0.0885], [s * 0.032, 0.0315, -0.0865],
+                       [s * 0.052, 0.0245, -0.0745]], 0.0026, hairM);
+    brow.scale.y = 0.8;
+    head.add(brow);
+    // An ear: the rim, the hollow inside it, the lobe.
+    const ear = new THREE.Group();
+    ear.position.set(s * 0.0775, -0.006, 0.006);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0062, 8, 16), skin);
+    rim.scale.set(0.72, 1.12, 0.5);
+    const bowl = _ball(0.0185, _cmat('#a8715a'), 0.5, 1.0, 0.24);
+    const lobe = _ball(0.0085, skin, 0.9, 1.0, 0.6);
+    lobe.position.set(0, -0.024, 0);
+    ear.add(rim, bowl, lobe);
+    ear.rotation.y = s * (Math.PI / 2 - 0.42);    // standing a little off the head
+    ear.rotation.z = -s * 0.1;
+    head.add(ear);
   }
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.04, 8), skin);
-  nose.rotation.x = -Math.PI / 2 - 0.35;
-  nose.position.set(0, -0.012, -0.104);
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.006, 0.01), _gm('#8a5446'));
-  mouth.position.set(0, -0.058, -0.09);
-  // Hair at the back and sides, under the hat.
-  // A cap of the sphere tipped back: its front edge at the hairline, its
-  // back edge at the nape.
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.104, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    _gm(G.hair));
-  hair.scale.set(0.9, 1.1, 1.02);
-  hair.rotation.x = 0.75;                        // swept back, off the face
-  hair.position.set(0, 0.012, 0.004);
-  head.add(nose, mouth, hair);
-  // A wide-brimmed straw sun hat with a band: the gardener's silhouette.
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.09, 18), _gm(G.hat));
-  crown.position.y = 0.105;
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.101, 0.101, 0.022, 18), _gm(G.hatBand));
-  band.position.y = 0.075;
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.23, 0.012, 28), _gm(G.hat));
-  brim.position.y = 0.064;
-  brim.rotation.x = 0.06;                        // a little down at the front
-  head.add(crown, band, brim);
+  // The nose: a bridge from between the brows, widening to the tip, the two
+  // wings of the nostrils beside it.
+  const nose = _loft([{ y: 0.03, rx: 0.0075, rz: 0.004, rf: 0.004, z: -0.087 },
+                      { y: 0.008, rx: 0.0088, rz: 0.004, rf: 0.0105, z: -0.089 },
+                      { y: -0.016, rx: 0.0115, rz: 0.004, rf: 0.019, z: -0.09 },
+                      { y: -0.028, rx: 0.0125, rz: 0.004, rf: 0.0225, z: -0.09 },
+                      { y: -0.036, rx: 0.0105, rz: 0.004, rf: 0.0135, z: -0.09 }], skin, 12);
+  head.add(nose);
+  for (const s of [-1, 1]) {
+    const wing = _ball(0.0072, skin, 1.0, 0.8, 1.0);
+    wing.position.set(s * 0.0128, -0.0295, -0.0965);
+    head.add(wing);
+  }
+  // The mouth: an upper lip with its bow, a fuller lower one, the line
+  // between them turned up a little at the corners. He likes it out here.
+  const lipM = _cmat('#a9705f');
+  const upper = _arc([[-0.021, -0.0575, -0.0855], [-0.008, -0.0545, -0.0965], [0, -0.0558, -0.0985],
+                      [0.008, -0.0545, -0.0965], [0.021, -0.0575, -0.0855]], 0.0024, lipM);
+  upper.scale.y = 0.75;
+  upper.position.y = -0.0142;
+  const lower = _arc([[-0.017, -0.0595, -0.0865], [0, -0.0645, -0.0972], [0.017, -0.0595, -0.0865]],
+                     0.0032, lipM);
+  lower.scale.y = 0.8;
+  lower.position.y = -0.0125;
+  const seam = _arc([[-0.0225, -0.0585, -0.0865], [0, -0.0612, -0.0995], [0.0225, -0.0585, -0.0865]],
+                    0.0011, _cmat('#5f3a33'));
+  head.add(upper, lower, seam);
+  // Hair: over the skull behind the hairline and down to the nape, close at
+  // the sides in front of the ears. The hat covers the crown.
+  const hairG = new THREE.SphereGeometry(1, 36, 28);
+  {
+    const p = hairG.attributes.position, keep = [];
+    const ix = hairG.index.array;
+    const inHair = (i) => {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y < -0.52) return false;                              // the nape's edge
+      if (z < -0.52 && y < 0.62) return false;                  // the face
+      if (z < -0.05 && y < 0.02 && Math.abs(x) < 0.97) return false;   // in front of the ear
+      if (Math.abs(x) > 0.86 && y < 0.16 && y > -0.3 && z < 0.35) return false;  // the ear itself
+      return true;
+    };
+    for (let t = 0; t < ix.length; t += 3) {
+      if (inHair(ix[t]) && inHair(ix[t + 1]) && inHair(ix[t + 2])) keep.push(ix[t], ix[t + 1], ix[t + 2]);
+    }
+    for (let i = 0; i < p.count; i++) {
+      const v = _headShape(p.getX(i), p.getY(i), p.getZ(i));
+      // Thicker at the back and over the top than at the temples.
+      const k = 1.045 + 0.03 * Math.max(0, p.getZ(i));
+      p.setXYZ(i, v[0] * k, v[1] * k, v[2] * k);
+    }
+    hairG.setIndex(keep);
+    hairG.computeVertexNormals();
+  }
+  head.add(new THREE.Mesh(hairG, hairM));
+  // A wide-brimmed straw sun hat: the crown and the brim one turned surface,
+  // the brim dipping front and back, a band round the crown.
+  const straw = _gm(G.hat);
+  straw.map = _strawTexture();
+  straw.color.set('#ffffff');
+  straw.emissive.set(G.hat).multiplyScalar(0.18);
+  straw.side = THREE.DoubleSide;
+  const hp = [[0.232, 0.052], [0.2, 0.06], [0.15, 0.068], [0.108, 0.074], [0.098, 0.082],
+              [0.094, 0.12], [0.088, 0.158], [0.07, 0.172], [0.04, 0.168], [0.0, 0.164]];
+  const hatG = new THREE.LatheGeometry(hp.map(([r, y]) => new THREE.Vector2(r, y)), 36);
+  {
+    const p = hatG.attributes.position;           // the brim's dip, front and back
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z);
+      if (r > 0.11) p.setY(i, p.getY(i) - 0.03 * Math.pow((r - 0.11) / 0.12, 1.4) * (z * z) / (r * r)
+                                       + 0.012 * Math.pow((r - 0.11) / 0.12, 1.4) * (x * x) / (r * r));
+    }
+    hatG.computeVertexNormals();
+  }
+  const hat = new THREE.Mesh(hatG, straw);
+  hat.castShadow = true;
+  hat.scale.set(0.96, 1, 1.06);
+  hat.rotation.x = 0.07;                          // a little down at the front
+  hat.position.set(0, 0.014, 0.004);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0965, 0.1, 0.026, 28, 1, true),
+                              _gm(G.hatBand));
+  band.scale.set(0.96, 1, 1.06);
+  band.rotation.x = 0.07;
+  band.position.set(0, 0.11, 0.011);
+  head.add(hat, band);
   return head;
 }
 
@@ -160,66 +406,151 @@ function makeWalker() {
   g.add(body);
   const shirt = _gm(G.shirt), trousers = _gm(G.trousers), boots = _gm(G.boots);
   const skin = _gm(G.skin), gloves = _gm(G.gloves);
+  const leather = _gm('#3a2c22'), sole = _gm('#2a211c');
+  const trim = _cmat(G.shirt);
+  trim.color.multiplyScalar(0.88);               // a seam, a placket: the cloth doubled
 
-  // The torso, turned on a lathe: waist, chest, shoulders, flattened front
-  // to back, so it reads as a body from the side as well as the front.
-  const prof = [[0.135, 0.0], [0.15, 0.08], [0.165, 0.2], [0.18, 0.32],
-                [0.182, 0.41], [0.16, 0.465], [0.1, 0.49], [0.05, 0.5]];
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(
-    prof.map(([r, y]) => new THREE.Vector2(r, y)), 18), shirt);
-  torso.scale.set(1.08, 1, 0.68);
-  torso.position.y = G.hip + 0.07;
+  // The trunk in two lofts, as it is clothed: the pelvis in the trousers, the
+  // chest in the shirt. Deeper in front at the chest, behind at the seat.
+  const H = G.hip;
+  const pelvis = _loft([{ y: H - 0.115, rx: 0.07, rz: 0.062, rf: 0.058 },
+                        { y: H - 0.075, rx: 0.15, rz: 0.108, rf: 0.092 },
+                        { y: H - 0.02, rx: 0.17, rz: 0.122, rf: 0.098 },
+                        { y: H + 0.05, rx: 0.168, rz: 0.118, rf: 0.1 },
+                        { y: H + 0.11, rx: 0.153, rz: 0.104, rf: 0.1 }], trousers, 20);
+  body.add(pelvis);
   const chest = new THREE.Group();               // turns against the hips
+  const torso = _loft([{ y: H + 0.085, rx: 0.156, rz: 0.106, rf: 0.103 },
+                       { y: H + 0.14, rx: 0.151, rz: 0.1, rf: 0.1 },
+                       { y: H + 0.21, rx: 0.152, rz: 0.1, rf: 0.102 },
+                       { y: H + 0.3, rx: 0.166, rz: 0.108, rf: 0.112 },
+                       { y: H + 0.39, rx: 0.181, rz: 0.116, rf: 0.123 },
+                       { y: H + 0.46, rx: 0.184, rz: 0.115, rf: 0.116 },
+                       { y: H + 0.515, rx: 0.178, rz: 0.104, rf: 0.096 },
+                       { y: H + 0.552, rx: 0.126, rz: 0.09, rf: 0.076 },
+                       { y: H + 0.578, rx: 0.07, rz: 0.066, rf: 0.056 }], shirt, 24);
   chest.add(torso);
   body.add(chest);
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.142, 0.04, 18),
-                              _gm('#3a2c22'));
-  belt.scale.set(1.05, 1, 0.7);
-  belt.position.y = G.hip + 0.08;
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 10), trousers);
-  hips.scale.set(1.05, 0.62, 0.72);
-  hips.position.y = G.hip + 0.03;
-  body.add(belt, hips);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.09, 10), skin);
-  neck.position.y = G.shoulder + 0.07;
+  // The shirt's front: a placket with its buttons, a pocket, and a collar
+  // open at the throat.
+  const placket = _loft([{ y: H + 0.1, rx: 0.014, rz: 0, rf: 0.105 },
+                         { y: H + 0.21, rx: 0.014, rz: 0, rf: 0.1045 },
+                         { y: H + 0.3, rx: 0.014, rz: 0, rf: 0.1145 },
+                         { y: H + 0.39, rx: 0.014, rz: 0, rf: 0.1255 },
+                         { y: H + 0.46, rx: 0.014, rz: 0, rf: 0.1185 },
+                         { y: H + 0.5, rx: 0.014, rz: 0, rf: 0.105 }], trim, 8);
+  chest.add(placket);
+  const button = _cmat('#e6dcc4');
+  for (const [y, z] of [[0.15, 0.1035], [0.25, 0.109], [0.35, 0.122], [0.44, 0.123]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.003, 10), button);
+    b.rotation.x = Math.PI / 2;
+    b.position.set(0, H + y, -z - 0.001);
+    chest.add(b);
+  }
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.075, 0.004), trim);
+  pocket.position.set(0.092, H + 0.375, -0.111);
+  pocket.rotation.y = -0.42;
+  pocket.rotation.x = -0.03;
+  chest.add(pocket);
+  for (const s of [-1, 1]) {                     // the collar's two points
+    const wingG = new THREE.BufferGeometry();
+    wingG.setAttribute('position', new THREE.Float32BufferAttribute([
+      0.01 * s, 0.556, -0.082,  0.074 * s, 0.562, -0.062,  0.06 * s, 0.502, -0.1,
+      0.012 * s, 0.496, -0.106], 3));
+    wingG.setIndex(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+    wingG.computeVertexNormals();
+    const wing = new THREE.Mesh(wingG, trim);
+    wing.material.side = THREE.DoubleSide;
+    wing.position.y = H;
+    chest.add(wing);
+  }
+  // The belt, over where the shirt goes into the trousers, and its buckle.
+  const belt = _loft([{ y: H + 0.073, rx: 0.16, rz: 0.11, rf: 0.106 },
+                      { y: H + 0.112, rx: 0.158, rz: 0.108, rf: 0.105 }], leather, 20);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.034, 0.008),
+                                _cmat('#b9b3a4', { metal: true }));
+  buckle.position.set(0, H + 0.092, -0.107);
+  body.add(belt, buckle);
+  // The neck, leaning forward to the head as a neck does, and the hollow of
+  // the throat in the open collar.
+  const neck = _loft([{ y: G.shoulder + 0.045, rx: 0.056, rz: 0.058, rf: 0.05, z: 0.008 },
+                      { y: G.shoulder + 0.1, rx: 0.05, rz: 0.054, rf: 0.047, z: 0.002 },
+                      { y: G.shoulder + 0.15, rx: 0.052, rz: 0.058, rf: 0.046, z: -0.004 }], skin, 14);
   const head = _head(G);
-  head.position.y = G.shoulder + 0.18;
+  head.position.set(0, G.shoulder + 0.2, -0.012);
   chest.add(neck, head);
 
   const legs = [], arms = [];
   for (const s of [-1, 1]) {
-    // Leg: hip → knee → ankle, a boot under it.
+    // Leg: hip → knee → ankle, a boot under it. The thigh tapers to the
+    // knee; the calf is behind the shin and a third of the way down it.
     const hipPivot = new THREE.Group();
-    hipPivot.position.set(0.095 * s, G.hip, 0);
-    hipPivot.add(_limb(G.thigh, 0.072, trousers));
+    hipPivot.position.set(0.092 * s, G.hip, 0);
+    hipPivot.add(_loft([{ y: 0.04, rx: 0.07, rz: 0.09, rf: 0.08, x: s * 0.006 },
+                        { y: -0.04, rx: 0.086, rz: 0.094, rf: 0.086 },
+                        { y: -0.17, rx: 0.078, rz: 0.084, rf: 0.08 },
+                        { y: -0.31, rx: 0.064, rz: 0.066, rf: 0.066 },
+                        { y: -G.thigh, rx: 0.058, rz: 0.058, rf: 0.06 }], trousers, 16));
     const knee = new THREE.Group();
     knee.position.y = -G.thigh;
-    knee.add(_limb(G.shin, 0.056, trousers));
+    knee.add(_ball(0.059, trousers, 1, 1, 1.02));
+    knee.add(_loft([{ y: 0, rx: 0.057, rz: 0.058, rf: 0.058 },
+                    { y: -0.1, rx: 0.058, rz: 0.07, rf: 0.05 },
+                    { y: -0.2, rx: 0.053, rz: 0.064, rf: 0.046 },
+                    { y: -0.32, rx: 0.047, rz: 0.052, rf: 0.045 },
+                    { y: -G.shin + 0.035, rx: 0.05, rz: 0.056, rf: 0.05 }], trousers, 16));
+    // A work boot: the shaft the trouser leg falls over, the foot longer
+    // than it is wide and lower at the toe, a sole with a heel under it.
     const boot = new THREE.Group();
     boot.position.y = -G.shin;
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.075, 0.26), boots);
-    sole.position.set(0, -0.045, -0.055);
-    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), boots);
-    toe.scale.set(0.95, 0.72, 1.0);
-    toe.position.set(0, -0.05, -0.17);
-    boot.add(sole, toe);
+    boot.add(_loft([{ y: 0.075, rx: 0.044, rz: 0.05, rf: 0.044 },
+                    { y: 0.0, rx: 0.045, rz: 0.052, rf: 0.047 },
+                    { y: -0.04, rx: 0.046, rz: 0.056, rf: 0.05 }], boots, 14));
+    const foot = _loft([{ y: -0.072, rx: 0.028, rz: 0.012, rf: 0.02, z: -0.04 },
+                        { y: -0.058, rx: 0.043, rz: 0.04, rf: 0.026, z: -0.04 },
+                        { y: -0.01, rx: 0.048, rz: 0.058, rf: 0.026, z: -0.04 },
+                        { y: 0.06, rx: 0.05, rz: 0.04, rf: 0.026, z: -0.04 },
+                        { y: 0.13, rx: 0.053, rz: 0.026, rf: 0.026, z: -0.04 },
+                        { y: 0.18, rx: 0.049, rz: 0.024, rf: 0.026, z: -0.04 },
+                        { y: 0.207, rx: 0.03, rz: 0.014, rf: 0.02, z: -0.042 }], boots, 14);
+    foot.geometry.rotateX(-Math.PI / 2);           // loft's y → forward, its z → up
+    const tread = _loft([{ y: -0.076, rx: 0.03, rz: 0.004, rf: 0.014, z: -0.066 },
+                         { y: -0.058, rx: 0.046, rz: 0.004, rf: 0.014, z: -0.066 },
+                         { y: 0.06, rx: 0.053, rz: 0.004, rf: 0.014, z: -0.066 },
+                         { y: 0.14, rx: 0.056, rz: 0.004, rf: 0.012, z: -0.068 },
+                         { y: 0.19, rx: 0.05, rz: 0.004, rf: 0.011, z: -0.069 },
+                         { y: 0.212, rx: 0.03, rz: 0.004, rf: 0.009, z: -0.07 }], sole, 14);
+    tread.geometry.rotateX(-Math.PI / 2);
+    boot.add(foot, tread);
     knee.add(boot);
     hipPivot.add(knee);
+    hipPivot.rotation.y = -s * 0.1;                // the feet a little turned out
     body.add(hipPivot);
     legs.push({ pivot: hipPivot, knee: knee, boot: boot, sign: s });
 
-    // Arm: shoulder → elbow → wrist, a rolled sleeve, a glove.
+    // Arm: shoulder → elbow → wrist, a rolled sleeve, a glove. The shoulder
+    // is round under the shirt; the forearm thickest below the elbow and
+    // flat at the wrist.
     const shoulder = new THREE.Group();
     shoulder.position.set(G.shoulderX * s, G.shoulder, 0);
-    // The shoulder's round, inside the shirt's line, not a pad on top of it.
-    const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), shirt);
-    deltoid.position.set(-s * 0.008, -0.03, 0);
-    shoulder.add(deltoid, _limb(G.upperArm, 0.046, shirt));
+    shoulder.add(_loft([{ y: 0.012, rx: 0.012, rz: 0.018, x: -s * 0.034 },
+                        { y: 0.006, rx: 0.03, rz: 0.038, x: -s * 0.026 },
+                        { y: -0.012, rx: 0.046, rz: 0.052, x: -s * 0.012 },
+                        { y: -0.05, rx: 0.053, rz: 0.057 },
+                        { y: -0.17, rx: 0.046, rz: 0.05 },
+                        { y: -G.upperArm, rx: 0.042, rz: 0.044 }], shirt, 14));
     const elbow = new THREE.Group();
     elbow.position.y = -G.upperArm;
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.046, 0.05, 10), shirt);
-    cuff.position.y = -0.02;                      // the rolled sleeve, below the elbow
-    elbow.add(cuff, _limb(G.forearm, 0.038, skin));
+    elbow.add(_ball(0.043, shirt));
+    // The rolled sleeve, a thick ring just below the elbow.
+    const roll = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.011, 8, 18), trim);
+    roll.rotation.x = Math.PI / 2;
+    roll.position.y = -0.045;
+    elbow.add(roll);
+    elbow.add(_loft([{ y: -0.02, rx: 0.039, rz: 0.041 },
+                     { y: -0.08, rx: 0.039, rz: 0.042 },
+                     { y: -0.17, rx: 0.031, rz: 0.034 },
+                     { y: -G.forearm + 0.01, rx: 0.023, rz: 0.029 }], skin, 12));
     const hand = _glove(s, gloves);
     hand.position.y = -G.forearm;
     elbow.add(hand);
@@ -262,6 +593,8 @@ const GAIT = {
   elbow: 0.22, elbowRun: 1.1,   // the bend held, rad
   bob: 0.035,                   // m, the dip in double support
   twist: 0.09,                  // rad, the shoulders against the hips
+  sway: 0.016,                  // m, the hips over the planted foot
+  tip: 0.025,                   // rad, the pelvis dropping on the swing side
 };
 
 // The ground one gait cycle (two steps) covers, in metres: each step is the
@@ -320,6 +653,10 @@ function poseWalker(av, stride, moving, running, dt, t) {
   const c = Math.abs(Math.cos(stride));
   u.body.position.y = -GAIT.bob * (1 - c) * w * (running ? 1.6 : 1);
   u.body.rotation.x = -(running ? 0.12 : 0.04) * w;
+  // The weight goes over the planted foot (V4.34): the hips a little to that
+  // side and tipped, as they are in anybody's walk.
+  u.body.position.x = -GAIT.sway * Math.sin(stride) * w;
+  u.body.rotation.z = GAIT.tip * Math.sin(stride) * w;
   u.chest.rotation.y = GAIT.twist * Math.sin(stride) * w;
   // Standing, he breathes and looks about a little.
   const tt = (t || 0) / 1000;

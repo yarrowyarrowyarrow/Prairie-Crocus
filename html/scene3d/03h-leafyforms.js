@@ -259,6 +259,8 @@ function whorlSpray(shape) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(W / 2, H); g.lineTo(W / 2, H * 0.1); g.stroke();
+  const relief = document.createElement('canvas');                    // V4.34: its leaves' relief
+  relief.width = W; relief.height = H; g._shade = relief.getContext('2d');
   const nodes = Math.max(2, Math.floor((H * 0.9) / (len * 1.5)));
   for (let j = 0; j < nodes; j++) {
     const y = H - len * (0.9 + 1.5 * j);
@@ -268,7 +270,7 @@ function whorlSpray(shape) {
       g.restore();
     }
   }
-  const mk = woodyMask('whorl|' + shape, cv);
+  const mk = woodyMask('whorl|' + shape, cv, relief);
   sp = Object.assign(mk, { w: wide, h: H / len, leaves: nodes * WHORL_LEAVES, cluster: false,
                            leafCover: mk.cover });
   _WHORL_SPRAYS.set(shape, sp);

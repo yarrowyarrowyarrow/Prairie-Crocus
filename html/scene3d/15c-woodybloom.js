@@ -76,17 +76,43 @@ function woodyBloomApplies(p) {
 
 // One flower painted white at (x, y), `r` its radius in pixels: its petals
 // where they can be told apart, a dot where they cannot.
+//
+// And its relief on `g._shade` (V4.34, as a leafy shoot's card has one,
+// 03d-woody.js): each flower in a tone of its own, so a cluster is flowers
+// and not one cut shape; its petals alternately a shade apart and deeper
+// toward the throat; its centre the yellow-green a flower's middle is, which
+// multiplied into a white or a pale flower is what it shows.
 function _wbFlower(g, x, y, r, petals, spin) {
-  if (r < 3.5 || petals < 3) { g.beginPath(); g.arc(x, y, Math.max(1.2, r), 0, 6.2832); g.fill(); return; }
+  const S = g._shade;
+  let tone = 0;
+  if (S) { S._n = (S._n || 0) + 1; tone = 172 + ((S._n * 29) % 6) * 13; }     // 172 to 237
+  if (r < 3.5 || petals < 3) {
+    g.beginPath(); g.arc(x, y, Math.max(1.2, r), 0, 6.2832); g.fill();
+    if (S) {
+      S.fillStyle = _wdGrey(tone); S.beginPath(); S.arc(x, y, Math.max(1.2, r) + 0.6, 0, 6.2832); S.fill();
+      if (r >= 2) { S.fillStyle = 'rgba(120,110,40,0.45)'; S.beginPath(); S.arc(x, y, r * 0.3, 0, 6.2832); S.fill(); }
+    }
+    return;
+  }
   const n = Math.min(12, petals);
   for (let k = 0; k < n; k++) {
-    g.save();
-    g.translate(x, y); g.rotate(spin + k * 6.2832 / n);
-    g.beginPath(); g.ellipse(0, -r * 0.55, Math.max(1, r * Math.min(0.42, 2.4 / n)), r * 0.5, 0, 0, 6.2832);
-    g.fill();
-    g.restore();
+    for (const c of S ? [g, S] : [g]) {
+      c.save();
+      c.translate(x, y); c.rotate(spin + k * 6.2832 / n);
+      const pw = Math.max(1, r * Math.min(0.42, 2.4 / n));
+      c.beginPath(); c.ellipse(0, -r * 0.55, pw + (c === S ? 0.6 : 0), r * 0.5 + (c === S ? 0.6 : 0), 0, 0, 6.2832);
+      if (c === S) {
+        const grd = S.createLinearGradient(0, 0, 0, -r);
+        const t = tone + (k % 2 ? -12 : 8);
+        grd.addColorStop(0.15, _wdGrey(t - 46)); grd.addColorStop(0.6, _wdGrey(t)); grd.addColorStop(1, _wdGrey(t + 14));
+        S.fillStyle = grd;
+      }
+      c.fill();
+      c.restore();
+    }
   }
   g.beginPath(); g.arc(x, y, r * 0.22, 0, 6.2832); g.fill();
+  if (S) { S.fillStyle = 'rgb(176,160,70)'; S.beginPath(); S.arc(x, y, r * 0.24, 0, 6.2832); S.fill(); }
 }
 
 // The mask for a cluster of `arch`: `share` is one flower's width against the
@@ -106,6 +132,8 @@ function _wbMask(arch, petals, share, florets) {
   const g = cv.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#000'; g.fillRect(0, 0, W, W);
   g.fillStyle = g.strokeStyle = '#fff';
+  const relief = document.createElement('canvas');                      // V4.34
+  relief.width = relief.height = W; g._shade = relief.getContext('2d');
   const rnd = _lcg(23 + key.length * 131 + key.charCodeAt(0) * 7);      // 01b-surface.js
   const r = sh * W / 2;
   const put = (x, y) => _wbFlower(g, x * W, (1 - y) * W, r * (0.85 + 0.3 * rnd()), petals, rnd() * 6.283);
@@ -171,7 +199,13 @@ function _wbMask(arch, petals, share, florets) {
   map.mipmaps = mips; map.generateMipmaps = false;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.needsUpdate = true;
-  mk = { key, map, test: _WB_CUT, cover, mat: null };
+  // A long cluster is in its own shade toward its foot.
+  if (_WB_LONG[arch]) {
+    const S = g._shade, fall = S.createLinearGradient(0, 0, 0, W);
+    fall.addColorStop(0, 'rgba(0,0,0,0)'); fall.addColorStop(1, 'rgba(0,0,0,0.22)');
+    S.globalCompositeOperation = 'source-atop'; S.fillStyle = fall; S.fillRect(0, 0, W, W);
+  }
+  mk = { key, map, test: _WB_CUT, cover, mat: null, shade: cardShade(relief) };      // 03d-woody.js
   _WB_MASKS.set(key, mk);
   return mk;
 }
@@ -183,6 +217,7 @@ function _wbMaterial(mk) {
   const mat = new THREE.MeshStandardMaterial({
     roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide,
     alphaMap: mk.map, alphaTest: mk.test });
+  if (mk.shade) { mat.map = mk.shade; mat.color.setScalar(255 / CARD_NEUTRAL); }   // its relief (V4.34)
   const lift = sceneNight ? '0.45' : '0.22';
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(

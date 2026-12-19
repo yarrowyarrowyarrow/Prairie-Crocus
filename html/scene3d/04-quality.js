@@ -622,7 +622,7 @@ function buildHerbLayer(list, month, year, terrain) {
     const places = items.map(p => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     const mesh = instancedMesh(arch, total,
-      surfaceMaterial(MAT_PRESETS.herbLeaf, surf, true));
+      surfaceMaterial(MAT_PRESETS.herbLeaf, surf, true, null, !!arch.attributes.uv));
     const cards = window.leafyCardsMesh && leafyCardsMesh(arch, total, surf);   // a mat (V3.65)
     const names = new Array(total), ids = new Array(total);
     let idx = 0;

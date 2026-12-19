@@ -250,8 +250,16 @@ class VertexColourFlagTest(unittest.TestCase):
         self.assertGreaterEqual(len(calls), 15, "the surfaceMaterial calls moved")
         for name, line, args in calls:
             with self.subTest(f"{name}:{line}"):
-                # A fourth argument is a leaf cut-out (03d-woody.js, V3.49);
-                # the third is still the caller's word on colours.
+                # A fourth argument is a leaf cut-out (03d-woody.js, V3.49),
+                # a fifth whether the geometry says where each vertex is on
+                # its leaf (01c-leaves.js, V4.34: with no cut-out, so the
+                # fourth is null); the third is still the caller's word on
+                # colours.
+                if len(args) == 5:
+                    self.assertEqual(args[3], "null", f"{name}:{line}")
+                    self.assertIn("attributes.uv", args[4],
+                                  f"{name}:{line}: a relief the geometry does not ask for")
+                    continue
                 self.assertIn(
                     len(args), (3, 4),
                     f"{name}:{line} calls surfaceMaterial({', '.join(args)}) "

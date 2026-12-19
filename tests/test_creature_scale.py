@@ -319,7 +319,7 @@ class TestFlapFlapGlide(unittest.TestCase):
         # And the held pose must be a shallow V *above* the bottom of the
         # stroke, not `base` — parking a sailing monarch at the bottom of its
         # downstroke reads as a dead butterfly.
-        for name in ("06-fly.js", "09-models.js"):
+        for name in ("06c-flyer.js", "09-models.js"):
             src = _code(name)
             for m in re.finditer(r"base:\s*(-?[\d.]+),\s*amp:\s*([\d.]+)"
                                  r"[^}]*hold:\s*(-?[\d.]+)", src):

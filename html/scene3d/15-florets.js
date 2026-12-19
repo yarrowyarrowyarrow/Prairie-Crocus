@@ -152,18 +152,34 @@ function _buildDisc(arch, symmetry) {
   return g;
 }
 
+// `tier` (V4.34, 15g-petals.js): undefined is the flat petal above, as the
+// nodding flowers and the pond's still ask for it; 0 the flat petal carrying
+// the gradient; 1 and 2 a petal with its outline, curve and pigment. A tube
+// is a tube at every tier.
 const _FLORET_CACHE = new Map();
-function floretGeometry(petals, shape, symmetry) {
-  const key = petals + '|' + shape + '|' + symmetry;
+function floretGeometry(petals, shape, symmetry, tier) {
+  const lively = tier != null && typeof lifelikeFloret === 'function';
+  const key = petals + '|' + shape + '|' + symmetry + '|' + (lively ? tier : '');
   let g = _FLORET_CACHE.get(key);
-  if (!g) { g = _buildFloret(petals, shape, symmetry); _FLORET_CACHE.set(key, g); }
+  if (!g) {
+    if (!lively) g = _buildFloret(petals, shape, symmetry);
+    else if (tier < 1 || shape === 'tubular') g = petalTint(_buildFloret(petals, shape, symmetry));
+    else g = lifelikeFloret(petals, shape, symmetry, tier);
+    _FLORET_CACHE.set(key, g);
+  }
   return g;
 }
 const _DISC_CACHE = new Map();
-function discGeometry(arch, symmetry) {
-  const key = arch + '|' + symmetry;
+function discGeometry(arch, symmetry, tier, petals) {
+  const lively = tier != null && typeof lifelikeDisc === 'function';
+  const boss = lively && tier >= 2 && arch !== 'head' && symmetry !== 'bilateral'
+    && petals > 0 && petals <= 12;
+  const key = arch + '|' + symmetry + '|' + (lively ? Math.min(tier, 2) : '') + (boss ? 'b' : '');
   let g = _DISC_CACHE.get(key);
-  if (!g) { g = _buildDisc(arch, symmetry); _DISC_CACHE.set(key, g); }
+  if (!g) {
+    g = lively ? lifelikeDisc(arch, symmetry, Math.max(1, tier), petals) : _buildDisc(arch, symmetry);
+    _DISC_CACHE.set(key, g);
+  }
   return g;
 }
 
@@ -311,6 +327,7 @@ function buildFlorets(plants, month, terrain) {
     b.items.push(p);
   }
 
+  const drawn = [];
   for (const b of buckets.values()) {
     const petalXf = [], petalCol = [], discXf = [], discCol = [];
     const names = [], ids = [], discNames = [], discIds = [];
@@ -398,15 +415,26 @@ function buildFlorets(plants, month, terrain) {
         }
       }
     }
-    if (b.petals > 0) {
-      _addFloretMesh(floretGeometry(b.petals, b.shape, b.sym),
-                     petalXf, petalCol, names, ids);
-    }
-    if (discXf.length) {
-      _addFloretMesh(discGeometry(b.arch, b.sym), discXf, discCol,
-                     discNames, discIds);
-    }
+    drawn.push({ b, petalXf, petalCol, names, ids, discXf, discCol, discNames, discIds });
   }
+  // The detail each kind of flower gets, out of one budget for the scene
+  // (V4.34, 15g-petals.js): the kinds with the fewest flowers first.
+  const tiers = typeof petalTiers === 'function'
+    ? petalTiers(drawn.map((d) => ({ count: Math.max(d.petalXf.length, d.discXf.length) / 6,
+                                   petals: d.b.petals, disc: d.discXf.length > 0 })),
+                 PETAL_BUDGET[Math.max(1, Math.min(2, QUALITY))])
+    : null;
+  drawn.forEach((d, i) => {
+    const b = d.b, tier = tiers ? tiers[i] : undefined;
+    if (b.petals > 0) {
+      _addFloretMesh(floretGeometry(b.petals, b.shape, b.sym, tier),
+                     d.petalXf, d.petalCol, d.names, d.ids);
+    }
+    if (d.discXf.length) {
+      _addFloretMesh(discGeometry(b.arch, b.sym, tier, b.petals), d.discXf, d.discCol,
+                     d.discNames, d.discIds);
+    }
+  });
 }
 
 // A floret takes the SUN, which the billboard never did: MeshBasicMaterial is
@@ -417,11 +445,14 @@ function buildFlorets(plants, month, terrain) {
 // The share of the light on a petal's far side that it lets through (01c-leaves.js
 // does the same for a leaf at 0.45 to 0.55; a petal is thinner).
 const PETAL_TRANSLUCENCY = 0.8;
-let _FLORET_MAT = null;
-function floretMaterial() {
-  if (_FLORET_MAT) return _FLORET_MAT;
-  _FLORET_MAT = new THREE.MeshStandardMaterial({
-    roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide,
+// `pigment`: for a geometry that carries its own colour (15g-petals.js, RGBA).
+const _FLORET_MATS = {};
+function floretMaterial(pigment) {
+  const which = pigment ? 'p' : 'f';
+  if (_FLORET_MATS[which]) return _FLORET_MATS[which];
+  const _FLORET_MAT = _FLORET_MATS[which] = new THREE.MeshStandardMaterial({
+    roughness: pigment ? 0.55 : 0.62, metalness: 0.0, side: THREE.DoubleSide,
+    vertexColors: !!pigment,
     // Petals are thin and translucent — a real one glows when the sun is behind
     // it. A small emissive lift stands in for the transmission that would cost a
     // second render pass, and it is what keeps a shaded bloom from going grey.
@@ -442,14 +473,14 @@ function floretMaterial() {
     // was half bright faces and half near-black backs.
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
   };
-  _FLORET_MAT.customProgramCacheKey = () => 'floret' + (sceneNight ? 'n' : 'd');
+  _FLORET_MAT.customProgramCacheKey = () => 'floret' + which + (sceneNight ? 'n' : 'd');
   return _FLORET_MAT;
 }
 
 function _addFloretMesh(geo, xf, col, names, ids) {
   const count = xf.length / 6;
   if (!count) return;
-  const mesh = instancedMesh(geo, count, floretMaterial(), false);
+  const mesh = instancedMesh(geo, count, floretMaterial(!!geo.attributes.color), false);
   const q = new THREE.Quaternion(), e = new THREE.Euler();
   const v = new THREE.Vector3(), s = new THREE.Vector3(), m = new THREE.Matrix4();
   const c = new THREE.Color();

@@ -209,6 +209,11 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: nothing happens until you click a door by hand.
   - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
 
+- [ ] **Open the example yard → open the 3D window → 🚶 Walk → walk a few steps with W, stop, then right-drag to turn the view until you see his face.**
+  - Should see: a person. A body that narrows at the waist and widens at the shoulders, trousers that taper to the boots with a knee that bends as one leg (no gap of daylight at the knee or elbow), a face under the straw hat with eyes, brows, a nose and a mouth, gloved hands with fingers, a shirt with buttons and a pocket, and his shadow on the ground under him.
+  - Wrong if: any part is missing or black, the eyes are white rings with no iris, the hat covers his eyes from a level view, the shoulders stand up as two square pads, there is no shadow under him, or the picture stutters when he first appears and did not before.
+  - From: [V4.34](plans/V4.34-closer-to-life.md)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**
@@ -227,6 +232,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: a line naming up to three plants that would flower then, each with a Plant one button (V4.01 worked out May and Philadelphia Fleabane for the example as it then was; it has been re-planted since, in V4.15). The tour waits while the pointer is on the hint. Plant one takes you to 🚶 Walk with that plant on the trowel.
   - Wrong if: the hint goes away before you can reach it, or the button cannot be clicked because the hint redraws under the pointer (five redraws a second, tested only under Node).
   - From: [V4.09](plans/V4.09-labels-and-plant-one.md), [V4.01](plans/V4.01-what-feels-broken.md)
+
+- [ ] **Open the example yard → open the 3D window → 🐝 Fly → choose a bumble bee from the creature list (Hunt's Bumble Bee if it is listed), then a swallowtail, then a moth.**
+  - Should see: the insect in the lower middle of the picture, seen from above and behind so its back faces you. The bee: a furry thorax, an abdomen in bands of its own colours (Hunt's is yellow, orange, orange, yellow, then black), two pairs of clear veined wings beating, antennae, legs trailing. The swallowtail: yellow wings with black stripes, a black border with pale spots, and tails on the hind wings. The moth: narrower wings swept back, a thick furred body, feathered antennae.
+  - Wrong if: you see it tail first with its wings edge on, it fills the lower half of the picture like a windscreen, it sits behind the line of help text along the bottom, the wings are plain discs, a butterfly's wings are red where they should be orange or yellow, or the hair shimmers and crawls as you fly. Write the frames a second (Ctrl+Shift+F) with a bee and with none: the bee's coat is 3,000 hairs.
+  - From: [V4.34](plans/V4.34-closer-to-life.md)
+- [ ] **In the Fly door, fly up to a daisy-like flower (a blanketflower or a coneflower in the front bed) until it is as big as your hand on the screen, then to a leaf beside it, then to a tall spike of flowers (fireweed, by the house at the back).**
+  - Should see: petals that curve and are darker toward the middle, no two quite alike; a centre that is a bumpy dome, darker in the middle (a white anemone's or a rose's centre is a ring of small yellow stamens instead). On the leaf a paler line down the middle, fine veins running out from it, and one half a little brighter than the other. The spike made of separate flowers in slightly different tones with darker centres, darker toward its foot.
+  - Wrong if: a flower or a leaf is black or pure white, every petal is one flat colour, a leaf has a pale stripe down the middle and nothing else at every distance, the veins flicker as you move, or the flowers are slower to appear than before. Tell me which of these looks worst to you: the flat spike of flowers is the one I would do next.
+  - From: [V4.34](plans/V4.34-closer-to-life.md)
 
 ### If the 3D will not draw
 

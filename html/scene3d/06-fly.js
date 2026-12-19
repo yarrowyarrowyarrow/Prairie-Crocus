@@ -86,172 +86,9 @@ function inBloomNow(p) {
 const _esc = (s) => String(s).replace(/[&<>"]/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// A small procedural bee riding low-forward of the camera — company on the
-// flight, not a windshield. Styled by an appearance spec (V2.12) so the avatar
-// looks like the chosen species: fuzz/dark colours, abdominal band count, body
-// shape (round bumble / slender sweat / stout leafcutter), metallic sheen for
-// mason & green sweat bees. Lit + emissive so it reads under any sun; wings are
-// swept back, small and mostly transparent (the V2.12 fix — the old wing discs
-// covered half the screen).
-const _DEF_BEE_APP = { fuzz: '#d99b26', dark: '#201a14', bands: 2,
-                       shape: 'round', size: 1.0, metallic: false };
-function makeBeeAvatar(app) {
-  app = Object.assign({}, _DEF_BEE_APP, app || {});
-  const g = new THREE.Group();
-  const met = app.metallic ? { metalness: 0.7, roughness: 0.35 } : {};
-  const fuzz = new THREE.MeshStandardMaterial(Object.assign({ color: app.fuzz,
-                 roughness: 0.9, emissive: 0x241a08, emissiveIntensity: 0.4 }, met));
-  const dark = new THREE.MeshStandardMaterial(Object.assign({ color: app.dark,
-                 roughness: 0.85, emissive: 0x100c08, emissiveIntensity: 0.4 }, met));
-  const sphere = (r) => new THREE.SphereGeometry(r, 14, 10);
-  // Body shape: abdomen elongation + girth by growth form.
-  const shp = app.shape === 'slender' ? [0.82, 0.8, 1.7]
-            : app.shape === 'stout'   ? [1.02, 0.95, 1.2]
-            : [0.92, 0.88, 1.45];                                 // round
-  const thorax = new THREE.Mesh(sphere(0.5), fuzz); thorax.scale.set(1, 0.9, 1);
-  const head = new THREE.Mesh(sphere(0.32), dark); head.position.set(0, 0, -0.62);
-  g.add(thorax, head);
-  const antGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.4, 5);
-  for (const s of [-1, 1]) {
-    const a = new THREE.Mesh(antGeo, dark);
-    a.position.set(0.1 * s, 0.16, -0.82); a.rotation.set(-0.9, 0, 0.25 * s);
-    g.add(a);
-  }
-  const abdomen = new THREE.Mesh(sphere(0.55), dark);
-  abdomen.scale.set(shp[0], shp[1], shp[2]); abdomen.position.set(0, -0.03, 0.8);
-  g.add(abdomen);
-  // Abdominal banding.
-  //
-  // `band_colours` (V2.36, schema v58) is this species' OWN tergite colours,
-  // T1..T6, already resolved to hex by src/scene_wildlife.py — the field every
-  // bumblebee key is written in, and the one that stops the catalogue's 29
-  // Bombus being one animal. Each tergite gets its own ring down the abdomen,
-  // front to back, so B. huntii's orange midriff and B. terricola's yellow one
-  // are different bees rather than the same bee twice.
-  //
-  // Falls back to the old count-of-stripes when a species has no record.
-  const cols = Array.isArray(app.band_colours) ? app.band_colours : null;
-  if (cols && cols.length) {
-    const span = shp[2] * 1.06;                   // abdomen length in local z
-    const z0 = 0.8 - span * 0.5;
-    const step = span / cols.length;
-    for (let i = 0; i < cols.length; i++) {
-      const m = new THREE.MeshStandardMaterial(Object.assign(
-        { color: new THREE.Color(cols[i]), roughness: 0.9,
-          emissive: 0x120d06, emissiveIntensity: 0.4 }, met));
-      const band = new THREE.Mesh(sphere(0.57), m);
-      // Slightly proud of the abdomen so each ring reads as a band rather
-      // than as a shading artefact, and a hair over one step long so
-      // neighbours meet with no gap of the body colour between them.
-      band.scale.set(shp[0] * 1.02, shp[1] * 1.02, (step / 0.57) * 0.62);
-      band.position.set(0, -0.03, z0 + step * (i + 0.5));
-      g.add(band);
-    }
-  } else {
-    const nb = Math.max(0, Math.min(3, app.bands | 0));
-    for (let i = 0; i < nb; i++) {
-      const band = new THREE.Mesh(sphere(0.57), fuzz);
-      band.scale.set(shp[0] * 1.02, shp[1] * 1.02, 0.34);
-      band.position.set(0, -0.03, 0.5 + i * 0.45);
-      g.add(band);
-    }
-  }
-  const tip = new THREE.Mesh(sphere(0.3), app.cuckoo ? fuzz : dark);
-  tip.scale.set(0.9, 0.85, 1.1); tip.position.set(0, -0.04, 0.8 + shp[2] * 0.35);
-  g.add(tip);
-  const wingGeo = new THREE.CircleGeometry(0.55, 12);
-  const wingM = new THREE.MeshBasicMaterial({ color: 0xe8f1fa, transparent: true,
-                 opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
-  const wings = [];
-  for (const s of [-1, 1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(0.14 * s, 0.38, 0.05);
-    const w = new THREE.Mesh(wingGeo, wingM);
-    w.scale.set(0.5, 1.0, 1); w.position.set(0.42 * s, 0.05, 0.18);
-    w.rotation.set(-1.15, 0, 0.25 * s);        // swept back, near-flat
-    pivot.add(w); g.add(pivot);
-    wings.push({ pivot, sign: s });
-  }
-  g.userData.wings = wings;
-  g.userData.flap = { base: 0.2, amp: 0.75, speed: 0.09 };   // fast bee flutter
-  g.scale.setScalar(0.2 * (0.82 + 0.32 * (app.size || 1)));
-  return g;
-}
-
-// A butterfly (or drab moth) riding low-forward of the camera. Two wing pairs
-// per side on a slim body; the wings flap up and down with a graceful, slower
-// beat than the bee. Colours: butterflies get a warm patterned upper wing, moths
-// a muted tan/grey. Lit + emissive so the flyer reads under any sun angle.
-function makeButterflyAvatar(moth, app) {
-  const g = new THREE.Group();
-  const bodyM = new THREE.MeshStandardMaterial({ color: moth ? 0x4a3d2e : 0x2a2320,
-                 roughness: 0.85, emissive: 0x140f0a, emissiveIntensity: 0.5 });
-  const _c = (hex, fb) => (hex ? new THREE.Color(hex).getHex() : fb);
-  const foreCol = _c(app && app.fore, moth ? 0xb8a274 : 0xe6912f);   // upper wing
-  const hindCol = _c(app && app.hind, moth ? 0x9c8763 : 0xd8701f);   // lower wing
-  const edge = _c(app && app.edge, moth ? 0x5c4a30 : 0x2a1c10);
-  const wingMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7,
-                    emissive: c, emissiveIntensity: 0.28, side: THREE.DoubleSide,
-                    flatShading: true });
-  const sphere = (r) => new THREE.SphereGeometry(r, 12, 9);
-  // slim segmented body along -z (head) .. +z (abdomen)
-  const thorax = new THREE.Mesh(sphere(0.16), bodyM); thorax.scale.set(1, 1, 1.4);
-  const head = new THREE.Mesh(sphere(0.12), bodyM); head.position.set(0, 0.02, -0.28);
-  const abd = new THREE.Mesh(sphere(0.13), bodyM);
-  abd.scale.set(0.8, 0.8, 2.6); abd.position.set(0, -0.01, 0.4);
-  g.add(thorax, head, abd);
-  const antGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.32, 4);
-  const clubGeo = new THREE.SphereGeometry(0.03, 6, 5);
-  for (const s of [-1, 1]) {
-    const a = new THREE.Mesh(antGeo, bodyM);
-    a.position.set(0.06 * s, 0.08, -0.42); a.rotation.set(-0.7, 0, 0.28 * s);
-    g.add(a);
-    if (!moth) {                                  // clubbed tips = butterfly
-      const c = new THREE.Mesh(clubGeo, bodyM);
-      c.position.set(0.13 * s, 0.2, -0.54); g.add(c);
-    }
-  }
-  // A wing = fore + hind lobe, built flat in the XZ plane then hung off a pivot
-  // on the body midline so it flaps around the forward (z) axis.
-  const foreGeo = new THREE.CircleGeometry(0.42, 16).rotateX(-Math.PI / 2);
-  const hindGeo = new THREE.CircleGeometry(0.30, 14).rotateX(-Math.PI / 2);
-  const wings = [];
-  for (const s of [-1, 1]) {
-    const pivot = new THREE.Group();
-    const fore = new THREE.Mesh(foreGeo, wingMat(foreCol));
-    fore.scale.set(0.85, 1, moth ? 0.7 : 0.95);
-    fore.position.set(0.42 * s, 0, -0.1);
-    const hind = new THREE.Mesh(hindGeo, wingMat(hindCol));
-    hind.scale.set(0.9, 1, 1.05);
-    hind.position.set(0.4 * s, -0.01, 0.3);
-    const rim = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.42, 18).rotateX(-Math.PI / 2),
-                  new THREE.MeshBasicMaterial({ color: edge, side: THREE.DoubleSide,
-                    transparent: true, opacity: 0.5 }));
-    rim.position.set(0.42 * s, 0.002, -0.1); rim.scale.set(0.85, 1, 0.95);
-    pivot.add(fore, hind, rim);
-    g.add(pivot);
-    wings.push({ pivot, sign: s });
-  }
-  g.userData.wings = wings;
-  // Rest angled downward so the wings frame the lower view rather than fill it;
-  // moths beat faster + shallower, butterflies a big slow graceful flap.
-  // `skew` > 0.5 = a long unhurried lift then a snap down, which is what a
-  // lepidopteran beat actually looks like; 0.5 is the symmetric sine every
-  // other taxon keeps. See flapWings in 07-wildlife.js.
-  // V2.45b: amplitude roughly doubled. The authored sweep was ~60 deg,
-  // centred near horizontal — so a butterfly read as a flat cut-out
-  // gliding along even while the maths was moving its wings correctly.
-  // A real lepidopteran brings its wings from near-vertical above the
-  // body to near-vertical below: ~140 deg, and the up-position is what
-  // makes the shape recognisable at any distance.
-  // `hold` (V2.46) is where the wings sit through a GLIDE: a shallow V a little
-  // above horizontal, held still. It is not `base` — base is the bottom of the
-  // downstroke, and parking a sailing monarch there reads as a dead butterfly.
-  g.userData.flap = moth ? { base: -0.75, amp: 1.55, speed: 0.055, skew: 0.58, hold: 0.10 }
-                         : { base: -1.05, amp: 2.20, speed: 0.028, skew: 0.64, hold: 0.18 };
-  g.scale.setScalar(moth ? 0.42 : 0.46);
-  return g;
-}
+// The flyer's body (`makeBeeAvatar`, `makeButterflyAvatar`) is 06c-flyer.js's
+// since V4.34 (F357): this file is how the flight behaves, that one what the
+// insect is made of. Both are called from `ensureAvatar`, at run time.
 
 // (Re)build the avatar for the current beeKind + appearance and park it
 // low-forward of the camera. Cached by a signature so switching creatures
@@ -286,7 +123,10 @@ function ensureAvatar() {
 // SIZE, which is what makes this self-correcting: a hawkmoth and a sweat bee
 // end up framed the same way without a per-species table, and re-measuring a
 // species in the bench moves its avatar with it.
-const _AVATAR_STANDOFF = { bee: 2.6, butterfly: 1.0, moth: 1.1 };
+// A butterfly's and a moth's were 1.0 and 1.1 wingspans while they were seen
+// edge on (V4.34): seen onto their backs that is a windscreen, so they stand
+// off twice as far, a third of the view's width.
+const _AVATAR_STANDOFF = { bee: 2.6, butterfly: 2.2, moth: 2.2 };
 
 // …with a floor, because proportionality alone puts the smallest animals
 // through the near plane. A Western Tailed-Blue is 22.5 mm across, so a strict
@@ -296,6 +136,13 @@ const _AVATAR_STANDOFF = { bee: 2.6, butterfly: 1.0, moth: 1.1 };
 // they ARE the tiniest.
 const _AVATAR_MIN_STANDOFF = 0.028;
 
+// How far down the view it rides, as a share of the half-height (0.78 until
+// V4.34 put it clear of the hint along the bottom), and how far it is tipped
+// to show its back, in radians. Both are choices about a picture, not
+// measurements of an animal.
+const _AVATAR_DROP = 0.5;
+const _AVATAR_PITCH = 0.7;
+
 function _sizeAvatarToLife() {
   const size = beeApp && beeApp.real_size;
   if (!beeAvatar || !size || !(size.true_m > 0)) return;   // older scene: leave it
@@ -303,7 +150,9 @@ function _sizeAvatarToLife() {
   // measured nose-to-sting down Z, a lep across the wings on X.
   const axis = size.axis || (beeKind === 'bee' ? 'z' : 'x');
   beeAvatar.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(beeAvatar);
+  // A body length is the body's: not its antennae or its trailing legs
+  // (`core`, 06c-flyer.js, V4.34).
+  const box = new THREE.Box3().setFromObject(beeAvatar.userData.core || beeAvatar);
   if (box.isEmpty()) return;
   const s = box.getSize(new THREE.Vector3());
   const have = axis === 'x' ? s.x : (axis === 'y' ? s.y : s.z);
@@ -327,9 +176,15 @@ function _sizeAvatarToLife() {
   //
   // Deriving it from the camera means it cannot be wrong again, and it tracks
   // any future fov change for free.
-  beeAvatar.position.set(0, -_viewHalfHeight(stand) * 0.78, -stand);
+  beeAvatar.position.set(0, -_viewHalfHeight(stand) * _AVATAR_DROP, -stand);
   beeAvatar.userData.standoff = stand;
-  beeAvatar.userData.dropRatio = (_viewHalfHeight(stand) * 0.78) / stand;
+  beeAvatar.userData.dropRatio = (_viewHalfHeight(stand) * _AVATAR_DROP) / stand;
+  // Seen onto its back (V4.34, F357). The eye is level and behind, so the
+  // animal was seen tail first, its wings edge on: the one view in which a
+  // bumblebee's bands and a butterfly's wings cannot be told. Tipped nose up
+  // by _AVATAR_PITCH its back turns to the eye, as if seen from above and
+  // behind, where a chase view sits; its back is what a person knows it by.
+  beeAvatar.rotation.x = _AVATAR_PITCH;
 }
 
 // Half the visible height at distance `d`, in world units.
@@ -372,6 +227,8 @@ function disposeObject(root) {
     if (o.geometry) o.geometry.dispose();
     if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material]))
       m && m.dispose();
+    // An instanced mesh (the flyer's coat of hair, V4.34) holds its own buffers.
+    if (o.isInstancedMesh) o.dispose();
   });
 }
 const _BEE_MOVE_CODES = new Set([

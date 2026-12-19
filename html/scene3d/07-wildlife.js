@@ -167,7 +167,7 @@ function makeCritShadow(r) {
 
 function _extentAlong(obj, axis) {
   obj.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(obj);
+  const box = new THREE.Box3().setFromObject(obj.userData.core || obj);
   if (box.isEmpty()) return 0;
   const s = box.getSize(new THREE.Vector3());
   return axis === 'x' ? s.x : (axis === 'y' ? s.y : s.z);

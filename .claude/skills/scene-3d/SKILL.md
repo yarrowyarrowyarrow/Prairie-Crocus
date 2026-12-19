@@ -22,7 +22,10 @@ in software and read the pictures: `python scripts/render_yard.py --out <dir>`
 
 **Read [models.md](models.md) first** (moved from CLAUDE.md in V3.90): which
 plans hold the 3D review, the owner's decisions, and every plant model read
-against its photographs, with what is still wrong.
+against its photographs, with what is still wrong. Its last section (V4.34)
+is how the surfaces are drawn (petals, a leaf's veins and fold, a card's
+relief), the walker's and the flyer's bodies, and how to photograph any of it
+from an insect's distance.
 
 ## Architecture in one page
 

@@ -372,6 +372,23 @@ archetypes wherever the difference would be visible:
   design's own windbreaks, with each material's wind constant acting as a
   stiffness class.
 
+## What V4.34 added: surface
+
+Everything above is form. Since V4.34 ([plan](plans/V4.34-closer-to-life.md))
+each form also has a surface, shared by every species:
+
+- **A petal** (`15g-petals.js`) has an outline (a ray's strap, a broad petal's
+  claw, a notch), a curve and a pigment that deepens to the throat; a
+  composite's disc is a dome of florets and a simple flower's centre a boss
+  of stamens. Fine, mid or flat by a triangle budget for the scene.
+- **A leaf blade** built by `03c-leafy.js` has a midrib, side veins (along
+  the blade on a grass) and a fold, drawn by the shader
+  (`01c-leaves.js applyLeafRelief`) at no triangle.
+- **A card** (a leafy shoot's, a flower cluster's) has a relief painted
+  beside its mask: each leaf or flower its own tone, a midrib, a centre.
+- **The gardener** (`20b-gardener.js`) is lofted from cross-sections; **the
+  insect you fly as** (`06c-flyer.js`) is built from its parts by its record.
+
 ## Regenerating the gallery & images
 
 The gallery scenes and the flower sheet are generated — re-run these if the

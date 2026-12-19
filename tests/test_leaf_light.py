@@ -123,7 +123,8 @@ class LeafLightWiringTest(unittest.TestCase):
         one of these would quietly bring back the opaque leaves."""
         three = _read(_THREE)
         hooks = re.findall(r"'(#include <\w+>)'", _js("01c-leaves.js"))
-        self.assertEqual(len(set(hooks)), 4, f"expected four hooks, found {hooks}")
+        # Four for the light, three more for the leaf's own relief (V4.34).
+        self.assertEqual(len(set(hooks)), 7, f"expected seven hooks, found {hooks}")
         for hook in set(hooks):
             with self.subTest(hook):
                 self.assertIn(hook, three)

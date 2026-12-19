@@ -84,6 +84,9 @@ function _lbBlade(B, A, T, S, L, W, shape, segs, droop, shade) {
   let N = _lbCross(T, S);
   if (N[1] < 0) N = [-N[0], -N[1], -N[2]];
   const base = B.pos.length / 3;
+  // Where each vertex is on the leaf, for its veins and fold (01c-leaves.js,
+  // V4.34): across from -1 to 1, along from 0 to 1 (2 to 3: veins along it).
+  const uvs = B.uvs || (B.uvs = []), v0 = typeof LEAF_PARALLEL !== 'undefined' && LEAF_PARALLEL[shape] ? 2 : 0;
   if (segs <= 1) {                       // base, the two sides at the widest, tip
     const dn = droop * 0.5, tip = _lbAdd(_lbAdd(A, T, L * Math.cos(dn)), N, -L * Math.sin(dn));
     const m = _lbAdd(_lbAdd(A, T, L * (_PEAK_T[shape] || 0.4)), N, -L * Math.sin(dn) * 0.3);
@@ -91,6 +94,8 @@ function _lbBlade(B, A, T, S, L, W, shape, segs, droop, shade) {
                m[0] + S[0] * W / 2, m[1] + S[1] * W / 2, m[2] + S[2] * W / 2,
                tip[0], tip[1], tip[2]);
     for (let i = 0; i < 12; i++) B.col.push(shade);
+    const pk = _PEAK_T[shape] || 0.4;
+    uvs.push(base, 0, v0, base + 1, -1, v0 + pk, base + 2, 1, v0 + pk, base + 3, 0, v0 + 1);
     B.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
     return tip;
   }
@@ -111,6 +116,7 @@ function _lbBlade(B, A, T, S, L, W, shape, segs, droop, shade) {
     B.pos.push(c[0] - S[0] * w, c[1] - S[1] * w, c[2] - S[2] * w,
                c[0] + S[0] * w, c[1] + S[1] * w, c[2] + S[2] * w);
     B.col.push(shade, shade, shade, shade, shade, shade);
+    uvs.push(B.pos.length / 3 - 2, -1, v0 + tt, B.pos.length / 3 - 1, 1, v0 + tt);
     prev = tt;
   }
   for (let i = 0; i < ts.length - 1; i++) {
@@ -584,6 +590,14 @@ function buildLeafyGeo(p, v) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos.map(x => x * s), 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
+  if (B.uvs && B.uvs.length) {
+    // 9 across: not a leaf (a stem, an underlay), and drawn as before.
+    const uv = new Float32Array(B.pos.length / 3 * 2).fill(9);
+    for (let i = 0; i < B.uvs.length; i += 3) {
+      uv[B.uvs[i] * 2] = B.uvs[i + 1]; uv[B.uvs[i] * 2 + 1] = B.uvs[i + 2];
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
   g.setIndex(B.idx);
   g.computeVertexNormals();
   // The frame is as wide as the plant is recorded to spread, whatever the body

@@ -368,6 +368,11 @@ function plantMaterial(opts = {}) {
   });
   // A leafy shoot drawn as one card, cut to its leaves' outline (03d-woody.js).
   if (opts.cut) { mat.alphaMap = opts.cut.map; mat.alphaTest = opts.cut.test; }
+  // Its leaves' relief, painted beside the mask (03d-woody.js, V4.34): the
+  // colour is lifted by what "unchanged" is painted as.
+  if (opts.cut && opts.cut.shade && typeof CARD_NEUTRAL !== 'undefined') {
+    mat.map = opts.cut.shade; mat.color.setScalar(255 / CARD_NEUTRAL);
+  }
   const strength = opts.wind || 0;
   const detail = opts.detail || '';
   const dscale = opts.detailScale || 1.0;
@@ -440,14 +445,21 @@ function plantMaterial(opts = {}) {
     const before = mat.onBeforeCompile;
     mat.onBeforeCompile = (shader) => { before(shader); applyLeafLight(shader, trans); };
   }
+  // A blade's own midrib, veins and fold, where its geometry says where each
+  // vertex is on the leaf (01c-leaves.js, V4.34).
+  const relief = !!opts.relief && typeof applyLeafRelief === 'function';
+  if (relief) {
+    const before = mat.onBeforeCompile;
+    mat.onBeforeCompile = (shader) => { before(shader); applyLeafRelief(shader); };
+  }
   // The cache key has to name every branch of the injection above, or three.js
   // reuses one compiled program for materials whose shaders differ.
-  if (strength > 0 || detail || trans > 0) {
+  if (strength > 0 || detail || trans > 0 || relief) {
     mat.customProgramCacheKey = () =>
       'plant' + strength.toFixed(4) + (opts.vertexColors ? 'c' : '')
       + '|' + detail + dscale.toFixed(2) + damount.toFixed(2)
       + (cylindrical ? 'cyl' : 'tri') + (opts.stiffness ?? 1).toFixed(2)
-      + '|t' + trans.toFixed(3);
+      + '|t' + trans.toFixed(3) + (relief ? '|r' : '');
   }
   return mat;
 }
@@ -464,9 +476,12 @@ const _MAT_CACHE = {};
 // vertexColors:true material over geometry with no colour attribute renders
 // black. The two paths have always needed two materials for this reason; the
 // flag is what keeps that true now that the material is also per-surface-class.
-function surfaceMaterial(preset, cls, vc, cut) {
+// `relief`: the geometry carries each vertex's place on its leaf (V4.34): only
+// then, because a geometry with no `uv` reads as all midrib.
+function surfaceMaterial(preset, cls, vc, cut, relief) {
+  relief = !!relief && !STYLISED;
   const key = preset.key + '|' + cls + '|' + (vc ? 'c' : '') + (STYLISED ? '|s' : '')
-    + (cut ? '|' + cut.key : '');
+    + (cut ? '|' + cut.key : '') + (relief ? '|r' : '');
   if (!_MAT_CACHE[key]) {
     _MAT_CACHE[key] = plantMaterial(Object.assign({}, preset, STYLISED
       // Stylised drops the whole surface layer: no bark grain, no leaf veining,
@@ -477,7 +492,7 @@ function surfaceMaterial(preset, cls, vc, cut) {
       ? { vertexColors: !!vc, detail: '', flatShading: true }
       : { vertexColors: !!vc,
           detail: cls ? preset.detailKind + '.' + cls : preset.detailKind },
-      { translucency: preset.translucency ?? LEAF_TRANSLUCENCY[preset.key] ?? 0, cut }));
+      { translucency: preset.translucency ?? LEAF_TRANSLUCENCY[preset.key] ?? 0, cut, relief }));
   }
   return _MAT_CACHE[key];
 }
