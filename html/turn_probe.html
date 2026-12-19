@@ -1,0 +1,185 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">measuring…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// What was placed together picked together, a selection turned as a whole,
+// and the planted areas switched off (dev page + the harness behind
+// tests/test_selection_turn.py and tests/test_planted_areas_switch.py, V4.37,
+// F376 and F379). Drives the real map.html in a frame, as move_probe.html
+// does, recording every call the page makes to Python instead of sending it.
+// Results go into document.title as JSON.
+
+const LAT = 53.5461, LNG = -113.4938, D = 0.0002;
+const YARD = [[LAT - D, LNG - D * 1.5], [LAT - D, LNG + D * 1.5],
+              [LAT + D, LNG + D * 1.5], [LAT + D, LNG - D * 1.5]];
+const out = {};
+let w, calls = [];
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+function called(name) { return calls.filter(c => c[0] === name); }
+function kinds() { return w.selectedItems.map(s => s.kind).sort(); }
+function rect(id, lat, lng, label, planted) {
+  const h = D * 0.12, v = D * 0.2;
+  return { shape_id: id, shape_type: 'Garden Bed', label: label || '',
+           planted: !!planted,
+           points: [[lat - h, lng - v], [lat - h, lng + v],
+                    [lat + h, lng + v], [lat + h, lng - v]] };
+}
+function benchKey(n) {
+  return Object.keys(w.structureMarkers).filter(k =>
+    w.structureMarkers[k]._pdStruct.structId === 'bench')[n];
+}
+function benchItem(n) {
+  const k = benchKey(n), st = w.structureMarkers[k]._pdObject;
+  return { kind: 'structure', structureId: k, structId: st.structId,
+           lat: st.lat, lng: st.lng };
+}
+
+async function design() {
+  w.clearAll();
+  w.clearMeasure();
+  w.clearAnnotations();
+  w.loadBoundary(JSON.stringify({ id: 'b1', color: 'green', points: YARD }), false);
+  w.placePlantMarker(42, 'Wild Bergamot', LAT + D * 0.5, LNG + D, 2, 'wildflower', null);
+  // Three beds placed as a row (one group), one bed drawn on its own, and a
+  // meadow the plants stand in.
+  w.loadShape(rect('bed1', LAT - D * 0.6, LNG - D * 0.9, 'Raised bed'));
+  w.loadShape(rect('bed2', LAT - D * 0.6, LNG - D * 0.3, 'Raised bed'));
+  w.loadShape(rect('bed3', LAT - D * 0.6, LNG + D * 0.3, 'Raised bed'));
+  w.loadShape(rect('alone', LAT + D * 0.1, LNG - D * 0.9, 'Herbs'));
+  w.loadShape(rect('meadow', LAT + D * 0.5, LNG + D, 'Meadow', true));
+  w.loadStructure({ id: 'bench', name: 'Bench', size_m: 1.8, width_m: 0.6,
+                    bearing_deg: 30 }, LAT + D * 0.1, LNG + D * 0.2);
+  w.loadStructure({ id: 'bench', name: 'Bench', size_m: 1.8, width_m: 0.6 },
+                  LAT + D * 0.1, LNG + D * 0.6);
+  w.loadStructure({ id: 'door', name: 'Door', size_m: 1.2, width_m: 0.3, on_wall: true },
+                  LAT + D * 0.9, LNG + D * 0.9);
+  w.loadHedgerow({ points: [[LAT + D * 0.4, LNG - D], [LAT + D * 0.4, LNG]],
+                   hedge_id: 'fence1', style: 'fence', fence_kind: 'board',
+                   color: '#795548', width_m: 0.3, spacing_m: 1, species: '' });
+  w.setPlacementGroups({
+    shapes: { bed1: 'g-beds', bed2: 'g-beds', bed3: 'g-beds' },
+    objects: [['bench', LAT + D * 0.1, LNG + D * 0.2, 'g-benches'],
+              ['bench', LAT + D * 0.1, LNG + D * 0.6, 'g-benches']] });
+  await wait(50);
+}
+
+function snapshot() {
+  const s = { beds: {}, benches: [] };
+  ['bed1', 'bed2', 'bed3', 'alone'].forEach(id => {
+    const poly = w._getShapePolygon(id);
+    s.beds[id] = { record: poly._shape.points.map(p => p.slice()),
+                   drawn: poly.getLatLngs()[0].map(q => [q.lat, q.lng]) };
+  });
+  [0, 1].forEach(n => {
+    const st = w.structureMarkers[benchKey(n)]._pdObject;
+    s.benches.push({ lat: st.lat, lng: st.lng, bearing: st.bearing,
+                     drawn: st.layer.getLatLngs()[0].map(q => [q.lat, q.lng]) });
+  });
+  const c = Object.values(w.plantMarkers)[0];
+  s.plant = [c._pd.lat, c._pd.lng, c.getLatLng().lat, c.getLatLng().lng];
+  s.fence = w.hedgerowLayers.fence1._lineCfg.points.map(p => p.slice());
+  return s;
+}
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: (t, name) => (...args) => { calls.push([name].concat(args)); } });
+  await design();
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [60, 60] });
+  await wait(300);
+
+  // ── One bed of a row picked: the badge offers the rest ───────────────────
+  w.selectedItems = [{ kind: 'shape', shapeId: 'bed2' }];
+  w._refreshSelectionVisuals();
+  const badge = () => w.document.getElementById('_pd_sel_badge');
+  out.one_bed = { mates: w.groupMatesUnpicked(), badge: badge().textContent,
+                  buttons: Array.from(badge().querySelectorAll('button')).map(b => {
+                    const r = b.getBoundingClientRect();
+                    return [b.id, Math.round(r.width), Math.round(r.height)]; }) };
+  w.document.getElementById('_pd_sel_grp').click();
+  out.whole_group = { picked: w.selectedItems.map(s => s.shapeId).sort(),
+                      mates_left: w.groupMatesUnpicked(),
+                      offered_again: !!w.document.getElementById('_pd_sel_grp') };
+  // A bed drawn on its own has no group to offer.
+  w.selectedItems = [{ kind: 'shape', shapeId: 'alone' }];
+  w._refreshSelectionVisuals();
+  out.alone = { mates: w.groupMatesUnpicked(),
+                offered: !!w.document.getElementById('_pd_sel_grp'),
+                turns: !!w.document.getElementById('_pd_sel_cw') };
+  // An object's right-click offers its group; a bench with none would not.
+  out.bench_menu = w.groupMenuItems(benchItem(0)).map(i => i.label || i);
+  w.selectedItems = [benchItem(0)];
+  w.selectWholeGroups();
+  out.bench_group = kinds();
+
+  // ── The three beds turned 15° clockwise from the badge ──────────────────
+  await design();
+  w.selectedItems = [{ kind: 'shape', shapeId: 'bed1' }];
+  w.selectWholeGroups();
+  const before = snapshot();
+  calls = [];
+  w.document.getElementById('_pd_sel_cw').click();
+  const sent = called('onSelectionDragged');
+  out.turn = { calls: sent.length, payload: sent.length ? JSON.parse(sent[0][1]) : null,
+               before: before, after: snapshot(), still: kinds() };
+  // Twenty-three more bring them back to where they were.
+  for (let i = 0; i < 23; i++) w.turnSelection(15);
+  out.turn.round = snapshot();
+  out.turn.round_calls = called('onSelectionDragged').length;
+
+  // ── Everything picked, then R: all of it about one middle ───────────────
+  await design();
+  w.selectAll();
+  const b2 = snapshot();
+  calls = [];
+  out.key = { turned: w.turnHoveredObject() };
+  const s2 = called('onSelectionDragged');
+  out.key.payload = s2.length ? JSON.parse(s2[0][1]) : null;
+  out.key.before = b2;
+  out.key.after = snapshot();
+  out.key.own_turn_calls = called('onStructureTurned').length;
+  // Anticlockwise from the badge undoes it.
+  w.document.getElementById('_pd_sel_ccw').click();
+  out.key.back = snapshot();
+
+  // ── One thing picked: R is the object under the pointer's, as before ────
+  await design();
+  w.selectedItems = [benchItem(0)];
+  w._refreshSelectionVisuals();
+  calls = [];
+  out.one = { key: w.turnSelectionKey(),
+              dragged: called('onSelectionDragged').length };
+
+  // ── The planted areas switched off (F379) ───────────────────────────────
+  await design();
+  w.clearSelection();
+  const on = id => w.map.hasLayer(w.shapeLayers[id]);
+  out.areas = { before: [on('meadow'), on('bed1')] };
+  w.setPlantedAreasVisible(false);
+  out.areas.off = [on('meadow'), on('bed1')];
+  w.selectAll();
+  out.areas.select_all = w.selectedItems.filter(s => s.kind === 'shape')
+                          .map(s => s.shapeId).sort();
+  out.areas.in_box = w._marqueeHitTest(w.L.latLngBounds(
+    [LAT - D, LNG - D * 1.5], [LAT + D, LNG + D * 1.5]))
+    .filter(h => h.kind === 'shape').map(h => h.shapeId).sort();
+  // One loaded while they are off stays off.
+  w.loadShape(rect('late', LAT + D * 0.5, LNG - D * 0.2, 'Late meadow', true));
+  out.areas.loaded_off = on('late');
+  w.setPlantedAreasVisible(true);
+  out.areas.on_again = [on('meadow'), on('late'), on('bed1')];
+}
+
+run().then(
+  () => { document.title = 'MEASURED ' + JSON.stringify(out); },
+  e => { out.error = String(e && e.stack || e); document.title = 'MEASURED ' + JSON.stringify(out); }
+).finally(() => { document.getElementById('out').textContent = JSON.stringify(out, null, 1); });
+</script>
+</body></html>

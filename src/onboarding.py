@@ -293,7 +293,25 @@ def example_features(sw_lat: float, sw_lng: float,
         out.append({"type": "Feature", "geometry": geometry,
                     "properties": props})
     _onto_walls(out)
+    _group_by_name(out)
     return out
+
+
+def _group_by_name(features: list) -> None:
+    """Drawn areas that share a name are one placement group (V4.37, F376):
+    the park's twenty raised beds were laid out by one rule, as a row from the
+    Yard tab is, and the map then offers the whole group when one is picked.
+    An area named once, or not named, is in none."""
+    named: dict = {}
+    for f in features:
+        props = f["properties"]
+        if props.get("element_type") == "custom_shape" and props.get("label"):
+            named.setdefault((props.get("kind") or "", props["label"]),
+                             []).append(props)
+    for n, group in enumerate(sorted(named.items())):
+        if len(group[1]) >= 2:
+            for props in group[1]:
+                props["placement_group_id"] = f"example-group-{n}"
 
 
 def _onto_walls(features: list) -> None:

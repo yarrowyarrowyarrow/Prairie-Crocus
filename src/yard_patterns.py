@@ -11,7 +11,10 @@ object stayed armed, one click each, and an area was one outline a press.
 The Yard tab now offers the plants' patterns for an object and for an area
 placed as a rectangle or a circle: **One**, **A row**, **A grid**, **A circle**
 and **Fill an area**, spaced at the thing's own size plus a gap the person
-sets. A row, a grid and a circle are laid out on the map
+sets. Since V4.37 (F375, the owner: "ability to place a half circle (this can
+be added within the circle option)") a circle of things can go half way round
+(:data:`ARCS`), and an area placed as a circle can be half of one
+(:func:`half_circle`). A row, a grid and a circle are laid out on the map
 (``html/map/05f-yardpatterns.js``, which draws them under the cursor before the
 second click) and arrive here as points; Fill an area arrives as the outline
 drawn, and :func:`fill_positions` lays it out. Either way :func:`features` makes
@@ -38,6 +41,11 @@ PATTERNS = (("single", "One"), ("row", "A row"), ("grid", "A grid"),
 #: How a row of rectangles lies: each one's long side along the row, or
 #: across it (a row of raised beds side by side).
 TURNS = (("along", "Along the row"), ("across", "Across the row"))
+#: How far round a circle of things goes (V4.37, F375): (key, words). A half
+#: circle's middle is toward the second click.
+ARCS = (("", "All the way round"), ("half", "Half way round"))
+#: An area placed as a circle: all of it, or half (R turns it on the map).
+CIRCLE_PARTS = ((False, "Whole circle"), (True, "Half circle"))
 #: The gap between two of them a pattern starts with, metres: a path's width
 #: between raised beds, a stated guess the person changes.
 GAP_M = 0.6
@@ -79,6 +87,26 @@ def circle(lat: float, lng: float, across_m: float) -> list:
         a = 2 * math.pi * i / _CIRCLE_SIDES
         ring.append([lng + r * math.sin(a) / kx,
                      lat + r * math.cos(a) / _M_PER_DEG])
+    return ring + [list(ring[0])]
+
+
+def half_circle(lat: float, lng: float, across_m: float,
+                bearing_deg: float = 0.0) -> list:
+    """A closed ``[lng, lat]`` ring: half a circle ``across_m`` wide about
+    ``(lat, lng)``, the middle of the box it fills, its straight side behind
+    and its round side toward ``bearing_deg`` (clockwise from north). The
+    map's ``halfCircleOutline`` (V4.37, F375), point for point."""
+    r = across_m / 2.0
+    half = _CIRCLE_SIDES // 2
+    b = math.radians(bearing_deg or 0.0)
+    cb, sb = math.cos(b), math.sin(b)
+    kx = _kx(lat)
+    ring = []
+    for i in range(half + 1):
+        t = math.pi * i / half
+        e0, n0 = r * math.cos(t), r * math.sin(t) - r / 2.0
+        ring.append([lng + (e0 * cb + n0 * sb) / kx,
+                     lat + (-e0 * sb + n0 * cb) / _M_PER_DEG])
     return ring + [list(ring[0])]
 
 
@@ -161,7 +189,11 @@ def area_features(config: dict, items: Iterable, *,
     out = []
     for it in items:
         lat, lng = float(it["lat"]), float(it["lng"])
-        if config.get("place") == "circle":
+        if config.get("place") == "circle" and config.get("place_half"):
+            ring = half_circle(lat, lng,
+                               float(config.get("place_across_m") or 3.0),
+                               float(it.get("bearing") or 0.0))
+        elif config.get("place") == "circle":
             ring = circle(lat, lng, float(config.get("place_across_m") or 3.0))
         else:
             ring = rectangle(lat, lng,
@@ -194,6 +226,8 @@ def footprint(config: dict, struct_def: Optional[dict] = None) -> tuple:
         return size, float(struct_def.get("width_m") or size), False
     if (config or {}).get("place") == "circle":
         across = float(config.get("place_across_m") or 3.0)
+        if config.get("place_half"):        # the box a half circle fills
+            return across / 2.0, across, False
         return across, across, True
     return (float((config or {}).get("place_length_m") or 3.0),
             float((config or {}).get("place_width_m") or 2.0), False)

@@ -183,12 +183,24 @@ def on_dragged(main, payload_json: str) -> int:
     if not isinstance(payload, dict):
         return 0
     from src.project_store import store_for
-    with main._persistence.checkpoint("move"):
-        count = apply_drag(main._project, store_for(main), payload)
+    if payload.get("turn"):
+        # The selection turned as a whole (V4.37, F376): the same call, the
+        # same one undo step, ``selection_turn``'s arithmetic.
+        from src import selection_turn
+        with main._persistence.checkpoint("turn"):
+            count = selection_turn.apply_turn(main._project, store_for(main),
+                                              payload)
+        words = selection_turn.turned_words(
+            count, float((payload["turn"] or {}).get("deg") or 0.0))
+        rest = stayed_words(payload.get("stayed"))
+        words += " " + rest if rest else ""
+    else:
+        with main._persistence.checkpoint("move"):
+            count = apply_drag(main._project, store_for(main), payload)
+        words = moved_words(count, payload.get("stayed"))
     if count:
         _after_edit(main, plants=bool((payload.get("plants") or {})
                                       .get("originals")))
-    words = moved_words(count, payload.get("stayed"))
     if count or stayed_words(payload.get("stayed")):
         main.statusBar().showMessage(words, 8000)
     return count

@@ -465,7 +465,7 @@
         fillOpacity: fillOpacity,
         dashArray: dashArray,
         areaM2: areaM2,
-        heightM: heightM,
+        heightM: heightM, planted: !!cfg.planted,       // ground plants stand in (05h)
         casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
       };
 

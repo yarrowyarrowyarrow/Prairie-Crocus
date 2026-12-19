@@ -661,6 +661,10 @@ class PersistenceController:
             m.map_widget.load_hedgerow(h)
         for sh in data.get("shapes", []):
             m.map_widget.load_shape(sh)
+        # Who was placed with whom, for the badge's Whole group (V4.37, F376).
+        from src import map_js, selection_turn
+        m.map_widget.run_js(map_js.set_placement_groups(
+            selection_turn.groups_for_map(proj)))
         for ctr in data.get("contours", []):
             m.map_widget.apply_loaded_contour(ctr)
         for ann in data.get("annotations", []):

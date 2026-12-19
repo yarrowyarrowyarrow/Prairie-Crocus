@@ -91,7 +91,6 @@ class TestWhatTheMenuOffers(unittest.TestCase):
         card = dlg.findChild(LearnCard)
         self.assertEqual([r.words[0] for r in card.rows],
                          ["Look at an example yard", "Look at an example park",
-                          "Look at the park, version 3",
                           "Walk a wild landscape", "Lessons", "Quizzes"])
         self.assertIn(OUTLINED["border"], card.styleSheet())
         self.assertNotIn("Learn about native plants", self._links(dlg))

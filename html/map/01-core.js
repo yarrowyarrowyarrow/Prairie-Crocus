@@ -241,7 +241,9 @@
       }
       el.innerHTML = '<b>' + selectedItems.length + '</b> selected · ' +
         '<a href="#" id="_pd_sel_del" style="color:#ef9a9a;text-decoration:none">Delete</a> · ' +
-        '<a href="#" id="_pd_sel_clr" style="color:#80cbc4;text-decoration:none">Clear</a>';
+        '<a href="#" id="_pd_sel_clr" style="color:#80cbc4;text-decoration:none">Clear</a>' +
+        selectionBadgeExtras();            // 04c-group-turn.js: turn, whole group
+      bindSelectionBadgeExtras();
       document.getElementById('_pd_sel_del').onclick = function(ev) {
         ev.preventDefault(); deleteSelected();
       };
@@ -407,7 +409,7 @@
       if (typeof shapeLayers !== 'undefined') {
         Object.keys(shapeLayers).forEach(function(shid) {
           var g = shapeLayers[shid];
-          if (!g || !g.eachLayer) return;
+          if (!g || !g.eachLayer || !map.hasLayer(g)) return;   // off the map (05h)
           var hit = false;
           g.eachLayer(function(lyr) {
             if (hit || !lyr._shape) return;

@@ -314,6 +314,8 @@
     function turnHoveredObject() {
       // A rectangle being placed turns first (05c-areas.js, V3.75).
       if (typeof turnPlacingArea === 'function' && turnPlacingArea()) return true;
+      // Two or more things picked turn together (04c-group-turn.js, V4.37).
+      if (typeof turnSelectionKey === 'function' && turnSelectionKey()) return true;
       if (!_hoverObject || currentMode !== 'none') return false;
       turnObject(_hoverObject, 45);
       return true;
@@ -339,11 +341,13 @@
         L.DomEvent.stop(e);
         var oe = e.originalEvent;
         if (typeof showContextMenu !== 'function') { remove(); return; }
-        showContextMenu(oe.clientX, oe.clientY, [
+        showContextMenu(oe.clientX, oe.clientY, groupMenuItems(
+          { kind: 'structure', structureId: id, structId: st.structId,
+            lat: st.lat, lng: st.lng }).concat([
           { label: '↻ Turn 45°', action: function() { turnObject(st, 45); } },
           'sep',
           { label: '🗑 Remove ' + name, action: remove },
-        ]);
+        ]));
       });
       var dragging = false, moved = false, base = null;
       function onMove(e) {

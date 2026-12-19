@@ -124,6 +124,9 @@ def shape_mode_words(cfg: dict) -> str:
     if cfg.get("place") == "rectangle":
         return (f"Placing a {_m('place_length_m')} × {_m('place_width_m')} m "
                 "rectangle — click to put it down; R turns it; Esc to stop")
+    if cfg.get("place") == "circle" and cfg.get("place_half"):
+        return (f"Placing a half circle {_m('place_across_m')} m across — "
+                "click to put it down; R turns it; Esc to stop")
     if cfg.get("place") == "circle":
         return (f"Placing a circle {_m('place_across_m')} m across — click to "
                 "put it down; Esc to stop")

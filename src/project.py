@@ -168,7 +168,15 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         # kind keeps an older shape type for older copies of the app.
         "kind": props.get("kind") or "",
         "kind_words": _kind_words(feature),
+        # Ground the plants stand in, which View → Planted Areas takes off
+        # the map (V4.37, F379).
+        "planted": _is_planted_area(feature),
     }
+
+
+def _is_planted_area(feature: dict) -> bool:
+    from src.planted_areas import is_planted_area
+    return is_planted_area(feature)
 
 
 def _kind_words(feature: dict) -> str:

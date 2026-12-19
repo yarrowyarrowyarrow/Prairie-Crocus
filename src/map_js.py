@@ -450,6 +450,18 @@ def load_shape(shape_def: dict) -> str:
     return f"loadShape({_jsobj(shape_def)});"
 
 
+def set_planted_areas_visible(visible: bool) -> str:
+    """View → Planted Areas (V4.37, F379): the ground plants stand in, on or
+    off the map (``html/map/05h-planted-areas.js``)."""
+    return f"setPlantedAreasVisible({_jsbool(visible)});"
+
+
+def set_placement_groups(groups: dict) -> str:
+    """Who was placed with whom (V4.37, F376): ``selection_turn.
+    groups_for_map``'s answer, for the selection badge's *Whole group*."""
+    return f"setPlacementGroups({_jsobj(groups)});"
+
+
 def undo_custom_shape_by_id(shape_id: str) -> str:
     return f"undoCustomShapeById({_jsstr(shape_id)});"
 

@@ -434,6 +434,18 @@ class YardPalette(QWidget):
         for key in ("length", "width", "across", "line_width"):
             box = self._shape[key]
             self._form.addRow(box.accessibleName() + ":", box)
+        # Half of the circle (V4.37, F375, the owner: "this can be added
+        # within the circle option").
+        from src.yard_patterns import CIRCLE_PARTS
+        part = QComboBox()
+        for value, words in CIRCLE_PARTS:
+            part.addItem(words, value)
+        part.setAccessibleName("How much of the circle")
+        part.setToolTip("Half a circle goes down with its round side up the "
+                        "map; R turns it before the click.")
+        self._shape["part"] = part
+        self._form.addRow("How much:", part)
+        part.currentIndexChanged.connect(self._on_pattern)
         place.setCurrentIndex(max(0, place.findData(self._place)))
         place.currentIndexChanged.connect(self._on_place)
         self._on_place()
@@ -454,7 +466,8 @@ class YardPalette(QWidget):
         place = self._shape["place"].currentData()
         self._place = place
         for key, wanted in (("length", "rectangle"), ("width", "rectangle"),
-                            ("across", "circle"), ("line_width", "line")):
+                            ("across", "circle"), ("part", "circle"),
+                            ("line_width", "line")):
             self._form.setRowVisible(self._shape[key], place == wanted)
         self._on_pattern()
 
@@ -474,8 +487,15 @@ class YardPalette(QWidget):
         for value, words in yp.TURNS:
             turn.addItem(words, value)
         turn.setAccessibleName("Long side")
-        self._pattern = {"how": how, "gap": gap, "turn": turn}
+        arc = QComboBox()                       # V4.37, F375
+        for value, words in yp.ARCS:
+            arc.addItem(words, value)
+        arc.setAccessibleName("How far round")
+        arc.setToolTip("Half way round: click the middle, then the point the "
+                       "half circle should face.")
+        self._pattern = {"how": how, "arc": arc, "gap": gap, "turn": turn}
         self._form.addRow("How many:", how)
+        self._form.addRow("How far round:", arc)
         self._form.addRow("Gap:", gap)
         self._form.addRow("Long side:", turn)
         how.currentIndexChanged.connect(self._on_pattern)
@@ -491,6 +511,7 @@ class YardPalette(QWidget):
         self._form.setRowVisible(self._pattern["how"], whole)
         how = self._pattern["how"].currentData() if whole else "single"
         self._form.setRowVisible(self._pattern["gap"], how != "single")
+        self._form.setRowVisible(self._pattern["arc"], how == "circle")
         round_ = self._is_round()
         self._form.setRowVisible(self._pattern["turn"],
                                  how in ("row", "circle") and not round_)
@@ -500,7 +521,7 @@ class YardPalette(QWidget):
         if kind is not None and kind.verb == yk.OBJECT:
             from src.yard_patterns import footprint
             return footprint({}, _object_def(kind))[2]
-        return self._place == "circle"
+        return self._place == "circle" and not self._shape["part"].currentData()
 
     def pattern(self) -> dict:
         """``{kind, gap_m, turn}`` for the chosen thing; kind "single" when
@@ -511,9 +532,12 @@ class YardPalette(QWidget):
         if kind is not None and kind.verb == yk.AREA and \
                 self._place not in ("rectangle", "circle"):
             return {"kind": "single"}
-        return {"kind": self._pattern["how"].currentData(),
-                "gap_m": round(self._pattern["gap"].value(), 2),
-                "turn": self._pattern["turn"].currentData()}
+        out = {"kind": self._pattern["how"].currentData(),
+               "gap_m": round(self._pattern["gap"].value(), 2),
+               "turn": self._pattern["turn"].currentData()}
+        if out["kind"] == "circle" and self._pattern["arc"].currentData():
+            out["arc"] = self._pattern["arc"].currentData()
+        return out
 
     def _on_hedge(self, *_) -> None:
         """A hedge's height and width follow what it is until changed."""
@@ -602,8 +626,12 @@ class YardPalette(QWidget):
         if kind.verb == yk.LINE:
             props.setdefault("width_m", opts.get("width_m", 0.3))
             return props
+        from src.planted_areas import is_planted_area
         props.update({"label": "", "height_m": props.get("height_m", 0.0),
-                      "kind_words": kind.words})
+                      "kind_words": kind.words,
+                      # For the map alone: View → Planted Areas (V4.37, F379).
+                      "planted": is_planted_area({"properties": dict(
+                          props, element_type="custom_shape")})})
         props.update(self.placing())
         pattern = self.pattern()
         if pattern["kind"] not in ("single", "fill"):
@@ -644,6 +672,8 @@ class YardPalette(QWidget):
             out["place_width_m"] = round(self._shape["width"].value(), 2)
         elif place == "circle":
             out["place_across_m"] = round(self._shape["across"].value(), 2)
+            if self._shape["part"].currentData():
+                out["place_half"] = True
         return out
 
     def _on_verb(self) -> None:
