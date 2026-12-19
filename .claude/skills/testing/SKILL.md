@@ -195,7 +195,7 @@ to the snapshot the test defends.
 | `tests/test_resource_path.py` | Frozen-build resource resolution via `resource_path` | …resolve bundled files through `src/resources.py`, not `__file__` joins. |
 | `tests/test_js_names.py` | Every function the 3D viewer's and the map's chunks call by bare name is declared in some chunk or the page (V3.37: V3.22 deleted `buildStructures` and every 3D scene push threw for fifteen releases) | …declare the function, or fix the call. A browser built-in it does not know goes in `BROWSER`, never a project function. |
 | `html/probe_watch.js` + `tests/test_scene3d_render.py` `fail_on_viewer_errors` | A 3D probe whose viewer throws **fails** instead of skipping as "no WebGL" (the V3.22–V3.37 masking) | …read the error it names: it is the viewer's. Only `permaBootError` (no WebGL) still skips. |
-| `tests/test_skill_library.py` | This skill library (frontmatter, dead paths, index) | …fix the skill: update a moved path, add the missing `SKILL.md`, or list it in `.claude/skills/README.md`. |
+| `tests/test_skill_library.py` | This skill library (frontmatter, dead paths, index) | …fix the skill: update a moved path, add the missing `SKILL.md`, or list it in `.claude/skills/README.md`. **It reads the tree, so it passes here on a folder this session made and git ignores** (anything under `data/fetched/` a script wrote), and fails in CI's clone (V4.35): never name such a folder as a path in a skill, and before a push re-run it with those folders moved aside. |
 
 ## Pitfalls
 
