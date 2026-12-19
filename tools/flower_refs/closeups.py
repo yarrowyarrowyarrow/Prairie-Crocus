@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-tools/flower_refs/closeups.py — each flowering native's 3D model seen close,
-in flower, for the reference page (V4.35).
+tools/flower_refs/closeups.py — each native's 3D model seen close, in flower
+and in fruit, for the reference page (V4.35; every native and fruit, V4.36).
 
     python tools/flower_refs/closeups.py            # all of them, one run
     python tools/flower_refs/closeups.py --part 0/4 # a quarter: run four side by side
+    python tools/flower_refs/closeups.py --missing  # only the pictures not there yet
 
 ``scripts/model_references.py render`` draws a model whole, from two metres,
 where a flower is ten pixels. This draws the same specimen scene, in the
@@ -13,7 +14,11 @@ little onto the top of the plant from a third of its height away, never
 nearer than 22 cm nor farther than 90. Where exactly a plant's flowers are
 is the viewer's to say, so the aim is an estimate; a picture that misses is
 still the model as it is. Into ``data/fetched/model_refs/model/<plant>_close.jpg``,
-which ``build.py`` puts first on the plant's sheet.
+which ``build.py`` puts first on the plant's sheet. A plant with no recorded
+flower (a grass, a sedge, a conifer) is drawn in July, when its head or its
+cones are on it. A plant whose fruit the viewer draws (a recorded fruit
+colour and season) gets a second picture in the middle of that season,
+``<plant>_fruitclose.jpg``.
 """
 
 from __future__ import annotations
@@ -45,21 +50,30 @@ def close_view(plant: dict) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--part", default="0/1", help="k/n: every nth plant from the kth")
+    ap.add_argument("--missing", action="store_true", help="only pictures not drawn yet")
     args = ap.parse_args(argv)
     k, n = (int(x) for x in args.part.split("/"))
     master = json.loads((ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))
     manifest = json.loads((mr.OUT / "manifest.json").read_text(encoding="utf-8"))
-    rows = sorted((r for r in master if r["scientific_name"] in manifest and r.get("flower_arch")),
+    from src.scene_contract import _bloom_months
+    rows = sorted((r for r in master if r["scientific_name"] in manifest),
                   key=lambda r: r["scientific_name"])[k::n]
     out = mr.OUT / "model"
     out.mkdir(parents=True, exist_ok=True)
     jobs = []
     for i, row in enumerate(rows):
         when = mr.months(row)
-        scene = mr.scene_for(row, i, when.get("flower", when["main"]))
         s = mr.slug(row["scientific_name"])
-        jobs.append((f"/__yard/{s}.json", scene, f"{s}__close",
-                     close_view(mr._subject(scene, row))))
+        wanted = [("close", when.get("flower", when["main"]))]
+        fs, fe = _bloom_months(row.get("fruit_period"))
+        if fs and row.get("fruit_color"):
+            wanted.append(("fruitclose", mr._middle(fs, fe)))
+        for kind, month in wanted:
+            if args.missing and (out / f"{s}_{kind}.jpg").exists():
+                continue
+            scene = mr.scene_for(row, i, month)
+            jobs.append((f"/__yard/{s}_{kind}.json", scene, f"{s}__{kind}",
+                         close_view(mr._subject(scene, row))))
     done = 0
     for b in range(0, len(jobs), BATCH):
         batch = jobs[b:b + BATCH]
@@ -75,9 +89,9 @@ def main(argv=None) -> int:
         finally:
             srv.stop()
         for name, data in ry.images(dom, "shot").items():
-            (out / f"{name.split('__')[0]}_close.jpg").write_bytes(data)
+            (out / f"{name.replace('__', '_')}.jpg").write_bytes(data)
             done += 1
-        print(f"  {min(b + BATCH, len(jobs))}/{len(jobs)} plants", flush=True)
+        print(f"  {min(b + BATCH, len(jobs))}/{len(jobs)} pictures", flush=True)
     print(f"{done} close pictures.")
     return 0
 

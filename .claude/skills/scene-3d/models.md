@@ -111,8 +111,10 @@ seven parts a flower is scored on (by its lowest), ten steps in order (F362 to F
 AB), and what each needs from the owner. [V4.35](../../../docs/plans/V4.35-flowers-near-the-eye.md)
 did step 1: a flower cluster near the eye is its flowers (`15h-clusters.js`), the card beyond.
 **The owner picks reference photographs on an artifact** (`tools/flower_refs/README.md` names it and
-says how a session reads the picks): read the picks before reading any plant's flower, and keep the
-owner's notes word for word.
+says how a session reads the picks): since V4.36 for every part of every native (flower, its side,
+cluster, fruit, leaf, bark, whole plant, winter), with colours clicked off a photograph, the owner's
+favourites and five decisions asked once. Read the picks before reading any plant, keep the owner's
+notes word for word, and treat a picked colour as a proposal to check, not a measurement.
 
 The index rows in `docs/plans/README.md` say what each shipped. What nobody has seen on a
 graphics card is listed for the owner in docs/OWNER_CHECKS.md.

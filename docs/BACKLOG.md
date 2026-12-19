@@ -36,10 +36,8 @@ there (`ArtifactData list` on `answers`).*
 
 | What | Holds up |
 |---|---|
-| Pick reference photographs on [the flower reference page](https://claude.ai/artifact/FwTwW89RiQgZpxyQnxuJe6) ([how](../tools/flower_refs/README.md)): thirty plants to start (V4.35) | F371, F362, F364 |
-| Yes or no to recording drawing-only flower characters: colours at a petal's base and tip, markings, then ten more (V4.35's programme, steps 3 and 5) | F362, F364 |
-| Which photograph licences may ship in the app as a petal's texture, and where the credit goes (step 7) | F368 |
-| Name the thirty flowers to be made by hand (step 8) | F369 |
+| One pass over [the reference page](https://claude.ai/artifact/FwTwW89RiQgZpxyQnxuJe6) ([how](../tools/flower_refs/README.md)): a photograph for each part of each native, colours where wanted, a ☆ on about thirty; the next step can start on thirty plants (V4.35, V4.36) | F371, F362, F364, F369, F373 |
+| The page's **Five questions, once** (a session reads them at `answers/decisions`): may the catalogue record more of how a flower is drawn; may fruit and seed be drawn for more plants from the picked colours; which photograph licences may ship as a petal's texture; where the credit shows; depth of field in the Fly view | F362, F364, F373, F368, F366 |
 | Review each walk's lead species (V3.38's D7) | F255 |
 | Approve the light from its before/after sheet (V3.53's D6; shipped, pending approval) | the 3D look |
 | A bee photograph fetch on your PC (the gate allows CC BY-SA for bees since V3.79) | photographs, group J |
@@ -322,6 +320,7 @@ has the maps and what they were made of.*
 | **F365** | **A card is a picture of the flowers.** Each cluster's geometry drawn into its card's texture: one look at every distance, no swap to see. After F364 | M | Med | P5 |
 | **F367** | **Flowers that move.** A flower nods on its stem in the site's wind, a petal flutters | S | Low | P4, P13 |
 | **F370** | **A cluster in time.** Buds, open from the foot, seed below: drawn by how far through its flowering the month is | M | Low | P4 |
+| **F373** | **Fruit and seed on more plants.** Fruit is drawn for the 37 natives with a recorded fruit colour; 115 more have a fruit season and nothing drawn. Two jobs: a colour for the handful with berries nobody recorded (wild sarsaparilla, fairy bells, water arum), and a seed head drawn for the hundred that go to seed (never a `fruit_color`: that hangs berries). Both from the colours and references the owner picks on the reference page, each checked against its photograph. With F370. *Ask first: it changes what a person sees; the page's second question is the asking* | M | Low | P4, P5, P9 |
 
 ## Set aside for now
 
