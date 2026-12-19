@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Use when running the test suite, writing a new test, or when a guard test tripped and you need to know whether to fix your code or update a snapshot. Covers the stdlib-unittest invocations (full suite and single module), the temp-DB redirection template, offscreen-Qt and optional-dependency skips, and a catalogue of every guard test with the correct response when it fails.
+description: Use when running the test suite, writing a new test, or when a guard test tripped and you need to know whether to fix your code or update a snapshot. Covers scripts/run_tests.py and its RESULT: line (the suite, the slow tier, one module, one test), the skip count, what the offline guard does and does not block, the temp-DB redirection template, offscreen-Qt and optional-dependency skips, and a catalogue of every guard test with the correct response when it fails.
 ---
 
 # Testing
@@ -25,7 +25,7 @@ python3 -m unittest tests.test_project_store -v
 
 # One class or one test
 python3 -m unittest tests.test_architecture_guard.TestAgentApiContract -v
-python3 -m unittest tests.test_philosophy.TestBranding.test_app_name_is_site_and_pattern -v
+python3 -m unittest tests.test_philosophy.TestBranding.test_app_name_is_prairie_crocus -v
 ```
 
 ### What the suite does (V3.90)
@@ -42,11 +42,21 @@ python3 -m unittest tests.test_philosophy.TestBranding.test_app_name_is_site_and
 - **13 skips with every dependency present under `--all`, 12 without**; a missing Qt runtime adds ~156,
   WebEngine 47, rasterio 42 (below). A skipped test proves nothing.
 - `python3 -m unittest discover -s tests -t .` still works, in one process,
-  without the slow tier.
+  without the slow tier. It excludes nothing, so it runs `tests.test_undo_redo`
+  too.
+- **`tests/test_undo_redo.py` is still excluded in CI and in the documented
+  command until a CI trial confirms it.** It used to crash a container; it
+  passed three times in a Linux container on 18 December 2026 (37 of 37, about
+  52 s). Run it alone after touching anything undoable:
+  `python3 scripts/run_tests.py tests.test_undo_redo`.
+- **The offline guard covers Python's fetches only** (`tests/__init__.py`). A
+  page a test opens in Chromium can still ask the map-tile servers, unless the
+  test passes the flags that stop it (`tests/test_boundary_press.py`,
+  `_run_probe`).
 
 ### Fast, dep-light guard-only pass
 
-These are pure file/AST/DB reads — fast and always runnable here:
+These are pure file/AST/DB reads — fast, and they need no Qt:
 
 ```bash
 python3 -m unittest tests.test_architecture_guard tests.test_philosophy \
@@ -115,7 +125,7 @@ load-bearing. **Not `temp_db()`** for a module that changes what is seeded
 before `init_db()` (a fixture file in place of a shipped one): the copy would
 be found current and the fixture never read; redirect by hand there, as
 `_support.temp_db` does, with an empty folder. `tests/test_suite_setup.py`
-counts the modules that redirect by hand (79 at V3.93), and that number only
+counts the modules that redirect by hand (`OWN_DATABASE`), and that number only
 falls. `tests/test_polycultures.py` also asserts the DB never lands inside the
 source tree; don't defeat that.
 
@@ -177,7 +187,7 @@ to the snapshot the test defends.
 | `tests/test_geometry.py` `NoCopyGrowsBack`, `tests/test_projection.py` `TestTheConstantIsWrittenOnce` | One point-in-polygon loop (`src/geometry.py`) and one literal `111320` (`src/projection.py`) in `src/` (V3.93) | Call `geometry.in_ring` / `point_in_ring` / `signed_area`, and read `projection.M_PER_DEG_LAT` or use `Projector`; never copy the loop or the number. |
 | `tests/test_architecture_guard.py` `TestAgentApiContract` | The frozen scripting/MCP surface (`EXPECTED_*` maps) | …if the API change was intended, **deliberately** update the map; if not, you broke the surface — revert. See `agent-api`. |
 | `tests/test_architecture_guard.py` `TestAnalysisPanelTabsRegistered` | Every `_build_*_tab` actually calls `addTab` (a real regression where a tab vanished) | …make your `_build_*_tab` register its tab; don't move `addTab` into a setter. |
-| `tests/test_philosophy.py` | Doc documents all 12 themes; every `Design principle P#` anchor names a real principle; app name flows from `src/branding.py` | …fix the anchor/doc/branding. See `philosophy-check`. |
+| `tests/test_philosophy.py` | Doc documents all thirteen themes; every `Design principle P#` anchor names a real principle; app name flows from `src/branding.py` | …fix the anchor/doc/branding. See `philosophy-check`. |
 | `tests/test_project_store.py` | Single write path — no direct `_placed_plants` mutation in `src/` | …route the mutation through `ProjectStore`. See `placed-plants`. |
 | `tests/test_controller_shims.py` | Controllers stay wired to MainWindow via shims | …keep the shim; put behaviour in the controller/module. |
 | `tests/test_imports_resolved.py` | Every `src/` module imports cleanly (catches typos, bad lazy imports) | …fix the import; often a missing optional-dep guard. |

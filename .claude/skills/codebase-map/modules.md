@@ -6,8 +6,12 @@ module's docstring, but many also carry a rule the docstring does not (what to
 read a thing through, what never to do, why a number is what it is), so it was
 kept rather than cut down.
 
-**Before changing a module, find its row** (search this file for the module's
-file name: a row starts with its paths) and read the module's docstring. The
+**Never read this file whole: it is over 200 KB.** Grep it for the module's
+file name; a row is one line and starts with its paths. Not every module has a
+row: no row does not mean no rules, so read the docstring too. A new module
+with a rule its docstring does not carry gets a row in the commit that adds it.
+
+**Before changing a module, find its row** and read the module's docstring. The
 rules that reach across modules are also in CLAUDE.md, under *Rules that cross
 modules*. When a release changes a module, write the history in its plan and
 keep the row to what is true now.

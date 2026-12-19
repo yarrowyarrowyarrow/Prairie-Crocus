@@ -1,6 +1,6 @@
 ---
 name: run
-description: Use when launching the app or a satellite entry point — the PyQt6 GUI (python main.py), the headless CLI (python -m src.cli), the MCP server, examples/agent_session.py, or the packaging scripts. Covers local GUI launch and its dependencies, what runs vs breaks in a headless/no-PyQt6 container, first-launch DB creation/seeding at the per-OS data dir, and how to reset to a clean state safely.
+description: Use when launching the app or a satellite entry point — the PyQt6 GUI (python main.py), the headless CLI (python -m src.cli), the MCP server, examples/agent_session.py, or the packaging scripts. Covers local GUI launch and its dependencies, how to check what a container has installed and launch offscreen, first-launch DB creation and seeding in the per-OS data folder, and how to get a clean first launch without touching anyone's saved designs.
 ---
 
 # Running the app and its entry points
@@ -18,7 +18,7 @@ description: Use when launching the app or a satellite entry point — the PyQt6
 ## Local GUI launch
 
 ```bash
-# not run here — PyQt6 is absent in this container (see below)
+python3 -c "import PyQt6"   # silent means Qt is installed; an error means it is not
 python3 main.py
 ```
 
@@ -29,29 +29,27 @@ the app creates and seeds the user DB (see "First launch" below).
 
 ### `requirements.txt` vs `requirements-optional.txt`
 
-- **`requirements.txt`** — everything needed to run the GUI: PyQt6 +
-  WebEngine, `certifi` (HTTPS certs, see `debugging` §6), and the core data
-  stack.
-- **`requirements-optional.txt`** — heavier, feature-gated deps that the app
-  degrades gracefully without: e.g. `shapely` (merged shade/wind-shadow
-  geometry), `rasterio` + `pyproj` (soil GeoTIFF sampling, UTM projection).
-  These were moved to *optional* deliberately (commit "move rasterio/pyproj
-  to optional reqs") because bundling them broke the frozen DMG/EXE build.
-  Modules that use them guard the import and skip the feature when absent —
-  mirror that pattern if you add one (see `offline-packs` / `geo-projection`).
+- **`requirements.txt`** — everything the GUI and both installers need: PyQt6 +
+  WebEngine, `python-docx`, `certifi` (HTTPS certs, see `debugging`),
+  `shapely` (footprint shadows; `src/shade.py` falls back to circles without
+  it, but it is a required install) and `numpy`.
+- **`requirements-optional.txt`** — `rasterio` and `pyproj` only (soil GeoTIFF
+  sampling, NRCan HRDEM terrain). They pull in native GDAL/PROJ, which broke
+  the frozen DMG/EXE builds, so they stay out of the installers. Modules that
+  use them import lazily and skip the feature when absent — mirror that pattern
+  if you add one (see `offline-packs` / `geo-projection`).
 
 ## Headless / offscreen launch (remote containers)
 
-**Observed in this container:** `python3 main.py` — even with
-`QT_QPA_PLATFORM=offscreen` — fails immediately:
+A fresh container may have no Qt. **Check, do not assume**:
 
-```
-ModuleNotFoundError: No module named 'PyQt6'
+```bash
+python3 -c "import PyQt6"
 ```
 
-So the GUI **cannot run here at all**; PyQt6 (and shapely/numpy/rasterio)
-are not installed. On a machine where PyQt6 *is* installed but there is no
-display, launch offscreen:
+`ModuleNotFoundError` means install what CI installs
+(`.claude/skills/testing/environment.md` has the `pip` and `apt-get` lines).
+With PyQt6 installed and no display, launch offscreen:
 
 ```bash
 QT_QPA_PLATFORM=offscreen python3 main.py     # constructs; no visible window
@@ -59,23 +57,27 @@ QT_QPA_PLATFORM=offscreen python3 main.py     # constructs; no visible window
 
 Even offscreen, `QWebEngineView` (Chromium) may need a sandbox flag in some
 containers; if the map subprocess crashes, run from a terminal to see the
-Chromium error and consult `docs/BUILD.md`. **For any domain work in a
-headless environment, prefer the CLI / facade** — they need neither a display
-nor PyQt6, and they exercise the same domain logic (see `agent-api`).
+Chromium error and consult `docs/BUILD.md`. An offscreen window shows nobody
+anything: to *look* at the map, the 3D preview, the website or the PDF, use the
+recipes in the `verify` skill. **For domain work, prefer the CLI / facade** —
+they need neither a display nor PyQt6, and they exercise the same domain logic
+(see `agent-api`).
 
-## The CLI (works headlessly — verified here)
+## The CLI (headless, no Qt)
 
 ```bash
-python3 -m src.cli list-structures            # verified: prints 15 structures
+python3 -m src.cli list-structures            # the habitat structures, with a count
 python3 -m src.cli query yarrow --native      # search the catalogue
 python3 -m src.cli validate-data --quiet      # data-quality gate (exit 0, warns)
 python3 -m src.cli analyze path/to.perma.geojson
 python3 -m src.cli export-catalogue out.docx  # needs python-docx
 python3 -m src.cli generate --goal pollinator --lat 53.5461 --lng -113.4938 --out design.perma.geojson
+python3 -m src.cli build-site <dir>           # the public website, as static pages
 ```
 
 Subcommands: `query`, `list-communities`, `list-structures`, `analyze`,
-`export-catalogue`, `generate`, `validate-data`. Most take `--json` for
+`export-catalogue`, `generate`, `build-site`, `validate-data`
+(`python3 -m src.cli --help` is the list that cannot go stale). Most take `--json` for
 machine output; process exit code is non-zero on failure. It's a thin shell
 over `src/permadesign_api.py` — no domain logic duplicated.
 
@@ -100,6 +102,11 @@ On first GUI launch (and on the first facade/CLI call), `init_db()`
    `data/*.json` (plants, fauna, junctions, nurseries, communities).
 3. Records the schema version in the `_schema_version` table.
 
+A database older than schema v46 is not migrated (V3.94,
+`src/db/migration_floor.py`): it is set aside, never deleted, as
+`permadesign.db.before-v46` beside the new one, the catalogue is rebuilt, and
+the person's communities and plant mixes are copied across.
+
 Per-OS DB path (from `src/user_paths.py`):
 
 - Linux: `~/.local/share/Site & Pattern/permadesign.db`
@@ -109,20 +116,38 @@ Per-OS DB path (from `src/user_paths.py`):
 Seeding is idempotent; a reseed only re-fires when `_SCHEMA_VERSION` bumps
 or the DB is near-empty (see `debugging` §2, `schema-change`).
 
-## Reset to a clean state (destructive — warn first)
+## A clean first launch, and what "reset" may touch
 
-Deleting the user DB makes the next launch recreate + reseed it. **This
-destroys any designs stored in that DB.** Saved `.perma.geojson` files
-elsewhere are unaffected.
+**NEVER remove the whole `Site & Pattern` folder to reset, and never tell
+anyone to: it holds every saved design.** Designs are files in
+`<data folder>/saves/` (`src/saves.py`), not rows in the database.
+
+**In a source checkout, use a scratch data folder instead of deleting
+anything.** On Linux the data folder follows `XDG_DATA_HOME`
+(`src/user_paths.py`), so this gives a true first launch, with its own freshly
+seeded database, and leaves the real folder alone:
 
 ```bash
-# Linux — irreversible for that DB's contents; confirm with the user first
-rm "$HOME/.local/share/Site & Pattern/permadesign.db"
+XDG_DATA_HOME="$(mktemp -d)" python3 main.py
 ```
 
-For a full reset (also clears downloaded terrain/building/soil packs and the
-image cache), remove the whole `Prairie Crocus` folder. Never delete the
-source-tree `data/` — that's the shipped seed, not user data.
+(On Windows the base is `%APPDATA%`; on macOS the path is fixed and cannot be
+redirected this way.) The test suite does the same thing for each of its
+processes.
+
+When the real folder is the one in question:
+
+- Deleting `permadesign.db` loses the communities, plant mixes, photographs
+  and Learn record a person made; the catalogue reseeds on the next launch.
+  Designs in `saves/` are not touched.
+- To clear downloaded data, delete only `buildings.db`, `terrain.db`, `soil/`,
+  `lidar/` and `image_cache/` inside the folder. Each is fetched again when
+  wanted.
+- **Ask the owner before any of this on their machine, and offer a copy of the
+  folder first.** Editing `data/*.json` never needs a reset: bump the schema
+  version (`schema-change`).
+- Never delete the source-tree `data/` — that is the shipped seed, not user
+  data.
 
 ## Satellite scripts
 
@@ -134,9 +159,9 @@ packaging scripts live under `scripts/packaging/` — see `release-packaging`.
 
 ## Pitfalls
 
-- **Don't assume the GUI runs in a remote container.** Here it can't (no
-  PyQt6). Reach for the CLI/facade for anything that doesn't strictly need
-  the window.
+- **Don't assume either way about the GUI in a remote container.** Check
+  with `python3 -c "import PyQt6"`, and reach for the CLI/facade for anything
+  that doesn't strictly need the window.
 - **First launch writes to the user data dir, not the repo.** If your edits
   to `data/*.json` don't show up, that's the reseed-trigger issue, not a
   launch problem (see `debugging` §2).
@@ -155,9 +180,10 @@ packaging scripts live under `scripts/packaging/` — see `release-packaging`.
 | `src/cli.py` | Headless CLI (`python -m src.cli`). |
 | `src/mcp_server.py` | MCP stdio server (lazy SDK import). |
 | `examples/agent_session.py` | Facade worked example / smoke. |
-| `requirements.txt` | Core deps (PyQt6, WebEngine, certifi, …). |
-| `requirements-optional.txt` | Feature-gated deps (shapely, rasterio, pyproj, …). |
+| `requirements.txt` | Core deps (PyQt6, WebEngine, certifi, shapely, numpy, …). |
+| `requirements-optional.txt` | `rasterio` and `pyproj`, which the installers leave out. |
 | `src/user_paths.py` | Per-OS data dir + first-launch migration. |
+| `src/saves.py` | `saves_dir()`: where designs are kept, inside the data folder. |
 | `scripts/` | One-off data/maintenance scripts. |
 
 ## Validation

@@ -1,6 +1,6 @@
 ---
 name: generate-design
-description: Use when touching the Generate Design pipeline — src/llm_design.py, src/design_critic.py, src/placement_score.py, src/habitat_score.py, src/design_goals.py, src/layout.py, src/zoning.py, src/exclusion.py, the generation controller/dialog/worker, or the offline generator. Covers the rank→place→repair pipeline, scored-cell placement and layer ordering, the plan's pieces (drifts, communities, mixes), the Habitat Value Score weights and its headline-stability rule, adding a design goal, and how to test the engine directly.
+description: Use when touching Plan My Yard (the code says Generate Design) — src/llm_design.py, src/bed_composition.py, src/sight_lines.py, src/plan_layers.py, src/plan_cover.py, src/street_band.py, src/open_ground.py, src/design_critic.py, src/placement_score.py, src/habitat_score.py, src/design_goals.py, src/layout.py, src/zoning.py, src/exclusion.py, or the generation controller/dialog/worker. Covers the rank→place→repair pipeline, what decides where a plant stands (the composer, sight lines, cover), scored-cell placement and layer ordering, the plan's pieces (drifts, communities, mixes), the Habitat Value Score weights and its headline-stability rule, adding a design goal, and how to test the engine directly.
 ---
 
 # Plan My Yard — the rule-based planner and its placement engine
@@ -39,8 +39,9 @@ without the owner: `tests/test_no_ai_in_app.py` holds that no string in
 ## Pipeline in one page
 
 ```
-GUI: src/generate_design_dialog.py  (goal checkboxes, budget, wildlife
-  │                                  picker, density, match-site)
+GUI: src/generate_design_dialog.py  (where, how full by cover, front or
+  │                                  back, must-haves, budget; more with
+  │                                  the Advanced tools on)
   ▼
 src/controllers/generation.py  GenerationController.open_dialog
   │   persists goals → site_config["priorities"], hands over existing features (F5)
@@ -70,6 +71,47 @@ placement_group_id, pattern_kind="generated", through src/project_store.py)
 
 Headless callers: `python -m src.cli generate` and the MCP
 `generate_design` tool call the same function (see `agent-api`).
+
+## What decides where a plant stands since V3.88
+
+Every plan composes. The sections below this one describe the engine
+underneath; for most plants the layer here decides first. Each module has a
+row in `codebase-map/modules.md` (grep it for the file name) with the numbers
+and the owner's reasons.
+
+- **How many kinds, and which**: `plan_layers.kinds_for` sizes the plan by
+  area and `plan_layers.pick` chooses the kinds by layer; `_kinds_and_aim` in
+  `src/llm_design.py` puts the two together with the plant count the cover
+  target asks for (`plan_layers.plants_for_cover`, `woody_counts`).
+- **How full**: the dialog's answer is a cover target
+  (`plan_cover.target_for`, `COVER_TARGETS`), and after placement
+  `plan_cover.fill_to_cover` adds low fillers until the plan reaches it.
+- **Depth in the bed and the backdrop**: `bed_composition.Composer`
+  (`Composer.for_plan`) knows where each bed is seen from and gives a plant a
+  target depth by its height (`fit`, `role_of`, `drift_sizes`). A composed
+  cell scores by `_COMPOSED_WEIGHTS`: ecology, depth fit, arrangement beside
+  the drifts laid, and room for the drift. Ecology still weighs most. Trees,
+  vines and water plants keep their own rules (`bed_composition.OWN_RULES`).
+- **Sight lines** (V3.89): `sight_lines.views_for` finds the paths, patios,
+  decks and lawns, `sight_lines.tallest` says how tall a plant may be at a
+  distance from one, and `Composer.blocks_view` refuses a cell where the plant
+  would block the view.
+- **The street band**: `src/street_band.py` (`Band`, `fits`, `plant_band`)
+  keeps the strip along the street low.
+- **Rust hosts**: `src/rust_hosts.py` (`part`) keeps one plan from holding
+  both junipers and saskatoons or hawthorns (spacing cannot separate them),
+  and says which it left out.
+- **What is offered at all**: nativity is the pin's region's rule
+  (`native_near`, read through `src/native_here.py`; never type a place's name
+  or read `native_to_alberta` here), the order is `src/plant_priority.py` then
+  `site_fit.locality_rank`, and a plant with no record nearby ranks level and
+  is never dropped (P9).
+- **Try another**: `src/plan_variant.py` (`rotate_runs`, `grid_phase`,
+  `seed_offset`) turns the `variant` number into a different plan that is
+  the same every time it is asked for.
+
+The 65 / 15 / 20 split described below is the path for trees, vines, water
+plants and any plan without a composer.
 
 ## Placement engine facts (the deterministic half)
 
@@ -102,7 +144,8 @@ Headless callers: `python -m src.cli generate` and the MCP
   plant_type tree→0 … groundcover→6 — so canopy anchors first and a
   **dripline bonus** attracts understory into the zone around freshly
   placed trees. Stable sort keeps the ranked order within a layer.
-- `ScoredPositioner.take_best` scores every free cell **65% ecological
+- Without a composer target, `ScoredPositioner.take_best` scores every free
+  cell **65% ecological
   fit** (`src/placement_score.py:score_cell_for_plant` over the
   pre-computed `cell_env_map` — shade, moisture, slope, edge), **15%
   composition** (`aesthetic_score` — tall-north gradient, bed cohesion,
@@ -169,8 +212,11 @@ the language-model planner's revision round; it went with that planner.)
 
 Everything the planner did to the user's request is reported in
 `properties.generation_warnings` (budget trims, goal/fauna top-ups,
-unbacked goals, water plants left out for want of a pond). The GUI shows
-them in a "Design notes" dialog, sorted by `src/plan_notes.py`. **This is
+unbacked goals, water plants left out for want of a pond). The GUI opens no
+box after a plan: the bar over the map (`src/plan_bar.py`) offers *About this
+plan* (`src/plan_about.py`, beside the map, never modal), which shows the
+summary from `src/plan_notes.py` and, with the Advanced tools on, these
+warnings. **This is
 the P9 honesty channel — when your change alters or drops something the
 user asked for, append a warning; never adjust silently.**
 
@@ -224,7 +270,7 @@ a filter that silently matches nothing —
 - **The GUI render path is sacrosanct**: `GenerationController._render`
   places through `store_for(main).add_plant(...)` under **one**
   `placement_group_id` with `pattern_kind="generated"`, wrapped in
-  `@undoable("generate design")` — the whole design is one undo step and
+  `@undoable("plan my yard")` — the whole design is one undo step and
   deletes as a unit. Bypassing the store trips
   `tests/test_project_store.py` (see `placed-plants`).
 - **Determinism is load-bearing.** *Try another* is a different
@@ -256,7 +302,9 @@ a filter that silently matches nothing —
 
 | Path | What |
 |---|---|
-| `src/llm_design.py` | The planner: ranking, the plan's pieces, positioners, placement, water, top-ups (~3,500 lines since V3.92, still the app's largest module; the name is from the AI planner it held until then). |
+| `src/llm_design.py` | The planner: ranking, the plan's pieces, positioners, placement, water, top-ups (the app's largest module, held at its number in `OVER_THE_LIMIT`; the name is from the AI planner it held until V3.92). |
+| `src/bed_composition.py`, `src/sight_lines.py`, `src/plan_layers.py`, `src/plan_cover.py`, `src/street_band.py`, `src/rust_hosts.py`, `src/plan_variant.py`, `src/open_ground.py` | The composition layer: what decides where a plant stands (section above). |
+| `src/plan_bar.py`, `src/plan_about.py`, `src/plan_notes.py` | What the person sees after a plan. |
 | `src/design_critic.py` | evaluate → deterministic repairs. |
 | `src/placement_score.py` | Per-cell env map + plant-fit scoring + aesthetic terms + companion-proximity checks. |
 | `src/habitat_score.py` | The 0–100 Habitat Value Score + nudges (shared GUI/critic/API). |
@@ -270,8 +318,9 @@ a filter that silently matches nothing —
 
 ## Testing your change
 
-Two patterns, both with a temp-DB redirect (copy the
-`tests/test_llm_design.py` header):
+Two patterns, both with a temp database: `from tests._support import temp_db`
+and call `temp_db()` before importing consumers. Do not copy a hand-rolled
+redirect from an older test module.
 
 - **The whole plan:** call `generate_design_offline(site_config=…,
   boundary=…)` and assert an invariant (inside the boundary, every plant
@@ -303,9 +352,11 @@ python3 -m unittest tests.test_llm_design tests.test_design_critic \
 # Observe a real generated design headlessly (offline path, temp output):
 python3 -m src.cli generate --goal native_only --goal pollinator \
   --lat 53.5461 --lng -113.4938 --out /tmp/gen_check.perma.geojson
-
-python3 -m unittest discover -s tests -t .   # full suite before pushing
 ```
+
+The suite: see CLAUDE.md, *Running tests*
+(`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`;
+read its `RESULT:` line).
 
 The Qt dialog/controller layer only gets offscreen smoke coverage — for
 anything user-visible in the dialog or render path, see `verify`.

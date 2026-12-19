@@ -19,7 +19,12 @@ Use this skill when you:
 - need a value change to reach users who already have a DB;
 - are writing a `_migrate_to_vNN` helper or editing the reseed block.
 
-**Current facts (verify before quoting):** branch `V3.14`,
+**From here down to *The mental model* is history, not instructions:** what
+each schema version was for, newest first. Skip it unless you need to know why
+a version exists; the comments above the constant in `src/db/plants.py` carry
+the same record.
+
+**Current version (verify before quoting):**
 `_SCHEMA_VERSION = 112` (in `src/db/plants.py`; V4.07 reseeds for the 38 bird seasons read off the owner's GBIF run and the fritillaries merged under *Speyeria* (F333); V4.06 added `bird_seasons` and reseeds for the 49 birds' drafted seasons (F321's rule, YD19); V3.79 reseeds to remove the German Yellowjacket and its edges (F159); V3.76 reseeds for the 237 animal photographs folded in (F270); V3.67 reseeds twice, for the 39 models at 4 or less read again and then three values of the six still there; V3.65 reseeds for the flower-cluster sizes of 40 wildflowers (`head_length_cm`, `head_width_cm`, read off photographs); V3.64 reseeds for the leaf colours of the 169 natives that had none; V3.63 added `plants.fruit_held_until` and reseeds for the 34 native shrubs read again (leaf colour and surface, crown outline, fruit held into winter, seven fruit colours); V3.61 brings back the Edmonton natives' photographs V3.55 folded in; V3.59 reseeds the communities as Edmonton's, laid out in drifts; V3.51 added `leaf_color` and a graminoid's blades and seed head (`blade_width_mm`, `blade_habit`, `head_length_cm`, `head_width_cm`, `head_count`, `head_color`, `head_attitude`) and reseeds for the 47 grass-like natives read; V3.50 added `crown_shape`, `crown_clear` and `limb_habit` and reseeds for the 10 native trees and 5 vines read; V3.49 added `plants.woody_stems` and reseeds for the 34 native shrubs read off their photographs; V3.48 added `plants.stem_leaf_nodes` and reseeds for the leaf and habit numbers read off the reference photographs; V3.34 folded in the owner's 343 flower colour answers, each now `photo`; V3.26 renamed the Edmonton Native Plant Group to the Edmonton Native Plant Society; V3.18 renamed Green Milkweed Oval-leaf Milkweed, the row being *Asclepias ovalifolia*; V3.14 re-ranked availability and added five "Easy" communities; V3.12 added the seven Edmonton
 communities and corrected five notes that contradicted VASCAN, F221/F222, with
 no DDL).
@@ -223,17 +228,18 @@ existing installs.
 
 4. **If you added a NEW dependent (seeded or derived) table, add it to the
    reseed wipe list** in `init_db`'s `needs_reseed` block, or it accumulates
-   stale rows across reseeds. The current wipe order (children before parents,
-   under `PRAGMA foreign_keys = OFF`) is:
-   `bee_attributes` → `lepidoptera_attributes` → `plant_fauna` → `plant_uses` →
-   `fauna` → `uses` → `companion_friends` → `companion_enemies` →
-   `planting_calendar` → `polyculture_members` → `polycultures` → `plants` →
-   `nurseries` → `climate_cache` → `wind_cache` → `shade_zone_cache`.
-   Insert a new **child** table's `DELETE` *before* its parent. **Exception —
-   never wipe a table holding user-authored data** (that is why the reseed does
-   *not* touch `polyculture_recipes` or `polyculture_recipe_members`, and why
-   the `polyculture_members` layer/functions backfill is a migration, not a
-   reseed step).
+   stale rows across reseeds. **Read the list in `init_db`; do not trust a
+   copy of it** (this skill carried one until V4.33, and it was six tables
+   short). Two rules:
+   - **A child before its parent** (the wipe runs under
+     `PRAGMA foreign_keys = OFF`, so nothing will stop a wrong order; the
+     orphans show up later).
+   - **A table that holds what a person made is wiped only
+     `WHERE origin = 'seed'`** (`polycultures`, their `polyculture_members`,
+     `plant_photos`) **or never** (`discovered_species`, `learn_state`,
+     `polyculture_recipes` and `polyculture_recipe_members`). Plant ids are not
+     stable across a reseed, so anything a person made that holds a plant id
+     must be re-pointed by name afterwards, as their community members are.
 
 5. **Add or extend a seeding helper** following the `_seed_*` pattern (see the
    `seed-data` skill for field-level detail). Wire the call into the reseed
@@ -244,9 +250,8 @@ existing installs.
 
 6. **Update the docs.** `docs/DATABASE_SCHEMA.md` (the "Current schema version"
    line, the table list, the reseed wipe list) and — if you find them stale —
-   the inline changelog block above `_SCHEMA_VERSION`. These are drifting today;
-   your change is a good moment to true them up (state the real version, not a
-   copied-forward number).
+   the inline changelog block above `_SCHEMA_VERSION`. State the real
+   version, not a copied-forward number.
 
 7. **Write a temp-DB test** (next section) and run the suite (Validation).
 
@@ -260,7 +265,7 @@ existing installs.
 | `src/db/polycultures.py` | `EXAMPLE_POLYCULTURES`, `seed_example_polycultures` (seeded after plants). |
 | `src/db/fauna.py` | Read-side query API for `fauna` / `bee_attributes` / `lepidoptera_attributes`. |
 | `src/db/nurseries.py` | Read-side query API for the `nurseries` table (schema v44). |
-| `docs/DATABASE_SCHEMA.md` | Human schema doc (currently STALE — fix as part of your change). |
+| `docs/DATABASE_SCHEMA.md` | Human schema doc: its version line, table list and wipe rules change with yours. |
 | `tests/test_uses_junction.py` | Canonical temp-DB test; junction + read-synthesis invariants. |
 | `tests/test_polycultures.py` | Temp-DB CRUD test; also asserts the DB never lives in the source tree. |
 | `tests/test_climate_cache.py` | Temp-DB cache test; shows the `assertGreaterEqual(_SCHEMA_VERSION, N)` guard style. |
@@ -370,12 +375,10 @@ python -m unittest tests.test_uses_junction tests.test_data_quality tests.test_p
 
 # Seed-data schema/en/ reference validation (must exit 0):
 python scripts/check_plant_data.py --quiet
-
-# Full suite before you call it done (stdlib unittest — there is NO pytest here):
-python -m unittest discover -s tests -t .
 ```
 
-All three were run in this session and pass (the first reports `OK`, the CLI
-exits 0 with warnings-only, the full suite is the project gate). If you add a
-new seeded data file, also append it to `data_quality.validate_all()` and to the
-reseed wipe list per step 4.
+The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`; read its `RESULT:` line).
+
+The first command should report `OK` and the second exit 0 (warnings are
+allowed). If you add a new seeded data file, also append it to
+`data_quality.validate_all()` and to the reseed wipe list per step 4.

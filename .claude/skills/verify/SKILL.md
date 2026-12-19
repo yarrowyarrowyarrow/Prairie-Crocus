@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use before committing a nontrivial change to prove it actually works end-to-end, not just that tests pass. Covers per-change-type verification recipes — pure logic, schema/seed, UI/widget, map JS, agent/API — the golden rule that a green suite is necessary but not sufficient for UI-visible changes, and the runnable probes (facade one-liners, temp-DB reinit, offscreen smoke) that close the gap.
+description: Use before committing a nontrivial change to prove it actually works end-to-end, not just that tests pass. Covers a recipe per kind of change (pure logic, schema and seed, a widget, the map, the 3D preview, the website, the PDF, the API and CLI), how to make a picture of anything drawn and look at it (scripts/render_yard.py for 3D, the probe pages for the map, build-site for the website), the runnable probes (facade one-liners, a temp-DB reinit, the offscreen smoke test), and recording what only a real screen can settle for the owner.
 ---
 
 # Verify a change end-to-end
@@ -11,22 +11,27 @@ changed.
 
 ## Golden rule
 
-> A green `unittest` suite is **necessary but not sufficient** for
-> UI-visible changes.
+> A green suite is **necessary but not sufficient** for anything a person
+> sees. **For anything drawn, make a picture and look at it.**
 
-Much of the domain logic is well covered, but widgets get only an
-offscreen smoke test, and the Leaflet map and 3D pages are **not** exercised
-headlessly at all. So for anything a user would *see*, tests passing is the
-floor, not the ceiling — add a targeted probe (below), and where only a real
-launch can confirm it, say so honestly in your summary rather than implying
-you verified it.
+A session can render the map, the 3D preview, the website and the PDF without
+a desktop: the recipes are below. What it cannot do is see them on a graphics
+card, on Windows or macOS, or on paper (the pictures here are drawn in
+software, which changes light and edges and not shapes or sizes). So:
+
+- say in the hand-back **which of these you did and what you saw**;
+- **what you could not see on a real screen goes into docs/OWNER_CHECKS.md,
+  the owner's tick-list**, as a click path with what should be seen and what
+  would be wrong. A session adds to that file and never ticks it.
+
+The form of the hand-back itself is CLAUDE.md's (*Hand back a test plan*).
 
 ## By change type
 
 ### Pure logic / scoring / analysis (Qt-free core module)
 
 1. Run the module's own test(s): `python3 -m unittest tests.test_<module> -v`.
-2. Drive it through the facade to see real numbers (this ran in-session):
+2. Drive it through the facade to see real numbers:
 
    ```bash
    python3 -c "
@@ -36,7 +41,7 @@ you verified it.
    print(run_analysis(proj))
    "
    ```
-3. Run the full suite once before pushing (slow, ~7 min — see `testing`).
+3. Run the suite once before pushing (see *Validation* below).
 
 ### Schema / seed-data change
 
@@ -75,21 +80,65 @@ QT_QPA_PLATFORM=offscreen python3 -m unittest tests.test_app_smoke tests.test_pl
 ```
 
 This confirms construction, signal wiring, and that panels/tabs register —
-but **not** that the widget looks or behaves right. For that, launch the app
-(`run` skill) and exercise the specific control. If you can't launch (e.g.
-headless CI, or PyQt6 absent — as in this container, where `python main.py`
-fails with `ModuleNotFoundError: No module named 'PyQt6'`), state clearly in
-your summary that you verified construction via offscreen smoke but could not
-visually confirm.
+but **not** that the widget looks or behaves right. Check that Qt is there
+first (`python3 -c "import PyQt6"`; `.claude/skills/testing/environment.md`
+says how to install it). A widget can be looked at without a desktop: build it
+offscreen and save `widget.grab()` to a PNG, then read the PNG. If you did not,
+say in the hand-back that you verified construction and not appearance, and
+add the look to the owner's tick-list.
 
-### Map JS change (`html/map/*.js`)
+### Map change (`html/map/*.js`, `html/map.html`)
 
 1. `python3 -m unittest tests.test_map_js tests.test_bridge_contract tests.test_map_features -v`
-   — these check the JS/bridge contract statically.
-2. **What tests can't catch:** actual rendering, overlay draw, drag
-   behaviour, Leaflet interactions. Those require launching the app and
-   watching the routed JS console (see `map-frontend` / `debugging`). Say so
-   if you couldn't launch.
+   checks the JS and the bridge contract statically.
+2. **Drive the real map in headless Chromium through a probe page.** The pages
+   are `html/*_probe.html`; each boots `html/map.html` or the viewer, does
+   something, and writes what it measured into its title. Find the one for the
+   thing you changed (`grep -l probe.html tests/*.py` lists the tests that
+   drive them), and run its test, for example
+   `python3 -m unittest tests.test_yard_map -v`. For a new behaviour, add to a
+   probe or write one, and read it with `tests/_support.py`'s
+   `headless_dom(page)`; `tests/test_boundary_press.py` (`_run_probe`) is the
+   pattern, including the flags that keep the page offline.
+3. These tests skip with no Chromium: **read the skip count**. A skipped probe
+   verified nothing.
+4. What a probe cannot settle (how a drag feels, a tile layer on a real
+   connection) goes to the owner's tick-list.
+
+### 3D change (`html/scene3d/`, `src/scene_*.py`, a plant body)
+
+```bash
+python scripts/render_yard.py --out <dir>
+```
+
+It plans a whole lot, builds its scene with the app's own `build_scene` and
+draws it with the app's own viewer, into two contact sheets: `yard.jpg` (the
+yard from the window's named views) and `time.jpg` (one view through the
+years, the seasons and the day). **Read both.** `--design <file.perma.geojson>`
+renders a saved design instead, `--tiles` also saves each picture on its own,
+`--light` writes the measured light sheet, and `--viewer-root <another
+checkout's html/>` draws the same scenes with an older viewer for a
+before-and-after. It needs Chromium (`CHROME=` names one), takes a few minutes,
+uses a throwaway database and stays offline unless given `--online`. Every 3D
+increment ends by running it; the `scene-3d` skill has the rest.
+
+### Website change (`src/static_site*.py`, `html/site/`)
+
+```bash
+python -m src.cli build-site <dir>
+```
+
+Then open the pages you changed (`<dir>/index.html` and a species page) and
+read them. `--no-photos` builds without the photographs. Never pass
+`--include-notes` for anything that will be published (P12).
+
+### PDF or printout change
+
+Export one and read it. `tests/test_pdf_export.py` shows how to call
+`src/pdf_export.py`'s `export_pdf(path, project, placed_plants, structures)`
+offscreen with a sample design; write to a scratch folder and read the pages.
+A PDF that was written is not a PDF that is right: look at the planting map,
+the legend and the page breaks. How it prints on paper is the owner's to tick.
 
 ### Agent / API / CLI / MCP change
 
@@ -105,19 +154,21 @@ must be a deliberate edit — see `agent-api`.
 ## The honest-summary discipline
 
 When you report a change as verified, say **what you actually observed** and
-**what you couldn't**. "Full suite green; facade run shows habitat score
-29→34 as intended; did not launch the GUI (PyQt6 absent here) so I did not
-visually confirm the new tab renders" is a correct, useful summary. "Verified
-✓" with nothing behind it is not.
+**what you couldn't**. "Suite `RESULT: OK`; the facade run shows the habitat
+score going 29 to 34 as intended; `render_yard.py`'s sheets show the new bench
+on the ground in all five views; not seen on a graphics card, added to the
+owner's checks" is a correct, useful summary. "Verified ✓" with nothing behind
+it is not.
 
 ## Pitfalls
 
 - **Don't verify a schema change against the real user DB** — always a temp
   dir, or you mutate your own data and can't repeat the test.
-- **Tests green ≠ map works.** The map and 3D pages have no headless render
-  path. Budget a manual launch for anything visual, or flag the gap.
-- **The full suite is slow** (network tests) — during iteration verify the
-  touched module + guards, run the whole suite once before pushing.
+- **Tests green ≠ it looks right.** Make the picture, or flag the gap.
+- **A skipped test proves nothing.** The render and probe tests skip with no
+  Chromium, the widget tests with no Qt.
+- During iteration verify the touched modules and guards; run the whole suite
+  once before pushing.
 - If a fetch-touching change "works," confirm it also works **offline**
   (fallback path) — see `external-data`.
 
@@ -127,6 +178,8 @@ Minimum bar before commit:
 
 ```bash
 python3 -m unittest tests.test_<the_module_you_touched> -v   # targeted
-python3 -m unittest discover -s tests -t .                        # full, once (slow)
 ```
-plus the type-specific probe above.
+
+The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`; read its `RESULT:` line).
+
+Plus the recipe above for the kind of change.

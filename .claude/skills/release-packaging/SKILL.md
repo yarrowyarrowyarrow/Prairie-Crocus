@@ -24,7 +24,7 @@ both worlds: source → repo root; frozen → `sys._MEIPASS`. Always resolve
 push to a V<major>.<minor> branch
       │
       ├─►  .github/workflows/release-macos.yml   (GitHub-hosted Apple-Silicon Mac)
-      │        builds an x86_64 DMG under Rosetta → publishes to a GitHub Release (tag = branch)
+      │        builds an x86_64 DMG under Rosetta → publishes to a GitHub Release (tag = release-<branch>)
       │
       └─►  .github/workflows/release-windows.yml  (Windows runner)
                builds the NSIS EXE → publishes to the SAME GitHub Release
@@ -46,7 +46,9 @@ installed copy updated in place
 
 Key facts (from `.github/workflows/release-macos.yml`):
 - Trigger: `push` to `branches: ['V[0-9]*.[0-9]*']` or manual `workflow_dispatch`.
-- It runs on `macos-14` (Apple Silicon — GitHub retired Intel runners) but
+- It runs on the runner named in `release-macos.yml` (its `runs-on:` line; an
+  Apple Silicon Mac, since GitHub retired the Intel runners; the row for the
+  workflows in `.claude/skills/codebase-map/modules.md` has the history) but
   builds an **x86_64** app via Rosetta + a python.org universal2 Python, so
   ONE DMG runs on both Intel and Apple Silicon (Big Sur 11+).
 - `APP_BUILD_VERSION: ${{ github.ref_name }}` is baked into `version.txt`;
@@ -64,14 +66,14 @@ push was a full release offered to every installed copy, five in one day on 8
 October 2026. Only the owner promotes: never run `promote-release.yml` from a
 session unless they ask for that version by name.
 
-## Local builds (not run here — this container can't build installers)
+## Local builds (each needs its own system: a Linux container builds neither installer)
 
 From `docs/BUILD.md` (quote, don't assume). All invoked from the repo root;
 the scripts `cd` to the root themselves.
 
 Windows 1-click installer:
 ```bash
-# not run here — from docs/BUILD.md (Windows)
+# from docs/BUILD.md (Windows)
 scripts\packaging\build_installer.bat
 ```
 Falls back to a ZIP if NSIS `makensis` isn't found; install NSIS to
@@ -79,13 +81,13 @@ Falls back to a ZIP if NSIS `makensis` isn't found; install NSIS to
 
 macOS DMG / Linux archive:
 ```bash
-# not run here — from docs/BUILD.md
+# from docs/BUILD.md
 bash scripts/packaging/build_installer.sh
 ```
 
 Manual PyInstaller (any OS):
 ```bash
-# not run here — from docs/BUILD.md
+# from docs/BUILD.md
 pyinstaller scripts/packaging/permadesign.spec      # from the repo root
 ```
 
@@ -126,10 +128,9 @@ through `resource_path`. If you add a new shipped data/HTML file:
 Missing Python module in the frozen app → add it to `hiddenimports` in the
 spec (see `docs/BUILD.md`).
 
-## The optional-deps lesson (commit dface97 — internalize this)
+## The optional-deps lesson (internalize this)
 
-`git show dface97 --stat`: *"Fix macOS DMG (and Windows EXE) build: move
-rasterio/pyproj to optional reqs."* The macOS DMG **stopped building at
+The macOS DMG **stopped building at
 V2.17**, where a feature added `rasterio` + `pyproj` to `requirements.txt`.
 The release workflows `pip install -r requirements.txt` on the CI machine, and
 those deps pull in native GDAL/PROJ that **fail to install/bundle** under the
@@ -146,6 +147,31 @@ may not build there, and the feature degrades gracefully without it, put it in
 `requirements-optional.txt` and guard the import lazily. Don't discover this by
 a silently-missing release asset. See `run` (deps) and `offline-packs`.
 
+## Changing a dependency
+
+**Ask the owner before adding one** (CLAUDE.md, *Decide, or ask*). Then:
+
+- **The builds install exact versions.** `requirements.txt` says what the app
+  needs at least; `scripts/packaging/constraints-macos.txt` and
+  `scripts/packaging/constraints-windows.txt` say what each release build
+  installs (V3.32), passed to pip with `-c`. They were taken from a green
+  build, so a build next year is the build that passed this year.
+- **A new dependency must be pinned in both files**, with everything it pulls
+  in. A constraints file does not refuse a package it does not list: pip
+  installs whatever is newest that day, and the build stops being repeatable.
+  **A raised minimum in `requirements.txt` that a pin contradicts makes pip
+  fail**, and the installer job goes red with no asset.
+- **To move a version**: change the pin, push, install the pre-release on a
+  real machine (`docs/MAINTENANCE.md`), and only then promote.
+- **The Mac build then runs `scripts/packaging/check_min_macos.py`** (V3.42),
+  which fails if any binary inside the app needs a newer macOS than the 11.0
+  the bundle declares. V3.41's DMG shipped numpy built for macOS 14 that way:
+  the build passed and the DMG opened on the build machine. For the same
+  reason **Qt stays below 6.8 on the Mac** (6.8 dropped Big Sur), which is why
+  the two files pin different Qt versions.
+- Anything with native libraries (GDAL, PROJ) goes in
+  `requirements-optional.txt` behind a guarded import, as above.
+
 ## Verifying a build (from docs/BUILD.md)
 
 1. Run the installer on a clean machine with **no** Python (a VM is ideal),
@@ -158,14 +184,15 @@ a silently-missing release asset. See `run` (deps) and `offline-packs`.
    version means the old program is running beside the new `version.txt`
    (the program is inside the `.exe`, `version.txt` in `_internal`): an update
    that half-arrived.
-5. Without a spare machine, `python3 -m unittest discover -s tests -t .` includes a
-   frozen-build resource-resolution simulation (`tests/test_resource_path.py`).
+5. Without a spare machine, `python3 -m unittest tests.test_resource_path` is a
+   frozen-build resource-resolution simulation. It is not a test of an
+   installer: what only a real machine shows goes into docs/OWNER_CHECKS.md.
 
 ## Troubleshooting build/release failures
 
 | Symptom | Cause / fix |
 |---|---|
-| DMG/EXE job errors, no release asset | A `requirements.txt` dep won't build on the runner (the dface97 trap) — move it to optional + lazy-guard. |
+| DMG/EXE job errors, no release asset | A `requirements.txt` dep won't build on the runner (the optional-deps lesson above) — move it to optional + lazy-guard. |
 | Installed app: empty panels / "no such table" | A data file missing from `datas` or not read via `resource_path` (see `debugging` §1). |
 | Installed app: "Missing module" | Add to `hiddenimports` in the spec. |
 | "NSIS makensis not found" (Windows) | Falls back to ZIP; install NSIS and rebuild for the 1-click installer. |
@@ -224,5 +251,6 @@ a silently-missing release asset. See `run` (deps) and `offline-packs`.
 
 ```bash
 python3 -m unittest tests.test_github_releases tests.test_resource_path -v
-git show dface97 --stat        # the optional-deps lesson
 ```
+
+The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`; read its `RESULT:` line).

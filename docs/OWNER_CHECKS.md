@@ -1,0 +1,397 @@
+# What only a real screen can settle
+
+This is the owner's list of things to look at on a real screen. The app is
+built by sessions in a Linux container with no graphics card, no Windows and
+no Mac, so every release ends with things the session could not see. This file
+collects those lines from the plans of V3.84 and V3.95 to V4.32, as click paths.
+A session adds a line whenever it could not see something (the hand-back rule
+in [`CLAUDE.md`](../CLAUDE.md)) and never ticks one. A line leaves only with
+your date and what you saw written on it. To report: tick the box and add the
+date, or write under the line what you saw instead. If it is wrong, put a
+screenshot in `docs/feedback/` and name it on the line. Decisions, as opposed
+to things to look at, are in the table at the top of [`BACKLOG.md`](BACKLOG.md).
+
+**Two ways in that the lines below use.**
+*The example yard*: Open the app → start screen → **Look at an example yard**
+(or Help → **Open the Example Design**). *The example park*: start screen →
+**Look at the park, version 3**.
+*The 3D window*: View → tick **Advanced tools** once, then View →
+**3D Preview…**. With Advanced tools off the menu item is hidden, and the door
+is **See it in 3D** on the strip above the map after Plan My Yard has run.
+
+## First, ten minutes
+
+- [ ] **Restart the laptop, install the newest pre-release's `-Setup.exe` from the GitHub Releases page over your copy, start the app from the Start menu, and count the seconds until the window paints.**
+  - Should see: a dark window with the start screen. No plan states a target time, so the number of seconds you write here is the measurement.
+  - Wrong if: the title bar says "(Not Responding)" at any point, or a white rectangle flashes before the dark window paints. Either one is the finding (F286, F316).
+  - From: [V3.98](plans/V3.98-the-3d-polish-review.md), and the fourth tester's item 9 in [`USER_FEEDBACK.md`](USER_FEEDBACK.md)
+- [ ] **Open the example park → open the 3D window → click once in the picture → press Ctrl+Shift+F → take a screenshot of the box that appears.**
+  - Should see: a small box with the frames a second, the renderer's name and what was turned down, ending "Ctrl+Shift+F hides this". On a laptop with a working graphics card the renderer names that card.
+  - Wrong if: the renderer says WARP, SwiftShader or llvmpipe, or the line "Drawn without the graphics card, so it moves slowly." shows at the bottom of the picture, on a laptop that has a card. Under 22 frames a second the view turns things down by itself; the box says what.
+  - From: [V3.84](plans/V3.84-the-laptop-it-is-for.md), and the row for F266 in [`BACKLOG.md`](BACKLOG.md)
+- [ ] **Open the example yard → right panel → Placement tab → Plants → click a plant in the list → click the map to place it → drag it somewhere else → Edit → Undo twice → Edit → Redo twice (then the same with Ctrl+Z and Ctrl+Y).**
+  - Should see: the first undo puts the plant back where it was placed, the second removes it; the two redos bring it back and move it again. Undo and Redo grey out when there is nothing left.
+  - Wrong if: an undo does nothing, undoes two steps at once, or the plant on the map and the count on Design → Planted disagree afterwards. The whole-window undo tests do not run in a session's usual command or in CI, so your hand is the check.
+  - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V4.04](plans/V4.04-beside-the-map.md)
+- [ ] **Open the example park → File → Export PDF (plan + planting map)… → save it → open the PDF → print the page titled "The plan, keyed".**
+  - Should see: the lot from above with a number on each place, and a key beside it that gives each place's size, how many plants of how many kinds stand in it, and the three placed most. The park has 32 entries on one page.
+  - Wrong if: the printed page is cropped at an edge, the numbers are too small to read on paper, or the key's text runs off the page. A name longer than a third of the page ending in "…" is intended.
+  - From: [V4.31](plans/V4.31-the-plan-keyed.md)
+- [ ] **Open the example yard → click "© OpenStreetMap" in the map's bottom corner (and then "Leaflet" beside it).**
+  - Should see: the website opens in your own browser, and the map in the app stays exactly as it was.
+  - Wrong if: the website loads inside the map's own panel and the map is gone until a restart (what happened before V4.32), or nothing opens at all.
+  - From: [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+- [ ] **File → Open… → choose one of your own older designs (or click it under "Your yards" on the start screen).**
+  - Should see: it opens as before, every plant and shape where it was, with its colours.
+  - Wrong if: a "could not open" message for a design the app itself saved, or a shape that has lost its colour. V4.32 checks every file at the door; 302 colours in the shipped examples pass, yours were not tried.
+  - From: [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+
+## Install and update
+
+- [ ] **After the six checks above, on the release's page on GitHub: Edit → untick "Set as a pre-release" → tick "Set as the latest release" → Update release. Then in an installed older copy: Help → Check for Updates….**
+  - Should see: the older copy offers the version you just promoted.
+  - Wrong if: it says it is up to date. Installs see only promoted releases, and a later push to the same version turns it back into a pre-release.
+  - From: the promote steps in [`MAINTENANCE.md`](MAINTENANCE.md)
+- [ ] **In the installed copy (not a copy run from source): open the example yard and look at the map panel.**
+  - Should see: the satellite or street map with the example's shapes and plant markers on it.
+  - Wrong if: the map panel is empty and grey with no error. That is what a newer Qt did before V4.04 fixed it; the fix was measured on Qt 6.14 and 6.11, and V4.32's changes ran only on Qt 6.12, never on the Qt inside the installers.
+  - From: [V4.04](plans/V4.04-beside-the-map.md), [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+
+## The map
+
+- [ ] **Help → About / Version: … → read the line that starts "3D drawn by:" and write here what follows it.**
+  - Should see: either "as Chromium chooses" or words saying the graphics card's block was lifted. Which one it is decides the next step for the grey triangle you reported over the satellite map.
+  - Wrong if: there is no such line. The page reports what drew the 3D view last, so open the 3D window once first.
+  - From: [V3.96](plans/V3.96-which-row-is-which.md)
+- [ ] **Your own yard open (a pin and an outline in Edmonton, internet on) → right panel → Placement tab → Yard → Already here → Scan this area → in the review that opens, click rows, hover rows, untick one, and click a number on the map.**
+  - Should see: every row numbered and its find carrying the same number on the map; the clicked row's find ringed in solid yellow; the row under the pointer ringed in dashed light yellow; an unticked row's tree or building gone from the map and back when ticked again; a click on a number choosing its row.
+  - Wrong if: you cannot tell which row is which find, or closing the review leaves something hidden that you did not untick.
+  - From: [V3.96](plans/V3.96-which-row-is-which.md)
+- [ ] **A design with scanned or drawn buildings or trees → right panel → Site tab → Sun & Shade → Show shade, on a December day with the time left where it opens.**
+  - Should see: long shadows on the map, or a status line that says which of three things happened: nothing casts shade, the sun is down, or it failed.
+  - Wrong if: it says to mark or import some trees or buildings when the design has them, while the 3D view shows shadows for the same moment.
+  - From: [V3.97](plans/V3.97-the-low-winter-sun.md)
+- [ ] **View → tick Advanced tools → open the example yard → right panel → Design tab → Over time → Year by year → drag the Year slider to about year 5, then place a plant, then drag the slider back to planting day.**
+  - Should see: a faint brown dashed ring outside or inside some markers, and under the slider a line beginning "Dashed rings:". No rings at planting day. After placing a plant with the slider away from the start, the markers are still drawn at the slider's year.
+  - Wrong if: rings stay on the map at planting day, or a ring takes your click. Known and left alone: a plant removed while the slider is away keeps its ring until the slider next moves.
+  - From: [V4.21](plans/V4.21-ranges-on-the-timeline.md), [V4.23](plans/V4.23-where-the-features-meet.md)
+- [ ] **Open the example park (version 3) → zoom the map out and in with the wheel through five or so steps, then drag a bench a little.**
+  - Should see: "Garden court" said once for pieces close together, not 22 times; one bench of a row carrying the bench's icon; no label covering another; each label centred on its area; more names and the sides' lengths coming back as you zoom in.
+  - Wrong if: labels pile up as in your picture of 18 December, a label sits off to one side of its area, or the map stutters while you drag (a pass took 1.6 ms in the container; it was not timed on a slow laptop).
+  - From: [V4.30](plans/V4.30-the-maps-labels-given-room.md)
+- [ ] **Any design → right panel → Placement tab → Yard → Bench → click the map to place one → look at its outline, then open the 3D window.**
+  - Should see: one long edge of the bench's rectangle drawn heavier on the map. In the 3D the bench's back is on that side and it faces the other way.
+  - Wrong if: all four edges look the same, or the 3D bench faces the heavy edge.
+  - From: [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
+- [ ] **Make a copy of a saved design file → open the copy in Notepad → replace one coordinate number with a word in quotes → save → in the app, File → Open… → choose the copy.**
+  - Should see: the app's ordinary "could not open" message, and the design you had open still there.
+  - Wrong if: the app opens the file with a plant missing or at a wrong place, shows nothing at all, or offers the bad file again as the last design at the next start.
+  - From: [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+
+## The 3D preview
+
+Walk it in this order: open it, Look, the moment's controls, Walk, Fly, then
+what to do if it will not draw. Use the example yard unless a line says the park.
+
+### Opening it
+
+- [ ] **Open the example yard → open the 3D window → look at the two rows of controls above the picture, with the window at the size it opens.**
+  - Should see: row 1 with 👁 Look, 🚶 Walk, 🐝 Fly, the three lists When, Season and Time of day, 🌼 In this garden and ⚙; row 2 with the chosen door's tools. The signs are colour emoji, and 🥅 on the Walk door's Net is a net, not a box.
+  - Wrong if: a sign draws as an empty square or a plain black glyph, a row is cut off at the right with no » to reach the rest, or the two rows leave the picture less than most of the window on a 1366 × 768 screen.
+  - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V4.13](plans/V4.13-a-net-and-a-journal.md), [V3.98](plans/V3.98-the-3d-polish-review.md)
+- [ ] **Same window, a few seconds after it opens → look at the bottom left of the picture and at the light.**
+  - Should see: the summary words clear of everything else. On a graphics card there is no line about being drawn without one. Compare the light with [`3d/light_v353.jpg`](3d/light_v353.jpg) (after) and [`3d/light_v352.jpg`](3d/light_v352.jpg) (before): this is the look that has waited for your approval since V3.53.
+  - Wrong if: words overlap at the bottom left (in the container the overlap may have been the software notice's alone), bright walls blow out to white, or shade is unreadably dark.
+  - From: [V3.100](plans/V3.100-from-a-demo-to-a-place.md), [V3.98](plans/V3.98-the-3d-polish-review.md)
+- [ ] **Open the example yard → click a placed plant on the map so its page opens over the map → open the 3D window (View → 3D Preview…).**
+  - Should see: the 3D frames the yard, then flies to that plant from the south-east and a little above, with the plant's card open beside it.
+  - Wrong if: the camera goes to another plant of the same kind far away, or stays on the whole yard with no card. Known and left alone: a tree or the house between the camera and the plant can hide it.
+  - From: [V4.22](plans/V4.22-the-3d-at-the-chosen-plant.md)
+- [ ] **Open the example park (internet on) → open the 3D window → wait a few seconds → look at the ground under the fire circle and toward the ravine.**
+  - Should see: the fire circle on near-level ground, the bank falling away to the ravine, and the scanned trees standing on the ground. The heights come from the City's contours and arrive a moment after the window opens.
+  - Wrong if: the whole lot is flat as a table (working, but the heights never arrived), trees float above the ground or are buried, or the ground steps sharply at the edge of the lot.
+  - From: [V4.26](plans/V4.26-the-ground-under-the-3d.md)
+- [ ] **Example park → 3D window → ⚙ → drag the Year slider one stop at a time.**
+  - Should see: each stop arriving in well under a second. In the container a step took 0.21 to 0.42 s and a month step about 0.09 s; your PC was never timed.
+  - Wrong if: the window freezes for more than a second a step, or the notes over the picture lag a stop behind the slider.
+  - From: [V4.25](plans/V4.25-a-big-designs-year-tick.md)
+- [ ] **Example park → 3D window → walk or look along a gravel path, at the benches round the fire, and at the fire ring.**
+  - Should see: paths that read as gravel with visible stones, not concrete; six benches as benches (cedar slats on dark steel frames) facing the fire with their backs to the beds; a rust-brown steel ring with a cooking grate on a post.
+  - Wrong if: the gravel shimmers or smears to a flat grey when seen at a low angle (it depends on your card's filtering), the ring is near black, or a bench is a plain box.
+  - From: [V4.28](plans/V4.28-the-parks-third-version.md), [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
+
+### The Look door
+
+- [ ] **3D window → 👁 Look → click From the street, From the house, From above and Reset view in turn; then click in the picture and press R.**
+  - Should see: the camera gliding to each place in about half a second, rising over the house on a long move, never cutting. R does what Reset view does. A right drag or the wheel during a glide stops it where it is.
+  - Wrong if: the half second feels sluggish or jerky at your frame rate, the camera passes through the house, or R does nothing after a click in the picture.
+  - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
+- [ ] **3D window → 👁 Look → From above, then zoom out with the wheel; then From the street and look along the curb and the front walk.**
+  - Should see: the pale ground past the lot fading into the haze with no hard edge, and the road and sidewalk fading with it. Curbs, walks and the ground meet cleanly.
+  - Wrong if: the ground ends in a hard line, its texture repeats as a visible pattern, or surfaces flicker where a walk or a curb lies on the ground.
+  - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md), [V3.98](plans/V3.98-the-3d-polish-review.md)
+- [ ] **3D window → 👁 Look → From the street → look at your house and the neighbours' houses.**
+  - Should see: your house (the building inside the yard's outline) in one of six quiet palettes with lap siding, trim, windows, a door and an eavestrough along each eave; the neighbours paler, with glass nearly the wall's colour.
+  - Wrong if: the palette reads too dark or too cold against the planting (say which house; it is one line to change), or your own house is drawn grey like a neighbour's.
+  - From: [V4.17](plans/V4.17-houses-by-rule.md), [V4.15](plans/V4.15-the-house-working.md)
+- [ ] **3D window → 👁 Look → watch the bees and butterflies for a minute → click one → drag the picture with the left button.**
+  - Should see: a faint trail of about two and a half seconds behind each creature; clicking one opens its card, the camera follows it, and the card lists the plants on its round with the one it is at marked. A left drag of more than a few pixels, Esc, or the card's ✕ lets go of it.
+  - Wrong if: the trails cannot be seen at all on your screen (the lines are one pixel wide whatever is asked), they clutter the picture, or the camera keeps following after you drag.
+  - From: [V4.10](plans/V4.10-creatures-with-somewhere-to-go.md)
+- [ ] **3D window → click a plant with several visitors so its threads and their labels show; orbit the picture.**
+  - Should see: a few labels, none overlapping, with words about as tall as the window's other small text; one label for each species with a count such as "×3".
+  - Wrong if: labels pile on each other, or the words are too small to read.
+  - From: [V4.09](plans/V4.09-labels-and-plant-one.md)
+- [ ] **3D window → 👁 Look → 🎬 Flyover → let all of it play (about a minute), pressing nothing.**
+  - Should see: two dark bars above and below, a caption, and the hint "Press Space to pause · drag with the right button to look around". The yard grows, the seasons turn, then a caption beginning "A summer shower" with rain for about 15 seconds and water running from the downspouts, then an evening. The rain fades out; it is not cut.
+  - Wrong if: the rain stops dead at the change of beat, no shower comes on the example (it has downspouts since V4.15), the rain costs so many frames that the picture stutters (2,200 streaks, never judged on a card), or the same happens with Advanced tools unticked.
+  - From: [V4.16](plans/V4.16-fewer-buttons.md), [V4.15](plans/V4.15-the-house-working.md), [V4.23](plans/V4.23-where-the-features-meet.md), [V4.18](plans/V4.18-the-flyover-presents.md)
+- [ ] **During the Flyover: click in the picture → press Space → press Space again → drag with the right button → press Esc. Then start it again and close the 3D window while it plays, and open the window again.**
+  - Should see: Space holds the picture and the months, and Space again goes on; a right drag takes the camera and the orbit picks up again a few seconds later; Esc ends it and the strip comes back (the button "Leave the Flyover (Esc)" does the same). After closing mid-Flyover the window opens again as normal.
+  - Wrong if: Space or Esc does nothing after a click in the picture (the key has to travel from Qt's web view to the page, which was never tried on a desktop), or the reopened window is frozen.
+  - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md), [V4.03](plans/V4.03-the-three-doors-built.md), [V4.23](plans/V4.23-where-the-features-meet.md)
+- [ ] **3D window → 👁 Look → ◫ Beside the map → drag the handle between the map and the 3D → edit something on the map → click ⧉, then ◫ again, then ✕.**
+  - Should see: the 3D, with its doors, to the right of the map and still drawing. The map keeps its centre and zoom. An edit on the map shows in the 3D. Narrow, the doors shrink to their signs and tools go under ». ⧉ puts it back in a window the size it was; ✕ closes it.
+  - Wrong if: the moved picture is black or frozen (the one thing the container could not show), the strip's buttons are cut off with no », or ◫ still shows while the view is already beside the map.
+  - From: [V4.04](plans/V4.04-beside-the-map.md), [V4.02](plans/V4.02-three-doors.md)
+
+### The moment: the lists, ⚙ and 🌼 In this garden
+
+- [ ] **3D window → ⚙ → look at the marks under the Year, Time of year and Time of day sliders → drag each slowly from end to end.**
+  - Should see: ticks under each slider with words where they fit (Year: "grown" at the right end and the years 1, 3, 5 and 10 in the left half; Time of day: sunrise, noon and sunset for the month shown), a readout over the handle while you drag, and the summer months taking more of the Time of year slider than winter.
+  - Wrong if: the ticks do not line up with where the handle stops, words overlap, or the wider summer feels wrong in the hand.
+  - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md), [V4.11](plans/V4.11-time-where-things-happen.md)
+- [ ] **3D window → ⚙ → step the Year slider from 1 to 3 to 5 and watch the plants.**
+  - Should see: each plant growing to its new size over about half a second, easing out, in place.
+  - Wrong if: plants jump, shrink first, or (in a tight drift of one kind) leaves visibly slide toward a neighbour's base while growing.
+  - From: [V4.12](plans/V4.12-the-plants-grow.md)
+- [ ] **3D window → 🌼 In this garden → hover a plant's name, then a creature's name → click two different months on the twelve bars at the drawer's head.**
+  - Should see: hovering lights that kind's plants with rings, with no stall; a clicked month is ringed and named at once, the lists below dim until the new month arrives (about a tenth of a second on the example) and the window's Season list moves to that month.
+  - Wrong if: last month's list sits undimmed under the new month's name, the lists stay dimmed for good, or hovering a kind with many plants freezes the picture.
+  - From: [V4.06](plans/V4.06-in-this-garden.md), [V4.08](plans/V4.08-a-month-you-can-open.md), [V4.05](plans/V4.05-the-list-and-the-month.md)
+- [ ] **Open the example yard (Help → Open the Example Design) → open the 3D window → click a bee → on its card click June in the row of months.**
+  - Should see: the garden goes to June: the picture, the Season list and the drawer all say June, and the card stays open.
+  - Wrong if: the month button looks pressed but the picture stays where it was. This round trip was tested with the page clicking itself, never with a mouse.
+  - From: [V4.08](plans/V4.08-a-month-you-can-open.md)
+- [ ] **3D window → 🌼 In this garden → click a bee's name → on its card click a month of its season in which the drawer says "nothing here feeds it then" → on the drawer's line "Planted, these would:" click Plant one → click the ground → look at the map → Edit → Undo.**
+  - Should see: the window goes to 🚶 Walk with 🌱 Plant on and says "Click the ground to plant" and the plant's name; the click plants it; it is on the map; Undo takes it away.
+  - Wrong if: Plant one does nothing, the trowel holds some other plant, or the new plant is in the 3D and not on the map. If no month says so for any bee in the example, write that here: the line cannot be checked on it.
+  - From: [V4.09](plans/V4.09-labels-and-plant-one.md)
+
+### The Walk door
+
+- [ ] **3D window → 🚶 Walk → click in the picture → walk with W A S D or the arrow keys in every direction, in circles, and with Shift held.**
+  - Should see: the gardener facing the way he walks in every direction (you reported him "facing backwards" on 17 December; V4.29 fixed the turn). His feet keep pace with the ground and do not slide. About three steps a second looks like a brisk walk; Shift is a run. Standing, he breathes and looks about.
+  - Wrong if: he faces the wrong way when walking east or west, his feet skate, or the walk looks hurried at your frame rate.
+  - From: [V4.14](plans/V4.14-a-gardener-in-the-garden.md), [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
+- [ ] **🚶 Walk → walk into a fence, a hedge and a house wall, then keep walking out past the edge of the lot.**
+  - Should see: fences, walls and hedges stop him. Past the stage's edge a held key slows and he is drawn back; he never ends up far out on the pale ground. He starts where a neighbour would stand, not inside a hedge or a trunk.
+  - Wrong if: he walks through a fence or hedge, or sticks to a wall and cannot leave it.
+  - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
+- [ ] **🚶 Walk → walk slowly through a bed of wildflowers with insects on them.**
+  - Should see: soft plants tipping away from his legs and springing back upright after he passes; woody plants barely moving; an insect resting within about a metre lifting off, staying up while he is near, then settling on the same flower.
+  - Wrong if: a plant stays bent, an insect drifts away and never comes back, or the first step after the picture changes stalls the window (the lean indexes every plant once a scene).
+  - From: [V4.14](plans/V4.14-a-gardener-in-the-garden.md)
+- [ ] **🚶 Walk → 🥅 Net → look at the net as he walks → swing at an insect within a few steps (click) → swing with none near.**
+  - Should see: a 40 cm hoop with a deep bag of fine mesh in his right glove, the bag hanging down. A swing catches the nearest insect within 5 m, never a bird, and a line in the 3D window says what was caught. A miss says "Nothing within 5 m" and names the nearest insect, how far and which way.
+  - Wrong if: the mesh shimmers or crawls as he moves, a miss says nothing in the 3D window, or 5 m feels too short or too long with a mouse and a moving insect (say which).
+  - From: [V4.13](plans/V4.13-a-net-and-a-journal.md), [V4.01](plans/V4.01-what-feels-broken.md)
+- [ ] **🚶 Walk → after a catch, click 📓 Field journal (internet on at least once before, so photographs have been fetched).**
+  - Should see: a drawer headed with how many creatures were met and how many caught, the caught ones first, each row with a photograph where one exists.
+  - Wrong if: every row shows only its group's sign when photographs show elsewhere in the app, or the catch you just made is missing.
+  - From: [V4.13](plans/V4.13-a-net-and-a-journal.md)
+- [ ] **🚶 Walk → 🌱 Plant (with a plant chosen on Placement → Plants) → click the ground → ✖ Remove → click a plant → in the main window, Edit → Undo twice.**
+  - Should see: the plant appears in the 3D and on the map; Remove takes the clicked plant out; each Undo reverses one of the two.
+  - Wrong if: the map and the 3D disagree after an undo.
+  - From: [V4.03](plans/V4.03-the-three-doors-built.md)
+- [ ] **🚶 Walk or 🐝 Fly → click in the picture → press Esc.**
+  - Should see: back in 👁 Look, the camera easing back to the overview.
+  - Wrong if: nothing happens until you click a door by hand.
+  - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
+
+### The Fly door
+
+- [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**
+  - Should see: a start at the front of the yard facing a flower in bloom, not in the neighbour's yard. Flowers the creature drinks from carry a thin pulsing ring, not tall white posts. The wall stops you, the hint says "A wall: E flies you up and over the roof", and E climbs. Past the stage's edge you are drawn back.
+  - Wrong if: you pass through the house, the rings wash a bed white or cannot be seen from across the lot, or the keys do nothing until you find out you must click the picture.
+  - From: [V4.01](plans/V4.01-what-feels-broken.md), [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
+- [ ] **🐝 Fly → open the As: list → choose another creature → choose More… → in the Fly as… window click a few rows (internet on).**
+  - Should see: the chosen creature's photograph with its credit beside the list. Fly as… lists the whole catalogue; rows with a photograph show it with its credit, and the card beside the list says which of this design's plants the creature is recorded on, or "no plant in this design is recorded as its food". Fly as… sits in front of the 3D window.
+  - Wrong if: no photograph ever shows (the container never drew a real one; opened offline for the first time the list shows names only), or Fly as… opens behind the 3D window so nothing seems to happen.
+  - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V4.02](plans/V4.02-three-doors.md), [V4.18](plans/V4.18-the-flyover-presents.md)
+- [ ] **🐝 Fly → 🌸 Tour its year → time one month with a watch → press a move key during it.**
+  - Should see: the flyer visits one flower of each kind in bloom for that creature, nearest first, then the month moves on, only through the months the creature flies. A month should take well under a minute (in software it ran at about a quarter speed). A move key holds the autopilot until a few seconds after your last key.
+  - Wrong if: the month changes before every kind was visited, the tour sits in one month for 90 seconds (the safety timer), or it tours winter months for a bee out April to September.
+  - From: [V4.01](plans/V4.01-what-feels-broken.md), [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
+- [ ] **🐝 Fly → As: → More… → choose Bicoloured Sweat Bee → 🌸 Tour its year → when a month says nothing is in flower, move the pointer onto the hint and click Plant one.**
+  - Should see: a line naming up to three plants that would flower then, each with a Plant one button (V4.01 worked out May and Philadelphia Fleabane for the example as it then was; it has been re-planted since, in V4.15). The tour waits while the pointer is on the hint. Plant one takes you to 🚶 Walk with that plant on the trowel.
+  - Wrong if: the hint goes away before you can reach it, or the button cannot be clicked because the hint redraws under the pointer (five redraws a second, tested only under Node).
+  - From: [V4.09](plans/V4.09-labels-and-plant-one.md), [V4.01](plans/V4.01-what-feels-broken.md)
+
+### If the 3D will not draw
+
+- [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
+  - Should see: the app restarts by itself and the 3D draws. Without the card a line at the bottom says "Drawn without the graphics card, so it moves slowly." Help → About says what drew it after "3D drawn by:". A launch that hangs undoes the choice at the next start and says so once.
+  - Wrong if: the app closes and does not come back (the restart was never run in an installed copy), or the app will not start at all afterwards. Write which of the two buttons worked.
+  - From: [V3.84](plans/V3.84-the-laptop-it-is-for.md)
+- [ ] **On the laptop the 3D is for, with the readout up (Ctrl+Shift+F) → walk around the example yard for a minute → look at ⚙ → Detail.**
+  - Should see: if frames stay over 22 a second, nothing changes. Under 22 the shadows get plainer and the resolution drops; only under 15 does Detail step from Balanced to Stylised by itself, with a line saying "To keep it moving, it is drawn with" what was lowered.
+  - Wrong if: Detail drops to Stylised on a machine that looked smooth, or you would rather keep Balanced and accept the choppiness (it is one number, `DETAIL_FPS`).
+  - From: [V3.84](plans/V3.84-the-laptop-it-is-for.md)
+
+## Plan My Yard and the start screen
+
+- [ ] **Open the app → File → New → find an Edmonton address → draw a bed → File → Plan My Yard… → answer the questions → click See it in 3D on the strip above the map.**
+  - Should see: a plan lands on the map with a line above it beginning "Your plan:", and See it in 3D opens the 3D window on it.
+  - Wrong if: anything in these steps fails. They are the runbook's try-out before promoting, and no session has clicked them in an installed copy.
+  - From: the promote steps in [`MAINTENANCE.md`](MAINTENANCE.md)
+- [ ] **Help → How to Plan Your Yard.**
+  - Should see: a window of its own with the five steps from your address to a printed plan, its words matching what the app's controls are called (Placement → Yard, and so on).
+  - Wrong if: the window is blank, or a step names a control you cannot find. The words are held to the source by a test; the window itself was never opened.
+  - From: [V3.98](plans/V3.98-the-readme-as-it-is.md)
+
+## The PDF and printing
+
+- [ ] **Example park → File → Export PDF (plan + planting map)… → on "The plan, keyed" find every number from the key on the drawing, and find one place whose name is long.**
+  - Should see: every number of the key at least once on the drawing; places first, numbered from the top left as a page is read; trees already standing drawn as crowns and not numbered; a long name cut with "…" in the key and whole on the map.
+  - Wrong if: a number in the key is nowhere on the drawing, numbers are hidden under one another, or the page looks different from the screen once printed from Windows or from a Mac.
+  - From: [V4.31](plans/V4.31-the-plan-keyed.md)
+- [ ] **Example yard → 3D window → 👁 Look → 🖼 Save a picture → ⏳ Before / after… → then File → Export PDF (plan + planting map)… and find the before / after page.**
+  - Should see: three panels (before, after, in five years) all taken from the same viewpoint.
+  - Wrong if: the first panel is from a different camera than the other two (V4.23 fixed a glide still running when the first picture was taken; the PDF page itself was not looked at), or the page is missing.
+  - From: [V4.23](plans/V4.23-where-the-features-meet.md)
+- [ ] **Right panel → Share tab → Export → Export PDF… → open the PDF it saves.**
+  - Should see: the same PDF as File → Export PDF, opening in your PDF reader with every page drawn.
+  - Wrong if: the button does nothing, or pages are blank.
+  - From: the promote steps in [`MAINTENANCE.md`](MAINTENANCE.md)
+
+## Windows display scaling (125% and 150%)
+
+Set the Windows display scale to 125%, start the app, walk these, and repeat
+at 150%. Every measurement in the plans was made at 100%.
+
+- [ ] **Example yard → 3D window at the size it opens → look at the two rows of the strip, then narrow the window until the doors become signs.**
+  - Should see: every door and tool readable and whole; narrow, the doors keep their signs and the rest goes under ».
+  - Wrong if: a button's words are cut, rows wrap or overlap, or a tool vanishes with no » to find it under.
+  - From: [V4.03](plans/V4.03-the-three-doors-built.md)
+- [ ] **3D window → 🌼 In this garden → click a creature's name → look at the rows of twelve months on its card, with the card long enough to have a scroll bar.**
+  - Should see: all twelve months in each row beside the scroll bar. It was computed to fit with 2 px to spare beside a 17 px Windows scroll bar, never measured on one.
+  - Wrong if: December is cut off, or a sideways scroll bar appears under the card.
+  - From: [V4.05](plans/V4.05-the-list-and-the-month.md), [V4.08](plans/V4.08-a-month-you-can-open.md)
+- [ ] **3D window → click a plant so its thread labels show → compare the labels' words at 100%, 125% and 150%.**
+  - Should see: the labels growing with the screen's scale and staying readable, still not overlapping.
+  - Wrong if: labels at 125% or 150% are so large they hide the plants, or overlap again.
+  - From: [V4.09](plans/V4.09-labels-and-plant-one.md)
+- [ ] **3D window → narrow it slowly and watch 🌼 In this garden.**
+  - Should see: the button shows its words while they fit and only 🌼 when they do not; the three lists of the moment stay three lists at a laptop's width.
+  - Wrong if: the words are cut mid-letter, or the moment folds into one button on a wide window. The widths were measured with the container's fonts; Windows' fonts move where it changes over.
+  - From: [V4.06](plans/V4.06-in-this-garden.md)
+
+## macOS only
+
+- [ ] **Install the newest DMG that has one → open the example yard → open the 3D window → change Season.**
+  - Should see: the map with the example on it, and a 3D picture that follows the Season list. The DMG carries Qt 6.7, on which neither V4.04's two fixes nor V4.32's page guard was run.
+  - Wrong if: the map panel is empty, or the 3D draws but ignores the lists (its bridge to the app did not connect).
+  - From: [V4.04](plans/V4.04-beside-the-map.md), [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+- [ ] **On the Mac: click "© OpenStreetMap" in the map's corner, then File → Open… one of your older designs.**
+  - Should see: the same as the two Windows checks in *First, ten minutes*.
+  - Wrong if: the same.
+  - From: [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+- [ ] **On the Mac: 3D window → 🐝 Fly → As: → More….**
+  - Should see: Fly as… in front of the 3D window. It is not modal, so the 3D window waits behind it.
+  - Wrong if: it opens behind the 3D window, or the 3D window comes forward over it at the first click.
+  - From: [V4.03](plans/V4.03-the-three-doors-built.md)
+- [ ] **On the Mac: 3D window → 👁 Look → ◫ Beside the map → drag the handle → ⧉.**
+  - Should see: as on Windows: the picture still drawing beside the map and back in its window.
+  - Wrong if: the picture is black after the move.
+  - From: [V4.04](plans/V4.04-beside-the-map.md)
+- [ ] **On the Mac: 3D window → ⚙ → look at the marks under the three sliders, and at the strip's words.**
+  - Should see: the ticks under the places the handle stops. They are placed from the style's own groove and handle, measured on Linux only.
+  - Wrong if: the ticks are offset from the handle's stops, or the strip's words are cut with the Mac's font.
+  - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md), [V4.06](plans/V4.06-in-this-garden.md)
+- [ ] **On the Mac: start screen → look at the Learn column's rows, the two park rows among them.**
+  - Should see: every row whole, its title and its line beneath, the screen not taller than the display.
+  - Wrong if: a row is cut off or the screen needs scrolling.
+  - From: [V4.27](plans/V4.27-the-parks-second-version.md), [V4.24](plans/V4.24-an-example-park.md)
+- [ ] **On the Mac: File → Export PDF (plan + planting map)… → print "The plan, keyed".**
+  - Should see: the page as on Windows.
+  - Wrong if: it prints cropped or with missing text.
+  - From: [V4.31](plans/V4.31-the-plan-keyed.md)
+
+## Screen reader and keyboard
+
+- [ ] **A screen reader on (Narrator on Windows) → 3D window → 🌼 In this garden → Tab to a row of months → press → a few times, then Enter.**
+  - Should see: one Tab stop for the row; ← and → move along it, Home and End go to its ends, Enter or Space opens the month; the arrow keys do not walk or fly while a month has the focus.
+  - Wrong if: Tab stops on all twelve months one by one, or the arrow keys move the walker.
+  - From: [V4.08](plans/V4.08-a-month-you-can-open.md)
+- [ ] **A screen reader on → same row of months → listen as you move along it and as you open a month.**
+  - Should see (hear): each month's name and what the row says of it, such as "June: in flower, shown now" or "March: not flying"; while a new month loads, that the list is busy.
+  - Wrong if: it says only "button", or reads the old month's list as if it were the new one.
+  - From: [V4.08](plans/V4.08-a-month-you-can-open.md)
+- [ ] **A screen reader on → 3D window → ⚙ → Tab to the Year slider and the Time of year slider → press the arrow keys.**
+  - Should see (hear): a position number, and the slider's description saying its marks in a sentence. This is the known limit: Qt reports a slider's position, so a screen reader says a number, not "Fifth summer" or "July".
+  - Wrong if: the description is missing, so there is no way to tell what a position means. Say if a number alone is not good enough.
+  - From: [V4.11](plans/V4.11-time-where-things-happen.md)
+
+## Facts only you can check
+
+These need your yard, your PC's network or a phone call. No screen in a session can settle them.
+
+- [ ] **Your own yard open → Placement tab → Yard → Already here → Scan this area → compare the trees and buildings it finds with what stands in your yard.**
+  - Should see: your trees and buildings, at about their heights. Every measurement behind the scan was made on public neighbourhoods; no session knows where your yard is.
+  - Wrong if: a tree is missed, a conifer and a leafy tree are swapped, or a height is far off. Write how long the scan took on your connection (in the container a first scan fetched about 20 MB in 3 s).
+  - From: [V3.95](plans/V3.95-the-scan-measured.md), [V3.96](plans/V3.96-which-row-is-which.md)
+- [ ] **Put a pin a little more than 200 m outside Edmonton's city limits → Scan this area.**
+  - Should see: the status saying the City's survey does not cover the place ("not covered"). Tests say so; the real edge was never tried.
+  - Wrong if: it claims the City's heights for a place the survey does not reach.
+  - From: [V3.95](plans/V3.95-the-scan-measured.md)
+- [ ] **Scan at the Mill Creek bridge you reported (53°31'03.6"N 113°28'31.1"W) → look at the trees at the deck's edges against the satellite photo.**
+  - Should see: no giant building where the deck is. Five trees 13.8 to 26 m tall remain at the deck's edges; they are most likely the ravine's own trees, measured from the ravine floor.
+  - Wrong if: the photograph shows no trees there, so they are pieces of the deck.
+  - From: [V3.96](plans/V3.96-which-row-is-which.md)
+- [ ] **Your own design (the one whose shade drew nothing) → Site tab → Sun & Shade → Show shade at noon.**
+  - Should see: shade, or a status line that says whether nothing casts or it failed. If it failed the log has the error.
+  - Wrong if: nothing is drawn and the line still does not say why.
+  - From: [V3.97](plans/V3.97-the-low-winter-sun.md)
+- [ ] **View → tick Advanced tools → open the first example park (Look at an example park) → Site tab → Slope → Generate → copy the status line under it here (its source, maximum and mean).**
+  - Should see: on the City's contours the first fire circle reads 2 to 3.4% and nothing in the lot passes 12%.
+  - Wrong if: magenta (over 33%) on the fire circle, as you saw. No source the page can use reproduced it, and the status line from your machine is what would settle it.
+  - From: [V4.26](plans/V4.26-the-ground-under-the-3d.md)
+- [ ] **On your PC: run `python scripts/fetch_bird_months.py --probe`, then the run without `--probe`, and send `data/fetched/bird_months.json`.**
+  - Should see: about 60 requests to GBIF, Alberta counted by its own outline, the Yellow Warbler and Warbling Vireo asked for under their second names. The probe is a short trial that shows whether GBIF takes the outline before the long run starts.
+  - Wrong if: the probe reports an error for the outline or the second names; send what it printed. Until this run, 11 of the 49 bird seasons are drafts, and the towhees counted near Edmonton may be British Columbia's.
+  - From: [V4.07](plans/V4.07-the-birds-checked.md), [V4.06](plans/V4.06-in-this-garden.md)
+- [ ] **Open three or four plant pages whose growth line names the USDA (big bluestem is one) and compare the plant the USDA's PLANTS page shows for that name.**
+  - Should see: the same species. Where a name matched only through a synonym or an -i / -ii ending, the match was by name alone.
+  - Wrong if: the USDA's record is a different plant. Also yours to judge: the band assumes 1.5 times the years per step of growth rate, which no source states, which is why the page says "may take".
+  - From: [V4.20](plans/V4.20-the-growth-rates-sourced.md), [V4.19](plans/V4.19-where-the-growth-rates-come-from.md)
+- [ ] **Standing in the example's kind of yard, or your own: is the ground as flat as the City's 0.5 m contours say?**
+  - Should see: the roof water in the Flyover's shower pooling or running where it really does in rain.
+  - Wrong if: water in the yard runs somewhere the picture does not show. A person standing in the yard knows better than the contours.
+  - From: [V4.15](plans/V4.15-the-house-working.md)
+- [ ] **For the park: ask the City about the three beds at the half circle's east end inside its 10 m, about the tap, where its line for the top of the bank runs, and what its purple area means.**
+  - Should see: a yes or no for the beds (if no, those three become flowers and the half circle keeps 17 beds).
+  - Wrong if: nothing to see; the answer changes the design. Also only checkable on the ground: the soil, buried services, whether nurseries can supply 86 kinds in these numbers, and the lot's registration (placed to about a metre from the satellite tiles).
+  - From: [V4.24](plans/V4.24-an-example-park.md), [V4.27](plans/V4.27-the-parks-second-version.md), [V4.28](plans/V4.28-the-parks-third-version.md)
+- [ ] **Read Esri's terms for World Imagery (the satellite view).**
+  - Should see: that a free app may use the tiles without an account.
+  - Wrong if: they forbid it; then the street map becomes the only default. No session could read the terms.
+  - From: the yearly list in [`MAINTENANCE.md`](MAINTENANCE.md)
+
+## Already answered
+
+- **"In this garden"'s rings bright enough to find the plants from the street** ([V4.06](plans/V4.06-in-this-garden.md)): "Yes rings are bright enough", recorded in [V4.07](plans/V4.07-the-birds-checked.md).
+- **Whether Tour its year should visit every plant or every kind** ([V4.01](plans/V4.01-what-feels-broken.md)): "every kind is fine", recorded in the same plan.
+- **Whether the walker looks crude** ([V3.98](plans/V3.98-the-3d-polish-review.md)): your notes of 12 December said the figure "needs to be more human" ([`feedback/2026-12-12-owner-3d-notes.txt`](feedback/2026-12-12-owner-3d-notes.txt)); he was rebuilt in [V4.14](plans/V4.14-a-gardener-in-the-garden.md). How the new one walks is still open, under *The Walk door*.
+- **How the walk looks on a graphics card** ([V4.14](plans/V4.14-a-gardener-in-the-garden.md)): you saw it and reported him "facing backwards" on 17 December ([`BACKLOG.md`](BACKLOG.md)); fixed in [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md). The fix itself is unseen and is under *The Walk door*.
+- **The scan in the running app on Windows** ([V3.95](plans/V3.95-the-scan-measured.md)): you tested it and reported four things, which open [V3.96](plans/V3.96-which-row-is-which.md). The review that plan built is unseen and is under *The map*.
+- **The park opening from the start screen by hand** ([V4.24](plans/V4.24-an-example-park.md), [V4.27](plans/V4.27-the-parks-second-version.md), [V4.28](plans/V4.28-the-parks-third-version.md)): you opened it and sent pictures of its 3D (the fire circle on sloping ground, [V4.26](plans/V4.26-the-ground-under-the-3d.md)) and of its map ("The labels are overwhelming", [V4.30](plans/V4.30-the-maps-labels-given-room.md)). The Mac's start screen is still under *macOS only*.
+- **The 3D rain button of V4.15**: replaced. [V4.16](plans/V4.16-fewer-buttons.md) took the button out and made the shower a beat of the Flyover, which is under *The Look door*.
+- **Split view** (View menu, before V4.04): replaced by ◫ Beside the map in [V4.04](plans/V4.04-beside-the-map.md).
+- **The growth figures having no source** ([V3.100](plans/V3.100-from-a-demo-to-a-place.md)): answered by your four runs of the USDA probe in [V4.19](plans/V4.19-where-the-growth-rates-come-from.md), built in [V4.20](plans/V4.20-the-growth-rates-sourced.md). What is left is under *Facts only you can check*.
+
+## How a session adds to this
+
+- Add the item under its section as one checkbox line (a click path from a cold start) with its three lines: Should see, Wrong if, From (the plan, linked).
+- Never tick a box yourself, and never write a date or a result on a line: those are the owner's.
+- Never delete or reword away an unticked line. If a later release replaces the feature, move the line to *Already answered* and say which release replaced it.

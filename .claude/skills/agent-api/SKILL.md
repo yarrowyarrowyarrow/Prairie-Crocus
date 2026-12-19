@@ -47,30 +47,35 @@ facade after a change.
 
 ## The public surface (facade)
 
-Module-level functions (`src/permadesign_api.py`):
-`query_plants(**filters)`, `list_polycultures(top_level_only=True)`,
-`list_structures()`, `run_analysis(project)`,
-`pull_plant_impact(project, plant_id)`, `chickadee_provision(project)`,
-`phenology(project, month)`, `lesson_track(project)`,
-`reference_community(ecoregion)`, `docent_script(project)`,
-`export_plant_catalogue_docx(out_path)`.
+**The surface is `__all__` in `src/permadesign_api.py` and
+`EXPECTED_PROJECT_METHODS` in `tests/test_architecture_guard.py`. Read them
+there**: a list copied here goes stale, and the guard holds those two.
 
-The `Project` class: `create` / `load` (construction), `save`,
-`set_boundary`, `place_plant`, `place_polyculture`, `place_structure`
-(mutation), `as_dict` / `validate` / `analyze` / `name` / `placed_plants` /
-`structures` (inspection). The wrapped dict is the exact GeoJSON format the
-GUI reads and writes, so a project built here opens in the app unchanged.
+Module-level functions fall into three groups: catalogue reads
+(`query_plants`, `list_polycultures`, `list_structures`), analyses of a
+project (`run_analysis`, `yard_overview`, `pull_plant_impact`, `phenology` and
+the rest), and the one headless export (`export_plant_catalogue_docx`).
+
+The `Project` class has construction (`create`, `load`), `save`, mutation
+(`set_boundary`, `place_plant`, `place_polyculture`, `place_structure`,
+`draw_area`, `draw_line`) and inspection (`as_dict`, `validate`, `analyze`,
+`name`, `placed_plants`, `structures`). The wrapped dict is the exact GeoJSON
+format the GUI reads and writes, so a project built here opens in the app
+unchanged.
 
 Failures raise **typed** exceptions from `src/errors.py`
 (`ProjectError`, `PlantNotFoundError`, `PolycultureNotFoundError`,
-`AnalysisError`, `ExportError`, base `PermaDesignError`) — never a Qt
-pop-up. Callers get structured, branchable errors.
+`AnalysisError`, `ExportError`, `LLMError`, base `PermaDesignError`) — never
+a Qt pop-up. Callers get structured, branchable errors. `LLMError` is a
+legacy name that stays: the rule-based planner raises it when it cannot make
+a plan (no site location, nothing suits the ground), and the CLI's exit code
+and the MCP contract are pinned to it.
 
 ### Why the legacy `PermaDesign` name
 
 The module is `permadesign_api`, the CLI `prog` is `permadesign`, the MCP
-server name is `"permadesign"`. This is **deliberate** (see CLAUDE.md → the
-Database-path note): the frozen scripting/MCP API keeps the pre-V1.69
+server name is `"permadesign"`. This is **deliberate** (see CLAUDE.md, *Project at a
+glance*, **Names**): the frozen scripting/MCP API keeps the pre-V1.69
 `PermaDesign` name so existing agents/scripts don't break. User-facing
 strings read "Prairie Crocus" (`src/branding.py`); these API symbols do not.
 Don't "fix" them.

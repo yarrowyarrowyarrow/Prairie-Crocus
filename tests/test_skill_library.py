@@ -195,5 +195,67 @@ class TestQuotedFactsCurrent(unittest.TestCase):
         )
 
 
+class TestWhatWentStale(unittest.TestCase):
+    """The kinds of sentence the V4.32 review found stale in a third of the
+    skills while every path in them still resolved (V4.33)."""
+
+    def _lines(self, skip=()):
+        for d in _skill_dirs():
+            for md in sorted(d.glob("*.md")):
+                if md.parent.name in skip:
+                    continue
+                for n, line in enumerate(
+                        md.read_text(encoding="utf-8").splitlines(), 1):
+                    yield f"{md.relative_to(_ROOT)}:{n}", line
+        readme = _SKILLS / "README.md"
+        for n, line in enumerate(
+                readme.read_text(encoding="utf-8").splitlines(), 1):
+            yield f"{readme.relative_to(_ROOT)}:{n}", line
+
+    def test_the_suite_command_is_claude_mds(self):
+        """Twelve skills gave the one-process ``unittest discover`` run as the
+        full suite. The command is ``scripts/run_tests.py`` (CLAUDE.md,
+        *Running tests*); only the testing skill explains the other."""
+        offenders = [where for where, line in self._lines(skip=("testing",))
+                     if "unittest discover" in line]
+        self.assertFalse(
+            offenders, "point at CLAUDE.md's *Running tests* instead of "
+            "copying a suite command:\n" + "\n".join(offenders))
+
+    def test_no_skill_describes_the_session_that_wrote_it(self):
+        """"PyQt6 is not installed in this container" was true once. A skill
+        says how to check, not what one session found."""
+        stale = re.compile(r"\b(in this container|this session's|"
+                           r"observed in this|as in this container)\b", re.I)
+        offenders = [f"{where}: {line.strip()[:80]}"
+                     for where, line in self._lines() if stale.search(line)]
+        self.assertFalse(offenders, "\n".join(offenders))
+
+    def test_no_skill_tells_anyone_to_delete_the_data_folder(self):
+        """Two skills' reset advice would have deleted every saved design:
+        designs live in ``saves/`` inside the data folder."""
+        danger = re.compile(
+            r"(remove|delete|rm)\b[^.\n]*\b(the whole|entire)\b[^.\n]*folder",
+            re.I)
+        offenders = [f"{where}: {line.strip()[:80]}"
+                     for where, line in self._lines()
+                     if danger.search(line) and "never" not in line.lower()
+                     and "do not" not in line.lower()]
+        self.assertFalse(offenders, "\n".join(offenders))
+
+    def test_claude_md_points_at_real_files(self):
+        """CLAUDE.md is read by every session, and nothing held its paths."""
+        text = (_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+        offenders = []
+        for token in _PATH_RE.findall(text):
+            if "<" in token or "*" in token or "…" in token or "..." in token:
+                continue
+            path_part = token.split(":", 1)[0].rstrip("/")
+            if not (_ROOT / path_part).exists():
+                offenders.append(token)
+        self.assertFalse(offenders, f"CLAUDE.md names what is not there: "
+                                    f"{offenders}")
+
+
 if __name__ == "__main__":
     unittest.main()

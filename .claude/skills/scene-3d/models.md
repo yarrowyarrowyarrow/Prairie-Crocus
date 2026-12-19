@@ -14,7 +14,9 @@ guardrails. It is the handover, and it lifts the V3.17 freeze on the preview (G4
 ([V3.46](../../../docs/plans/V3.46-a-timeline-you-can-believe.md)) are built, and 3D-5
 ([V3.52](../../../docs/plans/V3.52-a-plan-that-survives-its-preview.md)) and 3D-6
 ([V3.53](../../../docs/plans/V3.53-light.md), light: `html/scene3d/01e-light.js`, the owner approving
-from its sheet, D6); 3D-7 is next, on the next free version. **Fetch the `V*` branches before trusting the hook's proposed branch**: it
+from its sheet, D6). 3D-8 shipped ahead of 3D-7
+([V3.84](../../../docs/plans/V3.84-the-laptop-it-is-for.md), the laptop it is for); 3D-7 (F266, big
+trees and full beds) is still open in `docs/ID_LEDGER.md` and needs Blender. **Fetch the `V*` branches before trusting the hook's proposed branch**: it
 counts only refs the clone has, and proposed V3.50 when V3.50 and V3.51 were on the server. **For the plant models**, read
 [V3.48](../../../docs/plans/V3.48-models-against-photographs.md) first: all 250 Edmonton natives were read
 against their iNaturalist reference photographs, and what each sheet showed (the photographs to
@@ -49,3 +51,40 @@ pollinator logic's: never change it to make a flower show.
 [V3.51](../../../docs/plans/V3.51-grasses-sedges-and-rushes-by-their-heads.md) the grasses, sedges and rushes;
 still open: the arrowheads, pond-lily and floating marsh-marigold (`23-pond.js`), the
 horsetails, prickly-pear, leaf colour for the plants read before V3.51, cones.
+
+## Since V3.67: the preview as a place (V3.98 to V4.29)
+
+The list above stops at the plant models. The work since has been on the
+preview itself, and **it is active: the owner is perfecting the 3D through
+January 2027**. Read these before changing how the window behaves:
+
+- [V3.98](../../../docs/plans/V3.98-the-3d-polish-review.md), **the polish review**: an outside 3D and
+  UI review, each ask read against the code and put into the workflow.
+  [V3.100](../../../docs/plans/V3.100-from-a-demo-to-a-place.md) is the owner's own walk through the
+  preview ("like a demo and I want to work toward a final product") and the plan the releases
+  after it follow.
+- **The window**: [V3.99](../../../docs/plans/V3.99-the-camera-moves-the-walker-stays.md) (camera
+  moves), [V4.02](../../../docs/plans/V4.02-three-doors.md) and
+  [V4.03](../../../docs/plans/V4.03-the-three-doors-built.md) (Look, Walk and Fly),
+  [V4.04](../../../docs/plans/V4.04-beside-the-map.md) (beside the map),
+  [V4.16](../../../docs/plans/V4.16-fewer-buttons.md) (fewer buttons: the owner wants no new controls).
+- **The Flyover**: [V4.18](../../../docs/plans/V4.18-the-flyover-presents.md) (it is the presentation
+  mode), and [V4.23](../../../docs/plans/V4.23-where-the-features-meet.md) (where two features met).
+- **The walker and the gardener**: [V4.14](../../../docs/plans/V4.14-a-gardener-in-the-garden.md) (a
+  gardener built in code) and
+  [V4.29](../../../docs/plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md) (the walker faces
+  his way, benches as benches).
+- **The living garden and time**: [V4.05](../../../docs/plans/V4.05-the-list-and-the-month.md) to
+  [V4.13](../../../docs/plans/V4.13-a-net-and-a-journal.md) (the list and the month, creatures with
+  somewhere to go, the year slider growing the plants, the net and the journal).
+- **Houses**: [V4.15](../../../docs/plans/V4.15-the-house-working.md) and
+  [V4.17](../../../docs/plans/V4.17-houses-by-rule.md) (windows, doors and paint by rule).
+- **The ground from the fine heights**: [V4.26](../../../docs/plans/V4.26-the-ground-under-the-3d.md)
+  (F204, shipped in part), with [V4.25](../../../docs/plans/V4.25-a-big-designs-year-tick.md) for what
+  a year tick costs on a big design.
+- **The owner's 3D notes, word for word**: `docs/feedback/2026-12-12-owner-3d-notes.txt` (and
+  `docs/feedback/2026-12-11-3d-and-ui-polish-spec.txt`, the review V3.98 read). Start there for
+  what the owner sees and wants next.
+
+The index rows in `docs/plans/README.md` say what each shipped. What nobody has seen on a
+graphics card is listed for the owner in docs/OWNER_CHECKS.md.

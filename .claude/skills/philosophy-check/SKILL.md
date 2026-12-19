@@ -18,26 +18,28 @@ Sources of truth:
   `docs/archive/PHILOSOPHY_ROADMAP.md`: history since V3.90.)
 - `docs/REFERENCES.md` — the full bibliography (the source texts).
 
-## The thirteen principles (State as documented; verify against the doc)
+## The thirteen principles
 
-| # | One line | State | Where it lives (see doc for the authoritative note) |
-|---|---|---|---|
-| 1 | Living systems self-organize bottom-up — encode generative rules, not fixed layouts | strong | `src/placement_score.py`, `src/llm_design.py`, `src/pattern_language.py` |
-| 2 | The best designs disappear into their context ("grown, not designed") | strong | `src/placement_score.py`, `src/layout.py`, `src/planting_spacing.py`, `src/reference_ecosystem.py` |
-| 3 | Relationships matter more than components — the edge is the unit of value | partial (strengthening) | `src/habitat_score.py`, fauna/junction data |
-| 4 | Time is the most undervalued design variable — design the trajectory | strong | `src/succession.py`, `src/phenology.py`, snapshot timeline |
-| 5 | Perception is constructed — make invisible ecology visible | partial | analysis panels, overlays, `src/docent.py` |
-| 6 | Conventional value metrics miss ecological value — make it legible | strong | `src/habitat_score.py`, On-This-Design nudges |
-| 7 | Generalist knowledge yields original insight — cross domains | foundational | cross-cutting (climate × soil × fauna × design) |
-| 8 | Repair is more sophisticated than creation — conversion is first-class | strong (language); partial (placement) | `src/conversion_plan.py`, `src/lawn_zones.py` |
-| 9 | Uncertainty is a feature — ship ranges and confidence, never false precision | strong (language); partial (placement) | leaf-off shade, chickadee ranges, `src/phenology.py` |
-| 10 | Design for relationships, not objects — plants are nodes in a network | partial | `src/plant_impact.py`, fauna links |
-| 11 | The body and the site know things the screen does not — drive the user outside | strong (was a gap) | `src/field_study.py`, field-notes, phenology "go verify" prompts |
-| 12 | Indigenous knowledge is honoured through relationship, not extraction | directional guardrail | `CLAUDE.md`, the SessionStart hook — **see hard rule below** |
-| 13 | A native planting has to be loved to survive — beauty is how the ecology survives contact with people | partial | `src/placement_score.py` (composition terms), `src/cues_to_care.py`, `src/bed_composition.py`, `src/scene3d_stops.py` |
+| # | One line | Where it lives (see doc for the authoritative note) |
+|---|---|---|
+| 1 | Living systems self-organize bottom-up — encode generative rules, not fixed layouts | `src/placement_score.py`, `src/llm_design.py`, `src/pattern_language.py` |
+| 2 | The best designs disappear into their context ("grown, not designed") | `src/placement_score.py`, `src/layout.py`, `src/planting_spacing.py`, `src/reference_ecosystem.py` |
+| 3 | Relationships matter more than components — the edge is the unit of value | `src/habitat_score.py`, fauna/junction data |
+| 4 | Time is the most undervalued design variable — design the trajectory | `src/succession.py`, `src/phenology.py`, snapshot timeline |
+| 5 | Perception is constructed — make invisible ecology visible | analysis panels, overlays, `src/docent.py` |
+| 6 | Conventional value metrics miss ecological value — make it legible | `src/habitat_score.py`, On-This-Design nudges |
+| 7 | Generalist knowledge yields original insight — cross domains | cross-cutting (climate × soil × fauna × design) |
+| 8 | Repair is more sophisticated than creation — conversion is first-class | `src/conversion_plan.py`, `src/lawn_zones.py` |
+| 9 | Uncertainty is a feature — ship ranges and confidence, never false precision | leaf-off shade, chickadee ranges, `src/phenology.py` |
+| 10 | Design for relationships, not objects — plants are nodes in a network | `src/plant_impact.py`, fauna links |
+| 11 | The body and the site know things the screen does not — drive the user outside | `src/field_study.py`, field-notes, phenology "go verify" prompts |
+| 12 | Indigenous knowledge is honoured through relationship, not extraction | `CLAUDE.md`, the SessionStart hook — **see hard rule below** |
+| 13 | A native planting has to be loved to survive — beauty is how the ecology survives contact with people | `src/placement_score.py` (composition terms), `src/cues_to_care.py`, `src/bed_composition.py`, `src/scene3d_stops.py` |
 
-Treat this table as a map; the doc is authoritative. When your feature
-changes a State, update the doc (below), not just this table.
+Treat this table as a map. **Each principle's State (*strong / partial / gap*)
+lives in `docs/DESIGN_PHILOSOPHY.md` and nowhere else**: read it there. This
+table carried a copy until V4.33, and five of its thirteen rows had drifted
+from the doc.
 
 ## P12 — the hard rule (read in full)
 
@@ -87,8 +89,8 @@ Design principle P# — see docs/DESIGN_PHILOSOPHY.md
 ```
 
 Exact mechanics `tests/test_philosophy.py` checks:
-- The regex is `Design principle P(\d+)`; the number must be **1–12** (a
-  `P13` fails the build).
+- The regex is `Design principle P(\d+)`; the number must be **1–13** (P13
+  was adopted in V2.33).
 - At least **6 modules** must carry an anchor (a refactor that strips them
   all trips the test).
 - The doc must document all thirteen themes as `### N. ` headings, link
@@ -122,7 +124,7 @@ style (see `start-work`). The old roadmaps' Shipped sections are archived
 ## Pitfalls
 
 - **Anchoring a wrong or padded principle number** fails `test_philosophy.py`
-  — use `P1`–`P12` only, no leading zeros beyond what the doc uses.
+  — use `P1`–`P13` only, no leading zeros beyond what the doc uses.
 - **Silently regressing branding** (hard-coding the window title) trips the
   branding check — set the title from `src/branding.py` `APP_TITLE`.
 - **Treating P12 as advisory.** It is a hard rule with a stop-and-ask, not a

@@ -26,8 +26,17 @@ PyInstaller + NSIS (Windows) and a DMG (macOS). Entry point: `python main.py` �
   the old address, and a clone's folder and remote may still say the old name.
 - **The app plans gardens with `generate_design_offline` and has no AI in it.**
   The AI planner was removed in V3.92; `tests/test_no_ai_in_app.py` holds that.
-- **A clone here is shallow** (about 70 commits), so `git log` cannot date an
-  old release. The GitHub release can: `gh api repos/<owner>/<repo>/releases`.
+- **A clone here is shallow** (about 50 commits, one branch, no tags), so
+  `git log` cannot date an old release. The GitHub release can:
+  `gh api repos/<owner>/<repo>/releases`. **In a cloud session only GitHub's
+  REST API answers**: `gh api …` and `gh run list` work; `gh pr …` and
+  `gh release …` return 403.
+- **`main` is not where the work is.** It trails the newest `V` branch by
+  dozens of commits (it sat at V3.98 in December 2026). Never cut a branch
+  from it.
+- **The 3D preview is active work**: the owner is perfecting it through
+  January 2027. No session can see it on a graphics card, so each 3D change
+  adds what to look at to `docs/OWNER_CHECKS.md` (below).
 
 ## Design philosophy (read this first — weave it through your work)
 
@@ -37,16 +46,21 @@ tends to be technically fine but spiritually off. The sources of truth:
 - [`docs/DESIGN_PHILOSOPHY.md`](docs/DESIGN_PHILOSOPHY.md): the thirteen
   principles, each with where it lives in the code and an honest **State**
   marker (*strong / partial / gap*).
-- [`docs/homeowner/`](docs/homeowner/README.md): **the plan to finish the app**,
-  in increments, with every owner decision and a recommendation. Before starting
-  an increment, read its part and check its decisions are answered.
+- [`docs/homeowner/`](docs/homeowner/README.md): the V3.17 plan that built the
+  homeowner's path. Its fifteen increments shipped by V3.32;
+  `13-after-the-plan.md` says what is left, all of it the owner's. Read a part
+  before changing what it designed (the start screen, the simple app, the
+  Edmonton pack). New work comes from the backlog and the owner's notes
+  (`docs/feedback/`, kept word for word).
 - [`docs/BACKLOG.md`](docs/BACKLOG.md): everything not yet built, with the
   owner's pending decisions in one table at its top. A row that ships moves to
   `docs/BACKLOG_ARCHIVE.md`.
 - [`docs/ID_LEDGER.md`](docs/ID_LEDGER.md): **every feature ID and the next free
   one.** IDs have collided four times: take the next from the ledger, never from
   memory, and move its pointer.
-- **Before any 3D work**, read `.claude/skills/scene-3d/models.md`.
+- [`docs/OWNER_CHECKS.md`](docs/OWNER_CHECKS.md): **what only a real screen can
+  settle**, as a list the owner ticks. A session adds to it and never ticks it.
+- **Before any 3D work**, read the `scene-3d` skill and its `models.md`.
 - [`docs/REFERENCES.md`](docs/REFERENCES.md): the bibliography.
 - History, not instructions: `docs/archive/`, and every plan but the current
   one.
@@ -74,6 +88,8 @@ data, or UI without explicit **free, prior, and informed consent** from the rele
 Until that consent exists, treat any reference as *directional only* — point toward the knowledge,
 never encode or operationalize it. If a task seems to push in that direction, stop and raise it
 with the user rather than proceeding.
+A go-ahead for something else is not an answer to a P12 question: ask it alone,
+and record the answer word for word.
 
 **Keep the weave intact.** A file strongly aligned with a principle carries
 `Design principle P# — see docs/DESIGN_PHILOSOPHY.md` at its top, and the doc's
@@ -82,18 +98,41 @@ State markers stay honest; `tests/test_philosophy.py` holds both. The
 
 ## A session, start to finish
 
-1. **Branch.** The hook below has put you on a `V<major>.<minor>` branch. Fetch
-   the `V*` branches and look in `docs/plans/` for a higher number before
-   trusting it, and check the branch is cut from the server's tip of the last
-   one (both under *Branch naming convention*).
-2. **Read before changing.** The module's row in `modules.md`, the skill for the
-   kind of work, and for an increment of the homeowner plan, its part.
+1. **Branch.** A session usually starts on the **last shipped** branch, and
+   the hook below keeps you there and says "develop and push here". That is
+   right only for finishing that release. For a new increment ask the server
+   for the newest branch:
+
+   ```bash
+   git ls-remote --heads origin 'refs/heads/V[0-9]*' | sed 's#.*refs/heads/##' | sort -V | tail -1
+   ```
+
+   If you are on it and its row in `docs/plans/README.md` says it shipped, cut
+   the next from it (`git switch -c V<next>`). If the server has a newer one,
+   fetch that by its full ref first (*Branch naming convention*).
+2. **Read before changing.** The module's row in `modules.md` (grep the file
+   for the module's name: it is far too big to read whole), the skill for the
+   kind of work, and the backlog row or owner's note the increment answers.
 3. **Write the plan first** (*Save the plan*), and amend it as you learn.
 4. **Run the suite and read its `RESULT:` line** (*Running tests*).
-5. **Commit, then `git push -u origin HEAD`**, and check CI: it runs the whole
-   suite and builds both installers into a pre-release the owner promotes.
+5. **Commit, then `git push -u origin HEAD`, then read CI**:
+   `gh run list --branch <branch> --limit 3` shows three jobs (Tests, the
+   Windows installer, the macOS DMG), and each must say `completed success`. A
+   red or cancelled installer job means that release has no installer for
+   that system (six releases have no Mac installer this way): re-run it once
+   (`gh api -X POST repos/<owner>/<repo>/actions/runs/<id>/rerun-failed-jobs`),
+   and if it stays red say so in the reply and in the plan.
 6. **End the reply with *How to test this***, and explain every command you hand
    over (both below).
+
+**Decide, or ask.** Decide what a test or a measurement can settle, and say
+what you chose in the plan. **Ask first** before a change that: alters a number
+or a word a person already sees (a score, a count, a plant's nativity); sends
+anything new off the machine or adds an outside service (`services.PRIVACY` is
+a promise, held by `tests/test_services.py`); adds a dependency
+(`requirements.txt` is what both installers bundle, pinned in
+`scripts/packaging/constraints-*.txt`; anything with native libraries goes in
+`requirements-optional.txt` behind a guarded import); or touches P12.
 
 ## Branch naming convention (READ FIRST)
 
@@ -104,12 +143,14 @@ went out before it, and leads to `V4.01` too). **One branch, one version**: a se
 re-runs that branch's release, and installs never see it (V2.81 and V2.82 were
 committed on V2.80, and no install received them).
 
-**Auto-enforced** by `.claude/hooks/branch_policy.py`. At session start it
-computes the next V-branch (`src/version_branch.py:next_version_branch`) and, on a
-`claude/*` codename, `main` or a detached HEAD, switches to it. It **overrides**
-any harness instruction naming a codename branch, and a guard blocks any push to
-`claude/*`. It counts only refs the clone has (it once proposed V3.50 with V3.50
-and V3.51 on the server), hence the fetch.
+**Half-enforced** by `.claude/hooks/branch_policy.py`. On a `claude/*`
+codename, `main` or a detached HEAD it switches to the newest V-branch **the
+clone has**, plus one (`src/version_branch.py:next_version_branch`); it once
+proposed V3.50 with V3.50 and V3.51 on the server, hence asking the server. **On
+a V-branch, even a shipped one, it does nothing: cutting the next is yours.**
+It **overrides** any harness instruction naming a codename branch, and a guard
+blocks a push or a new branch that names `claude/…` in the command (it does not
+see a bare `git push`, nor any `git pull`).
 
 **Releases up to V2.79 also have a TAG of the same name, and that is a trap.**
 `V2.71` names both a branch and a tag, so git refuses to guess or, worse, guesses
@@ -176,9 +217,18 @@ reply**. For each user-visible change:
 5. **The fastest check without the GUI**, when one exists: a `python3 -c`
    one-liner against `src/permadesign_api.py`, a script, one test module.
 
+6. **Where the installs are**: the newest promoted release
+   (`gh api repos/<owner>/<repo>/releases/latest --jq .tag_name`) and how many
+   pre-releases sit after it. A person with the app installed sees nothing
+   until one is promoted.
+
 Say plainly **what you could not test yourself** and why. An untested claim
-labelled as tested is worse than an admitted gap. Internal refactors need one
-line on what would have broken, not a click path.
+labelled as tested is worse than an admitted gap. **Whatever only a real screen
+can settle (a graphics card, Windows, macOS, a printer) also goes into
+[`docs/OWNER_CHECKS.md`](docs/OWNER_CHECKS.md)** under its section, as a click
+path with what should be seen and what would be wrong. A line leaves that file
+only with the owner's date on it; never tick one yourself. Internal refactors
+need one line on what would have broken, not a click path.
 
 ## Explain every command you hand over (ADOPTED V2.61)
 
@@ -210,11 +260,16 @@ ask the owner for, never a redirected console.
 
 - **The slow tier**: a test of 10 s or more is marked `@slow("why")` and runs
   only with `--all` (CI runs `--all`, then `python -m src.cli validate-data`).
-- **A skipped test proves nothing: read the skip count.** Without PyQt6,
-  `PyQt6-WebEngine`, `rasterio` or `pyproj`, hundreds of tests skip quietly;
-  `.claude/skills/testing/environment.md` says how to install each.
-- **The suite is offline** (`tests/__init__.py`), and each process gets its own
-  data folder and settings. No test touches a person's database.
+- **A skipped test proves nothing: read the skip count.** A fresh container
+  has no Qt, and the run ends `RESULT: FAILED` on a thousand skips and some
+  forty import errors, none of them the code's. Install what CI installs:
+  `pip install -r requirements.txt -r requirements-optional.txt`, then the
+  `apt-get` line in `.claude/skills/testing/environment.md` (the wheel alone
+  fails on `libEGL.so.1`). With everything present about 13 skip.
+- **Python's fetches are blocked** (`tests/__init__.py`), and each process gets
+  its own data folder and settings on Windows and Linux, so no test touches a
+  person's database there. Two holes: a page in Chromium can still ask the
+  map-tile servers, and on a Mac the data folder is the real one.
 - **Write tests with `tests/_support.py`**, not a copy of it: `temp_db()` (a
   database with this run's seeded catalogue copied in, so a module needs no
   seed of its own), `qapp()`, `parsed(path)` (one parse of a source file),
@@ -227,8 +282,11 @@ ask the owner for, never a redirected console.
   function plus a sleep raced the viewer's later chunks (V3.93).
 - **Loggers are named `sitepattern.<module path>`** (`src/log.py`): give
   `assertLogs` the module's `_log`, not its `__name__`.
-- **`tests/test_undo_redo.py` crashes in a container** and runs only on a real
-  desktop. When a run dies with no summary, read the table in
+- **`tests/test_undo_redo.py` is left out of the command and of CI** because it
+  used to crash a container. It passed here three times in December 2026 (37
+  tests, under a minute); until a CI trial settles it, run it alone after
+  touching anything undoable: `python scripts/run_tests.py tests.test_undo_redo`.
+  When a run dies with no summary, read the table in
   `.claude/skills/testing/environment.md` before suspecting the code: four aborts
   have each surfaced in a later module than the one at fault.
 
@@ -237,8 +295,11 @@ ask the owner for, never a redirected console.
 `main.py` → `src/app.py` (`MainWindow`); behaviour lives in `src/controllers/`
 and in modules wired from `app.py` (the shim pattern, held by
 `tests/test_architecture_guard.py`). The subsystem map is the `codebase-map`
-skill, every module in its `reference.md`; **find a module's row in `modules.md`
-before changing it.**
+skill; its `reference.md` lists about half the modules by one line. **Grep
+`modules.md` for a module's file name before changing it**: where it has a row,
+the row holds the rules its docstring does not. No row does not mean no rules:
+read the docstring. A new module with a rule of its own gets a row in the same
+commit.
 
 | Area | Where |
 |---|---|
@@ -254,8 +315,12 @@ before changing it.**
 | How the yard is doing | `src/yard_overview.py` and `src/yard_overview_*.py`, `src/through_the_year.py`, `src/what_it_feeds.py`, `src/habitat_score.py`, `src/maintenance_calendar.py` |
 | Plant pages and the picker | `src/species_page.py`, `src/plant_page_sections.py`, `src/plant_picker.py`, `src/plant_filters.py`, `src/filter_area.py`, `src/plant_priority.py` |
 | Records, ranges, nativity | `src/site_fit.py`, `src/fauna_fit.py`, `src/ecoregion_ranges.py`, `src/occurrence_points.py`, `src/nativity.py`, `src/confidence.py` |
-| The 3D preview | `src/scene_contract.py` (`build_scene`), the other `src/scene_*.py`, `src/scene3d_window.py`, `html/scene3d/` (chunks listed in `html/scene3d/chunks.js`), the `src/*_habit.py` bodies |
-| The PDF and printouts | `src/pdf_export.py`, `src/planting_plan_export.py`, `src/planting_map.py`, `src/height_map.py` |
+| The 3D preview | `src/scene_contract.py` (`build_scene`), the other `src/scene_*.py`; the window and its parts `src/scene3d_*.py`, `src/map3d_widget.py`, `src/map3d_js.py`; `html/scene3d/` (chunks listed in `html/scene3d/chunks.js`); the `src/*_habit.py` bodies |
+| The start screen and the worked examples | `src/start_screen.py`, `src/start_flow.py`, `src/onboarding.py`, `scripts/make_example.py`, the `examples` in `data/regions/<key>/region.json` |
+| Growth and time | `src/succession_engine.py`, `src/timeline_growth.py`, `src/growth_sources.py` (`data/growth_sources.json`), `src/scene_timeline.py` |
+| A real lot read from outside data | `src/osm_features.py`, `src/lidar_features.py`, `src/city_lidar.py`, `src/scan_sources.py`, `src/tree_detect.py` |
+| What a file or a page may do | `src/design_safety.py` (a design is checked at `load_project`), `src/map_js.py` (`_num`), `src/web_page.py` (`GuardedPage`), `src/web_assets.py` (the loopback server) |
+| The PDF and printouts | `src/pdf_export.py`, `src/planting_plan_export.py`, `src/planting_map.py`, `src/height_map.py`, `src/plan_drawing.py` and `src/pdf_plan_drawing.py` |
 | The side panel | `src/side_panel_layout.py`, `src/advanced_tools.py` (the one switch), `src/vocabulary.py` (the words) |
 | The website | `src/static_site.py` and `src/static_site_*.py`, `src/site_facets.py`, `html/site/` (`python -m src.cli build-site <dir>`) |
 | Scripting | `src/permadesign_api.py`, `src/cli.py`, `src/mcp_server.py` (a frozen contract) |
@@ -292,7 +357,10 @@ rule; its row in `modules.md` says why.
   ranks level with one recorded elsewhere and is never filtered out
   (`site_fit`, `fauna_fit`); a blank field is not an estimate
   (`src/confidence.py`); nothing recorded draws nothing.
-- **The free-text notes reach no page, card or website (P12).**
+- **The free-text notes reach no plant page, 3D card, PDF or website (P12).**
+  One older surface still shows them (a community member's detail,
+  `src/polyculture_panel.py`), and whether it should is the owner's to rule
+  on: add no other, and do not add to the notes.
 - **Nothing `build_scene` calls may reach the network**: it runs on the main
   thread on every slider tick.
 - **In 3D, read `standing_plants(scene)`, never `scene["plants"]`.** Anything on
@@ -314,13 +382,20 @@ rule; its row in `modules.md` says why.
   `tests/test_app_smoke.py`).
 - **Credit every outside service in `src/services.py`**, which owns the one
   User-Agent.
+- **A design file is somebody else's JSON (V4.32).** It comes in only through
+  `project.load_project`, which checks it (`src/design_safety.py`). A number
+  written into the map's script goes through `map_js._num`, a string through
+  `_jsstr`, an object through `_jsobj`; a file's words that reach markup go
+  through `escH` (map) or `esc` (3D). A new web view gets a `GuardedPage`.
+  `tests/test_hostile_design.py` and `tests/test_web_page.py` hold these.
 
 ## The database and the seed data
 
 The schema version is `src/db/plants.py:_SCHEMA_VERSION`. **Bump it whenever
-`src/db/schema.sql` or the seeded data (`data/plants_master.json`,
-`garden_plants.json`, `fauna_master.json`, `plant_fauna_master.json`, …) changes
-meaningfully**: a bump makes the next launch wipe and reseed the catalogue, and
+`src/db/schema.sql` or a file the reseed loads changes meaningfully** (grep
+`src/db/` for `resource_path("data"`: `plants.py` and `seed_birds.py` name them;
+a file read at run time, such as a region pack or `growth_sources.json`, needs
+no bump): a bump makes the next launch wipe and reseed the catalogue, and
 without one, installs never see the change. The `schema-change` and `seed-data`
 skills are the playbooks.
 
@@ -360,6 +435,8 @@ skills are the playbooks.
 
 - Commit or push to a `claude/*` codename branch, or `git pull` a V-branch.
 - Skip the schema bump when the schema or the seed data changes.
-- Hand-edit the user's data files; change the seed JSON.
+- Hand-edit a person's database or saved designs, or tell anyone to delete the
+  data folder: it holds every design. To change what the app knows, change the
+  seed JSON and bump the schema.
 - Encode Indigenous knowledge without consent (P12, above).
 - Use `--no-verify` or `--no-gpg-sign` on real commits unless asked.

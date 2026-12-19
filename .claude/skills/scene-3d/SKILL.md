@@ -1,6 +1,6 @@
 ---
 name: scene-3d
-description: Use when working on the 3D preview, Scene JSON, html/scene3d.html, src/scene_contract.py, src/map3d_widget.py, src/map3d_js.py, or sprites. Covers the versioned project→3D contract (build_scene), the built-in three.js viewer and how it is served, window.perma* hook mechanics and their contract test, what is left of the yard-scan/splat feature (removed V3.22), and what to test when touching any of it.
+description: Use for any work on the 3D preview — the Scene JSON (src/scene_contract.py build_scene), the viewer's chunks in html/scene3d/, the 3D window and its Look, Walk and Fly doors (src/scene3d_*.py), src/map3d_widget.py and src/map3d_js.py, plant bodies and models, seasons and the timeline, the window.perma* hooks and the bridge with their contract tests, how the viewer is served, and what to test and look at when touching any of it. Read models.md before touching a plant model.
 ---
 
 # The 2D→3D pipeline (View → 3D Preview)
@@ -10,7 +10,14 @@ description: Use when working on the 3D preview, Scene JSON, html/scene3d.html, 
 Everything between the project dict and pixels in the 3D window. Use this
 skill when you: add a field to the Scene JSON, change plant/building/terrain
 rendering, add a `window.perma*`
-hook, or edit `html/scene3d.html`.
+hook, or edit the viewer's chunks under `html/scene3d/` (the shell page,
+`html/scene3d.html`, is at its ceiling and only loads them).
+
+**The 3D preview is active work: the owner is perfecting it through January
+2027. No session can see it on a graphics card, so every 3D change lists what
+to look at in docs/OWNER_CHECKS.md.** What a session can do is draw the yard
+in software and read the pictures: `python scripts/render_yard.py --out <dir>`
+(the `verify` skill has its options). Every 3D increment ends by running it.
 
 
 **Read [models.md](models.md) first** (moved from CLAUDE.md in V3.90): which
@@ -24,7 +31,8 @@ project dict (GeoJSON FeatureCollection)
   │
   ▼
 src/scene_contract.py   build_scene(project, *, year=0, get_plant=None,
-  │                       elevation=None, when=None, wind=True)
+  │                       elevation=None, when=None, wind=True,
+  │                       memo=None, plant_by_name=None)
   │                     → Scene JSON (SCENE_VERSION = 1, local metres,
   │                       +x east / +y north, origin = design centroid)
   ▼
@@ -367,10 +375,13 @@ To add a hook:
 
 1. Builder in `src/map3d_js.py` (json.dumps everything; keep the `&&` guard).
 2. Thin `Map3DWidget` method calling `run_js`.
-3. Register `window.permaYourHook = function (…) {…}` in `html/scene3d.html`.
+3. Register `window.permaYourHook = function (…) {…}` in the chunk that owns
+   the behaviour, under `html/scene3d/` (the registrations have lived in the
+   chunks since V2.24; `html/scene3d.html` is at its ceiling). A new chunk is
+   added to `html/scene3d/chunks.js` in dependency order.
 4. Run `python -m unittest tests.test_bridge_contract` —
    `TestScene3DHooks` asserts every `window.perma*` named in `src/map3d_js.py`
-   is registered by `html/scene3d.html`, **and the reverse**: a
+   is registered somewhere in the viewer (the shell page or any chunk), **and the reverse**: a
    `window.permaSet*` registered in the viewer that no builder drives fails as
    naming drift. Land builder + registration in the same change.
 5. `tests/test_map3d_js.py` unit-tests the builder strings.
@@ -493,7 +504,7 @@ builder-function names (`buildConiferGeo`, `generateDaVinciTree`,
 ## GLB model assets (09-models.js, V2.27)
 
 Blender-generated low-poly GLB archetypes under `html/assets/models/`
-(manifest + 37 files) render **in place of** the procedural geometry above,
+(`manifest.json` and the `.glb` files beside it) render **in place of** the procedural geometry above,
 per archetype, with the procedural builders as the **permanent fallback** —
 never delete them. Chunk `html/scene3d/09-models.js` fetches the manifest at
 boot (fire-and-forget), and on ready clears the archetype
@@ -558,10 +569,13 @@ python -m unittest tests.test_scene_contract tests.test_scene3d tests.test_old_s
 python -m unittest tests.test_map3d_js tests.test_scene3d_assets tests.test_scene_wildlife tests.test_sprite_gallery
 python -m unittest tests.test_bridge_contract          # perma* hook contract, both directions
 python -m unittest tests.test_scene3d_window           # Qt-gated (skips headless)
-python -m unittest discover -s tests -t .                   # full suite before finishing
 ```
 
-All of the above pass headlessly (numpy/shapely/Qt-gated cases self-skip when
-those optional deps are absent). For a visual check with a display:
+The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`; read its `RESULT:` line).
+
+The Qt-gated and Chromium-gated cases skip when those are absent: read the
+skip count, a skipped render test saw nothing. Then
+`python scripts/render_yard.py --out <dir>` and read both sheets. For a check
+with a display:
 `python main.py` → View → 3D Preview, drag the year slider (plants grow),
 and drag hour past dusk (night scene).

@@ -50,7 +50,7 @@ Exemplar to copy — the wind feature (V1.67/68):
   spins a `QThread` + worker, applies results to `main.analysis_panel`,
   persists to `site_config`, falls back to `data/wind_fallback_prairie.json`
   offline. Note the `_HAVE_QT` guard so the module still imports Qt-free.
-- `src/wind_rose_widget.py` — 69-line QPainter widget; `set_block(dict)` +
+- `src/wind_rose_widget.py` — a small QPainter widget; `set_block(dict)` +
   `paintEvent`. No network, no math beyond bearing→angle.
 - Wiring in `src/app.py` `_connect_signals`:
   `self.analysis_panel.wind_data_requested.connect(self._map_events._on_fetch_wind_requested)`
@@ -65,9 +65,11 @@ Exemplar to copy — the wind feature (V1.67/68):
 
 ## The procedure
 
-1. **Branch**: work happens on the next `V<major>.<minor>` branch
-   (`.claude/hooks/branch_policy.py` auto-enforces; current is V2.19). Never
-   `claude/*` branches.
+1. **Branch and plan**: work happens on the next `V<major>.<minor>` branch,
+   never a `claude/*` one (CLAUDE.md, *Branch naming convention*; the
+   `start-work` skill). Then write `docs/plans/V<n>-<slug>.md` and its index
+   row in `docs/plans/README.md` first, before the code, and amend it as
+   you learn (CLAUDE.md, *Save the plan*).
 2. **Philosophy fit** (Step 0 above). Note the principle number(s).
 3. **Write the Qt-free core** `src/<feature>.py`. Rules:
    - No `PyQt6` import. Network via `src/http_utils.py:http_get_json`, always
@@ -77,7 +79,7 @@ Exemplar to copy — the wind feature (V1.67/68):
      `src/wind.py`) or fall back to a bundled `data/*fallback*.json`.
    - If strongly aligned with a principle, put the anchor in the module
      docstring: `Design principle P# — see docs/DESIGN_PHILOSOPHY.md`
-     (`tests/test_philosophy.py` validates the number is 1–12).
+     (`tests/test_philosophy.py` validates the number is 1–13).
 4. **Write the flow module** `src/<feature>_flow.py` if the feature touches
    MainWindow state, threads, or multiple widgets. Free functions taking
    `main` as first arg. Off-thread work = `QThread` + worker object with a
@@ -96,9 +98,9 @@ Exemplar to copy — the wind feature (V1.67/68):
    the mutating handler with `@undoable("label")` from
    `src/controllers/undo_support.py` — that alone makes it undoable.
 8. **Tests** (stdlib `unittest`, no pytest):
-   - Core: pure unit tests, temp-DB pattern if it touches the DB
-     (redirect `src.db.plants._DATA_DIR`/`_DB_PATH` **before** importing
-     consumers — copy the header of `tests/test_wind.py`).
+   - Core: pure unit tests. If it touches the DB, `from tests._support
+     import temp_db` and call `temp_db()` **before** importing consumers (the
+     header of `tests/test_wind.py` shows it). Do not hand-roll the redirect.
    - If you added a MainWindow shim: nothing to do —
      `tests/test_controller_shims.py` statically checks every
      `self._<controller>.<method>()` in `MainWindow` resolves to a real
@@ -109,9 +111,15 @@ Exemplar to copy — the wind feature (V1.67/68):
    `docs/BACKLOG.md` row to `docs/BACKLOG_ARCHIVE.md` (see `philosophy-check`), and
    upgrade the principle's **State** marker in `docs/DESIGN_PHILOSOPHY.md` if
    your feature genuinely moved it (gap → partial → strong). Keep these honest
-   — an inflated State marker is worse than none.
+   — an inflated State marker is worse than none. **A new module gets a row
+   in `.claude/skills/codebase-map/modules.md` in the same commit when it
+   carries a rule its docstring does not** (grep that file, never read it
+   whole).
 10. **Validate** (see Validation) and run the app end-to-end before declaring
     done.
+11. **Hand back a test plan**: end the reply with *How to test this*, as
+    CLAUDE.md's *Hand back a test plan* sets out (click path, preconditions,
+    what to see, what broken looks like, what you could not test).
 
 ## Wiring from app.py
 
@@ -137,15 +145,14 @@ Exemplar to copy — the wind feature (V1.67/68):
 
 - **Every file of the app's own stays at or under 1,000 lines** (`LINE_LIMIT`:
   `src/**/*.py`, and `html/`'s JavaScript and pages but `vendor/`).
-- **The 18 files already over it are held at their V3.93 size**
-  (`OVER_THE_LIMIT`; 19 until `src/scene_contract.py` came under in V4.25),
-  and those numbers only come down. Among them `src/app.py`
-  (2,415), `src/controllers/map_events.py` (2,068), `src/plant_panel.py`
-  (1,446), `html/map/06-overlays.js` (1,290) and `05-features.js` (1,029): **a
-  line added to one of these needs a line taken out of it.** A file that
+- **The files already over it are each held at a number** in
+  `OVER_THE_LIMIT`, and those numbers only come down. Read the table there,
+  not a copy of it. `src/app.py` and `src/controllers/map_events.py` are
+  among them: **a line added to one of these needs a line taken out of it.** A file that
   shrinks more than 20 lines under its number has the number brought down to
   it (the test says so), and one that falls under 1,000 leaves the table.
-- **`MainWindow` is capped at 140 methods** (124 at V3.93).
+- **`MainWindow` is capped at 140 methods**
+  (`test_mainwindow_method_ceiling`).
 
 **When one trips: extract, don't raise.** The correct responses:
 
@@ -160,13 +167,14 @@ Exemplar to copy — the wind feature (V1.67/68):
 
 ## Pitfalls & gotchas (real ones)
 
-- **`MainWindow` is near its method ceiling** (124 of 140 at V3.93). Going
+- **`MainWindow` has a method ceiling.** Going
   past it fails
   `tests/test_architecture_guard.py:test_mainwindow_method_ceiling`. This is
   by design — it forces the flow-module pattern. Note the existing trick:
   `_project`/`_placed_plants` are `property(lambda …)` class attributes, not
   `@property` methods, precisely so they don't count.
-- **`map_events.py` has no headroom**: it is held at its V3.93 size. A
+- **`map_events.py` has no headroom**: it is held at its number in
+  `OVER_THE_LIMIT`. A
   "small" handler there breaks the build. Delegate immediately (see `_on_fetch_wind_requested` — 2 lines).
 - **Shim typos fail at click-time, not import-time.** That's why
   `tests/test_controller_shims.py` exists (the V1.40 fallout). If you rename a
@@ -212,10 +220,12 @@ python -m unittest tests.test_architecture_guard tests.test_controller_shims tes
 # If you touched placed-plant state:
 python -m unittest tests.test_project_store -v
 
-# Full suite (what CI runs; Qt tests self-skip headless):
-python -m unittest discover -s tests -t .
 ```
 
-All must pass with `OK`. Then actually run the feature (GUI or via the
+The suite: see CLAUDE.md, *Running tests*
+(`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`;
+read its `RESULT:` line).
+
+All must pass. Then actually run the feature (GUI or via the
 headless facade — see the `agent-api` skill for driving features without a
 display) before calling it shipped.

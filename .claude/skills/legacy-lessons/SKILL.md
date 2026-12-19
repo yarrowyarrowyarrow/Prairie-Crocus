@@ -215,17 +215,16 @@ check this table before renaming.
 
 `tests/test_property_data.py`, `tests/test_climate.py`, and
 `tests/test_map_features.py` are pytest-style bare `def test_*`
-functions. There is no pytest in this repo, so `python -m unittest`
-collects **0 tests** from them and reports `OK` — green with zero
-assertions executed. This misled more than one session into believing
+functions. There is no pytest in this repo, so until V3.78 `python -m
+unittest` collected **0 tests** from them and reported `OK` — green with
+zero assertions executed. This misled more than one session into believing
 a change was covered.
 
-**Scar:** the warnings in the `testing`/`external-data` skills;
-`test_map_features.py` has a self-runner (`python
-tests/test_map_features.py`).
-**Rule:** new tests are `unittest.TestCase` subclasses, full stop. If
-you touch those modules' subject areas, run them as scripts or wrap
-them. "OK (0 tests)" is a failure mode, not a pass.
+**Scar:** V3.78: `tests/_function_tests.py` (`function_suite`) runs a
+module's bare test functions through its `load_tests` hook, so all three
+modules now run under unittest and in the suite.
+**Rule:** new tests are `unittest.TestCase` subclasses, full stop.
+"OK (0 tests)" is a failure mode, not a pass: read the count.
 
 ## 15. QThread workers garbage-collected mid-flight
 
@@ -634,6 +633,21 @@ the user is in: `tests/test_boundary_press.py` presses the real page in
 headless Chromium **with a plant on the map**, sending each event to whatever
 the browser finds under that pixel.
 
+## Later incidents, told elsewhere
+
+These happened after entry 24 and are not retold here. Each row points at
+where the story already lives.
+
+| Incident | What it left behind | Where the story is |
+|---|---|---|
+| V2.81 and V2.82 were committed on the V2.80 branch, and no install received them | One branch, one version | CLAUDE.md, *Branch naming convention*; `docs/plans/V2.83-the-work-was-not-reaching-anyone.md` |
+| The branch hook proposed V3.50 with V3.50 and V3.51 already on the server | Ask the server for the newest branch; the hook counts only refs the clone has | CLAUDE.md, *Branch naming convention*; the `start-work` skill |
+| V3.56 was cut from a stale copy of the last branch, and five releases shipped without the photographs | Cut the next branch from the server's tip of the last one (`git merge-base --is-ancestor`) | CLAUDE.md, *Branch naming convention*; `docs/plans/V3.61-the-photographs-come-back.md` |
+| A push that ended on a commit changing `.github/workflows/` got no release tag: GitHub refuses that tag to a workflow's own token | Never end a push on a workflow commit | CLAUDE.md, *Branch naming convention*; the `release-packaging` skill |
+| Feature IDs collided four times | Take the next ID from `docs/ID_LEDGER.md`, never from memory, and move its pointer | CLAUDE.md, *Design philosophy*; `docs/ID_LEDGER.md` |
+| A test page in Chromium waited for one function plus a sleep, and raced the 3D viewer's later chunks (V3.93) | A page a test drives waits for every function it calls and writes an error after a timeout | CLAUDE.md, *Running tests*; `tests/_support.py` (`headless_dom`) |
+| The 3D size label's JavaScript copy drifted from its Python original (V3.94) | A JavaScript copy of a Python function is held to it by a test under Node (`run_node`) | CLAUDE.md, *Rules that cross modules*; `docs/plans/V3.94-the-floor-and-the-unused.md` |
+
 ## The meta-lessons
 
 1. **Silence is the enemy.** Nearly every entry above failed *silently*:
@@ -651,7 +665,8 @@ the browser finds under that pixel.
    it answers to.
 4. **Add to this ledger.** When something painful happens, append the
    entry (what/why/scar/rule) in the same commit as the fix — while it
-   still hurts. That is the whole point of this file.
+   still hurts. When the story is already told in the release's plan, a row
+   in *Later incidents* pointing at it is enough.
 
 ## Validation
 

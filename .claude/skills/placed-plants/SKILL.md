@@ -33,11 +33,14 @@ All on `ProjectStore` in `src/project_store.py`:
 
 | Method | Use for |
 |---|---|
-| `add_plant(plant_id, common_name, lat, lng, *, placement_group_id="", polyculture_name="", polyculture_center_lat=None, polyculture_center_lng=None, pattern_kind="", quantity=1)` | Placing one plant. Returns the index record. |
+| `add_plant(plant_id, common_name, lat, lng, *, placement_group_id="", polyculture_name="", polyculture_center_lat=None, polyculture_center_lng=None, pattern_kind="", quantity=1, feature_id="", planted_year=None, why_here=None, plan_run="", mulch_ring=None)` | Placing one plant. Returns the index record. `feature_id` and `planted_year` are passed only to **restore** a plant (redo puts back the same plant, at the same age); omit both for a new placement. `plan_run` names the generated plan the plant belongs to, so `remove_plan` can take it back out; `why_here` is that plan's reasons for the spot; `mulch_ring` gives it a mulch ring. Read the docstring before adding a caller. |
 | `remove_plant(plant_id, lat, lng, *, newest_first=False, feature_id="")` | Remove ONE match. Pass `feature_id` (V2.22) for an exact match that disambiguates duplicate-position plants; else id+coords, `newest_first=True` = undo semantics (remove most-recent), default = oldest (right-click-delete semantics). Returns the removed record or `None`. |
 | `remove_plants_batch(keys)` | Remove many in one pass. `keys` = iterable of `(plant_id, lat, lng)`; duplicate keys remove duplicate-position plants once each (multiset). |
 | `remove_polyculture(polyculture_name, center_lat, center_lng)` | Remove every member of one placed community instance (matched by the polyculture-center anchor). Returns count removed. |
 | `move_plant(plant_id, old_lat, old_lng, new_lat, new_lng, *, group_id=None, feature_id="")` | Move one plant (drag). `feature_id` (V2.22) makes the match exact; else `group_id` constrains the feature match so identically-positioned plants in other groups stay put. Returns `True` if moved. |
+| `remove_plan(run)` | Take a whole generated plan back out, plants and structures alike. Returns how many features went. Hand-placed plants are never in a plan. (`last_plan(features)` and `without_plan(features, run)` are the module's read-only helpers for the same idea.) |
+| `change_species(feature_id, plant_id, common_name, *, why_here=None)` | Another kind in the same spot (V3.52): the identity, the group and the plan stay. Returns `True` when both structures changed. |
+| `set_mulch_rings(keys, on)` | Give the plants at `keys` (`(plant_id, lat, lng)` tuples) a mulch ring, or take theirs away (V3.76). Returns how many changed. |
 
 Whole-state replacement (New / Open / undo restore):
 
@@ -64,6 +67,7 @@ The canonical plant feature shape (what `plant_feature` writes):
     "element_type": "plant",
     "plant_id": 42,
     "common_name": "Wild Bergamot",
+    "feature_id": "pf_3f9a1c…",
     "quantity": 1
   }
 }

@@ -1,6 +1,6 @@
 ---
 name: geo-projection
-description: Use when writing any coordinate, distance, area, bearing, or polygon math — lat/lng↔metres conversions, shapely geometry, shade/wind-shadow footprints, GeoJSON handling. Covers THE RULE (store only lat/lon; metric math goes through src/projection.py), the cosLat default vs optional UTM backend, the use_utm_projection flag's real status, shadow_geometry as the shared shapely engine, and the lat/lng-vs-lng/lat ordering traps.
+description: Use when writing any coordinate, distance, area, bearing, or polygon math — lat/lng↔metres conversions, shapely geometry, shade/wind-shadow footprints, GeoJSON handling. Covers THE RULE (store only lat/lon; metric math goes through src/projection.py), the one cosLat backend and its error bar, src/geometry.py point-in-ring and ring area, shadow_geometry as the shared shapely engine, and the lat/lng-vs-lng/lat ordering traps.
 ---
 
 # Coordinates, distance/area math, and geometry
@@ -18,39 +18,22 @@ with its own reference latitude); they were left so, because the planner
 compares those distances with spacings at exact lattice ties, and a new code
 path could flip one. New code uses `Projector`.
 
-Why: an inline formula silently disagrees with the UTM upgrade path, can't be
-switched per-project, and is where degree-vs-metre bugs breed.
+Why: an inline formula is where degree-vs-metre bugs breed, and it cannot
+follow a change made behind `Projector`.
 
-## The two backends
+## One backend
 
-`src/projection.py` centralises the math behind `class Projector`:
+`src/projection.py` centralises the math behind `class Projector`
+(`Projector(lat0, lng0)`): the equirectangular "cosLat" approximation, 1° lat ≈
+111,320 m and 1° lng ≈ 111,320·cos(lat) m, accurate to about 1% for spans under
+a couple of kilometres at prairie latitudes. That error bar is part of the
+module's contract. `tests/test_projection.py:TestMatchesLegacyMaths` pins the
+numbers to the formulas the modules used before it.
 
-- **`"coslat"` (DEFAULT)** — the legacy equirectangular approximation:
-  1° lat ≈ 111,320 m; 1° lng ≈ 111,320·cos(lat) m. Accurate to ~1% for spans
-  under ~2 km at Alberta latitudes — fine for a property, loose beyond. It
-  reproduces the pre-refactor numbers byte-for-byte
-  (`tests/test_projection.py:TestCosLatBackendMatchesLegacy` pins this).
-- **`"utm"` (optional)** — pyproj geodetic transform, zone auto-selected from
-  the origin (`utm_epsg_for` → EPSG 326xx/327xx; Alberta = 32611/32612).
-  If pyproj isn't installed the request **silently falls back to coslat**
-  (`set_default_backend("utm")` returns the backend actually in effect —
-  check the return value, don't assume).
-
-### The `use_utm_projection` flag — real status (code wins over CLAUDE.md)
-
-`projection.project_uses_utm(project)` reads
-`project["properties"]["use_utm_projection"]` (documented in
-`docs/PROJECT_FILE_FORMAT.md`), but as of V2.19 **nothing in `src/` calls it**
-— no call site wires the flag to `set_default_backend` or passes
-`backend="utm"`. The flag is a prepared hook, not live plumbing. Judgment:
-
-- Don't build a second flag or your own backend-switching mechanism; if a task
-  needs per-project UTM, wire `project_uses_utm` → `set_default_backend` at
-  project-load time (one place), and say so in the change description.
-- For new metric code, just use `Projector(...)` with the default backend; it
-  inherits UTM automatically if/when the flag gets wired.
-- `pyproj` is an **optional** dependency (`requirements-optional.txt`) — never
-  import it unconditionally; go through `projection.pyproj_available()`.
+A parallel pyproj/UTM backend behind a per-project `use_utm_projection` flag
+was deleted in V2.22: no code path ever enabled it. There is no backend to
+choose and no flag to wire. If large sites ever need one, it goes behind the
+same `Projector` interface.
 
 ## The conversion toolkit (actual names)
 
@@ -63,17 +46,16 @@ switched per-project, and is where degree-vs-metre bugs breed.
 | project a whole list | `Projector.project_many([(lat, lng), …])` |
 | metres-per-degree at a latitude | `projection.metres_per_deg(lat)` → `(m_per_deg_lat, m_per_deg_lng)` |
 | centroid-relative local frame for a cluster | `projection.to_local_xy(positions)` (the polyculture optimiser path) |
-| UTM zone / EPSG for a location | `projection.utm_zone_for(lng)`, `projection.utm_epsg_for(lat, lng)` |
+| a point on a city's survey grid (transverse Mercator) | `projection.tm_forward(lat, lng, lon0=…)` → `(easting, northing)`; `projection.tm_inverse(x, y, lon0=…)` → `(lat, lng)`. The grid's parameters come from the region pack, never from code (`src/city_lidar.py` is the caller; `tests/test_projection_tm.py` holds it) |
 
 Notes with teeth:
 
 - `Projector.to_xy` takes **`(lat, lng)`**. The shadow engine's
   `_MetricOrigin.to_xy` (below) takes **`(lng, lat)`** — the single most
   bite-prone inconsistency in this codebase. Check the signature every time.
-- coslat `to_xy` maps the origin to `(0, 0)`; the UTM backend returns real UTM
-  eastings/northings (large absolute numbers). Only **relative** distances are
-  comparable across backends — never persist or compare raw `x, y` across
-  frames with different origins.
+- `to_xy` maps the origin to `(0, 0)`. Only **relative** distances mean
+  anything: never persist raw `x, y`, and never compare them across frames
+  with different origins.
 - `cos(lat)` is clamped to `1e-9` near the poles in both `Projector` and
   `metres_per_deg` — copy the clamp if you ever must write a local formula.
 
@@ -149,12 +131,14 @@ a scanline fill or a segment-crossing test straddles but does not flip).
 | `shadow_geometry.latlng_rings` output | `[lat, lng]` rings (Leaflet-ready) |
 | `geometry.point_in_ring` ring arg | `[lng, lat]` (GeoJSON), scalars `(lat, lng)` |
 | `geometry.in_ring(a, b, ring)` | whatever order the ring is in; the point in the same |
-| pyproj `Transformer` (built with `always_xy=True`) | `(lng, lat)` in, `(easting, northing)` out |
+| `projection.tm_forward` / `tm_inverse` | `(lat, lng)` in, `(easting, northing)` out, and back |
 
 When a feature "lands in the ocean off Ghana" (≈ `[0, 0]`) or appears mirrored
-across the diagonal, it's this table. Check the boundary handler
-(`src/controllers/map_events.py:_on_boundary_complete`) for the canonical
-swap-when-writing-GeoJSON example: `[[pt[1], pt[0]] for pt in coords]`.
+across the diagonal, it's this table. The canonical
+swap-when-writing-GeoJSON example is `outline_check.closed_ring`
+(`src/outline_check.py`), which the boundary handlers in
+`src/controllers/map_events.py` call: `[[lng, lat] for lat, lng in pts]`,
+closed once.
 
 ## Pitfalls & gotchas (real ones)
 
@@ -167,33 +151,30 @@ swap-when-writing-GeoJSON example: `[[pt[1], pt[0]] for pt in coords]`.
   metres. Name variables with units (`half_m`, `d_lat_deg`) and convert at the
   edge, once.
 - **Don't compare absolute projected coords across origins.** Two cosLat
-  frames differ by a constant offset — `src/scene_contract.py` re-frames scan
-  points between origins via `metres_per_deg`; copy that, don't re-project.
+  frames differ by an offset and, at different latitudes, by a scale.
 - shapely `Polygon` validity: user-drawn rings self-touch. Always follow the
   engine's pattern — `if not poly.is_valid: poly = poly.buffer(0)` — before
   union/rasterize, or `unary_union` throws deep in a paint path.
 - The `1e-7` lat/lng tolerance in JS marker matching (`src/map_js.py`
   `undo_place_plant`) ≈ 1 cm; rounding coordinates below 7 decimals anywhere
   in the pipeline breaks undo matching.
-- `metres_per_deg(lat, backend="utm")` measures local scale by projecting a
-  0.001° step — it's a *measurement*, not a constant; don't cache it across
+- `metres_per_deg(lat)` depends on the latitude: don't cache it across
   latitudes.
-- Tests that must run without pyproj/shapely: gate with
-  `@unittest.skipUnless(pyproj_available(), ...)` /
+- Tests that must run without shapely: gate with
   `@unittest.skipUnless(sg._HAVE_SHAPELY, ...)` exactly as
-  `tests/test_projection.py` and `tests/test_shadow_geometry.py` do, and never
-  leak a changed default backend (`TestDefaultBackend.tearDown` restores it).
+  `tests/test_shadow_geometry.py` does.
 
 ## Validation
 
 ```bash
 python -m unittest tests.test_projection tests.test_shadow_geometry tests.test_wind_shadow -v
-python tests/test_map_features.py          # JS-mirror haversine/shoelace/sector math (script-style)
+python -m unittest tests.test_map_features # JS-mirror haversine/shoelace math
 python -m unittest tests.test_shade        # circle-model fallback when touching shadow_geometry
-python -m unittest discover -s tests -t .       # full suite before finishing
 ```
 
-All pass headlessly; shapely/pyproj-gated cases self-skip when those optional
-deps are absent (they were absent in the environment this skill was verified
-in — the suites still pass with skips). If your change is UTM-specific,
-install pyproj so the `TestUtmAgreesWithCosLat` cases actually execute.
+The suite: see CLAUDE.md, *Running tests*
+(`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`;
+read its `RESULT:` line).
+
+All run headlessly. The shapely-gated cases skip when shapely is absent, and a
+skipped test proves nothing: read the skip count.

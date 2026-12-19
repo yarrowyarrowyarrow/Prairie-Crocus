@@ -1,15 +1,16 @@
 ---
 name: seed-data
-description: Use when editing shipped seed JSON in data/ (plants_master.json, garden_plants.json, fauna_master.json, plant_fauna_master.json, bee_attributes_master.json, lepidoptera_attributes_master.json, nurseries_master.json, *_fallback_prairie.json), adding a plant or fauna entry, running the data-quality gate, or applying provenance/safety/sourcing tags. Covers required fields, which file flows into which table, the mandatory schema-version bump, and the P12 Indigenous-knowledge hard rule.
+description: Use when editing any shipped JSON under data/ (the plant, animal, edge, bee and butterfly files, the bird files, plant_photos.json, nurseries, sources, growth_sources.json, the range and fallback files, and a region pack under data/regions/), adding a plant or an animal, renaming, merging or removing a species, running the data-quality gate, or applying provenance, safety or sourcing tags. Covers which files the reseed loads and so need a schema-version bump and which are read at run time, required fields, the scripts that rename and remove, and the P12 Indigenous-knowledge hard rule with what is withheld today.
 ---
 
 # Editing shipped seed data (Prairie Crocus)
 
 ## Purpose / when to use
 
-Everything in `data/*.json` is **shipped reference data** that the app reseeds
-into the SQLite DB on launch (see the `schema-change` skill for the reseed
-mechanics). Editing it is how you add plants, fauna, and their relationships, or
+Everything under `data/` is **shipped reference data**. Some files the app
+reseeds into the SQLite DB (see the `schema-change` skill for the reseed
+mechanics); the rest are read from disk at run time. The table below says
+which. Editing it is how you add plants, fauna, and their relationships, or
 fix a value everyone should get. Use this skill when adding/changing entries in
 any of the files below, or when the data-quality gate fails.
 
@@ -18,12 +19,30 @@ highest-risk area in this whole app. Do **not** encode, operationalize, or
 redistribute Indigenous ecological knowledge, plant-use traditions, or
 land-management frameworks in seed data, field labels, `notes`, or use tags
 **without free, prior, and informed consent** from the relevant communities.
-The project has already *removed* such content on purpose: the v16/v17 schema
+The project has renamed such content on purpose: the v16/v17 schema
 changelog in `src/db/plants.py` records "First Nations Medicine Wheel" →
 "Native Prairie Aromatics", "Medicinal Herb Circle" → "Aromatic Herb Circle",
-and "Red Indian Paintbrush" → "Common Paintbrush". Keep it that way. If a task
+and "Red Indian Paintbrush" → "Common Paintbrush". If a task
 points toward encoding such knowledge, **stop and raise it with the user** —
 treat any reference as directional only.
+
+**What is still in the data, and how it is held (know this before touching
+`notes`):**
+
+- **About 43 free-text `notes` rows in `data/plants_master.json` still
+  describe plant-use practice. They are withheld, not removed**: the plant
+  page, the 3D card and the website leave `notes` out
+  (`build-site --include-notes` is the guarded switch, off by default, and is
+  never passed for anything published).
+- **Do not add to those rows, and do not show `notes` on a new surface.**
+- **The `medicinal` use tag is a horticultural category and is published**:
+  the owner ruled so in V2.50 (`src/site_facets.py`, `WITHHELD_ROLES`). That
+  is decided; do not reopen it. The free-text notes are a different artefact
+  and are not published.
+- **Two questions are the owner's and are open.** Whether the 43 rows are
+  rewritten or deleted; and `src/polyculture_panel.py`, which shows a plant's
+  `notes` in a community member's detail in the desktop app. Change neither
+  on your own: raise it.
 
 ## Seed-data change ⇒ schema-version bump (non-negotiable)
 
@@ -33,7 +52,7 @@ version is older than `_SCHEMA_VERSION` (or the plant count is `< 100`), so
 without a bump existing installs never pick up your rows. Do the bump and add a
 one-line changelog comment above the constant (the file's history is full of
 "no DDL — reseed to pick up …" entries). See the `schema-change` skill for the
-full protocol. Current value in this session: `_SCHEMA_VERSION = 112`.
+full protocol. The value today: `_SCHEMA_VERSION = 112`.
 
 **Nativity is the weakest claim in the seed data, and V2.75 retired the thing
 that generated it.** `native_provinces` was written by
@@ -60,9 +79,10 @@ source and go on naming the heuristic, which for them is still true.
 **Narrowing `native_provinces` means correcting `native_to_alberta` too.** They
 are separate columns and the second is what the native filter and the Habitat
 Value Score actually read; changing one alone leaves two fields in a row
-contradicting each other, with the score reading the stale one. Note some rows
-carry `"1?"` -- native to Alberta, editorially uncertain -- which `db/plants.py`
-reads as truthy and a plain `int()` raises on.
+contradicting each other, with the score reading the stale one. The gate
+accepts only `0`, `1`, `"0"` and `"1"` (`data_quality.NATIVE_TO_ALBERTA`).
+For a *design*, neither column decides what is native: `design_native.rule`
+does (CLAUDE.md, *Rules that cross modules*).
 
 **Removing a species is a seed-data change too (V2.74, and again in V2.75).** *Rudbeckia hirta*
 came out because VASCAN and Moss's *Flora of Alberta* both record it as
@@ -74,6 +94,33 @@ only documented edge was to that plant** — leaving those in `fauna` trips
 raise it. Record the call in `data/excluded_taxa.json` with its authority;
 `data_quality.validate_excluded_taxa` then fails the build if the species
 reappears in either plant file or as the `plant` of an edge.
+
+## Renaming, merging or removing a species: use the script
+
+**The common name is the foreign key here**: edges in
+`plant_fauna_master.json` join on it, community members resolve by it, and
+public URLs on the website are slugged from it. So a rename or a removal is
+never one row, and never a find-and-replace. Each script **reports by default
+and applies nothing without `--apply`**; read its docstring, run the report,
+read it, then apply.
+
+| To do this | Use |
+|---|---|
+| Correct the name a species is published under | `scripts/rename_common_name.py "<scientific>" "<new common name>"` |
+| File a plant under the scientific name its flora uses | `scripts/rename_taxon.py "<old>" "<new>"` (`--authority` with `--apply`) |
+| Take a plant out, or fold it into another | `scripts/remove_taxon.py "<scientific>"`, with `--merge-into "<other>"` to re-point its edges instead of deleting them (plants only) |
+| File an animal under another scientific name | `scripts/rename_animal.py "<old>" "<new>"` (an animal joins by its scientific name) |
+
+- Compare names with `taxon_names.binomial()`, never by eye: an authored name
+  carries its authority.
+- A common-name change **moves a public URL**. Say so in the hand-back.
+- Sixteen newer names the site has not adopted stay as the owner chose in
+  V3.77, shown beneath the familiar one (`src/newer_names.py`); the data gate
+  fails on any new synonym.
+- Then the schema bump, the data gate and the suite, as for any seeded change.
+- Before touching range maps, the site build or nativity, read **Handing this
+  over** in `docs/plans/V2.79-the-range-stops-being-ecoregions.md`: its
+  decisions are the author's and are not to be reopened.
 
 **Sourcing is enforced (V2.42).** Every `source` field in
 `plant_fauna_master.json`, `bee_attributes_master.json` and
@@ -93,29 +140,65 @@ V2.59 added `globi` as a top-level `{key, citation}` pair instead and every one
 of its 2,439 new edges was rejected for citing a work that was not in the
 bibliography. `validate_plant_fauna` was right; read the file before appending.
 
-## Which file flows into which table
+## Which file goes where, and which need a schema bump
 
-| File | Rows | Loaded by (`src/db/plants.py`) | Table(s) |
-|---|---|---|---|
-| `data/plants_master.json` | 432 native plants | `_seed_from_master_json` → `_seed_from_json_file` | `plants`, `planting_calendar` (from `cal_*`), `plant_uses` (from `permaculture_uses`) |
-| `data/garden_plants.json` | 5 cultivated garden plants | `_seed_from_json_file` | same as above; skips names already present |
-| `data/fauna_master.json` | 1147 fauna | `_seed_fauna` (phase 1) | `fauna` |
-| `data/plant_fauna_master.json` | 7,714 links (+ metadata records) | `_seed_fauna` (phase 2) | `plant_fauna` |
-| `data/bee_attributes_master.json` | 69 bees | `_seed_bee_attributes` | `bee_attributes` (keyed to `fauna.id`) |
-| `data/lepidoptera_attributes_master.json` | 337 species | `_seed_lepidoptera_attributes` | `lepidoptera_attributes` (keyed to `fauna.id`) |
-| `data/nurseries_master.json` | 13 suppliers (object w/ `nurseries` list) | `_seed_nurseries` | `nurseries` |
-| `data/plant_ecoregions.json` | **optional** — absent until the GBIF derivation has been run | `_seed_plant_ecoregions` | `plant_ecoregions` (keyed by scientific name in the file, resolved to ids at seed time) |
-| `data/rainfall_fallback_prairie.json` | 12 EC normals | `property_data._climate_normal_rainfall` (NOT reseeded) | none — read directly |
-| `data/soil_fallback_prairie.json` | 11 regional profiles | `property_data._prairie_soil_fallback` (NOT reseeded) | none — read directly |
-| `data/wind_fallback_prairie.json` | 8 regions | `wind_flow._fallback_rose` (NOT reseeded) | none — read directly |
+**The test: does the reseed load it?** `grep -n 'resource_path("data"' src/db/*.py`
+lists the files the seeders read (`src/db/plants.py` and
+`src/db/seed_birds.py`). Change one of those and you **bump
+`_SCHEMA_VERSION`**, or no install sees it. A file read from disk at run time
+ships with the next build and needs no bump. Row counts are left out on
+purpose (they went stale here): `python -m src.cli validate-data` and
+`python -c "import json; print(len(json.load(open('data/<file>'))))"` count
+them.
+
+**Seeded: bump the schema version.**
+
+| File | Loaded by | Table(s) |
+|---|---|---|
+| `data/plants_master.json` | `plants._seed_from_master_json` → `_seed_from_json_file` | `plants`, `planting_calendar` (from `cal_*`), `plant_uses` (from `permaculture_uses`) |
+| `data/garden_plants.json` | `plants._seed_from_json_file` | the same; **the file is an empty list today**. The loader still reads it and skips a name already present. |
+| `data/fauna_master.json` | `plants._seed_fauna` (phase 1) | `fauna` |
+| `data/plant_fauna_master.json` | `plants._seed_fauna` (phase 2) | `plant_fauna` |
+| `data/bee_attributes_master.json` | `plants._seed_bee_attributes` | `bee_attributes` (keyed to `fauna.id`) |
+| `data/lepidoptera_attributes_master.json` | `plants._seed_lepidoptera_attributes` | `lepidoptera_attributes` (keyed to `fauna.id`) |
+| `data/bird_morphology_master.json` | `seed_birds.morphology` | `bird_morphology` |
+| `data/bird_seasons_master.json` | `seed_birds.seasons` | `bird_seasons` |
+| `data/plant_photos.json` | `plants._seed_plant_photos` | `plant_photos`, rows with `origin='seed'` only: a person's own photographs are never wiped |
+| `data/nurseries_master.json` | `plants._seed_nurseries` (an object with a `nurseries` list) | `nurseries` |
+| `data/plant_ecoregions.json` | `plants._seed_plant_ecoregions` | `plant_ecoregions` (keyed by scientific name in the file, resolved to ids at seed time) |
+
+The seeded communities are not JSON: they are `EXAMPLE_POLYCULTURES` in
+`src/db/polycultures.py`, and the companions are `SEED_COMPANIONS` in
+`src/db/seed_data.py`. Changing either is a seeded change too.
+
+**Read at run time: no bump.** Still shipped, still gated where a validator
+names them, and still a change every install gets with the next build.
+
+| File | Read by |
+|---|---|
+| `data/regions/<key>/` (for Edmonton: `region.json`, `local_flora.json`, `local_flora_rulings.json`, `stock.json`, `animal_records.json`, `lidar_index.json`) | `src/region.py` and the modules behind it (`src/local_flora.py`, `src/local_stock.py`, `src/fauna_fit.py`, `src/city_lidar.py`). **What is true of one place lives here**, never in a module (`tests/test_region_guard.py`). |
+| `data/edition.json` | `src/region.py`, `src/native_here.py` |
+| `data/growth_sources.json` | `src/growth_sources.py` |
+| `data/plant_ranges.json` | `src/site_fit.py`, the website |
+| `data/plant_occurrence_points.json` | the website's maps (`src/static_site_points.py`) |
+| `data/plants_pending_flora.json` | `src/pending_species.py` |
+| `data/sources_master.json` | `src/citations.py`, and the gate (every `source` must resolve to a key in it) |
+| `data/excluded_taxa.json` | the gate (`data_quality.validate_excluded_taxa`), `src/db/polycultures.py` |
+| `data/flower_colour_checks.json` | `src/colour_checks.py` |
+| `data/hardiness_zones.json` | `src/climate.py`, `src/property_data.py` |
+| `data/rainfall_fallback_prairie.json`, `data/soil_fallback_prairie.json` | `src/property_data.py` (nearest-centroid fallbacks) |
+| `data/wind_fallback_prairie.json` | `src/wind_flow.py` |
+| `data/food_plants_pack.json` | nothing in `src/`: the four fruit cultivars held out of the catalogue in V2.80 |
+
+`data/fetched/` holds what the owner's fetch scripts brought back, before a
+fold script writes it into the files above. It is not read by the app.
 
 `data/plant_ecoregions.json` is the one file here you **do not hand-edit**. It is
 generated by `scripts/seed_ecoregion_ranges.py` from GBIF occurrence records
 (dev-time, run-once, commit the result), and every row carries the record count
 and confidence band behind its claim. Writing a range in by hand would put an
 unsourced number in the one table whose whole purpose is that its numbers are
-sourced. A missing file is normal and means "nothing derived yet" — each species
-then keeps the tags in `plants.ecoregion`.
+sourced. A species with no entry keeps the tags in `plants.ecoregion`.
 
 `data/plants_master.json`'s **flower colour** is likewise authored by a script
 rather than by hand: `scripts/seed_flower_colour.py` is both the tool and the
@@ -161,7 +244,7 @@ Grounded in `_seed_from_json_file` and `src/data_quality.py`.
   `hardiness_zone_min ≤ hardiness_zone_max`; `spacing_m` in [0,50];
   `mature_height_m` in [0,80].
 - **Soft (WARNING, not blocking):** `growth_curve` ∈ {slow_start, steady,
-  fast_early}; `native_to_alberta` ∈ {0,1,"0","1","1?","0?"}; `cal_*` statuses;
+  fast_early}; `native_to_alberta` ∈ {0, 1, "0", "1"}; `cal_*` statuses;
   `bloom_period`/`fruit_period` month tokens; unknown `permaculture_uses` tags;
   unknown `ecoregion`/`ab_ecoregion` keys; unknown `native_provinces` codes;
   duplicate `scientific_name`.
@@ -234,7 +317,7 @@ key plus `_comment`/`_disclaimer`/`_provenance` metadata. Each nursery: `name`
 4. **Bump `_SCHEMA_VERSION`** and add a changelog line.
 5. `python scripts/check_plant_data.py` must show **0 errors** (warnings ok).
 6. Add/extend a temp-DB test asserting the plant (and any fauna links) seed in.
-7. `python -m unittest discover -s tests -t .`.
+7. The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`; read its `RESULT:` line).
 
 ## Provenance / safety / sourcing scripts
 
@@ -306,9 +389,10 @@ fauna spine. **If you ship a NEW seeded data file, add it to the `files` list in
   (`SEED_COMPANIONS` in `src/db/seed_data.py`), and community members all
   resolve by exact `common_name` / `scientific_name`. A typo doesn't error — the
   row just vanishes. Assert counts in a test.
-- **`garden_plants.json` is skipped by name.** `_seed_from_json_file` drops any
-  entry whose `common_name` (lowercased) already exists from
-  `plants_master.json`. Don't rely on it to *override* a native entry.
+- **`garden_plants.json` is empty, and is skipped by name.** Were it filled
+  again, `_seed_from_json_file` drops any entry whose `common_name`
+  (lowercased) already exists from `plants_master.json`. It cannot *override*
+  a native entry.
 - **Empty string ≠ `"none"` for safety.** The pet/kid-safe filters are a
   denylist: `""` (unassessed) passes and is surfaced with a "no known toxicity,
   not a guarantee" caveat. Don't backfill `"none"` to look thorough — you'd be
@@ -320,8 +404,9 @@ fauna spine. **If you ship a NEW seeded data file, add it to the `files` list in
   `payload["nurseries"]`. Adding entries at the top level (as a bare list) would
   seed zero rows.
 - **P12** — restated because it matters most here: never operationalize
-  Indigenous plant-use knowledge in `permaculture_uses`, `medicinal` tags,
-  `notes`, or community names without FPIC. When in doubt, stop.
+  Indigenous plant-use knowledge in `permaculture_uses`, `notes`, or community
+  names without FPIC, never add to the withheld `notes` rows, and never show
+  `notes` on a new surface. When in doubt, stop.
 
 ## Validation (run these)
 
@@ -333,10 +418,9 @@ python scripts/check_plant_data.py --quiet
 
 # The unit-test wrapper of the same gate + junction seeding invariants:
 python -m unittest tests.test_data_quality tests.test_uses_junction tests.test_fauna tests.test_nurseries -v
-
-# Full suite before done (stdlib unittest only — no pytest):
-python -m unittest discover -s tests -t .
 ```
 
-`check_plant_data.py --quiet` and the `unittest` commands were run in this
-session and pass (CLI exits 0 with warnings only; the modules report `OK`).
+The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`; read its `RESULT:` line).
+
+`check_plant_data.py --quiet` should exit 0 (warnings are allowed) and the
+modules report `OK`.
