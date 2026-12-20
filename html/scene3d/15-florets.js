@@ -312,6 +312,10 @@ function buildFlorets(plants, month, terrain) {
   if (!plants || !plants.length) return;
   const buckets = new Map();
   const _c = new THREE.Color(), _cc = new THREE.Color();
+  // What is under a head or a solitary flower, and its disc's shape
+  // (15i-backs.js, V4.41, F363); nothing, and the dome, without that chunk.
+  const backOf = typeof flowerBack === 'function' ? flowerBack : () => '';
+  const profileOf = typeof discProfile === 'function' ? discProfile : () => 'dome';
   for (const p of plants) {
     const arch = FLORET_ARCHITECTURES.indexOf(p.flower_arch) >= 0
       ? p.flower_arch : 'cyme';
@@ -321,16 +325,24 @@ function buildFlorets(plants, month, terrain) {
     // petal_count 0 is a real value — the rayless composites (a thistle, sage,
     // pussytoes) have no ray florets at all, and drawing them five is exactly
     // the invented detail P9 forbids. They render as their disc alone.
-    const key = petals + '|' + shape + '|' + sym + '|' + arch;
+    const back = backOf(p, arch), profile = profileOf(p, arch);
+    const key = petals + '|' + shape + '|' + sym + '|' + arch + '|' + back + '|' + profile;
     let b = buckets.get(key);
-    if (!b) { b = { arch, shape, sym, petals, items: [] }; buckets.set(key, b); }
+    if (!b) { b = { arch, shape, sym, petals, back, profile, items: [] }; buckets.set(key, b); }
     b.items.push(p);
   }
 
   const drawn = [];
+  // A flower not on a stem's tip is held by a stalk (15i-backs.js): seven
+  // numbers to one, foot to top, for every kind at once.
+  const stalks = { st: [], col: [], names: [], ids: [] };
   for (const b of buckets.values()) {
     const petalXf = [], petalCol = [], discXf = [], discCol = [];
     const names = [], ids = [], discNames = [], discIds = [];
+    const backXf = [], backCol = [], backNames = [], backIds = [];
+    // How far up its own axis a flower stands from where it is attached.
+    const depth = b.back && typeof backDepth === 'function'
+      ? backDepth(b.back, b.petals, b.profile) : 0;
     for (const p of b.items) {
       const gy = terrainHeightAt(p.x, p.y, terrain);
       // The height the body is DRAWN at (04-quality.js), so the flowers sit on
@@ -344,6 +356,8 @@ function buildFlorets(plants, month, terrain) {
       _c.set(p.flower_color || '#ffffff');
       const hasDisc = !!p.flower_center_color;
       if (hasDisc) _cc.set(p.flower_center_color);
+      // The back and the stalks are the plant's own green for the month.
+      const green = b.back ? bodyColor(p, month) : null;
       const drawn = _drawnFlorets(p.florets_per_head);
       const { reach, floret } = _inflorescence(p, b.arch, drawn, h);
       const cluster = b.arch !== 'head' && b.arch !== 'solitary';
@@ -370,7 +384,12 @@ function buildFlorets(plants, month, terrain) {
       // racemes floating half a metre off its own stem.
       const spread = b.arch === 'corymb' || b.arch === 'umbel' ? 0.55 : 0.42;
       const va = bloomAnchors(p, heads, month);        // on its body (15b-anchors.js)
-      for (let k = 0; k < heads; k++) {
+      // One inflorescence to a stem tip (15b-anchors.js). At Lifelike `qn`
+      // asks for a third more than the body drew stems, and the extra ones
+      // were drawn on tips that already carried one, in the same place at
+      // another angle: a double flower on a third of an aster's stems (V4.41).
+      const count = va && va.length && va[0].top ? Math.min(heads, va.length) : heads;
+      for (let k = 0; k < count; k++) {
         const a = rnd() * Math.PI * 2;
         const rr = rad * spread * Math.sqrt(rnd());
         const q = va && va[(k * (va.length % 7 ? 7 : 1) + (seed >>> 0)) % va.length];    // on its leaves
@@ -382,16 +401,39 @@ function buildFlorets(plants, month, terrain) {
         // stem tip; a CLUSTER hangs from the top of the plant (V2.88), because
         // a recorded height is to the top of the flowers, not to where they begin.
         // A succulent's anchor is where the bloom's TOP is (V2.93, `top`).
-        const drop = q && q.top ? reach * 1.1 : cluster ? reach * 0.55 : 0;
+        // A head or a solitary flower is attached at its anchor, a twig's
+        // too (V4.41: it floated 1.1 of its width over the twig).
+        const drop = q && (q.top || !cluster) ? reach * 1.1 : cluster ? reach * 0.55 : 0;
         const hy = q ? Math.max(gy + 0.02, q.y - drop) : cluster
           ? Math.max(gy + 0.1 * h, gy + h * frac * (0.86 + 0.14 * rnd()) - reach * 1.1)
           : gy + h * frac * (0.70 + 0.22 * rnd());
         // A head faces out from the plant and a counted cluster of a branched
         // aster is a spray of heads (15e-heads.js headSpray, V3.64).
-        for (const sp of headSpray(p, b.arch, hx, hy, hz, p.x, -p.y, reach, rnd, heads)) {
+        const spray = headSpray(p, b.arch, hx, hy, hz, p.x, -p.y, reach, rnd, count);
+        const tip = { x: hx, y: hy + reach * 1.1, z: hz };
+        spray.forEach((sp, j) => {
         const spin0 = sp.spin == null ? rnd() * Math.PI * 2 : sp.spin;
         const lean = sp.tilt == null ? (rnd() - 0.5) * 0.30 : sp.tilt;
-        const [hx, hy, hz] = [sp.x, sp.y, sp.z];
+        let [hx, hy, hz] = [sp.x, sp.y, sp.z];
+        if (b.back) {
+          // It stands on its neck's foot, where it was attached, and what is
+          // not on a stem's tip is held by a stalk (15i-backs.js).
+          const foot = { x: hx, y: hy + reach * 1.1, z: hz };
+          const ax = flowerAxis(lean, spin0), up = depth * floret;
+          hx += ax[0] * up; hy += ax[1] * up; hz += ax[2] * up;
+          // A body that did not note its stems (an archetype's) splays them from
+          // its crown: the line from the tip to the crown stands for the stem.
+          const from = j ? stalkFrom(tip, (q && q.down) || [{ x: p.x, y: gy, z: -p.y }],
+                                     foot, floret, gy + 0.3 * h)
+            : !q ? { x: foot.x, y: gy, z: foot.z }
+            : !q.top ? { x: q.x, y: q.y, z: q.z } : null;
+          if (from) {
+            stalks.st.push(from.x, from.y, from.z, foot.x, foot.y, foot.z, stalkRadius(floret));
+            stalks.col.push(green.r, green.g, green.b);
+            stalks.names.push(p.common_name || '');
+            stalks.ids.push(p.plant_id);
+          }
+        }
         for (const f of floretPlacements(b.arch, drawn, rnd)) {
           const sc = floret * f.scale;
           // The unit inflorescence frame is `reach` tall and `reach` across;
@@ -411,11 +453,19 @@ function buildFlorets(plants, month, terrain) {
             discNames.push(p.common_name || '');
             discIds.push(p.plant_id);
           }
+          if (b.back) {
+            backXf.push(hx + fx * reach, hy + f.y * reach * 1.1, hz + fz * reach,
+                        f.tilt + lean, f.spin + spin0, sc);
+            backCol.push(green.r, green.g, green.b);
+            backNames.push(p.common_name || '');
+            backIds.push(p.plant_id);
+          }
         }
-        }
+        });
       }
     }
-    drawn.push({ b, petalXf, petalCol, names, ids, discXf, discCol, discNames, discIds });
+    drawn.push({ b, petalXf, petalCol, names, ids, discXf, discCol, discNames, discIds,
+                 backXf, backCol, backNames, backIds });
   }
   // The detail each kind of flower gets, out of one budget for the scene
   // (V4.34, 15g-petals.js): the kinds with the fewest flowers first.
@@ -424,6 +474,13 @@ function buildFlorets(plants, month, terrain) {
                                    petals: d.b.petals, disc: d.discXf.length > 0 })),
                  PETAL_BUDGET[Math.max(1, Math.min(2, QUALITY))])
     : null;
+  // The backs' detail out of a budget of their own (15i-backs.js), so the
+  // petals' tiers are what they were.
+  const backs = typeof backTiers === 'function'
+    ? backTiers(drawn.map((d) => ({ count: d.backXf.length / 6, kind: d.b.back,
+                                    petals: d.b.petals, profile: d.b.profile })),
+                BACK_BUDGET[Math.max(1, Math.min(2, QUALITY))])
+    : null;
   drawn.forEach((d, i) => {
     const b = d.b, tier = tiers ? tiers[i] : undefined;
     if (b.petals > 0) {
@@ -431,10 +488,19 @@ function buildFlorets(plants, month, terrain) {
                      d.petalXf, d.petalCol, d.names, d.ids);
     }
     if (d.discXf.length) {
-      _addFloretMesh(discGeometry(b.arch, b.sym, tier, b.petals), d.discXf, d.discCol,
-                     d.discNames, d.discIds);
+      // A disc whose shape is its name: a column, a cone, a ball (15i-backs.js).
+      const disc = b.profile !== 'dome' && typeof discProfileGeometry === 'function'
+        ? discProfileGeometry(b.profile, tier) : discGeometry(b.arch, b.sym, tier, b.petals);
+      _addFloretMesh(disc, d.discXf, d.discCol, d.discNames, d.discIds);
+    }
+    if (backs && d.backXf.length) {
+      addFlowerBacks(backGeometry(b.back, b.petals, b.profile, backs[i]),
+                     d.backXf, d.backCol, d.backNames, d.backIds);
     }
   });
+  if (typeof addFlowerStalks === 'function') {
+    addFlowerStalks(stalks.st, stalks.col, stalks.names, stalks.ids);
+  }
 }
 
 // A floret takes the SUN, which the billboard never did: MeshBasicMaterial is

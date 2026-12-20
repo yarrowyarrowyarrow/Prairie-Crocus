@@ -105,7 +105,17 @@ function _toScene(points, b, top) {
   return points.map((u) => {
     _bp.set(u.x, u.y, u.z).applyMatrix4(_bm);
     const dx = _bp.x - b.x, dz = _bp.z - b.z, d = Math.hypot(dx, dz) || 1;
-    return { x: _bp.x, y: _bp.y, z: _bp.z, nx: top ? 0 : dx / d, nz: top ? 0 : dz / d, top };
+    const a = { x: _bp.x, y: _bp.y, z: _bp.z, nx: top ? 0 : dx / d, nz: top ? 0 : dz / d, top };
+    // The points the stem was drawn through below its tip, where the body
+    // noted them (V4.41, F363): a flower's stalk leaves the stem on them
+    // (15i-backs.js stalkFrom).
+    if (u.down) {
+      a.down = u.down.map((q) => {
+        _bp.set(q[0], q[1], q[2]).applyMatrix4(_bm);
+        return { x: _bp.x, y: _bp.y, z: _bp.z };
+      });
+    }
+    return a;
   });
 }
 

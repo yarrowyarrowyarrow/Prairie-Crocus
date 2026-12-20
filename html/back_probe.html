@@ -1,0 +1,190 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// A flower has a back, and something holds it (V4.41, F363): the gate behind
+// tests/test_flower_backs.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}}; a scene's `quality` is the
+//              Detail it is drawn at (2, Lifelike, when it says none).
+//
+// For each scene it pushes it and reads back, for its first flowering plant,
+// what was built: how many flowers, backs and stalks; where each back's foot
+// is against the stem tips the flowers were put on and the stalks' tops;
+// whether two flowers share a foot; how far each stem tip and each stalk's
+// foot is from the body actually drawn (the nearest point of its triangles)
+// or the ground; what each back and each disc is built of (its triangles,
+// whether every coordinate is a number, its extent in the flower's frame, its
+// colour's components). The result goes into document.title as
+// "MEASURED {...}", as the other probes' does.
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+function viewer() { return document.getElementById('v').contentWindow; }
+const mm = (d) => Math.round(d * 10000) / 10;
+
+function geoFacts(THREE, g) {
+  const pos = g.attributes.position;
+  let bad = 0, r = 0;
+  for (let i = 0; i < pos.count * 3; i++) if (!Number.isFinite(pos.array[i])) bad++;
+  for (let i = 0; i < pos.count; i++) r = Math.max(r, Math.hypot(pos.getX(i), pos.getZ(i)));
+  g.computeBoundingBox();
+  const b = g.boundingBox;
+  return { triangles: (g.index ? g.index.count : pos.count) / 3, bad, colour: g.attributes.color
+             ? g.attributes.color.itemSize : 0,
+           low: b.min.y, high: b.max.y, radius: r };
+}
+
+// The triangles of the body drawn for `p`, in the scene (15b-anchors.js
+// notes where it was drawn; the instance at that spot is it).
+function bodyTriangles(w, p) {
+  const THREE = w.THREE, body = w.eval('_BLOOM_BODY').get(p);
+  if (!body) return null;
+  let found = null;
+  const m = new THREE.Matrix4(), v = new THREE.Vector3();
+  w.eval('plantsGroup').traverse((o) => {
+    if (found || !o.isInstancedMesh || o.geometry !== body.geo) return;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, m); v.setFromMatrixPosition(m);
+      if (Math.hypot(v.x - body.x, v.z - body.z) < 1e-3) { found = { o, i }; break; }
+    }
+  });
+  if (!found) return [];
+  found.o.getMatrixAt(found.i, m);
+  m.premultiply(found.o.matrixWorld);
+  const pos = body.geo.attributes.position, idx = body.geo.index, tris = [];
+  const at = (k) => new THREE.Vector3(pos.getX(k), pos.getY(k), pos.getZ(k)).applyMatrix4(m);
+  const n = idx ? idx.count : pos.count;
+  for (let i = 0; i < n; i += 3) {
+    const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
+    tris.push(new THREE.Triangle(at(a), at(b), at(c)));
+  }
+  return tris;
+}
+
+function nearest(THREE, tris, q) {
+  let d = Infinity;
+  const t = new THREE.Vector3();
+  for (const tri of tris) { tri.closestPointToPoint(q, t); d = Math.min(d, t.distanceTo(q)); }
+  return d;
+}
+
+function measure(w) {
+  const THREE = w.THREE, scene = w.eval('lastSceneObj');
+  const p = scene.plants.find((q) => q.flower_arch);
+  const id = p.plant_id;
+  const gy = w.terrainHeightAt(p.x, p.y, scene.terrain);
+  const anchors = w.bloomAnchors(p, 999, scene.month) || [];
+  const tris = bodyTriangles(w, p);
+  const m = new THREE.Matrix4();
+  const feet = [], stalks = [], backGeos = new Map(), floretGeos = new Map();
+  let florets = 0;
+  w.eval('plantsGroup').traverse((o) => {
+    if (!o.isInstancedMesh) return;
+    const part = o.userData.part, ids = o.userData.pickId || [];
+    if (part !== 'floret' && part !== 'flower_back' && part !== 'flower_stalk') return;
+    let mine = 0;
+    for (let i = 0; i < o.count; i++) {
+      if (ids[i] !== id) continue;
+      mine++;
+      o.getMatrixAt(i, m);
+      if (part === 'flower_back') {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        // The back's lowest point, its neck's foot, is where the flower is held.
+        feet.push(new THREE.Vector3(0, o.geometry.boundingBox.min.y, 0).applyMatrix4(m));
+      } else if (part === 'flower_stalk') {
+        stalks.push({ base: new THREE.Vector3(0, 0, 0).applyMatrix4(m),
+                      top: new THREE.Vector3(0, 1, 0).applyMatrix4(m) });
+      }
+    }
+    if (!mine) return;
+    if (part === 'floret') { florets += mine; floretGeos.set(o.geometry, geoFacts(THREE, o.geometry)); }
+    if (part === 'flower_back') backGeos.set(o.geometry, geoFacts(THREE, o.geometry));
+  });
+  const holds = anchors.map((a) => new THREE.Vector3(a.x, a.y, a.z)).concat(stalks.map((s) => s.top));
+  let footFar = 0, twins = 0;
+  feet.forEach((f, i) => {
+    let d = Infinity;
+    for (const h of holds) d = Math.min(d, h.distanceTo(f));
+    footFar = Math.max(footFar, d);
+    for (let j = i + 1; j < feet.length; j++) if (feet[j].distanceTo(f) < 0.001) twins++;
+  });
+  let onGround = 0, baseFar = 0, fall = 0, steep = Infinity, outside = 0;
+  // The body's own box, for a body that did not note its stems (an
+  // archetype's): a stalk leaving from inside it comes out of the plant.
+  const box = new THREE.Box3();
+  if (tris) for (const t of tris) { box.expandByPoint(t.a); box.expandByPoint(t.b); box.expandByPoint(t.c); }
+  box.expandByScalar(0.01);
+  for (const s of stalks) {
+    const run = Math.hypot(s.top.x - s.base.x, s.top.z - s.base.z), rise = s.top.y - s.base.y;
+    if (rise <= 0) fall++;
+    else steep = Math.min(steep, run > 1e-6 ? rise / run : 99);
+    if (Math.abs(s.base.y - gy) < 0.001) { onGround++; continue; }
+    if (tris) {
+      baseFar = Math.max(baseFar, nearest(THREE, tris, s.base));
+      if (!box.containsPoint(s.base)) outside++;
+    }
+  }
+  let anchorFar = 0;
+  if (tris) for (const a of anchors) anchorFar = Math.max(anchorFar, nearest(THREE, tris, new THREE.Vector3(a.x, a.y, a.z)));
+  return {
+    genus: p.genus, arch: p.flower_arch, disc: !!p.flower_center_color, height: p.height_m,
+    body: tris ? tris.length : null, tips: anchors.length,
+    florets, backs: feet.length, stalks: stalks.length, stalks_on_ground: onGround,
+    foot_from_hold_mm: mm(footFar), twin_feet: twins,
+    tip_from_body_mm: mm(anchorFar), stalk_from_body_mm: mm(baseFar),
+    stalks_outside_body: outside, stems_noted: anchors.some((a) => !!a.down),
+    stalk_cm: (() => { const L = stalks.map((s) => s.base.distanceTo(s.top) * 100).sort((x, y) => x - y);
+                       return L.length ? [Math.round(L[0]), Math.round(L[L.length >> 1]), Math.round(L[L.length - 1])] : null; })(),
+    stalks_falling: fall, steepest_low: steep === Infinity ? null : Math.round(steep * 100) / 100,
+    back_geos: Array.from(backGeos.values()), floret_geos: Array.from(floretGeos.values()),
+  };
+}
+
+async function run(w, job) {
+  const res = { scenes: {} };
+  for (const name in job.scenes || {}) {
+    const sc = job.scenes[name];
+    w.permaSetQuality(sc.quality == null ? 2 : sc.quality);
+    w.permaSetScene(sc);
+    await until(() => w.permaModelsReady(), 60000);
+    await sleep(400);
+    const row = measure(w);
+    // The picture, so a shader that will not compile is an error here.
+    row.picture = w.permaSnapshot({ width: 160, height: 120 }).length;
+    res.scenes[name] = row;
+  }
+  return res;
+}
+
+(async function () {
+  const q = new URLSearchParams(location.search);
+  try {
+    if (!q.get('job')) {
+      out.textContent = 'Run this through tests/test_flower_backs.py: it needs the job it serves.';
+      return;
+    }
+    const ok = await until(() => {
+      const w = viewer();
+      return w && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function'
+        && typeof w.bloomAnchors === 'function' && typeof w.moveCamera === 'function';
+    }, 60000);
+    if (!ok) throw new Error('the viewer never finished loading its chunks');
+    const res = await run(viewer(), await (await fetch(q.get('job'))).json());
+    document.title = 'MEASURED ' + JSON.stringify(res);
+    out.textContent = JSON.stringify(res, null, 1);
+  } catch (e) {
+    document.getElementById('probe-errors').textContent += 'probe: ' + (e && e.stack || e) + '\n';
+    document.title = 'FAILED';
+  }
+})();
+</script></body></html>

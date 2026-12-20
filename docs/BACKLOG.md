@@ -36,6 +36,7 @@ there (`ArtifactData list` on `answers`).*
 
 | What | Holds up |
 |---|---|
+| Your review of the flowers so far. The owner, 20 December 2026: *"do not work on the flower designs more until i have completed the review on my end"* (V4.41 finished first) | every row of group AB |
 | One pass over [the reference page](https://claude.ai/artifact/FwTwW89RiQgZpxyQnxuJe6) ([how](../tools/flower_refs/README.md)): a photograph for each part of each native, colours where wanted, a ☆ on about thirty; the next step can start on thirty plants (V4.35, V4.36) | F371, F362, F364, F369, F373 |
 | The page's **Five questions, once** (a session reads them at `answers/decisions`): may the catalogue record more of how a flower is drawn; may fruit and seed be drawn for more plants from the picked colours; which photograph licences may ship as a petal's texture; where the credit shows; depth of field in the Fly view | F362, F364, F373, F368, F366 |
 | Review each walk's lead species (V3.38's D7) | F255 |
@@ -311,13 +312,12 @@ has the maps and what they were made of.*
 
 ## AB · The road to 9.8 for flowers (the V4.35 programme)
 
-*The owner, 19 December 2026: "scheme up ways to get to the 9.8/10 for the flowers because I am serious about improving how they look". [the road to 9.8](plans/V4.35-the-road-to-9.8-for-flowers.md) is the reasoning, the order and what each step needs; step 1 (F360) and the picking page (F361) shipped in V4.35. A flower is scored on seven parts by its lowest, about 3 to 4 today.*
+*The owner, 19 December 2026: "scheme up ways to get to the 9.8/10 for the flowers because I am serious about improving how they look". [the road to 9.8](plans/V4.35-the-road-to-9.8-for-flowers.md) is the reasoning, the order and what each step needs; step 1 (F360) and the picking page (F361) shipped in V4.35, step 4 (F363, a flower's back) in V4.41, which left F389. **The owner holds every row here until their review is done** (20 December 2026, under *Waiting on the owner*). A flower is scored on seven parts by its lowest, about 3 to 4 today.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F371** | **A score that can be checked.** A session reads each plant the owner has picked references for and scores its flower on the programme's seven parts, beside the form readings (`scripts/model_review.py`); the model's flower colour against the picked photograph's as a number CI can hold. Waits on the owner's picks (thirty plants to start) | M | Low | P9 |
 | **F362** | **Colour from the photographs, and a second colour.** A petal's colour at base and tip, how far the base runs, its markings: drawing-only characters read off the picked photographs; `flower_color` is the filter's and stays. The cheapest large gain. **Ask first** (new data, a schema bump) | M | Low | P5, P9 |
-| **F363** | **The green parts.** A daisy's cup of bracts, a calyx, the join to the stalk, a disc's shape in profile: a flower has a back. Nearly all rule | M | Low | P5 |
 | **F364** | **A grammar of the flower's own characters.** Ten more recorded characters (ray attitude, disc shape, petal tip, corolla type, tube, lips, stamens, doubling, attitude, bracts), each a builder every flower layer shares. Several releases, by corolla type: composites, pea flowers, two-lipped | XL | Med | P1, P5 |
 | **F366** | **Light at a flower's scale.** In the Fly door: depth of field, shadow and occlusion at a petal's size, a tone curve that keeps hot colours. Lifts every flower at once. Behind the adaptive quality; the owner measures the frame rate before it is the default | L | High | P5, P13 |
 | **F368** | **Petal surfaces, and photographs as texture.** A recorded surface (matte, satin, waxy, velvet, papery); then a petal's texture cut from the owner's picked close-up. The second half **waits on the owner**: which licences may ship in the app, and where the credit goes | L | Med | P13 |
@@ -326,6 +326,7 @@ has the maps and what they were made of.*
 | **F367** | **Flowers that move.** A flower nods on its stem in the site's wind, a petal flutters | S | Low | P4, P13 |
 | **F370** | **A cluster in time.** Buds, open from the foot, seed below: drawn by how far through its flowering the month is | M | Low | P4 |
 | **F373** | **Fruit and seed on more plants.** Fruit is drawn for the 37 natives with a recorded fruit colour; 115 more have a fruit season and nothing drawn. Two jobs: a colour for the handful with berries nobody recorded (wild sarsaparilla, fairy bells, water arum), and a seed head drawn for the hundred that go to seed (never a `fruit_color`: that hangs berries). Both from the colours and references the owner picks on the reference page, each checked against its photograph. With F370. *Ask first: it changes what a person sees; the page's second question is the asking* | M | Low | P4, P5, P9 |
+| **F389** | **The green parts of a cluster's flowers.** A pea's calyx tube, a mint's calyx, the sepals on a rose's or a saskatoon's cards and in the near clusters (`15h-clusters.js`), a calyx held under fruit (a rose hip's). Most *Geum*, *Linum* and *Potentilla* are drawn as clusters, so their calyx waits here. Left by F363 ([V4.41](plans/V4.41-a-flower-has-a-back.md)) | M | Low | P5 |
 
 ## AC · The owner's notes of 19 December on the park and the map (V4.37)
 

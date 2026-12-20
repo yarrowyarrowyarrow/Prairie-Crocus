@@ -3,7 +3,7 @@
 This is the owner's list of things to look at on a real screen. The app is
 built by sessions in a Linux container with no graphics card, no Windows and
 no Mac, so every release ends with things the session could not see. This file
-collects those lines from the plans of V3.84 and V3.95 to V4.40, as click paths.
+collects those lines from the plans of V3.84 and V3.95 to V4.41, as click paths.
 A session adds a line whenever it could not see something (the hand-back rule
 in [`CLAUDE.md`](../CLAUDE.md)) and never ticks one. A line leaves only with
 your date and what you saw written on it. To report: tick the box and add the
@@ -299,6 +299,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the flowers on a leaning plant lean with it, whether they are near you (real flowers) or far (pictures).
   - Wrong if: a cluster stays upright while its plant leans, or a flat picture of the cluster appears beside the real flowers while the plant is leaning.
   - From: [V4.35](plans/V4.35-flowers-near-the-eye.md)
+
+- [ ] **Open the example yard → open the 3D window → Season: August → 🐝 Fly → fly up to a blanketflower in the front bed until it is as big as your hand on the screen → go under it and look up → then look from the side. Then the same at a smooth aster, and at a wild strawberry in June.**
+  - Should see: under every daisy-like head a small shallow green cup of narrow bracts in two rows, their tips flaring a little, and the stem going into the middle of the cup. Under a strawberry's flower, green pointed sepals showing between the white petals. From the side, the flower sits on its stem; nothing shows between the petals and the green.
+  - Wrong if: a back looks like a green ball or a fat bulb under the head, a red or orange ring shows under a flower, the stem stops short of the cup or runs into the face of the flower, the green is much lighter or darker than the plant's leaves, or the frames a second (Ctrl+Shift+F) inside the front bed in flower are lower than before.
+  - From: [V4.41](plans/V4.41-a-flower-has-a-back.md)
+- [ ] **Main window → Plants panel → choose Prairie Coneflower → 3D window → 🚶 Walk → Plant → click the ground near you; the same for Sneezeweed, Purple Coneflower, Leafy Aster, Maximilian Sunflower and Yellow Mountain Avens → Season: August (July for the avens) → 🐝 Fly round each.**
+  - Should see: the prairie coneflower's centre a tall brown column, the purple coneflower's a raised cone, the sneezeweed's a round ball. On the sneezeweed, the smooth aster and the prairie coneflower, every head below the top one on a thin green stalk that leaves the stem below the tip and rises to it, one head to each tip. The avens' flowers each on a thin stalk from the ground, standing over the mat.
+  - Wrong if: a head hangs in the air beside its stem, a stalk starts beside the stem instead of on it, two flowers sit on one tip, or a column, cone or ball is flat or shows its facets from a metre away. Say how the leafy aster and the Maximilian sunflower look from where you would stand: the 3D draws those two from a shape, not from their records, and close up their stalks fan out from the crown like a bundle of sticks. The sneezeweed's longest stalks are 43 cm: say whether they read as a branched head or as sticks.
+  - From: [V4.41](plans/V4.41-a-flower-has-a-back.md)
 
 ### If the 3D will not draw
 

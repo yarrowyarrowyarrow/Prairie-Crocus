@@ -61,7 +61,7 @@ function _leafyStalk(B, P, c, h, lean, bloom, rng) {
                (foot[2] + tip[2]) / 2 + Math.sin(a) * lean * 0.15];
   // A hanging flower's bare stalk is drawn with it, in its colour (15f-nodding.js).
   if (!P.hangs) _lbTube(B, [foot, mid, tip], r, r * 0.6, shade);
-  _lbTip(B, [tip[0], c[1] + h, tip[2]], bloom, rng, shade);
+  _lbTip(B, [tip[0], c[1] + h, tip[2]], bloom, rng, shade, [tip, mid, foot]);
 }
 
 // The leaves of a mat that no budget draws one by one: a low mound under the
@@ -171,12 +171,13 @@ function _leafyUmbrella(B, P, bloom, rng) {
     const c = [Math.cos(a) * R * f, 0, Math.sin(a) * R * f];
     const h = H * (UMBRELLA_FLOWERS[0] + (UMBRELLA_FLOWERS[1] - UMBRELLA_FLOWERS[0]) * rng());
     const tip = [c[0], h, c[2]];
-    _lbTube(B, [c, [c[0], h * 0.5, c[2]], tip], r0 * 0.8, r0 * 0.5, 0.6);
+    const scape = [c, [c[0], h * 0.5, c[2]], tip];
+    _lbTube(B, scape, r0 * 0.8, r0 * 0.5, 0.6);
     for (let k = 0; k < 3; k++) {
       const az = k * 2.094 + rng(), ray = Math.max(0.03, L * 0.2);
       const end = [tip[0] + Math.cos(az) * ray, h + ray * 0.6, tip[2] + Math.sin(az) * ray];
       _lbTube(B, [tip, end], 0.0012, 0.001, 0.6);
-      _lbTip(B, end, bloom, rng, 0.6);
+      _lbTip(B, end, bloom, rng, 0.6, [tip, scape[1], c]);
     }
   }
 }

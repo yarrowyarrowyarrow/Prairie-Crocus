@@ -319,8 +319,11 @@ function _leafyBloom(p, H) {
 }
 
 // A stem's top: its tip noted for the flowers, and under a flat cluster the
-// fan of stalks that carries it.
-function _lbTip(B, tip, bloom, rng, shade) {
+// fan of stalks that carries it. `down`, the points the stem was drawn through
+// below its tip, nearest first, down to where it stands: the way a flower's
+// stalk leaves the stem it is on (V4.41, F363, 15i-backs.js stalkFrom).
+function _lbTip(B, tip, bloom, rng, shade, down) {
+  if (down) tip.down = down;
   B.tips.push(tip);
   if (!bloom.rays) return;
   const node = [tip[0], tip[1] - bloom.rays * 0.5, tip[2]];
@@ -422,7 +425,7 @@ function _leafyStems(B, P, bloom, rng) {
     const at = (t) => [bx + (tx - bx) * Math.pow(t, 1.5), top * t, bz + (tz - bz) * Math.pow(t, 1.5)];
     const shade = 0.56 + rng() * 0.1;
     _lbTube(B, [at(0), at(0.5), at(1)], rStem, rStem * 0.55, shade);
-    _lbTip(B, [tx, hi, tz], bloom, rng, shade);
+    _lbTip(B, [tx, hi, tz], bloom, rng, shade, [at(1), at(0.5), at(0)]);
     if (P.basal && colony)
       for (let k = 0; k < 2; k++)
         _lbSet(B, [bx, 0.004, bz], a + 2 + k * 2.6 + rng(), 0.9, L, P.shape, P.lod, rng, 0.52);
@@ -460,7 +463,8 @@ function _leafyStems(B, P, bloom, rng) {
       const mid = [(p0[0] + end[0]) / 2 + Math.cos(ba) * out * 0.2, (p0[1] + end[1]) / 2,
                    (p0[2] + end[2]) / 2 + Math.sin(ba) * out * 0.2];
       _lbTube(B, [p0, mid, end], rStem * 0.5, rStem * 0.3, shade);
-      _lbTip(B, [end[0], tipY, end[2]], bloom, rng, shade);
+      _lbTip(B, [end[0], tipY, end[2]], bloom, rng, shade,
+             [end, mid, p0].concat(f0 > 0.5 ? [at(0.5), at(0)] : [at(0)]));
       if (window.noteBranchPath) noteBranchPath(P, p0, end, ba);    // 03g-stemleaves.js
       for (let k = 0; k < P.forkLeaves; k++)
         _lbSet(B, k ? mid : _lbMix(p0, mid, 0.5, 0.5), ba + k * 2.4, 0.55, L * 0.5,
@@ -606,7 +610,8 @@ function buildLeafyGeo(p, v) {
   g.userData.unitHalfWidth = Math.max(1e-3, d.mature_w / 2 / Math.max(1e-3, d.mature_h));
   g.userData.bodyHalfWidth = half * s;
   // Where the flowers go: the stem tips, tallest first (15b-anchors.js).
-  g.userData.tips = B.tips.map(t => ({ x: t[0] * s, y: t[1] * s, z: t[2] * s }))
+  g.userData.tips = B.tips.map(t => ({ x: t[0] * s, y: t[1] * s, z: t[2] * s,
+                                      down: t.down && t.down.map((q) => [q[0] * s, q[1] * s, q[2] * s]) }))
     .sort((a, b) => b.y - a.y);
   g.userData.leafy = { triangles: (B.idx.length + C.idx.length) / 3, plan: P,
                        cards: C.idx.length / 6, gain: C.gain || 1 };

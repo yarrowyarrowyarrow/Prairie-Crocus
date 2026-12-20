@@ -110,6 +110,11 @@ programme the owner asked for and **the handover for every flower increment**: w
 seven parts a flower is scored on (by its lowest), ten steps in order (F362 to F371, backlog group
 AB), and what each needs from the owner. [V4.35](../../../docs/plans/V4.35-flowers-near-the-eye.md)
 did step 1: a flower cluster near the eye is its flowers (`15h-clusters.js`), the card beyond.
+[V4.41](../../../docs/plans/V4.41-a-flower-has-a-back.md) did step 4: a flower has a back
+(`15i-backs.js`: a cup of bracts, a calyx, a neck; a column, cone or ball by genus) and stands on
+what holds it (one head to a stem tip, the rest of a spray on stalks from the stem as drawn).
+**The owner holds every flower step until their review is done** (20 December 2026): read
+`BACKLOG.md`'s *Waiting on the owner* before starting one.
 **The owner picks reference photographs on an artifact** (`tools/flower_refs/README.md` names it and
 says how a session reads the picks): since V4.36 for every part of every native (flower, its side,
 cluster, fruit, leaf, bark, whole plant, winter), with colours clicked off a photograph, the owner's

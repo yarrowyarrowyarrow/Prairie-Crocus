@@ -427,6 +427,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F353**~~ | ✅ **Shipped in V4.40** ([plan](plans/V4.40-the-map-off-file.md)). The map off `file://`: served by the app's loopback server, as the 3D viewer is (`web_assets.map_url()`), with Qt's `qwebchannel.js` put in by Python (`web_page.inject_channel_script`, moved from `map3d_widget`); `allow_local_page` gone from both views. The same probe in the real widget read a temporary file by `XMLHttpRequest` and `fetch` the old way and is refused both the new way, the page's own script read as the control, on Qt WebEngine 6.7.3 and 6.11.2 (the installers' pins, as Linux wheels) and the container's. The tiles' one `fetch` is answered by Esri with CORS; the map's own files stay out of the debug log. Found F388 | M | Med | – |
 
+### AB · The road to 9.8 for flowers (the V4.35 programme)
+
+*Step 1 (F360) and the reference page (F361) shipped with the programme in V4.35 and never had rows. The rest of the group is open in the backlog, held by the owner until their review (20 December 2026).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
+
 ### Shipped in V4.38
 
 *F339, F296, F340 and F342. [The plan](plans/V4.38-the-planner-sees-the-lot.md).*
