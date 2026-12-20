@@ -1299,7 +1299,7 @@ def _slope_to_rgba(slope_pct: float) -> tuple[int, int, int, int]:
     return _SLOPE_RAMP[-1][1]
 
 
-def encode_png_rgba(rgba: bytes, width: int, height: int) -> bytes:
+def encode_png_rgba(rgba: bytes, width: int, height: int, level: int = 9) -> bytes:
     """
     Minimal PNG encoder for 8-bit RGBA. Produces IHDR + one IDAT + IEND
     so we don't need PIL or QImage in the worker thread. Filter byte 0
@@ -1320,7 +1320,7 @@ def encode_png_rgba(rgba: bytes, width: int, height: int) -> bytes:
     for y in range(height):
         raw.append(0)  # filter: None
         raw.extend(rgba[y * stride:(y + 1) * stride])
-    idat = zlib.compress(bytes(raw), 9)
+    idat = zlib.compress(bytes(raw), level)
 
     return sig + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
 
@@ -1350,12 +1350,12 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     ``want_slope_overlay``, ``force_source`` ("auto" | "edmonton" | "hrdem" |
     "openmeteo").
 
-    Elevation-source precedence (``auto``): City of Edmonton 0.5 m LiDAR inside
+    Elevation-source precedence (``auto``): a city's own bare ground where its
+    pack has a LiDAR survey (``city_ground``, V4.38, F342: the slope over a
+    hillshade and the water as dots); the City of Edmonton's 0.5 m contours inside
     the Edmonton envelope; otherwise NRCan HRDEM 1–2 m LiDAR where it covers the
-    bbox (Regina/Saskatoon/Battleford and much of the settled prairie); otherwise
-    the 30 m Copernicus DEM via Open-Meteo. Each is labelled in ``source`` and the
-    coarse-DEM honesty flag (``stats["water_dem_coarse"]``) is set only for the
-    Copernicus fallback.
+    bbox; otherwise the 30 m Copernicus DEM via Open-Meteo, the only source that
+    sets the coarse-DEM honesty flag (``stats["water_dem_coarse"]``).
     """
     # The grid follows where the heights come from (V3.78, F289): a caller
     # may still name one (the scripting API, the tests), the panel no longer
@@ -1366,6 +1366,10 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
         return {"ok": False, "error": err, "contours": [], "slope_png_bytes": None}
 
     force = options.get("force_source", "auto")
+    from src import city_ground
+    city = city_ground.generate(bbox, options) if force == "auto" else {}
+    if city.get("ok"):
+        return city
     use_edm = (force == "edmonton") or (force == "auto" and bbox_in_edmonton(bbox))
     # HRDEM (NRCan 1–2 m LiDAR) is the national equivalent of the Edmonton
     # contour pack — tried for any non-Edmonton bbox (or when forced). It is
@@ -1383,7 +1387,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     contours: list[dict] = []
     source = ""
     stats: dict = {}
-    warnings: list[str] = []
+    warnings: list[str] = list(city.get("warnings") or [])
 
     if want_contours and use_edm:
         edm = fetch_edmonton_contours(bbox, interval_m=interval_m)
@@ -1492,21 +1496,12 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     water_png: Optional[bytes] = None
     water_arrows: list = []
     if want_water and elev is not None:
-        from src import hydrology
-        on, flow = elev, None
-        drawn = options.get("features") or []
-        try:
-            from src import runoff
-            if runoff.stands_on(drawn):
-                # Round the design's buildings, walls and raised beds, with
-                # the roofs' water at the downspouts: the downspouts' paths
-                # and Plan My Yard's wet ground read the same (V3.87, F297).
-                ground = runoff.ground(drawn, options.get("boundary"), elev)
-                on, flow = ground.elev, ground.flow
-        except Exception:  # noqa: BLE001 — the bare ground's routing stands
-            on, flow = elev, None
-        if flow is None:
-            flow = hydrology.flow_accumulation(elev)
+        from src import hydrology, runoff
+        # Round the design's buildings, walls and raised beds, with the roofs'
+        # water at the downspouts: the downspouts' paths and Plan My Yard's wet
+        # ground read the same (V3.87, F297).
+        on, flow = runoff.water_for(elev, options.get("features"),
+                                    options.get("boundary"))
         water_png = hydrology.water_png(on, flow)
         water_arrows = hydrology.flow_arrows(on, flow)
         stats["n_ponding"] = flow["n_ponding"]

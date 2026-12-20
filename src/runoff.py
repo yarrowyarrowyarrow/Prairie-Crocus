@@ -550,6 +550,23 @@ def stands_on(features) -> bool:
         downspouts(features))
 
 
+def water_for(elev: dict, features=None, boundary=None) -> tuple:
+    """``(on, flow)``, the Slope page's water: the grid it was routed on and
+    ``hydrology.flow_accumulation``'s answer, round the design's buildings,
+    walls and raised beds with the roofs' water at the downspouts
+    (:func:`ground`), else over the bare ground. Both of the page's sources
+    ask it (V4.38, F342), so they route the water one way."""
+    from src import hydrology
+    drawn = list(features or [])
+    try:
+        if stands_on(drawn):
+            on = ground(drawn, boundary, elev)
+            return on.elev, on.flow
+    except Exception:  # noqa: BLE001 — the bare ground's routing stands
+        pass
+    return elev, hydrology.flow_accumulation(elev)
+
+
 def follow(features, boundary: Optional[list], elev: Optional[dict] = None,
            why_unknown: str = "", *, street: Optional[float] = None) -> list:
     """A :class:`Runoff` for every downspout in ``features``, on ``elev`` (a

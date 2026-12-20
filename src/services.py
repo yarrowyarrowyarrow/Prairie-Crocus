@@ -78,8 +78,9 @@ SERVICES: tuple = (
             "a box around the yard, when you ask"),
     Service("City of Edmonton Open Data",
             ("data.edmonton.ca", "api.us.socrata.com"),
-            "0.5 m contours (advanced); for Scan this area, the City's LiDAR "
-            "survey of June 2025 (roof heights, tree crowns), its tree "
+            "0.5 m contours and the bare ground of the City's LiDAR survey "
+            "of June 2025, for the slope and water maps (advanced); for Scan "
+            "this area, the same survey (roof heights, tree crowns), its tree "
             "inventory (names) and its tree canopy map (evergreen or not)",
             "City of Edmonton Open Data Licence",
             "a box around the yard, when you ask (for the LiDAR, which 512 m "

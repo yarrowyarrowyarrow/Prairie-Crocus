@@ -27,7 +27,9 @@ def render_water_overlay(main, result: dict) -> bool:
     main.map_widget.draw_water_overlay({
         "image":   data_url,
         "bbox":    water_bbox,
-        "opacity": 0.65,
+        # The coarse picture's wash at 0.65; the city ground's dots say how
+        # opaque they want to be (V4.38, F342).
+        "opacity": float(result.get("water_opacity") or 0.65),
         "arrows":  result.get("water_arrows") or [],
     })
     ring = [

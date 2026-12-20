@@ -195,6 +195,10 @@ Yong's Umwelt research, Deutscher's linguistic relativity, Berger's visual cultu
 > why the generator put it there, in the terms of the score that chose the spot or the rule that
 > placed it (`src/why_here.py`, roadmap F19). Until then the generator's reasoning was computed
 > for every cell and thrown away.
+> Since V4.38 the Slope page draws a city's own bare ground where its pack has the survey
+> (`src/city_ground.py`, F342): the slope over a relief shading that shows a lawn's 2 or 3%, and
+> the water as dots that grow where it gathers, cyan where it stands, so the water a lot sheds is
+> seen at the scale of a bed, not a neighbourhood.
 > **State: strong** — site forces, seasonality, the real site, winter snow microsites, a single
 > bee's world, the food web itself, active recall, a guided course, a presentable tour and now the
 > catalogue as a reference work are all made visible. What is *not* yet visible is the thing the

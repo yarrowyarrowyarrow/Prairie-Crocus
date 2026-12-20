@@ -579,6 +579,9 @@
       // topmost click target across the whole yard.
       //
       //   satellitePane   150   basemap imagery
+      //   terrainPane     345   the Slope page's pictures: the slope over its
+      //                         light, the water (V4.38, F342) — ground too,
+      //                         so the outline and the design draw over them
       //   boundaryPane    350   the property outline — the ground everything
       //                         else is drawn ON, so it sits at the bottom
       //   overlayPane     400   shade, contours, structures, shapes, plants
@@ -590,6 +593,8 @@
       // it without changing what is on top of what.
       map.createPane('boundaryPane');
       map.getPane('boundaryPane').style.zIndex = 350;
+      map.createPane('terrainPane');
+      map.getPane('terrainPane').style.zIndex = 345;
 
       satelliteLayer = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',

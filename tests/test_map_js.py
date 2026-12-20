@@ -723,6 +723,25 @@ class TestLayerStackAndClickDispatch(unittest.TestCase):
         self.assertIsNotNone(poly)
         self.assertIn("pane: 'boundaryPane'", poly.group(0))
 
+    def test_the_slope_pages_pictures_lie_under_the_outline(self):
+        """V4.38 (F342): the slope over its light and the water are ground,
+        so the property outline and every shape draw over them, and the
+        tiles under them."""
+        core = self.src["01-core.js"]
+
+        def z(pane):
+            return int(re.search(
+                r"getPane\('" + pane + r"'\)\.style\.zIndex\s*=\s*(\d+)",
+                core).group(1))
+        self.assertIn("createPane('terrainPane')", core)
+        self.assertLess(z("satellitePane"), z("terrainPane"))
+        self.assertLess(z("terrainPane"), z("boundaryPane"))
+        overlays = self.src["06-overlays.js"]
+        for fn in ("drawSlopeOverlay", "drawWaterOverlay"):
+            body = overlays[overlays.index("function " + fn):]
+            body = body[:body.index("\n    }\n")]
+            self.assertIn("pane: 'terrainPane'", body, fn)
+
     def test_every_onmapclick_forward_stops_its_event_first(self):
         """A layer handler that forwards to onMapClick must also stop the
         event, so one physical click can only ever produce one anchor."""

@@ -114,6 +114,15 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: the cards flash as empty slivers before filling (seen once here in a picture taken one event after the click), a card's text is cut off, Show on the map selects nothing, or Move says nothing is selected while plants are yellow.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F378)
 
+- [ ] **Open the example park (start screen → Look at an example park) → View → tick Advanced tools → right panel → Site tab → Slope → Area: Use property boundary → tick Water flow (runoff & accumulation) → Generate (internet on).**
+  - Should see: within a few seconds the first time (the City's survey tiles are read once, then kept on your PC), the lot in the slope colours over a relief shading lit from the north-west; the park's outline and its lengths drawn over the colours (before V4.38 the colours covered them); green contour lines, every fifth labelled; blue dots in lines that grow where more water gathers; the shallow hollow at the bend in cyan, with the line from the south fence running north to it. The status line begins "Source: The City of Edmonton's LiDAR, bare ground flown June 2025, slope sampled every 0.4 m". Measured here: max 87.5% and mean 15.0% (the rectangle round the outline takes in the ravine's bank in its north-east corner), aspect NE, 26 contour levels. Press Generate again: quicker, from the kept tiles.
+  - Wrong if: with the internet on the source names contours or HRDEM (the ground was not read; the ⚠ part of the line should say why); the colours hide the outline; the dots lie in straight parallel rows across the flat lawn; the window stops answering while it works, or it takes much longer than a few seconds.
+  - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app) (F342)
+- [ ] **Same page → Area: Drag rectangle on map… → Generate → drag a rectangle about a kilometre across over Edmonton.**
+  - Should see: the old map, drawn from the City's 0.5 m contours, and the status line ending "⚠ the City of Edmonton's LiDAR is read for areas up to about 460 m across: drag a smaller rectangle for its finer ground".
+  - Wrong if: nothing is drawn, the warning is missing, or the app freezes.
+  - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app) (F342)
+
 ## The 3D preview
 
 Walk it in this order: open it, Look, the moment's controls, Walk, Fly, then
@@ -423,6 +432,7 @@ These need your yard, your PC's network or a phone call. No screen in a session 
   - From: [V3.97](plans/V3.97-the-low-winter-sun.md)
 - [ ] **View → tick Advanced tools → open the first example park (Look at an example park) → Site tab → Slope → Generate → copy the status line under it here (its source, maximum and mean).**
   - Since V4.37 the park that opens is the third version (the owner kept one park). Its fire circle is not where the first's was, so the 2 to 3.4% below is the first version's; the status line and whether anything in the lot is magenta are what still settle it.
+  - Since V4.38 (F342) the page reads the City's bare ground first, so the status line names it, not the contours. Measured here on that ground: the third park's fire circle 3.9% on average and at most 5.8%, nothing in the lot over 20% (at most 13.8%); magenta only in the rectangle's north-east corner, on the ravine's bank outside the outline.
   - Should see: on the City's contours the first fire circle reads 2 to 3.4% and nothing in the lot passes 12%.
   - Wrong if: magenta (over 33%) on the fire circle, as you saw. No source the page can use reproduced it, and the status line from your machine is what would settle it.
   - From: [V4.26](plans/V4.26-the-ground-under-the-3d.md)

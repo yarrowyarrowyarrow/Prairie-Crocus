@@ -594,9 +594,9 @@
       );
       slopeOverlayLayer = L.imageOverlay(payload.image, bnds, {
         opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.6,
-        interactive: false
+        interactive: false, pane: 'terrainPane'
       }).addTo(map);
-      // Place beneath vector layers but above tiles. Leaflet defaults are fine.
+      // Under the outline and the design, over the tiles (01-core.js, F342).
     }
 
     function setSlopeOverlayOpacity(opacity) {
@@ -639,7 +639,7 @@
       L.imageOverlay(payload.image,
         L.latLngBounds([b.south, b.west], [b.north, b.east]),
         { opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.65,
-          interactive: false }
+          interactive: false, pane: 'terrainPane' }
       ).addTo(waterOverlayLayer);
 
       // Downhill arrows: length/weight scale with log-accumulation strength.
