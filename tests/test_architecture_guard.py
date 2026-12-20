@@ -103,7 +103,7 @@ class TestStructuralCeilings(unittest.TestCase):
         "src/app.py": 2401,
         "src/controllers/map_events.py": 1904,
         "src/analysis_panel.py": 1831,
-        "src/terrain.py": 1601,
+        "src/terrain.py": 1596,
         "src/plant_panel.py": 1446,
         "src/pdf_export.py": 1367,
         "src/map_widget.py": 1242,

@@ -33,6 +33,10 @@ tells a roof from a crown, and the **highest** return, whose shape is a crown's
 grid's projection and its shift onto the map (NAD83 against the map's WGS 84,
 measured against the City's own trees) are the pack's.
 
+The bare ground itself comes back too (``Heights.ground``), and
+``read(..., layers=(GROUND,))`` fetches that layer alone: the Slope page's
+maps are drawn from it (V4.38, F342, ``src/city_ground.py``).
+
 Qt-free; numpy (it ships).
 """
 
@@ -163,14 +167,17 @@ class Heights:
     ``cell`` metres: ``nd[row, col]`` from the surface's mean, ``top`` from
     its highest return (NaN where nothing was recorded), row 0 at ``y_top``,
     column 0 at ``x0`` (cell centres). ``bbox`` is the yard the window was
-    read for; the window is wider by :data:`MARGIN_M`."""
-    nd: "np.ndarray"
+    read for; the window is wider by :data:`MARGIN_M`. ``ground`` is the bare
+    ground's own height (the survey's datum, metres) over the same cells;
+    read with the ground layer alone, ``nd`` and ``top`` are ``None``."""
+    nd: Optional["np.ndarray"]
     x0: float
     y_top: float
     cell: float
     survey: Survey
     top: Optional["np.ndarray"] = None
     bbox: dict = field(default_factory=dict)
+    ground: Optional["np.ndarray"] = None
 
     def latlng(self, row: float, col: float) -> tuple:
         """The map's ``(lat, lng)`` of a cell's centre (fractions allowed)."""
@@ -351,11 +358,16 @@ def _pool(a, how):
 
 
 def read(bbox: dict, survey: Survey, *, cache_dir: Optional[str] = None,
-         stream: Callable = None, margin_m: float = MARGIN_M) -> Heights:
+         stream: Callable = None, margin_m: float = MARGIN_M,
+         layers: tuple = (SURFACE, GROUND)) -> Heights:
     """Height above the ground over ``bbox`` and ``margin_m`` round it.
+    ``layers=(GROUND,)`` reads the bare ground alone (half the fetching).
     Raises :class:`Unread`."""
     if not _HAVE_NUMPY:
         raise Unread(UNREADABLE, "numpy is missing")
+    layers = tuple(layers)
+    if GROUND not in layers:
+        raise ValueError("every read measures from the ground")
     stream = stream or http_stream
     j0, j1, g0, g1 = window_for(survey, bbox, margin_m)
     cols, rows = j1 - j0 + 1, g1 - g0 + 1
@@ -373,7 +385,7 @@ def read(bbox: dict, survey: Survey, *, cache_dir: Optional[str] = None,
             ia, ib = px - 1 - (gb - r * px), px - 1 - (ga - r * px)
             out_r = g1 - gb                 # the window's row of the tile's ia
             out_c = c * px + ja - j0
-            for layer in (SURFACE, GROUND):
+            for layer in layers:
                 jobs.append((layer, (c, r), (ia, ib), (ja, jb), out_r, out_c))
     if not jobs:
         raise Unread(NOT_COVERED, "no tile")
@@ -389,20 +401,23 @@ def read(bbox: dict, survey: Survey, *, cache_dir: Optional[str] = None,
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(min(8, len(jobs))) as pool:
         blocks = list(pool.map(one, jobs))
-    grids = {SURFACE: np.full((rows, cols), np.nan, np.float32),
-             GROUND: np.full((rows, cols), np.nan, np.float32)}
+    grids = {layer: np.full((rows, cols), np.nan, np.float32)
+             for layer in layers}
     for (layer, _k, _rr, _cc, out_r, out_c), a in zip(jobs, blocks):
         grids[layer][out_r:out_r + a.shape[0], out_c:out_c + a.shape[1]] = a
     ground = _pool(grids[GROUND], np.nanmean)
-    nd = _pool(grids[SURFACE], np.nanmean) - ground
-    if np.isnan(nd).mean() > _EMPTY_SHARE:
+    nd = top = None
+    if SURFACE in grids:
+        nd = _pool(grids[SURFACE], np.nanmean) - ground
+        top = _pool(grids[SURFACE], np.nanmax) - ground
+    if np.isnan(ground if nd is None else nd).mean() > _EMPTY_SHARE:
         raise Unread(NOT_COVERED, "mostly outside the survey")
-    top = _pool(grids[SURFACE], np.nanmax) - ground
     cell = survey.cell
     return Heights(nd=nd, top=top,
                    x0=survey.west + (j0 + POOL / 2) * cell,
                    y_top=survey.south + (g1 + 1 - POOL / 2) * cell,
-                   cell=cell * POOL, survey=survey, bbox=dict(bbox))
+                   cell=cell * POOL, survey=survey, bbox=dict(bbox),
+                   ground=ground)
 
 
 def read_why(bbox: dict, survey: Survey, **kw) -> tuple:
