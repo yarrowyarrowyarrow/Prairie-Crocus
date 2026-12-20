@@ -93,7 +93,9 @@ class TheTuftInTheRealViewer(unittest.TestCase):
         return self.got["scenes"][name]["meshes"]
 
     def test_every_read_native_is_its_own_body_and_nothing_else(self):
-        self.assertEqual(len(READ), 47)
+        # 47 until V4.39, when Porcupine Grass (Hesperostipa spartea) was
+        # ruled not native around Edmonton (F384).
+        self.assertEqual(len(READ), 46)
         for sci in READ:
             s = self.got["scenes"][sci]
             self.assertTrue(s["key"], sci)
