@@ -178,6 +178,32 @@ class TheExample(unittest.TestCase):
         fresh = garden_list.build(self.scenes[6], records=self.records)
         self.assertEqual(fresh, self.month[6])
 
+    def test_a_set_shown_a_moment_ago_is_not_built_again(self):
+        """V4.38 (F340): the last few sets of standing plants are kept, so the
+        Year slider going back builds nothing again, and what is kept is what
+        a fresh build says."""
+        from unittest import mock
+        scene = self.scenes[7]
+        kinds = sorted({p["plant_id"] for p in self.standing})
+        self.assertGreaterEqual(len(kinds), garden_list.KEPT + 2)
+        fewer = [dict(scene, plants=[p for p in scene["plants"]
+                                     if p.get("plant_id") != gone])
+                 for gone in kinds[:garden_list.KEPT + 2]]
+        memo = {}
+        with mock.patch.object(garden_list, "_base",
+                               wraps=garden_list._base) as base:
+            first = garden_list.build(scene, records=self.records, memo=memo)
+            garden_list.build(fewer[0], records=self.records, memo=memo)
+            again = garden_list.build(scene, records=self.records, memo=memo)
+            self.assertEqual(base.call_count, 2)
+            self.assertEqual(again, first)
+            for s in fewer[1:]:
+                garden_list.build(s, records=self.records, memo=memo)
+        self.assertEqual(len(memo), garden_list.KEPT, "the oldest let go")
+        self.assertEqual(
+            garden_list.build(fewer[-1], records=self.records, memo=memo),
+            garden_list.build(fewer[-1], records=self.records))
+
     def test_outside_every_pack_it_says_so(self):
         g = garden_list.build(self.scenes[7], records=None)
         self.assertFalse(g["near"])

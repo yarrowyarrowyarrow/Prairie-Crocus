@@ -421,12 +421,13 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 ### Shipped in V4.38
 
-*F339 and F296; F340 and F342 join this section as they ship. [The plan](plans/V4.38-the-planner-sees-the-lot.md).*
+*F339, F296 and F340; F342 joins this section when it ships. [The plan](plans/V4.38-the-planner-sees-the-lot.md).*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | ~~**F339**~~ | ✅ **Shipped in V4.38** ([plan](plans/V4.38-the-planner-sees-the-lot.md#f339--a-scripted-design-keeps-its-site-settings)). A scripted design keeps its site settings: `DesignGenerator.__init__` keeps every key given (it copied eight, and dropped the street's side, the soil's pH and the rest the app writes), `name` names the design, and the caller's dict is copied. No plan changes: the planner reads the same keys from its own argument | S | Low | P13 |
 | ~~**F296**~~ | ✅ **Shipped in V4.38** ([plan](plans/V4.38-the-planner-sees-the-lot.md#f296--plan-my-yards-zones-see-what-stands-on-the-lot)). The planner's zones and scored cells see the buildings, trees and lines already on the lot (an 8 m house: 0 shaded cells, then 34), and on the fine heights water where it gathers outranks shade, so the wet ground by a house's north wall stays wet (37 of the review lot's 68 wet cells would have been called shaded). Measured: the plans hardly change (the late shade fit's trades 82.6 to 81.6 over five variants), because most plants are placed without asking the shade: filed as F382 | S | Med | P2, P9 |
+| ~~**F340**~~ | ✅ **Shipped in V4.38** ([plan](plans/V4.38-the-planner-sees-the-lot.md#f340--the-3d-slider-on-a-big-design)), short of the floor. A big design's 3D slider: each existing tree's species is read from the catalogue in memory (`existing_trees.plant_by_name` opened the database for every tree at every tick, two thirds of a tick's `build_scene` on the park since V4.27's 155 trees); the Year slider's stops are worked out while the window rests, 8 ms at a time (`scene_memo.work_ahead`, `src/scene3d_ahead_flow.py`); the window keeps the last four sets of cards (`walk_cards.kept`) and *In this garden* the last ten bases. On the park, in the window: a Season tick 0.24 → 0.15 s, a Year step 0.57–0.74 → 0.34–0.37 s, back to a year shown 0.45 → 0.18 s; every scene the same (`tests/test_big_design_push.py`, `tests/test_big_design_tick.py`). What is left is F383 | M | Med | P4 |
 
 ### Shipped in V3.80
 

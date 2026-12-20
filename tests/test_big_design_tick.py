@@ -272,6 +272,28 @@ class TheParksAnswersDoNotChange(unittest.TestCase):
                         f"a new year's shade took {fast:.3f} s with the "
                         f"pre-filters and {exact:.3f} s without")
 
+    def test_five_years_worked_ahead_are_the_same_step_sooner(self):
+        """V4.38 (F340): the Year slider's step from 10 to 15, with the five
+        years worked out while the window rested (``scene_memo.work_ahead``)
+        and without. The same scene, and a fraction of the time: 0.21 to
+        0.23 here over three runs (0.075 s against 0.33 s), 1 if the work
+        ahead did nothing."""
+        from src import scene_memo
+        years = (1, 2, 3, 4, 5, 7, 10, 15, 20)
+        took = {}
+        scenes = {}
+        for ahead in (False, True):
+            memo = {}
+            build_scene(self.project, year=10, when=_WHEN, memo=memo)
+            if ahead:
+                self.assertFalse(scene_memo.work_ahead(memo, years, 600.0))
+            scenes[ahead], took[ahead] = _timed(lambda: build_scene(
+                self.project, year=15, when=_WHEN, memo=memo))
+        self.assertEqual(_as_json(scenes[True]), _as_json(scenes[False]))
+        self.assertLess(took[True], 0.5 * took[False],
+                        f"the step took {took[True]:.3f} s with the years "
+                        f"worked ahead and {took[False]:.3f} s without")
+
     def test_a_year_tick_takes_well_under_what_it_took(self):
         """The best of three year ticks, the window's own step, against the
         same without the pre-filters. A month tick's 0.09 s, which they do

@@ -3,7 +3,7 @@
 This is the owner's list of things to look at on a real screen. The app is
 built by sessions in a Linux container with no graphics card, no Windows and
 no Mac, so every release ends with things the session could not see. This file
-collects those lines from the plans of V3.84 and V3.95 to V4.37, as click paths.
+collects those lines from the plans of V3.84 and V3.95 to V4.38, as click paths.
 A session adds a line whenever it could not see something (the hand-back rule
 in [`CLAUDE.md`](../CLAUDE.md)) and never ticks one. A line leaves only with
 your date and what you saw written on it. To report: tick the box and add the
@@ -203,6 +203,11 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the window goes to 🚶 Walk with 🌱 Plant on and says "Click the ground to plant" and the plant's name; the click plants it; it is on the map; Undo takes it away.
   - Wrong if: Plant one does nothing, the trowel holds some other plant, or the new plant is in the 3D and not on the map. If no month says so for any bee in the example, write that here: the line cannot be checked on it.
   - From: [V4.09](plans/V4.09-labels-and-plant-one.md)
+
+- [ ] **Open the example park → open the 3D window (the top of this file says how) → as soon as the picture appears, turn the camera with the mouse for two seconds → then ⚙ → step the Year slider right: 7, 10, 15, 20 → then back to 10.**
+  - Should see: each step answering in about a third of a second (before V4.38 about three quarters of a second from 10 on), a year shown a moment before answering sooner still, and the picture and the cards the same as before. Turning the camera in the first seconds stays smooth: half a second after the picture appears the window works the years ahead for about a second, in pieces of a hundredth of a second each.
+  - Wrong if: the camera stutters or catches in those first seconds, a step from 10 to 15 takes as long as the window took to open, or anything in the picture, the 🌼 drawer or a card differs from what the same year showed before.
+  - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f340--the-3d-slider-on-a-big-design) (F340)
 
 ### The Walk door
 

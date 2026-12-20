@@ -59,6 +59,25 @@ def key(scene: dict) -> tuple:
                       for p in standing_plants(scene) if p.get("plant_id")))
 
 
+#: How many sets of cards the design's window keeps (V4.38, F340): going back
+#: to one of the last four years shown builds none. One set on the example
+#: park is about 6 MB, and builds in a tenth of a second or more.
+KEPT = 4
+
+
+def kept(store: dict, key, make) -> dict:
+    """The cards for ``key`` (:func:`key`) from ``store``, else ``make()``'s,
+    kept there unless empty and the oldest let go past :data:`KEPT`.
+    ``store`` is the window's own dict: it empties it when any card may have
+    changed under the same key (a photo came, the window opened again)."""
+    cards = store.pop(key, None) or make()
+    if cards:
+        store[key] = cards
+        while len(store) > KEPT:
+            store.pop(next(iter(store)))
+    return cards
+
+
 def plantable(win) -> set:
     """What *Plant one* may put on the walk's trowel: its planting list, and
     any plant that suits the community (``reference_ecosystem.plantable_ids``).

@@ -77,6 +77,7 @@ from src import scene3d_creature_list as creature_list
 # the bridge slots all live there, so this window gains one layout call.
 from src import scene3d_edit_flow as edit_flow
 from src import scene3d_tour_flow as tour_flow
+from src import scene3d_ahead_flow as ahead_flow
 from src import scene3d_garden_flow as garden_flow
 from src import scene3d_rain_flow as rain_flow
 
@@ -133,6 +134,7 @@ class Scene3DWindow(QWidget):
         #: The cards and what they were built from (``walk_cards.key``, V4.23).
         self._dossier: dict = {}
         self._cards_key = None
+        self._cards_kept: dict = {}         # walk_cards.kept (V4.38, F340)
         #: The design the opening view was last shown for (its scene origin).
         self._shown_origin = None
         self._creature_chosen = False     # the person picked one themselves
@@ -141,6 +143,7 @@ class Scene3DWindow(QWidget):
         self._push_timer.setSingleShot(True)
         self._push_timer.setInterval(PUSH_EVERY_MS)
         self._push_timer.timeout.connect(self._on_push_interval)
+        ahead_flow.attach(self)       # the years ahead, while it rests (F340)
         self.setWindowTitle(f"{APP_NAME}: 3D Preview")
         self.resize(960, 700)
         # The app's dark surface (F209, V3.08): a top-level window inherits
@@ -448,13 +451,15 @@ class Scene3DWindow(QWidget):
         self._send_cards(scene)
         # In this garden's month, from what stands now (V4.06, F321).
         garden_flow.push(self, scene)
+        ahead_flow.after_push(self)
 
     def _send_cards(self, scene: dict, *, again: bool = False) -> None:
         """Click-to-inspect content (V2.29): the sourced ecology behind every
         species on screen, pushed so a click opens a card with no round trip.
 
         Built again only when what the cards read changes (``walk_cards.key``:
-        the place, the year, the plants standing) or ``again`` (a photo came).
+        the place, the year, the plants standing) or ``again`` (a photo came),
+        and not for one of the last few keys (``walk_cards.kept``, V4.38).
         Until V4.23 they were built with every scene, the Season and Time
         sliders' ticks too, which change no card: about two thirds of a tick.
         The viewer marks the month on an open card itself (10-inspect.js)."""
@@ -463,7 +468,11 @@ class Scene3DWindow(QWidget):
             key = walk_cards.key(scene)
             if key == self._cards_key and not again:
                 return
-            self._dossier = walk_cards.build(scene, plant_would=True)
+            if again:
+                self._cards_kept.clear()     # a photo came: any card may show it
+            self._dossier = walk_cards.kept(   # the last few years' (F340)
+                self._cards_kept, key,
+                lambda: walk_cards.build(scene, plant_would=True))
             # An empty build (a failure reads as one) is tried again next push.
             self._cards_key = key if self._dossier else None
             self.viewer.set_dossier(self._dossier)   # kept for Fly as… (V4.18)
@@ -765,6 +774,7 @@ class Scene3DWindow(QWidget):
         # initial build honours it (queued until the viewer's JS is ready).
         self.viewer.set_quality(self._detail.currentIndex())
         self._cards_key = None        # opened again: the cards afresh (V4.23)
+        self._cards_kept.clear()
         self._start_terrain_fetch()     # first: it may let go of the ground
         self._push_scene()
         self._start_photo_warm()
@@ -864,6 +874,7 @@ class Scene3DWindow(QWidget):
 
     def closeEvent(self, event):
         self._push_timer.stop()
+        ahead_flow.stop(self)
         if self._tour_timer is not None:
             self._tour_timer.stop()
         # The Flyover ends with the window (V4.23): its own handler stops the

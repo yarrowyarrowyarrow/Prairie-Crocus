@@ -192,16 +192,31 @@ def drawn_words(props: dict) -> str:
             "year and in 3D it is drawn as a plain crown.")
 
 
+#: The catalogue's ids by scientific name, and the in-memory catalogue they
+#: were read from (``plants._cached_plants``): made again whenever that is.
+_by_name: tuple = (None, {})
+
+
 def plant_by_name(scientific_name: str) -> Optional[dict]:
-    """The catalogue row for a scientific name, or ``None``."""
+    """The catalogue row for a scientific name, or ``None``.
+
+    Read from the catalogue the app keeps in memory, as ``get_plant`` is
+    (F340, V4.38). The 3D window asks once per existing tree at every tick of
+    its sliders, and until V4.38 each ask opened the database: on the example
+    park's 155 trees, a quarter of a tick. The answer is the query's: the same
+    name to the letter, and of two rows with one name the first written."""
+    global _by_name
     try:
-        from src.db.plants import get_connection, get_plant
-        conn = get_connection()
-        try:
-            row = conn.execute("SELECT id FROM plants WHERE scientific_name = ?",
-                               (scientific_name,)).fetchone()
-        finally:
-            conn.close()
-        return get_plant(row[0]) if row else None
+        from src.db import plants
+        rows = plants._cached_plants()
+        if _by_name[0] is not rows:
+            ids: dict = {}
+            for pid, p in rows.items():
+                name = p.get("scientific_name")
+                if name is not None and (name not in ids or pid < ids[name]):
+                    ids[name] = pid
+            _by_name = (rows, ids)
+        pid = _by_name[1].get(scientific_name)
+        return plants.get_plant(pid) if pid is not None else None
     except Exception:                                      # noqa: BLE001
         return None
