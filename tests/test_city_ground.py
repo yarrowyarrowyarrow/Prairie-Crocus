@@ -13,8 +13,10 @@ served by an injected ``stream``.
 
 import math
 import os
+import struct
 import sys
 import unittest
+import zlib
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -35,6 +37,20 @@ if np is not None:
 PX = 128                     # cells a tile side
 CELL = 0.2
 SIZE = PX * CELL             # 25.6 m, two tiles a side: 51.2 m
+
+
+def pixels(png: bytes):
+    """An ``(h, w, 4)`` array of a PNG as ``terrain.encode_png_rgba`` writes
+    it (8-bit RGBA, one IDAT, no filter), read without Pillow, which CI does
+    not install."""
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    w, h = struct.unpack(">II", png[16:24])
+    at = png.index(b"IDAT")
+    (n,) = struct.unpack(">I", png[at - 4:at])
+    rows = np.frombuffer(zlib.decompress(png[at + 4:at + 4 + n]),
+                         dtype=np.uint8).reshape(h, 1 + 4 * w)
+    assert not rows[:, 0].any(), "a row with a filter"
+    return rows[:, 1:].reshape(h, w, 4)
 
 
 class FakeGround:
@@ -328,9 +344,7 @@ class TheWater(unittest.TestCase):
                             want_slope_overlay=False)
         self.assertTrue(got["ok"], got)
         self.assertGreater(got["stats"]["n_ponding"], 0)
-        from PIL import Image
-        import io
-        pic = np.array(Image.open(io.BytesIO(got["water_png_bytes"])))
+        pic = pixels(got["water_png_bytes"])
         h, w = pic.shape[:2]
         lat, lng = fake.survey.map_latlng(fake.west + 30.0,
                                           fake.south + 26.0)
