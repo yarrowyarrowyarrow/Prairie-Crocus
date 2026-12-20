@@ -38,11 +38,16 @@ class DesignGenerator:
         name = (site_config or {}).get("name", "Generated Design")
         self.project = new_project(name)
         if site_config:
+            # Every setting given is a setting saved (F339, V4.38). Until then
+            # eight keys were copied and the rest the app writes dropped, the
+            # street's side and the soil's pH among them: a scripted design
+            # saved without its street, and the app then assumed south (the
+            # V4.24 park lost its street this way). ``name`` names the design.
+            import copy
             sc = self.project["properties"]["site_config"]
-            for key in ("latitude", "longitude", "area_m2", "hardiness_zone",
-                        "soil_type", "sun_exposure", "wind_exposure", "priorities"):
-                if key in site_config:
-                    sc[key] = site_config[key]
+            for key, value in site_config.items():
+                if key != "name":
+                    sc[key] = copy.deepcopy(value)
 
     def set_boundary(self, coords: list[tuple[float, float]],
                      color: str = "green") -> None:

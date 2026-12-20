@@ -308,7 +308,9 @@ def classify_zones(elev: Optional[dict],
     Returns ``{(r, c): zone}``. ``shade_grid`` (optional, from
     ``src.shade.shade_grid``) is a parallel ``[[fraction]]``; cells shaded a
     meaningful fraction of the day become SHADED (this takes priority since a
-    cool shaded hollow should grow shade plants, not be called merely "wet").
+    cool shaded hollow should grow shade plants, not be called merely "wet"),
+    except where the fine heights say water gathers: there WET wins (F296,
+    V4.38), because the shade by a house and its roofs' water fall together.
     Empty dict when there is no grid. ``wet``: the fine grid's wet cells
     when the caller has them (:func:`_fine_wet` with the design's features,
     V3.87)."""
@@ -340,6 +342,15 @@ def classify_zones(elev: Optional[dict],
     zones: dict = {}
     for r in range(rows):
         for c in range(cols):
+            # On the fine heights, water where it gathers outranks shade
+            # (F296, V4.38): once the house casts, the cells by its north
+            # wall are both, and the roofs' water gathers there. Shade first
+            # called 37 of the review lot's 68 wet cells shaded, and the plan's
+            # note stopped counting them. The coarse model's "wet" is only the
+            # low quarter of its grid, which shade may still overrule.
+            if fine_wet is not None and (r, c) in fine_wet:
+                zones[(r, c)] = WET
+                continue
             if (shade_grid is not None and r < len(shade_grid)
                     and c < len(shade_grid[r])
                     and shade_grid[r][c] >= shade_thresh):

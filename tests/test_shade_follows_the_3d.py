@@ -147,7 +147,10 @@ class TheDesignsPlants(unittest.TestCase):
     def test_plan_my_yard_reads_them_fully_grown(self):
         """It plans for the long run: ``_zone_context`` passes no year."""
         src = (_ROOT / "src" / "llm_design.py").read_text(encoding="utf-8")
-        self.assertIn("shade.shade_grid_for_design(project_dict, elev)", src)
+        # Since V4.38 (F296) what is drawn casts too, still with no year
+        # (tests/test_zones_see_the_lot.py spies on the call itself).
+        self.assertIn('shade.shade_grid_for_design({"features": drawn}, elev)',
+                      src)
 
     def test_the_words(self):
         self.assertEqual(shade.plants_year_words(5),

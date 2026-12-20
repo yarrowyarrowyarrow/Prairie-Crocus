@@ -339,11 +339,10 @@ def _zone_context(boundary, site_config, project_dict, features=None):
         elev = zoning.plan_elevation_grid(boundary, site_config)
         if not elev:
             return (None, None, None, None)
-        shade_g = shade.shade_grid_for_design(project_dict, elev)
-        # Where the water gathers round what stands on the ground, with the
-        # roofs' water at the downspouts (V3.87, F297).
-        drawn = list(project_dict.get("features") or []) + list(features
-                                                                 or [])
+        # What stands on the lot casts the zones' shade (F296, V4.38; it was
+        # the empty plan's), and the water gathers round it (V3.87, F297).
+        drawn = list(project_dict.get("features") or []) + list(features or [])
+        shade_g = shade.shade_grid_for_design({"features": drawn}, elev)
         wet = (zoning._fine_wet(elev, drawn, boundary)
                if elev.get("fine") else None)
         zones = zoning.classify_zones(elev, shade_g, wet=wet)

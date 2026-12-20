@@ -152,6 +152,66 @@ class TestProjectLifecycle(unittest.TestCase):
             Project.load(str(notproj))
 
 
+class TestSiteSettingsKept(unittest.TestCase):
+    """A setting given is a setting saved (F339, V4.38). ``Project.create``
+    kept eight ``site_config`` keys until then and dropped the rest the app
+    writes: a scripted design saved without its street, and the app assumed
+    south (the V4.24 park lost its street that way)."""
+
+    #: A value of each kind for every key the app itself writes into
+    #: ``site_config``: the pin (``map_events``), what the site lookup brings
+    #: (``map_events``, ``soil_flow``, ``wind_flow``), Plan My Yard's answers
+    #: (``controllers/generation.py``) and ``new_project``'s own fields.
+    GIVEN = {
+        "latitude": 53.5461, "longitude": -113.4938,
+        "pin_label": "10423 82 Ave NW",
+        "street_side": "north-east", "yard_setting": "back",
+        "plan_mulch_rings": True, "priorities": ["pollinators", "birds"],
+        "soil_ph": 6.8, "soil_texture": "Loam",
+        "soil": {"summary": {"ph_top": 6.8, "texture_class": "Loam"}},
+        "rainfall": {"annual_mm": 456}, "elevation": 668.0,
+        "hardiness": {"zone": "4a"}, "winter": {"snow_days": 120},
+        "data_fetched_at": "2026-12-20T00:00:00+00:00",
+        "wind_prevailing_deg": 292.5, "wind_mean_kmh": 14.2,
+        "wind_exposure": "exposed",
+        "area_m2": 150.0, "hardiness_zone": "4a", "soil_type": "loam",
+        "sun_exposure": "full",
+    }
+
+    def test_every_setting_the_app_writes_is_kept(self):
+        sc = Project.create("Kept", site_config=dict(self.GIVEN)
+                            ).as_dict()["properties"]["site_config"]
+        for key, value in self.GIVEN.items():
+            self.assertEqual(sc.get(key), value, key)
+
+    def test_a_setting_nothing_writes_yet_is_kept_too(self):
+        # The rule is every key, not a longer list: the next setting the
+        # app learns to store reaches a scripted design without an edit here.
+        sc = Project.create("Kept", site_config={"some_future_key": [1, 2]}
+                            ).as_dict()["properties"]["site_config"]
+        self.assertEqual(sc["some_future_key"], [1, 2])
+
+    def test_the_name_names_the_design_and_is_not_a_setting(self):
+        p = Project.create("Named", site_config={"street_side": "west"})
+        self.assertEqual(p.name, "Named")
+        self.assertNotIn("name", p.as_dict()["properties"]["site_config"])
+
+    def test_the_callers_dict_is_copied_not_shared(self):
+        given = {"priorities": ["pollinators"]}
+        p = Project.create("Copied", site_config=given)
+        given["priorities"].append("birds")
+        self.assertEqual(p.as_dict()["properties"]["site_config"]
+                         ["priorities"], ["pollinators"])
+
+    def test_the_settings_survive_a_save_and_a_load(self):
+        path = Path(_TMP_DIR) / "site_settings.perma.geojson"
+        Project.create("Saved", site_config=dict(self.GIVEN),
+                       boundary=_BOUNDARY).save(str(path))
+        sc = Project.load(str(path)).as_dict()["properties"]["site_config"]
+        for key, value in self.GIVEN.items():
+            self.assertEqual(sc.get(key), value, key)
+
+
 class TestAnalysis(unittest.TestCase):
 
     def test_run_analysis_shape(self):

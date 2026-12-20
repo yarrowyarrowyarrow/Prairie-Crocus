@@ -269,8 +269,9 @@ class EachIsARealDesign(unittest.TestCase):
             self.assertEqual(props["notes"], onboarding.example_notes(entry))
             # Required, not checked only when present: without it Plan My
             # Yard's front-yard band falls back to a guess (south). The park
-            # once shipped without one, since Project.create drops the key
-            # (src/design_api.py, F339) and make_example copies what is left.
+            # once shipped without one: Project.create dropped the key until
+            # V4.38 (src/design_api.py, F339), and make_example copies what
+            # the design holds.
             self.assertIn(entry.get("street_side"), region.STREET_SIDES,
                           f"{entry['key']} says no side for its street")
             self.assertEqual(props["site_config"]["street_side"],

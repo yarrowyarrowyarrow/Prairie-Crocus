@@ -419,6 +419,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | ~~**F352**~~ | ✅ **Shipped in V4.32** ([plan](plans/V4.32-a-design-file-is-not-trusted.md)). A design file is not trusted: checked at the door (`src/design_safety.py`), every coordinate a number in the map's script, the page escaping what a file wrote, both web views held to their own page (`src/web_page.py`), a short update download refused. |
 | ~~**F355**~~ | ✅ **Shipped in V4.33** ([plan](plans/V4.33-the-instructions-brought-up-to-the-code.md)). CLAUDE.md and the twenty skills brought up to the code; the skill guard widened; `docs/OWNER_CHECKS.md`, the owner's list of what only a real screen can settle. |
 
+### Shipped in V4.38
+
+*F339 and F296; F340 and F342 join this section as they ship. [The plan](plans/V4.38-the-planner-sees-the-lot.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F339**~~ | ✅ **Shipped in V4.38** ([plan](plans/V4.38-the-planner-sees-the-lot.md#f339--a-scripted-design-keeps-its-site-settings)). A scripted design keeps its site settings: `DesignGenerator.__init__` keeps every key given (it copied eight, and dropped the street's side, the soil's pH and the rest the app writes), `name` names the design, and the caller's dict is copied. No plan changes: the planner reads the same keys from its own argument | S | Low | P13 |
+| ~~**F296**~~ | ✅ **Shipped in V4.38** ([plan](plans/V4.38-the-planner-sees-the-lot.md#f296--plan-my-yards-zones-see-what-stands-on-the-lot)). The planner's zones and scored cells see the buildings, trees and lines already on the lot (an 8 m house: 0 shaded cells, then 34), and on the fine heights water where it gathers outranks shade, so the wet ground by a house's north wall stays wet (37 of the review lot's 68 wet cells would have been called shaded). Measured: the plans hardly change (the late shade fit's trades 82.6 to 81.6 over five variants), because most plants are placed without asking the shade: filed as F382 | S | Med | P2, P9 |
+
 ### Shipped in V3.80
 
 | ID | Feature | Effort | Risk | P |
