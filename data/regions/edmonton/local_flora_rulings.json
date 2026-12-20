@@ -19,13 +19,17 @@
         "ruling": "native",
         "on": "2026-10-07"
       },
+      "Allium schoenoprasum": {
+        "ruling": "not_native",
+        "on": "2026-12-20"
+      },
       "Allium textile": {
         "ruling": "not_native",
         "on": "2026-10-07"
       },
       "Anaphalis margaritacea": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Antennaria rosea": {
         "ruling": "native",
@@ -108,12 +112,12 @@
         "on": "2026-10-07"
       },
       "Coreopsis tinctoria": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Dalea purpurea": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Danthonia spicata": {
         "ruling": "not_native",
@@ -196,16 +200,20 @@
         "on": "2026-10-07"
       },
       "Hedysarum boreale": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
+      },
+      "Helenium autumnale": {
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Helianthus maximiliani": {
         "ruling": "not_native",
         "on": "2026-10-07"
       },
       "Hesperostipa spartea": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Juniperus communis": {
         "ruling": "native",
@@ -264,12 +272,12 @@
         "on": "2026-10-07"
       },
       "Oenothera suffrutescens": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Opuntia fragilis": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Opuntia polyacantha": {
         "ruling": "not_native",
@@ -288,8 +296,8 @@
         "on": "2026-10-07"
       },
       "Penstemon gracilis": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Penstemon lyallii": {
         "ruling": "not_native",
@@ -356,8 +364,8 @@
         "on": "2026-10-07"
       },
       "Ratibida columnifera": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Ribes aureum": {
         "ruling": "not_native",
@@ -375,21 +383,29 @@
         "ruling": "not_native",
         "on": "2026-10-07"
       },
+      "Salix exigua": {
+        "ruling": "not_native",
+        "on": "2026-12-20"
+      },
       "Salix interior": {
         "ruling": "native",
         "on": "2026-10-07"
       },
       "Shepherdia argentea": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Solanum triflorum": {
         "ruling": "not_native",
         "on": "2026-10-07"
       },
+      "Solidago altissima": {
+        "ruling": "not_native",
+        "on": "2026-12-20"
+      },
       "Solidago glutinosa": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Solidago lepida": {
         "ruling": "native",
@@ -408,12 +424,12 @@
         "on": "2026-10-07"
       },
       "Spiraea alba": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Thalictrum occidentale": {
-        "ruling": "native",
-        "on": "2026-10-07"
+        "ruling": "not_native",
+        "on": "2026-12-20"
       },
       "Thermopsis rhombifolia": {
         "ruling": "native",

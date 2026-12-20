@@ -104,7 +104,9 @@ class TheShippedStock(unittest.TestCase):
                      "Campanula rotundifolia", "Artemisia ludoviciana",
                      "Liatris ligulistylis"):
             self.assertEqual(ls.tier(name), "available", name)
-        self.assertEqual(ls.counts()["available"], 70)
+        # 70 until V4.39, when the owner ruled Meadowsweet (Spiraea alba, on
+        # three of the lists) not native around Edmonton (F383).
+        self.assertEqual(ls.counts()["available"], 69)
 
     def test_each_list_reads_from_its_transcription(self):
         """The file in tools/stock_review/lists/ is the evidence: reading it

@@ -23,6 +23,14 @@ evidence, and nothing the owner wrote is ever printed.
 **V3.13 folded in the first set:** all 108 answered, 59 yes and 49 no. The page
 stays the record, so change an answer there and fold in again.
 
+**V4.39: the page is gone, and the rulings file is the record.** The link above
+no longer answers. On the owner's word (20 December 2026) seventeen species were
+ruled not native, thirteen of them reversing a yes given on this page
+([plan](../../docs/plans/V4.39-seventeen-not-native-here.md)), straight into
+`data/regions/edmonton/local_flora_rulings.json` with `--merge`. **Do not fold
+in an old export of this page**: it would bring those thirteen yeses back. A
+rebuilt page must start from the rulings file.
+
 ## Bringing the answers back
 
 The page keeps answers in its own database (collection `rulings`, one document

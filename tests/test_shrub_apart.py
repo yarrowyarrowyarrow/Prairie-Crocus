@@ -54,7 +54,9 @@ class TheCatalogue(unittest.TestCase):
         cls.shrubs = _natives()
 
     def test_there_are_the_34(self):
-        self.assertEqual(len(self.shrubs), 34)
+        # 34 until V4.39, when Meadowsweet, Silver Buffaloberry and
+        # Narrow-leaf Willow were ruled not native around Edmonton (F383).
+        self.assertEqual(len(self.shrubs), 31)
 
     def test_every_native_shrub_has_its_own_leaf_colour_and_surface(self):
         for r in self.shrubs:
@@ -84,8 +86,10 @@ class TheCatalogue(unittest.TestCase):
 
     def test_the_winter_fruit_the_photographs_show(self):
         held = {r["common_name"] for r in self.shrubs if r.get("fruit_held_until")}
+        # Silver Buffaloberry left this list in V4.39, ruled not native around
+        # Edmonton (F383); its row still holds its winter fruit.
         for name in ("Common Snowberry", "Highbush Cranberry", "Prickly Wild Rose",
-                     "Silver Buffaloberry", "Silverberry"):
+                     "Silverberry"):
             self.assertIn(name, held)
 
     def test_the_black_currants_are_black(self):

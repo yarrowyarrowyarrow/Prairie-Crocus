@@ -948,8 +948,8 @@ _PATTERN_TEXT = {
                   "spraying. Aromatic and allium companions confuse pests while "
                   "natives feed the soil and the bees.",
         "solution": "Therefore: centre the cherry and ring it with chop-and-drop "
-                    "nettle, aphid-deterring chives and sage, a nitrogen-fixing "
-                    "clover, a bee-balm pollinator, and a weed-suppressing strawberry "
+                    "nettle, aphid-deterring onion and sage, a nitrogen-fixing "
+                    "vetch, a bee-balm pollinator, and a weed-suppressing strawberry "
                     "groundcover.",
     },
     "Native Understory": {
@@ -999,7 +999,7 @@ _PATTERN_TEXT = {
                   "Hardy native perennials give both and come back every year, "
                   "tolerating dry summers once rooted.",
         "solution": "Therefore: ring a wild-bergamot centre with yarrow, mint, hyssop, "
-                    "and wild chives, a circle of aromatic Zone-3 perennials "
+                    "and nodding onion, a circle of aromatic Zone-3 perennials "
                     "that feeds bees and the teapot alike.",
     },
     "Native Prairie Aromatics": {
@@ -1162,7 +1162,7 @@ _PATTERN_TEXT = {
                   "thirsty plants and rules in a tough, low native matrix.",
         "solution": "Therefore: lay a fine warm-season grass matrix (blue grama) and "
                     "scatter drought-tough forbs through it: blanketflower, "
-                    "black-eyed Susan, and bergamot for summer, prairie clover for "
+                    "hairy golden aster, and bergamot for summer, milkvetch for "
                     "nitrogen, prairie goldenrod for fall nectar. Mow once in spring; "
                     "never water once established.",
     },
@@ -1175,8 +1175,8 @@ _PATTERN_TEXT = {
                   "with scattered forbs gives structure and bloom while cutting mowing "
                   "to once a year.",
         "solution": "Therefore: set a fine fescue and little-bluestem matrix and weave "
-                    "in coneflower, blanketflower, and bergamot for layered bloom, a "
-                    "lupine for nitrogen, and a strawberry to knit the ground.",
+                    "in blazingstar, blanketflower, and bergamot for layered bloom, a "
+                    "milk vetch for nitrogen, and a strawberry to knit the ground.",
     },
     "Hedgerow Shelterbelt": {
         "problem": "An exposed property edge offers no shelter from prairie wind and "
@@ -1376,8 +1376,8 @@ EXAMPLE_POLYCULTURES = [
             # (common_name, role, offset_x, offset_y)
             ("Chokecherry",           "overstory",       0,    0),
             ("Stinging Nettle",       "soil_builder",    1.5,  0.8),
-            ("Wild Chives",           "pest_deterrent", -1.2,  1.0),
-            ("Purple Prairie Clover", "nitrogen_fixer",  0,    1.5),
+            ("Nodding Onion",         "pest_deterrent", -1.2,  1.0),
+            ("Wild Vetch",            "nitrogen_fixer",  0,    1.5),
             ("Boreal Yarrow",                "pollinator",      1.0, -1.2),
             ("Wild Strawberry",       "groundcover",    -0.8, -1.0),
         ],
@@ -1406,7 +1406,7 @@ EXAMPLE_POLYCULTURES = [
             ("Canada Milk Vetch",           "nitrogen_fixer",  1.0,  0.5),
             ("Boreal Yarrow",                   "soil_builder",   -0.8,  0.8),
             ("Wild Strawberry",          "groundcover",     0.5, -0.8),
-            ("Wild Chives",              "pest_deterrent", -0.5, -0.6),
+            ("Nodding Onion",            "pest_deterrent", -0.5, -0.6),
             ("Wild Bergamot", "pollinator",      0.8, -0.5),
         ],
         "variations": [
@@ -1434,15 +1434,15 @@ EXAMPLE_POLYCULTURES = [
         "name": "Pin Cherry Community",
         "description": "Fruit tree polyculture centred on pin cherry, the native cherry of the "
                        "prairies and parkland. Stinging nettle accumulates deep nutrients and provides "
-                       "chop-and-drop mulch. Wild chives and prairie sage repel aphids and borers "
-                       "common on cherries. Purple prairie clover fixes nitrogen as a native ground "
+                       "chop-and-drop mulch. Nodding onion and prairie sage repel aphids and borers "
+                       "common on cherries. Wild vetch fixes nitrogen as a native ground "
                        "layer, while bee balm attracts native pollinators for improved fruit set. "
                        "Wild strawberry suppresses weeds and yields an additional ground-level harvest.",
         "members": [
             ("Pin Cherry",                "overstory",       0,    0),
             ("Stinging Nettle",           "soil_builder",    1.8,  0),
-            ("Wild Chives",               "pest_deterrent", -1.0,  1.2),
-            ("Purple Prairie Clover",     "nitrogen_fixer",  0,    2.0),
+            ("Nodding Onion",             "pest_deterrent", -1.0,  1.2),
+            ("Wild Vetch",                "nitrogen_fixer",  0,    2.0),
             ("Wild Bergamot",  "pollinator",     -1.5, -1.0),
             ("Wild Strawberry",           "groundcover",     1.0, -1.5),
             ("Prairie Sage",              "pest_deterrent",  0,   -1.3),
@@ -1472,14 +1472,14 @@ EXAMPLE_POLYCULTURES = [
                        "spring through fall for Edmonton-area pollinators. Based on aspen parkland "
                        "ecoregion recommendations. Prairie crocus blooms first in spring, followed "
                        "by wild bergamot and blanketflower in summer, with goldenrod and smooth "
-                       "aster extending into late fall. Purple prairie clover is a critical native "
-                       "bumble bee food source. Rough fescue provides overwintering habitat for "
+                       "aster extending into late fall. Ascending milkvetch is a native legume "
+                       "bumble bees work. Rough fescue provides overwintering habitat for "
                        "native bees. Group plants in clumps of 3-8 as recommended by pollinator "
                        "habitat guides.",
         "members": [
             ("Wild Bergamot",  "pollinator",          0,    0),
             ("Blanketflower",             "pollinator",          0.8,  0.5),
-            ("Purple Prairie Clover",     "nitrogen_fixer",     -0.7,  0.6),
+            ("Ascending Milkvetch",       "nitrogen_fixer",     -0.7,  0.6),
             ("Late Goldenrod",          "pollinator",          0.5, -0.8),
             ("Smooth Aster",              "pollinator",         -0.8, -0.5),
             ("Prairie Crocus",            "pollinator",          0,    0.9),
@@ -1509,7 +1509,7 @@ EXAMPLE_POLYCULTURES = [
                     ("Meadow Blazingstar",        "pollinator",         -0.7,  0.6),
                     ("Slender Blue Beardtongue",   "pollinator",          0.5, -0.8),
                     ("Wild Blue Flax",            "pollinator",         -0.8, -0.5),
-                    ("Purple Prairie Clover",     "nitrogen_fixer",      0,    0.9),
+                    ("Canada Milk Vetch",         "nitrogen_fixer",      0,    0.9),
                     ("Canada Wild Rye",               "other",              -0.5, -0.9),
                 ],
             },
@@ -1562,7 +1562,7 @@ EXAMPLE_POLYCULTURES = [
         # visible.
         "description": "A circle of five hardy native perennials with strong aromatics and "
                        "pollinator value. Wild bergamot anchors the centre as a magnet for native "
-                       "bumble bees; yarrow, wild mint, giant hyssop and wild chives fill "
+                       "bumble bees; yarrow, wild mint, giant hyssop and nodding onion fill "
                        "the surround. All species are Zone 3 proven in Alberta gardens and tolerate "
                        "dry summers once established.",
         "members": [
@@ -1570,7 +1570,7 @@ EXAMPLE_POLYCULTURES = [
             ("Boreal Yarrow",             "soil_builder",    0.8,  0.5),
             ("Wild Mint",                 "pest_deterrent", -0.7,  0.7),
             ("Giant Hyssop",              "pollinator",      0.5, -0.8),
-            ("Wild Chives",            "other",          -0.8, -0.3),
+            ("Nodding Onion",          "other",          -0.8, -0.3),
         ],
         "variations": [
             {
@@ -1623,13 +1623,13 @@ EXAMPLE_POLYCULTURES = [
                 "description": "Native berry hedge variant optimized for bird and pollinator "
                                "habitat. Highbush cranberry and round-leaved hawthorn provide fall and "
                                "winter bird food. Western snowberry adds winter interest and food "
-                               "for waxwings. Silver buffaloberry fixes nitrogen while producing "
-                               "tart edible fruit. Silverberry (wolf willow) provides a "
+                               "for waxwings. Canada buffaloberry fixes nitrogen while producing "
+                               "berries for birds. Silverberry (wolf willow) provides a "
                                "silver-leaved windbreak at the base.",
                 "members": [
                     ("Highbush Cranberry",        "overstory",              0,    0),
                     ("Round-leaved Hawthorn",            "understory",          0,    3.0),
-                    ("Silver Buffaloberry",       "nitrogen_fixer",      0,    1.5),
+                    ("Canada Buffaloberry",       "nitrogen_fixer",      0,    1.5),
                     ("Western Snowberry",         "understory",          0.8,  0.8),
                     ("Silverberry",               "windbreak",           0.8,  2.2),
                     ("Beaked Hazelnut",           "understory",         -0.5,  3.8),
@@ -1687,7 +1687,7 @@ EXAMPLE_POLYCULTURES = [
             ("Highbush Cranberry",         "shrub_layer",     2.0,  -2.0),
             ("Common Snowberry",           "shrub_layer",    -2.0,  -1.5),
             ("Prickly Wild Rose",          "shrub_layer",     1.0,  -2.5),
-            ("Silver Buffaloberry",        "nitrogen_fixer", -1.5,   2.0),
+            ("Canada Buffaloberry",        "nitrogen_fixer", -1.5,   2.0),
             ("Wild Strawberry",            "groundcover",     0.5,  -1.0),
         ],
     },
@@ -1787,14 +1787,14 @@ EXAMPLE_POLYCULTURES = [
         "description": "A tough, low-growing nectar strip for hellstrips and "
                        "boulevards — sun-baked, salt- and drought-tolerant natives "
                        "kept short for sightlines. Blue grama forms a fine "
-                       "warm-season matrix; blanketflower, prairie coneflower and wild "
-                       "bergamot carry summer bloom; purple prairie clover fixes "
+                       "warm-season matrix; blanketflower, hairy golden aster and wild "
+                       "bergamot carry summer bloom; ascending milkvetch fixes "
                        "nitrogen and prairie goldenrod extends nectar into fall.",
         "members": [
             ("Wild Bergamot",          "pollinator",      0,    0),
             ("Blanketflower",          "pollinator",      1.0,  0.6),
-            ("Prairie Coneflower",     "pollinator",     -1.0,  0.6),
-            ("Purple Prairie Clover",  "nitrogen_fixer",  0.0, -0.8),
+            ("Hairy Golden Aster",     "pollinator",     -1.0,  0.6),
+            ("Ascending Milkvetch",    "nitrogen_fixer",  0.0, -0.8),
             ("Blue Grama Grass",       "groundcover",     1.2, -0.6),
             ("Prairie Goldenrod",      "pollinator",     -1.2, -0.5),
         ],
@@ -1802,14 +1802,14 @@ EXAMPLE_POLYCULTURES = [
     {
         "name": "Backyard Meadow Patch",
         "description": "A residential-scale sunny meadow for a back corner. Little "
-                       "bluestem and sheep fescue form the grass matrix; prairie "
-                       "coneflower, blanketflower and wild bergamot bring layered "
+                       "bluestem and sheep fescue form the grass matrix; meadow "
+                       "blazingstar, blanketflower and wild bergamot bring layered "
                        "bloom; Canada milk vetch fixes nitrogen and wild strawberry "
                        "knits the ground layer.",
         "members": [
             ("Canada Wild Rye",    "matrix_grass",    0,    0),
             ("Rocky Mountain Fescue", "matrix_grass",    1.2,  0.8),
-            ("Prairie Coneflower", "pollinator",     -1.0,  0.8),
+            ("Meadow Blazingstar", "pollinator",     -1.0,  0.8),
             ("Blanketflower",      "pollinator",      1.0, -0.8),
             ("Canada Milk Vetch",     "nitrogen_fixer", -1.1, -0.7),
             ("Wild Strawberry",    "groundcover",     0.2,  1.3),
@@ -1914,7 +1914,7 @@ EXAMPLE_POLYCULTURES = [
             ('Common Juniper', 'shrub_layer', 1.5, 0.0),
             ('Creeping Juniper', 'groundcover', 1.1, 1.8),
             ("Northern Black Currant", 'shrub_layer', -0.7, 1.3),
-            ('Meadowsweet', 'shrub_layer', -2.1, 0.0),
+            ('Prickly Wild Rose', 'shrub_layer', -2.1, 0.0),
             ('Shrubby Cinquefoil', 'shrub_layer', -0.8, -1.3),
             ('Silverberry', 'shrub_layer', 1.1, -1.8),
         ],
@@ -1964,7 +1964,7 @@ EXAMPLE_POLYCULTURES = [
             ('Dwarf Raspberry', 'groundcover', -0.3, 1.5),
             ('Pink Pyrola', 'groundcover', -1.9, 0.9),
             ("Bishop's Cap", 'groundcover', -1.4, -0.7),
-            ('Pearly Everlasting', 'pollinator', -0.5, -2.0),
+            ('Showy Aster', 'pollinator', -0.5, -2.0),
             ('Northern Bedstraw', 'pollinator', 0.9, -1.2),
         ],
     },
@@ -1972,7 +1972,7 @@ EXAMPLE_POLYCULTURES = [
         "name": 'Boreal Peavine & Aster Thicket',
         "description": 'A boreal-mixedwood edge where nitrogen-fixing peavines scramble '
                        "through asters and avens. Lindley's aster is a keystone late "
-                       'bloomer; the peavines and northern hedysarum build soil nitrogen '
+                       'bloomer; the peavines and alpine hedysarum build soil nitrogen '
                        'in dappled light.',
         "members": [
             ('Cream-Coloured Peavine', 'vine', 0.0, 0.0),
@@ -1982,7 +1982,7 @@ EXAMPLE_POLYCULTURES = [
             ('Yellow Avens', 'pollinator', -1.9, 0.9),
             ('Narrow-leaved Hawkweed', 'pollinator', -1.4, -0.7),
             ('Rough-fruited Fairy Bells', 'herbaceous', -0.5, -2.0),
-            ('Northern Hedysarum', 'nitrogen_fixer', 0.9, -1.2),
+            ('Alpine Hedysarum (Bear Root)', 'nitrogen_fixer', 0.9, -1.2),
         ],
     },
     {
@@ -2004,24 +2004,24 @@ EXAMPLE_POLYCULTURES = [
     {
         "name": 'Dry Prairie Wildflower Tapestry',
         "description": 'A sun-baked mixedgrass tapestry of drought-proof forbs in '
-                       'continuous bloom. Blanketflower, gumweed, tickseed and '
-                       'beardtongues carry colour from June to frost on the driest, '
+                       'continuous bloom. Blanketflower, gumweed, golden aster, blue flax, '
+                       'beardtongue and prairie aster carry colour from June to frost on the driest, '
                        'leanest soils; prairie smoke knits the ground.',
         "members": [
             ('Blanketflower', 'pollinator', 0.0, 0.0),
             ('Gumweed', 'pollinator', 1.5, 0.0),
-            ('Golden Tickseed', 'pollinator', 1.1, 1.8),
-            ('Scarlet Butterfly Plant', 'pollinator', -0.7, 1.3),
+            ('Hairy Golden Aster', 'pollinator', 1.1, 1.8),
+            ('Wild Blue Flax', 'pollinator', -0.7, 1.3),
             ("Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)", 'pollinator', -2.1, 0.0),
             ('Slender Blue Beardtongue', 'pollinator', -0.8, -1.3),
-            ("Lilac Penstemon", 'pollinator', 1.1, -1.8),
+            ("Many-flowered Aster (Tufted White Prairie Aster)", 'pollinator', 1.1, -1.8),
         ],
     },
     {
         "name": 'Prairie Spring Ephemerals',
         "description": 'The first prairie flush — low spring bloomers that feed emerging '
-                       'queen bees before the grasses close in. Buttercup, anemone, '
-                       'arnica and wild chives open early; western Canada violet hosts fritillary '
+                       'queen bees before the grasses close in. Prairie crocus, buttercup, '
+                       'anemone and arnica open early; western Canada violet hosts fritillary '
                        'caterpillars.',
         "members": [
             ('Prairie Buttercup', 'pollinator', 0.0, 0.0),
@@ -2029,7 +2029,7 @@ EXAMPLE_POLYCULTURES = [
             ("Meadow Arnica", 'pollinator', 1.1, 1.8),
             ('Long-fruited Anemone', 'pollinator', -0.7, 1.3),
             ("Western Canada Violet", 'pollinator', -2.1, 0.0),
-            ("Wild Chives", 'pollinator', -0.8, -1.3),
+            ("Prairie Crocus", 'pollinator', -0.8, -1.3),
             ('Pale Agoseris', 'pollinator', 1.1, -1.8),
         ],
     },
@@ -2059,7 +2059,7 @@ EXAMPLE_POLYCULTURES = [
                        'armouring the bank.',
         "members": [
             ("Bebb's Willow", 'overstory', 0.0, 0.0),
-            ('Narrow-leaf Willow', 'shrub_layer', 1.5, 0.0),
+            ('Pussy Willow', 'shrub_layer', 1.5, 0.0),
             ('Basket Willow', 'shrub_layer', 1.1, 1.8),
             ("Sandbar Willow", 'shrub_layer', -0.7, 1.3),
             ('Green Alder', 'shrub_layer', -2.1, 0.0),
@@ -2200,7 +2200,7 @@ EXAMPLE_POLYCULTURES = [
             ('Chokecherry', 'shrub_layer', 2.5, 1.0),
             ('Prairie Rose', 'shrub_layer', -2.5, 1.0),
             ('Western Snowberry', 'shrub_layer', 0.0, -2.5),
-            ('Silver Buffaloberry', 'nitrogen_fixer', 3.0, -1.5),
+            ('Silverberry', 'nitrogen_fixer', 3.0, -1.5),
             ('Golden Bean', 'pollinator', -2.0, -1.5),
             ('Smooth Aster', 'pollinator', 1.0, 2.5),
         ],
@@ -2376,7 +2376,7 @@ EXAMPLE_POLYCULTURES = [
                        "carry: saskatoon and chokecherry for summer fruit, "
                        "highbush cranberry and snowberry that hang into winter, "
                        "red osier dogwood for red winter stems, and silverberry "
-                       "and silver buffaloberry to fix nitrogen. Sun to part "
+                       "and Canada buffaloberry to fix nitrogen. Sun to part "
                        "shade. Every member is native around Edmonton.",
         "members": [
             ("Saskatoon Berry", "shrub_layer", 0.0, 0.0),
@@ -2385,7 +2385,7 @@ EXAMPLE_POLYCULTURES = [
             ("Red Osier Dogwood", "shrub_layer", 1.4, -2.0),
             ("Common Snowberry", "shrub_layer", -1.2, -1.8),
             ("Silverberry", "nitrogen_fixer", 3.0, -1.2),
-            ("Silver Buffaloberry", "nitrogen_fixer", -3.0, -0.8),
+            ("Canada Buffaloberry", "nitrogen_fixer", -3.0, -0.8),
         ],
     },
     {
@@ -2409,9 +2409,9 @@ EXAMPLE_POLYCULTURES = [
     {
         "name": "Easy Dry Slope",
         "description": "A hot, dry bank or the strip along a south wall: creeping "
-                       "juniper and bearberry as evergreen cover, prairie crocus "
-                       "and prairie smoke in spring, yarrow, harebell and pearly "
-                       "everlasting through summer, and prairie sagewort's silver "
+                       "juniper and bearberry as evergreen cover, prairie crocus, "
+                       "prairie smoke and pink pussytoes in spring, yarrow and "
+                       "harebell through summer, and prairie sagewort's silver "
                        "all year. Full sun, no watering once established. Every "
                        "member is native around Edmonton.",
         "members": [
@@ -2422,7 +2422,7 @@ EXAMPLE_POLYCULTURES = [
              "pollinator", 0.9, -1.1),
             ("Boreal Yarrow", "pollinator", -0.8, -1.2),
             ("Harebell", "herbaceous", 1.4, 1.5),
-            ("Pearly Everlasting", "herbaceous", -1.8, -0.2),
+            ("Pink Pussytoes", "herbaceous", -1.8, -0.2),
             ("Prairie Sagewort", "herbaceous", 0.3, 1.8),
         ],
     },

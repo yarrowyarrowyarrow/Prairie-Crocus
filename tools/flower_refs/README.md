@@ -13,6 +13,12 @@ and
 It is an artifact on claude.ai, private to the owner:
 **<https://claude.ai/artifact/FwTwW89RiQgZpxyQnxuJe6>** (slug `78fab4fd-9c5b-45d0-a46a-76320b5ab43b`).
 
+**It lists 233 plants since V4.39**: the seventeen the owner ruled not native
+around Edmonton were taken out of `plants.json` and their sheets removed, and
+nothing else changed; the picks and answers were read back before and after and
+are identical ([plan](../../docs/plans/V4.39-seventeen-not-native-here.md)). A
+rebuild lists the region's natives, so it agrees.
+
 ## For the owner
 
 Open the link. It is one pass: everything a later step needs is asked here,

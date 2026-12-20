@@ -1,0 +1,15 @@
+The owner, 20 December 2026, after a session's review of whether the 250 Edmonton
+plants are truly native to Edmonton (word for word):
+
+"No code just review. I need to know whether the 250 Edmonton plants are truly native to Edmonton"
+
+then, after the review:
+
+"Make these changes. be mindful of other work being done by others in the repo. Make the changes tot he flower reference photos artifact and ensure none of my work to date tehre is lost."
+
+Their answers to the session's two questions (the option each pressed):
+
+Which nativity changes should I make? -> "Drop all 20"
+Highbush Cranberry: rename to the native variety? -> "Rename to native (Recommended)"
+
+What was done: docs/plans/V4.39-seventeen-not-native-here.md
