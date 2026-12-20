@@ -37,7 +37,8 @@ the page itself: they change with the hour, the list's plants do not.
 
 What changes with the month is cheap; what depends on what stands is built
 once per set of standing plants and kept in ``memo``, so a slider's tick does
-not pay for it again.
+not pay for it again (since V4.38 the last ten sets, so a year shown a moment
+ago does not either).
 
 Qt-free.
 """
@@ -52,6 +53,9 @@ from src.forage_calendar import WIND_POLLINATED_TYPES, is_pollinator_forage
 
 #: The month letters under the bars.
 LETTERS = "JFMAMJJASOND"
+
+#: How many sets of standing plants ``memo`` keeps (V4.38, F340).
+KEPT = 10
 
 #: What the list rests on, said under the animals recorded eating the plants.
 NEAR_WORDS = year.NEAR_WORDS
@@ -73,12 +77,15 @@ def build(scene: dict, *, records=None, memo: Optional[dict] = None,
     origin = scene.get("origin") or {}
     key = (tuple(sorted(_counts(stand).items())),
            origin.get("lat"), origin.get("lng"), records is not None)
-    base = memo.get(key) if memo is not None else None
+    base = memo.pop(key, None) if memo is not None else None
     if base is None:
         base = _base(stand, records, connect)
-        if memo is not None:
-            memo.clear()
-            memo[key] = base
+    if memo is not None:
+        # The last few sets, the newest last (V4.38, F340): going back to a
+        # year shown a moment ago builds nothing again.
+        memo[key] = base
+        while len(memo) > KEPT:
+            memo.pop(next(iter(memo)))
     return _for_month(base, month)
 
 

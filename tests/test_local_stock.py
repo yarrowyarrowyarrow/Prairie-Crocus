@@ -105,7 +105,7 @@ class TheShippedStock(unittest.TestCase):
                      "Liatris ligulistylis"):
             self.assertEqual(ls.tier(name), "available", name)
         # 70 until V4.39, when the owner ruled Meadowsweet (Spiraea alba, on
-        # three of the lists) not native around Edmonton (F383).
+        # three of the lists) not native around Edmonton (F384).
         self.assertEqual(ls.counts()["available"], 69)
 
     def test_each_list_reads_from_its_transcription(self):

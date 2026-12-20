@@ -39,7 +39,7 @@ class TheDecision(unittest.TestCase):
         the five grass-like water plants."""
         drawn = [r for r in ROWS if r["scientific_name"] in NATIVE and GH.form_for(r)]
         # 47 until V4.39, when Porcupine Grass (Hesperostipa spartea) was
-        # ruled not native around Edmonton (F383).
+        # ruled not native around Edmonton (F384).
         self.assertEqual(len(drawn), 46)
         left = [r["common_name"] for r in ROWS if r["scientific_name"] in NATIVE
                 and r["plant_type"] in GH.GRAMINOIDS and not GH.form_for(r)

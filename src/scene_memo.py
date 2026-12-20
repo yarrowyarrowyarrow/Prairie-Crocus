@@ -4,8 +4,8 @@ moved out of ``scene_contract`` in V4.25, F338).
 
 The 3D window builds a scene on the main thread at every tick of its Year,
 Season and Time sliders, and passes the same ``memo`` dict each time
-(``scene3d_window._push_scene``). Three things are kept in it, each on a key
-of everything it is made from, so an edit to the design makes them anew:
+(``scene3d_window._push_scene``). What is kept in it is kept on a key of
+everything it is made from, so an edit to the design makes it anew:
 
 * ``memo["succession"]``: the shade simulation (:func:`engine`), which keeps
   each plant's shade per year itself, so a year already shown costs nothing
@@ -13,13 +13,17 @@ of everything it is made from, so an edit to the design makes them anew:
 * ``memo["timeline"]``: the notes over the picture per year
   (:func:`timeline_notes`), and which drawn area each plant is in, which no
   year changes (V4.25: on the example park's 2,033 plants finding it was a
-  quarter of a year tick).
+  quarter of a year tick);
+* ``memo["ahead"]``: how far :func:`work_ahead` has got with the years the
+  Year slider has not reached yet (V4.38, F340).
 
 Without a memo every call starts over and gives the same answers. Qt-free;
 nothing here may reach the network (``build_scene`` runs on every tick).
 """
 
 from __future__ import annotations
+
+import time
 
 
 def engine(memo, placed_recs, get_plant, casters, origin):
@@ -91,3 +95,38 @@ def timeline_notes(memo, engine, year, placed, plants, surfaces, buildings,
         return held[1][key]
     except Exception:                                      # noqa: BLE001
         return None
+
+
+def work_ahead(memo, years, budget_s: float = 0.008) -> bool:
+    """Work out the shade simulation's ``years`` before the Year slider asks
+    for them, a piece at a time (V4.38, F340); ``True`` while some is left.
+
+    The slider's steps from 10 on are five years, each year about 0.05 s of
+    shade on the example park, so a step cost a quarter of a second more than
+    a month's. The 3D window calls this while it is idle, and each call stops
+    once ``budget_s`` has gone, so a hand on a slider waits no longer than a
+    piece. It asks the simulation what a scene of that year would ask
+    (``health_at`` for every plant), which keeps each answer, so the scene
+    later asks it again and gets the same number: an answer does not depend
+    on when it was first asked (``tests/test_big_design_tick.py``)."""
+    held = (memo or {}).get("succession")
+    if not held:
+        return False
+    sim = held[2]
+    years = tuple(int(y) for y in years)
+    state = memo.get("ahead")
+    if not state or state[0] is not sim or state[1] != years:
+        state = memo["ahead"] = [sim, years, 0, 0]
+    _, years, yi, i = state
+    count = len(sim._plants)
+    stop_at = time.perf_counter() + budget_s
+    while yi < len(years):
+        while i < count:
+            sim.health_at(i, years[yi])
+            i += 1
+            if not i % 16 and time.perf_counter() > stop_at:
+                state[2], state[3] = yi, i
+                return True
+        yi, i = yi + 1, 0
+    state[2], state[3] = yi, i
+    return False

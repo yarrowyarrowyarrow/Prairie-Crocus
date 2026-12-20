@@ -595,7 +595,7 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # bird is about, which `what_it_feeds.out_in` asks (the owner's YD19); a new
 # table, no migration. v112 (V4.07): no DDL, a reseed: 38 seasons read off the
 # owner's GBIF run, and the duplicated fritillaries under Speyeria (F333).
-_SCHEMA_VERSION = 113  # V4.39: a reseed, F383's communities (its plan)
+_SCHEMA_VERSION = 113  # V4.39: a reseed, F384's communities (its plan)
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the
