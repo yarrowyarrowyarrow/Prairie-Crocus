@@ -21,7 +21,7 @@ Slope page) had until V4.38: both read the Edmonton contours through its disk
 cache, so a yard whose slope has been shown is traced with no network. Since
 V4.38 (F342) the Slope page reads the City's bare ground first
 (``src/city_ground.py``) and this module does not yet, so the page can show a
-hollow the traces and the 3D do not have: reading it here is F384.
+hollow the traces and the 3D do not have: reading it here is F386.
 Network-bound: call it off the window's thread (``src/runoff_flow.py``).
 """
 
