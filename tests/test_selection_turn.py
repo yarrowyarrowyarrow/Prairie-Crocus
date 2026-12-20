@@ -27,7 +27,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._support import run_node, skip_without_node  # noqa: E402
 from src import selection_turn as st  # noqa: E402
 from src.project_store import ProjectStore  # noqa: E402
-from src.yard_kinds import ring_area_m2  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
 _LAT, _LNG = 53.5461, -113.4938
@@ -133,11 +132,25 @@ class OneTurnInTheDesign(unittest.TestCase):
             [json.dumps(self.project["features"][i]) for i in (2, 5)], before)
 
     def test_a_bed_keeps_its_size(self):
+        """Its sides, measured about the turn's own middle: 2 m by 1 m before
+        and after, and its corners still square. (Not ``ring_area_m2``, which
+        sums at the map's full coordinates and is good to about 0.01 m² on a
+        2 m² bed: CI's Python read 1.992 before the turn and 2.0 after.)"""
+        def sides(ring):
+            pts = [_metres(c[1], c[0]) for c in ring]
+            return [math.dist(a, b) for a, b in zip(pts, pts[1:])]
+
+        def diagonals(ring):
+            pts = [_metres(c[1], c[0]) for c in ring]
+            return [math.dist(pts[0], pts[2]), math.dist(pts[1], pts[3])]
         ring = self.project["features"][3]["geometry"]["coordinates"][0]
-        before = ring_area_m2(ring)
+        before = sides(ring)
         st.apply_turn(self.project, self.store, _payload(self.project, 37.0))
         after = self.project["features"][3]["geometry"]["coordinates"][0]
-        self.assertAlmostEqual(ring_area_m2(after), before, places=4)
+        for was, now in zip(before, sides(after)):
+            self.assertAlmostEqual(was, now, places=6)
+        for d in diagonals(after):
+            self.assertAlmostEqual(d, math.hypot(2.0, 1.0), places=6)
         self.assertEqual(after[0], after[-1])           # still closed
 
     def test_twenty_four_turns_bring_everything_back(self):
