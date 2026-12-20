@@ -157,6 +157,27 @@ async function run() {
   out.one = { key: w.turnSelectionKey(),
               dragged: called('onSelectionDragged').length };
 
+  // ── A year of the planting picked, and what is picked named (F378) ──────
+  await design();
+  w.placePlantMarker(43, 'Saskatoon', LAT - D * 0.1, LNG + D * 1.2, 2, 'shrub', null);
+  w.clearSelection();
+  const picked = w.selectStage({ plants: [[LAT + D * 0.5, LNG + D]], shapes: ['meadow', 'nowhere'],
+                                 objects: [['bench', LAT + D * 0.1, LNG + D * 0.6]] });
+  out.years = { picked: picked, kinds: kinds(),
+                plant: w.selectedItems.filter(s => s.kind === 'plant').map(s => s.plantId),
+                badge: !!w.document.getElementById('_pd_sel_badge') };
+  calls = [];
+  out.years.named = w.stageSelection(2);
+  const sy = called('onSelectionDragged');
+  out.years.payload = sy.length ? JSON.parse(sy[0][1]) : null;
+  out.years.where = snapshot().plant;
+  // Nothing picked names nothing, and still answers, so the page can say so.
+  w.clearSelection();
+  calls = [];
+  out.years.none = w.stageSelection(3);
+  out.years.none_calls = called('onSelectionDragged').length;
+  out.years.none_payload = JSON.parse(called('onSelectionDragged')[0][1]);
+
   // ── The planted areas switched off (F379) ───────────────────────────────
   await design();
   w.clearSelection();

@@ -183,6 +183,10 @@ def on_dragged(main, payload_json: str) -> int:
     if not isinstance(payload, dict):
         return 0
     from src.project_store import store_for
+    if payload.get("stage_year"):
+        # Nothing moved: what is picked goes in in another year (V4.37, F378).
+        from src import planting_years_panel
+        return planting_years_panel.on_selection_staged(main, payload)
     if payload.get("turn"):
         # The selection turned as a whole (V4.37, F376): the same call, the
         # same one undo step, ``selection_turn``'s arithmetic.

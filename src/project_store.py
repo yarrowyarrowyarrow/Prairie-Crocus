@@ -69,6 +69,11 @@ _OPTIONAL_FIELDS = (
     # Yard's box, the placing box or the plant's right-click menu. Written
     # only when on.
     "mulch_ring",
+    # V4.37 (F378): the year of the plan this plant goes in, when a design's
+    # planting is spread over several (src/planting_years.py). With it goes
+    # ``planted_year`` (above), one less, which is what draws the plant at its
+    # own age. A design planted in one year has neither.
+    "stage_year",
 )
 
 
@@ -442,6 +447,32 @@ class ProjectStore:
                     target["mulch_ring"] = True
                 else:
                     target.pop("mulch_ring", None)
+            changed += 1
+        return changed
+
+    def set_stage_years(self, year_of) -> int:
+        """Give each placed plant the year of the plan it goes in, or take it
+        away (V4.37, F378; ``src/planting_years.py`` holds the rule).
+        ``year_of(record, feature)`` answers a year (1 on), ``None`` for
+        none, or ``"keep"`` to leave the plant as it is. ``planted_year``
+        follows as the year before, so the plant is drawn at its own age;
+        taking the year away takes that with it, and leaves a planting year
+        a plant was given any other way. Returns how many plants changed."""
+        changed = 0
+        for p, f in self._pairs():
+            year = year_of(p, f)
+            if year == "keep":
+                continue
+            had = p.get("stage_year")
+            if year is None and had is None:
+                continue
+            for target in (p, f["properties"]):
+                if year is None:
+                    target.pop("stage_year", None)
+                    target.pop("planted_year", None)
+                else:
+                    target["stage_year"] = int(year)
+                    target["planted_year"] = int(year) - 1
             changed += 1
         return changed
 

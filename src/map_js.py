@@ -456,6 +456,17 @@ def set_planted_areas_visible(visible: bool) -> str:
     return f"setPlantedAreasVisible({_jsbool(visible)});"
 
 
+def select_stage(spots: dict) -> str:
+    """Pick a year of the planting on the map (V4.37, F378):
+    ``planting_years.plant_spots``' answer."""
+    return f"selectStage({_jsobj(spots)});"
+
+
+def stage_selection(year: int) -> str:
+    """Ask the map to name what is picked, to go in in ``year`` (V4.37)."""
+    return f"stageSelection({int(year)});"
+
+
 def set_placement_groups(groups: dict) -> str:
     """Who was placed with whom (V4.37, F376): ``selection_turn.
     groups_for_map``'s answer, for the selection badge's *Whole group*."""

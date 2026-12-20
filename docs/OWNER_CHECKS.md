@@ -3,7 +3,7 @@
 This is the owner's list of things to look at on a real screen. The app is
 built by sessions in a Linux container with no graphics card, no Windows and
 no Mac, so every release ends with things the session could not see. This file
-collects those lines from the plans of V3.84 and V3.95 to V4.32, as click paths.
+collects those lines from the plans of V3.84 and V3.95 to V4.37, as click paths.
 A session adds a line whenever it could not see something (the hand-back rule
 in [`CLAUDE.md`](../CLAUDE.md)) and never ticks one. A line leaves only with
 your date and what you saw written on it. To report: tick the box and add the
@@ -14,7 +14,8 @@ to things to look at, are in the table at the top of [`BACKLOG.md`](BACKLOG.md).
 **Two ways in that the lines below use.**
 *The example yard*: Open the app → start screen → **Look at an example yard**
 (or Help → **Open the Example Design**). *The example park*: start screen →
-**Look at the park, version 3**.
+**Look at an example park** (one park since V4.37: the third version, under
+the first's title).
 *The 3D window*: View → tick **Advanced tools** once, then View →
 **3D Preview…**. With Advanced tools off the menu item is hidden, and the door
 is **See it in 3D** on the strip above the map after Plan My Yard has run.
@@ -75,7 +76,7 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: a faint brown dashed ring outside or inside some markers, and under the slider a line beginning "Dashed rings:". No rings at planting day. After placing a plant with the slider away from the start, the markers are still drawn at the slider's year.
   - Wrong if: rings stay on the map at planting day, or a ring takes your click. Known and left alone: a plant removed while the slider is away keeps its ring until the slider next moves.
   - From: [V4.21](plans/V4.21-ranges-on-the-timeline.md), [V4.23](plans/V4.23-where-the-features-meet.md)
-- [ ] **Open the example park (version 3) → zoom the map out and in with the wheel through five or so steps, then drag a bench a little.**
+- [ ] **Open the example park → zoom the map out and in with the wheel through five or so steps, then drag a bench a little.**
   - Should see: "Garden court" said once for pieces close together, not 22 times; one bench of a row carrying the bench's icon; no label covering another; each label centred on its area; more names and the sides' lengths coming back as you zoom in.
   - Wrong if: labels pile up as in your picture of 18 December, a label sits off to one side of its area, or the map stutters while you drag (a pass took 1.6 ms in the container; it was not timed on a slow laptop).
   - From: [V4.30](plans/V4.30-the-maps-labels-given-room.md)
@@ -87,6 +88,31 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the app's ordinary "could not open" message, and the design you had open still there.
   - Wrong if: the app opens the file with a plant missing or at a wrong place, shows nothing at all, or offers the bad file again as the last design at the next start.
   - From: [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+
+- [ ] **Open the example park → click one raised bed → look at the yellow badge at the map's top right → press Whole group (+19) → press ↻ three times → press Ctrl+Z three times.**
+  - Should see: the badge reads "1 selected · Delete · Clear · ↺ ↻ · Whole group (+19)"; after Whole group, all twenty beds outlined yellow; each ↻ turns the whole half circle of beds 15° about its middle, every bed keeping its place in the ring; each Ctrl+Z turns it back one step.
+  - Wrong if: a bed turns on the spot instead of going round with the rest, the beds drift away from the paths after turning there and back, the badge's buttons are too small to press, or Ctrl+Z takes more than one press a turn.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F376)
+- [ ] **Hold Shift and drag a box round a few beds and benches on the park → press R → drag any one of them.**
+  - Should see: R turns everything in the box together, and a bench still faces what it faced; the drag carries all of them. The status line says how many things turned.
+  - Wrong if: R turns only the thing under the pointer while several are selected, or a building or a tree already there moves.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F376)
+- [ ] **Placement → Yard → Bed → Place it as: Circle → How much: Half circle → Draw on the map → move over the map, press R a few times, click.**
+  - Should see: a dashed half circle under the pointer, its round side up the map, turning 15° at each R, put down where you click as a bed of that outline.
+  - Wrong if: R does nothing, or the bed put down is a whole circle.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F375)
+- [ ] **Placement → Yard → Bed → Place it as: Rectangle (2 × 1.1 m) → How many: A circle → How far round: Half way round → Long side: Across the row → Gap 1.5 m → Draw on the map → click a middle, move about 12 m away, click.**
+  - Should see: before the second click, dashed beds along half a ring facing the pointer, each pointing at the middle, with a yellow "N pieces" beside the pointer; after it, that many beds, which Ctrl+Z takes back in one press.
+  - Wrong if: the beds go all the way round, or the half does not follow the pointer round the middle.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F375)
+- [ ] **Open the example park → View → untick Planted Areas → click a plant in a meadow, then hold Shift and drag a box round a dozen plants → View → tick Planted Areas.**
+  - Should see: the green beds and meadows gone, the plants, paths, raised beds, fire circle and benches left; the click and the box take only plants; the areas back when ticked.
+  - Wrong if: a raised bed or a path goes with them, a box still catches an area you cannot see, or the areas are missing after closing and opening the app.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F379)
+- [ ] **Open the example park → Design tab → Over time → Planted over the years → leave 3 years → Split the planting → press Show year 2 on the map → then select a few plants yourself, set "to year" to 1 and press Move.**
+  - Should see: three cards, each with its plants, kinds, cost and what goes in (year 1 begins "What is built:"), drawn whole; year 2's plants and beds outlined yellow on the map; after Move, year 1's card counting the plants you moved, and the status line saying so.
+  - Wrong if: the cards flash as empty slivers before filling (seen once here in a picture taken one event after the click), a card's text is cut off, Show on the map selects nothing, or Move says nothing is selected while plants are yellow.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F378)
 
 ## The 3D preview
 
@@ -262,6 +288,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: Detail drops to Stylised on a machine that looked smooth, or you would rather keep Balanced and accept the choppiness (it is one number, `DETAIL_FPS`).
   - From: [V3.84](plans/V3.84-the-laptop-it-is-for.md)
 
+- [ ] **Open the example park → Design → Over time → Split the planting over 3 years → open the 3D window → choose First summer, then Third summer, then Fully grown.**
+  - Should see: in the first summer the trees, the green, the paths, the raised beds and benches, and the grove and north edge planted, with bare lawn where the meadows and flower ribbons will be; the line over the picture ending "year 1 of 3 of planting · 1,517 still to go in"; by the third summer everything in, the last year's flowers small.
+  - Wrong if: every plant is there in the first summer, a bed's brown ground shows before its year, or the line says nothing about the planting.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F378)
+- [ ] **Open the example park → open the 3D window → Fly → choose any bee → press the − on the corner of the instructions at the bottom → fly to a flower → press H twice.**
+  - Should see: the instructions gone from under the bee and a small chip in the bottom left corner reading like "🐝 1/14 ↗", its count going up as you drink and its arrow pointing to the nearest flower; H brings the instructions back and folds them again; the − sits on the instructions' top right corner without covering their words.
+  - Wrong if: the instructions come back by themselves while flying, the chip covers the creature chips or the graphics note, or the count on the chip does not change.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F377)
+
 ## Plan My Yard and the start screen
 
 - [ ] **Open the app → File → New → find an Edmonton address → draw a bed → File → Plan My Yard… → answer the questions → click See it in 3D on the strip above the map.**
@@ -272,6 +307,11 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: a window of its own with the five steps from your address to a printed plan, its words matching what the app's controls are called (Placement → Yard, and so on).
   - Wrong if: the window is blank, or a step names a control you cannot find. The words are held to the source by a test; the window itself was never opened.
   - From: [V3.98](plans/V3.98-the-readme-as-it-is.md)
+
+- [ ] **Open the app → look at the start screen's Learn card.**
+  - Should see: five rows: Look at an example yard, Look at an example park, Walk a wild landscape, Lessons, Quizzes. The park opens with twenty raised beds in a half circle round the fire.
+  - Wrong if: "Look at the park, version 3" is still a row, or the park that opens has no half circle of beds.
+  - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F374)
 
 ## The PDF and printing
 
@@ -377,6 +417,7 @@ These need your yard, your PC's network or a phone call. No screen in a session 
   - Wrong if: nothing is drawn and the line still does not say why.
   - From: [V3.97](plans/V3.97-the-low-winter-sun.md)
 - [ ] **View → tick Advanced tools → open the first example park (Look at an example park) → Site tab → Slope → Generate → copy the status line under it here (its source, maximum and mean).**
+  - Since V4.37 the park that opens is the third version (the owner kept one park). Its fire circle is not where the first's was, so the 2 to 3.4% below is the first version's; the status line and whether anything in the lot is magenta are what still settle it.
   - Should see: on the City's contours the first fire circle reads 2 to 3.4% and nothing in the lot passes 12%.
   - Wrong if: magenta (over 33%) on the fire circle, as you saw. No source the page can use reproduced it, and the status line from your machine is what would settle it.
   - From: [V4.26](plans/V4.26-the-ground-under-the-3d.md)

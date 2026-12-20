@@ -138,14 +138,6 @@ def install(main, menu) -> None:
     scale.setChecked(st["scale_bar"])
     scale.setStatusTip("Show a scale bar at the bottom of the map, and in the "
                        "map picture Export PDF takes")
-    areas = menu.addAction("&Planted Areas")
-    areas.setCheckable(True)
-    areas.setChecked(True)
-    areas.setStatusTip("Show the beds, meadows and other ground the plants "
-                       "stand in; switch them off to click or box-select "
-                       "the plants alone")
-    areas.toggled.connect(lambda on: show_planted_areas(main, on))
-    main._act_planted_areas = areas
     units = menu.addMenu("Scale &Units")
     # Behind View → Advanced tools (V3.21): its menu action, by name.
     units.menuAction().setObjectName("view_scale_units")
@@ -159,6 +151,15 @@ def install(main, menu) -> None:
         act.setCheckable(True)
         group.addAction(act)
     {"auto": auto, "km": km, "m": metres}[st["unit"]].setChecked(True)
+    # After the scale's: what the map leaves off, not what it adds (V4.37).
+    areas = menu.addAction("&Planted Areas")
+    areas.setCheckable(True)
+    areas.setChecked(True)
+    areas.setStatusTip("Show the beds, meadows and other ground the plants "
+                       "stand in; switch them off to click or box-select "
+                       "the plants alone")
+    areas.toggled.connect(lambda on: show_planted_areas(main, on))
+    main._act_planted_areas = areas
     main._act_north_arrow, main._act_scale_bar = arrow, scale
     main._act_scale_auto, main._act_scale_km, main._act_scale_m = auto, km, metres
 

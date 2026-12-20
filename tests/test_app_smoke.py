@@ -1091,7 +1091,8 @@ class TestMainWindowSmoke(unittest.TestCase):
         page = win.analysis_panel._over_time_page
         self.assertEqual(tuple(page.sections), OVER_TIME)
         self.assertEqual(list(page.sections.values()),
-                         [win.planning_panel._timeline_page,
+                         [win.planting_years_section,
+                          win.planning_panel._timeline_page,
                           win.planning_panel._maint_page])
         lay = page.widget().layout()
         at = [lay.indexOf(w) for w in page.sections.values()]

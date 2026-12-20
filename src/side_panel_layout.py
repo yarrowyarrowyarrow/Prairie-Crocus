@@ -45,8 +45,9 @@ from PyQt6.QtWidgets import (
 TOP_TABS = ("Site", "Placement", "Design", "Share", "Learn")
 
 #: Over time's sections, in reading order. This month went to Through the
-#: year in V3.55 (F270): one calendar, not two.
-OVER_TIME = ("Year by year", "Hours of work")
+#: year in V3.55 (F270): one calendar, not two. Planted over the years came
+#: first in V4.37 (F378): when things go in frames what the years then do.
+OVER_TIME = ("Planted over the years", "Year by year", "Hours of work")
 
 _SECTION_STYLE = ("color: #a5d6a7; font-size: 13px; font-weight: bold; "
                   "padding: 10px 6px 0 6px;")
@@ -131,7 +132,10 @@ def over_time_page(main) -> QScrollArea:
     lay.setContentsMargins(0, 0, 0, 0)
     lay.setSpacing(0)
     page.sections = {}
-    for heading, part in zip(OVER_TIME, (planning._timeline_page,
+    from src.planting_years_panel import PlantingYears
+    main.planting_years_section = PlantingYears(main)
+    for heading, part in zip(OVER_TIME, (main.planting_years_section,
+                                         planning._timeline_page,
                                          planning._maint_page)):
         head = QLabel(heading)
         head.setStyleSheet(_SECTION_STYLE)
@@ -179,7 +183,8 @@ def arrange(main) -> list:
     # Effort and Water fill themselves when on screen (src/live_refresh.py);
     # they are on screen in Design now.
     planning._live.move_to(design, design._tabs, {
-        over_time: planning._calc_maintenance,
+        over_time: lambda: (planning._calc_maintenance(),
+                            main.planting_years_section.refresh()),
         planning._water_page: planning._calc_water,
     })
     # Every page of Planning has gone: the panel stays, unseen, as the owner

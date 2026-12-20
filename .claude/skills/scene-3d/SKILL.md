@@ -305,6 +305,8 @@ anything you add to it:
   in for the outline (the simple app's usual design is a pin and a bed). A
   walk through a wild community (`reference_version` in the project's
   properties) has no views.
+- **The mode's hint folds to a chip** (`28f-hint-fold.js`, V4.37): it watches `#bee-hint` and hides it with a class on `body`, so whatever writes the hint needs no change; a hint with the class `acts` (it asks for an answer) is never left folded. H is its key.
+- **A design planted over several years** arrives already cut down: `build_scene` asks `planting_years.present` first, and `scene.stage` says how many plants are still to go in (the line over the picture reads it).
 - **`29-camera.js` is the last chunk** (V3.99; `27-views.js` was before it).
   A probe that needs the whole viewer waits for `moveCamera` and every other
   function it calls. Earlier chunks call into it `typeof`-guarded.

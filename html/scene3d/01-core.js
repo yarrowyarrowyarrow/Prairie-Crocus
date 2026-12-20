@@ -574,6 +574,13 @@ function hudText(sc) {
   if (trees) parts.push(n(trees, 'tree', 'trees') + ' already here');
   if (shade) parts.push(shade + ' lost to shade');
   if (lived) parts.push(lived + ' short-lived, gone');
+  // Planted over several years (V4.37, src/planting_years.py): what this
+  // year's planting was, and what has not gone in yet.
+  const st = sc.stage;
+  if (st && st.year > 0 && st.year <= st.years) {
+    parts.push('year ' + st.year + ' of ' + st.years + ' of planting');
+    if (st.waiting) parts.push(st.waiting.toLocaleString('en') + ' still to go in');
+  }
   return parts.filter(Boolean).join(' &nbsp;·&nbsp; ');
 }
 

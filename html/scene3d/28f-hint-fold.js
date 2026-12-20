@@ -71,8 +71,11 @@ function syncHintFold() {
   if (HINT_FOLDED && h.classList.contains('acts')) { setHintFolded(false, true); return; }
   const shown = h.style.display === 'block';
   document.body.classList.toggle('hint-folded', HINT_FOLDED);
-  fold.style.display = shown && !HINT_FOLDED ? 'block' : 'none';
-  if (shown && !HINT_FOLDED) {
+  // Not while something else has the hint off the page (a drawer over a
+  // narrow window hides it): a − with nothing to fold would hang in the air.
+  const drawn = shown && !HINT_FOLDED && h.getClientRects().length > 0;
+  fold.style.display = drawn ? 'block' : 'none';
+  if (drawn) {
     const r = h.getBoundingClientRect();
     const rr = fold.parentNode.getBoundingClientRect();
     // Mostly outside the corner, so it covers none of the words, and never
@@ -119,6 +122,9 @@ window.permaFoldHint = setHintFolded;
   new MutationObserver(syncHintFold).observe(h, {
     attributes: true, attributeFilter: ['style', 'class'], childList: true,
     characterData: true, subtree: true });
+  // A drawer opening or closing changes what is on the page, not the hint.
+  new MutationObserver(syncHintFold).observe(document.body, {
+    attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', syncHintFold);
   syncHintFold();
 })();

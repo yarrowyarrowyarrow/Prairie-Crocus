@@ -142,6 +142,11 @@ Brand's shearing layers, Weaner's succession planting, Bridges' transition psych
 > faults. The month is drawn from the region's frost dates
 > ([`scene_season.py`](../src/scene_season.py)): herbs come up through April and May and stand
 > as dry stems from October through the snow, and a shrub drops its leaves when a tree does.
+> **V4.37 ended the install day** (F378): until then every plant of a design went in at once, a
+> 2,147-plant park included. [`planting_years.py`](../src/planting_years.py) gives each plant and
+> bed the year it goes in (what is built and every tree first, then place by place, the slowest to
+> grow in first), a person moves anything between years, and the preview holds only what is in the
+> ground by the slider's year. The hours of work and the shade model still read one year.
 > **State: strong.**
 
 ### 5. Perception is constructed, not received

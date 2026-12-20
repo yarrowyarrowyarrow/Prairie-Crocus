@@ -145,6 +145,12 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   the plants are in, and what shades
                                        #   them. None at year 0 and when
                                        #   nothing is lost
+      "stage": {years, year, waiting, new, of} | None,
+                                       # V4.37 (src/planting_years.py): a
+                                       #   design planted over several years
+                                       #   holds only what is in by this one;
+                                       #   waiting plants are still to go in.
+                                       #   None when all goes in at once
       "street": {bearing, how: "told" | "measured", sidewalk?: ring,
                  road?: ring, roads?: [{points, width_m, name}]} | None,
                                        # a pale sidewalk and road on the street
@@ -477,6 +483,11 @@ def build_scene(project: dict, *, year: int = 0,
     if plant_by_name is None:
         def plant_by_name(_sci):
             return None
+
+    # Planted over several years (V4.37, F378): the design as it stands in
+    # this one, without what has not gone in yet. Untouched when it is not.
+    from src import planting_years
+    project, stage = planting_years.present(project, year)
 
     boundary = _boundary_ring(project)
     lat0, lng0 = _scene_origin(project, boundary)
@@ -954,6 +965,7 @@ def build_scene(project: dict, *, year: int = 0,
         **site,
         "season": season,
         "timeline_notes": timeline,
+        "stage": stage,
         "terrain": _terrain_block(elevation, proj),
         "sun": _sun_for(lat0, lng0, when or _DEFAULT_WHEN),
         # Night when the sun is down (V2.12): the 3D view renders a moonlit
