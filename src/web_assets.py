@@ -1,5 +1,6 @@
 """
-src/web_assets.py — a localhost HTTP server for the built-in 3D viewer (V1.77).
+src/web_assets.py — a localhost HTTP server for the built-in 3D viewer (V1.77)
+and, since V4.40, the map.
 
 The 3D viewer (``html/scene3d.html``) is an ES-module app: it imports three.js +
 Spark via ``<script type="module">`` + an importmap. Served over ``file://`` —
@@ -10,9 +11,13 @@ network" notice even online.
 
 Serving it over a real ``http://127.0.0.1`` origin sidesteps all of that:
 localhost is a normal, *secure* browsing context where ES modules, importmaps,
-``fetch`` and MIME types behave exactly like any ordinary web page. The 2D map
-is untouched — it loads Leaflet via classic ``<script>`` tags over ``file://``
-and was never affected.
+``fetch`` and MIME types behave exactly like any ordinary web page.
+
+The 2D map loaded over ``file://`` until V4.40 (F353), with local content
+allowed both the web and the disk: script in the map could read any of the
+person's files and send them out. Served from here, a page reaches only the
+``html/`` tree and the photo cache, as the 3D viewer always has, and the two
+relaxations (``allow_local_page``, V4.04) went with it.
 
 The server binds to ``127.0.0.1`` on an ephemeral port, serves the bundled
 ``html/`` tree read-only. It runs in a daemon thread for the app's lifetime and
@@ -20,8 +25,9 @@ starts lazily on first use. (A ``/__localfile`` route served an imported yard
 scan's ``.ply`` from outside ``html/`` until the scan import was removed in
 V3.22, RM-2; nothing outside the tree and the image cache is served now.)
 
-Public API (used by ``src/map3d_widget.py``):
+Public API (used by ``src/map3d_widget.py`` and ``src/map_widget.py``):
     builtin_viewer_url()  -> "http://127.0.0.1:<port>/scene3d.html"
+    map_url()             -> "http://127.0.0.1:<port>/map.html"
 """
 
 from __future__ import annotations
@@ -98,6 +104,12 @@ def _html_root() -> str:
     return os.path.realpath(resource_path("html"))
 
 
+# The map's own files (V4.40, F353): served here on every launch, about fifty
+# of them, so a success is not written to the debug log, which nothing trims.
+# A failure still is. The 3D viewer's trace is as it was.
+_QUIET = ("/map.html", "/map/", "/vendor/leaflet/", "/vendor/leaflet-draw/")
+
+
 class _Handler(BaseHTTPRequestHandler):
     # Silence the default per-request stderr logging.
     def log_message(self, *args):  # noqa: D401
@@ -168,7 +180,8 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         mime = _mime_for(target)
-        _log(f"200 {url_path or os.path.basename(target)}  [{mime}]  {len(data)}B")
+        if not url_path.startswith(_QUIET):
+            _log(f"200 {url_path or os.path.basename(target)}  [{mime}]  {len(data)}B")
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
@@ -204,19 +217,7 @@ def builtin_viewer_url() -> str:
 
 
 
-def allow_local_page(settings) -> None:
-    """Let a page of the app's own reach the web and its own files (V4.04).
-
-    The map is loaded from a file and draws remote tiles; the 3D viewer has
-    kept the same two since it too was loaded from a file. **Both are said**:
-    on Qt WebEngine 6.14 file access is on by default only while remote
-    access is off, so allowing remote access alone turned it off, and the
-    map lost its own scripts without a word (opened empty, with no Leaflet
-    and no bridge). Said outright, file access stays on whichever is said
-    first; 6.11, the Windows installer's, keeps it on either way.
-    ``settings`` is a page's ``QWebEngineSettings``.
-    """
-    from PyQt6.QtWebEngineCore import QWebEngineSettings
-    attr = QWebEngineSettings.WebAttribute
-    settings.setAttribute(attr.LocalContentCanAccessRemoteUrls, True)
-    settings.setAttribute(attr.LocalContentCanAccessFileUrls, True)
+def map_url() -> str:
+    """URL of the map (``html/map.html``), served as the 3D viewer is (V4.40,
+    F353); starts the server on first call."""
+    return _ensure_server() + "/map.html"

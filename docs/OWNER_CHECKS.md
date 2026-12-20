@@ -3,7 +3,7 @@
 This is the owner's list of things to look at on a real screen. The app is
 built by sessions in a Linux container with no graphics card, no Windows and
 no Mac, so every release ends with things the session could not see. This file
-collects those lines from the plans of V3.84 and V3.95 to V4.38, as click paths.
+collects those lines from the plans of V3.84 and V3.95 to V4.40, as click paths.
 A session adds a line whenever it could not see something (the hand-back rule
 in [`CLAUDE.md`](../CLAUDE.md)) and never ticks one. A line leaves only with
 your date and what you saw written on it. To report: tick the box and add the
@@ -122,6 +122,15 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the old map, drawn from the City's 0.5 m contours, and the status line ending "⚠ the City of Edmonton's LiDAR is read for areas up to about 460 m across: drag a smaller rectangle for its finer ground".
   - Wrong if: nothing is drawn, the warning is missing, or the app freezes.
   - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app) (F342)
+
+- [ ] **On Windows, and on the Mac if you have one: install the newest pre-release over your copy → start the app → start screen → Look at an example park → when the map has drawn, click one plant, drag it a little, then press Ctrl+Z.**
+  - Should see: the map as before, the basemap under the park's beds and plants; the click selects the plant (the yellow badge appears at the map's top right), the drag moves it, Ctrl+Z puts it back. Since V4.40 the map is a page of the app's own little web server, not a file, and every click reaches the app through a script Python puts into that page.
+  - Wrong if: the map stays grey with no beds or plants (its scripts did not load), or it draws but nothing you click does anything and the badge never appears (the bridge to the app did not come up). Either one is this release, not your internet.
+  - From: [V4.40](plans/V4.40-the-map-off-file.md) (F353)
+- [ ] **Same map, internet on → the row of buttons above the map → 🛰 Satellite → zoom in over your own yard as far as the map goes.**
+  - Should see: the satellite photo as sharp as it was in the release before, at the closest zooms too. The map asks Esri how deep its photos go at that place, and since V4.40 it asks from a web page rather than a file (Esri allows that, checked here).
+  - Wrong if: the closest zooms show Esri's grey "Map data not yet available" tiles where a real photo used to be enlarged, or the photo is blurrier than before at the same zoom.
+  - From: [V4.40](plans/V4.40-the-map-off-file.md) (F353)
 
 ## The 3D preview
 

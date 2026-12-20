@@ -231,7 +231,7 @@ added; trust the source over this list).
 | `src/map3d_js.py` | Python→JS builders for the embedded map3d 3D view (V1.56) |
 | `src/scene_wildlife.py` | populate a 3D scene with the animals the design's plants |
 | `src/forage_round.py` | a creature's round in the 3D: the plantings it uses now, nearest of each kind first, flower head to flower head (V4.10, F323; Qt-free) |
-| `src/web_assets.py` | a localhost HTTP server for the built-in 3D viewer (V1.77) |
+| `src/web_assets.py` | a localhost HTTP server for the built-in 3D viewer (V1.77) and the map (V4.40) |
 
 ## Dev modules (`scripts/lib/`, not the app)
 

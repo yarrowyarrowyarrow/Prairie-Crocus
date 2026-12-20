@@ -11,12 +11,14 @@ cache and nowhere else — and this is the test that keeps it that way.
 
 import os
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -133,36 +135,95 @@ class ContainmentTest(unittest.TestCase):
             os.unlink(ply)
 
 
-class WhatALocalPageMayReachTest(unittest.TestCase):
-    """``allow_local_page`` (V4.04): the map and the 3D viewer may reach the
-    web and their own files, both said outright. On Qt WebEngine 6.14 file
-    access is on by default only while remote access is off, so allowing
-    remote access alone turned it off, and the map opened empty: its own
-    scripts refused without a word."""
+class TheMapIsServedHereTest(unittest.TestCase):
+    """The map left ``file://`` in V4.40 (F353). There, with local content
+    allowed both the web and the disk (V4.04's ``allow_local_page``), script
+    in the map read a file of a tester's choosing and could send it on (V4.32's
+    proof). Served here, a page reaches the ``html/`` tree and the photo cache,
+    as the 3D viewer always has, and the relaxation is gone from both views."""
 
     _ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-    def test_both_views_ask_it_and_neither_says_it_alone(self):
+    @classmethod
+    def setUpClass(cls):
+        cls.base = wa._ensure_server()
+
+    def _page(self):
+        return (self._ROOT / "html" / "map.html").read_text(encoding="utf-8")
+
+    def test_the_map_is_served(self):
+        self.assertEqual(wa.map_url(), self.base + "/map.html")
+        status, body, ctype = _get(wa.map_url())
+        self.assertEqual(status, 200)
+        self.assertIn(b'<div id="map">', body)
+        self.assertTrue(ctype.startswith("text/html"), ctype)
+
+    def test_every_script_and_stylesheet_it_names_is_served_as_itself(self):
+        """A script served as anything but JavaScript is not run; a sheet
+        that is not CSS is not applied. Either is an empty map."""
+        page = self._page()
+        scripts = re.findall(r'<script[^>]+src="([^"]+)"', page)
+        sheets = re.findall(r'<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"',
+                            page)
+        self.assertGreater(len(scripts), 20)
+        self.assertEqual(len(sheets), 2)
+        for refs, kind in ((scripts, "text/javascript"), (sheets, "text/css")):
+            for ref in refs:
+                status, _body, ctype = _get(self.base + "/" + ref)
+                self.assertEqual(status, 200, ref)
+                self.assertTrue(ctype.startswith(kind), f"{ref}: {ctype}")
+
+    def test_every_picture_its_stylesheets_name_is_served(self):
+        """Leaflet's marker and layer icons and the drawing toolbar's
+        sprites, relative to the sheet that names them: a missing one is a
+        blank button, not an error."""
+        page = self._page()
+        for sheet in re.findall(
+                r'<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"', page):
+            folder = sheet.rsplit("/", 1)[0]
+            css = (self._ROOT / "html" / sheet).read_text(encoding="utf-8")
+            refs = [r for r in re.findall(r"url\(['\"]?([^'\")]+)['\"]?\)", css)
+                    if not r.startswith("#")]
+            self.assertTrue(refs, sheet)
+            for ref in refs:
+                status, _body, ctype = _get(f"{self.base}/{folder}/{ref}")
+                self.assertEqual(status, 200, f"{sheet}: {ref}")
+                self.assertTrue(ctype.startswith("image/"), f"{ref}: {ctype}")
+
+    def test_the_page_asks_for_no_qrc_script(self):
+        """Qt's qwebchannel.js is put in by Python (``web_page.
+        inject_channel_script``): Qt WebEngine refuses an http page a qrc:
+        script without a word, and the bridge never comes up."""
+        self.assertNotIn('src="qrc:', self._page())
+
+    def test_neither_view_relaxes_local_content(self):
+        for name in ("map_widget.py", "map3d_widget.py", "web_assets.py",
+                     "web_page.py"):
+            text = (self._ROOT / "src" / name).read_text(encoding="utf-8")
+            self.assertNotIn("LocalContentCanAccess", text, name)
+            self.assertNotIn("allow_local_page(", text, name)
+        self.assertFalse(hasattr(wa, "allow_local_page"))
+
+    def test_both_views_put_the_channel_script_in_themselves(self):
         for name in ("map_widget.py", "map3d_widget.py"):
             text = (self._ROOT / "src" / name).read_text(encoding="utf-8")
-            self.assertIn("allow_local_page(", text, name)
-            self.assertNotIn("LocalContentCanAccessRemoteUrls", text, name)
+            self.assertIn("inject_channel_script(self.page())", text, name)
 
-    def test_a_new_page_keeps_its_own_files_with_the_web(self):
-        try:
-            os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-            from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
-            from tests._support import qapp
-        except ImportError as exc:
-            self.skipTest(f"no Qt WebEngine: {exc}")
-        self._app = qapp()
-        page = QWebEnginePage()
-        self.addCleanup(page.deleteLater)
-        attr = QWebEngineSettings.WebAttribute
-        settings = page.settings()      # file access at Qt's default, as the map's was
-        wa.allow_local_page(settings)
-        self.assertTrue(settings.testAttribute(attr.LocalContentCanAccessRemoteUrls))
-        self.assertTrue(settings.testAttribute(attr.LocalContentCanAccessFileUrls))
+    def test_the_maps_own_files_stay_out_of_the_debug_log(self):
+        """About fifty files on every launch, into a log nothing trims; a
+        failure is still written, and the 3D viewer's trace is as it was."""
+        lines = []
+        with mock.patch.object(wa, "_log", lines.append):
+            for path in ("/map.html", "/map/01-core.js",
+                         "/vendor/leaflet/leaflet.js",
+                         "/vendor/leaflet-draw/leaflet.draw.js",
+                         "/map/no-such-script.js", "/scene3d.html"):
+                _get(self.base + path)
+        trace = "\n".join(lines)
+        self.assertNotIn("200 /map", trace)
+        self.assertNotIn("200 /vendor/leaflet", trace)
+        self.assertIn("404 (missing) /map/no-such-script.js", trace)
+        self.assertIn("200 /scene3d.html", trace)
 
 
 if __name__ == "__main__":

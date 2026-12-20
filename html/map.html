@@ -273,8 +273,9 @@
   <!-- Leaflet JS + Leaflet Draw (vendored; see the note in <head>) -->
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="vendor/leaflet-draw/leaflet.draw.js"></script>
-  <!-- Qt WebChannel -->
-  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+  <!-- Qt's qwebchannel.js is put into the page by Python before any of
+       these run (web_page.inject_channel_script, V4.40): the page is served
+       over http, and Qt WebEngine refuses an http page a qrc: script. -->
 
   <script src="map/01-core.js"></script>
   <script src="map/02-boundary.js"></script>

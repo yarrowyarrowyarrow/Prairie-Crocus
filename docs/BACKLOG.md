@@ -302,12 +302,12 @@ has the maps and what they were made of.*
 
 ## AA · Found by the whole-repo review (V4.32)
 
-*A design file somebody sends could run script in the map and read the person's files. V4.32 closed the routes found (F352, [plan](plans/V4.32-a-design-file-is-not-trusted.md)); these two are what it left.*
+*A design file somebody sends could run script in the map and read the person's files. V4.32 closed the routes found (F352, [plan](plans/V4.32-a-design-file-is-not-trusted.md)); V4.40 took the map off `file://`, so script in it reads no file (F353, [plan](plans/V4.40-the-map-off-file.md)). F354 is what V4.32 left; F388 is what V4.40 found.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F353** | **The map off `file://`.** Serve `map.html` from the app's loopback server, as the 3D viewer is, or give it a Content-Security-Policy (the two inline `onclick` handlers moved first); take `allow_local_page` off the 3D view. It is what let script in the map read files. Try it on the Qt 6.11 and 6.7 the installers ship: `allow_local_page` records a V4.04 regression | M | Med | – |
 | **F354** | **The updater checks what it downloaded.** A SHA-256 published beside each installer and compared before it is opened; then a signature whose key is not on GitHub. Pin the release workflows' actions by commit. The owner's part first: two-factor on the account, and a rule protecting `V*` branches and `release-*` tags | M | Med | – |
+| **F388** | **A Content-Security-Policy from the loopback server.** The map can no longer read a file (F353), but script in it could still send what the page holds (where the person lives, the design) to any host, as a tile request would. The server can now send the map, and the 3D viewer, a header: `connect-src` and `img-src` naming the tile hosts and `data:`. The map's two inline `onclick` handlers and its `<style>` moved or allowed first; try it on the installers' Qt pins, as V4.40 did | S–M | Med | – |
 
 ## AB · The road to 9.8 for flowers (the V4.35 programme)
 

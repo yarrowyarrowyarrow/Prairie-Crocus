@@ -17,7 +17,9 @@ the map starts and draws without them. What this pins is that the code does
 not.
 
 Pure file reads -- no Qt, no DB -- but for the last class: the page, loaded in
-the map widget, has its own scripts on the Qt in use (V4.04).
+the map widget, has its own scripts on the Qt in use (V4.04), is served by the
+app's loopback server with its bridge up, and cannot read a local file (V4.40,
+F353).
 """
 
 import os
@@ -69,8 +71,8 @@ class TestMapLoadsNothingFromACdn(unittest.TestCase):
                              src))
         self.assertTrue(refs, "found no scripts or stylesheets in map.html")
         for ref in refs:
-            if ref.startswith("qrc:"):
-                continue      # Qt's own qwebchannel.js, compiled into Qt
+            # Qt's qwebchannel.js is no longer named here: the widget puts it
+            # in (V4.40), so a qrc: ref is outside the app like any other.
             self.assertFalse(re.match(r"^[a-z]+://", ref),
                              f"map.html loads {ref} from outside the app")
             self.assertTrue(os.path.isfile(os.path.join(_HTML, ref)),
@@ -128,11 +130,17 @@ def _have_webengine() -> bool:
 
 @unittest.skipUnless(_have_webengine(), "PyQt6-WebEngine not installed")
 class TestTheMapPageHasItsOwnScripts(unittest.TestCase):
-    """The same empty map, from another cause (V4.04). On Qt WebEngine 6.14
-    (PyQt6 6.12), allowing the page remote tiles turns its file access off:
-    ``leaflet.js`` and every ``html/map/*.js`` are refused without a console
-    line, and the window opens with no map and no bridge. Found taking V4.04's
-    screenshots; 6.11, the Windows installer's, kept both on."""
+    """The page in the real map widget, on the Qt in use.
+
+    The same empty map, from another cause (V4.04): on Qt WebEngine 6.14
+    (PyQt6 6.12), allowing a ``file://`` page remote tiles turned its file
+    access off, ``leaflet.js`` and every ``html/map/*.js`` were refused without
+    a console line, and the window opened with no map and no bridge.
+
+    Since V4.40 (F353) the page is served by the app's loopback server, as the
+    3D viewer is, and gets Qt's ``qwebchannel.js`` from the widget: a ``qrc:``
+    script is refused to an http page, silently. What the move is for: script
+    in the map, which read a local file in V4.32's proof, can no longer."""
 
     @classmethod
     def setUpClass(cls):
@@ -147,29 +155,99 @@ class TestTheMapPageHasItsOwnScripts(unittest.TestCase):
         self.addCleanup(w.close)
         return w
 
-    def test_it_may_read_its_own_files_and_the_tiles(self):
-        from PyQt6.QtWebEngineCore import QWebEngineSettings
-        s = self._widget().page().settings()
-        attr = QWebEngineSettings.WebAttribute
-        self.assertTrue(s.testAttribute(attr.LocalContentCanAccessFileUrls))
-        self.assertTrue(s.testAttribute(attr.LocalContentCanAccessRemoteUrls))
-
-    def test_leaflet_is_there_once_the_page_has_loaded(self):
+    def _wait(self, until, seconds=30):
+        """Turn the event loop until ``until()`` is true or the time is up;
+        ``until``'s last answer."""
         import time
         from PyQt6.QtCore import QEventLoop, QTimer
+        deadline = time.monotonic() + seconds
+        while True:
+            done = until()
+            if done or time.monotonic() > deadline:
+                return done
+            loop = QEventLoop()
+            QTimer.singleShot(100, loop.quit)
+            loop.exec()
+
+    def _ask(self, w, js, accept):
+        """Run ``js`` in the page, again only once its last answer is back,
+        until an answer passes ``accept``; the last answer, or None."""
+        answer, pending = [], [False]
+
+        def got(value):
+            pending[0] = False
+            answer.append(value)
+
+        def until():
+            if answer and accept(answer[-1]):
+                return True
+            if not pending[0]:
+                pending[0] = True
+                w.page().runJavaScript(js, got)
+            return False
+
+        self._wait(until)
+        return answer[-1] if answer else None
+
+    def _loaded(self):
         w = self._widget()
         w.resize(400, 300)
         w.show()
-        answer, deadline = [], time.monotonic() + 30
-        while time.monotonic() < deadline:
-            loop = QEventLoop()
-            QTimer.singleShot(250, loop.quit)
-            loop.exec()
-            if answer and answer[-1] == "object":
-                break
-            w.page().runJavaScript("typeof L", answer.append)
-        self.assertEqual(answer[-1:], ["object"],
+        self.assertEqual(self._ask(w, "typeof L", lambda a: a == "object"),
+                         "object",
                          "the map page has no Leaflet: its scripts were refused")
+        return w
+
+    def test_leaflet_is_there_once_the_page_has_loaded(self):
+        self._loaded()
+
+    def test_it_is_served_by_the_app_and_its_bridge_comes_up(self):
+        from src import web_assets
+        w = self._loaded()
+        url = w.url()
+        self.assertEqual(url.toString(), web_assets.map_url())
+        self.assertEqual((url.scheme(), url.host()), ("http", "127.0.0.1"))
+        # The page calls bridge.onMapReady() once its channel is up: with no
+        # channel script it never can, and nothing in Python hears a click.
+        self.assertTrue(self._wait(lambda: w.is_ready),
+                        "the map's bridge never came up")
+
+    def test_script_in_it_cannot_read_a_local_file(self):
+        import json
+        import pathlib
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False,
+                                         encoding="utf-8") as fh:
+            fh.write("a file of the person's own")
+        self.addCleanup(os.unlink, fh.name)
+        secret = pathlib.Path(fh.name).as_uri()
+        w = self._loaded()
+        js = """(function () {
+          window.__f353 = {};
+          function xhr(name, url) {
+            try {
+              var x = new XMLHttpRequest();
+              x.open('GET', url, true);
+              x.onload = function () { window.__f353[name] = 'read ' + x.responseText.length; };
+              x.onerror = function () { window.__f353[name] = 'refused'; };
+              x.send();
+            } catch (e) { window.__f353[name] = 'refused (' + e.name + ')'; }
+          }
+          xhr('own', 'map/01-core.js');
+          xhr('file', SECRET);
+          fetch(SECRET).then(function (r) { return r.text(); }).then(
+            function (t) { window.__f353.fetch = 'read ' + t.length; },
+            function () { window.__f353.fetch = 'refused'; });
+        })(); 'asked'""".replace("SECRET", json.dumps(secret))
+        self.assertEqual(self._ask(w, js, lambda a: a == "asked"), "asked")
+        got = self._ask(w, "JSON.stringify(window.__f353 || {})",
+                        lambda a: len(json.loads(a or "{}")) == 3)
+        got = json.loads(got or "{}")
+        # The control: the page can read its own files, so a refusal below is
+        # about the file being the person's, not a page that cannot ask.
+        self.assertTrue(str(got.get("own", "")).startswith("read "), got)
+        self.assertTrue(str(got.get("file", "")).startswith("refused"), got)
+        self.assertEqual(got.get("fetch"), "refused", got)
 
 
 if __name__ == "__main__":

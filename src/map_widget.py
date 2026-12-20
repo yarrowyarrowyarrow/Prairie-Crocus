@@ -16,10 +16,8 @@ from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebEngineCore import QWebEngineSettings, QWebEnginePage
 from PyQt6.QtWebChannel import QWebChannel
 
-from src import map_js
-from src.resources import resource_path
-from src.web_assets import allow_local_page
-from src.web_page import GuardedPage
+from src import map_js, web_assets
+from src.web_page import GuardedPage, inject_channel_script
 from src.settings import get_mapbox_token
 
 
@@ -591,6 +589,7 @@ class MapWidget(QWebEngineView):
         self._channel = QWebChannel(self.page())
         self._channel.registerObject("bridge", self.bridge)
         self.page().setWebChannel(self._channel)
+        inject_channel_script(self.page())     # its qwebchannel.js (V4.40, F353)
         # Cache the most recent map view centre + zoom (updated on every
         # JS moveend). Consumers that need to bias work against "where
         # the user is looking" — currently the address finder — can read
@@ -608,11 +607,10 @@ class MapWidget(QWebEngineView):
         self.loadStarted.connect(self._on_load_started)
 
         s = self.page().settings()
-        allow_local_page(s)     # the remote tiles and its own scripts (V4.04)
         s.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
-
-        html_path = resource_path("html", "map.html")
-        self.load(QUrl.fromLocalFile(html_path))
+        # Served as the 3D view is (V4.40, F353): over file://, script in the
+        # map could read the person's files (V4.32); here it reaches html/ only.
+        self.load(QUrl(web_assets.map_url()))
 
     def _on_map_moved(self, lat: float, lng: float, zoom: int):
         self._last_center = (lat, lng)

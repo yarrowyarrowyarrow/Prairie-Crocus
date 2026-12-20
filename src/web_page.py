@@ -20,6 +20,11 @@ pictures are requests, not navigations, so the rule never sees them.
 
 ``may_stay`` is the rule as a plain function, so it is tested without a
 window (``tests/test_web_page.py``).
+
+Both pages are served by the app's loopback server (``src/web_assets.py``;
+the map since V4.40, F353), and both get Qt's ``qwebchannel.js`` from
+:func:`inject_channel_script`: a newer Qt WebEngine refuses an http page a
+``qrc:`` script, silently, and the bridge never comes up.
 """
 from __future__ import annotations
 
@@ -53,3 +58,27 @@ class GuardedPage(QWebEnginePage):
         if nav_type == clicked and url.scheme().lower() in _BROWSER_SCHEMES:
             QDesktopServices.openUrl(url)
         return False
+
+
+def inject_channel_script(page) -> bool:
+    """Give ``page`` Qt's ``qwebchannel.js`` before any of its own scripts
+    run, read from the Qt in use, so it always matches the C++ side. False
+    when this Qt has no such resource (the page's guards then make every
+    bridge call a no-op, as in a plain browser). Moved here from
+    ``map3d_widget`` when the map joined the 3D view on the loopback server
+    (V4.40, F353)."""
+    from PyQt6.QtCore import QFile, QIODevice
+    from PyQt6.QtWebEngineCore import QWebEngineScript
+    source = QFile(":/qtwebchannel/qwebchannel.js")
+    if not source.open(QIODevice.OpenModeFlag.ReadOnly):
+        return False
+    text = bytes(source.readAll()).decode("utf-8")
+    source.close()
+    script = QWebEngineScript()
+    script.setName("qwebchannel")
+    script.setSourceCode(text)
+    script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+    script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+    script.setRunsOnSubFrames(False)
+    page.scripts().insert(script)
+    return True

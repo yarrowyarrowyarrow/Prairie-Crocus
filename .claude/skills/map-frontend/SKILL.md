@@ -8,7 +8,11 @@ description: Use when editing the Leaflet map, html/map JS, overlays, map modes/
 ## Purpose / when to use
 
 The 2D map is a Leaflet page (`html/map.html` + `html/map/*.js`) embedded in
-`src/map_widget.py:MapWidget` (a `QWebEngineView`). Use this skill whenever you:
+`src/map_widget.py:MapWidget` (a `QWebEngineView`), **served since V4.40 by the
+app's loopback server** (`web_assets.map_url()`, `http://127.0.0.1:<port>/map.html`),
+as the 3D viewer is. Until then it was a `file://` page allowed the disk as well
+as the web, so script in it could read the person's files (V4.32's proof, F353).
+Never load it from a file path again. Use this skill whenever you:
 
 - add/change a map overlay, drawing mode, marker behaviour, or layer toggle;
 - add a new Python→JS call or a new JS→Python event;
@@ -43,8 +47,10 @@ src/controllers/map_events.py   MapEventRouter._on_plant_moved  (mutates project
 
 Both directions are **contract-tested** (see below). The bridge is QWebChannel —
 not polling, not custom URL schemes: `MapWidget.__init__` registers `MapBridge`
-as object `"bridge"` on a `QWebChannel`; the page loads
-`qrc:///qtwebchannel/qwebchannel.js` and `initChannel()` (bottom of
+as object `"bridge"` on a `QWebChannel`; the widget puts Qt's
+`qwebchannel.js` into the page before its scripts run
+(`web_page.inject_channel_script`: Qt WebEngine refuses an http page a `qrc:`
+script tag, silently, and the bridge never comes up) and `initChannel()` (bottom of
 `html/map/06-overlays.js`, run on `window.load`) resolves
 `bridge = channel.objects.bridge`, calls `initMap()` (defined in
 `html/map/01-core.js`), then `bridge.onMapReady()` → the `map_ready` signal.
@@ -61,10 +67,11 @@ marks a piece moved out of or loaded straight after its number).
 **`html/map.html`'s script tags are the load order; read them there.** This
 skill keeps no copy of the list. Rules that follow from it:
 
-- These are classic scripts sharing one global scope. ES modules cannot load
-  from `file://` in Chromium without CORS flags, so **do not** convert them to
-  modules or add `type="module"`. (The 3D viewer is the module app; it gets a
-  localhost server for exactly this reason — see `src/web_assets.py`.)
+- These are classic scripts sharing one global scope, so **do not** convert
+  them to modules or add `type="module"`. They were split for `file://`, where
+  ES modules cannot load; served over http since V4.40 they could, but every
+  file reads and writes the others' globals, so one module is a rewrite of
+  all of them, not a tidy-up. (The 3D viewer is the module app.)
 - `var` declarations and top-level statements execute in file order. A
   *function call* can reference a function defined in a later file (resolved at
   call time), but top-level code must only touch state declared in the same or
@@ -274,8 +281,9 @@ go into those files without the same number of lines coming out.**
 - Leaflet 1.9.4 and Leaflet.draw 1.0.4 are **vendored** under
   `html/vendor/leaflet*/` (V2.83) and loaded by relative path; before that they
   came from a CDN and, offline, the page never got an `L` at all. Only the
-  **tiles** come from the network (`LocalContentCanAccessRemoteUrls` is enabled
-  for them), so offline the map boots and draws on a grey background. Never
+  **tiles** come from the network (pictures, which a page may show from any
+  host; the satellite probe's one `fetch` is cross-origin, and Esri answers it
+  with CORS), so offline the map boots and draws on a grey background. Never
   add a CDN `<script>` or image URL back: `tests/test_map_vendor.py` fails on
   one anywhere in `map.html` or `html/map/*.js`, comments included.
 

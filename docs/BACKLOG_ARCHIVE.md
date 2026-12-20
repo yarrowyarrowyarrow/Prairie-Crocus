@@ -419,6 +419,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | ~~**F352**~~ | ✅ **Shipped in V4.32** ([plan](plans/V4.32-a-design-file-is-not-trusted.md)). A design file is not trusted: checked at the door (`src/design_safety.py`), every coordinate a number in the map's script, the page escaping what a file wrote, both web views held to their own page (`src/web_page.py`), a short update download refused. |
 | ~~**F355**~~ | ✅ **Shipped in V4.33** ([plan](plans/V4.33-the-instructions-brought-up-to-the-code.md)). CLAUDE.md and the twenty skills brought up to the code; the skill guard widened; `docs/OWNER_CHECKS.md`, the owner's list of what only a real screen can settle. |
 
+### AA · Found by the whole-repo review (V4.32)
+
+*A design file somebody sends could run script in the map and read the person's files. V4.32 closed the routes found (F352, under Z above); V4.40 took away the reason script could read files at all. F354 is still open in the backlog, with F388, which V4.40 found.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F353**~~ | ✅ **Shipped in V4.40** ([plan](plans/V4.40-the-map-off-file.md)). The map off `file://`: served by the app's loopback server, as the 3D viewer is (`web_assets.map_url()`), with Qt's `qwebchannel.js` put in by Python (`web_page.inject_channel_script`, moved from `map3d_widget`); `allow_local_page` gone from both views. The same probe in the real widget read a temporary file by `XMLHttpRequest` and `fetch` the old way and is refused both the new way, the page's own script read as the control, on Qt WebEngine 6.7.3 and 6.11.2 (the installers' pins, as Linux wheels) and the container's. The tiles' one `fetch` is answered by Esri with CORS; the map's own files stay out of the debug log. Found F388 | M | Med | – |
+
 ### Shipped in V4.38
 
 *F339, F296, F340 and F342. [The plan](plans/V4.38-the-planner-sees-the-lot.md).*

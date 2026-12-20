@@ -4,9 +4,11 @@ src/design_safety.py — a design file is checked before anything is drawn (V4.3
 A ``.perma.geojson`` is JSON somebody else may have written. Until V4.32 the
 app trusted it as its own: a coordinate that was a string was pasted into the
 map's script and ran there, and a contour's "colour" went into the page as
-markup. The map is a ``file://`` page that can read local files, so a design
-sent by a stranger could read the person's own (proved on the real window,
-``docs/plans/V4.32-a-design-file-is-not-trusted.md``).
+markup. The map was a ``file://`` page that could read local files, so a
+design sent by a stranger could read the person's own (proved on the real
+window, ``docs/plans/V4.32-a-design-file-is-not-trusted.md``). Since V4.40
+(F353) the map is served by the app's loopback server and reaches only its
+own ``html/`` tree, but script that runs in it still acts as the person.
 
 ``check(data)`` is called by ``project.load_project``, the one door every
 design comes in by (File → Open, the saves list, Continue, the API, the MCP

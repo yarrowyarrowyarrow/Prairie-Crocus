@@ -359,7 +359,8 @@ editing, walking or flight, so the lookup and `web3d/` went
 is now registered on every `Map3DWidget`.
 
 **The page gets Qt's `qwebchannel.js` from Python, never from a script tag**
-(V4.04): `map3d_widget.inject_channel_script(page)` adds it as a
+(V4.04): `web_page.inject_channel_script(page)` (in `map3d_widget` until
+V4.40, when the map came onto the same server) adds it as a
 `QWebEngineScript` (DocumentCreation, MainWorld). A `<script src="qrc:…">` is
 refused on a page served over http by Qt WebEngine 6.14, silently: the bridge
 never connects and every JS→Python call is lost. `tests/test_scene3d_dock.py`

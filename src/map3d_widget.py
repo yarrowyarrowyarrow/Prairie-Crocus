@@ -26,6 +26,9 @@ from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 from src import map3d_js
+# Qt's qwebchannel.js for the page; in web_page since V4.40, the map needing
+# it too (and still named here, where the 3D's tests look for it).
+from src.web_page import inject_channel_script
 
 
 class Scene3DBridge(QObject):
@@ -141,28 +144,6 @@ class Scene3DBridge(QObject):
         self.journal_shown.emit(bool(shown))
 
 
-def inject_channel_script(page) -> bool:
-    """Give ``page`` Qt's ``qwebchannel.js`` before any of its own scripts
-    run, read from the Qt in use, so it always matches the C++ side. False
-    when this Qt has no such resource (the page's guards then make every
-    bridge call a no-op, as in a plain browser)."""
-    from PyQt6.QtCore import QFile, QIODevice
-    from PyQt6.QtWebEngineCore import QWebEngineScript
-    source = QFile(":/qtwebchannel/qwebchannel.js")
-    if not source.open(QIODevice.OpenModeFlag.ReadOnly):
-        return False
-    text = bytes(source.readAll()).decode("utf-8")
-    source.close()
-    script = QWebEngineScript()
-    script.setName("qwebchannel")
-    script.setSourceCode(text)
-    script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-    script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
-    script.setRunsOnSubFrames(False)
-    page.scripts().insert(script)
-    return True
-
-
 def _repo_path(*parts) -> str:
     try:
         from src.resources import resource_path
@@ -222,12 +203,9 @@ class Map3DWidget(QWebEngineView):
         # nothing. Qt's advice for a page that is not local is to inject it.
         inject_channel_script(self.page())
 
-        # Relaxations from when the viewer loaded over file:// (as MapWidget's,
-        # both said outright for 6.14: web_assets.allow_local_page). The yard
-        # scan's .ply they also served went in V3.22 (RM-2); they are left as
-        # they were, not re-audited here.
-        from src.web_assets import allow_local_page
-        allow_local_page(self.settings())
+        # No relaxation of local content (V4.40, F353): the viewer is an http
+        # page of the loopback server, where they never applied, and the
+        # yard scan's .ply they once served went in V3.22 (RM-2).
 
         from src.web_assets import _log as _wlog
         _wlog(f"Map3DWidget: builtin={builtin!r}")
