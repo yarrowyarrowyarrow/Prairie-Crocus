@@ -95,7 +95,7 @@ class TestStructuralCeilings(unittest.TestCase):
     #: The files over ``LINE_LIMIT``, at their size on V3.93. Only down.
     OVER_THE_LIMIT = {
         "src/db/plants.py": 3154,
-        "src/llm_design.py": 3464,
+        "src/llm_design.py": 3402,
         "src/db/polycultures.py": 2509,
         "src/polyculture_panel.py": 2502,
         "src/site_panel.py": 2429,

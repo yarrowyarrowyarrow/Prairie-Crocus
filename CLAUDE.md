@@ -308,7 +308,7 @@ commit.
 | Things in a yard | `src/yard_kinds.py` (every kind, one table), `src/yard_palette.py`, `src/yard_upgrade.py` |
 | The catalogue and its database | `src/db/schema.sql`, `src/db/plants.py`, `src/db/migration_floor.py`, `data/*.json`, `src/data_quality.py` |
 | A place's own data | `src/region.py` and `data/regions/<key>/`, `src/native_here.py`, `src/local_stock.py`, `src/region_climate.py`, `src/design_native.py` |
-| Plan My Yard | `src/llm_design.py` (`generate_design_offline`; the file keeps its old name), `src/bed_composition.py`, `src/sight_lines.py`, `src/plan_layers.py`, `src/plan_cover.py`, `src/open_ground.py`, `src/exclusion.py`, `src/placement_score.py`, `src/design_critic.py` |
+| Plan My Yard | `src/llm_design.py` (`generate_design_offline`; the file keeps its old name), `src/planting_rules.py` (every number and rule a plan follows; `docs/PLANTING_RULES.md` lists them), `src/bed_composition.py`, `src/sight_lines.py`, `src/plan_layers.py`, `src/plan_cover.py`, `src/open_ground.py`, `src/exclusion.py`, `src/placement_score.py`, `src/design_critic.py` |
 | Water | `src/runoff.py`, `src/runoff_ground.py`, `src/hydrology.py`, `src/rain_garden_planting.py`, `src/pond_planting.py`, `src/water_budget.py` |
 | Sun, shade, terrain, wind, soil | `src/shade.py`, `src/terrain.py`, `src/site_heights.py`, `src/wind.py`, `src/soil_grid.py`, `src/property_data.py` |
 | Geometry | `src/geometry.py` (point in ring or polygon, ring area), `src/projection.py` (lat/lng ↔ metres) |

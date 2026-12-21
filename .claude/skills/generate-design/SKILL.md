@@ -1,6 +1,6 @@
 ---
 name: generate-design
-description: Use when touching Plan My Yard (the code says Generate Design) — src/llm_design.py, src/bed_composition.py, src/sight_lines.py, src/plan_layers.py, src/plan_cover.py, src/street_band.py, src/open_ground.py, src/design_critic.py, src/placement_score.py, src/habitat_score.py, src/design_goals.py, src/layout.py, src/zoning.py, src/exclusion.py, or the generation controller/dialog/worker. Covers the rank→place→repair pipeline, what decides where a plant stands (the composer, sight lines, cover), scored-cell placement and layer ordering, the plan's pieces (drifts, communities, mixes), the Habitat Value Score weights and its headline-stability rule, adding a design goal, and how to test the engine directly.
+description: Use when touching Plan My Yard (the code says Generate Design) — src/llm_design.py, src/planting_rules.py (every number and rule a plan follows), src/bed_composition.py, src/sight_lines.py, src/plan_layers.py, src/plan_cover.py, src/street_band.py, src/open_ground.py, src/design_critic.py, src/placement_score.py, src/habitat_score.py, src/design_goals.py, src/layout.py, src/zoning.py, src/exclusion.py, or the generation controller/dialog/worker. Covers the rank→place→repair pipeline, what decides where a plant stands (the composer, sight lines, cover), scored-cell placement and layer ordering, the plan's pieces (drifts, communities, mixes), the Habitat Value Score weights and its headline-stability rule, adding a design goal, and how to test the engine directly.
 ---
 
 # Plan My Yard — the rule-based planner and its placement engine
@@ -35,6 +35,25 @@ sent back, and laid it out with the same engine. The app never used it
 module keeps its old name. Do not bring a model back into the pipeline
 without the owner: `tests/test_no_ai_in_app.py` holds that no string in
 `src/` names it.
+
+## The rules, in one place (V4.42)
+
+Every number the planner plans by lives in `src/planting_rules.py`, and every
+rule a plan follows is a sentence there (`RULES`) whose numbers are read from
+the code, written out as `docs/PLANTING_RULES.md`. The underscored names
+below (`_DENSITY_FRACTION`, `_LAYER_ORDER`, `_DRIFT_MAX`; the 65 / 15 / 20
+split is `SCORED_WEIGHTS`) are `llm_design`'s imports of them. **Add a
+planning number there, named by a rule, never at the top of `llm_design` or
+`placement_score`**: `tests/test_planting_rules.py` fails on one. After
+changing a rule, write the list again:
+`python -m src.planting_rules > docs/PLANTING_RULES.md`. A change that moves a
+number moves plans: compare plans whole before and after, as V4.42's plan
+did, not only the suite. **Offline a plan gets no heights, so no cell is
+scored at all**: patch `zoning.plan_elevation_grid` with made-up ground (a
+fine grid with a slope and a hollow; V4.42's plan says how), or the comparison
+never reaches the cell weights. Then change the number on purpose and see the
+comparison notice: a weight no plant in the cases reaches compares equal
+whatever it is.
 
 ## Pipeline in one page
 
@@ -111,7 +130,12 @@ and the owner's reasons.
   the same every time it is asked for.
 
 The 65 / 15 / 20 split described below is the path for trees, vines, water
-plants and any plan without a composer.
+plants, a plant with no recorded height, a community's pockets
+(`take_best({})`, no plant: its ground then reads only the slope) and any
+plan without a composer. In three plans on made-up ground (V4.42) the pockets
+were all it placed, 2 anchors of 24 and 4 of 52, and changing the split to
+(0.45, 0.35, 0.20) moved no plant: a test that changes it proves little
+without a tree or a vine in the plan.
 
 ## Placement engine facts (the deterministic half)
 
@@ -302,6 +326,7 @@ a filter that silently matches nothing —
 
 | Path | What |
 |---|---|
+| `src/planting_rules.py`, `docs/PLANTING_RULES.md` | Every number and rule a plan follows, in one place, and the list written from it (F23, V4.42). |
 | `src/llm_design.py` | The planner: ranking, the plan's pieces, positioners, placement, water, top-ups (the app's largest module, held at its number in `OVER_THE_LIMIT`; the name is from the AI planner it held until V3.92). |
 | `src/bed_composition.py`, `src/sight_lines.py`, `src/plan_layers.py`, `src/plan_cover.py`, `src/street_band.py`, `src/rust_hosts.py`, `src/plan_variant.py`, `src/open_ground.py` | The composition layer: what decides where a plant stands (section above). |
 | `src/plan_bar.py`, `src/plan_about.py`, `src/plan_notes.py` | What the person sees after a plan. |

@@ -11,7 +11,7 @@ build_cell_env_map and reused across all plant queries in a design pass.
 Also provides companion-proximity checking: after placement, warns when
 friend pairs land too far apart or enemy pairs too close.
 
-Qt-free; no circular imports (depends only on src.db.plants and stdlib).
+Qt-free; no circular imports (its numbers are ``src.planting_rules``').
 
 Design principle P1 (living systems self-organize from generative rules, not
 top-down blueprints) and P2 (the best designs disappear into their context) —
@@ -27,7 +27,16 @@ from typing import Optional
 from src.plant_conditions import condition_tokens
 from src.projection import M_PER_DEG_LAT
 
-_SPACING_M = 6.0  # matches llm_design._SPACING_M
+# The weights and heights live in src/planting_rules.py, named by a rule
+# there (F23, V4.42); they keep their old names here.
+from src.planting_rules import (
+    ANCHOR_SPACING_M as _SPACING_M,
+    BORDER_LOW_M as LOW_HEIGHT_M,
+    BORDER_TALL_M as TALL_HEIGHT_M,
+    FIT_WEIGHTS,
+    LOOK_WEIGHTS,
+    LOOK_WEIGHTS_FLAT,
+)
 
 
 # ── Environmental snapshot for one placement cell ─────────────────────────────
@@ -247,7 +256,8 @@ def _edge_preference(uses: set, is_edge: bool) -> float:
 def score_cell_for_plant(plant: dict, cell: CellEnv) -> float:
     """Ecological fitness score (0–1) for placing plant at this cell.
 
-    Weights: shade 35%, moisture 35%, slope 15%, edge preference 15%.
+    Weights: ``FIT_WEIGHTS`` (shade, moisture, slope, edge preference;
+    ``src.planting_rules``).
     Any missing plant field defaults to a neutral 0.5 sub-score so the
     function never raises on incomplete plant dicts.
 
@@ -268,8 +278,10 @@ def score_cell_for_plant(plant: dict, cell: CellEnv) -> float:
     slope_s = _slope_suitability(plant_type, cell.slope_pct)
     edge_s = _edge_preference(uses, cell.is_edge)
 
+    w_shade, w_moist, w_slope, w_edge = FIT_WEIGHTS
     return max(0.0, min(1.0,
-        0.35 * shade_s + 0.35 * moist_s + 0.15 * slope_s + 0.15 * edge_s))
+        w_shade * shade_s + w_moist * moist_s + w_slope * slope_s
+        + w_edge * edge_s))
 
 
 #: Said when the generator had no terrain or shade for the site: the plant was
@@ -282,7 +294,7 @@ def explain_cell_for_plant(plant: dict, cell: CellEnv) -> list:
     """Why this cell, in words (F19, V3.05): the score above, read back.
 
     The light and the ground are always named, as they are what the score
-    weighs most (35% each); each says whether it suits the plant or was the
+    weighs most (``FIT_WEIGHTS``); each says whether it suits the plant or was the
     best left, so a compromise reads as one (P9). The slope and the edge are
     named only when they counted for the plant."""
     sun_tokens = condition_tokens(plant.get("sun_requirement")) or [""]
@@ -330,11 +342,11 @@ def explain_cell_for_plant(plant: dict, cell: CellEnv) -> list:
 #   * repetition rhythm — repeating a species is good design, but at a
 #     rhythmic distance, not as one mega-clump.
 #
-# Combined by ScoredPositioner at ~20% of the total score, so a strong
-# ecological signal (wrong shade/moisture) always outvotes composition.
-
-TALL_HEIGHT_M = 3.0    # mature height ≥ this → "back of border" plant
-LOW_HEIGHT_M = 1.0     # mature height < this → "front of border" plant
+# Combined by ScoredPositioner at its share of the total score
+# (``planting_rules.SCORED_WEIGHTS``), so a strong ecological signal
+# (wrong shade/moisture) always outvotes composition. A plant
+# ``TALL_HEIGHT_M`` or taller grown is a back-of-border plant, one under
+# ``LOW_HEIGHT_M`` a front-of-border one.
 
 
 def _latlng_dist_m(a: tuple, b: tuple) -> float:
@@ -397,9 +409,9 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     list of already-anchored groups as ``(lat, lng, plant_id, height_m)``
     tuples — see ``ScoredPositioner.note_anchor``.
 
-    Weights: height gradient 40%, bed cohesion 35%, repetition rhythm 25%.
-    ``gradient=False`` (V3.88) leaves the gradient out, cohesion 58% and
-    rhythm 42%: a plan whose beds know where they are seen from grades its
+    Weights: ``LOOK_WEIGHTS`` (height gradient, bed cohesion, repetition
+    rhythm). ``gradient=False`` (V3.88) leaves the gradient out, cohesion
+    and rhythm weighed by ``LOOK_WEIGHTS_FLAT``: a plan whose beds know where they are seen from grades its
     heights by that (``src/bed_composition.py``), not by north. Pass the
     plan's own group ``spacing_m``: at the 6 m default, in a bed both terms
     only pushed groups apart (the V3.88 plan).
@@ -424,8 +436,11 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     r_s = _rhythm(d_same, spacing_m)
 
     if not gradient:
-        return max(0.0, min(1.0, 0.58 * c_s + 0.42 * r_s))
-    return max(0.0, min(1.0, 0.40 * h_s + 0.35 * c_s + 0.25 * r_s))
+        w_join, w_rhythm = LOOK_WEIGHTS_FLAT
+        return max(0.0, min(1.0, w_join * c_s + w_rhythm * r_s))
+    w_height, w_join, w_rhythm = LOOK_WEIGHTS
+    return max(0.0, min(1.0,
+                        w_height * h_s + w_join * c_s + w_rhythm * r_s))
 
 
 # ── Shade-tag matching against the cached zone tags ───────────────────────────

@@ -55,9 +55,12 @@ Complex ecological order emerges from simple rules applied locally, not from top
 > **worked example** (`src/onboarding.py`, roadmap F44) follows the same discipline where it would
 > have been easiest not to: it is authored as species names plus offsets and *resolved against the
 > live catalogue* at open time, so the app's showcase design is a rule set rather than a frozen
-> file — and can never name a plant the catalogue doesn't have. The remaining gap is that the
-> placement rules themselves are still implicit in `placement_score`/`llm_design` rather than
-> declared and tweakable (F23).
+> file — and can never name a plant the catalogue doesn't have. **Since V4.42 the rules
+> themselves are declared** (F23): every number the planner plans by lives in
+> `src/planting_rules.py` with its reason, and every rule a plan follows is a sentence there
+> whose numbers are read from the code, written out for a reader as
+> [`PLANTING_RULES.md`](PLANTING_RULES.md). They are changed in one place, not per plan: a
+> plan made by a person's own rules waits on the owner's list (F380).
 
 ### 2. The best designs disappear into their context
 

@@ -30,9 +30,53 @@ from src.errors import LLMError
 from src.pond_planting import seat_water, split_water
 from src.projection import M_PER_DEG_LAT
 
-# Grid cell size (metres) between placed items in the generated layout. Wide
-# enough that adjacent communities don't overlap; the user fine-tunes after.
-_SPACING_M = 6.0
+# The planner's numbers live in src/planting_rules.py, each beside its reason
+# and named by a rule there (F23, V4.42); they keep their old names here.
+from src.planting_rules import (
+    ANCHOR_SPACING_M as _SPACING_M,
+    BED_ANCHORS_PER_GROUP,
+    CANOPY_TREE_M,
+    COMMUNITY_POINTS,
+    COMPOSED_NO_SITE as _COMPOSED_NO_SITE,
+    COMPOSED_WEIGHTS as _COMPOSED_WEIGHTS,
+    DENSITY_FRACTION as _DENSITY_FRACTION,
+    DRIFT_MAX as _DRIFT_MAX,
+    DRIFT_MAX_DEFAULT as _DRIFT_MAX_DEFAULT,
+    DRIPLINE_BONUS,
+    DRIPLINE_RING,
+    FAIR_SHARE_TIMES,
+    FEWEST_KINDS,
+    HABIT_WEIGHT_DEFAULT,
+    HABIT_WEIGHTS,
+    LAYER_ORDER as _LAYER_ORDER,
+    MANY_RARE,
+    MAX_COMMUNITIES,
+    MAX_FOOTPRINT_SHARE as _MAX_FOOTPRINT_SHARE,
+    MAX_GENERATED_PLANTS as _MAX_GENERATED_PLANTS,
+    MAX_HEIGHT_PER_SIDE as _MAX_HEIGHT_PER_SIDE,
+    MAX_MIX_POCKETS as _MAX_MIX_POCKETS,
+    MEADOW_FORB_TYPES as _MEADOW_FORB_TYPES,
+    MEADOW_GRASS_PARTS,
+    MEADOW_MATRIX_TYPES as _MEADOW_MATRIX_TYPES,
+    MEADOW_PLANTS,
+    MEADOW_POOL,
+    MEADOW_RESERVE,
+    MEADOW_SHARE as _MEADOW_SHARE,
+    MIN_ANCHOR_SPACING_M as _MIN_ANCHOR_SPACING_M,
+    MIN_BED_ANCHOR_SPACING_M as _MIN_BED_ANCHOR_SPACING_M,
+    MIX_ROOM,
+    OFFLINE_BUCKETS as _OFFLINE_BUCKETS,
+    ONE_KIND_SHARE,
+    PLANTS_PER_M2 as _PLANTS_PER_M2,
+    POLLINATOR_GRASS_PARTS,
+    SCORED_WEIGHTS,
+    SHARE_KINDS,
+    SMALL_LOT_ANCHORS as _SMALL_LOT_ANCHORS,
+    VALUE_POINTS,
+    WET_PENALTY,
+    WOODY_SHARE as _WOODY_SHARE,
+    WOODY_TYPES as _WOODY_TYPES,
+)
 
 
 # ── Site-fit + catalogue context (V1.48) ─────────────────────────────────────
@@ -119,9 +163,6 @@ def _without_superseded_native(filters: dict) -> dict:
 
 
 # ── The plan's pieces → Project ──────────────────────────────────────────────
-
-
-_MAX_MIX_POCKETS = 12
 
 
 def _expected_mix_counts(members: list[tuple[int, int]],
@@ -674,15 +715,6 @@ class _Positioner:
         return self._pop_spread(self._flat, accept)
 
 
-#: How a composed plan scores a cell (V3.88, F301): ecology, depth in the
-#: bed, arrangement beside the drifts laid (cohesion and rhythm), and room
-#: for the whole drift there. Ecology still spans the most, so a plant never
-#: goes where it would fail for the sake of its height; without site data
-#: the depth leads.
-_COMPOSED_WEIGHTS = (0.45, 0.30, 0.05, 0.20)
-_COMPOSED_NO_SITE = (0.65, 0.10, 0.25)
-
-
 class ScoredPositioner:
     """Placement cell pool that picks ecologically optimal positions (V1.51).
 
@@ -808,15 +840,17 @@ class ScoredPositioner:
 
         If ``cell_env_map`` is None, delegates to ``_Positioner.take(zone)``
         (which farthest-point-samples its pool).  Otherwise iterates all
-        available cells, scoring each 65% on ecological fit
-        (:func:`score_cell_for_plant`), 15% on composition
+        available cells, scoring each on ecological fit
+        (:func:`score_cell_for_plant`), composition
         (:func:`aesthetic_score` — tall-north gradient, bed cohesion,
-        repetition rhythm) and 20% on spread (:meth:`_spread_score` — prefer
-        unused ground), and picks the best; still returns something (the best
+        repetition rhythm) and spread (:meth:`_spread_score` — prefer
+        unused ground), weighted by ``planting_rules.SCORED_WEIGHTS``,
+        and picks the best; still returns something (the best
         of what remains) rather than None when capacity exists, matching
         ``_Positioner``'s never-drop-a-plant guarantee. Ecological fit stays
         dominant: a wet-obligate still beats the spread pull to a dry corner,
-        because eco spans the full 0–1 while spread contributes at most 0.2."""
+        because eco spans the full 0–1 while spread contributes at most
+        its weight."""
         composed = bool(plant) and self._composer is not None and \
             self._composer.target(plant) is not None
         self._room_m = room_m or self._group_m
@@ -849,8 +883,9 @@ class ScoredPositioner:
                 beauty = aesthetic_score(plant, cell,
                                          lat_range=self._lat_range,
                                          anchors=self._anchors)
-                score = (0.65 * eco + 0.15 * beauty
-                         + 0.20 * self._spread_score(cell))
+                w_eco, w_look, w_spread = SCORED_WEIGHTS
+                score = (w_eco * eco + w_look * beauty
+                         + w_spread * self._spread_score(cell))
             score += self._bonus_cells.get(cell, 0.0)
             if not self._spread_pts and self._pool_centroid is not None:
                 # Epsilon-weight centrality: breaks exact ties toward the
@@ -954,16 +989,17 @@ def _apply_dripline_bonus(positioner: ScoredPositioner,
                           positions: list,
                           canopy_radius_m: float,
                           spacing_m: float) -> None:
-    """Mark cells in the 0.5×–1.5× canopy-radius ring around each placed
-    tree position with a +0.2 score bonus.  Subsequent understory plants
+    """Mark cells in the ring ``DRIPLINE_RING`` times the canopy radius
+    round each placed tree with a ``DRIPLINE_BONUS`` score bonus
+    (``planting_rules``).  Subsequent understory plants
     are attracted to the drip-line — ecologically the most productive zone
     under a canopy tree."""
     if not positions or canopy_radius_m <= 0:
         return
     import math as _m
     cos_lat = _m.cos(positions[0][0] * _m.pi / 180) or 1e-9
-    inner = 0.5 * canopy_radius_m
-    outer = 1.5 * canopy_radius_m
+    inner = DRIPLINE_RING[0] * canopy_radius_m
+    outer = DRIPLINE_RING[1] * canopy_radius_m
     for cell in positioner._all:
         if cell in positioner._used:
             continue
@@ -973,27 +1009,8 @@ def _apply_dripline_bonus(positioner: ScoredPositioner,
             dist = _m.hypot(dx, dy)
             if inner <= dist <= outer:
                 positioner._bonus_cells[cell] = (
-                    positioner._bonus_cells.get(cell, 0.0) + 0.2)
+                    positioner._bonus_cells.get(cell, 0.0) + DRIPLINE_BONUS)
                 break
-
-
-# Ecological layer order — canopy trees anchor first so later groups
-# get to fill the spaces around them (understory, groundcover last).
-_LAYER_ORDER: dict = {
-    "tree": 0, "shrub": 1, "vine": 2,
-    "grass": 3, "sedge": 3, "rush": 3, "herb": 4, "wildflower": 4,
-    "root": 5, "groundcover": 6, "fern": 6,
-}
-
-
-# Density → fraction of the boundary's plantable capacity to fill (V1.50).
-_DENSITY_FRACTION = {"sparse": 0.30, "balanced": 0.60, "full": 0.90}
-
-# Absolute ceiling on auto-generated plants regardless of how large the boundary
-# is — a generated starting design should be a workable seed the user refines,
-# not thousands of markers that stall the map. (A 1 km² lot at balanced density
-# would otherwise want ~thousands.)
-_MAX_GENERATED_PLANTS = 300
 
 
 def _boundary_area_m2(boundary) -> float:
@@ -1008,44 +1025,6 @@ def _boundary_area_m2(boundary) -> float:
     return abs(signed_area(to_local_xy(pts)))
 
 
-# ── Small lots (V2.85, F155) ─────────────────────────────────────────────────
-#
-# Placement anchors every group on a grid of `_SPACING_M` (6 m) cells, which
-# suits acreage and starves a yard: a 12 x 18 m front yard is 216 m^2, six
-# cells, and the density pass targeted 60% of *six*. Traced on an Edmonton
-# yard with the pollinator goal: two plants placed before the critic topped it
-# up to five. Below `_SMALL_LOT_ANCHORS` cells' worth of ground the anchor grid
-# tightens (never below `_MIN_ANCHOR_SPACING_M`) so a yard gets as many anchors
-# as a mid-size lot; a lot of ~1,300 m^2 or more keeps the 6 m grid unchanged.
-_SMALL_LOT_ANCHORS = 36
-_MIN_ANCHOR_SPACING_M = 2.5
-
-#: Plants per square metre at "full" density, the unit the density fraction is
-#: a fraction of (V2.85). Measured in anchor cells before, a unit that meant
-#: one plant per 36 m^2; a naturalistic home planting runs about one plant per
-#: square metre once its drifts fill in. Still capped at `_MAX_GENERATED_PLANTS`.
-_PLANTS_PER_M2 = 1.0
-
-#: A species whose mature footprint (its spacing, squared) takes more than
-#: this share of the plantable area is too big for the site (V2.85): on the
-#: same yard a single Bur Oak, spacing 10 m, reserved nearly every anchor and
-#: left room for one more plant.
-_MAX_FOOTPRINT_SHARE = 0.25
-
-#: A plant taller at maturity than the side of a square of the site's area is
-#: too big for it too (V2.86). The footprint rule reads the crown, and a narrow
-#: crown let a 25 m Lodgepole Pine and a 20 m Tamarack into a 216 m^2 front
-#: yard, where the tree would shade every neighbour and fall onto one. A
-#: judgement, like the footprint share: at 216 m^2 the ceiling is ~14.7 m, at
-#: 900 m^2 it is 30 m and nothing native here is excluded by it.
-_MAX_HEIGHT_PER_SIDE = 1.0
-
-#: Trees, shrubs and vines together may cover this share of the ground by
-#: mature footprint when the density pass multiplies them (V2.85, F155).
-_WOODY_TYPES = ("tree", "shrub", "vine")
-_WOODY_SHARE = 0.35
-
-
 def _density_ceiling(frac: float) -> int:
     """The most plants a generated design may hold at this density.
 
@@ -1056,13 +1035,6 @@ def _density_ceiling(frac: float) -> int:
     """
     full = _DENSITY_FRACTION["full"]
     return int(_MAX_GENERATED_PLANTS * min(1.0, frac / full))
-
-
-#: The finest anchor grid, used when a plan is steered into drawn beds
-#: (V3.28, PY-2): on the 2.5 m yard grid a 15 x 6 m zone held about 14 anchors,
-#: a tree and two shrubs reserved all of them, and the strawberries, violets
-#: and a 31-plant mixed stand had nowhere to go.
-_MIN_BED_ANCHOR_SPACING_M = 1.25
 
 
 def _anchor_spacing_m(boundary, fill_regions=None) -> float:
@@ -1391,16 +1363,17 @@ def _apply_density(plant_items, boundary, density: str, keepout=None,
             for it, w in zip(items, woody)]
     used = sum(f * it[1] for f, it in zip(foot, items))
     sequence = [i for i, w in enumerate(weights) for _ in range(w)]
-    # And no one species becomes the design: a quarter of the fill at most,
-    # once there are enough species to share it. A list that names one plant
+    # And no one species becomes the design: ``ONE_KIND_SHARE`` of the fill
+    # at most, once there are ``SHARE_KINDS`` species to share it. A list that names one plant
     # asked for one plant.
-    share_cap = (max(_DRIFT_MAX_DEFAULT, int(0.25 * target))
-                 if len(items) >= 4 else target)
-    if aim is not None and len(items) >= 4:
+    share_cap = (max(_DRIFT_MAX_DEFAULT, int(ONE_KIND_SHARE * target))
+                 if len(items) >= SHARE_KINDS else target)
+    if aim is not None and len(items) >= SHARE_KINDS:
         # Twice a kind's fair share at most (V3.80): with twenty kinds a
         # quarter of the plan was five times a fair share.
         share_cap = max(_DRIFT_MAX_DEFAULT,
-                        int(math.ceil(2.0 * target / len(items))))
+                        int(math.ceil(FAIR_SHARE_TIMES * target
+                                      / len(items))))
     full = set()
     if aim is not None:
         # The woody kinds come sized (V3.80, plan_layers.woody_counts).
@@ -1447,16 +1420,6 @@ def _plant_spacing_m(plant_id: int, default: float = _SPACING_M) -> float:
     except Exception:  # noqa: BLE001
         pass
     return default
-
-
-# Ecological massing (V2.20): a species repeats as several modest drifts
-# distributed through the design — the Rainer/West "masses repeated in
-# rhythm" pattern (P2, grown-not-designed) — rather than pooling its whole
-# quantity in one blob at a single anchor. Per-drift member caps by habit:
-# trees read as individuals or small groves, shrubs as clumps, herbaceous
-# plants as drifts.
-_DRIFT_MAX: dict = {"tree": 3, "shrub": 6}
-_DRIFT_MAX_DEFAULT = 9
 
 
 def _split_into_drifts(plant_items, composed: bool = False) -> list:
@@ -1560,7 +1523,8 @@ def _place_within_boundary(project, plant_items, community_groups,
             area = beds if 0 < beds < area else area
         if area > 0 and groups:
             spacing = max(_MIN_BED_ANCHOR_SPACING_M,
-                          min(spacing, math.sqrt(area / (2.0 * groups))))
+                          min(spacing, math.sqrt(
+                              area / (BED_ANCHORS_PER_GROUP * groups))))
     grid = positions_in_boundary(boundary, 10_000, center, spacing, phase)
     flat = ([p for p in grid if is_clear(p[0], p[1], keepout)]
             if keepout else grid)
@@ -1878,7 +1842,8 @@ def _place_within_boundary(project, plant_items, community_groups,
             # After placing a canopy tree, attract understory plants to the
             # drip-line ring; clear the bonus once a non-tree group has used it.
             height = plant_row.get("mature_height_meters") or 0
-            is_canopy = plant_type == "tree" and (height or 0) >= 4.0
+            is_canopy = (plant_type == "tree"
+                         and (height or 0) >= CANOPY_TREE_M)
             if is_canopy:
                 canopy_r = plant_row.get("mature_canopy_m") or spacing
                 _apply_dripline_bonus(positioner, positions,
@@ -2164,20 +2129,6 @@ def _place_within_boundary(project, plant_items, community_groups,
 
 # ── Goal feedback + the planner ──────────────────────────────────────────────
 
-_OFFLINE_PLANT_CAP = 7  # how many individual plants the planner places
-
-# Habit buckets for the offline pick, in round-robin priority order: the
-# herbaceous matrix carries a naturalistic design, but one pass across all
-# buckets first guarantees vertical layers (a habitat-score component and
-# basic ecological structure) before forbs/grasses fill the remaining slots.
-_OFFLINE_BUCKETS: tuple = (
-    ("wildflower", "herb"),
-    ("grass", "sedge", "rush"),
-    ("shrub",),
-    ("tree",),
-    ("groundcover", "vine", "fern"),
-)
-
 
 def _priority(site=None):
     """``row -> (band, -Impact, -stock)``, smaller first: the plant list's
@@ -2229,18 +2180,11 @@ def _rank_offline_plants(plants: list, site=None, variant: int = 0) -> list:
         return locality_rank(p.get("scientific_name") or "", site[0], site[1])
     def value(p: dict) -> int:
         uses = p.get("permaculture_uses") or ""
-        v = 0
-        if "keystone_species" in uses:
-            v += 3
-        if "host_plant" in uses:
-            v += 2
-        if "pollinator" in uses:
-            v += 1
-        if "bird_food" in uses:
-            v += 1
+        v = sum(points for use, points in VALUE_POINTS.items()
+                if use in uses)
         water = (p.get("water_needs") or "").lower()
         if (p.get("plant_type") or "").lower() == "aquatic" or "high" in water:
-            v -= 6
+            v -= WET_PENALTY
         return v
 
     buckets: dict = {b: [] for b in _OFFLINE_BUCKETS}
@@ -2293,7 +2237,8 @@ def _ecoregion_words(key: str) -> list:
     """Words a seeded community's *name* might share with this region.
 
     Used to prefer "Aspen Parkland Edge" on a parkland site and "Riparian
-    Willow Thicket" on a streamside one — a soft +3 on a name match, never a
+    Willow Thicket" on a streamside one — a soft ``COMMUNITY_POINTS``
+    region score on a name match, never a
     filter.
 
     V2.68: this was a hand-typed dict of the six regions that existed when it
@@ -2332,11 +2277,11 @@ def _ecoregion_words(key: str) -> list:
 
 
 def _select_offline_communities(communities: list[dict], goals, site_config,
-                                budget, max_n: int = 3,
+                                budget, max_n: int = MAX_COMMUNITIES,
                                 variant: int = 0) -> list[int]:
     """Pick up to ``max_n`` seeded communities that fit the goals + site,
-    scored by goal-name match (+2 each) and ecoregion-name match
-    (+3). This is the D2 upgrade: the offline design lays down a couple of
+    scored by goal-name match and ecoregion-name match
+    (``planting_rules.COMMUNITY_POINTS``). This is the D2 upgrade: the offline design lays down a couple of
     grounded plant communities instead of a single default. Falls back to one
     sensible default when nothing scores and there's no budget pressure."""
     if not communities:
@@ -2352,12 +2297,12 @@ def _select_offline_communities(communities: list[dict], goals, site_config,
 
     def _score(c: dict) -> int:
         text = ((c.get("name") or "") + " " + (c.get("description") or "")).lower()
-        s = sum(2 for h in hints if h in text)
+        s = sum(COMMUNITY_POINTS["goal"] for h in hints if h in text)
         # The region itself scores once; the ecozone above it is a weaker but
-        # real signal, so the whole lineage is worth at most one +3 rather
+        # real signal, so the whole lineage scores at most once rather
         # than one per level, which would let a deep key outvote the goals.
         if any(word in text for word in eco_words):
-            s += 3
+            s += COMMUNITY_POINTS["region"]
         # Among communities that fit, one people can buy whole wins, one with
         # a plant rarely sold loses a point, and one with more than a third of
         # them two (V3.14): a community is placed whole, so one rare member is
@@ -2365,7 +2310,9 @@ def _select_offline_communities(communities: list[dict], goals, site_config,
         # alone never picks a community.
         share = rarity.get(c.get("id"), 0.0)
         if s > 0:
-            s += 1 if share == 0 else (-2 if share > 1 / 3 else -1)
+            s += (COMMUNITY_POINTS["all_sold"] if share == 0
+                  else COMMUNITY_POINTS["many_rare"] if share > MANY_RARE
+                  else COMMUNITY_POINTS["some_rare"])
         return s
 
     scored = [(_score(c), c) for c in communities]
@@ -2380,17 +2327,8 @@ def _select_offline_communities(communities: list[dict], goals, site_config,
     return [c["id"] for c in picks if c.get("id") is not None]
 
 
-_MEADOW_MATRIX_TYPES = ("grass", "sedge", "rush")
-_MEADOW_FORB_TYPES = ("wildflower", "herb")
-
-
-#: The share of a plan's plants its meadow stand takes (V2.85: "35% of the
-#: fill target"), named in V3.80 when the kinds were sized around it.
-_MEADOW_SHARE = 0.35
-
-
 def _offline_plant_mix(ranked_pool: list, capacity: int,
-                       frac: float, *, grass_parts: int = 3,
+                       frac: float, *, grass_parts: int = MEADOW_GRASS_PARTS,
                        aim: Optional[int] = None,
                        reserve: tuple = ()) -> Optional[dict]:
     """The planner's signature meadow gesture: ONE interleaved stand of
@@ -2401,7 +2339,7 @@ def _offline_plant_mix(ranked_pool: list, capacity: int,
 
     The stand is sized from the site's plantable capacity so a small yard
     gets a pocket meadow and an acreage gets a real sweep — clamped to
-    [8, 48] plants (the mix supplements the individual drifts, it doesn't
+    ``MEADOW_PLANTS`` (the mix supplements the individual drifts, it doesn't
     replace the whole design).
 
     Since V3.80 ``aim`` (the plants the whole plan aims at) sizes it in place
@@ -2438,14 +2376,15 @@ def _offline_plant_mix(ranked_pool: list, capacity: int,
     else:
         return None
     whole = aim if aim is not None else (capacity or 20) * (frac or 0.6)
-    quantity = max(8, min(48, int(whole * _MEADOW_SHARE)))
+    quantity = max(MEADOW_PLANTS[0],
+                   min(MEADOW_PLANTS[1], int(whole * _MEADOW_SHARE)))
     return {"members": members, "quantity": quantity, "layout": "drift"}
 
 
 def _habit_weight(ptype: str) -> int:
-    """How fast a habit's quantity grows in the density pass (V2.20): a tree
-    one, a shrub or vine two, the herbaceous layers four."""
-    return (1 if ptype == "tree" else 2 if ptype in ("shrub", "vine") else 4)
+    """How fast a habit's quantity grows in the density pass (V2.20,
+    ``planting_rules.HABIT_WEIGHTS``)."""
+    return HABIT_WEIGHTS.get(ptype, HABIT_WEIGHT_DEFAULT)
 
 
 def _kinds_and_aim(plants: list, in_mix: list, in_comms: list,
@@ -2640,7 +2579,7 @@ def _fewer_kinds(chosen: list, room: int, woody: Optional[dict] = None
         return sum(woody.get(r.get("id"), 1)
                    if (r.get("plant_type") or "") in _WOODY_TYPES
                    else MIN_DRIFT for r in rows)
-    while len(kept) > 4 and need(kept) > max(0, room):
+    while len(kept) > FEWEST_KINDS and need(kept) > max(0, room):
         kept.pop()
     return kept
 
@@ -2680,13 +2619,13 @@ def _offline_community_plan(community_ids: list[int],
     ids = [cid for cid in (community_ids or []) if cid is not None]
     if not ids:
         return [], []
-    roomy = (capacity or 0) >= 24     # ~4+ of the 6 m anchor cells per pocket
+    roomy = (capacity or 0) >= MIX_ROOM[0]   # ~4+ 6 m anchor cells a pocket
     if len(ids) == 1:
         return [{"id": ids[0], "count": 2 if roomy else 1,
                  "layout": ""}], []
     pockets = min(_MAX_MIX_POCKETS,
-                  len(ids) + (2 if (capacity or 0) >= 48 else 1 if roomy
-                              else 0))
+                  len(ids) + (2 if (capacity or 0) >= MIX_ROOM[1]
+                              else 1 if roomy else 0))
     members = [(ids[0], 2)] + [(cid, 1) for cid in ids[1:]]
     return [], [{"members": members, "count": pockets, "layout": ""}]
 
@@ -3199,11 +3138,12 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # enough to cover the target share of the ground it plants. Until V3.80
     # the aim was the lot's capacity, so a plan in beds filled every anchor
     # before the cover was asked (half covered at "40%").
-    grassy = 1 if goal_filters.get("pollinator_only") else 3
+    grassy = (POLLINATOR_GRASS_PARTS if goal_filters.get("pollinator_only")
+              else MEADOW_GRASS_PARTS)
     from src.plan_layers import GRASS_SHARE
     grass_share = GRASS_SHARE if goal_filters.get("pollinator_only") else None
-    reserve = tuple(plants[_OFFLINE_PLANT_CAP * 2:_OFFLINE_PLANT_CAP * 6])
-    meadow = (_offline_plant_mix(plants[:_OFFLINE_PLANT_CAP * 2], capacity,
+    reserve = tuple(plants[MEADOW_POOL:MEADOW_RESERVE])
+    meadow = (_offline_plant_mix(plants[:MEADOW_POOL], capacity,
                                  frac, grass_parts=grassy, reserve=reserve)
               if setting != "front" else None)    # a front yard has no meadow
     by_id = {p["id"]: p for p in plants}
@@ -3226,7 +3166,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         c_groups, c_mixes = _within_share(c_groups, c_mixes, aim)
     grass_in_mix = tall_in_mix = 0
     if meadow:
-        meadow = _offline_plant_mix(plants[:_OFFLINE_PLANT_CAP * 2], capacity,
+        meadow = _offline_plant_mix(plants[:MEADOW_POOL], capacity,
                                     frac, grass_parts=grassy, aim=aim,
                                     reserve=reserve)
         p_mixes.append(meadow)
