@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """
-scripts/fetch_animal_photos.py — a photograph for each animal a homeowner may
-be shown, from iNaturalist, openly licensed (F270, V3.55; docs/plans/
-V3.55-the-year-and-who-it-feeds.md).
+scripts/fetch_animal_photos.py — a photograph for each animal in the
+catalogue, from iNaturalist, openly licensed (F270, V3.55; docs/plans/
+V3.55-the-year-and-who-it-feeds.md; widened in V4.47, F257).
 
-**Runs on the owner's PC**: no cloud session reaches iNaturalist's API.
+**Needs iNaturalist's API** (``api.inaturalist.org``), which a cloud session
+reaches only where its environment allows the host; the owner's PC always
+can. V4.47 ran it in a session the owner allowed.
 
-Design › Through the year names the animals recorded eating a design's plants
-and recorded near the yard; 58 of the 1,144 catalogue animals carry a
-photograph. This finds one for each animal that could be named and has none:
-an English name, one species (no *spp.*), most recorded near the region pack's
-place first.
+It looks for every animal that is **one species and has no photograph**,
+**bees first** (F257), then the most recorded near the region pack's place.
+Until V4.47 it asked only animals with an English name, the ones Design ›
+Through the year may name; that left 266 of the 280 bees with no photograph
+unasked, and a plain run asked nobody at all. A photograph is seen wherever
+an animal is: the website gives every animal a page and the 3D card shows any
+creature's. A genus row (*Andrena spp.*, "Mining Bees") is still not asked:
+no one species' photograph shows a genus.
 
-For each it asks iNaturalist for the species, reads its own photo set first
+For each it asks iNaturalist for the species (``species_for``: the name
+itself, else the one species iNaturalist holds it as a synonym of, and only
+an animal; V4.47), reads its own photo set first
 (``fetch_inaturalist_images``, whose licence rules this uses unchanged: CC0,
 CC BY and CC BY-SA, bees too since V3.79), and when none of those may
 ship, the most-liked research-grade observations whose photo may. V3.34 found
@@ -20,18 +27,24 @@ that the species' own set is where the old fetch fell short, not the licences:
 observations are where the open photographs are.
 
 It writes ``data/fetched/animal_photos.json``, which is committed and folded
-into ``data/fauna_master.json`` in a session by ``scripts/fold_animal_photos.py``.
-Resumable: an animal already in the file is not asked again (``--force`` asks
-again). About one request a second, as iNaturalist asks.
+into ``data/fauna_master.json`` in a session by
+``scripts/fold_animal_photos.py``.
+Resumable: an animal found is not asked again, nor one found wanting under
+every licence its kind may take today (``none_asked`` keeps the licences each
+was asked under; a miss without them, as the V3.76 run's are, is asked again).
+``--misses`` asks every miss again, as after a change to how a name is
+matched (V4.47's), and ``--force`` everyone. About one request a second, as
+iNaturalist asks: two or three an animal, so the 838 V4.47 found unasked take
+about forty-five minutes.
 
 Windows (PowerShell), from the repo root:
 
     python .\\scripts\\fetch_animal_photos.py --probe
     python .\\scripts\\fetch_animal_photos.py
 
-``--probe`` asks about one animal (the Monarch) and prints what came back,
-without writing anything: run it first, because this script was written
-without seeing a live answer. ``--limit 20`` stops after twenty animals.
+``--probe`` asks about the Monarch and the first bee the run would ask, and
+prints what came back, without writing anything. ``--limit 20`` stops after
+twenty animals.
 """
 
 from __future__ import annotations
@@ -59,25 +72,98 @@ OUT = os.path.join(_ROOT, "data", "fetched", "animal_photos.json")
 API = "https://api.inaturalist.org/v1"
 #: How many observations to read when the species' own photos may not ship.
 OBSERVATIONS = 10
+#: How many of iNaturalist's answers to a name are read. It ranks other
+#: kingdoms' names first: asked for "Lagopus lagopus", it put the Willow
+#: Ptarmigan seventh, after a clover and a plantain once named *Lagopus*.
+SEARCH = 30
+#: iNaturalist's id for the animal kingdom: a photograph is taken only of a
+#: species under it.
+ANIMALIA = 1
 
 
 # ── Which animals (no network) ──────────────────────────────────────────────
 
+def askable(animal: dict) -> bool:
+    """One species, whatever it is called (V4.47): a binomial, not a genus
+    row such as *Andrena spp.*, which no one species' photograph shows."""
+    sci = (animal.get("scientific_name") or "").strip()
+    return len(sci.split()) >= 2 and "spp" not in sci
+
+
 def wanted(fauna: list, near: dict, force: bool = False) -> list:
-    """The animals to look for, most recorded near the place first: those that
-    could be named (an English name, one species) and, unless ``force``, have
-    no photograph yet."""
-    from src.through_the_year import one_species
-    rows = []
-    for f in fauna:
-        if not one_species(f):
-            continue
-        if f.get("image_url") and not force:
-            continue
-        rows.append(f)
-    rows.sort(key=lambda f: (-(near.get(f["scientific_name"]) or {}).get(
-        "near", 0), f["common_name"].lower()))
+    """The animals to look for: every single species that, unless ``force``,
+    has no photograph yet; bees first (F257), then the most recorded near
+    the place, then by name."""
+    rows = [f for f in fauna
+            if askable(f) and (force or not f.get("image_url"))]
+    rows.sort(key=lambda f: (
+        (f.get("taxon") or "") != "bee",
+        -(near.get(f["scientific_name"]) or {}).get("near", 0),
+        (f.get("common_name") or f["scientific_name"]).lower()))
     return rows
+
+
+def settled(done: dict, animal: dict) -> bool:
+    """Whether ``animal`` need not be asked again: found, or found wanting
+    under every licence its kind may take today. A miss with no licences
+    recorded is asked again: the V3.76 run asked bees under CC0 and CC BY
+    only, before V3.79 let them take CC BY-SA, and kept no record of it."""
+    sci = animal["scientific_name"]
+    if sci in done.get("photos", {}):
+        return True
+    if sci not in done.get("none", []):
+        return False
+    asked = set((done.get("none_asked") or {}).get(sci) or ())
+    return accept_for(animal.get("taxon")) <= asked
+
+
+def to_ask(fauna: list, near: dict, done: dict, force: bool = False,
+           misses: bool = False) -> list:
+    """This run's animals, in ``wanted``'s order: those not ``settled``;
+    with ``misses`` every miss as well (after a change to how a name is
+    matched, as V4.47's); with ``force`` everyone."""
+    again = set(done.get("none") or ()) if misses else set()
+    return [f for f in wanted(fauna, near, force)
+            if force or f["scientific_name"] in again
+            or not settled(done, f)]
+
+
+def record(done: dict, animal: dict, row: "dict | None") -> None:
+    """Keep what one question found: the photograph, or the miss with the
+    licences it was asked under."""
+    sci = animal["scientific_name"]
+    misses = done.setdefault("none", [])
+    asked = done.setdefault("none_asked", {})
+    if row:
+        done.setdefault("photos", {})[sci] = row
+        if sci in misses:
+            misses.remove(sci)
+        asked.pop(sci, None)
+        return
+    if sci not in misses:
+        misses.append(sci)
+    asked[sci] = sorted(accept_for(animal.get("taxon")))
+
+
+def species_for(results: list, sci: str) -> "dict | None":
+    """The species iNaturalist files ``sci`` under, among its answers to a
+    search: the one of that name, else the one it holds ``sci`` as a synonym
+    of (its ``matched_term``: *Grus canadensis* is its *Antigone canadensis*,
+    *Speyeria cybele* its *Argynnis cybele*). Only an animal, and only one: a
+    name two species hold as a synonym (a species split) is neither's here.
+    Until V4.47 the fetch took only the exact name among the first five
+    answers, and missed the Sandhill Crane, the Northern Shoveler and the
+    fritillaries."""
+    want = (sci or "").strip().lower()
+    animals = [t for t in results or []
+               if ANIMALIA in (t.get("ancestor_ids") or ())
+               and t.get("is_active") is not False]
+    exact = [t for t in animals if (t.get("name") or "").lower() == want]
+    if exact:
+        return exact[0]
+    synonym = [t for t in animals
+               if (t.get("matched_term") or "").lower() == want]
+    return synonym[0] if len(synonym) == 1 else None
 
 
 def from_observations(results: list, accept) -> "dict | None":
@@ -114,9 +200,8 @@ def find(animal: dict, sleep: float) -> "dict | None":
     """One photograph for ``animal``, or None."""
     accept = accept_for(animal.get("taxon"))
     sci = animal["scientific_name"]
-    found = _get("taxa", {"q": sci, "rank": "species", "per_page": 5})
-    taxon = next((t for t in found.get("results") or []
-                  if (t.get("name") or "").lower() == sci.lower()), None)
+    found = _get("taxa", {"q": sci, "rank": "species", "per_page": SEARCH})
+    taxon = species_for(found.get("results"), sci)
     time.sleep(sleep)
     if taxon is None:
         return None
@@ -125,17 +210,19 @@ def find(animal: dict, sleep: float) -> "dict | None":
     pick = next(open_candidates(taxon_candidates(detail[0]), accept), None)
     if pick:
         url, attribution, code = pick
-        return {"url": url, "attribution": attribution, "license": code,
-                "page": f"https://www.inaturalist.org/taxa/{taxon['id']}",
-                "taxon_id": taxon["id"]}
-    obs = _get("observations", {
-        "taxon_id": taxon["id"], "quality_grade": "research",
-        "photo_license": ",".join(sorted(accept)), "order_by": "votes",
-        "per_page": OBSERVATIONS})
-    time.sleep(sleep)
-    row = from_observations(obs.get("results"), accept)
+        row = {"url": url, "attribution": attribution, "license": code,
+               "page": f"https://www.inaturalist.org/taxa/{taxon['id']}"}
+    else:
+        obs = _get("observations", {
+            "taxon_id": taxon["id"], "quality_grade": "research",
+            "photo_license": ",".join(sorted(accept)), "order_by": "votes",
+            "per_page": OBSERVATIONS})
+        time.sleep(sleep)
+        row = from_observations(obs.get("results"), accept)
     if row:
         row["taxon_id"] = taxon["id"]
+        if (taxon.get("name") or "").lower() != sci.lower():
+            row["inat_name"] = taxon["name"]     # found under a synonym
     return row
 
 
@@ -144,6 +231,8 @@ def main(argv=None) -> int:
     ap.add_argument("--probe", action="store_true",
                     help="ask about the Monarch and print it; write nothing")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--misses", action="store_true",
+                    help="ask again about every animal kept as a miss")
     ap.add_argument("--force", action="store_true",
                     help="ask again about animals already found")
     ap.add_argument("--sleep", type=float, default=1.0)
@@ -151,28 +240,29 @@ def main(argv=None) -> int:
 
     with open(FAUNA, encoding="utf-8") as fh:
         fauna = json.load(fh)
-    if args.probe:
-        monarch = next(f for f in fauna
-                       if f["scientific_name"] == "Danaus plexippus")
-        print(json.dumps(find(monarch, args.sleep), indent=2))
-        return 0
     try:
         with open(RECORDS, encoding="utf-8") as fh:
             near = json.load(fh).get("animals") or {}
     except FileNotFoundError:
         near = {}
+    if args.probe:
+        monarch = next(f for f in fauna
+                       if f["scientific_name"] == "Danaus plexippus")
+        bee = next((f for f in wanted(fauna, near)
+                    if (f.get("taxon") or "") == "bee"), None)
+        for animal in [monarch] + ([bee] if bee else []):
+            print(f"{animal['common_name']} ({animal['scientific_name']}):")
+            print(json.dumps(find(animal, args.sleep), indent=2))
+        return 0
     try:
         with open(OUT, encoding="utf-8") as fh:
             done = json.load(fh)
     except FileNotFoundError:
         done = {"_about": "Photographs for animals, from iNaturalist, openly "
-                          "licensed. Written by scripts/fetch_animal_photos.py "
-                          "on the owner's PC; folded by "
-                          "scripts/fold_animal_photos.py.",
-                "photos": {}, "none": []}
-    todo = [f for f in wanted(fauna, near, args.force)
-            if args.force or (f["scientific_name"] not in done["photos"]
-                              and f["scientific_name"] not in done["none"])]
+                          "licensed. Written by scripts/fetch_animal_photos.py; "
+                          "folded by scripts/fold_animal_photos.py.",
+                "photos": {}, "none": [], "none_asked": {}}
+    todo = to_ask(fauna, near, done, force=args.force, misses=args.misses)
     if args.limit:
         todo = todo[:args.limit]
     print(f"{len(todo)} animals to look for")
@@ -183,15 +273,13 @@ def main(argv=None) -> int:
         except Exception as exc:                           # noqa: BLE001
             print(f"  {sci}: {exc}; stopping here, run again to carry on")
             break
-        if row:
-            done["photos"][sci] = row
-        elif sci not in done["none"]:
-            done["none"].append(sci)
+        record(done, animal, row)
         print(f"  {i}/{len(todo)} {animal['common_name']}: "
               f"{row['license'] if row else 'none that may ship'}")
         os.makedirs(os.path.dirname(OUT), exist_ok=True)
-        with open(OUT, "w", encoding="utf-8") as fh:
+        with open(OUT + ".part", "w", encoding="utf-8") as fh:
             json.dump(done, fh, indent=1, sort_keys=True)
+        os.replace(OUT + ".part", OUT)      # a stop mid-write keeps the last
     print(f"{len(done['photos'])} found, {len(done['none'])} with none that "
           f"may ship. Commit {os.path.relpath(OUT, _ROOT)}.")
     return 0

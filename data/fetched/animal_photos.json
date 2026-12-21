@@ -13,15 +13,708 @@
   "Nomada bella",
   "Lycaena heteronea",
   "Cupido comyntas",
-  "Xeromelecta californica",
   "Nomada aquilarum",
   "Nomada lehighensis",
   "Triepeolus balteatus",
   "Schizura concinna",
   "Nomada snowii",
   "Triepeolus subalpinus",
-  "Lagopus lagopus"
+  "Lagopus lagopus",
+  "Osmia tersula",
+  "Coelioxys funerarius",
+  "Lasioglossum ruidosense",
+  "Osmia pusilla",
+  "Lasioglossum novascotiae",
+  "Osmia nanula",
+  "Andrena persimulata",
+  "Andrena sigmundi",
+  "Colletes phaceliae",
+  "Heriades variolosa",
+  "Lasioglossum inconditum",
+  "Osmia densa",
+  "Pseudopanurgus parvus",
+  "Andrena nigrihirta",
+  "Lasioglossum athabascense",
+  "Osmia juxta",
+  "Osmia simillima",
+  "Osmia trevoris",
+  "Andrena birtwelli",
+  "Andrena caerulea",
+  "Andrena candida",
+  "Andrena cyanophila",
+  "Andrena knuthiana",
+  "Andrena lawrencei",
+  "Andrena mariae",
+  "Andrena medionitens",
+  "Andrena melanochroa",
+  "Andrena microchlora",
+  "Andrena miranda",
+  "Andrena pallidifovea",
+  "Andrena salictaria",
+  "Andrena schuhi",
+  "Andrena scurra",
+  "Andrena sladeni",
+  "Andrena subtilis",
+  "Andrena surda",
+  "Andrena topazana",
+  "Andrena transnigra",
+  "Andrena trevoris",
+  "Andrena wheeleri",
+  "Anthidiellum robertsoni",
+  "Anthidium mormonum",
+  "Anthidium tenuiflorae",
+  "Anthidium utahense",
+  "Calliopsis coloradensis",
+  "Coelioxys edita",
+  "Coelioxys grindeliae",
+  "Coelioxys porterae",
+  "Coelioxys sodalis",
+  "Colletes consors",
+  "Colletes gypsicolens",
+  "Colletes kincaidii",
+  "Dianthidium pudicum",
+  "Eucera acerba",
+  "Eucera atriventris",
+  "Eucera douglasiana",
+  "Heriades cressoni",
+  "Hoplitis hypocrita",
+  "Hoplitis pilosifrons",
+  "Hoplitis sambuci",
+  "Hoplitis truncata",
+  "Lasioglossum aff.nevadense",
+  "Lasioglossum albipenne",
+  "Lasioglossum albohirtum",
+  "Lasioglossum anhypops",
+  "Lasioglossum brunneiventre",
+  "Lasioglossum colatum",
+  "Lasioglossum cooleyi",
+  "Lasioglossum dashwoodi",
+  "Lasioglossum egregium",
+  "Lasioglossum glabriventre",
+  "Lasioglossum knereri",
+  "Lasioglossum macroprosopum",
+  "Lasioglossum marinense",
+  "Lasioglossum nevadense",
+  "Lasioglossum nr.pavoninum",
+  "Lasioglossum obnubilum",
+  "Lasioglossum pacatum",
+  "Lasioglossum prasinogaster",
+  "Lasioglossum punctatoventre",
+  "Lasioglossum sandhousiellum",
+  "Lasioglossum sedi",
+  "Lasioglossum succinipenne",
+  "Lasioglossum trizonatum",
+  "Megachile lapponica",
+  "Megachile nivalis",
+  "Megachile onobrychidis",
+  "Megachile subnigra",
+  "Megachile wheeleri",
+  "Melecta thoracica",
+  "Melissodes utahensis",
+  "Osmia aff.paradisica",
+  "Osmia albolateralis",
+  "Osmia atrocyanea",
+  "Osmia bella",
+  "Osmia bruneri",
+  "Osmia californica",
+  "Osmia calla",
+  "Osmia cyanella",
+  "Osmia exigua",
+  "Osmia kincaidii",
+  "Osmia longula",
+  "Osmia malina",
+  "Osmia marginipennis",
+  "Osmia nigriventris",
+  "Osmia odontogaster",
+  "Osmia paradisica",
+  "Osmia pentstemonis",
+  "Osmia proxima",
+  "Osmia subaustralis",
+  "Osmia tristella",
+  "Panurginus ineptus"
  ],
+ "none_asked": {
+  "Andrena birtwelli": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena caerulea": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena candida": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena cyanophila": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena knuthiana": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena lawrencei": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena mariae": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena medionitens": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena melanochroa": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena microchlora": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena miranda": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena nigrihirta": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena pallidifovea": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena persimulata": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena salictaria": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena schuhi": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena scurra": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena sigmundi": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena sladeni": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena subtilis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena surda": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena topazana": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena transnigra": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena trevoris": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Andrena wheeleri": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Anthidiellum robertsoni": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Anthidium mormonum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Anthidium tenuiflorae": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Anthidium utahense": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Calliopsis coloradensis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Coelioxys edita": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Coelioxys funerarius": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Coelioxys grindeliae": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Coelioxys porterae": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Coelioxys sodalis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Colletes consors": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Colletes gypsicolens": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Colletes kincaidii": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Colletes phaceliae": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Dianthidium pudicum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Eucera acerba": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Eucera atriventris": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Eucera douglasiana": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Heriades cressoni": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Heriades variolosa": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Hoplitis hypocrita": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Hoplitis pilosifrons": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Hoplitis sambuci": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Hoplitis truncata": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum aff.nevadense": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum albipenne": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum albohirtum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum anhypops": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum athabascense": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum brunneiventre": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum colatum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum cooleyi": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum dashwoodi": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum egregium": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum glabriventre": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum inconditum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum knereri": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum macroprosopum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum marinense": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum nevadense": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum novascotiae": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum nr.pavoninum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum obnubilum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum pacatum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum prasinogaster": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum punctatoventre": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum ruidosense": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum sandhousiellum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum sedi": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum succinipenne": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Lasioglossum trizonatum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Megachile lapponica": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Megachile nivalis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Megachile onobrychidis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Megachile subnigra": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Megachile wheeleri": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Melecta thoracica": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Melissodes utahensis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Nomada aquilarum": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Nomada bella": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Nomada lehighensis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia aff.paradisica": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia albolateralis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia atrocyanea": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia bella": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia bruneri": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia californica": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia calla": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia cyanella": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia densa": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia exigua": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia juxta": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia kincaidii": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia longula": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia malina": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia marginipennis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia nanula": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia nigriventris": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia odontogaster": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia paradisica": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia pentstemonis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia proxima": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia pusilla": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia simillima": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia subaustralis": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia tersula": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia trevoris": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Osmia tristella": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Panurginus ineptus": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Pseudopanurgus parvus": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ],
+  "Triepeolus balteatus": [
+   "cc-by",
+   "cc-by-sa",
+   "cc0"
+  ]
+ },
  "photos": {
   "Adalia bipunctata": {
    "attribution": "(c) Alexis Tinker-Tsavalas, some rights reserved (CC BY), uploaded by Alexis Tinker-Tsavalas",
@@ -36,6 +729,27 @@
    "page": "https://www.inaturalist.org/taxa/334163",
    "taxon_id": 334163,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/2476229/medium.jpg"
+  },
+  "Agapostemon femoratus": {
+   "attribution": "(c) Dustin VanOverbeke, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/15019446",
+   "taxon_id": 307033,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/22412821/medium.jpeg"
+  },
+  "Agapostemon splendens": {
+   "attribution": "(c) Steve Kerr, some rights reserved (CC BY), uploaded by Steve Kerr",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199056",
+   "taxon_id": 199056,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/1758569/medium.jpg"
+  },
+  "Agapostemon texanus": {
+   "attribution": "(c) Frankie Simmons, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/239182209",
+   "taxon_id": 1581468,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/425942421/medium.jpeg"
   },
   "Agelaius phoeniceus": {
    "attribution": "(c) anonymous, some rights reserved (CC BY-SA)",
@@ -65,12 +779,243 @@
    "taxon_id": 59300,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/42254542/medium.jpeg"
   },
+  "Andrena amphibola": {
+   "attribution": "(c) Joel Gardner, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/270095290",
+   "taxon_id": 453646,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/485695058/medium.jpg"
+  },
+  "Andrena angustitarsata": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/214719023",
+   "taxon_id": 346696,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/379556786/medium.jpeg"
+  },
+  "Andrena astragali": {
+   "attribution": "no rights reserved, uploaded by USGS Bee Inventory and Monitoring Lab",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/336467",
+   "taxon_id": 336467,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/571464/medium.jpg"
+  },
+  "Andrena auricoma": {
+   "attribution": "(c) Arvel Hernandez, some rights reserved (CC BY-SA)",
+   "license": "cc-by-sa",
+   "page": "https://www.inaturalist.org/observations/78891057",
+   "taxon_id": 361386,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/129158225/medium.jpeg"
+  },
+  "Andrena canadensis": {
+   "attribution": "(c) Claire Moxon-Waltz, some rights reserved (CC BY), uploaded by Claire Moxon-Waltz",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199002",
+   "taxon_id": 199002,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/51300171/medium.jpeg"
+  },
+  "Andrena carlini": {
+   "attribution": "(c) Matt Pelikan, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/280265263",
+   "taxon_id": 199001,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/503344906/medium.jpeg"
+  },
+  "Andrena carolina": {
+   "attribution": "(c) Bernie Paquette, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/364407015",
+   "taxon_id": 199000,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/665229638/medium.jpg"
+  },
+  "Andrena clarkella": {
+   "attribution": "(c) Claire Moxon-Waltz, some rights reserved (CC BY), uploaded by Claire Moxon-Waltz",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/198998",
+   "taxon_id": 198998,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/72658767/medium.jpeg"
+  },
+  "Andrena columbiana": {
+   "attribution": "(c) Syd Cannings, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/129775890",
+   "taxon_id": 459005,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/220591487/medium.jpeg"
+  },
+  "Andrena crataegi": {
+   "attribution": "(c) Matt Pelikan, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/165998503",
+   "taxon_id": 199011,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/287411496/medium.jpeg"
+  },
+  "Andrena cressonii": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/112341684",
+   "taxon_id": 199010,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/189754988/medium.jpeg"
+  },
+  "Andrena erythrogaster": {
+   "attribution": "no rights reserved, uploaded by Bruce Cook",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/198995",
+   "taxon_id": 198995,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/202964972/medium.jpeg"
+  },
+  "Andrena forbesii": {
+   "attribution": "(c) Bernie Paquette, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/168710725",
+   "taxon_id": 198993,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/292418411/medium.jpeg"
+  },
+  "Andrena frigida": {
+   "attribution": "(c) christine123, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/19368844",
+   "taxon_id": 198991,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/29786739/medium.jpg"
+  },
+  "Andrena helianthi": {
+   "attribution": "no rights reserved, uploaded by Ann McKenzie",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/198989",
+   "taxon_id": 198989,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28467467/medium.jpeg"
+  },
+  "Andrena hippotes": {
+   "attribution": "(c) Matt Pelikan, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/119727623",
+   "taxon_id": 198988,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/202429150/medium.jpeg"
+  },
+  "Andrena hirticincta": {
+   "attribution": "(c) Bernie Paquette, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/131514353",
+   "taxon_id": 198987,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/223819700/medium.jpeg"
+  },
+  "Andrena lupinorum": {
+   "attribution": "no rights reserved, uploaded by USGS Bee Inventory and Monitoring Lab",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/213588",
+   "taxon_id": 213588,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/571484/medium.jpg"
+  },
+  "Andrena merriami": {
+   "attribution": "no rights reserved, uploaded by USGS Bee Inventory and Monitoring Lab",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/213590",
+   "taxon_id": 213590,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/571506/medium.jpg"
+  },
+  "Andrena milwaukeensis": {
+   "attribution": "(c) Jake McCumber, some rights reserved (CC BY), uploaded by Jake McCumber",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/198981",
+   "taxon_id": 198981,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/380823853/medium.jpeg"
+  },
+  "Andrena miserabilis": {
+   "attribution": "(c) James Kindt, some rights reserved (CC BY), uploaded by James Kindt",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/198979",
+   "taxon_id": 198979,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/259067065/medium.jpg"
+  },
+  "Andrena nigrocaerulea": {
+   "attribution": "(c) Arvel Hernandez, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/156141478",
+   "taxon_id": 345300,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/269954702/medium.jpeg"
+  },
+  "Andrena nivalis": {
+   "attribution": "(c) USGS Bee Inventory and Monitoring Lab, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/198974",
+   "taxon_id": 198974,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/11383577/medium.jpg"
+  },
+  "Andrena porterae": {
+   "attribution": "(c) Elliott Gordon, some rights reserved (CC BY), uploaded by Elliott Gordon",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/459019",
+   "taxon_id": 459019,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/286796939/medium.jpeg"
+  },
+  "Andrena prunorum": {
+   "attribution": "(c) Parker James Lloyd, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/341791127",
+   "taxon_id": 57667,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/622289026/medium.jpg"
+  },
+  "Andrena robervalensis": {
+   "attribution": "no rights reserved, uploaded by Bruce Cook",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/1366109",
+   "taxon_id": 1366109,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/155652742/medium.jpeg"
+  },
+  "Andrena rufosignata": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/79326481",
+   "taxon_id": 198967,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/129922538/medium.jpeg"
+  },
+  "Andrena salicifloris": {
+   "attribution": "no rights reserved, uploaded by Ink-Kawinwit Kittipalawattanapol",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/213594",
+   "taxon_id": 213594,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/366710505/medium.jpeg"
+  },
+  "Andrena sola": {
+   "attribution": "(c) Zack Abbey, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/281370685",
+   "taxon_id": 309108,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/505430176/medium.jpg"
+  },
+  "Andrena thaspii": {
+   "attribution": "(c) Bernie Paquette, some rights reserved (CC BY), uploaded by Bernie Paquette",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/198961",
+   "taxon_id": 198961,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/213916334/medium.jpeg"
+  },
+  "Andrena vicina": {
+   "attribution": "(c) Michelle Orcutt, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/288506181",
+   "taxon_id": 198958,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/518842601/medium.jpg"
+  },
+  "Andrena w-scripta": {
+   "attribution": "(c) Alexandria 'Alex' Wenninger, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/234713643",
+   "taxon_id": 198954,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/417308571/medium.jpeg"
+  },
   "Anser caerulescens": {
    "attribution": "(c) Tom Field, some rights reserved (CC BY)",
    "license": "cc-by",
    "page": "https://www.inaturalist.org/observations/127173859",
    "taxon_id": 558426,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/215872657/medium.jpg"
+  },
+  "Anthidium atrifrons": {
+   "attribution": "(c) Abby Hyde, some rights reserved (CC BY), uploaded by Abby Hyde",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/1026414",
+   "taxon_id": 1026414,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/508565139/medium.jpg"
   },
   "Anthocharis julia": {
    "attribution": "no rights reserved",
@@ -93,6 +1038,13 @@
    "taxon_id": 213790,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/571483/medium.jpg"
   },
+  "Anthophora pacifica": {
+   "attribution": "(c) eebee, some rights reserved (CC BY), uploaded by eebee",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/361435",
+   "taxon_id": 361435,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/131639280/medium.jpeg"
+  },
   "Anthophora peritomae": {
    "attribution": "(c) Toby, some rights reserved (CC BY), uploaded by Toby",
    "license": "cc-by",
@@ -107,12 +1059,26 @@
    "taxon_id": 213791,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/653978497/medium.jpg"
   },
+  "Anthophora urbana": {
+   "attribution": "(c) velodrome, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/119544137",
+   "taxon_id": 57681,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/202092707/medium.jpg"
+  },
   "Anthophora ursina": {
    "attribution": "no rights reserved",
    "license": "cc0",
    "page": "https://www.inaturalist.org/observations/107910048",
    "taxon_id": 213792,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/181575004/medium.jpeg"
+  },
+  "Anthophora walshii": {
+   "attribution": "(c) Jake McCumber, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/230115281",
+   "taxon_id": 452927,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/408546777/medium.jpeg"
   },
   "Archilochus colubris": {
    "attribution": "(c) Blake Ross, some rights reserved (CC BY)",
@@ -127,6 +1093,13 @@
    "page": "https://www.inaturalist.org/taxa/129576",
    "taxon_id": 129576,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/10783887/medium.jpeg"
+  },
+  "Augochlorella aurata": {
+   "attribution": "(c) Owen Strickland, some rights reserved (CC BY), uploaded by Owen Strickland",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/133766",
+   "taxon_id": 133766,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/42070178/medium.jpg"
   },
   "Bembix americana": {
    "attribution": "(c) Garth Harwood, some rights reserved (CC BY)",
@@ -387,6 +1360,13 @@
    "taxon_id": 215612,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/20225382/medium.jpg"
   },
+  "Calliopsis andreniformis": {
+   "attribution": "(c) Judy Gallagher, some rights reserved (CC BY-SA), uploaded by Judy Gallagher",
+   "license": "cc-by-sa",
+   "page": "https://www.inaturalist.org/taxa/198952",
+   "taxon_id": 198952,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/279930427/medium.jpg"
+  },
   "Callophrys niphon": {
    "attribution": "(c) Jimmy Dee, some rights reserved (CC BY-SA)",
    "license": "cc-by-sa",
@@ -442,6 +1422,20 @@
    "page": "https://www.inaturalist.org/taxa/82792",
    "taxon_id": 82792,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/602425/medium.jpg"
+  },
+  "Ceratina acantha": {
+   "attribution": "(c) Jeff Bartlett, some rights reserved (CC BY), uploaded by Jeff Bartlett",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/309461",
+   "taxon_id": 309461,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/272674263/medium.jpg"
+  },
+  "Ceratina calcarata": {
+   "attribution": "(c) Amy Schnebelin, some rights reserved (CC BY), uploaded by Amy Schnebelin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/198860",
+   "taxon_id": 198860,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/50151147/medium.jpg"
   },
   "Ceratomia undulosa": {
    "attribution": "(c) Anne C Lewis, some rights reserved (CC BY)",
@@ -562,6 +1556,20 @@
    "taxon_id": 207616,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4141807/medium.jpg"
   },
+  "Coelioxys octodentatus": {
+   "attribution": "(c) Judy Gallagher, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/934230",
+   "taxon_id": 934230,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/24804364/medium.jpg"
+  },
+  "Coelioxys rufitarsis": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/94278704",
+   "taxon_id": 626642,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/162078825/medium.jpeg"
+  },
   "Coenonympha tullia": {
    "attribution": "(c) Kai L\u00f6hr, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -583,12 +1591,33 @@
    "taxon_id": 198800,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/20611497/medium.jpg"
   },
+  "Colletes compactus": {
+   "attribution": "(c) Theo Rickert, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/32491555",
+   "taxon_id": 199043,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/50962190/medium.jpg"
+  },
+  "Colletes fulgidus": {
+   "attribution": "(c) Pete Lypkie, some rights reserved (CC BY), uploaded by Pete Lypkie",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/217440",
+   "taxon_id": 217440,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/296610632/medium.jpg"
+  },
   "Colletes inaequalis": {
    "attribution": "(c) christine123, some rights reserved (CC BY)",
    "license": "cc-by",
    "page": "https://www.inaturalist.org/observations/12145047",
    "taxon_id": 199041,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/17429749/medium.jpg"
+  },
+  "Colletes simulans": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/311766520",
+   "taxon_id": 179699,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/562822449/medium.jpg"
   },
   "Ctenucha virginica": {
    "attribution": "(c) Dan MacNeal, some rights reserved (CC BY), uploaded by Dan MacNeal",
@@ -625,6 +1654,27 @@
    "taxon_id": 307403,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/186473398/medium.jpg"
   },
+  "Dianthidium curvatum": {
+   "attribution": "(c) USGS Bee Inventory and Monitoring Lab, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/459058",
+   "taxon_id": 459058,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4548010/medium.jpg"
+  },
+  "Dianthidium subparvum": {
+   "attribution": "(c) Emma Goodhaney, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/393225439",
+   "taxon_id": 271475,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/719885244/medium.jpg"
+  },
+  "Dianthidium ulkei": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/452951",
+   "taxon_id": 218319,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/571439/medium.jpg"
+  },
   "Diplolepis spinosa": {
    "attribution": "(c) Chris Friesen, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -652,6 +1702,20 @@
    "page": "https://www.inaturalist.org/taxa/52911",
    "taxon_id": 52911,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/47461172/medium.jpg"
+  },
+  "Dufourea marginata": {
+   "attribution": "(c) Rose Zappa, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/237219477",
+   "taxon_id": 199117,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/422143155/medium.jpeg"
+  },
+  "Dufourea trochantera": {
+   "attribution": "(c) Abby Hyde, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/331317544",
+   "taxon_id": 458978,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/601007024/medium.jpg"
   },
   "Dumetella carolinensis": {
    "attribution": "(c) kirk gardner, some rights reserved (CC BY), uploaded by kirk gardner",
@@ -702,6 +1766,13 @@
    "taxon_id": 345437,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/554073324/medium.jpg"
   },
+  "Epeolus olympiellus": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/86089354",
+   "taxon_id": 924642,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/141761419/medium.jpeg"
+  },
   "Epiblema scudderiana": {
    "attribution": "(c) Michelle W. \uff08\u937e\u5049\u744b\uff09, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -730,12 +1801,33 @@
    "taxon_id": 121612,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/75628/medium.jpg"
   },
+  "Eucera edwardsii": {
+   "attribution": "no rights reserved, uploaded by Ellyne Geurts",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/309407",
+   "taxon_id": 309407,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/157627079/medium.jpeg"
+  },
+  "Eucera frater": {
+   "attribution": "(c) Don Loarie, some rights reserved (CC BY), uploaded by Don Loarie",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/453648",
+   "taxon_id": 453648,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6735402/medium.jpg"
+  },
   "Eucera fulvitarsis": {
    "attribution": "(c) Joel Gardner, some rights reserved (CC BY)",
    "license": "cc-by",
    "page": "https://www.inaturalist.org/observations/393617986",
    "taxon_id": 453649,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/721471661/medium.jpg"
+  },
+  "Eucera hamata": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/85684021",
+   "taxon_id": 452929,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/141003064/medium.jpeg"
   },
   "Euchloe ausonides": {
    "attribution": "(c) Ken-ichi Ueda, some rights reserved (CC BY)",
@@ -856,6 +1948,13 @@
    "taxon_id": 56925,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/46770268/medium.jpg"
   },
+  "Habropoda cineraria": {
+   "attribution": "(c) Kalvin Chan, some rights reserved (CC BY), uploaded by Kalvin Chan",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/458980",
+   "taxon_id": 458980,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/191042357/medium.jpg"
+  },
   "Haemorhous mexicanus": {
    "attribution": "(c) MostlyDross, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -869,6 +1968,41 @@
    "page": "https://www.inaturalist.org/observations/46165608",
    "taxon_id": 199841,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/73218113/medium.jpg"
+  },
+  "Halictus confusus": {
+   "attribution": "(c) Judy Gallagher, some rights reserved (CC BY-SA), uploaded by Judy Gallagher",
+   "license": "cc-by-sa",
+   "page": "https://www.inaturalist.org/taxa/199115",
+   "taxon_id": 199115,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/25155595/medium.jpg"
+  },
+  "Halictus farinosus": {
+   "attribution": "(c) David Rankin, some rights reserved (CC BY), uploaded by David Rankin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/318550",
+   "taxon_id": 318550,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/550682394/medium.jpg"
+  },
+  "Halictus ligatus": {
+   "attribution": "(c) Kristen Diesburg, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/55996189",
+   "taxon_id": 154298,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/89193168/medium.jpeg"
+  },
+  "Halictus tripartitus": {
+   "attribution": "(c) Catherine C. Galley, some rights reserved (CC BY), uploaded by Catherine C. Galley",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/309390",
+   "taxon_id": 309390,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/80933492/medium.jpg"
+  },
+  "Halictus virgatellus": {
+   "attribution": "(c) Robert Webster, some rights reserved (CC BY-SA), uploaded by Robert Webster",
+   "license": "cc-by-sa",
+   "page": "https://www.inaturalist.org/taxa/454798",
+   "taxon_id": 454798,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/56918915/medium.jpg"
   },
   "Halysidota tessellaris": {
    "attribution": "(c) Laura Gaudette, some rights reserved (CC BY), uploaded by Laura Gaudette",
@@ -898,6 +2032,13 @@
    "taxon_id": 179423,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/19042469/medium.jpg"
   },
+  "Heriades carinata": {
+   "attribution": "(c) Ari B, some rights reserved (CC BY), uploaded by Ari B",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/203204",
+   "taxon_id": 203204,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/155672389/medium.jpg"
+  },
   "Hesperia comma": {
    "attribution": "(c) SteveM4560, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -919,6 +2060,13 @@
    "taxon_id": 133141,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/20106241/medium.jpg"
   },
+  "Holcopasites calliopsidis": {
+   "attribution": "(c) skitterbug, some rights reserved (CC BY), uploaded by skitterbug",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/271580",
+   "taxon_id": 271580,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/59706616/medium.jpg"
+  },
   "Homoeosoma electella": {
    "attribution": "(c) Kylie Etter, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -926,12 +2074,103 @@
    "taxon_id": 343382,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/128138444/medium.jpg"
   },
+  "Hoplitis albifrons": {
+   "attribution": "(c) Rose Zappa, some rights reserved (CC BY), uploaded by Rose Zappa",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199150",
+   "taxon_id": 199150,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/347885870/medium.jpg"
+  },
+  "Hoplitis fulgida": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/168245124",
+   "taxon_id": 221489,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/291554699/medium.jpeg"
+  },
+  "Hoplitis grinnelli": {
+   "attribution": "(c) David Rankin, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/79341392",
+   "taxon_id": 271346,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/129944163/medium.jpeg"
+  },
+  "Hoplitis producta": {
+   "attribution": "(c) Bernie Paquette, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/167000802",
+   "taxon_id": 199139,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/289248845/medium.jpeg"
+  },
+  "Hoplitis robusta": {
+   "attribution": "(c) Alexandria 'Alex' Wenninger, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/184005496",
+   "taxon_id": 459080,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/321122603/medium.jpeg"
+  },
+  "Hoplitis spoliata": {
+   "attribution": "(c) Dan Riley, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/294731872",
+   "taxon_id": 199138,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/530517268/medium.jpg"
+  },
   "Hydria undulata": {
    "attribution": "(c) Nigel Voaden, some rights reserved (CC BY)",
    "license": "cc-by",
    "page": "https://www.inaturalist.org/taxa/447509",
    "taxon_id": 447509,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/11003688/medium.jpg"
+  },
+  "Hylaeus affinis": {
+   "attribution": "(c) Owen Strickland, some rights reserved (CC BY), uploaded by Owen Strickland",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199054",
+   "taxon_id": 199054,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/82268908/medium.jpeg"
+  },
+  "Hylaeus annulatus": {
+   "attribution": "(c) Amy Schnebelin, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/86710510",
+   "taxon_id": 199053,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/142893196/medium.jpg"
+  },
+  "Hylaeus basalis": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/128564327",
+   "taxon_id": 199052,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/218388639/medium.jpg"
+  },
+  "Hylaeus leptocephalus": {
+   "attribution": "(c) Amy Schnebelin, some rights reserved (CC BY), uploaded by Amy Schnebelin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199050",
+   "taxon_id": 199050,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/24771210/medium.jpg"
+  },
+  "Hylaeus mesillae": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/181664067",
+   "taxon_id": 199049,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/316594031/medium.jpg"
+  },
+  "Hylaeus modestus": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/167114167",
+   "taxon_id": 199048,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/289457076/medium.jpg"
+  },
+  "Hylaeus verticalis": {
+   "attribution": "(c) Ken-ichi Ueda, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/280163292",
+   "taxon_id": 199046,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/503160757/medium.jpg"
   },
   "Hyphantria cunea": {
    "attribution": "no rights reserved, uploaded by Liubov Ilminska",
@@ -974,6 +2213,154 @@
    "page": "https://www.inaturalist.org/taxa/949",
    "taxon_id": 949,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/165788873/medium.jpg"
+  },
+  "Lasioglossum acuminatum": {
+   "attribution": "(c) David Rankin, some rights reserved (CC BY), uploaded by David Rankin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199113",
+   "taxon_id": 199113,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/149947133/medium.jpeg"
+  },
+  "Lasioglossum buccale": {
+   "attribution": "(c) Aur\u00e8le Baretje, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/249908660",
+   "taxon_id": 1082389,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/446829400/medium.jpg"
+  },
+  "Lasioglossum coriaceum": {
+   "attribution": "(c) Bernie Paquette, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/122814724",
+   "taxon_id": 199103,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/207981708/medium.jpeg"
+  },
+  "Lasioglossum cressonii": {
+   "attribution": "(c) Katja Schulz, some rights reserved (CC BY), uploaded by Katja Schulz",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199102",
+   "taxon_id": 199102,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/49025691/medium.jpeg"
+  },
+  "Lasioglossum incompletum": {
+   "attribution": "(c) Kylie Etter, some rights reserved (CC BY), uploaded by Kylie Etter",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/271464",
+   "taxon_id": 271464,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/112827160/medium.jpg"
+  },
+  "Lasioglossum kincaidii": {
+   "attribution": "(c) Harley Hosford, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/11678614",
+   "taxon_id": 271509,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/16689914/medium.jpeg"
+  },
+  "Lasioglossum laevissimum": {
+   "attribution": "(c) Amy Schnebelin, some rights reserved (CC BY), uploaded by Amy Schnebelin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199097",
+   "taxon_id": 199097,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/150342969/medium.jpg"
+  },
+  "Lasioglossum lineatulum": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/294999210",
+   "taxon_id": 199096,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/531028161/medium.jpg"
+  },
+  "Lasioglossum mellipes": {
+   "attribution": "(c) Rachel Lee Harper, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/269537773",
+   "taxon_id": 309073,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/484639392/medium.jpg"
+  },
+  "Lasioglossum nigroviride": {
+   "attribution": "(c) Will Kuhn, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/122647108",
+   "taxon_id": 199094,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/207677785/medium.jpeg"
+  },
+  "Lasioglossum occidentale": {
+   "attribution": "(c) Chris O'Donoghue, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/308860852",
+   "taxon_id": 308850,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/557271879/medium.jpg"
+  },
+  "Lasioglossum ovaliceps": {
+   "attribution": "no rights reserved, uploaded by Jesse Rorabaugh",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/459106",
+   "taxon_id": 459106,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/11196994/medium.jpg"
+  },
+  "Lasioglossum paraforbesii": {
+   "attribution": "(c) USGS Bee Inventory and Monitoring Lab, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/222677",
+   "taxon_id": 222677,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/138273287/medium.jpg"
+  },
+  "Lasioglossum pectorale": {
+   "attribution": "(c) Paul Prior, some rights reserved (CC BY), uploaded by Paul Prior",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199089",
+   "taxon_id": 199089,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/80326360/medium.jpeg"
+  },
+  "Lasioglossum pilosum": {
+   "attribution": "(c) psweet, some rights reserved (CC BY-SA), uploaded by psweet",
+   "license": "cc-by-sa",
+   "page": "https://www.inaturalist.org/taxa/199086",
+   "taxon_id": 199086,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/5539536/medium.jpg"
+  },
+  "Lasioglossum pruinosum": {
+   "attribution": "(c) mark-groeneveld, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/54691350",
+   "taxon_id": 452968,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/87037334/medium.jpeg"
+  },
+  "Lasioglossum quebecense": {
+   "attribution": "(c) Katja Schulz, some rights reserved (CC BY), uploaded by Katja Schulz",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199085",
+   "taxon_id": 199085,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/63156963/medium.jpeg"
+  },
+  "Lasioglossum semicaeruleum": {
+   "attribution": "(c) Robert Webster, some rights reserved (CC BY-SA), uploaded by Robert Webster",
+   "license": "cc-by-sa",
+   "page": "https://www.inaturalist.org/taxa/453636",
+   "taxon_id": 453636,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/56919829/medium.jpg"
+  },
+  "Lasioglossum sisymbrii": {
+   "attribution": "(c) Millie Basden, some rights reserved (CC BY), uploaded by Millie Basden",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/222681",
+   "taxon_id": 222681,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/8046310/medium.jpeg"
+  },
+  "Lasioglossum versans": {
+   "attribution": "(c) Nash Turley, some rights reserved (CC BY), uploaded by Nash Turley",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199078",
+   "taxon_id": 199078,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/132246083/medium.jpg"
+  },
+  "Lasioglossum zephyrum": {
+   "attribution": "(c) Michelle Orcutt, some rights reserved (CC BY), uploaded by Michelle Orcutt",
+   "inat_name": "Lasioglossum zephyrus",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/905961",
+   "taxon_id": 905961,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/321378448/medium.jpg"
   },
   "Lasionycteris noctivagans": {
    "attribution": "(c) Kalvin Chan, some rights reserved (CC BY)",
@@ -1059,6 +2446,13 @@
    "taxon_id": 84507,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/87901528/medium.jpg"
   },
+  "Macropis nuda": {
+   "attribution": "(c) Owen Strickland, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/170234486",
+   "taxon_id": 199154,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/295232569/medium.jpeg"
+  },
   "Macrosiphum albifrons": {
    "attribution": "no rights reserved, uploaded by Jesse Rorabaugh",
    "license": "cc0",
@@ -1080,6 +2474,118 @@
    "taxon_id": 81663,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/406454621/medium.jpeg"
   },
+  "Megachile angelarum": {
+   "attribution": "no rights reserved, uploaded by Elin Pierce",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/271430",
+   "taxon_id": 271430,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/85258691/medium.jpeg"
+  },
+  "Megachile apicalis": {
+   "attribution": "(c) Kalvin Chan, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/94683328",
+   "taxon_id": 335714,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/157089845/medium.jpg"
+  },
+  "Megachile brevis": {
+   "attribution": "(c) Catherine C. Galley, some rights reserved (CC BY), uploaded by Catherine C. Galley",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/57673",
+   "taxon_id": 57673,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/94374530/medium.jpg"
+  },
+  "Megachile centuncularis": {
+   "attribution": "(c) Amy Schnebelin, some rights reserved (CC BY), uploaded by Amy Schnebelin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/124406",
+   "taxon_id": 124406,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/54717841/medium.jpeg"
+  },
+  "Megachile fidelis": {
+   "attribution": "(c) Kylie Etter, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/98301509",
+   "taxon_id": 309381,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/163630994/medium.jpeg"
+  },
+  "Megachile frigida": {
+   "attribution": "(c) Jimmy Dee, some rights reserved (CC BY-SA)",
+   "license": "cc-by-sa",
+   "page": "https://www.inaturalist.org/observations/171273576",
+   "taxon_id": 199136,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/297181148/medium.jpg"
+  },
+  "Megachile gemula": {
+   "attribution": "no rights reserved, uploaded by Ann McKenzie",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/199135",
+   "taxon_id": 199135,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/46417986/medium.png"
+  },
+  "Megachile inermis": {
+   "attribution": "(c) Barry Cottam, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/262704442",
+   "taxon_id": 199134,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/471793457/medium.jpeg"
+  },
+  "Megachile latimanus": {
+   "attribution": "(c) Chris O'Donoghue, some rights reserved (CC BY), uploaded by Chris O'Donoghue",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/199133",
+   "taxon_id": 199133,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/300512031/medium.jpg"
+  },
+  "Megachile melanophaea": {
+   "attribution": "no rights reserved, uploaded by Steve Wells",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/199132",
+   "taxon_id": 199132,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/18936365/medium.jpeg"
+  },
+  "Megachile montivaga": {
+   "attribution": "(c) Bernie Paquette, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/85384195",
+   "taxon_id": 199130,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/140475592/medium.jpeg"
+  },
+  "Megachile parallela": {
+   "attribution": "(c) Catherine C. Galley, some rights reserved (CC BY), uploaded by Catherine C. Galley",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/203033",
+   "taxon_id": 203033,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/97162905/medium.jpg"
+  },
+  "Megachile perihirta": {
+   "attribution": "(c) eebee, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/81262591",
+   "taxon_id": 224501,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/133273917/medium.jpeg"
+  },
+  "Megachile pugnata": {
+   "attribution": "(c) Carrie Seltzer, some rights reserved (CC BY), uploaded by Carrie Seltzer",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/198850",
+   "taxon_id": 198850,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/44483431/medium.jpg"
+  },
+  "Megachile rotundata": {
+   "attribution": "(c) Amy Schnebelin, some rights reserved (CC BY), uploaded by Amy Schnebelin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/52783",
+   "taxon_id": 52783,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/56535309/medium.jpeg"
+  },
+  "Megachile texana": {
+   "attribution": "(c) Michelle Orcutt, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/175823428",
+   "taxon_id": 199128,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/305600764/medium.jpg"
+  },
   "Melecta pacifica": {
    "attribution": "(c) Jared Shorma, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -1093,6 +2599,83 @@
    "page": "https://www.inaturalist.org/observations/111567708",
    "taxon_id": 361455,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/188344143/medium.jpeg"
+  },
+  "Melissodes agilis": {
+   "attribution": "(c) Amy Schnebelin, some rights reserved (CC BY), uploaded by Amy Schnebelin",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/52780",
+   "taxon_id": 52780,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/83426814/medium.jpeg"
+  },
+  "Melissodes bimaculatus": {
+   "attribution": "(c) Eamon Corbett, some rights reserved (CC BY), uploaded by Eamon Corbett",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/567666",
+   "taxon_id": 567666,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/26709162/medium.jpeg"
+  },
+  "Melissodes bimatris": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/251132282",
+   "taxon_id": 224857,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/449288826/medium.jpeg"
+  },
+  "Melissodes communis": {
+   "attribution": "(c) Jake McCumber, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/88061067",
+   "taxon_id": 224858,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/145249495/medium.jpeg"
+  },
+  "Melissodes druriellus": {
+   "attribution": "(c) Owen Strickland, some rights reserved (CC BY), uploaded by Owen Strickland",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/602568",
+   "taxon_id": 602568,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/48738702/medium.jpg"
+  },
+  "Melissodes lupinus": {
+   "attribution": "(c) Dee Shea Himes, some rights reserved (CC BY), uploaded by Dee Shea Himes",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/709268",
+   "taxon_id": 709268,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/177469193/medium.jpg"
+  },
+  "Melissodes menuachus": {
+   "attribution": "(c) Elliott Gordon, some rights reserved (CC BY), uploaded by Elliott Gordon",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/224865",
+   "taxon_id": 224865,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/146626819/medium.jpg"
+  },
+  "Melissodes microstictus": {
+   "attribution": "(c) Bob McDougall, some rights reserved (CC BY), uploaded by Bob McDougall",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/747170",
+   "taxon_id": 747170,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/140543293/medium.jpeg"
+  },
+  "Melissodes pallidisignatus": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/751393",
+   "taxon_id": 1341026,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/944396/medium.jpg"
+  },
+  "Melissodes rivalis": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/234636310",
+   "taxon_id": 224868,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/417158684/medium.jpg"
+  },
+  "Melissodes trinodis": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/392571529",
+   "taxon_id": 134149,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/719455004/medium.jpg"
   },
   "Microrhopala vittata": {
    "attribution": "(c) Zachary Dankowicz, some rights reserved (CC BY), uploaded by Zachary Dankowicz",
@@ -1128,6 +2711,27 @@
    "page": "https://www.inaturalist.org/taxa/1426445",
    "taxon_id": 1426445,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/85562433/medium.jpeg"
+  },
+  "Nomada crotchii": {
+   "attribution": "no rights reserved, uploaded by Steve Wells",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/1426446",
+   "taxon_id": 1426446,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/17477708/medium.jpeg"
+  },
+  "Nomada cuneata": {
+   "attribution": "(c) Robbie, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/281584257",
+   "taxon_id": 1426456,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/505834442/medium.jpg"
+  },
+  "Nomada texana": {
+   "attribution": "(c) Catherine C. Galley, some rights reserved (CC BY), uploaded by Catherine C. Galley",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/1426471",
+   "taxon_id": 1426471,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/95430087/medium.jpg"
   },
   "Nomada valida": {
    "attribution": "(c) Christian Back, some rights reserved (CC BY), uploaded by Christian Back",
@@ -1226,6 +2830,62 @@
    "page": "https://www.inaturalist.org/observations/346351785",
    "taxon_id": 226646,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/631338637/medium.jpg"
+  },
+  "Osmia atriventris": {
+   "attribution": "(c) Kyle Rossner, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/131113551",
+   "taxon_id": 199126,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/223075156/medium.jpg"
+  },
+  "Osmia brevis": {
+   "attribution": "no rights reserved, uploaded by Robbie Hannawacker",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/taxa/361576",
+   "taxon_id": 361576,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/181575680/medium.jpeg"
+  },
+  "Osmia bucephala": {
+   "attribution": "(c) Barry Cottam, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/150830911",
+   "taxon_id": 199125,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/260150307/medium.jpeg"
+  },
+  "Osmia coloradensis": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/175672225",
+   "taxon_id": 226667,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/305339669/medium.jpeg"
+  },
+  "Osmia inermis": {
+   "attribution": "(c) Kyle Rossner, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/172594570",
+   "taxon_id": 199121,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/299641392/medium.jpg"
+  },
+  "Osmia integra": {
+   "attribution": "(c) Joel Gardner, some rights reserved (CC BY)",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/observations/393618021",
+   "taxon_id": 226673,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/721472784/medium.jpg"
+  },
+  "Osmia montana": {
+   "attribution": "(c) Pat Farris, some rights reserved (CC BY), uploaded by Pat Farris",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/226675",
+   "taxon_id": 226675,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/40395724/medium.jpg"
+  },
+  "Panurginus atriceps": {
+   "attribution": "no rights reserved",
+   "license": "cc0",
+   "page": "https://www.inaturalist.org/observations/82922405",
+   "taxon_id": 459034,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/136135571/medium.jpeg"
   },
   "Papilio eurymedon": {
    "attribution": "no rights reserved, uploaded by Irene",
@@ -1646,6 +3306,14 @@
    "page": "https://www.inaturalist.org/taxa/891704",
    "taxon_id": 891704,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/272009008/medium.jpg"
+  },
+  "Xeromelecta californica": {
+   "attribution": "(c) Kylie Etter, some rights reserved (CC BY), uploaded by Kylie Etter",
+   "inat_name": "Brachymelecta californica",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/taxa/1255700",
+   "taxon_id": 1255700,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/172598547/medium.jpg"
   },
   "Xylena curvimacula": {
    "attribution": "(c) Louis Imbeau, some rights reserved (CC BY), uploaded by Louis Imbeau",

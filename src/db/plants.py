@@ -592,10 +592,10 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # had been filed as a native ground yellowjacket by a genus rule (F159, the
 # owner: "if introduced remove").
 # v111 (V4.06): +bird_seasons (data/bird_seasons_master.json), the months each
-# bird is about, which `what_it_feeds.out_in` asks (the owner's YD19); a new
-# table, no migration. v112 (V4.07): no DDL, a reseed: 38 seasons read off the
-# owner's GBIF run, and the duplicated fritillaries under Speyeria (F333).
-_SCHEMA_VERSION = 113  # V4.39: a reseed, F384's communities (its plan)
+# bird is about, which `what_it_feeds.out_in` asks (YD19); a new table, no
+# migration. v112 (V4.07), v113 (V4.39), v114 (V4.47): no DDL, reseeds: the
+# birds' seasons and Speyeria (F333), F384's communities, the birds' 2nd run.
+_SCHEMA_VERSION = 114  # V4.47: a reseed, the birds' second run (see the plan)
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

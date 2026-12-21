@@ -289,6 +289,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the chosen creature's photograph with its credit beside the list. Fly as… lists the whole catalogue; rows with a photograph show it with its credit, and the card beside the list says which of this design's plants the creature is recorded on, or "no plant in this design is recorded as its food". Fly as… sits in front of the 3D window.
   - Wrong if: no photograph ever shows (the container never drew a real one; opened offline for the first time the list shows names only), or Fly as… opens behind the 3D window so nothing seems to happen.
   - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V4.02](plans/V4.02-three-doors.md), [V4.18](plans/V4.18-the-flyover-presents.md)
+- [ ] **🐝 Fly → As: → More… → in Fly as… click a dozen bees, butterflies and moths you know by sight, among them the Great Spangled Fritillary (internet on).**
+  - Should see: each creature's own photograph with its credit beneath it. V4.47 gave hundreds of animals their first photograph, most of them bees known only by their Latin names; a session looked at a sample and each was the right kind of animal, but no session can tell one mining bee from another. The fritillary's was found under iNaturalist's name for it, *Argynnis cybele*.
+  - Wrong if: a photograph shows a different animal, a plant or a place with no animal in it, or a photograph has no credit.
+  - From: [V4.47](plans/V4.47-the-animals-photographed-and-the-birds-read.md)
 - [ ] **🐝 Fly → 🌸 Tour its year → time one month with a watch → press a move key during it.**
   - Should see: the flyer visits one flower of each kind in bloom for that creature, nearest first, then the month moves on, only through the months the creature flies. A month should take well under a minute (in software it ran at about a quarter speed). A move key holds the autopilot until a few seconds after your last key.
   - Wrong if: the month changes before every kind was visited, the tour sits in one month for 90 seconds (the safety timer), or it tours winter months for a bee out April to September.
@@ -470,10 +474,6 @@ These need your yard, your PC's network or a phone call. No screen in a session 
   - Should see: on the City's contours the first fire circle reads 2 to 3.4% and nothing in the lot passes 12%.
   - Wrong if: magenta (over 33%) on the fire circle, as you saw. No source the page can use reproduced it, and the status line from your machine is what would settle it.
   - From: [V4.26](plans/V4.26-the-ground-under-the-3d.md)
-- [ ] **On your PC: run `python scripts/fetch_bird_months.py --probe`, then the run without `--probe`, and send `data/fetched/bird_months.json`.**
-  - Should see: about 60 requests to GBIF, Alberta counted by its own outline, the Yellow Warbler and Warbling Vireo asked for under their second names. The probe is a short trial that shows whether GBIF takes the outline before the long run starts.
-  - Wrong if: the probe reports an error for the outline or the second names; send what it printed. Until this run, 11 of the 49 bird seasons are drafts, and the towhees counted near Edmonton may be British Columbia's.
-  - From: [V4.07](plans/V4.07-the-birds-checked.md), [V4.06](plans/V4.06-in-this-garden.md)
 - [ ] **Open three or four plant pages whose growth line names the USDA (big bluestem is one) and compare the plant the USDA's PLANTS page shows for that name.**
   - Should see: the same species. Where a name matched only through a synonym or an -i / -ii ending, the match was by name alone.
   - Wrong if: the USDA's record is a different plant. Also yours to judge: the band assumes 1.5 times the years per step of growth rate, which no source states, which is why the page says "may take".
@@ -493,6 +493,7 @@ These need your yard, your PC's network or a phone call. No screen in a session 
 
 ## Already answered
 
+- **The second run of `fetch_bird_months.py` on your PC** ([V4.07](plans/V4.07-the-birds-checked.md), [V4.06](plans/V4.06-in-this-garden.md)): you asked for it in a session instead, "Lets do the animal photos as well as the remaining bird months" (21 December 2026), and allowed GBIF on the approval card. [V4.47](plans/V4.47-the-animals-photographed-and-the-birds-read.md) made the run and read 8 of the 11 drafts; the three ptarmigans stay drafts, which no run settles (their records follow the hikers).
 - **"In this garden"'s rings bright enough to find the plants from the street** ([V4.06](plans/V4.06-in-this-garden.md)): "Yes rings are bright enough", recorded in [V4.07](plans/V4.07-the-birds-checked.md).
 - **Whether Tour its year should visit every plant or every kind** ([V4.01](plans/V4.01-what-feels-broken.md)): "every kind is fine", recorded in the same plan.
 - **Whether the walker looks crude** ([V3.98](plans/V3.98-the-3d-polish-review.md)): your notes of 12 December said the figure "needs to be more human" ([`feedback/2026-12-12-owner-3d-notes.txt`](feedback/2026-12-12-owner-3d-notes.txt)); he was rebuilt in [V4.14](plans/V4.14-a-gardener-in-the-garden.md). How the new one walks is still open, under *The Walk door*.

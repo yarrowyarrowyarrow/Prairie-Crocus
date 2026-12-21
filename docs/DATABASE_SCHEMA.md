@@ -348,15 +348,17 @@ bird_seasons(fauna_id PK → fauna, season, months, season_source,
 * **Seeded from `data/bird_seasons_master.json`**, one row for each of the 49
   birds, wiped and re-seeded with `fauna` like `bird_morphology`: shipped
   data, not a person's.
-* **38 rows are read from records, 11 are still drafts (P9).** V4.06 drafted
+* **46 rows are read from records, 3 are still drafts (P9).** V4.06 drafted
   all 49 (`season_source` "draft", `verified` 0) from the catalogue's notes
-  without network access. `scripts/fetch_bird_months.py`, run on the owner's
-  PC, counts each bird's GBIF records by month within 50 km of the pack and
-  across its province; V4.07 read the first run (`data/fetched/bird_months.json`)
-  and gave each bird the records could read their months, `season_source`
-  "records", `verified` 1 and a citation with the count. The 11 it could not
-  read (the province was asked as a box that takes in the BC interior, and two
-  birds GBIF may file under a second name) wait for the next run.
+  without network access. `scripts/fetch_bird_months.py` counts each bird's
+  GBIF records by month within 50 km of the pack and across its province;
+  V4.07 read the owner's first run (`data/fetched/bird_months.json`) and gave
+  each bird the records could read their months, `season_source` "records",
+  `verified` 1 and a citation with the count. V4.47's second run, made in a
+  session, asked the province by its outline and two birds under their second
+  names, and read 8 of the 11 left. The three ptarmigans stay drafts: they are
+  recorded when people climb to them, so the records cannot read their months
+  (`RECORDED_WHEN_VISITED` in the script).
   `tests/test_fetch_bird_months.py` holds every shipped row to its records;
   a row is marked verified only with a source other than the draft
   (`tests/test_who_is_out.py`).

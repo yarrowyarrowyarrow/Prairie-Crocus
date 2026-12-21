@@ -54,10 +54,13 @@ class _Throttle:
         pass
 
 
-def _species(key, accepted=None):
-    """A GBIF match answer: an exact species, a synonym when ``accepted``."""
+def _species(key, accepted=None, species=None):
+    """A GBIF match answer as GBIF gives it: an exact species, a synonym
+    when ``accepted``, its ``speciesKey`` the species the name is in
+    (``species``, when the accepted name is below a species)."""
     out = {"matchType": "EXACT", "usageKey": key, "rank": "SPECIES",
-           "status": "SYNONYM" if accepted else "ACCEPTED"}
+           "status": "SYNONYM" if accepted else "ACCEPTED",
+           "speciesKey": species or accepted or key}
     if accepted:
         out["acceptedUsageKey"] = accepted
     return out
@@ -149,6 +152,23 @@ class TheQuery(unittest.TestCase):
         self.assertEqual(fbm.match(genus, "Vireo swainsoni", t),
                          (None, "matched only as a genus"))
 
+    def test_a_synonym_of_a_subspecies_is_its_species_once(self):
+        """What GBIF answered on 21 December 2026: *Vireo swainsoni* is a
+        synonym accepted as the subspecies *Vireo gilvus swainsoni*
+        (9086120), inside *Vireo gilvus* (2487446). Its records are already
+        in the species' count, so the two names are one species, asked
+        once."""
+        real = {"Vireo gilvus": _species(2487446),
+                "Vireo swainsoni": dict(
+                    _species(2487419, accepted=9086120, species=2487446),
+                    matchType="FUZZY")}
+        mod, _ = _fake({}, real)
+        t = _Throttle()
+        self.assertEqual(fbm.species_keys(
+            mod, ["Vireo gilvus", "Vireo swainsoni"], t), [2487446])
+        self.assertEqual(fbm.match(mod, "Vireo swainsoni", t),
+                         (2487446, "synonym, spelled differently"))
+
 
 class ReadingTheCounts(unittest.TestCase):
 
@@ -196,14 +216,18 @@ class ReadingTheCounts(unittest.TestCase):
                          "province": "AB", "all": BASE,
                          "birds": {"Spinus tristis": SUMMER,
                                    "Turdus migratorius": ALL_YEAR,
+                                   "Pipilo maculatus": [0] * 12,
                                    "Lagopus leucura": [0] * 12}},
             "AB": {"where": ["gadm", "CAN.1_1"], "all": BASE,
-                   "birds": {"Lagopus leucura": ALL_YEAR}}}}
+                   "birds": {"Pipilo maculatus": ALL_YEAR,
+                             "Lagopus leucura": ALL_YEAR}}}}
         drafts = [
             {"scientific_name": "Spinus tristis", "common_name": "Goldfinch",
              "months": [5, 6, 7, 8, 9]},
             {"scientific_name": "Turdus migratorius", "common_name": "Robin",
              "months": [4, 5, 6, 7, 8, 9, 10]},
+            {"scientific_name": "Pipilo maculatus", "common_name": "Towhee",
+             "months": list(range(1, 13))},
             {"scientific_name": "Lagopus leucura", "common_name": "Ptarmigan",
              "months": list(range(1, 13))},
             {"scientific_name": "Pica hudsonia", "common_name": "Magpie",
@@ -211,9 +235,12 @@ class ReadingTheCounts(unittest.TestCase):
         rows = {r[0]: r for r in fbm.compare(blob, drafts)}
         self.assertEqual(rows["Goldfinch"][-1], "agrees")
         self.assertIn("records add Nov-Mar", rows["Robin"][-1])
-        self.assertEqual(rows["Ptarmigan"][1], "AB",
+        self.assertEqual(rows["Towhee"][1], "AB",
                          "none near the pack: the province is read")
-        self.assertEqual(rows["Ptarmigan"][-1], "agrees")
+        self.assertEqual(rows["Towhee"][-1], "agrees")
+        # The same counts for a bird recorded when people go to it (V4.47).
+        self.assertEqual(rows["Ptarmigan"][1], "AB")
+        self.assertEqual(rows["Ptarmigan"][-1], fbm.VISITED)
         self.assertEqual(rows["Magpie"][-1], "not asked yet")
 
     def test_what_the_records_cannot_read_says_why(self):
@@ -400,7 +427,28 @@ class TheShippedSeasons(unittest.TestCase):
                 self.assertEqual(e["season_source"], "records")
                 self.assertIn("data/fetched/bird_months.json",
                               e["season_citation"])
-        self.assertGreaterEqual(read, 38, "the first run read 38 birds")
+        self.assertGreaterEqual(read, 46, "the two runs read 46 birds")
+
+    def test_a_bird_recorded_when_people_go_to_it_stays_a_draft(self):
+        """The ptarmigans' records follow the hikers (V4.47): the second run
+        counted 1,328 White-tailed Ptarmigan records in Alberta, most in July
+        and August. However many there are, they never verify a season."""
+        with open(fbm.SEASONS, encoding="utf-8") as fh:
+            seasons = {e["scientific_name"]: e for e in json.load(fh)}
+        with open(fbm.OUT, encoding="utf-8") as fh:
+            blob = json.load(fh)
+        verdict = {r[0]: r[-1] for r in fbm.compare(blob, list(
+            seasons.values()))}
+        self.assertEqual(verdict["White-tailed Ptarmigan"], fbm.VISITED)
+        for sci in fbm.RECORDED_WHEN_VISITED:
+            with self.subTest(sci):
+                self.assertFalse(seasons[sci]["verified"])
+                self.assertEqual(seasons[sci]["months"], list(range(1, 13)))
+        # Without the list, the same counts would have read as a season.
+        e = seasons["Lagopus leucura"]
+        counts = blob["places"]["AB"]["birds"]["Lagopus leucura"]
+        self.assertNotEqual(fbm.about(counts, blob["places"]["AB"]["all"]),
+                            e["months"])
 
 
 if __name__ == "__main__":

@@ -3,8 +3,8 @@
 fetch_bird_months.py — in which months each bird is recorded near each region
 pack and across its province (V4.06; docs/plans/V4.06-in-this-garden.md).
 
-Run on a computer with an internet connection (this project's cloud sessions
-cannot reach GBIF):
+Run on a computer that reaches GBIF (``api.gbif.org``: the owner's PC, or a
+cloud session whose environment allows the host, as V4.47's did):
 
     python scripts/fetch_bird_months.py --probe
     python scripts/fetch_bird_months.py
@@ -171,20 +171,30 @@ def query(where, *, name: str = "", taxon_key: int = 0) -> str:
 
 
 def match(mod, name: str, throttle) -> tuple:
-    """``(key, status)``: the GBIF species ``name`` matches exactly (for a
-    synonym, the species it is a synonym of), or ``(None, why not)``.
-    Raises ``FetchFailed``."""
+    """``(key, status)``: the GBIF species ``name`` belongs to (for a
+    synonym, the species it is a synonym in), or ``(None, why not)``.
+    Raises ``FetchFailed``.
+
+    The species is the answer's ``speciesKey``, never the name a synonym is
+    accepted as. GBIF accepts *Vireo swainsoni* as the subspecies *Vireo
+    gilvus swainsoni*, whose records a count of *Vireo gilvus* already holds:
+    asked by the accepted key, the Warbling Vireo's western birds were
+    counted twice (V4.47, the first live probe of the second names)."""
     m = mod._get_json(f"{nativity.GBIF_MATCH}?"
                       f"{urlencode({'name': name, 'strict': 'true'})}",
                       30.0, throttle)
     throttle.wait()
-    key = m.get("acceptedUsageKey") or m.get("usageKey")
-    if (m.get("matchType") or "NONE") == "NONE" or not key:
+    how = str(m.get("matchType") or "NONE").upper()
+    if how == "NONE":
         return None, "not matched"
-    rank = str(m.get("rank") or "").lower()
-    if rank != "species":
+    key = m.get("speciesKey")
+    if not key:
+        rank = str(m.get("rank") or "").lower()
         return None, f"matched only as a {rank or 'name'}"
-    return int(key), str(m.get("status") or "").lower()
+    status = str(m.get("status") or "").lower()
+    if how == "FUZZY":
+        status += ", spelled differently"
+    return int(key), status
 
 
 def species_keys(mod, names, throttle) -> list:
@@ -339,9 +349,19 @@ def span(ms) -> str:
                      for a, b in runs)
 
 
+#: Birds whose records follow the people who go to them, not the bird, so no
+#: number of them reads a season: an alpine resident is recorded when hikers
+#: climb to it, June to November, and the baseline it is read against is the
+#: province's birders, most of them in the lowlands. Read anyway, the second
+#: run (V4.47) put the White-tailed Ptarmigan about only in Feb-Mar and
+#: Jun-Nov, and the Willow Ptarmigan away in May, June and October, birds that
+#: stay all year. Their drafted seasons stand, unverified.
+RECORDED_WHEN_VISITED = ("Lagopus lagopus", "Lagopus leucura", "Lagopus muta")
+VISITED = "recorded when people go to it: the records cannot read it"
+
 #: Verdicts that mean the records cannot read the bird yet.
 UNREAD = ("not asked yet", "the province was asked as a box: run again",
-          "asked under one name: run again", "too few records")
+          "asked under one name: run again", "too few records", VISITED)
 
 
 def _counts_at(place: dict, sci: str):
@@ -385,6 +405,8 @@ def compare(blob: dict, drafts=None) -> list:
                       if counts is None and boxed
                       else "not asked yet" if counts is None or base is None
                       else "too few records" if 0 < sum(counts) < FEW_ANYWHERE
+                      else VISITED if sci in RECORDED_WHEN_VISITED
+                      and sum(counts) > 0
                       else "")
             if unread:
                 rows.append((e.get("common_name", sci), place,
