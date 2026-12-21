@@ -527,6 +527,7 @@ window.permaSnapshot = function (opts) {
   // A still is of what the eye is near now, not of what the loop last chose
   // (V4.35, 15h-clusters.js).
   if (typeof nearBloomsNow === 'function') nearBloomsNow();
+  if (typeof handNearNow === 'function') handNearNow();       // 15j-byhand.js (V4.48)
   let url = '';
   try {
     if (ratio) renderer.setPixelRatio(ratio);
@@ -596,6 +597,9 @@ function disposeDesignGroup(group) {
   // models-ready) rebuild clears the caches above, but the masters are re-served.
   if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) sharedGeo.add(g);
   const sharedMat = new Set(MATS ? Object.values(MATS) : []);
+  // The models made by hand and their materials are kept too (15j-byhand.js).
+  const hand = window.handShared ? window.handShared() : null;
+  if (hand) { hand.geos.forEach(g => sharedGeo.add(g)); hand.mats.forEach(m => sharedMat.add(m)); }
   if (GROUND_MAT) sharedMat.add(GROUND_MAT);   // shared meadow texture lives on
   if (GROUND_SNOW_MAT) sharedMat.add(GROUND_SNOW_MAT);   // and its winter twin
   if (GROUND_DORMANT_MAT) sharedMat.add(GROUND_DORMANT_MAT);   // and October's

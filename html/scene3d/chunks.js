@@ -96,6 +96,15 @@ window.SCENE3D_CHUNKS = [
   // a stalk where nothing held it; a disc whose shape is its name. Called by
   // 15-florets.js at build, through typeof guards.
   'scene3d/15i-backs.js',
+  // V4.48 (F369): a plant made by hand, for the species the owner starred: the
+  // pen, the two distances and the layer, then one chunk a species. Called by
+  // 04-quality.js at build and by 08-modes.js's loop, through typeof guards.
+  'scene3d/15j-byhand.js',
+  'scene3d/15k-crocus.js',
+  'scene3d/15l-bergamot.js',
+  'scene3d/15m-avens.js',
+  'scene3d/15n-fireweed.js',
+  'scene3d/15o-aster.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

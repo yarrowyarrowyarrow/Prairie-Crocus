@@ -121,5 +121,17 @@ cluster, fruit, leaf, bark, whole plant, winter), with colours clicked off a pho
 favourites and five decisions asked once. Read the picks before reading any plant, keep the owner's
 notes word for word, and treat a picked colour as a proposal to check, not a measurement.
 
+## Since V4.48: plants made by hand
+
+[V4.48](../../../docs/plans/V4.48-five-plants-by-hand.md) took step 8 for the first five of the 19 plants the
+owner starred (Prairie Crocus, Wild Bergamot, Three-flowered Avens, Fireweed, Smooth Aster): each is drawn
+whole, through its year, by a chunk of its own on `15j-byhand.js`'s kit, built twice (whole near the eye,
+light beyond). **Read the owner's notes first** (`docs/feedback/2026-12-21-reference-page-notes.txt`, 73
+plants, word for word) and the owner's word on the five before making the next. To make one: copy the
+nearest chunk, read the species' picks off the reference page, name the photographs in the header, and
+photograph it as the plan did (a Playwright page over `html/`, `permaSnapshot`, cameras at 25 cm, 1 m and
+7 m; from 7 m a narrow lens shows the light version). The old model is one `git worktree` away for the
+before picture.
+
 The index rows in `docs/plans/README.md` say what each shipped. What nobody has seen on a
 graphics card is listed for the owner in docs/OWNER_CHECKS.md.

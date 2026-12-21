@@ -1,0 +1,736 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings (THREE and friends are
+// globals set by the bootstrap). Do not add ES `import`/`export` here.
+//
+// Design principle P13 (a native planting has to be loved to survive: beauty
+// is the mechanism) and P5 — see docs/DESIGN_PHILOSOPHY.md
+//
+// ── A plant made by hand (V4.48, F369) ──────────────────────────────────────
+//
+// The road to 9.8 (docs/plans/V4.35-the-road-to-9.8-for-flowers.md) says where
+// rules stop: *"a grammar of recorded characters, however rich, draws the
+// flower a key describes. The last points are in what a key does not say."*
+// Its step 8 is a model made for one species, for the plants the owner starred
+// on the reference page. The owner, 21 December 2026, after reviewing 73
+// plants: *"Start with the favourited ones... You can start with 5 plants and
+// show me the before after."*
+//
+// So a species with an entry in HAND_MODELS is not drawn by the layers that
+// draw every other plant (a leafy body, florets on its tips, a back, a card).
+// Its own chunk builds the whole plant, part by part, from the photographs
+// the owner picked for it: this leaf, this flower from the front and from
+// behind, this bud, this seed head, and how many of each a clump holds in
+// each month. This chunk is what those builders share:
+//
+//   * **the pen** (handPen): three bodies of geometry. `leaf` is lit as every
+//     leaf is (01c-leaves.js: light through it, a midrib, veins and a fold
+//     from where each vertex is on the blade) and takes the plant's colour
+//     for the month. `pig` carries its own pigment (a petal, a red stem, an
+//     anther), with how much light each vertex lets through in the colour's
+//     fourth number. `fuzz` is hair: cards cut out by a painted texture of
+//     silk or of a plume, for what is too fine to model (a crocus's coat, a
+//     seed's feather);
+//   * **the shapes**: a sheet with an outline, a bend along it, a cup across
+//     it, a twist and a ruffle (a petal, a sepal, a leaf's lobe); a tube
+//     along a line (a stem, a style, a floret's throat); a turned shape (a
+//     bud, an urn, a disc); a line that turns as it goes (a nodding stalk);
+//   * **the two distances**. A hand-made plant is ten to eighty thousand
+//     triangles, and a design can hold hundreds. So each is built twice by
+//     the same code, whole (`lod` 2) and light (`lod` 1: fewer steps round
+//     and along, no hairs, no stamens), and the eye's distance says which is
+//     drawn: the light one stands in every plant's place, and the plants
+//     nearest the eye, within HAND_NEAR.reach and a budget of triangles, are
+//     drawn whole in its place (stepHandModels, from the loop). It is
+//     15h-clusters.js's arrangement: the light one is collapsed in its own
+//     shader (`aGone`) and stays where every other chunk expects it, so it is
+//     what a click picks, what the walker's brush leans and what the year
+//     slider grows, and the whole one copies its matrix each frame.
+//
+// A model is built in metres at the species' own grown size and then put in
+// units of that height, as every body is, so the wind's sway (which reads a
+// vertex's height in those units) moves its leaves and its flowers together.
+//
+// What a model shows is read off photographs (each species' chunk names
+// them). What nothing records is said there as an estimate (P9). Nothing
+// here is a plant's use or meaning: a model is its botanical form (P12).
+
+const HAND_MODELS = {};              // 'genus species' -> its model, set by the species' chunks
+const HAND_PARTS = ['leaf', 'pig', 'fuzz'];
+const HAND_NEAR = {
+  reach: [0, 3.0, 5.0],              // metres from the eye a plant is drawn whole, by Detail
+  tris: [0, 220000, 520000],         // triangles the whole plants may spend together
+  most: 48,                          // of one kind, stage and variant at once
+  keep: 1.15,                        // one already whole stays to this share of the reach
+  every: 180,                        // ms between choosing again
+  cone: 0.33, beside: 6,             // as NEAR_BLOOMS: in front of the eye counts nearer
+};
+const HAND_WIND = 0.09;              // MAT_PRESETS.herbLeaf's: leaves and flowers sway as one
+
+// ── vectors, as plain [x, y, z] ─────────────────────────────────────────────
+function _hdAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function _hdSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function _hdMul(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function _hdDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function _hdCross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function _hdLen(a) { return Math.hypot(a[0], a[1], a[2]); }
+function _hdUnit(a) { const l = _hdLen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+function _hdLerp(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+// Any unit vector square to `t`.
+function _hdPerp(t) {
+  const a = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  return _hdUnit(_hdCross(a, t));
+}
+// `v` turned by `ang` about the unit `axis`.
+function _hdTurn(v, axis, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang), d = _hdDot(axis, v), x = _hdCross(axis, v);
+  return [v[0] * c + x[0] * s + axis[0] * d * (1 - c),
+          v[1] * c + x[1] * s + axis[1] * d * (1 - c),
+          v[2] * c + x[2] * s + axis[2] * d * (1 - c)];
+}
+// The level direction at `az` radians round the plant, raised by `el`.
+function handDir(az, el) {
+  const c = Math.cos(el || 0);
+  return [Math.cos(az) * c, Math.sin(el || 0), Math.sin(az) * c];
+}
+
+// Round an axis: the way out from it at `az` radians (`r`), a direction
+// leaning `lean` radians off the axis that way (`t`: a petal's, a leaf's), and
+// the face such a sheet turns to the axis (`n`).
+function handRing(ax, az, lean) {
+  const U = _hdPerp(ax), V = _hdCross(ax, U);
+  const r = _hdAdd(_hdMul(U, Math.cos(az)), _hdMul(V, Math.sin(az)));
+  return { r: r,
+           t: _hdAdd(_hdMul(ax, Math.cos(lean)), _hdMul(r, Math.sin(lean))),
+           n: _hdSub(_hdMul(ax, Math.sin(lean)), _hdMul(r, Math.cos(lean))) };
+}
+
+// ── colour ──────────────────────────────────────────────────────────────────
+// A hex as the linear [r, g, b] a vertex carries.
+function handRgb(hex) { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }
+function handMix(a, b, t) { return _hdLerp(a, b, Math.max(0, Math.min(1, t))); }
+// With the share of light it lets through: a petal 0.8, a stem 0.1.
+function handLit(rgb, through) { return [rgb[0], rgb[1], rgb[2], through]; }
+
+// ── the pen ─────────────────────────────────────────────────────────────────
+function handPen(lod) {
+  return {
+    lod: lod,
+    leaf: { pos: [], col: [], uv: [], idx: [], w: 3 },
+    pig: { pos: [], col: [], back: [], idx: [], w: 4 },
+    fuzz: { pos: [], col: [], back: [], uv: [], idx: [], w: 4 },
+    // How many steps: `near` on the whole plant, `far` on the light one.
+    n(near, far) { return this.lod >= 2 ? near : far; },
+    whole() { return this.lod >= 2; },
+  };
+}
+// `bk`: the colour of its other face (a sepal's outside), where that differs.
+function _hdVert(part, p, c, u, v, bk) {
+  part.pos.push(p[0], p[1], p[2]);
+  if (part.w === 3) part.col.push(c[0], c[1], c[2]);
+  else part.col.push(c[0], c[1], c[2], c.length > 3 ? c[3] : 0.5);
+  if (part.back) { const k = bk || c; part.back.push(k[0], k[1], k[2]); }
+  if (part.uv) part.uv.push(u, v);
+}
+
+// A width along a sheet, 0 to 1 of its widest: `peak` where it is widest,
+// `foot` its width where it starts, `tip` and `base` how fast it closes (under
+// 1 blunt and rounded, over 1 drawn out to a point).
+function handOutline(peak, foot, tip, base) {
+  return (x) => x < peak
+    ? foot + (1 - foot) * Math.pow(Math.sin(Math.PI / 2 * x / peak), base == null ? 1 : base)
+    : Math.pow(Math.max(0, Math.cos(Math.PI / 2 * (x - peak) / (1 - peak))), tip == null ? 0.8 : tip);
+}
+
+// A sheet: a petal, a sepal, a bract, a leaf's lobe. From `o` along `t`, its
+// upper face toward `n`. sp: {len, wid, rows, cols, profile(x), bend (radians
+// it has turned toward its upper face at x: a number pair [start, end] or a
+// function), cup (radians its edges rise by; negative rolls them under),
+// twist, wave {amp, k, ph} (a ruffle at the edge), col(x, u) -> [r, g, b(, a)],
+// back(x, u) the colour of its under face where that differs,
+// uv: 'leaf' | 'par' | [u0, u1] (a strip of the fuzz texture)}.
+// Returns where it ends: {at, dir, up}.
+function handSheet(part, o, t, n, sp) {
+  const rows = Math.max(1, sp.rows | 0), cols = Math.max(1, sp.cols | 0);
+  t = _hdUnit(t);
+  let s = _hdCross(n, t);
+  s = _hdLen(s) < 1e-6 ? _hdPerp(t) : _hdUnit(s);
+  const m = _hdCross(t, s);
+  const fn = (v, d) => (typeof v === 'function' ? v : () => (v == null ? d : v));
+  const bend = Array.isArray(sp.bend)
+    ? (x) => sp.bend[0] + (sp.bend[1] - sp.bend[0]) * x : fn(sp.bend, 0);
+  const cup = fn(sp.cup, 0), twist = fn(sp.twist, 0);
+  const prof = sp.profile || handOutline(0.5, 0, 0.8, 0.8);
+  const base = part.pos.length / 3, seg = sp.len / rows;
+  const dirAt = (x) => { const a = bend(x); return _hdAdd(_hdMul(t, Math.cos(a)), _hdMul(m, Math.sin(a))); };
+  let c = o.slice(), d = dirAt(0), up = m, sd = s;
+  for (let i = 0; i <= rows; i++) {
+    const x = i / rows;
+    if (i) c = _hdAdd(c, _hdMul(dirAt(x - 0.5 / rows), seg));
+    const a = bend(x), tw = twist(x), ct = Math.cos(tw), st = Math.sin(tw);
+    d = dirAt(x);
+    const flat = _hdAdd(_hdMul(t, -Math.sin(a)), _hdMul(m, Math.cos(a)));
+    sd = _hdAdd(_hdMul(s, ct), _hdMul(flat, st));
+    up = _hdSub(_hdMul(flat, ct), _hdMul(s, st));
+    const w = sp.wid * 0.5 * prof(x), ph = cup(x);
+    for (let j = 0; j <= cols; j++) {
+      const u = -1 + 2 * j / cols;
+      let across = w * u, rise = 0;
+      if (Math.abs(ph) > 1e-4) { across = w * Math.sin(u * ph) / ph; rise = w * (1 - Math.cos(u * ph)) / ph; }
+      if (sp.wave) {
+        rise += sp.wave.amp * w * Math.pow(Math.abs(u), 1.5)
+          * Math.sin(6.2832 * sp.wave.k * x + (sp.wave.ph || 0) + u * 0.9);
+      }
+      const p = _hdAdd(c, _hdAdd(_hdMul(sd, across), _hdMul(up, rise)));
+      const uv = sp.uv;
+      _hdVert(part, p, sp.col(x, u),
+              Array.isArray(uv) ? uv[0] + (uv[1] - uv[0]) * (u * 0.5 + 0.5) : u,
+              uv === 'par' ? 2 + x : x, sp.back ? sp.back(x, u) : null);
+    }
+  }
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+      const a = base + i * (cols + 1) + j, b = a + 1, e = a + cols + 1, f = e + 1;
+      part.idx.push(a, e, b, b, e, f);
+    }
+  }
+  return { at: c, dir: d, up: up };
+}
+
+// A simple leaf: a stalk and one blade, from `at` along `dir`, its upper face
+// to `up`. o: {len, wid, stalk, peak (where it is widest), foot, tip (over 1
+// drawn to a point), teeth (a side, drawn on the whole plant only), rise and
+// droop (radians it lifts from its stalk and hangs at its tip), fold, wave,
+// veins ('leaf' net-veined, 'par' along it), shade, rows, cols}.
+function handLeaf(B, at, dir, up, o) {
+  const sh = o.shade == null ? 1 : o.shade;
+  let from = at, d = dir, u = up;
+  if (o.stalk > 0) {
+    const e = handSheet(B.leaf, at, dir, up, {
+      len: o.stalk, wid: Math.max(0.0012, o.wid * 0.08), rows: 1, cols: 1, profile: () => 1,
+      uv: 'par', col: () => [sh * 0.84, sh * 0.88, sh * 0.76] });
+    from = e.at; d = e.dir; u = e.up;
+  }
+  const teeth = B.whole() && o.teeth ? Math.round(o.teeth) : 0;
+  const rows = teeth ? Math.max(B.n(o.rows || 8, 2), 2 * teeth) : B.n(o.rows || 8, 2);
+  const out = handOutline(o.peak || 0.35, o.foot == null ? 0.15 : o.foot, o.tip == null ? 1.2 : o.tip, 0.85);
+  return handSheet(B.leaf, from, d, u, {
+    len: o.len, wid: o.wid, rows: rows, cols: B.n(o.cols || 4, 1),
+    profile: teeth ? (x) => out(x) * (1 + 0.075 * Math.cos(Math.PI * rows * x) * Math.min(1, x * 6)) : out,
+    bend: [o.rise || 0, -(o.droop == null ? 0.4 : o.droop)], cup: o.fold == null ? 0.35 : o.fold,
+    twist: o.twist ? (x) => o.twist * x : 0, wave: o.wave, uv: o.veins || 'leaf',
+    col: (x, w) => { const v = sh * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; } });
+}
+
+// A line that turns as it goes: from `o` along `d0`, facing `d1` by its end,
+// `len` long in `n` steps. `ease` over 1 keeps it straight and turns it late
+// (a nodding stalk); under 1 turns it early.
+function handPath(o, d0, d1, len, n, ease) {
+  const pts = [o.slice()];
+  let c = o.slice();
+  for (let i = 0; i < n; i++) {
+    const x = Math.pow((i + 0.5) / n, ease || 1);
+    c = _hdAdd(c, _hdMul(_hdUnit(_hdLerp(d0, d1, x)), len / n));
+    pts.push(c);
+  }
+  return pts;
+}
+// The point `k` (0 to 1) of the way along a line, and the way it heads there.
+function handAlong(pts, k) {
+  const f = Math.max(0, Math.min(1, k)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f));
+  return { at: _hdLerp(pts[i], pts[i + 1], f - i), dir: _hdUnit(_hdSub(pts[i + 1], pts[i])) };
+}
+
+// Hair standing off a line (a stem's coat seen against the light): a ribbon
+// from `pts` out along `out` (a unit vector, or a function of how far along),
+// `wide` across and swept `lean` of that toward the line's end. `strip` is the
+// run of the silk it shows, mirrored from one step to the next so it never
+// tears. Into the pen's `fuzz`.
+function handFringe(part, pts, out, wide, col, strip, lean) {
+  const n = pts.length, base = part.pos.length / 3;
+  const of = typeof out === 'function' ? out : () => out;
+  const cf = typeof col === 'function' ? col : () => col;
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1), c = cf(k), u = strip[i % 2];
+    const tg = _hdUnit(_hdSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
+    _hdVert(part, pts[i], c, u, 0);
+    _hdVert(part, _hdAdd(pts[i], _hdAdd(_hdMul(of(k), wide), _hdMul(tg, wide * (lean || 0)))), c, u, 1);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const a = base + i * 2;
+    part.idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+}
+
+// A tube round a line: a stem, a stalk, a style. `rad` and `col` are numbers
+// or functions of how far along (0 to 1); `cap` closes its end to a point.
+function handTube(part, pts, rad, sides, col, cap) {
+  const n = pts.length, base = part.pos.length / 3;
+  const r = typeof rad === 'function' ? rad : () => rad;
+  const cf = typeof col === 'function' ? col : () => col;
+  let nrm = null, tg = [0, 1, 0];
+  for (let i = 0; i < n; i++) {
+    tg = _hdUnit(_hdSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
+    nrm = nrm ? _hdUnit(_hdSub(nrm, _hdMul(tg, _hdDot(nrm, tg)))) : _hdPerp(tg);
+    const bn = _hdCross(tg, nrm), k = i / (n - 1), rr = r(k), c = cf(k);
+    for (let j = 0; j < sides; j++) {
+      const an = j / sides * 6.2832;
+      _hdVert(part, _hdAdd(pts[i], _hdAdd(_hdMul(nrm, Math.cos(an) * rr), _hdMul(bn, Math.sin(an) * rr))),
+              c, 9, 0);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = base + i * sides + j, b = base + i * sides + (j + 1) % sides;
+      part.idx.push(a, b, a + sides, b, b + sides, a + sides);
+    }
+  }
+  if (cap) {
+    const tip = part.pos.length / 3, last = base + (n - 1) * sides;
+    _hdVert(part, _hdAdd(pts[n - 1], _hdMul(tg, r(1) * cap)), cf(1), 9, 0);
+    for (let j = 0; j < sides; j++) part.idx.push(last + j, last + (j + 1) % sides, tip);
+  }
+}
+
+// A turned shape: rings round `axis` from `o`. `prof` is [[along, radius], …]
+// in metres (a radius of 0 closes an end); col(k, a) is a colour by how far
+// along (0 to 1) and how far round (radians).
+function handLathe(part, o, axis, prof, sides, col) {
+  axis = _hdUnit(axis);
+  const nrm = _hdPerp(axis), bn = _hdCross(axis, nrm), base = part.pos.length / 3, n = prof.length;
+  for (let i = 0; i < n; i++) {
+    const c = _hdAdd(o, _hdMul(axis, prof[i][0])), rr = prof[i][1];
+    for (let j = 0; j < sides; j++) {
+      const an = j / sides * 6.2832;
+      _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(nrm, Math.cos(an) * rr), _hdMul(bn, Math.sin(an) * rr))),
+              col(i / (n - 1), an), 9, 0);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = base + i * sides + j, b = base + i * sides + (j + 1) % sides;
+      part.idx.push(a, b, a + sides, b, b + sides, a + sides);
+    }
+  }
+}
+// The profile of an egg `len` long and `rad` at its widest, in `n` rings:
+// `skew` under 1 puts the widest part nearer its foot, `p` under 1 makes it
+// blunter at both ends.
+function handEgg(len, rad, n, skew, p) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const v = i / n;
+    out.push([len * v, rad * Math.pow(Math.sin(Math.PI * Math.pow(v, skew || 1)), p || 1)]);
+  }
+  return out;
+}
+
+// ── hair ────────────────────────────────────────────────────────────────────
+// One painted sheet, four strips, read as a cut-out. **Silk**: hairs rising
+// close together from the foot of the card, each to its own length, leaning a
+// little (a stalk's coat seen edge on, where only a narrow run shows).
+// **Coat**: the same, a quarter as many and longer (the hair lying on a
+// sepal's back, where the whole strip covers the whole sheet and the colour
+// under it must show through). A **tuft**: hairs fanning from one point at
+// the foot (a seed's parachute). A **plume**: a narrow strip, a shaft with
+// short barbs leaving it to both sides and sweeping up (a feathered style,
+// drawn 3 or 4 mm wide). A hair is two or three texels wide so it survives
+// being drawn small.
+const HAND_SILK = [0.006, 0.296], HAND_COAT = [0.310, 0.600], HAND_TUFT = [0.614, 0.874],
+      HAND_PLUME = [0.900, 0.990];
+let _HAND_FUZZ = null;
+function handFuzzTexture() {
+  if (_HAND_FUZZ) return _HAND_FUZZ;
+  const W = 1024, S = 512, cv = document.createElement('canvas');
+  cv.width = W; cv.height = S;
+  const g = cv.getContext('2d'), rnd = mulberry32(977);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, S);
+  g.strokeStyle = '#fff'; g.lineCap = 'round';
+  const within = (strip, draw) => {
+    const x0 = strip[0] * W, x1 = strip[1] * W;
+    g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, S); g.clip();
+    draw(x0, x1);
+    g.restore();
+  };
+  const hairs = (count, lean, least) => (x0, x1) => {
+    for (let i = 0; i < count; i++) {
+      const x = x0 + 4 + rnd() * (x1 - x0 - 8), dx = (rnd() - 0.5) * lean;
+      const len = S * (least + (1 - least) * rnd());
+      g.lineWidth = 1.5 + rnd() * 1.6;
+      g.beginPath(); g.moveTo(x, S);
+      g.quadraticCurveTo(x + dx * 0.25, S - len * 0.55, x + dx, S - len);
+      g.stroke();
+    }
+  };
+  within(HAND_SILK, hairs(110, 56, 0.4));
+  within(HAND_COAT, hairs(32, 70, 0.55));
+  within(HAND_TUFT, (x0, x1) => {
+    const cx = (x0 + x1) / 2, half = (x1 - x0) / 2 - 4;
+    for (let i = 0; i < 46; i++) {
+      const a = (rnd() - 0.5) * 2.3, len = S * (0.6 + 0.38 * rnd());
+      g.lineWidth = 1.6 + rnd() * 1.4;
+      g.beginPath(); g.moveTo(cx, S);
+      g.lineTo(cx + Math.max(-half, Math.min(half, Math.sin(a) * len * 0.5)), S - Math.cos(a) * len);
+      g.stroke();
+    }
+  });
+  within(HAND_PLUME, (x0, x1) => {
+    const cx = (x0 + x1) / 2, half = (x1 - x0) / 2 - 3;
+    g.lineWidth = 5; g.beginPath(); g.moveTo(cx, S); g.lineTo(cx, 0); g.stroke();
+    for (let i = 0; i < 64; i++) {
+      const y = S - 6 - (S - 14) * (i / 64), side = i % 2 ? 1 : -1;
+      const len = half * (0.55 + 0.45 * rnd()) * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, (S - y) / S + 0.1)));
+      g.lineWidth = 2 + rnd() * 0.8;
+      g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + side * len, y - len * 0.75);
+      g.stroke();
+    }
+  });
+  const t = new THREE.CanvasTexture(cv);
+  t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;         // a hair averaged away is a card with nothing on it
+  _HAND_FUZZ = t;
+  return t;
+}
+// A run of a strip: `w` of its width, starting `at` of the way across what is left.
+function handRun(strip, w, at) {
+  const span = strip[1] - strip[0], u0 = strip[0] + span * (1 - w) * Math.max(0, Math.min(1, at));
+  return [u0, u0 + span * w];
+}
+
+// ── materials ───────────────────────────────────────────────────────────────
+// Light through a vertex by its own share (the colour's fourth number): a
+// petal glows from behind, a stem does not. 01c-leaves.js's applyLeafLight,
+// with the share read per vertex.
+function _hdLight(shader) {
+  shader.vertexShader = 'varying float vHandT;\n' + shader.vertexShader.replace(
+    '#include <color_vertex>',
+    ['#include <color_vertex>',
+     'vHandT = 0.0;',
+     '#ifdef USE_COLOR_ALPHA',
+     '  vHandT = color.a; vColor.a = 1.0;',
+     '#endif'].join('\n'));
+  shader.fragmentShader = 'varying float vHandT;\n' + shader.fragmentShader.replace(
+    '#include <lights_physical_pars_fragment>',
+    ['#include <lights_physical_pars_fragment>',
+     'void RE_Direct_Hand( const in IncidentLight directLight, const in vec3 geometryPosition,',
+     '    const in vec3 geometryNormal, const in vec3 geometryViewDir,',
+     '    const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material,',
+     '    inout ReflectedLight reflectedLight ) {',
+     '  RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir,',
+     '                      geometryClearcoatNormal, material, reflectedLight );',
+     '  float dotNLb = saturate( dot( - geometryNormal, directLight.direction ) );',
+     '  reflectedLight.directDiffuse += vHandT * dotNLb * directLight.color',
+     '                                  * BRDF_Lambert( material.diffuseColor );',
+     '}',
+     '#undef RE_Direct',
+     '#define RE_Direct RE_Direct_Hand'].join('\n'),
+  ).replace(
+    '#include <lights_fragment_begin>',
+    ['#include <lights_fragment_begin>',
+     '#if defined( RE_IndirectDiffuse ) && ( NUM_HEMI_LIGHTS > 0 )',
+     '  irradiance += vHandT * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
+     '                                                       - geometryNormal );',
+     '#endif'].join('\n'));
+}
+
+// A sheet's under face in its own colour (`aBack`): a crocus's sepal is pale
+// inside and violet outside, and it is one sheet.
+function _hdBack(shader) {
+  shader.vertexShader = 'attribute vec3 aBack;\nvarying vec3 vHandBack;\n' + shader.vertexShader.replace(
+    '#include <color_vertex>',
+    ['#include <color_vertex>',
+     'vHandBack = aBack;',
+     '#ifdef USE_INSTANCING_COLOR',
+     '  vHandBack *= instanceColor.xyz;',
+     '#endif'].join('\n'));
+  shader.fragmentShader = 'varying vec3 vHandBack;\n' + shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    '#include <color_fragment>\nif ( ! gl_FrontFacing ) diffuseColor.rgb = diffuse * vHandBack;');
+}
+
+const _HAND_MATS = {};
+function handMaterial(kind, surf) {
+  const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '');
+  if (_HAND_MATS[key]) return _HAND_MATS[key];
+  let mat;
+  if (kind === 'leaf') {
+    mat = plantMaterial(Object.assign({}, MAT_PRESETS.herbLeaf, {
+      vertexColors: true, detail: 'leaf.' + (surf || 'matte'), wind: HAND_WIND,
+      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true }));
+  } else {
+    mat = plantMaterial({ roughness: kind === 'fuzz' ? 0.72 : 0.5, vertexColors: true,
+                          doubleSide: true, wind: HAND_WIND });
+    if (kind === 'fuzz') { mat.alphaMap = handFuzzTexture(); mat.alphaTest = 0.3; }
+  }
+  const inner = mat.onBeforeCompile, innerKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (shader) => {
+    if (inner) inner(shader);
+    // The light plant, where the whole one is drawn in its place.
+    shader.vertexShader = 'attribute float aGone;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
+    if (kind !== 'leaf') { _hdLight(shader); _hdBack(shader); }
+  };
+  mat.customProgramCacheKey = () => (innerKey ? innerKey.call(mat) : '') + '|hand-' + kind;
+  _HAND_MATS[key] = mat;
+  return mat;
+}
+
+// ── a model's geometry, built once a kind, stage, variant and distance ──────
+const _HAND_GEO = new Map();
+function _hdGeo(part, k) {
+  if (!part.pos.length) return null;
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(part.pos.length);
+  for (let i = 0; i < pos.length; i++) pos[i] = part.pos[i] * k;
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(part.col), part.w));
+  if (part.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(part.uv), 2));
+  if (part.back) g.setAttribute('aBack', new THREE.BufferAttribute(new Float32Array(part.back), 3));
+  g.setIndex(new THREE.BufferAttribute(
+    pos.length / 3 > 65535 ? new Uint32Array(part.idx) : new Uint16Array(part.idx), 1));
+  g.computeVertexNormals();
+  return g;
+}
+function handGeometry(model, stage, v, lod, H, W) {
+  const key = [model.key, stage, v, lod, H.toFixed(2), W.toFixed(2)].join('|');
+  let g = _HAND_GEO.get(key);
+  if (g) return g;
+  const B = handPen(lod);
+  model.build(B, { stage: stage, v: v, H: H, W: W,
+                   rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
+  g = { leaf: _hdGeo(B.leaf, 1 / H), pig: _hdGeo(B.pig, 1 / H), fuzz: _hdGeo(B.fuzz, 1 / H),
+        tris: (B.leaf.idx.length + B.pig.idx.length + B.fuzz.idx.length) / 3 };
+  _HAND_GEO.set(key, g);
+  return g;
+}
+// What a scene's rebuild must not free (05-flowers.js disposeDesignGroup).
+function handShared() {
+  const geos = [];
+  for (const g of _HAND_GEO.values()) for (const part of HAND_PARTS) if (g[part]) geos.push(g[part]);
+  return { geos: geos, mats: Object.values(_HAND_MATS) };
+}
+
+// The model a plant is drawn by, or null: none made for it, or Stylised,
+// which is a diagram all the way down (01b-surface.js).
+function handModelFor(p) {
+  if (!p || (typeof STYLISED !== 'undefined' && STYLISED)) return null;
+  return HAND_MODELS[(p.species || '').toLowerCase()] || null;
+}
+
+// Where a month falls in a window of months that may run past December:
+// 0 at its first month, 1 at its last, under 0 before it, over 1 after.
+function handPhase(month, start, end) {
+  if (!start) return -1;
+  const span = (end - start + 12) % 12, at = (month - start + 12) % 12;
+  if (at <= span) return span ? at / span : 0.5;
+  return at - span <= (12 - span) / 2 ? 1 + (at - span) : -(12 - at);
+}
+
+// ── the layer ───────────────────────────────────────────────────────────────
+// {group, items: [{b, i, x, y, z, leafCol, pigCol}], buckets, shown, at, last}
+let _hand = null;
+const _HD_WHITE = new THREE.Color(1, 1, 1);
+const _hdM = new THREE.Matrix4(), _hdF = new THREE.Vector3();
+
+// A light geometry of this mesh's own: the model's buffers, and which of its
+// plants are drawn whole instead.
+function _hdOwn(master, count) {
+  const g = new THREE.BufferGeometry();
+  g.index = master.index;
+  for (const name in master.attributes) g.setAttribute(name, master.attributes[name]);
+  const gone = new THREE.InstancedBufferAttribute(new Float32Array(count), 1);
+  gone.setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aGone', gone);
+  return g;
+}
+
+function buildHandLayer(list, month, year, terrain) {
+  _hand = null;
+  if (!list || !list.length) return;
+  const by = new Map();
+  for (const p of list) {
+    const model = handModelFor(p);
+    const stage = model.stage(p, month);
+    const v = indHash(p) % (model.variants || 2);
+    const mh = Math.max(0.05, +p.mature_height_m || +p.height_m || 0.3);
+    const mw = Math.max(0.1, +p.mature_canopy_m || +p.canopy_m || 0.3);
+    const surf = leafSurfaceFor(p);
+    const key = [model.key, stage, v, mh.toFixed(2), mw.toFixed(2), surf].join('|');
+    let b = by.get(key);
+    if (!b) by.set(key, b = { model, stage, v, mh, mw, surf, plants: [] });
+    b.plants.push(p);
+  }
+  const H = { group: plantsGroup, items: [], buckets: [], shown: new Set(), at: [], last: -1e9 };
+  for (const b of by.values()) {
+    const far = handGeometry(b.model, b.stage, b.v, 1, b.mh, b.mw);
+    const places = b.plants.map((p) => spreadPlacements(p, year));
+    const total = places.reduce((s, pl) => s + pl.length, 0);
+    b.count = total; b.far = {}; b.near = null; b.ref = null;
+    for (const part of HAND_PARTS) {
+      if (!far[part]) continue;
+      const mesh = instancedMesh(_hdOwn(far[part], total), total, handMaterial(part, b.surf),
+                                 part !== 'fuzz');
+      mesh.userData.part = 'hand_' + part;
+      b.far[part] = mesh;
+      b.ref = b.ref || mesh;
+    }
+    if (!b.ref) continue;
+    const names = new Array(total), ids = new Array(total);
+    const rises = !!(b.model.rises && b.model.rises[b.stage]);
+    let idx = 0;
+    b.plants.forEach((p, ii) => {
+      // A young plant is the grown one smaller, flowers and all, never under
+      // six tenths; a herb coming up in spring is shorter more than narrower.
+      const grown = Math.max(0.6, Math.min(1.25, Math.sqrt(
+        Math.max(0.05, (+p.height_m || b.mh) / b.mh) * Math.max(0.05, (+p.canopy_m || b.mw) / b.mw))));
+      const up = rises ? seasonUp(p) : 1;
+      const sy = b.mh * grown * up, sxz = b.mh * grown * (0.55 + 0.45 * up);
+      const rot0 = (indHash(p) % 628) / 100;
+      const as = Object.create(p);
+      as.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || p.color;
+      const leafCol = bodyColor(as, month);
+      const pigCol = fadeColor(witherColor(_HD_WHITE, p.health), p.opacity);
+      places[ii].forEach((pl, k) => {
+        const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz;
+        const gy = terrainHeightAt(x, wy, terrain), rotY = rot0 + (k ? pl.dx * 3 : 0);
+        for (const part of HAND_PARTS) {
+          if (b.far[part]) {
+            setInst2(b.far[part], idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY,
+                     part === 'leaf' ? leafCol : pigCol);
+          }
+        }
+        names[idx] = p.common_name || '';
+        ids[idx] = p.plant_id;
+        H.items.push({ b, i: idx, x, y: gy + sy * m * 0.6, z: -wy, leafCol, pigCol });
+        idx++;
+      });
+    });
+    for (const part of HAND_PARTS) {
+      const mesh = b.far[part];
+      if (!mesh) continue;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.userData.pick = names;
+      mesh.userData.pickId = ids;
+      plantsGroup.add(mesh);
+    }
+    H.buckets.push(b);
+  }
+  if (H.items.length) _hand = H;
+}
+
+// The whole plants of one bucket: a pool of each part, filled by the step.
+function _hdPool(H, b) {
+  const near = handGeometry(b.model, b.stage, b.v, 2, b.mh, b.mw), pool = {};
+  const cap = Math.min(b.count, HAND_NEAR.most);
+  for (const part of HAND_PARTS) {
+    if (!near[part]) continue;
+    const mesh = new THREE.InstancedMesh(near[part], handMaterial(part, b.surf), cap);
+    mesh.castShadow = false;               // the light one still casts for it
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;            // its plants change under it
+    mesh.count = 0;
+    mesh.userData.part = 'hand_near';
+    H.group.add(mesh);
+    pool[part] = mesh;
+  }
+  pool.cap = cap; pool.used = 0;
+  return pool;
+}
+
+// From the loop, each frame (08-modes.js, typeof-guarded). Chooses every
+// HAND_NEAR.every ms; between, only copies each whole plant's matrix from the
+// light one it stands in for, so a leaning or growing plant goes with it.
+function stepHandModels(t) {
+  const H = _hand;
+  if (!H || H.group !== plantsGroup) { _hand = null; return; }
+  const q = Math.max(0, Math.min(2, QUALITY));
+  if (t - H.last >= HAND_NEAR.every) {
+    H.last = t;
+    const reach = HAND_NEAR.reach[q], e = camera.position, d2 = new Float32Array(H.items.length);
+    camera.getWorldDirection(_hdF);
+    for (let i = 0; i < H.items.length; i++) {
+      const it = H.items[i], dx = it.x - e.x, dy = it.y - e.y, dz = it.z - e.z;
+      const dd = dx * dx + dy * dy + dz * dz, along = dx * _hdF.x + dy * _hdF.y + dz * _hdF.z;
+      d2[i] = along > 0 && along * along > HAND_NEAR.cone * dd ? dd : dd * HAND_NEAR.beside;
+    }
+    const pick = reach > 0
+      ? nearChoice(d2, H.shown, reach, HAND_NEAR.keep, H.items.length) : [];   // 15h-clusters.js
+    const order = [], now = new Set();
+    let spent = 0;
+    for (const b of H.buckets) if (b.near) b.near.used = 0;
+    for (const i of pick) {
+      const b = H.items[i].b;
+      const cost = handGeometry(b.model, b.stage, b.v, 2, b.mh, b.mw).tris;
+      if (order.length && spent + cost > HAND_NEAR.tris[q]) break;
+      if (!b.near) b.near = _hdPool(H, b);
+      if (b.near.used >= b.near.cap) continue;
+      b.near.used++; spent += cost; order.push(i); now.add(i);
+    }
+    let same = now.size === H.shown.size;
+    if (same) for (const i of now) if (!H.shown.has(i)) { same = false; break; }
+    if (!same) {
+      const touched = new Set();
+      const gone = (it, v) => {
+        for (const part of HAND_PARTS) {
+          const mesh = it.b.far[part];
+          if (mesh) { mesh.geometry.attributes.aGone.setX(it.i, v); touched.add(mesh); }
+        }
+      };
+      for (const i of H.shown) if (!now.has(i)) gone(H.items[i], 0);
+      for (const b of H.buckets) {
+        if (b.near) for (const part of HAND_PARTS) if (b.near[part]) b.near[part].count = 0;
+      }
+      H.at = [];
+      for (const i of order) {
+        const it = H.items[i], pool = it.b.near;
+        let slot = 0;
+        for (const part of HAND_PARTS) {
+          if (!pool[part]) continue;
+          slot = pool[part].count++;
+          pool[part].setColorAt(slot, part === 'leaf' ? it.leafCol : it.pigCol);
+        }
+        H.at.push({ it, slot });
+        if (!H.shown.has(i)) gone(it, 1);
+      }
+      for (const mesh of touched) mesh.geometry.attributes.aGone.needsUpdate = true;
+      for (const b of H.buckets) {
+        if (!b.near) continue;
+        for (const part of HAND_PARTS) {
+          if (b.near[part] && b.near[part].instanceColor) b.near[part].instanceColor.needsUpdate = true;
+        }
+      }
+      H.shown = now;
+    }
+  }
+  if (!H.at.length) return;
+  for (const w of H.at) {
+    w.it.b.ref.getMatrixAt(w.it.i, _hdM);
+    for (const part of HAND_PARTS) {
+      const pool = w.it.b.near[part];
+      if (pool) { pool.setMatrixAt(w.slot, _hdM); pool.instanceMatrix.needsUpdate = true; }
+    }
+  }
+}
+
+// For a still and a probe: choose now, whatever the clock says.
+function handNearNow() {
+  if (_hand) { _hand.last = -1e9; stepHandModels(performance.now()); }
+  return _hand ? { plants: _hand.items.length, whole: _hand.shown.size } : null;
+}
+
+if (typeof window !== 'undefined') {
+  window.handModelFor = handModelFor;
+  window.buildHandLayer = buildHandLayer;
+  window.stepHandModels = stepHandModels;
+  window.handNearNow = handNearNow;
+  window.handShared = handShared;
+  window.handGeometry = handGeometry;
+}
+if (typeof module !== 'undefined') {
+  module.exports = { handPen, handSheet, handTube, handLathe, handPath, handAlong, handEgg, handFringe,
+                     handOutline, handPhase, handDir, handRun, handRing, handLeaf, HAND_NEAR, HAND_MODELS };
+}

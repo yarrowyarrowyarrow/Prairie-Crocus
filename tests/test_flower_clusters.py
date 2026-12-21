@@ -221,7 +221,8 @@ class TheWiring(unittest.TestCase):
 
 #: Natives whose clusters are cards, one of each kind of cluster, and the
 #: month each is in flower.
-PLANTS = (("Chamaenerion angustifolium", 7), ("Astragalus canadensis", 7),
+# (Fireweed was the raceme here until V4.48 made it by hand, 15n-fireweed.js.)
+PLANTS = (("Heuchera richardsonii", 7), ("Astragalus canadensis", 7),
           ("Solidago missouriensis", 8), ("Rosa woodsii", 6), ("Prunus virginiana", 5))
 
 
@@ -297,8 +298,8 @@ class TheClustersInTheRealViewer(unittest.TestCase):
                                      "three components are read as baked shade (01c-leaves.js)")
 
     def test_a_cluster_of_many_has_its_axis_in_its_own_green(self):
-        fireweed = self.got["Chamaenerion angustifolium"]["near"]["pools"]
-        self.assertTrue(any(p["own"] > 0 for p in fireweed))
+        alumroot = self.got["Heuchera richardsonii"]["near"]["pools"]
+        self.assertTrue(any(p["own"] > 0 for p in alumroot))
 
     def test_a_picture_was_drawn(self):
         for sci, row in self.got.items():

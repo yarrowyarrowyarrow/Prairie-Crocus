@@ -670,7 +670,11 @@ function buildPlants(group, plants, month, year, terrain) {
 
   const byKind = { tree: [], shrub: [], vine: [], groundcover: [], grass: [],
                    aquatic: [], herb: [], horsetail: [], pond: [], succulent: [], tuft: [] };
+  // A species with a model made by hand is drawn whole by it: body, flowers,
+  // seed (15j-byhand.js, V4.48), and by no other layer.
+  const byHand = [];
   for (const p of plants || []) {
+    if (window.handModelFor && handModelFor(p)) { byHand.push(p); continue; }
     // A horsetail is jointed stems whatever its type (V2.89); a wetland plant or a
     // succulent is the body Python gave it (V2.90 23-pond.js, V2.93 24-succulents.js).
     const pb = p.drawn && p.drawn.body;
@@ -822,6 +826,10 @@ function buildPlants(group, plants, month, year, terrain) {
     sh.name = 'contact-shadows'; plantsGroup.add(sh);
   }
 
+  if (byHand.length) {
+    buildHandLayer(byHand, month, year, terrain);
+    plants = plants.filter(p => byHand.indexOf(p) < 0);
+  }
   // Flowers — real-coloured blooms on plants in flower for this month (V1.90).
   buildFlowers(plants, month, terrain);
   // Fruit — berries on fleshy-fruited plants in their fruit season (V2.0).

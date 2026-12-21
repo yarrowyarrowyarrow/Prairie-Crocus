@@ -1,0 +1,309 @@
+"""
+tests/test_hand_models.py — a plant made by hand (V4.48, F369).
+
+The species the owner starred on the reference page are drawn whole by a
+model of their own (``html/scene3d/15j-byhand.js`` and one chunk a species),
+not by the layers that draw every other plant. What holds that together:
+
+* a model is keyed by a scientific name the catalogue has, and its chunk is
+  loaded after the pen it draws with;
+* its stage for a month comes from the plant's recorded flowering, and every
+  stage it can name is one its builder knows;
+* it builds, whole and light, in every stage: numbers only, the light one a
+  fraction of the whole one, both inside the plant's own height and width;
+* the plant goes to its model before any other layer and to no flower layer
+  after; a still chooses the whole plants first; the loop steps them.
+
+With ``--all`` the five are drawn by the real viewer, near and far.
+"""
+
+import json
+import os
+import pathlib
+import re
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from tests._support import run_node, skip_without_node, slow  # noqa: E402
+
+_S3D = pathlib.Path(ROOT) / "html" / "scene3d"
+_THREE = pathlib.Path(ROOT) / "html" / "vendor" / "three" / "three.module.js"
+_CORE = pathlib.Path(ROOT) / "html" / "vendor" / "three" / "three.core.js"
+
+#: What Node needs in place of the page: a colour, and the two objects the
+#: layer keeps for its step (never used by a builder).
+_STUBS = """
+const THREE = {
+  Color: class { constructor(a, b, c) {
+    if (typeof a === 'string') { const n = parseInt(a.slice(1), 16);
+      this.r = (n >> 16 & 255) / 255; this.g = (n >> 8 & 255) / 255; this.b = (n & 255) / 255; }
+    else { this.r = a; this.g = b; this.b = c; } } },
+  Matrix4: class {}, Vector3: class {},
+};
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let DIED = false;
+function diedBack() { return DIED; }
+"""
+
+
+def _js(name):
+    return (_S3D / name).read_text(encoding="utf-8")
+
+
+def _chunks():
+    return re.findall(r"'scene3d/([\w.-]+)'", _js("chunks.js"))
+
+
+def _models():
+    """{scientific name: chunk} for every model a chunk registers."""
+    out = {}
+    for name in _chunks():
+        for key in re.findall(r"HAND_MODELS\['([a-z ]+)'\] = ", _js(name)):
+            out[key] = name
+    return out
+
+
+def _all_code():
+    return _STUBS + _js("15j-byhand.js") + "".join(_js(c) for c in sorted(set(_models().values())))
+
+
+class TheModelsAndTheCatalogue(unittest.TestCase):
+
+    def test_five_to_start(self):
+        self.assertGreaterEqual(len(_models()), 5)
+
+    def test_every_model_is_a_plant_the_catalogue_has(self):
+        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
+        names = {" ".join(r["scientific_name"].replace("'", " ").split()[:2]).lower() for r in rows}
+        for key in _models():
+            with self.subTest(key):
+                self.assertIn(key, names, "a renamed species would leave its model drawing nothing")
+
+    def test_a_model_loads_after_its_pen_and_before_the_camera(self):
+        order = _chunks()
+        pen = order.index("15j-byhand.js")
+        self.assertGreater(pen, order.index("15h-clusters.js"), "it asks nearChoice")
+        for key, chunk in _models().items():
+            with self.subTest(key):
+                self.assertGreater(order.index(chunk), pen)
+                self.assertLess(order.index(chunk), order.index("29-camera.js"))
+
+    def test_no_hook_and_no_control(self):
+        for name in ["15j-byhand.js"] + sorted(set(_models().values())):
+            self.assertNotIn("window.perma", _js(name), name)
+
+    def test_the_shader_hooks_are_in_the_vendored_three_js(self):
+        three = _THREE.read_text(encoding="utf-8") + _CORE.read_text(encoding="utf-8")
+        for hook in set(re.findall(r"'(#include <\w+>)'", _js("15j-byhand.js"))):
+            with self.subTest(hook):
+                self.assertIn(hook, three)
+        for word in ("USE_COLOR_ALPHA", "USE_INSTANCING_COLOR", "RE_Direct_Physical",
+                     "getHemisphereLightIrradiance"):
+            self.assertIn(word, three)
+
+
+class WhereItIsWired(unittest.TestCase):
+
+    def test_the_plant_goes_to_its_model_first_and_to_no_flower_layer(self):
+        code = _js("04-quality.js")
+        build = code[code.index("function buildPlants("):]
+        first = build.index("handModelFor(p)")
+        self.assertLess(first, build.index("p.growth_form === 'jointed'"),
+                        "before any other body is chosen")
+        hand = build.index("buildHandLayer(byHand")
+        self.assertLess(hand, build.index("buildFlowers(plants"))
+        self.assertIn("plants = plants.filter(p => byHand.indexOf(p) < 0);",
+                      build[hand:build.index("buildFlowers(plants")])
+
+    def test_a_still_chooses_the_whole_plants_first(self):
+        flowers = _js("05-flowers.js")
+        snap = flowers[flowers.index("window.permaSnapshot = function"):]
+        self.assertIn("handNearNow();", snap[:1700])
+
+    def test_the_loop_steps_them_behind_a_guard(self):
+        self.assertIn("if (typeof stepHandModels === 'function') stepHandModels(t);", _js("08-modes.js"))
+
+    def test_a_rebuild_keeps_the_models_and_their_materials(self):
+        flowers = _js("05-flowers.js")
+        dispose = flowers[flowers.index("function disposeDesignGroup("):flowers.index("let lastSceneObj")]
+        self.assertIn("window.handShared()", dispose)
+
+    def test_stylised_has_none(self):
+        code = _js("15j-byhand.js")
+        fn = code[code.index("function handModelFor("):code.index("// Where a month falls")]
+        self.assertIn("STYLISED", fn)
+
+
+@skip_without_node
+class TheStages(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
+            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+        from src.scene_contract import _bloom_months
+        cls.windows = {k: _bloom_months(rows[k].get("bloom_period")) for k in _models()}
+        cls.got = run_node(_all_code() + """
+const W = %s, out = {};
+for (const key in W) {
+  const m = HAND_MODELS[key], p = { bloom_start: W[key][0], bloom_end: W[key][1], opacity: 1 };
+  const row = { months: [], winter: null, faint: null };
+  for (let month = 1; month <= 12; month++) row.months.push(m.stage(p, month));
+  DIED = true; row.winter = m.stage(p, 1); DIED = false;
+  row.faint = m.stage(Object.assign({}, p, { opacity: 0.1 }), W[key][0]);
+  out[key] = row;
+}
+console.log(JSON.stringify(out));
+""" % json.dumps(cls.windows))
+
+    def test_in_flower_in_its_recorded_months(self):
+        for key, (start, end) in self.windows.items():
+            months = self.got[key]["months"]
+            with self.subTest(key):
+                self.assertTrue(start, "a model's stages follow a recorded flowering")
+                self.assertIn(months[start - 1], ("bud", "flower"), "its first month in flower")
+                self.assertIn(months[end - 1], ("flower", "full", "late"))
+                before = months[(start - 3) % 12]
+                self.assertNotIn(before, ("flower", "full", "late", "seed"), "two months before")
+
+    def test_winter_is_last_years_plant(self):
+        for key, row in self.got.items():
+            with self.subTest(key):
+                self.assertIn(row["winter"], ("dry", "rest"))
+
+    def test_a_plant_nearly_gone_is_not_in_flower(self):
+        for key, row in self.got.items():
+            with self.subTest(key):
+                self.assertEqual(row["faint"], "leaf")
+
+    def test_phase(self):
+        got = run_node(_all_code() + "console.log(JSON.stringify(["
+                       "handPhase(3, 3, 5), handPhase(5, 3, 5), handPhase(6, 3, 5), handPhase(2, 3, 5),"
+                       "handPhase(1, 11, 2), handPhase(7, 0, 0)]));")
+        self.assertEqual(got, [0, 1, 2, -1, 2 / 3, -1])
+
+
+@skip_without_node
+class TheGeometry(unittest.TestCase):
+    """Every model, every stage, whole and light."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.got = run_node(_all_code() + """
+const out = {};
+for (const key in HAND_MODELS) {
+  const m = HAND_MODELS[key], H = 0.6, W = 0.5;
+  const src = String(m.stage), stages = new Set();
+  for (const s of src.match(/'[a-z]+'/g) || []) stages.add(s.slice(1, -1));
+  for (const stage of stages) {
+    for (const lod of [1, 2]) {
+      const B = handPen(lod);
+      m.build(B, { stage: stage, v: 0, H: H, W: W, rnd: mulberry32(7) });
+      let bad = 0, y0 = 1e9, y1 = -1e9, r = 0, tris = 0;
+      for (const part of ['leaf', 'pig', 'fuzz']) {
+        const P = B[part];
+        tris += P.idx.length / 3;
+        if (P.idx.length % 3 || P.col.length / P.w !== P.pos.length / 3) bad++;
+        if (P.uv && P.uv.length / 2 !== P.pos.length / 3) bad++;
+        if (P.back && P.back.length !== P.pos.length) bad++;
+        for (let i = 0; i < P.pos.length; i += 3) {
+          if (!isFinite(P.pos[i]) || !isFinite(P.pos[i + 1]) || !isFinite(P.pos[i + 2])) bad++;
+          y0 = Math.min(y0, P.pos[i + 1]); y1 = Math.max(y1, P.pos[i + 1]);
+          r = Math.max(r, Math.hypot(P.pos[i], P.pos[i + 2]));
+        }
+        for (const c of P.col) if (!isFinite(c) || c < 0) bad++;
+        for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
+      }
+      out[key + '|' + stage + '|' + lod] = { bad: bad, tris: tris, y0: y0 / H, y1: y1 / H, r: r / W };
+    }
+  }
+}
+console.log(JSON.stringify(out));
+""")
+
+    def test_every_stage_builds_both_ways(self):
+        self.assertGreaterEqual(len(self.got), 5 * 4 * 2)
+        for key, g in self.got.items():
+            with self.subTest(key):
+                self.assertEqual(g["bad"], 0, "a number that is not one, or an index past the end")
+                self.assertGreater(g["tris"], 20)
+
+    def test_it_stands_inside_its_own_size(self):
+        for key, g in self.got.items():
+            with self.subTest(key):
+                self.assertGreater(g["y0"], -0.12, "under the ground")
+                self.assertLess(g["y1"], 1.5, "half again its recorded height")
+                self.assertLess(g["r"], 0.8, "past its recorded width")
+
+    def test_the_light_one_is_light(self):
+        for key, g in self.got.items():
+            name, stage, lod = key.split("|")
+            if lod != "1":
+                continue
+            whole = self.got[f"{name}|{stage}|2"]
+            with self.subTest(key):
+                self.assertLess(g["tris"], 5200, "it stands in every plant's place, in any design")
+                self.assertLess(g["tris"], whole["tris"])
+                self.assertLess(whole["tris"], 95000)
+
+    def test_a_plant_in_flower_is_taller_than_its_leaves_alone_only_where_it_is(self):
+        # The prairie crocus's flowers stand low, among the leaves to come:
+        # the owner, "does not get quite so tall above the foliage in flower".
+        flower = self.got["pulsatilla nuttalliana|flower|2"]
+        seed = self.got["pulsatilla nuttalliana|seed|2"]
+        self.assertLess(flower["y1"], 0.85)
+        self.assertGreater(seed["y1"], flower["y1"] + 0.2, "the stalk lengthens in seed")
+
+
+# ── the real viewer ──────────────────────────────────────────────────────────
+
+@slow("draws five plants twice in headless Chromium")
+class TheRealViewer(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        import model_references as mr
+        import render_yard as ry
+        if ry.find_chromium() is None:
+            raise unittest.SkipTest("no Chromium")
+        ry.use_throwaway_database()
+        rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
+            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+        from src.scene_contract import _bloom_months
+        routes, shots = {}, []
+        for i, key in enumerate(sorted(_models())):
+            row = rows[key]
+            start, end = _bloom_months(row.get("bloom_period"))
+            scene = mr.scene_for(row, i, mr._middle(start, end))
+            url = f"/__yard/hand{i}.json"
+            routes[url] = scene
+            h = float(mr._subject(scene, row).get("height_m") or 0.3)
+            shots.append({"name": f"{i}__near", "scene": url, "quality": 2,
+                          "view": {"at": [0.5, h + 0.3, 0.7], "looks_at": [0, h * 0.6, 0]}})
+            shots.append({"name": f"{i}__far", "scene": url, "quality": 2,
+                          "view": {"at": [6, 3, 9], "looks_at": [0, h * 0.5, 0]}})
+        routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "shots": shots}
+        srv = ry.Server(routes)
+        try:
+            dom = ry.run_probe(srv.url("/yard_probe.html?shots=/__yard/shots.json"),
+                               budget_ms=60000 + 6000 * len(shots))
+        finally:
+            srv.stop()
+        cls.dom, cls.pictures, cls.wanted = dom, ry.images(dom, "shot"), [s["name"] for s in shots]
+
+    def test_every_picture_was_drawn(self):
+        self.assertNotIn("3D viewer error", self.dom)
+        for name in self.wanted:
+            with self.subTest(name):
+                self.assertIn(name, self.pictures)
+                self.assertGreater(len(self.pictures[name]), 3000)
+
+
+if __name__ == "__main__":
+    unittest.main()

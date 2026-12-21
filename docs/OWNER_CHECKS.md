@@ -329,6 +329,29 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: a head hangs in the air beside its stem, a stalk starts beside the stem instead of on it, two flowers sit on one tip, or a column, cone or ball is flat or shows its facets from a metre away. Say how the leafy aster and the Maximilian sunflower look from where you would stand: the 3D draws those two from a shape, not from their records, and close up their stalks fan out from the crown like a bundle of sticks. The sneezeweed's longest stalks are 43 cm: say whether they read as a branched head or as sticks.
   - From: [V4.41](plans/V4.41-a-flower-has-a-back.md)
 
+### Plants made by hand (V4.48)
+
+- [ ] **Place a Prairie Crocus, a Wild Bergamot, a Three Flowered Avens, a Fireweed and a Smooth Aster a metre apart → View → 3D Preview → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to each → Season: April, then June, July, September.**
+  - Should see: each plant as on its sheet in `docs/plans/V4.48/`. In April the crocus is a low posy of pale furry goblets, violet outside, a yellow boss inside; in June its feathered seed globes stand over a mound of cut leaves. In July the bergamot is a leafy clump topped with shaggy lilac mops round dark middles, and fireweed a spire with pods below, four-petalled magenta flowers and hanging buds; in May the avens hangs red urns with a star behind each, and in July it is smoke. In September the aster is a spray of lavender stars with small yellow and red middles.
+  - Wrong if: any of the five is still the old model (a pink ball on a wire, round pink discs up a spike), a plant is drawn twice (old and new together), flowers float off their stems, or a plant vanishes at some month.
+  - From: [V4.48](plans/V4.48-five-plants-by-hand.md)
+- [ ] **The same yard → 🚶 Walk → back away from the plants to about 8 m, then walk slowly toward them, watching one plant.**
+  - Should see: from far off a lighter version of each plant in the same place, size and colours; at about 5 m (3 m at Balanced) it becomes the whole plant without jumping or changing size.
+  - Wrong if: the plant pops visibly (changes height, width or colour), flickers between the two as you stand at the edge, or for a moment both or neither are drawn.
+  - From: [V4.48](plans/V4.48-five-plants-by-hand.md)
+- [ ] **The same yard → 🐝 Fly → fly to within a hand of a crocus in April and of an avens in July → Ctrl+Shift+F.**
+  - Should see: the crocus's silk as fine hairs along its stalk and past its sepals' edges; the seed feathers as thin threads with barbs. The readout's frames a second no lower than beside an ordinary plant.
+  - Wrong if: the hairs are hard white blocks or sparkle as you move, a hair card shows as a solid rectangle, or the frame rate drops sharply when several of these plants are near.
+  - From: [V4.48](plans/V4.48-five-plants-by-hand.md)
+- [ ] **The same yard → 👁 Look → click each of the five plants, near and far → 🚶 Walk → brush past them → drag When from the first summer to the tenth.**
+  - Should see: a click opens the plant's card whichever version is drawn; the plants lean as the gardener passes and grow with the Year slider, flowers and leaves together.
+  - Wrong if: a plant made by hand cannot be clicked when you are close to it, only its leaves or only its flowers lean or grow, or it stays one size through the years.
+  - From: [V4.48](plans/V4.48-five-plants-by-hand.md)
+- [ ] **The same yard on a windy site (a pin in the open) → 👁 Look → watch the bergamot and the fireweed for a few seconds → Time of day: Night.**
+  - Should see: stems, leaves and flowers swaying together as one plant; at night the plants dim with the rest of the garden.
+  - Wrong if: the leaves sway and the flowers stand still (or the reverse), a flower slides off its stem as it sways, or the five glow at night.
+  - From: [V4.48](plans/V4.48-five-plants-by-hand.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
