@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""
+tools/hand_models/refs.py — fetch the photographs the owner picked for a
+plant on the reference page, to model it from and for the owner's sheet.
+
+    python tools/hand_models/refs.py PICKS.json OUT "Achillea borealis" …
+
+PICKS.json is the reference page's ``picks`` collection as a session reads it
+(``tools/flower_refs/README.md``: the artifact's ``db_query``, saved as a list
+of ``{id, data}``). For each plant named it downloads every photograph the
+owner marked for any part, and those a colour was clicked on, from
+iNaturalist's open-data store, into ``OUT/<plant id>/<photo id>.jpg``, and
+keeps ``OUT/index.json``: which parts each was picked for, its licence and its
+credit. Sizes and credits come from ``data/fetched/photo_candidates.json``.
+
+**What it fetches is other people's work under their own licences: look at it,
+credit it where it is shown, and do not commit it.** It reaches one host,
+``inaturalist-open-data.s3.amazonaws.com``, and only when a person runs it.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+PARTS = ("flower", "side", "cluster", "fruit", "leaf", "plant", "winter", "bark")
+STORE = "https://inaturalist-open-data.s3.amazonaws.com/photos/{}/medium.jpg"
+
+
+def wanted(pick: dict) -> dict:
+    """{photo id: [what it was picked for]} for one plant's picks."""
+    out: dict = {}
+    for part in PARTS:
+        for photo in pick.get(part) or []:
+            out.setdefault(str(photo), []).append(part)
+    for colour in (pick.get("colours") or {}).values():
+        out.setdefault(str(colour["photo"]), []).append("colour")
+    return out
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) < 3:
+        print(__doc__)
+        return 2
+    picks = {r["data"]["sci"]: (r["id"], r["data"]) for r in json.loads(Path(argv[0]).read_text(encoding="utf-8"))}
+    candidates = json.loads((ROOT / "data" / "fetched" / "photo_candidates.json").read_text(encoding="utf-8"))
+    out = Path(argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    index_path = out / "index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {}
+    for sci in argv[2:]:
+        plant_id, pick = picks[sci]
+        known = {str(p["photo"]): p for group in (candidates.get(sci, {}).get("groups") or {}).values() for p in group}
+        (out / plant_id).mkdir(exist_ok=True)
+        for photo, parts in wanted(pick).items():
+            meta, dest = known.get(photo, {}), out / plant_id / f"{photo}.jpg"
+            url = meta.get("url") or STORE.format(photo)
+            for address in (url.replace("/medium.", "/large."), url):
+                if dest.exists():
+                    break
+                try:
+                    request = urllib.request.Request(address, headers={"User-Agent": "reference-fetch/1.0"})
+                    dest.write_bytes(urllib.request.urlopen(request, timeout=60).read())
+                except OSError as exc:
+                    print(f"  {address}: {exc}")
+                time.sleep(0.2)
+            index.setdefault(plant_id, {})[photo] = {
+                "parts": parts, "license": meta.get("license"), "attribution": meta.get("attribution"),
+                "place": meta.get("place"), "fetched": dest.exists()}
+        print(f"{sci}: {len(wanted(pick))} photographs")
+    index_path.write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

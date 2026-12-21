@@ -226,6 +226,27 @@ function handLeaf(B, at, dir, up, o) {
     col: (x, w) => { const v = sh * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; } });
 }
 
+// Leaves up a stem. o: {n (nodes), from and to (how far along `pts` the first
+// and last stand), per (leaves a node: 1 alone, 2 a pair, more a whorl), turn
+// (radians from one node to the next: the golden angle for single leaves, a
+// quarter turn for pairs, where it does not say), lean (radians off the stem,
+// a number or a function of how far up), and either leaf(k, i) giving
+// handLeaf's options for the leaf at height k, or draw(B, at, dir, up, k) to
+// draw its own}.
+function handLeaves(B, pts, o, rnd) {
+  const per = o.per || 1, spin = rnd() * 6.283;
+  const turn = o.turn == null ? (per === 1 ? 2.39996 : Math.PI / per) : o.turn;
+  for (let j = 0; j < o.n; j++) {
+    const k = o.from + (o.to - o.from) * (o.n > 1 ? j / (o.n - 1) : 0), q = handAlong(pts, k);
+    const lean = typeof o.lean === 'function' ? o.lean(k) : (o.lean == null ? 1.0 : o.lean);
+    for (let i = 0; i < per; i++) {
+      const f = handRing(q.dir, spin + j * turn + i * 6.2832 / per + (rnd() - 0.5) * 0.25, lean + (rnd() - 0.5) * 0.2);
+      if (o.draw) o.draw(B, q.at, f.t, f.n, k);
+      else handLeaf(B, q.at, f.t, f.n, o.leaf(k, i));
+    }
+  }
+}
+
 // A line that turns as it goes: from `o` along `d0`, facing `d1` by its end,
 // `len` long in `n` steps. `ease` over 1 keeps it straight and turns it late
 // (a nodding stalk); under 1 turns it early.
@@ -732,5 +753,5 @@ if (typeof window !== 'undefined') {
 }
 if (typeof module !== 'undefined') {
   module.exports = { handPen, handSheet, handTube, handLathe, handPath, handAlong, handEgg, handFringe,
-                     handOutline, handPhase, handDir, handRun, handRing, handLeaf, HAND_NEAR, HAND_MODELS };
+                     handOutline, handPhase, handDir, handRun, handRing, handLeaf, handLeaves, HAND_NEAR, HAND_MODELS };
 }

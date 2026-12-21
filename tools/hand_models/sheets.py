@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""
+tools/hand_models/sheets.py — one sheet a plant: the model before, the model
+made by hand, and the new one through its year (F369; V4.48 on).
+
+    python tools/hand_models/sheets.py OUT --before B --after A --was V4.49 --now V4.50 NAMES...
+    python tools/hand_models/sheets.py OUT --before B --after A --was … --now … --refs R NAMES...
+
+B and A are folders of pictures from ``shoot.py`` (B taken with ``--root`` on
+the release before). With ``--refs R`` the sheet also carries the photographs
+the owner picked for the plant (``R/<plant id>/<photo id>.jpg`` and
+``R/index.json``, as ``refs.py`` leaves them), each with its credit: that copy
+is for the owner and is **not committed**, the photographs being other
+people's. Without it the sheet is the renders alone, for ``docs/plans/``.
+
+Needs Pillow. Dev tool: nothing in ``src/`` imports it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(HERE))
+
+_FONTS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+          "C:/Windows/Fonts/arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf")
+
+
+def _font(size: int):
+    from PIL import ImageFont
+    for path in _FONTS:
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def _cell(path: Path, size: int):
+    from PIL import Image
+    tile = Image.new("RGB", (size, size), (245, 245, 242))
+    if path.exists():
+        im = Image.open(path).convert("RGB")
+        im.thumbnail((size, size), Image.LANCZOS)
+        tile.paste(im, ((size - im.width) // 2, (size - im.height) // 2))
+    return tile
+
+
+def sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path | None,
+          was: str, now: str):
+    """The sheet for one plant, as an image."""
+    from PIL import Image, ImageDraw
+    import model_references as mr
+    import shoot
+    slug, month = mr.slug(sci), shoot.flower_month(row, want)
+    size = 520 if refs else 380
+    extras = want.get("year") or []
+    height = 70 + 34 + size + 44 + (34 + size + 44 if extras else 0) + (34 + 300 + 60 if refs else 10)
+    im = Image.new("RGB", (size * 4 + 50, height), "white")
+    d = ImageDraw.Draw(im)
+    big, mid, small, tiny = _font(30), _font(20), _font(15), _font(11)
+    name = row["common_name"].split(" (")[0]
+    d.text((14, 16), f"{name}: before and after ({now})", fill=(20, 20, 20), font=big)
+    y = 70
+    d.text((14, y), f"BEFORE ({was})", fill=(150, 40, 40), font=mid)
+    d.text((size * 2 + 34, y), "AFTER (made by hand)", fill=(30, 110, 50), font=mid)
+    y += 34
+    for k, (folder, view) in enumerate(((before, "close"), (before, "whole"), (after, "close"), (after, "whole"))):
+        x = 10 + k * size + (20 if k >= 2 else 0)
+        im.paste(_cell(folder / f"{slug}_m{month}_{view}.jpg", size), (x, y))
+        d.text((x + 6, y + size + 4), ("close" if view == "close" else "whole plant")
+               + f", month {month}, same camera", fill=(60, 60, 60), font=small)
+    y += size + 44
+    if extras:
+        d.text((14, y), "AFTER, through the year", fill=(30, 110, 50), font=mid)
+        y += 34
+        for k, (key, caption) in enumerate(extras[:4]):
+            x = 10 + k * size
+            im.paste(_cell(after / f"{slug}_{key}.jpg", size), (x, y))
+            d.text((x + 6, y + size + 4), caption, fill=(60, 60, 60), font=small)
+        y += size + 44
+    if refs:
+        d.text((14, y), "The photographs you picked that it was built from", fill=(40, 40, 120), font=mid)
+        y += 34
+        index = json.loads((refs / "index.json").read_text(encoding="utf-8")).get(slug, {})
+        x = 10
+        for photo in want.get("refs") or []:
+            path = refs / slug / f"{photo}.jpg"
+            if not path.exists():
+                continue
+            ph = Image.open(path).convert("RGB")
+            ph.thumbnail((400, 300), Image.LANCZOS)
+            im.paste(ph, (x, y))
+            credit = (index.get(str(photo), {}).get("attribution") or "").replace(
+                "some rights reserved", "").replace("(c)", "©")[:max(8, ph.width // 9)]
+            d.text((x, y + 304), f"iNaturalist {photo}", fill=(90, 90, 90), font=tiny)
+            d.text((x, y + 318), credit, fill=(90, 90, 90), font=tiny)
+            x += ph.width + 12
+    return im
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("out")
+    ap.add_argument("names", nargs="+")
+    ap.add_argument("--before", required=True)
+    ap.add_argument("--after", required=True)
+    ap.add_argument("--was", required=True, help="the release the before pictures are of")
+    ap.add_argument("--now", required=True)
+    ap.add_argument("--refs", default="", help="the owner's picked photographs: the copy that is not committed")
+    args = ap.parse_args(argv)
+    import model_references as mr
+    import shoot
+    rows = {r["scientific_name"]: r for r in json.loads(
+        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    plan, out = shoot.spec(), Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for sci in args.names:
+        im = sheet(sci, rows[sci], plan.get(sci, {}), Path(args.before), Path(args.after),
+                   Path(args.refs) if args.refs else None, args.was, args.now)
+        im.save(out / f"{mr.slug(sci)}.jpg", quality=88 if args.refs else 80)
+        print(f"{sci}: {im.size[0]} x {im.size[1]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

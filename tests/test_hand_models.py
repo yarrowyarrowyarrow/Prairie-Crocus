@@ -81,13 +81,14 @@ def _all_code():
 
 class TheModelsAndTheCatalogue(unittest.TestCase):
 
-    def test_ten_so_far(self):
-        self.assertGreaterEqual(len(_models()), 10)
+    def test_fifteen_so_far(self):
+        self.assertGreaterEqual(len(_models()), 15)
 
     def test_a_table_of_kinds_registers_every_kind_in_it(self):
         # Two asters and two strawberries each share a model (V4.49).
         for key in ("symphyotrichum laeve", "symphyotrichum ciliolatum",
-                    "fragaria virginiana", "fragaria vesca"):
+                    "fragaria virginiana", "fragaria vesca", "achillea borealis",
+                    "solidago rigida", "eutrochium maculatum", "antennaria rosea"):
             self.assertIn(key, _models())
 
     def test_every_model_is_a_plant_the_catalogue_has(self):
@@ -240,7 +241,7 @@ console.log(JSON.stringify(out));
 """)
 
     def test_every_stage_builds_both_ways(self):
-        self.assertGreaterEqual(len(self.got), 10 * 4 * 2)
+        self.assertGreaterEqual(len(self.got), 15 * 4 * 2)
         for key, g in self.got.items():
             with self.subTest(key):
                 self.assertEqual(g["bad"], 0, "a number that is not one, or an index past the end")
@@ -271,6 +272,48 @@ console.log(JSON.stringify(out));
         seed = self.got["pulsatilla nuttalliana|seed|2"]
         self.assertLess(flower["y1"], 0.85)
         self.assertGreater(seed["y1"], flower["y1"] + 0.2, "the stalk lengthens in seed")
+
+
+class TheSheets(unittest.TestCase):
+    """tools/hand_models: every plant made has its row, and a sheet asks only
+    for pictures its row has taken."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tools", "hand_models"))
+        import shoot
+        cls.shoot, cls.plan = shoot, shoot.spec()
+        cls.rows = {r["scientific_name"]: r for r in json.loads(
+            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+
+    def test_every_model_has_a_row(self):
+        have = {" ".join(sci.split()[:2]).lower() for sci in self.plan}
+        for key in _models():
+            with self.subTest(key):
+                self.assertIn(key, have, "add its row to tools/hand_models/shots.json with the model")
+
+    def test_a_sheet_shows_only_pictures_that_are_taken(self):
+        for sci, want in self.plan.items():
+            flower = self.shoot.flower_month(self.rows[sci], want)
+            taken = {f"m{flower}_{v}" for v in ("close", "whole", "far")}
+            for month, views in (want.get("also") or {}).items():
+                taken |= {f"m{int(month)}_{v}" for v in views}
+            for key, caption in want.get("year") or []:
+                with self.subTest(f"{sci} {key}"):
+                    self.assertIn(key, taken)
+                    self.assertTrue(caption)
+
+    def test_the_close_camera_looks_at_the_flowers(self):
+        cams = self.shoot.cameras(0.8, 0.45, 0.9)
+        self.assertEqual(set(cams), {"close", "whole", "far"})
+        at, looks_at, fov = cams["close"]
+        self.assertAlmostEqual(looks_at[1], 0.72)
+        self.assertGreater(at[1], looks_at[1], "from a little above")
+        self.assertIsNone(fov)
+        # Seven metres off, past where a plant is drawn whole (HAND_NEAR.reach).
+        far = cams["far"]
+        self.assertGreater(sum((a - b) ** 2 for a, b in zip(far[0], far[1])) ** 0.5, 5.0)
+        self.assertLess(far[2], 21)
 
 
 # ── the real viewer ──────────────────────────────────────────────────────────

@@ -126,14 +126,17 @@ notes word for word, and treat a picked colour as a proposal to check, not a mea
 [V4.48](../../../docs/plans/V4.48-five-plants-by-hand.md) took step 8 for the first five of the 19 plants the
 owner starred (Prairie Crocus, Wild Bergamot, Three-flowered Avens, Fireweed, Smooth Aster), and
 [V4.49](../../../docs/plans/V4.49-the-next-five-by-hand.md), on the owner's "Do the next five", five more
-(Canada Anemone, both strawberries, Lindley's Aster, Meadow Blazingstar; nine are left, four of them woody): each is drawn
+(Canada Anemone, both strawberries, Lindley's Aster, Meadow Blazingstar), and V4.50 the last five starred
+herbs (four flat tops as one model, and the hyssop): each is drawn
 whole, through its year, by a chunk of its own on `15j-byhand.js`'s kit, built twice (whole near the eye,
 light beyond). **Read the owner's notes first** (`docs/feedback/2026-12-21-reference-page-notes.txt`, 73
 plants, word for word) and the owner's word on the five before making the next. To make one: copy the
 nearest chunk, read the species' picks off the reference page, name the photographs in the header, and
-photograph it as the plan did (a Playwright page over `html/`, `permaSnapshot`, cameras at 25 cm, 1 m and
-7 m; from 7 m a narrow lens shows the light version). The old model is one `git worktree` away for the
-before picture.
+photograph it with `tools/hand_models/` (its README: the owner's photographs, the pictures before from a
+`git worktree` of the release before, the pictures after, the sheets; cameras from the plant's own size, the
+light version from 7 m through a long lens). **The owner's standing word (21 December 2026): "go ahead with
+the rest of the most popular in batches of 5 at a time"**; the order is in `docs/BACKLOG.md`'s F369 row and
+[V4.50](../../../docs/plans/V4.50-the-last-starred-herbs.md).
 
 The index rows in `docs/plans/README.md` say what each shipped. What nobody has seen on a
 graphics card is listed for the owner in docs/OWNER_CHECKS.md.

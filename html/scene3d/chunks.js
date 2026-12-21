@@ -110,6 +110,9 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15p-anemone.js',
   'scene3d/15q-strawberry.js',
   'scene3d/15r-blazingstar.js',
+  // V4.50: the last five starred herbs (four flat tops share a chunk).
+  'scene3d/15s-flattops.js',
+  'scene3d/15t-hyssop.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
