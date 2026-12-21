@@ -21,12 +21,17 @@ V1.48, it backs everything that asks now.
   ``[lng, lat]`` ring to metres first is the caller's (``src/projection.py``,
   or ``yard_kinds.ring_area_m2``), because one of them must match the map's
   own JavaScript.
+- :func:`join_lines` joins pieces into whole lines wherever their ends share
+  a name, whichever way each runs (V4.43, F387): every contour the app draws,
+  the City's bare ground's and the coarse heights' alike, is joined by it.
 
 Pure Python, no projection: a point is inside the same ring whether or not
 the plane is distorted.
 """
 
 from __future__ import annotations
+
+from collections import deque
 
 
 def in_ring(a: float, b: float, ring) -> bool:
@@ -115,3 +120,49 @@ def signed_area(points) -> float:
     pts = list(points)
     return sum(p[0] * q[1] - q[0] * p[1]
                for p, q in zip(pts, pts[1:] + pts[:1])) / 2.0
+
+
+def join_lines(segments) -> list:
+    """Pieces ``((name, point), (name, point))`` joined into whole lines of
+    points wherever their ends share a name, whichever way each runs; a ring
+    comes back with its first point last.
+
+    A name says where two pieces meet. A contour's is the grid edge it
+    crosses (``terrain.marching_squares``, ``city_ground._segments``): two
+    cells share an edge, so a line never forks, and two crossings at one spot
+    (a level exactly on a corner's height) stay apart, as matching on the
+    points would not keep them. Written for the City's bare ground in V4.38
+    (``city_ground.join``, F342) and moved here in V4.43 (F387), when the
+    other contours stopped being joined only end to start: the marching
+    squares' table runs complementary cases the same way round, so a line's
+    pieces point whichever way their cells say, and a ramp's one line came
+    back in 25."""
+    ends: dict = {}
+    for i, ((n0, _p0), (n1, _p1)) in enumerate(segments):
+        ends.setdefault(n0, []).append((i, 0))
+        ends.setdefault(n1, []).append((i, 1))
+    used = [False] * len(segments)
+    lines = []
+    for i, seg in enumerate(segments):
+        if used[i]:
+            continue
+        used[i] = True
+        line = deque(seg)
+        for at_tail in (True, False):
+            while True:
+                name = line[-1][0] if at_tail else line[0][0]
+                nxt = None
+                for j, e in ends.get(name, ()):
+                    if not used[j]:
+                        nxt = (j, e)
+                        break
+                if nxt is None:
+                    break
+                j, e = nxt
+                used[j] = True
+                if at_tail:
+                    line.append(segments[j][1 - e])
+                else:
+                    line.appendleft(segments[j][1 - e])
+        lines.append([p for _n, p in line])
+    return lines

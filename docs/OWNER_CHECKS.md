@@ -122,6 +122,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the old map, drawn from the City's 0.5 m contours, and the status line ending "⚠ the City of Edmonton's LiDAR is read for areas up to about 460 m across: drag a smaller rectangle for its finer ground".
   - Wrong if: nothing is drawn, the warning is missing, or the app freezes.
   - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app) (F342)
+- [ ] **Same page (Advanced tools on, internet on) → pan the map out of the Edmonton region to farmland anywhere → Area: Drag rectangle on map… → Generate → drag a rectangle about 300 m across → when it has drawn, zoom out one step, then another.**
+  - Should see: the status line's source naming HRDEM or Open-Meteo / Copernicus (not the City); green contour lines that each run on unbroken; at every zoom, each heavier (every fifth) line that crosses the screen carrying its height at least once.
+  - Wrong if: lines drawn as short dashes, with gaps or sharp corners every few metres; a heavier line across the screen with no height on it.
+  - From: [V4.43](plans/V4.43-contours-joined-whole.md) (F387)
 
 - [ ] **On Windows, and on the Mac if you have one: install the newest pre-release over your copy → start the app → start screen → Look at an example park → when the map has drawn, click one plant, drag it a little, then press Ctrl+Z.**
   - Should see: the map as before, the basemap under the park's beds and plants; the click selects the plant (the yellow badge appears at the map's top right), the drag moves it, Ctrl+Z puts it back. Since V4.40 the map is a page of the app's own little web server, not a file, and every click reaches the app through a script Python puts into that page.

@@ -197,7 +197,7 @@ added; trust the source over this list).
 | `src/image_cache.py` | local cache + resolver for flora/fauna photos (I1) |
 | `src/timeline_growth.py` | the map's growth timeline at a year: sizes, succession fade, spread, the growth sources' rings and the summary; Qt-free (V4.21, F29; moved out of the map controller) |
 | `src/growth_sources.py` | the one reader of `data/growth_sources.json`: a plant's USDA growth facts, the slow/expected/fast band where the USDA and the catalogue disagree, and the sentence naming the source; Qt-free (V4.20, F326) |
-| `src/geometry.py` | The one point-in-polygon test (`in_ring`, any axis order; `point_in_ring`/`point_in_polygon` for GeoJSON) and the one ring area (`signed_area`); Qt-free, no deps (V3.93); `ring_box`, the padded box to test before a ring when many points meet many rings (V4.25) |
+| `src/geometry.py` | The one point-in-polygon test (`in_ring`, any axis order; `point_in_ring`/`point_in_polygon` for GeoJSON) and the one ring area (`signed_area`); Qt-free, no deps (V3.93); `ring_box`, the padded box to test before a ring when many points meet many rings (V4.25); `join_lines`, the one joiner of contour pieces into whole lines, by the names of their ends (V4.43) |
 | `src/projection.py` | Lat/lng ↔ local-metre projection (`Projector`, the cosLat metric); `M_PER_DEG_LAT`, written nowhere else in `src/` (V3.93); a transverse Mercator grid (`tm_forward`/`tm_inverse`, a pack's parameters) for a city's survey (V3.95) |
 
 ## 3D & scene

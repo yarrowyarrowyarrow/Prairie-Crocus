@@ -42,6 +42,7 @@ import zlib
 from typing import Iterable, Optional
 
 from src import http_utils
+from src.geometry import join_lines
 from src.http_utils import http_get_json
 
 # PyQt6 is optional at import time so the pure-Python helpers (and tests)
@@ -97,7 +98,7 @@ _MAX_BBOX_M = 4000.0         # 4 km on a side — fits a sub-neighbourhood
 # bogus over urban Alberta terrain.
 _DESPIKE_THRESHOLD_M = 10.0
 
-# Chaikin corner-cutting iterations applied to stitched contour polylines.
+# Chaikin corner-cutting iterations applied to joined contour polylines.
 # Two iterations are enough to produce visibly organic curves without
 # noticeably distorting the contour position.
 _CHAIKIN_ITERATIONS = 2
@@ -779,8 +780,11 @@ def marching_squares(grid: list[list[float]], levels: list[float],
 
     For each level we walk every grid cell, classify the four corners as
     above/below the level, and emit zero, one, or two short line segments
-    via the standard 16-case lookup. Segments are returned unstitched —
-    fast to render in Leaflet, simple to test.
+    via the standard 16-case lookup. Each piece's ends are named by the grid
+    edge they cross, as ``city_ground._segments`` names them, and
+    :func:`geometry.join_lines` joins the pieces into whole lines whichever
+    way each runs (V4.43, F387: joined end to start only, a ramp's one line
+    came back in 25 pieces), then Chaikin smooths them.
     """
     if not grid or not grid[0] or not levels:
         return []
@@ -797,7 +801,7 @@ def marching_squares(grid: list[list[float]], levels: list[float],
 
     out: list[dict] = []
     for level in levels:
-        segments: list[list[list[float]]] = []
+        segments: list = []
         for r in range(rows - 1):
             for c in range(cols - 1):
                 tl = grid[r][c]
@@ -828,81 +832,29 @@ def marching_squares(grid: list[list[float]], levels: list[float],
                 R = (r + interp(tr, br), c + 1)
                 B = (r + 1, c + interp(bl, br))
                 L = (r + interp(tl, bl), c)
+                at = {"T": T, "R": R, "B": B, "L": L}
+                # The edge each crossing is on: across edges even, down
+                # edges odd, each by the grid point it starts at.
+                edge = {"T": (r * cols + c) * 2,
+                        "B": ((r + 1) * cols + c) * 2,
+                        "L": (r * cols + c) * 2 + 1,
+                        "R": (r * cols + c + 1) * 2 + 1}
 
-                pairs = _MS_CASES.get(idx, ())
-                for a, b in pairs:
-                    pa = {"T": T, "R": R, "B": B, "L": L}[a]
-                    pb = {"T": T, "R": R, "B": B, "L": L}[b]
-                    seg = [
-                        [lat_at(pa[0]), lng_at(pa[1])],
-                        [lat_at(pb[0]), lng_at(pb[1])],
-                    ]
-                    segments.append(seg)
+                for a, b in _MS_CASES.get(idx, ()):
+                    pa, pb = at[a], at[b]
+                    segments.append(
+                        ((edge[a], [lat_at(pa[0]), lng_at(pa[1])]),
+                         (edge[b], [lat_at(pb[0]), lng_at(pb[1])])))
 
         if segments:
-            # Stitch cell-aligned 2-point segments into continuous polylines
-            # (so a contour that crosses 30 cells becomes 1 line, not 30
-            # disconnected ones). Then apply Chaikin corner-cutting for the
-            # organic curves the user expects from a real contour map.
-            stitched = _stitch_segments(segments)
-            smoothed = [_chaikin(line, _CHAIKIN_ITERATIONS) for line in stitched]
+            # Whole lines (a contour that crosses 30 cells is 1 line, not 30
+            # pieces), then Chaikin corner-cutting for the organic curves the
+            # user expects from a real contour map.
+            joined = join_lines(segments)
+            smoothed = [_chaikin(line, _CHAIKIN_ITERATIONS) for line in joined]
             out.append({"elevation_m": round(level, 2),
                         "segments": smoothed})
     return out
-
-
-def _stitch_segments(segments: list[list[list[float]]]) -> list[list[list[float]]]:
-    """
-    Join 2-point segments whose endpoints coincide into longer polylines.
-
-    Marching squares emits one or two short segments per grid cell; adjacent
-    cells share edge crossings so neighbouring segments meet exactly at a
-    common point. Walking the start→end / end→start chains turns the bag
-    of segments into the polylines a human would draw.
-    """
-    if not segments:
-        return []
-
-    def key(p):
-        # Endpoints from a single grid agree to floating-point exactness,
-        # but we round defensively in case of identical-up-to-the-last-bit.
-        return (round(p[0], 9), round(p[1], 9))
-
-    by_start: dict = {}
-    by_end:   dict = {}
-    for i, seg in enumerate(segments):
-        by_start.setdefault(key(seg[0]),  []).append(i)
-        by_end.setdefault(  key(seg[-1]), []).append(i)
-
-    used = [False] * len(segments)
-    polylines: list[list[list[float]]] = []
-
-    for i, seg in enumerate(segments):
-        if used[i]:
-            continue
-        used[i] = True
-        line = [list(seg[0]), list(seg[-1])]
-
-        # Extend forward: seg ending at our tail.
-        while True:
-            k = key(line[-1])
-            nxt = next((j for j in by_start.get(k, []) if not used[j]), None)
-            if nxt is None:
-                break
-            used[nxt] = True
-            line.append(list(segments[nxt][-1]))
-
-        # Extend backward: seg starting at our head.
-        while True:
-            k = key(line[0])
-            nxt = next((j for j in by_end.get(k, []) if not used[j]), None)
-            if nxt is None:
-                break
-            used[nxt] = True
-            line.insert(0, list(segments[nxt][0]))
-
-        polylines.append(line)
-    return polylines
 
 
 def _chaikin(line: list[list[float]], iterations: int) -> list[list[float]]:

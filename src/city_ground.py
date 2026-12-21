@@ -18,8 +18,9 @@ slopes 2% apart across 10 m (V4.26), and draws from it:
   map is, with the relief in the light drawn :data:`RELIEF` times as steep as
   it is so that a yard's 2 or 3% shows. The colours are the true slope;
 * **contours at the page's interval**, from the ground smoothed over a metre
-  and a half, each line joined whole whichever way its pieces run, thinned to
-  a tenth of a metre and with the tussocks' rings left out;
+  and a half, each line joined whole whichever way its pieces run
+  (:func:`geometry.join_lines`), thinned to a tenth of a metre and with the
+  tussocks' rings left out;
 * **the water** from ``hydrology.flow_accumulation``, round the design's
   buildings and walls as the page's water always has been
   (``runoff.water_for``), **as dots sized by the ground draining through each
@@ -42,10 +43,10 @@ worker's thread: what it fetched is kept in the data folder, so a second
 from __future__ import annotations
 
 import math
-from collections import deque
 from typing import Callable, Optional
 
 from src import city_lidar, terrain
+from src.geometry import join_lines
 from src.log import get_logger
 
 try:
@@ -360,42 +361,6 @@ def _segments(z, level: float) -> list:
     return out
 
 
-def join(segments: list) -> list:
-    """Segments ``((name, point), (name, point))`` joined into whole lines
-    of points wherever their ends share a name, whichever way each runs
-    (each crossing is shared by two cells at most, so a line never forks).
-    A ring comes back with its first point last."""
-    ends: dict = {}
-    for i, ((n0, _p0), (n1, _p1)) in enumerate(segments):
-        ends.setdefault(n0, []).append((i, 0))
-        ends.setdefault(n1, []).append((i, 1))
-    used = [False] * len(segments)
-    lines = []
-    for i, seg in enumerate(segments):
-        if used[i]:
-            continue
-        used[i] = True
-        line = deque(seg)
-        for at_tail in (True, False):
-            while True:
-                name = line[-1][0] if at_tail else line[0][0]
-                nxt = None
-                for j, e in ends.get(name, ()):
-                    if not used[j]:
-                        nxt = (j, e)
-                        break
-                if nxt is None:
-                    break
-                j, e = nxt
-                used[j] = True
-                if at_tail:
-                    line.append(segments[j][1 - e])
-                else:
-                    line.appendleft(segments[j][1 - e])
-        lines.append([p for _n, p in line])
-    return lines
-
-
 def _thin(pts, tolerance: float) -> list:
     """Douglas–Peucker on metre points ``[(x, y), ...]``: the indices kept."""
     n = len(pts)
@@ -439,7 +404,7 @@ def contour_lines(z, levels: list, bbox: dict, *,
     out = []
     for level in levels:
         kept = []
-        for line in join(_segments(z, level)):
+        for line in join_lines(_segments(z, level)):
             xy = [(c * sx, r * sy) for r, c in line]
             run = sum(math.dist(xy[i], xy[i + 1]) for i in range(len(xy) - 1))
             ring = len(line) > 2 and math.dist(line[0], line[-1]) < 1e-9

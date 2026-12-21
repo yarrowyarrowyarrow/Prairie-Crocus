@@ -311,7 +311,7 @@ commit.
 | Plan My Yard | `src/llm_design.py` (`generate_design_offline`; the file keeps its old name), `src/planting_rules.py` (every number and rule a plan follows; `docs/PLANTING_RULES.md` lists them), `src/bed_composition.py`, `src/sight_lines.py`, `src/plan_layers.py`, `src/plan_cover.py`, `src/open_ground.py`, `src/exclusion.py`, `src/placement_score.py`, `src/design_critic.py` |
 | Water | `src/runoff.py`, `src/runoff_ground.py`, `src/hydrology.py`, `src/rain_garden_planting.py`, `src/pond_planting.py`, `src/water_budget.py` |
 | Sun, shade, terrain, wind, soil | `src/shade.py`, `src/terrain.py`, `src/site_heights.py`, `src/wind.py`, `src/soil_grid.py`, `src/property_data.py` |
-| Geometry | `src/geometry.py` (point in ring or polygon, ring area), `src/projection.py` (lat/lng ↔ metres) |
+| Geometry | `src/geometry.py` (point in ring or polygon, ring area, pieces joined into lines), `src/projection.py` (lat/lng ↔ metres) |
 | How the yard is doing | `src/yard_overview.py` and `src/yard_overview_*.py`, `src/through_the_year.py`, `src/what_it_feeds.py`, `src/habitat_score.py`, `src/maintenance_calendar.py` |
 | Plant pages and the picker | `src/species_page.py`, `src/plant_page_sections.py`, `src/plant_picker.py`, `src/plant_filters.py`, `src/filter_area.py`, `src/plant_priority.py` |
 | Records, ranges, nativity | `src/site_fit.py`, `src/fauna_fit.py`, `src/ecoregion_ranges.py`, `src/occurrence_points.py`, `src/nativity.py`, `src/confidence.py` |

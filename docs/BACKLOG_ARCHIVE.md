@@ -407,7 +407,7 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 ### Z · The owner's notes on the example park (the V4.27 plan)
 
-*The owner's notes on the example park's versions, from 17 December 2026. A raised deck (F344) stays open in the backlog; the slope and water maps (F342) shipped in V4.38 and are under its heading.*
+*The owner's notes on the example park's versions, from 17 December 2026. A raised deck (F344) and the fine heights on the bare ground (F386) stay open in the backlog; the slope and water maps (F342) shipped in V4.38 and are under its heading; the contours joined whole (F387), which those maps found, shipped in V4.43 and are below.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
@@ -419,6 +419,7 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | ~~**F351**~~ | ✅ **Shipped in V4.31** ([plan](plans/V4.31-the-plan-keyed.md)). The plan, keyed: a page of the design PDF, before the planting map, with the lot from above, plants as dots in greens by height, a number on each named place (said once in 15 m) and a key counting each place's size, plants and kinds. The owner, of the park's hand-drawn sheet: "would love if there was an option in the app to generate something like that." | M | Low | P5, P13 |
 | ~~**F352**~~ | ✅ **Shipped in V4.32** ([plan](plans/V4.32-a-design-file-is-not-trusted.md)). A design file is not trusted: checked at the door (`src/design_safety.py`), every coordinate a number in the map's script, the page escaping what a file wrote, both web views held to their own page (`src/web_page.py`), a short update download refused. |
 | ~~**F355**~~ | ✅ **Shipped in V4.33** ([plan](plans/V4.33-the-instructions-brought-up-to-the-code.md)). CLAUDE.md and the twenty skills brought up to the code; the skill guard widened; `docs/OWNER_CHECKS.md`, the owner's list of what only a real screen can settle. |
+| ~~**F387**~~ | ✅ **Shipped in V4.43** ([plan](plans/V4.43-contours-joined-whole.md)). Contours joined whole on every source: one joiner, `geometry.join_lines` (`city_ground.join` moved there), and `terrain.marching_squares` names each crossing by the grid edge it lies on, as `city_ground` does, so the old one-way `_stitch_segments` is gone. A tilted ramp's one line had come back in 25 pieces and a made-up hill's 51 lines in 1,090; now one line a level, a ring closed whole, two hills apart, and more of the levels labelled when zoomed out (16: three unlabelled levels labelled). Found by the slope and water maps ([V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app)) | S | Low | P5 |
 
 ### AA · Found by the whole-repo review (V4.32)
 

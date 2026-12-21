@@ -114,6 +114,12 @@ No deps, no projection (containment is projection-invariant):
   ring, or `projection.to_local_xy`; `project._ring_area_m2` keeps the map
   JavaScript's own reference point so the stored area matches what it shows.
 - `ring_bbox(ring)`.
+- `join_lines(segments)` — pieces `((name, point), (name, point))` joined into
+  whole lines wherever their ends share a name, whichever way each runs; a
+  ring comes back with its first point last (V4.43). Every contour the app
+  makes goes through it. Name an end by the grid edge it crosses, not by its
+  rounded point: two crossings can share a spot (a level through a grid
+  corner) and must not be joined.
 
 `tests/test_geometry.py` fails on a new ray-casting loop anywhere else in
 `src/` (a loop that tests whether an edge straddles a line *and* flips a flag;

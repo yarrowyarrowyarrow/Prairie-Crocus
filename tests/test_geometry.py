@@ -1,6 +1,7 @@
 """
 tests/test_geometry.py — the one point-in-polygon test and the one ring area
-(V3.93, C6 of the V3.90 plan).
+(V3.93, C6 of the V3.90 plan), and the one way pieces of a line are joined
+(V4.43, F387).
 
 Until V3.93 thirteen modules carried a ray-casting test of their own and six a
 shoelace sum. This holds what the shared ones promise (either axis order, open
@@ -17,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.geometry import (  # noqa: E402
-    in_ring, point_in_polygon, point_in_ring, signed_area)
+    in_ring, join_lines, point_in_polygon, point_in_ring, signed_area)
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
 
@@ -104,6 +105,53 @@ def _straddles(loop: ast.AST) -> bool:
                         for s in (n.left, n.comparators[0]))):
             return True
     return False
+
+
+class TheOneJoin(unittest.TestCase):
+    """``join_lines``: pieces ``((name, point), (name, point))`` into whole
+    lines wherever their ends share a name, whichever way each runs."""
+
+    @staticmethod
+    def _chain(n, flip=()):
+        """``n`` pieces along a line, point ``i`` named ``i``; the pieces
+        whose index is in ``flip`` run backwards."""
+        pieces = []
+        for i in range(n):
+            a, b = (i, (i, 0.0)), (i + 1, (i + 1, 0.0))
+            pieces.append((b, a) if i in flip else (a, b))
+        return pieces
+
+    def test_pieces_end_to_start_make_one_line(self):
+        lines = join_lines(self._chain(5))
+        self.assertEqual(lines, [[(i, 0.0) for i in range(6)]])
+
+    def test_pieces_running_either_way_still_make_one_line(self):
+        lines = join_lines(self._chain(6, flip={1, 2, 4}))
+        self.assertEqual(len(lines), 1)
+        self.assertIn(lines[0], ([(i, 0.0) for i in range(7)],
+                                 [(i, 0.0) for i in range(6, -1, -1)]))
+
+    def test_a_ring_comes_back_with_its_first_point_last(self):
+        corners = [(0, (0, 0)), (1, (1, 0)), (2, (1, 1)), (3, (0, 1))]
+        pieces = [(corners[0], corners[1]), (corners[2], corners[1]),
+                  (corners[2], corners[3]), (corners[0], corners[3])]
+        lines = join_lines(pieces)
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(len(lines[0]), 5)
+        self.assertEqual(lines[0][0], lines[0][-1])
+
+    def test_one_spot_under_two_names_stays_two_lines(self):
+        """Two lines through one spot, each crossing it on its own edge: the
+        name joins, never the point, so they neither fork nor merge."""
+        spot = (5, 5)
+        lines = join_lines([((0, (4, 4)), (1, spot)), ((1, spot), (2, (6, 6))),
+                            ((3, (4, 6)), (4, spot)), ((4, spot), (5, (6, 4)))])
+        self.assertEqual(sorted(len(l) for l in lines), [3, 3])
+
+    def test_unrelated_pieces_stay_apart_and_nothing_is_nothing(self):
+        self.assertEqual(len(join_lines([((0, (0, 0)), (1, (1, 1))),
+                                         ((7, (9, 9)), (8, (10, 10)))])), 2)
+        self.assertEqual(join_lines([]), [])
 
 
 class NoCopyGrowsBack(unittest.TestCase):

@@ -28,6 +28,7 @@ except ImportError:  # pragma: no cover
 
 from src import city_lidar as cl  # noqa: E402
 from src import terrain  # noqa: E402
+from src.geometry import join_lines  # noqa: E402
 from src.projection import tm_forward  # noqa: E402
 
 if np is not None:
@@ -261,13 +262,13 @@ class TheContours(unittest.TestCase):
     def test_a_cones_rings_are_each_one_whole_line(self):
         z = self._cone()
         for level in (600.5, 601.0, 601.5):
-            lines = cg.join(cg._segments(z, level))
+            lines = join_lines(cg._segments(z, level))
             self.assertEqual(len(lines), 1, level)
             self.assertEqual(lines[0][0], lines[0][-1])
 
     def test_every_point_lies_on_its_level(self):
         z = self._cone()
-        for line in cg.join(cg._segments(z, 601.2)):
+        for line in join_lines(cg._segments(z, 601.2)):
             for r, c in line:
                 r0, c0 = min(int(r), 58), min(int(c), 58)
                 tr, tc = r - r0, c - c0
@@ -282,7 +283,7 @@ class TheContours(unittest.TestCase):
         rng = np.random.default_rng(1)
         mixed = [s[::-1] if rng.random() < 0.5 else s for s in segs]
         order = rng.permutation(len(mixed))
-        lines = cg.join([mixed[i] for i in order])
+        lines = join_lines([mixed[i] for i in order])
         self.assertEqual(len(lines), 1)
         self.assertEqual(len(lines[0]), len(segs) + 1)
 

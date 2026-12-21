@@ -141,6 +141,60 @@ def test_marching_squares_handles_empty_input():
     assert t.marching_squares([[1.0]], [], BBOX) == []
 
 
+# Whole lines whichever way the pieces run (V4.43, F387). The case table runs
+# complementary cases the same way round, so a line's pieces point whichever
+# way their cells say: joined end to start only, the ramp below came back in
+# 25 pieces, the cone's rings in 6 to 12 and the pyramid's in 2.
+
+def _tilted_ramp(n: int = 41) -> list[list[float]]:
+    return [[600 + 0.37 * c + 0.11 * r for c in range(n)] for r in range(n)]
+
+
+def _cone(n: int = 41) -> list[list[float]]:
+    return [[600 + 0.1 * math.hypot(c - 20.3, r - 19.7) for c in range(n)]
+            for r in range(n)]
+
+
+def test_marching_squares_gives_a_tilted_ramp_one_line_per_level():
+    out = t.marching_squares(_tilted_ramp(), [605.0, 610.0], BBOX)
+    assert [len(c["segments"]) for c in out] == [1, 1]
+    for c in out:
+        line = c["segments"][0]
+        assert line[0] != line[-1]          # it runs off the grid both ways
+
+
+def test_marching_squares_closes_each_ring_of_a_cone_whole():
+    out = t.marching_squares(_cone(), [600.5, 601.0, 601.5], BBOX)
+    assert [len(c["segments"]) for c in out] == [1, 1, 1]
+    for c in out:
+        line = c["segments"][0]
+        assert line[0] == line[-1]          # a ring, its first point last
+
+
+def test_a_level_on_whole_metre_heights_stays_one_line():
+    """The coarse heights come in whole metres, so a level often lies exactly
+    on a grid point, and up to four crossings meet there: joined by the edge
+    each crosses, never by where it lies, the line neither forks nor breaks."""
+    n = 41
+    pyramid = [[600.0 + max(abs(c - 20), abs(r - 20)) for c in range(n)]
+               for r in range(n)]
+    out = t.marching_squares(pyramid, [603.0, 610.0], BBOX)
+    assert [len(c["segments"]) for c in out] == [1, 1]
+    for c in out:
+        assert c["segments"][0][0] == c["segments"][0][-1]
+
+
+def test_two_hills_keep_their_rings_apart():
+    n = 41
+    hills = [[600 + max(0.0, 3 - 0.4 * math.hypot(c - 10, r - 20))
+              + max(0.0, 3 - 0.4 * math.hypot(c - 30, r - 20))
+              for c in range(n)] for r in range(n)]
+    out = t.marching_squares(hills, [601.5], BBOX)
+    rings = out[0]["segments"]
+    assert len(rings) == 2
+    assert all(ring[0] == ring[-1] for ring in rings)
+
+
 # ── slope grid ──────────────────────────────────────────────────────────────
 
 def test_slope_grid_flat_is_zero():
@@ -557,29 +611,7 @@ def test_generate_terrain_empty_edmonton_falls_back_to_openmeteo_contours():
     assert "Open-Meteo" in out["source"]
 
 
-# ── Stitching + Chaikin ─────────────────────────────────────────────────────
-
-def test_stitch_segments_chains_a_diagonal():
-    """Five 2-point segments meeting end-to-start collapse to one polyline."""
-    pts = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]
-    segs = [[pts[i], pts[i + 1]] for i in range(5)]
-    out = t._stitch_segments(segs)
-    assert len(out) == 1
-    assert out[0][0]  == pts[0]
-    assert out[0][-1] == pts[5]
-    assert len(out[0]) == 6
-
-
-def test_stitch_segments_keeps_disjoint_lines_apart():
-    """Two unrelated segments stay as two polylines."""
-    segs = [[[0, 0], [1, 1]], [[10, 10], [11, 11]]]
-    out = t._stitch_segments(segs)
-    assert len(out) == 2
-
-
-def test_stitch_segments_handles_empty():
-    assert t._stitch_segments([]) == []
-
+# ── Chaikin ─────────────────────────────────────────────────────────────────
 
 def test_chaikin_preserves_endpoints_for_open_line():
     line = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]
