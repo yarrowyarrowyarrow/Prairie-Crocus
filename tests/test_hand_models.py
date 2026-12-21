@@ -72,6 +72,8 @@ def _models():
             table = code[code.index("const KINDS = {"):code.index("let T = KINDS[")]
             for key in re.findall(r"^    '([a-z]+ [a-z]+)': \{", table, re.M):
                 out[key] = name
+            for key in re.findall(r"^  KINDS\['([a-z]+ [a-z]+)'\] = \{", table, re.M):
+                out[key] = name
     return out
 
 
@@ -81,14 +83,15 @@ def _all_code():
 
 class TheModelsAndTheCatalogue(unittest.TestCase):
 
-    def test_fifteen_so_far(self):
-        self.assertGreaterEqual(len(_models()), 15)
+    def test_twenty_so_far(self):
+        self.assertGreaterEqual(len(_models()), 20)
 
     def test_a_table_of_kinds_registers_every_kind_in_it(self):
         # Two asters and two strawberries each share a model (V4.49).
         for key in ("symphyotrichum laeve", "symphyotrichum ciliolatum",
                     "fragaria virginiana", "fragaria vesca", "achillea borealis",
-                    "solidago rigida", "eutrochium maculatum", "antennaria rosea"):
+                    "solidago rigida", "eutrochium maculatum", "antennaria rosea",
+                    "solidago lepida", "helianthus pauciflorus", "gaillardia aristata"):
             self.assertIn(key, _models())
 
     def test_every_model_is_a_plant_the_catalogue_has(self):
@@ -241,7 +244,7 @@ console.log(JSON.stringify(out));
 """)
 
     def test_every_stage_builds_both_ways(self):
-        self.assertGreaterEqual(len(self.got), 15 * 4 * 2)
+        self.assertGreaterEqual(len(self.got), 20 * 4 * 2)
         for key, g in self.got.items():
             with self.subTest(key):
                 self.assertEqual(g["bad"], 0, "a number that is not one, or an index past the end")

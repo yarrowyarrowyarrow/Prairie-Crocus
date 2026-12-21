@@ -5,7 +5,7 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Four flat tops, made by hand (V4.50, F369) ──────────────────────────────
+// ── Four flat tops and a plume, made by hand (V4.50, V4.51; F369) ───────────
 //
 // Boreal yarrow, stiff goldenrod, Joe-Pye weed and pink pussytoes: four of
 // the plants the owner starred, and four whose flowers are one thing, many
@@ -45,6 +45,13 @@
 //     a hand high carrying a few narrow leaves and a knot of heads, each an
 //     egg of papery bracts, rose below and white at the tip, a tuft showing.
 //
+// **The elegant goldenrod** (*Solidago lepida*, V4.51) is the stiff one's head
+// carried another way. The owner: *"The flower layout needs work."* From its
+// picks (47120870, 148982091, 471946224; in seed 561106820): not a flat top
+// but a plume, the stem's last hand-span set all round with branches, long
+// below and short above, each arching out and lined with small gold heads
+// along its upper side; and lance leaves, toothed, crowded up the whole stem.
+//
 // **Through the year**, each from the months recorded for it: leafy stems (a
 // mat, for the pussytoes); buds; flower; the last heads among the first gone
 // to seed; seed; and the dry stems holding their tops through the winter.
@@ -79,6 +86,14 @@
       top: { rad: 0.008, dome: 0.4, branches: [1, 1], heads: [7, 3], size: 0.006, reach: 0.05 },
       ray: '#d65870', mid: '#f6efe8', bud: '#c8687c', seed: '#eadfc8', dry: '#8f8672', stem: '#b9c2ae' },
   };
+  // The elegant goldenrod (V4.51) is the stiff one's head on a plume, not a
+  // flat top: `plume` is its length (m, and never more than a fifth of the
+  // plant), its branches (whole, light) and the heads on its longest.
+  KINDS['solidago lepida'] = {
+    head: 'goldenrod', lite: true, green: '#6d964e', stems: [6, 5, 4], out: 0.3, lean: 0.07, thick: 0.0028,
+    top: { rad: 0, dome: 0, branches: [1, 1], heads: [1, 1], size: 0.0046, reach: 0.1 },
+    plume: { len: 0.19, branches: [16, 6], heads: 15 },
+    ray: '#f2c41c', mid: '#dca818', bud: '#b6c65c', seed: '#d8d0bc', dry: '#4e4338', stem: '#7f9a5c' };
   let T = KINDS['achillea borealis'];
   function colours() {
     if (!T.C) {
@@ -151,12 +166,13 @@
     // Goldenrod: a small cup, a few short rays, and a bristle of florets and styles.
     handLathe(B.pig, o, ax, [[0, s * 0.2], [s * 0.9, s * 0.45], [s * 1.15, s * 0.4]], 4, (k) => handLit(handMix(C.cup, C.ray, k), 0.3));
     const top = _hdAdd(o, _hdMul(ax, s * 1.1));
-    for (let j = 0; j < 9; j++) {
-      const f = handRing(ax, j * 0.698 + rnd() * 0.3, 1.1 + 0.3 * rnd());
+    const nr = T.lite ? 6 : 9, nf = T.lite ? 2 : 5;
+    for (let j = 0; j < nr; j++) {
+      const f = handRing(ax, j * 6.2832 / nr + rnd() * 0.3, 1.1 + 0.3 * rnd());
       handSheet(B.pig, top, f.t, f.n, { len: s * (0.85 + 0.3 * rnd()), wid: s * 0.4, rows: 1, cols: 1,
                                         profile: handOutline(0.5, 0.6, 0.6, 1), col: () => handLit(C.ray, 0.7) });
     }
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j < nf; j++) {
       const d = handRing(ax, j * 2.39996, 0.15 + 0.4 * (j / 5)).t;
       handLathe(B.pig, top, d, [[0, s * 0.1], [s * 0.45, s * 0.12], [s * 0.6, 0]], 3, () => handLit(C.mid, 0.4));
       handSheet(B.pig, _hdAdd(top, _hdMul(d, s * 0.5)), d, _hdPerp(d), { len: s * 0.55, wid: s * 0.07, rows: 1, cols: 1,
@@ -202,6 +218,37 @@
     }
   }
 
+  // A plume: the stem's top carries side branches all the way up it, longest
+  // low down and shorter to the tip, each arching out and lined with heads
+  // along its upper side.
+  function plume(B, pts, what, dry, rnd) {
+    const C = colours(), P = T.plume, tip = handAlong(pts, 1), twig = dry ? C.dry : handMix(C.stem, C.ray, 0.25);
+    const long = Math.min(P.len, _hdLen(_hdSub(tip.at, pts[0])) * 0.24), nod = handDir(rnd() * 6.283, 0.7);
+    const axis = handPath(tip.at, tip.dir, _hdUnit(_hdLerp(tip.dir, nod, 0.3)), long, B.n(6, 3), 1.6);
+    handTube(B.pig, axis, T.thick * 0.5, 3, handLit(twig, 0.15));
+    const nb = B.n(P.branches[0], P.branches[1]);
+    let n = 0;
+    for (let b = 0; b < nb; b++) {
+      const t = (b + 0.5) / nb, q = handAlong(axis, t * 0.94), f = handRing(q.dir, b * 2.39996, 0.95 - 0.4 * t);
+      const bl = long * (0.14 + 0.4 * Math.pow(1 - t, 0.8));
+      const bp = handPath(q.at, f.t, _hdUnit(_hdAdd(f.r, [0, -0.15, 0])), bl, B.n(4, 2), 1.2);
+      handTube(B.pig, bp, T.thick * 0.28, 3, handLit(twig, 0.15));
+      if (!B.whole()) {
+        // Far off a branch is one long knob of its colour.
+        for (let i = 0; i < 2; i++) {
+          head(B, handAlong(bp, 0.35 + 0.45 * i).at, [0, 1, 0], T.top.size, what(n++), dry, rnd, bl * 0.28);
+        }
+        continue;
+      }
+      const per = Math.max(3, Math.round(P.heads * bl / (long * 0.48)));
+      for (let i = 0; i < per; i++) {
+        const at = handAlong(bp, (i + 0.8) / (per + 0.3)), side = _hdCross(at.dir, [0, 1, 0]);
+        const p = _hdAdd(at.at, _hdAdd([0, T.top.size * 0.7, 0], _hdMul(side, (i % 2 ? 1 : -1) * T.top.size * (0.6 + 0.5 * rnd()))));
+        head(B, p, _hdUnit(_hdAdd([0, 1, 0], _hdMul(side, (rnd() - 0.5) * 0.8))), T.top.size * (0.85 + 0.3 * rnd()), what(n++), dry, rnd, 0);
+      }
+    }
+  }
+
   // A yarrow's leaf: a feather, cut twice.
   function feather(B, at, dir, up, len, shade) {
     const side = _hdCross(up, dir), n = B.n(11, 4);
@@ -228,6 +275,13 @@
         const az = rnd() * 6.283, el = 0.5 + 0.4 * rnd();
         feather(B, pts[0], handDir(az, el), handDir(az, el + 1.571), Math.min(0.13, H * 0.26), shade());
       }
+    } else if (T.plume) {
+      // The elegant goldenrod: lance leaves, toothed, crowded all the way up.
+      handLeaves(B, pts, { n: B.n(26, 12), from: 0.05, to: 0.97, lean: (k) => 1.05 - 0.3 * k, leaf: (k) => {
+        const l = Math.min(0.11, H * 0.12) * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.15 + k))) * (0.85 + 0.3 * rnd());
+        return { len: l, wid: l * 0.17 * B.n(1, 1.7), stalk: 0, peak: 0.4, foot: 0.3, tip: 1.5, teeth: 5, rise: 0.15,
+                 droop: 0.35 + 0.35 * rnd(), fold: 0.3, shade: shade(), rows: 5, cols: 2 };
+      } }, rnd);
     } else if (kind === 'goldenrod') {
       handLeaves(B, pts, { n: B.n(18, 9), from: 0.06, to: 0.86, lean: 0.62, leaf: (k) => {
         const l = Math.min(0.075, H * 0.075) * (1 - 0.55 * k);
@@ -286,7 +340,7 @@
       const az = i * 2.39996 + rnd() * 0.6, out = Math.sqrt((i + 0.5) / stems);
       const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
       const d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
-      const len = H * (mat ? 0.55 + 0.4 * rnd() : 0.8 + 0.17 * rnd()) - T.top.rad * 0.6;
+      const len = H * (mat ? 0.55 + 0.4 * rnd() : T.plume ? 0.66 + 0.14 * rnd() : 0.8 + 0.17 * rnd()) - T.top.rad * 0.6;
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.7)), Math.max(0.03, len), B.n(7, 3), 1);
       handTube(B.pig, pts, (k) => T.thick * (1 - 0.45 * k), B.n(5, 3), (k) => {
         const c = dry ? C.dry : C.stem, v = 0.68 + 0.32 * Math.min(1, k * 4);
@@ -299,6 +353,7 @@
       }
       if (!dry) leaves(B, pts, H, i < 3, rnd);
       if (!what) continue;
+      if (T.plume) { plume(B, pts, what, dry, rnd); continue; }
       top(B, pts, 1, what, dry, rnd);
       // Joe-Pye weed: two smaller tops beside the first, from the last whorl.
       for (let s = 0; s < (T.head === 'joepye' ? 2 : 0); s++) {

@@ -427,8 +427,9 @@ class TheWiring(unittest.TestCase):
 # Each at the month it flowers.
 # (The smooth aster and the wild bergamot stood here until V4.48 made them by
 # hand, 15o-aster.js and 15l-bergamot.js: the swamp aster is the spray now.
-# The Canada anemone until V4.49, 15p-anemone.js: the cut-leaved anemone now.)
-PLANTS = (("Gaillardia aristata", 1), ("Symphyotrichum puniceum", 1), ("Symphyotrichum puniceum", 2),
+# The Canada anemone until V4.49, 15p-anemone.js: the cut-leaved anemone now.
+# The blanketflower until V4.51, 15u-daisies.js: the smooth fleabane now.)
+PLANTS = (("Erigeron glabellus", 1), ("Symphyotrichum puniceum", 1), ("Symphyotrichum puniceum", 2),
           ("Helenium autumnale", 1), ("Ratibida columnifera", 1), ("Echinacea angustifolia", 1),
           ("Dryas drummondii", 1), ("Anemone multifida", 1),
           ("Viola adunca", 1), ("Symphyotrichum foliaceum", 1))
@@ -534,7 +535,7 @@ class TheBacksInTheRealViewer(unittest.TestCase):
         self.assertEqual(avens["stalks_on_ground"], avens["backs"])
 
     def test_a_flower_on_its_own_stem_tip_needs_no_stalk(self):
-        for name in ("Gaillardia aristata@1", "Echinacea angustifolia@1",
+        for name in ("Erigeron glabellus@1", "Echinacea angustifolia@1",
                      "Anemone multifida@1", "Viola adunca@1"):
             with self.subTest(name):
                 self.assertEqual(self.got[name]["stalks"], 0)
@@ -559,7 +560,7 @@ class TheBacksInTheRealViewer(unittest.TestCase):
         cone = self._disc("Echinacea angustifolia@1")
         self.assertTrue(0.18 < cone["high"] < 0.3 and cone["radius"] <= 0.17, cone)
         self.assertGreaterEqual(self._disc("Helenium autumnale@1")["high"], 0.26, "a ball")
-        self.assertLess(self._disc("Gaillardia aristata@1")["high"], 0.2, "a dome")
+        self.assertLess(self._disc("Erigeron glabellus@1")["high"], 0.2, "a dome")
         for name in ("Ratibida columnifera@1", "Echinacea angustifolia@1", "Helenium autumnale@1"):
             with self.subTest(name):
                 self.assertEqual(self._disc(name)["colour"], 4)

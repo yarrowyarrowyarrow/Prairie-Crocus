@@ -113,6 +113,11 @@ window.SCENE3D_CHUNKS = [
   // V4.50: the last five starred herbs (four flat tops share a chunk).
   'scene3d/15s-flattops.js',
   'scene3d/15t-hyssop.js',
+  // V4.51: the daisies (stiff sunflower, blanketflower), field chickweed and
+  // evening primrose; the elegant goldenrod is a row of the flat tops' chunk.
+  'scene3d/15u-daisies.js',
+  'scene3d/15v-chickweed.js',
+  'scene3d/15w-primrose.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

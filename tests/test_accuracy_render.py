@@ -46,8 +46,9 @@ _CLUSTERS = ("Scarlet Globemallow", "Canada Goldenrod", "Butte Primrose",
              "Harebell")
 #: A head was already drawn at its true diameter. It is the control: if this
 #: moves, the probe is measuring something other than the flower.
-# (Wild Bergamot until V4.48 made it by hand: its head is its own chunk's now.)
-_HEAD = "Blanketflower"
+# (Wild Bergamot until V4.48 made it by hand, and Blanketflower until V4.51:
+# each one's head is its own chunk's now.)
+_HEAD = "Nuttall's Sunflower"
 #: Recorded 60 cm and drawn as an 18 cm mat until V3.48, when its leaves and
 #: habit were read off photographs (45 cm, a colony of stems): its body is now
 #: its own (src/herb_habit.py), as tall as it is, and its flowers sit on that.

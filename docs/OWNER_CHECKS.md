@@ -359,6 +359,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: each plant as on its sheet in `docs/plans/V4.50/`. The yarrow's top is a white cap of small flowers set close, its leaves feathers; the goldenrod's a gold dome on a stout grey-leaved stem; Joe-Pye weed stands as separate dark stalks with whorls of four leaves and wide dusty-pink tops; the pussytoes is a silver mat a finger high with pink-and-white knots on thin woolly stems; the hyssop a clump of square stems with paired toothed leaves and fuzzy lavender spikes that turn brown from the foot. In January the tall four stand dry, holding their tops.
   - Wrong if: a top is a wire frame with specks on it (the heads not close), the pussytoes' leaves show as a few pale shards on the ground, the tops' heads float off their branches, or the hair on the yarrow's and the pussytoes' stems shows as solid white strips.
   - From: [V4.50](plans/V4.50-the-last-starred-herbs.md)
+- [ ] **Place a Field Chickweed, a Stiff Sunflower, an Evening Primrose, a Blanketflower and an Elegant Goldenrod a metre apart → View → 3D Preview → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to each → Season: June, July, August, October.**
+  - Should see: each plant as on its sheet in `docs/plans/V4.51/`. The chickweed is a low loose mat with small white trumpet flowers just over it; the sunflower a few tall bare red stems, leaves in pairs low down, one golden head each with broad oval rays and a dark middle; the primrose a leafy stem ending in a spire with seed cases below, a few lemon flowers and upright buds above; the blanketflower a clump of leaning stems with yellow toothed rays round a red dome; the goldenrod leafy stems ending in gold plumes of arching branches.
+  - Wrong if: the chickweed is a ring with a bare middle or its flowers stand high over the leaves, the blanketflower's teeth float off the ends of its rays, the goldenrod's plume is wire with specks, or the primrose's flowers open above its buds.
+  - From: [V4.51](plans/V4.51-the-plants-planted-most.md)
 
 ### If the 3D will not draw
 
