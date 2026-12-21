@@ -20,6 +20,9 @@ file says how, and how the picks come back):
   last reading of its model said, and its photographs (in flower, in fruit,
   its leaves and the whole plant, in winter), each with its credit, the
   observation it came from, and the parts an earlier reading chose it for;
+  and since V4.46 (F390) ``planted``, how likely it is to be planted in the
+  region (``likely.py``: its group, its share of Plan My Yard's test plans and
+  the signals in words), which the page orders and filters by;
 * ``p/<plant>.jpg``: one sheet a plant, a grid of square cells: first the 3D
   model as it is drawn now, then the photographs in ``plants.json``'s order.
 
@@ -43,6 +46,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 REFS = ROOT / "data" / "fetched" / "model_refs"
 OUT = ROOT / "data" / "fetched" / "flower_refs"
@@ -144,6 +148,8 @@ def build() -> int:
     master = {r["scientific_name"]: r for r in
               json.loads((ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
     review = json.loads((ROOT / "data" / "fetched" / "model_review.json").read_text(encoding="utf-8"))
+    import likely                                             # noqa: PLC0415
+    shares = likely.load_shares()
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "p").mkdir(parents=True)
@@ -195,6 +201,7 @@ def build() -> int:
                          for part, fields in RECORDED
                          if any(row.get(k) not in (None, "") for k in fields)],
             "score": rev.get("score"), "faults": rev.get("faults") or [],
+            "planted": likely.planted({**row, "scientific_name": sci}, shares),
             "read": (rev.get("note") or "")[:700],
             "sheet": {"cols": COLS, "rows": rows, "cell": CELL,
                       "models": [words for _, words in models]},

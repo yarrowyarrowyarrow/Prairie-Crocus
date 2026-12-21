@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flower reference photos</title>
-<meta name="claude:search" content="A picking tool for the reference photographs each native plant's 3D model is drawn from. For each plant it shows the model as it is drawn now beside open-licensed photographs, and you mark which show its flower, cluster, fruit, leaf, bark and whole shape, pick its colours from the photographs, say what looks wrong and star your favourites. Picks are saved as you go. A photo reference picker, a plant model review sheet.">
+<meta name="claude:search" content="A picking tool for the reference photographs each native plant's 3D model is drawn from. For each plant it shows the model as it is drawn now beside open-licensed photographs, and you mark which show its flower, cluster, fruit, leaf, bark and whole shape, pick its colours from the photographs, say what looks wrong and star your favourites. It starts with the plants most likely to be planted, and can show every native. Picks are saved as you go. A photo reference picker, a plant model review sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 <style>
@@ -75,6 +75,7 @@ section.sheet { overflow-y: auto; padding: 18px 20px 60px; min-width: 0; }
 .head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
 .head h2 { font: 600 28px/1.1 var(--display); margin: 0; text-wrap: balance; }
 .head .sci { font: italic 400 19px var(--display); color: var(--muted); }
+.why { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .head .kind { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
 .recorded { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
 .recorded span { font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
@@ -160,7 +161,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .7); }
         <button type="button" data-show="done" aria-pressed="false">Done</button>
         <button type="button" data-show="all" aria-pressed="false">All</button>
       </div>
+      <select id="focus" aria-label="Which plants to show">
+        <option value="most">Most likely planted</option>
+        <option value="some">Most and sometimes planted</option>
+        <option value="all">Every native</option>
+      </select>
       <select id="order" aria-label="Order">
+        <option value="planted">Most likely planted first</option>
         <option value="score">Weakest model first</option>
         <option value="name">A to Z</option>
         <option value="type">By kind of plant</option>
@@ -252,7 +259,7 @@ const ASKS = [
 ];
 const LS = 'flower-refs-picks-v1', LS_ASKS = 'flower-refs-asks-v1';
 
-const S = { plants: [], byId: {}, picks: {}, current: null, show: 'todo', order: 'score', q: '', db: null, timers: {}, zoom: -1,
+const S = { plants: [], byId: {}, picks: {}, current: null, show: 'todo', order: 'planted', focus: 'most', q: '', db: null, timers: {}, zoom: -1,
             loaded: null, isLoaded: null, more: {}, aim: '', asks: {}, sheets: {} };
 S.loaded = new Promise((r) => { S.isLoaded = r; });
 const $ = (id) => document.getElementById(id);
@@ -343,15 +350,30 @@ async function save(id) {
 }
 
 // ── the list ────────────────────────────────────────────────────────────────
+// How likely a plant is to be planted in the region (V4.46, F390; likely.py):
+// its group, most 2, sometimes 1, rarely 0, and its share of the test plans.
+const TIER = { most: 2, some: 1, rare: 0 };
+const TIER_WORDS = { most: 'Most likely planted', some: 'Sometimes planted', rare: 'Rarely planted' };
+function tierOf(p) { return TIER[(p.planted || {}).tier] || 0; }
+function shareOf(p) { return (p.planted || {}).share || 0; }
+function inFocus(p, focus) { return focus === 'all' || tierOf(p) >= (focus === 'most' ? 2 : 1); }
+function drawFocus() {
+  for (const o of $('focus').options) {
+    const n = S.plants.filter((p) => inFocus(p, o.value)).length;
+    o.textContent = o.textContent.replace(/ \(\d+\)$/, '') + ' (' + n + ')';
+  }
+}
 function listed() {
   const q = S.q.trim().toLowerCase();
   let rows = S.plants.filter((p) => {
     const pk = S.picks[p.id], done = !!(pk && pk.done);
     if (S.show === 'todo' && done) return false;
     if (S.show === 'done' && !done) return false;
+    if (!inFocus(p, S.focus)) return false;
     return !q || (p.common + ' ' + p.sci).toLowerCase().includes(q);
   });
-  const by = { name: (a, b) => a.common.localeCompare(b.common),
+  const by = { planted: (a, b) => tierOf(b) - tierOf(a) || shareOf(b) - shareOf(a) || a.common.localeCompare(b.common),
+               name: (a, b) => a.common.localeCompare(b.common),
                type: (a, b) => (a.type || '').localeCompare(b.type || '') || a.common.localeCompare(b.common),
                score: (a, b) => (a.score == null ? 99 : a.score) - (b.score == null ? 99 : b.score) || a.common.localeCompare(b.common) };
   return rows.sort(by[S.order] || by.score);
@@ -359,7 +381,7 @@ function listed() {
 function drawList() {
   const ul = $('plants'), rows = listed();
   ul.textContent = '';
-  if (!rows.length) { ul.appendChild(el('li', { class: 'empty', text: S.show === 'todo' ? 'Nothing left to do here.' : 'No plant matches.' })); return; }
+  if (!rows.length) { ul.appendChild(el('li', { class: 'empty', text: S.show === 'todo' ? (S.focus === 'all' ? 'Nothing left to do here.' : 'Nothing left to do among these. Show more plants above to go on.') : 'No plant matches.' })); return; }
   for (const p of rows) {
     const pk = S.picks[p.id], n = pk && pk.touched ? countOf(pk) : 0;
     const b = el('button', { type: 'button', 'aria-current': String(p.id === S.current), onclick: () => open(p.id) }, [
@@ -372,8 +394,10 @@ function drawList() {
 function drawProgress() {
   const done = S.plants.filter((p) => S.picks[p.id] && S.picks[p.id].done).length;
   const stars = S.plants.filter((p) => S.picks[p.id] && S.picks[p.id].star).length;
-  $('count').textContent = done + ' of ' + S.plants.length + ' plants done' + (stars ? ' · ' + stars + ' favourite' + (stars === 1 ? '' : 's') : '');
-  $('barfill').style.width = (S.plants.length ? 100 * done / S.plants.length : 0) + '%';
+  const mine = S.plants.filter((p) => inFocus(p, S.focus)), mineDone = mine.filter((p) => S.picks[p.id] && S.picks[p.id].done).length;
+  const what = S.focus === 'all' ? '' : (S.focus === 'most' ? ' most likely planted' : ' most and sometimes planted');
+  $('count').textContent = mineDone + ' of ' + mine.length + what + ' plants done' + (S.focus === 'all' ? '' : ' (' + done + ' of ' + S.plants.length + ' in all)') + (stars ? ' · ' + stars + ' favourite' + (stars === 1 ? '' : 's') : '');
+  $('barfill').style.width = (mine.length ? 100 * mineDone / mine.length : 0) + '%';
   const answered = ASKS.filter(([k]) => S.asks[k]).length;
   $('asks').textContent = answered === ASKS.length ? 'Five questions: answered' : 'Five questions, once (' + answered + ' of ' + ASKS.length + ')';
 }
@@ -446,9 +470,11 @@ function drawSheet() {
   sheet.textContent = '';
   if (!p) { sheet.appendChild(el('p', { class: 'empty', text: 'Choose a plant at the left.' })); return; }
   const pk = picksOf(p.id), redraw = () => drawSheet();
+  const why = (p.planted || {}).why || [];
   sheet.appendChild(el('div', { class: 'head' }, [el('h2', { text: p.common }), el('span', { class: 'sci', text: p.sci }), el('span', { class: 'kind', text: p.type || '' }),
     el('button', { class: 'star', type: 'button', 'aria-pressed': String(!!pk.star), text: pk.star ? '★ A favourite' : '☆ A favourite',
       title: 'Star about thirty: those get a flower made by hand.', onclick: () => { pk.star = !pk.star; changed(p.id); redraw(); } })]));
+  sheet.appendChild(el('p', { class: 'why', text: (TIER_WORDS[(p.planted || {}).tier] || 'Rarely planted') + (why.length ? ': ' + why.join(' · ') : ': nothing says it is sold here, and Plan My Yard does not place it') }));
   // What is chosen so far, part by part: the plant's own checklist.
   const have = el('div', { class: 'have', 'aria-label': 'References chosen so far' });
   for (const [key, words] of p.parts) {
@@ -656,6 +682,7 @@ addEventListener('claude:export', (e) => {
     const d = docOf(p.id), row = { Plant: p.common, 'Scientific name': p.sci };
     for (const [key, words] of p.parts) row[words] = d[key].join(' ');
     row.Colours = Object.keys(d.colours).map((k) => k + ' ' + d.colours[k].hex).join(', ');
+    row['Likely planted'] = TIER_WORDS[(p.planted || {}).tier] || '';
     row['Most wrong'] = d.wrong.join(', '); row.Note = d.note; row.Favourite = d.star ? 'yes' : ''; row.Done = d.done ? 'yes' : 'no';
     return row;
   });
@@ -665,6 +692,7 @@ addEventListener('claude:export', (e) => {
 // ── filters ─────────────────────────────────────────────────────────────────
 $('search').addEventListener('input', (e) => { S.q = e.target.value; drawList(); });
 $('order').addEventListener('change', (e) => { S.order = e.target.value; drawList(); });
+$('focus').addEventListener('change', (e) => { S.focus = e.target.value; drawProgress(); drawList(); });
 for (const b of document.querySelectorAll('.seg button')) {
   b.addEventListener('click', () => {
     S.show = b.dataset.show;
@@ -680,6 +708,7 @@ async function start(hot) {
   try { plants = await (await fetch('plants.json')).json(); }
   catch (e) { $('sheet').textContent = 'The plants did not load: ' + String(e && e.message || e); setStatus('problem', 'The plants did not load'); return; }
   S.plants = plants; S.byId = Object.fromEntries(plants.map((p) => [p.id, p]));
+  drawFocus();
   // What this browser kept, until the saved picks answer.
   const kept = local(LS);
   for (const id in kept) if (S.byId[id]) S.picks[id] = fromDoc(kept[id]);

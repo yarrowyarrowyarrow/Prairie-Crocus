@@ -22,7 +22,11 @@ rebuild lists the region's natives, so it agrees.
 ## For the owner
 
 Open the link. It is one pass: everything a later step needs is asked here,
-once. Plants are listed weakest model first.
+once. **Since V4.46 it opens on the plants most likely to be planted**
+(the owner: "I want to focus on the species most likely to be planted in
+Edmonton"), most likely first; the box above the list shows the ones
+sometimes planted too, or every native, and the old orders are still offered.
+Each plant says why it is in its group, under its name (`likely.py`).
 
 **Once, before or after any plant**: press **Five questions, once** at the
 top and answer what you can. They are the decisions the next releases wait

@@ -160,5 +160,49 @@ class ThePageAndTheBuilderAgree(unittest.TestCase):
         self.assertIn('<meta name="claude:search"', _PAGE)
 
 
+class TheMostLikelyPlantedFirst(unittest.TestCase):
+    """F390 (V4.46): the owner, "I want to focus on the species most likely to
+    be planted in Edmonton". ``likely.py`` groups the natives by three signals;
+    the page opens on the most likely group and can show the rest."""
+
+    @classmethod
+    def setUpClass(cls):
+        import likely
+        cls.likely = likely
+        cls.shares = likely.load_shares()
+
+    def test_every_native_has_a_measured_share_and_nothing_else_does(self):
+        names = {r["scientific_name"] for r in _natives()}
+        self.assertEqual(set(self.shares), names)
+        for sci, share in self.shares.items():
+            self.assertTrue(0.0 <= share <= 1.0, sci)
+
+    def test_a_group_is_the_number_of_signals(self):
+        row = {"scientific_name": "Aster nowhere", "availability_class": "garden_centre"}
+        self.assertEqual(self.likely.signals(row, 0.5)["tier"], "most")
+        self.assertEqual(self.likely.signals(row, 0.0)["tier"], "some")
+        row["availability_class"] = "rare"
+        self.assertEqual(self.likely.signals(row, 0.0)["tier"], "rare")
+        self.assertEqual(self.likely.why(self.likely.signals(row, 0.0)), [])
+
+    def test_the_groups_the_page_knows_are_the_ones_it_is_given(self):
+        page = re.search(r"const TIER = \{([^}]*)\}", _PAGE).group(1)
+        self.assertEqual(set(re.findall(r"(\w+):", page)),
+                         {key for _, key, _ in self.likely.TIERS})
+
+    def test_the_page_opens_on_the_most_likely_and_can_show_every_native(self):
+        self.assertIn("focus: 'most'", _PAGE)
+        self.assertIn("order: 'planted'", _PAGE)
+        for value in ("most", "some", "all"):
+            self.assertIn('<option value="%s">' % value, _PAGE)
+
+    def test_the_most_likely_are_plants_people_meet(self):
+        """Smooth Aster is in nearly every plan, sold by the native nurseries
+        and carried by garden centres; Ivy-leaved Duckweed is none of them."""
+        got = self.likely.groups(self.shares)
+        self.assertEqual(got["Symphyotrichum laeve"]["tier"], "most")
+        self.assertEqual(got["Lemna trisulca"]["tier"], "rare")
+
+
 if __name__ == "__main__":
     unittest.main()
