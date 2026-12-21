@@ -388,6 +388,9 @@ rule; its row in `modules.md` says why.
   `_jsstr`, an object through `_jsobj`; a file's words that reach markup go
   through `escH` (map) or `esc` (3D). A new web view gets a `GuardedPage`.
   `tests/test_hostile_design.py` and `tests/test_web_page.py` hold these.
+  Both pages carry a Content-Security-Policy (`web_assets.policy_for`,
+  V4.44): no inline handler, no string evaluated, no outside host the page's
+  table does not name (`tests/test_page_policy.py`).
 
 ## The database and the seed data
 

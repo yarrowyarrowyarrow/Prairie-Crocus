@@ -366,6 +366,28 @@ refused on a page served over http by Qt WebEngine 6.14, silently: the bridge
 never connects and every JS→Python call is lost. `tests/test_scene3d_dock.py`
 holds both halves.
 
+**The page has a Content-Security-Policy (V4.44, F388;
+`docs/plans/V4.44-a-policy-for-the-pages.md`)**, from
+`web_assets.policy_for`: script only from the server's files and the page's
+three inline scripts (by hash, worked out at serve time, so editing one needs
+nothing else), and **no outside host at all**. What that asks of a chunk:
+
+- **No inline handler** in markup a chunk builds (`onclick="…"`,
+  `onerror="…"`): Chromium refuses it and the button does nothing. Use a
+  listener; `01-core.js` has two on the document, capture phase, for the
+  patterns that were inline: a `button[data-graphics]` click, and a photo's
+  `error` taking away what its `data-gone` names (`figure` or the `img`). The
+  boot script's own error listener leaves a `data-gone` photo alone, so a
+  photo that fails is not shown as *3D viewer error*.
+- **No string evaluated** (`eval`, `new Function`, a string to `setTimeout`),
+  and no worker.
+- **Nothing from outside**: no CDN, no remote texture, no font host. A photo
+  comes by `/__image`, a model by the vendored files.
+- Probes may still reach the page's top-level `let`s with the frame's `eval`:
+  the test servers add `'unsafe-eval'`, the app does not. A refusal under
+  `headless_dom` or `render_yard.py` fails the test, and in the app it is a
+  `csp:` line in `~/site-and-pattern-debug.log`.
+
 ## The `window.perma*` hook mechanic
 
 Python talks to the viewer one way: `src/map3d_js.py` builders emit
@@ -467,7 +489,8 @@ each with a test:
 
 Visual check: serve `inspect_probe.html` from the **app's own** server
 (`web_assets._ensure_server()`), not `python -m http.server` — the latter has no
-`/__image`, so the figure removes itself via `onerror` and the probe reports
+`/__image`, so the figure removes itself (its `data-gone` listener, an
+`onerror` until V4.44) and the probe reports
 `photo=dropped` (that is the graceful path working, not a failure). Against the
 app server it reports `photo=<W>x<H> · <name> · <credit>`.
 

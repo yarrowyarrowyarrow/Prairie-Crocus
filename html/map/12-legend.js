@@ -412,8 +412,14 @@
         scheduleLegend();
       });
       map.on('zoomend', _refitSpeciesNumbers);
+      // The button and the legend's x: listeners, not onclick in the page,
+      // which the page's policy refuses (V4.44, F388).
+      var tog = document.getElementById('legend-toggle');
+      if (tog) tog.addEventListener('click', function () { toggleLegend(); });
       var el = document.getElementById('map-legend');
       if (!el) return;
+      var shut = el.querySelector('.legend-close');
+      if (shut) shut.addEventListener('click', function () { toggleLegend(); });
       el.addEventListener('click', _onLegendClick);
       el.addEventListener('mouseover', function (ev) { _hoverFind(ev, true); });
       el.addEventListener('mouseout', function (ev) { _hoverFind(ev, false); });

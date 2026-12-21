@@ -397,6 +397,10 @@ The bundled 3D engine failed to load. The 2D map is unaffected.</div></div>
   // capture = true so module/resource load failures (which don't bubble) are
   // caught too, not just thrown exceptions.
   window.addEventListener('error', function (e) {
+    // A photograph that cannot be had is not the viewer's error: 01-core.js
+    // takes away what its data-gone names (V4.44).
+    var t = e && e.target;
+    if (t && t.tagName === 'IMG' && t.dataset && t.dataset.gone) return;
     var d = (e && (e.message || (e.error && e.error.message)))
       || (e && e.target && (e.target.src || e.target.href)
           ? 'failed to load ' + (e.target.src || e.target.href) : 'unknown error');

@@ -79,7 +79,7 @@ function animalThumb(name, taxon) {
   const p = faunaPhoto(name);
   if (p) {
     return '<span class="athumb"><img src="/__image?k=' + encodeURIComponent(p.key)
-      + '" alt="" decoding="async" onerror="this.remove()"></span>';
+      + '" alt="" decoding="async" data-gone="img"></span>';
   }
   return '<span class="athumb sign">' + (_GROUP_SIGN[taxon] || '•') + '</span>';
 }

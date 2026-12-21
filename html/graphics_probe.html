@@ -11,9 +11,12 @@ iframe{width:900px;height:600px;border:0;display:block}</style>
 // * with WebGL: the renderer it saw, whether it called it software, the note,
 //   then each rung the ladder takes for a slow count (pixels, shadows,
 //   resolution, detail) with what each changed, and that a fast count takes
-//   none; the title messages Python listens for;
+//   none; the title messages Python listens for; and (V4.44) that a card's
+//   photograph which cannot be had leaves the line over the picture alone;
 // * without WebGL (Chromium run with --disable-webgl): the error screen's
-//   buttons, and the title a click on the first one sets.
+//   buttons, and the title a click on the first one sets; and (V4.44) that a
+//   photograph which cannot be had takes away what its data-gone says, the
+//   page's listener doing what an inline onerror did before its policy.
 const out = {};
 function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 async function run() {
@@ -36,6 +39,24 @@ async function run() {
     out.message = w.document.getElementById('offline-msg').textContent;
     if (bs.length) bs[0].click();
     out.clicked_title = w.document.title;
+    out.inline_handlers = bs.filter(b => b.hasAttribute('onclick')).length;
+    const d = w.document, missing = '/__no_such_photo.png';
+    const fig = d.createElement('figure');
+    const inFig = d.createElement('img');
+    inFig.dataset.gone = 'figure';
+    fig.appendChild(inFig);
+    fig.appendChild(d.createElement('figcaption'));
+    const row = d.createElement('span');
+    const alone = d.createElement('img');
+    alone.dataset.gone = 'img';
+    row.appendChild(alone);
+    d.body.appendChild(fig);
+    d.body.appendChild(row);
+    inFig.src = missing;
+    alone.src = missing;
+    for (let i = 0; i < 100 && (fig.isConnected || alone.isConnected); i++) await wait(50);
+    out.gone = { figure: !fig.isConnected, picture: !alone.isConnected,
+                 row_kept: row.isConnected };
   } else {
     // The page's own state through permaAdapt: renderer, sun and QUALITY are
     // top-level lets, which a frame's window does not carry.
@@ -65,6 +86,20 @@ async function run() {
       if (made) { scene.remove(wildlifeGroup); wildlifeGroup = null; }
       return { ahead, behind };
     })()`);
+    // A card's photograph that cannot be had, once the viewer runs: its
+    // figure goes, and the line over the picture does not call it the
+    // viewer's error (it did, with the photo's address, until V4.44).
+    const d = w.document, fig = d.createElement('figure');
+    const img = d.createElement('img');
+    img.dataset.gone = 'figure';
+    fig.appendChild(img);
+    d.getElementById('inspect-card').appendChild(fig);
+    const hudBefore = d.getElementById('hud').textContent;
+    img.src = '/__no_such_photo.png';
+    for (let i = 0; i < 100 && fig.isConnected; i++) await wait(50);
+    await wait(100);
+    out.photo = { gone: !fig.isConnected,
+                  hud_kept: d.getElementById('hud').textContent === hudBefore };
   }
   document.title = 'MEASURED ' + JSON.stringify(out);
 }

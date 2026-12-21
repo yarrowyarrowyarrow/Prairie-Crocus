@@ -298,6 +298,9 @@ class TheWholeYard(unittest.TestCase):
             raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
         server.stop()
         fail_on_viewer_errors(dom)
+        if server.csp_reports:            # V4.44: refused in the app too
+            raise AssertionError("the viewer broke its Content-Security-Policy: "
+                                 + "; ".join(sorted(set(server.csp_reports))))
         match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)
         if not match:
             raise unittest.SkipTest("the probe never reported: no WebGL in "

@@ -103,7 +103,7 @@ function _jRow(e) {
   const card = !!(DOSSIER && DOSSIER.fauna && DOSSIER.fauna[e.name]);
   const thumb = e.photo
     ? '<span class="athumb"><img src="/__image?k=' + encodeURIComponent(e.photo.key)
-      + '" alt="" decoding="async" onerror="this.remove()"></span>'
+      + '" alt="" decoding="async" data-gone="img"></span>'
     : '<span class="athumb sign">' + ((typeof _GROUP_SIGN !== 'undefined'
         && _GROUP_SIGN[e.group]) || '•') + '</span>';
   return '<li class="arow"' + (card ? ' data-open-fauna="' + esc(e.name)

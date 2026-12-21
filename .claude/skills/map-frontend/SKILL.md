@@ -137,6 +137,17 @@ skill keeps no copy of the list. Rules that follow from it:
   `map_js._num` (a string through `_jsstr`, an object through `_jsobj`); a new
   `QWebEngineView` gets a `GuardedPage` (`src/web_page.py`).
   `tests/test_hostile_design.py` and `tests/test_web_page.py` hold these.
+- **The page has a Content-Security-Policy (V4.44, F388)**, sent by
+  `web_assets.policy_for`. Three things it refuses, so never write them: an
+  inline handler (`onclick="…"` in `map.html` or in markup a script builds;
+  add a listener, as `initLegend` in `12-legend.js` does for the legend's
+  button and ✕), a string evaluated (`eval`, `new Function`, a string to
+  `setTimeout`), and any outside host not in `_POLICY_HOSTS` (today Esri, the
+  OpenStreetMap tiles and Mapbox). **A new tile host goes in that table and in
+  `src/services.py`, or its tiles are refused and the map is blank**: the debug
+  log then says `csp: /map.html refused img-src https://<host>`.
+  `tests/test_page_policy.py` holds all three, and every `headless_dom` probe
+  that frames the map fails on a refusal.
 - **A JavaScript copy of a Python function is held to it by a test** that runs
   the JS under Node: `run_node` and `skip_without_node` in `tests/_support.py`.
   Keep the pure part of a new script free of `map` and `document` so Node can

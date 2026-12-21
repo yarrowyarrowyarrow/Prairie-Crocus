@@ -135,6 +135,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the satellite photo as sharp as it was in the release before, at the closest zooms too. The map asks Esri how deep its photos go at that place, and since V4.40 it asks from a web page rather than a file (Esri allows that, checked here).
   - Wrong if: the closest zooms show Esri's grey "Map data not yet available" tiles where a real photo used to be enlarged, or the photo is blurrier than before at the same zoom.
   - From: [V4.40](plans/V4.40-the-map-off-file.md) (F353)
+- [ ] **On Windows, and on the Mac if you have one, the newest pre-release, internet on → open your own yard → look at the map, then 🛰 Satellite and zoom in → click Legend at the map's bottom left, then the × at the legend's top → close the app → open `site-and-pattern-debug.log` in your home folder (if it is there) and search it for `csp:`.**
+  - Should see: the basemap and the satellite photo as in the release before; the legend opening on Legend and closing on its ×; no line containing `csp:` (no release before V4.44 wrote one, and the file's lines carry a time but no date). Since V4.44 the map may load only from the app itself and from Esri's, OpenStreetMap's and Mapbox's tile servers, so script in it could send what it holds nowhere else.
+  - Wrong if: the map or the satellite stays grey (look for a `csp:` line naming the host that was refused, and send it), Legend or its × does nothing, or any `csp:` line appears. Windows may keep the pages with a different line ending; this release reads both, but only a real Windows copy shows it.
+  - From: [V4.44](plans/V4.44-a-policy-for-the-pages.md) (F388)
 
 ## The 3D preview
 
@@ -202,6 +206,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the 3D, with its doors, to the right of the map and still drawing. The map keeps its centre and zoom. An edit on the map shows in the 3D. Narrow, the doors shrink to their signs and tools go under ». ⧉ puts it back in a window the size it was; ✕ closes it.
   - Wrong if: the moved picture is black or frozen (the one thing the container could not show), the strip's buttons are cut off with no », or ◫ still shows while the view is already beside the map.
   - From: [V4.04](plans/V4.04-beside-the-map.md), [V4.02](plans/V4.02-three-doors.md)
+- [ ] **On Windows, and on the Mac if you have one, the newest pre-release, internet on → open the example yard → open the 3D window and wait a minute → click a few plants in turn so their cards open → close the app → search `site-and-pattern-debug.log` in your home folder for `csp:`.**
+  - Should see: the 3D drawing as before, each card opening, and a photograph on the cards that have one (they fill in over the first minute); no line containing `csp:` (no release before V4.44 wrote one, and the file's lines carry a time but no date). Since V4.44 the 3D may load nothing from outside the app at all.
+  - Wrong if: the window stays on "3D view — loading…" or says "3D viewer couldn't start" (the policy refused one of its own scripts: send the `csp:` lines), no card ever shows a photograph, the line over the picture says "3D viewer error", or any `csp:` line appears. If the window offers "Try the graphics card anyway", that button must still restart the app as before.
+  - From: [V4.44](plans/V4.44-a-policy-for-the-pages.md) (F388)
 
 ### The moment: the lists, ⚙ and 🌼 In this garden
 

@@ -112,10 +112,37 @@ def installed_browsers():
 
 
 class _Handler(SimpleHTTPRequestHandler):
+    """``html/`` and the routes, with the app's Content-Security-Policy on the
+    viewer (V4.44, F388) and ``'unsafe-eval'`` added, as ``tests/_support``
+    adds it: the probe reads the viewer's own variables with the frame's
+    eval. What the viewer reports it was refused is kept in ``reports``."""
     routes: dict = {}
+    reports: list = []
 
     def log_message(self, *args):
         pass
+
+    def end_headers(self):
+        from src import web_assets
+        path = self.path.split("?")[0]
+        if path in web_assets._POLICY_HOSTS:
+            try:
+                with open(self.translate_path(path), "rb") as fh:
+                    self.send_header("Content-Security-Policy", web_assets.policy_for(
+                        path, fh.read(), extra_script=("'unsafe-eval'",)))
+            except OSError:
+                pass
+        super().end_headers()
+
+    def do_POST(self):                                       # noqa: N802
+        from src import web_assets
+        size = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(min(size, 16384)) if size > 0 else b""
+        if self.path.split("?")[0] == web_assets.REPORT_PATH:
+            self.reports.append(web_assets.report_line(body) or repr(body[:200]))
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):                                        # noqa: N802
         path = self.path.split("?")[0]
@@ -141,10 +168,14 @@ class Server:
     viewer; the probe page itself always comes from this checkout."""
 
     def __init__(self, routes: dict | None = None, viewer_root: str = HTML):
+        #: What the viewer reported its policy refused (V4.44): empty, or the
+        #: app would have refused it too.
+        self.csp_reports: list = []
         handler = type("YardHandler", (_Handler,), {"routes": {
             path: (body if isinstance(body, bytes)
                    else json.dumps(body).encode("utf-8"))
-            for path, body in (routes or {}).items()}})
+            for path, body in (routes or {}).items()},
+            "reports": self.csp_reports})
         self.httpd = ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(handler, directory=viewer_root))
         self.port = self.httpd.server_address[1]
@@ -530,6 +561,9 @@ def main(argv=None) -> int:
     errors = re.search(r'<pre id="probe-errors"[^>]*>(.*?)</pre>', dom, re.S)
     if errors and errors.group(1).strip():
         print("the viewer threw:\n" + errors.group(1).strip())
+    if server.csp_reports:
+        print("the viewer's policy refused:\n  "
+              + "\n  ".join(sorted(set(server.csp_reports))))
     sheets = images(dom, "sheet")
     if not sheets:
         print("No pictures came back: the viewer did not start (no WebGL "

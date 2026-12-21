@@ -142,6 +142,12 @@ class DrawnInSoftware(unittest.TestCase):
         self.assertIs(self.m["in_view"], False)          # none at all
         self.assertEqual(self.m["animal"], {"ahead": True, "behind": False})
 
+    def test_a_photo_that_cannot_be_had_is_not_the_viewers_error(self):
+        # V4.44: the boot script's error listener wrote "3D viewer error:
+        # failed to load http://127.0.0.1:<port>/__image?k=..." over the
+        # picture whenever a card's photograph failed.
+        self.assertEqual(self.m["photo"], {"gone": True, "hud_kept": True})
+
     def test_the_loop_asks_it(self):
         with open(os.path.join(os.path.dirname(_CHUNK), "08-modes.js"),
                   encoding="utf-8") as fh:
@@ -162,6 +168,12 @@ class NoWebGL(unittest.TestCase):
         self.assertTrue(m["clicked_title"].startswith(
             "prairie-crocus:graphics:card:"))
         self.assertIn("map and everything else still work", m["message"])
+        # V4.44 (F388): the click is the page's listener, not an onclick the
+        # page's policy refuses; and a photograph that cannot be had takes
+        # its figure, or itself, away as its onerror used to.
+        self.assertEqual(m["inline_handlers"], 0)
+        self.assertEqual(m["gone"], {"figure": True, "picture": True,
+                                     "row_kept": True})
 
     def test_after_the_card_failed_elsewhere_it_offers_the_way_back(self):
         m = _probe(_NO_GL, "graphics=card&os=linux&undone=software")

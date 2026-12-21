@@ -19,6 +19,15 @@ person's files and send them out. Served from here, a page reaches only the
 ``html/`` tree and the photo cache, as the 3D viewer always has, and the two
 relaxations (``allow_local_page``, V4.04) went with it.
 
+Since V4.44 (F388) both pages come with a Content-Security-Policy
+(:func:`policy_for`): script runs only from these files and from the inline
+scripts the page itself holds, each named by its hash, and a page reaches only
+this server and the outside hosts named for it in ``_POLICY_HOSTS`` (the map
+its tile hosts, the 3D viewer none). Script that got into a page could still
+not send what the page holds (where the person lives, the design) anywhere
+else. What a page is refused is reported to ``/__csp`` and written to the debug
+log, the host only and each kind once.
+
 The server binds to ``127.0.0.1`` on an ephemeral port, serves the bundled
 ``html/`` tree read-only. It runs in a daemon thread for the app's lifetime and
 starts lazily on first use. (A ``/__localfile`` route served an imported yard
@@ -28,13 +37,19 @@ V3.22, RM-2; nothing outside the tree and the image cache is served now.)
 Public API (used by ``src/map3d_widget.py`` and ``src/map_widget.py``):
     builtin_viewer_url()  -> "http://127.0.0.1:<port>/scene3d.html"
     map_url()             -> "http://127.0.0.1:<port>/map.html"
+    policy_for(path)      -> the page's Content-Security-Policy, or None
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
 import mimetypes
 import os
+import re
 import threading
+from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -110,6 +125,155 @@ def _html_root() -> str:
 _QUIET = ("/map.html", "/map/", "/vendor/leaflet/", "/vendor/leaflet-draw/")
 
 
+# ── The pages' policy (V4.44, F388) ─────────────────────────────────────────
+# The two pages the app opens, and the outside hosts each may reach. Every
+# other host is refused, so script in a page cannot send what it holds
+# anywhere else. A host the map's tiles move to goes here, or the map is blank
+# (tests/test_page_policy.py fails on a tile host named in html/map/ and not
+# here, and on a host here that src/services.py does not credit).
+_POLICY_HOSTS = {
+    "/map.html": {
+        # Esri: the basemap, the satellite tiles and its tilemap's depth
+        # (fetched, 05-features.js); OpenStreetMap: the fallback basemap;
+        # Mapbox: satellite past zoom 22, only with a person's own token.
+        "img-src": ("https://server.arcgisonline.com",
+                    "https://tile.openstreetmap.org",
+                    "https://api.mapbox.com"),
+        "connect-src": ("https://server.arcgisonline.com",),
+    },
+    "/scene3d.html": {},
+}
+
+#: Where a page reports what it was refused (``report-uri``).
+REPORT_PATH = "/__csp"
+_REPORT_MAX = 16384     # bytes of a report read; a report is under 1 KB
+_REPORTS_KEPT = 64      # lines written in a run, each kind once
+_reported: set = set()
+_reported_lock = threading.Lock()
+
+
+class _InlineScripts(HTMLParser):
+    """The text of every ``<script>`` without a ``src`` in a page."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.found: list = []
+        self._into = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and not any(k == "src" for k, _v in attrs):
+            self._into = []
+
+    def handle_data(self, data):
+        if self._into is not None:
+            self._into.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self._into is not None:
+            self.found.append("".join(self._into))
+            self._into = None
+
+
+def inline_script_hashes(page) -> list:
+    """``'sha256-…'`` for each inline script of ``page`` (bytes or text), as
+    Chromium hashes it: after the HTML parser has turned CRLF and a lone CR
+    into LF. A page checked out on Windows carries CRLF; hashed as it lies on
+    disk, its scripts would be refused (measured, V4.44)."""
+    if isinstance(page, bytes):
+        page = page.decode("utf-8", "replace")
+    page = page.replace("\r\n", "\n").replace("\r", "\n")
+    parser = _InlineScripts()
+    parser.feed(page)
+    parser.close()
+    return ["'sha256-" + base64.b64encode(
+        hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii") + "'"
+        for text in parser.found]
+
+
+def policy_for(url_path: str, page=None, *, extra_script=()) -> "str | None":
+    """The Content-Security-Policy for ``url_path`` when it is a page the app
+    opens, else None. ``page`` is the page as served (read from the tree when
+    not given). Styles may be inline (the pages and their scripts write
+    ``style``): a style reaches only the hosts ``img-src`` and ``font-src``
+    allow. ``extra_script`` adds sources to ``script-src``; the app passes
+    none (the test servers add ``'unsafe-eval'``, because the probes reach a
+    page's own variables with its frame's eval)."""
+    hosts = _POLICY_HOSTS.get(url_path)
+    if hosts is None:
+        return None
+    if page is None:
+        try:
+            with open(os.path.join(_html_root(), url_path.lstrip("/")),
+                      "rb") as fh:
+                page = fh.read()
+        except OSError:
+            return None
+    script = ["'self'", *inline_script_hashes(page), *extra_script]
+    local = ("'self'", "data:", "blob:")
+    return "; ".join((
+        "default-src 'self'",
+        "script-src " + " ".join(script),
+        "style-src 'self' 'unsafe-inline'",
+        "img-src " + " ".join(local + tuple(hosts.get("img-src", ()))),
+        "connect-src " + " ".join(local + tuple(hosts.get("connect-src", ()))),
+        "font-src 'self' data:",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-src 'none'",
+        "report-uri " + REPORT_PATH,
+    ))
+
+
+def _plain(value, limit: int = 80) -> str:
+    """Printable ASCII, cut short: nothing a report says can start a line of
+    its own in the log."""
+    return re.sub(r"[^\x20-\x7e]", "?", str(value or ""))[:limit]
+
+
+def _origin(uri) -> str:
+    """What was refused, as a scheme and host: never a path or a query (a
+    Mapbox address carries the person's token). Chromium's keywords
+    (``inline``, ``eval``, ``data``, ``blob``) stay as they are."""
+    uri = str(uri or "")
+    parts = urlparse(uri)
+    if parts.scheme in ("http", "https", "ws", "wss") and parts.hostname:
+        port = f":{parts.port}" if parts.port else ""
+        return _plain(f"{parts.scheme}://{parts.hostname}{port}")
+    return _plain(parts.scheme or uri, 24) or "?"
+
+
+def report_line(body: bytes) -> "str | None":
+    """One line for the debug log from a ``report-uri`` report, or None when
+    it is not one: the page, the directive, what was refused (its host
+    only) and the script and line that asked."""
+    try:
+        report = json.loads(body.decode("utf-8", "replace")).get("csp-report")
+    except (ValueError, AttributeError):
+        return None
+    if not isinstance(report, dict):
+        return None
+    what = report.get("effective-directive") or report.get("violated-directive")
+    page = urlparse(str(report.get("document-uri") or "")).path
+    line = f"csp: {_plain(page) or '?'} refused {_plain(what, 40) or '?'} " \
+           f"{_origin(report.get('blocked-uri'))}"
+    source = report.get("source-file")
+    if source:
+        at = report.get("line-number")
+        line += (f" ({_plain(os.path.basename(urlparse(str(source)).path), 60)}"
+                 f":{at if isinstance(at, int) else '?'})")
+    return line
+
+
+def _note_report(line: str) -> None:
+    """Write a refusal once a run: a blocked tile host refuses every tile."""
+    with _reported_lock:
+        if line in _reported or len(_reported) >= _REPORTS_KEPT:
+            return
+        _reported.add(line)
+    _log(line)
+
+
 class _Handler(BaseHTTPRequestHandler):
     # Silence the default per-request stderr logging.
     def log_message(self, *args):  # noqa: D401
@@ -129,10 +293,13 @@ class _Handler(BaseHTTPRequestHandler):
 
         # Diagnostic checkpoint endpoint: the viewer page pings this so we can
         # see how far its script got (independent of the JS console, which on
-        # some boxes never reaches Python). Returns 204.
+        # some boxes never reaches Python). Returns 204. What it is sent is
+        # cut to one printable line (V4.44), as a report is: a newline in it
+        # (an error's stack has them) wrote lines of their own into the log.
+        # 320 keeps the boot script's "error: " and its 300 characters whole.
         if parsed.path == "/__log":
             qs = parse_qs(parsed.query)
-            _log("page: " + (qs.get("m") or [""])[0])
+            _log("page: " + _plain((qs.get("m") or [""])[0], 320))
             self.send_response(204)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -167,6 +334,23 @@ class _Handler(BaseHTTPRequestHandler):
             _log(f"404 (outside root) {parsed.path}")
             self.send_error(404)
 
+    def do_POST(self):  # noqa: N802 (http.server API)
+        """Only the pages' reports of what their policy refused (V4.44)."""
+        if urlparse(self.path).path != REPORT_PATH:
+            self.send_error(404)
+            return
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            size = 0
+        body = self.rfile.read(min(size, _REPORT_MAX)) if size > 0 else b""
+        line = report_line(body)
+        if line:
+            _note_report(line)
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _serve(self, target: str, url_path: str = ""):
         if not target or not os.path.isfile(target):
             _log(f"404 (missing) {url_path or target}")
@@ -182,10 +366,13 @@ class _Handler(BaseHTTPRequestHandler):
         mime = _mime_for(target)
         if not url_path.startswith(_QUIET):
             _log(f"200 {url_path or os.path.basename(target)}  [{mime}]  {len(data)}B")
+        policy = policy_for(url_path, data) if url_path else None
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if policy:
+            self.send_header("Content-Security-Policy", policy)
         self.end_headers()
         try:
             self.wfile.write(data)

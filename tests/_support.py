@@ -47,6 +47,12 @@ The other shared pieces
 - ``headless_dom(page, *flags)``: one of ``html/``'s pages, served on a
   loopback port and opened in headless Chromium, for the render gates. The
   browser is found by ``scripts/render_yard.find_chromium``, the one finder.
+  The map and the 3D viewer come with the app's Content-Security-Policy
+  (``web_assets.policy_for``, V4.44), so every probe that frames one runs
+  under it, and a page that breaks it fails the test; ``'unsafe-eval'`` is
+  added, because the probes reach the viewer's own variables with the frame's
+  eval (``tests/test_page_policy.py`` holds that no page script evaluates a
+  string).
 - ``parsed(path)``: a source file's text and tree, once a process, for the
   guards that walk ``src/`` several times.
 
@@ -212,9 +218,44 @@ SWIFTSHADER = ("--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
                "--use-angle=swiftshader")
 
 
+#: What the probes add to a page's policy: they read the viewer's top-level
+#: variables with ``frame.contentWindow.eval``, which the app never does.
+PROBE_SCRIPT = ("'unsafe-eval'",)
+
+
 class _Quiet(SimpleHTTPRequestHandler):
+    """``html/``, with the app's policy on its two pages and a ``/__csp``
+    route that keeps what a page reports it was refused."""
+
     def log_message(self, *args):
         pass
+
+    def end_headers(self):
+        from urllib.parse import urlparse
+        from src import web_assets
+        path = urlparse(self.path).path
+        if path in web_assets._POLICY_HOSTS:
+            try:
+                with open(self.translate_path(path), "rb") as fh:
+                    page = fh.read()
+            except OSError:
+                page = None
+            if page is not None:
+                self.send_header("Content-Security-Policy", web_assets.policy_for(
+                    path, page, extra_script=PROBE_SCRIPT))
+        super().end_headers()
+
+    def do_POST(self):  # noqa: N802 (http.server API)
+        from src import web_assets
+        size = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(min(size, 16384)) if size > 0 else b""
+        if self.path.split("?")[0] == web_assets.REPORT_PATH:
+            reports = getattr(self.server, "csp_reports", None)
+            if reports is not None:
+                reports.append(web_assets.report_line(body) or repr(body[:200]))
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
 
 def headless_dom(page: str, *flags: str, budget: int = 45000,
@@ -224,17 +265,22 @@ def headless_dom(page: str, *flags: str, budget: int = 45000,
     finished process: its ``stdout`` is the page as ``--dump-dom`` printed it
     after ``budget`` ms of virtual time. Skips the test when no port is free
     or Chromium will not run; the caller has already skipped when there is
-    no Chromium at all."""
+    no Chromium at all.
+
+    The map and the 3D viewer are served with the app's policy, and a report
+    that one of them was refused something fails the test (AssertionError):
+    in the app that something would not have run."""
     from scripts.render_yard import find_chromium
     try:
         httpd = ThreadingHTTPServer(("127.0.0.1", 0),
                                     functools.partial(_Quiet, directory=_HTML))
     except OSError as exc:                              # no loopback port
         raise unittest.SkipTest(f"cannot bind a local port: {exc}")
+    httpd.csp_reports = []
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{httpd.server_address[1]}/{page}"
     try:
-        return subprocess.run(
+        proc = subprocess.run(
             [find_chromium(), "--headless", "--no-sandbox", *flags,
              f"--virtual-time-budget={budget}", "--dump-dom", url],
             capture_output=True, text=True, timeout=timeout, encoding="utf-8")
@@ -243,3 +289,7 @@ def headless_dom(page: str, *flags: str, budget: int = 45000,
     finally:
         httpd.shutdown()
         httpd.server_close()
+    if httpd.csp_reports:
+        raise AssertionError(f"{page} broke the page's Content-Security-Policy: "
+                             + "; ".join(sorted(set(httpd.csp_reports))))
+    return proc

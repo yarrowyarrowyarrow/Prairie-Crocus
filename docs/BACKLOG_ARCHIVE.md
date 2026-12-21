@@ -423,11 +423,12 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 ### AA · Found by the whole-repo review (V4.32)
 
-*A design file somebody sends could run script in the map and read the person's files. V4.32 closed the routes found (F352, under Z above); V4.40 took away the reason script could read files at all. F354 is still open in the backlog, with F388, which V4.40 found.*
+*A design file somebody sends could run script in the map and read the person's files. V4.32 closed the routes found (F352, under Z above); V4.40 took away the reason script could read files at all, and found F388; V4.44 gave both pages a Content-Security-Policy. F354 is still open in the backlog.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | ~~**F353**~~ | ✅ **Shipped in V4.40** ([plan](plans/V4.40-the-map-off-file.md)). The map off `file://`: served by the app's loopback server, as the 3D viewer is (`web_assets.map_url()`), with Qt's `qwebchannel.js` put in by Python (`web_page.inject_channel_script`, moved from `map3d_widget`); `allow_local_page` gone from both views. The same probe in the real widget read a temporary file by `XMLHttpRequest` and `fetch` the old way and is refused both the new way, the page's own script read as the control, on Qt WebEngine 6.7.3 and 6.11.2 (the installers' pins, as Linux wheels) and the container's. The tiles' one `fetch` is answered by Esri with CORS; the map's own files stay out of the debug log. Found F388 | M | Med | – |
+| ~~**F388**~~ | ✅ **Shipped in V4.44** ([plan](plans/V4.44-a-policy-for-the-pages.md)). A Content-Security-Policy for the map and the 3D viewer, sent by the loopback server (`web_assets.policy_for`): script only from the app's files and the page's inline scripts, each named by its hash at serve time (CRLF read as LF first, as Chromium hashes), and each page reaches only the server and the hosts named for it in `_POLICY_HOSTS` (the map's three tile hosts; the viewer none). What a page is refused goes to the debug log, the host only, each kind once (`/__csp`). The legend's two `onclick` and five handlers in the viewer's chunks became listeners; styles stay inline. Every probe that frames either page runs under it. Tried on Qt WebEngine 6.7.3 and 6.11.2 (the installers') and the container's; a refused request never reached the proxy. Mended on the way: a card's photo that failed wrote *3D viewer error* over the picture. Found by [V4.40](plans/V4.40-the-map-off-file.md#what-was-left-alone) | S–M | Med | – |
 
 ### AB · The road to 9.8 for flowers (the V4.35 programme)
 

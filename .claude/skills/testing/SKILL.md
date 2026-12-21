@@ -134,7 +134,13 @@ The other shared pieces in `tests/_support.py`: `qapp()` (the one
 own), `node()` / `run_node(script)` / `skip_without_node` (the map's and the
 viewers' JavaScript under Node), `headless_dom(page, *flags)` and
 `SWIFTSHADER` (one of `html/`'s probe pages in headless Chromium), and
-`@slow("why")`.
+`@slow("why")`. **`headless_dom` serves the map and the 3D viewer with the
+app's Content-Security-Policy** (V4.44), plus `'unsafe-eval'` for the probes'
+frame `eval`, and raises on any report: *"<page> broke the page's
+Content-Security-Policy: csp: … refused …"* means the page did something the
+app would refuse (an inline handler, an outside host), so fix the page or the
+probe, never the policy. `scripts/render_yard.py` does the same for the yard
+sheets.
 
 ## Offscreen Qt tests
 
@@ -195,6 +201,7 @@ to the snapshot the test defends.
 | `tests/test_resource_path.py` | Frozen-build resource resolution via `resource_path` | …resolve bundled files through `src/resources.py`, not `__file__` joins. |
 | `tests/test_js_names.py` | Every function the 3D viewer's and the map's chunks call by bare name is declared in some chunk or the page (V3.37: V3.22 deleted `buildStructures` and every 3D scene push threw for fifteen releases) | …declare the function, or fix the call. A browser built-in it does not know goes in `BROWSER`, never a project function. |
 | `html/probe_watch.js` + `tests/test_scene3d_render.py` `fail_on_viewer_errors` | A 3D probe whose viewer throws **fails** instead of skipping as "no WebGL" (the V3.22–V3.37 masking) | …read the error it names: it is the viewer's. Only `permaBootError` (no WebGL) still skips. |
+| `tests/test_page_policy.py` `WhatThePagesKeepToTest`, and any `headless_dom` probe of the map or the 3D viewer | The pages' Content-Security-Policy (V4.44): no inline handler, no string evaluated, every tile host the map's scripts name in `web_assets._POLICY_HOSTS` and credited in `src/services.py` | …**change the page, not the policy**: an `onclick=` becomes a listener (see `12-legend.js`, `01-core.js`); a new tile host goes in `_POLICY_HOSTS` and `services.py` together. Never add `'unsafe-inline'` or `'unsafe-eval'` to the app's `script-src`. |
 | `tests/test_skill_library.py` | This skill library (frontmatter, dead paths, index) | …fix the skill: update a moved path, add the missing `SKILL.md`, or list it in `.claude/skills/README.md`. **It reads the tree, so it passes here on a folder this session made and git ignores** (anything under `data/fetched/` a script wrote), and fails in CI's clone (V4.35): never name such a folder as a path in a skill, and before a push re-run it with those folders moved aside. |
 
 ## Pitfalls

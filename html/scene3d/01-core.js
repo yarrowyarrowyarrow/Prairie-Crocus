@@ -102,6 +102,24 @@ const GRAPHICS_WORDS = {
 window.permaAskGraphics = function (mode) {
   document.title = 'prairie-crocus:graphics:' + mode + ':' + Date.now();
 };
+// No inline handlers in this page's markup (V4.44, F388): its policy refuses
+// them. A button that asks for a way of drawing says which in data-graphics,
+// and a photograph that may be missing says in data-gone what goes with it
+// ("figure", else the picture alone). On the document, in the capture phase,
+// so a message written again, a card rebuilt or a handler that stops the
+// click on its way up changes nothing; and set before the renderer is tried,
+// since the graphics buttons are the screen shown when it fails.
+document.addEventListener('click', function (ev) {
+  const b = ev.target && ev.target.closest
+    ? ev.target.closest('button[data-graphics]') : null;
+  if (b) window.permaAskGraphics(b.dataset.graphics);
+}, true);
+document.addEventListener('error', function (ev) {
+  const img = ev.target;
+  if (!img || img.tagName !== 'IMG' || !img.dataset || !img.dataset.gone) return;
+  const gone = img.dataset.gone === 'figure' ? img.closest('figure') : img;
+  if (gone) gone.remove();
+}, true);
 function bootGraphicsHtml(params) {
   const mode = params.get('graphics') || 'auto';
   const win = (params.get('os') || '') === 'win'
@@ -118,7 +136,7 @@ function bootGraphicsHtml(params) {
       + 'start.',
   }[mode] || '';
   const buttons = offer.map((m) => '<button type="button" class="gfx-ask" '
-    + 'onclick="permaAskGraphics(\'' + m + '\')">' + GRAPHICS_WORDS[m]
+    + 'data-graphics="' + m + '">' + GRAPHICS_WORDS[m]
     + '</button>').join(' ');
   const undone = params.get('undone') ? 'The way of drawing you chose last '
     + 'time did not start, so it is drawn as before. ' : '';

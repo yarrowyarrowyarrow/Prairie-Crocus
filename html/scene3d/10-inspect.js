@@ -222,8 +222,7 @@ function photoBlock(e) {
   // view the moment it exists — deferring it just delays the photo the user is
   // looking at (and never resolves at all under a headless virtual clock).
   return '<figure class="iphoto"><img src="/__image?k=' + encodeURIComponent(p.key)
-    + '" alt="' + esc(e.name) + '" decoding="async"'
-    + ' onerror="this.closest(\'figure\').remove()">'
+    + '" alt="' + esc(e.name) + '" decoding="async" data-gone="figure">'
     + '<figcaption>' + esc(p.credit) + '</figcaption></figure>';
 }
 

@@ -113,8 +113,11 @@ async function run() {
   // The review: a hand-over from inside Leaflet's 'load' (a screenful with no
   // tile drawn) removed the layer while Leaflet was still reading it, and
   // threw. Big tiles, so fewer than eight fail and the screenful decides.
+  // On a host the map's policy names (V4.44): every name but the server's
+  // fails to resolve in this run, so its tiles all fail as a dead host's do,
+  // where a host the policy does not name is refused unasked and reported.
   let handed = 0;
-  const dead = w.L.tileLayer('https://tiles.invalid/{z}/{x}/{y}.png', { tileSize: 1024 }).addTo(w.map);
+  const dead = w.L.tileLayer('https://tile.openstreetmap.org/dead/{z}/{x}/{y}.png', { tileSize: 1024 }).addTo(w.map);
   w.watchBaseTiles(dead, () => { handed += 1; if (w.map.hasLayer(dead)) w.map.removeLayer(dead); });
   for (let i = 0; i < 100 && !handed; i++) await wait(50);
   await wait(100);

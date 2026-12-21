@@ -152,8 +152,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       }
       let html = lines.join(' ');
       if (mode === 'card' || mode === 'software') {
-        html += '<br><button type="button" '
-          + 'onclick="permaAskGraphics(\'auto\')">'
+        html += '<br><button type="button" data-graphics="auto">'
           + 'Use the graphics card as before</button>';
       }
       box.innerHTML = html;
