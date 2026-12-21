@@ -19,7 +19,8 @@ no one species' photograph shows a genus.
 
 For each it asks iNaturalist for the species (``species_for``: the name
 itself, else the one species iNaturalist holds it as a synonym of, and only
-an animal; V4.47), reads its own photo set first
+an animal; V4.47), then for the most-liked photograph of an adult that may
+ship (``choose``, V4.47), and only then reads its own photo set
 (``fetch_inaturalist_images``, whose licence rules this uses unchanged: CC0,
 CC BY and CC BY-SA, bees too since V3.79), and when none of those may
 ship, the most-liked research-grade observations whose photo may. V3.34 found
@@ -62,7 +63,7 @@ sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, "scripts"))
 
 from fetch_inaturalist_images import (  # noqa: E402
-    accept_for, license_ok, open_candidates, taxon_candidates,
+    accept_for, license_ok, open_candidates, still, taxon_candidates,
 )
 
 FAUNA = os.path.join(_ROOT, "data", "fauna_master.json")
@@ -79,6 +80,9 @@ SEARCH = 30
 #: iNaturalist's id for the animal kingdom: a photograph is taken only of a
 #: species under it.
 ANIMALIA = 1
+#: iNaturalist's annotation for an adult: Life Stage (term 1) is Adult (2),
+#: as its ``controlled_terms`` gave them on 21 December 2026.
+ADULT = {"term_id": 1, "term_value_id": 2}
 
 
 # ── Which animals (no network) ──────────────────────────────────────────────
@@ -110,7 +114,11 @@ def settled(done: dict, animal: dict) -> bool:
     only, before V3.79 let them take CC BY-SA, and kept no record of it."""
     sci = animal["scientific_name"]
     if sci in done.get("photos", {}):
-        return True
+        # Asked for again: a GIF, or one found before V4.47 asked for an
+        # adult first (it has no ``stage``). An animal whose photograph is
+        # already in the catalogue is not wanted, so V3.76's stay.
+        row = done["photos"][sci]
+        return still(row.get("url")) and bool(row.get("stage"))
     if sci not in done.get("none", []):
         return False
     asked = set((done.get("none_asked") or {}).get(sci) or ())
@@ -130,7 +138,8 @@ def to_ask(fauna: list, near: dict, done: dict, force: bool = False,
 
 def record(done: dict, animal: dict, row: "dict | None") -> None:
     """Keep what one question found: the photograph, or the miss with the
-    licences it was asked under."""
+    licences it was asked under. A photograph already kept stays when a
+    ``--force`` question finds none, unless it is a GIF, which may not ship."""
     sci = animal["scientific_name"]
     misses = done.setdefault("none", [])
     asked = done.setdefault("none_asked", {})
@@ -140,6 +149,11 @@ def record(done: dict, animal: dict, row: "dict | None") -> None:
             misses.remove(sci)
         asked.pop(sci, None)
         return
+    old = done.get("photos", {}).get(sci)
+    if old is not None and not still(old.get("url")):
+        del done["photos"][sci]                 # a GIF may not ship
+    if sci in done.get("photos", {}):
+        return                                  # --force kept what it had
     if sci not in misses:
         misses.append(sci)
     asked[sci] = sorted(accept_for(animal.get("taxon")))
@@ -175,7 +189,7 @@ def from_observations(results: list, accept) -> "dict | None":
             if not license_ok(code, accept):
                 continue
             url = (ph.get("url") or "").replace("/square.", "/medium.")
-            if not url:
+            if not url or not still(url):
                 continue
             return {"url": url,
                     "attribution": (ph.get("attribution") or "").strip(),
@@ -183,6 +197,35 @@ def from_observations(results: list, accept) -> "dict | None":
                     "page": f"https://www.inaturalist.org/observations/"
                             f"{obs.get('id')}"}
     return None
+
+
+def choose(taxon_id: int, adults, species_set, observations,
+           accept) -> "dict | None":
+    """The photograph for one species: an adult's first (observations
+    iNaturalist's users annotate Life Stage: Adult, most liked first), then
+    the species' own photo set, then any research-grade observation. Each
+    argument is called only when the one before found nothing that may ship.
+    ``stage`` says which: "adult", or "any" where no adult's photograph may.
+
+    Until V4.47 the species' set came first, and its first open photograph
+    is whatever stage it is: a sample of the run's butterflies and moths had
+    two caterpillars and a leaf mine in sixteen, and the Great Spangled
+    Fritillary's was a caterpillar, where 3,603 adults were on file."""
+    row = from_observations(adults(), accept)
+    if row:
+        row["stage"] = "adult"
+        return row
+    pick = next((c for c in open_candidates(taxon_candidates(species_set()),
+                                            accept) if still(c[0])), None)
+    if pick:
+        url, attribution, code = pick
+        return {"url": url, "attribution": attribution, "license": code,
+                "page": f"https://www.inaturalist.org/taxa/{taxon_id}",
+                "stage": "any"}
+    row = from_observations(observations(), accept)
+    if row:
+        row["stage"] = "any"
+    return row
 
 
 # ── Network ─────────────────────────────────────────────────────────────────
@@ -205,20 +248,22 @@ def find(animal: dict, sleep: float) -> "dict | None":
     time.sleep(sleep)
     if taxon is None:
         return None
-    detail = _get(f"taxa/{int(taxon['id'])}", {}).get("results") or [taxon]
-    time.sleep(sleep)
-    pick = next(open_candidates(taxon_candidates(detail[0]), accept), None)
-    if pick:
-        url, attribution, code = pick
-        row = {"url": url, "attribution": attribution, "license": code,
-               "page": f"https://www.inaturalist.org/taxa/{taxon['id']}"}
-    else:
-        obs = _get("observations", {
-            "taxon_id": taxon["id"], "quality_grade": "research",
-            "photo_license": ",".join(sorted(accept)), "order_by": "votes",
-            "per_page": OBSERVATIONS})
+    tid = int(taxon["id"])
+
+    def ask(path: str, params: dict) -> dict:
+        out = _get(path, params)
         time.sleep(sleep)
-        row = from_observations(obs.get("results"), accept)
+        return out
+
+    def observations(**only):
+        return lambda: ask("observations", {
+            "taxon_id": tid, "quality_grade": "research",
+            "photo_license": ",".join(sorted(accept)), "order_by": "votes",
+            "per_page": OBSERVATIONS, **only}).get("results")
+
+    row = choose(tid, observations(**ADULT),
+                 lambda: (ask(f"taxa/{tid}", {}).get("results") or [taxon])[0],
+                 observations(), accept)
     if row:
         row["taxon_id"] = taxon["id"]
         if (taxon.get("name") or "").lower() != sci.lower():

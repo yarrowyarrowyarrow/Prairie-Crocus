@@ -48,7 +48,8 @@ class WhichAnimals(unittest.TestCase):
         bee = _animal("Bombus x", "Bombus x", "bee")
         moth = _animal("Hyles lineata", "White-lined Sphinx")
         found = _animal("Danaus plexippus", "Monarch")
-        old = {"photos": {"Danaus plexippus": {"url": "u"}},
+        old = {"photos": {"Danaus plexippus":
+                          {"url": "https://s/1/medium.jpg", "stage": "adult"}},
                "none": ["Bombus x", "Hyles lineata"]}
         self.assertTrue(fetch.settled(old, found))
         self.assertFalse(fetch.settled(old, bee))
@@ -61,10 +62,53 @@ class WhichAnimals(unittest.TestCase):
         old["none_asked"]["Bombus x"] = ["cc-by", "cc0"]
         self.assertFalse(fetch.settled(old, bee))
         # Found this time: out of the misses, into the photographs.
-        fetch.record(old, bee, {"url": "v", "license": "cc-by-sa"})
+        fetch.record(old, bee, {"url": "https://s/2/medium.jpg",
+                                "license": "cc-by-sa", "stage": "any"})
         self.assertNotIn("Bombus x", old["none"])
         self.assertNotIn("Bombus x", old["none_asked"])
         self.assertTrue(fetch.settled(old, bee))
+
+    def test_a_gif_is_never_taken_and_one_taken_is_asked_again(self):
+        """V4.47: the Sandhill Crane's photo set led with an animated GIF of
+        six frames and 1 MB. A photograph is a JPEG or PNG."""
+        gif = ("https://inaturalist-open-data.s3.amazonaws.com/photos/"
+               "153611231/medium.gif")
+        results = [{"id": 1, "photos": [{"license_code": "cc-by",
+                                         "url": gif.replace("medium",
+                                                            "square")}]},
+                   {"id": 2, "photos": [{"license_code": "cc-by",
+                                         "url": "https://s/2/square.jpeg",
+                                         "attribution": "(c) B"}]}]
+        row = fetch.from_observations(results, {"cc0", "cc-by", "cc-by-sa"})
+        self.assertEqual(row["url"], "https://s/2/medium.jpeg")
+        crane = _animal("Grus canadensis", "Sandhill Crane", "bird")
+        done = {"photos": {"Grus canadensis": {"url": gif,
+                                               "license": "cc-by"}},
+                "none": []}
+        self.assertFalse(fetch.settled(done, crane))
+        fetch.record(done, crane, None)         # asked again, none found
+        self.assertNotIn("Grus canadensis", done["photos"])
+        self.assertIn("Grus canadensis", done["none"])
+        # A still one kept is kept when a --force question finds none.
+        done["photos"]["Grus canadensis"] = {"url": "https://s/3/medium.jpg"}
+        done["none"].remove("Grus canadensis")
+        fetch.record(done, crane, None)
+        self.assertIn("Grus canadensis", done["photos"])
+        self.assertNotIn("Grus canadensis", done["none"])
+
+    def test_a_photograph_found_before_the_adult_came_first_is_asked_again(self):
+        """V4.47 asked for an adult first: a row found before (no ``stage``)
+        is asked again; ``wanted`` keeps out an animal whose photograph is
+        already in the catalogue, so V3.76's are not."""
+        fritillary = _animal("Speyeria cybele", "Great Spangled Fritillary")
+        done = {"photos": {"Speyeria cybele": {
+            "url": "https://s/1/medium.jpg"}}, "none": []}
+        self.assertFalse(fetch.settled(done, fritillary))
+        done["photos"]["Speyeria cybele"]["stage"] = "adult"
+        self.assertTrue(fetch.settled(done, fritillary))
+        shown = _animal("Danaus plexippus", "Monarch", url="https://s/m.jpg")
+        done["photos"]["Danaus plexippus"] = {"url": "https://s/2/medium.jpg"}
+        self.assertEqual(fetch.to_ask([shown], {}, done), [])
 
     def test_misses_are_asked_again_only_when_told(self):
         """``--misses`` (V4.47): after a change to how a name is matched,
@@ -97,6 +141,52 @@ _LAGOPUS = [
     {"id": 931, "name": "Lagopus lagopus", "matched_term": "Lagopus lagopus",
      "ancestor_ids": _BIRD, "is_active": True},
 ]
+
+
+class WhichPhotograph(unittest.TestCase):
+    """An adult's photograph first (V4.47): the Great Spangled Fritillary's
+    first open photograph in its own set was a caterpillar."""
+
+    _ACCEPT = {"cc0", "cc-by", "cc-by-sa"}
+
+    @staticmethod
+    def _obs(oid, licence="cc-by"):
+        return [{"id": oid, "photos": [{"license_code": licence,
+                                        "url": f"https://s/{oid}/square.jpg",
+                                        "attribution": "(c) A"}]}]
+
+    def test_an_adult_first_and_nothing_more_is_asked(self):
+        asked = []
+
+        def never(what):
+            def _():
+                asked.append(what)
+                return None
+            return _
+        row = fetch.choose(7, lambda: self._obs(1), never("set"),
+                           never("observations"), self._ACCEPT)
+        self.assertEqual((row["url"], row["stage"]),
+                         ("https://s/1/medium.jpg", "adult"))
+        self.assertEqual(asked, [])
+
+    def test_the_species_set_then_any_observation_when_no_adult_may_ship(self):
+        larva = {"default_photo": {"id": 9, "license_code": "cc-by",
+                                   "medium_url": "https://s/9/medium.jpg",
+                                   "attribution": "(c) B"}}
+        row = fetch.choose(7, lambda: self._obs(1, "cc-by-nc"), lambda: larva,
+                           lambda: self._obs(2), self._ACCEPT)
+        self.assertEqual((row["url"], row["stage"], row["page"]),
+                         ("https://s/9/medium.jpg", "any",
+                          "https://www.inaturalist.org/taxa/7"))
+        row = fetch.choose(7, lambda: [], lambda: {}, lambda: self._obs(2),
+                           self._ACCEPT)
+        self.assertEqual((row["url"], row["stage"]),
+                         ("https://s/2/medium.jpg", "any"))
+        self.assertIsNone(fetch.choose(7, lambda: [], lambda: {}, lambda: [],
+                                       self._ACCEPT))
+
+    def test_the_adult_is_asked_by_its_annotation(self):
+        self.assertEqual(fetch.ADULT, {"term_id": 1, "term_value_id": 2})
 
 
 class WhichSpecies(unittest.TestCase):
@@ -163,6 +253,8 @@ class TheFold(unittest.TestCase):
                                       "attribution": "(c) A"}},
                 {"Danaus plexippus": {"url": self._URL, "license": "cc-by"}},
                 {"Danaus plexippus": {"url": "https://example.com/a.jpg",
+                                      "license": "cc0"}},
+                {"Danaus plexippus": {"url": self._URL[:-3] + "gif",
                                       "license": "cc0"}}):
             self.assertTrue(fold.problems(bad, fauna), bad)
 

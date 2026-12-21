@@ -7,9 +7,10 @@ Reads ``data/fetched/animal_photos.json`` (written by
 ``scripts/fetch_animal_photos.py``) and **refuses the whole file on one bad
 row**, as ``fold_photo_picks.py`` does: an animal the catalogue does not hold,
 a licence that may not ship (CC0, CC BY or CC BY-SA, the data gate's rule),
-a credit missing where the licence asks for one, or an image that is not on
-iNaturalist's photo hosts. Then it writes each photo onto the animal that has
-none (``--force`` replaces one it has).
+a credit missing where the licence asks for one, an image that is not on
+iNaturalist's photo hosts, or one that is not a still photograph (a GIF may be
+an animation, V4.47). Then it writes each photo onto the animal that has none
+(``--force`` replaces one it has).
 
     python scripts/fold_animal_photos.py            # check only
     python scripts/fold_animal_photos.py --write    # check, then write
@@ -29,7 +30,9 @@ import urllib.parse
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(_ROOT, "scripts"))
 
-from fetch_inaturalist_images import accept_for, license_ok  # noqa: E402
+from fetch_inaturalist_images import (  # noqa: E402
+    accept_for, license_ok, still,
+)
 
 FAUNA = os.path.join(_ROOT, "data", "fauna_master.json")
 IN = os.path.join(_ROOT, "data", "fetched", "animal_photos.json")
@@ -56,6 +59,9 @@ def problems(photos: dict, fauna: list) -> list:
         host = urllib.parse.urlparse(row.get("url") or "").hostname or ""
         if host not in HOSTS:
             out.append(f"{sci}: image host {host!r} is not iNaturalist's")
+        if not still(row.get("url")):
+            out.append(f"{sci}: not a still photograph (a JPEG or PNG); "
+                       f"run the fetch again")
     return out
 
 
