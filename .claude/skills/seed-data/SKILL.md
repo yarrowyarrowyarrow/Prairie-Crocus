@@ -52,7 +52,7 @@ version is older than `_SCHEMA_VERSION` (or the plant count is `< 100`), so
 without a bump existing installs never pick up your rows. Do the bump and add a
 one-line changelog comment above the constant (the file's history is full of
 "no DDL — reseed to pick up …" entries). See the `schema-change` skill for the
-full protocol. The value today: `_SCHEMA_VERSION = 114`.
+full protocol. The value today: `_SCHEMA_VERSION = 115`.
 
 **Nativity is the weakest claim in the seed data, and V2.75 retired the thing
 that generated it.** `native_provinces` was written by
