@@ -61,9 +61,15 @@ class TheCardsKey(unittest.TestCase):
         moved["plants"][0] = dict(moved["plants"][0], x=5.0)
         self.assertEqual(walk_cards.key(moved), k)
 
-    def test_the_year_the_plants_standing_or_the_place_do(self):
+    def test_a_year_with_the_same_plants_standing_changes_no_card(self):
+        """V4.45 (F383): the viewer marks the year's row of a card's size
+        over time from the scene, and that was all a card read of the year."""
         k = walk_cards.key(_scene())
-        self.assertNotEqual(walk_cards.key(_scene(year=6)), k)
+        self.assertEqual(walk_cards.key(_scene(year=6)), k)
+        self.assertEqual(walk_cards.key(_scene(year=0)), k)
+
+    def test_the_plants_standing_or_the_place_do(self):
+        k = walk_cards.key(_scene())
         self.assertNotEqual(
             walk_cards.key(_scene(origin={"lat": 52.0, "lng": -113.5})), k)
         fewer = _scene()
@@ -77,14 +83,14 @@ class TheCardsKey(unittest.TestCase):
         self.assertNotEqual(walk_cards.key(back), k, "a plant come back")
 
     def test_it_holds_all_the_cards_read_of_the_scene(self):
-        """A card that read the month would go stale under the cache: the
-        scene's fields ``build_dossier`` reads are the key's, and nothing
-        else is handed the scene but ``standing_plants``."""
+        """A card that read the month or the year would go stale under the
+        cache: the scene's fields ``build_dossier`` reads are the key's, and
+        nothing else is handed the scene but ``standing_plants``."""
         from src import scene_dossier
         src = inspect.getsource(scene_dossier.build_dossier)
         body = src[src.index('"""', src.index('"""') + 3) + 3:]
         read = set(re.findall(r"scene(?:\.get\(|\[)\s*[\"'](\w+)[\"']", body))
-        self.assertEqual(read, {"year", "origin"})
+        self.assertEqual(read, {"origin"})
         handed = set(re.findall(r"(\w+)\(scene\s*[,)]", body))
         self.assertEqual(handed, {"standing_plants"})
 
@@ -134,7 +140,7 @@ class TheWindow(unittest.TestCase):
         slider.blockSignals(False)
         win._push_scene()
 
-    def test_a_month_or_an_hour_sends_no_cards(self):
+    def test_a_month_an_hour_or_a_year_sends_no_cards(self):
         win, captured = self._window()
         built = []
 
@@ -149,12 +155,12 @@ class TheWindow(unittest.TestCase):
             self.assertEqual((len(built), self._cards(captured)), (1, 1),
                              "the cards were built for a month or an hour")
             self._tick(win, win._year, 10)       # on its track (time_track)
-            self.assertEqual(built[-1], 10)
-            self.assertEqual(self._cards(captured), 2)
+            self.assertEqual((len(built), self._cards(captured)), (1, 1),
+                             "the same plants stand: no cards (V4.45)")
             win._on_photos_warmed()
-            self.assertEqual(self._cards(captured), 3, "a photo came")
+            self.assertEqual(self._cards(captured), 2, "a photo came")
             win.refresh()
-            self.assertEqual(self._cards(captured), 4, "opened again")
+            self.assertEqual(self._cards(captured), 3, "opened again")
         self.assertEqual(win._dossier, {"plants": {"1": {"name":
                                                          "Wild Bergamot"}},
                                         "fauna": {}},

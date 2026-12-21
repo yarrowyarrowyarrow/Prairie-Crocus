@@ -311,10 +311,11 @@ function threadLabels(w, D, R) {
 }
 
 // The card a person is reading, as the Season moves under it (V4.23): the
-// window sends the cards again only when what they say changes (another year,
-// other plants, a photo come), and the creatures that come last with each
-// scene draw the moment into the open card, where it was scrolled, with the
-// folds it had open. Each push drew it afresh, at its top, its folds shut.
+// window sends the cards again only when what they say changes (other plants,
+// a photo come; since V4.45 not another year), and the creatures that come
+// last with each scene draw the moment into the open card, where it was
+// scrolled, with the folds it had open. Each push drew it afresh, at its top,
+// its folds shut.
 function redraw(w, D, R) {
   const C = R.redraw = {};
   const card = w.document.getElementById('inspect-card');
@@ -329,8 +330,13 @@ function redraw(w, D, R) {
     .map((b) => Number(b.getAttribute('data-month'))))];
   const fold = () => card.querySelector('details');
   const name = () => (card.querySelector('.iname') || {}).textContent || '';
+  // The year marked on its size over time (V4.45, F383): from the scene's.
+  const grown = () => [...card.querySelectorAll('.growrow.gnow .gy')]
+    .map((s) => Number(s.textContent.replace(/\D+/g, '')));
   C.folds = card.querySelectorAll('details').length;
   C.now_before = now();
+  C.grown_before = grown();
+  C.grow_rows = card.querySelectorAll('.growrow').length;
   if (fold()) fold().open = true;
   card.scrollTop = 120;
   C.scrolled = card.scrollTop;
@@ -349,6 +355,21 @@ function redraw(w, D, R) {
   w.permaSetScene(D.scene);
   w.permaSetWildlife(D.wildlife, D.support);
   C.now_july = now();
+  // Another year with the same plants standing, as the Year slider brings
+  // it since V4.45: the scene and its creatures, and no cards.
+  const scroll = card.scrollTop;
+  w.permaSetScene(Object.assign({}, D.scene, { year: 15 }));
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.grown_15 = grown();
+  C.open_15 = card.style.display === 'block' && name() === was;
+  C.scroll_15 = card.scrollTop === scroll;
+  C.fold_15 = !!(fold() && fold().open);
+  w.permaSetScene(Object.assign({}, D.scene, { year: 2 }));
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.grown_2 = grown();
+  w.permaSetScene(D.scene);
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.grown_back = grown();
   w.clearSelection();
   card.style.maxHeight = '';
   w.eval('_bridge = null;');

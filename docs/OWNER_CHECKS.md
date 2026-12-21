@@ -238,6 +238,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: each step answering in about a third of a second (before V4.38 about three quarters of a second from 10 on), a year shown a moment before answering sooner still, and the picture and the cards the same as before. Turning the camera in the first seconds stays smooth: half a second after the picture appears the window works the years ahead for about a second, in pieces of a hundredth of a second each.
   - Wrong if: the camera stutters or catches in those first seconds, a step from 10 to 15 takes as long as the window took to open, or anything in the picture, the 🌼 drawer or a card differs from what the same year showed before.
   - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f340--the-3d-slider-on-a-big-design) (F340)
+- [ ] **Open the example park → open the 3D window → click a plant so its card opens → scroll the card to "size over time" (rows yr 1, yr 5, yr 15, yr 25) → ⚙ → with the card open, step the Year slider to 15, then 1, then 7, then back to 5.**
+  - Should see: the row of the year shown in pale yellow, its bar too: yr 5 at the opening, then yr 15, then yr 1, no row at 7 (it has none), and yr 5 again. The card stays open where you scrolled it. Each step answers sooner than in V4.44 (in the build container, 0.12 to 0.17 s a step against 0.33 to 0.38 s), and the picture, the creatures, the 🌼 drawer and the card say what the same year said before.
+  - Wrong if: the yellow row stays on the year the card was opened at (the card is no longer sent again at each year, so the viewer has to mark it), the card closes or jumps to its top at a step, or a step is no quicker.
+  - From: [V4.45](plans/V4.45-a-push-that-asks-once.md) (F383)
 
 ### The Walk door
 

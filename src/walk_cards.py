@@ -46,22 +46,27 @@ def build(scene: dict, *, plantable=(), province: str = "",
 
 
 def key(scene: dict) -> tuple:
-    """What :func:`build` reads of ``scene`` (V4.23): the place, the year
-    and the plants standing in it. A window keeps its cards until this
-    changes. The month and the hour are not in it: they changed none of 20
-    plant cards and 494 animal cards, and the design's window built all of
-    them afresh on every tick of the Season and Time sliders, about two thirds
-    of a tick's work (``docs/plans/V4.23-where-the-features-meet.md``)."""
+    """What :func:`build` reads of ``scene`` (V4.23): the place and the
+    plants standing in it. A window keeps its cards until this changes. The
+    month and the hour are not in it: they changed none of 20 plant cards and
+    494 animal cards, and the design's window built all of them afresh on
+    every tick of the Season and Time sliders, about two thirds of a tick's
+    work (``docs/plans/V4.23-where-the-features-meet.md``). Nor is the year
+    since V4.45 (F383): a card read it only to mark its row of the size over
+    time, which the viewer now marks from the scene, and on the example park
+    the plants standing changed once in the Year slider's ten stops while the
+    cards were built again at every one."""
     from src.scene_contract import standing_plants
     origin = scene.get("origin") or {}
-    return (origin.get("lat"), origin.get("lng"), int(scene.get("year") or 0),
+    return (origin.get("lat"), origin.get("lng"),
             frozenset((int(p["plant_id"]), p.get("common_name") or "")
                       for p in standing_plants(scene) if p.get("plant_id")))
 
 
 #: How many sets of cards the design's window keeps (V4.38, F340): going back
-#: to one of the last four years shown builds none. One set on the example
-#: park is about 6 MB, and builds in a tenth of a second or more.
+#: to one of the last four sets of plants shown (a year when some kind had
+#: gone, since V4.45) builds none. One set on the example park is about 6 MB,
+#: and builds in a tenth of a second or more.
 KEPT = 4
 
 

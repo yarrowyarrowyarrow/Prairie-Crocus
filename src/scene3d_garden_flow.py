@@ -48,14 +48,16 @@ def on_month(win, month: int) -> None:
 def push(win, scene: dict) -> None:
     """The month's block for ``scene``, built from the plants standing in it
     (``garden_list.build``; the part that does not change with the month is
-    kept in ``win._garden_memo``). Never lets a data hiccup break the
-    scene: an empty block says nothing is planted."""
+    kept in ``win._garden_memo``, and the catalogue's answers in
+    ``win._reads``, V4.45). Never lets a data hiccup break the scene: an
+    empty block says nothing is planted."""
     try:
         from src.what_it_feeds import yard_records
         origin = scene.get("origin") or {}
         block = garden_list.build(
             scene, records=yard_records(origin.get("lat"), origin.get("lng")),
-            memo=getattr(win, "_garden_memo", None))
+            memo=getattr(win, "_garden_memo", None),
+            reads=getattr(win, "_reads", None))
     except Exception:      # noqa: BLE001
         block = {}
     win.viewer.set_garden(block)

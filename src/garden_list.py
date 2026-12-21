@@ -63,12 +63,15 @@ FAR_WORDS = year.FAR_WORDS
 
 
 def build(scene: dict, *, records=None, memo: Optional[dict] = None,
-          connect: Optional[Callable] = None) -> dict:
+          connect: Optional[Callable] = None, reads=None) -> dict:
     """The drawer's content for ``scene`` in its month: ``{month, name,
     bars, kinds, plants, flowering, grasses, fruit, later, done, unknown,
     recorded, near, about}``. ``records`` is the yard's
     (``what_it_feeds.yard_records``; ``None`` outside every pack). Empty
-    lists, never an error, for a yard with nothing standing."""
+    lists, never an error, for a yard with nothing standing. ``reads`` is
+    the window's ``catalogue_reads.Reads`` (V4.45, F383): the catalogue's
+    answers for the kinds standing, so a year whose counts changed but not
+    its kinds asks the catalogue nothing again."""
     from src.scene_contract import standing_plants
     stand = [p for p in standing_plants(scene) if p.get("plant_id") is not None]
     month = int(scene.get("month") or 0)
@@ -79,7 +82,7 @@ def build(scene: dict, *, records=None, memo: Optional[dict] = None,
            origin.get("lat"), origin.get("lng"), records is not None)
     base = memo.pop(key, None) if memo is not None else None
     if base is None:
-        base = _base(stand, records, connect)
+        base = _base(stand, records, connect, reads)
     if memo is not None:
         # The last few sets, the newest last (V4.38, F340): going back to a
         # year shown a moment ago builds nothing again.
@@ -100,9 +103,11 @@ def _counts(stand) -> dict:
     return counts
 
 
-def _base(stand: list, records, connect) -> dict:
+def _base(stand: list, records, connect, reads=None) -> dict:
     """What does not change with the month: each kind and its months, and
     who may be named eating them."""
+    if reads is None:
+        from src.catalogue_reads import FRESH as reads
     counts = _counts(stand)
     colour: dict = {}
     for p in stand:
@@ -110,7 +115,7 @@ def _base(stand: list, records, connect) -> dict:
         if pid not in colour:
             colour[pid] = p.get("flower_color") or p.get("color") or ""
     try:
-        rows = feeds._plant_rows(counts, connect)
+        rows = reads.plant_rows(sorted(counts), connect)
     except Exception:                                      # noqa: BLE001
         rows = {}
     kinds = []
@@ -132,10 +137,11 @@ def _base(stand: list, records, connect) -> dict:
     try:
         cands = year.candidates([{"plant_id": pid} for pid in counts
                                  for _ in range(counts[pid])],
-                                records=records, connect=connect)
+                                records=records, connect=connect,
+                                reads=reads)
     except Exception:                                      # noqa: BLE001
         cands = []
-    seasons = feeds.animal_seasons()
+    seasons = reads.animal_seasons()
     return {"kinds": kinds, "plants": sum(counts.values()), "cands": cands,
             "seasons": seasons, "near": records is not None}
 

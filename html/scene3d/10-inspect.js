@@ -191,15 +191,25 @@ function chips(list, cls) {
 // flight season recorded as "unknown" drew an empty row that said "never".
 
 // Size at years 1/5/15/25 as proportional bars — "when does this stop looking
-// like a twig?", the question the year slider exists to answer (P4).
+// like a twig?", the question the year slider exists to answer (P4). The row
+// of the year on screen is marked from the scene's own year (V4.45, F383):
+// the cards no longer come with each year, so the window keeps one set while
+// the same plants stand, and cardMoment (below) draws an open card again when
+// the year moves.
+function sceneYear() {
+  return Number((typeof lastSceneObj !== 'undefined' && lastSceneObj
+                 && lastSceneObj.year) || 0);
+}
+
 function growthStrip(entry) {
   const t = entry.timeline || [];
   if (!t.length) return '';
   const maxH = Math.max.apply(null, t.map((r) => r.height_m).concat([0.1]));
+  const year = sceneYear();
   let html = '<div class="grow"><div class="ghead">size over time</div>';
   for (const r of t) {
     const pct = Math.max(3, Math.round((r.height_m / maxH) * 100));
-    html += '<div class="growrow' + (r.now ? ' gnow' : '') + '">'
+    html += '<div class="growrow' + (r.year === year ? ' gnow' : '') + '">'
       + '<span class="gy">yr ' + r.year + '</span>'
       + '<span class="gbar"><i style="width:' + pct + '%"></i></span>'
       + '<span class="gv">' + r.height_m.toFixed(1) + ' m tall · '
@@ -516,15 +526,16 @@ function redrawCard() {
   buildThreads();
 }
 
-// What a card shows of the moment on screen: the month marked now on its rows
-// (28c-months.js) and the creatures out, first among a plant's animals
-// (25-cards.js). The cards no longer come with a month's scene, so the
-// creatures, which come last with each one, draw the card again for it.
+// What a card shows of the moment on screen: the year marked on its size over
+// time (growthStrip, V4.45), the month marked now on its rows (28c-months.js)
+// and the creatures out, first among a plant's animals (25-cards.js). The
+// cards no longer come with a month's scene, nor since V4.45 with a year's, so
+// the creatures, which come last with each one, draw the card again for it.
 function cardMoment() {
   const month = (typeof lastSceneObj !== 'undefined' && lastSceneObj
                  && lastSceneObj.month) || 0;
   const out = typeof outNowNames === 'function' ? [...outNowNames()].sort() : [];
-  return month + '|' + out.join('|');
+  return sceneYear() + '|' + month + '|' + out.join('|');
 }
 (function () {
   const setWildlife = window.permaSetWildlife;

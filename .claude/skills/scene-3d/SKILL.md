@@ -335,7 +335,13 @@ anything you add to it:
   failing the request at once. A big design's tick is held by
   `tests/test_big_design_tick.py` (the 2,033-plant park, V4.25). Slider moves
   are coalesced (`PUSH_EVERY_MS`); a test that moves a slider twice calls
-  `win._on_push_interval()` to end the interval.
+  `win._on_push_interval()` to end the interval. Since V4.45 (F383) the
+  rest of a push keeps what it was told: the cards are built when the plants
+  standing change (`walk_cards.key`; the viewer marks the year on a card
+  itself), and the creatures and *In this garden* ask the catalogue through
+  the window's `catalogue_reads.Reads` (`win._reads`). Its answers are
+  shared, so **never change one in place**; a reader a push calls at every
+  tick asks through it.
 - **The words are the simple app's.** The window's modules are in the
   vocabulary ratchet's `SIMPLE_MODULES`; the page and its scripts are under
   the 12 px floor (`tests/test_visual_floor.py`); the line over the picture

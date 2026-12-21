@@ -17,8 +17,10 @@ These tests hold it:
   * the years worked out while the window rests are the years a scene asks
     for: each scene the same with the work done ahead and without, the work
     not done twice, and the same work in pieces as at once;
-  * the cards and *In this garden* kept for the last few years shown are
-    what a fresh build makes (the garden's in ``tests/test_garden_list.py``);
+  * the cards kept for the last few sets of plants shown (for the last few
+    years until V4.45, F383), and *In this garden* for the last few years,
+    are what a fresh build makes (the garden's in
+    ``tests/test_garden_list.py``);
   * the window starts the work when its sliders rest, and stops it at a push
     and when it closes.
 
@@ -397,26 +399,35 @@ class TheWindow(unittest.TestCase):
         win.close()
         self.assertFalse(rest.isActive() or work.isActive())
 
-    def test_a_year_shown_a_moment_ago_builds_no_cards(self):
+    def test_plants_shown_a_moment_ago_build_no_cards(self):
+        """The cards follow the plants standing, not the year (V4.45, F383):
+        in this design every kind stands until year 20, when the last
+        Ascending Milkvetch has been shaded out."""
         win, captured = self._window()
         built = []
 
         def build(scene, **_kw):
             built.append(int(scene.get("year") or 0))
             return {"plants": {"1": {"name": "x"}}, "fauna": {}}
+
+        def sent():
+            return sum("permaSetDossier(" in js for js in captured)
         with mock.patch("src.walk_cards.build", side_effect=build):
             win.refresh()
-            for year in (10, 15, 10, 5, 15):
+            for year in (10, 15, 7):
                 self._tick(win, win._year, year)
-            self.assertEqual(built, [5, 10, 15])
-            sent = sum("permaSetDossier(" in js for js in captured)
-            self.assertEqual(sent, 6, "the viewer holds one set: each sent")
+            self.assertEqual((built, sent()), ([5], 1),
+                             "the same kinds stand: one set, sent once")
+            for year in (20, 10, 20, 5):
+                self._tick(win, win._year, year)
+            self.assertEqual(built, [5, 20])
+            self.assertEqual(sent(), 5, "the viewer holds one set: each sent")
             win._on_photos_warmed()              # a photo: every card anew
-            self._tick(win, win._year, 10)
-            self.assertEqual(built, [5, 10, 15, 15, 10])
+            self._tick(win, win._year, 20)
+            self.assertEqual(built, [5, 20, 5, 20])
             win.refresh()                        # opened again: anew too
-            self.assertEqual(built[-1], 10)
-            self.assertEqual(len(built), 6)
+            self.assertEqual(built[-1], 20)
+            self.assertEqual(len(built), 5)
 
 
 if __name__ == "__main__":

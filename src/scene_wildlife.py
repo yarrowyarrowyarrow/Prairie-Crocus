@@ -715,7 +715,8 @@ def _drawn_height(pl: dict) -> float:
 def wildlife_for_scene(scene: dict, *,
                        fauna_edges: Optional[Callable] = None,
                        locality: Optional[Callable] = None,
-                       max_creatures: int = _TOTAL_CAP) -> list[dict]:
+                       max_creatures: int = _TOTAL_CAP,
+                       reads=None) -> list[dict]:
     """Return ambient creatures for ``scene`` (a ``build_scene`` result).
 
     ``fauna_edges`` resolves ``plant_ids -> list of fauna+relationship rows``
@@ -727,6 +728,10 @@ def wildlife_for_scene(scene: dict, *,
     for the scene's ``origin``): an animal recorded only far from the yard, or
     only as a stray, is not drawn (F190, V3.37), so an Edmonton yard's
     bearberry no longer brings a ptarmigan down from the mountains.
+
+    ``reads`` is a window's ``catalogue_reads.Reads`` (V4.45, F383): the
+    catalogue's answers kept while the same kinds stand. Without one each
+    question is asked afresh.
     """
     # Each plant where it is DRAWN: a vine is on its host's crown (V2.89).
     # ... and only a plant that stands this year (V3.43): a bee had been sent
@@ -742,8 +747,10 @@ def wildlife_for_scene(scene: dict, *,
     # perch height carried to every waypoint once rested a bird 3.6 m above a
     # 0.4 m coneflower).
     all_pl = list(plants)
+    if reads is None:
+        from src.catalogue_reads import FRESH as reads
     if fauna_edges is None:
-        from src.db.fauna import fauna_for_plants as fauna_edges
+        fauna_edges = reads.fauna_for_plants
 
     rows = fauna_edges(list(by_id.keys()))
     if not rows:
@@ -760,31 +767,26 @@ def wildlife_for_scene(scene: dict, *,
     # out. Attribute maps are best-effort — if unavailable, nothing is gated.
     month = int(scene.get("month") or 0)
     is_night = bool(scene.get("is_night"))
-    from src import what_it_feeds as feeds
-    seasons = feeds.animal_seasons()
+    seasons = reads.animal_seasons()
     try:
-        food_months = feeds.plant_months(list(by_id))
+        food_months = reads.plant_months(list(by_id))
     except Exception:      # noqa: BLE001
         food_months = {}
     try:
-        from src.db.fauna import (bee_morphology, lep_activity_seasons,
-                                  lep_morphology)
-        lep_seasons = lep_activity_seasons()
+        lep_seasons = reads.lep_activity_seasons()
         # Two queries for the whole roster (schema v58) rather than one per
         # creature — the same shape as the season lookups above.
-        bee_morph = bee_morphology()
-        lep_morph = lep_morphology()
+        bee_morph = reads.bee_morphology()
+        lep_morph = reads.lep_morphology()
         # V2.45: mass + wingspan + flight style, the input to flight_model.
-        from src.db.fauna import bird_morphology
-        bird_morph = bird_morphology()
+        bird_morph = reads.bird_morphology()
     except Exception:      # noqa: BLE001
         lep_seasons = {}
         bee_morph, lep_morph, bird_morph = {}, {}, {}
     try:
         # V2.88: moth or butterfly, as recorded. Its own guard, so that losing
         # it degrades to the name test instead of taking the seasons with it.
-        from src.db.fauna import lep_kinds
-        lep_kind = lep_kinds()
+        lep_kind = reads.lep_kinds()
     except Exception:      # noqa: BLE001
         lep_kind = {}
 

@@ -147,10 +147,16 @@ def _sourcing(plant: dict) -> dict:
     return out
 
 
-def _timeline(plant: dict, scene_year: int, plant_3d_state=None) -> list[dict]:
+def _timeline(plant: dict, plant_3d_state=None) -> list[dict]:
     """Height and spread at TIMELINE_YEARS, straight from the module the growth
     slider and the 2D timeline use — so the card can never disagree with the
-    thing on screen next to it."""
+    thing on screen next to it.
+
+    The row of the year on screen is marked by the viewer from the scene's
+    own year (``growthStrip`` in ``html/scene3d/10-inspect.js``), not here
+    (V4.45, F383): that flag was all a card read of the year, and a big
+    design's window built every card again at each step of the Year slider
+    for it, a tenth of a second on the example park."""
     if plant_3d_state is None:
         from src.scene3d import plant_3d_state          # noqa: PLC0415
     out = []
@@ -161,8 +167,7 @@ def _timeline(plant: dict, scene_year: int, plant_3d_state=None) -> list[dict]:
             continue
         out.append({"year": year,
                     "height_m": round(float(st["height_m"]), 2),
-                    "canopy_m": round(float(st["canopy_m"]), 2),
-                    "now": year == scene_year})
+                    "canopy_m": round(float(st["canopy_m"]), 2)})
     return out
 
 
@@ -197,7 +202,7 @@ def _photo(row: dict) -> Optional[dict]:
 
 
 def _plant_entry(plant: dict, edges: list, only_source: list,
-                 scene_year: int, plant_3d_state=None, records=None,
+                 plant_3d_state=None, records=None,
                  native=None, place: str = "") -> dict:
     """One plant's card. ``edges`` are its documented fauna rows; ``only_source``
     the names of animals this plant alone supports in the current design;
@@ -253,7 +258,7 @@ def _plant_entry(plant: dict, edges: list, only_source: list,
         "growth_rate": plant.get("growth_rate") or "",
         # The one spacing a person is told (QF-9), as the plant page's.
         "spacing_m": spacing_to_plant_m(plant),
-        "timeline": _timeline(plant, scene_year, plant_3d_state),
+        "timeline": _timeline(plant, plant_3d_state),
         # What it is food for, in sentences (V3.39), counting the animals
         # recorded near the scene or too thinly recorded to tell (F190,
         # V3.79), as the Overview does; `users` lists the same animals.
@@ -618,7 +623,6 @@ def build_dossier(scene: dict, *,
 
     pids = sorted({int(p["plant_id"]) for p in plants})
     names = {int(p["plant_id"]): p.get("common_name") or "" for p in plants}
-    year = int(scene.get("year") or 0)
     origin = scene.get("origin") or {}
     records = yard_records(origin.get("lat"), origin.get("lng"))
     native = _design_native(origin)
@@ -656,7 +660,7 @@ def build_dossier(scene: dict, *,
                 if len(supporters.get(r.get("id"), ())) == 1
                 and counted(records, r)]
         plant_entries[str(pid)] = _plant_entry(
-            plant, edges, only, year, plant_3d_state, records, native, place)
+            plant, edges, only, plant_3d_state, records, native, place)
 
     # Fauna are keyed by common name: that is what the scene's wildlife records
     # carry (src/scene_wildlife.py), and it is what a click has to work from.

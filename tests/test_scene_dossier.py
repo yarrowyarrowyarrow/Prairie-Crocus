@@ -225,12 +225,21 @@ class PlantEntryTest(unittest.TestCase):
         e = _build(scene=_scene(1))["plants"]["1"]
         self.assertIn("estimate", e["sourcing"]["price"])
 
-    def test_timeline_uses_the_growth_module_and_marks_the_scene_year(self):
+    def test_timeline_uses_the_growth_module(self):
         e = _build(scene=_scene(1, year=5))["plants"]["1"]
         self.assertEqual([r["year"] for r in e["timeline"]], list(TIMELINE_YEARS))
         self.assertTrue(all(r["height_m"] > 0 for r in e["timeline"]))
-        now = [r for r in e["timeline"] if r["now"]]
-        self.assertEqual([r["year"] for r in now], [5])
+
+    def test_the_cards_are_the_same_in_every_year(self):
+        """The viewer marks the year's row from the scene (V4.45, F383), so
+        a window keeps one set of cards while the same plants stand: the
+        card was built again at every step of the Year slider for the one
+        flag it read of the year."""
+        cards = [_build(scene=_scene(1, year=y)) for y in (0, 1, 5, 25)]
+        for c in cards[1:]:
+            self.assertEqual(c, cards[0])
+        self.assertTrue(all(set(r) == {"year", "height_m", "canopy_m"}
+                            for r in cards[0]["plants"]["1"]["timeline"]))
 
     def test_badges_come_from_the_shared_ecological_role_module(self):
         e = _build(scene=_scene(2))["plants"]["2"]

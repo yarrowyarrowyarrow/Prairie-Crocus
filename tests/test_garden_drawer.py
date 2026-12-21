@@ -426,6 +426,22 @@ class TheDrawerInTheViewer(unittest.TestCase):
         self.assertTrue(c["fold_cards"])
         self.assertEqual(c["now_july"], [7])
 
+    def test_the_card_marks_the_year_on_screen(self):
+        """V4.45 (F383): the cards no longer come with each year, so the
+        viewer marks the year's row of a card's size over time from the
+        scene, and a year moved under an open card draws it again where it
+        was read. Year 2 is no row of the four (1, 5, 15, 25): none marked."""
+        from src.scene_dossier import TIMELINE_YEARS
+        c = self.r["redraw"]
+        self.assertEqual(c["grow_rows"], len(TIMELINE_YEARS))
+        self.assertEqual(c["grown_before"], [5])
+        self.assertEqual(c["grown_15"], [15])
+        self.assertTrue(c["open_15"])
+        self.assertTrue(c["scroll_15"])
+        self.assertTrue(c["fold_15"])
+        self.assertEqual(c["grown_2"], [])
+        self.assertEqual(c["grown_back"], [5])
+
 
 if __name__ == "__main__":
     unittest.main()

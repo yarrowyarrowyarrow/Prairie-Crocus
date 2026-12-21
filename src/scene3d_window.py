@@ -65,6 +65,7 @@ from src.scene3d_toolbar import (
     DETAIL_LABELS as _DETAIL_LABELS,
     Scene3DToolBar, WHEN as _WHEN, VIEWPOINTS as _VIEWPOINTS,
 )
+from src import catalogue_reads
 from src import scene3d_creatures as creatures
 from src import scene3d_stops as stops
 from src import time_track
@@ -135,6 +136,9 @@ class Scene3DWindow(QWidget):
         self._dossier: dict = {}
         self._cards_key = None
         self._cards_kept: dict = {}         # walk_cards.kept (V4.38, F340)
+        #: The catalogue's answers for the creatures and In this garden,
+        #: asked once while the same kinds stand (V4.45, F383).
+        self._reads = catalogue_reads.Reads()
         #: The design the opening view was last shown for (its scene origin).
         self._shown_origin = None
         self._creature_chosen = False     # the person picked one themselves
@@ -438,14 +442,16 @@ class Scene3DWindow(QWidget):
         creature_list.fill_for(self, scene)
         # Ambient wildlife: the animals the design's plants support, placed on
         # the plants they use (V2.12). Recomputed each push so it tracks the
-        # year/season. Never let a data hiccup break the scene.
+        # year/season, from the catalogue's answers kept while the same kinds
+        # stand (V4.45). Never let a data hiccup break the scene.
         try:
-            from src.scene_wildlife import wildlife_for_scene, support_by_taxon
+            from src.scene_wildlife import wildlife_for_scene
             from src.scene_contract import standing_plants
             pids = [p["plant_id"] for p in standing_plants(scene)
                     if p.get("plant_id")]
-            self.viewer.set_wildlife(wildlife_for_scene(scene),
-                                     support_by_taxon(pids))
+            self.viewer.set_wildlife(
+                wildlife_for_scene(scene, reads=self._reads),
+                self._reads.support_by_taxon(pids))
         except Exception:      # noqa: BLE001
             self.viewer.set_wildlife([])
         self._send_cards(scene)
@@ -458,11 +464,12 @@ class Scene3DWindow(QWidget):
         species on screen, pushed so a click opens a card with no round trip.
 
         Built again only when what the cards read changes (``walk_cards.key``:
-        the place, the year, the plants standing) or ``again`` (a photo came),
-        and not for one of the last few keys (``walk_cards.kept``, V4.38).
-        Until V4.23 they were built with every scene, the Season and Time
-        sliders' ticks too, which change no card: about two thirds of a tick.
-        The viewer marks the month on an open card itself (10-inspect.js)."""
+        the place and the plants standing) or ``again`` (a photo came), and
+        not for one of the last few keys (``walk_cards.kept``, V4.38). Until
+        V4.23 they were built with every scene, the Season and Time sliders'
+        ticks too, which change no card: about two thirds of a tick; until
+        V4.45 with every year. The viewer marks the year and the month on an
+        open card itself (10-inspect.js)."""
         try:
             from src import walk_cards       # one card for both windows (V3.39)
             key = walk_cards.key(scene)
@@ -775,6 +782,7 @@ class Scene3DWindow(QWidget):
         self.viewer.set_quality(self._detail.currentIndex())
         self._cards_key = None        # opened again: the cards afresh (V4.23)
         self._cards_kept.clear()
+        self._reads = catalogue_reads.Reads()       # and the catalogue (V4.45)
         self._start_terrain_fetch()     # first: it may let go of the ground
         self._push_scene()
         self._start_photo_warm()

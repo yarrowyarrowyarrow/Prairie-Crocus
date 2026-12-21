@@ -117,19 +117,23 @@ def line(name: str, kind: str, taxon: str, plant: str) -> str:
 
 # ── Who eats here, month by month ───────────────────────────────────────────
 
-def _candidates(plant_ids, records, counts, connect) -> list:
+def _candidates(plant_ids, records, counts, connect, reads=None) -> list:
     """The animals that may be named, each with what it eats here when:
-    ``[{animal, familiar, by_month: {m: (kind, plant name)}}]``."""
+    ``[{animal, familiar, by_month: {m: (kind, plant name)}}]``. The
+    catalogue's answers come from ``reads`` (``catalogue_reads``; a 3D
+    window's own, V4.45), else are asked afresh; the counts only break ties."""
     from src.yard_overview_items import english_name
     ids = sorted({int(p) for p in plant_ids})
     if not ids:
         return []
-    food = feeds.plant_food(ids, connect=connect)
+    if reads is None:
+        from src.catalogue_reads import FRESH as reads
+    food = reads.plant_food(ids, connect=connect)
     names = {pid: r["common_name"]
-             for pid, r in feeds._plant_rows(ids, connect).items()}
-    seasons = feeds.animal_seasons()
+             for pid, r in reads.plant_rows(ids, connect).items()}
+    seasons = reads.animal_seasons()
     out = []
-    for a in feeds.animals_fed(ids, connect=connect):
+    for a in reads.animals_fed(ids, connect=connect):
         if not a["food"] or not nameable(records, a):
             continue
         own = feeds.own_months(a["fauna_id"], seasons)
@@ -217,12 +221,13 @@ def visitors(placed_plants, *, records=None, per_month: int = PER_MONTH,
 
 
 def candidates(placed_plants, *, records=None,
-               connect: Optional[Callable] = None) -> list:
+               connect: Optional[Callable] = None, reads=None) -> list:
     """Every animal :func:`visitors` may name for ``placed_plants``, with
     what it eats here in each month: built once, read for any month by
-    :func:`eating` (the 3D window's *In this garden*, V4.06)."""
+    :func:`eating` (the 3D window's *In this garden*, V4.06, which hands
+    over its ``catalogue_reads.Reads`` since V4.45)."""
     counts = _counts(placed_plants)
-    return _candidates(counts, records, counts, connect)
+    return _candidates(counts, records, counts, connect, reads)
 
 
 def eating(cands: list, month: int) -> list:
