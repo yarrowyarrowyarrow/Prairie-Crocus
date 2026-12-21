@@ -124,7 +124,9 @@ notes word for word, and treat a picked colour as a proposal to check, not a mea
 ## Since V4.48: plants made by hand
 
 [V4.48](../../../docs/plans/V4.48-five-plants-by-hand.md) took step 8 for the first five of the 19 plants the
-owner starred (Prairie Crocus, Wild Bergamot, Three-flowered Avens, Fireweed, Smooth Aster): each is drawn
+owner starred (Prairie Crocus, Wild Bergamot, Three-flowered Avens, Fireweed, Smooth Aster), and
+[V4.49](../../../docs/plans/V4.49-the-next-five-by-hand.md), on the owner's "Do the next five", five more
+(Canada Anemone, both strawberries, Lindley's Aster, Meadow Blazingstar; nine are left, four of them woody): each is drawn
 whole, through its year, by a chunk of its own on `15j-byhand.js`'s kit, built twice (whole near the eye,
 light beyond). **Read the owner's notes first** (`docs/feedback/2026-12-21-reference-page-notes.txt`, 73
 plants, word for word) and the owner's word on the five before making the next. To make one: copy the

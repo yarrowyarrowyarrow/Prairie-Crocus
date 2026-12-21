@@ -5,7 +5,7 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Smooth aster, made by hand (V4.48, F369) ────────────────────────────────
+// ── The asters, made by hand: smooth (V4.48) and Lindley's (V4.49), F369 ────
 //
 // *Symphyotrichum laeve*. The owner, on the reference page, 21 December 2026:
 // *"The centre ought to be smaller relative to the petals. The part of the
@@ -35,6 +35,16 @@
 //     on the branches (24309025, 202264901);
 //   * **in seed** (324516676): the rays gone, each head a small tan brush.
 //
+// **Lindley's aster** (*S. ciliolatum*, V4.49) is the same head with its own
+// numbers (KINDS). The owner: *"The petals are more sparse/do not touch. They
+// are oblong ovals rather than triangular. The centre is sometimes yellow,
+// sometimes red and sometimes a mix of the 2. Ian Whyte's photo shows this.
+// The leaves have pointed tips rather than being totally round."* From its
+// picks (352541696, 439281619, 229411227): a dozen to eighteen pale
+// lavender-blue rays with air between them, most discs already rose-red, on
+// a few leaning red-brown stems; and its leaves (434654074, 535664799):
+// heart-shaped and pointed at the ground, toothed, on winged stalks.
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
@@ -46,18 +56,41 @@
 // owner's clicks.
 
 (function () {
-  let K = null;
+  // What differs between the asters made so far, each read off its own
+  // photographs: the rays' colours (inside at foot and tip, and beneath), how
+  // many (`rays`: at least, and how many more), how long (`reach`, in bell
+  // radii) and how broad; how old a disc is before it has gone red (`old`: the
+  // lower, the more red discs); the stems (whole plant, its other variant,
+  // light), how far they stand apart and lean; a head's bell (m); the stem
+  // leaves; leaves at the ground; the branches of the spray; how red the stems
+  // stay; the green.
+  const KINDS = {
+    'symphyotrichum laeve': {
+      ray0: '#ab96ea', ray1: '#7b63d4', rayB: '#a291de', rays: [16, 7], reach: [2.9, 0.8], broad: 0.6, old: 0.55,
+      stems: [7, 6, 4], out: 0.2, lean: 0.1, head: 0.0037, leaves: [26, 12],
+      leaf: { len: 0.115, most: 0.12, wide: 0.25, foot: 0.5, stalk: 0, teeth: 0, fade: 0.5 },
+      basal: 0, branches: [6, 3], red: 0, green: '#6f9068' },
+    // Lindley's: paler, fewer and longer rays; most discs gone rose; a few
+    // leaning red stems; toothed leaves on winged stalks, heart-shaped and
+    // pointed at the ground (434654074, 535664799).
+    'symphyotrichum ciliolatum': {
+      ray0: '#c7c8f3', ray1: '#9d9de4', rayB: '#b9baea', rays: [12, 6], reach: [3.3, 1.0], broad: 0.5, old: 0.3,
+      stems: [4, 3, 3], out: 0.14, lean: 0.14, head: 0.0038, leaves: [14, 8],
+      leaf: { len: 0.15, most: 0.125, wide: 0.44, foot: 0.3, stalk: 0.28, teeth: 6, fade: 0.55 },
+      basal: 7, branches: [7, 4], red: 0.4, green: '#659443' },
+  };
+  let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
-    if (!K) {
-      K = {
-        ray0: handRgb('#ab96ea'), ray1: handRgb('#7b63d4'), rayB: handRgb('#a291de'),
+    if (!T.C) {
+      T.C = {
+        ray0: handRgb(T.ray0), ray1: handRgb(T.ray1), rayB: handRgb(T.rayB),
         disc: handRgb('#e3c540'), discOld: handRgb('#8e3a58'), discDeep: handRgb('#9a7a1e'),
         cup0: handRgb('#c6d2aa'), cup1: handRgb('#4f7b3a'),
         stem0: handRgb('#7a4a52'), stem1: handRgb('#7f9a66'), dry: handRgb('#7d6a55'),
         pappus: handRgb('#e9dcc4'), spent: handRgb('#9a8d86'),
       };
     }
-    return K;
+    return T.C;
   }
 
   // The bell under a head, of bracts in rows: `open` 0 a shut bud, 1 under an
@@ -106,7 +139,7 @@
     const old = state === 'spent' ? 1 : rnd();
     handLathe(B.pig, top, ax, B.whole() ? [[-R * 0.15, R * 0.62], [R * 0.12, R * 0.6], [R * 0.34, R * 0.36], [R * 0.42, 0]]
       : [[-R * 0.15, R * 0.62], [R * 0.42, 0]], B.n(6, 4),
-              (k, an) => handLit(handMix(C.discDeep, old > 0.55 ? C.discOld : C.disc, 0.4 + 0.6 * k), 0.2));
+              (k, an) => handLit(handMix(C.discDeep, old > T.old ? C.discOld : C.disc, 0.4 + 0.6 * k), 0.2));
     if (B.whole()) {
       for (let i = 0; i < 10; i++) {
         const d = handRing(ax, i * 2.39996, 0.1 + 0.85 * Math.sqrt((i + 0.5) / 10)).t;
@@ -117,12 +150,12 @@
       }
     }
     // The rays: straps with blunt ends, unevenly spaced, some on edge.
-    const n = B.n(16 + Math.floor(rnd() * 7), 9), spent = state === 'spent';
+    const n = B.n(T.rays[0] + Math.floor(rnd() * T.rays[1]), 9), spent = state === 'spent';
     for (let k = 0; k < n; k++) {
       const f = handRing(ax, (k + (rnd() - 0.5) * 0.55) / n * 6.2832, 1.42 + 0.22 * rnd());
-      const l = R * (2.9 + 0.8 * rnd()) * (spent ? 0.75 : 1), tw = (rnd() - 0.5) * (rnd() < 0.2 ? 2.2 : 0.5);
+      const l = R * (T.reach[0] + T.reach[1] * rnd()) * (spent ? 0.75 : 1), tw = (rnd() - 0.5) * (rnd() < 0.2 ? 2.2 : 0.5);
       handSheet(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.5)), f.t, f.n, {
-        len: l, wid: R * 0.6 * B.n(1, 2.3), rows: B.n(3, 1), cols: 1,
+        len: l, wid: R * T.broad * B.n(1, 2.3), rows: B.n(3, 1), cols: 1,
         profile: handOutline(0.55, 0.5, 0.42, 0.7),
         bend: spent ? [0.2, 1.9 + rnd()] : [0.12, -0.3 - 0.3 * rnd()], cup: spent ? 1 : -0.4, twist: (x) => tw * x,
         col: (x, u) => {
@@ -148,8 +181,8 @@
 
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, st = o.stage in STAGES ? o.stage : 'leaf', C = colours();
-    const mix = STAGES[st], dry = st === 'dry', R = 0.0037 * B.n(1, 1.35);   // the bell's radius: a head 2.7 cm across
-    const stems = B.n(o.v ? 6 : 7, 4);
+    const mix = STAGES[st], dry = st === 'dry', R = T.head * B.n(1, 1.35);   // the bell's radius: a head 2.7 cm across
+    const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]), L = T.leaf;
     let h = 0;
     const put = (at, dir) => {
       if (!mix) return;
@@ -161,31 +194,39 @@
     };
     const leafOn = (q, az, lean, len, wide) => {
       const f = handRing(q.dir, az, lean);
-      handLeaf(B, q.at, f.t, f.n, { len: len, wid: len * wide, stalk: 0, peak: 0.3, foot: 0.5, tip: 1.3,
-                                    rise: 0.25, droop: 0.25 + 0.3 * rnd(), fold: 0.3, shade: 0.82 + 0.22 * rnd(),
-                                    rows: 5, cols: 2 });
+      handLeaf(B, q.at, f.t, f.n, { len: len, wid: len * wide, stalk: len * L.stalk, peak: 0.3, foot: L.foot, tip: 1.3,
+                                    teeth: len > 0.035 ? L.teeth : 0, rise: 0.25, droop: 0.25 + 0.3 * rnd(), fold: 0.3,
+                                    shade: 0.82 + 0.22 * rnd(), rows: 5, cols: 2 });
     };
+    // Leaves at the ground, where a kind keeps them: heart-shaped, pointed,
+    // toothed, on long stalks.
+    for (let i = 0; i < (dry ? 0 : B.n(T.basal, Math.ceil(T.basal * 0.6))); i++) {
+      const az = i * 2.39996 + 0.7, el = 0.35 + 0.4 * rnd(), len = Math.min(0.11, H * 0.13) * (0.75 + 0.4 * rnd());
+      handLeaf(B, [Math.cos(az) * 0.01, 0.004, Math.sin(az) * 0.01], handDir(az, el), handDir(az, el + 1.571), {
+        len: len, wid: len * 0.62, stalk: len * 0.6, peak: 0.27, foot: 0.6, tip: 1.25, teeth: 7, rise: 0.1,
+        droop: 0.5 + 0.3 * rnd(), fold: 0.25, shade: 0.8 + 0.25 * rnd(), rows: 6, cols: 2 });
+    }
     const tube = (pts, r0, r1, red) => handTube(B.pig, pts, (k) => r0 + (r1 - r0) * k, B.n(5, 3), (k) => {
-      const c = dry ? C.dry : handMix(C.stem0, C.stem1, Math.min(1, red + k * (1 - red) * 1.4));
+      const c = dry ? C.dry : handMix(C.stem0, C.stem1, Math.min(1 - T.red, red + k * (1 - red) * 1.4));
       return [c[0], c[1], c[2], 0.1];
     });
     for (let i = 0; i < stems; i++) {
       const az = i * 2.39996 + rnd() * 0.5, out = Math.sqrt((i + 0.5) / stems);
-      const c0 = [Math.cos(az) * W * 0.2 * out, 0, Math.sin(az) * W * 0.2 * out];
-      const len = H * (0.78 + 0.2 * rnd()), d0 = handDir(az, 1.571 - 0.04 - 0.1 * out);
+      const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
+      const len = H * (0.78 + 0.2 * rnd()), d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.6)), len, B.n(8, 4), 1);
       tube(pts, 0.0028, 0.0012, 0);
       if (!dry) {
-        const n = B.n(26, 12);
+        const n = B.n(T.leaves[0], T.leaves[1]);
         for (let j = 0; j < n; j++) {
           const k = 0.07 + 0.7 * (j / (n - 1));
           leafOn(handAlong(pts, k), j * 2.39996 + i, 0.85 + 0.3 * rnd(),
-                 Math.min(0.12, H * 0.115) * (1 - 0.5 * k) * (0.85 + 0.3 * rnd()), 0.25 * B.n(1, 1.3));
+                 Math.min(L.most, H * L.len) * (1 - L.fade * k) * (0.85 + 0.3 * rnd()), L.wide * B.n(1, 1.3));
         }
       }
       put(handAlong(pts, 1).at, handAlong(pts, 1).dir);
       // The spray: branches from the upper half, each with a head at its tip and on side stalks.
-      const branches = mix ? B.n(6, 3) : 0;
+      const branches = mix ? B.n(T.branches[0], T.branches[1]) : 0;
       for (let b = 0; b < branches; b++) {
         const k = 0.5 + 0.42 * (b / branches) + 0.03 * rnd(), q = handAlong(pts, k);
         const f = handRing(q.dir, b * 2.39996 + i * 2, 0.7 + 0.2 * rnd());
@@ -220,9 +261,12 @@
     return 'seed';
   }
 
-  HAND_MODELS['symphyotrichum laeve'] = {
-    key: 'symphyotrichum laeve', variants: 2, leaf: '#6f9068', stage: stage, build: build,
-    rises: { leaf: true, budded: true },
-  };
+  for (const key in KINDS) {
+    HAND_MODELS[key] = {
+      key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
+      build: (B, o) => { T = KINDS[key]; build(B, o); },
+      rises: { leaf: true, budded: true },
+    };
+  }
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();

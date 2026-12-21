@@ -351,6 +351,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: stems, leaves and flowers swaying together as one plant; at night the plants dim with the rest of the garden.
   - Wrong if: the leaves sway and the flowers stand still (or the reverse), a flower slides off its stem as it sways, or the five glow at night.
   - From: [V4.48](plans/V4.48-five-plants-by-hand.md)
+- [ ] **Place a Canada Anemone, a Wild Strawberry, a Woodland Strawberry, a Lindley's Aster and a Meadow Blazingstar a metre apart → View → 3D Preview → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to each → Season: May, June, July, August, October.**
+  - Should see: each plant as on its sheet in `docs/plans/V4.49/`. In June the anemone is a floor of deeply cut leaves at one height with round white flowers standing over it on thin stalks, and burs in August. In May each strawberry is a low rosette of three-part saw-toothed leaves with round-petalled white flowers among them; in July red fruit hangs and red runners lie out over the ground with a small plant at each end (the woodland one brighter green, its fruit longer). In August Lindley's aster is a few red stems of pale stars with air between the rays, and the blazingstar one leafy stalk topped by shaggy purple buttons with dark middles, the topmost open first.
+  - Wrong if: any of the five is still the old model or drawn twice, a strawberry's runners end outside its own bed by more than a hand, the two strawberries cannot be told apart side by side, or the blazingstar's lower heads open before its top one.
+  - From: [V4.49](plans/V4.49-the-next-five-by-hand.md)
 
 ### If the 3D will not draw
 

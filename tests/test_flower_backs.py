@@ -426,10 +426,11 @@ class TheWiring(unittest.TestCase):
 # calyx, and a spray on a body that did not note its stems (an archetype's).
 # Each at the month it flowers.
 # (The smooth aster and the wild bergamot stood here until V4.48 made them by
-# hand, 15o-aster.js and 15l-bergamot.js: the swamp aster is the spray now.)
+# hand, 15o-aster.js and 15l-bergamot.js: the swamp aster is the spray now.
+# The Canada anemone until V4.49, 15p-anemone.js: the cut-leaved anemone now.)
 PLANTS = (("Gaillardia aristata", 1), ("Symphyotrichum puniceum", 1), ("Symphyotrichum puniceum", 2),
           ("Helenium autumnale", 1), ("Ratibida columnifera", 1), ("Echinacea angustifolia", 1),
-          ("Dryas drummondii", 1), ("Anemonastrum canadense", 1),
+          ("Dryas drummondii", 1), ("Anemone multifida", 1),
           ("Viola adunca", 1), ("Symphyotrichum foliaceum", 1))
 
 
@@ -534,7 +535,7 @@ class TheBacksInTheRealViewer(unittest.TestCase):
 
     def test_a_flower_on_its_own_stem_tip_needs_no_stalk(self):
         for name in ("Gaillardia aristata@1", "Echinacea angustifolia@1",
-                     "Anemonastrum canadense@1", "Viola adunca@1"):
+                     "Anemone multifida@1", "Viola adunca@1"):
             with self.subTest(name):
                 self.assertEqual(self.got[name]["stalks"], 0)
 

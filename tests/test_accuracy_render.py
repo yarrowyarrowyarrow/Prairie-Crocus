@@ -51,7 +51,9 @@ _HEAD = "Blanketflower"
 #: Recorded 60 cm and drawn as an 18 cm mat until V3.48, when its leaves and
 #: habit were read off photographs (45 cm, a colony of stems): its body is now
 #: its own (src/herb_habit.py), as tall as it is, and its flowers sit on that.
-_GROUNDCOVER = "Canada Anemone"
+# (Canada Anemone stood here until V4.49 made it by hand, 15p-anemone.js: the
+# bunchberry is a groundcover with a body of its own too.)
+_GROUNDCOVER = "Bunchberry"
 _SMALL_AQUATIC = "Ivy-leaved Duckweed"     # 2 cm recorded, drawn as a 0.5 m reed
 _BANDED_BEE = "American Bumble Bee"        # thorax black, so it rendered solid black
 #: V2.89: a vine beside a shrub climbs it; with nothing beside it, it lies low.

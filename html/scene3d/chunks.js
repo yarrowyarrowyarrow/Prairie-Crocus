@@ -105,6 +105,11 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15m-avens.js',
   'scene3d/15n-fireweed.js',
   'scene3d/15o-aster.js',
+  // V4.49: the next five (the anemone, both strawberries, the blazingstar;
+  // Lindley's aster is the aster chunk's second kind).
+  'scene3d/15p-anemone.js',
+  'scene3d/15q-strawberry.js',
+  'scene3d/15r-blazingstar.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

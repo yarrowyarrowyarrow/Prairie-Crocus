@@ -64,8 +64,14 @@ def _models():
     """{scientific name: chunk} for every model a chunk registers."""
     out = {}
     for name in _chunks():
-        for key in re.findall(r"HAND_MODELS\['([a-z ]+)'\] = ", _js(name)):
+        code = _js(name)
+        for key in re.findall(r"HAND_MODELS\['([a-z ]+)'\] = ", code):
             out[key] = name
+        # A chunk that makes several kinds from one model names them in a table.
+        if "HAND_MODELS[key] = " in code:
+            table = code[code.index("const KINDS = {"):code.index("let T = KINDS[")]
+            for key in re.findall(r"^    '([a-z]+ [a-z]+)': \{", table, re.M):
+                out[key] = name
     return out
 
 
@@ -75,8 +81,14 @@ def _all_code():
 
 class TheModelsAndTheCatalogue(unittest.TestCase):
 
-    def test_five_to_start(self):
-        self.assertGreaterEqual(len(_models()), 5)
+    def test_ten_so_far(self):
+        self.assertGreaterEqual(len(_models()), 10)
+
+    def test_a_table_of_kinds_registers_every_kind_in_it(self):
+        # Two asters and two strawberries each share a model (V4.49).
+        for key in ("symphyotrichum laeve", "symphyotrichum ciliolatum",
+                    "fragaria virginiana", "fragaria vesca"):
+            self.assertIn(key, _models())
 
     def test_every_model_is_a_plant_the_catalogue_has(self):
         rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
@@ -228,7 +240,7 @@ console.log(JSON.stringify(out));
 """)
 
     def test_every_stage_builds_both_ways(self):
-        self.assertGreaterEqual(len(self.got), 5 * 4 * 2)
+        self.assertGreaterEqual(len(self.got), 10 * 4 * 2)
         for key, g in self.got.items():
             with self.subTest(key):
                 self.assertEqual(g["bad"], 0, "a number that is not one, or an index past the end")
