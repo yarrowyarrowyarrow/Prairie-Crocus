@@ -73,8 +73,14 @@ const fs = require('fs');
       // drawn by rule is photographed from the same place as the made one.
       if (s.part && typeof partFrames === 'function') {
         const p = (lastSceneObj.plants || []).find((q) => standing(q) && WOODY_MODELS[(q.species || '').toLowerCase()]);
-        const F = p && partFrames(p, sceneMonth, 200), model = p && WOODY_MODELS[p.species.toLowerCase()];
-        if (F && F.frames.length) {
+        const model = p && WOODY_MODELS[p.species.toLowerCase()], all = p && partFrames(p, sceneMonth, 1);
+        if (all && all.frames.length) {
+          // Drawn by rule it is no kind: then the first its model names, which is what the made one standing there is.
+          const part = model.parts[0], kind = woodyKindOf(p) || (model.kinds || [''])[0], stage = part.stage(p, sceneMonth, kind);
+          const of = (x, d) => (typeof x === 'function' ? x(stage, kind) : x == null ? d : x);
+          // The ends that carry one, where those are all over its crown; else the outermost.
+          const carry = stage ? Math.min(of(part.sit.most, 900), Math.round(of(part.sit.share, 1) * all.total)) : 200;
+          const F = partFrames(p, sceneMonth, model.spread ? carry : 200, model.spread);
           const to = new THREE.Vector3(...s.looks_at), v = new THREE.Vector3(), m = new THREE.Matrix4();
           const toward = new THREE.Vector3(...s.at).sub(to).normalize();
           let best = null, bd = -Infinity, nearest = null, nd = Infinity;
@@ -84,8 +90,6 @@ const fs = require('fs');
             if (d < 0.6 && out > bd) { bd = out; best = fr; }
           }
           best = best || nearest;
-          const part = model.parts[0], kind = woodyKindOf(p), stage = part.stage(p, sceneMonth, kind);
-          const of = (x, d) => (typeof x === 'function' ? x(stage, kind) : x == null ? d : x);
           const mid = new THREE.Vector3(best.x, best.y, best.z);
           if (stage) {
             const size = part.len * F.scale * (F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size);

@@ -538,8 +538,9 @@ function _hdCardBounds(whole) {
 // own shade (01c-leaves.js: `vLeafAO`) is taken into its colour by about as
 // much as the sun and the sky between them would show of it, and what a petal
 // or a hair lets through past a leaf's share (`vHandT`), as light on both its
-// sides.
-const _HD_PHOTO = {}, _hdFloor = { value: 0 };
+// sides. `_hdLeafy`: how much of a leaf a petal is, for a sheet that asks (a
+// branch end's: 22f-spraylook.js), where the light goes by it.
+const _HD_PHOTO = {}, _hdFloor = { value: 0 }, _hdLeafy = { value: 1 };
 function _hdPhotoMaterial(kind, surf) {
   const own = handMaterial(kind, surf), key = own.customProgramCacheKey() + '|photo';
   if (_HD_PHOTO[key]) return _HD_PHOTO[key];
@@ -547,13 +548,13 @@ function _hdPhotoMaterial(kind, surf) {
     : 'max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
     own.onBeforeCompile(shader);
-    shader.uniforms.uHdFloor = _hdFloor;
+    shader.uniforms.uHdFloor = _hdFloor; shader.uniforms.uHdLeafy = _hdLeafy;
     shader.vertexShader = 'varying float vHdY;\n' + shader.vertexShader.replace('#include <project_vertex>', 'vHdY = position.y;\n#include <project_vertex>');
-    shader.fragmentShader = 'layout( location = 1 ) out highp vec4 hdFaces;\nvarying float vHdY;\nuniform float uHdFloor;\n'
+    shader.fragmentShader = 'layout( location = 1 ) out highp vec4 hdFaces;\nvarying float vHdY;\nuniform float uHdFloor, uHdLeafy;\n'
       + shader.fragmentShader.replace('#include <opaque_fragment>', `
   if ( vHdY < uHdFloor ) discard;                    // the ground hides it
   gl_FragColor = vec4( diffuseColor.rgb * ${HAND_CARD.room.toFixed(3)} * ${lit}, 1.0 );
-  hdFaces = vec4( 0.5 + 0.5 * normalize( normal ), 1.0 );`);
+  hdFaces = vec4( 0.5 + 0.5 * normalize( normal ), ${kind === 'leaf' ? '1.0' : 'uHdLeafy'} );`);
   };
   mat.customProgramCacheKey = () => key;
   _HD_PHOTO[key] = mat;

@@ -188,16 +188,21 @@ function _spTake(sp, S) {
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.ruled == null ? 0.35 : o.ruled, o.pale); u.uQuilt.value = 0.55 * o.quilt;
   u.uWide.value = o.wide || 1;
-  const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
+  const meshes = [], views = [], tiles = [], wide = 4 * sp.h * row.aspect + 1;
   sp.tiles.forEach((t, i) => {
     const B = sprigBuild(row, sp.L, sp.h, t.g, sp.seed + 31 * i, { leafy: S.state !== 'bare', size: S.size, shut: S.shut, px: h });
     sprigShade(B, sp.L * (row.parts ? row.parts.len : 1), 128);
     meshes.push(..._spMeshes(B, i * wide));
+    tiles.push({ ends: B.ends, g: t.g, box: t.box, dx: i * wide });
     views.push({ az: 0, up: 0, at: 0, x: (i % 2) * w, y: Math.floor(i / 2) * h, side: w, tall: h,
                  box: [t.box[0] + i * wide, t.box[1] + i * wide, t.box[2], t.box[3]] });
   });
+  const own = meshes.length;
+  if (S.worn) meshes.push(...woodyWornMeshes(S.worn, tiles, sp.seed, S.ref, S.surf));           // its blossom or its berries: 22k-woodyparts.js
+  _hdLeafy.value = 0.25;                                   // a petal passes some light, a leaf's own colour hardly tells on it
   const pic = handPhotograph(meshes, views, 2 * w, 2 * h, false);
-  for (const m of meshes) m.geometry.dispose();
+  _hdLeafy.value = 1;
+  for (const m of meshes.slice(0, own)) m.geometry.dispose();
   return pic;
 }
 const _spTile = () => (QUALITY >= 2 ? SPRIG.tile : SPRIG.tile.map((n) => Math.round(n * 0.7 / 8) * 8));
@@ -208,7 +213,9 @@ const _spTile = () => (QUALITY >= 2 ? SPRIG.tile : SPRIG.tile.map((n) => Math.ro
 function woodySprigLook(geo, p, month) {
   const sp = geo && geo.userData.sprig;
   if (!sp || typeof renderer === 'undefined' || !renderer) return null;
-  const S = sprigSeason(p, month), soft = _hdCardSoft(), key = ['sprig', sp.key, S.key, QUALITY, soft ? 's' : 'd'].join('|');
+  const S = sprigSeason(p, month), soft = _hdCardSoft();
+  S.worn = window.woodyWorn ? woodyWorn(p, month) : null; S.surf = leafSurfaceFor(p);
+  const key = ['sprig', sp.key, S.key, S.worn ? S.worn.key : '', QUALITY, soft ? 's' : 'd'].join('|');
   let c = _SPRIG_LOOKS.get(key);
   if (!c) {
     const pic = _spTake(sp, S);
