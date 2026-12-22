@@ -50,7 +50,7 @@ const WOODY_BARKS = {
   // grey-tan, faintly lined across).
   'populus balsamifera': {
     lift: 1.35,
-    twig: ['#6d5d49', 0.0035, 0.0090],
+    twig: ['#6a5946', 0.0045, 0.0120],
     looks: [
       { sheet: 'smooth', face: ['#a79c89', '#8a8170'], under: '#b9b09c', mark: '#4f473c' },
       { sheet: 'furrow', from: [0.055, 0.120], face: ['#cbc6be', '#a49c91'], under: '#93806b', mark: '#2f2823' },
@@ -96,7 +96,7 @@ const WOODY_BARKS = {
   // under dark limbs), 614564 (the same, its foot dark and broken).
   'populus tremuloides': {
     lift: 1.32,
-    twig: ['#6d5a4b', 0.0035, 0.0090],
+    twig: ['#6b594c', 0.0050, 0.0140],
     looks: [{ sheet: 'smooth', face: ['#d6d4cc', '#b8b6ab'], under: '#c9c9ba', mark: '#35312d' }],
     foot: { sheet: 'old', from: [0.085, 0.150], up: 0.8, face: ['#8d877d', '#5f5850'], under: '#d6d4c9', mark: '#2a2624' },
     brow: '#37322e',
