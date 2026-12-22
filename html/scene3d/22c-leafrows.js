@@ -1,0 +1,220 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings. Do not add ES
+// `import`/`export` here.
+//
+// Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
+//
+// ── What a species' leafy branch end is like (V4.64, F369) ──────────────────
+//
+// The numbers 22d-woodysprays.js builds a branch end from. The leaf's length,
+// its outline's name and whether leaves stand in pairs are the catalogue's
+// (`drawn.leaf_m`, `leaf_shape`, `arrangement`); all else here was read off
+// photographs of the species (docs/plans/V4.64-leaves-at-their-true-size.md
+// says which), or for a species nobody has read, is its genus's or its leaf
+// shape's row. Those last are estimates and only as good as that (P9).
+//
+// A row, lengths of the leaf in shares of the leaf's length unless said:
+//
+//   gap      metres from one leaf's node to the next along a shoot
+//   side     metres from one side shoot to the next; `angle` how far out it goes (radians)
+//   aspect   how wide a branch end is, as a share of how long
+//   ranks    2 where alternate leaves stand to two sides, 0 where they go round
+//   flat     how far the leaves of a shoot twist into one plane to the light, 0 to 1
+//   lean     how far a leaf stands off its shoot (radians)
+//   weight   how much a grown leaf hangs; `light` how firmly its face turns to the sky
+//   flip     the share of leaves that show their under side; `fore` how far they stand before their twig
+//   stalk    its stalk; `stalkCol` that, `ribCol` a divided leaf's midrib
+//   spur     leaves in a tuft on a short spur of old wood, one each `spurGap` metres
+//   leaf     the blade: `wide`, widest at `peak`, `foot`/`base` and `tip` how it closes
+//            (15j-byhand.js handOutline), `point` a drawn-out tip, `teeth` a side from
+//            `from` up it and how deep they `bite`, `twice` toothed, or a `shape` drawn by hand;
+//            how it lies: `droop`, `fold` along its midrib, `cup`, `wave` at its margin;
+//            its veins: `vein` pinnate, arc (curving to the tip), palm or par, how many
+//            (`veins`), how pale (`pale`) and how much the blade is quilted between them
+//   parts    a divided leaf: pairs of leaflets [how far up, how far out, size], how long
+//            one is (`len`), where the last sits (`end`)
+//   back     what the under side's colour is, as so many times the upper's: red, green, blue
+//   tint     the same of the whole leaf against the catalogue's colour, where photographs differ
+//   gloss    how much of the sky and the sun its face gives back, 0 to 1
+//   through  the share of the light behind a leaf that comes through it: less where it is thick or woolly
+//   twig     this year's (`col`) and last year's (`old`) colour, how thick (`r`, metres), how crooked
+//   bud      a winter bud: `len` and `wid` in metres, `lean` how far off its twig (none: pressed to it)
+//   new      a young leaf's colour in spring, where it is not simply a paler green
+
+// Half a lobed leaf's outline, foot to tip: [across, along].
+const _LR_MAPLE = [[0.012, 0], [0.10, 0.03], [0.19, 0.09], [0.27, 0.18], [0.335, 0.27], [0.40, 0.34], [0.392, 0.375], [0.47, 0.45],
+                   [0.458, 0.485], [0.545, 0.635], [0.45, 0.603], [0.40, 0.588], [0.33, 0.585], [0.29, 0.568], [0.215, 0.553], [0.228, 0.63],
+                   [0.285, 0.695], [0.232, 0.705], [0.222, 0.765], [0.225, 0.8], [0.155, 0.82], [0.11, 0.9], [0.045, 0.965], [0.002, 1]];
+const _LR_MOOSE = [[0.012, 0], [0.13, 0.02], [0.24, 0.10], [0.32, 0.20], [0.36, 0.27], [0.352, 0.30], [0.40, 0.37], [0.392, 0.40], [0.425, 0.47],
+                   [0.41, 0.50], [0.425, 0.60], [0.375, 0.61], [0.33, 0.63], [0.29, 0.635], [0.28, 0.69], [0.262, 0.70], [0.245, 0.77], [0.218, 0.78],
+                   [0.18, 0.85], [0.15, 0.86], [0.09, 0.93], [0.002, 1]];
+const _LR_CURRANT = [[0.012, 0], [0.14, -0.035], [0.27, 0.0], [0.37, 0.08], [0.45, 0.17], [0.44, 0.205], [0.50, 0.26], [0.475, 0.31], [0.43, 0.345],
+                     [0.40, 0.36], [0.455, 0.42], [0.50, 0.51], [0.475, 0.54], [0.485, 0.61], [0.43, 0.63], [0.40, 0.69], [0.33, 0.68], [0.27, 0.655],
+                     [0.235, 0.665], [0.262, 0.74], [0.232, 0.775], [0.225, 0.84], [0.16, 0.87], [0.13, 0.93], [0.06, 0.96], [0.002, 1]];
+const _LR_GOOSE = [[0.012, 0], [0.12, 0.0], [0.27, 0.05], [0.38, 0.14], [0.41, 0.19], [0.40, 0.22], [0.36, 0.29], [0.35, 0.31], [0.44, 0.40], [0.485, 0.50],
+                   [0.445, 0.545], [0.44, 0.60], [0.37, 0.615], [0.32, 0.665], [0.235, 0.63], [0.195, 0.62], [0.225, 0.73], [0.235, 0.80], [0.18, 0.85],
+                   [0.15, 0.92], [0.075, 0.945], [0.002, 1]];
+const _LR_OAK = [[0.012, 0], [0.04, 0.05], [0.12, 0.14], [0.16, 0.20], [0.12, 0.24], [0.13, 0.29], [0.24, 0.36], [0.24, 0.41], [0.13, 0.45], [0.10, 0.49],
+                 [0.24, 0.54], [0.345, 0.62], [0.35, 0.68], [0.31, 0.71], [0.33, 0.77], [0.29, 0.83], [0.25, 0.85], [0.23, 0.91], [0.14, 0.93], [0.10, 0.985], [0.002, 1]];
+
+const LEAF_BASE = {
+  gap: 0.018, side: 0.055, angle: 0.8, aspect: 0.74, ranks: 0, flat: 0.5, lean: 0.95, weight: 0.5, light: 1, flip: 0.1, climb: 0.3, stalk: 0.2,
+  leaf: { wide: 0.5, peak: 0.42, foot: 0.05, tip: 0.85, base: 0.75, point: 0, teeth: 0, bite: 0, droop: 0.45, fold: 0.24, cup: 0.12, rise: 0.12,
+          wave: 0, vein: 'pinnate', veins: 7, pale: 0.35, quilt: 0.2 },
+  twig: { col: '#7a5a3e', old: '#6b5a4a', r: 0.0013, zig: 0.016 },
+  bud: { len: 0.005, wid: 0.0024, col: '#6a3d2a', lean: 0.6 },
+  back: [1.4, 1.35, 1.6], gloss: 0.35, through: 0.5, fore: 0.5,
+};
+function _lrOver(base, over) {
+  const out = Object.assign({}, base, over);
+  for (const k of ['leaf', 'twig', 'bud']) out[k] = Object.assign({}, base[k], over && over[k]);
+  return out;
+}
+
+// By the outline's name alone.
+const LEAF_BY_SHAPE = {
+  ovate: { leaf: { wide: 0.62, peak: 0.34, foot: 0.12, tip: 0.95, point: 0.05 } },
+  obovate: { leaf: { wide: 0.6, peak: 0.6, tip: 0.5 } },
+  elliptic: { leaf: { wide: 0.45, peak: 0.5, tip: 0.8 } },
+  orbicular: { stalk: 0.4, leaf: { wide: 0.92, peak: 0.46, foot: 0.16, tip: 0.5, base: 0.6 } },
+  cordate: { stalk: 0.45, leaf: { wide: 0.8, peak: 0.3, foot: 0.3, tip: 0.8, base: 0.5 } },
+  lanceolate: { gap: 0.016, stalk: 0.1, leaf: { wide: 0.26, peak: 0.36, tip: 1.05, point: 0.06, veins: 10 } },
+  spatulate: { gap: 0.012, leaf: { wide: 0.36, peak: 0.7, tip: 0.5, veins: 4 } },
+  linear: { gap: 0.008, stalk: 0.02, aspect: 0.6, leaf: { wide: 0.08, peak: 0.45, tip: 0.8, vein: 'par', veins: 3, fold: 0.15 } },
+  lobed: { stalk: 0.35, leaf: { shape: _LR_MOOSE, vein: 'palm', veins: 5, quilt: 0.3 } },
+  palmately_lobed: { stalk: 0.5, leaf: { shape: _LR_CURRANT, vein: 'palm', veins: 5, quilt: 0.3 } },
+  trifoliate: { gap: 0.04, stalk: 0.3, parts: { pairs: [[0.5, 1.2, 0.88]], len: 0.5, end: 0.6 }, leaf: { wide: 0.62, peak: 0.4, tip: 0.9 } },
+  compound_pinnate: { gap: 0.03, stalk: 0.2, parts: { pairs: [[0.3, 1.2, 0.82], [0.53, 1.15, 0.95], [0.76, 1.05, 1]], len: 0.36, end: 0.94 },
+                      leaf: { wide: 0.5, peak: 0.5, tip: 0.7 } },
+};
+LEAF_BY_SHAPE.ternate = LEAF_BY_SHAPE.compound_palmate = LEAF_BY_SHAPE.trifoliate;
+LEAF_BY_SHAPE.bipinnate = LEAF_BY_SHAPE.pinnatifid = LEAF_BY_SHAPE.compound_pinnate;
+
+// By genus, laid over the shape's.
+const LEAF_BY_GENUS = {
+  rosa: { gap: 0.019, side: 0.055, stalk: 0.22, weight: 0.45, flat: 0.65, gloss: 0.22, back: [1.45, 1.35, 1.75], stalkCol: '#8f6a4c', ribCol: '#94654e',
+          leaf: { wide: 0.62, peak: 0.55, tip: 0.55, foot: 0.06, teeth: 9, bite: 0.03, from: 0.2, veins: 7, pale: 0.28, droop: 0.3, fold: 0.3 },
+          twig: { col: '#9a4a38', old: '#8a5a48', r: 0.0015 }, bud: { len: 0.004, wid: 0.0026, col: '#a03a30' } },
+  ribes: { gap: 0.017, side: 0.06, stalk: 0.6, weight: 0.5, spur: 4, spurGap: 0.026, flat: 0.7, gloss: 0.28, back: [1.45, 1.4, 1.6],
+           twig: { col: '#a08a66', old: '#7d6f5e', r: 0.0012 }, bud: { len: 0.006, wid: 0.0024, col: '#9a7a52' }, leaf: { pale: 0.32, quilt: 0.45, droop: 0.4 } },
+  salix: { gap: 0.0115, side: 0.058, angle: 0.6, aspect: 0.6, stalk: 0.09, weight: 0.4, back: [1.9, 1.8, 2.6], twig: { col: '#8d7a45', old: '#7a6a4c', r: 0.0013 },
+           bud: { len: 0.006, wid: 0.0024, col: '#8a5a34', lean: 0.12 } },
+  populus: { gap: 0.025, side: 0.085, stalk: 0.6, weight: 1.05, spur: 5, spurGap: 0.038, back: [1.6, 1.5, 1.9], gloss: 0.5, flip: 0.16,
+             twig: { col: '#8a6a48', old: '#77705f', r: 0.0019 }, bud: { len: 0.011, wid: 0.004, col: '#8a4a2a', lean: 0.35 } },
+  betula: { gap: 0.024, side: 0.055, angle: 0.75, stalk: 0.32, weight: 1.05, spur: 3, spurGap: 0.027, gloss: 0.38, back: [1.4, 1.32, 1.45],
+            leaf: { teeth: 12, bite: 0.035, twice: true, from: 0.12, veins: 7, quilt: 0.25 }, twig: { col: '#6a3a2c', old: '#5a3a34', r: 0.001 },
+            bud: { len: 0.0065, wid: 0.0026, col: '#7a5236', lean: 0.5 } },
+  alnus: { gap: 0.026, side: 0.075, stalk: 0.22, weight: 0.6, ranks: 0, gloss: 0.4, back: [1.35, 1.35, 1.45],
+           leaf: { wide: 0.68, peak: 0.42, teeth: 15, bite: 0.03, twice: true, veins: 9, quilt: 0.5, tip: 0.7, point: 0.04 },
+           twig: { col: '#8a6248', old: '#6f5f55', r: 0.0016 }, bud: { len: 0.008, wid: 0.0034, col: '#7a3a3a', lean: 0.5 } },
+  prunus: { gap: 0.02, side: 0.065, stalk: 0.17, weight: 0.8, gloss: 0.5, stalkCol: '#8a5a40', twig: { col: '#7a4434', old: '#64443c', r: 0.0013 },
+            leaf: { teeth: 20, bite: 0.012, veins: 9 }, bud: { len: 0.005, wid: 0.0026, col: '#6a3f2c', lean: 0.6 } },
+  crataegus: { gap: 0.015, side: 0.052, stalk: 0.28, weight: 0.4, spur: 5, spurGap: 0.028, gloss: 0.5,
+               leaf: { teeth: 11, bite: 0.055, twice: true, from: 0.22, veins: 5, quilt: 0.35 }, twig: { col: '#7a5038', old: '#746a60', r: 0.0014 },
+               bud: { len: 0.004, wid: 0.0036, col: '#7a2f26', lean: 0.8 } },
+  viburnum: { gap: 0.04, side: 0.09, stalk: 0.26, weight: 0.75, gloss: 0.25, stalkCol: '#9a7a52', twig: { col: '#a08a70', old: '#857564', r: 0.0017 },
+              bud: { len: 0.007, wid: 0.0032, col: '#8f4a34', lean: 0.25 } },
+  symphoricarpos: { gap: 0.015, side: 0.034, angle: 0.85, aspect: 0.8, stalk: 0.07, flat: 0.85, weight: 0.3, gloss: 0.15,
+                    leaf: { wide: 0.74, peak: 0.45, foot: 0.08, tip: 0.6, veins: 5, droop: 0.3, fold: 0.15 }, twig: { col: '#a08560', old: '#8a7862', r: 0.0007 },
+                    bud: { len: 0.0022, wid: 0.0014, col: '#8a6a4c', lean: 0.5 } },
+  lonicera: { gap: 0.036, side: 0.085, stalk: 0.09, weight: 0.5, gloss: 0.42, leaf: { wide: 0.5, peak: 0.48, point: 0.06, veins: 8, quilt: 0.3 },
+              twig: { col: '#a8905c', old: '#8a7a5c', r: 0.0016 }, bud: { len: 0.009, wid: 0.0036, col: '#9a7a3c', lean: 0.3 } },
+  shepherdia: { gap: 0.016, side: 0.042, stalk: 0.12, weight: 0.35, gloss: 0.2, leaf: { wide: 0.48, peak: 0.45, tip: 0.6, pale: 0.2, veins: 5 },
+                back: [1.9, 1.7, 1.75], twig: { col: '#9a6a44', old: '#7f6a56', r: 0.0013 }, bud: { len: 0.0045, wid: 0.0026, col: '#9a5a32', lean: 0.3 } },
+  vaccinium: { gap: 0.0075, side: 0.022, stalk: 0.05, flat: 0.8, weight: 0.25, gloss: 0.25, leaf: { wide: 0.42, peak: 0.48, tip: 0.8, veins: 5, pale: 0.25 },
+               twig: { col: '#8a8a4c', old: '#7a6048', r: 0.0008 }, bud: { len: 0.0025, wid: 0.0014, col: '#a04a3a', lean: 0.2 } },
+  spiraea: { gap: 0.0075, side: 0.05, stalk: 0.06, gloss: 0.2, twig: { col: '#a0764c', old: '#8a6a4e', r: 0.0011 }, leaf: { teeth: 12, bite: 0.022, twice: true, from: 0.25, veins: 7 },
+             bud: { len: 0.003, wid: 0.0018, col: '#7a5236', lean: 0.5 } },
+  corylus: { gap: 0.032, side: 0.085, stalk: 0.14, ranks: 2, flat: 0.8, weight: 0.7, gloss: 0.12, back: [1.35, 1.35, 1.5],
+             leaf: { wide: 0.72, peak: 0.52, foot: 0.2, tip: 0.55, point: 0.08, teeth: 16, bite: 0.035, twice: true, veins: 8, quilt: 0.45 },
+             twig: { col: '#8a6a4a', old: '#7a6656', r: 0.0014 }, bud: { len: 0.005, wid: 0.004, col: '#8a5a3c', lean: 0.8 } },
+  acer: { gap: 0.05, side: 0.12, stalk: 0.5, weight: 0.8, twig: { col: '#8a5040', old: '#7a665a', r: 0.0017 }, leaf: { shape: _LR_MAPLE, vein: 'palm', veins: 5 },
+          bud: { len: 0.006, wid: 0.003, col: '#8a3a32', lean: 0.3 } },
+  ulmus: { gap: 0.022, side: 0.09, ranks: 2, flat: 0.9, stalk: 0.06, weight: 0.6, leaf: { wide: 0.52, peak: 0.45, foot: 0.2, point: 0.09, teeth: 16, bite: 0.035, twice: true, veins: 14, quilt: 0.4 } },
+  quercus: { gap: 0.02, side: 0.1, stalk: 0.08, weight: 0.4, gloss: 0.45, back: [1.7, 1.6, 2], leaf: { shape: _LR_OAK, vein: 'pinnate', veins: 6 } },
+};
+
+// The plants whose photographs were read for this.
+const LEAF_BY_SPECIES = {
+  // Pairs, held off in rosettes at the shoots' ends; five or six veins that curve on to the tip.
+  'cornus sericea': { gap: 0.034, side: 0.085, angle: 0.75, aspect: 0.8, stalk: 0.17, weight: 0.85, light: 1.1, gloss: 0.32, back: [2, 1.8, 2.5], stalkCol: '#9a6048',
+    leaf: { wide: 0.54, peak: 0.42, foot: 0.08, tip: 0.95, point: 0.09, droop: 0.95, fold: 0.34, cup: 0.2, vein: 'arc', veins: 5.5, pale: 0.4, quilt: 0.6 },
+    twig: { col: '#a23a30', old: '#8f2f2a', r: 0.0017, zig: 0.01 }, bud: { len: 0.006, wid: 0.002, col: '#6a2a26', lean: 0.12 } },
+  // Blunt ovals, toothed on their upper half only, at every angle on slender stalks.
+  'amelanchier alnifolia': { gap: 0.015, side: 0.055, stalk: 0.36, weight: 0.35, light: 0.65, flip: 0.16, flat: 0.35, spur: 5, spurGap: 0.032, gloss: 0.42, back: [1.55, 1.5, 2],
+    stalkCol: '#8f9a5c', leaf: { wide: 0.76, peak: 0.54, foot: 0.1, tip: 0.42, base: 0.7, teeth: 8, bite: 0.045, from: 0.48, droop: 0.22, fold: 0.2, veins: 9, pale: 0.42 },
+    twig: { col: '#7d4a3a', old: '#6d5b52', r: 0.0012 }, bud: { len: 0.0085, wid: 0.0028, col: '#6a2f2a', lean: 0.25 } },
+  'viburnum opulus': { gap: 0.042, side: 0.095, stalk: 0.26, stalkCol: '#a0604a', leaf: { shape: _LR_MAPLE, vein: 'palm', veins: 5, pale: 0.3, quilt: 0.5, droop: 0.5, fold: 0.18 },
+    twig: { col: '#9a8468', old: '#857866', r: 0.0018 }, bud: { len: 0.007, wid: 0.0034, col: '#8f4a34', lean: 0.18 } },
+  'viburnum edule': { gap: 0.036, side: 0.085, stalk: 0.2, leaf: { shape: _LR_MOOSE, vein: 'palm', veins: 5, pale: 0.3, quilt: 0.5, droop: 0.4 }, twig: { col: '#8f6a54', old: '#847468', r: 0.0015 } },
+  // Five narrow silky fingers, in tufts all along brown shreddy twigs.
+  'dasiphora fruticosa': { gap: 0.0075, side: 0.034, angle: 0.6, aspect: 0.6, stalk: 0.24, lean: 0.85, weight: 0.1, light: 0.8, flat: 0.25, flip: 0.1, spur: 6, spurGap: 0.0095, gloss: 0.12, back: [1.45, 1.4, 1.7], through: 0.28, tint: [0.88, 1, 0.98],
+    stalkCol: '#8f9468', parts: { pairs: [[0.4, 1, 0.9], [0.58, 0.66, 1.05]], len: 0.62, end: 0.6, last: 1.08 }, leaf: { wide: 0.34, peak: 0.54, foot: 0.14, tip: 0.5, droop: 0.2, fold: 0.3, veins: 3, pale: 0.25, quilt: 0 },
+    twig: { col: '#8a6248', old: '#6f5644', r: 0.0006, zig: 0.022 }, bud: { len: 0.003, wid: 0.0016, col: '#8a6a4a', lean: 0.3 } },
+  'rosa woodsii': { parts: { pairs: [[0.28, 1.25, 0.8], [0.52, 1.2, 0.94], [0.76, 1.1, 1]], len: 0.38, end: 0.94 }, twig: { col: '#a04434', old: '#8c4a3c', r: 0.0014 }, new: '#8fae5c' },
+  'rosa acicularis': { gap: 0.022, parts: { pairs: [[0.32, 1.2, 0.84], [0.64, 1.1, 1]], len: 0.42, end: 0.92 }, leaf: { wide: 0.58, peak: 0.5, tip: 0.65, teeth: 11, quilt: 0.3 } },
+  'rosa arkansana': { gap: 0.017, parts: { pairs: [[0.22, 1.25, 0.72], [0.4, 1.2, 0.86], [0.58, 1.15, 0.96], [0.77, 1.05, 1]], len: 0.3, end: 0.95 }, leaf: { wide: 0.56, peak: 0.6 } },
+  // Silver-grey-green, its margins waved, on twigs of brown scurf. (The catalogue's colour is its scales', nearly white.)
+  'elaeagnus commutata': { gap: 0.0095, side: 0.042, stalk: 0.1, weight: 0.25, light: 0.55, flat: 0.2, flip: 0.22, gloss: 0.5, tint: [0.6, 0.72, 0.62], back: [1.25, 1.2, 1.4], through: 0.2,
+    leaf: { wide: 0.4, peak: 0.5, foot: 0.08, tip: 0.72, wave: 0.1, droop: 0.15, fold: 0.4, veins: 6, pale: 0.12, quilt: 0.1 },
+    twig: { col: '#8f6a42', old: '#7a6248', r: 0.0015 }, bud: { len: 0.004, wid: 0.0022, col: '#a89a80', lean: 0.4 } },
+  // Three felted, quilted leaflets (or five), white beneath.
+  'rubus idaeus': { gap: 0.036, side: 0.11, stalk: 0.32, weight: 0.8, flip: 0.18, gloss: 0.06, back: [3, 2.7, 4], stalkCol: '#a89a62', ribCol: '#9a9058',
+    parts: { pairs: [[0.5, 1.25, 0.9]], len: 0.56, end: 0.62, last: 1.12 }, leaf: { wide: 0.62, peak: 0.34, foot: 0.16, tip: 0.9, point: 0.12, teeth: 14, bite: 0.05, twice: true, veins: 8, pale: 0.12, quilt: 0.8, droop: 0.5 },
+    twig: { col: '#a88a58', old: '#96714a', r: 0.0022 }, bud: { len: 0.006, wid: 0.003, col: '#9a6a44', lean: 0.5 } },
+  // Hung in twos and threes from spurs on fine purple-brown twigs.
+  'betula papyrifera': { side: 0.055, leaf: { wide: 0.68, peak: 0.32, foot: 0.16, tip: 0.95, point: 0.07, teeth: 14, bite: 0.04, droop: 0.4 }, twig: { col: '#6a3a30', old: '#53302c', r: 0.0011 } },
+  'betula occidentalis': { leaf: { wide: 0.78, peak: 0.36, foot: 0.14, tip: 0.8, teeth: 11, bite: 0.045 }, twig: { col: '#7a3f2e', old: '#5f362c', r: 0.0009 } },
+  // Nearly round, on flat stalks as long as they are.
+  'populus tremuloides': { stalk: 0.92, spur: 5, spurGap: 0.034, light: 0.6, flip: 0.24, stalkCol: '#a3ab6c', gloss: 0.5, back: [1.5, 1.4, 1.75],
+    leaf: { wide: 0.98, peak: 0.44, foot: 0.22, tip: 0.5, base: 0.55, point: 0.08, teeth: 13, bite: 0.022, vein: 'palm', veins: 5, pale: 0.38, droop: 0.12, fold: 0.12 },
+    twig: { col: '#8a5f44', old: '#7d7462', r: 0.0014 }, bud: { len: 0.008, wid: 0.0032, col: '#7a3a24', lean: 0.2 } },
+  // Dark and shining above; beneath silvery with a stain of tan, and seen from under a tree.
+  'populus balsamifera': { gap: 0.028, side: 0.105, stalk: 0.36, spur: 4, spurGap: 0.045, weight: 0.95, gloss: 0.65, back: [3.4, 2.5, 5], stalkCol: '#a8a468',
+    leaf: { wide: 0.54, peak: 0.28, foot: 0.24, tip: 1, base: 0.6, point: 0.1, teeth: 18, bite: 0.01, veins: 8, pale: 0.4, droop: 0.3 },
+    twig: { col: '#96683e', old: '#82735c', r: 0.0026 }, bud: { len: 0.019, wid: 0.005, col: '#8a4a26', lean: 0.2 } },
+  // Folded along the midrib and hung from red stalks, dark and shining.
+  'prunus virginiana': { stalk: 0.17, stalkCol: '#8f5a42', gloss: 0.6, back: [1.6, 1.55, 1.9], leaf: { wide: 0.53, peak: 0.57, foot: 0.12, tip: 0.55, point: 0.08, teeth: 24, bite: 0.012, veins: 10, pale: 0.3, fold: 0.42, droop: 0.6 },
+    twig: { col: '#74443a', old: '#5e443e', r: 0.0015 } },
+  'prunus pensylvanica': { stalk: 0.17, weight: 1, gloss: 0.5, stalkCol: '#9a5240', spur: 4, spurGap: 0.06, leaf: { wide: 0.31, peak: 0.32, foot: 0.12, tip: 1.05, point: 0.12, teeth: 26, bite: 0.01, veins: 11, fold: 0.42, droop: 0.8 },
+    twig: { col: '#8a3a2e', old: '#6d3f36', r: 0.0011 } },
+  // Blue-white beneath a yellow midrib; its margin waved and only here and there toothed.
+  'salix discolor': { gap: 0.0125, stalk: 0.13, gloss: 0.5, back: [2.3, 2.15, 3.6], new: '#94805a', leaf: { wide: 0.34, peak: 0.52, foot: 0.06, tip: 0.85, wave: 0.06, teeth: 7, bite: 0.012, veins: 9, pale: 0.5, droop: 0.5 },
+    twig: { col: '#8d6f3c', old: '#76503a', r: 0.0017 } },
+  'salix bebbiana': { gap: 0.0105, stalk: 0.12, gloss: 0.1, back: [1.9, 1.8, 2.4], leaf: { wide: 0.42, peak: 0.55, tip: 0.7, wave: 0.05, veins: 8, quilt: 0.5, pale: 0.35, droop: 0.4 }, twig: { col: '#8a6a48', old: '#74685a', r: 0.0011 } },
+  'salix petiolaris': { gap: 0.0095, stalk: 0.1, back: [1.9, 1.85, 2.6], gloss: 0.4, leaf: { wide: 0.17, peak: 0.42, tip: 1, point: 0.06, teeth: 16, bite: 0.006, veins: 10 }, twig: { col: '#8a6a3c', old: '#6f5a44', r: 0.0011 } },
+  // Ribbons, grey-green, all along the season's straight shoots.
+  'salix interior': { gap: 0.0085, aspect: 0.5, angle: 0.5, back: [1.35, 1.35, 1.6], gloss: 0.2, leaf: { wide: 0.085, peak: 0.5, tip: 0.9, vein: 'par', veins: 2, teeth: 0, droop: 0.4, fold: 0.18 }, twig: { col: '#a3763e', old: '#8a6f4c', r: 0.0011 } },
+  'crataegus chrysocarpa': { leaf: { wide: 0.88, peak: 0.52, foot: 0.06, tip: 0.55, base: 1, veins: 5 } },
+  'shepherdia canadensis': { gloss: 0.18, through: 0.25, back: [2.2, 1.75, 1.7], leaf: { wide: 0.52, peak: 0.4, tip: 0.6, cup: -0.1, pale: 0.1 } },
+  'shepherdia argentea': { through: 0.2, back: [1.15, 1.15, 1.25], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
+  'symphoricarpos occidentalis': { gap: 0.026, side: 0.06, leaf: { wide: 0.64, peak: 0.42, wave: 0.03, veins: 6 }, twig: { r: 0.001 } },
+  // Rolled under at their margins, rust-coloured wool beneath, clustered to the shoots' ends.
+  'ledum groenlandicum': { through: 0.15, gap: 0.006, side: 0.06, stalk: 0.05, weight: 0.5, lean: 1.15, flip: 0.05, gloss: 0.25, back: [3.4, 1.5, 1], leaf: { wide: 0.24, peak: 0.5, tip: 0.6, cup: 0.9, droop: 0.4, veins: 9, quilt: 0.5 },
+    twig: { col: '#9a5f38', old: '#7a6050', r: 0.0013 }, bud: { len: 0.007, wid: 0.004, col: '#a0793e', lean: 0.1 } },
+  'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
+  'ribes oxyacanthoides': { stalk: 0.45, leaf: { shape: _LR_GOOSE }, twig: { col: '#a8906a', old: '#8a7560' } },
+  'ribes lacustre': { stalk: 0.55, gloss: 0.4, leaf: { shape: _LR_GOOSE }, twig: { col: '#a8864e', old: '#8a7050' } },
+};
+
+// The row for a plant's leaves, or null where 22d-woodysprays.js does not make
+// them: needles and scales, leaves in a tuft from the ground, a species nobody
+// has given a leaf. Kept once made.
+const _LEAF_ROWS = new Map();
+function sprigRowFor(p) {
+  const d = p && p.drawn;
+  if (!d || !(d.leaf_m > 0) || !LEAF_BY_SHAPE[d.leaf_shape] || (d.spray && d.spray !== 'leaf')) return null;
+  const key = [p.species || p.genus || '', d.leaf_shape, d.arrangement].join('|').toLowerCase();
+  if (_LEAF_ROWS.has(key)) return _LEAF_ROWS.get(key);
+  const genus = LEAF_BY_GENUS[(p.genus || '').toLowerCase()], own = LEAF_BY_SPECIES[(p.species || '').toLowerCase()];   // (`species` is the whole name)
+  let row = _lrOver(LEAF_BASE, LEAF_BY_SHAPE[d.leaf_shape]);
+  if (genus) row = _lrOver(row, genus);
+  if (own) row = _lrOver(row, own);
+  // An outline drawn by hand is only for a leaf the catalogue calls lobed; its genus' row may be for another's.
+  if (row.leaf.shape && !own && d.leaf_shape.indexOf('lobed') < 0) row.leaf = Object.assign({}, row.leaf, { shape: null });
+  row.per = d.arrangement === 'opposite' ? 2 : 1;
+  row.key = key;
+  _LEAF_ROWS.set(key, row);
+  return row;
+}

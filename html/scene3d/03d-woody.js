@@ -376,7 +376,7 @@ function cardShade(relief) {
 }
 
 // ── the plan: what the budget buys ──────────────────────────────────────────
-function _woodyPlan(d, quality) {
+function _woodyPlan(d, quality, p) {
   const tier = _woodyTier(d);
   const H = Math.max(0.15, d.mature_h * tier), R = Math.max(0.1, d.mature_w / 2 * tier);
   const L = Math.max(0.004, d.leaf_m), shape = d.leaf_shape;
@@ -397,9 +397,20 @@ function _woodyPlan(d, quality) {
               crown, clear: crown ? _wdClamp(d.clear || 0, 0, 0.6) : 0,
               // A young shrub has sent up fewer of its stems.
               stems: _wdClamp(Math.round((d.stems || 1) * (0.4 + 0.6 * tier)), 1, WOODY_STEMS_MAX) };
-  _woodyCards(P, P.budget * 0.62);
+  _woodyBranchEnds(P, p, P.budget * 0.62);
   P.shoots = Math.max(P.stems, Math.round(P.cards / WOODY_PER_SHOOT));
   return P;
+}
+
+// The same with what is on a card chosen by how many there are to be: a leafy
+// branch end built at life size, as large as the cards need (22d-woodysprays.js,
+// V4.64). Where that makes none (needles; a leaf nobody has given) the
+// painted spray stays, enlarged until the crown is covered.
+function _woodyBranchEnds(P, p, tris) {
+  const n = Math.max(1, Math.floor(tris / 2));
+  P.sprig = p && typeof woodySprigFor === 'function' ? woodySprigFor(p, P.area, n) : null;
+  if (P.sprig) P.need = SPRIG.cover * P.area / (P.sprig.leaf * SPRIG.seen);
+  _woodyCards(P, tris);
 }
 
 // The sprays `tris` triangles buy, and how much larger than life they must be.
@@ -542,8 +553,8 @@ function _wdCard(F, A, T, S, w, h, shade) {
 }
 
 function _woodyLeaves(G) {
-  const P = G.P, rng = G.rng, F = G.F, sp = P.spray;
-  const w = sp.w * P.L * P.gain, h = sp.h * P.L * P.gain;
+  const P = G.P, rng = G.rng, F = G.F, sp = P.spray, end = P.sprig;
+  const w = sp.w * P.L * P.gain, h = end ? end.h * P.gain : sp.h * P.L * P.gain;
   const lens = G.shoots.map(s => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1], s.b[2] - s.a[2]) + h * 0.5);
   const total = lens.reduce((x, y) => x + y, 0) || 1;
   let owed = 0;
@@ -558,7 +569,11 @@ function _woodyLeaves(G) {
     for (let k = 0; k < n; k++) {
       // The last spray continues the shoot; the others stand off round it.
       const f = n === 1 ? 0.55 : k / (n - 1), tipward = k === n - 1;
-      const at = _lbMix(s.a, s.b, 1 - f * 0.9, f * 0.9);
+      let at = _lbMix(s.a, s.b, 1 - f * 0.9, f * 0.9);
+      if (end) {                                  // the last starts a third of itself short of the shoot's end, and so hides it
+        const run = _wdClamp(1 - 0.33 * h / Math.max(1e-3, lens[si] - h * 0.5), 0, 1), g = n === 1 ? run : f * run;
+        at = _lbMix(s.a, s.b, 1 - g, g);
+      }
       const psi = turn + k * 2.39996, off = tipward ? 0.15 : 0.6;
       const e = _lbMix(u, wv, Math.cos(psi), Math.sin(psi));
       const D = [dir[0] + e[0] * off, dir[1] + e[1] * off + (rng() - 0.65) * 0.35, dir[2] + e[2] * off];
@@ -577,6 +592,7 @@ function _woodyLeaves(G) {
       const T = _lbUnit(_lbAdd(D, Nn, -dn)), S = _lbCross(Nn, T);
       // A tree's sprays are smaller where its crown narrows (03e-crowns.js).
       const ks = G.cardScale ? G.cardScale(at) : 1;
+      if (end) { woodySprigCard(G, end, at, T, Nn, P.gain * ks * (0.88 + 0.24 * rng()), shade, rng); continue; }
       const hh = h * ks * (0.8 + 0.4 * rng());
       _wdCard(F, at, T, S, w * ks * (0.85 + 0.3 * rng()), hh, shade);
       G.tips.push(_lbAdd(at, T, hh)); G.feet.push(at);
@@ -631,6 +647,17 @@ function woodyKeyFor(p) {
           _woodyTier(d)].join('|') + (window.woodyBarkKey ? woodyBarkKey(p) : '');
 }
 
+// What the leaves' cards are to wear: a branch end's pictures, which are taken
+// for the month (22f-spraylook.js), or a painted spray.
+function woodyWears(geo, P, F, sy, sxz) {
+  if (!P.sprig) { geo.userData.cut = P.spray; return; }
+  const a = new Float32Array(F.along);
+  for (let i = 0; i < a.length; i += 4) { a[i] *= sxz; a[i + 1] *= sy; a[i + 2] *= sxz; }
+  geo.setAttribute('aAlong', new THREE.BufferAttribute(a, 4));
+  geo.setAttribute('aSide', new THREE.Float32BufferAttribute(F.side.map((x) => x * sxz), 1));
+  geo.userData.sprig = P.sprig;
+}
+
 function _wdGeometry(B, sy, sxz) {
   const g = new THREE.BufferGeometry(), pos = new Float32Array(B.pos.length);
   for (let i = 0; i < B.pos.length; i += 3) {
@@ -649,9 +676,9 @@ function _wdGeometry(B, sy, sxz) {
 // builds. The leaves and the stems are two meshes, as the baked shrub's are:
 // the stems take the bark's colour, and stand alone when the leaves are down.
 function buildWoodyGeo(p, v) {
-  const d = p.drawn, P = _woodyPlan(d, QUALITY);
+  const d = p.drawn, P = _woodyPlan(d, QUALITY, p);
   const bark = window.woodyBarkFor && woodyBarkFor(p);
-  const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
+  const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + d.form) + 131 * v),
               tube: Math.max(0.004, P.H * 0.0022),       // a branch thinner than this is a strip
               canes: bark && bark.prickles ? [] : null };
@@ -662,7 +689,7 @@ function buildWoodyGeo(p, v) {
   _woodyStems(G);
   if (G.canes) woodyPrickles(G, bark.prickles);                                  // 22e-woodybark.js
   // The leaves get what the stems left of the budget.
-  _woodyCards(P, Math.max(200, P.budget - G.S.idx.length / 3));
+  _woodyBranchEnds(P, p, Math.max(200, P.budget - G.S.idx.length / 3));
   _woodyLeaves(G);
   let top = 0.01, half = 0.01;
   for (const B of [G.S, G.F]) {
@@ -688,7 +715,7 @@ function buildWoodyGeo(p, v) {
   stemGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy,
                                       P.form === 'mat' ? 0 : 0.25);
   for (const g of [foliageGeo, stemGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
-  foliageGeo.userData.cut = P.spray;
+  woodyWears(foliageGeo, P, G.F, sy, sxz);
   foliageGeo.userData.woody = { triangles: (G.F.idx.length + G.S.idx.length) / 3,
                                 stemTriangles: G.S.idx.length / 3, plan: P,
                                 shoots: G.shoots.length };
@@ -742,7 +769,7 @@ function buildShrubLayer(list, month, year, terrain) {
     // Both paths carry colours (the GLB's baked shade, the procedural gradient).
     // Without `true` they were off, and no shrub drew either until V2.96 (F188).
     // A shrub drawn from its numbers wears its leaves' outline (_wdSpray).
-    const cut = arch.foliageGeo.userData.cut;
+    const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
     const foliage = instancedMesh(arch.foliageGeo, total,
       surfaceMaterial(MAT_PRESETS.shrubLeaf, surf, true, cut));
     if (cut) foliage.customDepthMaterial = cut.depth;
@@ -764,7 +791,8 @@ function buildShrubLayer(list, month, year, terrain) {
       const rotY0 = (indHash(p) % 628) / 100;
       const col = bodyColor(p, month);                 // 01d-season.js
       const scol = fadeToward(stemHex, p.opacity);
-      const lf = stems && leafless(p, month) ? 0.001 : 1;   // leaves down (V3.46)
+      // Leaves down (V3.46); a branch end stays, as its twigs and their buds (V4.64).
+      const lf = stems && leafless(p, month) && !(cut && cut.sprig) ? 0.001 : 1;
       places[ii].forEach((pl, k) => {
         const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz;
         const rotY = rotY0 + (k ? pl.dx : 0);

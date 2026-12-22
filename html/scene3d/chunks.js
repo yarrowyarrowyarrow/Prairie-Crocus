@@ -172,6 +172,13 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22-vines.js',
   // V3.50: a vine's own leafy shoots where its leaves were read (F268).
   'scene3d/22b-vineleaves.js',
+  // V4.64 (F369): the leafy end of a tree's or a shrub's branch, at life size:
+  // what a species' is like (22c), one built leaf by leaf and how large a crown
+  // needs (22d), and its photograph, worn by the crown's cards (22f). Called by
+  // 03d-woody.js, 03e-crowns.js and 04-quality.js at build.
+  'scene3d/22c-leafrows.js',
+  'scene3d/22d-woodysprays.js',
+  'scene3d/22f-spraylook.js',
   // V4.63 (F369): a species' own bark, by how thick the wood is and how near the
   // ground. Called by 03d-woody.js and 04-quality.js at build.
   'scene3d/22e-woodybark.js',

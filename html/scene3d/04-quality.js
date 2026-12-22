@@ -726,7 +726,8 @@ function buildPlants(group, plants, month, year, terrain) {
     for (const key in buckets) {
       const { cls, prof, form, t, sub, bark, surf, own, items } = buckets[key];
       const arch = own ? getCrownArch(items[0], sub) : getTreeArch(cls, prof, form, t, sub);
-      const cut = arch.foliageGeo.userData.cut;           // its leaves' outline
+      // Its leaves' outline, or a leafy branch end's pictures as they are this month (22f-spraylook.js).
+      const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
       const places = items.map(p => spreadPlacements(p, year));
       const total = places.reduce((s, pl) => s + pl.length, 0);
       const vcBark = !!arch.vertexColorBark;
@@ -759,7 +760,7 @@ function buildPlants(group, plants, month, year, terrain) {
                          x, gy, z, c * m, h * m, rotY);
           }
           setInst2(branch, idx, x, gy, z, c * m, h * m, c * m, rotY, bcol);
-          if (bare) setInst2(foliage, idx, x, gy, z, 0.001, 0.001, 0.001, rotY, _white);
+          if (bare && !(cut && cut.sprig)) setInst2(foliage, idx, x, gy, z, 0.001, 0.001, 0.001, rotY, _white);
           else setInst2(foliage, idx, x, gy, z, c * m, h * m, c * m, rotY, fcol);
           names[idx] = p.common_name || '';
           ids[idx] = p.plant_id;
@@ -836,6 +837,7 @@ function buildPlants(group, plants, month, year, terrain) {
     buildHandLayer(byHand, month, year, terrain);
     plants = plants.filter(p => byHand.indexOf(p) < 0);
   }
+  if (window.woodySpraysTrim) woodySpraysTrim();            // what last month's crowns wore (22f-spraylook.js)
   // A tree or a shrub whose parts are made by hand carries them on the body
   // drawn above (22k-woodyparts.js, V4.57): its blossom and its fruit are
   // then the model's, and the two general layers below leave that plant out.

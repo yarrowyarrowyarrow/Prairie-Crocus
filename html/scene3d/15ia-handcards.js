@@ -321,6 +321,14 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
 // (`hdFacing`, in the eye's frame) and how much of the sun's light and of the
 // sky's reaches it (`hdReach`). A picture of a part of a tree or a shrub is
 // lit by the same rule (22k-woodyparts.js).
+// (`HAND_SUN_ON` is apart because a tree's leaves are lit by it too: 22f-spraylook.js.)
+const HAND_SUN_ON = `
+// The sun's light on a spread of leaves: \`c\` how far their mean faces it, \`m\` how long the mean is.
+float hdSunOn( float c, float m ) {
+  float wide = 0.25 + 0.5 * c + 0.15625 * ( 3.0 * m * c * c - m * m * m );
+  return max( 0.0, mix( wide, max( c, 0.0 ), smoothstep( 0.7, 1.0, m ) ) );
+}
+`;
 function handCardLit(shader) {
   const C = HAND_CARD, f = (v) => Number(v).toFixed(4);
   shader.fragmentShader = `uniform sampler2D uHdFaces;
@@ -330,13 +338,7 @@ vec2 hdReach = vec2( 1.0 );
 vec3 hdWhichWay( vec2 p, vec2 dx, vec2 dy ) {
   vec4 n = textureGrad( uHdFaces, p, dx, dy );
   return ( n.rgb * 2.0 - 1.00392 ) / max( n.a, 0.02 );
-}
-// The sun's light on a spread of leaves: \`c\` how far their mean faces it, \`m\` how long the mean is.
-float hdSunOn( float c, float m ) {
-  float wide = 0.25 + 0.5 * c + 0.15625 * ( 3.0 * m * c * c - m * m * m );
-  return max( 0.0, mix( wide, max( c, 0.0 ), smoothstep( 0.7, 1.0, m ) ) );
-}
-` + shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>
+}${HAND_SUN_ON}` + shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>
 void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal,
     const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material,
     inout ReflectedLight reflectedLight ) {
@@ -572,22 +574,28 @@ function _hdPhotoMaterial(kind, surf) {
 // averaged with the emptiness round it. The shaders divide by the cover again.
 function _hdCardPicture(whole, surf, leafCol, views, W, H, floor) {
   if (typeof renderer === 'undefined' || !renderer) return null;
-  if (!_hdCardRT || _hdCardRT.width !== W || _hdCardRT.height !== H) {
-    if (_hdCardRT) _hdCardRT.dispose();
-    _hdCardRT = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 });
-    _hdCardRT.textures[0].colorSpace = THREE.SRGBColorSpace;
-  }
-  if (!_hdCardScene) _hdCardScene = new THREE.Scene();
   const meshes = [], one = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1);
   for (const part of HAND_PARTS) {
     if (!whole[part]) continue;
     const mesh = new THREE.InstancedMesh(whole[part], _hdPhotoMaterial(part, surf), 1);
     mesh.setMatrixAt(0, one);
     mesh.setColorAt(0, part === 'leaf' ? leafCol : white);
-    mesh.frustumCulled = false;
-    _hdCardScene.add(mesh);
     meshes.push(mesh);
   }
+  return handPhotograph(meshes, views, W, H, floor);
+}
+
+// The same of any `meshes` whose materials write a colour and a facing. A view
+// is `side` texels square, or `side` by `tall`. (22d-woodysprays.js)
+function handPhotograph(meshes, views, W, H, floor) {
+  if (typeof renderer === 'undefined' || !renderer) return null;
+  if (!_hdCardRT || _hdCardRT.width !== W || _hdCardRT.height !== H) {
+    if (_hdCardRT) _hdCardRT.dispose();
+    _hdCardRT = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 });
+    _hdCardRT.textures[0].colorSpace = THREE.SRGBColorSpace;
+  }
+  if (!_hdCardScene) _hdCardScene = new THREE.Scene();
+  for (const mesh of meshes) { mesh.frustumCulled = false; _hdCardScene.add(mesh); }
   const rt = _hdCardRT, wind = typeof windUniforms !== 'undefined' ? windUniforms.uWindAmp : { value: 0 }, keep = {
     target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
     auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate, wind: wind.value };
@@ -604,7 +612,8 @@ function _hdCardPicture(whole, surf, leafCol, views, W, H, floor) {
     gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 0.5, 0]);          // facing no way at all
     rt.scissorTest = true;
     for (const v of views) {
-      rt.viewport.set(v.x, v.y, v.side, v.side); rt.scissor.set(v.x, v.y, v.side, v.side);
+      const tall = v.tall || v.side;
+      rt.viewport.set(v.x, v.y, v.side, tall); rt.scissor.set(v.x, v.y, v.side, tall);
       [cam.left, cam.right, cam.bottom, cam.top] = v.box;
       const c = Math.cos(v.up), s = Math.sin(v.up), x = -Math.sin(v.az), z = Math.cos(v.az);
       const off = 4 * Math.max(cam.right, cam.top, -cam.bottom) + 4;
@@ -623,7 +632,7 @@ function _hdCardPicture(whole, surf, leafCol, views, W, H, floor) {
     renderer.setRenderTarget(keep.target);
     renderer.setClearColor(keep.colour, keep.alpha);
     renderer.autoClear = keep.auto; renderer.shadowMap.autoUpdate = keep.shadows; wind.value = keep.wind;
-    for (const mesh of meshes) { _hdCardScene.remove(mesh); mesh.dispose(); }
+    for (const mesh of meshes) { _hdCardScene.remove(mesh); if (mesh.dispose) mesh.dispose(); }
   }
   if (!map) return null;
   const sheet = (data, w, h) => {

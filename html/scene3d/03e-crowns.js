@@ -181,7 +181,7 @@ function _crBranchlet(shape, perNode) {
 
 // ── the plan ────────────────────────────────────────────────────────────────
 
-function _crownPlan(d, quality) {
+function _crownPlan(d, quality, p) {
   const tier = _woodyTier(d);                                      // 03d-woody.js
   const H = Math.max(1, d.mature_h * tier), R = Math.max(0.3, d.mature_w / 2 * tier);
   const kind = d.spray || 'leaf', needles = kind !== 'leaf';
@@ -208,7 +208,7 @@ function _crownPlan(d, quality) {
   P.limbCount = P.conifer
     ? Math.min(180, WHORL_LIMBS * Math.round(span / Math.max(WHORL_GAP, H / 40)))
     : Math.round(_wdClamp(10 + 1.5 * H * (1 - 0.4 * P.base), 12, 46) * (1 + 0.12 * (P.trunks - 1)));
-  _woodyCards(P, budget * 0.72);
+  _woodyBranchEnds(P, p, budget * 0.72);                             // 03d-woody.js
   P.shoots = Math.max(P.limbCount * 2, Math.round(P.cards / CROWN_PER_SHOOT));
   return P;
 }
@@ -379,8 +379,8 @@ function crownKeyFor(p) {
 // The tree for the plants sharing a key: {branchGeo, foliageGeo} in the unit
 // frame every tree is placed in, `v` one of its individuals.
 function buildCrownGeo(p, v) {
-  const d = p.drawn, P = _crownPlan(d, QUALITY);
-  const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
+  const d = p.drawn, P = _crownPlan(d, QUALITY, p);
+  const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + 'crown') + 977 * v),
               tube: Math.max(0.006, P.H * 0.0016),
               env: (t) => crownEnvelope(d.form, t, P.base),
@@ -392,7 +392,7 @@ function buildCrownGeo(p, v) {
   if (bark && (bark.brow || bark.curls)) G.joints = [];
   _crLimbs(G, trunks);
   if (G.joints) woodyBarkAdds(G, trunks, bark, mulberry32(4111 + 97 * v));
-  _woodyCards(P, Math.max(400, P.budget - G.S.idx.length / 3));     // 03d-woody.js
+  _woodyBranchEnds(P, p, Math.max(400, P.budget - G.S.idx.length / 3));
   _woodyLeaves(G);
   let top = 0.01, half = 0.01;
   for (const B of [G.S, G.F]) {
@@ -410,8 +410,8 @@ function buildCrownGeo(p, v) {
   foliageGeo.userData.sites = woodySites(P, G.tips, G.feet, sxz, sy, P.base * 0.9);
   branchGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);
   for (const g of [foliageGeo, branchGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
-  foliageGeo.userData.reach = P.spray.reach || 1;
-  foliageGeo.userData.cut = P.spray;
+  foliageGeo.userData.reach = P.sprig ? 1 : P.spray.reach || 1;
+  woodyWears(foliageGeo, P, G.F, sy, sxz);
   foliageGeo.userData.woody = { triangles: (G.F.idx.length + G.S.idx.length) / 3,
                                 stemTriangles: G.S.idx.length / 3, plan: P,
                                 shoots: G.shoots.length, crown: true };

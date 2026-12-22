@@ -524,6 +524,7 @@ const _MAT_CACHE = {};
 // `relief`: the geometry carries each vertex's place on its leaf (V4.34): only
 // then, because a geometry with no `uv` reads as all midrib.
 function surfaceMaterial(preset, cls, vc, cut, relief) {
+  if (cut && cut.sprig) return sprigMaterial(preset, cut);           // a leafy branch end's pictures (22f-spraylook.js)
   relief = !!relief && !STYLISED;
   const key = preset.key + '|' + cls + '|' + (vc ? 'c' : '') + (STYLISED ? '|s' : '')
     + (cut ? '|' + cut.key : '') + (relief ? '|r' : '');

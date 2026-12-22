@@ -1,0 +1,309 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings. Do not add ES
+// `import`/`export` here.
+//
+// Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
+//
+// ── A leafy branch end photographed, and worn by a crown's cards (V4.64) ────
+//
+// 22d-woodysprays.js builds a branch end; this takes its picture and puts it on
+// the cards. Two sheets, four branch ends on each (SPRIG_HANGS):
+//
+//   map     its colour, as it would be with no light on it but what its own
+//           leaves keep off it, times how covered a texel is; and the cover
+//   faces   which way what is there faces, times the cover; and how much of it
+//           is leaf and not twig
+//
+// A plant's own colour this month (its health, how faint it is drawn) is laid
+// on as a share of the colour the picture was taken in, and on the leaves only.
+//
+// **The light is worked out for each leaf of a card, not for the card.** A card
+// is one flat piece; lit as one, a crown is a pile of shingles, each evenly
+// bright. Here the sun falls on a texel by which way that leaf lies; comes
+// through it, yellower, from behind; and glints on it, and the sky with it, by
+// how much of a shine the species has. Far off, where a pixel holds several
+// leaves, what the sheet's smaller copies hold is their mean, and the light is
+// worked out for the spread of leaves about it (15ia-handcards.js hdSunOn).
+//
+// **From behind** a card shows the other sides of the same leaves.
+//
+// A picture is taken once for a species' branch end in each state of the year
+// that looks different (sprigSeason): out in leaf, coming into it, turning, and
+// bare, when what is on a card is the twigs and their buds.
+
+const _SPRIG_LOOKS = new Map();         // key -> {key, map, faces, depth, mats, mb, used}
+let _spUsed = 0, _spBuilt = 0;
+
+// What a plant's leaves are this month: {state, key, ref: the colour its
+// leaves are on the mean, from and to: what they turn between, turn: how far,
+// size and shut: how far out they are}.
+function sprigSeason(p, month) {
+  const s = p.season, plain = Object.create(p);
+  plain.health = 1; plain.opacity = 1;
+  const look = leafless(p, month) ? 'bare' : (s && s.look) || 'green', c = seasonColor(plain, month);
+  const t = Math.round(4 * (s && s.t != null ? s.t : 1)) / 4, hex = c.getHexString();
+  if (look === 'bare') return { state: 'bare', key: 'bare', ref: c };
+  if (look === 'young') return { state: 'young', key: 'young' + t + hex, ref: c, size: 0.4 + 0.5 * t, shut: 0.75 * (1 - t) + 0.12 };
+  if (look === 'turning') {
+    return { state: 'turn', key: 'turn' + t + hex, ref: c, from: new THREE.Color(p.color || '#66bb6a'),
+             to: new THREE.Color(p.fall_color || _FALL_GENERIC), turn: (p.fall_color ? 0.8 : 0.55) * t };
+  }
+  return { state: 'leaf', key: 'leaf' + hex, ref: c };
+}
+
+// ── the photograph ──────────────────────────────────────────────────────────
+const _SP_VEINS = { pinnate: 0, arc: 1, palm: 2, par: 3 };
+const _SP_PHOTO = {};
+function _spPhotoLeaf() {
+  return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() },
+                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uYoung: { value: 0 } },
+    vertexShader: `attribute vec3 aAt, aOwn;
+varying vec3 vAt, vOwn, vN;
+void main() {
+  vAt = aAt; vOwn = aOwn; vN = normalMatrix * normal;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+}`,
+    fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
+varying vec3 vAt, vOwn, vN;       // across and up the blade in shares of its length, and how far to its margin; its own chance, how new, its shade
+uniform vec3 uCol, uBack, uFall;
+uniform float uTurn, uTurns, uWide, uQuilt, uYoung;
+uniform vec4 uVein;               // their kind, how many, how steep, how pale
+void main() {
+  float ax = abs( vAt.x ), y = vAt.y, ph;
+  if ( uVein.x < 0.5 ) ph = ( y - ax * uVein.z ) * uVein.y;                               // leaving the midrib, straight
+  else if ( uVein.x < 1.5 ) ph = ( y - uVein.z * 1.5 * ax - 1.9 * ax * ax ) * uVein.y;     // and curving on to the tip
+  else if ( uVein.x < 2.5 ) ph = atan( ax, max( y - 0.02, 0.001 ) ) * uVein.y * 0.6366 + 0.5;   // fanned from the foot
+  else ph = vAt.x / uWide * uVein.y * 2.0 + 0.5;                                          // along it
+  float fw = fwidth( ph ), mid = fwidth( vAt.x );
+  float line = ( 1.0 - smoothstep( 0.035, 0.06 + fw, abs( fract( ph ) - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.35, 0.9, fw ) ) * ( 1.0 - 0.45 * vAt.z );
+  float rib = uVein.x > 2.5 ? 0.0 : ( 1.0 - smoothstep( 0.006, 0.014 + mid, ax ) ) * ( 1.0 - 0.6 * y );
+  float veins = max( rib, 0.75 * line );
+  bool front = gl_FrontFacing;
+  vec3 n = normalize( vN ) * ( front ? 1.0 : -1.0 );
+  // The blade stands up between its veins and is pressed in along them.
+  vec2 up = vec2( dFdx( ph ), dFdy( ph ) );
+  float steep = length( up );
+  if ( steep > 1e-6 ) n = normalize( n + vec3( up / steep * uQuilt * sin( 6.2832 * ph ) * ( 1.0 - smoothstep( 0.2, 0.6, fw ) ) * ( front ? 1.0 : -0.7 ), 0.0 ) );
+  // Each leaf a little its own; the newest, at the shoots' ends, paler and yellower.
+  vec3 c = uCol;
+  if ( uTurns > 0.0 ) {
+    // Turning, each in its own time, and from the margin in.
+    float t = clamp( uTurn + ( vOwn.x - 0.5 ) * uTurns + 0.22 * ( vAt.z - 0.5 ) * uTurns, 0.0, 1.0 );
+    c = mix( uCol, uFall, t );
+    c *= 0.86 + 0.28 * fract( vOwn.x * 7.31 );
+  } else {
+    c *= mix( vec3( 0.8, 0.84, 0.9 ), vec3( 1.2, 1.14, 1.0 ), vOwn.x );
+    c = mix( c, c * vec3( 1.7, 1.42, 1.02 ), 0.6 * vOwn.y );
+  }
+  c *= 0.94 + 0.12 * y;
+  if ( front ) c *= mix( vec3( 1.0 ), vec3( 1.7, 1.55, 1.25 ), veins * uVein.w );
+  else c = c * uBack * ( 1.0 - 0.14 * line + 0.25 * rib );
+  c *= mix( 1.0, vOwn.z, 0.8 );
+  gl_FragColor = vec4( clamp( c * ${SPRIG.room.toFixed(3)}, 0.0, 1.0 ), 1.0 );
+  spFaces = vec4( 0.5 + 0.5 * n, 1.0 );
+}`,
+  }));
+}
+function _spPhotoWood() {
+  return _SP_PHOTO.wood || (_SP_PHOTO.wood = new THREE.ShaderMaterial({
+    vertexShader: `attribute vec3 aCol;
+varying vec3 vC, vN;
+void main() { vC = aCol; vN = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+    fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
+varying vec3 vC, vN;
+void main() {
+  gl_FragColor = vec4( vC * ${SPRIG.room.toFixed(3)}, 1.0 );
+  spFaces = vec4( 0.5 + 0.5 * normalize( vN ), 0.0 );
+}`,
+  }));
+}
+
+// A branch end's two pieces as they are photographed, `dx` metres along.
+function _spMeshes(B, dx) {
+  const out = [], piece = (M, mat, more) => {
+    if (!M.idx.length) return;
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(M.pos);
+    for (let i = 0; i < pos.length; i += 3) pos[i] += dx;
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setIndex(M.idx);
+    more(g);
+    out.push(new THREE.Mesh(g, mat));
+  };
+  piece(B.leaf, _spPhotoLeaf(), (g) => {
+    g.setAttribute('aAt', new THREE.Float32BufferAttribute(B.leaf.at, 3));
+    g.setAttribute('aOwn', new THREE.Float32BufferAttribute(B.leaf.own, 3));
+    g.computeVertexNormals();
+  });
+  piece(B.wood, _spPhotoWood(), (g) => {
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(B.wood.nrm, 3));
+    g.setAttribute('aCol', new THREE.Float32BufferAttribute(B.wood.col, 3));
+  });
+  return out;
+}
+
+// Photograph the four branch ends of `sp` as they are in the state `S`.
+function _spTake(sp, S) {
+  const row = sp.row, o = row.leaf, u = _spPhotoLeaf().uniforms, tint = row.tint || [1, 1, 1], [w, h] = _spTile();
+  const set = (v, c, k) => v.set(c.r * k[0], c.g * k[1], c.b * k[2]);
+  set(u.uCol.value, S.state === 'turn' ? S.from : S.ref, tint);
+  u.uBack.value.set(...row.back);
+  u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
+  u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
+  u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.ruled == null ? 0.35 : o.ruled, o.pale); u.uQuilt.value = 0.55 * o.quilt;
+  u.uWide.value = o.wide || 1;
+  const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
+  sp.tiles.forEach((t, i) => {
+    const B = sprigBuild(row, sp.L, sp.h, t.g, sp.seed + 31 * i, { leafy: S.state !== 'bare', size: S.size, shut: S.shut, px: h });
+    sprigShade(B, sp.L * (row.parts ? row.parts.len : 1), 128);
+    meshes.push(..._spMeshes(B, i * wide));
+    views.push({ az: 0, up: 0, at: 0, x: (i % 2) * w, y: Math.floor(i / 2) * h, side: w, tall: h,
+                 box: [t.box[0] + i * wide, t.box[1] + i * wide, t.box[2], t.box[3]] });
+  });
+  const pic = handPhotograph(meshes, views, 2 * w, 2 * h, false);
+  for (const m of meshes) m.geometry.dispose();
+  return pic;
+}
+const _spTile = () => (QUALITY >= 2 ? SPRIG.tile : SPRIG.tile.map((n) => Math.round(n * 0.7 / 8) * 8));
+
+// What the cards of a crown wear this month, as 01b-surface.js surfaceMaterial
+// takes it: {key, map, faces, depth, sprig, ...}; null where the crown is not
+// of these cards or no picture could be taken. `geo`: its leaves' geometry.
+function woodySprigLook(geo, p, month) {
+  const sp = geo && geo.userData.sprig;
+  if (!sp || typeof renderer === 'undefined' || !renderer) return null;
+  const S = sprigSeason(p, month), soft = _hdCardSoft(), key = ['sprig', sp.key, S.key, QUALITY, soft ? 's' : 'd'].join('|');
+  let c = _SPRIG_LOOKS.get(key);
+  if (!c) {
+    const pic = _spTake(sp, S);
+    if (!pic) return null;
+    const [w, h] = _spTile();
+    pic.map.anisotropy = 4;
+    c = { key: key, sprig: sp, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
+          depth: _spDepth(pic.map, S.state === 'bare' ? 0.12 : 0.36), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
+    _SPRIG_LOOKS.set(key, c);
+  }
+  c.used = ++_spUsed;
+  return c;
+}
+// Its shadow is its leaves', by the picture's own cover.
+function _spDepth(map, test) {
+  return new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: map, alphaTest: test, side: THREE.DoubleSide });
+}
+
+// At the end of a build (04-quality.js): of the looks the scene is not drawn
+// with, the longest unused go, until the rest are under SPRIG.keep megabytes.
+function woodySpraysTrim() {
+  for (const c of handCardsOver([..._SPRIG_LOOKS.values()], _spBuilt, SPRIG.keep)) {
+    c.map.dispose(); c.faces.dispose(); c.depth.dispose();
+    for (const m of c.mats.values()) m.dispose();
+    _SPRIG_LOOKS.delete(c.key);
+  }
+  _spBuilt = _spUsed;
+}
+
+// ── how a card wears it ─────────────────────────────────────────────────────
+// The cards' material: `preset` says how it sways (04-quality.js MAT_PRESETS).
+function sprigMaterial(preset, cut) {
+  let mat = cut.mats.get(preset.key);
+  if (mat) return mat;
+  mat = new THREE.MeshLambertMaterial({ map: cut.map, alphaToCoverage: cut.soft, side: THREE.DoubleSide, vertexColors: true });
+  const wind = preset.wind || 0, stiff = preset.stiffness == null ? 1 : preset.stiffness;
+  mat.onBeforeCompile = (shader) => {
+    applySprigLook(shader, cut);
+    if (wind > 0) applyWindShader(shader, wind, stiff);
+  };
+  mat.customProgramCacheKey = () => 'sprig' + (cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + JSON.stringify([SPRIG.room, SPRIG.turn]);
+  cut.mats.set(preset.key, mat);
+  return mat;
+}
+
+function applySprigLook(shader, cut) {
+  const row = cut.row, C = HAND_CARD, f = (v) => Number(v).toFixed(4), ref = cut.ref, inv = (x) => 1 / Math.max(x, 0.004);
+  Object.assign(shader.uniforms, {
+    uSpFaces: { value: cut.faces }, uSpRef: { value: new THREE.Vector3(inv(ref.r), inv(ref.g), inv(ref.b)) },
+    // From behind it is the other sides of the same leaves: most turned their faces to the light, so most now show their backs.
+    uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, 1 - 1.6 * row.flip))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
+  });
+  shader.vertexShader = `attribute vec4 aAlong;        // the way its twig runs, and whether its picture is turned over left to right
+attribute float aSide;        // how far to the side of its twig this corner is
+varying vec3 vSpUp, vSpRight;
+varying float vSpShade;
+` + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+  vSpShade = clamp( ( color.r + color.g + color.b ) / 3.0, 0.05, 1.0 );
+  vColor.xyz /= vSpShade;`).replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+  vec4 spUp = vec4( aAlong.xyz, 0.0 );
+#ifdef USE_INSTANCING
+  spUp = instanceMatrix * spUp;
+#endif
+  vSpUp = normalize( ( modelViewMatrix * spUp ).xyz );
+  vSpRight = cross( vSpUp, normalize( transformedNormal ) ) * aAlong.w;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+  // A card seen from its side is a line. It turns about its own twig toward the
+  // eye: most from the side, not at all from straight before it or behind it,
+  // so nothing jumps as a person walks round. Its light stays as it was.
+#ifdef USE_INSTANCING
+  mat4 spTo = modelViewMatrix * instanceMatrix;
+#else
+  mat4 spTo = modelViewMatrix;
+#endif
+  vec3 spEye = - ( spTo * vec4( position, 1.0 ) ).xyz, spT = normalize( aAlong.xyz ), spN = normalize( normal - spT * dot( normal, spT ) ), spS = cross( spT, spN );
+  float spE = dot( spEye, normalize( mat3( spTo ) * spN ) ), spO = dot( spEye, normalize( mat3( spTo ) * spS ) );
+  float spPhi = ${f(SPRIG.turn)} * spO / max( length( vec2( spE, spO ) ), 0.0001 );
+  transformed += aSide * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );`);
+  shader.fragmentShader = `varying vec3 vSpUp, vSpRight;
+varying float vSpShade;
+uniform sampler2D uSpFaces;
+uniform vec3 uSpRef, uSpBehind;
+uniform float uSpGloss, uSpThrough;
+vec3 spFacing = vec3( 0.0 );
+float spLeaf = 0.0;
+${HAND_SUN_ON}
+` + shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>
+void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal,
+    const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material,
+    inout ReflectedLight reflectedLight ) {
+  float m = min( 1.0, length( geometryNormal ) ), c = dot( geometryNormal, directLight.direction ), on = hdSunOn( c, m );
+  // What comes through a leaf is yellower than what comes off it.
+  vec3 through = uSpThrough * spLeaf * vec3( 1.2, 1.12, 0.6 ) * hdSunOn( - c, m );
+  // Its shine: broader the more ways the leaves in this pixel face.
+  vec3 h = normalize( directLight.direction + geometryViewDir );
+  float tight = mix( 6.0, 44.0, uSpGloss ) * m * m + 2.0, nh = max( 0.0, dot( geometryNormal / max( m, 0.05 ), h ) );
+  float shine = uSpGloss * spLeaf * 0.045 * ( tight + 2.0 ) * 0.125 * pow( nh, tight ) * step( 0.0, c );
+  reflectedLight.directDiffuse += directLight.color * mix( 1.0, vSpShade, 0.3 ) * ( ( on + through ) * BRDF_Lambert( material.diffuseColor ) + on * shine );
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Sprig`).replace('#include <map_fragment>', `
+  vec2 spDx = ${f(C.sharp)} * dFdx( vMapUv ), spDy = ${f(C.sharp)} * dFdy( vMapUv );
+  vec4 spC = textureGrad( map, vMapUv, spDx, spDy );
+  float spDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+  float spA = clamp( ( spC.a - ${f(C.edge[0])} ) / ${f(C.edge[1] - C.edge[0])}, 0.0, 1.0 );
+#ifdef ALPHA_TO_COVERAGE
+  if ( spA < 0.01 ) discard;
+  diffuseColor.a *= clamp( spA + ${f(C.dots)} * ( 2.0 * spDot - 1.0 ), 0.0, 1.0 );
+#else
+  if ( spA < 0.02 + 0.96 * spDot ) discard;
+#endif
+  vec4 spN = textureGrad( uSpFaces, vMapUv, spDx, spDy );
+  float spCover = max( spC.a, 0.02 ), spFront = gl_FrontFacing ? 1.0 : -1.0;
+  spLeaf = clamp( spN.a / spCover, 0.0, 1.0 );
+  diffuseColor.rgb *= spC.rgb / ( spCover * ${f(SPRIG.room)} );
+  vec3 spWay = ( spN.rgb * 2.0 - 1.00392 ) / spCover;
+  spWay /= max( 1.0, length( spWay ) );`).replace('#include <color_fragment>', `
+  // The plant's own colour this month, on its leaves and not its twigs.
+  diffuseColor.rgb *= mix( vec3( 1.0 ), vColor * uSpRef * ( spFront > 0.0 ? vec3( 1.0 ) : uSpBehind ), spLeaf );`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  // (\`normal\` is the card's, turned to the eye; a leaf's is by the card's front.)
+  spFacing = spFront * ( vSpRight * spWay.x + vSpUp * spWay.y + normal * spFront * spWay.z );
+  normal = spFacing;`).replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+#if defined( RE_IndirectDiffuse ) && ( NUM_HEMI_LIGHTS > 0 )
+  irradiance += uSpThrough * spLeaf * getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal );
+  // The sky in a leaf's shine: more the flatter it is looked along.
+  vec3 spN1 = spFacing / max( length( spFacing ), 0.05 ), spSee = normalize( vViewPosition );
+  float spFlat = pow( 1.0 - clamp( dot( spN1, spSee ), 0.0, 1.0 ), 4.0 );
+  vec3 spBack = reflect( - spSee, spN1 );
+  float spUpward = smoothstep( -0.15, 0.6, dot( spBack, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
+  reflectedLight.directDiffuse += uSpGloss * spLeaf * vSpShade * ( 0.018 + 0.45 * spFlat ) * spUpward * hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI;
+#endif`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  reflectedLight.indirectDiffuse *= vSpShade;`);
+}
