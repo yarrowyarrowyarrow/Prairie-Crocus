@@ -103,6 +103,11 @@ const HAND_CARD = {
   rise: 0.15,               // what lies in front of the plant keeps this share of the slope its picture looks down
                             // at off the ground, clear of uneven ground
   through: 0.42,            // the share of the light on its far side that a leaf or a petal lets through
+  lift: 0.4,                // what lets more through than that (`handLit`: a crocus's silk, nine tenths) is photographed
+                            // brighter by this much of the difference. All of it is right only for what has the sun
+                            // behind it; at two fifths eight such plants are as bright as whole ones from four sides
+  room: 0.6,                // the share of a sheet's full scale that white is written at, so that it can hold what is
+                            // brighter: cut off at white, a crocus from across a yard was a quarter too dark
   sheen: 0.012,             // the whiteness a leaf takes from the sun
   shade: { reach: 0.14, side: 0.16, sun: 0.4, sky: 0.4 }, // a plant shades itself: how far toward the light it is
                             // looked for and over how wide a square, in shares of a picture's side, and how much of
@@ -264,7 +269,7 @@ void hdTap( vec2 at, vec2 tile, float side, vec2 dx, vec2 dy, vec2 up, float sha
   if ( c.a < 0.004 ) return;
   vec3 way = hdWhichWay( p, dx, dy );
   float a = share * clamp( ( c.a - ${f(E[0])} ) / ${f(E[1] - E[0])}, 0.0, 1.0 );
-  hdSum += a * vec4( c.rgb / c.a, 1.0 );
+  hdSum += a * vec4( c.rgb / ( c.a * ${f(C.room)} ), 1.0 );
   hdWay += a * vec3( way.x, way.y * up.x + way.z * up.y, way.z * up.x - way.y * up.y );
   if ( share >= 0.5 ) hdKept = vec2( hdStands( at, vec2( hdSunAt.x, hdSunAt.y * up.x - hdSunAt.z * up.y ), tile, size, side ),
                                     hdStands( at, vec2( 0.0, up.x ), tile, size, side ) );
@@ -301,7 +306,7 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
   hdReach = 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept;`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.sheen, C.shade]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.shade]);
   return mat;
 }
 
@@ -529,7 +534,9 @@ function _hdCardBounds(whole) {
 // they would be lit. What is taken instead is, on one sheet, the colour, and on
 // another which way it faces: the picture's right, up it and out of it. A leaf's
 // own shade (01c-leaves.js: `vLeafAO`) is taken into its colour by about as
-// much as the sun and the sky between them would show of it.
+// much as the sun and the sky between them would show of it, and what a petal
+// or a hair lets through past a leaf's share (`vHandT`), as light on both its
+// sides.
 const _HD_PHOTO = {}, _hdFloor = { value: 0 };
 function _hdPhotoMaterial(kind, surf) {
   const own = handMaterial(kind, surf), key = own.customProgramCacheKey() + '|photo';
@@ -542,7 +549,8 @@ function _hdPhotoMaterial(kind, surf) {
     shader.fragmentShader = 'layout( location = 1 ) out highp vec4 hdFaces;\nvarying float vHdY;\nuniform float uHdFloor;\n'
       + shader.fragmentShader.replace('#include <opaque_fragment>', `
   if ( vHdY < uHdFloor ) discard;                    // the ground hides it
-  gl_FragColor = vec4( diffuseColor.rgb${kind === 'leaf' ? ' * mix( 1.0, vLeafAO, 0.45 )' : ''}, 1.0 );
+  gl_FragColor = vec4( diffuseColor.rgb * ${HAND_CARD.room.toFixed(3)} * ${kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
+    : `max( 1.0, 1.0 + ${HAND_CARD.lift.toFixed(3)} * ( vHandT - ${HAND_CARD.through.toFixed(3)} ) )`}, 1.0 );
   hdFaces = vec4( 0.5 + 0.5 * normalize( normal ), 1.0 );`);
   };
   mat.customProgramCacheKey = () => key;

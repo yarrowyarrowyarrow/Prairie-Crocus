@@ -389,13 +389,13 @@ varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, its up, and
   float wpA = 1.0;
   if ( wpC.a < 0.02 + 0.96 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;
 #endif
-  diffuseColor *= vec4( wpC.rgb / wpC.a, wpA );
+  diffuseColor *= vec4( wpC.rgb / ( wpC.a * ${f(HAND_CARD.room)} ), wpA );
   vec3 wpWay = hdWhichWay( vMapUv, dFdx( vMapUv ), dFdy( vMapUv ) );
   hdFacing = vWpRight * wpWay.x + vWpUp * wpWay.y + vWpOut * ( gl_FrontFacing ? wpWay.z : - wpWay.z );`);
     applyWindShader(shader, 0, 1, true);            // 01b-surface.js: the host's sway, whole
   };
   mat.customProgramCacheKey = () => 'woody-part' + (soft ? '-soft' + E.join('-') : '-dots') + WOODY_PARTS.grows
-    + JSON.stringify([HAND_CARD.through, HAND_CARD.sheen]);
+    + JSON.stringify([HAND_CARD.through, HAND_CARD.room, HAND_CARD.sheen]);
   return mat;
 }
 

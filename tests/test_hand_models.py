@@ -357,19 +357,100 @@ console.log(JSON.stringify([_hdCardViews(256, 0.3), _HD_GRID]));""")
             self.assertTrue(0 <= x0 and 0 <= y0 and x1 <= wide and y1 <= high, views[n])
             for a0, b0, a1, b1 in taken[:n]:
                 self.assertTrue(x1 <= a0 or a1 <= x0 or y1 <= b0 or b1 <= y0, views[n])
-        # The shader's own addresses, in shares of the sheet.
-        code = _js("15ia-handcards.js")
-        at = [(v["x"] / wide, v["y"] / high) for v in views]
-        self.assertIn("vHdA = vec4( mod( hdJ0.x, 4.0 ) * 0.25, floor( ( hdJ0.x + 0.5 ) / 4.0 ) * 0.4,", code)
-        self.assertEqual(at[:8], [((k % 4) * 0.25, (k // 4) * 0.4) for k in range(8)])
-        self.assertIn("vHdB = vec4( hdJ1.x * 0.125, 0.8, hdJ1.y * 0.125, 0.8 );", code)
-        self.assertEqual(at[8:15], [(k * 0.125, 0.8) for k in range(7)])
-        self.assertIn("vHdA = vec4( 0.875, 0.8, 0.875, 0.8 );", code)
-        self.assertEqual(at[15], (0.875, 0.8))
+        # The shader's own addresses, by its own function: `hdPicture` reads as
+        # JavaScript once `vec4`, `mod` and `floor` are there for it.
+        asked = run_node(_STUBS + _js("15ia-handcards.js") + self._SHADER + """
+const vec4 = (...a) => a, mod = (a, b) => a - b * Math.floor(a / b), floor = Math.floor;
+const text = shader.vertexShader.match(/vec4 (hdPicture)\\( float k, float share \\) (\\{[^}]*\\})/);
+const hdPicture = eval('(function (k, share) ' + text[2] + ')');
+console.log(JSON.stringify([...Array(16).keys()].map((k) => hdPicture(k, 1))));""")
+        for n, (v, (x, y, size, share)) in enumerate(zip(views, asked)):
+            with self.subTest(picture=n):
+                self.assertAlmostEqual(v["x"] / wide, x)
+                self.assertAlmostEqual(v["y"] / high, y)
+                self.assertEqual((v["side"] / 256, share), (size, 1))
         for ring, ups in ((views[:8], {0.3}), (views[8:15], {views[8]["up"]}), (views[15:], {views[15]["up"]})):
             self.assertEqual({v["up"] for v in ring}, ups)
             turn = [v["az"] for v in ring]
             self.assertEqual(turn, [k * turn[1] if k else 0 for k in range(len(ring))], "evenly round the plant")
+
+    #: The card's two shaders as three.js would hand them over to be compiled.
+    _SHADER = """
+Object.assign(THREE, { MeshLambertMaterial: class {}, Vector4: class {}, Vector2: class {} });
+const flat = Array(HAND_CARD.bends).fill(0);
+const mat = _hdCardMaterial({}, true, { R: 1, top: 1, over: 1, low: 0.2, spans: [[0, 1], [0, 1]], bends: [flat, flat] }, 256);
+const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>\\n#include <worldpos_vertex>',
+                 fragmentShader: '#include <map_pars_fragment>\\n#include <map_fragment>' };
+mat.onBeforeCompile(shader);
+"""
+
+    @skip_without_node
+    def test_a_plant_shows_the_nearest_picture_and_keeps_it(self):
+        """One picture, whatever the eye's bearing: the nearest of its ring.
+        Mixed with the next over the last of the turn between them, one plant
+        in four was a pale double of itself from wherever a person stood. The
+        one it shows is kept a little past half way, and a little past the
+        height the rings change at, or a plant on the line between two would
+        go back and forth as the eye trembles."""
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+const over = 60 * _HD_DEG, round = [...Array(360).keys()], at = (deg, up, was) => handCardView(deg / 360 - 0.75, up * _HD_DEG, over, was);
+const walk = (from, to, up) => { let was = at(from, up, -1), seen = [was]; const by = Math.sign(to - from);
+  for (let d = from; d !== to + by; d += by) { const is = at(d, up, was); if (is !== was) seen.push(is); was = is; } return seen; };
+const rise = (from, to) => { let was = at(270, from, -1); const seen = [was], by = Math.sign(to - from);
+  for (let u = from; Math.abs(u - to) > 1e-9; u += by * 0.5) { const is = at(270, u, was); if (is !== was) seen.push([is, u]); was = is; } return seen; };
+const tremble = (a, b, up) => { let was = at(a, up, -1); const seen = new Set([was]);
+  for (let i = 0; i < 50; i++) seen.add(was = at(i % 2 ? a : b, up, was)); return seen.size; };
+console.log(JSON.stringify({ low: round.map((d) => at(d, 10, -1)), high: round.map((d) => at(d, 42, -1)), top: round.map((d) => at(d, 70, -1)),
+  there: walk(270, 630, 10), back: walk(630, 270, 10), up: rise(5, 80), down: rise(80, 5), still: [tremble(292, 293, 10), tremble(295, 296, 42)] }));""")
+        # (270 degrees is a share of nought: the eye square before the plant.)
+        self.assertEqual(got["low"], [round((d - 270) / 45 + 1e-9) % 8 for d in range(360)])
+        self.assertEqual(got["high"], [8 + round((d - 270) / (360 / 7) + 1e-9) % 7 for d in range(360)])
+        self.assertEqual(set(got["top"]), {15})
+        self.assertEqual(got["there"], [0, 1, 2, 3, 4, 5, 6, 7, 0], "each in its turn, once")
+        self.assertEqual(got["back"], [0, 7, 6, 5, 4, 3, 2, 1, 0])
+        self.assertEqual([x[0] for x in got["up"][1:]], [8, 15])
+        self.assertEqual([x[0] for x in got["down"][1:]], [8, 0])
+        self.assertGreater(got["up"][1][1], got["down"][2][1], "the rings change at one height going up and at a lower one coming down")
+        self.assertGreater(got["up"][2][1], got["down"][1][1])
+        self.assertEqual(got["still"], [1, 1], "it goes back and forth as the eye trembles")
+
+    @skip_without_node
+    def test_one_picture_becomes_the_next_only_as_the_eye_moves(self):
+        """What each plant is told: the picture it showed, the one it shows,
+        and since when, from which the shader works out how far the one has
+        become the other. A scene just built, a still, and a plant the eye has
+        jumped round do not fade; one that has not changed is not sent again."""
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+THREE.InstancedBufferAttribute = class { constructor(array, size) { this.array = array; this.itemSize = size; this.sent = 0; }
+  setUsage() {} set needsUpdate(v) { if (v) this.sent++; } };
+const plant = (x) => [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, x, 0, 0, 1];
+const card = { instanceMatrix: { array: [...plant(0), ...plant(40), ...plant(0).map((v, i) => (i < 12 ? 0 : v))] },
+               geometry: { attributes: {}, setAttribute(k, v) { this.attributes[k] = v; } } };
+const b = { card, count: 3, over: 60 * _HD_DEG }, out = [];
+const eye = (deg, up) => ({ x: 8 * Math.sin(deg * _HD_DEG), y: 0.25 + 8 * Math.tan(up * _HD_DEG), z: 8 * Math.cos(deg * _HD_DEG) });
+const say = () => { const a = card.geometry.attributes.aView; out.push([...Array.from(a.array).slice(0, 3), a.sent]); };
+handCardsTurn([b, { card: null, count: 1 }], eye(0, 5), 0, true); say();
+handCardsTurn([b], eye(10, 5), 1000); say();             // still nearest the same one
+handCardsTurn([b], eye(-40, 5), 2000); say();            // the next
+handCardsTurn([b], eye(140, 5), 3000); say();            // half way round at once
+handCardsTurn([b], eye(140, 40), 4000); say();           // over the ring's height
+handCardsTurn([b], eye(140, 80), 5000); say();           // and overhead
+handCardsTurn([b], eye(140, 80), 5010, true); say();     // a still: at once
+console.log(JSON.stringify(out.concat([Array.from(card.geometry.attributes.aView.array).slice(6)])));""")
+        one = got[2][1]
+        self.assertEqual(got[0], [0, 0, -1e6, 1], "a scene just built shows its pictures at once")
+        self.assertEqual(got[1], got[0], "nothing changed, and it was sent again")
+        self.assertIn(one, (1, 7))
+        self.assertEqual(got[2], [0, one, 2, 2], "from the first to the next, since the second second")
+        self.assertEqual(got[3][0], got[3][1], "it faded through a side the eye has left behind")
+        self.assertEqual(got[3][2:], [-1e6, 3])
+        self.assertEqual((got[4][0], got[4][2]), (got[3][1], 4))
+        self.assertTrue(8 <= got[4][1] <= 14)
+        self.assertEqual(got[5][:3], [got[4][1], 15, 5])
+        self.assertEqual(got[6][:3], [15, 15, -1e6], "a still taken half way through a fade")
+        self.assertEqual(got[7], [0, 0, 0], "a plant not grown yet has nothing to show")
+        self.assertIn("handCardsTurn(H.buckets, e, t, still);", _js("15j-byhand.js"))
+        self.assertIn("handCardsTurn([b], camera.position, 0, true);", _js("15j-byhand.js"))
 
     @skip_without_node
     def test_half_a_sheet_is_the_mean_of_it(self):
@@ -794,6 +875,7 @@ class TheFarPicturesBesideThePlants(unittest.TestCase):
                 self.assertGreater(row["light"], 0.8)
                 self.assertLess(row["light"], 1.2)
                 self.assertLess(row["colour"], 20)
+                self.assertGreater(row["contrast"], 0.5, "washed out: read over more of a pixel than it should be")
 
 
 if __name__ == "__main__":
