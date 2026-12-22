@@ -541,7 +541,8 @@ const _HD_PHOTO = {}, _hdFloor = { value: 0 };
 function _hdPhotoMaterial(kind, surf) {
   const own = handMaterial(kind, surf), key = own.customProgramCacheKey() + '|photo';
   if (_HD_PHOTO[key]) return _HD_PHOTO[key];
-  const mat = own.clone();
+  const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
+    : 'max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
     own.onBeforeCompile(shader);
     shader.uniforms.uHdFloor = _hdFloor;
@@ -549,8 +550,7 @@ function _hdPhotoMaterial(kind, surf) {
     shader.fragmentShader = 'layout( location = 1 ) out highp vec4 hdFaces;\nvarying float vHdY;\nuniform float uHdFloor;\n'
       + shader.fragmentShader.replace('#include <opaque_fragment>', `
   if ( vHdY < uHdFloor ) discard;                    // the ground hides it
-  gl_FragColor = vec4( diffuseColor.rgb * ${HAND_CARD.room.toFixed(3)} * ${kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
-    : `max( 1.0, 1.0 + ${HAND_CARD.lift.toFixed(3)} * ( vHandT - ${HAND_CARD.through.toFixed(3)} ) )`}, 1.0 );
+  gl_FragColor = vec4( diffuseColor.rgb * ${HAND_CARD.room.toFixed(3)} * ${lit}, 1.0 );
   hdFaces = vec4( 0.5 + 0.5 * normalize( normal ), 1.0 );`);
   };
   mat.customProgramCacheKey = () => key;
