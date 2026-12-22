@@ -1,8 +1,10 @@
-# Trees and shrubs by hand: the research so far
+# Trees and shrubs by hand: the reading and the design
 
-Not a plan yet. This folder is the reading that a design for making woody
-plants by hand will be written from, kept here on 22 December 2026 so that a
-restart of the machine cannot lose it. The owner, the same day: "The trees and
+**[`design.md`](design.md) is the design** (22 December 2026, written by one
+agent from the reading below, which it checked against the code as it went;
+its last section says what it verified and what it took on trust). The rest
+of this folder is the reading it was written from, kept here the same day so
+that a restart of the machine could not lose it. The owner, the same day: "The trees and
 shrubs work is very important as is the remaining most common edmonton plants".
 
 Forty-four woody plants are on the region's list (31 shrubs, 10 trees, 3 woody
@@ -31,7 +33,10 @@ as a lead to verify against the code, not as a finding.
 | `blossom-first-summary.txt` | The blossom reader's first summary, before the notes above | Superseded by the notes |
 | `brief.json` | The 44 plants: size, months, the catalogue's facts, and for the 18 the owner's note word for word, ticks, clicked colours and picked photographs | Written by `tools/hand_models/brief.py`'s forerunner |
 | `measuring/` | The scripts the readers measured with | As left; they wrote only to a scratch folder |
-| `design.workflow.js` | The script that runs the readers, three designers from different angles, a judge, four reviewers and a reviser | Stopped after the readers; it names scratch paths that a new session will not have |
+| `design.workflow.js` | The script that ran the readers; its designers, judge and reviewers never ran (the account's limit, twice) | Superseded by `design.md`, which one agent wrote instead; it names scratch paths a new session will not have |
+| `design.md` | **The design**: parts made by hand on the body the woody layers already grow, in ten increments, the first Chokecherry and Pussy Willow | Written; reviewed by one session against the code (the plan of the release that builds its first increment says what that found) |
+| `proto/` | Three sheets from the design's throwaway trial in the real viewer: kit-built racemes, berry bunches and catkins set on a real chokecherry's and pussy willow's own twig ends (top row before, bottom after; software-drawn, true-size parts, no far pictures, no wind) | Evidence for the design's size rule and its second question for the owner |
+| `measuring/design-*` | The design agent's probes: what a part costs, whether the herbs' picture-taker photographs a part, the trial itself | As left |
 
 The photographs the readers looked at are other people's work under their own
 licences and are not here: `tools/hand_models/refs.py` fetches them again. The
@@ -51,13 +56,15 @@ inside a window of months (a willow's bud to its seed head, fruit from green
 to red to black), parts set along a twig and turned with it, cones, seed
 heads, bunches that differ. None of that is decided.
 
+## What the design found wrong in this reading
+
+- `map-crowns.json` says making a tree by hand would take the crown test's
+  subjects: it would not, the test marks them `by_rule`.
+- "3 woody vines": the list has two vines and a woody ground cover.
+- `notes-bark-and-kit.md`: its own section 11 corrects its sections 5 and 7,
+  and its "leaf cards finer than a millimetre a texel" is 1 to 3 mm.
+
 ## What is left
 
-1. Read the three sets of notes against the code and settle what holds.
-2. The design: what a woody plant made by hand is close to, at middle
-   distance, across a yard and from above; what a species' model consists of;
-   every change to shared code; the budget for a yard of twenty shrubs and
-   five trees; how each of the owner's 18 notes is answered; the order of
-   work, its first increment as small as it can be.
-3. The questions only the owner can answer (`map-crowns.json` lists eleven
-   candidates; most can be settled by a test or a measurement instead).
+The design's ten increments, and five questions only the owner can answer
+(they are in `design.md` and in the table at the top of `docs/BACKLOG.md`).
