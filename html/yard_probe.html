@@ -20,7 +20,7 @@ img{max-width:100%;display:block;margin:8px 0}</style>
 //
 //   ?job=URL    one JSON {scene, legacy}: measure, and write
 //               "MEASURED {...}" into document.title, as slope_probe.html does.
-//   ?shots=URL  one JSON {width, height, shots:[{name, scene, quality, view}],
+//   ?shots=URL  one JSON {width, height, still, hand, shots:[{name, scene, quality, view}],
 //               sheets:[{name, title, sub, tiles:[{shot, caption}]}]}: render
 //               each shot through the viewer's own permaSnapshot, lay the
 //               sheets out, and leave them in the page as <img data-sheet>.
@@ -460,7 +460,13 @@ async function sheet(spec, pictures, tileW, tileH) {
 }
 
 async function shots(w, job) {
-  const scenes = {}, pictures = {}, light = {};
+  const scenes = {}, pictures = {}, light = {}, hand = {};
+  // `still`: the viewer stops drawing frames of its own. A shot is drawn by
+  // permaSnapshot whatever the loop does, and on the runs where headless
+  // Chromium draws every frame of its page-time budget, thirty a second in
+  // software, a job of many shots took nine minutes in place of forty seconds
+  // (V4.52's plan has the measurements).
+  if (job.still) w.eval('renderer.setAnimationLoop(null)');
   for (const s of job.shots) {
     if (!scenes[s.scene]) scenes[s.scene] = await (await fetch(s.scene)).json();
     const sc = scenes[s.scene];
@@ -469,7 +475,17 @@ async function shots(w, job) {
     pictures[s.name] = w.permaSnapshot({ width: job.width, height: job.height,
       pixelRatio: 1, mime: 'image/jpeg', quality: 0.9 });
     if (job.measure_light) light[s.name] = await lightOf(w, pictures[s.name]);
+    // The plants made by hand (V4.54): how many are drawn whole and how many
+    // as cards in this shot, and what each sheet of pictures holds.
+    if (job.hand && typeof w.handNearNow === 'function') {
+      hand[s.name] = { now: w.handNearNow(), sheets: typeof w.handCardsNow === 'function' ? w.handCardsNow() : null };
+    }
     out.textContent = 'rendered ' + Object.keys(pictures).length + ' of ' + job.shots.length;
+  }
+  if (job.hand) {
+    const pre = document.createElement('pre');
+    pre.id = 'hand'; pre.textContent = JSON.stringify(hand);
+    document.body.appendChild(pre);
   }
   for (const spec of job.sheets || []) {
     const im = document.createElement('img');

@@ -56,6 +56,10 @@ def cameras(height: float, width: float, focus: float, close: float = 0.0) -> di
         "close": ([0.55 * close, aim + 0.45 * close, 0.7 * close], [0, aim, 0], None),
         "whole": ([0.13 * whole, 0.45 * height + 0.33 * whole, whole], [0, 0.5 * height, 0], None),
         "far": (list(FAR), [0, 0.5 * height, 0], round(fov, 1)),
+        # From nearly overhead, and from half way up the sky: where a far plant
+        # is its flat card, and where it is changing from one card to the other.
+        "above": ([0.04 * whole, 0.5 * height + 1.25 * whole, 0.1 * whole], [0, 0.5 * height, 0], None),
+        "high": ([0.1 * whole, 0.5 * height + 0.85 * whole, 0.8 * whole], [0, 0.5 * height, 0], None),
     }
 
 
@@ -72,9 +76,17 @@ def flower_month(row: dict, want: dict) -> int:
     return int(want.get("flower") or (mr._middle(start, end) if start else 7))
 
 
-def jobs(names: list, out: Path, by_rule: bool = False) -> tuple:
+def turned(point: list, degrees: float) -> list:
+    """``point`` carried round the plant's own upright axis by ``degrees``."""
+    a = math.radians(degrees)
+    x, y, z = point
+    return [x * math.cos(a) + z * math.sin(a), y, -x * math.sin(a) + z * math.cos(a)]
+
+
+def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = ()) -> tuple:
     """(routes, shots) for the plants named: their scenes and every picture.
-    ``by_rule`` draws each by the general layers, model or no model."""
+    ``by_rule`` draws each by the general layers, model or no model; ``turn``
+    walks every camera that many degrees round the plant."""
     import model_references as mr
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
@@ -82,19 +94,20 @@ def jobs(names: list, out: Path, by_rule: bool = False) -> tuple:
     for i, sci in enumerate(names):
         row, want = rows[sci], plan.get(sci, {})
         slug = mr.slug(sci)
-        months = {flower_month(row, want): ["close", "whole", "far"]}
-        for month, views in (want.get("also") or {}).items():
+        months = {flower_month(row, want): list(views or ("close", "whole", "far"))}
+        for month, more in (want.get("also") or {}).items():
             months.setdefault(int(month), [])
-            months[int(month)] += [v for v in views if v not in months[int(month)]]
-        for month, views in months.items():
+            months[int(month)] += [v for v in more if v not in months[int(month)]]
+        for month, shown in months.items():
             scene = mr.scene_for(row, i, month, by_rule=by_rule)
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
             url = f"/__yard/{slug}_{month}.json"
             routes[url] = scene
-            for view in views:
+            for view in shown:
                 at, looks_at, fov = cams[view]
+                at = turned(at, turn) if turn else at
                 name = f"{slug}_m{month}_{view}"
                 shots.append({"name": name, "scene": url, "at": at, "looks_at": looks_at, "fov": fov,
                               "out": str(out / f"{name}.jpg")})
@@ -107,6 +120,13 @@ def main(argv=None) -> int:
     ap.add_argument("names", nargs="*")
     ap.add_argument("--all", action="store_true", help="every plant in shots.json")
     ap.add_argument("--root", default="", help="another checkout's html/: a release's own viewer")
+    ap.add_argument("--draw", default="", choices=("", "whole", "far", "light"),
+                    help="every made plant whole whatever its distance; none of them (cards even close to); "
+                         "or none and no cards (the light plant, as before V4.54): to judge a far picture against")
+    ap.add_argument("--views", default="",
+                    help="the flowering month's pictures, in place of close,whole,far: any of those, above and high")
+    ap.add_argument("--turn", type=float, default=0.0,
+                    help="degrees to walk every camera round the plant: the same pictures from another side")
     ap.add_argument("--by-rule", action="store_true",
                     help="draw each plant by the general layers: the pictures before, from this checkout")
     args = ap.parse_args(argv)
@@ -117,9 +137,10 @@ def main(argv=None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     ry.use_throwaway_database()
-    routes, shots = jobs(names, out, by_rule=args.by_rule)
+    routes, shots = jobs(names, out, by_rule=args.by_rule, turn=args.turn,
+                         views=tuple(v for v in args.views.split(",") if v))
     job = out / "job.json"
-    job.write_text(json.dumps({"px": PX, "shots": shots}), encoding="utf-8")
+    job.write_text(json.dumps({"px": PX, "shots": shots, "draw": args.draw}), encoding="utf-8")
     server = ry.Server(routes, viewer_root=args.root) if args.root else ry.Server(routes)
     try:
         base = server.url("/x").rsplit("/x", 1)[0]
@@ -134,7 +155,7 @@ def main(argv=None) -> int:
     for line in run.stdout.splitlines():
         if line.startswith("{"):
             got = json.loads(line)
-            counts[got["name"]] = {"triangles": got["triangles"], "whole": got["whole"]}
+            counts[got["name"]] = {"triangles": got["triangles"], "whole": got["whole"], "cards": got.get("cards")}
         elif line.startswith(("PAGEERROR", "FAILED")):
             failed = True
             print(line)

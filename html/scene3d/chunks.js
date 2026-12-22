@@ -99,6 +99,9 @@ window.SCENE3D_CHUNKS = [
   // V4.48 (F369): a plant made by hand, for the species the owner starred: the
   // pen, the two distances and the layer, then one chunk a species. Called by
   // 04-quality.js at build and by 08-modes.js's loop, through typeof guards.
+  // V4.54: a made plant from a distance, pictures of its whole model on cards.
+  // Before the kit, because every chunk after the kit is a plant's.
+  'scene3d/15ia-handcards.js',
   'scene3d/15j-byhand.js',
   'scene3d/15k-crocus.js',
   'scene3d/15l-bergamot.js',

@@ -305,6 +305,43 @@ console.log(JSON.stringify(out));
         self.assertGreater(seed["y1"], flower["y1"] + 0.2, "the stalk lengthens in seed")
 
 
+class TheCards(unittest.TestCase):
+    """V4.54, 15ia-handcards.js: a made plant from a distance is pictures of
+    its whole model. What a browser is not needed for."""
+
+    def test_it_is_listed_before_the_kit_and_the_kit_asks_for_it(self):
+        names = _chunks()
+        self.assertLess(names.index("15ia-handcards.js"), names.index("15j-byhand.js"),
+                        "after the kit every chunk is a plant's")
+        kit = _js("15j-byhand.js")
+        self.assertIn("handCardsFor(b, ", kit)
+        self.assertIn("handCardsShared()", kit, "a scene's rebuild would free the sheets")
+
+    @skip_without_node
+    def test_a_smaller_copy_keeps_as_much_covered(self):
+        """A dot two texels across in every eight is 1/16 of the sheet. Halved
+        the usual way no texel of the copy is a third covered and the dots are
+        gone; here the copy keeps the same share."""
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+const S = 64, px = new Uint8Array(S * S * 4);
+for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) px[(y * S + x) * 4 + 3] = (x % 8 < 2 && y % 8 < 2) ? 255 : 0;
+const cut = Math.round(HAND_CARD.alpha * 255);
+console.log(JSON.stringify(handCardCopies(px, S, S, HAND_CARD.alpha).map((l) => {
+  let n = 0; for (let i = 3; i < l.data.length; i += 4) if (l.data[i] >= cut) n++;
+  return [l.width, l.height, n / (l.width * l.height)]; })));""")
+        self.assertEqual([row[:2] for row in got], [[64 >> k, 64 >> k] for k in range(7)])
+        self.assertAlmostEqual(got[0][2], 1 / 16)
+        self.assertAlmostEqual(got[1][2], 1 / 16, msg="the first copy lost the dots")
+        for width, _height, share in got:
+            self.assertGreaterEqual(share, 1 / 16 - 1e-9, f"the {width}-texel copy covers less than the sheet")
+
+    @skip_without_node
+    def test_a_sheet_that_is_not_square_halves_to_one_texel(self):
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+console.log(JSON.stringify(handCardCopies(new Uint8Array(12 * 6 * 4).fill(255), 12, 6, 0.3).map((l) => [l.width, l.height])));""")
+        self.assertEqual(got, [[12, 6], [6, 3], [3, 1], [1, 1]])
+
+
 class TheSheets(unittest.TestCase):
     """tools/hand_models: every plant made has its row, and a sheet asks only
     for pictures its row has taken."""
@@ -349,7 +386,7 @@ class TheSheets(unittest.TestCase):
 
     def test_the_close_camera_looks_at_the_flowers(self):
         cams = self.shoot.cameras(0.8, 0.45, 0.9)
-        self.assertEqual(set(cams), {"close", "whole", "far"})
+        self.assertEqual(set(cams), {"close", "whole", "far", "high", "above"})
         at, looks_at, fov = cams["close"]
         self.assertAlmostEqual(looks_at[1], 0.72)
         self.assertGreater(at[1], looks_at[1], "from a little above")
@@ -387,7 +424,8 @@ class TheRealViewer(unittest.TestCase):
                           "view": {"at": [0.5, h + 0.3, 0.7], "looks_at": [0, h * 0.6, 0]}})
             shots.append({"name": f"{i}__far", "scene": url, "quality": 2,
                           "view": {"at": [6, 3, 9], "looks_at": [0, h * 0.5, 0]}})
-        routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "shots": shots}
+        routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
+                                        "still": True, "shots": shots}
         srv = ry.Server(routes)
         try:
             # A picture needs about half a second of page time. The page is
@@ -400,6 +438,9 @@ class TheRealViewer(unittest.TestCase):
         finally:
             srv.stop()
         cls.dom, cls.pictures, cls.wanted = dom, ry.images(dom, "shot"), [s["name"] for s in shots]
+        import html
+        said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
+        cls.hand = json.loads(html.unescape(said.group(1))) if said else {}
 
     def test_every_picture_was_drawn(self):
         self.assertNotIn("3D viewer error", self.dom)
@@ -407,6 +448,34 @@ class TheRealViewer(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(name, self.pictures)
                 self.assertGreater(len(self.pictures[name]), 3000)
+
+    def test_near_the_eye_a_plant_is_whole_and_beyond_it_is_its_cards(self):
+        """V4.54: from 11 m every made plant is pictures of its whole model on
+        cards and none is whole; from under a metre the plant is whole."""
+        self.assertTrue(self.hand, "the probe said nothing of the made plants")
+        for name in self.wanted:
+            now = self.hand[name]["now"]
+            with self.subTest(name):
+                self.assertGreaterEqual(now["plants"], 1)
+                self.assertEqual(now["cards"], now["plants"], "a made plant with no cards")
+                if name.endswith("__far"):
+                    self.assertEqual(now["whole"], 0)
+                else:
+                    self.assertGreaterEqual(now["whole"], 1)
+
+    def test_every_sheet_of_pictures_holds_a_plant(self):
+        """A sheet that is all clear is a plant that vanishes at a distance,
+        and one that is all covered is a plant drawn as a square."""
+        sheets = {}
+        for said in self.hand.values():
+            for sheet in said["sheets"] or []:
+                sheets[sheet["key"]] = sheet
+        self.assertGreaterEqual(len(sheets), len(_models()))
+        for key, sheet in sheets.items():
+            with self.subTest(key):
+                self.assertGreater(sheet["cover"], 0.004)
+                self.assertLess(sheet["cover"], 0.75)
+                self.assertGreaterEqual(sheet["copies"], 8, "the smaller copies, down to one texel")
 
 
 if __name__ == "__main__":

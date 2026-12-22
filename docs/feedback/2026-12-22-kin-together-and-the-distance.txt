@@ -1,0 +1,34 @@
+The owner on the plants made by hand, 22 December 2026
+======================================================
+
+Two messages, word for word, spelling included. The first asked for the review that became
+V4.53 (docs/plans/V4.53-the-by-hand-process-reviewed.md). The second answered that review's
+four questions, and is the first word from the owner on how the models look in the app.
+
+1. With twenty-five plants made and the sixth batch just begun:
+
+"Asses the process so far and make any notes and edits to the process. We will be running it up
+with the rest of the edmonton list so we may as well make it efficient and learn from the
+process so far."
+
+2. To the review, which ended on the order to make the 208 that are left in (kin together, or
+most planted first), a look on a graphics card, surface and light, and the woody plants:
+
+"Kin together is fine just batch the work. Models look good in 3d up close. Would like them to
+look better at a distance too. The trees and shrubs work is very important as is the remaining
+most common edmonton plants"
+
+What each part is taken to mean, and these readings are a session's, not the owner's:
+
+- "Kin together is fine just batch the work": the order is the region's list by kinship
+  (.claude/skills/hand-models/queue.md), in batches, without waiting between them.
+- "Models look good in 3d up close": the owner has looked at the whole models in the app. It is
+  not a tick of any line in docs/OWNER_CHECKS.md: those ask about particular things (hair in
+  motion, the change at 5 m, the frame rate), and only the owner ticks them.
+- "Would like them to look better at a distance too": past the distance a plant is drawn whole
+  (5 m at Lifelike, 3 m at the default Detail) it is the light version that shows, and the
+  light version is what the owner is seeing across a yard.
+- "The trees and shrubs work is very important as is the remaining most common edmonton plants":
+  the 44 woody plants, which the review said the kit is not for as it stands, and what is left
+  of the most-likely-planted tier: nineteen plants, twelve of them woody, five grasses and a
+  sedge, wild blue flax and prairie sagewort.

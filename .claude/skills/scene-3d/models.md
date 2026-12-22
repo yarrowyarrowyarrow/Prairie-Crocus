@@ -126,20 +126,25 @@ notes word for word, and treat a picked colour as a proposal to check, not a mea
 **The procedure is its own skill, `hand-models`** (the order, the commands, what every first
 build got wrong); this section says what a model is.
 
-[V4.48](../../../docs/plans/V4.48-five-plants-by-hand.md) took step 8 for the first five of the 19 plants the
-owner starred (Prairie Crocus, Wild Bergamot, Three-flowered Avens, Fireweed, Smooth Aster), and
-[V4.49](../../../docs/plans/V4.49-the-next-five-by-hand.md), on the owner's "Do the next five", five more
-(Canada Anemone, both strawberries, Lindley's Aster, Meadow Blazingstar), and V4.50 the last five starred
-herbs (four flat tops as one model, and the hyssop): each is drawn
-whole, through its year, by a chunk of its own on `15j-byhand.js`'s kit, built twice (whole near the eye,
-light beyond). **Read the owner's notes first** (`docs/feedback/2026-12-21-reference-page-notes.txt`, 73
-plants, word for word) and the owner's word on the five before making the next. To make one: copy the
-nearest chunk, read the species' picks off the reference page, name the photographs in the header, and
-photograph it with `tools/hand_models/` (its README: the owner's photographs, the pictures before from a
-`git worktree` of the release before, the pictures after, the sheets; cameras from the plant's own size, the
-light version from 7 m through a long lens). **The owner's standing word (21 December 2026): "go ahead with
-the rest of the most popular in batches of 5 at a time"**; the order is in `docs/BACKLOG.md`'s F369 row and
-[V4.50](../../../docs/plans/V4.50-the-last-starred-herbs.md).
+A species with a model in `HAND_MODELS` (`15j-byhand.js`, the kit, and a chunk a family of plants) is
+drawn whole, through its year, by that chunk and by none of the general layers. **It is drawn three ways,
+by where the eye is:**
+
+- **whole**, within `HAND_NEAR.reach` (5 m at Lifelike, 3 m at the default Detail) and a budget of
+  triangles: the model's full geometry, in pools that copy the light mesh's matrix each frame;
+- **as cards beyond that** (V4.54, `15ia-handcards.js`): the whole model photographed once from eight
+  sides and from above onto one sheet, an upright card that turns to the eye and shows the picture from
+  nearest that side, and a flat one for the eye overhead. The owner asked for it: *"Models look good in 3d
+  up close. Would like them to look better at a distance too."* Nothing in a model's chunk is for the
+  cards: they are whatever the whole model is;
+- **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
+  the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
+  brush leans it. Keep it cheap; nobody sees it.
+
+A plant marked `by_rule` is drawn by the general layers whatever is made for it: a probe's and a picture
+tool's switch (V4.53), never `build_scene`'s. **Read the owner's notes first**
+(`docs/feedback/2026-12-21-reference-page-notes.txt`, 73 plants, word for word, and
+`docs/feedback/2026-12-22-kin-together-and-the-distance.txt`).
 
 The index rows in `docs/plans/README.md` say what each shipped. What nobody has seen on a
 graphics card is listed for the owner in docs/OWNER_CHECKS.md.

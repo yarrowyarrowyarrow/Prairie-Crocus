@@ -506,6 +506,12 @@ def main(argv=None) -> int:
     ap.add_argument("--tiles", action="store_true",
                     help="also save every tile on its own")
     ap.add_argument("--size", default="1280x760", help="a tile, WxH")
+    ap.add_argument("--still", action="store_true",
+                    help="stop the viewer drawing frames of its own between "
+                         "pictures (a picture is drawn all the same). On a run "
+                         "where headless Chromium draws every frame of its "
+                         "page-time budget in software, the sheets take hours "
+                         "without it (V4.54)")
     ap.add_argument("--light", action="store_true",
                     help="the light sheet instead, each picture measured "
                          "(light.jpg and light.json)")
@@ -542,6 +548,7 @@ def main(argv=None) -> int:
     spec = (light_job(label, width, height) if args.light
             else job(label, name, with_example, width, height))
     spec["keep_shots"] = bool(args.tiles)
+    spec["still"] = bool(args.still)
     # "As the window opens" is the view the window would choose for that
     # scene (V3.44): the street, or the house or the whole yard where the
     # street cannot see the planting.

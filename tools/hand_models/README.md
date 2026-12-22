@@ -75,7 +75,15 @@ on the owner's copy). Add the row with the model.
 The cameras are worked out from the plant's own height and width
 (`shoot.cameras`): close on the flowers, the whole plant, and from seven
 metres through a long lens, which is past where a plant is drawn whole
-(`HAND_NEAR.reach`) and so shows the light version.
+(`HAND_NEAR.reach`) and so shows its cards (V4.54: pictures of the whole
+model, `html/scene3d/15ia-handcards.js`). Two more cameras are there to ask
+for by name: `--views high,above` photographs the flowering month from half
+way up the sky and from nearly overhead, where a far plant changes from its
+upright card to its flat one. `--turn 90` walks every camera a quarter of
+the way round the plant. `--draw whole` has every made plant drawn whole
+whatever its distance, `--draw far` every one as its cards even close to,
+and `--draw light` the cards off (the light plant, as before V4.54): the
+same view three ways is how a far picture is judged.
 
 Software rendering changes light and edges, not shapes or sizes; what only a
 graphics card can show is in `docs/OWNER_CHECKS.md`.

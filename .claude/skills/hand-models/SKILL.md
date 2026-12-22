@@ -69,6 +69,10 @@ are never committed.
    the one strip a plant it names (`<slug>_strip.jpg`: close, whole, far).
    Compare with the contact sheet, part by part, against the list below. Two
    rounds is usual; a third means the numbers of step 1 were not written down.
+   `--views high,above` looks from half way up and from overhead, `--turn 90`
+   from another side, and `--draw whole` or `--draw far` has every plant whole
+   or every plant its cards whatever the distance, to judge one against the
+   other.
 5. **The sheets and the table.** `python tools/hand_models/sheets.py
    docs/plans/V<release> --before S/before --after S/after --was V<last>
    --now V<release> NAMES` makes the plan's copy and prints the plan's table
@@ -95,8 +99,13 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **Under the ground.** A leaf hanging from a point at ground level ends
   below it: start a few millimetres up and turn any direction that heads
   down back to level.
-- **The light plant shows nothing.** Beyond 5 m the showy parts want to be
-  1.3 to 2.3 times their size and a tenth as many. Look at the far picture.
+- **Tuning the light plant.** Since V4.54 nobody sees it: beyond the whole
+  plants a plant is pictures of its own whole model on cards
+  (`html/scene3d/15ia-handcards.js`), and the light build is its shadow and
+  what a click picks. Give it the plant's outline in a few hundred to two
+  thousand triangles and spend nothing on its flowers. The far picture is
+  worth one look all the same: a card is the whole model, so what is thin
+  there is thin in the model.
 - **Small on a tall plant.** Over a metre, heads and leaves of the right size
   read as specks on poles: more stems, leaves on the branches, and judge it
   in the whole-plant picture, not the close one.

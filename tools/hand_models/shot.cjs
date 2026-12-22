@@ -32,21 +32,34 @@ const fs = require('fs');
   for (const s of job.shots) {
     if (s.scene !== shown) {
       const scene = await (await fetch(base + s.scene)).json();
-      await page.evaluate((sc) => { window.permaSetQuality(2); window.permaSetScene(sc); }, scene);
+      await page.evaluate(([sc, draw]) => {
+        // 'light': the cards off, so the light plant is what a distance shows (as before V4.54).
+        if (typeof HAND_CARD !== 'undefined') HAND_CARD.on = draw !== 'light';
+        window.permaSetQuality(2); window.permaSetScene(sc);
+      }, [scene, job.draw || '']);
       await page.waitForFunction(() => window.permaModelsReady(), null, { timeout: 120000 });
       await page.waitForTimeout(500);
       shown = s.scene;
     }
     const got = await page.evaluate((s) => {
+      // `draw`: 'whole' has every made plant drawn whole whatever its distance,
+      // 'far' none (its cards, even close to), 'light' none and no cards.
+      if (typeof HAND_NEAR !== 'undefined') {
+        if (!window.__reach0) window.__reach0 = HAND_NEAR.reach.slice();
+        HAND_NEAR.reach = s.draw === 'whole' ? [0, 1e6, 1e6] : s.draw === 'far' ? [0, 0, 0] : window.__reach0.slice();
+        if (s.draw === 'whole') { if (!window.__tris0) window.__tris0 = HAND_NEAR.tris.slice(); HAND_NEAR.tris = [0, 1e9, 1e9]; }
+        else if (window.__tris0) HAND_NEAR.tris = window.__tris0.slice();
+      }
       camera.position.set(...s.at); controls.target.set(...s.looks_at); controls.update();
       if (!window.__fov0) window.__fov0 = camera.fov;
       camera.fov = s.fov || window.__fov0; camera.updateProjectionMatrix();
       const url = window.permaSnapshot({ width: s.px, height: s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92 });
       const whole = typeof handNearNow === 'function' ? handNearNow() : null;
-      return { url: url, whole: whole ? whole.whole : null, triangles: renderer.info.render.triangles };
-    }, Object.assign({ px: job.px }, s));
+      return { url: url, whole: whole ? whole.whole : null, cards: whole ? whole.cards : null,
+               triangles: renderer.info.render.triangles };
+    }, Object.assign({ px: job.px, draw: job.draw || '' }, s));
     fs.writeFileSync(s.out, Buffer.from(got.url.split(',')[1], 'base64'));
-    console.log(JSON.stringify({ name: s.name, triangles: got.triangles, whole: got.whole }));
+    console.log(JSON.stringify({ name: s.name, triangles: got.triangles, whole: got.whole, cards: got.cards }));
   }
   for (const e of new Set(errors)) console.log(e);
   await browser.close();

@@ -371,6 +371,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the preview opens as quickly as it did before the plants made by hand (the viewer now loads sixteen more files at its start, and will load about thirty when the list is done); walking among ten whole plants is as smooth as walking among ten others.
   - Wrong if: the preview is seconds slower to open than it was, or the walk stutters among made plants and not elsewhere. Either says the models want packing into fewer files or a smaller budget before 200 more are made.
   - From: [V4.53](plans/V4.53-the-by-hand-process-reviewed.md)
+- [ ] **Place a Boreal Yarrow, a Fireweed, a Smooth Aster, a Harebell and a Bearberry two metres apart → View → 3D Preview → ⚙ → Detail: Lifelike → 🚶 Walk. Stand eight metres back and look; walk slowly up to them; walk a circle round them at eight metres; then leave Walk and look straight down on them.**
+  - Should see: from eight metres each plant as full as it is close to (the yarrow all its stems and heads, the bearberry a leafy patch), in the same colours and about as bright. Walking in, each plant changes once, at about five metres, from a picture of itself to itself. From overhead each is a rosette or a patch, not a line.
+  - Wrong if: a plant at a distance is a flat square, has a hard pale or dark box round it, or is much brighter or darker than the same plant close to; the change at five metres is a jump you notice every time (say so: it can be made a fade); a plant flips between two pictures as you stand still, or jumps as you walk round it more than you can live with; from overhead a plant is a thin line or is missing; a far plant stands still in a wind that moves everything round it and that bothers you.
+  - From: [V4.54](plans/V4.54-the-made-plants-from-a-distance.md)
 
 ### If the 3D will not draw
 

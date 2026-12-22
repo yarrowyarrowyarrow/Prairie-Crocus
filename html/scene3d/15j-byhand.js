@@ -45,7 +45,10 @@
 //     15h-clusters.js's arrangement: the light one is collapsed in its own
 //     shader (`aGone`) and stays where every other chunk expects it, so it is
 //     what a click picks, what the walker's brush leans and what the year
-//     slider grows, and the whole one copies its matrix each frame.
+//     slider grows, and the whole one copies its matrix each frame. Since
+//     V4.54 the light one is drawn as nothing at any distance, and beyond the
+//     whole plants a plant is pictures of its own whole model on cards
+//     (15ia-handcards.js): the light one is its shadow and its handle.
 //
 // A model is built in metres at the species' own grown size and then put in
 // units of that height, as every body is, so the wind's sway (which reads a
@@ -531,7 +534,8 @@ function handGeometry(model, stage, v, lod, H, W) {
 function handShared() {
   const geos = [];
   for (const g of _HAND_GEO.values()) for (const part of HAND_PARTS) if (g[part]) geos.push(g[part]);
-  return { geos: geos, mats: Object.values(_HAND_MATS) };
+  const cards = typeof handCardsShared === 'function' ? handCardsShared() : { geos: [], mats: [] };
+  return { geos: geos.concat(cards.geos), mats: Object.values(_HAND_MATS).concat(cards.mats) };
 }
 
 // The model a plant is drawn by, or null: none made for it; Stylised, which
@@ -562,11 +566,11 @@ const _hdM = new THREE.Matrix4(), _hdF = new THREE.Vector3();
 
 // A light geometry of this mesh's own: the model's buffers, and which of its
 // plants are drawn whole instead.
-function _hdOwn(master, count) {
+function _hdOwn(master, count, gone0) {
   const g = new THREE.BufferGeometry();
   g.index = master.index;
   for (const name in master.attributes) g.setAttribute(name, master.attributes[name]);
-  const gone = new THREE.InstancedBufferAttribute(new Float32Array(count), 1);
+  const gone = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(gone0 || 0), 1);
   gone.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aGone', gone);
   return g;
@@ -594,9 +598,22 @@ function buildHandLayer(list, month, year, terrain) {
     const places = b.plants.map((p) => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     b.count = total; b.far = {}; b.near = null; b.ref = null;
+    // From a distance: pictures of the whole plant on cards (15ia-handcards.js),
+    // in the leaf colour of this month. With them the light plant is drawn as
+    // nothing from the start, and stays the shadow and the handle.
+    const tint = Object.create(b.plants[0]);
+    tint.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || tint.color;
+    tint.health = 1; tint.opacity = 1;
+    const cards = typeof handCardsFor === 'function' ? handCardsFor(b, bodyColor(tint, month)) : null;
+    b.card = null;
+    if (cards) {
+      b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0), cards.mat, total);
+      b.card.castShadow = false; b.card.receiveShadow = true;
+      b.card.userData.part = 'hand_card';
+    }
     for (const part of HAND_PARTS) {
       if (!far[part]) continue;
-      const mesh = instancedMesh(_hdOwn(far[part], total), total, handMaterial(part, b.surf),
+      const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0), total, handMaterial(part, b.surf),
                                  part !== 'fuzz');
       mesh.userData.part = 'hand_' + part;
       b.far[part] = mesh;
@@ -627,6 +644,7 @@ function buildHandLayer(list, month, year, terrain) {
                      part === 'leaf' ? leafCol : pigCol);
           }
         }
+        if (b.card) setInst2(b.card, idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY, pigCol);
         names[idx] = p.common_name || '';
         ids[idx] = p.plant_id;
         H.items.push({ b, i: idx, x, y: gy + sy * m * 0.6, z: -wy, leafCol, pigCol });
@@ -641,6 +659,13 @@ function buildHandLayer(list, month, year, terrain) {
       mesh.userData.pick = names;
       mesh.userData.pickId = ids;
       plantsGroup.add(mesh);
+    }
+    if (b.card) {
+      b.card.instanceMatrix.needsUpdate = true;
+      if (b.card.instanceColor) b.card.instanceColor.needsUpdate = true;
+      b.card.userData.pick = names;          // so the year slider grows it and a click finds it
+      b.card.userData.pickId = ids;
+      plantsGroup.add(b.card);
     }
     H.buckets.push(b);
   }
@@ -700,6 +725,10 @@ function stepHandModels(t) {
     if (!same) {
       const touched = new Set();
       const gone = (it, v) => {
+        if (it.b.card) {                     // the light plant is drawn as nothing already
+          it.b.card.geometry.attributes.aGone.setX(it.i, v); touched.add(it.b.card);
+          return;
+        }
         for (const part of HAND_PARTS) {
           const mesh = it.b.far[part];
           if (mesh) { mesh.geometry.attributes.aGone.setX(it.i, v); touched.add(mesh); }
@@ -744,7 +773,8 @@ function stepHandModels(t) {
 // For a still and a probe: choose now, whatever the clock says.
 function handNearNow() {
   if (_hand) { _hand.last = -1e9; stepHandModels(performance.now()); }
-  return _hand ? { plants: _hand.items.length, whole: _hand.shown.size } : null;
+  return _hand ? { plants: _hand.items.length, whole: _hand.shown.size,
+                   cards: _hand.buckets.reduce((n, b) => n + (b.card ? b.count : 0), 0) } : null;
 }
 
 if (typeof window !== 'undefined') {
