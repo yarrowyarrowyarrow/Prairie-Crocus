@@ -32,8 +32,11 @@
 //
 // **The pictures are taken from where the eye is.** A ring of eight from a
 // walker's height, a ring of seven from half way up the sky, and one from
-// straight above. The two nearest the eye's bearing are shown, one becoming
-// the next over the last of the turn between them.
+// straight above. **A plant shows one of them** (handCardsTurn), the nearest to
+// where the eye is, and keeps it until the next is nearer by a little; then
+// the one becomes the other in a quarter of a second. (Shown as a mixture of
+// the two nearest wherever the eye stood between them, a quarter of a bed was
+// at any time a pale double of itself.)
 //
 // **The card stands where the plant's own parts are** (_hdCardShape). It is one
 // sheet bent along its height, each row as far before or behind the plant's
@@ -86,12 +89,16 @@ const HAND_CARD = {
   edge: [0, 0.92],          // drawn so: the picture's cover from the first of these to the second is none to all
   dots: 0.125,              // half of one sample's share of a pixel: a screen of dots moves a pixel's cover so far
                             // either way, so that a blade that covers less than a sample is not simply lost
-  turn: 0.12,               // the share of the turn from one picture to the next in which the one becomes the other
-  swap: [27, 33],           // degrees overhead over which the low ring gives way to the high one: just over where a
-                            // walker sees a low plant three metres off, for between the two it is faintly double
+  sharp: 0.5,               // a picture is read over this share of a pixel's width. Over all of it, as the graphics card
+                            // would, a far plant has six tenths of the light and dark in it of one drawn whole, and
+                            // reads as washed out beside it; over half, seven; and less than half would sparkle
+  turn: 0.06,               // how far past half way to the next picture round a plant keeps the one it shows
+  swap: [25, 28],           // degrees overhead: over the second a plant goes over to the high ring, under the first back
+                            // to the low one. About there each is as far from the plant as the other
   over: [0.9, 0.5],         // the view from above takes over at this slope, and this much steeper for each time
                             // the plant is taller than it is wide to one side
-  swapOver: 4,              // degrees to either side of there, over which the one goes and the other comes
+  swapOver: 1.5,            // and goes back this many degrees under there
+  fade: 0.25,               // seconds in which one picture becomes the next
   bends: 8,                 // the rows its shape is read at, from the front of the plant to its top
   rise: 0.15,               // what lies in front of the plant keeps this share of the slope its picture looks down
                             // at off the ground, clear of uneven ground
@@ -106,6 +113,7 @@ const HAND_CARD = {
 };
 const _HD_DEG = Math.PI / 180;
 const _HAND_CARDS = new Map();          // key -> {geo, mat, pic: {map, faces}, shape, mb, used}
+const HAND_CLOCK = { value: 0 };         // seconds, by the loop's clock (15j-byhand.js: stepHandModels)
 let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0, _hdCardBuilt = 0;
 
 // Whether a picture's cover can be drawn as a share of a pixel: the canvas
@@ -148,7 +156,7 @@ function _hdCardViews(px, lowUp) {
 // nearly overhead a flat card (`uv` 2 to 3 up) with the view from above takes
 // its place, at the height of what is seen from there.
 function _hdCardVertex() {
-  const C = HAND_CARD, f = (v) => Number(v).toFixed(5), [low, high] = C.rings, r = (deg) => f(deg * _HD_DEG);
+  const C = HAND_CARD, f = (v) => Number(v).toFixed(5), [low, high] = C.rings;
   const c1 = f(Math.cos(high.up * _HD_DEG)), s1 = f(Math.sin(high.up * _HD_DEG));
   return `
 #ifdef USE_INSTANCING
@@ -160,16 +168,18 @@ function _hdCardVertex() {
   vec2 hdFront = vec2( dot( hdTo, hdX ), dot( hdTo, hdZ ) ) / ( hdWide * hdWide );
   float hdAway = length( hdFront );
   hdFront = hdAway > 0.0001 ? hdFront / hdAway : vec2( 0.0, 1.0 );
-  float hdUp = atan( hdTo.y / hdTall, max( hdAway, 0.0001 ) );
   // A few millimetres of each plant's own, so that two lying side by side do not flicker.
   float hdOwn = 0.004 * fract( sin( dot( hdO.xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) / hdTall;
-  vHdOver = smoothstep( uHdBox.z - ${r(C.swapOver)}, uHdBox.z + ${r(C.swapOver)}, hdUp );
+  // The picture it showed, the one it shows, and how far the one has become the other (handCardsTurn).
+  float hdNew = clamp( ( uHdNow - aView.z ) / ${f(C.fade)}, 0.0, 1.0 );
+  vHdOver = mix( step( 14.5, aView.x ), step( 14.5, aView.y ), hdNew );
   if ( uv.y > 1.5 ) {
     transformed = vec3( ( 2.0 * uv.x - 1.0 ) * hdR, uHdBox.y + hdOwn, ( 5.0 - 2.0 * uv.y ) * hdR );
     vHdAt = vec4( uv.x, uv.y - 2.0, 0.0, 0.0 ); vHdFront = normalize( hdZ.xz );
-    vHdA = vec4( 0.875, 0.8, 0.875, 0.8 ); vHdB = vHdA; vHdMix = vec4( 0.0, 0.0, 0.0, 0.5 );
+    vHdA = hdPicture( 15.0, 1.0 ); vHdB = vec4( 0.0 ); vHdFlat = 1.0;
   } else {
-    float hdHigh = smoothstep( ${r(C.swap[0])}, ${r(C.swap[1])}, hdUp ), hdC0 = uHdLow.x, hdS0 = uHdLow.y;
+    float hdWas = aView.x > 14.5 ? aView.y : aView.x, hdIs = aView.y > 14.5 ? aView.x : aView.y;
+    float hdHigh = mix( step( ${f(low.n - 0.5)}, hdWas ), step( ${f(low.n - 0.5)}, hdIs ), hdNew ), hdC0 = uHdLow.x, hdS0 = uHdLow.y;
     // Where this row stands, up and back from the plant's foot: in the low ring's shape, the high one's, or on the way.
     vec2 hdAt = uHdBend[ int( uv.y * ${f(C.bends - 1)} + 0.5 ) ];
     float hdV0 = mix( uHdSpan.x, uHdSpan.y, uv.y ), hdV1 = mix( uHdSpan.z, uHdSpan.w, uv.y );
@@ -178,14 +188,10 @@ function _hdCardVertex() {
     float hdOut = ( 2.0 * uv.x - 1.0 ) * hdR;
     transformed = vec3( hdFront.y * hdOut - hdFront.x * hdS, hdH, - hdFront.x * hdOut - hdFront.y * hdS );
     vHdFront = normalize( hdTo.xz + vec2( 0.0, 0.0001 ) );
-    // Its place in the low ring's picture and in the high one's, and which pictures those are.
+    // Its place in a picture of the low ring's and in one of the high one's.
     vHdAt = vec4( uv.x, ( hdH * hdC0 + hdS * hdS0 - uHdSpan.x ) / ( uHdSpan.y - uHdSpan.x ),
                   uv.x, ( hdH * ${c1} + hdS * ${s1} - uHdSpan.z ) / ( uHdSpan.w - uHdSpan.z ) );
-    float hdAz = atan( hdFront.y, hdFront.x ) - 1.5707963;
-    vec3 hdJ0 = hdNearest( hdAz, ${f(low.n)} ), hdJ1 = hdNearest( hdAz, ${f(high.n)} );
-    vHdA = vec4( mod( hdJ0.x, 4.0 ) * 0.25, floor( ( hdJ0.x + 0.5 ) / 4.0 ) * 0.4, mod( hdJ0.y, 4.0 ) * 0.25, floor( ( hdJ0.y + 0.5 ) / 4.0 ) * 0.4 );
-    vHdB = vec4( hdJ1.x * 0.125, 0.8, hdJ1.y * 0.125, 0.8 );
-    vHdMix = vec4( hdHigh, hdJ0.z, hdJ1.z, 1.0 );
+    vHdA = hdPicture( hdWas, 1.0 - hdNew ); vHdB = hdPicture( hdIs, hdNew ); vHdFlat = 0.0;
   }
   // Whichever does not show at all is not drawn.
   if ( uv.y > 1.5 ? vHdOver <= 0.0 : vHdOver >= 1.0 ) transformed = vec3( 0.0 );
@@ -193,8 +199,7 @@ function _hdCardVertex() {
   transformed *= 1.0 - aGone;`;
 }
 
-// The card's material: the pictures nearest where the eye is, one becoming
-// the next over the last of the turn between them; drawn by their cover
+// The card's material: the picture each plant shows, drawn by its cover
 // (`soft`), or cut out by it. `shape` is _hdCardShape's.
 function _hdCardMaterial(pic, soft, shape, px) {
   const mat = new THREE.MeshLambertMaterial({ map: pic.map, alphaToCoverage: soft });
@@ -205,19 +210,21 @@ function _hdCardMaterial(pic, soft, shape, px) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uHdBox = { value: box }; shader.uniforms.uHdSpan = { value: span }; shader.uniforms.uHdClear = { value: 2 / px };
     shader.uniforms.uHdLow = { value: low }; shader.uniforms.uHdBend = { value: bend }; shader.uniforms.uHdFaces = { value: pic.faces };
+    shader.uniforms.uHdNow = HAND_CLOCK;
     shader.vertexShader = `attribute float aGone;
+attribute vec3 aView;             // the picture it showed, the one it shows, and since when (seconds)
+uniform float uHdNow;
 uniform vec3 uHdBox;              // half its width, the flat card's height, and how far overhead that takes over
 uniform vec4 uHdSpan;             // the lowest and the highest row of the low ring's pictures, and of the high one's
 uniform vec2 uHdLow;              // the low ring's cosine and sine
 uniform vec2 uHdBend[ ${C.bends} ];        // how far back each row stands, for the low ring's pictures and for the high one's
-varying vec4 vHdAt, vHdA, vHdB, vHdMix;
+varying vec4 vHdAt, vHdA, vHdB;   // its place in a low picture and a high one; the picture it showed and the one it shows
 varying vec2 vHdFront;            // level, toward the eye: which way the card faces in the world
-varying float vHdOver;            // how far the view from above has taken over
-// The picture nearest a bearing, the next nearest, and how much of that one shows.
-vec3 hdNearest( float az, float n ) {
-  float at = az * n / 6.2831853, j = floor( at + 0.5 );
-  at -= j;
-  return vec3( mod( j, n ), mod( j + ( at < 0.0 ? -1.0 : 1.0 ), n ), 0.5 * smoothstep( ${f(0.5 - C.turn)}, 0.5, abs( at ) ) );
+varying float vHdOver, vHdFlat;   // how far the view from above has taken over; this is the flat card
+// Picture \`k\`: where it is on the sheet, how large, and how much of it shows.
+vec4 hdPicture( float k, float share ) {
+  if ( k < ${f(C.rings[0].n - 0.5)} ) return vec4( mod( k, 4.0 ) * 0.25, floor( ( k + 0.5 ) / 4.0 ) * 0.4, 1.0, share );
+  return vec4( ( k - ${f(C.rings[0].n)} ) * 0.125, 0.8, 0.5, share );
 }
 ` + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + _hdCardVertex())
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
@@ -228,9 +235,9 @@ vec3 hdNearest( float az, float n ) {
     handCardLit(shader);
     // (After `map`'s own line, which the pictures are read from.)
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
-varying vec4 vHdAt, vHdA, vHdB, vHdMix;
+varying vec4 vHdAt, vHdA, vHdB;
 varying vec2 vHdFront;
-varying float vHdOver;
+varying float vHdOver, vHdFlat;
 uniform float uHdClear;
 uniform vec2 uHdLow;
 vec4 hdSum = vec4( 0.0 );         // the colours times their cover, and the cover
@@ -252,14 +259,20 @@ void hdTap( vec2 at, vec2 tile, float side, vec2 dx, vec2 dy, vec2 up, float sha
   float clear = uHdClear / side;
   if ( min( at.x, at.y ) < clear || max( at.x, at.y ) > 1.0 - clear ) return;
   vec2 size = vec2( 0.25, 0.4 ) * side, p = tile + at * size;
-  vec4 c = textureGrad( map, p, dx * size, dy * size );
+  dx *= ${f(C.sharp)} * size; dy *= ${f(C.sharp)} * size;
+  vec4 c = textureGrad( map, p, dx, dy );
   if ( c.a < 0.004 ) return;
-  vec3 way = hdWhichWay( p, dx * size, dy * size );
+  vec3 way = hdWhichWay( p, dx, dy );
   float a = share * clamp( ( c.a - ${f(E[0])} ) / ${f(E[1] - E[0])}, 0.0, 1.0 );
   hdSum += a * vec4( c.rgb / c.a, 1.0 );
   hdWay += a * vec3( way.x, way.y * up.x + way.z * up.y, way.z * up.x - way.y * up.y );
-  if ( share > 0.5 ) hdKept = vec2( hdStands( at, vec2( hdSunAt.x, hdSunAt.y * up.x - hdSunAt.z * up.y ), tile, size, side ),
+  if ( share >= 0.5 ) hdKept = vec2( hdStands( at, vec2( hdSunAt.x, hdSunAt.y * up.x - hdSunAt.z * up.y ), tile, size, side ),
                                     hdStands( at, vec2( 0.0, up.x ), tile, size, side ) );
+}
+void hdShow( vec4 v, vec4 dx, vec4 dy ) {
+  if ( v.w < 0.001 ) return;
+  if ( v.z > 0.75 ) hdTap( vHdAt.xy, v.xy, v.z, dx.xy, dy.xy, uHdLow, v.w );
+  else hdTap( vHdAt.zw, v.xy, v.z, dx.zw, dy.zw, vec2( ${f(Math.cos(c1))}, ${f(Math.sin(c1))} ), v.w );
 }`).replace('#include <map_fragment>', `
   vec4 hdDx = dFdx( vHdAt ), hdDy = dFdy( vHdAt );
   vec3 hdRight = vec3( vHdFront.y, 0.0, - vHdFront.x ), hdToward = vec3( vHdFront.x, 0.0, vHdFront.y );
@@ -267,19 +280,16 @@ void hdTap( vec2 at, vec2 tile, float side, vec2 dx, vec2 dy, vec2 up, float sha
   vec3 hdSunW = inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix );
   hdSunAt = vec3( dot( hdSunW, hdRight ), hdSunW.y, dot( hdSunW, hdToward ) );
 #endif
-  if ( vHdMix.w < 0.75 ) {
+  if ( vHdFlat > 0.5 ) {
     hdTap( vHdAt.xy, vHdA.xy, 0.5, hdDx.xy, hdDy.xy, vec2( 0.0, 1.0 ), 1.0 );
   } else {
-    float hdA = 1.0 - vHdMix.x, hdB = vHdMix.x;
-    if ( hdA > 0.001 ) hdTap( vHdAt.xy, vHdA.xy, 1.0, hdDx.xy, hdDy.xy, uHdLow, hdA * ( 1.0 - vHdMix.y ) );
-    if ( hdA * vHdMix.y > 0.001 ) hdTap( vHdAt.xy, vHdA.zw, 1.0, hdDx.xy, hdDy.xy, uHdLow, hdA * vHdMix.y );
-    if ( hdB > 0.001 ) hdTap( vHdAt.zw, vHdB.xy, 0.5, hdDx.zw, hdDy.zw, vec2( ${f(Math.cos(c1))}, ${f(Math.sin(c1))} ), hdB * ( 1.0 - vHdMix.z ) );
-    if ( hdB * vHdMix.z > 0.001 ) hdTap( vHdAt.zw, vHdB.zw, 0.5, hdDx.zw, hdDy.zw, vec2( ${f(Math.cos(c1))}, ${f(Math.sin(c1))} ), hdB * vHdMix.z );
+    hdShow( vHdA, hdDx, hdDy );
+    hdShow( vHdB, hdDx, hdDy );
   }
   float hdDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
   // While the flat card takes over, a screen of dots shares the pixels out: each
   // is one card's or the other's, so the plant is never twice as thick nor half.
-  if ( vHdOver > 0.0 && vHdOver < 1.0 && ( hdDot < vHdOver ) != ( vHdMix.w < 0.75 ) ) discard;
+  if ( vHdOver > 0.0 && vHdOver < 1.0 && ( hdDot < vHdOver ) != ( vHdFlat > 0.5 ) ) discard;
 #ifdef ALPHA_TO_COVERAGE
   if ( hdSum.a < 0.01 ) discard;
   diffuseColor *= vec4( hdSum.rgb / hdSum.a, clamp( hdSum.a + ${f(C.dots)} * ( 2.0 * hdDot - 1.0 ), 0.0, 1.0 ) );
@@ -291,7 +301,7 @@ void hdTap( vec2 at, vec2 tile, float side, vec2 dx, vec2 dy, vec2 up, float sha
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
   hdReach = 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept;`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.turn, C.swap, C.swapOver, C.bends, C.dots, C.through, C.sheen, C.shade]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.sheen, C.shade]);
   return mat;
 }
 
@@ -336,6 +346,59 @@ void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryP
   irradiance += ${f(C.through)} * getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal );
   irradiance *= hdReach.y;
 #endif`);
+}
+
+// Which picture a plant shows, by its number on the sheet (_hdCardViews): the
+// low ring's, the high one's, then the view from above. `az` is the eye's
+// bearing round the plant as a share of a turn, `up` how far overhead it is and
+// `over` where the view from above takes over (radians), `was` the one it
+// shows, or -1. That one is kept a little past where the next is nearer, or a
+// plant on the line between two would go back and forth as the eye trembles.
+function handCardView(az, up, over, was) {
+  const C = HAND_CARD, n0 = C.rings[0].n, n1 = C.rings[1].n, ring = was < 0 ? -1 : was < n0 ? 0 : was < n0 + n1 ? 1 : 2;
+  if (up > over - (ring === 2 ? C.swapOver * _HD_DEG : 0)) return n0 + n1;
+  const high = up > (ring > 0 ? C.swap[0] : C.swap[1]) * _HD_DEG ? 1 : 0, n = high ? n1 : n0, at = az * n;
+  if (high === ring) {
+    const off = at - (was - (high ? n0 : 0));
+    if (Math.abs(off - n * Math.round(off / n)) < 0.5 + C.turn) return was;
+  }
+  return (high ? n0 : 0) + ((Math.round(at) % n) + n) % n;
+}
+
+// Choose for every plant, from where the eye is, and note since when it shows
+// what it does. `still`: for a picture, or a scene just built: no fading. One
+// that has gone round by more than a picture since the last choice does not
+// fade either: it would show a side the eye has left behind.
+function handCardsTurn(buckets, eye, now, still) {
+  const n0 = HAND_CARD.rings[0].n, n1 = HAND_CARD.rings[1].n, since = still ? -1e6 : now / 1000;
+  const beside = (a, b, n) => { const d = Math.abs(a - b); return d === 1 || d === n - 1; };
+  for (const b of buckets) {
+    if (!b.card) continue;
+    const m = b.card.instanceMatrix.array, g = b.card.geometry;
+    let first = false;
+    if (!g.attributes.aView) {
+      const view = new THREE.InstancedBufferAttribute(new Float32Array(3 * b.count), 3);
+      view.setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('aView', view);
+      first = true;
+    }
+    const view = g.attributes.aView, a = view.array;
+    let turned = first;
+    for (let i = 0, o = 0; i < b.count; i++, o += 16) {
+      const wide = m[o] * m[o] + m[o + 1] * m[o + 1] + m[o + 2] * m[o + 2], tall = Math.hypot(m[o + 4], m[o + 5], m[o + 6]);
+      if (!(wide > 1e-10) || !(tall > 1e-5)) continue;           // not grown yet
+      const x = eye.x - m[o + 12], y = eye.y - m[o + 13] - 0.5 * tall, z = eye.z - m[o + 14];
+      const fx = (x * m[o] + y * m[o + 1] + z * m[o + 2]) / wide, fz = (x * m[o + 8] + y * m[o + 9] + z * m[o + 10]) / wide;
+      const was = first ? -1 : a[3 * i + 1];
+      const is = handCardView((Math.atan2(fz, fx) - Math.PI / 2) / (2 * Math.PI), Math.atan2(y / tall, Math.hypot(fx, fz)), b.over, was);
+      if (is === was && !(still && a[3 * i + 2] > since)) continue;
+      const soon = was < 0 || still || (was < n0 && is < n0 && !beside(was, is, n0))
+        || (was >= n0 && is >= n0 && was < n0 + n1 && is < n0 + n1 && !beside(was, is, n1));
+      a[3 * i] = soon ? is : was; a[3 * i + 1] = is; a[3 * i + 2] = soon ? -1e6 : since;
+      turned = true;
+    }
+    if (turned) view.needsUpdate = true;
+  }
 }
 
 // What a plant's card and its pictures are cut to, in the model's units
@@ -651,6 +714,7 @@ if (typeof window !== 'undefined') {
   window.handCardsFor = handCardsFor;
   window.handCardsShared = handCardsShared;
   window.handCardsTrim = handCardsTrim;
+  window.handCardsTurn = handCardsTurn;
   window.handCardsNow = handCardsNow;
 }
-if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf, handCardBends, handCardsOver };
+if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf, handCardBends, handCardsOver, handCardView, handCardsTurn };

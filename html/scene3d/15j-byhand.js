@@ -614,6 +614,7 @@ function buildHandLayer(list, month, year, terrain) {
       b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0), cards.mat, total);
       b.card.castShadow = false; b.card.receiveShadow = true;
       b.card.userData.part = 'hand_card';
+      b.over = cards.shape.over;
     }
     for (const part of HAND_PARTS) {
       if (!far[part]) continue;
@@ -669,6 +670,7 @@ function buildHandLayer(list, month, year, terrain) {
       if (b.card.instanceColor) b.card.instanceColor.needsUpdate = true;
       b.card.userData.pick = names;          // so the year slider grows it and a click finds it
       b.card.userData.pickId = ids;
+      handCardsTurn([b], camera.position, 0, true);
       plantsGroup.add(b.card);
     }
     H.buckets.push(b);
@@ -699,8 +701,10 @@ function _hdPool(H, b) {
 // From the loop, each frame (08-modes.js, typeof-guarded). Chooses every
 // HAND_NEAR.every ms; between, only copies each whole plant's matrix from the
 // light one it stands in for, so a leaning or growing plant goes with it.
-function stepHandModels(t) {
+// `still`: for a picture, every far plant shows its picture at once (15ia-handcards.js).
+function stepHandModels(t, still) {
   const H = _hand;
+  if (typeof HAND_CLOCK !== 'undefined') HAND_CLOCK.value = t / 1000;
   if (!H || H.group !== plantsGroup) { _hand = null; return; }
   const q = Math.max(0, Math.min(2, QUALITY));
   if (t - H.last >= HAND_NEAR.every) {
@@ -712,6 +716,7 @@ function stepHandModels(t) {
       const dd = dx * dx + dy * dy + dz * dz, along = dx * _hdF.x + dy * _hdF.y + dz * _hdF.z;
       d2[i] = along > 0 && along * along > HAND_NEAR.cone * dd ? dd : dd * HAND_NEAR.beside;
     }
+    if (typeof handCardsTurn === 'function') handCardsTurn(H.buckets, e, t, still);
     const pick = reach > 0
       ? nearChoice(d2, H.shown, reach, HAND_NEAR.keep, H.items.length) : [];   // 15h-clusters.js
     const order = [], now = new Set();
@@ -777,7 +782,7 @@ function stepHandModels(t) {
 
 // For a still and a probe: choose now, whatever the clock says.
 function handNearNow() {
-  if (_hand) { _hand.last = -1e9; stepHandModels(performance.now()); }
+  if (_hand) { _hand.last = -1e9; stepHandModels(performance.now(), true); }
   return _hand ? { plants: _hand.items.length, whole: _hand.shown.size,
                    cards: _hand.buckets.reduce((n, b) => n + (b.card ? b.count : 0), 0) } : null;
 }
