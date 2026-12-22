@@ -67,6 +67,7 @@
 //     far: 'cross',                      // its picture: two side views crossed; 'plate' a top view and a side
 //     tile: 128,                         // texels a side of one picture; a thin part asks for more
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
+//     alike: ['bud'],                    // stages in which every kind carries the same: built once, told no kind
 //     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first
 //            how: 'along' | 'hang' | 'up',      // its own axis: along its twig, plumb down, plumb up
 //            back: 0 },                  // how far back from the twig's end its foot is, in its own lengths
@@ -447,16 +448,18 @@ function buildWoodyParts(plants, month, year, terrain) {
     for (const part of model.parts) {
       const stage = part.stage(p, month, kind);
       if (!stage) continue;
+      // In a stage the part calls alike it is one thing whatever the plant's kind: one geometry, one sheet of pictures.
+      const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
       const sit = part.sit || {}, of = (v, d) => (typeof v === 'function' ? v(stage, kind) : v == null ? d : v);
       const n = Math.min(F.frames.length - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
       const how = of(sit.how, 'along'), back = of(sit.back, 0), variants = Math.max(1, part.variants || 1);
       for (let j = 0; j < n; j++) {
         const v = (indHash(p) + j) % variants;
-        const kit = _wpKit(model, part, kind), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
+        const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
         let b = by.get(key);
         if (!b) {
           b = { model: model, part: part, stage: stage, v: v, surf: surf, kit: kit, mesh: null, list: [], pool: {},
-                pic: partPicture(model, part, stage, v, sheetCol, surf, kind) };
+                pic: partPicture(model, part, stage, v, sheetCol, surf, as) };
           by.set(key, b);
         }
         if (!b.pic) { ok = false; break; }

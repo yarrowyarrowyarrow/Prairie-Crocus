@@ -146,7 +146,8 @@ by where the eye is:**
   ends by `22k-woodyparts.js` (the body now keeps each end *with where its twig starts*:
   `userData.sites`). Within the flower clusters' own reach a part is itself, beyond it a picture of itself
   on crossed cards; both are moved as the point of the crown they sit on is moved, and the general flower
-  and fruit cards leave that plant out. `docs/plans/woody-by-hand/design.md` has the whole design;
+  and fruit cards leave that plant out. A model with `kinds` (a willow's sexes, `22n-willows.js`) has each
+  plant be one of them by where it stands. `docs/plans/woody-by-hand/design.md` has the whole design;
 - **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
   the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
   brush leans it. Keep it cheap; nobody sees it.

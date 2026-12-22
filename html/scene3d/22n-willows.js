@@ -214,18 +214,25 @@
     }
   }
 
-  // A male's catkin, `open` of it in flower from its foot: a brush of pale
+  // A male's catkin, `open` of it in flower from its foot: a puff of pale
   // threads with a yellow anther on each, round a core still silver at its
-  // tip. The lighter build is the brush as one pale yellow egg.
+  // tip. A real one has some hundreds of stamens and the pen draws a hundred
+  // or so, which alone were a bare brush you could see the core through
+  // (and nothing like the lighter build beside it): so the crowd of them is
+  // one pale body half a thread deep, mottled with the anthers' yellow, and
+  // the drawn threads stand out of that. The lighter build is that body a
+  // little fuller, in the colour the two make together.
   function staminate(B, at, ax, len, open, seed) {
-    const C = colours(), rnd = mulberry32(seed);
+    const C = colours(), rnd = mulberry32(seed), part = Math.min(1, open);
+    const crowd = (k, a, deep) => handMix(C.filament, C.anther, deep + 0.2 * Math.sin(a * 5 + k * 23));
     if (!B.whole()) {
       handLathe(B.pig, at, ax, blunt(len * 1.04, T.core + T.stamen * 0.62), 6,
-                (k, a) => handLit(k > open + 0.1 ? C.silver : handMix(C.filament, C.anther, 0.55 + 0.35 * Math.sin(a * 3 + k * 9)), 0.6));
-      tuft(B, at, ax, len * Math.min(1, open), T.core + T.stamen * 0.62, T.stamen * 0.6, C.filament, C.anther, seed);
+                (k, a) => handLit(k > open + 0.1 ? C.silver : crowd(k, a, 0.36), 0.6));
+      tuft(B, at, ax, len * part, T.core + T.stamen * 0.62, T.stamen * 0.6, C.filament, C.anther, seed);
       return;
     }
     handLathe(B.pig, at, ax, handEgg(len, T.core, 6, 0.9, 0.55), 8, (k) => handLit(k > open ? C.silver : C.spent, 0.4));
+    handLathe(B.pig, at, ax, blunt(len * part, T.core + T.stamen * 0.5), 8, (k, a) => handLit(crowd(k, a, 0.24), 0.6));
     const n = Math.round(T.stamens * open);
     for (let i = 0; i < n; i++) {
       const k = 0.04 + (open - 0.07) * (i + 0.5) / n, f = handRing(ax, i * 2.39996 + rnd() * 0.6, 1.05 + 0.5 * (rnd() - 0.5));
@@ -382,6 +389,7 @@
       key: key, makes: { flowers: true, fruit: true }, twig: K.twig, kinds: ['female', 'male'],
       parts: [{
         name: 'catkins', len: K.len, wid: K.wid, variants: 3, far: 'cross', tile: 128, stage: stage,
+        alike: ['rest', 'bud'],            // asleep and in bud a male's twig is a female's: built and pictured once
         sit: { share: (s) => (K.sit[s] || K.sit.bud)[0], most: (s) => (K.sit[s] || K.sit.bud)[1], how: 'along',
                back: (s) => (K.sit[s] || K.sit.bud)[2] },
         build: (B, o) => { T = K; build(B, o); },

@@ -627,7 +627,11 @@ console.log(JSON.stringify({ n: n, alike: alike / pairs, low: Math.min(...hs), h
         self.assertIn("kind = woodyKindOf(p)", build)
         self.assertIn("part.stage(p, month, kind)", build)
         self.assertIn("v(stage, kind)", build, "and to where it sits")
-        self.assertIn("partPicture(model, part, stage, v, sheetCol, surf, kind)", build)
+        # Its builder and its picture are told the plant's kind, but for a stage the part calls alike (V4.59):
+        # then every kind carries the same thing, built and pictured once and told no kind.
+        self.assertIn("const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;", build)
+        self.assertIn("_wpKit(model, part, as)", build)
+        self.assertIn("partPicture(model, part, stage, v, sheetCol, surf, as)", build)
         kit = layer[layer.index("function _wpKit("):layer.index("// A plant's year for its parts")]
         self.assertIn("part.build(B, Object.assign(o, { kind: kind || '' }))", kit)
         self.assertIn("(kind ? '/' + kind : '')", kit, "its geometry and its picture are kept by it")
@@ -966,7 +970,25 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                 self.assertLess(sheet["cover"], 0.75, "all covered: a part drawn as a square")
                 self.assertGreaterEqual(sheet["copies"], 8, "the smaller copies, down to one texel")
         self.assertEqual(len({sheet["soft"] for sheet in sheets.values()}), 1)
-        self.assertLessEqual(len(sheets), self.all["caps"]["sheets"] + 6)
+        # The number kept bounds what is held at one time, the scene's own on
+        # top (one plant here: a part's variants). Every model's year together
+        # is more than is kept, and that is not a fault.
+        for name, row in self.got.items():
+            with self.subTest(name):
+                self.assertLessEqual(len(row["sheets"]), self.all["caps"]["sheets"] + 6)
+
+    def test_a_stage_both_kinds_share_is_pictured_once(self):
+        """Asleep and in bud a male pussy willow's twig is a female's: the
+        part says so (`alike`), and its sheets then carry no kind. In flower
+        they are two things, and each sheet names the plant's kind."""
+        seen = {"bud": set(), "flower": set()}
+        for row in self.got.values():
+            for sheet in row["sheets"]:
+                parts = sheet["key"].split("|")
+                if parts[0].startswith("salix discolor/catkins") and parts[1] in seen:
+                    seen[parts[1]].add(parts[0])
+        self.assertEqual(seen["bud"], {"salix discolor/catkins"})
+        self.assertEqual(seen["flower"], {"salix discolor/catkins/female"})
 
     def test_a_part_rides_the_wind_with_the_leaves_it_sits_among(self):
         """A speck on the crown where a part sits, one drawn by the pictures'

@@ -53,7 +53,8 @@ chunk's header.
   `--detail 1` for the default Detail, `--kind male` for the other sex).
   Male and female on separate plants are a model's `kinds`: a plant is one
   or the other by where it stands (the owner: "get both sexes made and mix
-  them"). The Wild Raspberry alone is to be made whole in the kit.
+  them"); `html/scene3d/22n-willows.js` is the pattern, and names in
+  `alike` the stages both carry the same. The Wild Raspberry alone is to be made whole in the kit.
 
 Which plants are kin is `tools/hand_models/families.json`, a judgement: move
 a plant there when its photographs say it belongs elsewhere.
