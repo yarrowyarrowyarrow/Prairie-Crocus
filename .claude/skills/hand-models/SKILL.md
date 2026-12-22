@@ -86,7 +86,8 @@ are never committed.
    Compare with the contact sheet, part by part, against the list below. Two
    rounds is usual; a third means the numbers of step 1 were not written down.
    `--views high,above` looks from half way up and from overhead, `--turn 90`
-   from another side, and `--draw whole` or `--draw far` has every plant whole
+   from another side, `--variant 1` at the model's other variant (the female
+   of a plant with two sexes: photograph both), and `--draw whole` or `--draw far` has every plant whole
    or every plant its cards whatever the distance, to judge one against the
    other.
 5. **The sheets and the table.** `python tools/hand_models/sheets.py

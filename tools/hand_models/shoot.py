@@ -87,6 +87,14 @@ def spec(woody: bool = False) -> dict:
     return json.loads(Path(os.environ.get("HAND_SHOTS") or shared).read_text(encoding="utf-8"))
 
 
+#: A plant's id picks its variant (15j-byhand.js: ``indHash(p) % variants``),
+#: and ``scene_for`` gives plant ``i`` the id ``i + 1``. Numbered so, every
+#: plant photographed is its model's first variant, whichever of the names it
+#: is: the one its far picture is of, and, where the variants are the sexes,
+#: the one its row's captions are about (V4.60: the second name on the command
+#: line had been drawn as the male and the first as the female).
+FIRST = 2
+
 #: The bearing a shrub's cameras stand on, from east round toward south: the
 #: side the noon sun lights.
 WOODY_BEARING = math.radians(50)
@@ -164,7 +172,7 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
             shown = [v for v in shown if not views or v in views]
             if not shown or (months and month not in months):
                 continue
-            scene = mr.scene_for(row, i, month, by_rule=by_rule)
+            scene = mr.scene_for(row, FIRST * i + 1, month, by_rule=by_rule)
             subject = mr._subject(scene, row)
             if kind:
                 subject["woody_kind"] = kind
@@ -182,10 +190,12 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
     return routes, shots
 
 
-def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = ()) -> tuple:
+def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = (),
+         variant: int = 0) -> tuple:
     """(routes, shots) for the plants named: their scenes and every picture.
     ``by_rule`` draws each by the general layers, model or no model; ``turn``
-    walks every camera that many degrees round the plant."""
+    walks every camera that many degrees round the plant; ``variant`` 1 draws
+    each as its model's other one (FIRST)."""
     import model_references as mr
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
@@ -198,7 +208,7 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
             months.setdefault(int(month), [])
             months[int(month)] += [v for v in more if v not in months[int(month)]]
         for month, shown in months.items():
-            scene = mr.scene_for(row, i, month, by_rule=by_rule)
+            scene = mr.scene_for(row, FIRST * i + 1 + variant, month, by_rule=by_rule)
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
@@ -236,6 +246,9 @@ def main(argv=None) -> int:
                     help="the flowering month's pictures, in place of close,whole,far: any of those, above and high")
     ap.add_argument("--turn", type=float, default=0.0,
                     help="degrees to walk every camera round the plant: the same pictures from another side")
+    ap.add_argument("--variant", type=int, default=0, choices=(0, 1),
+                    help="1: each plant as its model's other variant (a meadow-rue's female); same names, so a "
+                         "folder of its own")
     ap.add_argument("--by-rule", action="store_true",
                     help="draw each plant by the general layers: the pictures before, from this checkout")
     args = ap.parse_args(argv)
@@ -251,7 +264,7 @@ def main(argv=None) -> int:
         routes, shots = woody_jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views,
                                    months=tuple(int(m) for m in args.months.split(",") if m), kind=args.kind)
     else:
-        routes, shots = jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views)
+        routes, shots = jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views, variant=args.variant)
     job = out / "job.json"
     job.write_text(json.dumps({"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail,
                                "still": bool(args.woody)}), encoding="utf-8")
