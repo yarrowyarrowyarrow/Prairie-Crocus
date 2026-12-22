@@ -413,7 +413,9 @@ function plantMaterial(opts = {}) {
     mat.map = opts.cut.shade; mat.color.setScalar(255 / CARD_NEUTRAL);
   }
   const strength = opts.wind || 0;
-  const detail = opts.detail || '';
+  // Bark round its own stem, where the geometry says where that is (02f-bark.js, V4.63).
+  const wood = opts.wood || null;
+  const detail = wood ? '' : (opts.detail || '');
   const dscale = opts.detailScale || 1.0;
   const damount = opts.detailAmount ?? 0.55;
   // Bark is a cylinder and its grain runs up the trunk; foliage has no axis
@@ -471,6 +473,10 @@ function plantMaterial(opts = {}) {
       }
     };
   }
+  if (wood) {
+    const before = mat.onBeforeCompile;
+    mat.onBeforeCompile = (shader) => { before(shader); applyBark(shader, wood); };
+  }
   if (strength > 0) {
     const withDetail = mat.onBeforeCompile;
     mat.onBeforeCompile = (shader) => {
@@ -493,12 +499,12 @@ function plantMaterial(opts = {}) {
   }
   // The cache key has to name every branch of the injection above, or three.js
   // reuses one compiled program for materials whose shaders differ.
-  if (strength > 0 || detail || trans > 0 || relief) {
+  if (strength > 0 || detail || trans > 0 || relief || wood) {
     mat.customProgramCacheKey = () =>
       'plant' + strength.toFixed(4) + (opts.vertexColors ? 'c' : '')
       + '|' + detail + dscale.toFixed(2) + damount.toFixed(2)
       + (cylindrical ? 'cyl' : 'tri') + (opts.stiffness ?? 1).toFixed(2)
-      + '|t' + trans.toFixed(3) + (relief ? '|r' : '') + (opts.host ? '|h' : '');
+      + '|t' + trans.toFixed(3) + (relief ? '|r' : '') + (opts.host ? '|h' : '') + (wood ? '|w' + wood.key : '');
   }
   return mat;
 }

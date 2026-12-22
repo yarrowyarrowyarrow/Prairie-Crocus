@@ -416,6 +416,7 @@ function _wdStrip(B, a, b, w, shade) {
   const T = _lbUnit(_lbAdd(b, a, -1)), len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const S = _lbUnit(_lbCross(T, Math.abs(T[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
   _lbBlade(B, a, T, S, len, w, 'linear', 1, 0, shade);
+  if (B.wd) while (B.wd.length < B.pos.length / 3 * 4) B.wd.push(1, 0, 0, w / 2);
 }
 
 // One axis from `o` along `dir`, `len` long and `r` thick, that must end in
@@ -641,6 +642,9 @@ function _wdGeometry(B, sy, sxz) {
   }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
+  if (B.wd) {                                     // where each vertex is on its own stem (02f-bark.js)
+    g.setAttribute('aWood', new THREE.Float32BufferAttribute(B.wd.map((x, i) => (i % 4 === 3 ? x * sxz : x)), 4));
+  }
   g.setIndex(B.idx);
   g.computeVertexNormals();
   return g;
@@ -654,11 +658,11 @@ function buildWoodyGeo(p, v) {
   const d = p.drawn, P = _woodyPlan(d, QUALITY);
   // A species made by hand says how fine its twigs are (V4.57): by the rule a
   // 6 m willow's were strips 1.6 cm wide, dark flat slivers beside its catkins.
-  const made = window.woodyModelFor && woodyModelFor(p);
-  const G = { P, S: _lbNew(), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
+  const twig = window.woodyTwigFor && woodyTwigFor(p);
+  const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + d.form) + 131 * v),
               // A branch thinner than this is a strip, and no strip is narrower than `twig`.
-              tube: Math.max(0.004, P.H * 0.0022), twig: (made && made.twig) || P.H * 0.0026 };
+              tube: Math.max(0.004, P.H * 0.0022), twig: twig || P.H * 0.0026 };
   if (P.crown) {                                  // its own outline (V3.63)
     G.env = (t) => _wdCrownEnvelope(P.crown, t, P.clear);
     G.bias = P.ground ? _WD_GROUND_BIAS : _WD_CROWN_BIAS[P.crown];   // a carpet spreads every way
@@ -751,14 +755,13 @@ function buildShrubLayer(list, month, year, terrain) {
     if (cut) foliage.customDepthMaterial = cut.depth;
     const stems = arch.stemGeo
       ? instancedMesh(arch.stemGeo, total,
-                      surfaceMaterial(MAT_PRESETS.bark, bark,
-                                      !!arch.vertexColorBark))
+                      woodMaterial(items[0], bark, arch.stemGeo, !!arch.vertexColorBark))
       : null;
     // Woody stems take the species' own bark colour where the seed data has
     // one — which is how red-osier dogwood gets its red, generalised from the
     // genus special case that used to be the only way to say so.
-    const stemHex = items.length && items[0].bark_color
-      ? items[0].bark_color : (prof.redStems ? '#b5402e' : '#6b5236');
+    const stemHex = woodColour(items[0], arch.stemGeo, items.length && items[0].bark_color
+      ? items[0].bark_color : (prof.redStems ? '#b5402e' : '#6b5236'));
     const names = new Array(total), ids = new Array(total);
     let idx = 0;
     items.forEach((p, ii) => {

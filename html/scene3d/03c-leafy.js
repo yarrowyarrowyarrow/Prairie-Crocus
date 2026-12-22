@@ -258,15 +258,18 @@ function leafyLeafCost(shape, lod, L) {
 // A stem through `pts`, three-sided, `r0` thick at its foot and `r1` at its tip.
 function _lbTube(B, pts, r0, r1, shade) {
   const base = B.pos.length / 3, n = pts.length;
+  let along = B.wd ? woodStart(B) : 0, was = r0;             // a woody stem's own (02f-bark.js)
   for (let i = 0; i < n; i++) {
     const d = _lbUnit(_lbAdd(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)], -1));
     const u = _lbUnit(_lbCross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
     const v = _lbCross(d, u), r = r0 + (r1 - r0) * i / Math.max(1, n - 1);
+    if (B.wd && i) { along += woodGirths(pts[i - 1], pts[i], was, r); was = r; }
     for (let k = 0; k < 3; k++) {
       const a = k * 2.0944, cs = Math.cos(a) * r, sn = Math.sin(a) * r;
       B.pos.push(pts[i][0] + u[0] * cs + v[0] * sn, pts[i][1] + u[1] * cs + v[1] * sn,
                  pts[i][2] + u[2] * cs + v[2] * sn);
       B.col.push(shade, shade, shade);
+      if (B.wd) B.wd.push(Math.cos(a), Math.sin(a), along, r);
     }
   }
   for (let i = 0; i < n - 1; i++) {

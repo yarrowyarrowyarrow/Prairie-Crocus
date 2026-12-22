@@ -140,13 +140,21 @@ function woodyModelFor(p) {
   return own ? model : null;
 }
 
+// The narrowest its twigs are drawn, in metres, or 0: its model's word, or its
+// bark's (22e-woodybark.js) where only that is made.
+function woodyTwigFor(p) {
+  const model = _wpModel(p), bark = typeof woodyBarkFor === 'function' ? woodyBarkFor(p) : null;
+  return (model && model.twig) || (bark && bark.thin) || 0;
+}
+
 // What a body takes from its species' model, as the end of the body's key
 // (03d-woody.js woodyKeyFor, 03e-crowns.js crownKeyFor), so a plant drawn by
 // rule and a made one of the same species never share a cached body. It asks
 // _wpModel and not woodyModelFor, which asks for that key.
 function woodyBodyKey(p) {
-  const model = _wpModel(p);
-  return model && model.twig ? '|twig' + model.twig : '';
+  const twig = woodyTwigFor(p);
+  return (twig ? '|twig' + twig : '')
+    + (typeof woodyBarkKey === 'function' ? woodyBarkKey(p) : '');       // its own bark (22e-woodybark.js)
 }
 
 // A number from 0 up to 1 from where a plant stands, to the decimetre: the
@@ -679,6 +687,7 @@ function woodyPartsShared() {
 if (typeof window !== 'undefined') {
   window.woodyModelFor = woodyModelFor;
   window.woodyBodyKey = woodyBodyKey;
+window.woodyTwigFor = woodyTwigFor;
   window.woodyKindOf = woodyKindOf;
   window.buildWoodyParts = buildWoodyParts;
   window.stepWoodyParts = stepWoodyParts;

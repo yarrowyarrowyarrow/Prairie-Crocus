@@ -24,6 +24,9 @@ window.SCENE3D_CHUNKS = [
   // V4.29 (F345, F348): a bench and the fire pit, drawn by the viewer, which
   // buildStructures (05-flowers.js) asks first.
   'scene3d/02e-furniture.js',
+  // V4.63 (F369): bark's patterns, and how one is worn round its own stem. Used by
+  // 01b-surface.js's material, 03d-woody.js and 03e-crowns.js, all at build.
+  'scene3d/02f-bark.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count
@@ -169,6 +172,9 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22-vines.js',
   // V3.50: a vine's own leafy shoots where its leaves were read (F268).
   'scene3d/22b-vineleaves.js',
+  // V4.63 (F369): a species' own bark, by how thick the wood is and how near the
+  // ground. Called by 03d-woody.js and 04-quality.js at build.
+  'scene3d/22e-woodybark.js',
   // V4.57 (F369): a tree's or a shrub's parts made by hand, on the body the
   // layers above grow: the layer (the model table, where a part sits, the
   // part near the eye and its picture beyond). Called by 04-quality.js at

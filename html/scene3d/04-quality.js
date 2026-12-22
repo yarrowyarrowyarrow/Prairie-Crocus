@@ -726,7 +726,7 @@ function buildPlants(group, plants, month, year, terrain) {
       const total = places.reduce((s, pl) => s + pl.length, 0);
       const vcBark = !!arch.vertexColorBark;
       const branch = instancedMesh(arch.branchGeo, total,
-        surfaceMaterial(MAT_PRESETS.bark, bark, vcBark));
+        woodMaterial(items[0], bark, arch.branchGeo, vcBark));
       const foliage = instancedMesh(arch.foliageGeo, total,
         surf === 'needle' ? surfaceMaterial(MAT_PRESETS.needle, '', true, cut)
                           : surfaceMaterial(MAT_PRESETS.crown, surf, true, cut));
@@ -740,7 +740,7 @@ function buildPlants(group, plants, month, year, terrain) {
         const bare = leafless(p, month);               // 01d-season.js
         // The species' own bark colour (schema v47) if the seed data has it,
         // else the genus default the viewer has always used.
-        const bcol = fadeToward(p.bark_color || prof.bark || '#5d4433', p.opacity);
+        const bcol = fadeToward(woodColour(p, arch.branchGeo, p.bark_color || prof.bark || '#5d4433'), p.opacity);
         const fcol = bodyColor(p, month);
         places[ii].forEach((pl, k) => {
           const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz, z = -wy;
