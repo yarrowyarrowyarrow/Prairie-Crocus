@@ -738,13 +738,13 @@ class TheTools(unittest.TestCase):
 #: The made plants and the months each is read back in: its blossom, its
 #: fruit before and in season, and what it holds on its bare twigs. A model
 #: added to a family's chunk adds its row here.
-MADE = {"Prunus virginiana": (5, 7, 8, 10)}
+MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5)}
 #: A month in which its model says it carries nothing: then nothing is drawn on
 #: it, and no general layer stands in. A plant that carries something in every
 #: month (winter buds) has no row.
-BARE_OF_PARTS = {"Prunus virginiana": 1}
+BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7}
 #: A made plant drawn by rule, and the general layer that then draws it.
-BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card"))}
+BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card"))}
 #: What the layer must carry before any real model asks it to is held with
 #: made-up models: the first model's own part, registered by the probe under a
 #: read species nobody has made (the first of each list that still is not).

@@ -172,6 +172,7 @@ window.SCENE3D_CHUNKS = [
   // and 23-pond.js is a family's and registers a model.
   'scene3d/22k-woodyparts.js',
   'scene3d/22m-cherries.js',   // the chokecherry's raceme, blossom to dried fruit
+  'scene3d/22n-willows.js',    // V4.59: the pussy willow's catkin twig, silver bud to seed head, male and female
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',
