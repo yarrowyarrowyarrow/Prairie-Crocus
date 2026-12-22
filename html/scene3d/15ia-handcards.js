@@ -612,8 +612,8 @@ function handCardsFor(b, leafCol) {
   return c;
 }
 
-// For a probe: each sheet's size, the share of it that is covered, and where
-// its card is creased and lies (in the plant's heights).
+// For a probe: each sheet's picture side, the share of it that is covered, and
+// how its card is bent and where the flat one lies (in the plant's heights).
 function handCardsNow() {
   const out = [];
   for (const c of _HAND_CARDS.values()) {

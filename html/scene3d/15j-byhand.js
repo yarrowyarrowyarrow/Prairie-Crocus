@@ -47,7 +47,7 @@
 //     what a click picks, what the walker's brush leans and what the year
 //     slider grows, and the whole one copies its matrix each frame. Since
 //     V4.54 the light one is drawn as nothing at any distance, and beyond the
-//     whole plants a plant is pictures of its own whole model on cards
+//     whole plants a plant is pictures of its own whole model on a card
 //     (15ia-handcards.js): the light one is its shadow and its handle.
 //
 // A model is built in metres at the species' own grown size and then put in
@@ -602,7 +602,7 @@ function buildHandLayer(list, month, year, terrain) {
     const places = b.plants.map((p) => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     b.count = total; b.far = {}; b.near = null; b.ref = null;
-    // From a distance: pictures of the whole plant on cards (15ia-handcards.js),
+    // From a distance: pictures of the whole plant on a card (15ia-handcards.js),
     // in the leaf colour of this month. With them the light plant is drawn as
     // nothing from the start, and stays the shadow and the handle.
     const tint = Object.create(b.plants[0]);

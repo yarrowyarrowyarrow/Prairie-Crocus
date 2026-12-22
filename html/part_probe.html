@@ -245,9 +245,9 @@ function speck(w, kind, it, bar, where) {
     }
     geo.setAttribute('aGone', one(1, 0));
     if (kind === 'picture') {
-      const white = new T.DataTexture(new w.Uint8Array([255, 255, 255, 255]), 1, 1);
-      white.needsUpdate = true;
-      mat = w._wpPictureMaterial(white, false);
+      // A picture is two sheets: the colour, here white, and which way it faces, here straight out of it.
+      const flat = (...c) => { const t = new T.DataTexture(new w.Uint8Array(c), 1, 1); t.needsUpdate = true; return t; };
+      mat = w._wpPictureMaterial({ map: flat(255, 255, 255, 255), faces: flat(128, 128, 255, 255) }, false);
     } else {
       geo.setAttribute('color', new T.BufferAttribute(new w.Float32Array(n * 4).fill(1), 4));
       geo.setAttribute('aBack', new T.BufferAttribute(new w.Float32Array(n * 3).fill(1), 3));
