@@ -487,7 +487,8 @@ function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
         if (T.Z.lengthSq() < 0.003) T.Z.set(1, 0, 0).addScaledVector(T.Y, -T.Y.x);
         T.Z.normalize(); T.X.crossVectors(T.Y, T.Z).normalize();
         const m = new THREE.Matrix4().makeBasis(T.X, T.Y, T.Z);
-        m.setPosition(x + t.dx - dx * b, y - dy * b, z - dz * b + (w.twig ? 0 : 0.004)); m.scale(T.s.set(size, size, size));
+        // A cluster stands to the light, before most of the leaves about it, some more and some less.
+        m.setPosition(x + t.dx - dx * b, y - dy * b, z - dz * b + (w.twig ? 0 : 0.004 + (t.fore || 0) * (0.15 + 0.85 * ((o.v * 0.618) % 1)))); m.scale(T.s.set(size, size, size));
         const key = [w.kit.key, v, cut].join('|');
         let B = byBuild.get(key);
         if (!B) {

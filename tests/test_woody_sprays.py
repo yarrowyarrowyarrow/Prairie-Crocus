@@ -202,6 +202,37 @@ class ABranchEnd(unittest.TestCase):
         self.assertEqual([s for s in got[0] if s not in species], [])
         self.assertEqual([g for g in got[1] if g not in {s.split()[0] for s in species}], [])
 
+    def test_every_number_a_row_gives_is_read(self):
+        """A young leaf's own colour (`new`) stood in three rows for a day and was
+        read nowhere: a row that says what nothing listens to looks like data."""
+        got = run_node(_builder() + """
+const keys = new Set(), rows = [LEAF_BASE].concat(...[LEAF_BY_SHAPE, LEAF_BY_GENUS, LEAF_BY_SPECIES].map((t) => Object.values(t)));
+for (const row of rows) for (const [k, v] of Object.entries(row)) {
+  keys.add(k);
+  if (v && typeof v === 'object' && !Array.isArray(v)) for (const j of Object.keys(v)) keys.add(k + '.' + j);
+}
+console.log(JSON.stringify([...keys]));""")
+        code = _js("22d-woodysprays.js") + _js("22f-spraylook.js")
+        self.assertGreater(len(got), 40)
+        self.assertEqual([k for k in got if not re.search(r"\.%s\b" % k.split(".")[-1], code) and not re.search(r"[{,] %s[,:} ]" % k, code)], [])
+
+    def test_a_green_too_pure_is_drawn_in(self):
+        """The purest greens the catalogue records are the furthest from their
+        photographs. A grey leaf is not made green by it, nor a plain one moved
+        far, and a species that was measured has its own."""
+        got = run_node(_function("22f-spraylook.js", "sprigTint") + """
+const lin = (h) => { const [r, g, b] = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)); return { r, g, b }; };
+console.log(JSON.stringify({ pure: sprigTint({}, lin('#3f6e32')), plain: sprigTint({}, lin('#6a8c50')), grey: sprigTint({}, lin('#a8ae9c')),
+  black: sprigTint({}, { r: 0, g: 0, b: 0 }), own: sprigTint({ tint: [1, 2, 3] }, lin('#3f6e32')) }));""")
+        self.assertGreater(got["pure"][0], 1.2)
+        self.assertGreater(got["pure"][2], 1.1)
+        for k in ("plain", "grey"):
+            for v in got[k]:
+                self.assertTrue(0.88 < v < 1.12, (k, got[k]))
+        for v in got["black"] + got["pure"]:
+            self.assertTrue(0.89 < v < 1.41, got)
+        self.assertEqual(got["own"], [1, 2, 3])
+
 
 @skip_without_node
 class TheOrderOfThings(unittest.TestCase):

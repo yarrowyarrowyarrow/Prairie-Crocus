@@ -58,12 +58,33 @@ function sprigSeason(p, month) {
   const look = leafless(p, month) ? 'bare' : (s && s.look) || 'green', c = seasonColor(plain, month);
   const t = Math.round(4 * (s && s.t != null ? s.t : 1)) / 4, hex = c.getHexString();
   if (look === 'bare') return { state: 'bare', key: 'bare', ref: c };
-  if (look === 'young') return { state: 'young', key: 'young' + t + hex, ref: c, size: 0.4 + 0.5 * t, shut: 0.75 * (1 - t) + 0.12 };
+  const from = new THREE.Color(p.color || '#66bb6a');           // the plant's plain green
+  if (look === 'young') return { state: 'young', key: 'young' + t + hex, ref: c, from: from, grown: t, size: 0.4 + 0.5 * t, shut: 0.75 * (1 - t) + 0.12 };
   if (look === 'turning') {
-    return { state: 'turn', key: 'turn' + t + hex, ref: c, from: new THREE.Color(p.color || '#66bb6a'),
+    return { state: 'turn', key: 'turn' + t + hex, ref: c, from: from,
              to: new THREE.Color(p.fall_color || _FALL_GENERIC), turn: (p.fall_color ? 0.8 : 0.55) * t };
   }
-  return { state: 'leaf', key: 'leaf' + hex, ref: c };
+  return { state: 'leaf', key: 'leaf' + hex, ref: c, from: from };
+}
+
+// What a leaf's recorded green is multiplied by in its picture. The
+// catalogue's greens spread wider than leaves do: in photographs of thirteen
+// species green is 1.13 to 1.46 of red and blue 0.40 to 0.72 of green, where
+// 1.04 to 1.75 and 0.43 to 0.90 are recorded, and the purest are the furthest
+// off. So a green is drawn in, halfway: all the way a crown looks olive beside
+// its photographs, whose dry grass and stems were measured with it. A species
+// whose photographs were measured has its own (`tint`, 22c-leafrows.js).
+function sprigTint(row, c) {
+  if (row.tint) return row.tint;
+  const held = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), g = Math.max(c.g, 1e-3);
+  return [held(Math.pow(g / Math.max(c.r, 1e-3) / 1.78, 0.45), 0.9, 1.4), 1, held(Math.pow(0.29 * g / Math.max(c.b, 1e-3), 0.35), 0.9, 1.4)];
+}
+// The colour its blades are photographed in, in the state `S`. A leaf just
+// open is partly spring's own green already (01d-season.js), which nothing is
+// taken from.
+function sprigGreen(row, S) {
+  const f = S.from, k = sprigTint(row, f), part = S.state === 'young' ? 0.74 : 1, c = S.state === 'turn' ? f : S.ref;
+  return [c.r + part * f.r * (k[0] - 1), c.g + part * f.g * (k[1] - 1), c.b + part * f.b * (k[2] - 1)];
 }
 
 // ── the photograph ──────────────────────────────────────────────────────────
@@ -73,7 +94,7 @@ function _spPhotoLeaf() {
   return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() },
-                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uYoung: { value: 0 } },
+                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uNew: { value: new THREE.Vector4() } },
     vertexShader: `attribute vec3 aAt, aOwn;
 varying vec3 vAt, vOwn, vN;
 void main() {
@@ -83,8 +104,8 @@ void main() {
     fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
 varying vec3 vAt, vOwn, vN;       // across and up the blade in shares of its length, and how far to its margin; its own chance, how new, its shade
 uniform vec3 uCol, uBack, uFall;
-uniform float uTurn, uTurns, uWide, uQuilt, uYoung;
-uniform vec4 uVein;               // their kind, how many, how steep, how pale
+uniform float uTurn, uTurns, uWide, uQuilt;
+uniform vec4 uVein, uNew;         // their kind, how many, how steep, how pale; an opening leaf's own colour, and how much of it is left
 void main() {
   float ax = abs( vAt.x ), y = vAt.y, ph;
   if ( uVein.x < 0.5 ) ph = ( y - ax * uVein.z ) * uVein.y;                               // leaving the midrib, straight
@@ -111,6 +132,7 @@ void main() {
   } else {
     c *= mix( vec3( 0.8, 0.84, 0.9 ), vec3( 1.2, 1.14, 1.0 ), vOwn.x );
     c = mix( c, c * vec3( 1.7, 1.42, 1.02 ), 0.6 * vOwn.y );
+    c = mix( c, uNew.rgb * ( 0.85 + 0.3 * vOwn.x ), uNew.a * ( 0.3 + 0.7 * vOwn.y ) );
   }
   c *= 0.94 + 0.12 * y;
   if ( front ) c *= mix( vec3( 1.0 ), vec3( 1.7, 1.55, 1.25 ), veins * uVein.w );
@@ -180,16 +202,17 @@ function woodySpraysCan() {
 
 // Photograph the four branch ends of `sp` as they are in the state `S`.
 function _spTake(sp, S) {
-  const row = sp.row, o = row.leaf, u = _spPhotoLeaf().uniforms, tint = row.tint || [1, 1, 1], [w, h] = _spTile();
-  const set = (v, c, k) => v.set(c.r * k[0], c.g * k[1], c.b * k[2]);
-  set(u.uCol.value, S.state === 'turn' ? S.from : S.ref, tint);
+  const row = sp.row, o = row.leaf, u = _spPhotoLeaf().uniforms, [w, h] = _spTile();
+  u.uCol.value.set(...(S.from ? sprigGreen(row, S) : [S.ref.r, S.ref.g, S.ref.b]));      // (bare: none are drawn)
+  const opening = S.state === 'young' && row.new ? new THREE.Color(row.new) : null;
+  u.uNew.value.set(...(opening ? [opening.r, opening.g, opening.b, 0.9 - 0.6 * S.grown] : [0, 0, 0, 0]));
   u.uBack.value.set(...row.back);
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.ruled == null ? 0.35 : o.ruled, o.pale); u.uQuilt.value = 0.55 * o.quilt;
   u.uWide.value = o.wide || 1;
   const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
-  const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide,
+  const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide, fore: 1.1 * sp.L * (row.parts ? row.parts.len : 1),
     B: sprigBuild(row, sp.L, sp.h, t.g, sp.seed + 31 * i, { leafy: S.state !== 'bare', size: S.size, shut: S.shut, px: h }) }));
   // Its blossom, its berries or its catkins, on its own shoots or in place of them (22k-woodyparts.js).
   const worn = S.worn ? woodyWornMeshes(S.worn, ends, sp.seed, S.ref, S.surf) : [];
