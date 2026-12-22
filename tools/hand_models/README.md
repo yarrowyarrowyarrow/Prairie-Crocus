@@ -8,38 +8,60 @@ The owner starred nineteen plants on the reference page and reviewed 73
 batches of 5 at a time"*. These three scripts make those sheets.
 
 ```bash
-# 1. the owner's photographs for the plants of this batch (not committed)
+# 1. the photographs for the plants of this batch, and a contact sheet of each (not committed)
 python tools/hand_models/refs.py PICKS.json REFS "Achillea borealis" "Solidago rigida"
 
-# 2. the pictures before: the release before, from its own viewer
-git worktree add ../before origin/V4.49
-python tools/hand_models/shoot.py BEFORE --root ../before/html "Achillea borealis" "Solidago rigida"
+# 2. the pictures before: each plant as the general layers draw it, from this checkout
+python tools/hand_models/shoot.py BEFORE --by-rule "Achillea borealis" "Solidago rigida"
 
-# 3. the pictures after, from this checkout
+# 3. the model's numbers, in seconds, after every edit and before any picture
+python tools/hand_models/check.py "Achillea borealis" "Solidago rigida"
+
+# 4. the pictures after
 python tools/hand_models/shoot.py AFTER "Achillea borealis" "Solidago rigida"
 
-# 4. the sheets: one set for docs/plans/V<release>/, one with the photographs for the owner
+# 5. the sheets: one set for docs/plans/V<release>/, one with the photographs for the owner
 python tools/hand_models/sheets.py docs/plans/V4.50 --before BEFORE --after AFTER --was V4.49 --now V4.50 NAMES…
 python tools/hand_models/sheets.py OWNER --before BEFORE --after AFTER --was V4.49 --now V4.50 --refs REFS NAMES…
+
+# 6. the region's list by kinship, with what is now made struck through
+python tools/hand_models/kinship.py
 ```
 
 What each line is for:
 
-1. `refs.py` downloads what the owner picked. `PICKS.json` is the reference
+0. **What to make, and in what order, is the `hand-models` skill**
+   (`.claude/skills/hand-models/SKILL.md`), with the faults every first build
+   has had. These are its commands.
+1. `refs.py` downloads what the owner picked, or, for a plant the owner has
+   not reviewed, the first two photographs the reference page offers for each
+   part, and lays them out as `REFS/sheet_<plant>.jpg`. `PICKS.json` is the reference
    page's `picks` collection, which only a session can read
    (`tools/flower_refs/README.md`). The photographs are other people's work:
    look at them, credit them on the owner's sheet, never commit them.
-2. `git worktree add` puts a second copy of the repository, at the release
-   before, in a folder beside this one, without touching this checkout (safer
-   than switching branches with work in hand). `--root` makes `shoot.py` use
-   that copy's viewer with this checkout's scenes, so both sets of pictures
-   are of the same plant from the same cameras. Remove it afterwards with
-   `git worktree remove ../before`.
-3. `shoot.py` prints how many pictures it took, and leaves `counts.json`: the
-   triangles the viewer drew for each, which the plan's table quotes. A
-   picture count short of what it asked for means the viewer threw: the line
-   above it says what.
-4. `sheets.py` lays them out. The copy with `--refs` is for the owner alone.
+2. `--by-rule` marks the plant so the viewer draws it by the general layers
+   although a model is made for it (`handModelFor` in
+   `html/scene3d/15j-byhand.js`): the picture before, from this checkout and
+   the same cameras. Until V4.53 this needed a second copy of the repository
+   at the release before (`git worktree add`, and `--root` to use its viewer);
+   `--root` remains, for a picture of what a release itself drew.
+3. `check.py` builds every stage of each model under Node at the plant's own
+   size, whole and light, and prints the stage of each month, the triangles,
+   and anything wrong: a number that is not a number, a part under the ground
+   or outside the plant's width, a budget passed. It exits 1 if anything is.
+   A picture takes a minute and a look at it costs more, so photograph only
+   what this passes.
+4. `shoot.py` prints how many pictures it took, and leaves `counts.json`: the
+   triangles the viewer drew for each. A count short of what it asked for
+   means the viewer threw: the line above it says what. It also joins each
+   plant's close, whole and far pictures into `<plant>_strip.jpg`: one image
+   to look at after a run.
+5. `sheets.py` lays them out. Without `--refs` it also prints the plan's
+   table of triangles, from the two `counts.json`, so no number in a plan is
+   copied by hand. The copy with `--refs` is for the owner alone; its heading
+   says whether the owner picked the photographs.
+6. `kinship.py` rewrites `.claude/skills/hand-models/queue.md`
+   (`tests/test_hand_models.py` fails until it has, once a plant is made).
 
 **`shots.json`** has a row for every plant made: `focus` (how far up the plant
 its flowers are, so the close camera looks at them), `close` (how near that

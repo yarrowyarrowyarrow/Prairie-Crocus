@@ -60,10 +60,17 @@ def _chunks():
     return re.findall(r"'scene3d/([\w.-]+)'", _js("chunks.js"))
 
 
+def _model_chunks():
+    """The species' chunks: what chunks.js lists after the kit and before the
+    next thing. A new one goes there, whatever it is called."""
+    names = _chunks()
+    return names[names.index("15j-byhand.js") + 1:names.index("16-editing.js")]
+
+
 def _models():
     """{scientific name: chunk} for every model a chunk registers."""
     out = {}
-    for name in _chunks():
+    for name in _model_chunks():
         code = _js(name)
         for key in re.findall(r"HAND_MODELS\['([a-z -]+)'\] = ", code):
             out[key] = name
@@ -78,22 +85,42 @@ def _models():
 
 
 def _all_code():
-    return _STUBS + _js("15j-byhand.js") + "".join(_js(c) for c in sorted(set(_models().values())))
+    # Every species' chunk, not only those _models() could read a name out of:
+    # test_the_viewer_registers_what_the_chunks_name holds the two equal.
+    return _STUBS + _js("15j-byhand.js") + "".join(_js(c) for c in _model_chunks())
 
 
 class TheModelsAndTheCatalogue(unittest.TestCase):
 
-    def test_twenty_five_so_far(self):
-        self.assertGreaterEqual(len(_models()), 25)
+    @skip_without_node
+    def test_the_viewer_registers_what_the_chunks_name(self):
+        """The models found by reading the chunks are the ones the viewer has
+        once they are loaded. The reading missed *uva-ursi* for its hyphen
+        (V4.52), and a model it misses is in no test below. Nothing here counts
+        the models or names them: a batch adds none of its own to this file
+        (V4.53)."""
+        got = run_node(_all_code() + "console.log(JSON.stringify(Object.keys(HAND_MODELS).sort()));")
+        self.assertEqual(got, sorted(_models()))
 
-    def test_a_table_of_kinds_registers_every_kind_in_it(self):
-        # Two asters and two strawberries each share a model (V4.49).
-        for key in ("symphyotrichum laeve", "symphyotrichum ciliolatum",
-                    "fragaria virginiana", "fragaria vesca", "achillea borealis",
-                    "solidago rigida", "eutrochium maculatum", "antennaria rosea",
-                    "solidago lepida", "helianthus pauciflorus", "gaillardia aristata",
-                    "solidago missouriensis", "symphyotrichum puniceum"):
-            self.assertIn(key, _models())
+    def test_no_chunk_among_them_makes_nothing(self):
+        named = set(_models().values())
+        for chunk in _model_chunks():
+            with self.subTest(chunk):
+                self.assertIn(chunk, named, "between the kit and 16-editing.js every chunk is a plant's")
+
+    @skip_without_node
+    def test_by_rule_draws_a_made_species_by_the_general_layers(self):
+        key = sorted(_models())[0]
+        got = run_node(_all_code() + "console.log(JSON.stringify([!!handModelFor({species: %s}), "
+                       "handModelFor({species: %s, by_rule: true})]));" % (json.dumps(key), json.dumps(key)))
+        self.assertEqual(got, [True, None])
+
+    def test_the_general_layers_tests_ask_for_them(self):
+        """Their subjects are drawn by rule whatever is made by hand (V4.53).
+        Four releases each moved those subjects to another species first."""
+        for name in ("test_flower_backs.py", "test_flower_clusters.py", "test_accuracy_render.py"):
+            with self.subTest(name):
+                self.assertIn("by_rule", (pathlib.Path(ROOT) / "tests" / name).read_text(encoding="utf-8"))
 
     def test_every_model_is_a_plant_the_catalogue_has(self):
         rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
@@ -245,7 +272,7 @@ console.log(JSON.stringify(out));
 """)
 
     def test_every_stage_builds_both_ways(self):
-        self.assertGreaterEqual(len(self.got), 25 * 4 * 2)
+        self.assertGreaterEqual(len(self.got), len(_models()) * 4 * 2)
         for key, g in self.got.items():
             with self.subTest(key):
                 self.assertEqual(g["bad"], 0, "a number that is not one, or an index past the end")
@@ -295,6 +322,19 @@ class TheSheets(unittest.TestCase):
         for key in _models():
             with self.subTest(key):
                 self.assertIn(key, have, "add its row to tools/hand_models/shots.json with the model")
+
+    def test_the_queue_is_what_its_script_writes(self):
+        """.claude/skills/hand-models/queue.md is the region's list with what
+        is made struck through: run tools/hand_models/kinship.py with a model."""
+        import kinship
+        self.assertEqual(kinship.OUT.read_text(encoding="utf-8"), kinship.render(),
+                         "run: python tools/hand_models/kinship.py")
+
+    def test_every_row_is_a_model(self):
+        made = set(_models())
+        for sci in self.plan:
+            with self.subTest(sci):
+                self.assertIn(" ".join(sci.split()[:2]).lower(), made)
 
     def test_a_sheet_shows_only_pictures_that_are_taken(self):
         for sci, want in self.plan.items():

@@ -1,0 +1,167 @@
+---
+name: hand-models
+description: Use when making a plant by hand for the 3D preview (a species' own model on html/scene3d/15j-byhand.js's kit), adding its kin as a row of a model already made, photographing a model before and after for the owner, or choosing which plants to make next. Covers the order that costs least (kin together, queue.md), the commands in tools/hand_models/ (the photographs, the seconds-long model check, the pictures, the sheets, the plan's table), the faults every first build has had, the budgets, what a release updates and what it no longer has to, and what this process cannot reach (surface and light). Read scene-3d/models.md first for what a model is.
+---
+
+# Making a plant by hand
+
+## Purpose / when to use
+
+F369. A species with a model in `HAND_MODELS` is drawn whole by its own code
+through its year, and by none of the general layers. `scene-3d/models.md`
+says what a model is and how the two distances work; the kit's own header
+(`html/scene3d/15j-byhand.js`) lists its shapes. This skill is the
+**procedure**: what to make next, in what order, with which commands, and
+what went wrong the first twenty-five times.
+
+The owner's standing words (`docs/feedback/2026-12-21-reference-page-notes.txt`
+and the plans from `docs/plans/V4.48-five-plants-by-hand.md` on): favourites
+first, then the most planted, five at a time, each shown before and after.
+The owner's note on a plant, where there is one, is what the model answers,
+word for word in the chunk's header.
+
+## The order: kin together
+
+`queue.md` beside this file is the region's whole list by kinship, written by
+`tools/hand_models/kinship.py`. Read it before choosing a batch.
+
+- **A kin of a model already made is a row**: a line in that chunk's `KINDS`
+  table and, where it differs in kind and not only in number, one branch. A
+  dozen lines against 150 to 200 for a chunk. A chunk made for one species
+  becomes a table when its second kin arrives (`html/scene3d/15o-aster.js`
+  is the pattern: `KINDS`, `let T`, a `for (const key in KINDS)` at the end).
+- **The first of a family nobody has made is a new chunk**, written so its
+  kin can be rows: every number that could differ goes in the table from the
+  start.
+- **Within kin**: the owner's starred, then reviewed, then most planted.
+- **Woody plants are not for the kit as it stands.** It builds one plant in
+  units of its height, 95,000 triangles at most, drawn whole within 5 m. A
+  shrub 3 m tall is thousands of leaves. Its blossom, fruit, catkin, leaf and
+  bark by hand, on the crown the woody layers already grow, needs a design of
+  its own first: raise it with the owner before the first one.
+
+Which plants are kin is `tools/hand_models/families.json`, a judgement: move
+a plant there when its photographs say it belongs elsewhere.
+
+## The steps
+
+Each command is explained in `tools/hand_models/README.md`. `S` is a scratch
+folder outside the repository; the photographs are other people's work and
+are never committed.
+
+1. **The photographs.** `python tools/hand_models/refs.py PICKS.json S/refs
+   NAMES` fetches what the owner picked for each plant, or, for a plant
+   nobody reviewed, the first two the reference page offers for each part,
+   and writes one contact sheet a plant. Look at the sheet. Read the owner's
+   note and ticks. Write down, before any code: the plant's height and width
+   from the catalogue, one leaf's length, one flower's width, how many of
+   each a grown plant holds, what stands where.
+2. **Before.** `python tools/hand_models/shoot.py S/before --by-rule NAMES`
+   photographs each plant as the general layers draw it, from this checkout.
+   (Add the plant's row to `tools/hand_models/shots.json` first: the cameras
+   come from it.)
+3. **Build**, then **check without a picture**:
+   `python tools/hand_models/check.py NAMES` builds every stage, whole and
+   light, at the plant's own size in seconds, and prints the stage of each
+   month, the triangles, and what is wrong. Fix until it prints nothing
+   wrong. A picture of a model this fails is a wasted look.
+4. **After.** `python tools/hand_models/shoot.py S/after NAMES`, then look at
+   the one strip a plant it names (`<slug>_strip.jpg`: close, whole, far).
+   Compare with the contact sheet, part by part, against the list below. Two
+   rounds is usual; a third means the numbers of step 1 were not written down.
+5. **The sheets and the table.** `python tools/hand_models/sheets.py
+   docs/plans/V<release> --before S/before --after S/after --was V<last>
+   --now V<release> NAMES` makes the plan's copy and prints the plan's table
+   of triangles; the same with `--refs S/refs` and another folder makes the
+   owner's copy with the photographs. Send the owner's copy.
+6. **The queue.** `python tools/hand_models/kinship.py` rewrites `queue.md`.
+
+## What every first build got wrong
+
+Read this before step 3. Each cost a round of pictures at least once.
+
+- **Too few.** The first count of anything (heads in a top, shoots in a mat,
+  leaves on a stem) has been a half to a third of what the photograph shows,
+  every time. Count in the photograph, then build that.
+- **Placed by where it starts.** Place a thing by where its visible end
+  stands, in a sunflower's order (`i * 2.39996`, radius by `sqrt`), and run
+  its stem back from there. Stems placed by their feet put every head or
+  leafy tip further out and left the middle bare (a "wire umbrella", a ring).
+- **Out of proportion.** A leaf's length over the plant's height, read off a
+  photograph, against the same in the model: the violet's leaves were half
+  again too long, the bearberry's shoots twice too tall.
+- **A point where the plant is round.** A sheet's last row closes to a point.
+  For a blunt or round end stop the outline at half its width.
+- **Under the ground.** A leaf hanging from a point at ground level ends
+  below it: start a few millimetres up and turn any direction that heads
+  down back to level.
+- **The light plant shows nothing.** Beyond 5 m the showy parts want to be
+  1.3 to 2.3 times their size and a tenth as many. Look at the far picture.
+- **Small on a tall plant.** Over a metre, heads and leaves of the right size
+  read as specks on poles: more stems, leaves on the branches, and judge it
+  in the whole-plant picture, not the close one.
+- **Hair as scribbles.** A fringe of the kit's hair wider than a few
+  millimetres, or down a stem thicker than it, shows as white scratches.
+  Leave hair off until it reads as hair close up.
+- **A month number in a chunk.** The season is the scene's
+  (`tests/test_scene_season.py`): a stage is read from the plant's own
+  windows with `handPhase`, never `month <= 3`.
+
+## Budgets
+
+`check.py` prints them and `tests/test_hand_models.py` holds them: a light
+plant under 5,200 triangles and lighter than the whole one; a whole one under
+95,000, and over 45,000 it is called heavy (the whole plants near the eye
+share 520,000 at Lifelike). No part more than 0.8 of the plant's width from
+its middle, none under the ground. The first month of flowering is `bud` or
+`flower`, the last `flower`, `full` or `late`, and a plant that has died back
+is `dry` or `rest`.
+
+## What a release updates, and what it no longer has to
+
+Updates: the chunk or the row; `html/scene3d/chunks.js` (a new chunk goes
+between `15j-byhand.js` and `16-editing.js`, whatever its name); the plant's
+row in `tools/hand_models/shots.json`; `queue.md` by its script; the plan
+with its sheets (`docs/plans/README.md` has the house style); one line in
+`docs/OWNER_CHECKS.md`; `docs/ID_LEDGER.md`'s F369 row.
+
+Does not: `tests/test_hand_models.py` counts and names no model (it reads
+them from the chunks and checks the viewer agrees). The tests of the general
+layers (`tests/test_flower_backs.py`, `tests/test_flower_clusters.py`,
+`tests/test_accuracy_render.py`) mark their subjects `by_rule`, so a species
+made by hand stays their subject and none has to be moved. No worktree of the
+last release is needed for the pictures before.
+
+## Traps
+
+- **The model's key is the first two words of the scientific name, lower
+  case, hyphen and all** (`arctostaphylos uva-ursi`).
+- **`flower_color` and `flower_form` are never changed to suit a model.** The
+  model takes its colours from the photographs; where the catalogue's colour
+  disagrees, the plan says so and the owner rules.
+- **A model is the plant's botanical form and nothing of its use or meaning**
+  (P12, `CLAUDE.md`).
+- **Headless Chromium runs at two speeds, and which a run gets does not
+  follow the plant.** On a slow run it draws thirty frames for every second
+  of the page-time budget, in software; on a fast one it does not. So when a
+  render test crawls after a model changed, time an unchanged plant the same
+  way, from a clean start and one at a time, before blaming the model:
+  `docs/plans/V4.52-five-more-of-the-most-planted.md` has the measurements.
+  A stopped run leaves its browser running: stop the browser too
+  (`pkill -f chrome-linux64/chrome` kills every test browser on the machine,
+  so only with no other run going), or every later timing is of two browsers
+  sharing the processor.
+- **Nothing here has been seen on a graphics card by its maker.** Every
+  release adds what to look at to `docs/OWNER_CHECKS.md`.
+
+## What this process does not reach
+
+It gets a plant's **form** right: its parts, their number, where they stand,
+how they change through the year. Its maker's own reading of the first
+twenty-five is 6 to 7 of 10 against the owner's 9.8, and the missing points
+are the same on every plant: surface and light (a leaf is a lit sheet with a
+drawn midrib, a petal a tinted one), hair, and the gathered detail a
+photograph has. More plants made the same way do not close that. What would
+is work on the kit and the renderer that every model then inherits, judged on
+a real screen: raise it with the owner when a plant's form is right and it
+still reads as drawn.

@@ -30,6 +30,7 @@ them; they are part of the change, not an afterthought.
 | Editing the Leaflet map, `html/map/*.js`, overlays, or the JS bridge | `map-frontend` |
 | Doing distance/area math, coordinates, shadow/shelter geometry | `geo-projection` |
 | Working on the 3D preview, Scene JSON, sprites | `scene-3d` |
+| Making a plant by hand for the 3D preview, or choosing which to make next | `hand-models` |
 | Adding/altering an offline data pack (terrain, buildings, soil) | `offline-packs` |
 | Adding/altering a networked data source (fetch, cache, fallback) | `external-data` |
 | Extending the scripting API, CLI, or MCP tools (frozen contract) | `agent-api` |
@@ -42,15 +43,15 @@ them; they are part of the change, not an afterthought.
 
 Reference files, read on demand and not skills of their own:
 `codebase-map/modules.md` (grep it for a module's file name, never read it
-whole), `codebase-map/reference.md`, `scene-3d/models.md` and
-`testing/environment.md`.
+whole), `codebase-map/reference.md`, `scene-3d/models.md`,
+`hand-models/queue.md` (written by a script) and `testing/environment.md`.
 
 ## The shelves
 
 **Process** — `start-work`, `philosophy-check`, `release-packaging`, `legacy-lessons`
 **Architecture** — `codebase-map`, `add-feature`, `placed-plants`, `agent-api`, `generate-design`
 **Data layer** — `schema-change`, `seed-data`, `offline-packs`, `external-data`
-**Frontend / geo / 3D** — `map-frontend`, `geo-projection`, `scene-3d`
+**Frontend / geo / 3D** — `map-frontend`, `geo-projection`, `scene-3d`, `hand-models`
 **Quality** — `testing`, `debugging`, `verify`, `run`
 
 ## House rules the skills assume

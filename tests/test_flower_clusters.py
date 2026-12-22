@@ -231,7 +231,8 @@ def _scenes():
     import model_references as mr
     rows = {r["scientific_name"]: r for r in
             json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
-    return {sci: mr.scene_for(rows[sci], i, month) for i, (sci, month) in enumerate(PLANTS)}
+    # by_rule (V4.53): the cluster layer's subjects whatever is made by hand since.
+    return {sci: mr.scene_for(rows[sci], i, month, by_rule=True) for i, (sci, month) in enumerate(PLANTS)}
 
 
 @slow("the real viewer in headless Chromium, five plants")

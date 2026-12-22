@@ -159,7 +159,9 @@ def _build_cases():
                              _SPRAWLER) + _HORSETAILS + (
                                  _FLOATING, _SUBMERGED, _BROADLEAF,
                                  _MARES_TAIL) + _SUCCULENTS:
-        plant = built(feature(name))[0]
+        # by_rule (V4.53): what is measured here is the general layers'
+        # drawing, whatever species is made by hand since.
+        plant = dict(built(feature(name))[0], by_rule=True)
         plants.append({"name": name, "month": _bloom_month(plant),
                        "plant": plant})
     plants.append({"name": _YUCCA_IN_WINTER, "month": 1,

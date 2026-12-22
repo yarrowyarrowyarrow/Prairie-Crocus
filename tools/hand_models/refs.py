@@ -21,6 +21,7 @@ credit it where it is shown, and do not commit it.** It reaches one host,
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 import urllib.request
@@ -42,6 +43,42 @@ def wanted(pick: dict) -> dict:
     return out
 
 
+def offered(sci: str, candidates: dict) -> dict:
+    """For a plant the owner picked nothing for: the first two photographs the
+    reference page offers for each part. {photo id: [part]}. Most of the
+    region's list has not been reviewed, and a model is still built from
+    photographs (V4.53)."""
+    out: dict = {}
+    for part, group in (candidates.get(sci, {}).get("groups") or {}).items():
+        for photo in group[:2]:
+            out.setdefault(str(photo["photo"]), []).append(part)
+    return out
+
+
+def contact_sheet(out: Path, plant_id: str, index: dict) -> None:
+    """Every photograph of one plant on one image, each under its id and what
+    it is for: what a session looks at before it builds."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return
+    order = {part: k for k, part in enumerate(PARTS)}
+    items = sorted(index.items(), key=lambda kv: min(order.get(p, 9) for p in kv[1]["parts"]))
+    cell, cols = 400, 5
+    sheet = Image.new("RGB", (cols * cell, ((len(items) + cols - 1) // cols or 1) * (cell + 22)), "white")
+    draw = ImageDraw.Draw(sheet)
+    for i, (photo, meta) in enumerate(items):
+        path = out / plant_id / f"{photo}.jpg"
+        if not path.exists():
+            continue
+        im = Image.open(path).convert("RGB")
+        im.thumbnail((cell - 4, cell - 4))
+        x, y = (i % cols) * cell, (i // cols) * (cell + 22)
+        sheet.paste(im, (x + (cell - im.width) // 2, y + 22 + (cell - im.height) // 2))
+        draw.text((x + 4, y + 4), f"{photo} {'/'.join(sorted(set(meta['parts'])))}", fill="black")
+    sheet.save(out / f"sheet_{plant_id}.jpg", quality=88)
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) < 3:
@@ -54,10 +91,11 @@ def main(argv=None) -> int:
     index_path = out / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {}
     for sci in argv[2:]:
-        plant_id, pick = picks[sci]
+        plant_id, pick = picks.get(sci) or (re.sub(r"[^a-z0-9]+", "_", sci.lower()).strip("_"), None)
+        want = wanted(pick) if pick else offered(sci, candidates)
         known = {str(p["photo"]): p for group in (candidates.get(sci, {}).get("groups") or {}).values() for p in group}
         (out / plant_id).mkdir(exist_ok=True)
-        for photo, parts in wanted(pick).items():
+        for photo, parts in want.items():
             meta, dest = known.get(photo, {}), out / plant_id / f"{photo}.jpg"
             url = meta.get("url") or STORE.format(photo)
             for address in (url.replace("/medium.", "/large."), url):
@@ -71,8 +109,10 @@ def main(argv=None) -> int:
                 time.sleep(0.2)
             index.setdefault(plant_id, {})[photo] = {
                 "parts": parts, "license": meta.get("license"), "attribution": meta.get("attribution"),
-                "place": meta.get("place"), "fetched": dest.exists()}
-        print(f"{sci}: {len(wanted(pick))} photographs")
+                "place": meta.get("place"), "fetched": dest.exists(), "picked": bool(pick)}
+        contact_sheet(out, plant_id, index.get(plant_id, {}))
+        print(f"{sci}: {len(want)} photographs" + ("" if pick else ", none of them the owner's pick")
+              + f"; look at {out / ('sheet_' + plant_id + '.jpg')}")
     index_path.write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
     return 0
 

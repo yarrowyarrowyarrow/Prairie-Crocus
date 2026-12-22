@@ -534,10 +534,14 @@ function handShared() {
   return { geos: geos, mats: Object.values(_HAND_MATS) };
 }
 
-// The model a plant is drawn by, or null: none made for it, or Stylised,
-// which is a diagram all the way down (01b-surface.js).
+// The model a plant is drawn by, or null: none made for it; Stylised, which
+// is a diagram all the way down (01b-surface.js); or `by_rule` on the plant
+// (V4.53), which only a probe and a picture tool set and build_scene never
+// does. It has a made species drawn by the general layers: a test of those
+// layers needs a subject that stays theirs, and a picture of "before" needs
+// the plant as it was.
 function handModelFor(p) {
-  if (!p || (typeof STYLISED !== 'undefined' && STYLISED)) return null;
+  if (!p || p.by_rule || (typeof STYLISED !== 'undefined' && STYLISED)) return null;
   return HAND_MODELS[(p.species || '').toLowerCase()] || null;
 }
 

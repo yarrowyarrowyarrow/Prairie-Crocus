@@ -72,8 +72,9 @@ def flower_month(row: dict, want: dict) -> int:
     return int(want.get("flower") or (mr._middle(start, end) if start else 7))
 
 
-def jobs(names: list, out: Path) -> tuple:
-    """(routes, shots) for the plants named: their scenes and every picture."""
+def jobs(names: list, out: Path, by_rule: bool = False) -> tuple:
+    """(routes, shots) for the plants named: their scenes and every picture.
+    ``by_rule`` draws each by the general layers, model or no model."""
     import model_references as mr
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
@@ -86,7 +87,7 @@ def jobs(names: list, out: Path) -> tuple:
             months.setdefault(int(month), [])
             months[int(month)] += [v for v in views if v not in months[int(month)]]
         for month, views in months.items():
-            scene = mr.scene_for(row, i, month)
+            scene = mr.scene_for(row, i, month, by_rule=by_rule)
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
@@ -105,7 +106,9 @@ def main(argv=None) -> int:
     ap.add_argument("out")
     ap.add_argument("names", nargs="*")
     ap.add_argument("--all", action="store_true", help="every plant in shots.json")
-    ap.add_argument("--root", default="", help="another checkout's html/, for the pictures before")
+    ap.add_argument("--root", default="", help="another checkout's html/: a release's own viewer")
+    ap.add_argument("--by-rule", action="store_true",
+                    help="draw each plant by the general layers: the pictures before, from this checkout")
     args = ap.parse_args(argv)
     names = list(spec()) if args.all else args.names
     if not names:
@@ -114,7 +117,7 @@ def main(argv=None) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     ry.use_throwaway_database()
-    routes, shots = jobs(names, out)
+    routes, shots = jobs(names, out, by_rule=args.by_rule)
     job = out / "job.json"
     job.write_text(json.dumps({"px": PX, "shots": shots}), encoding="utf-8")
     server = ry.Server(routes, viewer_root=args.root) if args.root else ry.Server(routes)
@@ -138,6 +141,12 @@ def main(argv=None) -> int:
     taken = sum(1 for shot in shots if Path(shot["out"]).exists() and shot["name"] in counts)
     kept.write_text(json.dumps(counts, indent=1), encoding="utf-8")
     print(f"{taken} of {len(shots)} pictures in {out}" + (f" ({before} counted before)" if before else ""))
+    try:                                   # one picture a plant to look at, where PIL is installed
+        import sheets
+        for path in sheets.strips(names, out):
+            print(f"  look at {path}")
+    except ImportError:
+        pass
     if run.returncode or failed or taken != len(shots):
         print(run.stderr[-2000:])
         return 1

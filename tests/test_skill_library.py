@@ -38,7 +38,7 @@ EXPECTED_SKILLS = {
     "codebase-map", "add-feature", "placed-plants", "agent-api",
     "generate-design",
     # frontend / geo / 3D
-    "map-frontend", "geo-projection", "scene-3d",
+    "map-frontend", "geo-projection", "scene-3d", "hand-models",
     # quality
     "testing", "debugging", "verify", "run",
     # process

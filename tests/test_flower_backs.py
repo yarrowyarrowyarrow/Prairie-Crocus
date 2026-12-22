@@ -443,7 +443,9 @@ def _scenes():
     out = {}
     for i, (sci, quality) in enumerate(PLANTS):
         when = mr.months(rows[sci])
-        scene = mr.scene_for(rows[sci], i, when.get("flower", when["main"]))
+        # by_rule (V4.53): these are the general layers' subjects whatever is
+        # made by hand since. Four releases moved them one species at a time.
+        scene = mr.scene_for(rows[sci], i, when.get("flower", when["main"]), by_rule=True)
         scene["quality"] = quality
         out[f"{sci}@{quality}"] = scene
     return out

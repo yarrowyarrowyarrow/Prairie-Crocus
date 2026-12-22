@@ -123,6 +123,9 @@ notes word for word, and treat a picked colour as a proposal to check, not a mea
 
 ## Since V4.48: plants made by hand
 
+**The procedure is its own skill, `hand-models`** (the order, the commands, what every first
+build got wrong); this section says what a model is.
+
 [V4.48](../../../docs/plans/V4.48-five-plants-by-hand.md) took step 8 for the first five of the 19 plants the
 owner starred (Prairie Crocus, Wild Bergamot, Three-flowered Avens, Fireweed, Smooth Aster), and
 [V4.49](../../../docs/plans/V4.49-the-next-five-by-hand.md), on the owner's "Do the next five", five more

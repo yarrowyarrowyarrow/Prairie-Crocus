@@ -367,6 +367,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: each plant as on its sheet in `docs/plans/V4.52/`. The bearberry is a low mat of leafy shoots with round-ended leaves, pink-mouthed urns hanging at the shoot tips in May and red berries there from August; the harebell a clump of wiry stems with nodding, nearly closed violet bells and upright buds; the goldenrod a few stems with narrow leaves, most of them low, and a tight gold plume; the aster tall purple stems leafy to the top with many-rayed blue-violet heads; the violet a tuft of heart-shaped leaves with flowers on hooked stalks just over it, the lowest petal white and lined.
   - Wrong if: the bearberry's flowers or berries stand on bare stalks over a flat mat, or the mat is a ring with an empty middle; the harebell's bells are open cups; the violet's leaves are long ovals or its lowest petal is plain; the aster is bare poles; or walking up to the bearberry makes the view stutter where the other four do not.
   - From: [V4.52](plans/V4.52-five-more-of-the-most-planted.md)
+- [ ] **Open a design → View → 3D Preview, and count the seconds until the yard appears. Then place ten plants made by hand close together → Detail: Lifelike → 🚶 Walk → walk among them.**
+  - Should see: the preview opens as quickly as it did before the plants made by hand (the viewer now loads sixteen more files at its start, and will load about thirty when the list is done); walking among ten whole plants is as smooth as walking among ten others.
+  - Wrong if: the preview is seconds slower to open than it was, or the walk stutters among made plants and not elsewhere. Either says the models want packing into fewer files or a smaller budget before 200 more are made.
+  - From: [V4.53](plans/V4.53-the-by-hand-process-reviewed.md)
 
 ### If the 3D will not draw
 

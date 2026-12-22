@@ -88,9 +88,12 @@ def sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path
             d.text((x + 6, y + size + 4), caption, fill=(60, 60, 60), font=small)
         y += size + 44
     if refs:
-        d.text((14, y), "The photographs you picked that it was built from", fill=(40, 40, 120), font=mid)
-        y += 34
         index = json.loads((refs / "index.json").read_text(encoding="utf-8")).get(slug, {})
+        picked = any(meta.get("picked", True) for meta in index.values())
+        d.text((14, y), "The photographs you picked that it was built from" if picked
+               else "The photographs it was built from (you picked none: the reference page's first for each part)",
+               fill=(40, 40, 120), font=mid)
+        y += 34
         x = 10
         for photo in want.get("refs") or []:
             path = refs / slug / f"{photo}.jpg"
@@ -105,6 +108,49 @@ def sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path
             d.text((x, y + 318), credit, fill=(90, 90, 90), font=tiny)
             x += ph.width + 12
     return im
+
+
+def strips(names: list, folder: Path) -> list:
+    """For each plant, the flowering month's close, whole and far pictures in
+    ``folder`` side by side as ``<slug>_strip.jpg``: one image to look at after
+    a run, where three cost three looks. Returns the paths written."""
+    from PIL import Image
+    import model_references as mr
+    import shoot
+    rows = {r["scientific_name"]: r for r in json.loads(
+        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    plan, out, size = shoot.spec(), [], 480
+    for sci in names:
+        slug, month = mr.slug(sci), shoot.flower_month(rows[sci], plan.get(sci, {}))
+        cells = [folder / f"{slug}_m{month}_{view}.jpg" for view in ("close", "whole", "far")]
+        if not all(c.exists() for c in cells):
+            continue
+        im = Image.new("RGB", (size * 3, size), "white")
+        for k, cell in enumerate(cells):
+            im.paste(_cell(cell, size), (k * size, 0))
+        im.save(folder / f"{slug}_strip.jpg", quality=85)
+        out.append(folder / f"{slug}_strip.jpg")
+    return out
+
+
+def table(names: list, before: Path, after: Path, was: str) -> str:
+    """The plan's table of what was measured, from the two runs' counts.json:
+    the triangles a frame drew before, near and from 7 m, and the model's
+    whole and light. Printed so no number in a plan is copied by hand."""
+    import model_references as mr
+    import shoot
+    rows = {r["scientific_name"]: r for r in json.loads(
+        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    plan = shoot.spec()
+    counts = [json.loads((d / "counts.json").read_text(encoding="utf-8")) for d in (before, after)]
+    lines = [f"| Plant | {was} near / far | Whole | Light |", "|---|---|---|---|"]
+    for sci in names:
+        key = f"{mr.slug(sci)}_m{shoot.flower_month(rows[sci], plan.get(sci, {}))}_"
+        n = [[c.get(key + view, {}).get("triangles") for view in ("close", "far")] for c in counts]
+        say = lambda v: "?" if v is None else f"{v:,}"                       # noqa: E731
+        lines.append(f"| {rows[sci]['common_name'].split(' (')[0]} | {say(n[0][0])} / {say(n[0][1])} "
+                     f"| {say(n[1][0])} | {say(n[1][1])} |")
+    return "\n".join(lines)
 
 
 def main(argv=None) -> int:
@@ -128,6 +174,8 @@ def main(argv=None) -> int:
                    Path(args.refs) if args.refs else None, args.was, args.now)
         im.save(out / f"{mr.slug(sci)}.jpg", quality=88 if args.refs else 80)
         print(f"{sci}: {im.size[0]} x {im.size[1]}")
+    if not args.refs:                      # with the copy the plan keeps: the plan's table too
+        print("\n" + table(args.names, Path(args.before), Path(args.after), args.was))
     return 0
 
 
