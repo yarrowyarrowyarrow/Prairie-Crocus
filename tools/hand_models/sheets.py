@@ -152,9 +152,18 @@ def overview(names: list, plan: dict, before: Path, after: Path, title: str, was
         d.text((left + k * size + (20 if k else 0) + 4, 70), label, fill=colour, font=_font(18))
     for i, sci in enumerate(names):
         y, month = top + i * (size + 10), shoot.flower_month(rows[sci], plan.get(sci, {}))
-        d.text((14, y + 8), rows[sci]["common_name"].split(" (")[0], fill=(20, 20, 20), font=_font(19))
-        d.text((14, y + 36), sci, fill=(90, 90, 90), font=_font(13))
-        d.text((14, y + 58), f"month {month}", fill=(90, 90, 90), font=_font(13))
+        lines, words = [], []                  # a long name takes a second line, not the picture's edge
+        for word in rows[sci]["common_name"].split(" (")[0].split():
+            if words and d.textlength(" ".join(words + [word]), font=_font(19)) > left - 24:
+                lines.append(" ".join(words))
+                words = []
+            words.append(word)
+        lines.append(" ".join(words))
+        for n, line in enumerate(lines):
+            d.text((14, y + 8 + n * 24), line, fill=(20, 20, 20), font=_font(19))
+        under = y + 12 + len(lines) * 24
+        d.text((14, under), sci, fill=(90, 90, 90), font=_font(13))
+        d.text((14, under + 22), f"month {month}", fill=(90, 90, 90), font=_font(13))
         for k, (folder, view, _label, _colour) in enumerate(heads):
             im.paste(_cell(folder / f"{mr.slug(sci)}_m{month}_{view}.jpg", size), (left + k * size + (20 if k else 0), y))
     return im

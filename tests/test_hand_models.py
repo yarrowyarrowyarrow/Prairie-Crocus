@@ -118,8 +118,10 @@ class TheModelsAndTheCatalogue(unittest.TestCase):
 
     def test_the_general_layers_tests_ask_for_them(self):
         """Their subjects are drawn by rule whatever is made by hand (V4.53).
-        Four releases each moved those subjects to another species first."""
-        for name in ("test_flower_backs.py", "test_flower_clusters.py", "test_accuracy_render.py"):
+        Four releases each moved those subjects to another species first, and
+        V4.55's grasses emptied the tufts' test, which nobody had marked."""
+        for name in ("test_flower_backs.py", "test_flower_clusters.py", "test_accuracy_render.py",
+                     "test_tuft_render.py", "test_crown_render.py"):
             with self.subTest(name):
                 self.assertIn("by_rule", (pathlib.Path(ROOT) / "tests" / name).read_text(encoding="utf-8"))
 

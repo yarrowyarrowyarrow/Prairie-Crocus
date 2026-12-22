@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import render_yard                                            # noqa: E402
 from src import native_here, tree_habit                       # noqa: E402
 from scripts.lib import sprite_gallery as sg                          # noqa: E402
-from tests._support import slow                              # noqa: E402
+from tests._support import by_rule, slow                     # noqa: E402
 from tests.test_scene3d_render import fail_on_viewer_errors   # noqa: E402
 
 with open(os.path.join(ROOT, "data", "plants_master.json"), encoding="utf-8") as _fh:
@@ -51,7 +51,8 @@ def _scene(sci, month=7, quality=1, **over):
     sc = sg._scene_for(sg._species_specimen(row), 1, row["common_name"], 1,
                        when=datetime.datetime(2024, month, 15, 12, 0))
     sc["quality"] = quality
-    return sc
+    # by_rule (V4.55): the crowns are what is read back here, whatever is made by hand since.
+    return by_rule(sc)
 
 
 SCENES = {sci: _scene(sci) for sci in TREES}

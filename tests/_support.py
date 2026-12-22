@@ -213,6 +213,18 @@ def run_node(script: str):
     return json.loads(proc.stdout)
 
 
+def by_rule(scene: dict) -> dict:
+    """``scene`` with every plant marked to be drawn by the general layers,
+    whatever is made by hand for its species (``handModelFor`` in
+    ``html/scene3d/15j-byhand.js``, V4.53). A test of a general layer builds
+    its scenes through this, so its subjects stay its subjects as more
+    species get a model of their own: V4.55 made seven grasses and seven
+    sedges and rushes, and the tufts' test read back nothing for them."""
+    for plant in scene.get("plants") or []:
+        plant["by_rule"] = True
+    return scene
+
+
 #: What a WebGL page needs to draw in a headless Chromium with no GPU.
 SWIFTSHADER = ("--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
                "--use-angle=swiftshader")

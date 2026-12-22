@@ -182,8 +182,12 @@ with its sheets (`docs/plans/README.md` has the house style); one line in
 Does not: `tests/test_hand_models.py` counts and names no model (it reads
 them from the chunks and checks the viewer agrees). The tests of the general
 layers (`tests/test_flower_backs.py`, `tests/test_flower_clusters.py`,
-`tests/test_accuracy_render.py`) mark their subjects `by_rule`, so a species
-made by hand stays their subject and none has to be moved. No worktree of the
+`tests/test_accuracy_render.py`, `tests/test_tuft_render.py`,
+`tests/test_crown_render.py`) mark their subjects `by_rule`, so a species
+made by hand stays their subject and none has to be moved. A render test of
+a general layer that is not in that list yet will read back nothing for a
+plant once it is made: build its scenes through `by_rule` in
+`tests/_support.py` and add it to the list in `tests/test_hand_models.py`. No worktree of the
 last release is needed for the pictures before.
 
 ## Traps
