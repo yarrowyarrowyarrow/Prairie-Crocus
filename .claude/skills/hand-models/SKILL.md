@@ -55,7 +55,12 @@ chunk's header.
   Male and female on separate plants are a model's `kinds`: a plant is one
   or the other by where it stands (the owner: "get both sexes made and mix
   them"); `html/scene3d/22n-willows.js` is the pattern, and names in
-  `alike` the stages both carry the same. The Wild Raspberry alone is to be made whole in the kit.
+  `alike` the stages both carry the same. A tree has six times as many shoots as a plant carries
+  parts, so its model says `spread`, the share of its shoots they are dealt
+  evenly over, or only its top is in flower (V4.62); a part whose builds suit
+  different twigs says which a twig gets (`vary`: the poplar's catkins hang
+  plumb from a twig of any slope); a flat cluster's picture is taken from above
+  as well (`far: 'plate'`). The Wild Raspberry alone is to be made whole in the kit.
 
 Which plants are kin is `tools/hand_models/families.json`, a judgement: move
 a plant there when its photographs say it belongs elsewhere.
