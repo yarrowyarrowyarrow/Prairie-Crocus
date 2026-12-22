@@ -1,0 +1,160 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:400px;height:400px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// How like the whole plant a made plant's far picture is, by numbers (V4.61):
+// what tools/hand_models/far.py and tests/test_hand_models.py run.
+//
+//   ?job=URL   one JSON {px, plants: [{name, scene (a URL), height, width}],
+//              up: [degrees], round: [degrees], dist: metres, screen: how many
+//              pixels tall the screen is (0: the plant fills the picture),
+//              look: whether to leave a picture a plant as <img data-shot>,
+//              opts: settings of HAND_CARD's to try, or null}
+//
+// Each plant is drawn through the real viewer whole and as its far picture,
+// from the same places, over black and then over white, so that what it covers
+// of each pixel is exact. far.py says what the numbers mean. They are left in
+// the page as JSON, {name: {side, rows: [one a height]}}, in the block `far`.
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 50) { if (test()) return true; await sleep(50); }
+  return false;
+}
+const srgb = (v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+
+function compare(w, plant, job) {
+  const T = w.THREE, [scene, cam, renderer, plants, near] = w.eval('[scene, camera, renderer, plantsGroup, HAND_NEAR]');
+  const px = job.px, H = plant.height, size = Math.max(H, plant.width), rows = [], pics = [];
+  const rt = new T.WebGLRenderTarget(px, px, { samples: 4, depthBuffer: true });
+  const floor = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new T.MeshBasicMaterial());
+  // Everything but the plants and the lights goes; a floor of one colour comes.
+  const under = (o) => { for (let p = o; p; p = p.parent) if (p === plants) return true; return false; };
+  const keep = [];
+  scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !under(o)) keep.push([o, o.visible]); });
+  for (const k of keep) k[0].visible = false;
+  const was = { back: scene.background, fog: scene.fog, fov: cam.fov, aspect: cam.aspect, reach: near.reach, tris: near.tris };
+  scene.background = null; scene.fog = null; scene.add(floor);
+  const buf = new w.Uint8Array(px * px * 4);
+  const draw = (whole) => {
+    near.reach = whole ? [0, 1e6, 1e6] : [0, 0, 0]; near.tris = whole ? [0, 1e9, 1e9] : was.tris;
+    w.handNearNow();
+    const got = [];
+    for (const bg of [0, 1]) {
+      floor.material.color.setScalar(bg); renderer.setClearColor(bg ? 0xffffff : 0x000000, 1);
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam);
+      renderer.readRenderTargetPixels(rt, 0, 0, px, px, buf); got.push(Uint8Array.from(buf));
+    }
+    renderer.setRenderTarget(null);
+    const cover = new Float32Array(px * px), rgb = [0, 0, 0];
+    let sum = 0, m = 0, q = 0, n = 0;
+    for (let i = 0; i < px * px; i++) {
+      let c = 0;
+      for (let k = 0; k < 3; k++) c += 1 - (got[1][i * 4 + k] - got[0][i * 4 + k]) / 255;
+      c = Math.max(0, Math.min(1, c / 3));
+      if (c < 0.01) continue;
+      cover[i] = c; sum += c;
+      for (let k = 0; k < 3; k++) rgb[k] += got[0][i * 4 + k] / 255;
+      // How much light and dark there is in it: the spread of its brightness over its mean, by cover.
+      if (c < 0.5) continue;
+      const l = (0.2126 * got[0][i * 4] + 0.7152 * got[0][i * 4 + 1] + 0.0722 * got[0][i * 4 + 2]) / 255 / c;
+      m += l * c; q += l * l * c; n += c;
+    }
+    const mean = n ? m / n : 0;
+    return { cover, sum, rgb: rgb.map((v) => (sum ? v / sum : 0)), black: got[0],
+             spread: mean ? Math.sqrt(Math.max(0, q / n - mean * mean)) / mean : 0 };
+  };
+  const block = Math.max(2, Math.round(px / 40)), turns = job.round.length;
+  for (const up of job.up) {
+    const row = { up: up, whole: 0, far: 0, apart: 0, rgbW: [0, 0, 0], rgbF: [0, 0, 0], sW: 0, sF: 0 };
+    let metres = 0;                                              // a pixel's side, at the plant
+    for (const round of job.round) {
+      const e = up * Math.PI / 180, a = round * Math.PI / 180, mid = 0.5 * H;
+      cam.position.set(job.dist * Math.cos(e) * Math.sin(a), mid + job.dist * Math.sin(e), job.dist * Math.cos(e) * Math.cos(a));
+      cam.up.set(0, 1, 0); cam.lookAt(0, mid, 0);
+      // The plant filling the picture, or, for `screen`, as large as a screen that many pixels tall shows it.
+      const half = job.screen ? px / job.screen * Math.tan(27.5 * Math.PI / 180) : 0.72 * size / job.dist;
+      cam.fov = 2 * Math.atan(half) * 180 / Math.PI; cam.aspect = 1; metres = 2 * half * job.dist / px;
+      cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      const W = draw(true), F = draw(false);
+      row.whole += W.sum; row.far += F.sum; row.sW += W.spread; row.sF += F.spread;
+      for (let k = 0; k < 3; k++) { row.rgbW[k] += W.rgb[k]; row.rgbF[k] += F.rgb[k]; }
+      let off = 0;
+      for (let y = 0; y < px; y += block) for (let x = 0; x < px; x += block) {
+        let d = 0;
+        for (let j = y; j < Math.min(px, y + block); j++) for (let i = x; i < Math.min(px, x + block); i++) d += W.cover[j * px + i] - F.cover[j * px + i];
+        off += Math.abs(d);
+      }
+      row.apart += off / Math.max(1, W.sum + F.sum);
+      if (job.look && round === job.round[0]) pics.push([up, W, F]);
+    }
+    const cm2 = (v) => Math.round(v / turns * metres * metres * 1e4);
+    rows.push({ up: up, whole_cm2: cm2(row.whole), far_cm2: cm2(row.far), apart: +(row.apart / turns).toFixed(3),
+                spread_whole: +(row.sW / turns).toFixed(3), spread_far: +(row.sF / turns).toFixed(3),
+                rgb_whole: row.rgbW.map((v) => srgb(v / turns)), rgb_far: row.rgbF.map((v) => srgb(v / turns)) });
+  }
+  if (pics.length) picture(plant.name, pics, px);
+  near.reach = was.reach; near.tris = was.tris; cam.fov = was.fov; cam.aspect = was.aspect; cam.updateProjectionMatrix();
+  scene.remove(floor); scene.background = was.back; scene.fog = was.fog; for (const k of keep) k[0].visible = k[1];
+  rt.dispose();
+  const sheets = typeof w.handCardsNow === 'function' ? w.handCardsNow() : [];
+  return { rows: rows, side: sheets.length ? sheets[sheets.length - 1].side : 0 };
+}
+
+// Whole on top, its far picture under it, a column a height, over the lawn's green.
+function picture(name, pics, px) {
+  const c = document.createElement('canvas'); c.width = px * pics.length; c.height = px * 2;
+  const g = c.getContext('2d'), lawn = [0.29, 0.42, 0.15];
+  pics.forEach(([up, whole, far], n) => [whole, far].forEach((d, r) => {
+    const im = g.createImageData(px, px);
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+      const i = (px - 1 - y) * px + x, o = (y * px + x) * 4;
+      for (let k = 0; k < 3; k++) im.data[o + k] = srgb(Math.min(1, d.black[i * 4 + k] / 255 + lawn[k] * (1 - d.cover[i])));
+      im.data[o + 3] = 255;
+    }
+    g.putImageData(im, n * px, r * px);
+    if (!r) { g.fillStyle = '#fff'; g.font = '16px sans-serif'; g.fillText(up + ' degrees up', n * px + 8, 20); }
+  }));
+  const im = document.createElement('img');
+  im.dataset.shot = name; im.src = c.toDataURL('image/jpeg', 0.92);
+  document.body.appendChild(im);
+}
+
+(async function () {
+  const got = {};
+  try {
+    const url = new URLSearchParams(location.search).get('job');
+    if (!url) { out.textContent = 'Run this through tools/hand_models/far.py: it needs the job that serves.'; return; }
+    const job = await (await fetch(url)).json(), w = document.getElementById('v').contentWindow;
+    // moveCamera is the last chunk's (29-camera.js): before it, a plant whose model has not loaded is drawn by the general rules.
+    const ready = await until(() => typeof w.permaSetScene === 'function' && typeof w.permaModelsReady === 'function'
+      && typeof w.handNearNow === 'function' && typeof w.moveCamera === 'function', 120000);
+    if (!ready) throw new Error('the viewer never finished loading its chunks');
+    // A shader that will not compile draws nothing, and says so only here.
+    const note = document.getElementById('probe-errors'), said = w.console.error;
+    w.console.error = (...a) => { note.textContent += 'console: ' + a.map(String).join(' ').slice(0, 900) + '\n'; said.apply(w.console, a); };
+    w.eval('renderer.setAnimationLoop(null)');                   // every frame is drawn here (V4.52's plan)
+    if (job.opts) Object.assign(w.eval('HAND_CARD'), job.opts);
+    // The pictures are of a model's first variant, so every plant is that one: the picture is what is judged.
+    const models = w.eval('HAND_MODELS');
+    for (const key in models) models[key].variants = 1;
+    for (const plant of job.plants) {
+      const sc = await (await fetch(plant.scene)).json();
+      w.permaSetQuality(2); w.permaSetScene(sc);
+      await until(() => w.permaModelsReady(), 60000);
+      got[plant.name] = compare(w, plant, job);
+      out.textContent = 'measured ' + Object.keys(got).length + ' of ' + job.plants.length;
+    }
+  } catch (e) {
+    document.getElementById('probe-errors').textContent += 'probe: ' + (e && e.stack || e) + '\n';
+  }
+  const pre = document.createElement('pre');
+  pre.id = 'far'; pre.textContent = JSON.stringify(got);
+  document.body.appendChild(pre);
+})();
+</script></body></html>

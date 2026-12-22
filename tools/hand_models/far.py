@@ -40,11 +40,11 @@ Dev tool: nothing in ``src/`` imports it.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import math
-import subprocess
+import re
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -84,36 +84,32 @@ def measure(names: list, months: dict | None = None, root: str = "", look: str =
         by[slug] = sci
         plants.append({"name": slug, "scene": f"/__yard/{slug}.json",
                        "height": float(subject.get("height_m") or 0.3), "width": float(subject.get("canopy_m") or 0.3)})
-    if look:
-        Path(look).mkdir(parents=True, exist_ok=True)
     # Two browsers at once: a plant is a hundred pictures drawn in software.
     halves = [half for half in (plants[::2], plants[1::2]) if half]
+    for i, half in enumerate(halves):
+        routes[f"/__yard/far{i}.json"] = {"px": PX, "plants": half, "up": up, "round": around, "dist": dist,
+                                          "screen": screen, "look": bool(look), "opts": opts}
     server = ry.Server(routes, viewer_root=root) if root else ry.Server(routes)
     try:
-        base = server.url("/x").rsplit("/x", 1)[0]
-        with tempfile.TemporaryDirectory() as tmp:
-            jobs = []
-            for i, half in enumerate(halves):
-                jobs.append(Path(tmp) / f"job{i}.json")
-                jobs[-1].write_text(json.dumps({"px": PX, "plants": half, "up": up, "round": around, "dist": dist,
-                                                "screen": screen, "look": look, "opts": opts}), encoding="utf-8")
-            with ThreadPoolExecutor(len(jobs)) as pool:
-                runs = list(pool.map(lambda job: subprocess.run(
-                    ["node", str(HERE / "far.cjs"), base, str(job)],
-                    capture_output=True, text=True, encoding="utf-8", timeout=1800), jobs))
+        with ThreadPoolExecutor(len(halves)) as pool:
+            pages = list(pool.map(lambda i: ry.run_probe(server.url(f"/far_probe.html?job=/__yard/far{i}.json"),
+                                                         budget_ms=60000), range(len(halves))))
     finally:
         server.stop()
     got, faults = {}, []
-    for run in runs:
-        for line in run.stdout.splitlines():
-            if line.startswith("{"):
-                one = json.loads(line)
-                got[by[one["name"]]] = {"side": one["side"], "rows": one["rows"]}
-            elif line.strip() and line not in faults:
-                faults.append(line)
-        if run.returncode:
-            faults.append(run.stderr[-600:])
-    return {**{sci: got[sci] for sci in names if sci in got}, "faults": faults}
+    for page in pages:
+        said = re.search(r'<pre id="far">(.*?)</pre>', page, re.S)
+        for slug, one in (json.loads(html.unescape(said.group(1))) if said else {}).items():
+            got[by[slug]] = one
+        wrong = re.search(r'<pre id="probe-errors">(.*?)</pre>', page, re.S)
+        faults += [line for line in html.unescape(wrong.group(1) if wrong else "").splitlines() if line.strip()]
+        if not said:
+            faults.append("the page never finished: " + page[:200])
+        if look:
+            Path(look).mkdir(parents=True, exist_ok=True)
+            for slug, picture in ry.images(page, "shot").items():
+                (Path(look) / f"{slug}_far.jpg").write_bytes(picture)
+    return {**{sci: got[sci] for sci in names if sci in got}, "faults": sorted(set(faults))}
 
 
 def _bright(colour) -> float:

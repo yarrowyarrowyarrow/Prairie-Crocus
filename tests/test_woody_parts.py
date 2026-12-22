@@ -968,7 +968,6 @@ class ThePartsInTheRealViewer(unittest.TestCase):
             with self.subTest(key):
                 self.assertGreater(sheet["cover"], 0.01, "all clear: a part that vanishes at a distance")
                 self.assertLess(sheet["cover"], 0.75, "all covered: a part drawn as a square")
-                self.assertGreaterEqual(sheet["copies"], 8, "the smaller copies, down to one texel")
         self.assertEqual(len({sheet["soft"] for sheet in sheets.values()}), 1)
         # The number kept bounds what is held at one time, the scene's own on
         # top (one plant here: a part's variants). Every model's year together

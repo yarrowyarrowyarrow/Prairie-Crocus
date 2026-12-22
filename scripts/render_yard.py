@@ -58,7 +58,7 @@ if ROOT not in sys.path:
 HTML = os.path.join(ROOT, "html")
 
 #: The pages this checkout always serves itself, whichever viewer is under test.
-_OWN_PAGES = ("/yard_probe.html", "/probe_watch.js")
+_OWN_PAGES = ("/yard_probe.html", "/far_probe.html", "/probe_watch.js")
 
 # ── the browser ──────────────────────────────────────────────────────────────
 

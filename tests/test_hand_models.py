@@ -338,37 +338,119 @@ class TheCards(unittest.TestCase):
         self.assertIn("handCardsFor(b, ", kit)
         self.assertIn("handCardsShared()", kit, "a scene's rebuild would free the sheets")
 
-    @skip_without_node
-    def test_a_smaller_copy_keeps_as_much_covered(self):
-        """A dot two texels across in every eight is 1/16 of the sheet. Halved
-        the usual way no texel of the copy is a third covered and the dots are
-        gone; here the copy keeps the same share."""
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
-const S = 64, px = new Uint8Array(S * S * 4);
-for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) px[(y * S + x) * 4 + 3] = (x % 8 < 2 && y % 8 < 2) ? 255 : 0;
-const cut = Math.round(HAND_CARD.alpha * 255);
-console.log(JSON.stringify(handCardCopies(px, S, S, HAND_CARD.alpha).map((l) => {
-  let n = 0; for (let i = 3; i < l.data.length; i += 4) if (l.data[i] >= cut) n++;
-  return [l.width, l.height, n / (l.width * l.height)]; })));""")
-        self.assertEqual([row[:2] for row in got], [[64 >> k, 64 >> k] for k in range(7)])
-        self.assertAlmostEqual(got[0][2], 1 / 16)
-        self.assertAlmostEqual(got[1][2], 1 / 16, msg="the first copy lost the dots")
-        for width, _height, share in got:
-            self.assertGreaterEqual(share, 1 / 16 - 1e-9, f"the {width}-texel copy covers less than the sheet")
+    # V4.61: the pictures are taken from where the eye is, the card is bent to
+    # the plant's own shape, and a second sheet says which way everything faces.
 
     @skip_without_node
-    def test_a_sheet_that_is_not_square_halves_to_one_texel(self):
+    def test_the_pictures_fill_their_sheet_side_by_side(self):
+        """Eight from a walker's height, seven from half way up the sky and one
+        from straight above: inside the sheet, none over another, and where the
+        shader looks for them. A picture in another's place is a plant that
+        turns into another view of itself as the eye goes round."""
+        views, grid = run_node(_STUBS + _js("15ia-handcards.js") + """
+console.log(JSON.stringify([_hdCardViews(256, 0.3), _HD_GRID]));""")
+        wide, high = grid["cols"] * 256, grid["rows"] * 256
+        self.assertEqual(len(views), 16)
+        taken = [(v["x"], v["y"], v["x"] + v["side"], v["y"] + v["side"]) for v in views]
+        self.assertEqual(sum(v["side"] ** 2 for v in views), wide * high, "bare room on the sheet, or an overlap")
+        for n, (x0, y0, x1, y1) in enumerate(taken):
+            self.assertTrue(0 <= x0 and 0 <= y0 and x1 <= wide and y1 <= high, views[n])
+            for a0, b0, a1, b1 in taken[:n]:
+                self.assertTrue(x1 <= a0 or a1 <= x0 or y1 <= b0 or b1 <= y0, views[n])
+        # The shader's own addresses, in shares of the sheet.
+        code = _js("15ia-handcards.js")
+        at = [(v["x"] / wide, v["y"] / high) for v in views]
+        self.assertIn("vHdA = vec4( mod( hdJ0.x, 4.0 ) * 0.25, floor( ( hdJ0.x + 0.5 ) / 4.0 ) * 0.4,", code)
+        self.assertEqual(at[:8], [((k % 4) * 0.25, (k // 4) * 0.4) for k in range(8)])
+        self.assertIn("vHdB = vec4( hdJ1.x * 0.125, 0.8, hdJ1.y * 0.125, 0.8 );", code)
+        self.assertEqual(at[8:15], [(k * 0.125, 0.8) for k in range(7)])
+        self.assertIn("vHdA = vec4( 0.875, 0.8, 0.875, 0.8 );", code)
+        self.assertEqual(at[15], (0.875, 0.8))
+        for ring, ups in ((views[:8], {0.3}), (views[8:15], {views[8]["up"]}), (views[15:], {views[15]["up"]})):
+            self.assertEqual({v["up"] for v in ring}, ups)
+            turn = [v["az"] for v in ring]
+            self.assertEqual(turn, [k * turn[1] if k else 0 for k in range(len(ring))], "evenly round the plant")
+
+    @skip_without_node
+    def test_half_a_sheet_is_the_mean_of_it(self):
         got = run_node(_STUBS + _js("15ia-handcards.js") + """
-console.log(JSON.stringify(handCardCopies(new Uint8Array(12 * 6 * 4).fill(255), 12, 6, 0.3).map((l) => [l.width, l.height])));""")
-        self.assertEqual(got, [[12, 6], [6, 3], [3, 1], [1, 1]])
+const from = new Uint8Array(4 * 2 * 4);
+for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) from[i * 4 + k] = i * 10 + k;
+console.log(JSON.stringify(Array.from(handCardHalf(from, 4, 2))));""")
+        # Its left four texels are 0, 1, 4 and 5; its right four 2, 3, 6 and 7.
+        self.assertEqual(got, [25, 26, 27, 28, 45, 46, 47, 48])
+
+    @skip_without_node
+    def test_a_card_is_bent_to_its_plant_and_never_folds(self):
+        """Each row of the card stands as far before or behind the plant's
+        middle as what is seen on it does. Whatever the model, no row is under
+        the ground (it would show through a slope, or be cut off by the lawn)
+        and from no height that a ring's pictures are shown at does one row
+        pass another: a card that folds draws a strip of the plant twice.
+
+        From four degrees up, that is. What lies in front of a mat's middle is
+        kept a little off the ground (`rise`: a lawn is not flat), and from
+        lower than that the raised edge stands before the row behind it. A
+        walker's eye is that low over a plant 25 metres off."""
+        from src.scene_contract import _bloom_months
+        sys.path.insert(0, os.path.join(ROOT, "tools", "hand_models"))
+        import check
+        rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
+            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+        sizes = check.sizes([rows[k]["scientific_name"] for k in _models()])
+        asks = {k: [*sizes[k][:2], *_bloom_months(rows[k].get("bloom_period"))] for k in _models()}
+        got = run_node(_all_code() + _js("15ia-handcards.js") + """
+const ASKS = %s, out = {};
+for (const key in ASKS) {
+  const [H, W, start, end] = ASKS[key], m = HAND_MODELS[key], B = handPen(2), whole = {};
+  m.build(B, { stage: m.stage({ bloom_start: start, bloom_end: end, opacity: 1 }, start), v: 0, H: H, W: W, rnd: mulberry32(7) });
+  for (const part of HAND_PARTS) if (B[part].idx.length) whole[part] = {
+    attributes: { position: { array: B[part].pos.map((v) => v / H) } }, index: { array: B[part].idx } };
+  const s = _hdCardShape(whole, H), row = { under: 0, fold: 0, far: 0, top: s.top / s.y1, over: s.over / _HD_DEG, low: s.low / _HD_DEG };
+  [[s.low, 4, HAND_CARD.swap[1]], [HAND_CARD.rings[1].up * _HD_DEG, HAND_CARD.swap[0], 65]].forEach(([up, from, to], ring) => {
+    const [v0, v1] = s.spans[ring], n = HAND_CARD.bends, at = s.bends[ring];
+    const h = at.map((b, j) => (v0 + (v1 - v0) * j / (n - 1) - b * Math.sin(up)) / Math.cos(up));
+    row.under = Math.min(row.under, ...h);
+    row.far = Math.max(row.far, ...at.map((b) => Math.abs(b) / s.R));
+    for (let deg = from; deg <= to; deg++) for (let j = 1; j < n; j++) {
+      const seen = (k) => h[k] * Math.cos(deg * _HD_DEG) + at[k] * Math.sin(deg * _HD_DEG);
+      row.fold = Math.min(row.fold, seen(j) - seen(j - 1));
+    }
+  });
+  out[key] = row;
+}
+console.log(JSON.stringify(out));""" % json.dumps(asks))
+        self.assertEqual(set(got), set(_models()))
+        for key, row in got.items():
+            with self.subTest(key):
+                self.assertGreater(row["under"], -1e-6, "a row of the card is under the ground")
+                self.assertGreater(row["fold"], -1e-6, "a row of the card passes the one above it")
+                self.assertLess(row["far"], 1.4, "a row stands well outside the plant")
+                self.assertTrue(0 < row["top"] <= 1)
+                self.assertTrue(48 <= row["over"] <= 74)
+                self.assertTrue(6 <= row["low"] <= 20)
+
+    @skip_without_node
+    def test_each_sex_has_its_own_picture(self):
+        """A kind's pictures are its first variant's, since a stem or two does
+        not show from across a yard. Where its variants are its sexes they do:
+        the field pussytoes' male is buttons and its female brushes."""
+        got = run_node(_all_code() + """
+console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k].card && HAND_MODELS[k].card.each)));""")
+        self.assertIn("antennaria neglecta", got)
+        self.assertIn("own.each ? b.v : 0", _js("15ia-handcards.js"))
+        said = {key for name in set(_models().values()) for key in re.findall(
+            r"^    '([a-z]+ [a-z-]+)': \{[^\n]*(?:\n      [^\n]*)*?\bsexes: ", _js(name), re.M)}
+        self.assertTrue(said <= set(got), f"variants that are sexes, and one picture for both: {sorted(said - set(got))}")
 
     # V4.56: a far picture's edge is a share of a pixel where the canvas keeps
-    # several samples of each, and its thick middle is darkened.
+    # several samples of each.
 
     @skip_without_node
     def test_it_is_drawn_soft_only_where_the_canvas_can(self):
         """Several samples a pixel: the picture's cover is the share of them
-        drawn. One sample: cut out, as it was. Which, is asked of the canvas."""
+        drawn. One sample: a screen of dots, as many as its cover comes to.
+        Which, is asked of the canvas."""
         got = run_node(_STUBS + _js("15ia-handcards.js") + """
 const canvas = (n) => ({ getContext: () => ({ SAMPLES: 7, getParameter: (what) => (what === 7 ? n : null) }) });
 const out = [];
@@ -381,56 +463,15 @@ console.log(JSON.stringify(out));""".replace("renderer = canvas(n)", "globalThis
                        .replace("renderer = canvas(4)", "globalThis.renderer = canvas(4)"))
         self.assertEqual(got, [True, False, False, False, True, False])
         code = _js("15ia-handcards.js")
-        self.assertIn("alphaToCoverage: true", code)
-        self.assertIn("alphaTest: HAND_CARD.alpha", code, "the cut-out way stays for a canvas with one sample a pixel")
+        self.assertIn("alphaToCoverage: soft", code)
         self.assertIn("#ifdef ALPHA_TO_COVERAGE", code)
+        self.assertIn("if ( hdSum.a < 0.02 + 0.96 * hdDot ) discard;", code, "the way for a canvas with one sample a pixel")
         self.assertIn("ALPHA_TO_COVERAGE", (_THREE.read_text(encoding="utf-8")), "the vendored three.js no longer knows it")
-
-    @skip_without_node
-    def test_drawn_by_its_cover_a_smaller_copy_is_the_mean(self):
-        """Cut out at a share, a copy's cover is scaled to keep the plant as
-        wide. Drawn by its cover, a copy is the plain mean: the same cover in
-        all, at every size."""
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
-const S = 64, px = new Uint8Array(S * S * 4);
-for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) px[(y * S + x) * 4 + 3] = (x % 8 < 2 && y % 8 < 2) ? 255 : 0;
-console.log(JSON.stringify(handCardCopies(px, S, S, 0).map((l) => {
-  let a = 0; for (let i = 3; i < l.data.length; i += 4) a += l.data[i];
-  return a / 255 / (l.width * l.height); })));""")
-        self.assertEqual(len(got), 7)
-        for share in got[:4]:
-            self.assertAlmostEqual(share, 1 / 16, delta=0.002)
-        for share in got[4:]:
-            self.assertAlmostEqual(share, 1 / 16, delta=0.01, msg="a byte holds only so fine a share")
-
-    @skip_without_node
-    def test_a_thick_plant_is_darker_at_its_heart_and_a_lone_stem_is_not(self):
-        """Two pictures side by side on one sheet: the first covered all over,
-        the second one stem. The first loses colour at its middle; the stem and
-        the bare texels beside it keep theirs; no cover changes; and one
-        picture's thickness does not darken the next."""
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
-const px = 16, W = 32, H = 16, p = new Uint8Array(W * H * 4).fill(200);
-for (let y = 0; y < H; y++) for (let x = 16; x < 32; x++) p[(y * W + x) * 4 + 3] = (x === 24 ? 255 : 0);
-const cover = Array.from(p).filter((v, i) => i % 4 === 3);
-const same = handCardShade(new Uint8Array(p), W, H, px, 0, 0.1);
-handCardShade(p, W, H, px, 0.4, 0.1);
-const at = (x, y) => p[(y * W + x) * 4];
-console.log(JSON.stringify({ heart: at(8, 8), stem: at(24, 8), bare: at(20, 8), next: at(16, 8),
-  cover: Array.from(p).filter((v, i) => i % 4 === 3).every((v, i) => v === cover[i]),
-  off: Array.from(same).every((v) => v === 200 || v === 255 || v === 0) }));""")
-        self.assertLess(got["heart"], 160)
-        self.assertGreater(got["heart"], 140, "0.4 of its colour at the most, where it is wholly covered")
-        self.assertGreater(got["stem"], 194)
-        self.assertEqual(got["bare"], 200)
-        self.assertEqual(got["next"], 200, "the bare texel beside the thick picture, in the next one")
-        self.assertTrue(got["cover"])
-        self.assertTrue(got["off"], "none asked for, none done")
 
     def test_a_model_may_ask_for_a_finer_picture(self):
         """A blade a millimetre wide wants a finer texel than a leaf does, and
         only its model knows: `card: { texel }`."""
-        self.assertIn("b.model.card && b.model.card.texel", _js("15ia-handcards.js"))
+        self.assertIn("own.texel || HAND_CARD.texel", _js("15ia-handcards.js"))
         for name in ("15zb-grasses.js", "15zc-sedges.js", "15zd-flax.js", "15ze-sageworts.js"):
             with self.subTest(name):
                 self.assertRegex(_js(name), r"card: \{ texel: 0\.00\d+ \}")
@@ -675,10 +716,62 @@ class TheRealViewer(unittest.TestCase):
             with self.subTest(key):
                 self.assertGreater(sheet["cover"], 0.004)
                 self.assertLess(sheet["cover"], 0.75)
-                self.assertGreaterEqual(sheet["copies"], 8, "the smaller copies, down to one texel")
+                self.assertIn(sheet["side"], (128, 192, 256, 384))
         # V4.56: one canvas, one way of drawing them (soft where it keeps
         # several samples a pixel: the headless viewer's keeps four).
         self.assertEqual(len({sheet["soft"] for sheet in sheets.values()}), 1)
+
+
+#: A mat, a wand, a tussock and a table of flowers: what a far picture gets
+#: wrong shows on one of them.
+FAR = ("Antennaria neglecta", "Chamaenerion angustifolium", "Festuca saximontana", "Achillea borealis")
+
+
+@slow("draws four plants whole and as their far pictures in headless Chromium")
+class TheFarPicturesBesideThePlants(unittest.TestCase):
+    """V4.61: what a far picture ought to look like is the whole plant from the
+    same place, so the two are drawn and compared (tools/hand_models/far.py),
+    as a walker sees them, as a yard looked over shows them, and from above.
+    With V4.60's pictures all four failed: the mat thinned to a line, the
+    fireweed's leaves lay over its flowers, and up to half of what each showed
+    was in the wrong place."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path[:0] = [os.path.join(ROOT, "tools", "hand_models")]
+        import far
+        import render_yard as ry
+        if ry.find_chromium() is None:
+            raise unittest.SkipTest("no Chromium")
+        cls.got = far.measure(list(FAR), up=(9, 38, 88), around=(10, 135))
+        cls.said = {sci: [far.verdict(row) for row in cls.got[sci]["rows"]] for sci in FAR if sci in cls.got}
+
+    def test_the_viewer_complained_of_nothing(self):
+        self.assertEqual(self.got["faults"], [])
+        self.assertEqual(sorted(self.said), sorted(FAR))
+
+    def _each(self):
+        for sci, rows in self.said.items():
+            for up, row in zip((9, 38, 88), rows):
+                yield f"{sci}, {up} degrees up", row
+
+    def test_it_covers_what_the_plant_covers(self):
+        for name, row in self._each():
+            with self.subTest(name):
+                self.assertGreater(row["cover"], 0.8, "the plant has thinned out")
+                self.assertLess(row["cover"], 1.25, "the plant is drawn thicker than it is, or twice")
+
+    def test_it_is_where_the_plant_is(self):
+        for name, row in self._each():
+            with self.subTest(name):
+                self.assertLess(row["apart"], 0.25)
+
+    def test_it_is_as_bright_and_of_the_same_colour(self):
+        for name, row in self._each():
+            with self.subTest(name):
+                self.assertGreater(row["light"], 0.8)
+                self.assertLess(row["light"], 1.2)
+                self.assertLess(row["colour"], 20)
 
 
 if __name__ == "__main__":
