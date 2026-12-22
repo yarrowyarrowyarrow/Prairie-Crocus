@@ -423,6 +423,18 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: about eight times round the circle the plant becomes the next picture of itself, in a quarter of a second, and stays as it is between; as the view rises it changes twice, at about 28 degrees and somewhere past 50.
   - Wrong if: the changes catch your eye as jumps (say whether slower or finer would be better: `fade` is one number, more pictures cost memory); a plant goes back and forth while you stand still; the thin parts of far plants sparkle as you move (one number again, `sharp`); or a far plant standing still in a wind that moves the near ones bothers you.
   - From: [V4.61](plans/V4.61-the-far-pictures-from-where-the-eye-is.md)
+- [ ] **Place a Paper Birch, a Balsam Poplar and a Trembling Aspen eight metres apart, away from the middle of the yard → View → 3D Preview → Season: January → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to each trunk until it fills half the view → Year: 3, then 7, then 20.**
+  - Should see: as the lower rows of `docs/plans/V4.63/paper_birch.jpg` and `balsam_poplar.jpg`. At year 3 the birch is a copper-brown sapling; by year 7 its trunk has turned white with warm patches; at year 20 it is white paper with dark dashes across it, a few slips of paper rolled back, a dark brow over each limb and a dark broken foot, under dark red-brown twigs. The poplar goes from smooth grey-tan to pale ridges with dark cracks between them. The aspen is pale with fine creases and black eyes.
+  - Wrong if: a trunk is a smooth pipe with soft bands (that is how every trunk in a yard was until V4.63); the pattern slides or swims on the trunk as you walk; there is a seam up one side; the dashes are clearly too large or too small beside a leaf; or the birch at year 3 is already white.
+  - From: [V4.63](plans/V4.63-bark-on-its-own-stem.md)
+- [ ] **Place a Red Osier Dogwood, a Saskatoon Berry and a Woods' Rose three metres apart → View → 3D Preview → Year: 10 → Season: January → ⚙ → Detail: Lifelike → 🚶 Walk → stand eight metres off; walk slowly round them; then walk up to the rose until a cane fills the view.**
+  - Should see: from across the yard each is a full soft haze of fine twigs, the dogwood crimson, the same from every side. Close up the rose's dark wine canes carry straight tan prickles along both edges, and every branch thins to its tip.
+  - Wrong if: the twigs shimmer or crawl as you walk; far twigs are as dark and thick as black wire (the canvas is not multisampled on that card: say which card); twigs come and go as you circle; there is a dark band across the foot of each stem; or a cane's prickles turn with you like a paper cut-out in a way that bothers you.
+  - From: [V4.63](plans/V4.63-bark-on-its-own-stem.md)
+- [ ] **Open a design with a birch, a poplar, a rose and a spruce in it → View → 3D Preview, once, from a cold start.**
+  - Should see: it opens as quickly as it did.
+  - Wrong if: the first opening takes noticeably longer than V4.61's (each bark's pattern is painted once, the first time a plant wears it: about a second for all of them here).
+  - From: [V4.63](plans/V4.63-bark-on-its-own-stem.md)
 
 ### If the 3D will not draw
 

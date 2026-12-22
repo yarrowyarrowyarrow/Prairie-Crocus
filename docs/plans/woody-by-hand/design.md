@@ -189,7 +189,7 @@ WOODY_MODELS['prunus virginiana'] = {
   key: 'prunus virginiana',          // the first two words of the scientific name, lower case
   makes: { flowers: true, fruit: true },  // the general layers it stands in for
   parts: [ raceme ],                 // increment 1: what stands on the crown
-  twig: 0.004,                       // increment 1: the narrowest a twig of its body is drawn, metres
+  twig: 0.004,                       // increment 1: the narrowest a twig of its body is drawn, metres (gone in V4.63: every twig is drawn at its own thickness)
   spray: { … },                      // increment 5: its leafy shoot through the year
   bark: { … },                       // increment 3: its bark by thickness and height
   habit: { … },                      // increment 7: the numbers its skeleton is grown by
@@ -522,7 +522,7 @@ clusters there cost now.
 
 - `html/scene3d/22k-woodyparts.js`, about 500 lines: `WOODY_MODELS`;
   `WOODY_PARTS` (the caps of section 4); `woodyModelFor(p)`;
-  `woodyBodyKey(p)` (what `woodyKeyFor` and `crownKeyFor` end with);
+  `woodyBodyKey(p)` (what `woodyKeyFor` and `crownKeyFor` ended with; `woodyBarkKey(p)` since V4.63);
   `woodyYear(p, month)`; `partFrames(p, month)` (the plant's `sites` carried
   into the scene by the frame `vineHostOf(p)` holds: a point, the twig's
   direction, the way out, and the unit-frame point and strength its sway is

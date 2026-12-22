@@ -149,6 +149,11 @@ by where the eye is:**
   on crossed cards; both are moved as the point of the crown they sit on is moved, and the general flower
   and fruit cards leave that plant out. A model with `kinds` (a willow's sexes, `22n-willows.js`) has each
   plant be one of them by where it stands. `docs/plans/woody-by-hand/design.md` has the whole design;
+- **its bark is a row in `WOODY_BARKS`** (V4.63, `22e-woodybark.js`): patterns with no colour
+  (`02f-bark.js`) worn from one thickness of wood to the next, so a birch is copper when young, white
+  when grown and dark at its foot, by the year slider and nothing else. A species with no row wears its
+  class (`BARK_LOOKS`) in its recorded colour. A twig is a strip that faces the eye at its true
+  thickness;
 - **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
   the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
   brush leans it. Keep it cheap; nobody sees it.

@@ -44,7 +44,8 @@ chunk's header.
   twig, a cone) are built with the kit and set on the crown's own twig ends
   by `html/scene3d/22k-woodyparts.js`; near the eye a part is itself, beyond
   that a picture of itself. `docs/plans/woody-by-hand/design.md` is the
-  design and its ten increments (leaf, bark and habit come after the parts);
+  design and its ten increments (bark is made, V4.63: a species' row in
+  `html/scene3d/22e-woodybark.js`; leaf and habit come after);
   `html/scene3d/22m-cherries.js` is the pattern for a family's chunk, which
   goes between the layer and `23-pond.js` in `chunks.js`. Its loop:
   `python tools/hand_models/check_woody.py NAMES`, then
