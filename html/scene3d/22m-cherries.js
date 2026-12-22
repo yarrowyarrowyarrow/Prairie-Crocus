@@ -5,7 +5,9 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── The cherries' raceme, made by hand: the Chokecherry (V4.57, F369) ───────
+// ── The rose family's blossom and berries, made by hand: the Chokecherry ────
+//    (V4.57, F369); the Saskatoon Berry, the Pin Cherry and the Round-leaved
+//    Hawthorn (V4.62)
 //
 // *Prunus virginiana*. The owner, on the reference page, 21 December 2026:
 // *"The flowers appear in large dense clusters. The berries are also in
@@ -45,8 +47,45 @@
 // (`bud`: the raceme shut, the month before flowering on a plant in leaf;
 // `green`: a month of green fruit before any turns) are built too.
 //
-// Kin are rows of KINDS (the Saskatoon, the Pin Cherry, the Round-leaved
-// Hawthorn): each number that could differ is in the table.
+// **The kin** are rows of KINDS: every number that differs is in the table, and
+// where a shape does, the table names it (`form`, `open`, `crown`, `mix`) and a
+// small branch builds it. Nothing of the Chokecherry's is touched by them.
+//
+// **The Saskatoon Berry**, *Amelanchier alnifolia* (the owner ticked *"flower
+// habit, flower size, flower count, flower cluster"*), from the photographs the
+// owner picked and others beside them:
+//   * in blossom (129855499, 381573038, 507075410, Edmonton): a short upright
+//     raceme of six to twelve flowers at the end of a leafy shoot, each 2 to
+//     2.5 cm across: five straps, three times as long as they are wide, set
+//     well apart, curving and twisting; a shallow yellow-green cup with twenty
+//     short stamens in it, their heads tan; the pointed calyx behind;
+//   * in fruit (415606419, 307195210, 552933810): it hangs on a pink-red axis
+//     and stalks, green, rose-red and dusty blue-purple berries of 1.1 cm at
+//     once, each with the calyx kept on its end as a little crown. Green ones
+//     are flushed red at that end (41709199), under withered brown crowns;
+//   * in winter (595528162): two to four dried black ones a bunch. The
+//     catalogue records none held, so no yard shows them until it does.
+//
+// **The Pin Cherry**, *Prunus pensylvanica*:
+//   * in blossom (503052596, Edmonton; 508124159; 8278424): umbels, four to
+//     seven flowers on thin green stalks of 1.5 to 2.5 cm from one point in a
+//     cup of brown bud scales, one from each bud of last year's twig and so a
+//     wand of white; a flower 1.2 to 1.5 cm, its petals round on a narrow claw,
+//     a gold cup, and stamens as long as the petals, a halo of fine points;
+//   * in fruit (85548572, 212167734): cherries of 7 to 8 mm hanging on long
+//     stalks from one point, yellow-green, then orange-red, shining, with the
+//     light coming through them. No photograph here shows one ripe: its bright
+//     red is the catalogue's and an estimate.
+//
+// **The Round-leaved Hawthorn**, *Crataegus chrysocarpa*:
+//   * in blossom (509452467, 526455939): a branched, flat-topped cluster 5 cm
+//     across, five to twelve flowers of 1.8 cm, their petals broad, cupped,
+//     crinkled and overlapping, cream-white; ten stamens with heads cream to
+//     pinkish brown; three or four stout styles;
+//   * in fruit (424841988): two to six haws of 1.1 cm, orange-red to red (not
+//     dark red), each with a big dark withered crown on its end. They stand
+//     out on stiff stalks every way and do not hang. Held on the bare twigs to
+//     November, darker, as recorded for it.
 //
 // Estimates, stated (P9): how many flowers a raceme holds (38 to 50; the
 // photographs show 35 to 60 and the catalogue records 30), how many set fruit
@@ -55,7 +94,10 @@
 // photographs by eye and by the owner's clicks (a white clicked in shade is a
 // grey: the petals are white). The catalogue's flower and fruit colours are
 // not changed. A berry's shine is a painted point of light and a pale band of
-// sky on its upper side: the scene has no sky for it to reflect.
+// sky on its upper side: the scene has no sky for it to reflect. The kin's are
+// the same, and with them how many umbels stand along a wand (6 or 7), what
+// share of a cluster is still in bud or in flower, how many berries of each
+// colour hang together, and the haws' colour once held.
 
 (function () {
   // What differs between the cherries, each read off its own photographs.
@@ -67,6 +109,26 @@
   // radius; red: the share of the ripe still red. carry: by stage, the share of
   // the shrub's shoot ends that carry one, and how many at the most (not every
   // raceme sets fruit, and the birds and the wind leave fewer still by winter).
+  //
+  // The kin's own. form: 'umbel' or 'corymb' where it is no raceme (`cluster`).
+  // open: the flower (`bloom`): its petal's outline, width by the flower's
+  // radius, how far open (radians), how unlike two of them lie, how it bends
+  // and is hollowed; the cup, the calyx [length, width, how far back], the
+  // stamens (how many, how long, how far they spread), the styles; `slight`
+  // where a flower is so small and a cluster so many that each has less.
+  // shut: a bud's length and radius. rise, reach: how much a flower turns up
+  // along its shoot by the tip, and how much of the box the axis takes.
+  // last: the share still in flower when the rest have dropped their petals.
+  // hang, set: the axis in fruit, and where along it the first berry is and
+  // how much of it they take. mix: by variant, the shares green and reddening
+  // in its fruit months. crown: the calyx kept on a fruit [length, width,
+  // spread]. dust: a waxy bloom in place of a shine; glare, glow: how bright
+  // the point of light, and how much light comes through; blush: how red the
+  // far end of a green one. round: rings and sides of a berry a metre off.
+  // knots: an umbel's flowering points, [how far along the wand, how many
+  // flowers]; sway: how far the wand bows. dome, haws: a corymb's top in
+  // flower and in fruit (`cluster`); stands: its fruit does not hang; spur:
+  // the twig it brings with it on a bare plant. back: as `sit` has it.
   const KINDS = {
     'prunus virginiana': {
       twig: 0.007, len: 0.095, wid: 0.06,
@@ -78,6 +140,52 @@
       unripe: '#87a646', pale: '#b7b24c', turning: '#cc5a2c', crimson: '#a5222b', wine: '#5b1422',
       ripe: '#17131b', sky: '#9fb0c8', glint: '#f4f7fb', stalk1: '#8d2c2e', dried: '#1e1817', stalk2: '#4e3c36',
     },
+    'amelanchier alnifolia': {
+      twig: 0.007, len: 0.056, wid: 0.056,
+      flowers: [10, 12, 8], buds: 0.1, flower: 0.0235, stalk: 0.0085, bare: 0.2, arch: [0.22, 0.4, 0.08], rise: 0.8, reach: 0.76,
+      shut: [0.0075, 0.0021],
+      open: { shape: 'strap', wid: 0.31, lean: 1.22, loose: 1.25, bend: [0.22, -0.3], hollow: 0.45, cup: 0.23,
+              sepal: [0.5, 0.2, 1.75], stamens: 22, stamen: 0.26, spread: [0.1, 0.85], styles: 0.2 },
+      last: 0.1, berries: [9, 8, 7], held: [3, 2, 4], berry: 0.0055, hang: 0.74, set: [0.24, 0.8], round: [4, 5], glare: 0.6,
+      mix: [[0.04, 0.16], [0.13, 0.38], [0.32, 0.44]], crown: [0.8, 0.6, 0.62], dust: 0.5, blush: 0.75,
+      carry: { bud: [0.5, 700], flower: [0.5, 700], late: [0.5, 700], green: [0.4, 520], turn: [0.4, 520],
+               fruit: [0.4, 520], held: [0.12, 160] },
+      petal: '#f7f7f4', shade: '#d3dccb', cup: '#aab056', pistil: '#8fae4c', anther: '#c08a48', green: '#87a05c', bud: '#e9ecdc',
+      unripe: '#93b062', pale: '#c3c58e', turning: '#cc4f62', crimson: '#a92846', wine: '#5a2140',
+      ripe: '#28254a', sky: '#7580a8', glint: '#f3f2f4', stalk1: '#b04a45', dried: '#211a1c', stalk2: '#5b423a',
+      sepal: '#8aa35a', crown1: '#7a2836', crown2: '#4e2526', withered: '#7a5a48', foot: '#9c6a40',
+    },
+    'prunus pensylvanica': {
+      twig: 0.007, len: 0.2, wid: 0.08, form: 'umbel', back: 0.92,
+      knots: [[[0.09, 5], [0.24, 4], [0.38, 5], [0.52, 5], [0.65, 4], [0.79, 5], [0.92, 6]],
+              [[0.12, 6], [0.29, 5], [0.45, 6], [0.62, 5], [0.78, 5], [0.92, 7]],
+              [[0.07, 4], [0.21, 5], [0.36, 5], [0.49, 4], [0.65, 6], [0.8, 4], [0.92, 6]]],
+      sway: [0.16, 0.26, 0.08], buds: 0.12, flower: 0.0148, stalk: 0.0175, thread: 0.00045, shut: [0.0055, 0.0024],
+      open: { shape: 'claw', wid: 0.82, lean: 1.3, loose: 0.7, bend: [0.12, -0.16], hollow: 0.4, cup: 0.2, rows: 3, sides: 6,
+              sepal: [0.42, 0.24, 2.0, 1], stamens: 12, stamen: 0.82, spread: [0.3, 0.55], styles: 0.45, pistils: 1, slight: true },
+      last: 0, berries: [5, 6, 4], held: [2, 3, 2], berry: 0.0038, round: [4, 6], glare: 0.9, glow: 0.45,
+      mix: [[0, 0.1], [0, 0.22], [0, 0.14]], blush: 0,
+      carry: { bud: [0.5, 900], flower: [0.5, 900], late: [0.5, 900], green: [0.34, 800], turn: [0.34, 800],
+               fruit: [0.34, 800], held: [0.1, 120] },
+      petal: '#f8f7f3', shade: '#dfe5d2', cup: '#d8b23c', pistil: '#9dba4e', anther: '#e2c25a', green: '#84a352', bud: '#f1f1e6',
+      unripe: '#9cb655', pale: '#dcc46e', turning: '#e07a3a', crimson: '#d8432e', wine: '#b01a26',
+      ripe: '#d01f2a', sky: '#f3b9a4', glint: '#fbf4ef', stalk1: '#a2603f', dried: '#5a1c1c', stalk2: '#6a4638',
+      sepal: '#9ab062', scale: '#7a4a34', rod: '#4f2b27',
+    },
+    'crataegus chrysocarpa': {
+      twig: 0.007, len: 0.05, wid: 0.066, form: 'corymb', stands: true, back: 0.1,
+      flowers: [9, 12, 7], buds: 0.12, flower: 0.0178, dome: [0.0185, 0.03, 0.34], thread: 0.0006, shut: [0.0068, 0.0033],
+      open: { shape: 'broad', wid: 1.02, lean: 1.12, loose: 0.55, bend: [0.4, -0.2], hollow: 0.75, cup: 0.24, rows: 4, cols: 4,
+              wave: 0.2, sepal: [0.42, 0.2, 2.1], stamens: 10, stamen: 0.52, spread: [0.15, 0.5], styles: 0.42 },
+      last: 0.3, berries: [4, 6, 3], held: [3, 4, 2], berry: 0.0056, haws: [0.021, 0.025, 1.15], spur: 0.014, round: [4, 6], glare: 0.5,
+      mix: [[0, 0.4], [0, 0.22], [0, 0.55]], crown: [0.95, 0.42, 0.95], blush: 0,
+      carry: { bud: [0.5, 850], flower: [0.5, 850], late: [0.5, 850], green: [0.4, 650], turn: [0.4, 650],
+               fruit: [0.4, 650], held: [0.3, 320] },
+      petal: '#f8f6ec', shade: '#e2e3ca', cup: '#c3c46a', pistil: '#b9c45a', anther: '#ead3ad', anther2: '#b9776c', green: '#8aa558', bud: '#f0eedb',
+      unripe: '#87a04c', pale: '#c9b253', turning: '#d8632f', crimson: '#c8452b', wine: '#9c211d',
+      ripe: '#bd3022', sky: '#e7a184', glint: '#f8ebe2', stalk1: '#8f7046', dried: '#7c1d1b', stalk2: '#6b5140',
+      sepal: '#8fa65a', crown1: '#6a4630', crown2: '#3c2a22', withered: '#8a7450',
+    },
   };
   let T = KINDS['prunus virginiana'];          // the kind being built
   // The stages in which the axis hangs from its shoot; in the others it runs on along it.
@@ -86,8 +194,7 @@
   function colours() {
     if (!T.C) {
       T.C = {};
-      for (const name of ['petal', 'shade', 'cup', 'pistil', 'anther', 'green', 'bud', 'unripe', 'pale', 'turning', 'crimson',
-                          'wine', 'ripe', 'sky', 'glint', 'stalk1', 'dried', 'stalk2']) T.C[name] = handRgb(T[name]);
+      for (const name in T) if (typeof T[name] === 'string' && T[name][0] === '#') T.C[name] = handRgb(T[name]);
     }
     return T.C;
   }
@@ -122,6 +229,109 @@
     }
   }
 
+  // The kin's petals: round on a narrow claw, so there is air between them at
+  // the foot; a strap, narrow for two thirds of its length and round at its
+  // end; broad, on a short foot and as wide as it is long.
+  const OUTLINE = {
+    claw: (x) => (x < 0.62 ? 0.16 + 0.84 * Math.pow(Math.sin(1.5708 * x / 0.62), 1.25)
+      : 0.46 + 0.54 * Math.sqrt(Math.max(0, 1 - Math.pow((x - 0.62) / 0.38, 2)))),
+    strap: (x) => (x < 0.68 ? 0.36 + 0.64 * Math.sin(1.5708 * x / 0.68)
+      : 0.5 + 0.5 * Math.sqrt(Math.max(0, 1 - Math.pow((x - 0.68) / 0.32, 2)))),
+    broad: (x) => (x < 0.45 ? 0.34 + 0.66 * Math.sin(1.5708 * x / 0.45)
+      : 0.62 + 0.38 * Math.sqrt(Math.max(0, 1 - Math.pow((x - 0.45) / 0.55, 2)))),
+  };
+
+  // A bead of six triangles: an anther, the same from any side.
+  function bead(part, o, ax, len, rad, c) {
+    const U = _hdPerp(ax), V = _hdCross(ax, U), at = part.pos.length / 3, mid = _hdAdd(o, _hdMul(ax, len * 0.5));
+    _hdVert(part, o, c, 9, 0);
+    for (let j = 0; j < 3; j++) {
+      _hdVert(part, _hdAdd(mid, _hdAdd(_hdMul(U, rad * Math.cos(j * 2.0944)), _hdMul(V, rad * Math.sin(j * 2.0944)))), c, 9, 0);
+    }
+    _hdVert(part, _hdAdd(o, _hdMul(ax, len)), c, 9, 0);
+    for (let j = 0; j < 3; j++) part.idx.push(at, at + 1 + (j + 1) % 3, at + 1 + j, at + 4, at + 1 + j, at + 1 + (j + 1) % 3);
+  }
+
+  // A small flower a metre off: five notched petals as one fan of fifteen
+  // triangles, warm in the middle.
+  function rosette(B, o, ax, d, turn) {
+    const C = colours(), r = d / 2, at = B.pig.pos.length / 3, n = 15;
+    _hdVert(B.pig, _hdAdd(o, _hdMul(ax, r * 0.04)), handLit(handMix(C.cup, C.petal, 0.35), 0.7), 9, 0);
+    for (let i = 0; i < n; i++) {
+      const side = i % 3 - 1, f = handRing(ax, turn + Math.floor(i / 3) * 1.2566 + (side ? side * 0.33 : 0.6283), 1.5708);
+      const out = _hdAdd(_hdMul(f.r, r * (side ? 0.98 : 0.45)), _hdMul(ax, r * (side ? 0.2 + 0.12 * Math.sin(turn * 7 + i) : 0.1)));
+      _hdVert(B.pig, _hdAdd(o, out), handLit(side ? C.petal : C.shade, 0.75), 9, 0);
+    }
+    // Round the rim: a petal's two shoulders, then the notch after it.
+    const order = [];
+    for (let k = 0; k < 5; k++) order.push(at + 1 + 3 * k, at + 3 + 3 * k, at + 2 + 3 * k);
+    for (let i = 0; i < n; i++) B.pig.idx.push(at, order[i], order[(i + 1) % n]);
+  }
+
+  // An open flower of a kin, by its row's `open`: petals of that outline, no
+  // two lying alike, set round a shallow cup; the points of the calyx showing
+  // between them; the styles in the cup and a ring of stamens, a thread and an
+  // anther each. `spent`: its petals have dropped. The lighter build is its
+  // petals, two triangles each, and the cup.
+  function bloom(B, o, ax, d, turn, spent) {
+    const C = colours(), F = T.open, r = d / 2, whole = B.whole(), rim = r * F.cup;
+    if (!whole && F.slight && !spent) { rosette(B, o, ax, d, turn); return; }
+    for (let k = 0; k < (spent ? 0 : 5); k++) {
+      const a = Math.sin(turn * 7 + k * 2.1), b = Math.sin(turn * 11 + k * 3.7), tone = 0.5 + 0.5 * b;
+      const f = handRing(ax, turn + k * 1.2566 + 0.12 * F.loose * b, F.lean + 0.22 * F.loose * a);
+      handSheet(B.pig, _hdAdd(o, _hdMul(f.r, rim * 0.7)), f.t, f.n, {
+        len: r - rim * 0.7, wid: r * F.wid * (whole ? 1 : 1.15), rows: B.n(F.rows || 5, 2), cols: B.n(F.cols || 2, 1),
+        profile: whole ? OUTLINE[F.shape] : (x) => (x < 0.25 ? 0.42 : x < 0.75 ? 1 : 0.6),
+        bend: [F.bend[0] + 0.2 * F.loose * b, F.bend[1] + 0.3 * F.loose * a], cup: F.hollow, twist: (x) => 0.55 * F.loose * a * x,
+        wave: F.wave && whole ? { amp: F.wave, k: 1.5, ph: k * 2 + turn } : undefined,
+        col: (x) => handLit(handMix(C.shade, C.petal, whole ? Math.min(1, 0.2 + x * 1.9 - 0.25 * tone) : 0.45 + 0.6 * x), 0.8) });
+    }
+    if (!whole) {
+      handLathe(B.pig, o, ax, [[r * 0.05, rim * 0.95], [r * 0.12, 0]], 3, () => handLit(handMix(C.cup, C.anther, 0.3), 0.6));
+      return;
+    }
+    if (F.sepal) {
+      for (let k = 0; k < 5; k++) {
+        const f = handRing(ax, turn + 0.6283 + k * 1.2566, F.sepal[2]);
+        handSheet(B.pig, _hdAdd(o, _hdMul(f.r, rim * 0.8)), f.t, f.n, { len: r * F.sepal[0], wid: r * F.sepal[1], rows: F.sepal[3] || 2, cols: 1,
+          profile: (x) => 1 - x * 0.96, bend: [0, -0.3], col: (x) => handLit(handMix(C.sepal, C.green, x), 0.35) });
+      }
+    }
+    handLathe(B.pig, o, ax, F.slight ? [[-r * 0.05, rim * 0.6], [r * 0.07, rim], [r * 0.02, 0]]
+      : [[-r * 0.05, rim * 0.6], [r * 0.07, rim], [r * 0.045, rim * 0.62], [r * 0.02, 0]], F.sides || 8,
+              (k) => handLit(k < 0.3 ? C.green : handMix(C.cup, C.pistil, k > 0.8 ? 0.7 : 0.1), 0.6));
+    for (let i = 0; i < (F.pistils || 4); i++) {
+      const f = handRing(ax, turn + i * 1.6, 0.3);
+      handSheet(B.pig, o, f.t, _hdCross(ax, f.r), { len: r * F.styles * (1 + 0.15 * (i % 2)), wid: r * 0.05, rows: 1, cols: 1, profile: () => 1,
+                                                    col: (x) => handLit(handMix(C.pistil, C.cup, x), 0.5) });
+    }
+    for (let i = 0; i < F.stamens; i++) {
+      const f = handRing(ax, turn + i * 2.39996, F.spread[0] + F.spread[1] * ((i * 5) % 7) / 6);
+      const foot = _hdAdd(o, _hdAdd(_hdMul(f.r, rim * (0.55 + 0.4 * ((i * 3) % 4) / 3)), _hdMul(ax, r * 0.05)));
+      const e = handSheet(B.pig, foot, f.t, i % 2 ? _hdCross(ax, f.r) : f.n,
+        { len: r * F.stamen * (0.8 + 0.3 * ((i * 3) % 5) / 4), wid: r * 0.04, rows: 1, cols: 1, profile: () => 1, col: () => handLit(C.petal, 0.6) });
+      const c = handLit(i % 3 || !C.anther2 ? C.anther : C.anther2, 0.4);
+      if (F.slight) handSheet(B.pig, e.at, f.t, i % 2 ? f.n : _hdCross(ax, f.r), { len: r * 0.12, wid: r * 0.12, rows: 1, cols: 1, profile: () => 1, col: () => c });
+      else bead(B.pig, e.at, f.t, r * 0.1, r * 0.055, c);
+    }
+  }
+
+  // The five points of a calyx kept on the end of a fruit (`at`, facing along
+  // `ax`), standing off it and curling out: a Saskatoon's, a haw's. crown:
+  // [a point's length, its width at the foot, how far they spread], by the
+  // fruit's radius `r`.
+  function crown(B, at, ax, r, dried) {
+    const C = colours(), W = T.crown, whole = B.whole(), n = whole ? 5 : 3, foot = dried || C.crown1, tip = dried || C.crown2;
+    for (let k = 0; k < n; k++) {
+      const f = handRing(ax, k * 6.2832 / n + 0.4, W[2]);
+      handSheet(B.pig, _hdAdd(at, _hdMul(f.r, r * 0.26)), f.t, f.n, {
+        len: r * W[0] * (whole ? 0.85 + 0.3 * ((k * 3) % 5) / 4 : 1.05), wid: r * W[1] * (whole ? 1 : 1.5), rows: whole ? 3 : 1, cols: 1,
+        profile: (x) => 1 - 0.92 * x, bend: whole ? [0.2, -1.1] : 0, twist: whole ? 0.4 : 0,
+        col: (x) => handLit(handMix(foot, tip, x), 0.15) });
+    }
+    if (whole) handLathe(B.pig, at, ax, [[0, r * 0.34], [r * 0.06, r * 0.28], [-r * 0.02, 0]], 6, () => handLit(tip, 0.05));
+  }
+
   // A bud still shut, or a fruit just set: a small egg on its stalk's end (in
   // the lighter build a two-triangle card of it).
   function knob(B, o, ax, len, rad, col0, col1) {
@@ -142,25 +352,41 @@
     }
   }
 
+  // What stands at the end of a kin's flower stalk, `k` its place among its
+  // cluster's from the oldest (0) to the youngest (1): a bud, a flower, or
+  // (`late`) the fruit its petals have dropped from, green already, the calyx
+  // drying on its end.
+  function kin(B, at, ax, k, st, rnd) {
+    const C = colours(), late = st === 'late';
+    if (st === 'bud' || (!late && k > 1 - T.buds)) { knob(B, at, ax, T.shut[0], T.shut[1], C.green, C.bud); return; }
+    if (!late || k > 1 - T.last) { bloom(B, at, ax, T.flower * (0.94 + 0.12 * rnd()), rnd() * 6.283, false); return; }
+    if (T.form && k < 0.3) { bloom(B, at, ax, T.flower, rnd() * 6.283, true); return; }      // petals gone, nothing set yet
+    const r = T.berry * (0.5 + 0.14 * rnd());
+    berry(B, at, ax, r, C.unripe, 0.35, _hdUnit([0.2, 0.75, 0.6]), rnd, T.blush ? C.wine : null);
+    if (T.crown) crown(B, _hdAdd(at, _hdMul(ax, r * 1.94)), ax, r * 1.3, C.withered);
+  }
+
   // The raceme running on along its shoot: in bud, in blossom, or with the
   // petals gone (`late`). -z is the ground's side, and it arches that way.
   function blossom(B, o) {
     const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3;
     const n = Math.round(T.flowers[v] * (st === 'bud' ? 0.8 : 1));
     // With its petals gone it has begun to hang.
-    const len = T.len * (st === 'bud' ? 0.62 : 0.97), arch = st === 'late' ? Math.min(0.55, T.arch[v] + 0.2) : T.arch[v];
+    const len = T.len * (st === 'bud' ? 0.62 : 0.97) * (T.reach || 1), arch = st === 'late' ? Math.min(0.55, T.arch[v] + 0.2) : T.arch[v];
     const ax = handPath([0, 0, 0], [0, 1, 0], [0, Math.cos(arch), -Math.sin(arch)], len, B.n(8, 3), 1.3);
     handTube(B.pig, ax, (k) => 0.0009 * (1 - 0.45 * k), B.n(4, 3), handLit(C.green, 0.15));
-    footLeaves(B, ax, rnd);
-    const spin = rnd() * 6.283, shut = st === 'bud' ? 1 : T.buds;
+    if (!T.open) footLeaves(B, ax, rnd);
+    const spin = rnd() * 6.283, shut = st === 'bud' ? 1 : st === 'late' && T.open ? 0 : T.buds;
     for (let j = 0; j < n; j++) {
       const k = T.bare + (0.985 - T.bare) * (j + 0.5) / n, tipward = (j + 0.5) / n;
       const isBud = tipward > 1 - shut;
-      const q = handAlong(ax, k), f = handRing(q.dir, spin + j * 2.39996, isBud ? 0.85 : 1.2 + 0.2 * (rnd() - 0.5));
+      const q = handAlong(ax, k);
+      const f = handRing(q.dir, spin + j * 2.39996, (isBud ? 0.85 : 1.2 + 0.2 * (rnd() - 0.5)) - (T.rise ? T.rise * tipward : 0));
       // A stalk shortens toward the tip, where the flowers are youngest.
       const sl = T.stalk * (isBud ? 0.55 : 1) * (1 - 0.25 * tipward) * (0.9 + 0.2 * rnd());
       const end = _hdAdd(q.at, _hdMul(f.t, sl));
       if (B.whole()) handTube(B.pig, [q.at, end], 0.00038, 3, handLit(C.green, 0.15));
+      if (T.open) { kin(B, end, f.t, tipward, st, rnd); continue; }
       if (isBud) { knob(B, end, f.t, T.flower * 0.42, T.flower * 0.2, C.green, C.bud); continue; }
       if (st !== 'late') { flower(B, end, f.t, T.flower * (1 - 0.12 * tipward) * (0.94 + 0.12 * rnd()), rnd() * 6.283); continue; }
       // The petals gone: the last flowers open at the tip, a fruit set on two stalks in three below.
@@ -172,20 +398,101 @@
   // A berry at `o`, hanging along `ax`, of radius `r`. `shine` 0 to 1: how
   // much of the sky it shows, as a pale band on the side toward `sun` and a
   // point of light at its middle.
-  function berry(B, o, ax, r, col, shine, sun, rnd) {
+  // (A kin's may be flushed at its far end, `flush`, a colour, and let light
+  // through it, `glow`.)
+  function berry(B, o, ax, r, col, shine, sun, rnd, flush) {
     const C = colours(), U = _hdPerp(ax), V = _hdCross(ax, U);        // handLathe's own frame
     // The point's cosine, how soft its edge is, how white, and how much of the
     // sky's band: the lighter build has a corner or two to show them with, and
     // a pale corner on a four-sided berry reads as a grey block, so it has less.
-    const near = B.whole() ? [0.9, 0.07, 1, 0.11] : [0.72, 0.2, 0.28, 0.04];
-    handLathe(B.pig, o, ax, handEgg(r * 2, r, B.n(8, 3), shine ? 1 : 0.8 + 0.4 * rnd(), shine ? 0.52 : 0.62), B.n(12, 4),
+    const near = B.whole() ? [0.9, 0.07, T.glare || 1, 0.11] : [0.72, 0.2, 0.28, 0.04], far = T.round && r > T.berry * 0.7 ? T.round : [3, 4], glow = T.glow || 0.1;
+    const own = col;
+    handLathe(B.pig, o, ax, handEgg(r * 2, r, B.n(8, far[0]), shine ? 1 : 0.8 + 0.4 * rnd(), shine ? 0.52 : 0.62), B.n(12, far[1]),
               (k, a) => {
                 if (!shine) return handLit(col, 0.05);
+                if (flush) col = handMix(own, flush, T.blush * Math.pow(k, 1.6));
                 const t = 2 * k - 1, s = Math.sqrt(Math.max(0, 1 - t * t));
                 const d = _hdDot(_hdAdd(_hdMul(ax, t), _hdAdd(_hdMul(U, Math.cos(a) * s), _hdMul(V, Math.sin(a) * s))), sun);
+                // A waxy bloom lies all over the side toward the sky, uneven, and no point of light on it.
+                if (shine < 0) return handLit(handMix(col, C.sky, -shine * Math.max(0, Math.min(1, (d + 0.55) / 1.5)) * (0.85 + 0.15 * Math.sin(a * 3 + k * 9))), glow);
                 const band = handMix(col, C.sky, near[3] * shine * Math.max(0, Math.min(1, (d + 0.15) / 1.1)));
-                return handLit(handMix(band, C.glint, shine * near[2] * Math.max(0, Math.min(1, (d - near[0]) / near[1]))), 0.1);
+                return handLit(handMix(band, C.glint, shine * near[2] * Math.max(0, Math.min(1, (d - near[0]) / near[1]))), glow);
               });
+  }
+
+  // One fruit of a kin on its stalk's end. In its fruit months a cluster holds
+  // the green, the reddening and the ripe at once, each variant its own share
+  // of the first two (`mix`); in the month before, the green and the first to
+  // turn; green all of them before that; and dried or dulled where it is held.
+  function kinFruit(B, at, ax, st, v, sun, rnd) {
+    const C = colours(), x = rnd(), y = rnd(), dry = st === 'held', big = 0.92 + 0.16 * rnd();
+    const m = dry ? [0, 0] : st === 'fruit' ? T.mix[v] : st === 'turn' ? [0.68, 0.32] : [1, 0];
+    let col = handMix(C.ripe, C.wine, 0.7 * y * y), r = T.berry, shine = T.dust ? -T.dust : 1, flush = null;
+    if (dry) { col = C.dried; r *= T.stands ? 0.92 : 0.72; shine = T.stands ? 0.5 : 0; }
+    else if (x < m[0]) { col = handMix(C.unripe, C.pale, st === 'green' ? 0.3 * y : y); r *= st === 'green' ? 0.68 : 0.8; shine = 0.4; flush = T.blush ? C.wine : null; }
+    else if (x < m[0] + m[1]) { col = handMix(C.turning, C.crimson, y); r *= 0.9; shine = 0.7; }
+    berry(B, at, ax, r * big, col, shine, sun, rnd, flush);
+    if (T.crown) crown(B, _hdAdd(at, _hdMul(ax, r * big * 1.94)), ax, r * big, dry ? C.crown2 : null);
+  }
+
+  // A cluster that is no raceme. An **umbel**: its flowers or its fruit on
+  // long stalks of their own from one point, and in flower a few such points
+  // along the twig's last centimetres (`knots`: where, and how many at each),
+  // for every bud of last year's opens one. A **corymb**: a short axis that
+  // branches, all of it brought up to one shallow dome (`dome` in flower,
+  // `haws` in fruit: how far out it reaches, how high, and what share of that
+  // height its rim falls by).
+  function cluster(B, o) {
+    const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3, ripe = HANGS[st], hangs = ripe && !T.stands, spin = rnd() * 6.283;
+    const wood = st === 'held' ? C.stalk2 : st === 'fruit' ? C.stalk1 : st === 'turn' ? handMix(C.green, C.stalk1, 0.45) : C.green;
+    const sun = hangs ? _hdUnit([0.25, -0.8, 0.55]) : _hdUnit([0.25, 0.45, 0.8]), thick = T.thread * (ripe ? 1.15 : 1);
+    const end = (at, ax, k) => (ripe ? kinFruit(B, at, ax, st, v, sun, rnd) : kin(B, at, ax, k, st, rnd));
+    const stalk = (pts) => { handTube(B.pig, pts, (k) => thick * (1.25 - 0.4 * k), 3, handLit(wood, 0.2)); return handAlong(pts, 1).dir; };
+    if (T.form === 'umbel') {
+      const knots = hangs ? [[0, (st === 'held' ? T.held : T.berries)[v]]] : T.knots[v], tip = knots[knots.length - 1][0], bow = T.sway[v];
+      // The twig they stand along, bowed a little toward the ground (a fruiting umbel hangs from its end).
+      const rod = hangs ? null : handPath([0, 0, 0], [0, Math.cos(bow), Math.sin(bow)], [0, Math.cos(bow), -Math.sin(bow)], tip * T.len, B.n(5, 2), 1);
+      if (rod && B.whole()) handTube(B.pig, rod, (k) => 0.0009 - 0.0003 * k, 4, handLit(C.rod, 0.05));
+      knots.forEach((knot, i) => {
+        const on = rod ? handAlong(rod, knot[0] / tip) : { at: [0, 0, 0], dir: [0, 1, 0] }, at = on.at, last = i === knots.length - 1, turn = rnd() * 6.283;
+        const out = hangs || last ? on.dir : handRing(on.dir, spin + i * 2.6, 1.15).t, n = Math.ceil(knot[1] * (st === 'late' ? 0.6 : 1));
+        // The bud scales it came out of, and its stalks fanning from them, the outer ones widest.
+        if (hangs || B.whole()) handLathe(B.pig, at, out, [[-0.0012, 0.0008], [0.0008, 0.0017], [0.0026, 0.0012]], B.n(6, 3), (k) => handLit(handMix(C.scale, C.green, 0.5 * k), 0.1));
+        for (let j = 0; j < n; j++) {
+          const wide = Math.sqrt((j + 0.4) / n), f = handRing(out, turn + j * 2.39996 + 0.4 * (rnd() - 0.5), hangs ? 0.2 + 0.75 * wide : 0.2 + 1.05 * wide);
+          const to = _hdUnit(_hdAdd(f.t, hangs ? [0, 0.9, 0] : [0, 0.12, -0.18])), l = T.stalk * (0.84 + 0.3 * rnd());
+          const pts = handPath(at, f.t, to, l, hangs ? B.n(4, 1) : B.n(2, 1), 1), tipAt = pts[pts.length - 1];
+          if (hangs || B.whole()) { end(tipAt, stalk(pts), rnd()); continue; }
+          // A metre off, a flower's stalk is one sliver.
+          const d = handAlong(pts, 1).dir;
+          handSheet(B.pig, tipAt, _hdMul(d, -1), f.r, { len: l * 0.95, wid: thick * 3, rows: 1, cols: 1, profile: (x) => 1 - x, col: () => handLit(wood, 0.2) });
+          end(tipAt, d, rnd());
+        }
+      });
+      return;
+    }
+    const n = (st === 'held' ? T.held : ripe ? T.berries : T.flowers)[v], D = ripe ? T.haws : T.dome;
+    // On a bare twig it brings the last of that twig with it: the body's own has tapered to nothing by its end.
+    const foot = st === 'held' ? T.spur : 0, main = foot + D[1] * 0.42;
+    if (foot) handTube(B.leaf, [[0, 0, 0], [0, foot, 0]], (k) => 0.0016 - 0.0003 * k, B.n(5, 3), [0.9, 0.9, 0.9]);
+    handTube(B.pig, [[0, foot, 0], [0, main, 0]], thick * 1.5, B.n(5, 3), handLit(wood, 0.15));
+    const mids = [];
+    for (let j = 0; j < n; j++) {
+      const wide = Math.sqrt((j + 0.3) / n), az = spin + j * 2.39996 + 0.35 * (rnd() - 0.5), out = [Math.sin(az), 0, Math.cos(az)];
+      const to = [out[0] * D[0] * wide, foot + D[1] * (1 - D[2] * wide * wide) * (0.95 + 0.1 * rnd()), out[2] * D[0] * wide];
+      // The outermost stand on branches of their own; the rest fork from the nearest of those.
+      let from = [0, foot + (main - foot) * (1 - 0.55 * wide), 0];
+      if (j < n - 4) {
+        let d = 1e9;
+        for (const m of mids) { const e = _hdLen(_hdSub(m, to)); if (e < d) { d = e; from = m; } }
+      }
+      const run = _hdSub(to, from), rise = _hdUnit(_hdAdd(_hdMul(_hdUnit(run), 1), [0, ripe ? 0.25 : 0.7, 0]));
+      const mid = _hdAdd(from, _hdAdd(_hdMul(run, 0.5), _hdMul(_hdSub(_hdMul(rise, _hdLen(run)), run), -0.18)));
+      mids.push(mid);
+      stalk([from, mid, to]);
+      const face = _hdUnit(_hdAdd(_hdMul(out, Math.sin(wide * (ripe ? 1.5 : 0.95))), [0, Math.cos(wide * (ripe ? 1.5 : 0.95)), 0]));
+      end(to, face, rnd());
+    }
   }
 
   // The same axis in fruit: it hangs (+y is down, +z the way out from the
@@ -197,12 +504,13 @@
     const n = dry ? T.held[v] : st === 'fruit' ? T.berries[v] : Math.min(21, T.berries[v] + 3);
     // A slow curve, out from the shrub and back under its own weight, never a plumb line.
     const lean = 0.1 + 0.22 * rnd(), side = (rnd() - 0.5) * 0.3;
-    const ax = handPath([0, 0, 0], [side, 1, lean], [-side, 1, -0.5 * lean], T.len * (0.9 + 0.08 * rnd()), B.n(8, 3), 1);
+    const ax = handPath([0, 0, 0], [side, 1, lean], [-side, 1, -0.5 * lean], T.len * (0.9 + 0.08 * rnd()) * (T.hang || 1), B.n(8, 3), 1);
     const wood = dry ? C.stalk2 : st === 'green' ? C.green : st === 'turn' ? handMix(C.green, C.stalk1, 0.55) : C.stalk1;
-    handTube(B.pig, ax, (k) => 0.00075 * (1 - 0.45 * k), B.n(4, 3), handLit(wood, 0.12));
+    handTube(B.pig, ax, (k) => 0.00075 * (1 - 0.45 * k), B.n(4, 3),
+             C.foot && !dry ? (k) => handLit(handMix(C.foot, wood, k * 2.5), 0.12) : handLit(wood, 0.12));
     const sun = _hdUnit([0.25, -0.8, 0.55]), spin = rnd() * 6.283;
     for (let j = 0; j < n; j++) {
-      const q = handAlong(ax, 0.13 + 0.75 * (j + 0.15 + 0.7 * rnd()) / n);
+      const q = handAlong(ax, (T.set ? T.set[0] : 0.13) + (T.set ? T.set[1] : 0.75) * (j + 0.15 + 0.7 * rnd()) / n);
       const f = handRing(q.dir, spin + j * 2.39996 + (rnd() - 0.5), 1.0 + 0.35 * rnd());
       const sl = T.stalk * (1.0 + 0.35 * rnd());
       // Its stalk leaves the axis and sags with the berry's weight.
@@ -210,6 +518,7 @@
       if (B.whole()) handTube(B.pig, sp, 0.00036, 3, handLit(wood, 0.12));
       else handSheet(B.pig, q.at, _hdUnit(_hdSub(end, q.at)), f.r, { len: sl, wid: 0.0011, rows: 1, cols: 1,
                                                                    profile: () => 1, col: () => handLit(wood, 0.12) });
+      if (T.mix) { kinFruit(B, end, sag, st, v, sun, rnd); continue; }
       let col = C.dried, r = T.berry * 0.66, shine = 0;
       if (st === 'green') { col = handMix(C.unripe, C.pale, 0.5 * rnd()); r = T.berry * 0.62; shine = 0.45; }
       else if (st === 'turn') {
@@ -233,7 +542,7 @@
   }
 
   function build(B, o) {
-    if (HANGS[o.stage]) fruit(B, o); else blossom(B, o);
+    if (T.form) cluster(B, o); else if (HANGS[o.stage]) fruit(B, o); else blossom(B, o);
   }
 
   // Its year, from the plant's own months (22k-woodyparts.js woodyYear).
@@ -256,8 +565,8 @@
       key: key, makes: { flowers: true, fruit: true }, twig: K.twig,
       parts: [{
         name: 'raceme', len: K.len, wid: K.wid, variants: 3, far: 'cross', tile: 128, stage: stage,
-        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], how: (s) => (HANGS[s] ? 'hang' : 'along'),
-               back: (s) => (HANGS[s] ? 0 : 0.08) },
+        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], how: (s) => (HANGS[s] && !K.stands ? 'hang' : 'along'),
+               back: (s) => (HANGS[s] && !K.stands ? 0 : K.back == null ? 0.08 : K.back) },
         build: (B, o) => { T = K; build(B, o); },
       }],
     };
