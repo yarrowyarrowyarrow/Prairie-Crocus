@@ -307,7 +307,7 @@ function partChoice(near, budget, whole) {
 }
 
 // ── a part's picture ────────────────────────────────────────────────────────
-const _WP_SHEETS = new Map();        // key -> {geo, mat, tex, px, key, used}
+const _WP_SHEETS = new Map();        // key -> {geo, mat, pic, px, key, used}
 let _wpUsed = 0, _wpBuilt = 0;
 const _wpReach = { value: 2.6 };     // the distance the form changes at, for the pictures' shader
 
@@ -325,21 +325,22 @@ function _wpViews(R, y0, y1, px, far) {
 function _wpCards(R, y0, y1, px, far) {
   const m = 2 / px, k = 1 - 2 * m, pos = [], uv = [], nrm = [], idx = [];
   const mid = (y0 + y1) / 2, hh = (y1 - y0) / 2 * k, r = R * k;
-  const quad = (corners, tile) => {                 // corners in order: u0v0, u1v0, u1v1, u0v1
+  // Corners in order: u0v0, u1v0, u1v1, u0v1. Its normal is the way its picture was taken from.
+  const quad = (corners, tile, to) => {
     const base = pos.length / 3, where = [[0, 0], [1, 0], [1, 1], [0, 1]];
     corners.forEach((p, i) => {
       pos.push(p[0], p[1], p[2]);
-      nrm.push(0, 1, 0);
+      nrm.push(to[0], to[1], to[2]);
       uv.push((tile + m + where[i][0] * k) / 2, m + where[i][1] * k);
     });
     idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
-  quad([[-r, mid - hh, 0], [r, mid - hh, 0], [r, mid + hh, 0], [-r, mid + hh, 0]], 0);
+  quad([[-r, mid - hh, 0], [r, mid - hh, 0], [r, mid + hh, 0], [-r, mid + hh, 0]], 0, [0, 0, 1]);
   if (far === 'plate') {
     const lie = y0 + (y1 - y0) * 0.85;
-    quad([[-r, lie, r], [r, lie, r], [r, lie, -r], [-r, lie, -r]], 1);
+    quad([[-r, lie, r], [r, lie, r], [r, lie, -r], [-r, lie, -r]], 1, [0, 1, 0]);
   } else {
-    quad([[0, mid - hh, r], [0, mid - hh, -r], [0, mid + hh, -r], [0, mid + hh, r]], 1);
+    quad([[0, mid - hh, r], [0, mid - hh, -r], [0, mid + hh, -r], [0, mid + hh, r]], 1, [1, 0, 0]);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
@@ -349,72 +350,77 @@ function _wpCards(R, y0, y1, px, far) {
   return g;
 }
 
-// The pictures' material: lit as the herbs' cards are (handCardLit), drawn by
-// the picture's cover where the canvas keeps several samples a pixel and cut
-// out where it keeps one (as they are, V4.56); collapsed where the part
-// itself is drawn (`aGone`); grown with distance on a plant out of leaf
-// (`aGrow`: the size it reaches by WOODY_PARTS.grows times the reach, and
-// where its twig's end is in its own frame: it grows about that point, so a
-// part that lies back along its twig still ends where the twig ends); and
+// The pictures' material: lit as the herbs' cards are, by which way each leaf
+// and petal in the picture faces (15ia-handcards.js: handCardLit; seen from
+// behind, a picture is its own mirror image, and what faced its front faces
+// its back); drawn by the picture's cover where the canvas keeps several
+// samples a pixel and as dots where it keeps one (V4.56, V4.61); collapsed
+// where the part itself is drawn (`aGone`); grown with distance on a plant out
+// of leaf (`aGrow`: the size it reaches by WOODY_PARTS.grows times the reach,
+// and where its twig's end is in its own frame: it grows about that point, so
+// a part that lies back along its twig still ends where the twig ends); and
 // moved with the point of the plant it sits on.
-function _wpPictureMaterial(tex, soft) {
-  const C = HAND_CARD, E = WOODY_PARTS.edge, f = (v) => Number(v).toFixed(4);
-  const mat = new THREE.MeshLambertMaterial(soft ? { map: tex, alphaToCoverage: true, side: THREE.DoubleSide }
-                                                 : { map: tex, alphaTest: C.alpha, side: THREE.DoubleSide });
-  mat.color.setScalar(C.gain);       // the picture is taken a little under its colours (15ia-handcards.js)
+function _wpPictureMaterial(pic, soft) {
+  const E = WOODY_PARTS.edge, f = (v) => Number(v).toFixed(4);
+  const mat = new THREE.MeshLambertMaterial({ map: pic.map, alphaToCoverage: soft, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uPartReach = _wpReach;
-    shader.vertexShader = 'attribute float aGone;\nattribute vec4 aGrow;\nuniform float uPartReach;\n'
-      + shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        ['#include <begin_vertex>',
-         '#ifdef USE_INSTANCING',
-         '  float wpFar = distance( cameraPosition, ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz );',
-         '  transformed = aGrow.yzw + ( transformed - aGrow.yzw ) * ( 1.0 + ( aGrow.x - 1.0 )',
-         '    * clamp( ( wpFar - uPartReach ) / ( uPartReach * ' + f(Math.max(0.01, WOODY_PARTS.grows - 1)) + ' ), 0.0, 1.0 ) );',
-         '#endif',
-         'transformed *= 1.0 - aGone;'].join('\n'));
+    shader.uniforms.uPartReach = _wpReach; shader.uniforms.uHdFaces = { value: pic.faces };
+    shader.vertexShader = `attribute float aGone;
+attribute vec4 aGrow;
+uniform float uPartReach;
+varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, its up, and out of it, to the eye
+` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  float wpFar = distance( cameraPosition, ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz );
+  transformed = aGrow.yzw + ( transformed - aGrow.yzw ) * ( 1.0 + ( aGrow.x - 1.0 )
+    * clamp( ( wpFar - uPartReach ) / ( uPartReach * ${f(Math.max(0.01, WOODY_PARTS.grows - 1))} ), 0.0, 1.0 ) );
+  mat3 wpTurn = mat3( modelViewMatrix ) * mat3( instanceMatrix );
+  vec3 wpUp = normal.y > 0.5 ? vec3( 0.0, 0.0, - 1.0 ) : vec3( 0.0, 1.0, 0.0 );
+  vWpRight = normalize( wpTurn * cross( wpUp, normal ) ); vWpUp = normalize( wpTurn * wpUp ); vWpOut = normalize( wpTurn * normal );
+#endif
+  transformed *= 1.0 - aGone;`);
     handCardLit(shader);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <alphatest_fragment>',
-      ['#include <alphatest_fragment>',
-       '#ifdef ALPHA_TO_COVERAGE',
-       '  diffuseColor.a = clamp( ( diffuseColor.a - ' + f(E[0]) + ' ) / ' + f(E[1] - E[0]) + ', 0.0, 1.0 );',
-       '  if ( diffuseColor.a < 0.02 ) discard;',
-       '#endif'].join('\n'));
+    shader.fragmentShader = 'varying vec3 vWpRight, vWpUp, vWpOut;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+  vec4 wpC = texture2D( map, vMapUv );
+#ifdef ALPHA_TO_COVERAGE
+  float wpA = clamp( ( wpC.a - ${f(E[0])} ) / ${f(E[1] - E[0])}, 0.0, 1.0 );
+  if ( wpA < 0.02 ) discard;
+#else
+  float wpA = 1.0;
+  if ( wpC.a < 0.02 + 0.96 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;
+#endif
+  diffuseColor *= vec4( wpC.rgb / wpC.a, wpA );
+  vec3 wpWay = hdWhichWay( vMapUv, dFdx( vMapUv ), dFdy( vMapUv ) );
+  hdFacing = vWpRight * wpWay.x + vWpUp * wpWay.y + vWpOut * ( gl_FrontFacing ? wpWay.z : - wpWay.z );`);
     applyWindShader(shader, 0, 1, true);            // 01b-surface.js: the host's sway, whole
   };
-  mat.customProgramCacheKey = () => 'woody-part' + (soft ? '-soft' + E.join('-') : '-cut') + WOODY_PARTS.grows;
+  mat.customProgramCacheKey = () => 'woody-part' + (soft ? '-soft' + E.join('-') : '-dots') + WOODY_PARTS.grows
+    + JSON.stringify([HAND_CARD.through, HAND_CARD.sheen]);
   return mat;
 }
 
-// The picture of one part as it is drawn now: {geo, mat, tex, px, key}, or
+// The picture of one part as it is drawn now: {geo, mat, pic, px, key}, or
 // null where no picture can be taken (a lost context; a page with none). The
-// part is built in full and photographed by the herbs' own picture-taker,
-// still (a part photographed swaying would lean), under its even sky, the
+// part is built in full and photographed by the herbs' own picture-taker, the
 // plant's leaves being `leafColour` this month. `kind`: the plant's, where
 // its model names kinds.
 function partPicture(model, part, stage, v, leafColour, surf, kind) {
   const soft = _hdCardSoft(), px = part.tile || WOODY_PARTS.tile, far = part.far || 'cross', kit = _wpKit(model, part, kind);
   const key = [kit.key, stage, v, surf, leafColour.getHexString(),
-               soft ? 'soft' + HAND_CARD.edge.join('-') : 'cut', HAND_CARD.shade.join('-'), px, far].join('|');
+               soft ? 'soft' : 'dots', px, far].join('|');
   let c = _WP_SHEETS.get(key);
   if (!c) {
     const whole = handGeometry(kit, stage, v, 2, part.len, part.wid);
     const [R, y0, y1] = _hdCardBounds(whole);
     if (!(R > 0) || !(y1 > y0)) return null;
-    const blowing = windUniforms.uWindAmp.value;
-    let tex = null;
-    windUniforms.uWindAmp.value = 0;
-    try { tex = _hdCardPicture(whole, surf, leafColour, _wpViews(R, y0, y1, px, far), 2 * px, px, soft, false); }
-    finally { windUniforms.uWindAmp.value = blowing; }
-    if (!tex) return null;
-    c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(tex, soft), tex: tex, px: px, key: key, soft: soft };
+    const pic = _hdCardPicture(whole, surf, leafColour, _wpViews(R, y0, y1, px, far), 2 * px, px, false);
+    if (!pic) return null;
+    c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(pic, soft), pic: pic, px: px, key: key, soft: soft };
     _WP_SHEETS.set(key, c);
     if (_WP_SHEETS.size > WOODY_PARTS.sheets) {     // the oldest goes, never one this scene is drawn with
       let old = null;
       for (const s of _WP_SHEETS.values()) if (s.used <= _wpBuilt && (!old || s.used < old.used)) old = s;
-      if (old) { old.geo.dispose(); old.mat.dispose(); old.tex.dispose(); _WP_SHEETS.delete(old.key); }
+      if (old) { old.geo.dispose(); old.mat.dispose(); old.pic.map.dispose(); old.pic.faces.dispose(); _WP_SHEETS.delete(old.key); }
     }
   }
   c.used = ++_wpUsed;
@@ -651,12 +657,12 @@ function woodyPartsNow() {
 
 // For a probe: each sheet's size and the share of it that is covered.
 function woodySheetsNow() {
-  const out = [], cut = Math.round(HAND_CARD.alpha * 255);
+  const out = [];
   for (const c of _WP_SHEETS.values()) {
-    const d = c.tex.image.data;
+    const d = c.pic.map.image.data;
     let n = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i] >= cut) n++;
-    out.push({ key: c.key, side: c.px, cover: n / (d.length / 4), copies: c.tex.mipmaps.length, soft: !!c.soft });
+    for (let i = 3; i < d.length; i += 4) n += d[i];
+    out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft });
   }
   return out;
 }

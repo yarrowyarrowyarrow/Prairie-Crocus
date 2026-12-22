@@ -85,8 +85,9 @@ const HAND_CARD = {
   over: [0.9, 0.5],         // the view from above takes over at this slope, and this much steeper for each time
                             // the plant is taller than it is wide to one side
   swapOver: 4,              // degrees to either side of there, over which the one goes and the other comes
-  rise: 0.15,               // how steeply the card's lying part climbs toward the eye, as a share of how steeply its
-                            // picture looks down: just clear of the ground
+  bends: 8,                 // the rows its shape is read at, from the front of the plant to its top
+  rise: 0.15,               // what lies in front of the plant keeps this share of the slope its picture looks down
+                            // at off the ground, clear of uneven ground
   through: 0.42,            // the share of the light on its far side that a leaf or a petal lets through
   sheen: 0.012,             // the whiteness a leaf takes from the sun
   shade: { reach: 0.14, side: 0.16, sun: 0.4, sky: 0.4 }, // a plant shades itself: how far toward the light it is
@@ -126,18 +127,16 @@ function _hdCardViews(px, lowUp) {
   return out;
 }
 
-// The card, in the vertex shader. It is one sheet of paper bent once: from its
-// crease on the plant's axis, low down, one half stands up and the other lies
-// along the ground toward the eye. So what is in front of the plant's middle
-// is nearer and is never under the ground, and what stands up stands up. Each
-// half is tilted to where that plant's own leaves and flowers are: a mat's
-// upright half leans far back, a spire's hardly at all (_hdCardShape). `uv`
-// is 0 to 1 across, and up it 0 the front, 0.5 the crease and 1 the top. A
-// point's place in a picture is where it falls along the way that picture was
-// taken, so a card seen from between two of them still has its leaves on the
-// ground and its stems at their height. From nearly overhead a flat card (`uv`
-// 2 to 3 up) with the view from above takes its place, at the height of what
-// is seen from there.
+// The card, in the vertex shader. It is one sheet that stands where the plant's
+// own parts are: at each of its rows, as far before or behind the plant's
+// middle as what the picture shows on that row is on the mean (_hdCardShape).
+// So a mat's leaves lie on the ground toward the eye and away from it, and the
+// flower stalks over them stand up. `uv` is 0 to 1 across, and up it 0 the
+// front and 1 the top. A point's place in a picture is where it falls along
+// the way that picture was taken, so a card seen from between two of them
+// still has its leaves on the ground and its stems at their height. From
+// nearly overhead a flat card (`uv` 2 to 3 up) with the view from above takes
+// its place, at the height of what is seen from there.
 function _hdCardVertex() {
   const C = HAND_CARD, f = (v) => Number(v).toFixed(5), [low, high] = C.rings, r = (deg) => f(deg * _HD_DEG);
   const c1 = f(Math.cos(high.up * _HD_DEG)), s1 = f(Math.sin(high.up * _HD_DEG));
@@ -154,31 +153,24 @@ function _hdCardVertex() {
   float hdUp = atan( hdTo.y / hdTall, max( hdAway, 0.0001 ) );
   // A few millimetres of each plant's own, so that two lying side by side do not flicker.
   float hdOwn = 0.004 * fract( sin( dot( hdO.xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) / hdTall;
-  vHdOver = smoothstep( uHdBox.w - ${r(C.swapOver)}, uHdBox.w + ${r(C.swapOver)}, hdUp );
+  vHdOver = smoothstep( uHdBox.z - ${r(C.swapOver)}, uHdBox.z + ${r(C.swapOver)}, hdUp );
   if ( uv.y > 1.5 ) {
-    transformed = vec3( ( 2.0 * uv.x - 1.0 ) * hdR, uHdBox.z + hdOwn, ( 5.0 - 2.0 * uv.y ) * hdR );
+    transformed = vec3( ( 2.0 * uv.x - 1.0 ) * hdR, uHdBox.y + hdOwn, ( 5.0 - 2.0 * uv.y ) * hdR );
     vHdAt = vec4( uv.x, uv.y - 2.0, 0.0, 0.0 ); vHdFront = normalize( hdZ.xz );
     vHdA = vec4( 0.875, 0.8, 0.875, 0.8 ); vHdB = vHdA; vHdMix = vec4( 0.0, 0.0, 0.0, 0.5 );
   } else {
     float hdHigh = smoothstep( ${r(C.swap[0])}, ${r(C.swap[1])}, hdUp ), hdC0 = uHdLow.x, hdS0 = uHdLow.y;
-    float hdS = 0.0, hdH = hdOwn;                                      // toward the eye, and up from the crease
-    if ( uv.y < 0.25 && hdUp > 0.0 ) {
-      float hdRise = ${f(C.rise)} * mix( hdS0 / hdC0, ${s1} / ${c1}, hdHigh );
-      float hdA = ( hdOwn * hdC0 - uHdSpan.x ) / ( hdS0 - hdRise * hdC0 ), hdB = ( hdOwn * ${c1} - uHdSpan.z ) / ( ${s1} - hdRise * ${c1} );
-      hdS = max( 0.0, hdHigh >= 1.0 ? hdB : hdHigh <= 0.0 ? hdA : max( hdA, hdB ) );
-      hdH += hdRise * hdS;
-    } else if ( uv.y > 0.75 ) {
-      float hdLean = mix( uHdTilt.x, uHdTilt.y, hdHigh ), hdCs = cos( hdLean ), hdSn = sin( hdLean );
-      float hdA = uHdSpan.y / ( hdC0 * hdCs + hdS0 * hdSn ), hdB = uHdSpan.w / ( ${c1} * hdCs + ${s1} * hdSn );
-      float hdT = hdHigh >= 1.0 ? hdB : hdHigh <= 0.0 ? hdA : max( hdA, hdB );
-      hdH += hdT * hdCs; hdS = - hdT * hdSn;
-    }
+    // Where this row stands, up and back from the plant's foot: in the low ring's shape, the high one's, or on the way.
+    vec2 hdAt = uHdBend[ int( uv.y * ${f(C.bends - 1)} + 0.5 ) ];
+    float hdV0 = mix( uHdSpan.x, uHdSpan.y, uv.y ), hdV1 = mix( uHdSpan.z, uHdSpan.w, uv.y );
+    float hdS = mix( hdAt.x, hdAt.y, hdHigh );
+    float hdH = mix( ( hdV0 - hdAt.x * hdS0 ) / hdC0, ( hdV1 - hdAt.y * ${s1} ) / ${c1}, hdHigh ) + hdOwn;
     float hdOut = ( 2.0 * uv.x - 1.0 ) * hdR;
-    transformed = vec3( hdFront.y * hdOut + hdFront.x * hdS, uHdBox.y + hdH, - hdFront.x * hdOut + hdFront.y * hdS );
+    transformed = vec3( hdFront.y * hdOut - hdFront.x * hdS, hdH, - hdFront.x * hdOut - hdFront.y * hdS );
     vHdFront = normalize( hdTo.xz + vec2( 0.0, 0.0001 ) );
     // Its place in the low ring's picture and in the high one's, and which pictures those are.
-    vHdAt = vec4( uv.x, ( hdH * hdC0 - hdS * hdS0 - uHdSpan.x ) / ( uHdSpan.y - uHdSpan.x ),
-                  uv.x, ( hdH * ${c1} - hdS * ${s1} - uHdSpan.z ) / ( uHdSpan.w - uHdSpan.z ) );
+    vHdAt = vec4( uv.x, ( hdH * hdC0 + hdS * hdS0 - uHdSpan.x ) / ( uHdSpan.y - uHdSpan.x ),
+                  uv.x, ( hdH * ${c1} + hdS * ${s1} - uHdSpan.z ) / ( uHdSpan.w - uHdSpan.z ) );
     float hdAz = atan( hdFront.y, hdFront.x ) - 1.5707963;
     vec3 hdJ0 = hdNearest( hdAz, ${f(low.n)} ), hdJ1 = hdNearest( hdAz, ${f(high.n)} );
     vHdA = vec4( mod( hdJ0.x, 4.0 ) * 0.25, floor( ( hdJ0.x + 0.5 ) / 4.0 ) * 0.4, mod( hdJ0.y, 4.0 ) * 0.25, floor( ( hdJ0.y + 0.5 ) / 4.0 ) * 0.4 );
@@ -197,14 +189,17 @@ function _hdCardVertex() {
 function _hdCardMaterial(pic, soft, shape, px) {
   const mat = new THREE.MeshLambertMaterial({ map: pic.map, alphaToCoverage: soft });
   const f = (v) => Number(v).toFixed(4), C = HAND_CARD, E = C.edge, c1 = C.rings[1].up * _HD_DEG;
-  const box = new THREE.Vector4(shape.R, shape.lie, shape.top, shape.over), span = new THREE.Vector4(...shape.spans[0], ...shape.spans[1]);
-  const low = new THREE.Vector2(Math.cos(shape.low), Math.sin(shape.low)), tilt = new THREE.Vector2(...shape.leans);
+  const box = new THREE.Vector3(shape.R, shape.top, shape.over), span = new THREE.Vector4(...shape.spans[0], ...shape.spans[1]);
+  const low = new THREE.Vector2(Math.cos(shape.low), Math.sin(shape.low));
+  const bend = shape.bends[0].map((b, i) => new THREE.Vector2(b, shape.bends[1][i]));
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uHdBox = { value: box }; shader.uniforms.uHdSpan = { value: span }; shader.uniforms.uHdClear = { value: 2 / px };
-    shader.uniforms.uHdLow = { value: low }; shader.uniforms.uHdTilt = { value: tilt }; shader.uniforms.uHdFaces = { value: pic.faces };
+    shader.uniforms.uHdLow = { value: low }; shader.uniforms.uHdBend = { value: bend }; shader.uniforms.uHdFaces = { value: pic.faces };
     shader.vertexShader = `attribute float aGone;
-uniform vec4 uHdBox, uHdSpan;     // half its width, the crease, the flat card's height, and where that takes over; the rings' lowest and highest rows
-uniform vec2 uHdLow, uHdTilt;     // the low ring's cosine and sine; how far back the standing half leans for each ring
+uniform vec3 uHdBox;              // half its width, the flat card's height, and how far overhead that takes over
+uniform vec4 uHdSpan;             // the lowest and the highest row of the low ring's pictures, and of the high one's
+uniform vec2 uHdLow;              // the low ring's cosine and sine
+uniform vec2 uHdBend[ ${C.bends} ];        // how far back each row stands, for the low ring's pictures and for the high one's
 varying vec4 vHdAt, vHdA, vHdB, vHdMix;
 varying vec2 vHdFront;            // level, toward the eye: which way the card faces in the world
 varying float vHdOver;            // how far the view from above has taken over
@@ -286,7 +281,7 @@ void hdTap( vec2 at, vec2 tile, float side, vec2 dx, vec2 dy, vec2 up, float sha
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
   hdReach = 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept;`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.turn, C.swap, C.swapOver, C.dots, C.through, C.sheen, C.shade]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.turn, C.swap, C.swapOver, C.bends, C.dots, C.through, C.sheen, C.shade]);
   return mat;
 }
 
@@ -334,30 +329,27 @@ void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryP
 }
 
 // What a plant's card and its pictures are cut to, in the model's units
-// (heights), read off every point of the whole model:
+// (heights), read off the whole model:
 //   R      half its width
-//   lie    the crease's height: just off the ground, where a plant's stems are
-//          (at its leaves', a tussock's own foot lay down toward the eye)
 //   top    how high, on the mean, what is seen from above is: where the card
 //          lies when the eye is overhead
 //   over   how far overhead that is (radians)
 //   low    how far overhead the low ring's pictures are taken from (radians)
 //   spans  for each ring, the lowest and highest row any side's picture needs,
-//          from the crease
-//   leans  for each ring, how far back the card's standing half leans: to the
-//          middle of what is seen on it, weighed by area
-// Nothing under the ground counts: the ground is in the picture and hides it.
+//          from the plant's foot
+//   bends  for each ring, how far behind the plant's middle (before it, where
+//          less than none) what is seen on each of `HAND_CARD.bends` rows is
+// Nothing under the ground counts: it is left out of the picture.
 function _hdCardShape(whole, mh) {
-  const N = 24, high = new Float32Array(N * N).fill(-1), all = [];
+  const C = HAND_CARD, N = 24, high = new Float32Array(N * N).fill(-1), all = [];
   let R = 0, y1 = 0;
-  for (const part of HAND_PARTS) if (whole[part]) all.push(whole[part].attributes.position.array);
-  const faces = HAND_PARTS.filter((part) => whole[part]).map((part) => whole[part].index.array);
-  for (const p of all) {
+  for (const part of HAND_PARTS) if (whole[part]) all.push([whole[part].attributes.position.array, whole[part].index.array]);
+  for (const [p] of all) {
     for (let i = 0; i < p.length; i += 3) { R = Math.max(R, p[i] * p[i] + p[i + 2] * p[i + 2]); y1 = Math.max(y1, p[i + 1]); }
   }
   R = Math.sqrt(R) * 1.04;
   if (!(R > 0) || !(y1 > 0)) return null;
-  for (const p of all) {
+  for (const [p] of all) {
     for (let i = 0; i < p.length; i += 3) {
       const at = Math.min(N - 1, Math.floor((p[i] / R + 1) / 2 * N)) * N + Math.min(N - 1, Math.floor((p[i + 2] / R + 1) / 2 * N));
       high[at] = Math.max(high[at], p[i + 1]);
@@ -365,52 +357,82 @@ function _hdCardShape(whole, mh) {
   }
   let sum = 0, n = 0;
   for (const y of high) if (y >= 0) { sum += y; n++; }
-  const C = HAND_CARD, top = n ? sum / n : 0.5 * y1, lie = Math.min(top, 0.012 / mh), spans = [];
-  const eye = Math.max(C.rings[0].up[0] * _HD_DEG, Math.min(C.rings[0].up[1] * _HD_DEG, Math.atan((1.65 - 0.5 * y1 * mh) / C.eye)));
-  const leans = [];
-  for (const up of [eye, C.rings[1].up * _HD_DEG]) {
+  const low = Math.max(C.rings[0].up[0] * _HD_DEG, Math.min(C.rings[0].up[1] * _HD_DEG, Math.atan((1.65 - 0.5 * y1 * mh) / C.eye)));
+  const spans = [], bends = [], high1 = C.rings[1].up * _HD_DEG;
+  for (const [up, from, to] of [[low, 0, C.swap[1] * _HD_DEG], [high1, C.swap[0] * _HD_DEG, 65 * _HD_DEG]]) {
     const c = Math.cos(up), s = Math.sin(up);
-    let v0 = -0.01, v1 = 0.01, tall = 1e-9, deep = 0;
-    all.forEach((p, which) => {
+    let v0 = -0.01, v1 = 0.01;
+    for (const [p] of all) {
       for (let i = 0; i < p.length; i += 3) {
-        const v = (Math.max(0, p[i + 1]) - lie) * c, r = Math.sqrt(p[i] * p[i] + p[i + 2] * p[i + 2]) * s;
+        const v = Math.max(0, p[i + 1]) * c, r = Math.sqrt(p[i] * p[i] + p[i + 2] * p[i + 2]) * s;
         if (v - r < v0) v0 = v - r;
         if (v + r > v1) v1 = v + r;
       }
-      const f = faces[which];                    // one triangle in three is plenty to weigh a plant by
-      for (let i = 0; i + 2 < f.length; i += 9) {
-        const [A, B, D] = [f[i] * 3, f[i + 1] * 3, f[i + 2] * 3];
-        const ax = p[B] - p[A], ay = p[B + 1] - p[A + 1], az = p[B + 2] - p[A + 2];
-        const bx = p[D] - p[A], by = p[D + 1] - p[A + 1], bz = p[D + 2] - p[A + 2];
-        const area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
-        const x = (p[A] + p[B] + p[D]) / 3, y = Math.max(0, (p[A + 1] + p[B + 1] + p[D + 1]) / 3 - lie), z = (p[A + 2] + p[B + 2] + p[D + 2]) / 3;
-        for (let k = 0; k < 8; k++) {
-          const back = x * Math.cos(k * Math.PI / 4) + z * Math.sin(k * Math.PI / 4);
-          if (y * c + back * s > 0) { tall += area * y; deep += area * back; }
-        }
-      }
-    });
+    }
     const clear = 0.02 * (v1 - v0);
-    spans.push([v0 - clear, v1 + clear]);
-    leans.push(Math.max(0, Math.min(1.2, Math.atan(deep / tall))));
+    spans.push([v0 -= clear, v1 += clear]);
+    bends.push(handCardBends(all, c, s, v0, v1, C.bends, [0.8 * Math.cos(from) / Math.sin(up - from), 0.8 * Math.cos(to) / Math.sin(to - up)], C.rise));
   }
-  return { R: R, y1: y1, lie: lie, top: top, low: eye, spans: spans, leans: leans,
+  return { R: R, y1: y1, top: n ? sum / n : 0.5 * y1, low: low, spans: spans, bends: bends,
            over: Math.max(48 * _HD_DEG, Math.min(74 * _HD_DEG, Math.atan(C.over[0] + C.over[1] * y1 / R))) };
 }
 
-// The card's points: front, crease and top, and the flat card's two edges. The
-// vertex shader places them (_hdCardVertex); these are where they stand for a
-// click and for what is off the screen.
-function _hdCardGeometry(shape) {
-  const { R, lie, top, y1 } = shape, pos = [], uv = [], nrm = [];
-  for (const [y, z, row] of [[lie, R, 0], [lie, 0, 0.5], [y1, 0, 1], [top, R, 2], [top, -R, 3]]) {
-    for (const x of [0, 1]) { pos.push((2 * x - 1) * R, y, z); uv.push(x, row); nrm.push(0, 1, 0); }
+// How far back each of `n` rows of a picture stands, from its lowest row `v0`
+// to its highest `v1`: the mean, by how large it is seen, of how far behind the
+// plant's middle each piece on that row is, over the eight sides. `all` is
+// [positions, indices] of the model's parts; `c` and `s` the cosine and sine of
+// how far overhead the picture is taken from. One sheet cannot fold over
+// itself, so from a row to the next it goes back by no more than `slope[0]`
+// times the rise and comes forward by no more than `slope[1]` times it: what
+// keeps the rows in their order from every height the picture is seen from.
+// And no row is under the ground.
+function handCardBends(all, c, s, v0, v1, n, slope, rise) {
+  const sum = new Float64Array(n), way = new Float64Array(n), step = (v1 - v0) / (n - 1);
+  for (const [p, f] of all) {
+    for (let i = 0; i + 2 < f.length; i += 9) {          // one piece in three is plenty to go by
+      const A = f[i] * 3, B = f[i + 1] * 3, D = f[i + 2] * 3;
+      const ax = p[B] - p[A], ay = p[B + 1] - p[A + 1], az = p[B + 2] - p[A + 2];
+      const bx = p[D] - p[A], by = p[D + 1] - p[A + 1], bz = p[D + 2] - p[A + 2];
+      const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      const x = (p[A] + p[B] + p[D]) / 3, y = Math.max(0, (p[A + 1] + p[B + 1] + p[D + 1]) / 3), z = (p[A + 2] + p[B + 2] + p[D + 2]) / 3;
+      for (let k = 0; k < 8; k++) {
+        const fx = Math.sin(k * Math.PI / 4), fz = Math.cos(k * Math.PI / 4), back = -(x * fx + z * fz);
+        const seen = Math.abs((nx * fx + nz * fz) * c + ny * s), at = Math.max(0, Math.min(n - 1.001, (y * c + back * s - v0) / step));
+        const j = Math.floor(at), w = at - j;
+        sum[j] += seen * (1 - w); way[j] += seen * (1 - w) * back; sum[j + 1] += seen * w; way[j + 1] += seen * w * back;
+      }
+    }
   }
+  const out = [], least = 1e-3 * sum.reduce((a, b) => a + b, 0);
+  let most = 0;
+  for (let j = 0; j < n; j++) {
+    out.push(sum[j] > least ? way[j] / sum[j] : NaN);
+    if (sum[j] > sum[most]) most = j;
+  }
+  // From the fullest row out each way, a bare row standing as the last one did.
+  const v = (j) => v0 + j * step, off = (j, b) => Math.min(b, v(j) < 0 ? v(j) / (s * (1 - rise)) : v(j) / s);
+  out[most] = off(most, out[most]);
+  for (let j = most + 1; j < n; j++) out[j] = off(j, Math.max(out[j - 1] - slope[1] * step, Math.min(out[j - 1] + slope[0] * step, isNaN(out[j]) ? out[j - 1] : out[j])));
+  for (let j = most - 1; j >= 0; j--) out[j] = off(j, Math.max(out[j + 1] - slope[0] * step, Math.min(out[j + 1] + slope[1] * step, isNaN(out[j]) ? out[j + 1] : out[j])));
+  return out;
+}
+
+// The card's points: its rows, and the flat card's two edges. The vertex
+// shader places them (_hdCardVertex); these are where they stand for a click
+// and for what is off the screen.
+function _hdCardGeometry(shape) {
+  const { R, top, y1 } = shape, n = HAND_CARD.bends, pos = [], uv = [], nrm = [], idx = [], rows = [];
+  for (let j = 0; j < n; j++) rows.push([y1 * j / (n - 1), 0, j / (n - 1)]);
+  rows.push([top, R, 2], [top, -R, 3]);
+  rows.forEach(([y, z, row], j) => {
+    for (const x of [0, 1]) { pos.push((2 * x - 1) * R, y, z); uv.push(x, row); nrm.push(0, 1, 0); }
+    if (j < n - 1 || j === n) idx.push(2 * j, 2 * j + 1, 2 * j + 3, 2 * j, 2 * j + 3, 2 * j + 2);
+  });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nrm), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
-  g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 6, 7, 9, 6, 9, 8]);
+  g.setIndex(idx);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5 * y1, 0), 2 * R + y1);
   return g;
 }
@@ -560,12 +582,12 @@ function handCardsFor(b, leafCol) {
     const whole = handGeometry(b.model, b.stage, v, 2, b.mh, b.mw), shape = _hdCardShape(whole, b.mh);
     if (!shape) return null;
     // A picture's side: fine enough for the longer of its two spans, in metres.
-    const { R, lie, spans } = shape, sizes = HAND_CARD.tile;
+    const { R, spans } = shape, sizes = HAND_CARD.tile;
     const across = Math.max(2 * R, spans[0][1] - spans[0][0]) * b.mh, texel = own.texel || HAND_CARD.texel;
     const px = sizes.find((n) => across / n <= texel) || sizes[sizes.length - 1], views = _hdCardViews(px, shape.low);
     for (const view of views) {
       const span = view.up > 1.5 ? [-R, R] : spans[view.side === px ? 0 : 1];
-      view.at = lie; view.box = [-R, R, span[0], span[1]];
+      view.at = 0; view.box = [-R, R, span[0], span[1]];
     }
     const pic = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, true);
     if (!pic) return null;
@@ -591,7 +613,7 @@ function handCardsNow() {
     let n = 0;
     for (let i = 3; i < d.length; i += 4) n += d[i];
     out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft,
-               lie: c.shape.lie, top: c.shape.top, over: c.shape.over / _HD_DEG });
+               top: c.shape.top, over: c.shape.over / _HD_DEG, bends: c.shape.bends });
   }
   return out;
 }
@@ -608,4 +630,4 @@ if (typeof window !== 'undefined') {
   window.handCardsShared = handCardsShared;
   window.handCardsNow = handCardsNow;
 }
-if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf };
+if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf, handCardBends };
