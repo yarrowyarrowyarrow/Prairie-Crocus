@@ -120,10 +120,22 @@ parse, and names it; and `check.py` says the stage rules the suite holds, so
 nobody needs the suite to know a year is wrong.
 
 **A run can be cut off.** The account's usage limit stopped V4.55's first run
-after twenty minutes, every agent at once and none returned. What was on disk
-was most of three chunks. Run `check.py` on what is there, write what stands
-and what is wrong into each family's `left`, and run the script again: a
-builder told that continues and does not begin again.
+after twenty minutes, every agent at once and none returned; a restart of the
+machine stopped the second; the limit the third, before any review returned.
+What was on disk each time was most of the work. Run `check.py` on what is
+there, write what stands and what is wrong into each family's `left`, and run
+the script again: a builder told that continues and does not begin again.
+
+**Commit and push when a stage ends, not when the release is ready.** A
+restart keeps the disk only by luck, and the scratch folder is not the
+repository. When a family's builder returns, gather its rows, run the fast
+tests and push (the suite can run on that commit in a second copy of the
+checkout, `git worktree add`, while the agents go on in the first). What an
+agent learns goes in a notes file as it goes, and a session keeps that file
+in the repository if the run stops.
+
+**If the review does not run, say so.** V4.55 shipped on its builders' own
+rounds and one session's look at every plant, and its plan says that plainly.
 
 ## What every first build got wrong
 
@@ -151,6 +163,11 @@ Read this before step 3. Each cost a round of pictures at least once.
   thousand triangles and spend nothing on its flowers. The far picture is
   worth one look all the same: a card is the whole model, so what is thin
   there is thin in the model.
+- **Made thicker for the far picture.** A blade or a stem thinner than a far
+  picture's texel comes out as blobs, dots and dashes there (V4.55's plan has
+  three grasses from 3 m). That is the cards', to be mended in the cards: a
+  model keeps the plant's true widths, and its report says what the far
+  picture did to it.
 - **Small on a tall plant.** Over a metre, heads and leaves of the right size
   read as specks on poles: more stems, leaves on the branches, and judge it
   in the whole-plant picture, not the close one.
