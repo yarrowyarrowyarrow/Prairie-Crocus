@@ -1,0 +1,169 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:400px;height:400px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// A tree's bark and a shrub's stems, read back from the real viewer (V4.63):
+// the gate behind tests/test_bark.py.
+//
+//   ?job=URL   one JSON {px, scenes: {name: {scene (a URL), detail, shots:
+//              [{name, at, looks_at, fov, half}]}}}
+//
+// For each scene it reports every stem body: whether each of its vertices says
+// where it is on its own stem (`aWood`), how many of its triangles are tubes,
+// strips, combs and what stands off the bark, and what its material is; and
+// the plan of its leaves, which get what the stems left of the budget. For
+// each shot it draws the wood alone, over black, and reports how much of the
+// picture it covers, its mean colour where it does, and how much fine light and
+// dark there is down the middle of it (`up`, the mean step from a pixel to the
+// one above it, and `round`, to the one beside it, each over the mean
+// brightness), from a strip `half` of the picture either side of its middle.
+// With `foot`, the same strip with the soft shadow on the ground hidden, and how
+// far the two are apart. `twigs` is one thin twig alone, how many pixels it
+// covers from eight places round it. The result is left in the page as JSON, in
+// the block `bark`.
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 50) { if (test()) return true; await sleep(50); }
+  return false;
+}
+const srgb = (v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+
+function stems(w, leaves) {
+  const found = [];
+  w.eval('plantsGroup').traverse((o) => {
+    if (!o.isInstancedMesh || !o.userData.pickId || o.userData.part || !o.geometry.index) return;
+    const g = o.geometry, a = g.getAttribute('aWood'), u = g.userData.woody;
+    if (u) { leaves.push({ cards: u.plan.cards, gain: u.plan.gain, budget: u.plan.budget, triangles: u.triangles }); return; }
+    if (o.material && o.material.alphaMap) return;
+    const row = { name: o.userData.pick[0], vertices: g.attributes.position.count, wood: a ? a.count : 0,
+                  order: o.renderOrder, coverage: !!o.material.alphaToCoverage, seen: o.count, bad: 0,
+                  tubes: 0, strips: 0, combs: 0, own: 0 };
+    if (a) {
+      for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i])) row.bad++;
+      const ix = g.index.array;
+      for (let i = 0; i < ix.length; i += 3) {
+        const x = Math.abs(a.getX(ix[i])), r = a.getW(ix[i]);
+        row[x > 15 ? 'combs' : x > 5 ? 'strips' : r < 0 ? 'own' : 'tubes']++;
+      }
+    }
+    const c = new w.THREE.Color();
+    if (o.instanceColor) { o.getColorAt(0, c); row.colour = '#' + c.getHexString(); }
+    found.push(row);
+  });
+  return found;
+}
+
+function shoot(w, s, px) {
+  const T = w.THREE, [scene, cam, renderer, plants] = w.eval('[scene, camera, renderer, plantsGroup]');
+  const rt = new T.WebGLRenderTarget(px, px, { samples: 4, depthBuffer: true }), keep = [];
+  const wood = (o) => o.isInstancedMesh && o.geometry.getAttribute('aWood');
+  scene.traverse((o) => {
+    if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !wood(o) && !(s.foot && o.name === 'contact-shadows')) keep.push([o, o.visible]);
+  });
+  for (const k of keep) k[0].visible = false;
+  const was = { back: scene.background, fog: scene.fog, fov: cam.fov, aspect: cam.aspect };
+  scene.background = null; scene.fog = null;
+  cam.position.set(...s.at); cam.up.set(0, 1, 0); cam.lookAt(...s.looks_at);
+  cam.fov = s.fov || 40; cam.aspect = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  const buf = new w.Uint8Array(px * px * 4), half = Math.max(2, Math.round(px * (s.half || 0.5)));
+  const draw = () => {
+    renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam);
+    renderer.readRenderTargetPixels(rt, 0, 0, px, px, buf); renderer.setRenderTarget(null);
+    return Uint8Array.from(buf);
+  };
+  const got = draw(), row = { cover: 0, rgb: [0, 0, 0] };
+  const light = (d, i) => 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+  let n = 0, sum = 0;
+  const step = [0, 0], steps = [0, 0];
+  for (let y = 0; y < px; y++) {
+    for (let x = 0; x < px; x++) {
+      const i = y * px + x;
+      if (got[i * 4] + got[i * 4 + 1] + got[i * 4 + 2] > 3) row.cover++;
+      if (Math.abs(x - px / 2) > half || light(got, i) < 1) continue;
+      n++; sum += light(got, i);
+      for (let k = 0; k < 3; k++) row.rgb[k] += got[i * 4 + k] / 255;
+      [[y, px], [x, 1]].forEach(([at, by], k) => {
+        if (at + 1 < px && light(got, i + by) >= 1) { step[k] += Math.abs(light(got, i + by) - light(got, i)); steps[k]++; }
+      });
+    }
+  }
+  row.rgb = row.rgb.map((v) => srgb(v / Math.max(1, n)));
+  ['up', 'round'].forEach((k, i) => { row[k] = +(step[i] / Math.max(1, steps[i]) / Math.max(1e-6, sum / Math.max(1, n))).toFixed(4); });
+  if (s.foot) {
+    let shadow = null, apart = 0;
+    plants.traverse((o) => { if (o.name === 'contact-shadows') shadow = o; });
+    row.shadow = !!shadow;
+    if (shadow) {
+      shadow.visible = false;
+      const bare = draw();
+      shadow.visible = true;
+      // Only where the wood itself is drawn: the shadow lies on the ground beside it.
+      for (let y = 0; y < px; y++) for (let x = Math.floor(px / 2 - half); x <= px / 2 + half; x++) {
+        const i = y * px + x;
+        if (light(bare, i) >= 1) apart = Math.max(apart, Math.abs(light(bare, i) - light(got, i)));
+      }
+    }
+    row.apart = +apart.toFixed(2);
+  }
+  scene.background = was.back; scene.fog = was.fog; cam.fov = was.fov; cam.aspect = was.aspect; cam.updateProjectionMatrix();
+  for (const k of keep) k[0].visible = k[1];
+  rt.dispose();
+  return row;
+}
+
+// One twig a metre long, `r` metres thick, standing alone and leaning a little.
+function twigs(w, r, px) {
+  const T = w.THREE, [scene] = w.eval('[scene]');
+  const B = Object.assign(w._lbNew(), { wd: [] }), covers = [];
+  w.woodStrip(B, [0, 0.5, 0], [0.2, 1.48, 0.1], r, r, 1);
+  const g = w._wdGeometry(B, 1, 1), m = new T.InstancedMesh(g, w.woodMaterial({ species: '' }, 'smooth', g, true), 1);
+  m.setMatrixAt(0, new T.Matrix4()); m.setColorAt(0, new T.Color(1, 1, 1)); m.frustumCulled = false;
+  const plants = w.eval('plantsGroup'), was = plants.visible;
+  plants.visible = false; scene.add(m);
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4;
+    covers.push(shoot(w, { at: [2.4 * Math.sin(a), 1, 2.4 * Math.cos(a)], looks_at: [0.1, 1, 0.05], fov: 30 }, px).cover);
+  }
+  scene.remove(m); plants.visible = was;
+  return covers;
+}
+
+(async function () {
+  const got = {};
+  try {
+    const url = new URLSearchParams(location.search).get('job');
+    if (!url) { out.textContent = 'Run this through tests/test_bark.py: it needs the job that serves.'; return; }
+    const job = await (await fetch(url)).json(), w = document.getElementById('v').contentWindow;
+    // moveCamera is the last chunk's (29-camera.js): before it a layer may still be missing.
+    const ready = await until(() => typeof w.permaSetScene === 'function' && typeof w.permaModelsReady === 'function'
+      && typeof w.permaSetQuality === 'function' && typeof w.moveCamera === 'function', 120000);
+    if (!ready) throw new Error('the viewer never finished loading its chunks');
+    // A shader that will not compile draws nothing, and says so only here.
+    const note = document.getElementById('probe-errors'), said = w.console.error;
+    w.console.error = (...a) => { note.textContent += 'console: ' + a.map(String).join(' ').slice(0, 900) + '\n'; said.apply(w.console, a); };
+    w.eval('renderer.setAnimationLoop(null)');
+    w.eval('windUniforms.uWindAmp.value = 0');
+    for (const name in job.scenes) {
+      const one = job.scenes[name], sc = await (await fetch(one.scene)).json();
+      w.permaSetQuality(one.detail == null ? 2 : one.detail); w.permaSetScene(sc);
+      await until(() => w.permaModelsReady(), 60000);
+      got[name] = { leaves: [], shots: {} };
+      got[name].stems = stems(w, got[name].leaves);
+      for (const s of one.shots || []) got[name].shots[s.name] = shoot(w, s, job.px);
+      out.textContent = 'read ' + Object.keys(got).length + ' of ' + Object.keys(job.scenes).length;
+    }
+    if (job.twigs) got.twigs = job.twigs.map((r) => twigs(w, r, job.px));
+  } catch (e) {
+    document.getElementById('probe-errors').textContent += 'probe: ' + (e && e.stack || e) + '\n';
+  }
+  const pre = document.createElement('pre');
+  pre.id = 'bark'; pre.textContent = JSON.stringify(got);
+  document.body.appendChild(pre);
+})();
+</script></body></html>

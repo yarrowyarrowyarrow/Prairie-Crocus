@@ -192,8 +192,9 @@ function woodyBarkAdds(G, trunks, bark, rnd) {
       if (j.r < 0.006) continue;
       const y = j.tr.y0 + (j.tr.y1 - j.tr.y0) * j.t, reach = Math.min(1.25 * rT, 1.3 * j.r + 0.02 + 0.03 * rnd());
       const fall = reach * (0.75 + 0.5 * rnd()), thick = 0.5 * j.r + 0.008 + 0.006 * rnd(), top = [], low = [];
-      for (let i = -3; i <= 3; i++) {
-        const k = i / 3, x = k * reach, drop = fall * Math.pow(Math.abs(k), 1.4), w = thick * (1 - 0.82 * Math.abs(k));
+      const n = j.r > 0.045 ? 3 : 2;                  // (fewer faces to all but the largest limbs)
+      for (let i = -n; i <= n; i++) {
+        const k = i / n, x = k * reach, drop = fall * Math.pow(Math.abs(k), 1.4), w = thick * (1 - 0.82 * Math.abs(k));
         const yy = y + 1.05 * j.r + thick * 0.4 - drop, turn = j.a + x / Math.max(0.01, rT);
         top.push(_wbOn(j.tr, turn, yy + w, 0.02 * rT + 0.002)); low.push(_wbOn(j.tr, turn, yy - w * 0.9, 0.02 * rT + 0.002));
       }

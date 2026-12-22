@@ -5,27 +5,32 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Bark's patterns: what is painted (V4.63, F369) ──────────────────────────
+// ── Bark: its patterns, and how one is worn round its own stem (V4.63, F369) ─
 //
-// Eight patterns a stem can wear, each a square (or taller) sheet that tiles
-// both ways, worked out from a height in metres so its relief is lit at its
-// true depth. A pattern has **no colour of its own**: it says, texel by texel,
+// Three things, in order: eight patterns, painted; the few numbers every wood
+// vertex carries, with the two shapes that need them (a twig too thin for a
+// tube, and a cane's prickles); and the shader that puts the one on the other
+// (applyBark, asked for by 01b-surface.js plantMaterial). Which plant wears
+// what is 22e-woodybark.js's, or its class's below (BARK_LOOKS).
+//
+// **A pattern** is a square (or taller) sheet that tiles both ways, worked out
+// from a height in metres so its relief is lit at its true depth. It has no
+// colour of its own: it says, texel by texel,
 //
 //     tone  which of the bark's two face colours this is, 0 to 1
 //     mark  how much of a dash, a pore or a furrow's dark it is
 //     bare  how much the outer layer is gone and the one under it shows
 //     and its relief, its roughness, and a soft noise two patterns are
-//     blended by, in patches and not as a fade (22e-woodybark.js),
+//     blended by, in patches and not as a fade,
 //
-// and a species' four colours are put on it in the shader (22e-woodybark.js),
-// so an aspen, a young poplar and a cherry are one sheet or two and not
-// twelve. `T` is the sheet's width in metres on a stem thick enough to wear it
-// at life size.
+// and a bark's four colours are put on it in the shader, so an aspen, a young
+// poplar and a cherry are one sheet or two and not twelve. `T` is the sheet's
+// width in metres on a stem thick enough to wear it at life size.
 //
 // Read from the photographs the owner picked for the bark of four plants, and
 // from what the general layers' five classes say in words (01b-surface.js).
-// Painted once each, the first time a plant wears it. Pure but for its last
-// function: tests/test_bark.py runs it under Node.
+// Painted once each, the first time a plant wears it. The patterns and the
+// shapes are pure: tests/test_bark.py runs them under Node.
 
 const BARK_PX = 512;                 // texels a side; at T 0.5 one is a millimetre
 
