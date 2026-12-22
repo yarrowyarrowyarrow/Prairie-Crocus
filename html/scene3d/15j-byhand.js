@@ -673,6 +673,7 @@ function buildHandLayer(list, month, year, terrain) {
     }
     H.buckets.push(b);
   }
+  if (typeof handCardsTrim === 'function') handCardsTrim();
   if (H.items.length) _hand = H;
 }
 

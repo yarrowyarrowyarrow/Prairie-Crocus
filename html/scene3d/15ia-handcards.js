@@ -100,11 +100,13 @@ const HAND_CARD = {
   shade: { reach: 0.14, side: 0.16, sun: 0.4, sky: 0.4 }, // a plant shades itself: how far toward the light it is
                             // looked for and over how wide a square, in shares of a picture's side, and how much of
                             // the sun's light and of the sky's it keeps off where there is nothing but plant
-  keep: 48,                 // sheets kept; the oldest go
+  keep: 96,                 // megabytes of the graphics card's memory for sheets the standing scene is not drawn with:
+                            // a year looked through leaves one a kind for each month that changes it (a sheet is 1
+                            // to 10 MB; before V4.61 forty-eight of any size were kept, the scene's own among them)
 };
 const _HD_DEG = Math.PI / 180;
-const _HAND_CARDS = new Map();          // key -> {geo, mat, pic: {map, faces}, shape, used}
-let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0;
+const _HAND_CARDS = new Map();          // key -> {geo, mat, pic: {map, faces}, shape, mb, used}
+let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0, _hdCardBuilt = 0;
 
 // Whether a picture's cover can be drawn as a share of a pixel: the canvas
 // keeps several samples a pixel (it asks for them: 01-core.js), and the share
@@ -599,17 +601,29 @@ function handCardsFor(b, leafCol) {
     }
     const pic = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, true);
     if (!pic) return null;
+    // Four bytes a texel, a third more for the smaller copies, a quarter of it all again for `faces`.
     c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px), pic: pic, px: px, key: key,
-          shape: shape, soft: soft };
+          shape: shape, soft: soft, mb: _HD_GRID.cols * _HD_GRID.rows * px * px * 4 * (4 / 3) * 1.25 / 1e6 };
     _HAND_CARDS.set(key, c);
-    if (_HAND_CARDS.size > HAND_CARD.keep) {
-      let old = null;
-      for (const o of _HAND_CARDS.values()) if (o !== c && (!old || o.used < old.used)) old = o;
-      if (old) { old.geo.dispose(); old.mat.dispose(); old.pic.map.dispose(); old.pic.faces.dispose(); _HAND_CARDS.delete(old.key); }
-    }
   }
   c.used = ++_hdCardUsed;
   return c;
+}
+
+// Which sheets go when a scene has been built: none it is drawn with (used
+// since `built`, the count at the end of the last), and of the others the
+// longest unused, until the rest are under `keep` megabytes.
+function handCardsOver(all, built, keep) {
+  let mb = 0;
+  return all.filter((c) => c.used <= built).sort((a, b) => b.used - a.used).filter((c) => (mb += c.mb) > keep);
+}
+// At the end of a build (15j-byhand.js buildHandLayer).
+function handCardsTrim() {
+  for (const c of handCardsOver([..._HAND_CARDS.values()], _hdCardBuilt, HAND_CARD.keep)) {
+    c.geo.dispose(); c.mat.dispose(); c.pic.map.dispose(); c.pic.faces.dispose();
+    _HAND_CARDS.delete(c.key);
+  }
+  _hdCardBuilt = _hdCardUsed;
 }
 
 // For a probe: each sheet's picture side, the share of it that is covered, and
@@ -621,7 +635,7 @@ function handCardsNow() {
     let n = 0;
     for (let i = 3; i < d.length; i += 4) n += d[i];
     out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft,
-               top: c.shape.top, over: c.shape.over / _HD_DEG, bends: c.shape.bends });
+               top: c.shape.top, over: c.shape.over / _HD_DEG, bends: c.shape.bends, mb: c.mb });
   }
   return out;
 }
@@ -636,6 +650,7 @@ function handCardsShared() {
 if (typeof window !== 'undefined') {
   window.handCardsFor = handCardsFor;
   window.handCardsShared = handCardsShared;
+  window.handCardsTrim = handCardsTrim;
   window.handCardsNow = handCardsNow;
 }
-if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf, handCardBends };
+if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf, handCardBends, handCardsOver };

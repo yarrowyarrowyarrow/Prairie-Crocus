@@ -434,14 +434,36 @@ console.log(JSON.stringify(out));""" % json.dumps(asks))
     def test_each_sex_has_its_own_picture(self):
         """A kind's pictures are its first variant's, since a stem or two does
         not show from across a yard. Where its variants are its sexes they do:
-        the field pussytoes' male is buttons and its female brushes."""
+        the field pussytoes' male is buttons and its female brushes, a tall
+        meadow-rue's male a white cloud and its female a green one. A row of a
+        chunk's table that says ``sexes`` or has a ``female`` is such a kind."""
         got = run_node(_all_code() + """
 console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k].card && HAND_MODELS[k].card.each)));""")
-        self.assertIn("antennaria neglecta", got)
+        self.assertTrue({"antennaria neglecta", "thalictrum venulosum", "thalictrum dasycarpum"} <= set(got), got)
         self.assertIn("own.each ? b.v : 0", _js("15ia-handcards.js"))
         said = {key for name in set(_models().values()) for key in re.findall(
-            r"^    '([a-z]+ [a-z-]+)': \{[^\n]*(?:\n      [^\n]*)*?\bsexes: ", _js(name), re.M)}
+            r"^    '([a-z]+ [a-z-]+)': \{[^\n]*(?:\n      [^\n]*)*?\b(?:sexes|female): ", _js(name), re.M)}
+        self.assertIn("thalictrum venulosum", said, "the table is no longer read")
         self.assertTrue(said <= set(got), f"variants that are sexes, and one picture for both: {sorted(said - set(got))}")
+
+    @skip_without_node
+    def test_what_is_kept_is_bounded_and_the_scene_keeps_its_own(self):
+        """A year looked through leaves a sheet a kind for each month that
+        changes it, 1 to 10 MB each. None the standing scene is drawn with goes
+        (it would be sent to the graphics card again the next frame); of the
+        others the longest unused, until the rest are under `keep`."""
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+const c = (key, used, mb) => ({ key, used, mb });
+const all = [c('old', 1, 40), c('mine', 9, 80), c('newer', 5, 40), c('older', 2, 10), c('mine too', 8, 80), c('newest', 7, 40)];
+const gone = (built, keep) => handCardsOver(all, built, keep).map((x) => x.key).sort();
+console.log(JSON.stringify([gone(7, 96), gone(7, 1000), gone(7, 0), gone(0, 0), HAND_CARD.keep]));""")
+        self.assertEqual(got[0], ["old"], "over the limit by the oldest one: 40 + 40 + 10 are kept")
+        self.assertEqual(got[1], [])
+        self.assertEqual(got[2], ["newer", "newest", "old", "older"], "the scene's own two are never among them")
+        self.assertEqual(got[3], [], "nothing built before: everything is the scene's")
+        self.assertLessEqual(got[4], 128)
+        kit = _js("15j-byhand.js")
+        self.assertGreater(kit.index("handCardsTrim()"), kit.index("handCardsFor(b, "), "trimmed before the scene is built")
 
     # V4.56: a far picture's edge is a share of a pixel where the canvas keeps
     # several samples of each.

@@ -371,7 +371,8 @@
       key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       // Coming up in spring it is the summer's plant, shorter.
-      rises: { leaf: true, budded: true }, leafAt: { dry: '#857c66' }, card: { texel: 0.0025 },
+      rises: { leaf: true, budded: true }, leafAt: { dry: '#857c66' },
+      card: { texel: 0.0025, each: true },       // from a distance too, a female is a female (15ia-handcards.js)
     };
   }
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
