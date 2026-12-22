@@ -403,8 +403,21 @@ function look(w, sc, view) {
 // (over 0.92). The sky is found by drawing the same view small once more with
 // the sky dome hidden over magenta.
 const LIGHT_W = 320, LIGHT_H = 190;
+// A picture decodes in its own time, off the page's clock. Under a page-time
+// budget a page that waits only for that looks idle, the budget is run out at
+// once and the page is dumped without its sheets. The viewer's frame loop
+// used to keep it busy; with `still` nothing does (V4.56: the yard script
+// wrote "No pictures came back" on a page that said "rendered 18 of 18"). A
+// timer ticking until the picture is ready does.
+async function decoded(im) {
+  let done = false, why = null;
+  im.decode().then(() => { done = true; }, (e) => { done = true; why = e || new Error('no picture'); });
+  for (let i = 0; i < 400000 && !done; i++) await sleep(1);
+  if (why || !done) throw why || new Error('the picture never decoded');
+  return im;
+}
 async function pixels(url) {
-  const im = new Image(); im.src = url; await im.decode();
+  const im = new Image(); im.src = url; await decoded(im);
   const cv = document.createElement('canvas'); cv.width = LIGHT_W; cv.height = LIGHT_H;
   const g = cv.getContext('2d'); g.drawImage(im, 0, 0, LIGHT_W, LIGHT_H);
   return g.getImageData(0, 0, LIGHT_W, LIGHT_H).data;
@@ -450,7 +463,7 @@ async function sheet(spec, pictures, tileW, tileH) {
     const t = spec.tiles[i], x = pad + (i % cols) * (tileW + pad);
     const y = head + Math.floor(i / cols) * (tileH + cap + pad);
     const im = new Image(); im.src = pictures[t.shot] || '';
-    try { await im.decode(); g.drawImage(im, x, y, tileW, tileH); }
+    try { await decoded(im); g.drawImage(im, x, y, tileW, tileH); }
     catch (e) { g.fillStyle = '#402020'; g.fillRect(x, y, tileW, tileH); }
     g.fillStyle = '#d6e8cd'; g.font = '18px system-ui, sans-serif';
     wrap(g, t.caption, tileW - 6).slice(0, 2).forEach((line, k) =>
