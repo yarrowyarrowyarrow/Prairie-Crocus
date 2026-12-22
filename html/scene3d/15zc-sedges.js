@@ -123,7 +123,7 @@
       green: '#477a44', form: 'stand', shoots: [72, 24], per: 0, rows: 5, len: [0.7, 1.0], wid: 0.0024, el: [1.5, 1.5], arch: [0, 0], round: true,
       stems: [30, 27, 24], sides: 5, rad: 0.0012, top: [0.72, 1.0], lean: 0.11, rise: 0.5, head: 'side',
       h: { at: 0.68, pod: [0.004, 0.0009], tepal: 0.0046, gape: 0.35, n: [5, 2], len: [0.007, 0.034], open: 0.6, star: true },
-      col: { twig: '#7d9648', sheath: '#6b4a30', pod: '#3a1d16', seam: '#2a1410', young: '#6e7a3c', mid: '#5b2f22', edge: '#d8c9a0', mid0: '#4a2318', edge0: '#c0a070',
+      col: { twig: '#7d9648', sheath: '#6b4a30', pod: '#3a1d16', seam: '#2a1410', young: '#6e7a3c', mid: '#5b2f22', edge: '#a88a62', mid0: '#4a2318', edge0: '#8a5f3c',
              pink: '#e8929a', anther: '#d9dc7a' } },
     'eriophorum angustifolium': {
       green: '#6c9448', form: 'stand', shoots: [30, 12], per: 6, len: [0.5, 0.85], wid: 0.0045, el: [1.48, 1.1], arch: [0.4, 1.5], tip: [1.7, 0.3, 0.4], thatch: 8,

@@ -112,10 +112,10 @@
   //   seed and dry, and the stem.
   const KINDS = {
     'artemisia frigida': {
-      green: '#9ab0ae', stems: [16, 14, 6], short: [0, 0], thick: 0.0011, out: 0.36, dome: 0.3, tall: [0.84, 1.0], crown: 0.3,
-      bow: [0.75, 0.25], mat: [80, 12], lone: 3.2, basal: [0, 0], leaf: 'cut', leaves: [8, 3], blade: 0.011, fine: 0.0009,
+      green: '#9ab0ae', silver: '#a2b3b0', stems: [16, 14, 6], short: [0, 0], thick: 0.0011, out: 0.36, dome: 0.3, tall: [0.84, 1.0],
+      crown: 0.3, bow: [0.75, 0.25], mat: [220, 12], lone: 1.7, basal: [0, 0], leaf: 'cut', leaves: [22, 3], blade: 0.011, fine: 0.0009,
       spire: { from: 0.4, twigs: 34, len: 0.007, taper: 0.2, lean: 0.9, arch: 0.3, dense: 380, bare: 0.15, off: 0.1, nod: 0, toss: 0.9,
-               along: 0, bract: 0, leafy: 2, solid: 0.8, small: 0.12 },
+               along: 0, bract: 0, leafy: 1, solid: 0.8, small: 0.12 },
       head: { size: 0.0052, long: 0.8, mouth: 0.86, sides: 5, make: 'cup', soft: 0.6 },
       wool: '#a6b2ac', mid: '#b3a24e', spent: '#a08a50', bud: '#b4bdb0', seed: '#91867c', dry: '#8a7b68', stem: '#b0b9ad' },
     'artemisia ludoviciana': {
@@ -126,11 +126,11 @@
       head: { size: 0.0041, long: 0.95, mouth: 0.7, sides: 4, make: 'bell', soft: 0.5 },
       wool: '#a9b1a2', mid: '#a8975c', spent: '#9c8052', bud: '#b6beb0', seed: '#a47c5a', dry: '#7d6650', stem: '#b3bbae' },
     'artemisia campestris': {
-      green: '#7f9f80', stems: [9, 8, 4], short: [0, 0], thick: 0.0016, out: 0.42, dome: 0.3, tall: [0.82, 1.0], crown: 0.12,
-      bow: [0.5, 0.4], mat: [0, 0], lone: 1, basal: [30, 5], leaf: 'thread', leaves: [34, 4], blade: 0.045, fine: 0.0012,
-      spire: { from: 0.42, twigs: 11, len: 0.08, taper: 0.65, lean: 0.5, arch: 0.2, dense: 450, bare: 0.12, off: 0.35, nod: 0.2, toss: 0.8,
-               along: 0.55, bract: 4, leafy: 1, solid: 0.35, small: 0.1 },
-      head: { size: 0.003, long: 1.2, mouth: 0.5, sides: 4, make: 'egg', soft: 0.3 },
+      green: '#628c70', stems: [11, 10, 5], short: [0, 0], thick: 0.0016, out: 0.42, dome: 0.3, tall: [0.82, 1.0], crown: 0.12,
+      bow: [0.5, 0.4], mat: [0, 0], lone: 1.6, basal: [40, 6], leaf: 'thread', leaves: [40, 5], blade: 0.045, fine: 0.002,
+      spire: { from: 0.42, twigs: 11, len: 0.08, taper: 0.65, lean: 0.5, arch: 0.2, dense: 370, bare: 0.12, off: 0.4, nod: 0.2, toss: 0.8,
+               along: 0.55, bract: 3, leafy: 1, solid: 0.35, small: 0.1 },
+      head: { size: 0.0033, long: 1.2, mouth: 0.5, sides: 4, make: 'egg', soft: 0.3 },
       wool: '#aab662', mid: '#dcc23c', spent: '#b08a4a', bud: '#9fae62', seed: '#8a6650', dry: '#4e3c30', stem: '#7e3a44' },
   };
   let T = KINDS['artemisia frigida'];       // the kind being built
@@ -138,7 +138,7 @@
     if (!T.C) {
       T.C = { wool: handRgb(T.wool), mid: handRgb(T.mid), spent: handRgb(T.spent), bud: handRgb(T.bud), seed: handRgb(T.seed),
               dry: handRgb(T.dry), stem: handRgb(T.stem), deep: handRgb('#8f9c88'), core: handRgb('#6a5a48'),
-              grey: handRgb('#a4aca2') };
+              grey: handRgb('#a4aca2'), silver: handRgb(T.silver || T.green), thatch: handRgb('#5a6259') };
     }
     return T.C;
   }
@@ -153,6 +153,12 @@
   function level(d) { return d[1] < 0.08 ? _hdUnit([d[0], 0.08, d[2]]) : d; }
   // A leaf's shade, as the colour a vertex of the pen's `leaf` carries.
   function green(sh) { return () => [sh * 0.97, sh, sh * 0.95]; }
+  // Foliage in a silver of its own, which no month tints: the colour a vertex
+  // of the pen's `pig` carries, by a shade (grey once the plant has dried).
+  function silver(sh, dry) {
+    const c = dry ? colours().grey : colours().silver;
+    return () => [c[0] * sh, c[1] * sh, c[2] * sh, 0.3];
+  }
 
   // A leaf cut into threads: a stalk, and `n` narrow lobes fanning from its
   // end and its sides, every other one lifted a little.
@@ -168,48 +174,58 @@
   }
 
   // A sagewort's leaf from further off than its threads can be told apart:
-  // one sheet with a cut outline, a lobe to each side and a narrower end.
+  // the outline of its fan, narrow at the foot and widest across its cut end.
+  // One flat sheet of two triangles, so that a mat can hold thousands.
   function feather(part, at, dir, up, len, col) {
-    handSheet(part, at, dir, up, { len: len, wid: len * 0.62, rows: 3, cols: 1, profile: (x) => (x < 0.2 ? 0.22 : x < 0.5 ? 1 : x < 0.8 ? 0.4 : 0),
-                                   bend: [0.15, -0.35], uv: 'leaf', col: col });
+    handSheet(part, at, dir, up, { len: len, wid: len * 0.7, rows: 1, cols: 1, profile: (x) => 0.2 + 0.8 * x, uv: 'par', col: col });
   }
 
   // A wormwood's leaf at the ground: a long stalk, then pairs of side pieces
   // along it, each cut into threads, and one more at its end.
   function fern(B, at, dir, up, len, sh) {
-    const col = green(sh), n = B.n(4, 2), rib = (l, bend) => ({ len: l, wid: T.fine * 1.8, rows: 1, cols: 1, profile: () => 1,
-                                                                bend: bend, uv: 'par', col: col });
+    const col = green(sh), n = B.n(4, 2), wide = T.fine * 1.25, rib = (l, bend) => ({ len: l, wid: wide, rows: 1, cols: 1, profile: () => 1,
+                                                                                    bend: bend, uv: 'par', col: col });
     let e = handSheet(B.leaf, at, dir, up, rib(len * 0.45, [0.15, 0]));
     for (let j = 0; j < n; j++) {
       const side = _hdUnit(_hdCross(e.up, e.dir));
       for (let s = -1; s <= 1; s += 2) {
         cut(B.leaf, e.at, _hdUnit(_hdAdd(_hdMul(side, s), _hdMul(e.dir, 0.9))), e.up, len * 0.3 * (1 - 0.4 * j / n), B.n(3, 2), 0.55,
-            T.fine * 1.8, col);
+            wide, col);
       }
       e = handSheet(B.leaf, e.at, e.dir, e.up, rib(len * 0.55 / n, [0, -0.12]));
     }
-    cut(B.leaf, e.at, e.dir, e.up, len * 0.22, B.n(3, 2), 0.5, T.fine * 1.8, col);
+    cut(B.leaf, e.at, e.dir, e.up, len * 0.22, B.n(3, 2), 0.5, wide, col);
   }
 
   // What is at the ground: prairie sagewort's mat of leafy tufts, grey of its
   // own through the winter and thickest while it stands alone (`lone`); a
   // wormwood's rosette.
   function ground(B, H, W, dry, lone, rnd) {
-    const C = colours(), tufts = B.n(Math.round(T.mat[0] * (lone ? T.lone : 1)), T.mat[1]);
+    const C = colours(), tufts = B.n(Math.round(T.mat[0] * (lone ? T.lone : 1)), T.mat[1]), R = W * 0.34;
+    // Under the tufts the mat's thatch, its older leaves and lying stems, as
+    // flat grey flakes at the ground: what is seen between the silver.
+    const flakes = tufts ? B.n(120, 16) : 0;
+    for (let i = 0; i < flakes; i++) {
+      const az = i * 2.39996 + rnd(), rr = R * 0.92 * Math.sqrt((i + 0.5) / flakes), sh = 0.8 + 0.35 * rnd();
+      const t = handDir(az + (rnd() - 0.5) * 2.4, 0.04 + 0.2 * rnd()), l = R * B.n(0.3, 0.62) * (0.7 + 0.6 * rnd());
+      handSheet(B.pig, [Math.cos(az) * rr - t[0] * l * 0.5, 0.004 + 0.006 * rnd(), Math.sin(az) * rr - t[2] * l * 0.5], t, [0, 1, 0], {
+        len: l, wid: l * 0.8, rows: 1, cols: 1, profile: (x) => 0.55 + 0.45 * x,
+        col: () => [C.thatch[0] * sh, C.thatch[1] * sh, C.thatch[2] * sh, 0.1] });
+    }
     for (let i = 0; i < tufts; i++) {
       // A tuft: a short shoot, upright in the middle of the mat and lying
-      // outward at its edge, its small leaves all round it.
-      const az = i * 2.39996 + rnd(), share = Math.sqrt((i + 0.5) / tufts), rr = W * 0.34 * share;
+      // outward at its edge, its small leaves all round it, the lower ones
+      // in the shade of the rest.
+      const az = i * 2.39996 + rnd(), share = Math.sqrt((i + 0.5) / tufts), rr = R * share;
       const d = handDir(az + (rnd() - 0.5) * 1.6, 1.3 - 0.75 * share + 0.3 * (rnd() - 0.5));
       const tall = Math.min(0.06, H * 0.2) * (0.5 + 0.6 * rnd());
-      const c = [Math.cos(az) * rr, 0.004, Math.sin(az) * rr], per = B.n(dry ? 7 : lone ? 12 : 10, 3);
+      const c = [Math.cos(az) * rr, 0.004, Math.sin(az) * rr], per = B.n(dry ? 8 : lone ? 14 : 12, 3);
       for (let j = 0; j < per; j++) {
-        const k = (j + 0.5) / per, f = handRing(d, j * 2.39996 + i, 1.2 - 0.7 * k), sh = 0.84 + 0.26 * rnd();
-        feather(dry ? B.pig : B.leaf, _hdAdd(c, _hdMul(d, tall * k)), level(f.t), f.n, T.blade * (0.8 + 0.5 * rnd()),
-                dry ? () => [C.grey[0] * sh, C.grey[1] * sh, C.grey[2] * sh, 0.3] : green(sh));
+        const k = (j + 0.5) / per, f = handRing(d, j * 2.39996 + i, 1.2 - 0.7 * k), sh = (0.74 + 0.3 * k) * (0.9 + 0.22 * rnd());
+        feather(B.pig, _hdAdd(c, _hdMul(d, tall * k)), level(f.t), f.n, T.blade * (0.8 + 0.5 * rnd()), silver(sh, dry));
       }
     }
-    for (let i = 0; i < (dry ? 0 : B.n(T.basal[0], T.basal[1])); i++) {
+    for (let i = 0; i < (dry ? 0 : B.n(Math.round(T.basal[0] * (lone ? T.lone : 1)), T.basal[1])); i++) {
       const az = i * 2.39996 + 0.5, el = 0.3 + 0.85 * rnd();
       fern(B, [Math.cos(az) * 0.012, 0.004, Math.sin(az) * 0.012], handDir(az, el), handDir(az, el + 1.571),
            Math.min(0.1, H * 0.17) * (0.7 + 0.45 * rnd()), 0.82 + 0.26 * rnd());
@@ -225,17 +241,21 @@
       handLeaves(B, pts, { n: n, from: 0.08, to: to, lean: (k) => 1.2 - 0.4 * k, leaf: (k) => {
         const l = Math.min(T.blade, H * 0.11) * (1 - 0.4 * k) * (0.85 + 0.3 * rnd());
         return { len: l, wid: l * 0.22 * B.n(1, 1.5), stalk: 0, peak: 0.42, foot: 0.3, tip: 1.5, rise: 0.2, droop: 0.35 + 0.35 * rnd(),
-                 fold: 0.2, twist: (rnd() - 0.5) * 1.2, shade: sh(), rows: 5, cols: 2 };
+                 fold: 0.2, twist: (rnd() - 0.5) * 0.6, shade: sh(), rows: 5, cols: 2 };
       } }, rnd);
       return;
     }
-    // Cut leaves: a sagewort's small fans, two to a node; a wormwood's few long threads.
+    // Cut leaves: a sagewort's small fans, three to a node; a wormwood's few long threads.
     const fan = T.leaf === 'cut';
-    handLeaves(B, pts, { n: n, from: 0.05, to: to, per: fan ? 2 : 1, lean: (k) => 1.0 - 0.3 * k, draw: (b, at, d, up, k) => {
+    const run = (count, from, upTo) => handLeaves(B, pts, { n: count, from: from, to: upTo, per: fan ? 3 : 1, lean: (k) => 1.0 - 0.3 * k,
+                                                          draw: (b, at, d, up, k) => {
       const l = T.blade * (1 - 0.35 * k) * (0.8 + 0.4 * rnd());
-      if (fan) feather(b.leaf, at, d, up, l, green(sh()));
+      if (fan) feather(b.pig, at, d, up, l, silver(sh()));
       else cut(b.leaf, at, d, up, l * (k < 0.2 ? 1.3 : 1), b.n(k < 0.2 ? 6 : 4, 2), k < 0.2 ? 0.6 : 0.4, T.fine, green(sh()));
     } }, rnd);
+    run(n, 0.05, to);
+    // A wormwood is leafy among its branches too, more thinly.
+    if (!fan && to < 0.9) run(Math.round(n * 0.4), to + 0.04, 0.94);
   }
 
   // One head `s` across at `o`, its mouth to `ax`. `state`: 'bud' (shut, a
@@ -298,14 +318,15 @@
         if (T.leaf === 'lance') {
           handLeaf(B, q.at, g.t, g.n, { len: T.blade * (0.6 - 0.4 * t), wid: T.blade * 0.08 * (1 - 0.4 * t), stalk: 0, peak: 0.42, foot: 0.3,
                                         tip: 1.5, droop: 0.4, fold: 0.4, shade: sh, rows: 3, cols: 1 });
-        } else cut(B.leaf, q.at, g.t, g.n, T.blade * (0.9 - 0.3 * t), 2, T.leaf === 'cut' ? 0.6 : 0.3, T.fine, green(sh));
+        } else if (T.leaf === 'cut') feather(B.pig, q.at, g.t, g.n, T.blade * (0.85 - 0.3 * t), silver(sh));
+        else cut(B.leaf, q.at, g.t, g.n, T.blade * (0.9 - 0.3 * t), 3, 0.35, T.fine, green(sh));
       }
       const per = Math.max(1, Math.round(len * S.dense));
       for (let j = 0; j < per; j++) {
         const at = handAlong(tp, per > 1 ? S.bare + (1 - S.bare) * j / (per - 1) : 1), out = handRing(at.dir, j * 2.39996 + b, 1.5708).r;
         put(at.at, out, f.r, at.dir, t);
         if (S.bract && !dry && j % S.bract === 1) {
-          handSheet(B.leaf, at.at, _hdUnit(_hdAdd(at.dir, _hdMul(out, -0.8))), f.r, { len: T.blade * 0.3, wid: T.fine * 0.8, rows: 1, cols: 1,
+          handSheet(B.leaf, at.at, _hdUnit(_hdAdd(at.dir, _hdMul(out, -0.8))), f.r, { len: T.blade * 0.36, wid: T.fine * 0.8, rows: 1, cols: 1,
                                                                                     profile: (x) => 1 - 0.5 * x, uv: 'par', col: green(0.95) });
         }
       }

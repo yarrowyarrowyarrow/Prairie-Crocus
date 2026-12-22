@@ -1,0 +1,2360 @@
+{
+ "woody_plants_on_the_list": [
+  {
+   "scientific_name": "Salix discolor",
+   "common_name": "Pussy Willow",
+   "kind": "shrub",
+   "planted": "most likely, in 72% of test plans",
+   "grown_height_m": 6.0,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 3,
+    "bloom_end": 4,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Pussy Willow",
+    "plant_type": "shrub",
+    "mature_height_m": "6",
+    "bloom_period": "March–April",
+    "flower_color": "#ece6c8",
+    "flower_form": "spike",
+    "flower_arch": "spike",
+    "flower_diameter_cm": 0.3,
+    "flowering_stems": 14,
+    "leaf_color": "#4f7a42",
+    "leaf_shape": "elliptic",
+    "leaf_size_cm": 8.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glossy",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#cbbb50",
+    "bark_color": "#75695c"
+   },
+   "owner_starred": true,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "This one is unqiue in that it has buds that progressively open then turn into green fruit/seed heads. The white buds are the most distinct part of the pussy willow which i selected the colours for as a flower.",
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {
+    "bark": "#816d5b",
+    "base": "#867f83",
+    "centre": "#bebcc0",
+    "fruit": "#505b08",
+    "leaf": "#9daf31",
+    "tip": "#c9cacd"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "372421342",
+     "197480442",
+     "63688620"
+    ],
+    "cluster": [
+     "63688620"
+    ],
+    "leaf": [
+     "567193919",
+     "521136629",
+     "676905381",
+     "672623985"
+    ],
+    "plant": [
+     "45959867",
+     "387166551",
+     "49108731"
+    ],
+    "winter": [
+     "49108731",
+     "245558131"
+    ],
+    "side": [
+     "567193919"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Rubus idaeus",
+   "common_name": "Wild Raspberry",
+   "kind": "shrub",
+   "planted": "most likely, in 70% of test plans",
+   "grown_height_m": 1.2,
+   "grown_width_m": 0.9,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Wild Raspberry",
+    "plant_type": "shrub",
+    "mature_height_m": "1.2",
+    "bloom_period": "June–July",
+    "fruit_period": "July–August",
+    "flower_color": "#f2f2ea",
+    "flower_form": "cluster",
+    "flower_arch": "cyme",
+    "flower_diameter_cm": 1.2,
+    "flowering_stems": 14,
+    "leaf_color": "#6a9a44",
+    "leaf_shape": "trifoliate",
+    "leaf_size_cm": 10.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c08a3a",
+    "fruit_color": "#a82a47",
+    "fruit_form": "aggregate",
+    "bark_color": "#9a8a72"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "These appear smaller in the pictures than in the graphic.",
+   "owner_ticked_as_most_wrong": [
+    "habit",
+    "leaves",
+    "bark",
+    "cluster"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#bf608a",
+    "base": "#edf9f1",
+    "centre": "#c7ddd6",
+    "fruit": "#af1828",
+    "leaf": "#768c62",
+    "tip": "#c5dfd2"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "44296934",
+     "44299574"
+    ],
+    "cluster": [
+     "44296934"
+    ],
+    "leaf": [
+     "306919869",
+     "415934796"
+    ],
+    "plant": [
+     "415639096",
+     "298342059",
+     "416102306",
+     "44296934"
+    ],
+    "fruit": [
+     "416102306",
+     "358785151"
+    ],
+    "bark": [
+     "81983727",
+     "262059181"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Amelanchier alnifolia",
+   "common_name": "Saskatoon Berry",
+   "kind": "shrub",
+   "planted": "most likely, in 66% of test plans",
+   "grown_height_m": 4.0,
+   "grown_width_m": 3.75,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Saskatoon Berry",
+    "plant_type": "shrub",
+    "mature_height_m": "4",
+    "bloom_period": "May–June",
+    "fruit_period": "July–August",
+    "flower_color": "#f2f2ea",
+    "flower_form": "cluster",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 2.5,
+    "flowering_stems": 14,
+    "leaf_color": "#5f8a54",
+    "leaf_shape": "obovate",
+    "leaf_size_cm": 4.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#d1762e",
+    "fruit_color": "#46295e",
+    "fruit_form": "pome",
+    "bark_color": "#7d7a72"
+   },
+   "owner_starred": true,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [
+    "habit",
+    "size",
+    "count",
+    "cluster"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#3c1312",
+    "base": "#bcc2b0",
+    "centre": "#a39356",
+    "fruit": "#3b4366",
+    "leaf": "#7ba067",
+    "tip": "#b4c3c9"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "381573038",
+     "129855499"
+    ],
+    "cluster": [
+     "415606419",
+     "507075410"
+    ],
+    "leaf": [
+     "41709204",
+     "41709199"
+    ],
+    "plant": [
+     "507075410",
+     "41709210"
+    ],
+    "fruit": [
+     "307195210",
+     "552933810",
+     "415606419"
+    ],
+    "winter": [
+     "595528162",
+     "183960155"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Prunus virginiana",
+   "common_name": "Chokecherry",
+   "kind": "shrub",
+   "planted": "most likely, in 59% of test plans",
+   "grown_height_m": 5.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Chokecherry",
+    "plant_type": "shrub",
+    "mature_height_m": "5",
+    "bloom_period": "May–June",
+    "fruit_period": "August–September",
+    "flower_color": "#f2f2ea",
+    "flower_colours": "white,cream",
+    "flower_form": "cluster",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 1.2,
+    "flowering_stems": 14,
+    "leaf_color": "#3f6e32",
+    "leaf_shape": "obovate",
+    "leaf_size_cm": 8.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glossy",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#d0932e",
+    "fruit_color": "#3a1426",
+    "fruit_form": "raceme",
+    "bark_color": "#6f6252"
+   },
+   "owner_starred": true,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "The flowers appear in large dense clusters. The berries are also in clusters but more sparse. Fruit develops from green to red to black. The berries are shiny rather than matte black so this should be reflected.",
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {
+    "bark": "#7a5d3c",
+    "base": "#b1b9b1",
+    "centre": "#b79a1a",
+    "fruit": "#131111",
+    "leaf": "#88b059",
+    "tip": "#a1a89a"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "76751529",
+     "503698506"
+    ],
+    "leaf": [
+     "146282566",
+     "429186404"
+    ],
+    "plant": [
+     "382754909",
+     "555457196"
+    ],
+    "fruit": [
+     "146282565",
+     "309667527"
+    ],
+    "winter": [
+     "332919099",
+     "256995118"
+    ],
+    "side": [
+     "76751529"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Lonicera dioica",
+   "common_name": "Twining Honeysuckle (Limber Honeysuckle)",
+   "kind": "vine",
+   "planted": "most likely, in 54% of test plans",
+   "grown_height_m": 3.0,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Twining Honeysuckle (Limber Honeysuckle)",
+    "plant_type": "vine",
+    "mature_height_m": "2.5",
+    "bloom_period": "June–July",
+    "fruit_period": "August–September",
+    "flower_color": "#e07020",
+    "flower_colours": "orange,yellow,red",
+    "flower_form": "trumpet",
+    "flower_arch": "cyme",
+    "flower_diameter_cm": 1.2,
+    "flowering_stems": 14,
+    "leaf_color": "#6f9a49",
+    "leaf_shape": "elliptic",
+    "leaf_size_cm": 7.0,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "glaucous",
+    "growth_form": "vining",
+    "deciduous_evergreen": "deciduous",
+    "fruit_color": "#c1271d",
+    "fruit_form": "berry"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "This whole plant but especially the flowers need work. Aaron Carlson's photo is a good representation",
+   "owner_ticked_as_most_wrong": [
+    "colour",
+    "petals",
+    "size",
+    "centre",
+    "count",
+    "cluster",
+    "place",
+    "fruit",
+    "leaves",
+    "bark",
+    "habit"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#c0ca6e",
+    "base": "#ed8888",
+    "centre": "#df6f7b",
+    "fruit": "#b84e5d",
+    "leaf": "#6e9424",
+    "tip": "#c55d3a"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "398851917",
+     "134917906",
+     "15219603",
+     "711842",
+     "396804633",
+     "512310046"
+    ],
+    "cluster": [
+     "15219603"
+    ],
+    "leaf": [
+     "307197154",
+     "222220774"
+    ],
+    "plant": [
+     "415940076",
+     "419191264",
+     "181601975",
+     "396804633"
+    ],
+    "fruit": [
+     "307197154",
+     "233235155"
+    ],
+    "winter": [
+     "341676603",
+     "256178609"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Rosa woodsii",
+   "common_name": "Woods' Rose",
+   "kind": "shrub",
+   "planted": "most likely, in 44% of test plans",
+   "grown_height_m": 1.5,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 8,
+    "fruit_end": 10
+   },
+   "catalogue": {
+    "common_name": "Woods' Rose",
+    "plant_type": "shrub",
+    "mature_height_m": "1.5",
+    "bloom_period": "Jun-Jul",
+    "fruit_period": "Aug-Oct",
+    "flower_color": "#e58fb0",
+    "flower_form": "cluster",
+    "flower_arch": "solitary",
+    "flower_diameter_cm": 5.0,
+    "flowering_stems": 14,
+    "leaf_color": "#5f8a4e",
+    "leaf_shape": "compound_pinnate",
+    "leaf_size_cm": 7.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c07a3a",
+    "fruit_color": "#c14a2e",
+    "fruit_form": "hip",
+    "bark_color": "#85604a"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "This one is pretty decent. The leaves could sue work.",
+   "owner_ticked_as_most_wrong": [
+    "leaves",
+    "habit",
+    "bark",
+    "place"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#8d5b5c",
+    "base": "#e570d2",
+    "centre": "#eeca89",
+    "fruit": "#e84736",
+    "leaf": "#6c8340",
+    "tip": "#e475da"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "316891188",
+     "210895098"
+    ],
+    "leaf": [
+     "578675782",
+     "4560367",
+     "662101560"
+    ],
+    "plant": [
+     "210895098",
+     "40080674"
+    ],
+    "fruit": [
+     "237519799",
+     "25139074"
+    ],
+    "bark": [
+     "346990394",
+     "253336945"
+    ],
+    "winter": [
+     "474196270",
+     "474196655"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Shepherdia canadensis",
+   "common_name": "Canada Buffaloberry",
+   "kind": "shrub",
+   "planted": "some likely, in 41% of test plans",
+   "grown_height_m": 2.5,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 5,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Canada Buffaloberry",
+    "plant_type": "shrub",
+    "mature_height_m": "2.5",
+    "bloom_period": "May",
+    "fruit_period": "July–August",
+    "flower_form": "none",
+    "leaf_color": "#6f845a",
+    "leaf_shape": "elliptic",
+    "leaf_size_cm": 4.0,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "pubescent",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#a89e80",
+    "fruit_color": "#d2451c",
+    "fruit_form": "berry",
+    "bark_color": "#7a7264"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Dasiphora fruticosa",
+   "common_name": "Shrubby Cinquefoil",
+   "kind": "shrub",
+   "planted": "most likely, in 35% of test plans",
+   "grown_height_m": 1.0,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 9,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Shrubby Cinquefoil",
+    "plant_type": "shrub",
+    "mature_height_m": "1",
+    "bloom_period": "June–September",
+    "flower_color": "#f2c11e",
+    "flower_form": "cluster",
+    "flower_arch": "cyme",
+    "flower_diameter_cm": 3.0,
+    "flowering_stems": 14,
+    "leaf_color": "#6f8a5e",
+    "leaf_shape": "compound_pinnate",
+    "leaf_size_cm": 2.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "pubescent",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c8b04a",
+    "bark_color": "#8a6a52"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "Petals should be more round than pointy. Leaves could be improved to represent the shape and structure.",
+   "owner_ticked_as_most_wrong": [
+    "leaves",
+    "habit"
+   ],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {
+    "flower": [
+     "89356357",
+     "22186391",
+     "470443938"
+    ],
+    "cluster": [
+     "470443938"
+    ],
+    "leaf": [
+     "89356357",
+     "18913095"
+    ],
+    "plant": [
+     "102915988",
+     "235572426",
+     "470443938"
+    ],
+    "fruit": [
+     "435120696",
+     "24611663"
+    ],
+    "winter": [
+     "348172800",
+     "167642720"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Prunus pensylvanica",
+   "common_name": "Pin Cherry",
+   "kind": "tree",
+   "planted": "some likely, in 33% of test plans",
+   "grown_height_m": 8.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 5,
+    "fruit_start": 8,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Pin Cherry",
+    "plant_type": "tree",
+    "mature_height_m": "8",
+    "bloom_period": "May",
+    "fruit_period": "August",
+    "flower_color": "#f2f2ea",
+    "flower_form": "cluster",
+    "flower_arch": "umbel",
+    "flower_diameter_cm": 1.2,
+    "flowering_stems": 14,
+    "leaf_color": "#699646",
+    "leaf_shape": "lanceolate",
+    "leaf_size_cm": 9.0,
+    "leaf_arrangement": "alternate",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#d9622e",
+    "fruit_color": "#d8322b",
+    "fruit_form": "cherry",
+    "bark_color": "#7a4630"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Vaccinium myrtilloides",
+   "common_name": "Velvet-leaf Blueberry",
+   "kind": "shrub",
+   "planted": "some likely, in 31% of test plans",
+   "grown_height_m": 0.5,
+   "grown_width_m": 0.75,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Velvet-leaf Blueberry",
+    "plant_type": "shrub",
+    "mature_height_m": "0.5",
+    "bloom_period": "May–June",
+    "fruit_period": "July–August",
+    "flower_color": "#e58fb0",
+    "flower_form": "bell",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.6,
+    "flowering_stems": 14,
+    "leaf_color": "#5f8f44",
+    "leaf_shape": "elliptic",
+    "leaf_size_cm": 3.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#b5402e",
+    "fruit_color": "#3b4f8c",
+    "fruit_form": "berry",
+    "bark_color": "#6a5a48"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Viburnum opulus",
+   "common_name": "Highbush Cranberry",
+   "kind": "shrub",
+   "planted": "most likely, in 30% of test plans",
+   "grown_height_m": 3.5,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 8,
+    "fruit_end": 10
+   },
+   "catalogue": {
+    "common_name": "Highbush Cranberry",
+    "plant_type": "shrub",
+    "mature_height_m": "3.5",
+    "bloom_period": "May-June",
+    "fruit_period": "August-October",
+    "flower_color": "#f2f2ea",
+    "flower_form": "umbel",
+    "flower_arch": "corymb",
+    "flower_diameter_cm": 0.6,
+    "flowering_stems": 14,
+    "leaf_color": "#5a8f3e",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 9.0,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#b8402e",
+    "fruit_color": "#c1271d",
+    "fruit_form": "flat_cluster",
+    "bark_color": "#75695c"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "Flowers have the distinct false flowers surrounding the actual much smaller flowers in the center of the cluster. Leaves ought to resemble a maple leaf somewhat.  Karannina Schonwetter photo is the best representation.",
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {
+    "flower": [
+     "353432172",
+     "517977602"
+    ],
+    "cluster": [
+     "517977602",
+     "353432172"
+    ],
+    "leaf": [
+     "208033299",
+     "677454238"
+    ],
+    "plant": [
+     "51178525",
+     "428325926"
+    ],
+    "fruit": [
+     "179640181",
+     "58344451"
+    ],
+    "winter": [
+     "252165656",
+     "58344451"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Rosa arkansana",
+   "common_name": "Prairie Rose",
+   "kind": "shrub",
+   "planted": "some likely, in 29% of test plans",
+   "grown_height_m": 0.5,
+   "grown_width_m": 1.2,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 8,
+    "fruit_start": 9,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Prairie Rose",
+    "plant_type": "shrub",
+    "mature_height_m": "0.5",
+    "bloom_period": "June–August",
+    "fruit_period": "September",
+    "flower_color": "#e58fb0",
+    "flower_form": "cluster",
+    "flower_arch": "solitary",
+    "flower_diameter_cm": 5.0,
+    "flowering_stems": 14,
+    "leaf_color": "#6a8a56",
+    "leaf_shape": "compound_pinnate",
+    "leaf_size_cm": 9.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c07a3a",
+    "fruit_color": "#c14a2e",
+    "fruit_form": "hip",
+    "bark_color": "#8a5442"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Cornus sericea",
+   "common_name": "Red Osier Dogwood",
+   "kind": "shrub",
+   "planted": "most likely, in 28% of test plans",
+   "grown_height_m": 3.0,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Red Osier Dogwood",
+    "plant_type": "shrub",
+    "mature_height_m": "3",
+    "bloom_period": "June–July",
+    "fruit_period": "August–September",
+    "flower_color": "#f2f2ea",
+    "flower_form": "umbel",
+    "flower_arch": "cyme",
+    "flower_diameter_cm": 0.6,
+    "flowering_stems": 14,
+    "leaf_color": "#4f8044",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 8.0,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#a83c2e",
+    "fruit_color": "#e7eae4",
+    "fruit_form": "flat_cluster",
+    "bark_color": "#b5402e"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [
+    "habit",
+    "bark",
+    "leaves",
+    "colour",
+    "petals",
+    "size",
+    "centre",
+    "count",
+    "cluster",
+    "place",
+    "fruit"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#fb607f",
+    "base": "#d2cebf",
+    "centre": "#8d8b73",
+    "fruit": "#b8bfc5",
+    "leaf": "#c2d471",
+    "tip": "#dedaba"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "302586019",
+     "301866430"
+    ],
+    "cluster": [
+     "301866430"
+    ],
+    "leaf": [
+     "148408129",
+     "561155284"
+    ],
+    "plant": [
+     "48219792",
+     "548737684"
+    ],
+    "fruit": [
+     "554377561",
+     "739074715"
+    ],
+    "bark": [
+     "2256716",
+     "611148120"
+    ],
+    "winter": [
+     "617348929",
+     "611148120"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Elaeagnus commutata",
+   "common_name": "Silverberry",
+   "kind": "shrub",
+   "planted": "most likely, in 28% of test plans",
+   "grown_height_m": 3.0,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 6,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Silverberry",
+    "plant_type": "shrub",
+    "mature_height_m": "3",
+    "bloom_period": "June",
+    "fruit_period": "August–September",
+    "flower_color": "#f2c11e",
+    "flower_form": "none",
+    "leaf_color": "#a8ae9c",
+    "leaf_shape": "elliptic",
+    "leaf_size_cm": 5.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "pubescent",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#b7ab7c",
+    "fruit_color": "#b5b6a4",
+    "fruit_form": "berry",
+    "bark_color": "#7a5a42"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "Should look more branched and like a shrub",
+   "owner_ticked_as_most_wrong": [
+    "habit"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#64636c",
+    "fruit": "#f7f8f2",
+    "leaf": "#cad9c3"
+   },
+   "owner_picked_photographs": {
+    "leaf": [
+     "286774448",
+     "397099785"
+    ],
+    "plant": [
+     "511773331",
+     "176680359"
+    ],
+    "fruit": [
+     "7857934",
+     "209892866"
+    ],
+    "winter": [
+     "345424582",
+     "117211969"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Symphoricarpos albus",
+   "common_name": "Common Snowberry",
+   "kind": "shrub",
+   "planted": "most likely, in 28% of test plans",
+   "grown_height_m": 1.5,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 9,
+    "fruit_end": 10
+   },
+   "catalogue": {
+    "common_name": "Common Snowberry",
+    "plant_type": "shrub",
+    "mature_height_m": "1.5",
+    "bloom_period": "June–July",
+    "fruit_period": "September–October",
+    "flower_color": "#e58fb0",
+    "flower_colours": "pink,white",
+    "flower_form": "bell",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.5,
+    "flowering_stems": 14,
+    "leaf_color": "#6a8f62",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 3.0,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#b8a860",
+    "fruit_color": "#eff0ea",
+    "fruit_form": "berry",
+    "bark_color": "#75695c"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "The outside of the flower petal is pink whereas the inside is white. Not all clusters of berries look the same",
+   "owner_ticked_as_most_wrong": [
+    "cluster",
+    "count",
+    "petals",
+    "centre",
+    "size",
+    "colour",
+    "habit"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#aa8375",
+    "base": "#f9e2e5",
+    "centre": "#dee8dc",
+    "fruit": "#cdd2c3",
+    "leaf": "#63a65d",
+    "tip": "#dcbabd"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "22872785",
+     "21409592"
+    ],
+    "leaf": [
+     "702501346",
+     "624415681"
+    ],
+    "plant": [
+     "148965971",
+     "436546401"
+    ],
+    "fruit": [
+     "41394",
+     "429186446",
+     "619629103",
+     "243742110",
+     "113240756"
+    ],
+    "winter": [
+     "619629103",
+     "113240756"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Symphoricarpos occidentalis",
+   "common_name": "Western Snowberry",
+   "kind": "shrub",
+   "planted": "some likely, in 26% of test plans",
+   "grown_height_m": 1.0,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 9,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Western Snowberry",
+    "plant_type": "shrub",
+    "mature_height_m": "1",
+    "bloom_period": "June–July",
+    "fruit_period": "September",
+    "flower_color": "#f2f2ea",
+    "flower_colours": "white,pink",
+    "flower_form": "bell",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.5,
+    "flowering_stems": 14,
+    "leaf_color": "#6f8a64",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 4.5,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#b8a860",
+    "fruit_color": "#eff0ea",
+    "fruit_form": "berry",
+    "bark_color": "#75695c"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Ribes hudsonianum",
+   "common_name": "Northern Black Currant",
+   "kind": "shrub",
+   "planted": "some likely, in 25% of test plans",
+   "grown_height_m": 1.5,
+   "grown_width_m": 1.8,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Northern Black Currant",
+    "plant_type": "shrub",
+    "mature_height_m": "1.5",
+    "bloom_period": "May–June",
+    "fruit_period": "July–August",
+    "flower_color": "#f2f2ea",
+    "flower_form": "cluster",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.8,
+    "flowering_stems": 14,
+    "leaf_color": "#5a8f42",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 8.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c8853a",
+    "fruit_color": "#1c1422",
+    "fruit_form": "strig",
+    "bark_color": "#6e6254"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Rosa acicularis",
+   "common_name": "Prickly Wild Rose",
+   "kind": "shrub",
+   "planted": "some likely, in 23% of test plans",
+   "grown_height_m": 1.5,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Prickly Wild Rose",
+    "plant_type": "shrub",
+    "mature_height_m": "1.5",
+    "bloom_period": "June–July",
+    "fruit_period": "August–September",
+    "flower_color": "#e58fb0",
+    "flower_form": "cluster",
+    "flower_arch": "solitary",
+    "flower_diameter_cm": 5.0,
+    "flowering_stems": 14,
+    "leaf_color": "#5a8f42",
+    "leaf_shape": "compound_pinnate",
+    "leaf_size_cm": 9.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c07a3a",
+    "fruit_color": "#c14a2e",
+    "fruit_form": "hip",
+    "bark_color": "#8a5442"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Ribes oxyacanthoides",
+   "common_name": "Wild Gooseberry",
+   "kind": "shrub",
+   "planted": "some likely, in 19% of test plans",
+   "grown_height_m": 1.0,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Wild Gooseberry",
+    "plant_type": "shrub",
+    "mature_height_m": "1",
+    "bloom_period": "May–June",
+    "fruit_period": "July–August",
+    "flower_color": "#f2f2ea",
+    "flower_colours": "white,pink",
+    "flower_form": "cluster",
+    "flower_arch": "solitary",
+    "flower_diameter_cm": 0.8,
+    "flowering_stems": 14,
+    "leaf_color": "#4f8a3a",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 3.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glossy",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c08a3a",
+    "fruit_color": "#3e2236",
+    "fruit_form": "berry",
+    "bark_color": "#75695c"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Ribes glandulosum",
+   "common_name": "Skunk Currant",
+   "kind": "shrub",
+   "planted": "some likely, in 17% of test plans",
+   "grown_height_m": 0.6,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Skunk Currant",
+    "plant_type": "shrub",
+    "mature_height_m": "0.6",
+    "bloom_period": "May-Jun",
+    "fruit_period": "Jul-Aug",
+    "flower_color": "#f2f2ea",
+    "flower_colours": "white,cream",
+    "flower_form": "cluster",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.8,
+    "flowering_stems": 14,
+    "leaf_color": "#5f9a42",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 5.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c07a3a",
+    "fruit_color": "#9a1f1f",
+    "fruit_form": "strig",
+    "bark_color": "#6a5c4a"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Betula occidentalis",
+   "common_name": "Water Birch",
+   "kind": "tree",
+   "planted": "some likely, in 16% of test plans",
+   "grown_height_m": 8.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Water Birch",
+    "plant_type": "tree",
+    "mature_height_m": "8",
+    "bloom_period": "April–May",
+    "flower_color": "#7a5230",
+    "flower_colours": "brown,green",
+    "flower_form": "none",
+    "flower_arch": "spike",
+    "flower_diameter_cm": 0.4,
+    "leaf_color": "#7d9a61",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 4.0,
+    "leaf_arrangement": "alternate",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#e8c34a",
+    "bark_color": "#6b4230"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Viburnum edule",
+   "common_name": "Low-bush Cranberry",
+   "kind": "shrub",
+   "planted": "some likely, in 15% of test plans",
+   "grown_height_m": 2.0,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 6,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Low-bush Cranberry",
+    "plant_type": "shrub",
+    "mature_height_m": "2",
+    "bloom_period": "June",
+    "fruit_period": "August–September",
+    "flower_color": "#f2f2ea",
+    "flower_form": "umbel",
+    "flower_arch": "corymb",
+    "flower_diameter_cm": 0.6,
+    "flowering_stems": 14,
+    "leaf_color": "#5f9a40",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 7.0,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c04a2e",
+    "fruit_color": "#c1271d",
+    "fruit_form": "flat_cluster",
+    "bark_color": "#75695c"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Crataegus chrysocarpa",
+   "common_name": "Round-leaved Hawthorn",
+   "kind": "shrub",
+   "planted": "some likely, in 12% of test plans",
+   "grown_height_m": 5.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Round-leaved Hawthorn",
+    "plant_type": "shrub",
+    "mature_height_m": "5",
+    "bloom_period": "May–June",
+    "fruit_period": "August–September",
+    "flower_color": "#f2f2ea",
+    "flower_form": "cluster",
+    "flower_arch": "corymb",
+    "flower_diameter_cm": 1.6,
+    "flowering_stems": 14,
+    "leaf_color": "#4a8436",
+    "leaf_shape": "orbicular",
+    "leaf_size_cm": 5.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glossy",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c8743a",
+    "fruit_color": "#8e1c1c",
+    "fruit_form": "pome",
+    "bark_color": "#6e6259"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Corylus cornuta",
+   "common_name": "Beaked Hazelnut",
+   "kind": "shrub",
+   "planted": "some likely, in 10% of test plans",
+   "grown_height_m": 3.0,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 9,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Beaked Hazelnut",
+    "plant_type": "shrub",
+    "mature_height_m": "3",
+    "bloom_period": "April–May",
+    "fruit_period": "September",
+    "flower_color": "#e58fb0",
+    "flower_form": "none",
+    "leaf_color": "#5f9a3c",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 8.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#d0a83c",
+    "bark_color": "#786a58"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Pinus banksiana",
+   "common_name": "Jack Pine",
+   "kind": "tree",
+   "planted": "some likely, in 10% of test plans",
+   "grown_height_m": 15.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Jack Pine",
+    "plant_type": "tree",
+    "mature_height_m": "15.0",
+    "bloom_period": "May-June",
+    "fruit_period": "August-September",
+    "flower_form": "none",
+    "leaf_color": "#5f7a3e",
+    "leaf_shape": "needle",
+    "leaf_size_cm": 3.0,
+    "leaf_arrangement": "fascicled",
+    "deciduous_evergreen": "evergreen",
+    "bark_color": "#6f6154"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "Needles should be in clumps, The tree form look sparse and deciduous. I'm not sure if the model includes cones",
+   "owner_ticked_as_most_wrong": [
+    "habit",
+    "leaves"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#af846e",
+    "fruit": "#330a03",
+    "leaf": "#5d6c40"
+   },
+   "owner_picked_photographs": {
+    "leaf": [
+     "320040430",
+     "320220525",
+     "157274970",
+     "250013190",
+     "180484401"
+    ],
+    "plant": [
+     "625857260"
+    ],
+    "fruit": [
+     "157275056",
+     "250013190",
+     "261133829"
+    ],
+    "bark": [
+     "157274970",
+     "625857260"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Ribes americanum",
+   "common_name": "Wild Black Currant",
+   "kind": "shrub",
+   "planted": "some likely, in 10% of test plans",
+   "grown_height_m": 1.2,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Wild Black Currant",
+    "plant_type": "shrub",
+    "mature_height_m": "1.2",
+    "bloom_period": "Apr-May",
+    "fruit_period": "Jul-Aug",
+    "flower_color": "#f2c11e",
+    "flower_form": "cluster",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.8,
+    "flowering_stems": 14,
+    "leaf_color": "#6a9a42",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 6.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c8703a",
+    "fruit_color": "#1c1a22",
+    "fruit_form": "strig",
+    "bark_color": "#6e6254"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Ribes lacustre",
+   "common_name": "Bristly Black Currant",
+   "kind": "shrub",
+   "planted": "some likely, in 10% of test plans",
+   "grown_height_m": 1.5,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Bristly Black Currant",
+    "plant_type": "shrub",
+    "mature_height_m": "1.5",
+    "bloom_period": "May–June",
+    "fruit_period": "July–August",
+    "flower_color": "#7f9a52",
+    "flower_colours": "green,purple,pink",
+    "flower_form": "cluster",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.8,
+    "flowering_stems": 14,
+    "leaf_color": "#4f8a3e",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 4.5,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glossy",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#b8703a",
+    "fruit_color": "#1c1a22",
+    "fruit_form": "strig",
+    "bark_color": "#6a5644"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Ribes triste",
+   "common_name": "Wild Red Currant",
+   "kind": "shrub",
+   "planted": "some likely, in 10% of test plans",
+   "grown_height_m": 0.8,
+   "grown_width_m": 1.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Wild Red Currant",
+    "plant_type": "shrub",
+    "mature_height_m": "0.8",
+    "bloom_period": "May–June",
+    "fruit_period": "July–August",
+    "flower_color": "#e58fb0",
+    "flower_colours": "pink,red",
+    "flower_form": "cluster",
+    "flower_arch": "raceme",
+    "flower_diameter_cm": 0.8,
+    "flowering_stems": 14,
+    "leaf_color": "#5f9a40",
+    "leaf_shape": "palmately_lobed",
+    "leaf_size_cm": 7.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#c05a3a",
+    "fruit_color": "#c8202a",
+    "fruit_form": "strig",
+    "bark_color": "#6a5c4a"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Salix petiolaris",
+   "common_name": "Basket Willow",
+   "kind": "shrub",
+   "planted": "some likely, in 10% of test plans",
+   "grown_height_m": 3.0,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 6,
+    "fruit_end": 7
+   },
+   "catalogue": {
+    "common_name": "Basket Willow",
+    "plant_type": "shrub",
+    "mature_height_m": "3.0",
+    "bloom_period": "Apr-May",
+    "fruit_period": "Jun-Jul",
+    "flower_color": "#ece6c8",
+    "flower_colours": "cream,yellow",
+    "flower_form": "spike",
+    "flower_arch": "spike",
+    "flower_diameter_cm": 0.3,
+    "flowering_stems": 14,
+    "leaf_color": "#7a9a62",
+    "leaf_shape": "lanceolate",
+    "leaf_size_cm": 8.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glaucous",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#cbbb50",
+    "bark_color": "#7d7466"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Juniperus communis",
+   "common_name": "Common Juniper",
+   "kind": "shrub",
+   "planted": "some likely, in 3% of test plans",
+   "grown_height_m": 1.5,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 9,
+    "fruit_end": 10
+   },
+   "catalogue": {
+    "common_name": "Common Juniper",
+    "plant_type": "shrub",
+    "mature_height_m": "1.5",
+    "bloom_period": "May–June",
+    "fruit_period": "September–October",
+    "flower_form": "none",
+    "leaf_color": "#74876a",
+    "leaf_shape": "awl",
+    "leaf_size_cm": 1.2,
+    "leaf_arrangement": "whorled",
+    "leaf_surface": "glaucous",
+    "deciduous_evergreen": "evergreen",
+    "fruit_color": "#4a5a7a",
+    "fruit_form": "berry",
+    "bark_color": "#7a5a44"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "The shape is the least accurate aspect as it looks disconnected.",
+   "owner_ticked_as_most_wrong": [
+    "habit"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#ba8669",
+    "fruit": "#97b8da",
+    "leaf": "#a1cb42"
+   },
+   "owner_picked_photographs": {
+    "leaf": [
+     "111614425",
+     "9389026",
+     "267513931"
+    ],
+    "plant": [
+     "112059387",
+     "93082546"
+    ],
+    "fruit": [
+     "267513931",
+     "326823075"
+    ],
+    "winter": [
+     "599899827"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Alnus alnobetula",
+   "common_name": "Green Alder",
+   "kind": "shrub",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 4.0,
+   "grown_width_m": 3.75,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 8,
+    "fruit_end": 10
+   },
+   "catalogue": {
+    "common_name": "Green Alder",
+    "plant_type": "shrub",
+    "mature_height_m": "4.0",
+    "bloom_period": "April-May",
+    "fruit_period": "August-October",
+    "flower_form": "none",
+    "leaf_color": "#5f8f3a",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 7.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glossy",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#9a8a3e",
+    "bark_color": "#6f6a60"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Alnus incana",
+   "common_name": "Thinleaf Alder",
+   "kind": "shrub",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 6.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Thinleaf Alder",
+    "plant_type": "shrub",
+    "mature_height_m": "6.0",
+    "bloom_period": "April-May",
+    "flower_color": "#7a5230",
+    "flower_colours": "brown,green",
+    "flower_form": "none",
+    "leaf_color": "#4f7a3a",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 9.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#9a8a3e",
+    "bark_color": "#6f6a60"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Betula papyrifera",
+   "common_name": "Paper Birch",
+   "kind": "tree",
+   "planted": "most likely, in 0% of test plans",
+   "grown_height_m": 20.0,
+   "grown_width_m": 7.5,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Paper Birch",
+    "plant_type": "tree",
+    "mature_height_m": "20",
+    "bloom_period": "April–May",
+    "flower_form": "none",
+    "leaf_color": "#6a9a48",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 7.0,
+    "leaf_arrangement": "alternate",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#edc84e",
+    "bark_color": "#e8e4d8"
+   },
+   "owner_starred": true,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "The paper birch has a very unique papery appearance which changes as the plant ages and grows.",
+   "owner_ticked_as_most_wrong": [
+    "bark"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#dfdad1",
+    "fruit": "#979965",
+    "leaf": "#7ca4b3"
+   },
+   "owner_picked_photographs": {
+    "leaf": [
+     "7963576",
+     "149514833",
+     "154260425",
+     "230578240"
+    ],
+    "plant": [
+     "165906643",
+     "215141429"
+    ],
+    "fruit": [
+     "230578240"
+    ],
+    "bark": [
+     "8683551",
+     "571664145",
+     "348354478",
+     "253558234",
+     "41011289"
+    ],
+    "winter": [
+     "651403988",
+     "74028416"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Clematis occidentalis",
+   "common_name": "Blue Clematis",
+   "kind": "vine",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 3.0,
+   "grown_width_m": 3.0,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Blue Clematis",
+    "plant_type": "vine",
+    "mature_height_m": "3.0",
+    "bloom_period": "May-Jun",
+    "fruit_period": "Aug-Sep",
+    "flower_color": "#6f8fd6",
+    "flower_form": "bell",
+    "flower_arch": "solitary",
+    "flower_diameter_cm": 5.0,
+    "flowering_stems": 14,
+    "leaf_color": "#658f50",
+    "leaf_shape": "trifoliate",
+    "leaf_size_cm": 10.0,
+    "leaf_arrangement": "opposite",
+    "growth_form": "vining",
+    "deciduous_evergreen": "deciduous"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "The leaves are more pointy as are the flowers. The flowers should be more open and have a greenish tan centre. The flowers turn into these beautiful pillowy seed heads ",
+   "owner_ticked_as_most_wrong": [
+    "leaves",
+    "fruit",
+    "centre",
+    "size",
+    "petals",
+    "colour"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#615a41",
+    "base": "#9175b3",
+    "centre": "#a59b62",
+    "fruit": "#c4b99c",
+    "leaf": "#81b369",
+    "tip": "#7d6883"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "139657102",
+     "204995081"
+    ],
+    "leaf": [
+     "417626925",
+     "298297864",
+     "229312431"
+    ],
+    "plant": [
+     "204995081",
+     "662838741"
+    ],
+    "fruit": [
+     "47313381",
+     "538198221"
+    ],
+    "winter": [
+     "447737925",
+     "64409328"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Juniperus horizontalis",
+   "common_name": "Creeping Juniper",
+   "kind": "groundcover",
+   "planted": "some likely, in 0% of test plans",
+   "grown_height_m": 0.3,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 5,
+    "fruit_start": 9,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Creeping Juniper",
+    "plant_type": "groundcover",
+    "mature_height_m": "0.3",
+    "bloom_period": "May",
+    "fruit_period": "September",
+    "flower_form": "none",
+    "leaf_color": "#6f8a86",
+    "leaf_shape": "scale",
+    "leaf_size_cm": 0.5,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "glaucous",
+    "growth_form": "mat",
+    "deciduous_evergreen": "evergreen"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Larix laricina",
+   "common_name": "Tamarack",
+   "kind": "tree",
+   "planted": "some likely, in 0% of test plans",
+   "grown_height_m": 20.0,
+   "grown_width_m": 6.0,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 5,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Tamarack",
+    "plant_type": "tree",
+    "mature_height_m": "20",
+    "bloom_period": "May",
+    "flower_form": "none",
+    "leaf_color": "#7fa258",
+    "leaf_shape": "needle",
+    "leaf_size_cm": 2.5,
+    "leaf_arrangement": "fascicled",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#d9a72e",
+    "bark_color": "#7a5238"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Ledum groenlandicum",
+   "common_name": "Labrador Tea",
+   "kind": "shrub",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 1.0,
+   "grown_width_m": 1.2,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 7,
+    "fruit_start": 8,
+    "fruit_end": 9
+   },
+   "catalogue": {
+    "common_name": "Labrador Tea",
+    "plant_type": "shrub",
+    "mature_height_m": "1.0",
+    "bloom_period": "May-July",
+    "fruit_period": "August-September",
+    "flower_color": "#f2f2ea",
+    "flower_colours": "white,cream",
+    "flower_form": "umbel",
+    "flower_arch": "corymb",
+    "flower_diameter_cm": 1.2,
+    "flowering_stems": 14,
+    "leaf_color": "#4f6a36",
+    "leaf_shape": "lanceolate",
+    "leaf_size_cm": 4.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "evergreen",
+    "bark_color": "#6e5a44"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Lonicera involucrata",
+   "common_name": "Bracted Honeysuckle",
+   "kind": "shrub",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 2.0,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 6,
+    "bloom_end": 7,
+    "fruit_start": 7,
+    "fruit_end": 8
+   },
+   "catalogue": {
+    "common_name": "Bracted Honeysuckle",
+    "plant_type": "shrub",
+    "mature_height_m": "2.0",
+    "bloom_period": "June–July",
+    "fruit_period": "July–August",
+    "flower_color": "#d6453a",
+    "flower_colours": "red,yellow",
+    "flower_form": "trumpet",
+    "flower_arch": "cyme",
+    "flower_diameter_cm": 1.6,
+    "flowering_stems": 14,
+    "leaf_color": "#4a7c36",
+    "leaf_shape": "elliptic",
+    "leaf_size_cm": 10.0,
+    "leaf_arrangement": "opposite",
+    "leaf_surface": "glossy",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#cbb44a",
+    "fruit_color": "#1c1a22",
+    "fruit_form": "berry",
+    "bark_color": "#75695a"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "The flowers are more complex than the current ones reflect. The fruits have coloured petals around it.",
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {
+    "base": "#5c3527",
+    "centre": "#bab839",
+    "fruit": "#23231a",
+    "leaf": "#12671d",
+    "tip": "#a04d3c"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "249312756",
+     "677166766"
+    ],
+    "leaf": [
+     "718294007",
+     "552603563"
+    ],
+    "plant": [
+     "106729239",
+     "181757474"
+    ],
+    "fruit": [
+     "29855",
+     "53021406"
+    ],
+    "bark": [
+     "172128465"
+    ],
+    "winter": [
+     "450890650",
+     "172128465"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Picea glauca",
+   "common_name": "White Spruce",
+   "kind": "tree",
+   "planted": "some likely, in 0% of test plans",
+   "grown_height_m": 25.0,
+   "grown_width_m": 7.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "White Spruce",
+    "plant_type": "tree",
+    "mature_height_m": "25",
+    "bloom_period": "May–June",
+    "flower_form": "none",
+    "leaf_color": "#4a6656",
+    "leaf_shape": "needle",
+    "leaf_size_cm": 1.8,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "glaucous",
+    "deciduous_evergreen": "evergreen",
+    "bark_color": "#7b7268"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Picea mariana",
+   "common_name": "Black Spruce",
+   "kind": "tree",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 15.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 5,
+    "bloom_end": 6,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Black Spruce",
+    "plant_type": "tree",
+    "mature_height_m": "15",
+    "bloom_period": "May–June",
+    "flower_form": "none",
+    "leaf_color": "#435e4c",
+    "leaf_shape": "needle",
+    "leaf_size_cm": 1.0,
+    "leaf_arrangement": "alternate",
+    "deciduous_evergreen": "evergreen",
+    "bark_color": "#6b6258"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Populus balsamifera",
+   "common_name": "Balsam Poplar",
+   "kind": "tree",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 25.0,
+   "grown_width_m": 12.0,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Balsam Poplar",
+    "plant_type": "tree",
+    "mature_height_m": "25",
+    "bloom_period": "April–May",
+    "flower_color": "#d6453a",
+    "flower_colours": "red,green",
+    "flower_form": "none",
+    "flower_arch": "spike",
+    "flower_diameter_cm": 0.4,
+    "leaf_color": "#4a7436",
+    "leaf_shape": "ovate",
+    "leaf_size_cm": 9.0,
+    "leaf_arrangement": "alternate",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#d8b83e",
+    "bark_color": "#7d7a70"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "Tree form is too skinny at maturity. The bark of a mature one is cracked and 2 toned. The flowers are maybe more like catkins that come from buds.",
+   "owner_ticked_as_most_wrong": [
+    "bark",
+    "habit"
+   ],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {
+    "cluster": [
+     "652100112"
+    ],
+    "leaf": [
+     "75980996",
+     "385798827",
+     "715376301"
+    ],
+    "plant": [
+     "446686561",
+     "715376301"
+    ],
+    "fruit": [
+     "385798827",
+     "75980996"
+    ],
+    "bark": [
+     "715376301",
+     "446686561",
+     "349412119",
+     "630754539",
+     "361491683"
+    ],
+    "winter": [
+     "361491683",
+     "630754539",
+     "349412119"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Populus tremuloides",
+   "common_name": "Trembling Aspen",
+   "kind": "tree",
+   "planted": "some likely, in 0% of test plans",
+   "grown_height_m": 20.0,
+   "grown_width_m": 7.5,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 4,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Trembling Aspen",
+    "plant_type": "tree",
+    "mature_height_m": "20",
+    "bloom_period": "April",
+    "flower_color": "#7a5230",
+    "flower_colours": "brown,green",
+    "flower_form": "none",
+    "flower_arch": "spike",
+    "flower_diameter_cm": 0.4,
+    "leaf_color": "#6f9a44",
+    "leaf_shape": "orbicular",
+    "leaf_size_cm": 5.0,
+    "leaf_arrangement": "alternate",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#e8c33a",
+    "bark_color": "#cfd2c4"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  },
+  {
+   "scientific_name": "Salix bebbiana",
+   "common_name": "Bebb's Willow",
+   "kind": "tree",
+   "planted": "rare likely, in 0% of test plans",
+   "grown_height_m": 8.0,
+   "grown_width_m": 4.5,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 0,
+    "fruit_end": 0
+   },
+   "catalogue": {
+    "common_name": "Bebb's Willow",
+    "plant_type": "tree",
+    "mature_height_m": "8",
+    "bloom_period": "April–May",
+    "flower_color": "#ece6c8",
+    "flower_colours": "cream,yellow",
+    "flower_form": "spike",
+    "flower_arch": "spike",
+    "flower_diameter_cm": 0.3,
+    "flowering_stems": 14,
+    "leaf_color": "#7a9466",
+    "leaf_shape": "elliptic",
+    "leaf_size_cm": 6.0,
+    "leaf_arrangement": "alternate",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#d3c04a",
+    "bark_color": "#7a7264"
+   },
+   "owner_starred": false,
+   "owner_reviewed": true,
+   "owner_note_word_for_word": "It's mostly the way the satkin/flowers sit on the branches that is wrong.",
+   "owner_ticked_as_most_wrong": [
+    "cluster",
+    "place"
+   ],
+   "owner_clicked_colours": {
+    "bark": "#834046",
+    "base": "#938d16",
+    "centre": "#8c8816",
+    "fruit": "#c0c114",
+    "leaf": "#829b93",
+    "tip": "#bfc59d"
+   },
+   "owner_picked_photographs": {
+    "flower": [
+     "510637765"
+    ],
+    "leaf": [
+     "511234151",
+     "303664635",
+     "79354690"
+    ],
+    "plant": [
+     "664867591",
+     "578105182"
+    ],
+    "fruit": [
+     "79354690",
+     "44476295",
+     "672623335"
+    ],
+    "bark": [
+     "258743871",
+     "184711816"
+    ],
+    "winter": [
+     "3081066",
+     "184711816",
+     "258743871"
+    ]
+   }
+  },
+  {
+   "scientific_name": "Salix interior",
+   "common_name": "Sandbar Willow",
+   "kind": "shrub",
+   "planted": "some likely, in 0% of test plans",
+   "grown_height_m": 3.0,
+   "grown_width_m": 2.25,
+   "months": {
+    "bloom_start": 4,
+    "bloom_end": 5,
+    "fruit_start": 6,
+    "fruit_end": 7
+   },
+   "catalogue": {
+    "common_name": "Sandbar Willow",
+    "plant_type": "shrub",
+    "mature_height_m": "3.0",
+    "bloom_period": "Apr-May",
+    "fruit_period": "Jun-Jul",
+    "flower_color": "#f2c11e",
+    "flower_form": "spike",
+    "flower_arch": "spike",
+    "flower_diameter_cm": 0.3,
+    "flowering_stems": 14,
+    "leaf_color": "#7d9a5a",
+    "leaf_shape": "linear",
+    "leaf_size_cm": 9.0,
+    "leaf_arrangement": "alternate",
+    "leaf_surface": "matte",
+    "deciduous_evergreen": "deciduous",
+    "fall_color": "#cbbb50",
+    "bark_color": "#7d7466"
+   },
+   "owner_starred": false,
+   "owner_reviewed": false,
+   "owner_note_word_for_word": null,
+   "owner_ticked_as_most_wrong": [],
+   "owner_clicked_colours": {},
+   "owner_picked_photographs": {}
+  }
+ ]
+}
