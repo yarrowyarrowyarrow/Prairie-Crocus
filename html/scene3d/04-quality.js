@@ -719,7 +719,7 @@ function buildPlants(group, plants, month, year, terrain) {
       // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
       const own = window.crownKeyFor && crownKeyFor(p);
       const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
-        + '_' + sub + '_' + bark + '_' + surf;
+        + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
       (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, items: [] })
         .items.push(p);
     }

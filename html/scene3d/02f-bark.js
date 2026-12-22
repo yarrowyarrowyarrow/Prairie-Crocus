@@ -565,8 +565,16 @@ const _BK_FRAG = [
   'vec3 bkPaint(vec3 a, vec3 b, vec3 under, vec3 mark) {',
   '  return mix(mix(mix(a, b, bkS.r), under, bkS.b), mark, bkS.g);',
   '}',
-  // How far a look has taken over, in patches: 0 before it starts, 1 when it is done.
-  'float bkOver(float t) { return smoothstep(bkR.a * 0.7, bkR.a * 0.7 + 0.3, t); }',
+  // How far a look has taken over, in patches: 0 before it starts, 1 when it
+  // is done. The patches are the sheet's soft noise at two lengths that never
+  // come round together: read with the sheet, it was the one patch again at
+  // every turn up a thin limb, as the links of a chain.
+  'float bkOver(float t, sampler2D rel, vec2 at, float tall) {',
+  '  if (t >= 1.0) return 1.0;',
+  '  vec2 p = vec2(1.0, 0.41 / tall), q = vec2(2.0, 0.153 / tall);',
+  '  float n = 0.7 * smoothstep(0.6, 1.4, textureGrad(rel, at * p, bkDx * p, bkDy * p).a + textureGrad(rel, at * q + 0.37, bkDx * q, bkDy * q).a);',
+  '  return smoothstep(n, n + 0.3, t);',
+  '}',
 ].join('\n');
 
 // How many pixels high the picture being drawn is (set by the material as it is drawn).
@@ -647,6 +655,7 @@ function applyBark(shader, spec) {
   const paint = (L) => 'bkPaint(' + [L.face[0], L.face[1], L.under, L.mark].map(_bkVec).join(', ') + ')';
   const lg = (r) => num(Math.log2(r));
   const span = (L) => 'clamp((bkLog - ' + lg(L.from[0]) + ') / ' + num(Math.log2(L.from[1] / L.from[0])) + ', 0.0, 1.0)';
+  const over = (L) => 'bkOver(bkT, uBkRel' + id(L.sheet) + ', bkAt, ' + num(BARK_SHEETS[L.sheet].tall) + ')';
   const put = 'bkCol = mix(bkCol, bkNew, bkW); bkTilt = mix(bkTilt, bkR.xy * 2.0 - 1.0, bkW); bkDull = mix(bkDull, bkR.z, bkW);';
   const code = ['if (vWood.w > 0.0) {',
     '  vec2 bkAt = vec2(atan(vWood.y, vWood.x) * 0.15915494, vWood.z);',
@@ -662,13 +671,13 @@ function applyBark(shader, spec) {
       code.push('  ' + (next ? 'if (' + span(next) + ' < 1.0) ' : '') + '{ ' + read(L) + ' bkNew = ' + paint(L) + '; bkW = 1.0; ' + put + ' }');
     } else {
       code.push('  bkT = ' + span(L) + ';',
-                '  if (bkT > 0.0) { ' + read(L) + ' bkNew = ' + paint(L) + '; bkW = bkOver(bkT); ' + put + ' }');
+                '  if (bkT > 0.0) { ' + read(L) + ' bkNew = ' + paint(L) + '; bkW = ' + over(L) + '; ' + put + ' }');
     }
   });
   if (spec.foot) {
     const L = spec.foot;
     code.push('  bkT = ' + span(L) + ' * clamp(1.25 * (1.0 - vWoodUp / ' + num(L.up) + '), 0.0, 1.0);',
-              '  if (bkT > 0.0) { ' + read(L) + ' bkNew = ' + paint(L) + '; bkW = bkOver(bkT); ' + put + ' }');
+              '  if (bkT > 0.0) { ' + read(L) + ' bkNew = ' + paint(L) + '; bkW = ' + over(L) + '; ' + put + ' }');
   }
   if (spec.twig) {
     code.push('  bkW = 1.0 - smoothstep(' + num(spec.twig[1]) + ', ' + num(spec.twig[2]) + ', bkRad);',

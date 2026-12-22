@@ -486,18 +486,30 @@ plant before and after. "Kit" is one session's work on shared code; "batch"
 is families made by several hands at once. The numbers are the order, not
 branch names: each takes the next `V` branch when it starts.
 
+**Where it stands** (V4.64): increments 1, 2, 3 and 5 are released, and 10
+is answered by 5 (below). Next are 8, on the owner's word that the trees matter
+(the conifers were the last still painted), then 6, 7, 4 and 9.
+
 | | What | Plants | Kind |
 |---|---|---|---|
-| **1** | **Parts on the crown** | Chokecherry\*\*, Pussy Willow\*\* | kit |
-| 2 | Kin as rows | Saskatoon\*\*, Pin Cherry, Round-leaved Hawthorn; Bebb's\*, Basket and Sandbar Willows, Balsam Poplar's\* catkins | batch (two families) |
-| 3 | Bark and stems | Paper Birch\*\*, Balsam Poplar\*, Red Osier Dogwood\*, Woods' Rose\*; the five general barks at their true scale on every read body | kit |
+| **1**, V4.57 and V4.59 | **Parts on the crown** | Chokecherry\*\*, Pussy Willow\*\* | kit |
+| **2**, V4.62 | Kin as rows | Saskatoon\*\*, Pin Cherry, Round-leaved Hawthorn; Bebb's\*, Basket and Sandbar Willows, Balsam Poplar's\* catkins | batch (two families) |
+| **3**, V4.63 | Bark and stems | Paper Birch\*\*, Balsam Poplar\*, Red Osier Dogwood\*, Woods' Rose\*; the five general barks at their true scale on every read body | kit |
 | 4 | A patch of canes, whole | Wild Raspberry\* | kit, small |
-| 5 | Leaves: a species' own leafy shoot, winter twigs | Woods' Rose\*, Shrubby Cinquefoil\*, Highbush Cranberry\*, Red Osier Dogwood\*, and every plant made so far | kit, then a batch |
+| **5**, V4.64 | Leaves: a species' own leafy shoot, winter twigs | Woods' Rose\*, Shrubby Cinquefoil\*, Highbush Cranberry\*, Red Osier Dogwood\*, and every plant made so far | kit, then a batch |
 | 6 | More parts | the roses and cinquefoil; the plates; the honeysuckles and snowberries; Blue Clematis\* | batch (four families) |
 | 7 | Habit by numbers | Silverberry\*, Saskatoon\*\*, Red Osier Dogwood\*, Common Snowberry\*, Balsam Poplar\*, Pussy Willow\*\* | kit |
 | 8 | Conifers | Jack Pine\*, Common Juniper\*; the spruces, Tamarack, Creeping Juniper | kit, then rows |
 | 9 | The rest as rows | the currants, the birch family's catkins, the heaths, Canada Buffaloberry, Trembling Aspen | batch |
 | 10 | The crown near the eye | every tree and shrub whose leaves are drawn over 1.3 times life (27 of 42 at the default Detail, 20 at Lifelike) | kit |
+
+**Increment 5 was built otherwise than section 2 says.** The spray is not a
+key of the species' model: it is a row of its own table
+(`html/scene3d/22c-leafrows.js`), so that all 39 broadleaf species with a body
+have one and not only the made ones. A crown's card is not one larger shoot but
+a whole branch end at life size, which is what increment 10 wanted (no leaf
+is drawn over 1.05 times life now), without its second set of cards. What
+increment 10 still leaves is a leaf near enough to touch.
 
 The four starred are all touched by increment 3. Eleven of the twelve woody
 plants in the most-planted tier by increment 6.

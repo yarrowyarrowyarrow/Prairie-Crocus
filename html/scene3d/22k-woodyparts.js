@@ -39,15 +39,15 @@
 //     point of the crown they sit on is moved by the wind (01b-surface.js
 //     applyWindShader's `host`), where a blossom card stood still among
 //     swinging leaves;
-//   * **it is as much larger than life as its plant's leaves are.** A shrub's
-//     leaves are drawn larger wherever its triangles buy too few leafy shoots
-//     to cover it (03d-woody.js: `plan.gain`, 2.4 on a chokecherry at the
-//     default Detail). At its true size among those leaves a raceme was half
-//     a leaf long and a string of berries was lost. WOODY_PARTS.size is that
-//     rule as one number, and the owner's to change (the design's question
-//     2). On a plant out of leaf the twigs are at their true size and so is
-//     a part, near the eye; its picture grows to the leaves' factor by
-//     WOODY_PARTS.grows times the reach, so buds are seen across a yard.
+//   * **it is as much larger than life as its plant's leaves are** (the
+//     owner's answer to the design's question 2: "enlarged to match"), which
+//     since V4.64 is not at all: a crown's cards show whole branch ends at
+//     their true size (22d-woodysprays.js; `plan.gain` is 1), and a part is
+//     its true size among them. WOODY_PARTS.size is the rule as one number,
+//     for a crown whose leaves are still drawn larger;
+//   * **the crown's own cards are photographed with it on** (`woodyWorn`,
+//     below): a card shows a dozen shoots and one part stands on it, so the
+//     others' blossom and berries are in the picture.
 //
 // A model is a row of WOODY_MODELS, set by a family's chunk (22m-cherries.js
 // is the first; every chunk between this one and 23-pond.js is a family's):
@@ -56,6 +56,8 @@
 //     makes: { flowers: true, fruit: true },   // the general layers it stands in for
 //     kinds: ['female', 'male'],         // only where one plant differs from the next (below)
 //     kindOf(p, h),                      // which of them plant `p` is; without it, by `h` alone
+//     spread: 1,                         // the share of its twig ends, outermost first, that its parts are dealt
+//                                        // evenly over; without it they take the outermost ones and no others
 //     parts: [ part, … ] }
 //
 // and a part:
@@ -63,16 +65,21 @@
 //   { name: 'raceme',
 //     len: 0.095, wid: 0.06,             // the box it is built in, metres at life size
 //     variants: 3,                       // builds that differ
+//     vary(fr, n),                       // which of them the twig end `fr` (partFrames) gets, where a build suits
+//                                        // one rise of a twig (catkins hang plumb from it whatever way it runs);
+//                                        // without it they go turn and turn about, as `n` counts
 //     far: 'cross',                      // its picture: two side views crossed; 'plate' a top view and a side
 //     tile: 128,                         // texels a side of one picture; a thin part asks for more
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
 //     alike: ['bud'],                    // stages in which every kind carries the same: built once, told no kind
-//     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first
+//     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first (or `spread`)
 //            how: 'along' | 'hang' | 'up',      // its own axis: along its twig, plumb down, plumb up
-//            back: 0 },                  // how far back from the twig's end its foot is, in its own lengths
+//            back: 0,                    // how far back from the twig's end its foot is, in its own lengths
+//            ends: 0.5,                  // of the shoots in a crown's picture of a branch end, the share that carry one
+//            twig: 'whole' | 'beside' }, // there, a part that is itself a length of twig: cut to a shoot's length, in its place or along it
 //     build(B, o) }                      // the kit's pen; o: {stage, v, H, W, rnd, kind}
 //
-// `share`, `most`, `how` and `back` may each be a function of (stage, kind).
+// `share`, `most`, `how`, `back`, `ends` and `twig` may each be a function of (stage, kind).
 //
 // **A plant's kind** (the owner, 22 December 2026, of the willows and poplars
 // that carry male and female on separate plants: *"get both sexes made and
@@ -101,7 +108,6 @@ const WOODY_MODELS = {};             // 'genus species' -> its model, set by the
 const WOODY_PARTS = {
   size: 1,                           // of how much larger than life its plant's leaves are drawn, the share a
                                      // part takes: 1 as much as they, 0 its true size whatever they are
-  grows: 3,                          // out of leaf, its picture reaches that size by this many times the reach
   reach: null,                       // metres from the eye a part is itself, by Detail: null as the flower
                                      // clusters' (NEAR_BLOOMS.reach); a picture tool sets its own
   most: 900,                         // pictures of parts one plant carries (four triangles each)
@@ -208,27 +214,33 @@ function _wpTmp() {
 // The twig ends of plant `p` this month, carried into the scene by the frame
 // its body was placed in (22-vines.js vineHostOf), outermost first, `most`
 // of them at the most: the leafy shoots' in leaf, the bare twigs' out of
-// leaf. Each {x, y, z: the end; dx, dy, dz: the way its twig runs; len: the
+// leaf. (`spread`: evenly from that share of them, which is 1 for the whole
+// crown. A plant carries WOODY_PARTS.most parts and a tree has six times as many
+// shoots: outermost first, its top was in flower and everything at eye level was
+// bare, V4.62. Each end has its turn once, in steps of the golden section of
+// their number, so the first so many, however many, lie evenly among the rest.)
+// Each {x, y, z: the end; dx, dy, dz: the way its twig runs; len: the
 // twig's length; ox, oz: the level way out from the plant there; ux…: the
 // end in the plant's own frame, and vx…: from there back to the twig's foot}.
 // With them `gain` (how much larger than life the leaves are drawn), `scale`
 // (how much larger the body stands than it was built), `wind` (how stiff the
 // plant is where they sit), `host` (aHost's four numbers) and `gy` (the
 // ground under it). Null for a plant with no body that says where its twigs are.
-function partFrames(p, month, most) {
+function partFrames(p, month, most, spread) {
   const host = typeof vineHostOf === 'function' ? vineHostOf(p) : null;
   if (!host || !host.geos || !host.geos.length) return null;
   const bare = woodyYear(p, month).bare;
   let geo = null;
   for (const g of host.geos) if (!geo && g.userData && g.userData.sites && !g.userData.woody === bare) geo = g;
   if (!geo || !geo.userData.sites.length) return null;
-  const T = _wpTmp(), sites = geo.userData.sites, n = Math.min(sites.length, most == null ? sites.length : most);
+  const T = _wpTmp(), sites = geo.userData.sites, all = Math.ceil(sites.length * (spread || 1)), n = Math.min(all, most == null ? all : most);
   T.q.setFromAxisAngle(T.up, host.rotY);
   T.M.compose(T.a.set(host.x, host.gy, host.z), T.q, T.s.set(host.sxz, host.sy, host.sxz));
   const frames = [], reach = geo.userData.reach || 1;     // a tree's leaves end short of their card's end (03e-crowns.js)
-  let grown = 0, counted = 0;
+  let grown = 0, counted = 0, step = 1;
+  if (spread) for (step = Math.max(1, Math.round(all * 0.618034)); !_wpApart(step, all); step++);
   for (let i = 0; i < n; i++) {
-    const st = sites[i];
+    const st = sites[i * step % all];
     T.a.set(st.x, st.y, st.z).applyMatrix4(T.M);
     T.b.set(st.fx, st.fy, st.fz).applyMatrix4(T.M);
     const dx = T.a.x - T.b.x, dy = T.a.y - T.b.y, dz = T.a.z - T.b.z, len = Math.hypot(dx, dy, dz);
@@ -251,12 +263,16 @@ function partFrames(p, month, most) {
            bare: bare, wind: wind, host: [host.x, host.z, host.rotY, host.sxz], gy: host.gy };
 }
 
+// Whether steps of `a` round a ring of `n` places come to every one of them.
+function _wpApart(a, n) {
+  while (n) [a, n] = [n, a % n];
+  return a === 1;
+}
+
 // The matrix of a part `size` long at frame `fr`, into `m`: its own axis
 // along its twig, plumb down or plumb up as `how` says, its foot `back` of
 // its own length back along the twig from the end and never past the twig's
-// start. Returns how far back that is, as a share of the twig, and leaves in
-// the scratch `b` where the twig's end is from the part's foot, in the part's
-// own frame and lengths.
+// start. Returns how far back that is, as a share of the twig.
 function _wpPlace(m, fr, how, back, size) {
   const T = _wpTmp(), X = T.X, Y = T.Y, Z = T.Z;
   if (how === 'hang') Y.set(0, -1, 0);
@@ -269,8 +285,6 @@ function _wpPlace(m, fr, how, back, size) {
   X.crossVectors(Y, Z).normalize();
   Z.crossVectors(X, Y).normalize();
   const b = Math.min(Math.max(0, back) * size, fr.len);
-  T.b.set(X.x * fr.dx + X.y * fr.dy + X.z * fr.dz, Y.x * fr.dx + Y.y * fr.dy + Y.z * fr.dz,
-          Z.x * fr.dx + Z.y * fr.dy + Z.z * fr.dz).multiplyScalar(b / size);
   m.makeBasis(X, Y, Z);
   m.setPosition(fr.x - fr.dx * b, fr.y - fr.dy * b, fr.z - fr.dz * b);
   m.scale(T.s.set(size, size, size));
@@ -301,7 +315,6 @@ function partChoice(near, budget, whole) {
 // ── a part's picture ────────────────────────────────────────────────────────
 const _WP_SHEETS = new Map();        // key -> {geo, mat, pic, px, key, used}
 let _wpUsed = 0, _wpBuilt = 0;
-const _wpReach = { value: 2.6 };     // the distance the form changes at, for the pictures' shader
 
 // Two cards crossed on the part's own axis, each showing the picture taken
 // square to it (from +z, and from +x); or, for a part that lies flat
@@ -347,25 +360,17 @@ function _wpCards(R, y0, y1, px, far) {
 // behind, a picture is its own mirror image, and what faced its front faces
 // its back); drawn by the picture's cover where the canvas keeps several
 // samples a pixel and as dots where it keeps one (V4.56, V4.61); collapsed
-// where the part itself is drawn (`aGone`); grown with distance on a plant out
-// of leaf (`aGrow`: the size it reaches by WOODY_PARTS.grows times the reach,
-// and where its twig's end is in its own frame: it grows about that point, so
-// a part that lies back along its twig still ends where the twig ends); and
-// moved with the point of the plant it sits on.
+// where the part itself is drawn (`aGone`); and moved with the point of the
+// plant it sits on.
 function _wpPictureMaterial(pic, soft) {
   const E = WOODY_PARTS.edge, f = (v) => Number(v).toFixed(4);
   const mat = new THREE.MeshLambertMaterial({ map: pic.map, alphaToCoverage: soft, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uPartReach = _wpReach; shader.uniforms.uHdFaces = { value: pic.faces };
+    shader.uniforms.uHdFaces = { value: pic.faces };
     shader.vertexShader = `attribute float aGone;
-attribute vec4 aGrow;
-uniform float uPartReach;
 varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, its up, and out of it, to the eye
 ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
-  float wpFar = distance( cameraPosition, ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz );
-  transformed = aGrow.yzw + ( transformed - aGrow.yzw ) * ( 1.0 + ( aGrow.x - 1.0 )
-    * clamp( ( wpFar - uPartReach ) / ( uPartReach * ${f(Math.max(0.01, WOODY_PARTS.grows - 1))} ), 0.0, 1.0 ) );
   mat3 wpTurn = mat3( modelViewMatrix ) * mat3( instanceMatrix );
   vec3 wpUp = normal.y > 0.5 ? vec3( 0.0, 0.0, - 1.0 ) : vec3( 0.0, 1.0, 0.0 );
   vWpRight = normalize( wpTurn * cross( wpUp, normal ) ); vWpUp = normalize( wpTurn * wpUp ); vWpOut = normalize( wpTurn * normal );
@@ -386,7 +391,7 @@ varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, its up, and
   hdFacing = vWpRight * wpWay.x + vWpUp * wpWay.y + vWpOut * ( gl_FrontFacing ? wpWay.z : - wpWay.z );`);
     applyWindShader(shader, 0, 1, true);            // 01b-surface.js: the host's sway, whole
   };
-  mat.customProgramCacheKey = () => 'woody-part' + (soft ? '-soft' + E.join('-') : '-dots') + WOODY_PARTS.grows
+  mat.customProgramCacheKey = () => 'woody-part' + (soft ? '-soft' + E.join('-') : '-dots')
     + JSON.stringify([HAND_CARD.through, HAND_CARD.room, HAND_CARD.sheen]);
   return mat;
 }
@@ -419,6 +424,106 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
   return c;
 }
 
+// ── what a branch end is photographed with (V4.64) ──────────────────────────
+// A crown's card is the picture of a whole branch end, a dozen shoots at life
+// size (22f-spraylook.js), and a part stands on the first of them only. The
+// others are photographed with theirs on, as a part's `sit.ends` says (the
+// share of a branch end's shoots that carry one): a saskatoon in May with one
+// raceme to a card was green, and the twelve it has cost nothing to draw.
+//
+// A part that is itself a length of twig (`sit.twig`: a willow's, its catkins
+// along it) is cut to the shoot's length and runs from its foot to its end: in
+// its place ('whole', on bare twigs) or along it ('beside', among its leaves).
+// Its builder is told the length as `o.H`.
+//
+// {key, list: [{kit, part, stage, ends, twig, how, back}]}, or null for a plant
+// whose branch ends carry nothing this month that they are to be photographed with.
+const WORN_CUTS = [0.4, 0.55, 0.7, 0.85, 1];        // the lengths such a part is cut to, in shares of its own
+function woodyWorn(p, month) {
+  const model = woodyModelFor(p);
+  if (!model) return null;
+  const q = Object.create(p), kind = woodyKindOf(p), list = [];
+  q.health = 1; q.opacity = 1;                       // one picture for the species: a failing plant's is drawn as its leaves are
+  for (const part of model.parts) {
+    const sit = part.sit || {}, stage = sit.ends ? part.stage(q, month, kind) : '';
+    if (!stage) continue;
+    const of = (v, d) => (typeof v === 'function' ? v(stage, kind) : v == null ? d : v), ends = of(sit.ends, 0);
+    if (!(ends > 0)) continue;
+    const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
+    list.push({ kit: _wpKit(model, part, as), part: part, stage: stage, ends: ends, twig: of(sit.twig, ''), how: of(sit.how, 'along'), back: of(sit.back, 0) });
+  }
+  return list.length ? { key: list.map((w) => w.kit.key + ':' + w.stage).join('+'), list: list } : null;
+}
+
+// Those parts as they stand on the shoots of the branch ends in `tiles` ({B: the
+// end as built, g: the way down, box: [left, right, bottom, top] of the picture
+// it is in, dx: how far along it was moved}), to be photographed. The first
+// shoot is left for the part that stands there itself; a part that would reach
+// out of its picture is not put on. Which shoots carry one is one run of chance
+// for the species, so the fruit hangs where a flower was. A mesh marked `lent`
+// was cut for this picture alone, and its taker is to throw its geometry away.
+function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
+  const T = _wpTmp(), byBuild = new Map(), corner = new THREE.Vector3(), rnd = mulberry32(seed + 40503);
+  for (const t of tiles) {
+    const order = t.B.ends.map((e, i) => ({ e, twig: t.B.twigs[i], r: rnd(), v: Math.floor(rnd() * 997), s: rnd() })).slice(1).sort((a, b) => a.r - b.r);
+    const shoots = order.length, gone = [];
+    for (const w of worn.list) {
+      const variants = Math.max(1, w.part.variants || 1);
+      for (let left = Math.round(w.ends * shoots); left > 0 && order.length;) {
+        const o = order.shift(), g = t.g, at = o.twig && [0, 1, 2].map((i) => o.e[i] - o.twig.from[i]), long = at ? Math.hypot(at[0], at[1], at[2]) : 0;
+        let [x, y, z, dx, dy, dz] = o.e, cut = 1, size = w.part.len * (0.86 + 0.28 * o.s), b = Math.max(0, w.back) * size;
+        if (w.twig) {
+          cut = WORN_CUTS.reduce((best, c) => (Math.abs(c * w.part.len - long) < Math.abs(best * w.part.len - long) ? c : best));
+          if (!at || (w.twig === 'whole' && long < 0.7 * WORN_CUTS[0] * w.part.len)) continue;       // too short a shoot to be one
+          size = cut * w.part.len;
+          [x, y, z] = o.twig.from; [dx, dy, dz] = at.map((q) => q / long); b = 0;
+        } else if (at) b = Math.min(b, long);
+        const rise = -(dx * g[0] + dy * g[1] + dz * g[2]), v = (w.part.vary ? w.part.vary({ dy: rise }, o.v) : o.v) % variants;
+        if (w.how === 'hang') T.Y.set(g[0], g[1], g[2]); else if (w.how === 'up') T.Y.set(-g[0], -g[1], -g[2]); else T.Y.set(dx, dy, dz);
+        T.Y.normalize();
+        // As _wpPlace's: along its twig, +z is the sky's side; hanging or standing, it faces out.
+        if (w.how === 'along') T.Z.set(-g[0], -g[1], -g[2]); else T.Z.set(0, 0, 1);
+        T.Z.addScaledVector(T.Y, -T.Z.dot(T.Y));
+        if (T.Z.lengthSq() < 0.003) T.Z.set(1, 0, 0).addScaledVector(T.Y, -T.Y.x);
+        T.Z.normalize(); T.X.crossVectors(T.Y, T.Z).normalize();
+        const m = new THREE.Matrix4().makeBasis(T.X, T.Y, T.Z);
+        // A cluster stands to the light, before most of the leaves about it, some more and some less.
+        m.setPosition(x + t.dx - dx * b, y - dy * b, z - dz * b + (w.twig ? 0 : 0.004 + (t.fore || 0) * (0.15 + 0.85 * ((o.v * 0.618) % 1)))); m.scale(T.s.set(size, size, size));
+        const key = [w.kit.key, v, cut].join('|');
+        let B = byBuild.get(key);
+        if (!B) {
+          const whole = handGeometry(w.kit, w.stage, v, 2, cut * w.part.len, w.part.wid, cut < 1), [R, y0, y1] = _hdCardBounds(whole);
+          byBuild.set(key, B = { whole, R: w.twig ? 0 : 0.7 * R, y0, y1, at: [], lent: cut < 1 });
+        }
+        const slack = w.twig ? 0.012 : 0.1 * size;
+        let inside = true;
+        for (const cx of [-B.R, B.R]) for (const cy of [B.y0, B.y1]) for (const cz of [-B.R, B.R]) {
+          corner.set(cx, cy, cz).applyMatrix4(m);
+          if (corner.x < t.box[0] + t.dx - slack || corner.x > t.box[1] + t.dx + slack || corner.y < t.box[2] - slack || corner.y > t.box[3] + slack) inside = false;
+        }
+        if (!inside) continue;
+        B.at.push(m); left--;
+        if (w.twig === 'whole') gone.push(o.twig.idx);
+      }
+    }
+    if (gone.length) t.B.wood.idx = t.B.wood.idx.filter((_, i) => !gone.some(([a, b]) => i >= a && i < b));
+  }
+  const out = [];
+  for (const B of byBuild.values()) {
+    for (const part of HAND_PARTS) {
+      if (!B.whole[part]) continue;
+      if (!B.at.length) { if (B.lent) B.whole[part].dispose(); continue; }
+      const mesh = new THREE.InstancedMesh(B.whole[part], _hdPhotoMaterial(part, surf), B.at.length);
+      B.at.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, part === 'leaf' ? leafCol : T.white); });
+      mesh.userData.lent = B.lent; mesh.userData.worn = part === 'pig' ? B.at.length : 0;
+      out.push(mesh);
+    }
+  }
+  return out;
+}
+// Plants whose branch ends are photographed with different things are drawn apart (03d-woody.js, 04-quality.js).
+function woodyWornKey(p, month) { const w = p.drawn ? woodyWorn(p, month) : null; return w ? '_' + w.key : ''; }
+
 // ── the layer ───────────────────────────────────────────────────────────────
 // {group, items: [{b, i, x, y, z, leafCol, pigCol}], plants: [{x, y, z, r, from, to}], buckets,
 //  shown: Set, want: Map, at: [{it, pool, slot}], d2, true2, last, spent}
@@ -439,7 +544,7 @@ function buildWoodyParts(plants, month, year, terrain) {
   for (const p of plants || []) {
     const model = woodyModelFor(p);
     if (!model) continue;
-    const F = partFrames(p, month, WOODY_PARTS.most);
+    const F = partFrames(p, month, WOODY_PARTS.most, model.spread);
     if (!F || !F.frames.length) continue;
     const surf = leafSurfaceFor(p), tint = Object.create(p);
     tint.health = 1; tint.opacity = 1;
@@ -447,7 +552,7 @@ function buildWoodyParts(plants, month, year, terrain) {
     const sheetCol = F.bare ? new THREE.Color(p.bark_color || '#6b5236') : bodyColor(tint, month);
     const leafCol = F.bare ? fadeToward(p.bark_color || '#6b5236', p.opacity) : bodyColor(p, month);
     const pigCol = fadeColor(witherColor(T.white, p.health), p.opacity);
-    const grows = 1 + (F.gain - 1) * WOODY_PARTS.size, rnd = mulberry32(hashPid(p.plant_id) + 7129);
+    const larger = F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size, rnd = mulberry32(hashPid(p.plant_id) + 7129);
     const from = S.items.length, kind = woodyKindOf(p);           // one kind a plant, by where it stands
     let next = 0, ok = true;
     for (const part of model.parts) {
@@ -459,7 +564,7 @@ function buildWoodyParts(plants, month, year, terrain) {
       const n = Math.min(F.frames.length - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
       const how = of(sit.how, 'along'), back = of(sit.back, 0), variants = Math.max(1, part.variants || 1);
       for (let j = 0; j < n; j++) {
-        const v = (indHash(p) + j) % variants;
+        const turn = indHash(p) + j, v = (part.vary ? part.vary(F.frames[next + j], turn) : turn) % variants;
         const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
         let b = by.get(key);
         if (!b) {
@@ -469,10 +574,9 @@ function buildWoodyParts(plants, month, year, terrain) {
         }
         if (!b.pic) { ok = false; break; }
         const fr = F.frames[next + j];
-        // In leaf as much larger than life as the leaves; out of leaf at its
-        // true size, and its picture grows to that with distance.
-        const size = part.len * F.scale * (F.bare ? 1 : grows) * (0.86 + 0.28 * rnd());
-        const it = { b: b, i: b.list.length, p: p, fr: fr, how: how, back: back, size: size, grow: F.bare ? grows : 1,
+        // In leaf as much larger than life as the leaves; out of leaf at its true size.
+        const size = part.len * F.scale * larger * (0.86 + 0.28 * rnd());
+        const it = { b: b, i: b.list.length, p: p, fr: fr, how: how, back: back, size: size,
                      F: F, leafCol: leafCol, pigCol: pigCol, x: fr.x, y: fr.y, z: fr.z };
         b.list.push(it);
         S.items.push(it);
@@ -497,7 +601,7 @@ function buildWoodyParts(plants, month, year, terrain) {
     const n = b.list.length;
     if (!n || !b.pic) continue;
     const geo = _hdOwn(b.pic.geo, n, 0);            // 15j-byhand.js: the card's buffers, and this mesh's own `aGone`
-    const host = new Float32Array(n * 4), at = new Float32Array(n * 4), grow = new Float32Array(n * 4);
+    const host = new Float32Array(n * 4), at = new Float32Array(n * 4);
     const mesh = new THREE.InstancedMesh(geo, b.pic.mat, n), names = new Array(n), ids = new Array(n);
     b.list.forEach((it, i) => {
       const t = _wpPlace(T.M, it.fr, it.how, it.back, it.size), fr = it.fr;
@@ -507,13 +611,11 @@ function buildWoodyParts(plants, month, year, terrain) {
       it.x = T.a.x; it.y = T.a.y; it.z = T.a.z;
       host.set(it.F.host, i * 4);
       at.set([fr.ux + fr.vx * t, fr.uy + fr.vy * t, fr.uz + fr.vz * t, it.F.wind], i * 4);
-      grow.set([it.grow, T.b.x, T.b.y, T.b.z], i * 4);
       names[i] = it.p.common_name || ''; ids[i] = it.p.plant_id;
       it.fr = it.F = null;                          // only the build needs them
     });
     geo.setAttribute('aHost', new THREE.InstancedBufferAttribute(host, 4));
     geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4));
-    geo.setAttribute('aGrow', new THREE.InstancedBufferAttribute(grow, 4));
     mesh.castShadow = false;                        // as a flower card casts none: the body's leaves do
     mesh.receiveShadow = true;
     mesh.instanceMatrix.needsUpdate = true;
@@ -577,7 +679,6 @@ function stepWoodyParts(t) {
     S.last = t;
     const reach = (typeof STYLISED !== 'undefined' && STYLISED) ? 0
       : (WOODY_PARTS.reach || NEAR_BLOOMS.reach)[q];                 // 15h-clusters.js
-    if (reach > 0) _wpReach.value = reach;
     const e = camera.position, d2 = S.d2, far = reach * WOODY_PARTS.keep;
     camera.getWorldDirection(T.F);
     d2.fill(Infinity);

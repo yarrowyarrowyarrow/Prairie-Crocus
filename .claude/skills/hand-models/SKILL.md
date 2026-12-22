@@ -45,7 +45,8 @@ chunk's header.
   by `html/scene3d/22k-woodyparts.js`; near the eye a part is itself, beyond
   that a picture of itself. `docs/plans/woody-by-hand/design.md` is the
   design and its ten increments (bark is made, V4.63: a species' row in
-  `html/scene3d/22e-woodybark.js`; leaf and habit come after);
+  `html/scene3d/22e-woodybark.js`; and leaves, V4.64: a row in
+  `html/scene3d/22c-leafrows.js`; habit comes after);
   `html/scene3d/22m-cherries.js` is the pattern for a family's chunk, which
   goes between the layer and `23-pond.js` in `chunks.js`. Its loop:
   `python tools/hand_models/check_woody.py NAMES`, then
@@ -55,7 +56,16 @@ chunk's header.
   Male and female on separate plants are a model's `kinds`: a plant is one
   or the other by where it stands (the owner: "get both sexes made and mix
   them"); `html/scene3d/22n-willows.js` is the pattern, and names in
-  `alike` the stages both carry the same. The Wild Raspberry alone is to be made whole in the kit.
+  `alike` the stages both carry the same. A tree has six times as many shoots as a plant carries
+  parts, so its model says `spread`, the share of its shoots they are dealt
+  evenly over, or only its top is in flower (V4.62); a part whose builds suit
+  different twigs says which a twig gets (`vary`: the poplar's catkins hang
+  plumb from a twig of any slope); a flat cluster's picture is taken from above
+  as well (`far: 'plate'`). **A part says what share of a branch's shoots carry
+  one** (`sit.ends`, by stage, V4.64): a crown's card shows a dozen shoots and is
+  photographed with the parts on them, and without `ends` a shrub in full
+  blossom is green with specks. Read the share off a photograph of a whole
+  branch, not of one cluster. The Wild Raspberry alone is to be made whole in the kit.
 
 Which plants are kin is `tools/hand_models/families.json`, a judgement: move
 a plant there when its photographs say it belongs elsewhere.

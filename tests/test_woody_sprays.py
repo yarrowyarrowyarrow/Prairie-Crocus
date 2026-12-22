@@ -94,6 +94,8 @@ for (const [sp, shape, arrangement, L, h] of KINDS) {
       young: mean(young.leaves.map((l) => l.len)), bare_leaf: bare.leaf.idx.length, bare_wood: bare.wood.idx.length,
       same_twigs: JSON.stringify(full.ends) === JSON.stringify(bare.ends) && JSON.stringify(full.ends) === JSON.stringify(young.ends),
       same_again: JSON.stringify(full.leaf.pos) === JSON.stringify(again.leaf.pos),
+      // Each side shoot of the bare end, and which of its wood it is: from its foot to its end, one after another.
+      shoots: bare.twigs.map((t, k) => t && { end: Math.hypot(...[0, 1, 2].map((j) => bare.ends[k][j] - t.from[j])), idx: t.idx }).filter(Boolean),
       out: mean(full.leaves.map((l) => l.n[2])), up: mean(full.leaves.map((l) => -_hdDot(l.n, g))),
       hang: mean(full.leaves.map((l) => _hdDot(l.d, g))), stand: mean(young.leaves.map((l) => _hdDot(l.d, g))),
       cover: S.cover, dark: Math.min(...own), light: Math.max(...own) });
@@ -147,6 +149,25 @@ class ABranchEnd(unittest.TestCase):
                 self.assertEqual(end["bare_leaf"], 0)
                 self.assertGreater(end["bare_wood"], 0)
 
+    def test_a_shoot_knows_which_of_the_wood_it_is(self):
+        """What is photographed in a bare shoot's place (a willow's catkin twig,
+        22k-woodyparts.js) stands where it stood and takes its wood away."""
+        shoots = 0
+        for name, got in self.got.items():
+            for i, end in enumerate(got["ends"]):
+                with self.subTest(name, end=i):
+                    last = 0
+                    for shoot in end["shoots"]:
+                        a, b = shoot["idx"]
+                        shoots += 1
+                        self.assertGreater(shoot["end"], 0.005)
+                        self.assertGreaterEqual(a, last)
+                        self.assertGreater(b, a)
+                        self.assertEqual((a % 3, b % 3), (0, 0))
+                        last = b
+                    self.assertLess(last, end["bare_wood"] + 1)
+        self.assertGreater(shoots, 40)
+
     def test_a_spring_leaf_is_smaller_and_stands(self):
         for which, _leaf, _length, end in self._ends():
             with self.subTest(which):
@@ -180,6 +201,37 @@ class ABranchEnd(unittest.TestCase):
         got = run_node(_builder() + "console.log(JSON.stringify([Object.keys(LEAF_BY_SPECIES), Object.keys(LEAF_BY_GENUS)]));")
         self.assertEqual([s for s in got[0] if s not in species], [])
         self.assertEqual([g for g in got[1] if g not in {s.split()[0] for s in species}], [])
+
+    def test_every_number_a_row_gives_is_read(self):
+        """A young leaf's own colour (`new`) stood in three rows for a day and was
+        read nowhere: a row that says what nothing listens to looks like data."""
+        got = run_node(_builder() + """
+const keys = new Set(), rows = [LEAF_BASE].concat(...[LEAF_BY_SHAPE, LEAF_BY_GENUS, LEAF_BY_SPECIES].map((t) => Object.values(t)));
+for (const row of rows) for (const [k, v] of Object.entries(row)) {
+  keys.add(k);
+  if (v && typeof v === 'object' && !Array.isArray(v)) for (const j of Object.keys(v)) keys.add(k + '.' + j);
+}
+console.log(JSON.stringify([...keys]));""")
+        code = _js("22d-woodysprays.js") + _js("22f-spraylook.js")
+        self.assertGreater(len(got), 40)
+        self.assertEqual([k for k in got if not re.search(r"\.%s\b" % k.split(".")[-1], code) and not re.search(r"[{,] %s[,:} ]" % k, code)], [])
+
+    def test_a_green_too_pure_is_drawn_in(self):
+        """The purest greens the catalogue records are the furthest from their
+        photographs. A grey leaf is not made green by it, nor a plain one moved
+        far, and a species that was measured has its own."""
+        got = run_node(_function("22f-spraylook.js", "sprigTint") + """
+const lin = (h) => { const [r, g, b] = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)); return { r, g, b }; };
+console.log(JSON.stringify({ pure: sprigTint({}, lin('#3f6e32')), plain: sprigTint({}, lin('#6a8c50')), grey: sprigTint({}, lin('#a8ae9c')),
+  black: sprigTint({}, { r: 0, g: 0, b: 0 }), own: sprigTint({ tint: [1, 2, 3] }, lin('#3f6e32')) }));""")
+        self.assertGreater(got["pure"][0], 1.2)
+        self.assertGreater(got["pure"][2], 1.1)
+        for k in ("plain", "grey"):
+            for v in got[k]:
+                self.assertTrue(0.88 < v < 1.12, (k, got[k]))
+        for v in got["black"] + got["pure"]:
+            self.assertTrue(0.89 < v < 1.41, got)
+        self.assertEqual(got["own"], [1, 2, 3])
 
 
 @skip_without_node

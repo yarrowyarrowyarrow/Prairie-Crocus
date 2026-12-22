@@ -34,13 +34,14 @@ iframe{width:640px;height:480px;border:0;display:block}
 //     triangles against the cap, whether each one's picture is collapsed and
 //     the part stands at its picture's matrix; and from 12 m, that none is;
 //   * each sheet of pictures and the share of it that is covered;
+//   * the pictures of whole branch ends the crowns wear, and how many parts
+//     each was photographed with (V4.64);
 //   * the wind: a speck on the crown where a part sits, drawn by the body's
 //     own material, a speck drawn by the pictures' material and one by the
 //     parts' own, each photographed alone at two moments of a strong wind:
 //     how far each moved on the screen;
-//   * out of leaf: how large a bar drawn by the pictures' material is from
-//     inside the reach and from beyond three times it, and how far a speck at
-//     the twig's end, drawn grown, is from where the twig ends.
+//   * how large a bar drawn by the pictures' material is from inside the
+//     reach and from beyond three times it: a picture is one size.
 // The result goes into document.title as "MEASURED {...}", as the other
 // probes' does.
 
@@ -78,14 +79,14 @@ function madeUp(w, key, spec) {
 function seats(w, sc) {
   const T = w.THREE, m = new T.Matrix4(), f = new T.Vector3(), y = new T.Vector3(), v = new T.Vector3();
   const plants = w.eval('lastSceneObj').plants, models = w.eval('WOODY_MODELS'), kinds = new Map();
-  const res = { parts: 0, off: 0, turned: 0, size: [1e9, 0], grow: [1e9, 0], back: [1e9, 0], hang: 0, kinds: [], plants: [] };
+  const res = { parts: 0, off: 0, turned: 0, size: [1e9, 0], back: [1e9, 0], hang: 0, kinds: [], plants: [] };
   w.eval('plantsGroup').traverse((o) => {
     if (!o.isInstancedMesh || o.userData.part !== 'part_picture') return;
     const [kit, stage] = o.userData.partKey.split('|'), [species, name, kind] = kit.split('/');
     const part = models[species].parts.find((q) => q.name === name);
     const how = typeof part.sit.how === 'function' ? part.sit.how(stage, kind || '') : part.sit.how || 'along';
     res.kinds.push({ key: o.userData.partKey, count: o.count, how: how, len: part.len });
-    const frames = new Map(), grow = o.geometry.attributes.aGrow, host = o.geometry.attributes.aHost;
+    const frames = new Map(), host = o.geometry.attributes.aHost;
     for (let i = 0; i < o.count; i++) {
       // Its plant is the one standing where its host stands (a kind of plant is not one planting).
       const p = plants.find((q) => Math.abs(q.x - host.getX(i)) < 1e-3 && Math.abs(-q.y - host.getY(i)) < 1e-3);
@@ -109,9 +110,8 @@ function seats(w, sc) {
       res.turned = Math.max(res.turned, Math.acos(Math.min(1, y.dot(want))));
       if (how === 'hang') res.hang++;
       res.size = [Math.min(res.size[0], size), Math.max(res.size[1], size)];
-      res.grow = [Math.min(res.grow[0], grow.getX(i)), Math.max(res.grow[1], grow.getX(i))];
       // How far back from its twig's end its foot is, in its own lengths.
-      const back = Math.hypot(grow.getY(i), grow.getZ(i), grow.getW(i));
+      const back = Math.hypot(f.x - dir.x, f.y - dir.y, f.z - dir.z) / (size * part.len);
       res.back = [Math.min(res.back[0], back), Math.max(res.back[1], back)];
       res.parts++;
       res.gain = F.gain; res.bare = F.bare; res.scale = F.scale; res.sites = F.total;
@@ -132,9 +132,28 @@ function sites(w) {
     const row = { name: o.userData.pick[0], leaves: !!u.woody, sites: s.length, ends: (u.crown || []).length, gain: u.gain,
                   short: s.filter((q) => !(q.len > 0)).length, astray: 0, cards: null };
     if (u.woody) {
-      // A leaf card is four corners; its end is the middle of its last two.
+      // A leaf card is four corners; its end is the middle of its last two. A
+      // card with a whole branch end's picture on it (V4.64) has its shoot's end
+      // somewhere on it, and a little before it or behind.
       const P = o.geometry.attributes.position, tips = new Set(), cell = (x) => Math.round(x * 1e4);
       row.cards = P.count / 4;
+      if (u.sprig) {
+        const V = w.THREE.Vector3, at = (i) => new V().fromBufferAttribute(P, i), cards = [];
+        for (let i = 0; i + 3 < P.count; i += 4) {
+          const a = at(i), U = at(i + 1).sub(a), L = at(i + 3).sub(a);
+          cards.push({ a, U, L, N: new V().crossVectors(U, L).normalize(), u2: U.lengthSq(), l2: L.lengthSq() });
+        }
+        const r = new V();
+        for (const q of s) {
+          if (!cards.some((c) => {
+            r.set(q.x - c.a.x, q.y - c.a.y, q.z - c.a.z);
+            const x = r.dot(c.U) / c.u2, y = r.dot(c.L) / c.l2;
+            return x > -0.05 && x < 1.05 && y > 0.4 && y < 1.05 && Math.abs(r.dot(c.N)) < 0.2 * Math.sqrt(c.l2);
+          })) row.astray++;
+        }
+        rows.push(row);
+        return;
+      }
       for (let i = 0; i + 3 < P.count; i += 4) {
         tips.add(cell((P.getX(i + 2) + P.getX(i + 3)) / 2) + ',' + cell((P.getY(i + 2) + P.getY(i + 3)) / 2) + ','
                  + cell((P.getZ(i + 2) + P.getZ(i + 3)) / 2));
@@ -151,6 +170,18 @@ function sites(w) {
     rows.push(row);
   });
   return rows;
+}
+
+// The branch ends' pictures the crowns wear this month (22f-spraylook.js), with
+// how many parts each was photographed with (22k-woodyparts.js woodyWorn).
+function worn(w) {
+  const found = new Map(), looks = [...w.eval('_SPRIG_LOOKS').values()];
+  w.eval('plantsGroup').traverse((o) => {
+    if (!o.material || Array.isArray(o.material) || !o.material.userData.sprig) return;
+    const l = looks.find((q) => q.map === o.material.map);
+    if (l) found.set(l.key, { state: l.state, worn: l.worn || 0, plants: (found.get(l.key) || { plants: 0 }).plants + o.count });
+  });
+  return Array.from(found.values());
 }
 
 function near(w) {
@@ -211,10 +242,10 @@ function seen(w, mesh, time, blowing) {
 }
 
 // A speck (or, `bar`, a bar a part long) to be drawn by one of the three
-// materials a part meets; `where`, its place in the part's own frame. (Its
+// materials a part meets. (Its
 // arrays are the frame's own kind: three.js asks whether an array is a
 // Float32Array, and this page's is another page's.)
-function speck(w, kind, it, bar, where) {
+function speck(w, kind, it, bar) {
   const T = w.THREE, pic = it.b.mesh, M = new T.Matrix4(), from = pic.geometry.attributes;
   let geo, mat;
   if (kind === 'leaf') {
@@ -230,15 +261,27 @@ function speck(w, kind, it, bar, where) {
     M.compose(new T.Vector3(host.x, host.gy, host.z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), host.rotY),
               new T.Vector3(host.sxz, host.sy, host.sxz));
     const n = geo.attributes.position.count, uv = new w.Float32Array(n * 2);
-    for (let i = 0; i < n; i++) { uv[i * 2] = 0.5; uv[i * 2 + 1] = 0.02; }
+    // Where the card's picture is opaque: a leaf or a twig of a branch end's (V4.64), or the foot of a painted twig.
+    let u0 = 0.5, v0 = 0.02;
+    const sheet = mat.userData.sprig && mat.map.image;
+    if (sheet) for (let i = Math.floor(sheet.data.length / 16) * 4; i < sheet.data.length; i += 4) if (sheet.data[i + 3] === 255) {
+      u0 = ((i / 4) % sheet.width + 0.5) / sheet.width; v0 = (Math.floor(i / 4 / sheet.width) + 0.5) / sheet.height; break;
+    }
+    for (let i = 0; i < n; i++) { uv[i * 2] = u0; uv[i * 2 + 1] = v0; }
+    const along = new w.Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { along[i * 4 + 1] = 1; along[i * 4 + 3] = 1; }
+    geo.setAttribute('aAlong', new T.BufferAttribute(along, 4));
+    geo.setAttribute('aSide', new T.BufferAttribute(new w.Float32Array(n), 1));
     geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
     geo.setAttribute('color', new T.BufferAttribute(new w.Float32Array(n * 3).fill(1), 3));
   } else {
-    geo = bar ? new T.BoxGeometry(0.3, 1, 0.3).translate(0, 0.5, 0) : new T.OctahedronGeometry(0.05);
-    if (where) geo.translate(where.x, where.y, where.z);
     pic.getMatrixAt(it.i, M);
+    // The speck is a twentieth of the part, and 4 mm at the least: a haw's part is 5 cm long, and a twentieth of
+    // that is two pixels wide from here, which can fall between them.
+    const least = 0.004 / new T.Vector3().setFromMatrixColumn(M, 1).length();
+    geo = bar ? new T.BoxGeometry(0.3, 1, 0.3).translate(0, 0.5, 0) : new T.OctahedronGeometry(Math.max(0.05, least));
     const n = geo.attributes.position.count, one = (size, v) => new T.InstancedBufferAttribute(new w.Float32Array(size).fill(v), size);
-    for (const name of ['aHost', 'aAt'].concat(kind === 'picture' ? ['aGrow'] : [])) {
+    for (const name of ['aHost', 'aAt']) {
       const a = one(4, 0);
       a.setXYZW(0, from[name].getX(it.i), from[name].getY(it.i), from[name].getZ(it.i), from[name].getW(it.i));
       geo.setAttribute(name, a);
@@ -274,7 +317,7 @@ async function run(w, job) {
     w.permaSetScene(sc);
     await until(() => w.permaModelsReady(), 60000);
     await sleep(400);
-    const S = w.eval('_wp'), row = { drawn: drawn(w), sites: sites(w), seats: seats(w, sc), year: [] };
+    const S = w.eval('_wp'), row = { drawn: drawn(w), sites: sites(w), seats: seats(w, sc), worn: worn(w), year: [] };
     const p0 = w.eval('lastSceneObj').plants[0];
     // The layer's own year against the fruit layer's, month by month.
     for (let k = 1; k <= 12; k++) row.year.push(w.woodyYear(p0, k).held === (w.fruitInSeason(p0, k) === 'held'));
@@ -283,7 +326,10 @@ async function run(w, job) {
       look(w, at, [it.x + 0.3, it.y + 0.15, it.z + 0.4]);
       row.near = near(w);
       row.picture = w.permaSnapshot({ width: 160, height: 120 }).length;   // a shader that will not compile is an error here
-      look(w, at, [it.x + 7, it.y + 2, it.z + 9.5]);                       // 12 m off
+      // 12 m off; and off a tree, whose crown is as wide as that, as much further that way as leaves every part 6 m clear.
+      let k = 1;
+      while (S.items.some((o) => Math.hypot(o.x - it.x - 7 * k, o.y - it.y - 2 * k, o.z - it.z - 9.5 * k) < 6)) k += 0.25;
+      look(w, at, [it.x + 7 * k, it.y + 2 * k, it.z + 9.5 * k]);
       row.far = near(w);
       // The wind, a metre and a bit off, at two moments: strong, and on a tall
       // tree, whose top would swing out of the picture, less so.
@@ -294,14 +340,13 @@ async function run(w, job) {
         const mesh = speck(w, kind, it), a = seen(w, mesh, 3.1, blowing), b = seen(w, mesh, 4.3, blowing);
         row.wind[kind] = a && b ? [b.x - a.x, b.y - a.y, a.n] : null;
       }
-      // Out of leaf, a picture grows with distance: how large a bar a part long is drawn
-      // (the root of the pixels it covers, times how far off it is), near and far.
+      // How large a bar a part long is drawn (the root of the pixels it covers,
+      // times how far off it is), near and far.
       const reach = res.reach[q], bar = speck(w, 'picture', it, true), cam = w.eval('camera'), fov = cam.fov;
       const M = new w.THREE.Matrix4(), mid = new w.THREE.Vector3(), up = new w.THREE.Vector3();
       it.b.mesh.getMatrixAt(it.i, M);
       const long = up.setFromMatrixColumn(M, 1).length();          // the bar, in metres, near the eye
       mid.setFromMatrixPosition(M).addScaledVector(up, 0.5);
-      w.eval('_wpReach').value = reach;
       row.grown = [];
       // A long lens that holds the whole bar from the nearer place, in still air.
       cam.fov = 2 * Math.atan(1.2 * long / (reach * 0.8)) * 180 / Math.PI; cam.updateProjectionMatrix();
@@ -310,11 +355,6 @@ async function run(w, job) {
         const s = seen(w, bar, 0, 0);
         row.grown.push(s ? Math.sqrt(s.n) * d : 0);
       }
-      // It grows about its twig's end: a speck there, drawn from where it is
-      // fully grown, is where the twig ends on the screen (in pixels off it).
-      const g = it.b.mesh.geometry.attributes.aGrow, end = new w.THREE.Vector3(g.getY(it.i), g.getZ(it.i), g.getW(it.i));
-      const dot = seen(w, speck(w, 'picture', it, false, end), 0, 0), at2 = end.clone().applyMatrix4(M).project(cam);
-      row.end = dot ? [dot.x + 0.5 - (at2.x * 0.5 + 0.5) * 640, dot.y + 0.5 - (at2.y * 0.5 + 0.5) * 480] : null;
       cam.fov = fov; cam.updateProjectionMatrix();
     }
     row.sheets = w.woodySheetsNow();

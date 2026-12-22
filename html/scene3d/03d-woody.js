@@ -790,7 +790,7 @@ function buildShrubLayer(list, month, year, terrain) {
     const own = woodyKeyFor(p);                        // its own numbers (V3.49)
     const vkey = own || variantKeyFor(p, 'shrub');
     const bark = barkClassFor(p), surf = leafSurfaceFor(p);
-    const bk = prof.id + '_' + v + '_' + vkey + '_' + bark + '_' + surf;
+    const bk = prof.id + '_' + v + '_' + vkey + '_' + bark + '_' + surf + woodyWornKey(p, month);
     (buckets[bk] = buckets[bk]
       || { prof, v, vkey, bark, surf, own, morph: own ? p : morphOf(p, 'shrub'), items: [] })
       .items.push(p);

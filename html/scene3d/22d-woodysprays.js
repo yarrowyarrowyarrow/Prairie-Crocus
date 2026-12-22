@@ -52,6 +52,7 @@ const SPRIG = {
   dark: 0.62,                // how much darker a leaf is with nothing but leaves close over it
   inner: 0.34,               // and how much darker an end is at its foot, which is inside the crown, than at its tip
   room: 0.6,                 // the share of the sheet's scale that white is written at (as HAND_CARD's)
+  petal: 0.78,               // the share of the light behind a photographed petal that comes through it (as `handLit` near the eye)
   keep: 72,                  // megabytes kept of what the standing scene does not wear
 };
 // Which way is down, in the frame of an end: its shoot climbing steeply, a
@@ -61,7 +62,7 @@ const SPRIG_HANGS = [[0.12, -0.84, -0.53], [-0.42, -0.42, -0.8], [0.5, 0.02, -0.
 // ── what an end is written into ─────────────────────────────────────────────
 function _spNew() {
   return { leaf: { pos: [], at: [], own: [], idx: [] }, wood: { pos: [], nrm: [], col: [], idx: [] },
-           ends: [], leaves: [], n: 0 };
+           ends: [], twigs: [], leaves: [], n: 0 };
 }
 
 // Half a blade's outline from its foot to its tip, [[across, along], …] in
@@ -264,10 +265,13 @@ function sprigBuild(row, L, h, g, seed, how) {
     // A shoot turns up to the light as it goes, a little crooked at its nodes.
     const toward = _hdUnit(_hdAdd(dir, _hdMul(g, -(row.climb == null ? 0.25 : row.climb))));
     const pts = handPath(from, dir, toward, len, 6, 1).map((q, i) => (i ? _hdAdd(q, [(rnd() - 0.5) * tw.zig * len, 0, (rnd() - 0.5) * tw.zig * len]) : q));
+    const first = B.wood.idx.length;
     sprigTwig(B, pts, r, Math.max(0.0005, r * 0.55), fresh ? young : old, young, 4);
     if (bearing) nodesOf(pts, len > 3 * row.gap ? 0.14 : 0.35, 1, row.gap, len, fresh);
     const e = pts[pts.length - 1];
     B.ends.push([e[0], e[1], e[2], ..._hdUnit(_hdSub(e, pts[pts.length - 2]))]);
+    // The shoot itself, for what may be photographed in its place (22k-woodyparts.js): from where, and which of the wood it is.
+    B.twigs[B.ends.length - 1] = { from: from, idx: [first, B.wood.idx.length] };
     return pts;
   };
   // Its own twig: last year's wood below, this year's growth above.

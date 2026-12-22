@@ -27,6 +27,14 @@ long module), and each child writes every test's outcome to a file as it
 happens. A child that dies is reported with how it ended, the test it was in,
 and the end of its output, and the other modules' results stand.
 
+And its own temp folder, gone when it ends (V4.64)
+--------------------------------------------------
+Leaving with ``os._exit`` (below) also leaves everything a test put in the
+temp folder: a throwaway catalogue for most modules, whole built websites for
+some, 1.2 GB a run. Twenty-two runs filled a disk of 30 GB, and the run that
+found it full died halfway. Each child is now given a folder of its own to
+call temp, inside the run's, and that goes when the child has ended.
+
 The slow tier
 -------------
 Tests marked ``@slow`` in ``tests/_support.py`` (the website builds, the
@@ -249,8 +257,14 @@ def run_child(module: str, events_path: str, timeout_s: float) -> None:
 class Module:
     """One module's child process and what it reported."""
 
-    def __init__(self, name: str, folder: str):
+    #: How long a path to a child's temp folder may be. Chromium keeps a socket
+    #: some 45 characters below it, and a socket's whole path may have 104 on
+    #: macOS, whose own temp folder is half of that already.
+    TEMP_PATH_MAX = 58
+
+    def __init__(self, name: str, folder: str, number: int = 0):
         self.name = name
+        self.temp = os.path.join(folder, f"t{number}")
         stem = name.replace(".", "_")
         self.events_path = os.path.join(folder, stem + ".jsonl")
         self.log_path = os.path.join(folder, stem + ".log")
@@ -264,6 +278,9 @@ class Module:
     def start(self, env: dict, timeout_s: float) -> None:
         self.started = time.monotonic()
         self._log = open(self.log_path, "wb")
+        if os.name == "nt" or len(self.temp) <= self.TEMP_PATH_MAX:
+            os.makedirs(self.temp, exist_ok=True)
+            env = dict(env, TMPDIR=self.temp, TEMP=self.temp, TMP=self.temp)
         self.proc = subprocess.Popen(
             [sys.executable, os.path.abspath(__file__), "--child", self.name,
              self.events_path, str(timeout_s)],
@@ -281,6 +298,7 @@ class Module:
         self.seconds = time.monotonic() - self.started
         self._log.close()
         self.events = _read_events(self.events_path)
+        shutil.rmtree(self.temp, ignore_errors=True)
         return True
 
     # What the events say.
@@ -400,7 +418,7 @@ def run_parallel(names: list[str], args, env: dict) -> int:
     # One seeded catalogue for the whole run, made by the first module to ask
     # (tests/_support.temp_db): a copy is milliseconds, a seed most of a second.
     env = dict(env, PRAIRIE_CROCUS_TEST_TEMPLATE=os.path.join(folder, "template"))
-    waiting = [Module(n, folder) for n in order]
+    waiting = [Module(n, folder, i) for i, n in enumerate(order)]
     running: list[Module] = []
     done: list[Module] = []
     out = args.out
