@@ -439,6 +439,18 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: it opens as quickly as it did.
   - Wrong if: the first opening takes noticeably longer than V4.61's (each bark's pattern is painted once, the first time a plant wears it: about a second for all of them here).
   - From: [V4.63](plans/V4.63-bark-on-its-own-stem.md)
+- [ ] **Place a Saskatoon Berry, a Red Osier Dogwood, a Woods' Rose, a Silverberry, a Shrubby Cinquefoil and a Paper Birch four metres apart → View → 3D Preview → Year: 10 → Season: July → ⚙ → Detail: Lifelike → 🚶 Walk → stand twenty metres off and walk slowly up to each until its leaves fill the view.**
+  - Should see: as the right halves of `docs/plans/V4.64/july.jpg`. Leaves the size of real ones (a Saskatoon's four centimetres, where they were twelve), many of them, each lying its own way: some dark, some catching the sun, some showing a pale back. The silverberry silver-grey, the cinquefoil a mound of small cut leaves. From twenty metres each crown is as full as it is close up.
+  - Wrong if: the crown shimmers or crawls as you walk toward it (between about four and ten metres the leaves pass from soft edges to whole ones: say at what distance); a fine screen of dots lies over the leaves close to (the canvas keeps one sample a pixel on that card: say which card); a crown is thin or see-through from across the yard; or from a hand's breadth away a card seen nearly edge on is a bundle of thin parallel streaks (known; say if it bothers you).
+  - From: [V4.64](plans/V4.64-leaves-at-their-true-size.md)
+- [ ] **The same plants with a Pin Cherry and four Pussy Willows → step Season through January, March, April, May, August, September, October.**
+  - Should see: as `docs/plans/V4.64/seasons.jpg` and `blossom.jpg`. January: every crown a soft haze of fine grey-brown twigs with buds, the dogwood red. March: the willows beaded with silver. May: small folded fresh leaves, the Saskatoon and the Pin Cherry white all over from any distance. August: berries among the leaves. September and October: each leaf turning in its own time, then bare.
+  - Wrong if: a shrub in flower is white only at its outermost tips; winter twigs are black wire, or orange; the plants in January are different plants from July's (the branches should stand where they stood); or stepping the month stops the view for more than about half a second (each kind's pictures are taken again: 0.4 s for ten kinds here).
+  - From: [V4.64](plans/V4.64-leaves-at-their-true-size.md)
+- [ ] **Open your fullest design → View → 3D Preview → ⚙ → Detail: Lifelike → Ctrl+Shift+F for the frame-rate readout → 🚶 Walk along its trees and shrubs, in July and again in January.**
+  - Should see: about the frame rate you had before V4.64 in July; in January about July's (winter crowns had no twigs before and cost half).
+  - Wrong if: it is clearly slower, or the view steps its own Detail down where it did not. Measured only in software here, where most close views got cheaper and a dogwood at a metre a sixth dearer.
+  - From: [V4.64](plans/V4.64-leaves-at-their-true-size.md)
 
 ### If the 3D will not draw
 
