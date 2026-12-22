@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -64,7 +65,9 @@ def cameras(height: float, width: float, focus: float, close: float = 0.0) -> di
 
 
 def spec() -> dict:
-    return json.loads((HERE / "shots.json").read_text(encoding="utf-8"))
+    """The rows: shots.json beside this file, or the file ``HAND_SHOTS`` names
+    (a plant whose row is not in the shared one yet)."""
+    return json.loads(Path(os.environ.get("HAND_SHOTS") or HERE / "shots.json").read_text(encoding="utf-8"))
 
 
 def flower_month(row: dict, want: dict) -> int:

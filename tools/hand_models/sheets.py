@@ -133,6 +133,33 @@ def strips(names: list, folder: Path) -> list:
     return out
 
 
+def overview(names: list, plan: dict, before: Path, after: Path, title: str, was: str):
+    """A family on one page, a row a plant: as it was drawn, then the model
+    whole, close and from 7 m, all in its flowering month. What to look at
+    first when a batch is eighteen plants; each plant's own sheet has the rest."""
+    from PIL import Image, ImageDraw
+    import model_references as mr
+    import shoot
+    rows = {r["scientific_name"]: r for r in json.loads(
+        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    size, left, top = 330, 250, 104
+    heads = ((before, "whole", f"BEFORE ({was})", (150, 40, 40)), (after, "whole", "AFTER: the whole plant", (30, 110, 50)),
+             (after, "close", "AFTER: close", (30, 110, 50)), (after, "far", "AFTER: from 7 m", (30, 110, 50)))
+    im = Image.new("RGB", (left + size * 4 + 30, top + (size + 10) * len(names) + 10), "white")
+    d = ImageDraw.Draw(im)
+    d.text((14, 16), title, fill=(20, 20, 20), font=_font(30))
+    for k, (_folder, _view, label, colour) in enumerate(heads):
+        d.text((left + k * size + (20 if k else 0) + 4, 70), label, fill=colour, font=_font(18))
+    for i, sci in enumerate(names):
+        y, month = top + i * (size + 10), shoot.flower_month(rows[sci], plan.get(sci, {}))
+        d.text((14, y + 8), rows[sci]["common_name"].split(" (")[0], fill=(20, 20, 20), font=_font(19))
+        d.text((14, y + 36), sci, fill=(90, 90, 90), font=_font(13))
+        d.text((14, y + 58), f"month {month}", fill=(90, 90, 90), font=_font(13))
+        for k, (folder, view, _label, _colour) in enumerate(heads):
+            im.paste(_cell(folder / f"{mr.slug(sci)}_m{month}_{view}.jpg", size), (left + k * size + (20 if k else 0), y))
+    return im
+
+
 def table(names: list, before: Path, after: Path, was: str) -> str:
     """The plan's table of what was measured, from the two runs' counts.json:
     the triangles a frame drew before, near and from 7 m, and the model's
@@ -162,6 +189,8 @@ def main(argv=None) -> int:
     ap.add_argument("--was", required=True, help="the release the before pictures are of")
     ap.add_argument("--now", required=True)
     ap.add_argument("--refs", default="", help="the owner's picked photographs: the copy that is not committed")
+    ap.add_argument("--overview", default="", metavar="TITLE",
+                    help="also the plants named on one page, a row each, as _<first word of the title>.jpg")
     args = ap.parse_args(argv)
     import model_references as mr
     import shoot
@@ -174,6 +203,11 @@ def main(argv=None) -> int:
                    Path(args.refs) if args.refs else None, args.was, args.now)
         im.save(out / f"{mr.slug(sci)}.jpg", quality=88 if args.refs else 80)
         print(f"{sci}: {im.size[0]} x {im.size[1]}")
+    if args.overview:
+        page = overview(args.names, plan, Path(args.before), Path(args.after), args.overview, args.was)
+        name = "_" + "".join(c for c in args.overview.split()[0].lower() if c.isalnum()) + ".jpg"
+        page.save(out / name, quality=84)
+        print(f"{out / name}: {page.size[0]} x {page.size[1]}")
     if not args.refs:                      # with the copy the plan keeps: the plan's table too
         print("\n" + table(args.names, Path(args.before), Path(args.after), args.was))
     return 0

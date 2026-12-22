@@ -1,9 +1,10 @@
 The owner on the plants made by hand, 22 December 2026
 ======================================================
 
-Two messages, word for word, spelling included. The first asked for the review that became
+Three messages, word for word, spelling included. The first asked for the review that became
 V4.53 (docs/plans/V4.53-the-by-hand-process-reviewed.md). The second answered that review's
-four questions, and is the first word from the owner on how the models look in the app.
+four questions, and is the first word from the owner on how the models look in the app. The
+third, sent while V4.54 was being made, says how the batches after it are to be run.
 
 1. With twenty-five plants made and the sixth batch just begun:
 
@@ -17,6 +18,10 @@ most planted first), a look on a graphics card, surface and light, and the woody
 "Kin together is fine just batch the work. Models look good in 3d up close. Would like them to
 look better at a distance too. The trees and shrubs work is very important as is the remaining
 most common edmonton plants"
+
+3. While the distance work (V4.54) was under way:
+
+"Continue with ultracode when it comes to further design batches"
 
 What each part is taken to mean, and these readings are a session's, not the owner's:
 
@@ -32,3 +37,8 @@ What each part is taken to mean, and these readings are a session's, not the own
   the 44 woody plants, which the review said the kit is not for as it stands, and what is left
   of the most-likely-planted tier: nineteen plants, twelve of them woody, five grasses and a
   sedge, wild blue flax and prairie sagewort.
+- "Continue with ultracode when it comes to further design batches": "ultracode" is the tool's
+  word for work shared out among several agents by a script (one builds, another who did not
+  build it reviews, a third mends). The batches of plants from V4.55 on are run that way, and
+  so is the design for the trees and shrubs. docs/plans/V4.55-three-families-by-several-hands.md
+  says what was changed so that several can work in one checkout at once.

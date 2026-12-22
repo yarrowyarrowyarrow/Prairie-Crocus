@@ -22,6 +22,7 @@ import os
 import pathlib
 import re
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -247,24 +248,29 @@ for (const key in HAND_MODELS) {
   for (const s of src.match(/'[a-z]+'/g) || []) stages.add(s.slice(1, -1));
   for (const stage of stages) {
     for (const lod of [1, 2]) {
-      const B = handPen(lod);
-      m.build(B, { stage: stage, v: 0, H: H, W: W, rnd: mulberry32(7) });
-      let bad = 0, y0 = 1e9, y1 = -1e9, r = 0, tris = 0;
-      for (const part of ['leaf', 'pig', 'fuzz']) {
-        const P = B[part];
-        tris += P.idx.length / 3;
-        if (P.idx.length % 3 || P.col.length / P.w !== P.pos.length / 3) bad++;
-        if (P.uv && P.uv.length / 2 !== P.pos.length / 3) bad++;
-        if (P.back && P.back.length !== P.pos.length) bad++;
-        for (let i = 0; i < P.pos.length; i += 3) {
-          if (!isFinite(P.pos[i]) || !isFinite(P.pos[i + 1]) || !isFinite(P.pos[i + 2])) bad++;
-          y0 = Math.min(y0, P.pos[i + 1]); y1 = Math.max(y1, P.pos[i + 1]);
-          r = Math.max(r, Math.hypot(P.pos[i], P.pos[i + 2]));
+      // Every variant a model has (V4.55: the grasses have two), the worst of them.
+      let bad = 0, y0 = 1e9, y1 = -1e9, r = 0, most = 0;
+      for (let v = 0; v < (m.variants || 1); v++) {
+        const B = handPen(lod);
+        m.build(B, { stage: stage, v: v, H: H, W: W, rnd: mulberry32(7 + v * 7919) });
+        let tris = 0;
+        for (const part of ['leaf', 'pig', 'fuzz']) {
+          const P = B[part];
+          tris += P.idx.length / 3;
+          if (P.idx.length % 3 || P.col.length / P.w !== P.pos.length / 3) bad++;
+          if (P.uv && P.uv.length / 2 !== P.pos.length / 3) bad++;
+          if (P.back && P.back.length !== P.pos.length) bad++;
+          for (let i = 0; i < P.pos.length; i += 3) {
+            if (!isFinite(P.pos[i]) || !isFinite(P.pos[i + 1]) || !isFinite(P.pos[i + 2])) bad++;
+            y0 = Math.min(y0, P.pos[i + 1]); y1 = Math.max(y1, P.pos[i + 1]);
+            r = Math.max(r, Math.hypot(P.pos[i], P.pos[i + 2]));
+          }
+          for (const c of P.col) if (!isFinite(c) || c < 0) bad++;
+          for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
         }
-        for (const c of P.col) if (!isFinite(c) || c < 0) bad++;
-        for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
+        most = Math.max(most, tris);
       }
-      out[key + '|' + stage + '|' + lod] = { bad: bad, tris: tris, y0: y0 / H, y1: y1 / H, r: r / W };
+      out[key + '|' + stage + '|' + lod] = { bad: bad, tris: most, y0: y0 / H, y1: y1 / H, r: r / W };
     }
   }
 }
@@ -395,6 +401,112 @@ class TheSheets(unittest.TestCase):
         far = cams["far"]
         self.assertGreater(sum((a - b) ** 2 for a, b in zip(far[0], far[1])) ** 0.5, 5.0)
         self.assertLess(far[2], 21)
+
+
+class SeveralHands(unittest.TestCase):
+    """V4.55: a batch is made by several agents at once, a family each
+    (tools/hand_models/batch.workflow.js). What keeps them apart: a shots
+    file of one's own, a check that says in seconds what the suite holds, and
+    a gatherer that takes a row home only whole."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tools = pathlib.Path(ROOT) / "tools" / "hand_models"
+        sys.path.insert(0, str(cls.tools))
+        import brief
+        import check
+        import gather
+        import shoot
+        cls.brief, cls.check, cls.gather, cls.shoot = brief, check, gather, shoot
+        cls.rows = {r["scientific_name"]: r for r in json.loads(
+            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+
+    def test_the_check_says_what_the_stage_tests_hold(self):
+        plant = {"bloom_start": 6, "bloom_end": 8}
+        year = {"months": ["rest"] * 4 + ["leaf", "bud", "flower", "late", "seed", "dry", "rest", "rest"],
+                "winter": "dry", "faint": "leaf"}
+        self.assertEqual(self.check.year_faults(year, plant), [])
+        early = dict(year, months=["rest"] * 3 + ["flower", "leaf", "leaf"] + year["months"][6:])
+        self.assertEqual(len(self.check.year_faults(early, plant)), 2,
+                         "not in flower in its first month, and in flower two months before it")
+        self.assertEqual(len(self.check.year_faults(dict(year, winter="leaf", faint="flower"), plant)), 2)
+        self.assertEqual(len(self.check.year_faults(year, {"bloom_start": None, "bloom_end": None})), 1)
+
+    def test_a_maker_names_a_shots_file_of_its_own(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = pathlib.Path(tmp) / "shots.json"
+            mine.write_text(json.dumps({"Linum lewisii": {"focus": 0.5}}), encoding="utf-8")
+            before = os.environ.get("HAND_SHOTS")
+            os.environ["HAND_SHOTS"] = str(mine)
+            try:
+                self.assertEqual(self.shoot.spec(), {"Linum lewisii": {"focus": 0.5}})
+            finally:
+                if before is None:
+                    del os.environ["HAND_SHOTS"]
+                else:
+                    os.environ["HAND_SHOTS"] = before
+        self.assertIn("Pulsatilla nuttalliana", self.shoot.spec())
+
+    def test_a_row_goes_home_only_whole(self):
+        sci, models = "Viola adunca", _models()
+        row = self.shoot.spec()[sci]
+        with tempfile.TemporaryDirectory() as tmp:
+            after = pathlib.Path(tmp) / "after"
+            after.mkdir()
+            said = self.gather.faults(sci, row, self.rows, models, after)
+            self.assertTrue(said and all("is not there" in line for line in said), said)
+            for key, _caption in row["year"]:
+                (after / f"viola_adunca_{key}.jpg").write_bytes(b"a picture")
+            self.assertEqual(self.gather.faults(sci, row, self.rows, models, after), [])
+            for wrong in (dict(row, year=[["m2_close", "February"]]), dict(row, lens=50),
+                          dict(row, refs=["a photograph"]), dict(row, also={"13": ["close"]}),
+                          dict(row, also={"6": ["sideways"]})):
+                with self.subTest(sorted(wrong)):
+                    self.assertTrue(self.gather.faults(sci, wrong, self.rows, models, after))
+            self.assertEqual(self.gather.faults(sci, {"focus": 0.9}, self.rows, {}, after),
+                             ["no model is registered for it"])
+            self.assertEqual(self.gather.faults("Viola nobody", row, self.rows, models, after),
+                             ["not in the catalogue"])
+
+    def test_the_shared_file_is_written_as_it_is_kept(self):
+        # One row a line, so a release's diff of shots.json is its own rows.
+        shared = self.tools / "shots.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "shots.json"
+            self.gather.write(out, json.loads(shared.read_text(encoding="utf-8")))
+            self.assertEqual(out.read_text(encoding="utf-8"), shared.read_text(encoding="utf-8"))
+
+    def test_a_brief_is_the_plants_form_and_the_owners_words(self):
+        # P12 and the rule on the free-text notes: nothing of a plant's uses
+        # is handed to whoever models it.
+        self.assertFalse(set(self.brief.FACTS) & {"notes", "permaculture_uses", "edible_parts", "sourcing_notes"})
+        pick = {"note": "as the owner wrote it", "wrong": ["leaf"], "star": True,
+                "colours": {"flower": {"hex": "#7755aa"}}}
+        said, row = self.brief.plant("Viola adunca", self.rows["Viola adunca"], pick, {})
+        self.assertEqual(said["key"], "viola adunca")
+        self.assertEqual(said["owner_note_word_for_word"], "as the owner wrote it")
+        self.assertEqual(said["owner_clicked_colours"], {"flower": "#7755aa"})
+        self.assertTrue(set(said["catalogue"]) <= set(self.brief.FACTS))
+        height, width, _plant = self.check.sizes(["Viola adunca"])["viola adunca"]
+        self.assertEqual((float(said["grown_height_m"]), said["grown_width_m"]), (height, round(width, 3)),
+                         "the size in the brief is the size the check and the viewer build it at")
+        self.assertEqual(set(row), {"focus", "flower"})
+        unseen, _row = self.brief.plant("Viola adunca", self.rows["Viola adunca"], None, {})
+        self.assertFalse(unseen["owner_reviewed"])
+        self.assertIsNone(unseen["owner_note_word_for_word"])
+
+    @skip_without_node
+    def test_the_batch_script_parses_and_says_its_rules(self):
+        src = (self.tools / "batch.workflow.js").read_text(encoding="utf-8")
+        self.assertTrue(run_node(
+            "const src = %s.replace('export const meta', 'const meta');"
+            "new (Object.getPrototypeOf(async function () {}).constructor)('args', 'agent', 'pipeline', 'log', src);"
+            "console.log(JSON.stringify(true));" % json.dumps(src)))
+        for rule in ("Write ONLY your own chunk", "do not use git", "Do not run the test suite",
+                     "NEVER run pkill", "HAND_SHOTS=", "Never change the catalogue",
+                     "nothing about its uses", "MUST NOT CHANGE", "owe them nothing"):
+            with self.subTest(rule):
+                self.assertIn(rule, src)
 
 
 # ── the real viewer ──────────────────────────────────────────────────────────

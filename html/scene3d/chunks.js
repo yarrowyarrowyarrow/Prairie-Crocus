@@ -126,6 +126,12 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15x-bearberry.js',
   'scene3d/15y-harebell.js',
   'scene3d/15z-violet.js',
+  // V4.55 (F369): the families that are left, kin together: the grasses, the
+  // sedges and rushes, wild blue flax, the sageworts.
+  'scene3d/15zb-grasses.js',
+  'scene3d/15zc-sedges.js',
+  'scene3d/15zd-flax.js',
+  'scene3d/15ze-sageworts.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

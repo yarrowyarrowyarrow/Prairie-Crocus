@@ -1,6 +1,6 @@
 ---
 name: hand-models
-description: Use when making a plant by hand for the 3D preview (a species' own model on html/scene3d/15j-byhand.js's kit), adding its kin as a row of a model already made, photographing a model before and after for the owner, or choosing which plants to make next. Covers the order that costs least (kin together, queue.md), the commands in tools/hand_models/ (the photographs, the seconds-long model check, the pictures, the sheets, the plan's table), the faults every first build has had, the budgets, what a release updates and what it no longer has to, and what this process cannot reach (surface and light). Read scene-3d/models.md first for what a model is.
+description: Use when making a plant by hand for the 3D preview (a species' own model on html/scene3d/15j-byhand.js's kit), adding its kin as a row of a model already made, running a batch of families with several agents at once, photographing a model before and after for the owner, or choosing which plants to make next. Covers the order that costs least (kin together, queue.md), the commands in tools/hand_models/ (the photographs, the brief, the seconds-long model check, the pictures, the sheets, the plan's table), the batch script and what keeps several agents apart, the faults every first build has had, the budgets, what a release updates and what it no longer has to, and what this process cannot reach (surface and light). Read scene-3d/models.md first for what a model is.
 ---
 
 # Making a plant by hand
@@ -14,11 +14,13 @@ says what a model is and how the two distances work; the kit's own header
 **procedure**: what to make next, in what order, with which commands, and
 what went wrong the first twenty-five times.
 
-The owner's standing words (`docs/feedback/2026-12-21-reference-page-notes.txt`
-and the plans from `docs/plans/V4.48-five-plants-by-hand.md` on): favourites
-first, then the most planted, five at a time, each shown before and after.
-The owner's note on a plant, where there is one, is what the model answers,
-word for word in the chunk's header.
+The owner's standing words (`docs/feedback/2026-12-21-reference-page-notes.txt`,
+`docs/feedback/2026-12-22-kin-together-and-the-distance.txt` and the plans
+from `docs/plans/V4.48-five-plants-by-hand.md` on): favourites first, then
+the most planted; since 22 December kin together, in batches made by several
+agents at once, each plant shown before and after. The owner's note on a
+plant, where there is one, is what the model answers, word for word in the
+chunk's header.
 
 ## The order: kin together
 
@@ -79,6 +81,49 @@ are never committed.
    of triangles; the same with `--refs S/refs` and another folder makes the
    owner's copy with the photographs. Send the owner's copy.
 6. **The queue.** `python tools/hand_models/kinship.py` rewrites `queue.md`.
+
+## Several hands at once
+
+From V4.55 a batch is made by several agents in one checkout at the same
+time, a family each (the owner: "Continue with ultracode when it comes to
+further design batches"). `tools/hand_models/batch.workflow.js` is the
+script, and `docs/plans/V4.55-three-families-by-several-hands.md` says why
+it is shaped as it is.
+
+1. **Choose the families** from `queue.md`, and in each the plants that make
+   its model grow every kind of flower or head the rest of the family will
+   need: with those made, each plant left is a row.
+2. **List each new chunk in `chunks.js`**, holding nothing, before anyone
+   starts. No agent edits the list.
+3. **`python tools/hand_models/brief.py PICKS.json S/<family> NAMES`** for
+   each family writes the brief its builder reads and a shots file of its
+   own. Name a plant that is made already when its kin are to be rows of its
+   chunk: the brief marks it, and the script holds it unchanged.
+4. **Run the script** with the Workflow tool (`scriptPath`, and `args` as the
+   file's header lists them). For each family one agent builds; a second,
+   which did not build it, reviews plant by plant and says "ship" or "fix"; a
+   third mends. A family's `shape` is its builder's whole idea of it: write
+   what tells its plants apart, part by part.
+5. **Read what came back, and look yourself.** Each stage returns a score and
+   the weakest part of every plant, and the strips are in
+   `S/<family>/after/`. The reviewer is a second reader of the same pictures,
+   not the owner.
+6. **`python tools/hand_models/gather.py S/<family> …`** checks the finished
+   rows and writes them into the shared `shots.json`. Then steps 5 and 6
+   above, the suite, and the release.
+
+What keeps them out of each other's way: an agent writes its own chunk and
+its own scratch folder and nothing else, uses no git, runs no suite and stops
+no browser. `HAND_SHOTS=<file>` points `check.py` and `shoot.py` at a shots
+file of its own; `check.py` leaves out a neighbour's chunk that does not
+parse, and names it; and `check.py` says the stage rules the suite holds, so
+nobody needs the suite to know a year is wrong.
+
+**A run can be cut off.** The account's usage limit stopped V4.55's first run
+after twenty minutes, every agent at once and none returned. What was on disk
+was most of three chunks. Run `check.py` on what is there, write what stands
+and what is wrong into each family's `left`, and run the script again: a
+builder told that continues and does not begin again.
 
 ## What every first build got wrong
 

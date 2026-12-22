@@ -85,5 +85,40 @@ whatever its distance, `--draw far` every one as its cards even close to,
 and `--draw light` the cards off (the light plant, as before V4.54): the
 same view three ways is how a far picture is judged.
 
+## A batch by several agents at once (V4.55)
+
+```bash
+# a. each family's brief, and a shots file of its own (the folder is the family's scratch)
+python tools/hand_models/brief.py PICKS.json S/grasses "Elymus canadensis" "Festuca hallii"
+
+# b. the batch: the Workflow tool, not a shell
+#    Workflow({ scriptPath: 'tools/hand_models/batch.workflow.js', args: { root, scratch: S, families: [...] } })
+
+# c. check the finished rows and bring them into the shared shots.json
+python tools/hand_models/gather.py --dry S/grasses S/sedges
+python tools/hand_models/gather.py S/grasses S/sedges
+```
+
+a. `brief.py` writes `brief.json`: each plant's key, the height and width the
+   viewer will draw it at, the months the scene gives it, the catalogue's
+   facts a model reads, and the owner's note, ticks and clicked colours where
+   the plant was reviewed. It prints one line a plant; `MADE ALREADY` marks
+   one whose kin are being added to its chunk. A second run keeps the rows
+   its maker has finished.
+b. `batch.workflow.js` is run by a session, a family a pipeline: build,
+   review by an agent that did not build it, fix. Its header lists `args`.
+   Every command an agent runs is prefixed `HAND_SHOTS=S/<family>/shots.json`,
+   which points `check.py` and `shoot.py` at that family's rows: nobody
+   writes the shared file while others are reading it.
+c. `gather.py` refuses a row whose plant has no model, whose `year` names a
+   picture the row does not take or that is not in `S/<family>/after/`, or
+   whose `refs` are not at most five photograph ids, and writes nothing while
+   anything is refused. `--dry` only checks. Read "REFUSED" lines; the last
+   line says how many rows went in.
+
+`check.py` leaves out a chunk that does not parse and names it ("left out"),
+and fails only for a plant that was asked about: with several chunks being
+written at once, a neighbour's half-saved file is not this plant's fault.
+
 Software rendering changes light and edges, not shapes or sizes; what only a
 graphics card can show is in `docs/OWNER_CHECKS.md`.
