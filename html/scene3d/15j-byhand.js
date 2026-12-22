@@ -522,16 +522,17 @@ function _hdGeo(part, k) {
   g.computeVertexNormals();
   return g;
 }
-function handGeometry(model, stage, v, lod, H, W) {
+// (`lent`: built for one use and not kept, whoever asks throws it away.)
+function handGeometry(model, stage, v, lod, H, W, lent) {
   const key = [model.key, stage, v, lod, H.toFixed(2), W.toFixed(2)].join('|');
-  let g = _HAND_GEO.get(key);
+  let g = lent ? null : _HAND_GEO.get(key);
   if (g) return g;
   const B = handPen(lod);
   model.build(B, { stage: stage, v: v, H: H, W: W,
                    rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
   g = { leaf: _hdGeo(B.leaf, 1 / H), pig: _hdGeo(B.pig, 1 / H), fuzz: _hdGeo(B.fuzz, 1 / H),
         tris: (B.leaf.idx.length + B.pig.idx.length + B.fuzz.idx.length) / 3 };
-  _HAND_GEO.set(key, g);
+  if (!lent) _HAND_GEO.set(key, g);
   return g;
 }
 // What a scene's rebuild must not free (05-flowers.js disposeDesignGroup).

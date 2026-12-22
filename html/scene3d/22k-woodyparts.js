@@ -443,8 +443,14 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
 // share of a branch end's shoots that carry one): a saskatoon in May with one
 // raceme to a card was green, and the twelve it has cost nothing to draw.
 //
-// {key, list: [{kit, part, stage, ends, how, back}]}, or null for a plant whose
-// branch ends carry nothing this month that they are to be photographed with.
+// A part that is itself a length of twig (`sit.twig`: a willow's, its catkins
+// along it) is cut to the shoot's length and runs from its foot to its end: in
+// its place ('whole', on bare twigs) or along it ('beside', among its leaves).
+// Its builder is told the length as `o.H`.
+//
+// {key, list: [{kit, part, stage, ends, twig, how, back}]}, or null for a plant
+// whose branch ends carry nothing this month that they are to be photographed with.
+const WORN_CUTS = [0.4, 0.55, 0.7, 0.85, 1];        // the lengths such a part is cut to, in shares of its own
 function woodyWorn(p, month) {
   const model = woodyModelFor(p);
   if (!model) return null;
@@ -456,28 +462,35 @@ function woodyWorn(p, month) {
     const of = (v, d) => (typeof v === 'function' ? v(stage, kind) : v == null ? d : v), ends = of(sit.ends, 0);
     if (!(ends > 0)) continue;
     const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
-    list.push({ kit: _wpKit(model, part, as), part: part, stage: stage, ends: ends, how: of(sit.how, 'along'), back: of(sit.back, 0) });
+    list.push({ kit: _wpKit(model, part, as), part: part, stage: stage, ends: ends, twig: of(sit.twig, ''), how: of(sit.how, 'along'), back: of(sit.back, 0) });
   }
   return list.length ? { key: list.map((w) => w.kit.key + ':' + w.stage).join('+'), list: list } : null;
 }
 
-// Those parts as they stand on the shoots of the branch ends in `tiles` ({ends:
-// [x, y, z, and the way it points] each, g: the way down, box: [left, right,
-// bottom, top] of the picture it is in, dx: how far along it was moved}), to be
-// photographed: {mesh, whole: the builds they are, which are kept}. The first
+// Those parts as they stand on the shoots of the branch ends in `tiles` ({B: the
+// end as built, g: the way down, box: [left, right, bottom, top] of the picture
+// it is in, dx: how far along it was moved}), to be photographed. The first
 // shoot is left for the part that stands there itself; a part that would reach
 // out of its picture is not put on. Which shoots carry one is one run of chance
-// for the species, so the fruit hangs where a flower was.
+// for the species, so the fruit hangs where a flower was. A mesh marked `lent`
+// was cut for this picture alone, and its taker is to throw its geometry away.
 function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
   const T = _wpTmp(), byBuild = new Map(), corner = new THREE.Vector3(), rnd = mulberry32(seed + 40503);
   for (const t of tiles) {
-    const order = t.ends.map((e) => ({ e, r: rnd(), v: Math.floor(rnd() * 997), s: rnd() })).slice(1).sort((a, b) => a.r - b.r), shoots = order.length;
+    const order = t.B.ends.map((e, i) => ({ e, twig: t.B.twigs[i], r: rnd(), v: Math.floor(rnd() * 997), s: rnd() })).slice(1).sort((a, b) => a.r - b.r);
+    const shoots = order.length, gone = [];
     for (const w of worn.list) {
       const variants = Math.max(1, w.part.variants || 1);
       for (let left = Math.round(w.ends * shoots); left > 0 && order.length;) {
-        const o = order.shift();
-        const [x, y, z, dx, dy, dz] = o.e, g = t.g, size = w.part.len * (0.86 + 0.28 * o.s);
-        const v = (w.part.vary ? w.part.vary({ dy: -(dx * g[0] + dy * g[1] + dz * g[2]) }, o.v) : o.v) % variants;
+        const o = order.shift(), g = t.g, at = o.twig && [0, 1, 2].map((i) => o.e[i] - o.twig.from[i]), long = at ? Math.hypot(at[0], at[1], at[2]) : 0;
+        let [x, y, z, dx, dy, dz] = o.e, cut = 1, size = w.part.len * (0.86 + 0.28 * o.s), b = Math.max(0, w.back) * size;
+        if (w.twig) {
+          cut = WORN_CUTS.reduce((best, c) => (Math.abs(c * w.part.len - long) < Math.abs(best * w.part.len - long) ? c : best));
+          if (!at || long < 0.7 * WORN_CUTS[0] * w.part.len) continue;             // too short a shoot to carry any
+          size = cut * w.part.len;
+          [x, y, z] = o.twig.from; [dx, dy, dz] = at.map((q) => q / long); b = 0;
+        } else if (at) b = Math.min(b, long);
+        const rise = -(dx * g[0] + dy * g[1] + dz * g[2]), v = (w.part.vary ? w.part.vary({ dy: rise }, o.v) : o.v) % variants;
         if (w.how === 'hang') T.Y.set(g[0], g[1], g[2]); else if (w.how === 'up') T.Y.set(-g[0], -g[1], -g[2]); else T.Y.set(dx, dy, dz);
         T.Y.normalize();
         // As _wpPlace's: along its twig, +z is the sky's side; hanging or standing, it faces out.
@@ -485,32 +498,35 @@ function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
         T.Z.addScaledVector(T.Y, -T.Z.dot(T.Y));
         if (T.Z.lengthSq() < 0.003) T.Z.set(1, 0, 0).addScaledVector(T.Y, -T.Y.x);
         T.Z.normalize(); T.X.crossVectors(T.Y, T.Z).normalize();
-        const b = Math.max(0, w.back) * size, m = new THREE.Matrix4().makeBasis(T.X, T.Y, T.Z);
-        m.setPosition(x + t.dx - dx * b, y - dy * b, z - dz * b + 0.004); m.scale(T.s.set(size, size, size));
-        const key = w.kit.key + v;
+        const m = new THREE.Matrix4().makeBasis(T.X, T.Y, T.Z);
+        m.setPosition(x + t.dx - dx * b, y - dy * b, z - dz * b + (w.twig ? 0 : 0.004)); m.scale(T.s.set(size, size, size));
+        const key = [w.kit.key, v, cut].join('|');
         let B = byBuild.get(key);
         if (!B) {
-          const whole = handGeometry(w.kit, w.stage, v, 2, w.part.len, w.part.wid), [R, y0, y1] = _hdCardBounds(whole);
-          byBuild.set(key, B = { whole, R, y0, y1, at: [] });
+          const whole = handGeometry(w.kit, w.stage, v, 2, cut * w.part.len, w.part.wid, cut < 1), [R, y0, y1] = _hdCardBounds(whole);
+          byBuild.set(key, B = { whole, R: w.twig ? 0 : 0.7 * R, y0, y1, at: [], lent: cut < 1 });
         }
+        const slack = w.twig ? 0.012 : 0.1 * size;
         let inside = true;
         for (const cx of [-B.R, B.R]) for (const cy of [B.y0, B.y1]) for (const cz of [-B.R, B.R]) {
-          corner.set(0.7 * cx, cy, 0.7 * cz).applyMatrix4(m);
-          const slack = 0.1 * size;
+          corner.set(cx, cy, cz).applyMatrix4(m);
           if (corner.x < t.box[0] + t.dx - slack || corner.x > t.box[1] + t.dx + slack || corner.y < t.box[2] - slack || corner.y > t.box[3] + slack) inside = false;
         }
         if (!inside) continue;
         B.at.push(m); left--;
+        if (w.twig === 'whole') gone.push(o.twig.idx);
       }
     }
+    if (gone.length) t.B.wood.idx = t.B.wood.idx.filter((_, i) => !gone.some(([a, b]) => i >= a && i < b));
   }
   const out = [];
   for (const B of byBuild.values()) {
-    if (!B.at.length) continue;
     for (const part of HAND_PARTS) {
       if (!B.whole[part]) continue;
+      if (!B.at.length) { if (B.lent) B.whole[part].dispose(); continue; }
       const mesh = new THREE.InstancedMesh(B.whole[part], _hdPhotoMaterial(part, surf), B.at.length);
       B.at.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, part === 'leaf' ? leafCol : T.white); });
+      mesh.userData.lent = B.lent; mesh.userData.worn = part === 'pig' ? B.at.length : 0;
       out.push(mesh);
     }
   }

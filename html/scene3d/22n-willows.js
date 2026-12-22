@@ -162,7 +162,8 @@
   // the share of the shrub's twig ends that carry one, how many at the most,
   // and how far back from the twig's end its foot is, in its own lengths (1
   // lays it along the twig, ending where the twig ends; more, and it starts
-  // where the twig starts).
+  // where the twig starts). ends: by stage, the share of the shoots in a crown's
+  // picture of a whole branch end that carry one (22k-woodyparts.js woodyWorn).
   //
   // What a kin's row has besides (`kin`). spread: a tree's catkins stand all
   // over its crown, not on its outermost ends alone (22k-woodyparts.js). rod:
@@ -201,8 +202,8 @@
       open: [0.67, 0.75, 0.6], male: [0.024, 0.036], female: [0.026, 0.04], core: 0.0034,
       stamens: 110, stamen: 0.0062, pistils: 90, pistil: 0.003,
       heads: [5, 4, 5], span: 0.58, head: [0.042, 0.056], flasks: 76, flask: [0.0095, 0.0017], stalk: 0.005,
-      sit: { rest: [0.95, 900, 0.4], bud: [0.95, 900, 1], flower: [0.95, 900, 1], green: [0.4, 700, 9] },
-      twigA: '#927647', twigB: '#7a5238', scale: '#231712', rim: '#4a2c1e', furFoot: '#96949a', silver: '#e6e6ea',
+      sit: { rest: [0.95, 900, 0.4], bud: [0.95, 900, 1], flower: [0.95, 900, 1], green: [0.4, 700, 9] }, ends: { bud: 0.9, flower: 0.9, green: 0.4 },
+      twigA: '#8f785c', twigB: '#775b4b', scale: '#231712', rim: '#4a2c1e', furFoot: '#96949a', silver: '#e6e6ea',
       filament: '#f2ecc6', anther: '#ecc92e', spent: '#d9cfa6', ovary: '#a6b98a', stigma: '#d2dba2', tip: '#2a231c',
       green: '#8aa544', greenFoot: '#b9c77a', beak: '#6a7d28', wool: '#a9b98a', rachis: '#8a9a5a', bract: '#8fa544',
     },
@@ -224,7 +225,7 @@
                     belly: 0.25, stem: 0.0034, sweep: [1.35, 0.75], taper: 0.4, burst: [5, 4, 5], fluff: 0.0062, tuft: 0.0085 },
         },
       },
-      sit: { rest: [0.95, 900, 1], bud: [0.95, 900, 1], flower: [0.3, 900, 0.9], green: [0.2, 800, 0.9] },
+      sit: { rest: [0.95, 900, 1], bud: [0.95, 900, 1], flower: [0.3, 900, 0.9], green: [0.2, 800, 0.9] }, ends: { bud: 0.8, flower: 0.5, green: 0.35 },
       twigA: '#7a3029', twigB: '#54201f', scale: '#5a2415', rim: '#a4532a', furFoot: '#8f8d92', silver: '#dcdce0',
       stem: '#5e2a2a', husk: '#4a1d19', stalk: '#a3b45a', body: '#bfc454', dots: '#767a30', filament: '#f3f2c6', anther: '#e2c134',
       spent: '#8a6a2c', young: '#a5a53a', knob: '#c6c552', ovary: '#86a23c', green: '#a6bc36', beak: '#bdb84e', rachis: '#93a648',
@@ -248,7 +249,7 @@
                     belly: 0.3, stem: 0.0013, sweep: [1.75, 0.25], taper: 0.1 },
         },
       },
-      sit: { rest: [0.95, 900, 0.6], bud: [0.95, 900, 1], flower: [0.4, 900, 0.62], fruit: [0.3, 900, 0.62] },
+      sit: { rest: [0.95, 900, 0.6], bud: [0.95, 900, 1], flower: [0.4, 900, 0.62], fruit: [0.3, 900, 0.62] }, ends: { bud: 0.8, flower: 0.5, fruit: 0.4 },
       twigA: '#a54b2c', twigB: '#7a3420', scale: '#3a1c12', rim: '#7a3f22', furFoot: '#909098', silver: '#dfe0e4',
       stem: '#8c3d25', husk: '#3a2016', stalk: '#a6b465', body: '#cdd06c', dots: '#5a5a30', filament: '#f3edb2', anther: '#ead02c',
       spent: '#8f6c2e', young: '#a9a646', knob: '#cbc65c', ovary: '#8fac50', green: '#b5c872', beak: '#d8e0a2', rachis: '#8fa35a',
@@ -271,7 +272,7 @@
                     belly: 0.32, stem: 0.0011, sweep: [0.85, 0.5], taper: 0.3, burst: [2, 1, 2], cotton: 3, tuft: 0.008 },
         },
       },
-      sit: { rest: [0.95, 900, 0.45], bud: [0.95, 900, 0.45], flower: [0.4, 900, 0.58], fruit: [0.3, 900, 0.58] },
+      sit: { rest: [0.95, 900, 0.45], bud: [0.95, 900, 0.45], flower: [0.4, 900, 0.58], fruit: [0.3, 900, 0.58] }, ends: { flower: 0.5, fruit: 0.4 },
       twigA: '#a8937a', twigB: '#9c5f36', scale: '#8a5230', rim: '#b9804a', furFoot: '#a8a59a', silver: '#d9d6c8',
       stem: '#a5683f', stalk: '#9db06a', body: '#d2ca2c', dots: '#8a8420', filament: '#efe570', anther: '#e6cf22',
       spent: '#b08a2a', young: '#b7bb3a', knob: '#d3cf4a', ovary: '#86a63e', green: '#b0ca54', beak: '#cfe07c', rachis: '#7f9a48',
@@ -294,7 +295,7 @@
         green: { female: { each: [2, 3, 2], len: [0.1, 0.15], beads: 70, bead: [0.0092, 0.0036], sweep: 1.35 } },
       },
       year: { bud: 'flower', flower: 'late' },
-      sit: { rest: [0.95, 900, 1], bud: [0.95, 900, 1], flower: [0.95, 900, 1], late: [0.2, 900, 0], green: [0.2, 900, 0] },
+      sit: { rest: [0.95, 900, 1], bud: [0.95, 900, 1], flower: [0.95, 900, 1], late: [0.2, 900, 0], green: [0.2, 900, 0] }, ends: { bud: 0.6, flower: 0.6, late: 0.3, green: 0.3 },
       twigA: '#aaa198', twigB: '#8d8176', scale: '#3a0f12', rim: '#7a2c1c', gold: '#e9ba4c', wine: '#8a2239', flush: '#c65a6c', soot: '#3a1a1c',
       axis: '#c3c68c', budTip: '#a9a43c', ovary: '#76a040', bead: '#93b552', stigma: '#cfcf86', green: '#53892f', beak: '#7a5a2c', spentGold: '#c79a52',
     },
@@ -322,7 +323,7 @@
   // in its place): how far along, which way round, and three numbers of its
   // own that the stages read (which open first, how long, how it stands).
   function layout(o) {
-    const rnd = o.rnd, n = T.nodes[o.v % 3], spin = rnd() * 6.283, out = [];
+    const rnd = o.rnd, n = Math.max(2, Math.round(T.nodes[o.v % 3] * o.H / T.len)), spin = rnd() * 6.283, out = [];
     for (let j = 0; j < n; j++) {
       out.push({ k: T.from + (T.to - T.from) * (j + 0.2 + 0.6 * rnd()) / n, az: spin + j * T.turn + (rnd() - 0.5) * 0.5,
                  a: rnd(), b: rnd(), c: rnd(), seed: 1 + Math.floor(rnd() * 1e6) });
@@ -693,7 +694,7 @@
   // dark twig of its own that ties them together, and at each bud a leafy stalk
   // with a catkin at its end.
   function spray(B, o) {
-    const C = colours(), v = o.v % 3, S = T.sprays[o.stage][o.kind], nodes = layout(o), L = T.len * (T.end || 0.97), rnd = mulberry32(31 + v * 977);
+    const C = colours(), v = o.v % 3, S = T.sprays[o.stage][o.kind], nodes = layout(o), L = o.H * (T.end || 0.97), rnd = mulberry32(31 + v * 977);
     const bow = T.rod[2] * (rnd() < 0.5 ? 1 : -1), sag = T.rod[2] * (0.4 + 0.6 * rnd());
     const line = handPath([0, 0, 0], [bow, 1, sag], [-bow, 1, -sag], L, B.n(6, 2), 1);
     handTube(B.pig, line, (k) => (T.rod[0] + (T.rod[1] - T.rod[0]) * k) * (B.whole() ? 1 : 0.8), B.n(5, 3), handLit(C.stem, 0.08), 1.5);
@@ -828,7 +829,7 @@
   // from its end, straight down (+y is down then). Each has numbers of its own
   // (`of`), so that the lighter build's hangs where the full one's does.
   function hung(B, o) {
-    const S = T.hung[o.stage][o.kind], rnd = o.rnd, band = o.v % 3, L = T.len * 0.97, of = (seed, j) => mulberry32(seed + 7919 * j);
+    const S = T.hung[o.stage][o.kind], rnd = o.rnd, band = o.v % 3, L = o.H * 0.97, of = (seed, j) => mulberry32(seed + 7919 * j);
     const line = (at, d0, down, len) => handPath(at, d0, down, len, B.n(6, 3), 0.55);
     if (!UPON[o.stage]) {
       const n = S.each[o.v % S.each.length], spin = rnd() * 6.283, seed = Math.floor(rnd() * 1e6);
@@ -870,7 +871,9 @@
   // every catkin silver; `flower`, the first of them open (a male's or a
   // female's, as the plant is) among silver ones; `green`, a female's seed
   // heads along the foot of the leafy shoot her twig has become. Anything else
-  // is the twig and the empty scales.
+  // is the twig and the empty scales. It is `o.H` long: the part's own length, or
+  // the length of the shoot it stands in place of in a picture of a whole branch
+  // end (`sit.twig`, 22k-woodyparts.js), with as many buds as that has room for.
   //
   // Asleep, only the twig's tip is drawn (`tips` of it, the part's foot that
   // far back from the twig's end): a bare plant's pictures grow with distance
@@ -880,7 +883,7 @@
   function build(B, o) {
     if (T.sprays && (T.sprays[o.stage] || {})[o.kind]) return spray(B, o);
     if (T.hung && (T.hung[o.stage] || {})[o.kind]) return hung(B, o);
-    const C = colours(), L = T.len * 0.97, st = o.stage, v = o.v % 3, nodes = layout(o), n = nodes.length;
+    const C = colours(), L = o.H * 0.97, st = o.stage, v = o.v % 3, nodes = layout(o), n = nodes.length;
     const male = o.kind === 'male', opened = T.open ? Math.round(T.open[v] * n) : 0;
     Y0 = st === 'rest' || (st === 'bud' && T.late) ? L * (1 - T.tips) : 0;
     if (st === 'green' && !male && T.heads) {
@@ -950,7 +953,9 @@
         alike: ['rest', 'bud'],            // asleep and in bud a male's twig is a female's: built and pictured once
         sit: { share: (s) => (K.sit[s] || K.sit.bud)[0], most: (s) => (K.sit[s] || K.sit.bud)[1],
                how: (s) => (K.hung && K.hung[s] && !UPON[s] ? 'hang' : 'along'),
-               back: (s) => (K.sit[s] || K.sit.bud)[2] },
+               back: (s) => (K.sit[s] || K.sit.bud)[2],
+               ends: (s) => K.ends[s] || 0,
+               twig: (s) => (s === 'bud' || (s === 'flower' && !K.sprays) ? 'whole' : K.sprays && K.sprays[s] ? 'beside' : '') },
         build: (B, o) => { T = K; build(B, o); },
       }],
     };
