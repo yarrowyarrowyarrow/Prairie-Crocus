@@ -269,6 +269,13 @@ class WhereItIsWired(unittest.TestCase):
                 self.assertIn("woodStrip(", code)
                 self.assertNotIn("_wdStrip(", code, "the flat diamond, seen from one side only")
 
+    def test_a_body_with_its_own_bark_is_its_own(self):
+        """The key ends with whether it has one, so a plant drawn by rule and
+        one with its own bark, brows and prickles never share a cached body."""
+        for name in ("03d-woody.js", "03e-crowns.js"):
+            with self.subTest(name):
+                self.assertIn("(window.woodyBarkKey ? woodyBarkKey(p) : '')", _js(name))
+
     def test_both_layers_ask_for_the_wood_and_draw_it_after_its_shadow(self):
         woody, quality, own = _js("03d-woody.js"), _js("04-quality.js"), _js("22e-woodybark.js")
         self.assertIn("woodMaterial(items[0], bark, arch.stemGeo, !!arch.vertexColorBark)", woody)

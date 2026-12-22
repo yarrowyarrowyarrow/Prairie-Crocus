@@ -53,7 +53,7 @@ const WOODY_BARKS = {
     twig: ['#6a5946', 0.0045, 0.0120],
     looks: [
       { sheet: 'smooth', face: ['#a79c89', '#8a8170'], under: '#b9b09c', mark: '#4f473c' },
-      { sheet: 'furrow', from: [0.055, 0.120], face: ['#cbc6be', '#a49c91'], under: '#93806b', mark: '#2f2823' },
+      { sheet: 'furrow', from: [0.055, 0.120], face: ['#c7c4be', '#9f988f'], under: '#8b7c6b', mark: '#2e2823' },
     ],
   },
   // 611148120 and 2256716 (crimson, small pale pores, a pale ring at each
@@ -89,7 +89,7 @@ const WOODY_BARKS = {
   // 103892973 (a red-brown cane with short bristles).
   'rosa arkansana': {
     lift: 1.2,
-    prickles: { every: 0.0040, from: 0.0010, len: [0.0020, 0.0055], wide: 0.00035, hex: '#ab8a63' },
+    prickles: { every: 0.0034, from: 0.0014, len: [0.0015, 0.0048], wide: 0.00030, hex: '#ab8a63' },
     looks: [{ sheet: 'stem', face: ['#74362f', '#552622'], under: '#8d4f46', mark: '#ad8670' }],
   },
   // 235254401 (a pale grey bole, fine dark creases bowed across it, black eyes
@@ -259,8 +259,9 @@ function woodColour(p, geo, fallback) {
   return geo && geo.getAttribute('aWood') && woodyBarkFor(p) ? '#ffffff' : fallback;
 }
 
-// The end of a body's key (22k-woodyparts.js woodyBodyKey), so one drawn by
-// rule never shares a made one's.
+// The end of a body's key (03d-woody.js woodyKeyFor, 03e-crowns.js
+// crownKeyFor), so one drawn by rule never shares the body of one that has its
+// own bark, brows and prickles.
 function woodyBarkKey(p) { return woodyBarkFor(p) ? '|bark' : ''; }
 
 window.WOODY_BARKS = WOODY_BARKS;

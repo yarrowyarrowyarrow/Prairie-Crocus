@@ -417,9 +417,11 @@ function _woodyCards(P, tris) {
 function _wdAxis(G, o, dir, len, r, quota) {
   const P = G.P, rng = G.rng, end = _lbAdd(o, dir, len);
   const shade = 0.55 + 0.4 * _wdClamp(end[1] / P.H, 0, 1);
-  if (r >= G.tube) _lbTube(G.S, [o, end], r, r * 0.6, shade);
-  else woodStrip(G.S, o, end, r, r * 0.35, shade);                // 02f-bark.js
-  if (G.canes) G.canes.push({ a: o, b: end, ra: r, rb: r * 0.6 });      // for its prickles (22e-woodybark.js)
+  // (It thins to its tip, a little thicker than the last twig it carries: at
+  // three fifths of its foot, until V4.63, it ended in the air like a cut pipe.)
+  if (r >= G.tube) _lbTube(G.S, [o, end], r, r * 0.3, shade);
+  else woodStrip(G.S, o, end, r, r * 0.15, shade);                // 02f-bark.js
+  if (G.canes) G.canes.push({ a: o, b: end, ra: r, rb: r * 0.3 });      // for its prickles (22e-woodybark.js)
   const kids = quota > 1.5 ? _wdClamp(Math.round(Math.sqrt(quota * 1.5)), 2, 7) : 0;
   G.shoots.push({ a: _lbAdd(o, dir, len * (kids ? 0.5 : 0.12)), b: end });
   const turn = rng() * 6.283;
@@ -619,14 +621,14 @@ function woodySites(P, pts, feet, sxz, sy, floor) {
 }
 
 // What makes two shrubs' bodies the same geometry: the species, its numbers and
-// how far grown this one is; and what the body took from a model made by hand
-// (22k-woodyparts.js woodyBodyKey), so the same species drawn by rule is its own.
+// how far grown this one is; and whether it wears a bark of its own
+// (22e-woodybark.js), so the same species drawn by rule is its own.
 function woodyKeyFor(p) {
   const d = p && p.drawn;
   if (STYLISED || !d || d.body !== 'woody' || WOODY_FORMS.indexOf(d.form) < 0) return null;
   return ['woody', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.stems,
           d.leaf_m, d.leaf_shape, d.arrangement, d.crown || '', d.clear || 0,
-          _woodyTier(d)].join('|') + (window.woodyBodyKey ? woodyBodyKey(p) : '');
+          _woodyTier(d)].join('|') + (window.woodyBarkKey ? woodyBarkKey(p) : '');
 }
 
 function _wdGeometry(B, sy, sxz) {

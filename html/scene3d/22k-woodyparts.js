@@ -54,7 +54,6 @@
 //
 //   { key: 'prunus virginiana',          // the first two words of the scientific name, lower case
 //     makes: { flowers: true, fruit: true },   // the general layers it stands in for
-//     twig: 0.007,                       // the narrowest a twig of its body is drawn, metres
 //     kinds: ['female', 'male'],         // only where one plant differs from the next (below)
 //     kindOf(p, h),                      // which of them plant `p` is; without it, by `h` alone
 //     parts: [ part, … ] }
@@ -138,14 +137,6 @@ function woodyModelFor(p) {
     || (typeof crownKeyFor === 'function' && crownKeyFor(p))
     || (typeof vineReadFor === 'function' && vineReadFor(p));
   return own ? model : null;
-}
-
-// What a body takes from its species' model, as the end of the body's key
-// (03d-woody.js woodyKeyFor, 03e-crowns.js crownKeyFor), so a plant drawn by
-// rule and a made one of the same species never share a cached body. It asks
-// _wpModel and not woodyModelFor, which asks for that key.
-function woodyBodyKey(p) {
-  return typeof woodyBarkKey === 'function' ? woodyBarkKey(p) : '';      // its own bark (22e-woodybark.js)
 }
 
 // A number from 0 up to 1 from where a plant stands, to the decimetre: the
@@ -679,7 +670,6 @@ function woodyPartsShared() {
 
 if (typeof window !== 'undefined') {
   window.woodyModelFor = woodyModelFor;
-  window.woodyBodyKey = woodyBodyKey;
   window.woodyKindOf = woodyKindOf;
   window.buildWoodyParts = buildWoodyParts;
   window.stepWoodyParts = stepWoodyParts;
@@ -688,5 +678,5 @@ if (typeof window !== 'undefined') {
   window.woodySheetsNow = woodySheetsNow;
 }
 if (typeof module !== 'undefined') {
-  module.exports = { WOODY_MODELS, WOODY_PARTS, woodyModelFor, woodyBodyKey, woodyPlace, woodyKindOf, woodyYear, partChoice };
+  module.exports = { WOODY_MODELS, WOODY_PARTS, woodyModelFor, woodyPlace, woodyKindOf, woodyYear, partChoice };
 }

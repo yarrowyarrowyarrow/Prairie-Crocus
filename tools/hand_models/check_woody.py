@@ -58,7 +58,7 @@ const W = %s, WORDS = %s, out = { __broken: BROKEN };
 for (const key in W) {
   const m = WOODY_MODELS[key], plant = W[key];
   if (!m) { out[key] = null; continue; }
-  const kinds = m.kinds && m.kinds.length ? m.kinds : [''], row = { kinds: kinds, twig: m.twig || 0, parts: [] };
+  const kinds = m.kinds && m.kinds.length ? m.kinds : [''], row = { kinds: kinds, parts: [] };
   for (const part of m.parts) {
     const P = { name: part.name, len: part.len, wid: part.wid, variants: part.variants || 1, years: {}, faint: {}, builds: [] };
     for (const kind of kinds) {
@@ -235,8 +235,6 @@ def main(argv=None) -> int:
         plant = want[key]
         print(f"\n{key}  ({plant['height']:g} m tall, {plant['width']:g} m across)")
         if row is not None:
-            if row["twig"]:
-                print(f"  its twigs are drawn no narrower than {row['twig'] * 1000:g} mm")
             bare = [m + 1 for m, look in enumerate(plant["looks"]) if look == "bare"]
             print("  out of leaf in months " + (", ".join(map(str, bare)) or "none"))
             for part in row["parts"]:

@@ -350,7 +350,7 @@ function _crLimbs(G, trunks) {
         const r = Math.max(G.tube * 0.8, Math.min(rT * 0.55, 0.01 + 0.012 * l));
         if (G.joints) G.joints.push({ tr, t: tf, a, r });         // for its bark (22e-woodybark.js)
         if (r >= G.tube) _crTube(G.S, pts, r, r * 0.25, 5, 0.75);
-        else woodStrip(G.S, A, tip, r, r * 0.4, 0.75);                  // 02f-bark.js
+        else woodStrip(G.S, A, tip, r, r * 0.2, 0.75);                  // 02f-bark.js
         G.shoots.push({ a: _crAt(pts, 0.7), b: tip });
         const kids = _wdClamp(Math.round(Math.sqrt(quota * 1.4)), 2, 9);
         for (let j = 0; j < kids; j++) {
@@ -367,13 +367,13 @@ function _crLimbs(G, trunks) {
 
 // ── the body ────────────────────────────────────────────────────────────────
 
-// (It ends with what the tree took from a model made by hand, as a shrub's does.)
+// (It ends with whether the tree wears a bark of its own, as a shrub's does.)
 function crownKeyFor(p) {
   const d = p && p.drawn;
   if (STYLISED || !d || d.body !== 'crown' || CROWN_SHAPES.indexOf(d.form) < 0) return null;
   return ['crown', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.trunks,
           d.clear, d.limbs, d.leaf_m, d.leaf_shape, d.arrangement, d.spray, _woodyTier(d)].join('|')
-    + (window.woodyBodyKey ? woodyBodyKey(p) : '');
+    + (window.woodyBarkKey ? woodyBarkKey(p) : '');
 }
 
 // The tree for the plants sharing a key: {branchGeo, foliageGeo} in the unit

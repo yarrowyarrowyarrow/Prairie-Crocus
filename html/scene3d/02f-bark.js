@@ -233,10 +233,12 @@ function _bkSmooth(S) {
   }
   for (let i = 0; i < Math.max(1, Math.round(6 * area)); i++) { // an eye, with its brow
     const x = rnd() * w, y = rnd() * h, a = 0.030 + 0.035 * rnd();
-    _bkDash(S, x, y, a, a * 0.62, rag, put(0.95, 0.0012));
+    // (Two dashes of different lengths, one over the other: an almond and not a brick.)
+    _bkDash(S, x, y, a * 1.05, a * 0.30, rag, put(0.95, 0.0012));
+    _bkDash(S, x, y, a * 0.60, a * 0.62, rag, put(0.95, 0.0012));
     for (const s of [-1, 1]) {
-      for (let j = 0; j < 7; j++) {
-        _bkDash(S, x + s * a * (0.35 + 0.22 * j) / mm, y - a * (0.05 + 0.028 * j * j - 0.32) / mm, a * 0.34, 0.0032 - 0.0003 * j, rag, put(0.8 - 0.08 * j, 0.0006));
+      for (let j = 0; j < 8; j++) {
+        _bkDash(S, x + s * a * (0.15 + 0.21 * j) / mm, y + a * (0.52 - 0.016 * j - 0.017 * j * j) / mm, a * 0.36, 0.0075 - 0.0007 * j, rag, put(0.92 - 0.07 * j, 0.0008));
       }
     }
   }
@@ -371,14 +373,14 @@ const BARK_SHEETS = {
   plates: { T: 0.42, tall: 1, deep: 0.8, paint: _bkPlates },
   strips: { T: 0.22, tall: 1, deep: 0.8, paint: _bkStrips },
   old:    { T: 0.56, tall: 1, deep: 0.75, paint: _bkOld },
-  stem:   { T: 0.05, tall: 3, deep: 1.0, paint: _bkStem },
+  stem:   { T: 0.05, tall: 3, deep: 1.0, px: 256, paint: _bkStem },      // (a fifth of a millimetre a texel)
 };
 
 // The bytes of one sheet: `skin` is tone, mark, bare and how high it stands
 // (0 to 1 over its own range); `relief` is its normal's two slopes, its
 // roughness, and the noise two sheets are blended by.
 function barkBytes(name, px) {
-  const K = BARK_SHEETS[name], w = px || BARK_PX, h = w * K.tall, N = w * h;
+  const K = BARK_SHEETS[name], w = px || K.px || BARK_PX, h = w * K.tall, N = w * h;
   const seed = 1009 * (Object.keys(BARK_SHEETS).indexOf(name) + 1);
   const S = { w, h, mm: K.T / w, seed, rnd: mulberry32(seed + 5), tone: new Float32Array(N), mark: new Float32Array(N),
               bare: new Float32Array(N), high: new Float32Array(N), dull: new Float32Array(N) };

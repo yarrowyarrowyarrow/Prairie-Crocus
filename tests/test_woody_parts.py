@@ -150,18 +150,13 @@ class TheModelsAndTheCatalogue(unittest.TestCase):
 const key = %s, p = (more) => Object.assign({ species: key, drawn: {} }, more);
 const out = { made: !!woodyModelFor(p()), by_rule: woodyModelFor(p({ by_rule: true })),
               no_body: woodyModelFor({ species: key }), no_model: woodyModelFor(p({ species: 'nobody here' })),
-              keys: [woodyBodyKey(p()), woodyBodyKey(p({ by_rule: true })), woodyBodyKey(p({ species: 'nobody here' }))],
-              twig: WOODY_MODELS[key].twig || 0 };
+            };
 STYLISED = true;
-out.stylised = woodyModelFor(p()); out.keys.push(woodyBodyKey(p()));
+out.stylised = woodyModelFor(p());
 console.log(JSON.stringify(out));""" % json.dumps(key))
         self.assertTrue(got["made"])
         for way in ("by_rule", "no_body", "no_model", "stylised"):
             self.assertIsNone(got[way], way)
-        made, by_rule, no_model, stylised = got["keys"]
-        self.assertEqual((by_rule, no_model, stylised), ("", "", ""))
-        if got["twig"]:
-            self.assertTrue(made, "a body that took its twigs from a model must not share a cache with one that did not")
 
     def test_the_general_layers_tests_mark_their_subjects(self):
         """A test of a general layer that reads a real woody species keeps it
@@ -250,20 +245,6 @@ class WhereItIsWired(unittest.TestCase):
         # The ends the general flowers and fruit stand on are as they were.
         self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy,", woody)
         self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.base * 0.9);", crowns)
-
-    def test_a_made_species_body_is_its_own(self):
-        """The key ends with what the body took from the model, so a plant
-        drawn by rule and a made one never share a cached body; and the body
-        reads the model's twig."""
-        for name in ("03d-woody.js", "03e-crowns.js"):
-            code = _js(name)
-            with self.subTest(name):
-                self.assertIn("(window.woodyBodyKey ? woodyBodyKey(p) : '')", code)
-                self.assertIn("const made = window.woodyModelFor && woodyModelFor(p);", code)
-                self.assertIn("twig: (made && made.twig) ||", code)
-        layer = _js(LAYER)
-        key = layer[layer.index("function woodyBodyKey("):layer.index("// A number from 0 up to 1")]
-        self.assertNotIn("woodyModelFor(", key, "which asks for the body's key: the two would never return")
 
     def test_the_wind_takes_a_host_and_the_kit_passes_it(self):
         surface, kit, cards = _js("01b-surface.js"), _js("15j-byhand.js"), _js("15ia-handcards.js")
