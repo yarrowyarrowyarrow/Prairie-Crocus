@@ -1,0 +1,45 @@
+The owner on the trees and shrubs: five answers, 22 December 2026
+=================================================================
+
+The design for making woody plants by hand (docs/plans/woody-by-hand/design.md) ended on five
+questions only the owner could answer, and the session that reviewed it asked one more: whether
+the plant batches should go on with one agent at a time or with several again. They were put
+like this:
+
+  1. Pussy willow sex: your note describes a female plant's year (silver buds, then green seed
+     heads) but the cluster photo you picked is a male. Should every pussy willow be the one in
+     your note, or a mix? Default: the note's.
+  2. Blossom and fruit size: the app draws shrub leaves up to three times life size, because it
+     cannot afford enough of them at true size. Should blossom and fruit be enlarged to match, so
+     they sit among the leaves as in your photos, or stay true size? Default: enlarged to match.
+  3. Wild Raspberry: "these appear smaller" - the flowers and fruit, or the whole plant (recorded
+     1.2 m by 0.9 m)?
+  4. Balsam Poplar "too skinny": the trunk and limbs, or the crown's 12 m width?
+  5. Common Juniper: the upright form or the low spreading one? You picked photos of both.
+
+The owner's reply, word for word:
+
+"You can go 1 agent at a time>
+
+1) get both sexes made and mix them
+2) enlarged to match
+3) not sure
+4) I think the trunk and limbs
+5) low spreading form"
+
+What each is taken to mean, and these readings are a session's, not the owner's:
+
+- "You can go 1 agent at a time": the batches of plants, and the increments of the trees and
+  shrubs, are built by one agent at a time, read and tested by the session before the next.
+- "get both sexes made and mix them": for the plants that carry male and female on separate
+  plants (the willows, the poplars, the junipers, the buffaloberry), both are modelled, and a
+  plant in a yard is one or the other by where it stands, so a planting of several is a mix.
+  Nothing in the catalogue records a plant's sex and nothing is added to it for this.
+- "enlarged to match": a shrub's blossom and fruit are drawn as much larger than life as its
+  leaves are, so that they sit among the leaves as they do in the photographs.
+- "not sure" (the wild raspberry): the question stays open. The raspberry is made at its
+  recorded size with its flowers and fruit at their true size, and is shown before and after
+  for the owner to say which was meant.
+- "I think the trunk and limbs": the balsam poplar's trunk and limbs are thickened; its recorded
+  12 m width is not changed.
+- "low spreading form": the common juniper is the low cushion its recorded size already is.

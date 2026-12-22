@@ -729,7 +729,12 @@ and white stays white (white fruit drew grey here); a birch's dashes and
 curls from beside the trunk; fine twigs in winter, twigs or flicker; the
 frame rate beside five made shrubs.
 
-**Questions only the owner can answer**
+**Questions only the owner can answer** (answered 22 December 2026, word
+for word in `docs/feedback/2026-12-22-trees-and-shrubs-five-answers.txt`:
+**1** "get both sexes made and mix them", so a plant is one or the other by
+where it stands and a model may have `kinds` a part differs by; **2**
+"enlarged to match"; **3** "not sure", still open; **4** "I think the trunk
+and limbs"; **5** "low spreading form". The questions as they were put:)
 
 1. **Pussy willow, Bebb's willow, balsam poplar and juniper carry male and
    female on separate plants.** The pussy willow note is a female's year
