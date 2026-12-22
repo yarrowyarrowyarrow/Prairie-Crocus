@@ -80,7 +80,9 @@ model, `html/scene3d/15ia-handcards.js`). Two more cameras are there to ask
 for by name: `--views high,above` photographs the flowering month from half
 way up the sky and from nearly overhead, where a far plant changes from its
 upright card to its flat one. `--turn 90` walks every camera a quarter of
-the way round the plant. `--draw whole` has every made plant drawn whole
+the way round the plant. `--variant 1` draws each plant as its model's other
+variant, which for the meadow-rues and the field pussytoes is the female
+(the names are the same, so give it a folder of its own). `--draw whole` has every made plant drawn whole
 whatever its distance, `--draw far` every one as its cards even close to,
 `--draw cut` the same with the cards cut out and not drawn by their cover
 (what a canvas with one sample a pixel draws, and all of them before V4.56),
