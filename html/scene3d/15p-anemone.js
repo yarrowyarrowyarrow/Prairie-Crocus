@@ -5,7 +5,8 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Canada anemone, made by hand (V4.49, F369) ──────────────────────────────
+// ── The anemones, made by hand: Canada (V4.49), long-fruited and cut-leaved
+//    (V4.58), F369 ───────────────────────────────────────────────────────────
 //
 // *Anemonastrum canadense*. The owner, on the reference page, 21 December
 // 2026: *"The leaves are more intricate and unique in shape than is currently
@@ -38,48 +39,155 @@
 // eight: the catalogue records six), the leaves from the ground (34), the
 // stamens drawn (36), and every colour here, read off the photographs by eye
 // and by the owner's clicks.
+//
+// **The long-fruited and the cut-leaved anemone** (*Anemone cylindrica*, *A.
+// multifida*, V4.58) are that flower, that wedge of leaf and that whorl with
+// their own numbers (KINDS), and are clumps from one crown, not a floor
+// (`clump`); their seed is not a bur but a head that turns to wool
+// (`thimble`).
+//
+// The long-fruited anemone has no note of the owner's. From its picks:
+//
+//   * **the flower** (28441378, 623899540, 477078777): two centimetres
+//     across, five blunt oval sepals, greenish white; the green middle is
+//     already a short thimble in flower, in a ring of pale stamens;
+//   * **the seed head** (214709134, 24541135, 430914682, 320953979): the
+//     thimble, three centimetres long and one thick, of seeds packed in rows,
+//     each showing a point; grey-green, then tan, then let go in lumps of
+//     white wool; the dry stalks stand into winter;
+//   * **the leaf** (451908054, 385328254): from the ground, long-stalked, cut
+//     to its foot into five wedges with blunt teeth; in the whorl, on stalks
+//     of their own, the same in three parts with narrower, longer fingers;
+//   * **the plant** (20273329, 477078777): a tuft of leaves at the ground; a
+//     few stems to a whorl of leaves at half the plant's height; from each
+//     whorl two or three bare stalks as long again, a flower on each, the
+//     middle one first and tallest.
+//
+// Of the cut-leaved anemone the owner wrote: *"Leaves have a distinct shape
+// not currently represented.  This plant appears to me not to be native to
+// Edmonton. Perhaps worth a revisit for nativity."* (Whether it is native is
+// the owner's to rule on, and is not a model's business.) From its picks:
+//
+//   * **the leaf** (164893499, 579395410, 112435765): cut and cut again into
+//     narrow fingers two or three millimetres wide, some two dozen to a
+//     leaf; those of the whorl long, and held up round the stalks;
+//   * **the flower** (112283037, 410591609, 112435765): small, of five to
+//     seven oval sepals round a green ball of pistils in yellow stamens. The
+//     picks show it cream, pale yellow and red-purple; the owner's clicks are
+//     the cream one's, so the model is cream within and flushed rose-purple
+//     beneath, as the cream ones are, and its buds show the rose;
+//   * **the seed head** (175259387, 326324681, 45891027): a grey-green egg a
+//     centimetre long, then a ball of wool;
+//   * **the plant** (112435765, 45891027, 175259387): a tuft; a few stems to
+//     a whorl of three leaves, and one or two stalks from it, the second
+//     with a pair of small leaves of its own.
+//
+// Their year, from their months (both flowering June and July; the
+// long-fruited in seed August and September): leaves coming up; flowers and
+// buds; flowers among green heads; tan heads and the first wool; the leaves;
+// in winter the leaves flat, and the long-fruited's dry stalks standing with
+// what wool is left.
+//
+// Estimates, stated (P9), for the two: the leaves from the ground (eleven,
+// and twenty), the stems (four, and five), the flowers of a stem (two or
+// three, and one or two: ten and seven or eight a plant, where the catalogue
+// records six), the seeds' points drawn on a thimble (ninety), and every colour, read
+// off the photographs by eye and by the owner's clicks. The catalogue has
+// the cut-leaved anemone's flower pink (#e58fb0); see above. Neither is drawn
+// with the silk its stalks and sepals carry.
 
 (function () {
-  let K = null;
+  // What differs between the anemones made so far, each read off its own
+  // photographs. The flower: a sepal's colour within, at its foot and beneath,
+  // the pistils' dome and how tall it is (`dome`), the stamens, a bud; the
+  // sepals (at least, and how many more: five, and now and then six, where it
+  // does not say) and how broad. The seed head's two colours, green and ripe.
+  // A leaf's wedge (`wedge`): its middle point's breadth, where it is widest,
+  // how sharp, its teeth; where its two side points leave it, how far they
+  // turn, how long and broad; `more`: a second, lower pair. The plant: a
+  // floor of leaves where it does not say; `clump`: one crown (below).
+  const KINDS = {
+    'anemonastrum canadense': {
+      green: '#4f7d33', white: '#f8f8f1', foot: '#e6ecc8', under: '#ecefe0', dome0: '#93ad3e', dome1: '#c6cf58',
+      anther: '#ecd23c', fil: '#eef1d2', stem: '#7b9a55', bud: '#dfe6c8', bur0: '#a3ad42', bur1: '#8a6c46',
+      broad: 0.82, dome: 1,
+      wedge: { wide: 0.5, peak: 0.62, tip: 1.3, teeth: 3, from: 0.4, turn: 0.5, slen: 0.6, swide: 0.32, steeth: 2 } },
+    // `clump`: the leaves from the ground (whole plant, its other variant,
+    // light), their stalks (of the height) and a wedge's length (m, and of
+    // the width), the wedges of a leaf and how far they fan; the stems, how
+    // far out their feet stand and how far they lean, how high the whorl is
+    // (of the height: at least, and how much more), its leaves, their stalks
+    // (in wedge lengths), wedges, fan, size, how slim and how far they lean
+    // from the stem; the flower stalks of a stem (at least, and how many
+    // more) and their length (of the height); a sepal (m, and of the height);
+    // the seed head's length and radius (m); `pair`: a later stalk's own two
+    // leaves; `prick`: how far a seed's point stands out (of the head's
+    // radius); `stands`: the dry stalks stand in winter.
+    'anemone cylindrica': {
+      green: '#5a8a3c', white: '#e8edc9', foot: '#bfd094', under: '#cfd9ac', dome0: '#8ea05a', dome1: '#b9c27c',
+      anther: '#e6dc9a', fil: '#eef0d6', stem: '#8aa05e', bud: '#d3ddb0', bur0: '#8f9c6c', bur1: '#b39a68', wool: '#f1ede0',
+      broad: 0.62, dome: 2.4, sepals: [5, 1.3],
+      wedge: { wide: 0.5, peak: 0.6, tip: 0.95, teeth: 3, from: 0.42, turn: 0.55, slen: 0.55, swide: 0.34, steeth: 2 },
+      clump: { leaves: [11, 10, 5], stalk: 0.3, part: [0.045, 0.1], parts: 5, fan: 4.4, stems: [4, 3, 2], out: 0.06, lean: 0.16,
+               whorlAt: [0.34, 0.2], whorl: 5, wstalk: 0.6, wparts: 3, wfan: 1.7, wsize: 1.3, wslim: 0.7, wlean: 1.25,
+               stalks: [2, 2], reach: [0.36, 0.1], sepal: [0.011, 0.0185], head: [0.028, 0.0055], prick: 0.7, stands: true } },
+    'anemone multifida': {
+      green: '#52904f', white: '#eeecd2', foot: '#c9cc8e', under: '#b65a84', dome0: '#9bb06a', dome1: '#c5d08c',
+      anther: '#e8d24a', fil: '#eeeccc', stem: '#8f9a78', bud: '#b65a84', bur0: '#9ea884', bur1: '#b9b08e', wool: '#f3f0e6',
+      broad: 0.62, dome: 1.15, sepals: [5, 3],
+      wedge: { wide: 0.2, peak: 0.55, tip: 1.2, teeth: 0, from: 0.3, turn: 0.42, slen: 0.75, swide: 0.17, steeth: 0, more: true },
+      clump: { leaves: [20, 18, 7], stalk: 0.3, part: [0.036, 0.08], parts: 5, fan: 4.2, stems: [5, 4, 3], out: 0.07, lean: 0.25,
+               whorlAt: [0.34, 0.24], whorl: 3, wstalk: 0.25, wparts: 3, wfan: 1.5, wsize: 1.4, wslim: 1, wlean: 0.9,
+               stalks: [1, 2], reach: [0.32, 0.13], sepal: [0.0085, 0.022], head: [0.012, 0.005], prick: 0.35, pair: true } },
+  };
+  let T = KINDS['anemonastrum canadense'];       // the kind being built
   function colours() {
-    if (!K) {
-      K = {
-        white: handRgb('#f8f8f1'), foot: handRgb('#e6ecc8'), under: handRgb('#ecefe0'),
-        dome0: handRgb('#93ad3e'), dome1: handRgb('#c6cf58'), anther: handRgb('#ecd23c'), fil: handRgb('#eef1d2'),
-        stem: handRgb('#7b9a55'), bud: handRgb('#dfe6c8'),
-        bur0: handRgb('#a3ad42'), bur1: handRgb('#8a6c46'),
+    if (!T.C) {
+      T.C = {
+        white: handRgb(T.white), foot: handRgb(T.foot), under: handRgb(T.under),
+        dome0: handRgb(T.dome0), dome1: handRgb(T.dome1), anther: handRgb(T.anther), fil: handRgb(T.fil),
+        stem: handRgb(T.stem), bud: handRgb(T.bud),
+        bur0: handRgb(T.bur0), bur1: handRgb(T.bur1), wool: handRgb(T.wool || '#f1ede0'), dry: handRgb('#8a7654'),
       };
     }
-    return K;
+    return T.C;
   }
 
-  // One wedge of a leaf: a toothed point, and a shorter one each side of it.
-  function wedge(B, at, d, up, len, shade, rnd) {
-    handLeaf(B, at, d, up, { len: len, wid: len * 0.5 * B.n(1, 1.3), stalk: 0, peak: 0.62, foot: 0.2, tip: 1.3, teeth: 3,
+  // One wedge of a leaf: a toothed point, and a shorter one each side of it
+  // (where a kind is cut finer, `more`, a second pair below those). `slim`:
+  // its points' breadth, of the kind's own.
+  function wedge(B, at, d, up, len, shade, rnd, slim) {
+    const G = T.wedge, k = slim || 1;
+    handLeaf(B, at, d, up, { len: len, wid: len * G.wide * B.n(1, 1.3) * k, stalk: 0, peak: G.peak, foot: 0.2, tip: G.tip, teeth: G.teeth,
                              rise: 0.06, droop: 0.3 + 0.25 * rnd(), fold: 0.3, shade: shade, rows: 6, cols: 2 });
-    const from = _hdAdd(at, _hdMul(d, len * 0.4));
+    const from = _hdAdd(at, _hdMul(d, len * G.from));
     for (let s = -1; s <= 1; s += 2) {
-      handLeaf(B, from, _hdTurn(d, up, s * (0.5 + 0.12 * rnd())), up, {
-        len: len * 0.6, wid: len * 0.32, stalk: 0, peak: 0.45, foot: 0.55, tip: 1.3, teeth: 2,
+      handLeaf(B, from, _hdTurn(d, up, s * (G.turn + 0.12 * rnd())), up, {
+        len: len * G.slen, wid: len * G.swide * k, stalk: 0, peak: 0.45, foot: 0.55, tip: G.tip, teeth: G.steeth,
         droop: 0.35 + 0.25 * rnd(), fold: 0.3, shade: shade * 0.97, rows: 4, cols: 2 });
+    }
+    for (let s = -1; G.more && B.whole() && s <= 1; s += 2) {
+      handLeaf(B, _hdAdd(at, _hdMul(d, len * 0.1)), _hdTurn(d, up, s * (0.8 + 0.15 * rnd())), up, {
+        len: len * 0.55, wid: len * G.swide * k, stalk: 0, peak: 0.45, foot: 0.55, tip: G.tip, teeth: 0,
+        droop: 0.35 + 0.25 * rnd(), fold: 0.3, shade: shade * 0.95, rows: 4, cols: 2 });
     }
   }
   // A blade at `at`: `parts` wedges fanned over `fan` radians about `dir`.
-  function blade(B, at, dir, up, len, parts, fan, shade, rnd) {
+  function blade(B, at, dir, up, len, parts, fan, shade, rnd, slim) {
     for (let k = 0; k < parts; k++) {
       const a = (k / (parts - 1) - 0.5) * fan + (rnd() - 0.5) * 0.12;
-      wedge(B, at, _hdTurn(dir, up, a), up, len * (1 - 0.14 * Math.abs(a)) * (0.92 + 0.16 * rnd()), shade, rnd);
+      wedge(B, at, _hdTurn(dir, up, a), up, len * (1 - 0.14 * Math.abs(a)) * (0.92 + 0.16 * rnd()), shade, rnd, slim);
     }
   }
 
   // The flower on the top of its stalk: `open` 0.3 a bowl, 1 nearly flat.
   function flower(B, o, ax, L, open, rnd) {
-    const C = colours(), n = rnd() < 0.15 ? 6 : 5, spin = rnd() * 6.283;
+    const C = colours(), n = T.sepals ? T.sepals[0] + Math.floor(rnd() * T.sepals[1]) : rnd() < 0.15 ? 6 : 5, spin = rnd() * 6.283;
     for (let k = 0; k < n; k++) {
       const f = handRing(ax, spin + k / n * 6.2832 + (rnd() - 0.5) * 0.15, 0.85 + 0.42 * open);
       const len = L * (k % 2 ? 0.86 : 1) * (0.94 + 0.12 * rnd());
       handSheet(B.pig, _hdAdd(o, _hdMul(f.r, L * 0.07)), f.t, f.n, {
-        len: len, wid: len * 0.82, rows: B.n(5, 2), cols: B.n(3, 1),
+        len: len, wid: len * T.broad, rows: B.n(5, 2), cols: B.n(3, 1),
         profile: handOutline(0.58, 0.3, 0.5, 1.1),             // round at the end, as the owner asks
         bend: [0.1, 0.38 - 0.3 * open], cup: 0.32, wave: { amp: 0.06, k: 1.1, ph: k * 1.7 },
         col: (x, u) => {
@@ -90,8 +198,8 @@
         back: () => C.under });
     }
     // The green dome of pistils, in its ring of stamens.
-    const R = L * 0.17 * B.n(1, 1.5);
-    handLathe(B.pig, o, ax, [[0, R * 0.6], [R * 0.5, R], [R * 1.1, R * 0.75], [R * 1.45, 0]], B.n(8, 5),
+    const R = L * 0.17 * B.n(1, 1.5), tall = T.dome;
+    handLathe(B.pig, o, ax, [[0, R * 0.6], [R * 0.5 * tall, R], [R * 1.1 * tall, R * 0.75], [R * 1.45 * tall, 0]], B.n(8, 5),
               (k) => handLit(handMix(C.dome0, B.whole() ? C.dome1 : C.anther, k), 0.2));
     if (!B.whole()) return;
     for (let i = 0; i < 36; i++) {
@@ -116,6 +224,33 @@
     }
   }
 
+  // The seed head of the two that turn to wool: a thimble `len` long of seeds
+  // packed in rows, each showing a point; green, then tan (`ripe` 0 to 1). At
+  // 2 the seeds have let go, in lumps of wool.
+  function thimble(B, o, ax, len, rad, ripe, rnd) {
+    const C = colours();
+    if (ripe < 2) {
+      const c = handMix(C.bur0, C.bur1, ripe), n = Math.round(len / 0.0003), pr = rad * T.clump.prick;
+      handLathe(B.pig, o, ax, handEgg(len, rad, B.n(7, 3), 0.9, 0.38), B.n(9, 5), (k) => handLit(handMix(c, C.bur0, 0.25 * k), 0.15));
+      for (let i = 0; B.whole() && i < n; i++) {
+        const v = 0.07 + 0.88 * (i + 0.5) / n, an = i * 2.39996, rr = rad * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.9)), 0.38);
+        handLathe(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, len * v), _hdMul(handRing(ax, an, 1.571).t, rr * 0.88))), handRing(ax, an, 1.15).t,
+                  [[0, rad * 0.17], [pr * 0.25, rad * 0.1], [pr * 0.55, 0]], 3, () => handLit(handMix(c, C.bur1, 0.3), 0.15));
+      }
+      return;
+    }
+    const lumps = B.n(Math.max(4, Math.round(len / 0.004)), 2);
+    for (let i = 0; i < lumps; i++) {
+      const r = handRing(ax, i * 2.39996, 1.571).t, big = rad * (0.95 + 0.7 * rnd());
+      const c = _hdAdd(o, _hdAdd(_hdMul(ax, len * (0.12 + 0.8 * (i + 0.5) / lumps)), _hdMul(r, rad * 0.55)));
+      handLathe(B.pig, _hdSub(c, _hdMul(ax, big)), ax, handEgg(big * 2, big, B.n(4, 2), 1, 0.6), B.n(6, 4), () => handLit(C.wool, 0.6));
+      if (B.whole()) {
+        handSheet(B.fuzz, c, _hdUnit(_hdAdd(r, _hdMul(ax, 0.4))), ax, { len: big * 2.1, wid: big * 2.4, rows: 1, cols: 1, profile: () => 1,
+                                                                     uv: HAND_TUFT, col: () => handLit(C.wool, 0.95) });
+      }
+    }
+  }
+
   // What each flowering stem carries, by stage: nothing ('' is the whorl of
   // leaves alone), a bud, a flower, or a bur and how ripe.
   const STAGES = {
@@ -127,8 +262,68 @@
     rest:   { stems: () => '', share: 0, leaves: 0.25, lie: 1 },
   };
 
+  // A clump: leaves from one crown on leaning stalks; a few stems to a whorl
+  // of leaves; from each whorl its bare flower stalks, the middle one first
+  // and tallest. What a stalk carries is the stage's, counted over the plant.
+  function clump(B, o, S) {
+    const rnd = o.rnd, H = o.H, W = o.W, C = colours(), G = T.clump;
+    const L = Math.min(G.sepal[0], H * G.sepal[1]), part = Math.min(G.part[0], W * G.part[1]);
+    const leaves = Math.round(B.n(G.leaves[o.v ? 1 : 0], G.leaves[2]) * S.leaves);
+    for (let i = 0; i < leaves; i++) {
+      // The first leaves stand in the middle on short stalks; the last lean out on long ones.
+      const az = i * 2.39996 + rnd(), k = (i + 0.5) / leaves, shade = 0.8 + 0.26 * rnd(), el = (1.25 - 0.6 * k) * (1 - 0.8 * S.lie);
+      const pts = handPath([Math.cos(az) * 0.008, 0.004, Math.sin(az) * 0.008], handDir(az, el), handDir(az + rnd() - 0.5, el * 0.8),
+                           Math.max(0.03, Math.min(H * G.stalk, W * 0.4) * (0.5 + 0.5 * k) * (0.85 + 0.3 * rnd()) * (1 - 0.6 * S.lie)), B.n(3, 2), 1);
+      handTube(B.leaf, pts, 0.0009, B.n(4, 3), [shade * 0.72, shade * 0.76, shade * 0.62]);
+      const top = handAlong(pts, 1), be = S.lie ? 0.3 : 0.1 + 0.25 * rnd();
+      blade(B, top.at, handDir(az, be), handDir(az, be + 1.571), part * (0.85 + 0.3 * rnd()), G.parts, G.fan, shade, rnd);
+    }
+    const dry = S.lie && G.stands, stems = dry ? B.n(G.stems[0], G.stems[2]) : Math.round(B.n(G.stems[o.v ? 1 : 0], G.stems[2]) * S.share);
+    const green = (pts, r0, r1) => handTube(B.pig, pts, (k) => r0 + (r1 - r0) * k, B.n(5, 3),
+                                            (k) => handLit(dry ? C.dry : C.stem.map((v) => v * (0.7 + 0.3 * k)), 0.15));
+    let f = 0;
+    for (let i = 0; i < stems; i++) {
+      const az = i * 2.39996 + 2 + rnd() * 0.5, out = Math.sqrt((i + 0.5) / Math.max(1, stems)), d0 = handDir(az, 1.52 - G.lean * out);
+      const pts = handPath([Math.cos(az) * W * G.out * out, 0, Math.sin(az) * W * G.out * out], d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.6)),
+                           H * (G.whorlAt[0] + G.whorlAt[1] * rnd()), B.n(4, 2), 1);
+      green(pts, 0.0014, 0.0011);
+      const top = handAlong(pts, 1), shade = 0.85 + 0.2 * rnd(), turn = rnd() * 6;
+      for (let w = 0; !dry && w < G.whorl; w++) {
+        const g = handRing(top.dir, turn + w * 6.2832 / G.whorl, G.wlean + 0.15 * rnd());
+        const e = handSheet(B.leaf, top.at, g.t, g.n, { len: part * G.wstalk, wid: 0.0016, rows: B.n(2, 1), cols: 1, profile: () => 1,
+                                                       bend: [0, -0.2], uv: 'par', col: () => [shade * 0.72, shade * 0.76, shade * 0.62] });
+        blade(B, e.at, e.dir, e.up, part * G.wsize, G.wparts, G.wfan, shade, rnd, G.wslim);
+      }
+      const many = G.stalks[0] + Math.floor(rnd() * G.stalks[1]);
+      for (let j = 0; j < many; j++) {
+        const what = dry ? (f++ % 2 ? 'wool' : 'bare') : S.stems(f++);
+        if (!what) continue;
+        const g = handRing(top.dir, turn + 1 + j * 2.4, j ? 0.3 + 0.15 * rnd() : 0.06);
+        const sp = handPath(top.at, g.t, _hdUnit(_hdLerp(g.t, [0, 1, 0], 0.7)),
+                            H * (G.reach[0] + G.reach[1] * rnd()) * (j ? 0.78 : 1) * (what === 'bud' ? 0.55 : 1), B.n(5, 2), what === 'bud' ? 2.2 : 1);
+        green(sp, 0.0009, 0.0008);
+        const tip = handAlong(sp, 1);
+        if (what === 'open') flower(B, tip.at, tip.dir, L, 0.35 + 0.65 * rnd(), rnd);
+        else if (what === 'bud') {
+          handLathe(B.pig, tip.at, tip.dir, handEgg(L * 0.75, L * 0.3, B.n(4, 2), 0.8, 0.85), B.n(6, 4),
+                    (k) => handLit(handMix(C.stem, C.bud, 0.3 + 0.7 * k), 0.3));
+        } else if (what === 'bur0') thimble(B, tip.at, tip.dir, G.head[0] * 0.6, G.head[1] * 0.85, 0.1, rnd);
+        else if (what !== 'bare') thimble(B, tip.at, tip.dir, G.head[0], G.head[1], what === 'wool' || f % 3 === 0 ? 2 : 0.85, rnd);
+        // A later stalk's own pair of small leaves, part way up it.
+        if (j && G.pair && !dry) {
+          const mid = handAlong(sp, 0.4);
+          for (let w = 0; w < 2; w++) {
+            const q = handRing(mid.dir, w * 3.1416 + turn, 0.9);
+            wedge(B, mid.at, q.t, q.n, part * 0.6, shade, rnd);
+          }
+        }
+      }
+    }
+  }
+
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, S = STAGES[o.stage] || STAGES.leaf, C = colours();
+    if (T.clump) return clump(B, o, S);
     const L = Math.max(0.014, Math.min(0.02, H * 0.042));          // a sepal: 1.9 cm
     const part = Math.min(0.07, Math.max(0.03, W * 0.085));        // a leaf's wedge: 6 cm
     // The leaves from the ground: a floor of them at one height.
@@ -185,17 +380,24 @@
     if (typeof diedBack === 'function' && diedBack(p, month)) return 'rest';
     if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';
     const ph = handPhase(month, p.bloom_start || 5, p.bloom_end || 7);
-    if (ph >= 0 && ph < 0.34) return 'bud';
-    if (ph >= 0.34 && ph < 0.84) return 'flower';
+    // One that flowers for two months has no month of buds alone: its first is full flower.
+    const brief = ((p.bloom_end || 7) - (p.bloom_start || 5) + 12) % 12 < 2;
+    if (ph >= 0 && ph < 0.34 && !brief) return 'bud';
+    if (ph >= 0 && ph < 0.84) return 'flower';
     if (ph >= 0.84 && ph <= 1) return 'late';
     if (ph > 1 && ph < 2.5) return 'seed';
-    return 'leaf';
+    // Where the months of its seed are recorded, the heads last them out.
+    const fr = p.fruit_start ? handPhase(month, p.fruit_start, p.fruit_end || p.fruit_start) : -1;
+    return fr >= 0 && fr <= 1 ? 'seed' : 'leaf';
   }
 
-  HAND_MODELS['anemonastrum canadense'] = {
-    key: 'anemonastrum canadense', variants: 2, leaf: '#4f7d33', stage: stage, build: build,
-    // Coming up in spring, and the stems with their whorls after the seed has gone.
-    rises: { leaf: true },
-  };
+  for (const key in KINDS) {
+    HAND_MODELS[key] = {
+      key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
+      build: (B, o) => { T = KINDS[key]; build(B, o); },
+      // Coming up in spring, and the stems with their whorls after the seed has gone.
+      rises: { leaf: true },
+    };
+  }
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();

@@ -5,7 +5,8 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── The asters, made by hand: smooth (V4.48) and Lindley's (V4.49), F369 ────
+// ── The asters, made by hand: smooth (V4.48), Lindley's (V4.49), swamp
+//    (V4.52), greater northern and showy (V4.58), F369 ──────────────────────
 //
 // *Symphyotrichum laeve*. The owner, on the reference page, 21 December 2026:
 // *"The centre ought to be smaller relative to the petals. The part of the
@@ -45,15 +46,53 @@
 // a few leaning red-brown stems; and its leaves (434654074, 535664799):
 // heart-shaped and pointed at the ground, toothed, on winged stalks.
 //
+// **The greater northern aster** (*Canadanthus modestus*, V4.58). The owner:
+// *"The flower petals should be oblong ovals not triangles. They are curl in
+// at the tip of the petal, slightly. "* From its picks:
+//
+//   * **the head** (303751898, 106668651, 310817099): three and a half
+//     centimetres across; thirty to forty narrow violet rays, each a strap as
+//     wide at three quarters of its length as at one quarter and blunt at the
+//     end (`strap`), its last quarter curling up and in (`curl`); a wide disc,
+//     cream and tan, going red-brown; under it a shaggy bell of narrow purple
+//     bracts that stand off it (`shag`), so a bud is a purple bristle;
+//   * **the plant** (545598801, 428325948, 307182391): leafy purple-red stems,
+//     unbranched below; lance leaves a hand long, clasping, with a few small
+//     teeth, all the way up and along the branches; the upper half a
+//     flat-topped spray, every branch reaching the top (`flat`), a dozen
+//     heads to a stem.
+//
+// **The showy aster** (*Eurybia conspicua*, V4.58). The owner: *"Leaves are a
+// bit longer and less wide than the graphic shows. Flowers petals are long
+// oblong ovals not trianlges and petals appear a bit more sparse than solidly
+// filled."* From its picks:
+//
+//   * **the head** (407471108, 415571289): thirteen to eighteen long lilac
+//     straps with as much air as ray between them, blunt at the end and
+//     hanging a little; a yellow disc; a broad pale bell, green at the bracts'
+//     tips;
+//   * **the leaf** (290068289, 580652724, 446314831): large and firm, twelve
+//     centimetres by four and a half (two and a half times as long as wide,
+//     where the drawing before was rounder), widest near the middle, sharply
+//     toothed, on a short winged stalk; a few up each stiff stem, smaller
+//     upward, and a rosette of them at the ground;
+//   * **the plant** (446314831, 148727974): a few stiff stems, and at the
+//     very top a small flat-topped spray.
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
-// holding the brushes in the snow.
+// holding the brushes in the snow. The two of V4.58 flower July to September
+// and go through the same year a month earlier.
 //
 // Estimates, stated (P9): the stems of a grown plant (six), the heads a stem
 // carries (about nine), the rays of a head (16 to 22; the flora says 15 to
 // 30), and every colour here, read off the photographs by eye and by the
-// owner's clicks.
+// owner's clicks. For the two of V4.58: the greater northern aster's stems
+// (five), leaves to a stem (thirty: the catalogue has twenty joints) and
+// heads to a stem (thirteen), the showy aster's stems (four), leaves to a
+// stem (seven: the catalogue has six joints) and heads to a stem (eleven),
+// and their colours the same way.
 
 (function () {
   // What differs between the asters made so far, each read off its own
@@ -89,14 +128,41 @@
       stems: [5, 4, 3], out: 0.16, lean: 0.15, head: 0.0043, leaves: [40, 14],
       leaf: { len: 0.105, most: 0.19, wide: 0.22, foot: 0.8, stalk: 0, teeth: 0, fade: 0.5 },
       basal: 0, branches: [9, 6], red: 0.6, green: '#5f9a4e', thick: 2.2, stem0: '#8a3560', lite: true, leafy: true },
+    // The greater northern aster (V4.58): many narrow rays that are straps to
+    // their blunt ends (`strap`) and curl up and in at the tip (`curl`,
+    // radians); a wide disc (`eye`, of the others') in its own colours; a
+    // shaggy purple bell (`shag`, `cup0`, `cup1`); leafy to the top, its spray
+    // from half way up (`from`: where the branches start, and how far up they
+    // go on), every branch reaching the top so the heads stand at one level
+    // (`flat`), one or two heads beside each branch's own (`side`).
+    'canadanthus modestus': {
+      ray0: '#b9a0f2', ray1: '#8c6ace', rayB: '#a590e2', rays: [30, 12], reach: [3.2, 0.7], broad: 0.34, old: 0.5,
+      stems: [5, 4, 3], out: 0.3, lean: 0.2, head: 0.005, leaves: [30, 10],
+      leaf: { len: 0.12, most: 0.13, wide: 0.24, foot: 0.7, stalk: 0, teeth: 3, fade: 0.45 },
+      basal: 0, branches: [4, 3], red: 0.5, green: '#4f8a2e', thick: 1.7, stem0: '#7a3b55', leafy: true, side: 2,
+      strap: true, curl: 0.9, eye: 1.5, disc: ['#e0cf8a', '#8a4038', '#a98a4a'], shag: true, cup0: '#9aa37a', cup1: '#6a4a6a',
+      flat: true, from: [0.55, 0.35] },
+    // The showy aster (V4.58): few rays, long, with air between them, hanging
+    // a little (`droop`); big toothed leaves widest near the middle (`peak`),
+    // a few to a stiff stem and a rosette at the ground (`ground`: a ground
+    // leaf's length in metres and of the height, breadth, stalk and outline);
+    // a small spray at the very top.
+    'eurybia conspicua': {
+      ray0: '#c4aaec', ray1: '#a383dc', rayB: '#b69fe2', rays: [13, 6], reach: [3.3, 0.9], broad: 0.5, old: 0.7,
+      stems: [4, 3, 2], out: 0.2, lean: 0.12, head: 0.0045, leaves: [7, 5],
+      leaf: { len: 0.2, most: 0.13, wide: 0.4, foot: 0.3, stalk: 0.1, teeth: 7, fade: 0.55, peak: 0.45, droop: 0.1 },
+      basal: 6, ground: { most: 0.13, len: 0.2, wide: 0.4, stalk: 0.22, peak: 0.45, foot: 0.25 },
+      branches: [5, 3], red: 0.3, green: '#5f8a4c', thick: 1.8, side: 1, strap: true, droop: 0.55, eye: 1.2,
+      cup0: '#cfd8b0', cup1: '#5f8a44', flat: true, from: [0.72, 0.2] },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
     if (!T.C) {
       T.C = {
         ray0: handRgb(T.ray0), ray1: handRgb(T.ray1), rayB: handRgb(T.rayB),
-        disc: handRgb('#e3c540'), discOld: handRgb('#8e3a58'), discDeep: handRgb('#9a7a1e'),
-        cup0: handRgb('#c6d2aa'), cup1: handRgb('#4f7b3a'),
+        disc: handRgb(T.disc ? T.disc[0] : '#e3c540'), discOld: handRgb(T.disc ? T.disc[1] : '#8e3a58'),
+        discDeep: handRgb(T.disc ? T.disc[2] : '#9a7a1e'),
+        cup0: handRgb(T.cup0 || '#c6d2aa'), cup1: handRgb(T.cup1 || '#4f7b3a'),
         stem0: handRgb(T.stem0 || '#7a4a52'), stem1: handRgb('#7f9a66'), dry: handRgb('#7d6a55'),
         pappus: handRgb('#e9dcc4'), spent: handRgb('#9a8d86'),
       };
@@ -113,6 +179,13 @@
       : [[0, R * 0.3], [h * 0.7, w], [h * (open ? 1 : 1.25), open ? w * 0.5 : 0]],
               B.n(6, 4), (k) => handLit(dry ? C.dry : handMix(C.cup0, C.cup1, 0.15 + 0.3 * k), 0.2));
     if (!B.whole() || dry) return h;
+    for (let j = 0; T.shag && j < 10; j++) {
+      // Narrow bracts that stand off the bell, their tips turned out.
+      const f = handRing(ax, j * 0.6283 + 0.2, 0.55 + 0.25 * (j % 2));
+      handSheet(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, h * 0.25), _hdMul(f.r, w * 0.85))), f.t, _hdMul(f.n, 1), {
+        len: h * 0.95, wid: R * 0.2, rows: 2, cols: 1, profile: (x) => 1 - x * 0.9, bend: [0, -0.7],
+        col: (x) => handLit(handMix(C.cup0, C.cup1, 0.3 + 0.7 * x), 0.2) });
+    }
     for (let row = 0; row < (T.lite ? 1 : 2); row++) {
       for (let j = 0; j < 8; j++) {
         const f = handRing(ax, j * 0.7854 + row * 0.39, 0.12 + 0.1 * row);
@@ -147,15 +220,16 @@
       return;
     }
     // The disc: small, yellow where it has just opened, red-purple where older.
-    const old = state === 'spent' ? 1 : rnd();
-    handLathe(B.pig, top, ax, B.whole() ? [[-R * 0.15, R * 0.62], [R * 0.12, R * 0.6], [R * 0.34, R * 0.36], [R * 0.42, 0]]
-      : [[-R * 0.15, R * 0.62], [R * 0.42, 0]], B.n(6, 4),
+    const old = state === 'spent' ? 1 : rnd(), e = T.eye || 1;
+    handLathe(B.pig, top, ax, B.whole() ? [[-R * 0.15, R * 0.62 * e], [R * 0.12, R * 0.6 * e], [R * 0.34, R * 0.36 * e], [R * 0.42, 0]]
+      : [[-R * 0.15, R * 0.62 * e], [R * 0.42, 0]], B.n(T.eye ? 10 : 6, 4),
               (k, an) => handLit(handMix(C.discDeep, old > T.old ? C.discOld : C.disc, 0.4 + 0.6 * k), 0.2));
     if (B.whole()) {
-      for (let i = 0; i < (T.lite ? 6 : 10); i++) {
-        const d = handRing(ax, i * 2.39996, 0.1 + 0.85 * Math.sqrt((i + 0.5) / 10)).t;
-        const red = old > 0.25 && (i * 7 + Math.floor(old * 10)) % 10 < old * 9 && i < 10 * (0.3 + old);
-        handLathe(B.pig, _hdAdd(top, _hdMul(d, R * 0.3)), _hdUnit(_hdAdd(d, _hdMul(ax, 1.2))),
+      const per = T.eye ? Math.round(11 * T.eye) : 10;   // a wide disc shows more of its florets
+      for (let i = 0; i < (T.eye ? per : T.lite ? 6 : 10); i++) {
+        const d = handRing(ax, i * 2.39996, 0.1 + 0.85 * Math.sqrt((i + 0.5) / per)).t;
+        const red = old > 0.25 && (i * 7 + Math.floor(old * 10)) % 10 < old * 9 && i < per * (0.3 + old);
+        handLathe(B.pig, _hdAdd(top, _hdMul(d, R * 0.3 * e)), _hdUnit(_hdAdd(d, _hdMul(ax, 1.2))),
                   [[0, R * 0.11], [R * 0.3, R * 0.12], [R * 0.42, 0]], 3,
                   () => handLit(red ? C.discOld : C.disc, 0.3));
       }
@@ -165,12 +239,17 @@
     for (let k = 0; k < n; k++) {
       const f = handRing(ax, (k + (rnd() - 0.5) * 0.55) / n * 6.2832, 1.42 + 0.22 * rnd());
       const l = R * (T.reach[0] + T.reach[1] * rnd()) * (spent ? 0.75 : 1), tw = (rnd() - 0.5) * (rnd() < 0.2 ? 2.2 : 0.5);
-      handSheet(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.5)), f.t, f.n, {
-        len: l, wid: R * T.broad * B.n(1, 2.3), rows: B.n(T.lite ? 2 : 3, 1), cols: 1,
-        // A strap; where a head has so many (`lite`), each ends blunt at half its width.
-        profile: T.lite ? (x) => (x < 0.5 ? 0.6 + 0.4 * Math.sin(3.1416 * x) : 1 - 0.55 * Math.pow((x - 0.5) / 0.5, 2))
-          : handOutline(0.55, 0.5, 0.42, 0.7),
-        bend: spent ? [0.2, 1.9 + rnd()] : [0.12, -0.3 - 0.3 * rnd()], cup: spent ? 1 : -0.4, twist: (x) => tw * x,
+      // A fresh ray hangs a little along its length; a kind's may curl up and in over its last quarter.
+      const hang = spent ? 0 : (T.droop || 0.3) + 0.3 * rnd();
+      handSheet(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.5 * e)), f.t, f.n, {
+        len: l, wid: R * T.broad * B.n(1, 2.3), rows: B.n(T.strap ? (T.rays[0] > 24 ? 3 : 4) : T.lite ? 2 : 3, 1), cols: 1,
+        // A strap; where a head has so many (`lite`), each ends blunt at half its width. An oblong
+        // one (`strap`) is as wide at three quarters of its length as at one, and blunt.
+        profile: T.strap ? (x) => (x < 0.25 ? 0.55 + 0.45 * Math.sin(6.2832 * x) : x < 0.75 ? 1 : 1 - 0.5 * Math.pow((x - 0.75) / 0.25, 2))
+          : T.lite ? (x) => (x < 0.5 ? 0.6 + 0.4 * Math.sin(3.1416 * x) : 1 - 0.55 * Math.pow((x - 0.5) / 0.5, 2))
+            : handOutline(0.55, 0.5, 0.42, 0.7),
+        bend: spent ? [0.2, 1.9 + rnd()] : T.curl ? (x) => 0.12 - (0.12 + hang) * x + (x > 0.7 ? T.curl * (x - 0.7) / 0.3 : 0) : [0.12, -hang],
+        cup: spent ? 1 : -0.4, twist: (x) => tw * x,
         col: (x, u) => {
           const c = spent ? handMix(C.ray1, C.spent, 0.55) : handMix(C.ray0, C.ray1, 0.2 + 0.8 * x);
           const v = 1 + 0.06 * Math.cos(u * 3.1);
@@ -207,16 +286,17 @@
     };
     const leafOn = (q, az, lean, len, wide) => {
       const f = handRing(q.dir, az, lean);
-      handLeaf(B, q.at, f.t, f.n, { len: len, wid: len * wide, stalk: len * L.stalk, peak: 0.3, foot: L.foot, tip: 1.3,
-                                    teeth: len > 0.035 ? L.teeth : 0, rise: 0.25, droop: 0.25 + 0.3 * rnd(), fold: 0.3,
+      handLeaf(B, q.at, f.t, f.n, { len: len, wid: len * wide, stalk: len * L.stalk, peak: L.peak || 0.3, foot: L.foot, tip: 1.3,
+                                    teeth: len > 0.035 ? L.teeth : 0, rise: 0.25, droop: (L.droop || 0.25) + 0.3 * rnd(), fold: 0.3,
                                     shade: 0.82 + 0.22 * rnd(), rows: 5, cols: 2 });
     };
     // Leaves at the ground, where a kind keeps them: heart-shaped, pointed,
-    // toothed, on long stalks.
+    // toothed, on long stalks (Lindley's), or the kind's own (`ground`).
+    const G = T.ground || { most: 0.11, len: 0.13, wide: 0.62, stalk: 0.6, peak: 0.27, foot: 0.6 };
     for (let i = 0; i < (dry ? 0 : B.n(T.basal, Math.ceil(T.basal * 0.6))); i++) {
-      const az = i * 2.39996 + 0.7, el = 0.35 + 0.4 * rnd(), len = Math.min(0.11, H * 0.13) * (0.75 + 0.4 * rnd());
+      const az = i * 2.39996 + 0.7, el = 0.35 + 0.4 * rnd(), len = Math.min(G.most, H * G.len) * (0.75 + 0.4 * rnd());
       handLeaf(B, [Math.cos(az) * 0.01, 0.004, Math.sin(az) * 0.01], handDir(az, el), handDir(az, el + 1.571), {
-        len: len, wid: len * 0.62, stalk: len * 0.6, peak: 0.27, foot: 0.6, tip: 1.25, teeth: 7, rise: 0.1,
+        len: len, wid: len * G.wide, stalk: len * G.stalk, peak: G.peak, foot: G.foot, tip: 1.25, teeth: 7, rise: 0.1,
         droop: 0.5 + 0.3 * rnd(), fold: 0.25, shade: 0.8 + 0.25 * rnd(), rows: 6, cols: 2 });
     }
     const tube = (pts, r0, r1, red) => handTube(B.pig, pts, (k) => r0 + (r1 - r0) * k, B.n(5, 3), (k) => {
@@ -241,9 +321,10 @@
       // The spray: branches from the upper half, each with a head at its tip and on side stalks.
       const branches = mix ? B.n(T.branches[0], T.branches[1]) : 0;
       for (let b = 0; b < branches; b++) {
-        const k = 0.5 + 0.42 * (b / branches) + 0.03 * rnd(), q = handAlong(pts, k);
+        const k = (T.from ? T.from[0] + T.from[1] * (b / branches) : 0.5 + 0.42 * (b / branches)) + 0.03 * rnd(), q = handAlong(pts, k);
         const f = handRing(q.dir, b * 2.39996 + i * 2, 0.7 + 0.2 * rnd());
-        const bl = len * (0.22 - 0.13 * (b / branches)) * (0.8 + 0.4 * rnd());
+        // A branch a share of the stem long; in a flat-topped spray (`flat`) each reaches the top.
+        const bl = T.flat ? len * (1 - k) * (0.8 + 0.25 * rnd()) : len * (0.22 - 0.13 * (b / branches)) * (0.8 + 0.4 * rnd());
         const bp = handPath(q.at, f.t, _hdUnit(_hdLerp(f.t, [0, 1, 0], 0.55)), bl, B.n(4, 2), 1);
         tube(bp, 0.0012 * Math.sqrt(th), 0.0008, 0.5);
         if (!dry && T.leafy) {
@@ -255,10 +336,11 @@
         } else if (!dry) { leafOn(handAlong(bp, 0.05), rnd() * 6, 1.0, 0.04, 0.22); leafOn(handAlong(bp, 0.45), rnd() * 6, 0.9, 0.025, 0.22); }
         const bt = handAlong(bp, 1);
         put(bt.at, bt.dir);
-        const sides = T.leafy ? B.n(Math.min(6, Math.max(2, Math.round(bl / 0.06))), 2) : !B.whole() ? 1 : bl > 0.1 ? 3 : 2;
+        const sides = T.side ? B.n(T.side, 1) : T.leafy ? B.n(Math.min(6, Math.max(2, Math.round(bl / 0.06))), 2) : !B.whole() ? 1 : bl > 0.1 ? 3 : 2;
         for (let s = 0; s < sides; s++) {
-          const q2 = handAlong(bp, T.leafy ? 0.3 + 0.62 * s / sides : 0.35 + 0.22 * s), f2 = handRing(q2.dir, s * 2.6 + b, 0.6 + 0.3 * rnd());
-          const sp = handPath(q2.at, f2.t, _hdUnit(_hdLerp(f2.t, [0, 1, 0], 0.5)), (0.02 + 0.025 * rnd()) * (T.leafy ? 1.6 : 1), 2, 1);
+          const q2 = handAlong(bp, T.flat ? 0.55 + 0.35 * s / sides : T.leafy ? 0.3 + 0.62 * s / sides : 0.35 + 0.22 * s), f2 = handRing(q2.dir, s * 2.6 + b, 0.6 + 0.3 * rnd());
+          const sp = handPath(q2.at, f2.t, _hdUnit(_hdLerp(f2.t, [0, 1, 0], 0.5)),
+                              T.flat ? bl * (0.2 + 0.15 * rnd()) : (0.02 + 0.025 * rnd()) * (T.leafy ? 1.6 : 1), 2, 1);
           tube(sp, 0.0008, 0.0007, 0.6);
           if (!dry && B.whole()) leafOn(handAlong(sp, 0.3), rnd() * 6, 0.9, 0.012, 0.22);
           const stp = handAlong(sp, 1);

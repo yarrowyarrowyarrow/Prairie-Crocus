@@ -61,6 +61,39 @@
 // most of them in a tuft at the ground and on the stem's lowest third, few
 // and small above.
 //
+// **The littleleaf and the field pussytoes** (*Antennaria microphylla*, *A.
+// neglecta*, V4.58) are the pink one's kin: its knot of heads on a woolly
+// stem over a mat, with their own numbers and, for the field one, its own
+// leaves and a second head.
+//
+// Of the littleleaf pussytoes the owner wrote: *"plants are fluffy and cute,
+// maybe more dense"*. From its picks (464420436, 400324; 291917054; the mat
+// 137518144, 616512576; in seed 43654599): a knot of about a dozen heads
+// pressed together, each an egg of papery bracts, straw-green below and white
+// at the tip, with a soft white tuft; on a dozen white-woolly stems a hand
+// high, small narrow leaves up each; over a close silver mat of rosettes of
+// spoon leaves a centimetre long. Denser, as asked, in the mat, the stems and
+// the knot.
+//
+// Of the field pussytoes: *"There is nothing good about this model. Start
+// from scratch on it."* From its picks:
+//
+//   * **the leaves** (22555809, 9721470, 126506650): rosettes of spoons a
+//     thumb long, with one nerve; green above and white with wool beneath,
+//     so the wool shows as a white edge all round the leaf (a second sheet
+//     under the first, a little larger); the youngest standing, the rest
+//     held low;
+//   * **the runners** (126506650): each rosette at the end of a slim runner
+//     from an older one;
+//   * **the heads**: the plant has two sexes, and they are the model's two
+//     variants, so a planting holds both. The male (38403999, 34475133,
+//     126506650, on which all three of the owner's colour clicks are): a knot
+//     of white buttons, a dozen dark red-brown anthers standing out of each
+//     like pins, yellow at their tips. The female (281908879): taller white
+//     brushes; in seed (188632234, 285370606, 489063934) loose tan-pink fluff;
+//   * **the stems** (1860880): purplish under their wool, a hand high, a few
+//     narrow leaves pressed to them.
+//
 // **Through the year**, each from the months recorded for it: leafy stems (a
 // mat, for the pussytoes); buds; flower; the last heads among the first gone
 // to seed; seed; and the dry stems holding their tops through the winter.
@@ -69,7 +102,11 @@
 // the yarrow, the goldenrod and Joe-Pye weed, fewer for the pussytoes), the
 // heads drawn in a top (about a hundred, of several hundred on a yarrow), and
 // every colour
-// here, read off the photographs by eye and by the owner's clicks.
+// here, read off the photographs by eye and by the owner's clicks. For the two
+// pussytoes of V4.58: a littleleaf's mat (a hundred rosettes), stems (twelve; the
+// catalogue has eight) and heads to a knot (twelve); a field pussytoes' rosettes
+// (twenty-four), stems (nine) and heads to a knot (six to eight); a male head's
+// pins (twelve); that a plant is as likely male as female.
 
 (function () {
   // `top`: its radius and how far it domes (a share of the radius), the
@@ -111,11 +148,35 @@
     top: { rad: 0, dome: 0, branches: [1, 1], heads: [1, 1], size: 0.0046, reach: 0.1 },
     plume: { len: 0.15, branches: [14, 5], heads: 14, spread: 0.6, share: 0.3, lean: 0.75 },
     ray: '#f3cf12', mid: '#d2ac05', bud: '#bcc85a', seed: '#d8d0bc', dry: '#51463a', stem: '#93a064' };
+  // The littleleaf pussytoes (V4.58): the pink one in white, smaller in the
+  // leaf and closer everywhere. `mat`: its rosettes (whole, light), the leaves
+  // of each, a leaf's length (m, and of the width), its breadth, the steps
+  // along it and how low it is held; `cauline`: a stem's leaves, their length and breadth (m);
+  // `fluff`: a larger, doubled tuft on each head.
+  KINDS['antennaria microphylla'] = {
+    head: 'pussytoes', green: '#a3b2a2', stems: [12, 11, 6], out: 0.36, lean: 0.12, thick: 0.0008,
+    top: { rad: 0.0075, dome: 0.5, branches: [1, 1], heads: [12, 4], size: 0.007, reach: 0.05 },
+    ray: '#dcd9b4', mid: '#f7f5e8', bud: '#cfd0b2', seed: '#efe7d2', dry: '#8f8672', stem: '#c3cab9',
+    fluff: true, mat: { n: [105, 26], per: [12, 5], leaf: [0.013, 0.045], wide: 0.42, rows: 3, el: 0.12 }, cauline: [9, 0.01, 0.0022] };
+  // The field pussytoes (V4.58). `rosettes`: how many (whole, the other
+  // variant, light), the leaves of each, a leaf's length (m, and of the width)
+  // and breadth, the wool beneath, the runners. `sexes`: variant 0 is a male
+  // plant, its heads buttons with pins (`pin`: an anther's colour and its
+  // tip's); variant 1 a female, its heads brushes.
+  KINDS['antennaria neglecta'] = {
+    head: 'pussytoes', green: '#7f9471', stems: [9, 8, 5], out: 0.3, lean: 0.14, thick: 0.001,
+    top: { rad: 0.006, dome: 0.5, branches: [1, 1], heads: [6, 3], size: 0.0075, reach: 0.05 },
+    ray: '#cfd6c0', mid: '#f7f6f2', bud: '#c9cdb6', seed: '#e3d3c0', dry: '#8f8672', stem: '#a58f96',
+    fluff: true, sexes: true, pin: ['#8a3c31', '#d9a23a'], cauline: [6, 0.016, 0.003],
+    rosettes: { n: [24, 22, 9], per: [9, 4], leaf: [0.034, 0.1], wide: 0.36, under: '#e9ece4', runner: '#b9a6a2' } };
   let T = KINDS['achillea borealis'];
+  let V = 0;                             // the variant being built: a field pussytoes' sex
   function colours() {
     if (!T.C) {
       T.C = { ray: handRgb(T.ray), mid: handRgb(T.mid), bud: handRgb(T.bud), seed: handRgb(T.seed),
               dry: handRgb(T.dry), stem: handRgb(T.stem), cup: handRgb('#9fae62'), wool: handRgb('#f2f2ec') };
+      if (T.pin) { T.C.pin0 = handRgb(T.pin[0]); T.C.pin1 = handRgb(T.pin[1]); }
+      if (T.rosettes) { T.C.under = handRgb(T.rosettes.under); T.C.runner = handRgb(T.rosettes.runner); }
     }
     return T.C;
   }
@@ -131,20 +192,40 @@
       handLathe(B.pig, o, ax, [[-knob * 0.3, knob * 0.6], [0, knob], [knob * 0.5, 0]], 5, () => handLit(body, 0.3));
       return;
     }
+    if (kind === 'pussytoes' && T.sexes && !V) {
+      // The field pussytoes' male head: a white button, its dark anthers
+      // standing out of it like pins. Spent, it withers where it is.
+      const r = s * 0.5;
+      handLathe(B.pig, o, ax, [[0, 0], [r * 0.12, r * 0.55], [r * 0.5, r * 0.95], [r, r * 0.85], [r * 1.35, r * 0.45], [r * 1.5, 0]], 7,
+                (k) => handLit(dry ? C.dry : gone ? C.seed : state === 'bud' ? C.bud : handMix(C.ray, C.mid, Math.min(1, k * 2.6)), 0.4));
+      for (let j = 0; state === 'open' && j < 12; j++) {
+        const d = handRing(ax, j * 2.39996 + rnd(), 0.15 + 1.1 * Math.sqrt((j + 0.5) / 12)).t;
+        handLathe(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, r * 0.75), _hdMul(d, r * 0.7))), d, [[0, r * 0.07], [r * 0.42, r * 0.085], [r * 0.52, 0]], 3,
+                  (k) => handLit(handMix(C.pin0, C.pin1, k * k), 0.3));
+      }
+      return;
+    }
     if (kind === 'pussytoes') {
       // An egg of papery bracts, rose below and white at the tip; a tuft on top.
-      handLathe(B.pig, o, ax, handEgg(s, s * 0.38, 4, 0.8, 0.8), 6,
+      const fl = T.fluff ? 1.5 : 1, tall = T.sexes ? 1.3 : 1;        // a female field pussytoes' head is a taller brush
+      handLathe(B.pig, o, ax, handEgg(s * tall, s * 0.38, 4, 0.8, 0.8), 6,
                 (k) => handLit(dry ? C.dry : gone ? handMix(C.seed, C.mid, k) : handMix(C.ray, C.mid, Math.pow(k, 1.3)), 0.4));
       for (let j = 0; j < 6; j++) {
         const f = handRing(ax, j * 1.047 + rnd(), 0.5);
-        handSheet(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, s * 0.5), _hdMul(f.r, s * 0.3))), f.t, f.n, {
+        handSheet(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, s * 0.5 * tall), _hdMul(f.r, s * 0.3))), f.t, f.n, {
           len: s * 0.5, wid: s * 0.3, rows: 1, cols: 1, profile: handOutline(0.4, 0.8, 0.8, 1),
           col: () => handLit(dry ? C.dry : C.mid, 0.6) });
       }
       if (state !== 'bud') {
-        handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, s * 0.8)), ax, _hdPerp(ax), {
-          len: s * (gone ? 1.1 : 0.45), wid: s * (gone ? 1.3 : 0.6), rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT,
+        handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, s * 0.8 * tall)), ax, _hdPerp(ax), {
+          len: s * (gone ? 1.1 : 0.45) * fl, wid: s * (gone ? 1.3 : 0.6) * fl, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT,
           col: () => handLit(dry ? C.seed : C.mid, 0.9) });
+        if (T.fluff) {
+          // The same tuft seen from the side: a head is soft all round.
+          handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, s * 0.8 * tall)), ax, _hdCross(ax, _hdPerp(ax)), {
+            len: s * (gone ? 1.1 : 0.45) * fl, wid: s * (gone ? 1.3 : 0.6) * fl, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT,
+            col: () => handLit(dry ? C.seed : gone ? C.seed : C.mid, 0.9) });
+        }
       }
       return;
     }
@@ -334,10 +415,43 @@
       } }, rnd);
     } else {
       // Pussytoes: a few narrow leaves held to the stem.
-      handLeaves(B, pts, { n: B.n(5, 2), from: 0.12, to: 0.8, lean: 0.5, leaf: () => ({
-        len: 0.014, wid: 0.0028 * B.n(1, 1.6), stalk: 0, peak: 0.4, foot: 0.6, tip: 1.2, droop: 0.1, fold: 0.3, veins: 'par',
+      const Q = T.cauline || [5, 0.014, 0.0028];
+      handLeaves(B, pts, { n: B.n(Q[0], 2), from: 0.12, to: 0.8, lean: 0.5, leaf: () => ({
+        len: Q[1], wid: Q[2] * B.n(1, 1.6), stalk: 0, peak: 0.4, foot: 0.6, tip: 1.2, droop: 0.1, fold: 0.3, veins: 'par',
         shade: shade(), rows: 2, cols: 1 }) }, rnd);
     }
+  }
+
+  // The field pussytoes' leaf: a spoon, green above; beneath it a second
+  // sheet, white and a little larger, is the wool of its under side, and shows
+  // from above as a white edge.
+  function spoon(B, at, dir, up, l, w, shade) {
+    const C = colours(), out = handOutline(0.7, 0.16, 0.7, 1.3);
+    const sp = (grow, col) => ({ len: l * grow, wid: w * grow * grow * grow, rows: B.n(5, 2), cols: B.n(2, 1), profile: out, bend: [0.1, -0.3],
+                                 cup: 0.35, uv: 'leaf', col: col });
+    handSheet(B.leaf, at, dir, up, sp(1, (x) => { const v = shade * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; }));
+    if (B.whole()) handSheet(B.pig, _hdSub(at, _hdMul(up, 0.0004)), dir, up, sp(1.028, () => handLit(C.under, 0.3)));
+  }
+  // Its rosettes, set out over the plant; each but the first at the end of a
+  // runner from the nearest older one. Returns where they stand.
+  function rosettes(B, o, rnd) {
+    const W = o.W, R = T.rosettes, C = colours(), n = B.n(R.n[o.v ? 1 : 0], R.n[2]), at = [];
+    for (let i = 0; i < n; i++) {
+      const az = i * 2.39996 + rnd(), rr = W * 0.4 * Math.sqrt((i + 0.5) / n), c = [Math.cos(az) * rr, 0.008, Math.sin(az) * rr];
+      let from = null, bd = Infinity;
+      for (const q of at) { const d = _hdLen(_hdSub(q, c)); if (d < bd) { bd = d; from = q; } }
+      if (from && bd > 0.02) {
+        const mid = _hdLerp(from, c, 0.5);
+        handTube(B.pig, [[from[0], 0.011, from[2]], [mid[0], 0.016, mid[2]], [c[0], 0.011, c[2]]], 0.0006, 3, handLit(C.runner, 0.2));
+      }
+      at.push(c);
+      for (let j = 0; j < B.n(R.per[0], R.per[1]); j++) {
+        // The two youngest stand in the middle, half grown.
+        const a = j * 2.39996 + i, el = (j < 2 ? 0.75 : 0.2) + 0.35 * rnd(), l = Math.min(R.leaf[0], W * R.leaf[1]) * (0.65 + 0.5 * rnd()) * (j < 2 ? 0.55 : 1);
+        spoon(B, c, handDir(a, el), handDir(a, el + 1.571), l, l * R.wide * B.n(1, 1.4), 0.75 + 0.25 * rnd());
+      }
+    }
+    return at;
   }
 
   // What the heads of a top are doing, by stage: the head's number in.
@@ -353,17 +467,20 @@
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, st = o.stage in STAGES ? o.stage : 'leaf', C = colours();
     const what = STAGES[st], dry = st === 'dry', mat = T.head === 'pussytoes';
-    if (mat) {
+    let feet = null;
+    V = o.v;
+    if (mat && T.rosettes) feet = rosettes(B, o, rnd);
+    else if (mat) {
       // The mat: small rosettes of spoon leaves, held just off the ground.
-      const n = B.n(30, 14);
+      const M = T.mat || { n: [30, 14], per: [9, 5], leaf: [0.028, 0.085], wide: 0.46, rows: 5 }, n = B.n(M.n[0], M.n[1]);
       for (let i = 0; i < n; i++) {
         const az = i * 2.39996 + rnd(), rr = W * 0.42 * Math.sqrt((i + 0.5) / n);
         const c = [Math.cos(az) * rr, 0.007, Math.sin(az) * rr];
-        for (let j = 0; j < B.n(9, 5); j++) {
-          const a = j * 2.39996 + i, el = 0.3 + 0.45 * rnd(), l = Math.min(0.028, W * 0.085) * (0.7 + 0.5 * rnd());
+        for (let j = 0; j < B.n(M.per[0], M.per[1]); j++) {
+          const a = j * 2.39996 + i, el = (M.el || 0.3) + 0.45 * rnd(), l = Math.min(M.leaf[0], W * M.leaf[1]) * (0.7 + 0.5 * rnd());
           handLeaf(B, c, handDir(a, el), handDir(a, el + 1.571), {
-            len: l, wid: l * 0.46 * B.n(1, 1.5), stalk: 0, peak: 0.68, foot: 0.25, tip: 0.6, droop: 0.3, fold: 0.3,
-            shade: 0.72 + 0.25 * rnd(), rows: 5, cols: 2 });
+            len: l, wid: l * M.wide * B.n(1, 1.5), stalk: 0, peak: 0.68, foot: 0.25, tip: 0.6, droop: 0.3, fold: 0.3,
+            shade: 0.72 + 0.25 * rnd(), rows: M.rows, cols: 2 });
         }
       }
     }
@@ -371,7 +488,8 @@
     const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]);
     for (let i = 0; i < stems; i++) {
       const az = i * 2.39996 + rnd() * 0.6, out = Math.sqrt((i + 0.5) / stems);
-      const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
+      // A field pussytoes' stem stands in the middle of one of its rosettes.
+      const c0 = feet ? [feet[i % feet.length][0], 0, feet[i % feet.length][2]] : [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
       const d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
       const len = H * (mat ? 0.55 + 0.4 * rnd() : T.plume ? 0.66 + 0.14 * rnd() : 0.8 + 0.17 * rnd()) - T.top.rad * 0.6;
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.7)), Math.max(0.03, len), B.n(7, 3), 1);
