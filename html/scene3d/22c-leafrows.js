@@ -156,8 +156,9 @@ const LEAF_BY_SPECIES = {
   'rosa woodsii': { parts: { pairs: [[0.28, 1.25, 0.8], [0.52, 1.2, 0.94], [0.76, 1.1, 1]], len: 0.38, end: 0.94 }, twig: { col: '#a04434', old: '#8c4a3c', r: 0.0014 }, new: '#8fae5c' },
   'rosa acicularis': { gap: 0.022, parts: { pairs: [[0.32, 1.2, 0.84], [0.64, 1.1, 1]], len: 0.42, end: 0.92 }, leaf: { wide: 0.58, peak: 0.5, tip: 0.65, teeth: 11, quilt: 0.3 } },
   'rosa arkansana': { gap: 0.017, parts: { pairs: [[0.22, 1.25, 0.72], [0.4, 1.2, 0.86], [0.58, 1.15, 0.96], [0.77, 1.05, 1]], len: 0.3, end: 0.95 }, leaf: { wide: 0.56, peak: 0.6 } },
-  // Silver-grey-green, its margins waved, on twigs of brown scurf. (The catalogue's colour is its scales', nearly white.)
-  'elaeagnus commutata': { gap: 0.0095, side: 0.042, stalk: 0.1, weight: 0.25, light: 0.55, flat: 0.2, flip: 0.22, gloss: 0.5, tint: [0.6, 0.72, 0.62], back: [1.25, 1.2, 1.4], through: 0.2,
+  // Silver-grey-green, its margins waved, on twigs of brown scurf. (The sun here is warm, and turns a grey leaf to straw: the
+  // tint gives back the green and the blue nine photographs have.)
+  'elaeagnus commutata': { gap: 0.0095, side: 0.042, stalk: 0.1, weight: 0.25, light: 0.55, flat: 0.2, flip: 0.22, gloss: 0.5, tint: [0.84, 1.02, 1.06], back: [1.15, 1.12, 1.2], through: 0.2,
     leaf: { wide: 0.4, peak: 0.5, foot: 0.08, tip: 0.72, wave: 0.1, droop: 0.15, fold: 0.4, veins: 6, pale: 0.12, quilt: 0.1 },
     twig: { col: '#8f6a42', old: '#7a6248', r: 0.0015 }, bud: { len: 0.004, wid: 0.0022, col: '#a89a80', lean: 0.4 } },
   // Three felted, quilted leaflets (or five), white beneath.
@@ -189,7 +190,7 @@ const LEAF_BY_SPECIES = {
   'salix interior': { gap: 0.0085, aspect: 0.5, angle: 0.5, back: [1.35, 1.35, 1.6], gloss: 0.2, leaf: { wide: 0.085, peak: 0.5, tip: 0.9, vein: 'par', veins: 2, teeth: 0, droop: 0.4, fold: 0.18 }, twig: { col: '#a3763e', old: '#8a6f4c', r: 0.0011 } },
   'crataegus chrysocarpa': { leaf: { wide: 0.88, peak: 0.52, foot: 0.06, tip: 0.55, base: 1, veins: 5 } },
   'shepherdia canadensis': { gloss: 0.18, through: 0.25, back: [2.2, 1.75, 1.7], leaf: { wide: 0.52, peak: 0.4, tip: 0.6, cup: -0.1, pale: 0.1 } },
-  'shepherdia argentea': { through: 0.2, back: [1.15, 1.15, 1.25], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
+  'shepherdia argentea': { through: 0.26, light: 0.5, flat: 0.15, flip: 0.25, lean: 0.75, tint: [0.84, 1, 1.02], back: [1.12, 1.12, 1.18], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
   'symphoricarpos occidentalis': { gap: 0.026, side: 0.06, leaf: { wide: 0.64, peak: 0.42, wave: 0.03, veins: 6 }, twig: { r: 0.001 } },
   // Rolled under at their margins, rust-coloured wool beneath, clustered to the shoots' ends.
   'ledum groenlandicum': { through: 0.15, gap: 0.006, side: 0.06, stalk: 0.05, weight: 0.5, lean: 1.15, flip: 0.05, gloss: 0.25, back: [3.4, 1.5, 1], leaf: { wide: 0.24, peak: 0.5, tip: 0.6, cup: 0.9, droop: 0.4, veins: 9, quilt: 0.5 },

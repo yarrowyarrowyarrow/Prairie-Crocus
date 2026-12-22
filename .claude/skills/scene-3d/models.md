@@ -154,6 +154,11 @@ by where the eye is:**
   when grown and dark at its foot, by the year slider and nothing else. A species with no row wears its
   class (`BARK_LOOKS`) in its recorded colour. A twig is a strip that faces the eye at its true
   thickness;
+- **its leaves are a row in `22c-leafrows.js`** (V4.64): a crown's card is a branch end built leaf by leaf
+  at life size (`22d-woodysprays.js`), photographed once for each state of the year and lit by which way
+  each leaf faces (`22f-spraylook.js`), as the made herbs' far pictures are. A species with no row takes
+  its genus's or its leaf shape's. Flowers and fruit sit on those twigs, at life size too. Conifers are
+  still painted shoots;
 - **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
   the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
   brush leans it. Keep it cheap; nobody sees it.

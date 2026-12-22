@@ -46,6 +46,8 @@ const SPRIG = {
                              // crown of painted sprays is asked for)
   seen: 0.65,                // how much of a card a person sees, on the mean, lying as they do
   turn: 0.8,                 // how far a card seen from its side turns about its twig to the eye (radians)
+  many: [0.3, 0.9],          // from where a pixel is this many leaves wide to where it is the second, cards come to be drawn by chance
+  crisp: 3,                  // and how nearly each is then wholly in a pixel or wholly out
   fine: 7,                   // texels of leaf a step of its outline may be
   dark: 0.62,                // how much darker a leaf is with nothing but leaves close over it
   inner: 0.34,               // and how much darker an end is at its foot, which is inside the crown, than at its tip
@@ -252,7 +254,7 @@ function sprigBuild(row, L, h, g, seed, how) {
     r = _hdLen(r) < 0.15 ? X : _hdUnit(r);
     if (!E.leafy) {
       const bd = _hdUnit(_hdAdd(a, _hdMul(r, row.bud.lean == null ? 0.7 : row.bud.lean)));
-      if (row.bud.len) _spBud(B, _hdAdd(q.at, _hdMul(r, tw.r * 0.7)), onward ? a : bd, row.bud.len * (onward ? 1.25 : 0.85 + 0.3 * rnd()), row.bud.wid, budCol);
+      if (row.bud.len) _spBud(B, _hdAdd(q.at, _hdMul(r, tw.r * 0.7)), onward ? a : bd, row.bud.len * (onward ? 1.25 : 0.85 + 0.3 * E.chance()), row.bud.wid, budCol);
       return;
     }
     _spLeaf(B, E, q.at, a, onward ? _hdMul(r, 0.4) : r, k, young);

@@ -28,10 +28,24 @@
 //
 // **From behind** a card shows the other sides of the same leaves.
 //
+// **Far off, each card is in a pixel or it is not, by a chance of its own**
+// (`spChance`). Where a pixel is as wide as a leaf a card covers a share of
+// it, and cards that each write that share cover the same samples of it: ten
+// deep, they covered no more than one, and a birch across a yard was half
+// gone. `SPRIG.many` is where that begins; close to, an edge is a soft edge.
+//
+// **Bare twigs are blended** (`SP_HAZE`), at every distance. They cover a tenth
+// of what they are drawn across, and in a pixel or not they were pepper. Drawn
+// after all that is solid, the wood among it (`SPRIG_BARE_ORDER`), and writing
+// no depth, each lays its share over what is behind it: a haze that does not
+// shimmer. Leaves cannot be: which is in front matters there.
+//
 // A picture is taken once for a species' branch end in each state of the year
 // that looks different (sprigSeason): out in leaf, coming into it, turning, and
 // bare, when what is on a card is the twigs and their buds.
 
+const SPRIG_BARE_ORDER = 52;            // one over the wood's (02f-bark.js WOOD_ORDER)
+const SPRIG_CAST = 0.5;                 // the cover from which a leaf casts a shadow
 const _SPRIG_LOOKS = new Map();         // key -> {key, map, faces, depth, mats, mb, used}
 let _spUsed = 0, _spBuilt = 0;
 
@@ -202,15 +216,25 @@ function woodySprigLook(geo, p, month) {
     const [w, h] = _spTile();
     pic.map.anisotropy = 4;
     c = { key: key, sprig: sp, state: S.state, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
-          depth: _spDepth(pic.map, S.state === 'bare' ? 0.12 : 0.36), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
+          depth: _spDepth(pic.map), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
     _SPRIG_LOOKS.set(key, c);
   }
   c.used = ++_spUsed;
   return c;
 }
 // Its shadow is its leaves', by the picture's own cover.
-function _spDepth(map, test) {
-  return new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: map, alphaTest: test, side: THREE.DoubleSide });
+function _spDepth(map) {
+  return new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: map, alphaTest: SPRIG_CAST, side: THREE.DoubleSide });
+}
+// A crown's mesh in what it wears (`cut`: a look from here, or a painted
+// spray's mask): the shadow that is cast by it, and where in the frame it is
+// drawn. A crown whose picture was not taken is not shown: its cards uncut
+// would be a pile of boards.
+function wearCut(mesh, cut) {
+  if (cut) mesh.customDepthMaterial = cut.depth;
+  else if (mesh.geometry.userData.sprig) mesh.visible = false;
+  // Twigs of two millimetres are finer than the shadow is drawn: the limbs cast the bare crown's.
+  if (cut && cut.state === 'bare') { mesh.renderOrder = SPRIG_BARE_ORDER; mesh.castShadow = false; }
 }
 
 // At the end of a build (04-quality.js): of the looks the scene is not drawn
@@ -229,13 +253,16 @@ function woodySpraysTrim() {
 function sprigMaterial(preset, cut) {
   let mat = cut.mats.get(preset.key);
   if (mat) return mat;
-  mat = new THREE.MeshLambertMaterial({ map: cut.map, alphaToCoverage: cut.soft, side: THREE.DoubleSide, vertexColors: true });
+  const haze = cut.state === 'bare';
+  mat = new THREE.MeshLambertMaterial({ map: cut.map, alphaToCoverage: cut.soft && !haze, side: THREE.DoubleSide, vertexColors: true });
+  if (haze) Object.assign(mat, { transparent: true, depthWrite: false, forceSinglePass: true });
+  else mat.alphaTest = SPRIG_CAST;               // for its shadow only (three.js takes that from here): the shader below cuts by its own rule
   const wind = preset.wind || 0, stiff = preset.stiffness == null ? 1 : preset.stiffness;
   mat.onBeforeCompile = (shader) => {
     applySprigLook(shader, cut);
     if (wind > 0) applyWindShader(shader, wind, stiff);
   };
-  mat.customProgramCacheKey = () => 'sprig' + (cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + JSON.stringify([SPRIG.room, SPRIG.turn]);
+  mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + JSON.stringify([SPRIG.room, SPRIG.turn, SPRIG.many, SPRIG.crisp]);
   mat.userData.sprig = { state: cut.state, h: cut.sprig.h, leaves: cut.sprig.leaves };
   cut.mats.set(preset.key, mat);
   return mat;
@@ -247,12 +274,15 @@ function applySprigLook(shader, cut) {
     uSpFaces: { value: cut.faces }, uSpRef: { value: new THREE.Vector3(inv(ref.r), inv(ref.g), inv(ref.b)) },
     // From behind it is the other sides of the same leaves: most turned their faces to the light, so most now show their backs.
     uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, 1 - 1.6 * row.flip))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
+    // How many of its leaves' widths the sheet is wide: over a pixel's share of it, how many a pixel is.
+    uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
   });
   shader.vertexShader = `attribute vec4 aAlong;        // the way its twig runs, and whether its picture is turned over left to right
 attribute float aSide;        // how far to the side of its twig this corner is
 varying vec3 vSpUp, vSpRight;
-varying float vSpShade;
+varying float vSpShade, vSpOwn;
 ` + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+  vSpOwn = 97.0 * fract( 43.7585 * dot( aAlong.xyz, vec3( 12.9898, 78.233, 37.719 ) ) );      // a number of the card's own
   vSpShade = clamp( ( color.r + color.g + color.b ) / 3.0, 0.05, 1.0 );
   vColor.xyz /= vSpShade;`).replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
   vec4 spUp = vec4( aAlong.xyz, 0.0 );
@@ -273,13 +303,23 @@ varying float vSpShade;
   float spE = dot( spEye, normalize( mat3( spTo ) * spN ) ), spO = dot( spEye, normalize( mat3( spTo ) * spS ) );
   float spPhi = ${f(SPRIG.turn)} * spO / max( length( vec2( spE, spO ) ), 0.0001 );
   transformed += aSide * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );`);
-  shader.fragmentShader = `varying vec3 vSpUp, vSpRight;
-varying float vSpShade;
+  shader.fragmentShader = (cut.state === 'bare' ? '#define SP_HAZE\n' : '') + `varying vec3 vSpUp, vSpRight;
+varying float vSpShade, vSpOwn;
 uniform sampler2D uSpFaces;
 uniform vec3 uSpRef, uSpBehind;
-uniform float uSpGloss, uSpThrough;
+uniform float uSpGloss, uSpThrough, uSpLeaf;
 vec3 spFacing = vec3( 0.0 );
 float spLeaf = 0.0;
+// An even chance for a place on this card, the same from one frame to the next
+// and another on the card behind it. \`px\`: the share of the sheet a pixel is
+// wide. (Wyman and McGuire's hashed alpha testing, on the card's own sheet.)
+float spDraw( vec2 p ) { return fract( 1.0e4 * sin( 17.0 * p.x + 0.1 * p.y ) * ( 0.1 + abs( sin( 13.0 * p.y + p.x ) ) ) ); }
+float spChance( vec2 at, float px ) {
+  float s = - log2( max( px, 1.0e-6 ) ), lo = exp2( floor( s ) ), f = fract( s ), m = max( min( f, 1.0 - f ), 1.0e-4 );
+  float x = mix( spDraw( floor( at * lo ) + vSpOwn ), spDraw( floor( at * lo * 2.0 ) + vSpOwn + 31.0 ), f );
+  // Two chances mixed fall mostly in the middle: spread even again.
+  return x < m ? x * x / ( 2.0 * m * ( 1.0 - m ) ) : x < 1.0 - m ? ( x - 0.5 * m ) / ( 1.0 - m ) : 1.0 - ( 1.0 - x ) * ( 1.0 - x ) / ( 2.0 * m * ( 1.0 - m ) );
+}
 ${HAND_SUN_ON}
 ` + shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>
 void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal,
@@ -299,18 +339,35 @@ void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometry
   vec4 spC = texture2D( map, vMapUv, ${f(Math.log2(C.sharp))} );           // over part of the pixel: HAND_CARD.sharp says why
   float spDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
   float spA = clamp( ( spC.a - ${f(C.edge[0])} ) / ${f(C.edge[1] - C.edge[0])}, 0.0, 1.0 );
-#ifdef ALPHA_TO_COVERAGE
+  // Far enough off that a pixel is as wide as a leaf, a card covers a share of
+  // it. Cards that each cover the same share cover the same samples: five deep
+  // at four tenths, a crown was four tenths there and not nine. So there each
+  // is in a pixel or not, by a chance of its own.
+  vec2 spW = fwidth( vMapUv );
+  float spPx = max( spW.x, spW.y ), spMany = smoothstep( ${f(SPRIG.many[0])}, ${f(SPRIG.many[1])}, spPx * uSpLeaf );
   if ( spA < 0.01 ) discard;
-  diffuseColor.a *= clamp( spA + ${f(C.dots)} * ( 2.0 * spDot - 1.0 ), 0.0, 1.0 );
+#ifdef SP_HAZE
+  diffuseColor.a *= spA;
 #else
-  if ( spA < 0.02 + 0.96 * spDot ) discard;
+#ifdef ALPHA_TO_COVERAGE
+  float spEven = clamp( spA + ${f(C.dots)} * ( 2.0 * spDot - 1.0 ), 0.0, 1.0 );
+#else
+  float spEven = step( 0.02 + 0.96 * spDot, spA );
+#endif
+  if ( spMany > 0.0 ) spEven = mix( spEven, clamp( 0.5 + ${f(SPRIG.crisp)} * ( spA - spChance( vMapUv, spPx ) ), 0.0, 1.0 ), spMany );
+#ifdef ALPHA_TO_COVERAGE
+  if ( spEven < 0.01 ) discard;
+  diffuseColor.a *= spEven;
+#else
+  if ( spEven < 0.5 ) discard;
+#endif
 #endif
   vec4 spN = texture2D( uSpFaces, vMapUv, ${f(Math.log2(C.sharp))} );
   float spCover = max( spC.a, 0.02 ), spFront = gl_FrontFacing ? 1.0 : -1.0;
   spLeaf = clamp( spN.a / spCover, 0.0, 1.0 );
   diffuseColor.rgb *= spC.rgb / ( spCover * ${f(SPRIG.room)} );
   vec3 spWay = ( spN.rgb * 2.0 - 1.00392 ) / spCover;
-  spWay /= max( 1.0, length( spWay ) );`).replace('#include <color_fragment>', `
+  spWay /= max( 1.0, length( spWay ) );`).replace('#include <alphatest_fragment>', '').replace('#include <color_fragment>', `
   // The plant's own colour this month, on its leaves and not its twigs.
   diffuseColor.rgb *= mix( vec3( 1.0 ), vColor * uSpRef * ( spFront > 0.0 ? vec3( 1.0 ) : uSpBehind ), spLeaf );`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   // (\`normal\` is the card's, turned to the eye; a leaf's is by the card's front.)

@@ -496,9 +496,11 @@ class TheShrubInTheRealViewer(unittest.TestCase):
         self.assertGreaterEqual(card["count"], 40)
         self.assertTrue(card["cut"])
         self.assertFalse(card["shadow"])
-        # A bunch is drawn larger than life by a stated amount, never past it.
-        self.assertGreaterEqual(card["size"], 0.035 * 1.4 * 0.79)
-        self.assertLessEqual(card["size"], 0.035 * 1.8 * 1.21)
+        # Among leaves of their own size a bunch is its own too (V4.64): at
+        # three quarters of 15d's figure its painted berries are as wide as
+        # they are in life.
+        self.assertGreaterEqual(card["size"], 0.035 * 0.75 * 0.79)
+        self.assertLessEqual(card["size"], 0.035 * 0.75 * 1.21)
 
     def test_it_holds_its_fruit_into_winter_where_that_was_read(self):
         held, on = self._fruit("held")["cards"], self._fruit("fruit")["cards"]

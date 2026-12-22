@@ -201,7 +201,8 @@ class TheViewerAgrees(unittest.TestCase):
     def test_the_leaves_wear_their_outline_and_cast_its_shadow(self):
         woody, surface = _js("03d-woody.js"), _js("01b-surface.js")
         self.assertIn("surfaceMaterial(MAT_PRESETS.shrubLeaf, surf, true, cut)", woody)
-        self.assertIn("foliage.customDepthMaterial = cut.depth", woody)
+        self.assertIn("wearCut(foliage, cut)", woody)
+        self.assertIn("mesh.customDepthMaterial = cut.depth", _js("22f-spraylook.js"))
         self.assertIn("mat.alphaMap = opts.cut.map", surface)
         # The material cache must tell a cut-out from a plain leaf.
         self.assertIn("(cut ? '|' + cut.key : '')", surface)

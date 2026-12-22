@@ -1,0 +1,166 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:480px;height:360px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// The leafy branch ends a crown's cards wear (html/scene3d/22d-woodysprays.js
+// and 22f-spraylook.js, V4.64), read back from the real viewer: the gate
+// behind tests/test_woody_sprays.py.
+//
+//   ?job=URL    one JSON {plants: [...], scenes: {name: {scene, round, sizes}}}
+//   &blind=1    with no picture to be had, as on graphics that cannot take one
+//
+// `plants` are built at both Details, off the scene, and each reports its plan:
+// how large its leaves are drawn, its cards and what they were allowed. A scene
+// is pushed and its crown drawn on nothing, `round` it from that many sides and
+// at each of `sizes` pixels: how much of the frame it covers and its mean
+// colour. The sheet it wears is read too, for the colour its leaves have on it.
+// The result goes into document.title as "MEASURED {...}".
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+const viewer = () => document.getElementById('v').contentWindow;
+
+function plans(w, plants) {
+  const got = {};
+  for (const q of [1, 2]) {
+    w.permaSetQuality(q);
+    for (const p of plants) {
+      const tree = p.drawn.body === 'crown', a = tree ? w.buildCrownGeo(p, 0) : w.buildWoodyGeo(p, 0);
+      const u = a.foliageGeo.userData, P = (u.woody || u.crowned || {}).plan || {};
+      let bad = 0;
+      for (const n in a.foliageGeo.attributes) for (const v of a.foliageGeo.attributes[n].array) if (!Number.isFinite(v)) bad++;
+      (got[p.species] = got[p.species] || {})[q] = {
+        gain: P.gain, cards: P.cards, budget: P.budget, sprig: u.sprig ? { h: u.sprig.h, L: u.sprig.L, leaves: u.sprig.leaves } : null,
+        painted: !!u.cut, tips: (u.crown || []).length, bad: bad };
+      a.foliageGeo.dispose(); (a.stemGeo || a.branchGeo).dispose();
+    }
+  }
+  return got;
+}
+
+// The crown on nothing, from the bearing `az` (a share of a turn), `px` pixels
+// across: how much of the frame it covers, and its mean colour in light.
+function drawn(w, az, px) {
+  const T = w.THREE, R = w.eval('renderer'), S = w.eval('scene'), G = w.eval('plantsGroup');
+  const box = new T.Box3().setFromObject(G), c = box.getCenter(new T.Vector3()), r = box.getSize(new T.Vector3()).length() / 2;
+  const cam = new T.PerspectiveCamera(12, 1, 0.5, 400), far = r / Math.sin(6 * Math.PI / 180), a = az * 6.2832;
+  cam.position.set(c.x + Math.sin(a) * far, c.y + far * 0.08, c.z + Math.cos(a) * far); cam.lookAt(c); cam.updateMatrixWorld();
+  const hidden = [], back = S.background, fog = S.fog;
+  for (let o = G; o.parent; o = o.parent) for (const k of o.parent.children) if (k !== o && !k.isLight && k.visible) { k.visible = false; hidden.push(k); }
+  // The crown alone: a flower's or a berry's card is another layer's (15c, 15d).
+  G.traverse((o) => { if (/bloom|fruit/.test(o.userData.part || '') && o.visible) { o.visible = false; hidden.push(o); } });
+  S.background = null; S.fog = null;
+  // Over black and then over white: what of the white is gone is what the crown
+  // covers. (Its own alpha would not do. A soft edge writes its share and covers
+  // that share of a pixel's samples, and would be counted twice.)
+  const rt = new T.WebGLRenderTarget(px, px, { samples: 4 }), was = R.getClearColor(new T.Color()).clone(), wasA = R.getClearAlpha();
+  const over = (col) => {
+    const buf = new Uint8Array(px * px * 4);
+    R.setClearColor(col, 1); R.setRenderTarget(rt); R.clear(); R.render(S, cam);
+    R.readRenderTargetPixels(rt, 0, 0, px, px, buf);
+    return buf;
+  };
+  const black = over(0x000000), white = over(0xffffff);
+  R.setRenderTarget(null); R.setClearColor(was, wasA); rt.dispose();
+  S.background = back; S.fog = fog; for (const o of hidden) o.visible = true;
+  let cover = 0; const sum = [0, 0, 0];
+  for (let i = 0; i < black.length; i += 4) for (let j = 0; j < 3; j++) { cover += 1 - (white[i + j] - black[i + j]) / 255; sum[j] += black[i + j] / 255; }
+  cover /= 3;
+  return { cover: cover / (px * px), colour: sum.map((v) => v / Math.max(1, cover)) };
+}
+
+// The sheet on the crown's cards: how covered it is, how much of that is leaf,
+// and the leaves' mean colour on it (linear), as a share of the plant's own.
+function sheet(w) {
+  let got = null;
+  w.eval('plantsGroup').traverse((o) => {
+    const s = o.material && !Array.isArray(o.material) && o.material.userData.sprig;
+    if (!s || got) return;
+    const m = o.material.map.image, n = null, look = [...w.eval('_SPRIG_LOOKS').values()].find((l) => l.map === o.material.map);
+    const f = look.faces.image, room = w.eval('SPRIG.room'), lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    let leaf = 0, any = 0; const sum = [0, 0, 0], way = [0, 0, 0];
+    for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) {
+      const i = (y * f.width + x) * 4, j = (Math.min(m.height - 1, y * 2) * m.width + Math.min(m.width - 1, x * 2)) * 4;
+      if (m.data[j + 3] < 250) continue;
+      any++;
+      if (f.data[i + 3] < 240) continue;
+      leaf++;
+      for (let k = 0; k < 3; k++) { sum[k] += lin(m.data[j + k]) / room; way[k] += f.data[i + k] / 127.5 - 1; }
+    }
+    const ref = [look.ref.r, look.ref.g, look.ref.b];
+    got = { state: s.state, covered: any / (f.width * f.height), leaf: leaf / Math.max(1, any), out: way.map((v) => v / Math.max(1, leaf)),
+            colour: sum.map((v, k) => v / Math.max(1, leaf) / ref[k]), visible: o.visible,
+            casts: o.castShadow, blended: o.material.transparent, after: o.renderOrder > w.eval('WOOD_ORDER') };
+  });
+  return got;
+}
+
+async function run(w, job, blind) {
+  const res = { scenes: {}, blind: blind };
+  if (blind) { w.handPhotograph = () => null; w.eval('_spCan = null'); }
+  res.can = w.woodySpraysCan();
+  if (job.plants) res.plans = plans(w, job.plants);
+  for (const name in job.scenes || {}) {
+    const j = job.scenes[name];
+    w.permaSetQuality(j.quality == null ? 2 : j.quality);
+    w.permaSetScene(j.scene);
+    await until(() => w.permaModelsReady(), 60000);
+    await sleep(300);
+    const row = { sheet: sheet(w), round: [], sizes: {} };
+    for (let k = 0; k < (j.round || 0); k++) row.round.push(drawn(w, k / j.round, 200));
+    for (const px of j.sizes || []) row.sizes[px] = drawn(w, 0.1, px);
+    // Flowers and fruit, and how far each stands from the nearest twig's end it was offered.
+    const p = w.eval('lastSceneObj').plants.find((q) => w.vineHostOf(q)), at = p && w.bloomAnchors(p, 500, j.scene.month || 7) || [];
+    row.anchors = { n: at.length, twig: at.every((a) => a.twig) };
+    row.parts = {};
+    w.eval('plantsGroup').traverse((o) => {
+      const part = o.userData.part;
+      if (!o.isInstancedMesh || (part !== 'bloom_card' && part !== 'fruit_card')) return;
+      const m = new w.THREE.Matrix4(), v = new w.THREE.Vector3(), sides = new Array(8).fill(0);
+      let off = 0, tall = 0;
+      const h = w.vineHostOf(p);
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m); const s = new w.THREE.Vector3().setFromMatrixScale(m); tall = Math.max(tall, s.y);
+        v.set(0, 0, 0).applyMatrix4(m);
+        let d = 1e9; for (const a of at) d = Math.min(d, Math.hypot(a.x - v.x, a.y - v.y, a.z - v.z));
+        off = Math.max(off, d / s.y);
+        sides[Math.floor((Math.atan2(v.z - h.z, v.x - h.x) / 6.2832 + 0.5) * 8) % 8]++;
+      }
+      row.parts[part] = { n: o.count, off: off, sides: sides, tall: tall };
+    });
+    res.scenes[name] = row;
+  }
+  // The pictures kept once a year has gone by.
+  if (job.year) {
+    let most = 0;
+    for (let month = 1; month <= 12; month++) { w.permaSetQuality(2); w.permaSetScene(Object.assign({}, job.year[month - 1])); await until(() => w.permaModelsReady(), 60000); }
+    let mb = 0; for (const l of w.eval('_SPRIG_LOOKS').values()) { mb += l.mb; most = Math.max(most, l.mb); }
+    res.kept = { mb: mb, one: most, keep: w.eval('SPRIG.keep'), looks: w.eval('_SPRIG_LOOKS').size };
+  }
+  return res;
+}
+
+(async function () {
+  const q = new URLSearchParams(location.search);
+  try {
+    if (!q.get('job')) { out.textContent = 'Run this through tests/test_woody_sprays.py: it needs the job it serves.'; return; }
+    const ok = await until(() => { const w = viewer(); return w && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function'; }, 60000);
+    if (!ok) throw new Error('the viewer never finished loading its chunks');
+    const res = await run(viewer(), await (await fetch(q.get('job'))).json(), q.get('blind') === '1');
+    document.title = 'MEASURED ' + JSON.stringify(res);
+    out.textContent = JSON.stringify(res, null, 1);
+  } catch (e) {
+    document.getElementById('probe-errors').textContent += 'probe: ' + (e && e.stack || e) + '\n';
+    document.title = 'FAILED';
+  }
+})();
+</script></body></html>

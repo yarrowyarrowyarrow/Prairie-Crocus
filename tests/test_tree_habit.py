@@ -138,7 +138,7 @@ class TheViewerAgrees(unittest.TestCase):
         quality = _js("04-quality.js")
         self.assertIn("crownKeyFor(p)", quality)
         self.assertIn("own ? getCrownArch(items[0], sub)", quality)
-        self.assertIn("foliage.customDepthMaterial = cut.depth", quality)
+        self.assertIn("wearCut(foliage, cut)", quality)              # and its leaves cast their own shadow
 
     def test_the_chunks_load_in_order(self):
         order = re.findall(r"'scene3d/([\w-]+\.js)'", _js("chunks.js"))

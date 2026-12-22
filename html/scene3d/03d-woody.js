@@ -798,8 +798,7 @@ function buildShrubLayer(list, month, year, terrain) {
     const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
     const foliage = instancedMesh(arch.foliageGeo, total,
       surfaceMaterial(MAT_PRESETS.shrubLeaf, surf, true, cut));
-    if (cut) foliage.customDepthMaterial = cut.depth;
-    else if (arch.foliageGeo.userData.sprig) foliage.visible = false;    // its picture was not taken: no card is shown uncut
+    wearCut(foliage, cut);                                     // 22f-spraylook.js
     const stems = arch.stemGeo
       ? instancedMesh(arch.stemGeo, total,
                       woodMaterial(items[0], bark, arch.stemGeo, !!arch.vertexColorBark))

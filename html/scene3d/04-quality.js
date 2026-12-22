@@ -737,8 +737,7 @@ function buildPlants(group, plants, month, year, terrain) {
       const foliage = instancedMesh(arch.foliageGeo, total,
         surf === 'needle' ? surfaceMaterial(MAT_PRESETS.needle, '', true, cut)
                           : surfaceMaterial(MAT_PRESETS.crown, surf, true, cut));
-      if (cut) foliage.customDepthMaterial = cut.depth;
-      else if (arch.foliageGeo.userData.sprig) foliage.visible = false;   // its picture was not taken: no card is shown uncut
+      wearCut(foliage, cut);                                    // 22f-spraylook.js
       const names = new Array(total), ids = new Array(total);
       let idx = 0;
       items.forEach((p, ii) => {

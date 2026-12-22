@@ -1,0 +1,401 @@
+"""
+tests/test_woody_sprays.py — the leaves of the trees and shrubs at their true
+size (V4.64, F369).
+
+A crown is cards, as many as its triangles buy, and until V4.64 each held a
+painted shoot of six leaves, drawn up to three times life size to cover the
+crown. A card now holds a branch end built leaf by leaf
+(``html/scene3d/22d-woodysprays.js``) from what its species' photographs show
+(``22c-leafrows.js``), photographed once for each state of the year and lit
+leaf by leaf (``22f-spraylook.js``).
+
+Under Node, on the real chunks:
+
+* a leaf is the length the catalogue gives, a branch end as long as it says,
+  and nothing in it is not a number;
+* the twigs are the same twigs in every month, with a bud where a leaf was;
+* leaves turn their faces to the light and hang toward the ground, whichever
+  way the ground is for that end;
+* a crown's cards are drawn outermost first, and its flowers and fruit are
+  dealt from all its sides.
+
+With ``--all`` the real viewer builds every tree and shrub in the catalogue and
+draws some of them (``html/sprig_probe.html``): every broad leaf at its own
+size within the crown's budget; the leaves on the sheet the plant's own
+colour; a crown as full from one side as from another and the same colour near
+and far; its flowers on its twigs; the kept pictures under their limit. And
+where no picture can be taken, the painted crowns the viewer had before.
+How it LOOKS is the owner's to judge (docs/OWNER_CHECKS.md).
+"""
+
+import html as _html
+import json
+import os
+import pathlib
+import re
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from tests._support import run_node, skip_without_node, slow  # noqa: E402
+from tests.test_hand_models import _STUBS  # noqa: E402
+
+_S3D = pathlib.Path(ROOT) / "html" / "scene3d"
+
+#: Shrubs and trees whose leaves differ in every way a row can say: simple and
+#: divided, lobed, in pairs, on spurs, large and small. (species, outline,
+#: arrangement, leaf in metres, branch end in metres)
+KINDS = [
+    ("cornus sericea", "ovate", "opposite", 0.08, 0.244),
+    ("amelanchier alnifolia", "obovate", "alternate", 0.04, 0.244),
+    ("dasiphora fruticosa", "compound_pinnate", "alternate", 0.02, 0.135),
+    ("rosa woodsii", "compound_pinnate", "alternate", 0.07, 0.244),
+    ("viburnum trilobum", "palmately_lobed", "opposite", 0.09, 0.283),
+    ("betula papyrifera", "ovate", "alternate", 0.07, 0.38),
+    ("salix discolor", "elliptic", "alternate", 0.08, 0.283),
+]
+
+
+def _js(name):
+    return (_S3D / name).read_text(encoding="utf-8")
+
+
+def _function(chunk, name):
+    """The text of one top-level function of a chunk."""
+    code = _js(chunk)
+    start = code.index(f"\nfunction {name}(") + 1
+    return code[start:code.index("\n}\n", start) + 3]
+
+
+def _builder():
+    """The leafy ends' chunks and what they stand on, with no viewer."""
+    return ("const window = globalThis; let QUALITY = 2;\n" + _STUBS + _function("01-core.js", "hashPid")
+            + _js("15j-byhand.js") + _js("22c-leafrows.js") + _js("22d-woodysprays.js"))
+
+
+_BUILD = """
+const KINDS = %s, out = {};
+const mean = (l) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
+for (const [sp, shape, arrangement, L, h] of KINDS) {
+  const p = { species: sp, genus: sp.split(' ')[0], drawn: { leaf_m: L, leaf_shape: shape, arrangement } }, row = sprigRowFor(p);
+  const got = out[sp] = { ends: [] };
+  SPRIG_HANGS.forEach((hang, i) => {
+    const g = _hdUnit(hang), full = sprigBuild(row, L, h, g, 77 + i), bare = sprigBuild(row, L, h, g, 77 + i, { leafy: false });
+    const young = sprigBuild(row, L, h, g, 77 + i, { size: 0.5, shut: 0.6 }), again = sprigBuild(row, L, h, g, 77 + i);
+    let bad = 0, top = 0;
+    for (const B of [full, bare, young]) for (const M of [B.leaf, B.wood]) for (const k in M) for (const v of M[k]) if (!Number.isFinite(v)) bad++;
+    for (let k = 1; k < full.leaf.pos.length; k += 3) top = Math.max(top, full.leaf.pos[k]);
+    const S = sprigShade(full, L * (row.parts ? row.parts.len : 1), 96), own = full.leaf.own.filter((v, k) => k %% 3 === 2);
+    got.ends.push({ leaves: full.leaves.length, blades: full.n, bad, top,
+      longest: Math.max(...full.leaves.map((l) => l.len)), usual: mean(full.leaves.map((l) => l.len)),
+      young: mean(young.leaves.map((l) => l.len)), bare_leaf: bare.leaf.idx.length, bare_wood: bare.wood.idx.length,
+      same_twigs: JSON.stringify(full.ends) === JSON.stringify(bare.ends) && JSON.stringify(full.ends) === JSON.stringify(young.ends),
+      same_again: JSON.stringify(full.leaf.pos) === JSON.stringify(again.leaf.pos),
+      out: mean(full.leaves.map((l) => l.n[2])), up: mean(full.leaves.map((l) => -_hdDot(l.n, g))),
+      hang: mean(full.leaves.map((l) => _hdDot(l.d, g))), stand: mean(young.leaves.map((l) => _hdDot(l.d, g))),
+      cover: S.cover, dark: Math.min(...own), light: Math.max(...own) });
+  });
+}
+console.log(JSON.stringify(out));
+"""
+
+
+@skip_without_node
+class ABranchEnd(unittest.TestCase):
+    got = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.got = run_node(_builder() + _BUILD % json.dumps(KINDS))
+
+    def _ends(self):
+        """[(which, its species' leaf, its length, what was built)]"""
+        return [(f"{species}, end {i}", leaf, length, end) for species, _shape, _arr, leaf, length in KINDS
+                for i, end in enumerate(self.got[species]["ends"])]
+
+    def test_a_leaf_is_as_long_as_it_is_in_life(self):
+        """The largest on an end is the catalogue's length and a tenth, and most
+        are somewhat under it: young ones at the tips, small ones at the feet."""
+        for which, leaf, _length, end in self._ends():
+            with self.subTest(which):
+                self.assertGreater(end["leaves"], 6)
+                self.assertLessEqual(end["longest"], 1.2 * leaf)
+                self.assertGreater(end["longest"], 0.9 * leaf)
+                self.assertGreater(end["usual"], 0.65 * leaf)
+
+    def test_an_end_is_as_long_as_it_says(self):
+        for which, leaf, length, end in self._ends():
+            with self.subTest(which):
+                self.assertLess(end["top"], length * 1.08)
+                self.assertGreater(end["top"], length * 0.7)
+
+    def test_nothing_is_not_a_number(self):
+        for which, _leaf, _length, end in self._ends():
+            with self.subTest(which):
+                self.assertEqual(end["bad"], 0)
+
+    def test_every_months_twigs_are_the_same_twigs(self):
+        """A shrub is one shrub: out of leaf in January it has the twigs its
+        leaves hung on in July, with a bud where each leaf was."""
+        for which, _leaf, _length, end in self._ends():
+            with self.subTest(which):
+                self.assertTrue(end["same_twigs"])
+                self.assertTrue(end["same_again"], "the same end was built two ways")
+                self.assertEqual(end["bare_leaf"], 0)
+                self.assertGreater(end["bare_wood"], 0)
+
+    def test_a_spring_leaf_is_smaller_and_stands(self):
+        for which, _leaf, _length, end in self._ends():
+            with self.subTest(which):
+                self.assertAlmostEqual(end["young"] / end["usual"], 0.5, delta=0.02)
+
+    def test_leaves_face_the_light_and_hang_to_the_ground(self):
+        """Whichever way the ground is for that end: a card takes the end whose
+        ground is nearest its own (SPRIG_HANGS)."""
+        for which, _leaf, _length, end in self._ends():
+            with self.subTest(which):
+                self.assertGreater(end["out"], 0.25, "leaves with their backs to the light")
+                self.assertGreater(end["up"], 0.2, "leaves with their faces to the ground")
+        for species, *_ in KINDS:
+            ends = self.got[species]["ends"]
+            # A steep shoot's leaves point up it; a drooping one's down.
+            self.assertGreater(ends[3]["hang"], ends[0]["hang"], species)
+
+    def test_a_leaf_with_others_over_it_is_darker(self):
+        for which, _leaf, _length, end in self._ends():
+            with self.subTest(which):
+                self.assertGreater(end["dark"], 0.1)
+                self.assertLessEqual(end["light"], 1.0)
+                self.assertLess(end["dark"], 0.75 * end["light"])
+                self.assertTrue(0.2 < end["cover"] < 0.9, end["cover"])
+
+    def test_the_rows_name_what_they_say_they_do(self):
+        """Every row is for a species or a genus the catalogue has: a name spelt
+        wrong is a row nobody reads."""
+        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
+        species = {" ".join(r["scientific_name"].split()[:2]).lower() for r in rows}
+        got = run_node(_builder() + "console.log(JSON.stringify([Object.keys(LEAF_BY_SPECIES), Object.keys(LEAF_BY_GENUS)]));")
+        self.assertEqual([s for s in got[0] if s not in species], [])
+        self.assertEqual([g for g in got[1] if g not in {s.split()[0] for s in species}], [])
+
+
+@skip_without_node
+class TheOrderOfThings(unittest.TestCase):
+    def test_a_crowns_cards_are_drawn_outermost_first(self):
+        """What a nearer card covers need not be worked out again: a shrub
+        filling the picture took half as long (V4.64)."""
+        got = run_node(_function("03d-woody.js", "woodyOuterFirst") + """
+const F = { pos: [], idx: [] }, P = { R: 2, H: 3 }, at = [[0, 1.5, 0], [1.9, 1.5, 0], [0.5, 1.6, 0.2], [0, 2.95, 0], [0, 1.5, -1]];
+at.forEach((c, i) => { for (const [x, y] of [[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05]]) F.pos.push(c[0] + x, c[1] + y, c[2]);
+  F.idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+const was = F.idx.slice(); woodyOuterFirst(F, P);
+const order = []; for (let i = 0; i < F.idx.length; i += 6) order.push(F.idx[i] / 4);
+console.log(JSON.stringify({ order, kept: JSON.stringify(F.idx.slice().sort((a, b) => a - b)) === JSON.stringify(was.sort((a, b) => a - b)),
+  whole: order.every((c, i) => [0, 1, 2, 0, 2, 3].every((k, j) => F.idx[6 * i + j] === 4 * c + k)) }));
+""")
+        self.assertEqual(sorted(got["order"][:2]), [1, 3])
+        self.assertEqual(got["order"][-1], 0)
+        self.assertTrue(got["kept"] and got["whole"], "a card was lost, doubled or turned over")
+
+    def test_a_few_flowers_are_on_every_side_of_the_crown(self):
+        """Every 37th place, stepped through by sevens, put 52 of a cinquefoil's
+        63 flowers on one half of it. Sixteen now reach all eight sides,
+        whatever the count and whichever layer steps through them."""
+        got = run_node(_function("01b-surface.js", "_lcg") + _function("03d-woody.js", "woodyEnds") + """
+const out = [];
+for (const n of [90, 453, 632, 777, 2000]) {
+  // Shoots a golden angle apart, four cards each: how the shrubs' own lie.
+  const pts = []; for (let i = 0; i < n; i++) { const a = Math.floor(i / 4) * 2.39996, r = 0.6 + 0.4 * ((i * 7919) % 97) / 97; pts.push([Math.cos(a) * r, 0.5 + 0.5 * ((i * 104729) % 89) / 89, Math.sin(a) * r]); }
+  const ends = woodyEnds({ R: 1, H: 1 }, pts, 1, 1, 0);
+  for (const [step, few] of [[7, 16], [7, 63], [11, 40]]) {
+    const sides = new Array(8).fill(0), N = ends.length;
+    for (let k = 0; k < Math.min(few, N); k++) { const q = ends[(k * (N % step ? step : 1) + 5) % N]; sides[Math.floor((Math.atan2(q.z, q.x) / 6.2832 + 0.5) * 8) % 8]++; }
+    out.push({ n, N, step, few, least: Math.min(...sides), most: Math.max(...sides), once: new Set(ends).size === N });
+  }
+}
+console.log(JSON.stringify(out));
+""")
+        for row in got:
+            with self.subTest(**row):
+                self.assertTrue(row["once"])
+                self.assertGreaterEqual(row["least"], 1)
+                if row["few"] <= row["N"] / 3:
+                    self.assertLessEqual(row["most"], 2.5 * row["few"] / 8)
+
+    def test_a_flower_starts_at_the_end_of_a_twig_that_is_drawn(self):
+        anchors, blooms, fruit = _js("15b-anchors.js"), _js("15c-woodybloom.js"), _js("15d-woodyfruit.js")
+        self.assertIn("if (twigs) for (const a of out) a.twig = true;", anchors)
+        self.assertIn("out: q.twig ? 0.05 : tree ? 0.6 : 0.35", blooms)
+        self.assertIn("out: q.twig ? 0.2 : 0.45", fruit)
+        # Beside leaves of their own size, flowers and fruit are of theirs.
+        gain = _function("15b-anchors.js", "woodyBloomGain")
+        self.assertIn("geos[0].userData.sprig) return 1;", gain)
+        self.assertIn("own ? WOODY_FRUIT_TRUE", fruit)
+
+
+#: Drawn from eight sides and at two sizes: a shrub in pairs, one on spurs, one
+#: with divided leaves, and a tree. (species, months)
+SEEN = {"cornus sericea": (7, 1), "amelanchier alnifolia": (7,), "rosa woodsii": (7, 9), "betula papyrifera": (7, 5),
+        "viburnum opulus": (9,), "dasiphora fruticosa": (7,)}
+
+
+def _woody_rows():
+    """The catalogue's trees and shrubs, by lower-case binomial."""
+    rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
+    return {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in rows if r["plant_type"] in ("tree", "shrub")}
+
+
+def _measure(job, query=""):
+    import render_yard
+    from tests.test_scene3d_render import fail_on_viewer_errors
+    try:
+        server = render_yard.Server({"/__yard/job.json": job})
+    except OSError as exc:
+        raise unittest.SkipTest(f"cannot bind a local port: {exc}")
+    try:
+        dom = render_yard.run_probe(server.url("sprig_probe.html?job=/__yard/job.json" + query), budget_ms=240000, timeout=600)
+    except Exception as exc:                                  # noqa: BLE001
+        raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
+    finally:
+        server.stop()
+    fail_on_viewer_errors(dom)
+    match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)
+    if not match:
+        raise unittest.SkipTest("the probe never reported: no WebGL in this environment")
+    return json.loads(_html.unescape(match.group(1)))
+
+
+@slow("every tree and shrub built, and some drawn, in the real viewer")
+class TheCrownsInTheRealViewer(unittest.TestCase):
+    got = blind = None
+
+    @classmethod
+    def setUpClass(cls):
+        import model_references as mr
+        import render_yard
+        if render_yard.find_chromium() is None:
+            raise unittest.SkipTest("no Chromium")
+        render_yard.use_throwaway_database()
+        rows, plants, cls.needled = _woody_rows(), [], set()
+        for i, (name, row) in enumerate(sorted(rows.items())):
+            plant = mr._subject(mr.scene_for(row, i, 7), row)
+            drawn = plant.get("drawn") or {}
+            if drawn.get("body") not in ("woody", "crown") or not drawn.get("leaf_m"):
+                continue
+            plants.append(plant)
+            # (A broad-leaved tree's spray is 'leaf'; a conifer's is 'frond', 'tuft' or 'rosette'.)
+            if drawn.get("spray", "leaf") != "leaf" or drawn.get("leaf_shape") in ("needle", "scale", "awl"):
+                cls.needled.add(plant["species"].lower())
+        scenes = {}
+        for name, months in SEEN.items():
+            for month in months:
+                scenes[f"{name}|{month}"] = {"scene": mr.scene_for(rows[name], 1, month, by_rule=True), "round": 8 if month == months[0] else 0, "sizes": [400, 60]}
+        year = [mr.scene_for(rows["cornus sericea"], 1, month) for month in range(1, 13)]
+        cls.got = _measure({"plants": plants, "scenes": scenes, "year": year})
+        few = {k: v for k, v in scenes.items() if k in ("cornus sericea|7", "betula papyrifera|7")}
+        cls.blind = _measure({"plants": plants[:6], "scenes": few}, "&blind=1")
+
+    def test_every_broad_leaf_is_its_own_size_within_the_budget(self):
+        made = 0
+        for name, by in self.got["plans"].items():
+            for q, plan in by.items():
+                with self.subTest(name, detail=q):
+                    self.assertEqual(plan["bad"], 0)
+                    self.assertGreater(plan["tips"], 0)
+                    if name.lower() in self.needled:
+                        continue
+                    self.assertIsNotNone(plan["sprig"], "a broad-leaved crown with no branch ends of its own")
+                    self.assertAlmostEqual(plan["gain"], 1.0, delta=0.05)
+                    self.assertGreater(plan["sprig"]["leaves"], 5)
+                    made += 1
+        self.assertGreater(made, 74)                         # 33 shrubs and 6 trees, at two levels of detail
+
+    def test_the_leaves_on_the_sheet_are_the_plants_own_colour(self):
+        for name, row in self.got["scenes"].items():
+            with self.subTest(name):
+                sheet = row["sheet"]
+                self.assertTrue(sheet["visible"])
+                if name == "cornus sericea|1":
+                    self.assertEqual(sheet["state"], "bare")
+                    self.assertLess(sheet["leaf"], 0.02)
+                    continue
+                self.assertGreater(sheet["leaf"], 0.65)      # a divided leaf's midrib is drawn as a twig is
+                self.assertGreater(sheet["out"][2], 0.3, "the leaves on the sheet have their backs to it")
+                # In the shade of one another, so under it; and all three colours alike.
+                r, g, b = sheet["colour"]
+                self.assertTrue(0.45 < g < 1.15, sheet["colour"])
+                self.assertLess(max(r, g, b) / min(r, g, b), 1.6, sheet["colour"])
+
+    def test_a_crown_is_as_full_from_every_side(self):
+        """Cards turn about their twigs toward the eye: seen edge on, a card is a line."""
+        for name, row in self.got["scenes"].items():
+            if not row["round"]:
+                continue
+            with self.subTest(name):
+                cover = [r["cover"] for r in row["round"]]
+                self.assertGreater(min(cover), 0.7 * max(cover), cover)
+
+    def test_near_and_far_are_one_colour_and_one_fullness(self):
+        """At a seventh of the size, which is a shrub from the far side of a
+        yard, a crown covers as much of what is behind it. Cards that each
+        cover a share of a pixel cover the same samples of it, so soft edges
+        alone left a birch half as full from there (V4.64)."""
+        for name, row in self.got["scenes"].items():
+            with self.subTest(name):
+                near, far = row["sizes"]["400"], row["sizes"]["60"]
+                self.assertGreater(far["cover"] / near["cover"], 0.92)
+                # (A bare shrub's stems are drawn a little wide of a pixel there.)
+                self.assertLess(far["cover"] / near["cover"], 1.25 if name.endswith("|1") else 1.08)
+                for a, b in zip(near["colour"], far["colour"]):
+                    self.assertAlmostEqual(b, a, delta=0.12 * a + 0.015)
+
+    def test_bare_twigs_are_a_haze_and_leaves_are_not(self):
+        """In a pixel or not, twigs covering a tenth of it were pepper on the
+        snow. They are blended over what is behind them, after everything that
+        writes depth, the wood too; and cast nothing, being finer than the
+        shadow is drawn. Which leaf is in front matters, so leaves are cut."""
+        for name, row in self.got["scenes"].items():
+            with self.subTest(name):
+                sheet, bare = row["sheet"], name.endswith("|1")
+                self.assertEqual(sheet["state"] == "bare", bare)
+                self.assertEqual((sheet["blended"], sheet["after"], sheet["casts"]), (bare, bare, not bare))
+
+    def test_flowers_and_fruit_are_on_the_twigs(self):
+        for name, part in (("cornus sericea|7", "bloom_card"), ("dasiphora fruticosa|7", "bloom_card"),
+                           ("rosa woodsii|9", "fruit_card"), ("viburnum opulus|9", "fruit_card")):
+            with self.subTest(name):
+                row = self.got["scenes"][name]
+                self.assertTrue(row["anchors"]["twig"])
+                got = row["parts"][part]
+                # A card's foot, within half its own height of a twig's end.
+                self.assertLess(got["off"], 0.5)
+                self.assertGreater(min(got["sides"]), 0, got["sides"])
+                self.assertLess(max(got["sides"]), 3 * got["n"] / 8, got["sides"])
+
+    def test_the_kept_pictures_stay_under_their_limit(self):
+        kept = self.got["kept"]
+        self.assertLessEqual(kept["mb"], kept["keep"] + 2 * kept["one"], kept)
+        self.assertGreater(kept["looks"], 1)
+
+    def test_with_no_picture_to_be_had_the_crowns_are_painted(self):
+        """On graphics that cannot take the photographs the crown is the one it
+        was before V4.64, and never a crown with no leaves on it."""
+        self.assertTrue(self.got["can"])
+        self.assertFalse(self.blind["can"])
+        for name, by in self.blind["plans"].items():
+            for q, plan in by.items():
+                with self.subTest(name, detail=q):
+                    self.assertIsNone(plan["sprig"])
+                    self.assertTrue(plan["painted"])
+        for name, row in self.blind["scenes"].items():
+            with self.subTest(name):
+                self.assertIsNone(row["sheet"])
+                self.assertGreater(row["sizes"]["400"]["cover"], 0.5 * self.got["scenes"][name]["sizes"]["400"]["cover"])
+                self.assertFalse(row["anchors"]["twig"])
+
+
+if __name__ == "__main__":
+    unittest.main()
