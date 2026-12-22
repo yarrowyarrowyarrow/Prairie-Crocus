@@ -56,6 +56,8 @@
 //     makes: { flowers: true, fruit: true },   // the general layers it stands in for
 //     kinds: ['female', 'male'],         // only where one plant differs from the next (below)
 //     kindOf(p, h),                      // which of them plant `p` is; without it, by `h` alone
+//     spread: 1,                         // the share of its twig ends, outermost first, that its parts are dealt
+//                                        // evenly over; without it they take the outermost ones and no others
 //     parts: [ part, … ] }
 //
 // and a part:
@@ -63,11 +65,14 @@
 //   { name: 'raceme',
 //     len: 0.095, wid: 0.06,             // the box it is built in, metres at life size
 //     variants: 3,                       // builds that differ
+//     vary(fr, n),                       // which of them the twig end `fr` (partFrames) gets, where a build suits
+//                                        // one rise of a twig (catkins hang plumb from it whatever way it runs);
+//                                        // without it they go turn and turn about, as `n` counts
 //     far: 'cross',                      // its picture: two side views crossed; 'plate' a top view and a side
 //     tile: 128,                         // texels a side of one picture; a thin part asks for more
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
 //     alike: ['bud'],                    // stages in which every kind carries the same: built once, told no kind
-//     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first
+//     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first (or `spread`)
 //            how: 'along' | 'hang' | 'up',      // its own axis: along its twig, plumb down, plumb up
 //            back: 0 },                  // how far back from the twig's end its foot is, in its own lengths
 //     build(B, o) }                      // the kit's pen; o: {stage, v, H, W, rnd, kind}
@@ -208,27 +213,33 @@ function _wpTmp() {
 // The twig ends of plant `p` this month, carried into the scene by the frame
 // its body was placed in (22-vines.js vineHostOf), outermost first, `most`
 // of them at the most: the leafy shoots' in leaf, the bare twigs' out of
-// leaf. Each {x, y, z: the end; dx, dy, dz: the way its twig runs; len: the
+// leaf. (`spread`: evenly from that share of them, which is 1 for the whole
+// crown. A plant carries WOODY_PARTS.most parts and a tree has six times as many
+// shoots: outermost first, its top was in flower and everything at eye level was
+// bare, V4.62. Each end has its turn once, in steps of the golden section of
+// their number, so the first so many, however many, lie evenly among the rest.)
+// Each {x, y, z: the end; dx, dy, dz: the way its twig runs; len: the
 // twig's length; ox, oz: the level way out from the plant there; ux…: the
 // end in the plant's own frame, and vx…: from there back to the twig's foot}.
 // With them `gain` (how much larger than life the leaves are drawn), `scale`
 // (how much larger the body stands than it was built), `wind` (how stiff the
 // plant is where they sit), `host` (aHost's four numbers) and `gy` (the
 // ground under it). Null for a plant with no body that says where its twigs are.
-function partFrames(p, month, most) {
+function partFrames(p, month, most, spread) {
   const host = typeof vineHostOf === 'function' ? vineHostOf(p) : null;
   if (!host || !host.geos || !host.geos.length) return null;
   const bare = woodyYear(p, month).bare;
   let geo = null;
   for (const g of host.geos) if (!geo && g.userData && g.userData.sites && !g.userData.woody === bare) geo = g;
   if (!geo || !geo.userData.sites.length) return null;
-  const T = _wpTmp(), sites = geo.userData.sites, n = Math.min(sites.length, most == null ? sites.length : most);
+  const T = _wpTmp(), sites = geo.userData.sites, all = Math.ceil(sites.length * (spread || 1)), n = Math.min(all, most == null ? all : most);
   T.q.setFromAxisAngle(T.up, host.rotY);
   T.M.compose(T.a.set(host.x, host.gy, host.z), T.q, T.s.set(host.sxz, host.sy, host.sxz));
   const frames = [], reach = geo.userData.reach || 1;     // a tree's leaves end short of their card's end (03e-crowns.js)
-  let grown = 0, counted = 0;
+  let grown = 0, counted = 0, step = 1;
+  if (spread) for (step = Math.max(1, Math.round(all * 0.618034)); !_wpApart(step, all); step++);
   for (let i = 0; i < n; i++) {
-    const st = sites[i];
+    const st = sites[i * step % all];
     T.a.set(st.x, st.y, st.z).applyMatrix4(T.M);
     T.b.set(st.fx, st.fy, st.fz).applyMatrix4(T.M);
     const dx = T.a.x - T.b.x, dy = T.a.y - T.b.y, dz = T.a.z - T.b.z, len = Math.hypot(dx, dy, dz);
@@ -249,6 +260,12 @@ function partFrames(p, month, most) {
     : tree ? (needles ? MAT_PRESETS.needle.wind : MAT_PRESETS.crown.wind) : MAT_PRESETS.shrubLeaf.wind;
   return { frames: frames, total: sites.length, gain: geo.userData.gain || 1, scale: counted ? grown / counted : 1,
            bare: bare, wind: wind, host: [host.x, host.z, host.rotY, host.sxz], gy: host.gy };
+}
+
+// Whether steps of `a` round a ring of `n` places come to every one of them.
+function _wpApart(a, n) {
+  while (n) [a, n] = [n, a % n];
+  return a === 1;
 }
 
 // The matrix of a part `size` long at frame `fr`, into `m`: its own axis
@@ -439,7 +456,7 @@ function buildWoodyParts(plants, month, year, terrain) {
   for (const p of plants || []) {
     const model = woodyModelFor(p);
     if (!model) continue;
-    const F = partFrames(p, month, WOODY_PARTS.most);
+    const F = partFrames(p, month, WOODY_PARTS.most, model.spread);
     if (!F || !F.frames.length) continue;
     const surf = leafSurfaceFor(p), tint = Object.create(p);
     tint.health = 1; tint.opacity = 1;
@@ -459,7 +476,7 @@ function buildWoodyParts(plants, month, year, terrain) {
       const n = Math.min(F.frames.length - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
       const how = of(sit.how, 'along'), back = of(sit.back, 0), variants = Math.max(1, part.variants || 1);
       for (let j = 0; j < n; j++) {
-        const v = (indHash(p) + j) % variants;
+        const turn = indHash(p) + j, v = (part.vary ? part.vary(F.frames[next + j], turn) : turn) % variants;
         const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
         let b = by.get(key);
         if (!b) {
