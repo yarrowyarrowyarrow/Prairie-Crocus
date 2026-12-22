@@ -34,7 +34,8 @@ const fs = require('fs');
       const scene = await (await fetch(base + s.scene)).json();
       await page.evaluate(([sc, draw]) => {
         // 'light': the cards off, so the light plant is what a distance shows (as before V4.54).
-        if (typeof HAND_CARD !== 'undefined') HAND_CARD.on = draw !== 'light';
+        // 'cut': the cards cut out, as on a canvas with one sample a pixel (and as before V4.56).
+        if (typeof HAND_CARD !== 'undefined') { HAND_CARD.on = draw !== 'light'; HAND_CARD.soft = draw === 'cut' ? false : null; }
         window.permaSetQuality(2); window.permaSetScene(sc);
       }, [scene, job.draw || '']);
       await page.waitForFunction(() => window.permaModelsReady(), null, { timeout: 120000 });
@@ -46,7 +47,7 @@ const fs = require('fs');
       // 'far' none (its cards, even close to), 'light' none and no cards.
       if (typeof HAND_NEAR !== 'undefined') {
         if (!window.__reach0) window.__reach0 = HAND_NEAR.reach.slice();
-        HAND_NEAR.reach = s.draw === 'whole' ? [0, 1e6, 1e6] : s.draw === 'far' ? [0, 0, 0] : window.__reach0.slice();
+        HAND_NEAR.reach = s.draw === 'whole' ? [0, 1e6, 1e6] : (s.draw === 'far' || s.draw === 'cut') ? [0, 0, 0] : window.__reach0.slice();
         if (s.draw === 'whole') { if (!window.__tris0) window.__tris0 = HAND_NEAR.tris.slice(); HAND_NEAR.tris = [0, 1e9, 1e9]; }
         else if (window.__tris0) HAND_NEAR.tris = window.__tris0.slice();
       }

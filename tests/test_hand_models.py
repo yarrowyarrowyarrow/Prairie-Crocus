@@ -349,6 +349,79 @@ console.log(JSON.stringify(handCardCopies(px, S, S, HAND_CARD.alpha).map((l) => 
 console.log(JSON.stringify(handCardCopies(new Uint8Array(12 * 6 * 4).fill(255), 12, 6, 0.3).map((l) => [l.width, l.height])));""")
         self.assertEqual(got, [[12, 6], [6, 3], [3, 1], [1, 1]])
 
+    # V4.56: a far picture's edge is a share of a pixel where the canvas keeps
+    # several samples of each, and its thick middle is darkened.
+
+    @skip_without_node
+    def test_it_is_drawn_soft_only_where_the_canvas_can(self):
+        """Several samples a pixel: the picture's cover is the share of them
+        drawn. One sample: cut out, as it was. Which, is asked of the canvas."""
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+const canvas = (n) => ({ getContext: () => ({ SAMPLES: 7, getParameter: (what) => (what === 7 ? n : null) }) });
+const out = [];
+for (const n of [4, 1, 0]) { renderer = canvas(n); out.push(_hdCardSoft()); }
+renderer = { getContext: () => { throw new Error('lost'); } }; out.push(_hdCardSoft());
+HAND_CARD.soft = true; out.push(_hdCardSoft());
+HAND_CARD.soft = false; renderer = canvas(4); out.push(_hdCardSoft());
+console.log(JSON.stringify(out));""".replace("renderer = canvas(n)", "globalThis.renderer = canvas(n)")
+                       .replace("renderer = {", "globalThis.renderer = {")
+                       .replace("renderer = canvas(4)", "globalThis.renderer = canvas(4)"))
+        self.assertEqual(got, [True, False, False, False, True, False])
+        code = _js("15ia-handcards.js")
+        self.assertIn("alphaToCoverage: true", code)
+        self.assertIn("alphaTest: HAND_CARD.alpha", code, "the cut-out way stays for a canvas with one sample a pixel")
+        self.assertIn("#ifdef ALPHA_TO_COVERAGE", code)
+        self.assertIn("ALPHA_TO_COVERAGE", (_THREE.read_text(encoding="utf-8")), "the vendored three.js no longer knows it")
+
+    @skip_without_node
+    def test_drawn_by_its_cover_a_smaller_copy_is_the_mean(self):
+        """Cut out at a share, a copy's cover is scaled to keep the plant as
+        wide. Drawn by its cover, a copy is the plain mean: the same cover in
+        all, at every size."""
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+const S = 64, px = new Uint8Array(S * S * 4);
+for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) px[(y * S + x) * 4 + 3] = (x % 8 < 2 && y % 8 < 2) ? 255 : 0;
+console.log(JSON.stringify(handCardCopies(px, S, S, 0).map((l) => {
+  let a = 0; for (let i = 3; i < l.data.length; i += 4) a += l.data[i];
+  return a / 255 / (l.width * l.height); })));""")
+        self.assertEqual(len(got), 7)
+        for share in got[:4]:
+            self.assertAlmostEqual(share, 1 / 16, delta=0.002)
+        for share in got[4:]:
+            self.assertAlmostEqual(share, 1 / 16, delta=0.01, msg="a byte holds only so fine a share")
+
+    @skip_without_node
+    def test_a_thick_plant_is_darker_at_its_heart_and_a_lone_stem_is_not(self):
+        """Two pictures side by side on one sheet: the first covered all over,
+        the second one stem. The first loses colour at its middle; the stem and
+        the bare texels beside it keep theirs; no cover changes; and one
+        picture's thickness does not darken the next."""
+        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+const px = 16, W = 32, H = 16, p = new Uint8Array(W * H * 4).fill(200);
+for (let y = 0; y < H; y++) for (let x = 16; x < 32; x++) p[(y * W + x) * 4 + 3] = (x === 24 ? 255 : 0);
+const cover = Array.from(p).filter((v, i) => i % 4 === 3);
+const same = handCardShade(new Uint8Array(p), W, H, px, 0, 0.1);
+handCardShade(p, W, H, px, 0.4, 0.1);
+const at = (x, y) => p[(y * W + x) * 4];
+console.log(JSON.stringify({ heart: at(8, 8), stem: at(24, 8), bare: at(20, 8), next: at(16, 8),
+  cover: Array.from(p).filter((v, i) => i % 4 === 3).every((v, i) => v === cover[i]),
+  off: Array.from(same).every((v) => v === 200 || v === 255 || v === 0) }));""")
+        self.assertLess(got["heart"], 160)
+        self.assertGreater(got["heart"], 140, "0.4 of its colour at the most, where it is wholly covered")
+        self.assertGreater(got["stem"], 194)
+        self.assertEqual(got["bare"], 200)
+        self.assertEqual(got["next"], 200, "the bare texel beside the thick picture, in the next one")
+        self.assertTrue(got["cover"])
+        self.assertTrue(got["off"], "none asked for, none done")
+
+    def test_a_model_may_ask_for_a_finer_picture(self):
+        """A blade a millimetre wide wants a finer texel than a leaf does, and
+        only its model knows: `card: { texel }`."""
+        self.assertIn("b.model.card && b.model.card.texel", _js("15ia-handcards.js"))
+        for name in ("15zb-grasses.js", "15zc-sedges.js", "15zd-flax.js", "15ze-sageworts.js"):
+            with self.subTest(name):
+                self.assertRegex(_js(name), r"card: \{ texel: 0\.00\d+ \}")
+
 
 class TheSheets(unittest.TestCase):
     """tools/hand_models: every plant made has its row, and a sheet asks only
@@ -590,6 +663,9 @@ class TheRealViewer(unittest.TestCase):
                 self.assertGreater(sheet["cover"], 0.004)
                 self.assertLess(sheet["cover"], 0.75)
                 self.assertGreaterEqual(sheet["copies"], 8, "the smaller copies, down to one texel")
+        # V4.56: one canvas, one way of drawing them (soft where it keeps
+        # several samples a pixel: the headless viewer's keeps four).
+        self.assertEqual(len({sheet["soft"] for sheet in sheets.values()}), 1)
 
 
 if __name__ == "__main__":

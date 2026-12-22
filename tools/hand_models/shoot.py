@@ -123,9 +123,10 @@ def main(argv=None) -> int:
     ap.add_argument("names", nargs="*")
     ap.add_argument("--all", action="store_true", help="every plant in shots.json")
     ap.add_argument("--root", default="", help="another checkout's html/: a release's own viewer")
-    ap.add_argument("--draw", default="", choices=("", "whole", "far", "light"),
+    ap.add_argument("--draw", default="", choices=("", "whole", "far", "cut", "light"),
                     help="every made plant whole whatever its distance; none of them (cards even close to); "
-                         "or none and no cards (the light plant, as before V4.54): to judge a far picture against")
+                         "none, and the cards cut out as a canvas with one sample a pixel draws them (as before "
+                         "V4.56); or none and no cards (the light plant, as before V4.54): to judge a far picture against")
     ap.add_argument("--views", default="",
                     help="the flowering month's pictures, in place of close,whole,far: any of those, above and high")
     ap.add_argument("--turn", type=float, default=0.0,

@@ -486,6 +486,8 @@
       key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       rises: { leaf: true, bud: true },
+      // Blades a millimetre or two wide: its far pictures are taken finer (15ia-handcards.js, V4.56).
+      card: { texel: 0.0025 },
     };
   }
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };

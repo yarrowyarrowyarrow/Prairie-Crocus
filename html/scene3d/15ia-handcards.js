@@ -65,9 +65,15 @@ const HAND_CARD = {
   on: true,
   sides: 8,                 // pictures round the plant
   cols: 3, rows: 3,         // the sheet: the sides in order, then the view from above in the last place
-  texel: 0.005,             // metres a texel of a picture covers, where the largest picture allows
+  texel: 0.0035,            // metres a texel of a picture covers, where the largest picture allows: at three
+                            // metres a screen 1,080 pixels tall shows 2.9 mm a pixel, and a picture much
+                            // coarser than the screen is a blur (0.005 until V4.56). A model of blades a
+                            // millimetre wide asks for less still: `card: { texel }`
   tile: [128, 192, 256, 384], // a picture's side in texels: the smallest that is fine enough
-  alpha: 0.3,               // a texel covered less than this share is not drawn
+  soft: null,               // a picture's edge as a share of a pixel: null as the canvas allows, or true, or false
+  edge: [0.15, 0.6],        // drawn so: the picture's cover from the first of these to the second is none to all
+  shade: [0.25, 0.08],      // how much a picture darkens where the plant is thick, and over what share of its side that is judged
+  alpha: 0.3,               // where it cannot be: a texel covered less than this share is not drawn
   mat: 2.5,                 // wider than this many times its height, a plant is the flat card alone
   flat: [0.34, 0.62],       // how far overhead the eye is (0 level, 1 above) as the flat card comes in
   up: [0.72, 0.92],         // and as the upright one goes
@@ -81,10 +87,28 @@ const HAND_CARD = {
 const _HAND_CARDS = new Map();          // key -> {geo, mat, tex, used}
 let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0;
 
-// The card material: lit as a level surface, cut out by the picture's cover,
-// its upright card turned to the eye and given the picture from that side.
-function _hdCardMaterial(tex) {
-  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: HAND_CARD.alpha });
+// Whether a picture's cover can be drawn as a share of a pixel: the canvas
+// keeps several samples a pixel (it asks for them: 01-core.js), and the share
+// of them a card covers is then its picture's alpha. A blade thinner than a
+// texel is a faint line that way. Cut out, which is all one sample a pixel
+// allows, it is a blob or nothing: V4.55's fescue from three metres was a
+// bowl of blotches (docs/plans/V4.56-the-far-pictures-soft.md).
+function _hdCardSoft() {
+  if (HAND_CARD.soft !== null) return !!HAND_CARD.soft;
+  try {
+    const gl = renderer.getContext();
+    return gl.getParameter(gl.SAMPLES) > 1;
+  } catch (e) {
+    return false;
+  }
+}
+
+// The card material: lit as a level surface, its upright card turned to the
+// eye and given the picture from that side; drawn by the picture's cover
+// (`soft`), or cut out by it.
+function _hdCardMaterial(tex, soft) {
+  const mat = new THREE.MeshLambertMaterial(soft ? { map: tex, alphaToCoverage: true }
+                                                 : { map: tex, alphaTest: HAND_CARD.alpha });
   // The picture is taken a little under its true colours, so that a pale leaf
   // or a white petal is not flattened against the top of what a sheet can
   // hold, and the card is brightened by as much when it is lit. (Taken bright
@@ -165,13 +189,20 @@ function _hdCardMaterial(tex) {
     ).replace(
       '#include <alphatest_fragment>',
       ['#include <alphatest_fragment>',
-       // Thinned through a screen of dots where it is going or coming.
-       'if ( vHandShow < 0.999 ) {',
-       '  float hdDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );',
-       '  if ( vHandShow <= hdDot ) discard;',
-       '}'].join('\n'));
+       '#ifdef ALPHA_TO_COVERAGE',
+       // Several samples a pixel: the picture's cover, less where the card is
+       // going or coming, is the share of them drawn.
+       '  diffuseColor.a = clamp( ( diffuseColor.a - ' + f(C.edge[0]) + ' ) / ' + f(C.edge[1] - C.edge[0]) + ', 0.0, 1.0 ) * vHandShow;',
+       '  if ( diffuseColor.a < 0.02 ) discard;',
+       '#else',
+       // One sample: thinned through a screen of dots where it is going or coming.
+       '  if ( vHandShow < 0.999 ) {',
+       '    float hdDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );',
+       '    if ( vHandShow <= hdDot ) discard;',
+       '  }',
+       '#endif'].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'hand-card';
+  mat.customProgramCacheKey = () => (soft ? 'hand-card-soft' + C.edge.join('-') : 'hand-card');
   return mat;
 }
 
@@ -225,7 +256,7 @@ function _hdCardBounds(whole) {
 // where the eye would stand to see it, then the view from above in the last
 // place. Returns a texture, or null where the renderer cannot (a lost
 // context; a page with none).
-function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat) {
+function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat, soft) {
   if (typeof renderer === 'undefined' || !renderer) return null;
   const C = HAND_CARD, W = px * C.cols, H = px * C.rows;
   if (!_hdCardRT || _hdCardRT.width !== W || _hdCardRT.height !== H) {
@@ -293,19 +324,64 @@ function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat) {
     for (const mesh of meshes) { _hdCardScene.remove(mesh); mesh.dispose(); }
   }
   if (!pixels) return null;
+  handCardShade(pixels, W, H, px, C.shade[0], C.shade[1]);
   const tex = new THREE.DataTexture(pixels, W, H, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.mipmaps = handCardCopies(pixels, W, H, C.alpha);
+  tex.mipmaps = handCardCopies(pixels, W, H, !soft ? C.alpha : C.edge[0] > 0 ? (C.edge[0] + C.edge[1]) / 2 : 0);
   tex.generateMipmaps = false;
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
 }
 
+// A plant shades itself, and a picture taken under an even sky does not know
+// it: the thick middle of a tussock came out paler than its thin edge, where
+// the plant drawn whole is darkest there. So each picture of the sheet (`px`
+// texels a side) is darkened by how covered it is round about: the mean cover
+// within `reach` of the picture's side, squared, times `most`. A thin edge or
+// a lone stem keeps its colour; the heart of a dense plant loses up to `most`.
+// In place, on the colours only.
+function handCardShade(pixels, width, height, px, most, reach) {
+  if (!(most > 0)) return pixels;
+  const r = Math.max(1, Math.round(px * reach)), n = 2 * r + 1;
+  const row = new Float32Array(px), dens = new Float32Array(px * px);
+  for (let ty = 0; ty + px <= height; ty += px) {
+    for (let tx = 0; tx + px <= width; tx += px) {
+      // The mean cover in a square round each texel: along the rows, then the columns.
+      for (let y = 0; y < px; y++) {
+        const at = ((ty + y) * width + tx) * 4 + 3;
+        let sum = 0;
+        for (let x = -r; x <= r; x++) sum += pixels[at + Math.min(px - 1, Math.max(0, x)) * 4];
+        for (let x = 0; x < px; x++) {
+          row[x] = sum / n;
+          sum += pixels[at + Math.min(px - 1, x + r + 1) * 4] - pixels[at + Math.max(0, x - r) * 4];
+        }
+        dens.set(row, y * px);
+      }
+      for (let x = 0; x < px; x++) {
+        let sum = 0;
+        for (let y = -r; y <= r; y++) sum += dens[Math.min(px - 1, Math.max(0, y)) * px + x];
+        for (let y = 0; y < px; y++) {
+          row[y] = sum / n;
+          sum += dens[Math.min(px - 1, y + r + 1) * px + x] - dens[Math.max(0, y - r) * px + x];
+        }
+        for (let y = 0; y < px; y++) {
+          const d = row[y] / 255, k = 1 - most * d * d, i = ((ty + y) * width + tx + x) * 4;
+          pixels[i] *= k; pixels[i + 1] *= k; pixels[i + 2] *= k;
+        }
+      }
+    }
+  }
+  return pixels;
+}
+
 // The sheet and its smaller copies, each half the last down to one texel:
 // [{data, width, height}]. A copy's colour is the mean of the four texels
-// under it, weighted by how covered each is; its cover is then scaled so the
-// same share of the copy passes `alpha` as of the sheet itself.
+// under it, weighted by how covered each is, and its cover their mean: drawn
+// by its cover (`alpha` 0), a copy then covers as much as the sheet does. Cut
+// out at `alpha`, a mean would thin the plant with every halving, so there
+// the cover is scaled until the same share of the copy passes `alpha` as of
+// the sheet itself.
 function handCardCopies(pixels, width, height, alpha) {
   const cut = Math.max(1, Math.round(alpha * 255)), out = [{ data: pixels, width: width, height: height }];
   let want = 0;
@@ -326,14 +402,14 @@ function handCardCopies(pixels, width, height, alpha) {
         }
         const o = (y * w2 + x) * 4;
         to[o] = a ? r / a : r0 / 4; to[o + 1] = a ? g / a : g0 / 4; to[o + 2] = a ? b / a : b0 / 4;
-        to[o + 3] = a / 4;
+        to[o + 3] = Math.round(a / 4);          // rounded: cut down each time, a thin plant's cover drains away
         seen[to[o + 3]]++;
       }
     }
     // The cover that as many texels reach as the sheet has covered: it becomes `cut`.
     let n = 0, at = 255;
     for (; at > 0; at--) { n += seen[at]; if (n >= want * w2 * h2) break; }
-    const k = at > 0 && at < cut ? cut / at : 1;
+    const k = alpha > 0 && at > 0 && at < cut ? cut / at : 1;
     if (k > 1) for (let i = 3; i < to.length; i += 4) to[i] = Math.min(255, to[i] * k);
     out.push({ data: to, width: w2, height: h2 });
     from = to; w = w2; h = h2;
@@ -345,7 +421,9 @@ function handCardCopies(pixels, width, height, alpha) {
 // no picture could be taken. `b` is 15j's bucket.
 function handCardsFor(b, leafCol) {
   if (!HAND_CARD.on) return null;
-  const key = [b.model.key, b.stage, b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString()].join('|');
+  const soft = _hdCardSoft();
+  const key = [b.model.key, b.stage, b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString(),
+               soft ? 'soft' + HAND_CARD.edge.join('-') : 'cut', HAND_CARD.shade.join('-')].join('|');
   let c = _HAND_CARDS.get(key);
   if (!c) {
     const whole = handGeometry(b.model, b.stage, 0, 2, b.mh, b.mw);
@@ -353,14 +431,15 @@ function handCardsFor(b, leafCol) {
     if (!(R > 0) || !(y1 > y0)) return null;
     // A picture's side: fine enough for the longer of its two spans, in metres.
     const span = Math.max(2 * R, y1 - y0) * b.mh, sizes = HAND_CARD.tile;
-    const px = sizes.find((n) => span / n <= HAND_CARD.texel) || sizes[sizes.length - 1];
+    const texel = (b.model.card && b.model.card.texel) || HAND_CARD.texel;
+    const px = sizes.find((n) => span / n <= texel) || sizes[sizes.length - 1];
     const mat = 2 * R > HAND_CARD.mat * (y1 - y0);
-    const tex = _hdCardPicture(whole, b.surf, leafCol, R, y0, y1, px, mat);
+    const tex = _hdCardPicture(whole, b.surf, leafCol, R, y0, y1, px, mat, soft);
     if (!tex) return null;
     // The flat card lies where a plant is fullest seen from above: most of
     // the way up it, and for a mat two thirds.
     c = { geo: _hdCardGeometry(R, y0, y1, y0 + (y1 - y0) * (mat ? 0.66 : 0.85), px, mat),
-          mat: _hdCardMaterial(tex), tex: tex, px: px, key: key, flatOnly: mat };
+          mat: _hdCardMaterial(tex, soft), tex: tex, px: px, key: key, flatOnly: mat, soft: soft };
     _HAND_CARDS.set(key, c);
     if (_HAND_CARDS.size > HAND_CARD.keep) {
       let old = null;
@@ -379,7 +458,8 @@ function handCardsNow() {
     const d = c.tex.image.data;
     let n = 0;
     for (let i = 3; i < d.length; i += 4) if (d[i] >= cut) n++;
-    out.push({ key: c.key, side: c.px, cover: n / (d.length / 4), flat: !!c.flatOnly, copies: c.tex.mipmaps.length });
+    out.push({ key: c.key, side: c.px, cover: n / (d.length / 4), flat: !!c.flatOnly, copies: c.tex.mipmaps.length,
+               soft: !!c.soft });
   }
   return out;
 }
@@ -396,4 +476,4 @@ if (typeof window !== 'undefined') {
   window.handCardsShared = handCardsShared;
   window.handCardsNow = handCardsNow;
 }
-if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardCopies };
+if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardCopies, handCardShade };

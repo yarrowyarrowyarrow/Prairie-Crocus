@@ -135,8 +135,12 @@ by where the eye is:**
 - **as cards beyond that** (V4.54, `15ia-handcards.js`): the whole model photographed once from eight
   sides and from above onto one sheet, an upright card that turns to the eye and shows the picture from
   nearest that side, and a flat one for the eye overhead. The owner asked for it: *"Models look good in 3d
-  up close. Would like them to look better at a distance too."* Nothing in a model's chunk is for the
-  cards: they are whatever the whole model is;
+  up close. Would like them to look better at a distance too."* Since V4.56 a picture's edge is drawn
+  as a share of a pixel wherever the canvas keeps several samples of each (it does on a graphics card
+  and in the headless viewer), cut out where it keeps one; its thick middle is darkened, since a
+  picture taken under an even sky does not know a plant shades itself. A model's chunk holds one thing
+  for the cards, and only if its blades are a millimetre or two wide: `card: { texel: 0.0025 }` asks
+  for a finer picture than the 3.5 mm a texel every plant gets;
 - **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
   the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
   brush leans it. Keep it cheap; nobody sees it.

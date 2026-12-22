@@ -388,6 +388,8 @@
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       // The leafy ones come up with the spring; a mat is at the ground all year.
       rises: KINDS[key].mat[0] ? {} : { leaf: true, budded: true },
+      // Leaves cut to threads and heads a few millimetres across: its far pictures are taken finer (V4.56).
+      card: { texel: 0.0025 },
     };
   }
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };

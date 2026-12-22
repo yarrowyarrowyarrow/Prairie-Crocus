@@ -82,6 +82,8 @@ way up the sky and from nearly overhead, where a far plant changes from its
 upright card to its flat one. `--turn 90` walks every camera a quarter of
 the way round the plant. `--draw whole` has every made plant drawn whole
 whatever its distance, `--draw far` every one as its cards even close to,
+`--draw cut` the same with the cards cut out and not drawn by their cover
+(what a canvas with one sample a pixel draws, and all of them before V4.56),
 and `--draw light` the cards off (the light plant, as before V4.54): the
 same view three ways is how a far picture is judged.
 

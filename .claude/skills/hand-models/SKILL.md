@@ -163,11 +163,13 @@ Read this before step 3. Each cost a round of pictures at least once.
   thousand triangles and spend nothing on its flowers. The far picture is
   worth one look all the same: a card is the whole model, so what is thin
   there is thin in the model.
-- **Made thicker for the far picture.** A blade or a stem thinner than a far
-  picture's texel comes out as blobs, dots and dashes there (V4.55's plan has
-  three grasses from 3 m). That is the cards', to be mended in the cards: a
-  model keeps the plant's true widths, and its report says what the far
-  picture did to it.
+- **Made thicker for the far picture.** A model keeps the plant's true
+  widths. Until V4.56 a blade thinner than a far picture's texel came out as
+  blobs, dots and dashes there; the pictures are now drawn by their cover,
+  and a model whose blades or stems are a millimetre or two wide asks for a
+  finer one with `card: { texel: 0.0025 }` beside its `rises` (the grasses'
+  chunk has it). If a far picture is still wrong, say so in the report: it
+  is the cards' to mend, in `html/scene3d/15ia-handcards.js`.
 - **Small on a tall plant.** Over a metre, heads and leaves of the right size
   read as specks on poles: more stems, leaves on the branches, and judge it
   in the whole-plant picture, not the close one.

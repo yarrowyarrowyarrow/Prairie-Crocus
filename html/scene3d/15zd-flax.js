@@ -231,6 +231,8 @@
   HAND_MODELS['linum lewisii'] = {
     key: 'linum lewisii', variants: 2, leaf: '#7c9a58', stage: stage, build: build,
     rises: { leaf: true, bud: true },
+    // Wiry stems and leaves a millimetre or two wide: its far pictures are taken finer (V4.56).
+    card: { texel: 0.0025 },
   };
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();
