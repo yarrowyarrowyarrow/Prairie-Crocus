@@ -125,6 +125,19 @@ class TheModelsAndTheCatalogue(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn("by_rule", (pathlib.Path(ROOT) / "tests" / name).read_text(encoding="utf-8"))
 
+    def test_the_brambles_folds_lie_on_the_drawn_veins(self):
+        """V4.58: the dewberry's and the dwarf raspberry's leaflets are folded
+        along their veins (the owner: "striation is necessary for the full
+        effect"), every fourth row of the sheet, and each row is given the
+        leaf shader's own coordinate so that the veins it draws fall on the
+        folds. That ties a number in 15q-strawberry.js to one in
+        01c-leaves.js: 26 rows to a unit is four times LEAF_VEINS. Change one
+        alone and the drawn veins leave the folds."""
+        veins = float(re.search(r"const LEAF_VEINS = ([\d.]+);", _js("01c-leaves.js")).group(1))
+        rows = re.search(r"B\.whole\(\) \? i / (\d+) :", _js("15q-strawberry.js"))
+        self.assertTrue(rows, "the folded leaflet no longer gives its rows the shader's coordinate")
+        self.assertEqual(int(rows.group(1)), 4 * veins)
+
     def test_every_model_is_a_plant_the_catalogue_has(self):
         rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
         names = {" ".join(r["scientific_name"].replace("'", " ").split()[:2]).lower() for r in rows}
