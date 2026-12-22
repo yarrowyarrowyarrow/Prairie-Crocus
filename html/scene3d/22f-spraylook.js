@@ -150,7 +150,9 @@ function _spMeshes(B, dx) {
   piece(B.leaf, _spPhotoLeaf(), (g) => {
     g.setAttribute('aAt', new THREE.Float32BufferAttribute(B.leaf.at, 3));
     g.setAttribute('aOwn', new THREE.Float32BufferAttribute(B.leaf.own, 3));
-    g.computeVertexNormals();
+    // (Needles say which way they face: outward from their twig.)
+    if (B.leaf.nrm) g.setAttribute('normal', new THREE.Float32BufferAttribute(B.leaf.nrm, 3));
+    else g.computeVertexNormals();
   });
   piece(B.wood, _spPhotoWood(), (g) => {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(B.wood.nrm, 3));
@@ -191,7 +193,7 @@ function _spTake(sp, S) {
   const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
   sp.tiles.forEach((t, i) => {
     const B = sprigBuild(row, sp.L, sp.h, t.g, sp.seed + 31 * i, { leafy: S.state !== 'bare', size: S.size, shut: S.shut, px: h });
-    sprigShade(B, sp.L * (row.parts ? row.parts.len : 1), 128);
+    sprigShade(B, sp.L * (row.parts ? row.parts.len : 1), 128, row);
     meshes.push(..._spMeshes(B, i * wide));
     views.push({ az: 0, up: 0, at: 0, x: (i % 2) * w, y: Math.floor(i / 2) * h, side: w, tall: h,
                  box: [t.box[0] + i * wide, t.box[1] + i * wide, t.box[2], t.box[3]] });
@@ -275,7 +277,7 @@ function applySprigLook(shader, cut) {
     // From behind it is the other sides of the same leaves: most turned their faces to the light, so most now show their backs.
     uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, 1 - 1.6 * row.flip))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
     // How many of its leaves' widths the sheet is wide: over a pixel's share of it, how many a pixel is.
-    uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
+    uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (row.clump || cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
   });
   shader.vertexShader = `attribute vec4 aAlong;        // the way its twig runs, and whether its picture is turned over left to right
 attribute float aSide;        // how far to the side of its twig this corner is

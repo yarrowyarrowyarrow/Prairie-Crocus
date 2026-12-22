@@ -1,0 +1,247 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings. Do not add ES
+// `import`/`export` here.
+//
+// Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
+//
+// ── The conifers: needles all round a twig, and limbs in tiers (V4.65, F369) ─
+//
+// The owner, on Jack Pine: "Needles should be in clumps, The tree form look
+// sparse and deciduous"; on Common Juniper: "The shape is the least accurate
+// aspect as it looks disconnected." Until V4.65 a conifer's spray was a flat
+// painted mask: a spruce wore dark stars, a pine something like maple leaves.
+//
+// This builds the branch end needle by needle, at life size, into the same
+// pieces 22d-woodysprays.js builds a leafy one into, so everything after is
+// that chunk's and 22f-spraylook.js's: how large an end the crown needs, its
+// photograph, and the light on it. Three things are a conifer's own:
+//
+//  * **needles stand all round a twig**, so a twig is a brush with thickness.
+//    Each is lit by where it stands on the brush: above, in the sun; beneath,
+//    in the shade of the rest (`_ndBrush`);
+//  * how they are borne: one by one in a spiral (a spruce), in whorls of three
+//    (a juniper), in pairs from a sheath (a pine), in rosettes on spurs along
+//    last year's twigs (a tamarack), or as scales pressed to a cord
+//    (`needle.borne`);
+//  * how a branch divides: a spruce's flat spray, a pine's few candles each
+//    ending in a brush, a juniper's crowd of short twigs.
+//
+// A row, metres and radians. `needle`: `wide`; `per` how many to a metre of
+// twig (nodes: whorls, pairs, rosettes); `stand` how far off its twig;
+// `sweep` how far those beneath turn up to the light; `bow` how much it
+// curves on toward the tip; `held` the share of a twig's length, from its
+// tip, that keeps its needles; `new` how much paler this year's are.
+// `side`, `angle`, `aspect`: as a leafy row's; `taper`: the spray narrows to
+// its tip as a fern does, more than 1 faster; `sub`: metres between the twigs
+// on a side twig. `clump`: how wide one brush is, which is what the eye takes
+// for the leaf from across a yard. `dark` and `inner`: how much its own needles
+// and its own depth keep off it; `tint`: what the catalogue's colour, which is
+// a whole tree's seen from off, is a needle's by (measured in photographs).
+//
+// Every number was read off photographs (docs/plans/V4.65-the-conifers.md
+// says which), or is its genus's, and only as good as that (P9).
+
+// `tier`: how a conical crown's limbs are borne (`_crTiers`). `gap` between
+// whorls up the trunk, `each` limbs to one; `low` and `high` how steeply the
+// lowest and the topmost rise; `sag`, and how far its tip then turns up
+// (`lift`), in shares of its length; `bare` the share by the trunk with nothing
+// on it; `wide` how far its side branches reach, in the same, `side` the angle
+// they leave at and `hang` how much they droop; `uneven` how much shorter than
+// the outline a limb may be; `flat` how far off level its cards stand round a
+// branch, and `up` how much they face the sky.
+
+const TIER_BASE = { gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, per: 2.2 };
+const NEEDLE_BASE = {
+  aspect: 0.7, stalk: 0, side: 0.022, angle: 0.85, taper: 0.8, sub: 0.03, plane: 0.45, climb: 0.15, least: 5, clump: 0.022,
+  back: [1, 1, 1], flip: 0, gloss: 0.3, through: 0.22, open: 1, dark: 0.42, inner: 0.22, tint: [1.62, 1.36, 1.25],
+  needle: { borne: 'spiral', wide: 0.0013, per: 1700, stand: 0.95, sweep: 0.7, bow: 0.2, held: 1, new: 0.35 },
+  leaf: { wide: 0.07, vein: 'par', veins: 0, pale: 0, quilt: 0, ruled: 0 },        // what 22f-spraylook.js asks of a leaf
+  twig: { col: '#a9794e', old: '#7d6a52', r: 0.0014, zig: 0.012 }, bud: { len: 0.004, wid: 0.0028, col: '#8a5a36' },
+};
+const NEEDLE_BY_SPECIES = {
+  // Blue-green and stiff on pale tan twigs, crowded to the upper side, each side twig a bottle brush.
+  'picea glauca': { aspect: 0.6, taper: 0.6, tier: {} },
+  // Half as long, blunt and closer, on rusty twigs.
+  'picea mariana': { aspect: 0.55, taper: 0.6, tier: { each: 5, low: -0.5, high: 0.5, sag: 0.14, lift: 0.26, wide: 0.42, hang: 0.3 }, side: 0.016, sub: 0.022, clump: 0.016, needle: { wide: 0.0012, per: 2100, stand: 1.05 }, twig: { col: '#9a5f3a', old: '#6d5846', r: 0.0012 } },
+  // Pairs, spread in a V and a little twisted, on the last hand's breadth or two of each shoot.
+  'pinus banksiana': { tier: { gap: 0.62, each: 4, low: 0.0, high: 0.95, sag: 0.04, lift: 0.16, bare: 0.42, wide: 0.42, side: 0.85, hang: -0.4, uneven: 0.62, flat: 1.3, up: 0.45, per: 3.2 },
+    tint: [1.3, 1.15, 1.05], aspect: 0.95, side: 0.085, angle: 0.75, taper: 0.5, sub: 0.11, plane: 0.9, climb: 0.45, clump: 0.05, open: 0.75, through: 0.24, gloss: 0.35,
+    needle: { borne: 'pair', wide: 0.0014, per: 460, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
+    twig: { col: '#8d5f3c', old: '#6f5a4a', r: 0.0026, zig: 0.02 }, bud: { len: 0.012, wid: 0.005, col: '#8a4a30' } },
+  // Soft rosettes along fine twigs, gold in fall, and only their spurs in winter.
+  'larix laricina': { tier: { gap: 0.42, each: 5, low: -0.12, high: 0.7, sag: 0.06, lift: 0.1, wide: 0.42, hang: 0.12, uneven: 0.45, flat: 1.1, up: 0.6 }, aspect: 0.8, side: 0.05, angle: 1.0, taper: 0.7, sub: 0.06, plane: 0.7, climb: 0.05, clump: 0.03, open: 0.75, tint: [0.98, 1.0, 1.05], through: 0.34, gloss: 0.15,
+    needle: { borne: 'rosette', wide: 0.0009, per: 75, many: 17, stand: 0.85, sweep: 0.2, bow: 0.15, held: 1, new: 0 },
+    twig: { col: '#a5744a', old: '#6e5a48', r: 0.0012, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0024, col: '#5a4636' } },
+  // Threes, sharp, standing straight out, a white stripe down each one's upper side.
+  'juniperus communis': { aspect: 0.75, side: 0.014, angle: 0.75, taper: 0.7, sub: 0.018, plane: 0.8, climb: 0.1, clump: 0.02, through: 0.16, gloss: 0.3,
+    needle: { borne: 'whorl', wide: 0.0014, per: 300, stand: 1.0, sweep: 0.15, bow: 0.25, held: 1, new: 0.55, stripe: 0.5 },
+    twig: { col: '#b08a58', old: '#8a6a4a', r: 0.0011, zig: 0.02 } },
+};
+
+const _NEEDLE_ROWS = new Map();
+function needleRowFor(p) {
+  const d = p.drawn, sp = (p.species || '').toLowerCase(), own = NEEDLE_BY_SPECIES[sp];
+  if (!own) return null;
+  if (_NEEDLE_ROWS.has(sp)) return _NEEDLE_ROWS.get(sp);
+  const row = _lrOver(NEEDLE_BASE, own);
+  row.needled = true; row.per = 1; row.needle = Object.assign({}, NEEDLE_BASE.needle, own.needle);
+  if (own.tier) row.tier = Object.assign({}, TIER_BASE, own.tier);
+  row.leaf = Object.assign({}, row.leaf, { wide: row.needle.wide / Math.max(0.004, d.leaf_m) });
+  row.key = [sp, d.leaf_shape].join('|');
+  _NEEDLE_ROWS.set(sp, row);
+  return row;
+}
+
+// One needle, `len` long, from `from` along `d`: a strip that faces the eye,
+// as a round thing does from anywhere, and is lit by `n`.
+function _ndNeedle(B, from, d, len, wide, n, own, bow, toward) {
+  const L = B.leaf, base = L.pos.length / 3, flat = Math.hypot(d[0], d[1]);
+  if (flat < 0.12) return;                                          // end on: a dot
+  const sx = d[1] / flat * wide / 2, sy = -d[0] / flat * wide / 2, across = wide / 2 / len;
+  const steps = bow ? [[0, 0.75], [0.45, 1], [0.82, 0.9], [1, 0]] : [[0, 0.75], [0.8, 0.95], [1, 0]];
+  for (const [y, w] of steps) {
+    const k = bow * y * y * len, x = from[0] + d[0] * len * y + toward[0] * k, v = from[1] + d[1] * len * y + toward[1] * k, z = from[2] + d[2] * len * y + toward[2] * k;
+    for (const s of w ? [-1, 1] : [0]) {
+      L.pos.push(x + s * sx * w, v + s * sy * w, z); L.at.push(s * across * w, y, s ? 1 : 0);
+      L.own.push(own[0], own[1], 1); L.nrm.push(n[0], n[1], n[2]);
+    }
+  }
+  const last = steps.length - 2;
+  for (let i = 0; i < last; i++) L.idx.push(base + 2 * i, base + 2 * i + 1, base + 2 * i + 2, base + 2 * i + 1, base + 2 * i + 3, base + 2 * i + 2);
+  L.idx.push(base + 2 * last, base + 2 * last + 1, base + 2 * last + 2);
+  B.n++;
+}
+
+// The needles on a twig `pts`, `len` long, from the share `from` of the way
+// along it to its tip.
+function _ndBrush(B, E, pts, len, from) {
+  const { row, rnd, chance, g } = E, N = row.needle, up = _hdMul(g, -1), kind = N.borne, few = kind === 'rosette' ? 1 : E.few;
+  const gap = few / N.per, turn = rnd() * 6.283, wide = N.wide * E.few;
+  let j = 0;
+  for (let s = from * len + gap * chance(); s <= len; s += gap * (0.8 + 0.4 * chance()), j++) {
+    const q = handAlong(pts, s / len), a = q.dir, X = _hdUnit(_hdSub([1, 0, 0], _hdMul(a, a[0]))), Z = _hdCross(a, X);
+    const ahead = Math.max(0, 1 - (len - s) / (0.8 * E.L)), fresh = N.new * Math.max(0, Math.min(1, (s / len - 0.45) * 2.5));
+    const many = kind === 'whorl' ? 3 : kind === 'rosette' ? Math.max(5, Math.round(N.many / Math.min(3, E.few))) : 1;
+    const spur = kind === 'rosette' ? _hdUnit(_hdAdd(_hdAdd(_hdMul(X, Math.cos(turn + j * 2.39996)), _hdMul(Z, Math.sin(turn + j * 2.39996))), _hdMul(up, 0.35))) : null;
+    const foot = spur ? _hdAdd(q.at, _hdMul(spur, 0.0028)) : q.at;
+    if (spur) sprigTwig(B, [q.at, foot], 0.0013, 0.0012, E.old, E.old, 4);
+    if (!E.leafy) continue;
+    for (let i = 0; i < many; i++) {
+      const az = kind === 'whorl' ? turn + j * 1.0472 + i * 2.0944 : turn + j * 2.39996 + i * 2.39996;
+      let r, axis = a, stand = N.stand * (1 - 0.6 * ahead) + (chance() - 0.5) * 0.3;
+      if (spur) {                                        // out of the end of a spur, every way but back into the twig
+        const u = _hdPerp(spur), v = _hdCross(spur, u);
+        r = _hdAdd(_hdMul(u, Math.cos(az)), _hdMul(v, Math.sin(az))); axis = spur; stand = N.stand * 1.7 * Math.sqrt((i + 0.4) / many) + (chance() - 0.5) * 0.25;
+      } else {
+        r = _hdAdd(_hdMul(X, Math.cos(az)), _hdMul(Z, Math.sin(az)));
+        const low = -_hdDot(r, up);
+        if (low > 0) { r = _hdAdd(r, _hdMul(up, N.sweep * low * 1.6)); r = _hdSub(r, _hdMul(a, _hdDot(r, a))); r = _hdLen(r) < 0.1 ? X : _hdUnit(r); }
+      }
+      const d = _hdUnit(_hdAdd(_hdMul(axis, Math.cos(stand)), _hdMul(r, Math.sin(stand)))), k = E.L * (0.78 + 0.3 * chance()) * (1 - 0.35 * ahead);
+      // Lit as the brush is where it stands: outward from the twig, and a little by its own turn.
+      const out = spur ? _hdAdd(_hdMul(spur, 0.6), _hdMul(d, 0.4)) : r;
+      const n = _hdUnit([out[0] * 0.8 + (chance() - 0.5) * 0.7, out[1] * 0.8 + (chance() - 0.5) * 0.7, out[2] * 0.8 + 0.5]);
+      const own = [chance(), fresh], at = spur ? foot : _hdAdd(foot, _hdMul(r, row.twig.r * 0.8));
+      if (kind === 'pair') {
+        const w = _hdUnit(_hdCross(d, chance() < 0.5 ? r : _hdCross(d, r))), vee = N.vee * (0.6 + 0.8 * chance());
+        for (const side of [1, -1]) _ndNeedle(B, at, _hdUnit(_hdAdd(d, _hdMul(w, side * vee))), k * (0.9 + 0.2 * chance()), wide, n, own, N.bow * (0.4 + chance()), _hdUnit(_hdAdd(a, _hdMul(w, -side * 0.8))));
+      } else _ndNeedle(B, at, d, k, wide, n, own, few > 2 ? 0 : N.bow * (0.5 + chance()), a);
+    }
+  }
+}
+
+// The branch end: as sprigBuild's (22d-woodysprays.js), which calls this for a
+// row with needles.
+function needledBuild(row, L, h, g, seed, how) {
+  const rnd = mulberry32(seed), B = _spNew(), N = row.needle, tw = row.twig, px = how.px || SPRIG.tile[1];
+  B.leaf.nrm = [];
+  // Seen small, fewer of them and as much wider: what they cover is the same.
+  const E = { row, L: L * (how.size || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false,
+              few: Math.max(1, Math.min(8, Math.round(h / px / N.wide))), young: handRgb(tw.col), old: handRgb(tw.old), bud: handRgb(row.bud.col) };
+  const top = Math.max(h * 0.5, h - 0.75 * L), half = h * row.aspect / 2, up = _hdMul(g, -1);
+  const twig = (from, dir, len, r, order) => {
+    const toward = _hdUnit(_hdAdd(dir, _hdMul(up, row.climb * (order ? 1 : 0.3))));
+    const pts = handPath(from, dir, toward, len, order ? 5 : 8, 1).map((q, i) => (i ? _hdAdd(q, [(rnd() - 0.5) * tw.zig * len, 0, (rnd() - 0.5) * tw.zig * len]) : q));
+    sprigTwig(B, pts, r, Math.max(0.0005, r * 0.5), order > 1 ? E.young : E.old, E.young, 4);
+    const e = pts[pts.length - 1], dirE = _hdUnit(_hdSub(e, pts[pts.length - 2]));
+    B.ends.push([e[0], e[1], e[2], ...dirE]);
+    if (row.bud.len) _spBud(B, e, dirE, row.bud.len, row.bud.wid, E.bud);
+    // How much of it is needled: all of it, or what the last few years' growth is.
+    const kept = N.held >= 1 ? len : Math.min(len, N.held * (0.8 + 0.4 * rnd()));
+    _ndBrush(B, E, pts, len, Math.max(order ? 0.02 : 0.05, 1 - kept / len));
+    return pts;
+  };
+  // Its side twigs, two ways in the plane it is seen in, and out of it as `plane` says.
+  const sides = (pts, len, gap, width, order, r) => {
+    const n = Math.floor(len * 0.93 / gap);
+    for (let j = 0; j < n; j++) {
+      const t = Math.min(0.94, (gap * (j + 0.35 + 0.3 * rnd()) + 0.04 * len) / len), q = handAlong(pts, t);
+      const l = width * Math.pow(1 - t, row.taper) * (0.72 + 0.5 * rnd()) / Math.max(0.4, Math.sin(row.angle));
+      if (l < 1.2 * L && l < 0.02) continue;
+      const ang = row.angle * (0.85 + 0.3 * rnd()), az = (j % 2 ? Math.PI : 0) + (rnd() - 0.5) * 2 * row.plane * 1.5;
+      const X = _hdUnit(_hdSub([1, 0, 0], _hdMul(q.dir, q.dir[0]))), Z = _hdCross(q.dir, X);
+      const dir = _hdUnit(_hdAdd(_hdMul(q.dir, Math.cos(ang)), _hdAdd(_hdMul(X, Math.sin(ang) * Math.cos(az)), _hdMul(Z, Math.sin(ang) * Math.sin(az)))));
+      const kid = twig(q.at, dir, l, r * 0.7, order);
+      if (order < 2 && l > 2.4 * row.sub) sides(kid, l, row.sub, l * 0.42, order + 1, r * 0.7);
+    }
+  };
+  const main = twig([0, 0, 0], _hdUnit([(rnd() - 0.5) * 0.12, 1, (rnd() - 0.5) * 0.12]), top, tw.r * 1.7, 0);
+  sides(main, top, row.side, half, 1, tw.r * 1.3);
+  return B;
+}
+
+// ── the limbs of a conical crown ────────────────────────────────────────────
+// A spruce is its tiers: whorl over whorl of limbs, each clothed from close by
+// the trunk to its tip by side branches lying nearly level, the low ones
+// hanging and turning up at the end, the top ones climbing. Limbs that forked
+// at random to a clump of leaves at each end, which is a broadleaf's way
+// (`_crLimbs`, 03e-crowns.js), were poles with bunches on them.
+function _crTiers(G, trunks) {
+  const P = G.P, rng = G.rng, { H, R } = P, T = P.tier, tr = trunks[0], up = [0, 1, 0];
+  const y0 = Math.max(0.02, P.base) * H, y1 = 0.965 * H, groups = Math.max(3, Math.round((y1 - y0) / Math.max(T.gap, H / 64))), limbs = [];
+  const turn = rng() * 6.283;
+  for (let g = 0; g < groups; g++) {
+    for (let k = 0; k < T.each; k++) {
+      const y = y0 + (y1 - y0) * (g + 0.5 + (rng() - 0.5) * 0.7) / groups, u = _wdClamp((y - y0) / (y1 - y0), 0, 1);
+      const a = turn + g * 2.39996 + (k + (rng() - 0.5) * 0.5) * 6.2832 / T.each, e = T.low + (T.high - T.low) * Math.pow(u, 1.3) + (rng() - 0.5) * 0.24;
+      const A = _crAt(tr.pts, y / tr.y1), dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)];
+      // As long as the outline lets it be where it ends, and most a little less.
+      let l = R * 1.15;
+      for (let it = 0; it < 24; it++) {
+        const q = _lbAdd(A, dir, l);
+        if (q[1] <= H && Math.hypot(q[0], q[2]) <= R * G.env(_wdClamp(q[1] / H, P.base, 1)) + 0.04) break;
+        l *= 0.9;
+      }
+      l = Math.max(0.12, l * (1.04 - T.uneven * Math.pow(rng(), 1.6)));
+      const low = 1 - 0.8 * u, sag = T.sag * l * low, lift = T.lift * l * low;
+      const pts = [A, _lbAdd(_lbAdd(A, dir, l * 0.36), up, -0.6 * sag), _lbAdd(_lbAdd(A, dir, l * 0.72), up, -sag), _lbAdd(_lbAdd(A, dir, l), up, lift - sag)];
+      for (const q of pts) q[1] = Math.max(q[1], 0.06 * H > 0.14 ? 0.14 : 0.06 * H);        // the lowest rest on the grass, not in it
+      limbs.push({ pts, l, u, a, y });
+    }
+  }
+  const all = limbs.reduce((s, q) => s + q.l, 0), every = _wdClamp(all / Math.max(1, P.cards / T.per - limbs.length), 0.07, 0.4);
+  for (const { pts, l, u, a, y } of limbs) {
+    const rT = _crTaper(tr.r, y / tr.y1), r = Math.max(0.004, Math.min(rT * 0.5, 0.004 + 0.009 * l)), shade = 0.6;
+    if (r > 2.2 * G.tube) _crTube(G.S, pts, r, r * 0.2, 4, shade);
+    else for (let i = 0, m = 3 + Math.round(_wdClamp(1.5 * l, 0, 3)); i < m; i++) woodStrip(G.S, _crAt(pts, i / m), _crAt(pts, (i + 1) / m), r * (1 - 0.8 * i / m), r * (1 - 0.8 * (i + 1) / m), shade);
+    if (G.joints) G.joints.push({ tr, t: y / tr.y1, a, r });
+    G.shoots.push({ a: _crAt(pts, 0.74), b: pts[3] });
+    const n = Math.max(1, Math.round((0.93 - T.bare) * l / every)), first = rng() < 0.5 ? 1 : -1;
+    for (let j = 0; j < n; j++) {
+      const s = T.bare + (0.93 - T.bare) * (j + 0.2 + 0.6 * rng()) / n, d = _crDir(pts, s), across = _lbUnit(_lbCross(d, up)), side = (j % 2 ? 1 : -1) * first;
+      const b = T.wide * l * Math.min(1, 0.5 + (s - T.bare) / 0.3) * Math.pow(1 - s, 0.7) * (0.7 + 0.6 * rng()) + 0.03, w = T.side * (1 - 0.3 * s) * (0.8 + 0.4 * rng());
+      const to = _lbUnit([d[0] * Math.cos(w) + across[0] * side * Math.sin(w), d[1] * Math.cos(w) + across[1] * side * Math.sin(w) - T.hang * (0.3 + 1.4 * rng()) * (1 - 0.7 * u), d[2] * Math.cos(w) + across[2] * side * Math.sin(w)]);
+      const from = _crAt(pts, s), end = _lbAdd(from, to, b);
+      if (b > 0.12) woodStrip(G.S, from, end, Math.max(0.002, 0.35 * r * (1 - 0.5 * s)), 0.0016, shade);
+      G.shoots.push({ a: from, b: end });
+    }
+  }
+  G.shoots.push({ a: _crAt(tr.pts, 0.94), b: tr.pts[tr.pts.length - 1] });
+  // How dark it is in there: by how far in from the outline, at its own height.
+  // (Needles pass the light about among them: a spruce's is never black.)
+  G.out = (q) => {
+    const x = _wdClamp(Math.hypot(q[0], q[2]) / Math.max(0.12, R * G.env(_wdClamp(q[1] / H, P.base, 0.97))), 0, 1);
+    return Math.sqrt(0.3 + 0.7 * x * x);
+  };
+}

@@ -73,8 +73,8 @@ function crownEnvelope(shape, t, base) {
   const u = Math.min(1, Math.max(0, (t - base) / Math.max(0.05, 1 - base)));
   switch (shape) {
     case 'conical': return Math.min(1, (1 - u) * 1.06);
-    case 'spire':   // narrow, with the dense club near the top a black spruce carries
-      return Math.min(1, Math.pow(1 - u, 1.25) * 0.9 + 0.22 * Math.exp(-Math.pow((u - 0.86) / 0.07, 2)));
+    case 'spire':   // a black spruce: a narrow column on a skirt of low limbs, with a dense club near the top
+      return Math.min(1, (0.58 - 0.24 * u) * Math.min(1, (1 - u) / 0.12) + 0.42 * Math.exp(-u / 0.09) + 0.13 * Math.exp(-Math.pow((u - 0.86) / 0.06, 2)));
     case 'rounded': return u < 0.42 ? 0.72 + 0.28 * (u / 0.42)
       : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.42) / 0.58, 2)));
     case 'irregular': return Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.07)), 0.45);
@@ -202,8 +202,10 @@ function _crownPlan(d, quality, p) {
     / (spray.w * L * spray.h * L * (spray.leafCover || spray.cover) * 0.6);
   const P = { H, R, L, shape: d.leaf_shape, form: d.form, budget, area, need, spray, tier,
               gain: 1, cards: 0, base: d.clear, faceUp: CROWN_FACE_UP[kind], trunks: Math.max(1, Math.min(12, d.trunks || 1)),
-              limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles };
+              limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles, open: CROWN_OPEN[kind] || 1 };
   P.conifer = needles && (d.form === 'conical' || d.form === 'spire');
+  const row = needles && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
+  if (row && row.tier) Object.assign(P, { tier: row.tier, flat: row.tier.flat, faceUp: row.tier.up, open: row.open });      // 22g-conifers.js
   const span = H * (1 - P.base);
   P.limbCount = P.conifer
     ? Math.min(180, WHORL_LIMBS * Math.round(span / Math.max(WHORL_GAP, H / 40)))
@@ -390,7 +392,8 @@ function buildCrownGeo(p, v) {
                 _wdClamp(q[1] / P.H, 0, 1), P.base) / 0.35) };
   const trunks = _crTrunks(G), bark = window.woodyBarkFor && woodyBarkFor(p);
   if (bark && (bark.brow || bark.curls)) G.joints = [];
-  _crLimbs(G, trunks);
+  if (P.tier) _crTiers(G, trunks);                                  // 22g-conifers.js
+  else _crLimbs(G, trunks);
   if (G.joints) woodyBarkAdds(G, trunks, bark, mulberry32(4111 + 97 * v));
   _woodyBranchEnds(P, p, Math.max(400, P.budget - G.S.idx.length / 3));
   _woodyLeaves(G);
