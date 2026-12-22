@@ -312,27 +312,34 @@ let _wpUsed = 0, _wpBuilt = 0;
 const _wpReach = { value: 2.6 };     // the distance the form changes at, for the pictures' shader
 
 // Two cards crossed on the part's own axis, each showing the picture taken
-// square to it (the sheet's side views 0 and three quarters round: from +z
-// and from +x); or, for a part that lies flat ('plate'), the view from above
-// at `lie` and one side. In the part's own units, as its geometry is.
+// square to it (from +z, and from +x); or, for a part that lies flat
+// ('plate'), one side and the view from above at `lie`. In the part's own
+// units, as its geometry is. The sheet is those two pictures side by side
+// (V4.61: it was the herbs' nine, of which seven were never seen).
+function _wpViews(R, y0, y1, px, far) {
+  const mid = (y0 + y1) / 2, side = { up: 0, y: 0, side: px, at: mid, box: [-R, R, y0 - mid, y1 - mid] };
+  return [Object.assign({ az: 0, x: 0 }, side),
+          far === 'plate' ? { az: 0, up: Math.PI / 2, x: px, y: 0, side: px, at: mid, box: [-R, R, -R, R] }
+                          : Object.assign({ az: 1.5 * Math.PI, x: px }, side)];
+}
 function _wpCards(R, y0, y1, px, far) {
-  const C = HAND_CARD, m = 2 / px, k = 1 - 2 * m, pos = [], uv = [], nrm = [], idx = [];
+  const m = 2 / px, k = 1 - 2 * m, pos = [], uv = [], nrm = [], idx = [];
   const mid = (y0 + y1) / 2, hh = (y1 - y0) / 2 * k, r = R * k;
   const quad = (corners, tile) => {                 // corners in order: u0v0, u1v0, u1v1, u0v1
     const base = pos.length / 3, where = [[0, 0], [1, 0], [1, 1], [0, 1]];
     corners.forEach((p, i) => {
       pos.push(p[0], p[1], p[2]);
       nrm.push(0, 1, 0);
-      uv.push((tile % C.cols + m + where[i][0] * k) / C.cols, (Math.floor(tile / C.cols) + m + where[i][1] * k) / C.rows);
+      uv.push((tile + m + where[i][0] * k) / 2, m + where[i][1] * k);
     });
     idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   quad([[-r, mid - hh, 0], [r, mid - hh, 0], [r, mid + hh, 0], [-r, mid + hh, 0]], 0);
   if (far === 'plate') {
     const lie = y0 + (y1 - y0) * 0.85;
-    quad([[-r, lie, r], [r, lie, r], [r, lie, -r], [-r, lie, -r]], C.sides);
+    quad([[-r, lie, r], [r, lie, r], [r, lie, -r], [-r, lie, -r]], 1);
   } else {
-    quad([[0, mid - hh, r], [0, mid - hh, -r], [0, mid + hh, -r], [0, mid + hh, r]], Math.round(C.sides * 0.75));
+    quad([[0, mid - hh, r], [0, mid - hh, -r], [0, mid + hh, -r], [0, mid + hh, r]], 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
@@ -399,7 +406,7 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
     const blowing = windUniforms.uWindAmp.value;
     let tex = null;
     windUniforms.uWindAmp.value = 0;
-    try { tex = _hdCardPicture(whole, surf, leafColour, R, y0, y1, px, false, soft); }
+    try { tex = _hdCardPicture(whole, surf, leafColour, _wpViews(R, y0, y1, px, far), 2 * px, px, soft, false); }
     finally { windUniforms.uWindAmp.value = blowing; }
     if (!tex) return null;
     c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(tex, soft), tex: tex, px: px, key: key, soft: soft };

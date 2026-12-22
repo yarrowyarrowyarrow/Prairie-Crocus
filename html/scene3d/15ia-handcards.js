@@ -63,29 +63,44 @@
 
 const HAND_CARD = {
   on: true,
-  sides: 8,                 // pictures round the plant
-  cols: 3, rows: 3,         // the sheet: the sides in order, then the view from above in the last place
-  texel: 0.0035,            // metres a texel of a picture covers, where the largest picture allows: at three
+  // The rings of pictures: how many round the plant, how far overhead they are
+  // taken from (degrees), and how large each is, as a share of the largest. The
+  // low ring is what a person walking sees: from an eye 1.65 m up and `eye`
+  // metres off the plant's middle, between `up`'s two. The high one is a yard
+  // looked over, and the last straight down.
+  rings: [{ n: 8, up: [6, 20], size: 1 }, { n: 7, up: 42, size: 0.5 }, { n: 1, up: 90, size: 0.5 }],
+  eye: 4.5,
+  texel: 0.0028,            // metres a texel of a low picture covers, where the largest picture allows: at three
                             // metres a screen 1,080 pixels tall shows 2.9 mm a pixel, and a picture much
-                            // coarser than the screen is a blur (0.005 until V4.56). A model of blades a
-                            // millimetre wide asks for less still: `card: { texel }`
-  tile: [128, 192, 256, 384], // a picture's side in texels: the smallest that is fine enough
+                            // coarser than the screen is a blur (0.005 until V4.56, 0.0035 until V4.61: the
+                            // pictures from higher up are half as fine, and are seen from five metres on). A
+                            // model of blades a millimetre wide asks for less still: `card: { texel }`
+  tile: [128, 192, 256, 384], // the largest picture's side in texels: the smallest that is fine enough
   soft: null,               // a picture's edge as a share of a pixel: null as the canvas allows, or true, or false
-  edge: [0.15, 0.6],        // drawn so: the picture's cover from the first of these to the second is none to all
+  edge: [0, 0.92],          // drawn so: the picture's cover from the first of these to the second is none to all
   shade: [0.25, 0.08],      // how much a picture darkens where the plant is thick, and over what share of its side that is judged
   alpha: 0.3,               // where it cannot be: a texel covered less than this share is not drawn
-  mat: 2.5,                 // wider than this many times its height, a plant is the flat card alone
-  flat: [0.34, 0.62],       // how far overhead the eye is (0 level, 1 above) as the flat card comes in
-  up: [0.72, 0.92],         // and as the upright one goes
-  matUp: [0.2, 0.45],       // a mat's upright card goes sooner: from above a mat is its flat card
+  turn: 0.12,               // the share of the turn from one picture to the next in which the one becomes the other
+  swap: [28, 36],           // degrees overhead over which the low ring gives way to the high one
+  over: [0.9, 0.5],         // the view from above takes over at this slope, and this much steeper for each time
+                            // the plant is taller than it is wide to one side
+  swapOver: 4,              // degrees to either side of there, over which the one goes and the other comes
+  rise: [0.15, 0.6],        // how steeply the card's lying part may climb toward the eye, as a share of how steeply
+                            // its picture looks down
   sky: 2.8, ground: 0.5,    // the even sky: its strength (π would leave a colour as it is), and the ground's share
-  gain: 1.93,               // what the card's light is multiplied by, so that it is as bright as the whole plant
+  gain: 1.87,               // what the card's light is multiplied by, so that it is as bright as the whole plant
+  level: 0.88,              // and by this much seen from level, where a plant shows its shaded side, up to all of
+                            // it from twenty degrees up
+  pale: 0.012,              // the whiteness a leaf takes from the sky, which an even light does not give it
+  dots: 0.125,              // half of one sample's share of a pixel: a screen of dots moves a pixel's cover so far
+                            // either way, so that a blade that covers less than a sample is not simply lost
   sun: 0.55,                // the share of the sun's light a plant's parts take, facing every way as they do
-  slab: 0.3,                // a mat's upright picture holds only what is within this share of its radius of the middle
+  side: 0.24,               // how much more of it with the sun behind the eye, and less looking toward it
   keep: 48,                 // sheets kept; the oldest go
 };
+const _HD_DEG = Math.PI / 180;
 const _HAND_CARDS = new Map();          // key -> {geo, mat, tex, used}
-let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0;
+let _hdCardRT = null, _hdCardScene = null, _hdCardFloor = null, _hdCardUsed = 0;
 
 // Whether a picture's cover can be drawn as a share of a pixel: the canvas
 // keeps several samples a pixel (it asks for them: 01-core.js), and the share
@@ -103,10 +118,87 @@ function _hdCardSoft() {
   }
 }
 
-// The card material: lit as a level surface, its upright card turned to the
-// eye and given the picture from that side; drawn by the picture's cover
-// (`soft`), or cut out by it.
-function _hdCardMaterial(tex, soft) {
+// Where each picture is on its sheet, in shares of it. The low ring is two
+// rows of four, and under them one row half as high holds the high ring and
+// the view from above: four pictures wide by two and a half.
+const _HD_GRID = { cols: 4, rows: 2.5 };
+function _hdCardViews(px, lowUp) {
+  const [low, high, top] = HAND_CARD.rings, half = px * high.size, out = [];
+  for (let k = 0; k < low.n; k++) out.push({ az: k * 2 * Math.PI / low.n, up: lowUp, x: (k % 4) * px, y: Math.floor(k / 4) * px, side: px });
+  for (let k = 0; k < high.n; k++) out.push({ az: k * 2 * Math.PI / high.n, up: high.up * _HD_DEG, x: k * half, y: 2 * px, side: half });
+  out.push({ az: 0, up: top.up * _HD_DEG, x: high.n * half, y: 2 * px, side: half });
+  return out;
+}
+
+// The card, in the vertex shader. It is one sheet of paper bent once: from its
+// crease on the plant's axis, low down, one half stands up and the other lies
+// along the ground toward the eye. So what is in front of the plant's middle
+// is nearer and is never under the ground, and what stands up stands up. Each
+// half is tilted to where that plant's own leaves and flowers are: a mat's
+// upright half leans far back, a spire's hardly at all (_hdCardShape). `uv`
+// is 0 to 1 across, and up it 0 the front, 0.5 the crease and 1 the top. A
+// point's place in a picture is where it falls along the way that picture was
+// taken, so a card seen from between two of them still has its leaves on the
+// ground and its stems at their height. From nearly overhead a flat card (`uv`
+// 2 to 3 up) with the view from above takes its place, at the height of what
+// is seen from there.
+function _hdCardVertex() {
+  const C = HAND_CARD, f = (v) => Number(v).toFixed(5), [low, high] = C.rings, r = (deg) => f(deg * _HD_DEG);
+  const c1 = f(Math.cos(high.up * _HD_DEG)), s1 = f(Math.sin(high.up * _HD_DEG));
+  return `
+#ifdef USE_INSTANCING
+  // Where the eye is from the plant's middle, in the plant's own measure and turn.
+  vec3 hdO = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+  vec3 hdX = ( modelMatrix * vec4( instanceMatrix[ 0 ].xyz, 0.0 ) ).xyz, hdZ = ( modelMatrix * vec4( instanceMatrix[ 2 ].xyz, 0.0 ) ).xyz;
+  float hdWide = max( length( hdX ), 0.00001 ), hdTall = max( length( instanceMatrix[ 1 ].xyz ), 0.00001 ), hdR = uHdBox.x;
+  vec3 hdTo = cameraPosition - hdO - vec3( 0.0, 0.5 * hdTall, 0.0 );
+  vec2 hdFront = vec2( dot( hdTo, hdX ), dot( hdTo, hdZ ) ) / ( hdWide * hdWide );
+  float hdAway = length( hdFront );
+  hdFront = hdAway > 0.0001 ? hdFront / hdAway : vec2( 0.0, 1.0 );
+  float hdUp = atan( hdTo.y / hdTall, max( hdAway, 0.0001 ) );
+  // A few millimetres of each plant's own, so that two lying side by side do not flicker.
+  float hdOwn = 0.004 * fract( sin( dot( hdO.xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) / hdTall;
+  vHdLit = mix( ${f(C.level)}, 1.0, smoothstep( 0.0, 0.35, sin( hdUp ) ) );
+  vHdOver = smoothstep( uHdBox.w - ${r(C.swapOver)}, uHdBox.w + ${r(C.swapOver)}, hdUp );
+  if ( uv.y > 1.5 ) {
+    transformed = vec3( ( 2.0 * uv.x - 1.0 ) * hdR, uHdBox.z + hdOwn, ( 5.0 - 2.0 * uv.y ) * hdR );
+    vHdAt = vec4( uv.x, uv.y - 2.0, 0.0, 0.0 );
+    vHdA = vec4( 0.875, 0.8, 0.875, 0.8 ); vHdB = vHdA; vHdMix = vec4( 0.0, 0.0, 0.0, 0.5 );
+  } else {
+    float hdHigh = smoothstep( ${r(C.swap[0])}, ${r(C.swap[1])}, hdUp ), hdC0 = uHdLow.x, hdS0 = uHdLow.y;
+    float hdS = 0.0, hdH = hdOwn;                                      // toward the eye, and up from the crease
+    if ( uv.y < 0.25 && hdUp > 0.0 ) {
+      float hdRise = mix( uHdTilt.x, uHdTilt.y, hdHigh );
+      float hdA = ( hdOwn * hdC0 - uHdSpan.x ) / ( hdS0 - hdRise * hdC0 ), hdB = ( hdOwn * ${c1} - uHdSpan.z ) / ( ${s1} - hdRise * ${c1} );
+      hdS = max( 0.0, hdHigh >= 1.0 ? hdB : hdHigh <= 0.0 ? hdA : max( hdA, hdB ) );
+      hdH += hdRise * hdS;
+    } else if ( uv.y > 0.75 ) {
+      float hdLean = mix( uHdTilt.z, uHdTilt.w, hdHigh ), hdCs = cos( hdLean ), hdSn = sin( hdLean );
+      float hdA = uHdSpan.y / ( hdC0 * hdCs + hdS0 * hdSn ), hdB = uHdSpan.w / ( ${c1} * hdCs + ${s1} * hdSn );
+      float hdT = hdHigh >= 1.0 ? hdB : hdHigh <= 0.0 ? hdA : max( hdA, hdB );
+      hdH += hdT * hdCs; hdS = - hdT * hdSn;
+    }
+    float hdOut = ( 2.0 * uv.x - 1.0 ) * hdR;
+    transformed = vec3( hdFront.y * hdOut + hdFront.x * hdS, uHdBox.y + hdH, - hdFront.x * hdOut + hdFront.y * hdS );
+    // Its place in the low ring's picture and in the high one's, and which pictures those are.
+    vHdAt = vec4( uv.x, ( hdH * hdC0 - hdS * hdS0 - uHdSpan.x ) / ( uHdSpan.y - uHdSpan.x ),
+                  uv.x, ( hdH * ${c1} - hdS * ${s1} - uHdSpan.z ) / ( uHdSpan.w - uHdSpan.z ) );
+    float hdAz = atan( hdFront.y, hdFront.x ) - 1.5707963;
+    vec3 hdJ0 = hdNearest( hdAz, ${f(low.n)} ), hdJ1 = hdNearest( hdAz, ${f(high.n)} );
+    vHdA = vec4( mod( hdJ0.x, 4.0 ) * 0.25, floor( ( hdJ0.x + 0.5 ) / 4.0 ) * 0.4, mod( hdJ0.y, 4.0 ) * 0.25, floor( ( hdJ0.y + 0.5 ) / 4.0 ) * 0.4 );
+    vHdB = vec4( hdJ1.x * 0.125, 0.8, hdJ1.y * 0.125, 0.8 );
+    vHdMix = vec4( hdHigh, hdJ0.z, hdJ1.z, 1.0 );
+  }
+  // Whichever does not show at all is not drawn.
+  if ( uv.y > 1.5 ? vHdOver <= 0.0 : vHdOver >= 1.0 ) transformed = vec3( 0.0 );
+#endif
+  transformed *= 1.0 - aGone;`;
+}
+
+// The card's material: the pictures nearest where the eye is, one becoming
+// the next over the last of the turn between them; drawn by their cover
+// (`soft`), or cut out by it. `shape` is _hdCardShape's.
+function _hdCardMaterial(tex, soft, shape, px) {
   const mat = new THREE.MeshLambertMaterial(soft ? { map: tex, alphaToCoverage: true }
                                                  : { map: tex, alphaTest: HAND_CARD.alpha });
   // The picture is taken a little under its true colours, so that a pale leaf
@@ -115,88 +207,82 @@ function _hdCardMaterial(tex, soft) {
   // and lit dim, which was the first try, pale leaves went yellow and pink
   // petals white: the yard's sheet showed it.)
   mat.color.setScalar(HAND_CARD.gain);
-  const f = (v) => Number(v).toFixed(4), C = HAND_CARD;
+  const f = (v) => Number(v).toFixed(4), C = HAND_CARD, E = C.edge;
+  const box = new THREE.Vector4(shape.R, shape.lie, shape.top, shape.over), span = new THREE.Vector4(...shape.spans[0], ...shape.spans[1]);
+  const low = new THREE.Vector2(Math.cos(shape.low), Math.sin(shape.low)), tilt = new THREE.Vector4(...shape.rises, ...shape.leans);
   mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'attribute float aGone;\nattribute float aFlat;\nvarying float vHandShow;\n'
-      + shader.vertexShader.replace(
-        '#include <uv_vertex>',
-        ['#include <uv_vertex>',
-         'vHandShow = 1.0;',
-         '#ifdef USE_INSTANCING',
-         // Where the eye is from the plant's middle, and how far overhead.
-         '  vec3 hdMid = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.5, 0.0, 1.0 ) ).xyz;',
-         '  vec3 hdTo = cameraPosition - hdMid;',
-         '  float hdUp = abs( normalize( hdTo ).y );',
-         '  if ( aFlat > 1.5 ) vHandShow = 1.0;',
-         '  else if ( aFlat > 0.5 ) vHandShow = smoothstep( ' + f(C.flat[0]) + ', ' + f(C.flat[1]) + ', hdUp );',
-         '  if ( aFlat < 0.5 || aFlat > 2.5 ) {',
-         '    vHandShow = aFlat > 2.5 ? 1.0 - smoothstep( ' + f(C.matUp[0]) + ', ' + f(C.matUp[1]) + ', hdUp )',
-         '      : 1.0 - smoothstep( ' + f(C.up[0]) + ', ' + f(C.up[1]) + ', hdUp );',
-         // The picture taken from nearest where the eye is, in the plant's own turn.
-         '    vec3 hdX = normalize( ( modelMatrix * vec4( instanceMatrix[ 0 ].xyz, 0.0 ) ).xyz );',
-         '    vec3 hdZ = normalize( ( modelMatrix * vec4( instanceMatrix[ 2 ].xyz, 0.0 ) ).xyz );',
-         '    float hdAz = atan( dot( hdTo, hdZ ), dot( hdTo, hdX ) );',
-         '    float hdJ = mod( floor( ( hdAz - 1.5707963 ) / ' + f(2 * Math.PI / C.sides) + ' + 0.5 ), ' + f(C.sides) + ' );',
-         '    vMapUv = ( vec2( mod( hdJ, ' + f(C.cols) + ' ), floor( hdJ / ' + f(C.cols) + ' ) ) + vMapUv ) / vec2( '
-           + f(C.cols) + ', ' + f(C.rows) + ' );',
-         '  }',
-         '#endif'].join('\n')
-      ).replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;'
-      ).replace(
-        '#include <project_vertex>',
-        ['#ifdef USE_INSTANCING',
-         '  vec4 mvPosition;',
-         '  if ( aFlat > 0.5 && aFlat < 2.5 ) {',
-         '    mvPosition = modelViewMatrix * instanceMatrix * vec4( transformed, 1.0 );',
-         '  } else {',
-         // Upright: on the plant's axis at this height, then out level and square to the eye.
-         '    vec4 hdAt = modelMatrix * instanceMatrix * vec4( 0.0, transformed.y, 0.0, 1.0 );',
-         '    vec3 hdR = vec3( hdTo.z, 0.0, - hdTo.x );',
-         '    float hdL = length( hdR );',
-         '    hdR = hdL > 0.00001 ? hdR / hdL : vec3( 1.0, 0.0, 0.0 );',
-         '    hdAt.xyz += hdR * transformed.x * length( ( modelMatrix * vec4( instanceMatrix[ 0 ].xyz, 0.0 ) ).xyz );',
-         '    mvPosition = viewMatrix * hdAt;',
-         '  }',
-         '  gl_Position = projectionMatrix * mvPosition;',
-         '#else',
-         '  #include <project_vertex>',
-         '#endif'].join('\n')
-      ).replace(
-        '#include <worldpos_vertex>',
-        ['#include <worldpos_vertex>',
-         // Sun or shade for the whole plant, read at its top.
-         '#if defined( USE_SHADOWMAP ) && defined( USE_INSTANCING )',
-         '  worldPosition = modelMatrix * instanceMatrix * vec4( 0.0, 1.0, 0.0, 1.0 );',
-         '#endif'].join('\n'));
-    handCardLit(shader);
-    shader.fragmentShader = 'varying float vHandShow;\n' + shader.fragmentShader.replace(
-      '#include <alphatest_fragment>',
-      ['#include <alphatest_fragment>',
-       '#ifdef ALPHA_TO_COVERAGE',
-       // Several samples a pixel: the picture's cover, less where the card is
-       // going or coming, is the share of them drawn.
-       '  diffuseColor.a = clamp( ( diffuseColor.a - ' + f(C.edge[0]) + ' ) / ' + f(C.edge[1] - C.edge[0]) + ', 0.0, 1.0 ) * vHandShow;',
-       '  if ( diffuseColor.a < 0.02 ) discard;',
-       '#else',
-       // One sample: thinned through a screen of dots where it is going or coming.
-       '  if ( vHandShow < 0.999 ) {',
-       '    float hdDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );',
-       '    if ( vHandShow <= hdDot ) discard;',
-       '  }',
-       '#endif'].join('\n'));
+    shader.uniforms.uHdBox = { value: box }; shader.uniforms.uHdSpan = { value: span }; shader.uniforms.uHdClear = { value: 2 / px };
+    shader.uniforms.uHdLow = { value: low }; shader.uniforms.uHdTilt = { value: tilt };
+    shader.vertexShader = `attribute float aGone;
+uniform vec4 uHdBox, uHdSpan;     // half its width, the crease, the flat card's height, and where that takes over; the rings' lowest and highest rows
+uniform vec4 uHdTilt;             // for each ring, how steeply the lying half climbs, and how far back the standing one leans
+uniform vec2 uHdLow;              // the low ring's cosine and sine
+varying vec4 vHdAt, vHdA, vHdB, vHdMix;
+varying float vHdOver, vHdLit;    // how far the view from above has taken over, and how bright it is seen from here
+// The picture nearest a bearing, the next nearest, and how much of that one shows.
+vec3 hdNearest( float az, float n ) {
+  float at = az * n / 6.2831853, j = floor( at + 0.5 );
+  at -= j;
+  return vec3( mod( j, n ), mod( j + ( at < 0.0 ? -1.0 : 1.0 ), n ), 0.5 * smoothstep( ${f(0.5 - C.turn)}, 0.5, abs( at ) ) );
+}
+` + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + _hdCardVertex())
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+// Sun or shade for the whole plant, read at its top.
+#if defined( USE_SHADOWMAP ) && defined( USE_INSTANCING )
+  worldPosition = modelMatrix * instanceMatrix * vec4( 0.0, 1.0, 0.0, 1.0 );
+#endif`);
+    handCardLit(shader, C.side);
+    // (After `map`'s own line, which the pictures are read from.)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+varying vec4 vHdAt, vHdA, vHdB, vHdMix;
+varying float vHdOver, vHdLit;    // how far the view from above has taken over, and how bright it is seen from here
+uniform float uHdClear;
+// One picture at a place in it, its colour times its cover; nothing past its edge.
+vec4 hdTap( vec2 at, vec2 tile, float side, vec2 dx, vec2 dy ) {
+  float clear = uHdClear / side;
+  if ( min( at.x, at.y ) < clear || max( at.x, at.y ) > 1.0 - clear ) return vec4( 0.0 );
+  vec2 size = vec2( 0.25, 0.4 ) * side;
+  vec4 c = textureGrad( map, tile + at * size, dx * size, dy * size );
+#ifdef ALPHA_TO_COVERAGE
+  c.a = clamp( ( c.a - ${f(E[0])} ) / ${f(E[1] - E[0])}, 0.0, 1.0 );
+#endif
+  return vec4( c.rgb * c.a, c.a );
+}`).replace('#include <map_fragment>', `
+  vec4 hdDx = dFdx( vHdAt ), hdDy = dFdy( vHdAt ), hdSum = vec4( 0.0 );
+  if ( vHdMix.x < 0.999 ) {
+    vec4 hdC = hdTap( vHdAt.xy, vHdA.xy, vHdMix.w, hdDx.xy, hdDy.xy ) * ( 1.0 - vHdMix.y );
+    if ( vHdMix.y > 0.001 ) hdC += hdTap( vHdAt.xy, vHdA.zw, vHdMix.w, hdDx.xy, hdDy.xy ) * vHdMix.y;
+    hdSum += hdC * ( 1.0 - vHdMix.x );
+  }
+  if ( vHdMix.x > 0.001 ) {
+    vec4 hdC = hdTap( vHdAt.zw, vHdB.xy, 0.5, hdDx.zw, hdDy.zw ) * ( 1.0 - vHdMix.z );
+    if ( vHdMix.z > 0.001 ) hdC += hdTap( vHdAt.zw, vHdB.zw, 0.5, hdDx.zw, hdDy.zw ) * vHdMix.z;
+    hdSum += hdC * vHdMix.x;
+  }
+  // While the flat card takes over, a screen of dots shares the pixels out: each
+  // is one card's or the other's, so the plant is never twice as thick nor half.
+  if ( vHdOver > 0.0 && vHdOver < 1.0 ) {
+    bool hdDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < vHdOver;
+    if ( hdDot != ( vHdMix.w < 0.75 ) ) discard;
+  }
+  if ( hdSum.a < 0.01 ) discard;
+  diffuseColor *= vec4( ( hdSum.rgb / hdSum.a + ${f(C.pale)} ) * vHdLit, hdSum.a );
+#ifdef ALPHA_TO_COVERAGE
+  diffuseColor.a = clamp( diffuseColor.a + ${f(C.dots)} * ( 2.0 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 1.0 ), 0.0, 1.0 );
+#endif`);
   };
-  mat.customProgramCacheKey = () => (soft ? 'hand-card-soft' + C.edge.join('-') : 'hand-card');
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.turn, C.swap, C.swapOver, C.level, C.pale, C.dots, C.side]);
   return mat;
 }
 
 // A card lit as a plant is and not as the ground is: a plant's parts face
 // every way, so its picture is lit level, where the sky's light and the
 // ground's count alike, and turned from the sun's side just far enough to
-// take a fixed share of it wherever it stands. Its own function since V4.57:
+// take a fixed share of it wherever it stands, or, by `side`, somewhat more
+// seen from the sun's side than from the other. Its own function since V4.57:
 // a picture of a part of a tree or a shrub (22k-woodyparts.js) is lit by the
 // same rule.
-function handCardLit(shader) {
+function handCardLit(shader, side) {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <normal_fragment_maps>',
     ['#include <normal_fragment_maps>',
@@ -207,40 +293,94 @@ function handCardLit(shader) {
      '  float hdLen = length( hdLevel );',
      '  if ( hdLen > 0.001 ) {',
      '    hdLevel /= hdLen;',
-     '    float hdA = min( 1.0, ' + Number(HAND_CARD.sun).toFixed(4) + ' / hdLen );',
+     '    float hdA = min( 1.0, ' + Number(HAND_CARD.sun).toFixed(4) + ' * ( 1.0 + ' + Number(side || 0).toFixed(4)
+       + ' * dot( hdLevel, normalize( vViewPosition ) ) ) / hdLen );',
      '    normal = normalize( hdLevel * hdA + cross( hdUpV, hdLevel ) * sqrt( 1.0 - hdA * hdA ) );',
      '  }',
      '#endif'].join('\n'));
 }
 
-// The cards' own geometry, in the model's units (heights): one upright card
-// through the plant's axis, which the material turns to the eye, and one
-// flat at `lie`. Every normal points up. `aFlat` says which a
-// vertex is of: 0 upright, 1 flat, and for a mat 3 upright and 2 flat. An upright vertex's uv is its place in whichever picture the
-// material chooses; a flat one's is its place on the sheet.
-function _hdCardGeometry(R, y0, y1, lie, px, mat) {
-  const pos = [], uv = [], nrm = [], idx = [], flat = [], C = HAND_CARD;
-  const m = 2 / px;                              // texels kept clear of the next picture
-  const quad = (corners, kind, at) => {          // corners in order: u0v0, u1v0, u1v1, u0v1
-    const base = pos.length / 3, where = [[0, 0], [1, 0], [1, 1], [0, 1]];
-    corners.forEach((p, i) => {
-      const u = m + where[i][0] * (1 - 2 * m), v = m + where[i][1] * (1 - 2 * m);
-      pos.push(p[0], p[1], p[2]);
-      nrm.push(0, 1, 0);
-      flat.push(kind);
-      uv.push(at ? (at[0] + u) / C.cols : u, at ? (at[1] + v) / C.rows : v);
+// What a plant's card and its pictures are cut to, in the model's units
+// (heights), read off every point of the whole model:
+//   R      half its width
+//   lie    the crease's height: just off the ground, where a plant's stems are
+//          (at its leaves', a tussock's own foot lay down toward the eye)
+//   top    how high, on the mean, what is seen from above is: where the card
+//          lies when the eye is overhead
+//   over   how far overhead that is (radians)
+//   low    how far overhead the low ring's pictures are taken from (radians)
+//   spans  for each ring, the lowest and highest row any side's picture needs,
+//          from the crease
+//   rises, leans  for each ring, how steeply the card's lying half climbs and
+//          how far back its standing half leans: toward the middle of what is
+//          seen on each, weighed by area
+// Nothing under the ground counts: the ground is in the picture and hides it.
+function _hdCardShape(whole, mh) {
+  const N = 24, high = new Float32Array(N * N).fill(-1), all = [];
+  let R = 0, y1 = 0;
+  for (const part of HAND_PARTS) if (whole[part]) all.push(whole[part].attributes.position.array);
+  const faces = HAND_PARTS.filter((part) => whole[part]).map((part) => whole[part].index.array);
+  for (const p of all) {
+    for (let i = 0; i < p.length; i += 3) { R = Math.max(R, p[i] * p[i] + p[i + 2] * p[i + 2]); y1 = Math.max(y1, p[i + 1]); }
+  }
+  R = Math.sqrt(R) * 1.04;
+  if (!(R > 0) || !(y1 > 0)) return null;
+  for (const p of all) {
+    for (let i = 0; i < p.length; i += 3) {
+      const at = Math.min(N - 1, Math.floor((p[i] / R + 1) / 2 * N)) * N + Math.min(N - 1, Math.floor((p[i + 2] / R + 1) / 2 * N));
+      high[at] = Math.max(high[at], p[i + 1]);
+    }
+  }
+  let sum = 0, n = 0;
+  for (const y of high) if (y >= 0) { sum += y; n++; }
+  const C = HAND_CARD, top = n ? sum / n : 0.5 * y1, lie = Math.min(top, 0.012 / mh), spans = [];
+  const eye = Math.max(C.rings[0].up[0] * _HD_DEG, Math.min(C.rings[0].up[1] * _HD_DEG, Math.atan((1.65 - 0.5 * y1 * mh) / C.eye)));
+  const rises = [], leans = [];
+  for (const up of [eye, C.rings[1].up * _HD_DEG]) {
+    const c = Math.cos(up), s = Math.sin(up), on = [0, 0, 1e-9, 0];       // the front's height and reach, the rest's
+    let v0 = -0.01, v1 = 0.01;
+    all.forEach((p, which) => {
+      for (let i = 0; i < p.length; i += 3) {
+        const v = (Math.max(0, p[i + 1]) - lie) * c, r = Math.sqrt(p[i] * p[i] + p[i + 2] * p[i + 2]) * s;
+        if (v - r < v0) v0 = v - r;
+        if (v + r > v1) v1 = v + r;
+      }
+      const f = faces[which];                    // one triangle in three is plenty to weigh a plant by
+      for (let i = 0; i + 2 < f.length; i += 9) {
+        const [A, B, D] = [f[i] * 3, f[i + 1] * 3, f[i + 2] * 3];
+        const ax = p[B] - p[A], ay = p[B + 1] - p[A + 1], az = p[B + 2] - p[A + 2];
+        const bx = p[D] - p[A], by = p[D + 1] - p[A + 1], bz = p[D + 2] - p[A + 2];
+        const area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+        const x = (p[A] + p[B] + p[D]) / 3, y = Math.max(0, (p[A + 1] + p[B + 1] + p[D + 1]) / 3 - lie), z = (p[A + 2] + p[B + 2] + p[D + 2]) / 3;
+        for (let k = 0; k < 8; k++) {
+          const back = x * Math.cos(k * Math.PI / 4) + z * Math.sin(k * Math.PI / 4), at = y * c + back * s < 0 ? 0 : 2;
+          on[at] += area * y; on[at + 1] += area * back;
+        }
+      }
     });
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  };
-  quad([[-R, y0, 0], [R, y0, 0], [R, y1, 0], [-R, y1, 0]], mat ? 3 : 0, null);
-  quad([[-R, lie, R], [R, lie, R], [R, lie, -R], [-R, lie, -R]], mat ? 2 : 1,
-       [C.sides % C.cols, Math.floor(C.sides / C.cols)]);
+    const clear = 0.02 * (v1 - v0), slope = s / c;
+    spans.push([v0 - clear, v1 + clear]);
+    rises.push(slope * Math.max(C.rise[0], Math.min(C.rise[1], on[1] < 0 ? on[0] / -on[1] / slope : 0)));
+    leans.push(Math.max(0, Math.min(1.2, Math.atan(on[3] / on[2]))));
+  }
+  return { R: R, y1: y1, lie: lie, top: top, low: eye, spans: spans, rises: rises, leans: leans,
+           over: Math.max(48 * _HD_DEG, Math.min(74 * _HD_DEG, Math.atan(C.over[0] + C.over[1] * y1 / R))) };
+}
+
+// The card's points: front, crease and top, and the flat card's two edges. The
+// vertex shader places them (_hdCardVertex); these are where they stand for a
+// click and for what is off the screen.
+function _hdCardGeometry(shape) {
+  const { R, lie, top, y1 } = shape, pos = [], uv = [], nrm = [];
+  for (const [y, z, row] of [[lie, R, 0], [lie, 0, 0.5], [y1, 0, 1], [top, R, 2], [top, -R, 3]]) {
+    for (const x of [0, 1]) { pos.push((2 * x - 1) * R, y, z); uv.push(x, row); nrm.push(0, 1, 0); }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nrm), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
-  g.setAttribute('aFlat', new THREE.BufferAttribute(new Float32Array(flat), 1));
-  g.setIndex(idx);
+  g.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 6, 7, 9, 6, 9, 8]);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5 * y1, 0), 2 * R + y1);
   return g;
 }
 
@@ -259,13 +399,15 @@ function _hdCardBounds(whole) {
   return [r * 1.04, y0, y1 * 1.02];
 }
 
-// Photograph the whole model onto one sheet: the sides in order, each from
-// where the eye would stand to see it, then the view from above in the last
-// place. Returns a texture, or null where the renderer cannot (a lost
-// context; a page with none).
-function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat, soft) {
+// Photograph the whole model onto one sheet `W` by `H` texels. Each view is
+// {az, up: where it is taken from, round the plant and overhead (radians);
+// x, y, side: its place on the sheet; box: [left, right, bottom, top] of what
+// is in it, from the point `at` up the plant's axis}. `floor`: a ground at
+// height 0 that hides what is under it. Returns a texture, or null where the
+// renderer cannot (a lost context; a page with none).
+function _hdCardPicture(whole, surf, leafCol, views, W, H, soft, floor) {
   if (typeof renderer === 'undefined' || !renderer) return null;
-  const C = HAND_CARD, W = px * C.cols, H = px * C.rows;
+  const C = HAND_CARD;
   if (!_hdCardRT || _hdCardRT.width !== W || _hdCardRT.height !== H) {
     if (_hdCardRT) _hdCardRT.dispose();
     _hdCardRT = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true });
@@ -275,8 +417,11 @@ function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat, soft) {
     _hdCardScene = new THREE.Scene();
     const sky = new THREE.HemisphereLight(0xffffff, 0xffffff, C.sky);
     sky.groundColor.setScalar(C.ground);
-    _hdCardScene.add(sky);
+    _hdCardFloor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ colorWrite: false }));
+    _hdCardFloor.renderOrder = -1;
+    _hdCardScene.add(sky, _hdCardFloor);
   }
+  _hdCardFloor.visible = !!floor;
   const meshes = [], one = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1);
   for (const part of HAND_PARTS) {
     if (!whole[part]) continue;
@@ -290,7 +435,7 @@ function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat, soft) {
   const rt = _hdCardRT, keep = {
     target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()),
     alpha: renderer.getClearAlpha(), auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate };
-  const cam = new THREE.OrthographicCamera(-R, R, y1, y0, 0.01, 8 * R + 8), mid = (y0 + y1) / 2;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1);
   let pixels = null;
   try {
     renderer.shadowMap.autoUpdate = false;
@@ -299,22 +444,13 @@ function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat, soft) {
     // an edge thinned by distance fades to leaf and not to black.
     renderer.setClearColor(leafCol, 0);
     rt.scissorTest = true;
-    for (let k = 0; k <= C.sides; k++) {
-      const x = (k % C.cols) * px, y = Math.floor(k / C.cols) * px;
-      rt.viewport.set(x, y, px, px); rt.scissor.set(x, y, px, px);
-      if (k === C.sides) {
-        cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R;
-        cam.up.set(0, 0, -1); cam.position.set(0, y1 + 4 * R + 4, 0); cam.lookAt(0, 0, 0);
-      } else {
-        const a = k * 2 * Math.PI / C.sides;
-        cam.left = -R; cam.right = R; cam.top = y1 - mid; cam.bottom = y0 - mid;
-        cam.up.set(0, 1, 0);
-        cam.position.set(-Math.sin(a) * (4 * R + 4), mid, Math.cos(a) * (4 * R + 4)); cam.lookAt(0, mid, 0);
-      }
-      // A mat from the side is a hedge if every shoot in it is in the picture:
-      // only the band through its middle is, and the flat card is the rest.
-      const slab = mat && k < C.sides ? R * C.slab : 0;
-      cam.near = slab ? 4 * R + 4 - slab : 0.01; cam.far = slab ? 4 * R + 4 + slab : 8 * R + 8 + y1;
+    for (const v of views) {
+      rt.viewport.set(v.x, v.y, v.side, v.side); rt.scissor.set(v.x, v.y, v.side, v.side);
+      [cam.left, cam.right, cam.bottom, cam.top] = v.box;
+      const c = Math.cos(v.up), s = Math.sin(v.up), x = -Math.sin(v.az), z = Math.cos(v.az);
+      const off = 4 * Math.max(cam.right, cam.top, -cam.bottom) + 4;
+      cam.far = 2 * off;
+      cam.up.set(-x * s, c, -z * s); cam.position.set(x * c * off, v.at + s * off, z * c * off); cam.lookAt(0, v.at, 0);
       cam.updateProjectionMatrix();
       renderer.setRenderTarget(rt);
       renderer.render(_hdCardScene, cam);
@@ -331,7 +467,7 @@ function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat, soft) {
     for (const mesh of meshes) { _hdCardScene.remove(mesh); mesh.dispose(); }
   }
   if (!pixels) return null;
-  handCardShade(pixels, W, H, px, C.shade[0], C.shade[1]);
+  handCardShade(pixels, W, views, C.shade[0], C.shade[1]);
   const tex = new THREE.DataTexture(pixels, W, H, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.mipmaps = handCardCopies(pixels, W, H, !soft ? C.alpha : C.edge[0] > 0 ? (C.edge[0] + C.edge[1]) / 2 : 0);
@@ -343,39 +479,39 @@ function _hdCardPicture(whole, surf, leafCol, R, y0, y1, px, mat, soft) {
 
 // A plant shades itself, and a picture taken under an even sky does not know
 // it: the thick middle of a tussock came out paler than its thin edge, where
-// the plant drawn whole is darkest there. So each picture of the sheet (`px`
-// texels a side) is darkened by how covered it is round about: the mean cover
-// within `reach` of the picture's side, squared, times `most`. A thin edge or
+// the plant drawn whole is darkest there. So each picture of the sheet (`views`:
+// its corner and its side, in texels) is darkened by how covered it is round
+// about: the mean cover within `reach` of its side, squared, times `most`. A thin edge or
 // a lone stem keeps its colour; the heart of a dense plant loses up to `most`.
 // In place, on the colours only.
-function handCardShade(pixels, width, height, px, most, reach) {
+function handCardShade(pixels, width, views, most, reach) {
   if (!(most > 0)) return pixels;
-  const r = Math.max(1, Math.round(px * reach)), n = 2 * r + 1;
-  const row = new Float32Array(px), dens = new Float32Array(px * px);
-  for (let ty = 0; ty + px <= height; ty += px) {
-    for (let tx = 0; tx + px <= width; tx += px) {
-      // The mean cover in a square round each texel: along the rows, then the columns.
-      for (let y = 0; y < px; y++) {
-        const at = ((ty + y) * width + tx) * 4 + 3;
-        let sum = 0;
-        for (let x = -r; x <= r; x++) sum += pixels[at + Math.min(px - 1, Math.max(0, x)) * 4];
-        for (let x = 0; x < px; x++) {
-          row[x] = sum / n;
-          sum += pixels[at + Math.min(px - 1, x + r + 1) * 4] - pixels[at + Math.max(0, x - r) * 4];
-        }
-        dens.set(row, y * px);
-      }
+  for (const { x: tx, y: ty, side: px, up } of views) {
+    const deep = most * (0.3 + 0.7 * Math.pow(Math.cos(up || 0), 2));
+    if (deep < 0.01) continue;
+    const r = Math.max(1, Math.round(px * reach)), n = 2 * r + 1;
+    const row = new Float32Array(px), dens = new Float32Array(px * px);
+    // The mean cover in a square round each texel: along the rows, then the columns.
+    for (let y = 0; y < px; y++) {
+      const at = ((ty + y) * width + tx) * 4 + 3;
+      let sum = 0;
+      for (let x = -r; x <= r; x++) sum += pixels[at + Math.min(px - 1, Math.max(0, x)) * 4];
       for (let x = 0; x < px; x++) {
-        let sum = 0;
-        for (let y = -r; y <= r; y++) sum += dens[Math.min(px - 1, Math.max(0, y)) * px + x];
-        for (let y = 0; y < px; y++) {
-          row[y] = sum / n;
-          sum += dens[Math.min(px - 1, y + r + 1) * px + x] - dens[Math.max(0, y - r) * px + x];
-        }
-        for (let y = 0; y < px; y++) {
-          const d = row[y] / 255, k = 1 - most * d * d, i = ((ty + y) * width + tx + x) * 4;
-          pixels[i] *= k; pixels[i + 1] *= k; pixels[i + 2] *= k;
-        }
+        row[x] = sum / n;
+        sum += pixels[at + Math.min(px - 1, x + r + 1) * 4] - pixels[at + Math.max(0, x - r) * 4];
+      }
+      dens.set(row, y * px);
+    }
+    for (let x = 0; x < px; x++) {
+      let sum = 0;
+      for (let y = -r; y <= r; y++) sum += dens[Math.min(px - 1, Math.max(0, y)) * px + x];
+      for (let y = 0; y < px; y++) {
+        row[y] = sum / n;
+        sum += dens[Math.min(px - 1, y + r + 1) * px + x] - dens[Math.max(0, y - r) * px + x];
+      }
+      for (let y = 0; y < px; y++) {
+        const d = row[y] / 255, k = 1 - deep * d * d, i = ((ty + y) * width + tx + x) * 4;
+        pixels[i] *= k; pixels[i + 1] *= k; pixels[i + 2] *= k;
       }
     }
   }
@@ -424,33 +560,35 @@ function handCardCopies(pixels, width, height, alpha) {
   return out;
 }
 
-// The cards for one kind of plant as it is drawn now, or null: cards off, or
-// no picture could be taken. `b` is 15j's bucket.
+// The card for one kind of plant as it is drawn now, or null: cards off, or
+// no picture could be taken. `b` is 15j's bucket. The picture is the kind's
+// first variant's, unless its model says each is a plant of its own, as where
+// they are its sexes: `card: { each: true }`.
 function handCardsFor(b, leafCol) {
   if (!HAND_CARD.on) return null;
-  const soft = _hdCardSoft();
-  const key = [b.model.key, b.stage, b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString(),
+  const soft = _hdCardSoft(), own = b.model.card || {}, v = own.each ? b.v : 0;
+  const key = [b.model.key, b.stage, v, b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString(),
                soft ? 'soft' + HAND_CARD.edge.join('-') : 'cut', HAND_CARD.shade.join('-')].join('|');
   let c = _HAND_CARDS.get(key);
   if (!c) {
-    const whole = handGeometry(b.model, b.stage, 0, 2, b.mh, b.mw);
-    const [R, y0, y1] = _hdCardBounds(whole);
-    if (!(R > 0) || !(y1 > y0)) return null;
+    const whole = handGeometry(b.model, b.stage, v, 2, b.mh, b.mw), shape = _hdCardShape(whole, b.mh);
+    if (!shape) return null;
     // A picture's side: fine enough for the longer of its two spans, in metres.
-    const span = Math.max(2 * R, y1 - y0) * b.mh, sizes = HAND_CARD.tile;
-    const texel = (b.model.card && b.model.card.texel) || HAND_CARD.texel;
-    const px = sizes.find((n) => span / n <= texel) || sizes[sizes.length - 1];
-    const mat = 2 * R > HAND_CARD.mat * (y1 - y0);
-    const tex = _hdCardPicture(whole, b.surf, leafCol, R, y0, y1, px, mat, soft);
+    const { R, lie, spans } = shape, sizes = HAND_CARD.tile;
+    const across = Math.max(2 * R, spans[0][1] - spans[0][0]) * b.mh, texel = own.texel || HAND_CARD.texel;
+    const px = sizes.find((n) => across / n <= texel) || sizes[sizes.length - 1], views = _hdCardViews(px, shape.low);
+    for (const view of views) {
+      const span = view.up > 1.5 ? [-R, R] : spans[view.side === px ? 0 : 1];
+      view.at = lie; view.box = [-R, R, span[0], span[1]];
+    }
+    const tex = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, soft, true);
     if (!tex) return null;
-    // The flat card lies where a plant is fullest seen from above: most of
-    // the way up it, and for a mat two thirds.
-    c = { geo: _hdCardGeometry(R, y0, y1, y0 + (y1 - y0) * (mat ? 0.66 : 0.85), px, mat),
-          mat: _hdCardMaterial(tex, soft), tex: tex, px: px, key: key, flatOnly: mat, soft: soft };
+    c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(tex, soft, shape, px), tex: tex, px: px, key: key,
+          shape: shape, soft: soft };
     _HAND_CARDS.set(key, c);
     if (_HAND_CARDS.size > HAND_CARD.keep) {
       let old = null;
-      for (const v of _HAND_CARDS.values()) if (v !== c && (!old || v.used < old.used)) old = v;
+      for (const o of _HAND_CARDS.values()) if (o !== c && (!old || o.used < old.used)) old = o;
       if (old) { old.geo.dispose(); old.mat.dispose(); old.tex.dispose(); _HAND_CARDS.delete(old.key); }
     }
   }
@@ -458,15 +596,16 @@ function handCardsFor(b, leafCol) {
   return c;
 }
 
-// For a probe: each sheet's size and the share of it that is covered.
+// For a probe: each sheet's size, the share of it that is covered, and where
+// its card is creased and lies (in the plant's heights).
 function handCardsNow() {
   const out = [], cut = Math.round(HAND_CARD.alpha * 255);
   for (const c of _HAND_CARDS.values()) {
     const d = c.tex.image.data;
     let n = 0;
     for (let i = 3; i < d.length; i += 4) if (d[i] >= cut) n++;
-    out.push({ key: c.key, side: c.px, cover: n / (d.length / 4), flat: !!c.flatOnly, copies: c.tex.mipmaps.length,
-               soft: !!c.soft });
+    out.push({ key: c.key, side: c.px, cover: n / (d.length / 4), copies: c.tex.mipmaps.length, soft: !!c.soft,
+               lie: c.shape.lie, top: c.shape.top, over: c.shape.over / _HD_DEG });
   }
   return out;
 }
