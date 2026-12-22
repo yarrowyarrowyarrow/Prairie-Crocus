@@ -141,6 +141,12 @@ by where the eye is:**
   picture taken under an even sky does not know a plant shades itself. A model's chunk holds one thing
   for the cards, and only if its blades are a millimetre or two wide: `card: { texel: 0.0025 }` asks
   for a finer picture than the 3.5 mm a texel every plant gets;
+- **a woody plant is not made whole** (V4.57): it keeps its body (`03d-woody.js`, `03e-crowns.js`) and
+  its species' model in `WOODY_MODELS` gives it parts made with the same kit, set on the crown's own twig
+  ends by `22k-woodyparts.js` (the body now keeps each end *with where its twig starts*:
+  `userData.sites`). Within the flower clusters' own reach a part is itself, beyond it a picture of itself
+  on crossed cards; both are moved as the point of the crown they sit on is moved, and the general flower
+  and fruit cards leave that plant out. `docs/plans/woody-by-hand/design.md` has the whole design;
 - **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
   the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
   brush leans it. Keep it cheap; nobody sees it.

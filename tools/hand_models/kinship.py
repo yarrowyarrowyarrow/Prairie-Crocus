@@ -38,7 +38,7 @@ TIER = {"most": "most likely planted", "some": "sometimes planted", "rare": "rar
 HOW = (("row", "A row of a model already made"),
        ("model", "A new model that its kin will share"),
        ("single", "One of a kind"),
-       ("woody", "Woody: not the kit as it stands"))
+       ("woody", "Woody: its parts by hand, on the body the app grows"))
 
 
 def reviewed() -> dict:
@@ -67,7 +67,11 @@ def render() -> str:
     families = json.loads((HERE / "families.json").read_text(encoding="utf-8"))
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
-    listed, seen, made = likely.groups(), reviewed(), t._models()
+    from tests import test_woody_parts as w
+    # A woody plant is made in parts on the body the app already grows (V4.57,
+    # docs/plans/woody-by-hand/design.md): it counts once its model is there.
+    woody = w._models()
+    listed, seen, made = likely.groups(), reviewed(), dict(t._models(), **woody)
     groups: dict = {}
     for sci in sorted(listed):
         fam = family_of(sci, rows[sci].get("plant_type") or "", families)
@@ -80,7 +84,10 @@ def render() -> str:
            "`tools/hand_models/families.json`, a judgement kept by hand.", "",
            f"{len(listed)} plants are on the list. **{len(listed) - len(left)} are made by hand and "
            f"{len(left)} are not**; the owner has reviewed {sum(1 for s in left if s in seen)} of those "
-           f"{len(left)} on the reference page.", "",
+           f"{len(left)} on the reference page."
+           + (f" Of the made, {len(woody)} {'is' if len(woody) == 1 else 'are'} woody: blossom and fruit "
+              "made by hand on the body the app already grows (leaf, bark and habit come in later "
+              "increments of `docs/plans/woody-by-hand/design.md`)." if woody else ""), "",
            "A name in **bold** is most likely planted (with the share of Plan My Yard's test plans that "
            "place it); `*` the owner reviewed it, `**` starred it; ~~struck~~ is made.", ""]
     count = {how: 0 for how, _ in HOW}
