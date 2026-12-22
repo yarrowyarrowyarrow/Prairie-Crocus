@@ -592,12 +592,34 @@ function _woodyLeaves(G) {
       const T = _lbUnit(_lbAdd(D, Nn, -dn)), S = _lbCross(Nn, T);
       // A tree's sprays are smaller where its crown narrows (03e-crowns.js).
       const ks = G.cardScale ? G.cardScale(at) : 1;
-      if (end) { woodySprigCard(G, end, at, T, Nn, P.gain * ks * (0.88 + 0.24 * rng()), shade, rng); continue; }
+      if (end) {
+        // The last lies along its shoot, so the bare stem runs inside its leaves and not beside them.
+        const lies = tipward ? _lbUnit(_lbAdd(Nn, dir, -(dir[0] * Nn[0] + dir[1] * Nn[1] + dir[2] * Nn[2]))) : Nn;
+        woodySprigCard(G, end, at, tipward ? dir : T, lies, P.gain * ks * (0.88 + 0.24 * rng()), shade, rng);
+        continue;
+      }
       const hh = h * ks * (0.8 + 0.4 * rng());
       _wdCard(F, at, T, S, w * ks * (0.85 + 0.3 * rng()), hh, shade);
       G.tips.push(_lbAdd(at, T, hh)); G.feet.push(at);
     }
   });
+  woodyOuterFirst(F, P);
+}
+
+// The cards in the order they are drawn: the outermost first. A crown is five
+// or six cards deep, and what a nearer card has covered the graphics card need
+// not work out again: a shrub filling the picture took half the time (V4.64).
+function woodyOuterFirst(F, P) {
+  const n = F.idx.length / 6, at = [];
+  for (let i = 0; i < n; i++) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 6; k++) { const v = 3 * F.idx[6 * i + k]; x += F.pos[v]; y += F.pos[v + 1]; z += F.pos[v + 2]; }
+    at.push([Math.hypot(x / P.R, 2 * (y - 3 * P.H) / P.H, z / P.R), i]);
+  }
+  at.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  const idx = [];
+  for (const [, i] of at) for (let k = 0; k < 6; k++) idx.push(F.idx[6 * i + k]);
+  F.idx = idx;
 }
 
 // ── the body ────────────────────────────────────────────────────────────────
@@ -605,18 +627,22 @@ function _woodyLeaves(G) {
 // Where flowers and fruit go: the outermost third of `pts` (a plant flowers
 // where its shoots reach the light, and a cluster among the leaves behind
 // them would not be seen), from `floor` of the way up, into the unit frame,
-// in an order that spreads any few of them round the crown (15b-anchors.js).
+// in an order that spreads any few of them round the crown (15b-anchors.js):
+// dealt in turn from its eight sides, at random within each. By every 37th of
+// them, which the flowers then stepped through by sevens, a cinquefoil's
+// sixty-three were all but eleven on one side of it (V4.64).
 function woodyEnds(P, pts, sxz, sy, floor) {
   const far = (q) => Math.hypot(Math.hypot(q[0], q[2]) / P.R, q[1] / P.H);
   const cut = pts.map(far).sort((x, y) => x - y)[Math.floor(pts.length * 0.67)] || 0;
   const ends = pts.filter(q => far(q) >= cut)
     .map(q => ({ x: q[0] * sxz, y: q[1] * sy, z: q[2] * sxz }))
     .filter(e => e.y >= floor);
-  const out = [];
-  for (let i = 0, j = 0; i < ends.length; i++, j = (j + 37) % ends.length) {
-    while (ends[j] === null) j = (j + 1) % ends.length;
-    out.push(ends[j]); ends[j] = null;
+  const rnd = _lcg(17 + ends.length * 31), sides = [[], [], [], [], [], [], [], []], out = [];     // 01b-surface.js
+  for (const e of ends) {
+    const s = sides[Math.floor((Math.atan2(e.z, e.x) / 6.2832 + 0.5) * 8) % 8], at = Math.floor(rnd() * (s.length + 1));
+    s.push(s[at]); s[at] = e;                          // a shuffle as it is filled
   }
+  for (let i = 0; out.length < ends.length; i++) for (const s of sides) if (i < s.length) out.push(s[i]);
   return out;
 }
 

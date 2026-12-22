@@ -224,7 +224,7 @@ function sprigBuild(row, L, h, g, seed, how) {
   const E = { row, L: L * (how.size || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false, shut: how.shut || 0,
               pts: sprigOutline(row.leaf, L * (row.parts ? row.parts.len : 1) * px / h),
               stalk: handRgb(row.stalkCol || row.twig.col), rib: handRgb(row.ribCol || row.stalkCol || row.twig.col) };
-  const tw = row.twig, young = handRgb(tw.col), old = handRgb(tw.old || tw.col), budCol = handRgb(row.bud.col || tw.old || tw.col);
+  const tw = row.twig, young = handRgb((E.leafy && tw.green) || tw.col), old = handRgb(tw.old || tw.col), budCol = handRgb(row.bud.col || tw.old || tw.col);
   const reach = L * (1 + row.stalk) * 0.72, top = Math.max(h * 0.4, h - reach), half = h * row.aspect / 2;
   const nodesOf = (pts, from, to, gap, len, fresh) => {
     // A leaf, or a pair, at every node of a shoot.

@@ -57,6 +57,13 @@ function _wbFill(arch, petals, sh) {
   if (arch === 'whorl') return [Math.min(1, 0.7 + sh), Math.min(1, 0.66 + sh)];
   return [Math.min(1, 0.84 + sh), Math.min(1, 0.8 + sh)];
 }
+// How far up its card each cluster's lowest flowers are, as a share of the
+// card's height: on a twig that is drawn (15b-anchors.js `twig`) those are
+// among its last leaves. Held off it by a third of their width, as they are
+// where the crown is painted sprays, a dogwood's stood in the air beside the
+// shrub (V4.64).
+const _WB_FOOT = { solitary: 0.4, head: 0.4, corymb: 0.42, umbel: 0.42, cyme: 0.32, whorl: 0.2 };
+
 function _wbShare(share) { return Math.max(0.06, Math.min(1, Math.round(share * 16) / 16)); }
 
 function woodyClusterSize(arch, d, n) {
@@ -317,7 +324,8 @@ function buildWoodyBlooms(plants, month, terrain) {
                       lean: (0.25 + 0.5 * rnd()) * (q.top ? 0.35 : 1), spin: rnd() * 6.283, r: _c.r, g: _c.g, b: _c.b,
                       // A poplar's, an aspen's or a birch's catkins hang (src/tree_habit.py).
                       hang: !!(p.drawn && p.drawn.catkins_hang) && petals < 3 && arch === 'spike',
-                      out: tree ? 0.6 : 0.35, top: !!q.top, spec,
+                      out: q.twig ? 0.05 : tree ? 0.6 : 0.35, spec,
+                      sink: q.top ? 0.955 : q.twig ? (_WB_FOOT[arch] || 0.04) : 0.27,
                       name: p.common_name || '', id: p.plant_id });
     }
   }
@@ -339,7 +347,7 @@ function buildWoodyBlooms(plants, month, terrain) {
       // Its middle just past the shoot's end and a little out from the
       // shrub: a cluster stands proud of the last leaves, or it is not seen.
       v.set(it.x + it.nx * it.ox * it.out, it.y, it.z + it.nz * it.ox * it.out)
-        .addScaledVector(Y, it.hang ? 0 : -it.sy * (it.top ? 0.955 : 0.27));   // a stem tip's spike ends there
+        .addScaledVector(Y, it.hang ? 0 : -it.sy * it.sink);   // a stem tip's spike ends there
       m.setPosition(v);
       m.scale(v.set(it.sx, it.sy, it.sx));
       mesh.setMatrixAt(i, m);

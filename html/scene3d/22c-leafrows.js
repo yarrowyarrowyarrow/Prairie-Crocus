@@ -38,7 +38,8 @@
 //   tint     the same of the whole leaf against the catalogue's colour, where photographs differ
 //   gloss    how much of the sky and the sun its face gives back, 0 to 1
 //   through  the share of the light behind a leaf that comes through it: less where it is thick or woolly
-//   twig     this year's (`col`) and last year's (`old`) colour, how thick (`r`, metres), how crooked
+//   twig     this year's (`col`) and last year's (`old`) colour, how thick (`r`, metres), how crooked;
+//            `green` this year's while its leaves are on, where that is another
 //   bud      a winter bud: `len` and `wid` in metres, `lean` how far off its twig (none: pressed to it)
 //   new      a young leaf's colour in spring, where it is not simply a paler green
 
@@ -109,7 +110,7 @@ const LEAF_BY_GENUS = {
            leaf: { wide: 0.68, peak: 0.42, teeth: 15, bite: 0.03, twice: true, veins: 9, quilt: 0.5, tip: 0.7, point: 0.04 },
            twig: { col: '#8a6248', old: '#6f5f55', r: 0.0016 }, bud: { len: 0.008, wid: 0.0034, col: '#7a3a3a', lean: 0.5 } },
   prunus: { gap: 0.02, side: 0.065, stalk: 0.17, weight: 0.8, gloss: 0.5, stalkCol: '#8a5a40', twig: { col: '#7a4434', old: '#64443c', r: 0.0013 },
-            leaf: { teeth: 20, bite: 0.012, veins: 9 }, bud: { len: 0.005, wid: 0.0026, col: '#6a3f2c', lean: 0.6 } },
+            leaf: { teeth: 20, bite: 0.012, veins: 9, quilt: 0.08 }, bud: { len: 0.005, wid: 0.0026, col: '#6a3f2c', lean: 0.6 } },
   crataegus: { gap: 0.015, side: 0.052, stalk: 0.28, weight: 0.4, spur: 5, spurGap: 0.028, gloss: 0.5,
                leaf: { teeth: 11, bite: 0.055, twice: true, from: 0.22, veins: 5, quilt: 0.35 }, twig: { col: '#7a5038', old: '#746a60', r: 0.0014 },
                bud: { len: 0.004, wid: 0.0036, col: '#7a2f26', lean: 0.8 } },
@@ -140,7 +141,7 @@ const LEAF_BY_SPECIES = {
   // Pairs, held off in rosettes at the shoots' ends; five or six veins that curve on to the tip.
   'cornus sericea': { gap: 0.034, side: 0.085, angle: 0.75, aspect: 0.8, stalk: 0.17, weight: 0.85, light: 1.1, gloss: 0.32, back: [2, 1.8, 2.5], stalkCol: '#9a6048',
     leaf: { wide: 0.54, peak: 0.42, foot: 0.08, tip: 0.95, point: 0.09, droop: 0.95, fold: 0.34, cup: 0.2, vein: 'arc', veins: 5.5, pale: 0.4, quilt: 0.6 },
-    twig: { col: '#a23a30', old: '#8f2f2a', r: 0.0017, zig: 0.01 }, bud: { len: 0.006, wid: 0.002, col: '#6a2a26', lean: 0.12 } },
+    twig: { col: '#a23a30', old: '#8f2f2a', green: '#7f5038', r: 0.0015, zig: 0.01 }, bud: { len: 0.006, wid: 0.002, col: '#6a2a26', lean: 0.12 } },
   // Blunt ovals, toothed on their upper half only, at every angle on slender stalks.
   'amelanchier alnifolia': { gap: 0.015, side: 0.055, stalk: 0.36, weight: 0.35, light: 0.65, stray: 1.1, flip: 0.16, flat: 0.35, spur: 5, spurGap: 0.032, gloss: 0.42, back: [1.55, 1.5, 2],
     stalkCol: '#8f9a5c', leaf: { wide: 0.76, peak: 0.54, foot: 0.1, tip: 0.42, base: 0.7, teeth: 8, bite: 0.045, from: 0.48, droop: 0.22, fold: 0.2, veins: 9, pale: 0.42 },

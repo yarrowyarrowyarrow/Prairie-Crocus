@@ -296,8 +296,7 @@ void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometry
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Sprig`).replace('#include <map_fragment>', `
-  vec2 spDx = ${f(C.sharp)} * dFdx( vMapUv ), spDy = ${f(C.sharp)} * dFdy( vMapUv );
-  vec4 spC = textureGrad( map, vMapUv, spDx, spDy );
+  vec4 spC = texture2D( map, vMapUv, ${f(Math.log2(C.sharp))} );           // over part of the pixel: HAND_CARD.sharp says why
   float spDot = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
   float spA = clamp( ( spC.a - ${f(C.edge[0])} ) / ${f(C.edge[1] - C.edge[0])}, 0.0, 1.0 );
 #ifdef ALPHA_TO_COVERAGE
@@ -306,7 +305,7 @@ void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometry
 #else
   if ( spA < 0.02 + 0.96 * spDot ) discard;
 #endif
-  vec4 spN = textureGrad( uSpFaces, vMapUv, spDx, spDy );
+  vec4 spN = texture2D( uSpFaces, vMapUv, ${f(Math.log2(C.sharp))} );
   float spCover = max( spC.a, 0.02 ), spFront = gl_FrontFacing ? 1.0 : -1.0;
   spLeaf = clamp( spN.a / spCover, 0.0, 1.0 );
   diffuseColor.rgb *= spC.rgb / ( spCover * ${f(SPRIG.room)} );
@@ -321,7 +320,8 @@ void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometry
   irradiance += uSpThrough * spLeaf * getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal );
   // The sky in a leaf's shine: more the flatter it is looked along.
   vec3 spN1 = spFacing / max( length( spFacing ), 0.05 ), spSee = normalize( vViewPosition );
-  float spFlat = pow( 1.0 - clamp( dot( spN1, spSee ), 0.0, 1.0 ), 4.0 );
+  float spFlat = 1.0 - clamp( dot( spN1, spSee ), 0.0, 1.0 );
+  spFlat *= spFlat; spFlat *= spFlat;
   vec3 spBack = reflect( - spSee, spN1 );
   float spUpward = smoothstep( -0.15, 0.6, dot( spBack, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
   reflectedLight.directDiffuse += uSpGloss * spLeaf * vSpShade * ( 0.018 + 0.45 * spFlat ) * spUpward * hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI;
