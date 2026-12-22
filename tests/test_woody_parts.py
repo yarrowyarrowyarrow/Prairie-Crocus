@@ -1094,6 +1094,17 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                     seen[parts[1]].add(parts[0])
         self.assertEqual(seen["bud"], {"salix discolor/catkins"})
         self.assertEqual(seen["flower"], {"salix discolor/catkins/female"})
+        # And its kin's (every plant here stands at the origin, where it is a female).
+        kin, two = set(), {key for key, chunk in _models().items() if "kinds: ['female', 'male']" in _js(chunk)}
+        for row in self.got.values():
+            for sheet in row["sheets"]:
+                kit, stage = sheet["key"].split("|")[:2]
+                species, _part, *kind = kit.split("/")
+                if species in two:
+                    kin.add(species)
+                    with self.subTest(sheet["key"]):
+                        self.assertEqual(kind, [] if stage in ("rest", "bud") else ["female"])
+        self.assertEqual(kin, two & {_key(sci) for sci in MADE})
 
     def test_a_part_rides_the_wind_with_the_leaves_it_sits_among(self):
         """A speck on the crown where a part sits, one drawn by the pictures'

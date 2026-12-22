@@ -558,7 +558,7 @@
     }
     if (whole && F.scale) {
       const f = handRing(p.t, spin + 1.2, 0.75);
-      handSheet(B.pig, p.at, f.t, _hdMul(f.n, 1), { len: F.scale[0], wid: F.scale[1], rows: 3, cols: 2, profile: handOutline(0.4, 0.6, 0.9, 0.8), cup: 0.9,
+      handSheet(B.pig, p.at, f.t, f.n, { len: F.scale[0], wid: F.scale[1], rows: 3, cols: 2, profile: handOutline(0.4, 0.6, 0.9, 0.8), cup: 0.9,
         bend: [0.3, -0.1], col: (x) => handLit(handMix(C.husk, C.twigA, 0.4 * x), 0.06) });
     }
     return { at: end, dir: p.t };
