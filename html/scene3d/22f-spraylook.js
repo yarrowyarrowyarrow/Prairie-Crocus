@@ -123,7 +123,8 @@ void main() {
 
 // A branch end's two pieces as they are photographed, `dx` metres along.
 function _spMeshes(B, dx) {
-  const out = [], piece = (M, mat, more) => {
+  const out = [];
+  const piece = (M, mat, more) => {
     if (!M.idx.length) return;
     const g = new THREE.BufferGeometry(), pos = new Float32Array(M.pos);
     for (let i = 0; i < pos.length; i += 3) pos[i] += dx;
@@ -142,6 +143,25 @@ function _spMeshes(B, dx) {
     g.setAttribute('aCol', new THREE.Float32BufferAttribute(B.wood.col, 3));
   });
   return out;
+}
+
+// Can these graphics take the pictures? Asked once, of one leaf photographed
+// small: it has to be there, green, and facing the camera. A crown is planned
+// by the answer, so where it is no the crown is the painted one it always was.
+let _spCan = null;
+function woodySpraysCan() {
+  if (typeof renderer === 'undefined' || !renderer) return true;       // under Node, where there is only the geometry
+  if (_spCan !== null) return _spCan;
+  const B = _spNew(), row = LEAF_BASE, u = _spPhotoLeaf().uniforms;
+  sprigBlade(B, [0, -0.5, 0], [0, 1, 0], [0, 0, 1], 1, row.leaf, sprigOutline(row.leaf, 60), [0.5, 0], { rise: 0, droop: 0, twist: 0, fold: 0, cup: 0, ph: 0 });
+  u.uCol.value.set(0.1, 0.4, 0.1); u.uBack.value.set(1, 1, 1); u.uTurns.value = 0; u.uQuilt.value = 0; u.uVein.value.set(0, 4, 0.35, 0);
+  const meshes = _spMeshes(B, 0), pic = handPhotograph(meshes, [{ az: 0, up: 0, at: 0, x: 0, y: 0, side: 16, box: [-0.5, 0.5, -0.5, 0.5] }], 16, 16, false);
+  for (const m of meshes) m.geometry.dispose();
+  const mid = (16 * 7 + 7) * 4, a = pic && pic.map.image.data, n = pic && pic.faces.image.data, k = (8 * 3 + 3) * 4;
+  _spCan = !!(pic && a[mid + 3] > 200 && a[mid + 1] > a[mid] + 20 && n[k + 2] > 200);
+  if (pic) { pic.map.dispose(); pic.faces.dispose(); }
+  if (!_spCan) console.warn('[scene3d] a branch end could not be photographed: crowns wear painted sprays');
+  return _spCan;
 }
 
 // Photograph the four branch ends of `sp` as they are in the state `S`.
@@ -181,7 +201,7 @@ function woodySprigLook(geo, p, month) {
     if (!pic) return null;
     const [w, h] = _spTile();
     pic.map.anisotropy = 4;
-    c = { key: key, sprig: sp, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
+    c = { key: key, sprig: sp, state: S.state, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
           depth: _spDepth(pic.map, S.state === 'bare' ? 0.12 : 0.36), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
     _SPRIG_LOOKS.set(key, c);
   }
@@ -216,6 +236,7 @@ function sprigMaterial(preset, cut) {
     if (wind > 0) applyWindShader(shader, wind, stiff);
   };
   mat.customProgramCacheKey = () => 'sprig' + (cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + JSON.stringify([SPRIG.room, SPRIG.turn]);
+  mat.userData.sprig = { state: cut.state, h: cut.sprig.h, leaves: cut.sprig.leaves };
   cut.mats.set(preset.key, mat);
   return mat;
 }
@@ -307,3 +328,6 @@ void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometry
 #endif`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= vSpShade;`);
 }
+
+window.woodySpraysCan = woodySpraysCan;
+window.woodySpraysTrim = woodySpraysTrim;

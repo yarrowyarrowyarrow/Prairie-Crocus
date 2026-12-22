@@ -773,6 +773,7 @@ function buildShrubLayer(list, month, year, terrain) {
     const foliage = instancedMesh(arch.foliageGeo, total,
       surfaceMaterial(MAT_PRESETS.shrubLeaf, surf, true, cut));
     if (cut) foliage.customDepthMaterial = cut.depth;
+    else if (arch.foliageGeo.userData.sprig) foliage.visible = false;    // its picture was not taken: no card is shown uncut
     const stems = arch.stemGeo
       ? instancedMesh(arch.stemGeo, total,
                       woodMaterial(items[0], bark, arch.stemGeo, !!arch.vertexColorBark))

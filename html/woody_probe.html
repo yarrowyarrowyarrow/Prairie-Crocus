@@ -15,7 +15,9 @@ iframe{width:640px;height:480px;border:0;display:block}
 // For each scene it pushes it and reports, for every shrub's leaves and stems,
 // whether the body is one of html/scene3d/03d-woody.js's, its triangles, its
 // plan (the sprays, how much larger than life, the budget), its extent and the
-// scale it was placed at, whether the leaves wear a cut-out and cast its
+// scale it was placed at, whether the leaves wear a cut-out (or, since V4.64,
+// the picture of a leafy branch end: `pictured`, with what state of the year it
+// was taken in and how much of it is covered) and cast its
 // shadow, where the flowers were put and the flower clusters drawn as cards
 // (15c-woodybloom.js). Then it builds every form with
 // every leaf outline, off the scene, and reports each one's triangles and
@@ -33,10 +35,22 @@ function viewer() { return document.getElementById('v').contentWindow; }
 function plain(plan) {
   // The plan without its spray's texture and material.
   const o = {};
-  for (const k in plan) if (k !== 'spray') o[k] = plan[k];
+  for (const k in plan) if (k !== 'spray' && k !== 'sprig') o[k] = plan[k];
+  if (plan.sprig) o.sprig = { h: plan.sprig.h, L: plan.sprig.L, leaves: plan.sprig.leaves, cover: plan.sprig.cover };
   if (plan.spray) o.spray = { key: plan.spray.key, cover: plan.spray.cover, w: plan.spray.w,
                               h: plan.spray.h, leaves: plan.spray.leaves, test: plan.spray.test };
   return o;
+}
+
+// The share of a picture's texels anything covers, and its smaller copies.
+function pictured(o) {
+  const m = o.material && o.material.userData.sprig && o.material.map;
+  if (!m) return null;
+  const { data, width, height } = m.image;
+  let n = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i] > 127) n++;
+  return { state: o.material.userData.sprig.state, cover: n / (width * height),
+           mips: m.generateMipmaps ? Math.floor(Math.log2(Math.max(width, height))) + 1 : 1 };
 }
 
 function bodies(w) {
@@ -59,8 +73,9 @@ function bodies(w) {
       bands[b].push(Math.hypot(pos.getX(i), pos.getZ(i)));
     }
     const profile = bands.map((r) => { r.sort((a, b) => a - b); return r.length ? [r[Math.floor(r.length * 0.5)], r[Math.floor(r.length * 0.9)]] : [0, 0]; });
+    const pic = pictured(o), dm = o.customDepthMaterial;
     found.push({
-      id: o.userData.pickId[0], name: o.userData.pick[0], profile,
+      id: o.userData.pickId[0], name: o.userData.pick[0], profile, pictured: pic, shown: o.visible,
       leaves: !!u.woody, woody: !!(u.woody || u.crown),
       triangles: g.index ? g.index.count / 3 : pos.count / 3,
       whole: u.woody ? u.woody.triangles : null, shoots: u.woody ? u.woody.shoots : null,
@@ -68,9 +83,9 @@ function bodies(w) {
       top: g.boundingBox.max.y, bottom: g.boundingBox.min.y, half,
       unit_half_width: u.unitHalfWidth, scale: [s.x, s.y, s.z],
       colours: !!g.attributes.color, uv: !!g.attributes.uv,
-      cut: !!(o.material && o.material.alphaMap), alpha_test: o.material ? o.material.alphaTest : 0,
-      shadow_cut: !!(o.customDepthMaterial && o.customDepthMaterial.alphaMap),
-      mips: o.material && o.material.alphaMap ? o.material.alphaMap.mipmaps.length : 0, bad,
+      cut: !!(pic || (o.material && o.material.alphaMap)), alpha_test: pic && dm ? dm.alphaTest : (o.material ? o.material.alphaTest : 0),
+      shadow_cut: !!(dm && (pic ? dm.map === o.material.map : dm.alphaMap)),
+      mips: pic ? pic.mips : (o.material && o.material.alphaMap ? o.material.alphaMap.mipmaps.length : 0), bad,
     });
   });
   return found;
@@ -171,7 +186,7 @@ async function run(w, job) {
           row = Object.assign(row, { triangles: u.woody.triangles, bad: bad[0] + bad[1],
                                      crown: u.crown.length, gain: u.woody.plan.gain,
                                      cards: u.woody.plan.cards, budget: u.woody.plan.budget,
-                                     cover: u.cut.cover, top: a.foliageGeo.boundingBox.max.y,
+                                     cover: u.cut ? u.cut.cover : u.sprig.cover, top: a.foliageGeo.boundingBox.max.y,
                                      key: w.woodyKeyFor(p) });
           a.foliageGeo.dispose(); a.stemGeo.dispose();
         } catch (e) { row.error = String(e && e.message || e); }

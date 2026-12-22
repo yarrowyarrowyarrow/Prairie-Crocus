@@ -119,6 +119,8 @@ class TheCrownInTheRealViewer(unittest.TestCase):
             b = self._crown(sci)
             self.assertLessEqual(b["whole"], b["plan"]["budget"] + 2, sci)
             self.assertTrue(1.0 <= b["plan"]["gain"] <= 3.0, sci)
+            if b["plan"].get("sprig"):                          # broad leaves (V4.64): each at its own size
+                self.assertEqual(b["plan"]["gain"], 1.0, sci)
             self.assertGreater(b["plan"]["cards"], 1000 if sci != "young" else 300, sci)
 
     def test_as_tall_and_as_wide_as_the_tree(self):
@@ -154,8 +156,13 @@ class TheCrownInTheRealViewer(unittest.TestCase):
         self.assertIn("branchlet", spray["Populus tremuloides"])
 
     def test_a_deciduous_tree_is_bare_in_winter_and_a_spruce_is_not(self):
-        self.assertLess(self._crown("aspen_winter")["scale"][1], 0.01)
+        """Bare is its fine twigs and their buds (V4.64), not nothing at all."""
+        bare, leafy = self._crown("aspen_winter")["pictured"], self._crown("Populus tremuloides")["pictured"]
+        self.assertEqual((bare["state"], leafy["state"]), ("bare", "leaf"))
+        self.assertLess(bare["cover"], 0.35 * leafy["cover"])
+        self.assertGreater(self._crown("aspen_winter")["scale"][1], 5)
         self.assertGreater(self._branches("aspen_winter")["scale"][1], 5)
+        self.assertIsNone(self._crown("spruce_winter")["pictured"], "needles are painted sprays still")
         self.assertGreater(self._crown("spruce_winter")["scale"][1], 5)
 
     def test_a_poplars_catkins_are_drawn_in_april(self):

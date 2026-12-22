@@ -738,6 +738,7 @@ function buildPlants(group, plants, month, year, terrain) {
         surf === 'needle' ? surfaceMaterial(MAT_PRESETS.needle, '', true, cut)
                           : surfaceMaterial(MAT_PRESETS.crown, surf, true, cut));
       if (cut) foliage.customDepthMaterial = cut.depth;
+      else if (arch.foliageGeo.userData.sprig) foliage.visible = false;   // its picture was not taken: no card is shown uncut
       const names = new Array(total), ids = new Array(total);
       let idx = 0;
       items.forEach((p, ii) => {

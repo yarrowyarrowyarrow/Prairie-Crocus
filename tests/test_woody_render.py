@@ -255,16 +255,26 @@ class TheShrubInTheRealViewer(unittest.TestCase):
         self.assertGreaterEqual(self._leaves("lifelike")["plan"]["cards"],
                                 self._leaves("read")["plan"]["cards"])
 
-    def test_a_leaf_is_drawn_at_its_size_where_the_budget_allows(self):
-        """A 3 m dogwood's 8 cm leaves fit at life size; a 4 m saskatoon's
-        4 cm ones do not, and the plan says by how much."""
-        self.assertAlmostEqual(self._leaves("read")["plan"]["gain"], 1.0, delta=0.05)
-        big = self._leaves("big")["plan"]["gain"]
-        self.assertGreater(big, 1.2)
-        top = self.got["scenes"]["read"]["gain_max"]
+    def test_every_leaf_is_drawn_at_its_own_size(self):
+        """A 4 m saskatoon's 4 cm leaves were drawn at 12 cm to cover it with
+        the cards there were, until V4.64. Now a card holds as much of the
+        branch as its size will: the longer the shrub needs, the more leaves
+        are on it. A juniper's needles are still painted sprays, and enlarged."""
         for name in FORMS:
-            self.assertLessEqual(self._leaves(name)["plan"]["gain"], top + 1e-9, name)
-        self.assertLessEqual(top, 3.0)
+            plan = self._leaves(name)["plan"]
+            if name == "mat":
+                self.assertNotIn("sprig", plan)
+                self.assertLessEqual(plan["gain"], self.got["scenes"][name]["gain_max"] + 1e-9)
+                continue
+            self.assertEqual(plan["gain"], 1.0, name)
+            self.assertGreater(plan["sprig"]["h"], 1.5 * plan["L"], name)
+            self.assertLess(plan["sprig"]["h"], 0.95 * 1.16, name)
+        self.assertLessEqual(self.got["scenes"]["read"]["gain_max"], 3.0)
+
+    def test_a_card_holds_a_branch_end_and_not_a_leaf_or_two(self):
+        for name in FORMS:
+            if name != "mat":
+                self.assertGreater(self._leaves(name)["plan"]["sprig"]["leaves"], 8, name)
 
     def test_the_stems_are_as_many_as_were_counted(self):
         self.assertEqual(self._leaves("read")["plan"]["stems"], 25)
@@ -282,14 +292,24 @@ class TheShrubInTheRealViewer(unittest.TestCase):
 
     def test_the_outline_has_its_whole_chain_of_smaller_copies(self):
         """128 px down to 1: nine. A chain cut short leaves the far copies
-        to the machine, whose average falls under the cut."""
+        to the machine, whose average falls under the cut. (A picture's are
+        the machine's own: each holds colour times cover, which a mean is right for.)"""
         for name in FORMS:
             self.assertGreaterEqual(self._leaves(name)["mips"], 8, name)
 
     def test_a_spray_fills_a_fair_share_of_its_card(self):
         for name in FORMS:
-            cover = self._leaves(name)["plan"]["spray"]["cover"]
+            b = self._leaves(name)
+            cover = b["pictured"]["cover"] if name != "mat" else b["plan"]["spray"]["cover"]
             self.assertTrue(0.1 <= cover <= 0.7, f"{name}: cover {cover}")
+
+    def test_the_picture_is_of_what_was_planned(self):
+        """The plan counts on a branch end covering as much of its card as the
+        sums say: a blank picture, or a full one, is a camera that missed it."""
+        for name in FORMS:
+            if name != "mat":
+                b = self._leaves(name)
+                self.assertAlmostEqual(b["pictured"]["cover"], b["plan"]["sprig"]["cover"], delta=0.06, msg=name)
 
     def test_the_stems_are_not_cut_out(self):
         for name in FORMS:
@@ -297,11 +317,18 @@ class TheShrubInTheRealViewer(unittest.TestCase):
 
     # ── the seasons and the years ────────────────────────────────────────────
 
-    def test_out_of_leaf_the_stems_stand_and_the_leaves_are_gone(self):
+    def test_out_of_leaf_the_stems_stand_and_the_cards_hold_twigs(self):
+        """The cards were put away for the winter until V4.64, and a shrub was
+        its few dozen stems. Now they are the same branch ends with their
+        leaves off: twigs and buds, a small share of what they covered in July."""
         lv, st = self._leaves("winter"), self._stems("winter")
-        self.assertLess(lv["scale"][1], 0.01, "the leaves were not put away")
-        self.assertAlmostEqual(st["scale"][1], SCENES["winter"]["plants"][0]["height_m"],
-                               delta=0.01)
+        tall = SCENES["winter"]["plants"][0]["height_m"]
+        self.assertAlmostEqual(st["scale"][1], tall, delta=0.01)
+        self.assertAlmostEqual(lv["scale"][1], tall, delta=0.01)
+        self.assertEqual(lv["pictured"]["state"], "bare")
+        self.assertEqual(self._leaves("read")["pictured"]["state"], "leaf")
+        self.assertLess(lv["pictured"]["cover"], 0.35 * self._leaves("read")["pictured"]["cover"])
+        self.assertGreater(lv["pictured"]["cover"], 0.004, "no twig on them at all")
 
     def test_in_leaf_the_leaves_are_at_the_plants_size(self):
         for name in FORMS:
@@ -371,8 +398,8 @@ class TheShrubInTheRealViewer(unittest.TestCase):
         self.assertEqual(self._cards("mat"), [])
 
     def test_catkins_stand_on_bare_twigs(self):
-        """The leaves are put away in April and the flowers are not."""
-        self.assertLess(self._leaves("catkin")["scale"][1], 0.01)
+        """In April the branch ends are bare and the flowers are out."""
+        self.assertEqual(self._leaves("catkin")["pictured"]["state"], "bare")
         cards = self._cards("catkin")
         self.assertTrue(cards, "a willow in April with no catkins")
         self.assertEqual(cards[0]["triangles"], 4, "a catkin shows from every side")

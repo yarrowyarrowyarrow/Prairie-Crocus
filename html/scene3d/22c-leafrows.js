@@ -22,7 +22,7 @@
 //   ranks    2 where alternate leaves stand to two sides, 0 where they go round
 //   flat     how far the leaves of a shoot twist into one plane to the light, 0 to 1
 //   lean     how far a leaf stands off its shoot (radians)
-//   weight   how much a grown leaf hangs; `light` how firmly its face turns to the sky
+//   weight   how much a grown leaf hangs; `light` how firmly its face turns to the sky, `stray` how far each goes its own way
 //   flip     the share of leaves that show their under side; `fore` how far they stand before their twig
 //   stalk    its stalk; `stalkCol` that, `ribCol` a divided leaf's midrib
 //   spur     leaves in a tuft on a short spur of old wood, one each `spurGap` metres
@@ -59,7 +59,7 @@ const _LR_OAK = [[0.012, 0], [0.04, 0.05], [0.12, 0.14], [0.16, 0.20], [0.12, 0.
                  [0.24, 0.54], [0.345, 0.62], [0.35, 0.68], [0.31, 0.71], [0.33, 0.77], [0.29, 0.83], [0.25, 0.85], [0.23, 0.91], [0.14, 0.93], [0.10, 0.985], [0.002, 1]];
 
 const LEAF_BASE = {
-  gap: 0.018, side: 0.055, angle: 0.8, aspect: 0.74, ranks: 0, flat: 0.5, lean: 0.95, weight: 0.5, light: 1, flip: 0.1, climb: 0.3, stalk: 0.2,
+  gap: 0.018, side: 0.055, angle: 0.8, aspect: 0.74, ranks: 0, flat: 0.5, lean: 0.95, weight: 0.5, light: 1, stray: 0.8, flip: 0.1, climb: 0.3, stalk: 0.2,
   leaf: { wide: 0.5, peak: 0.42, foot: 0.05, tip: 0.85, base: 0.75, point: 0, teeth: 0, bite: 0, droop: 0.45, fold: 0.24, cup: 0.12, rise: 0.12,
           wave: 0, vein: 'pinnate', veins: 7, pale: 0.35, quilt: 0.2 },
   twig: { col: '#7a5a3e', old: '#6b5a4a', r: 0.0013, zig: 0.016 },
@@ -100,9 +100,9 @@ const LEAF_BY_GENUS = {
            twig: { col: '#a08a66', old: '#7d6f5e', r: 0.0012 }, bud: { len: 0.006, wid: 0.0024, col: '#9a7a52' }, leaf: { pale: 0.32, quilt: 0.45, droop: 0.4 } },
   salix: { gap: 0.0115, side: 0.058, angle: 0.6, aspect: 0.6, stalk: 0.09, weight: 0.4, back: [1.9, 1.8, 2.6], twig: { col: '#8d7a45', old: '#7a6a4c', r: 0.0013 },
            bud: { len: 0.006, wid: 0.0024, col: '#8a5a34', lean: 0.12 } },
-  populus: { gap: 0.025, side: 0.085, stalk: 0.6, weight: 1.05, spur: 5, spurGap: 0.038, back: [1.6, 1.5, 1.9], gloss: 0.5, flip: 0.16,
+  populus: { gap: 0.025, side: 0.085, stalk: 0.6, weight: 1.05, light: 0.7, stray: 1.2, spur: 5, spurGap: 0.038, back: [1.6, 1.5, 1.9], gloss: 0.5, flip: 0.16,
              twig: { col: '#8a6a48', old: '#77705f', r: 0.0019 }, bud: { len: 0.011, wid: 0.004, col: '#8a4a2a', lean: 0.35 } },
-  betula: { gap: 0.024, side: 0.055, angle: 0.75, stalk: 0.32, weight: 1.05, spur: 3, spurGap: 0.027, gloss: 0.38, back: [1.4, 1.32, 1.45],
+  betula: { gap: 0.024, side: 0.055, angle: 0.75, stalk: 0.32, weight: 1.05, light: 0.7, stray: 1.3, spur: 3, spurGap: 0.027, gloss: 0.38, back: [1.4, 1.32, 1.45],
             leaf: { teeth: 12, bite: 0.035, twice: true, from: 0.12, veins: 7, quilt: 0.25 }, twig: { col: '#6a3a2c', old: '#5a3a34', r: 0.001 },
             bud: { len: 0.0065, wid: 0.0026, col: '#7a5236', lean: 0.5 } },
   alnus: { gap: 0.026, side: 0.075, stalk: 0.22, weight: 0.6, ranks: 0, gloss: 0.4, back: [1.35, 1.35, 1.45],
@@ -142,7 +142,7 @@ const LEAF_BY_SPECIES = {
     leaf: { wide: 0.54, peak: 0.42, foot: 0.08, tip: 0.95, point: 0.09, droop: 0.95, fold: 0.34, cup: 0.2, vein: 'arc', veins: 5.5, pale: 0.4, quilt: 0.6 },
     twig: { col: '#a23a30', old: '#8f2f2a', r: 0.0017, zig: 0.01 }, bud: { len: 0.006, wid: 0.002, col: '#6a2a26', lean: 0.12 } },
   // Blunt ovals, toothed on their upper half only, at every angle on slender stalks.
-  'amelanchier alnifolia': { gap: 0.015, side: 0.055, stalk: 0.36, weight: 0.35, light: 0.65, flip: 0.16, flat: 0.35, spur: 5, spurGap: 0.032, gloss: 0.42, back: [1.55, 1.5, 2],
+  'amelanchier alnifolia': { gap: 0.015, side: 0.055, stalk: 0.36, weight: 0.35, light: 0.65, stray: 1.1, flip: 0.16, flat: 0.35, spur: 5, spurGap: 0.032, gloss: 0.42, back: [1.55, 1.5, 2],
     stalkCol: '#8f9a5c', leaf: { wide: 0.76, peak: 0.54, foot: 0.1, tip: 0.42, base: 0.7, teeth: 8, bite: 0.045, from: 0.48, droop: 0.22, fold: 0.2, veins: 9, pale: 0.42 },
     twig: { col: '#7d4a3a', old: '#6d5b52', r: 0.0012 }, bud: { len: 0.0085, wid: 0.0028, col: '#6a2f2a', lean: 0.25 } },
   'viburnum opulus': { gap: 0.042, side: 0.095, stalk: 0.26, stalkCol: '#a0604a', leaf: { shape: _LR_MAPLE, vein: 'palm', veins: 5, pale: 0.3, quilt: 0.5, droop: 0.5, fold: 0.18 },
@@ -167,7 +167,7 @@ const LEAF_BY_SPECIES = {
   'betula papyrifera': { side: 0.055, leaf: { wide: 0.68, peak: 0.32, foot: 0.16, tip: 0.95, point: 0.07, teeth: 14, bite: 0.04, droop: 0.4 }, twig: { col: '#6a3a30', old: '#53302c', r: 0.0011 } },
   'betula occidentalis': { leaf: { wide: 0.78, peak: 0.36, foot: 0.14, tip: 0.8, teeth: 11, bite: 0.045 }, twig: { col: '#7a3f2e', old: '#5f362c', r: 0.0009 } },
   // Nearly round, on flat stalks as long as they are.
-  'populus tremuloides': { stalk: 0.92, spur: 5, spurGap: 0.034, light: 0.6, flip: 0.24, stalkCol: '#a3ab6c', gloss: 0.5, back: [1.5, 1.4, 1.75],
+  'populus tremuloides': { stalk: 0.92, spur: 5, spurGap: 0.034, light: 0.6, stray: 1.4, flip: 0.24, stalkCol: '#a3ab6c', gloss: 0.5, back: [1.5, 1.4, 1.75],
     leaf: { wide: 0.98, peak: 0.44, foot: 0.22, tip: 0.5, base: 0.55, point: 0.08, teeth: 13, bite: 0.022, vein: 'palm', veins: 5, pale: 0.38, droop: 0.12, fold: 0.12 },
     twig: { col: '#8a5f44', old: '#7d7462', r: 0.0014 }, bud: { len: 0.008, wid: 0.0032, col: '#7a3a24', lean: 0.2 } },
   // Dark and shining above; beneath silvery with a stain of tan, and seen from under a tree.

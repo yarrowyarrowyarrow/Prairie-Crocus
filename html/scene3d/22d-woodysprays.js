@@ -48,6 +48,7 @@ const SPRIG = {
   turn: 0.8,                 // how far a card seen from its side turns about its twig to the eye (radians)
   fine: 7,                   // texels of leaf a step of its outline may be
   dark: 0.62,                // how much darker a leaf is with nothing but leaves close over it
+  inner: 0.34,               // and how much darker an end is at its foot, which is inside the crown, than at its tip
   room: 0.6,                 // the share of the sheet's scale that white is written at (as HAND_CARD's)
   keep: 72,                  // megabytes kept of what the standing scene does not wear
 };
@@ -187,7 +188,7 @@ function _spLeaf(B, E, q, a, r, k, fresh) {
     sprigTwig(B, [q, m, from], Math.max(0.0005, L * 0.011), Math.max(0.0004, L * 0.009), E.stalk, E.stalk, 3);
   }
   // Its upper side to the light: the sky, and the open side of the crown.
-  let n = _hdAdd(_hdMul(up, row.light), [(rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7, 0.5 + (rnd() - 0.5) * 0.4]);
+  let n = _hdAdd(_hdMul(up, row.light), [(rnd() - 0.5) * row.stray, (rnd() - 0.5) * row.stray, 0.5 + (rnd() - 0.5) * row.stray * 0.6]);
   n = _hdSub(n, _hdMul(d, _hdDot(n, d)));
   n = _hdLen(n) < 1e-3 ? _hdPerp(d) : _hdUnit(n);
   if (rnd() < row.flip) n = _hdTurn(n, d, 1.9 + 2.2 * rnd());         // turned, by wind or stalk, to show its back
@@ -363,7 +364,7 @@ function sprigShade(B, L, N) {
       if (a < 0 || b < 0 || a >= cols || b >= N) continue;
       over += Math.max(0, Math.min(1, (Z[b * cols + a] - P[i + 2] - 0.06 * L) / (0.55 * r + 1e-6)));
     }
-    B.leaf.own[j] = 1 - SPRIG.dark * Math.min(1, 1.8 * over / near.length);
+    B.leaf.own[j] = (1 - SPRIG.dark * Math.min(1, 1.8 * over / near.length)) * (1 - SPRIG.inner * Math.pow(1 - Math.min(1, P[i + 1] / (0.8 * y1)), 1.3));
     const a = Math.floor(u), b = Math.floor(v);
     if (a >= 0 && b >= 0 && a < cols && b < N && P[i + 2] > Z[b * cols + a] - 0.03 * L) { sum += B.leaf.own[j]; many++; }
   }
@@ -389,9 +390,11 @@ function _spAt(key, row, L, k) {
 
 // The branch end for a crown of `area` square metres that `n` cards are to
 // cover: the shortest that will, at life size. `drawn`: the scene's block.
-// Null for what this does not make: needles, and a species drawn by rule.
+// Null for what this does not make (needles; a species drawn by rule), and on
+// graphics that cannot take the pictures: those crowns wear painted sprays.
 function woodySprigFor(p, area, n) {
   const row = typeof sprigRowFor === 'function' && SPRIG.on !== false ? sprigRowFor(p) : null, d = p && p.drawn;
+  if (row && window.woodySpraysCan && !woodySpraysCan()) return null;
   if (!row || !d || !(n > 0)) return null;
   const L = Math.max(0.006, d.leaf_m), key = row.key;
   const rung = (h) => Math.log(h / 0.1) / Math.log(SPRIG.step), last = Math.floor(rung(SPRIG.most));
