@@ -278,7 +278,8 @@ class WhereItIsWired(unittest.TestCase):
         body. A picture carries its plant's name for a click; a part near the
         eye does not."""
         layer = _js(LAYER)
-        self.assertEqual(layer.count("new THREE.InstancedMesh("), 2)
+        # (The third is photographed on a branch end and thrown away: it is never in the scene.)
+        self.assertEqual(layer.count("new THREE.InstancedMesh("), 3)
         self.assertIn("mesh.userData.part = 'part_picture';", layer)
         self.assertIn("mesh.userData.part = 'part_near';", layer)
         near = layer[layer.index("function _wpPool("):layer.index("function _wpTris(")]
@@ -299,7 +300,7 @@ class WhereItIsWired(unittest.TestCase):
         layer = _js(LAYER)
         self.assertRegex(layer, r"const WOODY_PARTS = \{\s*size: 1,")
         self.assertEqual(layer.count("WOODY_PARTS.size"), 2, "the rule's own words and one use of it")
-        self.assertIn("const grows = 1 + (F.gain - 1) * WOODY_PARTS.size", layer)
+        self.assertIn("const larger = F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size", layer)
 
     def test_the_change_is_where_the_flower_clusters_change(self):
         layer = _js(LAYER)
@@ -330,9 +331,10 @@ for (const key in WOODY_MODELS) {
       }
       for (const stage of stages) {
         for (let v = 0; v < (part.variants || 1); v++) {
-          for (const lod of [1, 2]) {
-            const B = handPen(lod);
-            part.build(B, { stage: stage, v: v, H: part.len, W: part.wid, kind: kind, rnd: mulberry32(7 + v * 7919) });
+          const twig = part.sit && part.sit.twig && part.sit.twig(stage, kind);
+          for (const lod of twig ? [1, 2, 'cut'] : [1, 2]) {
+            const B = handPen(lod === 'cut' ? 2 : lod), H = part.len * (lod === 'cut' ? 0.5 : 1);
+            part.build(B, { stage: stage, v: v, H: H, W: part.wid, kind: kind, rnd: mulberry32(7 + v * 7919) });
             let bad = 0, tris = 0, y0 = 1e9, y1 = -1e9, r = 0;
             for (const body of ['leaf', 'pig', 'fuzz']) {
               const P = B[body];
@@ -349,7 +351,7 @@ for (const key in WOODY_MODELS) {
               for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
             }
             out[[key, part.name, kind, stage, v, lod].join('|')] =
-              { bad: bad, tris: tris, y0: y0 / part.len, y1: y1 / part.len, r: r / part.wid };
+              { bad: bad, tris: tris, y0: y0 / H, y1: y1 / H, r: r / part.wid };
           }
         }
       }
@@ -370,10 +372,29 @@ console.log(JSON.stringify(out));
     def test_it_is_built_inside_its_own_box(self):
         """A tenth larger than its `len` and `wid`, its foot at the origin."""
         for key, g in self.got.items():
+            if key.endswith("|cut"):
+                continue
             with self.subTest(key):
                 self.assertGreater(g["y0"], -0.1, "behind its own foot")
                 self.assertLess(g["y1"], 1.1, "longer than it says it is")
                 self.assertLess(g["r"], 0.55, "wider than it says it is")
+
+    def test_a_twig_cut_to_a_shoot_ends_where_the_shoot_does(self):
+        """A willow's part is a length of twig. In the picture of a whole branch
+        end it runs from a shoot's foot to its end (`sit.twig`), so its builder
+        is told that length and lays its catkins along no more than that, as
+        many of them as there is room for (V4.64)."""
+        cuts = {}
+        for key, g in self.got.items():
+            if key.endswith("|cut"):
+                cuts[key] = g
+        self.assertGreater(len(cuts), 20)
+        for key, g in cuts.items():
+            with self.subTest(key):
+                self.assertEqual(g["bad"], 0)
+                self.assertGreater(g["y1"], 0.8, "it stops short of the shoot's end")
+                self.assertLess(g["y1"], 1.4, "it runs on past the shoot's end")
+                self.assertLess(g["tris"], 0.85 * self.got[key[:-3] + "2"]["tris"], "as many catkins on half the twig")
 
     def test_the_lighter_build_is_light_and_the_full_one_bounded(self):
         for key, g in self.got.items():
@@ -605,7 +626,7 @@ console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55)
                 self.assertAlmostEqual(half[at] + half[back], whole[at] + whole[back], msg="its foot is where it was")
         crowns = _js("03e-crowns.js")
         self.assertIn("reach: 1.3 * h / S", crowns)
-        self.assertIn("foliageGeo.userData.reach = P.spray.reach || 1;", crowns)
+        self.assertIn("foliageGeo.userData.reach = P.sprig ? 1 : P.spray.reach || 1;", crowns, "a branch end's shoot is where its picture has it")
         self.assertNotIn("userData.reach", _js("03d-woody.js"), "a shrub's leaves fill their card")
 
     def test_a_models_parts_may_stand_all_over_the_crown(self):
@@ -1002,45 +1023,27 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         """The willows' half of the design, held before any willow is made: a
         part told `back: 1` lies along its twig with its far end at the twig's
         end (and where the twig is shorter than the part, starts where the twig
-        starts); out of leaf it is its true size near the eye and its picture
-        grows to the leaves' factor with distance, about the twig's end."""
+        starts)."""
         row = self.got["lying"]
         seats = row["seats"]
         self.assertTrue(seats["bare"], "the scene is of a shrub out of leaf")
         self.assertEqual(seats["hang"], 0)
         self.assertAlmostEqual(seats["back"][1], 1, places=4, msg="none lies wholly along its twig")
         self.assertGreater(seats["back"][0], 0)
-        self.assertGreater(seats["gain"], 1.2, "name a shrub whose leaves are drawn larger than life: nothing grows here")
-        self.assertAlmostEqual(seats["grow"][1], seats["gain"], places=4)
-        near, far = row["grown"]
-        self.assertAlmostEqual(far / near, seats["gain"], delta=seats["gain"] * 0.07)
 
-    def test_a_picture_grows_about_its_twigs_end(self):
-        """A speck at the twig's end, drawn by the pictures' material from where
-        a bare plant's pictures are fully grown, is where the twig ends."""
-        for name, row in self._made():
-            with self.subTest(name):
-                self.assertIsNotNone(row["end"], "the speck was not seen")
-                self.assertLess((row["end"][0] ** 2 + row["end"][1] ** 2) ** 0.5, 1.5, "pixels off the twig's end")
-
-    def test_in_leaf_as_much_larger_than_life_as_the_leaves_and_out_of_leaf_its_true_size(self):
+    def test_a_part_is_its_true_size_near_and_far(self):
+        """As its plant's leaves are, which since V4.64 are life size on every
+        crown a part is made for; and a picture is one size at every distance
+        (before then a bare plant's grew, so that its buds were seen)."""
         for name, row in self._made():
             seats = row["seats"]
-            leaves = seats["gain"] * seats["scale"]          # how much larger than life the body's leaves are drawn
             near, far = row["grown"]
             with self.subTest(name):
+                self.assertAlmostEqual(seats["gain"], 1, delta=0.05)
+                self.assertGreaterEqual(seats["size"][0], seats["scale"] * 0.85)
+                self.assertLessEqual(seats["size"][1], seats["scale"] * 1.15)
                 self.assertGreater(near, 0)
-                if seats["bare"]:
-                    self.assertGreaterEqual(seats["size"][0], seats["scale"] * 0.85)
-                    self.assertLessEqual(seats["size"][1], seats["scale"] * 1.15)
-                    self.assertAlmostEqual(seats["grow"][0], seats["gain"], places=4)
-                    # Its picture reaches the leaves' factor by three times the reach.
-                    self.assertAlmostEqual(far / near, seats["gain"], delta=seats["gain"] * 0.07)
-                else:
-                    self.assertGreaterEqual(seats["size"][0], leaves * 0.85)
-                    self.assertLessEqual(seats["size"][1], leaves * 1.15)
-                    self.assertEqual(seats["grow"], [1, 1])
-                    self.assertAlmostEqual(far / near, 1, delta=0.07)
+                self.assertAlmostEqual(far / near, 1, delta=0.07)
 
     def test_near_the_eye_they_are_themselves_within_the_cap(self):
         for name, row in self._made():
@@ -1086,6 +1089,33 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         for name, row in self.got.items():
             with self.subTest(name):
                 self.assertLessEqual(len(row["sheets"]), self.all["caps"]["sheets"] + 6)
+
+    def test_a_branch_ends_picture_has_its_blossom_on_it(self):
+        """A crown's card is the picture of a dozen shoots, and a part stands
+        on one of them: with one raceme to a card a saskatoon in May was green
+        (V4.64). So the others are photographed with theirs, in the months the
+        model says and in no others; and never on a plant drawn by rule, whose
+        flowers are the general layers'."""
+        asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2"}
+        for name, row in self.got.items():
+            sci = name.split("|")[0]
+            if sci not in MADE:
+                continue
+            with self.subTest(name):
+                looks = row["worn"]
+                self.assertEqual(len(looks), 1, "one species, one picture")
+                if name.endswith(("|rule", "|none")) or name in asleep:
+                    self.assertEqual(looks[0]["worn"], 0)
+                else:
+                    self.assertGreaterEqual(looks[0]["worn"], 4, "one to each of the four branch ends at the least")
+
+    def test_two_kinds_of_plant_are_two_pictures(self):
+        """A male and a female standing in one bed share a body and not a picture."""
+        looks = self.got["kinds|a"]["worn"]
+        self.assertEqual(len(looks), 2)
+        self.assertEqual(sum(l["plants"] for l in looks), len(KINDS_AT))
+        for look in looks:
+            self.assertGreaterEqual(look["worn"], 4)
 
     def test_a_stage_both_kinds_share_is_pictured_once(self):
         """Asleep and in bud a male pussy willow's twig is a female's: the

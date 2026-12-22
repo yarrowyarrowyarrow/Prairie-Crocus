@@ -876,10 +876,9 @@
   // end (`sit.twig`, 22k-woodyparts.js), with as many buds as that has room for.
   //
   // Asleep, only the twig's tip is drawn (`tips` of it, the part's foot that
-  // far back from the twig's end): a bare plant's pictures grow with distance
-  // so that its catkins are seen across a yard, a picture's smaller copies keep
-  // a line a texel wide however thin the twig, and the whole quarter metre on
-  // every twig end made the winter crown a dark mop from ten metres.
+  // far back from the twig's end): a picture's smaller copies keep a line a
+  // texel wide however thin the twig, and the whole quarter metre on every twig
+  // end made the winter crown a dark mop from ten metres.
   function build(B, o) {
     if (T.sprays && (T.sprays[o.stage] || {})[o.kind]) return spray(B, o);
     if (T.hung && (T.hung[o.stage] || {})[o.kind]) return hung(B, o);
@@ -955,7 +954,7 @@
                how: (s) => (K.hung && K.hung[s] && !UPON[s] ? 'hang' : 'along'),
                back: (s) => (K.sit[s] || K.sit.bud)[2],
                ends: (s) => K.ends[s] || 0,
-               twig: (s) => (s === 'bud' || (s === 'flower' && !K.sprays) ? 'whole' : K.sprays && K.sprays[s] ? 'beside' : '') },
+               twig: (s) => ((s === 'bud' && !K.late) || (s === 'flower' && !K.sprays) ? 'whole' : K.sprays && K.sprays[s] ? 'beside' : '') },
         build: (B, o) => { T = K; build(B, o); },
       }],
     };

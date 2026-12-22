@@ -94,6 +94,8 @@ for (const [sp, shape, arrangement, L, h] of KINDS) {
       young: mean(young.leaves.map((l) => l.len)), bare_leaf: bare.leaf.idx.length, bare_wood: bare.wood.idx.length,
       same_twigs: JSON.stringify(full.ends) === JSON.stringify(bare.ends) && JSON.stringify(full.ends) === JSON.stringify(young.ends),
       same_again: JSON.stringify(full.leaf.pos) === JSON.stringify(again.leaf.pos),
+      // Each side shoot of the bare end, and which of its wood it is: from its foot to its end, one after another.
+      shoots: bare.twigs.map((t, k) => t && { end: Math.hypot(...[0, 1, 2].map((j) => bare.ends[k][j] - t.from[j])), idx: t.idx }).filter(Boolean),
       out: mean(full.leaves.map((l) => l.n[2])), up: mean(full.leaves.map((l) => -_hdDot(l.n, g))),
       hang: mean(full.leaves.map((l) => _hdDot(l.d, g))), stand: mean(young.leaves.map((l) => _hdDot(l.d, g))),
       cover: S.cover, dark: Math.min(...own), light: Math.max(...own) });
@@ -146,6 +148,25 @@ class ABranchEnd(unittest.TestCase):
                 self.assertTrue(end["same_again"], "the same end was built two ways")
                 self.assertEqual(end["bare_leaf"], 0)
                 self.assertGreater(end["bare_wood"], 0)
+
+    def test_a_shoot_knows_which_of_the_wood_it_is(self):
+        """What is photographed in a bare shoot's place (a willow's catkin twig,
+        22k-woodyparts.js) stands where it stood and takes its wood away."""
+        shoots = 0
+        for name, got in self.got.items():
+            for i, end in enumerate(got["ends"]):
+                with self.subTest(name, end=i):
+                    last = 0
+                    for shoot in end["shoots"]:
+                        a, b = shoot["idx"]
+                        shoots += 1
+                        self.assertGreater(shoot["end"], 0.005)
+                        self.assertGreaterEqual(a, last)
+                        self.assertGreater(b, a)
+                        self.assertEqual((a % 3, b % 3), (0, 0))
+                        last = b
+                    self.assertLess(last, end["bare_wood"] + 1)
+        self.assertGreater(shoots, 40)
 
     def test_a_spring_leaf_is_smaller_and_stands(self):
         for which, _leaf, _length, end in self._ends():
