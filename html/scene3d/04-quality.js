@@ -830,9 +830,13 @@ function buildPlants(group, plants, month, year, terrain) {
     buildHandLayer(byHand, month, year, terrain);
     plants = plants.filter(p => byHand.indexOf(p) < 0);
   }
+  // A tree or a shrub whose parts are made by hand carries them on the body
+  // drawn above (22k-woodyparts.js, V4.57): its blossom and its fruit are
+  // then the model's, and the two general layers below leave that plant out.
+  const made = window.buildWoodyParts && buildWoodyParts(plants, month, year, terrain);
   // Flowers — real-coloured blooms on plants in flower for this month (V1.90).
-  buildFlowers(plants, month, terrain);
+  buildFlowers(plants.filter(p => !(made && made.flowers.has(p))), month, terrain);
   // Fruit — berries on fleshy-fruited plants in their fruit season (V2.0).
-  buildFruit(plants, month, terrain);
+  buildFruit(plants.filter(p => !(made && made.fruit.has(p))), month, terrain);
 }
 

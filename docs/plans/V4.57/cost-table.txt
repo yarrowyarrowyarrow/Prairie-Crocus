@@ -1,0 +1,27 @@
+errors []
+
+A frame of the yard on 21 May (twenty shrubs, five trees; the chokecherry the one made)
+| | default before | default after | Lifelike before | Lifelike after |
+|---|---|---|---|---|
+| bodies, each pass | 123,780 | 123,780 | 190,120 | 190,120 |
+| general flower cards (cards, meshes) | 9,588 (3125, 8) | 7,588 (2625, 7) | 9,588 (3125, 8) | 7,588 (2625, 7) |
+| general fruit cards (cards, meshes) | 0 (0, 0) | 0 (0, 0) | 0 (0, 0) | 0 (0, 0) |
+| pictures of parts (pictures, meshes) | 0 (0, 0) | 2,800 (700, 3) | 0 (0, 0) | 2,800 (700, 3) |
+| across the yard: screen + shadow | 134,304 + 123,780 = 258,084 | 135,104 + 123,780 = 258,884 | 200,644 + 190,120 = 390,764 | 201,444 + 190,120 = 391,564 |
+|   draw calls, screen + shadow | 62 + 50 | 64 + 50 | 62 + 50 | 64 + 50 |
+| beside the chokecherry: screen + shadow | 138,474 + 123,780 = 262,254 | 144,904 + 123,780 = 268,684 | 242,764 + 190,120 = 432,884 | 245,664 + 190,120 = 435,784 |
+|   draw calls, screen + shadow | 48 + 50 | 55 + 50 | 48 + 50 | 61 + 50 |
+|   of that, near the eye | clusters 44 x 890 = 39,160 | parts 44,790 (0 full, 107 lighter) | clusters 110 x 890 = 97,900 | parts 100,000 (6 full, 158 lighter) |
+
+A frame of the yard on 21 August (twenty shrubs, five trees; the chokecherry the one made)
+| | default before | default after | Lifelike before | Lifelike after |
+|---|---|---|---|---|
+| bodies, each pass | 123,780 | 123,780 | 190,120 | 190,120 |
+| general flower cards (cards, meshes) | 186 (93, 2) | 186 (93, 2) | 186 (93, 2) | 186 (93, 2) |
+| general fruit cards (cards, meshes) | 7,152 (3576, 8) | 6,352 (3176, 7) | 7,152 (3576, 8) | 6,352 (3176, 7) |
+| pictures of parts (pictures, meshes) | 0 (0, 0) | 1,920 (480, 3) | 0 (0, 0) | 1,920 (480, 3) |
+| across the yard: screen + shadow | 132,054 + 123,780 = 255,834 | 133,174 + 123,780 = 256,954 | 198,394 + 190,120 = 388,514 | 199,514 + 190,120 = 389,634 |
+|   draw calls, screen + shadow | 64 + 50 | 66 + 50 | 64 + 50 | 66 + 50 |
+| beside the chokecherry: screen + shadow | 97,926 + 123,780 = 221,706 | 143,888 + 123,780 = 267,668 | 143,476 + 190,120 = 333,596 | 244,474 + 190,120 = 434,594 |
+|   draw calls, screen + shadow | 48 + 50 | 53 + 50 | 48 + 50 | 56 + 50 |
+|   of that, near the eye | clusters 0 x 890 = 0 | parts 44,842 (0 full, 118 lighter) | clusters 0 x 890 = 0 | parts 99,878 (10 full, 170 lighter) |

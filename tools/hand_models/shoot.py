@@ -6,6 +6,7 @@ for the before-and-after sheets of the plants made by hand (F369; V4.48 on).
     python tools/hand_models/shoot.py OUT "Achillea borealis" "Solidago rigida"
     python tools/hand_models/shoot.py OUT --all                 # every plant in shots.json
     python tools/hand_models/shoot.py OUT --root OLD/html NAMES # the same pictures from another checkout's viewer
+    python tools/hand_models/shoot.py OUT --woody "Prunus virginiana"   # a tree or shrub whose parts are made by hand
 
 For each plant, from ``shots.json`` beside this file: in the middle of its
 flowering, a close picture of its flowers, one of the whole plant and one from
@@ -16,6 +17,20 @@ other months listed for it. Each as ``<slug>_m<month>_<view>.jpg`` in OUT, and
 The cameras come from the plant's own height and width, so a picture from
 ``--root`` (the release before) is from the same place. ``focus`` in
 shots.json is how far up the plant its flowers are (0.9 where it does not say).
+
+``--woody`` (V4.57) is for a tree or a shrub, whose parts are made by hand on
+the body the app grows (``html/scene3d/22k-woodyparts.js``): the rows are
+``woody_shots.json``'s, each month its own list of views, and the cameras are
+a shrub's (``woody_cameras``): 0.3 m, 0.7 m and 1 m off the crown's surface,
+where its blossom and fruit are carried; 4, 10 and 40 m off; the stems' foot;
+above. The three cameras above stand at a herb's size from the plant's
+middle, which on a 5 m shrub is inside the crown. The air is held still for
+these pictures (the top of a shrub swings by more than its close camera
+stands off, so a picture was another one every run). ``--kind male`` photographs
+the plant as that kind, where its model names kinds (a willow's two sexes: a
+plant is one or the other by where it stands, and this one stands at the
+origin, where it is the first its model lists); the pictures' names end
+``_male``.
 
 It plans nothing, uses a throwaway database and reaches no network. It needs
 Node with Playwright and a Chromium (as the render tests do). Dev tool: nothing
@@ -64,10 +79,54 @@ def cameras(height: float, width: float, focus: float, close: float = 0.0) -> di
     }
 
 
-def spec() -> dict:
-    """The rows: shots.json beside this file, or the file ``HAND_SHOTS`` names
-    (a plant whose row is not in the shared one yet)."""
-    return json.loads(Path(os.environ.get("HAND_SHOTS") or HERE / "shots.json").read_text(encoding="utf-8"))
+def spec(woody: bool = False) -> dict:
+    """The rows: shots.json beside this file (``woody``: woody_shots.json), or
+    the file ``HAND_SHOTS`` names (a plant whose row is not in the shared one
+    yet)."""
+    shared = HERE / ("woody_shots.json" if woody else "shots.json")
+    return json.loads(Path(os.environ.get("HAND_SHOTS") or shared).read_text(encoding="utf-8"))
+
+
+#: The bearing a shrub's cameras stand on, from east round toward south: the
+#: side the noon sun lights.
+WOODY_BEARING = math.radians(50)
+#: A shrub's views off its crown's surface: (metres off it, how much higher
+#: than the point looked at, as a share of that distance). ``macro`` is 0.3 m
+#: off ONE part, the one near that point that stands proudest (shot.cjs: `part`).
+WOODY_OFF = {"macro": (0.3, 0.15), "near": (0.7, 0.25), "m1": (1.0, 0.2), "m4": (4.0, -0.1)}
+WOODY_ONE = {"macro": 0.3}
+#: The same point from 4.7 m, through a lens narrowed to keep it the same size:
+#: either side of where a part becomes its picture at Lifelike (4.2 m).
+WOODY_SWAP = 4.7
+
+
+def woody_cameras(height: float, width: float, focus: float = 0.6, edge: float = 0.95) -> dict:
+    """The cameras for a tree or shrub ``height`` tall and ``width`` across:
+    {view: (at, looks_at, fov or None)}. ``focus`` is how far up the crown its
+    close cameras look and ``edge`` how far out the crown's surface is there,
+    as a share of its half width (a rounded crown is narrower above its
+    middle)."""
+    cs, sn = math.cos(WOODY_BEARING), math.sin(WOODY_BEARING)
+    r, y = 0.47 * width * edge, focus * height
+    on = [r * cs, y, r * sn]
+
+    def off(dist: float, lift: float) -> list:
+        return [(r + dist) * cs, y + lift * dist, (r + dist) * sn]
+
+    out = {view: (off(dist, lift), on, None) for view, (dist, lift) in WOODY_OFF.items()}
+    lens = math.degrees(2 * math.atan(math.tan(math.radians(25)) * WOODY_OFF["m4"][0] / WOODY_SWAP))
+    out["m4b"] = (off(WOODY_SWAP, WOODY_OFF["m4"][1]), on, round(lens, 2))
+    middle = [0, 0.5 * height, 0]
+    # From a person's height, as far off as the name says from the plant's middle.
+    for view, dist in (("m10", 10.0), ("m40", 40.0)):
+        out[view] = ([dist * cs * 0.98, 1.7, dist * sn * 0.98], middle, None)
+    # The same from 40 m through a long lens, to see what the far picture is made of.
+    out["m40long"] = (out["m40"][0], middle, round(math.degrees(2 * math.atan(0.75 * max(height, width) / 40.0)), 2))
+    foot = max(1.0, 0.35 * width)
+    out["foot"] = ([0.55 * foot, 0.55, 0.75 * foot], [0, 0.35, 0], None)
+    whole = max(height, width) * 1.25 + 1.0
+    out["above"] = ([0.05 * whole, height + whole, 0.12 * whole], [0, 0.6 * height, 0], None)
+    return out
 
 
 def flower_month(row: dict, want: dict) -> int:
@@ -84,6 +143,43 @@ def turned(point: list, degrees: float) -> list:
     a = math.radians(degrees)
     x, y, z = point
     return [x * math.cos(a) + z * math.sin(a), y, -x * math.sin(a) + z * math.cos(a)]
+
+
+def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = (),
+               months: tuple = (), kind: str = "") -> tuple:
+    """(routes, shots) for the trees and shrubs named, from woody_shots.json:
+    each month's own views, or only ``views`` of them, in ``months`` or all.
+    ``kind`` marks each plant as that kind of its model's (22k-woodyparts.js
+    woodyKindOf) and ends its pictures' names with it."""
+    import model_references as mr
+    rows = {r["scientific_name"]: r for r in json.loads(
+        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    plan, routes, shots = spec(woody=True), {}, []
+    tail = f"_{kind}" if kind else ""
+    for i, sci in enumerate(names):
+        row, want = rows[sci], plan.get(sci, {})
+        slug = mr.slug(sci)
+        for month, shown in sorted((want.get("shots") or {}).items(), key=lambda kv: int(kv[0])):
+            month = int(month)
+            shown = [v for v in shown if not views or v in views]
+            if not shown or (months and month not in months):
+                continue
+            scene = mr.scene_for(row, i, month, by_rule=by_rule)
+            subject = mr._subject(scene, row)
+            if kind:
+                subject["woody_kind"] = kind
+            cams = woody_cameras(float(subject.get("height_m") or 1.0), float(subject.get("canopy_m") or 1.0),
+                                 float(want.get("focus") or 0.6), float(want.get("edge") or 0.95))
+            url = f"/__yard/{slug}_{month}{tail}.json"
+            routes[url] = scene
+            for view in shown:
+                at, looks_at, fov = cams[view]
+                if turn:
+                    at, looks_at = turned(at, turn), turned(looks_at, turn)
+                name = f"{slug}_m{month}_{view}{tail}"
+                shots.append({"name": name, "scene": url, "at": at, "looks_at": looks_at, "fov": fov,
+                              "part": WOODY_ONE.get(view), "out": str(out / f"{name}.jpg")})
+    return routes, shots
 
 
 def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = ()) -> tuple:
@@ -123,10 +219,19 @@ def main(argv=None) -> int:
     ap.add_argument("names", nargs="*")
     ap.add_argument("--all", action="store_true", help="every plant in shots.json")
     ap.add_argument("--root", default="", help="another checkout's html/: a release's own viewer")
-    ap.add_argument("--draw", default="", choices=("", "whole", "far", "cut", "light"),
+    ap.add_argument("--draw", default="", choices=("", "whole", "far", "cut", "light", "parts", "pictures"),
                     help="every made plant whole whatever its distance; none of them (cards even close to); "
                          "none, and the cards cut out as a canvas with one sample a pixel draws them (as before "
-                         "V4.56); or none and no cards (the light plant, as before V4.54): to judge a far picture against")
+                         "V4.56); or none and no cards (the light plant, as before V4.54): to judge a far picture "
+                         "against. For a tree's or shrub's parts: every part itself whatever its distance, or "
+                         "every one its picture")
+    ap.add_argument("--woody", action="store_true",
+                    help="trees and shrubs: the rows of woody_shots.json and a shrub's cameras")
+    ap.add_argument("--months", default="", help="with --woody: only these months of each row, as 5,8")
+    ap.add_argument("--kind", default="",
+                    help="with --woody: each plant as this kind of its model's (a willow's 'male'); names end _KIND")
+    ap.add_argument("--detail", type=int, default=2, choices=(1, 2),
+                    help="the viewer's Detail: 2 Lifelike (as every picture here was taken), 1 the default")
     ap.add_argument("--views", default="",
                     help="the flowering month's pictures, in place of close,whole,far: any of those, above and high")
     ap.add_argument("--turn", type=float, default=0.0,
@@ -134,17 +239,22 @@ def main(argv=None) -> int:
     ap.add_argument("--by-rule", action="store_true",
                     help="draw each plant by the general layers: the pictures before, from this checkout")
     args = ap.parse_args(argv)
-    names = list(spec()) if args.all else args.names
+    names = list(spec(args.woody)) if args.all else args.names
     if not names:
         ap.error("name a plant, or --all")
     import render_yard as ry
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     ry.use_throwaway_database()
-    routes, shots = jobs(names, out, by_rule=args.by_rule, turn=args.turn,
-                         views=tuple(v for v in args.views.split(",") if v))
+    views = tuple(v for v in args.views.split(",") if v)
+    if args.woody:
+        routes, shots = woody_jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views,
+                                   months=tuple(int(m) for m in args.months.split(",") if m), kind=args.kind)
+    else:
+        routes, shots = jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views)
     job = out / "job.json"
-    job.write_text(json.dumps({"px": PX, "shots": shots, "draw": args.draw}), encoding="utf-8")
+    job.write_text(json.dumps({"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail,
+                               "still": bool(args.woody)}), encoding="utf-8")
     server = ry.Server(routes, viewer_root=args.root) if args.root else ry.Server(routes)
     try:
         base = server.url("/x").rsplit("/x", 1)[0]
@@ -160,6 +270,8 @@ def main(argv=None) -> int:
         if line.startswith("{"):
             got = json.loads(line)
             counts[got["name"]] = {"triangles": got["triangles"], "whole": got["whole"], "cards": got.get("cards")}
+            if got.get("parts"):
+                counts[got["name"]]["parts"] = got["parts"]
         elif line.startswith(("PAGEERROR", "FAILED")):
             failed = True
             print(line)
@@ -168,7 +280,7 @@ def main(argv=None) -> int:
     print(f"{taken} of {len(shots)} pictures in {out}" + (f" ({before} counted before)" if before else ""))
     try:                                   # one picture a plant to look at, where PIL is installed
         import sheets
-        for path in sheets.strips(names, out):
+        for path in ([] if args.woody else sheets.strips(names, out)):   # a strip is a herb's three views
             print(f"  look at {path}")
     except ImportError:
         pass

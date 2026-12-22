@@ -339,20 +339,23 @@ function _crLimbs(G, trunks) {
 
 // ── the body ────────────────────────────────────────────────────────────────
 
+// (It ends with what the tree took from a model made by hand, as a shrub's does.)
 function crownKeyFor(p) {
   const d = p && p.drawn;
   if (STYLISED || !d || d.body !== 'crown' || CROWN_SHAPES.indexOf(d.form) < 0) return null;
   return ['crown', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.trunks,
-          d.clear, d.limbs, d.leaf_m, d.leaf_shape, d.arrangement, d.spray, _woodyTier(d)].join('|');
+          d.clear, d.limbs, d.leaf_m, d.leaf_shape, d.arrangement, d.spray, _woodyTier(d)].join('|')
+    + (window.woodyBodyKey ? woodyBodyKey(p) : '');
 }
 
 // The tree for the plants sharing a key: {branchGeo, foliageGeo} in the unit
 // frame every tree is placed in, `v` one of its individuals.
 function buildCrownGeo(p, v) {
   const d = p.drawn, P = _crownPlan(d, QUALITY);
-  const G = { P, S: _lbNew(), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [],
+  const made = window.woodyModelFor && woodyModelFor(p);           // its own twigs (V4.57, as a shrub's)
+  const G = { P, S: _lbNew(), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + 'crown') + 977 * v),
-              tube: Math.max(0.006, P.H * 0.0016), twig: Math.max(0.004, P.H * 0.0011),
+              tube: Math.max(0.006, P.H * 0.0016), twig: (made && made.twig) || Math.max(0.004, P.H * 0.0011),
               env: (t) => crownEnvelope(d.form, t, P.base),
               bias: LIMB_BIAS[P.limbs], droop: LIMB_DROOP[P.limbs],
               // Sprays shrink where the outline narrows, so a spire ends in a point.
@@ -373,7 +376,10 @@ function buildCrownGeo(p, v) {
   foliageGeo.setAttribute('uv', new THREE.Float32BufferAttribute(G.F.uv, 2));
   foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.base * 0.9);
   branchGeo.userData.crown = woodyEnds(P, G.shoots.map(s => s.b), sxz, sy, P.base * 0.9);
-  for (const g of [foliageGeo, branchGeo]) g.userData.unitHalfWidth = half * sxz;
+  // Every end with its twig, for the parts made by hand (03d-woody.js woodySites).
+  foliageGeo.userData.sites = woodySites(P, G.tips, G.feet, sxz, sy, P.base * 0.9);
+  branchGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);
+  for (const g of [foliageGeo, branchGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
   foliageGeo.userData.cut = P.spray;
   foliageGeo.userData.woody = { triangles: (G.F.idx.length + G.S.idx.length) / 3,
                                 stemTriangles: G.S.idx.length / 3, plan: P,

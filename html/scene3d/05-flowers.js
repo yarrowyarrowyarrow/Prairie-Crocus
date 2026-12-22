@@ -528,6 +528,7 @@ window.permaSnapshot = function (opts) {
   // (V4.35, 15h-clusters.js).
   if (typeof nearBloomsNow === 'function') nearBloomsNow();
   if (typeof handNearNow === 'function') handNearNow();       // 15j-byhand.js (V4.48)
+  if (typeof woodyPartsNow === 'function') woodyPartsNow();   // 22k-woodyparts.js (V4.57)
   let url = '';
   try {
     if (ratio) renderer.setPixelRatio(ratio);
@@ -600,6 +601,9 @@ function disposeDesignGroup(group) {
   // The models made by hand and their materials are kept too (15j-byhand.js).
   const hand = window.handShared ? window.handShared() : null;
   if (hand) { hand.geos.forEach(g => sharedGeo.add(g)); hand.mats.forEach(m => sharedMat.add(m)); }
+  // And the pictures of a woody plant's parts (22k-woodyparts.js, V4.57).
+  const parts = window.woodyPartsShared ? window.woodyPartsShared() : null;
+  if (parts) { parts.geos.forEach(g => sharedGeo.add(g)); parts.mats.forEach(m => sharedMat.add(m)); }
   if (GROUND_MAT) sharedMat.add(GROUND_MAT);   // shared meadow texture lives on
   if (GROUND_SNOW_MAT) sharedMat.add(GROUND_SNOW_MAT);   // and its winter twin
   if (GROUND_DORMANT_MAT) sharedMat.add(GROUND_DORMANT_MAT);   // and October's

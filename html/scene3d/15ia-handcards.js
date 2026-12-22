@@ -169,24 +169,8 @@ function _hdCardMaterial(tex, soft) {
          '#if defined( USE_SHADOWMAP ) && defined( USE_INSTANCING )',
          '  worldPosition = modelMatrix * instanceMatrix * vec4( 0.0, 1.0, 0.0, 1.0 );',
          '#endif'].join('\n'));
+    handCardLit(shader);
     shader.fragmentShader = 'varying float vHandShow;\n' + shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>',
-      ['#include <normal_fragment_maps>',
-       // A plant's parts face every way: level, so the sky's light and the
-       // ground's count alike, and turned from the sun's side just far enough
-       // to take a fixed share of it wherever it stands.
-       '#if NUM_DIR_LIGHTS > 0',
-       '  vec3 hdUpV = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );',
-       '  vec3 hdSun = directionalLights[ 0 ].direction;',
-       '  vec3 hdLevel = hdSun - hdUpV * dot( hdSun, hdUpV );',
-       '  float hdLen = length( hdLevel );',
-       '  if ( hdLen > 0.001 ) {',
-       '    hdLevel /= hdLen;',
-       '    float hdA = min( 1.0, ' + f(C.sun) + ' / hdLen );',
-       '    normal = normalize( hdLevel * hdA + cross( hdUpV, hdLevel ) * sqrt( 1.0 - hdA * hdA ) );',
-       '  }',
-       '#endif'].join('\n')
-    ).replace(
       '#include <alphatest_fragment>',
       ['#include <alphatest_fragment>',
        '#ifdef ALPHA_TO_COVERAGE',
@@ -204,6 +188,29 @@ function _hdCardMaterial(tex, soft) {
   };
   mat.customProgramCacheKey = () => (soft ? 'hand-card-soft' + C.edge.join('-') : 'hand-card');
   return mat;
+}
+
+// A card lit as a plant is and not as the ground is: a plant's parts face
+// every way, so its picture is lit level, where the sky's light and the
+// ground's count alike, and turned from the sun's side just far enough to
+// take a fixed share of it wherever it stands. Its own function since V4.57:
+// a picture of a part of a tree or a shrub (22k-woodyparts.js) is lit by the
+// same rule.
+function handCardLit(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <normal_fragment_maps>',
+    ['#include <normal_fragment_maps>',
+     '#if NUM_DIR_LIGHTS > 0',
+     '  vec3 hdUpV = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );',
+     '  vec3 hdSun = directionalLights[ 0 ].direction;',
+     '  vec3 hdLevel = hdSun - hdUpV * dot( hdSun, hdUpV );',
+     '  float hdLen = length( hdLevel );',
+     '  if ( hdLen > 0.001 ) {',
+     '    hdLevel /= hdLen;',
+     '    float hdA = min( 1.0, ' + Number(HAND_CARD.sun).toFixed(4) + ' / hdLen );',
+     '    normal = normalize( hdLevel * hdA + cross( hdUpV, hdLevel ) * sqrt( 1.0 - hdA * hdA ) );',
+     '  }',
+     '#endif'].join('\n'));
 }
 
 // The cards' own geometry, in the model's units (heights): one upright card

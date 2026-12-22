@@ -165,6 +165,13 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22-vines.js',
   // V3.50: a vine's own leafy shoots where its leaves were read (F268).
   'scene3d/22b-vineleaves.js',
+  // V4.57 (F369): a tree's or a shrub's parts made by hand, on the body the
+  // layers above grow: the layer (the model table, where a part sits, the
+  // part near the eye and its picture beyond). Called by 04-quality.js at
+  // build and by 08-modes.js's loop, through guards. Every chunk between it
+  // and 23-pond.js is a family's and registers a model.
+  'scene3d/22k-woodyparts.js',
+  'scene3d/22m-cherries.js',   // the chokecherry's raceme, blossom to dried fruit
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

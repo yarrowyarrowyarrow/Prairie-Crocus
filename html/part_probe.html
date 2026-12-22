@@ -1,0 +1,353 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// A tree's or a shrub's parts made by hand, read back from the real viewer
+// (V4.57): the gate behind tests/test_woody_parts.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}, models: {species: {like, kinds, stage, sit}}};
+//              a scene may carry `quality`.
+//
+// `models` registers made-up models before any scene is pushed: each a copy
+// of the model `like` names under another species (a read shrub or tree that
+// nobody has made), with what the layer must carry before any real model asks
+// it to: `kinds`, so that one plant differs from the next (a willow's sexes);
+// `stage`, one stage whatever the month, and `sit`, where it sits (a part
+// lying back along a bare twig). It reports which kinds each part's stage and
+// build were told.
+//
+// For each scene it pushes it and reports (html/scene3d/22k-woodyparts.js):
+//   * which layers drew what: flower cards, fruit cards and points, the
+//     parts' pictures and the parts themselves, by the plant's id;
+//   * every part against the body it sits on: how far its foot is from the
+//     nearest of the body's twigs (woodySites), how far its axis is turned
+//     from that twig, or from plumb where it hangs, and its size;
+//   * each plant by where it stands, and the kinds of the parts it carries;
+//   * the bodies' own sites: as many as there are leaf cards, each with a
+//     twig of some length, each end at a card's end;
+//   * near the eye: how many parts are themselves, in full and lighter, their
+//     triangles against the cap, whether each one's picture is collapsed and
+//     the part stands at its picture's matrix; and from 12 m, that none is;
+//   * each sheet of pictures and the share of it that is covered;
+//   * the wind: a speck on the crown where a part sits, drawn by the body's
+//     own material, a speck drawn by the pictures' material and one by the
+//     parts' own, each photographed alone at two moments of a strong wind:
+//     how far each moved on the screen;
+//   * out of leaf: how large a bar drawn by the pictures' material is from
+//     inside the reach and from beyond three times it, and how far a speck at
+//     the twig's end, drawn grown, is from where the twig ends.
+// The result goes into document.title as "MEASURED {...}", as the other
+// probes' does.
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+function viewer() { return document.getElementById('v').contentWindow; }
+
+function drawn(w) {
+  const by = {};
+  w.eval('plantsGroup').traverse((o) => {
+    if (o.isPoints && o.material && o.material.map) by.fruit_points = (by.fruit_points || 0) + o.geometry.attributes.position.count;
+    if (!o.isInstancedMesh || !o.userData.part) return;
+    by[o.userData.part] = (by[o.userData.part] || 0) + o.count;
+    if (o.userData.part === 'part_picture' && !(o.userData.pickId && o.userData.pick)) by.picture_without_a_name = 1;
+  });
+  return by;
+}
+
+// A made-up model: `spec.like`'s own, under another species, with kinds, one
+// stage the year round or another way of sitting where `spec` says so.
+function madeUp(w, key, spec) {
+  const models = w.eval('WOODY_MODELS'), src = models[spec.like], told = { stage: {}, build: {} };
+  models[key] = Object.assign({}, src, { key: key, kinds: spec.kinds, parts: src.parts.map((part) => Object.assign({}, part, {
+    sit: spec.sit || part.sit,
+    stage: (p, month, kind) => { told.stage[kind] = 1; return spec.stage || part.stage(p, month, kind); },
+    build: (B, o) => { told.build[o.kind] = 1; part.build(B, o); } })) });
+  return told;
+}
+
+// Every part against the twig it sits on, and each plant's parts' kinds.
+function seats(w, sc) {
+  const T = w.THREE, m = new T.Matrix4(), f = new T.Vector3(), y = new T.Vector3(), v = new T.Vector3();
+  const plants = w.eval('lastSceneObj').plants, models = w.eval('WOODY_MODELS'), kinds = new Map();
+  const res = { parts: 0, off: 0, turned: 0, size: [1e9, 0], grow: [1e9, 0], back: [1e9, 0], hang: 0, kinds: [], plants: [] };
+  w.eval('plantsGroup').traverse((o) => {
+    if (!o.isInstancedMesh || o.userData.part !== 'part_picture') return;
+    const [kit, stage] = o.userData.partKey.split('|'), [species, name, kind] = kit.split('/');
+    const part = models[species].parts.find((q) => q.name === name);
+    const how = typeof part.sit.how === 'function' ? part.sit.how(stage, kind || '') : part.sit.how || 'along';
+    res.kinds.push({ key: o.userData.partKey, count: o.count, how: how, len: part.len });
+    const frames = new Map(), grow = o.geometry.attributes.aGrow, host = o.geometry.attributes.aHost;
+    for (let i = 0; i < o.count; i++) {
+      // Its plant is the one standing where its host stands (a kind of plant is not one planting).
+      const p = plants.find((q) => Math.abs(q.x - host.getX(i)) < 1e-3 && Math.abs(-q.y - host.getY(i)) < 1e-3);
+      if (!kinds.has(p)) kinds.set(p, new Set());
+      kinds.get(p).add(kind || '');
+      if (!frames.has(p)) frames.set(p, w.partFrames(p, sc.month));
+      const F = frames.get(p);
+      o.getMatrixAt(i, m);
+      f.setFromMatrixPosition(m); y.setFromMatrixColumn(m, 1);
+      const size = y.length() / part.len;
+      y.normalize();
+      let best = Infinity, dir = null;
+      for (const fr of F.frames) {
+        // The twig, from where it starts to where it ends.
+        const t = Math.max(-fr.len, Math.min(0, (f.x - fr.x) * fr.dx + (f.y - fr.y) * fr.dy + (f.z - fr.z) * fr.dz));
+        const d = v.set(fr.x + fr.dx * t, fr.y + fr.dy * t, fr.z + fr.dz * t).distanceTo(f);
+        if (d < best) { best = d; dir = fr; }
+      }
+      res.off = Math.max(res.off, best);
+      const want = how === 'hang' ? v.set(0, -1, 0) : how === 'up' ? v.set(0, 1, 0) : v.set(dir.dx, dir.dy, dir.dz);
+      res.turned = Math.max(res.turned, Math.acos(Math.min(1, y.dot(want))));
+      if (how === 'hang') res.hang++;
+      res.size = [Math.min(res.size[0], size), Math.max(res.size[1], size)];
+      res.grow = [Math.min(res.grow[0], grow.getX(i)), Math.max(res.grow[1], grow.getX(i))];
+      // How far back from its twig's end its foot is, in its own lengths.
+      const back = Math.hypot(grow.getY(i), grow.getZ(i), grow.getW(i));
+      res.back = [Math.min(res.back[0], back), Math.max(res.back[1], back)];
+      res.parts++;
+      res.gain = F.gain; res.bare = F.bare; res.scale = F.scale; res.sites = F.total;
+    }
+  });
+  for (const [p, set] of kinds) res.plants.push({ x: p.x, y: p.y, kinds: Array.from(set).sort(), is: w.woodyKindOf(p), at: w.woodyPlace(p) });
+  res.plants.sort((a, b) => a.x - b.x || a.y - b.y);
+  return res;
+}
+
+// The bodies' own account of their twigs, against their leaf cards.
+function sites(w) {
+  const rows = [];
+  w.eval('plantsGroup').traverse((o) => {
+    if (!o.isInstancedMesh || !o.userData.pickId || o.userData.part) return;
+    const u = o.geometry.userData, s = u.sites;
+    if (!s) return;
+    const row = { name: o.userData.pick[0], leaves: !!u.woody, sites: s.length, ends: (u.crown || []).length, gain: u.gain,
+                  short: s.filter((q) => !(q.len > 0)).length, astray: 0, cards: null };
+    if (u.woody) {
+      // A leaf card is four corners; its end is the middle of its last two.
+      const P = o.geometry.attributes.position, tips = new Set(), cell = (x) => Math.round(x * 1e4);
+      row.cards = P.count / 4;
+      for (let i = 0; i + 3 < P.count; i += 4) {
+        tips.add(cell((P.getX(i + 2) + P.getX(i + 3)) / 2) + ',' + cell((P.getY(i + 2) + P.getY(i + 3)) / 2) + ','
+                 + cell((P.getZ(i + 2) + P.getZ(i + 3)) / 2));
+      }
+      // Within a tenth of a millimetre of a unit: the same cell or the next.
+      for (const q of s) {
+        let found = false;
+        for (let a = -1; a <= 1 && !found; a++) for (let b = -1; b <= 1 && !found; b++) for (let c = -1; c <= 1 && !found; c++) {
+          found = tips.has((cell(q.x) + a) + ',' + (cell(q.y) + b) + ',' + (cell(q.z) + c));
+        }
+        if (!found) row.astray++;
+      }
+    }
+    rows.push(row);
+  });
+  return rows;
+}
+
+function near(w) {
+  const now = w.woodyPartsNow(), S = w.eval('_wp'), T = w.THREE;       // choose for where the eye is, then read
+  if (!S) return { now: null, gone: 0, moved: 0, bad: 0, shown: 0 };
+  let gone = 0, moved = 0, bad = 0, shown = 0, named = 0;
+  const a = new T.Matrix4(), b = new T.Matrix4();
+  for (const k of S.buckets) {
+    const g = k.mesh.geometry.attributes.aGone;
+    for (let i = 0; i < g.count; i++) gone += g.getX(i);
+    for (const lod of [1, 2]) {
+      if (!k.pool[lod]) continue;
+      shown += k.pool[lod].used;
+      for (const mesh of k.pool[lod].meshes) {
+        if (mesh.userData.pick || mesh.userData.pickId) named++;      // a click finds the picture, never the part
+        if (mesh.userData.part !== 'part_near' || mesh.count !== k.pool[lod].used) bad++;
+        const pos = mesh.geometry.attributes.position.array;
+        for (let i = 0; i < pos.length; i++) if (!Number.isFinite(pos[i])) { bad++; break; }
+      }
+    }
+  }
+  for (const at of S.at) {
+    at.it.b.mesh.getMatrixAt(at.it.i, a);
+    for (const mesh of at.pool.meshes) {
+      mesh.getMatrixAt(at.slot, b);
+      for (let k = 0; k < 16; k++) if (Math.abs(a.elements[k] - b.elements[k]) > 1e-6) { moved++; break; }
+    }
+  }
+  const q = Math.max(0, Math.min(2, w.eval('QUALITY')));
+  return { now, gone, moved, bad, shown, named, cap: w.eval('WOODY_PARTS').tris[q] };
+}
+
+// One thing alone on the screen at one moment of a wind `blowing` hard:
+// where it is, and how many pixels of it.
+function seen(w, mesh, time, blowing) {
+  const T = w.THREE, W = 640, H = 480;
+  if (!seen.rt) {
+    seen.rt = new T.WebGLRenderTarget(W, H);
+    seen.scene = new T.Scene();
+    seen.scene.add(new T.AmbientLight(0xffffff, 4));
+  }
+  const wind = w.eval('windUniforms'), was = [wind.uTime.value, wind.uWindAmp.value], r = w.eval('renderer');
+  wind.uTime.value = time; wind.uWindAmp.value = blowing;
+  seen.scene.add(mesh);
+  const keep = [r.getRenderTarget(), r.getClearColor(new T.Color()), r.getClearAlpha()];
+  r.setClearColor(0x000000, 1); r.setRenderTarget(seen.rt); r.clear(); r.render(seen.scene, w.eval('camera'));
+  const px = new w.Uint8Array(W * H * 4);
+  r.readRenderTargetPixels(seen.rt, 0, 0, W, H, px);
+  r.setRenderTarget(keep[0]); r.setClearColor(keep[1], keep[2]);
+  seen.scene.remove(mesh);
+  wind.uTime.value = was[0]; wind.uWindAmp.value = was[1];
+  let n = 0, sx = 0, sy = 0;
+  for (let yy = 0; yy < H; yy++) for (let x = 0; x < W; x++) {
+    const i = (yy * W + x) * 4;
+    if (px[i] + px[i + 1] + px[i + 2] > 40) { n++; sx += x; sy += yy; }
+  }
+  return n ? { x: sx / n, y: sy / n, n: n } : null;
+}
+
+// A speck (or, `bar`, a bar a part long) to be drawn by one of the three
+// materials a part meets; `where`, its place in the part's own frame. (Its
+// arrays are the frame's own kind: three.js asks whether an array is a
+// Float32Array, and this page's is another page's.)
+function speck(w, kind, it, bar, where) {
+  const T = w.THREE, pic = it.b.mesh, M = new T.Matrix4(), from = pic.geometry.attributes;
+  let geo, mat;
+  if (kind === 'leaf') {
+    // On the crown itself, at the point the part sits on, in the body's own
+    // frame and drawn by the body's own material: its leaves' in leaf, its
+    // wood's out of leaf. A leaf card is cut out by its picture, so the speck
+    // says it is the foot of the card's twig, which is painted.
+    const u = new T.Vector3(from.aAt.getX(it.i), from.aAt.getY(it.i), from.aAt.getZ(it.i));
+    const host = w.vineHostOf(it.p), bare = w.leafless(it.p, w.eval('sceneMonth'));
+    const body = host.geos.find((g) => !!g.userData.sites && !g.userData.woody === bare);
+    w.eval('plantsGroup').traverse((o) => { if (o.isInstancedMesh && o.geometry === body) mat = o.material; });
+    geo = new T.OctahedronGeometry(0.0015).translate(u.x, u.y, u.z);
+    M.compose(new T.Vector3(host.x, host.gy, host.z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), host.rotY),
+              new T.Vector3(host.sxz, host.sy, host.sxz));
+    const n = geo.attributes.position.count, uv = new w.Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { uv[i * 2] = 0.5; uv[i * 2 + 1] = 0.02; }
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    geo.setAttribute('color', new T.BufferAttribute(new w.Float32Array(n * 3).fill(1), 3));
+  } else {
+    geo = bar ? new T.BoxGeometry(0.3, 1, 0.3).translate(0, 0.5, 0) : new T.OctahedronGeometry(0.05);
+    if (where) geo.translate(where.x, where.y, where.z);
+    pic.getMatrixAt(it.i, M);
+    const n = geo.attributes.position.count, one = (size, v) => new T.InstancedBufferAttribute(new w.Float32Array(size).fill(v), size);
+    for (const name of ['aHost', 'aAt'].concat(kind === 'picture' ? ['aGrow'] : [])) {
+      const a = one(4, 0);
+      a.setXYZW(0, from[name].getX(it.i), from[name].getY(it.i), from[name].getZ(it.i), from[name].getW(it.i));
+      geo.setAttribute(name, a);
+    }
+    geo.setAttribute('aGone', one(1, 0));
+    if (kind === 'picture') {
+      const white = new T.DataTexture(new w.Uint8Array([255, 255, 255, 255]), 1, 1);
+      white.needsUpdate = true;
+      mat = w._wpPictureMaterial(white, false);
+    } else {
+      geo.setAttribute('color', new T.BufferAttribute(new w.Float32Array(n * 4).fill(1), 4));
+      geo.setAttribute('aBack', new T.BufferAttribute(new w.Float32Array(n * 3).fill(1), 3));
+      mat = w.handMaterial('pig', 'matte', true);
+    }
+  }
+  const mesh = new T.InstancedMesh(geo, mat, 1);
+  mesh.setMatrixAt(0, M); mesh.setColorAt(0, new T.Color(1, 1, 1));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+function look(w, at, from) {
+  const cam = w.eval('camera');
+  cam.position.set(from[0], from[1], from[2]); cam.lookAt(at[0], at[1], at[2]); cam.updateMatrixWorld(true);
+}
+
+async function run(w, job) {
+  const res = { scenes: {}, caps: w.eval('WOODY_PARTS'), reach: w.eval('NEAR_BLOOMS').reach, told: {} };
+  for (const key in job.models || {}) res.told[key] = madeUp(w, key, job.models[key]);
+  for (const name in job.scenes || {}) {
+    const sc = job.scenes[name];
+    w.permaSetQuality(sc.quality == null ? 2 : sc.quality);
+    w.permaSetScene(sc);
+    await until(() => w.permaModelsReady(), 60000);
+    await sleep(400);
+    const S = w.eval('_wp'), row = { drawn: drawn(w), sites: sites(w), seats: seats(w, sc), year: [] };
+    const p0 = w.eval('lastSceneObj').plants[0];
+    // The layer's own year against the fruit layer's, month by month.
+    for (let k = 1; k <= 12; k++) row.year.push(w.woodyYear(p0, k).held === (w.fruitInSeason(p0, k) === 'held'));
+    if (S && S.items.length) {
+      const it = S.items[0], at = [it.x, it.y, it.z], q = Math.max(1, Math.min(2, w.eval('QUALITY')));
+      look(w, at, [it.x + 0.3, it.y + 0.15, it.z + 0.4]);
+      row.near = near(w);
+      row.picture = w.permaSnapshot({ width: 160, height: 120 }).length;   // a shader that will not compile is an error here
+      look(w, at, [it.x + 7, it.y + 2, it.z + 9.5]);                       // 12 m off
+      row.far = near(w);
+      // The wind, a metre and a bit off, at two moments: strong, and on a tall
+      // tree, whose top would swing out of the picture, less so.
+      const blowing = 3 * Math.min(1, Math.pow(6 / Math.max(1, w.vineHostOf(it.p).sy), 2));
+      look(w, at, [it.x + 0.7, it.y + 0.2, it.z + 0.95]);
+      row.wind = {};
+      for (const kind of ['leaf', 'picture', 'part']) {
+        const mesh = speck(w, kind, it), a = seen(w, mesh, 3.1, blowing), b = seen(w, mesh, 4.3, blowing);
+        row.wind[kind] = a && b ? [b.x - a.x, b.y - a.y, a.n] : null;
+      }
+      // Out of leaf, a picture grows with distance: how large a bar a part long is drawn
+      // (the root of the pixels it covers, times how far off it is), near and far.
+      const reach = res.reach[q], bar = speck(w, 'picture', it, true), cam = w.eval('camera'), fov = cam.fov;
+      const M = new w.THREE.Matrix4(), mid = new w.THREE.Vector3(), up = new w.THREE.Vector3();
+      it.b.mesh.getMatrixAt(it.i, M);
+      const long = up.setFromMatrixColumn(M, 1).length();          // the bar, in metres, near the eye
+      mid.setFromMatrixPosition(M).addScaledVector(up, 0.5);
+      w.eval('_wpReach').value = reach;
+      row.grown = [];
+      // A long lens that holds the whole bar from the nearer place, in still air.
+      cam.fov = 2 * Math.atan(1.2 * long / (reach * 0.8)) * 180 / Math.PI; cam.updateProjectionMatrix();
+      for (const d of [reach * 0.8, reach * 3.5]) {
+        look(w, [mid.x, mid.y, mid.z], [mid.x + d * 0.6, mid.y, mid.z + d * 0.8]);
+        const s = seen(w, bar, 0, 0);
+        row.grown.push(s ? Math.sqrt(s.n) * d : 0);
+      }
+      // It grows about its twig's end: a speck there, drawn from where it is
+      // fully grown, is where the twig ends on the screen (in pixels off it).
+      const g = it.b.mesh.geometry.attributes.aGrow, end = new w.THREE.Vector3(g.getY(it.i), g.getZ(it.i), g.getW(it.i));
+      const dot = seen(w, speck(w, 'picture', it, false, end), 0, 0), at2 = end.clone().applyMatrix4(M).project(cam);
+      row.end = dot ? [dot.x + 0.5 - (at2.x * 0.5 + 0.5) * 640, dot.y + 0.5 - (at2.y * 0.5 + 0.5) * 480] : null;
+      cam.fov = fov; cam.updateProjectionMatrix();
+    }
+    row.sheets = w.woodySheetsNow();
+    res.scenes[name] = row;
+  }
+  return res;
+}
+
+(async function () {
+  const q = new URLSearchParams(location.search);
+  try {
+    if (!q.get('job')) {
+      out.textContent = 'Run this through tests/test_woody_parts.py: it needs the job it serves.';
+      return;
+    }
+    const ok = await until(() => {
+      const w = viewer();
+      return w && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function'
+        && typeof w.moveCamera === 'function' && typeof w.woodyPartsNow === 'function'
+        && typeof w.partFrames === 'function' && typeof w.fruitInSeason === 'function';
+    }, 60000);
+    if (!ok) throw new Error('the viewer never finished loading its chunks');
+    // The probe draws every picture it reads itself. Left running, the viewer's
+    // own loop goes on drawing the last scene in software for as long as the
+    // page is given, which on some runs is minutes (the hand-models skill has
+    // the measurements).
+    viewer().eval('renderer').setAnimationLoop(null);
+    const res = await run(viewer(), await (await fetch(q.get('job'))).json());
+    document.title = 'MEASURED ' + JSON.stringify(res);
+    out.textContent = JSON.stringify(res, null, 1);
+  } catch (e) {
+    document.getElementById('probe-errors').textContent += 'probe: ' + (e && e.stack || e) + '\n';
+    document.title = 'FAILED';
+  }
+})();
+</script></body></html>

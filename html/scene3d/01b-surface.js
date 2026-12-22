@@ -269,7 +269,16 @@ function detailTexture(kind) {
 // ── sway ────────────────────────────────────────────────────────────────────
 // Its own function so the material above does not have to know how wind works,
 // and so F68's real-wind version has one place to land.
-function applyWindShader(shader, strength, stiffness) {
+//
+// `host` (V4.57): the material is on something that SITS ON another plant (a
+// blossom on a shrub's shoot, 22k-woodyparts.js) and is moved as the point of
+// that plant it sits on is moved, whole and never bent: where the plant
+// stands, its turn and its width's scale come from the instanced attribute
+// `aHost` (x, z, radians, scale), the point and how stiff the plant is there
+// from `aAt` (the plant's own frame, a unit tall; its material's `wind`). It is
+// the one formula (_windSway) either way, so a cluster rides with its leaves.
+// Without `host` not one character of the shader differs from before.
+function applyWindShader(shader, strength, stiffness, host) {
   for (const u of ['uTime', 'uWindDir', 'uWindAmp', 'uGust', 'uShelter',
                    'uShelterRect', 'uHasShelter'])
     shader.uniforms[u] = windUniforms[u];
@@ -278,6 +287,28 @@ function applyWindShader(shader, strength, stiffness) {
     + 'uniform float uGust;\nuniform sampler2D uShelter;\n'
     + 'uniform vec4 uShelterRect;\nuniform float uHasShelter;\n'
     + shader.vertexShader;
+  if (host) {
+    // After the instance matrix: the sway is the host's, in the yard's own
+    // axes, and the same for every vertex of the thing.
+    shader.vertexShader = 'attribute vec4 aHost;\nattribute vec4 aAt;\n' + shader.vertexShader.replace(
+      '#include <project_vertex>',
+      ['vec4 mvPosition = vec4( transformed, 1.0 );',
+       '#ifdef USE_INSTANCING',
+       '  mvPosition = instanceMatrix * mvPosition;',
+       '{',
+       '  vec3 iPos = vec3(aHost.x, 0.0, aHost.y);'].concat(
+        _windSway('aAt.y', 'aAt.x', 'aAt.z', 'aAt.w'),
+        // In the host's own frame the sway is along the wind; its turn and
+        // its width carry that into the yard, as its instance matrix does.
+        ['  vec2 wd = wv * amp * aHost.w * uWindDir;',
+         '  mvPosition.x += cos(aHost.z) * wd.x + sin(aHost.z) * wd.y;',
+         '  mvPosition.z += cos(aHost.z) * wd.y - sin(aHost.z) * wd.x;',
+         '}',
+         '#endif',
+         'mvPosition = modelViewMatrix * mvPosition;',
+         'gl_Position = projectionMatrix * mvPosition;']).join('\n'));
+    return;
+  }
   shader.vertexShader = shader.vertexShader.replace(
     '#include <begin_vertex>',
     [
@@ -288,32 +319,40 @@ function applyWindShader(shader, strength, stiffness) {
       '  #else',
       '  vec3 iPos = vec3(0.0);',
       '  #endif',
-      '  float hf = clamp(transformed.y, 0.0, 1.2);',           // taller verts sway more
-      '  float ph = iPos.x * 0.35 + iPos.z * 0.35;',            // per-plant phase
-      '  float wv = sin(uTime * 1.3 + ph + position.x * 1.1 + position.z * 0.8) * 0.6',
-      '           + sin(uTime * 2.6 + ph * 1.7) * 0.4;',
-      // A gust is a slow swell over the whole yard, offset by position so it
-      // travels across the design rather than pulsing everywhere at once —
-      // which is most of what separates "alive" from "vibrating".
-      '  float gust = 1.0 + uGust * sin(uTime * 0.31 + iPos.x * 0.06',
-      '                                 + iPos.z * 0.05);',
-      // How much of its sway this plant keeps where it stands. 1.0 in the open;
-      // less inside the lee of the design's own windbreaks.
-      '  float shelter = 1.0;',
-      '  if (uHasShelter > 0.5) {',
-      '    vec2 suv = vec2((iPos.x - uShelterRect.x) / max(1e-4, uShelterRect.z),',
-      // Scene +y north is -z in the viewer, which is how the grid was written.
-      '                    (-iPos.z - uShelterRect.y) / max(1e-4, uShelterRect.w));',
-      '    if (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0)',
-      '      shelter = texture2D(uShelter, suv).r;',
-      '  }',
-      '  float amp = ' + (strength * stiffness).toFixed(5)
-        + ' * hf * hf * uWindAmp * gust * shelter;',
+    ].concat(_windSway('transformed.y', 'position.x', 'position.z', (strength * stiffness).toFixed(5)), [
       // Along the wind, not along a hard-coded diagonal.
       '  transformed.x += wv * amp * uWindDir.x;',
       '  transformed.z += wv * amp * uWindDir.y;',
       '}',
-    ].join('\n'));
+    ]).join('\n'));
+}
+
+// The sway as GLSL, for a plant standing at `iPos`: it leaves `wv`, the wave,
+// and `amp`, how far, in the plant's own frame. `y`, `x` and `z` name where on
+// the plant the point is, and `k` how stiff the plant is there.
+function _windSway(y, x, z, k) {
+  return [
+    '  float hf = clamp(' + y + ', 0.0, 1.2);',           // taller verts sway more
+    '  float ph = iPos.x * 0.35 + iPos.z * 0.35;',            // per-plant phase
+    '  float wv = sin(uTime * 1.3 + ph + ' + x + ' * 1.1 + ' + z + ' * 0.8) * 0.6',
+    '           + sin(uTime * 2.6 + ph * 1.7) * 0.4;',
+    // A gust is a slow swell over the whole yard, offset by position so it
+    // travels across the design rather than pulsing everywhere at once —
+    // which is most of what separates "alive" from "vibrating".
+    '  float gust = 1.0 + uGust * sin(uTime * 0.31 + iPos.x * 0.06',
+    '                                 + iPos.z * 0.05);',
+    // How much of its sway this plant keeps where it stands. 1.0 in the open;
+    // less inside the lee of the design's own windbreaks.
+    '  float shelter = 1.0;',
+    '  if (uHasShelter > 0.5) {',
+    '    vec2 suv = vec2((iPos.x - uShelterRect.x) / max(1e-4, uShelterRect.z),',
+    // Scene +y north is -z in the viewer, which is how the grid was written.
+    '                    (-iPos.z - uShelterRect.y) / max(1e-4, uShelterRect.w));',
+    '    if (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0)',
+    '      shelter = texture2D(uShelter, suv).r;',
+    '  }',
+    '  float amp = ' + k + ' * hf * hf * uWindAmp * gust * shelter;',
+  ];
 }
 
 // ── the site's real wind → the uniforms (F68) ───────────────────────────────
@@ -436,7 +475,7 @@ function plantMaterial(opts = {}) {
     const withDetail = mat.onBeforeCompile;
     mat.onBeforeCompile = (shader) => {
       withDetail(shader);
-      applyWindShader(shader, strength, opts.stiffness ?? 1.0);
+      applyWindShader(shader, strength, opts.stiffness ?? 1.0, opts.host);
     };
   }
   // How a leaf is lit: light through it, shade only on the sky (01c-leaves.js).
@@ -459,7 +498,7 @@ function plantMaterial(opts = {}) {
       'plant' + strength.toFixed(4) + (opts.vertexColors ? 'c' : '')
       + '|' + detail + dscale.toFixed(2) + damount.toFixed(2)
       + (cylindrical ? 'cyl' : 'tri') + (opts.stiffness ?? 1).toFixed(2)
-      + '|t' + trans.toFixed(3) + (relief ? '|r' : '');
+      + '|t' + trans.toFixed(3) + (relief ? '|r' : '') + (opts.host ? '|h' : '');
   }
   return mat;
 }

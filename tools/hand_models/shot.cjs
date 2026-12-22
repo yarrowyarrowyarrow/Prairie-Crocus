@@ -3,8 +3,15 @@
 //   node shot.cjs <base url> <job.json>
 //
 // job: {px, shots: [{name, scene (a URL under the base), at, looks_at, fov, out}]}.
-// One page for the whole job, Detail at Lifelike, each picture taken by the
-// viewer's own permaSnapshot. Run by shoot.py; see README.md.
+// One page for the whole job, Detail at Lifelike (or the job's `quality`), each
+// picture taken by the viewer's own permaSnapshot. Run by shoot.py; see README.md.
+// `draw` 'parts' and 'pictures' are for a tree's or a shrub's parts made by
+// hand (html/scene3d/22k-woodyparts.js): every part itself whatever its
+// distance, or none (its picture, even close to), for a side by side.
+// `still` holds the air still for each picture: the wind's clock is the
+// wall's, and the top of a 5 m shrub swings by more than the 0.3 m its close
+// camera stands off, so the same camera framed another picture every run and
+// a "before" never had its leaves where the "after" has them.
 const { chromium } = require('playwright');
 const fs = require('fs');
 
@@ -32,12 +39,12 @@ const fs = require('fs');
   for (const s of job.shots) {
     if (s.scene !== shown) {
       const scene = await (await fetch(base + s.scene)).json();
-      await page.evaluate(([sc, draw]) => {
+      await page.evaluate(([sc, draw, quality]) => {
         // 'light': the cards off, so the light plant is what a distance shows (as before V4.54).
         // 'cut': the cards cut out, as on a canvas with one sample a pixel (and as before V4.56).
         if (typeof HAND_CARD !== 'undefined') { HAND_CARD.on = draw !== 'light'; HAND_CARD.soft = draw === 'cut' ? false : null; }
-        window.permaSetQuality(2); window.permaSetScene(sc);
-      }, [scene, job.draw || '']);
+        window.permaSetQuality(quality); window.permaSetScene(sc);
+      }, [scene, job.draw || '', job.quality || 2]);
       await page.waitForFunction(() => window.permaModelsReady(), null, { timeout: 120000 });
       await page.waitForTimeout(500);
       shown = s.scene;
@@ -51,16 +58,59 @@ const fs = require('fs');
         if (s.draw === 'whole') { if (!window.__tris0) window.__tris0 = HAND_NEAR.tris.slice(); HAND_NEAR.tris = [0, 1e9, 1e9]; }
         else if (window.__tris0) HAND_NEAR.tris = window.__tris0.slice();
       }
+      // A woody plant's parts: all themselves (the nearest in full, the rest in
+      // their lighter build), or all their pictures.
+      if (typeof WOODY_PARTS !== 'undefined') {
+        if (!window.__parts0) window.__parts0 = JSON.stringify(WOODY_PARTS);
+        Object.assign(WOODY_PARTS, JSON.parse(window.__parts0));
+        if (s.draw === 'parts') Object.assign(WOODY_PARTS, { reach: [0, 1e6, 1e6], tris: [0, 1e9, 1e9], near: 1e9, full: 1, pool: [0, 1e6, 1e6] });
+        if (s.draw === 'pictures') WOODY_PARTS.reach = [0, 0, 0];
+      }
+      // `part` (metres): stand that far off ONE part, on the bearing asked for:
+      // of the twig ends within 0.6 m of the point asked for, the one standing
+      // furthest toward the camera, which nothing is in front of. Where the part
+      // would be is worked out from the body and the species' model, so a plant
+      // drawn by rule is photographed from the same place as the made one.
+      if (s.part && typeof partFrames === 'function') {
+        const p = (lastSceneObj.plants || []).find((q) => standing(q) && WOODY_MODELS[(q.species || '').toLowerCase()]);
+        const F = p && partFrames(p, sceneMonth, 200), model = p && WOODY_MODELS[p.species.toLowerCase()];
+        if (F && F.frames.length) {
+          const to = new THREE.Vector3(...s.looks_at), v = new THREE.Vector3(), m = new THREE.Matrix4();
+          const toward = new THREE.Vector3(...s.at).sub(to).normalize();
+          let best = null, bd = -Infinity, nearest = null, nd = Infinity;
+          for (const fr of F.frames) {
+            const d = v.set(fr.x, fr.y, fr.z).sub(to).length(), out = v.dot(toward);
+            if (d < nd) { nd = d; nearest = fr; }
+            if (d < 0.6 && out > bd) { bd = out; best = fr; }
+          }
+          best = best || nearest;
+          const part = model.parts[0], kind = woodyKindOf(p), stage = part.stage(p, sceneMonth, kind);
+          const of = (x, d) => (typeof x === 'function' ? x(stage, kind) : x == null ? d : x);
+          const mid = new THREE.Vector3(best.x, best.y, best.z);
+          if (stage) {
+            const size = part.len * F.scale * (F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size);
+            _wpPlace(m, best, of(part.sit.how, 'along'), of(part.sit.back, 0), size);
+            mid.setFromMatrixPosition(m).addScaledVector(v.setFromMatrixColumn(m, 1).normalize(), size * 0.5);
+          }
+          const off = new THREE.Vector3(...s.at).sub(to).normalize().multiplyScalar(s.part);
+          s.looks_at = mid.toArray(); s.at = mid.clone().add(off).toArray();
+        }
+      }
       camera.position.set(...s.at); controls.target.set(...s.looks_at); controls.update();
       if (!window.__fov0) window.__fov0 = camera.fov;
       camera.fov = s.fov || window.__fov0; camera.updateProjectionMatrix();
-      const url = window.permaSnapshot({ width: s.px, height: s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92 });
+      const blowing = windUniforms.uWindAmp.value;
+      let url = '';
+      if (s.still) windUniforms.uWindAmp.value = 0;
+      try { url = window.permaSnapshot({ width: s.px, height: s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92 }); }
+      finally { windUniforms.uWindAmp.value = blowing; }
       const whole = typeof handNearNow === 'function' ? handNearNow() : null;
       return { url: url, whole: whole ? whole.whole : null, cards: whole ? whole.cards : null,
+               parts: typeof woodyPartsNow === 'function' ? woodyPartsNow() : null,
                triangles: renderer.info.render.triangles };
-    }, Object.assign({ px: job.px, draw: job.draw || '' }, s));
+    }, Object.assign({ px: job.px, draw: job.draw || '', still: !!job.still }, s));
     fs.writeFileSync(s.out, Buffer.from(got.url.split(',')[1], 'base64'));
-    console.log(JSON.stringify({ name: s.name, triangles: got.triangles, whole: got.whole, cards: got.cards }));
+    console.log(JSON.stringify({ name: s.name, triangles: got.triangles, whole: got.whole, cards: got.cards, parts: got.parts }));
   }
   for (const e of new Set(errors)) console.log(e);
   await browser.close();

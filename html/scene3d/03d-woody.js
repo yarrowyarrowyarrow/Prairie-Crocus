@@ -582,7 +582,7 @@ function _woodyLeaves(G) {
       const ks = G.cardScale ? G.cardScale(at) : 1;
       const hh = h * ks * (0.8 + 0.4 * rng());
       _wdCard(F, at, T, S, w * ks * (0.85 + 0.3 * rng()), hh, shade);
-      G.tips.push(_lbAdd(at, T, hh));
+      G.tips.push(_lbAdd(at, T, hh)); G.feet.push(at);
     }
   });
 }
@@ -607,14 +607,31 @@ function woodyEnds(P, pts, sxz, sy, floor) {
   return out;
 }
 
+// Where a part made by hand goes (22k-woodyparts.js, V4.57): every one of
+// `pts`, the twig ends, WITH where its twig starts (`feet`), which woodyEnds
+// forgets. With the line a blossom runs along its shoot and a catkin lies on
+// its twig; with only the end a cluster stood upright in the air beside it.
+// Into the unit frame as [{x, y, z, fx, fy, fz, len}], `len` the twig's length
+// in the body's own metres; the outermost first, and those under `floor` of
+// the way up after all the rest.
+function woodySites(P, pts, feet, sxz, sy, floor) {
+  const far = (q) => Math.hypot(Math.hypot(q[0], q[2]) / P.R, q[1] / P.H) + (q[1] * sy >= floor ? 4 : 0);
+  return pts.map((q, i) => i).sort((a, b) => far(pts[b]) - far(pts[a])).map((i) => {
+    const q = pts[i], f = feet[i];
+    return { x: q[0] * sxz, y: q[1] * sy, z: q[2] * sxz, fx: f[0] * sxz, fy: f[1] * sy, fz: f[2] * sxz,
+             len: Math.hypot(q[0] - f[0], q[1] - f[1], q[2] - f[2]) };
+  });
+}
+
 // What makes two shrubs' bodies the same geometry: the species, its numbers and
-// how far grown this one is.
+// how far grown this one is; and what the body took from a model made by hand
+// (22k-woodyparts.js woodyBodyKey), so the same species drawn by rule is its own.
 function woodyKeyFor(p) {
   const d = p && p.drawn;
   if (STYLISED || !d || d.body !== 'woody' || WOODY_FORMS.indexOf(d.form) < 0) return null;
   return ['woody', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.stems,
           d.leaf_m, d.leaf_shape, d.arrangement, d.crown || '', d.clear || 0,
-          _woodyTier(d)].join('|');
+          _woodyTier(d)].join('|') + (window.woodyBodyKey ? woodyBodyKey(p) : '');
 }
 
 function _wdGeometry(B, sy, sxz) {
@@ -635,10 +652,13 @@ function _wdGeometry(B, sy, sxz) {
 // the stems take the bark's colour, and stand alone when the leaves are down.
 function buildWoodyGeo(p, v) {
   const d = p.drawn, P = _woodyPlan(d, QUALITY);
-  const G = { P, S: _lbNew(), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [],
+  // A species made by hand says how fine its twigs are (V4.57): by the rule a
+  // 6 m willow's were strips 1.6 cm wide, dark flat slivers beside its catkins.
+  const made = window.woodyModelFor && woodyModelFor(p);
+  const G = { P, S: _lbNew(), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + d.form) + 131 * v),
               // A branch thinner than this is a strip, and no strip is narrower than `twig`.
-              tube: Math.max(0.004, P.H * 0.0022), twig: P.H * 0.0026 };
+              tube: Math.max(0.004, P.H * 0.0022), twig: (made && made.twig) || P.H * 0.0026 };
   if (P.crown) {                                  // its own outline (V3.63)
     G.env = (t) => _wdCrownEnvelope(P.crown, t, P.clear);
     G.bias = P.ground ? _WD_GROUND_BIAS : _WD_CROWN_BIAS[P.crown];   // a carpet spreads every way
@@ -665,7 +685,12 @@ function buildWoodyGeo(p, v) {
   foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.form === 'mat' ? 0 : 0.25);
   stemGeo.userData.crown = woodyEnds(P, G.shoots.map(s => s.b), sxz, sy,
                                      P.form === 'mat' ? 0 : 0.25);
-  for (const g of [foliageGeo, stemGeo]) g.userData.unitHalfWidth = half * sxz;
+  // And every end with its twig, for the parts made by hand (woodySites), with
+  // how much larger than life the leaves are drawn beside them.
+  foliageGeo.userData.sites = woodySites(P, G.tips, G.feet, sxz, sy, P.form === 'mat' ? 0 : 0.25);
+  stemGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy,
+                                      P.form === 'mat' ? 0 : 0.25);
+  for (const g of [foliageGeo, stemGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
   foliageGeo.userData.cut = P.spray;
   foliageGeo.userData.woody = { triangles: (G.F.idx.length + G.S.idx.length) / 3,
                                 stemTriangles: G.S.idx.length / 3, plan: P,

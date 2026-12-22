@@ -477,17 +477,21 @@ function _hdBack(shader) {
 }
 
 const _HAND_MATS = {};
-function handMaterial(kind, surf) {
-  const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '');
+// `host` (V4.57): the same material for a part that sits on a tree or a shrub
+// (22k-woodyparts.js): it is moved as the point of that plant it sits on is,
+// in place of a sway of its own (01b-surface.js applyWindShader), and its
+// geometry carries that plant and that point (`aHost`, `aAt`).
+function handMaterial(kind, surf, host) {
+  const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '') + (host ? '|host' : '');
   if (_HAND_MATS[key]) return _HAND_MATS[key];
   let mat;
   if (kind === 'leaf') {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.herbLeaf, {
       vertexColors: true, detail: 'leaf.' + (surf || 'matte'), wind: HAND_WIND,
-      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true }));
+      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, host: !!host }));
   } else {
     mat = plantMaterial({ roughness: kind === 'fuzz' ? 0.72 : 0.5, vertexColors: true,
-                          doubleSide: true, wind: HAND_WIND });
+                          doubleSide: true, wind: HAND_WIND, host: !!host });
     if (kind === 'fuzz') { mat.alphaMap = handFuzzTexture(); mat.alphaTest = 0.3; }
   }
   const inner = mat.onBeforeCompile, innerKey = mat.customProgramCacheKey;

@@ -1,0 +1,3 @@
+{
+ "Prunus virginiana": {"focus": 0.6, "edge": 0.95, "shots": {"5": ["macro", "near", "m1", "m4", "m4b", "m10", "m40", "m40long", "above"], "6": ["near"], "7": ["macro", "m1"], "8": ["macro", "m1", "m10", "above"], "10": ["macro", "m1", "m10"], "1": ["foot", "m10"]}, "year": [["m5_macro", "May, from 0.3 m: one raceme"], ["m5_m1", "May, from 1 m at the crown's surface"], ["m7_m1", "July: green, the first red"], ["m8_macro", "August: ripe, red among the black"], ["m10_m1", "October: dried, on bare twigs"], ["m5_m40", "May, from 40 m"]], "refs": [76751529, 503698506, 208731123, 146282565, 309667527, 332919099]}
+}
