@@ -52,6 +52,15 @@
 // below and short above, each arching out and lined with small gold heads
 // along its upper side; and lance leaves, toothed, crowded up the whole stem.
 //
+// **The prairie goldenrod** (V4.52), *Solidago missouriensis*, in 40% of the
+// plans, is another plume. The owner: *"Leaves ought to be thinner and more
+// sparse as the climb the stem."* From its picks (85686988, 354898222,
+// 299038323, 231248976; the leaves 690074443, 78054071): a shorter, narrower
+// plume than the elegant one's, its branches lined with heads along their
+// upper side, on a smooth stem; and the leaves long, narrow and three-nerved,
+// most of them in a tuft at the ground and on the stem's lowest third, few
+// and small above.
+//
 // **Through the year**, each from the months recorded for it: leafy stems (a
 // mat, for the pussytoes); buds; flower; the last heads among the first gone
 // to seed; seed; and the dry stems holding their tops through the winter.
@@ -94,6 +103,14 @@
     top: { rad: 0, dome: 0, branches: [1, 1], heads: [1, 1], size: 0.0046, reach: 0.1 },
     plume: { len: 0.19, branches: [16, 6], heads: 15 },
     ray: '#f2c41c', mid: '#dca818', bud: '#b6c65c', seed: '#d8d0bc', dry: '#4e4338', stem: '#7f9a5c' };
+  // The prairie goldenrod (V4.52): a narrower plume (`spread` its branches'
+  // length, `share` its own of the stem, `lean` how far they stand off), and `sparse`:
+  // narrow leaves, the longest at the ground, few and small up the stem.
+  KINDS['solidago missouriensis'] = {
+    head: 'goldenrod', lite: true, sparse: true, green: '#789a56', stems: [5, 4, 3], out: 0.26, lean: 0.1, thick: 0.0022,
+    top: { rad: 0, dome: 0, branches: [1, 1], heads: [1, 1], size: 0.0046, reach: 0.1 },
+    plume: { len: 0.15, branches: [14, 5], heads: 14, spread: 0.6, share: 0.3, lean: 0.75 },
+    ray: '#f3cf12', mid: '#d2ac05', bud: '#bcc85a', seed: '#d8d0bc', dry: '#51463a', stem: '#93a064' };
   let T = KINDS['achillea borealis'];
   function colours() {
     if (!T.C) {
@@ -223,14 +240,14 @@
   // along its upper side.
   function plume(B, pts, what, dry, rnd) {
     const C = colours(), P = T.plume, tip = handAlong(pts, 1), twig = dry ? C.dry : handMix(C.stem, C.ray, 0.25);
-    const long = Math.min(P.len, _hdLen(_hdSub(tip.at, pts[0])) * 0.24), nod = handDir(rnd() * 6.283, 0.7);
+    const long = Math.min(P.len, _hdLen(_hdSub(tip.at, pts[0])) * (P.share || 0.24)), nod = handDir(rnd() * 6.283, 0.7);
     const axis = handPath(tip.at, tip.dir, _hdUnit(_hdLerp(tip.dir, nod, 0.3)), long, B.n(6, 3), 1.6);
     handTube(B.pig, axis, T.thick * 0.5, 3, handLit(twig, 0.15));
     const nb = B.n(P.branches[0], P.branches[1]);
     let n = 0;
     for (let b = 0; b < nb; b++) {
-      const t = (b + 0.5) / nb, q = handAlong(axis, t * 0.94), f = handRing(q.dir, b * 2.39996, 0.95 - 0.4 * t);
-      const bl = long * (0.14 + 0.4 * Math.pow(1 - t, 0.8));
+      const t = (b + 0.5) / nb, q = handAlong(axis, t * 0.94), f = handRing(q.dir, b * 2.39996, (P.lean || 0.95) - 0.4 * t);
+      const bl = long * (0.14 + 0.4 * Math.pow(1 - t, 0.8)) * (P.spread || 1);
       const bp = handPath(q.at, f.t, _hdUnit(_hdAdd(f.r, [0, -0.15, 0])), bl, B.n(4, 2), 1.2);
       handTube(B.pig, bp, T.thick * 0.28, 3, handLit(twig, 0.15));
       if (!B.whole()) {
@@ -240,7 +257,7 @@
         }
         continue;
       }
-      const per = Math.max(3, Math.round(P.heads * bl / (long * 0.48)));
+      const per = Math.max(3, Math.round(P.heads * bl / (long * 0.48 * (P.spread || 1))));
       for (let i = 0; i < per; i++) {
         const at = handAlong(bp, (i + 0.8) / (per + 0.3)), side = _hdCross(at.dir, [0, 1, 0]);
         const p = _hdAdd(at.at, _hdAdd([0, T.top.size * 0.7, 0], _hdMul(side, (i % 2 ? 1 : -1) * T.top.size * (0.6 + 0.5 * rnd()))));
@@ -274,6 +291,22 @@
       for (let i = 0; i < (base ? B.n(4, 2) : 0); i++) {
         const az = rnd() * 6.283, el = 0.5 + 0.4 * rnd();
         feather(B, pts[0], handDir(az, el), handDir(az, el + 1.571), Math.min(0.13, H * 0.26), shade());
+      }
+    } else if (T.sparse) {
+      // The prairie goldenrod: narrow and three-nerved, the longest on the
+      // stem's lowest third and at the ground, few and small above.
+      const one = (k) => {
+        const l = Math.min(0.1, H * 0.17) * Math.pow(1 - 0.7 * k, 1.1) * (0.85 + 0.3 * rnd());
+        return { len: l, wid: Math.max(0.0022, l * 0.1) * B.n(1, 1.8), stalk: 0, peak: 0.5, foot: 0.3, tip: 1.4, rise: 0.1,
+                 droop: 0.3 + 0.3 * rnd(), fold: 0.35, veins: 'par', shade: shade(), rows: 4, cols: 1 };
+      };
+      handLeaves(B, pts, { n: B.n(8, 4), from: 0.04, to: 0.38, lean: 0.6, leaf: one }, rnd);
+      handLeaves(B, pts, { n: B.n(6, 3), from: 0.46, to: 0.9, lean: 0.45, leaf: one }, rnd);
+      for (let i = 0; i < (base ? B.n(5, 3) : 0); i++) {
+        const az = rnd() * 6.283, el = 0.75 + 0.45 * rnd(), l = Math.min(0.14, H * 0.24) * (0.75 + 0.4 * rnd());
+        handLeaf(B, [pts[0][0], 0.004, pts[0][2]], handDir(az, el), handDir(az, el + 1.571), {
+          len: l, wid: l * 0.13 * B.n(1, 1.5), stalk: l * 0.25, peak: 0.55, foot: 0.25, tip: 1.3, droop: 0.5, fold: 0.35,
+          veins: 'par', shade: shade(), rows: 5, cols: 2 });
       }
     } else if (T.plume) {
       // The elegant goldenrod: lance leaves, toothed, crowded all the way up.

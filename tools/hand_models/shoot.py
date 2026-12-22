@@ -41,11 +41,13 @@ PX = 800
 FAR = (3.5, 1.7, 6.0)
 
 
-def cameras(height: float, width: float, focus: float) -> dict:
+def cameras(height: float, width: float, focus: float, close: float = 0.0) -> dict:
     """The three cameras for a plant ``height`` tall and ``width`` across whose
-    flowers are ``focus`` of the way up it: {view: (at, looks_at, fov or None)}."""
+    flowers are ``focus`` of the way up it: {view: (at, looks_at, fov or None)}.
+    ``close`` is how far the near one stands (m), where a row of shots.json
+    says: a flower a centimetre across wants it nearer than a quarter metre."""
     size = max(height, width)
-    close = min(0.5, max(0.25, 0.28 * height + 0.18))
+    close = close or min(0.5, max(0.25, 0.28 * height + 0.18))
     whole = size * 1.7 + 0.25
     aim = focus * height
     reach = math.dist(FAR, (0, 0.5 * height, 0))
@@ -87,7 +89,7 @@ def jobs(names: list, out: Path) -> tuple:
             scene = mr.scene_for(row, i, month)
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
-                           float(want.get("focus") or 0.9))
+                           float(want.get("focus") or 0.9), float(want.get("close") or 0))
             url = f"/__yard/{slug}_{month}.json"
             routes[url] = scene
             for view in views:

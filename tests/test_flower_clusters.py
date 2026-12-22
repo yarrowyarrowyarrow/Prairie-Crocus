@@ -221,9 +221,10 @@ class TheWiring(unittest.TestCase):
 
 #: Natives whose clusters are cards, one of each kind of cluster, and the
 #: month each is in flower.
-# (Fireweed was the raceme here until V4.48 made it by hand, 15n-fireweed.js.)
+# (Fireweed was the raceme here until V4.48 made it by hand, 15n-fireweed.js;
+# the prairie goldenrod the panicle until V4.52, a row of 15s-flattops.js.)
 PLANTS = (("Heuchera richardsonii", 7), ("Astragalus canadensis", 7),
-          ("Solidago missouriensis", 8), ("Rosa woodsii", 6), ("Prunus virginiana", 5))
+          ("Solidago canadensis", 8), ("Rosa woodsii", 6), ("Prunus virginiana", 5))
 
 
 def _scenes():

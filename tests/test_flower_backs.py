@@ -428,11 +428,13 @@ class TheWiring(unittest.TestCase):
 # (The smooth aster and the wild bergamot stood here until V4.48 made them by
 # hand, 15o-aster.js and 15l-bergamot.js: the swamp aster is the spray now.
 # The Canada anemone until V4.49, 15p-anemone.js: the cut-leaved anemone now.
-# The blanketflower until V4.51, 15u-daisies.js: the smooth fleabane now.)
-PLANTS = (("Erigeron glabellus", 1), ("Symphyotrichum puniceum", 1), ("Symphyotrichum puniceum", 2),
+# The blanketflower until V4.51, 15u-daisies.js: the smooth fleabane now.
+# The swamp aster and the early blue violet until V4.52, 15o-aster.js and
+# 15z-violet.js: the western willow aster and the western Canada violet now.)
+PLANTS = (("Erigeron glabellus", 1), ("Symphyotrichum hesperium", 1), ("Symphyotrichum hesperium", 2),
           ("Helenium autumnale", 1), ("Ratibida columnifera", 1), ("Echinacea angustifolia", 1),
           ("Dryas drummondii", 1), ("Anemone multifida", 1),
-          ("Viola adunca", 1), ("Symphyotrichum foliaceum", 1))
+          ("Viola rugulosa", 1), ("Symphyotrichum foliaceum", 1))
 
 
 def _scenes():
@@ -500,7 +502,7 @@ class TheBacksInTheRealViewer(unittest.TestCase):
                     self.assertLessEqual(row["tip_from_body_mm"], 3.0)
 
     def test_a_spray_hangs_on_stalks_from_its_stem(self):
-        for name in ("Symphyotrichum puniceum@1", "Symphyotrichum puniceum@2",
+        for name in ("Symphyotrichum hesperium@1", "Symphyotrichum hesperium@2",
                      "Helenium autumnale@1", "Ratibida columnifera@1"):
             row = self.got[name]
             with self.subTest(name):
@@ -536,7 +538,7 @@ class TheBacksInTheRealViewer(unittest.TestCase):
 
     def test_a_flower_on_its_own_stem_tip_needs_no_stalk(self):
         for name in ("Erigeron glabellus@1", "Echinacea angustifolia@1",
-                     "Anemone multifida@1", "Viola adunca@1"):
+                     "Anemone multifida@1", "Viola rugulosa@1"):
             with self.subTest(name):
                 self.assertEqual(self.got[name]["stalks"], 0)
 

@@ -65,14 +65,14 @@ def _models():
     out = {}
     for name in _chunks():
         code = _js(name)
-        for key in re.findall(r"HAND_MODELS\['([a-z ]+)'\] = ", code):
+        for key in re.findall(r"HAND_MODELS\['([a-z -]+)'\] = ", code):
             out[key] = name
         # A chunk that makes several kinds from one model names them in a table.
         if "HAND_MODELS[key] = " in code:
             table = code[code.index("const KINDS = {"):code.index("let T = KINDS[")]
-            for key in re.findall(r"^    '([a-z]+ [a-z]+)': \{", table, re.M):
+            for key in re.findall(r"^    '([a-z]+ [a-z-]+)': \{", table, re.M):
                 out[key] = name
-            for key in re.findall(r"^  KINDS\['([a-z]+ [a-z]+)'\] = \{", table, re.M):
+            for key in re.findall(r"^  KINDS\['([a-z]+ [a-z-]+)'\] = \{", table, re.M):
                 out[key] = name
     return out
 
@@ -83,15 +83,16 @@ def _all_code():
 
 class TheModelsAndTheCatalogue(unittest.TestCase):
 
-    def test_twenty_so_far(self):
-        self.assertGreaterEqual(len(_models()), 20)
+    def test_twenty_five_so_far(self):
+        self.assertGreaterEqual(len(_models()), 25)
 
     def test_a_table_of_kinds_registers_every_kind_in_it(self):
         # Two asters and two strawberries each share a model (V4.49).
         for key in ("symphyotrichum laeve", "symphyotrichum ciliolatum",
                     "fragaria virginiana", "fragaria vesca", "achillea borealis",
                     "solidago rigida", "eutrochium maculatum", "antennaria rosea",
-                    "solidago lepida", "helianthus pauciflorus", "gaillardia aristata"):
+                    "solidago lepida", "helianthus pauciflorus", "gaillardia aristata",
+                    "solidago missouriensis", "symphyotrichum puniceum"):
             self.assertIn(key, _models())
 
     def test_every_model_is_a_plant_the_catalogue_has(self):
@@ -244,7 +245,7 @@ console.log(JSON.stringify(out));
 """)
 
     def test_every_stage_builds_both_ways(self):
-        self.assertGreaterEqual(len(self.got), 20 * 4 * 2)
+        self.assertGreaterEqual(len(self.got), 25 * 4 * 2)
         for key, g in self.got.items():
             with self.subTest(key):
                 self.assertEqual(g["bad"], 0, "a number that is not one, or an index past the end")
@@ -349,8 +350,13 @@ class TheRealViewer(unittest.TestCase):
         routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "shots": shots}
         srv = ry.Server(routes)
         try:
+            # A picture needs about half a second of page time. The page is
+            # given three times that and no more: where headless Chromium goes
+            # on drawing frames for the whole of its budget (it does on some
+            # runs and not on others, whatever the plant: V4.52's plan), every
+            # second of it is thirty frames drawn in software.
             dom = ry.run_probe(srv.url("/yard_probe.html?shots=/__yard/shots.json"),
-                               budget_ms=60000 + 6000 * len(shots))
+                               budget_ms=30000 + 1500 * len(shots))
         finally:
             srv.stop()
         cls.dom, cls.pictures, cls.wanted = dom, ry.images(dom, "shot"), [s["name"] for s in shots]

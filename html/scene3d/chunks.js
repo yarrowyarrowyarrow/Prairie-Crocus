@@ -118,6 +118,11 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15u-daisies.js',
   'scene3d/15v-chickweed.js',
   'scene3d/15w-primrose.js',
+  // V4.52 (F369): bearberry, harebell and the early blue violet (the prairie
+  // goldenrod is a row of 15s-flattops.js, the swamp aster of 15o-aster.js).
+  'scene3d/15x-bearberry.js',
+  'scene3d/15y-harebell.js',
+  'scene3d/15z-violet.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

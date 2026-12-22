@@ -42,8 +42,10 @@ _TMP_DIR = tempfile.mkdtemp(prefix="permadesign_accuracy_test_")
 
 #: Raceme, panicle and spike species whose florets the audit measured at 7-15x
 #: their recorded size, and whose flowers topped the plant (Butte Primrose 3.4x).
+# (Harebell stood here until V4.52 made it by hand, 15y-harebell.js: the
+# Alaska harebell now.)
 _CLUSTERS = ("Scarlet Globemallow", "Canada Goldenrod", "Butte Primrose",
-             "Harebell")
+             "Alaska Harebell")
 #: A head was already drawn at its true diameter. It is the control: if this
 #: moves, the probe is measuring something other than the flower.
 # (Wild Bergamot until V4.48 made it by hand, and Blanketflower until V4.51:

@@ -42,7 +42,9 @@ What each line is for:
 4. `sheets.py` lays them out. The copy with `--refs` is for the owner alone.
 
 **`shots.json`** has a row for every plant made: `focus` (how far up the plant
-its flowers are, so the close camera looks at them), `flower` (the month to
+its flowers are, so the close camera looks at them), `close` (how near that
+camera stands, in metres, for a flower a centimetre across: a quarter metre
+or more where it does not say), `flower` (the month to
 photograph it in flower, where the middle of its recorded flowering is not the
 one), `also` (other months and which views), `year` (the pictures on the
 sheet's second row, with their captions) and `refs` (the owner's picks shown

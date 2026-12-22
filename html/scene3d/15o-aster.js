@@ -78,6 +78,17 @@
       stems: [4, 3, 3], out: 0.14, lean: 0.14, head: 0.0038, leaves: [14, 8],
       leaf: { len: 0.15, most: 0.125, wide: 0.44, foot: 0.3, stalk: 0.28, teeth: 6, fade: 0.55 },
       basal: 7, branches: [7, 4], red: 0.4, green: '#659443' },
+    // The swamp aster (V4.52): tall, on a few stout purple stems (`thick`,
+    // `stem0`); thirty to forty narrow rays, blue-violet, round a yellow disc;
+    // long lance leaves with no stalk, broad where they clasp the stem, all
+    // the way up it and along its branches (`leafy`: 160511919, 413960090; the
+    // flower 160701207, 236832779). `lite`: a head of so many rays is drawn
+    // with fewer steps along each and fewer florets.
+    'symphyotrichum puniceum': {
+      ray0: '#9297db', ray1: '#7e84cf', rayB: '#8e93d6', rays: [30, 12], reach: [3.3, 0.7], broad: 0.36, old: 0.8,
+      stems: [5, 4, 3], out: 0.16, lean: 0.15, head: 0.0043, leaves: [40, 14],
+      leaf: { len: 0.105, most: 0.19, wide: 0.22, foot: 0.8, stalk: 0, teeth: 0, fade: 0.5 },
+      basal: 0, branches: [9, 6], red: 0.6, green: '#5f9a4e', thick: 2.2, stem0: '#8a3560', lite: true, leafy: true },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -86,7 +97,7 @@
         ray0: handRgb(T.ray0), ray1: handRgb(T.ray1), rayB: handRgb(T.rayB),
         disc: handRgb('#e3c540'), discOld: handRgb('#8e3a58'), discDeep: handRgb('#9a7a1e'),
         cup0: handRgb('#c6d2aa'), cup1: handRgb('#4f7b3a'),
-        stem0: handRgb('#7a4a52'), stem1: handRgb('#7f9a66'), dry: handRgb('#7d6a55'),
+        stem0: handRgb(T.stem0 || '#7a4a52'), stem1: handRgb('#7f9a66'), dry: handRgb('#7d6a55'),
         pappus: handRgb('#e9dcc4'), spent: handRgb('#9a8d86'),
       };
     }
@@ -102,7 +113,7 @@
       : [[0, R * 0.3], [h * 0.7, w], [h * (open ? 1 : 1.25), open ? w * 0.5 : 0]],
               B.n(6, 4), (k) => handLit(dry ? C.dry : handMix(C.cup0, C.cup1, 0.15 + 0.3 * k), 0.2));
     if (!B.whole() || dry) return h;
-    for (let row = 0; row < 2; row++) {
+    for (let row = 0; row < (T.lite ? 1 : 2); row++) {
       for (let j = 0; j < 8; j++) {
         const f = handRing(ax, j * 0.7854 + row * 0.39, 0.12 + 0.1 * row);
         const at = _hdAdd(o, _hdAdd(_hdMul(ax, h * (0.2 + 0.36 * row)), _hdMul(f.r, w * (0.9 + 0.08 * row))));
@@ -141,7 +152,7 @@
       : [[-R * 0.15, R * 0.62], [R * 0.42, 0]], B.n(6, 4),
               (k, an) => handLit(handMix(C.discDeep, old > T.old ? C.discOld : C.disc, 0.4 + 0.6 * k), 0.2));
     if (B.whole()) {
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < (T.lite ? 6 : 10); i++) {
         const d = handRing(ax, i * 2.39996, 0.1 + 0.85 * Math.sqrt((i + 0.5) / 10)).t;
         const red = old > 0.25 && (i * 7 + Math.floor(old * 10)) % 10 < old * 9 && i < 10 * (0.3 + old);
         handLathe(B.pig, _hdAdd(top, _hdMul(d, R * 0.3)), _hdUnit(_hdAdd(d, _hdMul(ax, 1.2))),
@@ -150,18 +161,20 @@
       }
     }
     // The rays: straps with blunt ends, unevenly spaced, some on edge.
-    const n = B.n(T.rays[0] + Math.floor(rnd() * T.rays[1]), 9), spent = state === 'spent';
+    const n = B.n(T.rays[0] + Math.floor(rnd() * T.rays[1]), Math.max(9, Math.round(T.rays[0] * 0.4))), spent = state === 'spent';
     for (let k = 0; k < n; k++) {
       const f = handRing(ax, (k + (rnd() - 0.5) * 0.55) / n * 6.2832, 1.42 + 0.22 * rnd());
       const l = R * (T.reach[0] + T.reach[1] * rnd()) * (spent ? 0.75 : 1), tw = (rnd() - 0.5) * (rnd() < 0.2 ? 2.2 : 0.5);
       handSheet(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.5)), f.t, f.n, {
-        len: l, wid: R * T.broad * B.n(1, 2.3), rows: B.n(3, 1), cols: 1,
-        profile: handOutline(0.55, 0.5, 0.42, 0.7),
+        len: l, wid: R * T.broad * B.n(1, 2.3), rows: B.n(T.lite ? 2 : 3, 1), cols: 1,
+        // A strap; where a head has so many (`lite`), each ends blunt at half its width.
+        profile: T.lite ? (x) => (x < 0.5 ? 0.6 + 0.4 * Math.sin(3.1416 * x) : 1 - 0.55 * Math.pow((x - 0.5) / 0.5, 2))
+          : handOutline(0.55, 0.5, 0.42, 0.7),
         bend: spent ? [0.2, 1.9 + rnd()] : [0.12, -0.3 - 0.3 * rnd()], cup: spent ? 1 : -0.4, twist: (x) => tw * x,
         col: (x, u) => {
           const c = spent ? handMix(C.ray1, C.spent, 0.55) : handMix(C.ray0, C.ray1, 0.2 + 0.8 * x);
           const v = 1 + 0.06 * Math.cos(u * 3.1);
-          return [c[0] * v, c[1] * v, c[2] * v, 0.55];
+          return [c[0] * v, c[1] * v, c[2] * v, T.lite ? 0.4 : 0.55];
         },
         back: () => (spent ? C.spent : C.rayB) });
     }
@@ -182,7 +195,7 @@
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, st = o.stage in STAGES ? o.stage : 'leaf', C = colours();
     const mix = STAGES[st], dry = st === 'dry', R = T.head * B.n(1, 1.35);   // the bell's radius: a head 2.7 cm across
-    const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]), L = T.leaf;
+    const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]), L = T.leaf, th = T.thick || 1;
     let h = 0;
     const put = (at, dir) => {
       if (!mix) return;
@@ -215,7 +228,7 @@
       const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
       const len = H * (0.78 + 0.2 * rnd()), d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.6)), len, B.n(8, 4), 1);
-      tube(pts, 0.0028, 0.0012, 0);
+      tube(pts, 0.0028 * th, 0.0012 * Math.sqrt(th), 0);
       if (!dry) {
         const n = B.n(T.leaves[0], T.leaves[1]);
         for (let j = 0; j < n; j++) {
@@ -232,14 +245,20 @@
         const f = handRing(q.dir, b * 2.39996 + i * 2, 0.7 + 0.2 * rnd());
         const bl = len * (0.22 - 0.13 * (b / branches)) * (0.8 + 0.4 * rnd());
         const bp = handPath(q.at, f.t, _hdUnit(_hdLerp(f.t, [0, 1, 0], 0.55)), bl, B.n(4, 2), 1);
-        tube(bp, 0.0012, 0.0008, 0.5);
-        if (!dry) { leafOn(handAlong(bp, 0.05), rnd() * 6, 1.0, 0.04, 0.22); leafOn(handAlong(bp, 0.45), rnd() * 6, 0.9, 0.025, 0.22); }
+        tube(bp, 0.0012 * Math.sqrt(th), 0.0008, 0.5);
+        if (!dry && T.leafy) {
+          // A tall kind's branches are leafy along their length.
+          const nl = B.n(Math.max(2, Math.round(bl / 0.05)), 2);
+          for (let l = 0; l < nl; l++) {
+            leafOn(handAlong(bp, 0.08 + 0.8 * l / nl), l * 2.4 + b, 0.9 + 0.2 * rnd(), Math.min(0.08, bl * 0.3) * (1 - 0.5 * l / nl), L.wide);
+          }
+        } else if (!dry) { leafOn(handAlong(bp, 0.05), rnd() * 6, 1.0, 0.04, 0.22); leafOn(handAlong(bp, 0.45), rnd() * 6, 0.9, 0.025, 0.22); }
         const bt = handAlong(bp, 1);
         put(bt.at, bt.dir);
-        const sides = B.whole() ? (bl > 0.1 ? 3 : 2) : 1;
+        const sides = T.leafy ? B.n(Math.min(6, Math.max(2, Math.round(bl / 0.06))), 2) : !B.whole() ? 1 : bl > 0.1 ? 3 : 2;
         for (let s = 0; s < sides; s++) {
-          const q2 = handAlong(bp, 0.35 + 0.22 * s), f2 = handRing(q2.dir, s * 2.6 + b, 0.6 + 0.3 * rnd());
-          const sp = handPath(q2.at, f2.t, _hdUnit(_hdLerp(f2.t, [0, 1, 0], 0.5)), 0.02 + 0.025 * rnd(), 2, 1);
+          const q2 = handAlong(bp, T.leafy ? 0.3 + 0.62 * s / sides : 0.35 + 0.22 * s), f2 = handRing(q2.dir, s * 2.6 + b, 0.6 + 0.3 * rnd());
+          const sp = handPath(q2.at, f2.t, _hdUnit(_hdLerp(f2.t, [0, 1, 0], 0.5)), (0.02 + 0.025 * rnd()) * (T.leafy ? 1.6 : 1), 2, 1);
           tube(sp, 0.0008, 0.0007, 0.6);
           if (!dry && B.whole()) leafOn(handAlong(sp, 0.3), rnd() * 6, 0.9, 0.012, 0.22);
           const stp = handAlong(sp, 1);
