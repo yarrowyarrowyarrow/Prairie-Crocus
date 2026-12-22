@@ -122,5 +122,31 @@ c. `gather.py` refuses a row whose plant has no model, whose `year` names a
 and fails only for a plant that was asked about: with several chunks being
 written at once, a neighbour's half-saved file is not this plant's fault.
 
+## A woody plant's parts (V4.57)
+
+```bash
+# the parts' numbers, in seconds: every part, every stage of its year, full and lighter
+python tools/hand_models/check_woody.py "Prunus virginiana"
+
+# the pictures: before (the general layers) and after, from a shrub's cameras
+python tools/hand_models/shoot.py BEFORE --woody --by-rule "Prunus virginiana"
+python tools/hand_models/shoot.py AFTER --woody "Prunus virginiana"
+```
+
+A tree or a shrub keeps the body the app grows and its species' model gives
+it parts on the crown's twig ends (`html/scene3d/22k-woodyparts.js`; the
+`hand-models` skill and `docs/plans/woody-by-hand/design.md` say what a model
+is). `check_woody.py` prints each part's year month by month, its triangles
+in both builds and anything wrong, and exits 1 if anything is. `--woody`
+reads `woody_shots.json` in place of `shots.json` (the herbs' rows are held
+to the herbs' models by a test) and uses the cameras a shrub needs: 0.3 m and
+0.7 m off the crown's surface, 1 m, 4 m, 10 m, 40 m, the stems' foot, and
+above. It holds the air still for the picture: the top of a 5 m shrub swings
+further than the 0.3 m its close camera stands off, so in wind no two runs
+framed the same leaves. `--detail 1` is the default Detail (Lifelike where it
+does not say), `--months 5,8` chooses the months, `--kind male` the other sex
+of a plant that has two, and `--draw parts` or `--draw pictures` has every
+part itself, or every part its picture, whatever the distance.
+
 Software rendering changes light and edges, not shapes or sizes; what only a
 graphics card can show is in `docs/OWNER_CHECKS.md`.

@@ -36,11 +36,24 @@ chunk's header.
   kin can be rows: every number that could differ goes in the table from the
   start.
 - **Within kin**: the owner's starred, then reviewed, then most planted.
-- **Woody plants are not for the kit as it stands.** It builds one plant in
-  units of its height, 95,000 triangles at most, drawn whole within 5 m. A
-  shrub 3 m tall is thousands of leaves. Its blossom, fruit, catkin, leaf and
-  bark by hand, on the crown the woody layers already grow, needs a design of
-  its own first: raise it with the owner before the first one.
+- **A woody plant is made in parts, on the body the app already grows**
+  (V4.57). The kit builds one plant in units of its height, 95,000 triangles
+  at most, whole within 5 m: a shrub 3 m tall is thousands of leaves, and a
+  tree is never whole from the ground. So its species gets a model in
+  `WOODY_MODELS` whose *parts* (a blossom cluster, a fruit cluster, a catkin
+  twig, a cone) are built with the kit and set on the crown's own twig ends
+  by `html/scene3d/22k-woodyparts.js`; near the eye a part is itself, beyond
+  that a picture of itself. `docs/plans/woody-by-hand/design.md` is the
+  design and its ten increments (leaf, bark and habit come after the parts);
+  `html/scene3d/22m-cherries.js` is the pattern for a family's chunk, which
+  goes between the layer and `23-pond.js` in `chunks.js`. Its loop:
+  `python tools/hand_models/check_woody.py NAMES`, then
+  `python tools/hand_models/shoot.py OUT --woody NAMES` (the rows are
+  `tools/hand_models/woody_shots.json`; `--by-rule` for the picture before,
+  `--detail 1` for the default Detail, `--kind male` for the other sex).
+  Male and female on separate plants are a model's `kinds`: a plant is one
+  or the other by where it stands (the owner: "get both sexes made and mix
+  them"). The Wild Raspberry alone is to be made whole in the kit.
 
 Which plants are kin is `tools/hand_models/families.json`, a judgement: move
 a plant there when its photographs say it belongs elsewhere.

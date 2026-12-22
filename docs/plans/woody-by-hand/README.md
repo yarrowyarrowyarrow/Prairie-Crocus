@@ -66,5 +66,9 @@ heads, bunches that differ. None of that is decided.
 
 ## What is left
 
-The design's ten increments, and five questions only the owner can answer
-(they are in `design.md` and in the table at the top of `docs/BACKLOG.md`).
+The design's ten increments. Its five questions were answered on 22
+December 2026 (`docs/feedback/2026-12-22-trees-and-shrubs-five-answers.txt`).
+**Built so far**: the first half of increment 1, the parts layer and the
+Chokecherry, in V4.57 (`docs/plans/V4.57-parts-on-the-crown.md` says where
+the build departed from the design, and what its builder told the next one).
+Next of it: the Pussy Willow, both sexes.
