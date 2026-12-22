@@ -132,15 +132,16 @@ by where the eye is:**
 
 - **whole**, within `HAND_NEAR.reach` (5 m at Lifelike, 3 m at the default Detail) and a budget of
   triangles: the model's full geometry, in pools that copy the light mesh's matrix each frame;
-- **as cards beyond that** (V4.54, `15ia-handcards.js`): the whole model photographed once from eight
-  sides and from above onto one sheet, an upright card that turns to the eye and shows the picture from
-  nearest that side, and a flat one for the eye overhead. The owner asked for it: *"Models look good in 3d
-  up close. Would like them to look better at a distance too."* Since V4.56 a picture's edge is drawn
-  as a share of a pixel wherever the canvas keeps several samples of each (it does on a graphics card
-  and in the headless viewer), cut out where it keeps one; its thick middle is darkened, since a
-  picture taken under an even sky does not know a plant shades itself. A model's chunk holds one thing
-  for the cards, and only if its blades are a millimetre or two wide: `card: { texel: 0.0025 }` asks
-  for a finer picture than the 3.5 mm a texel every plant gets;
+- **as a card beyond that** (V4.54, remade in V4.61, `15ia-handcards.js`): the whole model photographed
+  once from where a yard is looked at from (eight sides from a walker's eye, seven from 42 degrees up, one
+  from overhead) onto one sheet, and which way every leaf faces onto another; then one card, bent so that
+  each of its rows stands where the plant's own parts on that row do, showing the picture nearest to
+  where the eye is and lit by the second sheet. The owner asked for it: *"Models look good in 3d up close.
+  Would like them to look better at a distance too."* A plant shows one picture at a time and passes to
+  the next in a quarter of a second. A model's chunk holds two things for its card, each only where it is
+  so: `card: { texel: 0.0025 }` where its blades are a millimetre or two wide (every plant gets 2.8 mm a
+  texel), and `card: { each: true }` where its variants are its sexes, so each has pictures of its own.
+  `tools/hand_models/far.py` measures a far picture beside the whole plant;
 - **a woody plant is not made whole** (V4.57): it keeps its body (`03d-woody.js`, `03e-crowns.js`) and
   its species' model in `WOODY_MODELS` gives it parts made with the same kit, set on the crown's own twig
   ends by `22k-woodyparts.js` (the body now keeps each end *with where its twig starts*:

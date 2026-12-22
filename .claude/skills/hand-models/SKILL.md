@@ -183,8 +183,11 @@ Read this before step 3. Each cost a round of pictures at least once.
   blobs, dots and dashes there; the pictures are now drawn by their cover,
   and a model whose blades or stems are a millimetre or two wide asks for a
   finer one with `card: { texel: 0.0025 }` beside its `rises` (the grasses'
-  chunk has it). If a far picture is still wrong, say so in the report: it
-  is the cards' to mend, in `html/scene3d/15ia-handcards.js`.
+  chunk has it). A model whose variants are its sexes says
+  `card: { each: true }`, and each has its own pictures.
+  `tools/hand_models/far.py NAMES` measures the far picture beside the whole
+  plant (V4.61). If it is still wrong, say so in the report: it is the
+  cards' to mend, in `html/scene3d/15ia-handcards.js`.
 - **Small on a tall plant.** Over a metre, heads and leaves of the right size
   read as specks on poles: more stems, leaves on the branches, and judge it
   in the whole-plant picture, not the close one.

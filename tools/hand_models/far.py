@@ -3,7 +3,7 @@
 picture is, by numbers.
 
     python tools/hand_models/far.py "Mitella nuda" "Fragaria virginiana"
-    python tools/hand_models/far.py --all                             # every plant in shots.json: about two minutes
+    python tools/hand_models/far.py --all                             # every plant in shots.json: about ten minutes
     python tools/hand_models/far.py --look DIR "Mitella nuda"         # and a picture of the two, one above the other
     python tools/hand_models/far.py --root OLD/html "Mitella nuda"    # another checkout's viewer, for a before
     python tools/hand_models/far.py --set '{"edge": [0.1, 0.8]}' "Mitella nuda"   # a setting of HAND_CARD's to try

@@ -78,8 +78,8 @@ metres through a long lens, which is past where a plant is drawn whole
 (`HAND_NEAR.reach`) and so shows its cards (V4.54: pictures of the whole
 model, `html/scene3d/15ia-handcards.js`). Two more cameras are there to ask
 for by name: `--views high,above` photographs the flowering month from half
-way up the sky and from nearly overhead, where a far plant changes from its
-upright card to its flat one. `--turn 90` walks every camera a quarter of
+way up the sky and from nearly overhead, where a far plant changes to its
+picture from above. `--turn 90` walks every camera a quarter of
 the way round the plant. `--variant 1` draws each plant as its model's other
 variant, which for the meadow-rues and the field pussytoes is the female
 (the names are the same, so give it a folder of its own). `--draw whole` has every made plant drawn whole
@@ -88,6 +88,22 @@ whatever its distance, `--draw far` every one as its cards even close to,
 (what a canvas with one sample a pixel draws, and all of them before V4.56),
 and `--draw light` the cards off (the light plant, as before V4.54): the
 same view three ways is how a far picture is judged.
+
+**`far.py`** (V4.61) puts numbers to that: each plant drawn whole and as its far
+picture from the same place, and how much the far one covers, how much of it
+is in the wrong place (`apart`), how bright it is, how much light and dark is
+in it and how far its colour is out, from eight heights between a mouse's and
+straight above.
+
+```bash
+python tools/hand_models/far.py "Monarda fistulosa" "Festuca hallii"          # a minute for six plants
+python tools/hand_models/far.py --look S/far "Monarda fistulosa"              # and a picture: whole above, far below
+python tools/hand_models/far.py --set '{"sharp": 0.7}' "Monarda fistulosa"   # with a setting of HAND_CARD's changed
+```
+
+A cover, a light and a contrast of 1 are right, and an `apart` and a colour of
+0. **Look at a bed as well**: V4.61's two worst faults (plants that were a pale
+double of themselves, and plants washed out) passed every number.
 
 ## A batch by several agents at once (V4.55)
 
