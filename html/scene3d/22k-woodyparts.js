@@ -64,6 +64,9 @@
 //   { name: 'raceme',
 //     len: 0.095, wid: 0.06,             // the box it is built in, metres at life size
 //     variants: 3,                       // builds that differ
+//     vary(fr, n),                       // which of them the twig end `fr` (partFrames) gets, where a build suits
+//                                        // one rise of a twig (catkins hang plumb from it whatever way it runs);
+//                                        // without it they go turn and turn about, as `n` counts
 //     far: 'cross',                      // its picture: two side views crossed; 'plate' a top view and a side
 //     tile: 128,                         // texels a side of one picture; a thin part asks for more
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
@@ -469,7 +472,7 @@ function buildWoodyParts(plants, month, year, terrain) {
       const n = Math.min(F.frames.length - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
       const how = of(sit.how, 'along'), back = of(sit.back, 0), variants = Math.max(1, part.variants || 1);
       for (let j = 0; j < n; j++) {
-        const v = (indHash(p) + j) % variants;
+        const turn = indHash(p) + j, v = (part.vary ? part.vary(F.frames[next + j], turn) : turn) % variants;
         const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
         let b = by.get(key);
         if (!b) {

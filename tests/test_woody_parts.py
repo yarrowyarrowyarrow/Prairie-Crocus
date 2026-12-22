@@ -16,7 +16,9 @@ and one chunk a family after it). What holds that together:
   after the bodies and before the flowers, the loop steps it, a still chooses
   first and a rebuild keeps its pictures;
 * a plant of a model with ``kinds`` (a willow's sexes) is one of them by where
-  it stands, the same from one scene to the next.
+  it stands, the same from one scene to the next; a male sets no seed;
+* a tree's parts end where its leaves do, and catkins that hang are plumb
+  whatever way their twig runs (V4.62).
 
 With ``--all`` the made plants are drawn by the real viewer through their year
 (``html/part_probe.html``): each part's foot on a twig of its body and its axis
@@ -27,6 +29,7 @@ owner's to judge (docs/OWNER_CHECKS.md).
 
 import html as _html
 import json
+import math
 import os
 import pathlib
 import re
@@ -43,6 +46,7 @@ from tests.test_hand_models import _STUBS  # noqa: E402  (the layer evaluates un
 _S3D = pathlib.Path(ROOT) / "html" / "scene3d"
 _THREE = pathlib.Path(ROOT) / "html" / "vendor" / "three" / "three.module.js"
 _CORE = pathlib.Path(ROOT) / "html" / "vendor" / "three" / "three.core.js"
+_MODULE = "const THREE = {\n"                # the stubs' three.js, which the real one stands in for in _with_three
 LAYER = "22k-woodyparts.js"
 
 #: A full build's and a lighter build's most triangles (the design's budgets).
@@ -89,6 +93,16 @@ def _layer():
 
 def _all_code():
     return _layer() + "".join(_js(c) for c in _family_chunks())
+
+
+def _with_three(body):
+    """A Node script: the vendored three.js as ``THREE``, the stubs' other
+    names, the kit, the layer and the families' chunks, then ``body``."""
+    code = _all_code()
+    end = code.index("};\n", code.index(_MODULE)) + 3
+    code = code[:code.index(_MODULE)] + code[end:]
+    return ("(async () => {\nconst THREE = await import(%s);\n%s\n%s\n})()"
+            ".catch((e) => { console.error(e); process.exit(1); });" % (json.dumps(_CORE.as_uri()), code, body))
 
 
 def _catalogue():
@@ -467,6 +481,26 @@ console.log(JSON.stringify(out));
             with self.subTest(name):
                 self.assertEqual(set(row["faint"]), {""})
 
+    def test_a_male_sets_no_seed_and_a_female_does(self):
+        """The owner, of the plants that carry male and female apart: *"get
+        both sexes made and mix them"*. Whatever a willow's or a poplar's year,
+        her seed is hers alone, and it comes after her flowers."""
+        two = {name.rsplit("|", 1)[0] for name in self.got if name.endswith("|male")}
+        self.assertTrue(two, "no model with two sexes")
+        for name in two:
+            months = self.months[name.split("|")[0]]
+            with self.subTest(name):
+                male, female = self.got[f"{name}|male"], self.got[f"{name}|female"]
+                for look in ("leafy", "bare"):
+                    self.assertFalse({"green", "turn", "fruit", "held"} & set(male[look]))
+                    seed = [k for k in range(1, 13) if female[look][k - 1] in ("green", "fruit")]
+                    self.assertTrue(seed, "she carries none")
+                    self.assertEqual(seed[0], months["bloom_end"] % 12 + 1, "from the month after her flowers")
+                    # In flower they are out together.
+                    for k in range(1, 13):
+                        if _within(k, months["bloom_start"], months["bloom_end"]):
+                            self.assertEqual(male[look][k - 1], female[look][k - 1], f"month {k}")
+
     def test_every_stage_named_is_a_word_the_layer_knows(self):
         for name, row in self.got.items():
             with self.subTest(name):
@@ -565,6 +599,72 @@ class ThePureParts(unittest.TestCase):
         got, _share = self._choice(near, 100000, 1.0)
         self.assertEqual(got, [2, 1, 2])
         self.assertEqual(self._choice([], 100000, 1.0)[0], [])
+
+    def test_a_trees_part_ends_where_its_leaves_do(self):
+        """A tree's leaf card is longer than the shoot drawn on it: the leaves
+        stop a little past halfway, and parts set at the card's end stood 0.2 to
+        0.3 m out in the air (V4.62). The body says how far up its card they
+        reach and a part ends there, on the same twig; a body that says nothing
+        (a shrub's fills its card) has its parts at the card's end, to the bit."""
+        got = run_node(_with_three("""
+const sites = [{ x: 0.4, y: 0.6, z: 0.1, fx: 0.2, fy: 0.5, fz: 0, len: 0.3 }, { x: -0.3, y: 0.8, z: 0, fx: -0.3, fy: 0.5, fz: 0.1, len: 0.3 }];
+let reach;
+globalThis.MAT_PRESETS = { crown: { wind: 0 }, shrubLeaf: { wind: 0 } };
+globalThis.vineHostOf = () => ({ x: 3, z: -2, gy: 0.5, rotY: 0.7, sxz: 4, sy: 8, geos: [{ userData: { sites: sites, gain: 1.3, woody: {}, reach: reach } }] });
+const p = { season: { look: 'green' } }, ask = (r) => { reach = r; return partFrames(p, 6).frames; };
+console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55) }));"""))
+        self.assertEqual(got["whole"], got["one"])
+        for whole, half in zip(got["whole"], got["half"]):
+            self.assertAlmostEqual(half["len"], whole["len"] * 0.55)
+            for at, way in (("x", "dx"), ("y", "dy"), ("z", "dz")):
+                self.assertAlmostEqual(half[way], whole[way], msg="the same twig")
+                self.assertAlmostEqual(half[at], whole[at] - whole[way] * whole["len"] * 0.45)
+            # The frame a specimen's own part is placed in agrees with the scene's.
+            for at, back in (("ux", "vx"), ("uy", "vy"), ("uz", "vz")):
+                self.assertAlmostEqual(half[at] + half[back], whole[at] + whole[back], msg="its foot is where it was")
+        crowns = _js("03e-crowns.js")
+        self.assertIn("reach: 1.3 * h / S", crowns)
+        self.assertIn("foliageGeo.userData.reach = P.spray.reach || 1;", crowns)
+        self.assertNotIn("userData.reach", _js("03d-woody.js"), "a shrub's leaves fill their card")
+
+    def test_catkins_that_hang_are_plumb_whatever_way_their_twig_runs(self):
+        """A part is laid along its twig, and one twig lies level where another
+        stands: so a part whose catkins hang from the twig itself is built for
+        several rises of it, and `vary` gives each twig the build that suits it."""
+        got = run_node(_all_code() + """
+const out = {};
+for (const key in WOODY_MODELS) for (const part of WOODY_MODELS[key].parts) {
+  if (!part.vary) continue;
+  const rows = [];
+  for (let deg = -90; deg <= 90; deg += 5) for (let n = 0; n < 7; n++) rows.push([deg, part.vary({ dy: Math.sin(deg / 57.29578) }, n)]);
+  const low = [];
+  for (let v = 0; v < part.variants; v++) for (const kind of ['female', 'male']) {
+    const B = handPen(2);
+    part.build(B, { stage: 'flower', v: v, H: part.len, W: part.wid, kind: kind, rnd: mulberry32(5 + v) });
+    let z = 0, side = 0;
+    for (let i = 0; i < B.pig.pos.length; i += 3) { z = Math.min(z, B.pig.pos[i + 2]); side = Math.max(side, Math.abs(B.pig.pos[i])); }
+    low.push([v, z, side]);
+  }
+  out[key] = { variants: part.variants, rows: rows, low: low };
+}
+console.log(JSON.stringify(out));""")
+        self.assertIn("populus balsamifera", got)
+        rises = [float(x) for x in re.search(r"rise: \[([\d., ]+)\]", _js("22n-willows.js")).group(1).split(",")]
+        for key, row in got.items():
+            with self.subTest(key):
+                self.assertEqual(row["variants"] % len(rises), 0)
+                for deg, v in row["rows"]:
+                    self.assertTrue(0 <= v < row["variants"], (deg, v))
+                    if deg >= 0:             # a bare twig of a tree climbs; the few that dip get the lowest build
+                        self.assertLess(abs(rises[v % len(rises)] - deg / 57.29578), 0.42, f"{deg} degrees: a catkin this far off plumb")
+                self.assertEqual({v for deg, v in row["rows"] if deg == 45}, {1, 4}, "and two of each build, by turns")
+                # In its own frame the ground is on -z, and the more its twig stands the less of a string's
+                # 4 to 7 cm is that way (the rest is back along the twig): so much, and 3 cm for the bud's scales.
+                for v, low, side in row["low"]:
+                    level = math.cos(rises[v % len(rises)])
+                    self.assertGreater(-low, 0.034 * level, f"variant {v}")
+                    self.assertLess(-low, 0.075 * level + 0.03, f"variant {v}")
+                    self.assertLess(side, 0.05, f"variant {v}: it swings out sideways")
 
     def test_the_caps_are_the_designs(self):
         caps = run_node(_layer() + "console.log(JSON.stringify(WOODY_PARTS));")
@@ -741,14 +841,20 @@ class TheTools(unittest.TestCase):
 
 #: The made plants and the months each is read back in: its blossom, its
 #: fruit before and in season, and what it holds on its bare twigs. A model
-#: added to a family's chunk adds its row here.
-MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5)}
+#: added to a family's chunk adds its row here. The first of a family is read
+#: at both details; its kin, whose parts go by the same road, at the higher.
+MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5),
+        "Amelanchier alnifolia": (5, 8), "Prunus pensylvanica": (5, 8), "Crataegus chrysocarpa": (5, 10),
+        "Salix bebbiana": (4, 5, 6), "Populus balsamifera": (1, 4, 6), "Salix petiolaris": (5, 6), "Salix interior": (4, 5)}
+AT_BOTH = ("Prunus virginiana", "Salix discolor")
 #: A month in which its model says it carries nothing: then nothing is drawn on
 #: it, and no general layer stands in. A plant that carries something in every
 #: month (winter buds) has no row.
-BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7}
+BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7, "Amelanchier alnifolia": 1, "Prunus pensylvanica": 1,
+                 "Crataegus chrysocarpa": 1, "Salix bebbiana": 7, "Populus balsamifera": 7, "Salix petiolaris": 8, "Salix interior": 8}
 #: A made plant drawn by rule, and the general layer that then draws it.
-BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card"))}
+BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card")),
+           "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),)}
 #: What the layer must carry before any real model asks it to is held with
 #: made-up models: the first model's own part, registered by the probe under a
 #: read species nobody has made (the first of each list that still is not).
@@ -791,7 +897,7 @@ def _scenes():
 
     for sci, months in MADE.items():
         for month in months:
-            for quality in (2, 1):
+            for quality in (2, 1) if sci in AT_BOTH else (2,):
                 add(f"{sci}|{month}|{quality}", sci, month, quality)
     for sci, month in BARE_OF_PARTS.items():
         add(f"{sci}|{month}|none", sci, month, 2)

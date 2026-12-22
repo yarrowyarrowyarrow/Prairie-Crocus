@@ -147,7 +147,7 @@
       open: { shape: 'strap', wid: 0.31, lean: 1.22, loose: 1.25, bend: [0.22, -0.3], hollow: 0.45, cup: 0.23,
               sepal: [0.5, 0.2, 1.75], stamens: 22, stamen: 0.26, spread: [0.1, 0.85], styles: 0.2 },
       last: 0.1, berries: [9, 8, 7], held: [3, 2, 4], berry: 0.0055, hang: 0.74, set: [0.24, 0.8], round: [4, 5], glare: 0.6,
-      mix: [[0.04, 0.16], [0.13, 0.38], [0.32, 0.44]], crown: [0.8, 0.6, 0.62], dust: 0.5, blush: 0.75,
+      mix: [[0, 0.1], [0.08, 0.26], [0.2, 0.42]], crown: [0.8, 0.6, 0.62], dust: 0.5, blush: 0.75,
       carry: { bud: [0.5, 700], flower: [0.5, 700], late: [0.5, 700], green: [0.4, 520], turn: [0.4, 520],
                fruit: [0.4, 520], held: [0.12, 160] },
       petal: '#f7f7f4', shade: '#d3dccb', cup: '#aab056', pistil: '#8fae4c', anther: '#c08a48', green: '#87a05c', bud: '#e9ecdc',
