@@ -3,7 +3,8 @@
 //   node far.cjs <base url> <job.json>
 //
 // job: {px, plants: [{name, scene (a URL under the base), height, width}], up: [degrees], round: [degrees],
-//       dist, sheet (a folder, or "")}.
+//       dist, screen (how many pixels tall, or 0 to fill the picture), look (a folder, or ""),
+//       opts (settings of HAND_CARD's, or null)}.
 // Each plant is drawn whole and as its far picture through the real viewer from
 // the same places, over black and then over white, so that what it covers of
 // each pixel is exact. One JSON line a plant. Run by far.py, which says what
@@ -104,7 +105,7 @@ const path = require('path');
             off += Math.abs(d);
           }
           row.apart += off / Math.max(1, w.sum + f.sum);
-          if (job.sheet && round === job.round[0]) pics.push([up, w, f]);
+          if (job.look && round === job.round[0]) pics.push([up, w, f]);
         }
         const n = job.round.length, m = metres;
         out.push({ up: up, whole_cm2: Math.round(row.whole / n * m * m * 1e4), far_cm2: Math.round(row.far / n * m * m * 1e4),
@@ -133,7 +134,7 @@ const path = require('path');
       const sheets = typeof handCardsNow === 'function' ? handCardsNow() : [];
       return { rows: out, url: url, side: sheets.length ? sheets[sheets.length - 1].side : 0 };
     }, [plant, job]);
-    if (got.url && job.sheet) fs.writeFileSync(path.join(job.sheet, plant.name + '_far.jpg'), Buffer.from(got.url.split(',')[1], 'base64'));
+    if (got.url && job.look) fs.writeFileSync(path.join(job.look, plant.name + '_far.jpg'), Buffer.from(got.url.split(',')[1], 'base64'));
     console.log(JSON.stringify({ name: plant.name, side: got.side, rows: got.rows }));
   }
   for (const e of new Set(errors)) console.log(e);

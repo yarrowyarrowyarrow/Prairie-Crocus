@@ -530,6 +530,7 @@
   for (const key in KINDS) {
     HAND_MODELS[key] = {
       key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
+      card: KINDS[key].sexes ? { each: true } : null,      // from a distance too, a male is a male (15ia-handcards.js)
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       // The tall ones come up with the spring; a mat is at the ground all year.
       rises: KINDS[key].head === 'pussytoes' ? {} : { leaf: true, budded: true },

@@ -5,7 +5,7 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── A plant made by hand, from a distance (V4.54, F369) ─────────────────────
+// ── A plant made by hand, from a distance (V4.54, F369; V4.61) ──────────────
 //
 // The owner, 22 December 2026, of the first twenty-five: *"Models look good in
 // 3d up close. Would like them to look better at a distance too."*
@@ -16,46 +16,52 @@
 // across a yard that is the plant thinned out, and across a yard is where most
 // plants are seen from.
 //
-// So beyond the distance a plant is drawn whole, it is now drawn **from
-// pictures of its own whole model**. The whole plant is photographed once,
-// from eight sides and from above, onto one sheet. In the plant's place stand
-// two cards: one upright that turns to face the eye and shows the picture
-// taken from nearest where the eye is, and one lying flat with the picture
-// from above. Four triangles carry every stem, leaf and flower the whole
-// model has, at the colours it has. The light geometry stays where it was,
-// drawn as nothing: it is still what casts the plant's shadow, what a click
-// picks and what the year slider grows (15j-byhand.js: `aGone`).
+// So beyond the distance a plant is drawn whole, it is drawn **from pictures
+// of its own whole model**, on one card: a dozen triangles that carry every
+// stem, leaf and flower the whole model has. The light geometry stays where it
+// was, drawn as nothing: it is still what casts the plant's shadow, what a
+// click picks and what the year slider grows (15j-byhand.js: `aGone`).
 //
-// **Which card shows follows the eye**: seen from the side a plant is its
-// upright card, from overhead the flat one, and between the two each thins
-// out through a screen of dots as the other fills in. A mat, wider than two
-// and a half times its height, keeps its flat card from every side, because
-// from the side a mat is still mostly its top.
+// Until V4.61 the pictures were taken level with the plant and from straight
+// above, stood on two flat cards, and lit alike all over. Measured beside the
+// whole plant (tools/hand_models/far.py) the two were alike in one view, a
+// level one, and nobody looks at a yard from the height of a leaf: from where
+// a walker's eye is, and from the height the 3D view opens at, a mat was a
+// line, a fireweed's leaves were a rosette laid over its flowers, and every
+// leaf was one tone. Four things changed:
 //
-// **The picture is taken under an even sky**, bright above and dimmer below,
-// and nothing else, and the card is then lit by the scene's own sun and sky
-// **as a plant is and not as the ground is**: its parts face every way, so it
-// takes the mean of the sky's light and the ground's, and a fixed share of
-// the sun's wherever the sun stands. So it darkens at dusk and under a tree
-// with everything round it, and no picture is taken again when the light
-// changes. (Lit as a level surface, which was the first try, a dry yarrow in
-// January's low sun over snow was nearly black beside the whole one: stems
-// face a low sun and take the snow's light from below, and level ground does
-// neither.)
-// **Sun and shade are read once a plant**, at its top: a card lit point by
-// point takes the shadow of its own light plant as dark streaks. A picture is
-// taken once for a kind, stage, size and leaf colour, of the kind's first
-// variant: the variants differ by a stem or two, which a distance does not show.
+// **The pictures are taken from where the eye is.** A ring of eight from a
+// walker's height, a ring of seven from half way up the sky, and one from
+// straight above. The two nearest the eye's bearing are shown, one becoming
+// the next over the last of the turn between them.
 //
-// **A smaller copy of the picture keeps as much of it covered** as the full
-// one: left to the usual halving, a flower two texels across is averaged away
-// by the first copy, and a far plant loses its flowers first.
+// **The card stands where the plant's own parts are** (_hdCardShape). It is one
+// sheet bent along its height, each row as far before or behind the plant's
+// middle as what is seen there is: a mat's leaves lie on the ground toward the
+// eye and away from it, and the flower stalks over them stand up. So a
+// picture taken from fifteen degrees up is still right from five and from
+// twenty-five.
 //
-// What a card cannot do: sway, and turn smoothly. Walked round, the picture
-// changes eight times in the circle; close to, a card would read as a card,
-// which is why the whole plant is what is drawn close to. (Three cards crossed
-// at the plant's middle were tried first: from most sides a clump of stems
-// showed as two bunches with a gap between.)
+// **Which way every leaf faces is photographed with its colour**, on a second
+// sheet, and the card is lit by it (handCardLit): sun on the leaves that face
+// it, light through those that have it behind them, sky from above and the
+// ground's light from below, wherever the sun stands. No picture is taken
+// again when the light changes, and none carries a light of its own. (Before,
+// a card was lit as a level surface, then as one standing sheet with five
+// numbers fitted to make it pass for a plant; a far plant had half the light
+// and dark in it of a near one, and an aster was a third too bright.)
+//
+// **A plant shades itself** (hdStands): what has more of the plant between it
+// and the sun gets less of the sun. Shade from anything else, a tree or a
+// fence, is read once a plant, at its top: a card shaded point by point takes
+// the shadow of its own light plant as dark streaks.
+//
+// A sheet is taken once for a kind, stage, size and leaf colour, of the kind's
+// first variant: the variants differ by a stem or two, which a distance does
+// not show. Where they are a plant's sexes each has its own: `card: { each }`.
+//
+// What a card cannot do: sway, and turn smoothly. Close to, it would read as a
+// card, which is why the whole plant is what is drawn close to.
 //
 // This chunk is listed before 15j-byhand.js because the chunks after that one
 // are each a plant's (tests/test_hand_models.py); it calls nothing of the
@@ -81,7 +87,8 @@ const HAND_CARD = {
   dots: 0.125,              // half of one sample's share of a pixel: a screen of dots moves a pixel's cover so far
                             // either way, so that a blade that covers less than a sample is not simply lost
   turn: 0.12,               // the share of the turn from one picture to the next in which the one becomes the other
-  swap: [22, 32],           // degrees overhead over which the low ring gives way to the high one
+  swap: [27, 33],           // degrees overhead over which the low ring gives way to the high one: just over where a
+                            // walker sees a low plant three metres off, for between the two it is faintly double
   over: [0.9, 0.5],         // the view from above takes over at this slope, and this much steeper for each time
                             // the plant is taller than it is wide to one side
   swapOver: 4,              // degrees to either side of there, over which the one goes and the other comes
@@ -96,15 +103,16 @@ const HAND_CARD = {
   keep: 48,                 // sheets kept; the oldest go
 };
 const _HD_DEG = Math.PI / 180;
-const _HAND_CARDS = new Map();          // key -> {geo, mat, tex, used}
+const _HAND_CARDS = new Map();          // key -> {geo, mat, pic: {map, faces}, shape, used}
 let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0;
 
 // Whether a picture's cover can be drawn as a share of a pixel: the canvas
 // keeps several samples a pixel (it asks for them: 01-core.js), and the share
 // of them a card covers is then its picture's alpha. A blade thinner than a
-// texel is a faint line that way. Cut out, which is all one sample a pixel
-// allows, it is a blob or nothing: V4.55's fescue from three metres was a
-// bowl of blotches (docs/plans/V4.56-the-far-pictures-soft.md).
+// texel is a faint line that way. Where it keeps one, a pixel is drawn or not
+// by a screen of dots, as often as its cover says. (Cut out at a share of its
+// cover, which was the way until V4.61, such a blade is a blob or nothing:
+// V4.55's fescue from three metres was a bowl of blotches.)
 function _hdCardSoft() {
   if (HAND_CARD.soft !== null) return !!HAND_CARD.soft;
   try {
