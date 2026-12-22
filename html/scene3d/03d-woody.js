@@ -397,6 +397,11 @@ function _woodyPlan(d, quality, p) {
               crown, clear: crown ? _wdClamp(d.clear || 0, 0, 0.6) : 0,
               // A young shrub has sent up fewer of its stems.
               stems: _wdClamp(Math.round((d.stems || 1) * (0.4 + 0.6 * tier)), 1, WOODY_STEMS_MAX) };
+  const row = p && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
+  if (row && row.low) {                                             // a juniper: 22g-conifers.js
+    Object.assign(P, { low: row.low, flat: row.low.flat, faceUp: row.low.up, needles: true, open: row.open });
+    if (!P.ground) P.area = Math.PI * R * (R + 2 * H) * 0.7;
+  }
   _woodyBranchEnds(P, p, P.budget * 0.62);
   P.shoots = Math.max(P.stems, Math.round(P.cards / WOODY_PER_SHOOT));
   return P;
@@ -472,6 +477,7 @@ function _wdChild(G, p, tg, len, r, quota, psi) {
 
 // The stems from the ground, by form, each with its branches.
 function _woodyStems(G) {
+  if (G.P.low) return _wdLow(G);                                    // 22g-conifers.js
   const P = G.P, rng = G.rng, { H, R } = P, N = P.stems;
   const r0 = _wdClamp(WOODY_PIPE * Math.sqrt(R * H / N), 0.0015, 0.07);
   const rb = Math.min(R * _WD_BASE[P.form], P.form === 'clump' ? 0.05 * Math.sqrt(N * H) : R)

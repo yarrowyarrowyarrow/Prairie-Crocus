@@ -66,13 +66,16 @@ function sprigSeason(p, month) {
   return { state: 'leaf', key: 'leaf' + hex, ref: c };
 }
 
+// What the ground is doing while a juniper is in its winter bronze (seasonGround).
+const _SP_COLD = { dormant: 1, snow: 1, waking: 1 };
+
 // ── the photograph ──────────────────────────────────────────────────────────
 const _SP_VEINS = { pinnate: 0, arc: 1, palm: 2, par: 3 };
 const _SP_PHOTO = {};
 function _spPhotoLeaf() {
   return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() },
+    uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() }, uPale: { value: new THREE.Vector3(0.5, 0.56, 0.54) },
                 uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uYoung: { value: 0 } },
     vertexShader: `attribute vec3 aAt, aOwn;
 varying vec3 vAt, vOwn, vN;
@@ -82,7 +85,7 @@ void main() {
 }`,
     fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
 varying vec3 vAt, vOwn, vN;       // across and up the blade in shares of its length, and how far to its margin; its own chance, how new, its shade
-uniform vec3 uCol, uBack, uFall;
+uniform vec3 uCol, uBack, uFall, uPale;
 uniform float uTurn, uTurns, uWide, uQuilt, uYoung;
 uniform vec4 uVein;               // their kind, how many, how steep, how pale
 void main() {
@@ -110,7 +113,8 @@ void main() {
     c *= 0.86 + 0.28 * fract( vOwn.x * 7.31 );
   } else {
     c *= mix( vec3( 0.8, 0.84, 0.9 ), vec3( 1.2, 1.14, 1.0 ), vOwn.x );
-    c = mix( c, c * vec3( 1.7, 1.42, 1.02 ), 0.6 * vOwn.y );
+    if ( vOwn.y > 0.0 ) c = mix( c, c * vec3( 1.7, 1.42, 1.02 ), 0.6 * vOwn.y );
+    else c = mix( c, uPale, - vOwn.y );                                                    // a needle's white side (22g-conifers.js)
   }
   c *= 0.94 + 0.12 * y;
   if ( front ) c *= mix( vec3( 1.0 ), vec3( 1.7, 1.55, 1.25 ), veins * uVein.w );
@@ -182,7 +186,7 @@ function woodySpraysCan() {
 
 // Photograph the four branch ends of `sp` as they are in the state `S`.
 function _spTake(sp, S) {
-  const row = sp.row, o = row.leaf, u = _spPhotoLeaf().uniforms, tint = row.tint || [1, 1, 1], [w, h] = _spTile();
+  const row = sp.row, o = row.leaf, u = _spPhotoLeaf().uniforms, tint = (row.tint || [1, 1, 1]).map((v, i) => v * (S.cold ? row.winter[i] : 1)), [w, h] = _spTile();
   const set = (v, c, k) => v.set(c.r * k[0], c.g * k[1], c.b * k[2]);
   set(u.uCol.value, S.state === 'turn' ? S.from : S.ref, tint);
   u.uBack.value.set(...row.back);
@@ -210,7 +214,9 @@ const _spTile = () => (QUALITY >= 2 ? SPRIG.tile : SPRIG.tile.map((n) => Math.ro
 function woodySprigLook(geo, p, month) {
   const sp = geo && geo.userData.sprig;
   if (!sp || typeof renderer === 'undefined' || !renderer) return null;
-  const S = sprigSeason(p, month), soft = _hdCardSoft(), key = ['sprig', sp.key, S.key, QUALITY, soft ? 's' : 'd'].join('|');
+  const S = sprigSeason(p, month);
+  if (sp.row.winter && S.state === 'leaf' && _SP_COLD[seasonGround(month)]) { S.cold = true; S.key += '|cold'; }
+  const soft = _hdCardSoft(), key = ['sprig', sp.key, S.key, QUALITY, soft ? 's' : 'd'].join('|');
   let c = _SPRIG_LOOKS.get(key);
   if (!c) {
     const pic = _spTake(sp, S);

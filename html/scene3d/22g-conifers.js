@@ -27,11 +27,14 @@
 //  * how a branch divides: a spruce's flat spray, a pine's few candles each
 //    ending in a brush, a juniper's crowd of short twigs.
 //
-// A row, metres and radians. `needle`: `wide`; `per` how many to a metre of
+// A row, metres and radians. `needle`: `wide`; `long`, by what the recorded
+// length is multiplied where the photographs show longer; `per` how many to a metre of
 // twig (nodes: whorls, pairs, rosettes); `stand` how far off its twig;
 // `sweep` how far those beneath turn up to the light; `bow` how much it
 // curves on toward the tip; `held` the share of a twig's length, from its
-// tip, that keeps its needles; `new` how much paler this year's are.
+// tip, that keeps its needles; `new` how much paler this year's are; `white`
+// how white its upper side is, the side toward the twig's tip (a juniper's).
+// `winter`: what the needles' colour is by in the cold months (`tint`).
 // `side`, `angle`, `aspect`: as a leafy row's; `taper`: the spray narrows to
 // its tip as a fern does, more than 1 faster; `sub`: metres between the twigs
 // on a side twig. `clump`: how wide one brush is, which is what the eye takes
@@ -49,7 +52,11 @@
 // on it; `wide` how far its side branches reach, in the same, `side` the angle
 // they leave at and `hang` how much they droop; `uneven` how much shorter than
 // the outline a limb may be; `flat` how far off level its cards stand round a
-// branch, and `up` how much they face the sky.
+// branch, and `up` how much they face the sky. `low`: the same for a juniper's
+// (`_wdLow`), with how many `limbs`, how high its `edge` stands to its middle,
+// how many lie along the ground (`skirt`), how steeply a limb sets out
+// (`rise`), how far its wood lies under its leaves (`sink`, metres), and the
+// share of a limb from the root that shows any (`wood`).
 
 const TIER_BASE = { gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, per: 2.2 };
 const NEEDLE_BASE = {
@@ -63,20 +70,25 @@ const NEEDLE_BY_SPECIES = {
   // Blue-green and stiff on pale tan twigs, crowded to the upper side, each side twig a bottle brush.
   'picea glauca': { aspect: 0.6, taper: 0.6, tier: {} },
   // Half as long, blunt and closer, on rusty twigs.
-  'picea mariana': { aspect: 0.55, taper: 0.6, tier: { each: 5, low: -0.5, high: 0.5, sag: 0.14, lift: 0.26, wide: 0.42, hang: 0.3 }, side: 0.016, sub: 0.022, clump: 0.016, needle: { wide: 0.0012, per: 2100, stand: 1.05 }, twig: { col: '#9a5f3a', old: '#6d5846', r: 0.0012 } },
+  'picea mariana': { aspect: 0.55, taper: 0.6, tint: [1.62, 1.32, 1.12], tier: { gap: 0.27, each: 5, low: -0.5, high: 0.5, sag: 0.14, lift: 0.26, wide: 0.42, hang: 0.3 }, side: 0.016, sub: 0.022, clump: 0.016, needle: { wide: 0.0012, per: 2100, stand: 1.05 }, twig: { col: '#9a5f3a', old: '#6d5846', r: 0.0012 } },
   // Pairs, spread in a V and a little twisted, on the last hand's breadth or two of each shoot.
   'pinus banksiana': { tier: { gap: 0.62, each: 4, low: 0.0, high: 0.95, sag: 0.04, lift: 0.16, bare: 0.42, wide: 0.42, side: 0.85, hang: -0.4, uneven: 0.62, flat: 1.3, up: 0.45, per: 3.2 },
-    tint: [1.3, 1.15, 1.05], aspect: 0.95, side: 0.085, angle: 0.75, taper: 0.5, sub: 0.11, plane: 0.9, climb: 0.45, clump: 0.05, open: 0.75, through: 0.24, gloss: 0.35,
-    needle: { borne: 'pair', wide: 0.0014, per: 460, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
+    tint: [1.75, 1.45, 1.12], aspect: 0.95, side: 0.085, angle: 0.75, taper: 0.5, sub: 0.11, plane: 0.9, climb: 0.45, clump: 0.05, open: 0.75, through: 0.24, gloss: 0.35,
+    needle: { borne: 'pair', wide: 0.0014, per: 620, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
     twig: { col: '#8d5f3c', old: '#6f5a4a', r: 0.0026, zig: 0.02 }, bud: { len: 0.012, wid: 0.005, col: '#8a4a30' } },
   // Soft rosettes along fine twigs, gold in fall, and only their spurs in winter.
-  'larix laricina': { tier: { gap: 0.42, each: 5, low: -0.12, high: 0.7, sag: 0.06, lift: 0.1, wide: 0.42, hang: 0.12, uneven: 0.45, flat: 1.1, up: 0.6 }, aspect: 0.8, side: 0.05, angle: 1.0, taper: 0.7, sub: 0.06, plane: 0.7, climb: 0.05, clump: 0.03, open: 0.75, tint: [0.98, 1.0, 1.05], through: 0.34, gloss: 0.15,
+  'larix laricina': { tier: { gap: 0.42, each: 5, low: -0.12, high: 0.7, sag: 0.06, lift: 0.1, wide: 0.42, hang: 0.12, uneven: 0.45, flat: 1.1, up: 0.6 }, aspect: 0.8, side: 0.05, angle: 1.0, taper: 0.7, sub: 0.06, plane: 0.7, climb: 0.05, clump: 0.03, open: 0.75, tint: [1.12, 1.05, 0.96], through: 0.34, gloss: 0.15,
     needle: { borne: 'rosette', wide: 0.0009, per: 75, many: 17, stand: 0.85, sweep: 0.2, bow: 0.15, held: 1, new: 0 },
     twig: { col: '#a5744a', old: '#6e5a48', r: 0.0012, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0024, col: '#5a4636' } },
   // Threes, sharp, standing straight out, a white stripe down each one's upper side.
-  'juniperus communis': { aspect: 0.75, side: 0.014, angle: 0.75, taper: 0.7, sub: 0.018, plane: 0.8, climb: 0.1, clump: 0.02, through: 0.16, gloss: 0.3,
-    needle: { borne: 'whorl', wide: 0.0014, per: 300, stand: 1.0, sweep: 0.15, bow: 0.25, held: 1, new: 0.55, stripe: 0.5 },
+  'juniperus communis': { low: { limbs: 44, edge: 0.34, skirt: 0.36, bare: 0.2, wide: 0.34, side: 0.85, hang: -0.25, flat: 1.2, up: 0.55, per: 2.4, rise: 0.5, sink: 0.05, wood: 0.45 }, aspect: 0.78, side: 0.022, angle: 0.8, taper: 0.6, sub: 0.024, plane: 0.8, climb: 0.1, clump: 0.026, through: 0.2, gloss: 0.3,
+    tint: [1.85, 2.1, 1.25], winter: [1.15, 0.68, 1.4],
+    needle: { borne: 'whorl', long: 1.4, wide: 0.0017, per: 210, stand: 0.9, sweep: 0.1, bow: -0.12, held: 1, new: 0.4, white: 0.5 },
     twig: { col: '#b08a58', old: '#8a6a4a', r: 0.0011, zig: 0.02 } },
+  // Cords of scales, blue-green, in close ferny sprays that stand up off trailing limbs.
+  'juniperus horizontalis': { low: { limbs: 46, edge: 0.7, skirt: 0.2, bare: 0.1, wide: 0.3, side: 0.8, hang: -0.5, flat: 1.1, up: 0.7, per: 2.2, rise: 0.12, sink: 0.035, wood: 0.5 }, winter: [1.05, 0.66, 0.55], aspect: 0.6, side: 0.011, angle: 0.7, taper: 0.6, sub: 0.008, plane: 0.7, climb: 0.25, clump: 0.014, through: 0.16, gloss: 0.25,
+    needle: { borne: 'scale', wide: 0.0013, per: 2300, stand: 0.36, sweep: 0, bow: 0, held: 1, new: 0.5 },
+    twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0009, zig: 0.03 }, bud: { len: 0 } },
 };
 
 const _NEEDLE_ROWS = new Map();
@@ -87,6 +99,7 @@ function needleRowFor(p) {
   const row = _lrOver(NEEDLE_BASE, own);
   row.needled = true; row.per = 1; row.needle = Object.assign({}, NEEDLE_BASE.needle, own.needle);
   if (own.tier) row.tier = Object.assign({}, TIER_BASE, own.tier);
+  if (own.low) row.low = own.low;
   row.leaf = Object.assign({}, row.leaf, { wide: row.needle.wide / Math.max(0.004, d.leaf_m) });
   row.key = [sp, d.leaf_shape].join('|');
   _NEEDLE_ROWS.set(sp, row);
@@ -142,7 +155,8 @@ function _ndBrush(B, E, pts, len, from) {
       // Lit as the brush is where it stands: outward from the twig, and a little by its own turn.
       const out = spur ? _hdAdd(_hdMul(spur, 0.6), _hdMul(d, 0.4)) : r;
       const n = _hdUnit([out[0] * 0.8 + (chance() - 0.5) * 0.7, out[1] * 0.8 + (chance() - 0.5) * 0.7, out[2] * 0.8 + 0.5]);
-      const own = [chance(), fresh], at = spur ? foot : _hdAdd(foot, _hdMul(r, row.twig.r * 0.8));
+      // What is seen of a needle is its back, or, where it leans away from the eye, its white upper side.
+      const own = [chance(), N.white ? fresh - (1 + fresh) * N.white * Math.max(0, Math.min(1, 1.4 * (axis[2] * Math.sin(stand) - r[2] * Math.cos(stand)))) : fresh], at = spur ? foot : _hdAdd(foot, _hdMul(r, row.twig.r * 0.8));
       if (kind === 'pair') {
         const w = _hdUnit(_hdCross(d, chance() < 0.5 ? r : _hdCross(d, r))), vee = N.vee * (0.6 + 0.8 * chance());
         for (const side of [1, -1]) _ndNeedle(B, at, _hdUnit(_hdAdd(d, _hdMul(w, side * vee))), k * (0.9 + 0.2 * chance()), wide, n, own, N.bow * (0.4 + chance()), _hdUnit(_hdAdd(a, _hdMul(w, -side * 0.8))));
@@ -157,7 +171,7 @@ function needledBuild(row, L, h, g, seed, how) {
   const rnd = mulberry32(seed), B = _spNew(), N = row.needle, tw = row.twig, px = how.px || SPRIG.tile[1];
   B.leaf.nrm = [];
   // Seen small, fewer of them and as much wider: what they cover is the same.
-  const E = { row, L: L * (how.size || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false,
+  const E = { row, L: L * (how.size || 1) * (N.long || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false,
               few: Math.max(1, Math.min(8, Math.round(h / px / N.wide))), young: handRgb(tw.col), old: handRgb(tw.old), bud: handRgb(row.bud.col) };
   const top = Math.max(h * 0.5, h - 0.75 * L), half = h * row.aspect / 2, up = _hdMul(g, -1);
   const twig = (from, dir, len, r, order) => {
@@ -220,28 +234,66 @@ function _crTiers(G, trunks) {
       limbs.push({ pts, l, u, a, y });
     }
   }
-  const all = limbs.reduce((s, q) => s + q.l, 0), every = _wdClamp(all / Math.max(1, P.cards / T.per - limbs.length), 0.07, 0.4);
-  for (const { pts, l, u, a, y } of limbs) {
-    const rT = _crTaper(tr.r, y / tr.y1), r = Math.max(0.004, Math.min(rT * 0.5, 0.004 + 0.009 * l)), shade = 0.6;
-    if (r > 2.2 * G.tube) _crTube(G.S, pts, r, r * 0.2, 4, shade);
-    else for (let i = 0, m = 3 + Math.round(_wdClamp(1.5 * l, 0, 3)); i < m; i++) woodStrip(G.S, _crAt(pts, i / m), _crAt(pts, (i + 1) / m), r * (1 - 0.8 * i / m), r * (1 - 0.8 * (i + 1) / m), shade);
-    if (G.joints) G.joints.push({ tr, t: y / tr.y1, a, r });
-    G.shoots.push({ a: _crAt(pts, 0.74), b: pts[3] });
-    const n = Math.max(1, Math.round((0.93 - T.bare) * l / every)), first = rng() < 0.5 ? 1 : -1;
-    for (let j = 0; j < n; j++) {
-      const s = T.bare + (0.93 - T.bare) * (j + 0.2 + 0.6 * rng()) / n, d = _crDir(pts, s), across = _lbUnit(_lbCross(d, up)), side = (j % 2 ? 1 : -1) * first;
-      const b = T.wide * l * Math.min(1, 0.5 + (s - T.bare) / 0.3) * Math.pow(1 - s, 0.7) * (0.7 + 0.6 * rng()) + 0.03, w = T.side * (1 - 0.3 * s) * (0.8 + 0.4 * rng());
-      const to = _lbUnit([d[0] * Math.cos(w) + across[0] * side * Math.sin(w), d[1] * Math.cos(w) + across[1] * side * Math.sin(w) - T.hang * (0.3 + 1.4 * rng()) * (1 - 0.7 * u), d[2] * Math.cos(w) + across[2] * side * Math.sin(w)]);
-      const from = _crAt(pts, s), end = _lbAdd(from, to, b);
-      if (b > 0.12) woodStrip(G.S, from, end, Math.max(0.002, 0.35 * r * (1 - 0.5 * s)), 0.0016, shade);
-      G.shoots.push({ a: from, b: end });
-    }
+  for (const q of limbs) {
+    q.r = Math.max(0.004, Math.min(_crTaper(tr.r, q.y / tr.y1) * 0.5, 0.004 + 0.009 * q.l));
+    if (G.joints) G.joints.push({ tr, t: q.y / tr.y1, a: q.a, r: q.r });
   }
+  _crClothe(G, limbs, T);
   G.shoots.push({ a: _crAt(tr.pts, 0.94), b: tr.pts[tr.pts.length - 1] });
   // How dark it is in there: by how far in from the outline, at its own height.
   // (Needles pass the light about among them: a spruce's is never black.)
   G.out = (q) => {
     const x = _wdClamp(Math.hypot(q[0], q[2]) / Math.max(0.12, R * G.env(_wdClamp(q[1] / H, P.base, 0.97))), 0, 1);
     return Math.sqrt(0.3 + 0.7 * x * x);
+  };
+}
+
+// The wood of each of `limbs` ({pts, l: its length, r: its radius, u: how far
+// up the crown, 0 to 1}), and the shoots its cards are laid along: its own end,
+// and side branches to its two sides from `bare` of the way along it, as many
+// as the crown's cards will clothe.
+function _crClothe(G, limbs, T) {
+  const P = G.P, rng = G.rng, up = [0, 1, 0], shade = 0.6;
+  const all = limbs.reduce((s, q) => s + q.l, 0), every = _wdClamp(all / Math.max(1, P.cards / T.per - limbs.length), 0.05, 0.4);
+  for (const { pts, l, r, u } of limbs) {
+    // (A juniper's limbs are under its leaves, and only seen near the root.)
+    const wood = T.sink ? [0, 1, 2, 3].map((i) => { const q = _crAt(pts, i / 3 * T.wood); return i ? [q[0], Math.max(0.01, q[1] - T.sink), q[2]] : q; }) : pts;
+    if (r > 2.2 * G.tube) _crTube(G.S, wood, r, r * 0.2, 4, shade);
+    else for (let i = 0, m = 3 + Math.round(_wdClamp(1.5 * l, 0, 3)); i < m; i++) woodStrip(G.S, _crAt(wood, i / m), _crAt(wood, (i + 1) / m), r * (1 - 0.8 * i / m), r * (1 - 0.8 * (i + 1) / m), shade);
+    G.shoots.push({ a: _crAt(pts, 0.74), b: pts[pts.length - 1] });
+    const n = Math.max(1, Math.round((0.93 - T.bare) * l / every)), first = rng() < 0.5 ? 1 : -1;
+    for (let j = 0; j < n; j++) {
+      const s = T.bare + (0.93 - T.bare) * (j + 0.2 + 0.6 * rng()) / n, d = _crDir(pts, s), across = _lbUnit(_lbCross(d, up)), side = (j % 2 ? 1 : -1) * first;
+      const b = T.wide * l * Math.min(1, 0.5 + (s - T.bare) / 0.3) * Math.pow(1 - s, 0.7) * (0.7 + 0.6 * rng()) + 0.03, w = T.side * (1 - 0.3 * s) * (0.8 + 0.4 * rng());
+      const to = _lbUnit([d[0] * Math.cos(w) + across[0] * side * Math.sin(w), d[1] * Math.cos(w) + across[1] * side * Math.sin(w) - T.hang * (0.3 + 1.4 * rng()) * (1 - 0.7 * u), d[2] * Math.cos(w) + across[2] * side * Math.sin(w)]);
+      const from = _crAt(pts, s), end = _lbAdd(from, to, b);
+      if (b > 0.12 && !T.sink) woodStrip(G.S, from, end, Math.max(0.002, 0.35 * r * (1 - 0.5 * s)), 0.0016, shade);
+      G.shoots.push({ a: from, b: end });
+    }
+  }
+}
+
+// ── a low juniper ───────────────────────────────────────────────────────────
+// Limbs from one root, spreading every way and lying on the ones below, the
+// inner ones higher, each clothed nearly from its foot with its tip turned up.
+// Laid as any mat's (`_woodyStems`, 03d-woody.js) they were spokes, with a ring
+// of leaves at their ends and nothing in the middle.
+function _wdLow(G) {
+  const P = G.P, rng = G.rng, { H, R } = P, T = P.low, limbs = [], turn = rng() * 6.283;
+  const n = Math.max(12, Math.round(T.limbs * (0.45 + 0.55 * P.tier))), dome = (x) => T.edge + (1 - T.edge) * Math.sqrt(Math.max(0, 1 - x * x));
+  for (let i = 0; i < n; i++) {
+    const x = Math.sqrt((i + 0.4) / n), a = turn + i * 2.39996 + (rng() - 0.5) * 0.35, c = Math.cos(a), s = Math.sin(a);
+    // Every so many of the outer ones lie along the ground, under the rest.
+    const lies = x > 0.45 && rng() < T.skirt, far = R * x * (0.86 + 0.2 * rng()), top = Math.max(0.05, H * dome(x) * (lies ? 0.18 + 0.3 * rng() : 0.8 + 0.24 * rng()));
+    const at = (f, h) => [c * far * f - s * far * 0.1 * Math.sin(3 * f + i), Math.max(0.03, top * h), s * far * f + c * far * 0.1 * Math.sin(3 * f + i)];
+    const pts = [[c * 0.04 * R, 0, s * 0.04 * R], at(0.34, T.rise), at(0.72, 0.4 + 0.42 * T.rise), at(1, 1)];
+    let l = 0;
+    for (let k = 1; k < 4; k++) l += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]);
+    limbs.push({ pts, l, u: 0.3, r: Math.max(0.003, 0.004 + 0.006 * l) });
+  }
+  _crClothe(G, limbs, T);
+  G.out = (q) => {
+    const x = Math.hypot(q[0], q[2]) / R, k = _wdClamp(Math.max(x, q[1] / Math.max(0.05, H * dome(Math.min(1, x)))), 0, 1);
+    return Math.sqrt(0.25 + 0.75 * k * k * k);
   };
 }

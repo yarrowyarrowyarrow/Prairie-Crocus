@@ -191,20 +191,23 @@ function _crownPlan(d, quality, p) {
   const b = CROWN_BUDGET[_wdClamp(quality, 1, 2)];
   const budget = Math.round(b[0] + (b[1] - b[0])
     * _wdClamp((H - CROWN_BUDGET_H[0]) / (CROWN_BUDGET_H[1] - CROWN_BUDGET_H[0]), 0, 1));
+  // A conifer on limbs in tiers (22g-conifers.js) keeps its low ones while it is
+  // young: a pine bare for four tenths of its height at fifteen metres is not at five.
+  const row = needles && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
+  const clear = row && row.tier ? d.clear * _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : d.clear;
   // The crown's shell: its side, band by band, and half its top.
   let area = 0;
   for (let i = 0; i < 24; i++) {
     const t = (i + 0.5) / 24;
-    area += 2 * Math.PI * R * crownEnvelope(d.form, t, d.clear) * H / 24;
+    area += 2 * Math.PI * R * crownEnvelope(d.form, t, clear) * H / 24;
   }
   area = area * 0.8 + Math.PI * R * R * 0.4;
   const need = WOODY_COVER * (CROWN_OPEN[kind] || 1) * area
     / (spray.w * L * spray.h * L * (spray.leafCover || spray.cover) * 0.6);
   const P = { H, R, L, shape: d.leaf_shape, form: d.form, budget, area, need, spray, tier,
-              gain: 1, cards: 0, base: d.clear, faceUp: CROWN_FACE_UP[kind], trunks: Math.max(1, Math.min(12, d.trunks || 1)),
+              gain: 1, cards: 0, base: clear, faceUp: CROWN_FACE_UP[kind], trunks: Math.max(1, Math.min(12, d.trunks || 1)),
               limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles, open: CROWN_OPEN[kind] || 1 };
   P.conifer = needles && (d.form === 'conical' || d.form === 'spire');
-  const row = needles && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
   if (row && row.tier) Object.assign(P, { tier: row.tier, flat: row.tier.flat, faceUp: row.tier.up, open: row.open });      // 22g-conifers.js
   const span = H * (1 - P.base);
   P.limbCount = P.conifer
