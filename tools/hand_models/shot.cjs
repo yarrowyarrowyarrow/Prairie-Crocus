@@ -90,7 +90,10 @@ const fs = require('fs');
           if (stage) {
             const size = part.len * F.scale * (F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size);
             _wpPlace(m, best, of(part.sit.how, 'along'), of(part.sit.back, 0), size);
-            mid.setFromMatrixPosition(m).addScaledVector(v.setFromMatrixColumn(m, 1).normalize(), size * 0.5);
+            // Its middle as it is built this month: a cherry's fruit hangs in the first sixth of its box.
+            const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
+            const [, y0, y1] = _hdCardBounds(handGeometry(_wpKit(model, part, as), stage, 0, 2, part.len, part.wid));
+            mid.setFromMatrixPosition(m).addScaledVector(v.setFromMatrixColumn(m, 1).normalize(), size * (y0 + y1) / 2);
           }
           const off = new THREE.Vector3(...s.at).sub(to).normalize().multiplyScalar(s.part);
           s.looks_at = mid.toArray(); s.at = mid.clone().add(off).toArray();

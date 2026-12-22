@@ -170,7 +170,11 @@ function _crBranchlet(shape, perNode) {
     g.restore();
   }
   const px = img.width / one.w;                     // a leaf, in the shoot's pixels
-  sp = Object.assign(woodyMask('branchlet-' + key, cv), { w: S / (px * k), h: S / (px * k), leaves: 0 });
+  // `reach`: how far up this card its middle shoot ends. A shrub's shoot fills
+  // its card; here the leaves stop a little past halfway, and a part made by
+  // hand set at the card's own end stood 0.2 to 0.3 m out in the air (V4.62).
+  sp = Object.assign(woodyMask('branchlet-' + key, cv), { w: S / (px * k), h: S / (px * k), leaves: 0,
+                                                          reach: 1.3 * h / S });
   _CR_BRANCHLETS.set(key, sp);
   return sp;
 }
@@ -380,6 +384,7 @@ function buildCrownGeo(p, v) {
   foliageGeo.userData.sites = woodySites(P, G.tips, G.feet, sxz, sy, P.base * 0.9);
   branchGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);
   for (const g of [foliageGeo, branchGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
+  foliageGeo.userData.reach = P.spray.reach || 1;
   foliageGeo.userData.cut = P.spray;
   foliageGeo.userData.woody = { triangles: (G.F.idx.length + G.S.idx.length) / 3,
                                 stemTriangles: G.S.idx.length / 3, plan: P,

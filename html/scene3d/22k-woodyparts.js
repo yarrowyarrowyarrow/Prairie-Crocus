@@ -235,7 +235,7 @@ function partFrames(p, month, most) {
   const T = _wpTmp(), sites = geo.userData.sites, n = Math.min(sites.length, most == null ? sites.length : most);
   T.q.setFromAxisAngle(T.up, host.rotY);
   T.M.compose(T.a.set(host.x, host.gy, host.z), T.q, T.s.set(host.sxz, host.sy, host.sxz));
-  const frames = [];
+  const frames = [], reach = geo.userData.reach || 1;     // a tree's leaves end short of their card's end (03e-crowns.js)
   let grown = 0, counted = 0;
   for (let i = 0; i < n; i++) {
     const st = sites[i];
@@ -244,10 +244,12 @@ function partFrames(p, month, most) {
     const dx = T.a.x - T.b.x, dy = T.a.y - T.b.y, dz = T.a.z - T.b.z, len = Math.hypot(dx, dy, dz);
     if (!(len > 1e-6)) continue;
     if (st.len > 1e-6) { grown += len / st.len; counted++; }
+    T.a.lerp(T.b, 1 - reach);                       // (nothing, to the last bit, where the leaves fill their card)
     const ox = T.a.x - host.x, oz = T.a.z - host.z, out = Math.hypot(ox, oz);
-    frames.push({ x: T.a.x, y: T.a.y, z: T.a.z, dx: dx / len, dy: dy / len, dz: dz / len, len: len,
+    const vx = st.fx - st.x, vy = st.fy - st.y, vz = st.fz - st.z, k = 1 - reach;
+    frames.push({ x: T.a.x, y: T.a.y, z: T.a.z, dx: dx / len, dy: dy / len, dz: dz / len, len: len * reach,
                   ox: out > 1e-6 ? ox / out : 1, oz: out > 1e-6 ? oz / out : 0,
-                  ux: st.x, uy: st.y, uz: st.z, vx: st.fx - st.x, vy: st.fy - st.y, vz: st.fz - st.z });
+                  ux: st.x + vx * k, uy: st.y + vy * k, uz: st.z + vz * k, vx: vx * reach, vy: vy * reach, vz: vz * reach });
   }
   // How stiff the plant is where its parts sit: its wood's sway out of leaf,
   // its leaves' in leaf (04-quality.js gives a tree needles by the same rule).
