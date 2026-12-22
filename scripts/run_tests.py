@@ -588,7 +588,8 @@ def main(argv=None) -> int:
     if os.environ.get("RUN_SLOW") == "1":
         args.all = True
 
-    names = args.modules or all_test_modules()
+    # Named twice, a module would run beside itself and both write one results file: each reads as crashed.
+    names = list(dict.fromkeys(args.modules)) or all_test_modules()
     unknown = [m for m in args.exclude if m not in names]
     if unknown:
         # An exclusion that matches nothing is a typo, and a typo here quietly
