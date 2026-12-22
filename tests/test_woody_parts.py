@@ -627,6 +627,30 @@ console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55)
         self.assertIn("foliageGeo.userData.reach = P.spray.reach || 1;", crowns)
         self.assertNotIn("userData.reach", _js("03d-woody.js"), "a shrub's leaves fill their card")
 
+    def test_a_models_parts_may_stand_all_over_the_crown(self):
+        """A plant carries 900 parts and a tree has several thousand shoots:
+        dealt to the outermost first, its top was in blossom and everything at
+        eye level was bare (V4.62). A model's `spread` deals them evenly over
+        that share of its ends, each end once; without one it is the outermost
+        in their order, as it was."""
+        got = run_node(_with_three("""
+const sites = [];
+for (let i = 0; i < 4000; i++) sites.push({ x: 0.1, y: (8000 - i) / 1000, z: 0, fx: 0, fy: (7800 - i) / 1000, fz: 0, len: 0.3 });
+globalThis.MAT_PRESETS = { crown: { wind: 0 }, shrubLeaf: { wind: 0 } };
+globalThis.vineHostOf = () => ({ x: 0, z: 0, gy: 0, rotY: 0, sxz: 1, sy: 1, geos: [{ userData: { sites: sites, gain: 1.3, woody: {} } }] });
+const p = { season: { look: 'green' } }, total = [];
+const ends = (most, spread) => { const F = partFrames(p, 5, most, spread); total.push(F.total); return F.frames.map((f) => Math.round(8000 - f.y * 1000)); };
+console.log(JSON.stringify({ outer: ends(900), whole: ends(900, 1), half: ends(900, 0.5), few: ends(150, 1), all: ends(null, 1), total: total }));"""))
+        self.assertEqual(got["outer"], list(range(900)))
+        self.assertEqual(sorted(got["all"]), list(range(4000)), "every end has its turn, and has it once")
+        self.assertEqual(set(got["total"]), {4000}, "a share is of all its ends, wherever they are dealt")
+        for name, ends, n in (("whole", 4000, 900), ("half", 2000, 900), ("few", 4000, 150)):
+            self.assertEqual(len(set(got[name])), n)
+            for tenth in range(10):
+                here = sum(1 for i in got[name] if tenth * ends / 10 <= i < (tenth + 1) * ends / 10)
+                self.assertAlmostEqual(here, n / 10, delta=4, msg="%s: evenly, tenth %d of the crown" % (name, tenth))
+        self.assertIn("partFrames(p, month, WOODY_PARTS.most, model.spread)", _layer())
+
     def test_catkins_that_hang_are_plumb_whatever_way_their_twig_runs(self):
         """A part is laid along its twig, and one twig lies level where another
         stands: so a part whose catkins hang from the twig itself is built for
