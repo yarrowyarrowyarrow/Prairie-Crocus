@@ -82,7 +82,7 @@
                       cup: 0, fold: 0.42, droop: 0.2, vein: 0.45 } },
       main: { rad: [0.028, 0.0467], rays: [15, 6], knot: 13 }, side: { rad: [0.0185, 0.031], rays: [9, 3], knot: 8 },
       ray: 0.0006, own: [0.0034, 0.0057], size: [0.003, 0.005], fruit: [0.0034, 0.0057],
-      col: { petal: '#f8f01c', gap: '#b8aa1c', ovary: '#a3b64a', thread: '#ece05a', bud: '#c3c545', bud1: '#dfd03a',
+      col: { petal: '#f3e206', gap: '#b3a312', ovary: '#a3b64a', thread: '#ece05a', bud: '#c3c545', bud1: '#dfd03a',
              ray: '#a6bf50', stem0: '#8ea861', stem1: '#a3bb62', fr0: '#9cc152', fr1: '#cdcb68', crown: '#a07a40', dry: '#8d7857' } },
   };
   let T = KINDS['zizia aptera'];       // the kind being built

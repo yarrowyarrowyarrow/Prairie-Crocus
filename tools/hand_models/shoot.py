@@ -87,6 +87,14 @@ def spec(woody: bool = False) -> dict:
     return json.loads(Path(os.environ.get("HAND_SHOTS") or shared).read_text(encoding="utf-8"))
 
 
+#: A plant's id picks its variant (15j-byhand.js: ``indHash(p) % variants``),
+#: and ``scene_for`` gives plant ``i`` the id ``i + 1``. Numbered so, every
+#: plant photographed is its model's first variant, whichever of the names it
+#: is: the one its far picture is of, and, where the variants are the sexes,
+#: the one its row's captions are about (V4.60: the second name on the command
+#: line had been drawn as the male and the first as the female).
+FIRST = 2
+
 #: The bearing a shrub's cameras stand on, from east round toward south: the
 #: side the noon sun lights.
 WOODY_BEARING = math.radians(50)
@@ -164,7 +172,7 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
             shown = [v for v in shown if not views or v in views]
             if not shown or (months and month not in months):
                 continue
-            scene = mr.scene_for(row, i, month, by_rule=by_rule)
+            scene = mr.scene_for(row, FIRST * i + 1, month, by_rule=by_rule)
             subject = mr._subject(scene, row)
             if kind:
                 subject["woody_kind"] = kind
@@ -198,7 +206,7 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
             months.setdefault(int(month), [])
             months[int(month)] += [v for v in more if v not in months[int(month)]]
         for month, shown in months.items():
-            scene = mr.scene_for(row, i, month, by_rule=by_rule)
+            scene = mr.scene_for(row, FIRST * i + 1, month, by_rule=by_rule)
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
