@@ -52,6 +52,7 @@ const SPRIG = {
   dark: 0.62,                // how much darker a leaf is with nothing but leaves close over it
   inner: 0.34,               // and how much darker an end is at its foot, which is inside the crown, than at its tip
   room: 0.6,                 // the share of the sheet's scale that white is written at (as HAND_CARD's)
+  petal: 0.78,               // the share of the light behind a photographed petal that comes through it (as `handLit` near the eye)
   keep: 72,                  // megabytes kept of what the standing scene does not wear
 };
 // Which way is down, in the frame of an end: its shoot climbing steeply, a
