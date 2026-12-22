@@ -35,44 +35,89 @@ const WOODY_BARKS = {
   // under the paper, its pale pores in lines), 253558234 (the dark brow over
   // a limb), 651403988 and 74028416 (white limbs, dark red-brown twigs).
   'betula papyrifera': {
-    lift: 1.32, thin: 0.004,
+    lift: 1.34,
     twig: ['#4b3029', 0.0045, 0.0100],
     looks: [
       { sheet: 'pores', face: ['#5f3a2c', '#80523f'], under: '#a87a5a', mark: '#cdb39a' },
-      { sheet: 'paper', from: [0.012, 0.030], face: ['#f1eee8', '#dfd3c6'], under: '#d6b09a', mark: '#2a2422' },
+      { sheet: 'paper', from: [0.012, 0.030], face: ['#f4f3f0', '#e4ddd6'], under: '#dcb7a2', mark: '#292423' },
     ],
     foot: { sheet: 'old', from: [0.065, 0.125], up: 1.1, face: ['#7b7169', '#4d4640'], under: '#ddd2c4', mark: '#241f1c' },
     // The dark brow over a limb, and slips of paper rolled back off the bole.
-    brow: '#2b2522', curls: { ribbons: 16, rolls: 5, from: 0.035, out: '#ece6dc', back: '#b98f79' },
+    brow: '#2b2522', curls: { ribbons: 14, rolls: 6, from: 0.035, out: '#efeae3', back: '#dac3b4' },
   },
   // 349412119 and 361491683 (pale flat ridges, dark furrows between them),
   // 446686561 (the same up a tall trunk), 715376301 (a young stem: smooth,
   // grey-tan, faintly lined across).
   'populus balsamifera': {
-    lift: 1.35, thin: 0.005,
+    lift: 1.35,
     twig: ['#6d5d49', 0.0035, 0.0090],
     looks: [
       { sheet: 'smooth', face: ['#a79c89', '#8a8170'], under: '#b9b09c', mark: '#4f473c' },
-      { sheet: 'furrow', from: [0.055, 0.120], face: ['#c3bbad', '#968d7f'], under: '#8a7058', mark: '#342d27' },
+      { sheet: 'furrow', from: [0.055, 0.120], face: ['#cbc6be', '#a49c91'], under: '#93806b', mark: '#2f2823' },
     ],
   },
   // 611148120 and 2256716 (crimson, small pale pores, a pale ring at each
   // joint), 617348929 (wine-red wands in winter), 148408129 (an old stem
   // near its foot, grey-green to brown).
   'cornus sericea': {
-    lift: 1.2, thin: 0.0032,
+    lift: 1.2,
     looks: [
-      { sheet: 'stem', face: ['#a8202f', '#7d1a27'], under: '#c04350', mark: '#cfa99b' },
+      { sheet: 'stem', face: ['#a82a40', '#7c2033'], under: '#c04a5c', mark: '#d3b0a6' },
       { sheet: 'smooth', from: [0.016, 0.028], face: ['#7f5a50', '#6a4a3f'], under: '#8f6f60', mark: '#3e2d27' },
     ],
   },
-  // 253336945 and 346990394 (dark wine-brown canes), 474196270 (older ones
-  // tan and grey-brown).
+  // 253336945 and 346990394 (dark wine-brown canes, straight tan prickles a
+  // centimetre or two apart), 474196270 (older ones tan and grey-brown).
   'rosa woodsii': {
-    lift: 1.2, thin: 0.0024,
+    lift: 1.2,
+    prickles: { every: 0.0125, from: 0.0014, len: [0.0040, 0.0100], wide: 0.0008, hex: '#a98457' },
     looks: [
-      { sheet: 'stem', face: ['#6f2b30', '#4f2327'], under: '#8a4a48', mark: '#a98069' },
+      { sheet: 'stem', face: ['#5f262d', '#431d23'], under: '#7d4040', mark: '#a07a66' },
       { sheet: 'strips', from: [0.006, 0.013], face: ['#8d7462', '#6a5446'], under: '#7a4a38', mark: '#34281f' },
+    ],
+  },
+  // 81944195 and 451965850 (a tan-brown cane bristling all over with fine
+  // straight prickles, a few millimetres apart), 52070344 (a pink younger one).
+  'rosa acicularis': {
+    lift: 1.2,
+    prickles: { every: 0.0026, from: 0.0010, len: [0.0025, 0.0070], wide: 0.00034, hex: '#b39a72' },
+    looks: [
+      { sheet: 'stem', face: ['#775747', '#594037'], under: '#8d6a57', mark: '#b59a80' },
+      { sheet: 'strips', from: [0.005, 0.011], face: ['#92795f', '#6d5743'], under: '#7f523c', mark: '#372a20' },
+    ],
+  },
+  // 103892973 (a red-brown cane with short bristles).
+  'rosa arkansana': {
+    lift: 1.2,
+    prickles: { every: 0.0040, from: 0.0010, len: [0.0020, 0.0055], wide: 0.00035, hex: '#ab8a63' },
+    looks: [{ sheet: 'stem', face: ['#74362f', '#552622'], under: '#8d4f46', mark: '#ad8670' }],
+  },
+  // 235254401 (a pale grey bole, fine dark creases bowed across it, black eyes
+  // under dark limbs), 614564 (the same, its foot dark and broken).
+  'populus tremuloides': {
+    lift: 1.32,
+    twig: ['#6d5a4b', 0.0035, 0.0090],
+    looks: [{ sheet: 'smooth', face: ['#d6d4cc', '#b8b6ab'], under: '#c9c9ba', mark: '#35312d' }],
+    foot: { sheet: 'old', from: [0.085, 0.150], up: 0.8, face: ['#8d877d', '#5f5850'], under: '#d6d4c9', mark: '#2a2624' },
+    brow: '#37322e',
+  },
+  // 227784665 and 341376827 (a glossy dark red-brown bole that never whitens,
+  // with long pale dashes across it: the paper birch's own pattern, in copper).
+  'betula occidentalis': {
+    lift: 1.25,
+    twig: ['#4a3029', 0.0030, 0.0080],
+    looks: [
+      { sheet: 'pores', face: ['#4e2d27', '#694238'], under: '#825848', mark: '#c2a58b' },
+      { sheet: 'paper', from: [0.012, 0.028], face: ['#4a302d', '#634540'], under: '#775248', mark: '#cfb79f' },
+    ],
+  },
+  // 38559367 and 27952475 (a grey bole with large dark lens-shaped pores
+  // across it), 2708051 (a younger one, darker and ringed).
+  'prunus pensylvanica': {
+    lift: 1.3,
+    looks: [
+      { sheet: 'pores', face: ['#6a372b', '#88503d'], under: '#9d6a4c', mark: '#d0a077' },
+      { sheet: 'pores', grow: 3.2, from: [0.022, 0.055], face: ['#918b85', '#726a63'], under: '#86614f', mark: '#3f2a22' },
     ],
   },
 };
@@ -122,14 +167,15 @@ function _wbPeel(B, tr, turn, y, way, tall, run, roll, rad, K, rnd) {
   const top = [], low = [], rT = _crTaper(tr.r, y / tr.y1), wood = rT / K.from;
   let x = 0, out = 0.001, dir = 0.06;
   for (let s = 0; s <= 7; s++) {
-    const w = tall * (0.5 + 0.13 * (rnd() - 0.5)) * (s ? 1 : 0.85), up = tall * 0.10 * (rnd() - 0.5);
+    // (A torn tongue: widest a little out from where it still holds.)
+    const w = tall * 0.5 * (s ? 1 - 0.75 * Math.pow(s / 7, 1.4) : 0.8) * (0.8 + 0.4 * rnd()), up = tall * (0.16 * (rnd() - 0.5) - 0.12 * s / 7);
     top.push(_wbOn(tr, turn + way * x / rT, y + up + w, out)); low.push(_wbOn(tr, turn + way * x / rT, y + up - w, out));
     const step = s < 2 ? run / 2 : rad * roll / 5;
     dir += s < 2 ? 0.16 : roll / 5;
     x += Math.cos(dir) * step; out += Math.sin(dir) * step;
   }
-  _wbStrip(B, top, low, K.out, way > 0, wood, (k) => 0.72 + 0.28 * Math.min(1, 2 * k));
-  _wbStrip(B, top, low, K.back, way < 0, wood, (k) => 0.55 + 0.45 * k);
+  _wbStrip(B, top, low, K.out, way > 0, wood, (k) => 0.8 + 0.2 * Math.min(1, 2 * k));
+  _wbStrip(B, top, low, K.back, way < 0, wood, (k) => 0.62 + 0.38 * k);
 }
 
 // What a bark adds to its tree: over each limb a dark brow, its two arms
@@ -169,6 +215,17 @@ function woodyBarkAdds(G, trunks, bark, rnd) {
   }
 }
 
+// Its prickles, on wood no thinner than `from`: a comb along each length of
+// cane (02f-bark.js woodComb), which the shader cuts into them.
+function woodyPrickles(G, K) {
+  let far = 0;
+  for (const q of G.canes) {
+    if (q.ra < K.from) continue;
+    woodComb(G.S, q.a, q.b, q.ra, q.rb, far);
+    far += Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]);
+  }
+}
+
 const _WB_MADE = new Map();
 
 // The material a body's wood wears (03d-woody.js, 04-quality.js). Geometry
@@ -180,6 +237,16 @@ function woodMaterial(p, cls, geo, vc) {
   let mat = _WB_MADE.get(spec.key);
   if (!mat) {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.bark, { vertexColors: true, wood: spec }));
+    // A twig thinner than a pixel covers its own share of it (02f-bark.js), and
+    // what the picture holds behind it stays whole: its own alpha is not written.
+    mat.alphaToCoverage = true;
+    mat.blending = THREE.CustomBlending;
+    mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.ZeroFactor;
+    mat.blendSrcAlpha = THREE.ZeroFactor; mat.blendDstAlpha = THREE.OneFactor;
+    mat.onBeforeRender = (r) => {
+      const to = r.getRenderTarget();
+      BARK_VIEW.value = to ? to.height : r.domElement.height;
+    };
     _WB_MADE.set(spec.key, mat);
   }
   return mat;
@@ -199,3 +266,4 @@ window.WOODY_BARKS = WOODY_BARKS;
 window.woodyBarkFor = woodyBarkFor;
 window.woodyBarkKey = woodyBarkKey;
 window.woodyBarkAdds = woodyBarkAdds;
+window.woodyPrickles = woodyPrickles;

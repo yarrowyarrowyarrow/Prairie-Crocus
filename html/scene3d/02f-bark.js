@@ -142,23 +142,29 @@ function _bkPaper(S) {
     S.high[n] = 0.0005 * (line[n] - 0.5) + 0.0010 * (big[n] - 0.5);
     S.dull[n] = 0.78;
     if (e > 0) {                                     // the layer under, pinkest beside the lip it was torn from
-      S.bare[n] = (0.75 - 0.50 * _bkStep(0, 0.09, e)) * _bkStep(0, 0.012, e);
-      S.high[n] -= 0.0006 * _bkStep(0, 0.012, e);
-    } else S.high[n] += 0.0003 * _bkStep(-0.035, 0, e);
+      S.bare[n] = (0.62 - 0.30 * _bkStep(0, 0.10, e)) * _bkStep(0, 0.03, e) + 0.5 * (line[n] - 0.5);
+      S.high[n] -= 0.00035 * _bkStep(0, 0.014, e);
+    }
   }
   const dark = (k, deep) => (n, q) => {
     if (q * k > S.mark[n]) S.mark[n] = q * k;
     S.high[n] -= deep * q; S.dull[n] = 0.95; S.bare[n] *= 1 - q;
   };
-  const area = w * h * mm * mm, many = Math.round(560 * area);
+  const area = w * h * mm * mm, many = Math.round(860 * area);
   for (let i = 0; i < many; i++) {
-    let x = rnd() * w; const y = rnd() * h, run = rnd() < 0.2 ? 2 + Math.floor(rnd() * 4) : 1;
+    let x = rnd() * w; const y = rnd() * h, run = rnd() < 0.24 ? 2 + Math.floor(rnd() * 5) : 1;
     for (let j = 0; j < run; j++) {
-      const a = run > 1 ? 0.004 + 0.011 * rnd() : 0.008 + 0.034 * rnd() * rnd() + 0.006 * rnd();
-      const b = 0.0016 + 0.0026 * rnd() + a * 0.05;
+      const a = run > 1 ? 0.004 + 0.012 * rnd() : 0.007 + 0.036 * rnd() * (0.35 + 0.65 * rnd());
+      const b = 0.0013 + 0.0019 * rnd() + a * 0.045;
       _bkDash(S, x + a / 2 / mm, y + (rnd() - 0.5) * 2, a, b, rag, dark(0.72 + 0.28 * rnd(), 0.0008));
       x += (a + 0.003 + 0.004 * rnd()) / mm;
     }
+  }
+  // Hairlines across it, where the next layer's edge shows through.
+  for (let i = 0; i < Math.round(420 * area); i++) {
+    _bkDash(S, rnd() * w, rnd() * h, 0.02 + 0.09 * rnd(), 0.0009, rag, (n, q) => {
+      S.mark[n] = Math.max(S.mark[n], 0.20 * q); S.high[n] -= 0.0002 * q;
+    });
   }
   // A few wide black breaks, where a twig was or the paper split.
   for (let i = 0; i < Math.round(9 * area); i++) {
@@ -214,11 +220,14 @@ function _bkSmooth(S) {
     const a = 0.0016 + 0.0035 * rnd() * rnd();
     _bkDash(S, rnd() * w, rnd() * h, a * (1 + rnd()), a, rag, put(0.25 + 0.5 * rnd(), 0.0005));
   }
-  for (let i = 0; i < Math.round(70 * area); i++) {            // creases across it
-    _bkDash(S, rnd() * w, rnd() * h, 0.02 + 0.09 * rnd(), 0.0012, rag, put(0.25 + 0.25 * rnd(), -0.0006));
+  for (let i = 0; i < Math.round(130 * area); i++) {           // creases across it, a little bowed
+    const x = rnd() * w, y = rnd() * h, a = 0.03 + 0.13 * rnd() * rnd(), bow = 0.14 * (rnd() - 0.5), k = 0.45 + 0.40 * rnd();
+    for (let j = -3; j <= 3; j++) {
+      _bkDash(S, x + j * a / 6.5 / mm, y + bow * a * j * j / 9 / mm, a / 5, 0.0021 * (1.1 - 0.12 * Math.abs(j)), rag, put(k, -0.0008));
+    }
   }
-  for (let i = 0; i < Math.max(1, Math.round(5 * area)); i++) { // an eye, with its brow
-    const x = rnd() * w, y = rnd() * h, a = 0.018 + 0.022 * rnd();
+  for (let i = 0; i < Math.max(1, Math.round(6 * area)); i++) { // an eye, with its brow
+    const x = rnd() * w, y = rnd() * h, a = 0.030 + 0.035 * rnd();
     _bkDash(S, x, y, a, a * 0.62, rag, put(0.95, 0.0012));
     for (const s of [-1, 1]) {
       for (let j = 0; j < 7; j++) {
@@ -228,27 +237,28 @@ function _bkSmooth(S) {
   }
 }
 
-// A mature poplar's: long ridges a few centimetres wide that part and join,
-// flat-topped and cracked across, with deep dark furrows between them.
+// A mature poplar's: blocks a few centimetres wide and a hand long, ranged up
+// the trunk, each rounded off into the ones beside it and standing at its own
+// height, its face wrinkled across and coming away in layers. Browner where
+// it goes down between two, and dark only in the narrow cleft itself.
 function _bkFurrow(S) {
-  const { w, h } = S, N = w * h;
-  const bx = _bkMix(S, 31, [[1, 4, 3], [0.55, 10, 8], [0.30, 28, 20], [0.16, 70, 50]]);
-  const by = _bkMix(S, 32, [[1, 4, 5], [0.5, 9, 14], [0.3, 40, 40]]);
-  const long = _bkCells(S, 33, 9, 2, 0.9, bx, by, 1.5), side = _bkCells(S, 34, 16, 4, 0.9, bx, by, 1.9);
-  const grit = _bkMix(S, 35, [[1, 70, 36], [0.8, 150, 80], [0.6, 240, 200]]);
-  const open = _bkMix(S, 36, [[1, 6, 4], [0.8, 14, 9]]);                      // where a furrow gapes, and where it closes
-  const lay = _bkFlakes(_bkMix(S, 37, [[1, 9, 12], [0.8, 20, 34], [0.5, 46, 80]]), 7, 0.35);
-  const split = _bkMix(S, 38, [[1, 7, 22], [0.7, 16, 48], [0.35, 44, 110]]);
+  const { w, h } = S, N = w * h, cx = 9, cy = 3;
+  const bx = _bkMix(S, 31, [[1, 5, 3], [0.55, 12, 9], [0.32, 30, 26], [0.16, 80, 70]]);
+  const by = _bkMix(S, 32, [[1, 5, 5], [0.55, 12, 16], [0.32, 34, 40], [0.16, 90, 90]]);
+  const cell = _bkCells(S, 33, cx, cy, 0.85, bx, by, 1.35);
+  const fold = _bkMix(S, 35, [[1, 18, 60], [0.8, 44, 120], [0.55, 110, 230]]), lump = _bkMix(S, 36, [[1, 14, 10], [0.7, 30, 26]]);
+  const lay = _bkFlakes(_bkMix(S, 37, [[1, 13, 9], [0.6, 30, 24], [0.4, 66, 60]]), 5, 0.20);
+  const gape = _bkMix(S, 38, [[1, 6, 4], [0.8, 14, 10]]), grit = _bkMix(S, 39, [[1, 90, 90], [0.8, 200, 200]]);
+  const rnd = mulberry32(40 + S.seed), up = [], hue = [];
+  for (let i = 0; i < cx * cy; i++) { up.push(rnd()); hue.push(rnd()); }
   for (let n = 0; n < N; n++) {
-    const g = (grit[n] - 0.5) * 0.16, wide = 0.16 + 0.34 * open[n];
-    const f = 1 - _bkStep(0.01, wide, long.gap[n] + g);                       // the furrow between two ridges
-    const c = (1 - _bkStep(0.0, 0.16, side.gap[n] + g)) * _bkStep(0.45, 0.70, open[n]);
-    const k = (1 - _bkStep(0.004, 0.020, Math.abs(split[n] - 0.5))) * _bkStep(0.5, 0.68, grit[n] * 0.4 + open[n] * 0.7);
-    const down = Math.max(f, 0.6 * c, 0.35 * k);
-    S.high[n] = -0.014 * f - 0.005 * c * (1 - f) - 0.003 * k + 0.0060 * (lay[n] - 0.5) * (1 - 0.6 * f) + 0.0018 * (grit[n] - 0.5);
-    S.mark[n] = Math.min(1, Math.pow(down, 1.2) * 1.02);
-    S.tone[n] = 0.9 * _bkStep(0.65, 0.35, lay[n]) + 0.45 * (grit[n] - 0.5) + 0.06;
-    S.bare[n] = 0.7 * _bkStep(0.2, 0.45, down) * (1 - _bkStep(0.5, 0.85, down)) * _bkStep(0.42, 0.7, grit[n]);
+    const e = Math.max(0, cell.gap[n] + 0.10 * (grit[n] - 0.5) + 0.08 * (lump[n] - 0.5)), k = 1 - Math.exp(-4.4 * e), id = cell.who[n];
+    const cleft = 1 - _bkStep(0.015, 0.045 + 0.13 * _bkStep(0.35, 0.75, gape[n]), e);
+    S.high[n] = 0.016 * (k - 1) + 0.009 * (up[id] - 0.5) * k + 0.0052 * (lay[n] - 0.5) * k + 0.0030 * (fold[n] - 0.5)
+      + 0.0040 * (lump[n] - 0.5) + 0.0008 * (grit[n] - 0.5);
+    S.mark[n] = 0.94 * Math.pow(cleft, 1.3);
+    S.tone[n] = 0.35 * hue[id] + 0.45 * _bkStep(0.62, 0.36, lay[n]) + 0.9 * (fold[n] - 0.5) + 0.05;
+    S.bare[n] = 0.8 * (1 - _bkStep(0.25, 0.75, k)) * (1 - cleft);
     S.dull[n] = 0.95;
   }
 }
@@ -352,7 +362,7 @@ const BARK_SHEETS = {
   paper:  { T: 0.56, tall: 1, deep: 0.9, paint: _bkPaper },
   pores:  { T: 0.16, tall: 1, deep: 1.0, paint: _bkPores },
   smooth: { T: 0.60, tall: 2, deep: 1.0, paint: _bkSmooth },
-  furrow: { T: 0.50, tall: 1, deep: 0.55, paint: _bkFurrow },
+  furrow: { T: 0.50, tall: 1, deep: 0.80, paint: _bkFurrow },
   plates: { T: 0.42, tall: 1, deep: 0.8, paint: _bkPlates },
   strips: { T: 0.22, tall: 1, deep: 0.8, paint: _bkStrips },
   old:    { T: 0.56, tall: 1, deep: 0.75, paint: _bkOld },
@@ -432,10 +442,80 @@ function woodGirths(a, b, ra, rb) {
   return Math.abs(ra - rb) < 1e-6 ? d / Math.max(1e-5, ra) : d * Math.log(ra / rb) / (ra - rb);
 }
 
+// ── a twig too thin for a tube ──────────────────────────────────────────────
+//
+// Until V4.63 it was one flat diamond, seen from one side only: walking round
+// a shrub half its twigs were missing and the rest were dark swords, up to
+// three times as wide as the twig. It is now a strip of the same two
+// triangles that the shader turns to face the eye and lights as if it were
+// round. Its four vertices are written flat, for anything that does not (its
+// shadow), and say they are a strip by `aWood.x`, their side times
+// WOOD_STRIP; the way the twig runs is in their normals (woodFrame).
+//
+// A strip is drawn at its true thickness. One thinner than a pixel is drawn a
+// pixel wide and covers only its own share of it (alpha to coverage), so a
+// bare crown across the yard is a soft haze and not dashes.
+const WOOD_STRIP = 10, WOOD_COMB = 20;            // a comb: the prickles along a cane
+
+// Wood is drawn after the ground and the soft shadow laid on it (04-quality.js),
+// whose own order is one less.
+const WOOD_ORDER = 51;
+
+// The way across a twig that runs along `T`, as the shader works it out too.
+function _bkAcross(T) {
+  const k = Math.hypot(T[2] + 1e-4, T[0]);
+  return [(T[2] + 1e-4) / k, 0, -T[0] / k];
+}
+function woodStrip(B, a, b, ra, rb, shade) {
+  const S = _bkAcross(_lbUnit(_lbAdd(b, a, -1))), base = B.pos.length / 3, start = woodStart(B);
+  for (const [q, along, r] of [[a, start, ra], [b, start + woodGirths(a, b, ra, rb), rb]]) {
+    for (const s of [-1, 1]) {
+      B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
+      B.col.push(shade, shade, shade); B.wd.push(s * WOOD_STRIP, 0, along, r);
+    }
+  }
+  B.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+}
+// The prickles along a cane, `far` metres of cane before it: one strip as wide
+// as they stand out either side, which the shader cuts into prickles (`_bkComb`)
+// at the cane's edges, where they are seen. Two triangles for any number.
+function woodComb(B, a, b, ra, rb, far) {
+  const d = _lbAdd(b, a, -1), S = _bkAcross(_lbUnit(d)), base = B.pos.length / 3, len = Math.hypot(d[0], d[1], d[2]);
+  for (const [q, along, r] of [[a, far, ra], [b, far + len, rb]]) {
+    for (const s of [-1, 1]) {
+      B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
+      B.col.push(1, 1, 1); B.wd.push(s * WOOD_COMB, 0, along, r);
+    }
+  }
+  B.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+}
+
+// The wood's own attribute on a finished body, `sxz` what its width was scaled
+// by, and each strip laid again on its scaled axis with the way it runs as its
+// normal.
+function woodFrame(g, B, sxz) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array;
+  const W = new Float32Array(B.wd.length);
+  for (let i = 0; i < W.length; i++) W[i] = i % 4 === 3 ? B.wd[i] * sxz : B.wd[i];
+  const mid = (a, b) => [0, 1, 2].map(k => (P[3 * a + k] + P[3 * b + k]) / 2);
+  for (let i = 0; i < W.length / 4;) {
+    const kind = Math.abs(W[4 * i]);
+    if (kind < 5) { i++; continue; }
+    const A = mid(i, i + 1), E = mid(i + 2, i + 3), T = _lbUnit(_lbAdd(E, A, -1)), S = _bkAcross(T);
+    for (let j = 0; j < 4; j++) {
+      const q = j < 2 ? A : E, r = Math.sign(W[4 * (i + j)]) * W[4 * (i + j) + 3], at = 3 * (i + j);
+      for (let k = 0; k < 3; k++) { P[at + k] = q[k] + S[k] * r; N[at + k] = T[k]; }
+    }
+    i += 4;
+  }
+  g.setAttribute('aWood', new THREE.BufferAttribute(W, 4));
+}
+
 // What a body's wood wears. A `look` is one sheet with a bark's four colours:
 // two for its face, one for the layer under it, one for its marks. `looks`
 // run from the thinnest wood to the thickest, each after the first with
-// `from`, the two radii (metres) between which it takes over; `foot` is worn
+// `from`, the two radii (metres) between which it takes over, and `grow` times
+// its sheet's own size where that is not once; `foot` is worn
 // near the ground by an old trunk, `up` metres up it; `twig` is a plain
 // colour, whole at the first radius and gone at the second. A colour is a
 // hex, or a number that multiplies the plant's own bark colour (the five
@@ -460,7 +540,7 @@ const _bkVec = (c) => {
 };
 
 const _BK_FRAG = [
-  'varying vec4 vWood;', 'varying float vWoodUp;',
+  'varying vec4 vWood;', 'varying float vWoodUp;', 'varying float vWoodThin;',
   'vec4 bkS, bkR; vec2 bkTilt = vec2(0.0), bkDx = vec2(0.0), bkDy = vec2(0.0); float bkDull = 0.9;',
   // One sheet round a stem of this girth, the two nearest numbers of turns in patches.
   'void bkRead(sampler2D skin, sampler2D rel, float T, float tall, vec2 at, float girth) {',
@@ -482,6 +562,69 @@ const _BK_FRAG = [
   'float bkOver(float t) { return smoothstep(bkR.a * 0.7, bkR.a * 0.7 + 0.3, t); }',
 ].join('\n');
 
+// How many pixels high the picture being drawn is (set by the material as it is drawn).
+const BARK_VIEW = { value: 800 };
+
+const _BK_VERT = ['attribute vec4 aWood;', 'uniform float uBkView;', 'varying vec4 vWood;', 'varying float vWoodUp;',
+                  'varying float vWoodThin;', ''].join('\n');
+const _BK_VERT_AT = [
+  '#include <begin_vertex>',
+  'float bkWide = 1.0, bkTall = 1.0, bkOwn = 0.0, bkSide = sign(aWood.x), bkKind = abs(aWood.x);',
+  '#ifdef USE_INSTANCING',
+  '  bkWide = length(instanceMatrix[0].xyz); bkTall = length(instanceMatrix[1].xyz);',
+  '  bkOwn = fract(dot(instanceMatrix[3].xz, vec2(0.3719, 0.7253))) * 7.0;',          // no two the same
+  '#endif',
+  'vWood = vec4(aWood.xy, aWood.z + bkOwn, aWood.w * bkWide);',
+  'vWoodUp = position.y * bkTall; vWoodThin = 1.0;',
+  // What stands off a bark is not there on wood too thin to carry it (22e-woodybark.js).
+  'if (aWood.w < 0.0 && -aWood.w * bkWide < 1.0) transformed = vec3(0.0);',
+  // A strip: back to the twig's axis, to be laid across it below, facing the eye.
+  'if (bkKind > 5.0) {',
+  '  transformed -= normalize(vec3(normal.z + 1e-4, 0.0, -normal.x)) * bkSide * aWood.w;',
+  '  vWood = vec4(0.5, 0.87 * bkSide, vWood.z, vWood.w);',
+  '}'].join('\n');
+// (`BK_COMB`: how far a cane's longest prickle stands out, metres; applyBark.)
+const _BK_VERT_FACE = [
+  '#include <project_vertex>',
+  'if (bkKind > 5.0) {',
+  '  vec3 bkT = normal;',
+  '  #ifdef USE_INSTANCING',
+  '  bkT = mat3(instanceMatrix) * bkT;',
+  '  #endif',
+  '  bkT = normalize(mat3(modelViewMatrix) * bkT);',
+  '  vec3 bkEye = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(-mvPosition.xyz), bkS = cross(bkT, bkEye);',
+  '  float bkL = length(bkS), bkFar = isOrthographic ? 1.0 : max(0.01, -mvPosition.z);',
+  '  bkS = bkL > 1e-4 ? bkS / bkL : vec3(1.0, 0.0, 0.0);',
+  // Half a pixel and a little, in metres where the twig is.
+  '  float bkR = aWood.w * bkWide, bkLeast = 1.1 * bkFar / (projectionMatrix[1][1] * uBkView);',
+  '  if (bkKind > 15.0) {',                                  // a comb: how far across it, the cane's own radius, how far along, and its mark
+  '    vWood = vec4(bkSide * (bkR + BK_COMB), bkR, aWood.z * bkTall + bkOwn, -2.0); bkR += BK_COMB;',
+  '  } else if (bkR < bkLeast) { vWoodThin = clamp(bkR / bkLeast, 0.25, 1.0); bkR = bkLeast; }',
+  '  mvPosition.xyz += bkS * bkSide * bkR;',
+  '  gl_Position = projectionMatrix * mvPosition;',
+  '  vNormal = normalize(bkS * bkSide * 0.87 + cross(bkS, bkT) * 0.5);',
+  '}'].join('\n');
+
+// A comb cut into its prickles: one in each stretch of cane `every` long and on
+// each side, its own length and place, a little turned down, tapering to a
+// point. Finer than the screen can draw they are the haze they add up to.
+function _bkComb(K) {
+  const f = (x) => x.toFixed(6), c = new THREE.Color(K.hex), all = f(2 * K.wide / K.every * 1.5);
+  return ['if (vWood.w < -1.5) {',
+    '  float cbOut = abs(vWood.x) - vWood.y, cbSide = vWood.x < 0.0 ? 0.0 : 17.0;',
+    '  float cbAt = vWood.z / ' + f(K.every) + ' + cbOut * ' + f(0.35 / K.every) + ' + cbSide * 0.29, cbNo = floor(cbAt);',
+    '  vec3 cbH = fract(sin(vec3(cbNo + cbSide) * vec3(12.9898, 78.233, 39.425)) * 43758.5453);',
+    '  float cbLong = mix(' + f(K.len[0]) + ', ' + f(K.len[1]) + ', cbH.x), cbX = abs(cbAt - cbNo - 0.5 - (cbH.y - 0.5) * 0.5) * ' + f(K.every) + ';',
+    '  float cbPx = max(1e-6, length(vec2(length(dFdx(vWood.xz)), length(dFdy(vWood.xz)))) * 0.7);',
+    '  float cbHalf = ' + f(K.wide) + ' * max(0.0, 1.0 - cbOut / cbLong);',
+    '  float cbOne = clamp(0.5 + (cbHalf - cbX) / cbPx, 0.0, 1.0) * min(1.0, 2.0 * cbHalf / cbPx);',
+    '  float cbMany = ' + all + ' * max(0.0, 1.0 - cbOut / ' + f(0.5 * (K.len[0] + K.len[1])) + ');',
+    '  float cbA = cbOut < 0.0 ? 0.0 : mix(cbOne, cbMany, smoothstep(0.35, 0.9, cbPx / ' + f(K.every) + '));',
+    '  if (cbA < 0.04) discard;',
+    '  diffuseColor = vec4(' + [c.r, c.g, c.b].map(x => x.toFixed(4)).join(', ') + ', cbA); diffuseColor.rgb *= 0.75 + 0.5 * cbH.z;',
+    '}'];
+}
+
 // Put a bark on a compiling material. `spec` as BARK_LOOKS' rows.
 function applyBark(shader, spec) {
   const sheets = [], id = (name) => {
@@ -492,7 +635,7 @@ function applyBark(shader, spec) {
   const num = (x) => x.toFixed(5), all = spec.looks.concat(spec.foot ? [spec.foot] : []);
   const read = (L) => {
     const K = BARK_SHEETS[L.sheet], i = id(L.sheet);
-    return 'bkRead(uBkSkin' + i + ', uBkRel' + i + ', ' + num(K.T) + ', ' + num(K.tall) + ', bkAt, bkGirth);';
+    return 'bkRead(uBkSkin' + i + ', uBkRel' + i + ', ' + num(K.T * (L.grow || 1)) + ', ' + num(K.tall) + ', bkAt, bkGirth);';
   };
   const paint = (L) => 'bkPaint(' + [L.face[0], L.face[1], L.under, L.mark].map(_bkVec).join(', ') + ')';
   const lg = (r) => num(Math.log2(r));
@@ -526,23 +669,16 @@ function applyBark(shader, spec) {
   }
   // `lift`: the stems are shaded darker than one toward the plant's middle, so
   // a colour read off a photograph is given that back.
-  code.push('  diffuseColor.rgb *= bkCol' + (spec.lift ? ' * ' + num(spec.lift) : '') + ';', '}');
+  code.push('  diffuseColor.rgb *= bkCol' + (spec.lift ? ' * ' + num(spec.lift) : '') + ';', '}',
+            'diffuseColor.a = vWoodThin;', ...(spec.prickles ? _bkComb(spec.prickles) : []));
   sheets.forEach((name, i) => {
     const t = barkSheet(name);
     shader.uniforms['uBkSkin' + i] = { value: t.skin };
     shader.uniforms['uBkRel' + i] = { value: t.relief };
   });
-  shader.vertexShader = 'attribute vec4 aWood;\nvarying vec4 vWood;\nvarying float vWoodUp;\n' + shader.vertexShader.replace(
-    '#include <begin_vertex>', ['#include <begin_vertex>', '{',
-      '  float bkWide = 1.0, bkTall = 1.0, bkOwn = 0.0;',
-      '  #ifdef USE_INSTANCING',
-      '  bkWide = length(instanceMatrix[0].xyz); bkTall = length(instanceMatrix[1].xyz);',
-      '  bkOwn = fract(dot(instanceMatrix[3].xz, vec2(0.3719, 0.7253))) * 7.0;',   // no two the same
-      '  #endif',
-      '  vWood = vec4(aWood.xy, aWood.z + bkOwn, aWood.w * bkWide);',
-      '  vWoodUp = position.y * bkTall;',
-      // What stands off a bark is not there on wood too thin to carry it (22e-woodybark.js).
-      '  if (aWood.w < 0.0 && -aWood.w * bkWide < 1.0) transformed = vec3(0.0);', '}'].join('\n'));
+  shader.uniforms.uBkView = BARK_VIEW;
+  shader.vertexShader = '#define BK_COMB ' + (spec.prickles ? spec.prickles.len[1] : 0).toFixed(5) + '\n' + _BK_VERT + shader.vertexShader
+    .replace('#include <begin_vertex>', _BK_VERT_AT).replace('#include <project_vertex>', _BK_VERT_FACE);
   shader.fragmentShader = sheets.map((n, i) => 'uniform sampler2D uBkSkin' + i + ';\nuniform sampler2D uBkRel' + i + ';\n').join('')
     + _BK_FRAG + '\n' + shader.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + code.join('\n'))

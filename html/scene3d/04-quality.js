@@ -459,7 +459,12 @@ function ensurePlantMats() {
     simple:  plantMaterial({ roughness: 0.9, wind: 0.06 }),
     ground:  plantMaterial({ roughness: 0.95, wind: 0.02, vertexColors: true }),
     // Slightly lighter than pre-V2.12 — ACES tone mapping deepens darks.
-    shadow:  new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true,
+    // (Blended in the opaque pass, after the ground and before the wood that
+    // stands in it: it lies 3 cm up, and cut a dark band across every stem's foot
+    // until V4.63.)
+    shadow:  new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: false,
+               blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor,
+               blendDst: THREE.OneMinusSrcAlphaFactor,
                depthWrite: false, color: 0x2b3a20, opacity: 0.7 }),
   };
 }
@@ -727,6 +732,7 @@ function buildPlants(group, plants, month, year, terrain) {
       const vcBark = !!arch.vertexColorBark;
       const branch = instancedMesh(arch.branchGeo, total,
         woodMaterial(items[0], bark, arch.branchGeo, vcBark));
+      branch.renderOrder = WOOD_ORDER;                          // over the shadow it stands in (02f-bark.js)
       const foliage = instancedMesh(arch.foliageGeo, total,
         surf === 'needle' ? surfaceMaterial(MAT_PRESETS.needle, '', true, cut)
                           : surfaceMaterial(MAT_PRESETS.crown, surf, true, cut));
@@ -823,7 +829,7 @@ function buildPlants(group, plants, month, year, terrain) {
       _m.compose(_v, _q, _s);
       sh.setMatrixAt(i, _m);
     });
-    sh.name = 'contact-shadows'; plantsGroup.add(sh);
+    sh.name = 'contact-shadows'; sh.renderOrder = WOOD_ORDER - 1; plantsGroup.add(sh);
   }
 
   if (byHand.length) {

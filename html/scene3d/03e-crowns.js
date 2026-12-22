@@ -346,7 +346,7 @@ function _crLimbs(G, trunks) {
         const r = Math.max(G.tube * 0.8, Math.min(rT * 0.55, 0.01 + 0.012 * l));
         if (G.joints) G.joints.push({ tr, t: tf, a, r });         // for its bark (22e-woodybark.js)
         if (r >= G.tube) _crTube(G.S, pts, r, r * 0.25, 5, 0.75);
-        else _wdStrip(G.S, A, tip, Math.max(2 * r, G.twig), 0.75);      // 03d-woody.js
+        else woodStrip(G.S, A, tip, r, r * 0.4, 0.75);                  // 02f-bark.js
         G.shoots.push({ a: _crAt(pts, 0.7), b: tip });
         const kids = _wdClamp(Math.round(Math.sqrt(quota * 1.4)), 2, 9);
         for (let j = 0; j < kids; j++) {
@@ -376,10 +376,9 @@ function crownKeyFor(p) {
 // frame every tree is placed in, `v` one of its individuals.
 function buildCrownGeo(p, v) {
   const d = p.drawn, P = _crownPlan(d, QUALITY);
-  const twig = window.woodyTwigFor && woodyTwigFor(p);             // its own twigs (V4.57, as a shrub's)
   const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + 'crown') + 977 * v),
-              tube: Math.max(0.006, P.H * 0.0016), twig: twig || Math.max(0.004, P.H * 0.0011),
+              tube: Math.max(0.006, P.H * 0.0016),
               env: (t) => crownEnvelope(d.form, t, P.base),
               bias: LIMB_BIAS[P.limbs], droop: LIMB_DROOP[P.limbs],
               // Sprays shrink where the outline narrows, so a spire ends in a point.

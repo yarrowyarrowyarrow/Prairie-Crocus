@@ -411,14 +411,6 @@ function _woodyCards(P, tris) {
 
 // ── the skeleton ────────────────────────────────────────────────────────────
 
-// A twig too thin for a tube: a flat strip, wide enough to be seen.
-function _wdStrip(B, a, b, w, shade) {
-  const T = _lbUnit(_lbAdd(b, a, -1)), len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const S = _lbUnit(_lbCross(T, Math.abs(T[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
-  _lbBlade(B, a, T, S, len, w, 'linear', 1, 0, shade);
-  if (B.wd) while (B.wd.length < B.pos.length / 3 * 4) B.wd.push(1, 0, 0, w / 2);
-}
-
 // One axis from `o` along `dir`, `len` long and `r` thick, that must end in
 // `quota` leafy shoots: it carries the children that makes, and its own outer
 // part is a shoot. G gathers the stems' geometry and the shoots.
@@ -426,7 +418,8 @@ function _wdAxis(G, o, dir, len, r, quota) {
   const P = G.P, rng = G.rng, end = _lbAdd(o, dir, len);
   const shade = 0.55 + 0.4 * _wdClamp(end[1] / P.H, 0, 1);
   if (r >= G.tube) _lbTube(G.S, [o, end], r, r * 0.6, shade);
-  else _wdStrip(G.S, o, end, Math.max(2 * r, G.twig), shade);
+  else woodStrip(G.S, o, end, r, r * 0.35, shade);                // 02f-bark.js
+  if (G.canes) G.canes.push({ a: o, b: end, ra: r, rb: r * 0.6 });      // for its prickles (22e-woodybark.js)
   const kids = quota > 1.5 ? _wdClamp(Math.round(Math.sqrt(quota * 1.5)), 2, 7) : 0;
   G.shoots.push({ a: _lbAdd(o, dir, len * (kids ? 0.5 : 0.12)), b: end });
   const turn = rng() * 6.283;
@@ -513,6 +506,7 @@ function _woodyStems(G) {
     const pts = [0, 0.3, 0.6, 0.85, 1].map(at), tip = pts[4];
     const rs = r0 * (0.85 + 0.3 * rng());
     _lbTube(G.S, pts, rs, rs * 0.3, 0.6 + 0.3 * tip[1] / H);
+    if (G.canes) for (let k = 0; k < 4; k++) G.canes.push({ a: pts[k], b: pts[k + 1], ra: rs * (1 - 0.7 * k / 4), rb: rs * (1 - 0.7 * (k + 1) / 4) });
     G.shoots.push({ a: at(P.ground ? 0.06 : 0.82), b: tip }, ...(P.ground ? [{ a: at(0), b: at(0.4) }] : []));
     const turn = rng() * 6.283;
     for (let j = 0; j < kids; j++) {
@@ -642,11 +636,9 @@ function _wdGeometry(B, sy, sxz) {
   }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
-  if (B.wd) {                                     // where each vertex is on its own stem (02f-bark.js)
-    g.setAttribute('aWood', new THREE.Float32BufferAttribute(B.wd.map((x, i) => (i % 4 === 3 ? x * sxz : x)), 4));
-  }
   g.setIndex(B.idx);
   g.computeVertexNormals();
+  if (B.wd) woodFrame(g, B, sxz);                 // where each vertex is on its own stem (02f-bark.js)
   return g;
 }
 
@@ -656,18 +648,17 @@ function _wdGeometry(B, sy, sxz) {
 // the stems take the bark's colour, and stand alone when the leaves are down.
 function buildWoodyGeo(p, v) {
   const d = p.drawn, P = _woodyPlan(d, QUALITY);
-  // A species made by hand says how fine its twigs are (V4.57): by the rule a
-  // 6 m willow's were strips 1.6 cm wide, dark flat slivers beside its catkins.
-  const twig = window.woodyTwigFor && woodyTwigFor(p);
+  const bark = window.woodyBarkFor && woodyBarkFor(p);
   const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + d.form) + 131 * v),
-              // A branch thinner than this is a strip, and no strip is narrower than `twig`.
-              tube: Math.max(0.004, P.H * 0.0022), twig: twig || P.H * 0.0026 };
+              tube: Math.max(0.004, P.H * 0.0022),       // a branch thinner than this is a strip
+              canes: bark && bark.prickles ? [] : null };
   if (P.crown) {                                  // its own outline (V3.63)
     G.env = (t) => _wdCrownEnvelope(P.crown, t, P.clear);
     G.bias = P.ground ? _WD_GROUND_BIAS : _WD_CROWN_BIAS[P.crown];   // a carpet spreads every way
   }
   _woodyStems(G);
+  if (G.canes) woodyPrickles(G, bark.prickles);                                  // 22e-woodybark.js
   // The leaves get what the stems left of the budget.
   _woodyCards(P, Math.max(200, P.budget - G.S.idx.length / 3));
   _woodyLeaves(G);
@@ -757,6 +748,7 @@ function buildShrubLayer(list, month, year, terrain) {
       ? instancedMesh(arch.stemGeo, total,
                       woodMaterial(items[0], bark, arch.stemGeo, !!arch.vertexColorBark))
       : null;
+    if (stems) stems.renderOrder = WOOD_ORDER;                 // over the shadow it stands in (02f-bark.js)
     // Woody stems take the species' own bark colour where the seed data has
     // one — which is how red-osier dogwood gets its red, generalised from the
     // genus special case that used to be the only way to say so.
