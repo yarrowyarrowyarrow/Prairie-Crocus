@@ -84,6 +84,20 @@ class TheRules(unittest.TestCase):
         self.assertEqual(got, [None, "detail"])
 
 
+class ThePictureTool(unittest.TestCase):
+    def test_a_picture_has_the_detail_it_asked_for(self):
+        """However slow the machine: on a busy one the yard's overhead view
+        came back Stylised among seventeen that were not (V4.64)."""
+        with open(_CHUNK, encoding="utf-8") as fh:
+            chunk = fh.read()
+        self.assertIn("window.permaAdaptHold = () => { state.held = true; };", chunk)
+        timer = chunk[chunk.index("setInterval(() => {"):]
+        self.assertIn("if (state.held ||", timer[:timer.index("nextRung(")])
+        page = os.path.join(os.path.dirname(_CHUNK), "..", "yard_probe.html")
+        with open(page, encoding="utf-8") as fh:
+            self.assertIn("w.permaAdaptHold()", fh.read())
+
+
 def _probe(args: list, query: str) -> dict:
     proc = headless_dom("graphics_probe.html?q=" + query.replace("&", "%26"),
                         "--disable-gpu-sandbox", *args)

@@ -163,7 +163,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     setInterval(() => {
       const t = performance.now();
       const restart = () => { since = t; startFrame = frameNow(); };
-      if (document.hidden || t - pushedAt < SETTLE_MS) { restart(); return; }
+      if (state.held || document.hidden || t - pushedAt < SETTLE_MS) { restart(); return; }
       const last = state.taken[state.taken.length - 1];
       const wait = last === 'detail' || last === 'shadows'
         ? AFTER_RECOMPILE_MS : AFTER_STEP_MS;
@@ -176,6 +176,10 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       if (rung) take(rung);
     }, 1000);
 
+    // A tool taking pictures wants the detail it asked for, however slow the
+    // machine it is on (html/yard_probe.html: on a busy one the overhead view
+    // of V4.64's yard came back Stylised, among seventeen that were not).
+    window.permaAdaptHold = () => { state.held = true; };
     // For a probe or a person at the readout: what was measured and taken.
     window.permaAdapt = () => Object.assign(ctxNow(), {
       fps: state.fps, taken: state.taken.slice(), renderer: name, software,

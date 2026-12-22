@@ -480,6 +480,8 @@ async function shots(w, job) {
   // software, a job of many shots took nine minutes in place of forty seconds
   // (V4.52's plan has the measurements).
   if (job.still) w.eval('renderer.setAnimationLoop(null)');
+  // And its detail is what each shot says, not what this machine can keep moving.
+  if (typeof w.permaAdaptHold === 'function') w.permaAdaptHold();
   for (const s of job.shots) {
     if (!scenes[s.scene]) scenes[s.scene] = await (await fetch(s.scene)).json();
     const sc = scenes[s.scene];
