@@ -195,16 +195,19 @@ function measure(w) {
   // shaders compile. Drawn here once, since headless Chromium may stop
   // drawing frames on its own.
   E('renderer').render(E('scene'), E('camera'));
-  const programs = E('renderer').info.programs || [];
-  const staged = programs.filter((pg) => /stage-ground/.test(pg.cacheKey));
+  // A shader fades when it was compiled with the fade in it: the driver says
+  // which numbers a program reads (the street has a look of its own since V4.81
+  // and is not the ground's shader any more).
+  const gl = E('renderer').getContext(), programs = E('renderer').info.programs || [];
+  const staged = programs.filter((pg) => /stage-ground|ground\|/.test(pg.cacheKey));
   const keyed = [];
   E('scene').traverse((o) => {
-    if (o.isMesh && o.material && o.material.customProgramCacheKey
-        && o.material.customProgramCacheKey() === 'stage-ground') keyed.push(o.name || '?');
+    const pg = o.isMesh && o.material && !Array.isArray(o.material) && E('renderer').properties.get(o.material).currentProgram;
+    if (pg && gl.getUniformLocation(pg.program, 'uStageR')) keyed.push(o.name || '?');
   });
   r.ground = { programs: staged.length,
                broken: staged.filter((pg) => pg.diagnostics && !pg.diagnostics.runnable).length,
-               meshes: keyed.length,
+               meshes: keyed.length, names: keyed,
                uniform_r: E('_STAGE_U').uStageR.value.toArray().map((x) => +x.toFixed(2)) };
   return r;
 }

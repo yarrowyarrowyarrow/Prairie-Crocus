@@ -145,7 +145,7 @@ class TheCameraMoves(unittest.TestCase):
 
     def test_the_ground_and_the_street_fade_and_their_shader_compiles(self):
         g = self.m["ground"]
-        self.assertEqual(g["meshes"], 3, "ground, road and sidewalk")
+        self.assertEqual(g["meshes"], 3, f"ground, road and sidewalk, not {g['names']}")
         self.assertGreaterEqual(g["programs"], 1)
         self.assertEqual(g["broken"], 0, "the stage-ground shader failed")
         inner, outer = g["uniform_r"]
