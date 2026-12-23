@@ -6,7 +6,7 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── One open flower among the leaves, and what it leaves, made by hand: the
-//    Shrubby Cinquefoil (V4.66, F369) ───────────────────────────────────────
+//    Shrubby Cinquefoil and Woods' Rose (V4.66, F369) ───────────────────────
 //
 // A shrub here is the body the app grows for it (03d-woody.js). This is the one
 // part its model sets on that body's shoot ends (22k-woodyparts.js), through its
@@ -33,26 +33,50 @@
 //     nine on the bare twig ends until spring. Nothing is recorded as fruit for
 //     it, so this is the part at `rest` and no month is called its fruit.
 //
+// **Woods' Rose**, *Rosa woodsii* (the owner: *"This one is pretty decent."*):
+//   * in flower (316891188, 4560367, 390167645, 210895098, 578675782): 4 to 5 cm
+//     across, five petals as wide as they are long, broadest near the end, with a
+//     shallow notch, their edges a little crumpled, mauve-pink to magenta-pink
+//     and nearly white at the very foot; sixty to eighty stamens in a ring a
+//     third of the flower across, pale stalks and golden heads that go brown,
+//     round a low yellow dome. One to three to a leafy side shoot, the older ones
+//     paler, with long pointed buds, deep pink showing between sepals longer than
+//     the bud;
+//   * going over (612289177, 40080674): the petals drop and leave a small green
+//     hip, five long sepals spread, and a tan tuft of dead stamens;
+//   * in fruit (25139074, 237519799, 51899346): a round, glossy, orange-red hip
+//     10 to 12 mm through, drawn in to a short neck, its dried sepals pinched
+//     together at the end like a beak; one to five on red stalks;
+//   * in winter (60276002, 474196270): the same, dark, wrinkled, its sepals brown.
+//
 // Estimates, stated (P9): what share of a shrub's shoot ends carry a spray, how
 // many buds and cups stand beside a flower, and every colour, read off the
 // photographs by eye. The catalogue's colours are not changed.
 
 (function () {
   // What differs from kind to kind. len, wid: the box a spray is built in (m).
-  // spread, far, carry: as 22k-woodyparts.js and 22m-cherries.js have them.
+  // spread, far, carry: as 22k-woodyparts.js and 22m-cherries.js have them (by
+  // stage, [share, most]; `ends`, a crown's picture of a branch end: a rose's shows
+  // two shoots besides the part's own, so under a quarter is none and over it one).
+  // stem: the end of the shoot the spray stands on, clear of its last leaves (m).
   // sprays: by stage, by variant, what stands on the shoot's end, each [what, the
   // way it leans (radians round the shoot, from the card's side toward the sky),
   // how far it leans from the shoot, its stalk (m)]. No two lean alike, for a
   // flower seen only from its edge is a line.
   // open: the flower: across (m); petal, its outline (`petal`): width by its
   // length, how round, how far out it is widest, its notch [depth, width]; lean,
-  // how flat it lies; hollow, how far its end rises; crumple, how much its edge
-  // waves; stamens [how many, how long, how far out they stand, how far they lean,
-  // the head's length]; middle [radius, height]; sepal [length, width, how far
-  // back]: all by the flower's radius.
+  // how flat it lies; hollow, how far its end rises, and roll, how far its rim
+  // turns back again; crumple, how much its edge waves; pale [from, how fast] its
+  // foot's colour gives way to its own; shade, how far one petal's tone is from
+  // the next's; old [lean, crumple] of one gone over;
+  // stamens [how many, how long, how far out they stand, how far they lean, the
+  // head's length]; middle [radius, height]; sepal [length, width, how far back]:
+  // all by the flower's radius. bud [how long, how thick]; hip: how long, how
+  // thick, how much of it is neck, and its beak [length, width, how far it opens]
+  // (m): a rose's; cups: a cinquefoil's, which closes its sepals over again.
   const KINDS = {
     'dasiphora fruticosa': {
-      len: 0.05, wid: 0.09, spread: 1, back: 0, cups: true,
+      len: 0.05, wid: 0.09, spread: 1, back: 0, stem: 0, cups: true,
       sprays: {
         bud: [[['bud', 0.4, 0.5, 0.008], ['bud', 3.4, 0.7, 0.006]], [['bud', 2.6, 0.5, 0.009]], [['bud', 1.6, 0.4, 0.008], ['bud', 4.6, 0.8, 0.006]]],
         flower: [[['flower', 0.4, 1.0, 0.017], ['bud', 3.6, 0.55, 0.011]],
@@ -65,13 +89,39 @@
                [['star', 2.9, 0.8, 0.013], ['star', 0.9, 0.7, 0.012], ['star', 4.8, 0.7, 0.011]],
                [['star', 1.5, 0.7, 0.014], ['star', 0.1, 1.0, 0.011], ['star', 3.2, 0.95, 0.011], ['star', 4.6, 0.8, 0.013], ['star', 1.0, 0.15, 0.018]]],
       },
-      open: { across: 0.027, petal: { wid: 0.88, round: 0.98, far: 0.86, notch: [0.02, 0.3] }, lean: 1.36, hollow: 0.16, crumple: 0.03,
+      open: { across: 0.027, petal: { wid: 0.88, round: 0.98, far: 0.86, notch: [0.02, 0.3] }, lean: 1.36, hollow: 0.16, crumple: 0.03, roll: 0, shade: 0.05, pale: [0.15, 2.2], old: [-0.3, 5],
               stamens: [26, 0.27, 0.13, 0.75, 0.095], middle: [0.15, 0.13], sepal: [0.6, 0.27, 1.75] },
       cup: 0.0044, star: 0.0056, thread: 0.00042,
       carry: { bud: [0.24, 420], flower: [0.22, 420], late: [0.24, 420], rest: [0.3, 420], ends: { bud: 0.24, flower: 0.2, late: 0.24, rest: 0.16 } },
       petal: ['#ffda00', '#ffd200', '#ffde08'], base: '#efbe00', edge: '#ffe628', old: '#d29a20', stamen: '#f2cf20', anther: '#c08022',
       middle: '#c6b840', middle2: '#a9ac3e', sepal: '#8fa552', sepal2: '#b0b860', bract: '#86a04e', stalk: '#a56a4c',
-      cup1: '#aeb95a', cup2: '#c9cc82', tan: '#cfa98a', star1: '#b57656', star2: '#6c402c', bract2: '#674433', button: '#b28c5e', wood: '#6f5546',
+      cup1: '#aeb95a', cup2: '#c9cc82', tan: '#cfa98a', anther2: '#744629', star1: '#b57656', star2: '#6c402c', bract2: '#674433', button: '#b28c5e', wood: '#6f5546',
+    },
+    'rosa woodsii': {
+      len: 0.088, wid: 0.12, spread: 0.7, back: 0, stem: 0.026,
+      sprays: {
+        bud: [[['bud', 0.5, 0.4, 0.012], ['bud', 3.5, 0.6, 0.01]], [['bud', 2.6, 0.5, 0.012]], [['bud', 1.6, 0.35, 0.013], ['bud', 4.4, 0.7, 0.009]]],
+        flower: [[['flower', 0.45, 0.95, 0.022], ['bud', 3.5, 0.5, 0.018]],
+                 [['flower', 2.7, 0.95, 0.023], ['flower', 0.8, 0.6, 0.029], ['bud', 4.7, 0.8, 0.016]],
+                 [['old', 1.65, 0.85, 0.024], ['bud', 4.3, 0.45, 0.02], ['gone', 5.6, 0.95, 0.016]]],
+        late: [[['gone', 0.6, 0.7, 0.02], ['gone', 3.4, 0.6, 0.018]],
+               [['old', 2.6, 0.95, 0.023], ['gone', 0.6, 0.6, 0.022], ['green', 4.7, 0.9, 0.017]],
+               [['green', 1.8, 0.6, 0.021], ['gone', 4.4, 0.85, 0.018]]],
+        fruit: [[['hip', 0.3, 0.75, 0.017], ['hip', 2.9, 0.65, 0.019], ['hip', 4.4, 0.95, 0.016], ['hip', 5.5, 0.35, 0.023]],
+                [['hip', 4.2, 1.35, 0.022], ['hip', 5.3, 1.2, 0.02]],
+                [['hip', 1.2, 0.45, 0.02], ['hip', 3.9, 0.8, 0.018], ['hip', 5.6, 0.95, 0.016]]],
+        held: [[['dry', 0.3, 0.75, 0.017], ['dry', 2.9, 0.65, 0.019], ['dry', 4.7, 0.95, 0.016]],
+               [['dry', 4.2, 1.35, 0.022], ['dry', 5.3, 1.2, 0.02]],
+               [['dry', 1.2, 0.45, 0.02], ['dry', 4.4, 0.8, 0.018]]],
+      },
+      open: { across: 0.045, petal: { wid: 0.96, round: 1.02, far: 0.76, notch: [0.1, 0.34] }, lean: 1.18, hollow: 0.3, crumple: 0.07, roll: 0.7, shade: 0.13,
+              pale: [0.05, 2.9], old: [0.28, 2.2], stamens: [72, 0.27, 0.09, 0.85, 0.076], middle: [0.13, 0.13], sepal: [0.74, 0.17, 1.8] },
+      bud: [0.0185, 0.0042], hip: { len: 0.0122, rad: 0.0056, neck: 0.13, beak: [0.0082, 0.0022, 0.1] }, thread: 0.0006,
+      carry: { bud: [0.22, 300], flower: [0.22, 300], late: [0.22, 300], fruit: [0.27, 340], held: [0.26, 320], ends: { bud: 0.3, flower: 0.3, late: 0.3 } },
+      petal: ['#da62cb', '#d056bf', '#df7ed6'], base: '#fbe6f6', edge: '#d056c2', old: '#e0a0de', stamen: '#f3dc74', anther: '#dfae32', anther2: '#96692a',
+      middle: '#ead156', middle2: '#c2b650', sepal: '#7c9a55', sepal2: '#a3b375', budpink: '#c8408f', stalk: '#8b8a4e', stalk2: '#8c4448', wood: '#7d3f40',
+      green: '#86a558', tuft: '#c79a52', tuft2: '#8b6533', ripe: ['#cb2c1c', '#bf2420', '#d23a20'], shade: '#861a12', glint: '#ffb49c', beak: '#c29a6c', beak2: '#8f6640',
+      dry: ['#7c2716', '#8f2d1a', '#6a2414'], beakdry: '#6b5236',
     },
   };
   let T = KINDS['dasiphora fruticosa'];        // the kind being built
@@ -145,14 +195,14 @@
   // At `o`, facing along `ax`. `old`: its petals crumpled and gone over.
   function flower(B, o, ax, turn, v, old, rnd) {
     const C = colours(), F = T.open, P = B.pig, r = F.across / 2 * (0.93 + 0.14 * rnd()), whole = B.whole(), hue = old ? C.old : C.petal[v];
-    const rows = whole ? 3 : 1, cols = whole ? 10 : 4;
+    const rows = whole ? 3 : 1, cols = whole ? 10 : 4, part = (x) => Math.max(0, Math.min(1, x));
     for (let k = 0; k < 5; k++) {
-      const a = Math.sin(turn * 7 + k * 2.1), b = Math.sin(turn * 11 + k * 3.7), f = handRing(ax, turn + (k + 0.05 * b) * 1.2566, F.lean + 0.1 * a - (old ? 0.3 + 0.25 * b : 0));
-      const wave = F.crumple * (old ? 5 : 1), tone = 1 - 0.05 * (0.5 + 0.5 * b);
-      petal(P, _hdAdd(o, _hdMul(f.r, r * 0.05)), f, r * 0.96 * (1 + 0.03 * a), F.petal, rows, cols,
+      const a = Math.sin(turn * 7 + k * 2.1), b = Math.sin(turn * 11 + k * 3.7), f = handRing(ax, turn + (k + 0.05 * b) * 1.2566, F.lean + 0.1 * a + (old ? F.old[0] * (1 + 0.8 * b) : 0));
+      const wave = F.crumple * (old ? F.old[1] : 1), tone = 1 - F.shade * (0.5 + 0.5 * b);
+      petal(P, _hdAdd(o, _hdMul(f.r, r * 0.05)), f, r * 0.96 * (1 + 0.03 * a), Object.assign({}, F.petal, { wid: F.petal.wid * (1 + 0.4 * F.shade * b) }), rows, cols,
             // Hollow, one edge laid over the next petal's, and its margin waved.
-            (y, x, q) => F.hollow * y * y - 0.1 * x + wave * y * y * Math.sin(q * 6 + k * 2 + turn * 3) + (old ? 0.25 * x * x * y : 0),
-            (y, q) => handLit(_hdMul(handMix(handMix(C.base, hue, 0.15 + y * 2.2), C.edge, old ? 0 : 0.35 * Math.max(0, y - 0.6) * (1 - q * q)), tone * (1 - 0.04 * (0.5 + 0.5 * Math.cos(q * 22)) * (whole ? 1 : 0))), 0.85));
+            (y, x, q) => F.hollow * y * y - F.roll * Math.max(0, y - 0.6) * Math.max(0, y - 0.6) - 0.1 * x + wave * y * y * Math.sin(q * 6 + k * 2 + turn * 3) + (old ? 0.25 * x * x * y : 0),
+            (y, q) => handLit(_hdMul(handMix(handMix(C.base, hue, part(F.pale[0] + y * F.pale[1])), C.edge, old ? 0 : F.shade > 0.06 ? 0.55 * q * q : 0.35 * Math.max(0, y - 0.6) * (1 - q * q)), tone * (1 - 0.04 * (0.5 + 0.5 * Math.cos(q * 22)) * (whole ? 1 : 0))), 0.85));
     }
     const M = F.middle, S = F.stamens;
     if (!whole) {
@@ -164,7 +214,7 @@
       const ring = (i * 5 % 7) / 6, f = handRing(ax, turn + i * 2.39996, S[3] + 0.45 * (ring - 0.5) + (old ? -0.3 : 0));
       const foot = _hdAdd(o, _hdAdd(_hdMul(f.r, r * S[2] * (0.9 + 0.35 * ring)), _hdMul(ax, r * 0.02))), long = r * S[1] * (0.82 + 0.32 * ((i * 3) % 5) / 4), side = _hdCross(ax, f.r);
       dart(P, _hdAdd(foot, _hdMul(f.t, long)), _hdMul(f.t, -1), i % 2 ? side : f.n, long, r * 0.03, handLit(C.stamen, 0.6), handLit(C.stamen, 0.6));
-      bead(P, _hdAdd(foot, _hdMul(f.t, long * 0.97)), _hdUnit(_hdAdd(f.t, _hdMul(side, i % 2 ? 0.7 : -0.7))), r * S[4], r * S[4] * 0.36, handLit(old ? C.star2 : C.anther, 0.3));
+      bead(P, _hdAdd(foot, _hdMul(f.t, long * 0.97)), _hdUnit(_hdAdd(f.t, _hdMul(side, i % 2 ? 0.7 : -0.7))), r * S[4], r * S[4] * 0.36, handLit(old ? C.anther2 : C.anther, 0.3));
     }
     sepals(B, o, ax, r, turn + 0.6283, F.sepal, 5, C.sepal, C.sepal2);
     if (T.cups) sepals(B, o, ax, r, turn, [F.sepal[0] * 0.9, F.sepal[1] * 0.5, F.sepal[2] + 0.1], 5, C.bract, C.sepal);
@@ -215,18 +265,81 @@
     else dart(P, _hdAdd(o, _hdMul(ax, r * 0.3)), _hdPerp(ax), _hdCross(ax, _hdPerp(ax)), r * 0.35, r * 0.6, handLit(C.button, 0.2));
   }
 
+  // ── the rose's bud, what a flower leaves, and the hip ─────────────────────
+  // A little urn: the hip to be, under a bud or a flower that has dropped.
+  function urn(B, o, ax, L, R, c) {
+    handLathe(B.pig, o, ax, B.whole() ? [[0, R * 0.25], [L * 0.2, R * 0.8], [L * 0.5, R], [L * 0.8, R * 0.72], [L, R * 0.5]] : [[0, R * 0.3], [L * 0.5, R], [L, R * 0.5]], B.n(8, 4), (k) => handLit(_hdMul(c, 0.82 + 0.25 * k), 0.25));
+  }
+  // Five narrow sepals from the rim of the urn, `lean` from its axis, `bend` more
+  // at their ends, their tips long and drawn out.
+  function calyx(B, o, ax, R, turn, len, wid, lean, bend, c, tip, loose, rnd) {
+    for (let k = 0; k < 5; k++) {
+      const f = handRing(ax, turn + k * 1.2566, lean + loose * (rnd() - 0.5)), foot = _hdAdd(o, _hdMul(f.r, R)), long = len * (0.88 + 0.24 * rnd());
+      if (!B.whole()) { if (k % 2 === 0) dart(B.pig, foot, f.t, _hdCross(ax, f.r), long, wid * 1.3, handLit(c, 0.3), handLit(tip, 0.3)); continue; }
+      handSheet(B.pig, foot, f.t, f.n, { len: long, wid: wid, rows: 4, cols: 1, bend: [0, bend + loose * (rnd() - 0.5)],
+        profile: (x) => (x < 0.22 ? 0.75 + 1.1 * x : x < 0.75 ? 1 - 1.35 * (x - 0.22) : 0.28 * (1 - (x - 0.75) * 2.4)), col: (x) => handLit(handMix(c, tip, x), 0.35) });
+    }
+  }
+  function roseBud(B, o, ax, turn, big, rnd) {
+    const C = colours(), L = T.bud[0] * big, R = T.bud[1] * big, up = _hdAdd(o, _hdMul(ax, L * 0.27));
+    urn(B, o, ax, L * 0.3, R * 0.68, C.sepal);
+    // The petals rolled up, their colour seen between the sepals and at the tip.
+    handLathe(B.pig, up, ax, B.whole() ? [[0, R * 0.6], [L * 0.16, R], [L * 0.36, R * 0.8], [L * 0.56, R * 0.38], [L * 0.7, 0]] : [[0, R * 0.7], [L * 0.24, R], [L * 0.7, 0]], B.n(8, 4),
+              (k) => handLit(handMix(C.budpink, C.petal[0], 0.35 * k), 0.5));
+    calyx(B, up, ax, R * 0.55, turn, L * 0.98, R * 1.9, 0.38, 0.72, C.sepal, C.sepal2, 0.18, rnd);
+  }
+  // Dropped: a small green hip, its sepals spread, a tuft of dead stamens.
+  function gone(B, o, ax, turn, big, tuft, rnd) {
+    const C = colours(), H = T.hip, L = H.len * 0.62 * big, R = H.rad * 0.68 * big, end = _hdAdd(o, _hdMul(ax, L));
+    urn(B, o, ax, L, R, C.green);
+    calyx(B, end, ax, R * 0.42, turn, T.open.across * 0.36, T.open.across * 0.075, 1.25, -0.25, C.sepal, C.sepal2, 0.7, rnd);
+    if (!tuft) return;
+    for (let i = 0; i < B.n(26, 4); i++) {
+      const f = handRing(ax, turn + i * 2.39996, 0.25 + 0.75 * ((i * 7) % 11) / 10), long = T.open.across * (0.1 + 0.07 * rnd());
+      dart(B.pig, _hdAdd(end, _hdMul(f.r, R * 0.3)), f.t, i % 2 ? _hdCross(ax, f.r) : f.n, long, long * B.n(0.24, 1.1), handLit(C.tuft, 0.4), handLit(i % 3 ? C.tuft2 : C.tuft, 0.4));
+    }
+  }
+  // A hip from its stalk at `o`, along `ax`: round, glossy and red, or (`dry`)
+  // what the winter leaves of it: dark, wrinkled, its beak brown.
+  function hip(B, o, ax, turn, v, dry, rnd) {
+    const C = colours(), H = T.hip, P = B.pig, whole = B.whole(), big = 0.9 + 0.2 * rnd(), L = H.len * big * (dry ? 0.94 : 1), R = H.rad * big * (dry ? 0.9 : 1);
+    const U = _hdPerp(ax), V = _hdCross(ax, U), n = whole ? 10 : 5, body = 1 - H.neck, at = P.pos.length / 3, sun = _hdUnit([0.3, 0.55, 0.75]);
+    const rings = whole ? [[0, 0.18], [0.06, 0.55], [0.21, 0.88], [0.43, 1], [0.66, 0.94], [0.85, 0.7], [1, 0.42]].map((q) => [q[0] * body, q[1]]).concat([[1 - H.neck * 0.4, 0.31], [1, 0.3]]) : [[0, 0.2], [0.45 * body, 1], [1, 0.36]];
+    const col = dry ? C.dry[Math.floor(rnd() * 2.99)] : C.ripe[v], wr = dry && whole ? 0.075 : 0;
+    rings.forEach((q, i) => {
+      for (let j = 0; j < n; j++) {
+        const a = j * 6.2832 / n, d = _hdAdd(_hdMul(U, Math.cos(a)), _hdMul(V, Math.sin(a))), rr = R * q[1] * (1 + wr * Math.sin(i * 2.3 + j * 3.9 + turn * 5));
+        const face = _hdUnit(_hdAdd(d, _hdMul(ax, (q[0] / body - 0.45) * 1.7))), lit = Math.max(0, Math.min(1, (_hdDot(face, sun) - 0.8) / 0.17));
+        const c = handMix(handMix(C.shade, col, dry ? 0.75 : 0.45 + 0.8 * q[1]), C.glint, whole ? lit * (dry ? 0.16 : 0.5) : 0);
+        _hdVert(P, _hdAdd(o, _hdAdd(_hdMul(ax, L * q[0]), _hdMul(d, rr))), handLit(i > rings.length - 3 && whole ? handMix(c, C.beak, 0.25) : c, 0.25), 9, 0);
+      }
+    });
+    for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const a = at + i * n + j, b = at + i * n + (j + 1) % n; P.idx.push(a, b, a + n, b, b + n, a + n); }
+    calyx(B, _hdAdd(o, _hdMul(ax, L * 0.99)), ax, R * 0.26, turn, H.beak[0] * big, H.beak[1], H.beak[2], dry ? -0.12 : 0.05, dry ? C.beakdry : C.beak2, dry ? C.beakdry : C.beak, 0.5, rnd);
+  }
+
   // ── through the year ──────────────────────────────────────────────────────
   function build(B, o) {
-    const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3, all = T.sprays[st] || T.sprays.flower, dry = st === 'rest';
+    const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3, all = T.sprays[st] || T.sprays.fruit || T.sprays.flower, dry = st === 'rest' || st === 'held', red = st === 'fruit';
+    // The end of the shoot: the flowers stand clear of the last leaves on it.
+    const top = [0.12 * T.stem * Math.cos(v * 2.1), T.stem, 0.12 * T.stem * Math.sin(v * 2.1)];
+    if (T.stem) {
+      const c = handLit(dry ? C.wood : red ? C.stalk2 : handMix(C.stalk, C.sepal, 0.4), 0.12);
+      if (B.whole()) handTube(B.pig, handPath([0, 0, 0], [0, 1, 0], _hdUnit(top), T.stem, 3, 1), (k) => T.thread * (1.9 - 0.5 * k), 5, c);
+      else dart(B.pig, [0, 0, 0], _hdUnit(top), [1, 0, 0], T.stem * 1.2, T.thread * 4, c);
+    }
     all[v].forEach((one, i) => {
       const [what, az, lean, long] = one, tilt = lean + 0.16 * (rnd() - 0.5), way = az + 0.3 * (rnd() - 0.5);
       const d1 = [Math.cos(way) * Math.sin(tilt), Math.cos(tilt), Math.sin(way) * Math.sin(tilt)], d0 = _hdUnit(_hdAdd(d1, [0, 1.3, 0]));
-      const pts = handPath([0, 0, 0], d0, d1, long * (0.92 + 0.16 * rnd()), B.n(4, 1), 1), end = pts[pts.length - 1];
-      const wood = handLit(dry ? C.wood : i ? C.stalk : handMix(C.stalk, C.sepal, 0.3), 0.12);
+      const pts = handPath(T.stem ? top : [0, 0, 0], d0, d1, long * (0.92 + 0.16 * rnd()), B.n(4, 1), 1), end = pts[pts.length - 1];
+      const wood = handLit(dry ? C.wood : red ? C.stalk2 : i ? C.stalk : handMix(C.stalk, C.sepal, 0.3), 0.12);
       if (B.whole()) handTube(B.pig, pts, (k) => T.thread * (1.3 - 0.3 * k), 4, wood);
       else dart(B.pig, end, _hdMul(d1, -1), _hdPerp(d1), long, T.thread * 3, wood);
       const turn = rnd() * 6.283;
       if (what === 'flower' || what === 'old') flower(B, end, d1, turn, v, what === 'old', rnd);
+      else if (what === 'bud' && !T.cups) roseBud(B, end, d1, turn, (st === 'bud' ? 0.62 : 0.85) + 0.2 * rnd(), rnd);
+      else if (what === 'gone' || what === 'green') gone(B, end, d1, turn, what === 'green' ? 1.25 : 0.9 + 0.2 * rnd(), what === 'gone', rnd);
+      else if (what === 'hip' || what === 'dry') hip(B, end, d1, turn, v, what === 'dry', rnd);
       else if (what === 'bud') ball(B, end, d1, T.cup * (st === 'bud' ? 0.62 : 0.72 + 0.2 * rnd()), turn, 0, st === 'bud' ? 0.15 : 0.75);
       else if (what === 'cup') ball(B, end, d1, T.cup * (0.94 + 0.16 * rnd()), turn, st === 'late' ? 0.25 + 0.6 * rnd() : 0.1, 0);
       else if (what === 'star') star(B, end, d1, T.star * (0.88 + 0.24 * rnd()), turn, rnd);
@@ -243,17 +356,30 @@
     return y.bloom < 0 && y.bloom > -1.5 && !y.bare ? 'bud' : 'rest';
   }
 
+  // A rose's: as the cherries' (22m-cherries.js).
+  function stage(p, month) {
+    if ((p.opacity == null ? 1 : p.opacity) < 0.25) return '';
+    const y = woodyYear(p, month), within = (x) => x !== null && x >= 0 && x <= 1;
+    if (within(y.bloom)) return y.bloom < 1 ? 'flower' : 'late';
+    if (within(y.fruit)) return 'fruit';
+    if (y.held) return 'held';
+    // Between its flowering and its fruit: green, and turning in the month before.
+    if (y.bloom !== null && y.bloom > 1 && y.fruit !== null && y.fruit < 0) return y.fruit > -1.5 ? 'turn' : 'green';
+    if (y.bloom !== null && y.bloom < 0 && y.bloom > -1.5 && !y.bare) return 'bud';
+    return '';
+  }
+
   for (const key in KINDS) {
     const K = KINDS[key];
     WOODY_MODELS[key] = {
       key: key, makes: { flowers: true, fruit: true }, spread: K.spread,
       parts: [{
-        name: 'spray', len: K.len, wid: K.wid, variants: 3, far: K.far || 'cross', tile: 128, stage: cupYear,
+        name: 'spray', len: K.len, wid: K.wid, variants: 3, far: K.far || 'cross', tile: 128, stage: K.cups ? cupYear : stage,
         sit: { share: (s) => (K.carry[s] || [0, 0])[0], most: (s) => (K.carry[s] || [0, 0])[1], ends: (s) => (K.carry.ends[s] || 0),
                how: 'along', back: K.back },
         build: (B, o) => { T = K; build(B, o); },
       }],
     };
   }
-  if (typeof module !== 'undefined') module.exports = { stage: cupYear, KINDS: KINDS };
+  if (typeof module !== 'undefined') module.exports = { stage: stage, cupYear: cupYear, KINDS: KINDS };
 })();

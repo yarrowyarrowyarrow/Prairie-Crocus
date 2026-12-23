@@ -190,7 +190,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22k-woodyparts.js',
   'scene3d/22m-cherries.js',   // the chokecherry's raceme, blossom to dried fruit
   'scene3d/22n-willows.js',    // V4.59: the pussy willow's catkin twig, silver bud to seed head, male and female
-  'scene3d/22p-roses.js',      // V4.66: the shrubby cinquefoil's round yellow flower, its buds and its winter cups
+  'scene3d/22p-roses.js',      // V4.66: the shrubby cinquefoil's round yellow flower and its winter cups, and the roses with their hips
   'scene3d/22q-plates.js',     // V4.66: the red osier dogwood's flat cluster of stars, bud to white berries
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
