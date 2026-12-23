@@ -286,25 +286,35 @@ what to do if it will not draw. Use the example yard unless a line says the park
 
 ### The ground underfoot (V4.81)
 
-- [ ] **Open the example yard → 3D window → ⚙ → Detail: Lifelike → 🚶 Walk → look down at the lawn, then walk slowly across it with your eyes on a spot three to five metres ahead.**
+One yard holds every ground there is, with a street:
+[`walks/the-ground.perma.geojson`](walks/the-ground.perma.geojson). Save it to your
+computer, then File → Open… → Browse… → choose it → View → 3D Preview… → ⚙ → Detail:
+Lifelike → 🚶 Walk. In a yard of your own the street is drawn once Plan My Yard
+has been told which side it is on (*Is this a front yard or a back yard?*).
+
+- [ ] **In that yard → look down at the lawn, then walk slowly across it with your eyes on a spot three to five metres ahead.**
   - Should see: single blades at your feet, some lit and some in shade, and an even green lawn farther off with slow patches in it. Compare with [the sheet](plans/V4.81/near.jpg).
-  - Wrong if: the blades shimmer or crawl as you walk, a ring of a different brightness goes along with you where near gives way to far, or the lawn shows a grid of one-metre squares from above.
+  - Wrong if: the blades shimmer or crawl as you walk, a ring of a different brightness goes along with you where near gives way to far, or from above the lawn shows a grid of one-metre squares.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
-- [ ] **Same walk → stop at the edge of a bed, then of a path, and look down at it.**
+- [ ] **Same walk → stop at the edge of a bed on the left, then of the flagstone path, and look down.**
   - Should see: grass hanging over the edge with a dark line under it, crumbs and small clods in the bed, and the joints between the path's stones.
-  - Wrong if: the grass floats clear of the edge or stands in the middle of a path, the soil looks like a photograph of itself on a flat board (the near detail is not running), or the edge flickers.
+  - Wrong if: the grass floats clear of the edge or stands in the middle of a path, the soil looks like a flat board with a picture of soil on it (the near detail is not running), or the edge flickers.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
-- [ ] **The same → walk out to the street (the yard needs its street side set: right panel → Site).**
-  - Should see: a grey road with a concrete gutter and curb, dark tar lines, and a sidewalk of slabs with joints.
-  - Wrong if: the street is as pale as the ground round it, the curb stands on the wrong side, or its lines sparkle in the distance.
+- [ ] **Same walk → along the strips on the right: pavers and a deck by the house, gravel, wood chips, stepping stones, concrete, and a patch left wild.**
+  - Should see: each told from the others at a glance, and every stepping stone whole.
+  - Wrong if: one is not what it is called, or a stone is cut in half at the path's edge.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
-- [ ] **The same → Season: April, July, October, January in turn.**
+- [ ] **Same walk → turn round and go out to the street.**
+  - Should see: a grey road with a concrete gutter and curb, a dark tar line or two, and a sidewalk of slabs with joints. Compare with [the sheet](plans/V4.81/street.jpg).
+  - Wrong if: the street is as pale as the ground round it, the gutter is on the far side only, or its lines sparkle in the distance.
+  - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
+- [ ] **Same yard → Season: April, July, October, January in turn.**
   - Should see: straw with a little green in it, green, a mossy olive, and snow.
-  - Wrong if: any of the four looks painted a wrong colour beside your own lawn in that month (say which: the colours are read from a few photographs, not from Edmonton lawns through a year).
+  - Wrong if: a month looks the wrong colour beside your own lawn in that month. Say which: the colours come from a few photographs, none of them of an Edmonton lawn through a year.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
-- [ ] **Close the app, open the example yard and time how long the 3D window takes to show it; then press the frame-rate readout's key (F) and look at your feet, and across the yard, at Balanced and at Lifelike.**
-  - Should see: about a second longer to open than V4.79, once a session, and a frame rate near what it was. In software it was 2.5 s longer, and a bare yard's frame took nearly three times as long.
-  - Wrong if: it is several seconds slower to open every time, or walking stutters looking down and not looking ahead. If the line at the bottom left says "plainer ground", your card could not keep up: say which card it is (Help → About).
+- [ ] **Close the app, open that yard and count how long the 3D window takes to show it; then Ctrl+Shift+F for the frame-rate readout, and look at your feet and then across the yard, first at Balanced and then at Lifelike.**
+  - Should see: at most a second longer to open than V4.79 took, once each time the app runs, and a frame rate near what it was. Drawn in software it was 2.5 s longer, and a yard with nothing in it took nearly three times as long a frame.
+  - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
 
 ### The Fly door

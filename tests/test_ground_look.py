@@ -68,6 +68,72 @@ class TheTables(unittest.TestCase):
         self.assertLessEqual({"lawn", "bed", "mulch", "road", "sidewalk"}, set(_tables()["look"]))
 
 
+class SteppingStones(unittest.TestCase):
+    """Laid as a pattern they were cut along the path's edge, half stones all the
+    way down it. Each is laid by itself now."""
+    PATHS = {"narrow": [[0, 0], [1, 0], [1, 13], [0, 13]],
+             "aslant": [[0, 0], [7, 7], [6.3, 7.7], [-0.7, 0.7]],
+             "bent": [[0, 0], [4, 0], [4, 4], [3, 4], [3, 1], [0, 1]],
+             "wide": [[0, 0], [5, 0], [5, 3], [0, 3]],
+             "thinner than a stone": [[0, 0], [0.4, 0], [0.4, 6], [0, 6]]}
+
+    @classmethod
+    @skip_without_node
+    def setUpClass(cls):
+        src = "".join((JS / n).read_text(encoding="utf-8") for n in ("02g-ground.js", "02h-groundlook.js"))
+        cut = lambda name, f: re.search(r"^function " + name + r"\(.*?^\}", (JS / f).read_text(encoding="utf-8"), re.S | re.M).group(0)
+        cls.laid = run_node("const THREE = { Vector4: function () {} };\n" + cut("_stops", "02c-site.js") + "\n" + cut("_inRing", "02d-kinds.js") + "\n" + src
+                            + f"\nconst P = {json.dumps(cls.PATHS)};\nconsole.log(JSON.stringify({{ stone: STONE_M, step: STONE_STEP_M, "
+                              "laid: Object.fromEntries(Object.entries(P).map(([k, r]) => [k, stoneSpots(r)])) }));")
+
+    @staticmethod
+    def _edge(x, y, ring) -> float:
+        best = 1e9
+        for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+            dx, dy = bx - ax, by - ay
+            t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+            best = min(best, math.hypot(x - ax - t * dx, y - ay - t * dy))
+        return best
+
+    def test_no_stone_is_cut_by_the_edge(self):
+        from src.geometry import in_ring
+        for name, ring in self.PATHS.items():
+            for x, y, size, _turn in self.laid["laid"][name]:
+                with self.subTest(name, x=round(x, 2), y=round(y, 2)):
+                    self.assertTrue(in_ring(x, y, ring))
+                    self.assertGreaterEqual(self._edge(x, y, ring) + 0.02, self.laid["stone"] * size)
+
+    def test_they_go_all_the_way_and_do_not_touch(self):
+        for name, ring in self.PATHS.items():
+            spots = self.laid["laid"][name]
+            with self.subTest(name):
+                near = [min(math.hypot(a[0] - b[0], a[1] - b[1]) for b in spots if b is not a) for a in spots]
+                self.assertGreater(min(near), 2 * 0.27 * min(s[2] for s in spots) * 0.95)
+                self.assertLess(max(near), 1.0, "a gap no foot steps over")
+        ys = [s[1] for s in self.laid["laid"]["narrow"]]
+        self.assertLess(min(ys), 0.6)
+        self.assertGreater(max(ys), 12.0)
+
+    def test_on_a_narrow_path_they_fall_left_and_right(self):
+        xs = [s[0] - 0.5 for s in self.laid["laid"]["narrow"]]
+        turns = sum(a * b < 0 for a, b in zip(xs, xs[1:]))
+        self.assertGreater(turns, 0.7 * (len(xs) - 1))
+
+
+class TheYardForTheOwner(unittest.TestCase):
+    @skip_without_node
+    def test_it_has_every_ground_and_a_street(self):
+        """``docs/walks/the-ground.perma.geojson``: ``python tools/ground_walk.py`` writes it."""
+        from src import yard_kinds
+        from src.project import load_project
+        project = load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson"))
+        self.assertEqual(project["properties"]["site_config"]["street_side"], "south")
+        there = {yard_kinds.look_of(f) for f in project["features"] if f["geometry"]["type"] == "Polygon"}
+        want = set(_tables()["look"]) - {"road", "sidewalk", "lawn"}                      # the street, and what lies under all of it
+        # a planted meadow, a seeded one and a rain garden's floor are seasons or parts of these
+        self.assertEqual(want - there - {"young_meadow", "seeded", "rain_floor"}, set(), "run python tools/ground_walk.py")
+
+
 def _ring(points) -> list:
     return [[LNG + e * EAST, LAT + n * NORTH] for e, n in [*points, points[0]]]
 

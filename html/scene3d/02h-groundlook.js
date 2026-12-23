@@ -28,7 +28,8 @@
 // How each changes over the yard: by the hand's breadth, by the step, and in
 // hue; how much it shines; and `glow`, light through it when the sun is ahead.
 // `tint` makes one square serve another ground of the same stuff, `run` is what
-// is marked on it, and `cut` one that lets what is under it show.
+// is marked on it, `cut` one that lets what is under it show, and `placed` one laid
+// piece by piece (stonesLaid).
 const GROUND_LOOK = {
   lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.13, 0.16, 0.5], shine: 0.05, glow: 0.5 },
   bed:         { of: 'bed', vary: [0.12, 0.2, 0], shine: 0, glow: 0 },
@@ -44,7 +45,7 @@ const GROUND_LOOK = {
   pavers:      { of: 'pavers', vary: [0.04, 0.12, 0.06], shine: 0.02, glow: 0 },
   deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0 },
   gravel:      { of: 'gravel', vary: [0.06, 0.12, 0.04], shine: 0.02, glow: 0 },
-  stepping_stones: { of: 'stepping_stones', vary: [0.05, 0.08, 0.05], shine: 0.02, glow: 0, cut: true },
+  stepping_stones: { of: 'stepping_stones', vary: [0.05, 0.08, 0.05], shine: 0.02, glow: 0, cut: true, placed: true },
   wood_chips:  { of: 'mulch', tint: [1.4, 1.7, 2.0], vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
   bare:        { of: 'bed', tint: [3.3, 3.2, 2.7], vary: [0.1, 0.16, 0], shine: 0, glow: 0 },
   rain_garden: { of: 'bed', tint: [1.1, 1.4, 0.95], vary: [0.12, 0.2, 0.2], shine: 0, glow: 0 },
@@ -77,7 +78,7 @@ const _GD_VERT = `varying vec3 vGdW;
 #if defined( GD_RUN ) && GD_RUN < 3
 attribute vec3 aRun; varying vec3 vGdRun;
 #endif
-#ifdef GD_EDGE
+#if defined( GD_EDGE ) || defined( GD_PLACED )
 attribute vec4 aEdge; varying vec4 vGdEdge;
 #endif
 `;
@@ -92,8 +93,8 @@ varying vec3 vGdRun;                             // metres along the street, met
 uniform vec2 uStageC, uStageR;
 float gdHash( float n ) { return fract( sin( n * 91.3458 ) * 47453.5453 ); }
 #endif
-#ifdef GD_EDGE
-varying vec4 vGdEdge;                            // metres along the edge, across it (0 to 1), and which way it runs
+#if defined( GD_EDGE ) || defined( GD_PLACED )
+varying vec4 vGdEdge;                            // where on the square: metres along the edge, across it (0 to 1), and which way it runs
 #endif
 `;
 
@@ -141,7 +142,7 @@ vec3 gdL = vec3( 0.0, 1.0, 0.0 );
 gdL = inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix );
 #endif
 vec2 gdM = vec2( vGdW.x, - vGdW.z );
-#ifdef GD_EDGE
+#if defined( GD_EDGE ) || defined( GD_PLACED )
 gdT = normalize( vec3( vGdEdge.z, 0.0, - vGdEdge.w ) - gdN * dot( gdN, vec3( vGdEdge.z, 0.0, - vGdEdge.w ) ) ); gdB = cross( gdN, gdT );
 vec2 gdAt = vGdEdge.xy * vec2( uGdSize.x, 1.0 );
 #else
@@ -251,7 +252,7 @@ function groundLit(mat, made, look, run, edge) {
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid } };
   mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.cut ? { GD_CUT: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -259,7 +260,7 @@ vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #if defined( GD_RUN ) && GD_RUN < 3
 vGdRun = aRun;
 #endif
-#ifdef GD_EDGE
+#if defined( GD_EDGE ) || defined( GD_PLACED )
 vGdEdge = aEdge;
 #endif`);
     let f = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', _GD_LIGHT + _GD_NEAR)
@@ -269,7 +270,7 @@ vGdEdge = aEdge;
     if (run && run < 3) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + QUALITY;
   return mat;
 }
 
@@ -342,6 +343,49 @@ function groundRun(geo, ring, from) {
   }
   geo.setAttribute('aRun', new THREE.BufferAttribute(run, 3));
   return len;
+}
+
+// ── stones let into a lawn ──────────────────────────────────────────────────
+
+// Where whole stones lie in a ring, [x, y, how large, which way] each: none over
+// its edge (laid as a pattern they were cut along it), and a step from one to the
+// next. Looked for from one end to the other, so on a narrow path they fall to
+// the left and the right by turns, as feet do.
+const STONE_M = 0.31, STONE_STEP_M = 0.66;       // from a stone's middle to its farthest edge, and to the next one's middle
+function stoneSpots(ring) {
+  const pts = _stops(ring.concat([ring[0]]), 0.5), mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  let xx = 0, yy = 0, xy = 0; for (const [x, y] of pts) { xx += (x - mx) * (x - mx); yy += (y - my) * (y - my); xy += (x - mx) * (y - my); }
+  const long = 0.5 * Math.atan2(2 * xy, xx - yy), c = Math.cos(long), s = Math.sin(long), own = ring.map(([x, y]) => [(x - mx) * c + (y - my) * s, (y - my) * c - (x - mx) * s]);
+  const a0 = Math.min(...own.map((p) => p[0])), a1 = Math.max(...own.map((p) => p[0])), b0 = Math.min(...own.map((p) => p[1])), b1 = Math.max(...own.map((p) => p[1]));
+  const clear = (a, b) => own.reduce((m, p, i) => { const q = own[(i + 1) % own.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((a - p[0]) * dx + (b - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.min(m, Math.hypot(a - p[0] - dx * t, b - p[1] - dy * t)); }, 1e9);
+  const hash = (k) => { const v = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); }, each = Math.max(0.09, Math.sqrt((a1 - a0) * (b1 - b0) / 4000)), may = [];
+  let k = 0, widest = 0;
+  for (let a = a0 + each / 2; a < a1; a += each) for (let b = b0 + each / 2; b < b1; b += each) {
+    const p = a + (hash(++k) - 0.5) * each * 0.8, q = b + (hash(k + 0.5) - 0.5) * each * 0.8;
+    if (_inRing(p, q, own)) { const d = clear(p, q); widest = Math.max(widest, d); may.push([p, q, d, k]); }
+  }
+  // Where the way is narrower than a stone, smaller ones.
+  const size = Math.max(0.3, Math.min(1, 0.88 * widest / STONE_M)), need = Math.min(STONE_M * size, 0.88 * widest), out = [];
+  for (const [p, q, d, i] of may) if (d >= need && !out.some((o) => Math.hypot(o[0] - p, o[1] - q) < STONE_STEP_M * size)) out.push([p, q, i]);
+  return out.map(([p, q, i]) => [mx + p * c - q * s, my + p * s + q * c, size * (0.9 + 0.1 * hash(i + 0.25)), hash(i + 0.75) * Math.PI * 2]);
+}
+
+// Those stones as one mesh's geometry, `up` over the ground: each a small square
+// that knows which stone of the picture it shows and which way it is turned.
+function stonesLaid(ring, terrain, up, size) {
+  const pos = [], at = [], idx = [], q = 0.36;
+  stoneSpots(ring).forEach(([x, y, k, turn], i) => {
+    const [cx, cy] = GROUND_STONES[i % GROUND_STONES.length], c = Math.cos(turn), s = Math.sin(turn), v = pos.length / 3;
+    for (const [u, w] of [[-q, -q], [q, -q], [q, q], [-q, q]]) {
+      const px = x + (u * c - w * s) * k, py = y + (u * s + w * c) * k;
+      pos.push(px, groundHeightAt(px, py, terrain) + up, -py); at.push(cx * size + u, cy + w / size, c, s);
+    }
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(at, 4));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  return geo;
 }
 
 // ── grass over an edge ──────────────────────────────────────────────────────

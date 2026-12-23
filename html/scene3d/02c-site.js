@@ -262,8 +262,9 @@ let _streetRun = 0;          // how far along its street a stretch begins (V4.81
 function _surfaceMesh(group, ring, kind, mat, terrain, name, lift) {
   if (!ring || ring.length < 3) return null;
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
-  const mesh = new THREE.Mesh(drapedShape(ring, terrain,
-    _SITE_LIFT_M * (look.rank + 1) + (lift || 0), look.tile), mat);
+  const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
+  const mesh = new THREE.Mesh(mat.defines && mat.defines.GD_PLACED      // stepping stones, whole ones (V4.81)
+    ? stonesLaid(ring, terrain, up, 1 / mat.userData.ground.uGdSize.value.x) : drapedShape(ring, terrain, up, look.tile), mat);
   if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;

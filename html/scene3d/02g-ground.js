@@ -249,6 +249,9 @@ const _gdBetween = (rng, [a, b]) => a + (b - a) * rng();
 // The i-th of n places, one to a cell of a grid, shaken within it.
 function _gdPlace(i, side, S, rng) { return [((i % side) + rng()) / side * S, (Math.floor(i / side) + rng()) / side * S]; }
 
+// Where the two stepping stones of a square have their middles, in squares.
+const GROUND_STONES = [[0.27, 0.3], [0.73, 0.78]];
+
 const GROUND_MAKE = {
   grass: (P, of, rng) => {
     const S = of.size, low = _gdRgb(of.low), high = of.high.map(_gdRgb), straw = [_gdRgb('#b9a873'), _gdRgb('#a08c58')], soil = _gdRgb('#3d3222');
@@ -334,7 +337,7 @@ const GROUND_MAKE = {
   // Stones let into a lawn, two to a square: only they are drawn, and the lawn shows.
   stepping: (P, of, rng) => {
     P.grain = [0, 0, 5];
-    for (const [fx, fy] of [[0.27, 0.3], [0.73, 0.78]]) {
+    for (const [fx, fy] of GROUND_STONES) {
       const turn = rng() * 3, a = of.size * 0.18, b = of.size * 0.135, ring = Array.from({ length: 22 }, (_, i) => { const t = i / 22 * Math.PI * 2, r = 1 + (rng() - 0.5) * 0.09, x = Math.cos(t) * a * r, y = Math.sin(t) * b * r; return [fx * of.size + x * Math.cos(turn) - y * Math.sin(turn), fy * of.size + x * Math.sin(turn) + y * Math.cos(turn)]; });
       _gdSlab(P, ring, of.deep * 0.8, 0.012, (rng() - 0.5) * 2 * of.askew, (rng() - 0.5) * 2 * of.askew, _gdRgb(of.tones[Math.floor(rng() * of.tones.length)]), 1, turn);
     }
