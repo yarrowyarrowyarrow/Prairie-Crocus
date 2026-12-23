@@ -171,6 +171,10 @@ window.SCENE3D_CHUNKS = [
   // The bunchberry: short stems, each one ring of four or six leaves with veins
   // curving to the tip, a four-bracted white flower, scarlet berries (V4.79, F369).
   'scene3d/15zt-bunchberry.js',
+  // The bedstraws: thin square stems with a ring of leaves at every joint, one
+  // lying in wheels on the ground, one standing under a pyramid of tiny
+  // four-petalled white flowers; fruit in hairy pairs (V4.80, F369).
+  'scene3d/15zu-bedstraw.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
