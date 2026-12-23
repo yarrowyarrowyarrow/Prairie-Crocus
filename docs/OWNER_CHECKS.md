@@ -338,7 +338,7 @@ row of five hedges behind them.
   - Wrong if: a board is cut in half lengthways, a corner flickers, the mesh is a grey film from close to, or the boards turn into stripes that shimmer from across the yard.
   - From: [V4.82](plans/V4.82-daisies-and-mints.md)
 - [ ] **Same yard → Ctrl+Shift+F for the frame-rate readout → stand a metre from the caragana hedge so that it fills the picture, in July and then in January.**
-  - Should see: a rate a person can walk at. Drawn in software, that view took two and a half times as long as V4.81's in July and nine times in January, the dearest there is: a bare hedge is many layers of twigs with nothing between them.
+  - Should see: a rate a person can walk at. Drawn in software, that view took 2.4 times as long as in V4.81 in July, and seven times in January, when it is as dear as July's: a bare hedge is many layers of twigs with nothing between them.
   - Wrong if: walking stutters there and not elsewhere, or the readout says "plainer ground". Send a screenshot of it, which names the card.
   - From: [V4.82](plans/V4.82-daisies-and-mints.md)
 
