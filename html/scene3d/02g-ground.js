@@ -45,8 +45,8 @@ const GROUND_OF = {
   // Grass over the edge of what is not grass: a strip a metre long, from 6 cm in the lawn to 14 cm past it.
   lawn_edge: { make: 'fringe', like: 'lawn', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.45, blades: 2300 },
   lawn_asleep_edge: { make: 'fringe', like: 'lawn_asleep', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.3, blades: 2000 },
-  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.036, clods: 300, base: '#665a50',
-         tones: ['#6d6157', '#645850', '#776b61', '#5f5349', '#74675a'], stones: 16, bits: 170, waves: 0.012, heap: [500, 200, 80] },
+  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.058, clods: 330, base: '#665a50',
+         tones: ['#6d6157', '#645850', '#776b61', '#5f5349', '#74675a'], stones: 16, bits: 170, waves: 0.024, heap: [500, 200, 80] },
   mulch: { make: 'chips', size: 1.0, px: 1024, deep: 0.045, chips: 7600, long: [0.01, 0.062], wide: [0.004, 0.017],
            base: '#483629', tones: ['#8a664a', '#9c7759', '#76533a', '#ab8768', '#61432f', '#b69679', '#826450', '#986f4c'], heap: [260, 110, 50] },
   road: { make: 'asphalt', size: 1.2, px: 1024, deep: 0.004, stones: 15000, base: '#6b6b6d',
@@ -285,7 +285,7 @@ const GROUND_MAKE = {
     P.grain = [0, 0, 4];                                        // the same crumbs, held together
     // Clods, many small and few large, as anything that breaks.
     for (let i = 0; i < of.clods; i++) {
-      const x = rng() * S, y = rng() * S, r = 0.004 + 0.013 * Math.pow(rng(), 3.2);
+      const x = rng() * S, y = rng() * S, r = 0.004 + 0.022 * Math.pow(rng(), 3.6);
       _gdLump(P, x, y, z(x / S, y / S) + r * 0.1, r, 0.4 + rng() * 0.4, tones[Math.floor(rng() * tones.length)], 0.9 + rng() * 0.25, rng, 7);
     }
     P.grain = [0, 0, 1];

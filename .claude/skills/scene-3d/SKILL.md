@@ -136,15 +136,18 @@ draws it. The rules for anything you add there:
   row in `SURFACE_KINDS` and its kind a look in `SURFACE_LOOK` (a `rank`, a
   `tile`, a base colour); `tests/test_scene_site.py` fails on either half
   missing. A type nobody mapped keeps the person's colour.
-- **Texture, never geometry.** A surface is a flat polygon with a quiet
-  procedural texture. No blades of grass, no chips of mulch (V2.29).
+- **Texture, never geometry.** A surface is a flat polygon. No blades of grass
+  and no chips of mulch in the scene (V2.29): since V4.81 they are built once,
+  photographed from above, and the photograph is laid down
+  (`html/scene3d/02g-ground.js`, `02h-groundlook.js`; their row in `modules.md`
+  has the rules, and `tests/test_ground_look.py` holds them).
 - **A drawn surface is paint (V4.76).** Drawn after the ground and before all that
   stands (`GROUND_ORDER`, `SITE_ORDER`), it writes no depth, so it hides nothing
   that grows in it. Only a raised bed's soil is solid. Give nothing on the ground
   a depth of its own, and nothing that stands a `renderOrder` below 0
   (`tests/test_drawn_ground.py`).
 - **What is not the design is pale.** The ground outside the outline (the
-  owner's D3), the sidewalk and the road. Houses are massing: light walls, a
+  owner's D3; the sidewalk and the road were too, until V4.81). Houses are massing: light walls, a
   darker roof, and no colour nobody recorded. Since V4.15 (YD4 reopened D3)
   windows by rule (`src/scene_house.py`), never from a photograph or a
   record, and an eavestrough on every gable. Since V4.17 (F331) **your own
@@ -160,7 +163,8 @@ draws it. The rules for anything you add there:
   reads it back on 6 m of relief. Give a new look a `rank`: it orders
   overlapping surfaces and is the depth offset that stops them flickering.
 - **Winter is part of a look.** Soft ground takes the snow texture, hard
-  ground packed snow, water ice (`siteMat`).
+  ground packed snow, water ice (`siteMat`). The other seasons of a lawn and a
+  meadow are `GROUND_TINT` and a square of their own for April.
 - The materials are kept for the session: `siteSharedMats()` spares them from
   `disposeDesignGroup`. A per-surface material (a custom colour) is not shared
   and is disposed with the scene.

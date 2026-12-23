@@ -169,7 +169,8 @@ float gdOwn = ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ) * gdFace.b
 gdSun = gdMean.r * mix( 1.0, clamp( gdOwn / 0.72, 0.2, 1.5 ), gdClose ); gdSky = gdMean.g;
 gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
 #else
-gdSun = mix( gdMean.r, gdReached * ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ), gdClose );
+// Far off, the mean; and what is still wider than a pixel keeps its lit side and its dark.
+gdSun = mix( gdMean.r * clamp( gdCos / max( gdRay.z, 0.25 ), 0.35, 1.7 ), gdReached * ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ), gdClose );
 gdSky = mix( gdMean.g, gdFace.b, gdClose );
 // Along the ground an eye meets blades, never the gaps the picture from above shows.
 gdColour.rgb = mix( gdColour.rgb, uGdMid, ( 1.0 - gdClose ) * ( 1.0 - gdEye.z ) * smoothstep( 0.62, 0.2, gdFace.a ) );
