@@ -187,7 +187,7 @@ function woodyBarkFor(p) {
 // out from the bark.
 function _wbOn(tr, turn, y, off) {
   const t = Math.max(0, Math.min(1, (y - tr.y0) / Math.max(1e-3, tr.y1 - tr.y0))), c = _crAt(tr.pts, t);
-  const r = _crTaper(tr.r, t) + off;
+  const r = _crWide(tr, t) + off;
   return [c[0] + Math.cos(turn) * r, c[1], c[2] + Math.sin(turn) * r];
 }
 
@@ -215,7 +215,7 @@ function _wbStrip(B, a, b, hex, back, wood, tone) {
 // along the face, lifting, then rolled back on itself by `roll` radians at
 // `rad`, so its under face is what shows. `tall` high, its edges ragged.
 function _wbPeel(B, tr, turn, y, way, tall, run, roll, rad, K, rnd) {
-  const top = [], low = [], rT = _crTaper(tr.r, y / tr.y1), wood = rT / K.from;
+  const top = [], low = [], rT = _crWide(tr, y / tr.y1), wood = rT / K.from;
   let x = 0, out = 0.001, dir = 0.06;
   for (let s = 0; s <= 7; s++) {
     // (A torn tongue: widest a little out from where it still holds.)
@@ -239,7 +239,7 @@ function woodyBarkAdds(G, trunks, bark, rnd) {
   const B = G.S;
   if (bark.brow) {
     for (const j of G.joints) {
-      const rT = _crTaper(j.tr.r, j.t);
+      const rT = _crWide(j.tr, j.t);
       if (j.r < 0.006) continue;
       const y = j.tr.y0 + (j.tr.y1 - j.tr.y0) * j.t, reach = Math.min(1.25 * rT, 1.3 * j.r + 0.02 + 0.03 * rnd());
       const fall = reach * (0.75 + 0.5 * rnd()), thick = 0.5 * j.r + 0.008 + 0.006 * rnd(), top = [], low = [];

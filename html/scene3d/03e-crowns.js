@@ -264,12 +264,14 @@ function _crDir(pts, t) {
 
 // A trunk's radius `t` of the way up it.
 const _crTaper = (r, t) => r * (1 - 0.9 * Math.pow(Math.max(0, t), 0.8));
+// The same for one that knows its own (22h-habit.js): as thick as what it carries above.
+const _crWide = (tr, t) => (tr.at ? tr.at(_wdClamp(t, 0, 1)) : _crTaper(tr.r, t));
 
 // A trunk: the path its limbs leave (`pts`, evenly up it) with a few rings
 // more at its foot, where it spreads into the ground on low uneven lobes. It
 // stood in the grass like a cut pipe until V4.63.
 const TRUNK_FOOT = [[0, 1.62, 0.13], [0.7, 1.27, 0.08], [1.9, 1.09, 0.03], [4, 1, 0]];   // radii up, times as thick, lobes
-function _crTrunk(G, pts, r, rooted) {
+function _crTrunk(G, pts, r, rooted, own) {
   const len = pts[pts.length - 1][1] - pts[0][1], at = [], ts = pts.map((q, i) => i / (pts.length - 1));
   const foot = rooted && 4 * r < len * ts[1] ? TRUNK_FOOT : null;
   if (foot) for (const [k, wide, lobe] of foot) at.push({ q: _crAt(pts, k * r / len), t: k * r / len, wide, lobe });
@@ -277,7 +279,7 @@ function _crTrunk(G, pts, r, rooted) {
   const turn = pts[0][0] * 9 + pts[0][2] * 7;
   _crTube(G.S, at.map(e => e.q), r, r * 0.1, r > 0.10 ? 14 : (r > 0.04 ? 10 : 7), 0.82, (i, a) => {
     const e = at[i], lobes = a === undefined ? 0 : e.lobe * (Math.cos(3 * a + turn) + 0.6 * Math.cos(5 * a + 2.1 * turn));
-    return _crTaper(r, e.t) * (e.wide + lobes);
+    return _crWide({ r, at: own }, e.t) * (e.wide + lobes);
   });
 }
 
@@ -385,17 +387,18 @@ function crownKeyFor(p) {
 // frame every tree is placed in, `v` one of its individuals.
 function buildCrownGeo(p, v) {
   const d = p.drawn, P = _crownPlan(d, QUALITY, p);
-  const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
+  const G = { P, p, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + 'crown') + 977 * v),
               tube: Math.max(0.006, P.H * 0.0016),
               env: (t) => crownEnvelope(d.form, t, P.base),
               bias: LIMB_BIAS[P.limbs], droop: LIMB_DROOP[P.limbs],
               // Sprays shrink where the outline narrows, so a spire ends in a point.
               cardScale: (q) => 0.45 + 0.55 * Math.min(1, G.env(_wdClamp(q[1] / P.H, 0, 1)) / 0.35) };
-  const trunks = _crTrunks(G), bark = window.woodyBarkFor && woodyBarkFor(p);
+  const bark = window.woodyBarkFor && woodyBarkFor(p), hb = !P.needles && window.woodyHabitFor && woodyHabitFor(p);
   if (bark && (bark.brow || bark.curls)) G.joints = [];
+  const trunks = hb ? _hbTree(G, hb) : _crTrunks(G);               // how it branches: 22h-habit.js
   if (P.tiers) _crTiers(G, trunks);                                 // 22g-conifers.js
-  else _crLimbs(G, trunks);
+  else if (!hb) _crLimbs(G, trunks);
   if (G.joints) woodyBarkAdds(G, trunks, bark, mulberry32(4111 + 97 * v));
   _woodyBranchEnds(P, p, Math.max(400, P.budget - G.S.idx.length / 3));
   _woodyLeaves(G);
