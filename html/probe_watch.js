@@ -38,4 +38,15 @@
       return shown(detail);
     };
   })();
+
+  // What a page measures is drawn at the detail it asked for, however slow the
+  // machine. The viewer takes one step down when its frames come slowly
+  // (28-adapt.js), and whichever plant was being measured at that moment came
+  // back Stylised: one tree in fifteen, another one at each run, and only on a
+  // busy machine (V4.66). The page that tests the step does not load this.
+  (function hold() {
+    const w = frame.contentWindow;
+    if (!w || typeof w.permaAdaptHold !== 'function') { setTimeout(hold, 20); return; }
+    w.permaAdaptHold();
+  })();
 })();
