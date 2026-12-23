@@ -165,6 +165,9 @@ window.SCENE3D_CHUNKS = [
   // The spreading dogbane: red-brown stems forking to flat sprays of hanging
   // leaves, small rolled-back pink bells, long pods in pairs (V4.79, F369).
   'scene3d/15zr-dogbane.js',
+  // The bog cranberry: a mat of threads set with small leathery leaves, pink
+  // flowers swept back off a gold beak, dark berries on the ground (V4.79, F369).
+  'scene3d/15zs-bogcranberry.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
