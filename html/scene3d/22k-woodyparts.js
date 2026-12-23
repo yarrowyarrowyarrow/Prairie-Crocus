@@ -262,7 +262,8 @@ function partFrames(p, month, most, spread, over) {
     if (st.root) T.b.set(st.root[0], st.root[1], st.root[2]).applyMatrix4(T.M);
     frames.push({ root: st.root ? [T.b.x, T.b.y, T.b.z] : null, x: T.a.x, y: T.a.y, z: T.a.z, dx: dx / len, dy: dy / len, dz: dz / len, len: len * reach,
                   ox: out > 1e-6 ? ox / out : 1, oz: out > 1e-6 ? oz / out : 0,
-                  ux: st.x + vx * k, uy: st.y + vy * k, uz: st.z + vz * k, vx: vx * reach, vy: vy * reach, vz: vz * reach });
+                  ux: st.x + vx * k, uy: st.y + vy * k, uz: st.z + vz * k, vx: vx * reach, vy: vy * reach, vz: vz * reach,
+                  lies: st.T ? [st.T, st.N].map((q) => T.a.set(q[0], q[1], q[2]).applyQuaternion(T.q).toArray()) : null });
   }
   // How far the plant bends where its parts sit: as its wood does, and its leaves (04-quality.js SWAY).
   const wind = MAT_PRESETS.bark.wind;
@@ -431,7 +432,8 @@ function _wpPictureMaterial(pic, soft) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uHdFaces = { value: pic.faces };
     shader.vertexShader = `attribute float aGone;
-varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, its up, and out of it, to the eye
+attribute vec3 aIn, aAlong, aFace;           // from this part to its leaves' foot, and how their card lies: along its twig, and out of it
+${spSeen()}varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, its up, and out of it, to the eye
 ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
   mat3 wpTurn = mat3( modelViewMatrix ) * mat3( instanceMatrix );
@@ -452,7 +454,13 @@ varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, its up, and
   diffuseColor *= vec4( wpC.rgb / ( wpC.a * ${f(HAND_CARD.room)} ), wpA );
   vec3 wpWay = hdWhichWay( vMapUv, dFdx( vMapUv ), dFdy( vMapUv ) );
   hdFacing = vWpRight * wpWay.x + vWpUp * wpWay.y + vWpOut * ( gl_FrontFacing ? wpWay.z : - wpWay.z );`);
-    applyWindShader(shader, 0, 1, true);            // 01b-surface.js: the host's sway, whole
+    // 01b-surface.js: the host's sway, whole. And where its leaves have drawn in to their twig, it has gone in with them.
+    applyWindShader(shader, 0, 1, true, `  if ( dot( aAlong, aAlong ) > 0.0 ) {
+    vec3 cN = normalize( aFace - aAlong * dot( aFace, aAlong ) ), cEye = - ( modelViewMatrix * vec4( instanceMatrix[ 3 ].xyz + aIn, 1.0 ) ).xyz * mat3( modelViewMatrix );
+    vec2 cAt = vec2( dot( cEye, cN ), dot( cEye, cross( aAlong, cN ) ) ) / max( length( cEye ), 0.0001 );
+    cAt /= max( length( cAt ), 0.0001 );
+    mvPosition.xyz += ( 1.0 - spOut( cAt, spTurned( cAt ), dot( normalize( cEye ), aAlong ) ) ) * aIn;
+  }`);
   };
   mat.customProgramCacheKey = () => 'woody-part' + (soft ? '-soft' + E.join('-') : '-dots')
     + JSON.stringify([HAND_CARD.through, HAND_CARD.room, HAND_CARD.sheen]);
@@ -668,7 +676,7 @@ function buildWoodyParts(plants, month, year, terrain) {
     const n = b.list.length;
     if (!n || !b.pic) continue;
     const geo = _hdOwn(b.pic.geo, n, 0);            // 15j-byhand.js: the card's buffers, and this mesh's own `aGone`
-    const host = new Float32Array(n * 4), at = new Float32Array(n * 4);
+    const host = new Float32Array(n * 4), at = new Float32Array(n * 4), card = { aIn: new Float32Array(n * 3), aAlong: new Float32Array(n * 3), aFace: new Float32Array(n * 3) };
     const mesh = new THREE.InstancedMesh(geo, b.pic.mat, n), names = new Array(n), ids = new Array(n);
     b.list.forEach((it, i) => {
       const t = _wpPlace(T.M, it.fr, it.how, it.back, it.size), fr = it.fr;
@@ -679,11 +687,13 @@ function buildWoodyParts(plants, month, year, terrain) {
       it.root = it.twig ? _wpRoot(T.M, fr.root, it.twig.r, it.size) : null;
       host.set(it.F.host, i * 4);
       at.set([fr.ux + fr.vx * t, fr.uy + fr.vy * t, fr.uz + fr.vz * t, it.F.wind], i * 4);
+      if (fr.lies && fr.root) { card.aIn.set([fr.root[0] - it.x, fr.root[1] - it.y, fr.root[2] - it.z], i * 3); card.aAlong.set(fr.lies[0], i * 3); card.aFace.set(fr.lies[1], i * 3); }
       names[i] = it.p.common_name || ''; ids[i] = it.p.plant_id;
       it.fr = it.F = null;                          // only the build needs them
     });
     geo.setAttribute('aHost', new THREE.InstancedBufferAttribute(host, 4));
     geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4));
+    for (const name in card) geo.setAttribute(name, new THREE.InstancedBufferAttribute(card[name], 3));
     mesh.castShadow = false;                        // as a flower card casts none: the body's leaves do
     mesh.receiveShadow = true;
     mesh.instanceMatrix.needsUpdate = true;

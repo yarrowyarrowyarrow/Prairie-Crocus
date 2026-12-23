@@ -353,6 +353,17 @@ float spChance( vec2 at, float px ) {
   return x < m ? x * x / ( 2.0 * m * ( 1.0 - m ) ) : x < 1.0 - m ? ( x - 0.5 * m ) / ( 1.0 - m ) : 1.0 - ( 1.0 - x ) * ( 1.0 - x ) / ( 2.0 * m * ( 1.0 - m ) );
 }
 `;
+// How a card is seen from where the eye is (`at`: how far before it, how far to
+// its side): how far round its twig it has turned to it, and how far out it
+// then stands, 1 whole and 0 drawn in to its foot. `on`: how nearly its twig
+// points at the eye. What hangs on a card goes in with it (22k-woodyparts.js):
+// berries were left in the sky where their leaves had been (V4.76).
+const spSeen = (f = (v) => Number(v).toFixed(4)) => `float spTurned( vec2 at ) { return ${f(SPRIG.turn)} * at.y * clamp( at.x / ${f(SPRIG.over)}, -1.0, 1.0 ); }
+float spOut( vec2 at, float turned, float on ) {
+  return smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - on * on ) ) )
+    * smoothstep( ${f(SPRIG.thin[0])}, ${f(SPRIG.thin[1])}, abs( at.x * cos( turned ) + at.y * sin( turned ) ) );
+}
+`;
 function applySprigLook(shader, cut) {
   const row = cut.row, C = HAND_CARD, f = (v) => Number(v).toFixed(4), ref = cut.ref, inv = (x) => 1 / Math.max(x, 0.004);
   Object.assign(shader.uniforms, {
@@ -366,7 +377,7 @@ function applySprigLook(shader, cut) {
 attribute vec2 aSide;         // how far to the side of its twig this corner is, and how far along it
 varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
-` + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+` + spSeen() + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
 ${_SP_OWN}
   vSpShade = clamp( ( color.r + color.g + color.b ) / 3.0, 0.05, 1.0 );
   vColor.xyz /= vSpShade;`).replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
@@ -392,15 +403,12 @@ ${_SP_OWN}
   vec3 spFoot = position - aSide.x * spS - aSide.y * aAlong.xyz, spEye = - ( spTo * vec4( spFoot, 1.0 ) ).xyz;
   vec2 spAt = vec2( dot( spEye, normalize( mat3( spTo ) * spN ) ), dot( spEye, normalize( mat3( spTo ) * spS ) ) );   // where the eye is: before it, and to its side
   spAt /= max( length( spAt ), 0.0001 );
-  float spPhi = ${f(SPRIG.turn)} * spAt.y * clamp( spAt.x / ${f(SPRIG.over)}, -1.0, 1.0 );
+  float spPhi = spTurned( spAt );
   vec3 spGo = aSide.x * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );
   transformed += spGo;
   // One whose twig points at the eye is its leaves squeezed to slivers, and no turning helps: it draws in too.
-  float spOn = dot( normalize( spEye ), normalize( mat3( spTo ) * aAlong.xyz ) );
-  float spLong = smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - spOn * spOn ) ) );
-  float spBroad = smoothstep( ${f(SPRIG.thin[0])}, ${f(SPRIG.thin[1])}, abs( spAt.x * cos( spPhi ) + spAt.y * sin( spPhi ) ) );
   // (Added to, never set: the wind has moved it by now, and its foot must go with its twig.)
-  transformed += ( 1.0 - spLong * spBroad ) * ( spFoot - position - spGo );
+  transformed += ( 1.0 - spOut( spAt, spPhi, dot( normalize( spEye ), normalize( mat3( spTo ) * aAlong.xyz ) ) ) ) * ( spFoot - position - spGo );
   // Low down it was laid to clear the ground (_spLie), and turning can put a side of it under: that side is laid on the ground,
   // where its picture was cut off along a straight line.
   transformed.y = max( transformed.y, min( position.y, 0.01 ) );`);

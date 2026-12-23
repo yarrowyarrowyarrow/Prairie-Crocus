@@ -304,6 +304,7 @@ function applyWindShader(shader, strength, stiffness, host, more) {
         ['  vec2 wd = wv * amp * aHost.w * uWindDir;',
          '  mvPosition.x += cos(aHost.z) * wd.x + sin(aHost.z) * wd.y;',
          '  mvPosition.z += cos(aHost.z) * wd.y - sin(aHost.z) * wd.x;',
+         more || '',
          '}',
          '#endif',
          'mvPosition = modelViewMatrix * mvPosition;',

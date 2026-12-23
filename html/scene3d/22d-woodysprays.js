@@ -509,7 +509,8 @@ function woodySprigCard(G, sp, at, T, N, k, shade, rng) {
   // end. The others' are in `tile.ends`; with all of them counted, a share of a
   // crown's ends was all on the few cards that stand furthest out.
   const e = tile.ends[0];
-  // (`root`: where on the wood that twig starts, for the one a part near the eye brings with it.)
+  // (`root`: where on the wood that twig starts, for the one a part near the eye brings with it; `T` and `N`, how
+  // its card lies, which a part further off goes in with: 22k-woodyparts.js.)
   G.tips.push(put(e[0], e[1], e[2]));
-  G.feet.push(Object.assign(put(e[0] - e[3] * 0.06, e[1] - e[4] * 0.06, e[2] - e[5] * 0.06), { root: at.slice() }));
+  G.feet.push(Object.assign(put(e[0] - e[3] * 0.06, e[1] - e[4] * 0.06, e[2] - e[5] * 0.06), { root: at.slice(), T: T, N: N }));
 }
