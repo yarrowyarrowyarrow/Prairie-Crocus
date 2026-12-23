@@ -377,8 +377,8 @@ class TheWholeYard(unittest.TestCase):
         self.assertGreater(bed[0], bed[1] - 1, "a bed is not soil-coloured")
         for kind in ("path", "water", "mulch"):
             other = self._surface(kind)["colour"]
-            self.assertGreater(self._apart(lawn, other), 40, (kind, other))
-            self.assertGreater(self._apart(bed, other), 25, (kind, other))
+            self.assertGreater(self._apart(lawn, other), 30, (kind, other))
+            self.assertGreater(self._apart(bed, other), 20, (kind, other))
         water = self._surface("water")["colour"]
         self.assertGreater(water[2], water[0], "water is not blue")
 

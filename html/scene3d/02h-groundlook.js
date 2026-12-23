@@ -45,14 +45,14 @@ const GROUND_LOOK = {
   deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0 },
   gravel:      { of: 'gravel', vary: [0.06, 0.12, 0.04], shine: 0.02, glow: 0 },
   stepping_stones: { of: 'stepping_stones', vary: [0.05, 0.08, 0.05], shine: 0.02, glow: 0, cut: true },
-  wood_chips:  { of: 'mulch', tint: [1.5, 1.55, 1.5], vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
+  wood_chips:  { of: 'mulch', tint: [1.4, 1.7, 2.0], vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
   bare:        { of: 'bed', tint: [3.3, 3.2, 2.7], vary: [0.1, 0.16, 0], shine: 0, glow: 0 },
   rain_garden: { of: 'bed', tint: [1.1, 1.4, 0.95], vary: [0.12, 0.2, 0.2], shine: 0, glow: 0 },
   rain_floor:  { of: 'bed', tint: [0.72, 0.92, 0.66], vary: [0.12, 0.2, 0.2], shine: 0.02, glow: 0 },
 };
 // What a lawn and a meadow turn to as their year goes, over their own squares'.
 const GROUND_TINT = {
-  lawn: { dormant: [1.22, 0.93, 0.86] },                      // October: yellowing, still green
+  lawn: { dormant: [1.22, 0.93, 0.86], waking: [0.98, 0.97, 1.16] },      // October: yellowing, still green
   meadow: { dormant: [0.95, 0.78, 0.66], waking: [0.9, 0.82, 0.74] },     // cured, then flattened
 };
 
@@ -205,7 +205,7 @@ gdColour.rgb *= 1.0 + 0.1 * gdWheel - 0.1 * exp( - pow( gdLane / 0.34, 2.0 ) );
 float gdCell = floor( vGdRun.x / 8.0 ), gdTar = 9.0;
 for ( float k = - 1.0; k <= 1.0; k += 1.0 ) {
   float c = gdCell + k, where = ( c + 0.5 + 0.7 * ( gdHash( c ) - 0.5 ) ) * 8.0;
-  vec4 wob = texture2D( uGdWide, vec2( vGdRun.y * 0.045 + gdHash( c + 0.3 ), 0.37 + gdHash( c + 0.7 ) ) );
+  vec4 wob = textureLod( uGdWide, vec2( vGdRun.y * 0.045 + gdHash( c + 0.3 ), 0.37 + gdHash( c + 0.7 ) ), 0.0 );
   gdTar = min( gdTar, abs( vGdRun.x - where - ( wob.r - 0.5 ) * 0.9 - ( wob.a - 0.5 ) * 0.16 ) + step( 0.7, gdHash( c + 0.9 ) ) * 9.0 );
 }
 vec4 gdSeam = texture2D( uGdWide, vec2( vGdRun.x * 0.021, 0.71 ) );
@@ -358,7 +358,8 @@ function _gdTopAt(sc, x, y) {
 
 // A bed cut into a lawn, a path across it: along every edge that has lawn on its
 // far side, a strip of grass hanging over it, laid last. It is paint like what
-// it lies on: no depth, and drawn before anything that stands.
+// it lies on: no depth, and drawn before anything that stands. Not where stones
+// lie across the edge (a pond's shore).
 function buildFringe(group, sc) {
   const m = sc.month, t = sc.terrain || null;
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !(sc.surfaces || []).length) return;
@@ -393,7 +394,7 @@ function buildFringe(group, sc) {
       along += l;
     }
   };
-  for (const s of sc.surfaces) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
+  for (const s of sc.surfaces) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
   for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
   if (!idx.length) return;
   const geo = new THREE.BufferGeometry();

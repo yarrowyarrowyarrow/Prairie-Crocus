@@ -48,7 +48,7 @@ const GROUND_OF = {
   bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.036, clods: 300, base: '#665a50',
          tones: ['#6d6157', '#645850', '#776b61', '#5f5349', '#74675a'], stones: 16, bits: 170, waves: 0.012, heap: [500, 200, 80] },
   mulch: { make: 'chips', size: 1.0, px: 1024, deep: 0.045, chips: 7600, long: [0.01, 0.062], wide: [0.004, 0.017],
-           base: '#43342a', tones: ['#7d6149', '#8d7158', '#6a4f3a', '#9b8067', '#57402f', '#a78f77', '#75604f', '#8a6a4b'], heap: [260, 110, 50] },
+           base: '#483629', tones: ['#8a664a', '#9c7759', '#76533a', '#ab8768', '#61432f', '#b69679', '#826450', '#986f4c'], heap: [260, 110, 50] },
   road: { make: 'asphalt', size: 1.2, px: 1024, deep: 0.004, stones: 15000, base: '#6b6b6d',
           tones: ['#9a9893', '#aeaba4', '#858587', '#a39d96', '#bcb8b0', '#777678', '#938c84'] },
   // What paths and patios are laid with. The stones' colours are 02d-kinds.js's.
@@ -368,7 +368,8 @@ const GROUND_MAKE = {
 
 // ── the photograph ──────────────────────────────────────────────────────────
 
-let _gdCamera = null, _gdStage = null;
+// One stage and one program for the session: compiling it is most of a picture's time.
+let _gdCamera = null, _gdStage = null, _gdPhoto = null;
 function _gdPhotoMat() {
   return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide,
     uniforms: { uSpan: { value: new THREE.Vector4() }, uDeep: { value: 1 }, uHeap: { value: new THREE.Vector4() } },
@@ -434,8 +435,8 @@ void main() {
 // cannot. It leaves the renderer as it found it.
 function _gdPhotograph(geo, span, deep, W, H, heap) {
   if (typeof renderer === 'undefined' || !renderer) return null;
-  const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 }), mat = _gdPhotoMat();
-  if (!_gdStage) { _gdStage = new THREE.Scene(); _gdCamera = new THREE.Camera(); }
+  if (!_gdStage) { _gdStage = new THREE.Scene(); _gdCamera = new THREE.Camera(); _gdPhoto = _gdPhotoMat(); }
+  const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 }), mat = _gdPhoto;
   mat.uniforms.uSpan.value.set(...span); mat.uniforms.uDeep.value = deep;
   if (heap) mat.uniforms.uHeap.value.set(...heap, span[2] / deep);
   const mesh = new THREE.Mesh(geo, mat), keep = { target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
@@ -454,7 +455,7 @@ function _gdPhotograph(geo, span, deep, W, H, heap) {
   } finally {
     renderer.setRenderTarget(keep.target); renderer.setClearColor(keep.colour, keep.alpha);
     renderer.autoClear = keep.auto; renderer.shadowMap.autoUpdate = keep.shadows;
-    _gdStage.remove(mesh); geo.dispose(); mat.dispose(); rt.dispose();
+    _gdStage.remove(mesh); geo.dispose(); rt.dispose();
   }
   return map && map.some((v) => v > 0) ? { map, face } : null;
 }
@@ -524,8 +525,10 @@ function groundMeans(of, map, face, W) {
     const sv = Math.max(0.06, v / (N - 1)), run = Math.sqrt(1 - sv * sv) / sv * of.deep * px, steps = Math.min(90, Math.max(6, Math.ceil(run / 3)));
     const seen = [];
     for (let k = 0; k < SAMPLES; k++) {
-      const a = rng() * 6.283, x = rng() * M, y = rng() * M, i = run < 0.5 ? at(x, y) : meet(x, y, 1, Math.cos(a) * run / steps, Math.sin(a) * run / steps, -0.999 / steps, steps);
-      seen.push(i < 0 ? at(x, y) : i);
+      const a = rng() * 6.283; let x = rng() * M, y = rng() * M;
+      while (map[at(x, y) + 3] < 250) { x = rng() * M; y = rng() * M; }        // stones alone: only where there is one
+      const i = run < 0.5 ? at(x, y) : meet(x, y, 1, Math.cos(a) * run / steps, Math.sin(a) * run / steps, -0.999 / steps, steps);
+      seen.push(i < 0 || map[i + 3] < 250 ? at(x, y) : i);
     }
     let sky = 0, bright = 0; for (const i of seen) { sky += face[i + 2] / 255; bright += luma(i); }
     for (let s = 0; s < N; s++) {
