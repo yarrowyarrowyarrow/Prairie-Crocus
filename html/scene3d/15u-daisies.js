@@ -5,7 +5,8 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Yellow daisies, made by hand: two large (V4.51), two bushy (V4.74), F369 ─
+// ── Yellow daisies, made by hand: two large (V4.51), two bushy (V4.74) and
+//    those of V4.82, F369 ─────────────────────────────────────────────────────
 //
 // Stiff sunflower (*Helianthus pauciflorus*) and blanketflower (*Gaillardia
 // aristata*): one large head to a stem, broad rays round a disc that is most
@@ -57,6 +58,21 @@
 //     of down (327161455), and once that has blown a pale star (`star`): the
 //     empty cup's bracts, spread flat.
 //
+// **V4.82's**, which the owner has not reviewed:
+//
+//   * **Nuttall's sunflower** (*Helianthus nuttallii*). 468854780: fifteen rays 27 mm
+//     by 6, drawn to a point at both ends, two creases along each, clear of each other
+//     from a third of the way out; the disc a quarter of the head's 7 cm, gold-brown.
+//     231046496: five heads at a stem's top, each on a stalk of its own, looking out
+//     and up; the old ones' rays crisp and orange. 539790843: the bud, a green dome in
+//     a double ring of thin bracts, their ends curled. 52790856: the clump, straight
+//     red-brown or straw stems with a lance of a leaf every four or five centimetres,
+//     arching over and rolled on its stalk, the lowest withered. 319006749: the head in
+//     seed, a ball 25 mm across, black-brown and rough with chaff. 417267163: a lone
+//     plant, forked at its top and nowhere below. Estimated: how many stems (eleven), how
+//     many heads to each (four). Not drawn: a leaf's small teeth, the stems' hairs.
+//     In flower 52,000 triangles: the heads 34,000 (an open one 980), the leaves 14,000.
+//
 // **Through the year**, each from the months recorded for it: the leaves;
 // buds; the heads opening over weeks, so buds, open heads and spent ones
 // stand together; seed; the dry stems holding their heads through the winter.
@@ -86,6 +102,16 @@
   // `star`: the colour of a head whose seed has blown.
   // `hooks`: rows of curled scales on an open head's cup and on a bud, how many
   // to a row, their length in disc radii.
+  // Of V4.82: a ray's `folds`, how dark the two creases along it are, on `cols` strips;
+  // `loose`, how unevenly they stand; `cups`: a disc drawn floret by floret, how many,
+  // how tall one is and how wide (of its share); `thin`: narrow bracts under a head and round a bud, how many, how long and how wide
+  // (disc radii), how far off the stem they lean and how far their ends curl back;
+  // `swell`: how much wider than its disc a head in seed is; `nod`: how far a head turns
+  // out from its stem; `pale`: the colour of two stems in five; `stages`: its own shares
+  // of `STAGES`; a leaf's `lean` off the stem, `droop` and `rows`, how far it may
+  // `roll` on its stalk, and `taper`, how much shorter the highest are; `pairs`: leaves straight across from each
+  // other, how many pairs, from and to, under the single ones; `dead`: how many hang
+  // withered at a stem's foot once it flowers.
   const KINDS = {
     'helianthus pauciflorus': {
       green: '#6f9066', stems: [5, 4, 3], out: 0.3, lean: 0.06, thick: 0.0034, stemA: '#7c4848', stemB: '#86975e',
@@ -112,13 +138,21 @@
       deep: 1.7, down: 2.3, star: '#e3dac8', dry: '#8f7a5c', boughs: { n: [4, 2], from: 0.26, to: 0.92, lean: 0.6, reach: 0.42, leaves: [9, 2] },
       leaves: { n: [42, 8], from: 0.02, to: 0.985, per: 1, len: 0.075, most: 0.033, wide: 0.4, teeth: 0, peak: 0.55, foot: 0.4, tip: 0.9, stalk: 0.05 },
       basal: 0, seed: '#dac9a8', fuzzy: true },
+    'helianthus nuttallii': {
+      green: '#76963f', stems: [11, 10, 5], out: 0.27, lean: 0.07, thick: 0.0046, stemA: '#a27d70', stemB: '#a9ae62', pale: '#c4b48c',
+      rays: [13, 6], ray: { len: 0.028, wide: 0.225, peak: 0.5, tip: 0.9, teeth: 0, rows: 4, cols: 4, folds: 0.34, loose: 0.8 }, ray0: '#f0b80e', ray1: '#f9d92c', foot: '',
+      disc: { rad: 0.0084, dome: 0.4, cups: [66, 0.2, 1.25] }, disc0: '#e8ab20', disc1: '#7c5014', cup: '#76903f', ball: '#8aa045',
+      thin: [15, 1.35, 0.26, 1.35, 0.5], swell: 1.4, nod: 0.5, stages: { full: [0.05, 0.55, 0.2, 0.2] },
+      boughs: { n: [3, 1], from: 0.89, to: 0.97, lean: 0.7, reach: 0.7, leaves: [2, 1] },
+      leaves: { n: [23, 9], from: 0.4, to: 0.96, per: 1, len: 0.078, most: 0.155, wide: 0.165, teeth: 0, peak: 0.36, foot: 0.3, tip: 1.05, stalk: 0.06, lean: 0.95, droop: 1.3, roll: 1.25, taper: 0.25, rows: 6, pairs: [10, 0.07, 0.39], dead: 6 },
+      basal: 0, seed: '#3f3127', dry: '#75604c', fuzzy: false },
   };
   let T = KINDS['helianthus pauciflorus'];
   function colours() {
     if (!T.C) {
       T.C = { ray0: handRgb(T.ray0), ray1: handRgb(T.ray1), foot: T.foot ? handRgb(T.foot) : null,
               disc0: handRgb(T.disc0), disc1: handRgb(T.disc1), cup: handRgb(T.cup), ball: handRgb(T.ball),
-              stemA: handRgb(T.stemA), stemB: handRgb(T.stemB), seed: handRgb(T.seed), star: T.star ? handRgb(T.star) : null, dry: handRgb(T.dry || '#5c4a3c'),
+              stemA: handRgb(T.stemA), stemB: handRgb(T.stemB), seed: handRgb(T.seed), star: T.star ? handRgb(T.star) : null, pale: T.pale ? handRgb(T.pale) : null, dry: handRgb(T.dry || '#5c4a3c'),
               spent: handRgb('#b08a3a'), hair: handRgb('#eeeee6') };
     }
     return T.C;
@@ -144,6 +178,29 @@
     }
   }
 
+  // Thin bracts in a ring under a head, `wide` from its middle.
+  function bracts(B, o, ax, wide, hue, lean, curl, long, rnd) {
+    const Q = T.thin, R = T.disc.rad, n = B.n(Q[0], 6);
+    for (let j = 0; j < n; j++) {
+      const f = handRing(ax, (j + 0.5 * rnd()) / n * 6.2832, lean + 0.3 * (rnd() - 0.5)), v = 0.8 + 0.35 * rnd();
+      handSheet(B.pig, _hdAdd(o, _hdMul(f.r, wide)), f.t, f.n, { len: R * Q[1] * long * (0.8 + 0.4 * rnd()), wid: R * Q[2] * B.n(1, 1.7), rows: B.n(3, 1), cols: 1, profile: (x) => 1 - 0.92 * x * x,
+                                                               bend: (x) => -curl * x * x, col: (x) => handLit(hue.map((c) => c * v * (0.85 + 0.25 * x)), 0.35) });
+    }
+  }
+
+  // A disc drawn floret by floret (`T.disc.cups`), as far in as `old` each a small open
+  // cup, pale at its rim; those still shut are low points. In seed, chaff.
+  const rise = (k) => (k > 0.9 ? (1 - k) * 4.5 : k > 0.5 ? 0.45 + (0.9 - k) : 0.85 + (0.5 - k) * 0.3);        // the dome's own height, `k` out from its middle
+  function florets(B, top, ax, rr, dome, old, c1, c0) {
+    const [n, tall, wide] = T.disc.cups, r = rr * wide / Math.sqrt(n), one = [0, 0].map((_, i) => handLit(i ? c1 : c0, 0.3));
+    for (let i = 0; i < n; i++) {
+      const k = Math.pow((i + 0.5) / n, 0.44), a = i * 2.39996, d = handRing(ax, a, 1.25 * k).t, open = 1 - k < old, h = rr * tall * (0.8 + 0.4 * ((i * 0.7548777) % 1));
+      const at = _hdAdd(top, _hdAdd(_hdMul(handRing(ax, a, 1.571).t, rr * 0.98 * k), _hdMul(ax, dome * rise(k))));
+      if (open) handStar(B.pig, at, d, a, 5, [r, h], null, one[0], one[1], 0.2);
+      else handStar(B.pig, _hdAdd(at, _hdMul(d, h * 0.8)), d, a, 4, [r, -h], null, one[1], one[0]);
+    }
+  }
+
   // A head at `o` facing `ax`. `state`: 'bud', 'open', 'spent' (the rays
   // shrivelled and hanging) or 'seed'. `old` 0 to 1: how much of the disc has
   // opened and darkened.
@@ -162,6 +219,13 @@
     }
     if (T.hooks) hooks(B, o, ax, R, state === 'bud', dry, rnd);
     if (state === 'bud' && T.hooks) return;
+    if (state === 'bud' && T.thin) {
+      // A low dome of shut florets in a double ring of thin bracts, their ends curled out.
+      handLathe(B.pig, o, ax, [[0, R * 0.45], [R * 0.45, R * 1.02], [R * 0.75, R * 0.75], [R * 0.95, 0]], B.n(9, 5), (k) => handLit(handMix(C.ball, C.disc1, 0.2 + 0.4 * k), 0.2));
+      if (whole) florets(B, _hdAdd(o, _hdMul(ax, R * 0.42)), ax, R, R * 0.5, 0, C.ball, handMix(C.ball, C.disc1, 0.6));
+      for (let r = 0; r < B.n(2, 1); r++) bracts(B, _hdAdd(o, _hdMul(ax, R * 0.25 * r)), ax, R * 0.98, C.ball, 0.75 - 0.4 * r, 1.6, 0.78, rnd);
+      return;
+    }
     if (state === 'bud') {
       // A ball of scales, the rays' colour showing at its tip.
       handLathe(B.pig, o, ax, handEgg(R * 1.9, R * 0.95, B.n(5, 3), 0.8, 0.7), B.n(8, 5),
@@ -171,7 +235,11 @@
     }
     // The cup: a row of bracts under the head, turned back on the blanketflower;
     // a tall narrow one of the golden aster's, its bracts pressed to it.
-    const nb = T.hooks ? 0 : B.n(12, 6), deep = T.deep || 0;
+    const nb = T.hooks || T.thin ? 0 : B.n(12, 6), deep = T.deep || 0;
+    if (T.thin) {
+      handLathe(B.pig, o, ax, [[-R * 0.1, R * 0.3], [R * 0.2, R * 0.98]], B.n(8, 5), () => handLit(dry ? C.dry : C.cup, 0.2));
+      bracts(B, o, ax, R * 0.8, dry || state === 'seed' ? C.dry : C.cup, T.thin[3], T.thin[4], 1, rnd);
+    }
     if (deep && !T.hooks) {
       handLathe(B.pig, o, ax, [[0, R * 0.35], [R * deep * 0.5, R * 0.92], [R * (deep + 0.2), R]], B.n(8, 5),
                 (k) => handLit(dry ? C.dry : handMix(C.cup, C.stemB, 0.3 * k), 0.2));
@@ -184,14 +252,18 @@
     }
     const seed = state === 'seed', spent = state === 'spent', top = _hdAdd(o, _hdMul(ax, R * (0.15 + deep)));
     // The disc: a dome of florets, opening from the rim.
-    const dome = R * T.disc.dome * (seed || spent ? 1.25 : 1), rr = R * (seed && T.down ? 0.85 : seed && T.fuzzy ? 1.15 : 1);
+    const dome = seed && T.swell ? R * T.swell * 1.1 : R * T.disc.dome * (seed || spent ? 1.25 : 1), rr = R * (seed && T.swell ? T.swell : seed && T.down ? 0.85 : seed && T.fuzzy ? 1.15 : 1);
     handLathe(B.pig, top, ax, [[0, rr], [dome * 0.45, rr * 0.9], [dome * 0.85, rr * 0.5], [dome, 0]], B.n(10, 6), (k) => {
-      if (dry) return handLit(T.down ? handMix(C.dry, C.seed, 0.5) : C.dry, 0.15);
+      if (dry) return handLit(T.down ? handMix(C.dry, C.seed, 0.5) : T.swell ? C.seed : C.dry, 0.15);
       if (seed) return handLit(C.seed, 0.2);
+      if (T.disc.cups) return handLit(_hdMul(C.disc1, 0.75), 0.1);         // the dark between them
       // Rim to middle: open florets, then those still shut.
       return handLit(handMix(C.disc0, C.disc1, Math.min(1, Math.max(0, (k - old * 0.8) * 3))), 0.2);
     });
-    if (whole) {
+    if (whole && T.disc.cups) {
+      if (seed) florets(B, top, ax, rr, dome, 0, handMix(C.seed, C.dry, 0.45), _hdMul(C.seed, 0.7));
+      else florets(B, top, ax, rr, dome, old, C.disc0, C.disc1);
+    } else if (whole) {
       const nf = seed && T.down ? 32 : T.disc.florets || 40, tall = T.disc.tall || 1;
       for (let i = 0; i < nf; i++) {
         const k = Math.sqrt((i + 0.5) / nf), d = handRing(ax, i * 2.39996, (seed && T.down ? 2 : 1.45) * k).t;
@@ -211,10 +283,10 @@
     // The rays.
     const n = B.n(T.rays[0] + Math.floor(rnd() * T.rays[1]), 9), Y = T.ray;
     for (let k = 0; k < n; k++) {
-      const f = handRing(ax, (k + (rnd() - 0.5) * 0.4) / n * 6.2832, spent ? 2.2 : 1.42 + 0.14 * rnd());
+      const f = handRing(ax, (k + (rnd() - 0.5) * (Y.loose || 0.4)) / n * 6.2832, spent ? 2.2 : 1.42 + 0.14 * rnd());
       const len = Y.len * (0.9 + 0.2 * rnd()) * (spent ? 0.7 : 1), tw = (rnd() - 0.5) * 0.5;
       const e = handSheet(B.pig, _hdAdd(top, _hdMul(f.r, rr * 0.85)), f.t, f.n, {
-        len: len, wid: len * Y.wide * B.n(1, 1.3) * (spent ? 0.6 : 1), rows: B.n(Y.rows || 5, 2), cols: B.n(Y.rows ? 1 : 2, 1),
+        len: len, wid: len * Y.wide * B.n(1, 1.3) * (spent ? 0.6 : 1), rows: B.n(Y.rows || 5, 2), cols: B.n(Y.cols || (Y.rows ? 1 : 2), 1),
         // A wedge that ends square, for its teeth; else an oval drawn to its point.
         profile: Y.teeth && !spent ? (x) => 0.3 + 0.7 * Math.pow(x, 0.8) : Y.blunt && !spent ? (x) => Math.max(x > Y.peak ? Y.blunt : 0, handOutline(Y.peak, 0.32, Y.tip, 1)(x)) : handOutline(Y.peak, 0.32, Y.tip, 1),
         bend: spent ? [0, -1.2] : [0.12, -0.3 - 0.25 * rnd()],
@@ -222,7 +294,8 @@
         col: (x, u) => {
           let c = spent ? handMix(C.ray0, C.spent, 0.7) : handMix(C.ray0, C.ray1, x);
           if (C.foot && !spent) c = handMix(C.foot, c, Math.min(1, x / 0.16));
-          const v = 1 - 0.07 * (0.5 + 0.5 * Math.cos(u * 11)) * (1 - 0.4 * x);       // lined along its length
+          const v = Y.folds ? 1 - Y.folds * (1 - Math.abs(2 * Math.abs(u) - 1)) * (1 - 0.5 * x)    // or creased twice
+            : 1 - 0.07 * (0.5 + 0.5 * Math.cos(u * 11)) * (1 - 0.4 * x);       // lined along its length
           return [c[0] * v, c[1] * v, c[2] * v, 0.7];
         },
         back: (x) => (spent ? C.spent : handMix(C.ray0, C.ray1, 0.4 + 0.5 * x)) });
@@ -234,6 +307,15 @@
             col: () => handLit(C.ray1, 0.7) });
         }
       }
+    }
+  }
+
+  // Leaves two to a joint, straight across from each other, each pair a quarter turn on.
+  function pairs(B, pts, Q, leaf, rnd) {
+    const spin = rnd() * 6.2832, n = B.n(Q[0], Math.ceil(Q[0] * 0.4));
+    for (let j = 0; j < n; j++) {
+      const k = Q[1] + (Q[2] - Q[1]) * j / Math.max(1, n - 1), q = handAlong(pts, k), a = spin + j * 1.5708 + 0.16 * (rnd() - 0.5);
+      for (const z of [0, 3.1416]) { const f = handRing(q.dir, a + z, (T.leaves.lean || 0.85) + 0.16 * (rnd() - 0.5)); handLeaf(B, q.at, f.t, T.leaves.roll ? _hdTurn(f.n, f.t, T.leaves.roll * (2 * rnd() - 1)) : f.n, leaf(k)); }
     }
   }
 
@@ -251,7 +333,7 @@
 
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, st = o.stage in STAGES ? o.stage : 'leaf', C = colours();
-    const mix = STAGES[st], dry = st === 'dry', L = T.leaves;
+    const mix = (T.stages && T.stages[st]) || STAGES[st], dry = st === 'dry', L = T.leaves;
     let h = 0;
     const put = (at, dir) => {
       if (!mix) return;
@@ -261,8 +343,8 @@
       head(B, at, dir, state, 0.25 + 0.75 * rnd(), dry, rnd);
     };
     const leaf = (len, k) => ({ len: len, wid: len * L.wide * B.n(1, 1.3), stalk: len * (L.stalk == null ? 0.08 : L.stalk), peak: L.peak || 0.36,
-                                foot: L.foot || 0.3, tip: L.tip || 1.3, teeth: L.most && len < 0.027 ? 0 : L.teeth, rise: 0.2, droop: 0.2 + 0.3 * rnd(), fold: 0.35,
-                                shade: (0.8 + 0.25 * rnd()) * (0.8 + 0.2 * k), rows: L.most ? 4 : 6, cols: 2 });
+                                foot: L.foot || 0.3, tip: L.tip || 1.3, teeth: L.most && len < 0.027 ? 0 : L.teeth, rise: 0.2, droop: (L.droop || 0.2) + 0.3 * rnd(), fold: 0.35,
+                                shade: (0.8 + 0.25 * rnd()) * (0.8 + 0.2 * k), rows: L.rows || (L.most ? 4 : 6), cols: 2 });
     // The leaves at the ground, where a kind keeps a clump of them.
     for (let i = 0; i < (dry ? 0 : B.n(T.basal, Math.ceil(T.basal * 0.6))); i++) {
       const az = i * 2.39996 + 0.5, el = 0.5 + 0.5 * rnd(), len = Math.min(0.13, H * 0.2) * (0.7 + 0.5 * rnd());
@@ -277,18 +359,24 @@
       const len = H * (T.low ? (0.8 + 0.15 * rnd()) * (1.02 - T.low * out * out) : T.fuzzy ? 0.72 + 0.26 * rnd() : 0.82 + 0.17 * rnd());
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.75)), len, B.n(8, 4), 1);
       handTube(B.pig, pts, (k) => T.thick * (1 - 0.5 * k), B.n(5, 3), (k) => {
-        const c = dry ? C.dry : handMix(C.stemA, C.stemB, Math.min(1, k * 1.3)), v = 0.66 + 0.34 * Math.min(1, k * 4);
+        const c = dry ? C.dry : handMix(C.pale && i % 5 % 2 ? C.pale : C.stemA, C.stemB, Math.min(1, k * 1.3)), v = 0.66 + 0.34 * Math.min(1, k * 4);
         return [c[0] * v, c[1] * v, c[2] * v, 0.1];
       });
       if (B.whole() && !dry && T.fuzzy) {
         handFringe(B.fuzz, pts, _hdPerp(handAlong(pts, 0.5).dir), T.thick * 2.4, handLit(C.hair, 0.9), handRun(HAND_COAT, 0.5, rnd()), 0.2);
       }
       if (!dry) {
-        handLeaves(B, pts, { n: B.n(L.n[0], L.n[1]), from: L.from, to: L.to, per: L.per, lean: 0.75,
-                             leaf: (k) => leaf(Math.min(L.most || 0.15, H * L.len) * (1 - 0.4 * k) * (0.9 + 0.2 * rnd()), k) }, rnd);
+        const one = (k) => leaf(Math.min(L.most || 0.15, H * L.len) * (1 - (L.taper || 0.4) * k) * (0.9 + 0.2 * rnd()), k);
+        handLeaves(B, pts, { n: B.n(L.n[0], L.n[1]), from: L.from, to: L.to, per: L.per, lean: L.lean || 0.75, leaf: one,
+                             draw: L.roll ? (B, at, t, n, k) => handLeaf(B, at, t, _hdTurn(n, t, L.roll * (2 * rnd() - 1)), one(k)) : null }, rnd);
       }
+      for (let j = 0; B.whole() && mix && j < (L.dead || 0) * (dry ? 2 : 1); j++) {
+        const q = handAlong(pts, 0.05 + (dry ? 0.75 : 0.2) * rnd()), f = handRing(q.dir, rnd() * 6.2832, 1.3 + 0.5 * rnd()), v = 0.8 + 0.4 * rnd(), h = Math.min(q.at[1] * 0.95, H * L.len * (0.5 + 0.35 * rnd())), z = rnd() < 0.5 ? 1 : -1;
+        handSheet(B.pig, q.at, f.t, f.n, { len: h, wid: h * L.wide * 1.5, rows: 4, cols: 2, profile: handOutline(0.4, 0.3, 1, 1), bend: [-0.4, -1.5], cup: 1.4, twist: (x) => 1.5 * x * z, col: () => handLit(_hdMul(C.dry, v), 0.3) });
+      }
+      if (!dry && L.pairs) pairs(B, pts, L.pairs, (k) => leaf(Math.min(L.most || 0.15, H * L.len) * (0.9 + 0.2 * rnd()), k), rnd);
       const top = handAlong(pts, 1);
-      put(top.at, _hdUnit(_hdLerp(top.dir, handDir(az, 0.6), 0.25)));
+      put(top.at, _hdUnit(_hdLerp(top.dir, handDir(az, 0.6), T.nod || 0.25)));
       // The bushy ones: leafy branches from the stem's upper part, each rising
       // near to its level with a head at its end. In leaf they are short shoots.
       for (let b = 0; T.boughs && b < B.n(T.boughs.n[0], T.boughs.n[1]); b++) {
@@ -301,7 +389,7 @@
                               leaf: (x) => leaf(Math.min(L.most, H * L.len) * (0.62 - 0.25 * x) * (0.85 + 0.3 * rnd()), 1) }, rnd);
         }
         const e = handAlong(sp, 1);
-        put(e.at, _hdUnit(_hdLerp(e.dir, [0, 1, 0], 0.2)));
+        put(e.at, T.nod ? _hdUnit(_hdLerp(e.dir, handDir(Math.atan2(e.dir[2], e.dir[0]), 0.5), T.nod)) : _hdUnit(_hdLerp(e.dir, [0, 1, 0], 0.2)));
         // Its own twigs, a few leaves and a head to each.
         for (let t = 0; (mix || dry) && Q.twigs && t < B.n(Q.twigs[0], Q.twigs[1]); t++) {
           const q2 = handAlong(sp, 0.42 + 0.3 * t + 0.12 * rnd()), f2 = handRing(q2.dir, t * 2.6 + b, 0.6 + 0.2 * rnd());
