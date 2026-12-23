@@ -79,24 +79,34 @@ varying vec4 vGdEdge;                            // metres along the edge, acros
 // tops: (east, north, up), up is toward the sky. \`at\` in squares.
 const _GD_NEAR = `
 vec2 gdMeet( vec2 at, vec3 v, float lod, out float high ) {
-  float z = 1.0, was = 1.0, h = textureLod( uGdFace, at, lod ).a, hWas = h;
-  vec2 go = - v.xy / ( v.z + 0.1 ) * uGdSize.y * uGdSize.x / float( GD_STEPS );
-  for ( int i = 0; i < GD_STEPS; i ++ ) {
+  int strides = int( mix( float( GD_STEPS ), float( GD_STEPS ) * 0.4, clamp( lod * 0.6, 0.0, 1.0 ) ) );
+  float each = 1.0 / float( strides ), z = 1.0, was = 1.0, h, hWas = 1.0, across = uGdSize.w / uGdSize.x;
+  vec2 go = - v.xy / ( v.z + 0.12 ) * uGdSize.y * uGdSize.x * each;
+  // A stride longer than a blade is wide would step over it: there the heights are read as coarsely.
+  float lodGo = max( lod, log2( max( length( go ) * across, 1.0 ) ) - 1.0 );
+  h = textureLod( uGdFace, at, lodGo ).a;
+  for ( int i = 0; i < strides; i ++ ) {
     if ( h >= z ) break;
-    was = z; hWas = h; z -= 1.0 / float( GD_STEPS ); at += go;
-    h = textureLod( uGdFace, at, lod ).a;
+    was = z; hWas = h; z -= each; at += go;
+    h = textureLod( uGdFace, at, lodGo ).a;
   }
-  float over = h - z, under = was - hWas, k = over > 0.0 ? over / max( over + under, 1e-4 ) : 0.0;
-  high = mix( h, hWas, k ); return at - go * k;
+  float over = max( h - z, 0.0 ), under = max( was - hWas, 0.0 ), k = over > 0.0 ? over / max( over + under, 1e-4 ) : 0.0;
+  at -= go * k; z += each * k;
+  // Then twice nearer, by the heights as they are.
+  for ( int i = 0; i < 2; i ++ ) {
+    h = textureLod( uGdFace, at, max( lod, lodGo - 1.5 - 1.5 * float( i ) ) ).a;
+    float d = clamp( ( h - z ) / each, - 1.0, 1.0 ) * 0.5; at -= go * d; z += each * d;
+  }
+  high = h; return at;
 }
 // How much of the sun reaches a place \`high\` up, what stands toward it in the way.
 float gdReach( vec2 at, float high, vec3 l, float lod ) {
   vec2 go = l.xy / max( l.z, 0.08 ) * uGdSize.y * uGdSize.x * ( 1.0 - high ); float lit = 1.0;
   for ( int i = 1; i <= GD_SHADE_STEPS; i ++ ) {
     float t = float( i ) / float( GD_SHADE_STEPS ); t *= t;
-    lit = min( lit, 1.0 - clamp( ( textureLod( uGdFace, at + go * t, lod ).a - high - 0.03 - t * ( 1.0 - high ) ) * 9.0, 0.0, 1.0 ) );
+    lit = min( lit, 1.0 - clamp( ( textureLod( uGdFace, at + go * t, lod + t * 2.0 ).a - high - 0.05 - t * ( 1.0 - high ) ) * 5.0, 0.0, 1.0 ) );
   }
-  return lit;
+  return mix( 0.5 * uGdSize.z, 1.0, lit );                    // what a blade lets by reaches the next
 }
 `;
 
@@ -117,10 +127,11 @@ vec2 gdAt = gdM * uGdSize.x;
 #endif
 vec3 gdEye = vec3( dot( gdV, gdT ), dot( gdV, gdB ), max( dot( gdV, gdN ), 0.03 ) ), gdRay = vec3( dot( gdL, gdT ), dot( gdL, gdB ), dot( gdL, gdN ) );
 vec2 gdDx = dFdx( gdAt ), gdDy = dFdy( gdAt );
-float gdClose = uGdNear * ( 1.0 - smoothstep( 2.6, 6.0, gdFar ) ), gdHigh = 0.5, gdReached = 1.0;
+// Near is where a pixel is finer than a blade: how many texels it covers, halved so many times.
+vec2 gdFoot = 0.5 * log2( max( vec2( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) + log2( uGdSize.w / uGdSize.x );
+float lod = max( 0.0, 0.5 * ( gdFoot.x + gdFoot.y ) ), gdClose = uGdNear * ( 1.0 - smoothstep( 0.7, 2.9, lod ) ), gdHigh = 0.5, gdReached = 1.0;
 #ifndef GD_EDGE
 if ( gdClose > 0.0 ) {
-  float lod = max( 0.0, 0.5 * log2( max( min( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) + log2( uGdSize.w / uGdSize.x ) );
   vec2 met = gdMeet( gdAt, gdEye, lod, gdHigh );
   gdAt = mix( gdAt, met, min( 1.0, gdClose * 3.0 ) );
   gdReached = gdReach( gdAt, gdHigh, gdRay, lod );
@@ -129,12 +140,17 @@ if ( gdClose > 0.0 ) {
 vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy ), gdFace = textureGrad( uGdFace, gdAt, gdDx, gdDy );
 vec3 gdTilt = vec3( gdFace.xy * 2.0 - 1.0, 0.0 ); gdTilt.z = sqrt( max( 0.02, 1.0 - dot( gdTilt.xy, gdTilt.xy ) ) );
 float gdCos = dot( gdTilt, gdRay );
-#ifdef GD_EDGE
-gdSun = ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ) * mix( 0.35, 1.0, gdFace.b ); gdSky = gdFace.b;
-#else
 vec4 gdMean = texture2D( uGdMean, vec2( gdEye.z, max( gdRay.z, 0.0 ) ) * ( 1.0 - 1.0 / GD_MEAN ) + 0.5 / GD_MEAN );
+#ifdef GD_EDGE
+// As bright as the lawn it hangs from, whichever way its blades lie.
+float gdOwn = ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ) * gdFace.b / max( gdRay.z, 0.2 );
+gdSun = gdMean.r * mix( 1.0, clamp( gdOwn / 0.72, 0.2, 1.5 ), gdClose ); gdSky = gdMean.g;
+gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
+#else
 gdSun = mix( gdMean.r, gdReached * ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ), gdClose );
 gdSky = mix( gdMean.g, gdFace.b, gdClose );
+// Along the ground an eye meets blades, never the gaps the picture from above shows.
+gdColour.rgb = mix( gdColour.rgb, textureLod( map, gdAt, 9.0 ).rgb, ( 1.0 - gdClose ) * ( 1.0 - gdEye.z ) * smoothstep( 0.62, 0.2, gdFace.a ) * step( 0.01, uGdSize.y ) );
 gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
 #endif
 // Slow changes, over whatever it is.
@@ -207,7 +223,7 @@ function groundLit(mat, made, look, run, edge) {
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow } };
   mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: 12, GD_SHADE_STEPS: 6, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

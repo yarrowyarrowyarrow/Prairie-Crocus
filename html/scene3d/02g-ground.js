@@ -41,8 +41,8 @@ const GROUND_OF = {
   // Grass over the edge of what is not grass: a strip a metre long, from 6 cm in the lawn to 14 cm past it.
   lawn_edge: { make: 'fringe', like: 'lawn', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.45, blades: 2300 },
   lawn_asleep_edge: { make: 'fringe', like: 'lawn_asleep', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.3, blades: 2000 },
-  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.036, clods: 420, base: '#665a50',
-         tones: ['#6d6157', '#5f5349', '#7e7268', '#52463c', '#74675a'], stones: 30, bits: 170, waves: 0.012, heap: [330, 130, 56] },
+  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.036, clods: 300, base: '#665a50',
+         tones: ['#6d6157', '#5f5349', '#7e7268', '#52463c', '#74675a'], stones: 16, bits: 170, waves: 0.012, heap: [500, 200, 80] },
   mulch: { make: 'chips', size: 1.0, px: 1024, deep: 0.045, chips: 7600, long: [0.01, 0.062], wide: [0.004, 0.017],
            base: '#43342a', tones: ['#7d6149', '#8d7158', '#6a4f3a', '#9b8067', '#57402f', '#a78f77', '#75604f', '#8a6a4b'], heap: [260, 110, 50] },
   road: { make: 'asphalt', size: 1.2, px: 1024, deep: 0.004, stones: 15000, base: '#6b6b6d',
@@ -327,13 +327,13 @@ void heap( vec2 p, float cells, float some, inout vec4 top, inout float shade ) 
     float r = 0.42 + 0.46 * h2( c + 3.7 ), d = r * r - dot( o, o );
     if ( d <= 0.0 ) continue;
     float z = ( sqrt( d ) + ( h2( c + 9.1 ) - 0.75 ) * 0.7 ) / cells;
-    if ( z > top.w ) { top = vec4( - o / r, sqrt( d ) / r, z ); shade = 0.72 + 0.56 * h2( c + 2.9 ); }
+    if ( z > top.w ) { top = vec4( - o / r, sqrt( d ) / r, z ); shade = 0.8 + 0.4 * h2( c + 2.9 ); }
   }
 }
 void main() {
   if ( vG.z > 2.5 ) {
     vec4 top = vec4( 0.0, 0.0, 1.0, -1.0 ); float shade = 0.6; vec2 p = vG.xy;
-    heap( p, uHeap.x, 1.0, top, shade ); heap( p, uHeap.y, 0.6, top, shade ); heap( p, uHeap.z, 0.3, top, shade );
+    heap( p, uHeap.x, 1.0, top, shade ); heap( p, uHeap.y, 0.5, top, shade ); heap( p, uHeap.z, 0.2, top, shade );
     vec3 n = normalize( top.xyz + vec3( vN.xy, 0.0 ) + ( vec3( n2( gl_FragCoord.xy * 0.8 ), n2( gl_FragCoord.yx * 0.8 + 40.0 ), 0.5 ) - 0.5 ) * 0.5 );
     oC = vec4( clamp( vC * shade * ( 0.86 + 0.28 * n2( gl_FragCoord.xy * 0.7 ) ), 0.0, 1.0 ), 1.0 );
     oF = vec4( n.xy * 0.5 + 0.5, 1.0, clamp( vZ + max( top.w, 0.0 ) * uHeap.w, 0.0, 1.0 ) );
@@ -382,7 +382,8 @@ function _gdPhotograph(geo, span, deep, W, H, heap) {
 // ── what the picture says about light ───────────────────────────────────────
 
 // How much of the sky each place sees, into the face's blue: how high what
-// stands round it stands, six ways out, at half the picture's fineness.
+// stands round it stands, six ways out, at half the picture's fineness. Never
+// none of it: what shuts the sky out is itself lit, and lights what is under it.
 function groundOpenness(face, W, H, mm, wrap) {
   const w = W >> 1, h = H >> 1, high = new Float32Array(w * h), open = new Float32Array(w * h), step = [2, 4, 9, 18];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * 2 * W + x * 2) * 4 + 3; high[y * w + x] = (face[i] + face[i + 4] + face[i + W * 4] + face[i + W * 4 + 4]) / 1020; }
@@ -406,7 +407,7 @@ function groundOpenness(face, W, H, mm, wrap) {
     const fy = Math.max(0, (y - 0.5) / 2), j = Math.min(h - 1, fy | 0), j1 = Math.min(h - 1, j + 1), v = fy - j;
     for (let x = 0; x < W; x++, o += 4) {
       const fx = Math.max(0, (x - 0.5) / 2), i = Math.min(w - 1, fx | 0), i1 = Math.min(w - 1, i + 1), u = fx - i;
-      face[o] = 255 * ((open[j * w + i] * (1 - u) + open[j * w + i1] * u) * (1 - v) + (open[j1 * w + i] * (1 - u) + open[j1 * w + i1] * u) * v);
+      face[o] = 80 + 175 * ((open[j * w + i] * (1 - u) + open[j * w + i1] * u) * (1 - v) + (open[j1 * w + i] * (1 - u) + open[j1 * w + i1] * u) * v);
     }
   }
 }
@@ -441,7 +442,7 @@ function groundMeans(of, map, face, W) {
         const cos = (nx * lx + ny * ly) * c + nz * ss, lit = Math.max(0, cos) + (of.through || 0) * Math.max(0, -cos);
         if (lit <= 0) continue;
         const go = sr * (1 - z), n = Math.min(60, Math.max(3, Math.ceil(go / 3)));
-        if (meet((i / 4) % W, Math.floor(i / 4 / W), z + 0.03, lx * go / n, ly * go / n, (1 - z) / n, n) < 0) sum += lit;
+        sum += lit * (meet((i / 4) % W, Math.floor(i / 4 / W), z + 0.03, lx * go / n, ly * go / n, (1 - z) / n, n) < 0 ? 1 : 0.5 * (of.through || 0));
       }
       const o = (s * N + v) * 4;
       out[o] = Math.min(255, 255 * sum / SAMPLES); out[o + 1] = 255 * sky / SAMPLES; out[o + 2] = Math.min(255, 127.5 * bright / SAMPLES / all); out[o + 3] = 255;
@@ -464,16 +465,22 @@ function _gdTexture(data, w, h, colour, wrap) {
 
 // A fringe is a cut-out: what is not blade is see-through, but for the dark the
 // grass throws on what lies under its edge.
-function _gdCutOut(of, map, face, W, H) {
-  const mean = [0, 0, 0]; let n = 0;
+function _gdCutOut(of, map, face, W, H, like) {
+  const mean = [0, 0, 0], want = [0, 0, 0]; let n = 0;
   for (let i = 0; i < map.length; i += 4) if (map[i + 3] > 250) { n++; for (let k = 0; k < 3; k++) mean[k] += map[i + k]; }
-  for (let k = 0; k < 3; k++) mean[k] /= n || 1;
-  const wave = groundWave(83, 23);
+  for (let i = 0; i < like.length; i += 4) for (let k = 0; k < 3; k++) want[k] += like[i + k];
+  // The same colour, seen from above, as the lawn it hangs from.
+  for (let k = 0; k < 3; k++) { mean[k] /= n || 1; want[k] /= like.length / 4; }
+  for (let i = 0; i < map.length; i += 4) for (let k = 0; k < 3; k++) map[i + k] = Math.min(255, map[i + k] * want[k] / (mean[k] || 1));
+  const wave = groundWave(83, 23), root = groundWave(84, 41);
   for (let y = 0, i = 0; y < H; y++) {
     const past = of.from + (y + 0.5) / H * of.tall, t = Math.min(1, Math.max(0, past / 0.07)), dark = past < -0.012 ? 0 : past < 0 ? 0.62 * (1 + past / 0.012) : 0.62 * (1 - t) * (1 - t);
     for (let x = 0; x < W; x++, i += 4) {
+      // Thinning out into the lawn, so that side has no edge.
+      const thin = Math.min(1, Math.max(0, (past - of.from) / 0.03 - 0.9 * root(x / W, y / H))), cut = past < 0 ? thin : 1;
+      if (cut < 1) for (let k = 0; k < 4; k++) map[i + k] *= cut;
       const a = map[i + 3] / 255, s = dark * (0.7 + 0.6 * wave(x / W, 0.5)), all = a + (1 - a) * Math.min(1, s);
-      for (let k = 0; k < 3; k++) map[i + k] = all > 0.004 ? (map[i + k] + 14 * (1 - a) * s) / all : mean[k];       // the picture is colour times cover
+      for (let k = 0; k < 3; k++) map[i + k] = all > 0.004 ? (map[i + k] + 14 * (1 - a) * s) / all : want[k];       // the picture is colour times cover
       map[i + 3] = 255 * all;
       if (a < 0.02) { face[i] = face[i + 1] = 128; face[i + 2] = 255; }
     }
@@ -484,13 +491,13 @@ const GROUND_SQUARES = {};
 function groundSquare(kind) {
   if (kind in GROUND_SQUARES) return GROUND_SQUARES[kind];
   const of = GROUND_OF[kind]; let made = null;
-  if (of && GROUND_MAKE[of.make]) {
+  if (of && GROUND_MAKE[of.make] && (!of.like || groundSquare(of.like))) {
     const P = new GroundPen(of.size, 200000), W = of.px, H = of.tpx || W, whole = !of.tpx;
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
       groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
-      if (!whole) _gdCutOut(of, got.map, got.face, W, H);
+      if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
       made = { of, size: of.size, deep: of.deep, map: _gdTexture(got.map, W, H, true, whole || 'along'), face: _gdTexture(got.face, W, H, false, whole || 'along'),
                mean: whole ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
     }

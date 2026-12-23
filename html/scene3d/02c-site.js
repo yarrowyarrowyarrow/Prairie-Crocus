@@ -168,7 +168,7 @@ function siteMat(kind, month, raised) {
   // Built of its own pieces and photographed (V4.81, 02h-groundlook.js), where
   // the detail is not Stylised and the ground is not under snow.
   const real = !winter && typeof groundMaterial === 'function' && QUALITY > 0;
-  const key = kind + (winter ? '|w' : asleep ? '|d' : '') + (raised ? '|up' : '') + (real ? '|real' : '');
+  const key = kind + (winter ? '|w' : asleep ? '|d' : '') + (raised ? '|up' : '') + (real ? '|real' + QUALITY : '');
   let mat = SITE_MATS[key];
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
