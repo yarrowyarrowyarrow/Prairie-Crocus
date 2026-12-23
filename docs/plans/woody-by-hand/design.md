@@ -262,12 +262,12 @@ kin of a family already made is a dozen lines.
 | `22o-birches.js` | hanging tassels and cone-like seed catkins | Paper Birch\*\*, Water Birch, Green Alder, Thinleaf Alder, Beaked Hazelnut |
 | `22p-roses.js` (V4.66) | one open flower among the leaves, and its hip or seed cup | Woods' Rose\*, Prickly Wild Rose, Prairie Rose, Shrubby Cinquefoil\* |
 | `22q-plates.js` (V4.66) | a flat cluster on rays, and its bunch of berries | Highbush Cranberry\*, Low-bush Cranberry, Red Osier Dogwood\* |
-| `22r-honeysuckles.js` | tubes and bells in pairs or knots, seated in bracts or a leaf dish, and the berries there | Twining Honeysuckle\*, Bracted Honeysuckle\*, Common Snowberry\*, Western Snowberry |
+| `22r-honeysuckles.js` | tubes and bells in pairs or knots, seated in bracts, and the berries there | Bracted Honeysuckle\*, Common Snowberry\*, Western Snowberry |
 | `22s-currants.js` | a hanging string of small flowers, then of berries | the five currants, Wild Gooseberry |
 | `22g-conifers.js`, `22t-cones.js` (V4.65) | a needled branch end with thickness; cones | Jack Pine\*, Common Juniper\*, White Spruce, Black Spruce, Tamarack, Creeping Juniper |
 | `22u-heaths.js` | urns and berries on small leathery shoots | Velvet-leaf Blueberry, Labrador Tea |
 | `22v-oleasters.js` | small flowers and stalkless fruit in the leaf axils of silver shoots | Silverberry\*, Canada Buffaloberry |
-| `22w-clematis.js` | a four-sepalled flower and its plumed seed head | Blue Clematis\* |
+| `22w-climbers.js` (V4.69) | the two woody vines: a knot of tubes in a dish of two joined leaves, and its berries; a four-sepalled flower and its plumed seed head | Twining Honeysuckle\*, Blue Clematis\* |
 | `15zf-raspberry.js` (a `HAND_MODELS` chunk) | the whole plant | Wild Raspberry\* |
 
 The families of the 26 plants the owner has not reviewed are from their
