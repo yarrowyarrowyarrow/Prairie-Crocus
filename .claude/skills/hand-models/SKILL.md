@@ -53,6 +53,8 @@ chunk's header.
   `python tools/hand_models/check_woody.py NAMES`, then
   `python tools/hand_models/shoot.py OUT --woody NAMES` (the rows are
   `tools/hand_models/woody_shots.json`; `--by-rule` for the picture before,
+  with `--like AFTER` to stand where the picture after stood;
+  `sheets.py --woody` for the sheet;
   `--detail 1` for the default Detail, `--kind male` for the other sex).
   Male and female on separate plants are a model's `kinds`: a plant is one
   or the other by where it stands (the owner: "get both sexes made and mix
