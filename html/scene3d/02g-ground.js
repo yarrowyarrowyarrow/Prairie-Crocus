@@ -54,7 +54,7 @@ const GROUND_OF = {
   // What paths and patios are laid with. The stones' colours are 02d-kinds.js's.
   flagstone: { make: 'slabs', lay: 'flags', size: 2.0, px: 1024, deep: 0.03, joint: 0.013, edge: 0.006, askew: 0.02, fill: '#8f8573', heap: [560, 240, 110], grain: 5,
                tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585'] },
-  pavers: { make: 'slabs', lay: 'bond', size: 1.2, px: 1024, deep: 0.02, joint: 0.002, edge: 0.004, askew: 0.012, fill: '#8b8070', heap: [560, 240, 110], grain: 5,
+  pavers: { make: 'slabs', lay: 'bond', size: 1.2, px: 1024, deep: 0.02, joint: 0.0024, edge: 0.005, askew: 0.012, tone: 0.1, fill: '#6f6657', heap: [560, 240, 110], grain: 4.7,
             tones: ['#a3958a', '#978a7f', '#ab9e92', '#9f8d80'] },
   deck: { make: 'slabs', lay: 'boards', size: 2.8, px: 1024, deep: 0.04, joint: 0.003, edge: 0.004, askew: 0.006, fill: '#2b231b', heap: [300, 120, 60], grain: 2.4,
           tones: ['#9f7f60', '#977658', '#a58668', '#92725a'] },
@@ -309,7 +309,7 @@ const GROUND_MAKE = {
     const S = of.size, tones = of.tones.map(_gdRgb), tilt = () => (rng() - 0.5) * 2 * of.askew;
     P.grain = [0, 0, 3]; _gdFloor(P, 8, () => (of.lay === 'boards' ? 0 : of.deep * 0.45), _gdRgb(of.fill), () => 1);
     P.grain = [0, 0, of.grain];
-    const lay = (ring, along) => _gdSlab(P, ring, of.deep * 0.82, of.edge, tilt(), tilt(), tones[Math.floor(rng() * tones.length)], 0.88 + rng() * 0.24, along);
+    const lay = (ring, along) => _gdSlab(P, ring, of.deep * 0.82, of.edge, tilt(), tilt(), tones[Math.floor(rng() * tones.length)], 1 + (rng() - 0.5) * (of.tone || 0.24), along);
     if (of.lay === 'flags') {
       // Each its own shape: a lattice shaken out of square, every corner worn round.
       const n = 4, c = S / n, k = Array.from({ length: n * n }, () => [(rng() - 0.5) * c * 0.5, (rng() - 0.5) * c * 0.5]), at = (i, j) => { const q = k[(i % n) * n + j % n]; return [i * c + q[0], j * c + q[1]]; };
@@ -324,7 +324,7 @@ const GROUND_MAKE = {
         lay(ring, rng() * 0.4);
       }
     } else if (of.lay === 'bond') {
-      const rows = 8, per = 4, h = S / rows, w = S / per, j = of.joint;
+      const rows = 12, per = 6, h = S / rows, w = S / per, j = of.joint;
       for (let r = 0; r < rows; r++) for (let b = 0; b < per; b++) { const x = b * w + (r % 2) * w / 2 + (rng() - 0.5) * 0.002, y = r * h + (rng() - 0.5) * 0.002; lay([[x + j, y + j], [x + w - j, y + j], [x + w - j, y + h - j], [x + j, y + h - j]], 0); }
     } else {
       const n = 20, w = S / n, j = of.joint;
@@ -398,10 +398,10 @@ void heap( vec2 p, float cells, float some, inout vec4 top, inout float shade ) 
 }
 void main() {
   if ( vG.z > 4.5 ) {
-    // Stone and concrete pavers: blotched, pitted, a little uneven. The place is in metres.
+    // Stone, blotched, pitted, a little uneven; concrete pavers less so. The place is in metres.
     vec2 p = vG.xy; float b = n2( p * 7.0 + 3.0 ) * 0.45 + n2( p * 29.0 ) * 0.33 + n2( p * 120.0 ) * 0.22, f = n2( gl_FragCoord.xy * 0.8 );
     vec3 n = normalize( normalize( vN ) + vec3( n2( p * 55.0 ) - 0.5, n2( p * 55.0 + 17.0 ) - 0.5, 0.0 ) * 0.34 + vec3( f - 0.5, n2( gl_FragCoord.yx * 0.8 + 9.0 ) - 0.5, 0.0 ) * 0.3 );
-    oC = vec4( clamp( vC * ( 0.74 + 0.52 * b ) * ( 0.9 + 0.2 * f ), 0.0, 1.0 ), 1.0 ); oF = vec4( n.xy * 0.5 + 0.5, 1.0, clamp( vZ + ( b - 0.5 ) * 0.08, 0.0, 1.0 ) );
+    oC = vec4( clamp( vC * ( 1.0 + ( vG.z > 4.8 ? 0.52 : 0.26 ) * ( b - 0.5 ) ) * ( 0.9 + 0.2 * f ), 0.0, 1.0 ), 1.0 ); oF = vec4( n.xy * 0.5 + 0.5, 1.0, clamp( vZ + ( b - 0.5 ) * 0.08, 0.0, 1.0 ) );
     return;
   }
   if ( vG.z > 3.5 ) {

@@ -212,7 +212,7 @@ for ( float k = - 1.0; k <= 1.0; k += 1.0 ) {
 vec4 gdSeam = texture2D( uGdWide, vec2( vGdRun.x * 0.021, 0.71 ) );
 gdTar = min( gdTar, abs( vGdRun.y - ( gdSeam.r - 0.5 ) * 0.22 ) + 0.012 );
 float gdWet = 1.0 - smoothstep( 0.018, 0.03 + fwidth( gdTar ), gdTar ); gdWet *= min( 1.0, 0.035 / max( fwidth( gdTar ), 0.001 ) );
-gdColour.rgb = mix( gdColour.rgb, vec3( 0.018 ), 0.85 * gdWet ); gdShineBy = 1.0 + 3.0 * gdWet;
+gdColour.rgb = mix( gdColour.rgb, vec3( 0.018 ), 0.85 * gdWet ); gdShineBy = 1.0 + 0.6 * gdWet;
 if ( gdHalf > 2.6 ) {
   float w = fwidth( gdEdgeAt ), in_ = 1.0 - smoothstep( 0.42 - w, 0.42 + w, gdEdgeAt );
   float grain = dot( gdColour.rgb, vec3( 0.3333 ) );
