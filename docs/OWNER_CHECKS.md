@@ -602,6 +602,15 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - Wrong if: a young one is a ball of leaves on a bare pole, or its trunk clears in one jump.
   - From: [V4.79](plans/V4.79-five-of-their-own-kinds.md)
 
+- [ ] **Open `walks/the-flowers.perma.geojson` → View → 3D Preview… → Year: 10 → ⚙ → Detail: Lifelike → 🚶 Walk → crouch beside the Prairie Thistle, the Strawberry Spinach and the Spreading Dogbane → step Season through June, July, August, September, October.**
+  - Should see: the thistle's magenta-pink domes over dark scaly urns, on white-woolly stems with spined leaves, and later white down; the spinach's arching stems strung with crimson balls, dark seeds showing in them; the dogbane's small white-pink bells under flat sprays of hanging leaves, clear yellow in October.
+  - Wrong if: the spines or the wool sparkle as you move; the balls look like marbles or raspberries; a bell looks like a star stuck on a cup; or a leaf has a notch or a hole in it.
+  - From: [V4.79](plans/V4.79-five-of-their-own-kinds.md)
+- [ ] **The same yard → crouch beside the Bunchberry and the Bog Cranberry, then back away eight metres → step Season through June, August, September, January.**
+  - Should see: the Bunchberry's ring of ribbed leaves with four white bracts round a button of tiny flowers in June, scarlet berries in August, plum leaves in September. The Bog Cranberry is a low mat of small leaves with red threads running over it, its pink petals swept back in June and berries as large as its leaves on the ground in September.
+  - Wrong if: the Bunchberry is a flat sheet on bare stalks, or its white burns out in full sun; the cranberry's mat is white or frosty in summer; or its threads vanish and come back between two and five metres.
+  - From: [V4.79](plans/V4.79-five-of-their-own-kinds.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
