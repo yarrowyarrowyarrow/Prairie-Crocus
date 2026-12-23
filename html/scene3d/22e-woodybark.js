@@ -76,6 +76,13 @@ const WOODY_BARKS = {
       { sheet: 'smooth', from: [0.010, 0.022], face: ['#6d6761', '#534e49'], under: '#7d766f', mark: '#322d29' },
     ],
   },
+  // 259164575 (straw-coloured live stems with red and yellow shoots off them), 136871189 (an orange-brown
+  // one), 350418658 (grey-tan old wood under red-brown twigs in winter).
+  'salix interior': {
+    lift: 1.25,
+    twig: ['#8c5234', 0.0014, 0.0032],
+    looks: [{ sheet: 'smooth', face: ['#b7a77c', '#94835f'], under: '#c6b98e', mark: '#6d5c42' }],
+  },
   // 341676603 and 419191264 (tan and grey-brown stems a few millimetres thick, the thinnest red-brown).
   'lonicera dioica': {
     lift: 1.2,

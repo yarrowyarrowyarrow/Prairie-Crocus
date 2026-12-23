@@ -198,7 +198,7 @@ console.log(JSON.stringify([HABIT_FORMS, HABITS, got]));""")
                 with self.subTest(f"{name}: {knob}"):
                     self.assertIn(knob, told)
                     self.assertRegex(body, r"\bhb\.%s\b" % knob)
-        self.assertEqual(told - {k for r in self.forms.values() for k in r} - {"stems", "pair", "open", "per"}, set(), "a knob no form has")
+        self.assertEqual(told - {k for r in self.forms.values() for k in r} - {"stems", "pair", "open", "per", "roof"}, set(), "a knob no form has")
 
     def test_a_species_is_over_its_genus_over_its_form(self):
         row = self.got["species"]
@@ -432,6 +432,38 @@ console.log(JSON.stringify(out));""" % json.dumps(self.plants["betula papyrifera
         self.assertTrue(0.7 < poplar["trunk"] < 1.05, poplar["trunk"])
         for slender in (aspen, birch):
             self.assertLess(slender["trunk"] / slender["H"], 0.6 * poplar["trunk"] / poplar["H"])
+
+    def test_a_sandbar_willow_is_a_patch_of_wands(self):
+        """*"The whole structure is wrong. As a shrub this is essential."* It was one
+        clump, its shoots lying out from stem to stem. Its photographs show upright
+        wands all over a patch, tall in its middle and short at its edge, some of
+        them knee high, and every shoot running up beside the stem it is on (V4.77)."""
+        got = run_node(_bodies() + """
+          const PS = %s, out = {};
+          for (const n in PS) {
+            const AX = [];
+            let G = null;
+            { const was = _hbWood; _hbWood = (g, pts, rs) => { AX.push(pts); G = g; return was(g, pts, rs); }; }
+            const flat = [], card = woodySprigCard;
+            woodySprigCard = (g, end, at, T, ...rest) => { flat.push(T[1]); return card(g, end, at, T, ...rest); };
+            buildWoodyGeo(PS[n], 0);
+            const { H, R } = G.P, foot = (a) => a[0][1] < 0, off = (q) => Math.hypot(q[0], q[2]) / R;
+            const stems = AX.filter(foot).map((a) => [off(a[0]), a[a.length - 1][1] / H]).sort((a, b) => a[0] - b[0]);
+            const up = AX.filter((a) => !foot(a)).map((a) => { const d = _lbUnit(_lbAdd(a[a.length - 1], a[0], -1)); return d[1]; });
+            out[n] = { stems, up: up.sort((a, b) => a - b), flat: flat.sort((a, b) => a - b), H };
+          }
+          console.log(JSON.stringify(out));""" % json.dumps({n: self.plants[n] for n in ("salix interior", "salix petiolaris")}))
+        g, other = got["salix interior"], got["salix petiolaris"]
+        mean = lambda q: sum(q) / len(q)
+        third = len(g["stems"]) // 3
+        self.assertGreater(len(g["stems"]), 25)
+        self.assertGreater(g["stems"][-1][0], 0.7, "its stems do not stand over the whole patch")
+        self.assertGreater(mean([h for _, h in g["stems"][:third]]), 1.5 * mean([h for _, h in g["stems"][-third:]]), "no shorter at its edge")
+        self.assertGreater(sum(h * g["H"] < 1.0 for _, h in g["stems"]), 4, "no young ones to make it leafy at the foot")
+        # Nine shoots in ten, and nine leafy pictures in ten, stand within 60 degrees of upright.
+        for what in ("up", "flat"):
+            self.assertGreater(g[what][len(g[what]) // 10], 0.5, what)
+            self.assertLess(other[what][len(other[what]) // 10], 0.45, "the measure tells nothing")
 
     def test_the_wood_leaves_the_leaves_their_share(self):
         for name, g in self.got.items():

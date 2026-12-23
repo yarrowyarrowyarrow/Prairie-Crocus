@@ -602,7 +602,7 @@ function _woodyLeaves(G) {
         at = _lbMix(s.a, s.b, 1 - g, g);
       }
       // (Round it; or to its two sides, where its branches lie flat: 22g-conifers.js.)
-      const psi = P.flat ? (k % 2 ? Math.PI : 0) + (rng() - 0.5) * 2 * P.flat : turn + k * 2.39996, off = tipward ? 0.15 : 0.6;
+      const psi = P.flat ? (k % 2 ? Math.PI : 0) + (rng() - 0.5) * 2 * P.flat : turn + k * 2.39996, off = tipward ? 0.15 : P.wands ? 0.3 : 0.6;
       const e = _lbMix(u, wv, Math.cos(psi), Math.sin(psi));
       const D = [dir[0] + e[0] * off, dir[1] + e[1] * off + (rng() - 0.65) * 0.35, dir[2] + e[2] * off];
       // In the crown's shade a leaf is darker: by how far out and up it is.
@@ -621,6 +621,8 @@ function _woodyLeaves(G) {
         if (!first) first = Nn;
         else { const x = _lbCross(dir, first), l = _hbLen(x); if (l > 0.2) Nn = _lbMix(x, x, (x[0] * Nn[0] + x[1] * Nn[1] + x[2] * Nn[2] < 0 ? -1 : 1) / l, 0); }
       }
+      // (On an upright wand every one runs up beside its shoot, and only turns about it to face the light: 22h-habit.js.)
+      if (P.wands) { const d = _lbUnit(D); Nn = _lbUnit(_lbAdd(Nn, d, -(d[0] * Nn[0] + d[1] * Nn[1] + d[2] * Nn[2]))); }
       const dn = D[0] * Nn[0] + D[1] * Nn[1] + D[2] * Nn[2];
       const T = _lbUnit(_lbAdd(D, Nn, -dn)), S = _lbCross(Nn, T);
       // A tree's sprays are smaller where its crown narrows (03e-crowns.js).

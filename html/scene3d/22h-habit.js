@@ -47,6 +47,9 @@
 //           between twigs
 //   jut     how far a branch's share stands out of the outline or short of it
 //   wand    the share of ends that have run up past the rest
+//   roof    of a thicket whose every stem is a wand of its own from the root:
+//           how far down from its top it falls away to its edge, a share of its
+//           height, for the young ones round a patch are the short ones
 //   open    how much of the leaf an even crown is given it wears, where a
 //           photograph shows the sky through it (V4.76)
 //   per     how many twigs of leaves an end carries, where that is not
@@ -87,6 +90,9 @@ const HABITS = {
   'ribes triste': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
   'ribes glandulosum': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
   salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
+  // A patch of upright wands, from the owner's own photographs of one: 20840881, 421805777, 259164575, 350418658.
+  'salix interior': { stems: 1.2, foot: 0.82, uneven: 0.5, thick: 0.8, angle: 0.42, per: 5, roof: 0.68 },
+  'salix exigua': { stems: 1.2, foot: 0.82, uneven: 0.5, thick: 0.8, angle: 0.42, per: 5, roof: 0.68 },        // (the two were one species until lately; not read on its own)
   'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9, jut: 0, wand: 0 },
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
   'populus tremuloides': { open: 0.42, per: 4, fill: 0.65, jut: 0.2, thick: 0.78, limb: [0.25, 0.95], top: 0.88, bole: 0.25, crook: 0.1, clump: 0.09, sway: 0.01 },
@@ -95,6 +101,7 @@ const HABITS = {
 };
 
 const HABIT_PER_END = { shrub: 5, tree: 7 };          // leafy branch ends to each twig that is drawn
+const HABIT_ROOF = 1.6;                                 // how a patch of wands falls away (`roof`): as the distance from its middle to this power
 const HABIT_LOW = { share: 0.08, upto: 0.25 };         // low shoots among a shrub's stems: of its ends, and how far up from its lowest leaf
 
 const _hbLen = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -126,6 +133,7 @@ function woodyHabitKey(p) { return woodyHabitFor(p) ? '|habit' : ''; }
 // lost in a big crown and a good part of a small one: a Prairie Rose is half a
 // metre high and its leafy ends are a third of one across.
 function _hbEnds(G, hb, n, h) {
+  if (hb.roof) return _hbPatch(G, hb, n, h);
   const { H, R } = G.P, rng = G.rng, K = 48, acc = [0], out = [];
   const wide = (t) => R * (G.env(_wdClamp(t, 0, 1)) || 0);       // (just under its lowest leaf an outline is no number)
   const foot = G.P.base || G.P.clear || 0, lit = (t) => _wdClamp(0.4 + 2 * (t - foot), 0.4, 1);
@@ -168,6 +176,70 @@ function _hbEnds(G, hb, n, h) {
   const lift = top && top.b[1] > 0 ? _wdClamp((0.97 * H - past * top.d[1]) / top.b[1], 1, 1.6) : 1;
   for (const q of out) q.b[1] *= lift;
   return out;
+}
+
+// The ends of a patch of wands: where its stems put them, and not dealt over an
+// outline for the stems to reach, which had a Sandbar Willow's shoots cross from
+// one stem to the next (the owner: *"The whole structure is wrong. As a shrub
+// this is essential."*). The stems stand over the whole patch, straight and
+// nearly upright, tall in its middle and short at its edge, and one in four of
+// them is young, up to a man's knee or his waist: they are what makes a thicket
+// leafy to the ground. Up each, all round it, its side shoots leave at a narrow
+// angle and run up beside it, the lower the longer. `on`, its stem; `t`, how far
+// up that it leaves (1, the stem's own end).
+function _hbPatch(G, hb, n, h) {
+  const { H, R } = G.P, rng = G.rng, N = _wdClamp(Math.round(G.P.stems * (hb.stems || 1)), 1, WOODY_STEMS_MAX), rot = rng() * 6.283;
+  const past = (G.P.sprig ? 1 - WOODY_SHORT : 1) * h, out = [], stems = [];
+  let sum = 0;
+  G.floor = Math.min(G.floor, G.bare + 0.03 * H);                   // (its shoots stand, and hang no leaves under where they start)
+  for (let i = 0; i < N; i++) {
+    const fr = Math.sqrt((i + 0.4) / N), a = rot + i * 2.39996 + (rng() - 0.5) * 0.5, u = [Math.cos(a), 0, Math.sin(a)], w = rng() * 6.283;
+    const tall = H * (1 - hb.roof * Math.pow(fr, HABIT_ROOF)) * (i % 4 === 3 ? 0.3 + 0.35 * rng() : i ? 1 - 0.5 * hb.uneven * rng() * rng() : 1);
+    // It leans outward a little, more the further out, and a little any way.
+    const at = _lbAdd([0, 0, 0], u, R * hb.foot * fr), lean = _lbMix(u, [Math.cos(w), 0, Math.sin(w)], (0.03 + 0.07 * fr) * tall, 0.05 * tall * rng());
+    const y = Math.max(0.6 * tall, 0.97 * tall - past), top = [at[0] + lean[0], y, at[2] + lean[2]];
+    stems.push({ at, top, tall, go: _lbUnit([1.6 * lean[0], y, 1.6 * lean[2]]) });
+    sum += Math.pow(tall, 1.25);
+  }
+  stems.forEach((s, i) => {
+    out.push(_hbWithin(G, { b: s.top, d: s.go, run: 0, on: s, t: 1 }));
+    const M = Math.max(1, Math.round(n * Math.pow(s.tall, 1.25) / sum) - 1), low = 0.02 * H / s.tall, turn = rng() * 6.283;
+    for (let j = 0; j < M; j++) {
+      const t = low + (0.93 - low) * Math.pow((j + 0.2 + 0.6 * rng()) / M, 1.15), a = turn + j * 2.39996, e = hb.angle * (0.8 + 0.5 * rng());
+      const long = Math.min(0.5 * s.tall, h * (0.85 + (0.4 + 0.9 * rng()) * (1 - t))), v = [Math.cos(a), 0, Math.sin(a)];
+      const p = _hbOn(s, t), d = _lbUnit(_lbMix(s.go, v, Math.cos(0.6 * e), Math.sin(0.6 * e)));
+      out.push(_hbWithin(G, { b: _lbAdd(p, _lbUnit(_lbMix(s.go, v, Math.cos(e), Math.sin(e))), long), d, run: 0, on: s, t }));
+    }
+  });
+  return out;
+}
+
+// A wand's own line, `t` of the way up it: it sets out upright and leans as it goes.
+function _hbOn(s, t) {
+  const k = t * (0.4 + 0.6 * t);
+  return [s.at[0] + (s.top[0] - s.at[0]) * k, s.top[1] * t, s.at[2] + (s.top[2] - s.at[2]) * k];
+}
+
+// Its wood: each stem one line from its foot in the ground to its end, thinner
+// past every shoot it gives off, and each shoot from there to its own.
+function _hbWands(G, hb, ends) {
+  for (const s of new Set(ends.map((q) => q.on))) {
+    const Q = ends.filter((q) => q.on === s).sort((a, b) => a.t - b.t), n = Q.length, foot = [s.at[0], 0, s.at[2]];
+    foot[1] = -G.girth(n) - 0.12 * Math.hypot(foot[0], foot[2]);
+    const pts = [foot], rs = [1.2 * G.girth(n)], leafy = (a, b, on) => {
+      if (b[1] > G.bare) G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b, on, short: G.P.sprig ? WOODY_SHORT * G.P.sprig.h * G.P.gain : 0 });
+    };
+    Q.forEach((q, i) => {
+      if (i === n - 1) { pts.push(q.b); rs.push(0.25 * G.girth(1)); if (n > 1) leafy(pts[pts.length - 2], q.b, false); return; }
+      const p = _hbOn(s, q.t), r = G.girth(n - i);
+      pts.push(p); rs.push(Math.min(rs[rs.length - 1], r));
+      const to = _lbUnit(_lbAdd(q.b, p, -1)), own = [p], os = [Math.min(1.1 * G.girth(1), rs[rs.length - 1])];
+      _hbBend(own, os, p, _hbTurn(to, _lbUnit(_lbMix(to, q.d, 2, -1)), 1, 0.3), q.b, q.d, 0.25 * G.girth(1), 2);
+      for (let k = 1; k < own.length; k++) leafy(own[k - 1], own[k], k < own.length - 1);
+      _hbWood(G, own, os);
+    });
+    _hbWood(G, pts, rs);
+  }
 }
 
 // An end (`run`, how far it has run past the rest) moved in to where the plant is
@@ -401,11 +473,13 @@ function _hbSizes(G, low, bare) {
 // a tree's that stands on several.
 function _hbShrub(G, hb) {
   const P = G.P, rng = G.rng, { H, R } = P, N = _wdClamp(Math.round((P.trunks || P.stems) * (hb.stems || 1)), 1, WOODY_STEMS_MAX);
+  if (hb.roof) { const env = G.env; G.env = (t) => env(t) * Math.pow(_wdClamp((1 - t) / hb.roof, 0, 1), 1 / HABIT_ROOF); }
   const foot = (P.trunks ? P.base : P.clear) * H || 0, h = _hbSizes(G, foot && foot + 0.4 * G.P.gain * (P.sprig ? P.sprig.h : P.spray.h * P.L), foot);
   const many = Math.max(N * 2, Math.round(P.cards / (hb.per || HABIT_PER_END[P.trunks ? 'tree' : 'shrub'])));
   const ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, lines = [];
   const thick = hb.thick * WOODY_PIPE * Math.sqrt(R * H / N);
   G.girth = _hbGirth(G.twig, _wdClamp(thick, 0.0015, 0.12), many / N);
+  if (hb.roof) { P.wands = true; _hbWands(G, hb, ends); return; }
   for (let i = 0; i < N; i++) {
     const fr = Math.sqrt((i + (N < 6 ? 0.12 : 0.5)) / N), a = rot + i * 2.39996 + (rng() - 0.5) * 0.5, cs = Math.cos(a), sn = Math.sin(a);
     const at = [cs * R * hb.foot * fr, 0, sn * R * hb.foot * fr], out = 0.78 * R * G.env(0.68) * fr;

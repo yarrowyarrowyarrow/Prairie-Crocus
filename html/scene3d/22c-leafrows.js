@@ -262,7 +262,7 @@ const LEAF_BY_SPECIES = {
   'salix bebbiana': { gap: 0.0105, stalk: 0.12, gloss: 0.1, back: [1.9, 1.8, 2.4], leaf: { wide: 0.42, peak: 0.55, tip: 0.7, wave: 0.05, veins: 8, quilt: 0.16, sunk: 0.22, pale: 0.35, droop: 0.4 }, twig: { col: '#7e6156', old: '#756a62', r: 0.0011 } },
   'salix petiolaris': { gap: 0.0095, stalk: 0.1, back: [1.9, 1.85, 2.6], gloss: 0.4, leaf: { wide: 0.17, peak: 0.42, tip: 1, point: 0.06, teeth: 16, bite: 0.006, veins: 10 }, twig: { col: '#84644f', old: '#6f5f54', r: 0.0011 } },
   // Ribbons, grey-green, all along the season's straight shoots.
-  'salix interior': { gap: 0.0085, aspect: 0.5, angle: 0.5, back: [1.35, 1.35, 1.6], gloss: 0.2, leaf: { wide: 0.085, peak: 0.5, tip: 0.9, vein: 'par', veins: 2, teeth: 0, droop: 0.4, fold: 0.18 }, twig: { col: '#998063', old: '#857464', r: 0.0011 } },
+  'salix interior': { gap: 0.0085, side: 0.115, aspect: 0.44, angle: 0.34, back: [1.35, 1.35, 1.6], gloss: 0.2, leaf: { wide: 0.085, peak: 0.5, tip: 0.9, vein: 'par', veins: 2, teeth: 0, droop: 0.4, fold: 0.18 }, twig: { col: '#8c5234', old: '#a8956c', r: 0.0011 } },
   'crataegus chrysocarpa': { leaf: { wide: 0.88, peak: 0.52, foot: 0.06, tip: 0.55, base: 1, veins: 5 } },
   'shepherdia canadensis': { gloss: 0.18, through: 0.25, back: [2.2, 1.75, 1.7], leaf: { wide: 0.52, peak: 0.4, tip: 0.6, cup: -0.1, pale: 0.1 } },
   'shepherdia argentea': { through: 0.26, light: 0.5, flat: 0.15, flip: 0.25, lean: 0.75, tint: [0.84, 1, 1.02], back: [1.12, 1.12, 1.18], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
