@@ -172,6 +172,17 @@
 //     alone, wiry branches in their top third with four heads to sixteen; leaves
 //     seven to ten centimetres long and four millimetres wide, held up (172609839).
 //
+// **The white prairie aster** (*Symphyotrichum falcatum*, V4.80), from what is on
+// file for it:
+//
+//   * **the head** (443038511, 563741278): under two centimetres across, thirteen to
+//     eighteen white oblongs a quarter as wide as long, the disc yellow and then rust;
+//     spent, its rays roll into short white scrolls round tan knobs;
+//   * **the plant** (411221514, 317141313, 437084918): low stems leaning out of a patch,
+//     each with a column of twenty and more heads round its last hand's breadth, or
+//     bunches of three to five on short side branches; stiff grey-green leaves one
+//     to three centimetres long, close together to the foot (443038511).
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
@@ -350,6 +361,19 @@
       basal: 0, branches: [6, 2], few: true, fork: 0.62, side: 1, red: 0.85, green: '#5f7a48', thick: 0.42, stem0: '#7a2f4a',
       disc: ['#ffd216', '#a8582a', '#c9950f'], cup0: '#b9c78c', cup1: '#5f7f42', deep: 2, shag: true, strap: true, droop: 0.1,
       flat: true, from: [0.6, 0.3], tilt: 0.4 },
+    // The white prairie aster (V4.80): the many-flowered aster's habit (`wand`), low and
+    // leaning, with heads half as large again (`mid`), a column of them to a stem
+    // (`wand.end`: how many stand on the stem's own end).
+    // `scroll`: its spent rays roll up short and stay.
+    'symphyotrichum falcatum': {
+      ray0: '#f3f3ee', ray1: '#ffffff', rayB: '#e8e2e6', rays: [13, 5], reach: [2.6, 0.6], broad: 0.8, old: 0.5, eye: 1.2,
+      stems: [11, 10, 5], out: 0.3, lean: 0.62, head: 0.0022, leaves: [66, 12], vary: [0.62, 0.36],
+      leaf: { len: 0.075, most: 0.027, wide: 0.19, foot: 0.6, stalk: 0, teeth: 0, fade: 0.35, peak: 0.45, droop: 0.1, tip: 0.5, rows: 3, cols: 1 },
+      basal: 0, branches: [2, 1], red: 0.5, green: '#74876a', thick: 0.36, stem0: '#7a4c40',
+      disc: ['#ffd82e', '#b5835a', '#d3a42a'], cup0: '#b5c29a', cup1: '#6e8460',
+      mid: { knobs: 11, deep: 1.9, dome: 0.5, puff: 0.2, turn: 0.3, scroll: true, ball: 4, fluff: 3 },
+      wand: { heads: [5, 2], end: [21, 6], bare: 0.55, long: 0.36, from: 0.4, leaves: [18, 3], leaf: 0.014, stalk: [1.5, 5] },
+      mix: { flower: [0.22, 0.7, 0.08, 0], late: [0.02, 0.48, 0.3, 0.2] } },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -544,7 +568,7 @@
       // Shut; or, soon to open, with the ends of its rays standing out of it.
       const b = 0.72 + 0.26 * peep;
       handLathe(B.pig, o, ax, whole ? [[0, R * 0.3], [h * 0.4, R * 0.95 * b], [h * 0.9, R * 0.85 * b], [h * 1.1, R * 0.6 * b]] : [[0, R * 0.3], [h, R * b]], n6, green);
-      handStar(B.pig, _hdAdd(o, _hdMul(ax, h * (1.3 + 0.75 * peep))), ax, turn, n6, [R * 0.62 * b, -h * (0.22 + 0.75 * peep)], null,
+      handStar(B.pig, _hdAdd(o, _hdMul(ax, h * (1.25 + 0.5 * peep))), ax, turn, n6, [R * 0.62 * b, -h * (0.17 + 0.5 * peep)], null,
                handLit(dry ? C.dry : handMix(C.cup0, C.ray1, peep * 1.6), 0.5), handLit(dry ? C.dry : handMix(C.cup0, C.ray0, peep * 0.8), 0.4));
       return;
     }
@@ -571,10 +595,10 @@
     }
     const n = B.n(T.rays[0] + Math.floor(rnd() * (T.rays[1] + 0.99)), Math.min(8, T.rays[0]));
     for (let k = 0; k < n; k++) {
-      if (spent && rnd() < 0.35) continue;
-      const f = handRing(ax, turn + (k + (rnd() - 0.5) * 0.6) / n * 6.2832, spent ? 1.7 + 0.5 * rnd() : 1.22 + 0.34 * rnd()), v = 0.9 + 0.1 * rnd();
-      oar(B.pig, _hdAdd(top, _hdMul(f.r, w * 0.72)), f.t, f.n, R * (T.reach[0] + T.reach[1] * rnd()) * (spent ? 0.75 : 1), R * T.broad * (whole ? 0.85 + 0.3 * rnd() : 1.9),
-          spent ? 0.5 : 0.05 + 0.25 * rnd(), _hdMul(spent ? handMix(C.ray0, C.spent, 0.35) : C.ray0, v), _hdMul(spent ? handMix(C.ray1, C.spent, 0.35) : C.ray1, v));
+      if (spent && !M.scroll && rnd() < 0.35) continue;
+      const f = handRing(ax, turn + (k + (rnd() - 0.5) * 0.6) / n * 6.2832, spent ? (M.scroll ? 0.9 : 1.7) + 0.5 * rnd() : 1.22 + 0.34 * rnd()), v = 0.9 + 0.1 * rnd();
+      oar(B.pig, _hdAdd(top, _hdMul(f.r, w * 0.72)), f.t, f.n, R * (T.reach[0] + T.reach[1] * rnd()) * (!spent ? 1 : M.scroll ? 0.4 : 0.75), R * T.broad * (whole ? 0.85 + 0.3 * rnd() : 1.9),
+          !spent ? 0.05 + 0.25 * rnd() : M.scroll ? 0.95 : 0.5, _hdMul(spent ? handMix(C.ray0, C.spent, 0.35) : C.ray0, v), _hdMul(spent ? handMix(C.ray1, C.spent, 0.35) : C.ray1, v));
     }
   }
 
@@ -702,7 +726,7 @@
       }
       if (!mix) continue;
       // The stem's own end carries a hand's breadth of them.
-      const bare = b === n ? 1 - 0.13 / Math.max(0.2, bl / 0.8) : Q.bare, hs = B.n(b === n ? Q.heads[0] + 8 : Math.max(4, Math.round(Q.heads[0] * (0.5 + 0.55 * (1 - b / n)))), Q.heads[1]);
+      const bare = b === n ? 1 - 0.13 / Math.max(0.2, bl / 0.8) : Q.bare, hs = b === n && Q.end ? B.n(Q.end[0], Q.end[1]) : B.n(b === n ? Q.heads[0] + 8 : Math.max(4, Math.round(Q.heads[0] * (0.5 + 0.55 * (1 - b / n)))), Q.heads[1]);
       for (let h = 0; h < hs; h++) {
         const e = handAlong(bp, bare + (1 - bare) * (h + 0.6) / hs), up = _hdUnit(_hdSub([0, 1, 0], _hdMul(e.dir, e.dir[1])));
         // Round the wand by turns, most of the way to its upper side; the last looks along it.
@@ -769,7 +793,7 @@
       const f = handRing(q.dir, az, lean);
       handLeaf(B, T.ears ? _hdSub(q.at, _hdMul(f.t, len * T.ears)) : q.at, f.t, f.n, { len: len, wid: len * wide, stalk: len * L.stalk, peak: L.peak || 0.3, foot: L.foot, tip: L.tip || 1.3,
                                     teeth: len > 0.035 ? L.teeth : 0, rise: 0.25, droop: (L.droop || 0.25) + 0.3 * rnd(), fold: 0.3,
-                                    shade: 0.82 + 0.22 * rnd(), rows: L.rows || (T.tiny ? 2 : 5), cols: T.tiny ? 1 : 2 });
+                                    shade: 0.82 + 0.22 * rnd(), rows: L.rows || (T.tiny ? 2 : 5), cols: L.cols || (T.tiny ? 1 : 2) });
     };
     // Leaves at the ground, where a kind keeps them: heart-shaped, pointed,
     // toothed, on long stalks (Lindley's), or the kind's own (`ground`).
