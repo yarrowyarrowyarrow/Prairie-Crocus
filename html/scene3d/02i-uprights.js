@@ -41,18 +41,19 @@ Object.assign(GROUND_OF, {
 // A hedge by its kind: how a shoot carries its leaves. `green` the leaf's own, before
 // any light (HEDGE_LOOK's is the plain block's, lit another way); `len`, `half` its
 // length and half its width (m); `node` between one leaf and the next; `turn` round
-// the shoot from leaf to leaf, or `pairs`; `each` between shoots; `form` its edge.
+// the shoot from leaf to leaf, or `pairs`; `each` between shoots; `form` its edge;
+// `fall` what its leaves go to before they come down, a shoot at a time.
 const HEDGE_LEAF = {
-  cotoneaster: { green: 0x4d6a35, len: 0.03, half: 0.0095, node: 0.009, turn: 2.4, each: 0.046, form: 'oval', leaves: 11 },
-  caragana: { green: 0x809150, len: 0.068, half: 0.004, node: 0.012, turn: 2.4, each: 0.066, form: 'feather', leaves: 8, pairs_of: 5 },
-  lilac: { green: 0x5f8045, len: 0.068, half: 0.025, node: 0.03, pairs: true, each: 0.084, form: 'heart', leaves: 5 },
-  cedar: { green: 0x4a6039, len: 0.085, half: 0.0014, node: 0.02, turn: 2.4, each: 0.054, form: 'fan', leaves: 3 },
-  other: { green: 0x5b7a45, len: 0.045, half: 0.0135, node: 0.014, turn: 2.4, each: 0.062, form: 'oval', leaves: 8 },
+  cotoneaster: { green: 0x516a40, len: 0.03, half: 0.0095, node: 0.009, turn: 2.4, each: 0.046, form: 'oval', leaves: 11, fall: [0x9c3f25, 0xb2602c, 0x7d322b, 0x6d6833, 0x53683c, 0xb98439] },
+  caragana: { green: 0x7b9156, len: 0.068, half: 0.004, node: 0.012, turn: 2.4, each: 0.066, form: 'feather', leaves: 8, pairs_of: 5, fall: [0x9c9b4e, 0xb2a650, 0x7e9055, 0xbfae58] },
+  lilac: { green: 0x64804f, len: 0.068, half: 0.025, node: 0.03, pairs: true, each: 0.084, form: 'heart', leaves: 5, fall: [0x6b7d48, 0x818548, 0x60794b, 0x8e874a] },
+  cedar: { green: 0x4d6044, len: 0.085, half: 0.0014, node: 0.02, turn: 2.4, each: 0.054, form: 'fan', leaves: 3 },
+  other: { green: 0x607a4d, len: 0.045, half: 0.0135, node: 0.014, turn: 2.4, each: 0.062, form: 'oval', leaves: 8, fall: [0xa5873e, 0xb27031, 0x7c7e42, 0x617a4c, 0x97592f] },
 };
 const _UP_DEEP = 0.065, _UP_SPRIG = 0.24;         // how far one sees into a hedge; a shoot's picture, a side
-for (const k in HEDGE_LEAF) {
-  GROUND_OF['hedge_' + k] = { make: 'leaves', leaf: k, size: 0.9, px: 1024, deep: _UP_DEEP, through: 0.35 };
-  GROUND_OF['sprig_' + k] = { make: 'sprigs', leaf: k, laid: true, alone: true, size: 2 * _UP_SPRIG, px: 512, deep: 0.05, through: 0.4 };
+for (const k in HEDGE_LEAF) for (const fall of HEDGE_LEAF[k].fall ? ['', '_fall'] : ['']) {
+  GROUND_OF['hedge_' + k + fall] = { make: 'leaves', leaf: k, fall, size: 0.9, px: 1024, deep: _UP_DEEP, through: 0.35 };
+  GROUND_OF['sprig_' + k + fall] = { make: 'sprigs', leaf: k, fall, laid: true, alone: true, size: 2 * _UP_SPRIG, px: 512, deep: 0.05, through: 0.4 };
 }
 // Its stems with no leaves on, from the ground to where they were clipped.
 // A stem is round: `through` is the light one sees on it from its shaded side.
@@ -131,9 +132,11 @@ function _upBare(P, tip, axis, len, bark, rng) {
   }
 }
 
-// Five shades of one green, some toward yellow and some toward blue.
-function _upTones(hex) {
-  const r = (hex >> 16 & 255) / 255, g = (hex >> 8 & 255) / 255, b = (hex & 255) / 255;
+// Five shades of one green, some toward yellow and some toward blue; or what it turns to.
+const _upTone = (hex) => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
+function _upTones(L, fall) {
+  if (fall) return L.fall.map(_upTone);
+  const [r, g, b] = _upTone(L.green);
   return [[1.02, 1, 1], [1.2, 1.1, 0.92], [0.86, 0.92, 1.02], [1.1, 1.14, 1.0], [0.94, 0.98, 0.9]].map(([x, y, z]) => [Math.min(1, r * x * 1.12), Math.min(1, g * y * 1.12), Math.min(1, b * z * 1.12)]);
 }
 const _UP_BARK = [0.4, 0.37, 0.32];
@@ -178,7 +181,7 @@ Object.assign(GROUND_MAKE, {
   },
   // A hedge looked into: shoots standing toward the eye, leaning up and every way.
   leaves: (P, of, rng) => {
-    const S = of.size, L = HEDGE_LEAF[of.leaf], deep = of.deep, tones = _upTones(L.green), side = Math.round(S / L.each);
+    const S = of.size, L = HEDGE_LEAF[of.leaf], deep = of.deep, tones = _upTones(L, of.fall), side = Math.round(S / L.each);
     P.grain = [0, 0, 0.5]; _gdFloor(P, 6, () => 0, tones[2].map((v) => v * 0.4), () => 1);
     P.grain = [0, 0, 0.55];
     for (let layer = 0; layer < 2; layer++) for (let i = 0; i < side * side; i++) {
@@ -216,7 +219,7 @@ Object.assign(GROUND_MAKE, {
   },
   // The same shoots lying down, four of them, for what stands out of a hedge.
   sprigs: (P, of, rng) => {
-    const L = HEDGE_LEAF[of.leaf], c = of.size / 2, tones = L ? _upTones(L.green) : null;
+    const L = HEDGE_LEAF[of.leaf], c = of.size / 2, tones = L ? _upTones(L, of.fall) : null;
     P.grain = [0, 0, 0.55];
     for (let i = 0; i < 4; i++) {
       const x = (i % 2 + 0.5) * c, y = (i >> 1) * c, n = L ? (L.form === 'heart' ? 6 : 9) : 8;
@@ -244,12 +247,8 @@ const UPRIGHT_LOOK = {
   leaves: { vary: [0.07, 0.16, 0.12], shine: 0.012, glow: 0.1, face: true },
   sprigs: { vary: [0.07, 0.16, 0.12], shine: 0.012, glow: 0.12, face: true, flat: true },
 };
-// What a hedge turns to before its leaves come down, and a new one's green, over
-// its own: stated estimates, like its green.
-const HEDGE_TURN = {
-  turning: { cotoneaster: [2.4, 0.72, 0.6], caragana: [1.5, 1.12, 0.6], lilac: [1.15, 0.98, 0.8], cedar: [1, 1, 1], other: [1.7, 0.95, 0.6] },
-  young: { cotoneaster: [1.25, 1.25, 0.9], caragana: [1.1, 1.16, 0.95], lilac: [1.15, 1.2, 0.9], cedar: [1.05, 1.05, 0.95], other: [1.2, 1.22, 0.9] },
-};
+// New leaves' green over its own: a stated estimate, like its green.
+const HEDGE_YOUNG = { cotoneaster: [1.25, 1.25, 0.9], caragana: [1.1, 1.16, 0.95], lilac: [1.15, 1.2, 0.9], cedar: [1.05, 1.05, 0.95], other: [1.2, 1.22, 0.9] };
 
 // The material for faces of `square`, or null where it cannot be photographed.
 function uprightMat(square, look, tint, snow) {
@@ -474,8 +473,8 @@ function hedgeShoots(shape, size, per, seed, into, above) {
 // drawn this way, and the caller draws its plain box.
 function buildHedge(group, key, hedges, terrain, month) {
   const look = HEDGE_LOOK[key], bare = !look.evergreen && seasonLeavesDown(month), snow = seasonSnow(month), leaves = typeof sceneSeason === 'object' && sceneSeason && sceneSeason.leaves;
-  const tint = seasonLeavesDown(month) ? HEDGE_BARE[key] : (HEDGE_TURN[leaves] || {})[key] || null, body = bare ? uprightMat('hedge_bare', 'sprigs', tint, snow) : uprightMat('hedge_' + key, 'leaves', tint, snow);
-  const sprig = body && uprightMat(bare ? 'sprig_bare' : 'sprig_' + key, 'sprigs', tint, snow);
+  const tint = seasonLeavesDown(month) ? HEDGE_BARE[key] : leaves === 'young' ? HEDGE_YOUNG[key] : null, of = bare ? 'bare' : key + (leaves === 'turning' && HEDGE_LEAF[key].fall ? '_fall' : '');
+  const body = uprightMat('hedge_' + of, bare ? 'sprigs' : 'leaves', tint, snow), sprig = body && uprightMat('sprig_' + of, 'sprigs', tint, snow);
   if (!sprig) return false;
   const shapes = hedges.map(([pts, h, w]) => hedgeShape(pts, h, w, key, terrain, bare ? Math.min(0.12, w * 0.12) : 0.035));
   // Clipped, they stand a finger's length out of it; let grow, a hand's.
