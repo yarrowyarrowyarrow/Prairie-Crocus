@@ -103,8 +103,9 @@ are never committed.
    the one strip a plant it names (`<slug>_strip.jpg`: close, whole, far).
    Compare with the contact sheet, part by part, against the list below. Two
    rounds is usual; a third means the numbers of step 1 were not written down.
-   `--views high,above` looks from half way up and from overhead, `--turn 90`
-   from another side, `--variant 1` at the model's other variant (the female
+   `--views high,above` looks from half way up and from overhead, `--views leaf`
+   down at the leaves about its foot (name it in the row where the owner's note
+   is about them), `--turn 90` from another side, `--variant 1` at the model's other variant (the female
    of a plant with two sexes: photograph both), and `--draw whole` or `--draw far` has every plant whole
    or every plant its cards whatever the distance, to judge one against the
    other.
@@ -196,7 +197,14 @@ Read this before step 3. Each cost a round of pictures at least once.
   outline. Make `u` how far a point is from the blade's one midrib, or, for a
   wedge with none, keep it to one side of nought (V4.75: the yellow avens' leaf
   was given three outlines before this was found, and the columbine's was
-  striped).
+  striped). Where the veins are dark and sunk instead of pale, ask the shader
+  for nothing (`u` of 9) and lay them on the blade as ribbons (`fan` in
+  `15zk-cinquefoils.js`, the large-leaved avens' round leaf).
+- **A bud like a cut gem.** Ten sides with every other one proud by a sixth is
+  a flat-faced pentagon, and shines like one: all six of that chunk's were. A
+  ridge and two sides to a face (fifteen) is round between its ridges, and a
+  closed flower has more on it than its skin: a beak or parted points, its
+  bractlets, its hair. Look at one in the hand first.
 - **A point where the plant is round.** A sheet's last row closes to a point.
   For a blunt or round end stop the outline at half its width.
 - **Under the ground.** A leaf hanging from a point at ground level ends

@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(HERE))
 
 FIELDS = {"focus", "close", "flower", "also", "year", "refs"}
-VIEWS = {"close", "whole", "far", "high", "above"}
+VIEWS = {"close", "whole", "far", "high", "above", "leaf"}
 
 
 def taken(row: dict, flower: int) -> set:

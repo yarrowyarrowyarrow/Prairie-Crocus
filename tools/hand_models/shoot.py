@@ -89,6 +89,8 @@ def cameras(height: float, width: float, focus: float, close: float = 0.0) -> di
         # is its flat card, and where it is changing from one card to the other.
         "above": ([0.04 * whole, 0.5 * height + 1.25 * whole, 0.1 * whole], [0, 0.5 * height, 0], None),
         "high": ([0.1 * whole, 0.5 * height + 0.85 * whole, 0.8 * whole], [0, 0.5 * height, 0], None),
+        # Down at the leaves about its foot, where they are what a plant is known by.
+        "leaf": ([0.2 * width, 0.3 * height + 0.4 * width, 0.9 * width], [0.06 * width, 0.08 * height, 0.24 * width], 32),
     }
 
 

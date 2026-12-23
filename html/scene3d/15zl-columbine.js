@@ -16,10 +16,10 @@
 //
 //   * **the flower face on** (534732424): five violet sepals, 17 mm from the
 //     middle to their points, narrow and pointed, their ends touched with red
-//     and blotched pale. In front of them five petals, each a tube with its
-//     mouth to you: deep violet inside, its rim cream and turned outward, half
-//     as far out as the sepals. In the middle a small tuft of some two dozen
-//     gold anthers;
+//     and blotched pale, each narrowed at its foot where it passes between two
+//     petals. In front of them five petals, each a tube with its mouth to you:
+//     a deep violet well with a round cream lip turned outward, half as far out
+//     as the sepals. In the middle a small tuft of some two dozen gold anthers;
 //   * **from the side** (530497850, 530610900): every petal runs back between
 //     two sepals as a spur 7 or 8 mm long, violet-blue, bowed out a little and
 //     hooked in at its end, with a small knob there. The blade is cream, lilac
@@ -51,11 +51,11 @@
       wedge: { half: 0.8, cut: 0.42, scallop: 0.17, droop: 0.22, cup: 0.16 },
       stems: [6, 5, 4], reach: 0.3, short: 0.38, set: 1.3, thick: [0.0015, 0.0007], each: [4, 3], node: [0.5, 0.7], head: { wide: 0.055, deep: 0.3 },
       stem: ['#74734a', '#7b5054'],
-      sepal: { len: 0.0176, wid: 0.0082, lean: [0.8, 1.34], col: ['#6143a8', '#7646ab', '#91599f'], pale: '#c4b3d6' },
+      sepal: { len: 0.0176, wid: 0.0082, lean: [0.8, 1.34], col: ['#6143a8', '#7646ab', '#91599f'], pale: '#c4b3d6', tip: '#98365c' },
       spur: { path: [[0.0044, 0.0018, 0.0028], [0.0045, -0.001, 0.0019], [0.0048, -0.0038, 0.00125], [0.0047, -0.0064, 0.0009], [0.0038, -0.0082, 0.00068], [0.0025, -0.0084, 0.0006], [0.0018, -0.0073, 0.0009]],
               col: ['#8579c8', '#574cb4'] },
       blade: { len: 0.0092, flare: 0.003, inside: ['#2c1b6e', '#57469c', '#f2eedf'], outside: ['#857bca', '#cfc6df', '#efeadb'] },
-      stamens: { n: 26, len: 0.0096, spread: 0.24, thread: '#e2e2b4', anther: '#dcbb45', green: '#8a9a3c' },
+      stamens: { n: 26, len: 0.0096, spread: 0.24, thread: '#e2e2b4', anther: '#dfc55c', green: '#8a9a3c' },
       bud: { col: ['#55507a', '#4a3f52', '#7f8a56'], knob: '#6a60ac' },
       pod: { len: 0.0158, rad: 0.002, col: ['#a6b750', '#b89a84', '#8b7c6a'], beak: ['#8f5a3c', '#8c5a58', '#63554a'] },
     },
@@ -129,35 +129,35 @@
   // the tube running back to the end of its hook. `r` is the way out from the
   // flower's middle, `s` the flower's size. Its under face is the tube's inside.
   function petal(B, o, ax, r, s, rnd) {
-    const G = T.blade, S = T.spur, P = B.pig, path = S.path, b = _hdCross(_hdMul(ax, -1), r), n = 10, rows = [1, 0.62, 0.3], base = P.pos.length / 3;
+    const G = T.blade, S = T.spur, P = B.pig, path = S.path, b = _hdCross(_hdMul(ax, -1), r), n = 16, m = 8, rows = [1, 0.62, 0.3], base = P.pos.length / 3;
     const long = G.len * (0.9 + 0.2 * rnd()), flare = G.flare * (0.6 + 0.8 * rnd()), inn = G.inside.map(C), out = G.outside.map(C), tube = S.col.map(C), [R0, A0, W0] = path[0];
     const at = (R, A, w) => _hdAdd(o, _hdMul(_hdAdd(_hdMul(r, R), _hdAdd(_hdMul(ax, A), _hdMul(b, w))), s));
     const three = (c, t) => (t < 0.32 ? handMix(c[0], c[1], t / 0.32) : handMix(c[1], c[2], (t - 0.32) / 0.22));
     for (const x of rows) {
       for (let j = 0; j < n; j++) {
-        const a = j / n * 6.2832, g = Math.pow(0.5 + 0.5 * Math.cos(a), 0.7), w = W0 * (1 + 0.22 * x), t = x * g;
-        const p = at(R0 + Math.cos(a) * w + flare * x * x * g, A0 + long * t - 0.35 * flare * x * x * g * g, Math.sin(a) * w * (1 + 0.16 * x));
-        _hdVert(P, p, handLit(three(out, t), 0.7), 9, 0, three(inn, t));
+        const a = j / n * 6.2832, g = Math.pow(0.5 + 0.5 * Math.cos(a), 0.7), w = W0 * (1 + 0.22 * x), t = x * g, ruff = x === 1 ? 0.0005 * Math.sin(4 * a + 9000 * long) * g : 0;
+        const p = at(R0 + Math.cos(a) * w + flare * x * x * g + ruff, A0 + long * t - 0.35 * flare * x * x * g * g - ruff, Math.sin(a) * w * (1 + 0.16 * x));
+        // Its edge is pale all the way round, a thread of it on the side of the stamens.
+        _hdVert(P, p, handLit(three(out, t), 0.7), 9, 0, three(inn, x === 1 ? Math.max(t, 0.47) : t));
       }
     }
     path.forEach((q, i) => {
       const u = path[Math.max(0, i - 1)], v = path[Math.min(path.length - 1, i + 1)], dr = v[0] - u[0], da = v[1] - u[1], l = Math.hypot(dr, da) || 1, k = i / (path.length - 1);
-      for (let j = 0; j < n; j++) {
-        const a = j / n * 6.2832, c = Math.cos(a) * q[2];
-        _hdVert(P, at(q[0] - da / l * c, q[1] + dr / l * c, Math.sin(a) * q[2]), handLit(handMix(tube[0], tube[1], k), 0.35), 9, 0, inn[0]);
+      for (let j = 0; j < m; j++) {
+        const a = j / m * 6.2832, c = Math.cos(a) * q[2];
+        _hdVert(P, at(q[0] - da / l * c, q[1] + dr / l * c, Math.sin(a) * q[2]), handLit(handMix(tube[0], tube[1], k), 0.35), 9, 0, _hdMul(inn[0], Math.max(0.4, 1 - 0.25 * i)));
       }
     });
-    const m = rows.length + path.length;
-    for (let i = 0; i < m - 1; i++) {
-      for (let j = 0; j < n; j++) {
-        const a = base + i * n + j, e = base + i * n + (j + 1) % n;
-        P.idx.push(a, e, a + n, e, e + n, a + n);
-      }
-    }
+    // The blade's rim is round, sixteen to the turn; the tube has half as many.
+    const ring = (from, count, k) => { for (let j = 0; j < k; j++) { const a = from + j, e = from + (j + 1) % k; P.idx.push(a, e, a + count, e, e + count, a + count); } };
+    for (let i = 0; i < rows.length - 1; i++) ring(base + i * n, n, n);
+    const low = base + (rows.length - 1) * n, top = low + n;
+    for (let j = 0; j < m; j++) { const a = low + 2 * j, q = top + j, q1 = top + (j + 1) % m; P.idx.push(a, a + 1, q, a + 1, low + (2 * j + 2) % n, q1, a + 1, q1, q); }
+    for (let i = 0; i < path.length - 1; i++) ring(top + i * m, m, m);
   }
   // A flower at `o`, opening along `ax`, `s` of its size; `open` 0 to 1: how wide its sepals are spread.
   function bloom(B, o, ax, s, open, rnd) {
-    const P = B.pig, K = T.sepal, c = K.col.map(C), pale = C(K.pale), spin = rnd() * 6.283, A = T.stamens;
+    const P = B.pig, K = T.sepal, c = K.col.map(C), pale = C(K.pale), red = C(K.tip), spin = rnd() * 6.283, A = T.stamens;
     if (!B.whole()) {
       const R = K.len * s * Math.sin(K.lean[0] + (K.lean[1] - K.lean[0]) * open), up = K.len * s * Math.cos(K.lean[0] + (K.lean[1] - K.lean[0]) * open);
       handStar(P, o, ax, spin, 5, [R * 1.1, up], [R * 0.45, up * 0.4], handLit(c[0], 0.4), handLit(c[1], 0.4));
@@ -165,14 +165,14 @@
       for (let k = 0; k < 5; k++) { const f = handRing(ax, spin + 0.63 + k * 1.2566, 2.8); handPod(P, _hdAdd(o, _hdMul(f.r, 0.004 * s)), f.t, 0.0085 * s, 0.0016 * s, 0.2, handLit(C(T.spur.col[0]), 0.3), handLit(C(T.spur.col[0]), 0.3), handLit(C(T.spur.col[1]), 0.3)); }
       return;
     }
-    const outline = handOutline(0.42, 0.34, 0.95, 1);
+    const outline = handOutline(0.5, 0.1, 0.95, 1.4);       // narrow at the foot, where it passes between two spurs
     for (let k = 0; k < 5; k++) {
       const az = spin + k * 1.2566, f = handRing(ax, az + 0.628, K.lean[0] + (K.lean[1] - K.lean[0]) * open + 0.24 * (rnd() - 0.5)), turn = 0.5 * (rnd() - 0.35), tw = 0.5 * (rnd() - 0.5), m = rnd() * 6.283;
-      handSheet(P, _hdAdd(o, _hdAdd(_hdMul(f.r, 0.0024 * s), _hdMul(ax, -0.0004 * s))), f.t, f.n, {
+      handSheet(P, _hdAdd(o, _hdAdd(_hdMul(f.r, 0.0014 * s), _hdMul(ax, -0.0026 * s))), f.t, f.n, {
         len: K.len * s * (0.92 + 0.16 * rnd()), wid: K.wid * s * (0.92 + 0.16 * rnd()), rows: 8, cols: 2, profile: outline, bend: (x) => 0.15 - turn * x * x, cup: 0.45, twist: (x) => tw * x,
         col: (x, u) => {
           const blot = Math.max(0, Math.sin(11 * x + 3 * u + m) * Math.sin(7 * x - 5 * u + 2 * m)) * Math.max(0, x - 0.25) * 1.7;
-          return handLit(handMix(x < 0.45 ? handMix(c[0], c[1], x / 0.45) : handMix(c[1], c[2], (x - 0.45) / 0.55), pale, blot), 0.55);
+          return handLit(handMix(handMix(x < 0.45 ? handMix(c[0], c[1], x / 0.45) : handMix(c[1], c[2], (x - 0.45) / 0.55), pale, blot), red, Math.max(0, (x - 0.8) / 0.2)), 0.55);
         },
         back: (x, u) => handMix(handMix(c[0], c[1], x), pale, 0.18 + 0.22 * Math.abs(u)) });
       petal(B, o, ax, handRing(ax, az, 1.57).r, s, rnd);
@@ -183,7 +183,8 @@
       const e = _hdAdd(a, _hdMul(f.t, l)), side = _hdMul(_hdCross(f.t, f.n), 0.00022 * s), at = P.pos.length / 3, tc = handLit(C(A.thread), 0.4);
       for (const p of [_hdSub(a, side), _hdAdd(a, side), e]) _hdVert(P, p, tc, 9, 0);
       P.idx.push(at, at + 1, at + 2);
-      handPod(P, e, _hdUnit(_hdAdd(f.t, _hdMul(f.r, 0.5))), 0.0019 * s, 0.00062 * s, 0.5, handLit(C(A.anther), 0.3), handLit(C(A.anther), 0.3), handLit(_hdMul(C(A.anther), 1.15), 0.3));
+      const h = 0.0021 * s, w = 0.00052 * s, gold = _hdMul(C(A.anther), 0.88 + 0.24 * ((i * 0.618) % 1));
+      handLathe(P, e, _hdUnit(_hdAdd(f.t, _hdMul(f.r, 0.9 * ((i * 0.382) % 1)))), [[0, w * 0.6], [h * 0.6, w], [h, w * 0.4]], 4, () => handLit(gold, 0.3));
     }
     for (let k = 0; k < 5; k++) { const f = handRing(ax, spin + k * 1.2566, 0.12); handSliver(P, _hdAdd(o, _hdMul(f.r, 0.0008 * s)), f.t, _hdCross(f.t, f.n), A.len * 0.95 * s, 0.0011 * s, 0, handLit(C(A.green), 0.3), handLit(C(A.thread), 0.3)); }
   }

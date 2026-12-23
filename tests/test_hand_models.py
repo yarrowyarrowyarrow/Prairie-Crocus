@@ -743,7 +743,7 @@ class TheSheets(unittest.TestCase):
 
     def test_the_close_camera_looks_at_the_flowers(self):
         cams = self.shoot.cameras(0.8, 0.45, 0.9)
-        self.assertEqual(set(cams), {"close", "whole", "far", "high", "above"})
+        self.assertEqual(set(cams), {"close", "whole", "far", "high", "above", "leaf"})
         at, looks_at, fov = cams["close"]
         self.assertAlmostEqual(looks_at[1], 0.72)
         self.assertGreater(at[1], looks_at[1], "from a little above")
