@@ -14,8 +14,9 @@ A release that makes plants writes them again (``tests/test_hand_model_tools.py`
 says so when it has not).
 
 Each has what it needs: a climbing pea has a snowberry beside it and a woody
-vine a dogwood, what floats has a pond, and a shrub of two sexes is planted
-four times, since which one a plant is goes by where it stands.
+vine a dogwood, what floats has a pond, and a plant of two sexes that do not look
+alike is planted four times, a little further apart until both are there, since
+which one it is goes by where it stands (`sex`).
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ WALKS = ROOT / "docs" / "walks"
 PATH_M = 1.6                        # the path's width
 EDGE_M = 0.3                        # bare ground between the path and the leaves
 BETWEEN = {"flowers": 0.35, "woody": 0.8}      # and between two plants in a row
-TWO_SEXES = ("Salix discolor", "Shepherdia canadensis")       # four of each: see above
+TWO_SEXES = ("Salix discolor", "Shepherdia canadensis", "Antennaria pulcherrima")       # four of each: see above
 AFLOAT = ("Lemna trisulca",)
 HOST = {"flowers": "Symphoricarpos albus", "woody": "Cornus sericea"}
 FILES = {"flowers": "the-flowers.perma.geojson", "woody": "the-trees-and-shrubs.perma.geojson"}
@@ -58,12 +59,29 @@ def made() -> dict:
             "woody": [r for r in rows if two(r).lower() in woody - herbs]}
 
 
-def lay_out(rows: list, which: str, by_name: dict) -> dict:
+def sex(r: dict, x: float, y: float) -> int:
+    """Which of its two sexes a plant is, ``x`` and ``y`` metres from the middle of
+    the yard's boundary, which is where the 3D scene counts from. The viewer's own
+    rule, from the tenth of a metre it stands on: a herb's is 04-quality.js
+    ``indHash``, a shrub's 22k-woodyparts.js ``woodyPlace``. The viewer itself is
+    asked in ``tests/test_hand_model_tools.py``."""
+    from math import floor
+    mul = lambda a, b: a * b & 0xFFFFFFFF                                                       # noqa: E731
+    h = mul(floor(round(x, 2) * 10 + 0.5), 73856093) ^ mul(floor(round(y, 2) * 10 + 0.5), 19349663)
+    if r["plant_type"] not in ("tree", "shrub", "vine"):
+        return (h ^ r["id"]) % 2
+    h = mul(h ^ h >> 15, 2246822519)
+    h = mul(h ^ h >> 13, 3266489917)
+    return (h ^ h >> 16) >> 31
+
+
+def lay_out(rows: list, which: str, by_name: dict, apart: dict | None = None) -> dict:
     """Where each stands, in metres east and north of the first path's west
     end: ``{"plants": [(row, x, y)], "length", "middle", "south", "north"}``.
 
     Four rows face two paths: the first row and the second look at each other
-    over the south path, the third and the fourth over the north one."""
+    over the south path, the third and the fourth over the north one. ``apart``:
+    {name: how much wider than the others' the gap after it is, in metres}."""
     from src.vine_seating import crown_m_of
     wide = {r["scientific_name"]: max(0.35, crown_m_of(r)) for r in rows + list(by_name.values())}
     line = []
@@ -98,7 +116,7 @@ def lay_out(rows: list, which: str, by_name: dict) -> dict:
                 out.append((r, x, middle_of - way * off))
             else:
                 out.append((r, x, edge + way * (EDGE_M + wide[r["scientific_name"]] / 2)))
-            x += w / 2 + BETWEEN[which]
+            x += w / 2 + BETWEEN[which] + (apart or {}).get(two(r), 0)
         length = max(length, x)
     return {"plants": out, "length": length, "middle": middle, "south": deep[0], "north": deep[3],
             "afloat": [r for r in rows if two(r) in AFLOAT]}
@@ -112,14 +130,21 @@ def design(which: str, rows: list, by_name: dict):
     doc = json.loads((ROOT / "data" / "regions" / region.default().key / "region.json").read_text(encoding="utf-8"))
     lat0, lng0 = (doc.get("examples") or [{"centre": doc["area"]["centre"]}])[-1]["centre"]     # the open ground
     north_m, east_m = metres_per_deg(lat0)
-    plan = lay_out(rows, which, by_name)
-    L, mid, top = plan["length"], plan["middle"], 2 * PATH_M + plan["middle"]
+    apart = {}
+    for _ in range(50):
+        plan = lay_out(rows, which, by_name, apart)
+        L, mid, top = plan["length"], plan["middle"], 2 * PATH_M + plan["middle"]
+        west, east = -PATH_M - (5.0 if plan["afloat"] else 1.5), L + PATH_M + 1.5
+        x0, y0 = (west + east) / 2, (top + plan["north"] - plan["south"]) / 2
+        alike = [n for n in TWO_SEXES if len({sex(r, x - x0, y - y0) for r, x, y in plan["plants"] if two(r) == n}) == 1]
+        if not alike:
+            break
+        apart.update({n: apart.get(n, 0) + 0.1 for n in alike})
     cx, cy = L / 2, top / 2
     ll = lambda x, y: (lat0 + (y - cy) / north_m, lng0 + (x - cx) / east_m)                     # noqa: E731
     box = lambda x0, y0, x1, y1: [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1)]               # noqa: E731
-    west = -PATH_M - (5.0 if plan["afloat"] else 1.5)
     proj = Project.create(NAMES[which], site_config={"latitude": lat0, "longitude": lng0},
-                          boundary=box(west, -plan["south"] - 1.5, L + PATH_M + 1.5, top + plan["north"] + 1.5))
+                          boundary=box(west, -plan["south"] - 1.5, east, top + plan["north"] + 1.5))
     for y0, y1 in ((-plan["south"], 0), (PATH_M, PATH_M + mid), (top, top + plan["north"])):
         proj.draw_area("bed", box(0, y0, L, y1))
     for ring in (box(-PATH_M, 0, L + PATH_M, PATH_M), box(-PATH_M, top - PATH_M, L + PATH_M, top),

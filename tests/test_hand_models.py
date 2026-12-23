@@ -287,6 +287,26 @@ console.log(JSON.stringify([ask(null), ask({ under: ['#ffffff', 0.5] }), ask(HAN
         self.assertEqual(herb["key"], plain["key"], "a model that asks for nothing shares the one material")
         self.assertEqual(len({plain["key"], white["key"], berry["key"]}), 3)
 
+    @skip_without_node
+    def test_a_leaf_felted_on_both_faces_shows_no_vein(self):
+        """V4.80: the small-leaved everlasting's leaf and the showy pussytoes'
+        have wool over their upper face too. 01c-leaves.js draws the veins where
+        a corner's `u` is on the blade, so every corner of theirs is off it."""
+        blade = {float(n) for n in re.findall(r"abs\( vLeafUv\.x \) < ([\d.]+)", _js("01c-leaves.js"))}
+        self.assertTrue(blade, "the veins are drawn by some other rule now")
+        got = run_node(_all_code() + """
+const out = {};
+for (const key of ['antennaria parvifolia', 'antennaria pulcherrima']) for (const lod of [1, 2]) {
+  const B = handPen(lod);
+  HAND_MODELS[key].build(B, { stage: 'leaf', v: 0, H: 0.3, W: 0.4, rnd: mulberry32(7) });
+  out[key + lod] = [B.leaf.uv.length / 2, Math.min(...B.leaf.uv.filter((_, i) => i % 2 === 0).map(Math.abs))];
+}
+console.log(JSON.stringify(out));""")
+        for key, (corners, least) in got.items():
+            with self.subTest(key):
+                self.assertGreater(corners, 50)
+                self.assertGreater(least, max(blade))
+
     def test_stylised_has_none(self):
         code = _js("15j-byhand.js")
         fn = code[code.index("function handModelFor("):code.index("// Where a month falls")]
@@ -405,10 +425,10 @@ class TheGeometry(unittest.TestCase):
     def _share(cls, k: int) -> dict:
         sys.path.insert(0, str(pathlib.Path(ROOT) / "tools" / "hand_models"))
         import check
-        return run_node(_all_code() + check.MEASURES + f"const SHARE = [{k}, {cls.RUNS}];" + """
+        return run_node(_all_code() + check.MEASURES + f"const SHARE = [{k}, {cls.RUNS}], SIZE = {check.SUITE_SIZE};" + """
 const out = {};
 for (const key of Object.keys(HAND_MODELS).filter((_, i) => i % SHARE[1] === SHARE[0])) {
-  const m = HAND_MODELS[key], H = 0.6, W = 0.5;
+  const m = HAND_MODELS[key], [H, W] = SIZE;
   const src = String(m.stage), stages = new Set();
   for (const s of src.match(/'[a-z]+'/g) || []) stages.add(s.slice(1, -1));
   for (const stage of stages) {
@@ -502,6 +522,25 @@ console.log(JSON.stringify(out));
                 self.assertLess(g["tris"], 5200, "it stands in every plant's place, in any design")
                 self.assertLess(g["tris"], whole["tris"])
                 self.assertLess(whole["tris"], 95000)
+
+    def test_a_fleabanes_ground_leaves_are_straps(self):
+        """V4.80. The owner, of the smooth fleabane: "The leaves are skinnier
+        and longer." In the photographs they picked, a leaf at the ground is four
+        to six times as long as wide; the Philadelphia's, whose leaves they ticked
+        too, three to four. The showy aster's is there to say this measures it."""
+        got = run_node(_all_code() + """
+const out = {}, sheet = handSheet; let B, seen;
+handSheet = (part, at, dir, up, o) => { if (part === B.leaf) seen.push(o.len / o.wid); return sheet(part, at, dir, up, o); };
+for (const key of ['erigeron glabellus', 'erigeron philadelphicus', 'eurybia conspicua']) {
+  B = handPen(2); seen = [];
+  HAND_MODELS[key].build(B, { stage: 'leaf', v: 0, H: 0.45, W: 0.4, rnd: mulberry32(7) });
+  out[key] = [seen.length, seen.sort((a, b) => a - b)[seen.length >> 1]];
+}
+console.log(JSON.stringify(out));""")
+        for key, least, most in (("erigeron glabellus", 4, 6), ("erigeron philadelphicus", 3, 4), ("eurybia conspicua", 2, 3.5)):
+            with self.subTest(key):
+                self.assertGreaterEqual(got[key][0], 15, "a rosette of them")
+                self.assertTrue(least <= got[key][1] <= most, got[key])
 
     def test_a_plant_in_flower_is_taller_than_its_leaves_alone_only_where_it_is(self):
         # The prairie crocus's flowers stand low, among the leaves to come:
@@ -706,7 +745,7 @@ console.log(JSON.stringify(out));""" % json.dumps(asks))
         chunk's table that says ``sexes`` or has a ``female`` is such a kind."""
         got = run_node(_all_code() + """
 console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k].card && HAND_MODELS[k].card.each)));""")
-        self.assertTrue({"antennaria neglecta", "thalictrum venulosum", "thalictrum dasycarpum"} <= set(got), got)
+        self.assertTrue({"antennaria neglecta", "antennaria pulcherrima", "thalictrum venulosum", "thalictrum dasycarpum"} <= set(got), got)
         self.assertIn("own.each ? b.v : 0", _js("15ia-handcards.js"))
         said = {key for name in set(_models().values()) for key in re.findall(
             r"^    '([a-z]+ [a-z-]+)': \{[^\n]*(?:\n      [^\n]*)*?\b(?:sexes|female): ", _js(name), re.M)}

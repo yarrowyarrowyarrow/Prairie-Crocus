@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests._support import temp_db
+from tests._support import run_node, skip_without_node, temp_db
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "hand_models"))
@@ -63,10 +64,27 @@ class TheWalks(unittest.TestCase):
                              "run python tools/hand_models/walk.py")
 
     def test_both_sexes_have_a_chance_to_show(self):
-        proj, _ = self.plans["woody"]
         for name in walk.TWO_SEXES:
-            n = sum(p["plant_id"] == self.by_name[name]["id"] for p in proj.placed_plants)
+            n = sum(p["plant_id"] == self.by_name[name]["id"] for proj, _ in self.plans.values() for p in proj.placed_plants)
             self.assertEqual(n, 4, name)
+
+    @skip_without_node
+    def test_both_sexes_show(self):
+        """V4.80: which sex a plant is goes by the tenth of a metre it stands on,
+        and all four of V4.79's pussy willows were female: the owner had no male
+        to look at. Asked of the viewer, whose rules walk.py keeps a copy of."""
+        from src.scene_contract import build_scene
+        from tests import test_woody_parts as woody
+        rule = "".join(re.search(rf"function {name}\(.*?\n\}}", woody._js(chunk), re.S).group(0)
+                       for name, chunk in (("hashPid", "01-core.js"), ("indHash", "04-quality.js")))
+        want, seen = {n.lower() for n in walk.TWO_SEXES}, {}
+        for proj, _ in self.plans.values():
+            stands = [{k: p.get(k) for k in ("species", "x", "y", "plant_id", "plant_type")}
+                      for p in build_scene(proj.as_dict())["plants"] if p.get("species", "").lower() in want]
+            for name, one in run_node(woody._all_code() + rule + f"""
+console.log(JSON.stringify({json.dumps(stands)}.map((p) => [p.species, woodyKindOf(p) || indHash(p) % 2])));"""):
+                seen.setdefault(name, set()).add(one)
+        self.assertEqual({n: len(seen.get(n, ())) for n in want}, {n: 2 for n in want}, seen)
 
     def test_no_plant_stands_in_another_or_on_the_path(self):
         for which in self.plans:
