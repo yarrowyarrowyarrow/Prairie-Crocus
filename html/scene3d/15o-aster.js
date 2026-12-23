@@ -312,7 +312,7 @@
     // it buds it is its leaves alone (`bolts`): straps at the ground
     // (`ground.strap`), from several crowns, their stalk narrow so far out (`base`).
     'erigeron glabellus': {
-      ray0: '#cda0de', ray1: '#a877cd', rayB: '#bd93d4', rays: [76, 14], reach: [1.42, 0.4], broad: 0.22, old: 0.9, eye: 1.1,
+      ray0: '#bc99e0', ray1: '#9d76cc', rayB: '#ac8bd6', rays: [76, 14], reach: [1.42, 0.4], broad: 0.22, old: 0.9, eye: 1.1,
       stems: [16, 15, 5], out: 0.22, lean: 0.32, head: 0.0066, leaves: [8, 3], vary: [0.58, 0.4],
       leaf: { len: 0.17, most: 0.08, wide: 0.15, foot: 0.62, stalk: 0, teeth: 0, fade: 0.6, peak: 0.42, droop: 0.1 },
       basal: 60, ground: { strap: true, crowns: 10, most: 0.115, len: 0.25, wide: 0.195, peak: 0.66, foot: 0.13, base: 1.5, tip: 0.5, teeth: 0 },
@@ -398,7 +398,7 @@
     // (`bracts`: how many stand off a cup; `show`: the colour a bud opens with).
     // `arm`: how long its branches are, of the others'.
     'symphyotrichum hesperium': {
-      ray0: '#aca2ea', ray1: '#8678d4', rayB: '#a096dc', rays: [19, 7], reach: [2.8, 0.8], broad: 0.52, old: 0.5, eye: 1.3,
+      ray0: '#a8a7f2', ray1: '#7d7be0', rayB: '#a29fe3', rays: [19, 7], reach: [2.8, 0.8], broad: 0.52, old: 0.5, eye: 1.3,
       stems: [8, 7, 4], out: 0.29, lean: 0.12, head: 0.0031, leaves: [30, 9], vary: [0.78, 0.2],
       leaf: { len: 0.09, most: 0.11, wide: 0.135, foot: 0.35, stalk: 0, teeth: 0, fade: 0.3, peak: 0.42, droop: 0.22, tip: 1.1, rows: 5 },
       basal: 0, branches: [10, 6], side: 2, from: [0.46, 0.5], arm: 0.8, red: 0.45, green: '#5f8150', thick: 0.8, stem0: '#74493c', leafy: true, tilt: 0.5,
