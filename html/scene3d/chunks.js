@@ -187,6 +187,10 @@ window.SCENE3D_CHUNKS = [
   // joints: wild mint, marsh hedge nettle, marsh skullcap and Ledingham's false
   // dragonhead, one model (V4.82, F369).
   'scene3d/15zv-mints.js',
+  // Straps in a tuft and smooth stems bent over in a crook, a head of small
+  // hanging bells on each that turn up as they go over: the nodding onion
+  // (V4.83, F369).
+  'scene3d/15zw-onion.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
