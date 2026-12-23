@@ -149,6 +149,10 @@ python tools/hand_models/check_woody.py "Prunus virginiana"
 # the pictures: before (the general layers) and after, from a shrub's cameras
 python tools/hand_models/shoot.py BEFORE --woody --by-rule "Prunus virginiana"
 python tools/hand_models/shoot.py AFTER --woody "Prunus virginiana"
+
+# the pictures before again, from where the pictures after stood, and a sheet
+python tools/hand_models/shoot.py BEFORE --woody --by-rule --like AFTER "Prunus virginiana"
+python tools/hand_models/sheets.py OUT --woody --before BEFORE --after AFTER --was V4.68 --now V4.69 "Prunus virginiana"
 ```
 
 A tree or a shrub keeps the body the app grows and its species' model gives
@@ -164,7 +168,12 @@ further than the 0.3 m its close camera stands off, so in wind no two runs
 framed the same leaves. `--detail 1` is the default Detail (Lifelike where it
 does not say), `--months 5,8` chooses the months, `--kind male` the other sex
 of a plant that has two, and `--draw parts` or `--draw pictures` has every
-part itself, or every part its picture, whatever the distance.
+part itself, or every part its picture, whatever the distance. A close-up picks
+its place from the part it finds nearest, and a plant drawn by the rules has no
+part: `--like AFTER` stands each picture of the same name where that one stood,
+so the two show the same twig (V4.69). `sheets.py --woody` lays a shrub's, a
+tree's or a vine's pictures out, before over after, from its row in
+`woody_shots.json`.
 
 Software rendering changes light and edges, not shapes or sizes; what only a
 graphics card can show is in `docs/OWNER_CHECKS.md`.
