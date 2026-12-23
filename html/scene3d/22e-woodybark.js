@@ -134,6 +134,18 @@ const WOODY_BARKS = {
       { sheet: 'strips', from: [0.006, 0.012], face: ['#8f8274', '#6f6358'], under: '#b7a182', mark: '#3c332b' },
     ],
   },
+  // 235573647 (tan twigs of rust wool, the stems below grey, their bark in thin strips), 191027376 (the oldest pale grey).
+  'ledum groenlandicum': {
+    lift: 1.2,
+    twig: ['#a5714a', 0.0016, 0.0034],
+    looks: [{ sheet: 'strips', face: ['#9c8c7e', '#7a6b5f'], under: '#a98260', mark: '#40352d' }],
+  },
+  // 387266168 (grey-brown and furred), 471928087 (dark red-brown young wood in the snow), 473424791 (a brown stem, its bark smooth).
+  'vaccinium myrtilloides': {
+    lift: 1.2,
+    twig: ['#6f4138', 0.0011, 0.0024],
+    looks: [{ sheet: 'stem', face: ['#83705f', '#63544a'], under: '#94806c', mark: '#3f342c' }],
+  },
   // 235254401 (a pale grey bole, fine dark creases bowed across it, black eyes
   // under dark limbs), 614564 (the same, its foot dark and broken).
   'populus tremuloides': {

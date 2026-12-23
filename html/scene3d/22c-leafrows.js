@@ -37,7 +37,8 @@
 //            from midrib to margin (a deep lobe needs it steep), `other` a second outline some leaves have: [it, their share]
 //   parts    a divided leaf: pairs of leaflets [how far up, how far out, size], how long
 //            one is (`len`), where the last sits (`end`)
-//   back     what the under side's colour is, as so many times the upper's: red, green, blue
+//   back     what the under side's colour is, as so many times the upper's: red, green, blue;
+//            `round`, how far its leaves face all ways, so that a branch end shows as many faces from behind as from before
 //   tint     the same of the whole leaf against the catalogue's colour, where its photographs were measured
 //            (six to eleven each); else 22f-spraylook.js sprigTint's rule
 //   gloss    how much of the sky and the sun its face gives back, 0 to 1
@@ -47,6 +48,9 @@
 //            `green` this year's while its leaves are on, where that is another
 //   bud      a winter bud: `len` and `wid` in metres, `lean` how far off its twig (none: pressed to it)
 //   new      a leaf's colour as it opens, where it is not simply a paler green: most at the shoots' tips
+//   bare     how far up a side shoot its first leaf is, a share of it: a seventh, or more where leaves crowd its end
+//   aged     [the share of the older leaves that are last year's, going over, the colour they go]
+//   winter   an evergreen's, in the cold: what its green is then multiplied by, and `hang`, how much a leaf weighs
 
 // Half a lobed leaf's outline, foot to tip: [across, along].
 const _LR_MAPLE = [[0.012, 0], [0.10, 0.03], [0.19, 0.09], [0.27, 0.18], [0.335, 0.27], [0.40, 0.34], [0.392, 0.375], [0.47, 0.45],
@@ -265,8 +269,14 @@ const LEAF_BY_SPECIES = {
   'symphoricarpos albus': { tint: [0.9, 1, 0.97] },
   'symphoricarpos occidentalis': { gap: 0.026, side: 0.06, leaf: { wide: 0.64, peak: 0.42, wave: 0.03, veins: 6 }, twig: { r: 0.001 } },
   // Rolled under at their margins, rust-coloured wool beneath, clustered to the shoots' ends.
-  'ledum groenlandicum': { through: 0.15, gap: 0.006, side: 0.06, stalk: 0.05, weight: 0.5, lean: 1.15, flip: 0.05, gloss: 0.25, back: [3.4, 1.5, 1], leaf: { wide: 0.24, peak: 0.5, tip: 0.6, cup: 0.9, droop: 0.4, veins: 9, quilt: 0.5 },
-    twig: { col: '#8c6650', old: '#7a665a', r: 0.0013 }, bud: { len: 0.007, wid: 0.004, col: '#a0793e', lean: 0.1 } },
+  // (235573647, 44570815, 14124095; in the cold 257798890 and 253556757, every leaf hung along its twig.)
+  'ledum groenlandicum': { through: 0.12, gap: 0.0055, side: 0.05, angle: 0.75, aspect: 0.8, bare: 0.4, stalk: 0.05, weight: 0.3, lean: 1.3, flat: 0.25, light: 0.9, flip: 0.08, round: 0.85, gloss: 0.3, tint: [1.3, 1.12, 1.45], back: [2.6, 1.2, 1.4], aged: [0.1, '#8f5630'], winter: [1.06, 0.86, 0.8], hang: 4,
+    leaf: { wide: 0.27, peak: 0.52, foot: 0.2, tip: 0.5, base: 0.8, cup: 1.1, fold: 0.1, droop: 0.35, veins: 9, pale: 0.05, quilt: 0.12, sunk: 0.2, net: 0.6 },
+    twig: { col: '#9c6a46', old: '#8a7b6f', green: '#a47c58', r: 0.0012, zig: 0.02 }, bud: { len: 0.007, wid: 0.004, col: '#a0793e', lean: 0.1 } },
+  // Soft-hairy ovals in two ranks along arching shoots, bronze as they open (387266168, 518511112); red-brown twigs, small red buds (471928087).
+  'vaccinium myrtilloides': { gap: 0.0095, side: 0.034, angle: 0.8, aspect: 0.8, ranks: 2, stalk: 0.05, flat: 0.75, weight: 0.3, lean: 0.85, flip: 0.12, gloss: 0.14, tint: [1.4, 1, 1.65], back: [1.5, 1.4, 1.5], new: '#a3704c',
+    leaf: { wide: 0.46, peak: 0.45, foot: 0.12, tip: 0.8, veins: 6, pale: 0.35, quilt: 0.22, sunk: 0.1, droop: 0.3, fold: 0.26 },
+    twig: { col: '#6f4138', old: '#6d5c51', green: '#8a8a55', r: 0.0009, zig: 0.024 }, bud: { len: 0.0034, wid: 0.0017, col: '#84402f', lean: 0.35 } },
   'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
   'ribes oxyacanthoides': { stalk: 0.5, gloss: 0.3, leaf: { shape: _LR_GOOSEBERRY, lobe: [0.75, 1.3], veins: 5, sunk: 0.17 }, twig: { col: '#b3a184', old: '#8b7d6e',
     prickles: { every: 0.006, len: [0.0015, 0.005], wide: 0.0004, col: '#8f5c30' }, spines: { each: 3, len: 0.0095, wide: 0.0006, col: '#8f5c30' } } },

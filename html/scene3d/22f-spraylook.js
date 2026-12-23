@@ -92,11 +92,12 @@ const _SP_COLD = { dormant: 1, snow: 1, waking: 1 };
 
 // ── the photograph ──────────────────────────────────────────────────────────
 const _SP_VEINS = { pinnate: 0, arc: 1, palm: 2, par: 3 };
+const _SP_PALE = [0.5, 0.56, 0.54];          // a needle's white side (22g-conifers.js)
 const _SP_PHOTO = {};
 function _spPhotoLeaf() {
   return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() }, uPale: { value: new THREE.Vector3(0.5, 0.56, 0.54) },
+    uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() }, uPale: { value: new THREE.Vector3(..._SP_PALE) },
                 uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uSunk: { value: 0 }, uLobe: { value: new THREE.Vector2(0.8, 9) }, uNet: { value: 0 }, uNew: { value: new THREE.Vector4() } },
     vertexShader: `attribute vec3 aAt, aOwn;
 varying vec3 vAt, vOwn, vN;
@@ -148,11 +149,11 @@ void main() {
     float young = max( 0.0, vOwn.y );
     c = mix( c, c * vec3( 1.7, 1.42, 1.02 ), 0.6 * young );
     c = mix( c, uNew.rgb * ( 0.85 + 0.3 * vOwn.x ), uNew.a * ( 0.3 + 0.7 * young ) );
-    c = mix( c, uPale, max( 0.0, - vOwn.y ) );                                             // a needle's white side (22g-conifers.js)
+    c = mix( c, uPale, max( 0.0, - vOwn.y ) );                                             // a needle's white side, or an old leaf's rust (22c-leafrows.js aged)
   }
   c *= 0.94 + 0.12 * y;
   if ( front ) c *= mix( vec3( 1.0 ), vec3( 1.7, 1.55, 1.25 ), veins * uVein.w );
-  else c = c * uBack * ( 1.0 - 0.14 * line + 0.25 * rib );
+  else c = c * mix( uBack, vec3( 1.0 ), max( 0.0, - vOwn.y ) ) * ( 1.0 - 0.14 * line + 0.25 * rib );      // (one going over is that colour on both sides)
   c *= mix( 1.0, vOwn.z, 0.8 );
   gl_FragColor = vec4( clamp( c * ${SPRIG.room.toFixed(3)}, 0.0, 1.0 ), 1.0 );
   spFaces = vec4( 0.5 + 0.5 * n, 1.0 );
@@ -224,7 +225,7 @@ function _spTake(sp, S) {
   u.uCol.value.set(...(S.from ? sprigGreen(row, S) : [S.ref.r, S.ref.g, S.ref.b]));      // (bare: none are drawn)
   const other = S.state === 'young' ? row.new : S.cold ? row.rust : '', opening = other ? new THREE.Color(other) : null;        // (a juniper's tips are bronze in the cold)
   u.uNew.value.set(...(opening ? [opening.r, opening.g, opening.b, 0.9 - 0.6 * (S.grown || 0)] : [0, 0, 0, 0]));
-  u.uBack.value.set(...row.back);
+  u.uBack.value.set(...row.back); u.uPale.value.set(...(row.aged ? handRgb(row.aged[1]) : _SP_PALE));
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.vein === 'palm' ? 1.1 : o.ruled == null ? 0.35 : o.ruled, o.pale);
@@ -232,7 +233,7 @@ function _spTake(sp, S) {
   u.uWide.value = o.wide || 1;
   const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
   const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide, fore: 1.1 * sp.L * (row.parts ? row.parts.len : 1),
-    B: sprigBuild(row, sp.L, sp.h, t.g, sp.seed + 31 * i, { leafy: S.state !== 'bare', size: S.size, shut: S.shut, px: h }) }));
+    B: sprigBuild(row, sp.L, sp.h, t.g, sp.seed + 31 * i, { leafy: S.state !== 'bare', size: S.size, shut: S.shut, cold: S.cold, px: h }) }));
   // Its blossom, its berries or its catkins, on its own shoots or in place of them (22k-woodyparts.js).
   const worn = S.worn ? woodyWornMeshes(S.worn, ends, sp.seed, S.ref, S.surf) : [];
   ends.forEach((t, i) => {
@@ -350,7 +351,7 @@ function applySprigLook(shader, cut) {
   Object.assign(shader.uniforms, {
     uSpFaces: { value: cut.faces }, uSpRef: { value: new THREE.Vector3(inv(ref.r), inv(ref.g), inv(ref.b)) },
     // From behind it is the other sides of the same leaves: most turned their faces to the light, so most now show their backs.
-    uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, 1 - 1.6 * row.flip))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
+    uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, (1 - 1.6 * row.flip) * (1 - (row.round || 0))))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
     // How many of its leaves' widths the sheet is wide: over a pixel's share of it, how many a pixel is.
     uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (row.clump || cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
   });
@@ -392,7 +393,10 @@ ${_SP_OWN}
   float spLong = smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - spOn * spOn ) ) );
   float spBroad = smoothstep( ${f(SPRIG.thin[0])}, ${f(SPRIG.thin[1])}, abs( spAt.x * cos( spPhi ) + spAt.y * sin( spPhi ) ) );
   // (Added to, never set: the wind has moved it by now, and its foot must go with its twig.)
-  transformed += ( 1.0 - spLong * spBroad ) * ( spFoot - position - spGo );`);
+  transformed += ( 1.0 - spLong * spBroad ) * ( spFoot - position - spGo );
+  // Low down it was laid to clear the ground (_spLie), and turning can put a side of it under: that side is laid on the ground,
+  // where its picture was cut off along a straight line.
+  transformed.y = max( transformed.y, min( position.y, 0.01 ) );`);
   shader.fragmentShader = (cut.state === 'bare' ? '#define SP_HAZE\n' : '') + `varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
 uniform sampler2D uSpFaces;

@@ -76,6 +76,9 @@ const HABITS = {
   'prunus virginiana': { foot: 0.18, uneven: 0.8, share: [0.26, 0.4], angle: 0.55, up: 0.8, clump: 0.14, jut: 0.3 },
   dasiphora: { stems: 1.4, foot: 0.22, uneven: 0.35, rise: 0.5, first: 0.24, share: [0.4, 0.48], angle: 0.5, crook: 0.12, up: 0.7, fill: 0.25, lobe: 0, clump: 0.05, jut: 0.06, wand: 0.08 },
   ribes: { stems: 1.7, foot: 0.34, thick: 0.62, uneven: 0.75, rise: 0.5, share: [0.3, 0.42], angle: 0.6, crook: 0.13, up: 0.9, droop: 0.12, fill: 0.6, clump: 0.12, jut: 0.24, wand: 0.15 },
+  // Low and straggling, long stems with their leaves at the ends; and a low angular bush of many crooked twigs.
+  'ledum groenlandicum': { stems: 1.3, foot: 0.42, uneven: 0.7, thick: 0.75, rise: 0.4, first: 0.42, share: [0.32, 0.45], angle: 0.6, crook: 0.15, up: 1.1, fill: 0.55, clump: 0.12, jut: 0.2, wand: 0.12 },
+  'vaccinium myrtilloides': { stems: 1.4, foot: 0.5, uneven: 0.7, thick: 0.7, rise: 0.45, share: [0.34, 0.46], angle: 0.75, part: 0.5, crook: 0.18, up: 0.7, fill: 0.6, lobe: 0.15, clump: 0.12, jut: 0.2, wand: 0.12 },
   'ribes hudsonianum': { up: 0.7, fill: 0.5 },
   'ribes triste': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
   'ribes glandulosum': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },

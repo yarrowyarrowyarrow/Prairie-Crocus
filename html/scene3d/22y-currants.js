@@ -135,26 +135,6 @@
   };
   const YOUNG = 0.35;                                 // of its grown height, how small a shrub bears none
 
-  // A small round body of few triangles, from `o` along `ax`: `rings` rings of
-  // `sides` between its two poles.
-  function ball(part, o, ax, len, rad, sides, rings, col) {
-    const U = _hdPerp(ax), V = _hdCross(ax, U), at = part.pos.length / 3;
-    _hdVert(part, o, col(0, 0), 9, 0);
-    for (let i = 1; i <= rings; i++) {
-      const k = i / (rings + 1), r = rad * Math.sqrt(1 - Math.pow(2 * k - 1, 2)) * (rings === 1 ? 1 : 1.06), c = _hdAdd(o, _hdMul(ax, len * k));
-      for (let j = 0; j < sides; j++) {
-        const a = (j + 0.5 * (i % 2)) / sides * 6.2832;
-        _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(U, Math.cos(a) * r), _hdMul(V, Math.sin(a) * r))), col(k, a), 9, 0);
-      }
-    }
-    _hdVert(part, _hdAdd(o, _hdMul(ax, len)), col(1, 0), 9, 0);
-    const end = at + 1 + rings * sides, ring = (i, j) => at + 1 + i * sides + j % sides;
-    for (let j = 0; j < sides; j++) {
-      part.idx.push(at, ring(0, j + 1), ring(0, j), end, ring(rings - 1, j), ring(rings - 1, j + 1));
-      for (let i = 0; i < rings - 1; i++) part.idx.push(ring(i, j), ring(i, j + 1), ring(i + 1, j), ring(i, j + 1), ring(i + 1, j + 1), ring(i + 1, j));
-    }
-  }
-
   // Hair standing off a round body: a sliver each, dark at its head.
   function bristle(B, o, ax, len, rad, many, long, r, c0, c1) {
     for (let i = 0; i < many; i++) {
@@ -203,7 +183,7 @@
       return;
     }
     const n = F.fine ? 8 : 5;
-    ball(B.pig, at, ax, long, fat, n, F.fine ? 3 : 1, (k) => handLit(_hdMul(C.body, 0.85 + 0.25 * k), 0.35));
+    woodyBall(B.pig, at, ax, long, fat, n, F.fine ? 3 : 1, (k) => handLit(_hdMul(C.body, 0.85 + 0.25 * k), 0.35));
     if (F.hairs) bristle(B, at, ax, long, fat, F.hairs, 0.0009, r, C.hair, C.hair);
     handLathe(B.pig, foot, ax, deep > 0.003 ? [[-0.0002, r0 * 0.7], [deep * 0.35, r0], [deep, r1], [deep * 0.8, r1 * 0.8], [deep * 0.45, 0]] : [[-0.0002, r0], [deep, r1], [deep * 0.45, 0]], n + (F.fine ? 0 : 1),
               (k, a) => handLit(k > 0.7 ? C.deep : k > 0.6 ? C.cup1 : handMix(C.body, C.cup1, 0.3 + k), 0.45));
@@ -223,8 +203,8 @@
   function shut(B, at, ax, F, C, r) {
     const size = 0.85 + 0.3 * r(), [long, fat] = F.ovary.map((q) => q * size * 0.9);
     if (!B.whole()) { handPod(B.pig, at, ax, long + F.bud[0] * size * 0.8, F.bud[1] * size, 0.6, handLit(C.body, 0.4), handLit(handMix(C.shutA, C.shutB, 0.6), 0.45), handLit(C.shutB, 0.5)); return; }
-    ball(B.pig, at, ax, long, fat, 5, 1, () => handLit(C.body, 0.35));
-    ball(B.pig, _hdAdd(at, _hdMul(ax, long * 0.85)), ax, F.bud[0] * size, F.bud[1] * size, F.fine ? 7 : 5, F.fine ? 3 : 2, (k, a) => handLit(handMix(C.shutA, C.shutB, 0.15 + 1.1 * k + 0.12 * Math.cos(5 * a)), 0.45));
+    woodyBall(B.pig, at, ax, long, fat, 5, 1, () => handLit(C.body, 0.35));
+    woodyBall(B.pig, _hdAdd(at, _hdMul(ax, long * 0.85)), ax, F.bud[0] * size, F.bud[1] * size, F.fine ? 7 : 5, F.fine ? 3 : 2, (k, a) => handLit(handMix(C.shutA, C.shutB, 0.15 + 1.1 * k + 0.12 * Math.cos(5 * a)), 0.45));
   }
 
   // The flower a fruit came from, dead on its end: a beak, or a wisp.
@@ -251,7 +231,7 @@
       c = handMix(_hdMul(c, 0.82 + 0.18 * Math.max(0, d)), C.sky, (whole ? 0.16 : 0.1) * Math.max(0, d));
       return handLit(handMix(c, C.glint, R.glare * (unripe ? 0.5 : 1) * (whole ? Math.max(0, Math.min(1, (d - 0.92) / 0.07)) : 0.35 * Math.max(0, (d - 0.6) / 0.4))), R.glow * (unripe ? 1.2 : 1));
     };
-    if (!whole) { ball(B.pig, at, ax, 2 * rad, rad, few, 2, (k, a) => face(k, a)); return; }
+    if (!whole) { woodyBall(B.pig, at, ax, 2 * rad, rad, few, 2, (k, a) => face(k, a)); return; }
     const sides = R.veins ? 2 * R.veins : 10;
     handLathe(B.pig, at, ax, handEgg(2 * rad, rad, R.veins ? 9 : 8, 1, 0.5), sides, (k, a) => face(k, a, R.veins && Math.round(a / 6.2832 * sides) % 2 === 0));
     if (R.hairs) bristle(B, at, ax, 2 * rad, rad, R.hairs, 0.001, () => (r() + turn) % 1, unripe ? handMix(C.pale, C.hair, 0.3) : handMix(own, C.hair, 0.5), C.hair);
@@ -305,7 +285,7 @@
   function setting(B, at, ax, T, C, r) {
     const R = T.R, long = R.r * (0.85 + 0.35 * r()), fat = long * 0.48, green = handMix(rgb(R.green), rgb(R.pale), 0.6 * r()), dead = rgb(R.dead), end = _hdAdd(at, _hdMul(ax, long * 0.96));
     if (!B.whole()) { handPod(B.pig, at, ax, long * 1.35, fat, 0.4, handLit(green, 0.35), handLit(green, 0.4), handLit(dead, 0.3)); return; }
-    ball(B.pig, at, ax, long, fat, 6, 2, (k, a) => handLit(_hdMul(green, 0.8 + 0.3 * k + 0.1 * Math.cos(a)), 0.4));
+    woodyBall(B.pig, at, ax, long, fat, 6, 2, (k, a) => handLit(_hdMul(green, 0.8 + 0.3 * k + 0.1 * Math.cos(a)), 0.4));
     for (let j = 0; j < 4; j++) {
       const f = handRing(ax, j * 1.5708 + r(), 0.3 + 0.5 * r());
       handKite(B.pig, end, f.t, _hdCross(f.t, f.n), R.wisp[0] * (0.5 + 0.4 * r()), R.wisp[1] * 0.6, 0.5, handLit(handMix(dead, C.white, 0.35), 0.3), handLit(dead, 0.2));

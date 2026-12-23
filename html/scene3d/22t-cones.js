@@ -54,6 +54,26 @@ function woodyHue(hex) {
   return c;
 }
 
+// A small round body of few triangles, from `o` along `ax`: `rings` rings of
+// `sides` between its two poles.
+function woodyBall(part, o, ax, len, rad, sides, rings, col) {
+  const U = _hdPerp(ax), V = _hdCross(ax, U), at = part.pos.length / 3;
+  _hdVert(part, o, col(0, 0), 9, 0);
+  for (let i = 1; i <= rings; i++) {
+    const k = i / (rings + 1), r = rad * Math.sqrt(1 - Math.pow(2 * k - 1, 2)) * (rings === 1 ? 1 : 1.06), c = _hdAdd(o, _hdMul(ax, len * k));
+    for (let j = 0; j < sides; j++) {
+      const a = (j + 0.5 * (i % 2)) / sides * 6.2832;
+      _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(U, Math.cos(a) * r), _hdMul(V, Math.sin(a) * r))), col(k, a), 9, 0);
+    }
+  }
+  _hdVert(part, _hdAdd(o, _hdMul(ax, len)), col(1, 0), 9, 0);
+  const end = at + 1 + rings * sides, ring = (i, j) => at + 1 + i * sides + j % sides;
+  for (let j = 0; j < sides; j++) {
+    part.idx.push(at, ring(0, j + 1), ring(0, j), end, ring(rings - 1, j), ring(rings - 1, j + 1));
+    for (let i = 0; i < rings - 1; i++) part.idx.push(ring(i, j), ring(i, j + 1), ring(i + 1, j), ring(i, j + 1), ring(i + 1, j + 1), ring(i + 1, j));
+  }
+}
+
 // A cone from `at` along `axis`: a core, and its scales over it in the
 // spirals of 137.5 degrees, evenly over its face. `K`: len, rad (its widest),
 // scales and few (how many, full and in the lighter build), skew and blunt (its

@@ -203,6 +203,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22w-climbers.js',   // V4.69: the twining honeysuckle's dish of trumpets and berries, and the blue clematis's nodding flower and its silver seed head
   'scene3d/22x-catkins.js',    // V4.71: the birches', alders', hazel's and aspen's hanging catkins, cones and beaked nuts
   'scene3d/22y-currants.js',   // V4.72: the currants' strings of small flowers and then of berries, and the gooseberry's bells
+  'scene3d/22z-heaths.js',     // V4.73: Labrador Tea's heads of white flowers, its capsules and buds, and the blueberry's bells and berries
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

@@ -265,6 +265,39 @@ console.log(JSON.stringify(got));""")
         look = _js("22f-spraylook.js")
         for number in ("SPRIG.turn", "SPRIG.over", "SPRIG.thin[0]", "SPRIG.thin[1]"):
             self.assertIn("${f(" + number + ")}", look)
+        # And what turning puts under the ground is laid on it: a low card's leaves ended along a straight line.
+        self.assertLess(look.index("transformed += spGo;"), look.index("transformed.y = max( transformed.y, min( position.y, 0.01 ) );"))
+
+    def test_an_evergreens_leaves_hang_in_the_frost(self):
+        """Labrador Tea's leaves hang straight down along the twig in the cold
+        (V4.73), which its row says and nobody else's does; and a few of its
+        older leaves are last year's, going over. Another species' leaves are
+        where they were, in the cold and out of it, to the last number."""
+        got = run_node(_builder() + """
+const got = {};
+for (const [sp, shape, arr, L] of [['ledum groenlandicum', 'lanceolate', 'alternate', 0.04], ['vaccinium myrtilloides', 'elliptic', 'alternate', 0.03], ['cornus sericea', 'ovate', 'opposite', 0.08]]) {
+  const row = sprigRowFor({ species: sp, genus: sp.split(' ')[0], drawn: { leaf_m: L, leaf_shape: shape, arrangement: arr } });
+  const down = [], warm = [], old = [], same = [];
+  SPRIG_HANGS.forEach((hang, i) => {
+    const g = _hdUnit(hang), A = sprigBuild(row, L, 0.2, g, 31 + i), B = sprigBuild(row, L, 0.2, g, 31 + i, { cold: true });
+    for (const l of A.leaves) { warm.push(_hdDot(l.d, g)); old.push(l.own[1] < 0 ? 1 : 0); }
+    for (const l of B.leaves) down.push(_hdDot(l.d, g));
+    same.push(JSON.stringify(A.leaf.pos) === JSON.stringify(B.leaf.pos), JSON.stringify(A.ends) === JSON.stringify(B.ends));
+  });
+  const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+  got[sp] = { warm: mean(warm), cold: mean(down), least: down.sort((a, b) => a - b)[Math.floor(down.length / 10)], old: mean(old), leaves: old.length, same, aged: row.aged || null };
+}
+console.log(JSON.stringify(got));""")
+        tea = got.pop("ledum groenlandicum")
+        self.assertGreater(tea["cold"], 0.9, "they hang")
+        self.assertGreater(tea["least"], 0.75, "nine in ten of them within forty degrees of plumb")
+        self.assertLess(tea["warm"], 0.5)
+        self.assertTrue(all(tea["same"][1::2]), "the frost moved its twigs")
+        self.assertTrue(0.01 < tea["old"] <= tea["aged"][0] + 0.03, tea["old"])
+        for which, row in got.items():
+            with self.subTest(which):
+                self.assertTrue(all(row["same"]), "the frost moved the leaves of one that has none to hang")
+                self.assertEqual((row["old"], row["aged"]), (0, None))
 
     def test_a_green_too_pure_is_drawn_in(self):
         """The purest greens the catalogue records are the furthest from their

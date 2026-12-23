@@ -202,10 +202,12 @@ function _spPrick(W, q, out, r, len, wide, c) {
 // share of the species' own; `fresh`: how new it is, 0 to 1 at the shoot's tip.
 function _spLeaf(B, E, q, a, r, k, fresh) {
   const { row, g } = E, rnd = E.chance, o = row.leaf, L = E.L * k, up = _hdMul(g, -1);
+  // (Under 0: one of last year's going over, by how far. The photograph's shader reads it.)
+  if (row.aged && fresh <= 0 && rnd() < row.aged[0]) fresh = -0.35 - 0.6 * rnd();
   const lean = row.lean + (rnd() - 0.5) * 0.4;
   const d0 = _hdUnit(_hdAdd(_hdMul(a, Math.cos(lean)), _hdMul(r, Math.sin(lean))));
-  // Its weight: a new leaf stands, a grown one hangs from its stalk.
-  const d = _hdUnit(_hdAdd(d0, _hdMul(g, row.weight * (0.5 + 0.7 * rnd()) * (1 - 0.6 * fresh))));
+  // Its weight: a new leaf stands, a grown one hangs from its stalk; and in the frost, where a row says so, all of them.
+  const d = _hdUnit(_hdAdd(d0, _hdMul(g, (E.limp || row.weight) * (0.5 + 0.7 * rnd()) * (E.limp ? 1 : 1 - 0.6 * fresh))));
   const st = L * row.stalk * (0.8 + 0.4 * rnd());
   let from = q;
   if (st > 0.0008) {
@@ -241,7 +243,8 @@ function _spLeaf(B, E, q, a, r, k, fresh) {
 // `row` (22c-leafrows.js), its leaf `L` metres long, the whole end `h` long,
 // the ground `g`, and a seed. `how`: {leafy: false for the same twigs with
 // their buds, size: the share of itself a leaf has grown to, shut: how far it
-// is still folded (radians), px: texels its length is to be seen at}. The
+// is still folded (radians), cold: true for an evergreen's leaves hung as they
+// hang in the frost, px: texels its length is to be seen at}. The
 // twigs are one run of chance and the leaves another, so every season's are
 // the same twigs.
 function sprigBuild(row, L, h, g, seed, how) {
@@ -249,7 +252,7 @@ function sprigBuild(row, L, h, g, seed, how) {
   if (row.needled) return needledBuild(row, L, h, g, seed, how);            // 22g-conifers.js
   const rnd = mulberry32(seed), B = _spNew(), pair = row.per === 2, px = how.px || SPRIG.tile[1];
   const E = { row, L: L * (how.size || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false, shut: how.shut || 0,
-              pts: sprigOutline(row.leaf, L * (row.parts ? row.parts.len : 1) * px / h),
+              pts: sprigOutline(row.leaf, L * (row.parts ? row.parts.len : 1) * px / h), limp: how.cold ? row.hang : 0,
               stalk: handRgb(row.stalkCol || row.twig.col), rib: handRgb(row.ribCol || row.stalkCol || row.twig.col) };
   const thorn = mulberry32(seed + 52361);
   const tw = row.twig, young = handRgb((E.leafy && tw.green) || tw.col), old = handRgb(tw.old || tw.col), budCol = handRgb(row.bud.col || tw.old || tw.col);
@@ -299,7 +302,7 @@ function sprigBuild(row, L, h, g, seed, how) {
     const first = B.wood.idx.length;
     sprigTwig(B, pts, r, Math.max(0.0005, r * 0.55), fresh ? young : old, young, 4);
     if (tw.prickles) _spPrickles(B, pts, r, tw.prickles, thorn);
-    if (bearing) nodesOf(pts, len > 3 * row.gap ? 0.14 : 0.35, 1, row.gap, len, fresh);
+    if (bearing) nodesOf(pts, len > 3 * row.gap ? row.bare || 0.14 : 0.35, 1, row.gap, len, fresh);
     const e = pts[pts.length - 1];
     B.ends.push([e[0], e[1], e[2], ..._hdUnit(_hdSub(e, pts[pts.length - 2]))]);
     // The shoot itself, for what may be photographed in its place (22k-woodyparts.js): from where, and which of the wood it is.
