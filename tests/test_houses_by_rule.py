@@ -289,6 +289,37 @@ class TheViewer(unittest.TestCase):
                       _function(self.js, "buildBuildings"))
 
     @skip_without_node
+    def test_no_sun_comes_between_a_roof_and_its_trough(self):
+        """The eavestrough hung beside and just under the roof's edge, and the
+        slit between them, a centimetre wide, let the sun through: a row of pale
+        teeth in the shadow under the eaves (V4.15 to V4.81). The roof runs over
+        the trough, and the trough's rim is as high as the roof's edge."""
+        sizes = "".join(re.search(r"const %s = [^;]+;" % name, self.js).group(0)
+                        for name in ("_ROOF_OVERHANG_M", "_TROUGH"))
+        got = run_node(sizes + _function(self.js, "_gable")
+                       + _function(self.js, "_hip") + """
+let _EAVES = [];
+const _faces = (tris) => tris, _trough = (ax, ay, bx, by, h) => ({ ax, ay, bx, by, h });
+const ring = [[0, 0], [12, 0], [12, 8], [0, 8]], out = [];
+for (const form of ['gable', 'hip']) {
+  const roofs = [], troughs = [], roof = { ridge: [[0, 4], [12, 4]], hip_m: 4 };
+  if (form === 'gable') _gable(ring, roof, 4, 6, [], roofs, troughs);
+  else _hip(ring, roof, 4, 6, roofs, troughs);
+  const at = roofs.flat(2), eave = Math.min(...at.map((p) => p[1]));
+  for (const t of troughs) {
+    const mx = (t.ax + t.bx) / 2 - 6, my = (t.ay + t.by) / 2 - 4, l = Math.hypot(mx, my);
+    const edge = Math.max(...at.map((p) => ((p[0] - 6) * mx + (-p[2] - 4) * my) / l));
+    out.push([form, edge - (l - _TROUGH / 2), t.h + _TROUGH / 2 - eave]);
+  }
+}
+console.log(JSON.stringify(out));
+""")
+        self.assertEqual([row[0] for row in got], ["gable"] * 2 + ["hip"] * 4)
+        for form, over, rim in got:
+            self.assertGreater(over, 0.02, f"a {form} roof stops short of its trough")
+            self.assertGreaterEqual(rim, -1e-9, f"a {form} roof's trough hangs below its edge")
+
+    @skip_without_node
     def test_the_flyer_keeps_off_a_hips_end(self):
         modes = _read("html/scene3d/08-modes.js")
         got = run_node(_function(modes, "roofAt") + """

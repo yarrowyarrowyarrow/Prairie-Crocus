@@ -506,9 +506,9 @@ function _gable(ring, roof, wallTop, ridgeY, walls, roofs, gutters) {
     const A2 = P(ax + ox, ay + oy, eave), B2 = P(bx + ox, by + oy, eave);
     roofs.push(_faces([[A, B, B2], [A, B2, A2]]));
     // The eavestrough under this eave, and its line for the downspouts.
-    const gx = vx * side * (half + o + 0.06), gy = vy * side * (half + o + 0.06);
-    if (gutters) gutters.push(_trough(ax + gx, ay + gy, bx + gx, by + gy, eave - 0.08));
-    _EAVES.push({ ax: ax + gx, ay: ay + gy, bx: bx + gx, by: by + gy, h: eave - 0.08,
+    const gx = vx * side * (half + o + _DRIP), gy = vy * side * (half + o + _DRIP);
+    if (gutters) gutters.push(_trough(ax + gx, ay + gy, bx + gx, by + gy, eave - _TROUGH / 2));
+    _EAVES.push({ ax: ax + gx, ay: ay + gy, bx: bx + gx, by: by + gy, h: eave - _TROUGH / 2,
                   wx: vx * side * half, wy: vy * side * half });
   }
 }
@@ -518,7 +518,10 @@ function _gable(ring, roof, wallTop, ridgeY, walls, roofs, gutters) {
 // metres, h the trough's height (absolute) and (wx, wy) from the ridge to the
 // wall below: a downspout on that wall climbs to it.
 let _EAVES = [];
-const _TROUGH = 0.12, _GLASS = 0x56697a, _TRIM = 0xf1ede4;
+// The trough's middle stands `_DRIP` out from the roof's edge and its rim is as
+// high, so the roof runs 3 cm over it, as shingles do. Beside and below the edge
+// (to V4.81) it left a slit the sun came through: pale teeth in the eaves' shadow.
+const _TROUGH = 0.12, _DRIP = 0.03, _GLASS = 0x56697a, _TRIM = 0xf1ede4;
 
 // A box from (ax, ay) to (bx, by) at height h: the eavestrough.
 function _trough(ax, ay, bx, by, h) {
@@ -615,10 +618,10 @@ function _hip(ring, roof, wallTop, ridgeY, roofs, gutters) {
                      [R0, at(A), at(D)], [R1, at(C), at(B)]]));// the hips
   for (const [p, q] of [[A, B], [B, C], [C, D], [D, A]]) {
     const mx = (p[0] + q[0]) / 2 - cx, my = (p[1] + q[1]) / 2 - cy;
-    const k = 0.06 / (Math.hypot(mx, my) || 1);
+    const k = _DRIP / (Math.hypot(mx, my) || 1);
     const [ax, ay, bx, by] = [p[0] + mx * k, p[1] + my * k, q[0] + mx * k, q[1] + my * k];
-    if (gutters) gutters.push(_trough(ax, ay, bx, by, eave - 0.08));
-    _EAVES.push({ ax, ay, bx, by, h: eave - 0.08, wx: mx, wy: my });
+    if (gutters) gutters.push(_trough(ax, ay, bx, by, eave - _TROUGH / 2));
+    _EAVES.push({ ax, ay, bx, by, h: eave - _TROUGH / 2, wx: mx, wy: my });
   }
 }
 
