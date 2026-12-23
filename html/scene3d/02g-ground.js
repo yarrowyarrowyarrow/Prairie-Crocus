@@ -33,17 +33,20 @@
 const GROUND_OF = {
   lawn: { make: 'grass', size: 1.0, px: 1024, deep: 0.05, through: 0.45, blades: 19000,
           long: [0.04, 0.085], wide: [0.0018, 0.0042], lean: [0.05, 0.75], bend: [0.35, 1.5], cut: 0.049,
-          low: '#5d6a35', high: ['#6f8f45', '#5d8240', '#7f9a4c', '#4f7a40'], straw: 0.07, thatch: 2600 },
+          low: '#66764a', high: ['#7a9c5c', '#668f55', '#8aa763', '#588653'], straw: 0.07, thatch: 2600 },
   // Waking in April: last year's blades, bleached, the new ones just showing.
   lawn_asleep: { make: 'grass', size: 1.0, px: 1024, deep: 0.045, through: 0.3, blades: 17000,
           long: [0.035, 0.08], wide: [0.0016, 0.0036], lean: [0.35, 1.15], bend: [0.3, 1.1], cut: 0.045,
           low: '#7d6f48', high: ['#b3a473', '#a3935f', '#c2b487', '#8f9a5c'], straw: 0.5, thatch: 5200 },
-  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.036, clods: 420, base: '#5c4e42',
-         tones: ['#65574a', '#584a3e', '#74665a', '#4a3d32', '#6b5c4b'], stones: 30, bits: 170, waves: 0.012, heap: [330, 130, 56] },
+  // Grass over the edge of what is not grass: a strip a metre long, from 6 cm in the lawn to 14 cm past it.
+  lawn_edge: { make: 'fringe', like: 'lawn', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.45, blades: 2300 },
+  lawn_asleep_edge: { make: 'fringe', like: 'lawn_asleep', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.3, blades: 2000 },
+  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.036, clods: 420, base: '#665a50',
+         tones: ['#6d6157', '#5f5349', '#7e7268', '#52463c', '#74675a'], stones: 30, bits: 170, waves: 0.012, heap: [330, 130, 56] },
   mulch: { make: 'chips', size: 1.0, px: 1024, deep: 0.045, chips: 7600, long: [0.01, 0.062], wide: [0.004, 0.017],
            base: '#43342a', tones: ['#7d6149', '#8d7158', '#6a4f3a', '#9b8067', '#57402f', '#a78f77', '#75604f', '#8a6a4b'], heap: [260, 110, 50] },
-  road: { make: 'asphalt', size: 1.2, px: 1024, deep: 0.004, stones: 15000, base: '#55555a',
-          tones: ['#8d8b87', '#a19e98', '#77777a', '#96908a', '#b1ada5', '#6b6a6c', '#857f78'] },
+  road: { make: 'asphalt', size: 1.2, px: 1024, deep: 0.004, stones: 15000, base: '#6b6b6d',
+          tones: ['#9a9893', '#aeaba4', '#858587', '#a39d96', '#bcb8b0', '#777678', '#938c84'] },
   sidewalk: { make: 'concrete', size: 1.2, px: 1024, deep: 0.003, stones: 5200, base: '#aaa79e',
               tones: ['#b9b6ad', '#9d9a92', '#c3c0b7', '#938f86'] },
 };
@@ -60,7 +63,7 @@ function _gdRgb(hex) {
 // it lies and how strongly the piece's fibres show.
 class GroundPen {
   constructor(size, room) {
-    this.size = size; this.n = 0; this.t = 0; this.grain = [0, 0, 0];
+    this.size = size; this.strip = false; this.n = 0; this.t = 0; this.grain = [0, 0, 0];
     this.pos = new Float32Array(room * 3); this.nor = new Float32Array(room * 3);
     this.col = new Float32Array(room * 3); this.gra = new Float32Array(room * 3);
     this.idx = new Uint32Array(room * 4);
@@ -84,7 +87,7 @@ class GroundPen {
   // What was drawn since corner `n0` and index `t0`, once more on the far side
   // of every edge it crosses: `x`, `y` its middle and `reach` its size.
   wrap(n0, t0, x, y, reach) {
-    const S = this.size, xs = x < reach ? [0, S] : x > S - reach ? [0, -S] : [0], ys = y < reach ? [0, S] : y > S - reach ? [0, -S] : [0];
+    const S = this.size, xs = x < reach ? [0, S] : x > S - reach ? [0, -S] : [0], ys = this.strip ? [0] : y < reach ? [0, S] : y > S - reach ? [0, -S] : [0];
     const n1 = this.n, t1 = this.t;
     for (const ox of xs) for (const oy of ys) {
       if (!ox && !oy) continue;
@@ -239,6 +242,17 @@ const GROUND_MAKE = {
       const az = (tuft(x / S, y / S) * 2 + (rng() - 0.5) * 1.3) * Math.PI * 2;
       _gdBlade(P, x, y, 0.003, az, _gdBetween(rng, of.long), _gdBetween(rng, of.wide) / 2, _gdBetween(rng, of.lean), _gdBetween(rng, of.bend), of.cut * (0.86 + rng() * 0.14),
                dry ? straw[1] : low, dry ? straw[i % 2] : high[Math.floor(rng() * high.length)], light, (rng() - 0.5) * 0.9);
+    }
+  },
+  // Longer than a mower leaves it, rooted along a line that wanders, and leaning
+  // out over what it borders. Nothing behind it: it lies over the lawn it grew from.
+  fringe(P, of, rng) {
+    const S = of.size, as = GROUND_OF[of.like], low = _gdRgb(as.low), high = as.high.map(_gdRgb), straw = _gdRgb('#a08c58'), a = groundWave(81, 5), b = groundWave(82, 17);
+    P.strip = true; P.grain = [0, 0, 0.35];
+    for (let i = 0; i < of.blades; i++) {
+      const x = rng() * S, line = 0.026 * (a(x / S, 0.3) - 0.5) + 0.018 * (b(x / S, 0.7) - 0.5), y = line - 0.062 * Math.pow(rng(), 1.25), dry = rng() < as.straw, out = rng() < 0.62;
+      const az = out ? Math.PI / 2 + (rng() - 0.5) * 2.1 : rng() * 6.28, len = 0.045 + rng() * 0.05;
+      _gdBlade(P, x, y, 0.004, az, len, _gdBetween(rng, as.wide) / 2, 0.25 + rng() * 0.75, 0.5 + rng() * 1.2, of.deep * 0.96, dry ? straw : low, dry ? straw : high[Math.floor(rng() * high.length)], 0.82 + rng() * 0.36, (rng() - 0.5) * 0.9);
     }
   },
   soil(P, of, rng) {
@@ -448,18 +462,37 @@ function _gdTexture(data, w, h, colour, wrap) {
   return t;
 }
 
+// A fringe is a cut-out: what is not blade is see-through, but for the dark the
+// grass throws on what lies under its edge.
+function _gdCutOut(of, map, face, W, H) {
+  const mean = [0, 0, 0]; let n = 0;
+  for (let i = 0; i < map.length; i += 4) if (map[i + 3] > 250) { n++; for (let k = 0; k < 3; k++) mean[k] += map[i + k]; }
+  for (let k = 0; k < 3; k++) mean[k] /= n || 1;
+  const wave = groundWave(83, 23);
+  for (let y = 0, i = 0; y < H; y++) {
+    const past = of.from + (y + 0.5) / H * of.tall, t = Math.min(1, Math.max(0, past / 0.07)), dark = past < -0.012 ? 0 : past < 0 ? 0.62 * (1 + past / 0.012) : 0.62 * (1 - t) * (1 - t);
+    for (let x = 0; x < W; x++, i += 4) {
+      const a = map[i + 3] / 255, s = dark * (0.7 + 0.6 * wave(x / W, 0.5)), all = a + (1 - a) * Math.min(1, s);
+      for (let k = 0; k < 3; k++) map[i + k] = all > 0.004 ? (map[i + k] + 14 * (1 - a) * s) / all : mean[k];       // the picture is colour times cover
+      map[i + 3] = 255 * all;
+      if (a < 0.02) { face[i] = face[i + 1] = 128; face[i + 2] = 255; }
+    }
+  }
+}
+
 const GROUND_SQUARES = {};
 function groundSquare(kind) {
   if (kind in GROUND_SQUARES) return GROUND_SQUARES[kind];
   const of = GROUND_OF[kind]; let made = null;
   if (of && GROUND_MAKE[of.make]) {
-    const P = new GroundPen(of.size, 200000), W = of.px;
+    const P = new GroundPen(of.size, 200000), W = of.px, H = of.tpx || W, whole = !of.tpx;
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
-    const got = _gdPhotograph(P.geometry(), [0, 0, of.size, of.size], of.deep, W, W, of.heap);
+    const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
-      groundOpenness(got.face, W, W, of.deep * W / of.size, true);
-      made = { of, size: of.size, deep: of.deep, map: _gdTexture(got.map, W, W, true, true), face: _gdTexture(got.face, W, W, false, true),
-               mean: _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) };
+      groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
+      if (!whole) _gdCutOut(of, got.map, got.face, W, H);
+      made = { of, size: of.size, deep: of.deep, map: _gdTexture(got.map, W, H, true, whole || 'along'), face: _gdTexture(got.face, W, H, false, whole || 'along'),
+               mean: whole ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
     }
   }
   return GROUND_SQUARES[kind] = made;

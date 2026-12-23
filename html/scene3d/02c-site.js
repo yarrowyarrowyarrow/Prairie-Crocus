@@ -412,6 +412,7 @@ function buildSite(group, sc) {
         _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
   buildLines(group, sc.lines, t, m);
   buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
+  if (typeof buildFringe === 'function') buildFringe(group, sc);     // V4.81
 }
 
 // ── the outline ─────────────────────────────────────────────────────────────

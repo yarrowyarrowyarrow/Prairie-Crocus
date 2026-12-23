@@ -28,7 +28,7 @@
 // How each changes over the yard: by the hand's breadth, by the step, and in
 // hue; how much it shines; and `glow`, light through it when the sun is ahead.
 const GROUND_LOOK = {
-  lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.15, 0.17, 0.75], shine: 0.05, glow: 0.55 },
+  lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.13, 0.16, 0.5], shine: 0.05, glow: 0.55 },
   bed:         { of: 'bed', vary: [0.12, 0.2, 0.0], shine: 0.0, glow: 0 },
   mulch:       { of: 'mulch', vary: [0.1, 0.14, 0.0], shine: 0.02, glow: 0 },
   road:        { of: 'road', vary: [0.05, 0.12, 0.0], shine: 0.05, glow: 0, run: 1, far: true },
@@ -288,4 +288,67 @@ function groundRun(geo, ring, from) {
   }
   geo.setAttribute('aRun', new THREE.BufferAttribute(run, 3));
   return len;
+}
+
+// ── grass over an edge ──────────────────────────────────────────────────────
+
+// Which drawn surface is seen at a place, by the order they are painted; none
+// under a building.
+function _gdTopAt(sc, x, y) {
+  let top = null, best = -1;
+  (sc.surfaces || []).forEach((s, i) => {
+    const look = SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom, r = look.rank + i * 1e-3;
+    if (r > best && s.ring && s.ring.length > 2 && _inRing(x, y, s.ring)) { best = r; top = s.kind; }
+  });
+  return top && !(sc.buildings || []).some((b) => b.kind !== 'canopy' && b.ring && _inRing(x, y, b.ring)) ? top : null;
+}
+
+// A bed cut into a lawn, a path across it: along every edge that has lawn on its
+// far side, a strip of grass hanging over it, laid last. It is paint like what
+// it lies on: no depth, and drawn before anything that stands.
+function buildFringe(group, sc) {
+  const m = sc.month, t = sc.terrain || null;
+  if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !(sc.surfaces || []).length) return;
+  const asleep = seasonGround(m) === 'waking', made = groundSquare(asleep ? 'lawn_asleep_edge' : 'lawn_edge'), lawn = groundSquare(asleep ? 'lawn_asleep' : 'lawn');
+  if (!made || !lawn) return;
+  const key = 'fringe' + (asleep ? '|d' : '');
+  let mat = SITE_MATS[key];
+  if (!mat) {
+    // Blended, yet not `transparent`: those are drawn after the plants, and would cover their feet.
+    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
+    mat.userData.look = 'fringe';
+  }
+  mat.color.setHex((asleep ? 0 : _LAWN_TINT[seasonGround(m)]) || 0xffffff);
+  const pos = [], edge = [], idx = [], of = made.of;
+  const strip = (ring, rank) => {
+    const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+    const pts = _stops((area > 0 ? ring : ring.slice().reverse()).concat([area > 0 ? ring[0] : ring[ring.length - 1]]), 0.35), n = pts.length - 1;   // the inside on its left
+    if (n < 3) return;
+    const ways = Array.from({ length: n }, (_, i) => { const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l, l]; });
+    // Where each stop's strip lies: across the mean of the two stretches it joins.
+    const across = pts.map((_, i) => { const a = ways[(i + n - 1) % n], b = ways[i % n]; let nx = -a[1] - b[1], ny = a[0] + b[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const k = Math.min(1.6, 1 / Math.max(0.3, nx * -b[1] + ny * b[0])); return [nx * k, ny * k]; });
+    const up = _SITE_LIFT_M * (rank + 1) + 0.002; let along = Math.abs(ring[0][0] * 3.7 + ring[0][1] * 1.3) % 1;
+    for (let i = 0; i < n; i++) {
+      const [ux, uy, l] = ways[i], mx = (pts[i][0] + pts[i + 1][0]) / 2 + uy * 0.05, my = (pts[i][1] + pts[i + 1][1]) / 2 - ux * 0.05;
+      if (_gdTopAt(sc, mx, my) === 'lawn') {
+        const v0 = pos.length / 3;
+        for (const [j, s] of [[i, 0], [i, 1], [i + 1, 0], [i + 1, 1]]) {
+          const d = of.from + s * of.tall, x = pts[j][0] + across[j][0] * d, y = pts[j][1] + across[j][1] * d;
+          pos.push(x, groundHeightAt(x, y, t) + up, -y); edge.push(along + (j > i ? l : 0), s, ux, uy);
+        }
+        idx.push(v0, v0 + 2, v0 + 1, v0 + 1, v0 + 2, v0 + 3);
+      }
+      along += l;
+    }
+  };
+  for (const s of sc.surfaces) if (s.kind !== 'lawn' && !(s.lift_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
+  for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
+  if (!idx.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 4));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'fringe'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + _SITE_UP - 0.5;     // over every painted surface, under a raised bed
+  group.add(mesh);
 }
