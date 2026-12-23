@@ -451,6 +451,14 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: about the frame rate you had before V4.64 in July; in January about July's (winter crowns had no twigs before and cost half).
   - Wrong if: it is clearly slower, or the view steps its own Detail down where it did not. Measured only in software here, where most close views got cheaper and a dogwood at a metre a sixth dearer.
   - From: [V4.64](plans/V4.64-leaves-at-their-true-size.md)
+- [ ] **Place a White Spruce, a Black Spruce, a Jack Pine and a Tamarack eight metres apart, and a Common and a Creeping Juniper in front → View → 3D Preview → Year: 20 → Season: July → ⚙ → Detail: Lifelike → 🚶 Walk → stand thirty metres off, then walk slowly up to each until its needles fill the view.**
+  - Should see: as the middle rows of the sheets in `docs/plans/V4.65/`. From thirty metres each is known by its outline: the white spruce a full cone, the black spruce a narrow column with a club at its top, the pine a rounded head on a bare bole, the tamarack light and feathery. Close to, needles all round each twig, the pine's in pairs in tufts; lime-green cones hanging high in the white spruce, shut tan and grey ones along the pine's branches, blue and green berries on the junipers. Neither juniper has a bare middle.
+  - Wrong if: the needles shimmer or crawl as you walk up (say at what distance); a tree is see-through from across the yard; the tiers look like stacked plates; cones float off their twigs or look like beads; a juniper's edge hangs above the grass; or a green is wrong beside the real tree (say which way: too blue, too grey, too dark).
+  - From: [V4.65](plans/V4.65-the-conifers.md)
+- [ ] **The same six → step Season through January, May, September, October; then Year: 3, 7, 12, 20.**
+  - Should see: in January the junipers olive and bronze, the tamarack bare with its old cones on it, the spruces' cones brown. In May the tamarack's young cones wine-red among fresh needles. In September the tamarack gold. Through the years the young pine is a cone with limbs to the ground and the old one a bare bole with a rounded head; small trees have no cones.
+  - Wrong if: a juniper in January looks dead rather than bronze; the tamarack being bare by the middle of October bothers you (the season engine drops every plant's leaves by the 14th at Edmonton, and a real tamarack is often gold after that: yours to change); or a tree changes shape in a jump between two years.
+  - From: [V4.65](plans/V4.65-the-conifers.md)
 
 ### If the 3D will not draw
 

@@ -58,6 +58,7 @@
 //     kindOf(p, h),                      // which of them plant `p` is; without it, by `h` alone
 //     spread: 1,                         // the share of its twig ends, outermost first, that its parts are dealt
 //                                        // evenly over; without it they take the outermost ones and no others
+//     over: 0.5,                         // its parts only above this share of its height (a spruce's cones)
 //     parts: [ part, … ] }
 //
 // and a part:
@@ -71,6 +72,8 @@
 //     far: 'cross',                      // its picture: two side views crossed; 'plate' a top view and a side
 //     tile: 128,                         // texels a side of one picture; a thin part asks for more
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
+//     lasting: true,                     // it stays on its plant for years (a cone, a juniper's berry): never '',
+//                                        // and what changes with the month is how old this year's are
 //     alike: ['bud'],                    // stages in which every kind carries the same: built once, told no kind
 //     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first (or `spread`)
 //            how: 'along' | 'hang' | 'up',      // its own axis: along its twig, plumb down, plumb up
