@@ -149,6 +149,9 @@ window.SCENE3D_CHUNKS = [
   // The hooded ladies' tresses: white hooded flowers in three rows winding up a
   // stiff spike, narrow leaves at its foot (V4.75, F369).
   'scene3d/15zm-ladiestresses.js',
+  // The ivy-leaved duckweed: chains of pointed fronds joined in threes, a
+  // tangle lying on the water (V4.75, F369).
+  'scene3d/15zn-duckweed.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

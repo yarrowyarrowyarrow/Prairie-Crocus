@@ -118,6 +118,22 @@ class TheModelsAndTheCatalogue(unittest.TestCase):
                        "handModelFor({species: %s, by_rule: true})]));" % (json.dumps(key), json.dumps(key)))
         self.assertEqual(got, [True, None])
 
+    @skip_without_node
+    def test_a_plant_of_the_water_lies_on_it_and_not_on_its_ice(self):
+        # V4.75: a pond is an opaque sheet above the ground (src/pond_habit.py),
+        # so a duckweed stood on the ground is under it; and 23-pond.js draws
+        # none of the water's plants once it is frozen. A reed stands as it did.
+        got = run_node(_all_code() + """
+globalThis.terrainHeightAt = () => 2;
+const weed = { drawn: { body: 'floating', water_m: 0.1 } }, reed = { drawn: { body: 'reed', water_m: 0 } };
+const out = [weed, reed, {}].map((p) => [handFoot(p, 0, 0, null), !!handSunk(p, 1)]);
+DIED = true;
+console.log(JSON.stringify(out.concat([weed, reed, {}].map((p) => !!handSunk(p, 1)))));""")
+        self.assertEqual(got, [[2.1, False], [2, False], [2, False], True, False, False])
+        layer = _js("15j-byhand.js").split("function buildHandLayer(")[1]
+        self.assertIn("if (handSunk(p, month)) continue;", layer)
+        self.assertIn("const gy = handFoot(p, x, wy, terrain)", layer)
+
     def test_the_general_layers_tests_ask_for_them(self):
         """Their subjects are drawn by rule whatever is made by hand (V4.53).
         Four releases each moved those subjects to another species first, and
@@ -276,7 +292,7 @@ class TheStages(unittest.TestCase):
 const W = %s, out = {};
 for (const key in W) {
   const m = HAND_MODELS[key], p = { bloom_start: W[key][0], bloom_end: W[key][1], opacity: 1 };
-  const row = { months: [], winter: null, faint: null };
+  const row = { months: [], winter: null, faint: null, flowerless: !!m.flowerless };
   for (let month = 1; month <= 12; month++) row.months.push(m.stage(p, month));
   DIED = true; row.winter = m.stage(p, 1); DIED = false;
   row.faint = m.stage(Object.assign({}, p, { opacity: 0.1 }), W[key][0]);
@@ -289,6 +305,13 @@ console.log(JSON.stringify(out));
         for key, (start, end) in self.windows.items():
             months = self.got[key]["months"]
             with self.subTest(key):
+                if self.got[key]["flowerless"]:
+                    # A plant whose flowering nobody records, and whose model
+                    # says so, is never in one (V4.75: a duckweed's flower is a
+                    # fraction of a millimetre, and years apart).
+                    self.assertFalse(start, "its flowering is recorded: draw it")
+                    self.assertFalse({"bud", "flower", "full", "late", "seed"} & set(months))
+                    continue
                 self.assertTrue(start, "a model's stages follow a recorded flowering")
                 self.assertIn(months[start - 1], ("bud", "flower"), "its first month in flower")
                 self.assertIn(months[end - 1], ("flower", "full", "late"))
@@ -714,6 +737,21 @@ class TheSheets(unittest.TestCase):
         far = cams["far"]
         self.assertGreater(sum((a - b) ** 2 for a, b in zip(far[0], far[1])) ** 0.5, 5.0)
         self.assertLess(far[2], 21)
+
+    def test_the_close_camera_never_stands_where_the_viewer_cuts(self):
+        # V4.75: the viewer draws nothing nearer than 0.1 m to its camera, and
+        # from 0.17 m the flowers this side of the middle were cut off their
+        # stalks. It stands back and looks through a longer lens instead.
+        import math
+        core = _js("01-core.js")
+        self.assertRegex(core, r"PerspectiveCamera\([^)]*, 0\.1, ")
+        for close in (0.12, 0.17, 0.29):
+            at, looks_at, fov = self.shoot.cameras(0.5, 0.45, 0.86, close)["close"]
+            off = math.dist(at, looks_at)
+            with self.subTest(close=close):
+                self.assertGreaterEqual(off, self.shoot.NEAREST - 0.01)
+                self.assertAlmostEqual(off * math.tan(math.radians(fov / 2)), close * math.tan(math.radians(25)), 3,
+                                       "as much of the plant as from where it was asked to stand")
 
 
 class SeveralHands(unittest.TestCase):

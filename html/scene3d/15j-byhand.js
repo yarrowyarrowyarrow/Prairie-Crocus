@@ -710,6 +710,18 @@ function _hdGrown(p) {
   return [Math.max(0.05, +p.mature_height_m || +p.height_m || 0.3), Math.max(0.1, +p.mature_canopy_m || +p.canopy_m || 0.3)];
 }
 
+// Where a plant stands: on the ground, or on the water it lives in, which in a
+// pond is an opaque sheet above it (src/pond_habit.py). And it is not drawn at
+// all once that is frozen: 23-pond.js's two rules for a plant of the water,
+// for one that is made by hand (V4.75, the ivy-leaved duckweed the first).
+function handFoot(p, x, y, terrain) {
+  return terrainHeightAt(x, y, terrain) + ((p.drawn && p.drawn.water_m) || 0);
+}
+function handSunk(p, month) {
+  const body = p.drawn && p.drawn.body;
+  return (body === 'floating' || body === 'submerged') && diedBack(p, month);
+}
+
 // A shrub made whole (`woody` on its model, V4.70) is what a vine beside it
 // climbs, as every other shrub is: told to 22-vines.js before the vines are
 // built (04-quality.js), by its light plant and where that stands.
@@ -729,6 +741,7 @@ function buildHandLayer(list, month, year, terrain) {
   if (!list || !list.length) return;
   const by = new Map();
   for (const p of list) {
+    if (handSunk(p, month)) continue;
     const model = handModelFor(p);
     const stage = model.stage(p, month);
     const v = indHash(p) % (model.variants || 2);
@@ -779,7 +792,7 @@ function buildHandLayer(list, month, year, terrain) {
       const pigCol = fadeColor(witherColor(_HD_WHITE, p.health), p.opacity);
       places[ii].forEach((pl, k) => {
         const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz;
-        const gy = terrainHeightAt(x, wy, terrain), rotY = rot0 + (k ? pl.dx * 3 : 0);
+        const gy = handFoot(p, x, wy, terrain), rotY = rot0 + (k ? pl.dx * 3 : 0);
         for (const part of HAND_PARTS) {
           if (b.far[part]) {
             setInst2(b.far[part], idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY,

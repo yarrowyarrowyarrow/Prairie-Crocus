@@ -226,11 +226,14 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
+            # A plant of the water stands on its pond, which is above the ground.
+            lift = float((subject.get("drawn") or {}).get("water_m") or 0.0)
             url = f"/__yard/{slug}_{month}.json"
             routes[url] = scene
             for view in shown:
                 at, looks_at, fov = cams[view]
                 at = turned(at, turn) if turn else at
+                at, looks_at = ([q[0], q[1] + lift, q[2]] for q in (at, looks_at))
                 name = f"{slug}_m{month}_{view}"
                 shots.append({"name": name, "scene": url, "at": at, "looks_at": looks_at, "fov": fov,
                               "out": str(out / f"{name}.jpg")})
