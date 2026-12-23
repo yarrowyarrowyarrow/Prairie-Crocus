@@ -874,8 +874,9 @@ def build_scene(project: dict, *, year: int = 0,
     # Each wetland plant's body, and the water it stands in (V2.90, F175): a
     # pond-lily's pads lie on a pond's surface, a pondweed shows only what
     # reaches it. Additive too; an older viewer draws the reed tuft it always did.
+    from src import scene_site
     from src.pond_habit import apply_pond_habits
-    apply_pond_habits(plants, structures)
+    apply_pond_habits(plants, structures, scene_site.pond_rings(project, proj))
     # A cactus's pads or ball, a yucca's swords, roseroot's fleshy stems
     # (V2.93, F177). Additive; an older viewer draws the mat or bush it did.
     from src.succulent_habit import apply_succulent_habits
@@ -941,7 +942,6 @@ def build_scene(project: dict, *, year: int = 0,
 
     # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
     # the street where its side is known, and a roof hint on each building.
-    from src import scene_site
     site = scene_site.site_fields(project, proj, boundary_xy, buildings)
 
     # What the years took, said where and which (V3.46, F263, decision D4):

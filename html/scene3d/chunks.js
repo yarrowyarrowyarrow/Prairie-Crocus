@@ -140,6 +140,18 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15zh-meadowrue.js',
   'scene3d/15zi-solomons.js',
   'scene3d/15zj-raspberry.js',
+  // V4.75 (F369): the rose family's small five-petalled herbs, one model: marsh
+  // cinquefoil, the avens, silverweed and the two cinquefoils.
+  'scene3d/15zk-cinquefoils.js',
+  // The blue columbine: violet sepals, spurred petals with cream blades, a gold
+  // tuft; leaves cut in three and three again (V4.75, F369).
+  'scene3d/15zl-columbine.js',
+  // The hooded ladies' tresses: white hooded flowers in three rows winding up a
+  // stiff spike, narrow leaves at its foot (V4.75, F369).
+  'scene3d/15zm-ladiestresses.js',
+  // The ivy-leaved duckweed: chains of pointed fronds joined in threes, a
+  // tangle lying on the water (V4.75, F369).
+  'scene3d/15zn-duckweed.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

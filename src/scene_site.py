@@ -152,20 +152,10 @@ def _open_ring(coords, proj) -> list:
     return ring
 
 
-def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
-    """The ground's surfaces, bottom first: ``[{kind, ring, color?, label?,
-    base?}]``.
-
-    The outline's inside comes first, as lawn (``base``: where nothing else is
-    drawn, D3). Then every drawn area that lies flat (a shape with a height is
-    a building or a tree's crown and is in ``buildings``), in the order it was
-    drawn. A shape the table does not know keeps the person's colour."""
-    out = []
-    if boundary_xy and len(boundary_xy) >= 3 and not is_walk(project):
-        out.append({"kind": "lawn", "ring": [list(p) for p in boundary_xy],
-                    "base": True})
-    from src import scene_kinds
-    planted = None                       # where the plants stand, once
+def _flat_areas(project: dict, proj):
+    """Each drawn area that lies flat, as ``(feature, its open ring in scene
+    metres)``, in the order it was drawn. A shape with a height is a building or
+    a tree's crown and is in ``buildings``."""
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties") or {}
         geom = f.get("geometry") or {}
@@ -174,8 +164,33 @@ def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
                 or float(props.get("height_m") or 0.0) > 0.0):
             continue
         ring = _open_ring((geom.get("coordinates") or [[]])[0], proj)
-        if len(ring) < 3:
-            continue
+        if len(ring) >= 3:
+            yield f, ring
+
+
+def pond_rings(project: dict, proj) -> list:
+    """The drawn ponds' outlines: where what floats is on water, and not on the
+    ground (``src/pond_habit.py``, V4.75)."""
+    from src import yard_kinds
+    return [ring for f, ring in _flat_areas(project, proj)
+            if yard_kinds.look_of(f) == "water"]
+
+
+def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
+    """The ground's surfaces, bottom first: ``[{kind, ring, color?, label?,
+    base?}]``.
+
+    The outline's inside comes first, as lawn (``base``: where nothing else is
+    drawn, D3). Then every drawn area that lies flat, in the order it was
+    drawn. A shape the table does not know keeps the person's colour."""
+    out = []
+    if boundary_xy and len(boundary_xy) >= 3 and not is_walk(project):
+        out.append({"kind": "lawn", "ring": [list(p) for p in boundary_xy],
+                    "base": True})
+    from src import scene_kinds
+    planted = None                       # where the plants stand, once
+    for f, ring in _flat_areas(project, proj):
+        props = f.get("properties") or {}
         # By the feature's kind (V3.72): a deck or a rock garden is stored with
         # an older copy's shape type.
         from src import yard_kinds

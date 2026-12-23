@@ -57,6 +57,7 @@ const W = %s, out = { __broken: BROKEN };
 for (const key in W) {
   const m = HAND_MODELS[key], [H, Wd, p] = W[key], row = { months: [], builds: [], sum: 0 };
   if (!m) { out[key] = null; continue; }
+  row.flowerless = !!m.flowerless;
   for (let month = 1; month <= 12; month++) row.months.push(m.stage(p, month));
   const stages = new Set(row.months);
   DIED = true; row.winter = m.stage(p, 1); stages.add(row.winter); DIED = false;
@@ -120,13 +121,18 @@ def year_faults(row: dict, plant: dict) -> list:
     """What a model's year gets wrong, by tests/test_hand_models.py's rules."""
     out, months = [], row["months"]
     start, end = int(plant.get("bloom_start") or 0), int(plant.get("bloom_end") or 0)
-    if not start:
-        return ["no flowering is recorded for it: a model's stages follow one"]
-    if months[start - 1] not in ("bud", "flower"):
+    in_flower = {"bud", "flower", "full", "late", "seed"} & set(months)
+    if row.get("flowerless"):             # it says it draws none (the ivy-leaved duckweed, V4.75)
+        if in_flower:
+            out.append(f"it says it has no flower to draw, and is in '{sorted(in_flower)[0]}'")
+        start = 0
+    elif not start:
+        return ["no flowering is recorded for it: a model's stages follow one, or the model says `flowerless`"]
+    if start and months[start - 1] not in ("bud", "flower"):
         out.append(f"its first month in flower ({start}) is '{months[start - 1]}', not 'bud' or 'flower'")
-    if months[end - 1] not in ("flower", "full", "late"):
+    if start and months[end - 1] not in ("flower", "full", "late"):
         out.append(f"its last month in flower ({end}) is '{months[end - 1]}', not 'flower', 'full' or 'late'")
-    if months[(start - 3) % 12] in ("flower", "full", "late", "seed"):
+    if start and months[(start - 3) % 12] in ("flower", "full", "late", "seed"):
         out.append(f"two months before it flowers it is '{months[(start - 3) % 12]}'")
     if row["winter"] not in ("dry", "rest"):
         out.append(f"died back, it is '{row['winter']}', not 'dry' or 'rest'")

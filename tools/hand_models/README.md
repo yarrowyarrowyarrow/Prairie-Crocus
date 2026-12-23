@@ -82,7 +82,9 @@ metres through a long lens, which is past where a plant is drawn whole
 model, `html/scene3d/15ia-handcards.js`). Two more cameras are there to ask
 for by name: `--views high,above` photographs the flowering month from half
 way up the sky and from nearly overhead, where a far plant changes to its
-picture from above. `--turn 90` walks every camera a quarter of
+picture from above. A third, `leaf`, looks down at the leaves about its foot
+(V4.75), for a plant known by them: a row's `also` and `year` may name any of
+the three. `--turn 90` walks every camera a quarter of
 the way round the plant. `--variant 1` draws each plant as its model's other
 variant, which for the meadow-rues and the field pussytoes is the female
 (the names are the same, so give it a folder of its own). `--draw whole` has every made plant drawn whole

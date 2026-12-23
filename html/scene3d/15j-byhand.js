@@ -589,9 +589,14 @@ const _HAND_MATS = {};
 // much of the felt and the rest the leaf's own colour, which goes on turning
 // with the season under it), and `wind`, how far it gives to the wind where it
 // is stiffer than a herb.
+// `afloat` (V4.75): it lies on a pond. A drawn surface is pulled some pixels
+// toward the eye to win over the ground under it (02c-site.js, polygonOffset:
+// water by its rank), which hides whatever stands lower on it than that many: a
+// mat of duckweed from two metres on. So it is pulled further.
+const _HD_AFLOAT = { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 };
 function handMaterial(kind, surf, host, how) {
   const under = kind === 'leaf' && how && how.under, wind = (how && how.wind) || HAND_WIND;
-  const own = (under ? '|u' + under.join(',') : '') + (wind !== HAND_WIND ? '|w' + wind : '');
+  const own = (under ? '|u' + under.join(',') : '') + (wind !== HAND_WIND ? '|w' + wind : '') + (how && how.afloat ? '|f' : '');
   const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '') + (host ? '|host' : '') + own;
   if (_HAND_MATS[key]) return _HAND_MATS[key];
   let mat;
@@ -604,6 +609,7 @@ function handMaterial(kind, surf, host, how) {
                           doubleSide: true, wind: wind, host: !!host });
     if (kind === 'fuzz') { mat.alphaMap = handFuzzTexture(); mat.alphaTest = 0.3; }
   }
+  if (how && how.afloat) Object.assign(mat, _HD_AFLOAT);
   const inner = mat.onBeforeCompile, innerKey = mat.customProgramCacheKey;
   mat.onBeforeCompile = (shader) => {
     if (inner) inner(shader);
@@ -710,6 +716,18 @@ function _hdGrown(p) {
   return [Math.max(0.05, +p.mature_height_m || +p.height_m || 0.3), Math.max(0.1, +p.mature_canopy_m || +p.canopy_m || 0.3)];
 }
 
+// Where a plant stands: on the ground, or on the water it lives in, which in a
+// pond is an opaque sheet above it (src/pond_habit.py). And it is not drawn at
+// all once that is frozen: 23-pond.js's two rules for a plant of the water,
+// for one that is made by hand (V4.75, the ivy-leaved duckweed the first).
+function handFoot(p, x, y, terrain) {
+  return terrainHeightAt(x, y, terrain) + ((p.drawn && p.drawn.water_m) || 0);
+}
+function handSunk(p, month) {
+  const body = p.drawn && p.drawn.body;
+  return (body === 'floating' || body === 'submerged') && diedBack(p, month);
+}
+
 // A shrub made whole (`woody` on its model, V4.70) is what a vine beside it
 // climbs, as every other shrub is: told to 22-vines.js before the vines are
 // built (04-quality.js), by its light plant and where that stands.
@@ -729,6 +747,7 @@ function buildHandLayer(list, month, year, terrain) {
   if (!list || !list.length) return;
   const by = new Map();
   for (const p of list) {
+    if (handSunk(p, month)) continue;
     const model = handModelFor(p);
     const stage = model.stage(p, month);
     const v = indHash(p) % (model.variants || 2);
@@ -747,11 +766,12 @@ function buildHandLayer(list, month, year, terrain) {
     b.count = total; b.far = {}; b.near = null; b.ref = null;
     // From a distance: pictures of the whole plant on a card (15ia-handcards.js),
     // in the leaf colour of this month. With them the light plant is drawn as
-    // nothing from the start, and stays the shadow and the handle.
+    // nothing from the start, and stays the shadow and the handle. What floats
+    // has none: a card faces the eye, and half of it would be under the water.
     const tint = Object.create(b.plants[0]);
     tint.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || tint.color;
     tint.health = 1; tint.opacity = 1;
-    const cards = typeof handCardsFor === 'function' ? handCardsFor(b, bodyColor(tint, month)) : null;
+    const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, bodyColor(tint, month)) : null;
     b.card = null;
     if (cards) {
       b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0), cards.mat, total);
@@ -779,7 +799,7 @@ function buildHandLayer(list, month, year, terrain) {
       const pigCol = fadeColor(witherColor(_HD_WHITE, p.health), p.opacity);
       places[ii].forEach((pl, k) => {
         const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz;
-        const gy = terrainHeightAt(x, wy, terrain), rotY = rot0 + (k ? pl.dx * 3 : 0);
+        const gy = handFoot(p, x, wy, terrain), rotY = rot0 + (k ? pl.dx * 3 : 0);
         for (const part of HAND_PARTS) {
           if (b.far[part]) {
             setInst2(b.far[part], idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY,
