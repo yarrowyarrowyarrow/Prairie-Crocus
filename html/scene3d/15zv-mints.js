@@ -57,6 +57,22 @@
 // have nine teeth a side, not twenty-five, and their hairs are not drawn, nor the cups'.
 // Triangles in flower: 61,000; an open flower is 179, and all of them, their buds and cups
 // 41,000; the leaves 18,000.
+//
+// **Marsh skullcap** (*Scutellaria galericulata*):
+//   143255406  a pair close: a violet hood 7 mm long, bent down over the mouth like a
+//              cap; a lip 10 mm across, white in the middle with violet dots, blue-violet
+//              at its edge; two buds, clubs 7 mm long; cups rose-brown.
+//   407484422  a flower from the side: 18 mm from its cup to its lip, the tube curved up
+//              and three times as wide at its mouth; a dark red stem.
+//   541793918  a whole top: one or two flowers in the joint of a pair of full leaves,
+//              both on one side of the stem; leaves 20 to 26 mm, half as wide as long at
+//              the foot, three to five low teeth a side.
+//   49565475   after: two round caps to a joint, 5 mm, rose-brown, each with a crest,
+//              joints 14 to 19 mm apart, all to one side.
+//   581395833  a clump: eight stems leaning outward, leafy to the ground.
+// Estimated: how many stems (eight in flower, six without) and the winter.
+// Triangles in its first month in flower: 52,000; an open flower is 186, all of them with
+// their buds and caps 24,000, the leaves 26,000.
 
 (function () {
   const KINDS = {
@@ -71,7 +87,7 @@
     'stachys pilosa': {
       green: '#66873a', tall: 0.7, stems: [7, 6, 5], fill: [6, 6, 3], out: 0.32, lean: 0.12, high: [0.76, 0.21], thick: 0.001, stem: ['#858c46', '#ab8570'], hairs: 0.001, hair: '#e6e2d2',
       waves: { leaf: null, budded: [-2, -2], flower: [-0.1, 0.36], full: [0.1, 0.56], late: [0.52, 0.92], seed: [3, 4], dry: [3, 4] },
-      grow: [0.003, 1.2, 0.037], drawn: { full: 0.0034, late: 0.0055, seed: 0.0085, dry: 0.0085 }, from: 0.05,
+      grow: [0.003, 1.2, 0.037], drawn: { full: 0.0034, late: 0.0055, seed: 0.0085, dry: 0.0085 }, from: 0.05, young: 1.25,
       leaf: { most: 0.064, veins: 9, wide: 0.31, peak: 0.28, foot: 0.55, tip: 1.2, bite: 0.045, slant: 0.5, pleat: 0.028, hang: [0.1, 0.35], asym: 0, edge: [1, 1, 1], stalk: 0, lean: 0.95,
               least: 0.0095, bare: 0.05, full: 0.15 },
       ring: { n: 12, at: [0, 0.95, -0.95, 3.14, 4.09, 2.19], lift: 0.28, small: 0.62 },
@@ -84,6 +100,22 @@
         lines: [[0.05, 0.72, 0.17, 0.21], [0.05, 0.62, -0.12, -0.24], [0.06, 0.42, 0.42, 0.66], [0.06, 0.4, -0.45, -0.68], [0.26, 0.8, 0.02, -0.04], [0.28, 0.66, 0.36, 0.44]],
       },
       cup: ['#8b9050', '#a5796e'], gone: ['#6b8a1f', '#aebb45'], petal: ['#e9d6f4', '#c98fdf', '#d8a0dd'], eye: '#8b3a9e', pin: ['#e8d8ea', '#33222f'], dry: '#6b5642' },
+    'scutellaria galericulata': {
+      green: '#6e9449', tall: 0.5, stems: [8, 7, 5], fill: [6, 6, 2], out: 0.26, lean: 0.36, high: [0.72, 0.22], thick: 0.0008, stem: ['#7d4a40', '#8f804a'],
+      waves: { leaf: null, budded: [-2, -2], flower: [-0.2, 0.24], full: [0.2, 0.46], late: [0.55, 0.8], seed: [3, 4], dry: [3, 4] },
+      grow: [0.005, 1.15, 0.027], drawn: { late: 0.007, seed: 0.009, dry: 0.009 }, from: 0.06, young: 1.6, boughs: [0.09, 0.2, 0.6, 0.36],
+      leaf: { most: 0.036, veins: 5, wide: 0.44, peak: 0.2, foot: 0.72, tip: 1.05, bite: 0.05, slant: 0.5, pleat: 0.03, hang: [0.2, 0.4], asym: 0, edge: [1, 1, 1], stalk: 0.09, lean: 1.1,
+              least: 0.009, bare: 0, full: 0.15 },
+      ring: { n: 10, side: 4, turned: 0.36, at: [1, -1], lift: 0.75, small: 0.5, over: 0.85 },
+      flower: {
+        cup: { long: 0.0042, wide: 0.0013, shape: [[0, 0.5], [0.45, 1], [1, 0.95]], over: [[0, 0.6], [0.3, 1.8], [0.75, 1.65], [1, 0.1]], longer: 1.25, crest: [0.0016, 0.0026, 1.9] },
+        tube: { long: 0.0135, r: [0.0009, 0.0026], swell: 1.5, turn: -0.45, rows: 4, tint: 0.5 },
+        hood: { long: 0.0072, wide: 0.0034, shape: [[0.35, 1], [0.7, 0.95], [1, 0.45]], lean: 0.12, arch: 1.7, cup: 1.4, rows: 5, cols: 6, pale: 0 },
+        lip: { long: 0.0062, wide: 0.0052, shape: [[0.15, 0.62], [0.3, 0.72], [0.5, 1], [0.7, 1], [0.85, 0.85], [1, 0.5]], lean: 1.1, arch: 0.25, cup: -0.5, rows: 7, cols: 6, tint: [2.3, 0.5] },
+        bud: { long: 0.008, shape: [[0, 0.55], [0.35, 0.8], [0.7, 1.4], [0.92, 1.1], [1, 0]], hue: '#80678f' },
+        dots: [[0.12, -0.2], [0.12, 0.2], [0.26, 0], [0.26, -0.4], [0.26, 0.4], [0.4, -0.2], [0.4, 0.2], [0.54, 0], [0.52, -0.38], [0.52, 0.38]],
+      },
+      cup: ['#a88a62', '#b08a78'], gone: ['#a35f4e', '#dfa08c'], petal: ['#f1eaf8', '#8d79da', '#7759c6'], eye: '#4c3a94', pin: ['#e8d8ea', '#33222f'], dry: '#8a7360' },
   };
   let T = KINDS['mentha canadensis'];
   function colours() {
@@ -231,11 +263,12 @@
   // two sheets that start as the two halves of its rim, one arching over it, one
   // hanging under it in lobes. `as`: 'green' (a cup still shut), 'bud', 'open', 'gone'.
   const some = (x) => Math.max(0, Math.min(1, x)), ease = (x) => { const k = some(x); return k * k * (3 - 2 * k); };
-  function cup(B, o, d, as, size, dry, rnd) {
+  function cup(B, o, d, up, as, size, dry, rnd) {
     const C = colours(), Q = T.flower.cup, over = as === 'gone', w = Q.wide * size, v = 0.85 + 0.3 * rnd(), k0 = 0.9 + 0.2 * rnd();
     const hue = dry ? [_hdMul(C.dry, 0.7), C.dry] : over ? C.gone : as === 'green' ? [C.cup[0], handMix(C.cup[0], C.cup[1], 0.45)] : C.cup, lit = (c, a) => handLit([c[0] * v * k0, c[1] * v, c[2] * v], a);
     const shape = (over && Q.over) || Q.shape, n = Q.teeth || 6, l = Q.long * size * ((over && Q.longer) || 1), end = shape[shape.length - 1], e = _hdAdd(o, _hdMul(d, end[0] * l));
     handLathe(B.pig, o, d, shape.map(([x, r]) => [x * l, r * w]), n, (k) => lit(handMix(hue[0], hue[1], k), 0.25));
+    if (Q.crest) handKite(B.pig, _hdAdd(o, _hdAdd(_hdMul(d, l * 0.45), _hdMul(up, w * 0.85))), _hdUnit(_hdAdd(up, _hdMul(d, 0.7))), _hdCross(d, up), Q.crest[0] * size * (over ? Q.crest[2] : 1), Q.crest[1] * size * (over ? Q.crest[2] : 1), 0.55, lit(hue[0], 0.2), lit(hue[1], 0.4));
     if (!Q.teeth) return e;
     // Its teeth, one to a side, long points that spread when the flower is over.
     const u = _hdPerp(d), b = _hdCross(d, u), [long, open] = Q.tooth[over ? 1 : 0], r = end[1] * w, P = B.pig, at = P.pos.length / 3, shut = as === 'green' ? -0.25 : open;
@@ -260,7 +293,7 @@
       return at[i - 1][1] + (at[i][1] - at[i - 1][1]) * ease((x - at[i - 1][0]) / (at[i][0] - at[i - 1][0]));
     };
     const P = B.pig, from = P.pos.length, n = S.cols;
-    handSheet(P, _hdAdd(m, _hdMul(u, r)), a, _hdMul(u, -1), {
+    handSheet(P, _hdAdd(_hdSub(m, _hdMul(a, r * 0.25)), _hdMul(u, r * 0.97)), a, _hdMul(u, -1), {
       len: S.long * size, wid: 2, rows: S.rows, cols: S.cols, profile: half, wave: S.wave,
       bend: (x) => S.arch * x * x - S.lean * ease(x / 0.35), cup: (x) => 1.5708 + (S.cup - 1.5708) * ease(x / 0.5), col: inner, back: outer });
     // Where a point of it lies, `x` along and `w` across (-1 to 1), a hair over its inner face.
@@ -272,34 +305,34 @@
     };
   }
   function flower(B, o, d, up, as, size, dry, rnd) {
-    const C = colours(), F = T.flower, e = cup(B, o, d, as, size, dry, rnd);
+    const C = colours(), F = T.flower, e = cup(B, o, d, up, as, size, dry, rnd);
     if (as === 'green' || as === 'gone') return;
     const pale = C.petal[0], edge = handMix(C.petal[1], C.petal[0], 0.25 * rnd()), top = handMix(C.petal[2], C.petal[1], 0.4 * rnd());
     if (as === 'bud') {
-      handLathe(B.pig, _hdSub(e, _hdMul(d, 0.0005 * size)), d, F.bud.shape.map(([x, r]) => [x * F.bud.long * size, r * F.cup.wide * size]), 6, (k) => handLit(handMix(handMix(top, C.cup[1], 0.25), top, k), 0.5));
+      handLathe(B.pig, _hdSub(e, _hdMul(d, 0.0005 * size)), d, F.bud.shape.map(([x, r]) => [x * F.bud.long * size, r * F.cup.wide * size]), 6, (k) => handLit(F.bud.hue ? handMix(C.cup[1], handRgb(F.bud.hue), 0.35 + k) : handMix(handMix(top, C.cup[1], 0.25), top, k), 0.5));
       return;
     }
-    const t = F.tube.turn, pts = handPath(_hdAdd(o, _hdMul(d, F.cup.long * 0.6 * size)), d, _hdAdd(_hdMul(d, Math.cos(t)), _hdMul(up, Math.sin(t))), F.tube.long * size, 2, 1);
-    const m = pts[2], a = _hdUnit(_hdSub(m, pts[1])), u = _hdUnit(_hdSub(up, _hdMul(a, _hdDot(up, a)))), s = _hdCross(a, u), r = F.tube.r[1] * size;
+    const t = F.tube.turn, pts = handPath(_hdAdd(o, _hdMul(d, F.cup.long * 0.6 * size)), d, _hdAdd(_hdMul(d, Math.cos(t)), _hdMul(up, Math.sin(t))), F.tube.long * size, F.tube.rows || 2, 1), n = pts.length - 1;
+    const m = pts[n], a = _hdUnit(_hdSub(m, pts[n - 1])), u = _hdUnit(_hdSub(up, _hdMul(a, _hdDot(up, a)))), s = _hdCross(a, u), r = F.tube.r[1] * size;
     const wide = (k) => size * (F.tube.r[0] + (F.tube.r[1] - F.tube.r[0]) * Math.pow(k, F.tube.swell));
-    handTube(B.pig, pts, wide, 5, (k) => handLit(handMix(pale, top, 0.35 + 0.5 * k), 0.55));
+    handTube(B.pig, pts, wide, F.tube.rows ? 7 : 5, (k) => handLit(handMix(pale, top, (F.tube.tint || 0.35) + 0.5 * k), 0.55));
     // The dark of its throat, well down.
-    handStar(B.pig, pts[1], a, 0, 6, [wide(0.5) * 0.9, 0], null, handLit(_hdMul(handMix(C.eye, C.pin[1], 0.6), 0.35), 0), handLit(_hdMul(handMix(C.eye, C.pin[1], 0.4), 0.6), 0));
-    lip(B, m, a, u, r, size, F.hood, (x) => handLit(handMix(top, C.eye, 0.35 * (1 - x)), 0.6), (x, w) => handLit(handMix(top, pale, 0.35 * x + 0.2 * w * w), 0.6));
-    const on = lip(B, m, a, _hdMul(u, -1), r, size, F.lip, (x, w) => handLit(handMix(pale, edge, ease(Math.max(Math.abs(w) * 0.9, x) * 1.7 - 0.65)), 0.75), () => handLit(handMix(edge, pale, 0.4), 0.7));
+    handStar(B.pig, pts[n - 1], a, 0, 6, [wide(1 - 1 / n) * 0.9, 0], null, handLit(_hdMul(handMix(C.eye, C.pin[1], 0.6), 0.35), 0), handLit(_hdMul(handMix(C.eye, C.pin[1], 0.4), 0.6), 0));
+    lip(B, m, a, u, r, size, F.hood, (x) => handLit(handMix(top, C.eye, 0.35 * (1 - x)), 0.6), (x, w) => handLit(handMix(top, pale, (F.hood.pale == null ? 0.35 : F.hood.pale) * x + 0.2 * w * w), 0.6));
+    const tint = F.lip.tint || [1.7, 0.65], on = lip(B, m, a, _hdMul(u, -1), r, size, F.lip, (x, w) => handLit(handMix(pale, edge, ease(Math.max(Math.abs(w) * 0.9, x) * tint[0] - tint[1])), 0.75), () => handLit(handMix(edge, pale, 0.4), 0.7));
     // What is written on its lip: lines that run down it from the mouth, or dots.
     const P = B.pig, ink = (k) => handLit(handMix(edge, C.eye, k), 0.6);
     for (const [x0, x1, w0, w1] of F.lines || []) {
-      const at = P.pos.length / 3, n = 2;
-      for (let i = 0; i <= n; i++) {
-        const k = i / n, x = x0 + (x1 - x0) * k, w = w0 + (w1 - w0) * Math.pow(k, 1.4) + 0.04 * (rnd() - 0.5), g = 0.045 * (1 - 0.6 * k), c = ink(0.95 - 0.35 * k);
+      const at = P.pos.length / 3;
+      for (let i = 0; i <= 2; i++) {
+        const k = i / 2, x = x0 + (x1 - x0) * k, w = w0 + (w1 - w0) * Math.pow(k, 1.4) + 0.04 * (rnd() - 0.5), g = 0.045 * (1 - 0.6 * k), c = ink(0.95 - 0.35 * k);
         _hdVert(P, on(x, w - g), c, 9, 0); _hdVert(P, on(x, w + g), c, 9, 0);
       }
-      for (let i = 0; i < n; i++) { const e = at + 2 * i; P.idx.push(e, e + 1, e + 2, e + 1, e + 3, e + 2); }
+      for (let i = 0; i < 2; i++) { const e = at + 2 * i; P.idx.push(e, e + 1, e + 2, e + 1, e + 3, e + 2); }
     }
     for (const [x, w] of F.dots || []) {
-      const at = P.pos.length / 3, g = 0.06 + 0.03 * rnd(), c = ink(0.7 + 0.3 * rnd()), h = 0.045 + 0.03 * rnd();
-      for (const [e, f] of [[-h, 0], [0, g], [h, 0], [0, -g]]) _hdVert(P, on(some(x + e), w + f), c, 9, 0);
+      const at = P.pos.length / 3, g = 0.028 + 0.02 * rnd(), c = ink(0.6 + 0.4 * rnd()), h = 0.03 + 0.03 * rnd(), y = x + 0.06 * (rnd() - 0.5), z = w + 0.1 * (rnd() - 0.5);
+      for (const [e, f] of [[-h, 0], [0, g], [h, 0], [0, -g]]) _hdVert(P, on(some(y + e), z + f), c, 9, 0);
       P.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
     }
     // Its anthers, in pairs under the hood.
@@ -312,7 +345,7 @@
   // The flowers of one joint, `T.ring.at` the ways they look round the stem from the
   // first of its leaves. `gone`, `bud`: their shares; `far`: how far above the open
   // ones it is (0 to 1), where a bud is only its cup.
-  function ring(B, q, r, size, gone, bud, far, dry, rnd) {
+  function ring(B, q, r, size, gone, bud, far, dry, rnd, face) {
     const C = colours(), R = T.ring, F = T.flower, v = _hdCross(q.ax, q.side);
     if (!B.whole()) {
       const as = gone > 0.5 ? 'gone' : bud > 0.5 ? 'green' : 'open', w = r + (as === 'open' ? F.cup.long * 0.5 + F.tube.long + F.hood.long * 0.6 : F.cup.long * 1.6) * size;
@@ -320,8 +353,10 @@
       handLathe(B.pig, _hdAdd(q.at, _hdMul(q.ax, -w * 0.1)), q.ax, [[0, r], [w * 0.4, w], [w * 0.75, r]], 6, () => handLit(hue, 0.4));
       return;
     }
+    // `turned`: the flowers of a pair both look to the same side of the stem, `face`.
+    const f = R.turned ? _hdUnit(_hdSub(face, _hdMul(q.ax, _hdDot(face, q.ax)))) : q.side, h = R.turned ? _hdCross(q.ax, f) : v;
     for (const at of R.at) {
-      const z = at + 0.25 * (rnd() - 0.5), out = _hdAdd(_hdMul(q.side, Math.cos(z)), _hdMul(v, Math.sin(z))), l = R.lift + 0.2 * (rnd() - 0.5) + (bud > 0.5 ? 0.85 * far : 0);
+      const z = at * (R.turned || 1) + 0.25 * (rnd() - 0.5), out = _hdAdd(_hdMul(f, Math.cos(z)), _hdMul(h, Math.sin(z))), l = R.lift + 0.2 * (rnd() - 0.5) + (bud > 0.5 ? 0.85 * far : 0);
       const d = _hdAdd(_hdMul(out, Math.cos(l)), _hdMul(q.ax, Math.sin(l))), up = _hdSub(_hdMul(q.ax, Math.cos(l)), _hdMul(out, Math.sin(l))), x = rnd();
       flower(B, _hdAdd(q.at, _hdMul(out, r * 0.8)), d, up, x < gone ? 'gone' : x > 1 - bud ? (far > 0.2 ? 'green' : 'bud') : 'open', size * (0.92 + 0.16 * rnd()), dry, rnd);
     }
@@ -374,7 +409,7 @@
     for (const q of joints(pts, ref, ks, rnd)) {
       const t = n - 1 - q.j, low = Math.min(1, 0.7 + 1.6 * q.k), K = young && q.k < 0.75 ? early : L, down = (1 - q.k) * len;
       const small0 = !T.grow ? [0.26, 0.45, 0.66, 0.88][t] || 1 : (L.least + (most - L.least) * Math.pow(some((down - (young || bare ? 0 : L.bare * size)) / ((young || bare ? 0.07 : L.full - L.bare) * size)), 0.8)) / most;
-      const l = most * small0 * low * (bare ? 0.92 : 1) * (S.side ? 0.7 : 1) * (young && K.share || 1) * (0.9 + 0.2 * rnd());
+      const l = most * small0 * low * (bare ? 0.92 : 1) * (S.side ? 0.7 : 1) * (young && (K.share || T.young) || 1) * (0.9 + 0.2 * rnd());
       if (!dry) {
         const lift = T.grow ? (small0 < 0.25 && !young ? Math.min(1.35, 0.45 + 0.12 * t) : t < 2 ? 0.6 : L.lean + 0.3 * (1 - q.k) + 0.18 * rnd()) : [0.4, 0.72, 0.95][t] || L.lean + 0.18 * rnd();
         for (const s of [1, -1]) {
@@ -405,7 +440,7 @@
       if (T.ball) ball(B, q, thick(q.k), size * (1 - 0.42 * bud) * (gone > 0.5 ? 0.86 : 1) * (0.92 + 0.16 * rnd()) * (S.st === 'budded' ? 0.8 : 1), gone, bud, dry, rnd);
       else {
         const far = some((x - Math.max(0, wave[1] + shift)) / Math.max(0.1, 1 - Math.max(0, wave[1])));
-        ring(B, q, thick(q.k), size * (bud > 0.5 ? 1 - (1 - T.ring.small) * far : gone > 0.5 ? Math.min(1, 0.55 + 0.15 * t) : 1), gone, bud, S.st === 'budded' ? 1 : far, dry, rnd, S.face);
+        ring(B, q, thick(q.k), size * (bud > 0.5 ? 1 - (1 - T.ring.small) * far : gone > 0.5 ? Math.min(1, (T.ring.over || 0.55) + 0.15 * t) : 1), gone, bud, S.st === 'budded' ? 1 : far, dry, rnd, S.face);
       }
     }
   }
@@ -419,7 +454,7 @@
       const at = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out], d0 = handDir(az, 1.571 - 0.03 - T.lean * out * (0.6 + 0.8 * rnd()));
       const len = H * (T.high[0] + T.high[1] * rnd()) * (1 - 0.1 * out) * (bare ? 0.5 + 0.34 * rnd() : 1);
       shoot(B, { at: at, d0: d0, d1: _hdUnit(_hdLerp(d0, [0, 1, 0], 0.65)), len: len, spin: spin, fat: bare ? 0.8 : 1, bare: bare, dry: st === 'dry', young: st === 'leaf',
-                 wave: (T.waves || STAGES)[st], st: st, size: Math.min(1.1, Math.max(0.7, H / tall)), most: Math.min(T.leaf.most, H * T.leaf.most / tall), rnd: rnd });
+                 wave: (T.waves || STAGES)[st], st: st, face: handDir(az + 0.6 * Math.sin(spin * 5), 0), size: Math.min(1.1, Math.max(0.7, H / tall)), most: Math.min(T.leaf.most, H * T.leaf.most / tall), rnd: rnd });
     }
   }
 
