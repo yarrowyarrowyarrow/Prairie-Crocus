@@ -277,7 +277,8 @@
     if (bare) return;
     const n = Math.max(3, Math.round(len / (T.gap * s))), a0 = q() * 6.283;
     for (let j = 0; j < n; j++) {
-      const k = 0.08 + 0.92 * (j + 0.6 * q()) / n, e = Math.min(1, (1 - k) * len / (0.24 * s)), qj = mulberry32(Math.floor(q() * 1e9));
+      const k = 0.08 + 0.92 * (j + 0.6 * q()) / n, e = Math.min(1, (1 - k) * len / (0.24 * s));
+      const qj = mulberry32(Math.floor(q() * 1e9));
       if (!B.whole() && j % 3) continue;
       const at = handAlong(pts, k), size = s * S.leaf * (0.34 + 0.66 * Math.sin(1.571 * e)) * (k < 0.14 ? 0.75 : 1) * B.n(1, 1.35);
       leaf(B, at.at, handRing(at.dir, a0 + j * 2.513 + 0.4 * (qj() - 0.5), 0.35 + 0.65 * e).t, size, B.whole() && size > 0.6 * s && k > 0.12 ? 5 : 3, green(k, qj), qj);
@@ -296,7 +297,8 @@
     bristles(B, pts, rad, 0.0022, done ? t.ash : t.pale);
     const a0 = q() * 6.283;
     for (let j = 0; j < T.shoots; j++) {
-      const k = T.from + (1 - T.from) * (j + 0.5 * q()) / (T.shoots - 0.5), at = handAlong(pts, Math.min(1, k)), qj = mulberry32(Math.floor(q() * 1e9));
+      const k = T.from + (1 - T.from) * (j + 0.5 * q()) / (T.shoots - 0.5), at = handAlong(pts, Math.min(1, k));
+      const qj = mulberry32(Math.floor(q() * 1e9));
       const f = handRing(at.dir, a0 + j * 2.513, 0.85), long = s * S.shoot * (T.shoot[0] + T.shoot[1] * Math.sin(Math.PI * Math.min(1, (j + 1.2) / T.shoots)) * (0.7 + 0.6 * qj()));
       const side = handPath(at.at, f.t, _hdUnit(_hdLerp(f.t, [0, 1, 0], 0.55)), long, B.n(4, 2), 1), tip = handAlong(side, 1);
       handTube(B.pig, side, (x) => 0.0013 * (1 - 0.4 * x), B.n(4, 3), handLit(done ? t.ash : handMix(t.blush, t.shoot, 0.6), 0.15));

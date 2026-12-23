@@ -273,7 +273,7 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("applyWindShader(shader, strength, opts.stiffness ?? 1.0, opts.host);", surface)
         self.assertIn("(opts.host ? '|h' : '')", surface, "the program's key must tell the two shaders apart")
         self.assertEqual(surface.count("_windSway("), 3, "one formula, for a plant's own vertices and for what sits on it")
-        self.assertIn("function handMaterial(kind, surf, host)", kit)
+        self.assertIn("function handMaterial(kind, surf, host, how)", kit)
         self.assertIn("(host ? '|host' : '')", kit)
         self.assertEqual(kit.count("host: !!host"), 2)
         self.assertIn("function handCardLit(shader)", cards)
