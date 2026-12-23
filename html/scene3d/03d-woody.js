@@ -560,6 +560,7 @@ function _wdCard(F, A, T, S, w, h, shade) {
   return hw;
 }
 
+const WOODY_SHORT = 0.33;      // how far short of its shoot's end the last pictured branch end starts, a share of its own length
 function _woodyLeaves(G) {
   const P = G.P, rng = G.rng, F = G.F, sp = P.spray, end = P.sprig;
   const w = sp.w * P.L * P.gain, h = end ? end.h * P.gain : sp.h * P.L * P.gain;
@@ -576,10 +577,11 @@ function _woodyLeaves(G) {
     const turn = rng() * 6.283;
     for (let k = 0; k < n; k++) {
       // The last spray continues the shoot; the others stand off round it.
-      const f = n === 1 ? 0.55 : k / (n - 1), tipward = k === n - 1;
+      // (`on`: the wood goes on past this one, and they all stand off it.)
+      const f = n === 1 ? 0.55 : k / (n - 1), tipward = k === n - 1 && !s.on;
       let at = _lbMix(s.a, s.b, 1 - f * 0.9, f * 0.9);
       if (end) {                                  // the last starts a third of itself short of the shoot's end, and so hides it
-        const run = _wdClamp(1 - 0.33 * h / Math.max(1e-3, lens[si] - h * 0.5), 0, 1), g = n === 1 ? run : f * run;
+        const run = _wdClamp(1 - WOODY_SHORT * h / Math.max(1e-3, lens[si] - h * 0.5), 0, 1), g = n === 1 ? run : f * run;
         at = _lbMix(s.a, s.b, 1 - g, g);
       }
       // (Round it; or to its two sides, where its branches lie flat: 22g-conifers.js.)

@@ -291,6 +291,31 @@ class TheBodies(unittest.TestCase):
                 self.assertLess(g["lowest"] - g["bare"], 0.17)
         self.assertGreater(seen, 20)
 
+    def test_no_twig_is_two_side_by_side(self):
+        """A branch end is a picture with its own twig in it. Where one lies
+        along the wood, the wood stops at its foot: run on, it was a second twig
+        a few millimetres from the first (V4.76)."""
+        got = run_node(_bodies() + """
+const PS = %s, out = {};
+let G = null, W = []; { const was = _hbEnds; _hbEnds = (g, ...a) => { G = g; return was(g, ...a); }; }
+{ const was = woodStrip; woodStrip = (S, a, b, ...r) => { W.push([a, b]); return was(S, a, b, ...r); }; }
+for (const n in PS) {
+  W = []; const p = PS[n];
+  if (p.drawn.body === 'crown') buildCrownGeo(p, 0); else buildWoodyGeo(p, 0);
+  const h = G.P.sprig.h * G.P.gain; let along = 0, past = 0;
+  for (const f of G.feet) for (const [a, b] of W) {
+    const d = _lbAdd(b, a, -1), l = _hbLen(d), v = _lbAdd(f.root, a, -1), t = _hbDot(v, d) / l;
+    if (t < 0 || t > l || _hbLen(_lbAdd(v, d, -t / l)) > 1e-6 || _hbDot(f.T, d) / l < 0.9999) continue;
+    along++; if (l - t > 0.05 * h) past++;
+  }
+  out[n] = [G.feet.length, along, past];
+}
+console.log(JSON.stringify(out));""" % json.dumps({n: self.plants[n] for n in ("alnus alnobetula", "cornus sericea", "populus tremuloides")}))
+        for name, (cards, along, past) in got.items():
+            with self.subTest(name):
+                self.assertGreater(along, 0.08 * cards, "none lies along its shoot: nothing was tested")
+                self.assertEqual(past, 0)
+
     def test_a_birch_is_open_and_the_sky_is_seen_through_it(self):
         """Through a paper birch's crown a third of what is behind it shows, by
         its photograph, in gaps all over it and not in a few large ones: it wears

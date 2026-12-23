@@ -222,7 +222,14 @@ function _hbTube(B, pts, rs, sides, shade) {
 // One axis's wood: round while it is thick enough to be seen round, then a
 // strip that faces the eye (02f-bark.js).
 function _hbWood(G, pts, rs) {
-  const shade = 0.6 + 0.32 * _wdClamp(pts[pts.length - 1][1] / G.P.H, 0, 1);
+  const shade = 0.6 + 0.32 * _wdClamp(pts[pts.length - 1][1] / G.P.H, 0, 1), end = G.P.sprig, m1 = pts.length - 1;
+  // Its last leaves are a picture, twig and all, that starts short of its end
+  // (`_woodyLeaves`): there the wood stops, or the twig is two side by side (V4.76).
+  if (end) {
+    const k = Math.max(0.15, 1 - (WOODY_SHORT - 0.02) * end.h * G.P.gain / Math.max(1e-6, _hbLen(_lbAdd(pts[m1], pts[m1 - 1], -1))));
+    pts = [...pts.slice(0, m1), _lbMix(pts[m1 - 1], pts[m1], 1 - k, k)];
+    rs = [...rs.slice(0, m1), rs[m1 - 1]];
+  }
   let i = 0;
   while (i < pts.length && rs[i] >= G.tube) i++;
   if (i > 1) {
@@ -345,7 +352,7 @@ function _hbAxis(G, hb, at, d, Q, most) {
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
       if (few[i] > 2 || b[1] <= G.bare) continue;
-      G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b });
+      G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b, on: i < pts.length - 1 });
     }
     _hbWood(G, pts, rs);
   }
