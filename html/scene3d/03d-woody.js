@@ -560,26 +560,22 @@ function _wdCard(F, A, T, S, w, h, shade) {
   return hw;
 }
 
-// How many of its `n` sprays each shoot carries: by its length; but where some
-// go on into others (`on`: 22h-habit.js), a shoot's end no fewer than two while
-// there are enough. One alone is drawn in when it is seen edge on
-// (22f-spraylook.js), and left a bare stick with its berries on (V4.76).
+// How many of its `n` sprays each shoot carries: by its length. Where some go
+// on into others (`on`: 22h-habit.js), a shoot's end with fewer than two is
+// given what it lacks by the fullest: one alone is drawn in when it is seen
+// edge on (22f-spraylook.js), and left a bare stick with its berries on (V4.76).
 function _woodyShares(n, shoots, lens) {
-  const ends = shoots.filter((s) => !s.on).length, few = new Set();
+  const total = lens.reduce((x, y) => x + y, 0) || 1, ends = shoots.filter((s) => !s.on).length;
   const least = ends < shoots.length ? Math.min(2, Math.floor(0.7 * n / ends)) : 0;
-  let rate = 0;
-  for (let was = -1; few.size > was;) {
-    was = few.size;
-    rate = Math.max(0, n - least * was) / Math.max(1e-6, lens.reduce((x, l, i) => (few.has(i) ? x : x + l), 0));
-    shoots.forEach((s, i) => { if (!s.on && rate * lens[i] < least) few.add(i); });
+  let owed = 0, lack = 0;
+  const has = lens.map((l) => { owed += n * l / total; const m = Math.floor(owed); owed -= m; return m; });
+  const full = has.map((m, i) => i).sort((a, b) => has[b] - has[a] || a - b);
+  shoots.forEach((s, i) => { if (!s.on && has[i] < least) { lack += least - has[i]; has[i] = least; } });
+  for (let was = 0; lack > 0 && lack !== was;) {
+    was = lack;
+    for (const i of full) if (lack > 0 && has[i] > (shoots[i].on ? 1 : least)) { has[i]--; lack--; }
   }
-  let owed = 0;
-  return shoots.map((s, i) => {
-    if (few.has(i)) return least;
-    const m = Math.floor(owed += rate * lens[i]);
-    owed -= m;
-    return m;
-  });
+  return has;
 }
 
 const WOODY_SHORT = 0.33;      // how far short of its shoot's end the last pictured branch end starts, a share of its own length

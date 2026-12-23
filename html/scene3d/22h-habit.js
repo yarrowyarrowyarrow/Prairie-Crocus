@@ -160,6 +160,13 @@ function _hbEnds(G, hb, n, h) {
     const d = _lbUnit([0.5 * cs + (rng() - 0.5) * 0.4, 1, 0.5 * sn + (rng() - 0.5) * 0.4]);
     out.push(_hbWithin(G, { b: [cs * s - 0.5 * h * d[0], t * H - 0.5 * h * d[1], sn * s - 0.5 * h * d[2]], d, run: 0 }));
   }
+  // Up to the recorded height, all of them together, by where the leaves at the
+  // highest one's tip really stand (their picture starts short of its end:
+  // 03d-woody.js). A body is stretched to fit what falls short, and a knee-high
+  // rose's leaves had come out a fifth too long (V4.76).
+  const past = (G.P.sprig ? 1 - WOODY_SHORT : 1) * h, tip = (q) => q.b[1] + past * q.d[1], top = out.reduce((x, q) => (tip(q) > tip(x) ? q : x), out[0]);
+  const lift = top && top.b[1] > 0 ? _wdClamp((0.97 * H - past * top.d[1]) / top.b[1], 1, 1.6) : 1;
+  for (const q of out) q.b[1] *= lift;
   return out;
 }
 
