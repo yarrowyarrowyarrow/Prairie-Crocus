@@ -249,6 +249,10 @@ def main(argv=None) -> int:
     ap.add_argument("--variant", type=int, default=0, choices=(0, 1),
                     help="1: each plant as its model's other variant (a meadow-rue's female); same names, so a "
                          "folder of its own")
+    ap.add_argument("--like", default="",
+                    help="a folder of pictures already taken: stand where each of the same name stood, whatever is "
+                         "drawn this time (a close-up of one part picks its place from the model, and an older "
+                         "viewer has none)")
     ap.add_argument("--by-rule", action="store_true",
                     help="draw each plant by the general layers: the pictures before, from this checkout")
     args = ap.parse_args(argv)
@@ -265,6 +269,11 @@ def main(argv=None) -> int:
                                    months=tuple(int(m) for m in args.months.split(",") if m), kind=args.kind)
     else:
         routes, shots = jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views, variant=args.variant)
+    if args.like:
+        stood = json.loads((Path(args.like) / "counts.json").read_text(encoding="utf-8"))
+        for shot in shots:
+            if "at" in stood.get(shot["name"], {}):
+                shot.update(at=stood[shot["name"]]["at"], looks_at=stood[shot["name"]]["looks_at"], part=None)
     job = out / "job.json"
     job.write_text(json.dumps({"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail,
                                "still": bool(args.woody)}), encoding="utf-8")
@@ -282,7 +291,8 @@ def main(argv=None) -> int:
     for line in run.stdout.splitlines():
         if line.startswith("{"):
             got = json.loads(line)
-            counts[got["name"]] = {"triangles": got["triangles"], "whole": got["whole"], "cards": got.get("cards")}
+            counts[got["name"]] = {"triangles": got["triangles"], "whole": got["whole"], "cards": got.get("cards"),
+                                   "at": got.get("at"), "looks_at": got.get("looks_at")}
             if got.get("parts"):
                 counts[got["name"]]["parts"] = got["parts"]
         elif line.startswith(("PAGEERROR", "FAILED")):

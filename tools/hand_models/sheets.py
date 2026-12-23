@@ -5,6 +5,11 @@ made by hand, and the new one through its year (F369; V4.48 on).
 
     python tools/hand_models/sheets.py OUT --before B --after A --was V4.49 --now V4.50 NAMES...
     python tools/hand_models/sheets.py OUT --before B --after A --was … --now … --refs R NAMES...
+    python tools/hand_models/sheets.py OUT --woody --before B --after A --was … --now … NAMES...
+
+``--woody`` is for trees, shrubs and vines (woody_shots.json): their part from
+0.3 m, the crown from 1 m and the whole from 4 m, before over after, then the
+year. Take A first and B with ``--like A``, so each pair is from one place.
 
 B and A are folders of pictures from ``shoot.py`` (B taken with ``--root`` on
 the release before). With ``--refs R`` the sheet also carries the photographs
@@ -110,6 +115,62 @@ def sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path
     return im
 
 
+def woody_sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path | None, was: str, now: str):
+    """The sheet for one tree, shrub or vine: three views of the month its row
+    shows first (its flowers), as they were over as they are, and its year."""
+    from PIL import Image, ImageDraw
+    import model_references as mr
+    slug, size = mr.slug(sci), 440
+    month = next(iter(want["shots"]))
+    views = [(v, say) for v, say in (("macro", "from 0.3 m"), ("near", "from 0.7 m"), ("m1", "from 1 m"),
+                                     ("m4", "from 4 m"), ("m10", "from 10 m"))
+             if (after / f"{slug}_m{month}_{v}.jpg").exists()]
+    views = [v for v in views if v[0] != "near" or len(views) < 4][:4]
+    extras = (want.get("year") or [])[:4]
+    wide = max(len(views), len(extras))
+    im = Image.new("RGB", (size * wide + 10 * (wide + 1),
+                           64 + 2 * (size + 62) + (size + 62 if extras else 0) + (394 if refs else 0)), "white")
+    d = ImageDraw.Draw(im)
+    d.text((14, 14), f"{row['common_name'].split(' (')[0]}: before and after ({now})", fill=(20, 20, 20), font=_font(30))
+    y = 60
+
+    def line(title, colour, cells):
+        nonlocal y
+        d.text((12, y), title, fill=colour, font=_font(20))
+        for k, (path, caption) in enumerate(cells):
+            x = 10 + k * (size + 10)
+            im.paste(_cell(path, size), (x, y + 30))
+            d.text((x + 4, y + 34 + size), caption, fill=(60, 60, 60), font=_font(14))
+        y += size + 62
+
+    for folder, title, colour in ((before, f"BEFORE ({was})", (150, 40, 40)), (after, "AFTER, from the same places", (30, 110, 50))):
+        line(title, colour, [(folder / f"{slug}_m{month}_{v}.jpg", f"month {month}, {say}") for v, say in views])
+    if extras:
+        line("AFTER, through the year", (30, 110, 50), [(after / f"{slug}_{key}.jpg", caption) for key, caption in extras])
+    if refs:
+        _credits(im, d, y, refs, slug, want)
+    return im
+
+
+def _credits(im, d, y: int, refs: Path, slug: str, want: dict) -> None:
+    """The photographs it was built from, each with its credit: the owner's copy."""
+    from PIL import Image
+    index = json.loads((refs / "index.json").read_text(encoding="utf-8")).get(slug, {})
+    d.text((12, y), "Photographs it was built from", fill=(40, 40, 120), font=_font(20))
+    x = 10
+    for photo in want.get("refs") or []:
+        path = refs / slug / f"{photo}.jpg"
+        if not path.exists():
+            continue
+        ph = Image.open(path).convert("RGB")
+        ph.thumbnail((400, 300), Image.LANCZOS)
+        im.paste(ph, (x, y + 30))
+        credit = (index.get(str(photo), {}).get("attribution") or "").replace("some rights reserved", "").replace("(c)", "©")
+        d.text((x, y + 334), f"iNaturalist {photo}", fill=(90, 90, 90), font=_font(11))
+        d.text((x, y + 348), credit[:max(8, ph.width // 9)], fill=(90, 90, 90), font=_font(11))
+        x += ph.width + 12
+
+
 def strips(names: list, folder: Path) -> list:
     """For each plant, the flowering month's close, whole and far pictures in
     ``folder`` side by side as ``<slug>_strip.jpg``: one image to look at after
@@ -198,6 +259,7 @@ def main(argv=None) -> int:
     ap.add_argument("--was", required=True, help="the release the before pictures are of")
     ap.add_argument("--now", required=True)
     ap.add_argument("--refs", default="", help="the owner's picked photographs: the copy that is not committed")
+    ap.add_argument("--woody", action="store_true", help="trees, shrubs and vines: the rows of woody_shots.json")
     ap.add_argument("--overview", default="", metavar="TITLE",
                     help="also the plants named on one page, a row each, as _<first word of the title>.jpg")
     args = ap.parse_args(argv)
@@ -205,11 +267,12 @@ def main(argv=None) -> int:
     import shoot
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
-    plan, out = shoot.spec(), Path(args.out)
+    plan, out = shoot.spec(args.woody), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for sci in args.names:
-        im = sheet(sci, rows[sci], plan.get(sci, {}), Path(args.before), Path(args.after),
-                   Path(args.refs) if args.refs else None, args.was, args.now)
+        lay = woody_sheet if args.woody else sheet
+        im = lay(sci, rows[sci], plan.get(sci, {}), Path(args.before), Path(args.after),
+                 Path(args.refs) if args.refs else None, args.was, args.now)
         im.save(out / f"{mr.slug(sci)}.jpg", quality=88 if args.refs else 80)
         print(f"{sci}: {im.size[0]} x {im.size[1]}")
     if args.overview:
@@ -217,7 +280,7 @@ def main(argv=None) -> int:
         name = "_" + "".join(c for c in args.overview.split()[0].lower() if c.isalnum()) + ".jpg"
         page.save(out / name, quality=84)
         print(f"{out / name}: {page.size[0]} x {page.size[1]}")
-    if not args.refs:                      # with the copy the plan keeps: the plan's table too
+    if not args.refs and not args.woody:   # with the copy the plan keeps: the plan's table too
         print("\n" + table(args.names, Path(args.before), Path(args.after), args.was))
     return 0
 

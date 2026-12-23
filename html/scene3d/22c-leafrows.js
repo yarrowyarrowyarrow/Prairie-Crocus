@@ -242,6 +242,17 @@ const LEAF_BY_SPECIES = {
     twig: { col: '#8c6650', old: '#7a665a', r: 0.0013 }, bud: { len: 0.007, wid: 0.004, col: '#a0793e', lean: 0.1 } },
   'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
   'ribes oxyacanthoides': { stalk: 0.45, leaf: { shape: _LR_GOOSE }, twig: { col: '#9c8a74', old: '#85786a' } },
+  // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
+  // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.
+  'lonicera dioica': { gap: 0.062, side: 0.21, angle: 0.8, aspect: 0.74, stalk: 0.03, lean: 1.15, weight: 0.62, flat: 0.6, light: 0.9, flip: 0.16, gloss: 0.4,
+                       back: [1.75, 1.6, 2.6], leaf: { wide: 0.58, peak: 0.52, foot: 0.16, tip: 0.62, base: 0.6, point: 0.015, veins: 6, pale: 0.3, quilt: 0.05, droop: 0.6, fold: 0.2, wave: 0.02 },
+                       twig: { col: '#a98f6a', old: '#9b8462', green: '#a3a45e', r: 0.0012 }, bud: { len: 0.004, wid: 0.002, col: '#a98a5c', lean: 0.5 } },
+  // 417626925, 229312431 and 298297864: three leaflets 4 to 7 cm long on thin stalks of their own, each heart-shaped at its
+  // foot and drawn to a long point, one or two coarse teeth on some; they hang, tips down, from purple-brown stems.
+  'clematis occidentalis': { gap: 0.07, side: 0.24, angle: 0.85, aspect: 0.86, stalk: 0.55, lean: 1.1, weight: 1.0, flat: 0.5, light: 0.75, stray: 1.0, flip: 0.12, gloss: 0.22,
+                             stalkCol: '#9a7a62', ribCol: '#8f8a5a', back: [1.3, 1.25, 1.45], parts: { pairs: [[0.3, 1.15, 0.92]], len: 0.56, end: 0.5, last: 1.06 },
+                             leaf: { wide: 0.56, peak: 0.24, foot: 0.42, base: 0.6, tip: 1.15, point: 0.1, teeth: 0, veins: 5, pale: 0.2, quilt: 0.12, droop: 0.5, fold: 0.28 },
+                             twig: { col: '#7a5a4a', old: '#8f7356', green: '#7c4a52', r: 0.0011 }, bud: { len: 0.007, wid: 0.003, col: '#8a6a4c', lean: 0.6 } },
   'ribes lacustre': { stalk: 0.55, gloss: 0.4, leaf: { shape: _LR_GOOSE }, twig: { col: '#9c835f', old: '#86745f' } },
 };
 

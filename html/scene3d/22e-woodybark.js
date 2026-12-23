@@ -76,6 +76,18 @@ const WOODY_BARKS = {
       { sheet: 'smooth', from: [0.010, 0.022], face: ['#6d6761', '#534e49'], under: '#7d766f', mark: '#322d29' },
     ],
   },
+  // 341676603 and 419191264 (tan and grey-brown stems a few millimetres thick, the thinnest red-brown).
+  'lonicera dioica': {
+    lift: 1.2,
+    twig: ['#9a7f5e', 0.0008, 0.0016],
+    looks: [{ sheet: 'stem', face: ['#a08868', '#80694f'], under: '#b59c7c', mark: '#5a4636' }],
+  },
+  // 662838741 (a tan stem in May), 417626925 (purple-brown ones among the leaves), 447737925 (grey-tan in autumn).
+  'clematis occidentalis': {
+    lift: 1.2,
+    twig: ['#7c5648', 0.0008, 0.0015],
+    looks: [{ sheet: 'stem', face: ['#a78862', '#87694c'], under: '#c0a27c', mark: '#5f4636' }],
+  },
   // 253336945 and 346990394 (dark wine-brown canes, straight tan prickles a
   // centimetre or two apart), 474196270 (older ones tan and grey-brown).
   'rosa woodsii': {

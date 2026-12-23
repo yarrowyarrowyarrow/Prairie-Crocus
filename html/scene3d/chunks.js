@@ -185,6 +185,9 @@ window.SCENE3D_CHUNKS = [
   // V4.63 (F369): a species' own bark, by how thick the wood is and how near the
   // ground. Called by 03d-woody.js and 04-quality.js at build.
   'scene3d/22e-woodybark.js',
+  // V4.69 (F369): a woody vine's shoots and stems at life size, in the frame of what
+  // it climbs. Called by 22-vines.js at build, through a guard.
+  'scene3d/22j-twining.js',
   // V4.57 (F369): a tree's or a shrub's parts made by hand, on the body the
   // layers above grow: the layer (the model table, where a part sits, the
   // part near the eye and its picture beyond). Called by 04-quality.js at
@@ -196,6 +199,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22p-roses.js',      // V4.66: the shrubby cinquefoil's round yellow flower and its winter cups, and the roses with their hips
   'scene3d/22q-plates.js',     // V4.66: the red osier dogwood's flat cluster and its white berries, and the viburnums' with their ring of false flowers
   'scene3d/22t-cones.js',      // V4.65: the conifers' cones and berries
+  'scene3d/22w-climbers.js',   // V4.69: the twining honeysuckle's dish of trumpets and berries, and the blue clematis's nodding flower and its silver seed head
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

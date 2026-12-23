@@ -72,7 +72,9 @@ const fs = require('fs');
       // would be is worked out from the body and the species' model, so a plant
       // drawn by rule is photographed from the same place as the made one.
       if (s.part && typeof partFrames === 'function') {
-        const p = (lastSceneObj.plants || []).find((q) => standing(q) && WOODY_MODELS[(q.species || '').toLowerCase()]);
+        // A vine is photographed on a shrub that may be made by hand too: the vine's part, not its host's (V4.69).
+        const made = (lastSceneObj.plants || []).filter((q) => standing(q) && WOODY_MODELS[(q.species || '').toLowerCase()]);
+        const p = made.find((q) => q.drawn && q.drawn.habit === 'climbing') || made[0];
         const model = p && WOODY_MODELS[p.species.toLowerCase()], all = p && partFrames(p, sceneMonth, 1);
         if (all && all.frames.length) {
           // Drawn by rule it is no kind: then the first its model names, which is what the made one standing there is.
@@ -112,12 +114,12 @@ const fs = require('fs');
       try { url = window.permaSnapshot({ width: s.px, height: s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92 }); }
       finally { windUniforms.uWindAmp.value = blowing; }
       const whole = typeof handNearNow === 'function' ? handNearNow() : null;
-      return { url: url, whole: whole ? whole.whole : null, cards: whole ? whole.cards : null,
+      return { url: url, at: s.at, looks_at: s.looks_at, whole: whole ? whole.whole : null, cards: whole ? whole.cards : null,
                parts: typeof woodyPartsNow === 'function' ? woodyPartsNow() : null,
                triangles: renderer.info.render.triangles };
     }, Object.assign({ px: job.px, draw: job.draw || '', still: !!job.still }, s));
     fs.writeFileSync(s.out, Buffer.from(got.url.split(',')[1], 'base64'));
-    console.log(JSON.stringify({ name: s.name, triangles: got.triangles, whole: got.whole, cards: got.cards, parts: got.parts }));
+    console.log(JSON.stringify({ name: s.name, at: got.at, looks_at: got.looks_at, triangles: got.triangles, whole: got.whole, cards: got.cards, parts: got.parts }));
   }
   for (const e of new Set(errors)) console.log(e);
   await browser.close();

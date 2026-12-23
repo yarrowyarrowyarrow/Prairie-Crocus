@@ -127,7 +127,10 @@ def plants(names: list) -> dict:
     for sci in names:
         looks, p = [], {}
         for month in range(1, 13):
-            p = mr._subject(mr.scene_for(rows[sci], 0, month), rows[sci])
+            scene = mr.scene_for(rows[sci], 0, month)
+            # A vine is photographed on its host, which is what the cameras frame (V4.69).
+            p = next((q for q in scene["plants"] if (q.get("species") or "").lower() == sci.lower()),
+                     None) or mr._subject(scene, rows[sci])
             looks.append((p.get("season") or {}).get("look") or "")
         out[" ".join(sci.split()[:2]).lower()] = {
             "months": {k: p.get(k) or 0 for k in ("bloom_start", "bloom_end", "fruit_start", "fruit_end",
