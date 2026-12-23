@@ -268,7 +268,7 @@ kin of a family already made is a dozen lines.
 | `22u-heaths.js` | urns and berries on small leathery shoots | Velvet-leaf Blueberry, Labrador Tea |
 | `22v-oleasters.js` | small flowers and stalkless fruit in the leaf axils of silver shoots | Silverberry\*, Canada Buffaloberry |
 | `22w-climbers.js` (V4.69) | the two woody vines: a knot of tubes in a dish of two joined leaves, and its berries; a four-sepalled flower and its plumed seed head | Twining Honeysuckle\*, Blue Clematis\* |
-| `15zf-raspberry.js` (a `HAND_MODELS` chunk) | the whole plant | Wild Raspberry\* |
+| `15zj-raspberry.js` (a `HAND_MODELS` chunk; built in V4.70) | the whole plant | Wild Raspberry\* |
 
 The families of the 26 plants the owner has not reviewed are from their
 catalogue rows, not from photographs: each is confirmed, or moved, when its
