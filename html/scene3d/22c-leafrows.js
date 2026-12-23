@@ -255,7 +255,7 @@ const LEAF_BY_SPECIES = {
   // Folded along the midrib and hung from red stalks, dark and shining.
   'prunus virginiana': { tint: [1.32, 1, 1.3], stalk: 0.17, stalkCol: '#8f5a42', gloss: 0.6, back: [1.6, 1.55, 1.9], leaf: { wide: 0.53, peak: 0.57, foot: 0.12, tip: 0.55, point: 0.08, teeth: 24, bite: 0.012, veins: 10, pale: 0.3, fold: 0.42, droop: 0.6 },
     twig: { col: '#6e554d', old: '#736d67', r: 0.0015 } },
-  'prunus pensylvanica': { stalk: 0.17, weight: 1, gloss: 0.5, stalkCol: '#9a5240', spur: 4, spurGap: 0.06, new: '#a38a43', early: 0.7, leaf: { wide: 0.37, peak: 0.34, foot: 0.12, tip: 1.05, point: 0.12, teeth: 26, bite: 0.01, veins: 11, fold: 0.42, droop: 0.8 },
+  'prunus pensylvanica': { stalk: 0.17, weight: 1, gloss: 0.5, stalkCol: '#9a5240', spur: 4, spurGap: 0.06, new: '#a38a43', early: 0.45, leaf: { wide: 0.37, peak: 0.34, foot: 0.12, tip: 1.05, point: 0.12, teeth: 26, bite: 0.01, veins: 11, fold: 0.42, droop: 0.8 },
     twig: { col: '#7f4a43', old: '#6c5751', r: 0.0011 } },
   // Blue-white beneath a yellow midrib; its margin waved and only here and there toothed.
   'salix discolor': { tint: [1.3, 1, 1.1], gap: 0.0125, stalk: 0.13, gloss: 0.5, back: [2.3, 2.15, 3.6], new: '#94805a', leaf: { wide: 0.34, peak: 0.52, foot: 0.06, tip: 0.85, wave: 0.06, teeth: 7, bite: 0.012, veins: 9, pale: 0.5, droop: 0.5 },

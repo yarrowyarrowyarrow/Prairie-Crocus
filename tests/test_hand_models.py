@@ -834,7 +834,7 @@ class SeveralHands(unittest.TestCase):
         self.assertIsNone(unseen["owner_note_word_for_word"])
 
     def test_a_review_nobody_wrote_down_is_named(self):
-        # Ten were made the evening the first 73 had been read, and twenty-one
+        # Ten were made the evening the first 73 had been read, and some twenty
         # releases went by before a session read the page again (V4.77).
         review = lambda sci, **more: {"id": sci, "data": {"sci": sci, "done": True, **more}}
         with tempfile.TemporaryDirectory() as folder:

@@ -15,7 +15,7 @@ credit. Sizes and credits come from ``data/fetched/photo_candidates.json``.
 
 It first names every review in PICKS.json that ``docs/feedback/`` does not hold
 yet (`unwritten`). The owner made ten more the evening a session had read 73,
-and twenty-one releases went by before another read the page (V4.77): read the
+and some twenty releases went by before another read the page (V4.77): read the
 page's ``picks`` again at the start of every batch, and write down what is new.
 
 **What it fetches is other people's work under their own licences: look at it,
