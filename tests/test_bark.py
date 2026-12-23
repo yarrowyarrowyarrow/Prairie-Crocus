@@ -141,14 +141,17 @@ class TheSpecies(unittest.TestCase):
 
     def test_each_is_a_woody_plant_the_catalogue_has(self):
         """A tree or a shrub, or a groundcover drawn as a shrub's body: the
-        Creeping Juniper is recorded as a groundcover and is wood all the same."""
+        Creeping Juniper is recorded as a groundcover and is wood all the same.
+        Or a vine whose stems last the winter, which is one with a row of its
+        own among those drawn by hand (22j-twining.js)."""
         from src.shrub_habit import form_for
-        rows = _catalogue()
+        from src.vine_habit import is_vine
+        rows, twining = _catalogue(), _js("22j-twining.js")
         for key in self.got[0]:
             with self.subTest(key):
                 self.assertIn(key, rows)
-                self.assertTrue(rows[key]["plant_type"] in ("tree", "shrub") or form_for(rows[key]),
-                                "nothing in it is wood")
+                self.assertTrue(rows[key]["plant_type"] in ("tree", "shrub") or form_for(rows[key])
+                                or (is_vine(rows[key]) and f"'{key}': {{ cover:" in twining), "nothing in it is wood")
 
     def test_each_look_is_a_pattern_there_is_in_colours_there_are(self):
         rows, classes, sheets = self.got
