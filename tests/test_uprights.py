@@ -19,7 +19,6 @@ show from a walk and fail nothing else:
 """
 
 import json
-import math
 import os
 import pathlib
 import re
@@ -253,18 +252,26 @@ class TheShapes(unittest.TestCase):
                     self.assertAlmostEqual(row["pull"][1], 1, delta=0.02)
 
 
-LAT, LNG, NORTH = 53.55, -113.5, 1 / 111320            # a degree of latitude, a metre
-EAST = NORTH / math.cos(math.radians(LAT))
+WALK = ROOT / "docs" / "walks" / "the-hedges-and-fences.perma.geojson"
 
 
-def _line(style: str, points, **more) -> dict:
-    return {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[LNG + e * EAST, LAT + n * NORTH] for e, n in points]},
-            "properties": {"element_type": "hedgerow", "style": style, "kind": style, "hedge_id": f"{style}{points[0]}", "species": "", "width_m": 1.0, "spacing_m": 1.0, **more}}
+class TheOwnersYard(unittest.TestCase):
+    """``docs/walks/the-hedges-and-fences.perma.geojson``: ``python tools/ground_walk.py`` writes it."""
+
+    def test_it_holds_one_of_everything_that_stands_along_a_line(self):
+        from src.project import load_project
+        from src.yard_kinds import FENCE_KINDS, HEDGE_KINDS, RAISED_CM
+        of = [f["properties"] for f in load_project(str(WALK))["features"]]
+        have = lambda key: {p.get(key) for p in of}         # noqa: E731
+        self.assertEqual({k for k, _w in HEDGE_KINDS} - have("hedge_kind"), set())
+        self.assertEqual({k for k, _w in FENCE_KINDS} - have("fence_kind"), set())
+        self.assertEqual({cm for cm, _w in RAISED_CM if cm} - have("raised_cm"), set())
+        self.assertIn("wall", have("kind"))
 
 
 @slow("builds every hedge's square and photographs a yard in the real viewer")
 class InTheViewer(unittest.TestCase):
-    """A hedge of each kind, a raised bed, a wall and the three fences, through a year."""
+    """The owner's yard of them, through a year."""
     MONTHS = {"july": 7, "september": 9, "october": 10, "january": 1}
 
     @classmethod
@@ -273,24 +280,15 @@ class InTheViewer(unittest.TestCase):
         if ry.find_chromium() is None:
             raise unittest.SkipTest("no Chromium (set CHROME= to run this)")
         ry.use_throwaway_database()
-        from src.permadesign_api import Project
+        from src.project import load_project
         from src.yard_kinds import HEDGE_KINDS, HEDGE_SIZE_M
-        cls.kinds, cls.size = [k for k, _words in HEDGE_KINDS], HEDGE_SIZE_M
-        at = lambda e, n: (LAT + n * NORTH, LNG + e * EAST)
-        project = Project.create("Yard", boundary=[at(e, n) for e, n in ((-10, -10), (10, -10), (10, 10), (-10, 10))], site_config={"latitude": LAT, "longitude": LNG})
-        project.draw_area("bed", [at(-6, -6), at(-3, -6), at(-3, -4.8), at(-6, -4.8)], raised_cm=45)
-        yard = project.as_dict()
-        for i, kind in enumerate(cls.kinds):
-            h, w = HEDGE_SIZE_M[kind]
-            yard["features"].append(_line("hedge", [(-9.5 + i * 3.9, 0), (-6.3 + i * 3.9, 0)], hedge_kind=kind, height_m=h, width_m=w))
-        for i, kind in enumerate(("rail", "board", "chain_link")):
-            yard["features"].append(_line("fence", [(-8 + i * 4, 6), (-5 + i * 4, 6)], fence_kind=kind))
-        yard["features"].append(_line("wall", [(4, 6), (8, 6)]))
+        cls.kinds, cls.size, yard = [k for k, _words in HEDGE_KINDS], HEDGE_SIZE_M, load_project(str(WALK))
         scenes = {name: ry.scene(yard, 5, month, 14) for name, month in cls.MONTHS.items()}
         src = _js("02i-uprights.js")
         squares = ["boards", "stones", "hedge_bare", "sprig_bare"] + [f"{s}_{k}{f}" for k in cls.kinds for s in ("hedge", "sprig") for f in ([""] if k == "cedar" else ["", "_fall"])]
         # The first of them, from three metres off its sunny side.
-        light = {"scene": "july", "name": cls.kinds[0], "at": [-7.9, 1.0, 3.2], "to": [-7.9, 0.8, 0]}
+        x, y = next(ln["points"][0] for ln in scenes["july"]["lines"] if ln.get("hedge_kind") == cls.kinds[0])
+        light = {"scene": "july", "name": cls.kinds[0], "at": [x + 1.6, 1.0, 3.2 - y], "to": [x + 1.6, 0.8, -y]}
         assert "GROUND_OF['hedge_' + k + fall]" in src
         srv = ry.Server({"/__yard/job.json": {"squares": squares, "scenes": scenes, "light": light}})
         try:
@@ -320,7 +318,7 @@ class InTheViewer(unittest.TestCase):
                 self.assertTrue(rows[name]["own"], "a plain block")
                 self.assertEqual(rows[name]["look"], square)
         self.assertTrue(rows["fence-panels:chain_link"]["clear"], "a mesh nobody sees through")
-        self.assertAlmostEqual(rows["frames"]["high"], 0.45, delta=0.02)
+        self.assertAlmostEqual(rows["frames"]["high"], 0.9, delta=0.02)
         self.assertAlmostEqual(rows["walls"]["high"], 1.2, delta=0.02)
 
     def test_a_hedge_is_leaves_then_turns_then_twigs(self):

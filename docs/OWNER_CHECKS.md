@@ -317,6 +317,31 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
 
+### Hedges, fences, walls and raised beds up close (V4.82)
+
+One yard holds one of each:
+[`walks/the-hedges-and-fences.perma.geojson`](walks/the-hedges-and-fences.perma.geojson).
+Save it to your computer, then File → Open… → Browse… → choose it → View → 3D
+Preview… → ⚙ → Detail: Lifelike → 🚶 Walk. You start facing four raised beds with a
+row of five hedges behind them.
+
+- [ ] **In that yard, Season: July → walk along the row of hedges about a metre off, then stand still and look along the top of one.**
+  - Should see: leaves the size of the real ones, dark between them, with shoots standing out along the top and at the ends; cotoneaster, caragana, lilac and cedar each told by its leaf and its green. Compare with [the sheet](plans/V4.82/uprights_1.jpg).
+  - Wrong if: the shoots flicker or crawl as you walk, a shoot is darker than the hedge it comes out of, leaves are smeared at a corner, or the grass covers a hedge's foot.
+  - From: [V4.82](plans/V4.82-daisies-and-mints.md)
+- [ ] **Same walk → Season: September, October, January → walk round to the far side of a hedge each time.**
+  - Should see: red, gold and green mixed in September; brown stems you can see between near the ground in October, thick with twigs higher up; snow along the tops in January. The cedar keeps its leaves. Compare with [the sheet](plans/V4.82/uprights_2.jpg).
+  - Wrong if: a bare hedge is a solid brown block, dark patches lie across its far side, or its stems hang clear of the ground.
+  - From: [V4.82](plans/V4.82-daisies-and-mints.md)
+- [ ] **Same walk → up to each raised bed, then the three fences and the wall at the back.**
+  - Should see: whole boards 15 cm wide with joints and a knot here and there, the corners nailed one over the other; a fence of separate boards; a wire mesh you see through; a wall of stones in courses with dark gaps.
+  - Wrong if: a board is cut in half lengthways, a corner flickers, the mesh is a grey film from close to, or the boards turn into stripes that shimmer from across the yard.
+  - From: [V4.82](plans/V4.82-daisies-and-mints.md)
+- [ ] **Same yard → Ctrl+Shift+F for the frame-rate readout → stand a metre from the caragana hedge so that it fills the picture, in July and then in January.**
+  - Should see: a rate a person can walk at. Drawn in software, that view took two and a half times as long as V4.81's in July and nine times in January, the dearest there is: a bare hedge is many layers of twigs with nothing between them.
+  - Wrong if: walking stutters there and not elsewhere, or the readout says "plainer ground". Send a screenshot of it, which names the card.
+  - From: [V4.82](plans/V4.82-daisies-and-mints.md)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**
