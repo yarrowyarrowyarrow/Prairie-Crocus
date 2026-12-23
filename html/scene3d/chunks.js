@@ -199,6 +199,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22n-willows.js',    // V4.59: the pussy willow's catkin twig, silver bud to seed head, male and female
   'scene3d/22p-roses.js',      // V4.66: the shrubby cinquefoil's round yellow flower and its winter cups, and the roses with their hips
   'scene3d/22q-plates.js',     // V4.66: the red osier dogwood's flat cluster and its white berries, and the viburnums' with their ring of false flowers
+  'scene3d/22r-honeysuckles.js',  // V4.68: bells and tubes in the leaf axils and the berries they leave: the snowberries, the bracted honeysuckle
+  'scene3d/22v-oleasters.js',  // V4.68: small flowers and close-set fruit at the nodes of a scurfy twig: the silverberry, the canada buffaloberry
   'scene3d/22t-cones.js',      // V4.65: the conifers' cones and berries
   'scene3d/22w-climbers.js',   // V4.69: the twining honeysuckle's dish of trumpets and berries, and the blue clematis's nodding flower and its silver seed head
   'scene3d/22x-catkins.js',    // V4.71: the birches', alders', hazel's and aspen's hanging catkins, cones and beaked nuts
