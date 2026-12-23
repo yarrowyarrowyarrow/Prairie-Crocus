@@ -264,7 +264,8 @@ function speck(w, kind, it, bar) {
     const host = w.vineHostOf(it.p), bare = w.leafless(it.p, w.eval('sceneMonth'));
     const body = host.geos.find((g) => !!g.userData.sites && !g.userData.woody === bare);
     w.eval('plantsGroup').traverse((o) => { if (o.isInstancedMesh && o.geometry === body) mat = o.material; });
-    geo = new T.OctahedronGeometry(0.0015).translate(u.x, u.y, u.z);
+    // As large as the others, 4 mm at the least: on a shrub half a metre tall 0.0015 of it fell between two pixels.
+    geo = new T.OctahedronGeometry(Math.max(0.0015, 0.004 / Math.min(host.sy, host.sxz))).translate(u.x, u.y, u.z);
     M.compose(new T.Vector3(host.x, host.gy, host.z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), host.rotY),
               new T.Vector3(host.sxz, host.sy, host.sxz));
     const n = geo.attributes.position.count, uv = new w.Float32Array(n * 2);
@@ -339,8 +340,9 @@ async function run(w, job) {
       look(w, at, [it.x + 7 * k, it.y + 2 * k, it.z + 9.5 * k]);
       row.far = near(w);
       // The wind, a metre and a bit off, at two moments: strong, and on a tall
-      // tree, whose top would swing out of the picture, less so.
-      const blowing = 3 * Math.min(1, Math.pow(6 / Math.max(1, w.vineHostOf(it.p).sy), 2));
+      // tree, whose top would swing out of the picture, less so; on a shrub
+      // under a metre and a half, which hardly leans, more.
+      const tall = w.vineHostOf(it.p).sy, blowing = 3 * Math.min(1, Math.pow(6 / Math.max(1, tall), 2)) * Math.max(1, 1.5 / tall);
       look(w, at, [it.x + 0.7, it.y + 0.2, it.z + 0.95]);
       row.wind = {};
       for (const kind of ['leaf', 'picture', 'part']) {

@@ -260,8 +260,8 @@ kin of a family already made is a dozen lines.
 | `22m-cherries.js` | a five-petalled blossom in a raceme or bunch, and the berries it becomes | Chokecherry\*\*, Saskatoon\*\*, Pin Cherry, Round-leaved Hawthorn |
 | `22n-willows.js` | a length of twig with a catkin at every bud, through bud, flower and seed | Pussy Willow\*\*, Bebb's Willow\*, Basket Willow, Sandbar Willow, Balsam Poplar\*, Trembling Aspen |
 | `22o-birches.js` | hanging tassels and cone-like seed catkins | Paper Birch\*\*, Water Birch, Green Alder, Thinleaf Alder, Beaked Hazelnut |
-| `22p-roses.js` | one open flower among the leaves, and its hip or seed cup | Woods' Rose\*, Prickly Wild Rose, Prairie Rose, Shrubby Cinquefoil\* |
-| `22q-plates.js` | a flat cluster on rays, and its bunch of berries | Highbush Cranberry\*, Low-bush Cranberry, Red Osier Dogwood\* |
+| `22p-roses.js` (V4.66) | one open flower among the leaves, and its hip or seed cup | Woods' Rose\*, Prickly Wild Rose, Prairie Rose, Shrubby Cinquefoil\* |
+| `22q-plates.js` (V4.66) | a flat cluster on rays, and its bunch of berries | Highbush Cranberry\*, Low-bush Cranberry, Red Osier Dogwood\* |
 | `22r-honeysuckles.js` | tubes and bells in pairs or knots, seated in bracts or a leaf dish, and the berries there | Twining Honeysuckle\*, Bracted Honeysuckle\*, Common Snowberry\*, Western Snowberry |
 | `22s-currants.js` | a hanging string of small flowers, then of berries | the five currants, Wild Gooseberry |
 | `22g-conifers.js`, `22t-cones.js` (V4.65) | a needled branch end with thickness; cones | Jack Pine\*, Common Juniper\*, White Spruce, Black Spruce, Tamarack, Creeping Juniper |
@@ -486,9 +486,10 @@ plant before and after. "Kit" is one session's work on shared code; "batch"
 is families made by several hands at once. The numbers are the order, not
 branch names: each takes the next `V` branch when it starts.
 
-**Where it stands** (V4.65): increments 1, 2, 3, 5 and 8 are released, and 10
-is answered by 5 (below). 8 was brought forward on the owner's word that the
-trees matter (the conifers were the last still painted). Next are 6, 7, 4 and 9.
+**Where it stands** (V4.66): increments 1, 2, 3, 5 and 8 and the first half of 6
+are released, and 10 is answered by 5 (below). 8 was brought forward on the
+owner's word that the trees matter (the conifers were the last still painted).
+Next are 7, the rest of 6, 4 and 9.
 
 | | What | Plants | Kind |
 |---|---|---|---|
@@ -497,7 +498,7 @@ trees matter (the conifers were the last still painted). Next are 6, 7, 4 and 9.
 | **3**, V4.63 | Bark and stems | Paper Birch\*\*, Balsam Poplar\*, Red Osier Dogwood\*, Woods' Rose\*; the five general barks at their true scale on every read body | kit |
 | 4 | A patch of canes, whole | Wild Raspberry\* | kit, small |
 | **5**, V4.64 | Leaves: a species' own leafy shoot, winter twigs | Woods' Rose\*, Shrubby Cinquefoil\*, Highbush Cranberry\*, Red Osier Dogwood\*, and every plant made so far | kit, then a batch |
-| 6 | More parts | the roses and cinquefoil; the plates; the honeysuckles and snowberries; Blue Clematis\* | batch (four families) |
+| 6, first half V4.66 | More parts | the roses and cinquefoil, and the plates (V4.66); the honeysuckles and snowberries; Blue Clematis\* | batch (four families) |
 | 7 | Habit by numbers | Silverberry\*, Saskatoon\*\*, Red Osier Dogwood\*, Common Snowberry\*, Balsam Poplar\*, Pussy Willow\*\* | kit |
 | **8**, V4.65 | Conifers | Jack Pine\*, Common Juniper\*; the spruces, Tamarack, Creeping Juniper | kit, then rows |
 | 9 | The rest as rows | the currants, the birch family's catkins, the heaths, Canada Buffaloberry, Trembling Aspen | batch |

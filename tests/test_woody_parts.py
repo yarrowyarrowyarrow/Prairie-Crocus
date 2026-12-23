@@ -894,23 +894,27 @@ class TheTools(unittest.TestCase):
 #: at both details; its kin, whose parts go by the same road, at the higher.
 MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5),
         "Amelanchier alnifolia": (5, 8), "Prunus pensylvanica": (5, 8), "Crataegus chrysocarpa": (5, 10),
-        "Salix bebbiana": (4, 5, 6), "Populus balsamifera": (1, 4, 6), "Salix petiolaris": (5, 6), "Salix interior": (4, 5)}
+        "Salix bebbiana": (4, 5, 6), "Populus balsamifera": (1, 4, 6), "Salix petiolaris": (5, 6), "Salix interior": (4, 5),
+        "Cornus sericea": (6, 8), "Viburnum opulus": (6, 9), "Viburnum edule": (6, 9),
+        "Dasiphora fruticosa": (7, 1), "Rosa woodsii": (6, 8), "Rosa acicularis": (6, 1), "Rosa arkansana": (6, 9)}
 AT_BOTH = ("Prunus virginiana", "Salix discolor")
 #: A month in which its model says it carries nothing: then nothing is drawn on
 #: it, and no general layer stands in. A plant that carries something in every
 #: month (winter buds) has no row.
 BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7, "Amelanchier alnifolia": 1, "Prunus pensylvanica": 1,
-                 "Crataegus chrysocarpa": 1, "Salix bebbiana": 7, "Populus balsamifera": 7, "Salix petiolaris": 8, "Salix interior": 8}
+                 "Crataegus chrysocarpa": 1, "Salix bebbiana": 7, "Populus balsamifera": 7, "Salix petiolaris": 8, "Salix interior": 8,
+                 "Cornus sericea": 1, "Viburnum opulus": 4, "Viburnum edule": 2, "Rosa woodsii": 4, "Rosa acicularis": 4, "Rosa arkansana": 4}
 #: A made plant drawn by rule, and the general layer that then draws it.
 BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card")),
-           "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),)}
+           "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),),
+           "Cornus sericea": ((6, "bloom_card"), (8, "fruit_card")), "Rosa woodsii": ((6, "bloom_card"), (8, "fruit_card"))}
 #: What the layer must carry before any real model asks it to is held with
 #: made-up models: the first model's own part, registered by the probe under a
 #: read species nobody has made (the first of each list that still is not).
 #: Two kinds of plant, for a willow's sexes; a tree, whose crown is another
 #: body than a shrub's; and a part lying back along the bare twigs of a shrub
 #: whose leaves are drawn larger than life, which is a catkin's twig in March.
-KINDS_ON = ("Amelanchier alnifolia", "Symphoricarpos albus", "Cornus sericea", "Rosa woodsii")
+KINDS_ON = ("Symphoricarpos albus", "Symphoricarpos occidentalis", "Ribes oxyacanthoides", "Lonicera involucrata")
 TREE_ON = ("Betula papyrifera", "Populus tremuloides", "Prunus pensylvanica", "Betula occidentalis")
 LYING_ON = ("Elaeagnus commutata", "Shepherdia canadensis", "Corylus cornuta", "Alnus incana")
 KINDS_AT = (-15.0, -9.0, -3.0, 3.0, 9.0, 15.0)
@@ -1074,7 +1078,8 @@ class ThePartsInTheRealViewer(unittest.TestCase):
             now = near["now"]
             with self.subTest(name):
                 self.assertGreater(now["full"], 0, "the nearest in full")
-                self.assertGreater(now["light"], 0)
+                self.assertTrue(now["light"] or now["full"] == now["parts"],
+                                "one further off in the lighter build; a low shrub is near all over, and all of it in full")
                 self.assertLessEqual(now["triangles"], near["cap"])
                 self.assertEqual(near["shown"], now["full"] + now["light"])
                 self.assertEqual(near["gone"], near["shown"], "a part itself still shows its picture, or the reverse")
@@ -1118,8 +1123,11 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         on one of them: with one raceme to a card a saskatoon in May was green
         (V4.64). So the others are photographed with theirs, in the months the
         model says and in no others; and never on a plant drawn by rule, whose
-        flowers are the general layers'."""
-        asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2"}
+        flowers are the general layers'. Not in the months a model says its
+        shoots carry too few: buds asleep, and a rose's hips, which are a few
+        to a shrub and are all of them parts."""
+        asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2",
+                  "Rosa woodsii|8|2", "Rosa acicularis|1|2", "Rosa arkansana|9|2"}
         for name, row in self.got.items():
             sci = name.split("|")[0]
             if sci not in MADE:

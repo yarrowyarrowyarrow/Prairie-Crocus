@@ -459,6 +459,14 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: in January the junipers olive and bronze, the tamarack bare with its old cones on it, the spruces' cones brown. In May the tamarack's young cones wine-red among fresh needles. In September the tamarack gold. Through the years the young pine is a cone with limbs to the ground and the old one a bare bole with a rounded head; small trees have no cones.
   - Wrong if: a juniper in January looks dead rather than bronze; the tamarack being bare by the middle of October bothers you (the season engine drops every plant's leaves by the 14th at Edmonton, and a real tamarack is often gold after that: yours to change); or a tree changes shape in a jump between two years.
   - From: [V4.65](plans/V4.65-the-conifers.md)
+- [ ] **Place a Red Osier Dogwood, a Highbush Cranberry, a Shrubby Cinquefoil, a Woods' Rose and a Prickly Wild Rose four metres apart → View → 3D Preview → Year: 10 → Season: June → ⚙ → Detail: Lifelike → 🚶 Walk → stand ten metres off and walk slowly up to each until its flowers fill the view.**
+  - Should see: as the upper rows of the sheets in `docs/plans/V4.66/`. The cranberry's flat heads have a ring of large pure white false flowers round a mound of small cream ones. The dogwood's are small cream domes of four-pointed stars. The cinquefoil's petals are round and butter yellow. The roses have a gap between each petal and a ring of gold, Woods' mauve-pink, the Prickly deeper. Each shrub is as flowery from ten metres as from one.
+  - Wrong if: a rose's pink is wrong on your screen (say which way: too purple, too salmon, too strong; it was set from a picture drawn without a graphics card); the cranberry's small flowers or the roses' stamens sparkle as you move; flowers appear or vanish as you walk up; or the frame rate drops beside the cranberry, which is the dearest of them.
+  - From: [V4.66](plans/V4.66-roses-and-plates.md)
+- [ ] **The same five → step Season through August, September, October, January.**
+  - Should see: in August the dogwood's porcelain-white berries on red stalks, in September the cranberry's hanging bunches of clear red ones, on the roses round orange-red hips with a dry beak (the Prickly's long and hanging). In January the hips dark and wrinkled, a few shrunken cranberries on brown stalks, and brown star-shaped cups all over the bare cinquefoil.
+  - Wrong if: berries look like beads or plastic; the cinquefoil's winter cups look like dead leaves from across the yard; or you think a fruit should be easier to see from where you stand (all of it is life size, so a berry is a speck from four metres).
+  - From: [V4.66](plans/V4.66-roses-and-plates.md)
 
 ### If the 3D will not draw
 
