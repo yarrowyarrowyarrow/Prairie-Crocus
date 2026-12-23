@@ -349,11 +349,14 @@ async function run(w, job) {
       // The wind, a metre and a bit off, at two moments: strong, and on a tall
       // tree, whose top would swing out of the picture, less so; on a shrub
       // under a metre and a half, which hardly leans, more.
+      // The part it is read at is the one nearest seven tenths of the way up:
+      // the sway goes by the square of the height, and a low one hardly stirs.
       const tall = w.vineHostOf(it.p).sy, blowing = 3 * Math.min(1, Math.pow(6 / Math.max(1, tall), 2)) * Math.max(1, 1.5 / tall);
-      look(w, at, [it.x + 0.7, it.y + 0.2, it.z + 0.95]);
-      row.wind = {};
+      const up7 = (o) => Math.abs(o.y / tall - 0.7), high = S.items.filter((o) => o.p === it.p).reduce((m, o) => (up7(o) < up7(m) ? o : m), it);
+      look(w, [high.x, high.y, high.z], [high.x + 0.7, high.y + 0.2, high.z + 0.95]);
+      row.wind = { up: high.y / tall, first: it.y / tall };
       for (const kind of ['leaf', 'picture', 'part']) {
-        const mesh = speck(w, kind, it), a = seen(w, mesh, 3.1, blowing), b = seen(w, mesh, 4.3, blowing);
+        const mesh = speck(w, kind, high), a = seen(w, mesh, 3.1, blowing), b = seen(w, mesh, 4.3, blowing);
         row.wind[kind] = a && b ? [b.x - a.x, b.y - a.y, a.n] : null;
       }
       // How large a bar a part long is drawn (the root of the pixels it covers,

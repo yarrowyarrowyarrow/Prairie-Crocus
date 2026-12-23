@@ -47,7 +47,7 @@ chunk's header.
   design and its ten increments (bark is made, V4.63: a species' row in
   `html/scene3d/22e-woodybark.js`; leaves, V4.64: a row in
   `html/scene3d/22c-leafrows.js`; and a conifer's needles and limbs, V4.65: a
-  row in `html/scene3d/22g-conifers.js`; habit comes after);
+  row in `html/scene3d/22g-conifers.js`; how it branches is a row in `html/scene3d/22h-habit.js`);
   `html/scene3d/22m-cherries.js` is the pattern for a family's chunk, which
   goes between the layer and `23-pond.js` in `chunks.js`. Its loop:
   `python tools/hand_models/check_woody.py NAMES`, then

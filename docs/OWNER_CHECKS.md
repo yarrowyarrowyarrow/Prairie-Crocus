@@ -467,6 +467,14 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: in August the dogwood's porcelain-white berries on red stalks, in September the cranberry's hanging bunches of clear red ones, on the roses round orange-red hips with a dry beak (the Prickly's long and hanging). In January the hips dark and wrinkled, a few shrunken cranberries on brown stalks, and brown star-shaped cups all over the bare cinquefoil.
   - Wrong if: berries look like beads or plastic; the cinquefoil's winter cups look like dead leaves from across the yard; or you think a fruit should be easier to see from where you stand (all of it is life size, so a berry is a speck from four metres).
   - From: [V4.66](plans/V4.66-roses-and-plates.md)
+- [ ] **Place a Silverberry, a Saskatoon, a Red Osier Dogwood, a Pussy Willow and a Common Snowberry five metres apart, and a Balsam Poplar, a Trembling Aspen and a Paper Birch ten metres apart behind them → View → 3D Preview → Year: 10 → Season: January → ⚙ → Detail: Lifelike → 🚶 Walk → look at each from the path, then walk up to it. Then Year: 25.**
+  - Should see: as the January pictures of the sheets in `docs/plans/V4.67/`. Each shrub forks again and again from a few stems to fine twigs and has a shape of its own: the silverberry open and crooked, the dogwood a vase of straight red stems, the willow tall and tufted, the snowberry a fine tangle. At year 25 the poplar has a heavy trunk far up into its crown and thick limbs, the aspen a slender one.
+  - Wrong if: a shrub still looks like a bundle of poles; the poplar is still too thin, or now too thick (say which); a branch ends in the air or floats; a stem's foot stands clear of the ground on a slope; thin twigs shimmer as you walk; or a tree changes shape in a jump between two years.
+  - From: [V4.67](plans/V4.67-how-they-branch.md)
+- [ ] **Add a Highbush Cranberry, a Low-bush Cranberry and a Prairie Rose → Season: July → walk up to each until its leaves fill the view → then stand under the poplar and look straight up.**
+  - Should see: the highbush's leaves with three pointed lobes like a small maple's, the low-bush's broader with shallow ones, some with none. The rose's lowest leaves lie on the grass. Overhead, leaves all across the poplar's crown.
+  - Wrong if: a cranberry's leaf still looks like a pleated fan, or its veins are too strong; leaves are cut off in a straight line along the grass; or leaves overhead thin out or vanish as you turn your head.
+  - From: [V4.67](plans/V4.67-how-they-branch.md)
 
 ### If the 3D will not draw
 
