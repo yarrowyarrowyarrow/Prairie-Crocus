@@ -97,6 +97,22 @@ class ThePictureTool(unittest.TestCase):
         with open(page, encoding="utf-8") as fh:
             self.assertIn("w.permaAdaptHold()", fh.read())
 
+    def test_and_so_has_every_page_that_measures(self):
+        """V4.66's CI was red on two modules for one tree and one shrub, each
+        of which had been measured as the step down was taken. The script every
+        such page loads holds it; the page that tests the step loads another."""
+        html = os.path.join(os.path.dirname(_CHUNK), "..")
+        with open(os.path.join(html, "probe_watch.js"), encoding="utf-8") as fh:
+            self.assertIn("w.permaAdaptHold();", fh.read())
+        pages = [n for n in sorted(os.listdir(html)) if n.endswith("_probe.html")]
+        free = []
+        for name in pages:
+            with open(os.path.join(html, name), encoding="utf-8") as fh:
+                text = fh.read()
+            if "scene3d.html" in text and 'src="probe_watch.js"' not in text:
+                free.append(name)
+        self.assertEqual(free, ["graphics_probe.html"])
+
 
 def _probe(args: list, query: str) -> dict:
     proc = headless_dom("graphics_probe.html?q=" + query.replace("&", "%26"),
