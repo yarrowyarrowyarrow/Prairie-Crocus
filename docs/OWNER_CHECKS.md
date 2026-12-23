@@ -476,6 +476,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: a cranberry's leaf still looks like a pleated fan, or its veins are too strong; leaves are cut off in a straight line along the grass; or leaves overhead thin out or vanish as you turn your head.
   - From: [V4.67](plans/V4.67-how-they-branch.md)
 
+- [ ] **Place a Common Snowberry, a Western Snowberry, a Bracted Honeysuckle, a Silverberry and six Canada Buffaloberries, three metres apart → View → 3D Preview → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk → Season: June → start ten metres off and walk up to each until a twig fills the view.**
+  - Should see: as the lower rows of the five sheets in `docs/plans/V4.68/`. The Common Snowberry's small bells are pink outside and white inside; the Western's white and open with their threads showing; the honeysuckle's flowers are pairs of yellow tubes on one stalk, held by green bracts; the Silverberry's twigs are lined with small yellow and silver flowers.
+  - Wrong if: a shrub comes into flower only as you get near; its flowers jump as you walk the last metre and a half; the Silverberry's hundreds of small yellow flowers shimmer; or the picture slows when you stand among the five.
+  - From: [V4.68](plans/V4.68-berries-in-the-axils.md)
+- [ ] **The same → step Season through April, July, August, September, January.**
+  - Should see: in July some buffaloberries set with clear red berries and others with none (they are male); in August two black berries before wine-red bracts on the honeysuckle, and silver berries along the Silverberry's twigs; in September white berries in uneven knots on both snowberries; in January the Common's still white, the Western's gone black, and dry brown bracts on the honeysuckle.
+  - Wrong if: every knot of snowberries looks alike; the honeysuckle's red is not the red of the plant you know; or a berry hangs in the air clear of any twig.
+  - From: [V4.68](plans/V4.68-berries-in-the-axils.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
