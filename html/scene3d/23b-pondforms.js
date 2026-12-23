@@ -87,9 +87,9 @@ function _pondFeathery(B, p, c, y, R, rng) {
   const n = Math.max(6, Math.min(POND_TIPS_MAX, Math.round(POND_TIPS * R * R)));
   const leaf = Math.max(0.012, Math.min(0.03, (p.leaf_size_cm || 2) / 100));
   for (let i = 0; i < n; i++) {
-    const a = rng() * 6.283, r = R * Math.sqrt(rng()), az = rng() * 6.283;
+    const o = _pondSpot(p, R, rng, 0.05), az = rng() * 6.283;           // 23-pond.js
     const len = 0.06 + 0.07 * rng(), T = [Math.cos(az), 0.08, Math.sin(az)];
-    const at = [c[0] + Math.cos(a) * r, y, c[2] + Math.sin(a) * r];
+    const at = [c[0] + o[0], y, c[2] + o[1]];
     _lbTube(B, [at, _lbAdd(at, _lbUnit(T), len)], 0.0018, 0.0012, 0.5);
     // Whorls of thread-fine leaves along it, shorter toward its tip.
     for (let w = 0, k = Math.round(len / 0.011); w < k; w++) {
@@ -106,8 +106,7 @@ function _pondThreads(B, p, c, y, R, rng) {
   const bundles = Math.max(14, Math.min(40, Math.round(220 * R * R)));
   const drift = rng() * 6.283;                       // the way the water moves them
   for (let i = 0; i < bundles; i++) {
-    const a = rng() * 6.283, r = R * 0.7 * Math.sqrt(rng());
-    const o = [c[0] + Math.cos(a) * r, y, c[2] + Math.sin(a) * r];
+    const s = _pondSpot(p, R * 0.7, rng, 0.08), o = [c[0] + s[0], y, c[2] + s[1]];
     const dir = drift + (rng() - 0.5) * 1.1;
     for (let j = 0; j < 14; j++) {
       const b = dir + (rng() - 0.5) * 0.5;
@@ -124,8 +123,8 @@ function _pondThreads(B, p, c, y, R, rng) {
 function _pondStalks(B, p, c, y0, top, R, rng, anchors) {
   const n = Math.max(1, Math.min(8, p.flowering_stems || 3));
   for (let i = 0; i < n; i++) {
-    const a = rng() * 6.283, r = R * 0.6 * Math.sqrt(rng()), lean = (rng() - 0.5) * 0.04;
-    const foot = [c[0] + Math.cos(a) * r, y0, c[2] + Math.sin(a) * r];
+    const s = _pondSpot(p, R * 0.6, rng, 0.02), lean = (rng() - 0.5) * 0.04;
+    const foot = [c[0] + s[0], y0, c[2] + s[1]];
     const tip = [foot[0] + lean, top * (0.85 + 0.15 * rng()), foot[2] + lean];
     _lbTube(B, [foot, [(foot[0] + tip[0]) / 2, (foot[1] + tip[1]) / 2, (foot[2] + tip[2]) / 2], tip],
             0.0022, 0.0014, 0.6);
@@ -151,8 +150,8 @@ function _pondChains(B, p, c, y, R, rng) {
     for (const s of [1, -1]) if (rng() < 0.8) frond(knot, az + s * 1.5708, depth - 1);
   };
   for (let i = 0; i < starts; i++) {
-    const a = rng() * 6.283, r = R * 0.8 * Math.sqrt(rng());
-    frond([c[0] + Math.cos(a) * r, y, c[2] + Math.sin(a) * r], rng() * 6.283, POND_CHAIN - 1);
+    const s = _pondSpot(p, R * 0.8, rng, 0.02);
+    frond([c[0] + s[0], y, c[2] + s[1]], rng() * 6.283, POND_CHAIN - 1);
   }
 }
 

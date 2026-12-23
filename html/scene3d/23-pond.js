@@ -71,6 +71,19 @@ function _pondPush(g, m, col, p) {
   g.ids.push(p.plant_id);
 }
 
+// A place within R of the plant and on its pond, as [x, z] from the plant. A
+// drawn pond's outline is known (02d-kinds.js); a place off it is dealt again,
+// and after a dozen the plant's own is taken, which is on the water.
+function _pondSpot(p, R, rng, room) {
+  const pond = typeof siteWaterOf === 'function' ? siteWaterOf(p.x, p.y) : null;
+  for (let k = 0; k < 12; k++) {
+    const a = rng() * Math.PI * 2, r = R * Math.sqrt(rng());
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!pond || siteAfloat(p.x + x, p.y - z, room, pond)) return [x, z];
+  }
+  return [0, 0];
+}
+
 // Pads on the water: the species' outline, sized by its recorded leaf.
 function _pondFloating(p, d, gy, rng, col, groups) {
   const shape = p.leaf_shape === 'reniform' || p.leaf_shape === 'cordate'
@@ -82,9 +95,9 @@ function _pondFloating(p, d, gy, rng, col, groups) {
   const y = gy + (d.water_m || 0) + _POND_LIFT;
   const g = _pondGroup(groups, 'pad:' + shape, 'pond_pad', shape);
   for (let i = 0; i < n; i++) {
-    const a = rng() * Math.PI * 2, r = Math.max(0, R - rp * 0.5) * Math.sqrt(rng());
+    const at = _pondSpot(p, Math.max(0, R - rp * 0.5), rng, rp * 0.8);
     const s = rp * (0.7 + 0.45 * rng());
-    _pv.set(p.x + Math.cos(a) * r, y + (i % 7) * 0.0007, -p.y + Math.sin(a) * r);
+    _pv.set(p.x + at[0], y + (i % 7) * 0.0007, -p.y + at[1]);
     _pq.setFromAxisAngle(_pUp, rng() * Math.PI * 2);
     _ps.set(s, 1, s);
     _pondPush(g, new THREE.Matrix4().compose(_pv, _pq, _ps),
@@ -103,14 +116,14 @@ function _pondSubmerged(p, d, gy, rng, col, groups) {
   const g = _pondGroup(groups, 'sprig:' + shape, 'pond_sprig', shape);
   const ly = new THREE.Vector3(), lz = new THREE.Vector3(), lx = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
-    const a = rng() * Math.PI * 2, r = R * Math.sqrt(rng()), az = rng() * Math.PI * 2;
+    const at = _pondSpot(p, R, rng, 0.05), az = rng() * Math.PI * 2;
     const len = 0.05 + 0.08 * rng();
     ly.set(Math.cos(az), 0.12 + 0.12 * rng(), Math.sin(az)).normalize();
     lz.copy(_pUp).addScaledVector(ly, -_pUp.dot(ly)).normalize();
     lx.crossVectors(ly, lz).normalize();
     const m = new THREE.Matrix4().makeBasis(lx, ly, lz)
       .scale(new THREE.Vector3(len, len, len));
-    m.setPosition(p.x + Math.cos(a) * r, y, -p.y + Math.sin(a) * r);
+    m.setPosition(p.x + at[0], y, -p.y + at[1]);
     _pondPush(g, m, col.clone().multiplyScalar(0.7 + 0.15 * rng()), p);
   }
 }

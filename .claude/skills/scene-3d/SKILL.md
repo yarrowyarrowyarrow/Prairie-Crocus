@@ -138,6 +138,11 @@ draws it. The rules for anything you add there:
   missing. A type nobody mapped keeps the person's colour.
 - **Texture, never geometry.** A surface is a flat polygon with a quiet
   procedural texture. No blades of grass, no chips of mulch (V2.29).
+- **A drawn surface is paint (V4.76).** Drawn after the ground and before all that
+  stands (`GROUND_ORDER`, `SITE_ORDER`), it writes no depth, so it hides nothing
+  that grows in it. Only a raised bed's soil is solid. Give nothing on the ground
+  a depth of its own, and nothing that stands a `renderOrder` below 0
+  (`tests/test_drawn_ground.py`).
 - **What is not the design is pale.** The ground outside the outline (the
   owner's D3), the sidewalk and the road. Houses are massing: light walls, a
   darker roof, and no colour nobody recorded. Since V4.15 (YD4 reopened D3)

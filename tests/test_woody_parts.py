@@ -903,8 +903,8 @@ class TheTools(unittest.TestCase):
         self.assertAlmostEqual(off("m40"), 40, delta=1.5)
         self.assertGreater(cams["above"][0][1], height + 4)
         self.assertLess(cams["foot"][0][1], 1.0)
-        # The herbs' three cameras are as they were.
-        self.assertEqual(set(self.shoot.cameras(0.8, 0.45, 0.9)), {"close", "whole", "far", "high", "above"})
+        # The herbs' own, and a leaf's length off one (V4.75).
+        self.assertEqual(set(self.shoot.cameras(0.8, 0.45, 0.9)), {"close", "whole", "far", "high", "above", "leaf"})
 
     def test_the_picture_taker_can_draw_them_either_way(self):
         shot = (pathlib.Path(ROOT) / "tools" / "hand_models" / "shot.cjs").read_text(encoding="utf-8")
