@@ -20,6 +20,28 @@ from tests._support import temp_db
 
 NAMES = ("Balsam Poplar", "Boreal Yarrow", "Wild Bergamot", "Saskatoon Berry")
 
+#: ``{a name a release used: the name now}``.
+WAS = {
+    "Bee Balm (Wild Bergamot)": "Wild Bergamot",
+    "Boreale Oxytropis": "Boreal Oxytropis",
+    "False Dragonhead": "Ledingham's False Dragonhead",
+    "Green Milkweed": "Oval-leaf Milkweed",
+    "Lyalls Penstemon": "Lyall's Penstemon",
+    "Marsh Hedge Nettle (Marsh Woundwort)": "Marsh Hedge Nettle",
+    "Old Man's Whiskers (Prairie Smoke)": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
+    "Pink Spirea (Rose Meadowsweet)": "Meadowsweet",
+    "Prairie Cinquefoil (Tall Cinquefoil)": "Tall Cinquefoil",
+    "Prairie Smoke": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
+    "Rosy Pussytoes (Littleleaf Pussytoes)": "Littleleaf Pussytoes",
+    "Shooting Star": "Saline Shooting Star",
+    "Slender Nettle": "Stinging Nettle",
+    "Sweet Broom (Alpine Sweetvetch)": "Alpine Hedysarum (Bear Root)",
+    "Valerian": "Sitka Valerian",
+    "White Camas": "Mountain Death Camas (White Camas)",
+    "Yarrow": "Boreal Yarrow",
+    "Yellow Pucoon": "Yellow Puccoon",
+}
+
 
 def _refresh_the_catalogue() -> None:
     """What the first launch after an update does when the schema has moved."""
@@ -80,19 +102,37 @@ class ThroughAnUpdate(unittest.TestCase):
         self.assertIsNone(get_plant(0))
         self.assertIn("A Plant of a Later Edition", log.output[0])
 
-    def test_a_plant_renamed_since_is_found(self):
+    def test_a_plant_renamed_or_merged_since_is_found(self):
+        """Every name any release gave a plant the catalogue still has, and
+        the name it has now; from the lists of twenty-six releases."""
         from src import design_plants
         from src.db.plants import get_plant
-        rows = json.loads((Path(__file__).resolve().parents[1] / "data" / "plants_master.json")
-                          .read_text(encoding="utf-8"))
-        renamed = {r["common_renamed_from"]: r["common_name"] for r in rows if r.get("common_renamed_from")}
-        self.assertTrue(renamed, "no plant says what it was called before")
-        data = {"features": [{"properties": {"element_type": "plant", "plant_id": 1, "common_name": old}}
-                             for old in renamed]}
-        self.assertEqual(design_plants.repoint(data), [])
-        for f, now in zip(data["features"], renamed.values()):
-            self.assertEqual(f["properties"]["common_name"], now)
-            self.assertEqual(get_plant(f["properties"]["plant_id"])["common_name"], now)
+        old = {f["properties"]["common_name"]: f["properties"] for f in (
+            {"properties": {"element_type": "plant", "plant_id": 1, "common_name": name}} for name in WAS)}
+        self.assertEqual(design_plants.repoint({"features": [{"properties": p} for p in old.values()]}), [])
+        for was, now in WAS.items():
+            with self.subTest(was=was):
+                self.assertEqual(old[was]["common_name"], now)
+                self.assertEqual(get_plant(old[was]["plant_id"])["common_name"], now)
+
+    def test_every_name_recorded_as_changed_leads_somewhere(self):
+        from src import design_plants
+        species = {design_plants._key(design_plants.binomial(r["scientific_name"]))
+                   for r in self.by_name.values()}
+        former = design_plants._former_names()
+        self.assertGreaterEqual(len(former), len(WAS))
+        self.assertEqual({k: v for k, v in former.items() if v not in species}, {})
+
+    def test_a_plant_taken_out_is_not_swapped_for_another(self):
+        """The record of a removal names another to plant instead. A person who
+        planted the first did not plant the second."""
+        from src import design_plants
+        data = {"features": [{"properties": {"element_type": "plant", "plant_id": 1,
+                                             "common_name": "Black-eyed Susan"}}]}
+        with self.assertLogs(design_plants._log, "WARNING"):
+            self.assertEqual(design_plants.repoint(data), ["Black-eyed Susan"])
+        self.assertEqual(data["features"][0]["properties"],
+                         {"element_type": "plant", "plant_id": 0, "common_name": "Black-eyed Susan"})
 
     def test_what_is_not_a_plant_or_has_no_name_is_left(self):
         from src import design_plants
@@ -112,6 +152,21 @@ class WithNoCatalogue(unittest.TestCase):
         with mock.patch.object(design_plants, "_catalogue", return_value={}):
             self.assertEqual(design_plants.repoint(data), [])
         self.assertEqual(data["features"][0]["properties"]["plant_id"], 7)
+
+
+class ARenameLeavesATrail(unittest.TestCase):
+    def test_a_second_rename_keeps_the_first_name(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest import mock
+        from scripts import rename_common_name as script
+        rows = [{"scientific_name": "Aster novus", "common_name": "One"}]
+        with mock.patch.object(script, "_load", lambda f: rows if f == "plants" else []), \
+                mock.patch.object(script, "_save", lambda f, d: None), redirect_stdout(StringIO()):
+            for old, new in (("One", "Two"), ("Two", "Three")):
+                script.apply({"clash": [], "plant_file": "plants", "scientific": "Aster novus",
+                              "old": old, "new": new}, "a reason")
+        self.assertEqual((rows[0]["common_name"], rows[0]["common_renamed_from"]), ("Three", ["One", "Two"]))
 
 
 if __name__ == "__main__":

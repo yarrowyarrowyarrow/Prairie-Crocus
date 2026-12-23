@@ -406,8 +406,9 @@ skills are the playbooks.
 - **Add a new dependent table to the reseed's wipe list** in `init_db`.
 - **Never wipe a table holding what a person made.** Communities and photos are
   wiped only where `origin='seed'`; discoveries and learn state never. **Plant
-  ids are not stable across a reseed**: a person's community members are
-  re-pointed by name, and anything new that holds a plant id must be too.
+  ids are not stable across a reseed**: a person's community members, and since
+  V4.79 a saved design's plants (`src/design_plants.py`), are re-pointed by
+  name, and anything new that holds a plant id must be too.
 - **A database older than v46 is set aside, not migrated** (V3.94,
   `src/db/migration_floor.py`): renamed `permadesign.db.before-v46`, rebuilt, and
   the person's communities and plant mixes copied across. Migrations from v47 on
