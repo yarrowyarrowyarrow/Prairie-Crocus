@@ -842,8 +842,8 @@
     if (said) S.what = said;
     (T.grow ? HABITS[T.grow.how || 'clump'] : colony)(B, o, S);
   }
-  // A vine beside a tree or a shrub stands as high as it can climb; one with
-  // nothing to hold lies low (the scene's own word for each: 22-vines.js).
+  // A vine beside a tree or a shrub stands as high as it can climb, and the kit
+  // leans it on that (22-vines.js vineLean); one with nothing to hold lies low.
   function stage(p, month) {
     const said = grown(p, month), lies = { 'leaf': 'leaflow', 'budded': 'buddedlow', 'bud': 'budlow', 'flower': 'flowerlow', 'late': 'latelow', 'seed': 'seedlow', 'dry': 'drylow' };
     return p.drawn && p.drawn.habit === 'sprawling' ? lies[said] : said;
