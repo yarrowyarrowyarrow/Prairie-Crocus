@@ -386,9 +386,13 @@ class TheBarkInTheRealViewer(unittest.TestCase):
         for key in ("populus balsamifera", "populus tremuloides", "betula occidentalis", "prunus pensylvanica",
                     "pinus banksiana", "picea glauca"):
             add(key.replace(" ", "_"), key, at=(12.0, 9.0), shots=[_trunk(12, -9, half=0.05)])
+        # (The Prairie Rose is knee high, and looked at from nearer: of 1.4 m its own wood was 327
+        # pixels, too few to measure on, once its twigs' ends were pictures alone, V4.76.)
         for key in ("rosa woodsii", "rosa acicularis", "rosa arkansana", "amelanchier alnifolia"):
+            low = key == "rosa arkansana"
             add(key.replace(" ", "_"), key, at=(3.0, 8.0),
-                shots=[{"name": "stems", "at": [3, 0.6, -6.6], "looks_at": [3, 0.45, -8], "fov": 40}])
+                shots=[{"name": "stems", "at": [3, 0.4 if low else 0.6, -7.1 if low else -6.6],
+                        "looks_at": [3, 0.2 if low else 0.45, -8], "fov": 40}])
         # A twig wider than a pixel from where it is looked at, and one a quarter of that.
         routes["/__yard/bark.json"] = {"px": 240, "scenes": scenes, "twigs": [0.004, 0.0015]}
         try:
