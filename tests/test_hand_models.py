@@ -134,6 +134,21 @@ console.log(JSON.stringify(out.concat([weed, reed, {}].map((p) => !!handSunk(p, 
         self.assertIn("if (handSunk(p, month)) continue;", layer)
         self.assertIn("const gy = handFoot(p, x, wy, terrain)", layer)
 
+    @skip_without_node
+    def test_what_floats_is_drawn_over_a_drawn_ponds_water(self):
+        """V4.75: a drawn surface is pulled toward the eye by its rank, water by
+        four pixels, and hides whatever stands lower on it than that many. A
+        model that floats says so, and is pulled further."""
+        afloat = run_node(_all_code() + "console.log(JSON.stringify(Object.keys(HAND_MODELS)"
+                                        ".filter((k) => HAND_MODELS[k].afloat).sort()));")
+        rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
+            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+        self.assertEqual(afloat, sorted(key for key in _models() if rows[key].get("growth_form") in ("floating", "submerged")))
+        kit, site = _js("15j-byhand.js"), _js("02c-site.js")
+        rank = int(re.search(r"\n  water: +\{ rank: (\d+),", site).group(1))
+        self.assertIn("polygonOffsetFactor: -look.rank", site)
+        self.assertGreater(int(re.search(r"polygonOffsetFactor: -(\d+)", kit).group(1)), rank + 1)
+
     def test_the_general_layers_tests_ask_for_them(self):
         """Their subjects are drawn by rule whatever is made by hand (V4.53).
         Four releases each moved those subjects to another species first, and
@@ -754,6 +769,21 @@ class TheSheets(unittest.TestCase):
                                        "as much of the plant as from where it was asked to stand")
 
 
+    def test_a_plant_of_the_water_is_photographed_on_the_pond_a_yard_has(self):
+        """V4.75: the pictures were of the pond model, which no yard has had
+        since V3.72, and could not show that the plant was under the water."""
+        from src.pond_habit import DRAWN_WATER_M
+        scene = {"structures": [{"struct_id": "pond", "x": 0, "y": 0, "size_m": 6}, {"struct_id": "bench"}],
+                 "plants": [{"x": 0, "y": 0, "height_m": 0.02, "drawn": {"body": "floating", "water_m": 0.1}},
+                            {"x": 0, "y": 0, "height_m": 1, "drawn": {"body": "reed", "water_m": 0}}, {"x": 9, "y": 0}]}
+        got = self.shoot.on_a_drawn_pond(scene)
+        self.assertEqual([s["struct_id"] for s in got["structures"]], ["bench"])
+        self.assertEqual([s["kind"] for s in got["surfaces"]], ["water"])
+        self.assertEqual([(p.get("drawn") or {}).get("water_m") for p in got["plants"]], [DRAWN_WATER_M, 0, None])
+        dry = {"structures": [], "plants": []}
+        self.assertEqual(self.shoot.on_a_drawn_pond(dry), {"structures": [], "plants": []})
+
+
 class SeveralHands(unittest.TestCase):
     """V4.55: a batch is made by several agents at once, a family each
     (tools/hand_models/batch.workflow.js). What keeps them apart: a shots
@@ -913,6 +943,13 @@ class TheRealViewer(unittest.TestCase):
                           "view": {"at": [0.5, h + 0.3, 0.7], "looks_at": [0, h * 0.6, 0]}})
             shots.append({"name": f"{i}__far", "scene": url, "quality": 2,
                           "view": {"at": [6, 3, 9], "looks_at": [0, h * 0.5, 0]}})
+        cls.wanted = [s["name"] for s in shots]
+        # A yard's own pond, with a bed of duckweed on it and without (V4.75).
+        for name in ("pond", "bare"):
+            routes[f"/__yard/{name}.json"] = cls._a_yards_pond(ry, name == "pond")
+            for view, (at, _more) in cls.PONDSIDE.items():
+                shots.append({"name": f"{name}_{view}", "scene": f"/__yard/{name}.json", "quality": 2,
+                              "view": {"at": at, "looks_at": [0, 0, 0]}})
         routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
                                         "still": True, "shots": shots}
         srv = ry.Server(routes)
@@ -926,10 +963,42 @@ class TheRealViewer(unittest.TestCase):
                                budget_ms=30000 + 1500 * len(shots))
         finally:
             srv.stop()
-        cls.dom, cls.pictures, cls.wanted = dom, ry.images(dom, "shot"), [s["name"] for s in shots]
+        cls.dom, cls.pictures = dom, ry.images(dom, "shot")
         import html
         said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
         cls.hand = json.loads(html.unescape(said.group(1))) if said else {}
+
+    #: Where a pond is looked at from, and how many times the picture of bare
+    #: water one with duckweed is. Unless it is pulled further than the water,
+    #: neither shows any (once, to the byte); unless it stands at the water's
+    #: height, from over it there are only scraps (3.6 times, where it is 9.9).
+    PONDSIDE = {"bank": ([0, 1.7, 6], 1.03), "over": ([0, 0.75, 0.75], 5)}
+
+    @staticmethod
+    def _a_yards_pond(ry, planted: bool) -> dict:
+        """The scene of a design with a pond, as the window opens it."""
+        from src import yard_upgrade
+        from src.permadesign_api import Project, query_plants
+        lat, lng, m = 53.55, -113.5, 1 / 111320
+        yard = Project.create("Pond", boundary=[(lat + a * 6 * m, lng + b * 10 * m)
+                                                for a, b in ((-1, -1), (-1, 1), (1, 1), (1, -1))])
+        yard.place_structure("pond", lat, lng)
+        weed = query_plants(query="Ivy-leaved Duckweed")[0]["id"]
+        for k in range(49 if planted else 0):
+            yard.place_plant(weed, lat + (k // 7 - 3) * 0.16 * m, lng + (k % 7 - 3) * 0.27 * m)
+        design = yard.as_dict()
+        yard_upgrade.upgrade(design)
+        return ry.scene(design, 5, 7, 13)
+
+    def test_a_duckweed_is_seen_on_a_yards_pond(self):
+        """V4.75: it lay under the water of every pond a yard has. Drawn still,
+        a picture it is not in is the same picture, to the byte, as one of the
+        pond without it; one it is in has more to say."""
+        for view, (_at, more) in self.PONDSIDE.items():
+            with self.subTest(view):
+                self.assertEqual(self.hand[f"pond_{view}"]["now"]["plants"], 49)
+                self.assertIsNone(self.hand[f"bare_{view}"]["now"])
+                self.assertGreater(len(self.pictures[f"pond_{view}"]), len(self.pictures[f"bare_{view}"]) * more)
 
     def test_every_picture_was_drawn(self):
         self.assertNotIn("3D viewer error", self.dom)
@@ -942,11 +1011,14 @@ class TheRealViewer(unittest.TestCase):
         """V4.54: from 11 m every made plant is pictures of its whole model on
         cards and none is whole; from under a metre the plant is whole."""
         self.assertTrue(self.hand, "the probe said nothing of the made plants")
+        afloat = {str(i) for i, key in enumerate(sorted(_models())) if "afloat: true" in _js(_models()[key])}
         for name in self.wanted:
             now = self.hand[name]["now"]
             with self.subTest(name):
                 self.assertGreaterEqual(now["plants"], 1)
-                self.assertEqual(now["cards"], now["plants"], "a made plant with no cards")
+                # What floats is its light plant instead (V4.75): a card faces
+                # the eye, and half of it would be under the water.
+                self.assertEqual(now["cards"], 0 if name.split("__")[0] in afloat else now["plants"])
                 if name.endswith("__far"):
                     self.assertEqual(now["whole"], 0)
                 else:
@@ -959,7 +1031,7 @@ class TheRealViewer(unittest.TestCase):
         for said in self.hand.values():
             for sheet in said["sheets"] or []:
                 sheets[sheet["key"]] = sheet
-        self.assertGreaterEqual(len(sheets), len(_models()))
+        self.assertGreaterEqual(len(sheets), len([c for c in _models().values() if "afloat: true" not in _js(c)]))
         for key, sheet in sheets.items():
             with self.subTest(key):
                 self.assertGreater(sheet["cover"], 0.004)

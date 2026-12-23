@@ -204,6 +204,28 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
     return routes, shots
 
 
+def on_a_drawn_pond(scene: dict) -> dict:
+    """``scene`` with what floats in it on the pond the app draws. Every pond
+    in a yard is an outline since V3.72 (``src/yard_upgrade.py``), its water a
+    flat sheet of a drawn surface's kind; the gallery's own is still the pond
+    model. A duckweed was built and photographed on the model for three rounds,
+    and in a yard it was under the water (V4.75)."""
+    from src import pond_habit, scene_kinds
+    ponds = [s for s in scene.get("structures") or [] if s.get("struct_id") == "pond"]
+    if not ponds:
+        return scene
+    ring = [[round(3 * math.cos(math.radians(11.25 * k)), 2), round(3 * math.sin(math.radians(11.25 * k)), 2)]
+            for k in range(32)]
+    scene["structures"] = [s for s in scene["structures"] if s not in ponds]
+    scene["surfaces"] = (scene.get("surfaces") or []) + [
+        {"kind": "water", "ring": ring, "shore_m": scene_kinds.POND_SHORE_M}]
+    for p in scene["plants"]:
+        body = (p.get("drawn") or {}).get("body")
+        if body in ("floating", "submerged"):
+            p["drawn"] = pond_habit.drawn_block(p, body, [], [ring])
+    return scene
+
+
 def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = (),
          variant: int = 0) -> tuple:
     """(routes, shots) for the plants named: their scenes and every picture.
@@ -222,7 +244,7 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
             months.setdefault(int(month), [])
             months[int(month)] += [v for v in more if v not in months[int(month)]]
         for month, shown in months.items():
-            scene = mr.scene_for(row, FIRST * i + 1 + variant, month, by_rule=by_rule)
+            scene = on_a_drawn_pond(mr.scene_for(row, FIRST * i + 1 + variant, month, by_rule=by_rule))
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))

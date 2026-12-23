@@ -10,6 +10,7 @@ floating pad where the pad is drawn.
 import json
 import math
 import os
+import re
 import struct
 import sys
 import unittest
@@ -156,6 +157,27 @@ class TheWater(unittest.TestCase):
         self.assertAlmostEqual(acc["max"][2] / size, PH.POND_WATER_RY, places=3)
 
 
+    def test_a_drawn_pond_is_water_too(self):
+        """Every pond in a yard is an outline since V3.72, and until V4.75 only
+        the pond model was looked for: whatever floats lay under the sheet of
+        every pond anybody had."""
+        ring = [[-2, -1], [2, -1], [2, 1], [-2, 1]]
+        self.assertEqual(PH.water_at(0, 0, [], [ring]), PH.DRAWN_WATER_M)
+        self.assertEqual(PH.water_at(1.9, -0.9, [], [ring]), PH.DRAWN_WATER_M)
+        self.assertEqual(PH.water_at(0, 1.1, [], [ring]), 0.0)
+        self.assertEqual(PH.water_at(0, 1.1, [_pond()], [ring]), PH.WATER_SURFACE_M)
+
+    def test_the_drawn_waters_height_is_the_viewers(self):
+        """02c-site.js lays a surface its rank and one more times
+        ``_SITE_LIFT_M`` over the ground, so a new rank for water cannot quietly
+        put the pads under it again."""
+        code = (_ROOT / "html" / "scene3d" / "02c-site.js").read_text(encoding="utf-8")
+        lift = float(re.search(r"const _SITE_LIFT_M = ([\d.]+);", code).group(1))
+        rank = int(re.search(r"\n  water: +\{ rank: (\d+),", code).group(1))
+        self.assertIn("_SITE_LIFT_M * (look.rank + 1) + (lift || 0)", code)
+        self.assertAlmostEqual(lift * (rank + 1), PH.DRAWN_WATER_M, places=4)
+
+
 class HowHighItIsDrawn(unittest.TestCase):
 
     def test_a_floating_plant_lies_on_the_ground_without_a_pond(self):
@@ -232,6 +254,20 @@ class ThroughBuildScene(unittest.TestCase):
         d = sc["plants"][0]["drawn"]
         self.assertEqual(d["body"], "floating")
         self.assertAlmostEqual(d["water_m"], PH.WATER_SURFACE_M)
+
+    def test_and_in_one_a_design_brings_to_the_window(self):
+        """The window reads a placed pond as its outline (``yard_upgrade``), so
+        this is the pond every yard has."""
+        from src import yard_upgrade
+        for dx, water in ((0.0, PH.DRAWN_WATER_M), (5.0, 0.0)):
+            design = {"type": "FeatureCollection", "properties": {"site_config": {}},
+                      "features": [self._pond_feature(), self._plant("Yellow Pond-lily", dx=dx)]}
+            yard_upgrade.upgrade(design)
+            sc = self._scene(*design["features"])
+            with self.subTest(dx=dx):
+                self.assertEqual(sc["structures"], [])
+                self.assertEqual([s["kind"] for s in sc["surfaces"]], ["water"])
+                self.assertAlmostEqual(sc["plants"][0]["drawn"]["water_m"], water)
 
     def test_beyond_the_ponds_edge_it_is_on_the_ground(self):
         sc = self._scene(self._pond_feature(),

@@ -27,9 +27,12 @@
 //
 // It floats a little under the surface. A pond here is an opaque sheet, so all
 // of it is laid in the few millimetres above that, and what lies lowest is
-// coloured as if seen through water. Its flower is a fraction of a millimetre
-// across, no flowering is recorded for it, and none is drawn. How many fronds
-// a plant 15 cm across has is an estimate.
+// coloured as if seen through water; `afloat` (15j-byhand.js) keeps the sheet
+// from hiding it at a distance, where it is the light mat and not a picture.
+//
+// Its flower is a fraction of a millimetre across, no flowering is recorded for
+// it, and none is drawn. How many fronds a plant 15 cm across has is an
+// estimate.
 
 (function () {
   // Metres, but where a share is said.
@@ -37,6 +40,8 @@
   // Its colours over the leaf's green, and how many are of each.
   const HUES = [[0.16, [1.3, 1.24, 1.35]], [0.42, [0.98, 1.02, 0.88]], [0.66, [0.72, 0.9, 0.7]], [0.84, [0.6, 0.54, 0.4]], [1, [0.2, 0.12, 0.14]]];
   const STAGES = { leaf: { cover: 0.6 }, mat: { cover: 1 }, rest: { cover: 0.25 } };
+  // The light one's hues, of the whole one's: what shows of that from above, where its lower fronds are in the shade of the rest.
+  const SEEN = [0.58, 0.655, 0.74];
   const flat = (az) => [Math.cos(az), 0, Math.sin(az)];
 
   // One frond from the end of its stalk at `at` toward `az`, `L` long, its two
@@ -90,12 +95,12 @@
     const rnd = o.rnd, R = o.W / 2, S = STAGES[o.stage] || STAGES.mat, whole = B.whole(), a = rnd() * 6.283, b = rnd() * 6.283, c = rnd() * 6.283;
     // The drift's own edge: in and out, never a circle.
     const edge = (az) => R * (0.84 + 0.13 * Math.sin(2 * az + a) + 0.09 * Math.sin(3 * az + b) + 0.06 * Math.sin(7 * az + c));
-    const want = Math.min(whole ? 2600 : 500, (whole ? 2100 : 210) * S.cover * Math.pow(o.W / 0.15, 2)), len = () => FROND.len[0] + (FROND.len[1] - FROND.len[0]) * rnd();
+    const want = Math.min(whole ? 2600 : 560, (whole ? 2100 : 250) * S.cover * Math.pow(o.W / 0.15, 2)), len = () => FROND.len[0] + (FROND.len[1] - FROND.len[0]) * rnd();
     for (let made = 0; made < want;) {
       // Thickest in the middle; the lowest first, so that what is on top is the last of all.
-      const az = rnd() * 6.283, r = edge(az) * Math.pow(rnd(), 0.56), p = _hdMul(flat(az), r), low = 0.001 + (FROND.deep - 0.001) * Math.pow(made / want, 0.8) * (0.75 + 0.25 * rnd());
+      const az = rnd() * 6.283, r = edge(az) * Math.pow(rnd(), 0.56) * (whole ? 1 : 1.12), p = _hdMul(flat(az), r), low = 0.001 + (FROND.deep - 0.001) * Math.pow(made / want, 0.8) * (0.75 + 0.25 * rnd());
       if (whole) { p[1] = low; made += chain(B, p, rnd() * 6.283, len(), false, 2, low, rnd); continue; }
-      const h = rnd(), hue = HUES.find((q) => h <= q[0])[1], L = len() * 1.5;
+      const h = rnd(), hue = HUES.find((q) => h <= q[0])[1].map((c, i) => c * SEEN[i]), L = len() * 1.5;
       p[1] = low;
       handStar(B.leaf, p, [0, 1, 0], rnd() * 6.283, 3, [L, 0], [L * 0.26, 0.0004], hue, _hdMul(hue, 0.9), 0.2);
       made++;
@@ -110,8 +115,8 @@
   }
 
   HAND_MODELS['lemna trisulca'] = {
-    key: 'lemna trisulca', variants: 2, leaf: '#66803c', under: ['#8fa56c', 0.35], stage: stage, flowerless: true,
-    build: build, card: { texel: 0.0025 },
+    key: 'lemna trisulca', variants: 2, leaf: '#66803c', under: ['#8fa56c', 0.35], stage: stage, flowerless: true, afloat: true,
+    build: build,
   };
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();
