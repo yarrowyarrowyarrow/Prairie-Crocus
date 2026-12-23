@@ -1135,9 +1135,6 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         dark winter knots, which are a few to a shrub and are all of them parts."""
         asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2",
                   "Rosa woodsii|8|2", "Rosa acicularis|1|2", "Rosa arkansana|9|2", "Symphoricarpos occidentalis|1|2"}
-        # A crown whose branch ends are the shortest there are, with one side shoot or two to
-        # each: on two of its four a cluster would reach out of the picture, and is left off.
-        few = {"Symphoricarpos occidentalis|6|2": 2}
         for name, row in self.got.items():
             sci = name.split("|")[0]
             if sci not in MADE:
@@ -1148,7 +1145,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                 if name.endswith(("|rule", "|none")) or name in asleep:
                     self.assertEqual(looks[0]["worn"], 0)
                 else:
-                    self.assertGreaterEqual(looks[0]["worn"], few.get(name, 4), "one to each of the four branch ends at the least")
+                    self.assertGreaterEqual(looks[0]["worn"], 4, "one to each of the four branch ends at the least")
 
     def test_two_kinds_of_plant_are_two_pictures(self):
         """A male and a female standing in one bed share a body and not a picture."""

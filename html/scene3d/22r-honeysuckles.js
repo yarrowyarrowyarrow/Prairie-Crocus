@@ -79,8 +79,9 @@
 //   * in fruit (449543868): fourteen round berries of 5 to 7 mm in one pack along
 //     the twig at a node, three or four at the next, dull white with a dark dot;
 //   * in winter (126142931, 357607942, 61594543): the same knots, of five to
-//     twelve, gone dark purple-brown and then black, shrunk in folds along their
-//     length, each with a tan beak of what was its flower.
+//     twelve, the upper two 15 to 20 mm apart, gone dark purple-brown and then
+//     black, shrunk in folds along their length, each with a tan beak of what was
+//     its flower.
 //
 // Estimates, stated (P9): what share of a shrub's shoots carries a cluster, how
 // much of its fruit is left by midwinter and by March (four fifths and just over
@@ -91,7 +92,9 @@
 (function () {
   // What differs from kind to kind. len, wid: the box a shoot's end is built in
   // (m); back: how much of `len` lies behind the end; gap: from one pair of
-  // leaves to the next (m); twig: the shoot's own radius (m).
+  // leaves to the next (m); twig: the shoot's own radius (m). (The western
+  // snowberry's side shoots are 3 cm long, and a cluster that reaches out of the
+  // picture of its branch's end is left off it: its `back` and `gap` are what fits.)
   // carry: by stage [share of the shrub's shoot ends that carry a part, the most
   // of them, the share of the other shoots in a crown's picture that do]; bare:
   // the same once the leaves are off, when it is a twig's end and there are fewer.
@@ -161,7 +164,7 @@
     },
     'symphoricarpos occidentalis': {
       like: 'symphoricarpos albus',
-      len: 0.1, wid: 0.08, back: 0.56, gap: 0.024, tile: 192,
+      len: 0.08, wid: 0.08, back: 0.42, gap: 0.015, tile: 192,
       twig: 0.0006, nod: 0.25,
       spike: { foot: 0.0022, step: 0.00112, stalk: 0.0024, hang: 0.18 },
       bell: { long: 0.0088, tube: [[0, 0.1], [0.06, 0.21], [0.24, 0.3], [0.48, 0.34]], lobe: [[0.66, 0.42], [0.82, 0.55], [0.88, 0.7]], wide: [1, 1, 0.96, 0.5], full: 0.05, hair: 11, blunt: true,
