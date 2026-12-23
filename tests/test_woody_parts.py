@@ -679,6 +679,34 @@ console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55)
         self.assertIn("foliageGeo.userData.reach = P.sprig ? 1 : P.spray.reach || 1;", crowns, "a branch end's shoot is where its picture has it")
         self.assertNotIn("userData.reach", _js("03d-woody.js"), "a shrub's leaves fill their card")
 
+    def test_a_part_goes_in_with_the_leaves_it_hangs_on(self):
+        """A card of leaves seen edge-on draws in to its twig's foot, and the
+        berries at its end stayed where they were: from across a yard a saskatoon
+        had clusters hanging in the sky beside it (V4.76). A frame says how its
+        card lies, in the yard's own axes, and the pictures' shader asks how far
+        in the card is by the leaves' own rule, which is written once."""
+        got = run_node(_with_three("""
+const s2 = Math.SQRT1_2, sites = [{ x: 0.4, y: 0.6, z: 0.1, fx: 0.2, fy: 0.4, fz: 0.1, len: 0.3, root: [0.2, 0.4, 0.1], T: [s2, s2, 0], N: [-s2, s2, 0] },
+                                  { x: -0.3, y: 0.8, z: 0, fx: -0.3, fy: 0.5, fz: 0.1, len: 0.3, root: null }];
+globalThis.MAT_PRESETS = { bark: { wind: 0 } };
+globalThis.vineHostOf = () => ({ x: 3, z: -2, gy: 0.5, rotY: Math.PI / 2, sxz: 4, sy: 4, geos: [{ userData: { sites: sites, gain: 1.3, woody: {} } }] });
+console.log(JSON.stringify(partFrames({ season: { look: 'green' } }, 6).frames));"""))
+        lies, wood = got
+        self.assertIsNone(wood["lies"], "a twig of the wood's has no card")
+        along, face = lies["lies"]
+        for got_, want in zip(along, (lies["dx"], lies["dy"], lies["dz"])):
+            self.assertAlmostEqual(got_, want, 6, "turned with the plant, as its twig is")
+        self.assertAlmostEqual(sum(a * b for a, b in zip(along, face)), 0)
+        self.assertAlmostEqual(face[1], 0.70711, 4)
+        look, parts = _js("22f-spraylook.js"), _layer()
+        self.assertEqual(look.count("float spOut( vec2 at, float turned, float on )"), 1)
+        self.assertNotIn("smoothstep( ${f(SPRIG.slim[0])}", parts, "one rule, in one place")
+        for code in (look, parts):
+            self.assertIn("spSeen()", code)
+            self.assertRegex(code, r"1\.0 - spOut\( \w+, \w+")
+        self.assertIn("mvPosition.xyz += ( 1.0 - spOut( cAt, spTurned( cAt ), dot( normalize( cEye ), aAlong ) ) ) * aIn;", parts)
+        self.assertIn("{ root: at.slice(), T: T, N: N }", _js("22d-woodysprays.js"))
+
     def test_a_models_parts_may_stand_all_over_the_crown(self):
         """A plant carries 900 parts and a tree has several thousand shoots:
         dealt to the outermost first, its top was in blossom and everything at

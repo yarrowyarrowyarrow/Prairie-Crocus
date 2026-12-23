@@ -152,7 +152,10 @@ for (const n in PS) {
     passed += before(i) + kids[i].size;
   });
   over.sort((a, b) => a - b);
-  out[n] = { leafy: G.leafy, fit: [FIT[0] / H, FIT[1]], reaches: reaches(geo, G), crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
+  const V = G.F.pos, lows = [];                    // the lowest corner of each card of leaves
+  for (let i = 1; i < V.length; i += 12) lows.push(Math.min(V[i], V[i + 3], V[i + 6], V[i + 9]) / H);
+  lows.sort((a, b) => a - b);
+  out[n] = { lowest: lows[Math.floor(0.05 * lows.length)], leafy: G.leafy, fit: [FIT[0] / H, FIT[1]], reaches: reaches(geo, G), crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
     sides: Math.min(...sides) / (AX.length / 8), bare: G.P.clear || 0, low: Math.min(...G.shoots.map((s) => Math.min(s.a[1], s.b[1]))) / H,
     trunk: TRUNKS.length ? 2 * TRUNKS[0].r : 0, wood: geo.userData.woody.stemTriangles / G.P.budget, all: geo.userData.woody.triangles / G.P.budget };
 }
@@ -272,6 +275,39 @@ class TheBodies(unittest.TestCase):
             with self.subTest(name):
                 leafy = [r for i, r in enumerate(g["reaches"][:9]) if i and i / 10 > g["bare"] + 0.05]
                 self.assertGreater(min(leafy), 0.84, " ".join(f"{r:.2f}" for r in g["reaches"]))
+
+    def test_a_shrub_is_leafy_from_where_it_is_recorded_to_be(self):
+        """A twentieth of its leaves are within a sixth of its height of the
+        lowest leaf the catalogue records. A saskatoon's had begun at 0.32 of its
+        height where 0.1 is recorded, and across a yard it was a ball on legs:
+        few ends of the outline's skin fall where a crown is narrow, and those
+        face the ground and stand clear of it (V4.76)."""
+        seen = 0
+        for name, g in self.got.items():
+            if g["crown"]:
+                continue
+            seen += 1
+            with self.subTest(name):
+                self.assertLess(g["lowest"] - g["bare"], 0.17)
+        self.assertGreater(seen, 20)
+
+    def test_a_birch_is_open_and_the_sky_is_seen_through_it(self):
+        """Through a paper birch's crown a third of what is behind it shows, by
+        its photograph, in gaps all over it and not in a few large ones: it wears
+        `open` of the leaf an even crown has, on more and smaller ends (V4.76)."""
+        got = run_node(_bodies() + """
+const p = %s, row = HABITS['betula papyrifera'], keep = Object.assign({}, row), out = { open: row.open };
+let E = 0, G = null; { const was = _hbEnds; _hbEnds = (g, ...a) => { const e = was(g, ...a); E = e.length; G = g; return e; }; }
+for (const k of ['own', 'even']) {
+  if (k === 'even') { delete row.open; delete row.per; }
+  const tris = buildCrownGeo(p, 0).foliageGeo.userData.woody.triangles, n = G.F.idx.length / 6;
+  out[k] = { leaf: n * Math.pow(G.P.gain * G.P.sprig.h, 2), ends: E, size: G.P.sprig.h * G.P.gain, share: tris / G.P.budget };
+}
+console.log(JSON.stringify(out));""" % json.dumps(self.plants["betula papyrifera"]))
+        self.assertAlmostEqual(got["own"]["leaf"] / got["even"]["leaf"], got["open"], delta=0.12)
+        self.assertGreater(got["own"]["ends"], 1.6 * got["even"]["ends"])
+        self.assertLess(got["own"]["size"], 0.85 * got["even"]["size"])
+        self.assertLessEqual(got["own"]["share"], 1.0)
 
     def test_its_feet_are_in_the_ground_and_nothing_else_is(self):
         for name, g in self.got.items():
