@@ -66,7 +66,9 @@ chunk's header.
   one** (`sit.ends`, by stage, V4.64): a crown's card shows a dozen shoots and is
   photographed with the parts on them, and without `ends` a shrub in full
   blossom is green with specks. Read the share off a photograph of a whole
-  branch, not of one cluster. The Wild Raspberry alone is to be made whole in the kit.
+  branch, not of one cluster, and know how few shoots a card may show: a rose's
+  has two or three besides the part's own, so 0.25 is one flower and 0.2 is none
+  (V4.66). The Wild Raspberry alone is to be made whole in the kit.
 
 Which plants are kin is `tools/hand_models/families.json`, a judgement: move
 a plant there when its photographs say it belongs elsewhere.
