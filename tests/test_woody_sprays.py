@@ -265,6 +265,8 @@ console.log(JSON.stringify(got));""")
         look = _js("22f-spraylook.js")
         for number in ("SPRIG.turn", "SPRIG.over", "SPRIG.thin[0]", "SPRIG.thin[1]"):
             self.assertIn("${f(" + number + ")}", look)
+        # And what turning puts under the ground is laid on it: a low card's leaves ended along a straight line.
+        self.assertLess(look.index("transformed += spGo;"), look.index("transformed.y = max( transformed.y, min( position.y, 0.01 ) );"))
 
     def test_a_green_too_pure_is_drawn_in(self):
         """The purest greens the catalogue records are the furthest from their

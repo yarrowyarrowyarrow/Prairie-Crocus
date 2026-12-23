@@ -392,7 +392,10 @@ ${_SP_OWN}
   float spLong = smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - spOn * spOn ) ) );
   float spBroad = smoothstep( ${f(SPRIG.thin[0])}, ${f(SPRIG.thin[1])}, abs( spAt.x * cos( spPhi ) + spAt.y * sin( spPhi ) ) );
   // (Added to, never set: the wind has moved it by now, and its foot must go with its twig.)
-  transformed += ( 1.0 - spLong * spBroad ) * ( spFoot - position - spGo );`);
+  transformed += ( 1.0 - spLong * spBroad ) * ( spFoot - position - spGo );
+  // Low down it was laid to clear the ground (_spLie), and turning can put a side of it under: that side is laid on the ground,
+  // where its picture was cut off along a straight line.
+  transformed.y = max( transformed.y, min( position.y, 0.01 ) );`);
   shader.fragmentShader = (cut.state === 'bare' ? '#define SP_HAZE\n' : '') + `varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
 uniform sampler2D uSpFaces;
