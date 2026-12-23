@@ -57,25 +57,40 @@ PX = 800
 FAR = (3.5, 1.7, 6.0)
 
 
+#: How near the close camera may stand (m). The viewer draws nothing nearer
+#: than 0.1 m to its camera (01-core.js), so from 0.17 m every flower more than
+#: 7 cm this side of the middle was cut away and its stalk ended in the air
+#: (V4.75).
+NEAREST = 0.3
+
+
 def cameras(height: float, width: float, focus: float, close: float = 0.0) -> dict:
     """The three cameras for a plant ``height`` tall and ``width`` across whose
     flowers are ``focus`` of the way up it: {view: (at, looks_at, fov or None)}.
     ``close`` is how far the near one stands (m), where a row of shots.json
-    says: a flower a centimetre across wants it nearer than a quarter metre."""
+    says: a flower a centimetre across wants it nearer than a quarter metre.
+    Nearer than ``NEAREST`` it stands there instead, with a lens as much
+    longer, so the picture holds the same width of the plant."""
     size = max(height, width)
     close = close or min(0.5, max(0.25, 0.28 * height + 0.18))
+    lens = None
+    if close < NEAREST:
+        lens = round(math.degrees(2 * math.atan(math.tan(math.radians(25)) * close / NEAREST)), 1)
+        close = NEAREST
     whole = size * 1.7 + 0.25
     aim = focus * height
     reach = math.dist(FAR, (0, 0.5 * height, 0))
     fov = min(20.0, max(4.0, math.degrees(2 * math.atan(0.9 * size / reach)) * 1.6))
     return {
-        "close": ([0.55 * close, aim + 0.45 * close, 0.7 * close], [0, aim, 0], None),
+        "close": ([0.55 * close, aim + 0.45 * close, 0.7 * close], [0, aim, 0], lens),
         "whole": ([0.13 * whole, 0.45 * height + 0.33 * whole, whole], [0, 0.5 * height, 0], None),
         "far": (list(FAR), [0, 0.5 * height, 0], round(fov, 1)),
         # From nearly overhead, and from half way up the sky: where a far plant
         # is its flat card, and where it is changing from one card to the other.
         "above": ([0.04 * whole, 0.5 * height + 1.25 * whole, 0.1 * whole], [0, 0.5 * height, 0], None),
         "high": ([0.1 * whole, 0.5 * height + 0.85 * whole, 0.8 * whole], [0, 0.5 * height, 0], None),
+        # Down at the leaves about its foot, where they are what a plant is known by.
+        "leaf": ([0.2 * width, 0.3 * height + 0.4 * width, 0.9 * width], [0.06 * width, 0.08 * height, 0.24 * width], 32),
     }
 
 
@@ -191,6 +206,28 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
     return routes, shots
 
 
+def on_a_drawn_pond(scene: dict) -> dict:
+    """``scene`` with what floats in it on the pond the app draws. Every pond
+    in a yard is an outline since V3.72 (``src/yard_upgrade.py``), its water a
+    flat sheet of a drawn surface's kind; the gallery's own is still the pond
+    model. A duckweed was built and photographed on the model for three rounds,
+    and in a yard it was under the water (V4.75)."""
+    from src import pond_habit, scene_kinds
+    ponds = [s for s in scene.get("structures") or [] if s.get("struct_id") == "pond"]
+    if not ponds:
+        return scene
+    ring = [[round(3 * math.cos(math.radians(11.25 * k)), 2), round(3 * math.sin(math.radians(11.25 * k)), 2)]
+            for k in range(32)]
+    scene["structures"] = [s for s in scene["structures"] if s not in ponds]
+    scene["surfaces"] = (scene.get("surfaces") or []) + [
+        {"kind": "water", "ring": ring, "shore_m": scene_kinds.POND_SHORE_M}]
+    for p in scene["plants"]:
+        body = (p.get("drawn") or {}).get("body")
+        if body in ("floating", "submerged"):
+            p["drawn"] = pond_habit.drawn_block(p, body, [], [ring])
+    return scene
+
+
 def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = (),
          variant: int = 0) -> tuple:
     """(routes, shots) for the plants named: their scenes and every picture.
@@ -209,15 +246,18 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
             months.setdefault(int(month), [])
             months[int(month)] += [v for v in more if v not in months[int(month)]]
         for month, shown in months.items():
-            scene = mr.scene_for(row, FIRST * i + 1 + variant, month, by_rule=by_rule)
+            scene = on_a_drawn_pond(mr.scene_for(row, FIRST * i + 1 + variant, month, by_rule=by_rule))
             subject = mr._subject(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
+            # A plant of the water stands on its pond, which is above the ground.
+            lift = float((subject.get("drawn") or {}).get("water_m") or 0.0)
             url = f"/__yard/{slug}_{month}.json"
             routes[url] = scene
             for view in shown:
                 at, looks_at, fov = cams[view]
                 at = turned(at, turn) if turn else at
+                at, looks_at = ([q[0], q[1] + lift, q[2]] for q in (at, looks_at))
                 name = f"{slug}_m{month}_{view}"
                 shots.append({"name": name, "scene": url, "at": at, "looks_at": looks_at, "fov": fov,
                               "out": str(out / f"{name}.jpg")})

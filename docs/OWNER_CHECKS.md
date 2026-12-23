@@ -532,6 +532,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: a goldenrod's plume shows its branches like a comb; the small white daisies sparkle as you walk; walking among a drift of ten goldenrods stutters where a drift of asters does not (each is about 65,000 triangles in flower); or from five metres one looks paler than it did close up.
   - From: [V4.74](plans/V4.74-five-of-the-most-planted.md)
 
+- [ ] **Place a Marsh Cinquefoil, a Slender Cinquefoil, a Tall Cinquefoil, a Silverweed, a Large-leaved Avens, a Yellow Avens, a Blue Columbine and a Hooded Ladies' Tresses a metre apart → View → 3D Preview → Year: 3 → ⚙ → Detail: Lifelike → 🚶 Walk → step Season through May, June, July, September, January.**
+  - Should see: as the sheets in `docs/plans/V4.75/`. Wine-red stars on the Marsh Cinquefoil; yellow hearts on the Slender; cream cups on stiff stems on the Tall; a flat silver-backed mat with single yellow flowers on the Silverweed; round bristly balls on both avens by late summer; violet and cream columbine flowers nodding on thin stalks, then upright pods; small white spikes in three winding rows on the Ladies' Tresses.
+  - Wrong if: a flower or a pod hangs in the air with no stalk to it; the silver leaves shine like metal; the columbine's flowers face the ground so far that only violet shows; or a plant changes shape at five metres.
+  - From: [V4.75](plans/V4.75-nine-flowering-plants.md)
+- [ ] **Draw a pond → place an Ivy-leaved Duckweed on it → View → 3D Preview → 🚶 Walk to its edge → Season: July, then January.**
+  - Should see: in July small bright green leaves lying on the water in loose chains. In January ice, and no duckweed.
+  - Wrong if: it floats above the water or cannot be seen at all; or it is still there on the ice. A Yellow Pond-lily on the same pond should show its pads too: until V4.75 no floating plant was seen on any pond.
+  - From: [V4.75](plans/V4.75-nine-flowering-plants.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
