@@ -26,6 +26,7 @@ import re
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -354,11 +355,21 @@ console.log(JSON.stringify(out));
 class TheGeometry(unittest.TestCase):
     """Every model, every stage, whole and light."""
 
+    #: Node runs to share the models between. All of them in one took half a
+    #: minute with 108 made and passed `run_node`'s minute on a busy machine
+    #: (V4.75), and the region's list is over twice that long.
+    RUNS = 4
+
     @classmethod
     def setUpClass(cls):
-        cls.got = run_node(_all_code() + """
+        with ThreadPoolExecutor(cls.RUNS) as pool:
+            cls.got = {key: row for got in pool.map(cls._share, range(cls.RUNS)) for key, row in got.items()}
+
+    @classmethod
+    def _share(cls, k: int) -> dict:
+        return run_node(_all_code() + f"const SHARE = [{k}, {cls.RUNS}];" + """
 const out = {};
-for (const key in HAND_MODELS) {
+for (const key of Object.keys(HAND_MODELS).filter((_, i) => i % SHARE[1] === SHARE[0])) {
   const m = HAND_MODELS[key], H = 0.6, W = 0.5;
   const src = String(m.stage), stages = new Set();
   for (const s of src.match(/'[a-z]+'/g) || []) stages.add(s.slice(1, -1));
