@@ -687,6 +687,15 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - Wrong if: they are all alike.
   - From: [V4.80](plans/V4.80-thirteen-flowers.md)
 
+- [ ] **Open the new `walks/the-flowers.perma.geojson` → View → 3D Preview… → Year: 10 → ⚙ → Detail: Lifelike → 🚶 Walk → Season: July → crouch beside the Wild Mint, then the Marsh Hedge Nettle, the Marsh Skullcap and Ledingham's False Dragonhead → August, September.**
+  - Should see: on the mint, two leaves to a joint straight across from each other, the next two a quarter turn on, and a ball of tiny lilac flowers round the stem at each joint, going brown from below; on the others, flowers with a hood and a lip, the nettle's lip written with purple lines.
+  - Wrong if: the balls hang between the leaves instead of at them, white dots run down a stem from half a metre, or the pins on the mint's flowers sparkle as you move.
+  - From: [V4.82](plans/V4.82-daisies-and-mints.md)
+- [ ] **The same yard → Nuttall's Sunflower, the Meadow and Leafy Arnicas, Pale Agoseris and Narrow-leaved Hawkweed → June, July, August, September.**
+  - Should see: two-metre sunflowers in leaf all the way up; an arnica with one head to a stem and one with several; and two that are all rays and no middle, like a dandelion, turning to balls of silk (white on the agoseris, cream on the hawkweed).
+  - Wrong if: a yellow burns out to a blank in full sun, a ball of silk is a solid white bead, or a tall sunflower is only sticks when you look at it from the side.
+  - From: [V4.82](plans/V4.82-daisies-and-mints.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
