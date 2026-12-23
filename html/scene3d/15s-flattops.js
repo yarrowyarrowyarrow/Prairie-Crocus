@@ -126,10 +126,11 @@
 // goldenrods of V4.74: the flat-topped one's stems (nine or ten; the
 // catalogue's twenty are the tops that flower, of which there are about thirty
 // here), its heads to a dome (about ninety), the late one's to a plume (about
-// five hundred, perhaps half of what one has), and their colours. A head of
-// theirs is a third of a centimetre across and is drawn in about twenty
-// triangles (`tinyHead`): at a large head's sixty a plant could carry only a
-// third of them, and its branches showed like the teeth of a comb.
+// three hundred and seventy; some two hundred and fifty can be counted on
+// 9567301's, a hand-span shorter), and their colours. A head of theirs is under
+// a centimetre across and is drawn in about twenty-five triangles (`tinyHead`):
+// at a large head's sixty a plant could carry only a third of them, and its
+// branches showed like the teeth of a comb.
 
 (function () {
   // `top`: its radius and how far it domes (a share of the radius), the
@@ -181,7 +182,7 @@
   KINDS['solidago gigantea'] = {
     head: 'goldenrod', tiny: true, green: '#639140', stems: [6, 6, 4], out: 0.32, lean: 0.07, thick: 0.0034,
     top: { rad: 0, dome: 0, branches: [1, 1], heads: [1, 1], size: 0.0044, reach: 0.1 },
-    plume: { len: 0.25, branches: [21, 7], gap: 0.0028, spread: 0.8, share: 0.22, lean: 0.95, tips: true, among: 7 },
+    plume: { len: 0.175, branches: [20, 7], gap: 0.0027, spread: 0.84, share: 0.17, lean: 0.95, tips: true, among: 7 },
     blade: { n: [62, 14], len: 0.088, most: 0.13, wide: 0.2, teeth: 3, rows: 4 },
     ray: '#f5c900', mid: '#dfa800', bud: '#b9c232', seed: '#d8d0bc', dry: '#5a4c3e', stem: '#8a6658' };
   // The flat-topped goldenrod (V4.74): each stem's `sides`, its branches (whole,
@@ -255,7 +256,7 @@
       }
       return;
     }
-    handStar(B.pig, _hdAdd(top, _hdMul(ax, s * 0.18)), ax, turn, 7, [s * (0.9 + 0.2 * rnd()), s * (0.1 + 0.35 * rnd())], [s * 0.56, 0],
+    handStar(B.pig, _hdAdd(top, _hdMul(ax, s * 0.18)), ax, turn, 10, [s * (0.95 + 0.2 * rnd()), s * (0.1 + 0.4 * rnd())], [s * 0.5, 0],
              handLit(handMix(C.mid, C.ray, 0.4), 0.5), handLit(C.ray, 0.75), 0.24);
   }
 
