@@ -21,7 +21,8 @@ iframe{width:400px;height:400px;border:0;display:block}
 // picture it covers, its mean colour where it does, and how much fine light and
 // dark there is down the middle of it (`up`, the mean step from a pixel to the
 // one above it, and `round`, to the one beside it, each over the mean
-// brightness), from a strip `half` of the picture either side of its middle.
+// brightness), from a strip `half` of the picture either side of its middle, or,
+// told to `find` it, of the middle of the widest stem across the middle of it.
 // With `foot`, the same strip with the soft shadow on the ground hidden, and how
 // far the two are apart. `twigs` is one thin twig alone, how many pixels it
 // covers from eight places round it. The result is left in the page as JSON, in
@@ -81,11 +82,20 @@ function shoot(w, s, px) {
   const light = (d, i) => 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
   let n = 0, sum = 0;
   const step = [0, 0], steps = [0, 0];
+  let mid = px / 2;
+  if (s.find) {
+    let run = 0, widest = 0;
+    for (let x = 0; x <= px; x++) {
+      if (x < px && light(got, (px >> 1) * px + x) >= 1) run++;
+      else { if (run > widest) { widest = run; mid = x - run / 2; } run = 0; }
+    }
+    row.wide = widest;
+  }
   for (let y = 0; y < px; y++) {
     for (let x = 0; x < px; x++) {
       const i = y * px + x;
       if (got[i * 4] + got[i * 4 + 1] + got[i * 4 + 2] > 3) row.cover++;
-      if (Math.abs(x - px / 2) > half || light(got, i) < 1) continue;
+      if (Math.abs(x - mid) > half || light(got, i) < 1) continue;
       n++; sum += light(got, i);
       for (let k = 0; k < 3; k++) row.rgb[k] += got[i * 4 + k] / 255;
       [[y, px], [x, 1]].forEach(([at, by], k) => {
@@ -104,7 +114,7 @@ function shoot(w, s, px) {
       const bare = draw();
       shadow.visible = true;
       // Only where the wood itself is drawn: the shadow lies on the ground beside it.
-      for (let y = 0; y < px; y++) for (let x = Math.floor(px / 2 - half); x <= px / 2 + half; x++) {
+      for (let y = 0; y < px; y++) for (let x = Math.max(0, Math.floor(mid - half)); x <= Math.min(px - 1, mid + half); x++) {
         const i = y * px + x;
         if (light(bare, i) >= 1) apart = Math.max(apart, Math.abs(light(bare, i) - light(got, i)));
       }

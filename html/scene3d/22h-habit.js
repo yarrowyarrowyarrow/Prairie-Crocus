@@ -61,7 +61,6 @@ const HABIT_FORMS = {
   clump:   { foot: 0.15, uneven: 0.55, thick: 1.1, rise: 0.35, first: 0.34, fork: [0.46, 0.55], share: [0.3, 0.44], angle: 0.55, part: 0.45, crook: 0.1, up: 0.7, droop: 0, fill: 0.5, lobe: 0.12, clump: 0.1, jut: 0.22, wand: 0.1 },
   thicket: { foot: 0.42, uneven: 0.5, thick: 1, rise: 0.4, first: 0.3, fork: [0.44, 0.55], share: [0.3, 0.42], angle: 0.6, part: 0.4, crook: 0.12, up: 0.8, droop: 0, fill: 0.55, lobe: 0.12, clump: 0.1, jut: 0.22, wand: 0.1 },
   arching: { foot: 0.16, uneven: 0.4, thick: 1, rise: 0.8, first: 0.4, fork: [0.4, 0.5], share: [0.24, 0.36], angle: 0.7, part: 0.2, crook: 0.1, up: 0.5, droop: 0.25, fill: 0.5, lobe: 0.12, clump: 0.1, jut: 0.2, wand: 0.12 },
-  mat:     { foot: 0.2, uneven: 0.4, thick: 1, rise: 0, first: 0.35, fork: [0.4, 0.5], share: [0.28, 0.4], angle: 0.7, part: 0.3, crook: 0.12, up: 0.7, droop: 0, fill: 0.5, lobe: 0.12, clump: 0.08, jut: 0.15, wand: 0.05 },
   tree:    { foot: 0.1, uneven: 0.4, thick: 1.15, rise: 0, first: 0.36, fork: [0.42, 0.52], share: [0.28, 0.42], angle: 0.6, part: 0.35, crook: 0.09, up: 0.5, droop: 0, fill: 0.5, lobe: 0.12, clump: 0.12, jut: 0.25, wand: 0.06,
              limbs: 18, limb: [0.45, 1], top: 0.84, bole: 0.2, sway: 0.01 },
 };
@@ -75,7 +74,9 @@ const HABITS = {
   symphoricarpos: { foot: 0.25, pair: true, rise: 0.6, share: [0.4, 0.55], angle: 0.85, crook: 0.16, up: 0.6, droop: 0.3, fill: 0.55 },
   'salix discolor': { foot: 0.25, uneven: 0.9, share: [0.25, 0.4], angle: 0.5, crook: 0.12, up: 1.1, clump: 0.16, jut: 0.35, wand: 0.15 },
   'prunus virginiana': { foot: 0.18, uneven: 0.8, share: [0.26, 0.4], angle: 0.55, up: 0.8, clump: 0.14, jut: 0.3 },
-  dasiphora: { foot: 0.12, share: [0.35, 0.45], angle: 0.5, crook: 0.12, up: 0.6, fill: 0.7, clump: 0.08, jut: 0.15, wand: 0.12 },
+  dasiphora: { stems: 1.4, foot: 0.22, uneven: 0.35, rise: 0.5, first: 0.24, share: [0.4, 0.48], angle: 0.5, crook: 0.12, up: 0.7, fill: 0.5, lobe: 0.05, clump: 0.05, jut: 0.15, wand: 0.12 },
+  salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
+  'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9 },
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
   'populus tremuloides': { thick: 0.78, limb: [0.25, 0.95], top: 0.88, bole: 0.25, crook: 0.1, clump: 0.14, sway: 0.01 },
   'betula papyrifera': { thick: 0.85, limbs: 20, limb: [0.7, 1.1], top: 0.85, bole: 0.25, angle: 0.45, crook: 0.07, up: 0.9, sway: 0.012 },
@@ -88,28 +89,34 @@ const _hbLen = (a) => Math.hypot(a[0], a[1], a[2]);
 const _hbDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // The row a plant branches by: its species' over its genus's over its form's.
-// None in Stylised, or for a plant told to be drawn by the general rules (a
-// picture tool's switch), whose skeleton is the older one.
+// None for a mat, which lies on the ground and has nothing to fork up from
+// (only the junipers are, and they have bodies of their own), or for a plant
+// told to be drawn by the general rules (a picture tool's switch): their
+// skeleton is the older one.
 function woodyHabitFor(p) {
   const d = p && p.drawn;
-  if (!d || p.by_rule || HABIT_FORMS.off) return null;
+  if (!d || p.by_rule || HABIT_FORMS.off || d.form === 'mat') return null;
   const sp = (p.species || '').toLowerCase(), key = sp.indexOf(' ') > 0 ? sp : ((p.genus || '') + ' ' + sp).toLowerCase();
   const base = HABIT_FORMS[d.body === 'crown' ? 'tree' : d.form] || HABIT_FORMS.clump;
   return Object.assign({}, base, HABITS[key.split(' ')[0]] || {}, HABITS[key] || {});
 }
 
+// For a body's name in the store: one drawn each way is two bodies.
+function woodyHabitKey(p) { return woodyHabitFor(p) ? '|habit' : ''; }
+
 // ── the leafy ends ──────────────────────────────────────────────────────────
 
 // `n` ends over the crown, from the bottom of its outline to the top a golden
-// angle apart, which is even whatever the outline; each a little out of its
-// place, some of them inside. `h`: how long a leafy branch end is, whose leaves
+// angle apart, which is even whatever the outline (and thinner toward its foot,
+// which the rest shades); each a little out of its place, some of them inside. `h`: how long a leafy branch end is, whose leaves
 // stand past its twig's end and so make the outline.
 function _hbEnds(G, hb, n, h) {
   const { H, R } = G.P, rng = G.rng, K = 48, acc = [0], out = [];
   const wide = (t) => R * (G.env(_wdClamp(t, 0, 1)) || 0);       // (just under its lowest leaf an outline is no number)
+  const foot = G.P.base || G.P.clear || 0, lit = (t) => _wdClamp(0.4 + 2 * (t - foot), 0.4, 1);
   for (let i = 0; i < K; i++) {
     const a = wide((i + 0.02) / K), b = wide((i + 0.98) / K);
-    acc.push(acc[i] + (a + b) / 2 * Math.hypot(b - a, H / K));
+    acc.push(acc[i] + (a + b) / 2 * Math.hypot(b - a, H / K) * lit(i / K));
   }
   // Hollows in the outline: three slow waves across the crown.
   const waves = [0, 1, 2].map(() => ({ v: _lbUnit([rng() - 0.5, (rng() - 0.5) * 0.8, rng() - 0.5]), f: 2.4 + 2.6 * rng(), at: rng() * 6.283 }));
@@ -185,7 +192,11 @@ function _hbWood(G, pts, rs) {
     _hbTube(G.S, pts.slice(0, m), rs.slice(0, m), r > 0.09 ? 12 : r > 0.04 ? 9 : r > 0.018 ? 6 : r > 0.009 ? 5 : 4, shade);
     i = m - 1;
   } else i = 0;
-  for (; i < pts.length - 1; i++) woodStrip(G.S, pts[i], pts[i + 1], rs[i], rs[i + 1], shade);
+  for (let from = i; i < pts.length - 1; i++) {
+    // (The first after a round length starts a little inside it.)
+    const a = i === from && i ? _lbAdd(pts[i], _lbUnit(_lbAdd(pts[i - 1], pts[i], -1)), rs[i]) : pts[i];
+    woodStrip(G.S, a, pts[i + 1], rs[i], rs[i + 1], shade);
+  }
   if (G.canes) for (let k = 0; k < pts.length - 1; k++) if (rs[k] > 1.7 * G.twig) G.canes.push({ a: pts[k], b: pts[k + 1], ra: rs[k], rb: rs[k + 1] });    // for its prickles (22e-woodybark.js)
 }
 
@@ -193,6 +204,13 @@ function _hbWood(G, pts, rs) {
 function _hbInside(G, q) {
   const { H, R } = G.P, r = Math.hypot(q[0], q[2]), most = 0.92 * R * Math.max(0.25, G.env(_wdClamp(q[1] / H, 0, 1)) || 0);
   if (r > most) { q[0] *= most / r; q[2] *= most / r; }
+}
+
+// The direction `a` turned toward `b`, `share` of the way and by no more than `most`.
+function _hbTurn(a, b, share, most) {
+  const c = _wdClamp(_hbDot(a, b), -1, 1), s = Math.min(share * Math.acos(c), most), n = _lbAdd(b, a, -c);
+  if (s < 1e-4 || _hbLen(n) < 1e-6) return a;
+  return _lbUnit(_lbMix(a, _lbUnit(n), Math.cos(s), Math.sin(s)));
 }
 
 const _hbMid = (Q) => {
@@ -245,7 +263,10 @@ function _hbAxis(G, hb, at, d, Q, most) {
     while (set.length > 1) {
       const lv = Math.log(set.length) / much, c = _hbMid(set), to = _lbAdd(c, here, -1), far = Math.max(1e-3, _hbLen(to));
       const f = first || hb.fork[1] + (hb.fork[0] - hb.fork[1]) * lv;
-      const go = _lbUnit(_lbMix(dir, to, 0.45, 0.55 / far)), run = far * f * (0.72 + 0.56 * rng());
+      // Toward the middle of its ends, and no further than the nearest of them:
+      // a branch does not double back to what it has passed.
+      const go = _hbTurn(dir, _lbUnit(to), 0.62, 1), near = set.map((q) => _hbDot(_lbAdd(q.b, here, -1), go)).sort((a, b) => a - b)[set.length >> 3];
+      const run = Math.min(far * f * (0.72 + 0.56 * rng()), Math.max(0.12 * far, near - 0.6 * G.shoot));
       first = 0;
       const u = _lbUnit(_lbCross(go, Math.abs(go[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), w = _lbCross(go, u), a = rng() * 6.283;
       const side = _lbMix(u, w, Math.cos(a), Math.sin(a)), end = _lbAdd(_lbAdd(here, go, run), side, run * hb.crook * (0.5 + rng()));
@@ -254,7 +275,8 @@ function _hbAxis(G, hb, at, d, Q, most) {
       const on = _lbUnit(_lbMix(go, _lbUnit(_lbAdd(c, end, -1)), 0.5, 0.5));
       const [rest, ...arms] = _hbPart(G, set, end, on, hb.share[1] + (hb.share[0] - hb.share[1]) * lv, hb.pair);
       for (const [ends] of [rest, ...arms]) _hbGather(G, hb, ends, end, ends.length / set.length);
-      const r = G.girth(rest[0].length), k = rs[rs.length - 1] >= G.tube ? _wdClamp(Math.round(run / (0.07 * H)), 1, 3) : run > 0.12 * H ? 2 : 1;
+      // (As thick at a fork as below it: it thins above, and so the arm's foot is inside it.)
+      const r = Math.min(rs[0], G.girth(set.length)), k = rs[rs.length - 1] >= G.tube ? _wdClamp(Math.round(run / (0.07 * H)), 1, 3) : run > 0.12 * H ? 2 : 1;
       _hbBend(pts, rs, here, dir, end, on, r, k);
       while (few.length < pts.length) few.push(set.length);
       const th = hb.angle * (0.8 + 0.4 * rng());
@@ -265,15 +287,22 @@ function _hbAxis(G, hb, at, d, Q, most) {
     }
     // To its own end: a bend to where the leafy shoot starts, and the shoot,
     // which turns some of the way from how it was reached to where it points.
-    const q = set[0], way = _lbAdd(q.b, here, -1), gap = _hbLen(way), r1 = G.girth(1);
-    if (gap > 1.3 * G.shoot) {
-      const d = _lbUnit(_lbMix(_lbUnit(way), q.d, 0.55, 0.45)), a = _lbAdd(q.b, d, -G.shoot);
+    const q = set[0], gap = _hbLen(_lbAdd(q.b, here, -1)), r1 = G.girth(1), way = _hbTurn(dir, _lbUnit(_lbAdd(q.b, here, -1)), 1, 1);
+    const b = _lbAdd(here, way, gap);
+    b[1] = Math.max(b[1], Math.min(here[1], G.floor));
+    if (gap > 1.7 * G.shoot) {
+      const d = _hbTurn(way, q.d, 0.6, Math.min(0.8, 0.35 * (gap / G.shoot - 1))), a = _lbAdd(b, d, -G.shoot);
       _hbBend(pts, rs, here, dir, a, d, r1, gap > 0.1 * H + G.shoot ? 2 : 1);
     }
-    pts.push(q.b); rs.push(r1 * 0.45);
+    pts.push(b); rs.push(r1 * 0.25);
     while (few.length < pts.length) few.push(1);
     // Leaves are on the young wood: all that carries one end, or two.
-    for (let i = 1; i < pts.length; i++) if (few[i] < 3) G.shoots.push({ a: pts[i - 1], b: pts[i] });
+    // None below the first branch of one that stands on a bare foot.
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (few[i] > 2 || b[1] <= G.bare) continue;
+      G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b });
+    }
     _hbWood(G, pts, rs);
   }
 }
@@ -299,12 +328,12 @@ function _hbDeal(ends, lines) {
   return sets;
 }
 
-// How long a leafy end is, how low one may be, and how thick its twig: what the
-// rest of a body is worked out from.
-function _hbSizes(G, low) {
+// How long a leafy end is, how low one may be, how thick its twig, and how high
+// a plant's leaves start (`bare`): what the rest of a body is worked out from.
+function _hbSizes(G, low, bare) {
   const P = G.P, h = P.sprig ? P.sprig.h * P.gain : P.spray.h * P.L * P.gain, row = P.sprig && sprigRowFor(G.p);
   G.twig = 1.15 * (row && row.twig ? row.twig.r : 0.0014);
-  G.shoot = 0.85 * h; G.floor = Math.max(low, 0.02 * P.H + 0.12 * h);
+  G.shoot = 0.85 * h; G.floor = Math.max(low, 0.02 * P.H + 0.12 * h); G.bare = bare;
   return h;
 }
 
@@ -312,7 +341,8 @@ function _hbSizes(G, low) {
 // a tree's that stands on several.
 function _hbShrub(G, hb) {
   const P = G.P, rng = G.rng, { H, R } = P, N = _wdClamp(Math.round((P.trunks || P.stems) * (hb.stems || 1)), 1, WOODY_STEMS_MAX);
-  const h = _hbSizes(G, 0), many = Math.max(N * 2, Math.round(P.cards / HABIT_PER_END[P.trunks ? 'tree' : 'shrub']));
+  const foot = (P.trunks ? P.base : P.clear) * H || 0, h = _hbSizes(G, foot && foot + 0.4 * G.P.gain * (P.sprig ? P.sprig.h : P.spray.h * P.L), foot);
+  const many = Math.max(N * 2, Math.round(P.cards / HABIT_PER_END[P.trunks ? 'tree' : 'shrub']));
   const ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, lines = [];
   const thick = hb.thick * WOODY_PIPE * Math.sqrt(R * H / N);
   G.girth = _hbGirth(G.twig, _wdClamp(thick, 0.0015, 0.12), many / N);
@@ -334,7 +364,7 @@ function _hbShrub(G, hb) {
 function _hbTree(G, hb) {
   const P = G.P, rng = G.rng, { H, R } = P, N = P.trunks;
   if (N > 3) { _hbShrub(G, hb); return []; }
-  const h = _hbSizes(G, (P.base - 0.05) * H), many = Math.max(24 * N, Math.round(P.cards / HABIT_PER_END.tree));
+  const h = _hbSizes(G, (P.base - 0.05) * H, 0), many = Math.max(24 * N, Math.round(P.cards / HABIT_PER_END.tree));
   const r0 = Math.max(0.02, hb.thick * TRUNK_PIPE * H / Math.sqrt(N)), ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, trunks = [];
   G.girth = _hbGirth(G.twig, r0 * (1 - hb.bole), many / N);
   for (let i = 0; i < N; i++) {
@@ -376,3 +406,4 @@ function _hbTree(G, hb) {
 }
 
 window.woodyHabitFor = woodyHabitFor;
+window.woodyHabitKey = woodyHabitKey;

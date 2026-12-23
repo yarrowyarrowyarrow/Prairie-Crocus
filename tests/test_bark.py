@@ -326,9 +326,10 @@ class WhereItIsWired(unittest.TestCase):
             self.assertNotIn("window.perma", _js(name), name)
 
 
-#: The trunk of a tree, from a metre and a half; and a shrub, from two metres, from eight sides.
+#: The trunk of a tree, from a metre and a half (the widest in the picture: one
+#: on several trunks has none in its middle); and a shrub, from two metres, from eight sides.
 def _trunk(x, z, y=1.3, away=1.5, **more):
-    return dict({"name": "trunk", "at": [x, y, z + away], "looks_at": [x, y, z], "fov": 30}, **more)
+    return dict({"name": "trunk", "at": [x, y, z + away], "looks_at": [x, y, z], "fov": 30, "find": True}, **more)
 
 
 @slow("draws the barks in the real viewer")
@@ -347,7 +348,7 @@ class TheBarkInTheRealViewer(unittest.TestCase):
         ry.use_throwaway_database()
         rows, routes, scenes = _catalogue(), {}, {}
 
-        def add(name, key, month=1, at=(0.0, 0.0), tall=None, shots=(), detail=2, by_rule=False):
+        def add(name, key, month=1, at=(0.0, 0.0), tall=None, shots=(), detail=2, by_rule=False, trunks=None):
             scene = mr.scene_for(rows[key], len(routes), month, by_rule=by_rule)
             plant = mr._subject(scene, rows[key])
             for q in scene["plants"]:
@@ -355,6 +356,8 @@ class TheBarkInTheRealViewer(unittest.TestCase):
                 drawn = q.get("drawn") or {}
                 if drawn.get("x") is not None:
                     drawn["x"], drawn["y"] = drawn["x"] + at[0], drawn["y"] + at[1]
+            if trunks:
+                plant["drawn"]["trunks"] = trunks
             if tall:
                 k = tall / float(plant["height_m"])
                 for d in (plant, plant.get("drawn") or {}):
@@ -367,8 +370,9 @@ class TheBarkInTheRealViewer(unittest.TestCase):
             return plant
 
         # What stands north is at -z in the viewer.
-        add("birch_middle", "betula papyrifera", shots=[_trunk(0, 0, half=0.10)])
-        add("birch_far_off", "betula papyrifera", at=(40.0, 30.0),
+        # On one trunk, so that what is compared is its bark and not which trunk stands before which.
+        add("birch_middle", "betula papyrifera", trunks=1, shots=[_trunk(0, 0, half=0.10)])
+        add("birch_far_off", "betula papyrifera", at=(40.0, 30.0), trunks=1,
             shots=[_trunk(40, -30, half=0.10), _trunk(40, -30, y=0.35, half=0.10, foot=True, name="foot")])
         add("birch_young", "betula papyrifera", tall=2.2, shots=[_trunk(0, 0, y=0.5, away=0.6, half=0.03)])
         add("birch_by_rule", "betula papyrifera", at=(40.0, 30.0), by_rule=True, shots=[_trunk(40, -30, half=0.10)])
@@ -421,7 +425,8 @@ class TheBarkInTheRealViewer(unittest.TestCase):
                 self.assertEqual(body["bad"], 0)
                 self.assertTrue(body["coverage"])
                 self.assertEqual(body["order"], 51)
-                self.assertGreater(body["tubes"], 40)
+                if name != "rosa_arkansana":           # knee high: every cane is thinner than wood is drawn round (8 mm)
+                    self.assertGreater(body["tubes"], 40)
                 self.assertGreater(body["strips"], 40, "its fine twigs")
 
     def test_stylised_has_none_of_it(self):

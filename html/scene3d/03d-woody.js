@@ -678,7 +678,7 @@ function woodyKeyFor(p) {
   if (STYLISED || !d || d.body !== 'woody' || WOODY_FORMS.indexOf(d.form) < 0) return null;
   return ['woody', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.stems,
           d.leaf_m, d.leaf_shape, d.arrangement, d.crown || '', d.clear || 0,
-          _woodyTier(d)].join('|') + (window.woodyBarkKey ? woodyBarkKey(p) : '');
+          _woodyTier(d)].join('|') + (window.woodyBarkKey ? woodyBarkKey(p) : '') + (window.woodyHabitKey ? woodyHabitKey(p) : '');
 }
 
 // What the leaves' cards are to wear: a branch end's pictures, which are taken

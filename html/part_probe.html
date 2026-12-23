@@ -99,12 +99,19 @@ function seats(w, sc) {
       const size = y.length() / part.len;
       y.normalize();
       let best = Infinity, dir = null;
-      for (const fr of F.frames) {
+      const far = F.frames.map((fr) => {
         // The twig, from where it starts to where it ends.
         const t = Math.max(-fr.len, Math.min(0, (f.x - fr.x) * fr.dx + (f.y - fr.y) * fr.dy + (f.z - fr.z) * fr.dz));
-        const d = v.set(fr.x + fr.dx * t, fr.y + fr.dy * t, fr.z + fr.dz * t).distanceTo(f);
-        if (d < best) { best = d; dir = fr; }
-      }
+        return v.set(fr.x + fr.dx * t, fr.y + fr.dy * t, fr.z + fr.dz * t).distanceTo(f);
+      });
+      for (const d of far) best = Math.min(best, d);
+      // One twig starts where another ends (22h-habit.js), so where several are
+      // as near as the nearest, its own is the one that lies most nearly as it does.
+      let most = -2;
+      F.frames.forEach((fr, k) => {
+        const as = y.x * fr.dx + y.y * fr.dy + y.z * fr.dz;
+        if (far[k] <= best + 1e-5 && as > most) { most = as; dir = fr; }
+      });
       res.off = Math.max(res.off, best);
       const want = how === 'hang' ? v.set(0, -1, 0) : how === 'up' ? v.set(0, 1, 0) : v.set(dir.dx, dir.dy, dir.dz);
       res.turned = Math.max(res.turned, Math.acos(Math.min(1, y.dot(want))));

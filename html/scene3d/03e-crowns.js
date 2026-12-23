@@ -380,7 +380,7 @@ function crownKeyFor(p) {
   if (STYLISED || !d || d.body !== 'crown' || CROWN_SHAPES.indexOf(d.form) < 0) return null;
   return ['crown', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.trunks,
           d.clear, d.limbs, d.leaf_m, d.leaf_shape, d.arrangement, d.spray, _woodyTier(d)].join('|')
-    + (window.woodyBarkKey ? woodyBarkKey(p) : '');
+    + (window.woodyBarkKey ? woodyBarkKey(p) : '') + (window.woodyHabitKey ? woodyHabitKey(p) : '');
 }
 
 // The tree for the plants sharing a key: {branchGeo, foliageGeo} in the unit
