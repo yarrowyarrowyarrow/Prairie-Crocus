@@ -120,8 +120,8 @@
 //     stem, a fifth as wide as long, a few low teeth, a pale midrib. 9801141: the seed head,
 //     dirty cream, close, dark seeds in its middle, hardly smaller than the flower.
 //     Estimated: how many stems (seven), leaves to each (twenty-eight), how many of its
-//     balls have blown (two in five, nearly all by winter). In flower 56,000 triangles: the
-//     heads 43,000 (an open one 1,020), the leaves 10,000.
+//     balls have blown (two in five, all by winter). In flower 58,000 triangles: the
+//     heads 45,000 (an open one 1,040), the leaves 10,000.
 //
 // **Through the year**, each from the months recorded for it: the leaves;
 // buds; the heads opening over weeks, so buds, open heads and spent ones
@@ -155,13 +155,15 @@
   // Of V4.82: a ray's `folds`, how dark the two creases along it are, on `cols` strips;
   // `loose`, how unevenly they stand; `cups`: a disc drawn floret by floret, how many,
   // how tall one is, how wide (of its share) and, where its five lobes are drawn, how deep
-  // they are cut, `curls` how many curled styles lie over each, `old` the least of it open; `thin`: narrow bracts under a head and round a bud, how many, how long and how wide
-  // (disc radii), how far off the stem they lean and how far their ends curl back;
+  // they are cut, `curls` how many curled styles lie over each, `old` the least of it
+  // open; `thin`: narrow bracts under a head and round a bud, how many, how long and how
+  // wide (disc radii), how far off the stem they lean and how far their ends curl back;
   // `swell`: how much wider than its disc a head in seed is; `nod`: how far a head turns
   // out from its stem; `pale`: the colour of two stems in five; `stages`: its own shares
   // of `STAGES`; a leaf's `lean` off the stem, `droop` and `rows`, how far it may
-  // `roll` on its stalk, and `taper`, how much shorter the highest are; `pairs`: leaves straight across from each
-  // other, how many pairs, from and to, under the single ones; `dead`: how many hang
+  // `roll` on its stalk, and `taper`, how much shorter the highest are; `pairs`: leaves
+  // straight across from each other, how many pairs, from and to, under the single ones;
+  // `dead`: how many hang
   // withered at a stem's foot once it flowers; `fall`, how much shorter each pair is up the
   // stem; `veins`, 'par' where the nerves run along it. `tuft`: crowns of leaves at the
   // ground, how many (whole, light), leaves to each, how far out, how steeply they rise.
@@ -171,7 +173,8 @@
   // A head that is all rays: `rings`, the outermost first, [how many straps, how long (of
   // `ray.len`), how far each leans from the head's axis, how it bends (up, or back)];
   // `cut`: how many of them end in teeth (three, unsaid); `less`: how much narrower each is
-  // than the one outside it; `style`: the colour of the styles among them;
+  // than the one outside it; `style`: the colour of the styles among them, and of the
+  // `knot` of short points in the middle, how many;
   // `gape`: the least they open; `styles`: how many stand among them, from and to what
   // lean, how long; `roll`: how far the empty cup's scales roll back; `scales`: the
   // cup's, [rows, to a row, how far their tips stand off]; `clock`: the ball in seed, how
@@ -238,17 +241,17 @@
       ray: { len: 0.0138, wide: 0.175, rows: 4, cols: 4, folds: 0.2, loose: 0.5 }, ray0: '#dfb200', ray1: '#f3da12', foot: '', style: '#e3ad20',
       disc: { rad: 0.0047, dome: 0.5 }, disc0: '#e8c552', disc1: '#b98b24', cup: '#8fa470', ball: '#b9c690', spent: '#c98f3e',
       deep: 2.4, scales: [3, 7, 0.12], nod: 0.55, stages: { flower: [0.35, 0.65, 0, 0], late: [0.05, 0.4, 0.15, 0.4], seed: [0, 0, 0.05, 0.95] },
-      clock: { n: [36, 12], rad: 0.0225, bare: 0.36, wide: 0.75, gone: [0.25, 0.85] }, pip: '#8a6136',
+      clock: { n: [36, 12], rad: 0.0225, bare: 0.36, wide: 0.75, gone: [0.25, 1] }, pip: '#8a6136',
       leaves: { n: [0, 0], from: 0.5, to: 0.6, per: 1, len: 0.3, most: 0.15, wide: 0.1, teeth: 0, peak: 0.55, foot: 0.4, tip: 0.8, stalk: 0, rows: 8, wave: 0.8 },
       tuft: { n: [4, 2], per: [18, 7], out: 0.1, len: 0.14, wide: 0.095, stalk: 0.08, el: [0.3, 0.85], droop: 0.75 },
       basal: 0, seed: '#f4f3ec', dry: '#8d7253', fuzzy: true },
     'hieracium umbellatum': {
-      green: '#7f9f63', stems: [7, 6, 4], out: 0.36, lean: 0.15, thick: 0.0019, stemA: '#86604c', stemB: '#93a878',
-      rings: [[17, 1, 1.45, -0.25], [13, 0.8, 1.26, -0.15], [12, 0.58, 1.02, -0.05], [9, 0.4, 0.72, 0]], gape: 0.35, styles: [16, 0.1, 0.85, 0.4], cut: 2, roll: 4.2,
+      green: '#809b73', stems: [7, 6, 4], out: 0.36, lean: 0.15, thick: 0.0019, stemA: '#86604c', stemB: '#93a878',
+      rings: [[17, 1, 1.45, -0.25], [13, 0.8, 1.26, -0.15], [12, 0.58, 1.02, -0.05], [9, 0.4, 0.72, 0]], gape: 0.35, styles: [16, 0.1, 0.85, 0.4], knot: 22, cut: 2, roll: 4.2,
       ray: { len: 0.0098, wide: 0.215, less: 0.17, rows: 3, cols: 2, folds: 0.12, loose: 0.6 }, ray0: '#eab400', ray1: '#f8dc16', foot: '', style: '#f0b41c',
       disc: { rad: 0.0033, dome: 0.5 }, disc0: '#e8c552', disc1: '#b98b24', cup: '#3f4b27', ball: '#7d8a55', spent: '#d08a3a',
       deep: 2.5, scales: [3, 6, 0.3], stages: { flower: [0.6, 0.35, 0.05, 0], full: [0.32, 0.35, 0.2, 0.13], late: [0.1, 0.25, 0.25, 0.4] },
-      clock: { n: [32, 8], rad: 0.0108, bare: 0.36, wide: 0.8, gone: [0.4, 0.95] }, pip: '#4e3f3a',
+      clock: { n: [32, 8], rad: 0.0108, bare: 0.36, wide: 0.8, gone: [0.4, 1] }, pip: '#4e3f3a',
       boughs: { n: [4, 2], from: 0.78, to: 0.95, lean: 0.62, reach: 0.95, leaves: [2, 1], twigs: [2, 0], shoot: 1 },
       leaves: { n: [28, 9], from: 0.03, to: 0.86, per: 1, len: 0.11, most: 0.09, wide: 0.19, teeth: 4, peak: 0.4, foot: 0.4, tip: 0.9, stalk: 0.03, lean: 1, droop: 0.55, taper: 0.45, rows: 6 },
       basal: 0, seed: '#cfc5b0', dry: '#84776a', fuzzy: false },
@@ -389,6 +392,11 @@
       }
     });
     handLathe(B.pig, top, ax, [[0, R * 0.45], [R * 0.2, R * 0.27], [R * 0.28, 0]], B.n(7, 4), () => handLit(_hdMul(C.ray0, 0.9), 0.5));
+    // The last to open: a knot of short points, deeper in colour, at every lean over the dome.
+    for (let j = 0; whole && j < (T.knot || 0); j++) {
+      const x = Math.sqrt((j + 0.5) / T.knot), f = handRing(ax, j * 2.39996, 0.1 + 0.95 * x), l = Y.len * (0.24 + 0.16 * rnd());
+      handSliver(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.3 * x)), f.t, _hdCross(f.t, f.n), l, Y.len * 0.11, 0, handLit(_hdMul(C.style, 0.8), 0.6), handLit(handMix(C.style, C.ray1, 0.35), 0.8));
+    }
     // The styles, each with its two arms curled away.
     const st = T.styles;
     for (let j = 0; whole && j < st[0]; j++) {
