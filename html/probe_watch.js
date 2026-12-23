@@ -49,4 +49,16 @@
     if (!w || typeof w.permaAdaptHold !== 'function') { setTimeout(hold, 20); return; }
     w.permaAdaptHold();
   })();
+
+  // A page that waits out seconds of page time has the viewer draw every frame
+  // of them, sixty a second while an animal is in view, and where there is no
+  // graphics card each is drawn in software: the garden's page took over four
+  // minutes, was given up on, and its tests skipped (V4.77). fewerFrames(w), once
+  // the scene is in, has the loop come round eight times a second instead. The
+  // detail is held first: it goes down when frames come slowly.
+  window.fewerFrames = (w) => {
+    if (typeof w.permaAdaptHold === 'function') w.permaAdaptHold();
+    const raf = w.requestAnimationFrame.bind(w);
+    w.requestAnimationFrame = (f) => w.setTimeout(() => raf(f), 120);
+  };
 })();

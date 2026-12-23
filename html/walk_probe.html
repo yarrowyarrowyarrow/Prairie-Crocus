@@ -38,6 +38,7 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
       if (w.permaSetWildlife) w.permaSetWildlife(D.wildlife, D.support);
       if (w.permaSetDossier) w.permaSetDossier(D.dossier);
       if (w.permaSetWalkMode) w.permaSetWalkMode(true);
+      window.fewerFrames(w);
       pushed = true;
       status.textContent = 'pushed';
       return;

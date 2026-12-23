@@ -405,6 +405,7 @@ fetch('./garden_probe_data.json').then((r) => r.json()).then((D) => {
       w.permaSetWildlife(D.wildlife, D.support);
       w.permaSetDossier(D.dossier);
       w.permaSetGarden(D.garden);
+      window.fewerFrames(w);
       pushed = true;
       status.textContent = 'pushed';
       return;
