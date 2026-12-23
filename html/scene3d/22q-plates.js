@@ -6,7 +6,7 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── A plate of small flowers and its berries, made by hand: the Red Osier
-//    Dogwood (V4.66, F369) ──────────────────────────────────────────────────
+//    Dogwood and the Highbush Cranberry (V4.66, F369) ───────────────────────
 //
 // A shrub here is the body the app grows for it (03d-woody.js). This is the one
 // part its model sets on that body's shoot ends (22k-woodyparts.js), through
@@ -33,12 +33,32 @@
 //     flowers that set nothing are small knobs on their stalks among them.
 //     Packed into a ball on one shoot and open on the next.
 //
+// **The Highbush Cranberry**, *Viburnum opulus* (the owner: *"Flowers have the
+// distinct false flowers surrounding the actual much smaller flowers in the
+// center of the cluster"*, and chose photograph 353432172):
+//   * in flower (517977602, 133891304, 353432172): a plate 8 to 10 cm across on a
+//     stalk well clear of the last leaves. The middle is a low mound, 4.5 to 5
+//     cm across, of about a hundred true flowers 5 mm wide, cream five-lobed
+//     cups in six or seven heads, their stamens standing out of them. Round it,
+//     past the edge on long stalks of their own, stand eight to ten false ones 2
+//     to 2.5 cm across: five broad round lobes with a slit between each and the
+//     next, flat, pure white, a tan speck at the middle and nothing in it,
+//     looking outward as well as up;
+//   * in its last month (353432172) the ring is as white as before and the true
+//     flowers have gone tan, some more than others;
+//   * then (211371732, 541793777) green berries, yellow and orange in July, and
+//     (179640181, 51178525) clear glossy red ones of 9 mm, ten to twenty pressed
+//     together in a bunch that hangs from its stalk;
+//   * in winter (58344451, 167101616, 301071062, 252165656) the same bunches,
+//     fewer berries to each, darker, some shrunken, on brown stalks.
+//
 // Estimates, stated (P9): how many of a shrub's shoot ends carry a cluster and
 // how many flowers one holds (read off the photographs, where they can be
 // counted), what share is still in bud, and every colour, read by eye. The
 // catalogue's own flower and fruit colours are not changed. A berry's shine is
 // painted, for the scene has no sky to reflect. Nothing is recorded held into
-// winter for the dogwood, and nothing is shown.
+// winter for the dogwood, and nothing is shown; how many of the viburnum's
+// bunches are left by January is a guess.
 
 (function () {
   // What differs from kind to kind. len, wid: the box a cluster is built in (m).
@@ -56,6 +76,12 @@
   // past: by variant, the share of a cluster that has finished in its last month.
   // set: berries by variant [in the last month of flower, in fruit]. berry: its
   // radius (m). mix: by variant, the share of its fruit still green, and turning.
+  // A viburnum's: hang, its fruit hangs plumb, and drop, how far from it by
+  // variant (radians); small, a true flower's width (m); tan, by variant, how far
+  // they have gone over in its last month; ring: the false flowers, how many by
+  // variant, how wide (m), how far out they stand by the mound's own edge, how
+  // wide a lobe is by its length and how far they lean out, null for none; set's
+  // third is what winter leaves; gloss, a berry's light [strength, from, width].
   const KINDS = {
     'cornus sericea': {
       len: 0.056, wid: 0.086, spread: 1, far: 'plate', back: 0,
@@ -69,6 +95,19 @@
       petal: '#fbf9ee', shade: '#e6e8cc', disc: '#ece3ae', anther: '#cfb27c', style: '#dfe2b0', bud: '#f3f0dc', young: '#cfdaa2', ovary: '#9fba6c',
       stalk: '#a3b765', stalk1: '#7d3038', wood: ['#4c2430', '#7b6250', '#96494e'], knob: '#9a4448', knob2: '#b5b452', stub: '#3a2426',
       unripe: '#a9c257', turning: '#d3d98a', ripe: '#eaede7', pale: '#d3dbc8', eye: '#2b2023', glint: '#ffffff',
+    },
+    'viburnum opulus': {
+      len: 0.08, wid: 0.112, spread: 1, far: 'plate', back: 0, hang: true,
+      tilt: [0.35, 0.1, 0.65], side: [-0.22, 0.26, 0.05], drop: [0.12, 0.32, 0.05],
+      flower: { stem: 0.044, out: 0.0232, up: 0.0125, fall: 0.62, rays: 7, crowd: 0.36, lean: 0.75, n: [108, 98, 114] },
+      fruit: { stem: 0.03, out: 0.0118, up: 0.024, fall: 0.6, rays: 6, crowd: 0.5, lean: 0.6, n: [28, 21, 32] },
+      small: 0.0056, shut: [0.0032, 0.0014], heads: [0.96, 0.9, 0.95, 0.84, 0.97, 0.93, 0.95], tan: [0.62, 0.34, 0.8],
+      ring: { n: [9, 8, 10], across: 0.0215, far: 1.4, wid: 0.84, lean: 0.5 },
+      set: [[0, 0, 0], [17, 12, 21], [11, 6, 14]], berry: 0.0045, gloss: [0.45, 0.85, 0.14],
+      carry: { bud: [0.45, 760], flower: [0.5, 860], late: [0.5, 860], turn: [0.4, 680], fruit: [0.4, 680], held: [0.26, 420] },
+      cream: '#f1e8bd', cream2: '#f5edc6', petal: '#fbfcf8', shade: '#e9efdc', disc: '#e6dba0', tan1: '#c79a62', tan2: '#a8703e', anther: '#efe2ae', dot: '#cfa76a', bud: '#eef0cf', young: '#c3d192', ovary: '#a9bd72',
+      stalk: '#93ab5c', stalk1: '#a4b35e', wood: ['#a83844', '#8c2f3a', '#9b3a3c'], dead: '#4d3a30', knob: '#8a4a3a', knob2: '#a9a45a', stub: '#3a2a22',
+      unripe: '#b4cb3c', turning: '#e3a83e', blush: '#d65a2c', ripe: '#b9141a', deep: '#860c13', old: '#8a0f15', pale: '#c92f1c', eye: '#5a2a1c', glint: '#fff2ea',
     },
   };
   let T = KINDS['cornus sericea'];             // the kind being built
@@ -218,20 +257,113 @@
   // eye with the stub of the style.
   function berry(B, o, ax, r, col, foot, sun, rnd) {
     const C = colours(), U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole();
-    handLathe(B.pig, o, ax, handEgg(r * 1.94, r, B.n(7, 3), 1, 0.54), B.n(10, 5), (k, a) => {
+    handLathe(B.pig, o, ax, handEgg(r * 1.94, r, B.n(7, 3), 1, 0.54), B.n(10, T.small ? 4 : 5), (k, a) => {
       const t = 2 * k - 1, s = Math.sqrt(Math.max(0, 1 - t * t));
       const d = _hdDot(_hdAdd(_hdMul(ax, t), _hdAdd(_hdMul(U, Math.cos(a) * s), _hdMul(V, Math.sin(a) * s))), sun);
-      const body = handMix(foot, col, 0.35 + k * 1.5);
-      return handLit(handMix(body, C.glint, whole ? 0.55 * Math.max(0, Math.min(1, (d - 0.78) / 0.2)) : 0), 0.25);
+      const body = handMix(foot, col, 0.35 + k * 1.5), g = T.gloss || [0.55, 0.78, 0.2];
+      return handLit(handMix(body, C.glint, whole ? g[0] * Math.max(0, Math.min(1, (d - g[1]) / g[2])) : 0), 0.25);
     });
     const end = _hdAdd(o, _hdMul(ax, r * 1.9));
-    if (!whole) { dart(B.pig, _hdSub(end, _hdMul(ax, r * 0.02)), ax, U, r * 0.35, r * 0.55, handLit(C.eye, 0.05)); return; }
+    if (!whole) { if (!T.small) dart(B.pig, _hdSub(end, _hdMul(ax, r * 0.02)), ax, U, r * 0.35, r * 0.55, handLit(C.eye, 0.05)); return; }
     handLathe(B.pig, end, ax, [[-r * 0.05, r * 0.23], [r * 0.06, r * 0.17], [r * 0.03, 0]], 6, () => handLit(C.eye, 0.05));
-    dart(B.pig, end, _hdUnit(_hdAdd(ax, _hdMul(U, 0.5 * (rnd() - 0.5)))), V, r * 0.5, r * 0.16, handLit(C.eye, 0.05));
+    if (!T.small) dart(B.pig, end, _hdUnit(_hdAdd(ax, _hdMul(U, 0.5 * (rnd() - 0.5)))), V, r * 0.5, r * 0.16, handLit(C.eye, 0.05));
+  }
+
+  // ── the viburnums' flowers ────────────────────────────────────────────────
+  // A true one, `d` across: a little five-lobed cup, its stamens standing out of
+  // it, cream when it opens and tan once it is `old` (0 to 1).
+  function cup(B, o, ax, d, turn, old) {
+    const C = colours(), P = B.pig, r = d / 2, U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole(), at = P.pos.length / 3;
+    const rim = handLit(handMix(whole ? C.cream2 : C.cream, C.tan1, old * (whole ? 0.5 : 0.62)), 0.7), mid = handLit(handMix(C.disc, C.tan2, 0.15 + 0.85 * old), 0.4);
+    const on = (a, k, up) => _hdAdd(o, _hdAdd(_hdMul(ax, r * up), _hdAdd(_hdMul(U, Math.cos(a) * r * k), _hdMul(V, Math.sin(a) * r * k))));
+    if (!whole) {                                            // a metre off: a four-cornered speck
+      for (let j = 0; j < 4; j++) _hdVert(P, on(turn + j * 1.5708, 1, 0.3), j % 2 ? rim : handMix(rim, mid, 0.5), 9, 0);
+      P.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+      return;
+    }
+    _hdVert(P, on(0, 0, 0), mid, 9, 0);
+    for (let j = 0; j < 15; j++) _hdVert(P, on(turn + (Math.floor(j / 3) + [0, 0.3, 0.7][j % 3]) * 1.2566, j % 3 ? 1 : 0.6, j % 3 ? 0.42 : 0.24), j % 3 ? rim : handMix(rim, mid, 0.35), 9, 0);
+    for (let j = 0; j < 15; j++) P.idx.push(at, at + 1 + j, at + 1 + (j + 1) % 15);
+    for (let k = 0; k < 5; k++) {
+      const f = handRing(ax, turn + (k + 0.02) * 1.2566, 0.5 + 0.18 * Math.sin(turn * 7 + k * 2.9)), foot = _hdAdd(o, _hdMul(f.r, r * 0.12)), long = r * 1.35;
+      const thread = handLit(handMix(C.cream2, C.tan1, 0.5 * old), 0.6), side = _hdCross(ax, f.r);
+      dart(P, _hdAdd(foot, _hdMul(f.t, long)), _hdMul(f.t, -1), side, long, r * 0.12, thread);
+      dart(P, _hdSub(_hdAdd(foot, _hdMul(f.t, long)), _hdMul(side, r * 0.17)), side, f.t, r * 0.36, r * 0.3, handLit(handMix(C.anther, C.tan2, 0.8 * old), 0.3));
+    }
+  }
+  // A false one, `d` across: five broad round lobes, a slit between each and the
+  // next, flat and pure white, with a speck at the middle and nothing in it.
+  function blank(B, o, ax, d, turn, young, rnd) {
+    const C = colours(), P = B.pig, r = d / 2, whole = B.whole(), rows = whole ? 2 : 1, cols = whole ? 7 : 2, wid = T.ring.wid;
+    const white = handMix(C.petal, C.young, young), foot = handMix(C.shade, C.young, young);
+    for (let k = 0; k < 5; k++) {
+      const b = rnd() - 0.5, f = handRing(ax, turn + (k + 0.06 * b) * 1.2566, 1.5 + 0.3 * (rnd() - 0.5)), side = _hdCross(f.n, f.t), L = r * (0.96 + 0.1 * b), at = P.pos.length / 3;
+      _hdVert(P, _hdAdd(o, _hdMul(f.r, r * (whole ? 0.03 : -0.12))), handLit(foot, 0.8), 9, 0);
+      for (let i = 1; i <= rows; i++) {
+        for (let j = 0; j <= cols; j++) {
+          const a = -1 + 2 * j / cols, th = a * (whole ? 1.45 : 0.75), out = i / rows * Math.cos(th), y = Math.pow(out * Math.cos(th), 0.7), x = out * Math.sin(th) * wid * (whole ? 1.05 : 1.2);
+          const lift = 0.1 * y * y + 0.18 * b * x + 0.05 * y * Math.sin(a * 4 + k * 2.3 + turn);
+          _hdVert(P, _hdAdd(o, _hdAdd(_hdAdd(_hdMul(f.t, L * y), _hdMul(side, L * x)), _hdMul(f.n, L * lift))), handLit(handMix(foot, white, 0.25 + 1.2 * y), 0.8), 9, 0);
+        }
+      }
+      for (let j = 0; j < cols; j++) P.idx.push(at, at + 1 + j, at + 2 + j);
+      for (let i = 1; i < rows; i++) for (let j = 0; j < cols; j++) { const p = at + 1 + (i - 1) * (cols + 1) + j, q = p + cols + 1; P.idx.push(p, q, p + 1, p + 1, q, q + 1); }
+    }
+    if (whole) bead(P, _hdAdd(o, _hdMul(ax, r * 0.02)), ax, r * 0.1, r * 0.06, handLit(C.dot, 0.2));
+  }
+
+  // A viburnum's part: the plate in flower, or the bunch it leaves, hanging.
+  function plate(B, o) {
+    const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3, fruit = st === 'fruit' || st === 'green' || st === 'turn' || st === 'held', bare = st === 'held';
+    const F = Object.assign({}, fruit ? T.fruit : T.flower, { grow: st === 'bud' ? 0.6 : 1 }), lean = fruit ? T.drop[v] : T.tilt[v];
+    const wood = handLit(bare ? C.dead : fruit ? C.wood[v] : handMix(C.stalk, C.stalk1, rnd()), 0.18), thin = T.thin || 0.00034;
+    const to = _hdUnit([Math.sin(T.side[v]) * (fruit ? 0.6 : 1), Math.cos(lean), Math.sin(lean)]);
+    const stem = handPath([0, 0, 0], [0, 1, 0], to, F.stem * F.grow, B.n(4, 1), 1), foot = stem[stem.length - 1];
+    handTube(B.pig, stem, (k) => thin * (3 - 0.5 * k), B.n(5, 3), wood);
+    const ends = cyme(B, foot, to, F, F.n[v], wood, thin, rnd), sun = _hdUnit(T.hang && fruit ? [0.35, -0.6, 0.72] : [0.3, 0.55, 0.75]);
+    if (fruit) {
+      const set = setFruit(ends, T.set[bare ? 2 : 1][v], T.berry * 1.96);
+      for (const e of ends) {
+        const y = rnd(), x = rnd();
+        if (!set.has(e)) {                                   // set nothing: a stub of its stalk
+          const at = _hdLerp(e.from, e.at, 0.6);
+          stalk(B, e.from, at, thin * 0.9, wood);
+          if (y > 0.5) knob(B, at, e.dir, T.berry * 0.17, handMix(C.knob, bare ? C.stub : C.knob2, 0.6 * x));
+          continue;
+        }
+        const poor = bare && x > 0.8, r = T.berry * (0.92 + 0.16 * y) * (st === 'turn' ? 0.92 : st === 'green' ? 0.7 : poor ? 0.72 : bare ? 0.95 : 1);
+        const col = st === 'green' ? C.unripe : st === 'turn' ? handMix(handMix(C.unripe, C.turning, Math.min(1, x * 1.5)), C.blush, Math.max(0, x - 0.72) * 1.4) : bare ? handMix(C.old, C.deep, poor ? 1 : 0.6 * x) : handMix(C.ripe, x > 0.85 ? C.blush : C.deep, x > 0.85 ? 0.45 : 0.3 * y);
+        const under = st === 'green' || st === 'turn' ? C.unripe : bare ? C.deep : C.pale;
+        stalk(B, e.from, e.at, thin * 1.05, wood);
+        berry(B, _hdSub(e.at, _hdMul(e.dir, r * 0.1)), e.dir, r, col, under, sun, rnd);
+      }
+      return;
+    }
+    for (const e of ends) {
+      const x = rnd(), y = rnd(), open = st !== 'bud' && y <= T.heads[(e.head + v * 2) % T.heads.length];
+      stalk(B, e.from, e.at, thin * 0.75, wood);
+      if (!open && st === 'bud' && !B.whole()) { dart(B.pig, _hdAdd(e.at, _hdMul(e.dir, T.shut[0])), _hdMul(e.dir, -1), _hdPerp(e.dir), T.shut[0], T.shut[1] * 2, handLit(handMix(C.bud, C.young, 0.6), 0.6), handLit(C.ovary, 0.3)); continue; }
+      if (!open && st === 'bud') { bead(B.pig, e.at, e.dir, T.shut[0] * (0.7 + 0.2 * x), T.shut[1] * 0.8, handLit(C.ovary, 0.3), handLit(handMix(C.bud, C.young, 0.6), 0.6)); continue; }
+      if (!open) { const k = 0.9 + 0.3 * x; bud(B, e.at, e.dir, T.shut[0] * k, T.shut[1] * k, 0.3 * x); continue; }
+      const old = st === 'late' ? Math.max(0, Math.min(1, T.tan[v] + 1.1 * (x - 0.5))) : 0.1 * x;
+      cup(B, e.at, e.dir, T.small * (0.88 + 0.24 * x), x * 6.283, old);
+    }
+    if (!T.ring) return;
+    // The ring of false flowers, each on a long stalk of its own from an outer
+    // ray, past the edge of the plate, looking out as well as up.
+    const U = _hdPerp(to), V = _hdCross(to, U), R = T.ring, n = R.n[v], spin = rnd() * 6.283;
+    for (let i = 0; i < n; i++) {
+      const az = spin + (i + 0.55 * (rnd() - 0.5)) * 6.2832 / n, away = _hdAdd(_hdMul(U, Math.cos(az)), _hdMul(V, Math.sin(az)));
+      const far = F.out * F.grow * R.far * (0.9 + 0.22 * rnd()), high = F.up * F.grow * (0.55 + 0.5 * rnd()), at = _hdAdd(foot, _hdAdd(_hdMul(away, far), _hdMul(to, high)));
+      const tip = R.lean + 0.7 * (rnd() - 0.4), dir = _hdUnit(_hdAdd(_hdMul(to, Math.cos(tip)), _hdMul(away, Math.sin(tip)))), from = _hdAdd(foot, _hdAdd(_hdMul(away, far * 0.35), _hdMul(to, high * 0.45)));
+      if (B.whole()) handTube(B.pig, [foot, from, _hdSub(at, _hdMul(dir, far * 0.08)), at], thin * 1.2, 3, wood); else stalk(B, foot, at, thin * 1.4, wood);
+      blank(B, at, dir, R.across * (st === 'bud' ? 0.45 : 0.86 + 0.3 * rnd()), rnd() * 6.283, st === 'bud' ? 0.6 : 0, rnd);
+    }
   }
 
   // ── through the year ──────────────────────────────────────────────────────
   function build(B, o) {
+    if (T.small) { plate(B, o); return; }
     const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3, fruit = st === 'fruit' || st === 'green' || st === 'turn' || st === 'held';
     const G = fruit ? T.fruit : T.flower, done = st === 'late' ? T.past[v] : 0;
     const F = Object.assign({}, G, { grow: st === 'bud' ? 0.62 : 1, out: G.out * (G.wide ? G.wide[v] : 1) });
@@ -287,7 +419,7 @@
       parts: [{
         name: 'cyme', len: K.len, wid: K.wid, variants: 3, far: K.far || 'cross', tile: 128, stage: stage,
         sit: { share: (s) => (K.carry[s] || [0, 0])[0], most: (s) => (K.carry[s] || [0, 0])[1], ends: (s) => (K.carry[s] || [0, 0])[0],
-               how: 'along', back: K.back },
+               how: (s) => (K.hang && (s === 'green' || s === 'turn' || s === 'fruit' || s === 'held') ? 'hang' : 'along'), back: K.back },
         build: (B, o) => { T = K; build(B, o); },
       }],
     };
