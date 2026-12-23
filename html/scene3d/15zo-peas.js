@@ -79,6 +79,91 @@
 //   * **the plant**: a tangle. 398511194 shows leaf over leaf and few stems. How
 //     many stems, and how it stands with nothing by it: estimates.
 //
+// **Ascending Milkvetch**, *Astragalus laxmannii*.
+//
+//   * **the head** (526467990, 413291960): 3 to 4 cm across, 25 to 35 flowers
+//     close together, the open ones in two or three tiers pointing up and out,
+//     pink buds in the middle of the top, the spent ones blue-grey beneath;
+//   * **the flower** (413291960, 8145709): 15 to 17 mm, two fifths of it a pale
+//     hairy cup; the banner a narrow spoon hardly bent back, lilac to purple,
+//     white-veined at its foot; the wings half as long;
+//   * **the leaf** (413291960): 6 to 7 cm, 15 to 23 leaflets of 12 to 18 mm by 5
+//     to 7, silver hair along each edge;
+//   * **the plant** (548414113, 20983424): stems lying out from one crown and
+//     turning up, the heads over the leaves on bare stalks of 6 to 12 cm;
+//   * **the pod** (301707517, 562832492): small, upright and hairy among its
+//     dried petals, so that a head stays, a tan bristly one.
+//
+//     How many stems, and how many without a flower: estimates.
+//
+// **Purple Peavine**, *Lathyrus venosus*.
+//
+//   * **the head** (405262108): 4 cm by 5, some twenty flowers to one side, the
+//     lowest open first; in bud an arching stalk of rose and greenish cream
+//     (520112096);
+//   * **the flower** (405262108): 16 to 18 mm; the banner lilac-purple and
+//     standing, darker at its edge, wings and keel white; the youngest pinker;
+//   * **the leaf** (405262108, 626810772, 9610168): 8 to 12 blunt oval leaflets
+//     of 4.5 cm by 1.9, greyer beneath, and a forked thread at the end;
+//   * **the pod** (307866069): flat, 4 to 5 cm by 6 mm, brown, twisted open.
+//
+// **Cream-Coloured Peavine**, *Lathyrus ochroleucus*.
+//
+//   * **the flower** (256190): 17 to 20 mm and hanging; a third is a pale green
+//     cup, its teeth tinged pink, on an arching stalk of 5 to 8 mm; the banner
+//     turned sharply up, the wings broad and blunt beyond it;
+//   * **the head** (43472886, 188386132): 8 to 10 in a loose bunch to one side,
+//     going tawny-orange from the lowest;
+//   * **the leaf** (702501089, 19825555, 43472886): 6 to 8 broad oval leaflets, 4
+//     to 5 cm by 2.3 to 2.8, blue-green; two half-heart ears of 2 cm;
+//   * **the pod** (19825555, 22556007): 4 to 4.5 cm by 7 mm, smooth, pale green
+//     and then red-brown.
+//
+//     How many stems to either peavine, how high they stand by themselves, and
+//     four or so heads in view to a stem: estimates.
+//
+// **Wild Licorice**, *Glycyrrhiza lepidota*.
+//
+//   * **the head** (41373, 528483063): an upright spike 5 to 8 cm by 3, tier over
+//     tier of six, on a stalk of 4 to 5 cm from each of the upper leaves; open
+//     and white toward its top, brown beneath, a cone of buds above;
+//   * **the flower** (528483063): 12 mm, half of it a yellow-green cup; a narrow
+//     white banner turned up at its tip, two narrow wings;
+//   * **the leaf** (528483063): fifteen to nineteen lance-shaped leaflets of 3 cm
+//     by 9 mm, dark, pale along the edge; stems red-brown;
+//   * **the bur** (353477902, 191940132, 41374, 13913429): 15 to 18 mm, set all
+//     over with bristles of 3 mm; some twenty in a bunch. Green-gold going orange
+//     (41374), then brown-red, and still up in winter (191940132, 731216404).
+//
+//     How many stems, and three heads to one: estimates. A real bur has a
+//     hundred bristles and more, hooked; here it has 42 straight ones.
+//
+// **Alpine Hedysarum**, *Hedysarum americanum*.
+//
+//   * **the flower** (304308057, the one photograph of it open): hangs by an
+//     arching pink stalk; a fifth of it is a small yellow-green cup, the banner
+//     turned back at a right angle, pale within, the wings narrow, and the keel
+//     the longest and deepest part, rose-purple at its blunt end. It fades from
+//     the edges, purple. That it is 17 mm long is an estimate;
+//   * **the spike** (304308057): close, to either side, twenty and more open at
+//     once; before it opens, a tight pale green spindle (530811196);
+//   * **the leaf** (530811196, 413184412): fifteen or so narrow leaflets, 3 cm by
+//     8 mm; the plant a leafy upright clump (528690565);
+//   * **the pod** (413184412): a string of two to four flat round beads, hanging
+//     by a thread from the dried cup, green and then pinkish tan.
+//
+// **Yellow-flowered Locoweed**, *Oxytropis campestris*.
+//
+//   * **the plant** (539684979, 232454610, 1956610): every leaf from the ground, a
+//     mat of them, and a dozen or so bare stalks out of it;
+//   * **the spike** (539684979): cream to greenish yellow, 6 cm and more, close.
+//     The flower is estimated: there is no near photograph of a yellow one, and
+//     the purple ones (170363338, 19737720) lent it its shape and not its colour;
+//   * **the leaf** (232454610, 1956610): 12 to 15 cm, twenty and more pointed
+//     leaflets of 13 mm by 5, silky, grey-green;
+//   * **the pod** (78226855): swollen, 12 mm by 7, upright, softly hairy, with the
+//     dried flower on its end; thirteen on 8 cm of stalk.
+//
 (function () {
   const KINDS = {
     'thermopsis rhombifolia': {
@@ -143,6 +228,128 @@
         seed: (k, i, s) => (i % 3 === 2 ? '' : s % 4 === 3 ? 'dead' : 'pod'), dry: (k, i) => (i % 3 === 2 ? '' : 'dead'),
       },
     },
+    'astragalus laxmannii': {
+      green: '#5f7a58', under: ['#aebfa4', 0.5], dry: '#8a7a62', stem: ['#8a8460', '#97a86c'], dead: '#8f7d62', thick: [0.0019, 0.0013],
+      flower: {
+        F: 0.0172, cut: 'tiny',
+        cup: { len: 0.42, at: [0, 1], rad: [0.06, 0.1], tooth: 0.12, slant: 0, bow: 0, col: ['#a5aa82', '#c2c4a2', '#8b8474'], through: 0.3 },
+        banner: { from: 0.24, len: 0.86, wid: 0.62, at: 0.42, up: 0.34, back: 0.35, notch: 0.03, shoulder: 0.1, close: 0.42, claw: 0.42, peak: 0.66, crease: 0.45, roll: -0.8, col: ['#dcc0e2', '#ba82d4', '#ab7cda'] },
+        wings: { from: 0.34, len: 0.46, wid: 0.2, down: 0.16, out: 0.22, close: -0.2, roll: -0.6, foot: 0.6, peak: 0.6, blunt: 0, tip: 0.6, sag: 0, col: ['#d9c4e4', '#c79fdc', '#b88ade'] },
+        old: ['#8d8496', '#6d6a9c'], young: '#cb72b2', hook: 0.2, shut: '#ccb6a2', tinge: '#cf86b0',
+      },
+      head: { n: [29, 26], len: 0.021, tier: 7, stalk: [0.0016, 0.001], hold: [-0.1, 1.25] },
+      leaflet: { wide: 0.42, rows: [[0.3, 0.9], [0.7, 0.93]], fold: [0.1, 0.55], hang: [0.0, 0.2], edge: [1.5, 1.34, 1.75] },
+      leaf: { pairs: [9, 8], len: 0.078, bare: 0.1, each: 0.0172, taper: [0.88, 0.62], fan: [1.25, 0.85], lift: [0.05, 0.8], arch: 0.7, bends: 3, rib: 0.0007 },
+      grow: { stems: [19, 18, 11], foot: 0.05, reach: 0.4, short: 0.3, dome: 0.5, set: 0.12, over: 0.09, nodes: [6, 6, 3], from: 0.08, lean: 0.9, size: [1.0, 1.1, 0.85], heads: [2, 2, 1], stalk: [0.075, 0.055], shoots: 10, zig: 0.004 },
+      pod: { kind: 'chaff', len: 0.009, rad: 0.0021, col: { pod: ['#a18e6e', '#bba886', '#c9b899'], dead: ['#8f7d65', '#a8967a', '#b7a78d'] } },
+      what: {
+        budded: () => 'bud', flower: (k, i, s) => (s % 6 === 5 ? (k > 0.3 ? 'bud' : 'open') : k < 0.16 ? 'old' : k > 0.72 ? 'bud' : 'open'),
+        late: (k, i, s) => (s % 3 === 1 ? 'pod' : k < 0.5 ? 'old' : 'open'), seed: () => 'pod', dry: () => 'dead',
+      },
+    },
+    'lathyrus venosus': {
+      green: '#5c8246', under: ['#a3b498', 0.5], dry: '#94795a', stem: ['#8c7258', '#86a058'], dead: '#94785a', thick: [0.0024, 0.0014],
+      flower: {
+        F: 0.0178, cut: 'small',
+        cup: { len: 0.3, at: [0, 0.3, 1], rad: [0.06, 0.13, 0.125], tooth: 0.1, slant: -0.03, bow: 0, col: ['#b98a84', '#cfaea2', '#a8707c'], through: 0.3 },
+        banner: { from: 0.12, len: 0.98, wid: 0.84, at: 0.36, up: 1.12, back: 0.35, notch: 0.08, shoulder: 0.24, close: 0.22, claw: 0.34, peak: 0.64, crease: 0.32, roll: -1.1, col: ['#ead6ec', '#c98cd8', '#b777cc'] },
+        wings: { from: 0.18, len: 0.82, wid: 0.4, down: 0.12, out: 0.3, close: -0.5, roll: -1.3, foot: 0.36, peak: 0.7, blunt: 0.1, tip: 0.84, sag: 0.05, col: ['#e2cde8', '#f4eef6', '#fbf8f8'] },
+        keel: { from: 0.2, len: 0.66, wid: 0.3, low: 0.3, down: 0.16, rise: 0.6, foot: 0.5, peak: 0.6, blunt: 0.2, col: ['#efe6ee', '#f8f4f2', '#f6f0e8'] },
+        old: ['#a48cb8', '#b9a6c8'], young: '#c65aa6', hook: 0.35, shut: '#dda9ae', tinge: '#d2769c',
+      },
+      head: { n: [18, 16], len: 0.045, spiral: 1, side: 1.35, stalk: [0.004, 0.0024], hold: [-0.35, 0.55], bare: ['#8a9a5e', '#7f9458'] },
+      leaflet: { flat: 1, wide: 0.44, rows: [[0.1, 0.6], [0.36, 1], [0.68, 0.96], [0.92, 0.52]], hang: [0.05, 0.35] },
+      leaf: { pairs: [5, 5], len: 0.12, bare: 0.05, each: 0.046, taper: [0.95, 0.72], fan: [1.15, 0.8], lift: [-0.15, 0.55], arch: 0.5, ear: 0.013, odd: 0.22, tendril: 0.055, rib: 0.001, bends: 3 },
+      grow: { how: 'tangle', stems: [12, 11, 7], shoots: [9, 9, 2], nodes: [11, 11, 4], foot: 0.16, reach: 0.45, short: 0.66, low: 0.3, wind: 1.6, wave: 0.045, size: [1.0, 1.1, 0.65], heads: [2, 2, 1], stalk: 0.07, over: 0.03 },
+      pod: { kind: 'blade', len: 0.046, wid: 0.0074, thick: 0.0028, neck: 0.004, hang: 1.2, col: { pod: ['#7f8448', '#7fa048', '#9ab568'], dead: ['#5a3524', '#77482f', '#8d6146'] } },
+    },
+    'lathyrus ochroleucus': {
+      green: '#577d5c', under: ['#9db5a2', 0.5], dry: '#9c8462', stem: ['#93825e', '#8fa876'], dead: '#a08a62', thick: [0.0019, 0.0013],
+      flower: {
+        F: 0.0205, cut: 'mid',
+        cup: { len: 0.34, at: [0, 0.25, 1], rad: [0.07, 0.15, 0.14], tooth: 0.12, slant: -0.03, bow: 0, col: ['#c3cf90', '#dde2b8', '#dcb7a4'], through: 0.4 },
+        banner: { from: 0.18, len: 0.92, wid: 0.84, at: 0.46, up: 1.35, back: 0.3, notch: 0.06, shoulder: 0.2, close: 0.2, claw: 0.4, peak: 0.7, crease: 0.2, roll: -0.8, col: ['#e3e5b0', '#f1edd2', '#f6f2e2'] },
+        wings: { from: 0.22, len: 0.82, wid: 0.46, down: 0.04, out: 0.28, close: -0.5, roll: -1.2, foot: 0.36, peak: 0.7, blunt: 0.06, tip: 0.86, sag: 0.04, col: ['#eaeac2', '#f5f1de', '#f8f5ea'] },
+        keel: { from: 0.24, len: 0.62, wid: 0.32, low: 0.3, down: 0.08, rise: 0.5, foot: 0.5, peak: 0.6, blunt: 0.2, col: ['#eaeac2', '#f3efda', '#efe9d2'] },
+        old: ['#c98d45', '#dcb06a'], hook: 0.2, shut: '#cfd596', tinge: '#dedfa8',
+      },
+      head: { n: [9, 7], len: 0.034, spiral: 1, side: 0.95, stalk: [0.0085, 0.0055], hold: [-1.15, -0.75], bare: ['#a08a68', '#8fa876'] },
+      leaflet: { flat: 1, wide: 0.57, rows: [[0.1, 0.62], [0.36, 1], [0.68, 0.92], [0.92, 0.46]], hang: [0.05, 0.35] },
+      ear: { wide: 0.6, rows: [[0.12, 0.85], [0.4, 0.95], [0.75, 0.5]], fold: [0.05, 0.3], hang: [0, 0.25] },
+      leaf: { pairs: [3, 4], len: 0.105, bare: 0.24, each: 0.045, taper: [1.0, 0.7], fan: [1.2, 0.85], lift: [-0.2, 0.5], arch: 0.5, ear: 0.021, odd: 0.12, tendril: 0.045, rib: 0.0009, bends: 3 },
+      grow: { how: 'tangle', stems: [12, 11, 7], shoots: [10, 10, 2], nodes: [10, 10, 4], foot: 0.16, reach: 0.45, short: 0.66, low: 0.3, wind: 1.6, wave: 0.045, size: [0.95, 1.1, 0.65], heads: [3, 3, 1], stalk: 0.075, over: 0.03 },
+      pod: { kind: 'blade', len: 0.044, wid: 0.0078, thick: 0.0028, neck: 0.004, hang: 2.2, col: { pod: ['#8ea25e', '#a3bd74', '#b6cc90'], dead: ['#5e3a2c', '#7c4c38', '#936852'] } },
+      what: {
+        budded: () => 'bud', flower: (k, i, s) => (s % 4 === 3 ? (k < 0.55 ? 'old' : 'open') : k > 0.8 && s % 2 ? 'bud' : 'open'),
+        late: (k, i, s) => (s % 3 === 1 ? (i % 3 ? '' : 'pod') : k < 0.6 ? 'old' : 'open'),
+        seed: (k, i, s) => (i % 3 ? '' : s % 2 ? 'dead' : 'pod'), dry: (k, i) => (i % 3 ? '' : 'dead'),
+      },
+    },
+    'glycyrrhiza lepidota': {
+      green: '#486b40', under: ['#9db286', 0.45], dry: '#7d6248', stem: ['#835848', '#8f8e58'], dead: '#7f5c44', thick: [0.0027, 0.0014],
+      flower: {
+        F: 0.0122, cut: 'wee',
+        cup: { len: 0.5, at: [0, 1], rad: [0.07, 0.14], tooth: 0.16, slant: 0, bow: 0, col: ['#a2b05c', '#bcc67c', '#93a04e'], through: 0.35 },
+        banner: { from: 0.34, len: 0.74, wid: 0.36, at: 0.5, up: 0.35, back: 0.35, notch: -0.1, shoulder: 0.35, close: 0.7, claw: 0.6, peak: 0.45, crease: 0.55, roll: -0.6, col: ['#d3dba6', '#e9ecd2', '#f7f7ee'] },
+        wings: { from: 0.4, len: 0.52, wid: 0.14, down: 0.08, out: 0.22, close: -0.1, roll: -0.6, foot: 0.8, peak: 0.45, blunt: 0, tip: 0.45, sag: 0, col: ['#d6deae', '#e9ecd4', '#f5f5ea'] },
+        old: ['#a47f52', '#c4a274'], hook: 0.25, shut: '#aebb70', tinge: '#c3c88c',
+      },
+      head: { n: [58, 52], len: 0.054, tier: 6, stalk: [0.0014, 0.0008], hold: [0.1, 1.15], top: ['#8f9f52', '#a9b46a'] },
+      leaflet: { wide: 0.28, rows: [[0.16, 0.72], [0.4, 1], [0.7, 0.78]], flat: 1, hang: [0.05, 0.3] },
+      leaf: { pairs: [8, 7], len: 0.15, bare: 0.1, each: 0.036, taper: [0.88, 0.74], fan: [1.15, 0.8], lift: [0.05, 0.8], arch: 0.6, ear: 0.004, bends: 3, rib: 0.001 },
+      grow: { stems: [8, 8, 6], foot: 0.14, reach: 0.34, short: 0.35, set: 1.1, over: 0.055, nodes: [12, 11, 5], from: 0.1, lean: 0.85, size: [0.9, 1.12, 0.74], heads: [3, 3, 1], stalk: [0.045, 0.04], shoots: 8, zig: 0.002 },
+      pod: { kind: 'bur', len: 0.0155, rad: 0.0023, more: 0.38, tight: 0.5, spines: 42, reach: 0.0046, col: { pod: ['#6f7a38', '#8c9448', '#96854a'], dead: ['#43241d', '#5a3126', '#6d4132'] }, tip: { pod: '#dcb27c', dead: '#c99a70' } },
+      what: {
+        budded: () => 'bud', bud: (k) => (k < 0.4 ? 'open' : 'bud'), flower: (k, i, s) => (s % 4 === 3 ? 'bud' : k < 0.34 ? 'old' : k > 0.74 ? 'bud' : 'open'),
+        late: (k, i, s) => (s % 4 > 1 ? 'pod' : k < 0.7 ? 'old' : 'open'), seed: (k, i, s) => (s % 3 ? 'dead' : 'pod'), dry: () => 'dead',
+      },
+    },
+    'hedysarum americanum': {
+      green: '#567f48', under: ['#a3bb8a', 0.45], dry: '#8a7454', stem: ['#8a8a56', '#8fa862'], dead: '#927a58', thick: [0.0027, 0.0014],
+      flower: {
+        F: 0.017, cut: 'keeled',
+        cup: { len: 0.2, at: [0, 0.35, 1], rad: [0.04, 0.105, 0.115], tooth: 0.06, slant: -0.02, bow: 0, col: ['#b7a566', '#b9ba6c', '#8f9a52'], through: 0.3 },
+        banner: { from: 0.14, len: 0.64, wid: 0.54, at: 0.3, up: 1.05, back: 0.25, notch: 0.12, shoulder: 0.14, close: 0.42, claw: 0.5, peak: 0.6, crease: 0.55, roll: -0.8, col: ['#d987b4', '#e9bcd8', '#f0d9e8'] },
+        wings: { from: 0.16, len: 0.6, wid: 0.15, down: 0.02, out: 0.17, close: -0.1, roll: -0.6, foot: 0.7, peak: 0.6, blunt: 0, tip: 0.6, sag: 0, col: ['#efc6da', '#e2a5ca', '#d791c0'] },
+        keel: { from: 0.14, len: 0.86, wid: 0.62, low: 0.3, down: 0.14, rise: 0.16, foot: 0.35, peak: 0.72, blunt: 0.2, trim: 0.22, col: ['#f2d6df', '#dd86b6', '#bb4d9b'] },
+        old: ['#d6b0c4', '#a37fa4'], hook: -0.2, shut: '#c9b58a', tinge: '#d9708f',
+      },
+      head: { n: [27, 24], len: 0.085, spiral: 1, crowd: 1.3, side: 1.25, stalk: [0.0055, 0.0025], thread: '#b4746c', hold: [-1.3, -0.75], bare: ['#a3785a', '#8fa862'] },
+      leaflet: { flat: 1, wide: 0.27, rows: [[0.14, 0.72], [0.42, 1], [0.74, 0.8]], hang: [0.05, 0.3] },
+      leaf: { pairs: [8, 7], len: 0.115, bare: 0.12, each: 0.031, taper: [0.92, 0.74], fan: [1.2, 0.85], lift: [0.0, 0.7], arch: 0.6, ear: 0.006, bends: 3, rib: 0.0009 },
+      grow: { stems: [10, 9, 7], foot: 0.1, reach: 0.3, short: 0.35, set: 0.9, over: 0.13, nodes: [8, 7, 4], from: 0.1, lean: 0.9, size: [0.95, 1.1, 0.7], heads: [2, 2, 1], stalk: [0.045, 0.04], shoots: 7, zig: 0.0015 },
+      pod: { kind: 'beads', joints: [2, 5], len: 0.0074, wid: 0.0066, thick: 0.0016, neck: 0.004, col: { pod: ['#8a9c58', '#a4b06c', '#b9b886'], dead: ['#8a6a56', '#ab8a74', '#bfa08a'] } },
+      what: {
+        budded: () => 'bud', bud: (k) => (k < 0.4 ? 'open' : 'bud'), flower: (k, i, s) => (s % 4 === 3 ? (k < 0.45 ? 'open' : 'bud') : k < 0.22 ? 'old' : k > 0.86 ? 'bud' : 'open'),
+        late: (k, i, s) => (k < (s % 3 ? 0.45 : 0.75) ? (i % 2 ? '' : 'pod') : k < 0.6 ? 'old' : 'open'),
+        seed: (k, i, s) => (i % 2 ? '' : (i + s) % 3 ? 'dead' : 'pod'), dry: (k, i) => (i % 3 ? '' : 'dead'),
+      },
+    },
+    'oxytropis campestris': {
+      green: '#62805a', under: ['#b3c2aa', 0.45], dry: '#8c7c62', stem: ['#7c8c5c', '#8d9768'], dead: '#8f7f62', thick: [0.0017, 0.0013],
+      flower: {
+        F: 0.0158, cut: 'small',
+        cup: { len: 0.44, at: [0, 0.2, 1], rad: [0.06, 0.12, 0.115], tooth: 0.1, slant: 0, bow: 0, col: ['#b5bc86', '#cdd0a2', '#a39a72'], through: 0.35 },
+        banner: { from: 0.28, len: 0.8, wid: 0.58, at: 0.4, up: 0.75, back: 0.4, notch: 0.07, shoulder: 0.2, close: 0.3, claw: 0.45, peak: 0.62, crease: 0.35, roll: -1.2, col: ['#d2c878', '#e6da96', '#efe5b0'] },
+        wings: { from: 0.34, len: 0.6, wid: 0.26, down: 0.08, out: 0.2, close: -0.2, roll: -1.2, foot: 0.5, peak: 0.7, blunt: 0.06, tip: 0.8, sag: 0, col: ['#d8cd84', '#e8dda0', '#f0e7b6'] },
+        keel: { from: 0.34, len: 0.52, wid: 0.24, low: 0.3, down: 0.08, rise: 0.4, foot: 0.6, peak: 0.6, blunt: -0.12, col: ['#d8cd84', '#e3d894', '#ddd094'] },
+        old: ['#b99a5e', '#d6b878'], hook: 0.5, shut: '#c7c98e', tinge: '#d8d09a',
+      },
+      head: { n: [26, 22], len: 0.066, spiral: 1, crowd: 1.2, stalk: [0.0016, 0.001], hold: [0.3, 1.0], bare: ['#8a8a5c', '#8d9768'] },
+      leaflet: { wide: 0.34, rows: [[0.16, 0.76], [0.42, 1], [0.74, 0.72]], flat: 1, hang: [0.0, 0.2], edge: [1.35, 1.24, 1.5] },
+      leaf: { pairs: [11, 10], len: 0.14, bare: 0.2, each: 0.0185, taper: [0.85, 0.6], fan: [1.2, 0.8], lift: [0.05, 0.9], arch: 0.8, bends: 4, rib: 0.0008 },
+      grow: { how: 'tuft', stems: [13, 12, 7], leaves: [76, 70, 22], short: 0.3, foot: 0.13, reach: 0.2 },
+      pod: { kind: 'bladder', len: 0.0125, rad: 0.0036, more: 0.62, col: { pod: ['#a3a96e', '#bfc28a', '#c6c090'], dead: ['#8d7a5a', '#a8946e', '#b8a684'] }, rag: ['#c79f5a', '#ead299'] },
+      what: {
+        budded: () => 'bud', flower: (k, i, s) => (s % 4 === 3 ? (k < 0.4 ? 'open' : 'bud') : k > 0.8 ? 'bud' : 'open'),
+        late: (k, i, s) => (s % 2 ? 'pod' : k < 0.45 ? 'old' : 'open'), seed: () => 'pod', dry: (k, i) => (i % 4 ? 'dead' : ''),
+      },
+    },
+  };
+  KINDS['lathyrus venosus'].what = {
+    budded: () => 'bud', flower: (k, i, s) => (s % 4 === 3 ? (k < 0.3 ? 'open' : 'bud') : k > 0.9 ? 'bud' : 'open'),
+    late: (k, i, s) => (s % 3 === 1 ? (i % 4 ? '' : 'pod') : k < 0.5 ? 'old' : 'open'),
+    seed: (k, i, s) => (i % 4 ? '' : s % 2 ? 'dead' : 'pod'), dry: (k, i) => (i % 4 ? '' : 'dead'),
   };
   let T = KINDS['thermopsis rhombifolia'];      // the kind being built
   const _C = {};
@@ -186,6 +393,9 @@
   const CUTS = {
     big: { cup: 10, banner: [[0, 0.24, 0.38, 0.66, 1], [-1, -0.82, -0.52, -0.2, 0, 0.2, 0.52, 0.82, 1]], wing: [[0, 0.22, 0.5, 0.8, 1], [-1, -0.55, 0, 0.55, 1]], keel: [[0, 0.6, 1], [-1, -0.45, 0, 0.45, 1]] },
     mid: { cup: 8, banner: [[0, 0.35, 0.55, 0.78, 1], [-1, -0.5, 0, 0.5, 1]], wing: [[0, 0.35, 0.72, 1], [-1, 0, 1]], keel: [[0, 0.6, 1], [-1, 0, 1]] },
+    keeled: { cup: 6, banner: [[0, 0.42, 0.72, 1], [-1, 0, 1]], wing: [[0, 0.6, 1], [-1, 1]], keel: [[0, 0.36, 0.8, 1], [-1, 0, 1]] },
+    wee: { cup: 5, banner: [[0, 0.5, 1], [-1, 0, 1]], wing: [[0, 0.6, 1], [-1, 1]] },
+    tiny: { cup: 5, banner: [[0, 0.42, 0.72, 1], [-1, 0, 1]], wing: [[0, 0.6, 1], [-1, 1]] },
     small: { cup: 6, banner: [[0, 0.42, 0.7, 1], [-1, -0.5, 0, 0.5, 1]], wing: [[0, 0.6, 1], [-1, 0, 1]], keel: [[0, 1], [-1, 0, 1]] },
   };
 
@@ -234,9 +444,9 @@
         end: (a) => 1 - W.blunt * a * a, turn: (x) => W.out * w * (0.5 + 0.5 * open) + W.close * 1.5 * x * x, sag: (x) => -s * W.sag * 2 * step(0.2, 0.7, x),
         crease: () => 0.25, roll: (x) => W.roll * (0.6 + 0.4 * x) - 0.8 * over, col: (x, u) => paint(W.col, x, 0.55, 1.02 - 0.1 * Math.abs(u)) });
     }
-    // The keel between them, a boat turned up at its end.
-    petal(P, _hdAdd(o, _hdAdd(_hdMul(ax, F * K.from), _hdMul(up, -F * E.cup.rad[1] * K.low))), _hdTurn(ax, side, -K.down), up, {
-      len: F * K.len, wid: F * K.wid, xs: X.keel[0], us: X.keel[1], half: (x) => (x < K.peak ? K.foot + (1 - K.foot) * Math.sin(1.5708 * x / K.peak) : 1 - 0.5 * Math.pow((x - K.peak) / (1 - K.peak), 2)),
+    // The keel between them, a boat turned up at its end (in the smallest nobody sees it).
+    if (X.keel) petal(P, _hdAdd(o, _hdAdd(_hdMul(ax, F * K.from), _hdMul(up, -F * E.cup.rad[1] * K.low))), _hdTurn(ax, side, -K.down), up, {
+      len: F * K.len, wid: F * K.wid, xs: X.keel[0], us: X.keel[1], half: (x) => (x < K.peak ? K.foot + (1 - K.foot) * Math.sin(1.5708 * x / K.peak) : 1 - (K.trim || 0.5) * Math.pow((x - K.peak) / (1 - K.peak), 2)),
       end: (a) => 1 - K.blunt * (1 - a), turn: (x) => K.rise * x * x, crease: () => 0.5, roll: () => 0.95, col: (x) => paint(K.col, x, 0.5) });
   }
   // One still shut: its cup, and out of it the folded banner, `k` of the way to
@@ -244,10 +454,11 @@
   function bud(B, o, ax, up, k, rnd, size) {
     const P = B.pig, E = T.flower, F = E.F * (size || 1) * (0.5 + 0.45 * k), K = E.cup, G = E.banner, X = CUTS[E.cut || 'big'], v = 0.92 + 0.16 * rnd(), small = X.cup < 10;
     up = square(up, ax);
-    cup(P, o, ax, up, F, Object.assign({}, K, { rad: [K.rad[0], K.rad[1] * 1.12, K.rad[2] * 0.95], len: K.len * 1.3, tooth: K.tooth * 1.5, flare: 0.75 }), X.cup);
-    const at = _hdAdd(o, _hdMul(ax, F * K.len * 0.9)), len = F * ((E.hook ? 0.35 : 0.28) + 0.5 * k), c = three(G.col, 0.75), shut = E.shut ? C(E.shut) : c, hook = (E.hook || 0.15) * (0.4 + 0.6 * k), n = small ? 3 : 4;
-    const line = handPath(at, ax, _hdUnit(_hdAdd(_hdMul(ax, Math.cos(hook)), _hdMul(up, Math.sin(hook)))), len, n, 0.9), fat = F * K.rad[2];
-    handTube(P, line, (x) => fat * (0.8 + 1.1 * x * (1 - x)) * (x > 0.99 ? 0.45 : 1), small ? 4 : 6, (x) => handLit(_hdMul(handMix(handMix(shut, c, 0.25 + 0.75 * k), C(E.tinge || E.shut || G.col[1]), E.tinge ? 0.6 * step(0.35, 0.8, x) : 0), v * (0.86 + 0.18 * x)), 0.45), 0.9);
+    const mouth = K.rad[K.rad.length - 1];
+    cup(P, o, ax, up, F, Object.assign({}, K, { rad: K.rad.map((r, i) => (i ? (i === K.rad.length - 1 ? 0.95 : 1.12) * r : r)), len: K.len * 1.3, tooth: K.tooth * 1.5, flare: 0.75 }), X.cup);
+    const at = _hdAdd(o, _hdMul(ax, F * K.len * 0.9)), len = F * ((E.hook ? 0.35 : 0.28) + 0.5 * k), c = three(G.col, 0.75), shut = E.shut ? C(E.shut) : c, hook = (E.hook || 0.15) * (0.4 + 0.6 * k), n = X.keel ? (small ? 3 : 4) : 2;
+    const line = handPath(at, ax, _hdUnit(_hdAdd(_hdMul(ax, Math.cos(hook)), _hdMul(up, Math.sin(hook)))), len, n, 0.9), fat = F * mouth;
+    handTube(P, line, (x) => fat * (0.8 + 1.1 * x * (1 - x)) * (x > 0.99 ? 0.45 : 1), X.keel ? (small ? 4 : 6) : 3, (x) => handLit(_hdMul(handMix(handMix(shut, c, 0.25 + 0.75 * k), C(E.tinge || E.shut || G.col[1]), E.tinge ? 0.6 * step(0.35, 0.8, x) : 0), v * (0.86 + 0.18 * x)), 0.45), 0.9);
   }
 
   // ── the leaves ──────────────────────────────────────────────────────────────
@@ -339,19 +550,19 @@
   // The thread a climber's leaf ends in: straight a while, then coiling, and
   // from part way up it two more, each to its own side.
   function tendril(B, o, dir, up, len, rnd) {
-    const col = handLit(handMix(C(T.stem[1]), [1, 1, 0.75], 0.12), 0.35), side = _hdCross(dir, up), spin = rnd() < 0.5 ? 1 : -1;
+    const col = handLit(_hdMul(C(T.stem[1]), 0.92), 0.2), side = _hdCross(dir, up), spin = rnd() < 0.5 ? 1 : -1;
     const thread = (from, d, long, curl, n) => {       // a ribbon a thread wide, turning over as it goes so that some of it always faces the eye
       const pts = [from], P = B.pig, base = P.pos.length / 3; let c = from, t = d;
       for (let i = 0; i <= n; i++) {
-        const r = _hdMul(_hdTurn(_hdPerp(t), t, 1.1 * i), 0.00048 * (1 - 0.35 * i / n));
+        const r = _hdMul(_hdTurn(_hdPerp(t), t, 1.1 * i), 0.0004 * (1 - 0.35 * i / n));
         for (const s of [-1, 1]) _hdVert(P, _hdAdd(c, _hdMul(r, s)), col, 9, 0);
         if (i) P.idx.push(base + 2 * i - 2, base + 2 * i - 1, base + 2 * i, base + 2 * i - 1, base + 2 * i + 1, base + 2 * i);
         t = _hdTurn(_hdTurn(t, up, curl * Math.min(1, 2 * i / n) * 1.25 / n), side, 0.12 * curl / n); c = _hdAdd(c, _hdMul(t, long / n)); c[1] = Math.max(0.004, c[1]); pts.push(c);
       }
       return pts;
     };
-    const main = thread(o, dir, len, spin * (6 + 5 * rnd()), 11);
-    for (const s of [-1, 1]) thread(main[3], _hdUnit(_hdAdd(dir, _hdMul(side, 0.8 * s))), len * (0.5 + 0.3 * rnd()), s * (4 + 4 * rnd()), 6);
+    const main = thread(o, dir, len, spin * (3 + 3.5 * rnd()), 8);
+    for (const s of [-1, 1]) thread(main[3], _hdUnit(_hdAdd(dir, _hdMul(side, 0.8 * s))), len * (0.45 + 0.3 * rnd()), s * (1.5 + 3 * rnd()), 4);
   }
 
   // ── the pods ────────────────────────────────────────────────────────────────
@@ -401,9 +612,49 @@
     husk(P, pts, (k) => _hdTurn(f, d, twist * k), (k) => D.wid * (dead ? 0.8 : 1) * Math.pow(Math.max(0, Math.sin(3.1416 * Math.min(0.985, Math.max(0.03, Math.pow(k, 0.9))))), 0.62), (k) => D.thick * (dead ? 0.35 : 0.55 + 0.45 * Math.sin(3.1416 * k)),
          (k, a) => handLit(_hdMul(three(cols, a ? 0.12 : 0.62 + 0.3 * Math.cos(6.2832 * 3.5 * k)), v), 0.3));
   }
+  // One lost in what is left of its flower, papery and curled (the ascending milkvetch's).
+  function chaff(B, o, ax, up, tone, rnd) {
+    const D = T.pod, P = B.pig, cols = D.col[tone], F = T.flower.F, v = 0.86 + 0.28 * rnd();
+    cup(P, o, ax, up, F * 1.05, T.flower.cup, 5, cols);
+    for (let i = 0; i < 2; i++) {
+      const f = handRing(ax, rnd() * 6.283, 0.15 + 0.55 * rnd()), w = 2.4 * (rnd() - 0.5), c = _hdMul(three(cols, 0.4 + 0.6 * rnd()), v);
+      handSheet(P, _hdAdd(o, _hdMul(ax, F * 0.3)), f.t, f.n, { len: F * (0.5 + 0.4 * rnd()), wid: F * (0.08 + 0.13 * rnd()), rows: 3, cols: 1, profile: (x) => 0.5 + 0.5 * Math.sin(3.1416 * Math.min(1, x + 0.15)), bend: (x) => w * x * x + 1.6 * w * Math.max(0, x - 0.5), cup: 0.6, twist: (x) => w * x, col: () => handLit(c, 0.4) });
+    }
+    if (rnd() < 0.4) handLathe(P, _hdAdd(o, _hdMul(ax, F * 0.2)), ax, [[0, D.rad * 0.6], [D.len * 0.5, D.rad], [D.len, D.rad * 0.1]], 4, () => handLit(_hdMul(C(cols[0]), v), 0.2));
+  }
+  // A bur: an oval pod set all over with bristles (the wild licorice's).
+  function bur(B, o, ax, tone, rnd) {
+    const D = T.pod, P = B.pig, cols = D.col[tone], L = D.len * (0.8 + 0.4 * rnd()), v = 0.85 + 0.3 * rnd(), N = D.spines, tip = handLit(_hdMul(C(D.tip[tone]), v), 0.3), root = handLit(_hdMul(handMix(three(cols, 0.8), C(D.tip[tone]), 0.75), v), 0.2), spin = rnd() * 6.283;
+    const wide = (k) => D.rad * Math.pow(Math.max(0.02, Math.sin(3.1416 * (0.06 + 0.9 * k))), 0.6);
+    handLathe(P, o, ax, [[0, D.rad * 0.3], [L * 0.2, wide(0.2)], [L * 0.75, wide(0.75)], [L, D.rad * 0.15]], 5, (k) => handLit(_hdMul(three(cols, k), v * (0.72 + 0.5 * rnd())), 0.12));
+    for (let i = 0; i < N; i++) {
+      const k = 0.06 + 0.9 * (i + 0.5) / N, f = handRing(ax, spin + i * 2.39996, 1.5708), s = _hdCross(ax, f.r), at = _hdAdd(o, _hdAdd(_hdMul(ax, L * k), _hdMul(f.r, wide(k) * 0.8))), w = _hdMul(_hdUnit(_hdAdd(s, _hdMul(ax, rnd() - 0.5))), 0.00036), base = P.pos.length / 3;
+      _hdVert(P, _hdSub(at, w), root, 9, 0); _hdVert(P, _hdAdd(at, w), root, 9, 0);
+      _hdVert(P, _hdAdd(at, _hdMul(_hdUnit(_hdAdd(f.r, _hdAdd(_hdMul(ax, 0.5 * k + 1.1 * Math.cos(i * 1.9)), _hdMul(s, 1.1 * Math.sin(i * 1.9))))), D.reach * (0.8 + 0.5 * rnd()))), tip, 9, 0);
+      P.idx.push(base, base + 1, base + 2);
+    }
+  }
+  // A string of flat round beads, hanging (the hedysarum's).
+  function beads(B, o, tone, rnd) {
+    const D = T.pod, P = B.pig, cols = D.col[tone], n = D.joints[0] + Math.floor(rnd() * (D.joints[1] - D.joints[0])), v = 0.88 + 0.24 * rnd(), L = D.len * n * (0.9 + 0.2 * rnd()), az = rnd() * 6.283;
+    const pts = handPath(o, handDir(az, -1.25), handDir(az + 2, -1.35), L, n * 4, 1), f = handDir(rnd() * 6.283, 0);
+    husk(P, pts, f, (k) => D.wid * (k < 0.01 || k > 0.99 ? 0.12 : 0.24 + 0.76 * Math.pow(Math.abs(Math.sin(3.1416 * n * k)), 0.55)), (k) => D.thick * (0.35 + 0.65 * Math.abs(Math.sin(3.1416 * n * k))),
+         (k, a) => handLit(_hdMul(three(cols, a ? 0.25 : 0.35 + 0.6 * Math.abs(Math.sin(3.1416 * n * k))), v), 0.4));
+  }
+  // A swollen one, softly hairy, the dried flower still on its end (the locoweed's).
+  function bladder(B, o, ax, tone, rnd) {
+    const D = T.pod, P = B.pig, cols = D.col[tone], L = D.len * (0.85 + 0.3 * rnd()), R = D.rad * (0.88 + 0.24 * rnd()), v = 0.9 + 0.2 * rnd(), hair = handLit([0.93, 0.92, 0.86], 0.5), spin = rnd() * 6.283;
+    handLathe(P, o, ax, [[0, R * 0.4], [L * 0.2, R * 0.92], [L * 0.5, R], [L * 0.8, R * 0.62], [L, R * 0.16]], 6, (k, a) => handLit(_hdMul(three(cols, k), v * (0.95 + 0.08 * Math.cos(a))), 0.3));
+    for (let i = 0; i < 12; i++) {
+      const k = (i + 0.5) / 12, f = handRing(ax, spin + i * 2.39996, 1.5708), at = _hdAdd(o, _hdAdd(_hdMul(ax, L * k * 0.85), _hdMul(f.r, R * (0.5 + 1.6 * k * (1 - k))))), w = _hdMul(_hdCross(ax, f.r), 0.00018), base = P.pos.length / 3;
+      _hdVert(P, _hdSub(at, w), hair, 9, 0); _hdVert(P, _hdAdd(at, w), hair, 9, 0); _hdVert(P, _hdAdd(at, _hdMul(_hdUnit(_hdAdd(f.r, _hdMul(ax, 0.7))), 0.0026)), hair, 9, 0);
+      P.idx.push(base, base + 1, base + 2);
+    }
+    rag(B, _hdAdd(o, _hdMul(ax, L * 0.92)), ax, 0.0095, tone === 'dead' ? [T.dead, cols[2]] : D.rag, rnd, 0.35);
+  }
   // What is left of a flower where its pod came out, crumpled.
-  function rag(B, o, ax, size, cols, rnd) {
-    for (let i = 0; i < 2; i++) { const f = handRing(ax, rnd() * 6.283, 0.3 + 1.2 * rnd()), w = 1.5 * (rnd() - 0.5); handSheet(B.pig, o, f.t, f.n, { len: size * (0.7 + 0.6 * rnd()), wid: size * (0.5 + 0.4 * rnd()), rows: 3, cols: 2, profile: handOutline(0.6, 0.3, 0.7, 1), bend: (x) => w * x + 0.7 * Math.sin(7 * x + 5 * w), cup: 1.5 * (rnd() - 0.4), twist: (x) => w * x, col: (x, u) => handLit(handMix(C(cols[0]), C(cols[1]), 0.25 + 0.6 * x * Math.abs(u)), 0.35) }); }
+  function rag(B, o, ax, size, cols, rnd, wide) {
+    for (let i = 0; i < 2; i++) { const f = handRing(ax, rnd() * 6.283, (wide == null ? 0.3 : 0.05) + (wide == null ? 1.2 : wide) * rnd()), w = 1.5 * (rnd() - 0.5); handSheet(B.pig, o, f.t, f.n, { len: size * (0.7 + 0.6 * rnd()), wid: size * (0.5 + 0.4 * rnd()), rows: 3, cols: 2, profile: handOutline(0.6, 0.3, 0.7, 1), bend: (x) => w * x + 0.7 * Math.sin(7 * x + 5 * w), cup: 1.5 * (rnd() - 0.4), twist: (x) => w * x, col: (x, u) => handLit(handMix(C(cols[0]), C(cols[1]), 0.25 + 0.6 * x * Math.abs(u)), 0.35) }); }
   }
 
   // ── a head ──────────────────────────────────────────────────────────────────
@@ -413,7 +664,9 @@
   // Where the table says `side` they all face one way, `face`, within that many radians.
   const HELD = { pod: 1, young: 1, dead: 1 };
   function head(B, a, b, n, say, rnd, dry, face) {
-    const E = T.head, P = B.pig, spin = rnd() * 6.283, tiers = Math.ceil(n / E.tier), axis = _hdUnit(_hdSub(b, a)), high = _hdLen(_hdSub(b, a)), F = T.flower.F, D = T.pod;
+    const E = T.head, P = B.pig, D = T.pod, tight = HELD[say(0.5, 1)] && D.tight, spiral = E.spiral || tight, spin = rnd() * 6.283, tiers = Math.ceil(n / E.tier), axis = _hdUnit(_hdSub(b, a)), F = T.flower.F;
+    if (tight) a = _hdLerp(b, a, tight);
+    const high = _hdLen(_hdSub(b, a));
     if (!B.whole()) {                                  // the light plant's: one lump as large as they are
       const c = say(0.5, 1), w = HELD[c] ? (D.kind === 'ring' ? 1.05 * F : 0.8 * F) : F * 1.05;
       if (c) handLathe(P, a, axis, [[-F * 0.2, 0.004], [high * 0.35, w], [high * 0.8, w * 0.75], [high + F * 0.3, 0]], 5, () => handLit(HELD[c] ? C(D.far || (D.col ? D.col[c === 'dead' ? 'dead' : 'pod'][1] : '#5a5f38')) : three(c === 'old' ? [T.flower.old[0], T.flower.old[1], T.flower.old[1]] : T.flower.wings.col, 0.6), 0.4));
@@ -421,12 +674,12 @@
     }
     if (E.top && !dry) handLathe(P, _hdAdd(b, _hdMul(axis, -0.002)), axis, [[0, 0.0012], [0.003, 0.0026], [0.0065, 0.0004]], 5, (k) => handLit(handMix(C(E.top[0]), C(E.top[1]), k), 0.2));
     for (let i = 0; i < n; i++) {
-      const q = own(rnd), tier = Math.floor(i / E.tier), k = E.spiral ? i / (n - 1) : Math.min(1, (tier + 0.5 * q()) / Math.max(1, tiers - 0.5)), what = say(k, i);
-      const az = E.spiral ? spin + i * 2.39996 : spin + tier * (E.tier === 6 ? 0.52 : 2.3) + (i % E.tier) * 6.2832 / E.tier + 0.5 * (q() - 0.5), at = _hdLerp(a, b, k);
+      const q = own(rnd), tier = Math.floor(i / E.tier), k = spiral ? i / (n - 1) : Math.min(1, (tier + 0.5 * q()) / Math.max(1, tiers - 0.5)), what = say(k, i);
+      const az = spiral ? spin + i * 2.39996 : spin + tier * (E.tier === 6 ? 0.52 : 2.3) + (i % E.tier) * 6.2832 / E.tier + 0.5 * (q() - 0.5), at = _hdLerp(a, b, E.crowd ? 1 - Math.pow(1 - k, E.crowd) : k);
       if (!what) continue;
       const el = E.hold[0] + (E.hold[1] - E.hold[0]) * k + 0.3 * (q() - 0.5), out = E.side && face ? _hdTurn(square(face, axis), axis, 2 * E.side * (q() - 0.5)) : handRing(axis, az, 1.5708).r, long = (E.stalk[0] + (E.stalk[1] - E.stalk[0]) * k) * (0.8 + 0.4 * q());
       const ax = _hdUnit(_hdAdd(_hdMul(out, Math.cos(el)), _hdMul(axis, Math.sin(el)))), foot = _hdAdd(at, _hdAdd(_hdMul(out, long * 0.75), _hdMul(axis, long * 0.6)));
-      if (long > 0.0025) handTube(P, [at, _hdAdd(at, _hdAdd(_hdMul(out, long * 0.35), _hdMul(axis, long * 0.42))), foot], 0.0006, 3, handLit(C(dry ? T.dead : T.stem[1]), 0.15));
+      if (long > 0.0025) handTube(P, [at, _hdAdd(at, _hdAdd(_hdMul(out, long * 0.35), _hdMul(axis, long * 0.42))), foot], 0.0006, 3, handLit(C(dry ? T.dead : E.thread || T.stem[1]), 0.15));
       if (E.bract && !dry) { const t = _hdUnit(_hdAdd(out, _hdMul(axis, 0.5 + 0.5 * k))); handSheet(P, at, t, square(axis, t), { len: E.bract[0] + (E.bract[1] - E.bract[0]) * k, wid: 0.005, rows: 2, cols: 1, profile: handOutline(0.4, 0.5, 1, 1), bend: [0.2, -0.4], col: (x) => handLit(three(T.flower.cup.col, 0.3 + 0.5 * x), 0.25) }); }
       if (what === 'bud') bud(B, foot, _hdUnit(_hdAdd(ax, _hdMul(axis, T.flower.hook ? 0.1 + 0.8 * k : 0.5))), axis, 1 - 0.9 * step(0.62, 1, k), q);
       else if (!HELD[what]) flower(B, foot, ax, axis, what === 'old' ? 1.5 + 0.5 * q() : T.flower.young ? 1 - 0.55 * step(0.35, 1, k + 0.25 * (q() - 0.5)) : 1, q, 0.92 + 0.16 * q());
@@ -444,7 +697,14 @@
     } else if (D.kind === 'blade') {
       cup(P, foot, ax, up, F * 0.7, K, 6, dry || what === 'dead' ? ['#7a6142', '#947650', '#a88a5c'] : ['#8a5a4a', '#a8806c', '#8a7a86']);
       blade(B, _hdAdd(foot, _hdMul(ax, F * 0.24)), ax, what === 'dead' ? 'dead' : 'pod', q);
-    } else { const st = D.stand[what === 'dead' ? 1 : 0] + 0.35 * k * k; plump(B, foot, _hdUnit(_hdAdd(_hdMul(ax, 1 - st), _hdMul(axis, st))), what === 'dead' ? 'dead' : 'pod', q); }
+    } else if (D.kind === 'chaff') chaff(B, foot, ax, up, what === 'dead' ? 'dead' : 'pod', q);
+    else if (D.kind === 'bur') bur(B, foot, _hdUnit(_hdAdd(ax, _hdMul(axis, 1.3 * (k - 0.55)))), what === 'dead' ? 'dead' : 'pod', q);
+    else if (D.kind === 'bladder') bladder(B, foot, _hdUnit(_hdAdd(ax, _hdMul(axis, 0.35))), what === 'dead' ? 'dead' : 'pod', q);
+    else if (D.kind === 'beads') {
+      cup(P, foot, ax, up, F * 0.55, K, 5, what === 'dead' ? ['#6a5442', '#7d6650', '#8d765e'] : ['#7c6656', '#93806a', '#8a6e62']);
+      beads(B, _hdAdd(foot, _hdMul(ax, F * 0.12)), what === 'dead' ? 'dead' : 'pod', q);
+    }
+    else { const st = D.stand[what === 'dead' ? 1 : 0] + 0.35 * k * k; plump(B, foot, _hdUnit(_hdAdd(_hdMul(ax, 1 - st), _hdMul(axis, st))), what === 'dead' ? 'dead' : 'pod', q); }
   }
 
   // ── the plant, by stage ─────────────────────────────────────────────────────
@@ -504,7 +764,7 @@
     let heads = 0;
     for (let i = 0; i < many + (dry ? 0 : G.shoots || 0); i++) {
       const q = own(rnd), bears = i < many && S.what, az = spin + i * 2.39996 + 0.5 * (q() - 0.5), s = Math.sqrt((i + 0.5) / many), foot = [Math.cos(az) * W * G.foot * s, 0.002, Math.sin(az) * W * G.foot * s];
-      const tall = H * S.tall * (i < many ? 1 - G.short * Math.pow(((i * 5 + 2) % many) / many, 1.4) : 0.35 + 0.2 * q()) - (bears ? G.over : 0), r = W * G.reach * s * (0.8 + 0.4 * q());
+      const tall = H * S.tall * (i < many ? 1 - G.short * Math.pow(((i * 5 + 2) % many) / many, 1.4) : 0.35 + 0.2 * q()) * (1 - (G.dome || 0) * s * s) - (bears ? G.over : 0), r = W * G.reach * s * (0.8 + 0.4 * q());
       const to = [Math.cos(az) * r, Math.max(0.04, tall), Math.sin(az) * r], pts = arc(foot, handDir(az, G.set), to, whole ? n : 3), a0 = q() * 6.283;
       if (whole) for (let j = 1; j < n; j++) pts[j] = _hdAdd(pts[j], _hdMul([-Math.sin(az), 0, Math.cos(az)], (j % 2 ? 1 : -1) * (G.zig || 0.003)));
       handTube(B.pig, pts, (k) => T.thick[0] + (T.thick[1] - T.thick[0]) * k, B.n(5, 3), stalk, 1);
@@ -517,7 +777,7 @@
         const long = (G.stalk[0] + (G.stalk[1] - G.stalk[0]) * h / Math.max(1, G.heads[v])) * (0.8 + 0.4 * q()), len = T.head.len * (0.75 + 0.5 * q()) * (h ? 0.85 : 1), out = _hdUnit(_hdAdd(handDir(az2, 0.8), at.dir));
         const line = handPath(at.at, out, _hdUnit(_hdAdd(out, [0, 1.6, 0])), long + len, B.n(5, 2), 0.7), m = handAlong(line, long / (long + len)), id = heads++;
         handTube(B.pig, line, (k2) => T.thick[1] * (0.72 - 0.3 * k2), B.n(4, 3), stalk(1));
-        head(B, m.at, line[line.length - 1], Math.round(T.head.n[v] * len / T.head.len * (0.95 + 0.1 * q()) * (T.pod.more && HELD[S.what(0.5, 1, id)] ? T.pod.more : 1)), (x, m2) => S.what(x, m2, id), q, dry);
+        head(B, m.at, line[line.length - 1], Math.round(T.head.n[v] * len / T.head.len * (0.95 + 0.1 * q()) * (T.pod.more && HELD[S.what(0.5, 1, id)] ? T.pod.more : 1)), (x, m2) => S.what(x, m2, id), q, dry, T.head.side && handDir(az2, 0));
       }
     }
   }
@@ -540,7 +800,7 @@
       }
       handTube(B.pig, pts, (k) => T.thick[0] + (T.thick[1] - T.thick[0]) * k, B.n(4, 3), stalk, 1);
       for (let j = 1; j <= n; j++) {
-        const k = j / n, at = pts[j], up = _hdUnit(_hdSub(pts[Math.min(n, j + 1)], pts[j - 1])), out = Math.atan2(at[2], at[0]), az2 = out + (j % 2 ? 1 : -1) * (0.5 + 0.9 * q()) + (k < 0.35 ? 2.5 * (q() - 0.5) : 0);
+        const k = j / n, at = j > 1 ? pts[j] : _hdLerp(pts[0], pts[1], 0.45), up = _hdUnit(_hdSub(pts[Math.min(n, j + 1)], pts[j - 1])), out = Math.atan2(at[2], at[0]), az2 = out + (j % 2 ? 1 : -1) * (0.5 + 0.9 * q()) + (k < 0.35 ? 2.5 * (q() - 0.5) : 0);
         const size = (k < 0.5 ? G.size[0] + (G.size[1] - G.size[0]) * 2 * k : G.size[1] + (G.size[2] - G.size[1]) * (2 * k - 1)) * (0.86 + 0.28 * q());
         if (!dry || (i + j * 3) % 5 < 1) feather(B, at, up, az2, { len: E.len * size, size: size * (dry ? 0.8 : 1), el: dry ? -0.5 : 0.35 + 0.4 * k + 0.5 * (q() - 0.5), sag: E.arch * (0.5 + 0.9 * q()) * (dry ? 2 : 1), pairs: Math.max(2, E.pairs[v] - (q() < 0.4 ? 1 : 0) - (k > 0.9 ? 1 : 0)), shade: green(k, q), dead: dry ? T.dry : '', rnd: q });
         const h = n - 1 - j;
@@ -552,7 +812,25 @@
     }
   }
 
-  const HABITS = { clump, tangle };
+  // A tuft (the locoweed): no leafy stem, every leaf from the ground, spreading
+  // and bent over, and bare stalks out of the middle with the flowers on them.
+  function tuft(B, o, S) {
+    const G = T.grow, E = T.leaf, rnd = o.rnd, H = o.H, W = o.W, v = o.v ? 1 : 0, at3 = B.whole() ? v : 2, dry = S.dry, spin = rnd() * 6.283;
+    const stalk = (k) => handLit(dry ? C(T.dead) : handMix(C(T.stem[0]), C(T.stem[1]), k), 0.15);
+    for (let i = 0; i < G.leaves[at3]; i++) {
+      const q = own(rnd), s = Math.sqrt((i + 0.5) / G.leaves[at3]), az = spin + i * 2.39996 + 0.5 * (q() - 0.5), size = (0.85 + 0.35 * q()) * (0.8 + 0.25 * s) * (S.tall < 0.85 ? 0.85 : 1);
+      if (dry && i % 3 === 0) continue;
+      feather(B, [Math.cos(az) * W * G.foot * s, 0.003, Math.sin(az) * W * G.foot * s], [0, 1, 0], az, { len: E.len * size, size: size, el: dry ? 0.25 : 1.35 - 1.0 * s + 0.2 * (q() - 0.5), sag: E.arch * (0.7 + 0.8 * q()), pairs: E.pairs[v] - Math.round(2 * q()), shade: green(0.3 + 0.5 * q(), q), dead: dry ? T.dry : '', rnd: q });
+    }
+    for (let i = 0; S.what && i < G.stems[at3]; i++) {
+      const q = own(rnd), n = G.stems[at3], s = Math.sqrt((i + 0.5) / n), az = spin + 1 + i * 2.39996 + 0.6 * (q() - 0.5), r0 = W * G.foot * 0.8 * s, r = W * G.reach * s * (0.7 + 0.6 * q()), tall = H * S.tall * (1 - G.short * ((i * 5 + 2) % n) / n), len = T.head.len * (0.8 + 0.4 * q());
+      const foot = [Math.cos(az) * r0, 0.002, Math.sin(az) * r0], top = [Math.cos(az) * (r0 + r), tall, Math.sin(az) * (r0 + r)], line = arc(foot, handDir(az, 1.05), top, B.n(6, 2)), m = handAlong(line, 1 - len / _hdLen(_hdSub(top, foot)));
+      handTube(B.pig, line, (k) => T.thick[0] + (T.thick[1] - T.thick[0]) * k, B.n(5, 3), stalk);
+      head(B, m.at, top, Math.round(T.head.n[v] * len / T.head.len * (HELD[S.what(0.5, 1, i)] ? T.pod.more || 1 : 1)), (x, m2) => S.what(x, m2, i), q, dry);
+    }
+  }
+
+  const HABITS = { clump, tangle, tuft };
   function build(B, o) {
     const low = /low$/.test(o.stage), name = low ? o.stage.slice(0, -3) : o.stage, S = Object.assign({ low: low }, STAGES[name] || STAGES.leaf), said = T.what && T.what[name];
     if (said) S.what = said;

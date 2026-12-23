@@ -230,15 +230,14 @@ def on_a_drawn_pond(scene: dict) -> dict:
 
 def subject_of(scene: dict, row: dict) -> tuple:
     """(the plant of this row, where it stands in the viewer's axes). Mostly the
-    only plant there, at the middle. ``model_references._subject`` is the tallest
-    in the scene, and a vine short of a shrub is posed beside one: the three
-    climbing peas had the snowberry's size, its months and its portrait
-    (V4.78)."""
+    only plant there, at the middle. A climber is posed beside a shrub, and
+    ``model_references._subject`` is the tallest in the scene: the three climbing
+    peas had the snowberry's size, its months and its portrait (V4.78)."""
     import model_references as mr
-    first = mr._subject(scene, row)
-    own = [p for p in scene.get("plants") or [] if p.get("common_name") == row["common_name"]]
-    if not own or first in own:
-        return first, (0.0, 0.0)
+    plants = scene.get("plants") or []
+    own = [p for p in plants if p.get("common_name") == row["common_name"]]
+    if not own or len(own) == len(plants):
+        return mr._subject(scene, row), (0.0, 0.0)
     mine = max(own, key=lambda p: float(p.get("height_m") or 0))
     return mine, (float(mine.get("x") or 0), -float(mine.get("y") or 0))
 

@@ -256,7 +256,10 @@ class TheVinesInTheRealViewer(unittest.TestCase):
                 add(f"{sci}|{month}", sci, month)
         add("both", "Lonicera dioica", 6, alone=False)
         add("rule", "Lonicera dioica", 6, by_rule=True)
-        add("soft", "Lathyrus venosus", 6)
+        # The catalogue's three herbs that climb are made by hand since V4.78
+        # (15zo-peas.js), so the soft vine is one it does not hold, on a row of theirs.
+        rows["Lathyrus palustris"] = dict(rows["Lathyrus venosus"], scientific_name="Lathyrus palustris")
+        add("soft", "Lathyrus palustris", 6)
         try:
             server = render_yard.Server({"/__yard/job.json": {"scenes": scenes, "models": {}}})
         except OSError as exc:
