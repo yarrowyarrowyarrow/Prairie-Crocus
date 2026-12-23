@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// Hedges, boards and stone read back from the real viewer (V4.82): the gate
+// behind tests/test_uprights.py, whose shapes are held without it.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}, squares: [names], light: {scene, name, at, to}}
+//
+// It reports:
+//   * `squares`: each one's mean colour, how much of it there is (all of it, near
+//     its foot, near its top), and how far from flat its empty part lies;
+//   * `renderer`: whether building them left the renderer as it was;
+//   * `scenes`: every mesh that stands along a line: whose picture it wears, whether
+//     that is a square, how high and how low it is, whether snow lies on it;
+//   * `light`: a hedge's face photographed without its shoots and with them: how
+//     bright each is. They are the same leaves;
+//   * `plain`: the same yard at Stylised, and where no picture can be taken.
+// The result goes into document.title as "MEASURED {...}".
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+function viewer() { return document.getElementById('v').contentWindow; }
+
+function square(w, name) {
+  const q = w.groundSquare(name);
+  if (!q) return null;
+  const { data, width: W, height: H } = q.map.image, face = q.face.image.data, sum = [0, 0, 0]; let some = 0, empty = 0;
+  const filled = (from, to) => { let n = 0, all = 0; for (let y = Math.floor(from * H); y < to * H; y++) for (let x = 0; x < W; x++) { all++; if (data[(y * W + x) * 4 + 3] > 107) n++; } return +(n / all).toFixed(3); };
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] > 250) { some++; for (let k = 0; k < 3; k++) sum[k] += data[i + k]; }
+    if (data[i + 3] === 0) empty = Math.max(empty, Math.abs(face[i] - 128), Math.abs(face[i + 1] - 128));
+  }
+  return { colour: sum.map((v) => Math.round(v / some)), all: filled(0, 1), foot: filled(0.05, 0.3), high: filled(0.6, 0.85), empty };
+}
+
+function lines(w) {
+  const rows = [];
+  for (const o of w.eval('designGroup').children) {
+    if (!o.isMesh || !/^(hedges|hedge-shoots|hedge-stems|fences|fence-panels|frames|walls)/.test(o.name) || o.name === 'walls' && !o.receiveShadow) continue;
+    o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, own = o.material.userData.ground, c = o.material.color;
+    rows.push({ name: o.name, look: o.material.userData.look || null, own: !!own, clear: o.material.transparent, low: +b.min.y.toFixed(3), high: +b.max.y.toFixed(3),
+                casts: o.castShadow, snow: !!(own && own.uGdSnow && own.uGdSnow.value), tint: [c.r, c.g, c.b].map((v) => +v.toFixed(3)), corners: o.geometry.attributes.position.count });
+  }
+  return rows;
+}
+
+async function bright(w, at, to) {
+  w.camera.position.set(...at); w.controls.target.set(...to); w.controls.update();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 240, height: 160, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(60, 40, 120, 80).data; let s = 0;
+  for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return +(s / (d.length / 4)).toFixed(1);
+}
+
+(async () => {
+  try {
+    const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = viewer();
+    if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && w.permaModelsReady(), 60000)) throw new Error('the viewer did not start');
+    w.permaAdaptHold(); w.permaSetQuality(1);
+    const r = w.eval('renderer'), state = () => JSON.stringify([r.getRenderTarget() === null, r.autoClear, r.getClearAlpha(), r.getClearColor(new w.THREE.Color()).getHexString(), r.shadowMap.autoUpdate]);
+    const got = { squares: {}, scenes: {}, plain: {} }, was = state();
+    for (const name of job.squares) got.squares[name] = square(w, name);
+    got.renderer = state() === was;
+    for (const name in job.scenes) { w.permaSetScene(job.scenes[name]); got.scenes[name] = lines(w); }
+    w.permaSetScene(job.scenes[job.light.scene]);
+    w.eval('camera').near = 0.1; w.camera = w.eval('camera'); w.controls = w.eval('controls');
+    const shoots = w.eval('designGroup').children.find((o) => o.name === 'hedge-shoots:' + job.light.name);
+    shoots.visible = false; const body = await bright(w, job.light.at, job.light.to);
+    shoots.visible = true; got.light = [body, await bright(w, job.light.at, job.light.to)];
+    w.permaSetQuality(0); w.permaSetScene(job.scenes.july); got.plain.stylised = lines(w);
+    // A machine that cannot be photographed on: every square is asked for again.
+    w.permaSetQuality(1); w.eval('for (const k in GROUND_SQUARES) delete GROUND_SQUARES[k]; for (const k in SITE_MATS) delete SITE_MATS[k];');
+    w.eval('_gdPhotograph = () => null;'); w.permaSetScene(job.scenes.july); got.plain.blind = lines(w);
+    const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
+    document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
+  } catch (e) {
+    document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e).slice(0, 600) }); out.textContent = String(e);
+  }
+})();
+</script></body></html>

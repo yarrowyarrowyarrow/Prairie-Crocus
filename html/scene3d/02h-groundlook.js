@@ -100,7 +100,7 @@ float gdHash( float n ) { return fract( sin( n * 91.3458 ) * 47453.5453 ); }
 varying vec4 vGdEdge;                            // where on the square: metres along the edge, across it (0 to 1), and which way it runs
 #endif
 #ifdef GD_FACE
-varying vec4 vGdFace; varying vec3 vGdTan;       // where on the square, metres; how high over the ground; and which way it runs (02i-uprights.js)
+varying vec4 vGdFace; varying vec3 vGdTan;       // where on the square, metres; how high over the ground; whether inside; and which way it runs (02i-uprights.js)
 uniform float uGdSnow;
 #endif
 `;
@@ -144,7 +144,7 @@ const _GD_MAP = `
 vec3 gdV = cameraPosition - vGdW; float gdFar = length( gdV ); gdV /= gdFar;
 vec3 gdN = inverseTransformDirection( normalize( vNormal ), viewMatrix );
 #ifdef GD_FACE
-if ( dot( gdN, gdV ) < 0.0 && ! gl_FrontFacing ) gdN = - gdN;
+bool gdBack = dot( gdN, gdV ) < 0.0 && ! gl_FrontFacing; if ( gdBack ) gdN = - gdN;
 #else
 if ( gdN.y < 0.0 ) gdN = - gdN;
 #endif
@@ -181,6 +181,10 @@ if ( gdClose > 0.0 ) {
 #endif
 vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy ), gdFace = textureGrad( uGdFace, gdAt, gdDx, gdDy );
 vec3 gdTilt = vec3( gdFace.xy * 2.0 - 1.0, 0.0 ); gdTilt.z = sqrt( max( 0.02, 1.0 - dot( gdTilt.xy, gdTilt.xy ) ) );
+#ifdef GD_FLAT
+// From behind, what leaned to one side leans to the other, and what faced up faces down.
+if ( ! gl_FrontFacing ) gdTilt.xy *= vec2( - 1.0, gdBack ? 1.0 : - 1.0 );
+#endif
 float gdCos = dot( gdTilt, gdRay );
 vec4 gdMean = texture2D( uGdMean, vec2( gdEye.z, max( gdRay.z, 0.0 ) ) * ( 1.0 - 1.0 / GD_MEAN ) + 0.5 / GD_MEAN );
 #ifdef GD_EDGE
@@ -208,8 +212,11 @@ GD_STREET
 // A face turned from the sun has none of it, and near its foot there is less sky.
 gdSky *= 1.0 - 0.45 * exp( - max( vGdFace.z, 0.0 ) / 0.16 );
 #ifdef GD_FLAT
-// A leaf alone: the sun on it, or through it from behind.
-gdSun = ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ) * ( 0.35 + 0.65 * gdFace.b ); gdSky *= 0.5 + 0.5 * gdFace.b;
+// A leaf alone: the sun on it, or through it from behind. A stem inside a thicket is
+// round, and what is seen of it is lit by where the sun is from the eye.
+gdSun = max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 );
+gdSun = mix( gdSun, length( gdL.xz ) * mix( uGdSize.z, 0.8, 0.5 + 0.5 * dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) ), vGdFace.w );
+gdSun *= 0.35 + 0.65 * gdFace.b; gdSky *= 0.5 + 0.5 * gdFace.b;
 #else
 gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
 #endif

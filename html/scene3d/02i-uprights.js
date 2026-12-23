@@ -269,13 +269,14 @@ function uprightMat(square, look, tint, snow) {
 // ── boards and stones: a box whose faces know their place ───────────────────
 
 // `_boxBetween`'s box with `aFace`, where each corner lies on the square (metres
-// along the boards and across them, metres over the ground), and `aTan`, which way
-// the boards run. `stand` for boards on end, as a fence's. `from` starts it
+// along the boards and across them, metres over the ground, and whether it stands
+// inside something), and `aTan`, which way the boards run. `stand` for boards on end, as a fence's. `from` starts it
 // elsewhere on the square, so no two sides are the same boards.
 function uprightBox(ax, ay, bx, by, terrain, up, h, w, stand, from) {
   const geo = _boxBetween(ax, ay, bx, by, terrain, up, h, w), ga = groundHeightAt(ax, ay, terrain), gb = groundHeightAt(bx, by, terrain);
   const run = Math.hypot(bx - ax, by - ay) || 1e-6, L = Math.hypot(run, gb - ga), k = run / L;
-  const ex = [(bx - ax) / run * k, (gb - ga) / L, -(by - ay) / run * k], ez = [(by - ay) / run, 0, (bx - ax) / run], ey = _upCross(ez, ex), neg = (v) => [-v[0], -v[1], -v[2]];
+  const ex = [(bx - ax) / run * k, (gb - ga) / L, -(by - ay) / run * k], ez = [(by - ay) / run, 0, (bx - ax) / run], ey = _upCross(ez, ex);
+  const neg = (v) => [-v[0], -v[1], -v[2]];
   // BoxGeometry's six faces, four corners each: how wide, how tall, which way its own u runs, and up it.
   const faces = [[w, h, neg(ez), ey], [w, h, ez, ey], [L, w, ex, neg(ez)], [L, w, ex, ez], [L, h, ex, ey], [L, h, neg(ex), ey]];
   const uv = geo.attributes.uv, n = uv.count, face = new Float32Array(n * 4), tan = new Float32Array(n * 3), f0 = from || 0;
@@ -343,9 +344,10 @@ const _HEDGE_WILD = [[0.74, 0], [0.9, 0.16], [0.99, 0.36], [1, 0.54], [0.94, 0.7
 const _HEDGE_GROWS = { caragana: 1, lilac: 1 };
 
 // Where its body is cut across: every 40 cm and at every corner, and closer at its two
-// ends, which are rounded.
-function _hedgeStops(pts) {
-  const at = _stops(pts, 0.4), near = [0.03, 0.09, 0.17, 0.27];
+// ends, which are rounded over a length of `end`.
+const _hedgeEnd = (w) => Math.max(0.3, w * 0.28);
+function _hedgeStops(pts, end) {
+  const at = _stops(pts, 0.4), near = [0.1, 0.3, 0.57, 0.9].map((v) => v * end);
   for (const back of [false, true]) {
     if (back) at.reverse();
     const [a, b] = at, l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -359,65 +361,81 @@ function hedgeShape(pts, h, w, key, terrain, inset) {
   // The left side up to the ridge, then the ridge again and the right side down: on
   // both the leaves' picture stands the right way up.
   const wild = _HEDGE_GROWS[key], half = (wild ? _HEDGE_WILD : _HEDGE_CUT), H = half.length, ring = half.concat(half.slice().reverse().map(([a, b]) => [-a, b])), N = ring.length;
-  const at = _hedgeStops(pts), n = at.length, wide = Math.max(0.12, w / 2 - inset), tall = Math.max(0.15, h - (inset > 0.1 ? inset : 0.015)), lump = groundWave(907, 9), slow = groundWave(911, 4), rough = wild ? 0.22 : 0.07;
+  const end = _hedgeEnd(w), at = _hedgeStops(pts, end), n = at.length, wide = Math.max(0.12, w / 2 - inset), tall = Math.max(0.15, h - (inset > 0.1 ? inset : 0.015)), rough = wild ? 0.22 : 0.07;
+  const lump = groundWave(907, 9);
+  const slow = groundWave(911, 4);
   const ways = at.slice(1).map((p, i) => { const l = Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) || 1; return [(p[0] - at[i][0]) / l, (p[1] - at[i][1]) / l, l]; });
-  const pos = [], face = [], idx = [], P = (i, j) => { const k = (i * N + j) * 3; return [pos[k], pos[k + 1], pos[k + 2]]; };
-  const total = ways.reduce((s, v) => s + v[2], 0), rounded = (s) => { const e = Math.min(1, Math.max(0, Math.min(s, total - s)) / 0.3); return 0.78 + 0.22 * Math.sqrt(1 - (1 - e) * (1 - e)); };
+  const pos = [], face = [], idx = [], P = (r, j) => { const k = (r * N + j) * 3; return [pos[k], pos[k + 1], pos[k + 2]]; };
+  const sofar = [0]; for (const v of ways) sofar.push(sofar[sofar.length - 1] + v[2]);
+  const total = sofar[n - 1], rounded = (s) => { const e = Math.min(1, Math.max(0, Math.min(s, total - s)) / end); return 0.78 + 0.22 * Math.sqrt(1 - (1 - e) * (1 - e)); };
   // How high it stands at each stop: nowhere over the height it was drawn with, and that somewhere.
-  let along = 0; const crest = at.map((_, i) => { const s = along, c = rounded(s) * 0.5 + 0.5; if (i < ways.length) along += ways[i][2]; return c * (1 + rough * 0.45 * (slow(s / 7, 0.3) - 1)); }), top = Math.max(...crest) * half[H - 1][1];
-  along = 0;
-  for (let i = 0; i < n; i++) {
-    const a = ways[Math.max(0, i - 1)], b = ways[Math.min(ways.length - 1, i)]; let nx = -a[1] - b[1], ny = a[0] + b[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+  const crest = at.map((_, i) => (rounded(sofar[i]) * 0.5 + 0.5) * (1 + rough * 0.45 * (slow(sofar[i] / 7, 0.3) - 1))), top = Math.max(...crest) * half[H - 1][1];
+  // Its rings, [stop, the way it faces along]: two at a corner, one for each side, since
+  // clippers leave an edge there, and light bent round it would bend the leaves with it.
+  const rings = []; at.forEach((_, i) => { const a = Math.max(0, i - 1), b = Math.min(ways.length - 1, i); if (a !== b && ways[a][0] * ways[b][0] + ways[a][1] * ways[b][1] < 0.96) rings.push([i, a]); rings.push([i, b]); });
+  // Each line of corners measures its own way along: the outside of a bend is longer.
+  const gone = new Array(N).fill(0), R = rings.length;
+  for (let r0 = 0; r0 < R; r0++) {
+    const i = rings[r0][0], along = sofar[i], a = ways[Math.max(0, i - 1)], b = ways[Math.min(ways.length - 1, i)]; let nx = -a[1] - b[1], ny = a[0] + b[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
     const miter = Math.min(1.5, 1 / Math.max(0.4, nx * -b[1] + ny * b[0]));
     // Rounded at its two ends, as clippers leave it. How far up its side each corner lies
     // is by the plain shape, so the picture is not pulled about by the lumps.
     const round = rounded(along);
     for (let j = 0; j < N; j++) {
       const [q, t] = ring[j], left = j < H, bump = 1 + rough * (lump(along / 5, Math.min(j, N - 1) / N) + slow(along / 9, j / N) - 1), x = at[i][0] + nx * q * wide * round * miter * bump, y = at[i][1] + ny * q * wide * round * miter * bump;
-      const z = t ? t * tall * crest[i] / top : -0.1; let r = 0;
+      const z = t ? t * tall * crest[i] / top : -0.1; let r = t ? 0 : -0.1;      // its foot is in the ground, and so is its picture's
       for (let k = left ? 1 : N - 2, was = left ? ring[0] : ring[N - 1]; left ? k <= j : k >= j; k += left ? 1 : -1) { r += Math.hypot((ring[k][0] - was[0]) * wide, (ring[k][1] - was[1]) * tall); was = ring[k]; }
-      pos.push(x, groundHeightAt(at[i][0], at[i][1], terrain) + z, -y); face.push(left ? -along : along, r, z, 0);
+      if (r0) { const k = pos.length - N * 3, dx = x - pos[k], dy = y + pos[k + 2]; gone[j] += Math.hypot(dx, dy) * (dx * a[0] + dy * a[1] < 0 ? -1 : 1); }
+      pos.push(x, groundHeightAt(at[i][0], at[i][1], terrain) + z, -y); face.push(left ? -gone[j] : gone[j], r, z, 0);
     }
-    if (i < ways.length) along += ways[i][2];
   }
-  for (let i = 0; i + 1 < n; i++) for (let j = 0; j + 1 < N; j++) if (j !== H - 1) { const a = i * N + j, b = a + N; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  for (let r = 0; r + 1 < R; r++) if (rings[r][0] !== rings[r + 1][0]) for (let j = 0; j + 1 < N; j++) if (j !== H - 1) { const a = r * N + j, b = a + N; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const geo = new THREE.BufferGeometry();
   // Its two ends: the last ring drawn in to a middle, a little farther out.
   for (const [i, out] of [[0, -1], [n - 1, 1]]) {
-    const v = ways[out < 0 ? 0 : ways.length - 1], m = pos.length / 3, g = groundHeightAt(at[i][0], at[i][1], terrain), first = m;
-    for (let j = 0; j < N; j++) { const [x, y, z] = P(i, j), k = i * N + j; pos.push(x, y, z); face.push(((x - at[i][0]) * -v[1] + (-z - at[i][1]) * v[0]) * out, y - g, face[k * 4 + 2], 0); }
+    const v = ways[out < 0 ? 0 : ways.length - 1], m = pos.length / 3, g = groundHeightAt(at[i][0], at[i][1], terrain), first = m, r = out < 0 ? 0 : R - 1;
+    for (let j = 0; j < N; j++) { const [x, y, z] = P(r, j), k = r * N + j; pos.push(x, y, z); face.push(((x - at[i][0]) * -v[1] + (-z - at[i][1]) * v[0]) * out, y - g, face[k * 4 + 2], 0); }
     const c = pos.length / 3; pos.push(at[i][0] + v[0] * out * 0.05, g + tall * 0.46, -(at[i][1] + v[1] * out * 0.05)); face.push(0, tall * 0.46, tall * 0.46, 0);
     for (let j = 0; j < N; j++) { const a = first + j, b = first + (j + 1) % N; idx.push(...(out < 0 ? [c, b, a] : [c, a, b])); }
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
   geo.setAttribute('aFace', new THREE.Float32BufferAttribute(face, 4)); geo.setIndex(idx); geo.computeVertexNormals();
-  const tan = new Float32Array(pos.length), M = n * N, nor = geo.attributes.normal;
+  const tan = new Float32Array(pos.length), M = R * N, nor = geo.attributes.normal;
   // The ridge is one line, though each side has its own of it.
-  for (let i = 0; i < n; i++) { const a = (i * N + H - 1) * 3, b = a + 3, m = _upUnit([0, 1, 2].map((q) => nor.array[a + q] + nor.array[b + q])); nor.array.set(m, a); nor.array.set(m, b); }
+  for (let r = 0; r < R; r++) { const a = (r * N + H - 1) * 3, b = a + 3, m = _upUnit([0, 1, 2].map((q) => nor.array[a + q] + nor.array[b + q])); nor.array.set(m, a); nor.array.set(m, b); }
   // Which way its leaves' picture runs: along the hedge, and across it at its ends.
   for (let k = 0; k < pos.length / 3; k++) {
-    if (k < M) { const v = ways[Math.min(ways.length - 1, Math.floor(k / N))], o = k % N < H ? -1 : 1; tan.set([v[0] * o, 0, -v[1] * o], k * 3); }
+    if (k < M) { const v = ways[rings[Math.floor(k / N)][1]], o = k % N < H ? -1 : 1; tan.set([v[0] * o, 0, -v[1] * o], k * 3); }
     else { const v = k < M + N + 1 ? ways[0] : ways[ways.length - 1], o = k < M + N + 1 ? -1 : 1; tan.set([-v[1] * o, 0, -v[0] * o], k * 3); }
   }
   geo.setAttribute('aTan', new THREE.BufferAttribute(tan, 3));
-  return { geo, pos, idx, nor, face, tan, ridge: face[(H - 1) * 4 + 1] };
+  return { geo, pos, idx, nor, face, tan, tall, ridge: face[(H - 1) * 4 + 1] };
 }
 
-// A bare hedge: its shape as a shell of twigs, their picture drawn from the ground to
-// its ridge, and inside it the same picture stood up three times along it and across
-// it every half metre. Seen edge on a picture is nothing (`GD_FLAT`), so no card shows.
-function hedgeStems(shape, pts, h, w, terrain, size, seed) {
-  const { pos, idx, nor, face, tan, ridge } = shape, at = _hedgeStops(pts), n = at.length, rng = mulberry32(seed), lump = groundWave(907, 9), N = Array.from(nor.array), T = Array.from(tan), k = size * 0.95 / ridge;
+// A bare hedge: [its shape as a shell of twigs, their picture drawn from the ground to
+// its ridge; and what is inside it, the same picture stood up three times along it and
+// across it every half metre]. As tall as the hedge, it is as much wider: a tall one's stems are
+// the thicker. Those inside (`aFace`'s fourth is 1) are lit as a thicket is and not by
+// which way each card faces, or one along the sun's way is a dark slot. Seen edge on a
+// picture is nothing (`GD_FLAT`).
+function hedgeStems(shape, pts, w, terrain, size, seed) {
+  const { pos, idx, nor, face, tan, tall: high, ridge } = shape, at = _hedgeStops(pts, _hedgeEnd(w)), n = at.length, rng = mulberry32(seed), lump = groundWave(907, 9), k = size * 0.95 / ridge;
   const ways = at.slice(1).map((p, i) => { const l = Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) || 1; return [(p[0] - at[i][0]) / l, (p[1] - at[i][1]) / l, l]; });
-  const P = pos.slice(), F = face.map((v, i) => i % 4 === 1 ? v * k : v), ix = idx.slice(), total = ways.reduce((s, v) => s + v[2], 0);
-  const put = (x, y, up, v, u, tx, ty) => { P.push(x, groundHeightAt(x, y, terrain) + up, -y); N.push(ty, 0, tx); T.push(tx, 0, -ty); F.push(u, v * size * 0.97, up, 0); return P.length / 3 - 1; };
+  const make = (P, N, T, F, ix) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(F.filter((_, i) => i % 4 < 2).map((v) => v / size), 2));
+    geo.setAttribute('aFace', new THREE.Float32BufferAttribute(F, 4)); geo.setAttribute('aTan', new THREE.Float32BufferAttribute(T, 3)); geo.setIndex(ix);
+    return geo;
+  };
+  const shell = make(pos, nor.array, tan, face.map((v, i) => i % 4 < 2 ? v * k : v), idx), P = [], N = [], T = [], F = [], ix = [], total = ways.reduce((s, v) => s + v[2], 0);
+  const put = (x, y, up, tall, u, tx, ty) => { P.push(x, groundHeightAt(x, y, terrain) + up, -y); N.push(ty, 0, tx); T.push(tx, 0, -ty); F.push(u * size * 0.97 / tall, up > 0 ? size * 0.97 : 0, up, 1); return P.length / 3 - 1; };
   const wall = (was, k2) => ix.push(was, k2, was + 1, was + 1, k2, k2 + 1);
   for (const q of [-0.4, 0, 0.4]) {
-    const from = rng() * size, off = q * w / 2, end = 0.12 + Math.abs(q) * 0.3, tall = h * (q ? 0.76 : 0.82); let along = 0, was = -1;
+    const from = rng() * size, off = q * w / 2, end = 0.12 + Math.abs(q) * 0.3, tall = high * (q ? 0.82 : 0.9); let along = 0, was = -1;
     for (let i = 0; i < n; i++) {
       const a = ways[Math.max(0, i - 1)], b = ways[Math.min(ways.length - 1, i)]; let nx = -a[1] - b[1], ny = a[0] + b[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
       const out = (off + (lump(along / 3, q * 0.5 + 0.5) - 0.5) * 0.1 * w) * Math.min(1.5, 1 / Math.max(0.4, nx * -b[1] + ny * b[0]));
-      if (along >= end && along <= total - end) { const c = put(at[i][0] + nx * out, at[i][1] + ny * out, -0.02, 0, from + along, b[0], b[1]); put(at[i][0] + nx * out, at[i][1] + ny * out, tall, 1, from + along, b[0], b[1]); if (was >= 0) wall(was, c); was = c; }
+      if (along >= end && along <= total - end) { const c = put(at[i][0] + nx * out, at[i][1] + ny * out, -0.02, tall, from + along, b[0], b[1]); put(at[i][0] + nx * out, at[i][1] + ny * out, tall, tall, from + along, b[0], b[1]); if (was >= 0) wall(was, c); was = c; }
       if (i < ways.length) along += ways[i][2];
     }
   }
@@ -425,15 +443,12 @@ function hedgeStems(shape, pts, h, w, terrain, size, seed) {
   for (let i = 0; i < ways.length; i++) {
     const [ux, uy, l] = ways[i];
     for (; next < along + l && next < total - 0.3; next += 0.42 + rng() * 0.16) {
-      const s = next - along, cx = at[i][0] + ux * s, cy = at[i][1] + uy * s, from = rng() * size, turn = (rng() - 0.5) * 0.7, tx = -uy * Math.cos(turn) + ux * Math.sin(turn), ty = ux * Math.cos(turn) + uy * Math.sin(turn); let was = -1;
-      for (const q of [-0.27, 0, 0.27]) { const o = q * w, c = put(cx + tx * o, cy + ty * o, -0.02, 0, from + o, tx, ty); put(cx + tx * o, cy + ty * o, h * (q ? 0.68 : 0.8), 1, from + o, tx, ty); if (was >= 0) wall(was, c); was = c; }
+      const s = next - along, cx = at[i][0] + ux * s, cy = at[i][1] + uy * s, from = rng() * size, turn = (rng() - 0.5) * 1.9, tx = -uy * Math.cos(turn) + ux * Math.sin(turn), ty = ux * Math.cos(turn) + uy * Math.sin(turn); let was = -1;
+      for (const q of [-0.27, 0, 0.27]) { const o = q * w, c = put(cx + tx * o, cy + ty * o, -0.02, high * 0.8, from + o, tx, ty); put(cx + tx * o, cy + ty * o, high * (q ? 0.74 : 0.87), high * 0.8, from + o, tx, ty); if (was >= 0) wall(was, c); was = c; }
     }
     along += l;
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(F.filter((_, i) => i % 4 < 2).map((v) => v / size), 2));
-  geo.setAttribute('aFace', new THREE.Float32BufferAttribute(F, 4)); geo.setAttribute('aTan', new THREE.Float32BufferAttribute(T, 3)); geo.setIndex(ix);
-  return geo;
+  return [shell, make(P, N, T, F, ix)];
 }
 
 // Shoots over a hedge's body, `per` to a square metre: each a card with one of the
@@ -457,7 +472,7 @@ function hedgeShoots(shape, size, per, seed, into, above) {
       const cell = Math.floor(rng() * 4), foot = _upAdd(at, go, -c * k * into), i0 = out.length / 3, lit = _upUnit([N[0] * 0.7 + n[0], N[1] * 0.7 + n[1] + 0.1, N[2] * 0.7 + n[2]]);
       for (const [p, q] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
         const w = _upAdd(_upAdd(foot, T, p * c * k), go, q * c * k);
-        out.push(...w); nrm.push(...lit); tan.push(...T); face.push((cell % 2 + 0.5 + p * 0.98) * c, ((cell >> 1) + 0.01 + q * 0.98) * c, face0[idx[t] * 4 + 2] + 0.1, q);
+        out.push(...w); nrm.push(...lit); tan.push(...T); face.push((cell % 2 + 0.5 + p * 0.98) * c, ((cell >> 1) + 0.01 + q * 0.98) * c, face0[idx[t] * 4 + 2] + 0.1, 0);
       }
       ix.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
     }
@@ -484,7 +499,10 @@ function buildHedge(group, key, hedges, terrain, month) {
     const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), mat);
     mesh.name = name; mesh.castShadow = casts; mesh.receiveShadow = true; group.add(mesh);
   };
-  add(bare ? hedges.map(([pts, h, w], i) => hedgeStems(shapes[i], pts, h, w, terrain, GROUND_OF.hedge_bare.size, 709 + i * 31)) : shapes.map((s) => s.geo), body, 'hedges:' + key, true);
+  const stems = bare ? hedges.map(([pts, h, w], i) => hedgeStems(shapes[i], pts, w, terrain, GROUND_OF.hedge_bare.size, 709 + i * 31)) : [];
+  add(bare ? stems.map((s) => s[0]) : shapes.map((s) => s.geo), body, 'hedges:' + key, true);
+  // Inside, some would shade the far side of the shell and some not, in patches.
+  add(stems.map((s) => s[1]).filter((g) => g.index.count), body, 'hedge-stems:' + key, false);
   add(shoots, sprig, 'hedge-shoots:' + key, false);
   return true;
 }
