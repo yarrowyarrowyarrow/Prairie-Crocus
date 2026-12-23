@@ -78,14 +78,14 @@
   // way it leans (radians round the shoot, from the card's side toward the sky),
   // how far it leans from the shoot, its stalk (m)]. No two lean alike, for a
   // flower seen only from its edge is a line.
-  // open: the flower: across (m); petal, its outline (`petal`): width by its
-  // length, how round, how far out it is widest, its notch [depth, width]; lean,
+  // open: the flower: across (m); petal, its outline (`petal` below); lean,
   // how flat it lies; hollow, how far its end rises, and roll, how far its rim
   // turns back again; crumple, how much its edge waves; pale [from, how fast] its
   // foot's colour gives way to its own; shade, how far one petal's tone is from
-  // the next's; streak, by variant, how strongly its veins are coloured; old [lean, crumple] of one gone over;
-  // stamens [how many, how long, how far out they stand, how far they lean, the
-  // head's length]; middle [radius, height]; sepal [length, width, how far back]:
+  // the next's; tuck, how dark it is where the next lies over it; streak, by
+  // variant, how strongly its veins are coloured; old [lean, crumple] of one gone
+  // over; stamens [how many, how long, how far out they stand, how far they lean, the
+  // head's length, how uneven their lengths]; middle [radius, height]; sepal [length, width, how far back]:
   // all by the flower's radius. bud [how long, how thick]; hip: how long, how
   // thick, how much of it is neck, and its beak [length, width, how far it opens]
   // (m): a rose's; cups: a cinquefoil's, which closes its sepals over again.
@@ -129,12 +129,12 @@
                [['dry', 4.2, 1.35, 0.022], ['dry', 5.3, 1.2, 0.02]],
                [['dry', 1.2, 0.45, 0.02], ['dry', 4.4, 0.8, 0.018]]],
       },
-      open: { across: 0.045, petal: { wid: 0.96, round: 1.02, far: 0.76, notch: [0.1, 0.34] }, lean: 1.18, hollow: 0.3, crumple: 0.07, roll: 0.7, shade: 0.13,
-              pale: [0.05, 2.9], old: [0.28, 2.2], stamens: [72, 0.27, 0.09, 0.85, 0.076], middle: [0.13, 0.13], sepal: [0.74, 0.17, 1.8] },
+      open: { across: 0.045, petal: { wid: 0.76, wedge: 0.5, notch: [0.09, 0.3], torn: 0.03 }, lean: 1.22, hollow: 0.3, crumple: 0.07, roll: 0.7, shade: 0.13, tuck: 0.22,
+              pale: [0.05, 2.9], old: [0.28, 2.2], stamens: [76, 0.29, 0.08, 0.9, 0.078, 0.66], middle: [0.11, 0.1], sepal: [0.74, 0.17, 1.8] },
       bud: [0.0185, 0.0042], hip: { len: 0.0122, rad: 0.0056, neck: 0.13, beak: [0.0082, 0.0022, 0.1] }, thread: 0.0006,
       carry: { bud: [0.22, 300], flower: [0.22, 300], late: [0.22, 300], fruit: [0.27, 340], held: [0.26, 320], ends: { bud: 0.3, flower: 0.3, late: 0.3 } },
-      petal: ['#da62cb', '#d056bf', '#df7ed6'], base: '#fbe6f6', edge: '#d056c2', old: '#e0a0de', stamen: '#f3dc74', anther: '#dfae32', anther2: '#96692a',
-      middle: '#ead156', middle2: '#c2b650', sepal: '#7c9a55', sepal2: '#a3b375', budpink: '#c8408f', stalk: '#8b8a4e', stalk2: '#8c4448', wood: '#7d3f40',
+      petal: ['#cf60d8', '#c956cc', '#d67fde'], base: '#fae8fa', edge: '#c550cc', old: '#dba2e2', stamen: '#f6d25c', anther: '#eaa826', anther2: '#96692a',
+      middle: '#f0c850', middle2: '#d8ae3e', sepal: '#7c9a55', sepal2: '#a3b375', budpink: '#c8408f', stalk: '#8b8a4e', stalk2: '#8c4448', wood: '#7d3f40',
       green: '#86a558', tuft: '#c79a52', tuft2: '#8b6533', ripe: ['#cb2c1c', '#bf2420', '#d23a20'], shade: '#861a12', glint: '#ffb49c', beak: '#c29a6c', beak2: '#8f6640',
       dry: ['#7c2716', '#8f2d1a', '#6a2414'], beakdry: '#6b5236',
     },
@@ -147,10 +147,10 @@
         fruit: [[['hip', 4.5, 2.1, 0.027]], [['hip', 5.4, 1.55, 0.024]], [['hip', 3.7, 1.85, 0.028]]],
         held: [[['dry', 4.5, 2.2, 0.027]], [['dry', 5.4, 1.8, 0.024]], [['dry', 3.7, 2.0, 0.028]]],
       },
-      open: { across: 0.054, petal: { wid: 1.03, round: 1.02, far: 0.78, notch: [0.07, 0.3] }, pale: [0.2, 3], stamens: [80, 0.25, 0.09, 0.85, 0.068], sepal: [0.8, 0.15, 1.8] },
+      open: { across: 0.054, petal: { wid: 0.84, wedge: 0.48, notch: [0.09, 0.3], torn: 0.025 }, lean: 1.28, hollow: 0.24, shade: 0.16, tuck: 0.26, pale: [0.2, 3], stamens: [88, 0.31, 0.08, 0.96, 0.074, 0.7], sepal: [0.8, 0.15, 1.8] },
       bud: [0.021, 0.0046], hip: { len: 0.0195, rad: 0.0059, neck: 0.17, beak: [0.0125, 0.0026, 0.12] },
       carry: { bud: [0.28, 380], flower: [0.3, 400], late: [0.28, 380], fruit: [0.3, 380], held: [0.24, 300], ends: { bud: 0.3, flower: 0.3, late: 0.3 } },
-      petal: ['#dd4d9d', '#d24cad', '#e368b2'], base: '#f3bfdc', edge: '#d8409a', old: '#e59ecb', budpink: '#c22a78',
+      petal: ['#d946b0', '#d044b8', '#de62c2'], base: '#f0bfe4', edge: '#cc38a4', old: '#e2a0d4', budpink: '#c22a88',
       ripe: ['#dc4327', '#cf3520', '#e0522e'], shade: '#9a2716', beak: '#a9694d', beak2: '#7d4236', dry: ['#8e2a20', '#55393a', '#7a2c1c'], beakdry: '#5f463a',
     },
     'rosa arkansana': {
@@ -164,10 +164,10 @@
         fruit: [[['hip', 0.5, 0.75, 0.016], ['hip', 2.8, 0.6, 0.018], ['hip', 4.4, 0.75, 0.014]], [['hip', 1.6, 0.4, 0.019]], [['hip', 1.0, 0.75, 0.017], ['hip', 4.0, 0.6, 0.017]]],
         held: [[['dry', 0.5, 0.75, 0.016], ['dry', 3.4, 0.7, 0.016]], [['dry', 1.6, 0.4, 0.019]], [['dry', 1.0, 1.3, 0.018], ['dry', 4.0, 0.9, 0.017]]],
       },
-      open: { across: 0.047, petal: { wid: 1.0, round: 1.04, far: 0.74, notch: [0.15, 0.36] }, pale: [-0.16, 2.5], streak: [0.15, 0, 0.6], stamens: [66, 0.27, 0.09, 0.9, 0.074] },
+      open: { across: 0.047, petal: { wid: 0.82, wedge: 0.46, notch: [0.12, 0.32], torn: 0.04 }, pale: [-0.16, 2.5], streak: [0.15, 0, 0.6], stamens: [70, 0.29, 0.08, 0.95, 0.076, 0.66] },
       bud: [0.02, 0.0043], hip: { len: 0.0116, rad: 0.006, neck: 0.08, beak: [0.0125, 0.0028, 1.0] },
       carry: { bud: [0.4, 300], flower: [0.45, 320], late: [0.4, 300], fruit: [0.4, 280], held: [0.36, 260], ends: { bud: 0.3, flower: 0.3, late: 0.3 } },
-      petal: ['#e272bd', '#dc64ae', '#e994ce'], base: '#fff4fa', edge: '#d650a4', old: '#ebb6d8', budpink: '#d23c86',
+      petal: ['#df72c6', '#d864b8', '#e694d6'], base: '#fff5fc', edge: '#d04eb0', old: '#e8b8e0', budpink: '#d03c92',
       ripe: ['#cf3a26', '#bd2a22', '#d65a38'], beak: '#c08a68', beak2: '#a8604e', dry: ['#7e2430', '#8f2c34', '#5f2228'], beakdry: '#46322c',
     },
   };
@@ -208,9 +208,12 @@
   }
 
   // A broad petal: a fan from its foot at `o`, along `f.t`, its face to `f.n`,
-  // `L` long. S: `wid`, its width by its length; `round`, 1 a circle that passes
-  // through its foot, more a narrower foot; `far`, under 1 its widest part
-  // further out; `notch` [how deep, how wide] at the middle of its end.
+  // `L` long. S: `wid`, its width by its length. A round one (the cinquefoil's):
+  // `round`, 1 a circle that passes through its foot, more a narrower foot; `far`,
+  // under 1 its widest part further out. A `wedge` (a rose's): straight sides from
+  // its foot, and a broad end, the broader the nearer 0 it is. `notch` [how deep,
+  // how wide] at the middle of its end; `torn`, how uneven its rim is, `from` where
+  // in that wave it starts.
   // lift(y, x, a): how far it stands off its own plane, all by its length;
   // col(y, a): its colour, y along it and a from one edge (-1) to the other (1).
   function petal(P, o, f, L, S, rows, cols, lift, col, back) {
@@ -219,8 +222,8 @@
     for (let i = 1; i <= rows; i++) {
       for (let j = 0; j <= cols; j++) {
         const a = -1 + 2 * j / cols, th = a * 1.46, s = i / rows;
-        const out = s * Math.pow(Math.cos(th), S.round) * (1 - S.notch[0] * Math.exp(-th * th / (S.notch[1] * S.notch[1])));
-        const y = Math.pow(out * Math.cos(th), S.far), x = out * Math.sin(th) * S.wid;
+        const out = s * Math.pow(Math.cos(th), S.wedge || S.round) * (1 - S.notch[0] * Math.exp(-th * th / (S.notch[1] * S.notch[1]))) * (1 + (S.torn || 0) * Math.sin(a * 11 + S.from));
+        const y = S.wedge ? out : Math.pow(out * Math.cos(th), S.far), x = out * Math.sin(th) * S.wid;
         _hdVert(P, _hdAdd(o, _hdAdd(_hdAdd(_hdMul(f.t, L * y), _hdMul(side, L * x)), _hdMul(f.n, L * lift(y, x, a)))), col(y, a), 9, 0, back);
       }
     }
@@ -246,15 +249,23 @@
   // ── an open flower ────────────────────────────────────────────────────────
   // At `o`, facing along `ax`. `old`: its petals crumpled and gone over.
   function flower(B, o, ax, turn, v, old, rnd) {
-    const C = colours(), F = T.open, P = B.pig, r = F.across / 2 * (0.93 + 0.14 * rnd()), whole = B.whole(), hue = old ? C.old : C.petal[v];
-    const rows = whole ? 3 : 1, cols = whole ? 10 : 4, streak = F.streak && whole ? F.streak[v] : 0, part = (x) => Math.max(0, Math.min(1, x));
+    const C = colours(), F = Object.assign({ cups: T.cups }, T.open), P = B.pig, r = F.across / 2 * (0.93 + 0.14 * rnd()), whole = B.whole(), hue = old ? C.old : C.petal[v];
+    const rows = whole ? 3 : 1, cols = whole ? (F.cups ? 10 : 12) : 4, streak = F.streak && whole ? F.streak[v] : 0, clip = (x) => Math.max(0, Math.min(1, x));
     for (let k = 0; k < 5; k++) {
       const a = Math.sin(turn * 7 + k * 2.1), b = Math.sin(turn * 11 + k * 3.7), f = handRing(ax, turn + (k + 0.05 * b) * 1.2566, F.lean + 0.1 * a + (old ? F.old[0] * (1 + 0.8 * b) : 0));
       const wave = F.crumple * (old ? F.old[1] : 1), tone = 1 - F.shade * (0.5 + 0.5 * b);
-      petal(P, _hdAdd(o, _hdMul(f.r, r * 0.05)), f, r * 0.96 * (1 + 0.03 * a), Object.assign({}, F.petal, { wid: F.petal.wid * (1 + 0.4 * F.shade * b) }), rows, cols,
-            // Hollow, one edge laid over the next petal's, and its margin waved.
-            (y, x, q) => F.hollow * y * y - F.roll * Math.max(0, y - 0.6) * Math.max(0, y - 0.6) - 0.1 * x + wave * y * y * Math.sin(q * 6 + k * 2 + turn * 3) + (old ? 0.25 * x * x * y : 0),
-            (y, q) => handLit(_hdMul(handMix(handMix(C.base, hue, part(F.pale[0] + y * F.pale[1])), C.edge, old ? 0 : F.shade > 0.06 ? Math.max(0.55 * q * q, streak * y * Math.max(0, Math.sin(q * 8.5 + k * 4 + turn))) : 0.35 * Math.max(0, y - 0.6) * (1 - q * q)), tone * (1 - 0.04 * (0.5 + 0.5 * Math.cos(q * 22)) * (whole ? 1 : 0))), 0.85));
+      // Hollow, one edge laid over the next petal's, and its margin waved.
+      const lift = (y, x, q) => F.hollow * y * y - F.roll * Math.max(0, y - 0.6) * Math.max(0, y - 0.6) - 0.1 * x + wave * y * y * Math.sin(q * 6 + k * 2 + turn * 3) + (old ? 0.25 * x * x * y : 0);
+      // Its own colour from a little way out; the edge's down both sides, or along
+      // the veins of a streaked one; and in the shade of the petal laid over it.
+      const col = (y, q) => {
+        // (The lighter build has no row between foot and rim: its foot is not the pale one.)
+        const own = handMix(C.base, hue, clip(F.pale[0] + (whole ? y : 0.35 + 0.65 * y) * F.pale[1]));
+        const rim = old ? 0 : F.cups ? 0.35 * Math.max(0, y - 0.6) * (1 - q * q) : Math.max(0.55 * q * q, streak * y * Math.max(0, Math.sin(q * 8.5 + k * 4 + turn)));
+        const under = 1 - (F.tuck || 0) * clip(y * 1.6) * clip((q - 0.3) / 0.7), vein = whole ? 1 - (F.cups ? 0.04 : 0.09) * (0.5 + 0.5 * Math.cos(q * 22)) : 1;
+        return handLit(_hdMul(handMix(own, C.edge, rim), tone * vein * under), 0.85);
+      };
+      petal(P, _hdAdd(o, _hdMul(f.r, r * 0.05)), f, r * 0.96 * (1 + 0.03 * a), Object.assign({}, F.petal, { wid: F.petal.wid * (1 + 0.4 * F.shade * b), from: turn * 5 + k * 2.6 }), rows, cols, lift, col);
     }
     const M = F.middle, S = F.stamens;
     if (!whole) {
@@ -264,7 +275,7 @@
     handLathe(P, o, ax, [[r * 0.01, r * M[0]], [r * M[1] * 0.6, r * M[0] * 0.86], [r * M[1], r * M[0] * 0.4], [r * M[1] * 1.06, 0]], 7, (k, a) => handLit(handMix(C.middle2, C.middle, 0.3 + 0.7 * k + 0.2 * Math.sin(a * 3)), 0.4));
     for (let i = 0; i < S[0]; i++) {
       const ring = (i * 5 % 7) / 6, f = handRing(ax, turn + i * 2.39996, S[3] + 0.45 * (ring - 0.5) + (old ? -0.3 : 0));
-      const foot = _hdAdd(o, _hdAdd(_hdMul(f.r, r * S[2] * (0.9 + 0.35 * ring)), _hdMul(ax, r * 0.02))), long = r * S[1] * (0.82 + 0.32 * ((i * 3) % 5) / 4), side = _hdCross(ax, f.r);
+      const foot = _hdAdd(o, _hdAdd(_hdMul(f.r, r * S[2] * (0.9 + 0.35 * ring)), _hdMul(ax, r * 0.02))), long = r * S[1] * (1.14 - (S[5] || 0.32) * (1 - ((i * 3) % 5) / 4)), side = _hdCross(ax, f.r);
       dart(P, _hdAdd(foot, _hdMul(f.t, long)), _hdMul(f.t, -1), i % 2 ? side : f.n, long, r * 0.03, handLit(C.stamen, 0.6), handLit(C.stamen, 0.6));
       bead(P, _hdAdd(foot, _hdMul(f.t, long * 0.97)), _hdUnit(_hdAdd(f.t, _hdMul(side, i % 2 ? 0.7 : -0.7))), r * S[4], r * S[4] * 0.36, handLit(old ? C.anther2 : C.anther, 0.3));
     }
@@ -335,9 +346,10 @@
   function roseBud(B, o, ax, turn, big, rnd) {
     const C = colours(), L = T.bud[0] * big, R = T.bud[1] * big, up = _hdAdd(o, _hdMul(ax, L * 0.27));
     urn(B, o, ax, L * 0.3, R * 0.68, C.sepal);
-    // The petals rolled up, their colour seen between the sepals and at the tip.
+    // The petals rolled up, their colour seen from half way between the sepals and
+    // at the tip; below that it is green.
     handLathe(B.pig, up, ax, B.whole() ? [[0, R * 0.6], [L * 0.16, R], [L * 0.36, R * 0.8], [L * 0.56, R * 0.38], [L * 0.7, 0]] : [[0, R * 0.7], [L * 0.24, R], [L * 0.7, 0]], B.n(8, 4),
-              (k) => handLit(handMix(C.budpink, C.petal[0], 0.35 * k), 0.5));
+              (k) => handLit(handMix(C.sepal, handMix(C.budpink, C.petal[0], 0.35 * k), Math.max(0, Math.min(1, 4 * k - 1))), 0.5));
     calyx(B, up, ax, R * 0.55, turn, L * 0.98, R * 1.9, 0.38, 0.72, C.sepal, C.sepal2, 0.18, rnd);
   }
   // Dropped: a small green hip, its sepals spread, a tuft of dead stamens.

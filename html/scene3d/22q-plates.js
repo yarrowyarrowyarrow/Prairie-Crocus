@@ -37,15 +37,16 @@
 // distinct false flowers surrounding the actual much smaller flowers in the
 // center of the cluster"*, and chose photograph 353432172):
 //   * in flower (517977602, 133891304, 353432172): a plate 8 to 10 cm across on a
-//     stalk well clear of the last leaves. The middle is a low mound, 4.5 to 5
-//     cm across, of about a hundred true flowers 5 mm wide, cream five-lobed
+//     stalk well clear of the last leaves. The middle is a low mound, 5.5 to 6 cm
+//     across, of well over a hundred true flowers 4 to 5 mm wide, cream five-lobed
 //     cups in six or seven heads, their stamens standing out of them. Round it,
-//     past the edge on long stalks of their own, stand eight to ten false ones 2
-//     to 2.5 cm across: five broad round lobes with a slit between each and the
-//     next, flat, pure white, a tan speck at the middle and nothing in it,
-//     looking outward as well as up;
-//   * in its last month (353432172) the ring is as white as before and the true
-//     flowers have gone tan, some more than others;
+//     just past its edge on long stalks of their own, stand eight to ten false
+//     ones, each a third of the mound across, 2 cm: five broad round lobes with a
+//     slit between each and the next, flat, pure white, a tan speck at the middle
+//     and nothing in it, looking outward as well as up;
+//   * in its last month (353432172, 133891304) the ring is as white as before and
+//     the true flowers have dropped their stamens and gone tan in the middle, some
+//     more than others;
 //   * then (211371732, 541793777) green berries, yellow and orange in July, and
 //     (179640181, 51178525) clear glossy red ones of 9 mm, ten to twenty pressed
 //     together in a bunch that hangs from its stalk;
@@ -91,7 +92,8 @@
   // set: berries by variant [in the last month of flower, in fruit]. berry: its
   // radius (m). mix: by variant, the share of its fruit still green, and turning.
   // A viburnum's: hang, its fruit hangs plumb, and drop, how far from it by
-  // variant (radians); small, a true flower's width (m); lobe, how wide one of its
+  // variant (radians); small, a true flower's width (m); stand, how far its
+  // stamens stand out of it, by its radius; lobe, how wide one of its
   // lobes is by its length, where they lie flat and no stamen stands out of it
   // (without it, a cup with its stamens standing out); tan, by variant, how far
   // they have gone over in its last month; ring: the false flowers, how many by
@@ -111,18 +113,18 @@
       carry: { bud: [0.36, 720], flower: [0.4, 800], late: [0.36, 720], fruit: [0.38, 760] },
       petal: '#fbf9ee', shade: '#e6e8cc', disc: '#ece3ae', anther: '#cfb27c', style: '#dfe2b0', bud: '#f3f0dc', young: '#cfdaa2', ovary: '#9fba6c',
       stalk: '#a3b765', stalk1: '#7d3038', wood: ['#4c2430', '#7b6250', '#96494e'], knob: '#9a4448', knob2: '#b5b452', stub: '#3a2426',
-      unripe: '#a9c257', turning: '#d3d98a', ripe: '#eaede7', pale: '#d3dbc8', eye: '#2b2023', glint: '#ffffff',
+      unripe: '#a9c257', turning: '#d3d98a', ripe: '#e4e9ec', pale: '#ced8ce', eye: '#2b2023', glint: '#ffffff',
     },
     'viburnum opulus': {
       len: 0.08, wid: 0.112, spread: 1, far: 'plate', back: 0, hang: true,
       tilt: [0.35, 0.1, 0.65], side: [-0.22, 0.26, 0.05], drop: [0.12, 0.32, 0.05],
-      flower: { stem: 0.044, out: 0.0232, up: 0.0125, fall: 0.62, rays: 7, crowd: 0.36, lean: 0.75, n: [108, 98, 114] },
+      flower: { stem: 0.044, out: 0.0275, up: 0.0135, fall: 0.62, rays: 7, crowd: 0.33, lean: 0.75, n: [138, 124, 146] },
       fruit: { stem: 0.03, out: 0.0118, up: 0.024, fall: 0.6, rays: 6, crowd: 0.5, lean: 0.6, n: [28, 21, 32] },
-      small: 0.0056, shut: [0.0032, 0.0014], heads: [0.96, 0.9, 0.95, 0.84, 0.97, 0.93, 0.95], tan: [0.62, 0.34, 0.8],
-      ring: { n: [9, 8, 10], across: 0.0215, far: 1.4, wid: 0.84, lean: 0.5 },
+      small: 0.0044, stand: 1.12, shut: [0.0032, 0.0014], heads: [0.96, 0.9, 0.95, 0.84, 0.97, 0.93, 0.95], tan: [0.62, 0.34, 0.8],
+      ring: { n: [9, 8, 10], across: 0.0195, far: 1.24, wid: 0.76, lean: 0.5 },
       set: [[0, 0, 0], [17, 12, 21], [11, 6, 14]], berry: 0.0045, gloss: [0.45, 0.85, 0.14],
       carry: { bud: [0.45, 760], flower: [0.5, 860], late: [0.5, 860], turn: [0.4, 680], fruit: [0.4, 680], held: [0.26, 420] },
-      cream: '#f1e8bd', cream2: '#f5edc6', petal: '#fbfcf8', shade: '#e9efdc', disc: '#e6dba0', tan1: '#c79a62', tan2: '#a8703e', anther: '#efe2ae', dot: '#cfa76a', bud: '#eef0cf', young: '#c3d192', ovary: '#a9bd72',
+      cream: '#f3ebc6', cream2: '#f8f2d6', petal: '#fbfcf8', shade: '#e9efdc', disc: '#e6dba0', tan1: '#c79a62', tan2: '#a8703e', anther: '#efe2ae', dot: '#cfa76a', bud: '#eef0cf', young: '#c3d192', ovary: '#a9bd72',
       stalk: '#93ab5c', stalk1: '#a4b35e', wood: ['#a83844', '#8c2f3a', '#9b3a3c'], dead: '#4d3a30', knob: '#8a4a3a', knob2: '#a9a45a', stub: '#3a2a22',
       unripe: '#b4cb3c', turning: '#e3a83e', blush: '#d65a2c', ripe: '#b9141a', deep: '#860c13', old: '#8a0f15', pale: '#c92f1c', eye: '#5a2a1c', glint: '#fff2ea',
     },
@@ -305,18 +307,25 @@
   // it, cream when it opens and tan once it is `old` (0 to 1).
   function cup(B, o, ax, d, turn, old) {
     const C = colours(), P = B.pig, r = d / 2, U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole(), at = P.pos.length / 3;
-    const rim = handLit(handMix(whole ? C.cream2 : C.cream, C.tan1, old * (whole ? 0.5 : 0.62)), 0.7), mid = handLit(handMix(C.disc, C.tan2, 0.15 + 0.85 * old), 0.4);
+    const rim = handLit(handMix(whole ? C.cream2 : C.cream, C.tan1, old * (whole ? 0.3 : 0.45)), 0.7), mid = handLit(handMix(C.disc, C.tan2, 0.15 + 0.85 * old), 0.4);
     const on = (a, k, up) => _hdAdd(o, _hdAdd(_hdMul(ax, r * up), _hdAdd(_hdMul(U, Math.cos(a) * r * k), _hdMul(V, Math.sin(a) * r * k))));
     if (!whole) {                                            // a metre off: a four-cornered speck
       for (let j = 0; j < 4; j++) _hdVert(P, on(turn + j * 1.5708, 1, 0.3), j % 2 ? rim : handMix(rim, mid, 0.5), 9, 0);
       P.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
       return;
     }
+    // Gone over, it has dropped its stamens, and a tan bowl shows inside the lobes.
+    const gone = old >= 0.4, on1 = at + (gone ? 6 : 1);
     _hdVert(P, on(0, 0, 0), mid, 9, 0);
-    for (let j = 0; j < 15; j++) _hdVert(P, on(turn + (Math.floor(j / 3) + [0, 0.3, 0.7][j % 3]) * 1.2566, j % 3 ? 1 : 0.6, j % 3 ? 0.42 : 0.24), j % 3 ? rim : handMix(rim, mid, 0.35), 9, 0);
-    for (let j = 0; j < 15; j++) P.idx.push(at, at + 1 + j, at + 1 + (j + 1) % 15);
-    for (let k = 0; k < 5; k++) {
-      const f = handRing(ax, turn + (k + 0.02) * 1.2566, 0.5 + 0.18 * Math.sin(turn * 7 + k * 2.9)), foot = _hdAdd(o, _hdMul(f.r, r * 0.12)), long = r * 1.35;
+    for (let k = 0; gone && k < 5; k++) _hdVert(P, on(turn + k * 1.2566, 0.42, 0.13), handMix(rim, mid, 0.8), 9, 0);
+    for (let j = 0; j < 15; j++) _hdVert(P, on(turn + (Math.floor(j / 3) + [0, 0.22, 0.78][j % 3]) * 1.2566, j % 3 ? 1 : 0.58, j % 3 ? 0.42 : 0.2), j % 3 ? rim : handMix(rim, mid, 0.55), 9, 0);
+    for (let j = 0; !gone && j < 15; j++) P.idx.push(at, on1 + j, on1 + (j + 1) % 15);
+    for (let k = 0; gone && k < 5; k++) {
+      const a = at + 1 + k, b = at + 1 + (k + 1) % 5, e = on1 + 3 * k;
+      P.idx.push(at, a, b, a, e, e + 1, a, e + 1, e + 2, a, e + 2, b, b, e + 2, on1 + (3 * k + 3) % 15);
+    }
+    for (let k = 0; !gone && k < 5; k++) {
+      const f = handRing(ax, turn + (k + 0.02) * 1.2566, 0.5 + 0.18 * Math.sin(turn * 7 + k * 2.9)), foot = _hdAdd(o, _hdMul(f.r, r * 0.12)), long = r * T.stand;
       const thread = handLit(handMix(C.cream2, C.tan1, 0.5 * old), 0.6), side = _hdCross(ax, f.r);
       dart(P, _hdAdd(foot, _hdMul(f.t, long)), _hdMul(f.t, -1), side, long, r * 0.12, thread);
       dart(P, _hdSub(_hdAdd(foot, _hdMul(f.t, long)), _hdMul(side, r * 0.17)), side, f.t, r * 0.36, r * 0.3, handLit(handMix(C.anther, C.tan2, 0.8 * old), 0.3));
@@ -387,7 +396,8 @@
     }
     for (const e of ends) {
       const x = rnd(), y = rnd(), open = st !== 'bud' && y <= T.heads[(e.head + v * 2) % T.heads.length];
-      stalk(B, e.from, e.at, thin * 0.75, wood);
+      const own = _hdSub(e.from, e.at);                        // its own stalk, a sliver, and none a metre off
+      if (B.whole()) dart(B.pig, e.at, _hdUnit(own), _hdPerp(_hdUnit(own)), _hdLen(own), thin * 2, wood);
       if (!open && st === 'bud' && !B.whole()) { dart(B.pig, _hdAdd(e.at, _hdMul(e.dir, T.shut[0])), _hdMul(e.dir, -1), _hdPerp(e.dir), T.shut[0], T.shut[1] * 2, handLit(handMix(C.bud, C.young, 0.6), 0.6), handLit(C.ovary, 0.3)); continue; }
       if (!open && st === 'bud') { bead(B.pig, e.at, e.dir, T.shut[0] * (0.7 + 0.2 * x), T.shut[1] * 0.8, handLit(C.ovary, 0.3), handLit(handMix(C.bud, C.young, 0.6), 0.6)); continue; }
       if (!open) { const k = 0.9 + 0.3 * x; bud(B, e.at, e.dir, T.shut[0] * k, T.shut[1] * k, 0.3 * x); continue; }
