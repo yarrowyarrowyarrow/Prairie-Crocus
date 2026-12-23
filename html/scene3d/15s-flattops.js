@@ -192,7 +192,7 @@
   // stems stand (a share of the width) and lean.
   const KINDS = {
     'achillea borealis': {
-      head: 'yarrow', green: '#6f9066', stems: [7, 6, 4], out: 0.24, lean: 0.14, thick: 0.0018,
+      head: 'yarrow', green: '#6f9066', stems: [7, 6, 4], out: 0.24, lean: 0.14, thick: 0.0018, locks: 90,
       top: { rad: 0.036, dome: 0.28, branches: [12, 4], heads: [112, 7], size: 0.0034, reach: 0.12 },
       ray: '#f8f8f1', mid: '#d6cea2', bud: '#c8d0b0', seed: '#b8a682', dry: '#6c5b47', stem: '#8ba07c' },
     'solidago rigida': {
@@ -254,7 +254,7 @@
   // along it and how low it is held; `cauline`: a stem's leaves, their length and breadth (m);
   // `fluff`: a larger, doubled tuft on each head.
   KINDS['antennaria microphylla'] = {
-    head: 'pussytoes', green: '#a3b2a2', stems: [12, 11, 6], out: 0.36, lean: 0.12, thick: 0.0008,
+    head: 'pussytoes', green: '#a3b2a2', stems: [12, 11, 6], out: 0.36, lean: 0.12, thick: 0.0008, locks: 45,
     top: { rad: 0.0075, dome: 0.5, branches: [1, 1], heads: [12, 4], size: 0.007, reach: 0.05 },
     ray: '#dcd9b4', mid: '#f7f5e8', bud: '#cfd0b2', seed: '#efe7d2', dry: '#8f8672', stem: '#c3cab9',
     fluff: true, mat: { n: [105, 26], per: [12, 5], leaf: [0.013, 0.045], wide: 0.42, rows: 3, el: 0.12 }, cauline: [9, 0.01, 0.0022] };
@@ -264,7 +264,7 @@
   // plant, its heads buttons with pins (`pin`: an anther's colour and its
   // tip's); variant 1 a female, its heads brushes.
   KINDS['antennaria neglecta'] = {
-    head: 'pussytoes', green: '#7f9471', stems: [9, 8, 5], out: 0.3, lean: 0.14, thick: 0.001,
+    head: 'pussytoes', green: '#7f9471', stems: [9, 8, 5], out: 0.3, lean: 0.14, thick: 0.001, locks: 60,
     top: { rad: 0.006, dome: 0.5, branches: [1, 1], heads: [6, 3], size: 0.0075, reach: 0.05 },
     ray: '#cfd6c0', mid: '#f7f6f2', bud: '#c9cdb6', seed: '#e3d3c0', dry: '#8f8672', stem: '#a58f96',
     fluff: true, sexes: true, pin: ['#8a3c31', '#d9a23a'], cauline: [6, 0.016, 0.003],
