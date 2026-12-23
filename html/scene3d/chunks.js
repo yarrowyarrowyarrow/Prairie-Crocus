@@ -196,6 +196,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22p-roses.js',      // V4.66: the shrubby cinquefoil's round yellow flower and its winter cups, and the roses with their hips
   'scene3d/22q-plates.js',     // V4.66: the red osier dogwood's flat cluster and its white berries, and the viburnums' with their ring of false flowers
   'scene3d/22r-honeysuckles.js',  // V4.68: bells and tubes in the leaf axils and the berries they leave: the snowberries, the bracted honeysuckle
+  'scene3d/22v-oleasters.js',  // V4.68: small flowers and close-set fruit at the nodes of a scurfy twig: the silverberry, the canada buffaloberry
   'scene3d/22t-cones.js',      // V4.65: the conifers' cones and berries
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
