@@ -151,8 +151,9 @@
 //     scales, a dozen close together. **In seed** (417857307): long white brushes
 //     with brown threads, and the knot has fallen open;
 //   * **its leaves** (409613919): lances of eight to thirteen centimetres, about seven
-//     times as long as wide, felted silver on both faces, standing and arching over.
-//     Up the stem (145307610) they lie close to it and shorten, and it is white with wool.
+//     times as long as wide, felted silver-green over and white beneath, standing and
+//     arching over; their three nerves are too faint in the felt to draw. Up the stem
+//     (145307610) they lie close to it and shorten, and it is white with wool.
 //
 // **Through the year**, each from the months recorded for it: leafy stems (a
 // mat, for the pussytoes); buds; flower; the last heads among the first gone
@@ -406,13 +407,13 @@
     if (ball) {
       // A male's: a ball of florets packed close, each a small cup with a dark pit, and
       // out of them its anthers like pins. Spent, it is brown, and the pins are gone.
-      const m = _hdAdd(o, _hdMul(ax, s)), pale = old ? handMix(handMix(C.pin0, C.blush, 0.35), C.dry, 0.45) : C.ray, pit = handMix(C.pin0, C.cup, old ? 0 : 0.35);
+      const m = _hdAdd(o, _hdMul(ax, s)), pale = old ? handMix(C.blush, C.dry, 0.2) : C.ray, pit = handMix(C.pin0, C.cup, old ? 0 : 0.35);
       handLathe(P, o, ax, [[0, s * 0.35], [s * 0.4, s * 0.76], [s, s * 0.94], [s * 1.62, s * 0.72], [s * 1.92, 0]], 8, (k) => handLit(k < 0.3 ? handMix(foot, blush, k * 3) : _hdMul(handMix(pale, blush, 0.45), 0.8), 0.3));
       for (let j = 0; j < Q.cups + Q.pins; j++) {
         const cup = j < Q.cups, q = cup ? j : j - Q.cups + 0.4 * rnd(), c = 1 - 1.35 * (q + 0.5) / (cup ? Q.cups : Q.pins), r = handRing(ax, turn + q * 2.39996, 0.5).r;
         const n = _hdAdd(_hdMul(ax, c), _hdMul(r, Math.sqrt(1 - c * c)));
-        if (cup) handStar(P, _hdAdd(m, _hdMul(n, s * 0.9)), n, j, 5, [s * 0.225, s * 0.21], null, handLit(handMix(pale, pit, 0.35), 0.3), handLit(_hdMul(pale, (old ? 0.75 : 0.94) + (old ? 0.6 : 0.12) * rnd()), 0.6));
-        if (cup) handStar(P, _hdAdd(m, _hdMul(n, s * 0.92)), n, j, 5, [s * 0.14, s * 0.13], null, handLit(_hdMul(pit, 0.5), 0.1), handLit(_hdMul(pit, 0.85), 0.2));
+        if (cup) handStar(P, _hdAdd(m, _hdMul(n, s * 0.9)), n, j, 5, [s * 0.225, s * 0.21], null, handLit(handMix(pale, pit, 0.35), 0.3), handLit(_hdMul(pale, (old ? 0.8 : 0.94) + (old ? 0.4 : 0.12) * rnd()), 0.6));
+        if (cup) handStar(P, _hdAdd(m, _hdMul(n, s * 0.92)), n, j, 5, [s * 0.14, s * 0.13], null, handLit(_hdMul(pit, 0.6), 0.1), handLit(handMix(pit, pale, 0.12), 0.25));
         else if (!old) handLathe(P, _hdAdd(m, _hdMul(n, s * 0.9)), n, [[0, s * 0.055], [s * 0.3, s * 0.06], [s * (0.48 + 0.16 * rnd()), s * 0.065]], 3, (k) => handLit(k < 0.8 ? C.pin0 : C.pin1, 0.4));
       }
     } else if (male && gone) {
@@ -621,7 +622,7 @@
         else handTube(B.pig, [best, at], T.thick * 0.2, 3, handLit(twig, 0.15));
       }
       head(B, at, _hdUnit(_hdAdd(ax, _hdMul(g, ((V && what === STAGES.seed && P.flop) || P.fan || 0.45) * share))), P.size * (0.88 + 0.24 * rnd()),
-           P.tight && !V && what === STAGES.flower ? (i || rnd() > 0.45 ? 'open' : 'spent') : what(i), dry, rnd, knob);      // (a male's middle head opens first: here and there it is brown)
+           P.tight && !V && what === STAGES.flower ? (i || rnd() > 0.25 ? 'open' : 'spent') : what(i), dry, rnd, knob);      // (a male's middle head opens first: here and there it is brown)
     }
   }
 

@@ -6,8 +6,8 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── The asters, made by hand: smooth (V4.48), Lindley's (V4.49), swamp
-//    (V4.52), greater northern and showy (V4.58), many-flowered (V4.74), and
-//    the fleabanes (V4.80), F369 ─────────────────────────────────────────────
+//    (V4.52), greater northern and showy (V4.58), many-flowered (V4.74), two
+//    fleabanes and six asters of wet and dry ground (V4.80), F369 ─────────────
 //
 // *Symphyotrichum laeve*. The owner, on the reference page, 21 December 2026:
 // *"The centre ought to be smaller relative to the petals. The part of the
@@ -219,8 +219,11 @@
 // stems (twenty-eight, ten of them leaves only: the catalogue has eight in flower,
 // and the photographs a patch) and its faint teeth left out. The flat-topped white
 // aster's: its heads to a stem (sixty; the photographs show a hundred) and that the whole
-// plant is crimson in the last month it flowers. No photograph shows a whole western
-// willow aster: its stems (eight) and heads (thirty to a stem) are the willow aster's.
+// plant is crimson in the last month it flowers. The marsh aster's: its stems (thirteen;
+// the catalogue has twelve in flower). The white prairie aster's: its stems (eleven; the
+// catalogue has sixteen in flower). The willow asters': their stems (eight) and heads to
+// a stem (about thirty); no photograph shows a whole western willow aster, so its
+// numbers are its kin's. And the colours of all eight, read off by eye.
 
 (function () {
   // What differs between the asters made so far, each read off its own
@@ -331,15 +334,17 @@
       flat: true, from: [0.71, 0.22], tilt: 0.55, bolts: true, nod: 0.022, fringe: { florets: 66, rows: 2, brush: 0.3, show: 0.3, pale: 0.85, eye: '#f7b90a' },
       mix: { full: [0.32, 0.6, 0.08, 0] } },
     // The Arctic aster (V4.80): a low one, its stems lying out from the root and
-    // turning up (`lean`). Its disc is a third of the head and is seen floret by
-    // floret (`crown`: how many; `lip`: the colour of an old one's rim), for that is
-    // where its age shows: gold cups round a shut middle, then dark red among the
-    // gold, then a raspberry ball with half its rays gone. `idle`: the share of its
-    // stems that are leaves only, and shorter. `blunt`: how far a ray narrows to its
-    // end (half, where a kind does not say), and `steps` the pieces it is drawn in.
+    // turning up (`lean`; `low`: how many times as wide as tall it is, and given less
+    // room than that it leans less and stands closer). Its disc is a third of the
+    // head and is seen floret by floret (`crown`: how many; `lip`: the colour of an
+    // old one's rim), for that is where its age shows: gold cups round a shut middle,
+    // then dark red among the gold, then a raspberry ball with half its rays gone.
+    // `idle`: the share of its stems that are leaves only, and shorter. `blunt`: how
+    // far a ray narrows to its end (half, where a kind does not say), and `steps` the
+    // pieces it is drawn in.
     'eurybia sibirica': {
       ray0: '#c4b0ea', ray1: '#9f86d6', rayB: '#b7a4dc', rays: [16, 5], reach: [2.3, 0.5], broad: 0.54, old: 0.9, eye: 1.7, crown: 64, lip: '#efcfae', blunt: 0.75, steps: 5,
-      stems: [28, 25, 8], out: 0.37, lean: 0.62, head: 0.0055, leaves: [14, 5], vary: [0.64, 0.34], idle: 0.36,
+      stems: [28, 25, 8], out: 0.37, lean: 0.62, low: 2, head: 0.0055, leaves: [14, 5], vary: [0.64, 0.34], idle: 0.36,
       leaf: { len: 0.24, most: 0.075, wide: 0.27, foot: 0.24, stalk: 0, teeth: 0, fade: 0.3, peak: 0.56, droop: 0.24, tip: 0.6, rows: 8 },
       basal: 0, branches: [2, 1], few: true, fork: 0.6, side: 0, red: 0.85, green: '#46683f', thick: 0.55, stem0: '#5f3a3e',
       disc: ['#f2b416', '#9c2f4b', '#8a6a1c'], cup0: '#8f8a6a', cup1: '#6a3a52', shag: true, strap: true, droop: 0.55,
@@ -380,7 +385,7 @@
     // `scroll`: its spent rays roll up short and stay.
     'symphyotrichum falcatum': {
       ray0: '#f3f3ee', ray1: '#ffffff', rayB: '#e8e2e6', rays: [13, 5], reach: [2.6, 0.6], broad: 0.8, old: 0.5, eye: 1.2,
-      stems: [11, 10, 5], out: 0.3, lean: 0.62, head: 0.0022, leaves: [66, 12], vary: [0.62, 0.36],
+      stems: [11, 10, 5], out: 0.3, lean: 0.62, low: 1.28, head: 0.0022, leaves: [66, 12], vary: [0.62, 0.36],
       leaf: { len: 0.075, most: 0.027, wide: 0.19, foot: 0.6, stalk: 0, teeth: 0, fade: 0.35, peak: 0.45, droop: 0.1, tip: 0.5, rows: 3, cols: 1 },
       basal: 0, branches: [2, 1], red: 0.5, green: '#74876a', thick: 0.36, stem0: '#7a4c40',
       disc: ['#ffd82e', '#b5835a', '#d3a42a'], cup0: '#b5c29a', cup1: '#6e8460',
@@ -856,11 +861,12 @@
       const c = dry ? C.dry : handMix(C.stem0, C.stem1, Math.min(1 - T.red, red + k * (1 - red) * 1.4));
       return [c[0], c[1], c[2], 0.1];
     });
+    const room = T.low ? Math.min(1, W / H / T.low) : 1;
     for (let i = 0; i < (T.bolts && !mix ? 0 : stems); i++) {
       const az = i * 2.39996 + rnd() * 0.5, out = Math.sqrt((i + 0.5) / stems);
-      const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
+      const c0 = [Math.cos(az) * W * T.out * room * out, 0, Math.sin(az) * W * T.out * room * out];
       const idle = T.idle && (i * 0.618034 + 0.2) % 1 < T.idle;
-      const len = H * (T.vary ? T.vary[0] + T.vary[1] * rnd() : 0.78 + 0.2 * rnd()) * (idle ? 0.62 : 1), d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
+      const len = H * (T.vary ? T.vary[0] + T.vary[1] * rnd() : 0.78 + 0.2 * rnd()) * (idle ? 0.62 : 1), d0 = handDir(az, 1.571 - 0.04 - T.lean * room * out);
       const pts = handPath(c0, d0, ends(d0, 0.6), len, B.n(8, 4), late);
       // (Under a plate the stem ends where its last branches leave it.)
       tube(T.plate && mix ? pts.slice(0, -1).concat([handAlong(pts, 1 - T.plate.from * 0.22).at]) : pts, 0.0028 * th, 0.0012 * Math.sqrt(th), 0);
