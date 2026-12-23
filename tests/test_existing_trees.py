@@ -19,7 +19,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from tests._support import qapp  # noqa: E402
+from tests._support import qapp, temp_db  # noqa: E402
 from src import existing_trees as et  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -132,6 +132,56 @@ class TestTheAnswers(unittest.TestCase):
     def test_the_example_pack_may_carry_a_species(self):
         from src import region
         self.assertIn("tree_species", region.EXAMPLE_POINTS["existing_tree"])
+
+
+class TestHowMuchIsBareTrunk(unittest.TestCase):
+    """V4.76: a tree wide for its height has stood in the open and kept its
+    low limbs. A boulevard tree 14 m high and 11 wide, drawn with a grove
+    aspen's trunk, was an umbrella on a pole."""
+
+    def test_the_wider_the_crown_the_lower_it_starts(self):
+        # An aspen: 0.55 of its height bare, recorded 5 m wide at 20.
+        got = [et.bare_trunk(0.55, 0.25, w / 14.0, 14.0)
+               for w in (3.0, 3.5, 5.0, 7.0, 9.0)]
+        self.assertEqual(got[:2], [0.55, 0.55], "no wider than recorded: as recorded")
+        self.assertEqual(got, sorted(got, reverse=True))
+        self.assertLess(got[-1], 0.25)
+
+    def test_there_is_room_to_walk_under_it(self):
+        self.assertAlmostEqual(14.0 * et.bare_trunk(0.55, 0.25, 2.0, 14.0),
+                               et.HEADROOM_M, places=1)
+        # And a tree that never had a bare trunk is given none.
+        self.assertEqual(et.bare_trunk(0.02, 0.2, 0.9, 14.0), 0.02)
+
+    def test_nothing_known_is_left_alone(self):
+        for args in ((None, 0.25, 0.8, 14.0), (0.55, 0.0, 0.8, 14.0),
+                     (0.55, 0.25, 0.0, 14.0), (0.55, 0.25, 0.8, 0.0)):
+            self.assertEqual(et.bare_trunk(*args), args[0])
+
+    def test_the_scene_is_built_by_it(self):
+        from src.db.plants import init_db
+        from src.scene_contract import build_scene
+        temp_db()
+        init_db()
+
+        def tree(i, h, across, **props):
+            return {"type": "Feature",
+                    "properties": dict({"element_type": "existing_tree",
+                                        "height_m": h,
+                                        "canopy_radius_m": across / 2}, **props),
+                    "geometry": {"type": "Point",
+                                 "coordinates": [-113.5 + 3e-4 * i, 53.5]}}
+
+        scene = build_scene({"type": "FeatureCollection", "properties": {},
+                             "features": [
+            tree(0, 14.0, 11.0, tree_foliage="deciduous"),
+            tree(1, 20.0, 5.0, tree_foliage="deciduous"),
+            tree(2, 12.0, 4.0, tree_foliage="evergreen")]}, year=5)
+        clear = [p["drawn"]["clear"] for p in scene["plants"]]
+        # (0.55, 7.7 m of pole, before.)
+        self.assertLess(clear[0] * 14.0, 4.0, "a boulevard tree's lowest limbs")
+        self.assertEqual(clear[1], 0.55, "one as narrow as a grove's is as recorded")
+        self.assertEqual(clear[2], 0.02)
 
 
 class _Main:

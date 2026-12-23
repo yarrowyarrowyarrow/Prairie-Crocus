@@ -167,6 +167,32 @@ def describe(props: dict) -> str:
     return f"{icon} Tree ({foliage_words(props)}){height}"
 
 
+#: The lowest limb of a tree in a yard: people walk and mow under it.
+HEADROOM_M = 2.0
+
+
+def bare_trunk(clear: Optional[float], recorded: float, measured: float,
+               height_m: float) -> Optional[float]:
+    """The share of a yard tree's height that is bare trunk (V4.76), from its
+    species' own (``crown_clear``: ``clear``) and how wide its crown is for its
+    height, against how wide its species is recorded (``measured`` and
+    ``recorded``, each a crown's width over a height).
+
+    A tree sheds the limbs its neighbours shade. A Trembling Aspen is recorded
+    from a grove, a quarter as wide as it is high and bare for half its height;
+    one measured on a boulevard three quarters as wide has stood in the open,
+    and has kept them. Drawn with a grove's trunk it was an umbrella on a pole,
+    and it is the largest thing in most yards. So the bare share falls as the
+    crown is wider than the species', down to the headroom under a yard tree.
+    It is an estimate: a scan measures a crown's width and not its foot."""
+    if clear is None or not (recorded > 0 and measured > 0 and height_m > 0):
+        return clear
+    if measured <= recorded:
+        return clear
+    least = min(float(clear), HEADROOM_M / height_m)
+    return round(max(least, float(clear) * recorded / measured), 3)
+
+
 def drawn_as(props: dict) -> tuple:
     """``(scientific_name or None, how)``: the species whose crown draws this
     tree, and ``"named"``, ``"stand_in"`` or ``"unknown"``."""
