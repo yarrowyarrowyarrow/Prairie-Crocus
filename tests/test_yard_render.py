@@ -368,8 +368,11 @@ class TheWholeYard(unittest.TestCase):
 
     def test_a_bed_is_not_lawn_coloured(self):
         lawn, bed = self._surface("lawn")["colour"], self._surface("bed")["colour"]
-        self.assertGreater(self._apart(lawn, bed), 60,
+        # Grass and soil as they are (V4.81), not a pale green and a dark brown:
+        # nearer in lightness, and as far apart in green.
+        self.assertGreater(self._apart(lawn, bed), 30,
                            f"a bed {bed} reads as lawn {lawn}")
+        self.assertGreater(lawn[1] - lawn[0], bed[1] - bed[0] + 25, f"a bed {bed} is as green as the lawn {lawn}")
         self.assertGreater(lawn[1], lawn[0], "lawn is not green")
         self.assertGreater(bed[0], bed[1] - 1, "a bed is not soil-coloured")
         for kind in ("path", "water", "mulch"):
@@ -406,14 +409,18 @@ class TheWholeYard(unittest.TestCase):
         self.assertLess(path["lift"], 0.05, "a path floats over the ground")
         self.assertGreater(base["lift"], self.got["site"]["ground"]["lift"])
 
-    def test_the_street_is_drawn_pale_where_its_side_is_known(self):
+    def test_the_street_is_drawn_where_its_side_is_known(self):
+        """Asphalt and a concrete walk since V4.81 (the owner: "Lawn, beds and
+        road"); both had been as pale as the empty ground round them."""
         names = sorted(s_["name"] for s_ in self.got["site"]["street"])
         self.assertEqual(names, ["street:road", "street:sidewalk"])
         for row in self.got["site"]["street"]:
             r, g, b = row["colour"]
             self.assertLess(max(r, g, b) - min(r, g, b), 20,
                             f"{row['name']} has a colour of its own")
-            self.assertGreater(min(r, g, b), 140, f"{row['name']} is not pale")
+        road, walk = (sum(s_["colour"]) / 3 for s_ in sorted(self.got["site"]["street"], key=lambda s_: s_["name"]))
+        self.assertGreater(walk, road + 40, "the walk does not stand out from the road")
+        self.assertGreater(sum(self.got["site"]["ground"]["colour"]) / 3, road + 40, "the road is lost in the ground round it")
 
     def test_a_house_has_a_roof_inside_its_recorded_height(self):
         """Plain massing: light walls, a darker roof, and never taller than

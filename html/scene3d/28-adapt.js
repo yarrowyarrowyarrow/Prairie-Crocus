@@ -13,7 +13,8 @@
 // * **Detail from the measured frame rate.** Frames are counted for a few
 //   seconds once a scene has settled; while they come slower than SLOW_FPS a
 //   rung is taken: the pixel ratio to 1, softer shadows off (a cheaper filter,
-//   a smaller map), the pixel ratio to 0.75, then the Detail list one step
+//   a smaller map), the ground underfoot no longer followed blade by blade
+//   (V4.81, 02h-groundlook.js), the pixel ratio to 0.75, then the Detail list one step
 //   down (never below Stylised). Each rung once, never back up in a session,
 //   so it cannot see-saw; the person's own Detail choice is the ceiling, and a
 //   level lowered here is shown on the window's list (title message) and not
@@ -36,7 +37,7 @@ const AFTER_STEP_MS = 1500;     // after a rung, before counting again
 // too): measured on llvmpipe, the count right after a shadow change read 2.5
 // frames a second where the view settled at 6.
 const AFTER_RECOMPILE_MS = 4000;
-const RUNGS = ['pixels', 'shadows', 'fewer_pixels', 'detail'];
+const RUNGS = ['pixels', 'shadows', 'ground', 'fewer_pixels', 'detail'];
 
 function isSoftwareRenderer(name) {
   return /swiftshader|llvmpipe|softpipe|lavapipe|basic render|\bwarp\b|software/i
@@ -44,13 +45,14 @@ function isSoftwareRenderer(name) {
 }
 
 // The next rung to take for a view counted at `fps`, given what is drawn now
-// (`ctx`: {ratio, soft, quality}) and the rungs already taken; null when none.
+// (`ctx`: {ratio, soft, ground, quality}) and the rungs already taken; null when none.
 function nextRung(fps, ctx, taken) {
   if (!(fps < SLOW_FPS)) return null;
   for (const r of RUNGS) {
     if (taken.indexOf(r) >= 0) continue;
     if (r === 'pixels' && !(ctx.ratio > 1)) continue;
     if (r === 'shadows' && !ctx.soft) continue;
+    if (r === 'ground' && !ctx.ground) continue;
     if (r === 'fewer_pixels' && !(ctx.ratio > 0.75)) continue;
     if (r === 'detail' && !(ctx.quality > 0 && fps < DETAIL_FPS)) continue;
     return r;
@@ -96,6 +98,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     function ctxNow() {
       return { ratio: renderer.getPixelRatio(),
                soft: renderer.shadowMap.type === THREE.PCFSoftShadowMap,
+               ground: typeof GROUND_U !== 'undefined' && QUALITY > 0 && GROUND_U.uGdNear.value > 0,
                quality: typeof QUALITY === 'undefined' ? 0 : QUALITY };
     }
 
@@ -115,6 +118,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
           ms.forEach((m) => { m.needsUpdate = true; });
         });
       }
+      if (rung === 'ground') GROUND_U.uGdNear.value = 0;
       if (rung === 'detail' && typeof window.permaSetQuality === 'function') {
         const q = Math.max(0, QUALITY - 1);
         window.permaSetQuality(q);
@@ -125,7 +129,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     }
 
     const WORDS = {
-      pixels: 'a lower resolution', shadows: 'plainer shadows',
+      pixels: 'a lower resolution', shadows: 'plainer shadows', ground: 'plainer ground',
       fewer_pixels: 'a lower resolution', detail: 'less detail',
     };
 

@@ -1,0 +1,105 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// The ground built of its own pieces, read back from the real viewer (V4.81):
+// the gate behind tests/test_ground_look.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}, squares: [kinds], levels: [kinds]}
+//
+// It reports:
+//   * `squares`: each one's mean colour, how far its two sides differ where they
+//     meet against how far one column of texels differs from the next, and what
+//     its table of light says for a high sun from overhead;
+//   * `renderer`: whether building them left the renderer as it was;
+//   * `scenes`: every drawn surface's look, whether it is a square of its own,
+//     whether it writes depth, its order, and the grass over its edges: how many
+//     pieces, and where they lie;
+//   * `levels`: a surface photographed from standing height with its blades
+//     followed one by one and with their mean: how bright each is. Where one
+//     gives way to the other nothing may change;
+//   * `plain`: the same scene at Stylised, and where no picture can be taken.
+// The result goes into document.title as "MEASURED {...}".
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+function viewer() { return document.getElementById('v').contentWindow; }
+
+function square(w, kind) {
+  const q = w.groundSquare(kind);
+  if (!q) return null;
+  const { data, width: W, height: H } = q.map.image, mean = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) for (let k = 0; k < 3; k++) mean[k] += data[i + k];
+  // Two columns (or rows) of texels, how far apart on the whole.
+  const apart = (at) => { let s = 0; for (let i = 0; i < W; i++) { const [a, b] = at(i); for (let k = 0; k < 3; k++) s += Math.abs(data[a * 4 + k] - data[b * 4 + k]); } return s / W; };
+  const inside = (n) => [0.2, 0.4, 0.6, 0.8].reduce((s, f) => s + apart((i) => n(i, Math.floor(f * W))), 0) / 4;
+  const N = w.eval('GROUND_MEAN'), top = q.mean ? ((N - 2) * N + N - 1) * 4 : 0;
+  return { colour: mean.map((v) => Math.round(v / (W * H))), wide: W, tall: H,
+           across: +(apart((i) => [i * W, i * W + W - 1]) / inside((i, x) => [i * W + x, i * W + x - 1])).toFixed(2),
+           along: +(apart((i) => [i, (H - 1) * W + i]) / inside((i, y) => [y * W + i, (y - 1) * W + i])).toFixed(2),
+           sun: q.mean ? +(q.mean.image.data[top] / 255).toFixed(2) : null, sky: q.mean ? +(q.mean.image.data[top + 1] / 255).toFixed(2) : null };
+}
+
+function surfaces(w) {
+  const rows = [];
+  for (const o of w.eval('designGroup').children) {
+    if (!o.isMesh || !/^(surface:|street:|mulch-rings|fringe)/.test(o.name)) continue;
+    const row = { name: o.name, look: o.material.userData.look, own: !!o.material.userData.ground, depth: o.material.depthWrite,
+                  clear: o.material.transparent, order: o.renderOrder, colour: ['r', 'g', 'b'].map((k) => +o.material.color[k].toFixed(3)) };
+    if (o.name === 'fringe') {
+      const p = o.geometry.attributes.position, at = [];
+      for (let i = 0; i < p.count; i += 4) at.push([+p.getX(i).toFixed(2), +(-p.getZ(i)).toFixed(2)]);
+      row.pieces = o.geometry.index.count / 6; row.at = at;
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function bright(w, at, to) {
+  w.camera.position.set(...at); w.controls.target.set(...to); w.controls.update();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 240, height: 160, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(60, 60, 120, 80).data; let s = 0;
+  for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return +(s / (d.length / 4)).toFixed(1);
+}
+
+(async () => {
+  try {
+    const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = viewer();
+    if (!await until(() => typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && w.permaModelsReady(), 60000)) throw new Error('the viewer did not start');
+    w.permaAdaptHold(); w.permaSetQuality(1);
+    const r = w.eval('renderer'), state = () => JSON.stringify([r.getRenderTarget() === null, r.autoClear, r.getClearAlpha(), r.getClearColor(new w.THREE.Color()).getHexString(), r.shadowMap.autoUpdate]);
+    const got = { squares: {}, scenes: {}, levels: {}, plain: {} }, was = state();
+    for (const kind of job.squares) got.squares[kind] = square(w, kind);
+    got.renderer = state() === was;
+    for (const name in job.scenes) { w.permaSetScene(job.scenes[name]); got.scenes[name] = surfaces(w); }
+    w.permaSetScene(job.scenes.july);
+    w.eval('camera').near = 0.1; w.camera = w.eval('camera'); w.controls = w.eval('controls');
+    const near = w.eval('GROUND_U').uGdNear;
+    for (const [kind, at, to] of job.levels) {
+      near.value = 1; const followed = await bright(w, at, to);
+      near.value = 0; const mean = await bright(w, at, to);
+      got.levels[kind] = [followed, mean]; near.value = 1;
+    }
+    w.permaSetQuality(0); w.permaSetScene(job.scenes.july); got.plain.stylised = surfaces(w);
+    // A machine that cannot be photographed on: every square is asked for again.
+    w.permaSetQuality(1); w.eval('for (const k in GROUND_SQUARES) delete GROUND_SQUARES[k]; for (const k in SITE_MATS) delete SITE_MATS[k];');
+    w.eval('_gdPhotograph = () => null;'); w.permaSetScene(job.scenes.july); got.plain.blind = surfaces(w);
+    const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
+    document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
+  } catch (e) {
+    document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e).slice(0, 600) }); out.textContent = String(e);
+  }
+})();
+</script></body></html>

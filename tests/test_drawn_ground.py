@@ -13,8 +13,9 @@ their places, and nobody had photographed a low plant in a drawn bed.
 
 Now a drawn surface is paint: laid on the ground before anything stands there,
 and no part of what hides. This photographs a bed and a pond with plants and
-without, in the real viewer, and asks whether there is a difference to see; a
-picture is a JPEG, so one with more in it is longer.
+without, in the real viewer, and asks how much of the picture has changed. (Until
+V4.81 it asked which JPEG was longer; a bed of real soil is as long as a planted
+one of brown paint.)
 
 The third fault it holds was found on the way: the ground of a flat yard was one
 square 3 km wide, and from some places its depth came out nearer than the lawn's.
@@ -55,13 +56,28 @@ def _yard(ry, area: dict, plants: list) -> dict:
     return ry.scene(design, 5, 6, 13)
 
 
+def _changed(one: bytes, two: bytes) -> float:
+    """The share of two pictures' pixels that differ by more than a JPEG's noise."""
+    try:
+        from PyQt6.QtGui import QImage
+    except ImportError:
+        raise unittest.SkipTest("no PyQt6 to read a picture with")
+    raw = []
+    for data in (one, two):
+        im = QImage.fromData(data).convertToFormat(QImage.Format.Format_RGB32)
+        bits = im.constBits(); bits.setsize(im.sizeInBytes()); raw.append(bytes(bits))
+    a, b = raw
+    apart = [abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) for i in range(0, len(a), 4)]
+    return sum(v > 60 for v in apart) / len(apart)
+
+
 @slow("draws a bed and a pond in the real viewer")
 class WhatGrowsInADrawnAreaIsSeen(unittest.TestCase):
-    #: From where, and how many times longer the picture with plants has to be.
-    #: They are 1.12 to 1.14; while a surface hid them they were 1.02 to 1.04.
+    #: From where, and the share of the picture the plants have to change. They
+    #: change 0.004 to 0.036; with the old fault put back, 0.0003 to 0.0008.
     VIEWS = {("bed", "path"): [0, 1.7, 12], ("bed", "over"): [0, 14, 17],
              ("pond", "bank"): [0, 1.5, 5.4], ("pond", "over"): [0, 5, 3.5]}
-    MORE = 1.08
+    SEEN = 0.002
 
     @classmethod
     def setUpClass(cls):
@@ -90,13 +106,12 @@ class WhatGrowsInADrawnAreaIsSeen(unittest.TestCase):
             srv.stop()
         cls.pictures = ry.images(cls.dom, "shot")
 
-    def test_a_picture_of_it_has_more_in_it_than_one_of_it_bare(self):
+    def test_a_picture_of_it_is_not_one_of_it_bare(self):
         self.assertNotIn("3D viewer error", self.dom)
         self.assertEqual(len(self.pictures), 2 * len(self.VIEWS) + 1)
         for name, view in self.VIEWS:
             with self.subTest(name, view=view):
-                bare = len(self.pictures[f"{name}_bare_{view}"])
-                self.assertGreater(len(self.pictures[f"{name}_{view}"]), bare * self.MORE)
+                self.assertGreater(_changed(self.pictures[f"{name}_{view}"], self.pictures[f"{name}_bare_{view}"]), self.SEEN)
 
     def test_the_lawn_is_there_from_the_edge_of_the_yard(self):
         """From the middle of a yard's edge the ground's one huge square hid the

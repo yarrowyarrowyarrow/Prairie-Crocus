@@ -75,51 +75,41 @@ function _gdRgb(hex) {
 // Corners and triangles, growing as they come. A corner is where it is, which
 // way it faces, its colour, and `grain`: how far along and across its own piece
 // it lies and how strongly the piece's fibres show.
-class GroundPen {
-  constructor(size, room) {
-    this.size = size; this.strip = false; this.n = 0; this.t = 0; this.grain = [0, 0, 0];
-    this.pos = new Float32Array(room * 3); this.nor = new Float32Array(room * 3);
-    this.col = new Float32Array(room * 3); this.gra = new Float32Array(room * 3);
-    this.idx = new Uint32Array(room * 4);
-  }
-  _grow() {
-    for (const k of ['pos', 'nor', 'col', 'gra']) { const a = new Float32Array(this[k].length * 2); a.set(this[k]); this[k] = a; }
-  }
-  at(x, y, z, nx, ny, nz, c, light, along, across) {
-    if ((this.n + 1) * 3 > this.pos.length) this._grow();
-    const i = this.n * 3;
-    this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z;
-    this.nor[i] = nx; this.nor[i + 1] = ny; this.nor[i + 2] = nz;
-    this.col[i] = c[0] * light; this.col[i + 1] = c[1] * light; this.col[i + 2] = c[2] * light;
-    this.gra[i] = along || 0; this.gra[i + 1] = across || 0; this.gra[i + 2] = this.grain[2];
-    return this.n++;
-  }
-  tri(a, b, c) {
-    if (this.t + 3 > this.idx.length) { const a2 = new Uint32Array(this.idx.length * 2); a2.set(this.idx); this.idx = a2; }
-    this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c;
-  }
+function groundPen(size, room) {
+  const P = { size, strip: false, n: 0, t: 0, grain: [0, 0, 0], pos: new Float32Array(room * 3), nor: new Float32Array(room * 3),
+              col: new Float32Array(room * 3), gra: new Float32Array(room * 3), idx: new Uint32Array(room * 4) };
+  const grown = (k) => { const a = new P[k].constructor(P[k].length * 2); a.set(P[k]); P[k] = a; };
+  P.at = (x, y, z, nx, ny, nz, c, light, along, across) => {
+    if ((P.n + 1) * 3 > P.pos.length) ['pos', 'nor', 'col', 'gra'].forEach(grown);
+    const i = P.n * 3;
+    P.pos[i] = x; P.pos[i + 1] = y; P.pos[i + 2] = z;
+    P.nor[i] = nx; P.nor[i + 1] = ny; P.nor[i + 2] = nz;
+    P.col[i] = c[0] * light; P.col[i + 1] = c[1] * light; P.col[i + 2] = c[2] * light;
+    P.gra[i] = along || 0; P.gra[i + 1] = across || 0; P.gra[i + 2] = P.grain[2];
+    return P.n++;
+  };
+  P.tri = (a, b, c) => { if (P.t + 3 > P.idx.length) grown('idx'); P.idx[P.t++] = a; P.idx[P.t++] = b; P.idx[P.t++] = c; };
   // What was drawn since corner `n0` and index `t0`, once more on the far side
   // of every edge it crosses: `x`, `y` its middle and `reach` its size.
-  wrap(n0, t0, x, y, reach) {
-    const S = this.size, xs = x < reach ? [0, S] : x > S - reach ? [0, -S] : [0], ys = this.strip ? [0] : y < reach ? [0, S] : y > S - reach ? [0, -S] : [0];
-    const n1 = this.n, t1 = this.t;
+  P.wrap = (n0, t0, x, y, reach) => {
+    const S = size, xs = x < reach ? [0, S] : x > S - reach ? [0, -S] : [0], ys = P.strip ? [0] : y < reach ? [0, S] : y > S - reach ? [0, -S] : [0], n1 = P.n, t1 = P.t;
     for (const ox of xs) for (const oy of ys) {
       if (!ox && !oy) continue;
-      const by = this.n - n0;
+      const by = P.n - n0;
       for (let i = n0; i < n1; i++) {
-        const k = i * 3, j = this.at(this.pos[k] + ox, this.pos[k + 1] + oy, this.pos[k + 2], this.nor[k], this.nor[k + 1], this.nor[k + 2], [this.col[k], this.col[k + 1], this.col[k + 2]], 1) * 3;
-        this.gra[j] = this.gra[k]; this.gra[j + 1] = this.gra[k + 1]; this.gra[j + 2] = this.gra[k + 2];
+        const k = i * 3, j = P.at(P.pos[k] + ox, P.pos[k + 1] + oy, P.pos[k + 2], P.nor[k], P.nor[k + 1], P.nor[k + 2], [P.col[k], P.col[k + 1], P.col[k + 2]], 1) * 3;
+        P.gra[j] = P.gra[k]; P.gra[j + 1] = P.gra[k + 1]; P.gra[j + 2] = P.gra[k + 2];
       }
-      for (let i = t0; i < t1; i += 3) this.tri(this.idx[i] + by, this.idx[i + 1] + by, this.idx[i + 2] + by);
+      for (let i = t0; i < t1; i += 3) P.tri(P.idx[i] + by, P.idx[i + 1] + by, P.idx[i + 2] + by);
     }
-  }
-  geometry() {
-    const g = new THREE.BufferGeometry(), a = (d) => new THREE.BufferAttribute(d.slice(0, this.n * 3), 3);
-    g.setAttribute('position', a(this.pos)); g.setAttribute('normal', a(this.nor));
-    g.setAttribute('aCol', a(this.col)); g.setAttribute('aGrain', a(this.gra));
-    g.setIndex(new THREE.BufferAttribute(this.idx.slice(0, this.t), 1));
+  };
+  P.geometry = () => {
+    const g = new THREE.BufferGeometry(), part = (d) => new THREE.BufferAttribute(d.slice(0, P.n * 3), 3);
+    g.setAttribute('position', part(P.pos)); g.setAttribute('normal', part(P.nor)); g.setAttribute('aCol', part(P.col)); g.setAttribute('aGrain', part(P.gra));
+    g.setIndex(new THREE.BufferAttribute(P.idx.slice(0, P.t), 1));
     return g;
-  }
+  };
+  return P;
 }
 
 // A slow rise and fall over the square, the same at both sides: 0 to 1.
@@ -139,13 +129,14 @@ function groundWave(seed, cells) {
 // is channelled along its middle. A mower took off what stood over `cut`.
 function _gdBlade(P, x, y, z, az, len, half, lean, bend, cut, low, high, light, roll) {
   const c = Math.cos(az), s = Math.sin(az), SEG = 4, n0 = P.n, t0 = P.t;
-  let r = 0, a = lean, was = -1;
+  let r = 0, a = lean, was = -1; const col = [0, 0, 0];
   for (let k = 0; k <= SEG; k++) {
     const t = k / SEG, ca = Math.cos(a), sa = Math.sin(a), w = half * (t < 0.75 ? 1 : 1 - (t - 0.75) * 3.4);
     // Its upper face, rolled a little about its own length.
     let nx = -ca * c, ny = -ca * s, nz = sa;
     nx += -s * roll; ny += c * roll;
-    const px = x + r * c, py = y + r * s, col = [0, 1, 2].map((q) => low[q] + (high[q] - low[q]) * Math.min(1, t * 1.7));
+    const px = x + r * c, py = y + r * s, green = Math.min(1, t * 1.7);
+    col[0] = low[0] + (high[0] - low[0]) * green; col[1] = low[1] + (high[1] - low[1]) * green; col[2] = low[2] + (high[2] - low[2]) * green;
     const f = 0.42, i = P.at(px - s * w, py + c * w, z, nx + s * f, ny - c * f, nz, col, light, t, -1);
     P.at(px, py, z - half * 0.35, nx, ny, nz, col, light * 0.94, t, 0);
     P.at(px + s * w, py - c * w, z, nx - s * f, ny + c * f, nz, col, light, t, 1);
@@ -259,7 +250,7 @@ const _gdBetween = (rng, [a, b]) => a + (b - a) * rng();
 function _gdPlace(i, side, S, rng) { return [((i % side) + rng()) / side * S, (Math.floor(i / side) + rng()) / side * S]; }
 
 const GROUND_MAKE = {
-  grass(P, of, rng) {
+  grass: (P, of, rng) => {
     const S = of.size, low = _gdRgb(of.low), high = of.high.map(_gdRgb), straw = [_gdRgb('#b9a873'), _gdRgb('#a08c58')], soil = _gdRgb('#3d3222');
     _gdFloor(P, 24, () => 0, soil, () => 0.8);
     P.grain = [0, 0, 0.35];
@@ -277,7 +268,7 @@ const GROUND_MAKE = {
   },
   // Longer than a mower leaves it, rooted along a line that wanders, and leaning
   // out over what it borders. Nothing behind it: it lies over the lawn it grew from.
-  fringe(P, of, rng) {
+  fringe: (P, of, rng) => {
     const S = of.size, as = GROUND_OF[of.like], low = _gdRgb(as.low), high = as.high.map(_gdRgb), straw = _gdRgb('#a08c58'), a = groundWave(81, 5), b = groundWave(82, 17);
     P.strip = true; P.grain = [0, 0, 0.35];
     for (let i = 0; i < of.blades; i++) {
@@ -286,7 +277,7 @@ const GROUND_MAKE = {
       _gdBlade(P, x, y, 0.004, az, len, _gdBetween(rng, as.wide) / 2, 0.25 + rng() * 0.75, 0.5 + rng() * 1.2, of.deep * 0.96, dry ? straw : low, dry ? straw : high[Math.floor(rng() * high.length)], 0.82 + rng() * 0.36, (rng() - 0.5) * 0.9);
     }
   },
-  soil(P, of, rng) {
+  soil: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), a = groundWave(5, 5), b = groundWave(6, 14), w = of.waves;
     const z = (u, v) => w * (0.62 * a(u, v) + 0.38 * b(u, v));
     P.grain = [0, 0, 3];                                        // crumbs, all over
@@ -302,7 +293,7 @@ const GROUND_MAKE = {
     for (let i = 0; i < of.stones; i++) { const x = rng() * S, y = rng() * S, r = 0.003 + rng() * rng() * 0.012; _gdLump(P, x, y, z(x / S, y / S) + 0.003, r, 0.6, stone[i % 3], 0.8 + rng() * 0.3, rng, 9); }
     for (let i = 0; i < of.bits; i++) { const x = rng() * S, y = rng() * S; _gdStraw(P, x, y, z(x / S, y / S) + 0.006 + rng() * 0.005, rng() * 6.28, 0.008 + rng() * rng() * 0.05, 0.0005 + rng() * 0.0011, 0, (rng() - 0.5) * 0.7, straw[i % 3], 0.7 + rng() * 0.4); }
   },
-  chips(P, of, rng) {
+  chips: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), side = Math.ceil(Math.sqrt(of.chips / 6)), n = side * side * 6;
     P.grain = [0, 0, 3];
     _gdFloor(P, 16, () => 0, _gdRgb(of.base), () => 0.8);
@@ -314,7 +305,7 @@ const GROUND_MAKE = {
     }
   },
   // Stones, pavers or boards, side by side, and what lies in the joints.
-  slabs(P, of, rng) {
+  slabs: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), tilt = () => (rng() - 0.5) * 2 * of.askew;
     P.grain = [0, 0, 3]; _gdFloor(P, 8, () => (of.lay === 'boards' ? 0 : of.deep * 0.45), _gdRgb(of.fill), () => 1);
     P.grain = [0, 0, of.grain];
@@ -341,7 +332,7 @@ const GROUND_MAKE = {
     }
   },
   // Stones let into a lawn, two to a square: only they are drawn, and the lawn shows.
-  stepping(P, of, rng) {
+  stepping: (P, of, rng) => {
     P.grain = [0, 0, 5];
     for (const [fx, fy] of [[0.27, 0.3], [0.73, 0.78]]) {
       const turn = rng() * 3, a = of.size * 0.18, b = of.size * 0.135, ring = Array.from({ length: 22 }, (_, i) => { const t = i / 22 * Math.PI * 2, r = 1 + (rng() - 0.5) * 0.09, x = Math.cos(t) * a * r, y = Math.sin(t) * b * r; return [fx * of.size + x * Math.cos(turn) - y * Math.sin(turn), fy * of.size + x * Math.sin(turn) + y * Math.cos(turn)]; });
@@ -349,13 +340,13 @@ const GROUND_MAKE = {
     }
   },
   // Crushed stone, heaped: small ones under, broken ones on top.
-  gravel(P, of, rng) {
+  gravel: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), side = Math.round(Math.sqrt(of.stones));
     P.grain = [0, 0, 3]; _gdFloor(P, 8, () => of.deep * 0.2, _gdRgb(of.base), () => 1);
     P.grain = [0, 0, 0.8];
     for (let i = 0; i < side * side; i++) { const [x, y] = _gdPlace(i, side, S, rng), r = 0.0045 + 0.0095 * Math.pow(rng(), 1.8); _gdStone(P, x, y, of.deep * (0.2 + rng() * 0.3), r, r * (0.4 + rng() * 0.6), 0.9, tones[Math.floor(rng() * tones.length)], 0.8 + rng() * 0.32, rng, 5 + i % 2); }
   },
-  asphalt(P, of, rng) {
+  asphalt: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), a = groundWave(9, 40), side = Math.round(Math.sqrt(of.stones));
     P.grain = [0, 0, 1];
     _gdFloor(P, 120, (u, v) => 0.0014 * a(u, v), _gdRgb(of.base), () => 0.9);
@@ -366,7 +357,7 @@ const GROUND_MAKE = {
       _gdStone(P, x, y, 0, r, 0.0016 + rng() * 0.0016, 0.35, tones[Math.floor(rng() * tones.length)], 0.78 + rng() * 0.34, rng, 5 + (i % 3));
     }
   },
-  concrete(P, of, rng) {
+  concrete: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), a = groundWave(11, 30), b = groundWave(12, 90);
     P.grain = [0, 0, 1];
     _gdFloor(P, 150, (u, v) => 0.0009 * a(u, v) + 0.0007 * b(u, v), _gdRgb(of.base), () => 1);
@@ -521,7 +512,8 @@ function groundOpenness(face, W, H, mm, wrap) {
 const GROUND_MEAN = 8;
 function groundMeans(of, map, face, W) {
   const N = GROUND_MEAN, rng = mulberry32(31), out = new Uint8Array(N * N * 4), px = W / of.size, SAMPLES = 150, M = W - 1;
-  const at = (x, y) => (((Math.round(y) % W) + W) % W * W + ((Math.round(x) % W) + W) % W) * 4, luma = (i) => 0.21 * map[i] * map[i] + 0.72 * map[i + 1] * map[i + 1] + 0.07 * map[i + 2] * map[i + 2];
+  const at = (x, y) => (((Math.round(y) % W) + W) % W * W + ((Math.round(x) % W) + W) % W) * 4;
+  const luma = (i) => 0.21 * map[i] * map[i] + 0.72 * map[i + 1] * map[i + 1] + 0.07 * map[i + 2] * map[i + 2];
   // From (x, y) at height z along (dx, dy) texels while it falls or climbs by dz, until it meets something: where, or -1.
   const meet = (x, y, z, dx, dy, dz, steps) => {
     for (let k = 0; k < steps; k++) { x += dx; y += dy; z += dz; if (z >= 1) return -1; const i = at(x, y); if (face[i + 3] / 255 > z) return i; }
@@ -603,14 +595,16 @@ function groundSquare(kind) {
   if (key in GROUND_SQUARES) return GROUND_SQUARES[key];
   const of = GROUND_OF[kind]; let made = null;
   if (of && GROUND_MAKE[of.make] && (!of.like || groundSquare(of.like))) {
-    const P = new GroundPen(of.size, 200000), W = of.px / fine, H = of.tpx ? of.tpx / fine : W, whole = !of.tpx;
+    const P = groundPen(of.size, 200000), W = of.px / fine, H = of.tpx ? of.tpx / fine : W, whole = !of.tpx;
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
       if (of.make === 'stepping') _gdAlone(got.map); else if (whole && of.make !== 'slabs') _gdEven(got.map, W);
       groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
       if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
-      made = { of, size: of.size, deep: of.deep, map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
+      // Its colour as a whole, as light adds colours up.
+      const mid = [0, 0, 0]; for (let i = 0; i < got.map.length; i += 28) for (let k = 0; k < 3; k++) mid[k] += Math.pow(got.map[i + k] / 255, 2.2);
+      made = { of, size: of.size, deep: of.deep, mid: new THREE.Vector3(...mid.map((v) => v / (got.map.length / 28))), map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
                mean: whole ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
     }
   }

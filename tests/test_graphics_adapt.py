@@ -56,15 +56,17 @@ class TheRules(unittest.TestCase):
         self.assertEqual(got, [True, True, True, False, False, False])
 
     def test_the_ladder_in_order_each_rung_once(self):
-        ctx = {"ratio": 1.5, "soft": True, "quality": 2}
+        ctx = {"ratio": 1.5, "soft": True, "ground": True, "quality": 2}
         got = _node(f"[A.nextRung(10, {json.dumps(ctx)}, []),"
                     f" A.nextRung(10, {json.dumps(ctx)}, ['pixels']),"
                     f" A.nextRung(10, {json.dumps(ctx)}, ['pixels','shadows']),"
                     f" A.nextRung(10, {json.dumps(ctx)},"
-                    f"   ['pixels','shadows','fewer_pixels']),"
+                    f"   ['pixels','shadows','ground']),"
+                    f" A.nextRung(10, {json.dumps(ctx)},"
+                    f"   ['pixels','shadows','ground','fewer_pixels']),"
                     f" A.nextRung(10, {json.dumps(ctx)}, A.RUNGS)]")
-        self.assertEqual(got, ["pixels", "shadows", "fewer_pixels", "detail",
-                               None])
+        self.assertEqual(got, ["pixels", "shadows", "ground", "fewer_pixels",
+                               "detail", None])
 
     def test_detail_waits_for_a_choppy_view(self):
         got = _node("[A.nextRung(18, {ratio: 0.75, soft: false, quality: 1},"

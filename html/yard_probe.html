@@ -93,17 +93,18 @@ function camera(w) {
 // A material's colour as a person sees it, [r, g, b] in 0–255: its texture's
 // average where it has one, times its own colour.
 function seen(w, mat) {
-  const tint = mat.color.getHexString(), k = [0, 2, 4].map((i) => parseInt(tint.slice(i, i + 2), 16) / 255);
   let rgb = [255, 255, 255];
   const img = mat.map && mat.map.image;
-  if (img && img.getContext) {
-    const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+  if (!img) return [0, 2, 4].map((i) => parseInt(mat.color.getHexString().slice(i, i + 2), 16));
+  if (img && (img.getContext || img.data)) {        // painted on a canvas, or built and photographed (V4.81)
+    const d = img.data || img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
     const sum = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4 * 97) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
     const n = Math.ceil(d.length / (4 * 97));
     rgb = sum.map((v) => v / n);
   }
-  return rgb.map((v, i) => Math.round(v * k[i]));
+  const c = [mat.color.r, mat.color.g, mat.color.b];            // light, not a screen's numbers
+  return rgb.map((v, i) => Math.min(255, Math.round(255 * Math.pow(Math.pow(v / 255, 2.2) * c[i], 1 / 2.2))));
 }
 function box(w, o) {
   const b = new w.THREE.Box3().setFromObject(o);

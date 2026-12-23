@@ -64,7 +64,8 @@ const GROUND_U = { uGdNear: { value: 1 }, uGdWide: { value: null }, uGdShade: { 
 // between, and tufts.
 function _gdWide() {
   if (GROUND_U.uGdWide.value) return;
-  const N = 256, data = new Uint8Array(N * N * 4), oct = (seed, cells, n) => { const w = Array.from({ length: n }, (_, k) => groundWave(seed + k, cells << k)); return (u, v) => { let s = 0, a = 0.5, t = 0; for (const f of w) { s += a * f(u, v); t += a; a *= 0.55; } return s / t; }; };
+  const N = 256, data = new Uint8Array(N * N * 4);
+  const oct = (seed, cells, n) => { const w = Array.from({ length: n }, (_, k) => groundWave(seed + k, cells << k)); return (u, v) => { let s = 0, a = 0.5, t = 0; for (const f of w) { s += a * f(u, v); t += a; a *= 0.55; } return s / t; }; };
   const four = [oct(601, 4, 5), oct(631, 3, 4), oct(661, 9, 4), oct(691, 18, 3)];
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++) for (const f of four) data[i++] = Math.max(0, Math.min(255, 127.5 + (f((x + 0.5) / N, (y + 0.5) / N) - 0.5) * 420));
   GROUND_U.uGdWide.value = _gdTexture(data, N, N, false, true);
@@ -83,7 +84,7 @@ attribute vec4 aEdge; varying vec4 vGdEdge;
 const _GD_PARS = `varying vec3 vGdW;
 uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade;
 uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let through, texels a metre; vary: tufts, patches, hue, shine
-uniform float uGdNear, uGdGlow;
+uniform float uGdNear, uGdGlow; uniform vec3 uGdMid;
 float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
 vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
 #if defined( GD_RUN ) && GD_RUN < 3
@@ -171,7 +172,7 @@ gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
 gdSun = mix( gdMean.r, gdReached * ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ), gdClose );
 gdSky = mix( gdMean.g, gdFace.b, gdClose );
 // Along the ground an eye meets blades, never the gaps the picture from above shows.
-gdColour.rgb = mix( gdColour.rgb, textureLod( map, gdAt, 9.0 ).rgb, ( 1.0 - gdClose ) * ( 1.0 - gdEye.z ) * smoothstep( 0.62, 0.2, gdFace.a ) * step( 0.01, uGdSize.y ) );
+gdColour.rgb = mix( gdColour.rgb, uGdMid, ( 1.0 - gdClose ) * ( 1.0 - gdEye.z ) * smoothstep( 0.62, 0.2, gdFace.a ) );
 gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
 #endif
 // Slow changes, over whatever it is.
@@ -247,7 +248,7 @@ void RE_Direct_Ground( const in IncidentLight directLight, const in vec3 geometr
 function groundLit(mat, made, look, run, edge) {
   _gdWide();
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
-    uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow } };
+    uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid } };
   mat.map = made.map; mat.userData.ground = own;
   mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.cut ? { GD_CUT: 1 } : {});
   mat.onBeforeCompile = (shader) => {
