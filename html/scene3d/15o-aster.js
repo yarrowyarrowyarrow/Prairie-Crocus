@@ -223,7 +223,9 @@
 // the catalogue has twelve in flower). The white prairie aster's: its stems (eleven; the
 // catalogue has sixteen in flower). The willow asters': their stems (eight) and heads to
 // a stem (about thirty); no photograph shows a whole western willow aster, so its
-// numbers are its kin's. And the colours of all eight, read off by eye.
+// numbers are its kin's. And the colours of all eight, read off by eye. Their triangles
+// go to their heads: four fifths and more of them, two thirds in the willow asters, and
+// in the Arctic aster a little over half, its leaves taking a third.
 
 (function () {
   // What differs between the asters made so far, each read off its own
@@ -302,7 +304,8 @@
       mix: { flower: [0.2, 0.76, 0.04, 0] } },
     // The smooth fleabane (V4.80): no aster's head but a fleabane's (`fringe`):
     // `rays` twice as many, `florets` how many show on the disc, `rows` the
-    // steps along a ray, `brush` the share of its buds that have begun to open,
+    // steps along a ray, `round` a round end to each (broad ones alone: the next
+    // kind's are threads), `brush` the share of its buds that have begun to open,
     // `show` how far its rays colour the top of a shut one, `pale` how far they
     // have faded when they are spent.
     // Its stems curve up out of one tuft (`lean`), each to its own height
@@ -312,13 +315,13 @@
     // it buds it is its leaves alone (`bolts`): straps at the ground
     // (`ground.strap`), from several crowns, their stalk narrow so far out (`base`).
     'erigeron glabellus': {
-      ray0: '#bc99e0', ray1: '#9d76cc', rayB: '#ac8bd6', rays: [76, 14], reach: [1.42, 0.4], broad: 0.22, old: 0.9, eye: 1.1,
+      ray0: '#bc99e0', ray1: '#9d76cc', rayB: '#ac8bd6', rays: [76, 14], reach: [1.36, 0.38], broad: 0.22, old: 0.9, eye: 1.1,
       stems: [16, 15, 5], out: 0.22, lean: 0.32, head: 0.0066, leaves: [8, 3], vary: [0.58, 0.4],
       leaf: { len: 0.17, most: 0.08, wide: 0.15, foot: 0.62, stalk: 0, teeth: 0, fade: 0.6, peak: 0.42, droop: 0.1 },
       basal: 60, ground: { strap: true, crowns: 10, most: 0.115, len: 0.25, wide: 0.195, peak: 0.66, foot: 0.13, base: 1.5, tip: 0.5, teeth: 0 },
       branches: [3, 1], few: true, fork: 0.42, side: 0, red: 0, green: '#5a8c42', thick: 0.72, stem0: '#7e9552',
       disc: ['#ffcb00', '#8d7a34', '#b87002'], cup0: '#b9c48a', cup1: '#6c8a44',
-      flat: true, from: [0.5, 0.36], tilt: 0.7, bolts: true, fringe: { florets: 72, rows: 3, brush: 0.4, show: 0.75, pale: 0.35 } },
+      flat: true, from: [0.5, 0.36], tilt: 0.7, bolts: true, fringe: { florets: 104, rows: 3, brush: 0.4, show: 0.75, pale: 0.35, round: true } },
     // The Philadelphia fleabane (V4.80): twice the rays again and half as broad;
     // its shut buds hang from the ends of their stalks (`nod`, metres of stalk
     // curled over), a stem leaf clasps the stem with two round ears (`ears`:
@@ -343,7 +346,7 @@
     // far a ray narrows to its end (half, where a kind does not say), and `steps` the
     // pieces it is drawn in.
     'eurybia sibirica': {
-      ray0: '#c4b0ea', ray1: '#9f86d6', rayB: '#b7a4dc', rays: [16, 5], reach: [2.3, 0.5], broad: 0.54, old: 0.9, eye: 1.7, crown: 64, lip: '#efcfae', blunt: 0.75, steps: 5,
+      ray0: '#c4b0ea', ray1: '#9f86d6', rayB: '#b7a4dc', rays: [16, 5], reach: [2.17, 0.48], broad: 0.54, old: 0.9, eye: 1.7, crown: 64, lip: '#efcfae', blunt: 0.45, steps: 5,
       stems: [28, 25, 8], out: 0.37, lean: 0.62, low: 2, head: 0.0055, leaves: [14, 5], vary: [0.64, 0.34], idle: 0.36,
       leaf: { len: 0.24, most: 0.075, wide: 0.27, foot: 0.24, stalk: 0, teeth: 0, fade: 0.3, peak: 0.56, droop: 0.24, tip: 0.6, rows: 8 },
       basal: 0, branches: [2, 1], few: true, fork: 0.6, side: 0, red: 0.85, green: '#46683f', thick: 0.55, stem0: '#5f3a3e',
@@ -351,13 +354,13 @@
       flat: true, from: [0.52, 0.28], tilt: 0.45 },
     // The flat-topped white aster (V4.80). Two heads in five centimetres, a hundred
     // to a stem, so each is built at a middling price (`mid`: `knobs` the florets that
-    // are seen of its disc, and how `proud` they stand; `deep` its cup, `down` the band of white hairs that shows
-    // over it, `dome` how high the disc stands, `puff` how far it swells as it ages,
-    // `turn` the age at which it does). They stand in one level plate at the top of
-    // an unbranched stem (`plate`: how wide, its branches and the heads of each,
-    // how far below the level a branch forks, the share of the stem they leave it
-    // in, how far the plate's edge falls; and the smaller plates on branches beneath it,
-    // `wings`).
+    // are seen of its disc, and how `proud` they stand; `deep` its cup, `down` the band
+    // of white hairs that shows over it, `dome` how high the disc stands, `puff` how far
+    // it swells as it ages, `turn` the age at which it does). They stand in one level
+    // plate at the top of an unbranched stem (`plate`: how wide, its branches and the
+    // heads of each, how far below the level a branch forks, the share of the stem they
+    // leave it in, how far the plate's edge falls; and the smaller plates on branches
+    // beneath it, `wings`).
     // `autumn`: a leaf's colour by stage; `wine`: what is left of its red, green and blue,
     // for the season browns every herb's leaf (01d-season.js) and these go crimson.
     'doellingeria umbellata': {
@@ -374,7 +377,7 @@
     // `deep`: how deep a head's cup is, of its radius (one and a half, where a kind
     // does not say); a leaf's `lean`: how far off the stem it stands, radians.
     'symphyotrichum boreale': {
-      ray0: '#f1f1ee', ray1: '#ffffff', rayB: '#e4e1ec', rays: [23, 8], reach: [2.3, 0.5], broad: 0.42, old: 0.9, eye: 1.4, crown: 40, lip: '#eab066', blunt: 0.6, steps: 4,
+      ray0: '#f1f1ee', ray1: '#ffffff', rayB: '#e4e1ec', rays: [23, 8], reach: [2.19, 0.48], broad: 0.42, old: 0.9, eye: 1.4, crown: 40, lip: '#eab066', blunt: 0.4, steps: 4,
       stems: [13, 12, 5], out: 0.36, lean: 0.16, head: 0.0034, leaves: [13, 5], vary: [0.74, 0.24],
       leaf: { len: 0.16, most: 0.095, wide: 0.05, foot: 0.6, stalk: 0, teeth: 0, fade: 0.4, peak: 0.4, droop: 0.12, rows: 3, lean: 0.6 },
       basal: 0, branches: [6, 2], few: true, fork: 0.62, side: 1, red: 0.85, green: '#5f7a48', thick: 0.42, stem0: '#7a2f4a',
@@ -504,6 +507,15 @@
     }
   }
 
+  // A round end to the ray just drawn (V4.80): one corner more, past the middle of
+  // its last edge. A strap without it looks cut with scissors.
+  function rounded(part) {
+    const n = part.pos.length / 3, at = (i) => part.pos.slice(3 * i, 3 * i + 3), a = at(n - 2), b = at(n - 1), m = _hdLerp(a, b, 0.5);
+    const on = _hdUnit(_hdSub(m, _hdLerp(at(n - 4), at(n - 3), 0.5)));
+    _hdVert(part, _hdAdd(m, _hdMul(on, 0.42 * _hdLen(_hdSub(b, a)))), part.col.slice(-4), 9, 0, part.back.slice(-3));
+    part.idx.push(n - 2, n, n - 1);
+  }
+
   // A fleabane's head (V4.80). Under it a shallow bowl of narrow bracts, all of
   // one length; on it a wide low disc set with florets, shut and orange in the
   // middle, open and yellow round them, the outermost pale and leaning out over
@@ -549,10 +561,11 @@
       handSheet(B.pig, _hdAdd(top, _hdAdd(_hdMul(f.r, r * (up ? 0.72 : 0.9) * e), _hdMul(ax, R * (low ? -0.06 : 0.02)))), f.t, f.n, {
         len: R * (T.reach[0] + T.reach[1] * rnd()) * (up ? 0.62 : gone ? 0.85 : 1), wid: R * T.broad * (0.8 + 0.4 * rnd()) * (whole ? (gone ? 0.6 : 1) : T.rays[0] / 15), rows: B.n(gone ? 4 : F.rows, 1), cols: 1,
         // A strap, half as wide where it starts and closing over its last quarter to a blunt end.
-        profile: (x) => (x < 0.3 ? 0.5 + 0.5 * Math.sin(5.236 * x) : x < 0.76 ? 1 : 1 - 0.5 * Math.pow((x - 0.76) / 0.24, 2)),
+        profile: (x) => (x < 0.3 ? 0.5 + 0.5 * Math.sin(5.236 * x) : x < 0.76 ? 1 : 1 - (F.round ? 0.28 : 0.5) * Math.pow((x - 0.76) / 0.24, 2)),
         bend: gone ? [0.3, 2.4 * rnd()] : up ? [0, 0.35] : curl ? (x) => 0.1 + curl * x * x : [0.1, -hang], twist: (x) => tw * x,
         // One edge in its neighbour's shade, and no two of one tint: so each is seen from the next.
         col: (x, u) => handLit(_hdMul(gone ? handMix(C.ray0, C.thread, F.pale) : handMix(up ? C.shut : C.ray0, C.ray1, Math.pow(x, up ? 3 : 1.3)), sh * (1 + 0.09 * u)), 0.5), back: () => (gone ? handMix(C.rayB, C.thread, F.pale) : up ? C.shut : C.rayB) });
+      if (F.round && whole && !gone && !up) rounded(B.pig);
     }
     if (up) return;
     handLathe(B.pig, top, ax, whole ? [[-R * 0.1, R * 0.98 * e], [R * 0.1, R * 0.88 * e], [R * 0.26, R * 0.5 * e], [R * 0.32, 0]] : [[-R * 0.1, R * 0.98 * e], [R * 0.32, 0]],
@@ -727,6 +740,7 @@
           return [c[0] * v, c[1] * v, c[2] * v, T.lite ? 0.4 : 0.55];
         },
         back: () => (spent ? C.spent : C.rayB) });
+      if (T.steps && B.whole() && !spent) rounded(B.pig);
     }
   }
 

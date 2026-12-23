@@ -168,7 +168,9 @@
 // sixty heads to a top where the photographs show fifty to a hundred. For the
 // small-leaved everlasting: its rosettes (thirty-eight) and stems (nine; the catalogue
 // has eight). For the showy pussytoes: its tufts (sixteen, six leaves each) and that a
-// female has one stem fewer; the catalogue has four stems. For the two
+// female has one stem fewer; the catalogue has four stems. Of these three's triangles,
+// a showy pussytoes' go nine tenths to its heads, a showy yarrow's six tenths to its
+// heads and a third to its combs, an everlasting's two thirds to its rosettes. For the two
 // pussytoes of V4.58: a littleleaf's mat (a hundred rosettes), stems (twelve; the
 // catalogue has eight) and heads to a knot (twelve); a field pussytoes' rosettes
 // (twenty-four), stems (nine) and heads to a knot (six to eight); a male head's
