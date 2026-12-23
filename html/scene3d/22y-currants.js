@@ -103,9 +103,9 @@
       len: 0.07, wid: 0.08, strings: [2, 3, 2, 3, 1],
       way: { bud: -1, flower: -1, late: -1, turn: -1, green: -1, fruit: -1 },
       F: { long: [0.036, 0.06], many: [8, 13], bare: 0.16, stalk: [0.003, 0.005], lean: 1.25, look: [0.1, 0.1], thick: 0.0006, shut: 0.12,
-           ovary: [0.0022, 0.0011], cup: [0.0011, 0.001, 0.0017], sepal: { len: 0.0023, wid: 0.0029, form: 'round', lean: 1.4, roll: 0.1, wave: 0.3 },
+           ovary: [0.0022, 0.0011], cup: [0.0011, 0.001, 0.0017], sepal: { len: 0.0024, wid: 0.0034, form: 'round', lean: 1.4, roll: 0.1, wave: 0.3 },
            petal: [0.0009, 0.0011, 1.0], stamen: [0.0013, 0.0008, 0.6], bud: [0.003, 0.0016],
-           axis: '#8f6350', body: '#a98a5e', white: '#e3a0a4', shade: '#c0636f', back: '#d79a94', crown: '#a13f4e', cup1: '#a94554', deep: '#7c2836', anther: '#f3ddd0', shutA: '#a98a5e', shutB: '#c76f78' },
+           axis: '#8f6350', body: '#a98a5e', white: '#e9aaa4', shade: '#d18580', back: '#dba597', crown: '#c3605f', cup1: '#c46a66', deep: '#96434a', anther: '#f3ddd0', shutA: '#a98a5e', shutB: '#c76f78' },
       R: { long: [0.04, 0.06], many: [4, 9], bare: 0.2, stalk: [0.003, 0.0055], r: 0.0041, dust: 0, glare: 1, glow: 0.5, wisp: [0.0012, 0.0011],
            axis: '#8c8450', green: '#8fa86c', pale: '#bcc79a', turning: '#dd7560', wine: '#a01024', ripe: '#cb162d', sky: '#f3b2b6', glint: '#ffffff', dead: '#4d3527', left: [0.06, 0.1] },
       sit: { bud: [0.45, 560, 0.34], flower: [0.5, 600, 0.38], late: [0.5, 600, 0.38], green: [0.42, 500, 0.32], turn: [0.42, 500, 0.32], fruit: [0.42, 500, 0.32] },
@@ -119,18 +119,18 @@
            axis: '#9aab58', body: '#93a24c', white: '#dfc4ac', shade: '#bd9e70', back: '#cdb98d', crown: '#dd8c77', cup1: '#9a4433', deep: '#5c2018', anther: '#f5ecc9', shutA: '#93a24c', shutB: '#d2a894', hair: '#7a2440' },
       R: { long: [0.042, 0.06], many: [4, 8], bare: 0.24, stalk: [0.005, 0.008], r: 0.0039, dust: 0, glare: 1, glow: 0.1, hairs: 12, wisp: [0.0018, 0.0014],
            axis: '#a5583a', green: '#7d8c42', pale: '#a3a661', turning: '#7f2f28', wine: '#3c1220', ripe: '#141118', sky: '#929bb0', glint: '#f4f7fb', dead: '#a4643f', hair: '#3a2018', left: [0.03, 0.12] },
-      sit: { bud: [0.55, 640, 0.42], flower: [0.6, 700, 0.48], late: [0.6, 700, 0.48], green: [0.55, 640, 0.44], turn: [0.55, 640, 0.44], fruit: [0.55, 640, 0.44] },
+      sit: { bud: [0.55, 640, 0.42], flower: [0.6, 700, 0.48], late: [0.6, 700, 0.48], green: [0.5, 580, 0.36], turn: [0.5, 580, 0.36], fruit: [0.5, 580, 0.36] },
     },
     'ribes oxyacanthoides': {
       len: 0.034, wid: 0.05, strings: [2, 1, 3, 2, 1],
       way: { bud: -1, flower: -1, late: -1, turn: -1, green: -1, fruit: -1 },
       F: { long: [0.0045, 0.009], many: [1, 1], bare: 1, stalk: [0.002, 0.0035], lean: 0, look: [1, 0], thick: 0.0006, shut: 0.3, fine: true, bract: 0.003,
-           ovary: [0.0034, 0.0016], cup: [0.0038, 0.0015, 0.0022], sepal: { len: 0.0055, wid: 0.0025, form: 'strap', lean: 0.95, roll: 1.35 },
+           ovary: [0.0034, 0.0016], cup: [0.0038, 0.0015, 0.0022], sepal: { len: 0.0055, wid: 0.0025, form: 'strap', lean: 0.95, roll: 1.75 },
            petal: [0.0029, 0.0021, 0.18], stamen: [0.0035, 0.0009, 0.28], bud: [0.006, 0.0019],
-           axis: '#9aae5c', body: '#8fae4c', white: '#f3f2e6', shade: '#d9b4b0', back: '#dfe1c6', crown: '#fcfbf3', cup1: '#cfd9a6', deep: '#93a452', anther: '#dcc368', shutA: '#8fae4c', shutB: '#dfe3c4', leaf: '#8fae4e' },
-      R: { long: [0.005, 0.009], many: [1, 1], bare: 1, stalk: [0.002, 0.004], r: 0.0062, dust: 0.14, glare: 0.7, glow: 0.3, veins: 10, wisp: [0.0052, 0.0014],
-           axis: '#8f9a56', green: '#8dab50', pale: '#a9bf69', vein: '#d6e0ab', turning: '#a8624e', wine: '#6e2c3c', ripe: '#45213a', sky: '#a99bb0', glint: '#f6f4f2', dead: '#a07a54', left: [0.3, 0.3] },
-      sit: { bud: [0.7, 800, 0.6], flower: [0.8, 900, 0.7], late: [0.8, 900, 0.7], green: [0.7, 820, 0.6], turn: [0.7, 820, 0.6], fruit: [0.7, 820, 0.6] },
+           axis: '#9aae5c', body: '#8fae4c', white: '#f4f2e4', shade: '#dba9a9', back: '#e0c1b4', crown: '#fcfbf3', cup1: '#cfd9a6', deep: '#93a452', anther: '#dcc368', shutA: '#8fae4c', shutB: '#dfe3c4', leaf: '#8fae4e' },
+      R: { long: [0.005, 0.009], many: [1, 1], bare: 1, stalk: [0.002, 0.004], r: 0.0062, dust: 0.05, glare: 0.5, glow: 0.3, veins: 10, wisp: [0.0052, 0.0014],
+           axis: '#8f9a56', green: '#8dab50', pale: '#a9bf69', vein: '#d6e0ab', turning: '#a8624e', wine: '#6e2c3c', ripe: '#4a2038', sky: '#a99bb0', glint: '#f6f4f2', dead: '#a07a54', left: [0.45, 0.3] },
+      sit: { bud: [0.7, 800, 0.6], flower: [0.8, 900, 0.7], late: [0.8, 900, 0.7], green: [0.5, 600, 0.4], turn: [0.5, 600, 0.4], fruit: [0.5, 600, 0.4] },
     },
   };
   const YOUNG = 0.35;                                 // of its grown height, how small a shrub bears none
@@ -245,10 +245,10 @@
     const U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole(), turn = r();
     const face = (k, a, vein) => {
       const t = 2 * k - 1, s = Math.sqrt(Math.max(0, 1 - t * t)), n = _hdAdd(_hdMul(ax, t), _hdAdd(_hdMul(U, Math.cos(a) * s), _hdMul(V, Math.sin(a) * s))), d = _hdDot(n, sky);
-      let c = vein ? handMix(own, C.vein, 0.7 * (unripe ? 1 : 0.35)) : own;
+      let c = vein ? handMix(own, C.vein, 0.7 * (unripe ? 1 : 0.22)) : own;
       if (R.dust && !unripe) c = handMix(c, C.sky, R.dust * Math.max(0, Math.min(1, (d + 0.6) / 1.5)));
       c = handMix(_hdMul(c, 0.82 + 0.18 * Math.max(0, d)), C.sky, (whole ? 0.16 : 0.1) * Math.max(0, d));
-      return handLit(handMix(c, C.glint, R.glare * (unripe ? 0.5 : 1) * (whole ? Math.max(0, Math.min(1, (d - 0.88) / 0.08)) : 0.35 * Math.max(0, (d - 0.6) / 0.4))), R.glow * (unripe ? 1.2 : 1));
+      return handLit(handMix(c, C.glint, R.glare * (unripe ? 0.5 : 1) * (whole ? Math.max(0, Math.min(1, (d - 0.92) / 0.07)) : 0.35 * Math.max(0, (d - 0.6) / 0.4))), R.glow * (unripe ? 1.2 : 1));
     };
     if (!whole) { ball(B.pig, at, ax, 2 * rad, rad, 5, 2, (k, a) => face(k, a)); return; }
     const sides = R.veins ? 2 * R.veins : 10;

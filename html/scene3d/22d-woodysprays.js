@@ -44,9 +44,11 @@ const SPRIG = {
   cover: 1.1,                // how many times over the leaves drawn are to cover a crown's shell, where its triangles
                              // buy that. One in full leaf is not seen through. (WOODY_COVER, 03d-woody.js, is what a
                              // crown of painted sprays is asked for)
-  seen: 0.65,                // how much of a card a person sees, on the mean, lying as they do
+  seen: 0.77,                // how much of a card a person sees, on the mean, lying and turning as they do
   turn: 0.8,                 // how far a card seen from its side turns about its twig to the eye (radians)
+  over: 0.3,                 // and it goes over from one face to the other while the eye is this near its edge (a cosine, each side of it)
   slim: [0.25, 0.45],        // and one whose twig points at the eye draws in to its foot: from where its length is this much foreshortened, to where it is gone
+  thin: [0.15, 0.4],         // and one edge-on to the eye the same: by how much of its width is seen
   many: [0.3, 0.9],          // from where a pixel is this many leaves wide to where it is the second, cards come to be drawn by chance
   crisp: 3,                  // and how nearly each is then wholly in a pixel or wholly out
   fine: 7,                   // texels of leaf a step of its outline may be
@@ -176,6 +178,24 @@ function _spBud(B, at, dir, len, wid, col) {
   }
 }
 
+// The prickles along a twig (a gooseberry's, a wild rose's): `K` as the row's
+// `twig.prickles`, {every, len: [least, most], wide, col}, each a sliver out
+// from the bark and a little back. (`twig.spines`, the longer ones under a bud.)
+function _spPrickles(B, pts, r, K, rnd) {
+  const W = B.wood, c = handRgb(K.col), long = pts.reduce((s, q, i) => s + (i ? _hdLen(_hdSub(q, pts[i - 1])) : 0), 0);
+  for (let y = K.every * rnd(); y < long; y += K.every * (0.6 + 0.8 * rnd())) {
+    const q = handAlong(pts, y / long), u = _hdPerp(q.dir), v = _hdCross(q.dir, u), a = 6.2832 * rnd(), len = K.len[0] + (K.len[1] - K.len[0]) * Math.pow(rnd(), 1.6);
+    _spPrick(W, q, _hdAdd(_hdMul(u, Math.cos(a)), _hdMul(v, Math.sin(a))), r, len, K.wide, c);
+  }
+}
+function _spPrick(W, q, out, r, len, wide, c) {
+  const base = W.pos.length / 3, tip = _hdAdd(q.at, _hdAdd(_hdMul(out, r + len), _hdMul(q.dir, -0.18 * len)));
+  for (const p of [_hdAdd(q.at, _hdAdd(_hdMul(out, 0.8 * r), _hdMul(q.dir, wide))), _hdAdd(q.at, _hdAdd(_hdMul(out, 0.8 * r), _hdMul(q.dir, -wide))), tip]) {
+    W.pos.push(p[0], p[1], p[2]); W.nrm.push(out[0], out[1], out[2]); W.col.push(c[0], c[1], c[2]);
+  }
+  W.idx.push(base, base + 1, base + 2, base, base + 2, base + 1);
+}
+
 // ── one leaf on its shoot ───────────────────────────────────────────────────
 // From the node `q` of a shoot running `a`, on the side `r` of it. `E` is the
 // end being built: its row, the way down `g`, its random. `k`: its size, as a
@@ -231,6 +251,7 @@ function sprigBuild(row, L, h, g, seed, how) {
   const E = { row, L: L * (how.size || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false, shut: how.shut || 0,
               pts: sprigOutline(row.leaf, L * (row.parts ? row.parts.len : 1) * px / h),
               stalk: handRgb(row.stalkCol || row.twig.col), rib: handRgb(row.ribCol || row.stalkCol || row.twig.col) };
+  const thorn = mulberry32(seed + 52361);
   const tw = row.twig, young = handRgb((E.leafy && tw.green) || tw.col), old = handRgb(tw.old || tw.col), budCol = handRgb(row.bud.col || tw.old || tw.col);
   const reach = L * (1 + row.stalk) * 0.72, top = Math.max(h * 0.4, h - reach), half = h * row.aspect / 2;
   const nodesOf = (pts, from, to, gap, len, fresh) => {
@@ -244,6 +265,13 @@ function sprigBuild(row, L, h, g, seed, how) {
         // Alternate leaves stand to two sides or go round; pairs turn a quarter at each node.
         const az = pair ? turn * 0.12 + j * Math.PI / 2 + i * Math.PI : (row.ranks === 2 ? j * Math.PI + (rnd() - 0.5) * 0.7 : turn + j * 2.39996);
         spot(q, az, k, young, last && !pair);
+      }
+      if (tw.spines) {                         // one long one under each bud, or three
+        const u = _hdPerp(q.dir), v = _hdCross(q.dir, u), S = tw.spines;
+        for (let i = 0; i < S.each; i++) {
+          const a = (row.ranks === 2 ? j * Math.PI : turn + j * 2.39996) + (i - (S.each - 1) / 2) * 1.0;
+          _spPrick(B.wood, { at: _hdAdd(q.at, _hdMul(q.dir, -0.0015)), dir: q.dir }, _hdAdd(_hdMul(u, Math.cos(a)), _hdMul(v, Math.sin(a))), tw.r, S.len * (0.75 + 0.5 * thorn()), S.wide, handRgb(S.col));
+        }
       }
     }
   };
@@ -270,6 +298,7 @@ function sprigBuild(row, L, h, g, seed, how) {
     const pts = handPath(from, dir, toward, len, 6, 1).map((q, i) => (i ? _hdAdd(q, [(rnd() - 0.5) * tw.zig * len, 0, (rnd() - 0.5) * tw.zig * len]) : q));
     const first = B.wood.idx.length;
     sprigTwig(B, pts, r, Math.max(0.0005, r * 0.55), fresh ? young : old, young, 4);
+    if (tw.prickles) _spPrickles(B, pts, r, tw.prickles, thorn);
     if (bearing) nodesOf(pts, len > 3 * row.gap ? 0.14 : 0.35, 1, row.gap, len, fresh);
     const e = pts[pts.length - 1];
     B.ends.push([e[0], e[1], e[2], ..._hdUnit(_hdSub(e, pts[pts.length - 2]))]);
@@ -284,6 +313,7 @@ function sprigBuild(row, L, h, g, seed, how) {
     main.push([(rnd() - 0.5) * tw.zig * h * 1.2 * (i ? 1 : 0), top * t, (rnd() - 0.5) * tw.zig * h * (i ? 1 : 0)]);
   }
   sprigTwig(B, main, tw.r * 1.5, tw.r * 0.7, old, young, 5);
+  if (tw.prickles) _spPrickles(B, main, tw.r * 1.1, tw.prickles, thorn);
   B.ends.push([...main[8], ..._hdUnit(_hdSub(main[8], main[7]))]);
   // Side shoots, longest a little under half way up, shorter to both ends.
   const side = row.side, n = Math.max(0, Math.floor((top * 0.84) / side));

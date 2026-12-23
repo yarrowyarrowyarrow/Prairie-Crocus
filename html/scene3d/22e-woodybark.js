@@ -118,17 +118,17 @@ const WOODY_BARKS = {
   // longest at its joints), 362200545 (an older one, grey-brown under them).
   'ribes lacustre': {
     lift: 1.2,
-    prickles: { every: 0.0022, from: 0.0010, len: [0.0018, 0.0062], wide: 0.00026, hex: '#c09a66' },
+    prickles: { every: 0.0022, from: 0.0007, len: [0.0024, 0.0080], wide: 0.00040, hex: '#8c5f34', twigs: 0.85 },
     looks: [
-      { sheet: 'stem', face: ['#b48a57', '#8f6b45'], under: '#c7a273', mark: '#6b4f35' },
-      { sheet: 'strips', from: [0.005, 0.010], face: ['#968472', '#766554'], under: '#b28d62', mark: '#40342a' },
+      { sheet: 'stem', face: ['#a58c6b', '#83705a'], under: '#b9a184', mark: '#65523f' },
+      { sheet: 'strips', from: [0.007, 0.014], face: ['#968777', '#766859'], under: '#a68b6a', mark: '#40352b' },
     ],
   },
   // 255076546 (a pale buff cane, its spines a centimetre long and far apart,
   // brown, with fine bristles between).
   'ribes oxyacanthoides': {
     lift: 1.2,
-    prickles: { every: 0.0060, from: 0.0010, len: [0.0020, 0.0095], wide: 0.00040, hex: '#94704a' },
+    prickles: { every: 0.0055, from: 0.0007, len: [0.0020, 0.0100], wide: 0.00048, hex: '#8f5c30', twigs: 0.85 },
     looks: [
       { sheet: 'stem', face: ['#cdb893', '#a68e6e'], under: '#ddcaa8', mark: '#7a6248' },
       { sheet: 'strips', from: [0.006, 0.012], face: ['#8f8274', '#6f6358'], under: '#b7a182', mark: '#3c332b' },

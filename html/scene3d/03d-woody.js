@@ -715,7 +715,7 @@ function buildWoodyGeo(p, v) {
   const G = { P, p, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + d.form) + 131 * v),
               tube: Math.max(0.004, P.H * 0.0022),       // a branch thinner than this is a strip
-              canes: bark && bark.prickles ? [] : null };
+              canes: bark && bark.prickles ? [] : null, thorny: (bark && bark.prickles && bark.prickles.twigs) || 1.7 };
   if (P.crown) {                                  // its own outline (V3.63)
     G.env = (t) => _wdCrownEnvelope(P.crown, t, P.clear);
     G.bias = P.ground ? _WD_GROUND_BIAS : _WD_CROWN_BIAS[P.crown];   // a carpet spreads every way

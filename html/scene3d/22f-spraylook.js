@@ -97,7 +97,7 @@ function _spPhotoLeaf() {
   return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() }, uPale: { value: new THREE.Vector3(0.5, 0.56, 0.54) },
-                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uSunk: { value: 0 }, uLobe: { value: 0.8 }, uNew: { value: new THREE.Vector4() } },
+                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uSunk: { value: 0 }, uLobe: { value: new THREE.Vector2(0.8, 9) }, uNew: { value: new THREE.Vector4() } },
     vertexShader: `attribute vec3 aAt, aOwn;
 varying vec3 vAt, vOwn, vN;
 void main() {
@@ -107,15 +107,16 @@ void main() {
     fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
 varying vec3 vAt, vOwn, vN;       // across and up the blade in shares of its length, and how far to its margin; its own chance, how new, its shade
 uniform vec3 uCol, uBack, uFall, uPale;
-uniform float uTurn, uTurns, uWide, uQuilt, uSunk, uLobe;
+uniform float uTurn, uTurns, uWide, uQuilt, uSunk;
+uniform vec2 uLobe;              // how far off the midrib the main vein of its side lobes is, and of the pair below them
 uniform vec4 uVein, uNew;         // their kind, how many, how steep, how pale; an opening leaf's own colour, and how much of it is left
 void main() {
   float ax = abs( vAt.x ), y = vAt.y, off = ax, ph;
   if ( uVein.x < 0.5 ) ph = ( y - ax * uVein.z ) * uVein.y;                               // leaving the midrib, straight
   else if ( uVein.x < 1.5 ) ph = ( y - uVein.z * 1.5 * ax - 1.9 * ax * ax ) * uVein.y;     // and curving on to the tip
   else if ( uVein.x < 2.5 ) {                                                             // side veins off a main vein to each lobe
-    vec2 q = vec2( ax, y );
-    if ( atan( ax, max( y, 0.001 ) ) > 0.5 * uLobe ) q = vec2( abs( ax * cos( uLobe ) - y * sin( uLobe ) ), ax * sin( uLobe ) + y * cos( uLobe ) );
+    float way = atan( ax, y ), to = way > 0.5 * ( uLobe.x + uLobe.y ) ? uLobe.y : way > 0.5 * uLobe.x ? uLobe.x : 0.0;
+    vec2 q = vec2( abs( ax * cos( to ) - y * sin( to ) ), ax * sin( to ) + y * cos( to ) );
     off = q.x; ph = ( q.y - uVein.z * q.x ) * uVein.y;
   }
   else ph = vAt.x / uWide * uVein.y * 2.0 + 0.5;                                          // along it
@@ -221,7 +222,7 @@ function _spTake(sp, S) {
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.vein === 'palm' ? 1.1 : o.ruled == null ? 0.35 : o.ruled, o.pale);
-  u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uLobe.value = o.lobe || 0.8;
+  u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
   u.uWide.value = o.wide || 1;
   const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
   const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide, fore: 1.1 * sp.L * (row.parts ? row.parts.len : 1),
@@ -319,7 +320,7 @@ function sprigMaterial(preset, cut) {
     applySprigLook(shader, cut);
     if (wind > 0) applyWindShader(shader, wind, stiff);
   };
-  mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.many, SPRIG.crisp]);
+  mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.over, SPRIG.thin, SPRIG.many, SPRIG.crisp]);
   mat.userData.sprig = { state: cut.state, h: cut.sprig.h, leaves: cut.sprig.leaves };
   cut.mats.set(preset.key, mat);
   return mat;
@@ -362,21 +363,28 @@ ${_SP_OWN}
   vSpUp = normalize( ( modelViewMatrix * spUp ).xyz );
   vSpRight = cross( vSpUp, normalize( transformedNormal ) ) * aAlong.w;`).replace('#include <begin_vertex>', `#include <begin_vertex>
   // A card seen from its side is a line. It turns about its own twig toward the
-  // eye: most from the side, not at all from straight before it or behind it,
-  // so nothing jumps as a person walks round. Its light stays as it was.
+  // eye, the nearer of its faces first: most from beside it, not at all from
+  // straight before it or behind it. As the eye crosses its edge it goes over
+  // from one face to the other, quickly and not at once, so nothing jumps as a
+  // person walks round; and for as long as it is a line it draws in to its foot.
+  // The whole card by its foot, or its corners would each turn by their own
+  // measure. Its light stays as it was.
 #ifdef USE_INSTANCING
   mat4 spTo = modelViewMatrix * instanceMatrix;
 #else
   mat4 spTo = modelViewMatrix;
 #endif
-  vec3 spEye = - ( spTo * vec4( position, 1.0 ) ).xyz, spT = normalize( aAlong.xyz ), spN = normalize( normal - spT * dot( normal, spT ) ), spS = cross( spT, spN );
-  float spE = dot( spEye, normalize( mat3( spTo ) * spN ) ), spO = dot( spEye, normalize( mat3( spTo ) * spS ) );
-  float spPhi = ${f(SPRIG.turn)} * spO / max( length( vec2( spE, spO ) ), 0.0001 );
+  vec3 spT = normalize( aAlong.xyz ), spN = normalize( normal - spT * dot( normal, spT ) ), spS = cross( spT, spN );
+  vec3 spFoot = position - aSide.x * spS - aSide.y * aAlong.xyz, spEye = - ( spTo * vec4( spFoot, 1.0 ) ).xyz;
+  vec2 spAt = vec2( dot( spEye, normalize( mat3( spTo ) * spN ) ), dot( spEye, normalize( mat3( spTo ) * spS ) ) );   // where the eye is: before it, and to its side
+  spAt /= max( length( spAt ), 0.0001 );
+  float spPhi = ${f(SPRIG.turn)} * spAt.y * clamp( spAt.x / ${f(SPRIG.over)}, -1.0, 1.0 );
   transformed += aSide.x * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );
-  // One whose twig points at the eye is its leaves squeezed to slivers, and no turning helps: it draws in to its foot.
-  vec3 spFoot = position - aSide.x * spS - aSide.y * aAlong.xyz;
-  float spOn = dot( normalize( ( spTo * vec4( spFoot, 1.0 ) ).xyz ), normalize( mat3( spTo ) * aAlong.xyz ) );
-  transformed = mix( spFoot, transformed, smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - spOn * spOn ) ) ) );`);
+  // One whose twig points at the eye is its leaves squeezed to slivers, and no turning helps: it draws in too.
+  float spOn = dot( normalize( spEye ), normalize( mat3( spTo ) * aAlong.xyz ) );
+  float spLong = smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - spOn * spOn ) ) );
+  float spBroad = smoothstep( ${f(SPRIG.thin[0])}, ${f(SPRIG.thin[1])}, abs( spAt.x * cos( spPhi ) + spAt.y * sin( spPhi ) ) );
+  transformed = mix( spFoot, transformed, spLong * spBroad );`);
   shader.fragmentShader = (cut.state === 'bare' ? '#define SP_HAZE\n' : '') + `varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
 uniform sampler2D uSpFaces;

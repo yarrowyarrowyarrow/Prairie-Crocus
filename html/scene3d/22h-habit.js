@@ -75,6 +75,7 @@ const HABITS = {
   'salix discolor': { foot: 0.25, uneven: 0.9, share: [0.25, 0.4], angle: 0.5, crook: 0.12, up: 1.1, clump: 0.16, jut: 0.35, wand: 0.15 },
   'prunus virginiana': { foot: 0.18, uneven: 0.8, share: [0.26, 0.4], angle: 0.55, up: 0.8, clump: 0.14, jut: 0.3 },
   dasiphora: { stems: 1.4, foot: 0.22, uneven: 0.35, rise: 0.5, first: 0.24, share: [0.4, 0.48], angle: 0.5, crook: 0.12, up: 0.7, fill: 0.25, lobe: 0, clump: 0.05, jut: 0.06, wand: 0.08 },
+  ribes: { stems: 1.7, foot: 0.34, thick: 0.62, uneven: 0.75, rise: 0.5, share: [0.3, 0.42], angle: 0.6, crook: 0.13, up: 0.9, droop: 0.12, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.15 },
   salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
   'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9, jut: 0, wand: 0 },
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
@@ -214,7 +215,7 @@ function _hbWood(G, pts, rs) {
     const a = i === from && i ? _lbAdd(pts[i], _lbUnit(_lbAdd(pts[i - 1], pts[i], -1)), rs[i]) : pts[i];
     woodStrip(G.S, a, pts[i + 1], rs[i], rs[i + 1], shade);
   }
-  if (G.canes) for (let k = 0; k < pts.length - 1; k++) if (rs[k] > 1.7 * G.twig) G.canes.push({ a: pts[k], b: pts[k + 1], ra: rs[k], rb: rs[k + 1] });    // for its prickles (22e-woodybark.js)
+  if (G.canes) for (let k = 0; k < pts.length - 1; k++) if (rs[k] > G.thorny * G.twig) G.canes.push({ a: pts[k], b: pts[k + 1], ra: rs[k], rb: rs[k + 1] });    // for its prickles (22e-woodybark.js)
 }
 
 // `q`, brought back inside the outline if it has wandered out of it.

@@ -31,7 +31,7 @@
 //            `from` up it and how deep they `bite`, `twice` toothed, or a `shape` drawn by hand;
 //            how it lies: `droop`, `fold` along its midrib, `cup`, `wave` at its margin;
 //            its veins: `vein` pinnate, arc (curving to the tip), par (along it) or palm (a main vein to each lobe
-//            from the foot, `lobe` radians off the midrib, each with side veins of its own), how many side veins
+//            from the foot, `lobe` radians off the midrib, or two of them, each with side veins of its own), how many side veins
 //            to its length (`veins`), how pale (`pale`), and how the blade lies between them: `quilt`, raised in
 //            pads, or `sunk`, smooth but for a fine groove along each. `ruled` is how steeply it is cut into strips
 //            from midrib to margin (a deep lobe needs it steep), `other` a second outline some leaves have: [it, their share]
@@ -58,9 +58,6 @@ const _LR_MOOSE = [[0.012, 0], [0.13, 0.02], [0.24, 0.10], [0.32, 0.20], [0.36, 
 const _LR_CURRANT = [[0.012, 0], [0.14, -0.035], [0.27, 0.0], [0.37, 0.08], [0.45, 0.17], [0.44, 0.205], [0.50, 0.26], [0.475, 0.31], [0.43, 0.345],
                      [0.40, 0.36], [0.455, 0.42], [0.50, 0.51], [0.475, 0.54], [0.485, 0.61], [0.43, 0.63], [0.40, 0.69], [0.33, 0.68], [0.27, 0.655],
                      [0.235, 0.665], [0.262, 0.74], [0.232, 0.775], [0.225, 0.84], [0.16, 0.87], [0.13, 0.93], [0.06, 0.96], [0.002, 1]];
-const _LR_GOOSE = [[0.012, 0], [0.12, 0.0], [0.27, 0.05], [0.38, 0.14], [0.41, 0.19], [0.40, 0.22], [0.36, 0.29], [0.35, 0.31], [0.44, 0.40], [0.485, 0.50],
-                   [0.445, 0.545], [0.44, 0.60], [0.37, 0.615], [0.32, 0.665], [0.235, 0.63], [0.195, 0.62], [0.225, 0.73], [0.235, 0.80], [0.18, 0.85],
-                   [0.15, 0.92], [0.075, 0.945], [0.002, 1]];
 const _LR_OAK = [[0.012, 0], [0.04, 0.05], [0.12, 0.14], [0.16, 0.20], [0.12, 0.24], [0.13, 0.29], [0.24, 0.36], [0.24, 0.41], [0.13, 0.45], [0.10, 0.49],
                  [0.24, 0.54], [0.345, 0.62], [0.35, 0.68], [0.31, 0.71], [0.33, 0.77], [0.29, 0.83], [0.25, 0.85], [0.23, 0.91], [0.14, 0.93], [0.10, 0.985], [0.002, 1]];
 
@@ -100,6 +97,35 @@ const _LR_EDULE = _lrLobed([
   [[0.01, -0.004], [0.13, -0.04], [0.26, -0.04], [0.38, 0.03], [0.47, 0.13], [0.54, 0.25], [0.58, 0.37], [0.585, 0.49], [0.555, 0.62], [0.505, 0.75]],
   [[0.505, 0.75], [0.4, 0.66], [0.3, 0.595], [0.205, 0.535]],
   [[0.205, 0.535], [0.205, 0.61], [0.205, 0.7], [0.18, 0.79], [0.13, 0.87], [0.065, 0.945], [0.002, 1]]], 0.1, 0.055);
+// The currants (V4.72), each off its own photograph. Every one has a heart-shaped foot and veins that leave from it.
+// Wild Black: three sharp lobes cut half way, two small ones below, coarse teeth (663101311, 348404254).
+const _LR_AMERICANUM = _lrLobed([
+  [[0.012, 0], [0.08, -0.06], [0.2, -0.1], [0.34, -0.07], [0.49, 0.03]], [[0.49, 0.03], [0.43, 0.1], [0.385, 0.155]],
+  [[0.385, 0.155], [0.49, 0.225], [0.575, 0.35], [0.62, 0.48], [0.645, 0.63]], [[0.645, 0.63], [0.53, 0.595], [0.42, 0.56], [0.31, 0.52], [0.235, 0.49]],
+  [[0.235, 0.49], [0.268, 0.57], [0.285, 0.67], [0.25, 0.77], [0.17, 0.87], [0.08, 0.95], [0.002, 1]]], 0.095, 0.05);
+// Bristly Black: five narrow lobes cut nearly to the foot, each cut again (723397809, 409488652).
+const _LR_LACUSTRE = _lrLobed([
+  [[0.012, 0], [0.07, -0.08], [0.18, -0.14], [0.33, -0.15], [0.5, -0.08]], [[0.5, -0.08], [0.39, 0.0], [0.28, 0.05], [0.185, 0.08]],
+  [[0.185, 0.08], [0.33, 0.15], [0.49, 0.24], [0.6, 0.36], [0.66, 0.51]], [[0.66, 0.51], [0.53, 0.5], [0.41, 0.47], [0.29, 0.42], [0.19, 0.37], [0.13, 0.33]],
+  [[0.13, 0.33], [0.155, 0.42], [0.215, 0.52], [0.265, 0.62], [0.25, 0.73], [0.185, 0.84], [0.09, 0.94], [0.002, 1]]], 0.11, 0.085);
+// Wild Red: nearly round, three broad shallow lobes, short blunt teeth (106762265, 384654737).
+const _LR_TRISTE = _lrLobed([
+  [[0.012, 0], [0.07, -0.09], [0.19, -0.13], [0.33, -0.09], [0.45, 0.01], [0.52, 0.14], [0.565, 0.28], [0.575, 0.42], [0.56, 0.54]],
+  [[0.56, 0.54], [0.47, 0.57], [0.385, 0.6]], [[0.385, 0.6], [0.36, 0.7], [0.28, 0.81], [0.16, 0.91], [0.002, 1]]], 0.085, 0.035);
+// Northern Black: broader than long, three shallow pointed lobes, sharp uneven teeth (286793047, 291027407).
+const _LR_HUDSON = _lrLobed([
+  [[0.012, 0], [0.07, -0.1], [0.2, -0.14], [0.35, -0.09], [0.47, 0.02], [0.54, 0.16], [0.6, 0.32], [0.63, 0.47], [0.625, 0.61]],
+  [[0.625, 0.61], [0.5, 0.59], [0.39, 0.58], [0.3, 0.565]], [[0.3, 0.565], [0.315, 0.66], [0.275, 0.76], [0.19, 0.87], [0.085, 0.955], [0.002, 1]]], 0.08, 0.05);
+// Skunk: five pointed lobes, a maple's leaf made small (378557171, 503125913).
+const _LR_SKUNK = _lrLobed([
+  [[0.012, 0], [0.06, -0.1], [0.17, -0.17], [0.31, -0.17], [0.49, -0.09]], [[0.49, -0.09], [0.4, -0.01], [0.315, 0.06]],
+  [[0.315, 0.06], [0.45, 0.14], [0.565, 0.27], [0.63, 0.42], [0.665, 0.58]], [[0.665, 0.58], [0.54, 0.55], [0.42, 0.51], [0.3, 0.47], [0.215, 0.44]],
+  [[0.215, 0.44], [0.255, 0.54], [0.275, 0.65], [0.24, 0.76], [0.165, 0.87], [0.075, 0.955], [0.002, 1]]], 0.085, 0.055);
+// Wild Gooseberry: small, its lobes fans with a few deep blunt teeth (703047920, 375391623).
+const _LR_GOOSEBERRY = _lrLobed([
+  [[0.012, 0], [0.08, -0.03], [0.2, -0.02], [0.33, 0.05], [0.46, 0.15]], [[0.46, 0.15], [0.4, 0.195], [0.335, 0.215]],
+  [[0.335, 0.215], [0.45, 0.29], [0.53, 0.4], [0.56, 0.52], [0.53, 0.65]], [[0.53, 0.65], [0.43, 0.61], [0.33, 0.57], [0.24, 0.53]],
+  [[0.24, 0.53], [0.28, 0.62], [0.31, 0.73], [0.29, 0.84], [0.2, 0.93], [0.1, 0.975], [0.002, 1]]], 0.14, 0.085);
 const _LR_EDULE_PLAIN = _lrLobed([
   [[0.01, -0.003], [0.12, -0.03], [0.25, 0], [0.32, 0.08], [0.36, 0.2], [0.37, 0.33], [0.352, 0.46], [0.31, 0.6], [0.24, 0.74], [0.15, 0.865], [0.06, 0.955], [0.002, 1]]], 0.1, 0.045);
 
@@ -142,7 +168,7 @@ const LEAF_BY_GENUS = {
           leaf: { wide: 0.62, peak: 0.55, tip: 0.55, foot: 0.06, teeth: 9, bite: 0.03, from: 0.2, veins: 7, pale: 0.28, droop: 0.3, fold: 0.3 },
           twig: { col: '#824640', old: '#7d5d54', r: 0.0015 }, bud: { len: 0.004, wid: 0.0026, col: '#8f3a34' } },
   ribes: { gap: 0.017, side: 0.06, stalk: 0.6, weight: 0.5, spur: 4, spurGap: 0.026, flat: 0.7, gloss: 0.28, back: [1.45, 1.4, 1.6],
-           twig: { col: '#978672', old: '#7d7468', r: 0.0012 }, bud: { len: 0.006, wid: 0.0024, col: '#9a7a52' }, leaf: { pale: 0.32, quilt: 0.45, droop: 0.4 } },
+           twig: { col: '#978672', old: '#7d7468', r: 0.0012 }, bud: { len: 0.006, wid: 0.0024, col: '#9a7a52' }, leaf: { pale: 0.24, quilt: 0.14, sunk: 0.16, droop: 0.4, ruled: 0.92, vein: 'palm', lobe: [0.8, 1.55], veins: 8 } },
   salix: { gap: 0.0115, side: 0.058, angle: 0.6, aspect: 0.6, stalk: 0.09, weight: 0.4, back: [1.9, 1.8, 2.6], twig: { col: '#8a7458', old: '#77695a', r: 0.0013 },
            bud: { len: 0.006, wid: 0.0024, col: '#8a5a34', lean: 0.12 } },
   populus: { gap: 0.025, side: 0.085, stalk: 0.6, weight: 1.05, light: 0.7, stray: 1.2, spur: 5, spurGap: 0.038, back: [1.6, 1.5, 1.9], gloss: 0.5, flip: 0.16,
@@ -198,7 +224,8 @@ const LEAF_BY_SPECIES = {
     stalkCol: '#8f9468', parts: { pairs: [[0.4, 1, 0.9], [0.58, 0.66, 1.05]], len: 0.62, end: 0.6, last: 1.08 }, leaf: { wide: 0.34, peak: 0.54, foot: 0.14, tip: 0.5, droop: 0.2, fold: 0.3, veins: 3, pale: 0.25, quilt: 0 },
     twig: { col: '#7f6554', old: '#6f5f54', r: 0.0006, zig: 0.022 }, bud: { len: 0.003, wid: 0.0016, col: '#8a6a4a', lean: 0.3 } },
   'rosa woodsii': { tint: [1.12, 1, 1.25], parts: { pairs: [[0.28, 1.25, 0.8], [0.52, 1.2, 0.94], [0.76, 1.1, 1]], len: 0.38, end: 0.94 }, twig: { col: '#7e423e', old: '#7a5048', r: 0.0014 }, new: '#8fae5c' },
-  'rosa acicularis': { gap: 0.022, parts: { pairs: [[0.32, 1.2, 0.84], [0.64, 1.1, 1]], len: 0.42, end: 0.92 }, leaf: { wide: 0.58, peak: 0.5, tip: 0.65, teeth: 11, quilt: 0.3 } },
+  'rosa acicularis': { gap: 0.022, parts: { pairs: [[0.32, 1.2, 0.84], [0.64, 1.1, 1]], len: 0.42, end: 0.92 }, leaf: { wide: 0.58, peak: 0.5, tip: 0.65, teeth: 11, quilt: 0.3 },
+    twig: { prickles: { every: 0.003, len: [0.002, 0.006], wide: 0.0004, col: '#a07850' } } },
   'rosa arkansana': { gap: 0.017, parts: { pairs: [[0.22, 1.25, 0.72], [0.4, 1.2, 0.86], [0.58, 1.15, 0.96], [0.77, 1.05, 1]], len: 0.3, end: 0.95 }, leaf: { wide: 0.56, peak: 0.6 } },
   // Silver-grey-green, its margins waved, on twigs of brown scurf. (The sun here is warm, and turns a grey leaf to straw: the
   // tint gives back the green and the blue nine photographs have.)
@@ -241,7 +268,12 @@ const LEAF_BY_SPECIES = {
   'ledum groenlandicum': { through: 0.15, gap: 0.006, side: 0.06, stalk: 0.05, weight: 0.5, lean: 1.15, flip: 0.05, gloss: 0.25, back: [3.4, 1.5, 1], leaf: { wide: 0.24, peak: 0.5, tip: 0.6, cup: 0.9, droop: 0.4, veins: 9, quilt: 0.5 },
     twig: { col: '#8c6650', old: '#7a665a', r: 0.0013 }, bud: { len: 0.007, wid: 0.004, col: '#a0793e', lean: 0.1 } },
   'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
-  'ribes oxyacanthoides': { stalk: 0.45, leaf: { shape: _LR_GOOSE }, twig: { col: '#9c8a74', old: '#85786a' } },
+  'ribes oxyacanthoides': { stalk: 0.5, gloss: 0.3, leaf: { shape: _LR_GOOSEBERRY, lobe: [0.75, 1.3], veins: 6, sunk: 0.2 }, twig: { col: '#b3a184', old: '#8b7d6e',
+    prickles: { every: 0.006, len: [0.0015, 0.005], wide: 0.0004, col: '#8f5c30' }, spines: { each: 3, len: 0.0095, wide: 0.0006, col: '#8f5c30' } } },
+  'ribes hudsonianum': { stalk: 0.75, gloss: 0.18, leaf: { shape: _LR_HUDSON, quilt: 0.2, sunk: 0.22, veins: 9 } },
+  'ribes glandulosum': { stalk: 0.9, gloss: 0.3, leaf: { shape: _LR_SKUNK, lobe: [0.85, 1.7] }, twig: { col: '#8a5f48', old: '#775f50' } },
+  'ribes americanum': { stalk: 0.75, gloss: 0.25, leaf: { shape: _LR_AMERICANUM, quilt: 0.18 }, twig: { col: '#8d7a66', old: '#6f635a' } },
+  'ribes triste': { stalk: 0.7, gloss: 0.2, stalkCol: '#a35a4c', leaf: { shape: _LR_TRISTE, quilt: 0.2, sunk: 0.18, lobe: [0.75, 1.5], veins: 9 }, twig: { col: '#84685a', old: '#75675d' } },
   // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
   // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.
   'lonicera dioica': { gap: 0.062, side: 0.21, angle: 0.8, aspect: 0.74, stalk: 0.03, lean: 1.15, weight: 0.62, flat: 0.6, light: 0.9, flip: 0.16, gloss: 0.4,
@@ -253,7 +285,8 @@ const LEAF_BY_SPECIES = {
                              stalkCol: '#9a7a62', ribCol: '#8f8a5a', back: [1.3, 1.25, 1.45], parts: { pairs: [[0.3, 1.15, 0.92]], len: 0.56, end: 0.5, last: 1.06 },
                              leaf: { wide: 0.56, peak: 0.24, foot: 0.42, base: 0.6, tip: 1.15, point: 0.1, teeth: 0, veins: 5, pale: 0.2, quilt: 0.12, droop: 0.5, fold: 0.28 },
                              twig: { col: '#7a5a4a', old: '#8f7356', green: '#7c4a52', r: 0.0011 }, bud: { len: 0.007, wid: 0.003, col: '#8a6a4c', lean: 0.6 } },
-  'ribes lacustre': { stalk: 0.55, gloss: 0.4, leaf: { shape: _LR_GOOSE }, twig: { col: '#9c835f', old: '#86745f' } },
+  'ribes lacustre': { stalk: 0.7, gloss: 0.5, leaf: { shape: _LR_LACUSTRE, ruled: 1, pale: 0.3, quilt: 0.06, sunk: 0.22, lobe: [0.9, 1.7], veins: 7 }, twig: { col: '#a98a60', old: '#8a7862',
+    prickles: { every: 0.0022, len: [0.002, 0.0065], wide: 0.00045, col: '#8c5f34' }, spines: { each: 3, len: 0.0075, wide: 0.0005, col: '#8c5f34' } } },
 };
 
 // The row for a plant's leaves, or null where 22d-woodysprays.js does not make
