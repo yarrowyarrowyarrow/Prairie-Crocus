@@ -114,8 +114,11 @@
     const rows = L > 0.04 ? 2 : 1, wave = rnd() * 6.283, amp = 0.05 * L * (dead ? 2.5 : 1), fold = (w) => o.fold * Math.abs(w);
     for (const s of [1, -1]) {
       const base = part.pos.length / 3, n = E.length;
+      // Its teeth are of no two sizes and its sides not alike: each tooth's own
+      // share of `by`, from the leaf's `wave`, so that no dice are thrown for it.
+      const odd = (i, by) => { const z = Math.sin(wave * 57 + 3 * s + 13 * Math.floor((i - 4) / 3) + 100 * by) * 4375; return by * (z - Math.floor(z) - 0.5); };
       E.forEach(([x, w], i) => {
-        const j = i && i < n - 1 ? 1 : 0, xx = x + j * 0.02 * (rnd() - 0.5) + (i < 6 ? sweep * Math.min(1, w / 0.3) * (1 - i / 6) : 0), ww = w * o.slim * L * (1 + j * 0.2 * (rnd() - 0.5)), x0 = Math.min(1, Math.max(0, xx - 0.3 * w));
+        const j = i && i < n - 1 ? 1 : 0, xx = x + j * 0.02 * (rnd() - 0.5) + (i > 3 ? j * odd(i, 0.06) : 0) + (i < 6 ? sweep * Math.min(1, w / 0.3) * (1 - i / 6) : 0), ww = w * o.slim * L * (1 + j * 0.2 * (rnd() - 0.5)) * (1 + (i > 3 && i % 3 === 2 ? odd(i, 0.5) : 0)), x0 = Math.min(1, Math.max(0, xx - 0.3 * w));
         for (let k = 0; k <= rows - (i === n - 1 ? 1 : 0); k++) {              // its point is one point
           const f = k / rows, px = x0 + (xx - x0) * f, pw = ww * f, u = Math.min(1, pw / W), z = fold(pw) + amp * f * f * Math.sin(wave + px * 9 + (s > 0 ? 0 : 2)) - 0.25 * fold(pw) * f * f;
           const v = (0.94 + 0.1 * f) * (dead ? 0.85 + 0.3 * rnd() : 1), c = dead ? handLit(_hdMul(three(T.dead, 0.3 + 0.5 * f), v), 0.3) : [h[0] * v * (1 + (rim[0] - 1) * f * f), h[1] * v * (1 + (rim[1] - 1) * f * f), h[2] * v * (1 + (rim[2] - 1) * f * f)];

@@ -53,7 +53,7 @@
              live: ['#1e200d', '#333a1c', '#aeb594', '#3c1a12'], gone: ['#5b4426', '#7d5f38', '#c9ae7e', '#6d4d2a'], button: '#6e4024', spines: ['#dcc994', '#b48a45'] },
       // The brush of florets: how many, how far it stands out to the side and over the urn's mouth (m).
       brush: { n: 158, out: 0.0185, up: 0.0265, lean: 1.72, lobe: 0.0010, tube: 0.00036, glow: 1.75,
-               heart: ['#9a3cbc', '#b850d8', '#e694f4'], pale: '#ea86fb', pink: '#d842f8', dot: '#9c1fc2', stick: ['#cf84f0', '#9c5acc', '#7d479e'], old: '#b566ee', thread: ['#cc48f0', '#da62fa'], over: ['#76583a', '#aa885e', '#ccb189'] },
+               heart: ['#9a34b4', '#8c2a98', '#d04ae2'], pale: '#ea86fb', pink: '#d842f8', dot: '#9c1fc2', stick: ['#cf84f0', '#9c5acc', '#7d479e'], old: '#b566ee', thread: ['#cc48f0', '#da62fa'], over: ['#76583a', '#aa885e', '#ccb189'] },
       down: { n: 60, silk: 20, len: 0.023, hair: ['#f3e6c8', '#fff8e4'], core: '#efdfb8' },
       husk: { n: 110, len: [0.0075, 0.0125], col: ['#7a5f3b', '#b3946a', '#dac69e'] },
       // A leaf: how wide each half is (of its length), how deep its gaps go, how long a spine is (m).
