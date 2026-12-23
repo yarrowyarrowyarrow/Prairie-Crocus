@@ -68,6 +68,7 @@
   // how blunt its end, its teeth. `disc`: radius (m) and how far it domes.
   // `leaves`: nodes (whole, light), from and to up the stem, leaves a node,
   // a leaf's length as a share of the height, its width as a share of that.
+  // `low`: how much shorter its outermost stems are, for a plant that is a mound.
   // `deep`: how tall the cup under a head is, in radii of its disc. `down`: how
   // long the down of a head in seed.
   // `boughs`: a stem's branches (whole, light), where on it they leave, how far
@@ -87,15 +88,15 @@
       leaves: { n: [3, 2], from: 0.1, to: 0.5, per: 1, len: 0.11, wide: 0.2, teeth: 2 }, basal: 9, seed: '#b9b5a8', fuzzy: true, back: true },
     'grindelia squarrosa': {
       green: '#7fa066', stems: [5, 5, 3], out: 0.13, lean: 0.27, thick: 0.0026, stemA: '#8b5b4b', stemB: '#b9b184',
-      rays: [24, 10], ray: { len: 0.0105, wide: 0.25, peak: 0.55, tip: 0.6, teeth: 0, rows: 3 }, ray0: '#efb70e', ray1: '#f8d730', foot: '',
+      rays: [24, 10], ray: { len: 0.0105, wide: 0.24, peak: 0.6, tip: 0.5, teeth: 0, rows: 3 }, ray0: '#efb000', ray1: '#f8d00c', foot: '',
       disc: { rad: 0.0062, dome: 0.3, florets: 24 }, disc0: '#dca01a', disc1: '#c8a92c', cup: '#93b04e', ball: '#a9c65c',
       deep: 1.25, hooks: { rows: [3, 5], per: 13, len: 1 },
       boughs: { n: [8, 3], from: 0.3, to: 0.93, lean: 0.64, leaves: [10, 2], twigs: [1, 0], shoot: 5 },
       leaves: { n: [26, 6], from: 0.03, to: 0.95, per: 1, len: 0.075, most: 0.046, wide: 0.36, teeth: 8, peak: 0.55, foot: 0.75, tip: 0.8, stalk: 0 },
-      basal: 0, seed: '#6d4a2b', fuzzy: false },
+      basal: 0, seed: '#7a5636', dry: '#6b5644', fuzzy: false },
     'heterotheca villosa': {
-      green: '#8a9d7b', stems: [17, 16, 5], out: 0.27, lean: 0.5, thick: 0.0016, stemA: '#8b775b', stemB: '#a8b194',
-      rays: [13, 7], ray: { len: 0.0098, wide: 0.27, peak: 0.6, tip: 0.6, teeth: 0, rows: 3 }, ray0: '#f1b912', ray1: '#f9da2e', foot: '',
+      green: '#8a9d7b', stems: [18, 17, 5], out: 0.29, lean: 0.5, low: 0.3, thick: 0.0016, stemA: '#8b775b', stemB: '#a8b194',
+      rays: [13, 7], ray: { len: 0.0098, wide: 0.27, peak: 0.6, tip: 0.5, teeth: 0, rows: 3 }, ray0: '#f1b400', ray1: '#f9d40a', foot: '',
       disc: { rad: 0.0043, dome: 0.6, florets: 22, tall: 1.7 }, disc0: '#e6a51c', disc1: '#cd9320', cup: '#9caa82', ball: '#a4b189',
       deep: 1.7, down: 2.3, dry: '#8f7a5c', boughs: { n: [2, 2], from: 0.62, to: 0.93, lean: 0.55, leaves: [9, 2] },
       leaves: { n: [42, 7], from: 0.02, to: 0.97, per: 1, len: 0.075, most: 0.034, wide: 0.33, teeth: 0, peak: 0.55, foot: 0.4, tip: 0.9, stalk: 0.05 },
@@ -118,7 +119,7 @@
     const C = colours(), Q = T.hooks, deep = R * T.deep, rows = Q.rows[bud ? 1 : 0], ball = R * 1.18;
     handLathe(B.pig, o, ax, bud ? [[0, R * 0.4], [deep * 0.5, ball * 0.95], [deep * 1.05, ball * 0.85], [deep * 1.5, 0]]
       : [[0, R * 0.4], [deep * 0.5, ball], [deep + R * 0.2, R]], B.n(8, 5),
-              (k) => handLit(dry ? handMix(C.dry, C.stemA, 0.3) : handMix(C.cup, C.stemB, 0.1).map((v) => v * (0.62 + 0.25 * k)), 0.2));
+              (k) => handLit(dry ? handMix(C.dry, C.stemB, 0.15) : handMix(C.cup, C.ball, 0.5 * k).map((v) => v * (0.72 + 0.2 * k)), 0.2));
     for (let r = 0; B.whole() && r < rows; r++) {
       // Low scales lie out and back, high ones stand up; each row between the last.
       const x = (r + 0.5) / rows, lean = bud ? 1.75 - 1.6 * x : 1.7 - 0.75 * x, n = bud && r === rows - 1 ? 5 : Q.per;
@@ -126,7 +127,7 @@
         const f = handRing(ax, (j + 0.5 * (r % 2) + 0.3 * rnd()) / n * 6.2832, lean + 0.15 * rnd()), up = deep * (bud ? 0.15 + 1.45 * x : 0.12 + 0.8 * x);
         const wide = bud ? ball * Math.sqrt(Math.max(0.05, 1 - Math.pow((x - 0.35) / 0.68, 2))) : ball * (0.86 + 0.1 * x);
         handSheet(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, up), _hdMul(f.r, wide * 0.9))), f.t, f.n, {
-          len: R * Q.len * (0.8 + 0.4 * rnd()), wid: R * 0.26, rows: 2, cols: 1, profile: (y) => 1 - 0.55 * y,
+          len: R * Q.len * (0.8 + 0.4 * rnd()), wid: R * 0.33, rows: 2, cols: 1, profile: (y) => 1 - 0.6 * y,
           bend: (y) => 0.3 - 1.9 * y * y, col: (y) => handLit(dry ? handMix(C.dry, C.seed, 0.4) : handMix(C.cup, C.ball, 0.3 + 0.9 * y), 0.4) });
       }
     }
@@ -161,7 +162,7 @@
     }
     const seed = state === 'seed', spent = state === 'spent', top = _hdAdd(o, _hdMul(ax, R * (0.15 + deep)));
     // The disc: a dome of florets, opening from the rim.
-    const dome = R * T.disc.dome * (seed || spent ? 1.25 : 1), rr = R * (seed && T.fuzzy ? 1.15 : 1);
+    const dome = R * T.disc.dome * (seed || spent ? 1.25 : 1), rr = R * (seed && T.down ? 0.85 : seed && T.fuzzy ? 1.15 : 1);
     handLathe(B.pig, top, ax, [[0, rr], [dome * 0.45, rr * 0.9], [dome * 0.85, rr * 0.5], [dome, 0]], B.n(10, 6), (k) => {
       if (dry) return handLit(T.down ? handMix(C.dry, C.seed, 0.5) : C.dry, 0.15);
       if (seed) return handLit(C.seed, 0.2);
@@ -169,7 +170,7 @@
       return handLit(handMix(C.disc0, C.disc1, Math.min(1, Math.max(0, (k - old * 0.8) * 3))), 0.2);
     });
     if (whole) {
-      const nf = T.disc.florets || 40, tall = T.disc.tall || 1;
+      const nf = seed && T.down ? 32 : T.disc.florets || 40, tall = T.disc.tall || 1;
       for (let i = 0; i < nf; i++) {
         const k = Math.sqrt((i + 0.5) / nf), d = handRing(ax, i * 2.39996, (seed && T.down ? 2 : 1.45) * k).t;
         const at = _hdAdd(top, _hdAdd(_hdMul(handRing(ax, i * 2.39996, 1.571).t, rr * 0.92 * k), _hdMul(ax, dome * (1 - k * k) * 0.95)));
@@ -251,7 +252,7 @@
       const az = i * 2.39996 + rnd() * 0.5, out = Math.sqrt((i + 0.5) / stems);
       const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
       const d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
-      const len = H * (T.fuzzy ? 0.72 + 0.26 * rnd() : 0.82 + 0.17 * rnd());
+      const len = H * (T.fuzzy ? 0.72 + 0.26 * rnd() : 0.82 + 0.17 * rnd()) * (T.low ? 1.02 - T.low * out * out : 1);
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.75)), len, B.n(8, 4), 1);
       handTube(B.pig, pts, (k) => T.thick * (1 - 0.5 * k), B.n(5, 3), (k) => {
         const c = dry ? C.dry : handMix(C.stemA, C.stemB, Math.min(1, k * 1.3)), v = 0.66 + 0.34 * Math.min(1, k * 4);

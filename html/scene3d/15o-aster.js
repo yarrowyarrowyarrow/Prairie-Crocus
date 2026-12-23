@@ -180,11 +180,11 @@
     // share of the stem, its leaves and their length in metres).
     'symphyotrichum ericoides': {
       ray0: '#fbfbf7', ray1: '#ffffff', rayB: '#eceae2', rays: [12, 6], reach: [2.5, 0.6], broad: 0.66, old: 0.62,
-      stems: [14, 13, 5], out: 0.24, lean: 0.3, head: 0.0021, leaves: [100, 12],
+      stems: [13, 12, 5], out: 0.24, lean: 0.3, head: 0.0021, leaves: [100, 12],
       leaf: { len: 0.034, most: 0.027, wide: 0.17, foot: 0.7, stalk: 0, teeth: 0, fade: 0.3, droop: 0.05 },
       basal: 0, branches: [6, 3], red: 0.55, green: '#7d9757', thick: 0.48, stem0: '#6d4c3a',
       disc: ['#ecc23a', '#a4532f', '#b98a26'], cup0: '#b9c98c', cup1: '#5d7f3c', tiny: true,
-      wand: { heads: [20, 3], bare: 0.5, long: 0.32, from: 0.3, leaves: [44, 4], leaf: 0.0165 } },
+      wand: { heads: [21, 3], bare: 0.58, long: 0.32, from: 0.3, leaves: [44, 4], leaf: 0.0165 } },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -233,8 +233,9 @@
   // cup with a bract or two standing off it, a disc with a few florets up, and
   // each ray one piece, narrow at its foot. Thirty triangles; a bud is twelve.
   function tinyHead(B, o, ax, R, state, dry, rnd) {
-    const C = colours(), whole = B.whole(), h = R * 1.9, open = state !== 'bud', top = _hdAdd(o, _hdMul(ax, h));
-    const green = (k) => handLit(dry ? handMix(C.dry, C.stem0, 0.4) : handMix(C.cup0, C.cup1, 0.3 + 0.5 * k), 0.2);
+    // (In seed the cup has opened out flat under its brush.)
+    const C = colours(), whole = B.whole(), h = R * (state === 'seed' ? 1.1 : 1.9), open = state !== 'bud', top = _hdAdd(o, _hdMul(ax, h));
+    const green = (k) => handLit(dry ? handMix(C.dry, C.pappus, 0.3) : handMix(C.cup0, C.cup1, 0.3 + 0.5 * k), 0.2);
     handLathe(B.pig, o, ax, open ? [[0, R * 0.3], [h, R * 0.95]] : [[0, R * 0.35], [h * 0.75, R * 0.85]], whole ? 4 : 3, green);
     if (!open) {
       // The rays rolled up, white, in the mouth of a bud soon to open.
@@ -248,8 +249,8 @@
     }
     if (state === 'seed') {
       for (let j = 0; j < (whole ? 3 : 1); j++) {
-        handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, h * 0.7)), ax, _hdTurn(_hdPerp(ax), ax, j * 1.0472 + o[0] * 90), {
-          len: R * 3.4, wid: R * 4, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT,
+        handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, h * 0.5)), ax, _hdTurn(_hdPerp(ax), ax, j * 1.0472 + o[0] * 90), {
+          len: R * 3.6, wid: R * 4.4, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT,
           col: () => handLit(dry ? handMix(C.pappus, C.dry, 0.35) : C.pappus, 0.95) });
       }
       return;

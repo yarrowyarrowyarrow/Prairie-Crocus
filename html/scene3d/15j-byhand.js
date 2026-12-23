@@ -413,12 +413,13 @@ function handSliver(part, p, t, side, len, wid, out, c0, c1) {
 // A flower's face in one piece, for heads a few millimetres across: `n` points
 // about its middle at `c`, their ends and the notches between them each [how far
 // out, how far up `ax`]. With no notches it is a cone or a dome of `n` sides.
-function handStar(part, c, ax, turn, n, tip, notch, c0, c1) {
+// `vary`: how unlike in length its points are, a share.
+function handStar(part, c, ax, turn, n, tip, notch, c0, c1, vary) {
   const u = _hdPerp(ax), v = _hdCross(ax, u), at = part.pos.length / 3, m = notch ? 2 * n : n;
   _hdVert(part, c, c0, 9, 0);
   for (let j = 0; j < m; j++) {
-    const a = turn + j / m * 6.2832, q = notch && j % 2 ? notch : tip;
-    _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(ax, q[1]), _hdAdd(_hdMul(u, Math.cos(a) * q[0]), _hdMul(v, Math.sin(a) * q[0])))), q === tip ? c1 : c0, 9, 0);
+    const a = turn + j / m * 6.2832, q = notch && j % 2 ? notch : tip, r = q[0] * (vary && q === tip ? 1 + vary * Math.sin(j * 5.3 + turn * 7) : 1);
+    _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(ax, q[1]), _hdAdd(_hdMul(u, Math.cos(a) * r), _hdMul(v, Math.sin(a) * r)))), q === tip ? c1 : c0, 9, 0);
   }
   for (let j = 0; j < m; j++) part.idx.push(at, at + 1 + j, at + 1 + (j + 1) % m);
 }
