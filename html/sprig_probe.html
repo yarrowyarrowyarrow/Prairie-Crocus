@@ -105,6 +105,38 @@ function sheet(w) {
   return got;
 }
 
+// What a crown's shadow lets by (V4.80): many of its cards laid flat, each some
+// sixteen pixels across as the sun's shadow map has them, in the very material
+// the shadow is drawn with. How much of the sheet is written, beside how much of
+// it the cards' picture covers, for a crown `tall` metres high.
+function cast(w, tall) {
+  const T = w.THREE, R = w.eval('renderer'), N = 24, px = 16 * N;
+  let look = null;
+  w.eval('plantsGroup').traverse((o) => {
+    if (!look && o.castShadow && o.material && !Array.isArray(o.material) && o.material.userData.sprig) look = [...w.eval('_SPRIG_LOOKS').values()].find((l) => l.map === o.material.map);
+  });
+  if (!look) return null;
+  const at = [], uv = [], own = [];
+  for (let i = 0; i < N * N; i++) {
+    const x = i % N, y = Math.floor(i / N), k = [((i * 0.61803) % 1), ((i * 0.75488) % 1), ((i * 0.56984) % 1), 0];
+    for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { at.push((x + a) / N, (y + b) / N / tall, 0); uv.push(a, b); own.push(...k); }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(at, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('aAlong', new T.Float32BufferAttribute(own, 4));
+  const S = new T.Scene(), cam = new T.OrthographicCamera(0, 1, 1, 0, -1, 1), rt = new T.WebGLRenderTarget(px, px), was = R.getClearColor(new T.Color()).clone(), wasA = R.getClearAlpha();
+  const mesh = new T.InstancedMesh(geo, look.depth, 1), buf = new Uint8Array(px * px * 4);
+  mesh.setMatrixAt(0, new T.Matrix4().makeScale(1, tall, 1));             // its body is stretched to its height
+  mesh.frustumCulled = false; S.add(mesh);
+  R.setClearColor(0xffffff, 1); R.setRenderTarget(rt); R.clear(); R.render(S, cam);
+  R.readRenderTargetPixels(rt, 0, 0, px, px, buf);
+  R.setRenderTarget(null); R.setClearColor(was, wasA); rt.dispose(); geo.dispose();
+  let laid = 0, cover = 0;
+  for (let i = 0; i < buf.length; i += 4) if (buf[i] + buf[i + 1] + buf[i + 2] + buf[i + 3] < 1020) laid++;
+  const pic = look.map.image.data;
+  for (let i = 3; i < pic.length; i += 4) cover += pic[i] / 255;
+  return { laid: laid / (px * px), cover: cover / (pic.length / 4), through: look.row.through };
+}
+
 async function run(w, job, blind) {
   const res = { scenes: {}, blind: blind };
   if (blind) { w.handPhotograph = () => null; w.eval('_spCan = null'); }
@@ -117,7 +149,7 @@ async function run(w, job, blind) {
     await until(() => w.permaModelsReady(), 60000);
     await sleep(300);
     w.eval('windUniforms').uWindAmp.value = 0;             // still air: how full a May birch looks went by the moment it was drawn at
-    const row = { sheet: sheet(w), round: [], sizes: {} };
+    const row = { sheet: sheet(w), cast: cast(w, 5), low: cast(w, 1), round: [], sizes: {} };
     for (let k = 0; k < (j.round || 0); k++) row.round.push(drawn(w, k / j.round, 200));
     for (const px of j.sizes || []) row.sizes[px] = drawn(w, 0.1, px);
     // Flowers and fruit, and how far each stands from the nearest twig's end it was offered.

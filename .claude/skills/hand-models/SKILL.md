@@ -130,7 +130,9 @@ are never committed.
 8. **A tree's or a shrub's green.** `python tools/hand_models/greens.py PICTURES
    PHOTOGRAPHS` measures July crowns against their photographs and prints the
    row for `LEAF_TINTS` (`html/scene3d/22c-leafrows.js`). Look at several kinds
-   together: alone, a green too vivid looks right.
+   together: alone, a green too vivid looks right. It also measures how dark the
+   crown's shaded half is (V4.80). For that the pictures' scene needs a `focus`:
+   without one a small shrub stands outside the sun's shadow.
 
 ## Several hands at once
 

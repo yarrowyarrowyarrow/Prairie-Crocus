@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-tools/hand_models/greens.py — is a crown as green as its photographs? (V4.79)
+tools/hand_models/greens.py — is a crown as green as its photographs, and as
+dark in its own shade? (V4.79, V4.80)
 
     python tools/hand_models/greens.py PICTURES PHOTOGRAPHS
 
@@ -22,6 +23,13 @@ grass is redder than any leaf, so red is barely moved. All the way is for the
 plants in ``WHOLE``, needles and grey leaves, whose photographs show the whole
 plant and little else.
 
+``shade`` is how light the darker half of a crown's green is beside its lighter
+half (V4.80): a leaf's shadow lets light by (``SPRIG_LETS`` in
+``html/scene3d/22f-spraylook.js``) by as much as brought that to what the
+photographs have, in crowns of any depth. A picture says nothing of it unless
+its scene has a ``focus``: the sun's shadow is fitted to a yard's, and without
+one a small shrub stands outside it, lit from everywhere.
+
 It draws nothing and reaches no network. Dev tool: nothing in ``src/`` imports
 it and the installers leave ``tools/`` out.
 """
@@ -42,9 +50,8 @@ WHOLE = {"larix laricina", "pinus banksiana", "shepherdia canadensis",
 CROWN = (0.2, 0.05, 0.8, 0.75)
 
 
-def green(path, box=None):
-    """``(green over red, blue over green)`` of the middling plainly green
-    pixel of a picture, or None with too few of them to say."""
+def read(path, box=None):
+    """A picture's pixels, a row each of red, green and blue from 0 to 1."""
     import numpy as np
     from PIL import Image
     im = Image.open(path).convert("RGB")
@@ -52,17 +59,42 @@ def green(path, box=None):
         w, h = im.size
         im = im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
     im.thumbnail((320, 320))
-    a = np.asarray(im).astype(float).reshape(-1, 3) / 255
+    return np.asarray(im).astype(float).reshape(-1, 3) / 255
+
+
+def leaves(a):
+    """The plainly green pixels of ``a``, dark ones too, or None with too few
+    of them to say."""
+    import numpy as np
     r, g, b = a.T
     top, low = a.max(1), a.min(1)
     spread = np.maximum(top - low, 1e-6)
     # Its hue, for a pixel that is more green than blue: 60 yellow, 120 green.
     hue = np.where(r >= g, 60 * (g - b) / spread, 120 + 60 * (b - r) / spread)
-    k = (g >= b) & (hue > 58) & (hue < 160) & (spread / np.maximum(top, 1e-6) > 0.15) & (top > 0.15) & (top < 0.92)
-    if k.sum() < 0.06 * len(a):
+    k = (g >= b) & (hue > 58) & (hue < 160) & (spread / np.maximum(top, 1e-6) > 0.15) & (top < 0.92)
+    return a[k] if (k & (top > 0.15)).sum() >= 0.06 * len(a) else None
+
+
+def green(a):
+    """``(green over red, blue over green)`` of the middling plainly green
+    pixel of ``a`` (``read``), or None with too few of them to say."""
+    import numpy as np
+    k = leaves(a)
+    if k is None:
         return None
-    return (float(np.median((g / np.maximum(r, 1e-3))[k])),
-            float(np.median((b / np.maximum(g, 1e-3))[k])))
+    r, g, b = k[k.max(1) > 0.15].T
+    return float(np.median(g / np.maximum(r, 1e-3))), float(np.median(b / np.maximum(g, 1e-3)))
+
+
+def shade(a):
+    """How light the darker half of the green in ``a`` is beside its lighter
+    half, by their middling pixels, or None."""
+    import numpy as np
+    k = leaves(a)
+    if k is None:
+        return None
+    y = np.sort(k @ (0.2126, 0.7152, 0.0722))
+    return float(np.median(y[:len(y) // 2]) / np.median(y[len(y) // 2:]))
 
 
 def factors(mine, theirs, every, whole=False) -> list:
@@ -86,17 +118,18 @@ def tints(source: str) -> dict:
 
 
 def measured(pictures: Path, photographs: Path) -> dict:
-    """``{species: (its picture's green, its photographs' or None)}``."""
+    """``{species: (its picture's green, its photographs' or None, its
+    picture's shade, its photographs')}``."""
     out = {}
     for f in sorted(pictures.glob("*.jpg")):
         m = re.match(r"([a-z]+)_([a-z-]+?)_m?7_\w+$", f.stem)
-        mine = m and green(f, CROWN)
-        if not mine:
+        a = read(f, CROWN) if m else None
+        if a is None or not green(a):
             continue
-        got = [green(p) for p in sorted((photographs / f"{m.group(1)}_{m.group(2)}").glob("*.jpg"))]
-        got = [v for v in got if v]
-        out[f"{m.group(1)} {m.group(2)}"] = (
-            mine, tuple(statistics.median(v[i] for v in got) for i in (0, 1)) if len(got) >= 3 else None)
+        got = [read(p) for p in sorted((photographs / f"{m.group(1)}_{m.group(2)}").glob("*.jpg"))]
+        got = [(*green(p), shade(p)) for p in got if green(p)]
+        theirs = [statistics.median(v[i] for v in got) for i in (0, 1, 2)] if len(got) >= 3 else None
+        out[f"{m.group(1)} {m.group(2)}"] = (green(a), theirs and tuple(theirs[:2]), shade(a), theirs and theirs[2])
     return out
 
 
@@ -106,13 +139,13 @@ def main(argv=None) -> int:
         print(__doc__)
         return 2
     got = measured(Path(argv[0]), Path(argv[1]))
-    seen = [t for _, t in got.values() if t]
+    seen = [v[1] for v in got.values() if v[1]]
     if not seen:
         print("no picture here has three photographs of its plant with green in them")
         return 1
     every = tuple(statistics.median(t[i] for t in seen) for i in (0, 1))
     now = tints(LEAVES.read_text(encoding="utf-8"))
-    for name, (mine, theirs) in got.items():
+    for name, (mine, theirs, dark, their_dark) in got.items():
         if not theirs:
             print(f"{name:30s} no photographs to say")
             continue
@@ -120,10 +153,11 @@ def main(argv=None) -> int:
         old = now.get(name)
         row = [round(a * b, 2) for a, b in zip(old, by)] if old else None
         print(f"{name:30s} green/red {mine[0]:.2f}, photographs {theirs[0]:.2f}   blue/green {mine[1]:.2f}, "
-              f"photographs {theirs[1]:.2f}   " + (f"'{name}': {row}" if row else
+              f"photographs {theirs[1]:.2f}   shade {dark:.2f}, photographs {their_dark:.2f}   " + (f"'{name}': {row}" if row else
                                                    "its tint by " + str([round(v, 2) for v in by])))
-    apart = [m[1] / t[1] for m, t in got.values() if t]
-    print(f"{len(apart)} plants: the middling crown has {statistics.median(apart):.2f} of its photographs' blue")
+    known = [v for v in got.values() if v[1]]
+    print(f"{len(known)} plants: the middling crown has {statistics.median(v[0][1] / v[1][1] for v in known):.2f} of its "
+          f"photographs' blue; its shade is {statistics.mean(abs(v[2] - v[3]) for v in known):.3f} from theirs")
     return 0
 
 
