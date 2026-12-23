@@ -129,9 +129,11 @@ def load_project(path: str) -> dict:
         data = json.load(f)
     # Checked before it is upgraded, drawn or remembered: the file may be a
     # stranger's (src/design_safety.py, V4.32).
-    from src import design_safety, yard_upgrade
+    from src import design_plants, design_safety, yard_upgrade
     design_safety.check(data)
     yard_upgrade.upgrade(data)
+    # Its plants by name: their numbers are the catalogue's it was saved with.
+    design_plants.repoint(data)
     return data
 
 
