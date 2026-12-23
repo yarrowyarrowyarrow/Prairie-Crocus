@@ -110,7 +110,7 @@
       carry: { bud: [0.24, 420], flower: [0.22, 420], late: [0.24, 420], rest: [0.3, 420], ends: { bud: 0.24, flower: 0.2, late: 0.24, rest: 0.16 } },
       petal: ['#ffda00', '#ffd200', '#ffde08'], base: '#efbe00', edge: '#ffe628', old: '#d29a20', stamen: '#f2cf20', anther: '#c08022',
       middle: '#c6b840', middle2: '#a9ac3e', sepal: '#8fa552', sepal2: '#b0b860', bract: '#86a04e', stalk: '#a56a4c',
-      cup1: '#aeb95a', cup2: '#c9cc82', tan: '#cfa98a', anther2: '#744629', star1: '#b57656', star2: '#6c402c', bract2: '#674433', button: '#b28c5e', wood: '#6f5546',
+      cup1: '#aeb95a', cup2: '#c9cc82', tan: '#cfa98a', anther2: '#744629', star1: '#a4683a', star2: '#58331f', bract2: '#674433', button: '#a98a55', wood: '#6f5546',
     },
     'rosa woodsii': {
       len: 0.088, wid: 0.12, spread: 0.7, back: 0, stem: 0.026,
@@ -136,7 +136,7 @@
       petal: ['#cf60d8', '#c956cc', '#d67fde'], base: '#fae8fa', edge: '#c550cc', old: '#dba2e2', stamen: '#f6d25c', anther: '#eaa826', anther2: '#96692a',
       middle: '#f0c850', middle2: '#d8ae3e', sepal: '#7c9a55', sepal2: '#a3b375', budpink: '#c8408f', stalk: '#8b8a4e', stalk2: '#8c4448', wood: '#7d3f40',
       green: '#86a558', tuft: '#c79a52', tuft2: '#8b6533', ripe: ['#cb2c1c', '#bf2420', '#d23a20'], shade: '#861a12', glint: '#ffb49c', beak: '#c29a6c', beak2: '#8f6640',
-      dry: ['#7c2716', '#8f2d1a', '#6a2414'], beakdry: '#6b5236',
+      dry: ['#5c2411', '#6e2a16', '#4a2012'], beakdry: '#6b5236',
     },
     'rosa acicularis': {
       like: 'rosa woodsii', len: 0.09, wid: 0.13, stem: 0.028,
@@ -151,7 +151,7 @@
       bud: [0.021, 0.0046], hip: { len: 0.0195, rad: 0.0059, neck: 0.17, beak: [0.0125, 0.0026, 0.12] },
       carry: { bud: [0.28, 380], flower: [0.3, 400], late: [0.28, 380], fruit: [0.3, 380], held: [0.24, 300], ends: { bud: 0.3, flower: 0.3, late: 0.3 } },
       petal: ['#d946b0', '#d044b8', '#de62c2'], base: '#f0bfe4', edge: '#cc38a4', old: '#e2a0d4', budpink: '#c22a88',
-      ripe: ['#dc4327', '#cf3520', '#e0522e'], shade: '#9a2716', beak: '#a9694d', beak2: '#7d4236', dry: ['#8e2a20', '#55393a', '#7a2c1c'], beakdry: '#5f463a',
+      ripe: ['#dc4327', '#cf3520', '#e0522e'], shade: '#9a2716', beak: '#a9694d', beak2: '#7d4236', dry: ['#9a2f24', '#4b3a3c', '#662a1e'], beakdry: '#5f463a',
     },
     'rosa arkansana': {
       like: 'rosa woodsii', len: 0.072, wid: 0.126, stem: 0.017,
@@ -168,7 +168,7 @@
       bud: [0.02, 0.0043], hip: { len: 0.0116, rad: 0.006, neck: 0.08, beak: [0.0125, 0.0028, 1.0] },
       carry: { bud: [0.4, 300], flower: [0.45, 320], late: [0.4, 300], fruit: [0.4, 280], held: [0.36, 260], ends: { bud: 0.3, flower: 0.3, late: 0.3 } },
       petal: ['#df72c6', '#d864b8', '#e694d6'], base: '#fff5fc', edge: '#d04eb0', old: '#e8b8e0', budpink: '#d03c92',
-      ripe: ['#cf3a26', '#bd2a22', '#d65a38'], beak: '#c08a68', beak2: '#a8604e', dry: ['#7e2430', '#8f2c34', '#5f2228'], beakdry: '#46322c',
+      ripe: ['#cf3a26', '#bd2a22', '#d65a38'], beak: '#c08a68', beak2: '#a8604e', dry: ['#74202e', '#862833', '#542029'], beakdry: '#46322c',
     },
   };
   // What is not said of a kind that is `like` another is that one's.
@@ -312,19 +312,20 @@
   // The same cup dried and open, as it stands all winter: a brown star round a
   // fuzzy tan button.
   function star(B, o, ax, r, turn, rnd) {
-    const C = colours(), P = B.pig, whole = B.whole(), open = 0.75 + 0.3 * rnd(), warm = rnd();
+    const C = colours(), P = B.pig, whole = B.whole(), open = 0.62 + 0.34 * rnd(), warm = rnd();
     const inside = handLit(handMix(C.star1, C.star2, 0.45 * warm), 0.3), outside = handMix(C.star2, C.bract2, warm);
     for (let k = 0; k < 5; k++) {
       const f = handRing(ax, turn + k * 1.2566, open + 0.15 * Math.sin(k * 3.1 + turn));
       if (whole) {
-        handSheet(P, _hdAdd(o, _hdMul(f.r, r * 0.16)), f.t, f.n, { len: r * 1.12, wid: r * 0.74, rows: 3, cols: 2, cup: 0.7, bend: [0.35, -0.65],
+        handSheet(P, _hdAdd(o, _hdMul(f.r, r * 0.16)), f.t, f.n, { len: r * 1.12, wid: r * 0.84, rows: 3, cols: 2, cup: 0.8, bend: [0.35, -0.65],
           profile: (x) => (x < 0.4 ? 0.62 + 0.38 * x / 0.4 : Math.pow(Math.max(0, 1 - (x - 0.4) / 0.6), 0.8)),
-          col: (x) => handLit(handMix(inside, C.button, 0.35 * (1 - x)), 0.3), back: () => outside });
+          // Lit along its middle and dark at its foot and its edges, as a dry cup is.
+          col: (x, u) => handLit(handMix(handMix(C.star2, inside, Math.min(1, 0.2 + 2.4 * x)), C.star2, 0.6 * u * u + 0.3 * x * x), 0.3), back: () => outside });
         const g = handRing(ax, turn + (k + 0.5) * 1.2566, open + 0.35);
         dart(P, _hdAdd(o, _hdMul(g.r, r * 0.3)), g.t, _hdCross(ax, g.r), r * 0.85, r * 0.26, handLit(outside, 0.15));
       } else dart(P, o, f.t, _hdCross(ax, f.r), r * 1.12, r * 0.95, inside, handLit(outside, 0.2), outside);
     }
-    if (whole) handLathe(P, _hdAdd(o, _hdMul(ax, r * 0.08)), ax, [[0, r * 0.3], [r * 0.2, r * 0.36], [r * 0.36, r * 0.2], [r * 0.4, 0]], 7, (k, a) => handLit(handMix(C.star2, C.button, 0.4 + 0.5 * k + 0.25 * Math.sin(a * 3)), 0.2));
+    if (whole) handLathe(P, _hdAdd(o, _hdMul(ax, r * 0.08)), ax, [[0, r * 0.26], [r * 0.16, r * 0.3], [r * 0.29, r * 0.17], [r * 0.32, 0]], 7, (k, a) => handLit(handMix(C.star2, C.button, 0.35 + 0.45 * k + 0.35 * Math.sin(a * 3 + 9 * k)), 0.2));
     else dart(P, _hdAdd(o, _hdMul(ax, r * 0.3)), _hdPerp(ax), _hdCross(ax, _hdPerp(ax)), r * 0.35, r * 0.6, handLit(C.button, 0.2));
   }
 

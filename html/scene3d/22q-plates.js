@@ -100,7 +100,8 @@
   // variant, how wide (m), how far out they stand by the mound's own edge, how
   // wide a lobe is by its length and how far they lean out, null for none; set's
   // third is what winter leaves; amber, by variant, the share of its ripe berries
-  // still orange; gloss, a berry's light [strength, from, width].
+  // still orange; gloss, a berry's light [strength, from, width]; spot, how wide the
+  // small bright point on a clear one is, by its radius.
   const KINDS = {
     'cornus sericea': {
       len: 0.056, wid: 0.086, spread: 1, far: 'plate', back: 0,
@@ -122,7 +123,7 @@
       fruit: { stem: 0.03, out: 0.0118, up: 0.024, fall: 0.6, rays: 6, crowd: 0.5, lean: 0.6, n: [28, 21, 32] },
       small: 0.0044, stand: 1.12, shut: [0.0032, 0.0014], heads: [0.96, 0.9, 0.95, 0.84, 0.97, 0.93, 0.95], tan: [0.62, 0.34, 0.8],
       ring: { n: [9, 8, 10], across: 0.0195, far: 1.24, wid: 0.76, lean: 0.5 },
-      set: [[0, 0, 0], [17, 12, 21], [11, 6, 14]], berry: 0.0045, gloss: [0.45, 0.85, 0.14],
+      set: [[0, 0, 0], [17, 12, 21], [11, 6, 14]], berry: 0.0045, gloss: [0.06, 0.4, 0.6], spot: 0.24,
       carry: { bud: [0.45, 760], flower: [0.5, 860], late: [0.5, 860], turn: [0.4, 680], fruit: [0.4, 680], held: [0.26, 420] },
       cream: '#f3ebc6', cream2: '#f8f2d6', petal: '#fbfcf8', shade: '#e9efdc', disc: '#e6dba0', tan1: '#c79a62', tan2: '#a8703e', anther: '#efe2ae', dot: '#cfa76a', bud: '#eef0cf', young: '#c3d192', ovary: '#a9bd72',
       stalk: '#93ab5c', stalk1: '#a4b35e', wood: ['#a83844', '#8c2f3a', '#9b3a3c'], dead: '#4d3a30', knob: '#8a4a3a', knob2: '#a9a45a', stub: '#3a2a22',
@@ -296,6 +297,12 @@
       const body = handMix(foot, col, 0.35 + k * 1.5), g = T.gloss || [0.55, 0.78, 0.2];
       return handLit(handMix(body, C.glint, whole ? g[0] * Math.max(0, Math.min(1, (d - g[1]) / g[2])) : 0), 0.25);
     });
+    if (whole && T.spot) {                                   // a clear one's small bright point, soft at its edge, laid on it
+      const at = B.pig.pos.length / 3, mid = _hdAdd(o, _hdMul(ax, r * 0.97)), p = _hdPerp(sun), q = _hdCross(sun, p), edge = handLit(handMix(col, C.glint, 0.12), 0.25);
+      _hdVert(B.pig, _hdAdd(mid, _hdMul(sun, r * 1.03)), handLit(C.glint, 0.2), 9, 0);
+      for (let j = 0; j < 6; j++) _hdVert(B.pig, _hdAdd(_hdAdd(mid, _hdMul(sun, r)), _hdAdd(_hdMul(p, Math.cos(j * 1.0472) * r * T.spot), _hdMul(q, Math.sin(j * 1.0472) * r * T.spot * 1.4))), edge, 9, 0);
+      for (let j = 0; j < 6; j++) B.pig.idx.push(at, at + 1 + j, at + 1 + (j + 1) % 6);
+    }
     const end = _hdAdd(o, _hdMul(ax, r * 1.9));
     if (!whole) { if (!T.small) dart(B.pig, _hdSub(end, _hdMul(ax, r * 0.02)), ax, U, r * 0.35, r * 0.55, handLit(C.eye, 0.05)); return; }
     handLathe(B.pig, end, ax, [[-r * 0.05, r * 0.23], [r * 0.06, r * 0.17], [r * 0.03, 0]], 6, () => handLit(C.eye, 0.05));
