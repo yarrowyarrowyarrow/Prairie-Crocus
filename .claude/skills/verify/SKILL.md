@@ -114,7 +114,9 @@ python scripts/render_yard.py --still --out <dir>
 It plans a whole lot, builds its scene with the app's own `build_scene` and
 draws it with the app's own viewer, into two contact sheets: `yard.jpg` (the
 yard from the window's named views) and `time.jpg` (one view through the
-years, the seasons and the day). **Read both.** `--design <file.perma.geojson>`
+years, the seasons and the day). **Read both.** `python tools/app_3d_window.py <design> <dir>` opens a design in
+the app itself and names any shader a second driver refuses (V4.81); how things
+look is for these two sheets. `--design <file.perma.geojson>`
 renders a saved design instead, `--tiles` also saves each picture on its own,
 `--light` writes the measured light sheet, and `--viewer-root <another
 checkout's html/>` draws the same scenes with an older viewer for a

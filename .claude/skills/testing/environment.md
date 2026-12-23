@@ -31,7 +31,9 @@ thread ends the test process. **Under it Qt WebEngine offers a page no WebGL**, 
 SwiftShader's switches, and the 3D viewer's chunks throw at load. A test that needs the 3D page
 running inside Qt runs its window in a child process with `--disable-gpu` taken out and
 `_support.SWIFTSHADER` put in, so no other test's process sees either switch:
-`tests/test_scene3d_round_trip.py` is the pattern (V4.08). **Each test process also gets its own data folder and settings, and
+`tests/test_scene3d_round_trip.py` is the pattern (V4.08). To open a design in the app's own 3D
+window with no screen, run `python tools/app_3d_window.py DESIGN OUT` (V4.81): it names the shaders a
+second driver refuses; its docstring says what to install and why not to judge looks by it. **Each test process also gets its own data folder and settings, and
 on Windows fonts** (V3.90; `tests/test_suite_setup.py`): `APPDATA` / `XDG_DATA_HOME` and
 QSettings (as INI) point at a temp folder, because the owner's PC had read the app's real data
 folder and a Windows QSettings with no organisation name saves nothing; `QT_QPA_FONTDIR` points

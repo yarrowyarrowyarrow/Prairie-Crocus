@@ -708,7 +708,8 @@ function buildBuildings(group, buildings, terrain, month) {
     const q = look.key === 'quiet' ? '-quiet' : '';
     const nm = (base) => base + q;
     add(walls, new THREE.MeshStandardMaterial({ color: look.siding, roughness: 0.95,
-      map: look.lap ? _siding() : null, side: THREE.DoubleSide }), nm('buildings'), look.lap);
+      map: look.lap ? _siding() : null, side: THREE.DoubleSide,
+      shadowSide: THREE.BackSide }), nm('buildings'), look.lap);      // its far side casts: a wall the sun grazed was striped by its own shadow (V4.81)
     add(roofs, new THREE.MeshStandardMaterial({      // snow lies on a roof too
       color: snow ? 0xe6ebf1 : look.roof, roughness: 0.9,
       side: THREE.DoubleSide }), nm('roofs'));

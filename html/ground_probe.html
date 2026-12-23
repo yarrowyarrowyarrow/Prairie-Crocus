@@ -23,6 +23,7 @@ iframe{width:640px;height:480px;border:0;display:block}
 //   * `levels`: a surface photographed from standing height with its blades
 //     followed one by one and with their mean: how bright each is. Where one
 //     gives way to the other nothing may change;
+//   * `wall`: how striped a house wall is that the sun only grazes;
 //   * `plain`: the same scene at Stylised, and where no picture can be taken.
 // The result goes into document.title as "MEASURED {...}".
 
@@ -74,6 +75,20 @@ async function bright(w, at, to) {
   return +(s / (d.length / 4)).toFixed(1);
 }
 
+// How uneven a wall is along its own courses, as a share of how bright it is.
+// Siding runs level, so what is left is shade.
+async function stripes(w, at, to) {
+  w.camera.position.set(...at); w.controls.target.set(...to); w.controls.update();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 720, height: 480, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const c = document.createElement('canvas'); c.width = 720; c.height = 480; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const X = 256, Y = 100, d = g.getImageData(232, 190, X, Y).data; let s = 0, m = 0, n = 0;
+  for (let y = 0; y < Y; y++) for (let x = 6; x < X - 6; x++) {
+    let near = 0; for (let k = -6; k <= 6; k++) near += d[(y * X + x + k) * 4 + 1] / 13;
+    const v = d[(y * X + x) * 4 + 1]; s += (v - near) * (v - near); m += v; n++;
+  }
+  return +(Math.sqrt(s / n) / (m / n)).toFixed(4);
+}
+
 (async () => {
   try {
     const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = viewer();
@@ -92,6 +107,7 @@ async function bright(w, at, to) {
       near.value = 0; const mean = await bright(w, at, to);
       got.levels[kind] = [followed, mean]; near.value = 1;
     }
+    if (job.wall) { w.permaSetScene(job.wall.scene); got.wall = await stripes(w, job.wall.at, job.wall.to); }
     w.permaSetQuality(0); w.permaSetScene(job.scenes.july); got.plain.stylised = surfaces(w);
     // A machine that cannot be photographed on: every square is asked for again.
     w.permaSetQuality(1); w.eval('for (const k in GROUND_SQUARES) delete GROUND_SQUARES[k]; for (const k in SITE_MATS) delete SITE_MATS[k];');

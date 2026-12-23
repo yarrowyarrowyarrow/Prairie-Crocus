@@ -165,7 +165,13 @@ class InTheViewer(unittest.TestCase):
         cls.kinds = re.findall(r"^  (\w+): \{ make: '(?!fringe)", (JS / "02g-ground.js").read_text(encoding="utf-8"), re.M)
         #: A look down at each from a person's height, a metre and a half ahead.
         levels = [[k, [x, 1.65, y + 1.5], [x, 0, y]] for k, x, y in (("lawn", 6, 0), ("bed", -4.4, 2.6), ("mulch", 3.5, 2.6), ("road", 0, 16))]
-        srv = ry.Server({"/__yard/job.json": {"squares": cls.kinds, "levels": levels, "scenes": {"july": july, "january": january, "bare": bare}}})
+        from src.project import load_project
+        #: The owner's yard at four on a July afternoon: the sun is all but along
+        #: the front of the house. From six metres, clear of its window.
+        wall = {"scene": ry.scene(load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson")), 5, 7, 16),
+                "at": [3, 2.2, -0.2], "to": [3, 2.2, -6.2]}
+        srv = ry.Server({"/__yard/job.json": {"squares": cls.kinds, "levels": levels, "wall": wall,
+                                              "scenes": {"july": july, "january": january, "bare": bare}}})
         try:
             dom = ry.run_probe(srv.url("ground_probe.html?job=/__yard/job.json"), budget_ms=60000)
         finally:
@@ -236,6 +242,11 @@ class InTheViewer(unittest.TestCase):
         for kind, (followed, mean) in self.got["levels"].items():
             with self.subTest(kind):
                 self.assertLess(abs(followed - mean) / mean, 0.1, f"{followed} underfoot, {mean} from the same place as its mean")
+
+    def test_a_wall_the_sun_grazes_is_not_striped(self):
+        """Drawn two-sided it was in the shadow's own picture, and shaded itself
+        in stripes a few centimetres wide."""
+        self.assertLess(self.got["wall"], 0.008)      # 0.002; two-sided, 0.025
 
     def test_it_is_painted_where_it_cannot_be_photographed(self):
         for how in ("stylised", "blind"):
