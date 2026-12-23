@@ -126,8 +126,8 @@
 // goldenrods of V4.74: the flat-topped one's stems (nine or ten; the
 // catalogue's twenty are the tops that flower, of which there are about thirty
 // here), its heads to a dome (about ninety), the late one's to a plume (about
-// three hundred and seventy; some two hundred and fifty can be counted on
-// 9567301's, a hand-span shorter), and their colours. A head of theirs is under
+// three hundred and seventy; 9567301's, some five centimetres shorter, shows
+// by eye a hundred and thirty on its near side), and their colours. A head of theirs is under
 // a centimetre across and is drawn in about twenty-five triangles (`tinyHead`):
 // at a large head's sixty a plant could carry only a third of them, and its
 // branches showed like the teeth of a comb.
