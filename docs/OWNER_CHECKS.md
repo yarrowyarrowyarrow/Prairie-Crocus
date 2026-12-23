@@ -616,6 +616,19 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - Wrong if: a crown is lit on top and near black below a hard line; the shade crawls or sparkles as the wind moves; or the shadows on the ground are full of pinholes.
   - From: [V4.80](plans/V4.80-thirteen-flowers.md)
 
+- [ ] **Open `walks/the-flowers.perma.geojson` → View → 3D Preview… → Year: 10 → ⚙ → Detail: Lifelike → 🚶 Walk → crouch beside the Smooth and Philadelphia Fleabanes, then the Marsh, Flat-topped White and White Prairie Asters → step Season through June, July, August, September, October.**
+  - Should see: the Smooth Fleabane's sixty long narrow leaves with lilac-pink heads on thin stems above them; the Philadelphia's heads of very fine rays, white with pink tips, some still nodding in bud; three white asters that are not alike (one plate of heads, thin purple stems with a few each, crowded columns), their middles going from yellow to maroon as they age.
+  - Wrong if: the fine rays shimmer or turn to dashes as you step back two to five metres, a head is a flat disc with a picture on it, or a white one burns out to a blank in full sun.
+  - From: [V4.80](plans/V4.80-thirteen-flowers.md)
+- [ ] **The same yard → the Sweet-scented and Northern Bedstraws, the Tall Showy Yarrow, the Small-leaved Everlasting and the four Showy Pussytoes → May, June, July, then August.**
+  - Should see: the Sweet-scented Bedstraw lying along the ground in wheels of six leaves; the Northern standing, with a cloud of tiny white stars; the yarrow's heads each with seven broad white rays; and among the four Showy Pussytoes both sexes, one with round heads of dark-pitted cups and one with blunt cream cushions.
+  - Wrong if: a bedstraw is a haze of dots from three metres, the pussytoes' heads look like golf balls or eggs, or all four are the same.
+  - From: [V4.80](plans/V4.80-thirteen-flowers.md)
+- [ ] **Open `walks/the-trees-and-shrubs.perma.geojson` again (the new one) → Year: 10 → Season: April → walk to the Pussy Willows.**
+  - Should see: both sexes among them, some with yellow-tipped catkins and some with grey-green ones. In the file that came with V4.79 all four were female.
+  - Wrong if: they are all alike.
+  - From: [V4.80](plans/V4.80-thirteen-flowers.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
