@@ -146,6 +146,9 @@ window.SCENE3D_CHUNKS = [
   // The blue columbine: violet sepals, spurred petals with cream blades, a gold
   // tuft; leaves cut in three and three again (V4.75, F369).
   'scene3d/15zl-columbine.js',
+  // The hooded ladies' tresses: white hooded flowers in three rows winding up a
+  // stiff spike, narrow leaves at its foot (V4.75, F369).
+  'scene3d/15zm-ladiestresses.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
