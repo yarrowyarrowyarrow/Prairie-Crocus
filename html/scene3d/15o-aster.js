@@ -112,7 +112,7 @@
 // stem (seven: the catalogue has six joints) and heads to a stem (eleven),
 // and their colours the same way. For the many-flowered: its stems (a dozen;
 // the catalogue's 48 are its flowering branches, of which there are seventy
-// here), the heads of a wand (about twenty, sixteen hundred to a plant), and
+// here), the heads of a wand (about twenty-five, nineteen hundred to a plant), and
 // its colours. A head this small is drawn in thirty triangles: its rays are
 // flat slivers and its disc one star (`tinyHead`, `handStar`).
 
@@ -179,14 +179,18 @@
     // The many-flowered aster (V4.74): heads a centimetre across, built small
     // (`tiny`), set along the ends of leafy wands (`wand`: the heads of one,
     // whole and light, the share of it that is bare of them, its longest as a
-    // share of the stem, its leaves and their length in metres).
+    // share of the stem, its leaves and their length in metres, and a head's
+    // stalk by the head's own radius). `mix`: its own share of heads in bud,
+    // open, spent and in seed where STAGES' is not its: it has two months to
+    // flower in, so August is already the height of it.
     'symphyotrichum ericoides': {
-      ray0: '#fbfbf7', ray1: '#ffffff', rayB: '#eceae2', rays: [12, 6], reach: [2.5, 0.6], broad: 0.66, old: 0.62,
-      stems: [13, 12, 5], out: 0.24, lean: 0.3, head: 0.0021, leaves: [100, 12],
+      ray0: '#fbfbf7', ray1: '#ffffff', rayB: '#eceae2', rays: [12, 6], reach: [2.5, 0.6], broad: 0.84, old: 0.62,
+      stems: [11, 10, 5], out: 0.24, lean: 0.3, head: 0.0021, leaves: [90, 12],
       leaf: { len: 0.034, most: 0.027, wide: 0.17, foot: 0.7, stalk: 0, teeth: 0, fade: 0.3, droop: 0.05 },
       basal: 0, branches: [6, 3], red: 0.55, green: '#7d9757', thick: 0.48, stem0: '#6d4c3a',
       disc: ['#ecc23a', '#a4532f', '#b98a26'], cup0: '#b9c98c', cup1: '#5d7f3c', tiny: true,
-      wand: { heads: [21, 3], bare: 0.58, long: 0.32, from: 0.3, leaves: [44, 4], leaf: 0.0165 } },
+      wand: { heads: [28, 3], bare: 0.56, long: 0.32, from: 0.3, leaves: [36, 4], leaf: 0.0165, stalk: [2, 6.5] },
+      mix: { flower: [0.2, 0.76, 0.04, 0] } },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -362,12 +366,12 @@
       }
       if (!mix) continue;
       // The stem's own end carries a hand's breadth of them.
-      const bare = b === n ? 1 - 0.13 / Math.max(0.2, bl / 0.8) : Q.bare, hs = B.n(b === n ? Q.heads[0] + 4 : Math.max(4, Math.round(Q.heads[0] * (0.5 + 0.55 * (1 - b / n)))), Q.heads[1]);
+      const bare = b === n ? 1 - 0.13 / Math.max(0.2, bl / 0.8) : Q.bare, hs = B.n(b === n ? Q.heads[0] + 8 : Math.max(4, Math.round(Q.heads[0] * (0.5 + 0.55 * (1 - b / n)))), Q.heads[1]);
       for (let h = 0; h < hs; h++) {
         const e = handAlong(bp, bare + (1 - bare) * (h + 0.6) / hs), up = _hdUnit(_hdSub([0, 1, 0], _hdMul(e.dir, e.dir[1])));
         // Round the wand by turns, most of the way to its upper side; the last looks along it.
         const g = handRing(e.dir, h * 2.39996 + b, 1.2).r, face = h === hs - 1 ? e.dir : _hdUnit(_hdAdd(_hdAdd(g, _hdMul(up, 0.9)), _hdMul(e.dir, 0.55)));
-        const at = _hdAdd(e.at, _hdMul(face, T.head * (1.8 + 4.4 * rnd())));
+        const at = _hdAdd(e.at, _hdMul(face, T.head * (Q.stalk[0] + Q.stalk[1] * rnd())));
         if (B.whole()) {
           const c = handLit(dry ? colours().dry : colours().cup1, 0.2);
           handKite(B.pig, e.at, face, _hdPerp(face), _hdLen(_hdSub(at, e.at)) * 1.1, 0.0009, 0.5, c, c);
@@ -391,7 +395,7 @@
 
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, st = o.stage in STAGES ? o.stage : 'leaf', C = colours();
-    const mix = STAGES[st], dry = st === 'dry', R = T.head * B.n(1, 1.35);   // the bell's radius: a head 2.7 cm across
+    const mix = (T.mix && T.mix[st]) || STAGES[st], dry = st === 'dry', R = T.head * B.n(1, 1.35);   // the bell's radius: a head 2.7 cm across
     const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]), L = T.leaf, th = T.thick || 1;
     let h = 0;
     const put = (at, dir) => {
