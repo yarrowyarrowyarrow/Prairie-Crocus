@@ -306,7 +306,7 @@ for (const n in PS) {
   for (const f of G.feet) for (const [a, b] of W) {
     const d = _lbAdd(b, a, -1), l = _hbLen(d), v = _lbAdd(f.root, a, -1), t = _hbDot(v, d) / l;
     if (t < 0 || t > l || _hbLen(_lbAdd(v, d, -t / l)) > 1e-6 || _hbDot(f.T, d) / l < 0.9999) continue;
-    along++; if (l - t > 0.05 * h) past++;
+    along++; if (l - t > 0.1 * h) past++;      // (a stub shorter than that is inside the picture's own foot)
   }
   out[n] = [G.feet.length, along, past];
 }

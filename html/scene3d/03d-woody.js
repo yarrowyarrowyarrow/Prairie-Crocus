@@ -577,11 +577,12 @@ function _woodyLeaves(G) {
     const turn = rng() * 6.283;
     for (let k = 0; k < n; k++) {
       // The last spray continues the shoot; the others stand off round it.
-      // (`on`: the wood goes on past this one, and they all stand off it.)
+      // (`on`: the wood goes on past this one, and they all stand off it. `short`: where it stops for its last
+      // picture, settled before what the wood cost was known and so how long a picture is: 22h-habit.js _hbWood.)
       const f = n === 1 ? 0.55 : k / (n - 1), tipward = k === n - 1 && !s.on;
       let at = _lbMix(s.a, s.b, 1 - f * 0.9, f * 0.9);
       if (end) {                                  // the last starts a third of itself short of the shoot's end, and so hides it
-        const run = _wdClamp(1 - WOODY_SHORT * h / Math.max(1e-3, lens[si] - h * 0.5), 0, 1), g = n === 1 ? run : f * run;
+        const run = _wdClamp(1 - (tipward && s.short || WOODY_SHORT * h) / Math.max(1e-3, lens[si] - h * 0.5), 0, 1), g = n === 1 ? run : f * run;
         at = _lbMix(s.a, s.b, 1 - g, g);
       }
       // (Round it; or to its two sides, where its branches lie flat: 22g-conifers.js.)

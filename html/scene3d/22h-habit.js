@@ -352,7 +352,7 @@ function _hbAxis(G, hb, at, d, Q, most) {
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
       if (few[i] > 2 || b[1] <= G.bare) continue;
-      G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b, on: i < pts.length - 1 });
+      G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b, on: i < pts.length - 1, short: G.P.sprig ? WOODY_SHORT * G.P.sprig.h * G.P.gain : 0 });
     }
     _hbWood(G, pts, rs);
   }
