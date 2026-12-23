@@ -84,11 +84,11 @@ const NEEDLE_BY_SPECIES = {
     twig: { col: '#a5744a', old: '#6e5a48', r: 0.0012, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0024, col: '#5a4636' } },
   // Threes, sharp, standing straight out, a white stripe down each one's upper side.
   'juniperus communis': { low: { limbs: 44, edge: 0.34, skirt: 0.36, bare: 0.2, wide: 0.34, side: 0.85, hang: -0.25, flat: 1.2, up: 0.55, per: 2.4, rise: 0.5, sink: 0.05, wood: 0.45 }, aspect: 0.78, side: 0.022, angle: 0.8, taper: 0.6, sub: 0.024, plane: 0.8, climb: 0.1, clump: 0.026, through: 0.2, gloss: 0.3,
-    tint: [1.85, 2.1, 1.25], winter: [0.88, 0.66, 0.5],
-    needle: { borne: 'whorl', long: 1.4, wide: 0.0017, per: 210, stand: 0.9, sweep: 0.1, bow: -0.12, held: 1, new: 0.4, white: 0.5 },
+    tint: [1.42, 1.66, 0.95], dark: 0.58, inner: 0.42, winter: [0.98, 0.72, 0.56],
+    needle: { borne: 'whorl', long: 1.4, wide: 0.0017, per: 210, stand: 0.9, sweep: 0.1, bow: -0.12, held: 1, new: 0.4, white: 0.36 },
     twig: { col: '#b08a58', old: '#8a6a4a', r: 0.0011, zig: 0.02 } },
   // Cords of scales, blue-green, in close ferny sprays that stand up off trailing limbs.
-  'juniperus horizontalis': { low: { limbs: 46, edge: 0.7, skirt: 0.2, bare: 0.1, wide: 0.3, side: 0.8, hang: -0.5, flat: 1.1, up: 0.7, per: 2.2, rise: 0.12, sink: 0.035, wood: 0.5 }, winter: [0.72, 0.78, 0.44], rust: '#8f6344', aspect: 0.6, side: 0.011, angle: 0.7, taper: 0.6, sub: 0.008, plane: 0.7, climb: 0.25, clump: 0.014, through: 0.16, gloss: 0.25,
+  'juniperus horizontalis': { low: { limbs: 46, edge: 0.5, skirt: 0.45, bare: 0.1, wide: 0.3, side: 0.8, hang: -0.5, flat: 1.1, up: 0.7, per: 2.2, rise: 0.12, sink: 0.035, wood: 0.5 }, tint: [1.14, 1.22, 0.96], dark: 0.55, inner: 0.36, winter: [0.92, 0.82, 0.54], rust: '#7d5439', aspect: 0.6, side: 0.011, angle: 0.7, taper: 0.6, sub: 0.008, plane: 0.7, climb: 0.25, clump: 0.014, through: 0.26, gloss: 0.25,
     needle: { borne: 'scale', wide: 0.0013, per: 2300, stand: 0.36, sweep: 0, bow: 0, held: 1, new: 0.5 },
     twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0009, zig: 0.03 }, bud: { len: 0 } },
 };

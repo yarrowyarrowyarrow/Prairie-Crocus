@@ -257,12 +257,12 @@ class HowTheirLimbsAreBorne(unittest.TestCase):
 
     def test_a_low_juniper_is_leafy_all_over(self):
         """*"It looks disconnected"*: spokes, with a ring of leaves at their
-        ends and nothing in the middle. Of nine rings of one area, each has a
-        share of the shoots, and none has a third of them."""
+        ends and nothing in the middle. Of nine rings of one area, the inner
+        six each have a share of the shoots, and none has a third of them."""
         for name in ("common", "creeping"):
             with self.subTest(name):
                 rings = self.got[name]["rings"]
-                self.assertGreater(min(rings[:7]), 0.04, rings)
+                self.assertGreater(min(rings[:6]), 0.05, rings)
                 self.assertLess(max(rings), 0.33, rings)
 
     def test_it_is_darker_within(self):
