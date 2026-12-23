@@ -53,6 +53,8 @@ chunk's header.
   `python tools/hand_models/check_woody.py NAMES`, then
   `python tools/hand_models/shoot.py OUT --woody NAMES` (the rows are
   `tools/hand_models/woody_shots.json`; `--by-rule` for the picture before,
+  with `--like AFTER` to stand where the picture after stood;
+  `sheets.py --woody` for the sheet;
   `--detail 1` for the default Detail, `--kind male` for the other sex).
   Male and female on separate plants are a model's `kinds`: a plant is one
   or the other by where it stands (the owner: "get both sexes made and mix
@@ -68,7 +70,7 @@ chunk's header.
   blossom is green with specks. Read the share off a photograph of a whole
   branch, not of one cluster, and know how few shoots a card may show: a rose's
   has two or three besides the part's own, so 0.25 is one flower and 0.2 is none
-  (V4.66). The Wild Raspberry alone is to be made whole in the kit.
+  (V4.66). The Wild Raspberry alone is made whole in the kit (V4.70, `15zj-raspberry.js`).
 
 Which plants are kin is `tools/hand_models/families.json`, a judgement: move
 a plant there when its photographs say it belongs elsewhere.

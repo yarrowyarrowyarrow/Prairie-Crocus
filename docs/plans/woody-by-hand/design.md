@@ -486,22 +486,22 @@ plant before and after. "Kit" is one session's work on shared code; "batch"
 is families made by several hands at once. The numbers are the order, not
 branch names: each takes the next `V` branch when it starts.
 
-**Where it stands** (V4.67): increments 1, 2, 3, 5, 7 and 8 and the first half of
-6 are released, and 10 is answered by 5 (below). 8 was brought forward on the
+**Where it stands** (V4.70): increments 1 to 8 are released, and 10 is answered by
+5 (below). 8 was brought forward on the
 owner's word that the trees matter (the conifers were the last still painted).
-Next are the rest of 6, 4 and 9.
+Next is 9.
 
 | | What | Plants | Kind |
 |---|---|---|---|
 | **1**, V4.57 and V4.59 | **Parts on the crown** | Chokecherry\*\*, Pussy Willow\*\* | kit |
 | **2**, V4.62 | Kin as rows | Saskatoon\*\*, Pin Cherry, Round-leaved Hawthorn; Bebb's\*, Basket and Sandbar Willows, Balsam Poplar's\* catkins | batch (two families) |
 | **3**, V4.63 | Bark and stems | Paper Birch\*\*, Balsam Poplar\*, Red Osier Dogwood\*, Woods' Rose\*; the five general barks at their true scale on every read body | kit |
-| 4 | A patch of canes, whole | Wild Raspberry\* | kit, small |
+| **4**, V4.70 | A patch of canes, whole | Wild Raspberry\* | kit, small |
 | **5**, V4.64 | Leaves: a species' own leafy shoot, winter twigs | Woods' Rose\*, Shrubby Cinquefoil\*, Highbush Cranberry\*, Red Osier Dogwood\*, and every plant made so far | kit, then a batch |
-| 6, first half V4.66 | More parts | the roses and cinquefoil, and the plates (V4.66); the honeysuckles and snowberries; Blue Clematis\* | batch (four families) |
+| **6**, V4.66, V4.68 and V4.69 | More parts | the roses and cinquefoil, and the plates (V4.66); the snowberries, the Bracted Honeysuckle\*, the Silverberry\* and Canada Buffaloberry (V4.68); the Twining Honeysuckle\* and the Blue Clematis\*, stems and all (V4.69) | batch (four families) |
 | **7**, V4.67 | Habit by numbers | Silverberry\*, Saskatoon\*\*, Red Osier Dogwood\*, Common Snowberry\*, Balsam Poplar\*, Pussy Willow\*\* | kit |
 | **8**, V4.65 | Conifers | Jack Pine\*, Common Juniper\*; the spruces, Tamarack, Creeping Juniper | kit, then rows |
-| 9 | The rest as rows | the currants, the birch family's catkins, the heaths, Canada Buffaloberry, Trembling Aspen | batch |
+| 9 | The rest as rows | the currants, the birch family's catkins, the heaths, Trembling Aspen | batch |
 | 10 | The crown near the eye | every tree and shrub whose leaves are drawn over 1.3 times life (27 of 42 at the default Detail, 20 at Lifelike) | kit |
 
 **Increment 5 was built otherwise than section 2 says.** The spray is not a
