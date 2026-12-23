@@ -90,8 +90,8 @@
         len: 0.085, wid: 0.085, each: [2, 2, 3, 2, 1], again: 4, spring: ['bud', 'flower'], splay: 0.36, nod: 0.12, stem: 0.003, wood: '#5b3a2a',
         shut: { len: 0.026, rad: 0.0025, scales: 62, skew: 0.8, blunt: 0.32, plate: [2.0, 1.5] },
         looks: { rest: { open: 0.05, foot: '#43301f', face: '#77604a', edge: '#98806a' }, bud: { open: 0.1, long: 1.5, foot: '#553a24', face: '#8e6f48', edge: '#b0935f' } },
-        open: { len: [0.05, 0.066], rad: 0.0042, flowers: 96, gold: '#b99868', scale: '#5a3a24', rim: '#8d6a42', axis: '#7a6240' },
-        sit: { rest: [0.35, 380, 0.35], bud: [0.42, 420, 0.4], flower: [0.42, 420, 0.4] },
+        open: { len: [0.05, 0.066], rad: 0.0042, flowers: 96, gold: '#c2a070', scale: '#6b4427', rim: '#9c7148', axis: '#7a6240' },
+        sit: { rest: [0.3, 340, 0.26], bud: [0.34, 360, 0.28], flower: [0.34, 360, 0.28] },
       },
       cones: {
         len: 0.16, wid: 0.11, each: [1, 2, 1, 2, 1], ripe: 5, held: [2, 3, 2, 3, 2], crowd: [1, 2, 1, 1, 3], stalk: 0.006, stiff: true, twig: '#4f3a2f',

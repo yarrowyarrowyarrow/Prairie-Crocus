@@ -926,7 +926,8 @@ AT_BOTH = ("Prunus virginiana", "Salix discolor")
 #: month (winter buds) has no row.
 BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7, "Amelanchier alnifolia": 1, "Prunus pensylvanica": 1,
                  "Crataegus chrysocarpa": 1, "Salix bebbiana": 7, "Populus balsamifera": 7, "Salix petiolaris": 8, "Salix interior": 8,
-                 "Cornus sericea": 1, "Viburnum opulus": 4, "Viburnum edule": 2, "Rosa woodsii": 4, "Rosa acicularis": 4, "Rosa arkansana": 4}
+                 "Cornus sericea": 1, "Viburnum opulus": 4, "Viburnum edule": 2, "Rosa woodsii": 4, "Rosa acicularis": 4, "Rosa arkansana": 4,
+                 "Populus tremuloides": 7}
 #: A made plant drawn by rule, and the general layer that then draws it.
 BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card")),
            "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),),
