@@ -99,7 +99,8 @@
   // flower is; `drawn`, that first gap by stage, for a spike draws out as it goes over.
   // `leaf`: `most`, the longest (m), and the kit's numbers for a folded blade; `least`,
   // how long the highest are, `bare` and `full`, how far under the tip they begin to be
-  // longer and are full grown (m); `first`: what the spring's differ in, `young` how much
+  // longer and are full grown (m); `under`: how far off the stem one leans, at the least,
+  // to lie below its open flowers; `first`: what the spring's differ in, `young` how much
   // larger they are. `shoots`: the chance of a leafy shoot in a lower joint; `boughs`: of a
   // side branch, from and to where, how long.
   // The flowers of a joint are a `ball` (how many, how far off the stem, from and to what
@@ -122,7 +123,7 @@
       green: '#66873a', tall: 0.7, stems: [7, 6, 5], fill: [6, 6, 3], out: 0.32, lean: 0.12, high: [0.76, 0.21], thick: 0.001, stem: ['#93a04c', '#b07a72'], blush: 0.5, hairs: 0.0012, hair: '#e6e2d2',
       waves: { leaf: null, budded: [-2, -2], flower: [-0.1, 0.36], full: [0.1, 0.56], late: [0.52, 0.92], seed: [3, 4], dry: [3, 4] },
       grow: [0.003, 1.2, 0.037], drawn: { full: 0.0034, late: 0.0055, seed: 0.0085, dry: 0.0085 }, from: 0.05, young: 1.25,
-      leaf: { most: 0.064, veins: 9, wide: 0.31, peak: 0.28, foot: 0.55, tip: 1.2, bite: 0.045, slant: 0.5, pleat: 0.028, hang: [0.1, 0.35], asym: 0, edge: [1, 1, 1], stalk: 0, lean: 0.95,
+      leaf: { most: 0.064, veins: 9, wide: 0.31, peak: 0.28, foot: 0.55, tip: 1.2, bite: 0.045, slant: 0.5, pleat: 0.028, hang: [0.1, 0.35], asym: 0, edge: [1, 1, 1], stalk: 0, lean: 0.95, under: 1.98,
               least: 0.0095, bare: 0.05, full: 0.15 },
       ring: { n: 12, at: [0, 0.95, -0.95, 3.14, 4.09, 2.19], lift: 0.28, small: 0.62 },
       flower: {
@@ -467,8 +468,11 @@
       const t = n - 1 - q.j, low = Math.min(1, 0.7 + 1.6 * q.k), K = young && q.k < 0.75 ? early : L, down = (1 - q.k) * len;
       const small0 = !T.grow ? [0.26, 0.45, 0.66, 0.88][t] || 1 : (L.least + (most - L.least) * Math.pow(some((down - (young || bare ? 0 : L.bare * size)) / ((young || bare ? 0.07 : L.full - L.bare) * size)), 0.8)) / most;
       const l = most * small0 * low * (bare ? 0.92 : 1) * (S.side ? 0.7 : 1) * (young && (K.share || T.young) || 1) * (0.9 + 0.2 * rnd());
+      const x = (q.j - (n - tuft - span)) / (span - 1), blooms = wave && !bare && t >= tuft && x >= -0.01, soft = T.ball ? 0.3 : 0.14;
+      const gone = blooms && some((wave[0] + shift - x) / soft + 0.5), bud = blooms && some((x - wave[1] - shift) / soft + 0.5);
       if (!dry) {
-        const lift = T.grow ? (small0 < 0.25 && !young ? Math.min(1.35, 0.45 + 0.12 * t) : t < 2 ? 0.6 : L.lean + 0.3 * (1 - q.k) + 0.18 * rnd()) : [0.4, 0.72, 0.95][t] || L.lean + 0.18 * rnd();
+        let lift = T.grow ? (small0 < 0.25 && !young ? Math.min(1.35, 0.45 + 0.12 * t) : t < 2 ? 0.6 : L.lean + 0.3 * (1 - q.k) + 0.18 * rnd()) : [0.4, 0.72, 0.95][t] || L.lean + 0.18 * rnd();
+        if (L.under && blooms) lift += Math.max(0, L.under - lift) * (1 - bud);
         for (const s of [1, -1]) {
           const [d, f] = off(q.ax, _hdMul(q.side, s), lift + 0.14 * (rnd() - 0.5)), v = (0.82 + 0.2 * rnd()) * (0.72 + 0.28 * q.k) * (t < 3 ? 1.12 : 1);
           blade(B, _hdAdd(q.at, _hdMul(q.side, s * thick(q.k) * 0.7)), d, f, l * (0.94 + 0.12 * rnd()), K, [v * (1.02 + 0.08 * q.k), v, v * 0.94], rnd, (bare || q.k < 0.3 || small0 < 0.3) && !young);
@@ -491,9 +495,7 @@
         handSheet(B.pig, q.at, d, f, { len: h, wid: h * 0.34, rows: 3, cols: 2, bend: [-0.5, -1.7], cup: 1.5, twist: (x) => 1.6 * x * s, col: () => handLit(c, 0.3) });
       }
       // Its flowers: in the joint, between the leaves.
-      const x = (q.j - (n - tuft - span)) / (span - 1);
-      if (!wave || bare || t < tuft || x < -0.01) continue;
-      const soft = T.ball ? 0.3 : 0.14, gone = some((wave[0] + shift - x) / soft + 0.5), bud = some((x - wave[1] - shift) / soft + 0.5);
+      if (!blooms) continue;
       if (T.ball) ball(B, q, thick(q.k), size * (1 - 0.42 * bud) * (gone > 0.5 ? 0.86 : 1) * (0.92 + 0.16 * rnd()) * (S.st === 'budded' ? 0.8 : 1), gone, bud, dry, rnd);
       else {
         const far = some((x - Math.max(0, wave[1] + shift)) / Math.max(0.1, 1 - Math.max(0, wave[1])));
