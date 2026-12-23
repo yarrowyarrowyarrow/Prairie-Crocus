@@ -933,15 +933,14 @@ BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix d
            "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),),
            "Cornus sericea": ((6, "bloom_card"), (8, "fruit_card")), "Rosa woodsii": ((6, "bloom_card"), (8, "fruit_card"))}
 #: What no real model asks of the layer in so plain a form is held with made-up
-#: ones: the first model's own part (LIKE), registered by the probe under a
-#: read species nobody has made (the first of each list that still is not; the
-#: first two are not on the region's list, so no batch comes to them soon).
-#: Two kinds of plant, told apart by name, and a part lying back along the
-#: bare twigs of a shrub, which is a catkin's twig in March. A tree, whose
-#: crown is another body than a shrub's, is a real one since V4.71 (TREE).
+#: ones: the first model's own part (LIKE), registered by the probe under the
+#: name of a species there is none of, on the body of one there is. (Until V4.71
+#: they stood on real species nobody had made yet, and batch by batch those ran
+#: out.) Two kinds of plant, told apart by name, and a part lying back along the
+#: bare twigs of a shrub, which is a catkin's twig in March. A tree, whose crown
+#: is another body than a shrub's, is a real one (TREE).
 LIKE = "prunus virginiana"
-KINDS_ON = ("Spiraea alba", "Shepherdia argentea", "Ribes hudsonianum", "Ledum groenlandicum")
-LYING_ON = ("Salix exigua", "Shepherdia argentea", "Ribes americanum", "Vaccinium myrtilloides")
+MADE_UP = {"kinds": ("Prunus testa", "Prunus virginiana"), "lying": ("Corylus testa", "Corylus cornuta")}
 TREE = "Populus balsamifera"
 KINDS_AT = (-15.0, -9.0, -3.0, 3.0, 9.0, 15.0)
 LYING = {"how": "along", "back": 1, "share": 0.3, "most": 300}
@@ -949,14 +948,6 @@ LYING = {"how": "along", "back": 1, "share": 0.3, "most": 300}
 
 def _key(sci):
     return " ".join(sci.split()[:2]).lower()
-
-
-def _unmade(candidates, taken=()):
-    made = set(_models()) | {_key(sci) for sci in taken}
-    for sci in candidates:
-        if _key(sci) not in made:
-            return sci
-    raise unittest.SkipTest("every candidate for a made-up model is made: name another read species")
 
 
 def _scenes():
@@ -983,18 +974,24 @@ def _scenes():
     for sci, ways in BY_RULE.items():
         for month, _part in ways:
             add(f"{sci}|{month}|rule", sci, month, 2, by_rule=True)
-    kinds = _unmade(KINDS_ON)
-    lying = _unmade(LYING_ON, (kinds,))
-    models = {_key(kinds): {"like": LIKE, "kinds": ["a", "b"], "stage": "flower"},
-              _key(lying): {"like": LIKE, "stage": "held", "sit": LYING}}
-    add("lying", lying, 1, 2)
+    def made_up(what, name, month, quality):
+        name_of, body = MADE_UP[what]
+        scene = add(name, body, month, quality)
+        for plant in scene["plants"]:
+            if plant["species"] == _key(body):
+                plant["species"] = _key(name_of)
+        return scene
+
+    models = {_key(MADE_UP["kinds"][0]): {"like": LIKE, "kinds": ["a", "b"], "stage": "flower"},
+              _key(MADE_UP["lying"][0]): {"like": LIKE, "stage": "held", "sit": LYING}}
+    made_up("lying", "lying", 1, 2)
     # Six of one shrub in a row, six metres apart; the same scene again after another, for a rebuild.
     for name, month in (("kinds|a", 6), ("kinds|between", 8), ("kinds|b", 6)):
-        scene = add(name, kinds, month, 1)
+        scene = made_up("kinds", name, month, 1)
         one = scene["plants"][0]
         scene["plants"] = [dict(one, x=x) for x in KINDS_AT]
         scene["bounds"] = {"min_x": -20.0, "max_x": 20.0, "min_y": -6.0, "max_y": 6.0}
-    return scenes, models, {"kinds": _key(kinds), "lying": _key(lying)}
+    return scenes, models, {what: _key(name) for what, (name, _body) in MADE_UP.items()}
 
 
 @slow("the real viewer in headless Chromium, a made shrub through its year")
@@ -1151,6 +1148,9 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         to a shrub and are all of them parts."""
         asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2",
                   "Rosa woodsii|8|2", "Rosa acicularis|1|2", "Rosa arkansana|9|2"}
+        # A crown of the shortest branch ends, or of few and large leaves, has one side shoot
+        # or two to an end: where a part would reach out of the picture there, it is left off.
+        few = {"Corylus cornuta|4|2": 3, "Corylus cornuta|9|2": 3}
         for name, row in self.got.items():
             sci = name.split("|")[0]
             if sci not in MADE:
@@ -1161,7 +1161,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                 if name.endswith(("|rule", "|none")) or name in asleep:
                     self.assertEqual(looks[0]["worn"], 0)
                 else:
-                    self.assertGreaterEqual(looks[0]["worn"], 4, "one to each of the four branch ends at the least")
+                    self.assertGreaterEqual(looks[0]["worn"], few.get(name, 4), "one to each of the four branch ends at the least")
 
     def test_two_kinds_of_plant_are_two_pictures(self):
         """A male and a female standing in one bed share a body and not a picture."""
@@ -1184,7 +1184,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         self.assertEqual(seen["bud"], {"salix discolor/catkins"})
         self.assertEqual(seen["flower"], {"salix discolor/catkins/female"})
         # And its kin's (every plant here stands at the origin, where it is a female).
-        kin, two = set(), {key for key, chunk in _models().items() if "kinds: ['female', 'male']" in _js(chunk)}
+        kin, two = set(), set(run_node(_all_code() + "console.log(JSON.stringify(Object.keys(WOODY_MODELS).filter((k) => WOODY_MODELS[k].kinds)));"))
         for row in self.got.values():
             for sheet in row["sheets"]:
                 kit, stage = sheet["key"].split("|")[:2]
