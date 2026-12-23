@@ -76,7 +76,7 @@ const NEEDLE_BY_SPECIES = {
   // Pairs, spread in a V and a little twisted, on the last hand's breadth or two of each shoot.
   'pinus banksiana': { tier: { gap: 0.44, each: 5, low: 0.0, high: 0.95, sag: 0.04, lift: 0.16, bare: 0.3, wide: 0.46, side: 0.95, hang: -0.3, uneven: 0.6, flat: 1.4, up: 0.45, per: 2.4 },
     tint: [1.75, 1.45, 1.12], aspect: 0.95, ring: { year: 0.1, many: 3, share: 0.85 }, angle: 0.95, plane: 1, climb: 0.55, clump: 0.05, open: 1, through: 0.24, gloss: 0.35,
-    needle: { borne: 'pair', wide: 0.0014, per: 620, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
+    needle: { borne: 'pair', long: 1.3, wide: 0.0014, per: 620, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
     twig: { col: '#8d5f3c', old: '#6f5a4a', r: 0.0026, zig: 0.02 }, bud: { len: 0.012, wid: 0.005, col: '#8a4a30' } },
   // Soft rosettes along fine twigs, gold in fall, and only their spurs in winter.
   'larix laricina': { tier: { gap: 0.42, each: 5, low: -0.12, high: 0.7, sag: 0.06, lift: 0.1, wide: 0.42, hang: 0.12, uneven: 0.45, flat: 1.1, up: 0.6 }, aspect: 0.8, side: 0.05, angle: 1.0, taper: 0.7, sub: 0.06, plane: 0.7, climb: 0.05, clump: 0.03, open: 0.75, tint: [1.12, 1.05, 0.96], through: 0.34, gloss: 0.15,
@@ -109,12 +109,14 @@ function needleRowFor(p) {
 }
 
 // One needle, `len` long, from `from` along `d`: a strip that faces the eye,
-// as a round thing does from anywhere, and is lit by `n`.
+// as a round thing does from anywhere, and is lit by `n`. `bow`: how far it
+// turns toward `toward` by its tip, and no longer for it.
 function _ndNeedle(B, from, d, len, wide, n, own, bow, toward) {
   const L = B.leaf, base = L.pos.length / 3, flat = Math.hypot(d[0], d[1]);
   if (flat < 0.12) return;                                          // end on: a dot
   const sx = d[1] / flat * wide / 2, sy = -d[0] / flat * wide / 2, across = wide / 2 / len;
   const steps = bow ? [[0, 0.75], [0.45, 1], [0.82, 0.9], [1, 0]] : [[0, 0.75], [0.8, 0.95], [1, 0]];
+  if (bow) len /= _hdLen(_hdAdd(d, _hdMul(toward, bow)));
   for (const [y, w] of steps) {
     const k = bow * y * y * len, x = from[0] + d[0] * len * y + toward[0] * k, v = from[1] + d[1] * len * y + toward[1] * k, z = from[2] + d[2] * len * y + toward[2] * k;
     for (const s of w ? [-1, 1] : [0]) {
@@ -131,13 +133,15 @@ function _ndNeedle(B, from, d, len, wide, n, own, bow, toward) {
 // The needles on a twig `pts`, `len` long, from the share `from` of the way
 // along it to its tip.
 function _ndBrush(B, E, pts, len, from) {
-  const { row, rnd, chance, g } = E, N = row.needle, up = _hdMul(g, -1), kind = N.borne, few = kind === 'rosette' ? 1 : E.few;
-  const gap = few / N.per, turn = rnd() * 6.283, wide = N.wide * E.few;
+  const { row, rnd, chance, spot, g } = E, N = row.needle, up = _hdMul(g, -1), kind = N.borne, few = E.few;
+  // Seen small, a rosette has fewer needles first and then there are fewer of them.
+  const many = kind === 'whorl' ? 3 : kind === 'rosette' ? Math.max(5, Math.round(N.many / Math.min(3, few))) : 1;
+  const gap = (kind === 'rosette' ? Math.max(1, few * many / N.many) : few) / N.per, turn = rnd() * 6.283, wide = N.wide * few;
   let j = 0;
-  for (let s = from * len + gap * chance(); s <= len; s += gap * (0.8 + 0.4 * chance()), j++) {
+  // (Where each stands is `spot`'s, which nothing else asks: a tamarack's spurs in January are where its needles were.)
+  for (let s = from * len + gap * spot(); s <= len; s += gap * (0.8 + 0.4 * spot()), j++) {
     const q = handAlong(pts, s / len), a = q.dir, X = _hdUnit(_hdSub([1, 0, 0], _hdMul(a, a[0]))), Z = _hdCross(a, X);
     const ahead = Math.max(0, 1 - (len - s) / (0.8 * E.L)), fresh = N.new * Math.max(0, Math.min(1, (s / len - 0.45) * 2.5));
-    const many = kind === 'whorl' ? 3 : kind === 'rosette' ? Math.max(5, Math.round(N.many / Math.min(3, E.few))) : 1;
     const spur = kind === 'rosette' ? _hdUnit(_hdAdd(_hdAdd(_hdMul(X, Math.cos(turn + j * 2.39996)), _hdMul(Z, Math.sin(turn + j * 2.39996))), _hdMul(up, 0.35))) : null;
     const foot = spur ? _hdAdd(q.at, _hdMul(spur, 0.0028)) : q.at;
     if (spur) sprigTwig(B, [q.at, foot], 0.0013, 0.0012, E.old, E.old, 4);
@@ -173,7 +177,7 @@ function needledBuild(row, L, h, g, seed, how) {
   const rnd = mulberry32(seed), B = _spNew(), N = row.needle, tw = row.twig, px = how.px || SPRIG.tile[1];
   B.leaf.nrm = [];
   // Seen small, fewer of them and as much wider: what they cover is the same.
-  const E = { row, L: L * (how.size || 1) * (N.long || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false,
+  const E = { row, L: L * (how.size || 1) * (N.long || 1), g, rnd, chance: mulberry32(seed + 104729), spot: mulberry32(seed + 7919), leafy: how.leafy !== false,
               few: Math.max(1, Math.min(8, Math.round(h / px / N.wide))), young: handRgb(tw.col), old: handRgb(tw.old), bud: handRgb(row.bud.col) };
   const top = Math.max(h * 0.5, h - 0.75 * L), half = h * row.aspect / 2, up = _hdMul(g, -1);
   const twig = (from, dir, len, r, order) => {
