@@ -66,6 +66,16 @@ const WOODY_BARKS = {
       { sheet: 'smooth', from: [0.016, 0.028], face: ['#7f5a50', '#6a4a3f'], under: '#8f6f60', mark: '#3e2d27' },
     ],
   },
+  // 619955397 and 345424582 (dark grey stems, paler thin wood, the last of each
+  // twig rust), 117211969 and 348172505 (grey twigs, a brown scurf at the tip).
+  'elaeagnus commutata': {
+    lift: 1.25,
+    twig: ['#8b6c52', 0.0022, 0.0048],
+    looks: [
+      { sheet: 'smooth', face: ['#8d877f', '#716b64'], under: '#9b938a', mark: '#463f38' },
+      { sheet: 'smooth', from: [0.010, 0.022], face: ['#6d6761', '#534e49'], under: '#7d766f', mark: '#322d29' },
+    ],
+  },
   // 253336945 and 346990394 (dark wine-brown canes, straight tan prickles a
   // centimetre or two apart), 474196270 (older ones tan and grey-brown).
   'rosa woodsii': {

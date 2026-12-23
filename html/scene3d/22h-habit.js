@@ -254,11 +254,12 @@ function _hbGather(G, hb, Q, at, part) {
 }
 
 // One stem or limb from `at` along `d` that ends in the leafy ends `Q`, with
-// everything it carries; `most`, how thick what it leaves lets it be.
+// everything it carries, a little swollen where it starts; `most`, how thick
+// what it leaves lets it be.
 function _hbAxis(G, hb, at, d, Q, most) {
   const { H } = G.P, rng = G.rng, much = Math.log(Math.max(2, Q.length)), todo = [{ at, d, Q, first: hb.first, most }];
   while (todo.length) {
-    const x = todo.pop(), pts = [x.at], rs = [Math.min(x.most || 9, G.girth(x.Q.length))], few = [0];
+    const x = todo.pop(), pts = [x.at], rs = [Math.min(x.most || 9, (x.first ? 1.2 : 1) * G.girth(x.Q.length))], few = [0];
     let here = x.at, dir = x.d, set = x.Q, first = x.first;
     while (set.length > 1) {
       const lv = Math.log(set.length) / much, c = _hbMid(set), to = _lbAdd(c, here, -1), far = Math.max(1e-3, _hbLen(to));
@@ -276,7 +277,7 @@ function _hbAxis(G, hb, at, d, Q, most) {
       const [rest, ...arms] = _hbPart(G, set, end, on, hb.share[1] + (hb.share[0] - hb.share[1]) * lv, hb.pair);
       for (const [ends] of [rest, ...arms]) _hbGather(G, hb, ends, end, ends.length / set.length);
       // (As thick at a fork as below it: it thins above, and so the arm's foot is inside it.)
-      const r = Math.min(rs[0], G.girth(set.length)), k = rs[rs.length - 1] >= G.tube ? _wdClamp(Math.round(run / (0.07 * H)), 1, 3) : run > 0.12 * H ? 2 : 1;
+      const r = Math.min(rs[rs.length - 1], G.girth(set.length)), k = rs[rs.length - 1] >= G.tube ? _wdClamp(Math.round(run / (0.07 * H)), 1, 3) : run > 0.12 * H ? 2 : 1;
       _hbBend(pts, rs, here, dir, end, on, r, k);
       while (few.length < pts.length) few.push(set.length);
       const th = hb.angle * (0.8 + 0.4 * rng());
@@ -287,7 +288,7 @@ function _hbAxis(G, hb, at, d, Q, most) {
     }
     // To its own end: a bend to where the leafy shoot starts, and the shoot,
     // which turns some of the way from how it was reached to where it points.
-    const q = set[0], gap = _hbLen(_lbAdd(q.b, here, -1)), r1 = G.girth(1), way = _hbTurn(dir, _lbUnit(_lbAdd(q.b, here, -1)), 1, 1);
+    const q = set[0], gap = _hbLen(_lbAdd(q.b, here, -1)), r1 = Math.min(rs[rs.length - 1], G.girth(1)), way = _hbTurn(dir, _lbUnit(_lbAdd(q.b, here, -1)), 1, 1);
     const b = _lbAdd(here, way, gap);
     b[1] = Math.max(b[1], Math.min(here[1], G.floor));
     if (gap > 1.7 * G.shoot) {
@@ -353,7 +354,10 @@ function _hbShrub(G, hb) {
   }
   _hbDeal(ends, lines).forEach((Q, i) => {
     if (!Q.length) return;
+    // Its foot is in the ground: by its own thickness, so that no edge of one
+    // that leans is seen, and by a slope's fall from the middle of the plant.
     const l = lines[i];
+    l.at[1] = -G.girth(Q.length) - 0.12 * Math.hypot(l.at[0], l.at[2]);
     _hbAxis(G, hb, l.at, _lbUnit([l.d[0], l.d[1] + hb.rise, l.d[2]]), Q);
   });
 }
