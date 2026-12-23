@@ -234,17 +234,21 @@ function buildFenceKind(group, ln, terrain, month) {
   const k = _FENCE_KIND[ln.fence_kind];
   const pts = ln.points || [];
   if (!k || pts.length < 2) return false;
-  const h = ln.height_m || 1.2, frame = [], panel = [];
+  const h = ln.height_m || 1.2, frame = [], panel = [], snow = seasonSnow(month);
   const posts = _stops(pts, 2.4);
+  // Boards that are boards, and a mesh that is wire (V4.82, 02i-uprights.js).
+  const real = typeof uprightMat === 'function' && QUALITY > 0, wood = real && k.see === 1 ? uprightMat('boards', 'boards', UP_WOOD.panel, snow) : null, wire = real && k.see < 1;
   for (const [x, y] of posts) {
-    const p = new THREE.BoxGeometry(k.post, h + 0.05, k.post);
-    p.translate(x, groundHeightAt(x, y, terrain) + (h + 0.05) / 2, -y);
-    frame.push(p);
+    const r = k.post / 2;
+    frame.push(wood ? uprightBox(x - r, y, x + r, y, terrain, 0, h + 0.05, k.post, true, x + y)
+      : wire ? uprightPole([x, groundHeightAt(x, y, terrain), -y], [x, groundHeightAt(x, y, terrain) + h + 0.05, -y], r)
+        : _boxBetween(x - r, y, x + r, y, terrain, 0, h + 0.05, k.post));
   }
   for (let i = 0; i + 1 < posts.length; i++) {
-    const [ax, ay] = posts[i], [bx, by] = posts[i + 1];
-    if (k.see < 1) frame.push(_boxBetween(ax, ay, bx, by, terrain, h - 0.04, 0.04, 0.04));
-    panel.push(_boxBetween(ax, ay, bx, by, terrain, 0.04, h - 0.08, k.see < 1 ? 0.01 : 0.03));
+    const [ax, ay] = posts[i], [bx, by] = posts[i + 1], up = (x, y) => [x, groundHeightAt(x, y, terrain) + h - 0.02, -y];
+    if (k.see < 1) frame.push(wire ? uprightPole(up(ax, ay), up(bx, by), 0.02) : _boxBetween(ax, ay, bx, by, terrain, h - 0.04, 0.04, 0.04));
+    panel.push(wood ? uprightBox(ax, ay, bx, by, terrain, 0.04, h - 0.08, 0.03, true, i * 2.4) : _boxBetween(ax, ay, bx, by, terrain, 0.04, h - 0.08, k.see < 1 ? 0.01 : 0.03));
+    if (wire) uprightWire(panel[i], Math.hypot(bx - ax, by - ay), h - 0.08);
   }
   const add = (geos, mat, name) => {
     const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), mat);
@@ -253,10 +257,10 @@ function buildFenceKind(group, ln, terrain, month) {
     mesh.receiveShadow = true;
     group.add(mesh);
   };
-  add(frame, new THREE.MeshStandardMaterial({ color: k.colour, roughness: 0.9 }),
+  add(frame, wood ? uprightMat('boards', 'boards', UP_WOOD.post, snow) : new THREE.MeshStandardMaterial({ color: k.colour, roughness: wire ? 0.55 : 0.9, metalness: wire ? 0.5 : 0 }),
       'fences:' + ln.fence_kind);
-  add(panel, new THREE.MeshStandardMaterial({ color: k.panel, roughness: 0.9,
-      transparent: k.see < 1, opacity: k.see, depthWrite: k.see === 1 }),
+  add(panel, wood || (wire ? wireMat(k.panel) : new THREE.MeshStandardMaterial({ color: k.panel, roughness: 0.9,
+      transparent: k.see < 1, opacity: k.see, depthWrite: k.see === 1 })),
       'fence-panels:' + ln.fence_kind);
   return true;
 }

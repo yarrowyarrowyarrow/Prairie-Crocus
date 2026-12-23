@@ -81,6 +81,9 @@ attribute vec3 aRun; varying vec3 vGdRun;
 #if defined( GD_EDGE ) || defined( GD_PLACED )
 attribute vec4 aEdge; varying vec4 vGdEdge;
 #endif
+#ifdef GD_FACE
+attribute vec4 aFace; attribute vec3 aTan; varying vec4 vGdFace; varying vec3 vGdTan;
+#endif
 `;
 const _GD_PARS = `varying vec3 vGdW;
 uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade;
@@ -95,6 +98,10 @@ float gdHash( float n ) { return fract( sin( n * 91.3458 ) * 47453.5453 ); }
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
 varying vec4 vGdEdge;                            // where on the square: metres along the edge, across it (0 to 1), and which way it runs
+#endif
+#ifdef GD_FACE
+varying vec4 vGdFace; varying vec3 vGdTan;       // where on the square, metres; how high over the ground; and which way it runs (02i-uprights.js)
+uniform float uGdSnow;
 #endif
 `;
 
@@ -135,13 +142,23 @@ float gdReach( vec2 at, float high, vec3 l, float lod ) {
 
 const _GD_MAP = `
 vec3 gdV = cameraPosition - vGdW; float gdFar = length( gdV ); gdV /= gdFar;
-vec3 gdN = inverseTransformDirection( normalize( vNormal ), viewMatrix ); if ( gdN.y < 0.0 ) gdN = - gdN;
+vec3 gdN = inverseTransformDirection( normalize( vNormal ), viewMatrix );
+#ifdef GD_FACE
+if ( dot( gdN, gdV ) < 0.0 && ! gl_FrontFacing ) gdN = - gdN;
+#else
+if ( gdN.y < 0.0 ) gdN = - gdN;
+#endif
 vec3 gdT = normalize( vec3( 1.0, 0.0, 0.0 ) - gdN * gdN.x ), gdB = cross( gdN, gdT );
 vec3 gdL = vec3( 0.0, 1.0, 0.0 );
 #if NUM_DIR_LIGHTS > 0
 gdL = inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix );
 #endif
+#ifdef GD_FACE
+vec2 gdM = vGdFace.xy;
+gdT = normalize( vGdTan - gdN * dot( gdN, vGdTan ) ); gdB = cross( gdN, gdT );
+#else
 vec2 gdM = vec2( vGdW.x, - vGdW.z );
+#endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
 gdT = normalize( vec3( vGdEdge.z, 0.0, - vGdEdge.w ) - gdN * dot( gdN, vec3( vGdEdge.z, 0.0, - vGdEdge.w ) ) ); gdB = cross( gdN, gdT );
 vec2 gdAt = vGdEdge.xy * vec2( uGdSize.x, 1.0 );
@@ -153,7 +170,9 @@ vec2 gdDx = dFdx( gdAt ), gdDy = dFdy( gdAt );
 // Near is where a pixel is finer than a blade: how wide it is on the ground, and in the picture.
 vec2 gdFoot = 0.5 * log2( max( vec2( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) - log2( uGdSize.x );
 float gdWide = 0.5 * ( gdFoot.x + gdFoot.y ), lod = max( 0.0, gdWide + log2( uGdSize.w ) ), gdClose = uGdNear * ( 1.0 - smoothstep( 0.7, 2.9, gdWide + 9.966 ) ), gdHigh = 0.5, gdReached = 1.0;
-#ifndef GD_EDGE
+#ifdef GD_FLAT
+gdClose = 0.0;
+#elif ! defined( GD_EDGE )
 if ( gdClose > 0.0 ) {
   vec2 met = gdMeet( gdAt, gdEye, lod, gdHigh );
   gdAt = mix( gdAt, met, min( 1.0, gdClose * 3.0 ) );
@@ -185,11 +204,29 @@ float gdShineBy = 1.0;
 #ifdef GD_RUN
 GD_STREET
 #endif
+#ifdef GD_FACE
+// A face turned from the sun has none of it, and near its foot there is less sky.
+gdSky *= 1.0 - 0.45 * exp( - max( vGdFace.z, 0.0 ) / 0.16 );
+#ifdef GD_FLAT
+// A leaf alone: the sun on it, or through it from behind.
+gdSun = ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ) * ( 0.35 + 0.65 * gdFace.b ); gdSky *= 0.5 + 0.5 * gdFace.b;
+#else
+gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
+#endif
+#else
 gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
-#if ! defined( GD_EDGE ) && ! defined( GD_CUT )
+#endif
+#ifdef GD_FLAT
+gdColour.a *= 1.0 + 0.3 * lod;                             // thin things fade as they are averaged: kept as wide as they are
+#elif ! defined( GD_EDGE ) && ! defined( GD_CUT )
 gdColour.a = 1.0;
 #endif
 diffuseColor *= gdColour;
+#ifdef GD_FACE
+// Snow lies on what faces up.
+float gdWhite = uGdSnow * smoothstep( 0.45, 0.8, gdN.y + 0.25 * ( gdFace.a - 0.5 ) );
+diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.83, 0.88 ), gdWhite ); gdSun = mix( gdSun, max( gdRay.z, 0.0 ), gdWhite ); gdSky = mix( gdSky, 1.0, gdWhite );
+#endif
 gdNormal = normalize( mix( gdN, gdT * gdTilt.x + gdB * gdTilt.y + gdN * gdTilt.z, 0.35 + 0.4 * gdClose ) );
 // Toward the sun a blade is seen against it: what it lets by is yellower than what it sends back.
 float gdAhead = max( 0.0, - dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) );
@@ -252,7 +289,7 @@ function groundLit(mat, made, look, run, edge) {
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid } };
   mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -262,6 +299,9 @@ vGdRun = aRun;
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
 vGdEdge = aEdge;
+#endif
+#ifdef GD_FACE
+vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
 #endif`);
     let f = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', _GD_LIGHT + _GD_NEAR)
       .replace('#include <map_fragment>', _GD_MAP.replace('GD_STREET', _GD_STREET[run] || ''))
@@ -270,7 +310,7 @@ vGdEdge = aEdge;
     if (run && run < 3) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + QUALITY;
   return mat;
 }
 

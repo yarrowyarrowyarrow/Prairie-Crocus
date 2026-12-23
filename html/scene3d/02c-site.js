@@ -326,14 +326,18 @@ function _stops(points, step) {
 const _LINE_SOLID = { wall: 0x9a958c, frame: 0x8a6a4c };     // V3.72: slabs
 function buildLines(group, lines, terrain, month) {
   const fence = [], green = {}, slabs = { wall: [], frame: [] };
+  // Of boards and of stone where they can be (V4.82, 02i-uprights.js), else plain.
+  const real = typeof uprightMat === 'function', snow = seasonSnow(month), wood = real ? uprightMat('boards', 'boards', UP_WOOD.rail, snow) : null;
+  const made = { wall: real ? uprightMat('stones', 'stones', null, snow) : null, frame: real ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
   for (const ln of lines || []) {
     const pts = ln.points || [];
     if (pts.length < 2) continue;
     const h = ln.height_m || 1.2;
     if (ln.kind === 'strip') continue;        // on the ground: buildSite
     if (_LINE_SOLID[ln.kind]) {
-      // A wall, and a raised bed's frame (V3.72): plain slabs along the line.
-      for (let i = 0; i + 1 < pts.length; i++)
+      // A wall, and a raised bed's frame (V3.72): slabs along the line.
+      if (made[ln.kind]) slabs[ln.kind].push(...uprightRun(pts, terrain, h, ln.width_m || 0.2));
+      else for (let i = 0; i + 1 < pts.length; i++)
         slabs[ln.kind].push(_boxBetween(
           pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], terrain, 0, h,
           ln.width_m || 0.2));
@@ -343,38 +347,34 @@ function buildLines(group, lines, terrain, month) {
     if (ln.kind === 'fence') {
       // Posts and three rails: a fence a person can see through and over.
       const posts = _stops(pts, 2.4);
-      for (const [x, y] of posts) {
-        const p = new THREE.BoxGeometry(0.1, h + 0.08, 0.1);
-        p.translate(x, groundHeightAt(x, y, terrain) + (h + 0.08) / 2, -y);
-        fence.push(p);
-      }
+      const box = wood ? uprightBox : _boxBetween;
+      posts.forEach(([x, y], i) => fence.push(box(x - 0.05, y, x + 0.05, y, terrain, 0, h + 0.08, 0.1, !!wood, i * 0.33)));
       for (let i = 0; i + 1 < posts.length; i++)
-        for (const up of [0.2, 0.5, 0.8])       // the top rail under the posts' tops
-          fence.push(_boxBetween(posts[i][0], posts[i][1], posts[i + 1][0],
-            posts[i + 1][1], terrain, up * h, 0.12 * h, 0.03));
+        [0.2, 0.5, 0.8].forEach((up, k) => fence.push(box(posts[i][0], posts[i][1], posts[i + 1][0],      // the top rail under the posts' tops
+          posts[i + 1][1], terrain, up * h, 0.12 * h, 0.03, false, wood ? i * 3 + k : 0)));
     } else {
-      // An existing hedge (V3.75): one plain mass at its height and width,
-      // in its kind's green (HEDGE_LOOK, 02d-kinds.js).
-      const stops = _stops(pts, 2), w = ln.width_m || 1.5;
+      // An existing hedge (V3.75), at its height and width, in its kind's
+      // green (HEDGE_LOOK, 02d-kinds.js).
       const key = HEDGE_LOOK[ln.hedge_kind] ? ln.hedge_kind : 'other';
-      for (let i = 0; i + 1 < stops.length; i++)
-        (green[key] = green[key] || []).push(_boxBetween(stops[i][0], stops[i][1],
-          stops[i + 1][0], stops[i + 1][1], terrain, 0, h, w, 0.6));
+      (green[key] = green[key] || []).push([pts, h, ln.width_m || 1.5]);
     }
   }
-  const add = (geos, colour, name) => {
+  const add = (geos, colour, name, mat) => {
     if (!geos.length) return;
     const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false),
-      new THREE.MeshStandardMaterial({ color: colour, roughness: 1 }));
+      mat || new THREE.MeshStandardMaterial({ color: colour, roughness: 1 }));
     mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   };
-  add(fence, 0xb9a98c, 'fences');
-  add(slabs.wall, _LINE_SOLID.wall, 'walls');
-  add(slabs.frame, _LINE_SOLID.frame, 'frames');
-  for (const key in green)        // bare and twiggy with its leaves down
-    add(green[key], hedgeColour(key, month), 'hedges:' + key);
+  add(fence, 0xb9a98c, 'fences', wood);
+  add(slabs.wall, _LINE_SOLID.wall, 'walls', made.wall);
+  add(slabs.frame, _LINE_SOLID.frame, 'frames', made.frame);
+  // Of leaves, or bare and twiggy with them down (V4.82); one plain mass at its
+  // height and width where that cannot be drawn.
+  for (const key in green) if (!(typeof buildHedge === 'function' && buildHedge(group, key, green[key], terrain, month)))
+    add(green[key].flatMap(([pts, h, w]) => { const s = _stops(pts, 2); return s.slice(1).map((q, i) => _boxBetween(s[i][0], s[i][1], q[0], q[1], terrain, 0, h, w, 0.6)); }),
+        hedgeColour(key, month), 'hedges:' + key);
 }
 
 // ── everything on the ground ────────────────────────────────────────────────

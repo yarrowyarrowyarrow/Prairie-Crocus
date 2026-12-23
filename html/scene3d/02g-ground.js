@@ -605,7 +605,7 @@ function groundSquare(kind) {
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
-      if (of.make === 'stepping') _gdAlone(got.map); else if (whole && of.make !== 'slabs') _gdEven(got.map, W);
+      if (of.make === 'stepping' || of.alone) _gdAlone(got.map); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
       groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
       if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
       // Its colour as a whole, as light adds colours up.

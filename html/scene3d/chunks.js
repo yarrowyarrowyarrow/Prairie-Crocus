@@ -32,6 +32,9 @@ window.SCENE3D_CHUNKS = [
   // through typeof guards.
   'scene3d/02g-ground.js',
   'scene3d/02h-groundlook.js',
+  // V4.82 (F393): hedges, boards and stone by the same means, on faces that stand.
+  // Called by 02c-site.js and 02d-kinds.js at build, through typeof guards.
+  'scene3d/02i-uprights.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count
