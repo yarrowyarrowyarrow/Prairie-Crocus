@@ -162,15 +162,13 @@
 // Estimates, stated (P9): each kind's stems (KINDS: the catalogue's count for
 // the yarrow, the goldenrod and Joe-Pye weed, fewer for the pussytoes), the
 // heads drawn in a top (about a hundred, of several hundred on a yarrow), and
-// every colour
-// here, read off the photographs by eye and by the owner's clicks. For the tall
-// showy yarrow: its stems (the catalogue's five: no photograph shows a clump), its
-// leafy shoots (five, for the one seen beside the stem in 694337230), and sixty heads
-// to a top where the photographs show fifty to a hundred. For the small-leaved
-// everlasting: its rosettes (thirty-eight) and stems (nine; the catalogue has eight).
-// For the showy pussytoes: its tufts (sixteen, six leaves each) and that a female has
-// one stem fewer; the catalogue has four stems.
-// For the two
+// every colour here, read off the photographs by eye and by the owner's clicks. For
+// the tall showy yarrow: its stems (the catalogue's five: no photograph shows a
+// clump), its leafy shoots (five, for the one seen beside the stem in 694337230), and
+// sixty heads to a top where the photographs show fifty to a hundred. For the
+// small-leaved everlasting: its rosettes (thirty-eight) and stems (nine; the catalogue
+// has eight). For the showy pussytoes: its tufts (sixteen, six leaves each) and that a
+// female has one stem fewer; the catalogue has four stems. For the two
 // pussytoes of V4.58: a littleleaf's mat (a hundred rosettes), stems (twelve; the
 // catalogue has eight) and heads to a knot (twelve); a field pussytoes' rosettes
 // (twenty-four), stems (nine) and heads to a knot (six to eight); a male head's

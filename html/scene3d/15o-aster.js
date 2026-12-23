@@ -212,7 +212,7 @@
 // the catalogue's 48 are its flowering branches, of which there are seventy
 // here), the heads of a wand (about twenty-five, nineteen hundred to a plant), and
 // its colours. A head this small is drawn in thirty triangles: its rays are
-// flat slivers and its disc one star (`tinyHead`, `handStar`). For the smooth
+// flat slivers and its disc one star (`tinyHead`, `handStar`). For the two
 // fleabanes: their stems (sixteen, and three), their seeding buttons (one
 // blurred photograph shows them, 43771800) and their colours; most of their
 // triangles are rays and florets, some thousand to a head. The Arctic aster's: its
