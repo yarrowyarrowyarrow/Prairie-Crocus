@@ -23,8 +23,10 @@
 //              to a lantern; a petal longer than a leaf; olive leaves, one in
 //              eight orange-bronze.
 //   8289105    one thread close to: a leaf every seven to ten tenths of its own
-//              length, blunt, lifted off the thread, white beneath with its
-//              edges rolled under.
+//              length, blunt, lifted off the thread, a white band beneath
+//              between green edges rolled under. A leaf here has no edge of its
+//              own beneath, so its underside is the mean of the two, a pale
+//              grey-green: all white, the mat looked frosted across a yard.
 //   345784030  berries dark red, one hard white glint on each, a four-pointed
 //              scar; two leaves across; leaves edged bronze.
 //   352545465  a berry a leaf and a half across on a stalk as long again, ice
@@ -37,12 +39,12 @@
 // depth, its berries while green, and how bronze it goes by midwinter.
 //
 // Triangles (V4.79): a leaf is eight, or four where it lies low; a flower 160,
-// a berry 150. In flower a plant is some 59,000, two thirds of it leaves.
+// a berry 150. In flower a plant is 58,000, two thirds of it leaves.
 
 (function () {
   const KINDS = {
     'vaccinium oxycoccos': {
-      green: '#4b6c2b', under: ['#e4ebe6', 0.92], cold: { fruit: '#4d6229', rest: '#4a5230' },
+      green: '#4b6c2b', under: ['#aebfa6', 0.85], cold: { fruit: '#4d6229', rest: '#4a5230' },
       thread: ['#5f3a2a', '#a04a44'], thick: 0.0004,
       // A leaf (m), its width a share of its length; how a bronze one is tinted.
       leaf: { long: 0.0084, wide: 0.42, bronze: [1.6, 0.74, 0.62], young: [1.4, 1.22, 0.8] },
@@ -138,7 +140,7 @@
       handTube(B.pig, pts, (k) => T.thick * B.n(1, 1.6) * (1.15 - 0.4 * k), 3, (k) => red(k * k));
       for (let j = 0; j < n; j++) {
         const k = from + (1 - from) * (j + 0.6 * q()) / n, p = handAlong(pts, k), s = j % 2 ? 1 : -1, sd = _hdUnit(_hdCross([0, 1, 0], [p.dir[0] + 1e-4, 0, p.dir[2]]));
-        const d = _hdUnit(_hdAdd(_hdMul(p.dir, 0.15 + 0.8 * q()), _hdAdd(_hdMul(sd, s * (0.3 + 0.9 * q())), [0, 0.1 + 0.9 * q() * q(), 0]))), face = _hdUnit(_hdAdd([0, 1, 0], _hdAdd(_hdMul(sd, 1.1 * (q() - 0.5)), _hdMul(d, -0.3 * q())))), b = q(), f = 0.66 + 0.5 * q();
+        const d = _hdUnit(_hdAdd(_hdMul(p.dir, 0.15 + 0.8 * q()), _hdAdd(_hdMul(sd, s * (0.3 + 0.9 * q())), [0, 0.05 + 0.65 * q() * q(), 0]))), face = _hdUnit(_hdAdd([0, 1, 0], _hdAdd(_hdMul(sd, 1.1 * (q() - 0.5)), _hdMul(d, -0.3 * q())))), b = q(), f = 0.66 + 0.5 * q();
         const m2 = b < S.bronze ? L.bronze : k > 0.8 && b > 1 - 3 * (S.young || 0) ? L.young : [1, 1, 1];
         leaf(B, p.at, d, face, unit * L.long * (0.72 + 0.5 * q()) * (k > 0.93 ? 0.72 : 1), [f * m2[0], f * m2[1], f * m2[2]], plain || k < 0.62);
       }

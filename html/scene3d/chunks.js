@@ -168,6 +168,9 @@ window.SCENE3D_CHUNKS = [
   // The bog cranberry: a mat of threads set with small leathery leaves, pink
   // flowers swept back off a gold beak, dark berries on the ground (V4.79, F369).
   'scene3d/15zs-bogcranberry.js',
+  // The bunchberry: short stems, each one ring of four or six leaves with veins
+  // curving to the tip, a four-bracted white flower, scarlet berries (V4.79, F369).
+  'scene3d/15zt-bunchberry.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

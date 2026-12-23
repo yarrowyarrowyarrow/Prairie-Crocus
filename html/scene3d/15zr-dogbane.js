@@ -118,8 +118,9 @@
   // stalk and an oval blade with a small point, a little folded on its midrib.
   // `turned`: 0 green to 1 yellow.
   function leaf(B, at, dir, len, hang, turned, q) {
-    const E = T.leaf, whole = B.whole(), up = square([0.3 * (q() - 0.5), 1, 0.3 * (q() - 0.5)], dir), side = _hdCross(up, dir), foot = _hdAdd(at, _hdMul(dir, 0.0055)), part = turned ? B.pig : B.leaf, s = 0.86 + 0.28 * q(), y = 0.1 * (q() - 0.5), fold = 0.1 + 0.22 * q(), ph = q() * 6.283, wide = E.wide * (0.9 + 0.22 * q()), base = part.pos.length / 3;
+    const E = T.leaf, whole = B.whole(), up = square([0.3 * (q() - 0.5), 1, 0.3 * (q() - 0.5)], dir), side = _hdCross(up, dir), foot = _hdAdd(at, _hdMul(dir, 0.0055)), part = turned ? B.pig : B.leaf, s = 0.86 + 0.28 * q(), y = 0.1 * (q() - 0.5), fold = 0.1 + 0.22 * q(), ph = q() * 6.283, wide = E.wide * (0.9 + 0.22 * q());
     if (whole) handTube(B.pig, [at, foot], 0.0007, 3, handLit(three(T.stem, 0.5), 0.2));
+    const base = part.pos.length / 3;                            // after the stalk: a turned leaf is in the same part
     const specks = [], ink = handLit(C(T.speck), 0.4);
     let c = foot, x0 = 0;
     (whole ? E.edge : E.edge.filter((e, i) => i % 3 === 0 || i === 7)).forEach(([x, w], i, all) => {

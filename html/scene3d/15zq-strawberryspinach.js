@@ -35,7 +35,7 @@
 // a few dark shrunken balls.
 //
 // Triangles (V4.79): a ball is some 520 (ten a bead), a leaf 80 to 145. In
-// fruit a plant is 54,000, three quarters of it the balls.
+// fruit a plant is 55,600, three quarters of it the balls.
 
 (function () {
   const KINDS = {
