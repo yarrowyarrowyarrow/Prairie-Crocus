@@ -230,6 +230,70 @@ console.log(JSON.stringify(out));""")
                 self.assertGreater(v["low"], -0.12)
 
 
+@skip_without_node
+class ASoftVineMadeByHand(unittest.TestCase):
+    """A vetch or a peavine is a whole plant that stands at its own root
+    (15zo-peas.js), so it climbs by leaning (V4.78). The owner's rule of V2.89,
+    "Vines should climb adjacent plant but only if it is a tree or shrub", is
+    what ``src/vine_habit.py`` decides; this is how far over it goes to do it."""
+
+    #: A shrub 1.2 m tall, 1.4 m across at its foot and 1 m at its top, and a
+    #: tree whose leaves begin at 5 m.
+    _HOSTS = """
+globalThis.terrainHeightAt = () => 0.5;
+const round = (r1, r0, h, y) => new THREE.CylinderGeometry(r1, r0, h, 48, 16, true).translate(0, y, 0);
+const shrub = { x: 2, y: 1, plant_type: 'shrub' }, tree = { x: -4, y: 1, plant_type: 'tree' }, all = [shrub, tree];
+const support = (i, w) => ({ index: i, x: all[i].x, y: all[i].y, height_m: 1, canopy_m: w, toward: [1, 0] });
+noteVineHost(shrub, [round(0.5, 0.7, 1, 0.5)], 2, 0.5, -1, 1, 1.2, 0.3);
+noteVineHost(tree, [round(0.015, 0.02, 0.6, 0.3), round(0.45, 0.45, 0.4, 0.8)], -4, 0.5, -1, 6, 8, 0);
+const on = (i, away, tall, turn = 0) => {
+  const x = all[i].x + away * Math.cos(turn), y = all[i].y + away * Math.sin(turn);
+  const over = vineLean({ drawn: { habit: 'climbing', support: support(i, 1.4) } }, tall, x, y, all, {});
+  return over && [Math.hypot(x + over[0] - all[i].x, y - over[1] - all[i].y), Math.atan2(y - over[1] - all[i].y, x + over[0] - all[i].x), over];
+};
+"""
+
+    def test_its_upper_half_lies_on_the_shrub_from_wherever_it_is_rooted(self):
+        got = _run(self._HOSTS + """
+const out = [];
+for (const away of [0.25, 0.7, 0.95, 1.2]) for (const turn of [0, 1.1, 3.0]) {
+  const g = on(0, away, 0.9, turn);
+  // How far out it is, and how far its leaves should be, three quarters of the way up: the shrub is 0.575 m there.
+  out.push([away, turn, g && away + (g[0] - away) * 0.75, 0.575 * (1 + VINE_PROUD) + VINE_PROUD_M, g && g[1]]);
+}
+console.log(JSON.stringify(out));""")
+        self.assertEqual(len(got), 12)
+        for away, turn, at, face, bearing in got:
+            with self.subTest(away=away, turn=turn):
+                self.assertIsNotNone(at, "within its reach")
+                self.assertAlmostEqual(at, face, delta=0.06)
+                self.assertAlmostEqual(bearing, turn, delta=0.02, msg="on its own side of it")
+
+    def test_what_is_past_its_reach_it_does_not_go_to(self):
+        """From under the edge of a tree a vetch's top would go four metres
+        over to the trunk. It lies down, as one with nothing beside it does."""
+        got = _run(self._HOSTS + """
+const plain = vineLean({ drawn: { habit: 'sprawling' } }, 0.9, 2.9, 1, all, {}), none = vineLean({}, 0.9, 2.9, 1, all, {});
+console.log(JSON.stringify({ far: on(0, 2.4, 0.9), tree: on(1, 2.6, 0.9), trunk: on(1, 0.5, 0.9), young: on(0, 1.1, 0.1), plain, none }));""")
+        self.assertIsNone(got["far"])
+        self.assertIsNone(got["tree"])
+        self.assertIsNotNone(got["trunk"], "one planted at the trunk leans on it")
+        self.assertIsNone(got["young"], "one that has only come up")
+        self.assertIsNone(got["plain"])
+        self.assertIsNone(got["none"])
+
+    def test_the_layer_leans_each_of_its_meshes_and_lays_the_rest_down(self):
+        """The light plant is the shadow and the handle, the card the picture,
+        and the whole one near the eye takes the light one's matrix."""
+        code = _js("15j-byhand.js")
+        body = code[code.index("function buildHandLayer("):code.index("// The whole plants of one bucket")]
+        self.assertIn("for (const mesh of [...Object.values(b.far), b.card]) if (mesh) _hdLean(mesh, idx, over);", body)
+        self.assertLess(body.index("habit: 'sprawling'"), body.index("model.stage(p, month)"),
+                        "it is laid down before its stage is chosen")
+        self.assertIn("buildHandLayer(byHand, month, year, terrain, scenePlants)", _js("04-quality.js"),
+                      "the host is found among the scene's own plants")
+
+
 @slow("the real viewer in headless Chromium, two vines on a shrub and on the ground")
 class TheVinesInTheRealViewer(unittest.TestCase):
     got = None

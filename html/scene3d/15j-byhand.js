@@ -742,16 +742,34 @@ function noteHandHosts(list, month, terrain) {
   }
 }
 
-function buildHandLayer(list, month, year, terrain) {
+// How far over a soft vine's top goes to the shrub it holds (22-vines.js), or null.
+function _hdHolds(p, tall, x, y, all, terrain) {
+  return p.drawn && p.drawn.habit === 'climbing' && typeof vineLean === 'function'
+    ? vineLean(p, tall, x, y, all, terrain) : null;
+}
+// One plant's matrix, leaning: its top `over` metres [x, z] from upright.
+function _hdLean(mesh, i, over) {
+  mesh.getMatrixAt(i, _hdM);
+  _hdM.elements[4] += over[0]; _hdM.elements[6] += over[1];
+  mesh.setMatrixAt(i, _hdM);
+}
+
+function buildHandLayer(list, month, year, terrain, all) {
   _hand = null;
   if (!list || !list.length) return;
   const by = new Map();
-  for (const p of list) {
+  for (let p of list) {
     if (handSunk(p, month)) continue;
     const model = handModelFor(p);
+    const [mh, mw] = _hdGrown(p);
+    // A vine whose shrub is past its reach has nothing to hold, and lies down.
+    if (p.drawn && p.drawn.habit === 'climbing' && !_hdHolds(p, _hdStand(p, mh, mw)[1], p.x, p.y, all, terrain)) {
+      const q = Object.create(p);
+      q.drawn = Object.assign({}, p.drawn, { habit: 'sprawling' });
+      p = q;
+    }
     const stage = model.stage(p, month);
     const v = indHash(p) % (model.variants || 2);
-    const [mh, mw] = _hdGrown(p);
     const surf = leafSurfaceFor(p);
     const key = [model.key, stage, v, mh.toFixed(2), mw.toFixed(2), surf].join('|');
     let b = by.get(key);
@@ -807,6 +825,8 @@ function buildHandLayer(list, month, year, terrain) {
           }
         }
         if (b.card) setInst2(b.card, idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY, pigCol);
+        const over = _hdHolds(p, sy * m, x, wy, all, terrain);
+        if (over) for (const mesh of [...Object.values(b.far), b.card]) if (mesh) _hdLean(mesh, idx, over);
         names[idx] = p.common_name || '';
         ids[idx] = p.plant_id;
         H.items.push({ b, i: idx, x, y: gy + sy * m * 0.6, z: -wy, leafCol, pigCol });

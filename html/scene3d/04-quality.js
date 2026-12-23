@@ -841,7 +841,7 @@ function buildPlants(group, plants, month, year, terrain) {
   }
 
   if (byHand.length) {
-    buildHandLayer(byHand, month, year, terrain);
+    buildHandLayer(byHand, month, year, terrain, scenePlants);
     plants = plants.filter(p => byHand.indexOf(p) < 0);
   }
   if (window.woodySpraysTrim) woodySpraysTrim();            // what last month's crowns wore (22f-spraylook.js)

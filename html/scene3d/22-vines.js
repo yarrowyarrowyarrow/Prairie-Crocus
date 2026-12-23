@@ -162,6 +162,29 @@ function _hostFrame(s, all, terrain) {
            R: Math.max(0.1, (s.canopy_m || 1) / 2), prof: null };
 }
 
+// A soft vine made by hand (a vetch, a peavine: 15zo-peas.js) is a whole plant
+// standing at its own root, so it climbs by leaning (V4.78): its upper half
+// lies on its host's leaves, as far out from them as the stems below, and the
+// rest goes over on the way there; from inside a shrub it comes out at the
+// side. Returns [x, z], how far over the top of one `tall` metres tall goes;
+// null where the host is past its reach. That is mostly a tree, whose leaves
+// begin over its head: its threads hold twigs and not a trunk.
+const VINE_LEAN = 1;             // over, for each metre up: 45 degrees
+function vineLean(p, tall, x, y, all, terrain) {
+  const d = p.drawn;
+  if (!d || d.habit !== 'climbing' || !d.support || !(tall > 0)) return null;
+  const H = _hostFrame(d.support, all, terrain), tw = d.support.toward || [1, 0];
+  const dx = x - H.x, dz = -y - H.z, out = Math.hypot(dx, dz), gy = terrainHeightAt(x, y, terrain);
+  const ux = out > 0.05 ? dx / out : tw[0], uz = out > 0.05 ? dz / out : -tw[1], a = Math.atan2(uz, ux);
+  let sum = 0, all2 = 0;
+  for (let k = 5; k <= 10; k++) {
+    const f = k / 10, r = _hostRadius(H, a, gy + tall * f);
+    if (r > 0.01) { sum += f * (r * (1 + VINE_PROUD) + VINE_PROUD_M - out); all2 += f * f; }
+  }
+  const over = all2 ? sum / all2 : Infinity;
+  return Math.abs(over) <= VINE_LEAN * tall ? [ux * over, uz * over] : null;
+}
+
 // Climbing. Two stems in three rise from the root to where the crown reaches out
 // to meet the vine (within the vine's own spread of its root) and lean into it;
 // the third runs in low, along the ground to where the host rises from it — its
@@ -465,4 +488,5 @@ window.buildVines = buildVines;
 window.noteVineHost = noteVineHost;
 window.vineHostOf = (p) => VINE_HOSTS.get(p);   // 15b-anchors.js: where a crown is
 window.vinesReset = vinesReset;
+window.vineLean = vineLean;
 window.vineAnchorsFor = vineAnchorsFor;
