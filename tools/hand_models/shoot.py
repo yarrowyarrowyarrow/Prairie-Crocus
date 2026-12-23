@@ -228,6 +228,21 @@ def on_a_drawn_pond(scene: dict) -> dict:
     return scene
 
 
+def subject_of(scene: dict, row: dict) -> tuple:
+    """(the plant of this row, where it stands in the viewer's axes). Mostly the
+    only plant there, at the middle. ``model_references._subject`` is the tallest
+    in the scene, and a vine short of a shrub is posed beside one: the three
+    climbing peas had the snowberry's size, its months and its portrait
+    (V4.78)."""
+    import model_references as mr
+    first = mr._subject(scene, row)
+    own = [p for p in scene.get("plants") or [] if p.get("common_name") == row["common_name"]]
+    if not own or first in own:
+        return first, (0.0, 0.0)
+    mine = max(own, key=lambda p: float(p.get("height_m") or 0))
+    return mine, (float(mine.get("x") or 0), -float(mine.get("y") or 0))
+
+
 def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views: tuple = (),
          variant: int = 0) -> tuple:
     """(routes, shots) for the plants named: their scenes and every picture.
@@ -247,7 +262,7 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
             months[int(month)] += [v for v in more if v not in months[int(month)]]
         for month, shown in months.items():
             scene = on_a_drawn_pond(mr.scene_for(row, FIRST * i + 1 + variant, month, by_rule=by_rule))
-            subject = mr._subject(scene, row)
+            subject, (east, south) = subject_of(scene, row)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
             # A plant of the water stands on its pond, which is above the ground.
@@ -257,7 +272,7 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
             for view in shown:
                 at, looks_at, fov = cams[view]
                 at = turned(at, turn) if turn else at
-                at, looks_at = ([q[0], q[1] + lift, q[2]] for q in (at, looks_at))
+                at, looks_at = ([q[0] + east, q[1] + lift, q[2] + south] for q in (at, looks_at))
                 name = f"{slug}_m{month}_{view}"
                 shots.append({"name": name, "scene": url, "at": at, "looks_at": looks_at, "fov": fov,
                               "out": str(out / f"{name}.jpg")})

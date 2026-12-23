@@ -152,6 +152,10 @@ window.SCENE3D_CHUNKS = [
   // The ivy-leaved duckweed: chains of pointed fronds joined in threes, a
   // tangle lying on the water (V4.75, F369).
   'scene3d/15zn-duckweed.js',
+  // The peas: golden bean, two milk vetches, wild vetch, two peavines, wild
+  // licorice, hedysarum and locoweed, one model: a banner, two wings and a keel,
+  // feather leaves, and each its own pod (V4.78, F369).
+  'scene3d/15zo-peas.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

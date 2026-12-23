@@ -108,7 +108,7 @@ def sizes(names: list) -> dict:
     out = {}
     for sci in names:
         scene = mr.scene_for(rows[sci], 0, shoot.flower_month(rows[sci], shoot.spec().get(sci, {})))
-        p = mr._subject(scene, rows[sci])
+        p = shoot.subject_of(scene, rows[sci])[0]
         plant = {k: p.get(k) for k in ("bloom_start", "bloom_end", "fruit_start", "fruit_end")}
         plant["opacity"] = 1
         out[" ".join(sci.split()[:2]).lower()] = [
