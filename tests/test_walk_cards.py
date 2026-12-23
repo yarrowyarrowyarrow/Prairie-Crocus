@@ -227,7 +227,7 @@ def _run_walk_probe():
     try:
         url = f"http://127.0.0.1:{httpd.server_address[1]}/walk_probe.html"
         proc = subprocess.run(
-            [_find_chromium(), "--headless", "--no-sandbox",
+            [_find_chromium(), "--headless", "--no-sandbox", "--disk-cache-size=1",
              "--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
              "--use-angle=swiftshader", "--virtual-time-budget=45000",
              "--dump-dom", url],

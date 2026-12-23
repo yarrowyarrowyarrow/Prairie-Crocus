@@ -168,6 +168,27 @@ def _sets(tree, attr: str) -> bool:
     return False
 
 
+class ABrowserKeepsNoCache(unittest.TestCase):
+
+    def test_every_headless_browser_is_told_to_keep_no_cache(self):
+        """V4.78: headless Chromium keeps its cache in a folder of its own in the
+        home folder, 36 MB a run, and never takes it away. Two days of tests and
+        pictures had filled 54 GB, and the machine had no disk left."""
+        root, starts, bare = pathlib.Path(__file__).resolve().parents[1], 0, []
+        for folder in ("scripts", "tests", "tools"):
+            for path in sorted((root / folder).rglob("*.py")):
+                if path == pathlib.Path(__file__).resolve():
+                    continue
+                text = path.read_text(encoding="utf-8")
+                for at in range(text.count('"--headless"')):
+                    starts += 1
+                    call = text.split('"--headless"')[at + 1].split("]")[0]
+                    if "--disk-cache-size=1" not in call:
+                        bare.append(f"{path.relative_to(root)}: {call[:60]!r}")
+        self.assertGreaterEqual(starts, 7, "it no longer sees how they are started")
+        self.assertEqual(bare, [])
+
+
 class ModulesShareTheSupportModule(unittest.TestCase):
     """``tests/_support.py`` holds what more than one module needs (V3.93, T6
     of the V3.90 plan): until then 85 modules seeded the catalogue for

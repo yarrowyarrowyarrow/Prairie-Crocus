@@ -196,7 +196,8 @@ def run_probe(url: str, *, budget_ms: int = 120000, timeout: int = 900) -> str:
     if chrome is None:
         raise RuntimeError("no Chromium or Chrome binary: set CHROME= to one")
     proc = subprocess.run(
-        [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox",
+        [chrome, "--headless", "--no-sandbox", "--disk-cache-size=1",
+         "--disable-gpu-sandbox",
          "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
          f"--virtual-time-budget={int(budget_ms)}", "--dump-dom", url],
         capture_output=True, text=True, timeout=timeout, encoding="utf-8")

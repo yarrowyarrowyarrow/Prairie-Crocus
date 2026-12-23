@@ -315,7 +315,8 @@ _OFFLINE = ("--no-proxy-server",
 
 def _dump(url: str, *flags: str) -> str:
     proc = subprocess.run(
-        [_chromium(), "--headless", "--no-sandbox", *_OFFLINE, *flags,
+        [_chromium(), "--headless", "--no-sandbox", "--disk-cache-size=1",
+         *_OFFLINE, *flags,
          "--virtual-time-budget=12000", "--dump-dom", url],
         capture_output=True, text=True, timeout=180, encoding="utf-8")
     return proc.stdout

@@ -293,7 +293,8 @@ def headless_dom(page: str, *flags: str, budget: int = 45000,
     url = f"http://127.0.0.1:{httpd.server_address[1]}/{page}"
     try:
         proc = subprocess.run(
-            [find_chromium(), "--headless", "--no-sandbox", *flags,
+            [find_chromium(), "--headless", "--no-sandbox", "--disk-cache-size=1",
+             *flags,
              f"--virtual-time-budget={budget}", "--dump-dom", url],
             capture_output=True, text=True, timeout=timeout, encoding="utf-8")
     except (OSError, subprocess.TimeoutExpired) as exc:

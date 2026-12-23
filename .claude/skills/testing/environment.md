@@ -81,6 +81,14 @@ separate program and can still ask the map-tile servers. A probe test keeps
 its page offline with Chromium's own flags (`--no-proxy-server` and
 `--host-resolver-rules`, as `_run_probe` in `tests/test_boundary_press.py`
 does); a new test that boots `html/map.html` must do the same.
+
+**Every headless Chromium is started with `--disk-cache-size=1` (V4.78)**, and
+`tests/test_suite_setup.py` fails on one that is not. Without it each run leaves
+a 36 MB profile in `~/.cache/google-chrome-for-testing-headless` that nothing
+takes away: two days of tests and pictures filled 54 GB, and tests then failed
+for want of disk. With it a run leaves under 1 MB and takes as long. If a
+machine's disk is full, look there first; what is in it is only cache.
+
 **A failure it causes must cost nothing (V3.90)**: `terrain` asked each failed
 elevation request four times with 3.5 s of pauses, so the suite spent 560 s of
 its 25 minutes asleep. Retry only through `http_utils.get_json`, which says why

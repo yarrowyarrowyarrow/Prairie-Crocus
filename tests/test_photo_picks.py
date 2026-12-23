@@ -296,7 +296,7 @@ document.title = 'MEASURED ' + exported();
             f.write(page)
         try:
             proc = subprocess.run(
-                [_chromium(), "--headless", "--no-sandbox",
+                [_chromium(), "--headless", "--no-sandbox", "--disk-cache-size=1",
                  "--host-resolver-rules=MAP * ~NOTFOUND",
                  "--virtual-time-budget=5000", "--dump-dom",
                  Path(path).as_uri()],
