@@ -264,6 +264,10 @@
     _hdVert(part, _hdAdd(o, _hdMul(ax, len)), c1 || c0, 9, 0);
     for (let j = 0; j < 3; j++) part.idx.push(at, at + 1 + (j + 1) % 3, at + 1 + j, at + 4, at + 1 + j, at + 1 + (j + 1) % 3);
   }
+  // A piece's own chance, from one draw of the whole part's. The full build asks for more of it
+  // than the lighter one does, and what follows must stand where it stood in the other.
+  const apart = (rnd) => mulberry32(Math.floor(rnd() * 4294967296));
+
   // One triangle: `wid` across at its foot, a point at its end.
   function dart(part, p, t, side, len, wid, c0, c1) {
     const at = part.pos.length / 3, h = _hdMul(side, wid / 2);
@@ -302,6 +306,7 @@
   // face and white on its inner, whole for the first half of its length and
   // then five round lobes. Fuller on the side toward the ground.
   function bell(B, o, ax, L, turn, rnd) {
+    rnd = apart(rnd);
     const C = colours(), P = B.pig, F = T.bell, U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole();
     let low = _hdSub(DOWN, _hdMul(ax, _hdDot(DOWN, ax)));
     low = _hdLen(low) > 0.05 ? _hdUnit(low) : U;
@@ -430,9 +435,9 @@
       if (w === 'c') { flask(B, o, ax, s * 0.85, handMix(C.ovary0, C.cupped, 0.6), C.cupped, turn); continue; }
       const end = flask(B, o, ax, s * (w === 'o' ? 0.5 : w === 'b' ? 0.82 : 1), C.ovary0, handMix(C.ovary0, C.flush, 0.5 * rnd()), turn);
       if (w === 'w') {                                       // withered, and not dropped yet: a few brown shreds
-        const L = T.bell.long * (0.5 + 0.25 * rnd()), way = _hdUnit(_hdAdd(ax, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]));
+        const L = T.bell.long * (0.5 + 0.25 * rnd()), way = _hdUnit(_hdAdd(ax, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5])), own = apart(rnd);
         if (!B.whole()) { bead(B.pig, end, way, L, L * 0.2, handLit(C.withered, 0.2)); continue; }
-        turned(B.pig, end, way, 4, 6, (k, a) => [L * (k + 0.24 * k * (rnd() - 0.5)), L * (0.09 + 0.1 * Math.sin(3 * k) + 0.16 * k * rnd() * (1 + Math.cos(a * 3 + turn))), handLit(handMix(C.withered, C.withered1, rnd()), 0.25)]);
+        turned(B.pig, end, way, 4, 6, (k, a) => [L * (k + 0.24 * k * (own() - 0.5)), L * (0.09 + 0.1 * Math.sin(3 * k) + 0.16 * k * own() * (1 + Math.cos(a * 3 + turn))), handLit(handMix(C.withered, C.withered1, own()), 0.25)]);
         continue;
       }
       if (w === 'o') bud(B, end, ax, s * (0.32 + 0.16 * rnd()), turn);
@@ -505,6 +510,7 @@
   // is put down beside the stalk, pushed off its neighbours until they press by
   // no more than `press`, drawn back to the stalk, and flattened where they meet.
   function knot(B, foot, dir, sizes, stem, nod, side, look, rnd) {
+    rnd = apart(rnd);
     const C = colours(), n = sizes.length, R = T.berry * look.size, long = stem + (n > 1 ? R * (0.75 + 0.55 * Math.ceil(n / 2)) : 0.0008), pts = bowed(B, foot, dir, long, nod, side);
     stalk(B, pts, (k) => 0.0006 - 0.00012 * k, handLit(look.wood, 0.15));
     const spin = rnd() * 6.283, them = [];
@@ -564,9 +570,9 @@
   function bracts(B, o, ax, az, what, size, rnd) {
     const C = colours(), S = DRESS[what], ripe = S === DRESS.R || S === DRESS.N, open = ripe ? 1.1 * (rnd() - 0.4) : 0;
     const young = S === DRESS.F, fade = ripe && rnd() < 0.2 ? 0.5 : 0, green = S === DRESS.L ? 0.75 * rnd() : 0;
-    const face = young ? C.leafy : C.red, back = young ? C.leafy1 : C.red1, foot = young ? C.leafy1 : handMix(C.deep1, C.leafy1, green), rim = young ? C.rim : C.rim1;
+    const all = rnd, face = young ? C.leafy : C.red, back = young ? C.leafy1 : C.red1, foot = young ? C.leafy1 : handMix(C.deep1, C.leafy1, green), rim = young ? C.rim : C.rim1;
     for (let k = 0; k < 4; k++) {
-      const [lean, curl, cup, long, wide] = k % 2 ? S.inner : S.outer, big = size * (0.9 + 0.22 * rnd()), pale = k === 1 ? fade : 0;
+      const rnd = apart(all), [lean, curl, cup, long, wide] = k % 2 ? S.inner : S.outer, big = size * (0.9 + 0.22 * rnd()), pale = k === 1 ? fade : 0;
       const f = handRing(ax, az + k * 1.5708 + 0.25 * (rnd() - 0.5), Math.max(0.15, lean + open + (what === 'N' ? 0.75 : 0.36) * (rnd() - 0.5)));
       const shade = (own) => (x, u) => {
         const vein = 0.12 * Math.max(0, Math.cos(9 * (x * 1.3 - Math.abs(u) * 0.7))) + 0.16 * Math.max(0, 1 - 5 * Math.abs(u));
@@ -583,8 +589,8 @@
   // about a shrivelled middle, and the whole of it crumpled; brown (W) or black (D),
   // weathered grey in patches.
   function husk(B, o, ax, az, what, size, rnd) {
-    const C = colours(), P = B.pig, from = P.pos.length, own = what === 'W' ? [C.wine, C.wine1] : [C.black, C.wine1];
-    const tone = () => handLit(handMix(handMix(own[0], own[1], 0.7 * rnd()), C.grey, rnd() < 0.34 ? 0.8 * rnd() : 0), 0.06);
+    const C = colours(), P = B.pig, from = P.pos.length, hue = what === 'W' ? [C.wine, C.wine1] : [C.black, C.wine1], own = apart(rnd);
+    const tone = () => handLit(handMix(handMix(hue[0], hue[1], 0.7 * own()), C.grey, own() < 0.34 ? 0.8 * own() : 0), 0.06);
     handLathe(P, _hdSub(o, _hdMul(ax, 0.0012)), ax, [[0, 0.0007], [0.0016, 0.0021], [0.0036, 0.0019], [0.005, 0.0005]], B.n(7, 3), tone);
     for (let k = 0; k < 4; k++) {
       const big = size * (0.75 + 0.5 * rnd()), f = handRing(ax, az + k * 1.5708 + 0.8 * (rnd() - 0.5), 0.3 + 0.95 * rnd()), turn = 2.6 * (rnd() - 0.5), curl = (rnd() < 0.55 ? 1 : -1) * (0.5 + 1.2 * rnd());
@@ -630,6 +636,7 @@
   // colour for the month, brought to what its branches' pictures make of it.
   // Back come points down its blade, [where, the way its face looks, half its width].
   function blade(B, at, out, big, rnd) {
+    rnd = apart(rnd);
     const L = T.leaf, lean = 1.1 + 0.25 * rnd(), up = [0, 1, 0], c = [L[2], L[3], L[4]], d = _hdAdd(_hdMul(up, Math.cos(lean)), _hdMul(out, Math.sin(lean))), droop = 0.4 + 0.35 * rnd(), wide = handOutline(0.45, 0.16, 0.92, 0.85);
     const e = handSheet(B.leaf, at, d, _hdSub(_hdMul(up, Math.sin(lean)), _hdMul(out, Math.cos(lean))), { len: 0.006, wid: 0.0016, rows: 1, cols: 1, profile: () => 1, uv: 'par', col: () => _hdMul(c, 0.85) });
     handSheet(B.leaf, e.at, e.dir, e.up, { len: L[0] * big, wid: L[1] * big, rows: B.n(9, 2), cols: B.n(4, 1), profile: wide, bend: [0.12, -droop], cup: 0.28,
