@@ -47,6 +47,11 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: a "could not open" message for a design the app itself saved, or a shape that has lost its colour. V4.32 checks every file at the door; 302 colours in the shipped examples pass, yours were not tried.
   - From: [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
 
+- [ ] **After installing a release from V4.79 on: File → Open… → choose a design you saved with an older version → right panel → Design → Overview → then View → 3D Preview….**
+  - Should see: on the map each plant's circle at its own size, trees wide and flowers small. The Overview says what flowers when, how many kinds of wildlife the plants feed and how many kinds are native around Edmonton. In 3D the trees are trees.
+  - Wrong if: every circle is the same small size, the Overview says "None of these plants has a recorded flowering time" or "No animal is recorded eating these plants yet", or in 3D every plant is the same low tuft. That is what an older design did after an update until V4.79. If only one or two plants do it, write down their names: they are ones the catalogue no longer has.
+  - From: [V4.79](plans/V4.79-five-of-their-own-kinds.md)
+
 ## Install and update
 
 - [ ] **After the six checks above, on the release's page on GitHub: Edit → untick "Set as a pre-release" → tick "Set as the latest release" → Update release. Then in an installed older copy: Help → Check for Updates….**
@@ -331,6 +336,14 @@ what to do if it will not draw. Use the example yard unless a line says the park
 
 ### Plants made by hand (V4.48)
 
+**You need not place any of the plants named below (V4.79).** Two yards hold every
+one of them, kin beside kin along a path: [`walks/the-flowers.perma.geojson`](walks/the-flowers.perma.geojson)
+and [`walks/the-trees-and-shrubs.perma.geojson`](walks/the-trees-and-shrubs.perma.geojson).
+Save them to your computer, then File → Open… → Browse… → choose one → View → 3D
+Preview… → Year: 10 → ⚙ → Detail: Lifelike → 🚶 Walk, and follow the path. They
+need V4.79 or later: an older version opens them with the wrong plants. Place a
+plant yourself only where a line asks for a bed, a pond or a slope.
+
 - [ ] **Place a Prairie Crocus, a Wild Bergamot, a Three Flowered Avens, a Fireweed and a Smooth Aster a metre apart → View → 3D Preview → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to each → Season: April, then June, July, September.**
   - Should see: each plant as on its sheet in `docs/plans/V4.48/`. In April the crocus is a low posy of pale furry goblets, violet outside, a yellow boss inside; in June its feathered seed globes stand over a mound of cut leaves. In July the bergamot is a leafy clump topped with shaggy lilac mops round dark middles, and fireweed a spire with pods below, four-petalled magenta flowers and hanging buds; in May the avens hangs red urns with a star behind each, and in July it is smoke. In September the aster is a spray of lavender stars with small yellow and red middles.
   - Wrong if: any of the five is still the old model (a pink ball on a wire, round pink discs up a spike), a plant is drawn twice (old and new together), flowers float off their stems, or a plant vanishes at some month.
@@ -579,6 +592,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the two beside the shrub leaning into it, their flowers over its side; the two in the open lying in a low mound. Backing away, nothing jumps.
   - Wrong if: a vine stands bolt upright beside the shrub; its top hangs in the air past the shrub or is buried in it; its threads shimmer from two to five metres; or it changes direction as you back away.
   - From: [V4.78](plans/V4.78-the-peas.md)
+
+- [ ] **Open `walks/the-trees-and-shrubs.perma.geojson` → View → 3D Preview… → Year: 10 → Season: July → ⚙ → Detail: Lifelike → 🚶 Walk → stand at one end and look along the row; then look at a lilac or a maple outside your own window.**
+  - Should see: greens a little greyer and bluer than before, each kind its own: the poplars and birches fresh, the currants and raspberry yellower, the pine and tamarack a cool dark green, the buffaloberry and silverberry grey.
+  - Wrong if: any of them looks minty, olive or gold, or they still look too vivid beside the real ones. The colours were set from photographs, on a screen that is not yours. Say which plant and which way.
+  - From: [V4.79](plans/V4.79-five-of-their-own-kinds.md)
+- [ ] **The same yard → Year: 1, then 3, 5, 10, watching the Balsam Poplar, the aspen, the Paper Birch and the Pin Cherry.**
+  - Should see: young trees leafy nearly to the ground, the trunk clearing as they grow.
+  - Wrong if: a young one is a ball of leaves on a bare pole, or its trunk clears in one jump.
+  - From: [V4.79](plans/V4.79-five-of-their-own-kinds.md)
 
 ### If the 3D will not draw
 

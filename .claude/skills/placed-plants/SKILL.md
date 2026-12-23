@@ -75,6 +75,11 @@ The canonical plant feature shape (what `plant_feature` writes):
 
 Critical details, mined from `plant_feature` / `plant_record_from_feature`:
 
+- **`plant_id` is this install's row number and `common_name` is what the file
+  is read back by.** A catalogue refresh numbers every row afresh, and another
+  computer numbers them otherwise, so `load_project` finds each plant by its
+  name (`src/design_plants.py`, V4.79). Always write both. Anything else that
+  keeps a plant's number in a file or a table needs its name beside it too.
 - **GeoJSON coordinate order is `[lng, lat]`** — longitude first. The index
   record uses named `lat` / `lng` keys, so the converters are where the
   order flips. Get this wrong and plants teleport. (See the `geo-projection`

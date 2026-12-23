@@ -647,6 +647,7 @@ where the story already lives.
 | Feature IDs collided four times | Take the next ID from `docs/ID_LEDGER.md`, never from memory, and move its pointer | CLAUDE.md, *Design philosophy*; `docs/ID_LEDGER.md` |
 | A test page in Chromium waited for one function plus a sleep, and raced the 3D viewer's later chunks (V3.93) | A page a test drives waits for every function it calls and writes an error after a timeout | CLAUDE.md, *Running tests*; `tests/_support.py` (`headless_dom`) |
 | The 3D size label's JavaScript copy drifted from its Python original (V3.94) | A JavaScript copy of a Python function is held to it by a test under Node (`run_node`) | CLAUDE.md, *Rules that cross modules*; `docs/plans/V3.94-the-floor-and-the-unused.md` |
+| Every design saved before a catalogue refresh lost its plants' species, from V1.73 at the latest (the oldest code read) to V4.79. The communities had been re-pointed by name long before, and nobody asked what else keeps a plant's number. It was found by making a file here for the owner to open there | Whatever keeps a plant's number keeps its name and is re-pointed as it is read. Test a saved file across an update, not only a round trip | CLAUDE.md, *The database and the seed data*; `src/design_plants.py`; `docs/plans/V4.79-five-of-their-own-kinds.md` |
 
 ## The meta-lessons
 

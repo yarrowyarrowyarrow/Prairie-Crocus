@@ -123,6 +123,14 @@ are never committed.
    of triangles; the same with `--refs S/refs` and another folder makes the
    owner's copy with the photographs. Send the owner's copy.
 6. **The queue.** `python tools/hand_models/kinship.py` rewrites `queue.md`.
+7. **The walks.** `python tools/hand_models/walk.py` writes `docs/walks/` again:
+   two yards in which a path passes every plant made so far, for the owner to
+   open and walk instead of placing them (`tests/test_hand_model_tools.py`
+   fails until it is done). A kind whose sexes differ goes in `TWO_SEXES`.
+8. **A tree's or a shrub's green.** `python tools/hand_models/greens.py PICTURES
+   PHOTOGRAPHS` measures July crowns against their photographs and prints the
+   row for `LEAF_TINTS` (`html/scene3d/22c-leafrows.js`). Look at several kinds
+   together: alone, a green too vivid looks right.
 
 ## Several hands at once
 
