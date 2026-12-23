@@ -115,6 +115,26 @@
 //   * **the calyx** closes over the seeds, 8 mm through, yellow-green, then
 //     salmon (419154127), then straw and papery (217234912).
 //
+// **Tall Cinquefoil**, *Drymocallis arguta*. Not reviewed. Cream-white, where
+// the catalogue records yellow.
+//
+//   * **the flower** (286034378, 135538, 529068598): five cream petals, three
+//     quarters as wide as long and apart from each other, five pointed green
+//     sepals nearly as long filling the gaps; a gold dome a third of the
+//     flower's width in a ring of some twenty-five gold anthers. Hairs with
+//     sticky ends stand off every green part (4017440);
+//   * **the head** (286034378, 529068598): tight, 8 or 9 cm across, three to
+//     five flowers open among fat pointed buds, and a smaller one on a branch
+//     from lower down;
+//   * **the leaf** (224126317, 149224504): nine broad leaflets, the end one and
+//     the pair beside it the largest, the rest smaller down the stalk, some
+//     eight blunt teeth a side;
+//   * **the plant** (114879941): those leaves spread about the foot of a stiff
+//     straw-brown stem with three or four small ones on it. Three or four
+//     stems to a plant: an estimate;
+//   * **the fruit** (548978755): upright brown calyces like closed tulips, 12
+//     mm by 8, some twenty to a head, their points a little parted.
+//
 (function () {
   // What differs between the kinds, each read off its own photographs. Lengths
   // are metres unless a line says "of" something.
@@ -237,6 +257,27 @@
       stem: ['#8f5d48', '#8c8a4e'], stalk: ['#9aa656', '#93803f'], dead: '#7b6757',
       husk: { rad: 0.0044, bud: 0.64, tall: 1.45, few: 1, face: '#8f9a44', ridge: '#c2c574', tip: '#b8a45a', bract: '#94a050', mixed: 1, ripe: ['#9b7752', '#d0b685'], dry: ['#8f8370', '#bbb09a'] },
       what: { flower: (a, i, k) => (k % 3 === 0 ? 'open' : a > 0.6 ? 'bud' : k % 3 === 1 ? 'shut' : 'open'), late: (a, i, k) => (k % 5 === 0 ? 'open' : k % 5 === 3 ? 'ripe' : 'shut') },
+    },
+    'drymocallis arguta': {
+      green: '#6d933a', under: ['#bccd98', 0.5], dry: '#77604a', hair: '#ece9d6',
+      basal: { n: [12, 11, 6], len: [0.058, 0.076], reach: [0.12, 0.36], rise: [0.24, 0.07], set: [1.3, 0.75], be: [0.4, -0.1], stalk: 0.0015 },
+      feather: { pairs: [[0.03, 0.94, 0.82], [0.42, 0.74, 1], [0.64, 0.12, 1.2], [0.8, 0.54, 1.1], [1.12, 0.38, 1.15]], few: [[0.06, 0.94, 0.8], [0.5, 0.74, 1.05]],
+                 leaflet: { teeth: 8, from: 0.2, wide: 0.68, peak: 0.6, foot: 0.14, tip: 0.55, cut: 0.97, bite: 0.15, slant: 0.3, lead: 0.3, pleat: 0.04, jag: 0.08, fold: 0.25, rise: 0.1, hang: [0.05, 0.3], asym: 0.1 } },
+      leaflet: { teeth: 6, from: 0.24, wide: 0.52, peak: 0.6, foot: 0.12, tip: 0.6, cut: 0.98, bite: 0.18, slant: 0.3, lead: 0.32, pleat: 0.04, jag: 0.1, fold: 0.25, rise: 0.1, hang: [0.05, 0.3], asym: 0.1 },
+      fingers: [[0.78, 0.03, 0.88], [-0.78, 0.03, 0.88], [1.1, 0.6, 0.6], [-1.1, 0.6, 0.6]], many: [5, 3],
+      stems: [4, 3, 3], reach: 0.2, short: 0.24, set: 1.35, stray: 0.8, thick: [0.0029, 0.0016],
+      up_: { n: 4, from: 0.14, to: 0.84, len: [0.066, 0.034], stalk: [0.05, 0.004], lean: 0.75, be: 0.7 },
+      // `side`: the smaller head on a branch: how many it has and from how far up the stem it comes.
+      head: { n: [15, 13], set: [22, 19], wide: 0.031, deep: 0.026, lift: 0.028, forks: 3, bract: 0.018, straight: 0.5, side: [5, 0.82] },
+      flower: { R: 0.0088, tilt: 0.75 },
+      five: { open: 1.26, petal: { wide: 0.75, peak: 0.66, foot: 0.24, cut: 0.86, notch: 0.05, round: 0.14, cup: 0.35, bend: [0.12, -0.25], from: 0.28, col: ['#e6d03c', '#f0efc6', '#f6f7e2'] },
+              sepal: { lean: 1.34, len: 0.98, wide: 0.52, col: ['#b9c974', '#98ae50'] },
+              boss: { r: 0.27, h: 0.24, n: 50, col: ['#cf9d08', '#e8b912', '#f2cb2c'] },
+              stamens: { n: 26, from: 0.29, len: 0.19, lean: 0.85, size: 0.085, col: ['#e6cf4c', '#f0b70e'], turned: [0.1, '#c98a24'] } },
+      stem: ['#a5814e', '#a4aa68'], stalk: ['#a8b468', '#a2b064'], dead: '#7a614c',
+      // `stands`: how upright a calyx is held; `parts`: ripe, its points come apart.
+      husk: { rad: 0.0046, bud: 0.84, tall: 1.95, fur: 0.0021, stands: 0.6, parts: 1.3, face: '#869c40', ridge: '#afc06c', tip: '#9dac54', bract: '#8ba148', ripe: ['#86684a', '#bb9d78'], dry: ['#7a6a58', '#a3937e'] },
+      what: { flower: (a, i, k) => (k % 5 === 1 || k % 5 === 3 ? 'open' : k === 0 ? 'old' : a < 0.35 ? 'shut' : 'bud'), late: (a, i, k) => (k % 5 === 1 ? 'open' : k % 7 === 4 ? 'old' : 'shut'), dry: (a, i, k) => ((i + k) % 5 === 1 ? '' : 'dry') },
     },
   };
   let T = KINDS['comarum palustre'];         // the kind being built
@@ -558,15 +599,17 @@
   // A calyx closed over what is in it, from `o` along `ax`, `rad` through:
   // five sepals edge to edge, a pale ridge where two meet, their points
   // together above; five bractlets standing out at its foot. `c`: [its faces,
-  // its ridges]; `open`: its points come apart (dry, in winter).
+  // its ridges]; `open`: its points come apart (dry, in winter; `parts`, how
+  // much taller one is that stands ripe like a closed tulip).
   function husk(B, o, ax, rad, c, open, rnd) {
     const K = T.husk, P = B.pig, n = B.n(10, 5), U = _hdPerp(ax), V = _hdCross(ax, U), spin = rnd() * 6.283, base = P.pos.length / 3;
-    const prof = open ? [[0, 0.3], [0.2, 0.82], [0.48, 1], [0.76, 0.86], [0.94, 0.62]] : K.few ? [[0, 0.3], [0.2, 0.86], [0.55, 1], [0.86, 0.5], [1.08, 0]] : [[0, 0.3], [0.17, 0.8], [0.42, 1], [0.68, 0.86], [0.88, 0.42], [1.08, 0]];
+    const vase = open && K.parts, high = rad * K.tall * (vase || 1);
+    const prof = vase ? [[0, 0.28], [0.13, 0.72], [0.34, 0.94], [0.6, 0.78], [0.82, 0.46]] : open ? [[0, 0.3], [0.2, 0.82], [0.48, 1], [0.76, 0.86], [0.94, 0.62]] : K.few ? [[0, 0.3], [0.2, 0.86], [0.55, 1], [0.86, 0.5], [1.08, 0]] : [[0, 0.3], [0.17, 0.8], [0.42, 1], [0.68, 0.86], [0.88, 0.42], [1.08, 0]];
     prof.forEach((q, i) => {
       for (let j = 0; j < n; j++) {
         const a = spin + j / n * 6.2832, edge = n > 5 ? 1 - j % 2 : 0.5, r = rad * q[1] * (0.89 + 0.18 * edge), k = i / (prof.length - 1);
-        const col = handMix(handMix(c[0], c[1], edge * 0.8), C(K.tip), n > 5 ? (1 - edge) * Math.max(0, k - 0.6) * 1.2 : 0);
-        _hdVert(P, _hdAdd(o, _hdAdd(_hdMul(ax, rad * K.tall * q[0]), _hdAdd(_hdMul(U, Math.cos(a) * r), _hdMul(V, Math.sin(a) * r)))), handLit(col, 0.2), 9, 0);
+        const col = handMix(handMix(c[0], c[1], edge * 0.8), C(K.tip), n > 5 && !vase ? (1 - edge) * Math.max(0, k - 0.6) * 1.2 : 0);
+        _hdVert(P, _hdAdd(o, _hdAdd(_hdMul(ax, high * q[0]), _hdAdd(_hdMul(U, Math.cos(a) * r), _hdMul(V, Math.sin(a) * r)))), handLit(col, 0.2), 9, 0);
       }
     });
     for (let i = 0; i < prof.length - 1; i++) {
@@ -576,23 +619,29 @@
       }
     }
     if (!B.whole()) return;
+    if (K.fur && !open) {
+      for (let k = 0; k < 5; k++) {
+        const a = spin + (k + 0.25) * 1.2566, w = _hdAdd(_hdMul(U, Math.cos(a)), _hdMul(V, Math.sin(a)));
+        handFringe(B.fuzz, prof.slice(1, -1).map((q) => _hdAdd(o, _hdAdd(_hdMul(ax, rad * K.tall * q[0]), _hdMul(w, rad * q[1] * 0.9)))), w, K.fur, handLit(C(T.hair), 0.6), HAND_COAT, 0.3);
+      }
+    }
     for (let k = 0; k < 5; k++) {
       const f = handRing(ax, spin + k * 1.2566, 0.95 + 0.5 * rnd());
       handSheet(P, _hdAdd(o, _hdMul(f.r, rad * 0.4)), f.t, f.n, { len: rad * (0.85 + 0.3 * rnd()), wid: rad * 0.24, rows: 2, cols: 1, profile: handOutline(0.3, 0.7, 1.4, 1),
         bend: [0, 0.5], col: (x) => handLit(open ? c[0] : handMix(C(K.bract), C(K.tip), x), 0.3) });
       if (!open) continue;
-      const g = handRing(ax, spin + (k + 0.5) * 1.2566, 0.35 + 0.8 * rnd());
-      handSheet(P, _hdAdd(o, _hdAdd(_hdMul(ax, rad * K.tall * 0.9), _hdMul(g.r, rad * 0.62))), g.t, g.n, { len: rad * 0.7, wid: rad * 0.5, rows: 2, cols: 1,
-        profile: (x) => 1 - 0.95 * x, bend: [0, -0.8], col: () => handLit(c[1], 0.3) });
+      const g = handRing(ax, spin + (k + 0.5) * 1.2566, vase ? 0.5 * rnd() - 0.12 : 0.35 + 0.8 * rnd());
+      handSheet(P, _hdAdd(o, _hdAdd(_hdMul(ax, high * (vase ? 0.76 : 0.9)), _hdMul(g.r, rad * (vase ? 0.5 : 0.62)))), g.t, g.n, { len: rad * (vase ? 0.95 : 0.7), wid: rad * (vase ? 0.62 : 0.5), rows: 2, cols: 1,
+        profile: (x) => 1 - 0.95 * x, bend: vase ? [0, 0.5 * rnd()] : [0, -0.8], col: () => handLit(c[1], 0.3) });
     }
   }
 
   // ── a head ──────────────────────────────────────────────────────────────────
   // `n` flowers over the end of a stem, each set where it stands and its stalk
   // run back to one of a few forks. The first is the middle one and the oldest.
-  function spray(B, pts, n, S, say, i, dry, rnd) {
+  function spray(B, pts, n, S, say, i, dry, rnd, size) {
     const D = T.head, end = handAlong(pts, 1), up = _hdUnit(_hdLerp(end.dir, [0, 1, 0], 0.6)), U = _hdPerp(up), V = _hdCross(up, U);
-    const spin = rnd() * 6.283, forks = [], tall = S.tall < 1 ? 0.6 : 1;
+    const spin = rnd() * 6.283, forks = [], tall = (S.tall < 1 ? 0.6 : 1) * (size || 1);
     const way = (a) => _hdAdd(_hdMul(U, Math.cos(a)), _hdMul(V, Math.sin(a)));
     const col = (k) => handLit(dry ? C(T.dead) : handMix(C(T.stem[1]), C(T.stalk[1]), k), 0.15);
     for (let j = 0; j < D.forks; j++) {
@@ -623,7 +672,8 @@
     if (T.burr && what !== 'bud') return burr(B, p, _hdUnit(_hdLerp(g, face, 0.3)), T.burr.rad * (0.85 + 0.3 * rnd()) * B.n(1, 1.1), what === 'shut' ? 0.3 * rnd() : what === 'ripe' ? 0.6 + 0.4 * rnd() : 1, what === 'dry', rnd);
     const size = what === 'bud' ? K.bud + 0.2 * rnd() : 0.88 + 0.24 * rnd(), ripe = what === 'ripe' ? K.ripe : what === 'dry' ? K.dry : [K.face, K.ridge];
     const turn = K.mixed && what === 'ripe' ? rnd() : 1, col = (q, green_) => (turn < 1 ? handMix(C(green_), C(q), turn) : C(q));     // some still green beside the ripe
-    husk(B, p, what === 'bud' ? g : _hdUnit(_hdLerp(g, face, 0.5)), K.rad * size, [col(ripe[0], K.face), col(ripe[1], K.ridge)], what === 'dry', rnd);
+    const ax = what === 'bud' ? g : _hdUnit(_hdLerp(g, face, 0.5));
+    husk(B, p, K.stands ? _hdUnit(_hdLerp(ax, [0, 1, 0], K.stands)) : ax, K.rad * size, [col(ripe[0], K.face), col(ripe[1], K.ridge)], what === 'dry' || !!(K.parts && what === 'ripe'), rnd);
   }
 
   // ── the plant, by stage ─────────────────────────────────────────────────────
@@ -726,6 +776,13 @@
         // A creeping stem over the ground from this one's foot to an earlier one's.
         const to = feet[Math.floor(i / 2)], a = pts[0], w = [0.02 * (rnd() - 0.5), 0.006, 0.02 * (rnd() - 0.5)];
         handTube(B.pig, [[a[0], 0.003, a[2]], _hdAdd(_hdLerp(a, to, 0.33), w), _hdSub(_hdLerp(a, to, 0.67), [w[0], -0.004, w[2]]), [to[0], 0.003, to[2]]], T.thick[0], 4, handLit(dry ? C(T.dead) : C(T.stem[0]), 0.1));
+      }
+      if (bears && S.what && T.head.side) {
+        const D = T.head.side, q = handAlong(pts, D[1] - 0.08 * rnd()), a = rnd() * 6.283, w = [Math.cos(a), 0, Math.sin(a)], long = pts[pts.length - 1][1] * (0.14 + 0.05 * rnd());
+        const line = arc(q.at, _hdUnit(_hdAdd(q.dir, _hdMul(w, 0.9))), _hdAdd(q.at, _hdAdd(_hdMul(q.dir, long), _hdMul(w, long * 0.55))), B.n(4, 2));
+        handTube(B.pig, line, T.thick[1] * 0.75, B.n(4, 3), handLit(C(dry ? T.dead : T.stem[1]), 0.12));
+        if (!dry) coat(B, line, T.thick[1] * 1.7, 2);
+        spray(B, line, D[0] + Math.round(2 * rnd() - 1), S, say, i + 1, dry, rnd, 0.62);
       }
       if (bears && S.what) spray(B, pts, Math.max(3, Math.round((many - 2 + 4 * rnd()) * (dry ? 0.75 : 1) * B.n(1, T.head.set ? 0.4 : 0.6))), S, say, i, dry, rnd);
     }
