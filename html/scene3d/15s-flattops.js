@@ -124,6 +124,20 @@
 //     with some twenty sharp teeth a side pointing forward, all up the stem (153650482);
 //   * **after** (194049595): each head a stiff rosette of papery bracts, rust-brown.
 //
+// **The small-leaved everlasting** (*Antennaria parvifolia*, V4.80) is the pussytoes
+// in silver, and its heads are drawn large. The owner has not reviewed it. From
+// its photographs:
+//
+//   * **the rosettes** (593567524, 232968850; one near, 557362343): four or five
+//     centimetres across, ten spoons each, the youngest standing in the middle;
+//     touching here and there and not a closed mat, on short runners (499884914).
+//     A leaf has wool on both faces: no vein is seen on it, and its edge is white;
+//   * **a knot** (286370197; from the side, 77177758): seven heads, one in the
+//     middle and the rest leaning out of it. A head is a fat blunt barrel of white
+//     wool with a little pink in it, short hairs standing off, out of papery
+//     scales olive at the foot and white at their ends;
+//   * **going over** (77177758): tan-pink, on yellow-green stems.
+//
 // **Through the year**, each from the months recorded for it: leafy stems (a
 // mat, for the pussytoes); buds; flower; the last heads among the first gone
 // to seed; seed; and the dry stems holding their tops through the winter.
@@ -135,7 +149,9 @@
 // here, read off the photographs by eye and by the owner's clicks. For the tall
 // showy yarrow: its stems (the catalogue's five: no photograph shows a clump), its
 // leafy shoots (five, for the one seen beside the stem in 694337230), and sixty heads
-// to a top where the photographs show fifty to a hundred. For the two
+// to a top where the photographs show fifty to a hundred. For the small-leaved
+// everlasting: its rosettes (thirty-eight) and stems (nine; the catalogue has eight).
+// For the two
 // pussytoes of V4.58: a littleleaf's mat (a hundred rosettes), stems (twelve; the
 // catalogue has eight) and heads to a knot (twelve); a field pussytoes' rosettes
 // (twenty-four), stems (nine) and heads to a knot (six to eight); a male head's
@@ -234,6 +250,16 @@
     ray: '#cfd6c0', mid: '#f7f6f2', bud: '#c9cdb6', seed: '#e3d3c0', dry: '#8f8672', stem: '#a58f96',
     fluff: true, sexes: true, pin: ['#8a3c31', '#d9a23a'], cauline: [6, 0.016, 0.003],
     rosettes: { n: [24, 22, 9], per: [9, 4], leaf: [0.034, 0.1], wide: 0.36, under: '#e9ece4', runner: '#b9a6a2' } };
+  // The small-leaved everlasting (V4.80): the field one's rosettes, smaller and in silver
+  // wool on both faces (`felt`: the steps along such a leaf). `papery`: heads drawn large
+  // (`paperyHead`): how long one is for its half breadth, its scales' colour at the
+  // foot and at their ends, the tinge in its wool, its locks and the hairs off it.
+  KINDS['antennaria parvifolia'] = {
+    head: 'pussytoes', green: '#98a59c', stems: [9, 8, 5], out: 0.32, lean: 0.16, thick: 0.0009,
+    top: { rad: 0.0058, dome: 0.5, branches: [1, 1], heads: [7, 3], size: 0.0027, reach: 0.05, fan: 1.3 },
+    papery: { long: 3.1, foot: '#8f8a52', scale: '#e9e2cf', blush: '#d3aca2', locks: 60, hairs: 9 },
+    ray: '#f3efe6', mid: '#f8f6f0', bud: '#ddd8c4', seed: '#d6ae9a', dry: '#8f8672', stem: '#c6bd76', cauline: [6, 0.011, 0.0024],
+    rosettes: { n: [38, 36, 11], per: [10, 4], leaf: [0.025, 0.088], wide: 0.34, under: '#ccd3cc', runner: '#99857a', felt: 7 } };
   // The tall showy yarrow (V4.80): a flat top in bunches, its heads large enough to
   // count. `face`: a head's rays, the open cups on its disc, its bracts standing out
   // in seed, its anthers' colour. `comb`: its leaves, by the numbers of `blade`.
@@ -255,6 +281,7 @@
               dry: handRgb(T.dry), stem: handRgb(T.stem), cup: handRgb('#9fae62'), wool: handRgb('#f2f2ec') };
       if (T.pin) { T.C.pin0 = handRgb(T.pin[0]); T.C.pin1 = handRgb(T.pin[1]); }
       if (T.face) T.C.gold = handRgb(T.face.gold);
+      if (T.papery) for (const k of ['foot', 'scale', 'blush']) T.C[k] = handRgb(T.papery[k]);
       if (T.rosettes) { T.C.under = handRgb(T.rosettes.under); T.C.runner = handRgb(T.rosettes.runner); }
     }
     return T.C;
@@ -335,11 +362,49 @@
     }
   }
 
+  // A pussytoes' head drawn large, `s` its half breadth: papery scales, one over
+  // another, about its foot; out of them a blunt barrel of wool, streaked, with a
+  // soft top and fine hairs standing off it. In seed the wool is a loose brush.
+  function paperyHead(B, o, ax, s, state, dry, rnd) {
+    const C = colours(), Q = T.papery, P = B.pig, turn = rnd() * 6, gone = state === 'seed', shut = state === 'bud', old = gone || state === 'spent';
+    const wool = dry ? handMix(C.dry, C.seed, 0.5) : gone ? C.seed : shut ? C.bud : old ? handMix(C.ray, C.seed, 0.6) : C.ray;
+    const foot = dry ? handMix(C.foot, C.dry, 0.6) : C.foot, tip = dry ? handMix(C.dry, C.scale, 0.4) : old ? handMix(C.scale, C.seed, 0.4) : C.scale;
+    const blush = dry ? C.dry : shut ? handMix(C.bud, C.blush, 0.4) : C.blush, L = s * Q.long * (shut ? 0.72 : gone ? 1.05 : 1), up = (h) => _hdAdd(o, _hdMul(ax, L * h));
+    const a = s * 0.94, b = L * 0.48, under = handMix(blush, wool, 0.55);
+    handLathe(P, o, ax, [[0, s * 0.4], [b * 0.45, a * 0.84], [b, a * 0.94], [b * 1.6, a * 0.76], [b * 1.94, 0]], 6, (k) => handLit(_hdMul(k < 0.3 ? handMix(foot, blush, k * 3) : under, 0.9), 0.4));
+    for (let j = 0; j < Q.locks; j++) {
+      // The wool: short locks laid over the barrel from the scales to its top, each
+      // pointing up it and a little off it; at the very top they stand.
+      const c = 1 - 1.4 * (j + 0.5) / Q.locks, sn = Math.sqrt(1 - c * c), r = handRing(ax, turn + j * 2.39996, 0.5).r, v = 0.93 + 0.12 * rnd();
+      const n = _hdUnit(_hdAdd(_hdMul(ax, c / b), _hdMul(r, sn / a))), t = _hdUnit(_hdSub(_hdMul(ax, b * sn), _hdMul(r, a * c)));
+      const off = 0.22 + 1.15 * (1 - sn) + (gone ? 0.35 * rnd() : 0), d = _hdAdd(_hdMul(t, Math.cos(off)), _hdMul(n, Math.sin(off)));
+      handSliver(P, _hdAdd(o, _hdAdd(_hdMul(ax, b * (1 + 0.94 * Math.sign(c) * Math.pow(Math.abs(c), 0.8))), _hdMul(r, a * 0.92 * Math.pow(sn, 0.7)))), d, _hdUnit(_hdCross(d, n)),
+                 s * (gone ? 1.25 : 0.85) * (0.75 + 0.5 * rnd()), s * 0.44, 0, handLit(_hdMul(handMix(blush, wool, 0.2 + 0.6 * rnd()), v), 0.5), handLit(_hdMul(wool, v * 1.03), 0.75));
+    }
+    for (let j = 0; j < 15; j++) {
+      // Two rings of scales, the upper ones broad and blunt.
+      const low = j < 7, f = handRing(ax, turn + j * 6.2832 / (low ? 7 : 8) + 0.2 * rnd(), (low ? 0.6 : 0.3) + 0.2 * rnd() + (old ? 0.2 : 0)), v = 0.88 + 0.2 * rnd();
+      const p = _hdAdd(up(low ? 0.03 : 0.12), _hdMul(f.r, s * (low ? 0.42 : 0.66)));
+      if (low) handKite(P, p, f.t, _hdCross(f.t, f.n), s * 1.0, s * 0.72, 0.6, handLit(_hdMul(foot, v), 0.3), handLit(_hdMul(handMix(foot, tip, 0.7), v), 0.5));
+      else lobed(P, p, f.t, _hdCross(f.n, f.t), f.n, s * (0.85 + 0.25 * rnd()), s * 0.6, handLit(_hdMul(handMix(foot, tip, 0.35), v), 0.4), handLit(_hdMul(tip, v), 0.6));
+    }
+    if (shut) return;
+    for (let j = 0; j < 2; j++) {
+      handSheet(B.fuzz, up(gone ? 0.6 : 0.66), ax, j ? _hdCross(ax, _hdPerp(ax)) : _hdPerp(ax), { len: L * (gone ? 0.78 : 0.5), wid: s * (gone ? 3.6 : 2.7), rows: 1, cols: 1,
+        profile: () => 1, uv: HAND_TUFT, col: () => handLit(dry ? C.seed : handMix(wool, C.mid, 0.5), 0.9) });
+    }
+    for (let j = 0; j < Q.hairs; j++) {
+      const f = handRing(ax, turn + j * 2.39996, 0.45 + 0.7 * rnd());
+      handSliver(P, _hdAdd(up(0.45 + 0.45 * rnd()), _hdMul(f.r, s * 0.8)), f.t, _hdCross(f.t, f.n), s * (gone ? 1.7 : 1.1) * (0.7 + 0.5 * rnd()), s * 0.09, 0, handLit(C.mid, 0.8), handLit(C.mid, 0.9));
+    }
+  }
+
   // One head at `o` facing `ax`, `s` its size. `state`: 'bud', 'open',
   // 'spent' or 'seed'.
   function head(B, o, ax, s, state, dry, rnd, knob) {
     if (T.tiny && B.whole()) { tinyHead(B, o, ax, s, state, dry, rnd); return; }
     if (T.face && B.whole()) { showyHead(B, o, ax, s, state, dry, rnd); return; }
+    if (T.papery && B.whole()) { paperyHead(B, o, ax, s, state, dry, rnd); return; }
     const C = colours(), kind = T.head, whole = B.whole();
     const gone = state === 'seed' || state === 'spent';
     const body = dry ? C.dry : gone ? C.seed : state === 'bud' ? C.bud : C.ray;
@@ -653,11 +718,11 @@
   // sheet, white and a little larger, is the wool of its under side, and shows
   // from above as a white edge.
   function spoon(B, at, dir, up, l, w, shade) {
-    const C = colours(), out = handOutline(0.7, 0.16, 0.7, 1.3);
-    const sp = (grow, col) => ({ len: l * grow, wid: w * grow * grow * grow, rows: B.n(5, 2), cols: B.n(2, 1), profile: out, bend: [0.1, -0.3],
-                                 cup: 0.35, uv: 'leaf', col: col });
+    const C = colours(), felt = T.rosettes.felt, out = felt ? handOutline(0.7, 0.2, 0.6, 2.2) : handOutline(0.7, 0.16, 0.7, 1.3);
+    const sp = (grow, col) => ({ len: l * grow, wid: w * grow * grow * grow, rows: B.n(felt || 5, 2), cols: B.n(2, 1), profile: out, bend: [0.1, -0.3],
+                                 cup: 0.35, uv: felt ? [9, 9] : 'leaf', col: col });              // (9: no vein is drawn on it)
     handSheet(B.leaf, at, dir, up, sp(1, (x) => { const v = shade * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; }));
-    if (B.whole()) handSheet(B.pig, _hdSub(at, _hdMul(up, 0.0004)), dir, up, sp(1.028, () => handLit(C.under, 0.3)));
+    if (B.whole()) handSheet(B.pig, _hdSub(at, _hdMul(up, 0.0004)), dir, up, sp(felt ? 1.012 : 1.028, () => handLit(C.under, 0.3)));
   }
   // Its rosettes, set out over the plant; each but the first at the end of a
   // runner from the nearest older one. Returns where they stand.
@@ -669,12 +734,13 @@
       for (const q of at) { const d = _hdLen(_hdSub(q, c)); if (d < bd) { bd = d; from = q; } }
       if (from && bd > 0.02) {
         const mid = _hdLerp(from, c, 0.5);
-        handTube(B.pig, [[from[0], 0.011, from[2]], [mid[0], 0.016, mid[2]], [c[0], 0.011, c[2]]], 0.0006, 3, handLit(C.runner, 0.2));
+        handTube(B.pig, [[from[0], 0.011, from[2]], [mid[0], 0.016, mid[2]], [c[0], 0.011, c[2]]], R.felt ? 0.0004 : 0.0006, 3, handLit(C.runner, 0.2));
       }
       at.push(c);
       for (let j = 0; j < B.n(R.per[0], R.per[1]); j++) {
-        // The two youngest stand in the middle, half grown.
-        const a = j * 2.39996 + i, el = (j < 2 ? 0.75 : 0.2) + 0.35 * rnd(), l = Math.min(R.leaf[0], W * R.leaf[1]) * (0.65 + 0.5 * rnd()) * (j < 2 ? 0.55 : 1);
+        // The two youngest stand in the middle, half grown; or, `felt`, each a little lower and longer than the last.
+        const a = j * 2.39996 + i, young = R.felt ? Math.pow(1 - j / R.per[0], 1.5) : j < 2 ? 1 : 0;
+        const el = (R.felt ? 0.12 + 0.95 * young : young ? 0.75 : 0.2) + 0.35 * rnd(), l = Math.min(R.leaf[0], W * R.leaf[1]) * (0.65 + 0.5 * rnd()) * (R.felt ? 1.05 - 0.6 * young : young ? 0.55 : 1);
         spoon(B, c, handDir(a, el), handDir(a, el + 1.571), l, l * R.wide * B.n(1, 1.4), 0.75 + 0.25 * rnd());
       }
     }
