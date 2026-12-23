@@ -183,6 +183,18 @@
 //     bunches of three to five on short side branches; stiff grey-green leaves one
 //     to three centimetres long, close together to the foot (443038511).
 //
+// **The willow asters** (V4.80), from what is on file for them; one photograph,
+// 219388925, is on file for both, and gives both the leafy branch:
+//
+//   * **the western** (*Symphyotrichum hesperium*): heads two and a half centimetres
+//     across, twenty to twenty-eight lilac-blue rays drawn out to a point round a disc
+//     yellow in the middle and maroon at its edge (299944252, 92305575); buds pink
+//     brushes in a star of small leaves, lances ten centimetres long (219388925);
+//   * **the willow aster** (*S. lanceolatum*): white, under two centimetres, two dozen
+//     rays and more, the disc yellow and then wine-red (184353707), one above another
+//     up long leafy sprays (578128469, 74174808); smooth dark lances (409501503);
+//     each head in seed a ball of cream-white down, thirty in a hand (441870374).
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
@@ -207,7 +219,8 @@
 // stems (twenty-eight, ten of them leaves only: the catalogue has eight in flower,
 // and the photographs a patch) and its faint teeth left out. The flat-topped white
 // aster's: its heads to a stem (sixty; the photographs show a hundred) and that the whole
-// plant is crimson in the last month it flowers.
+// plant is crimson in the last month it flowers. No photograph shows a whole western
+// willow aster: its stems (eight) and heads (thirty to a stem) are the willow aster's.
 
 (function () {
   // What differs between the asters made so far, each read off its own
@@ -333,7 +346,7 @@
       flat: true, from: [0.52, 0.28], tilt: 0.45 },
     // The flat-topped white aster (V4.80). Two heads in five centimetres, a hundred
     // to a stem, so each is built at a middling price (`mid`: `knobs` the florets that
-    // are seen of its disc; `deep` its cup, `down` the band of white hairs that shows
+    // are seen of its disc, and how `proud` they stand; `deep` its cup, `down` the band of white hairs that shows
     // over it, `dome` how high the disc stands, `puff` how far it swells as it ages,
     // `turn` the age at which it does). They stand in one level plate at the top of
     // an unbranched stem (`plate`: how wide, its branches and the heads of each,
@@ -347,7 +360,7 @@
       leaf: { len: 0.1, most: 0.13, wide: 0.26, foot: 0.12, stalk: 0.02, teeth: 0, fade: 0.25, peak: 0.46, droop: 0.3, tip: 1.15, rows: 7 },
       basal: 0, branches: [0, 0], red: 0.1, green: '#527f3c', thick: 1.35, stem0: '#7d5a48', autumn: { late: '#7a2434' },
       disc: ['#ffd60a', '#cfba78', '#d39a10'], cup0: '#b7c388', cup1: '#6f8f4c',
-      mid: { knobs: 17, deep: 1.7, down: 0.9, dome: 0.55, puff: 0.35, turn: 0.35 },
+      mid: { knobs: 17, proud: 1.25, deep: 1.7, down: 0.9, dome: 0.55, puff: 0.35, turn: 0.35 },
       plate: { wide: 0.088, nodes: [8, 5], heads: [6, 3], drop: 0.045, from: 0.17, dome: 0.025, wings: [2, 1] },
       mix: { flower: [0.22, 0.72, 0.06, 0], late: [0, 0.42, 0.4, 0.18] } },
     // The marsh aster (V4.80): slender purple stems, each alone, with grass-narrow
@@ -374,6 +387,26 @@
       mid: { knobs: 11, deep: 1.9, dome: 0.5, puff: 0.2, turn: 0.3, scroll: true, ball: 4, fluff: 3 },
       wand: { heads: [5, 2], end: [21, 6], bare: 0.55, long: 0.36, from: 0.4, leaves: [18, 3], leaf: 0.014, stalk: [1.5, 5] },
       mix: { flower: [0.22, 0.7, 0.08, 0], late: [0.02, 0.48, 0.3, 0.2] } },
+    // The two willow asters (V4.80): tall leafy patches, a long spray of heads over
+    // the upper half of each stem. The western: lilac heads in stars of small leaves
+    // (`bracts`: how many stand off a cup; `show`: the colour a bud opens with).
+    // `arm`: how long its branches are, of the others'.
+    'symphyotrichum hesperium': {
+      ray0: '#aca2ea', ray1: '#8678d4', rayB: '#a096dc', rays: [19, 7], reach: [2.8, 0.8], broad: 0.52, old: 0.5, eye: 1.3,
+      stems: [8, 7, 4], out: 0.29, lean: 0.12, head: 0.0031, leaves: [30, 9], vary: [0.78, 0.2],
+      leaf: { len: 0.09, most: 0.11, wide: 0.135, foot: 0.35, stalk: 0, teeth: 0, fade: 0.3, peak: 0.42, droop: 0.22, tip: 1.1, rows: 5 },
+      basal: 0, branches: [10, 6], side: 2, from: [0.46, 0.5], arm: 0.8, red: 0.45, green: '#5f8150', thick: 0.8, stem0: '#74493c', leafy: true, tilt: 0.5,
+      disc: ['#ffd02a', '#9c3f4a', '#c9942a'], cup0: '#b4c98a', cup1: '#5d8a3c',
+      mid: { knobs: 14, deep: 1.9, dome: 0.5, puff: 0.15, turn: 0.3, bracts: 7, belly: 0.42, end: 0.24, show: '#b877b8' },
+      mix: { flower: [0.4, 0.58, 0.02, 0], late: [0.08, 0.5, 0.2, 0.22] } },
+    // The willow aster: smaller white heads, more of them, and in seed a ball of down each.
+    'symphyotrichum lanceolatum': {
+      ray0: '#f3f4ef', ray1: '#ffffff', rayB: '#e6e6de', rays: [21, 6], reach: [2.7, 0.6], broad: 0.6, old: 0.5, eye: 1.25,
+      stems: [8, 7, 4], out: 0.31, lean: 0.19, head: 0.0026, leaves: [30, 9], vary: [0.76, 0.22],
+      leaf: { len: 0.09, most: 0.115, wide: 0.15, foot: 0.3, stalk: 0, teeth: 0, fade: 0.35, peak: 0.42, droop: 0.3, tip: 1.1, rows: 4 },
+      basal: 0, branches: [10, 6], side: 2, from: [0.44, 0.52], arm: 0.78, red: 0.4, green: '#4a7539', thick: 0.7, stem0: '#6f4538', leafy: true, tilt: 0.55,
+      disc: ['#ffd62a', '#a53f22', '#c9981e'], cup0: '#bccb92', cup1: '#64894a',
+      mid: { knobs: 11, deep: 1.7, dome: 0.5, turn: 0.35, ball: 11, fluff: 3.1, belly: 0.5, end: 0.42 } },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -543,12 +576,12 @@
                                      col: (x) => { const v = shade * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; } });
   }
 
-  // A ray in one piece: narrow at its foot, broadest at two thirds, blunt at its
-  // end, and falling a share `sag` of its length by then. One edge is in shade, so
+  // A ray in one piece: narrow at its foot, broadest at `belly` (three fifths), `end`
+  // of that (half) at its end, and falling a share `sag` of its length by then. One edge is in shade, so
   // that two white ones side by side are two. Four triangles.
-  function oar(part, p, t, n, len, wid, sag, c0, c1) {
+  function oar(part, p, t, n, len, wid, sag, c0, c1, belly, end) {
     const s = _hdCross(t, n), at = part.pos.length / 3;
-    for (const [x, w] of [[0, 0.46], [0.6, 1], [1, 0.52]]) {
+    for (const [x, w] of [[0, 0.46], [belly || 0.6, 1], [1, end || 0.52]]) {
       const m = _hdAdd(p, _hdAdd(_hdMul(t, len * x), _hdMul(n, -len * sag * x * x))), c = handMix(c0, c1, x);
       _hdVert(part, _hdAdd(m, _hdMul(s, wid * w * 0.5)), handLit(c, 0.55), 9, 0);
       _hdVert(part, _hdAdd(m, _hdMul(s, -wid * w * 0.5)), handLit(_hdMul(c, 0.88), 0.55), 9, 0);
@@ -564,12 +597,16 @@
     const C = colours(), M = T.mid, whole = B.whole(), turn = rnd() * 6.2832, seed = state === 'seed', spent = state === 'spent';
     const h = R * M.deep * (seed ? 0.75 : 1), n6 = B.n(6, 4), peep = state === 'bud' ? rnd() : 1;
     const green = (k) => handLit(dry ? handMix(C.dry, C.pappus, 0.3 * k) : handMix(C.cup1, C.cup0, k), 0.25);
+    for (let j = 0; whole && !dry && j < (M.bracts || 0); j++) {
+      const f = handRing(ax, turn + j * 0.898, 0.55 + 0.3 * (j % 2));
+      handKite(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, h * 0.25), _hdMul(f.r, R * 0.6))), f.t, _hdCross(f.t, f.n), h * 1.15, R * 0.5, 0.4, green(0.1), green(0.5));
+    }
     if (state === 'bud') {
       // Shut; or, soon to open, with the ends of its rays standing out of it.
-      const b = 0.72 + 0.26 * peep;
+      const b = 0.72 + 0.26 * peep, show = M.show ? handRgb(M.show) : C.ray1;
       handLathe(B.pig, o, ax, whole ? [[0, R * 0.3], [h * 0.4, R * 0.95 * b], [h * 0.9, R * 0.85 * b], [h * 1.1, R * 0.6 * b]] : [[0, R * 0.3], [h, R * b]], n6, green);
       handStar(B.pig, _hdAdd(o, _hdMul(ax, h * (1.25 + 0.5 * peep))), ax, turn, n6, [R * 0.62 * b, -h * (0.17 + 0.5 * peep)], null,
-               handLit(dry ? C.dry : handMix(C.cup0, C.ray1, peep * 1.6), 0.5), handLit(dry ? C.dry : handMix(C.cup0, C.ray0, peep * 0.8), 0.4));
+               handLit(dry ? C.dry : handMix(C.cup0, show, peep * 1.6), 0.5), handLit(dry ? C.dry : handMix(C.cup0, show, peep * 0.8), 0.4));
       return;
     }
     const down = (M.down || 0) * R * (seed ? 0 : 1), top = _hdAdd(o, _hdMul(ax, h + down));
@@ -578,6 +615,10 @@
     if (seed) {
       // Its down, spread to a ball.
       const m = whole ? M.ball || 5 : 3, l = R * (M.fluff || 3.2);
+      if (M.ball > 6) {
+        handLathe(B.pig, o, ax, whole ? [[h * 0.5, R * 0.5], [h * 0.6 + l * 0.22, l * 0.52], [h * 0.6 + l * 0.58, l * 0.5], [h * 0.6 + l * 0.85, 0]] : [[h, l * 0.7], [h + l * 0.8, 0]], n6,
+                  (k) => handLit(_hdMul(C.pappus, (dry ? 0.72 : 0.84) + 0.16 * k), 0.7));
+      }
       for (let j = 0; j < m; j++) {
         const f = handRing(ax, turn + j * 2.39996, 0.1 + 1.3 * Math.sqrt(j / m));
         handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, h * 0.7)), f.t, f.n, { len: l, wid: l * 0.95, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT,
@@ -591,14 +632,14 @@
     for (let i = 0; i < N; i++) {
       const q = Math.sqrt((i + 0.5) / N), f = handRing(ax, turn + i * 2.39996, 0.1 + 1.25 * q * q), s = w * 1.12 / Math.sqrt(N), k = c(old * 1.4 - 0.45 * (1 - q) + 0.1 * (i % 3 - 1));
       const at = _hdAdd(top, _hdAdd(_hdMul(f.r, w * 0.9 * q), _hdMul(ax, up * (1 - Math.pow(q, 2.4)))));
-      handStar(B.pig, _hdAdd(at, _hdMul(f.t, s * (0.8 + 0.8 * rnd()))), f.t, i, 4, [s * 0.8, -s * 1.3], null, handLit(k, 0.4), handLit(handMix(k, C.discDeep, 0.5), 0.25));
+      handStar(B.pig, _hdAdd(at, _hdMul(f.t, s * (0.5 + 0.9 * rnd()) * (M.proud || 0.8))), f.t, i, 4, [s * 0.86, -s * (M.proud || 0.8)], null, handLit(k, 0.4), handLit(handMix(k, C.discDeep, 0.5), 0.25));
     }
     const n = B.n(T.rays[0] + Math.floor(rnd() * (T.rays[1] + 0.99)), Math.min(8, T.rays[0]));
     for (let k = 0; k < n; k++) {
       if (spent && !M.scroll && rnd() < 0.35) continue;
       const f = handRing(ax, turn + (k + (rnd() - 0.5) * 0.6) / n * 6.2832, spent ? (M.scroll ? 0.9 : 1.7) + 0.5 * rnd() : 1.22 + 0.34 * rnd()), v = 0.9 + 0.1 * rnd();
       oar(B.pig, _hdAdd(top, _hdMul(f.r, w * 0.72)), f.t, f.n, R * (T.reach[0] + T.reach[1] * rnd()) * (!spent ? 1 : M.scroll ? 0.4 : 0.75), R * T.broad * (whole ? 0.85 + 0.3 * rnd() : 1.9),
-          !spent ? 0.05 + 0.25 * rnd() : M.scroll ? 0.95 : 0.5, _hdMul(spent ? handMix(C.ray0, C.spent, 0.35) : C.ray0, v), _hdMul(spent ? handMix(C.ray1, C.spent, 0.35) : C.ray1, v));
+          !spent ? 0.05 + 0.25 * rnd() : M.scroll ? 0.95 : 0.5, _hdMul(spent ? handMix(C.ray0, C.spent, 0.35) : C.ray0, v), _hdMul(spent ? handMix(C.ray1, C.spent, 0.35) : C.ray1, v), M.belly, M.end);
     }
   }
 
@@ -851,7 +892,7 @@
         const k = (T.from ? T.from[0] + T.from[1] * (b / branches) : 0.5 + 0.42 * (b / branches)) + 0.03 * rnd(), q = handAlong(pts, k);
         const f = handRing(q.dir, b * 2.39996 + i * 2, (T.fork || 0.7) + 0.2 * rnd());
         // A branch a share of the stem long; in a flat-topped spray (`flat`) each reaches the top.
-        const bl = T.flat ? len * (1 - k) * (0.8 + 0.25 * rnd()) : len * (0.22 - 0.13 * (b / branches)) * (0.8 + 0.4 * rnd());
+        const bl = T.flat ? len * (1 - k) * (0.8 + 0.25 * rnd()) : len * (0.22 - 0.13 * (b / branches)) * (0.8 + 0.4 * rnd()) * (T.arm || 1);
         const bp = handPath(q.at, f.t, ends(f.t, 0.55), bl, B.n(4, 2), late), bh = hung(bp);
         tube(bh, 0.0012 * Math.sqrt(th), 0.0008, 0.5);
         if (!dry && T.leafy) {
@@ -867,7 +908,7 @@
         for (let s = 0; s < sides; s++) {
           const q2 = handAlong(bp, T.flat ? 0.55 + 0.35 * s / sides : T.leafy ? 0.3 + 0.62 * s / sides : 0.35 + 0.22 * s), f2 = handRing(q2.dir, s * 2.6 + b, 0.6 + 0.3 * rnd());
           const sp = hung(handPath(q2.at, f2.t, ends(f2.t, 0.5),
-                                   T.flat ? bl * (0.2 + 0.15 * rnd()) : (0.02 + 0.025 * rnd()) * (T.leafy ? 1.6 : 1), 2, late));
+                                   T.flat ? bl * (0.2 + 0.15 * rnd()) : (0.02 + 0.025 * rnd()) * (T.leafy ? 1.6 : 1) * (T.arm || 1), 2, late));
           tube(sp, 0.0008, 0.0007, 0.6);
           if (!dry && B.whole()) leafOn(handAlong(sp, 0.3), rnd() * 6, 0.9, 0.012, 0.22);
           const stp = handAlong(sp, 1);
