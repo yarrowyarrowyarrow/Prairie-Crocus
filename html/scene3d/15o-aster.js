@@ -6,7 +6,8 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── The asters, made by hand: smooth (V4.48), Lindley's (V4.49), swamp
-//    (V4.52), greater northern and showy (V4.58), many-flowered (V4.74), F369 ─
+//    (V4.52), greater northern and showy (V4.58), many-flowered (V4.74), and
+//    the fleabanes (V4.80), F369 ─────────────────────────────────────────────
 //
 // *Symphyotrichum laeve*. The owner, on the reference page, 21 December 2026:
 // *"The centre ought to be smaller relative to the petals. The part of the
@@ -97,6 +98,28 @@
 //   * **in seed** (276230362): the wands still there, brown, each head a small
 //     tan tuft.
 //
+// **The smooth fleabane** (*Erigeron glabellus*, V4.80). The owner: *"The
+// leaves are skinnier and longer."* A fleabane is not an aster with more rays:
+// its bracts are one row in a shallow bowl, its disc wide and low, its rays in
+// two layers (`fringe`, `fringed`). From its picks:
+//
+//   * **the head** (211257396, 416103645): three and a half centimetres across;
+//     seventy-two rays can be counted and perhaps ninety are there, pressed
+//     side by side, each a strap seven times as long as wide with a blunt end,
+//     lilac-pink and deeper at the tip (nearer white in 702341840, and a white
+//     plant is on file, 609845222); the disc two fifths of the head, orange in
+//     its middle where it is shut, gold where it is open, and a pale ring
+//     leaning out over the rays' feet. Its buds are round and shaggy, pink-white
+//     (702341840); spent, the rays shrivel and hang on (43382823);
+//   * **the leaf** (561234277, 543110961): at the ground a strap seven to nine
+//     centimetres long and four to five and a half times that of its width,
+//     widest at two thirds, round-ended, untoothed, with a pale midrib and a long narrow
+//     stalk; forty and more in a patch as wide as two hands. Few and narrow up
+//     the stem;
+//   * **the plant** (702341840): stems green, thin and curving up from the
+//     patch, each to its own height, with one head, two or three; near thirty open
+//     in one clump, each looking its own way.
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
@@ -114,7 +137,10 @@
 // the catalogue's 48 are its flowering branches, of which there are seventy
 // here), the heads of a wand (about twenty-five, nineteen hundred to a plant), and
 // its colours. A head this small is drawn in thirty triangles: its rays are
-// flat slivers and its disc one star (`tinyHead`, `handStar`).
+// flat slivers and its disc one star (`tinyHead`, `handStar`). For the smooth
+// fleabane: its stems (sixteen), its seeding button (no photograph shows one)
+// and its colours; most of its triangles are its rays and florets, some
+// eleven hundred to a head.
 
 (function () {
   // What differs between the asters made so far, each read off its own
@@ -191,6 +217,25 @@
       disc: ['#ecc23a', '#a4532f', '#b98a26'], cup0: '#b9c98c', cup1: '#5d7f3c', tiny: true,
       wand: { heads: [28, 3], bare: 0.56, long: 0.32, from: 0.3, leaves: [36, 4], leaf: 0.0165, stalk: [2, 6.5] },
       mix: { flower: [0.2, 0.76, 0.04, 0] } },
+    // The smooth fleabane (V4.80): no aster's head but a fleabane's (`fringe`):
+    // `rays` twice as many, `florets` how many show on the disc, `rows` the
+    // steps along a ray, `brush` the share of its buds that have begun to open,
+    // `show` how far its rays colour the top of a shut one, `pale` how far they
+    // have faded when they are spent.
+    // Its stems curve up out of one tuft (`lean`), each to its own height
+    // (`vary`: the least, and how much more, of the plant's), with no branch, one
+    // to three (`few`; `fork`: how far off it they stand, radians), and every
+    // head looks its own way (`tilt`). Until
+    // it buds it is its leaves alone (`bolts`): straps at the ground
+    // (`ground.strap`), from several crowns, their stalk narrow so far out (`base`).
+    'erigeron glabellus': {
+      ray0: '#cda0de', ray1: '#a877cd', rayB: '#bd93d4', rays: [76, 14], reach: [1.42, 0.4], broad: 0.22, old: 0.9, eye: 1.1,
+      stems: [16, 15, 5], out: 0.22, lean: 0.32, head: 0.0066, leaves: [8, 3], vary: [0.58, 0.4],
+      leaf: { len: 0.17, most: 0.08, wide: 0.15, foot: 0.62, stalk: 0, teeth: 0, fade: 0.6, peak: 0.42, droop: 0.1 },
+      basal: 60, ground: { strap: true, crowns: 10, most: 0.115, len: 0.25, wide: 0.195, peak: 0.66, foot: 0.13, base: 1.5, tip: 0.5, teeth: 0 },
+      branches: [3, 1], few: true, fork: 0.42, side: 0, red: 0, green: '#5a8c42', thick: 0.72, stem0: '#7e9552',
+      disc: ['#ffcb00', '#8d7a34', '#b87002'], cup0: '#b9c48a', cup1: '#6c8a44',
+      flat: true, from: [0.5, 0.36], tilt: 0.7, bolts: true, fringe: { florets: 72, rows: 3, brush: 0.4, show: 0.75, pale: 0.35 } },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -203,6 +248,7 @@
         stem0: handRgb(T.stem0 || '#7a4a52'), stem1: handRgb('#7f9a66'), dry: handRgb('#7d6a55'),
         pappus: handRgb('#e9dcc4'), spent: handRgb('#9a8d86'),
       };
+      if (T.fringe) Object.assign(T.C, { eye: handRgb('#ee9400'), straw: handRgb('#ecd489'), thread: handRgb('#e2d3b0'), button: handRgb('#a98455'), shut: handMix(handRgb('#f6efdc'), handRgb(T.ray0), 0.3) });
     }
     return T.C;
   }
@@ -281,10 +327,89 @@
     }
   }
 
+  // A fleabane's head (V4.80). Under it a shallow bowl of narrow bracts, all of
+  // one length; on it a wide low disc set with florets, shut and orange in the
+  // middle, open and yellow round them, the outermost pale and leaning out over
+  // the rays' feet; and round that twice to four times an aster's rays, in two
+  // layers. A bud is a round button and then a brush, its rays standing up shut.
+  // Spent, the rays shrivel where they are; in seed it is a bristly button.
+  function fringed(B, o, ax, R, state, dry, rnd) {
+    const C = colours(), F = T.fringe, whole = B.whole(), turn = rnd() * 6.283;
+    const is = state === 'bud' && rnd() < F.brush ? 'brush' : state, shut = is === 'bud', gone = is === 'spent', e = T.eye || 1;
+    const r = R * (shut ? 0.84 : is === 'brush' ? 0.8 : 1), h = r * (shut ? 1.5 : 0.95), top = _hdAdd(o, _hdMul(ax, h * 0.92));
+    const green = (k) => handLit(dry ? handMix(C.dry, C.button, 0.4 * k) : handMix(C.cup1, C.cup0, 0.15 + 0.6 * k), 0.2);
+    // (Shut, the tips of its rays show over the bowl as a pale dome: `F.show`, how much of it.)
+    handLathe(B.pig, o, ax, shut ? [[0, r * 0.25], [h * 0.22, r * 0.8], [h * 0.5, r], [h * 0.52, r * 0.97], [h * 0.82, r * 0.7], [h, 0]]
+      : whole ? [[0, r * 0.22], [h * 0.3, r * 0.78], [h * 0.7, r], [h, r]] : [[0, r * 0.22], [h, r]], B.n(shut ? 9 : 10, 4),
+              (k) => (shut && k > 0.55 && !dry ? handLit(handMix(C.cup0, C.shut, F.show), 0.4) : green(shut ? k * 0.8 : k)));
+    for (let j = 0; whole && j < 18; j++) {
+      const f = handRing(ax, turn + j * 0.349, 0), a = _hdAdd(o, _hdAdd(_hdMul(ax, h * 0.2), _hdMul(f.r, r * 0.8)));
+      const b = _hdAdd(o, _hdAdd(_hdMul(ax, h * (shut ? 0.68 : 1.08)), _hdMul(f.r, r * (shut ? 0.97 : 1.1)))), v = _hdSub(b, a), l = _hdLen(v);
+      handKite(B.pig, a, _hdMul(v, 1 / l), _hdCross(ax, f.r), l, r * 0.22, 0.45, green(0.35 + 0.3 * (j % 2)), green(1.1));
+    }
+    for (let j = 0; whole && shut && !dry && j < 15; j++) {
+      // The rays' own ends, folded over the dome every way.
+      const f = handRing(ax, turn + j * 2.39996, 1.1 - 0.9 * Math.sqrt((j + 0.5) / 15));
+      handKite(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, h * (0.6 + 0.3 * (j % 5) / 5)), _hdMul(f.r, r * (0.92 - 0.1 * (j % 5))))), _hdUnit(_hdSub(_hdMul(ax, 1.1), _hdMul(f.r, 0.7))), _hdCross(ax, f.r), r * 0.72, r * 0.24, 0.6,
+               handLit(handMix(C.cup0, C.shut, F.show), 0.5), handLit(handMix(C.shut, C.ray1, 0.3), 0.5));
+    }
+    if (shut) return;
+    if (is === 'seed') {
+      const tan = (k) => handLit(handMix(dry ? C.dry : C.button, C.pappus, 0.1 + 0.4 * k), 0.4);
+      handLathe(B.pig, top, ax, [[0, R * 0.8], [R * 0.2, R * 0.66], [R * 0.36, R * 0.36], [R * 0.4, 0]], B.n(9, 4), (k) => _hdMul(tan(k - 0.3), 0.8));
+      for (let j = 0; whole && j < 12; j++) {
+        // Its down, short and close, over a dome of seeds.
+        const f = handRing(ax, turn + j * 2.39996, 0.1 + 1.15 * Math.sqrt(j / 12));
+        handSheet(B.fuzz, _hdAdd(top, _hdMul(f.t, R * 0.1)), f.t, f.n, { len: R * 1.3, wid: R * 1.7, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => tan(1.5) });
+      }
+      return;
+    }
+    // The rays. Of a brush only every other one is drawn: they hide each other.
+    const n = B.n(T.rays[0] + Math.floor(rnd() * T.rays[1]), 11), up = is === 'brush';
+    for (let k = 0; k < n; k += up && whole ? 2 : 1) {
+      const low = k % 2, f = handRing(ax, turn + (k + (rnd() - 0.5) * 1.5) / n * 6.2832, up ? 0.08 + 0.3 * rnd() : gone ? 1.0 + 0.9 * rnd() : (low ? 1.48 : 1.22) + 0.24 * rnd());
+      const curl = rnd() < 0.04 ? 1.0 : 0, hang = 0.12 + 0.42 * rnd(), tw = (rnd() - 0.5) * (gone ? 3 : 0.9), sh = 0.86 + 0.22 * rnd();
+      handSheet(B.pig, _hdAdd(top, _hdAdd(_hdMul(f.r, r * (up ? 0.72 : 0.9) * e), _hdMul(ax, R * (low ? -0.06 : 0.02)))), f.t, f.n, {
+        len: R * (T.reach[0] + T.reach[1] * rnd()) * (up ? 0.62 : gone ? 0.85 : 1), wid: R * T.broad * (0.8 + 0.4 * rnd()) * (whole ? (gone ? 0.6 : 1) : 4.4), rows: B.n(gone ? 4 : F.rows, 1), cols: 1,
+        // A strap, half as wide where it starts and closing over its last quarter to a blunt end.
+        profile: (x) => (x < 0.3 ? 0.5 + 0.5 * Math.sin(5.236 * x) : x < 0.76 ? 1 : 1 - 0.5 * Math.pow((x - 0.76) / 0.24, 2)),
+        bend: gone ? [0.3, 2.4 * rnd()] : up ? [0, 0.35] : curl ? (x) => 0.1 + curl * x * x : [0.1, -hang], twist: (x) => tw * x,
+        // One edge in its neighbour's shade, and no two of one tint: so each is seen from the next.
+        col: (x, u) => handLit(_hdMul(gone ? handMix(C.ray0, C.thread, F.pale) : handMix(up ? C.shut : C.ray0, C.ray1, Math.pow(x, up ? 3 : 1.3)), sh * (1 + 0.09 * u)), 0.5), back: () => (gone ? handMix(C.rayB, C.thread, F.pale) : up ? C.shut : C.rayB) });
+    }
+    if (up) return;
+    handLathe(B.pig, top, ax, whole ? [[-R * 0.1, R * 0.98 * e], [R * 0.1, R * 0.88 * e], [R * 0.26, R * 0.5 * e], [R * 0.32, 0]] : [[-R * 0.1, R * 0.98 * e], [R * 0.32, 0]],
+              B.n(12, 5), (k) => handLit(gone ? handMix(C.discOld, C.discDeep, 0.3) : whole ? handMix(C.discDeep, C.eye, 0.35 + 0.5 * k) : C.disc, 0.2));
+    for (let i = 0; whole && i < F.florets; i++) {
+      // Each a bright point with its sides in shade, so that they are dots and not a quilt.
+      const q = Math.sqrt((i + 0.5) / F.florets), f = handRing(ax, turn + i * 2.39996, 0.1 + 0.5 * q), s = R * e * (q < 0.4 ? 0.95 : 1.12) / Math.sqrt(F.florets);
+      const at = _hdAdd(top, _hdAdd(_hdMul(f.r, R * 0.96 * e * q), _hdMul(ax, R * (0.33 - 0.32 * q * q)))), c = gone ? handMix(C.discOld, C.straw, 0.5 * rnd()) : handMix(C.eye, C.disc, 2.2 * q);
+      handStar(B.pig, _hdAdd(at, _hdMul(f.t, s * (0.8 + 0.6 * rnd()))), f.t, i, 4, [s, -s * 1.2], null, handLit(c, 0.4), handLit(handMix(c, C.discDeep, 0.75), 0.2));
+    }
+    for (let i = 0; whole && !gone && i < F.florets * 0.6; i++) {
+      // The outermost are pale and lean out over the rays' feet.
+      const f = handRing(ax, turn + i * 2.39996, 0.75 + 0.55 * rnd());
+      handSliver(B.pig, _hdAdd(top, _hdAdd(_hdMul(f.r, R * e * (0.8 + 0.14 * rnd())), _hdMul(ax, R * 0.08))), f.t, _hdCross(f.t, f.n), R * (0.24 + 0.14 * rnd()), R * 0.1, 1, handLit(C.disc, 0.4), handLit(C.straw, 0.5));
+    }
+  }
+
+  // A strap of a leaf at the ground (V4.80): narrow for a third of its length and
+  // more, widest well past its middle, round at its end (`tip`: 0.5 is half an
+  // oval, more is drawn out), its margin smooth or shallowly scalloped in its
+  // outer half (`teeth`).
+  function strap(B, at, dir, up, len, G, bend, shade) {
+    const teeth = B.whole() ? G.teeth : 0, rows = B.n(teeth ? 2 * teeth + 8 : 14, 3);
+    const out = (x) => (x < G.peak ? G.foot + (1 - G.foot) * Math.pow(Math.sin(1.5708 * x / G.peak), G.base) : Math.pow(Math.max(0, 1 - Math.pow((x - G.peak) / (1 - G.peak), 2.2)), G.tip));
+    handSheet(B.leaf, at, dir, up, { len: len, wid: len * G.wide * B.n(1, 1.3), rows: rows, cols: 2, bend: bend, cup: 0.3, uv: 'leaf',
+                                     profile: teeth ? (x) => out(x) * (1 + 0.055 * Math.cos(3.1416 * rows * x) * Math.max(0, Math.min(1, x * 4 - 1.4))) : out,
+                                     col: (x) => { const v = shade * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; } });
+  }
+
   // A head at `o` facing `ax`. `state`: 'bud', 'open', 'spent' (the rays
   // curled and grey) or 'seed' (the brush).
   function head(B, o, ax, R, state, dry, rnd) {
     if (T.tiny) { tinyHead(B, o, ax, R, state, dry, rnd); return; }
+    if (T.fringe) { fringed(B, o, ax, R, state, dry, rnd); return; }
     const C = colours();
     if (state === 'bud') {
       const h = bell(B, o, ax, R * 0.8, 0, dry);
@@ -398,14 +523,26 @@
     const mix = (T.mix && T.mix[st]) || STAGES[st], dry = st === 'dry', R = T.head * B.n(1, 1.35);   // the bell's radius: a head 2.7 cm across
     const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]), L = T.leaf, th = T.thick || 1;
     let h = 0;
+    // What the next head is doing: the states spread evenly over them, in a fixed scramble.
+    const due = () => {
+      const u = ((h * 0.618034) % 1);
+      let acc = 0;
+      for (let s = 0; s < 4; s++) { acc += mix[s]; if (u < acc) return STATES[s]; }
+      return 'seed';
+    };
     const put = (at, dir) => {
       if (!mix) return;
-      // Spread the states evenly over the heads, in a fixed scramble.
-      const u = ((h++ * 0.618034) % 1);
-      let acc = 0, state = 'seed';
-      for (let s = 0; s < 4; s++) { acc += mix[s]; if (u < acc) { state = STATES[s]; break; } }
+      const state = due();
+      h++;
       head(B, at, dir, R, state, dry, rnd);
     };
+    // Where a stalk that sets off along `d` looks at its end: up, or, where a
+    // kind's heads each turn their own way (`tilt`), up and a little aside.
+    const ends = (d, share) => {
+      const e = _hdUnit(_hdLerp(d, [0, 1, 0], share));
+      return T.tilt ? _hdTurn(e, handDir(rnd() * 6.2832, 0), T.tilt * Math.sqrt(rnd())) : e;
+    };
+    const late = T.tilt ? 2 : 1;
     const leafOn = (q, az, lean, len, wide) => {
       const f = handRing(q.dir, az, lean);
       handLeaf(B, q.at, f.t, f.n, { len: len, wid: len * wide, stalk: len * L.stalk, peak: L.peak || 0.3, foot: L.foot, tip: 1.3,
@@ -415,7 +552,14 @@
     // Leaves at the ground, where a kind keeps them: heart-shaped, pointed,
     // toothed, on long stalks (Lindley's), or the kind's own (`ground`).
     const G = T.ground || { most: 0.11, len: 0.13, wide: 0.62, stalk: 0.6, peak: 0.27, foot: 0.6 };
-    for (let i = 0; i < (dry ? 0 : B.n(T.basal, Math.ceil(T.basal * 0.6))); i++) {
+    for (let i = 0; !dry && G.strap && i < B.n(T.basal, Math.ceil(T.basal * 0.4)); i++) {
+      // Straps round each of its crowns by turns: the outer ones long and lying out, the inner short and standing.
+      const c = i % G.crowns, t = i / T.basal, az = Math.floor(i / G.crowns) * 2.39996 + c * 1.9 + 0.5 * rnd(), el = 0.1 + 0.85 * Math.pow(t, 1.6) + 0.22 * rnd();
+      const rr = G.crowns > 1 ? W * T.out * 0.9 * Math.sqrt((c + 0.3) / G.crowns) : 0.006, at = c * 2.39996;
+      strap(B, [Math.cos(at) * rr, 0.005, Math.sin(at) * rr], handDir(az, el), handDir(az, el + 1.571), Math.min(G.most, H * G.len) * (1.05 - 0.5 * t) * (0.8 + 0.4 * rnd()), G,
+            [0.16, -0.12 - 0.3 * rnd() - 0.5 * t], 0.78 + 0.27 * rnd());
+    }
+    for (let i = 0; i < (dry || G.strap ? 0 : B.n(T.basal, Math.ceil(T.basal * 0.6))); i++) {
       const az = i * 2.39996 + 0.7, el = 0.35 + 0.4 * rnd(), len = Math.min(G.most, H * G.len) * (0.75 + 0.4 * rnd());
       handLeaf(B, [Math.cos(az) * 0.01, 0.004, Math.sin(az) * 0.01], handDir(az, el), handDir(az, el + 1.571), {
         len: len, wid: len * G.wide, stalk: len * G.stalk, peak: G.peak, foot: G.foot, tip: 1.25, teeth: 7, rise: 0.1,
@@ -425,11 +569,11 @@
       const c = dry ? C.dry : handMix(C.stem0, C.stem1, Math.min(1 - T.red, red + k * (1 - red) * 1.4));
       return [c[0], c[1], c[2], 0.1];
     });
-    for (let i = 0; i < stems; i++) {
+    for (let i = 0; i < (T.bolts && !mix ? 0 : stems); i++) {
       const az = i * 2.39996 + rnd() * 0.5, out = Math.sqrt((i + 0.5) / stems);
       const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
-      const len = H * (0.78 + 0.2 * rnd()), d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
-      const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.6)), len, B.n(8, 4), 1);
+      const len = H * (T.vary ? T.vary[0] + T.vary[1] * rnd() : 0.78 + 0.2 * rnd()), d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
+      const pts = handPath(c0, d0, ends(d0, 0.6), len, B.n(8, 4), late);
       tube(pts, 0.0028 * th, 0.0012 * Math.sqrt(th), 0);
       if (!dry) {
         const n = B.n(T.leaves[0], T.leaves[1]);
@@ -442,13 +586,13 @@
       if (T.wand) { wands(B, pts, len, i, mix, dry, put, rnd); continue; }
       put(handAlong(pts, 1).at, handAlong(pts, 1).dir);
       // The spray: branches from the upper half, each with a head at its tip and on side stalks.
-      const branches = mix ? B.n(T.branches[0], T.branches[1]) : 0;
+      const most = mix ? B.n(T.branches[0], T.branches[1]) : 0, branches = T.few ? Math.floor(rnd() * (most + 0.999)) : most;
       for (let b = 0; b < branches; b++) {
         const k = (T.from ? T.from[0] + T.from[1] * (b / branches) : 0.5 + 0.42 * (b / branches)) + 0.03 * rnd(), q = handAlong(pts, k);
-        const f = handRing(q.dir, b * 2.39996 + i * 2, 0.7 + 0.2 * rnd());
+        const f = handRing(q.dir, b * 2.39996 + i * 2, (T.fork || 0.7) + 0.2 * rnd());
         // A branch a share of the stem long; in a flat-topped spray (`flat`) each reaches the top.
         const bl = T.flat ? len * (1 - k) * (0.8 + 0.25 * rnd()) : len * (0.22 - 0.13 * (b / branches)) * (0.8 + 0.4 * rnd());
-        const bp = handPath(q.at, f.t, _hdUnit(_hdLerp(f.t, [0, 1, 0], 0.55)), bl, B.n(4, 2), 1);
+        const bp = handPath(q.at, f.t, ends(f.t, 0.55), bl, B.n(4, 2), late);
         tube(bp, 0.0012 * Math.sqrt(th), 0.0008, 0.5);
         if (!dry && T.leafy) {
           // A tall kind's branches are leafy along their length.
@@ -459,11 +603,11 @@
         } else if (!dry) { leafOn(handAlong(bp, 0.05), rnd() * 6, 1.0, 0.04, 0.22); leafOn(handAlong(bp, 0.45), rnd() * 6, 0.9, 0.025, 0.22); }
         const bt = handAlong(bp, 1);
         put(bt.at, bt.dir);
-        const sides = T.side ? B.n(T.side, 1) : T.leafy ? B.n(Math.min(6, Math.max(2, Math.round(bl / 0.06))), 2) : !B.whole() ? 1 : bl > 0.1 ? 3 : 2;
+        const sides = T.side != null ? B.n(T.side, Math.min(1, T.side)) : T.leafy ? B.n(Math.min(6, Math.max(2, Math.round(bl / 0.06))), 2) : !B.whole() ? 1 : bl > 0.1 ? 3 : 2;
         for (let s = 0; s < sides; s++) {
           const q2 = handAlong(bp, T.flat ? 0.55 + 0.35 * s / sides : T.leafy ? 0.3 + 0.62 * s / sides : 0.35 + 0.22 * s), f2 = handRing(q2.dir, s * 2.6 + b, 0.6 + 0.3 * rnd());
-          const sp = handPath(q2.at, f2.t, _hdUnit(_hdLerp(f2.t, [0, 1, 0], 0.5)),
-                              T.flat ? bl * (0.2 + 0.15 * rnd()) : (0.02 + 0.025 * rnd()) * (T.leafy ? 1.6 : 1), 2, 1);
+          const sp = handPath(q2.at, f2.t, ends(f2.t, 0.5),
+                              T.flat ? bl * (0.2 + 0.15 * rnd()) : (0.02 + 0.025 * rnd()) * (T.leafy ? 1.6 : 1), 2, late);
           tube(sp, 0.0008, 0.0007, 0.6);
           if (!dry && B.whole()) leafOn(handAlong(sp, 0.3), rnd() * 6, 0.9, 0.012, 0.22);
           const stp = handAlong(sp, 1);
