@@ -13,6 +13,11 @@ iNaturalist's open-data store, into ``OUT/<plant id>/<photo id>.jpg``, and
 keeps ``OUT/index.json``: which parts each was picked for, its licence and its
 credit. Sizes and credits come from ``data/fetched/photo_candidates.json``.
 
+It first names every review in PICKS.json that ``docs/feedback/`` does not hold
+yet (`unwritten`). The owner made ten more the evening a session had read 73,
+and twenty-one releases went by before another read the page (V4.77): read the
+page's ``picks`` again at the start of every batch, and write down what is new.
+
 **What it fetches is other people's work under their own licences: look at it,
 credit it where it is shown, and do not commit it.** It reaches one host,
 ``inaturalist-open-data.s3.amazonaws.com``, and only when a person runs it.
@@ -30,6 +35,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 PARTS = ("flower", "side", "cluster", "fruit", "leaf", "plant", "winter", "bark")
 STORE = "https://inaturalist-open-data.s3.amazonaws.com/photos/{}/medium.jpg"
+
+
+def unwritten(records: list, feedback: Path = ROOT / "docs" / "feedback") -> list:
+    """The reviews marked done whose plant no file in ``docs/feedback/`` has an
+    entry for (a line that begins with its scientific name, starred or not)."""
+    held = {m.group(1) for path in feedback.glob("*.txt")
+            for m in re.finditer(r"^[ *]*([A-Z][a-z-]+ [a-z-]+)\b.* — ", path.read_text(encoding="utf-8"), re.M)}
+    return [r["data"] for r in records if r["data"].get("done") and r["data"]["sci"] not in held]
 
 
 def wanted(pick: dict) -> dict:
@@ -84,7 +97,11 @@ def main(argv=None) -> int:
     if len(argv) < 3:
         print(__doc__)
         return 2
-    picks = {r["data"]["sci"]: (r["id"], r["data"]) for r in json.loads(Path(argv[0]).read_text(encoding="utf-8"))}
+    records = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    for new in unwritten(records):
+        print(f"NOT WRITTEN DOWN in docs/feedback/: {new['sci']} ({new.get('common')}), reviewed {new.get('at')}; "
+              f"ticked {', '.join(new.get('wrong') or []) or 'nothing'}; note: {new.get('note') or 'none'}")
+    picks = {r["data"]["sci"]: (r["id"], r["data"]) for r in records}
     candidates = json.loads((ROOT / "data" / "fetched" / "photo_candidates.json").read_text(encoding="utf-8"))
     out = Path(argv[1])
     out.mkdir(parents=True, exist_ok=True)

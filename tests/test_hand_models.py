@@ -729,8 +729,9 @@ class SeveralHands(unittest.TestCase):
         import brief
         import check
         import gather
+        import refs
         import shoot
-        cls.brief, cls.check, cls.gather, cls.shoot = brief, check, gather, shoot
+        cls.brief, cls.check, cls.gather, cls.refs, cls.shoot = brief, check, gather, refs, shoot
         cls.rows = {r["scientific_name"]: r for r in json.loads(
             (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
 
@@ -831,6 +832,19 @@ class SeveralHands(unittest.TestCase):
         unseen, _row = self.brief.plant("Viola adunca", self.rows["Viola adunca"], None, {})
         self.assertFalse(unseen["owner_reviewed"])
         self.assertIsNone(unseen["owner_note_word_for_word"])
+
+    def test_a_review_nobody_wrote_down_is_named(self):
+        # Ten were made the evening the first 73 had been read, and twenty-one
+        # releases went by before a session read the page again (V4.77).
+        review = lambda sci, **more: {"id": sci, "data": {"sci": sci, "done": True, **more}}
+        with tempfile.TemporaryDirectory() as folder:
+            (pathlib.Path(folder) / "notes.txt").write_text(
+                "* Viola adunca \u2014 Early Blue Violet\n  Zizia aptera \u2014 Heart-leaved Alexanders\n    note: like Salix interior\n",
+                encoding="utf-8")
+            new = self.refs.unwritten([review("Viola adunca"), review("Zizia aptera"), review("Salix interior"),
+                                       review("Mentha canadensis", done=False)], pathlib.Path(folder))
+        self.assertEqual([d["sci"] for d in new], ["Salix interior"], "one named in another plant's note is not written down")
+        self.assertEqual(self.refs.unwritten([review("Salix interior"), review("Achillea borealis")]), [])
 
     @skip_without_node
     def test_the_batch_script_parses_and_says_its_rules(self):

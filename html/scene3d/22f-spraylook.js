@@ -51,15 +51,19 @@ let _spUsed = 0, _spBuilt = 0;
 
 // What a plant's leaves are this month: {state, key, ref: the colour its
 // leaves are on the mean, from and to: what they turn between, turn: how far,
-// size and shut: how far out they are}.
-function sprigSeason(p, month) {
+// size and shut: how far out they are}. `early`: how far out this species'
+// already are in the month it comes into leaf (22c-leafrows.js).
+function sprigSeason(p, month, early) {
   const s = p.season, plain = Object.create(p);
   plain.health = 1; plain.opacity = 1;
   const look = leafless(p, month) ? 'bare' : (s && s.look) || 'green', c = seasonColor(plain, month);
   const t = Math.round(4 * (s && s.t != null ? s.t : 1)) / 4, hex = c.getHexString();
   if (look === 'bare') return { state: 'bare', key: 'bare', ref: c };
   const from = new THREE.Color(p.color || '#66bb6a');           // the plant's plain green
-  if (look === 'young') return { state: 'young', key: 'young' + t + hex, ref: c, from: from, grown: t, size: 0.4 + 0.5 * t, shut: 0.75 * (1 - t) + 0.12 };
+  if (look === 'young') {
+    const g = Math.max(t, early || 0);
+    return { state: 'young', key: 'young' + g + hex, ref: c, from: from, grown: g, size: 0.4 + 0.5 * g, shut: 0.75 * (1 - g) + 0.12 };
+  }
   if (look === 'turning') {
     return { state: 'turn', key: 'turn' + t + hex, ref: c, from: from,
              to: new THREE.Color(p.fall_color || _FALL_GENERIC), turn: (p.fall_color ? 0.8 : 0.55) * t };
@@ -258,7 +262,7 @@ const _spTile = () => (QUALITY >= 2 ? SPRIG.tile : SPRIG.tile.map((n) => Math.ro
 function woodySprigLook(geo, p, month) {
   const sp = geo && geo.userData.sprig;
   if (!sp || typeof renderer === 'undefined' || !renderer) return null;
-  const S = sprigSeason(p, month), soft = _hdCardSoft();
+  const S = sprigSeason(p, month, sp.row.early), soft = _hdCardSoft();
   if (sp.row.winter && S.state === 'leaf' && _SP_COLD[seasonGround(month)]) { S.cold = true; S.key += '|cold'; }
   S.worn = window.woodyWorn ? woodyWorn(p, month) : null; S.surf = leafSurfaceFor(p);
   const key = ['sprig', sp.key, S.key, S.worn ? S.worn.key : '', QUALITY, soft ? 's' : 'd'].join('|');

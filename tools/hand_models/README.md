@@ -1,7 +1,8 @@
 # Photographing a plant made by hand (V4.50; F369)
 
-The owner starred nineteen plants on the reference page and reviewed 73
-(`docs/feedback/2026-12-21-reference-page-notes.txt`). Each plant made by hand
+The owner starred nineteen plants on the reference page and reviewed 83
+(`docs/feedback/2026-12-21-reference-page-notes.txt`, and ten later the same
+evening in `2026-12-21-ten-more-reviews.txt`). Each plant made by hand
 (`html/scene3d/15j-byhand.js` and a chunk a species) is shown to the owner
 **before and after**, and that is how the work is steered: V4.48's five, then
 *"Do the next five"*, then *"go ahead with the rest of the most popular in
@@ -37,7 +38,8 @@ What each line is for:
    not reviewed, the first two photographs the reference page offers for each
    part, and lays them out as `REFS/sheet_<plant>.jpg`. `PICKS.json` is the reference
    page's `picks` collection, which only a session can read
-   (`tools/flower_refs/README.md`). The photographs are other people's work:
+   (`tools/flower_refs/README.md`): **read it again for every batch**, and heed
+   what `refs.py` prints first, each review not yet in `docs/feedback/` (V4.77). The photographs are other people's work:
    look at them, credit them on the owner's sheet, never commit them.
 2. `--by-rule` marks the plant so the viewer draws it by the general layers
    although a model is made for it (`handModelFor` in

@@ -91,8 +91,8 @@ const HABITS = {
   'ribes glandulosum': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
   salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
   // A patch of upright wands, from the owner's own photographs of one: 20840881, 421805777, 259164575, 350418658.
-  'salix interior': { stems: 1.2, foot: 0.82, uneven: 0.5, thick: 0.8, angle: 0.42, per: 5, roof: 0.68 },
-  'salix exigua': { stems: 1.2, foot: 0.82, uneven: 0.5, thick: 0.8, angle: 0.42, per: 5, roof: 0.68 },        // (the two were one species until lately; not read on its own)
+  'salix interior': { stems: 1.2, foot: 0.82, uneven: 0.5, thick: 0.8, angle: 0.42, per: 5, roof: 0.48 },
+  'salix exigua': { stems: 1.2, foot: 0.82, uneven: 0.5, thick: 0.8, angle: 0.42, per: 5, roof: 0.48 },        // (the two were one species until lately; not read on its own)
   'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9, jut: 0, wand: 0 },
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
   'populus tremuloides': { open: 0.42, per: 4, fill: 0.65, jut: 0.2, thick: 0.78, limb: [0.25, 0.95], top: 0.88, bole: 0.25, crook: 0.1, clump: 0.09, sway: 0.01 },

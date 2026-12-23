@@ -15,7 +15,10 @@
 // **The White Spruce**, *Picea glauca* (145774062, 145863430, 134085727): cones
 // of 4 to 5 cm hang in crowds from the ends of its upper branches, this year's
 // lime-green to pinkish tan and shut, last year's open, red-brown and smooth
-// edged, both at once in summer. **The Black Spruce**, *P. mariana*: half as
+// edged, both at once in summer: the new ones out toward the twig's end, as many
+// of the old ones, or more, behind them. (The owner ticked the first build's
+// *fruit*, which had one old one in five, and clicked #743835 for a cone.)
+// **The Black Spruce**, *P. mariana*: half as
 // long, egg-shaped, crowded in the club at its top, where they stay for years.
 // No photograph here shows one near: their size is the flora's and their
 // colours are estimates.
@@ -128,15 +131,16 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
     'picea glauca': {
       // `cone`: its length, its widest radius, how many scales show and how many in the lighter build;
       // `skew`, `blunt`: its outline (handEgg's); `plate`: a scale's length and width, by the size of the
-      // patch of cone it covers; `crowd`: by variant, each cone [where along the twig it hangs from, to which side, how long, how it swings].
-      len: 0.069, wid: 0.18, hangs: true, over: 0.52, young: 0.3,
-      cone: { len: 0.045, rad: 0.0078, scales: 46, few: 15, skew: 0.86, blunt: 0.5, plate: [2.0, 1.55] },
-      crowd: [[[0, 0.1, 1, 0.2], [-0.02, -0.7, 0.9, 1.7], [-0.034, 0.7, 1.05, 3.1], [-0.052, -0.2, 0.95, 4.4], [-0.066, 0.6, 0.85, 5.6]],
-              [[-0.004, -0.3, 1.05, 0.9], [-0.03, 0.6, 0.95, 2.6], [-0.048, -0.7, 1, 4.1]],
-              [[0, 0.4, 0.95, 5.1], [-0.016, -0.6, 1.05, 0.4], [-0.036, 0.1, 1, 2.2], [-0.05, 0.8, 0.9, 3.6]]],
-      looks: { green: { open: 0.12, foot: '#7f8f3e', face: '#b6c35f', edge: '#cdd184' }, fruit: { open: 0.4, foot: '#54301f', face: '#a56f4d', edge: '#c69670' },
-               held: { open: 0.72, foot: '#2f1d15', face: '#7c5744', edge: '#9d7a65' } },
-      sit: { most: 560, share: 0.7 },
+      // patch of cone it covers; `crowd`: by variant, each cone [where along the twig it hangs from, to which side, how long, how it swings,
+      // and whether it is one of last year's].
+      len: 0.105, wid: 0.236, hangs: true, over: 0.5, young: 0.3,
+      cone: { len: 0.046, rad: 0.0082, scales: 40, few: 12, skew: 0.86, blunt: 0.5, plate: [2.0, 1.55] },
+      crowd: [[[0, 0.1, 1, 0.2], [-0.013, -0.7, 0.9, 1.7], [-0.024, 0.75, 1.05, 3.1], [-0.037, -0.25, 0.95, 4.4], [-0.052, 0.7, 1, 5.6, 1], [-0.064, -0.65, 1.05, 0.7, 1], [-0.081, 0.1, 0.95, 2.4, 1], [-0.098, 0.6, 0.9, 3.9, 1]],
+              [[-0.004, -0.3, 1.05, 0.9, 1], [-0.02, 0.65, 0.95, 2.6, 1], [-0.034, -0.75, 1, 4.1, 1], [-0.05, 0.2, 1.05, 5.3, 1], [-0.069, -0.5, 0.9, 1.4, 1]],
+              [[0, 0.4, 0.95, 5.1], [-0.014, -0.6, 1.05, 0.4], [-0.028, 0.1, 1, 2.2], [-0.041, 0.8, 0.9, 3.6], [-0.056, -0.45, 1, 1.2], [-0.075, 0.5, 1.05, 4.8, 1], [-0.092, -0.3, 0.95, 0.1, 1]]],
+      looks: { green: { open: 0.12, foot: '#66733a', face: '#8f9b4a', edge: '#b7a672' }, fruit: { open: 0.4, foot: '#54301f', face: '#a56f4d', edge: '#c69670' },
+               held: { open: 0.72, foot: '#2f1610', face: '#6c3a2b', edge: '#95604a' } },
+      sit: { most: 640, share: 0.8 },
     },
     'picea mariana': {
       len: 0.046, wid: 0.115, hangs: true, over: 0.7, young: 0.3,
@@ -220,10 +224,10 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
           }
           const look = (stage) => T.looks[stage] || T.looks.held;
           T.crowd[o.v].forEach((c, i) => {
-            const [y, side, size, turn] = c;
+            const [y, side, size, turn, old] = c;
             if (T.hangs) {
               // Down from under the last of the twig, which runs out from the plant (-z here is back along it).
-              const last = o.stage === 'green' && i % 5 === 3, axis = _hdUnit([0.32 * side, 1, 0.22 * Math.sin(turn * 3)]);
+              const last = o.stage === 'green' && (old || T.crowd[0].length < 6 && i % 5 === 3), axis = _hdUnit([0.32 * side, 1, 0.22 * Math.sin(turn * 3)]);
               handTube(B.pig, [[0.004 * side, -0.004, y], [0.006 * side, 0.004, y]], 0.0011, 3, handLit(rgb('#7a5638'), 0.1));
               cone(B, [0.006 * side, 0.002, y], axis, T, look(last ? 'held' : o.stage), turn, size);
             } else if (T.along) {

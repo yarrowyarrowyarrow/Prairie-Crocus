@@ -106,7 +106,7 @@
       leaves: { n: [26, 6], from: 0.03, to: 0.95, per: 1, len: 0.075, most: 0.046, wide: 0.36, teeth: 8, peak: 0.55, foot: 0.75, tip: 0.8, stalk: 0 },
       basal: 0, seed: '#7a5636', dry: '#6b5644', fuzzy: false },
     'heterotheca villosa': {
-      green: '#8a9d7b', stems: [21, 20, 7], out: 0.18, lean: 0.95, low: 0.36, thick: 0.0015, stemA: '#8b775b', stemB: '#a8b194',
+      green: '#92a27c', stems: [21, 20, 7], out: 0.18, lean: 0.95, low: 0.36, thick: 0.0015, stemA: '#8b775b', stemB: '#a8b194',
       rays: [11, 4], ray: { len: 0.0104, wide: 0.27, peak: 0.66, tip: 0.42, teeth: 0, rows: 3, blunt: 0.62 }, ray0: '#f1b400', ray1: '#f9d40a', foot: '',
       disc: { rad: 0.0036, dome: 0.6, florets: 14, tall: 1.9 }, disc0: '#e6a51c', disc1: '#cd9320', cup: '#9caa82', ball: '#a4b189',
       deep: 1.7, down: 2.3, star: '#e3dac8', dry: '#8f7a5c', boughs: { n: [4, 2], from: 0.26, to: 0.92, lean: 0.6, reach: 0.42, leaves: [9, 2] },

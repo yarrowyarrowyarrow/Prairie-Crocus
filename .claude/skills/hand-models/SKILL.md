@@ -85,6 +85,12 @@ Each command is explained in `tools/hand_models/README.md`. `S` is a scratch
 folder outside the repository; the photographs are other people's work and
 are never committed.
 
+0. **What the owner has said since.** Read the reference page's `picks` again
+   at the start of every batch (`tools/flower_refs/README.md`: one query), not
+   once at the start of everything: they made ten more reviews the evening the
+   first 73 had been read, and V4.55 to V4.76 were built without them. `refs.py`
+   names each review `docs/feedback/` does not hold; write those down word for
+   word, and put a plant already made that they are about at the head of the work.
 1. **The photographs.** `python tools/hand_models/refs.py PICKS.json S/refs
    NAMES` fetches what the owner picked for each plant, or, for a plant
    nobody reviewed, the first two the reference page offers for each part,

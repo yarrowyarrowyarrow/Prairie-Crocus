@@ -69,8 +69,10 @@ const NEEDLE_BASE = {
   twig: { col: '#a9794e', old: '#7d6a52', r: 0.0014, zig: 0.012 }, bud: { len: 0.004, wid: 0.0028, col: '#8a5a36' },
 };
 const NEEDLE_BY_SPECIES = {
-  // Blue-green and stiff on pale tan twigs, crowded to the upper side, each side twig a bottle brush.
-  'picea glauca': { aspect: 0.6, taper: 0.6, tier: {} },
+  // Blue-green under a pale bloom and stiff, on pale tan twigs, each side twig a bottle brush, and they stand every
+  // way from the branch (630812003, 145863430; the owner ticked its leaves when they lay in flat, dark fronds).
+  'picea glauca': { aspect: 0.62, taper: 0.6, side: 0.026, angle: 0.8, plane: 0.95, climb: 0.3, sub: 0.034, clump: 0.027, tint: [1.95, 1.72, 1.82], inner: 0.16, twig: { col: '#c08f62', old: '#8a7159' },
+    tier: { flat: 1.15, up: 0.55, hang: 0.22 } },
   // Half as long, blunt and closer, on rusty twigs.
   'picea mariana': { aspect: 0.55, taper: 0.6, tint: [1.62, 1.32, 1.12], tier: { gap: 0.27, each: 5, low: -0.5, high: 0.5, sag: 0.14, lift: 0.26, wide: 0.42, hang: 0.3 }, side: 0.016, sub: 0.022, clump: 0.016, needle: { wide: 0.0012, per: 2100, stand: 1.05 }, twig: { col: '#9a5f3a', old: '#6d5846', r: 0.0012 } },
   // Pairs, spread in a V and a little twisted, on the last hand's breadth or two of each shoot.
