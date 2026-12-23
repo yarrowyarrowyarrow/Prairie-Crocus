@@ -170,6 +170,8 @@
   // of a withered ray, `disc2` of the brush its disc is then;
   // A head that is all rays: `rings`, the outermost first, [how many straps, how long (of
   // `ray.len`), how far each leans from the head's axis, how it bends (up, or back)];
+  // `cut`: how many of them end in teeth (three, unsaid); `less`: how much narrower each is
+  // than the one outside it; `style`: the colour of the styles among them;
   // `gape`: the least they open; `styles`: how many stand among them, from and to what
   // lean, how long; `roll`: how far the empty cup's scales roll back; `scales`: the
   // cup's, [rows, to a row, how far their tips stand off]; `clock`: the ball in seed, how
@@ -351,7 +353,7 @@
     }
     // The cup, and its scales in rows, each row between the last.
     const wide = open ? (k) => R * (k < 0.35 ? 0.5 + 1.35 * k : 0.97 + 0.1 * (k - 0.35)) : (k) => R * (k < 0.35 ? 0.5 + 1.5 * k : 1.02 - (state === 'bud' ? 0.95 : 0.6) * (k - 0.35));
-    handLathe(B.pig, o, ax, [0, 0.35, 0.7, 1].map((k) => [tall * k, wide(k)]), B.n(8, 5), (k) => handLit(_hdMul(dry ? C.dry : handMix(C.cup, C.stemB, 0.2), 0.62 + 0.2 * k), 0.2));
+    handLathe(B.pig, o, ax, [0, 0.35, 0.7, 1].map((k) => [tall * k, wide(k)]), B.n(8, 5), (k) => handLit(_hdMul(dry ? C.dry : handMix(C.cup, C.stemB, 0.2), (T.scales[2] > 0.2 ? 0.62 : 0.8) + 0.2 * k), 0.2));
     const S = T.scales;
     for (let r = 0; whole && r < S[0]; r++) {
       for (let j = 0; j < S[1]; j++) {

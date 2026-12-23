@@ -542,6 +542,62 @@ console.log(JSON.stringify(out));""")
                 self.assertGreaterEqual(got[key][0], 15, "a rosette of them")
                 self.assertTrue(least <= got[key][1] <= most, got[key])
 
+    def test_a_mints_leaves_are_in_pairs_and_its_flowers_between_them(self):
+        """V4.82. The owner, of the wild mint: "Flowers occur at the leaf nodes. The
+        leaves are polar opposite eachother." So it is in all four of the mints'
+        chunk: two leaves to a joint, straight across from each other, the next two a
+        quarter turn on, and every ball, cup and bud at such a joint. The hawkweed,
+        whose leaves are set singly, is there to say this measures it."""
+        import math
+        keys = sorted(k for k, chunk in _models().items() if chunk == "15zv-mints.js")
+        self.assertEqual(len(keys), 4)
+        got = run_node(_all_code() + """
+const out = {}, leaf = handLeaf, pleat = handPleat, lathe = handLathe; let row;
+handLeaf = (B, at, dir, up, o) => { row.leaves.push([at, dir]); return leaf(B, at, dir, up, o); };
+handPleat = (B, at, dir, up, L, o) => { row.leaves.push([at, dir]); return pleat(B, at, dir, up, L, o); };
+handLathe = (part, at, axis, prof, sides, col) => { row.flowers.push(at); return lathe(part, at, axis, prof, sides, col); };
+for (const key of %s) {
+  row = out[key] = { leaves: [], flowers: [] };
+  HAND_MODELS[key].build(handPen(2), { stage: 'flower', v: 0, H: 0.6, W: 0.5, rnd: mulberry32(7) });
+}
+console.log(JSON.stringify(out));""" % json.dumps(keys + ["hieracium umbellatum"]))
+
+        def level(way):
+            n = math.hypot(way[0], way[2]) or 1
+            return way[0] / n, way[2] / n
+
+        def joints(leaves):
+            """[(where, which way its first leaf looks)], and how many leaves are alone."""
+            pairs, alone = [], 0
+            for i, (at, way) in enumerate(leaves):
+                across = [(math.dist(at, q), j) for j, (q, w) in enumerate(leaves) if i != j and math.dist(at, q) < 0.016
+                          and sum(a * b for a, b in zip(level(way), level(w))) < -0.85]
+                if not across:
+                    alone += 1
+                elif min(across)[1] > i:
+                    pairs.append(([(a + b) / 2 for a, b in zip(at, leaves[min(across)[1]][0])], level(way)))
+            return pairs, alone
+
+        for key in keys:
+            with self.subTest(key):
+                pairs, alone = joints(got[key]["leaves"])
+                self.assertGreater(len(pairs), 100)
+                self.assertLess(alone / len(got[key]["leaves"]), 0.08, "leaves with none across the stem from them")
+                turn = []
+                for at, way in pairs:           # and the next joint up the same stem
+                    up = [(math.dist(at, q), w) for q, w in pairs if 0.001 < q[1] - at[1] < 0.06
+                          and math.hypot(q[0] - at[0], q[2] - at[2]) < 0.35 * (q[1] - at[1]) + 0.001]
+                    if up:
+                        turn.append(abs(sum(a * b for a, b in zip(way, min(up)[1]))))
+                self.assertGreater(len(turn), 100)
+                self.assertGreater(sum(x < 0.35 for x in turn) / len(turn), 0.8, "a quarter turn on")
+                off = sorted(min(math.dist(flower, at) for at, _ in pairs) for flower in got[key]["flowers"])
+                self.assertGreater(len(off), 40)
+                self.assertLess(off[len(off) // 2], 0.0025, "the flowers are not at the joints")
+                self.assertLess(off[-1], 0.012, "a flower at no joint")
+        single = got["hieracium umbellatum"]["leaves"]
+        self.assertGreater(joints(single)[1] / len(single), 0.8)
+
     def test_a_plant_in_flower_is_taller_than_its_leaves_alone_only_where_it_is(self):
         # The prairie crocus's flowers stand low, among the leaves to come:
         # the owner, "does not get quite so tall above the foliage in flower".

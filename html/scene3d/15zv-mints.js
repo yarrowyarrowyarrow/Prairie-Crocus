@@ -55,8 +55,8 @@
 //              teeth a side, wrinkled.
 // Estimated: how many stems (seven in flower, six without) and the winter. The leaves
 // have nine teeth a side, not twenty-five, and their hairs are not drawn, nor the cups'.
-// Triangles in flower: 61,000; an open flower is 172, and all of them, their buds and cups
-// 41,000; the leaves 18,000.
+// Triangles in flower: 59,000; an open flower is 172, and all of them, their buds and cups
+// 38,000; the leaves 18,000.
 //
 // **Marsh skullcap** (*Scutellaria galericulata*):
 //   143255406  a pair close: a violet hood 7 mm long, bent down over the mouth like a
@@ -88,6 +88,27 @@
 // Triangles in flower: 31,000; an open flower is 271.
 
 (function () {
+  // `tall`: the height (m) the row's lengths are for. `stems` in flower and `fill`, leafy
+  // ones among them, each [one variant, the other, light]; `out`: how far from the middle
+  // they stand; `high`: how tall, the least and what chance adds, of the plant's height;
+  // `thick`: from a stem's middle to a face (m); `stem`: its colour at the foot and the
+  // top, `blush` where up it the second begins; `hairs`: how long those on its edges are.
+  // Its joints are either counted (`joints`, whole and light, from `from` up, `gather`ing
+  // toward the top, the last few in a `tuft`) or spaced from the tip down: `grow`, the
+  // first gap (m), how much wider each next is, the widest, and the first gap where no
+  // flower is; `drawn`, that first gap by stage, for a spike draws out as it goes over.
+  // `leaf`: `most`, the longest (m), and the kit's numbers for a folded blade; `least`,
+  // how long the highest are, `bare` and `full`, how far under the tip they begin to be
+  // longer and are full grown (m); `first`: what the spring's differ in, `young` how much
+  // larger they are. `shoots`: the chance of a leafy shoot in a lower joint; `boughs`: of a
+  // side branch, from and to where, how long.
+  // The flowers of a joint are a `ball` (how many, how far off the stem, from and to what
+  // height round it) in `whorls` joints, or a `ring`: how many joints have them (`side`, a
+  // side branch's), which way each looks round the stem, how far up, and how much smaller
+  // the last buds and the empty cups are; `turned`: both look to one side.
+  // A `flower` of two lips: its cup and the teeth on it, tube, hood, lip and bud, in metres
+  // and shares of them; `lines` and `dots`, what is written on the lip ([along, across]).
+  // `waves`: its own shares of `STAGES`.
   const KINDS = {
     'mentha canadensis': {
       green: '#6f9d48', stems: [9, 8, 6], fill: [13, 12, 5], out: 0.38, lean: 0.2, high: [0.78, 0.2], thick: 0.0013, stem: ['#7a5a48', '#93ab58'],
@@ -98,14 +119,14 @@
       flower: { cup: 0.0033, wide: 0.0011, tube: 0.0019, lobe: 0.0024, pins: 3, pin: 0.0034 },
       cup: ['#7f8c4a', '#7a4a54'], gone: ['#6c3d3e', '#b58681'], petal: ['#947fda', '#c9bff0'], eye: '#6c4aa0', pin: ['#eee8f8', '#6b4a86'], dry: '#77695a' },
     'stachys pilosa': {
-      green: '#66873a', tall: 0.7, stems: [7, 6, 5], fill: [6, 6, 3], out: 0.32, lean: 0.12, high: [0.76, 0.21], thick: 0.001, stem: ['#858c46', '#ab8570'], hairs: 0.001, hair: '#e6e2d2',
+      green: '#66873a', tall: 0.7, stems: [7, 6, 5], fill: [6, 6, 3], out: 0.32, lean: 0.12, high: [0.76, 0.21], thick: 0.001, stem: ['#93a04c', '#b07a72'], blush: 0.5, hairs: 0.0012, hair: '#e6e2d2',
       waves: { leaf: null, budded: [-2, -2], flower: [-0.1, 0.36], full: [0.1, 0.56], late: [0.52, 0.92], seed: [3, 4], dry: [3, 4] },
       grow: [0.003, 1.2, 0.037], drawn: { full: 0.0034, late: 0.0055, seed: 0.0085, dry: 0.0085 }, from: 0.05, young: 1.25,
       leaf: { most: 0.064, veins: 9, wide: 0.31, peak: 0.28, foot: 0.55, tip: 1.2, bite: 0.045, slant: 0.5, pleat: 0.028, hang: [0.1, 0.35], asym: 0, edge: [1, 1, 1], stalk: 0, lean: 0.95,
               least: 0.0095, bare: 0.05, full: 0.15 },
       ring: { n: 12, at: [0, 0.95, -0.95, 3.14, 4.09, 2.19], lift: 0.28, small: 0.62 },
       flower: {
-        cup: { long: 0.0036, wide: 0.0018, shape: [[0, 0.35], [0.5, 0.88], [1, 1]], teeth: 5, tooth: [[0.0027, 0.2], [0.0029, 0.5]], brown: 1, longer: 1.5 },
+        cup: { long: 0.0036, wide: 0.0018, shape: [[0, 0.35], [0.5, 0.88], [1, 1]], few: true, teeth: 5, tooth: [[0.0027, 0.2], [0.0029, 0.5]], brown: 1, longer: 1.5 },
         tube: { long: 0.006, r: [0.0008, 0.0015], swell: 1.5, turn: -0.1 },
         hood: { long: 0.0047, wide: 0.0027, shape: [[0.4, 1], [0.75, 0.96], [1, 0.5]], lean: 0.7, arch: 0.95, cup: 1.15, rows: 3, cols: 4 },
         lip: { long: 0.0092, wide: 0.0047, shape: [[0.125, 0.62], [0.25, 1], [0.375, 0.92], [0.5, 0.52], [0.625, 0.66], [0.75, 0.7], [0.875, 0.6], [1, 0.3]], lean: 1.25, arch: 0.15, cup: 0.35, rows: 8, cols: 4 },
@@ -295,7 +316,7 @@
   function cup(B, o, d, up, as, size, dry, rnd) {
     const C = colours(), Q = T.flower.cup, over = as === 'gone', w = Q.wide * size, v = 0.85 + 0.3 * rnd(), k0 = 0.9 + 0.2 * rnd();
     const hue = dry ? [_hdMul(C.dry, 0.7), C.dry] : over ? C.gone : as === 'green' ? [C.cup[0], Q.green ? handRgb(Q.green) : handMix(C.cup[0], C.cup[1], 0.45)] : C.cup, lit = (c, a) => handLit([c[0] * v * k0, c[1] * v, c[2] * v], a);
-    const shape = (over && Q.over) || Q.shape, n = Q.sides || Q.teeth || 6, l = Q.long * size * ((over && Q.longer) || 1), end = shape[shape.length - 1], e = _hdAdd(o, _hdMul(d, end[0] * l));
+    const shape = (over && Q.over) || (as === 'green' && Q.few ? [Q.shape[0], Q.shape[2]] : Q.shape), n = Q.sides || Q.teeth || 6, l = Q.long * size * ((over && Q.longer) || 1), end = shape[shape.length - 1], e = _hdAdd(o, _hdMul(d, end[0] * l));
     handLathe(B.pig, o, d, shape.map(([x, r]) => [x * l, r * w]), n, (k) => lit(handMix(hue[0], hue[1], k), 0.25));
     if (Q.crest) handKite(B.pig, _hdAdd(o, _hdAdd(_hdMul(d, l * 0.45), _hdMul(up, w * 0.85))), _hdUnit(_hdAdd(up, _hdMul(d, 0.7))), _hdCross(d, up), Q.crest[0] * size * (over ? Q.crest[2] : 1), Q.crest[1] * size * (over ? Q.crest[2] : 1), 0.55, lit(hue[0], 0.2), lit(hue[1], 0.4));
     if (!Q.teeth) return e;
@@ -414,15 +435,18 @@
     const rnd = S.rnd, len = S.len, bare = S.bare, dry = S.dry, young = S.young, size = S.size, most = S.most, wave = S.wave, C = colours(), L = T.leaf;
     const early = T.first ? Object.assign({}, L, T.first) : L, pts = handPath(S.at, S.d0, S.d1, len, B.n(S.side ? 5 : 8, 3), 1);
     const thick = (k) => T.thick * S.fat * (1 - 0.35 * k), ref = handRing(_hdUnit(_hdSub(pts[1], pts[0])), S.spin, 1.571).r;
-    const hue = (k) => { const c = dry ? C.dry : handMix(C.stem[0], C.stem[1], S.side ? 1 : Math.min(1, k * 1.8)), v = S.side ? 1 : 0.6 + 0.4 * Math.min(1, k * 4); return [c[0] * v, c[1] * v, c[2] * v, 0.12]; };
+    const hue = (k) => { const c = dry ? C.dry : handMix(C.stem[0], C.stem[1], S.side ? 1 : some(T.blush ? 4 * (k - T.blush) : k * 1.8)), v = S.side ? 1 : 0.6 + 0.4 * Math.min(1, k * 4); return [c[0] * v, c[1] * v, c[2] * v, 0.12]; };
     if (!B.whole() || bare) handTube(B.pig, pts, thick, 3, hue);
     else {
-      const edges = square(B.pig, pts, ref, thick, hue), m = Math.round(len / 0.024);
-      // Hair along each of its four edges.
+      const edges = square(B.pig, pts, ref, thick, hue), m = Math.round(len / 0.009);
+      // Hair along each of its four edges: slivers that stand off it, half its own colour.
+      // A fringe of white ones broke into a row of dots from half a metre.
       if (T.hairs && !dry) for (const e of edges) {
-        const line = [];
-        for (let i = 0; i <= m; i++) line.push(handAlong(e.pts, i / m).at);
-        handFringe(B.fuzz, line, (k) => e.out[Math.round(k * (e.out.length - 1))], T.hairs, handLit(C.hair, 0.9), handRun(HAND_SILK, 0.7, rnd()), 0.1);
+        const at0 = rnd();
+        for (let j = 0; j < m; j++) {
+          const k = (j + (at0 + j * 0.618034) % 1) / m, h = handAlong(e.pts, k), c = hue(k);
+          handSliver(B.pig, h.at, _hdUnit(_hdAdd(e.out[Math.round(k * (e.out.length - 1))], _hdMul(h.dir, 0.6 * ((j * 0.755) % 1) - 0.1))), h.dir, T.hairs * (0.6 + 0.8 * ((j * 0.57) % 1)), 0.0003, 0, c, handLit(handMix(c, C.hair, 0.55), 0.5));
+        }
       }
     }
     let ks = [], n, span, tuft = T.tuft || 0;
