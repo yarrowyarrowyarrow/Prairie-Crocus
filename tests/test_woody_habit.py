@@ -1,0 +1,309 @@
+"""
+tests/test_woody_habit.py — how a tree or a shrub branches (V4.67, F369).
+
+The owner, of the Silverberry: *"Should look more branched and like a shrub"*;
+of the Balsam Poplar: *"Tree form is too skinny at maturity"*, and asked what
+was thin, *"I think the trunk and limbs"*. A shrub was straight stems with
+straight side twigs, and nothing on it forked.
+
+``html/scene3d/22h-habit.js`` sets a crown's leafy ends out over the outline
+the catalogue records and grows the wood back from them to the ground, by a
+species' own numbers (``HABITS``) over its growth form's (``HABIT_FORMS``).
+Under Node, on the real chunks and every read tree and shrub in the catalogue:
+
+* every row names a plant of the catalogue and every number in it is known,
+  explained at the top of the chunk, and read;
+* a body is inside its recorded outline, on the ground, full on every side,
+  and forks again and again between the ground and a leaf;
+* wood never thickens outward, no arm is thicker than what bears it, and a
+  branch does not double back on itself;
+* a shrub recorded as bare below is bare there; a poplar's trunk is a big
+  tree's and an aspen's is slender;
+* a plant drawn by rule, and one that lies on the ground, keep the older body,
+  under another name in the store.
+
+How it LOOKS is the owner's to judge (docs/OWNER_CHECKS.md).
+"""
+
+import json
+import os
+import pathlib
+import re
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from tests._support import run_node, skip_without_node  # noqa: E402
+from tests.test_woody_sprays import _builder, _function, _js  # noqa: E402
+
+HABIT = "22h-habit.js"
+#: What the owner said of, or ticked, for its habit; and what was read beside them.
+ASKED = ("elaeagnus commutata", "amelanchier alnifolia", "cornus sericea", "salix discolor", "populus balsamifera")
+
+# What draws, for the code that only grows: a canvas that takes anything, and
+# geometry that keeps its arrays.
+_DRAWN = """
+const STYLISED = false;
+const _ctx = () => new Proxy({}, {
+  get: (t, k) => (k === 'getImageData' || k === 'createImageData')
+    ? ((x, y, w, h) => ({ data: new Uint8ClampedArray(4 * (w || x) * (h || y)).fill(200), width: w || x, height: h || y }))
+    : k in t ? t[k] : (() => ({ addColorStop() {} })),
+  set: (t, k, v) => { t[k] = v; return true; } });
+globalThis.document = { createElement: () => { const cv = { width: 1, height: 1 }; cv.getContext = () => (cv.own = cv.own || _ctx()); return cv; } };
+THREE.BufferAttribute = class { constructor(a, n) { this.array = a; this.itemSize = n; this.count = a.length / n; } };
+THREE.Float32BufferAttribute = class extends THREE.BufferAttribute { constructor(a, n) { super(new Float32Array(a), n); } };
+THREE.CanvasTexture = class { constructor(cv) { this.image = cv; } };
+THREE.MeshDepthMaterial = class { constructor(o) { Object.assign(this, o); } };
+THREE.BufferGeometry = class {
+  constructor() { this.attributes = {}; this.userData = {}; }
+  setAttribute(k, a) { this.attributes[k] = a; } getAttribute(k) { return this.attributes[k]; } setIndex(i) { this.index = i; }
+  computeVertexNormals() { this.attributes.normal = { array: new Float32Array(this.attributes.position.array.length) }; }
+};
+"""
+
+
+def _bodies():
+    """The chunks that grow a body, as the viewer has them, with no viewer."""
+    herbs = _js("03-herbs.js")
+    at = herbs.index("const LEAF_WIDTH_RATIO")
+    pairs = re.search(r"^const LEAFLET_PAIRS\b.*?;", herbs, re.M | re.S).group(0)
+    return (_builder() + herbs[at:herbs.index("};", at) + 2] + "\n" + pairs + "\n" + _function("03-herbs.js", "isCompoundShape")
+            + "\n" + _function("01b-surface.js", "_lcg") + _DRAWN
+            + "\n;".join(_js(n) for n in ("02f-bark.js", "03c-leafy.js", "03d-woody.js", "03e-crowns.js",
+                                         "22e-woodybark.js", "22g-conifers.js", HABIT)))
+
+
+def _drawn():
+    """{species: its plant as the scene has it} for every read tree and shrub
+    whose limbs this chunk grows: not a conifer (``22g``), not one that lies flat."""
+    from src import shrub_habit, tree_habit
+    out = {}
+    for row in json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")):
+        if row["plant_type"] not in ("tree", "shrub"):
+            continue
+        tall = float(row["mature_height_m"])
+        wide = float(row.get("mature_canopy_m") or row.get("spacing_m") or tall) * (1.5 if row["plant_type"] == "shrub" else 1)
+        p = dict(row, height_m=tall, canopy_m=wide, mature_height_m=tall, mature_canopy_m=wide, x=0, y=0)
+        shrub_habit.apply_shrub_habits([p])
+        tree_habit.apply_tree_habits([p])
+        d = p.get("drawn")
+        if not d or d["body"] not in ("woody", "crown") or d["form"] == "mat" or d["leaf_shape"] in ("needle", "awl", "scale"):
+            continue
+        sci = " ".join(row["scientific_name"].split()[:2]).lower()
+        out[sci] = {"species": sci, "genus": sci.split()[0], "drawn": d}
+    return out
+
+
+_GROW = """
+const PS = %s, out = {};
+let AX = [], ENDS = 0, BODY = null, TRUNKS = [];
+{ const was = _hbWood; _hbWood = (G, pts, rs) => { AX.push({ pts, rs }); return was(G, pts, rs); }; }
+{ const was = _hbEnds; _hbEnds = (G, ...a) => { const e = was(G, ...a); ENDS = e.length; BODY = G; return e; }; }
+{ const was = _hbTree; _hbTree = (G, hb) => (TRUNKS = was(G, hb)); }
+const key = (q) => q.map((v) => v.toFixed(5)).join();
+for (const n in PS) {
+  AX = []; TRUNKS = [];
+  const p = PS[n], crown = p.drawn.body === 'crown', geo = (crown ? buildCrownGeo(p, 0) : buildWoodyGeo(p, 0)).foliageGeo, G = BODY, { H, R } = G.P;
+  // Which axis each starts on, and how many forks are passed on the way out along it.
+  const on = new Map();
+  AX.forEach((a, i) => a.pts.forEach((q, j) => { if (j && j < a.pts.length - 1) on.set(key(q), [i, j]); }));
+  for (const a of AX) a.at = on.get(key(a.pts[0])) || null;
+  const kids = AX.map(() => new Set());
+  for (const a of AX) if (a.at) kids[a.at[0]].add(a.at[1]);
+  const before = (i) => { const a = AX[i]; return a.at ? before(a.at[0]) + [...kids[a.at[0]]].filter((j) => j <= a.at[1]).length : crown && TRUNKS.length ? 1 : 0; };
+  let bad = 0, thicker = 0, fat = 0, turns = 0, sharp = 0, top = 0, under = 0, passed = 0;
+  const feet = [], sides = new Array(8).fill(0), over = [], out_of = (q) => (Math.hypot(q[0], q[2]) - R * (G.env(_wdClamp(q[1] / H, 0, 1)) || 0)) / R;
+  AX.forEach((a, i) => {
+    const { pts, rs } = a, m = pts.length;
+    for (const q of pts) for (const v of q) if (!Number.isFinite(v)) bad++;
+    for (const r of rs) if (!(r > 0)) bad++;
+    for (let j = 1; j < m; j++) if (rs[j] > rs[j - 1] * 1.0001) thicker++;
+    if (a.at && rs[0] > AX[a.at[0]].rs[a.at[1]] * 1.0001) fat++;
+    for (let j = 2; j < m; j++) {
+      const u = _lbAdd(pts[j - 1], pts[j - 2], -1), v = _lbAdd(pts[j], pts[j - 1], -1);
+      if (_hbLen(u) < 1e-5 || _hbLen(v) < 1e-5) continue;
+      turns++; if (_hbDot(u, v) < 0) sharp++;
+    }
+    // (A foot is in the ground, and a half-metre rose forks there too: what has come up does not go down again.)
+    let up = false;
+    for (const q of pts) { top = Math.max(top, q[1] / H); if (q[1] >= 0) up = true; else if (up) under++; }
+    if (!a.at && pts[0][1] < 0.02 * H) feet.push([Math.hypot(pts[0][0], pts[0][2]) / R, pts[0][1], rs[0]]);
+    const e = pts[m - 1];
+    over.push(out_of(e));
+    sides[Math.floor((Math.atan2(e[2], e[0]) / 6.2832 + 1) * 8) %% 8]++;
+    passed += before(i) + kids[i].size;
+  });
+  over.sort((a, b) => a - b);
+  out[n] = { crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
+    sides: Math.min(...sides) / (AX.length / 8), bare: G.P.clear || 0, low: Math.min(...G.shoots.map((s) => Math.min(s.a[1], s.b[1]))) / H,
+    trunk: TRUNKS.length ? 2 * TRUNKS[0].r : 0, wood: geo.userData.woody.stemTriangles / G.P.budget, all: geo.userData.woody.triangles / G.P.budget };
+}
+console.log(JSON.stringify(out));
+"""
+
+
+@skip_without_node
+class TheRows(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.chunk = _js(HABIT)
+        cls.head = cls.chunk[:cls.chunk.index("const HABIT_FORMS")]
+        cls.forms, cls.rows, cls.got = run_node(_bodies() + """
+const of = (species, form, more) => woodyHabitFor(Object.assign({ species, genus: species.split(' ')[0], drawn: { form, body: form === 'conical' ? 'crown' : 'woody' } }, more));
+const keys = (p) => [woodyHabitKey(p), woodyHabitKey(Object.assign({}, p, { by_rule: true }))];
+const got = { species: of('rosa arkansana', 'thicket'), genus: of('rosa woodsii', 'thicket'), form: of('ribes americanum', 'arching'), tree: of('acer negundo', 'conical'), odd: of('ribes americanum', 'nothing'),
+  rule: of('rosa woodsii', 'thicket', { by_rule: true }), flat: of('juniperus communis', 'mat'), none: woodyHabitFor({ species: 'rosa woodsii' }), nothing: woodyHabitFor(null),
+  keys: keys({ species: 'rosa woodsii', drawn: { form: 'thicket', body: 'woody' } }) };
+HABIT_FORMS.off = true; got.off = of('rosa woodsii', 'thicket'); delete HABIT_FORMS.off;
+console.log(JSON.stringify([HABIT_FORMS, HABITS, got]));""")
+
+    def test_every_row_is_a_plant_of_the_catalogue(self):
+        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
+        names = {" ".join(r["scientific_name"].split()[:2]).lower() for r in rows if r["plant_type"] in ("tree", "shrub")}
+        genera = {n.split()[0] for n in names}
+        self.assertEqual([k for k in self.rows if k not in (names if " " in k else genera)], [])
+        for name in ASKED:
+            self.assertIn(name, self.rows, "the owner spoke of its habit and it has no row of its own")
+
+    def test_every_number_in_one_is_explained_and_read(self):
+        """A knob with a typing mistake in its name does nothing, silently."""
+        told = set(re.findall(r"^//   (\w+)  ", self.head, re.M)) | {"droop"}
+        self.assertGreater(len(told), 20)
+        body = self.chunk[self.chunk.index("const HABIT_PER_END"):]
+        for name, row in {**self.forms, **self.rows}.items():
+            for knob in row:
+                with self.subTest(f"{name}: {knob}"):
+                    self.assertIn(knob, told)
+                    self.assertRegex(body, r"\bhb\.%s\b" % knob)
+        self.assertEqual(told - {k for r in self.forms.values() for k in r} - {"stems", "pair"}, set(), "a knob no form has")
+
+    def test_a_species_is_over_its_genus_over_its_form(self):
+        row = self.got["species"]
+        self.assertEqual(row["stems"], self.rows["rosa arkansana"]["stems"])
+        self.assertEqual(row["share"], self.rows["rosa"]["share"])
+        self.assertEqual(row["crook"], self.forms["thicket"]["crook"])
+        self.assertNotIn("stems", self.got["genus"])
+        self.assertEqual(self.got["form"], self.forms["arching"])
+        self.assertEqual(self.got["tree"], self.forms["tree"])
+        self.assertEqual(self.got["odd"], self.forms["clump"], "a form nobody wrote is a clump")
+
+    def test_by_rule_or_flat_on_the_ground_it_is_the_older_body(self):
+        for which in ("rule", "flat", "none", "nothing", "off"):
+            self.assertIsNone(self.got[which], which)
+        made, by_rule = self.got["keys"]
+        self.assertTrue(made)
+        self.assertEqual(by_rule, "")
+
+    def test_a_body_grown_each_way_is_two_bodies_in_the_store(self):
+        for name, fn in (("03d-woody.js", "woodyKeyFor"), ("03e-crowns.js", "crownKeyFor")):
+            self.assertIn("woodyHabitKey(p)", _function(name, fn), f"{name}: {fn} hands one the other's body")
+
+
+@skip_without_node
+class TheBodies(unittest.TestCase):
+    """Every read broadleaf tree and shrub, grown as the viewer grows it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plants = _drawn()
+        cls.got = run_node(_bodies() + _GROW % json.dumps(cls.plants))
+
+    def test_they_are_all_here(self):
+        self.assertGreater(len(self.got), 30)
+        for name in ASKED:
+            self.assertIn(name, self.got)
+
+    def test_one_branch_to_every_leafy_end(self):
+        for name, g in self.got.items():
+            with self.subTest(name):
+                self.assertEqual(g["bad"], 0, "not a number")
+                self.assertEqual(g["axes"], g["ends"])
+
+    def test_inside_its_recorded_outline(self):
+        """The outline is what the catalogue says of the plant's size, and a
+        leafy end reaches past its twig, so nine twigs in ten end within it.
+        The tenth stands out: a crown is not a clipped hedge. With its last
+        leafy end it is as tall as it is said to be."""
+        for name, g in self.got.items():
+            with self.subTest(name):
+                self.assertLess(g["usually"], 0.02)
+                self.assertLess(g["over"], 0.3)
+                self.assertLess(g["top"], 1.05)
+                self.assertGreater(g["reach"], 0.95)
+
+    def test_its_feet_are_in_the_ground_and_nothing_else_is(self):
+        for name, g in self.got.items():
+            with self.subTest(name):
+                self.assertEqual(g["under"], 0)
+                if g["trunk"]:
+                    continue
+                foot = self.rows()[name]["foot"]
+                self.assertTrue(g["feet"])
+                for out, y, thick in g["feet"]:
+                    self.assertLess(out, foot + 0.01, "a stem stands outside the plant's foot")
+                    self.assertLessEqual(y, -0.8 * thick, "a leaning stem's cut edge shows")
+
+    def rows(self):
+        if not hasattr(type(self), "_rows"):
+            type(self)._rows = run_node(_bodies() + "const PS = %s, o = {}; for (const n in PS) o[n] = woodyHabitFor(PS[n]); console.log(JSON.stringify(o));"
+                                        % json.dumps(self.plants))
+        return self._rows
+
+    def test_it_forks_again_and_again(self):
+        """*"Should look more branched and like a shrub."* From the ground to a
+        leafy end wood divides several times (a half-metre rose, all of whose
+        stems end in one, has nothing to divide for)."""
+        seen = 0
+        for name, g in self.got.items():
+            with self.subTest(name):
+                if g["ends"] > 100:
+                    self.assertGreater(g["passed"], 3)
+                    seen += 1
+        self.assertGreater(seen, 25)
+
+    def test_it_is_full_on_every_side(self):
+        for name, g in self.got.items():
+            with self.subTest(name):
+                self.assertGreater(g["sides"], 0.45, "an eighth of the crown has less than half its share")
+
+    def test_wood_thins_outward_and_an_arm_is_no_thicker_than_what_bears_it(self):
+        for name, g in self.got.items():
+            with self.subTest(name):
+                self.assertEqual(g["thicker"], 0)
+                self.assertEqual(g["fat"], 0)
+
+    def test_a_branch_does_not_double_back(self):
+        for name, g in self.got.items():
+            with self.subTest(name):
+                self.assertLess(g["sharp"] / g["turns"], 0.01)
+
+    def test_one_that_is_bare_below_is_bare_there(self):
+        seen = 0
+        for name, g in self.got.items():
+            with self.subTest(name):
+                if not g["crown"] and g["bare"]:
+                    seen += 1
+                    self.assertGreaterEqual(g["low"], g["bare"] - 1e-6)
+        self.assertGreater(seen, 5)
+
+    def test_a_poplar_is_a_big_tree_and_an_aspen_a_slender_one(self):
+        """*"Tree form is too skinny at maturity"*; *"I think the trunk and
+        limbs"*. It was 48 cm through at 25 metres."""
+        poplar, aspen, birch = (self.got[n] for n in ("populus balsamifera", "populus tremuloides", "betula papyrifera"))
+        self.assertTrue(0.7 < poplar["trunk"] < 1.05, poplar["trunk"])
+        for slender in (aspen, birch):
+            self.assertLess(slender["trunk"] / slender["H"], 0.6 * poplar["trunk"] / poplar["H"])
+
+    def test_the_wood_leaves_the_leaves_their_share(self):
+        for name, g in self.got.items():
+            with self.subTest(name):
+                self.assertLess(g["wood"], 0.5)
+                self.assertLess(g["all"], 1.03)
+
+
+if __name__ == "__main__":
+    unittest.main()

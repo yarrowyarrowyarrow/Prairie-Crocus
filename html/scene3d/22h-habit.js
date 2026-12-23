@@ -293,6 +293,7 @@ function _hbAxis(G, hb, at, d, Q, most) {
     b[1] = Math.max(b[1], Math.min(here[1], G.floor));
     if (gap > 1.7 * G.shoot) {
       const d = _hbTurn(way, q.d, 0.6, Math.min(0.8, 0.35 * (gap / G.shoot - 1))), a = _lbAdd(b, d, -G.shoot);
+      a[1] = Math.max(a[1], Math.min(Math.max(here[1], 0), G.floor));                // (never under the ground on the way)
       _hbBend(pts, rs, here, dir, a, d, r1, gap > 0.1 * H + G.shoot ? 2 : 1);
     }
     pts.push(b); rs.push(r1 * 0.25);
