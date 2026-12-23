@@ -358,12 +358,13 @@
     // how far below the level a branch forks, the share of the stem they leave it
     // in, how far the plate's edge falls; and the smaller plates on branches beneath it,
     // `wings`).
-    // `autumn`: a leaf's colour by stage.
+    // `autumn`: a leaf's colour by stage; `wine`: what is left of its red, green and blue,
+    // for the season browns every herb's leaf (01d-season.js) and these go crimson.
     'doellingeria umbellata': {
       ray0: '#f4f5ee', ray1: '#ffffff', rayB: '#e8e9dd', rays: [7, 3], reach: [2.7, 0.8], broad: 1.22, old: 0.5, eye: 1.45,
       stems: [5, 5, 3], out: 0.32, lean: 0.12, head: 0.0023, leaves: [36, 10], vary: [0.82, 0.16],
       leaf: { len: 0.1, most: 0.13, wide: 0.26, foot: 0.12, stalk: 0.02, teeth: 0, fade: 0.25, peak: 0.46, droop: 0.3, tip: 1.15, rows: 7 },
-      basal: 0, branches: [0, 0], red: 0.1, green: '#527f3c', thick: 1.35, stem0: '#7d5a48', autumn: { late: '#7a2434' },
+      basal: 0, branches: [0, 0], red: 0.1, green: '#527f3c', thick: 1.35, stem0: '#7d5a48', autumn: { late: '#741a3a' }, wine: [0.84, 0.59, 0.78],
       disc: ['#ffd60a', '#cfba78', '#d39a10'], cup0: '#b7c388', cup1: '#6f8f4c',
       mid: { knobs: 17, proud: 1.25, deep: 1.7, down: 0.9, dome: 0.55, puff: 0.35, turn: 0.35 },
       plate: { wide: 0.088, nodes: [8, 5], heads: [6, 3], drop: 0.045, from: 0.17, dome: 0.025, wings: [2, 1] },
@@ -939,7 +940,10 @@
   for (const key in KINDS) {
     HAND_MODELS[key] = {
       key: key, variants: 2, leaf: KINDS[key].green, leafAt: KINDS[key].autumn, stage: stage,
-      build: (B, o) => { T = KINDS[key]; build(B, o); },
+      build: (B, o) => {
+        T = KINDS[key]; build(B, o);
+        if (T.autumn && T.autumn[o.stage]) B.leaf.col = B.leaf.col.map((c, i) => c * T.wine[i % 3]);
+      },
       rises: { leaf: true, budded: true },
     };
   }
