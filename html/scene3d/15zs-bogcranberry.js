@@ -30,7 +30,8 @@
 //   345784030  berries dark red, one hard white glint on each, a four-pointed
 //              scar; two leaves across; leaves edged bronze.
 //   352545465  a berry a leaf and a half across on a stalk as long again, ice
-//              about it, the leaves dark.
+//              about it, the leaves a dull dark grey-green, none of some twenty
+//              bronze. The brief has them bronze in the cold: one in five is.
 //   475351     a mat from above, red threads crossing every leaf or two. Two
 //              plants grow in it: the round pale leaves are not this one's.
 //   288716705  flowers from the side, standing 3 to 5 cm over the moss.
@@ -44,13 +45,13 @@
 (function () {
   const KINDS = {
     'vaccinium oxycoccos': {
-      green: '#4b6c2b', under: ['#aebfa6', 0.85], cold: { fruit: '#4d6229', rest: '#4a5230' },
+      green: '#506c2b', under: ['#aebfa6', 0.85], cold: { fruit: '#4d6229', rest: '#4d6046' },
       thread: ['#5f3a2a', '#a04a44'], thick: 0.0004,
       // A leaf (m), its width a share of its length; how a bronze one is tinted.
       leaf: { long: 0.0084, wide: 0.42, bronze: [1.6, 0.74, 0.62], young: [1.4, 1.22, 0.8] },
       // A flower (m): a petal, the way it turns (radians from straight ahead: at its foot, at its tip), the beak.
       flower: { petal: 0.0084, wide: 0.004, turn: [1.15, 3.5], mouth: 0.0011, beak: 0.0065, white: '#fcdcea', pink: '#ee8db6', fold: '#dc2f62', collar: '#5e1532', anther: ['#8a4c14', '#d08e30'], style: '#e6bfa6', stalk: ['#a8383f', '#e27186'], rise: [0.020, 0.036] },
-      berry: { r: 0.0056, skin: ['#8f1220', '#5a0a14'], pale: '#cf7760', green: '#a9b65c', scar: '#2e0d10', glint: '#ffe3e0' },
+      berry: { r: 0.0056, skin: ['#7a1c22', '#4e0e15'], pale: '#cf7760', green: '#a9b65c', scar: '#2e0d10', glint: '#ffe3e0' },
       // Short shoots, turned up at the end and crowded with leaves; long threads run
       // over and through them, their leaves further apart: how many, how long, how many leaves.
       grow: { shoots: [216, 200], short: [0.034, 0.062], crowd: 25, threads: [46, 40], long: [0.13, 0.21], leaves: 24, flowering: 0.2 },
@@ -125,7 +126,7 @@
     late:   { open: 0.4, berries: 0.35, size: 0.45, ripe: -1, bronze: 0.1, young: 0.2 },
     green:  { berries: 0.45, size: 0.7, ripe: -1, bronze: 0.08 },
     fruit:  { berries: 0.6, size: 1, ripe: 0.75, bronze: 0.16 },
-    rest:   { berries: 0.2, size: 0.96, ripe: 1, bronze: 0.38 },
+    rest:   { berries: 0.2, size: 0.96, ripe: 1, bronze: 0.2 },
   };
 
   function build(B, o) {

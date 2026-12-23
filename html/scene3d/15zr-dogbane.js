@@ -126,13 +126,13 @@
     (whole ? E.edge : E.edge.filter((e, i) => i % 3 === 0 || i === 7)).forEach(([x, w], i, all) => {
       const a = 0.12 - (0.12 + hang) * (x + x0) / 2, half = 0.5 * len * wide * w * (whole ? 1 : 1.2);
       c = _hdAdd(c, _hdAdd(_hdMul(dir, Math.cos(a) * len * (x - x0)), _hdMul(up, Math.sin(a) * len * (x - x0)))); x0 = x;
-      const n = _hdSub(_hdMul(up, Math.cos(a)), _hdMul(dir, Math.sin(a)));
-      for (const u of [-1, 0, 1]) {
+      const n = _hdSub(_hdMul(up, Math.cos(a)), _hdMul(dir, Math.sin(a))), tip = i === all.length - 1;
+      for (const u of tip ? [0] : [-1, 0, 1]) {
         const m = s * (u ? 1.02 : 0.96), col = turned ? handLit(_hdMul(three(T.turned, Math.min(1, turned * (0.7 + 0.3 * Math.abs(u)) + 0.15 * x)), s), 0.6) : [m * (1 + y), m, m * (1 - y)];
         _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(side, u * half), _hdMul(n, Math.abs(u) * half * (fold + 0.12 * Math.sin(ph + x * 8 + u))))), col, u, 0.05 + 0.75 * x + 0.2 * Math.abs(u));
       }
       if (turned && whole && i > 1 && i < 6 && q() < 0.7) { const f = (q() - 0.5) * 1.5; specks.push([_hdAdd(c, _hdAdd(_hdMul(side, f * half), _hdMul(n, Math.abs(f) * half * (fold + 0.12) + 0.0004))), 0.0018 + 0.004 * q() * q()]); }
-      if (i) for (let k = 0; k < 2; k++) { const e = base + i * 3 + k, a1 = e - 3; part.idx.push(a1, e, a1 + 1); if (i < all.length - 1) part.idx.push(a1 + 1, e, e + 1); }
+      if (i) for (let k = 0; k < 2; k++) { const a1 = base + (i - 1) * 3 + k, e = base + i * 3 + (tip ? 0 : k); part.idx.push(a1, e, a1 + 1); if (!tip) part.idx.push(a1 + 1, e, e + 1); }
     });
     for (const [at2, l] of specks) handKite(B.pig, at2, dir, side, l, l * 0.7, 0.5, ink, ink);
   }

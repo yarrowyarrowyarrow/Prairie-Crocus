@@ -249,6 +249,13 @@ Read this before step 3. Each cost a round of pictures at least once.
   ground, and a yard's plants stand in beds: for 130 releases a drawn bed hid the
   low ones from eight metres on and no sheet showed it (V4.76). Before calling a
   mat or a rosette done, look at it once in a bed from across the yard.
+- **Torn, or inside out.** Where a chunk numbers a leaf's corners itself, count
+  the first after everything else that goes into the same part (its stalk; a
+  speck put in half way), and wind it so that its face is up. From a few metres
+  either one still passes for a plant: `check.py` names both (V4.79).
+- **A stage nobody photographed.** `shoot.py` takes the months in `shots.json`.
+  Look once at every stage `check.py`'s year prints: the dogbane was committed
+  with a notch in every yellow leaf (V4.79).
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.

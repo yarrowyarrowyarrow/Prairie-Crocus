@@ -11,7 +11,8 @@ for every stage its chunk names, whole and light, in every variant the model
 has (the worst of them is what is printed), and prints the stage of each month
 and each build's triangles. It says what is wrong: a number that is not
 a number, a part under the ground, a part outside the plant's width, a light
-plant or a whole one over its budget, a year that breaks the stages' rules
+plant or a whole one over its budget, a sheet numbered from the wrong corner or
+leaves built face down (V4.79), a year that breaks the stages' rules
 (in flower in its recorded months and not two months before, dry or at rest
 once it has died back, a leaf where it is nearly gone). It takes seconds, where a picture takes
 a minute and a look at it costs more: run it after every edit and photograph
@@ -50,7 +51,29 @@ sys.path.insert(0, str(HERE))
 #: Triangles: a light plant stands in every plant's place, a whole one only near the eye.
 LIGHT_MOST, WHOLE_MOST, WHOLE_HEAVY = 5200, 95000, 45000
 
-_JS = """
+#: Two measures of one part of a pen's: how many of its corners no triangle uses
+#: (a sheet numbered from the wrong place is torn, and leaves some over), and how
+#: much of what the sky sees of it is its face and not its back. The suite's too.
+MEASURES = """
+function handIdle(P) {
+  const used = new Uint8Array(P.pos.length / 3);
+  for (const i of P.idx) used[i] = 1;
+  return used.reduce((n, x) => n + 1 - x, 0);
+}
+function handFace(P) {
+  let up = 0, all = 0;
+  for (let i = 0, p = P.pos; i < P.idx.length; i += 3) {
+    const a = P.idx[i] * 3, b = P.idx[i + 1] * 3, c = P.idx[i + 2] * 3;
+    const n = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]);
+    up += Math.max(0, n); all += Math.abs(n);
+  }
+  return all ? up / all : 1;
+}
+"""
+#: The least of a leaf's face the sky may see: a rush's, which are round, is 0.50.
+FACE_LEAST = 0.45
+
+_JS = MEASURES + """
 const CHUNKS = %s, BROKEN = [];
 for (const [name, src] of CHUNKS) { try { eval(src); } catch (e) { BROKEN.push([name, String(e).slice(0, 200)]); } }
 const W = %s, out = { __broken: BROKEN };
@@ -67,7 +90,7 @@ for (const key in W) {
     for (const lod of [2, 1]) {
       // Every variant the model has, and the worst of them: a second variant
       // that leans past the plant's width is as wrong as the first.
-      let bad = 0, low = 0, far = 0, top = 0, most = 0;
+      let bad = 0, low = 0, far = 0, top = 0, most = 0, idle = 0, face = 1;
       for (let v = 0; v < (m.variants || 1); v++) {
         const B = handPen(lod);
         m.build(B, { stage: stage, v: v, H: H, W: Wd, rnd: mulberry32(1013 + key.length * 131 + v * 7919) });
@@ -85,10 +108,11 @@ for (const key in W) {
           for (const q of P.pos) row.sum = (row.sum * 31 + Math.round(q * 1e5)) %% 1000000007;
           for (const c of P.col) row.sum = (row.sum * 31 + Math.round(c * 1e3)) %% 1000000007;
           for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
+          idle += handIdle(P);
         }
-        most = Math.max(most, tris);
+        most = Math.max(most, tris); face = Math.min(face, handFace(B.leaf));
       }
-      b[lod === 2 ? 'whole' : 'light'] = { tris: most, bad: bad, low: low, far: far / Wd, top: top / H };
+      b[lod === 2 ? 'whole' : 'light'] = { tris: most, bad: bad, low: low, far: far / Wd, top: top / H, idle: idle, face: face };
     }
     row.builds.push(b);
   }
@@ -147,6 +171,11 @@ def faults(build: dict) -> list:
         b = build[lod]
         if b["bad"]:
             out.append(f"{lod}: {b['bad']} numbers that are not numbers")
+        if b["idle"]:
+            out.append(f"{lod}: {b['idle']} corners no triangle uses (is a sheet numbered from before something else "
+                       "went into its part?)")
+        if b["face"] < FACE_LEAST:
+            out.append(f"{lod}: its leaves lie face down ({b['face']:.0%} of what the sky sees of them is face)")
         if b["low"] < -0.02:
             out.append(f"{lod}: {-b['low'] * 100:.0f} cm under the ground")
         if b["far"] > 0.8:

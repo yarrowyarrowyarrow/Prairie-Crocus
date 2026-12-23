@@ -403,7 +403,9 @@ class TheGeometry(unittest.TestCase):
 
     @classmethod
     def _share(cls, k: int) -> dict:
-        return run_node(_all_code() + f"const SHARE = [{k}, {cls.RUNS}];" + """
+        sys.path.insert(0, str(pathlib.Path(ROOT) / "tools" / "hand_models"))
+        import check
+        return run_node(_all_code() + check.MEASURES + f"const SHARE = [{k}, {cls.RUNS}];" + """
 const out = {};
 for (const key of Object.keys(HAND_MODELS).filter((_, i) => i % SHARE[1] === SHARE[0])) {
   const m = HAND_MODELS[key], H = 0.6, W = 0.5;
@@ -412,7 +414,7 @@ for (const key of Object.keys(HAND_MODELS).filter((_, i) => i % SHARE[1] === SHA
   for (const stage of stages) {
     for (const lod of [1, 2]) {
       // Every variant a model has (V4.55: the grasses have two), the worst of them.
-      let bad = 0, y0 = 1e9, y1 = -1e9, r = 0, most = 0;
+      let bad = 0, y0 = 1e9, y1 = -1e9, r = 0, most = 0, idle = 0, face = 1;
       for (let v = 0; v < (m.variants || 1); v++) {
         const B = handPen(lod);
         m.build(B, { stage: stage, v: v, H: H, W: W, rnd: mulberry32(7 + v * 7919) });
@@ -430,10 +432,11 @@ for (const key of Object.keys(HAND_MODELS).filter((_, i) => i % SHARE[1] === SHA
           }
           for (const c of P.col) if (!isFinite(c) || c < 0) bad++;
           for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
+          idle += handIdle(P);
         }
-        most = Math.max(most, tris);
+        most = Math.max(most, tris); face = Math.min(face, handFace(B.leaf));
       }
-      out[key + '|' + stage + '|' + lod] = { bad: bad, tris: most, y0: y0 / H, y1: y1 / H, r: r / W };
+      out[key + '|' + stage + '|' + lod] = { bad: bad, tris: most, y0: y0 / H, y1: y1 / H, r: r / W, idle: idle, face: face };
     }
   }
 }
@@ -471,6 +474,23 @@ console.log(JSON.stringify(out));
                 self.assertGreater(g["y0"], -0.12, "under the ground")
                 self.assertLess(g["y1"], 1.5, "half again its recorded height")
                 self.assertLess(g["r"], 0.8, "past its recorded width")
+
+    def test_no_corner_is_left_over(self):
+        """V4.79: a leaf's corners are numbered from where its part stood when
+        it began. Counted from before the leaf's own stalk went into the same
+        part, or with a speck put in half way, the numbers are off by a few:
+        the leaf is torn, and its last corners belong to no triangle."""
+        for key, g in self.got.items():
+            with self.subTest(key):
+                self.assertEqual(g["idle"], 0, "corners no triangle uses: is a sheet numbered from the wrong place?")
+
+    def test_its_leaves_lie_face_up(self):
+        """V4.79: the bog cranberry was first built inside out, a mat of white
+        undersides. Of what the sky sees of a model's leaves more is face than
+        back; of a rush's, which are round, it is half and half."""
+        for key, g in self.got.items():
+            with self.subTest(key):
+                self.assertGreater(g["face"], 0.45)
 
     def test_the_light_one_is_light(self):
         for key, g in self.got.items():
@@ -877,6 +897,27 @@ class SeveralHands(unittest.TestCase):
                          "not in flower in its first month, and in flower two months before it")
         self.assertEqual(len(self.check.year_faults(dict(year, winter="leaf", faint="flower"), plant)), 2)
         self.assertEqual(len(self.check.year_faults(year, {"bloom_start": None, "bloom_end": None})), 1)
+
+    @skip_without_node
+    def test_the_check_names_a_leaf_torn_or_inside_out(self):
+        # V4.79: one flat leaf on a stalk, right; numbered from before its stalk;
+        # and wound the other way.
+        chunk = """for (const key of ['right leaf', 'torn leaf', 'turned leaf']) HAND_MODELS[key] = { stage: () => 'leaf', build(B) {
+          const P = B.leaf, put = (x, z) => _hdVert(P, [x, 0.1, z], [1, 1, 1], 0, 0), early = P.pos.length / 3;
+          put(0, -0.1); put(0.01, -0.1); put(0, 0); P.idx.push(early, early + 2, early + 1);       // the stalk
+          const base = key === 'torn leaf' ? early : P.pos.length / 3, over = key === 'turned leaf';
+          put(0, 0); put(0.1, 0); put(0, 0.1); put(0.1, 0.1);
+          for (const [a, b, c] of [[0, 2, 1], [1, 2, 3]]) P.idx.push(base + a, base + (over ? c : b), base + (over ? b : c));
+        } };"""
+        want = {key: [1, 1, {"bloom_start": 6, "bloom_end": 7, "opacity": 1}] for key in ("right leaf", "torn leaf", "turned leaf")}
+        got = run_node(_STUBS + _js("15j-byhand.js") + self.check._JS % (json.dumps([["a.js", chunk]]), json.dumps(want)))
+        self.assertEqual(got.pop("__broken"), [])
+        said = {key: " ".join(line for b in row["builds"] for line in self.check.faults(b)) for key, row in got.items()}
+        for key, torn, turned in (("right leaf", False, False), ("torn leaf", True, None), ("turned leaf", False, True)):
+            with self.subTest(key):
+                self.assertEqual("no triangle uses" in said[key], torn, said[key])
+                if turned is not None:          # a torn leaf lies however its corners fell
+                    self.assertEqual("face down" in said[key], turned, said[key])
 
     @skip_without_node
     def test_the_check_names_a_model_that_moved(self):

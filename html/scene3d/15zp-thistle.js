@@ -9,12 +9,13 @@
 // Two or three white-woolly stems out of a ring of long leaves, forking near
 // the top to three or four heads each. A head is an urn of overlapping scales,
 // each with a pale ridge down it and a spine at its point, and out of its
-// mouth a dome of some 120 florets. Every number is a row of `KINDS`, in
+// mouth a dome of some 160 florets. Every number is a row of `KINDS`, in
 // metres where it is a length, so that another thistle is another row.
 //
 // What each photograph (iNaturalist, by id) gave:
 //   416813542  a head from the side: the dome 3.6 to 4 urns wide and 2.2 over
-//              its mouth, about 75 of its thin violet ends to be counted; each
+//              its mouth, about 75 of its thin violet ends to be counted on the
+//              side that is seen, so twice that on the whole of it; each
 //              floret's five lobes ending in a dark point well inside them; ten
 //              scales across the urn's front, pale ridge, purple-brown point.
 //   416815657  another: the dome 3 urns wide, the urn near black, its spines
@@ -37,9 +38,9 @@
 // plant has beyond 29412056's, the ring of leaves about its foot (thirteen),
 // and all of its winter: straw stems, burrs, half its leaves hanging dead.
 //
-// Triangles (V4.79): an open head is 3,860 (its florets 24 each, its urn 830),
-// a head in down 1,060, a lobed leaf 115. In flower a plant is 49,000, three
-// quarters of it the ten open heads.
+// Triangles (V4.79): an open head is 4,700 (its florets 24 each, its urn 830),
+// a head in down 1,060, a lobed leaf 115. In flower a plant is 57,000, four
+// fifths of it the ten open heads.
 
 (function () {
   const KINDS = {
@@ -51,8 +52,8 @@
              open: [[0, 0.4], [0.07, 0.74], [0.24, 0.95], [0.48, 1], [0.78, 0.95], [1, 0.87]], shut: [[0, 0.4], [0.07, 0.72], [0.26, 0.96], [0.48, 1], [0.7, 0.93], [0.88, 0.68], [1, 0.34]],
              live: ['#1e200d', '#333a1c', '#aeb594', '#3c1a12'], gone: ['#5b4426', '#7d5f38', '#c9ae7e', '#6d4d2a'], button: '#6e4024', spines: ['#dcc994', '#b48a45'] },
       // The brush of florets: how many, how far it stands out to the side and over the urn's mouth (m).
-      brush: { n: 122, out: 0.0185, up: 0.0265, lean: 1.72, lobe: 0.0010, tube: 0.00036, glow: 1.22,
-               heart: ['#7a34a0', '#9a42c4', '#cc7eea'], pale: '#efa2fd', pink: '#e268fd', dot: '#9c1fc2', stick: ['#cf84f0', '#9c5acc', '#7d479e'], old: '#c07cf2', thread: ['#d666f4', '#e27efc'], over: ['#76583a', '#aa885e', '#ccb189'] },
+      brush: { n: 158, out: 0.0185, up: 0.0265, lean: 1.72, lobe: 0.0010, tube: 0.00036, glow: 1.75,
+               heart: ['#9a3cbc', '#b850d8', '#e694f4'], pale: '#ea86fb', pink: '#d842f8', dot: '#9c1fc2', stick: ['#cf84f0', '#9c5acc', '#7d479e'], old: '#b566ee', thread: ['#cc48f0', '#da62fa'], over: ['#76583a', '#aa885e', '#ccb189'] },
       down: { n: 60, silk: 20, len: 0.023, hair: ['#f3e6c8', '#fff8e4'], core: '#efdfb8' },
       husk: { n: 110, len: [0.0075, 0.0125], col: ['#7a5f3b', '#b3946a', '#dac69e'] },
       // A leaf: how wide each half is (of its length), how deep its gaps go, how long a spine is (m).
@@ -244,7 +245,7 @@
       for (let j = 0; j <= m; j++) {
         const t = j / m, x = lobed + o.tip * (0.12 + 0.88 * t), w = j === m ? 0 : broad * (j ? Math.pow(1 - t, 0.8) * (j % 2 ? 1.2 : 0.85) : 0.8), z = fold(w) + 0.3 * w * (rnd() - 0.5);
         base = part.pos.length / 3;
-        lit(x, 0, 0, 0); lit(x, s * w, z, 0);
+        lit(x, 0, 0, 0); if (j < m) lit(x, s * w, z, 0);
         tri(rib, base, last); if (j < m) tri(base, base + 1, last);
         rib = base; last = base + 1;
         if (j && j < m) ends.push([x, s * w, z, x - 0.05]);

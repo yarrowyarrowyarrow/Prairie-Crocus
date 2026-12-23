@@ -50,7 +50,8 @@ What each line is for:
 3. `check.py` builds every stage of each model under Node at the plant's own
    size, whole and light, and prints the stage of each month, the triangles,
    and anything wrong: a number that is not a number, a part under the ground
-   or outside the plant's width, a budget passed. It exits 1 if anything is.
+   or outside the plant's width, a budget passed, a leaf torn or built inside
+   out (V4.79). It exits 1 if anything is.
    A picture takes a minute and a look at it costs more, so photograph only
    what this passes. `--like OTHER/html` compares instead: it builds the same
    plants in another checkout's viewer and names each whose shape or colour is

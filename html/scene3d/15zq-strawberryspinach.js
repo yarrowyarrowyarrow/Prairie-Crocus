@@ -57,12 +57,12 @@
   const square = (up, d) => _hdUnit(_hdSub(up, _hdMul(d, _hdDot(up, d))));
 
   // ── the fruit ───────────────────────────────────────────────────────────────
-  // A ball about `o`: beads all over it in a sunflower's order, each a low dome
-  // of ten triangles sunk far enough to meet its neighbours in a crease, that
-  // its own normals round off, pale on top and dark in the gaps; on a third of
-  // them the seed, dark; and on the upper ones a wet glint. `size` of a ripe
-  // one; `state`: 'green', 'turning', 'ripe', 'dark' or 'dry'; `hid`: the way
-  // its stem lies, where no bead is drawn.
+  // A ball about `o`: beads all over it in a sunflower's order, no two as large
+  // or as deep, each a low dome of ten triangles sunk far enough to meet its
+  // neighbours in a crease, that its own normals round off, pale on top and dark
+  // in the gaps; on half of them the seed, dark; and on the upper ones a wet
+  // glint. `size` of a ripe one; `state`: 'green', 'turning', 'ripe', 'dark' or
+  // 'dry'; `hid`: the way its stem lies, where no bead is drawn.
   function ball(B, o, ax, size, state, q, hid) {
     const K = T.ball, R = K.r * size, P = B.pig, tones = state === 'ripe' ? K.ripe[Math.floor(q() * K.ripe.length)] : K[state], top = C(tones[0]), low = C(tones[1]), whole = B.whole();
     handLathe(P, _hdSub(o, _hdMul(ax, R)), ax, [[0, 0], [R * 0.35, R * 0.74], [R, R * 0.93], [R * 1.65, R * 0.74], [R * 2, 0]].map((p) => [p[0], p[1] * (whole ? 0.92 : 1.05)]), B.n(7, 5), () => handLit(whole ? low : handMix(low, top, 0.55), 0.2));
@@ -72,7 +72,7 @@
     for (let i = 0; i < n; i++) {
       const c = 1 - 2 * (i + 0.5) / n, s = Math.sqrt(1 - c * c), a = spin + i * 2.39996, nrm = _hdAdd(_hdMul(ax, c), _hdMul(_hdAdd(_hdMul(U, Math.cos(a)), _hdMul(V, Math.sin(a))), s));
       if (hid && _hdDot(nrm, hid) > 0.6) continue;
-      const big = r * (0.84 + 0.32 * q()), at = _hdAdd(o, _hdMul(nrm, R * (0.92 + 0.08 * q()))), u = _hdPerp(nrm), v = _hdCross(nrm, u), lit = 0.84 + 0.32 * q(), turn = i, c0 = handLit(_hdMul(top, lit), 0.3), c1 = handLit(_hdMul(low, lit), 0.3), base = P.pos.length / 3;
+      const big = r * (0.78 + 0.46 * q()), at = _hdAdd(o, _hdMul(nrm, R * (0.85 + 0.22 * q()))), u = _hdPerp(nrm), v = _hdCross(nrm, u), lit = 0.84 + 0.32 * q(), turn = i, c0 = handLit(_hdMul(top, lit), 0.3), c1 = handLit(_hdMul(low, lit), 0.3), base = P.pos.length / 3;
       const put = (h, w, b, col) => _hdVert(P, _hdAdd(at, _hdAdd(_hdMul(nrm, big * h), _hdAdd(_hdMul(u, big * w * Math.cos(b)), _hdMul(v, big * w * Math.sin(b))))), col, 9, 0);
       for (let j = 0; j < 3; j++) put(HIGH, IN, turn + j * 2.0944, c0);
       for (let j = 0; j < 6; j++) put(LOW, OUT, turn + j * 1.0472, c1);
@@ -116,7 +116,7 @@
       const base = part.pos.length / 3, n = E.length;
       E.forEach(([x, w], i) => {
         const j = i && i < n - 1 ? 1 : 0, xx = x + j * 0.02 * (rnd() - 0.5) + (i < 6 ? sweep * Math.min(1, w / 0.3) * (1 - i / 6) : 0), ww = w * o.slim * L * (1 + j * 0.2 * (rnd() - 0.5)), x0 = Math.min(1, Math.max(0, xx - 0.3 * w));
-        for (let k = 0; k <= rows; k++) {
+        for (let k = 0; k <= rows - (i === n - 1 ? 1 : 0); k++) {              // its point is one point
           const f = k / rows, px = x0 + (xx - x0) * f, pw = ww * f, u = Math.min(1, pw / W), z = fold(pw) + amp * f * f * Math.sin(wave + px * 9 + (s > 0 ? 0 : 2)) - 0.25 * fold(pw) * f * f;
           const v = (0.94 + 0.1 * f) * (dead ? 0.85 + 0.3 * rnd() : 1), c = dead ? handLit(_hdMul(three(T.dead, 0.3 + 0.5 * f), v), 0.3) : [h[0] * v * (1 + (rim[0] - 1) * f * f), h[1] * v * (1 + (rim[1] - 1) * f * f), h[2] * v * (1 + (rim[2] - 1) * f * f)];
           _hdVert(part, spot(px, s * pw, z), c, s * u, 0.7 * px + 0.17 * u);

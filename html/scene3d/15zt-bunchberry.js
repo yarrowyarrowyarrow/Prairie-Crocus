@@ -47,7 +47,7 @@
       leaf: { long: 0.046, wide: { 4: 0.8, 6: 0.74 }, edge: [[0, 0.05], [0.06, 0.24], [0.15, 0.58], [0.27, 0.87], [0.4, 1], [0.53, 0.97], [0.66, 0.81], [0.78, 0.55], [0.89, 0.27], [1, 0]], veins: [[0.27, 0.22], [0.53, 0.09], [0.78, 0.01]] },
       // A flower (m): its bracts (outer pair, inner pair), the button in their middle.
       flower: { bract: [0.0155, 0.0132], wide: [0.0135, 0.0108], white: '#ffffff', shade: '#e3ebe6', tip: '#a8c46a', line: '#cdd8d6', button: 0.0049, florets: 32, cream: '#f8f3dc', style: '#2b1520', stamen: '#efe3a0', bud: '#c9cf7d', stalk: 0.017 },
-      berry: { r: 0.0034, many: [3, 8], skin: ['#e3302c', '#a3141c'], green: ['#8fb35a', '#6d8f45'], eye: '#3a1218', stub: '#6b3546', glint: '#ffd8d0' },
+      berry: { r: 0.0034, many: [3, 8], skin: ['#e63a2a', '#a81c18'], green: ['#8fb35a', '#6d8f45'], eye: '#3a1218', stub: '#6b3546', glint: '#ffd8d0' },
       grow: { stems: [19, 16], tall: [0.4, 0.84], bloom: 0.58, six: 0.2 },
     },
   };
