@@ -95,7 +95,21 @@
 //     together at the top, over a bed of leaves. Estimated: how many stems (twelve, as the
 //     catalogue has it), four heads to each, the low leaves between them, the brush in seed
 //     and the winter. Not drawn: a leaf's small teeth and white edge. In flower 53,000
-//     triangles: the heads 39,000 (an open one 1,320), the leaves 9,000.
+//     triangles: the heads 39,000 (an open one 1,320), the leaves 9,000;
+//   * **pale agoseris** (*Agoseris glauca*), whose head is all rays and no disc (`straps`).
+//     702501094: some sixty of them, square at the end with five small teeth, at every
+//     angle from a little back to upright, the innermost short and curled in like hooks;
+//     ochre wires of styles past them; a thick bare stem. 307395109, 612876367: younger
+//     and older heads, thirty and forty-five rays, the cup pale and narrow. 23945020: the
+//     plant from above, a tuft of eighty and more straps 11 cm by 0.8, a head to a stem,
+//     the stems leaning out all round, green with a flower and red-brown with seed
+//     (`stemC`). 139000241, 294899958: broader leaves, grey, waved, with a pale midrib.
+//     21879254: the seed head, its bracts turned right back, each stout brown seed under
+//     its own brush of white silk 17 mm long, a ball of 45 mm. Its leaf looks three ways in
+//     these photographs; the model's is narrow like 23945020's and grey like 139000241's.
+//     Estimated: how many stems (nine; the catalogue has four, that photograph some
+//     eighteen), how fast the balls blow, the winter. In flower 17,000 triangles: an open
+//     head 2,660, the leaves 2,400.
 //
 // **Through the year**, each from the months recorded for it: the leaves;
 // buds; the heads opening over weeks, so buds, open heads and spent ones
@@ -142,6 +156,15 @@
   // `wool`: locks lying up a stem, all round it, or, by `stand`, how far they stand off it
   // and how long (of that); `fur`: hairs on a cup, how many, how long; `spent`: the colour
   // of a withered ray, `disc2` of the brush its disc is then;
+  // A head that is all rays: `rings`, the outermost first, [how many straps, how long (of
+  // `ray.len`), how far each leans from the head's axis, how it bends (up, or back)];
+  // `gape`: the least they open; `styles`: how many stand out past them; `scales`: the
+  // cup's, [rows, to a row, how far their tips stand off]; `clock`: the ball in seed, how
+  // many (whole, light), its radius (m), the share of it that is bare seed, how wide each
+  // brush is, how many are blown in seed and in winter; `pip`: a seed's colour. `slim`: how
+  // much thinner a stem is at its top; `stemC`: its colour once its head is in seed; a
+  // leaf's `wave`, how far its edges rise and fall.
+
   // `tooth`: how long a ray's teeth are, of its length, where its end is `blunt`.
   const KINDS = {
     'helianthus pauciflorus': {
@@ -194,6 +217,16 @@
       leaves: { n: [0, 0], from: 0.5, to: 0.6, per: 1, len: 0.14, most: 0.1, wide: 0.35, teeth: 0, peak: 0.4, foot: 0.62, tip: 0.9, stalk: 0, lean: 0.8, droop: 0.35, rows: 8, veins: 'par', pairs: [7, 0.05, 0.8], fall: 0.62 },
       tuft: { n: [10, 4], per: [4, 3], out: 0.42, len: 0.1, wide: 0.3, stalk: 0.12, el: [0.75, 0.6], droop: 0.6 },
       basal: 0, seed: '#d2b48a', dry: '#857052', fuzzy: true },
+    'agoseris glauca': {
+      green: '#809777', stems: [9, 8, 5], out: 0.09, lean: 0.42, thick: 0.0016, slim: 0.05, stemA: '#8fa86c', stemB: '#97b070', stemC: '#94604a', wool: 40, stand: [0.9, 0.2],
+      rings: [[17, 1, 1.5, -0.3], [16, 0.95, 1.2, -0.15], [14, 0.9, 0.86, 0.1], [12, 0.74, 0.64, 0.95], [10, 0.62, 0.38, 1.35]], gape: 0.8, styles: 18,
+      ray: { len: 0.0138, wide: 0.175, rows: 4, cols: 4, folds: 0.2, loose: 0.5 }, ray0: '#dfb200', ray1: '#f3da12', foot: '', style: '#e3ad20',
+      disc: { rad: 0.0047, dome: 0.5 }, disc0: '#e8c552', disc1: '#b98b24', cup: '#8fa470', ball: '#b9c690', spent: '#c98f3e',
+      deep: 2.4, scales: [3, 7, 0.12], nod: 0.55, stages: { flower: [0.35, 0.65, 0, 0], late: [0.05, 0.4, 0.15, 0.4], seed: [0, 0, 0.05, 0.95] },
+      clock: { n: [36, 12], rad: 0.0225, bare: 0.36, wide: 0.75, gone: [0.25, 0.85] }, pip: '#8a6136',
+      leaves: { n: [0, 0], from: 0.5, to: 0.6, per: 1, len: 0.3, most: 0.15, wide: 0.1, teeth: 0, peak: 0.55, foot: 0.4, tip: 0.8, stalk: 0, rows: 8, wave: 0.8 },
+      tuft: { n: [4, 2], per: [18, 7], out: 0.1, len: 0.14, wide: 0.095, stalk: 0.08, el: [0.3, 0.85], droop: 0.75 },
+      basal: 0, seed: '#f4f3ec', dry: '#8d7253', fuzzy: true },
   };
   let T = KINDS['helianthus pauciflorus'];
   function colours() {
@@ -201,7 +234,7 @@
       T.C = { ray0: handRgb(T.ray0), ray1: handRgb(T.ray1), foot: T.foot ? handRgb(T.foot) : null,
               disc0: handRgb(T.disc0), disc1: handRgb(T.disc1), cup: handRgb(T.cup), ball: handRgb(T.ball),
               stemA: handRgb(T.stemA), stemB: handRgb(T.stemB), seed: handRgb(T.seed), star: T.star ? handRgb(T.star) : null, pale: T.pale ? handRgb(T.pale) : null, dry: handRgb(T.dry || '#5c4a3c'),
-              spent: handRgb(T.spent || '#b08a3a'), disc2: T.disc2 ? handRgb(T.disc2) : null, hair: handRgb('#eeeee6') };
+              spent: handRgb(T.spent || '#b08a3a'), disc2: T.disc2 ? handRgb(T.disc2) : null, stemC: T.stemC ? handRgb(T.stemC) : null, pip: T.pip ? handRgb(T.pip) : null, style: T.style ? handRgb(T.style) : null, hair: handRgb('#eeeee6') };
     }
     return T.C;
   }
@@ -264,10 +297,86 @@
     }
   }
 
+  // A head that is all rays, and what it comes to: a cup of scales with straps in rings;
+  // the cup shut on them, withered; a ball of seeds, each under its own brush, over the
+  // scales turned back; and those alone.
+  function straps(B, o, ax, state, old, dry, rnd) {
+    const C = colours(), whole = B.whole(), R = T.disc.rad * B.n(1, 1.15), Y = T.ray, Q = T.clock, tall = R * T.deep, open = state === 'open';
+    if (state === 'seed') {
+      const n = B.n(13, 6), brown = handMix(C.dry, C.cup, dry ? 0 : 0.25);
+      handLathe(B.pig, o, ax, [[0, R * 0.45], [R * 0.35, R * 0.6], [R * 0.7, 0]], B.n(7, 4), () => handLit(handMix(C.dry, C.seed, 0.3), 0.15));
+      for (let j = 0; j < n; j++) {
+        const f = handRing(ax, (j + 0.4 * rnd()) / n * 6.2832, 1.75 + 0.35 * rnd()), v = 0.75 + 0.45 * rnd();
+        handSheet(B.pig, _hdAdd(o, _hdMul(f.r, R * 0.45)), f.t, f.n, { len: tall * (0.75 + 0.3 * rnd()), wid: R * B.n(0.62, 1), rows: B.n(3, 1), cols: 1, profile: (x) => 1 - 0.8 * x, bend: [0, -1.1],
+                                                                        col: (x) => handLit(_hdMul(handMix(brown, C.stemB, dry ? 0 : 0.3 * (1 - x)), v), 0.3) });
+      }
+      if (rnd() < Q.gone[dry ? 1 : 0]) return;
+      const c = _hdAdd(o, _hdMul(ax, R * 0.4)), m = B.n(Q.n[0], Q.n[1]);
+      for (let j = 0; j < m; j++) {
+        const z = 1 - 1.55 * (j + 0.5) / m, d = _hdUnit(_hdAdd(_hdMul(ax, z), _hdMul(handRing(ax, j * 2.39996, 1.571).t, Math.sqrt(1 - z * z)))), s = _hdPerp(d), l = Q.rad * (0.9 + 0.2 * rnd());
+        const at = _hdAdd(c, _hdMul(d, l * Q.bare)), silk = l * (1 - Q.bare);
+        if (whole) handSliver(B.pig, _hdAdd(c, _hdMul(d, R * 0.3)), d, s, l * Q.bare, 0.0011, 1, handLit(C.pip, 0.2), handLit(_hdMul(C.pip, 0.7), 0.2));
+        for (let e = 0; e < B.n(2, 1); e++) {
+          handSheet(B.fuzz, at, d, _hdTurn(s, d, j + e * 1.571), { len: silk, wid: silk * Q.wide * B.n(1, 1.5), rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => handLit(C.seed, 0.95) });
+        }
+        for (let e = 0; whole && e < 4; e++) {
+          const h = handRing(d, j + e * 1.571 + rnd(), 0.15 + 0.5 * Q.wide * rnd());
+          handSliver(B.pig, at, h.t, h.r, silk * (0.8 + 0.3 * rnd()), 0.0004, 0, handLit(C.seed, 0.8), handLit(C.seed, 0.95));
+        }
+      }
+      return;
+    }
+    // The cup, and its scales in rows, each row between the last.
+    const wide = open ? (k) => R * (k < 0.35 ? 0.5 + 1.35 * k : 0.97 + 0.1 * (k - 0.35)) : (k) => R * (k < 0.35 ? 0.5 + 1.5 * k : 1.02 - (state === 'bud' ? 0.95 : 0.6) * (k - 0.35));
+    handLathe(B.pig, o, ax, [0, 0.35, 0.7, 1].map((k) => [tall * k, wide(k)]), B.n(8, 5), (k) => handLit(_hdMul(dry ? C.dry : handMix(C.cup, C.stemB, 0.2), 0.62 + 0.2 * k), 0.2));
+    const S = T.scales;
+    for (let r = 0; whole && r < S[0]; r++) {
+      for (let j = 0; j < S[1]; j++) {
+        const x = 0.04 + 0.6 * r / S[0], f = handRing(ax, (j + 0.5 * (r % 2) + 0.2 * rnd()) / S[1] * 6.2832, 0.18 + S[2] * (1 - r / S[0])), v = 0.8 + 0.35 * rnd();
+        handSheet(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, tall * x), _hdMul(f.r, wide(x) * 1.02))), f.t, f.n, { len: tall * (0.42 + 0.12 * r), wid: R * 0.72, rows: 2, cols: 1, profile: handOutline(0.35, 0.8, 0.8, 1),
+                                                                                                             bend: [0.1, (open ? 0.1 : 0.35) - 2 * S[2]], col: (y) => handLit(_hdMul(handMix(C.cup, C.ball, 0.9 * (1 - y)), v), 0.3) });
+      }
+    }
+    const top = _hdAdd(o, _hdMul(ax, tall * 0.94));
+    if (state === 'bud') {
+      if (old > 0.6) handLathe(B.pig, top, ax, [[0, R * 0.38], [R * 0.5, R * 0.42], [R * (0.5 + old), 0]], B.n(6, 4), (k) => handLit(handMix(C.ray0, C.ray1, k), 0.4));
+      return;
+    }
+    if (state === 'spent') {
+      for (let j = 0; j < B.n(9, 3); j++) {
+        const f = handRing(ax, j * 2.39996, 0.1 + 0.5 * rnd()), z = 3 * (rnd() - 0.5), c = handMix(C.spent, C.ray0, 0.5 * rnd());
+        handSheet(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.3)), f.t, f.n, { len: Y.len * (0.25 + 0.35 * rnd()), wid: Y.len * Y.wide * B.n(0.7, 1.6), rows: B.n(3, 1), cols: 1, profile: (x) => 1 - 0.5 * x, bend: [0, -1.4 * rnd()], twist: (x) => z * x, col: () => handLit(c, 0.5) });
+      }
+      return;
+    }
+    // The straps: square at the end, and toothed.
+    const gape = T.gape + (1 - T.gape) * old;
+    T.rings.forEach((q, r) => {
+      const n = r < 2 || whole ? B.n(q[0], 8 - 2 * r) : 0;
+      for (let k = 0; k < n; k++) {
+        const f = handRing(ax, (k + 0.5 * (r % 2) + (rnd() - 0.5) * (Y.loose || 0.5)) / n * 6.2832 + r, (q[2] + 0.22 * (rnd() - 0.5)) * gape), len = Y.len * q[1] * (0.86 + 0.24 * rnd()), wid = Y.len * Y.wide * (1 - 0.07 * r) * B.n(1, 1.7), v = 0.93 + 0.1 * rnd();
+        const e = handSheet(B.pig, _hdAdd(top, _hdMul(f.r, R * (0.8 - 0.16 * r))), f.t, f.n, {
+          len: len, wid: wid, rows: B.n(Y.rows, 1), cols: B.n(Y.cols, 1), profile: (x) => 0.5 + 0.5 * Math.min(1, x * 1.7), cup: 0.5, bend: [0.05, q[3] + 0.35 * (rnd() - 0.5)], twist: (x) => (k % 3 - 1) * 0.35 * x,
+          col: (x, u) => handLit(_hdMul(handMix(C.ray0, C.ray1, x), v * (1 - (Y.folds || 0) * (Y.cols > 3 ? 1 - Math.abs(2 * Math.abs(u) - 1) : 1 - Math.abs(u)) * (1 - 0.4 * x))), 0.7), back: (x) => handMix(C.ray0, C.ray1, 0.3 + 0.4 * x) });
+        for (let j = -2; whole && r < (Y.cut || 3) && j < 3; j++) {
+          handSliver(B.pig, _hdAdd(_hdSub(e.at, _hdMul(e.dir, 0.0002)), _hdMul(_hdCross(e.up, e.dir), j * wid * 0.19)), _hdTurn(e.dir, e.up, j * 0.05), _hdCross(e.up, e.dir), wid * (j % 2 ? 0.3 : 0.2), wid * 0.21, 0, handLit(C.ray1, 0.7), handLit(C.ray1, 0.7));
+        }
+      }
+    });
+    handLathe(B.pig, top, ax, [[0, R * 0.8], [R * 0.4, R * 0.5], [R * 0.55, 0]], B.n(7, 4), () => handLit(_hdMul(C.ray0, 0.85), 0.4));
+    // The styles, each with its two arms curled away.
+    for (let j = 0; whole && j < (T.styles || 0); j++) {
+      const f = handRing(ax, j * 2.39996 + 0.7, (0.25 + 1.05 * Math.sqrt((j + 0.5) / T.styles)) * gape), l = Y.len * (0.62 + 0.36 * rnd()), at = _hdAdd(top, _hdMul(f.t, l)), c = handLit(C.style, 0.95);
+      handSliver(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.3)), f.t, _hdCross(f.t, f.n), l * 1.1, 0.0007, 0, c, c);
+      for (const z of [-1, 1]) { const d = _hdTurn(f.t, f.n, z * 1.1); handSliver(B.pig, at, d, _hdCross(d, f.n), l * 0.17, 0.0005, 0, c, c); }
+    }
+  }
+
   // A head at `o` facing `ax`. `state`: 'bud', 'open', 'spent' (the rays
   // shrivelled and hanging) or 'seed'. `old` 0 to 1: how much of the disc has
   // opened and darkened.
   function head(B, o, ax, state, old, dry, rnd) {
+    if (T.rings) { straps(B, o, ax, state, old, dry, rnd); return; }
     const C = colours(), R = T.disc.rad * B.n(1, 1.15), whole = B.whole();
     if (T.star && state === 'seed' && rnd() < 0.5) {
       // Its seed blown: the cup's bracts spread flat, pale and shining, round what bore them.
@@ -386,8 +495,8 @@
     const C = colours(), Q = T.stand || [0.03, 1];
     for (let j = 0; B.whole() && j < n; j++) {
       const k = (j + (j * 0.618034) % 1) / n, q = handAlong(pts, k), f = handRing(q.dir, j * 2.39996 + spin, Q[0] + 0.12 * ((j * 0.755) % 1)), r = rad(k);
-      handSliver(B.pig, _hdAdd(q.at, _hdMul(f.r, r * 0.9)), f.t, _hdCross(f.t, f.n), (T.stand ? T.thick : r) * Q[1] * (4 + 5 * ((j * 0.57) % 1)), r * (T.stand ? 0.45 : 0.7), 0,
-                 handLit(handMix(C.stemB, C.hair, 0.2), 0.3), handLit(C.hair, 0.6));
+      handSliver(B.pig, _hdAdd(q.at, _hdMul(f.r, r * 0.9)), f.t, _hdCross(f.t, f.n), (T.stand ? T.thick : r) * Q[1] * (4 + 5 * ((j * 0.57) % 1)), r * (T.stand ? 0.3 : 0.7), 0,
+                 handLit(handMix(C.stemB, C.hair, 0.2), 0.3), handLit(T.stand ? handMix(C.stemB, C.hair, 0.6) : C.hair, 0.6));
     }
   }
 
@@ -416,17 +525,22 @@
     const rnd = o.rnd, H = o.H, W = o.W, st = o.stage in STAGES ? o.stage : 'leaf', C = colours();
     const mix = (T.stages && T.stages[st]) || STAGES[st], dry = st === 'dry', L = T.leaves;
     let h = 0;
+    const next = () => {                           // the state of the head that comes next
+      const u = (h * 0.618034 + 0.3) % 1;
+      let acc = 0;
+      for (let s = 0; s < 4; s++) { acc += mix[s]; if (u < acc) return STATES[s]; }
+      return 'seed';
+    };
     const put = (at, dir) => {
       if (!mix) return;
-      const u = (h++ * 0.618034 + 0.3) % 1;
-      let acc = 0, state = 'seed';
-      for (let s = 0; s < 4; s++) { acc += mix[s]; if (u < acc) { state = STATES[s]; break; } }
+      const state = next();
+      h++;
       const o0 = T.disc.old || 0.25;
       head(B, at, dir, state, o0 + (1 - o0) * rnd(), dry, rnd);
     };
     const leaf = (len, k) => ({ len: len, wid: len * L.wide * B.n(1, 1.3), stalk: len * (L.stalk == null ? 0.08 : L.stalk), peak: L.peak || 0.36,
                                 foot: L.foot || 0.3, tip: L.tip || 1.3, teeth: L.most && len < 0.027 ? 0 : L.teeth, rise: 0.2, droop: (L.droop || 0.2) + 0.3 * rnd(), fold: 0.35,
-                                shade: (0.8 + 0.25 * rnd()) * (0.8 + 0.2 * k), rows: L.rows || (L.most ? 4 : 6), cols: 2, veins: L.veins });
+                                shade: (0.8 + 0.25 * rnd()) * (0.8 + 0.2 * k), rows: L.rows || (L.most ? 4 : 6), cols: 2, veins: L.veins, wave: L.wave ? { amp: L.wave, k: 1.5 + rnd(), ph: 6.28 * rnd() } : null, twist: L.wave ? 1.8 * (rnd() - 0.5) : 0 });
     // The leaves at the ground, where a kind keeps a clump of them.
     for (let i = 0; i < (dry ? 0 : B.n(T.basal, Math.ceil(T.basal * 0.6))); i++) {
       const az = i * 2.39996 + 0.5, el = 0.5 + 0.5 * rnd(), len = Math.min(0.13, H * 0.2) * (0.7 + 0.5 * rnd());
@@ -439,7 +553,7 @@
       for (let i = 0; i < per; i++) {
         const a = spin + i * 2.39996, el = Q.el[0] + Q.el[1] * rnd(), len = Math.min(Q.len, H * Q.len * 2.4) * (0.6 + 0.5 * rnd());
         handLeaf(B, [Math.cos(az) * far + Math.cos(a) * 0.005, 0.004, Math.sin(az) * far + Math.sin(a) * 0.005], handDir(a, el), handDir(a, el + 1.571),
-                 Object.assign(leaf(len, 1), { wid: len * Q.wide * B.n(1, 1.3), stalk: len * Q.stalk, droop: Q.droop + 0.4 * rnd(), rows: 6 }));
+                 Object.assign(leaf(len, 1), { wid: len * Q.wide * B.n(1, 1.3), stalk: len * Q.stalk, droop: Q.droop + 0.4 * rnd(), rows: L.wave ? 8 : 6 }));
       }
     }
     const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]);
@@ -449,11 +563,12 @@
       const d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
       const len = H * (T.low ? (0.8 + 0.15 * rnd()) * (1.02 - T.low * out * out) : T.fuzzy ? 0.72 + 0.26 * rnd() : 0.82 + 0.17 * rnd());
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.75)), len, B.n(8, 4), 1);
-      handTube(B.pig, pts, (k) => T.thick * (1 - 0.5 * k), B.n(5, 3), (k) => {
-        const c = dry ? C.dry : handMix(C.pale && i % 5 % 2 ? C.pale : C.stemA, C.stemB, Math.min(1, k * 1.3)), v = 0.66 + 0.34 * Math.min(1, k * 4);
+      const rad = (k) => T.thick * (1 - (T.slim == null ? 0.5 : T.slim) * k), aged = C.stemC && mix && next() === 'seed';
+      handTube(B.pig, pts, rad, B.n(5, 3), (k) => {
+        const c = dry ? C.dry : aged ? handMix(C.stemC, C.stemB, 0.2 * k) : handMix(C.pale && i % 5 % 2 ? C.pale : C.stemA, C.stemB, Math.min(1, k * 1.3)), v = 0.66 + 0.34 * Math.min(1, k * 4);
         return [c[0] * v, c[1] * v, c[2] * v, 0.1];
       });
-      if (T.wool && !dry) wool(B, pts, T.wool, i, (k) => T.thick * (1 - 0.5 * k));
+      if (T.wool && !dry) wool(B, pts, T.wool, i, rad);
       if (B.whole() && !dry && T.fuzzy && !T.wool) {
         handFringe(B.fuzz, pts, _hdPerp(handAlong(pts, 0.5).dir), T.thick * 2.4, handLit(C.hair, 0.9), handRun(HAND_COAT, 0.5, rnd()), 0.2);
       }
