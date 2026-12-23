@@ -6,7 +6,7 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── One open flower among the leaves, and what it leaves, made by hand: the
-//    Shrubby Cinquefoil and Woods' Rose (V4.66, F369) ───────────────────────
+//    Shrubby Cinquefoil and three wild roses (V4.66, F369) ──────────────────
 //
 // A shrub here is the body the app grows for it (03d-woody.js). This is the one
 // part its model sets on that body's shoot ends (22k-woodyparts.js), through its
@@ -49,6 +49,20 @@
 //     together at the end like a beak; one to five on red stalks;
 //   * in winter (60276002, 474196270): the same, dark, wrinkled, its sepals brown.
 //
+// **The Prickly Wild Rose**, *Rosa acicularis*: one flower to a shoot, 5 to 6 cm,
+// deeper, cerise to magenta, hardly paler at its foot (675787297, 680107685,
+// 511773154); one hip to a shoot, 18 to 20 mm long and 12 through, orange-red,
+// drawn to a neck, its dried sepals red-brown, hanging from an arched stalk
+// (23130255, 340748542, 416346067), and so all winter, red or grey-brown and
+// shrunken (617351335, 334178706, 604317891).
+//
+// **The Prairie Rose**, *Rosa arkansana*: low; flowers of 4.5 to 5 cm in ones to
+// threes, pink that whitens to the middle, notched deeper, some streaked
+// (20623605, 78054420, 398505607, 417645045); round hips of 11 to 13 mm, their
+// sepals spread wide like a star, not shut to a beak (627886672, 22766736,
+// 25088350); in winter dark red, wrinkled, the sepals near black (174917758,
+// 103892973).
+//
 // Estimates, stated (P9): what share of a shrub's shoot ends carry a spray, how
 // many buds and cups stand beside a flower, and every colour, read off the
 // photographs by eye. The catalogue's colours are not changed.
@@ -57,7 +71,8 @@
   // What differs from kind to kind. len, wid: the box a spray is built in (m).
   // spread, far, carry: as 22k-woodyparts.js and 22m-cherries.js have them (by
   // stage, [share, most]; `ends`, a crown's picture of a branch end: a rose's shows
-  // two shoots besides the part's own, so under a quarter is none and over it one).
+  // two or three shoots besides the part's own, so 0.3 is one and under a sixth is
+  // none). like: the kind it is, but for what its row says.
   // stem: the end of the shoot the spray stands on, clear of its last leaves (m).
   // sprays: by stage, by variant, what stands on the shoot's end, each [what, the
   // way it leans (radians round the shoot, from the card's side toward the sky),
