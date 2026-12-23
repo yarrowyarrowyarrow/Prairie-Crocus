@@ -804,6 +804,7 @@ function buildPlants(group, plants, month, year, terrain) {
              horsetailBucket);
   // Vines — on the tree or shrub beside them, or on the ground (V2.89,
   // 22-vines.js). After the trees and shrubs, which note where they stand.
+  if (window.noteHandHosts) noteHandHosts(byHand, month, terrain);
   if (window.buildVines) buildVines(byKind.vine, scenePlants, month, year, terrain);
   // Floating leaves, submerged plants, broad leaves on stalks (V2.90, 23-pond.js).
   if (window.buildPond) buildPond(byKind.pond, month, year, terrain);

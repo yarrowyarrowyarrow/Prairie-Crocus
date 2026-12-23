@@ -139,6 +139,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15zg-alexanders.js',
   'scene3d/15zh-meadowrue.js',
   'scene3d/15zi-solomons.js',
+  'scene3d/15zj-raspberry.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

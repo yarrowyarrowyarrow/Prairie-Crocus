@@ -541,8 +541,8 @@ function _hdCardBounds(whole) {
 // sides. `_hdLeafy`: how much of a leaf a petal is, for a sheet that asks (a
 // branch end's: 22f-spraylook.js), where the light goes by it.
 const _HD_PHOTO = {}, _hdFloor = { value: 0 }, _hdLeafy = { value: 1 };
-function _hdPhotoMaterial(kind, surf) {
-  const own = handMaterial(kind, surf), key = own.customProgramCacheKey() + '|photo';
+function _hdPhotoMaterial(kind, surf, how) {
+  const own = handMaterial(kind, surf, false, how), key = own.customProgramCacheKey() + '|photo';
   if (_HD_PHOTO[key]) return _HD_PHOTO[key];
   const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
     : 'max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
@@ -565,7 +565,8 @@ function _hdPhotoMaterial(kind, surf) {
 // {az, up: where it is taken from, round the plant and overhead (radians);
 // x, y, side: its place on the sheet; box: [left, right, bottom, top] of what
 // is in it, from the point `at` up the plant's axis}. `floor`: leave out what
-// is under height 0. Still: a plant photographed swaying would lean. Returns
+// is under height 0. `how`: a model's own word on its leaves (handMaterial).
+// Still: a plant photographed swaying would lean. Returns
 // {map, faces}, two textures, or null where the renderer cannot (a lost
 // context; a page with none).
 //
@@ -573,12 +574,12 @@ function _hdPhotoMaterial(kind, surf) {
 // it faces, **times how covered it is**, and the smaller copies the graphics
 // card makes of a sheet are then right: a flower two texels across is not
 // averaged with the emptiness round it. The shaders divide by the cover again.
-function _hdCardPicture(whole, surf, leafCol, views, W, H, floor) {
+function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
   if (typeof renderer === 'undefined' || !renderer) return null;
   const meshes = [], one = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1);
   for (const part of HAND_PARTS) {
     if (!whole[part]) continue;
-    const mesh = new THREE.InstancedMesh(whole[part], _hdPhotoMaterial(part, surf), 1);
+    const mesh = new THREE.InstancedMesh(whole[part], _hdPhotoMaterial(part, surf, how), 1);
     mesh.setMatrixAt(0, one);
     mesh.setColorAt(0, part === 'leaf' ? leafCol : white);
     meshes.push(mesh);
@@ -680,7 +681,7 @@ function handCardsFor(b, leafCol) {
       const span = view.up > 1.5 ? [-R, R] : spans[view.side === px ? 0 : 1];
       view.at = 0; view.box = [-R, R, span[0], span[1]];
     }
-    const pic = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, true);
+    const pic = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, true, b.model);
     if (!pic) return null;
     // Four bytes a texel, a third more for the smaller copies, a quarter of it all again for `faces`.
     c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px), pic: pic, px: px, key: key,

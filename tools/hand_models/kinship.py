@@ -70,7 +70,10 @@ def render() -> str:
     from tests import test_woody_parts as w
     # A woody plant is made in parts on the body the app already grows (V4.57,
     # docs/plans/woody-by-hand/design.md): it counts once its model is there.
+    # One, the Wild Raspberry, is made whole in the herbs' kit (V4.70).
     woody = w._models()
+    whole = [s for s in likely.groups() if " ".join(s.split()[:2]).lower() in t._models()
+             and rows[s].get("plant_type") in ("shrub", "tree", "vine") and rows[s].get("woody_stems")]
     listed, seen, made = likely.groups(), reviewed(), dict(t._models(), **woody)
     groups: dict = {}
     for sci in sorted(listed):
@@ -86,8 +89,9 @@ def render() -> str:
            f"{len(left)} are not**; the owner has reviewed {sum(1 for s in left if s in seen)} of those "
            f"{len(left)} on the reference page."
            + (f" Of the made, {len(woody)} {'is' if len(woody) == 1 else 'are'} woody: blossom and fruit "
-              "made by hand on the body the app already grows (leaf, bark and habit come in later "
-              "increments of `docs/plans/woody-by-hand/design.md`)." if woody else ""), "",
+              "made by hand on the body the app already grows (`docs/plans/woody-by-hand/design.md`)."
+              + (f" Made whole in the herbs' kit: {', '.join(rows[s]['common_name'].split(' (')[0] for s in whole)}."
+                 if whole else "") if woody else ""), "",
            "A name in **bold** is most likely planted (with the share of Plan My Yard's test plans that "
            "place it); `*` the owner reviewed it, `**` starred it; ~~struck~~ is made.", ""]
     count = {how: 0 for how, _ in HOW}

@@ -48,7 +48,7 @@
 // **The dwarf raspberry and the dewberry** (*Rubus arcticus*, *R. pubescens*,
 // V4.58) are kin with three leaflets too, and are not rosettes: their leaves
 // stand up short shoots that come up over a patch (`shoots`), and each has a
-// leaflet, a flower and a fruit of its own (`pleated`, `bloom`, `bead`).
+// leaflet, a flower and a fruit of its own (the kit's `handPleat`; `bloom`, `bead`).
 //
 // Of the dwarf raspberry the owner wrote: *"petals ought to be more separate
 // of eachother than the model reflects, more wrinkly. Leaves are okay but
@@ -237,35 +237,6 @@
     return T.C;
   }
 
-  // A leaflet, from `at` along `dir`, its face to `up`: a vein straight to
-  // each main tooth and a small tooth between; the blade folded along every
-  // vein, a valley on the vein and a ridge between two (the striation: 01c's
-  // drawn veins are set on the valleys by where each row says it is on the
-  // leaf). `k`: -1 and 1 the side leaflets, broader on their outer halves.
-  function pleated(B, at, dir, up, len, k, shade, flat, rnd) {
-    const L = T.leaflet, part = B.leaf, side = _hdUnit(_hdCross(up, dir)), base = part.pos.length / 3;
-    const rows = B.n(4 * L.veins, 3), out = handOutline(L.peak, L.foot, L.tip, 0.9), hw = len * L.wide * 0.5;
-    const droop = flat ? 0 : L.hang[0] + L.hang[1] * rnd(), fold = flat ? 0.05 : 0.12 + 0.13 * rnd(), rise = flat ? 0.1 : 0.14;
-    for (let i = 0; i <= rows; i++) {
-      // 2: a vein and its tooth; 0: half way to the next; 1 and 3: the notches.
-      const x = i / rows, ph = B.whole() ? i % 4 : 1;
-      const tooth = !B.whole() || !i || i === rows ? 1 : ph === 2 ? 1 + L.bite : ph === 0 ? 1 + L.bite * 0.3 : 1 - L.bite * 0.7;
-      const fan = ph === 2 ? -1 : ph === 0 ? 1 : 0, v = shade * (0.9 + 0.12 * x) * (1 + 0.07 * fan);
-      for (let j = -1; j <= 1; j++) {
-        const a = Math.abs(j), w = hw * out(x) * tooth * (1 + L.asym * k * j), X = x * len + L.slant * a * w, xn = X / len;
-        const Z = (fold + fan * L.pleat) * a * w + len * (rise * xn - droop * xn * xn);
-        const tint = a ? L.edge : [1, 1, 1];
-        _hdVert(part, _hdAdd(at, _hdAdd(_hdMul(dir, X), _hdAdd(_hdMul(side, j * w), _hdMul(up, Z)))),
-                [v * 0.97 * tint[0], v * tint[1], v * 0.9 * tint[2]], j, (B.whole() ? i / 26 : x * 0.8) + 0.38 * a);
-      }
-    }
-    for (let i = 0; i < rows; i++) {
-      for (let j = 0; j < 2; j++) {
-        const a = base + i * 3 + j, b = a + 1, e = a + 3, f = e + 1;
-        part.idx.push(a, e, b, b, e, f);
-      }
-    }
-  }
   // A leaf: three leaflets at the end of a slim stalk, from `at` heading `az`
   // and `el` above level; the blades held level. `flat`: withered, on the ground.
   function trefoil(B, at, az, el, stalk, len, flat, rnd) {
@@ -275,7 +246,8 @@
     const end = handAlong(pts, 1), be = flat ? 0.02 : -0.05 + 0.3 * rnd();
     const dir = handDir(az, be), up = handDir(az, be + 1.571);
     for (let k = -1; k <= 1; k++) {
-      pleated(B, end.at, _hdTurn(dir, up, k * T.leaflet.spread), up, len * (k ? 0.88 : 1) * (0.94 + 0.12 * rnd()), k, shade, flat, rnd);
+      handPleat(B, end.at, _hdTurn(dir, up, k * T.leaflet.spread), up, T.leaflet,
+                { len: len * (k ? 0.88 : 1) * (0.94 + 0.12 * rnd()), side: k, shade: shade, flat: flat, rnd: rnd });
     }
   }
 

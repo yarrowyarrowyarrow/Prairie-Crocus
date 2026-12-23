@@ -128,15 +128,30 @@ class TheModelsAndTheCatalogue(unittest.TestCase):
     def test_the_brambles_folds_lie_on_the_drawn_veins(self):
         """V4.58: the dewberry's and the dwarf raspberry's leaflets are folded
         along their veins (the owner: "striation is necessary for the full
-        effect"), every fourth row of the sheet, and each row is given the
-        leaf shader's own coordinate so that the veins it draws fall on the
-        folds. That ties a number in 15q-strawberry.js to one in
-        01c-leaves.js: 26 rows to a unit is four times LEAF_VEINS. Change one
-        alone and the drawn veins leave the folds."""
+        effect"), every fourth row of the sheet (the raspberry's, V4.70, every
+        second), and each row is given the leaf shader's own coordinate so
+        that the veins it draws fall on the folds: a vein is drawn wherever
+        that coordinate times LEAF_VEINS is a whole number and a half. Node has
+        no 01c-leaves.js, and the kit keeps the number for it: the two are one."""
         veins = float(re.search(r"const LEAF_VEINS = ([\d.]+);", _js("01c-leaves.js")).group(1))
-        rows = re.search(r"B\.whole\(\) \? i / (\d+) :", _js("15q-strawberry.js"))
-        self.assertTrue(rows, "the folded leaflet no longer gives its rows the shader's coordinate")
-        self.assertEqual(int(rows.group(1)), 4 * veins)
+        kept = re.search(r"typeof LEAF_VEINS !== 'undefined' \? LEAF_VEINS : ([\d.]+)\)", _js("15j-byhand.js"))
+        self.assertTrue(kept, "the folded leaflet no longer gives its rows the shader's coordinate")
+        self.assertEqual(float(kept.group(1)), veins)
+        for fine in (2, 4):
+            got = run_node(_STUBS + _js("15j-byhand.js") + """
+const B = handPen(2), L = { veins: 6, wide: 0.6, peak: 0.4, foot: 0.3, tip: 1, bite: 0.1, slant: 0.4, pleat: 0.1,
+                            hang: [0, 0], asym: 0, edge: [1, 1, 1] };
+handPleat(B, [0, 0, 0], [1, 0, 0], [0, 1, 0], L, { len: 0.1, side: 0, shade: 1, rnd: () => 0.5, fine: %d });
+const at = [], P = B.leaf.pos;       // of each row across it: how steeply the half blade stands, where it is drawn to be
+for (let i = 0; i * 9 < P.length; i++)
+  at.push([(P[i * 9 + 1] - P[i * 9 + 4]) / Math.abs(P[i * 9 + 2]), B.leaf.uv[i * 6 + 3]]);
+console.log(JSON.stringify(at.slice(1, -1)));""" % fine)
+            low = min(slope for slope, _ in got)
+            valleys = [uv * veins for slope, uv in got if slope < low + 1e-6]
+            self.assertEqual(len(valleys), 6, "a valley to a vein")
+            for v in valleys:
+                with self.subTest(fine=fine, at=v):
+                    self.assertAlmostEqual(v % 1, 0.5, places=6)
 
     def test_every_model_is_a_plant_the_catalogue_has(self):
         rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
@@ -193,6 +208,52 @@ class WhereItIsWired(unittest.TestCase):
         flowers = _js("05-flowers.js")
         dispose = flowers[flowers.index("function disposeDesignGroup("):flowers.index("let lastSceneObj")]
         self.assertIn("window.handShared()", dispose)
+
+    @skip_without_node
+    def test_a_shrub_made_whole_is_what_a_vine_climbs(self):
+        """V4.70: a vine climbs the shrub beside it (22-vines.js), told where
+        that stands by the layers that build it. A shrub made whole is built
+        here instead, after the vines are: so it is told before."""
+        body = _js("04-quality.js")
+        self.assertLess(body.index("noteHandHosts(byHand"), body.index("buildVines(byKind.vine"))
+        got = run_node(_all_code() + """
+const told = [];
+function noteVineHost(p, bodies, x, y, z, across, tall, turn) { told.push([p.key, bodies, x, y, z, across, tall]); }
+function terrainHeightAt() { return 3; }
+function indHash() { return 5; }
+handModelFor = (p) => HAND_MODELS[p.key];
+handGeometry = (m, stage, v, lod, mh, mw) => ({ leaf: 'leaf ' + lod, pig: 'pig ' + lod });
+const at = { x: 2, y: 7, bloom_start: 6, bloom_end: 7, opacity: 1, height_m: 1.2, canopy_m: 0.9 };
+noteHandHosts([Object.assign({ key: 'rubus idaeus' }, at), Object.assign({ key: 'monarda fistulosa' }, at)], 6, null);
+console.log(JSON.stringify(told));""")
+        self.assertEqual(len(got), 1, "a herb is nothing to climb")
+        self.assertEqual(got[0][:5], ["rubus idaeus", ["leaf 1", "pig 1"], 2, 3, -7])
+        self.assertAlmostEqual(got[0][6], 1.2)
+
+    @skip_without_node
+    def test_a_leaf_may_be_felted_beneath(self):
+        """V4.70: a raspberry's leaf is white under. The felt goes over the
+        leaf's own colour, which goes on turning under it, on the under face
+        alone, and only on a model that asks: each way of asking is a program
+        of its own."""
+        got = run_node(_all_code() + """
+const MAT_PRESETS = { herbLeaf: {} }, LEAF_TRANSLUCENCY = {};
+function plantMaterial(o) { return { onBeforeCompile: null, customProgramCacheKey: null, wind: o.wind }; }
+_hdLight = _hdBack = handFuzzTexture = () => {};
+const ask = (how) => {
+  const mat = handMaterial('leaf', 'matte', false, how), sh = { vertexShader: '#include <begin_vertex>', fragmentShader: '#include <color_fragment>', uniforms: {} };
+  mat.onBeforeCompile(sh);
+  return { felt: (/if \\( ! gl_FrontFacing \\) diffuseColor.rgb = mix\\([^;]*;/.exec(sh.fragmentShader) || [''])[0], key: mat.customProgramCacheKey(), wind: mat.wind };
+};
+console.log(JSON.stringify([ask(null), ask({ under: ['#ffffff', 0.5] }), ask(HAND_MODELS['rubus idaeus']), ask(HAND_MODELS['monarda fistulosa'])]));""")
+        plain, white, berry, herb = got
+        self.assertEqual(plain["felt"], "")
+        self.assertIn("0.500", white["felt"])
+        self.assertIn("vec3( 1.0000, 1.0000, 1.0000 )", white["felt"])
+        self.assertTrue(berry["felt"])
+        self.assertLess(berry["wind"], plain["wind"], "a cane is stiffer than a herb's stem")
+        self.assertEqual(herb["key"], plain["key"], "a model that asks for nothing shares the one material")
+        self.assertEqual(len({plain["key"], white["key"], berry["key"]}), 3)
 
     def test_stylised_has_none(self):
         code = _js("15j-byhand.js")

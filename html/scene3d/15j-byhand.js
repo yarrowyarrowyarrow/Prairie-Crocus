@@ -229,6 +229,43 @@ function handLeaf(B, at, dir, up, o) {
     col: (x, w) => { const v = sh * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; } });
 }
 
+// A leaflet whose veins are sunk and whose blade rises between them (the
+// brambles', V4.58, the raspberry's, V4.70): from `at` along `dir`, its face to
+// `up`, a vein straight to each main tooth, the blade folded along every vein,
+// a valley on the vein and a ridge between two. 01c-leaves.js draws a leaf's
+// veins from where each vertex says it is on the blade, so each row says what
+// puts the drawn vein in its valley. L, the species' numbers: {veins (a side),
+// wide (of its length), peak, foot, tip, bite (how deep its teeth), slant (how
+// far a vein leans forward), pleat (how deep the folds), hang: [least, more]
+// (how far its end hangs), asym, edge (its margin's tint)}. o: {len, side (-1
+// and 1 for a side leaflet, the broader on its outer half), shade (a number,
+// or a tint [r, g, b]), flat (withered, on the ground), rnd, fine (4: a small
+// tooth between each two; 2: none), light (rows on the light plant)}.
+function handPleat(B, at, dir, up, L, o) {
+  const part = B.leaf, side = _hdUnit(_hdCross(up, dir)), base = part.pos.length / 3, fine = o.fine || 4, rnd = o.rnd;
+  const rows = B.n(fine * L.veins, o.light || 3), out = handOutline(L.peak, L.foot, L.tip, 0.9), hw = o.len * L.wide * 0.5;
+  const droop = o.flat ? 0 : L.hang[0] + L.hang[1] * rnd(), fold = o.flat ? 0.05 : 0.12 + 0.13 * rnd(), rise = o.flat ? 0.1 : 0.14;
+  const per = fine * (typeof LEAF_VEINS !== 'undefined' ? LEAF_VEINS : 6.5), hue = Array.isArray(o.shade) ? o.shade : [o.shade, o.shade, o.shade];
+  for (let i = 0; i <= rows; i++) {
+    // -1: a vein and its tooth; 1: half way to the next; 0: the notches beside a small tooth.
+    const x = i / rows, ph = i % fine, fan = !B.whole() ? 0 : 2 * ph === fine ? -1 : ph === 0 ? 1 : 0;
+    const tooth = !B.whole() || !i || i === rows ? 1 : fan < 0 ? 1 + L.bite : fan > 0 && fine > 2 ? 1 + L.bite * 0.3 : 1 - L.bite * 0.7;
+    const v = (0.9 + 0.12 * x) * (1 + 0.07 * fan);
+    for (let j = -1; j <= 1; j++) {
+      const a = Math.abs(j), w = hw * out(x) * tooth * (1 + L.asym * o.side * j), X = x * o.len + L.slant * a * w, xn = X / o.len;
+      const Z = (fold + fan * L.pleat) * a * w + o.len * (rise * xn - droop * xn * xn), tint = a ? L.edge : [1, 1, 1];
+      _hdVert(part, _hdAdd(at, _hdAdd(_hdMul(dir, X), _hdAdd(_hdMul(side, j * w), _hdMul(up, Z)))),
+              [hue[0] * v * 0.97 * tint[0], hue[1] * v * tint[1], hue[2] * v * 0.9 * tint[2]], j, (B.whole() ? i / per : x * 0.8) + 0.38 * a);
+    }
+  }
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < 2; j++) {
+      const a = base + i * 3 + j, b = a + 1, e = a + 3, f = e + 1;
+      part.idx.push(a, e, b, b, e, f);
+    }
+  }
+}
+
 // Leaves up a stem. o: {n (nodes), from and to (how far along `pts` the first
 // and last stand), per (leaves a node: 1 alone, 2 a pair, more a whorl), turn
 // (radians from one node to the next: the golden angle for single leaves, a
@@ -271,7 +308,8 @@ function handAlong(pts, k) {
 
 // Hair standing off a line (a stem's coat seen against the light): a ribbon
 // from `pts` out along `out` (a unit vector, or a function of how far along),
-// `wide` across and swept `lean` of that toward the line's end. `strip` is the
+// `wide` across (a number, or a function of how far along) and swept `lean` of
+// that toward the line's end. `strip` is the
 // run of the silk it shows, mirrored from one step to the next so it never
 // tears. Into the pen's `fuzz`.
 function handFringe(part, pts, out, wide, col, strip, lean) {
@@ -279,10 +317,10 @@ function handFringe(part, pts, out, wide, col, strip, lean) {
   const of = typeof out === 'function' ? out : () => out;
   const cf = typeof col === 'function' ? col : () => col;
   for (let i = 0; i < n; i++) {
-    const k = i / (n - 1), c = cf(k), u = strip[i % 2];
+    const k = i / (n - 1), c = cf(k), u = strip[i % 2], far = typeof wide === 'function' ? wide(k) : wide;
     const tg = _hdUnit(_hdSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
     _hdVert(part, pts[i], c, u, 0);
-    _hdVert(part, _hdAdd(pts[i], _hdAdd(_hdMul(of(k), wide), _hdMul(tg, wide * (lean || 0)))), c, u, 1);
+    _hdVert(part, _hdAdd(pts[i], _hdAdd(_hdMul(of(k), far), _hdMul(tg, far * (lean || 0)))), c, u, 1);
   }
   for (let i = 0; i < n - 1; i++) {
     const a = base + i * 2;
@@ -481,17 +519,24 @@ const _HAND_MATS = {};
 // (22k-woodyparts.js): it is moved as the point of that plant it sits on is,
 // in place of a sway of its own (01b-surface.js applyWindShader), and its
 // geometry carries that plant and that point (`aHost`, `aAt`).
-function handMaterial(kind, surf, host) {
-  const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '') + (host ? '|host' : '');
+// `how` (V4.70), a model's own word on two things: `under`, [a colour, how much
+// of it], what lies over its leaves' under faces (a raspberry's white felt: so
+// much of the felt and the rest the leaf's own colour, which goes on turning
+// with the season under it), and `wind`, how far it gives to the wind where it
+// is stiffer than a herb.
+function handMaterial(kind, surf, host, how) {
+  const under = kind === 'leaf' && how && how.under, wind = (how && how.wind) || HAND_WIND;
+  const own = (under ? '|u' + under.join(',') : '') + (wind !== HAND_WIND ? '|w' + wind : '');
+  const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '') + (host ? '|host' : '') + own;
   if (_HAND_MATS[key]) return _HAND_MATS[key];
   let mat;
   if (kind === 'leaf') {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.herbLeaf, {
-      vertexColors: true, detail: 'leaf.' + (surf || 'matte'), wind: HAND_WIND,
+      vertexColors: true, detail: 'leaf.' + (surf || 'matte'), wind: wind,
       translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, host: !!host }));
   } else {
     mat = plantMaterial({ roughness: kind === 'fuzz' ? 0.72 : 0.5, vertexColors: true,
-                          doubleSide: true, wind: HAND_WIND, host: !!host });
+                          doubleSide: true, wind: wind, host: !!host });
     if (kind === 'fuzz') { mat.alphaMap = handFuzzTexture(); mat.alphaTest = 0.3; }
   }
   const inner = mat.onBeforeCompile, innerKey = mat.customProgramCacheKey;
@@ -501,8 +546,13 @@ function handMaterial(kind, surf, host) {
     shader.vertexShader = 'attribute float aGone;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
     if (kind !== 'leaf') { _hdLight(shader); _hdBack(shader); }
+    if (under) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'
+        + 'if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ' + handRgb(under[0]).map((c) => c.toFixed(4)).join(', ')
+        + ' ), ' + under[1].toFixed(3) + ' );');
+    }
   };
-  mat.customProgramCacheKey = () => (innerKey ? innerKey.call(mat) : '') + '|hand-' + kind;
+  mat.customProgramCacheKey = () => (innerKey ? innerKey.call(mat) : '') + '|hand-' + kind + own;
   _HAND_MATS[key] = mat;
   return mat;
 }
@@ -581,6 +631,34 @@ function _hdOwn(master, count, gone0) {
   return g;
 }
 
+// How large a plant is drawn and which way it is turned: [across, tall, turn].
+// A young one is the grown one smaller, flowers and all, never under six
+// tenths; a herb coming up in spring (`rises`) is shorter more than narrower.
+function _hdStand(p, mh, mw, rises) {
+  const grown = Math.max(0.6, Math.min(1.25, Math.sqrt(
+    Math.max(0.05, (+p.height_m || mh) / mh) * Math.max(0.05, (+p.canopy_m || mw) / mw))));
+  const up = rises ? seasonUp(p) : 1;
+  return [mh * grown * (0.55 + 0.45 * up), mh * grown * up, (indHash(p) % 628) / 100];
+}
+// A plant's grown size, as its model is built to: [tall, across].
+function _hdGrown(p) {
+  return [Math.max(0.05, +p.mature_height_m || +p.height_m || 0.3), Math.max(0.1, +p.mature_canopy_m || +p.canopy_m || 0.3)];
+}
+
+// A shrub made whole (`woody` on its model, V4.70) is what a vine beside it
+// climbs, as every other shrub is: told to 22-vines.js before the vines are
+// built (04-quality.js), by its light plant and where that stands.
+function noteHandHosts(list, month, terrain) {
+  if (typeof noteVineHost !== 'function') return;
+  for (const p of list || []) {
+    const model = handModelFor(p);
+    if (!model || !model.woody) continue;
+    const [mh, mw] = _hdGrown(p), g = handGeometry(model, model.stage(p, month), indHash(p) % (model.variants || 2), 1, mh, mw);
+    const [sxz, sy, turn] = _hdStand(p, mh, mw, false);
+    noteVineHost(p, [g.leaf, g.pig], p.x, terrainHeightAt(p.x, p.y, terrain), -p.y, sxz, sy, turn);
+  }
+}
+
 function buildHandLayer(list, month, year, terrain) {
   _hand = null;
   if (!list || !list.length) return;
@@ -589,8 +667,7 @@ function buildHandLayer(list, month, year, terrain) {
     const model = handModelFor(p);
     const stage = model.stage(p, month);
     const v = indHash(p) % (model.variants || 2);
-    const mh = Math.max(0.05, +p.mature_height_m || +p.height_m || 0.3);
-    const mw = Math.max(0.1, +p.mature_canopy_m || +p.canopy_m || 0.3);
+    const [mh, mw] = _hdGrown(p);
     const surf = leafSurfaceFor(p);
     const key = [model.key, stage, v, mh.toFixed(2), mw.toFixed(2), surf].join('|');
     let b = by.get(key);
@@ -619,7 +696,7 @@ function buildHandLayer(list, month, year, terrain) {
     }
     for (const part of HAND_PARTS) {
       if (!far[part]) continue;
-      const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0), total, handMaterial(part, b.surf),
+      const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0), total, handMaterial(part, b.surf, false, b.model),
                                  part !== 'fuzz');
       mesh.userData.part = 'hand_' + part;
       b.far[part] = mesh;
@@ -630,13 +707,7 @@ function buildHandLayer(list, month, year, terrain) {
     const rises = !!(b.model.rises && b.model.rises[b.stage]);
     let idx = 0;
     b.plants.forEach((p, ii) => {
-      // A young plant is the grown one smaller, flowers and all, never under
-      // six tenths; a herb coming up in spring is shorter more than narrower.
-      const grown = Math.max(0.6, Math.min(1.25, Math.sqrt(
-        Math.max(0.05, (+p.height_m || b.mh) / b.mh) * Math.max(0.05, (+p.canopy_m || b.mw) / b.mw))));
-      const up = rises ? seasonUp(p) : 1;
-      const sy = b.mh * grown * up, sxz = b.mh * grown * (0.55 + 0.45 * up);
-      const rot0 = (indHash(p) % 628) / 100;
+      const [sxz, sy, rot0] = _hdStand(p, b.mh, b.mw, rises);
       const as = Object.create(p);
       as.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || p.color;
       const leafCol = bodyColor(as, month);
@@ -686,7 +757,7 @@ function _hdPool(H, b) {
   const cap = Math.min(b.count, HAND_NEAR.most);
   for (const part of HAND_PARTS) {
     if (!near[part]) continue;
-    const mesh = new THREE.InstancedMesh(near[part], handMaterial(part, b.surf), cap);
+    const mesh = new THREE.InstancedMesh(near[part], handMaterial(part, b.surf, false, b.model), cap);
     mesh.castShadow = false;               // the light one still casts for it
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;            // its plants change under it
@@ -791,6 +862,7 @@ function handNearNow() {
 if (typeof window !== 'undefined') {
   window.handModelFor = handModelFor;
   window.buildHandLayer = buildHandLayer;
+  window.noteHandHosts = noteHandHosts;
   window.stepHandModels = stepHandModels;
   window.handNearNow = handNearNow;
   window.handShared = handShared;
@@ -798,5 +870,5 @@ if (typeof window !== 'undefined') {
 }
 if (typeof module !== 'undefined') {
   module.exports = { handPen, handSheet, handTube, handLathe, handPath, handAlong, handEgg, handFringe,
-                     handOutline, handPhase, handDir, handRun, handRing, handLeaf, handLeaves, HAND_NEAR, HAND_MODELS };
+                     handOutline, handPhase, handDir, handRun, handRing, handLeaf, handLeaves, handPleat, HAND_NEAR, HAND_MODELS };
 }
