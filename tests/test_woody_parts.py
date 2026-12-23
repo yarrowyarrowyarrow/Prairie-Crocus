@@ -898,18 +898,23 @@ MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5),
         "Amelanchier alnifolia": (5, 8), "Prunus pensylvanica": (5, 8), "Crataegus chrysocarpa": (5, 10),
         "Salix bebbiana": (4, 5, 6), "Populus balsamifera": (1, 4, 6), "Salix petiolaris": (5, 6), "Salix interior": (4, 5),
         "Cornus sericea": (6, 8), "Viburnum opulus": (6, 9), "Viburnum edule": (6, 9),
-        "Dasiphora fruticosa": (7, 1), "Rosa woodsii": (6, 8), "Rosa acicularis": (6, 1), "Rosa arkansana": (6, 9)}
+        "Dasiphora fruticosa": (7, 1), "Rosa woodsii": (6, 8), "Rosa acicularis": (6, 1), "Rosa arkansana": (6, 9),
+        "Symphoricarpos albus": (6, 9), "Lonicera involucrata": (6, 8), "Elaeagnus commutata": (6, 8, 1),
+        "Symphoricarpos occidentalis": (6, 1), "Shepherdia canadensis": (4, 5, 7)}
 AT_BOTH = ("Prunus virginiana", "Salix discolor")
 #: A month in which its model says it carries nothing: then nothing is drawn on
 #: it, and no general layer stands in. A plant that carries something in every
-#: month (winter buds) has no row.
+#: month (winter buds, a honeysuckle's dry bracts) has no row.
 BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7, "Amelanchier alnifolia": 1, "Prunus pensylvanica": 1,
                  "Crataegus chrysocarpa": 1, "Salix bebbiana": 7, "Populus balsamifera": 7, "Salix petiolaris": 8, "Salix interior": 8,
-                 "Cornus sericea": 1, "Viburnum opulus": 4, "Viburnum edule": 2, "Rosa woodsii": 4, "Rosa acicularis": 4, "Rosa arkansana": 4}
+                 "Cornus sericea": 1, "Viburnum opulus": 4, "Viburnum edule": 2, "Rosa woodsii": 4, "Rosa acicularis": 4, "Rosa arkansana": 4,
+                 "Symphoricarpos albus": 4, "Elaeagnus commutata": 4, "Symphoricarpos occidentalis": 4,
+                 "Shepherdia canadensis": 9}
 #: A made plant drawn by rule, and the general layer that then draws it.
 BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card")),
            "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),),
-           "Cornus sericea": ((6, "bloom_card"), (8, "fruit_card")), "Rosa woodsii": ((6, "bloom_card"), (8, "fruit_card"))}
+           "Cornus sericea": ((6, "bloom_card"), (8, "fruit_card")), "Rosa woodsii": ((6, "bloom_card"), (8, "fruit_card")),
+           "Symphoricarpos albus": ((6, "bloom_card"), (9, "fruit_card"))}
 #: What the layer must carry before any real model asks it to is held with
 #: made-up models: the first model's own part, registered by the probe under a
 #: read species nobody has made (the first of each list that still is not).
@@ -1126,10 +1131,13 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         (V4.64). So the others are photographed with theirs, in the months the
         model says and in no others; and never on a plant drawn by rule, whose
         flowers are the general layers'. Not in the months a model says its
-        shoots carry too few: buds asleep, and a rose's hips, which are a few
-        to a shrub and are all of them parts."""
+        shoots carry too few: buds asleep, and a rose's hips or a snowberry's
+        dark winter knots, which are a few to a shrub and are all of them parts."""
         asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2",
-                  "Rosa woodsii|8|2", "Rosa acicularis|1|2", "Rosa arkansana|9|2"}
+                  "Rosa woodsii|8|2", "Rosa acicularis|1|2", "Rosa arkansana|9|2", "Symphoricarpos occidentalis|1|2"}
+        # A crown whose branch ends are the shortest there are, with one side shoot or two to
+        # each: on two of its four a cluster would reach out of the picture, and is left off.
+        few = {"Symphoricarpos occidentalis|6|2": 2}
         for name, row in self.got.items():
             sci = name.split("|")[0]
             if sci not in MADE:
@@ -1140,7 +1148,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                 if name.endswith(("|rule", "|none")) or name in asleep:
                     self.assertEqual(looks[0]["worn"], 0)
                 else:
-                    self.assertGreaterEqual(looks[0]["worn"], 4, "one to each of the four branch ends at the least")
+                    self.assertGreaterEqual(looks[0]["worn"], few.get(name, 4), "one to each of the four branch ends at the least")
 
     def test_two_kinds_of_plant_are_two_pictures(self):
         """A male and a female standing in one bed share a body and not a picture."""
@@ -1162,8 +1170,11 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                     seen[parts[1]].add(parts[0])
         self.assertEqual(seen["bud"], {"salix discolor/catkins"})
         self.assertEqual(seen["flower"], {"salix discolor/catkins/female"})
-        # And its kin's (every plant here stands at the origin, where it is a female).
+        # And its kin's (every plant here stands at the origin, where it is a female). A
+        # buffaloberry opens half its flowers on the bare twig, and a male's show their stamens.
         kin, two = set(), {key for key, chunk in _models().items() if "kinds: ['female', 'male']" in _js(chunk)}
+        apart = {"shepherdia canadensis": ("rest",)}
+        two |= set(apart)
         for row in self.got.values():
             for sheet in row["sheets"]:
                 kit, stage = sheet["key"].split("|")[:2]
@@ -1171,7 +1182,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                 if species in two:
                     kin.add(species)
                     with self.subTest(sheet["key"]):
-                        self.assertEqual(kind, [] if stage in ("rest", "bud") else ["female"])
+                        self.assertEqual(kind, [] if stage in apart.get(species, ("rest", "bud")) else ["female"])
         self.assertEqual(kin, two & {_key(sci) for sci in MADE})
 
     def test_a_part_rides_the_wind_with_the_leaves_it_sits_among(self):
