@@ -571,6 +571,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: bare upright stems with all the flowers in a layer on top; or flowers lying in the soil.
   - From: [V4.77](plans/V4.77-the-owners-ten-later-reviews.md)
 
+- [ ] **Place three Golden Beans, three Canada Milk Vetches and three Ascending Milkvetches half a metre apart → View → 3D Preview → Year: 3 → ⚙ → Detail: Lifelike → 🚶 Walk → crouch beside each → step Season through May, June, July, August, January.**
+  - Should see: the bean's thick heads of large golden pea flowers in May, then pods curled into rings; the milk vetch's cream spires in July; the milkvetch's round violet heads on a low silvery spread in June. Each stands dry and brown in winter.
+  - Wrong if: the leaves are striped; the flowers are plain dots or flat paper; pods float off their stalks; or the frame rate drops with a dozen of them beside you.
+  - From: [V4.78](plans/V4.78-the-peas.md)
+- [ ] **Place a Common Snowberry and, half a metre from its edge, a Wild Vetch and a Purple Peavine; and one of each on open ground → View → 3D Preview → Year: 5 → Season: June → ⚙ → Detail: Lifelike → 🚶 Walk → walk round the shrub, then back away ten metres.**
+  - Should see: the two beside the shrub leaning into it, their flowers over its side; the two in the open lying in a low mound. Backing away, nothing jumps.
+  - Wrong if: a vine stands bolt upright beside the shrub; its top hangs in the air past the shrub or is buried in it; its threads shimmer from two to five metres; or it changes direction as you back away.
+  - From: [V4.78](plans/V4.78-the-peas.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
