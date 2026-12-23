@@ -80,7 +80,7 @@
 //     three flowers, three round bristly heads and three buds in one. A head
 //     is 12 to 15 mm through, green, its hooks red-brown.
 //
-//     Stems to a plant: an estimate.
+//     Stems and leaves to a plant: estimates.
 //
 // **Silverweed**, *Potentilla anserina*. Not reviewed.
 //
@@ -193,18 +193,18 @@
       husk: { rad: 0.0033, bud: 0.85, tall: 1.5, face: '#7d9546', ridge: '#a5b768', tip: '#c5b02c', bract: '#7d9546', ripe: ['', ''], dry: ['', ''] },
       // Its head of seeds: how far its bristles reach, their number, and the colours of its middle, of a bristle and of its hook,
       // green, ripe and in winter.
-      burr: { rad: 0.0084, n: 150, core: ['#6f9234', '#74492f', '#5e4b3a'], stalk: ['#a9b160', '#9c6340', '#8a7258'], hook: ['#bfa75a', '#80503a', '#6f5a48'] },
+      burr: { rad: 0.0084, n: 150, core: ['#73a032', '#74492f', '#5e4b3a'], stalk: ['#a9bb58', '#9c6340', '#8a7258'], hook: ['#c2a15c', '#80503a', '#6f5a48'] },
       what: { flower: (a, i, k) => (k === 0 ? 'shut' : k === 1 ? 'old' : a > 0.7 ? 'bud' : 'open'),
               late: (a, i, k) => (a < 0.45 ? 'shut' : k % 4 === 0 ? 'old' : a > 0.9 ? 'bud' : 'open') },
     },
     'geum aleppicum': {
-      green: '#738f36', under: ['#bac892', 0.5], dry: '#6d5a44', hair: '#e2dcbc',
-      basal: { n: [15, 13, 6], len: [0.064, 0.088], reach: [0.1, 0.33], rise: [0.27, 0.09], set: [1.35, 0.8], be: [0.5, 0], stalk: 0.0014 },
+      green: '#738f36', under: ['#bac892', 0.5], dry: '#6d5a44', hair: '#cfb894', nap: 1.3,
+      basal: { n: [20, 18, 7], len: [0.07, 0.096], reach: [0.05, 0.31], rise: [0.28, 0.1], set: [1.35, 0.8], be: [0.5, -0.05], stalk: 0.0014 },
       // Its leaflets are wedges: three lobes at the end of each, their teeth blunt.
       feather: { pairs: [[0.2, 0.88, 0.86], [0.66, 0.16, 1.2], [0.98, 0.64, 1.05], [1.3, 0.13, 1.2], [1.55, 0.36, 1.15]], few: [[0.2, 0.88, 0.86], [0.98, 0.64, 1.05]],
                  leaflet: { wedge: 1 } },
       // Those up the stem narrower, and sharper.
-      leaflet: { wedge: 0.7 },
+      leaflet: { wedge: 0.72 },
       fingers: [[0.7, 0.04, 0.84], [-0.7, 0.04, 0.84], [1.2, 0.5, 0.55], [-1.2, 0.5, 0.55]], many: [5, 3],
       stems: [5, 4, 3], reach: 0.27, short: 0.3, set: 1.25, thick: [0.0027, 0.0013],
       up_: { n: 7, from: 0.1, to: 0.93, len: [0.112, 0.074], stalk: [0.05, 0.004], lean: 0.8, be: 0.85 },
@@ -213,10 +213,10 @@
       five: { open: 1.34, petal: { wide: 0.94, peak: 0.62, foot: 0.26, cut: 0.93, notch: 0.05, round: 0.1, cup: 0.22, bend: [0.12, -0.3], from: 0.2, col: ['#d9a800', '#f5cc0e', '#f9dc34'] },
               sepal: { lean: 2.15, len: 0.8, wide: 0.32, col: ['#86a04c', '#6f8642'] },
               boss: { r: 0.3, h: 0.2, n: 60, col: ['#66791a', '#97ab2a', '#c6c850'] },
-              stamens: { n: 34, from: 0.31, len: 0.24, lean: 1.0, size: 0.055, col: ['#d6c044', '#f2c72e'], turned: [0.45, '#7a451c'] } },
-      stem: ['#93522f', '#a8623a'], stalk: ['#98a656', '#94603e'], dead: '#6b513e',
+              stamens: { n: 36, from: 0.31, len: 0.24, lean: 1.0, size: 0.05, col: ['#d6c044', '#dd9c12'], turned: [0.45, '#7a451c'], short: 0.4 } },
+      stem: ['#8a5237', '#986648'], stalk: ['#98a656', '#8c6a46'], dead: '#6b513e',
       husk: { rad: 0.0042, bud: 0.85, tall: 1.5, face: '#7c9648', ridge: '#b0c27c', tip: '#c5b02c', bract: '#7d9546', ripe: ['', ''], dry: ['', ''] },
-      burr: { rad: 0.0092, n: 170, core: ['#7d9838', '#7a4d2f', '#5e4b3a'], stalk: ['#b2bb62', '#9c6340', '#8a7258'], hook: ['#a4643c', '#7c4632', '#6f5a48'] },
+      burr: { rad: 0.0092, n: 170, core: ['#7cab30', '#7a4d2f', '#5e4b3a'], stalk: ['#b0c35a', '#9c6340', '#8a7258'], hook: ['#b0704a', '#7c4632', '#6f5a48'] },
       what: { flower: (a, i, k) => (k === 0 ? 'shut' : k === 1 ? 'old' : a > 0.7 ? 'bud' : 'open'),
               late: (a, i, k) => (a < 0.45 ? 'shut' : k % 4 === 0 ? 'old' : a > 0.9 ? 'bud' : 'open') },
     },
@@ -354,34 +354,35 @@
   // few blunt teeth (the yellow aven's), `wide` across against the numbers
   // here. Half its outline, of its length: MID from the cut between two lobes
   // to the tip, tooth and notch by turns; SIDE from the foot's shoulder round
-  // a side lobe to that cut. Each lobe is a fan about its own vein, which is
-  // where the shader draws one; the blade swells between them.
-  const MID = [[0.58, 0.1, 0.016], [0.77, 0.205, 0], [0.785, 0.15, 0.005], [0.9, 0.125, 0], [0.92, 0.07, 0.004], [1, 0, 0]];
-  const SIDE = [[0.3, 0.075, 0.008], [0.47, 0.195, 0], [0.51, 0.195, 0.005], [0.62, 0.305, 0], [0.655, 0.28, 0.005], [0.785, 0.345, 0], [0.755, 0.255, 0.005], [0.775, 0.2, 0]];
+  // a side lobe to that cut. The shader tilts a leaf the way its `u` runs, so
+  // here that is only how far a point is from the midrib: with one that ran out
+  // from the middle of each lobe the blade was folded like paper.
+  const MID = [[0.54, 0.085], [0.74, 0.17], [0.77, 0.13], [0.885, 0.125], [0.91, 0.07], [1, 0]];
+  const SIDE = [[0.3, 0.075], [0.45, 0.195], [0.49, 0.19], [0.6, 0.315], [0.635, 0.29], [0.79, 0.38], [0.765, 0.305], [0.755, 0.24]];
   function wedge(B, at, dir, up, len, wide, o) {
     const dead = o.dead && C(o.dead), part = dead ? B.pig : B.leaf, side = _hdUnit(_hdCross(up, dir)), rnd = o.rnd, h = o.shade, hue = Array.isArray(h) ? h : [h, h, h];
     const hang = (0.02 + 0.2 * rnd()) * (dead ? 4 : 1), fold = dead ? 1.2 : 0.04 + 0.3 * rnd(), lift = [0.3 * (rnd() - 0.4), 0.3 * (rnd() - 0.4)], slim = wide * (dead ? 0.55 : 1);
-    const vert = (x, y, z, u, v) => {
-      const a = Math.abs(y), up_ = fold * a + lift[y > 0 ? 0 : 1] * Math.max(0, a - 0.08) + z + 0.1 * x - hang * x * x, k = (0.88 + 0.16 * x) * (1 + 2.5 * z);
-      const p = _hdAdd(at, _hdAdd(_hdMul(dir, x * len), _hdAdd(_hdMul(side, y * slim * len), _hdMul(up, up_ * len))));
+    const vert = (x, y, swell) => {
+      const a = Math.abs(y), high = fold * a + lift[y > 0 ? 0 : 1] * Math.max(0, a - 0.08) + (swell || 0) + 0.1 * x - hang * x * x, k = 0.9 + 0.14 * x;
+      const p = _hdAdd(at, _hdAdd(_hdMul(dir, x * len), _hdAdd(_hdMul(side, y * slim * len), _hdMul(up, high * len))));
       p[1] = Math.max(0.002, p[1]);
       if (dead) _hdVert(part, p, handLit(_hdMul(dead, k * hue[1] * (0.85 + a)), 0.25), 9, 0);
-      else _hdVert(part, p, [hue[0] * k * 0.97, hue[1] * k, hue[2] * k * 0.9], u, v);
+      else _hdVert(part, p, [hue[0] * k * 0.97, hue[1] * k, hue[2] * k * 0.9], y / 0.345, x);
       return part.pos.length / 3 - 1;
     };
-    const foot = vert(0, 0, 0, 0, 0);
-    if (!B.whole()) { const a = vert(0.72, -0.3, 0, -1, 0.7), t = vert(1, 0, 0, 0, 1), b = vert(0.72, 0.3, 0, 1, 0.7); part.idx.push(foot, a, t, foot, t, b); return; }
-    const m = vert(0.28, 0, 0, 0, 0.2), c = vert(0.57, 0, 0, 0, 0.45), rim = [], cut = {};
-    const jag = (q, s, u) => vert(q[0] * (0.97 + 0.06 * rnd()), s * q[1] * (0.86 + 0.28 * rnd()), q[2], u, Math.min(1.4, q[0] * 0.95));
+    const foot = vert(0, 0);
+    if (!B.whole()) { const a = vert(0.72, -0.3), t = vert(1, 0), b = vert(0.72, 0.3); part.idx.push(foot, a, t, foot, t, b); return; }
+    const m = vert(0.28, 0), c = vert(0.57, 0), rim = [], cut = {};
+    const jag = (q, s) => vert(q[0] * (0.97 + 0.06 * rnd()), s * q[1] * (0.86 + 0.28 * rnd()));
     for (const s of [-1, 1]) {
-      const run = MID.slice(0, -1).map((q) => jag(q, s, s));
+      const run = MID.slice(0, -1).map((q) => jag(q, s));
       cut[s] = run[0];
-      if (s < 0) rim.push(...run, vert(1, 0, 0, 0, 1)); else rim.push(...run.reverse());
+      if (s < 0) rim.push(...run, vert(1, 0)); else rim.push(...run.reverse());
     }
     rim.unshift(m); rim.push(m);
     for (let i = 0; i < rim.length - 1; i++) part.idx.push(c, rim[i], rim[i + 1]);
     for (const s of [-1, 1]) {
-      const d = vert(0.55, s * 0.18, -0.006, 0, 0.4), run = [m, ...SIDE.map((q, i) => jag(q, s, i === 5 ? 0 : s)), cut[s], m];       // its tip (5) lies on its vein
+      const d = vert(0.55, s * 0.18, 0.006), run = [m, ...SIDE.map((q) => jag(q, s)), cut[s], m];
       for (let i = 0; i < run.length - 1; i++) { if (s > 0) part.idx.push(d, run[i + 1], run[i]); else part.idx.push(d, run[i], run[i + 1]); }
       if (s > 0) part.idx.push(foot, m, run[1]); else part.idx.push(foot, run[1], m);
     }
@@ -495,7 +496,7 @@
   // `old` 0 to 1: how far its star is laid back.
   function star(B, o, ax, R, old, rnd) {
     const q = rnd(), n = q < 0.1 ? 7 : q < 0.42 ? 6 : 5, spin = rnd() * 6.283, step = 6.2832 / n, P = B.pig, whole = B.whole(), rows = B.n(4, 2), cols = B.n(4, 1);
-    const foot = C('#84253d'), mid = C('#aa4059'), tip = C('#bf8087'), hair = C('#cdaaa8'), b0 = C('#84485a'), b1 = C('#a87a80');
+    const foot = C('#84253d'), mid = C('#aa4059'), tip = C('#bf8087'), hair = C('#cdaaa8'), b0 = C('#a63a56'), b1 = C('#c39a8c');
     const sepal = handOutline(0.34, 0.74, 1.4, 1), pale = 0.3 + 0.7 * rnd(), deep = 0.9 + 0.2 * rnd();
     for (let k = 0; k < n; k++) {
       const lean = 1.4 + 0.7 * old + 0.26 * (rnd() - 0.5), f = handRing(ax, spin + k * step + 0.16 * (rnd() - 0.5), lean), tw = (rnd() - 0.5) * 1.3;
@@ -590,9 +591,10 @@ handStar(P, _hdAdd(e, _hdMul(f.t, R * 0.05)), f.t, i, 4, [R * 0.04, -R * 0.065],
       handSliver(P, at, _hdUnit(_hdAdd(f.t, [0.7 * (rnd() - 0.5), 0.7 * (rnd() - 0.5), 0.7 * (rnd() - 0.5)])), _hdUnit(_hdCross(f.t, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5])), R * 0.13 * big, R * 0.055, 0, handLit(c[1], 0.3), handLit(c[2], 0.3));
     }
     for (let i = 0; i < A.n; i++) {
-      const f = handRing(ax, spin + i * 6.2832 / A.n + 0.2 * (rnd() - 0.5), A.lean + 0.5 * (rnd() - 0.3)), a = _hdAdd(o, _hdMul(f.r, R * A.from)), e = _hdAdd(a, _hdMul(f.t, R * A.len * (0.7 + 0.6 * rnd())));
+      const f = handRing(ax, spin + i * 6.2832 / A.n + 0.2 * (rnd() - 0.5), A.lean + 0.5 * (rnd() - 0.3)), a = _hdAdd(o, _hdMul(f.r, R * A.from)), old_ = A.short ? i % 2 : 0;
+      const e = _hdAdd(a, _hdMul(f.t, R * A.len * (0.7 + 0.6 * rnd()) * (A.short && !old_ ? A.short : 1)));
       strip(P, a, e, _hdUnit(_hdCross(f.t, f.n)), R * 0.03, R * 0.022, handLit(C(A.col[0]), 0.3), handLit(C(A.col[0]), 0.3));
-      const gold = C(A.turned && rnd() < A.turned[0] ? A.turned[1] : A.col[1]);       // an anther past its pollen is brown
+      const gold = C(A.short ? A[old_ ? 'turned' : 'col'][1] : A.turned && rnd() < A.turned[0] ? A.turned[1] : A.col[1]);       // an anther past its pollen is brown
       handStar(P, _hdAdd(e, _hdMul(f.n, R * 0.02)), f.n, i, 4, [R * A.size, -R * 0.02], null, handLit(gold, 0.3), handLit(_hdMul(gold, 0.8), 0.3));
     }
   }
@@ -603,12 +605,12 @@ handStar(P, _hdAdd(e, _hdMul(f.t, R * 0.05)), f.t, i, 4, [R * 0.04, -R * 0.065],
     const K = T.burr, P = B.pig, c = _hdAdd(o, _hdMul(ax, rad * 0.42)), whole = B.whole(), U = _hdPerp(ax), V = _hdCross(ax, U);
     const mix = (q) => (old ? C(q[2]) : handMix(C(q[0]), C(q[1]), ripe)), core = mix(K.core), line = mix(K.stalk), hook = mix(K.hook), n = whole ? Math.round(K.n * (old ? 0.5 : 1)) : 8, b = rad * (whole ? 0.52 : 0.72);
     handLathe(P, _hdSub(c, _hdMul(ax, b * 0.95)), ax, [[0, 0], [b * 0.2, b * 0.6], [b * 0.6, b * 0.93], [b * 1.05, b], [b * 1.5, b * 0.82], [b * 1.8, b * 0.44], [b * 1.92, 0]], B.n(11, 5),
-              (k, a) => handLit(_hdMul(core, 0.95 + (whole ? 0.35 * Math.sin(a * 9.3 + k * 31) : 0)), 0.2));
+              (k, a) => handLit(whole ? handMix(_hdMul(core, 0.8), line, 0.25 + 0.25 * Math.sin(a * 9.3 + k * 31)) : handMix(core, line, 0.25), 0.25));
     for (let i = 0; i < n; i++) {
       const z = 1 - 1.86 * (i + 0.5) / n, a = i * 2.39996 + 0.3 * rnd(), q = Math.sqrt(1 - z * z);
-      const root = _hdAdd(_hdMul(ax, z), _hdAdd(_hdMul(U, Math.cos(a) * q), _hdMul(V, Math.sin(a) * q))), d = _hdUnit(_hdAdd(root, [0.5 * (rnd() - 0.5), 0.5 * (rnd() - 0.5), 0.5 * (rnd() - 0.5)]));
+      const root = _hdAdd(_hdMul(ax, z), _hdAdd(_hdMul(U, Math.cos(a) * q), _hdMul(V, Math.sin(a) * q))), d = _hdUnit(_hdAdd(root, [1.1 * (rnd() - 0.5), 1.1 * (rnd() - 0.5), 1.1 * (rnd() - 0.5)]));
       const side = _hdUnit(_hdCross(d, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5])), at = _hdAdd(c, _hdMul(root, b * 0.93)), e = _hdAdd(at, _hdMul(d, rad * (whole ? 0.34 + 0.14 * rnd() : 0.3)));
-      strip(P, at, e, side, rad * (whole ? 0.062 : 0.3), rad * 0.026, handLit(_hdMul(core, 1.15), 0.3), handLit(line, 0.4));
+      strip(P, at, e, side, rad * (whole ? 0.075 : 0.3), rad * 0.03, handLit(handMix(core, line, 0.4), 0.35), handLit(handMix(line, hook, 0.35), 0.4));
       if (whole) handSliver(P, e, _hdUnit(_hdAdd(_hdMul(d, 0.45), side)), _hdCross(d, side), rad * 0.13, rad * 0.045, 0, handLit(hook, 0.4), handLit(hook, 0.4));
     }
     if (!whole) return;

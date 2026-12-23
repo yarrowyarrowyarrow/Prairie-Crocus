@@ -46,9 +46,9 @@
   // far forward, how wide].
   const KINDS = {
     'aquilegia brevistyla': {
-      green: '#5f9550', under: ['#c3d2c4', 0.5], dry: '#6f6150', dead: '#75695c',
-      basal: { n: [15, 13, 6], len: [0.028, 0.037], reach: [0.07, 0.4], rise: [0.46, 0.14], set: [1.4, 0.9], be: [0.45, 0], stalk: 0.0009 },
-      wedge: { half: 0.84, cut: 0.36, scallop: 0.08, droop: 0.22, cup: 0.16 },
+      green: '#69993f', under: ['#c3d2c4', 0.5], dry: '#6f6150', dead: '#75695c',
+      basal: { n: [20, 18, 7], len: [0.03, 0.04], reach: [0.06, 0.4], rise: [0.46, 0.14], set: [1.4, 0.9], be: [0.45, 0], stalk: 0.0009 },
+      wedge: { half: 0.8, cut: 0.42, scallop: 0.17, droop: 0.22, cup: 0.16 },
       stems: [6, 5, 4], reach: 0.3, short: 0.38, set: 1.3, thick: [0.0015, 0.0007], each: [4, 3], node: [0.5, 0.7], head: { wide: 0.055, deep: 0.3 },
       stem: ['#74734a', '#7b5054'],
       sepal: { len: 0.0176, wid: 0.0082, lean: [0.8, 1.34], col: ['#6143a8', '#7646ab', '#91599f'], pale: '#c4b3d6' },
@@ -87,11 +87,12 @@
       // How near to a cut between two lobes, 0 to 1; and which side of a scallop.
       const q = (u + 1) * 1.5, g = Math.max(0, 1 - Math.min(Math.abs(q - 1), Math.abs(q - 2)) / 0.4), s = Math.abs(Math.sin(q * Math.PI * 2));
       const r = t * (1 - 0.14 * u * u) * (1 - cut * g * g * Math.max(0, t - 0.3) / 0.7) * (rim ? 1 - E.scallop * (1 - s) : 1), th = u * half, X = r * Math.cos(th), Y = r * Math.sin(th);
-      const h = cup * (Math.abs(Y) * 0.9 - 0.12 * g * t) - droop * X * X;
-      const p = _hdAdd(at, _hdAdd(_hdMul(dir, X * L), _hdAdd(_hdMul(side, Y * L), _hdMul(up, h * L)))), v = 0.88 + 0.15 * t - 0.1 * g * t;
+      const h = cup * (Math.abs(Y) * 0.9 - 0.05 * g * t) - droop * X * X;
+      const p = _hdAdd(at, _hdAdd(_hdMul(dir, X * L), _hdAdd(_hdMul(side, Y * L), _hdMul(up, h * L)))), v = 0.88 + 0.15 * t - 0.05 * g * t;
       p[1] = Math.max(dead ? 0.009 : 0.002, p[1]);
       if (own) return _hdVert(part, p, handLit(_hdMul(own, v * hue[1]), 0.25), 9, 0);
-      _hdVert(part, p, [hue[0] * v * (rim ? 1.06 : 0.97), hue[1] * v * (rim ? 0.95 : 1), hue[2] * v * 0.92], u * 0.98, 2 + t);
+      // Its veins fan from the foot. `u` keeps to one side of nought, where the shader would put a midrib and fold the wedge on it.
+      _hdVert(part, p, [hue[0] * v * (rim ? 1.06 : 0.97), hue[1] * v * (rim ? 0.95 : 1), hue[2] * v * 0.92], 0.76 + 0.6 * u, 2 + t);
     };
     put(0, 0);
     for (const t of rings) for (let c = 0; c <= n; c++) put(t, 2 * c / n - 1);
