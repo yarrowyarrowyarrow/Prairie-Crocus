@@ -235,6 +235,36 @@ console.log(JSON.stringify({ pure: sprigTint({}, lin('#3f6e32')), plain: sprigTi
 
 
 @skip_without_node
+class NearTheGround(unittest.TestCase):
+    """A leafy end that starts low lies along the ground, not in it (V4.67): the
+    Prairie Rose's leaves were cut off along the lawn in straight lines."""
+
+    def test_no_corner_of_one_is_in_the_turf(self):
+        leafy = _js("03c-leafy.js")
+        vectors = leafy[leafy.index("const _lbAdd"):leafy.index(";", leafy.index("const _lbCross")) + 1]
+        got = run_node(_builder() + vectors + """
+const sp = { h: 0.33, tiles: [{ box: [-0.15, 0.13, -0.01, 0.33] }, { box: [-0.12, 0.16, 0, 0.32] }] };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, out = { low: [], kept: 0, turned: 0, off: 0, under: 1 };
+for (let i = 0; i < 4000; i++) {
+  const T = unit([rnd() - 0.5, 1.4 * rnd() - 0.5, rnd() - 0.5]), n = unit([rnd() - 0.5, 0.2 + rnd(), rnd() - 0.5]);
+  const N = unit(n.map((x, k) => x - dot(n, T) * T[k])), high = i % 2, at = [0, high ? 0.6 + rnd() : 0.02 + 0.3 * rnd(), 0], k = 0.88 + 0.24 * rnd();
+  const [t, m] = _spLie(sp, at, T, N, k), s = cross(t, m);
+  if (high) { if (t !== T || m !== N) out.turned++; continue; }
+  out.off = Math.max(out.off, Math.abs(dot(t, m)), Math.abs(Math.hypot(...t) - 1), Math.abs(Math.hypot(...m) - 1));
+  if (t === T && m === N) out.kept++;
+  for (const [x, y] of [[-0.16, 0], [0.16, 0], [-0.16, 0.33], [0.16, 0.33]]) out.under = Math.min(out.under, at[1] + k * (s[1] * x + t[1] * y));
+}
+console.log(JSON.stringify(out));
+""")
+        self.assertEqual(got["turned"], 0, "one with room under it is as it was")
+        self.assertGreater(got["kept"], 100, "and so is a low one that clears the ground already")
+        self.assertLess(got["off"], 1e-6, "a card's two directions are square to each other")
+        self.assertGreater(got["under"], 0.0, "metres above the ground, the lowest corner of any")
+
+
+@skip_without_node
 class TheOrderOfThings(unittest.TestCase):
     def test_a_crowns_cards_are_drawn_outermost_first(self):
         """What a nearer card covers need not be worked out again: a shrub

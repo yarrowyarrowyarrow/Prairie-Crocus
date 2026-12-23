@@ -423,9 +423,33 @@ function woodySprigFor(p, area, n) {
   return sp;
 }
 
+// Low down a leafy end lies along the ground and not in it, where its picture
+// was cut off along a straight line (V4.67): it rises from where it starts by a
+// quarter of its length at least, and its leaves are the more level the less
+// room there is under its twig. `at` where it starts, `T` along it, `N` the side
+// its leaves turn to the light, `k` how large it is. Returns the two it is to
+// have: the same ones, higher up.
+function _spLie(sp, at, T, N, k) {
+  if (sp.half == null) sp.half = Math.max(...sp.tiles.map((t) => Math.max(-t.box[0], t.box[1])));
+  const half = k * sp.half, h = k * sp.h, turf = 0.02;
+  if (at[1] > half + h) return [T, N];
+  const rise = Math.min(0.9, 0.25 - (at[1] - turf) / h), flat = () => Math.hypot(T[0], T[2]);
+  if (T[1] < rise && flat() > 0.05) {
+    const l = Math.sqrt(1 - rise * rise) / flat();
+    T = [T[0] * l, rise, T[2] * l];
+    N = _lbUnit(_lbAdd(N, T, -(N[0] * T[0] + N[1] * T[1] + N[2] * T[2])));
+  }
+  const S = _lbCross(T, N), l = flat(), room = Math.max(0, Math.min(at[1], at[1] + T[1] * h) - turf) / half;
+  if (Math.abs(S[1]) <= room || l < 0.05) return [T, N];
+  // Its sides: one level, one up, and as much of the second as there is room for.
+  const x = [-T[2] / l, 0, T[0] / l], y = _lbCross(x, T), s = Math.min(1, room / l) * Math.sign(S[1]), c = Math.sqrt(1 - s * s);
+  return [T, _lbCross(_lbMix(x, y, (x[0] * S[0] + x[2] * S[2]) < 0 ? -c : c, s), T)];
+}
+
 // One card of a crown: at `at` along `T`, its leaves' light on the side `N`,
 // `k` times life size. Written into the crown's leaves, its ends with them.
 function woodySprigCard(G, sp, at, T, N, k, shade, rng) {
+  [T, N] = _spLie(sp, at, T, N, k);
   const F = G.F, S = _lbCross(T, N), down = [-S[1], -T[1], -N[1]];
   // The end whose leaves hang most as this card's would, turned over left to
   // right where that is nearer; now and then the next best, so no two in a row match.
