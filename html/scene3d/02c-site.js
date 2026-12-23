@@ -193,7 +193,7 @@ function siteMat(kind, month, raised) {
   // Lawn and meadow turn with the season, as the ground always has.
   if (!winter && look.turns) {
     const tint = look.meadow ? _MEADOW_TINT : _LAWN_TINT;
-    if (mat.userData.ground) groundTurn(mat, ground);
+    if (mat.userData.ground) groundTurn(mat, ground, kind);
     else mat.color.setHex(tint[ground] || (asleep ? 0xffffff : look.meadow || 0xffffff));
   }
   return mat;

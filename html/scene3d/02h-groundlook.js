@@ -35,6 +35,9 @@ const GROUND_LOOK = {
   mulch:       { of: 'mulch', vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
   road:        { of: 'road', vary: [0.05, 0.12, 0], shine: 0.05, glow: 0, run: 1 },
   sidewalk:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 2 },
+  meadow:      { of: 'meadow', asleep: 'lawn_asleep', vary: [0.16, 0.22, 0.45], shine: 0.04, glow: 0.45 },
+  young_meadow: { of: 'meadow', asleep: 'lawn_asleep', tint: [1.12, 1.03, 0.8], vary: [0.2, 0.26, 0.7], shine: 0.03, glow: 0.35 },
+  seeded:      { of: 'lawn_asleep', tint: [1.0, 0.86, 0.76], vary: [0.1, 0.16, 0.2], shine: 0.02, glow: 0 },
   // What else is laid or left in a yard, of the same few squares and four more.
   concrete:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 3 },
   flagstone:   { of: 'flagstone', vary: [0.04, 0.1, 0.06], shine: 0.03, glow: 0 },
@@ -47,8 +50,11 @@ const GROUND_LOOK = {
   rain_garden: { of: 'bed', tint: [1.1, 1.4, 0.95], vary: [0.12, 0.2, 0.2], shine: 0, glow: 0 },
   rain_floor:  { of: 'bed', tint: [0.72, 0.92, 0.66], vary: [0.12, 0.2, 0.2], shine: 0.02, glow: 0 },
 };
-// A lawn's colour as its year goes, over its own square's.
-const GROUND_TINT = { dormant: [1.22, 0.93, 0.86] };          // October: yellowing, still green
+// What a lawn and a meadow turn to as their year goes, over their own squares'.
+const GROUND_TINT = {
+  lawn: { dormant: [1.22, 0.93, 0.86] },                      // October: yellowing, still green
+  meadow: { dormant: [0.95, 0.78, 0.66], waking: [0.9, 0.82, 0.74] },     // cured, then flattened
+};
 
 // Shared by every ground: whether the near is followed (28-adapt.js turns it off
 // on a machine that cannot keep up), the slow changes, and the yard's shade.
@@ -142,9 +148,9 @@ vec2 gdAt = gdM * uGdSize.x;
 #endif
 vec3 gdEye = vec3( dot( gdV, gdT ), dot( gdV, gdB ), max( dot( gdV, gdN ), 0.03 ) ), gdRay = vec3( dot( gdL, gdT ), dot( gdL, gdB ), dot( gdL, gdN ) );
 vec2 gdDx = dFdx( gdAt ), gdDy = dFdy( gdAt );
-// Near is where a pixel is finer than a blade: how many texels it covers, halved so many times.
-vec2 gdFoot = 0.5 * log2( max( vec2( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) + log2( uGdSize.w / uGdSize.x );
-float lod = max( 0.0, 0.5 * ( gdFoot.x + gdFoot.y ) ), gdClose = uGdNear * ( 1.0 - smoothstep( 0.7, 2.9, lod ) ), gdHigh = 0.5, gdReached = 1.0;
+// Near is where a pixel is finer than a blade: how wide it is on the ground, and in the picture.
+vec2 gdFoot = 0.5 * log2( max( vec2( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) - log2( uGdSize.x );
+float gdWide = 0.5 * ( gdFoot.x + gdFoot.y ), lod = max( 0.0, gdWide + log2( uGdSize.w ) ), gdClose = uGdNear * ( 1.0 - smoothstep( 0.7, 2.9, gdWide + 9.966 ) ), gdHigh = 0.5, gdReached = 1.0;
 #ifndef GD_EDGE
 if ( gdClose > 0.0 ) {
   vec2 met = gdMeet( gdAt, gdEye, lod, gdHigh );
@@ -282,7 +288,10 @@ function _gdBlend() {
   return { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 }
 // A lawn turns with its year; what hangs over its edge turns with it.
-function groundTurn(mat, ground) { mat.color.setRGB(...(GROUND_TINT[ground] || [1, 1, 1])); }
+function groundTurn(mat, ground, kind) {
+  const own = GROUND_LOOK[kind] && GROUND_LOOK[kind].tint || [1, 1, 1], turned = (/meadow/.test(kind) ? GROUND_TINT.meadow : GROUND_TINT.lawn)[ground] || [1, 1, 1];
+  mat.color.setRGB(own[0] * turned[0], own[1] * turned[1], own[2] * turned[2]);
+}
 
 // ── how much sky the ground sees ────────────────────────────────────────────
 
@@ -360,7 +369,7 @@ function buildFringe(group, sc) {
     mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
     mat.userData.look = 'fringe';
   }
-  groundTurn(mat, seasonGround(m));
+  groundTurn(mat, seasonGround(m), 'lawn');
   const pos = [], edge = [], idx = [], of = made.of;
   const strip = (ring, rank) => {
     const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);

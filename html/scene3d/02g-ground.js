@@ -38,6 +38,10 @@ const GROUND_OF = {
   lawn_asleep: { make: 'grass', size: 1.0, px: 1024, deep: 0.045, through: 0.3, blades: 17000,
           long: [0.035, 0.08], wide: [0.0016, 0.0036], lean: [0.35, 1.15], bend: [0.3, 1.1], cut: 0.045,
           low: '#80775b', high: ['#aea484', '#a0977a', '#bab196', '#8d9b68', '#7f9059'], straw: 0.42, thatch: 5200 },
+  // What the plants of a meadow stand in: grass nobody mows, last year's under it.
+  meadow: { make: 'grass', size: 1.2, px: 1024, deep: 0.11, through: 0.4, blades: 19000,
+          long: [0.06, 0.19], wide: [0.0014, 0.0034], lean: [0.1, 1.0], bend: [0.5, 1.9], cut: 0.108,
+          low: '#66704c', high: ['#7f9160', '#8c9668', '#6f8a58', '#a09a6c', '#7a8c5e'], straw: 0.12, thatch: 3600 },
   // Grass over the edge of what is not grass: a strip a metre long, from 6 cm in the lawn to 14 cm past it.
   lawn_edge: { make: 'fringe', like: 'lawn', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.45, blades: 2300 },
   lawn_asleep_edge: { make: 'fringe', like: 'lawn_asleep', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.3, blades: 2000 },
@@ -53,7 +57,7 @@ const GROUND_OF = {
   pavers: { make: 'slabs', lay: 'bond', size: 1.2, px: 1024, deep: 0.02, joint: 0.002, edge: 0.004, askew: 0.012, fill: '#8b8070', heap: [560, 240, 110], grain: 5,
             tones: ['#a3958a', '#978a7f', '#ab9e92', '#9f8d80'] },
   deck: { make: 'slabs', lay: 'boards', size: 2.8, px: 1024, deep: 0.04, joint: 0.003, edge: 0.004, askew: 0.006, fill: '#2b231b', heap: [300, 120, 60], grain: 2.4,
-          tones: ['#a07e5e', '#92714f', '#ab8a6a', '#8a6b50'] },
+          tones: ['#9f7f60', '#977658', '#a58668', '#92725a'] },
   gravel: { make: 'gravel', size: 1.2, px: 1024, deep: 0.03, stones: 3600, base: '#a59678', heap: [190, 120, 74],
             tones: ['#cbbd9f', '#b3a385', '#9a8a6e', '#d9cdb3', '#857660', '#bfae8e'] },
   stepping_stones: { make: 'stepping', size: 1.6, px: 1024, deep: 0.03, askew: 0.02, tones: ['#aaa498', '#b8b0a1'], through: 0.2 },
@@ -168,10 +172,10 @@ function _gdStraw(P, x, y, z, az, len, half, tilt, curl, col, light) {
 
 // A lump with a rounded top: a crumb of soil, a pebble. `n` round it.
 function _gdLump(P, x, y, z, r, flat, col, light, rng, n) {
-  const n0 = P.n, t0 = P.t, turn = rng() * 6.28, squash = 0.7 + rng() * 0.5, tx = (rng() - 0.5) * 0.7, ty = (rng() - 0.5) * 0.7;
+  const n0 = P.n, t0 = P.t, turn = rng() * 6.28, squash = 0.6 + rng() * 0.6, tx = (rng() - 0.5) * 1.1, ty = (rng() - 0.5) * 1.1;
   const S = P.size, top = P.at(x, y, z + r * flat, tx, ty, 1, col, light, x / S, y / S), ring = [];
   for (let k = 0; k < n; k++) {
-    const a = turn + k / n * Math.PI * 2, rr = r * (0.75 + rng() * 0.45), c = Math.cos(a), s = Math.sin(a) * squash;
+    const a = turn + k / n * Math.PI * 2, rr = r * (0.62 + rng() * 0.62), c = Math.cos(a), s = Math.sin(a) * squash;
     ring.push(P.at(x + c * rr * 0.72, y + s * rr * 0.72, z + r * flat * (0.55 + rng() * 0.25), c * 0.75 + tx, s * 0.75 + ty, 0.62, col, light * (0.9 + rng() * 0.2), (x + c * rr * 0.72) / S, (y + s * rr * 0.72) / S));
     ring.push(P.at(x + c * rr, y + s * rr, z - r * 0.25, c, s, 0.12, col, light * 0.8, (x + c * rr) / S, (y + s * rr) / S));
   }
@@ -291,7 +295,7 @@ const GROUND_MAKE = {
     // Clods, many small and few large, as anything that breaks.
     for (let i = 0; i < of.clods; i++) {
       const x = rng() * S, y = rng() * S, r = 0.004 + 0.013 * Math.pow(rng(), 3.2);
-      _gdLump(P, x, y, z(x / S, y / S) + r * 0.2, r, 0.6 + rng() * 0.3, tones[Math.floor(rng() * tones.length)], 0.9 + rng() * 0.25, rng, 9);
+      _gdLump(P, x, y, z(x / S, y / S) + r * 0.1, r, 0.4 + rng() * 0.4, tones[Math.floor(rng() * tones.length)], 0.9 + rng() * 0.25, rng, 7);
     }
     P.grain = [0, 0, 1];
     const straw = [_gdRgb('#a8946a'), _gdRgb('#7d6847'), _gdRgb('#5b4732')], stone = [_gdRgb('#9a9388'), _gdRgb('#857b6d'), _gdRgb('#aaa294')];
@@ -470,11 +474,13 @@ function _gdEven(map, W) {
   const N = 16, c = W / N, sum = new Float32Array(N * N * 3), all = [0, 0, 0];
   for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i += 4) { const k = ((y / c | 0) * N + (x / c | 0)) * 3; sum[k] += map[i]; sum[k + 1] += map[i + 1]; sum[k + 2] += map[i + 2]; }
   for (let k = 0; k < sum.length; k++) { sum[k] /= c * c; all[k % 3] += sum[k] / (N * N); }
+  const row = new Float32Array((N + 1) * 3);
   for (let y = 0, i = 0; y < W; y++) {
     const v = y / c - 0.5 + N, j = Math.floor(v), fv = v - j, r0 = j % N * N, r1 = (j + 1) % N * N;
+    for (let q = 0; q <= N; q++) for (let k = 0; k < 3; k++) row[q * 3 + k] = all[k] / (sum[(r0 + (q + N - 1) % N) * 3 + k] * (1 - fv) + sum[(r1 + (q + N - 1) % N) * 3 + k] * fv);
     for (let x = 0; x < W; x++, i += 4) {
-      const u = x / c - 0.5 + N, q = Math.floor(u), fu = u - q, a = q % N, b = (q + 1) % N;
-      for (let k = 0; k < 3; k++) map[i + k] = Math.min(255, map[i + k] * all[k] / ((sum[(r0 + a) * 3 + k] * (1 - fu) + sum[(r0 + b) * 3 + k] * fu) * (1 - fv) + (sum[(r1 + a) * 3 + k] * (1 - fu) + sum[(r1 + b) * 3 + k] * fu) * fv));
+      const u = x / c + 0.5, q = (u | 0) * 3, fu = u - (u | 0);
+      for (let k = 0; k < 3; k++) { const to = map[i + k] * (row[q + k] + ((q + 3 > N * 3 ? row[3 + k] : row[q + 3 + k]) - row[q + k]) * fu); map[i + k] = to > 255 ? 255 : to; }
     }
   }
 }
@@ -485,29 +491,24 @@ function _gdEven(map, W) {
 // stands round it stands, six ways out, at half the picture's fineness. Never
 // none of it: what shuts the sky out is itself lit, and lights what is under it.
 function groundOpenness(face, W, H, mm, wrap) {
-  const w = W >> 1, h = H >> 1, high = new Float32Array(w * h), open = new Float32Array(w * h), step = [2, 4, 9, 18];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * 2 * W + x * 2) * 4 + 3; high[y * w + x] = (face[i] + face[i + 4] + face[i + W * 4] + face[i + W * 4 + 4]) / 1020; }
-  const ways = [];
-  for (let k = 0; k < 6; k++) for (const r of step) { const a = (k + 0.25) / 6 * Math.PI * 2; ways.push([Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r), mm / (r * 2)]); }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const h0 = high[y * w + x]; let sum = 0;
+  const w = W >> 1, h = H >> 1, R = 18, pw = w + 2 * R, high = new Float32Array(pw * (h + 2 * R)), open = new Float32Array(w * h), off = [], per = [];
+  const side = (v, n) => (wrap ? (v + n) % n : v < 0 ? 0 : v >= n ? n - 1 : v);
+  for (let y = -R; y < h + R; y++) for (let x = -R; x < w + R; x++) { const i = (side(y, h) * 2 * W + ((x + w) % w) * 2) * 4 + 3; high[(y + R) * pw + x + R] = (face[i] + face[i + 4] + face[i + W * 4] + face[i + W * 4 + 4]) / 1020; }
+  for (let k = 0; k < 6; k++) for (const r of [2, 4, 9, R]) { const a = (k + 0.25) / 6 * Math.PI * 2; off.push(Math.round(Math.sin(a) * r) * pw + Math.round(Math.cos(a) * r)); per.push(mm / (r * 2)); }
+  for (let y = 0, o = 0; y < h; y++) for (let x = 0, i = (y + R) * pw + R; x < w; x++, i++, o++) {
+    const h0 = high[i]; let sum = 0;
     for (let k = 0; k < 24; k += 4) {
-      let t = 0;
-      for (let q = k; q < k + 4; q++) {
-        let i = x + ways[q][0], j = y + ways[q][1];
-        if (wrap) i = (i + w) % w; else i = i < 0 ? 0 : i >= w ? w - 1 : i;
-        if (wrap) j = (j + h) % h; else j = j < 0 ? 0 : j >= h ? h - 1 : j;
-        const s = (high[j * w + i] - h0) * ways[q][2]; if (s > t) t = s;
-      }
-      sum += 1 / (1 + t * t);                                   // the cosine squared of its horizon
+      const a = (high[i + off[k]] - h0) * per[k], b = (high[i + off[k + 1]] - h0) * per[k + 1], c = (high[i + off[k + 2]] - h0) * per[k + 2], d = (high[i + off[k + 3]] - h0) * per[k + 3];
+      let t = a > b ? a : b; if (c > t) t = c; if (d > t) t = d;
+      sum += t > 0 ? 1 / (1 + t * t) : 1;                       // the cosine squared of its horizon
     }
-    open[y * w + x] = sum / 6;
+    open[o] = 80 + 175 * sum / 6;
   }
-  for (let y = 0, o = 2; y < H; y++) {
-    const fy = Math.max(0, (y - 0.5) / 2), j = Math.min(h - 1, fy | 0), j1 = Math.min(h - 1, j + 1), v = fy - j;
-    for (let x = 0; x < W; x++, o += 4) {
-      const fx = Math.max(0, (x - 0.5) / 2), i = Math.min(w - 1, fx | 0), i1 = Math.min(w - 1, i + 1), u = fx - i;
-      face[o] = 80 + 175 * ((open[j * w + i] * (1 - u) + open[j * w + i1] * u) * (1 - v) + (open[j1 * w + i] * (1 - u) + open[j1 * w + i1] * u) * v);
+  for (let y = 0; y < H; y++) {
+    const fy = Math.max(0, (y - 0.5) / 2), j = Math.min(h - 1, fy | 0), v = fy - j, a = j * w, b = Math.min(h - 1, j + 1) * w;
+    for (let x = 0, o = y * W * 4 + 2; x < W; x++, o += 4) {
+      const i = Math.max(0, (x - 1) >> 1), i1 = i + 1 < w ? i + 1 : i, u = x & 1 ? 0.25 : 0.75;
+      face[o] = (open[a + i] * (1 - u) + open[a + i1] * u) * (1 - v) + (open[b + i] * (1 - u) + open[b + i1] * u) * v;
     }
   }
 }
@@ -553,12 +554,12 @@ function groundMeans(of, map, face, W) {
 
 // ── a square, ready to lay ──────────────────────────────────────────────────
 
-function _gdTexture(data, w, h, colour, wrap) {
+function _gdTexture(data, w, h, colour, wrap, fine) {
   const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
   t.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapT = wrap === true ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = wrap ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.generateMipmaps = !!wrap;
   if (colour) t.colorSpace = THREE.SRGBColorSpace;
-  if (wrap) t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+  if (wrap && fine) t.anisotropy = Math.min(fine, renderer.capabilities.getMaxAnisotropy() || 1);
   t.needsUpdate = true;
   return t;
 }
@@ -595,21 +596,23 @@ function _gdAlone(map) {
   for (let i = 0; i < map.length; i += 4) { const a = map[i + 3] / 255; for (let k = 0; k < 3; k++) map[i + k] = a > 0.02 ? Math.min(255, map[i + k] / a) : mean[k] / (n || 1); }
 }
 
+// Half as fine at Balanced as at Lifelike: a quarter of the memory, and of the time.
 const GROUND_SQUARES = {};
 function groundSquare(kind) {
-  if (kind in GROUND_SQUARES) return GROUND_SQUARES[kind];
+  const fine = QUALITY > 1 ? 1 : 2, key = kind + '|' + fine;
+  if (key in GROUND_SQUARES) return GROUND_SQUARES[key];
   const of = GROUND_OF[kind]; let made = null;
   if (of && GROUND_MAKE[of.make] && (!of.like || groundSquare(of.like))) {
-    const P = new GroundPen(of.size, 200000), W = of.px, H = of.tpx || W, whole = !of.tpx;
+    const P = new GroundPen(of.size, 200000), W = of.px / fine, H = of.tpx ? of.tpx / fine : W, whole = !of.tpx;
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
       if (of.make === 'stepping') _gdAlone(got.map); else if (whole && of.make !== 'slabs') _gdEven(got.map, W);
       groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
       if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
-      made = { of, size: of.size, deep: of.deep, map: _gdTexture(got.map, W, H, true, whole || 'along'), face: _gdTexture(got.face, W, H, false, whole || 'along'),
+      made = { of, size: of.size, deep: of.deep, map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
                mean: whole ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
     }
   }
-  return GROUND_SQUARES[kind] = made;
+  return GROUND_SQUARES[key] = made;
 }
