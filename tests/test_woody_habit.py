@@ -188,13 +188,14 @@ console.log(JSON.stringify([HABIT_FORMS, HABITS, got]));""")
         """A knob with a typing mistake in its name does nothing, silently."""
         told = set(re.findall(r"^//   (\w+)  ", self.head, re.M)) | {"droop"}
         self.assertGreater(len(told), 20)
-        body = self.chunk[self.chunk.index("const HABIT_PER_END"):]
+        # (`open` is read where a crown's leaf is worked out, before it is branched.)
+        body = self.chunk[self.chunk.index("const HABIT_PER_END"):] + _js("03d-woody.js")
         for name, row in {**self.forms, **self.rows}.items():
             for knob in row:
                 with self.subTest(f"{name}: {knob}"):
                     self.assertIn(knob, told)
                     self.assertRegex(body, r"\bhb\.%s\b" % knob)
-        self.assertEqual(told - {k for r in self.forms.values() for k in r} - {"stems", "pair"}, set(), "a knob no form has")
+        self.assertEqual(told - {k for r in self.forms.values() for k in r} - {"stems", "pair", "open", "per"}, set(), "a knob no form has")
 
     def test_a_species_is_over_its_genus_over_its_form(self):
         row = self.got["species"]

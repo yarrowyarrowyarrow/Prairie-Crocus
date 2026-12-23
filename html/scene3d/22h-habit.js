@@ -47,6 +47,10 @@
 //           between twigs
 //   jut     how far a branch's share stands out of the outline or short of it
 //   wand    the share of ends that have run up past the rest
+//   open    how much of the leaf an even crown is given it wears, where a
+//           photograph shows the sky through it (V4.76)
+//   per     how many twigs of leaves an end carries, where that is not
+//           HABIT_PER_END's: fewer, and the same leaves are on more, smaller ends
 // and a tree's, whose trunk runs on up through its crown:
 //   limbs   how many main limbs one trunk has when grown
 //   limb    how steeply the lowest and the topmost leave it, radians up
@@ -91,6 +95,7 @@ const HABITS = {
 };
 
 const HABIT_PER_END = { shrub: 5, tree: 7 };          // leafy branch ends to each twig that is drawn
+const HABIT_LOW = { share: 0.1, upto: 0.25 };         // low shoots among a shrub's stems: of its ends, and how far up from its lowest leaf
 
 const _hbLen = (a) => Math.hypot(a[0], a[1], a[2]);
 const _hbDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -130,9 +135,13 @@ function _hbEnds(G, hb, n, h) {
   }
   // Hollows in the outline: three slow waves across the crown.
   const waves = [0, 1, 2].map(() => ({ v: _lbUnit([rng() - 0.5, (rng() - 0.5) * 0.8, rng() - 0.5]), f: 2.4 + 2.6 * rng(), at: rng() * 6.283 }));
-  const turn = rng() * 6.283, gap = Math.sqrt(6.283 * acc[K] / n);
-  for (let i = 0, k = 0; i < n; i++) {
-    const want = acc[K] * (i + 0.2 + 0.6 * rng()) / n;
+  // Few of them fall where a crown is narrow at its foot, and those face the
+  // ground and stand clear of it: a shrub was bare for twice as high as it is
+  // recorded. There, among the stems, some are shoots that stand up (V4.76).
+  const low = G.P.trunks || wide(foot + 0.04) > 0.7 * R ? 0 : Math.round(HABIT_LOW.share * n), high = n - low;
+  const turn = rng() * 6.283, gap = Math.sqrt(6.283 * acc[K] / high);
+  for (let i = 0, k = 0; i < high; i++) {
+    const want = acc[K] * (i + 0.2 + 0.6 * rng()) / high;
     while (k < K - 1 && acc[k + 1] < want) k++;
     const t = (k + (want - acc[k]) / Math.max(1e-9, acc[k + 1] - acc[k])) / K, r = wide(t);
     const a = turn + i * 2.39996 + (rng() - 0.5) * 0.8 * gap / Math.max(r, gap), cs = Math.cos(a), sn = Math.sin(a);
@@ -145,6 +154,11 @@ function _hbEnds(G, hb, n, h) {
     const beside = Math.max(0, G.wide * (1 - Math.abs(cs * d[0] + sn * d[2])) - 0.12 * R);
     const s = Math.max(0, r - nr * deep - beside), run = rng() < hb.wand ? 0.9 * rng() * Math.min(h, 0.09 * H) : 0, far = run - 0.6 * h;    // (its leaves reach past its twig)
     out.push(_hbWithin(G, { b: [cs * s + d[0] * far, t * H - ny * deep + d[1] * far, sn * s + d[2] * far], d, run }));
+  }
+  for (let i = 0; i < low; i++) {
+    const t = foot + HABIT_LOW.upto * Math.pow((i + rng()) / low, 0.8), s = wide(t) * Math.sqrt(rng()), a = turn + i * 2.39996, cs = Math.cos(a), sn = Math.sin(a);
+    const d = _lbUnit([0.5 * cs + (rng() - 0.5) * 0.4, 1, 0.5 * sn + (rng() - 0.5) * 0.4]);
+    out.push(_hbWithin(G, { b: [cs * s - 0.5 * h * d[0], t * H - 0.5 * h * d[1], sn * s - 0.5 * h * d[2]], d, run: 0 }));
   }
   return out;
 }
