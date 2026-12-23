@@ -46,10 +46,10 @@
       stems: [4, 3], apart: 0.2, short: 0.42, lean: 0.1, thick: [0.0021, 0.0015], stem: ['#7f9446', '#93a85a'],
       leaves: { n: 5, len: [0.5, 0.3], wide: 0.105, set: [1.12, 0.7], droop: [0.25, 0.75] },
       wraps: { n: 2, from: 0.3, to: 0.62, len: 0.095 },
-      spike: { long: 0.215, n: 51, rows: 3, twist: [2.2, 4.4] },
-      tube: [[0.8, -0.6, 1, 1, 0.75], [2.7, 1, 2, 2.05, 0.66], [4.8, 2.3, 2.45, 2.5, 0.42], [7.1, 3, 2.25, 2.05, 0.05], [9.1, 2.8, 1.75, 1.45, -0.3], [10.1, 2.5, 2.2, 1.7, -0.35]],
-      hood: 1.1, mm: 0.001,
-      lip: { len: 0.0046, wide: 0.0038, from: [7, 1.6], turn: [0.1, 1.25] },
+      spike: { long: 0.215, n: 46, rows: 3, twist: [2.2, 4.4] },
+      tube: [[0.8, -0.6, 1, 1, 0.75], [2.7, 0.9, 2.05, 2.15, 0.66], [4.8, 2.1, 2.5, 2.7, 0.42], [7, 2.9, 2.3, 2.25, 0.08], [8.9, 2.8, 1.95, 1.7, -0.2], [9.9, 2.6, 2.6, 2.1, -0.24]],
+      hood: 1.05, mm: 0.001,
+      lip: { len: 0.0044, wide: 0.0037, from: [6.8, 1.0], turn: [0.05, 1.15] },
       white: ['#a4b556', '#e4e8bf', '#f9faf3'], throat: ['#7f9040', '#dbe2b4'], tan: '#9a7a44',
       bract: { len: 0.0142, wide: 0.0088, col: ['#8ba150', '#a9ba6c', '#d6e0b0'], aside: 0.68, off: 0.42 },
       bud: ['#aebd66', '#e6ebc6'],
@@ -128,7 +128,7 @@
         continue;
       }
       const shut = what === 'bud';
-      flower(B, _hdAdd(p, _hdMul(r, skin)), r, up, s, shut ? 0.42 + 0.5 * k * k : 0.5 * (rnd() - 0.45), shut, old || 0, rnd);
+      flower(B, _hdAdd(p, _hdMul(r, skin)), r, up, s, shut ? 0.42 + 0.5 * k * k : 0.12 + 0.45 * (rnd() - 0.45), shut, old || 0, rnd);
       bract(B, _hdAdd(_hdAdd(p, _hdMul(side, skin)), _hdMul(up, -0.0032 * s)), side, up, lean, 0.3 + 0.7 * s, shut ? 0.86 + 0.32 * k * k : 0.7 + 0.4 * k * k, 0.42 * k * k, 0, rnd);
     }
   }

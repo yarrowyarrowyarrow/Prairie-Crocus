@@ -187,7 +187,16 @@ Read this before step 3. Each cost a round of pictures at least once.
   leafy tip further out and left the middle bare (a "wire umbrella", a ring).
 - **Out of proportion.** A leaf's length over the plant's height, read off a
   photograph, against the same in the model: the violet's leaves were half
-  again too long, the bearberry's shoots twice too tall.
+  again too long, the bearberry's shoots twice too tall. A head's width by its
+  own flowers, too: the tall cinquefoil's was five of them across where the
+  photographs show two or three (V4.75).
+- **A leaf like folded paper.** The leaf shader (`01c-leaves.js`) tilts the
+  light by how `u` runs and draws a midrib where it is nought, so a lobed blade
+  whose `u` starts again in the middle of each lobe is pleated whatever its
+  outline. Make `u` how far a point is from the blade's one midrib, or, for a
+  wedge with none, keep it to one side of nought (V4.75: the yellow avens' leaf
+  was given three outlines before this was found, and the columbine's was
+  striped).
 - **A point where the plant is round.** A sheet's last row closes to a point.
   For a blunt or round end stop the outline at half its width.
 - **Under the ground.** A leaf hanging from a point at ground level ends
@@ -216,6 +225,10 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **Hair as scribbles.** A fringe of the kit's hair wider than a few
   millimetres, or down a stem thicker than it, shows as white scratches.
   Leave hair off until it reads as hair close up.
+- **What floats, hidden.** A pond in a yard is an opaque sheet 2 cm up, pulled
+  toward the eye. A model that lies on it says `afloat: true` beside its
+  `stage` (the duckweed's), is drawn from a distance as its light plant and not
+  as a card, and is photographed on that pond by `shoot.py` (V4.75).
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.

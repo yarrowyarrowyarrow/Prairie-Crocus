@@ -120,14 +120,15 @@
 // **Tall Cinquefoil**, *Drymocallis arguta*. Not reviewed. Cream-white, where
 // the catalogue records yellow.
 //
-//   * **the flower** (286034378, 135538, 529068598): five cream petals, three
-//     quarters as wide as long and apart from each other, five pointed green
-//     sepals nearly as long filling the gaps; a gold dome a third of the
-//     flower's width in a ring of some twenty-five gold anthers. Hairs with
-//     sticky ends stand off every green part (4017440);
-//   * **the head** (286034378, 529068598): tight, 8 or 9 cm across, three to
-//     five flowers open among fat pointed buds, and a smaller one on a branch
-//     from lower down;
+//   * **the flower** (286034378, 135538, 529068598): five cream petals, about
+//     as wide as long and apart from each other, five pointed green sepals
+//     nearly as long filling the gaps; a gold dome a third of the flower's
+//     width in a ring of some twenty-five gold anthers. Hairs with sticky ends
+//     stand off every green part (4017440);
+//   * **the head** (135538, 529068598): tight, two to three and a bit flowers
+//     across (some 4 to 6 cm), three to five of them open among fat pointed
+//     buds, and a smaller head on a branch from lower down. Ripe, the calyces
+//     stand up shut and pointed, six of them to its width (548978755);
 //   * **the leaf** (224126317, 149224504): nine broad leaflets, the end one and
 //     the pair beside it the largest, the rest smaller down the stalk, some
 //     eight blunt teeth a side;
@@ -270,15 +271,16 @@
       stems: [4, 3, 3], reach: 0.2, short: 0.24, set: 1.35, stray: 0.8, thick: [0.0029, 0.0016],
       up_: { n: 4, from: 0.14, to: 0.84, len: [0.066, 0.034], stalk: [0.05, 0.004], lean: 0.75, be: 0.7 },
       // `side`: the smaller head on a branch: how many it has and from how far up the stem it comes.
-      head: { n: [15, 13], set: [22, 19], wide: 0.031, deep: 0.026, lift: 0.028, forks: 3, bract: 0.018, straight: 0.5, side: [5, 0.82] },
+      head: { n: [15, 13], set: [22, 19], wide: 0.021, deep: 0.021, lift: 0.02, forks: 3, bract: 0.018, straight: 0.5, side: [5, 0.82] },
       flower: { R: 0.0088, tilt: 0.75 },
-      five: { open: 1.26, petal: { wide: 0.75, peak: 0.66, foot: 0.24, cut: 0.86, notch: 0.05, round: 0.14, cup: 0.35, bend: [0.12, -0.25], from: 0.28, col: ['#e6d03c', '#f0efc6', '#f6f7e2'] },
+      five: { open: 1.26, petal: { wide: 0.96, peak: 0.6, foot: 0.36, cut: 0.86, notch: 0.05, round: 0.1, cup: 0.3, bend: [0.12, -0.25], from: 0.27, col: ['#e6d03c', '#f0efc6', '#f6f7e2'] },
               sepal: { lean: 1.34, len: 0.98, wide: 0.52, col: ['#b9c974', '#98ae50'] },
-              boss: { r: 0.27, h: 0.24, n: 50, col: ['#cf9d08', '#e8b912', '#f2cb2c'] },
-              stamens: { n: 26, from: 0.29, len: 0.19, lean: 0.85, size: 0.085, col: ['#e6cf4c', '#f0b70e'], turned: [0.1, '#c98a24'] } },
+              boss: { r: 0.3, h: 0.25, n: 50, col: ['#cf9d08', '#e8b912', '#f2cb2c'] },
+              stamens: { n: 26, from: 0.32, len: 0.18, lean: 0.85, size: 0.09, col: ['#e6cf4c', '#f0b70e'], turned: [0.1, '#c98a24'] } },
       stem: ['#a5814e', '#a4aa68'], stalk: ['#a8b468', '#a2b064'], dead: '#7a614c',
-      // `stands`: how upright a calyx is held; `parts`: ripe, its points come apart.
-      husk: { rad: 0.0046, bud: 0.84, tall: 1.95, fur: 0.0021, stands: 0.6, parts: 1.3, face: '#869c40', ridge: '#afc06c', tip: '#9dac54', bract: '#8ba148', ripe: ['#86684a', '#bb9d78'], dry: ['#7a6a58', '#a3937e'] },
+      // `stands`: how upright a calyx is held; `parts`: ripe, its points come apart; `hug`: its bractlets lie along it, this far off
+      // its axis at their feet (radians).
+      husk: { rad: 0.0042, bud: 0.84, tall: 2.2, fur: 0.0024, stands: 0.6, parts: 1.25, hug: 0.6, face: '#869c40', ridge: '#afc06c', tip: '#9dac54', bract: '#8ba148', ripe: ['#86684a', '#bb9d78'], dry: ['#7a6a58', '#a3937e'] },
       what: { flower: (a, i, k) => (k % 5 === 1 || k % 5 === 3 ? 'open' : k === 0 ? 'old' : a < 0.35 ? 'shut' : 'bud'), late: (a, i, k) => (k % 5 === 1 ? 'open' : k % 7 === 4 ? 'old' : 'shut'), dry: (a, i, k) => ((i + k) % 5 === 1 ? '' : 'dry') },
     },
   };
@@ -650,9 +652,9 @@ handStar(P, _hdAdd(e, _hdMul(f.t, R * 0.05)), f.t, i, 4, [R * 0.04, -R * 0.065],
       }
     }
     for (let k = 0; k < 5; k++) {
-      const f = handRing(ax, spin + k * 1.2566, 0.95 + 0.5 * rnd());
-      handSheet(P, _hdAdd(o, _hdMul(f.r, rad * 0.4)), f.t, f.n, { len: rad * (0.85 + 0.3 * rnd()), wid: rad * 0.24, rows: 2, cols: 1, profile: handOutline(0.3, 0.7, 1.4, 1),
-        bend: [0, 0.5], col: (x) => handLit(open ? c[0] : handMix(C(K.bract), C(K.tip), x), 0.3) });
+      const h = K.hug, f = handRing(ax, spin + (k + (h ? 0.5 : 0)) * 1.2566, h ? h + 0.3 * rnd() : 0.95 + 0.5 * rnd());
+      handSheet(P, _hdAdd(o, _hdMul(f.r, rad * (h ? 0.6 : 0.4))), f.t, f.n, { len: rad * ((h ? 1.7 : 0.85) + 0.3 * rnd()), wid: rad * (h ? 0.5 : 0.24), rows: 2, cols: 1, profile: handOutline(0.3, 0.7, 1.4, 1),
+        bend: [0, h ? 0.9 : 0.5], col: (x) => handLit(open ? c[0] : handMix(C(K.bract), C(K.tip), x), 0.3) });
       if (!open) continue;
       const g = handRing(ax, spin + (k + 0.5) * 1.2566, vase ? 0.5 * rnd() - 0.12 : 0.35 + 0.8 * rnd());
       handSheet(P, _hdAdd(o, _hdAdd(_hdMul(ax, high * (vase ? 0.76 : 0.9)), _hdMul(g.r, rad * (vase ? 0.5 : 0.62)))), g.t, g.n, { len: rad * (vase ? 0.95 : 0.7), wid: rad * (vase ? 0.62 : 0.5), rows: 2, cols: 1,
