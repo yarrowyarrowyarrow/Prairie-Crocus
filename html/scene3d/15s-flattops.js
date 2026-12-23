@@ -273,8 +273,10 @@
   // wool on both faces (`felt`: the steps along such a leaf). `papery`: heads drawn large
   // (`paperyHead`): how long one is for its half breadth, its scales' colour at the
   // foot and at their ends, the tinge in its wool, its locks and the hairs off it.
+  // `locks` of its own: how many lie up a stem, all round it (the others' stems have a
+  // fringe down one side, which from a step away can break into a row of white dots).
   KINDS['antennaria parvifolia'] = {
-    head: 'pussytoes', green: '#98a59c', stems: [9, 8, 5], out: 0.32, lean: 0.16, thick: 0.0009,
+    head: 'pussytoes', green: '#98a59c', stems: [9, 8, 5], out: 0.32, lean: 0.16, thick: 0.0009, locks: 30,
     top: { rad: 0.0058, dome: 0.5, branches: [1, 1], heads: [7, 3], size: 0.0027, reach: 0.05, fan: 1.3 },
     papery: { long: 3.1, foot: '#8f8a52', scale: '#e9e2cf', blush: '#d3aca2', locks: 60, hairs: 9 },
     ray: '#f3efe6', mid: '#f8f6f0', bud: '#ddd8c4', seed: '#d6ae9a', dry: '#8f8672', stem: '#c6bd76', cauline: [6, 0.011, 0.0024],
@@ -287,7 +289,7 @@
   // how `slim` she is, and how long her brush is in seed for its length in flower
   // (`brush`), when the knot, `tight` till then, falls open (`flop`).
   KINDS['antennaria pulcherrima'] = {
-    head: 'pussytoes', sexes: true, green: '#84a092', under: ['#dbe4da', 0.75], stems: [5, 4, 3], out: 0.26, lean: 0.12, thick: 0.0023,
+    head: 'pussytoes', sexes: true, green: '#84a092', under: ['#dbe4da', 0.75], stems: [5, 4, 3], out: 0.26, lean: 0.12, thick: 0.0023, locks: 110,
     top: { rad: 0.0135, dome: 0.6, branches: [4, 2], heads: [10, 3], size: 0.0052, reach: 0.07, fan: 1.0, flop: 2.6, tight: 0.8 },
     papery: { long: 2.2, foot: '#553a26', scale: '#e6d3b8', blush: '#c5a27f', locks: 170, hairs: 12, cups: 48, pins: 18, brush: 1.75, silk: '#ddd5a2', slim: 0.84 },
     pin: ['#6f4430', '#f0e2cd'], ray: '#efe9cf', mid: '#faf9f3', bud: '#d5cd9f', seed: '#efeae2', dry: '#8a7c68', stem: '#dcdfd3',
@@ -879,9 +881,14 @@
         return [c[0] * v, c[1] * v, c[2] * v, 0.12];
       });
       if (B.whole() && !dry && (mat || T.head === 'yarrow') && !T.face) {
-        // Wool on the stem.
-        handFringe(B.fuzz, pts, _hdPerp(handAlong(pts, 0.5).dir), T.thick * 2.2, handLit(C.wool, 0.9),
-                   handRun(HAND_COAT, 0.5, rnd()), 0.2);
+        // Wool on the stem: a fringe down one side of it, or (`locks`, V4.80) short white
+        // locks lying up it all round, so that it is pale at both its edges from anywhere.
+        const at0 = rnd();
+        if (!T.locks) handFringe(B.fuzz, pts, _hdPerp(handAlong(pts, 0.5).dir), T.thick * 2.2, handLit(C.wool, 0.9), handRun(HAND_COAT, 0.5, at0), 0.2);
+        for (let j = 0; j < (T.locks || 0); j++) {
+          const k = (j + (j * 0.618 + at0) % 1) / T.locks, q = handAlong(pts, k), f = handRing(q.dir, j * 2.39996 + i, 0.02 + 0.08 * ((j * 0.755) % 1)), r = T.thick * (1 - 0.45 * k);
+          handSliver(B.pig, _hdAdd(q.at, _hdMul(f.r, r * 0.9)), f.t, _hdCross(f.t, f.n), r * (5 + 6 * ((j * 0.57) % 1)), r * 0.75, 0, handLit(handMix(C.stem, C.wool, 0.15), 0.3), handLit(C.wool, 0.6));
+        }
       }
       if (!dry) leaves(B, pts, H, i < 3, rnd);
       if (!what && T.blade) {
