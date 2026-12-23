@@ -19,17 +19,18 @@
 //     side): the star is its calyx: five or six sepals (413535487 has seven)
 //     drawn out to long points, 26 mm from tip to tip, crimson-pink at the
 //     foot and paling to a dusty grey-pink at the tip (the owner's clicks
-//     #cc5b72 and #d1aeac). Between them as many small dark crimson petals,
-//     two thirds as long, each a strap with a blunt end. In the middle a dome
-//     of styles, red with a near-black rim (#71212a), and round it twenty
-//     crimson stamens, each ending in a black anther. Old ones are laid back
-//     past flat;
-//   * **the head** (300979340, 409758966): loose, on red-brown forking stalks:
-//     five open and seven closed in one, five open and an old one in the
-//     other. A closed one, bud or fruit, is a five-ribbed mauve ball, a pale
-//     hairy ridge where two sepals meet and five small bractlets standing out
-//     at its foot (98107768). In winter five or six of them, grey, on a dark
-//     stem (109736113);
+//     #cc5b72 and #d1aeac), a pale hair along their edges. Between them, and
+//     standing a little over them, as many small petals, the brightest crimson
+//     in the flower: spoons with a round end, to six tenths of the sepals'
+//     reach. In the middle a dome of styles, crimson with a near-black rim
+//     (#71212a), and round it twenty crimson stamens held up and out, each
+//     ending in a slate-black anther. Old ones are laid back past flat;
+//   * **the head** (300979340, 409758966): on short straight hairy stalks,
+//     red-brown and forking: five open and seven closed in one, within 8 or 9
+//     cm, five open and an old one in the other. A closed one, bud or fruit,
+//     is a five-ribbed mauve ball, a pale hairy ridge where two sepals meet
+//     and five small bractlets standing out at its foot (98107768). In winter
+//     five or six of them, grey, on a dark stem (109736113);
 //   * **the leaf** (327263462, 232228073, 409758966): five leaflets, now and
 //     then seven, spread like fingers from nearly one point (the lower pair a
 //     fifth of a leaflet down the stalk), each four or five centimetres long,
@@ -48,14 +49,15 @@
 //     the hairy rib, pairs of leaflets a sixth to two fifths as long, large
 //     and tiny by turns. The blade is 7 to 9 cm long (45877311 has some 13 cm
 //     across);
-//   * **a stem leaf** (681245427, 691785100): three sharp lobes cut nearly to
-//     its foot, the middle one the longest, and two leafy stipules;
+//   * **a stem leaf** (681245427, 691785100): one blade in three pointed lobes
+//     cut two thirds of the way to its foot, the middle one the longest, with
+//     a few coarse teeth, and a small lobe below them on each side;
 //   * **the flower** (289347939): 15 mm across, five separate yellow petals,
 //     ovate, half as wide as the flower is across from its middle; a green
 //     dome of short styles with golden ends; some twenty small gold anthers
 //     close round it; the sepals bent back;
-//   * **the head** (20876011, 436526103): a dozen on purple-brown bristly
-//     stalks, the first already a round bristly head as wide as the flower
+//   * **the head** (20876011, 436526103): a dozen on straight purple-brown
+//     bristly stalks, the first already a round bristly head as wide as the flower
 //     beside it, green, going red-brown (557346229); each bristle has a crook
 //     near its end (423518082);
 //   * **the plant** (45877311, 691785100): the round leaves about its foot, a
@@ -158,10 +160,11 @@
       // how much shorter the shortest is, the way they set off (radians above level) and end, how late they turn, how thick.
       stems: [7, 6, 5], shoots: [6, 7, 3], reach: 0.37, short: 0.34, set: 0.1, up: 1.5, turn: 0.36, thick: [0.0019, 0.001], creep: 3,
       // Up a stem: how many leaves, from where to where, the end leaflet's length at the foot and at the top, their stalks' likewise.
-      up_: { n: 8, from: 0.12, to: 0.94, len: [0.058, 0.036], stalk: [0.06, 0.012], lean: 0.95 },
-      head: { n: [9, 7], wide: 0.052, deep: 0.03, lift: 0.045, forks: 3, bract: 0.019 },
+      up_: { n: 7, from: 0.12, to: 0.94, len: [0.06, 0.037], stalk: [0.06, 0.012], lean: 0.95 },
+      head: { n: [11, 9], wide: 0.044, deep: 0.03, lift: 0.042, forks: 3, bract: 0.019, straight: 0.6, fine: 1 },
       flower: { R: 0.0135, tilt: 0.75 },
-      stem: ['#7d5443', '#979050'], stalk: ['#8d9550', '#a5784e'], dead: '#5b4a40',
+      // `bare`: hairy in the head only (300979340); `nap`: how long its hairs are, in its stalks' thickness.
+      hair: '#c4aa98', bare: 1, nap: 1.1, stem: ['#7a4f40', '#8c7850'], stalk: ['#87784f', '#94705a'], dead: '#5b4a40',
       husk: { rad: 0.0047, bud: 0.55, tall: 1.55, face: '#84485a', ridge: '#b88c96', tip: '#6a2430', bract: '#8a5a4e',
               ripe: ['#6b4a3e', '#a08a78'], dry: ['#5f5854', '#8f8880'] },
     },
@@ -171,22 +174,21 @@
       // plant's width) and how high (of its height), and how it is held (radians above level): each from the innermost to the outermost.
       basal: { n: [14, 12, 6], len: [0.066, 0.094], reach: [0.12, 0.31], rise: [0.3, 0.1], set: [1.35, 0.8], be: [0.45, -0.1], stalk: 0.0013 },
       // The round end blade: [a lobe's angle off the middle, half its own angle, how far it reaches, its teeth], one side's.
-      feather: { fan: { lobes: [[0, 0.4, 1, 11], [0.8, 0.4, 0.88, 9], [1.56, 0.36, 0.68, 7], [2.26, 0.34, 0.46, 3]], sinus: 0.84, bite: 0.026, fold: 0.17, droop: 0.24, side: 0.12 },
+      feather: { fan: { lobes: [[0, 0.4, 1, 11], [0.8, 0.4, 0.88, 9], [1.56, 0.36, 0.68, 7], [2.26, 0.34, 0.46, 3]], sinus: 0.86, bite: 0.034, fold: 0.055, droop: 0.24, side: 0.12 },
                  // The leaflets below it, in pairs: how far back down the rib (of the blade's length), how long, which way.
                  pairs: [[0.05, 0.18, 1.2], [0.42, 0.42, 1.15], [0.62, 0.11, 1.25], [0.82, 0.31, 1.2], [1, 0.09, 1.25], [1.18, 0.22, 1.2], [1.4, 0.1, 1.2]], few: [[0.42, 0.42, 1.15]],
                  leaflet: { teeth: 4, from: 0.08, wide: 0.82, peak: 0.5, foot: 0.35, tip: 0.6, cut: 0.93, bite: 0.16, slant: 0.3, lead: 0.4, pleat: 0.05, fold: 0.25, rise: 0.1, hang: [0.05, 0.25], asym: 0.1 } },
-      // A stem leaf: three lobes cut nearly to its foot, and two leafy stipules there.
-      leaflet: { teeth: 5, from: 0.24, wide: 0.54, peak: 0.46, foot: 0.3, tip: 1.05, cut: 1, bite: 0.32, slant: 0.42, lead: 0.5,
-                 pleat: 0.05, jag: 0.24, fold: 0.22, rise: 0.12, hang: [0.05, 0.3], asym: 0.12 },
-      fingers: [[0.88, 0, 0.8], [-0.88, 0, 0.8], [2.1, 0, 0.34], [-2.1, 0, 0.34]], many: [5, 5],
+      // A stem leaf: one blade in three pointed lobes, cut two thirds of the way to its foot, and two small ones at the foot
+      // (`few`: a small one's lobes).
+      blade: { lobes: [[0, 0.44, 1, 7], [0.86, 0.42, 0.82, 5], [1.62, 0.34, 0.4, 3]], few: [[0, 0.44, 1, 5], [0.86, 0.42, 0.8, 3]], sinus: 0.38, sharp: 1.35, bite: 0.11, fold: 0.12, droop: 0.3, side: 0.1 },
       stems: [5, 4, 4], reach: 0.27, short: 0.3, set: 1.2, thick: [0.0019, 0.00105],
       up_: { n: 6, from: 0.1, to: 0.93, len: [0.094, 0.046], stalk: [0.03, 0.003], lean: 1.0 },
-      head: { n: [11, 9], wide: 0.066, deep: 0.05, lift: 0.07, forks: 3, bract: 0.022 },
+      head: { n: [11, 9], wide: 0.066, deep: 0.05, lift: 0.07, forks: 3, bract: 0.022, straight: 0.75 },
       flower: { R: 0.0078, tilt: 0.8 },
-      five: { open: 1.3, petal: { wide: 0.63, peak: 0.56, foot: 0.3, cut: 0.92, notch: 0.02, round: 0.16, cup: 0.3, bend: [0.1, -0.35], from: 0.22, col: ['#e2b800', '#f7d613', '#fae04a'] },
+      five: { open: 1.3, petal: { wide: 0.6, peak: 0.52, foot: 0.42, cut: 0.92, notch: 0.02, round: 0.16, cup: 0.3, bend: [0.1, -0.35], from: 0.22, col: ['#e2b800', '#f7d613', '#fae04a'] },
               sepal: { lean: 2.35, len: 0.66, wide: 0.32, col: ['#7f9a45', '#6b7f3c'] },
-              boss: { r: 0.29, h: 0.2, n: 56, col: ['#5f7016', '#84941f', '#d2c040'] },
-              stamens: { n: 22, from: 0.25, len: 0.2, lean: 0.75, size: 0.05, col: ['#c5b63a', '#eec63c'] } },
+              boss: { r: 0.31, h: 0.24, n: 56, col: ['#53640f', '#7b8c1a', '#cdbb38'] },
+              stamens: { n: 24, from: 0.29, len: 0.17, lean: 0.95, size: 0.07, col: ['#b9ab30', '#e6b01c'] } },
       stem: ['#7f7444', '#855c43'], stalk: ['#8fa352', '#865a49'], dead: '#6b513e',
       husk: { rad: 0.0033, bud: 0.85, tall: 1.5, face: '#7d9546', ridge: '#a5b768', tip: '#c5b02c', bract: '#7d9546', ripe: ['', ''], dry: ['', ''] },
       // Its head of seeds: how far its bristles reach, their number, and the colours of its middle, of a bristle and of its hook,
@@ -393,6 +395,7 @@
     const pts = handPath(at, dir, ax, o.stalk, B.n(3, 1), 1.1), e = pts[pts.length - 1];
     handTube(B.pig, pts, T.stalkThick || 0.00075, B.n(4, 3), (k) => handLit(o.dead ? C(o.dead) : handMix(C(T.stalk[1]), C(T.stalk[0]), k), 0.15));
     const up = _hdTurn(handDir(az, o.be + 1.571), ax, (rnd() - 0.5) * 0.7);
+    if (T.blade) return fan(B, e, ax, up, o.len, o.len < 0.036 ? Object.assign({}, T.blade, { lobes: T.blade.few }) : T.blade, o);
     palm(B, e, ax, up, o);
   }
   // The leaflets of it, round `e`, the middle one along `ax`.
@@ -408,38 +411,42 @@
   }
 
   // A round blade cut into lobes, `L` from its stalk's end (`at`) to its far
-  // edge, heading `dir`, its face to `up`. Each lobe is folded along its own
-  // vein and drawn as a leaf of its own, so the shader fans a main vein to each.
+  // edge, heading `dir`, its face to `up`: one sheet from ear to ear, so that
+  // no crease shows where two lobes meet. Each lobe's vein is a little sunk
+  // and has its own run of the leaf's `u`, there and back by turns, so the
+  // shader fans a main vein to each and draws none between two.
   function fan(B, at, dir, up, L, E, o) {
     const dead = o.dead && C(o.dead), part = dead ? B.pig : B.leaf, side = _hdUnit(_hdCross(up, dir)), whole = B.whole(), rnd = o.rnd, hue = o.shade;
     const rings = whole ? [0.36, 0.74, 1] : [1], droop = E.droop * (dead ? 2 : 0.4 + 1.2 * rnd()), fold = E.fold * (0.7 + 0.6 * rnd()), last = E.lobes.length - 1, deep = E.sinus + 0.1 * (rnd() - 0.5);
-    const meet = E.lobes.map((l, k) => (k < last ? deep * (l[2] + E.lobes[k + 1][2]) / 2 : l[2] * 0.8));
-    E.lobes.forEach((l, k) => {
-      for (const s of k ? [-1, 1] : [1]) {
-        const n = whole ? 2 * l[3] : 2, base = part.pos.length / 3, tilt = 0.12 * (rnd() - 0.5), inner = k ? meet[k - 1] : meet[0], outer = meet[k];
-        for (let ri = -1; ri < rings.length; ri++) {
-          const t = ri < 0 ? 0 : rings[ri], rim = ri === rings.length - 1;
-          for (let c = 0; c <= (ri < 0 ? 0 : n); c++) {
-            const u = ri < 0 ? 0 : 2 * c / n - 1, a = Math.abs(u), th = s * l[0] + u * l[1], tooth = c % 2, e = 0.5 + 0.5 * u * s;
-            const low = k ? inner + (outer - inner) * e : inner, wave = !whole ? 0 : ri < 1 ? 0 : tooth ? -1 : 1;
-            let r = (low + (l[2] - (inner + outer) / 2) * Math.cos(1.5708 * u)) * t;
-            if (whole && rim) r *= tooth ? 1 + E.bite * (((c - 1) / 2) % 2 ? 0.5 : 1.3) : 1 - E.bite;
-            const X = r * Math.cos(th), Y = r * Math.sin(th), h = fold * Math.sin(1.5708 * a) * r * l[1] + 0.007 * wave * (rim ? 0.6 : 1) + tilt * t * t * (1 - a) - droop * Math.max(0, X) * X - E.side * Y * Y;
-            const p = _hdAdd(at, _hdAdd(_hdMul(dir, X * L), _hdAdd(_hdMul(side, Y * L), _hdMul(up, h * L)))), v = (0.88 + 0.14 * t) * (1 + 0.03 * wave);
-            p[1] = Math.max(0.002, p[1]);
-            if (dead) _hdVert(part, p, handLit(_hdMul(dead, v * hue[1] * (0.9 + 0.3 * a)), 0.25), 9, 0);
-            else _hdVert(part, p, [hue[0] * v * 0.97, hue[1] * v, hue[2] * v * 0.9], u, 0.6 * t);
-          }
-        }
-        for (let c = 0; c < n; c++) {
-          part.idx.push(base, base + 1 + c, base + 2 + c);
-          for (let ri = 1; ri < rings.length; ri++) {
-            const q = base + 1 + (ri - 1) * (n + 1) + c, w = q + n + 1;
-            part.idx.push(q, w, q + 1, q + 1, w, w + 1);
-          }
-        }
+    const meet = E.lobes.map((l, k) => (k < last ? deep * (l[2] + E.lobes[k + 1][2]) / 2 : l[2] * 0.8)), cols = [], base = part.pos.length / 3;
+    // Its columns, from one ear round to the other: [angle, reach, how far across its lobe, `u`, tooth or notch, its lobe's tilt, half
+    // its angle and its columns, how far past its reach its rim comes there].
+    for (let w = -last; w <= last; w++) {
+      const k = Math.abs(w), s = w < 0 ? -1 : 1, l = E.lobes[k], n = whole ? 2 * l[3] : 2, tilt = 0.12 * (rnd() - 0.5), inner = k ? meet[k - 1] : meet[0], outer = meet[k];
+      for (let c = w > -last ? 1 : 0; c <= n; c++) {
+        const u = 2 * c / n - 1, e = 0.5 + 0.5 * u * s, low = k ? inner + (outer - inner) * e : inner, tooth = c % 2;
+        const rim = !whole ? 1 : tooth ? 1 + E.bite * (((c - 1) / 2) % 2 ? 0.35 : 1.5) : 1 - E.bite;
+        cols.push([s * l[0] + u * l[1], low + (l[2] - (inner + outer) / 2) * Math.pow(Math.max(0, Math.cos(1.5708 * u)), E.sharp || 1), Math.abs(u), (w + last) % 2 ? -u : u, whole ? (tooth ? -1 : 1) : 0, tilt, l[1], n, rim]);
       }
-    });
+    }
+    const put = (q, t) => {
+      const r = q[1] * t * (t === 1 ? q[8] : 1), a = q[2], X = r * Math.cos(q[0]), Y = r * Math.sin(q[0]), v = (0.88 + 0.14 * t) * (1 + 0.025 * q[4] * t);
+      const h = (fold * Math.sin(1.5708 * a) + 0.12 * q[4] / q[7]) * r * q[6] + q[5] * t * t * (1 - a) - droop * Math.max(0, X) * X - E.side * Y * Y;
+      const p = _hdAdd(at, _hdAdd(_hdMul(dir, X * L), _hdAdd(_hdMul(side, Y * L), _hdMul(up, h * L))));
+      p[1] = Math.max(0.002, p[1]);
+      if (dead) _hdVert(part, p, handLit(_hdMul(dead, v * hue[1] * (0.9 + 0.3 * a)), 0.25), 9, 0);
+      else _hdVert(part, p, [hue[0] * v * 0.97, hue[1] * v, hue[2] * v * 0.9], q[3], 0.6 * t);
+    };
+    put(cols[(cols.length - 1) / 2], 0);
+    for (const t of rings) for (const q of cols) put(q, t);
+    const m = cols.length;
+    for (let c = 0; c < m - 1; c++) {
+      part.idx.push(base, base + 1 + c, base + 2 + c);
+      for (let ri = 1; ri < rings.length; ri++) {
+        const q = base + 1 + (ri - 1) * m + c, w = q + m;
+        part.idx.push(q, w, q + 1, q + 1, w, w + 1);
+      }
+    }
   }
 
   // A feather leaf: `line` its stalk and rib from the crown out, its end piece
@@ -474,50 +481,65 @@
     for (const [p, w, c] of [[a, wa, ca], [b, wb, cb]]) for (const e of [-0.5, 0.5]) _hdVert(part, _hdAdd(p, _hdMul(side, w * e)), c, 9, 0);
     part.idx.push(at, at + 2, at + 1, at + 1, at + 2, at + 3);
   }
+  // A small petal with a claw and a round end, one fan of nine triangles, from
+  // `o` along `t`, its face to `n`: its middle a little sunk, its end turned
+  // back by `curl` of its length.
+  const SPOON = [[0, -0.2], [0.42, -0.36], [0.7, -0.5], [0.92, -0.34], [1, 0], [0.92, 0.34], [0.7, 0.5], [0.42, 0.36], [0, 0.2]];
+  function spoon(P, o, t, n, len, wid, curl, c0, c1) {
+    const s = _hdUnit(_hdCross(n, t)), at = P.pos.length / 3, put = (x, u, z, c) => _hdVert(P, _hdAdd(o, _hdAdd(_hdMul(t, len * x), _hdAdd(_hdMul(s, wid * u), _hdMul(n, len * (z - curl * x * x))))), handLit(c, 0.6), 9, 0);
+    put(0.58, 0, -0.05, handMix(c0, c1, 0.45));
+    for (const [x, u] of SPOON) put(x, u, 0.05 * Math.abs(u), handMix(c0, c1, x));
+    for (let i = 0; i < 9; i++) P.idx.push(at, at + 1 + i, at + 1 + (i + 1) % 9);
+  }
   // The marsh cinquefoil's at `o`, facing `ax`, `R` from its middle to a tip.
   // `old` 0 to 1: how far its star is laid back.
   function star(B, o, ax, R, old, rnd) {
-    const q = rnd(), n = q < 0.1 ? 7 : q < 0.42 ? 6 : 5, spin = rnd() * 6.283, step = 6.2832 / n, P = B.pig, whole = B.whole();
-    const foot = C('#8f2a42'), mid = C('#b34a63'), tip = C('#c2838a'), hair = C('#d0aaa8'), b0 = C('#7c464a'), b1 = C('#a68a80');
-    const sepal = handOutline(0.38, 0.72, 1.05, 1), pale = 0.3 + 0.7 * rnd();
+    const q = rnd(), n = q < 0.1 ? 7 : q < 0.42 ? 6 : 5, spin = rnd() * 6.283, step = 6.2832 / n, P = B.pig, whole = B.whole(), rows = B.n(4, 2), cols = B.n(4, 1);
+    const foot = C('#84253d'), mid = C('#aa4059'), tip = C('#bf8087'), hair = C('#cdaaa8'), b0 = C('#84485a'), b1 = C('#a87a80');
+    const sepal = handOutline(0.34, 0.74, 1.4, 1), pale = 0.3 + 0.7 * rnd(), deep = 0.9 + 0.2 * rnd();
     for (let k = 0; k < n; k++) {
-      const lean = 1.32 + 0.75 * old + 0.3 * (rnd() - 0.5), f = handRing(ax, spin + k * step + 0.16 * (rnd() - 0.5), lean), tw = (rnd() - 0.5) * 1.3;
-      const turn = (rnd() - 0.45) * 1.0, m0 = rnd() * 6.283, m1 = rnd() * 6.283;
+      const lean = 1.4 + 0.7 * old + 0.26 * (rnd() - 0.5), f = handRing(ax, spin + k * step + 0.16 * (rnd() - 0.5), lean), tw = (rnd() - 0.5) * 1.3;
+      const turn = (rnd() - 0.45) * 1.0, m0 = rnd() * 6.283, m1 = rnd() * 6.283, at = P.pos.length / 3;
       handSheet(P, _hdAdd(o, _hdMul(f.r, R * 0.14)), f.t, f.n, {
-        len: R * (0.86 + 0.12 * rnd()), wid: R * (n > 5 ? 0.4 : 0.46), rows: B.n(6, 2), cols: B.n(4, 1), profile: sepal,
-        bend: (x) => 0.12 * (1 - x) - turn * x * x, cup: 0.5, twist: (x) => tw * x * x,
-        // Dusty and mottled: rose at the foot, a grey bloom of hair over the tip and along the edges.
+        len: R * (0.86 + 0.12 * rnd()), wid: R * (n > 6 ? 0.31 : n > 5 ? 0.36 : 0.42), rows: rows, cols: cols, profile: sepal,
+        bend: (x) => 0.12 * (1 - x) - turn * x * x, cup: 0.6, twist: (x) => tw * x * x,
+        // Dusty and mottled: crimson over its inner half, a grey bloom of hair over the tip and along the edges.
         col: (x, u) => {
-          const c = x < 0.3 ? handMix(foot, mid, x / 0.3) : handMix(mid, tip, pale * (x - 0.3) / 0.6), a = Math.abs(u);
-          const v = 1 + 0.16 * Math.sin(9 * x + 4 * u + m0) + 0.12 * Math.sin(19 * x - 6 * u + m1);
-          return handLit(_hdMul(handMix(c, hair, pale * a * a * Math.min(0.8, x * 1.2)), v), 0.5);
+          const c = x < 0.45 ? handMix(foot, mid, x / 0.45) : handMix(mid, tip, pale * (x - 0.45) / 0.5), a = Math.abs(u);
+          const v = deep * (1 + 0.16 * Math.sin(9 * x + 4 * u + m0) + 0.12 * Math.sin(19 * x - 6 * u + m1));
+          return handLit(_hdMul(handMix(c, hair, pale * a * a * Math.min(0.75, x)), v), 0.4);
         },
         back: (x, u) => handMix(b0, b1, Math.min(1, x + 0.35 * Math.abs(u))) });
       if (!whole) continue;
-      // A petal between each two, a small strap with a blunt end; and under it a bractlet.
-      const g = handRing(ax, spin + (k + 0.5) * step + 0.12 * (rnd() - 0.5), 1.15 + 0.3 * rnd()), wide = handOutline(0.66, 0.4, 0.6, 1.2);
-      handSheet(P, _hdAdd(o, _hdAdd(_hdMul(g.r, R * 0.2), _hdMul(ax, R * 0.03))), g.t, g.n, {
-        len: R * (0.4 + 0.1 * rnd()), wid: R * 0.2, rows: 4, cols: 1, profile: (x) => wide(x * 0.95), bend: [0.15, -0.6 - 0.5 * rnd()], cup: 0.4,
-        col: (x) => handLit(handMix(C('#6d1a33'), C('#a02f4c'), x), 0.6) });
+      // The pale hair along its two edges.
+      const point = (i, j) => { const m = 3 * (at + i * (cols + 1) + j); return [P.pos[m], P.pos[m + 1], P.pos[m + 2]]; };
+      for (const j of [0, cols]) {
+        const edge = [], off = [];
+        for (let i = 0; i <= rows; i++) { edge.push(point(i, j)); off.push(i < rows ? _hdUnit(_hdSub(point(i, j), point(i, cols / 2))) : off[i - 1]); }
+        handFringe(B.fuzz, edge.slice(1), (x) => off[1 + Math.round(x * (rows - 1))], R * 0.036, handLit(C('#c09a9a'), 0.3), HAND_COAT, 0.9);
+      }
+      // A petal between each two, standing over them: a crimson spoon with a blunt end; and under it a bractlet.
+      const g = handRing(ax, spin + (k + 0.5) * step + 0.14 * (rnd() - 0.5), 1.2 + 0.2 * rnd() + 0.4 * old);
+      spoon(P, _hdAdd(o, _hdAdd(_hdMul(g.r, R * 0.2), _hdMul(ax, R * 0.055))), g.t, g.n, R * (0.42 + 0.1 * rnd()), R * (0.2 + 0.05 * rnd()), 0.05 + 0.2 * rnd(), C('#64152a'), C('#96324a'));
       const h = handRing(ax, spin + (k + 0.5) * step, 1.75);
-      handSheet(P, o, h.t, h.n, { len: R * 0.36, wid: R * 0.09, rows: 2, cols: 1, profile: handOutline(0.3, 0.7, 1.4, 1), bend: [0, 0.4],
+      handSheet(P, o, h.t, h.n, { len: R * 0.36, wid: R * 0.09, rows: 1, cols: 1, profile: (x) => 1 - x, bend: [0, 0.4],
                                   col: () => handLit(C('#8a5a4e'), 0.3) });
     }
-    // The dome of styles: near black between them and at its rim, each a small point, redder toward the middle.
-    const r = R * 0.27, h = R * 0.2, rim = C('#2f0d14'), red = C('#a8364a');
-    handLathe(P, _hdAdd(o, _hdMul(ax, R * 0.02)), ax, [[0, r], [h * 0.6, r * 0.8], [h, 0]], B.n(8, 5), () => handLit(whole ? rim : handMix(rim, red, 0.35), 0.1));
+    // The dome of styles: crimson in its middle, near black at its rim, each style a small point.
+    const r = R * 0.27, h = R * 0.2, rim = C('#2a0d14'), red = C('#6b2230');
+    handLathe(P, _hdAdd(o, _hdMul(ax, R * 0.02)), ax, [[0, r], [h * 0.6, r * 0.8], [h, 0]], B.n(8, 5), (k) => handLit(whole ? handMix(rim, red, k * k) : handMix(rim, red, 0.6), 0.1));
     if (!whole) return;
-    for (let i = 0; i < 34; i++) {
-      const v = Math.sqrt((i + 0.4) / 34), f = handRing(ax, i * 2.39996, v * 1.25);
-      const at = _hdAdd(o, _hdAdd(_hdMul(ax, R * 0.02 + h * (1 - 0.75 * v * v) + R * 0.055), _hdMul(f.r, r * v * 1.04)));
-      handStar(P, at, f.t, i, 4, [R * 0.04, -R * 0.09], null, handLit(handMix(red, C('#5c1524'), v * v), 0.2), handLit(rim, 0.1));
+    for (let i = 0; i < 25; i++) {
+      const v = Math.sqrt((i + 0.4) / 25), f = handRing(ax, i * 2.39996, v * 1.25);
+      const at = _hdAdd(o, _hdAdd(_hdMul(ax, R * 0.02 + h * (1 - 0.75 * v * v) + R * 0.05), _hdMul(f.r, r * v * 1.04)));
+      handStar(P, at, f.t, i, 3, [R * 0.046, -R * 0.085], null, handLit(handMix(C('#a23a4c'), C('#5a1a28'), v), 0.2), handLit(handMix(red, rim, v), 0.1));
     }
-    // Twenty stamens: crimson threads out over the petals and up a little, each with its black anther.
+    // Twenty stamens: crimson threads up and out over the petals, each with its slate-black anther.
     for (let i = 0; i < 20; i++) {
-      const f = handRing(ax, spin + i * 0.31416 + 0.14 * (rnd() - 0.5), (i % 2 ? 0.8 : 1.15) + 0.3 * rnd()), l = R * (0.3 + 0.2 * rnd());
-      const a = _hdAdd(o, _hdAdd(_hdMul(f.r, R * 0.25), _hdMul(ax, R * 0.05))), e = _hdAdd(a, _hdMul(f.t, l)), side = _hdUnit(_hdCross(f.t, ax));
-      strip(P, a, e, side, R * 0.046, R * 0.032, handLit(C('#7a1b34'), 0.25), handLit(C('#a2314f'), 0.25));
-      handPod(P, _hdSub(e, _hdMul(f.r, R * 0.02)), _hdUnit(_hdAdd(f.r, _hdMul(ax, 0.35))), R * 0.085, R * 0.03, 0.5, handLit(C('#2a1b22'), 0.05), handLit(C('#33232a'), 0.05), handLit(C('#5d4a44'), 0.05));
+      const f = handRing(ax, spin + i * 0.31416 + 0.14 * (rnd() - 0.5), (i % 2 ? 0.6 : 0.98) + 0.3 * rnd()), l = R * (0.26 + 0.16 * rnd());
+      const a = _hdAdd(o, _hdAdd(_hdMul(f.r, R * 0.24), _hdMul(ax, R * 0.05))), e = _hdAdd(a, _hdMul(f.t, l)), side = _hdUnit(_hdCross(f.t, ax));
+      strip(P, a, e, side, R * 0.05, R * 0.034, handLit(C('#6d1830'), 0.25), handLit(C('#97304a'), 0.25));
+handStar(P, _hdAdd(e, _hdMul(f.t, R * 0.05)), f.t, i, 4, [R * 0.04, -R * 0.065], null, handLit(C('#544852'), 0.05), handLit(C('#2c2028'), 0.05));
     }
   }
 
@@ -660,7 +682,7 @@
       const set = D.straight ? _hdUnit(_hdLerp(from[1], _hdUnit(_hdSub(p, from[0])), D.straight)) : from[1];
       const line = arc(from[0], set, p, B.n(T.hair ? 5 : n > 24 ? 3 : 4, 1)), g = _hdUnit(_hdSub(p, line[line.length - 2]));
       handTube(B.pig, line, T.thick[1] * 0.55, B.n(D.fine ? 3 : 4, 3), col);
-      if (!dry) coat(B, line, T.thick[1] * 1.7, 2);
+      if (!dry) coat(B, line, T.thick[1] * (T.nap || 1.7), 2);
       const face = _hdUnit(_hdAdd(_hdMul(g, 0.35), _hdAdd(_hdMul(w, T.flower.tilt * (0.7 + 0.8 * rnd())), _hdMul(up, 0.5))));
       hold(B, what, p, g, face, rnd);
     }
@@ -763,7 +785,7 @@
       feet.push(pts[0]);
       handTube(B.pig, pts, (k) => T.thick[0] + (T.thick[1] - T.thick[0]) * k, B.n(5, 3),
                (k) => handLit(dry ? C(T.dead) : handMix(C(T.stem[0]), C(T.stem[1]), Math.min(1, k * 1.4)), 0.12));
-      if (!dry) coat(B, pts, T.thick[1] * 2, 4);
+      if (!dry && !T.bare) coat(B, pts, T.thick[1] * 2, 4);
       const U = T.up_, nl = dry ? 2 : B.n(U.n, 3), a0 = rnd() * 6.283;
       for (let j = 0; j < nl; j++) {
         const last = !bears && j >= nl - 2 ? 1 : 0, k = last ? 1 : U.from + (U.to - U.from) * (nl > 1 ? j / (nl - 1) : 0.5), q = handAlong(pts, k), qj = mulberry32(Math.floor(rnd() * 1e9));
