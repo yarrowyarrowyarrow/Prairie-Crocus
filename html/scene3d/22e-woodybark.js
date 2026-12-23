@@ -120,6 +120,57 @@ const WOODY_BARKS = {
       { sheet: 'pores', grow: 3.2, from: [0.022, 0.055], face: ['#918b85', '#726a63'], under: '#86614f', mark: '#3f2a22' },
     ],
   },
+  // 625857260 and 157274970 (limbs and upper trunk in thin orange-tan flakes;
+  // the owner clicked #af846e), and an old bole's grey-brown plates, orange in
+  // the cracks.
+  'pinus banksiana': {
+    lift: 1.3,
+    twig: ['#8d5f3c', 0.0050, 0.0120],
+    looks: [
+      { sheet: 'strips', face: ['#b98260', '#95664a'], under: '#cf9670', mark: '#5a3a28' },
+      { sheet: 'plates', from: [0.040, 0.090], face: ['#94816f', '#75614f'], under: '#b98058', mark: '#3a2c24' },
+    ],
+  },
+  // 251979013 and 623681413 (a grey bole in thin round scales, warmer beneath).
+  'picea glauca': {
+    lift: 1.3,
+    twig: ['#a37a54', 0.0040, 0.0100],
+    looks: [
+      { sheet: 'smooth', face: ['#93806e', '#77685a'], under: '#a98f78', mark: '#4a3c31' },
+      { sheet: 'plates', from: [0.035, 0.080], face: ['#958c82', '#766d64'], under: '#a57c60', mark: '#3b332c' },
+    ],
+  },
+  // The same, darker and browner: no photograph here shows its bole near.
+  'picea mariana': {
+    lift: 1.3,
+    twig: ['#8f5b3a', 0.0040, 0.0090],
+    looks: [
+      { sheet: 'smooth', face: ['#806c5b', '#64564a'], under: '#94765f', mark: '#40342b' },
+      { sheet: 'plates', from: [0.030, 0.070], face: ['#857a70', '#655c54'], under: '#96694e', mark: '#352d27' },
+    ],
+  },
+  // 341232490 (tan twigs), and its genus's: grey and smooth young, then thin
+  // rosy scales.
+  'larix laricina': {
+    lift: 1.3,
+    twig: ['#a5744a', 0.0035, 0.0090],
+    looks: [
+      { sheet: 'smooth', face: ['#8d7d70', '#72645a'], under: '#a08877', mark: '#44382f' },
+      { sheet: 'plates', from: [0.035, 0.080], face: ['#93796a', '#745e52'], under: '#b07e68', mark: '#3c2f28' },
+    ],
+  },
+  // The owner clicked #ba8669: red-brown, thin, coming off in long shreds.
+  'juniperus communis': {
+    lift: 1.2,
+    twig: ['#b08a58', 0.0025, 0.0060],
+    looks: [{ sheet: 'strips', face: ['#b07f63', '#8a5f49'], under: '#c08d70', mark: '#4a3226' }],
+  },
+  // 112894772 and 630243545 (old limbs grey, in long shreds).
+  'juniperus horizontalis': {
+    lift: 1.2,
+    twig: ['#8a6a4a', 0.0020, 0.0050],
+    looks: [{ sheet: 'strips', face: ['#a08873', '#7f6a59'], under: '#a8785c', mark: '#46382d' }],
+  },
 };
 for (const k in WOODY_BARKS) WOODY_BARKS[k].key = k;
 

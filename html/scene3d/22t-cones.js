@@ -37,9 +37,11 @@
 // at once since each takes two or three years. **The Creeping Juniper**,
 // *J. horizontalis* (112894772): 5 to 7 mm, fewer, the palest blue.
 //
-// **Through the year** by woodyYear: from the months a conifer flowers in,
-// where no months of fruit are recorded for it, and a cone's age is said by
-// how long after that it is. The catalogue is not changed.
+// **Through the year** by woodyYear. A cone stays on its tree for years and a
+// juniper's berry takes two or three, so they are `lasting`: there in every
+// month, and what changes is how old this year's are, said by how long it is
+// since the months the tree flowers in where none are recorded for its fruit.
+// The catalogue is not changed.
 //
 // Estimates, stated (P9): how many a twig carries and what share of twigs do;
 // how small a tree bears none (`young`, a share of its grown height); how far
@@ -51,40 +53,40 @@
       // `cone`: its length, its widest radius, how many scales show and how many in the lighter build;
       // `skew`, `blunt`: its outline (handEgg's); `plate`: a scale's length and width, by the size of the
       // patch of cone it covers; `crowd`: by variant, each cone [where along the twig it hangs from, to which side, how long, how it swings].
-      len: 0.085, wid: 0.08, hangs: true, over: 0.52, young: 0.3,
+      len: 0.069, wid: 0.18, hangs: true, over: 0.52, young: 0.3,
       cone: { len: 0.045, rad: 0.0078, scales: 46, few: 15, skew: 0.86, blunt: 0.5, plate: [2.0, 1.55] },
       crowd: [[[0, 0.1, 1, 0.2], [-0.02, -0.7, 0.9, 1.7], [-0.034, 0.7, 1.05, 3.1], [-0.052, -0.2, 0.95, 4.4], [-0.066, 0.6, 0.85, 5.6]],
               [[-0.004, -0.3, 1.05, 0.9], [-0.03, 0.6, 0.95, 2.6], [-0.048, -0.7, 1, 4.1]],
               [[0, 0.4, 0.95, 5.1], [-0.016, -0.6, 1.05, 0.4], [-0.036, 0.1, 1, 2.2], [-0.05, 0.8, 0.9, 3.6]]],
-      looks: { green: { open: 0.12, foot: '#7f8f3e', face: '#b6c35f', edge: '#cdd184' }, fresh: { open: 0.4, foot: '#54301f', face: '#a56f4d', edge: '#c69670' },
-               old: { open: 0.72, foot: '#34170f', face: '#8a4a33', edge: '#ab6d53' } },
-      sit: { most: 340, share: 0.3 },
+      looks: { green: { open: 0.12, foot: '#7f8f3e', face: '#b6c35f', edge: '#cdd184' }, fruit: { open: 0.4, foot: '#54301f', face: '#a56f4d', edge: '#c69670' },
+               held: { open: 0.72, foot: '#34170f', face: '#8a4a33', edge: '#ab6d53' } },
+      sit: { most: 560, share: 0.7 },
     },
     'picea mariana': {
-      len: 0.05, wid: 0.055, hangs: true, over: 0.7, young: 0.3,
+      len: 0.046, wid: 0.115, hangs: true, over: 0.7, young: 0.3,
       cone: { len: 0.023, rad: 0.0072, scales: 28, few: 11, skew: 0.8, blunt: 0.6, plate: [1.9, 1.5] },
       crowd: [[[0, 0.2, 1, 0.2], [-0.012, -0.7, 0.9, 1.7], [-0.02, 0.6, 1.05, 3.1], [-0.031, -0.4, 0.95, 4.4], [-0.041, 0.5, 0.9, 5.6]],
               [[-0.002, -0.5, 1.05, 0.9], [-0.014, 0.6, 0.95, 2.6], [-0.028, -0.2, 1, 4.1], [-0.038, 0.8, 0.9, 5]],
               [[0, 0.5, 0.95, 5.1], [-0.01, -0.6, 1.05, 0.4], [-0.024, 0.2, 1, 2.2]]],
-      looks: { green: { open: 0.12, foot: '#3d2830', face: '#6a4650', edge: '#8a636a' }, fresh: { open: 0.3, foot: '#38241c', face: '#7a5645', edge: '#97725c' },
-               old: { open: 0.5, foot: '#2b221c', face: '#6f5e50', edge: '#8e7d6d' } },
+      looks: { green: { open: 0.12, foot: '#3d2830', face: '#6a4650', edge: '#8a636a' }, fruit: { open: 0.3, foot: '#38241c', face: '#7a5645', edge: '#97725c' },
+               held: { open: 0.5, foot: '#2b221c', face: '#6f5e50', edge: '#8e7d6d' } },
       sit: { most: 420, share: 0.5 },
     },
     'pinus banksiana': {
-      len: 0.05, wid: 0.07, shields: true, young: 0.2, spread: 1,
+      len: 0.068, wid: 0.095, shields: true, young: 0.2, spread: 1,
       cone: { len: 0.041, rad: 0.0105, scales: 58, few: 24, skew: 0.62, blunt: 0.72, plate: [2.3, 1.5] },
       crowd: [[[0, 0.9, 1, 'tan'], [0.004, 3.7, 0.92, 'tan']], [[0, 2.4, 1.05, 'grey']], [[0, -0.6, 1.08, 'gaping']], [[0, 4.2, 0.95, 'tan']], [[0, 1.2, 0.95, 'grey'], [0.003, -1.7, 1.02, 'grey']]],
-      looks: { tan: { foot: '#4c3520', face: '#b08a57', edge: '#c9a672' }, grey: { foot: '#4d4944', face: '#98948d', edge: '#b4b0a8' },
+      looks: { tan: { foot: '#4c3520', face: '#b08a57', edge: '#c9a672' }, grey: { foot: '#57524b', face: '#aaa59b', edge: '#c9c4b9' },
                gaping: { open: 1.12, foot: '#4d1d12', face: '#8a4a30', edge: '#c9a273' } },
-      sit: { most: 260, share: 0.16, back: 1.3, ends: 0.16 },
+      sit: { most: 260, share: 0.16, back: 1.2, ends: 0.16 },
     },
     'larix laricina': {
-      len: 0.1, wid: 0.045, young: 0.25, spread: 1, along: true,
+      len: 0.1, wid: 0.056, young: 0.25, spread: 1, along: true,
       cone: { len: 0.0155, rad: 0.0058, scales: 15, few: 8, skew: 0.8, blunt: 0.5, plate: [2.1, 1.5] },
       crowd: [[[0.014, 0.3, 1], [0.034, -0.5, 0.9], [0.05, 0.5, 1.1], [0.078, -0.2, 0.95]], [[0.02, -0.4, 1.05], [0.044, 0.4, 0.95], [0.066, -0.1, 1]],
               [[0.01, 0.5, 0.9], [0.024, -0.3, 1.05], [0.04, 0.2, 1], [0.062, -0.6, 0.95], [0.086, 0.3, 1.05]]],
-      looks: { rose: { open: 0.1, small: 0.8, foot: '#4a1026', face: '#7c2340', edge: '#97405a' }, summer: { open: 0.16, foot: '#b8404c', face: '#cb7d60', edge: '#c9a27c' },
-               fresh: { open: 0.62, foot: '#5c2c18', face: '#b56c40', edge: '#d1976a' }, old: { open: 0.7, foot: '#3a2a20', face: '#876550', edge: '#a4866c' } },
+      looks: { flower: { open: 0.1, small: 0.8, foot: '#4a1026', face: '#7c2340', edge: '#97405a' }, green: { open: 0.16, foot: '#b8404c', face: '#cb7d60', edge: '#c9a27c' },
+               fruit: { open: 0.62, foot: '#5c2c18', face: '#b56c40', edge: '#d1976a' }, held: { open: 0.7, foot: '#3a2a20', face: '#876550', edge: '#a4866c' } },
       sit: { most: 500, share: 0.3, back: 1, ends: 0.24, twig: 'beside' },
     },
     'juniperus communis': {
@@ -93,9 +95,9 @@
       sit: { most: 420, share: 0.32, back: 1, ends: 0.3, twig: 'beside' },
     },
     'juniperus horizontalis': {
-      len: 0.07, wid: 0.03, spread: 1, young: 0.35, berry: 0.003, many: [4, 6, 3], ripe: [0.8, 0.7, 0.9], early: 0.35,
-      looks: { blue: ['#5d7096', '#94a8c9', '#c6d4e8'], green: ['#7d9670', '#a6b996', '#cfd8bf'] },
-      sit: { most: 420, share: 0.2, back: 1, ends: 0.16, twig: 'beside' },
+      len: 0.03, wid: 0.03, spread: 1, young: 0.35, berry: 0.003, many: [2, 3, 2], ripe: [0.8, 0.7, 0.9], early: 0.35,
+      looks: { blue: ['#5d7096', '#8ea3c6', '#b4c5de'], green: ['#728a68', '#93a886', '#b4c2a4'] },
+      sit: { most: 260, share: 0.09, back: 1, ends: 0.07, twig: 'beside' },
     },
   };
 
@@ -161,45 +163,45 @@
   for (const name in KINDS) {
     const T = KINDS[name], sit = T.sit;
     WOODY_MODELS[name] = {
-      key: name, makes: { flowers: true, fruit: true }, spread: T.spread || 1, over: T.over || 0,
+      key: name, makes: { flowers: false, fruit: true }, spread: T.spread || 1, over: T.over || 0,
       parts: [{
-        name: T.berry ? 'berries' : 'cones', len: T.len, wid: T.wid, variants: T.berry ? T.many.length : T.crowd.length, tile: 128,
+        name: T.berry ? 'berries' : 'cones', lasting: true, len: T.len, wid: T.wid, variants: T.berry ? T.many.length : T.crowd.length, tile: 128,
         stage(p, month) {
           const grown = p.drawn && p.drawn.mature_h;
-          if (grown && p.height_m < T.young * grown) return '';
+          if ((p.opacity == null ? 1 : p.opacity) < 0.25 || (grown && p.height_m < T.young * grown)) return '';       // nearly gone, or too young to bear
           const y = woodyYear(p, month), b = y.bloom;
-          if (T.berry) return y.held || (y.fruit !== null && y.fruit >= 0) ? 'ripe' : 'green';
-          if (T.shields) return 'shut';
-          if (b === null) return 'old';
-          if (T.looks.rose) return b >= 0 && b <= 1 ? 'rose' : b > 1 && b <= 4 ? 'summer' : b > 4 ? 'fresh' : 'old';
-          return b > 1 && b <= 3 ? 'green' : b > 3 && b <= 5 ? 'fresh' : 'old';
+          if (T.berry) return y.fruit !== null && y.fruit >= 0 && y.fruit <= 1 ? 'fruit' : y.held ? 'held' : 'green';
+          if (T.shields || b === null) return 'held';
+          if (T.looks.flower) return b >= 0 && b <= 1 ? 'flower' : b > 1 && b <= 4 ? 'green' : b > 4 ? 'fruit' : 'held';
+          return b > 1 && b <= 3 ? 'green' : b > 3 && b <= 5 ? 'fruit' : 'held';
         },
         sit: Object.assign({ how: T.hangs ? 'hang' : 'along' }, sit),
         build(B, o) {
           const rnd = o.rnd;
           if (T.berry) {
-            const n = Math.max(2, Math.round(T.many[o.v] * o.H / T.len)), share = o.stage === 'ripe' ? T.ripe[o.v] : T.early;
+            const n = Math.max(2, Math.round(T.many[o.v] * o.H / T.len)), share = o.stage === 'green' ? T.early : T.ripe[o.v];
             for (let i = 0; i < n; i++) {
               const a = i * 2.39996 + rnd(), out = [Math.cos(a), 0, Math.sin(a)], r = T.berry * (0.85 + 0.3 * rnd()), blue = rnd() < share;
               berry(B, _hdAdd([0, o.H * (0.06 + 0.86 * (i + 0.2 + 0.6 * rnd()) / n), 0], _hdMul(out, 0.0012)), _hdUnit(_hdAdd(out, [0, 0.35 * (rnd() - 0.3), 0])), blue ? r : 0.9 * r, blue ? T.looks.blue : T.looks.green);
             }
             return;
           }
+          const look = (stage) => T.looks[stage] || T.looks.held;
           T.crowd[o.v].forEach((c, i) => {
             const [y, side, size, turn] = c;
             if (T.hangs) {
               // Down from under the last of the twig, which runs out from the plant (-z here is back along it).
               const last = o.stage === 'green' && i % 5 === 3, axis = _hdUnit([0.32 * side, 1, 0.22 * Math.sin(turn * 3)]);
               handTube(B.pig, [[0.004 * side, -0.004, y], [0.006 * side, 0.004, y]], 0.0011, 3, handLit(rgb('#7a5638'), 0.1));
-              cone(B, [0.006 * side, 0.002, y], axis, T, T.looks[last ? 'old' : o.stage], turn, size);
+              cone(B, [0.006 * side, 0.002, y], axis, T, look(last ? 'held' : o.stage), turn, size);
             } else if (T.along) {
               if (y > o.H - 0.008) return;
               const out = _hdUnit([Math.sin(side), 0.3, Math.cos(side)]);
               // Last year's, open, among this year's.
-              cone(B, _hdMul(out, 0.0022).map((v, k) => v + (k === 1 ? y : 0)), out, T, T.looks[i % 4 === 2 && o.stage !== 'fresh' ? 'old' : o.stage], side * 5 + i, size);
+              cone(B, _hdMul(out, 0.0022).map((v, k) => v + (k === 1 ? y : 0)), out, T, look(i % 4 === 2 && o.stage !== 'fruit' ? 'held' : o.stage), side * 5 + i, size);
             } else {
               const a = side, out = [Math.cos(a), 0, Math.sin(a)];
-              cone(B, _hdAdd([0, y, 0], _hdMul(out, 0.004)), _hdUnit(_hdAdd(_hdMul(out, 0.85), [0, 0.7, 0])), T, T.looks[turn], a * 3, size, _hdAdd(_hdMul(out, -0.55), [0, 0.5, 0]));
+              cone(B, _hdAdd([0, y + 0.016, 0], _hdMul(out, 0.004)), _hdUnit(_hdAdd(_hdMul(out, 0.85), [0, 0.7, 0])), T, T.looks[turn], a * 3, size, _hdAdd(_hdMul(out, -0.55), [0, 0.5, 0]));
             }
           });
         },

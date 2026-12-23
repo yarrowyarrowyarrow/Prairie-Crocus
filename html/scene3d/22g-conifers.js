@@ -34,10 +34,12 @@
 // curves on toward the tip; `held` the share of a twig's length, from its
 // tip, that keeps its needles; `new` how much paler this year's are; `white`
 // how white its upper side is, the side toward the twig's tip (a juniper's).
-// `winter`: what the needles' colour is by in the cold months (`tint`).
+// `winter`: what the needles' colour is by in the cold months (`tint`), and
+// `rust` what its newest turn to.
 // `side`, `angle`, `aspect`: as a leafy row's; `taper`: the spray narrows to
 // its tip as a fern does, more than 1 faster; `sub`: metres between the twigs
-// on a side twig. `clump`: how wide one brush is, which is what the eye takes
+// on a side twig. `ring`: side twigs in rings instead, `year` metres apart (a
+// year's growth), `many` to one, each `share` as long as what grew above it. `clump`: how wide one brush is, which is what the eye takes
 // for the leaf from across a yard. `dark` and `inner`: how much its own needles
 // and its own depth keep off it; `tint`: what the catalogue's colour, which is
 // a whole tree's seen from off, is a needle's by (measured in photographs).
@@ -82,11 +84,11 @@ const NEEDLE_BY_SPECIES = {
     twig: { col: '#a5744a', old: '#6e5a48', r: 0.0012, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0024, col: '#5a4636' } },
   // Threes, sharp, standing straight out, a white stripe down each one's upper side.
   'juniperus communis': { low: { limbs: 44, edge: 0.34, skirt: 0.36, bare: 0.2, wide: 0.34, side: 0.85, hang: -0.25, flat: 1.2, up: 0.55, per: 2.4, rise: 0.5, sink: 0.05, wood: 0.45 }, aspect: 0.78, side: 0.022, angle: 0.8, taper: 0.6, sub: 0.024, plane: 0.8, climb: 0.1, clump: 0.026, through: 0.2, gloss: 0.3,
-    tint: [1.85, 2.1, 1.25], winter: [1.15, 0.68, 1.4],
+    tint: [1.85, 2.1, 1.25], winter: [0.88, 0.66, 0.5],
     needle: { borne: 'whorl', long: 1.4, wide: 0.0017, per: 210, stand: 0.9, sweep: 0.1, bow: -0.12, held: 1, new: 0.4, white: 0.5 },
     twig: { col: '#b08a58', old: '#8a6a4a', r: 0.0011, zig: 0.02 } },
   // Cords of scales, blue-green, in close ferny sprays that stand up off trailing limbs.
-  'juniperus horizontalis': { low: { limbs: 46, edge: 0.7, skirt: 0.2, bare: 0.1, wide: 0.3, side: 0.8, hang: -0.5, flat: 1.1, up: 0.7, per: 2.2, rise: 0.12, sink: 0.035, wood: 0.5 }, winter: [1.05, 0.66, 0.55], aspect: 0.6, side: 0.011, angle: 0.7, taper: 0.6, sub: 0.008, plane: 0.7, climb: 0.25, clump: 0.014, through: 0.16, gloss: 0.25,
+  'juniperus horizontalis': { low: { limbs: 46, edge: 0.7, skirt: 0.2, bare: 0.1, wide: 0.3, side: 0.8, hang: -0.5, flat: 1.1, up: 0.7, per: 2.2, rise: 0.12, sink: 0.035, wood: 0.5 }, winter: [0.72, 0.78, 0.44], rust: '#8f6344', aspect: 0.6, side: 0.011, angle: 0.7, taper: 0.6, sub: 0.008, plane: 0.7, climb: 0.25, clump: 0.014, through: 0.16, gloss: 0.25,
     needle: { borne: 'scale', wide: 0.0013, per: 2300, stand: 0.36, sweep: 0, bow: 0, held: 1, new: 0.5 },
     twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0009, zig: 0.03 }, bud: { len: 0 } },
 };
@@ -177,9 +179,11 @@ function needledBuild(row, L, h, g, seed, how) {
   const twig = (from, dir, len, r, order) => {
     const toward = _hdUnit(_hdAdd(dir, _hdMul(up, row.climb * (order ? 1 : 0.3))));
     const pts = handPath(from, dir, toward, len, order ? 5 : 8, 1).map((q, i) => (i ? _hdAdd(q, [(rnd() - 0.5) * tw.zig * len, 0, (rnd() - 0.5) * tw.zig * len]) : q));
+    const first = B.wood.idx.length;
     sprigTwig(B, pts, r, Math.max(0.0005, r * 0.5), order > 1 ? E.young : E.old, E.young, 4);
     const e = pts[pts.length - 1], dirE = _hdUnit(_hdSub(e, pts[pts.length - 2]));
     B.ends.push([e[0], e[1], e[2], ...dirE]);
+    B.twigs[B.ends.length - 1] = { from: from, idx: [first, B.wood.idx.length] };        // for what is photographed along it (22k)
     if (row.bud.len) _spBud(B, e, dirE, row.bud.len, row.bud.wid, E.bud);
     // How much of it is needled: all of it, or what the last few years' growth is.
     const kept = N.held >= 1 ? len : Math.min(len, N.held * (0.8 + 0.4 * rnd()));
@@ -228,9 +232,12 @@ function needledBuild(row, L, h, g, seed, how) {
 // at random to a clump of leaves at each end, which is a broadleaf's way
 // (`_crLimbs`, 03e-crowns.js), were poles with bunches on them.
 function _crTiers(G, trunks) {
-  const P = G.P, rng = G.rng, { H, R } = P, T = P.tier, tr = trunks[0], up = [0, 1, 0];
+  const P = G.P, rng = G.rng, { H, R } = P, T = P.tiers, tr = trunks[0], up = [0, 1, 0];
   const y0 = Math.max(0.02, P.base) * H, y1 = 0.965 * H, groups = Math.max(3, Math.round((y1 - y0) / Math.max(T.gap, H / 64))), limbs = [];
   const turn = rng() * 6.283;
+  // A pine is a cone while it is young, and loses the shape as it grows.
+  const cone = P.form === 'irregular' ? _wdClamp((0.9 - P.tier) / 0.5, 0, 1) : 0, own = G.env;
+  if (cone) G.env = (t) => (t < P.base * 0.98 ? 0 : cone * (0.12 + 0.88 * crownEnvelope('conical', t, P.base)) + (1 - cone) * own(t));
   for (let g = 0; g < groups; g++) {
     for (let k = 0; k < T.each; k++) {
       const y = y0 + (y1 - y0) * (g + 0.5 + (rng() - 0.5) * 0.7) / groups, u = _wdClamp((y - y0) / (y1 - y0), 0, 1);
@@ -283,6 +290,7 @@ function _crClothe(G, limbs, T) {
       const b = T.wide * l * Math.min(1, 0.5 + (s - T.bare) / 0.3) * Math.pow(1 - s, 0.7) * (0.7 + 0.6 * rng()) + 0.03, w = T.side * (1 - 0.3 * s) * (0.8 + 0.4 * rng());
       const to = _lbUnit([d[0] * Math.cos(w) + across[0] * side * Math.sin(w), d[1] * Math.cos(w) + across[1] * side * Math.sin(w) - T.hang * (0.3 + 1.4 * rng()) * (1 - 0.7 * u), d[2] * Math.cos(w) + across[2] * side * Math.sin(w)]);
       const from = _crAt(pts, s), end = _lbAdd(from, to, b);
+      end[1] = Math.max(end[1], Math.min(from[1], 0.05));                                        // on the grass, not under it
       if (b > 0.12 && !T.sink) woodStrip(G.S, from, end, Math.max(0.002, 0.35 * r * (1 - 0.5 * s)), 0.0016, shade);
       G.shoots.push({ a: from, b: end });
     }

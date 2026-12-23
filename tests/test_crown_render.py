@@ -162,7 +162,9 @@ class TheCrownInTheRealViewer(unittest.TestCase):
         self.assertLess(bare["cover"], 0.35 * leafy["cover"])
         self.assertGreater(self._crown("aspen_winter")["scale"][1], 5)
         self.assertGreater(self._branches("aspen_winter")["scale"][1], 5)
-        self.assertIsNone(self._crown("spruce_winter")["pictured"], "needles are painted sprays still")
+        spruce = self._crown("spruce_winter")["pictured"]          # its own needles since V4.65, and all of them kept
+        self.assertEqual(spruce["state"], "leaf")
+        self.assertAlmostEqual(spruce["cover"], self._crown("Picea glauca")["pictured"]["cover"], delta=0.02)
         self.assertGreater(self._crown("spruce_winter")["scale"][1], 5)
 
     def test_a_poplars_catkins_are_drawn_in_april(self):

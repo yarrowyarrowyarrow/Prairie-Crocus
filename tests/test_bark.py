@@ -139,12 +139,16 @@ class TheSpecies(unittest.TestCase):
     def setUpClass(cls):
         cls.got = run_node(_code() + "console.log(JSON.stringify([WOODY_BARKS, BARK_LOOKS, Object.keys(BARK_SHEETS)]));")
 
-    def test_each_is_a_tree_or_a_shrub_the_catalogue_has(self):
+    def test_each_is_a_woody_plant_the_catalogue_has(self):
+        """A tree or a shrub, or a groundcover drawn as a shrub's body: the
+        Creeping Juniper is recorded as a groundcover and is wood all the same."""
+        from src.shrub_habit import form_for
         rows = _catalogue()
         for key in self.got[0]:
             with self.subTest(key):
                 self.assertIn(key, rows)
-                self.assertIn(rows[key]["plant_type"], ("tree", "shrub"))
+                self.assertTrue(rows[key]["plant_type"] in ("tree", "shrub") or form_for(rows[key]),
+                                "nothing in it is wood")
 
     def test_each_look_is_a_pattern_there_is_in_colours_there_are(self):
         rows, classes, sheets = self.got

@@ -211,8 +211,8 @@ function woodySpraysCan() {
 function _spTake(sp, S) {
   const row = sp.row, o = row.leaf, u = _spPhotoLeaf().uniforms, [w, h] = _spTile();
   u.uCol.value.set(...(S.from ? sprigGreen(row, S) : [S.ref.r, S.ref.g, S.ref.b]));      // (bare: none are drawn)
-  const opening = S.state === 'young' && row.new ? new THREE.Color(row.new) : null;
-  u.uNew.value.set(...(opening ? [opening.r, opening.g, opening.b, 0.9 - 0.6 * S.grown] : [0, 0, 0, 0]));
+  const other = S.state === 'young' ? row.new : S.cold ? row.rust : '', opening = other ? new THREE.Color(other) : null;        // (a juniper's tips are bronze in the cold)
+  u.uNew.value.set(...(opening ? [opening.r, opening.g, opening.b, 0.9 - 0.6 * (S.grown || 0)] : [0, 0, 0, 0]));
   u.uBack.value.set(...row.back);
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
