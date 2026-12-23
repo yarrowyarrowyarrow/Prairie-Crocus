@@ -128,7 +128,7 @@ function _bkDash(S, cx, cy, a, b, rough, put) {
   }
 }
 
-// ── the eight ───────────────────────────────────────────────────────────────
+// ── the ten ─────────────────────────────────────────────────────────────────
 // Each fills S.tone, S.mark, S.bare (0 to 1), S.high (metres) and S.dull
 // (roughness). S.w by S.h texels of S.mm metres.
 
@@ -208,7 +208,7 @@ function _bkPores(S) {
   }
 }
 
-// An aspen's bole, a young poplar's: smooth and matt, hardly mottled, with
+// A young poplar's bole, a willow's, an alder's: smooth and matt, hardly mottled, with
 // hair-thin lines across it, small dots, and a few dark eyes where limbs were.
 function _bkSmooth(S) {
   const { w, h, mm, rnd } = S, N = w * h;
@@ -360,6 +360,111 @@ function _bkStem(S) {
   }
 }
 
+// A grown cherry's bole: satin, fine lines across it like the grain of silk,
+// and across them dark pores shaped like a half-shut eye, two or three
+// centimetres long, each with pale corky lips standing up round it, some in
+// short rows; a pale patch of lichen here and there.
+function _bkLens(S) {
+  const { w, h, mm, rnd } = S, N = w * h;
+  const big = _bkMix(S, 81, [[1, 2, 13], [0.7, 4, 29]]), line = _bkMix(S, 82, [[1, 4, 180], [0.7, 9, 380], [0.4, 30, 500]]);
+  const rag = _bkMix(S, 83, [[1, 50, 180], [0.7, 110, 360]]), spot = _bkMix(S, 84, [[1, 4, 13], [0.7, 9, 31], [0.5, 26, 80]]), grit = _bkMix(S, 85, [[1, 140, 320]]);
+  for (let n = 0; n < N; n++) {
+    const lichen = _bkStep(0.665, 0.70, spot[n]);
+    S.tone[n] = 0.8 * _bkStep(0.28, 0.75, big[n]) + 0.55 * (line[n] - 0.5) + 0.06;
+    S.bare[n] = lichen * (0.42 + 0.4 * grit[n]);
+    S.high[n] = 0.00022 * (line[n] - 0.5) + 0.0006 * (big[n] - 0.5) + 0.0004 * lichen; S.dull[n] = 0.58 + 0.35 * lichen;
+  }
+  // One of them, `a` metres long: its own dark, and the lips, half as high again.
+  const eye = (cx, cy, a, open) => {
+    const ra = a / 2 / mm, rb = Math.max(1.2, ra * open), x0 = Math.floor(cx - 1.35 * ra), x1 = Math.ceil(cx + 1.35 * ra);
+    for (let y = Math.floor(cy - 2.6 * rb); y <= cy + 2.6 * rb; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const n = ((y % h) + h) % h * w + ((x % w) + w) % w, u = Math.abs(x - cx) / ra, v = Math.abs(y - cy) / rb;
+        const e = u < 1 ? Math.pow(1 - u * u, 0.8) : 0, d = v - e + (rag[n] - 0.5) * 0.55, tip = _bkStep(1.32, 0.9, u);
+        const hole = u < 1 ? 1 - _bkStep(-0.22, 0.10, d) : 0, lip = (1 - hole) * tip * (1 - _bkStep(0.25, 0.95, d)) * (0.35 + 0.65 * _bkStep(0.40, 0.62, rag[n]));
+        if (hole > 0) {                              // (with a crumb of cork left in it)
+          S.mark[n] = Math.max(S.mark[n], hole * (0.96 - 0.55 * _bkStep(0.60, 0.72, grit[n]) * _bkStep(0.5, 0.1, v)));
+          S.bare[n] *= 1 - hole; S.high[n] -= 0.0016 * hole; S.dull[n] = 0.95;
+        }
+        if (lip > 0) { S.bare[n] = Math.max(S.bare[n], 0.27 * lip); S.tone[n] *= 1 - 0.7 * lip; S.high[n] += 0.0014 * lip; S.dull[n] = 0.85; }
+      }
+    }
+  };
+  const area = w * h * mm * mm;
+  for (let i = 0; i < Math.round(1500 * area); i++) {          // the small ones, a dash of cork each
+    const a = 0.003 + 0.007 * rnd() * rnd();
+    _bkDash(S, rnd() * w, rnd() * h, a, 0.0012 + 0.0008 * rnd(), rag, (n, q) => { S.bare[n] = Math.max(S.bare[n], 0.45 * q); S.high[n] += 0.0003 * q; });
+  }
+  for (let i = 0; i < Math.round(290 * area); i++) {
+    let x = rnd() * w;
+    const y = rnd() * h, run = rnd() < 0.3 ? 2 + Math.floor(rnd() * 2) : 1;
+    for (let j = 0; j < run; j++) {
+      const a = (0.012 + 0.024 * rnd() * (0.4 + 0.6 * rnd())) * (run > 1 ? 0.8 : 1);
+      eye(x, y + (rnd() - 0.5) * 0.004 / mm, a, 0.20 + 0.11 * rnd());
+      x += (1.25 * a + 0.003 * rnd()) / mm;
+    }
+  }
+  for (let i = 0; i < Math.round(9 * area); i++) {             // a crack up it
+    const x = rnd() * w, y = rnd() * h;
+    for (let j = 0; j < 4; j++) {
+      _bkDash(S, x + (rnd() - 0.5) * 0.006 / mm, y + j * 0.016 / mm, 0.0022, 0.022, rag, (n, q) => { S.mark[n] = Math.max(S.mark[n], 0.75 * q); S.high[n] -= 0.0012 * q; });
+    }
+  }
+}
+
+// An aspen's bole: chalk-smooth, ringed with fine bowed creases, freckled
+// black, and black and broken where each limb was: a ragged scar a hand wide,
+// cork standing out of it, cracks running on from both its ends, and the lines
+// of the collar bent down over it.
+function _bkAspen(S) {
+  const { w, h, mm, rnd } = S, N = w * h;
+  const big = _bkMix(S, 91, [[1, 3, 5], [0.7, 6, 12], [0.4, 15, 30]]), line = _bkMix(S, 92, [[1, 4, 70], [0.6, 9, 150]]);
+  const rag = _bkMix(S, 93, [[1, 40, 60], [0.7, 85, 120]]), tear = _bkMix(S, 94, [[1, 9, 22], [0.8, 20, 50], [0.6, 48, 110]]);
+  const cork = _bkMix(S, 95, [[1, 60, 90], [0.8, 130, 200]]);
+  for (let n = 0; n < N; n++) {
+    S.tone[n] = _bkStep(0.25, 0.78, big[n]) * 0.8 + 0.35 * (line[n] - 0.5);
+    S.high[n] = 0.0007 * (big[n] - 0.5) + 0.0003 * (line[n] - 0.5); S.dull[n] = 0.86;
+  }
+  const area = w * h * mm * mm, put = (k, deep) => (n, q) => {
+    S.mark[n] = Math.max(S.mark[n], q * k); S.high[n] += deep * q; S.dull[n] = 0.94;
+  };
+  // A line across it, bowed by `bow` of its length, thinning to both ends.
+  const crease = (x, y, a, bow, thick, k, deep) => {
+    const steps = Math.max(5, Math.round(a / 0.012));
+    for (let j = 0; j <= steps; j++) {
+      const t = 2 * j / steps - 1;
+      _bkDash(S, x + t * a / 2 / mm, y + bow * a * t * t / mm, 1.5 * a / steps, thick * (1.1 - 0.75 * Math.abs(t)), rag, put(k * (1 - 0.6 * t * t), deep));
+    }
+  };
+  for (let i = 0; i < Math.round(3600 * area); i++) {          // freckles, most in rows
+    const a = 0.0014 + 0.0046 * rnd() * rnd() * rnd(), row = rnd() < 0.3 ? 3 + Math.floor(rnd() * 4) : 1, y = rnd() * h;
+    let x = rnd() * w;
+    for (let j = 0; j < row; j++) { _bkDash(S, x, y + (rnd() - 0.5) * 0.003 / mm, a * (1 + 0.8 * rnd()), a, rag, put(0.4 + 0.55 * rnd(), 0.0004)); x += (0.004 + 0.008 * rnd()) / mm; }
+  }
+  for (let i = 0; i < Math.round(70 * area); i++) crease(rnd() * w, rnd() * h, 0.06 + 0.26 * rnd() * rnd(), 0.10 * (rnd() - 0.3), 0.0024, 0.50 + 0.35 * rnd(), -0.0011);
+  for (let i = 0; i < Math.round(26 * area); i++) {            // a small one, healed over
+    const a = 0.008 + 0.013 * rnd();
+    _bkDash(S, rnd() * w, rnd() * h, a * (1.1 + 0.6 * rnd()), a, tear, put(0.95, 0.0016));
+  }
+  const scars = Math.max(3, Math.round(8.5 * area));
+  for (let i = 0; i < scars; i++) {
+    // (Each in its own share of the height, or two of the few meet and the rest is bare.)
+    const cx = rnd() * w, cy = (i + 0.15 + 0.7 * rnd()) / scars * h, a = 0.070 + 0.075 * rnd(), ra = a / 2 / mm, rb = ra * (0.48 + 0.34 * rnd());
+    for (let y = Math.floor(cy - 2.2 * rb); y <= cy + 2.2 * rb; y++) {
+      for (let x = Math.floor(cx - 2.4 * ra); x <= cx + 2.4 * ra; x++) {
+        const n = ((y % h) + h) % h * w + ((x % w) + w) % w, u = Math.abs(x - cx) / ra, v = Math.abs(y - cy) / rb;
+        // (Wide where it is thin: the torn ends run on along the creases.)
+        const d = Math.pow(u, 1.5) * (0.42 + 0.9 * v) + Math.pow(v, 1.6) + 2.1 * (tear[n] - 0.5) + 0.7 * (rag[n] - 0.5), q = 1 - _bkStep(0.72, 0.94, d);
+        if (q <= 0) continue;
+        const crumb = _bkStep(0.50, 0.66, cork[n]) * _bkStep(0.9, 0.3, d);
+        S.mark[n] = Math.max(S.mark[n], q * (1 - 0.7 * crumb)); S.bare[n] = Math.max(S.bare[n], 0.8 * crumb * q);
+        S.high[n] += q * (0.0014 + 0.0075 * (cork[n] - 0.42)); S.dull[n] = 0.97;
+      }
+    }
+    for (let j = 0; j < 3; j++) crease(cx + 0.2 * (rnd() - 0.5) * ra, cy + (1.15 + 0.40 * j) * rb, a * (1.45 + 0.35 * j), -0.15 + 0.03 * j, 0.0052 - 0.0010 * j, 1 - 0.14 * j, 0.0006);
+  }
+}
+
 // ── one sheet ───────────────────────────────────────────────────────────────
 
 // `T` metres wide, `tall` times as high; `deep` how much of the relief's own
@@ -374,6 +479,8 @@ const BARK_SHEETS = {
   strips: { T: 0.22, tall: 1, deep: 0.8, paint: _bkStrips },
   old:    { T: 0.56, tall: 1, deep: 0.75, paint: _bkOld },
   stem:   { T: 0.05, tall: 3, deep: 1.0, px: 256, paint: _bkStem },      // (a fifth of a millimetre a texel)
+  lens:   { T: 0.44, tall: 2, deep: 1.0, paint: _bkLens },
+  aspen:  { T: 0.60, tall: 2, deep: 0.9, paint: _bkAspen },
 };
 
 // The bytes of one sheet: `skin` is tone, mark, bare and how high it stands

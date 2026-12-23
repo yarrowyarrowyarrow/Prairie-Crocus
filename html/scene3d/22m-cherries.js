@@ -70,10 +70,13 @@
 // **The Pin Cherry**, *Prunus pensylvanica*:
 //   * in blossom (503052596, Edmonton; 508124159; 8278424): umbels, four to
 //     seven flowers on thin green stalks of 1.5 to 2.5 cm from one point in a
-//     cup of brown bud scales, on short spurs along the end of a branch, so
-//     close that the flowers nearly touch, in two or three lobes; a flower 1.2
-//     to 1.5 cm, its petals round on a narrow claw and apart at the foot, a
-//     gold cup, and stamens as long as the petals, a halo of fine points;
+//     cup of brown bud scales, on short spurs along the end of a branch, a
+//     half-open leaf or two at each; a flower 1.2 to 1.5 cm, its petals like
+//     the bowls of spoons, clear of each other, round a small green eye, and
+//     fine white stamens as long as they are, a gold head on each. (The owner,
+//     of the first build, whose umbels touched all along and whose eyes were
+//     brass: *"Bark and flowers need improvement"*, over 284062946, 41619346
+//     and 3808757 as well.);
 //   * in fruit (85548572, 212167734): cherries of 7 to 8 mm hanging on long
 //     stalks from one point, yellow-green, then orange-red, shining, with the
 //     light coming through them. No photograph here shows one ripe: its bright
@@ -167,21 +170,18 @@
     },
     'prunus pensylvanica': {
       len: 0.125, wid: 0.1, spread: 0.5, form: 'umbel', back: 0.5,
-      knots: [[[0.1, 5, 0.008], [0.16, 6, 0.014], [0.23, 6, 0.012], [0.31, 5, 0.007], [0.42, 6, 0.012], [0.49, 7, 0.016], [0.56, 6, 0.015],
-               [0.65, 6, 0.01], [0.73, 7, 0.015], [0.78, 6, 0.012], [0.83, 6, 0.008], [0.87, 7]],
-              [[0.2, 5, 0.01], [0.26, 6, 0.015], [0.33, 7, 0.016], [0.4, 6, 0.01], [0.49, 5, 0.008], [0.57, 7, 0.016], [0.63, 7, 0.016],
-               [0.69, 6, 0.012], [0.74, 6, 0.013], [0.79, 6, 0.011], [0.83, 5, 0.008], [0.87, 7]],
-              [[0.05, 4, 0.008], [0.12, 6, 0.013], [0.19, 6, 0.012], [0.27, 5, 0.008], [0.36, 6, 0.013], [0.42, 7, 0.016], [0.49, 6, 0.014],
-               [0.6, 6, 0.01], [0.69, 7, 0.016], [0.75, 7, 0.014], [0.81, 6, 0.008], [0.87, 7]]],
+      knots: [[[0.16, 5, 0.014], [0.31, 5, 0.01], [0.42, 6, 0.013], [0.56, 5, 0.015], [0.73, 6, 0.014], [0.87, 6]],
+              [[0.2, 5, 0.012], [0.33, 6, 0.016], [0.49, 5, 0.01], [0.63, 6, 0.016], [0.75, 5, 0.012], [0.87, 7]],
+              [[0.12, 4, 0.012], [0.27, 5, 0.01], [0.42, 6, 0.015], [0.6, 5, 0.012], [0.75, 6, 0.014], [0.87, 6]]],
       sway: [0.16, 0.26, 0.08], buds: 0.12, flower: 0.0148, stalk: 0.0175, thread: 0.00045, shut: [0.0055, 0.0024],
-      open: { slight: true, wid: 0.76, lean: 1.3, loose: 0.7, hollow: 0.08, cup: 0.25, stamens: 11, stamen: 0.88, spread: [0.4, 0.7] },
+      open: { slight: true, wid: 0.66, lean: 1.3, loose: 0.7, hollow: 0.12, cup: 0.17, stamens: 14, stamen: 0.86, spread: [0.3, 0.75], head: 0.14 },
       last: 0, held: [2, 3, 2], berry: 0.0038, round: [3, 6], glare: 0.9, glow: 0.45,
       hung: [[[-0.007, 0.028, 5], [0.005, -0.003, 4], [0.017, -0.031, 5]], [[-0.005, 0.022, 6], [0.014, -0.024, 5]],
              [[-0.008, 0.03, 4], [0.001, 0.008, 5], [0.013, -0.021, 4]]],
       mix: [[0, 0.1], [0, 0.22], [0, 0.14]], blush: 0,
       carry: { bud: [0.5, 900], flower: [0.5, 900], late: [0.5, 900], green: [0.5, 900], turn: [0.5, 900],
                fruit: [0.5, 900], held: [0.1, 120] },
-      petal: '#f8f7f3', shade: '#dfe5d2', cup: '#e0b032', pistil: '#b9b83e', anther: '#d8a53c', green: '#84a352', bud: '#f1f1e6',
+      petal: '#f8f7f3', shade: '#dfe5d2', cup: '#c2b04c', pistil: '#93a646', anther: '#dba943', green: '#84a352', bud: '#f1f1e6',
       unripe: '#9cb655', pale: '#dcc46e', turning: '#e07a3a', crimson: '#d8432e', wine: '#b01a26',
       ripe: '#d01f2a', sky: '#f3b9a4', glint: '#fbf4ef', stalk1: '#a2603f', dried: '#5a1c1c', stalk2: '#6a4638',
       sepal: '#9ab062', scale: '#7a4a34', rod: '#5f3f38',
@@ -312,8 +312,8 @@
       const f = handRing(ax, turn + i * 2.39996, F.spread[0] + F.spread[1] * ((i * 5) % 7) / 6), side = _hdCross(ax, f.r);
       const foot = _hdAdd(o, _hdMul(f.r, rim * 0.7)), long = r * F.stamen * (0.8 + 0.3 * ((i * 3) % 5) / 4), c = handLit(C.anther, 0.4);
       const head = _hdAdd(foot, _hdMul(f.t, long));
-      dart(P, head, _hdMul(f.t, -1), i % 2 ? side : f.n, long, r * 0.075, handLit(C.petal, 0.6), handLit(handMix(C.cup, C.petal, 0.3), 0.6));
-      dart(P, _hdSub(head, _hdMul(f.t, r * 0.04)), f.t, i % 2 ? side : f.n, r * 0.15, r * 0.14, c, c);
+      dart(P, head, _hdMul(f.t, -1), i % 2 ? side : f.n, long, r * 0.06, handLit(handMix(C.petal, C.shade, 0.7), 0.55), handLit(handMix(C.cup, C.petal, 0.35), 0.5));
+      dart(P, _hdSub(head, _hdMul(f.t, r * 0.04)), f.t, i % 2 ? side : f.n, r * 1.1 * F.head, r * F.head, c, c);
     }
   }
 

@@ -158,7 +158,10 @@ const WOODY_BARKS = {
   'populus tremuloides': {
     lift: 1.32,
     twig: ['#6b594c', 0.0050, 0.0140],
-    looks: [{ sheet: 'smooth', face: ['#d6d4cc', '#b8b6ab'], under: '#c9c9ba', mark: '#35312d' }],
+    looks: [
+      { sheet: 'smooth', face: ['#d2d0c4', '#b4b2a4'], under: '#c9c9ba', mark: '#35312d' },
+      { sheet: 'aspen', from: [0.022, 0.050], face: ['#dcdad3', '#bcbab0'], under: '#7d7267', mark: '#26221f' },
+    ],
     foot: { sheet: 'old', from: [0.085, 0.150], up: 0.8, face: ['#8d877d', '#5f5850'], under: '#d6d4c9', mark: '#2a2624' },
     brow: '#37322e',
   },
@@ -172,13 +175,16 @@ const WOODY_BARKS = {
       { sheet: 'paper', from: [0.012, 0.028], face: ['#4a302d', '#634540'], under: '#775248', mark: '#cfb79f' },
     ],
   },
-  // 38559367 and 27952475 (a grey bole with large dark lens-shaped pores
-  // across it), 2708051 (a younger one, darker and ringed).
+  // The owner: *"Bark and flowers need improvement."* 38559367 (a satin grey
+  // bole, dark eye-shaped pores with pale lips across it, lichen), 631776971
+  // (a younger one, browner, its pores tan), 2708051 (ringed dark and pale). An
+  // old one's foot is dark, its layers lifting (27952475): not drawn, for a tree
+  // as tall as is recorded is not yet that thick.
   'prunus pensylvanica': {
     lift: 1.3,
     looks: [
       { sheet: 'pores', face: ['#6a372b', '#88503d'], under: '#9d6a4c', mark: '#d0a077' },
-      { sheet: 'pores', grow: 3.2, from: [0.022, 0.055], face: ['#918b85', '#726a63'], under: '#86614f', mark: '#3f2a22' },
+      { sheet: 'lens', from: [0.016, 0.040], face: ['#9d9e9f', '#6b696a'], under: '#d3d0c8', mark: '#2f251f' },
     ],
   },
   // 625857260 and 157274970 (limbs and upper trunk in thin orange-tan flakes;

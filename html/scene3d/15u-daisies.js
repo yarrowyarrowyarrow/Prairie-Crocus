@@ -44,11 +44,18 @@
 //     flat disc. The leaves are blunt, toothed all round and clasp the stem;
 //     the stems pale, or red. In winter (104052476) the brown heads stand on
 //     stiff forked stems with their hooks still on;
-//   * **hairy golden aster** (*Heterotheca villosa*; 133695, 300264681,
-//     575326130): a low mound of many leaning stems, crowded with small oval
-//     grey leaves, soft with hair (538706923, 135632371); a head at each
-//     branch's end, a dozen to twenty narrow oval rays round loose orange
-//     florets, on a tall narrow cup; in seed a tan ball of down (327161455).
+//   * **hairy golden aster** (*Heterotheca villosa*), to which the owner came
+//     back (V4.77): *"FLowers should be lower to the ground in terms of
+//     structure"*, and ticked its petals, centre, cluster, place, leaves and
+//     habit. From the photographs they picked (292201739, 46564626, 327161455,
+//     575326130, 300264681): stems that lie out and turn up at their ends, in a
+//     low sprawling mound, crowded with small grey leaves, soft with hair; a
+//     head just over the leaves at the end of every short side branch, so that
+//     they stand at every height from the ground to the top and never on bare
+//     stalks above it (`reach`); eleven to fourteen strap rays, clear of each
+//     other and round at the end, round a small orange disc; in seed a tan ball
+//     of down (327161455), and once that has blown a pale star (`star`): the
+//     empty cup's bracts, spread flat.
 //
 // **Through the year**, each from the months recorded for it: the leaves;
 // buds; the heads opening over weeks, so buds, open heads and spent ones
@@ -60,19 +67,23 @@
 // clicks: the catalogue's orange for the blanketflower is the garden form's.
 // For the two of V4.74: gumweed's stems (five) and branches (eight to a stem,
 // which make the catalogue's forty, each with a side shoot), the hooks drawn
-// on a head (about forty, of a hundred), the golden aster's stems (eighteen)
-// and branches (two to each), and their colours.
+// on a head (about forty, of a hundred), the golden aster's stems (two dozen)
+// and branches (four to each), how many of its seed heads have blown (half),
+// and their colours.
 
 (function () {
   // `ray`: its length (m), its width as a share of that, where it is widest,
-  // how blunt its end, its teeth. `disc`: radius (m) and how far it domes.
+  // how blunt its end, its teeth; `blunt`, how wide it still is at its very end,
+  // where that is round and not drawn to a point. `disc`: radius (m) and how far it domes.
   // `leaves`: nodes (whole, light), from and to up the stem, leaves a node,
   // a leaf's length as a share of the height, its width as a share of that.
   // `low`: how much shorter its outermost stems are, for a plant that is a mound.
   // `deep`: how tall the cup under a head is, in radii of its disc. `down`: how
   // long the down of a head in seed.
   // `boughs`: a stem's branches (whole, light), where on it they leave, how far
-  // they lean, their leaves, and their own side `twigs` (whole, light).
+  // they lean, their leaves, and their own side `twigs` (whole, light); `reach`,
+  // how much of the way to the stem's top each climbs (nearly all of it, unsaid).
+  // `star`: the colour of a head whose seed has blown.
   // `hooks`: rows of curled scales on an open head's cup and on a bud, how many
   // to a row, their length in disc radii.
   const KINDS = {
@@ -95,11 +106,11 @@
       leaves: { n: [26, 6], from: 0.03, to: 0.95, per: 1, len: 0.075, most: 0.046, wide: 0.36, teeth: 8, peak: 0.55, foot: 0.75, tip: 0.8, stalk: 0 },
       basal: 0, seed: '#7a5636', dry: '#6b5644', fuzzy: false },
     'heterotheca villosa': {
-      green: '#8a9d7b', stems: [18, 17, 5], out: 0.29, lean: 0.5, low: 0.3, thick: 0.0016, stemA: '#8b775b', stemB: '#a8b194',
-      rays: [13, 7], ray: { len: 0.0098, wide: 0.27, peak: 0.6, tip: 0.5, teeth: 0, rows: 3 }, ray0: '#f1b400', ray1: '#f9d40a', foot: '',
-      disc: { rad: 0.0043, dome: 0.6, florets: 22, tall: 1.7 }, disc0: '#e6a51c', disc1: '#cd9320', cup: '#9caa82', ball: '#a4b189',
-      deep: 1.7, down: 2.3, dry: '#8f7a5c', boughs: { n: [2, 2], from: 0.62, to: 0.93, lean: 0.55, leaves: [9, 2] },
-      leaves: { n: [42, 7], from: 0.02, to: 0.97, per: 1, len: 0.075, most: 0.034, wide: 0.33, teeth: 0, peak: 0.55, foot: 0.4, tip: 0.9, stalk: 0.05 },
+      green: '#8a9d7b', stems: [21, 20, 7], out: 0.18, lean: 0.95, low: 0.36, thick: 0.0015, stemA: '#8b775b', stemB: '#a8b194',
+      rays: [11, 4], ray: { len: 0.0104, wide: 0.27, peak: 0.66, tip: 0.42, teeth: 0, rows: 3, blunt: 0.62 }, ray0: '#f1b400', ray1: '#f9d40a', foot: '',
+      disc: { rad: 0.0036, dome: 0.6, florets: 14, tall: 1.9 }, disc0: '#e6a51c', disc1: '#cd9320', cup: '#9caa82', ball: '#a4b189',
+      deep: 1.7, down: 2.3, star: '#e3dac8', dry: '#8f7a5c', boughs: { n: [4, 2], from: 0.26, to: 0.92, lean: 0.6, reach: 0.42, leaves: [9, 2] },
+      leaves: { n: [42, 8], from: 0.02, to: 0.985, per: 1, len: 0.075, most: 0.033, wide: 0.4, teeth: 0, peak: 0.55, foot: 0.4, tip: 0.9, stalk: 0.05 },
       basal: 0, seed: '#dac9a8', fuzzy: true },
   };
   let T = KINDS['helianthus pauciflorus'];
@@ -107,7 +118,7 @@
     if (!T.C) {
       T.C = { ray0: handRgb(T.ray0), ray1: handRgb(T.ray1), foot: T.foot ? handRgb(T.foot) : null,
               disc0: handRgb(T.disc0), disc1: handRgb(T.disc1), cup: handRgb(T.cup), ball: handRgb(T.ball),
-              stemA: handRgb(T.stemA), stemB: handRgb(T.stemB), seed: handRgb(T.seed), dry: handRgb(T.dry || '#5c4a3c'),
+              stemA: handRgb(T.stemA), stemB: handRgb(T.stemB), seed: handRgb(T.seed), star: T.star ? handRgb(T.star) : null, dry: handRgb(T.dry || '#5c4a3c'),
               spent: handRgb('#b08a3a'), hair: handRgb('#eeeee6') };
     }
     return T.C;
@@ -138,6 +149,17 @@
   // opened and darkened.
   function head(B, o, ax, state, old, dry, rnd) {
     const C = colours(), R = T.disc.rad * B.n(1, 1.15), whole = B.whole();
+    if (T.star && state === 'seed' && rnd() < 0.5) {
+      // Its seed blown: the cup's bracts spread flat, pale and shining, round what bore them.
+      const at = _hdAdd(o, _hdMul(ax, R * 0.4)), n = B.n(15, 7);
+      handLathe(B.pig, o, ax, [[0, R * 0.4], [R * 0.45, R * 0.75], [R * 0.75, 0]], B.n(6, 4), () => handLit(dry ? handMix(C.dry, C.star, 0.6) : C.star, 0.3));
+      for (let j = 0; j < n; j++) {
+        const f = handRing(ax, (j + 0.4 * rnd()) / n * 6.2832, 1.45 + 0.35 * rnd());
+        handSheet(B.pig, _hdAdd(at, _hdMul(f.r, R * 0.4)), f.t, f.n, { len: R * (1.7 + 0.7 * rnd()), wid: R * B.n(0.42, 0.7), rows: 1, cols: 1, profile: (x) => 1 - 0.85 * x,
+                                                                         col: (x) => handLit(handMix(C.star, C.dry, dry ? 0.35 : 0.25 * (1 - x)), 0.7) });
+      }
+      return;
+    }
     if (T.hooks) hooks(B, o, ax, R, state === 'bud', dry, rnd);
     if (state === 'bud' && T.hooks) return;
     if (state === 'bud') {
@@ -194,7 +216,7 @@
       const e = handSheet(B.pig, _hdAdd(top, _hdMul(f.r, rr * 0.85)), f.t, f.n, {
         len: len, wid: len * Y.wide * B.n(1, 1.3) * (spent ? 0.6 : 1), rows: B.n(Y.rows || 5, 2), cols: B.n(Y.rows ? 1 : 2, 1),
         // A wedge that ends square, for its teeth; else an oval drawn to its point.
-        profile: Y.teeth && !spent ? (x) => 0.3 + 0.7 * Math.pow(x, 0.8) : handOutline(Y.peak, 0.32, Y.tip, 1),
+        profile: Y.teeth && !spent ? (x) => 0.3 + 0.7 * Math.pow(x, 0.8) : Y.blunt && !spent ? (x) => Math.max(x > Y.peak ? Y.blunt : 0, handOutline(Y.peak, 0.32, Y.tip, 1)(x)) : handOutline(Y.peak, 0.32, Y.tip, 1),
         bend: spent ? [0, -1.2] : [0.12, -0.3 - 0.25 * rnd()],
         cup: spent ? 1.2 : -0.25, twist: (x) => tw * x,
         col: (x, u) => {
@@ -252,7 +274,7 @@
       const az = i * 2.39996 + rnd() * 0.5, out = Math.sqrt((i + 0.5) / stems);
       const c0 = [Math.cos(az) * W * T.out * out, 0, Math.sin(az) * W * T.out * out];
       const d0 = handDir(az, 1.571 - 0.04 - T.lean * out);
-      const len = H * (T.fuzzy ? 0.72 + 0.26 * rnd() : 0.82 + 0.17 * rnd()) * (T.low ? 1.02 - T.low * out * out : 1);
+      const len = H * (T.low ? (0.8 + 0.15 * rnd()) * (1.02 - T.low * out * out) : T.fuzzy ? 0.72 + 0.26 * rnd() : 0.82 + 0.17 * rnd());
       const pts = handPath(c0, d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.75)), len, B.n(8, 4), 1);
       handTube(B.pig, pts, (k) => T.thick * (1 - 0.5 * k), B.n(5, 3), (k) => {
         const c = dry ? C.dry : handMix(C.stemA, C.stemB, Math.min(1, k * 1.3)), v = 0.66 + 0.34 * Math.min(1, k * 4);
@@ -271,7 +293,7 @@
       // near to its level with a head at its end. In leaf they are short shoots.
       for (let b = 0; T.boughs && b < B.n(T.boughs.n[0], T.boughs.n[1]); b++) {
         const Q = T.boughs, k = Q.from + (Q.to - Q.from) * (b + rnd() * 0.5) / B.n(Q.n[0], Q.n[1]), q = handAlong(pts, k);
-        const f = handRing(q.dir, b * 2.39996 + i * 1.3, Q.lean + 0.25 * rnd()), bl = len * ((1 - k) * (0.75 + 0.3 * rnd()) + 0.05) * (mix || dry ? 1 : 0.6);
+        const f = handRing(q.dir, b * 2.39996 + i * 1.3, Q.lean + 0.25 * rnd()), bl = len * ((1 - k) * (Q.reach || 1) * (0.75 + 0.3 * rnd()) + 0.05) * (mix || dry ? 1 : 0.6);
         const sp = handPath(q.at, f.t, _hdUnit(_hdLerp(f.t, [0, 1, 0], 0.55)), bl, B.n(4, 2), 1);
         handTube(B.pig, sp, (x) => T.thick * (0.5 - 0.15 * x), B.n(4, 3), handLit(dry ? C.dry : handMix(C.stemA, C.stemB, 0.6), 0.1));
         if (!dry) {
