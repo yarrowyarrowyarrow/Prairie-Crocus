@@ -157,7 +157,8 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
     },
   };
 
-  const rgb = woodyHue, cone = (B, at, axis, T, L, turn, size, bow) => woodyCone(B, at, axis, T.cone, L, turn, size, bow, T.shields);
+  const rgb = woodyHue;
+  const cone = (B, at, axis, T, L, turn, size, bow) => woodyCone(B, at, axis, T.cone, L, turn, size, bow, T.shields);
 
   // A juniper's berry on `at`, `ax` the way out from its twig: a round thing
   // with a pale dust on it, thickest to the sky (+z here), and a small dark

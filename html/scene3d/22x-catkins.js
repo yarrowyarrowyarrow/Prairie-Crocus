@@ -58,7 +58,8 @@
   // How long the twig is, of a part `H` long, so that a thing `long` hung off its end is in the part's
   // own box: on one that dips, short of it by as far as that thing reaches on. And whether one hung from
   // `y` along it would reach back past the part's foot, as on a twig that stands: it goes bare there.
-  const twigOf = (v, H, long) => Math.min(0.96 * H, 1.05 * H - Math.max(0, -Math.sin(RISE[v % SLOPES])) * long);
+  // (One cut to a shoot of a branch end's picture, shorter than its `own` length, has a third more room.)
+  const twigOf = (v, H, long, own) => Math.min(0.96 * H, (H < 0.9 * own ? 1.3 : 1.05) * H - Math.max(0, -Math.sin(RISE[v % SLOPES])) * long);
   const past = (v, H, y, long) => y - Math.sin(RISE[v % SLOPES]) * long < -0.07 * H;
   // The numbers of the `j`th thing on a part, the same in both its builds, so that the lighter one's hangs where the full one's does.
   const ownOf = (o) => { const seed = Math.floor(o.rnd() * 1e6); return (j) => mulberry32(seed + 7919 * j); };
@@ -96,7 +97,7 @@
         len: 0.16, wid: 0.11, each: [1, 2, 1, 2, 1], ripe: 5, held: [2, 3, 2, 3, 2], crowd: [1, 2, 1, 1, 3], stalk: 0.006, stiff: true, twig: '#4f3a2f',
         cone: { len: 0.031, rad: 0.0047, scales: 84, skew: 0.8, blunt: 0.36, plate: [2.1, 1.35] },
         looks: { flower: { open: 0.12, small: 0.5, foot: '#6c8a34', face: '#93ac50', edge: '#c08a5a' }, green: { open: 0.24, foot: '#58722f', face: '#829a4a', edge: '#aebd74' },
-                 fruit: { open: 0.42, foot: '#6e4a2c', face: '#a9835a', edge: '#cdab82' }, held: { open: 0.62, foot: '#5c3a22', face: '#a67a50', edge: '#c39c72' } },
+                 fruit: { open: 0.42, foot: '#6e4a2c', face: '#a9835a', edge: '#cdab82' }, held: { open: 0.62, foot: '#54402e', face: '#94785a', edge: '#b29a7c' } },
         sit: { flower: [0.15, 140, 0.12], green: [0.45, 440, 0.35], fruit: [0.45, 440, 0.4], held: [0.22, 220, 0.08] },
       },
     },
@@ -264,13 +265,13 @@
   // The hazel's: a length of its bare twig, a bud at each bend of it, catkins
   // under some of them, and in flower a tuft of red threads out of others.
   function strung(B, o, S) {
-    const own = ownOf(o), open = o.stage !== 'rest', L = twigOf(o.v, o.H, open ? S.open.len[1] : S.shut.len), dn = plumb(o.v), n = Math.max(3, Math.round(S.nodes * o.H / S.len));
+    const own = ownOf(o), open = o.stage !== 'rest', L = twigOf(o.v, o.H, open ? S.open.len[1] : S.shut.len, S.len), dn = plumb(o.v), n = Math.max(3, Math.round(S.nodes * o.H / S.len));
     const pts = [[0, 0, 0]], r0 = own(0);
     for (let i = 1; i <= n; i++) pts.push([(i % 2 ? 1 : -1) * 0.0024, L * i / n, 0.003 * (r0() - 0.5)]);
     handTube(B.pig, pts, (k) => 0.0016 - 0.0006 * k, B.n(6, 3), (k) => handLit(handMix(rgb(S.twigA), rgb(S.twigB), k), 0.08), 1);
     for (let i = 1; i <= n; i++) {
       const r = own(i), at = pts[i], end = i === n, out = _hdUnit([(i % 2 ? 1 : -1) * (end ? 0.15 : 1), end ? 1 : 0.7, 0.5 * (r() - 0.5)]), few = open ? S.many : S.shutMany, of = Math.round(i * S.nodes / n);
-      const m = (o.stage === 'late' && (of + o.v) % 3 === 0) || past(o.v, o.H, at[1], open ? S.open.len[1] : S.shut.len) ? 0 : few[(of + o.v * 3) % few.length], red = o.stage === 'flower' && !m && r() < 0.75;
+      const m = (o.stage === 'late' && (2 * of + o.v) % 5 === 1) || past(o.v, o.H, at[1], open ? S.open.len[1] : S.shut.len) ? 0 : few[(of + o.v * 3) % few.length], red = o.stage === 'flower' && !m && r() < 0.75;
       const bud = red ? [rgb(S.budFoot), rgb(S.scaleBud)] : [rgb(S.budFoot), rgb(S.bud)], size = 0.0048 * (0.85 + 0.35 * r());
       handLathe(B.pig, _hdAdd(at, _hdMul(out, 0.0004)), out, handEgg(size, size * 0.32, B.n(5, 2), 0.85, 0.8), B.n(6, 3), (k, a) => handLit(handMix(bud[0], bud[1], 0.25 + 0.6 * k + 0.2 * Math.sin(a * 3 + k * 9)), 0.12));
       if (red) {
@@ -306,7 +307,7 @@
     if (st === 'held') {
       const dn = plumb(o.v), n = S.held[o.v % S.held.length];
       for (let i = 0; i < n; i++) {
-        const y = twigOf(o.v, o.H, K.len) * (0.14 + 0.84 * (i + 0.25 + 0.5 * r0()) / n), m = past(o.v, o.H, y, K.len) ? 0 : S.crowd[(i + o.v) % S.crowd.length], spin = r0() * 6.283;
+        const y = twigOf(o.v, o.H, K.len, S.len) * (0.14 + 0.84 * (i + 0.25 + 0.5 * r0()) / n), m = past(o.v, o.H, y, K.len) ? 0 : S.crowd[(i + o.v) % S.crowd.length], spin = r0() * 6.283;
         for (let j = 0; j < m; j++) {
           const r = own(10 * i + j + 1), a = spin + j * 2.2, out = [Math.cos(a), 0, Math.sin(a)];
           const from = [0, y + 0.004 * j, 0], foot = _hdAdd(from, _hdMul(_hdUnit(_hdAdd(out, _hdMul(dn, 0.9))), S.stalk * (0.8 + 0.4 * r())));
@@ -475,7 +476,7 @@
   // The end of an aspen's twig: its shining buds; in flower, what has come out
   // of the fat ones, hanging; and in May a female's strings under the first leaves.
   function aspen(B, o, S) {
-    const own = ownOf(o), st = o.stage, male = o.kind === 'male', M = male ? S.male : S.female, L = twigOf(o.v, o.H, st === 'rest' ? 0.012 : (st === 'green' ? S.strings : M).len[1]), dn = plumb(o.v), cut = o.H / S.len;
+    const own = ownOf(o), st = o.stage, male = o.kind === 'male', M = male ? S.male : S.female, L = twigOf(o.v, o.H, st === 'rest' ? 0.012 : (st === 'green' ? S.strings : M).len[1], S.len), dn = plumb(o.v), cut = o.H / S.len;
     const nodes = cut > 0.7 ? S.nodes : S.nodes.slice(2).map((k) => 1 - (1 - k) * 1.6), many = S.many[o.v % 5].slice(cut > 0.7 ? 0 : 2), scale = rgb(S.scale), rim = rgb(S.rim), r0 = own(0);
     const pts = [[0, 0, 0]].concat(nodes.map((k, i) => [(i % 2 ? 1 : -1) * 0.0016 * (k < 1 ? 1 : 0), L * k - (k < 1 ? 0 : S.end[0]), 0.0014 * (r0() - 0.5)]));
     handTube(B.pig, pts, (k) => 0.0021 - 0.0007 * k, B.n(7, 3), (k) => handLit(handMix(rgb(S.twigA), rgb(S.twigB), Math.min(1, 0.2 + 1.1 * k)), 0.08), 0.4);

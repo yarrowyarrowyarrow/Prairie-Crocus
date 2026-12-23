@@ -301,7 +301,10 @@
     },
   };
   // The kit's small shapes, written into this pen's coloured body.
-  const kite = (B, ...a) => handKite(B.pig, ...a), sliver = (B, ...a) => handSliver(B.pig, ...a), pod = (B, ...a) => handPod(B.pig, ...a), frill = (B, ...a) => handFrill(B.pig, ...a);
+  const kite = (B, ...a) => handKite(B.pig, ...a);
+  const sliver = (B, ...a) => handSliver(B.pig, ...a);
+  const pod = (B, ...a) => handPod(B.pig, ...a);
+  const frill = (B, ...a) => handFrill(B.pig, ...a);
   let T = KINDS['salix discolor'];             // the kind being built
   let Y0 = 0;                                  // how far along the twig the part's own foot is, metres (build)
   // What a plant carries the month after its flowering, by its kind: a
