@@ -25,8 +25,11 @@ leave the plants its chunk already makes exactly as the owner last saw them
 (V4.74). A plant the other checkout has not made is counted, not compared.
 
 The budgets and the rules are tests/test_hand_models.py's (TheGeometry,
-TheStages), read at the plant's own size and not the test's. Exits 1 if any
-model is wrong.
+TheStages), read at the plant's own size and not the test's. A plant named is
+built at the test's size as well, and said to be wrong where it does not stand
+inside that one (V4.80: two low asters lean out by their own height, which fits
+their own width and not a narrower plant's; the suite said so after thirteen
+plants, this says so after one). Exits 1 if any model is wrong.
 
 A chunk that does not parse is left out and named, unless it is the one asked
 about: with several people at work on several chunks, somebody else's
@@ -40,6 +43,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -72,6 +76,11 @@ function handFace(P) {
 """
 #: The least of a leaf's face the sky may see: a rush's, which are round, is 0.50.
 FACE_LEAST = 0.45
+#: How tall and how wide tests/test_hand_models.py builds every model, whatever the plant's own size.
+SUITE_SIZE = [0.6, 0.5]
+#: Node runs to share the models between: with 101 made, all of them in one passed
+#: `run_node`'s minute while a suite was running beside it (V4.80).
+RUNS = 4
 
 _JS = MEASURES + """
 const CHUNKS = %s, BROKEN = [];
@@ -120,6 +129,16 @@ for (const key in W) {
 }
 console.log(JSON.stringify(out));
 """
+
+
+def built(viewer: str, chunks: list, want: dict) -> dict:
+    """What each plant of ``want`` measures in a viewer, by ``_JS``: ``viewer`` is
+    its kit and what that needs, ``chunks`` its models, [name, source] each."""
+    from tests._support import run_node
+    shares = [dict(list(want.items())[i::RUNS]) for i in range(min(RUNS, len(want)))]
+    with ThreadPoolExecutor(RUNS) as pool:
+        done = list(pool.map(lambda some: run_node(viewer + _JS % (json.dumps(chunks), json.dumps(some))), shares))
+    return {key: next(d[key] for d in done if key in d) for key in ("__broken", *want)}
 
 
 def sizes(names: list) -> dict:
@@ -194,11 +213,10 @@ def faults(build: dict) -> list:
 def unlike(got: dict, there: Path, want: dict) -> int:
     """Name each model that another checkout's viewer builds differently."""
     from tests import test_hand_models as t
-    from tests._support import run_node
     names = [q.name for q in sorted(there.glob("*.js"))
              if "HAND_MODELS[" in q.read_text(encoding="utf-8") and q.name != "15j-byhand.js"]
     chunks = [[name, (there / name).read_text(encoding="utf-8")] for name in names]
-    old = run_node(t._STUBS + (there / "15j-byhand.js").read_text(encoding="utf-8") + _JS % (json.dumps(chunks), json.dumps(want)))
+    old = built(t._STUBS + (there / "15j-byhand.js").read_text(encoding="utf-8"), chunks, want)
     new, same, other = [], [], []
     for key, row in got.items():
         was = old.get(key)
@@ -218,16 +236,18 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     import shoot
     from tests import test_hand_models as t
-    from tests._support import run_node
     names = list(shoot.spec()) if args.all else args.names
     if not names:
         ap.error("name a plant, or --all")
     want = sizes(names)
     chunks = [[name, t._js(name)] for name in t._model_chunks()]
-    got = run_node(t._STUBS + t._js("15j-byhand.js") + _JS % (json.dumps(chunks), json.dumps(want)))
+    viewer = t._STUBS + t._js("15j-byhand.js")
+    got = built(viewer, chunks, want)
     wrong, broken = 0, got.pop("__broken")
     if args.like:
         return unlike(got, Path(args.like) / "scene3d", want)
+    # (Not for --all, which takes twice as long by it and is what the suite does.)
+    suite = {} if args.all else built(viewer, chunks, {key: SUITE_SIZE + [row[2]] for key, row in want.items()})
     for name, said in broken:
         print(f"left out, it does not parse or run: {name}: {said}")
     for key, row in got.items():
@@ -241,8 +261,11 @@ def main(argv=None) -> int:
         for line in year_faults(row, want[key][2]):
             wrong += 1
             print(f"      WRONG  {line}")
-        for b in row["builds"]:
+        for i, b in enumerate(row["builds"]):
             said = faults(b)
+            if suite and not said:
+                said = [f"at the size the suite builds it, {SUITE_SIZE[0]} m tall and {SUITE_SIZE[1]} across: {line}"
+                        for line in faults(suite[key]["builds"][i])]
             wrong += len(said)
             heavy = "  (heavy: a dozen of these near the eye is the whole budget)" if b["whole"]["tris"] > WHOLE_HEAVY else ""
             print(f"  {b['stage']:<8} whole {b['whole']['tris']:>7,.0f}   light {b['light']['tris']:>6,.0f}{heavy}")
