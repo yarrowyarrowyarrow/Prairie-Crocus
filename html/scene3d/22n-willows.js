@@ -783,7 +783,9 @@
   // from its end, straight down (+y is down then). Each has numbers of its own
   // (`of`), so that the lighter build's hangs where the full one's does.
   function hung(B, o) {
-    const S = T.hung[o.stage][o.kind], rnd = o.rnd, band = o.v % T.rise.length, L = o.H * 0.97, of = (seed, j) => mulberry32(seed + 7919 * j);
+    const S = T.hung[o.stage][o.kind], rnd = o.rnd, band = o.v % T.rise.length, of = (seed, j) => mulberry32(seed + 7919 * j);
+    // (On a twig that dips, short of the part's end by as far as a catkin off its tip hangs on past it.)
+    const L = Math.min(o.H * 0.97, o.H * 1.05 - Math.max(0, -Math.sin(T.rise[band])) * S.len[1]);
     const line = (at, d0, down, len) => handPath(at, d0, down, len, B.n(6, 3), 0.55);
     if (!UPON[o.stage]) {
       const n = S.each[o.v % S.each.length], spin = rnd() * 6.283, seed = Math.floor(rnd() * 1e6);

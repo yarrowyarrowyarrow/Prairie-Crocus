@@ -55,16 +55,16 @@
   // The slopes of a twig, radians up from level, that something hanging along it is built for.
   const RISE = [-0.75, -0.2, 0.3, 0.75, 1.2], SLOPES = RISE.length;
   const plumb = (v) => [0, -Math.sin(RISE[v % SLOPES]), -Math.cos(RISE[v % SLOPES])];
-  // How long the twig is, of a part `H` long, so that what hangs off its end is in the part's own box:
-  // on one that dips, a little short of it. And whether a thing `long` hung from `y` along it would
-  // reach back past the part's foot, as on one that stands: the twig goes bare there.
-  const twigOf = (v, H) => H * (RISE[v % SLOPES] < -0.5 ? 0.84 : 0.96);
+  // How long the twig is, of a part `H` long, so that a thing `long` hung off its end is in the part's
+  // own box: on one that dips, short of it by as far as that thing reaches on. And whether one hung from
+  // `y` along it would reach back past the part's foot, as on a twig that stands: it goes bare there.
+  const twigOf = (v, H, long) => Math.min(0.96 * H, 1.05 * H - Math.max(0, -Math.sin(RISE[v % SLOPES])) * long);
   const past = (v, H, y, long) => y - Math.sin(RISE[v % SLOPES]) * long < -0.07 * H;
   // The numbers of the `j`th thing on a part, the same in both its builds, so that the lighter one's hangs where the full one's does.
   const ownOf = (o) => { const seed = Math.floor(o.rnd() * 1e6); return (j) => mulberry32(seed + 7919 * j); };
   const span = (r, x) => r[0] + (r[1] - r[0]) * x;
 
-  const TREES = {
+  const KINDS = {
     'betula papyrifera': {
       young: 0.3,
       tassels: {
@@ -264,13 +264,13 @@
   // The hazel's: a length of its bare twig, a bud at each bend of it, catkins
   // under some of them, and in flower a tuft of red threads out of others.
   function strung(B, o, S) {
-    const own = ownOf(o), L = twigOf(o.v, o.H), dn = plumb(o.v), n = Math.max(3, Math.round(S.nodes * o.H / S.len)), open = o.stage !== 'rest';
+    const own = ownOf(o), open = o.stage !== 'rest', L = twigOf(o.v, o.H, open ? S.open.len[1] : S.shut.len), dn = plumb(o.v), n = Math.max(3, Math.round(S.nodes * o.H / S.len));
     const pts = [[0, 0, 0]], r0 = own(0);
     for (let i = 1; i <= n; i++) pts.push([(i % 2 ? 1 : -1) * 0.0024, L * i / n, 0.003 * (r0() - 0.5)]);
     handTube(B.pig, pts, (k) => 0.0016 - 0.0006 * k, B.n(6, 3), (k) => handLit(handMix(rgb(S.twigA), rgb(S.twigB), k), 0.08), 1);
     for (let i = 1; i <= n; i++) {
-      const r = own(i), at = pts[i], end = i === n, out = _hdUnit([(i % 2 ? 1 : -1) * (end ? 0.15 : 1), end ? 1 : 0.7, 0.5 * (r() - 0.5)]), few = open ? S.many : S.shutMany;
-      const m = (o.stage === 'late' && r() < 0.4) || past(o.v, o.H, at[1], open ? S.open.len[1] : S.shut.len) ? 0 : few[(i + o.v * 3) % few.length], red = o.stage === 'flower' && !m && r() < 0.75;
+      const r = own(i), at = pts[i], end = i === n, out = _hdUnit([(i % 2 ? 1 : -1) * (end ? 0.15 : 1), end ? 1 : 0.7, 0.5 * (r() - 0.5)]), few = open ? S.many : S.shutMany, of = Math.round(i * S.nodes / n);
+      const m = (o.stage === 'late' && (of + o.v) % 3 === 0) || past(o.v, o.H, at[1], open ? S.open.len[1] : S.shut.len) ? 0 : few[(of + o.v * 3) % few.length], red = o.stage === 'flower' && !m && r() < 0.75;
       const bud = red ? [rgb(S.budFoot), rgb(S.scaleBud)] : [rgb(S.budFoot), rgb(S.bud)], size = 0.0048 * (0.85 + 0.35 * r());
       handLathe(B.pig, _hdAdd(at, _hdMul(out, 0.0004)), out, handEgg(size, size * 0.32, B.n(5, 2), 0.85, 0.8), B.n(6, 3), (k, a) => handLit(handMix(bud[0], bud[1], 0.25 + 0.6 * k + 0.2 * Math.sin(a * 3 + k * 9)), 0.12));
       if (red) {
@@ -306,7 +306,7 @@
     if (st === 'held') {
       const dn = plumb(o.v), n = S.held[o.v % S.held.length];
       for (let i = 0; i < n; i++) {
-        const y = twigOf(o.v, o.H) * (0.14 + 0.84 * (i + 0.25 + 0.5 * r0()) / n), m = past(o.v, o.H, y, K.len) ? 0 : S.crowd[(i + o.v) % S.crowd.length], spin = r0() * 6.283;
+        const y = twigOf(o.v, o.H, K.len) * (0.14 + 0.84 * (i + 0.25 + 0.5 * r0()) / n), m = past(o.v, o.H, y, K.len) ? 0 : S.crowd[(i + o.v) % S.crowd.length], spin = r0() * 6.283;
         for (let j = 0; j < m; j++) {
           const r = own(10 * i + j + 1), a = spin + j * 2.2, out = [Math.cos(a), 0, Math.sin(a)];
           const from = [0, y + 0.004 * j, 0], foot = _hdAdd(from, _hdMul(_hdUnit(_hdAdd(out, _hdMul(dn, 0.9))), S.stalk * (0.8 + 0.4 * r())));
@@ -475,7 +475,7 @@
   // The end of an aspen's twig: its shining buds; in flower, what has come out
   // of the fat ones, hanging; and in May a female's strings under the first leaves.
   function aspen(B, o, S) {
-    const own = ownOf(o), st = o.stage, L = twigOf(o.v, o.H), dn = plumb(o.v), male = o.kind === 'male', M = male ? S.male : S.female, cut = o.H / S.len;
+    const own = ownOf(o), st = o.stage, male = o.kind === 'male', M = male ? S.male : S.female, L = twigOf(o.v, o.H, st === 'rest' ? 0.012 : (st === 'green' ? S.strings : M).len[1]), dn = plumb(o.v), cut = o.H / S.len;
     const nodes = cut > 0.7 ? S.nodes : S.nodes.slice(2).map((k) => 1 - (1 - k) * 1.6), many = S.many[o.v % 5].slice(cut > 0.7 ? 0 : 2), scale = rgb(S.scale), rim = rgb(S.rim), r0 = own(0);
     const pts = [[0, 0, 0]].concat(nodes.map((k, i) => [(i % 2 ? 1 : -1) * 0.0016 * (k < 1 ? 1 : 0), L * k - (k < 1 ? 0 : S.end[0]), 0.0014 * (r0() - 0.5)]));
     handTube(B.pig, pts, (k) => 0.0021 - 0.0007 * k, B.n(7, 3), (k) => handLit(handMix(rgb(S.twigA), rgb(S.twigB), Math.min(1, 0.2 + 1.1 * k)), 0.08), 0.4);
@@ -544,8 +544,8 @@
   };
 
   const sit = (S, how, back, twig) => ({ share: (s) => (S.sit[s] || [0])[0], most: (s) => (S.sit[s] || [0, 0])[1], ends: (s) => (S.sit[s] || [0, 0, 0])[2], how: how, back: back, twig: twig });
-  for (const key in TREES) {
-    const T = TREES[key], parts = [];
+  for (const key in KINDS) {
+    const T = KINDS[key], parts = [];
     if (T.tassels) parts.push({ name: 'tassels', len: T.tassels.len, wid: T.tassels.wid, variants: 5, tile: 128, stage: tasselYear(T, T.tassels),
                                 sit: sit(T.tassels, (s) => (s === 'flower' || s === 'late' ? 'hang' : 'along'), 0), build: (B, o) => tips(B, o, T.tassels) });
     if (T.along) parts.push({ name: 'catkins', len: T.along.len, wid: T.along.wid, variants: 2 * SLOPES, slopes: RISE, tile: 192, stage: tasselYear(T, T.along),

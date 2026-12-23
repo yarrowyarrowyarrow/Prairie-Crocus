@@ -683,44 +683,58 @@ console.log(JSON.stringify({ outer: ends(900), whole: ends(900, 1), half: ends(9
                 self.assertAlmostEqual(here, n / 10, delta=4, msg="%s: evenly, tenth %d of the crown" % (name, tenth))
         self.assertIn("partFrames(p, month, WOODY_PARTS.most, model.spread, model.over)", _layer())
 
-    def test_catkins_that_hang_are_plumb_whatever_way_their_twig_runs(self):
+    def test_a_part_built_for_several_slopes_gives_each_twig_the_nearest(self):
         """A part is laid along its twig, and one twig lies level where another
-        stands: so a part whose catkins hang from the twig itself is built for
-        several rises of it, and `vary` gives each twig the build that suits it."""
+        stands and a third droops: a part that hangs things from the twig itself
+        is built for several `slopes` of it (radians up from level), and
+        ``partVariant`` gives each twig the nearest, its builds by turns."""
+        got = run_node(_layer() + """
+const some = { variants: 10, slopes: [-0.75, -0.2, 0.3, 0.75, 1.2] }, none = { variants: 4 }, rows = [];
+for (let deg = -90; deg <= 90; deg += 3) rows.push([deg, [0, 1, 2, 3, 4].map((n) => partVariant(some, Math.sin(deg / 57.29578), n))]);
+console.log(JSON.stringify({ rows: rows, none: [0, 1, 2, 3, 4, 5].map((n) => partVariant(none, 0.4, n)), slopes: some.slopes }));""")
+        for deg, picks in got["rows"]:
+            el = math.radians(deg)
+            nearest = min(range(5), key=lambda i: abs(got["slopes"][i] - el))
+            with self.subTest(deg):
+                self.assertAlmostEqual(abs(got["slopes"][picks[0] % 5] - el), abs(got["slopes"][nearest] - el), places=6)
+                self.assertEqual({v % 5 for v in picks}, {picks[0] % 5}, "whichever its turn")
+                self.assertEqual({v // 5 for v in picks}, {0, 1}, "and both builds of it, by turns")
+        self.assertEqual(got["none"], [0, 1, 2, 3, 0, 1], "a part without slopes takes its builds in turn")
+
+    def test_catkins_that_hang_are_plumb_whatever_way_their_twig_runs(self):
+        """Turned to the world's own up, every build of every part with `slopes`
+        keeps over its twig: what hangs from it ends beneath where it began, so
+        nothing stands out past the twig's ends, before or behind, by more than
+        its own thickness, and in flower it hangs a catkin's length below."""
         got = run_node(_all_code() + """
-const out = {};
+const out = [];
 for (const key in WOODY_MODELS) for (const part of WOODY_MODELS[key].parts) {
-  if (!part.vary) continue;
-  const rows = [];
-  for (let deg = -90; deg <= 90; deg += 5) for (let n = 0; n < 7; n++) rows.push([deg, part.vary({ dy: Math.sin(deg / 57.29578) }, n)]);
-  const low = [];
-  for (let v = 0; v < part.variants; v++) for (const kind of ['female', 'male']) {
-    const B = handPen(2);
-    part.build(B, { stage: 'flower', v: v, H: part.len, W: part.wid, kind: kind, rnd: mulberry32(5 + v) });
-    let z = 0, side = 0;
-    for (let i = 0; i < B.pig.pos.length; i += 3) { z = Math.min(z, B.pig.pos[i + 2]); side = Math.max(side, Math.abs(B.pig.pos[i])); }
-    low.push([v, z, side]);
-  }
-  out[key] = { variants: part.variants, rows: rows, low: low };
+  if (!part.slopes) continue;
+  const S = part.slopes;
+  for (const kind of WOODY_MODELS[key].kinds || [''])
+    for (let v = 0; v < part.variants; v++) {
+      const B = handPen(2), H = part.len, el = S[v % S.length], c = Math.cos(el), s = Math.sin(el);
+      part.build(B, { stage: 'flower', v: v, H: H, W: part.wid, kind: kind, rnd: mulberry32(5 + v) });
+      let behind = 0, ahead = 0, side = 0, deep = 0;
+      for (const body of [B.leaf, B.pig]) for (let i = 0; i < body.pos.length; i += 3) {
+        // The part's own frame: +y along the twig, -z the ground's side. So the world's level and up are these.
+        const y = body.pos[i + 1], z = body.pos[i + 2], level = y * c - z * s, up = y * s + z * c;
+        behind = Math.max(behind, -level); ahead = Math.max(ahead, level - H * c); side = Math.max(side, Math.abs(body.pos[i]));
+        deep = Math.max(deep, Math.max(0, Math.min(H * c, level)) / c * s - up);
+      }
+      out.push({ of: key + ' ' + part.name, kind: kind, v: v, el: el, runs: part.variants % S.length, behind: behind, ahead: ahead, side: side, deep: deep });
+    }
 }
 console.log(JSON.stringify(out));""")
-        self.assertIn("populus balsamifera", got)
-        rises = [float(x) for x in re.search(r"rise: \[([\d., ]+)\]", _js("22n-willows.js")).group(1).split(",")]
-        for key, row in got.items():
-            with self.subTest(key):
-                self.assertEqual(row["variants"] % len(rises), 0)
-                for deg, v in row["rows"]:
-                    self.assertTrue(0 <= v < row["variants"], (deg, v))
-                    if deg >= 0:             # a bare twig of a tree climbs; the few that dip get the lowest build
-                        self.assertLess(abs(rises[v % len(rises)] - deg / 57.29578), 0.42, f"{deg} degrees: a catkin this far off plumb")
-                self.assertEqual({v for deg, v in row["rows"] if deg == 45}, {1, 4}, "and two of each build, by turns")
-                # In its own frame the ground is on -z, and the more its twig stands the less of a string's
-                # 4 to 7 cm is that way (the rest is back along the twig): so much, and 3 cm for the bud's scales.
-                for v, low, side in row["low"]:
-                    level = math.cos(rises[v % len(rises)])
-                    self.assertGreater(-low, 0.034 * level, f"variant {v}")
-                    self.assertLess(-low, 0.075 * level + 0.03, f"variant {v}")
-                    self.assertLess(side, 0.05, f"variant {v}: it swings out sideways")
+        self.assertGreater({row["of"] for row in got}, {"populus balsamifera catkins", "corylus cornuta catkins"})
+        for row in got:
+            with self.subTest(of=row["of"], kind=row["kind"], build=row["v"], slope=row["el"]):
+                self.assertEqual(row["runs"], 0, "as many builds of each slope")
+                self.assertLess(row["behind"], 0.02)
+                self.assertLess(row["ahead"], 0.032)
+                self.assertLess(row["side"], 0.055, "it swings out sideways")
+                if row["of"].endswith("catkins"):
+                    self.assertGreater(row["deep"], 0.034, "it hangs")
 
     def test_the_caps_are_the_designs(self):
         caps = run_node(_layer() + "console.log(JSON.stringify(WOODY_PARTS));")
@@ -903,7 +917,9 @@ MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5),
         "Amelanchier alnifolia": (5, 8), "Prunus pensylvanica": (5, 8), "Crataegus chrysocarpa": (5, 10),
         "Salix bebbiana": (4, 5, 6), "Populus balsamifera": (1, 4, 6), "Salix petiolaris": (5, 6), "Salix interior": (4, 5),
         "Cornus sericea": (6, 8), "Viburnum opulus": (6, 9), "Viburnum edule": (6, 9),
-        "Dasiphora fruticosa": (7, 1), "Rosa woodsii": (6, 8), "Rosa acicularis": (6, 1), "Rosa arkansana": (6, 9)}
+        "Dasiphora fruticosa": (7, 1), "Rosa woodsii": (6, 8), "Rosa acicularis": (6, 1), "Rosa arkansana": (6, 9),
+        "Betula papyrifera": (1, 5, 9), "Betula occidentalis": (1, 5), "Alnus alnobetula": (4, 9), "Alnus incana": (1, 4),
+        "Corylus cornuta": (4, 9), "Populus tremuloides": (4, 5)}
 AT_BOTH = ("Prunus virginiana", "Salix discolor")
 #: A month in which its model says it carries nothing: then nothing is drawn on
 #: it, and no general layer stands in. A plant that carries something in every
@@ -915,15 +931,17 @@ BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7, "Amelanchier alnif
 BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card")),
            "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),),
            "Cornus sericea": ((6, "bloom_card"), (8, "fruit_card")), "Rosa woodsii": ((6, "bloom_card"), (8, "fruit_card"))}
-#: What the layer must carry before any real model asks it to is held with
-#: made-up models: the first model's own part, registered by the probe under a
-#: read species nobody has made (the first of each list that still is not).
-#: Two kinds of plant, for a willow's sexes; a tree, whose crown is another
-#: body than a shrub's; and a part lying back along the bare twigs of a shrub
-#: whose leaves are drawn larger than life, which is a catkin's twig in March.
-KINDS_ON = ("Symphoricarpos albus", "Symphoricarpos occidentalis", "Ribes oxyacanthoides", "Lonicera involucrata")
-TREE_ON = ("Betula papyrifera", "Populus tremuloides", "Prunus pensylvanica", "Betula occidentalis")
-LYING_ON = ("Elaeagnus commutata", "Shepherdia canadensis", "Corylus cornuta", "Alnus incana")
+#: What no real model asks of the layer in so plain a form is held with made-up
+#: ones: the first model's own part (LIKE), registered by the probe under a
+#: read species nobody has made (the first of each list that still is not; the
+#: first two are not on the region's list, so no batch comes to them soon).
+#: Two kinds of plant, told apart by name, and a part lying back along the
+#: bare twigs of a shrub, which is a catkin's twig in March. A tree, whose
+#: crown is another body than a shrub's, is a real one since V4.71 (TREE).
+LIKE = "prunus virginiana"
+KINDS_ON = ("Spiraea alba", "Shepherdia argentea", "Ribes hudsonianum", "Ledum groenlandicum")
+LYING_ON = ("Salix exigua", "Shepherdia argentea", "Ribes americanum", "Vaccinium myrtilloides")
+TREE = "Populus balsamifera"
 KINDS_AT = (-15.0, -9.0, -3.0, 3.0, 9.0, 15.0)
 LYING = {"how": "along", "back": 1, "share": 0.3, "most": 300}
 
@@ -947,7 +965,7 @@ def _scenes():
     ry.use_throwaway_database()
     rows = {r["scientific_name"]: r for r in
             json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
-    scenes, like = {}, sorted(_models())[0]
+    scenes = {}
 
     def add(name, sci, month, quality, by_rule=False):
         scene = mr.scene_for(rows[sci], len(scenes), month, by_rule=by_rule)
@@ -965,12 +983,9 @@ def _scenes():
         for month, _part in ways:
             add(f"{sci}|{month}|rule", sci, month, 2, by_rule=True)
     kinds = _unmade(KINDS_ON)
-    tree = _unmade(TREE_ON, (kinds,))
-    lying = _unmade(LYING_ON, (kinds, tree))
-    models = {_key(kinds): {"like": like, "kinds": ["a", "b"], "stage": "flower"},
-              _key(tree): {"like": like, "stage": "flower"},
-              _key(lying): {"like": like, "stage": "held", "sit": LYING}}
-    add("tree", tree, 6, 2)
+    lying = _unmade(LYING_ON, (kinds,))
+    models = {_key(kinds): {"like": LIKE, "kinds": ["a", "b"], "stage": "flower"},
+              _key(lying): {"like": LIKE, "stage": "held", "sit": LYING}}
     add("lying", lying, 1, 2)
     # Six of one shrub in a row, six metres apart; the same scene again after another, for a rebuild.
     for name, month in (("kinds|a", 6), ("kinds|between", 8), ("kinds|b", 6)):
@@ -978,7 +993,7 @@ def _scenes():
         one = scene["plants"][0]
         scene["plants"] = [dict(one, x=x) for x in KINDS_AT]
         scene["bounds"] = {"min_x": -20.0, "max_x": 20.0, "min_y": -6.0, "max_y": 6.0}
-    return scenes, models, {"kinds": _key(kinds), "tree": _key(tree), "lying": _key(lying)}
+    return scenes, models, {"kinds": _key(kinds), "lying": _key(lying)}
 
 
 @slow("the real viewer in headless Chromium, a made shrub through its year")
@@ -1011,12 +1026,12 @@ class ThePartsInTheRealViewer(unittest.TestCase):
 
     def _made(self, made_up=True):
         """The scenes in which a model's parts stand: the made plants' months
-        and, with ``made_up``, the made-up models' on a tree and along bare twigs."""
+        and, with ``made_up``, the made-up model's along bare twigs."""
         for name, row in self.got.items():
             sci, _, rest = name.partition("|")
             if sci in MADE and not rest.endswith(("|rule", "|none")):
                 yield name, row
-            elif made_up and name in ("tree", "lying"):
+            elif made_up and name == "lying":
                 yield name, row
 
     def test_a_made_plant_is_drawn_by_its_model_and_by_no_general_layer(self):
@@ -1216,7 +1231,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                         self.assertEqual(body["sites"], body["cards"])
                         self.assertEqual(body["astray"], 0)
         self.assertGreaterEqual(seen, 2 * len(self.got) - 3, "a tree out of leaf notes its wood alone")
-        tree = {body["leaves"] for body in self.got["tree"]["sites"]}
+        tree = {body["leaves"] for body in self.got[f"{TREE}|{MADE[TREE][-1]}|2"]["sites"]}
         self.assertEqual(tree, {True, False}, "a tree's crown and its wood both say")
 
     def test_a_plant_is_one_kind_by_where_it_stands_and_stays_it(self):
@@ -1243,7 +1258,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         self.assertEqual(set(told["stage"]), {"a", "b"})
         self.assertEqual(set(told["build"]), {"a", "b"})
         # A model with no kinds is told '' and nothing else.
-        self.assertEqual(set(self.all["told"][self.on["tree"]]["build"]), {""})
+        self.assertEqual(set(self.all["told"][self.on["lying"]]["build"]), {""})
 
 
 def _places(xs):
