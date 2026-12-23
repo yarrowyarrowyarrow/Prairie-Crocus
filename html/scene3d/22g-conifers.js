@@ -72,8 +72,8 @@ const NEEDLE_BY_SPECIES = {
   // Half as long, blunt and closer, on rusty twigs.
   'picea mariana': { aspect: 0.55, taper: 0.6, tint: [1.62, 1.32, 1.12], tier: { gap: 0.27, each: 5, low: -0.5, high: 0.5, sag: 0.14, lift: 0.26, wide: 0.42, hang: 0.3 }, side: 0.016, sub: 0.022, clump: 0.016, needle: { wide: 0.0012, per: 2100, stand: 1.05 }, twig: { col: '#9a5f3a', old: '#6d5846', r: 0.0012 } },
   // Pairs, spread in a V and a little twisted, on the last hand's breadth or two of each shoot.
-  'pinus banksiana': { tier: { gap: 0.62, each: 4, low: 0.0, high: 0.95, sag: 0.04, lift: 0.16, bare: 0.42, wide: 0.42, side: 0.85, hang: -0.4, uneven: 0.62, flat: 1.3, up: 0.45, per: 3.2 },
-    tint: [1.75, 1.45, 1.12], aspect: 0.95, side: 0.085, angle: 0.75, taper: 0.5, sub: 0.11, plane: 0.9, climb: 0.45, clump: 0.05, open: 0.75, through: 0.24, gloss: 0.35,
+  'pinus banksiana': { tier: { gap: 0.44, each: 5, low: 0.0, high: 0.95, sag: 0.04, lift: 0.16, bare: 0.3, wide: 0.46, side: 0.95, hang: -0.3, uneven: 0.6, flat: 1.4, up: 0.45, per: 2.4 },
+    tint: [1.75, 1.45, 1.12], aspect: 0.95, ring: { year: 0.1, many: 3, share: 0.85 }, angle: 0.95, plane: 1, climb: 0.55, clump: 0.05, open: 1, through: 0.24, gloss: 0.35,
     needle: { borne: 'pair', wide: 0.0014, per: 620, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
     twig: { col: '#8d5f3c', old: '#6f5a4a', r: 0.0026, zig: 0.02 }, bud: { len: 0.012, wid: 0.005, col: '#8a4a30' } },
   // Soft rosettes along fine twigs, gold in fall, and only their spurs in winter.
@@ -200,8 +200,24 @@ function needledBuild(row, L, h, g, seed, how) {
       if (order < 2 && l > 2.4 * row.sub) sides(kid, l, row.sub, l * 0.42, order + 1, r * 0.7);
     }
   };
+  // A pine's come in rings, one where each year's growth ended, and each has
+  // grown for as many years as what is above it on the twig it left.
+  const rings = (pts, len, order, r) => {
+    const { year, many, share } = row.ring;
+    for (let s = len - year * (0.55 + 0.5 * rnd()); s > 0.05 * len; s -= year * (0.75 + 0.5 * rnd())) {
+      const k = Math.max(1, many - order + 1), turn = rnd() * 6.283, q = handAlong(pts, s / len);
+      const X = _hdUnit(_hdSub([1, 0, 0], _hdMul(q.dir, q.dir[0]))), Z = _hdCross(q.dir, X);
+      for (let i = 0; i < k; i++) {
+        const az = turn + i * 6.2832 / k + (rnd() - 0.5) * 0.9, ang = row.angle * (0.75 + 0.5 * rnd()), l = (len - s) * share * (0.55 + 0.6 * rnd());
+        if (l < 0.8 * L) continue;
+        const dir = _hdUnit(_hdAdd(_hdMul(q.dir, Math.cos(ang)), _hdAdd(_hdMul(X, Math.sin(ang) * Math.cos(az)), _hdMul(Z, Math.sin(ang) * Math.sin(az) * row.plane))));
+        const kid = twig(q.at, dir, l, Math.max(tw.r * 0.8, r * 0.7), order);
+        if (order < 3 && l > 1.3 * year) rings(kid, l, order + 1, r * 0.7);
+      }
+    }
+  };
   const main = twig([0, 0, 0], _hdUnit([(rnd() - 0.5) * 0.12, 1, (rnd() - 0.5) * 0.12]), top, tw.r * 1.7, 0);
-  sides(main, top, row.side, half, 1, tw.r * 1.3);
+  if (row.ring) rings(main, top, 1, tw.r * 1.3); else sides(main, top, row.side, half, 1, tw.r * 1.3);
   return B;
 }
 
