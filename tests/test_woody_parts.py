@@ -1055,7 +1055,8 @@ class ThePartsInTheRealViewer(unittest.TestCase):
             now = near["now"]
             with self.subTest(name):
                 self.assertGreater(now["full"], 0, "the nearest in full")
-                self.assertGreater(now["light"], 0)
+                self.assertTrue(now["light"] or now["full"] == now["parts"],
+                                "one further off in the lighter build; a low shrub is near all over, and all of it in full")
                 self.assertLessEqual(now["triangles"], near["cap"])
                 self.assertEqual(near["shown"], now["full"] + now["light"])
                 self.assertEqual(near["gone"], near["shown"], "a part itself still shows its picture, or the reverse")

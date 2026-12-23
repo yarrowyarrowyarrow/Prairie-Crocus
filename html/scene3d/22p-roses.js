@@ -250,7 +250,8 @@
   // At `o`, facing along `ax`. `old`: its petals crumpled and gone over.
   function flower(B, o, ax, turn, v, old, rnd) {
     const C = colours(), F = Object.assign({ cups: T.cups }, T.open), P = B.pig, r = F.across / 2 * (0.93 + 0.14 * rnd()), whole = B.whole(), hue = old ? C.old : C.petal[v];
-    const rows = whole ? 3 : 1, cols = whole ? (F.cups ? 10 : 12) : 4, streak = F.streak && whole ? F.streak[v] : 0, clip = (x) => Math.max(0, Math.min(1, x));
+    const rows = whole ? 3 : 1, cols = whole ? (F.cups ? 10 : 12) : 4, streak = F.streak && whole ? F.streak[v] : 0;
+    const clip = (x) => Math.max(0, Math.min(1, x));
     for (let k = 0; k < 5; k++) {
       const a = Math.sin(turn * 7 + k * 2.1), b = Math.sin(turn * 11 + k * 3.7), f = handRing(ax, turn + (k + 0.05 * b) * 1.2566, F.lean + 0.1 * a + (old ? F.old[0] * (1 + 0.8 * b) : 0));
       const wave = F.crumple * (old ? F.old[1] : 1), tone = 1 - F.shade * (0.5 + 0.5 * b);
