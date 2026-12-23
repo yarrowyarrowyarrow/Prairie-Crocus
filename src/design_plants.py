@@ -17,10 +17,14 @@ here.
 
 So the name decides. :func:`repoint` runs as a design is read
 (``src/project.py`` ``load_project``, the one way in for a file) and gives each
-plant the number its name has in this catalogue. A plant renamed since is found
-by the name it had (``common_renamed_from`` in ``data/plants_master.json``) and
-takes the name it has now. One this catalogue does not have keeps its name and
-gets 0, which is nobody's: it is drawn as unknown, and never as somebody else.
+plant the number its name has in this catalogue. A name still in use has always
+meant the same plant: the lists of twenty-six releases from V1.64 to V4.40 were
+compared with today's (V4.79). Of the thirty names no longer in use, eighteen
+are plants the catalogue still has, renamed or merged with another row, and
+:func:`_former_names` finds those; the plant takes the name it has now. The
+other twelve left it (the introduced species, two apples and two cherries).
+A plant this catalogue does not have keeps its name and gets 0, which is
+nobody's: it is drawn as unknown, and never as somebody else.
 
 Nothing is written to the file until the person saves it. Qt-free, no network.
 """
@@ -31,8 +35,18 @@ import json
 import os
 
 from src.log import get_logger
+from src.taxon_names import binomial
 
 _log = get_logger(__name__)
+
+#: Names changed before anything recorded a change of name (V2.46 to V2.54),
+#: and the species each was. A later one is recorded where it is made:
+#: ``scripts/rename_common_name.py`` and ``scripts/remove_taxon.py``.
+UNRECORDED = {
+    "Prairie Smoke": "Geum triflorum",
+    "Old Man's Whiskers (Prairie Smoke)": "Geum triflorum",
+    "Valerian": "Valeriana sitchensis",
+}
 
 
 def _key(name) -> str:
@@ -40,15 +54,16 @@ def _key(name) -> str:
 
 
 def _catalogue() -> dict:
-    """``{number: common name}`` of this install's plants; empty with no
-    database yet (a tool or a test reading a file by itself)."""
+    """``{number: (common name, scientific name)}`` of this install's plants;
+    empty with no database yet (a tool or a test reading a file by itself)."""
     from src.db import plants as db
     if not os.path.exists(db._DB_PATH):
         return {}
     try:
         conn = db.get_connection()
         try:
-            return {int(r[0]): r[1] for r in conn.execute("SELECT id, common_name FROM plants")}
+            return {int(r[0]): (r[1], r[2]) for r in conn.execute(
+                "SELECT id, common_name, scientific_name FROM plants")}
         finally:
             conn.close()
     except Exception:
@@ -56,17 +71,36 @@ def _catalogue() -> dict:
         return {}
 
 
-def _former_names() -> dict:
-    """``{a name a plant had: the name it has}``, from the seed file."""
+def _seed(name: str):
     from src.resources import resource_path
     try:
-        with open(resource_path("data", "plants_master.json"), encoding="utf-8") as f:
-            rows = json.load(f)
+        with open(resource_path("data", name), encoding="utf-8") as f:
+            return json.load(f)
     except (OSError, ValueError):
-        _log.warning("could not read the plants' former names", exc_info=True)
+        _log.warning("could not read the plants' former names in %s", name, exc_info=True)
         return {}
-    return {_key(old): r["common_name"] for r in rows
-            for old in [r.get("common_renamed_from")] if old}
+
+
+def _former_names() -> dict:
+    """``{a common name a plant had: its species}``. A name is followed to the
+    species and not to the next name, which may have changed again since.
+
+    A row says what it was called before (``common_renamed_from``, one name or
+    a list). A row merged into another left its name in
+    ``data/excluded_taxa.json``. A species taken out of the catalogue left its
+    name there too, with another to plant instead, and that one is never put in
+    its place: what somebody planted is theirs to say.
+    """
+    out = {_key(old): _key(species) for old, species in UNRECORDED.items()}
+    for taxon in (_seed("excluded_taxa.json") or {}).get("taxa") or []:
+        if str(taxon.get("reason")).startswith(("merged_into_", "duplicate_of_")):
+            for old in taxon.get("common_names") or []:
+                out[_key(old)] = _key(binomial(taxon.get("substitute")))
+    for row in _seed("plants_master.json") or []:
+        old = row.get("common_renamed_from") or []
+        for name in [old] if isinstance(old, str) else old:
+            out[_key(name)] = _key(binomial(row["scientific_name"]))
+    return out
 
 
 def repoint(data: dict) -> list:
@@ -79,18 +113,19 @@ def repoint(data: dict) -> list:
     known = _catalogue() if placed else {}
     if not known:
         return []
-    by_name = {_key(name): number for number, name in known.items()}
+    by_name = {_key(common): number for number, (common, _s) in known.items()}
+    by_species = {_key(binomial(s)): number for number, (_c, s) in known.items()}
     former, missing = None, []
     for props in placed:
         name = _key(props.get("common_name"))
-        if not name or _key(known.get(props.get("plant_id"))) == name:
+        if not name:
             continue
         number = by_name.get(name)
         if number is None:
             former = _former_names() if former is None else former
-            number = by_name.get(_key(former.get(name)))
+            number = by_species.get(former.get(name))
             if number is not None:
-                props["common_name"] = known[number]
+                props["common_name"] = known[number][0]
         if number is None:
             if props["common_name"] not in missing:
                 missing.append(props["common_name"])
