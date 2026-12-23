@@ -123,10 +123,13 @@
 // catalogue has eight) and heads to a knot (twelve); a field pussytoes' rosettes
 // (twenty-four), stems (nine) and heads to a knot (six to eight); a male head's
 // pins (twelve); that a plant is as likely male as female. For the two
-// goldenrods of V4.74: the flat-topped one's stems (six; the catalogue's twenty
-// are the branches that flower, of which there are over thirty here), its heads to a
-// dome (about twenty), the late one's to a plume (about two hundred, of many
-// more), and their colours.
+// goldenrods of V4.74: the flat-topped one's stems (nine or ten; the
+// catalogue's twenty are the tops that flower, of which there are about thirty
+// here), its heads to a dome (about ninety), the late one's to a plume (about
+// five hundred, perhaps half of what one has), and their colours. A head of
+// theirs is a third of a centimetre across and is drawn in about twenty
+// triangles (`tinyHead`): at a large head's sixty a plant could carry only a
+// third of them, and its branches showed like the teeth of a comb.
 
 (function () {
   // `top`: its radius and how far it domes (a share of the radius), the

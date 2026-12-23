@@ -17,6 +17,8 @@ not by the layers that draw every other plant. What holds that together:
 With ``--all`` the five are drawn by the real viewer, near and far.
 """
 
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -352,6 +354,24 @@ for (const key in HAND_MODELS) {
 }
 console.log(JSON.stringify(out));
 """)
+
+    def test_a_small_flowers_face_is_one_piece(self):
+        # V4.74: a head three millimetres across, of which a plant carries
+        # thousands, is one fan: its rays, and the notches between them.
+        got = run_node(_STUBS + _js("15j-byhand.js") + """
+            const out = {};
+            for (const [name, n, notch] of [['rays', 7, [0.3, 0]], ['dome', 5, null]]) {
+              const part = { pos: [], col: [], uv: [], idx: [], back: [] };
+              handStar(part, [0, 1, 0], [0, 1, 0], 0.4, n, [1, -0.2], notch, [1, 0, 0, 0], [0, 1, 0, 0], 0);
+              const r = [];
+              for (let i = 0; i < part.pos.length; i += 3) r.push(Math.hypot(part.pos[i], part.pos[i + 2]));
+              out[name] = { tris: part.idx.length / 3, most: Math.max(...part.idx), rad: r };
+            }
+            console.log(JSON.stringify(out));""")
+        self.assertEqual((got["rays"]["tris"], got["dome"]["tris"]), (14, 5))
+        self.assertEqual((got["rays"]["most"], got["dome"]["most"]), (14, 5), "it closes on itself")
+        self.assertEqual([round(r, 3) for r in got["rays"]["rad"][:5]], [0, 1, 0.3, 1, 0.3])
+        self.assertEqual({round(r, 3) for r in got["dome"]["rad"][1:]}, {1})
 
     def test_every_stage_builds_both_ways(self):
         self.assertGreaterEqual(len(self.got), len(_models()) * 4 * 2)
@@ -724,6 +744,30 @@ class SeveralHands(unittest.TestCase):
                          "not in flower in its first month, and in flower two months before it")
         self.assertEqual(len(self.check.year_faults(dict(year, winter="leaf", faint="flower"), plant)), 2)
         self.assertEqual(len(self.check.year_faults(year, {"bloom_start": None, "bloom_end": None})), 1)
+
+    @skip_without_node
+    def test_the_check_names_a_model_that_moved(self):
+        # V4.74: a row added to a chunk must leave its older kin as they were,
+        # to the last colour, which a count of triangles cannot say.
+        names, viewer = ["Viola adunca", "Campanula rotundifolia"], pathlib.Path(ROOT) / "html" / "scene3d"
+        chunks = [[n, _js(n)] for n in ("15y-harebell.js", "15z-violet.js")]
+        want = self.check.sizes(names)
+        got = run_node(_STUBS + _js("15j-byhand.js") + self.check._JS % (json.dumps(chunks), json.dumps(want)))
+        got.pop("__broken")
+        with tempfile.TemporaryDirectory() as tmp:
+            there = pathlib.Path(tmp)
+            for name in ("15j-byhand.js", "15y-harebell.js", "15z-violet.js"):
+                (there / name).write_text((viewer / name).read_text(encoding="utf-8"), encoding="utf-8")
+            for moved in (False, True):
+                if moved:
+                    kit = there / "15j-byhand.js"
+                    src = kit.read_text(encoding="utf-8")
+                    self.assertIn("v * 0.97, v, v * 0.9]", src)
+                    kit.write_text(src.replace("v * 0.97, v, v * 0.9]", "v * 0.96, v, v * 0.9]"), encoding="utf-8")
+                said = io.StringIO()
+                with self.subTest(moved=moved), contextlib.redirect_stdout(said):
+                    self.assertEqual(self.check.unlike(got, there, want), 1 if moved else 0)
+                self.assertEqual("NOT THE SAME" in said.getvalue(), moved, said.getvalue())
 
     def test_a_maker_names_a_shots_file_of_its_own(self):
         with tempfile.TemporaryDirectory() as tmp:

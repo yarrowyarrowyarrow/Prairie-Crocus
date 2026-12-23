@@ -50,7 +50,10 @@ What each line is for:
    and anything wrong: a number that is not a number, a part under the ground
    or outside the plant's width, a budget passed. It exits 1 if anything is.
    A picture takes a minute and a look at it costs more, so photograph only
-   what this passes.
+   what this passes. `--like OTHER/html` compares instead: it builds the same
+   plants in another checkout's viewer and names each whose shape or colour is
+   not the same to the last number, which is how a row added to a chunk is
+   shown to have left the plants already in it alone.
 4. `shoot.py` prints how many pictures it took, and leaves `counts.json`: the
    triangles the viewer drew for each. A count short of what it asked for
    means the viewer threw: the line above it says what. It also joins each

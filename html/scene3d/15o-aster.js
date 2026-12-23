@@ -90,7 +90,7 @@
 //   * **the wand** (`wand`; 465858231, 10707257): a branch's last half set with
 //     heads on short stalks, most of them turned to its upper side and pressed
 //     so close they touch;
-//   * **the plant** (10707257, 165155292, 492472745): several wiry stems, brown
+//   * **the plant** (10707257, 165155292, 492472745): many wiry stems, brown
 //     and bare at the foot, branched from a third of the way up into a bush, every
 //     stem and branch crowded with stiff leaves a centimetre or two long and two
 //     millimetres wide;
@@ -110,9 +110,11 @@
 // (five), leaves to a stem (thirty: the catalogue has twenty joints) and
 // heads to a stem (thirteen), the showy aster's stems (four), leaves to a
 // stem (seven: the catalogue has six joints) and heads to a stem (eleven),
-// and their colours the same way. For the many-flowered: its stems (five; the
-// catalogue's 48 are its flowering branches, of which there are fifty here),
-// the heads of a wand (eight to ten), and its colours.
+// and their colours the same way. For the many-flowered: its stems (a dozen;
+// the catalogue's 48 are its flowering branches, of which there are seventy
+// here), the heads of a wand (about twenty, sixteen hundred to a plant), and
+// its colours. A head this small is drawn in thirty triangles: its rays are
+// flat slivers and its disc one star (`tinyHead`, `handStar`).
 
 (function () {
   // What differs between the asters made so far, each read off its own

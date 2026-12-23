@@ -34,8 +34,8 @@
 //     grey-green leaves at the ground (541614305).
 //
 // **Two bushy ones** (V4.74), in 38% and 30% of the plans, which the owner has
-// not reviewed. Each stem forks in its upper part into leafy branches with a
-// head at the end of each (`boughs`), so a plant carries thirty or forty:
+// not reviewed. Each stem forks into leafy branches with a head at the end of
+// each (`boughs`), so a plant carries fifty to eighty:
 //
 //   * **gumweed** (*Grindelia squarrosa*; 88114065, 427329952, 24795860,
 //     298683840): what makes it itself is under the flower and in the bud, a
@@ -45,7 +45,7 @@
 //     the stems pale, or red. In winter (104052476) the brown heads stand on
 //     stiff forked stems with their hooks still on;
 //   * **hairy golden aster** (*Heterotheca villosa*; 133695, 300264681,
-//     575326130): a low clump of many leaning stems, crowded with small oval
+//     575326130): a low mound of many leaning stems, crowded with small oval
 //     grey leaves, soft with hair (538706923, 135632371); a head at each
 //     branch's end, a dozen to twenty narrow oval rays round loose orange
 //     florets, on a tall narrow cup; in seed a tan ball of down (327161455).
@@ -58,10 +58,10 @@
 // florets drawn on a disc (40 of several hundred), how far a ray droops, and
 // every colour here, read off the photographs by eye and by the owner's
 // clicks: the catalogue's orange for the blanketflower is the garden form's.
-// For the two of V4.74: gumweed's stems (five) and branches (seven to a stem),
-// which make the catalogue's forty flowering stems, the hooks drawn on a head
-// (about thirty, of a hundred), the golden aster's stems (eight) and branches
-// (three), which make its thirty-two, and their colours.
+// For the two of V4.74: gumweed's stems (five) and branches (eight to a stem,
+// which make the catalogue's forty, each with a side shoot), the hooks drawn
+// on a head (about forty, of a hundred), the golden aster's stems (eighteen)
+// and branches (two to each), and their colours.
 
 (function () {
   // `ray`: its length (m), its width as a share of that, where it is widest,

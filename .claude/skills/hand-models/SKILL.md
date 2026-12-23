@@ -32,6 +32,10 @@ chunk's header.
   dozen lines against 150 to 200 for a chunk. A chunk made for one species
   becomes a table when its second kin arrives (`html/scene3d/15o-aster.js`
   is the pattern: `KINDS`, `let T`, a `for (const key in KINDS)` at the end).
+  **Then prove its older kin did not move**: `python
+  tools/hand_models/check.py --all --like OTHER/html`, where `OTHER` is a
+  checkout of the last release (`git worktree add`), names every model whose
+  shape or colour is not the same to the last number (V4.74).
 - **The first of a family nobody has made is a new chunk**, written so its
   kin can be rows: every number that could differ goes in the table from the
   start.
@@ -173,6 +177,10 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **Too few.** The first count of anything (heads in a top, shoots in a mat,
   leaves on a stem) has been a half to a third of what the photograph shows,
   every time. Count in the photograph, then build that.
+- **A small head as dear as a large one.** At sixty triangles a head, a
+  goldenrod could afford a third of its heads and came out a comb. A head a
+  few millimetres across is one fan (`handStar`, V4.74), and the plant carries
+  its thousands.
 - **Placed by where it starts.** Place a thing by where its visible end
   stands, in a sunflower's order (`i * 2.39996`, radius by `sqrt`), and run
   its stem back from there. Stems placed by their feet put every head or
