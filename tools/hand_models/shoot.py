@@ -57,19 +57,32 @@ PX = 800
 FAR = (3.5, 1.7, 6.0)
 
 
+#: How near the close camera may stand (m). The viewer draws nothing nearer
+#: than 0.1 m to its camera (01-core.js), so from 0.17 m every flower more than
+#: 7 cm this side of the middle was cut away and its stalk ended in the air
+#: (V4.75).
+NEAREST = 0.3
+
+
 def cameras(height: float, width: float, focus: float, close: float = 0.0) -> dict:
     """The three cameras for a plant ``height`` tall and ``width`` across whose
     flowers are ``focus`` of the way up it: {view: (at, looks_at, fov or None)}.
     ``close`` is how far the near one stands (m), where a row of shots.json
-    says: a flower a centimetre across wants it nearer than a quarter metre."""
+    says: a flower a centimetre across wants it nearer than a quarter metre.
+    Nearer than ``NEAREST`` it stands there instead, with a lens as much
+    longer, so the picture holds the same width of the plant."""
     size = max(height, width)
     close = close or min(0.5, max(0.25, 0.28 * height + 0.18))
+    lens = None
+    if close < NEAREST:
+        lens = round(math.degrees(2 * math.atan(math.tan(math.radians(25)) * close / NEAREST)), 1)
+        close = NEAREST
     whole = size * 1.7 + 0.25
     aim = focus * height
     reach = math.dist(FAR, (0, 0.5 * height, 0))
     fov = min(20.0, max(4.0, math.degrees(2 * math.atan(0.9 * size / reach)) * 1.6))
     return {
-        "close": ([0.55 * close, aim + 0.45 * close, 0.7 * close], [0, aim, 0], None),
+        "close": ([0.55 * close, aim + 0.45 * close, 0.7 * close], [0, aim, 0], lens),
         "whole": ([0.13 * whole, 0.45 * height + 0.33 * whole, whole], [0, 0.5 * height, 0], None),
         "far": (list(FAR), [0, 0.5 * height, 0], round(fov, 1)),
         # From nearly overhead, and from half way up the sky: where a far plant
