@@ -1,0 +1,141 @@
+"""
+tests/test_hand_model_tools.py — two of tools/hand_models/'s tools (V4.79, F369).
+
+``walk.py`` writes the two designs the owner walks through to look at the
+plants made by hand. If one of them missed a plant, or stood it inside its
+neighbour, the look it was made for would be of nothing. ``greens.py`` says how
+far a crown's green is from its photographs', and the viewer's table of tints
+was written from it.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests._support import temp_db
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "hand_models"))
+import greens  # noqa: E402
+import walk  # noqa: E402
+
+try:
+    import numpy as np
+    from PIL import Image
+except ImportError:
+    np = None
+
+
+class TheWalks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp_db()
+        from src.permadesign_api import query_plants
+        from src.vine_seating import crown_m_of
+        cls.by_name = {walk.two(r): r for r in query_plants()}
+        cls.made = walk.made()
+        cls.plans = {k: walk.design(k, rows, cls.by_name) for k, rows in cls.made.items()}
+        cls.crown = staticmethod(lambda r: max(0.35, crown_m_of(r)))
+
+    def test_every_plant_made_is_in_one_of_them(self):
+        from tests import test_hand_models, test_woody_parts
+        want = set(test_hand_models._models()) | set(test_woody_parts._models())
+        got = {walk.two(r).lower() for rows in self.made.values() for r in rows}
+        self.assertEqual(want & {n.lower() for n in self.by_name}, got)
+        for which, rows in self.made.items():
+            proj, _ = self.plans[which]
+            stands = {p["plant_id"] for p in proj.placed_plants}
+            self.assertEqual({r["id"] for r in rows} - stands, set(), which)
+
+    def test_the_files_for_the_owner_have_every_one(self):
+        """``docs/walks/`` is written again when a release makes plants:
+        ``python tools/hand_models/walk.py``."""
+        for which, rows in self.made.items():
+            doc = json.loads((walk.WALKS / walk.FILES[which]).read_text(encoding="utf-8"))
+            names = {f["properties"]["common_name"] for f in doc["features"]
+                     if f["properties"].get("element_type") == "plant"}
+            self.assertEqual({r["common_name"] for r in rows} - names, set(),
+                             "run python tools/hand_models/walk.py")
+
+    def test_both_sexes_have_a_chance_to_show(self):
+        proj, _ = self.plans["woody"]
+        for name in walk.TWO_SEXES:
+            n = sum(p["plant_id"] == self.by_name[name]["id"] for p in proj.placed_plants)
+            self.assertEqual(n, 4, name)
+
+    def test_no_plant_stands_in_another_or_on_the_path(self):
+        for which in self.plans:
+            _, plan = self.plans[which]
+            host = walk.HOST[which]
+            stands = [(walk.two(r), x, y, self.crown(r) / 2, r["plant_type"]) for r, x, y in plan["plants"]]
+            top = 2 * walk.PATH_M + plan["middle"]
+            for i, (a, x, y, r, kind) in enumerate(stands):
+                with self.subTest(which, plant=a):
+                    self.assertTrue(-0.01 <= x - r and x + r <= plan["length"] + 0.01, (x, r))
+                    if kind != "vine":          # it hangs on its host, over the bed's edge
+                        off = min(abs(y - m) for m in (walk.PATH_M / 2, top - walk.PATH_M / 2))
+                        self.assertGreaterEqual(off, walk.PATH_M / 2 + r - 0.01)
+                    for b, bx, by, br, other in stands[i + 1:]:
+                        if "vine" in (kind, other) and host in (a, b):
+                            continue
+                        self.assertGreater(math.hypot(x - bx, y - by), 0.95 * (r + br), (a, b))
+
+    def test_the_app_opens_both(self):
+        from src.project import load_project
+        with tempfile.TemporaryDirectory() as tmp:
+            for which, (proj, _) in self.plans.items():
+                path = Path(tmp) / walk.FILES[which]
+                proj.save(str(path))
+                got = load_project(str(path))
+                self.assertEqual(sum(f["properties"].get("element_type") == "plant" for f in got["features"]),
+                                 len(proj.placed_plants), which)
+
+
+class TheGreens(unittest.TestCase):
+    def test_half_way_in_blue_and_barely_in_red(self):
+        red, one, blue = greens.factors((1.4, 0.36), (1.2, 0.54), (1.2, 0.54))
+        self.assertEqual(one, 1)
+        self.assertAlmostEqual(blue, (0.54 / 0.36) ** 1.1, places=3)
+        self.assertTrue(1 < red < 1.1, red)
+
+    def test_all_the_way_for_needles_and_a_crown_that_is_right_is_left(self):
+        red, _, blue = greens.factors((1.14, 0.47), (1.27, 0.62), (1.27, 0.62), whole=True)
+        self.assertAlmostEqual(blue, (0.62 / 0.47) ** 2.2, places=3)
+        self.assertLess(red, 1, "it was gold")
+        for v in greens.factors((1.2, 0.55), (1.2, 0.55), (1.2, 0.55)):
+            self.assertAlmostEqual(v, 1)
+
+    @unittest.skipIf(np is None, "needs numpy and Pillow")
+    def test_a_picture_is_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, colour, want in (("leaf", (90, 120, 60), (120 / 90, 0.5)), ("bark", (120, 112, 104), None),
+                                       ("sky", (120, 160, 210), None)):
+                f = Path(tmp) / f"{name}.png"
+                Image.new("RGB", (40, 40), colour).save(f)
+                got = greens.green(f)
+                if want is None:
+                    self.assertIsNone(got, name)
+                else:
+                    self.assertAlmostEqual(got[0], want[0], places=2)
+                    self.assertAlmostEqual(got[1], want[1], places=2)
+
+    def test_the_viewers_table_names_plants_there_are(self):
+        """A name nothing matches is a tint nothing wears."""
+        table = greens.tints(greens.LEAVES.read_text(encoding="utf-8"))
+        self.assertGreater(len(table), 30)
+        names = {" ".join(r["scientific_name"].split()[:2]).lower()
+                 for r in json.loads((ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+        self.assertEqual(set(table) - names, set())
+        self.assertEqual(greens.WHOLE - set(table), set())
+        for name, row in table.items():
+            self.assertEqual(len(row), 3, name)
+            self.assertTrue(all(0.6 < v < 3 for v in row), (name, row))
+
+
+if __name__ == "__main__":
+    unittest.main()

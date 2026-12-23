@@ -71,17 +71,17 @@ function sprigSeason(p, month, early) {
   return { state: 'leaf', key: 'leaf' + hex, ref: c, from: from };
 }
 
-// What a leaf's recorded green is multiplied by in its picture. The
-// catalogue's greens spread wider than leaves do: in photographs of thirteen
-// species green is 1.13 to 1.46 of red and blue 0.40 to 0.72 of green, where
-// 1.04 to 1.75 and 0.43 to 0.90 are recorded, and the purest are the furthest
-// off. So a green is drawn in, halfway: all the way a crown looks olive beside
-// its photographs, whose dry grass and stems were measured with it. A species
-// whose photographs were measured has its own (`tint`, 22c-leafrows.js).
+// What a leaf's recorded green is multiplied by in its picture (linear light).
+// The catalogue's greens spread wider than leaves do, the purest are the furthest
+// off, and the light and the tone curve here take the blue out of any of them. A
+// species whose photographs were measured has its own (LEAF_TINTS, 22c-leafrows.js);
+// for the rest this is the line through thirty-five of those, which it follows
+// closely (0.86 for the red, 0.80 for the blue). Until V4.79 it corrected a third as
+// much blue, and an unmeasured currant looked like plastic.
 function sprigTint(row, c) {
   if (row.tint) return row.tint;
   const held = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), g = Math.max(c.g, 1e-3);
-  return [held(Math.pow(g / Math.max(c.r, 1e-3) / 1.78, 0.45), 0.9, 1.4), 1, held(Math.pow(0.29 * g / Math.max(c.b, 1e-3), 0.35), 0.9, 1.4)];
+  return [held(Math.pow(g / Math.max(c.r, 1e-3) / 1.7, 0.6), 0.9, 1.7), 1, held(Math.pow(g / Math.max(c.b, 1e-3) / 2.36, 0.6), 0.9, 2.1)];
 }
 // The colour its blades are photographed in, in the state `S`. A leaf just
 // open is partly spring's own green already (01d-season.js), which nothing is

@@ -194,7 +194,11 @@ function _crownPlan(d, quality, p) {
   // A conifer on limbs in tiers (22g-conifers.js) keeps its low ones while it is
   // young: a pine bare for four tenths of its height at fifteen metres is not at five.
   const row = needles && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
-  const clear = row && row.tier ? d.clear * _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : d.clear;
+  // So does a leafy tree, which sheds them as the crown above shades them. A Balsam
+  // Poplar is recorded from trees of 25 m, bare for 0.45 of it; drawn so at eight
+  // metres, in an open yard, it was a ball on a pole (V4.79). One already standing
+  // in the yard comes with its own share and is drawn at its full height's (`tier` 1).
+  const clear = d.clear * (row && row.tier ? _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : needles ? 1 : (tier - 0.1) / 0.9);
   // The crown's shell: its side, band by band, and half its top.
   let area = 0;
   for (let i = 0; i < 24; i++) {

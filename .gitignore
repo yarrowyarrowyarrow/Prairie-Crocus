@@ -76,6 +76,8 @@ data/fetched/dwca-*/
 
 # Saved designs. The worked example is authored in code, never shipped as one.
 *.perma.geojson
+# The two yards the owner walks through (tools/hand_models/walk.py) are ours.
+!docs/walks/*.perma.geojson
 3d-debug.log
 # PyInstaller by-product. The real spec is scripts/packaging/permadesign.spec.
 /main.spec
