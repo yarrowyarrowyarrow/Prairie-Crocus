@@ -285,8 +285,9 @@ class WhereItIsWired(unittest.TestCase):
         body. A picture carries its plant's name for a click; a part near the
         eye does not."""
         layer = _js(LAYER)
-        # (The third is photographed on a branch end and thrown away: it is never in the scene.)
-        self.assertEqual(layer.count("new THREE.InstancedMesh("), 3)
+        # (One more is photographed on a branch end and thrown away: it is never in the scene.)
+        self.assertEqual(layer.count("new THREE.InstancedMesh("), 4)
+        self.assertIn("mesh.userData.part = 'part_twig';", layer)
         self.assertIn("mesh.userData.part = 'part_picture';", layer)
         self.assertIn("mesh.userData.part = 'part_near';", layer)
         near = layer[layer.index("function _wpPool("):layer.index("function _wpTris(")]
@@ -590,7 +591,8 @@ class ThePureParts(unittest.TestCase):
         got = self._sites(pts, feet)
         self.assertEqual(len(got), len(pts), "every end is kept")
         for site in got:
-            self.assertEqual(set(site), {"x", "y", "z", "fx", "fy", "fz", "len"})
+            self.assertEqual(set(site), {"x", "y", "z", "fx", "fy", "fz", "len", "root"})
+            self.assertIsNone(site["root"], "only a card of a whole branch end says where on the wood it starts")
             self.assertGreater(site["len"], 0)
         # Into the unit frame (here a quarter), the twig's length in the body's own metres.
         first = got[0]

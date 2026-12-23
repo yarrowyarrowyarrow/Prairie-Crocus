@@ -241,7 +241,8 @@
   // One berry from its stalk's end. What the eye takes for its shine is painted:
   // a pale band toward `sky`, and a point of light in the middle of it. `veins`:
   // pale lines from one end to the other, under the skin.
-  function berry(B, at, ax, rad, R, C, own, sky, unripe, r) {
+  // (`few`: how many sides it has in its lighter build.)
+  function berry(B, at, ax, rad, R, C, own, sky, unripe, r, few) {
     const U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole(), turn = r();
     const face = (k, a, vein) => {
       const t = 2 * k - 1, s = Math.sqrt(Math.max(0, 1 - t * t)), n = _hdAdd(_hdMul(ax, t), _hdAdd(_hdMul(U, Math.cos(a) * s), _hdMul(V, Math.sin(a) * s))), d = _hdDot(n, sky);
@@ -250,7 +251,7 @@
       c = handMix(_hdMul(c, 0.82 + 0.18 * Math.max(0, d)), C.sky, (whole ? 0.16 : 0.1) * Math.max(0, d));
       return handLit(handMix(c, C.glint, R.glare * (unripe ? 0.5 : 1) * (whole ? Math.max(0, Math.min(1, (d - 0.92) / 0.07)) : 0.35 * Math.max(0, (d - 0.6) / 0.4))), R.glow * (unripe ? 1.2 : 1));
     };
-    if (!whole) { ball(B.pig, at, ax, 2 * rad, rad, 5, 2, (k, a) => face(k, a)); return; }
+    if (!whole) { ball(B.pig, at, ax, 2 * rad, rad, few, 2, (k, a) => face(k, a)); return; }
     const sides = R.veins ? 2 * R.veins : 10;
     handLathe(B.pig, at, ax, handEgg(2 * rad, rad, R.veins ? 9 : 8, 1, 0.5), sides, (k, a) => face(k, a, R.veins && Math.round(a / 6.2832 * sides) % 2 === 0));
     if (R.hairs) bristle(B, at, ax, 2 * rad, rad, R.hairs, 0.001, () => (r() + turn) % 1, unripe ? handMix(C.pale, C.hair, 0.3) : handMix(own, C.hair, 0.5), C.hair);
@@ -289,7 +290,7 @@
         const [raw, red] = st === 'green' ? [1, 0] : st === 'turn' ? [0.72, 0.28] : [D.left[0] + tip, D.left[1]];
         const unripe = x1 < raw, col = unripe ? handMix(C.green, C.pale, x2) : x1 < raw + red ? handMix(C.turning, C.wine, x2) : handMix(C.ripe, C.wine, 0.35 * x2 * x2);
         const rad = D.r * (0.86 + 0.24 * q()) * (st === 'green' ? 0.72 : unripe ? 0.84 : 1);
-        berry(B, end, ax, rad, D, C, col, sky, unripe, q);
+        berry(B, end, ax, rad, D, C, col, sky, unripe, q, n * lots > 16 ? 4 : 5);
         wisp(B, _hdAdd(end, _hdMul(ax, 2 * rad)), ax, D, C, q);
       }
       // Where flowers set nothing, their stalks are still on it.

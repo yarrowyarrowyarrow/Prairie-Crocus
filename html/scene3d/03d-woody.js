@@ -660,13 +660,13 @@ function woodyEnds(P, pts, sxz, sy, floor) {
 // its twig; with only the end a cluster stood upright in the air beside it.
 // Into the unit frame as [{x, y, z, fx, fy, fz, len}], `len` the twig's length
 // in the body's own metres; the outermost first, and those under `floor` of
-// the way up after all the rest.
+// the way up after all the rest. (`root`: where on the wood that twig starts, where its card says.)
 function woodySites(P, pts, feet, sxz, sy, floor) {
   const far = (q) => Math.hypot(Math.hypot(q[0], q[2]) / P.R, q[1] / P.H) + (q[1] * sy >= floor ? 4 : 0);
   return pts.map((q, i) => i).sort((a, b) => far(pts[b]) - far(pts[a])).map((i) => {
     const q = pts[i], f = feet[i];
     return { x: q[0] * sxz, y: q[1] * sy, z: q[2] * sxz, fx: f[0] * sxz, fy: f[1] * sy, fz: f[2] * sxz,
-             len: Math.hypot(q[0] - f[0], q[1] - f[1], q[2] - f[2]) };
+             len: Math.hypot(q[0] - f[0], q[1] - f[1], q[2] - f[2]), root: f.root ? [f.root[0] * sxz, f.root[1] * sy, f.root[2] * sxz] : null };
   });
 }
 

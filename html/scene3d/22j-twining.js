@@ -138,7 +138,7 @@ function twineGeo(own, paths, W, rng, land) {
       woodySprigCard(G, sp, from, T, Nn, 0.88 + 0.24 * rng(), shade, rng);              // 22d-woodysprays.js
       for (let v = base; v < F.pos.length / 3; v++) F.pos[3 * v + 1] += ground;
       const m = G.tips.length - 1;
-      G.tips[m][1] += ground; G.feet[m][1] += ground;
+      G.tips[m][1] += ground; G.feet[m][1] += ground; G.feet[m].root[1] += ground;
       // What flowers is what stands out to the light: not the runner at its foot, nor low on the climb.
       up.push(!(pa.gnd && pa.gnd[j]) && w.y >= own.floor && (flat || T[0] * out[0] + T[1] * out[1] + T[2] * out[2] > 0.35));
     }
