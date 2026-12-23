@@ -202,9 +202,48 @@ function worn(w) {
   return Array.from(found.values());
 }
 
+// Where on the wood each card of leaves starts, as its own shader finds it (22f-spraylook.js).
+function cardFeet(w) {
+  const T = w.THREE, out = [], m = new T.Matrix4(), P = new T.Vector3(), A = new T.Vector3(), D = new T.Vector3(), N = new T.Vector3(), S = new T.Vector3();
+  w.eval('plantsGroup').traverse((o) => {
+    if (!o.isInstancedMesh || !o.geometry.userData.sprig) return;
+    const g = o.geometry.attributes;
+    for (let j = 0; j < o.count; j++) {
+      o.getMatrixAt(j, m);
+      for (let v = 0; v < g.position.count; v += 4) {
+        A.fromBufferAttribute(g.aAlong, v); D.copy(A).normalize(); N.fromBufferAttribute(g.normal, v);
+        N.addScaledVector(D, -N.dot(D)).normalize(); S.crossVectors(D, N);
+        P.fromBufferAttribute(g.position, v).addScaledVector(S, -g.aSide.getX(v)).addScaledVector(A, -g.aSide.getY(v)).applyMatrix4(m);
+        out.push([P.x, P.y, P.z]);
+      }
+    }
+  });
+  return out;
+}
+
+// The twigs the near parts bring (V4.72): how many, how far the end of the
+// furthest is from its part, and its other end from where a card starts.
+function twigs(w, S) {
+  const T = w.THREE, m = new T.Matrix4(), end = new T.Vector3(), root = new T.Vector3(), at = new T.Vector3(), out = { twigs: 0, off_part: 0, off_wood: 0 };
+  const feet = S.twigs ? cardFeet(w) : [];
+  for (const k of S.at) {
+    if (!k.twig) continue;
+    out.twigs++;
+    S.twigs.mesh.getMatrixAt(k.at, m);
+    root.setFromMatrixPosition(m); end.set(0, 1, 0).applyMatrix4(m);
+    k.it.b.mesh.getMatrixAt(k.it.i, m); at.setFromMatrixPosition(m);
+    out.off_part = Math.max(out.off_part, end.distanceTo(at));
+    let d = Infinity;
+    for (const f of feet) d = Math.min(d, Math.hypot(f[0] - root.x, f[1] - root.y, f[2] - root.z));
+    out.off_wood = Math.max(out.off_wood, d);
+  }
+  if (S.twigs && S.twigs.mesh.count !== out.twigs) out.off_wood = Infinity;
+  return out;
+}
+
 function near(w) {
   const now = w.woodyPartsNow(), S = w.eval('_wp'), T = w.THREE;       // choose for where the eye is, then read
-  if (!S) return { now: null, gone: 0, moved: 0, bad: 0, shown: 0 };
+  if (!S) return { now: null, gone: 0, moved: 0, bad: 0, shown: 0, twigs: { twigs: 0, off_part: 0, off_wood: 0 } };
   let gone = 0, moved = 0, bad = 0, shown = 0, named = 0;
   const a = new T.Matrix4(), b = new T.Matrix4();
   for (const k of S.buckets) {
@@ -229,7 +268,7 @@ function near(w) {
     }
   }
   const q = Math.max(0, Math.min(2, w.eval('QUALITY')));
-  return { now, gone, moved, bad, shown, named, cap: w.eval('WOODY_PARTS').tris[q] };
+  return { now, gone, moved, bad, shown, named, cap: w.eval('WOODY_PARTS').tris[q], twigs: twigs(w, S) };
 }
 
 // One thing alone on the screen at one moment of a wind `blowing` hard:

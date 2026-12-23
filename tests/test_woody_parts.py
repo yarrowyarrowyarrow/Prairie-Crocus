@@ -921,7 +921,9 @@ MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5),
         "Cornus sericea": (6, 8), "Viburnum opulus": (6, 9), "Viburnum edule": (6, 9),
         "Dasiphora fruticosa": (7, 1), "Rosa woodsii": (6, 8), "Rosa acicularis": (6, 1), "Rosa arkansana": (6, 9),
         "Betula papyrifera": (1, 5, 9), "Betula occidentalis": (1, 5), "Alnus alnobetula": (4, 9), "Alnus incana": (1, 4),
-        "Corylus cornuta": (4, 9), "Populus tremuloides": (4, 5)}
+        "Corylus cornuta": (4, 9), "Populus tremuloides": (4, 5),
+        "Ribes hudsonianum": (5, 8), "Ribes glandulosum": (5, 7), "Ribes americanum": (4, 8), "Ribes triste": (5, 7),
+        "Ribes lacustre": (5, 8), "Ribes oxyacanthoides": (5, 7)}
 AT_BOTH = ("Prunus virginiana", "Salix discolor")
 #: A month in which its model says it carries nothing: then nothing is drawn on
 #: it, and no general layer stands in. A plant that carries something in every
@@ -929,7 +931,8 @@ AT_BOTH = ("Prunus virginiana", "Salix discolor")
 BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7, "Amelanchier alnifolia": 1, "Prunus pensylvanica": 1,
                  "Crataegus chrysocarpa": 1, "Salix bebbiana": 7, "Populus balsamifera": 7, "Salix petiolaris": 8, "Salix interior": 8,
                  "Cornus sericea": 1, "Viburnum opulus": 4, "Viburnum edule": 2, "Rosa woodsii": 4, "Rosa acicularis": 4, "Rosa arkansana": 4,
-                 "Populus tremuloides": 7}
+                 "Populus tremuloides": 7, "Ribes hudsonianum": 1, "Ribes glandulosum": 1, "Ribes americanum": 1, "Ribes triste": 1,
+                 "Ribes lacustre": 1, "Ribes oxyacanthoides": 1}
 #: A made plant drawn by rule, and the general layer that then draws it.
 BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card")),
            "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),),
@@ -1093,6 +1096,22 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                 self.assertLessEqual(seats["size"][1], seats["scale"] * 1.15)
                 self.assertGreater(near, 0)
                 self.assertAlmostEqual(far / near, 1, delta=0.07)
+
+    def test_in_leaf_each_near_part_brings_the_twig_it_stands_on(self):
+        """A card of leaves draws in to its foot while the eye is in its plane,
+        and its twig with it: a string of flowers hung in the air a hand's
+        breadth clear of a currant (V4.72). So each part near the eye brings
+        its own twig, from where that card leaves the wood to its own foot. On
+        bare twigs, which are wood already, it brings none."""
+        leafy = {"Ribes hudsonianum|5|2", "Ribes triste|7|2", "Ribes oxyacanthoides|7|2", "Prunus virginiana|5|2", "Amelanchier alnifolia|8|2"}
+        bare = {"Salix discolor|1|2", "Betula papyrifera|1|2", "Populus tremuloides|4|2"}
+        for name in leafy | bare:
+            row = self.got[name]["near"]
+            with self.subTest(name):
+                self.assertGreater(row["shown"], 0)
+                self.assertEqual(row["twigs"]["twigs"], min(row["shown"], 600) if name in leafy else 0)
+                self.assertLess(row["twigs"]["off_part"], 1e-3, "from the end of its twig to the part, in metres")
+                self.assertLess(row["twigs"]["off_wood"], 1e-3, "from the foot of its twig to where the card starts, in metres")
 
     def test_near_the_eye_they_are_themselves_within_the_cap(self):
         for name, row in self._made():
