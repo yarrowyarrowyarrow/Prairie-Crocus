@@ -26,7 +26,6 @@ import walk  # noqa: E402
 
 try:
     import numpy as np
-    from PIL import Image
 except ImportError:
     np = None
 
@@ -110,19 +109,21 @@ class TheGreens(unittest.TestCase):
         for v in greens.factors((1.2, 0.55), (1.2, 0.55), (1.2, 0.55)):
             self.assertAlmostEqual(v, 1)
 
-    @unittest.skipIf(np is None, "needs numpy and Pillow")
-    def test_a_picture_is_read(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            for name, colour, want in (("leaf", (90, 120, 60), (120 / 90, 0.5)), ("bark", (120, 112, 104), None),
-                                       ("sky", (120, 160, 210), None)):
-                f = Path(tmp) / f"{name}.png"
-                Image.new("RGB", (40, 40), colour).save(f)
-                got = greens.green(f)
-                if want is None:
-                    self.assertIsNone(got, name)
-                else:
-                    self.assertAlmostEqual(got[0], want[0], places=2)
-                    self.assertAlmostEqual(got[1], want[1], places=2)
+    @unittest.skipIf(np is None, "numpy is missing")
+    def test_a_pictures_pixels_are_read(self):
+        """(Its pixels, not a file: the machine that tests a release has no
+        Pillow, and there this was one skipped test too many, V4.79.)"""
+        def sheet(*colours):
+            return np.concatenate([np.tile(np.array(c, float) / 255, (800, 1)) for c in colours])
+        got = greens.green(sheet((90, 120, 60)))
+        self.assertAlmostEqual(got[0], 120 / 90, places=3)
+        self.assertAlmostEqual(got[1], 0.5, places=3)
+        for name, colour in (("bark", (120, 112, 104)), ("sky", (120, 160, 210))):
+            self.assertIsNone(greens.green(sheet(colour)), name)
+            self.assertIsNone(greens.shade(sheet(colour)), name)
+        # Half its green in shade, at half the light, beside as much bare sky.
+        self.assertAlmostEqual(greens.shade(sheet((90, 120, 60), (45, 60, 30), (120, 160, 210), (120, 160, 210))), 0.5, places=2)
+        self.assertAlmostEqual(greens.shade(sheet((90, 120, 60))), 1.0, places=3)
 
     def test_the_viewers_table_names_plants_there_are(self):
         """A name nothing matches is a tint nothing wears."""

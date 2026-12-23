@@ -494,6 +494,27 @@ class TheCrownsInTheRealViewer(unittest.TestCase):
                 self.assertTrue(0.45 < g < 1.15, sheet["colour"])
                 self.assertLess(max(r, g, b) / min(r, g, b), 1.6, sheet["colour"])
 
+    def test_a_leafs_shadow_lets_light_by(self):
+        """V4.80: one leaf put out the sun for every leaf under it. Of what a
+        card covers its shadow lays the share its species' leaf keeps back, in a
+        crown of any depth; a low shrub was light enough in its shade already,
+        and its leaves shade whole."""
+        seen = 0
+        for name, row in self.got["scenes"].items():
+            cast = row["cast"]
+            if cast is None:                       # bare twigs cast none
+                self.assertNotIn(row["sheet"]["state"], ("leaf", "turn"), name)
+                continue
+            seen += 1
+            with self.subTest(name):
+                self.assertGreater(cast["cover"], 0.05, "is anything on the card?")
+                # (Where little is on a card, what is too thin to cast at all counts for more.)
+                share, low = cast["laid"] / cast["cover"], row["low"]["laid"] / row["low"]["cover"]
+                self.assertAlmostEqual(share, 1 - 0.9 * cast["through"], delta=0.05 if cast["cover"] > 0.2 else 0.1)
+                self.assertGreater(low, 0.8)
+                self.assertGreater(low, share + 0.5 * cast["through"])
+        self.assertGreater(seen, 5)
+
     def test_a_crown_is_as_full_from_every_side(self):
         """Cards turn about their twigs toward the eye: seen edge on, a card is a line.
         (The nearer face first, since V4.72: a birch was 0.078 to 0.096 of the

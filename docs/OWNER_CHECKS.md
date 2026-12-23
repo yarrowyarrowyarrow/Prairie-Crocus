@@ -611,6 +611,11 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - Wrong if: the Bunchberry is a flat sheet on bare stalks, or its white burns out in full sun; the cranberry's mat is white or frosty in summer; or its threads vanish and come back between two and five metres.
   - From: [V4.79](plans/V4.79-five-of-their-own-kinds.md)
 
+- [ ] **Open `walks/the-trees-and-shrubs.perma.geojson` → View → 3D Preview… → Year: 10 → Season: July → ⚙ → Detail: Lifelike → 🚶 Walk → look at the lower half of the tall shrubs (dogwood, cranberry, hawthorn, chokecherry), then at a tree's shadow on the ground.**
+  - Should see: the crowns darkening gradually from top to bottom, each leaf still a leaf in the shade; tree shadows on the ground soft and broken, with the limbs showing in them.
+  - Wrong if: a crown is lit on top and near black below a hard line; the shade crawls or sparkles as the wind moves; or the shadows on the ground are full of pinholes.
+  - From: [V4.80](plans/V4.80-thirteen-flowers.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**

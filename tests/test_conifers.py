@@ -303,6 +303,12 @@ class InTheRealViewer(unittest.TestCase):
                     self.assertAlmostEqual(plan["gain"], 1.0, delta=0.05)
                     self.assertGreater(plan["cards"], 150)
 
+    def test_needles_shade_more_than_leaves(self):
+        """V4.80: a shadow lets by what its leaf lets through, and a needle is thick."""
+        cast = self.got["scenes"]["picea glauca|7"]["cast"]
+        self.assertGreater(cast["laid"] / cast["cover"], 0.7)
+        self.assertLess(cast["laid"] / cast["cover"], 0.9)
+
     def test_each_is_as_full_from_every_side(self):
         for name, row in self.got["scenes"].items():
             if row["round"]:

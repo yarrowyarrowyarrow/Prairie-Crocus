@@ -46,6 +46,8 @@
 
 const SPRIG_BARE_ORDER = 52;            // one over the wood's (02f-bark.js WOOD_ORDER)
 const SPRIG_CAST = 0.5;                 // the cover from which a leaf casts a shadow
+const SPRIG_LETS = 0.9;                 // how much light a leaf's shadow lets by, for each part its leaf lets through (its row's `through`),
+const SPRIG_LETS_FROM = [1.5, 3];       // in a crown from the first height to the second, metres (_spDepth): a low shrub's shade is thin enough
 const _SPRIG_LOOKS = new Map();         // key -> {key, map, faces, depth, mats, mb, used}
 let _spUsed = 0, _spBuilt = 0;
 
@@ -273,7 +275,7 @@ function woodySprigLook(geo, p, month) {
     const [w, h] = _spTile();
     pic.map.anisotropy = 4;
     c = { key: key, sprig: sp, state: S.state, worn: pic.worn, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
-          depth: _spDepth(pic.map), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
+          depth: _spDepth(pic.map, sp.row), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
     _SPRIG_LOOKS.set(key, c);
   }
   c.used = ++_spUsed;
@@ -283,14 +285,35 @@ function woodySprigLook(geo, p, month) {
 // is some centimetres of ground, several leaves wide: cut at half cover, young
 // leaves cast nothing and grown ones cast boards. Each card is in a texel or
 // not by a chance of its own, as it is in a pixel far off (`spChance`).
-function _spDepth(map) {
+//
+// **One leaf does not put out the sun (V4.80).** In life its shadow is soft a
+// hand's breadth behind it, the sun being as wide as it is, and light comes
+// through it and round it off the leaves beside. A shadow map knows only there
+// or not there, so everything under the first leaf was as dark as under the
+// tenth: a crown lit on top and near black below a hard line. So a card's
+// chance is lowered by the light its species' leaf lets through: the first
+// leaves keep off half the sun, the next half of what is left, and the shade
+// deepens down through the crown. How much was set against photographs of the
+// same plants, the darker half of each crown beside its lighter half
+// (docs/plans/V4.80-thirteen-flowers.md). They also say from what height: a
+// shrub to the knee or the hip has few leaves one behind another, was already
+// as light in its shade as it is in life, and would only have gone flat. A
+// needle, which lets little through, shades nearly as it did.
+function _spDepth(map, row) {
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: map, alphaTest: SPRIG_CAST, side: THREE.DoubleSide });
   mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'attribute vec4 aAlong;\nvarying float vSpOwn;\n'
-      + shader.vertexShader.replace('#include <begin_vertex>', _SP_OWN + '\n#include <begin_vertex>');
-    shader.fragmentShader = 'varying float vSpOwn;\n' + _SP_CHANCE + shader.fragmentShader.replace('#include <alphatest_fragment>', `
+    shader.uniforms.uSpLets = { value: SPRIG_LETS * row.through };
+    shader.vertexShader = 'attribute vec4 aAlong;\nvarying float vSpOwn;\nvarying float vSpLets;\nuniform float uSpLets;\n'
+      + shader.vertexShader.replace('#include <begin_vertex>', _SP_OWN + `
+  vSpLets = uSpLets;
+#ifdef USE_INSTANCING
+  // A body is built one unit tall: how far its plant stretches it is its height.
+  vSpLets *= smoothstep( ${SPRIG_LETS_FROM[0].toFixed(2)}, ${SPRIG_LETS_FROM[1].toFixed(2)}, length( instanceMatrix[ 1 ].xyz ) );
+#endif
+#include <begin_vertex>`);
+    shader.fragmentShader = 'varying float vSpOwn;\nvarying float vSpLets;\n' + _SP_CHANCE + shader.fragmentShader.replace('#include <alphatest_fragment>', `
   vec2 spW = fwidth( vMapUv );
-  if ( diffuseColor.a < 0.02 + 0.96 * spChance( vMapUv, max( spW.x, spW.y ) ) ) discard;`);
+  if ( ( 1.0 - vSpLets ) * diffuseColor.a < 0.02 + 0.96 * spChance( vMapUv, max( spW.x, spW.y ) ) ) discard;`);
   };
   mat.customProgramCacheKey = () => 'sprig-shadow';
   return mat;
