@@ -410,6 +410,19 @@ function handSliver(part, p, t, side, len, wid, out, c0, c1) {
   part.idx.push(at, at + 1, at + 2);
 }
 
+// A flower's face in one piece, for heads a few millimetres across: `n` points
+// about its middle at `c`, their ends and the notches between them each [how far
+// out, how far up `ax`]. With no notches it is a cone or a dome of `n` sides.
+function handStar(part, c, ax, turn, n, tip, notch, c0, c1) {
+  const u = _hdPerp(ax), v = _hdCross(ax, u), at = part.pos.length / 3, m = notch ? 2 * n : n;
+  _hdVert(part, c, c0, 9, 0);
+  for (let j = 0; j < m; j++) {
+    const a = turn + j / m * 6.2832, q = notch && j % 2 ? notch : tip;
+    _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(ax, q[1]), _hdAdd(_hdMul(u, Math.cos(a) * q[0]), _hdMul(v, Math.sin(a) * q[0])))), q === tip ? c1 : c0, 9, 0);
+  }
+  for (let j = 0; j < m; j++) part.idx.push(at, at + 1 + j, at + 1 + (j + 1) % m);
+}
+
 // One seed case in the round: a point at its foot, fat `belly` of the way
 // along, drawn out to a long beak.
 function handPod(part, p, t, len, rad, belly, c0, c1, c2) {

@@ -94,6 +94,22 @@
 //   * **the stems** (1860880): purplish under their wool, a hand high, a few
 //     narrow leaves pressed to them.
 //
+// **The late goldenrod** (*Solidago gigantea*, V4.74), in 56% of the plans, is
+// a third plume, the largest. The owner has not reviewed it. From its
+// photographs (406357169, 264551707, 9567301; the leaves 382324258, 51594321;
+// in seed 430799380, 54541946): a pyramid on a tall smooth stem, brown to
+// plum, its branches held well out and set with heads along their upper side;
+// the tips of the low ones still in lime-green bud while the rest is gold
+// (`tips`); small leaves among the lowest branches (`among`); the stem's
+// leaves long, thin and toothed in their outer half, all the way up it.
+//
+// **The flat-topped goldenrod** (*Euthamia graminifolia*, V4.74), in 41%, is a
+// flat top made of many. From its photographs (10148349, 674748, 427680918,
+// 230239889; one head 325001111; the leaves 570845087): each stem forks in its
+// upper part into leafy branches, all rising to one level, and each ends in
+// its own small dome of heads (`sides`); a head is a narrow sticky cup, more
+// cup than flower; the leaves like blades of grass, crowded to the top.
+//
 // **Through the year**, each from the months recorded for it: leafy stems (a
 // mat, for the pussytoes); buds; flower; the last heads among the first gone
 // to seed; seed; and the dry stems holding their tops through the winter.
@@ -106,7 +122,11 @@
 // pussytoes of V4.58: a littleleaf's mat (a hundred rosettes), stems (twelve; the
 // catalogue has eight) and heads to a knot (twelve); a field pussytoes' rosettes
 // (twenty-four), stems (nine) and heads to a knot (six to eight); a male head's
-// pins (twelve); that a plant is as likely male as female.
+// pins (twelve); that a plant is as likely male as female. For the two
+// goldenrods of V4.74: the flat-topped one's stems (six; the catalogue's twenty
+// are the branches that flower, of which there are over thirty here), its heads to a
+// dome (about twenty), the late one's to a plume (about two hundred, of many
+// more), and their colours.
 
 (function () {
   // `top`: its radius and how far it domes (a share of the radius), the
@@ -148,6 +168,30 @@
     top: { rad: 0, dome: 0, branches: [1, 1], heads: [1, 1], size: 0.0046, reach: 0.1 },
     plume: { len: 0.15, branches: [14, 5], heads: 14, spread: 0.6, share: 0.3, lean: 0.75 },
     ray: '#f3cf12', mid: '#d2ac05', bud: '#bcc85a', seed: '#d8d0bc', dry: '#51463a', stem: '#93a064' };
+  // The late goldenrod (V4.74): the largest plume, on a tall plum-brown stem.
+  // Its heads and the flat-topped one's are built small (`tiny`), because they
+  // are what a plant carries a thousand of and what hides its branches.
+  // `blade`: a stem's leaves (whole, light), a leaf's length (of the height, and
+  // at most, m), its breadth, its teeth. In the plume, `gap`: from one head to
+  // the next along a branch (m), three abreast; `tips`: the ends of its low
+  // branches open last; `among`: leaves on its lowest part.
+  KINDS['solidago gigantea'] = {
+    head: 'goldenrod', tiny: true, green: '#639140', stems: [7, 6, 4], out: 0.32, lean: 0.07, thick: 0.0034,
+    top: { rad: 0, dome: 0, branches: [1, 1], heads: [1, 1], size: 0.0044, reach: 0.1 },
+    plume: { len: 0.25, branches: [36, 7], gap: 0.0051, spread: 0.76, share: 0.22, lean: 1.0, tips: true, among: 7 },
+    blade: { n: [62, 14], len: 0.088, most: 0.13, wide: 0.2, teeth: 3, rows: 4 },
+    ray: '#f4ca18', mid: '#e2ae14', bud: '#c0c83e', seed: '#d8d0bc', dry: '#4c4035', stem: '#8a6658' };
+  // The flat-topped goldenrod (V4.74): each stem's `sides`, its branches (whole,
+  // light), where on it they leave, how far they lean, their tops' size beside
+  // the stem's own, and their leaves. `knot`: its heads sit on a top in knots
+  // of so many, each knot on one stalk; `bow`: how far a top's own branches bow
+  // outward on their way.
+  KINDS['euthamia graminifolia'] = {
+    head: 'goldenrod', tiny: true, cupped: true, green: '#5d8d3a', stems: [11, 10, 4], out: 0.36, lean: 0.13, thick: 0.002,
+    top: { rad: 0.034, dome: 0.5, branches: [11, 2], heads: [100, 5], size: 0.0044, reach: 0.055, knot: 5, bow: 0.06 },
+    sides: { n: [2, 2], from: 0.64, to: 0.9, lean: 0.55, scale: 0.82, leaves: [17, 3] },
+    blade: { n: [72, 14], len: 0.085, most: 0.078, wide: 0.095, teeth: 0, par: true },
+    ray: '#f3c81a', mid: '#e3a91a', bud: '#b3c44e', seed: '#cdb592', dry: '#5a4838', stem: '#84994f' };
   // The littleleaf pussytoes (V4.58): the pink one in white, smaller in the
   // leaf and closer everywhere. `mat`: its rosettes (whole, light), the leaves
   // of each, a leaf's length (m, and of the width), its breadth, the steps
@@ -181,9 +225,45 @@
     return T.C;
   }
 
+  // A head a few millimetres across, of which a plant carries two or three
+  // thousand (V4.74). Twenty triangles, where the others' is sixty: a cup; and on
+  // it, for the late goldenrod, a face with its rays in one piece, so that a
+  // plume of them is gold right through; for the flat-topped one, whose pale
+  // sticky cup is most of its head, a brush of florets, each wide at its end.
+  function tinyHead(B, o, ax, s, state, dry, rnd) {
+    const C = colours(), gone = state === 'seed' || state === 'spent', top = _hdAdd(o, _hdMul(ax, s * 0.95));
+    const shut = state === 'bud', a0 = dry ? C.dry : gone ? handMix(C.seed, C.dry, 0.45) : shut ? C.bud : handMix(C.cup, C.ray, T.cupped ? 0.1 : 0.45);
+    const a1 = dry ? C.dry : gone ? C.seed : shut ? handMix(C.bud, C.ray, 0.35) : handMix(C.cup, C.ray, T.cupped ? 0.55 : 0.9);
+    handLathe(B.pig, o, ax, shut ? [[0, s * 0.14], [s * 0.6, s * 0.32]] : [[0, s * 0.14], [s * 0.95, s * (T.cupped ? 0.33 : 0.4)]], shut ? 4 : 3,
+              (k) => handLit(k < 0.5 ? a0 : a1, 0.3));
+    if (shut) { handStar(B.pig, _hdAdd(o, _hdMul(ax, s * 1.1)), ax, 0, 4, [s * 0.32, -s * 0.5], null, handLit(a1, 0.3), handLit(a1, 0.3)); return; }
+    if (gone) {
+      const up = _hdTurn(_hdPerp(ax), ax, rnd() * 3.14);
+      handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, s * 0.7)), ax, up, {
+        len: s * 1.9, wid: s * 2.4, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => handLit(dry ? handMix(C.dry, C.seed, 0.75) : C.seed, 0.9) });
+      return;
+    }
+    const turn = rnd() * 6;
+    if (T.cupped) {
+      const from = _hdSub(top, _hdMul(ax, s * 0.12));
+      for (let j = 0; j < 12; j++) {
+        const d = handRing(ax, turn + j * 2.39996, 0.25 + 1.05 * Math.sqrt(j / 12) + 0.15 * rnd()).t;
+        handSliver(B.pig, from, d, _hdTurn(_hdPerp(d), d, turn * j), s * (0.75 + 0.35 * rnd()), s * 0.36, 1, handLit(C.mid, 0.4), handLit(C.ray, 0.65));
+      }
+      return;
+    }
+    const up = 0.1 + 0.4 * rnd();
+    handStar(B.pig, _hdAdd(top, _hdMul(ax, s * 0.12)), ax, turn, 6, [s * (0.95 + 0.2 * rnd()), s * up], [s * 0.45, -s * 0.05], handLit(handMix(C.mid, C.ray, 0.45), 0.5), handLit(C.ray, 0.75));
+    for (let j = 0; j < 2; j++) {
+      const d = handRing(ax, turn + 1 + j * 3.1416, 0.35).t;
+      handSliver(B.pig, top, d, _hdPerp(d), s * (0.7 + 0.3 * rnd()), s * 0.22, 1, handLit(C.mid, 0.4), handLit(C.ray, 0.6));
+    }
+  }
+
   // One head at `o` facing `ax`, `s` its size. `state`: 'bud', 'open',
   // 'spent' or 'seed'.
   function head(B, o, ax, s, state, dry, rnd, knob) {
+    if (T.tiny && B.whole()) { tinyHead(B, o, ax, s, state, dry, rnd); return; }
     const C = colours(), kind = T.head, whole = B.whole();
     const gone = state === 'seed' || state === 'spent';
     const body = dry ? C.dry : gone ? C.seed : state === 'bud' ? C.bud : C.ray;
@@ -292,17 +372,34 @@
       const share = rad ? rr / rad : 0;
       const end = _hdAdd(tip.at, _hdAdd(_hdMul(r, rr), _hdMul(ax, rad * (0.3 - P.dome * share * share))));
       const from = handAlong(pts, 1 - P.reach * (0.2 + 0.8 * share)).at;
-      const mid = _hdAdd(_hdLerp(from, end, 0.5), _hdAdd(_hdMul(r, rr * 0.3), _hdMul(ax, -rad * 0.12)));
+      const mid = _hdAdd(_hdLerp(from, end, 0.5), _hdAdd(_hdMul(r, rr * (P.bow == null ? 0.3 : P.bow)), _hdMul(ax, -rad * 0.12)));
       const bp = [];
       for (let i = 0; i <= B.n(3, 1); i++) {
         const x = i / B.n(3, 1);
         bp.push(_hdLerp(_hdLerp(from, mid, x), _hdLerp(mid, end, x), x));
       }
-      handTube(B.pig, bp, T.thick * 0.42, 3, handLit(twig, 0.15));
+      handTube(B.pig, bp, T.thick * (P.knot ? 0.3 : 0.42), 3, handLit(twig, 0.15));
       ends.push(end);
     }
     const n = Math.max(1, Math.round(B.n(P.heads[0], P.heads[1]) * scale * scale));
     const knob = rad / Math.sqrt(n) * 1.25;
+    if (P.knot && B.whole()) {
+      // Knots of heads, each knot fanned out from the end of one stalk.
+      const knots = Math.max(1, Math.round(n / P.knot)), line = handLit(twig, 0.15);
+      for (let i = 0; i < knots; i++) {
+        const rr = rad * Math.sqrt((i + 0.5) / knots), g = handRing(ax, i * 2.39996 + rnd() * 0.3, 1.571).t, share = rr / rad;
+        const at = _hdAdd(tip.at, _hdAdd(_hdMul(g, rr), _hdMul(ax, rad * (0.5 - P.dome * share * share) + P.size * (rnd() - 0.5))));
+        let best = ends[0], bd = Infinity;
+        for (const e of ends) { const dd = _hdLen(_hdSub(e, at)); if (dd < bd) { bd = dd; best = e; } }
+        const v = _hdSub(at, best), l = _hdLen(v), face = _hdUnit(_hdAdd(ax, _hdMul(g, 0.45 * share)));
+        if (l > 1e-5) handKite(B.pig, best, _hdMul(v, 1 / l), _hdPerp(v), l, 0.0012, 0.5, line, line);
+        for (let j = 0; j < P.knot; j++) {
+          const f = handRing(face, j * 2.39996 + i, 0.15 + 0.85 * Math.sqrt(j / P.knot)), s = P.size * (0.88 + 0.24 * rnd());
+          head(B, _hdAdd(at, _hdAdd(_hdMul(f.t, P.size * 0.3), _hdMul(f.r, P.size * 1.15 * Math.sqrt(j / P.knot)))), f.t, s, what(i * P.knot + j), dry, rnd, 0);
+        }
+      }
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const rr = rad * Math.sqrt((i + 0.5) / n), g = handRing(ax, i * 2.39996 + rnd() * 0.3, 1.571).t;
       const share = rad ? rr / rad : 0;
@@ -310,7 +407,8 @@
       if (B.whole() && n > 1) {
         let best = ends[0], bd = Infinity;
         for (const e of ends) { const dd = _hdLen(_hdSub(e, at)); if (dd < bd) { bd = dd; best = e; } }
-        handTube(B.pig, [best, at], T.thick * 0.2, 3, handLit(twig, 0.15));
+        if (T.tiny) { const v = _hdSub(at, best), l = _hdLen(v); if (l > 1e-5) handKite(B.pig, best, _hdMul(v, 1 / l), _hdPerp(v), l, 0.0007, 0.5, handLit(twig, 0.15), handLit(twig, 0.15)); }
+        else handTube(B.pig, [best, at], T.thick * 0.2, 3, handLit(twig, 0.15));
       }
       head(B, at, _hdUnit(_hdAdd(ax, _hdMul(g, 0.45 * share))), P.size * (0.88 + 0.24 * rnd()), what(i), dry, rnd, knob);
     }
@@ -323,14 +421,20 @@
     const C = colours(), P = T.plume, tip = handAlong(pts, 1), twig = dry ? C.dry : handMix(C.stem, C.ray, 0.25);
     const long = Math.min(P.len, _hdLen(_hdSub(tip.at, pts[0])) * (P.share || 0.24)), nod = handDir(rnd() * 6.283, 0.7);
     const axis = handPath(tip.at, tip.dir, _hdUnit(_hdLerp(tip.dir, nod, 0.3)), long, B.n(6, 3), 1.6);
-    handTube(B.pig, axis, T.thick * 0.5, 3, handLit(twig, 0.15));
+    handTube(B.pig, axis, P.gap ? (k) => T.thick * (0.5 - 0.36 * k) : T.thick * 0.5, 3, handLit(twig, 0.15));
     const nb = B.n(P.branches[0], P.branches[1]);
     let n = 0;
+    for (let l = 0; !dry && P.among && l < B.n(P.among, 3); l++) {
+      // Leaves among its lowest branches, smaller than the stem's.
+      const q = handAlong(axis, 0.02 + 0.4 * l / P.among), f = handRing(q.dir, l * 2.39996 + 1, 1.05), len = long * (0.3 - 0.03 * l);
+      handLeaf(B, q.at, f.t, f.n, { len: len, wid: len * T.blade.wide * B.n(0.9, 1.6), stalk: 0, peak: 0.4, foot: 0.3, tip: 1.5, rise: 0.2,
+                                    droop: 0.5, fold: 0.3, shade: 0.85 + 0.2 * rnd(), rows: 4, cols: 2 });
+    }
     for (let b = 0; b < nb; b++) {
       const t = (b + 0.5) / nb, q = handAlong(axis, t * 0.94), f = handRing(q.dir, b * 2.39996, (P.lean || 0.95) - 0.4 * t);
       const bl = long * (0.14 + 0.4 * Math.pow(1 - t, 0.8)) * (P.spread || 1);
       const bp = handPath(q.at, f.t, _hdUnit(_hdAdd(f.r, [0, -0.15, 0])), bl, B.n(4, 2), 1.2);
-      handTube(B.pig, bp, T.thick * 0.28, 3, handLit(twig, 0.15));
+      handTube(B.pig, bp, T.thick * (P.gap ? 0.13 : 0.28), 3, handLit(twig, 0.15));
       if (!B.whole()) {
         // Far off a branch is one long knob of its colour.
         for (let i = 0; i < 2; i++) {
@@ -338,11 +442,17 @@
         }
         continue;
       }
-      const per = Math.max(3, Math.round(P.heads * bl / (long * 0.48 * (P.spread || 1))));
+      const per = P.gap ? Math.max(4, Math.round(bl / P.gap)) : Math.max(3, Math.round(P.heads * bl / (long * 0.48 * (P.spread || 1))));
       for (let i = 0; i < per; i++) {
         const at = handAlong(bp, (i + 0.8) / (per + 0.3)), side = _hdCross(at.dir, [0, 1, 0]);
-        const p = _hdAdd(at.at, _hdAdd([0, T.top.size * 0.7, 0], _hdMul(side, (i % 2 ? 1 : -1) * T.top.size * (0.6 + 0.5 * rnd()))));
-        head(B, p, _hdUnit(_hdAdd([0, 1, 0], _hdMul(side, (rnd() - 0.5) * 0.8))), T.top.size * (0.85 + 0.3 * rnd()), what(n++), dry, rnd, 0);
+        // One side and the other by turns; or three abreast, the middle one highest.
+        const p = P.gap ? _hdAdd(at.at, _hdAdd([0, T.top.size * (i % 3 ? 0.15 : 0.75) * (0.7 + 0.6 * rnd()), 0], _hdMul(side, ((i % 3) - (i % 3 ? 1.5 : 0)) * T.top.size * (1.1 + 0.5 * rnd()))))
+          : _hdAdd(at.at, _hdAdd([0, T.top.size * 0.7, 0], _hdMul(side, (i % 2 ? 1 : -1) * T.top.size * (0.6 + 0.5 * rnd()))));
+        // A low branch's end opens last.
+        const does = what(n++), late = P.tips && what === STAGES.flower && t < 0.5 && i > per * 0.68;
+        const lean = P.gap && i % 3 ? (i % 3 - 1.5) * 1.6 : (rnd() - 0.5) * 0.8;
+        head(B, p, _hdUnit(_hdAdd([0, 1, 0], _hdMul(side, lean))), T.top.size * (0.85 + 0.3 * rnd()) * (late ? 0.8 : 1),
+             late ? 'bud' : does, dry, rnd, 0);
       }
     }
   }
@@ -389,12 +499,14 @@
           len: l, wid: l * 0.13 * B.n(1, 1.5), stalk: l * 0.25, peak: 0.55, foot: 0.25, tip: 1.3, droop: 0.5, fold: 0.35,
           veins: 'par', shade: shade(), rows: 5, cols: 2 });
       }
-    } else if (T.plume) {
-      // The elegant goldenrod: lance leaves, toothed, crowded all the way up.
-      handLeaves(B, pts, { n: B.n(26, 12), from: 0.05, to: 0.97, lean: (k) => 1.05 - 0.3 * k, leaf: (k) => {
-        const l = Math.min(0.11, H * 0.12) * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.15 + k))) * (0.85 + 0.3 * rnd());
-        return { len: l, wid: l * 0.17 * B.n(1, 1.7), stalk: 0, peak: 0.4, foot: 0.3, tip: 1.5, teeth: 5, rise: 0.15,
-                 droop: 0.35 + 0.35 * rnd(), fold: 0.3, shade: shade(), rows: 5, cols: 2 };
+    } else if (T.plume || T.blade) {
+      // The elegant goldenrod: lance leaves, toothed, crowded all the way up. The
+      // late and the flat-topped one's, by their own numbers (`blade`).
+      const Q = T.blade || { n: [26, 12], len: 0.12, most: 0.11, wide: 0.17, teeth: 5 };
+      handLeaves(B, pts, { n: B.n(Q.n[0], Q.n[1]), from: 0.05, to: 0.97, lean: (k) => 1.05 - 0.3 * k, leaf: (k) => {
+        const l = Math.min(Q.most, H * Q.len) * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.15 + k))) * (0.85 + 0.3 * rnd());
+        return { len: l, wid: l * Q.wide * B.n(1, 1.7), stalk: 0, peak: 0.4, foot: 0.3, tip: 1.5, teeth: Q.teeth, rise: 0.15, veins: Q.par ? 'par' : undefined,
+                 droop: 0.35 + 0.35 * rnd(), fold: 0.3, shade: shade(), rows: Q.rows || (Q.par ? 4 : 5), cols: Q.par ? 1 : 2 };
       } }, rnd);
     } else if (kind === 'goldenrod') {
       handLeaves(B, pts, { n: B.n(18, 9), from: 0.06, to: 0.86, lean: 0.62, leaf: (k) => {
@@ -503,9 +615,33 @@
                    handRun(HAND_COAT, 0.5, rnd()), 0.2);
       }
       if (!dry) leaves(B, pts, H, i < 3, rnd);
+      if (!what && T.blade) {
+        // Still growing: its youngest leaves close about its tip.
+        handLeaves(B, pts, { n: B.n(9, 3), from: 0.95, to: 1, lean: (k) => 0.75 - 9 * (k - 0.95), leaf: () => {
+          const l = Math.min(T.blade.most, H * T.blade.len) * (0.45 + 0.3 * rnd());
+          return { len: l, wid: l * T.blade.wide * B.n(1, 1.7), stalk: 0, peak: 0.4, foot: 0.4, tip: 1.5, veins: T.blade.par ? 'par' : undefined,
+                   rise: 0.1, droop: 0.35, fold: 0.4, shade: 0.95 + 0.15 * rnd(), rows: 4, cols: T.blade.par ? 1 : 2 };
+        } }, rnd);
+      }
       if (!what) continue;
       if (T.plume) { plume(B, pts, what, dry, rnd); continue; }
       top(B, pts, 1, what, dry, rnd);
+      // The flat-topped goldenrod: leafy branches from its upper part, each
+      // rising to the stem's own level and ending in its own top.
+      for (let s = 0; T.sides && s < B.n(T.sides.n[0], T.sides.n[1]); s++) {
+        const Q = T.sides, many = B.n(Q.n[0], Q.n[1]), k = Q.from + (Q.to - Q.from) * s / many, q = handAlong(pts, k);
+        const f = handRing(q.dir, s * 2.39996 + i, Q.lean + 0.15 * rnd());
+        const sp = handPath(q.at, f.t, _hdUnit(_hdLerp(f.t, [0, 1, 0], 0.75)), len * (1 - k) * (0.98 + 0.12 * rnd()), B.n(4, 2), 1);
+        handTube(B.pig, sp, T.thick * 0.5, B.n(4, 3), handLit(dry ? C.dry : C.stem, 0.12));
+        if (!dry) {
+          handLeaves(B, sp, { n: B.n(Q.leaves[0], Q.leaves[1]), from: 0.08, to: 0.86, lean: 0.8, leaf: () => {
+            const l = Math.min(T.blade.most, H * T.blade.len) * 0.62 * (0.75 + 0.4 * rnd());
+            return { len: l, wid: l * T.blade.wide * B.n(1.05, 1.8), stalk: 0, peak: 0.4, foot: 0.4, tip: 1.4, rise: 0.15, droop: 0.3, fold: 0.3,
+                     veins: 'par', shade: 0.85 + 0.25 * rnd(), rows: 3, cols: 1 };
+          } }, rnd);
+        }
+        top(B, sp, Q.scale * (0.85 + 0.2 * rnd()), what, dry, rnd);
+      }
       // Joe-Pye weed: two smaller tops beside the first, from the last whorl.
       for (let s = 0; s < (T.head === 'joepye' ? 2 : 0); s++) {
         const q = handAlong(pts, 0.86), f = handRing(q.dir, s * 3.1416 + i, 0.55);

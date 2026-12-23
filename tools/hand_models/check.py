@@ -4,6 +4,7 @@ tools/hand_models/check.py — a model's numbers, before any picture is taken.
 
     python tools/hand_models/check.py "Viola adunca" "Linum lewisii"
     python tools/hand_models/check.py --all
+    python tools/hand_models/check.py --all --like /path/to/last/release/html
 
 Builds each model named under Node, at the size the catalogue gives the plant,
 for every stage its chunk names, whole and light, in every variant the model
@@ -16,6 +17,11 @@ once it has died back, a leaf where it is nearly gone). It takes seconds, where 
 a minute and a look at it costs more: run it after every edit and photograph
 only what passes (V4.53: the first builds of V4.50 to V4.52 were each
 photographed with a fault this prints).
+
+``--like`` builds the same models from another checkout's viewer as well and
+names each whose shape or colour is not the same: a kin added as a row must
+leave the plants its chunk already makes exactly as the owner last saw them
+(V4.74). A plant the other checkout has not made is counted, not compared.
 
 The budgets and the rules are tests/test_hand_models.py's (TheGeometry,
 TheStages), read at the plant's own size and not the test's. Exits 1 if any
@@ -49,7 +55,7 @@ const CHUNKS = %s, BROKEN = [];
 for (const [name, src] of CHUNKS) { try { eval(src); } catch (e) { BROKEN.push([name, String(e).slice(0, 200)]); } }
 const W = %s, out = { __broken: BROKEN };
 for (const key in W) {
-  const m = HAND_MODELS[key], [H, Wd, p] = W[key], row = { months: [], builds: [] };
+  const m = HAND_MODELS[key], [H, Wd, p] = W[key], row = { months: [], builds: [], sum: 0 };
   if (!m) { out[key] = null; continue; }
   for (let month = 1; month <= 12; month++) row.months.push(m.stage(p, month));
   const stages = new Set(row.months);
@@ -74,6 +80,9 @@ for (const key in W) {
             low = Math.min(low, y); top = Math.max(top, y); far = Math.max(far, Math.hypot(x, z));
           }
           for (const c of P.col) if (!isFinite(c) || c < 0) bad++;
+          // Its shape and colours as one number, to a hundredth of a millimetre and a thousandth.
+          for (const q of P.pos) row.sum = (row.sum * 31 + Math.round(q * 1e5)) %% 1000000007;
+          for (const c of P.col) row.sum = (row.sum * 31 + Math.round(c * 1e3)) %% 1000000007;
           for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
         }
         most = Math.max(most, tris);
@@ -147,10 +156,30 @@ def faults(build: dict) -> list:
     return out
 
 
+def unlike(got: dict, there: Path, want: dict) -> int:
+    """Name each model that another checkout's viewer builds differently."""
+    from tests import test_hand_models as t
+    from tests._support import run_node
+    names = [q.name for q in sorted(there.glob("*.js"))
+             if "HAND_MODELS[" in q.read_text(encoding="utf-8") and q.name != "15j-byhand.js"]
+    chunks = [[name, (there / name).read_text(encoding="utf-8")] for name in names]
+    old = run_node(t._STUBS + (there / "15j-byhand.js").read_text(encoding="utf-8") + _JS % (json.dumps(chunks), json.dumps(want)))
+    new, same, other = [], [], []
+    for key, row in got.items():
+        was = old.get(key)
+        (new if not was else same if was["sum"] == (row or {}).get("sum") else other).append(key)
+    for key in other:
+        print(f"  NOT THE SAME  {key}")
+    print(f"{len(same)} models the same as there, {len(other)} not, {len(new)} not made there"
+          + (f": {', '.join(new)}" if new else ""))
+    return 1 if other else 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("names", nargs="*")
     ap.add_argument("--all", action="store_true", help="every plant in shots.json")
+    ap.add_argument("--like", default="", help="another checkout's html/: name each model that is not the same as its")
     args = ap.parse_args(argv)
     import shoot
     from tests import test_hand_models as t
@@ -162,6 +191,8 @@ def main(argv=None) -> int:
     chunks = [[name, t._js(name)] for name in t._model_chunks()]
     got = run_node(t._STUBS + t._js("15j-byhand.js") + _JS % (json.dumps(chunks), json.dumps(want)))
     wrong, broken = 0, got.pop("__broken")
+    if args.like:
+        return unlike(got, Path(args.like) / "scene3d", want)
     for name, said in broken:
         print(f"left out, it does not parse or run: {name}: {said}")
     for key, row in got.items():

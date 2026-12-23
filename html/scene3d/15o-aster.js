@@ -6,7 +6,7 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── The asters, made by hand: smooth (V4.48), Lindley's (V4.49), swamp
-//    (V4.52), greater northern and showy (V4.58), F369 ──────────────────────
+//    (V4.52), greater northern and showy (V4.58), many-flowered (V4.74), F369 ─
 //
 // *Symphyotrichum laeve*. The owner, on the reference page, 21 December 2026:
 // *"The centre ought to be smaller relative to the petals. The part of the
@@ -79,6 +79,24 @@
 //   * **the plant** (446314831, 148727974): a few stiff stems, and at the
 //     very top a small flat-topped spray.
 //
+// **The many-flowered aster** (*Symphyotrichum ericoides*, V4.74), in 73% of
+// the plans, is the family's other habit: not a few large heads but hundreds a
+// centimetre across, along wands. From its photographs (none is the owner's
+// pick; the owner has not reviewed it):
+//
+//   * **the head** (465858231, 157957733): twelve to seventeen short white
+//     rays with blunt ends round a small yellow disc that goes red-brown, on a
+//     green cup whose bracts' tips stand off it;
+//   * **the wand** (`wand`; 465858231, 10707257): a branch's last half set with
+//     heads on short stalks, most of them turned to its upper side and pressed
+//     so close they touch;
+//   * **the plant** (10707257, 165155292, 492472745): several wiry stems, brown
+//     and bare at the foot, branched from a third of the way up into a bush, every
+//     stem and branch crowded with stiff leaves a centimetre or two long and two
+//     millimetres wide;
+//   * **in seed** (276230362): the wands still there, brown, each head a small
+//     tan tuft.
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
@@ -92,7 +110,9 @@
 // (five), leaves to a stem (thirty: the catalogue has twenty joints) and
 // heads to a stem (thirteen), the showy aster's stems (four), leaves to a
 // stem (seven: the catalogue has six joints) and heads to a stem (eleven),
-// and their colours the same way.
+// and their colours the same way. For the many-flowered: its stems (five; the
+// catalogue's 48 are its flowering branches, of which there are fifty here),
+// the heads of a wand (eight to ten), and its colours.
 
 (function () {
   // What differs between the asters made so far, each read off its own
@@ -154,6 +174,17 @@
       basal: 6, ground: { most: 0.13, len: 0.2, wide: 0.4, stalk: 0.22, peak: 0.45, foot: 0.25 },
       branches: [5, 3], red: 0.3, green: '#5f8a4c', thick: 1.8, side: 1, strap: true, droop: 0.55, eye: 1.2,
       cup0: '#cfd8b0', cup1: '#5f8a44', flat: true, from: [0.72, 0.2] },
+    // The many-flowered aster (V4.74): heads a centimetre across, built small
+    // (`tiny`), set along the ends of leafy wands (`wand`: the heads of one,
+    // whole and light, the share of it that is bare of them, its longest as a
+    // share of the stem, its leaves and their length in metres).
+    'symphyotrichum ericoides': {
+      ray0: '#fbfbf7', ray1: '#ffffff', rayB: '#eceae2', rays: [12, 6], reach: [2.5, 0.6], broad: 0.66, old: 0.62,
+      stems: [14, 13, 5], out: 0.24, lean: 0.3, head: 0.0021, leaves: [100, 12],
+      leaf: { len: 0.034, most: 0.027, wide: 0.17, foot: 0.7, stalk: 0, teeth: 0, fade: 0.3, droop: 0.05 },
+      basal: 0, branches: [6, 3], red: 0.55, green: '#7d9757', thick: 0.48, stem0: '#6d4c3a',
+      disc: ['#ecc23a', '#a4532f', '#b98a26'], cup0: '#b9c98c', cup1: '#5d7f3c', tiny: true,
+      wand: { heads: [20, 3], bare: 0.5, long: 0.32, from: 0.3, leaves: [44, 4], leaf: 0.0165 } },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -198,9 +229,55 @@
     return h;
   }
 
+  // A head a centimetre across, of which a plant carries more than a thousand: a
+  // cup with a bract or two standing off it, a disc with a few florets up, and
+  // each ray one piece, narrow at its foot. Thirty triangles; a bud is twelve.
+  function tinyHead(B, o, ax, R, state, dry, rnd) {
+    const C = colours(), whole = B.whole(), h = R * 1.9, open = state !== 'bud', top = _hdAdd(o, _hdMul(ax, h));
+    const green = (k) => handLit(dry ? handMix(C.dry, C.stem0, 0.4) : handMix(C.cup0, C.cup1, 0.3 + 0.5 * k), 0.2);
+    handLathe(B.pig, o, ax, open ? [[0, R * 0.3], [h, R * 0.95]] : [[0, R * 0.35], [h * 0.75, R * 0.85]], whole ? 4 : 3, green);
+    if (!open) {
+      // The rays rolled up, white, in the mouth of a bud soon to open.
+      const tip = handLit(dry ? C.dry : handMix(C.cup1, C.ray1, 0.35 + 0.65 * rnd()), 0.5);
+      handStar(B.pig, _hdAdd(o, _hdMul(ax, h * 1.45)), ax, 0, 4, [R * 0.85, -h * 0.7], null, tip, green(1));
+      return;
+    }
+    for (let j = 0; whole && j < 2; j++) {
+      const f = handRing(ax, j * 2.6 + o[1] * 900, 0.75);
+      handSliver(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, h * 0.45), _hdMul(f.r, R * 0.75))), f.t, _hdCross(f.t, f.n), h * 0.6, R * 0.5, 0, green(0), green(1));
+    }
+    if (state === 'seed') {
+      for (let j = 0; j < (whole ? 3 : 1); j++) {
+        handSheet(B.fuzz, _hdAdd(o, _hdMul(ax, h * 0.7)), ax, _hdTurn(_hdPerp(ax), ax, j * 1.0472 + o[0] * 90), {
+          len: R * 3.4, wid: R * 4, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT,
+          col: () => handLit(dry ? handMix(C.pappus, C.dry, 0.35) : C.pappus, 0.95) });
+      }
+      return;
+    }
+    const old = state === 'spent' ? 1 : rnd(), eye = old > T.old ? C.discOld : C.disc, spent = state === 'spent';
+    handStar(B.pig, _hdAdd(top, _hdMul(ax, R * 0.7)), ax, old * 6, whole ? 6 : 4, [R * 0.98, -R * 0.7], null, handLit(eye, 0.25), handLit(handMix(C.discDeep, eye, 0.4), 0.25));
+    for (let j = 0; whole && j < 3; j++) {
+      const d = handRing(ax, j * 2.0944 + old * 6, 0.35 + 0.12 * j).t;
+      handSliver(B.pig, _hdAdd(top, _hdMul(d, R * 0.5)), d, _hdPerp(d), R * 0.75, R * 0.3, 1, handLit(C.disc, 0.4), handLit(j % 2 ? eye : C.disc, 0.4));
+    }
+    const n = whole ? T.rays[0] + Math.floor(rnd() * T.rays[1]) : 7;
+    for (let k = 0; k < n; k++) {
+      const f = handRing(ax, (k + (rnd() - 0.5) * 0.5) / n * 6.2832, (spent ? 1.9 : 1.2) + 0.35 * rnd());
+      if (whole && !spent) {
+        handSliver(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.6)), f.t, _hdCross(f.t, f.n), R * (T.reach[0] + T.reach[1] * rnd()), R * T.broad * 1.25, 1, handLit(C.ray0, 0.6), handLit(C.ray1, 0.6));
+        continue;
+      }
+      handSheet(B.pig, _hdAdd(top, _hdMul(f.r, R * 0.7)), f.t, f.n, {
+        len: R * (T.reach[0] + T.reach[1] * rnd()) * (spent ? 0.7 : 1), wid: R * T.broad * (whole ? 1 : 1.9), rows: 1, cols: 1,
+        profile: (x) => 0.5 + 0.5 * x, bend: spent ? [0.1, 1.6] : [0.1, -0.25 - 0.3 * rnd()],
+        col: (x) => handLit(spent ? handMix(C.ray0, C.spent, 0.5) : handMix(C.ray0, C.ray1, x), 0.6) });
+    }
+  }
+
   // A head at `o` facing `ax`. `state`: 'bud', 'open', 'spent' (the rays
   // curled and grey) or 'seed' (the brush).
   function head(B, o, ax, R, state, dry, rnd) {
+    if (T.tiny) { tinyHead(B, o, ax, R, state, dry, rnd); return; }
     const C = colours();
     if (state === 'bud') {
       const h = bell(B, o, ax, R * 0.8, 0, dry);
@@ -259,6 +336,44 @@
     }
   }
 
+  // The wands of one stem: its own end, and branches from a third of the way
+  // up, the long ones low, each rising, then leaning out; leafy, and set with
+  // heads along its last half, close together and turned to its upper side. A
+  // young plant's are leafy shoots.
+  function wands(B, pts, len, i, mix, dry, put, rnd) {
+    const Q = T.wand, n = B.n(T.branches[0], T.branches[1]);
+    for (let b = 0; b <= n; b++) {
+      let bp, bl;
+      if (b === n) { bp = pts; bl = len; } else {
+        const x = b / n, k = Q.from + (0.94 - Q.from) * x + 0.03 * rnd(), q = handAlong(pts, k), f = handRing(q.dir, b * 2.39996 + i * 2, 0.52 + 0.25 * rnd());
+        bl = len * (Q.long * (1 - 0.72 * x)) * (0.8 + 0.4 * rnd()) * (mix ? 1 : 0.6);
+        bp = handPath(q.at, f.t, _hdUnit(_hdAdd(_hdLerp(f.t, [0, 1, 0], 0.4), _hdMul(f.r, 0.3))), bl, B.n(5, 2), 1.6);
+        handTube(B.pig, bp, (x) => 0.0008 - 0.0003 * x, 3, handLit(dry ? colours().dry : handMix(colours().stem0, colours().stem1, 0.55), 0.1));
+        const nl = B.n(Math.round(Q.leaves[0] * (1.15 - 0.6 * x)), Q.leaves[1]);
+        for (let l = 0; !dry && l < nl; l++) {
+          const e = handAlong(bp, 0.03 + 0.95 * (l + 0.5) / nl), g = handRing(e.dir, l * 2.39996 + b, 0.85 + 0.3 * rnd());
+          const sh = 0.8 + 0.3 * rnd();
+          handSheet(B.leaf, e.at, g.t, g.n, { len: Q.leaf * (0.75 + 0.5 * rnd()), wid: Q.leaf * T.leaf.wide * B.n(1.15, 1.8), rows: 1, cols: 1,
+                                              profile: (y) => 1 - 0.8 * y, bend: 0.05, uv: 'par', col: () => [sh * 0.97, sh, sh * 0.9] });
+        }
+      }
+      if (!mix) continue;
+      // The stem's own end carries a hand's breadth of them.
+      const bare = b === n ? 1 - 0.13 / Math.max(0.2, bl / 0.8) : Q.bare, hs = B.n(b === n ? Q.heads[0] + 4 : Math.max(4, Math.round(Q.heads[0] * (0.5 + 0.55 * (1 - b / n)))), Q.heads[1]);
+      for (let h = 0; h < hs; h++) {
+        const e = handAlong(bp, bare + (1 - bare) * (h + 0.6) / hs), up = _hdUnit(_hdSub([0, 1, 0], _hdMul(e.dir, e.dir[1])));
+        // Round the wand by turns, most of the way to its upper side; the last looks along it.
+        const g = handRing(e.dir, h * 2.39996 + b, 1.2).r, face = h === hs - 1 ? e.dir : _hdUnit(_hdAdd(_hdAdd(g, _hdMul(up, 0.9)), _hdMul(e.dir, 0.55)));
+        const at = _hdAdd(e.at, _hdMul(face, T.head * (1.8 + 4.4 * rnd())));
+        if (B.whole()) {
+          const c = handLit(dry ? colours().dry : colours().cup1, 0.2);
+          handKite(B.pig, e.at, face, _hdPerp(face), _hdLen(_hdSub(at, e.at)) * 1.1, 0.0009, 0.5, c, c);
+        }
+        put(at, face);
+      }
+    }
+  }
+
   // The share of heads in each state, by stage: [bud, open, spent, seed].
   const STAGES = {
     leaf: null,
@@ -288,7 +403,7 @@
       const f = handRing(q.dir, az, lean);
       handLeaf(B, q.at, f.t, f.n, { len: len, wid: len * wide, stalk: len * L.stalk, peak: L.peak || 0.3, foot: L.foot, tip: 1.3,
                                     teeth: len > 0.035 ? L.teeth : 0, rise: 0.25, droop: (L.droop || 0.25) + 0.3 * rnd(), fold: 0.3,
-                                    shade: 0.82 + 0.22 * rnd(), rows: 5, cols: 2 });
+                                    shade: 0.82 + 0.22 * rnd(), rows: T.tiny ? 2 : 5, cols: T.tiny ? 1 : 2 });
     };
     // Leaves at the ground, where a kind keeps them: heart-shaped, pointed,
     // toothed, on long stalks (Lindley's), or the kind's own (`ground`).
@@ -317,6 +432,7 @@
                  Math.min(L.most, H * L.len) * (1 - L.fade * k) * (0.85 + 0.3 * rnd()), L.wide * B.n(1, 1.3));
         }
       }
+      if (T.wand) { wands(B, pts, len, i, mix, dry, put, rnd); continue; }
       put(handAlong(pts, 1).at, handAlong(pts, 1).dir);
       // The spray: branches from the upper half, each with a head at its tip and on side stalks.
       const branches = mix ? B.n(T.branches[0], T.branches[1]) : 0;
