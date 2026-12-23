@@ -5,7 +5,7 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Bells, tubes and berries in the leaf axils, made by hand: the
+// ── Bells, tubes and berries in the leaf axils, made by hand: the two
 //    snowberries and the Bracted Honeysuckle (V4.68, F369) ───────────────────
 //
 // A shrub here is the body the app grows for it (03d-woody.js). This is the one
@@ -65,6 +65,22 @@
 //   show yellow tubes, and the red is the bracts'. It records it in flower and in
 //   fruit in July, and both are there.
 //
+// **The Western Snowberry**, *Symphoricarpos occidentalis*, the common one's kin,
+// and a row of its table. Its flower opens wide where the other's hangs shut, its
+// clusters are tighter, and its berries smaller, duller and black by midwinter:
+//   * in flower (216120853, 46575587, 225817422): a bell 9 mm long, cut past its
+//     middle into five narrow round-ended lobes that roll back; blush outside, white
+//     and hairy within, five tan heads 2 to 4 mm out of the mouth on white threads.
+//     Eight open and eight in bud, rose or cream tipped with pink, crowd a spike of
+//     2.5 cm in one leaf's axil and stand out from it on every side;
+//   * in July (225817422, 82982314): as many open still; the withered ones hang on
+//     among them as rust-brown shreds, over empty green cups and the first fruit;
+//   * in fruit (449543868): fourteen round berries of 5 to 7 mm in one pack along
+//     the twig at a node, three or four at the next, dull white with a dark dot;
+//   * in winter (126142931, 357607942, 61594543): the same knots, of five to
+//     twelve, gone dark purple-brown and then black, shrunk in folds along their
+//     length, each with a tan beak of what was its flower.
+//
 // Estimates, stated (P9): what share of a shrub's shoots carries a cluster, how
 // much of its fruit is left by midwinter and by March (four fifths and just over
 // half of what a cluster held, on fewer clusters), and every colour, read by eye
@@ -84,11 +100,16 @@
   // bell: the flower. long (m); then by its length [how far along, radius]: tube,
   // the whole part, and lobe, the five free ones; wide: how much of its fifth of
   // the ring a lobe fills from its foot to its tip; full: how much fuller one side
-  // is; hair: hairs across the mouth.
+  // is; hair: hairs across the mouth; heads: where the anthers are, by its length;
+  // anther: [length, radius] (m) of one that stands out of the mouth on a white
+  // thread; blunt: its lobes are round-ended in the lighter build too.
   // ovary, bud, young: [length, radius] (m) of the flask under a flower, of a bud
   // and of a green fruit. berry: a ripe one's radius (m); press: how near two
   // stand by their radii together; dot: its eye by its radius; deep: how much
-  // darker it is where they meet; clear: the light it lets through.
+  // darker it is where they meet; clear: the light it lets through; far: how many
+  // sides and rings in the lighter build; folds: how many run its length by the end
+  // of winter, when it keeps its flower's `beak` and goes to `old` and `black`.
+  // like: the kind whose numbers it has where its own row says nothing.
   // bloom, past, set: what each variant carries (their own notes below).
   // heads: the same for the honeysuckle, whose part is `buildHeads`: [node back from
   // the end, side of the shoot, what is there]. stem: a head's stalk, least and most
@@ -140,36 +161,36 @@
       like: 'symphoricarpos albus',
       len: 0.1, wid: 0.08, back: 0.56, gap: 0.024, tile: 192,
       twig: 0.0006, nod: 0.25,
-      spike: { foot: 0.003, step: 0.00145, stalk: 0.003, hang: 0.35 },
-      bell: { long: 0.0088, tube: [[0, 0.1], [0.06, 0.21], [0.24, 0.3], [0.48, 0.34]], lobe: [[0.66, 0.42], [0.82, 0.55], [0.88, 0.7]], wide: [1, 1, 0.96, 0.5], full: 0.05, hair: 14,
+      spike: { foot: 0.0022, step: 0.00112, stalk: 0.0024, hang: 0.18 },
+      bell: { long: 0.0088, tube: [[0, 0.1], [0.06, 0.21], [0.24, 0.3], [0.48, 0.34]], lobe: [[0.66, 0.42], [0.82, 0.55], [0.88, 0.7]], wide: [1, 1, 0.96, 0.5], full: 0.05, hair: 11, blunt: true,
               heads: [1.08, 0.3], anther: [0.0021, 0.00042], style: [0.16, 0.00016, 0.0005] },
-      ovary: [0.0028, 0.0012], bud: [0.0058, 0.0024], young: [0.005, 0.0019],
-      bloom: [['BBbBbBboo', [[1, 1, 'BBbBbo'], [1, -1, 'BbBbo']]],
-              ['BBBbbo', [[1, 1, 'BbBBbboo'], [2, -1, 'BBbb']]],
-              ['BbBBbBbboo', [[1, -1, 'BBbBboo'], [2, 1, 'bbo']]],
-              ['bBbbo', [[1, 1, 'BBBbBbbo'], [1, -1, 'BBbbo']]],
+      ovary: [0.0025, 0.0011], bud: [0.0053, 0.0021], young: [0.005, 0.0019],
+      bloom: [['BBbBBbBbboo', [[1, 1, 'BBbBbbo'], [1, -1, 'BbBbo']]],
+              ['BBBbbo', [[1, 1, 'BBbBBbBbboo'], [2, -1, 'BBbb']]],
+              ['BbBBbBBbbboo', [[1, -1, 'BBbBboo'], [2, 1, 'bbo']]],
+              ['bBbbo', [[1, 1, 'BBBbBBbbboo'], [1, -1, 'BBbbo']]],
               ['BBbBBbbo', [[1, 1, 'BbBbo'], [1, -1, 'bBbo'], [2, 1, 'Bbo']]],
               ['BbBbo', [[1, -1, 'BBBbBboo'], [2, 1, 'BBbbo'], [2, -1, 'bo']]]],
-      past: [['gcgwBwBb', [[1, 1, 'gcwBb'], [1, -1, 'gcgw']]],
-             ['ccgwBb', [[1, 1, 'ggcwwBb'], [2, -1, 'gccg']]],
-             ['gcccgwBwb', [[1, -1, 'gcgwBb'], [2, 1, 'gg']]],
-             ['cgwb', [[1, 1, 'gcgcwBwb'], [1, -1, 'gcwB']]],
-             ['gccgwwB', [[1, 1, 'gcwB'], [1, -1, 'cgw'], [2, 1, 'gc']]],
-             ['gcwB', [[1, -1, 'ggcgwBb'], [2, 1, 'gcgw'], [2, -1, 'g']]]],
-      set: [[[1, 0.85, 1.05, 0.9, 0.7], [[1, 1, 0.0015, [1.1, 0.9, 1, 0.8, 1.05, 0.7, 0.9]], [1, -1, 0.0015, [0.9, 1.05, 0.8, 1, 0.85, 0.95]]]],
-            [[0.8, 1, 0.9], [[1, 1, 0.002, [1, 0.85, 1.1, 0.9]], [2, -1, 0.0015, [1, 0.9, 0.8]]]],
-            [[1.05, 0.9, 1, 0.8, 0.95, 0.75, 1, 0.85, 0.7], [[1, -1, 0.002, [0.95, 0.8]]]],
-            [[], [[1, 1, 0.0015, [1, 1.1, 0.85, 0.95, 0.75, 1]], [1, -1, 0.0015, [0.9, 1, 0.8, 1.05, 0.9]]]],
-            [[1, 0.85], [[2, 1, 0.002, [1.05, 0.9, 0.8, 1]], [2, -1, 0.002, [0.9, 0.75]]]],
-            [[1, 0.8, 0.9, 1.05], [[1, 1, 0.0015, [0.9, 1]], [2, 1, 0.0015, [1.05, 0.85, 0.95, 0.8, 1]]]]],
+      past: [['gcgwBwBBbo', [[1, 1, 'gcwBBwb'], [1, -1, 'gcgwB']]],
+             ['cgwBBb', [[1, 1, 'gcgwwBBwBb'], [2, -1, 'gccgB']]],
+             ['gccgwBBwBb', [[1, -1, 'gcwgBBwb'], [2, 1, 'ggw']]],
+             ['cgwBb', [[1, 1, 'gcgcwBBwBb'], [1, -1, 'gcwBB']]],
+             ['gcgwwBBb', [[1, 1, 'gcwBBb'], [1, -1, 'cgwB'], [2, 1, 'gcw']]],
+             ['gcwBBb', [[1, -1, 'ggcgwBBwb'], [2, 1, 'gcgwB'], [2, -1, 'gc']]]],
+      set: [[[0.9, 0.8, 0.95], [[1, 1, 0.0015, [1, 0.85, 1.05, 0.75, 0.95, 0.8, 0.9, 1, 0.7, 0.85, 0.75, 0.9]], [1, -1, 0.0015, [0.85, 0.75]]]],
+            [[0.8, 1, 0.9], [[1, 1, 0.002, [1, 0.85, 1.1, 0.9, 0.75, 0.95, 0.8]], [2, -1, 0.0015, [1, 0.9, 0.8]]]],
+            [[1.05, 0.9, 1, 0.8, 0.95, 0.75, 1, 0.85, 0.7, 0.9, 0.8], [[1, -1, 0.002, [0.95, 0.8, 0.85]]]],
+            [[], [[1, 1, 0.0015, [1, 1.1, 0.85, 0.95, 0.75, 1, 0.8, 0.9, 0.7]], [1, -1, 0.0015, [0.9, 1, 0.8, 1.05, 0.9]]]],
+            [[1, 0.85, 0.9], [[2, 1, 0.002, [1.05, 0.9, 0.8, 1, 0.85, 0.95, 0.75, 0.9, 0.8, 1, 0.7, 0.85, 0.9]]]],
+            [[1, 0.8, 0.9, 1.05, 0.75], [[1, 1, 0.0015, [0.9, 1, 0.8]], [2, 1, 0.0015, [1.05, 0.85, 0.95, 0.8, 1]]]]],
       berry: 0.0032, far: [5, 3], press: 0.86, dot: 0.16, deep: 0.5, clear: 0.12,
       left: { held: [0.95, 0.96, 0.12], rest: [0.75, 0.95, 0.24] }, fade: 0.1, folds: 5,
       carry: { bud: [0.55, 700, 0.55], flower: [0.6, 780, 0.7], late: [0.6, 780, 0.7], turn: [0.45, 560, 0.4], fruit: [0.45, 560, 0.4] },
       bare: { fruit: [0.6, 320, 0], held: [0.6, 330, 0], rest: [0.5, 280, 0] },
-      twigs: '#8f7a5e', stalk: '#9aa86c', stalk1: '#8a6a50', wood: '#6e5a4c',
-      out: '#f1dee4', rose: '#dc9db3', foot: '#cfae98', edge: '#f9f1f4', within: '#fcf9f9', throat: '#f4eee6', anther: '#c9ac72', knob: '#b9bf4e', withered: '#8a4a28', withered1: '#5e3018',
-      shut: '#c0506a', shut1: '#e3aeb0', tiny: '#9a7078', ovary0: '#a9bd7c', set0: '#b4c088', cupped: '#a3ad74',
-      ripe: '#dfdcd0', under: '#cdc9b4', shade: '#7f7b6e', eye: '#5a4644', unripe: '#bccb98', old: '#4a3034', blotch: '#2a191c', black: '#1d1214', beak: '#94794e',
+      twigs: '#a58a6e', stalk: '#9aa86c', stalk1: '#8a6a50', wood: '#6e5a4c',
+      out: '#f1dee4', rose: '#dc9db3', foot: '#d6b09c', edge: '#f9f1f4', within: '#fcf9f9', throat: '#f4eee6', anther: '#c9ac72', knob: '#b9bf4e', withered: '#8a4a28', withered1: '#5e3018',
+      shut: '#c2466c', shut1: '#e6a6ba', tiny: '#a8707e', ovary0: '#a9bd7c', set0: '#b4c088', cupped: '#a3ad74',
+      ripe: '#dfdcd0', under: '#cdc9b4', shade: '#7f7b6e', eye: '#5a4644', unripe: '#bccb98', old: '#4a3034', blotch: '#2a191c', black: '#1d1214', beak: '#7d6146',
     },
     'lonicera involucrata': {
       len: 0.106, wid: 0.16, spread: 1, back: 0.566, variants: 6, gap: 0.036, tile: 224, dry: true, leaf: [0.074, 0.035, 1.5, 1.03, 1.1],
@@ -298,10 +319,13 @@
       for (let k = 0; k < 5; k++) _hdVert(P, on(turn + (k + 0.5) * step, 0, F.tube[0][1]), handLit(C.rose, 0.4), 9, 0, white);
       for (let k = 0; k < 5; k++) _hdVert(P, on(turn + (k + 0.5) * step, m[0] * 0.8, m[1] * 1.04), pink, 9, 0, white);
       for (let k = 0; k < 5; k++) _hdVert(P, on(turn + (k + 1) * step, e[0], e[1] * 0.96), pale, 9, 0, white);
+      for (let k = 0; F.blunt && k < 5; k++) for (const u of [-1, 1]) _hdVert(P, on(turn + (k + 1 + 0.27 * u) * step, e[0] * 0.92, e[1] * 0.78), pale, 9, 0, white);
       for (let k = 0; k < 5; k++) {
-        const j = (k + 1) % 5;
-        P.idx.push(base + k, base + j, base + 5 + k, base + j, base + 5 + j, base + 5 + k, base + 5 + k, base + 5 + j, base + 10 + k);
+        const j = (k + 1) % 5, a = base + 5 + k, b = base + 5 + j, tip = base + 10 + k, l = base + 15 + 2 * k, r = l + 1;
+        P.idx.push(base + k, base + j, a, base + j, b, a);
+        if (F.blunt) P.idx.push(a, b, l, b, r, l, l, r, tip); else P.idx.push(a, b, tip);
       }
+      if (F.blunt) for (let k = 0; k < 2; k++) dart(P, on(turn, e[0] * 0.7, 0), _hdUnit(_hdAdd(ax, _hdMul(k ? U : V, 0.4))), k ? V : U, L * 0.45, L * 0.2, handLit(C.anther, 0.3));   // its heads, out of the mouth
       return;
     }
     // The tube: rings of twenty, each lobe's middle deeper than its edges.
