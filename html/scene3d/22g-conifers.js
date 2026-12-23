@@ -77,11 +77,11 @@ const NEEDLE_BY_SPECIES = {
   'picea mariana': { aspect: 0.55, taper: 0.6, tint: [1.62, 1.32, 1.12], tier: { gap: 0.27, each: 5, low: -0.5, high: 0.5, sag: 0.14, lift: 0.26, wide: 0.42, hang: 0.3 }, side: 0.016, sub: 0.022, clump: 0.016, needle: { wide: 0.0012, per: 2100, stand: 1.05 }, twig: { col: '#9a5f3a', old: '#6d5846', r: 0.0012 } },
   // Pairs, spread in a V and a little twisted, on the last hand's breadth or two of each shoot.
   'pinus banksiana': { tier: { gap: 0.44, each: 5, low: 0.0, high: 0.95, sag: 0.04, lift: 0.16, bare: 0.3, wide: 0.46, side: 0.95, hang: -0.3, uneven: 0.6, flat: 1.4, up: 0.45, per: 2.4 },
-    tint: [1.75, 1.45, 1.12], aspect: 0.95, ring: { year: 0.1, many: 3, share: 0.85 }, angle: 0.95, plane: 1, climb: 0.55, clump: 0.05, open: 1, through: 0.24, gloss: 0.35,
+    aspect: 0.95, ring: { year: 0.1, many: 3, share: 0.85 }, angle: 0.95, plane: 1, climb: 0.55, clump: 0.05, open: 1, through: 0.24, gloss: 0.35,
     needle: { borne: 'pair', long: 1.3, wide: 0.0014, per: 620, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
     twig: { col: '#8d5f3c', old: '#6f5a4a', r: 0.0026, zig: 0.02 }, bud: { len: 0.012, wid: 0.005, col: '#8a4a30' } },
   // Soft rosettes along fine twigs, gold in fall, and only their spurs in winter.
-  'larix laricina': { tier: { gap: 0.42, each: 5, low: -0.12, high: 0.7, sag: 0.06, lift: 0.1, wide: 0.42, hang: 0.12, uneven: 0.45, flat: 1.1, up: 0.6 }, aspect: 0.8, side: 0.05, angle: 1.0, taper: 0.7, sub: 0.06, plane: 0.7, climb: 0.05, clump: 0.03, open: 0.75, tint: [1.12, 1.05, 0.96], through: 0.34, gloss: 0.15,
+  'larix laricina': { tier: { gap: 0.42, each: 5, low: -0.12, high: 0.7, sag: 0.06, lift: 0.1, wide: 0.42, hang: 0.12, uneven: 0.45, flat: 1.1, up: 0.6 }, aspect: 0.8, side: 0.05, angle: 1.0, taper: 0.7, sub: 0.06, plane: 0.7, climb: 0.05, clump: 0.03, open: 0.75, through: 0.34, gloss: 0.15,
     needle: { borne: 'rosette', wide: 0.0009, per: 75, many: 17, stand: 0.85, sweep: 0.2, bow: 0.15, held: 1, new: 0 },
     twig: { col: '#a5744a', old: '#6e5a48', r: 0.0012, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0024, col: '#5a4636' } },
   // Threes, sharp, standing straight out, a white stripe down each one's upper side.
@@ -102,6 +102,7 @@ function needleRowFor(p) {
   if (_NEEDLE_ROWS.has(sp)) return _NEEDLE_ROWS.get(sp);
   const row = _lrOver(NEEDLE_BASE, own);
   row.needled = true; row.per = 1; row.needle = Object.assign({}, NEEDLE_BASE.needle, own.needle);
+  row.tint = LEAF_TINTS[sp] || row.tint;
   if (own.tier) row.tier = Object.assign({}, TIER_BASE, own.tier);
   if (own.low) row.low = own.low;
   row.leaf = Object.assign({}, row.leaf, { wide: row.needle.wide / Math.max(0.004, d.leaf_m) });

@@ -308,12 +308,12 @@ const lin = (h) => { const [r, g, b] = [1, 3, 5].map((i) => Math.pow(parseInt(h.
 console.log(JSON.stringify({ pure: sprigTint({}, lin('#3f6e32')), plain: sprigTint({}, lin('#6a8c50')), grey: sprigTint({}, lin('#a8ae9c')),
   black: sprigTint({}, { r: 0, g: 0, b: 0 }), own: sprigTint({ tint: [1, 2, 3] }, lin('#3f6e32')) }));""")
         self.assertGreater(got["pure"][0], 1.2)
-        self.assertGreater(got["pure"][2], 1.1)
+        self.assertGreater(got["pure"][2], 1.6, "a currant's leaf had two thirds of the blue one has (V4.79)")
         for k in ("plain", "grey"):
             for v in got[k]:
-                self.assertTrue(0.88 < v < 1.12, (k, got[k]))
+                self.assertTrue(0.88 < v < 1.3, (k, got[k]))
         for v in got["black"] + got["pure"]:
-            self.assertTrue(0.89 < v < 1.41, got)
+            self.assertTrue(0.89 < v < 2.11, got)
         self.assertEqual(got["own"], [1, 2, 3])
 
 

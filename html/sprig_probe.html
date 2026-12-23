@@ -79,7 +79,8 @@ function drawn(w, az, px) {
 }
 
 // The sheet on the crown's cards: how covered it is, how much of that is leaf,
-// and the leaves' mean colour on it (linear), as a share of the plant's own.
+// and the leaves' mean colour on it (linear), as a share of the green it is to be
+// drawn in: the plant's own by its tint (22f-spraylook.js sprigTint).
 function sheet(w) {
   let got = null;
   w.eval('plantsGroup').traverse((o) => {
@@ -96,7 +97,7 @@ function sheet(w) {
       leaf++;
       for (let k = 0; k < 3; k++) { sum[k] += lin(m.data[j + k]) / room; way[k] += f.data[i + k] / 127.5 - 1; }
     }
-    const ref = [look.ref.r, look.ref.g, look.ref.b];
+    const tint = s.state === 'leaf' || s.state === 'turn' ? w.sprigTint(look.row, look.ref) : [1, 1, 1], ref = [look.ref.r, look.ref.g, look.ref.b].map((v, k) => v * tint[k]);
     got = { state: s.state, covered: any / (f.width * f.height), leaf: leaf / Math.max(1, any), out: way.map((v) => v / Math.max(1, leaf)),
             colour: sum.map((v, k) => v / Math.max(1, leaf) / ref[k]), visible: o.visible,
             casts: o.castShadow, blended: o.material.transparent, after: o.renderOrder > w.eval('WOOD_ORDER') };
