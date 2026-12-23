@@ -159,6 +159,9 @@ window.SCENE3D_CHUNKS = [
   // The prairie thistle: a dome of magenta florets over an urn of spined scales,
   // white-woolly stems, leaves cut to spined lobes and white beneath (V4.79, F369).
   'scene3d/15zp-thistle.js',
+  // The strawberry spinach: balls of shining crimson beads up arching stems,
+  // triangular toothed leaves on long stalks (V4.79, F369).
+  'scene3d/15zq-strawberryspinach.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
