@@ -76,7 +76,7 @@ const HABITS = {
   'prunus virginiana': { foot: 0.18, uneven: 0.8, share: [0.26, 0.4], angle: 0.55, up: 0.8, clump: 0.14, jut: 0.3 },
   dasiphora: { stems: 1.4, foot: 0.22, uneven: 0.35, rise: 0.5, first: 0.24, share: [0.4, 0.48], angle: 0.5, crook: 0.12, up: 0.7, fill: 0.5, lobe: 0.05, clump: 0.05, jut: 0.15, wand: 0.12 },
   salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
-  'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9 },
+  'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9, jut: 0, wand: 0 },
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
   'populus tremuloides': { thick: 0.78, limb: [0.25, 0.95], top: 0.88, bole: 0.25, crook: 0.1, clump: 0.14, sway: 0.01 },
   'betula papyrifera': { thick: 0.85, limbs: 20, limb: [0.7, 1.1], top: 0.85, bole: 0.25, angle: 0.45, crook: 0.07, up: 0.9, sway: 0.012 },
@@ -108,8 +108,11 @@ function woodyHabitKey(p) { return woodyHabitFor(p) ? '|habit' : ''; }
 
 // `n` ends over the crown, from the bottom of its outline to the top a golden
 // angle apart, which is even whatever the outline (and thinner toward its foot,
-// which the rest shades); each a little out of its place, some of them inside. `h`: how long a leafy branch end is, whose leaves
-// stand past its twig's end and so make the outline.
+// which the rest shades); each a little out of its place, some of them inside.
+// `h`: how long a leafy branch end is, whose leaves stand past its twig's end
+// and so make the outline. They stand to its sides as well (`G.wide`), which is
+// lost in a big crown and a good part of a small one: a Prairie Rose is half a
+// metre high and its leafy ends are a third of one across.
 function _hbEnds(G, hb, n, h) {
   const { H, R } = G.P, rng = G.rng, K = 48, acc = [0], out = [];
   const wide = (t) => R * (G.env(_wdClamp(t, 0, 1)) || 0);       // (just under its lowest leaf an outline is no number)
@@ -132,7 +135,8 @@ function _hbEnds(G, hb, n, h) {
     const deep = (hb.fill * Math.pow(rng(), 1.7) + hb.lobe * (0.5 - 0.5 * w)) * Math.min(r, 0.5 * H);
     const y = ny + hb.up * (0.7 + 0.6 * rng()) - hb.droop * r / R;
     const d = _lbUnit([cs * nr + (rng() - 0.5) * 0.35, y, sn * nr + (rng() - 0.5) * 0.35]);
-    const s = Math.max(0, r - nr * deep), far = ((rng() < hb.wand ? 0.9 * rng() : 0) - 0.6) * h;             // (its leaves reach past its twig)
+    const beside = Math.max(0, G.wide * (1 - Math.abs(cs * d[0] + sn * d[2])) - 0.12 * R);
+    const s = Math.max(0, r - nr * deep - beside), far = ((rng() < hb.wand ? 0.9 * rng() : 0) - 0.6) * h;             // (its leaves reach past its twig)
     const b = [cs * s + d[0] * far, t * H - ny * deep + d[1] * far, sn * s + d[2] * far];
     b[1] = Math.max(b[1], G.floor);
     out.push({ b, d });
@@ -335,6 +339,7 @@ function _hbDeal(ends, lines) {
 function _hbSizes(G, low, bare) {
   const P = G.P, h = P.sprig ? P.sprig.h * P.gain : P.spray.h * P.L * P.gain, row = P.sprig && sprigRowFor(G.p);
   G.twig = 1.15 * (row && row.twig ? row.twig.r : 0.0014);
+  G.wide = P.sprig ? P.gain * Math.max(...P.sprig.tiles.map((t) => (t.box[1] - t.box[0]) / 2)) : 0.4 * h;
   G.shoot = 0.85 * h; G.floor = Math.max(low, 0.02 * P.H + 0.12 * h); G.bare = bare;
   return h;
 }

@@ -207,8 +207,11 @@ class TheShrubInTheRealViewer(unittest.TestCase):
     def test_it_stands_as_tall_and_as_wide_as_the_plant(self):
         for name in FORMS:
             b, p = self._leaves(name), SCENES[name]["plants"][0]
-            # The stems stand on the ground and the leaves begin low on them.
-            self.assertAlmostEqual(self._stems(name)["bottom"], 0.0, delta=0.02, msg=name)
+            # The stems stand in the ground, a leaning one deepest (V4.67: its
+            # foot is round, and on the level its far edge showed), and the
+            # leaves begin low on them.
+            self.assertLess(self._stems(name)["bottom"], 0.001, msg=name)
+            self.assertGreater(self._stems(name)["bottom"], -0.06, msg=name)
             self.assertLess(b["bottom"], 0.3, f"{name}: bare for a third of its height")
             self.assertLessEqual(b["top"], 1.001, msg=name)
             self.assertGreaterEqual(b["top"], 0.9, msg=name)

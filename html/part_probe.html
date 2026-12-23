@@ -92,7 +92,14 @@ function seats(w, sc) {
       const p = plants.find((q) => Math.abs(q.x - host.getX(i)) < 1e-3 && Math.abs(-q.y - host.getY(i)) < 1e-3);
       if (!kinds.has(p)) kinds.set(p, new Set());
       kinds.get(p).add(kind || '');
-      if (!frames.has(p)) frames.set(p, w.partFrames(p, sc.month));
+      if (!frames.has(p)) {
+        // Every twig, to find each part's own; and how large the body stands as
+        // the layer works it out, from those it gives a part to: the twigs of a
+        // body fitted a little more one way than the other are not all as large.
+        const q = models[species], all = w.partFrames(p, sc.month);
+        all.stands = w.partFrames(p, sc.month, w.eval('WOODY_PARTS').most, q.spread, q.over).scale;
+        frames.set(p, all);
+      }
       const F = frames.get(p);
       o.getMatrixAt(i, m);
       f.setFromMatrixPosition(m); y.setFromMatrixColumn(m, 1);
@@ -121,7 +128,7 @@ function seats(w, sc) {
       const back = Math.hypot(f.x - dir.x, f.y - dir.y, f.z - dir.z) / (size * part.len);
       res.back = [Math.min(res.back[0], back), Math.max(res.back[1], back)];
       res.parts++;
-      res.gain = F.gain; res.bare = F.bare; res.scale = F.scale; res.sites = F.total;
+      res.gain = F.gain; res.bare = F.bare; res.scale = F.stands; res.sites = F.total;
     }
   });
   for (const [p, set] of kinds) res.plants.push({ x: p.x, y: p.y, kinds: Array.from(set).sort(), is: w.woodyKindOf(p), at: w.woodyPlace(p) });
