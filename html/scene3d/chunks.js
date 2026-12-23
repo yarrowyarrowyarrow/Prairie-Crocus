@@ -156,6 +156,9 @@ window.SCENE3D_CHUNKS = [
   // licorice, hedysarum and locoweed, one model: a banner, two wings and a keel,
   // feather leaves, and each its own pod (V4.78, F369).
   'scene3d/15zo-peas.js',
+  // The prairie thistle: a dome of magenta florets over an urn of spined scales,
+  // white-woolly stems, leaves cut to spined lobes and white beneath (V4.79, F369).
+  'scene3d/15zp-thistle.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
