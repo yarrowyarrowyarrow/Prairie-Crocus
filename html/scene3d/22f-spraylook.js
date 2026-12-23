@@ -97,7 +97,7 @@ function _spPhotoLeaf() {
   return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() }, uPale: { value: new THREE.Vector3(0.5, 0.56, 0.54) },
-                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uSunk: { value: 0 }, uLobe: { value: new THREE.Vector2(0.8, 9) }, uNew: { value: new THREE.Vector4() } },
+                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uSunk: { value: 0 }, uLobe: { value: new THREE.Vector2(0.8, 9) }, uNet: { value: 0 }, uNew: { value: new THREE.Vector4() } },
     vertexShader: `attribute vec3 aAt, aOwn;
 varying vec3 vAt, vOwn, vN;
 void main() {
@@ -107,7 +107,7 @@ void main() {
     fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
 varying vec3 vAt, vOwn, vN;       // across and up the blade in shares of its length, and how far to its margin; its own chance, how new, its shade
 uniform vec3 uCol, uBack, uFall, uPale;
-uniform float uTurn, uTurns, uWide, uQuilt, uSunk;
+uniform float uTurn, uTurns, uWide, uQuilt, uSunk, uNet;        // (the last: how much the net of small veins crinkles it)
 uniform vec2 uLobe;              // how far off the midrib the main vein of its side lobes is, and of the pair below them
 uniform vec4 uVein, uNew;         // their kind, how many, how steep, how pale; an opening leaf's own colour, and how much of it is left
 void main() {
@@ -120,6 +120,8 @@ void main() {
     off = q.x; ph = ( q.y - uVein.z * q.x ) * uVein.y;
   }
   else ph = vAt.x / uWide * uVein.y * 2.0 + 0.5;                                          // along it
+  // Ruled lines are a corduroy's: on a crinkled leaf each vein stands nearer one of its neighbours than the other.
+  ph += 0.55 * uNet * sin( 2.3 * ph + 9.0 * vOwn.x + ( vAt.x > 0.0 ? 1.9 : 0.0 ) );
   float fw = fwidth( ph ), mid = fwidth( vAt.x ), thin = min( 1.0, uVein.y / 8.0 );         // (few veins are no broader than many)
   float line = ( 1.0 - smoothstep( 0.035 * thin, 0.06 * thin + fw, abs( fract( ph ) - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.35, 0.9, fw ) ) * ( 1.0 - 0.45 * vAt.z );
   float rib = uVein.x > 2.5 ? 0.0 : ( 1.0 - smoothstep( 0.006, 0.014 + mid, off ) ) * ( 1.0 - 0.6 * y );
@@ -130,6 +132,10 @@ void main() {
   vec2 up = vec2( dFdx( ph ), dFdy( ph ) );
   float steep = length( up ), g = ( fract( ph ) - 0.5 ) / max( 0.07, 1.2 * fw );
   if ( steep > 1e-6 ) n = normalize( n + vec3( up / steep * ( uQuilt * sin( 6.2832 * ph ) - uSunk * g * exp( 0.5 - 0.5 * g * g ) ) * ( 1.0 - smoothstep( 0.2, 0.6, fw ) ) * ( front ? 1.0 : -0.7 ), 0.0 ) );
+  if ( uNet > 0.0 ) {
+    vec2 net = vAt.xy * 52.0 + 2.6 * vec2( sin( vAt.y * 19.0 + 8.0 * vOwn.x ), cos( vAt.x * 23.0 + 5.0 * vOwn.x ) );
+    n = normalize( n + uNet * 0.4 * vec3( cos( net.x ) * sin( net.y ), sin( net.x ) * cos( net.y ), 0.0 ) * ( 1.0 - smoothstep( 0.9, 2.2, max( fwidth( net.x ), fwidth( net.y ) ) ) ) );
+  }
   // Each leaf a little its own; the newest, at the shoots' ends, paler and yellower.
   vec3 c = uCol;
   if ( uTurns > 0.0 ) {
@@ -202,7 +208,7 @@ function woodySpraysCan() {
   if (_spCan !== null) return _spCan;
   const B = _spNew(), row = LEAF_BASE, u = _spPhotoLeaf().uniforms;
   sprigBlade(B, [0, -0.5, 0], [0, 1, 0], [0, 0, 1], 1, row.leaf, sprigOutline(row.leaf, 60), [0.5, 0], { rise: 0, droop: 0, twist: 0, fold: 0, cup: 0, ph: 0 });
-  u.uCol.value.set(0.1, 0.4, 0.1); u.uBack.value.set(1, 1, 1); u.uTurns.value = 0; u.uQuilt.value = u.uSunk.value = 0; u.uVein.value.set(0, 4, 0.35, 0);
+  u.uCol.value.set(0.1, 0.4, 0.1); u.uBack.value.set(1, 1, 1); u.uTurns.value = 0; u.uQuilt.value = u.uSunk.value = u.uNet.value = 0; u.uVein.value.set(0, 4, 0.35, 0);
   const meshes = _spMeshes(B, 0), pic = handPhotograph(meshes, [{ az: 0, up: 0, at: 0, x: 0, y: 0, side: 16, box: [-0.5, 0.5, -0.5, 0.5] }], 16, 16, false);
   for (const m of meshes) m.geometry.dispose();
   const mid = (16 * 7 + 7) * 4, a = pic && pic.map.image.data, n = pic && pic.faces.image.data, k = (8 * 3 + 3) * 4;
@@ -222,7 +228,7 @@ function _spTake(sp, S) {
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.vein === 'palm' ? 1.1 : o.ruled == null ? 0.35 : o.ruled, o.pale);
-  u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
+  u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uNet.value = o.net || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
   u.uWide.value = o.wide || 1;
   const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
   const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide, fore: 1.1 * sp.L * (row.parts ? row.parts.len : 1),

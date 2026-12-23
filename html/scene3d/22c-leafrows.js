@@ -168,7 +168,7 @@ const LEAF_BY_GENUS = {
           leaf: { wide: 0.62, peak: 0.55, tip: 0.55, foot: 0.06, teeth: 9, bite: 0.03, from: 0.2, veins: 7, pale: 0.28, droop: 0.3, fold: 0.3 },
           twig: { col: '#824640', old: '#7d5d54', r: 0.0015 }, bud: { len: 0.004, wid: 0.0026, col: '#8f3a34' } },
   ribes: { gap: 0.017, side: 0.06, stalk: 0.6, weight: 0.5, spur: 4, spurGap: 0.026, flat: 0.7, gloss: 0.28, back: [1.45, 1.4, 1.6],
-           twig: { col: '#978672', old: '#7d7468', r: 0.0012 }, bud: { len: 0.006, wid: 0.0024, col: '#9a7a52' }, leaf: { pale: 0.24, quilt: 0.14, sunk: 0.16, droop: 0.4, ruled: 0.92, vein: 'palm', lobe: [0.8, 1.55], veins: 8 } },
+           twig: { col: '#978672', old: '#7d7468', r: 0.0012 }, bud: { len: 0.006, wid: 0.0024, col: '#9a7a52' }, leaf: { pale: 0.34, quilt: 0.06, sunk: 0.15, net: 0.6, droop: 0.4, ruled: 0.92, vein: 'palm', lobe: [0.8, 1.55], veins: 7 } },
   salix: { gap: 0.0115, side: 0.058, angle: 0.6, aspect: 0.6, stalk: 0.09, weight: 0.4, back: [1.9, 1.8, 2.6], twig: { col: '#8a7458', old: '#77695a', r: 0.0013 },
            bud: { len: 0.006, wid: 0.0024, col: '#8a5a34', lean: 0.12 } },
   populus: { gap: 0.025, side: 0.085, stalk: 0.6, weight: 1.05, light: 0.7, stray: 1.2, spur: 5, spurGap: 0.038, back: [1.6, 1.5, 1.9], gloss: 0.5, flip: 0.16,
@@ -268,12 +268,12 @@ const LEAF_BY_SPECIES = {
   'ledum groenlandicum': { through: 0.15, gap: 0.006, side: 0.06, stalk: 0.05, weight: 0.5, lean: 1.15, flip: 0.05, gloss: 0.25, back: [3.4, 1.5, 1], leaf: { wide: 0.24, peak: 0.5, tip: 0.6, cup: 0.9, droop: 0.4, veins: 9, quilt: 0.5 },
     twig: { col: '#8c6650', old: '#7a665a', r: 0.0013 }, bud: { len: 0.007, wid: 0.004, col: '#a0793e', lean: 0.1 } },
   'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
-  'ribes oxyacanthoides': { stalk: 0.5, gloss: 0.3, leaf: { shape: _LR_GOOSEBERRY, lobe: [0.75, 1.3], veins: 6, sunk: 0.2 }, twig: { col: '#b3a184', old: '#8b7d6e',
+  'ribes oxyacanthoides': { stalk: 0.5, gloss: 0.3, leaf: { shape: _LR_GOOSEBERRY, lobe: [0.75, 1.3], veins: 5, sunk: 0.17 }, twig: { col: '#b3a184', old: '#8b7d6e',
     prickles: { every: 0.006, len: [0.0015, 0.005], wide: 0.0004, col: '#8f5c30' }, spines: { each: 3, len: 0.0095, wide: 0.0006, col: '#8f5c30' } } },
-  'ribes hudsonianum': { stalk: 0.75, gloss: 0.18, leaf: { shape: _LR_HUDSON, quilt: 0.2, sunk: 0.22, veins: 9 } },
+  'ribes hudsonianum': { stalk: 0.75, gloss: 0.18, leaf: { shape: _LR_HUDSON, quilt: 0.08, sunk: 0.19, net: 0.65, veins: 8 } },
   'ribes glandulosum': { stalk: 0.9, gloss: 0.3, leaf: { shape: _LR_SKUNK, lobe: [0.85, 1.7] }, twig: { col: '#8a5f48', old: '#775f50' } },
-  'ribes americanum': { stalk: 0.75, gloss: 0.25, leaf: { shape: _LR_AMERICANUM, quilt: 0.18 }, twig: { col: '#8d7a66', old: '#6f635a' } },
-  'ribes triste': { stalk: 0.7, gloss: 0.2, stalkCol: '#a35a4c', leaf: { shape: _LR_TRISTE, quilt: 0.2, sunk: 0.18, lobe: [0.75, 1.5], veins: 9 }, twig: { col: '#84685a', old: '#75675d' } },
+  'ribes americanum': { stalk: 0.75, gloss: 0.25, leaf: { shape: _LR_AMERICANUM }, twig: { col: '#8d7a66', old: '#6f635a' } },
+  'ribes triste': { stalk: 0.7, gloss: 0.2, stalkCol: '#a35a4c', leaf: { shape: _LR_TRISTE, quilt: 0.08, sunk: 0.16, net: 0.6, lobe: [0.75, 1.5], veins: 8 }, twig: { col: '#84685a', old: '#75675d' } },
   // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
   // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.
   'lonicera dioica': { gap: 0.062, side: 0.21, angle: 0.8, aspect: 0.74, stalk: 0.03, lean: 1.15, weight: 0.62, flat: 0.6, light: 0.9, flip: 0.16, gloss: 0.4,
@@ -285,7 +285,7 @@ const LEAF_BY_SPECIES = {
                              stalkCol: '#9a7a62', ribCol: '#8f8a5a', back: [1.3, 1.25, 1.45], parts: { pairs: [[0.3, 1.15, 0.92]], len: 0.56, end: 0.5, last: 1.06 },
                              leaf: { wide: 0.56, peak: 0.24, foot: 0.42, base: 0.6, tip: 1.15, point: 0.1, teeth: 0, veins: 5, pale: 0.2, quilt: 0.12, droop: 0.5, fold: 0.28 },
                              twig: { col: '#7a5a4a', old: '#8f7356', green: '#7c4a52', r: 0.0011 }, bud: { len: 0.007, wid: 0.003, col: '#8a6a4c', lean: 0.6 } },
-  'ribes lacustre': { stalk: 0.7, gloss: 0.5, leaf: { shape: _LR_LACUSTRE, ruled: 1, pale: 0.3, quilt: 0.06, sunk: 0.22, lobe: [0.9, 1.7], veins: 7 }, twig: { col: '#a98a60', old: '#8a7862',
+  'ribes lacustre': { stalk: 0.7, gloss: 0.5, leaf: { shape: _LR_LACUSTRE, ruled: 1, pale: 0.36, quilt: 0.04, sunk: 0.18, net: 0.45, lobe: [0.9, 1.7], veins: 6 }, twig: { col: '#a98a60', old: '#8a7862',
     prickles: { every: 0.0022, len: [0.002, 0.0065], wide: 0.00045, col: '#8c5f34' }, spines: { each: 3, len: 0.0075, wide: 0.0005, col: '#8c5f34' } } },
 };
 

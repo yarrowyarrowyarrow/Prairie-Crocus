@@ -30,6 +30,7 @@ How it LOOKS is the owner's to judge (docs/OWNER_CHECKS.md).
 
 import html as _html
 import json
+import math
 import os
 import pathlib
 import re
@@ -215,6 +216,55 @@ console.log(JSON.stringify([...keys]));""")
         code = _js("22d-woodysprays.js") + _js("22f-spraylook.js")
         self.assertGreater(len(got), 40)
         self.assertEqual([k for k in got if not re.search(r"\.%s\b" % k.split(".")[-1], code) and not re.search(r"[{,] %s[,:} ]" % k, code)], [])
+
+    def test_prickles_stand_on_a_twig_and_change_nothing_else(self):
+        """A bristly currant's twig bristles all along, and a gooseberry's has
+        three longer ones under each bud (V4.72). They have a chance of their
+        own: the twigs, their buds and their leaves are the ones there would be
+        without them, in every season."""
+        got = run_node(_builder() + """
+let picks = [];
+{ const was = _spPrick; _spPrick = (W, q, out, r, len, wide, c) => { picks.push([len, wide, r]); return was(W, q, out, r, len, wide, c); }; }
+const got = {};
+for (const [sp, shape, L] of [['ribes lacustre', 'palmately_lobed', 0.045], ['ribes oxyacanthoides', 'palmately_lobed', 0.03], ['rosa acicularis', 'compound_pinnate', 0.08]]) {
+  const row = sprigRowFor({ species: sp, genus: sp.split(' ')[0], drawn: { leaf_m: L, leaf_shape: shape, arrangement: 'alternate' } });
+  const bald = Object.assign({}, row, { twig: Object.assign({}, row.twig, { prickles: null, spines: null }) });
+  for (const leafy of [true, false]) {
+    picks = [];
+    const has = sprigBuild(row, L, 0.24, [0, -1, 0], 77, { leafy: leafy }), had = picks, B = (picks = [], sprigBuild(bald, L, 0.24, [0, -1, 0], 77, { leafy: leafy }));
+    got[sp + (leafy ? '' : ', bare')] = { had: had, none: picks.length, more: (has.wood.idx.length - B.wood.idx.length) / 6, bad: has.wood.pos.filter((v) => !Number.isFinite(v)).length,
+      same: JSON.stringify([has.leaf.pos, has.ends]) === JSON.stringify([B.leaf.pos, B.ends]), row: [row.twig.prickles, row.twig.spines || null] };
+  }
+}
+console.log(JSON.stringify(got));""")
+        for which, row in got.items():
+            with self.subTest(which):
+                prickles, spines = row["row"]
+                self.assertTrue(row["same"], "the prickles moved the twigs or the leaves")
+                self.assertEqual((row["none"], row["bad"]), (0, 0))
+                self.assertEqual(row["more"], len(row["had"]), "two faces each")
+                longest = max([prickles["len"][1]] + ([1.25 * spines["len"]] if spines else []))
+                self.assertGreater(len(row["had"]), 40)
+                self.assertLessEqual(max(p[0] for p in row["had"]), longest)
+                self.assertGreaterEqual(min(p[0] for p in row["had"]), prickles["len"][0])
+        self.assertTrue(got["ribes oxyacanthoides"]["row"][1]["each"] == 3)
+
+    def test_few_cards_are_ever_seen_edge_on(self):
+        """A card turns its nearer face to the eye. Until V4.72 it was always
+        its front, and one seen from behind was brought edge-on by its own
+        turning: one in seven of a crown's cards was a bundle of blades. And
+        what a crown's fullness is reckoned by is what is then seen of one."""
+        S = run_node(_builder() + "console.log(JSON.stringify(SPRIG));")
+        turns = [math.pi * (i + 0.5) / 4000 for i in range(4000)]
+        seen = [abs(math.cos(t - S["turn"] * math.sin(t) * max(-1.0, min(1.0, math.cos(t) / S["over"])))) for t in turns]
+        self.assertLess(sum(w < 1 / 3 for w in seen) / len(seen), 0.07)
+        broad = sum(seen) / len(seen)
+        self.assertGreater(broad, 0.85)
+        # (Of its length it shows 0.88 on the mean: twigs run across the way a person looks more than along it.)
+        self.assertAlmostEqual(S["seen"], 0.88 * broad, delta=0.02)
+        look = _js("22f-spraylook.js")
+        for number in ("SPRIG.turn", "SPRIG.over", "SPRIG.thin[0]", "SPRIG.thin[1]"):
+            self.assertIn("${f(" + number + ")}", look)
 
     def test_a_green_too_pure_is_drawn_in(self):
         """The purest greens the catalogue records are the furthest from their
@@ -412,13 +462,15 @@ class TheCrownsInTheRealViewer(unittest.TestCase):
                 self.assertLess(max(r, g, b) / min(r, g, b), 1.6, sheet["colour"])
 
     def test_a_crown_is_as_full_from_every_side(self):
-        """Cards turn about their twigs toward the eye: seen edge on, a card is a line."""
+        """Cards turn about their twigs toward the eye: seen edge on, a card is a line.
+        (The nearer face first, since V4.72: a birch was 0.078 to 0.096 of the
+        picture from its eight sides, and is 0.086 to 0.095.)"""
         for name, row in self.got["scenes"].items():
             if not row["round"]:
                 continue
             with self.subTest(name):
                 cover = [r["cover"] for r in row["round"]]
-                self.assertGreater(min(cover), 0.7 * max(cover), cover)
+                self.assertGreater(min(cover), 0.78 * max(cover), cover)
 
     def test_near_and_far_are_one_colour_and_one_fullness(self):
         """At a seventh of the size, which is a shrub from the far side of a
