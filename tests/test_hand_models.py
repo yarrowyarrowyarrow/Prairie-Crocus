@@ -1087,11 +1087,12 @@ class TheRealViewer(unittest.TestCase):
         said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
         cls.hand = json.loads(html.unescape(said.group(1))) if said else {}
 
-    #: Where a pond is looked at from, and how many times the picture of bare
-    #: water one with duckweed is. While the water hid what lay low on it neither
-    #: showed any (once, to the byte); unless it stands at the water's height,
-    #: from over it there are only scraps (3.6 times, where it is 9.9).
-    PONDSIDE = {"bank": ([0, 1.7, 6], 1.03), "over": ([0, 0.75, 0.75], 5)}
+    #: Where a pond is looked at from, and how many bytes duckweed must add to
+    #: the picture of bare water. While the water hid what lay low on it it added
+    #: none from either; unless it stands at the water's height, from over it
+    #: there are only scraps (5,600, where it adds 19,000). Bytes and not times:
+    #: the lawn round the pond is in both pictures, and it got richer (V4.81).
+    PONDSIDE = {"bank": ([0, 1.7, 6], 250), "over": ([0, 0.75, 0.75], 10000)}
 
     @staticmethod
     def _a_yards_pond(ry, planted: bool) -> dict:
@@ -1117,7 +1118,7 @@ class TheRealViewer(unittest.TestCase):
             with self.subTest(view):
                 self.assertEqual(self.hand[f"pond_{view}"]["now"]["plants"], 49)
                 self.assertIsNone(self.hand[f"bare_{view}"]["now"])
-                self.assertGreater(len(self.pictures[f"pond_{view}"]), len(self.pictures[f"bare_{view}"]) * more)
+                self.assertGreater(len(self.pictures[f"pond_{view}"]) - len(self.pictures[f"bare_{view}"]), more)
 
     def test_every_picture_was_drawn(self):
         self.assertNotIn("3D viewer error", self.dom)

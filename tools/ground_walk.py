@@ -13,6 +13,7 @@ yard is laid with. Its street side is told, so its street is drawn.
 """
 from __future__ import annotations
 
+import json
 import sys
 from math import cos, pi, sin
 from pathlib import Path
@@ -55,7 +56,8 @@ def design():
     from src import region
     from src.permadesign_api import Project, query_plants
     from src.projection import metres_per_deg
-    lat0, lng0 = region.default().centre
+    doc = json.loads((ROOT / "data" / "regions" / region.default().key / "region.json").read_text(encoding="utf-8"))
+    lat0, lng0 = (doc.get("examples") or [{"centre": doc["area"]["centre"]}])[-1]["centre"]     # the open ground, as walk.py's yards are
     north_m, east_m = metres_per_deg(lat0)
     ll = lambda x, y: (lat0 + y / north_m, lng0 + x / east_m)                                   # noqa: E731
     box = lambda x0, y0, x1, y1: [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1)]               # noqa: E731

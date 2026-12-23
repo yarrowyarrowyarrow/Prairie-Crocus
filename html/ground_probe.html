@@ -77,7 +77,7 @@ async function bright(w, at, to) {
 (async () => {
   try {
     const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = viewer();
-    if (!await until(() => typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && w.permaModelsReady(), 60000)) throw new Error('the viewer did not start');
+    if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && w.permaModelsReady(), 60000)) throw new Error('the viewer did not start');
     w.permaAdaptHold(); w.permaSetQuality(1);
     const r = w.eval('renderer'), state = () => JSON.stringify([r.getRenderTarget() === null, r.autoClear, r.getClearAlpha(), r.getClearColor(new w.THREE.Color()).getHexString(), r.shadowMap.autoUpdate]);
     const got = { squares: {}, scenes: {}, levels: {}, plain: {} }, was = state();
