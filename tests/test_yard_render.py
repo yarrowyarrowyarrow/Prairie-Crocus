@@ -432,6 +432,24 @@ class TheWholeYard(unittest.TestCase):
         r, g, b = walls["colour"]
         self.assertLess(max(r, g, b) - min(r, g, b), 30, "the walls are coloured")
 
+    def test_a_drawn_surface_is_paint_on_the_ground(self):
+        """V4.76: it is laid before anything stands on it, over the ground and
+        by rank, and writes no depth, so nothing that grows in it is hidden by
+        it. Only a raised bed's soil is a thing to stand behind."""
+        site = self.got["site"]
+        self.assertTrue(site["ground"]["solid"])
+        laid = site["surfaces"] + site["street"] + site["extras"]["shore"] + site["extras"]["floor"]
+        self.assertGreater(len(laid), 10)
+        for row in laid:
+            with self.subTest(row["name"], lift=row["lift"]):
+                self.assertGreater(row["order"], site["ground"]["order"])
+                self.assertLess(row["order"], 0)
+                self.assertEqual(row["solid"], row["lift"] > 0.3)
+        flat = [row["order"] for row in laid if not row["solid"]]
+        raised = [row["order"] for row in laid if row["solid"]]
+        self.assertEqual(len(raised), 1)
+        self.assertGreater(raised[0], max(flat))
+
     def test_a_raised_bed_a_wall_and_a_swale(self):
         """V3.72: what had only a model before the Yard palette drew it at its
         outline, plainly until V3.73."""

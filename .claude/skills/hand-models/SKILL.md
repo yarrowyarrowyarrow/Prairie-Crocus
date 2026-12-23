@@ -241,10 +241,14 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **Hair as scribbles.** A fringe of the kit's hair wider than a few
   millimetres, or down a stem thicker than it, shows as white scratches.
   Leave hair off until it reads as hair close up.
-- **What floats, hidden.** A pond in a yard is an opaque sheet 2 cm up, pulled
-  toward the eye. A model that lies on it says `afloat: true` beside its
-  `stage` (the duckweed's), is drawn from a distance as its light plant and not
-  as a card, and is photographed on that pond by `shoot.py` (V4.75).
+- **What floats, hidden.** A pond in a yard is an opaque sheet 2 cm up. A model
+  that lies on it says `afloat: true` beside its `stage` (the duckweed's), is
+  drawn from a distance as its light plant and not as a card, and is
+  photographed on that pond by `shoot.py` (V4.75).
+- **What is low, photographed alone.** Every picture here stands a plant on open
+  ground, and a yard's plants stand in beds: for 130 releases a drawn bed hid the
+  low ones from eight metres on and no sheet showed it (V4.76). Before calling a
+  mat or a rosette done, look at it once in a bed from across the yard.
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.

@@ -118,6 +118,7 @@ function site(w) {
     if (!o.isMesh) continue;
     const row = () => ({ name: o.name, look: o.material.userData.look || '',
                          colour: seen(w, o.material), order: o.renderOrder,
+                         solid: o.material.depthWrite,           // hides what is behind it (V4.76)
                          snow: !!snow && o.material.map === snow,
                          lift: +o.geometry.attributes.position.getY(0).toFixed(4) });
     if (o.name === 'ground') out.ground = row();

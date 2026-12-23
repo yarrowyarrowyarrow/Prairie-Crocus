@@ -145,18 +145,24 @@ function groundMatFor(month) {
 // disagree, out to where the fog has taken it, so no edge of the world shows.
 // Drawn 2 cm under, as the apron was, so nothing lying on it z-fights.
 const _GROUND_REACH_M = 1500;              // 01-core.js: the fog is opaque at 1500 m
-function _groundLines(lo, hi, a, b, n) {   // vertex positions along one axis
-  const out = [Math.min(lo, a - 1)];
+// Vertex positions along one axis: the grid's own from a to b, and then wider and
+// wider out to the reach. As one square 3 km wide (flat ground until V4.76), its
+// depth near the eye was worked out from corners 1.5 km off, and from some places
+// it came out nearer than the lawn that lies on it: the lawn was not drawn.
+function _groundLines(mid, a, b, n) {
+  const out = [];
   for (let i = 0; i < n; i++) out.push(a + (b - a) * i / (n - 1));
-  out.push(Math.max(hi, b + 1));
+  for (let step = 8; out[0] > mid - _GROUND_REACH_M; step *= 1.6) out.unshift(out[0] - step);
+  for (let step = 8; out[out.length - 1] < mid + _GROUND_REACH_M; step *= 1.6) out.push(out[out.length - 1] + step);
   return out;
 }
 function buildGround(group, sc) {
   const b = sc.bounds, t = sc.terrain && sc.terrain.rows > 1 && sc.terrain.cols > 1
     ? sc.terrain : null;
-  const cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, R = _GROUND_REACH_M;
-  const xs = t ? _groundLines(cx - R, cx + R, t.min_x, t.max_x, t.cols) : [cx - R, cx + R];
-  const ys = t ? _groundLines(cy - R, cy + R, t.min_y, t.max_y, t.rows) : [cy - R, cy + R];
+  const cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2;
+  const flat = (lo, hi, mid) => _groundLines(mid, lo, hi, 2 + Math.min(40, Math.ceil((hi - lo) / 8)));
+  const xs = t ? _groundLines(cx, t.min_x, t.max_x, t.cols) : flat(b.min_x, b.max_x, cx);
+  const ys = t ? _groundLines(cy, t.min_y, t.max_y, t.rows) : flat(b.min_y, b.max_y, cy);
   const geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, ys.length - 1);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   // PlaneGeometry's row 0 is its +y edge, which is north: the contract's
@@ -175,6 +181,7 @@ function buildGround(group, sc) {
   const pale = typeof sitePaleGround === 'function' ? sitePaleGround(sc) : null;
   const mesh = new THREE.Mesh(geo, stageGround(pale || groundMatFor(sc.month), b));
   mesh.name = 'ground';
+  mesh.renderOrder = GROUND_ORDER;           // under what is painted on it (02c-site.js)
   mesh.receiveShadow = true;
   group.add(mesh);
 }

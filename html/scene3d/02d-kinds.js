@@ -139,16 +139,19 @@ function sitePattern(g, look, s, rng) {
   }
 }
 
-// ── a raised bed's soil ─────────────────────────────────────────────────────
+// ── a pond's water, and a raised bed's soil ─────────────────────────────────────────────────────
 
-let SITE_RISES = [];
+let SITE_RISES = [], SITE_WATERS = [];
 
 function setSiteRises(surfaces) {
   SITE_RISES = [];
+  SITE_WATERS = (surfaces || []).filter((s) => s.kind === 'water' && s.ring && s.ring.length >= 3);
   for (const s of surfaces || []) {
     if (!(s.lift_m > 0) || !s.ring || s.ring.length < 3) continue;
     const xs = s.ring.map(p => p[0]), ys = s.ring.map(p => p[1]);
-    SITE_RISES.push({ ring: s.ring, lift: s.lift_m, x0: Math.min(...xs),
+    // On its soil's own sheet, which hides what is lower (_surfaceMesh).
+    const look = SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom;
+    SITE_RISES.push({ ring: s.ring, lift: s.lift_m + _SITE_LIFT_M * (look.rank + 1), x0: Math.min(...xs),
                       x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
   }
 }
@@ -169,6 +172,16 @@ function siteRiseAt(x, y) {
     if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 && _inRing(x, y, r.ring))
       lift = Math.max(lift, r.lift);
   return lift;
+}
+
+// The drawn pond (x, y) is in, or null; and whether what reaches `room` metres
+// each way from there lies all on its water: a pad does not lie on the stones
+// round it (23-pond.js), and they cover half their width of its edge.
+function siteWaterOf(x, y) { return SITE_WATERS.find((s) => _inRing(x, y, s.ring)) || null; }
+function siteAfloat(x, y, room, pond) {
+  const d = room + (pond.shore_m || 0) / 2;
+  return _inRing(x - d, y, pond.ring) && _inRing(x + d, y, pond.ring)
+      && _inRing(x, y - d, pond.ring) && _inRing(x, y + d, pond.ring);
 }
 
 // ── shores, floors and rocks ────────────────────────────────────────────────
@@ -343,6 +356,7 @@ function _mulchRings(group, rings, terrain, month) {
   const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false),
                               siteMat('mulch', month));
   mesh.name = 'mulch-rings';
+  mesh.renderOrder = SITE_ORDER + look.rank - 0.5;
   mesh.userData.count = rings.length;
   mesh.receiveShadow = true;
   group.add(mesh);

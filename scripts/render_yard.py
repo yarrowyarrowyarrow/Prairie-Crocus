@@ -3,8 +3,8 @@
 scripts/render_yard.py — a whole yard through the real 3D viewer, as pictures
 (V3.43).
 
-    python scripts/render_yard.py --out /tmp/yard
-    python scripts/render_yard.py --out /tmp/yard --design my-yard.perma.geojson
+    python scripts/render_yard.py --still --out /tmp/yard
+    python scripts/render_yard.py --still --out /tmp/yard --design my-yard.perma.geojson
 
 Writes two contact sheets, ``yard.jpg`` (the yard and its setting: as the
 window opens, from the house, from above, the whole yard, from inside) and
@@ -38,6 +38,7 @@ installer leaves it and ``html/yard_probe.html`` out.
 from __future__ import annotations
 
 import argparse
+import atexit
 import base64
 import json
 import math
@@ -289,8 +290,11 @@ LINES = [_line("fence", [(0.0, 21.0), (0.0, D), (8.0, D)]),
 
 
 def use_throwaway_database() -> str:
+    """A seeded catalogue of this process's own, gone when it ends (V4.76: 590
+    of them, 2 GB, were lying in one session's temp folder)."""
     import src.db.plants as plants
     tmp = tempfile.mkdtemp(prefix="render_yard_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
     plants._DATA_DIR = tmp
     plants._DB_PATH = os.path.join(tmp, "render_yard.db")
     plants.init_db()

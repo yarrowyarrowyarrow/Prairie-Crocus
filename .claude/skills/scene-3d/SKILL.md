@@ -16,7 +16,7 @@ hook, or edit the viewer's chunks under `html/scene3d/` (the shell page,
 **The 3D preview is active work: the owner is perfecting it through January
 2027. No session can see it on a graphics card, so every 3D change lists what
 to look at in docs/OWNER_CHECKS.md.** What a session can do is draw the yard
-in software and read the pictures: `python scripts/render_yard.py --out <dir>`
+in software and read the pictures: `python scripts/render_yard.py --still --out <dir>`
 (the `verify` skill has its options). Every 3D increment ends by running it.
 
 
@@ -124,7 +124,7 @@ rendered one plant and nobody rendered a yard:
 
 `tests/test_yard_render.py` pushes a yard built by the real `build_scene` into
 the real viewer and reads the picture back (`html/yard_probe.html`).
-`python scripts/render_yard.py --out DIR` draws the contact sheets every 3D
+`python scripts/render_yard.py --still --out DIR` draws the contact sheets every 3D
 increment ends with; look at them, a green gate is not a picture.
 
 ## The yard itself (V3.45; `docs/plans/V3.45-your-yard-not-a-green-field.md`)
@@ -138,6 +138,11 @@ draws it. The rules for anything you add there:
   missing. A type nobody mapped keeps the person's colour.
 - **Texture, never geometry.** A surface is a flat polygon with a quiet
   procedural texture. No blades of grass, no chips of mulch (V2.29).
+- **A drawn surface is paint (V4.76).** Drawn after the ground and before all that
+  stands (`GROUND_ORDER`, `SITE_ORDER`), it writes no depth, so it hides nothing
+  that grows in it. Only a raised bed's soil is solid. Give nothing on the ground
+  a depth of its own, and nothing that stands a `renderOrder` below 0
+  (`tests/test_drawn_ground.py`).
 - **What is not the design is pale.** The ground outside the outline (the
   owner's D3), the sidewalk and the road. Houses are massing: light walls, a
   darker roof, and no colour nobody recorded. Since V4.15 (YD4 reopened D3)
@@ -613,7 +618,7 @@ The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclud
 
 The Qt-gated and Chromium-gated cases skip when those are absent: read the
 skip count, a skipped render test saw nothing. Then
-`python scripts/render_yard.py --out <dir>` and read both sheets. For a check
+`python scripts/render_yard.py --still --out <dir>` and read both sheets. For a check
 with a display:
 `python main.py` → View → 3D Preview, drag the year slider (plants grow),
 and drag hour past dusk (night scene).
