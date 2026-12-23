@@ -74,7 +74,7 @@ const HABITS = {
   symphoricarpos: { foot: 0.25, pair: true, rise: 0.6, share: [0.4, 0.55], angle: 0.85, crook: 0.16, up: 0.6, droop: 0.3, fill: 0.55 },
   'salix discolor': { foot: 0.25, uneven: 0.9, share: [0.25, 0.4], angle: 0.5, crook: 0.12, up: 1.1, clump: 0.16, jut: 0.35, wand: 0.15 },
   'prunus virginiana': { foot: 0.18, uneven: 0.8, share: [0.26, 0.4], angle: 0.55, up: 0.8, clump: 0.14, jut: 0.3 },
-  dasiphora: { stems: 1.4, foot: 0.22, uneven: 0.35, rise: 0.5, first: 0.24, share: [0.4, 0.48], angle: 0.5, crook: 0.12, up: 0.7, fill: 0.5, lobe: 0.05, clump: 0.05, jut: 0.15, wand: 0.12 },
+  dasiphora: { stems: 1.4, foot: 0.22, uneven: 0.35, rise: 0.5, first: 0.24, share: [0.4, 0.48], angle: 0.5, crook: 0.12, up: 0.7, fill: 0.25, lobe: 0, clump: 0.05, jut: 0.06, wand: 0.08 },
   salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
   'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9, jut: 0, wand: 0 },
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
@@ -136,12 +136,25 @@ function _hbEnds(G, hb, n, h) {
     const y = ny + hb.up * (0.7 + 0.6 * rng()) - hb.droop * r / R;
     const d = _lbUnit([cs * nr + (rng() - 0.5) * 0.35, y, sn * nr + (rng() - 0.5) * 0.35]);
     const beside = Math.max(0, G.wide * (1 - Math.abs(cs * d[0] + sn * d[2])) - 0.12 * R);
-    const s = Math.max(0, r - nr * deep - beside), far = ((rng() < hb.wand ? 0.9 * rng() : 0) - 0.6) * h;             // (its leaves reach past its twig)
-    const b = [cs * s + d[0] * far, t * H - ny * deep + d[1] * far, sn * s + d[2] * far];
-    b[1] = Math.max(b[1], G.floor);
-    out.push({ b, d });
+    const s = Math.max(0, r - nr * deep - beside), run = rng() < hb.wand ? 0.9 * rng() * Math.min(h, 0.09 * H) : 0, far = run - 0.6 * h;    // (its leaves reach past its twig)
+    out.push(_hbWithin(G, { b: [cs * s + d[0] * far, t * H - ny * deep + d[1] * far, sn * s + d[2] * far], d, run }));
   }
   return out;
+}
+
+// An end (`run`, how far it has run past the rest) moved in to where the plant is
+// recorded to reach, by the leaves at its tip and by those half way along it,
+// which stand to its sides; and off the ground. In a tall crown few need it. A
+// body is shrunk to fit whatever stands out of it, which in a shrub a metre high
+// was a fifth: a dome came out as a peak on a skirt.
+function _hbWithin(G, q) {
+  const { H, R } = G.P, { b, d } = q, h = G.leafy, r = Math.hypot(b[0], b[2]), flat = Math.hypot(d[0], d[2]);
+  const low = _wdClamp(1 - b[1] / (0.6 * h), 0, 1), k = h * (flat + (1 - flat) * low) / Math.max(1e-6, flat);        // (a low one's leaves lie level: `_spLie`)
+  const out = Math.max(Math.hypot(b[0] + k * d[0], b[2] + k * d[2]), Math.hypot(b[0] + d[0] * h / 2, b[2] + d[2] * h / 2) + G.wide * Math.abs(d[1])) - 1.02 * R;
+  const over = b[1] + Math.max(d[1] * h, d[1] * h / 2 + G.wide * flat) - (q.run ? 1.07 : 1.03) * H;
+  const f = out > 0 ? Math.max(0, 1 - out / Math.max(1e-6, r)) : 1;
+  b[0] *= f; b[2] *= f; b[1] = Math.max(G.floor, b[1] - Math.max(0, over));
+  return q;
 }
 
 // ── the branches ────────────────────────────────────────────────────────────
@@ -254,7 +267,7 @@ function _hbGather(G, hb, Q, at, part) {
   for (const q of Q) wide += _hbLen(_lbAdd(q.b, m, -1)) / Q.length;
   const o = _lbUnit(_lbAdd(m, at, -1)), j = hb.jut * wide * (2 * G.rng() - 1) * Math.min(1, 2 - 2 * part);
   for (const q of Q) for (let x = 0; x < 3; x++) q.b[x] += (m[x] - q.b[x]) * k + o[x] * j;
-  for (const q of Q) q.b[1] = Math.max(q.b[1], G.floor);
+  for (const q of Q) _hbWithin(G, q);
 }
 
 // One stem or limb from `at` along `d` that ends in the leafy ends `Q`, with
@@ -340,6 +353,7 @@ function _hbSizes(G, low, bare) {
   const P = G.P, h = P.sprig ? P.sprig.h * P.gain : P.spray.h * P.L * P.gain, row = P.sprig && sprigRowFor(G.p);
   G.twig = 1.15 * (row && row.twig ? row.twig.r : 0.0014);
   G.wide = P.sprig ? P.gain * Math.max(...P.sprig.tiles.map((t) => (t.box[1] - t.box[0]) / 2)) : 0.4 * h;
+  G.leafy = h;
   G.shoot = 0.85 * h; G.floor = Math.max(low, 0.02 * P.H + 0.12 * h); G.bare = bare;
   return h;
 }

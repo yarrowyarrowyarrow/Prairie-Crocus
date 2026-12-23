@@ -103,6 +103,18 @@ let AX = [], ENDS = 0, BODY = null, TRUNKS = [];
 { const was = _hbWood; _hbWood = (G, pts, rs) => { AX.push({ pts, rs }); return was(G, pts, rs); }; }
 { const was = _hbEnds; _hbEnds = (G, ...a) => { const e = was(G, ...a); ENDS = e.length; BODY = G; return e; }; }
 { const was = _hbTree; _hbTree = (G, hb) => (TRUNKS = was(G, hb)); }
+let FIT = [];
+{ const was = _wdGeometry; _wdGeometry = (B, sy, sxz) => { FIT = [1 / sy, sxz / sy]; return was(B, sy, sxz); }; }
+// How far the leaves reach by tenths of the height, of the widest, over what the outline says of it.
+function reaches(geo, G) {
+  const a = geo.attributes.position.array, at = Array.from({ length: 10 }, () => []), env = [];
+  let top = 0;
+  for (let i = 1; i < a.length; i += 3) top = Math.max(top, a[i]);
+  for (let i = 0; i < a.length; i += 3) at[Math.min(9, Math.max(0, Math.floor(a[i + 1] / top * 10)))].push(Math.hypot(a[i], a[i + 2]));
+  at.forEach((q, i) => { q.sort((x, y) => x - y); env.push(G.env((i + 0.5) / 10) || 0); });
+  const got = at.map((q) => (q.length ? q[Math.floor(0.97 * (q.length - 1))] : 0)), wide = Math.max(...got), most = Math.max(...env);
+  return got.map((r, i) => (env[i] ? r / wide / (env[i] / most) : 1));
+}
 const key = (q) => q.map((v) => v.toFixed(5)).join();
 for (const n in PS) {
   AX = []; TRUNKS = [];
@@ -137,7 +149,7 @@ for (const n in PS) {
     passed += before(i) + kids[i].size;
   });
   over.sort((a, b) => a - b);
-  out[n] = { crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
+  out[n] = { fit: [FIT[0] / H, FIT[1]], reaches: reaches(geo, G), crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
     sides: Math.min(...sides) / (AX.length / 8), bare: G.P.clear || 0, low: Math.min(...G.shoots.map((s) => Math.min(s.a[1], s.b[1]))) / H,
     trunk: TRUNKS.length ? 2 * TRUNKS[0].r : 0, wood: geo.userData.woody.stemTriangles / G.P.budget, all: geo.userData.woody.triangles / G.P.budget };
 }
@@ -234,6 +246,28 @@ class TheBodies(unittest.TestCase):
                 self.assertLess(g["over"], 0.3)
                 self.assertLess(g["top"], 1.05)
                 self.assertGreater(g["reach"], 0.95)
+
+    def test_it_is_built_to_its_recorded_size(self):
+        """What stands out of a body has the whole of it scaled to fit, its
+        leaves and its flowers too: a Prairie Rose was built 1.6 times too tall,
+        and its flowers were two thirds of life size."""
+        for name, g in self.got.items():
+            with self.subTest(name):
+                tall, wide = g["fit"]
+                self.assertTrue(0.86 < tall < 1.08, f"built {tall:.2f} times its recorded height")
+                self.assertTrue(0.86 < wide < 1.1, f"scaled {wide:.2f} times as much across as up")
+
+    def test_its_shoulders_are_out(self):
+        """The outline is met at every height and not only at its widest: a
+        dome of a shrub had come out a peak on a skirt, its top a few long
+        shoots and its foot past the recorded width. (Of a shrub under eighty
+        centimetres, two leafy ends across, no more can be asked.)"""
+        for name, g in self.got.items():
+            if g["H"] < 0.8:
+                continue
+            with self.subTest(name):
+                leafy = [r for i, r in enumerate(g["reaches"][:9]) if i and i / 10 > g["bare"] + 0.05]
+                self.assertGreater(min(leafy), 0.84, " ".join(f"{r:.2f}" for r in g["reaches"]))
 
     def test_its_feet_are_in_the_ground_and_nothing_else_is(self):
         for name, g in self.got.items():
