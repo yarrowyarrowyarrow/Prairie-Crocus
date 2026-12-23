@@ -31,7 +31,8 @@
 //   * **the leaf** (25665964, 439255897, 533121131): three leaflets of 34 to 42
 //     mm, half as wide as long, blunt, folded along the middle and held up like
 //     a cupped hand, on a stalk half as long; and at its foot two ears nearly
-//     as large and broader. Grey-green, a pale silky edge, a pale net of veins;
+//     as large and broader. Grey-green, a pale silky edge, a pale line down the
+//     middle; the net of side veins shows only against the light, and is not drawn;
 //   * **the plant** (439255897, 703114): zig-zag yellow-green stems, six or
 //     seven leaves to one and a short leafy side shoot from the lower turns;
 //     some ten heads in 45 cm of a hillside;
@@ -52,12 +53,14 @@
 //     they first open (138912015);
 //   * **the flower** (14189968): a slim horn 15 mm long standing out level, two
 //     fifths of it a pale greenish cup with small teeth; the banner turns up
-//     from its middle, the wings are two thin tongues past it. A bud curves up;
+//     from its middle, its sides folded back, half as wide as the flower is long;
+//     the wings are two slim round tongues past it. A bud curves up;
 //   * **the leaf**: 10 to 15 cm, eight to twelve pairs of round-ended leaflets,
 //     2.4 cm by 1.1 (14189968) or narrower (138912015), dark above and grey
 //     beneath, standing up off the rib;
-//   * **the plant** (14186277, 427010539): stout stems, red at the foot;
-//   * **the pod** (418365696, 317353733): plump, 12 mm, drawn to a point,
+//   * **the plant** (14186277, 427010539, 138912015): stout stems, red-brown for
+//     half their height, then green and a third brighter than a leaf (14189968);
+//   * **the pod** (418365696, 317353733): 12 mm, a plump oval with a thin beak,
 //     upright; green-gold, then a dark brown spike of some forty that stands
 //     all winter, brown and cream ones on one plant (14186277).
 //
@@ -111,7 +114,8 @@
 //
 //   * **the flower** (256190): 17 to 20 mm and hanging; a third is a pale green
 //     cup, its teeth tinged pink, on an arching stalk of 5 to 8 mm; the banner
-//     turned sharply up, the wings broad and blunt beyond it;
+//     turned sharply up, half as wide as the flower is long, the wings broad and
+//     blunt beyond it. No two of a head face the same way;
 //   * **the head** (43472886, 188386132): 8 to 10 in a loose bunch to one side,
 //     going tawny-orange from the lowest;
 //   * **the leaf** (702501089, 19825555, 43472886): 6 to 8 broad oval leaflets, 4
@@ -172,32 +176,32 @@
       flower: {
         F: 0.0235,
         cup: { len: 0.27, rad: [0.05, 0.12, 0.135], tooth: 0.12, slant: 0.03, bow: 0.03, col: ['#8d9c62', '#a8b680', '#8b9a64'], through: 0.25 },
-        banner: { from: 0.1, len: 0.92, wid: 0.95, at: 0.28, up: 1.5, back: 0.25, notch: 0.22, shoulder: 0.36, claw: 0.26, peak: 0.62, crease: 0.42, roll: -1.35,
-                  col: ['#d0a41a', '#e4c022', '#efe041'], mark: '#7d4a12' },
-        wings: { from: 0.12, len: 0.9, wid: 0.56, down: 0.06, out: 0.34, close: -0.76, roll: -1.7, foot: 0.34, peak: 0.62, blunt: 0.17, tip: 0.9, sag: 0.05, col: ['#d6ae1c', '#e8c823', '#efde3c'] },
-        keel: { from: 0.14, len: 0.72, wid: 0.4, low: 0.15, down: 0.14, rise: 0.6, foot: 0.35, peak: 0.6, blunt: 0.2, col: ['#c4a518', '#d6b422', '#e0c434'] },
+        banner: { from: 0.1, len: 0.88, wid: 0.95, at: 0.28, up: 1.45, back: 0.25, notch: 0.24, round: 2.6, shoulder: 0.42, claw: 0.26, peak: 0.74, crease: 0.36, roll: -1.1,
+                  col: ['#d29e14', '#e6b91a', '#f0d835'], mark: '#7d4a12' },
+        wings: { from: 0.12, len: 0.86, wid: 0.52, down: 0.06, out: 0.36, close: -0.8, roll: -1.7, foot: 0.34, peak: 0.6, blunt: 0.17, tip: 0.9, sag: 0.05, col: ['#d8a816', '#e9c11b', '#f0d530'] },
+        keel: { from: 0.14, len: 0.66, wid: 0.3, low: 0.15, down: 0.14, rise: 0.6, foot: 0.35, peak: 0.6, blunt: 0.2, col: ['#c4a518', '#d6b422', '#e0c434'] },
         old: ['#b5771f', '#c98d3a'],
       },
       // A head: how many flowers, how long it is, a tier's own, the stalk of each; how they are held at its foot and at its top.
-      head: { n: [19, 17], len: 0.06, tier: 4, stalk: [0.0075, 0.004], hold: [-0.12, 0.75], bract: [0.009, 0.0045] },
-      leaflet: { wide: 0.52, rows: [[0.13, 0.3], [0.33, 0.74], [0.56, 1], [0.78, 0.88], [0.94, 0.48]], fold: [0.16, 0.5], hang: [0.06, 0.3], edge: [1.35, 1.28, 1.75] },
-      ear: { wide: 0.76, rows: [[0.08, 0.5], [0.3, 0.98], [0.58, 0.94], [0.85, 0.55]], fold: [0.1, 0.4], hang: [0.05, 0.35], edge: [1.35, 1.28, 1.75] },
+      head: { n: [19, 17], len: 0.06, tier: 4, loose: 1, stalk: [0.0085, 0.004], hold: [0.0, 0.95], bract: [0.009, 0.0045] },
+      leaflet: { wide: 0.52, plain: true, rows: [[0.13, 0.3], [0.33, 0.74], [0.56, 1], [0.78, 0.88], [0.94, 0.48]], fold: [0.16, 0.5], hang: [0.06, 0.3], edge: [1.35, 1.28, 1.75] },
+      ear: { wide: 0.76, plain: true, rows: [[0.08, 0.5], [0.3, 0.98], [0.58, 0.94], [0.85, 0.55]], fold: [0.1, 0.4], hang: [0.05, 0.35], edge: [1.35, 1.28, 1.75] },
       pod: { kind: 'ring', len: [0.052, 0.07], wid: 0.0068, thick: 0.0026, turn: [3.6, 6.0], seeds: 8 },
     },
     'astragalus canadensis': {
-      green: '#526f42', under: ['#b9c6a6', 0.5], dry: '#7a6650', stem: ['#96664c', '#a3b56e'], dead: '#6a5646', thick: [0.0036, 0.0019],
+      green: '#526f42', under: ['#b9c6a6', 0.5], dry: '#7a6650', stem: ['#7c5642', '#7c904e'], dead: '#6a5646', thick: [0.0036, 0.0019],
       flower: {
         F: 0.0155, cut: 'small',
-        cup: { len: 0.41, at: [0, 0.14, 1], rad: [0.05, 0.108, 0.104], tooth: 0.05, slant: 0.02, bow: -0.02, col: ['#b9c582', '#d9ddac', '#8d9c58'], through: 0.35 },
-        banner: { from: 0.22, len: 0.84, wid: 0.62, at: 0.36, up: 0.8, back: 0.7, notch: 0.05, shoulder: 0.24, close: 0.34, claw: 0.42, peak: 0.6, crease: 0.3, roll: -1.7, col: ['#d6d592', '#ebe4b6', '#f2eac6'] },
-        wings: { from: 0.34, len: 0.66, wid: 0.2, down: 0.08, out: 0.12, close: -0.06, roll: -1.2, foot: 0.5, peak: 0.7, blunt: 0.05, tip: 0.86, sag: 0, col: ['#dcdba0', '#e9e4b4', '#f1ebc8'] },
-        keel: { from: 0.34, len: 0.48, wid: 0.22, low: 0.35, down: 0.06, rise: 0.4, foot: 0.6, peak: 0.6, blunt: 0.2, col: ['#d6d592', '#e2dcae', '#d3c2a4'] },
+        cup: { len: 0.41, at: [0, 0.14, 1], rad: [0.06, 0.124, 0.118], tooth: 0.05, slant: 0.02, bow: -0.02, col: ['#b9c582', '#d9ddac', '#8d9c58'], through: 0.35 },
+        banner: { from: 0.22, len: 0.86, wid: 0.64, at: 0.36, up: 0.6, back: 0.6, notch: -0.04, shoulder: 0.36, close: 0.46, claw: 0.3, peak: 0.8, crease: 0.85, roll: -0.9, col: ['#cfd07e', '#ebe4aa', '#f4ecbc'] },
+        wings: { from: 0.34, len: 0.66, wid: 0.17, down: 0.1, out: 0.08, close: -0.04, roll: -1.5, foot: 0.7, peak: 0.6, blunt: 0.06, tip: 0.86, sag: 0, col: ['#d6d68e', '#ebe6b2', '#f4efca'] },
+        keel: { from: 0.34, len: 0.46, wid: 0.19, low: 0.35, down: 0.06, rise: 0.4, foot: 0.6, peak: 0.6, blunt: 0.2, col: ['#d2d288', '#e4deaa', '#d3c2a4'] }, glow: 0.8,
         old: ['#c0a068', '#d6be88'], hook: 1.1, shut: '#ced48e', tinge: '#a4826c',
       },
       head: { n: [31, 28], len: 0.05, tier: 6, stalk: [0.0022, 0.0014], hold: [-0.3, 0.3], top: ['#a8b070', '#9a7f52'] },
       leaflet: { flat: 1, wide: 0.43, rows: [[0.12, 0.58], [0.36, 0.98], [0.7, 0.98], [0.92, 0.6]], hang: [0.0, 0.2] },
       leaf: { pairs: [10, 9], len: 0.15, bare: 0.12, each: 0.0245, taper: [0.82, 0.6], fan: [1.35, 1.0], lift: [0.1, 0.75], arch: 0.6, ear: 0.007 },
-      grow: { stems: [8, 7, 7], foot: 0.09, reach: 0.22, short: 0.4, set: 0.95, over: 0.1, nodes: [9, 8, 5], from: 0.08, lean: 0.9, size: [0.85, 1.12, 0.7], heads: [2, 2, 1], stalk: [0.085, 0.06], shoots: 3 },
+      grow: { stems: [8, 7, 7], foot: 0.09, reach: 0.22, short: 0.4, set: 0.95, over: 0.1, nodes: [9, 8, 5], from: 0.08, lean: 0.9, size: [0.85, 1.12, 0.7], heads: [2, 2, 1], stalk: [0.085, 0.06], shoots: 6 },
       pod: { kind: 'plump', len: 0.0135, rad: 0.0031, beak: 0.28, stand: [0.45, 0.72], more: 1.35, col: { pod: ['#a3a84c', '#b8b25c', '#8f7a3a'], dead: ['#4f3d33', '#64513f', '#3b2e26'] } },
       what: {
         bud: (k) => (k < 0.55 ? 'open' : 'bud'),
@@ -211,10 +215,10 @@
       flower: {
         F: 0.0195, cut: 'mid',
         cup: { len: 0.3, at: [0, 0.25, 1], rad: [0.055, 0.105, 0.1], tooth: 0.13, slant: -0.05, bow: -0.02, flare: 0.94, col: ['#7a4a50', '#955f66', '#6b3c44'], through: 0.25 },
-        banner: { from: 0.16, len: 0.92, wid: 0.72, at: 0.5, up: 0.85, back: 0.5, notch: 0.07, shoulder: 0.26, close: 0.24, claw: 0.36, peak: 0.66, crease: 0.35, roll: -1.35, col: ['#c65cc0', '#b768cc', '#a889de'] },
-        wings: { from: 0.2, len: 0.84, wid: 0.42, down: 0.1, out: 0.3, close: -0.3, roll: -1.3, foot: 0.36, peak: 0.7, blunt: 0.12, tip: 0.84, sag: 0.05, col: ['#b45fc2', '#b48fe0', '#c4b2ee'] },
+        banner: { from: 0.16, len: 0.92, wid: 0.68, at: 0.5, up: 0.85, back: 0.5, notch: 0.07, shoulder: 0.26, close: 0.24, claw: 0.3, peak: 0.58, crease: 0.5, roll: -1.1, col: ['#bc5cc6', '#a868cc', '#9b89de'] },
+        wings: { from: 0.2, len: 0.84, wid: 0.42, down: 0.1, out: 0.3, close: -0.3, roll: -1.3, foot: 0.36, peak: 0.7, blunt: 0.12, tip: 0.84, sag: 0.05, col: ['#aa5fc2', '#ac8fe0', '#beb2ee'] },
         keel: { from: 0.24, len: 0.6, wid: 0.24, low: 0.3, down: 0.12, rise: 0.6, foot: 0.5, peak: 0.6, blunt: 0.2, col: ['#b87cc4', '#c8a8dc', '#cdbce8'] },
-        old: ['#7a5a96', '#8f86b8'], young: '#a03c98', hook: 0.5, shut: '#a8788c', tinge: '#96478a',
+        old: ['#7a5a96', '#8f86b8'], young: '#953c9e', hook: 0.5, shut: '#a8788c', tinge: '#96478a',
       },
       head: { n: [6, 5], len: 0.042, spiral: 1, side: 0.5, stalk: [0.0036, 0.002], hold: [-0.3, 0.35], bare: ['#6d5444', '#6e7a48'] },
       leaflet: { flat: 1, wide: 0.37, rows: [[0.14, 0.62], [0.4, 1], [0.7, 0.9], [0.92, 0.5]], hang: [0.0, 0.25] },
@@ -233,9 +237,9 @@
       flower: {
         F: 0.0172, cut: 'tiny',
         cup: { len: 0.42, at: [0, 1], rad: [0.06, 0.1], tooth: 0.12, slant: 0, bow: 0, col: ['#a5aa82', '#c2c4a2', '#8b8474'], through: 0.3 },
-        banner: { from: 0.24, len: 0.86, wid: 0.62, at: 0.42, up: 0.34, back: 0.35, notch: 0.03, shoulder: 0.1, close: 0.42, claw: 0.42, peak: 0.66, crease: 0.45, roll: -0.8, col: ['#dcc0e2', '#ba82d4', '#ab7cda'] },
-        wings: { from: 0.34, len: 0.46, wid: 0.2, down: 0.16, out: 0.22, close: -0.2, roll: -0.6, foot: 0.6, peak: 0.6, blunt: 0, tip: 0.6, sag: 0, col: ['#d9c4e4', '#c79fdc', '#b88ade'] },
-        old: ['#8d8496', '#6d6a9c'], young: '#cb72b2', hook: 0.2, shut: '#ccb6a2', tinge: '#cf86b0',
+        banner: { from: 0.24, len: 0.86, wid: 0.62, at: 0.42, up: 0.34, back: 0.35, notch: 0.03, shoulder: 0.1, close: 0.42, claw: 0.42, peak: 0.66, crease: 0.45, roll: -0.8, col: ['#d5c0e2', '#a882d4', '#977cda'] },
+        wings: { from: 0.34, len: 0.46, wid: 0.2, down: 0.16, out: 0.22, close: -0.2, roll: -0.6, foot: 0.6, peak: 0.6, blunt: 0, tip: 0.6, sag: 0, col: ['#d4c4e4', '#bd9fdc', '#aa8ade'] },
+        old: ['#8d8496', '#6d6a9c'], young: '#bb72c4', hook: 0.2, shut: '#ccb6a2', tinge: '#c486bb',
       },
       head: { n: [29, 26], len: 0.021, tier: 7, stalk: [0.0016, 0.001], hold: [-0.1, 1.25] },
       leaflet: { wide: 0.42, rows: [[0.3, 0.9], [0.7, 0.93]], fold: [0.1, 0.55], hang: [0.0, 0.2], edge: [1.5, 1.34, 1.75] },
@@ -252,10 +256,10 @@
       flower: {
         F: 0.0178, cut: 'small',
         cup: { len: 0.3, at: [0, 0.3, 1], rad: [0.06, 0.13, 0.125], tooth: 0.1, slant: -0.03, bow: 0, col: ['#b98a84', '#cfaea2', '#a8707c'], through: 0.3 },
-        banner: { from: 0.12, len: 0.98, wid: 0.84, at: 0.36, up: 1.12, back: 0.35, notch: 0.08, shoulder: 0.24, close: 0.22, claw: 0.34, peak: 0.64, crease: 0.32, roll: -1.1, col: ['#ead6ec', '#c98cd8', '#b777cc'] },
+        banner: { from: 0.12, len: 0.98, wid: 0.68, at: 0.36, up: 1.12, back: 0.35, notch: 0.08, shoulder: 0.24, close: 0.22, claw: 0.28, peak: 0.6, crease: 0.45, roll: -1.0, col: ['#e4d6ec', '#b68cd8', '#a277cc'] },
         wings: { from: 0.18, len: 0.82, wid: 0.4, down: 0.12, out: 0.3, close: -0.5, roll: -1.3, foot: 0.36, peak: 0.7, blunt: 0.1, tip: 0.84, sag: 0.05, col: ['#e2cde8', '#f4eef6', '#fbf8f8'] },
         keel: { from: 0.2, len: 0.66, wid: 0.3, low: 0.3, down: 0.16, rise: 0.6, foot: 0.5, peak: 0.6, blunt: 0.2, col: ['#efe6ee', '#f8f4f2', '#f6f0e8'] },
-        old: ['#a48cb8', '#b9a6c8'], young: '#c65aa6', hook: 0.35, shut: '#dda9ae', tinge: '#d2769c',
+        old: ['#a48cb8', '#b9a6c8'], young: '#b069cc', hook: 0.35, shut: '#dda9ae', tinge: '#d2769c',
       },
       head: { n: [18, 16], len: 0.045, spiral: 1, side: 1.35, stalk: [0.004, 0.0024], hold: [-0.35, 0.55], bare: ['#8a9a5e', '#7f9458'] },
       leaflet: { flat: 1, wide: 0.44, rows: [[0.1, 0.6], [0.36, 1], [0.68, 0.96], [0.92, 0.52]], hang: [0.05, 0.35] },
@@ -268,12 +272,12 @@
       flower: {
         F: 0.0205, cut: 'mid',
         cup: { len: 0.34, at: [0, 0.25, 1], rad: [0.07, 0.15, 0.14], tooth: 0.12, slant: -0.03, bow: 0, col: ['#c3cf90', '#dde2b8', '#dcb7a4'], through: 0.4 },
-        banner: { from: 0.18, len: 0.92, wid: 0.84, at: 0.46, up: 1.35, back: 0.3, notch: 0.06, shoulder: 0.2, close: 0.2, claw: 0.4, peak: 0.7, crease: 0.2, roll: -0.8, col: ['#e3e5b0', '#f1edd2', '#f6f2e2'] },
-        wings: { from: 0.22, len: 0.82, wid: 0.46, down: 0.04, out: 0.28, close: -0.5, roll: -1.2, foot: 0.36, peak: 0.7, blunt: 0.06, tip: 0.86, sag: 0.04, col: ['#eaeac2', '#f5f1de', '#f8f5ea'] },
+        banner: { from: 0.18, len: 0.92, wid: 0.66, at: 0.46, up: 1.3, back: 0.3, notch: 0.05, shoulder: 0.24, close: 0.24, claw: 0.3, peak: 0.66, crease: 0.5, roll: -0.8, col: ['#dcdf98', '#efe8bc', '#f5edcc'] },
+        wings: { from: 0.22, len: 0.82, wid: 0.46, down: 0.04, out: 0.28, close: -0.5, roll: -1.2, foot: 0.36, peak: 0.7, blunt: 0.06, tip: 0.86, sag: 0.04, col: ['#e4e3a6', '#f3ecc6', '#f7f0d6'] },
         keel: { from: 0.24, len: 0.62, wid: 0.32, low: 0.3, down: 0.08, rise: 0.5, foot: 0.5, peak: 0.6, blunt: 0.2, col: ['#eaeac2', '#f3efda', '#efe9d2'] },
         old: ['#c98d45', '#dcb06a'], hook: 0.2, shut: '#cfd596', tinge: '#dedfa8',
       },
-      head: { n: [9, 7], len: 0.034, spiral: 1, side: 0.95, stalk: [0.0085, 0.0055], hold: [-1.15, -0.75], bare: ['#a08a68', '#8fa876'] },
+      head: { n: [9, 7], len: 0.04, spiral: 1, side: 1.25, loose: 1, stalk: [0.0085, 0.0055], hold: [-1.15, -0.75], bare: ['#a08a68', '#8fa876'] },
       leaflet: { flat: 1, wide: 0.57, rows: [[0.1, 0.62], [0.36, 1], [0.68, 0.92], [0.92, 0.46]], hang: [0.05, 0.35] },
       ear: { wide: 0.6, rows: [[0.12, 0.85], [0.4, 0.95], [0.75, 0.5]], fold: [0.05, 0.3], hang: [0, 0.25] },
       leaf: { pairs: [3, 4], len: 0.105, bare: 0.24, each: 0.045, taper: [1.0, 0.7], fan: [1.2, 0.85], lift: [-0.2, 0.5], arch: 0.5, ear: 0.021, odd: 0.12, tendril: 0.045, rib: 0.0009, bends: 3 },
@@ -318,7 +322,7 @@
       leaflet: { flat: 1, wide: 0.27, rows: [[0.14, 0.72], [0.42, 1], [0.74, 0.8]], hang: [0.05, 0.3] },
       leaf: { pairs: [8, 7], len: 0.115, bare: 0.12, each: 0.031, taper: [0.92, 0.74], fan: [1.2, 0.85], lift: [0.0, 0.7], arch: 0.6, ear: 0.006, bends: 3, rib: 0.0009 },
       grow: { stems: [10, 9, 7], foot: 0.1, reach: 0.3, short: 0.35, set: 0.9, over: 0.13, nodes: [8, 7, 4], from: 0.1, lean: 0.9, size: [0.95, 1.1, 0.7], heads: [2, 2, 1], stalk: [0.045, 0.04], shoots: 7, zig: 0.0015 },
-      pod: { kind: 'beads', joints: [2, 5], len: 0.0074, wid: 0.0066, thick: 0.0016, neck: 0.004, col: { pod: ['#8a9c58', '#a4b06c', '#b9b886'], dead: ['#8a6a56', '#ab8a74', '#bfa08a'] } },
+      pod: { kind: 'beads', joints: [2, 5], len: 0.0074, wid: 0.0066, thick: 0.0016, stalk: 2, col: { pod: ['#93a362', '#b4bd80', '#cbcb9e'], dead: ['#a07c68', '#c6a18c', '#dcc0ac'] } },
       what: {
         budded: () => 'bud', bud: (k) => (k < 0.4 ? 'open' : 'bud'), flower: (k, i, s) => (s % 4 === 3 ? (k < 0.45 ? 'open' : 'bud') : k < 0.22 ? 'old' : k > 0.86 ? 'bud' : 'open'),
         late: (k, i, s) => (k < (s % 3 ? 0.45 : 0.75) ? (i % 2 ? '' : 'pod') : k < 0.6 ? 'old' : 'open'),
@@ -339,7 +343,7 @@
       leaflet: { wide: 0.34, rows: [[0.16, 0.76], [0.42, 1], [0.74, 0.72]], flat: 1, hang: [0.0, 0.2], edge: [1.35, 1.24, 1.5] },
       leaf: { pairs: [11, 10], len: 0.14, bare: 0.2, each: 0.0185, taper: [0.85, 0.6], fan: [1.2, 0.8], lift: [0.05, 0.9], arch: 0.8, bends: 4, rib: 0.0008 },
       grow: { how: 'tuft', stems: [13, 12, 7], leaves: [76, 70, 22], short: 0.3, foot: 0.13, reach: 0.2 },
-      pod: { kind: 'bladder', len: 0.0125, rad: 0.0036, more: 0.62, col: { pod: ['#a3a96e', '#bfc28a', '#c6c090'], dead: ['#8d7a5a', '#a8946e', '#b8a684'] }, rag: ['#c79f5a', '#ead299'] },
+      pod: { kind: 'bladder', len: 0.0125, rad: 0.0036, more: 0.62, col: { pod: ['#a3a96e', '#bfc28a', '#c6c090'], dead: ['#8d7a5a', '#a8946e', '#b8a684'] }, rag: ['#cbae74', '#efe0b0'] },
       what: {
         budded: () => 'bud', flower: (k, i, s) => (s % 4 === 3 ? (k < 0.4 ? 'open' : 'bud') : k > 0.8 ? 'bud' : 'open'),
         late: (k, i, s) => (s % 2 ? 'pod' : k < 0.45 ? 'old' : 'open'), seed: () => 'pod', dry: (k, i) => (i % 4 ? 'dead' : ''),
@@ -391,7 +395,7 @@
   }
   // How finely each is cut: [rows, columns] of a petal, and the cup's sides.
   const CUTS = {
-    big: { cup: 10, banner: [[0, 0.24, 0.38, 0.66, 1], [-1, -0.82, -0.52, -0.2, 0, 0.2, 0.52, 0.82, 1]], wing: [[0, 0.22, 0.5, 0.8, 1], [-1, -0.55, 0, 0.55, 1]], keel: [[0, 0.6, 1], [-1, -0.45, 0, 0.45, 1]] },
+    big: { cup: 10, banner: [[0, 0.24, 0.38, 0.53, 0.72, 1], [-1, -0.85, -0.68, -0.5, -0.32, -0.15, 0, 0.15, 0.32, 0.5, 0.68, 0.85, 1]], wing: [[0, 0.22, 0.5, 0.8, 1], [-1, -0.55, 0, 0.55, 1]], keel: [[0, 0.6, 1], [-1, -0.45, 0, 0.45, 1]] },
     mid: { cup: 8, banner: [[0, 0.35, 0.55, 0.78, 1], [-1, -0.5, 0, 0.5, 1]], wing: [[0, 0.35, 0.72, 1], [-1, 0, 1]], keel: [[0, 0.6, 1], [-1, 0, 1]] },
     keeled: { cup: 6, banner: [[0, 0.42, 0.72, 1], [-1, 0, 1]], wing: [[0, 0.6, 1], [-1, 1]], keel: [[0, 0.36, 0.8, 1], [-1, 0, 1]] },
     wee: { cup: 5, banner: [[0, 0.5, 1], [-1, 0, 1]], wing: [[0, 0.6, 1], [-1, 1]] },
@@ -429,11 +433,11 @@
     petal(P, _hdAdd(o, _hdAdd(_hdMul(ax, F * G.from), _hdMul(up, F * E.cup.rad[1] * 0.75))), ax, _hdTurn(_hdMul(up, -1), ax, lean), {
       len: F * G.len * (1 - 0.2 * over), wid: F * G.wid * (0.5 + 0.5 * open) * (1 - 0.35 * over), xs: X.banner[0], us: X.banner[1],
       half: (x) => (x < G.peak ? G.claw + (1 - G.claw) * step(0.1, 1, x / G.peak) : 1 - (G.close || 0.16) * Math.pow((x - G.peak) / (1 - G.peak), 2)),
-      end: (a) => (a < 0.5 ? 1 - G.notch * Math.pow(1 - a / 0.5, 1.8) : 1 - G.shoulder * Math.pow((a - 0.5) / 0.5, 2)),
+      end: (a) => (a < 0.5 ? 1 - G.notch * Math.pow(1 - a / 0.5, G.round || 1.8) : 1 - G.shoulder * Math.pow((a - 0.5) / 0.5, 2)),
       turn: (x) => -stand * step(at - 0.14, at + 0.16, x) - curl * Math.max(0, x - at),
       crease: (x) => { const k = step(at - 0.05, at + 0.25, x); return (0.15 * (1 - k) + G.crease * k) * (1 - over); },
       roll: (x) => { const k = step(at - 0.05, at + 0.25, x); return 1.1 * (1 - k) + (G.roll - 1.2 * (1 - open) - 1.0 * over) * k; },
-      col: (x, u) => { const a = Math.abs(u), dash = G.mark && x > at + 0.05 && x < at + 0.2 && a < 0.3 && a > 0.1; return dash ? handLit(handMix(C(G.col[0]), C(G.mark), 0.5), 0.4) : paint(G.col, step(at - 0.1, 0.95, x), 0.55, 0.95 + 0.1 * a); },
+      col: (x, u) => { const a = Math.abs(u), dash = G.mark && x > at + 0.05 && x < at + 0.2 && a < 0.3 && a > 0.1; return dash ? handLit(handMix(C(G.col[0]), C(G.mark), 0.5), 0.4) : paint(G.col, step(at - 0.1, 0.95, x), E.glow || 0.55, 0.95 + 0.1 * a); },
       back: (x, u) => _hdMul(old(three(G.col, 0.3 + 0.6 * x), x), v * 0.94) });
     // The wings, either side of the keel: pillows, convex outward, their tips together.
     for (const s of [-1, 1]) {
@@ -442,7 +446,7 @@
         len: F * W.len * (0.8 + 0.2 * open) * (1 - 0.15 * over), wid: F * W.wid * (0.75 + 0.25 * open) * (1 - 0.3 * over), xs: X.wing[0], us: X.wing[1],
         half: (x) => (x < W.peak ? W.foot + (1 - W.foot) * Math.sin(1.5708 * step(0, 1, x / W.peak)) : 1 - (1 - W.tip) * Math.pow((x - W.peak) / (1 - W.peak), 2.2)),
         end: (a) => 1 - W.blunt * a * a, turn: (x) => W.out * w * (0.5 + 0.5 * open) + W.close * 1.5 * x * x, sag: (x) => -s * W.sag * 2 * step(0.2, 0.7, x),
-        crease: () => 0.25, roll: (x) => W.roll * (0.6 + 0.4 * x) - 0.8 * over, col: (x, u) => paint(W.col, x, 0.55, 1.02 - 0.1 * Math.abs(u)) });
+        crease: () => 0.25, roll: (x) => W.roll * (0.6 + 0.4 * x) - 0.8 * over, col: (x, u) => paint(W.col, x, E.glow || 0.55, 1.02 - 0.1 * Math.abs(u)) });
     }
     // The keel between them, a boat turned up at its end (in the smallest nobody sees it).
     if (X.keel) petal(P, _hdAdd(o, _hdAdd(_hdMul(ax, F * K.from), _hdMul(up, -F * E.cup.rad[1] * K.low))), _hdTurn(ax, side, -K.down), up, {
@@ -465,7 +469,9 @@
   // A leaflet from `at` along `dir`, its face to `up`: a point at its foot, a
   // row at each place L names (how far along, how wide of its widest) and a
   // point at its end, folded along its middle. o: {shade (a tint), dead (its
-  // colour, withered), slim, rnd}.
+  // colour, withered), slim, rnd}. A `plain` one has its midrib and no side
+  // veins: 01c-leaves.js draws those where (v - 0.38 |u|) x 6.5 passes a half,
+  // and here that is a whole number all over the blade.
   function leaflet(B, at, dir, up, len, L, o) {
     const dead = o.dead && C(o.dead), part = dead ? B.pig : B.leaf, side = _hdUnit(_hdCross(up, dir)), rnd = o.rnd, base = part.pos.length / 3, rows = B.whole() ? L.rows : L.far || [[0.55, 1]], n = rows.length;
     const hw = len * L.wide * 0.5 * (dead ? 0.45 : o.slim || 1), fold = L.flat ? 0 : dead ? 0.9 : L.fold[0] + (L.fold[1] - L.fold[0]) * rnd(), hang = (L.hang[0] + (L.hang[1] - L.hang[0]) * rnd()) * (dead ? 3 : 1), rise = 0.1, h = o.shade, e = L.edge || [1, 1, 1];
@@ -473,7 +479,7 @@
       const a = Math.abs(u), p = _hdAdd(at, _hdAdd(_hdMul(dir, len * x), _hdAdd(_hdMul(side, u * w), _hdMul(up, fold * a * w + len * (rise * x - hang * x * x))))), k = 0.88 + 0.14 * x;
       p[1] = Math.max(0.003, p[1]);
       if (dead) _hdVert(part, p, handLit(_hdMul(dead, k * h[1] * (a ? 0.85 : 1.1)), 0.25), 9, 0);
-      else _hdVert(part, p, a ? [h[0] * k * 0.97 * e[0], h[1] * k * e[1], h[2] * k * 0.9 * e[2]] : [h[0] * k * 0.97, h[1] * k, h[2] * k * 0.9], u, x * 0.94 + 0.25 * a * x);
+      else _hdVert(part, p, a ? [h[0] * k * 0.97 * e[0], h[1] * k * e[1], h[2] * k * 0.9 * e[2]] : [h[0] * k * 0.97, h[1] * k, h[2] * k * 0.9], u, L.plain ? 0.4615 + 0.38 * a : x * 0.94 + 0.25 * a * x);
     };
     put(0, 0, 0);
     if (L.flat) {                                      // a small one: a flat strip, which 01c-leaves.js's light folds along its middle
@@ -600,7 +606,7 @@
   // A plump one drawn out to a beak, upright and crowded (the milk vetch's).
   function plump(B, o, ax, tone, rnd) {
     const D = T.pod, cols = D.col[tone], L = D.len * (0.85 + 0.3 * rnd()), R = D.rad * (0.9 + 0.2 * rnd()), v = 0.86 + 0.28 * rnd(), b = 1 - D.beak;
-    handLathe(B.pig, o, ax, [[0, R * 0.35], [L * b * 0.3, R], [L * b * 0.72, R * 0.86], [L * b, R * 0.24], [L, R * 0.05]], 5, (k, a) => handLit(_hdMul(three(cols, k * 0.98), v * (0.92 + 0.12 * Math.cos(a))), 0.15));
+    handLathe(B.pig, o, ax, [[0, R * 0.5], [L * b * 0.26, R], [L * b * 0.76, R * 0.92], [L * b, R * 0.2], [L, R * 0.04]], 5, (k, a) => handLit(_hdMul(three(cols, k * 0.98), v * (0.92 + 0.12 * Math.cos(a))), 0.15));
   }
   // A flat one hanging by the dried neck of its flower, pointed at both ends;
   // dead, it has split and twisted (the vetch's and the peavines').
@@ -675,14 +681,14 @@
     if (E.top && !dry) handLathe(P, _hdAdd(b, _hdMul(axis, -0.002)), axis, [[0, 0.0012], [0.003, 0.0026], [0.0065, 0.0004]], 5, (k) => handLit(handMix(C(E.top[0]), C(E.top[1]), k), 0.2));
     for (let i = 0; i < n; i++) {
       const q = own(rnd), tier = Math.floor(i / E.tier), k = spiral ? i / (n - 1) : Math.min(1, (tier + 0.5 * q()) / Math.max(1, tiers - 0.5)), what = say(k, i);
-      const az = spiral ? spin + i * 2.39996 : spin + tier * (E.tier === 6 ? 0.52 : 2.3) + (i % E.tier) * 6.2832 / E.tier + 0.5 * (q() - 0.5), at = _hdLerp(a, b, E.crowd ? 1 - Math.pow(1 - k, E.crowd) : k);
+      const az = spiral ? spin + i * 2.39996 : spin + tier * (E.tier === 6 ? 0.52 : 2.3) + (i % E.tier) * 6.2832 / E.tier + (0.5 + 0.4 * (E.loose || 0)) * (q() - 0.5), at = _hdLerp(a, b, E.crowd ? 1 - Math.pow(1 - k, E.crowd) : k);
       if (!what) continue;
-      const el = E.hold[0] + (E.hold[1] - E.hold[0]) * k + 0.3 * (q() - 0.5), out = E.side && face ? _hdTurn(square(face, axis), axis, 2 * E.side * (q() - 0.5)) : handRing(axis, az, 1.5708).r, long = (E.stalk[0] + (E.stalk[1] - E.stalk[0]) * k) * (0.8 + 0.4 * q());
+      const el = E.hold[0] + (E.hold[1] - E.hold[0]) * k + (0.3 + 0.35 * (E.loose || 0)) * (q() - 0.5), out = E.side && face ? _hdTurn(square(face, axis), axis, 2 * E.side * (q() - 0.5)) : handRing(axis, az, 1.5708).r, long = (E.stalk[0] + (E.stalk[1] - E.stalk[0]) * k) * (0.8 + 0.4 * q()) * (HELD[what] && D.stalk || 1);
       const ax = _hdUnit(_hdAdd(_hdMul(out, Math.cos(el)), _hdMul(axis, Math.sin(el)))), foot = _hdAdd(at, _hdAdd(_hdMul(out, long * 0.75), _hdMul(axis, long * 0.6)));
       if (long > 0.0025) handTube(P, [at, _hdAdd(at, _hdAdd(_hdMul(out, long * 0.35), _hdMul(axis, long * 0.42))), foot], 0.0006, 3, handLit(C(dry ? T.dead : E.thread || T.stem[1]), 0.15));
       if (E.bract && !dry) { const t = _hdUnit(_hdAdd(out, _hdMul(axis, 0.5 + 0.5 * k))); handSheet(P, at, t, square(axis, t), { len: E.bract[0] + (E.bract[1] - E.bract[0]) * k, wid: 0.005, rows: 2, cols: 1, profile: handOutline(0.4, 0.5, 1, 1), bend: [0.2, -0.4], col: (x) => handLit(three(T.flower.cup.col, 0.3 + 0.5 * x), 0.25) }); }
       if (what === 'bud') bud(B, foot, _hdUnit(_hdAdd(ax, _hdMul(axis, T.flower.hook ? 0.1 + 0.8 * k : 0.5))), axis, 1 - 0.9 * step(0.62, 1, k), q);
-      else if (!HELD[what]) flower(B, foot, ax, axis, what === 'old' ? 1.5 + 0.5 * q() : T.flower.young ? 1 - 0.55 * step(0.35, 1, k + 0.25 * (q() - 0.5)) : 1, q, 0.92 + 0.16 * q());
+      else if (!HELD[what]) flower(B, foot, ax, E.loose ? _hdTurn(axis, ax, 0.8 * (q() - 0.5)) : axis, what === 'old' ? 1.5 + 0.5 * q() : T.flower.young ? 1 - 0.55 * step(0.35, 1, k + 0.25 * (q() - 0.5)) : 1, q, 0.92 + 0.16 * q());
       else fruit(B, foot, ax, square(axis, ax), axis, what, k, dry, q);
     }
   }
@@ -701,7 +707,7 @@
     else if (D.kind === 'bur') bur(B, foot, _hdUnit(_hdAdd(ax, _hdMul(axis, 1.3 * (k - 0.55)))), what === 'dead' ? 'dead' : 'pod', q);
     else if (D.kind === 'bladder') bladder(B, foot, _hdUnit(_hdAdd(ax, _hdMul(axis, 0.35))), what === 'dead' ? 'dead' : 'pod', q);
     else if (D.kind === 'beads') {
-      cup(P, foot, ax, up, F * 0.55, K, 5, what === 'dead' ? ['#6a5442', '#7d6650', '#8d765e'] : ['#7c6656', '#93806a', '#8a6e62']);
+      cup(P, foot, ax, up, F * 0.55, K, 5, dry ? ['#6a5442', '#7d6650', '#8d765e'] : ['#6e4c5e', '#8a6474', '#7c5668']);
       beads(B, _hdAdd(foot, _hdMul(ax, F * 0.12)), what === 'dead' ? 'dead' : 'pod', q);
     }
     else { const st = D.stand[what === 'dead' ? 1 : 0] + 0.35 * k * k; plump(B, foot, _hdUnit(_hdAdd(_hdMul(ax, 1 - st), _hdMul(axis, st))), what === 'dead' ? 'dead' : 'pod', q); }

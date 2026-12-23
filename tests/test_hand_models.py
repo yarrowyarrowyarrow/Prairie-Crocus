@@ -344,6 +344,44 @@ console.log(JSON.stringify(out));
             with self.subTest(key):
                 self.assertEqual(row["faint"], "leaf")
 
+    def test_a_vine_with_nothing_to_climb_lies_down(self):
+        """V4.78: src/vine_habit.py tells a vine to climb the tree or shrub
+        beside it or to lie on the ground, and how high that is. A soft vine
+        made by hand builds itself, so its model must keep both: every month,
+        whole and light, it is low where the scene says it sprawls, and near
+        its own height where it has a shrub to lean in."""
+        from src.vine_habit import SPRAWL_HEIGHT_M, is_vine
+        rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
+            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+        vines = sorted(k for k in _models() if is_vine(rows[k]))
+        self.assertTrue(vines, "none of them is made: this test holds nothing")
+        got = run_node(_all_code() + """
+const W = %s, out = {};
+for (const key in W) {
+  const m = HAND_MODELS[key], row = out[key] = { sprawling: [], climbing: [], plain: [] };
+  for (const habit in row) {
+    const p = { bloom_start: W[key][0], bloom_end: W[key][1], opacity: 1 };
+    if (habit !== 'plain') p.drawn = { habit };
+    for (const stage of new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((month) => m.stage(p, month)))) for (const lod of [1, 2]) {
+      const B = handPen(lod); let top = 0;
+      m.build(B, { stage, v: 0, H: 1, W: 0.75, rnd: mulberry32(7) });
+      for (const part of ['leaf', 'pig', 'fuzz']) for (let i = 1; i < B[part].pos.length; i += 3) top = Math.max(top, B[part].pos[i]);
+      row[habit].push([stage, lod, top]);
+    }
+  }
+}
+console.log(JSON.stringify(out));
+""" % json.dumps({k: self.windows[k] for k in vines}))
+        for key, row in got.items():
+            self.assertEqual(row["plain"], row["climbing"], key)
+            for stage, lod, top in row["sprawling"]:
+                with self.subTest(f"{key} lying, {stage}, {lod}"):
+                    # Its flowers stand a little out of it.
+                    self.assertLess(top, SPRAWL_HEIGHT_M * 1.5)
+            for stage, lod, top in row["climbing"]:
+                with self.subTest(f"{key} standing, {stage}, {lod}"):
+                    self.assertGreater(top, 0.7, "of the metre it was given")
+
     def test_phase(self):
         got = run_node(_all_code() + "console.log(JSON.stringify(["
                        "handPhase(3, 3, 5), handPhase(5, 3, 5), handPhase(6, 3, 5), handPhase(2, 3, 5),"
@@ -779,6 +817,23 @@ class TheSheets(unittest.TestCase):
                 self.assertAlmostEqual(off * math.tan(math.radians(fov / 2)), close * math.tan(math.radians(25)), 3,
                                        "as much of the plant as from where it was asked to stand")
 
+
+    def test_a_climber_is_photographed_and_not_the_shrub_beside_it(self):
+        """V4.78: a vine's scene has a shrub in it to climb. The cameras, the
+        size and the months were the tallest plant's, and all three climbing
+        peas were a snowberry's portrait."""
+        shrub = {"common_name": "Snowberry", "height_m": 1.5, "x": 0, "y": 0}
+        vine = {"common_name": "Peavine", "height_m": 1.2, "x": 0.8, "y": 0.5}
+        row = {"common_name": "Peavine"}
+        got, at = self.shoot.subject_of({"plants": [shrub, vine]}, row)
+        self.assertIs(got, vine)
+        # The scene's north is the viewer's minus z.
+        self.assertEqual(at, (0.8, -0.5))
+        # Alone, or among its own, it is what it was: the tallest, and the
+        # cameras look at the middle.
+        for plants in ([vine], [vine, dict(vine, height_m=1.3, x=2)]):
+            got, at = self.shoot.subject_of({"plants": plants}, row)
+            self.assertEqual((got["height_m"], at), (max(p["height_m"] for p in plants), (0.0, 0.0)))
 
     def test_a_plant_of_the_water_is_photographed_on_the_pond_a_yard_has(self):
         """V4.75: the pictures were of the pond model, which no yard has had
