@@ -466,7 +466,9 @@ console.log(JSON.stringify(out));
                 for k in range(1, 13):
                     stage = year[k - 1]
                     if first and _within(k, first, last) and "fruit" in year:
-                        self.assertEqual(stage, "fruit", f"month {k}")
+                        # A month recorded in both (a bracted honeysuckle's July) is its flowers' last beside its first fruit.
+                        both = start and _within(k, start, end)
+                        self.assertIn(stage, ("fruit", "late") if both else ("fruit",), f"month {k}")
                     if stage in ("green", "turn"):
                         self.assertFalse(start and _within(k, start, end), f"month {k}: still in flower")
                         if first:

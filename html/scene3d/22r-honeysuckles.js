@@ -6,7 +6,7 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── Bells, tubes and berries in the leaf axils, made by hand: the
-//    snowberries (V4.68, F369) ───────────────────────────────────────────────
+//    snowberries and the Bracted Honeysuckle (V4.68, F369) ───────────────────
 //
 // A shrub here is the body the app grows for it (03d-woody.js). This is the one
 // part its model sets on that body's shoot ends (22k-woodyparts.js), through
@@ -38,6 +38,33 @@
 //     with the dark flasks of the flowers that set nothing beside them; then, by
 //     the end, cream and tan with brown-black blotches.
 //
+// **The Bracted Honeysuckle**, *Lonicera involucrata*. The owner: *"The flowers are
+// more complex than the current ones reflect. The fruits have coloured petals
+// around it."* One head through its year, one or two to a leaf's axil at the
+// shoot's end and the node below, on a stalk of 2 to 3 cm:
+//   * in flower (249312756, 677166766): two yellow tubes side by side, 12 mm
+//     clear of what holds them and ribbed down their length, 4 mm wide where they
+//     leave it and 5 at the mouth, five short lobes a little turned out, a style
+//     3 mm out of the mouth with an olive knob on it. They hang from a cup of two
+//     pairs of leafy bracts: the inner close round the tubes' feet, the outer
+//     winged out, 13 by 8 mm, green edged with brown. The stalk is arched, and
+//     thickens to the head;
+//   * in July (718294007, 181757474): the bracts have gone wine red from their
+//     edges in. The last tube hangs in some, others are a cup of two yellow-green
+//     berries, and a few are ripe;
+//   * in fruit (53021406, 29855, 397181360, 106729239): two shining black berries
+//     8 to 9 mm, touching, before four broad red bracts bent back behind them, some
+//     as a cup and some right over like wings, their edges ruffled, one now and
+//     then faded to tan-pink. Some heads have one berry left or none. About 120
+//     heads to a square metre of a bush's face, all through its depth;
+//   * after (450890650, 53021406): the bracts dry on the same stalks, wine-brown and
+//     then black and crumpled, on the bare twig all winter.
+//   Each head is given the leaf it stands in the axil of: a branch's own leaves
+//   are on its picture's shoots, and from a hand's breadth the heads stood on a
+//   bare stick before it. The catalogue records it red in flower: the photographs
+//   show yellow tubes, and the red is the bracts'. It records it in flower and in
+//   fruit in July, and both are there.
+//
 // Estimates, stated (P9): what share of a shrub's shoots carries a cluster, how
 // much of its fruit is left by midwinter and by March (four fifths and just over
 // half of what a cluster held, on fewer clusters), and every colour, read by eye
@@ -63,6 +90,13 @@
   // stand by their radii together; dot: its eye by its radius; deep: how much
   // darker it is where they meet; clear: the light it lets through.
   // bloom, past, set: what each variant carries (their own notes below).
+  // heads: the same for the honeysuckle, whose part is `buildHeads`: [node back from
+  // the end, side of the shoot, what is there]. stem: a head's stalk, least and most
+  // (m); lean: how far off the shoot it starts (radians); leaf: the leaf at its foot,
+  // [length, width (m), and its red, green and blue by the plant's own for the month];
+  // dry: its bracts are kept after the berries. Its bell is ribbed (ridge), its
+  // heads stand at its mouth ([how far along, how far out]) and its style out of
+  // it: style, [how far, by its length; how thick; the knob on it (m)].
   // left: how much of the fruit is left, how large and how dented, while held and
   // by the end; fade: how far through the held months the second begins.
   const KINDS = {
@@ -70,7 +104,7 @@
       len: 0.086, wid: 0.06, spread: 1, back: 0.6, variants: 6, gap: 0.015, tile: 160,
       twig: 0.00055, nod: 0.45,
       spike: { foot: 0.002, step: 0.0012, stalk: 0.0024, hang: 0.55 },
-      bell: { long: 0.0064, tube: [[0, 0.15], [0.06, 0.32], [0.2, 0.46], [0.52, 0.5]], lobe: [[0.69, 0.5], [0.88, 0.505], [1, 0.54]], wide: [1, 1.02, 0.86, 0.46], full: 0.09, hair: 9, stand: 0 },
+      bell: { long: 0.0064, tube: [[0, 0.15], [0.06, 0.32], [0.2, 0.46], [0.52, 0.5]], lobe: [[0.69, 0.5], [0.88, 0.505], [1, 0.54]], wide: [1, 1.02, 0.86, 0.46], full: 0.09, hair: 9, heads: [0.44, 0.22] },
       ovary: [0.0027, 0.0011], bud: [0.0045, 0.0022], young: [0.0049, 0.0018],
       // By variant: what its end carries and what its axils do ([node back from the end, side, what]).
       bloom: [['BbBBbbo', [[1, 1, 'Bbo'], [1, -1, 'Bb'], [2, 1, 'bo']]],
@@ -101,6 +135,49 @@
       out: '#eab4c8', rose: '#d0608e', foot: '#8e2f52', edge: '#f7dfe7', within: '#fbf8f7', throat: '#f1e3e0', anther: '#c98a3c', hairs: '#ffffff',
       shut: '#b04c62', shut1: '#cf8e95', tiny: '#a9a05a', ovary0: '#a5c465', flush: '#a06a8a', calyx: '#cfd9a0', set0: '#a9c77c', cupped: '#8d8a5a',
       ripe: '#edf0ea', under: '#dfe4d0', shade: '#8d9a9c', eye: '#6f5058', unripe: '#c3d49a', old: '#ecdfb4', blotch: '#6b4a26', black: '#2e2220', flask: '#5a3a48',
+    },
+    'lonicera involucrata': {
+      len: 0.106, wid: 0.16, spread: 1, back: 0.566, variants: 6, gap: 0.036, tile: 224, dry: true, leaf: [0.074, 0.035, 1.5, 1.03, 1.1],
+      twig: 0.0009, lean: 1.12,
+      // By variant, its heads: [node back from the end, side, what].
+      heads: {
+        bloom: [[[1, 1, 'F'], [1, -1, 'F'], [0, 1, 'F']],
+                [[1, 1, 'F'], [1, 1, 'f'], [0, -1, 'F']],
+                [[1, -1, 'F'], [0, 1, 'F'], [0, -1, 'f']],
+                [[1, 1, 'F'], [1, -1, 'f'], [0, 1, 'F'], [0, -1, 'F']],
+                [[1, 1, 'F'], [1, -1, 'F']],
+                [[0, 1, 'F'], [0, -1, 'F'], [1, -1, 'F']]],
+        past: [[[1, 1, 'U'], [1, -1, 'L'], [0, 1, 'L']],
+               [[1, 1, 'U'], [1, 1, 'U'], [0, -1, 'L']],
+               [[1, -1, 'R'], [0, 1, 'U'], [0, -1, 'L']],
+               [[1, 1, 'U'], [1, -1, 'U'], [0, 1, 'L'], [0, -1, 'U']],
+               [[1, 1, 'R'], [1, -1, 'U']],
+               [[0, 1, 'L'], [0, -1, 'U'], [1, -1, 'U']]],
+        set: [[[1, 1, 'R'], [1, -1, 'R'], [0, 1, 'R']],
+              [[1, 1, 'R'], [1, 1, 'R'], [0, -1, 'N']],
+              [[1, -1, 'R'], [0, 1, 'R'], [0, -1, 'r']],
+              [[1, 1, 'R'], [1, -1, 'N'], [0, 1, 'R'], [0, -1, 'R']],
+              [[1, 1, 'N'], [1, -1, 'R']],
+              [[0, 1, 'R'], [0, -1, 'R'], [1, -1, 'D']]],
+        gone: [[[1, 1, 'W'], [1, -1, 'D']],
+               [[1, 1, 'D'], [0, -1, 'W']],
+               [[1, -1, 'D']],
+               [[1, 1, 'W'], [1, -1, 'D'], [0, 1, 'D']],
+               [[1, 1, 'D']],
+               [[0, 1, 'W'], [0, -1, 'D']]],
+      },
+      stem: [0.021, 0.028],
+      bell: { long: 0.0138, tube: [[0, 0.1], [0.07, 0.138], [0.34, 0.142], [0.62, 0.17], [0.84, 0.196]], lobe: [[0.9, 0.206], [0.96, 0.225], [1, 0.25]], wide: [1, 0.96, 0.78, 0.36],
+              full: 0.012, ridge: 0.06, hair: 0, heads: [0.88, 0.09], style: [0.26, 0.00021, 0.0009] },
+      berry: 0.0045, dot: 0.17, deep: 0.3, clear: 0.05,
+      carry: { bud: [0.7, 480, 0.5], flower: [0.8, 560, 0.7], late: [0.8, 560, 0.7], fruit: [0.8, 560, 0.7], rest: [0.6, 420, 0.45] },
+      bare: { rest: [0.5, 130, 0] },
+      twigs: '#86705a', wood: '#8a6a4a', stalk: '#90a45a', stalk1: '#6a2f34', wood1: '#54382f',
+      out: '#e6b424', rose: '#d6951c', foot: '#c4ab38', edge: '#eec63a', within: '#eabf38', throat: '#d49a24', anther: '#d8b44a', knob: '#5a662c', shut: '#c3bd45', shut1: '#dcb93a',
+      leafy: '#8ea94c', leafy1: '#75883f', rim: '#7a5a42',
+      red: '#ad3b47', red1: '#862f3a', deep1: '#561a23', rim1: '#c4606a', pale: '#c08078',
+      wine: '#632826', wine1: '#40201e', black: '#28201e', black1: '#4c352c',
+      ripe: '#17171c', under: '#0e0e12', shade: '#050506', sky: '#5b6278', glint: '#eef1f5', eye: '#0a0a0c', ring: '#54505e', unripe: '#a9b04a', unripe1: '#8a9a44', dull: '#7f7f42',
     },
   };
   // What is not said of a kind that is `like` another is that one's.
@@ -167,12 +244,20 @@
   // face and white on its inner, whole for the first half of its length and
   // then five round lobes. Fuller on the side toward the ground.
   function bell(B, o, ax, L, turn, rnd) {
-    const C = colours(), P = B.pig, F = T.bell, U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole(), base = P.pos.length / 3;
+    const C = colours(), P = B.pig, F = T.bell, U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole();
     let low = _hdSub(DOWN, _hdMul(ax, _hdDot(DOWN, ax)));
     low = _hdLen(low) > 0.05 ? _hdUnit(low) : U;
-    const on = (a, y, r) => _hdAdd(o, _hdAdd(_hdMul(ax, L * y), _hdAdd(_hdAdd(_hdMul(U, Math.cos(a) * r * L), _hdMul(V, Math.sin(a) * r * L)),
-                                                                     _hdMul(low, L * F.full * Math.sin(Math.PI * Math.min(1, y * 1.05))))));
-    const step = 1.2566;
+    const step = 1.2566, on = (a, y, r0) => {
+      const r = r0 * (1 - (F.ridge || 0) * Math.cos(5 * (a - turn)));          // ribbed down the middle of each lobe
+      return _hdAdd(o, _hdAdd(_hdMul(ax, L * y), _hdAdd(_hdAdd(_hdMul(U, Math.cos(a) * r * L), _hdMul(V, Math.sin(a) * r * L)),
+                                                        _hdMul(low, L * F.full * Math.sin(Math.PI * Math.min(1, y * 1.05))))));
+    };
+    if (F.style) {                                           // long enough to stand out of the mouth, with a knob on its end
+      const from = _hdAdd(o, _hdMul(ax, L * 0.7)), to = _hdAdd(o, _hdAdd(_hdMul(ax, L * (1 + F.style[0])), _hdMul(DOWN, L * 0.05)));
+      stalk(B, [from, to], F.style[1], handLit(C.knob, 0.3));
+      if (whole) bead(P, to, _hdUnit(_hdAdd(ax, _hdMul(DOWN, 0.2))), F.style[2] * 1.5, F.style[2], handLit(C.knob, 0.1));
+    }
+    const base = P.pos.length / 3;
     if (!whole) {                                            // a metre off: a cone and five points
       const m = F.tube[F.tube.length - 1], e = F.lobe[F.lobe.length - 1], pink = handLit(handMix(C.out, C.rose, 0.3), 0.55), pale = handLit(C.edge, 0.6), white = handLit(C.within, 0.6);
       for (let k = 0; k < 5; k++) _hdVert(P, on(turn + (k + 0.5) * step, 0, F.tube[0][1]), handLit(C.rose, 0.4), 9, 0, white);
@@ -224,8 +309,7 @@
       dart(P, p, _hdUnit(d), _hdPerp(_hdUnit(d)), _hdLen(d), L * 0.05, handLit(C.hairs, 0.8));
     }
     for (let k = 0; k < 5; k++) {
-      const p = on(turn + k * step, 0.44, 0.22);
-      bead(P, p, _hdUnit(_hdAdd(ax, _hdMul(_hdSub(p, o), 0))), L * 0.2, L * 0.045, handLit(C.anther, 0.3));
+      bead(P, on(turn + k * step, F.heads[0], F.heads[1]), ax, 0.0013, 0.0003, handLit(C.anther, 0.3));
     }
   }
 
@@ -265,7 +349,7 @@
   // The line a cluster stands along: from `foot` along `dir`, bowed toward the ground.
   function bowed(B, foot, dir, long, nod, side) {
     const to = _hdUnit(_hdAdd(_hdAdd(_hdMul(dir, 1 - nod), _hdMul(DOWN, nod)), _hdMul(_hdUnit(_hdCross(dir, DOWN)), side)));
-    return handPath(foot, dir, to, long, B.n(4, 1), 1);
+    return handPath(foot, dir, to, long, 4, 1);
   }
   // Flowers in a short spike, a letter each, the oldest at its foot: B an open
   // bell, b a bud, o a bud no larger than a pinhead, g a young fruit, c the
@@ -291,7 +375,7 @@
   // One at `c`, `r` its radius, its foot toward -`ax` and its dark eye at the
   // far end. `flat`: where its neighbours press it, [the way there, how far off];
   // `dents`: where it has shrunk in, [the way there, how deep, how wide].
-  function berry(B, c, ax, r, flat, dents, tint) {
+  function berry(B, c, ax, r, flat, dents, tint, eye) {
     const C = colours(), P = B.pig, whole = B.whole(), n = whole ? 14 : 6, m = whole ? 8 : 4, U = _hdPerp(ax), V = _hdCross(ax, U), base = P.pos.length / 3;
     for (let i = 0; i <= m; i++) {
       const th = Math.PI * i / m, s = Math.sin(th), y = -Math.cos(th);
@@ -315,7 +399,7 @@
     }
     let reach = r;
     for (const q of dents) reach -= r * q[1] * Math.pow(Math.max(0, (_hdDot(ax, q[0]) - q[2]) / (1 - q[2])), 1.4);
-    const end = _hdAdd(c, _hdMul(ax, reach)), e = r * T.dot, dark = handLit(C.eye, 0.1), edge = handLit(handMix(C.eye, tint(ax, 1), 0.35), 0.15);
+    const end = _hdAdd(c, _hdMul(ax, reach)), e = r * T.dot, dark = handLit(eye || C.eye, 0.1), edge = handLit((!eye && C.ring) || handMix(eye || C.eye, tint(ax, 1), 0.35), 0.15);
     if (!whole) { dart(P, _hdAdd(end, _hdMul(ax, r * 0.04)), U, V, e * 2, e * 2.4, dark); return; }
     // What is left of the flower: a small dark ring, sunk a little.
     const at = P.pos.length / 3;
@@ -323,6 +407,18 @@
     for (let j = 0; j < 6; j++) _hdVert(P, _hdAdd(end, _hdAdd(_hdMul(ax, r * 0.05), _hdAdd(_hdMul(U, Math.cos(j * 1.0472) * e), _hdMul(V, Math.sin(j * 1.0472) * e)))), dark, 9, 0);
     for (let j = 0; j < 6; j++) _hdVert(P, _hdAdd(end, _hdAdd(_hdMul(ax, -r * 0.04), _hdAdd(_hdMul(U, Math.cos(j * 1.0472) * e * 1.6), _hdMul(V, Math.sin(j * 1.0472) * e * 1.6)))), edge, 9, 0);
     for (let j = 0; j < 6; j++) { const q = (j + 1) % 6; P.idx.push(at, at + 1 + j, at + 1 + q, at + 1 + j, at + 7 + j, at + 7 + q, at + 1 + j, at + 7 + q, at + 1 + q); }
+  }
+
+  // The light on a glossy berry, painted, for the scene has no sky to reflect:
+  // three soft points round its upper side, so that one shows from any way.
+  function glints(P, c, r) {
+    const C = colours(), up = _hdMul(DOWN, -1), A = _hdPerp(up), E = _hdCross(up, A), bright = handLit(C.glint, 0.05), dim = handLit(handMix(C.ripe, C.sky, 0.6), 0.05);
+    for (let k = 0; k < 3; k++) {
+      const az = 0.5 + k * 2.0944, d = _hdUnit(_hdAdd(_hdMul(up, 0.62), _hdAdd(_hdMul(A, Math.cos(az) * 0.78), _hdMul(E, Math.sin(az) * 0.78)))), S = _hdPerp(d), Q = _hdCross(d, S), at = P.pos.length / 3;
+      _hdVert(P, _hdAdd(c, _hdMul(d, r * 1.02)), bright, 9, 0);
+      for (let j = 0; j < 6; j++) _hdVert(P, _hdAdd(c, _hdMul(_hdUnit(_hdAdd(d, _hdAdd(_hdMul(S, 0.36 * Math.cos(j * 1.0472)), _hdMul(Q, 0.26 * Math.sin(j * 1.0472))))), r * 1.004)), dim, 9, 0);
+      for (let j = 0; j < 6; j++) P.idx.push(at, at + 1 + j, at + 1 + (j + 1) % 6);
+    }
   }
 
   // Berries of `sizes` set round a short bowed stalk and pressed together: each
@@ -373,13 +469,114 @@
     }
   }
 
+  // ── a pair in its bracts ──────────────────────────────────────────────────
+  // How the bracts of a head stand in each state it goes through: the outer
+  // pair and the inner, each [how far off the head's axis they start and how
+  // much further they have turned out by their tips (radians), how far their
+  // edges are drawn up, length and width (m)]; ruffle; the light through them.
+  const DRESS = {
+    F: { outer: [0.62, 0.75, 0.9, 0.0145, 0.009], inner: [0.5, -0.1, 1.25, 0.0098, 0.0112], ruffle: 0.1, through: 0.4 },
+    L: { outer: [0.72, 0.5, 0.8, 0.0152, 0.0108], inner: [0.6, 0.1, 0.95, 0.0118, 0.0118], ruffle: 0.2, through: 0.4 },
+    R: { outer: [1.3, 0.55, 0.6, 0.0152, 0.0112], inner: [1.2, 0.4, 0.75, 0.0122, 0.0112], ruffle: 0.3, through: 0.42 },
+    N: { outer: [0.95, 0.9, 0.95, 0.0138, 0.0105], inner: [0.8, 0.8, 1.05, 0.0112, 0.0105], ruffle: 0.42, through: 0.38 },
+    D: { outer: [1.0, 1.3, 1.6, 0.0108, 0.0085], inner: [0.8, 1.2, 1.7, 0.0088, 0.0085], ruffle: 0.6, through: 0.1 },
+  };
+  DRESS.f = DRESS.F; DRESS.U = DRESS.L; DRESS.r = DRESS.R; DRESS.W = DRESS.D;
+  function bracts(B, o, ax, az, what, size, rnd) {
+    const C = colours(), S = DRESS[what], dry = S === DRESS.D, ripe = S === DRESS.R || S === DRESS.N, open = ripe ? 1.1 * (rnd() - 0.4) : 0;
+    const old = what === 'W', young = S === DRESS.F, fade = ripe && rnd() < 0.2 ? 0.5 : 0, green = S === DRESS.L ? 0.75 * rnd() : 0;
+    const face = young ? C.leafy : dry ? (old ? C.wine : C.black) : C.red, back = young ? C.leafy1 : dry ? (old ? C.wine1 : C.black1) : C.red1;
+    const foot = young ? C.leafy1 : dry ? C.black : handMix(C.deep1, C.leafy1, green), rim = young ? C.rim : dry ? C.black1 : C.rim1;
+    for (let k = 0; k < 4; k++) {
+      const [lean, curl, cup, long, wide] = k % 2 ? S.inner : S.outer, big = size * (0.9 + 0.22 * rnd()), pale = k === 1 ? fade : 0;
+      const f = handRing(ax, az + k * 1.5708 + 0.25 * (rnd() - 0.5), Math.max(0.15, lean + open + (dry || what === 'N' ? 0.75 : 0.36) * (rnd() - 0.5)));
+      const shade = (own) => (x, u) => {
+        const vein = 0.12 * Math.max(0, Math.cos(9 * (x * 1.3 - Math.abs(u) * 0.7))) + 0.16 * Math.max(0, 1 - 5 * Math.abs(u));
+        let c = handMix(handMix(foot, own, Math.min(1, 0.15 + x * 2.6)), rim, 0.75 * Math.pow(Math.max(Math.abs(u) * 0.96, x), 5));
+        if (pale) c = handMix(c, C.pale, pale * (0.4 + 0.6 * x));
+        return handLit(handMix(c, foot, vein), S.through);
+      };
+      handSheet(B.pig, _hdAdd(o, _hdSub(_hdMul(f.r, 0.0007), _hdMul(ax, 0.0012 * size))), f.t, f.n, {
+        len: long * big, wid: wide * big, rows: B.n(6, 2), cols: B.n(4, 1), profile: handOutline(0.44, k % 2 ? 0.62 : 0.5, k % 2 ? 0.55 : 0.8, 0.9), bend: [0, -curl * (0.8 + 0.4 * rnd())], cup: cup,
+        twist: (dry ? 1.3 : what === 'N' ? 0.9 : 0.4) * (rnd() - 0.5), wave: B.whole() ? { amp: S.ruffle, k: 1.3 + 0.8 * rnd(), ph: rnd() * 6.283 } : null, col: shade(face), back: shade(back) });
+    }
+  }
+  // One head on its stalk from the axil at `foot`: a pair of tubes in their
+  // bracts (F), the same in bud (f), the last tube in red ones (L), two unripe
+  // berries in a red cup (U), two ripe before a collar bent back (R), one of
+  // them gone (r) or both (N), and the bracts dry, wine-brown (W) or black (D).
+  function head(B, foot, dir, what, long, nod, side, size, rnd) {
+    const C = colours(), dry = what === 'D' || what === 'W', pts = bowed(B, foot, dir, long * size * (dry ? 0.8 : 1), nod, side);
+    const o = pts[pts.length - 1], ax = handAlong(pts, 1).dir, green = what === 'F' || what === 'f';
+    stalk(B, pts, (k) => (0.00042 + 0.0004 * k * k * k) * (dry ? 0.75 : 1), handLit(dry ? C.wood1 : green ? C.stalk : handMix(C.stalk1, C.stalk, 'LU'.indexOf(what) >= 0 ? 0.5 * rnd() : 0), 0.15));
+    // The two stand side by side, level, and the longer bracts beyond them.
+    let X = _hdCross(ax, DOWN);
+    X = _hdTurn(_hdLen(X) > 0.25 ? _hdUnit(X) : _hdPerp(ax), ax, 0.9 * (rnd() - 0.5));
+    const U = _hdPerp(ax), az = Math.atan2(_hdDot(X, _hdCross(ax, U)), _hdDot(X, U));
+    bracts(B, o, ax, az, what, size, rnd);
+    for (const s of [1, -1]) {
+      const out = _hdUnit(_hdAdd(ax, _hdMul(X, s * 0.2)));
+      if (what === 'F' || (what === 'L' && s > 0)) bell(B, _hdAdd(o, _hdAdd(_hdMul(X, s * 0.0016), _hdMul(ax, 0.001))), out, T.bell.long * size * (0.92 + 0.14 * rnd()), rnd() * 6.283, rnd);
+      else if (what === 'f') {
+        const L = T.bell.long * size * (0.5 + 0.35 * rnd()), r = T.bell.long * size * 0.13, c = handMix(C.shut, C.shut1, rnd());
+        handLathe(B.pig, _hdAdd(o, _hdMul(X, s * 0.0016)), out, [[0, r * 0.7], [L * 0.45, r * 0.85], [L * 0.78, r * 1.2], [L * 0.94, r * 0.8], [L, r * 0.1]], B.n(8, 3), (k) => handLit(handMix(c, C.foot, 0.6 * (1 - k)), 0.3));
+      } else if (what === 'U' || what === 'R' || (what === 'r' && s > 0)) {
+        const unripe = what === 'U', r = T.berry * size * (unripe ? 0.72 : 0.9 + 0.16 * rnd()), c = _hdAdd(o, _hdAdd(_hdMul(ax, r * 0.92 + 0.0008), _hdMul(X, s * r * 0.97))), up = _hdMul(DOWN, -1);
+        const body = unripe ? handMix(C.unripe, C.unripe1, rnd()) : C.ripe;
+        berry(B, c, _hdUnit(_hdAdd(ax, _hdMul(X, s * 0.35))), r, [], [], (d) => (unripe ? handMix(body, C.edge, 0.25 * Math.max(0, _hdDot(d, up))) : handMix(body, C.sky, 0.55 * Math.pow(Math.max(0, _hdDot(d, up)), 1.6))), unripe ? C.dull : null);
+        if (!unripe && B.whole()) glints(B.pig, c, r);
+      }
+    }
+  }
+  // The leaf a head stands in the axil of, `out` from the shoot: the plant's own
+  // colour for the month, brought to what its branches' pictures make of it.
+  // Back come points down its blade, [where, the way its face looks, half its width].
+  function blade(B, at, out, big, rnd) {
+    const L = T.leaf, lean = 1.1 + 0.25 * rnd(), up = [0, 1, 0], c = [L[2], L[3], L[4]], d = _hdAdd(_hdMul(up, Math.cos(lean)), _hdMul(out, Math.sin(lean))), droop = 0.4 + 0.35 * rnd(), wide = handOutline(0.45, 0.16, 0.92, 0.85);
+    const e = handSheet(B.leaf, at, d, _hdSub(_hdMul(up, Math.sin(lean)), _hdMul(out, Math.cos(lean))), { len: 0.006, wid: 0.0016, rows: 1, cols: 1, profile: () => 1, uv: 'par', col: () => _hdMul(c, 0.85) });
+    handSheet(B.leaf, e.at, e.dir, e.up, { len: L[0] * big, wid: L[1] * big, rows: B.n(9, 2), cols: B.n(4, 1), profile: wide, bend: [0.12, -droop], cup: 0.28,
+      wave: B.whole() ? { amp: 0.05, k: 1.5, ph: rnd() * 6.283 } : null, uv: 'leaf', col: (x) => _hdMul(c, 0.9 + 0.12 * x) });
+    const at7 = [];
+    for (let i = 0, p = e.at; i < 7; i++) {
+      const x = (i + 0.5) / 7, a = 0.12 - (0.12 + droop) * x, way = _hdAdd(_hdMul(e.dir, Math.cos(a)), _hdMul(e.up, Math.sin(a)));
+      p = _hdAdd(p, _hdMul(way, L[0] * big / 7));
+      at7.push([p, _hdSub(_hdMul(e.up, Math.cos(a)), _hdMul(e.dir, Math.sin(a))), L[1] * big * 0.5 * wide(x)]);
+    }
+    return at7;
+  }
+  function buildHeads(B, o) {
+    const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % T.variants, end = o.H * T.back, H = T.heads, seen = {}, stand = [], taken = [];
+    // (Out of leaf the plant's own twig is there to be seen, and carries them.)
+    if (st !== 'rest') stalk(B, [[0, -0.006, 0], [0, end * 0.5, 0], [0, end, 0]], (k) => T.twig * (1.15 - 0.4 * k), handLit(C.twigs, 0.12));
+    for (const [node, side, what] of (st === 'fruit' ? H.set : st === 'late' ? H.past : st === 'rest' ? H.gone : H.bloom)[v]) {
+      const key = node + '|' + side, twin = seen[key], a = axil(end, node, side, rnd, v * 0.9 - 0.3 + (twin ? 0.7 : 0)), flat = _hdUnit([a.dir[0], 0, a.dir[2]]);
+      seen[key] = true;                                                            // two from one axil stand apart
+      stand.push([a, what]);
+      if (st !== 'rest' && !twin) taken.push(...blade(B, _hdSub(a.at, [0, 0.0012, 0]), _hdTurn(flat, [0, 1, 0], -0.75), (node ? 1 : 0.8) * (st === 'bud' ? 0.6 : 1) * (0.9 + 0.2 * rnd()), rnd));
+    }
+    // Each head goes where its stalk can bow to that no leaf or other head is.
+    for (const [a, what] of stand) {
+      let best = null;
+      for (let k = 0; k < 14 && !(best && best[0] > 0.0135); k++) {
+        const long = T.stem[0] + (T.stem[1] - T.stem[0]) * rnd(), nod = st === 'flower' || st === 'bud' ? 0.6 + 0.35 * rnd() : 0.25 + 0.75 * rnd(), side = (0.7 + 0.12 * k) * (rnd() - 0.5) * 1.6;
+        const pts = bowed(B, a.at, a.dir, long, nod, side), c = _hdAdd(pts[4], _hdMul(handAlong(pts, 1).dir, 0.006));
+        let clear = 1;
+        for (const [p, n, w] of taken) { const q = _hdSub(c, p), h = n ? _hdDot(q, n) : 0; clear = Math.min(clear, Math.max(Math.abs(h), _hdLen(_hdSub(q, _hdMul(n || q, n ? h : 0))) - w)); }
+        if (!best || clear > best[0]) best = [clear, long, nod, side, c];
+      }
+      taken.push([best[4], null, 0.011]);
+      head(B, a.at, a.dir, st === 'bud' ? 'f' : what, best[1], best[2], best[3], st === 'bud' ? 0.6 : 1, rnd);
+    }
+  }
+
   // ── through the year ──────────────────────────────────────────────────────
   // Where on the shoot a cluster is: `node` leaves back from its end, on one side.
-  function axil(end, node, side, rnd) {
-    const az = node * 1.5708 + (side < 0 ? 3.1416 : 0) + 0.5 * (rnd() - 0.5), out = [Math.cos(az), 0, Math.sin(az)], lean = 0.85 + 0.25 * (rnd() - 0.5);
+  function axil(end, node, side, rnd, roll) {
+    const az = node * 1.5708 + (side < 0 ? 3.1416 : 0) + 0.5 * (rnd() - 0.5) + (roll || 0), out = [Math.cos(az), 0, Math.sin(az)], lean = (T.lean || 0.85) + 0.25 * (rnd() - 0.5);
     return { at: _hdAdd([0, end - T.gap * node, 0], _hdMul(out, T.twig * 0.6)), dir: [out[0] * Math.sin(lean), Math.cos(lean), out[2] * Math.sin(lean)] };
   }
   function build(B, o) {
+    if (T.heads) { buildHeads(B, o); return; }
     const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % T.variants, S = T.spike, end = o.H * T.back;
     const fruit = st === 'turn' || st === 'fruit' || st === 'held' || st === 'rest', wood = handLit(st === 'held' || st === 'rest' ? C.wood : C.twigs, 0.12);
     stalk(B, [[0, 0, 0], [0, end * 0.5, 0], [0, end, 0]], T.twig, wood);
@@ -416,12 +613,13 @@
     if (y.held) return handPhase(month, p.fruit_end % 12 + 1, p.fruit_held_until) < this.fade ? 'held' : 'rest';
     if (y.bloom !== null && y.bloom > 1 && y.fruit !== null && y.fruit < 0) return 'turn';
     if (y.bloom !== null && y.bloom < 0 && y.bloom > -1.5 && !y.bare) return 'bud';
+    if (this.dry && (y.bare || y.fruit > 1)) return 'rest';          // its bracts, dry, after the berries
     return '';
   }
 
   for (const key in KINDS) {
     const K = KINDS[key], part = {
-      name: 'axils', len: K.len, wid: K.wid, variants: K.variants, far: 'cross', tile: K.tile, fade: K.fade, bare: false, stage: stage,
+      name: 'axils', len: K.len, wid: K.wid, variants: K.variants, far: 'cross', tile: K.tile, fade: K.fade, dry: !!K.dry, bare: false, stage: stage,
       sit: { share: (s) => of(s)[0], most: (s) => of(s)[1], ends: (s) => of(s)[2], how: 'along', back: K.back },
       build: (B, o) => { T = K; build(B, o); },
     }, of = (s) => (part.bare && K.bare[s]) || K.carry[s] || [0, 0, 0];
