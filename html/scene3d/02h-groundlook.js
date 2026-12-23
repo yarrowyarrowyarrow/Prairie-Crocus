@@ -179,14 +179,25 @@ if ( gdClose > 0.0 ) {
   gdReached = gdReach( gdAt, gdHigh, gdRay, lod );
 }
 #endif
-vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy ), gdFace = textureGrad( uGdFace, gdAt, gdDx, gdDy );
+vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy );
+#ifdef GD_FLAT
+// Thin things fade as they are averaged: kept as wide as they are. Seen edge on a picture
+// is nothing. And where there is nothing, nothing more is asked.
+gdColour.a *= ( 1.0 + 0.3 * lod ) * smoothstep( 0.06, 0.34, abs( dot( gdN, gdV ) ) );
+if ( gdColour.a < alphaTest ) discard;
+#endif
+vec4 gdFace = textureGrad( uGdFace, gdAt, gdDx, gdDy );
 vec3 gdTilt = vec3( gdFace.xy * 2.0 - 1.0, 0.0 ); gdTilt.z = sqrt( max( 0.02, 1.0 - dot( gdTilt.xy, gdTilt.xy ) ) );
 #ifdef GD_FLAT
 // From behind, what leaned to one side leans to the other, and what faced up faces down.
 if ( ! gl_FrontFacing ) gdTilt.xy *= vec2( - 1.0, gdBack ? 1.0 : - 1.0 );
 #endif
 float gdCos = dot( gdTilt, gdRay );
+#ifdef GD_FLAT
+vec4 gdMean = vec4( 1.0, 1.0, 0.5, 1.0 );                    // a leaf alone has no mean: its own light is below
+#else
 vec4 gdMean = texture2D( uGdMean, vec2( gdEye.z, max( gdRay.z, 0.0 ) ) * ( 1.0 - 1.0 / GD_MEAN ) + 0.5 / GD_MEAN );
+#endif
 #ifdef GD_EDGE
 // As bright as the lawn it hangs from, whichever way its blades lie.
 float gdOwn = ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ) * gdFace.b / max( gdRay.z, 0.2 );
@@ -223,10 +234,7 @@ gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
 #else
 gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
 #endif
-#ifdef GD_FLAT
-// Thin things fade as they are averaged: kept as wide as they are. Seen edge on a picture is nothing.
-gdColour.a *= ( 1.0 + 0.3 * lod ) * smoothstep( 0.06, 0.34, abs( dot( gdN, gdV ) ) );
-#elif ! defined( GD_EDGE ) && ! defined( GD_CUT )
+#if ! defined( GD_FLAT ) && ! defined( GD_EDGE ) && ! defined( GD_CUT )
 gdColour.a = 1.0;
 #endif
 diffuseColor *= gdColour;

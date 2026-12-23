@@ -409,7 +409,7 @@ function hedgeShape(pts, h, w, key, terrain, inset) {
     else { const v = k < M + N + 1 ? ways[0] : ways[ways.length - 1], o = k < M + N + 1 ? -1 : 1; tan.set([-v[1] * o, 0, -v[0] * o], k * 3); }
   }
   geo.setAttribute('aTan', new THREE.BufferAttribute(tan, 3));
-  return { geo, pos, idx, nor, face, tan, tall, ridge: face[(H - 1) * 4 + 1] };
+  return { geo, pos, idx, nor, face, tan, tall, side: M, ridge: face[(H - 1) * 4 + 1] };
 }
 
 // A bare hedge: [its shape as a shell of twigs, their picture drawn from the ground to
@@ -451,15 +451,18 @@ function hedgeStems(shape, pts, w, terrain, size, seed) {
   return [shell, make(P, N, T, F, ix)];
 }
 
-// Shoots over a hedge's body, `per` to a square metre: each a card with one of the
-// square's four, `into` of its length in the hedge, leaning out of it and up. None
-// lower than `above`, a share of the way up to its ridge.
+// Shoots over a hedge's body, `per` to a square metre where its outline is, along its
+// top and at its ends, and `FACE_SHARE` of that on its sides, where the body's own leaves
+// are looked into. Each is a card with one of the square's four, `into` of its length in
+// the hedge, leaning out of it and up. None lower than `above`, a share of the way up to
+// its ridge.
+const FACE_SHARE = 0.5;
 function hedgeShoots(shape, size, per, seed, into, above) {
-  const { pos, idx, nor, face: face0 } = shape, rng = mulberry32(seed), out = [], nrm = [], face = [], tan = [], ix = [], c = size / 2;
+  const { pos, idx, nor, face: face0, side } = shape, rng = mulberry32(seed), out = [], nrm = [], face = [], tan = [], ix = [], c = size / 2;
   const V = (k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]]; let owed = 0;
   for (let t = 0; t < idx.length; t += 3) {
     const a = V(idx[t]), b = V(idx[t + 1]), d = V(idx[t + 2]), e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], x = _upCross(e, f), area = Math.hypot(x[0], x[1], x[2]) / 2;
-    owed += area * per;
+    owed += area * per * (idx[t] < side && face0[idx[t] * 4 + 1] < shape.ridge * 0.8 ? FACE_SHARE : 1);
     for (; owed > rng(); owed--) {
       let u = rng(), v = rng(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
       if (above && face0[idx[t] * 4 + 1] < shape.ridge * (above + 0.2 * rng())) continue;
@@ -498,6 +501,10 @@ function buildHedge(group, key, hedges, terrain, month) {
     if (!geos.length) return;
     const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), mat);
     mesh.name = name; mesh.castShadow = casts; mesh.receiveShadow = true; group.add(mesh);
+    // Its shoots after it, so what it hides of them is not worked out. Never before the
+    // ground: a lawn is tried nearer the eye than it lies (_SITE_PULL, 02c-site.js), and
+    // over a hedge drawn first it climbed eight pixels.
+    if (mat === sprig) mesh.renderOrder = 1;
   };
   const stems = bare ? hedges.map(([pts, h, w], i) => hedgeStems(shapes[i], pts, w, terrain, GROUND_OF.hedge_bare.size, 709 + i * 31)) : [];
   add(bare ? stems.map((s) => s[0]) : shapes.map((s) => s.geo), body, 'hedges:' + key, true);
