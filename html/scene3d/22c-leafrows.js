@@ -30,8 +30,11 @@
 //            (15j-byhand.js handOutline), `point` a drawn-out tip, `teeth` a side from
 //            `from` up it and how deep they `bite`, `twice` toothed, or a `shape` drawn by hand;
 //            how it lies: `droop`, `fold` along its midrib, `cup`, `wave` at its margin;
-//            its veins: `vein` pinnate, arc (curving to the tip), palm or par, how many
-//            (`veins`), how pale (`pale`) and how much the blade is quilted between them
+//            its veins: `vein` pinnate, arc (curving to the tip), par (along it) or palm (a main vein to each lobe
+//            from the foot, `lobe` radians off the midrib, each with side veins of its own), how many side veins
+//            to its length (`veins`), how pale (`pale`), and how the blade lies between them: `quilt`, raised in
+//            pads, or `sunk`, smooth but for a fine groove along each. `ruled` is how steeply it is cut into strips
+//            from midrib to margin (a deep lobe needs it steep), `other` a second outline some leaves have: [it, their share]
 //   parts    a divided leaf: pairs of leaflets [how far up, how far out, size], how long
 //            one is (`len`), where the last sits (`end`)
 //   back     what the under side's colour is, as so many times the upper's: red, green, blue
@@ -60,6 +63,45 @@ const _LR_GOOSE = [[0.012, 0], [0.12, 0.0], [0.27, 0.05], [0.38, 0.14], [0.41, 0
                    [0.15, 0.92], [0.075, 0.945], [0.002, 1]];
 const _LR_OAK = [[0.012, 0], [0.04, 0.05], [0.12, 0.14], [0.16, 0.20], [0.12, 0.24], [0.13, 0.29], [0.24, 0.36], [0.24, 0.41], [0.13, 0.45], [0.10, 0.49],
                  [0.24, 0.54], [0.345, 0.62], [0.35, 0.68], [0.31, 0.71], [0.33, 0.77], [0.29, 0.83], [0.25, 0.85], [0.23, 0.91], [0.14, 0.93], [0.10, 0.985], [0.002, 1]];
+
+// Such an outline from its smooth pieces, each ending at a lobe's tip or the
+// bottom of a bay, with teeth along it: one each `pitch`, `bite` deep, every one
+// leaning to the tip of the lobe it is on.
+function _lrLobed(pieces, pitch, bite) {
+  const out = [];
+  pieces.forEach((pts, i) => {
+    const far = (q) => Math.hypot(q[0], q[1]), onward = far(pts[pts.length - 1]) > far(pts[0]), at = [0];
+    for (let j = 1; j < pts.length; j++) at.push(at[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+    const long = at[at.length - 1], from = i ? 0 : Math.min(0.32, long * 0.4), n = Math.max(1, Math.round((long - from) / pitch));
+    const spot = (s, dx) => {
+      let j = 1;
+      while (j < at.length - 1 && at[j] < s) j++;
+      const a = pts[j - 1], b = pts[j], k = (s - at[j - 1]) / (at[j] - at[j - 1] || 1), l = at[j] - at[j - 1] || 1;
+      const nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l;                     // outward: the outline runs up its right side
+      out.push([Math.max(0.002, a[0] + (b[0] - a[0]) * k + nx * dx), a[1] + (b[1] - a[1]) * k + ny * dx]);
+    };
+    if (!i) for (let j = 0; at[j] < from; j++) out.push(pts[j]);
+    for (let k = 0; k < n; k++) {
+      const s = from + (long - from) * k / n, step = (long - from) / n, deep = bite * [0.62, 0.36, 0.5][(k + i) % 3];       // (no two alike)
+      if (onward) { spot(s, -deep); if (k < n - 1) spot(s + 0.8 * step, deep); }
+      else { if (k) spot(s + 0.2 * step, deep); spot(s + 0.98 * step, -deep); }
+    }
+    out.push(pts[pts.length - 1]);
+  });
+  return out;
+}
+// Highbush cranberry: three deep lobes 46 degrees apart, the middle one straight-sided, few coarse teeth (86398322, 392941535).
+const _LR_OPULUS = _lrLobed([
+  [[0.01, -0.003], [0.11, -0.022], [0.22, -0.005], [0.365, 0.08], [0.47, 0.2], [0.545, 0.36], [0.585, 0.48], [0.61, 0.58]],
+  [[0.61, 0.58], [0.5, 0.5], [0.4, 0.455], [0.3, 0.42], [0.225, 0.39]],
+  [[0.225, 0.39], [0.2, 0.43], [0.205, 0.52], [0.226, 0.61], [0.232, 0.69], [0.205, 0.77], [0.14, 0.825], [0.09, 0.885], [0.04, 0.95], [0.002, 1]]], 0.13, 0.035);
+// Low-bush cranberry: broader than long, its three lobes shallow, sharply toothed (134102149); and with none, below a flower (510640660).
+const _LR_EDULE = _lrLobed([
+  [[0.01, -0.004], [0.13, -0.04], [0.26, -0.04], [0.38, 0.03], [0.47, 0.13], [0.54, 0.25], [0.58, 0.37], [0.585, 0.49], [0.555, 0.62], [0.505, 0.75]],
+  [[0.505, 0.75], [0.4, 0.66], [0.3, 0.595], [0.205, 0.535]],
+  [[0.205, 0.535], [0.205, 0.61], [0.205, 0.7], [0.18, 0.79], [0.13, 0.87], [0.065, 0.945], [0.002, 1]]], 0.1, 0.055);
+const _LR_EDULE_PLAIN = _lrLobed([
+  [[0.01, -0.003], [0.12, -0.03], [0.25, 0], [0.32, 0.08], [0.36, 0.2], [0.37, 0.33], [0.352, 0.46], [0.31, 0.6], [0.24, 0.74], [0.15, 0.865], [0.06, 0.955], [0.002, 1]]], 0.1, 0.045);
 
 const LEAF_BASE = {
   gap: 0.018, side: 0.055, angle: 0.8, aspect: 0.74, ranks: 0, flat: 0.5, lean: 0.95, weight: 0.5, light: 1, stray: 0.8, flip: 0.1, climb: 0.3, stalk: 0.2,
@@ -142,15 +184,15 @@ const LEAF_BY_GENUS = {
 const LEAF_BY_SPECIES = {
   // Pairs, held off in rosettes at the shoots' ends; five or six veins that curve on to the tip.
   'cornus sericea': { tint: [1.3, 1, 1.3], gap: 0.034, side: 0.085, angle: 0.75, aspect: 0.8, stalk: 0.17, weight: 0.85, light: 1.1, gloss: 0.32, back: [2, 1.8, 2.5], stalkCol: '#9a6048',
-    leaf: { wide: 0.54, peak: 0.42, foot: 0.08, tip: 0.95, point: 0.09, droop: 0.95, fold: 0.34, cup: 0.2, vein: 'arc', veins: 5.5, pale: 0.4, quilt: 0.6 },
+    leaf: { wide: 0.54, peak: 0.42, foot: 0.08, tip: 0.95, point: 0.09, droop: 0.95, fold: 0.34, cup: 0.2, vein: 'arc', veins: 5.5, pale: 0.14, quilt: 0.12, sunk: 0.6 },
     twig: { col: '#983a3a', old: '#853438', green: '#7f5038', r: 0.0015, zig: 0.01 }, bud: { len: 0.006, wid: 0.002, col: '#6a2a26', lean: 0.12 } },
   // Blunt ovals, toothed on their upper half only, at every angle on slender stalks.
   'amelanchier alnifolia': { tint: [1.15, 1, 1], gap: 0.015, side: 0.055, stalk: 0.36, weight: 0.35, light: 0.65, stray: 1.1, flip: 0.16, flat: 0.35, spur: 5, spurGap: 0.032, gloss: 0.42, back: [1.55, 1.5, 2],
     stalkCol: '#8f9a5c', leaf: { wide: 0.76, peak: 0.54, foot: 0.1, tip: 0.42, base: 0.7, teeth: 8, bite: 0.045, from: 0.48, droop: 0.22, fold: 0.2, veins: 9, pale: 0.42 },
     twig: { col: '#75564f', old: '#776f6a', r: 0.0012 }, bud: { len: 0.0085, wid: 0.0028, col: '#6a2f2a', lean: 0.25 }, new: '#7f8c42' },
-  'viburnum opulus': { tint: [1.15, 1, 1.5], gap: 0.042, side: 0.095, stalk: 0.26, stalkCol: '#a0604a', leaf: { shape: _LR_MAPLE, vein: 'palm', veins: 5, pale: 0.3, quilt: 0.5, droop: 0.5, fold: 0.18 },
+  'viburnum opulus': { tint: [1.15, 1, 1.5], gap: 0.042, side: 0.095, stalk: 0.26, stalkCol: '#a0604a', leaf: { shape: _LR_OPULUS, ruled: 0.95, vein: 'palm', lobe: 0.8, veins: 8, pale: 0.12, quilt: 0, sunk: 0.55, droop: 0.5, fold: 0.18 },
     twig: { col: '#8f8172', old: '#82796f', r: 0.0018 }, bud: { len: 0.007, wid: 0.0034, col: '#8f4a34', lean: 0.18 } },
-  'viburnum edule': { gap: 0.036, side: 0.085, stalk: 0.2, leaf: { shape: _LR_MOOSE, vein: 'palm', veins: 5, pale: 0.3, quilt: 0.5, droop: 0.4 }, twig: { col: '#866c5e', old: '#80766e', r: 0.0015 } },
+  'viburnum edule': { gap: 0.036, side: 0.085, stalk: 0.2, leaf: { shape: _LR_EDULE, other: [_LR_EDULE_PLAIN, 0.4], ruled: 0.9, vein: 'palm', lobe: 0.6, veins: 8, pale: 0.4, quilt: 0, sunk: 0.45, droop: 0.4 }, twig: { col: '#866c5e', old: '#80766e', r: 0.0015 } },
   // Five narrow silky fingers, in tufts all along brown shreddy twigs.
   'dasiphora fruticosa': { gap: 0.0075, side: 0.034, angle: 0.6, aspect: 0.6, stalk: 0.24, lean: 0.85, weight: 0.1, light: 0.8, flat: 0.25, flip: 0.1, spur: 6, spurGap: 0.0095, gloss: 0.12, back: [1.45, 1.4, 1.7], through: 0.28, tint: [0.88, 1, 0.98],
     stalkCol: '#8f9468', parts: { pairs: [[0.4, 1, 0.9], [0.58, 0.66, 1.05]], len: 0.62, end: 0.6, last: 1.08 }, leaf: { wide: 0.34, peak: 0.54, foot: 0.14, tip: 0.5, droop: 0.2, fold: 0.3, veins: 3, pale: 0.25, quilt: 0 },

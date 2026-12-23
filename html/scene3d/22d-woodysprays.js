@@ -95,7 +95,8 @@ function sprigOutline(o, texels) {
 // leaf's row; `own`: [its own tone and turn, how new it is]. The two halves
 // meet at a crease and are written apart, so that each takes its own light.
 function sprigBlade(B, from, d, n, len, o, pts, own, bend) {
-  const L = B.leaf, s = _hdCross(d, n), cols = o.shape ? 3 : 2;
+  const L = B.leaf, s = _hdCross(d, n), cols = o.shape ? 3 : 2, odd = own[0] * 13.7 % 1;
+  if (o.other && own[0] * 7.3 % 1 < o.other[1]) pts = o.other[0];
   const rise = bend.rise, droop = Math.abs(bend.droop) < 1e-3 ? 1e-3 : bend.droop, wide = Math.max(...pts.map(q => q[0]));
   const place = (x, y) => {
     const a = rise - droop * y, ca = Math.cos(a), sa = Math.sin(a), ax = Math.abs(x), u = ax / wide;
@@ -115,7 +116,8 @@ function sprigBlade(B, from, d, n, len, o, pts, own, bend) {
     for (const [x, y] of pts) {
       const t = was = Math.max(was, Math.min(1, y - x * (o.ruled == null ? 0.35 : o.ruled)));
       for (let j = 0; j <= cols; j++) {
-        const k = j / cols, px = side * x * k, py = t + (y - t) * k, q = place(px, py);
+        // (A lobed leaf's two sides are never the same.)
+        const k = j / cols, px = side * x * k * (o.other || o.lobe ? 1 + side * 0.24 * (odd - 0.5) : 1), py = t + (y - t) * k, q = place(px, py);
         L.pos.push(q[0], q[1], q[2]); L.at.push(px, py, k); L.own.push(own[0], own[1], 1);
       }
     }
