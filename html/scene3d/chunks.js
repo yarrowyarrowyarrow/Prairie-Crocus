@@ -180,6 +180,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22d-woodysprays.js',
   // V4.65: a conifer's branch end, needles all round its twigs; called by 22c and 22d.
   'scene3d/22g-conifers.js',
+  'scene3d/22h-habit.js',
   'scene3d/22f-spraylook.js',
   // V4.63 (F369): a species' own bark, by how thick the wood is and how near the
   // ground. Called by 03d-woody.js and 04-quality.js at build.

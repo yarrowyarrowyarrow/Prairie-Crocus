@@ -712,7 +712,7 @@ function _wdGeometry(B, sy, sxz) {
 function buildWoodyGeo(p, v) {
   const d = p.drawn, P = _woodyPlan(d, QUALITY, p);
   const bark = window.woodyBarkFor && woodyBarkFor(p);
-  const G = { P, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
+  const G = { P, p, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + d.form) + 131 * v),
               tube: Math.max(0.004, P.H * 0.0022),       // a branch thinner than this is a strip
               canes: bark && bark.prickles ? [] : null };
@@ -720,7 +720,8 @@ function buildWoodyGeo(p, v) {
     G.env = (t) => _wdCrownEnvelope(P.crown, t, P.clear);
     G.bias = P.ground ? _WD_GROUND_BIAS : _WD_CROWN_BIAS[P.crown];   // a carpet spreads every way
   }
-  _woodyStems(G);
+  const hb = !P.low && window.woodyHabitFor && woodyHabitFor(p);                  // how it branches: 22h-habit.js
+  if (hb) { G.env = G.env || ((t) => _wdEnvelope(P.form, t)); _hbShrub(G, hb); } else _woodyStems(G);
   if (G.canes) woodyPrickles(G, bark.prickles);                                  // 22e-woodybark.js
   // The leaves get what the stems left of the budget.
   _woodyBranchEnds(P, p, Math.max(200, P.budget - G.S.idx.length / 3));
