@@ -16,7 +16,7 @@ hook, or edit the viewer's chunks under `html/scene3d/` (the shell page,
 **The 3D preview is active work: the owner is perfecting it through January
 2027. No session can see it on a graphics card, so every 3D change lists what
 to look at in docs/OWNER_CHECKS.md.** What a session can do is draw the yard
-in software and read the pictures: `python scripts/render_yard.py --out <dir>`
+in software and read the pictures: `python scripts/render_yard.py --still --out <dir>`
 (the `verify` skill has its options). Every 3D increment ends by running it.
 
 
@@ -124,7 +124,7 @@ rendered one plant and nobody rendered a yard:
 
 `tests/test_yard_render.py` pushes a yard built by the real `build_scene` into
 the real viewer and reads the picture back (`html/yard_probe.html`).
-`python scripts/render_yard.py --out DIR` draws the contact sheets every 3D
+`python scripts/render_yard.py --still --out DIR` draws the contact sheets every 3D
 increment ends with; look at them, a green gate is not a picture.
 
 ## The yard itself (V3.45; `docs/plans/V3.45-your-yard-not-a-green-field.md`)
@@ -618,7 +618,7 @@ The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclud
 
 The Qt-gated and Chromium-gated cases skip when those are absent: read the
 skip count, a skipped render test saw nothing. Then
-`python scripts/render_yard.py --out <dir>` and read both sheets. For a check
+`python scripts/render_yard.py --still --out <dir>` and read both sheets. For a check
 with a display:
 `python main.py` → View → 3D Preview, drag the year slider (plants grow),
 and drag hour past dusk (night scene).

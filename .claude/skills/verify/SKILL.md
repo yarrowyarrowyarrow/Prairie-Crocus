@@ -108,7 +108,7 @@ add the look to the owner's tick-list.
 ### 3D change (`html/scene3d/`, `src/scene_*.py`, a plant body)
 
 ```bash
-python scripts/render_yard.py --out <dir>
+python scripts/render_yard.py --still --out <dir>
 ```
 
 It plans a whole lot, builds its scene with the app's own `build_scene` and
@@ -118,7 +118,8 @@ years, the seasons and the day). **Read both.** `--design <file.perma.geojson>`
 renders a saved design instead, `--tiles` also saves each picture on its own,
 `--light` writes the measured light sheet, and `--viewer-root <another
 checkout's html/>` draws the same scenes with an older viewer for a
-before-and-after. It needs Chromium (`CHROME=` names one), takes a few minutes,
+before-and-after. It needs Chromium (`CHROME=` names one), takes about five minutes
+(hours, on some runs, without `--still`: the page goes on drawing frames),
 uses a throwaway database and stays offline unless given `--online`. Every 3D
 increment ends by running it; the `scene-3d` skill has the rest.
 
