@@ -280,7 +280,7 @@
       tan: '#c99a5a', tanDeep: '#a8763a', cotton: '#f1eee6',
     },
     'populus balsamifera': {
-      kin: true, len: 0.32, wid: 0.2, spread: 1, variants: 6, rise: [0.31, 0.75, 1.17], tips: 1, frame: { rest: 0.05 },
+      kin: true, len: 0.32, wid: 0.2, spread: 1, variants: 10, rise: [-0.75, -0.2, 0.3, 0.75, 1.2], tips: 1, frame: { rest: 0.05 },
       wood: [0.0027, 0.0019], red: [0.2, 0.6, 0.4], nodes: [4, 4, 4], from: 0.14, to: 1.0, turn: 2.5133,
       rest: [0.017, 0.0031], tipBud: [0.022, 0.0036], lean: { bud: 0.5 },
       hung: {
@@ -300,6 +300,8 @@
       axis: '#c3c68c', budTip: '#a9a43c', ovary: '#76a040', bead: '#93b552', stigma: '#cfcf86', green: '#53892f', beak: '#7a5a2c', spentGold: '#c79a52',
     },
   };
+  // The kit's small shapes, written into this pen's coloured body.
+  const kite = (B, ...a) => handKite(B.pig, ...a), sliver = (B, ...a) => handSliver(B.pig, ...a), pod = (B, ...a) => handPod(B.pig, ...a), frill = (B, ...a) => handFrill(B.pig, ...a);
   let T = KINDS['salix discolor'];             // the kind being built
   let Y0 = 0;                                  // how far along the twig the part's own foot is, metres (build)
   // What a plant carries the month after its flowering, by its kind: a
@@ -507,39 +509,6 @@
     return { at: _hdAdd(q.at, _hdMul(r, rad)), r: r, t: _hdUnit(_hdAdd(_hdMul(r, Math.sin(lean)), _hdMul(q.dir, Math.cos(lean)))) };
   }
 
-  // Two triangles, a point at each end and widest `belly` of the way along.
-  function kite(B, p, t, side, len, wid, belly, c0, c1) {
-    const at = B.pig.pos.length / 3, m = _hdAdd(p, _hdMul(t, len * belly)), h = _hdMul(side, wid / 2);
-    _hdVert(B.pig, p, c0, 9, 0); _hdVert(B.pig, _hdAdd(m, h), c0, 9, 0);
-    _hdVert(B.pig, _hdAdd(p, _hdMul(t, len)), c1, 9, 0); _hdVert(B.pig, _hdSub(m, h), c0, 9, 0);
-    B.pig.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
-  }
-
-  // One triangle, `wid` across at one end and a point at the other: `out` 1
-  // widens away from its foot (a thread, with its anther), 0 narrows to its tip
-  // (a seed case as the lighter build draws it).
-  function sliver(B, p, t, side, len, wid, out, c0, c1) {
-    const at = B.pig.pos.length / 3, end = _hdAdd(p, _hdMul(t, len)), h = _hdMul(side, wid / 2), w = out ? end : p, q = out ? p : end;
-    _hdVert(B.pig, q, out ? c0 : c1, 9, 0); _hdVert(B.pig, _hdAdd(w, h), out ? c1 : c0, 9, 0); _hdVert(B.pig, _hdSub(w, h), out ? c1 : c0, 9, 0);
-    B.pig.idx.push(at, at + 1, at + 2);
-  }
-
-  // One seed case in the round: a point at its foot, fat `belly` of the way
-  // along, drawn out to a long beak.
-  function pod(B, p, t, len, rad, belly, c0, c1, c2) {
-    const n = _hdPerp(t), b = _hdCross(t, n), at = B.pig.pos.length / 3, sides = 3;
-    _hdVert(B.pig, p, c0, 9, 0);
-    for (let j = 0; j < sides; j++) {
-      const a = j / sides * 6.2832;
-      _hdVert(B.pig, _hdAdd(p, _hdAdd(_hdMul(t, len * belly), _hdAdd(_hdMul(n, Math.cos(a) * rad), _hdMul(b, Math.sin(a) * rad)))), c1, 9, 0);
-    }
-    _hdVert(B.pig, _hdAdd(p, _hdMul(t, len)), c2, 9, 0);
-    for (let j = 0; j < sides; j++) {
-      const a = at + 1 + j, d = at + 1 + (j + 1) % sides;
-      B.pig.idx.push(at, d, a, a, d, at + 1 + sides);
-    }
-  }
-
   // One that has opened: its two halves curled back, dry and tan.
   function husk(B, p, t, len, wid, rows, C, rnd) {
     const n = _hdUnit(_hdAdd(_hdMul(_hdPerp(t), Math.cos(rnd() * 6.283)), _hdMul(_hdCross(t, _hdPerp(t)), Math.sin(rnd() * 6.283))));
@@ -732,22 +701,6 @@
     }
   }
 
-  // Two ribbons crossed along a line, their edges in and out by turns: a string
-  // of flowers or of beads as the lighter build draws it, ragged from every side.
-  function frill(B, line, rad, rows, col) {
-    for (const turn of [0, 1]) {
-      const at = B.pig.pos.length / 3;
-      let d = null;
-      for (let i = 0; i <= rows; i++) {
-        const k = i / rows, q = handAlong(line, k), w = rad(k) * (i % 2 ? 1 : 0.5);
-        d = d ? _hdUnit(_hdSub(d, _hdMul(q.dir, _hdDot(d, q.dir)))) : _hdPerp(q.dir);
-        const u = turn ? _hdCross(q.dir, d) : d;
-        for (const e of [-1, 1]) _hdVert(B.pig, _hdAdd(q.at, _hdMul(u, w * e)), col(k, i % 2, e), 9, 0);
-      }
-      for (let i = 0; i < rows; i++) { const a = at + 2 * i; B.pig.idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-    }
-  }
-
   // One hanging catkin along `line`. A male's is tiers of flowers, each a comb of
   // anthers, gold toward its foot and wine-red toward its tip, on a pale axis that
   // shows where one has gone. A female's is a string of green beads: small in
@@ -824,12 +777,13 @@
 
   // The poplar's part. Before its leaves: a length of bare twig with catkins
   // hanging from its opened buds, plumb whatever way the twig runs, so there is a
-  // build for a twig that lies low, one for one that climbs and one for one that
-  // stands (`rise`, and `vary` below). In leaf: the catkins of one shoot alone,
+  // build for each of five slopes of it (`rise`, the part's `slopes`). Three until
+  // V4.71, none for a twig that dips, and a quarter of them do: there they stood out
+  // from plumb by as much as sixty degrees. In leaf: the catkins of one shoot alone,
   // from its end, straight down (+y is down then). Each has numbers of its own
   // (`of`), so that the lighter build's hangs where the full one's does.
   function hung(B, o) {
-    const S = T.hung[o.stage][o.kind], rnd = o.rnd, band = o.v % 3, L = o.H * 0.97, of = (seed, j) => mulberry32(seed + 7919 * j);
+    const S = T.hung[o.stage][o.kind], rnd = o.rnd, band = o.v % T.rise.length, L = o.H * 0.97, of = (seed, j) => mulberry32(seed + 7919 * j);
     const line = (at, d0, down, len) => handPath(at, d0, down, len, B.n(6, 3), 0.55);
     if (!UPON[o.stage]) {
       const n = S.each[o.v % S.each.length], spin = rnd() * 6.283, seed = Math.floor(rnd() * 1e6);
@@ -958,8 +912,7 @@
         build: (B, o) => { T = K; build(B, o); },
       }],
     };
-    // A catkin hangs plumb whatever its twig does: the build that suits this twig's rise, one of two of it.
-    if (K.rise) WOODY_MODELS[key].parts[0].vary = (fr, n) => (fr.dy < 0.5 ? 0 : fr.dy < 0.82 ? 1 : 2) + 3 * (n % 2);
+    if (K.rise) WOODY_MODELS[key].parts[0].slopes = K.rise;
   }
   if (typeof module !== 'undefined') module.exports = { stage: stage, KINDS: KINDS };
 })();

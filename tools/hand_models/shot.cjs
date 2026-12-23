@@ -78,11 +78,15 @@ const fs = require('fs');
         const model = p && WOODY_MODELS[p.species.toLowerCase()], all = p && partFrames(p, sceneMonth, 1);
         if (all && all.frames.length) {
           // Drawn by rule it is no kind: then the first its model names, which is what the made one standing there is.
-          const part = model.parts[0], kind = woodyKindOf(p) || (model.kinds || [''])[0], stage = part.stage(p, sceneMonth, kind);
-          const of = (x, d) => (typeof x === 'function' ? x(stage, kind) : x == null ? d : x);
-          // The ends that carry one, where those are all over its crown; else the outermost.
-          const carry = stage ? Math.min(of(part.sit.most, 900), Math.round(of(part.sit.share, 1) * all.total)) : 200;
-          const F = partFrames(p, sceneMonth, model.spread ? carry : 200, model.spread);
+          // (`aim` names the part a row wants looked at; else the first it carries this month.)
+          const kind = woodyKindOf(p) || (model.kinds || [''])[0], on = (q) => q.stage(p, sceneMonth, kind);
+          const part = model.parts.find((q) => q.name === s.aim && on(q)) || model.parts.find(on) || model.parts[0], stage = on(part);
+          const of = (x, d, q) => (typeof x === 'function' ? x(q ? on(q) : stage, kind) : x == null ? d : x);
+          // The ends that carry one, where those are all over its crown; else the outermost. A plant's parts are dealt its ends in turn.
+          const dealt = (q) => (on(q) ? Math.min(of(q.sit.most, 900, q), Math.round(of(q.sit.share, 1, q) * all.total)) : 0);
+          const carry = stage ? dealt(part) : 200, before = model.spread ? model.parts.slice(0, model.parts.indexOf(part)).reduce((n, q) => n + dealt(q), 0) : 0;
+          const F = partFrames(p, sceneMonth, before + (model.spread ? carry : 200), model.spread);
+          F.frames.splice(0, before);
           const to = new THREE.Vector3(...s.looks_at), v = new THREE.Vector3(), m = new THREE.Matrix4();
           const toward = new THREE.Vector3(...s.at).sub(to).normalize();
           let best = null, bd = -Infinity, nearest = null, nd = Infinity;

@@ -186,7 +186,8 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
                     at, looks_at = turned(at, turn), turned(looks_at, turn)
                 name = f"{slug}_m{month}_{view}{tail}"
                 shots.append({"name": name, "scene": url, "at": at, "looks_at": looks_at, "fov": fov,
-                              "part": WOODY_ONE.get(view), "out": str(out / f"{name}.jpg")})
+                              "part": WOODY_ONE.get(view), "aim": (want.get("aim") or {}).get(str(month)),
+                              "out": str(out / f"{name}.jpg")})
     return routes, shots
 
 

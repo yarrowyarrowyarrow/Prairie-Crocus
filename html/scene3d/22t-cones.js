@@ -47,6 +47,62 @@
 // how small a tree bears none (`young`, a share of its grown height); how far
 // up a spruce its cones begin (`over`).
 
+const _WC_HUES = new Map();
+function woodyHue(hex) {
+  let c = _WC_HUES.get(hex);
+  if (!c) _WC_HUES.set(hex, c = handRgb(hex));
+  return c;
+}
+
+// A cone from `at` along `axis`: a core, and its scales over it in the
+// spirals of 137.5 degrees, evenly over its face. `K`: len, rad (its widest),
+// scales and few (how many, full and in the lighter build), skew and blunt (its
+// outline, handEgg's), plate (a scale's length and width, by the size of the
+// patch of cone it covers). `L`: open (how far a scale stands off the cone,
+// radians), and its colours from a scale's foot to its edge. `bow`: the way its
+// end turns. A scale is a rounded plate, dark where it goes under the next; or
+// (`shield`), on a shut pine cone, a shield raised in the middle. A catkin is
+// the same thing longer (22x-catkins.js, V4.71).
+function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
+  const P = B.pig, len = K.len * size * (L.small || 1), R = K.rad * size * (L.small || 1), n = B.n(K.scales, K.few), shut = shield && !L.open;
+  const pts = handPath(at, axis, _hdUnit(bow ? _hdAdd(axis, bow) : axis), len, 5, 1);
+  const wide = (k) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(0.05 + 0.95 * k, K.skew))), K.blunt), sums = [0];
+  for (let i = 1; i <= 24; i++) sums.push(sums[i - 1] + wide((i - 0.5) / 24) / 24);
+  const cell = Math.sqrt(6.2832 * R * len * sums[24] / n), foot = woodyHue(L.foot), face = woodyHue(L.face), edge = woodyHue(L.edge);
+  handTube(P, pts, (k) => Math.max(0.0005, R * (shut ? 0.96 : L.open > 0.35 ? 0.45 : 0.8) * wide(k)), B.n(7, 4), handLit(foot, 0.1), 0.3);
+  for (let i = 0; i < n; i++) {
+    // Where up it: as many to a square millimetre at its waist as at its end.
+    const s = (i + 0.5) / n * sums[24];
+    let j = 1;
+    while (sums[j] < s) j++;
+    const k = (j - 1 + (s - sums[j - 1]) / (sums[j] - sums[j - 1])) / 24, q = handAlong(pts, k), rr = R * wide(k);
+    const f = handRing(q.dir, turn + i * 2.39996, shut ? 0 : L.open * (0.8 + 0.4 * (1 - k))), side = _hdCross(q.dir, f.r), own = 0.86 + 0.28 * ((i * 0.618) % 1);
+    const put = (p, c) => _hdVert(P, p, handLit(_hdMul(c, own), 0.12), 9, 0), b = P.pos.length / 3, o = _hdAdd(q.at, _hdMul(f.r, rr));
+    if (shut) {
+      const w = 0.66 * cell, h = 0.56 * cell;
+      put(_hdAdd(o, _hdMul(f.r, 0.24 * cell)), edge);
+      for (const [x, y] of [[0, h], [w, 0], [0, -h], [-w, 0]]) {
+        // (Round the cone with it, so that its corners lie on the face and not off it.)
+        put(_hdAdd(_hdAdd(o, _hdMul(q.dir, y)), _hdAdd(_hdMul(side, x), _hdMul(f.r, -0.3 * x * x / Math.max(rr, 0.002)))), foot);
+      }
+      for (let e = 0; e < 4; e++) P.idx.push(b, b + 1 + e, b + 1 + (e + 1) % 4);
+      continue;
+    }
+    const l = K.plate[0] * cell, w = K.plate[1] * cell / 2, out = _hdMul(f.n, -1);
+    const a = _hdAdd(_hdAdd(q.at, _hdMul(f.r, rr * (L.open > 0.35 ? 0.42 : 0.86))), _hdMul(q.dir, -0.45 * l * Math.cos(L.open)));
+    const on = (y, x, lift) => _hdAdd(_hdAdd(a, _hdMul(f.t, l * y)), _hdAdd(_hdMul(side, w * x), _hdMul(out, w * lift)));
+    put(on(0, 0, 0), foot);
+    if (!B.whole()) {
+      put(on(0.62, 1, 0), face); put(on(1, 0, 0.12), edge); put(on(0.62, -1, 0), face);
+      P.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      continue;
+    }
+    put(on(0.5, 0.95, -0.12), handMix(foot, face, 0.75)); put(on(0.86, 0.72, 0), face); put(on(1, 0, 0.16), edge); put(on(0.86, -0.72, 0), face); put(on(0.5, -0.95, -0.12), handMix(foot, face, 0.75));
+    put(on(0.6, 0, 0.22), face);
+    for (let e = 0; e < 6; e++) P.idx.push(b + 6, b + e, b + (e + 1) % 6);
+  }
+}
+
 (function () {
   const KINDS = {
     'picea glauca': {
@@ -101,52 +157,7 @@
     },
   };
 
-  const hues = new Map(), rgb = (hex) => hues.get(hex) || (hues.set(hex, handRgb(hex)), hues.get(hex));
-
-  // A cone from `at` along `axis`: a core, and its scales over it in the
-  // spirals of 137.5 degrees, evenly over its face. `L`: open (how far a scale
-  // stands off the cone, radians), and its colours from a scale's foot to its
-  // edge. `bow`: the way its end turns. A scale is a rounded plate, dark where
-  // it goes under the next; or, on a shut pine cone, a shield raised in the middle.
-  function cone(B, at, axis, T, L, turn, size, bow) {
-    const P = B.pig, K = T.cone, len = K.len * size * (L.small || 1), R = K.rad * size * (L.small || 1), n = B.n(K.scales, K.few), shut = T.shields && !L.open;
-    const pts = handPath(at, axis, _hdUnit(bow ? _hdAdd(axis, bow) : axis), len, 5, 1);
-    const wide = (k) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(0.05 + 0.95 * k, K.skew))), K.blunt), sums = [0];
-    for (let i = 1; i <= 24; i++) sums.push(sums[i - 1] + wide((i - 0.5) / 24) / 24);
-    const cell = Math.sqrt(6.2832 * R * len * sums[24] / n), foot = rgb(L.foot), face = rgb(L.face), edge = rgb(L.edge);
-    handTube(P, pts, (k) => Math.max(0.0005, R * (shut ? 0.96 : L.open > 0.35 ? 0.45 : 0.8) * wide(k)), B.n(7, 4), handLit(foot, 0.1), 0.3);
-    for (let i = 0; i < n; i++) {
-      // Where up it: as many to a square millimetre at its waist as at its end.
-      const s = (i + 0.5) / n * sums[24];
-      let j = 1;
-      while (sums[j] < s) j++;
-      const k = (j - 1 + (s - sums[j - 1]) / (sums[j] - sums[j - 1])) / 24, q = handAlong(pts, k), rr = R * wide(k);
-      const f = handRing(q.dir, turn + i * 2.39996, shut ? 0 : L.open * (0.8 + 0.4 * (1 - k))), side = _hdCross(q.dir, f.r), own = 0.86 + 0.28 * ((i * 0.618) % 1);
-      const put = (p, c) => _hdVert(P, p, handLit(_hdMul(c, own), 0.12), 9, 0), b = P.pos.length / 3, o = _hdAdd(q.at, _hdMul(f.r, rr));
-      if (shut) {
-        const w = 0.66 * cell, h = 0.56 * cell;
-        put(_hdAdd(o, _hdMul(f.r, 0.24 * cell)), edge);
-        for (const [x, y] of [[0, h], [w, 0], [0, -h], [-w, 0]]) {
-          // (Round the cone with it, so that its corners lie on the face and not off it.)
-          put(_hdAdd(_hdAdd(o, _hdMul(q.dir, y)), _hdAdd(_hdMul(side, x), _hdMul(f.r, -0.3 * x * x / Math.max(rr, 0.002)))), foot);
-        }
-        for (let e = 0; e < 4; e++) P.idx.push(b, b + 1 + e, b + 1 + (e + 1) % 4);
-        continue;
-      }
-      const l = K.plate[0] * cell, w = K.plate[1] * cell / 2, out = _hdMul(f.n, -1);
-      const a = _hdAdd(_hdAdd(q.at, _hdMul(f.r, rr * (L.open > 0.35 ? 0.42 : 0.86))), _hdMul(q.dir, -0.45 * l * Math.cos(L.open)));
-      const on = (y, x, lift) => _hdAdd(_hdAdd(a, _hdMul(f.t, l * y)), _hdAdd(_hdMul(side, w * x), _hdMul(out, w * lift)));
-      put(on(0, 0, 0), foot);
-      if (!B.whole()) {
-        put(on(0.62, 1, 0), face); put(on(1, 0, 0.12), edge); put(on(0.62, -1, 0), face);
-        P.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-        continue;
-      }
-      put(on(0.5, 0.95, -0.12), handMix(foot, face, 0.75)); put(on(0.86, 0.72, 0), face); put(on(1, 0, 0.16), edge); put(on(0.86, -0.72, 0), face); put(on(0.5, -0.95, -0.12), handMix(foot, face, 0.75));
-      put(on(0.6, 0, 0.22), face);
-      for (let e = 0; e < 6; e++) P.idx.push(b + 6, b + e, b + (e + 1) % 6);
-    }
-  }
+  const rgb = woodyHue, cone = (B, at, axis, T, L, turn, size, bow) => woodyCone(B, at, axis, T.cone, L, turn, size, bow, T.shields);
 
   // A juniper's berry on `at`, `ax` the way out from its twig: a round thing
   // with a pale dust on it, thickest to the sky (+z here), and a small dark

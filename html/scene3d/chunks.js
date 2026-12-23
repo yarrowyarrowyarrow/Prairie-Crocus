@@ -201,6 +201,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22q-plates.js',     // V4.66: the red osier dogwood's flat cluster and its white berries, and the viburnums' with their ring of false flowers
   'scene3d/22t-cones.js',      // V4.65: the conifers' cones and berries
   'scene3d/22w-climbers.js',   // V4.69: the twining honeysuckle's dish of trumpets and berries, and the blue clematis's nodding flower and its silver seed head
+  'scene3d/22x-catkins.js',    // V4.71: the birches', alders', hazel's and aspen's hanging catkins, cones and beaked nuts
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

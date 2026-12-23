@@ -66,9 +66,11 @@
 //   { name: 'raceme',
 //     len: 0.095, wid: 0.06,             // the box it is built in, metres at life size
 //     variants: 3,                       // builds that differ
-//     vary(fr, n),                       // which of them the twig end `fr` (partFrames) gets, where a build suits
-//                                        // one rise of a twig (catkins hang plumb from it whatever way it runs);
-//                                        // without it they go turn and turn about, as `n` counts
+//     slopes: [-0.2, 0.3, 0.75],         // the slopes of a twig, radians up from level, it is built for: catkins
+//                                        // hang plumb from a twig whatever way it runs, and a part lies along
+//                                        // one. Builds come in runs of that many (variants 6 is each of these
+//                                        // twice), and each twig gets one for the slope nearest its own (V4.71);
+//                                        // without it they go turn and turn about
 //     far: 'cross',                      // its picture: two side views crossed; 'plate' a top view and a side
 //     tile: 128,                         // texels a side of one picture; a thin part asks for more
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
@@ -267,6 +269,19 @@ function partFrames(p, month, most, spread, over) {
     : tree ? (needles ? MAT_PRESETS.needle.wind : MAT_PRESETS.crown.wind) : MAT_PRESETS.shrubLeaf.wind;
   return { frames: frames, total: sites.length, gain: geo.userData.gain || 1, scale: counted ? grown / counted : 1,
            bare: bare, wind: wind, host: [host.x, host.z, host.rotY, host.sxz], gy: host.gy };
+}
+
+// Which of a part's builds a twig gets that climbs `dy` in every one of its
+// own length (under 0, it dips): `turn` counts the twigs, and they go turn and
+// turn about, among the builds for the slope nearest this one's where a part has
+// `slopes`.
+function partVariant(part, dy, turn) {
+  const n = Math.max(1, part.variants || 1), S = part.slopes;
+  if (!S) return turn % n;
+  const el = Math.asin(Math.max(-1, Math.min(1, dy)));
+  let b = 0;
+  for (let i = 1; i < S.length; i++) if (Math.abs(S[i] - el) < Math.abs(S[b] - el)) b = i;
+  return b + S.length * (turn % Math.max(1, Math.floor(n / S.length)));
 }
 
 // Whether steps of `a` round a ring of `n` places come to every one of them.
@@ -474,8 +489,7 @@ function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
     const order = t.B.ends.map((e, i) => ({ e, twig: t.B.twigs[i], r: rnd(), v: Math.floor(rnd() * 997), s: rnd() })).slice(1).sort((a, b) => a.r - b.r);
     const shoots = order.length, gone = [];
     for (const w of worn.list) {
-      const variants = Math.max(1, w.part.variants || 1);
-      for (let left = Math.round(w.ends * shoots); left > 0 && order.length;) {
+            for (let left = Math.round(w.ends * shoots); left > 0 && order.length;) {
         const o = order.shift(), g = t.g, at = o.twig && [0, 1, 2].map((i) => o.e[i] - o.twig.from[i]), long = at ? Math.hypot(at[0], at[1], at[2]) : 0;
         let [x, y, z, dx, dy, dz] = o.e, cut = 1, size = w.part.len * (0.86 + 0.28 * o.s), b = Math.max(0, w.back) * size;
         if (w.twig) {
@@ -484,7 +498,7 @@ function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
           size = cut * w.part.len;
           [x, y, z] = o.twig.from; [dx, dy, dz] = at.map((q) => q / long); b = 0;
         } else if (at) b = Math.min(b, long);
-        const rise = -(dx * g[0] + dy * g[1] + dz * g[2]), v = (w.part.vary ? w.part.vary({ dy: rise }, o.v) : o.v) % variants;
+        const rise = -(dx * g[0] + dy * g[1] + dz * g[2]), v = partVariant(w.part, rise, o.v);
         if (w.how === 'hang') T.Y.set(g[0], g[1], g[2]); else if (w.how === 'up') T.Y.set(-g[0], -g[1], -g[2]); else T.Y.set(dx, dy, dz);
         T.Y.normalize();
         // As _wpPlace's: along its twig, +z is the sky's side; hanging or standing, it faces out.
@@ -568,9 +582,9 @@ function buildWoodyParts(plants, month, year, terrain) {
       const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
       const sit = part.sit || {}, of = (v, d) => (typeof v === 'function' ? v(stage, kind) : v == null ? d : v);
       const n = Math.min(F.frames.length - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
-      const how = of(sit.how, 'along'), back = of(sit.back, 0), variants = Math.max(1, part.variants || 1);
+      const how = of(sit.how, 'along'), back = of(sit.back, 0);
       for (let j = 0; j < n; j++) {
-        const turn = indHash(p) + j, v = (part.vary ? part.vary(F.frames[next + j], turn) : turn) % variants;
+        const turn = indHash(p) + j, v = partVariant(part, F.frames[next + j].dy, turn);
         const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
         let b = by.get(key);
         if (!b) {

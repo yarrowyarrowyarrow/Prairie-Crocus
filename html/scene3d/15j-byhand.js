@@ -391,6 +391,57 @@ function handEgg(len, rad, n, skew, p) {
   return out;
 }
 
+// ── small things, by the hundred (V4.71: the willows' until the other catkins wanted them) ──
+
+// Two triangles, a point at each end and widest `belly` of the way along.
+function handKite(part, p, t, side, len, wid, belly, c0, c1) {
+  const at = part.pos.length / 3, m = _hdAdd(p, _hdMul(t, len * belly)), h = _hdMul(side, wid / 2);
+  _hdVert(part, p, c0, 9, 0); _hdVert(part, _hdAdd(m, h), c0, 9, 0);
+  _hdVert(part, _hdAdd(p, _hdMul(t, len)), c1, 9, 0); _hdVert(part, _hdSub(m, h), c0, 9, 0);
+  part.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+}
+
+// One triangle, `wid` across at one end and a point at the other: `out` 1
+// widens away from its foot (a thread, with its anther), 0 narrows to its tip
+// (a seed case as the lighter build draws it).
+function handSliver(part, p, t, side, len, wid, out, c0, c1) {
+  const at = part.pos.length / 3, end = _hdAdd(p, _hdMul(t, len)), h = _hdMul(side, wid / 2), w = out ? end : p, q = out ? p : end;
+  _hdVert(part, q, out ? c0 : c1, 9, 0); _hdVert(part, _hdAdd(w, h), out ? c1 : c0, 9, 0); _hdVert(part, _hdSub(w, h), out ? c1 : c0, 9, 0);
+  part.idx.push(at, at + 1, at + 2);
+}
+
+// One seed case in the round: a point at its foot, fat `belly` of the way
+// along, drawn out to a long beak.
+function handPod(part, p, t, len, rad, belly, c0, c1, c2) {
+  const n = _hdPerp(t), b = _hdCross(t, n), at = part.pos.length / 3, sides = 3;
+  _hdVert(part, p, c0, 9, 0);
+  for (let j = 0; j < sides; j++) {
+    const a = j / sides * 6.2832;
+    _hdVert(part, _hdAdd(p, _hdAdd(_hdMul(t, len * belly), _hdAdd(_hdMul(n, Math.cos(a) * rad), _hdMul(b, Math.sin(a) * rad)))), c1, 9, 0);
+  }
+  _hdVert(part, _hdAdd(p, _hdMul(t, len)), c2, 9, 0);
+  for (let j = 0; j < sides; j++) {
+    const a = at + 1 + j, d = at + 1 + (j + 1) % sides;
+    part.idx.push(at, d, a, a, d, at + 1 + sides);
+  }
+}
+
+// Two ribbons crossed along a line, their edges in and out by turns: a string
+// of flowers or of beads as the lighter build draws it, ragged from every side.
+function handFrill(part, line, rad, rows, col) {
+  for (const turn of [0, 1]) {
+    const at = part.pos.length / 3;
+    let d = null;
+    for (let i = 0; i <= rows; i++) {
+      const k = i / rows, q = handAlong(line, k), w = rad(k) * (i % 2 ? 1 : 0.5);
+      d = d ? _hdUnit(_hdSub(d, _hdMul(q.dir, _hdDot(d, q.dir)))) : _hdPerp(q.dir);
+      const u = turn ? _hdCross(q.dir, d) : d;
+      for (const e of [-1, 1]) _hdVert(part, _hdAdd(q.at, _hdMul(u, w * e)), col(k, i % 2, e), 9, 0);
+    }
+    for (let i = 0; i < rows; i++) { const a = at + 2 * i; part.idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+}
+
 // ── hair ────────────────────────────────────────────────────────────────────
 // One painted sheet, four strips, read as a cut-out. **Silk**: hairs rising
 // close together from the foot of the card, each to its own length, leaning a
