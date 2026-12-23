@@ -316,6 +316,39 @@ console.log(JSON.stringify(out));""" % json.dumps({n: self.plants[n] for n in ("
                 self.assertGreater(along, 0.08 * cards, "none lies along its shoot: nothing was tested")
                 self.assertEqual(past, 0)
 
+    def test_from_any_side_a_shoot_has_leaves_on_it(self):
+        """A leaf card seen edge on is drawn in to its foot. Where all of a shoot's
+        lay one way they went together, and left a bare stick with its berries on
+        (V4.76): the last two now lie across each other. One end in a hundred
+        went bare on these three; the rule here is the shader's (22f `spSeen`)."""
+        got = run_node(_bodies() + """
+const PS = %s, out = {};
+const step = ([a, b], x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let G = null, cur = -1, C = [];
+{ const was = _hbEnds; _hbEnds = (g, ...a) => { G = g; g.shoots.forEach = function (f) { for (let i = 0; i < this.length; i++) { cur = i; f(this[i], i, this); } cur = -1; }; return was(g, ...a); }; }
+{ const was = _spLie; _spLie = (...a) => { const r = was(...a); if (cur >= 0) C.push([cur, a[1].slice(), r[0], r[1]]); return r; }; }
+for (const n in PS) {
+  C = []; buildWoodyGeo(PS[n], 0);
+  let bare = 0, all = 0; const far = Math.max(2.5, 1.6 * Math.max(G.P.H, 2 * G.P.R));
+  for (let q = 0; q < 8; q++) {
+    const eye = [far * Math.sin(q * 0.785 + 0.2), 1.65, far * Math.cos(q * 0.785 + 0.2)], most = new Map();
+    for (const [i, at, T, N] of C) {
+      if (G.shoots[i].on) continue;
+      const e = _lbUnit(_lbAdd(eye, at, -1)), S = _lbCross(T, N), w = Math.hypot(_hbDot(e, N), _hbDot(e, S)), x = _hbDot(e, N) / w, y = _hbDot(e, S) / w, on = _hbDot(e, T);
+      const t = SPRIG.turn * y * Math.max(-1, Math.min(1, x / SPRIG.over));
+      most.set(i, Math.max(most.get(i) || 0, step(SPRIG.slim, Math.sqrt(Math.max(0, 1 - on * on))) * step(SPRIG.thin, Math.abs(x * Math.cos(t) + y * Math.sin(t)))));
+    }
+    // (A shoot that points at the eye is a dot, and no stick.)
+    for (const [i, o] of most) { const s = G.shoots[i]; all++; if (o < 0.4 && Math.abs(_hbDot(_lbUnit(_lbAdd(s.b, s.a, -1)), _lbUnit(_lbAdd(eye, s.a, -1)))) < 0.85) bare++; }
+  }
+  out[n] = [bare / all, all];
+}
+console.log(JSON.stringify(out));""" % json.dumps({n: self.plants[n] for n in ("symphoricarpos albus", "salix petiolaris", "ribes hudsonianum")}))
+        for name, (bare, seen) in got.items():
+            with self.subTest(name):
+                self.assertGreater(seen, 200)
+                self.assertLess(bare, 0.007)
+
     def test_a_birch_is_open_and_the_sky_is_seen_through_it(self):
         """Through a paper birch's crown a third of what is behind it shows, by
         its photograph, in gaps all over it and not in a few large ones: it wears
