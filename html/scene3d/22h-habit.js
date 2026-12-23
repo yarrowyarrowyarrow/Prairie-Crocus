@@ -85,8 +85,8 @@ const HABITS = {
   salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
   'rosa arkansana': { stems: 2.2, foot: 0.8, rise: 0.6, first: 0.5, angle: 0.5, up: 1.6, droop: 0, fill: 0.9, jut: 0, wand: 0 },
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
-  'populus tremuloides': { thick: 0.78, limb: [0.25, 0.95], top: 0.88, bole: 0.25, crook: 0.1, clump: 0.14, sway: 0.01 },
-  'betula papyrifera': { thick: 0.85, limbs: 20, limb: [0.7, 1.1], top: 0.85, bole: 0.25, angle: 0.45, crook: 0.07, up: 0.9, sway: 0.012 },
+  'populus tremuloides': { open: 0.42, per: 4, fill: 0.65, jut: 0.2, thick: 0.78, limb: [0.25, 0.95], top: 0.88, bole: 0.25, crook: 0.1, clump: 0.09, sway: 0.01 },
+  'betula papyrifera': { open: 0.42, per: 3.5, fill: 0.7, clump: 0.05, jut: 0.12, thick: 0.85, limbs: 20, limb: [0.7, 1.1], top: 0.85, bole: 0.25, angle: 0.45, crook: 0.07, up: 0.9, sway: 0.012 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
 };
 
@@ -374,7 +374,7 @@ function _hbSizes(G, low, bare) {
 function _hbShrub(G, hb) {
   const P = G.P, rng = G.rng, { H, R } = P, N = _wdClamp(Math.round((P.trunks || P.stems) * (hb.stems || 1)), 1, WOODY_STEMS_MAX);
   const foot = (P.trunks ? P.base : P.clear) * H || 0, h = _hbSizes(G, foot && foot + 0.4 * G.P.gain * (P.sprig ? P.sprig.h : P.spray.h * P.L), foot);
-  const many = Math.max(N * 2, Math.round(P.cards / HABIT_PER_END[P.trunks ? 'tree' : 'shrub']));
+  const many = Math.max(N * 2, Math.round(P.cards / (hb.per || HABIT_PER_END[P.trunks ? 'tree' : 'shrub'])));
   const ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, lines = [];
   const thick = hb.thick * WOODY_PIPE * Math.sqrt(R * H / N);
   G.girth = _hbGirth(G.twig, _wdClamp(thick, 0.0015, 0.12), many / N);
@@ -399,7 +399,7 @@ function _hbShrub(G, hb) {
 function _hbTree(G, hb) {
   const P = G.P, rng = G.rng, { H, R } = P, N = P.trunks;
   if (N > 3) { _hbShrub(G, hb); return []; }
-  const h = _hbSizes(G, (P.base - 0.05) * H, 0), many = Math.max(24 * N, Math.round(P.cards / HABIT_PER_END.tree));
+  const h = _hbSizes(G, (P.base - 0.05) * H, 0), many = Math.max(24 * N, Math.round(P.cards / (hb.per || HABIT_PER_END.tree)));
   const r0 = Math.max(0.02, hb.thick * TRUNK_PIPE * H / Math.sqrt(N)), ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, trunks = [];
   G.girth = _hbGirth(G.twig, r0 * (1 - hb.bole), many / N);
   for (let i = 0; i < N; i++) {

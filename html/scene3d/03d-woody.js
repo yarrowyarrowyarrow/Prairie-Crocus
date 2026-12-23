@@ -413,7 +413,8 @@ function _woodyPlan(d, quality, p) {
 // painted spray stays, enlarged until the crown is covered.
 function _woodyBranchEnds(P, p, tris) {
   const n = Math.max(1, Math.floor(tris / 2));
-  const area = P.area * (p && P.needles ? P.open || 1 : 1);              // (a pine's crown is open, 03e-crowns.js)
+  const hb = p && !P.needles && window.woodyHabitFor && woodyHabitFor(p);
+  const area = P.area * (p && P.needles ? P.open || 1 : hb && hb.open || 1);   // (a pine's crown is open, 03e-crowns.js; a birch's, 22h-habit.js)
   P.sprig = p && typeof woodySprigFor === 'function' ? woodySprigFor(p, area, n) : null;
   if (P.sprig) P.need = SPRIG.cover * area / (P.sprig.leaf * SPRIG.seen);
   _woodyCards(P, tris);

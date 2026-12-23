@@ -397,29 +397,35 @@ function buildArchetypes() {
 // bark and an oak's furrowed bark are genuinely different shaders' worth of
 // look, and plants are already bucketed into one InstancedMesh per archetype
 // variant, so this is one lookup per bucket rather than a per-plant cost.
+//
+// `wind` is how far a plant bends, a share of its height at its top in a fresh
+// wind: SWAY for everything that stands on one skeleton, its wood, its leaves
+// and what a model puts among them (V4.76). Until then a crown's leaves had a
+// figure four times its branches', and slid over them: at the top of a grown
+// birch by a metre each way. A crown too full to see into had hidden it.
+//
+// `toss` is how its leaves move on the twigs that hold them, and the STIFFNESS
+// CLASS (F68), ordered the way the plants are: a mature spruce's needles (0.03)
+// barely move in wind that has a grass blade (0.11) lying flat, a broadleaf
+// crown (0.07) tosses, and a forb leaf (0.09) flutters. Multiplied by the site's
+// real wind speed through uWindAmp, so a calm June day and a 40 km/h chinook
+// are visibly different weather on the same yard.
+const SWAY = 0.015;
 const MAT_PRESETS = {
-  bark: { key: 'bark', detailKind: 'bark', roughness: 0.92, wind: 0.015,
+  bark: { key: 'bark', detailKind: 'bark', roughness: 0.92, wind: SWAY,
           vertexColors: true, detailScale: 1.0, detailAmount: 0.5 },
-  crown: { key: 'crown', detailKind: 'leaf', roughness: 0.85, wind: 0.07,
+  crown: { key: 'crown', detailKind: 'leaf', roughness: 0.85, wind: SWAY, toss: 0.07,
            vertexColors: true, doubleSide: true, detailScale: 9.0,
            detailAmount: 0.34 },
   shrubLeaf: { key: 'shrubLeaf', detailKind: 'leaf', roughness: 0.82,
-               wind: 0.06, vertexColors: true, flatShading: true,
+               wind: SWAY, toss: 0.06, vertexColors: true, flatShading: true,
                doubleSide: true, detailScale: 12.0, detailAmount: 0.30 },
   herbLeaf: { key: 'herbLeaf', detailKind: 'leaf', roughness: 0.8, wind: 0.09,
               vertexColors: true, doubleSide: true, detailScale: 14.0,
               detailAmount: 0.28 },
   // Conifers wear needles, which have one surface and no class axis — their one
   // visible mark is the pale stomatal band running the needle's length.
-  //
-  // `wind` is also the STIFFNESS CLASS (F68). It always varied by material and
-  // nothing said why; the values are now deliberate and ordered the way the
-  // plants are: a trunk (0.015) is rigid, a mature spruce's needle crown (0.03)
-  // barely moves in wind that has a grass blade (0.11) lying flat, a broadleaf
-  // crown (0.07) tosses, and a forb leaf (0.09) flutters. Multiplied by the
-  // site's real wind speed through uWindAmp, so a calm June day and a 40 km/h
-  // chinook are visibly different weather on the same yard.
-  needle: { key: 'needle', detailKind: 'needle', roughness: 0.88, wind: 0.03,
+  needle: { key: 'needle', detailKind: 'needle', roughness: 0.88, wind: SWAY, toss: 0.03,
             vertexColors: true, doubleSide: true, detailScale: 22.0,
             detailAmount: 0.30 },
 };
@@ -428,7 +434,7 @@ function ensurePlantMats() {
   if (MATS) return;
   if (!SHADOW_TEX) SHADOW_TEX = makeShadowTexture();
   MATS = {
-    branch:  plantMaterial({ roughness: 0.92, wind: 0.015,
+    branch:  plantMaterial({ roughness: 0.92, wind: SWAY,
                detail: 'bark.furrowed', detailScale: 1.0, detailAmount: 0.5 }),
     // Tree crowns became part-ribbon in V2.29: the OUTERMOST clumps are now
     // rosettes of real leaf cards (assetlib/flora_trees.py) so a birch's

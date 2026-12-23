@@ -267,9 +267,25 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy,", woody)
         self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.base * 0.9);", crowns)
 
+    def test_a_plant_bends_as_one(self):
+        """A crown's leaves had a sway four times its branches' and slid over
+        them, by a metre at the top of a grown birch, and what a model puts among
+        the leaves went with the leaves (V4.76). One figure bends them all, and a
+        leaf's own toss is about the twig that holds it."""
+        code = _js("04-quality.js")
+        got = run_node(code[code.index("const SWAY ="):code.index("function ensurePlantMats(")] + "console.log(JSON.stringify(MAT_PRESETS));")
+        for name in ("crown", "shrubLeaf", "needle"):
+            self.assertEqual(got[name]["wind"], got["bark"]["wind"], name)
+        self.assertLess(got["needle"]["toss"], got["shrubLeaf"]["toss"], "needles are stiffer than leaves")
+        self.assertIn("branch:  plantMaterial({ roughness: 0.92, wind: SWAY,", code)
+        self.assertIn("  const wind = MAT_PRESETS.bark.wind;\n", _js("22k-woodyparts.js"))
+        look = _js("22f-spraylook.js")
+        self.assertIn("applyWindShader(shader, wind, stiff, false, _spToss(toss));", look)
+        self.assertIn("'|' + toss + JSON", look, "the program's key must tell two tosses apart")
+
     def test_the_wind_takes_a_host_and_the_kit_passes_it(self):
         surface, kit, cards = _js("01b-surface.js"), _js("15j-byhand.js"), _js("15ia-handcards.js")
-        self.assertIn("function applyWindShader(shader, strength, stiffness, host)", surface)
+        self.assertIn("function applyWindShader(shader, strength, stiffness, host, more)", surface)
         self.assertIn("applyWindShader(shader, strength, opts.stiffness ?? 1.0, opts.host);", surface)
         self.assertIn("(opts.host ? '|h' : '')", surface, "the program's key must tell the two shaders apart")
         self.assertEqual(surface.count("_windSway("), 3, "one formula, for a plant's own vertices and for what sits on it")
@@ -645,7 +661,7 @@ class ThePureParts(unittest.TestCase):
         got = run_node(_with_three("""
 const sites = [{ x: 0.4, y: 0.6, z: 0.1, fx: 0.2, fy: 0.5, fz: 0, len: 0.3 }, { x: -0.3, y: 0.8, z: 0, fx: -0.3, fy: 0.5, fz: 0.1, len: 0.3 }];
 let reach;
-globalThis.MAT_PRESETS = { crown: { wind: 0 }, shrubLeaf: { wind: 0 } };
+globalThis.MAT_PRESETS = { bark: { wind: 0 } };
 globalThis.vineHostOf = () => ({ x: 3, z: -2, gy: 0.5, rotY: 0.7, sxz: 4, sy: 8, geos: [{ userData: { sites: sites, gain: 1.3, woody: {}, reach: reach } }] });
 const p = { season: { look: 'green' } }, ask = (r) => { reach = r; return partFrames(p, 6).frames; };
 console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55) }));"""))
@@ -672,7 +688,7 @@ console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55)
         got = run_node(_with_three("""
 const sites = [];
 for (let i = 0; i < 4000; i++) sites.push({ x: 0.1, y: (8000 - i) / 1000, z: 0, fx: 0, fy: (7800 - i) / 1000, fz: 0, len: 0.3 });
-globalThis.MAT_PRESETS = { crown: { wind: 0 }, shrubLeaf: { wind: 0 } };
+globalThis.MAT_PRESETS = { bark: { wind: 0 } };
 globalThis.vineHostOf = () => ({ x: 0, z: 0, gy: 0, rotY: 0, sxz: 1, sy: 1, geos: [{ userData: { sites: sites, gain: 1.3, woody: {} } }] });
 const p = { season: { look: 'green' } }, total = [];
 const ends = (most, spread) => { const F = partFrames(p, 5, most, spread); total.push(F.total); return F.frames.map((f) => Math.round(8000 - f.y * 1000)); };

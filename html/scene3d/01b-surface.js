@@ -278,7 +278,8 @@ function detailTexture(kind) {
 // from `aAt` (the plant's own frame, a unit tall; its material's `wind`). It is
 // the one formula (_windSway) either way, so a cluster rides with its leaves.
 // Without `host` not one character of the shader differs from before.
-function applyWindShader(shader, strength, stiffness, host) {
+// (`more`: what else of its own moves, written where the gust and the shelter are known.)
+function applyWindShader(shader, strength, stiffness, host, more) {
   for (const u of ['uTime', 'uWindDir', 'uWindAmp', 'uGust', 'uShelter',
                    'uShelterRect', 'uHasShelter'])
     shader.uniforms[u] = windUniforms[u];
@@ -323,6 +324,7 @@ function applyWindShader(shader, strength, stiffness, host) {
       // Along the wind, not along a hard-coded diagonal.
       '  transformed.x += wv * amp * uWindDir.x;',
       '  transformed.z += wv * amp * uWindDir.y;',
+      more || '',
       '}',
     ]).join('\n'));
 }

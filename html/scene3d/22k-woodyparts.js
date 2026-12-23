@@ -264,12 +264,8 @@ function partFrames(p, month, most, spread, over) {
                   ox: out > 1e-6 ? ox / out : 1, oz: out > 1e-6 ? oz / out : 0,
                   ux: st.x + vx * k, uy: st.y + vy * k, uz: st.z + vz * k, vx: vx * reach, vy: vy * reach, vz: vz * reach });
   }
-  // How stiff the plant is where its parts sit: its wood's sway out of leaf,
-  // its leaves' in leaf (04-quality.js gives a tree needles by the same rule).
-  const tree = p.drawn && p.drawn.body === 'crown';
-  const needles = tree && (p.foliage_type === 'evergreen' || !!(typeof profileFor === 'function' && profileFor(p).conifer));
-  const wind = bare ? MAT_PRESETS.bark.wind
-    : tree ? (needles ? MAT_PRESETS.needle.wind : MAT_PRESETS.crown.wind) : MAT_PRESETS.shrubLeaf.wind;
+  // How far the plant bends where its parts sit: as its wood does, and its leaves (04-quality.js SWAY).
+  const wind = MAT_PRESETS.bark.wind;
   return { frames: frames, total: sites.length, gain: geo.userData.gain || 1, scale: counted ? grown / counted : 1,
            twig: geo.userData.sprig ? geo.userData.sprig.row.twig : null,
            bare: bare, wind: wind, host: [host.x, host.z, host.rotY, host.sxz], gy: host.gy };

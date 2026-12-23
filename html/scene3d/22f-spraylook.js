@@ -322,16 +322,23 @@ function sprigMaterial(preset, cut) {
   mat = new THREE.MeshLambertMaterial({ map: cut.map, alphaToCoverage: cut.soft && !haze, side: THREE.DoubleSide, vertexColors: true });
   if (haze) Object.assign(mat, { transparent: true, depthWrite: false, forceSinglePass: true });
   else mat.alphaTest = SPRIG_CAST;               // for its shadow only (three.js takes that from here): the shader below cuts by its own rule
-  const wind = preset.wind || 0, stiff = preset.stiffness == null ? 1 : preset.stiffness;
+  const wind = preset.wind || 0, stiff = preset.stiffness == null ? 1 : preset.stiffness, toss = preset.toss || 0;
   mat.onBeforeCompile = (shader) => {
     applySprigLook(shader, cut);
-    if (wind > 0) applyWindShader(shader, wind, stiff);
+    if (wind > 0) applyWindShader(shader, wind, stiff, false, _spToss(toss));
   };
-  mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.over, SPRIG.thin, SPRIG.many, SPRIG.crisp]);
+  mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + '|' + toss + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.over, SPRIG.thin, SPRIG.many, SPRIG.crisp]);
   mat.userData.sprig = { state: cut.state, h: cut.sprig.h, leaves: cut.sprig.leaves };
   cut.mats.set(preset.key, mat);
   return mat;
 }
+
+// The leaves tossing on the twig that holds them (V4.76; 04-quality.js `toss`):
+// a card swings about its own foot, a few degrees, to a beat of its own and a
+// little more downwind than up. The branch under it has already swayed.
+const _spToss = (k) => (k > 0 ? `  float spBeat = 6.2832 * fract( vSpOwn ), spPace = 1.8 + 1.4 * fract( 7.0 * vSpOwn );
+  transformed += aSide.y * length( aAlong.xyz ) * ${(1.2 * k).toFixed(4)} * uWindAmp * gust * shelter * ( normal * sin( uTime * spPace + spBeat )
+    + vec3( uWindDir.x, 0.0, uWindDir.y ) * ( 0.4 + 0.6 * sin( uTime * spPace * 0.63 + 2.0 * spBeat ) ) );` : '');
 
 // An even chance for a place on this card, the same from one frame to the next
 // and another on the card behind it (`_SP_OWN`, a number of the card's own).
