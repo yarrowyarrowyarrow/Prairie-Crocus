@@ -214,7 +214,8 @@ function stageGround(mat, bounds) {
   const r = Math.hypot(w, d) / 2;
   _STAGE_U.uStageC.value.set((bounds.min_x + bounds.max_x) / 2, -(bounds.min_y + bounds.max_y) / 2);
   _STAGE_U.uStageR.value.set(r, r * STAGE_FADE_TO);
-  if (mat.userData.stageGround) return mat;
+  // Ground with a look of its own fades by the same two numbers (02h-groundlook.js).
+  if (mat.userData.stageGround || mat.userData.ground) return mat;
   mat.userData.stageGround = true;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, _STAGE_U);

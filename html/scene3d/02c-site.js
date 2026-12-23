@@ -165,13 +165,17 @@ function siteMat(kind, month, raised) {
   // (it stays green through October, yellowing a little).
   const asleep = look.meadow ? ground === 'dormant' || ground === 'waking'
     : ground === 'waking' && !!look.asleep;
-  const key = kind + (winter ? '|w' : asleep ? '|d' : '') + (raised ? '|up' : '');
+  // Built of its own pieces and photographed (V4.81, 02h-groundlook.js), where
+  // the detail is not Stylised and the ground is not under snow.
+  const real = !winter && typeof groundMaterial === 'function' && QUALITY > 0;
+  const key = kind + (winter ? '|w' : asleep ? '|d' : '') + (raised ? '|up' : '') + (real ? '|real' : '');
   let mat = SITE_MATS[key];
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
                    depthWrite: !!raised || kind === 'pale' };      // 'pale' is the ground itself
     if (!opts.depthWrite) Object.assign(opts, _sitePulled());
-    if (winter && kind === 'water') {
+    mat = real ? groundMaterial(kind, asleep, opts) : null;
+    if (mat) { /* its own square */ } else if (winter && kind === 'water') {
       Object.assign(opts, { color: 0xcbd9e4, roughness: 0.35 });      // ice
     } else if (winter) {
       // Snow lies on soft ground; a path, paving and the street are packed.
@@ -183,7 +187,7 @@ function siteMat(kind, month, raised) {
       opts.map = _siteTexture(asleep ? Object.assign({}, look, look.asleep) : look,
                               451 + look.rank * 17 + kind.length);
     }
-    mat = SITE_MATS[key] = new THREE.MeshStandardMaterial(opts);
+    mat = SITE_MATS[key] = mat || new THREE.MeshStandardMaterial(opts);
     mat.userData.look = kind;
   }
   // Lawn and meadow turn with the season, as the ground always has.
@@ -253,11 +257,13 @@ function drapedShape(ring, terrain, lift, tile) {
   return geo;
 }
 
+let _streetRun = 0;          // how far along its street a stretch begins (V4.81)
 function _surfaceMesh(group, ring, kind, mat, terrain, name, lift) {
   if (!ring || ring.length < 3) return null;
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
   const mesh = new THREE.Mesh(drapedShape(ring, terrain,
     _SITE_LIFT_M * (look.rank + 1) + (lift || 0), look.tile), mat);
+  if (mat.defines && mat.defines.GD_RUN) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;
   // Of two of a rank, the one drawn on the map last lies over the other.
@@ -374,8 +380,10 @@ function buildLines(group, lines, terrain, month) {
 function buildSite(group, sc) {
   const t = sc.terrain || null, m = sc.month;
   setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
+  if (typeof groundShade === 'function' && QUALITY > 0) groundShade(sc);       // V4.81
   const street = sc.street || null;
   if (street) {
+    _streetRun = 0;
     // The street runs 150 m each way, past the stage: it fades into the haze
     // with the ground (V3.99, F313, 02-plants.js), or it stood out of it as
     // a hard strip. Its looks are only the street's, so they are patched.

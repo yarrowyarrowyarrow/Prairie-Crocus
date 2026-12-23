@@ -27,6 +27,11 @@ window.SCENE3D_CHUNKS = [
   // V4.63 (F369): bark's patterns, and how one is worn round its own stem. Used by
   // 01b-surface.js's material, 03d-woody.js and 03e-crowns.js, all at build.
   'scene3d/02f-bark.js',
+  // V4.81 (F393): a square of each ground built of its own pieces and photographed
+  // from above, and how the ground is lit by it. Called by 02c-site.js at build,
+  // through typeof guards.
+  'scene3d/02g-ground.js',
+  'scene3d/02h-groundlook.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count

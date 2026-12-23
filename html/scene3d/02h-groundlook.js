@@ -1,0 +1,291 @@
+// html/scene3d/02h-groundlook.js — how the ground takes the light (V4.81, F393).
+//
+// Part of the Prairie Crocus 3D viewer: a classic script sharing the global
+// scope with its siblings (see any chunk's header). No ES import or export.
+//
+// 02g-ground.js builds a square of each ground and says, for every millimetre,
+// its colour, which way it faces and how high it stands. This lays them over the
+// yard, four things a painted sheet does not have:
+//
+//   * **Depth, near the eye.** The eye's line is followed down among the blades
+//     until it meets one, and the sun's back up from there: a crumb has a lit
+//     side, a dark side and a shadow. Past a few steps a blade is thinner than
+//     a pixel, and what is drawn is the mean of all that, taken from the same
+//     square (`groundMeans`), so nothing changes where one gives way to the
+//     other.
+//   * **Light through a lawn.** Looking toward the sun, grass glows.
+//   * **Slow changes.** A square is even, or its middle would show as a grid
+//     across the yard; tufts, patches and hues are laid over it, at sizes that
+//     share no measure with it.
+//   * **What stands on it.** Under a shrub and along a wall there is less sky.
+//     One picture of the yard from above says how much (`groundShade`).
+//
+// And two things at an edge: grass hangs over a bed's (`buildFringe`), and a
+// road has a gutter, a sidewalk its joints (the `run` of a street).
+//
+// Stylised detail and winter keep the painted look (02c-site.js).
+
+// How each changes over the yard: by the hand's breadth, by the step, and in
+// hue; how much it shines; and `glow`, light through it when the sun is ahead.
+const GROUND_LOOK = {
+  lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.15, 0.17, 0.75], shine: 0.05, glow: 0.55 },
+  bed:         { of: 'bed', vary: [0.12, 0.2, 0.0], shine: 0.0, glow: 0 },
+  mulch:       { of: 'mulch', vary: [0.1, 0.14, 0.0], shine: 0.02, glow: 0 },
+  road:        { of: 'road', vary: [0.05, 0.12, 0.0], shine: 0.05, glow: 0, run: 1, far: true },
+  sidewalk:    { of: 'sidewalk', vary: [0.05, 0.1, 0.15], shine: 0.02, glow: 0, run: 2, far: true },
+};
+
+// Shared by every ground: whether the near is followed (28-adapt.js turns it off
+// on a machine that cannot keep up), the slow changes, and the yard's shade.
+const GROUND_U = { uGdNear: { value: 1 }, uGdWide: { value: null }, uGdShade: { value: null }, uGdShadeBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
+
+// Slow changes, four of them in one picture that repeats: patches, hue, what is
+// between, and tufts.
+function _gdWide() {
+  if (GROUND_U.uGdWide.value) return;
+  const N = 256, data = new Uint8Array(N * N * 4), oct = (seed, cells, n) => { const w = Array.from({ length: n }, (_, k) => groundWave(seed + k, cells << k)); return (u, v) => { let s = 0, a = 0.5, t = 0; for (const f of w) { s += a * f(u, v); t += a; a *= 0.55; } return s / t; }; };
+  const four = [oct(601, 4, 5), oct(631, 3, 4), oct(661, 9, 4), oct(691, 18, 3)];
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++) for (const f of four) data[i++] = Math.max(0, Math.min(255, 127.5 + (f((x + 0.5) / N, (y + 0.5) / N) - 0.5) * 420));
+  GROUND_U.uGdWide.value = _gdTexture(data, N, N, false, true);
+}
+
+// ── the shader ──────────────────────────────────────────────────────────────
+
+const _GD_VERT = `varying vec3 vGdW;
+#ifdef GD_RUN
+attribute vec3 aRun; varying vec3 vGdRun;
+#endif
+#ifdef GD_EDGE
+attribute vec4 aEdge; varying vec4 vGdEdge;
+#endif
+`;
+const _GD_PARS = `varying vec3 vGdW;
+uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade;
+uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let through, texels a metre; vary: tufts, patches, hue, shine
+uniform float uGdNear, uGdGlow;
+float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
+vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
+#ifdef GD_RUN
+varying vec3 vGdRun;                             // metres along the street, metres from its middle, half its width
+uniform vec2 uStageC, uStageR;
+float gdHash( float n ) { return fract( sin( n * 91.3458 ) * 47453.5453 ); }
+#endif
+#ifdef GD_EDGE
+varying vec4 vGdEdge;                            // metres along the edge, across it (0 to 1), and which way it runs
+#endif
+`;
+
+// The place on the square an eye at \`v\` sees, from where its line meets the
+// tops: (east, north, up), up is toward the sky. \`at\` in squares.
+const _GD_NEAR = `
+vec2 gdMeet( vec2 at, vec3 v, float lod, out float high ) {
+  float z = 1.0, was = 1.0, h = textureLod( uGdFace, at, lod ).a, hWas = h;
+  vec2 go = - v.xy / ( v.z + 0.1 ) * uGdSize.y * uGdSize.x / float( GD_STEPS );
+  for ( int i = 0; i < GD_STEPS; i ++ ) {
+    if ( h >= z ) break;
+    was = z; hWas = h; z -= 1.0 / float( GD_STEPS ); at += go;
+    h = textureLod( uGdFace, at, lod ).a;
+  }
+  float over = h - z, under = was - hWas, k = over > 0.0 ? over / max( over + under, 1e-4 ) : 0.0;
+  high = mix( h, hWas, k ); return at - go * k;
+}
+// How much of the sun reaches a place \`high\` up, what stands toward it in the way.
+float gdReach( vec2 at, float high, vec3 l, float lod ) {
+  vec2 go = l.xy / max( l.z, 0.08 ) * uGdSize.y * uGdSize.x * ( 1.0 - high ); float lit = 1.0;
+  for ( int i = 1; i <= GD_SHADE_STEPS; i ++ ) {
+    float t = float( i ) / float( GD_SHADE_STEPS ); t *= t;
+    lit = min( lit, 1.0 - clamp( ( textureLod( uGdFace, at + go * t, lod ).a - high - 0.03 - t * ( 1.0 - high ) ) * 9.0, 0.0, 1.0 ) );
+  }
+  return lit;
+}
+`;
+
+const _GD_MAP = `
+vec3 gdV = cameraPosition - vGdW; float gdFar = length( gdV ); gdV /= gdFar;
+vec3 gdN = inverseTransformDirection( normalize( vNormal ), viewMatrix ); if ( gdN.y < 0.0 ) gdN = - gdN;
+vec3 gdT = normalize( vec3( 1.0, 0.0, 0.0 ) - gdN * gdN.x ), gdB = cross( gdN, gdT );
+vec3 gdL = vec3( 0.0, 1.0, 0.0 );
+#if NUM_DIR_LIGHTS > 0
+gdL = inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix );
+#endif
+vec2 gdM = vec2( vGdW.x, - vGdW.z );
+#ifdef GD_EDGE
+gdT = normalize( vec3( vGdEdge.z, 0.0, - vGdEdge.w ) - gdN * dot( gdN, vec3( vGdEdge.z, 0.0, - vGdEdge.w ) ) ); gdB = cross( gdN, gdT );
+vec2 gdAt = vGdEdge.xy * vec2( uGdSize.x, 1.0 );
+#else
+vec2 gdAt = gdM * uGdSize.x;
+#endif
+vec3 gdEye = vec3( dot( gdV, gdT ), dot( gdV, gdB ), max( dot( gdV, gdN ), 0.03 ) ), gdRay = vec3( dot( gdL, gdT ), dot( gdL, gdB ), dot( gdL, gdN ) );
+vec2 gdDx = dFdx( gdAt ), gdDy = dFdy( gdAt );
+float gdClose = uGdNear * ( 1.0 - smoothstep( 2.6, 6.0, gdFar ) ), gdHigh = 0.5, gdReached = 1.0;
+#ifndef GD_EDGE
+if ( gdClose > 0.0 ) {
+  float lod = max( 0.0, 0.5 * log2( max( min( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) + log2( uGdSize.w / uGdSize.x ) );
+  vec2 met = gdMeet( gdAt, gdEye, lod, gdHigh );
+  gdAt = mix( gdAt, met, min( 1.0, gdClose * 3.0 ) );
+  gdReached = gdReach( gdAt, gdHigh, gdRay, lod );
+}
+#endif
+vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy ), gdFace = textureGrad( uGdFace, gdAt, gdDx, gdDy );
+vec3 gdTilt = vec3( gdFace.xy * 2.0 - 1.0, 0.0 ); gdTilt.z = sqrt( max( 0.02, 1.0 - dot( gdTilt.xy, gdTilt.xy ) ) );
+float gdCos = dot( gdTilt, gdRay );
+#ifdef GD_EDGE
+gdSun = ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ) * mix( 0.35, 1.0, gdFace.b ); gdSky = gdFace.b;
+#else
+vec4 gdMean = texture2D( uGdMean, vec2( gdEye.z, max( gdRay.z, 0.0 ) ) * ( 1.0 - 1.0 / GD_MEAN ) + 0.5 / GD_MEAN );
+gdSun = mix( gdMean.r, gdReached * ( max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 ) ), gdClose );
+gdSky = mix( gdMean.g, gdFace.b, gdClose );
+gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
+#endif
+// Slow changes, over whatever it is.
+vec4 gdWideA = texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 ), gdWideB = texture2D( uGdWide, gdTurn( gdM, 0.956, - 0.292 ) / 2.9 );
+gdColour.rgb *= 1.0 + uGdVary.x * ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
+gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );
+float gdShineBy = 1.0;
+#ifdef GD_RUN
+GD_STREET
+#endif
+gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
+#ifndef GD_EDGE
+gdColour.a = 1.0;
+#endif
+diffuseColor *= gdColour;
+gdNormal = normalize( mix( gdN, gdT * gdTilt.x + gdB * gdTilt.y + gdN * gdTilt.z, 0.35 + 0.4 * gdClose ) );
+// Toward the sun a blade is seen against it: what it lets by is yellower than what it sends back.
+float gdAhead = max( 0.0, - dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) );
+gdThrough = uGdGlow * gdAhead * gdAhead * ( 1.0 - 0.55 * gdEye.z ) * ( 1.0 - 0.5 * gdRay.z ) * mix( 0.6, gdHigh * gdReached, gdClose ) * pow( max( diffuseColor.rgb, 0.0 ), vec3( 0.8 ) ) * vec3( 1.15, 1.1, 0.4 );
+gdShine = uGdVary.w * gdShineBy * pow( max( 0.0, dot( gdTilt, normalize( gdEye + gdRay ) ) ), 18.0 ) * mix( 0.7, gdReached, gdClose );
+`;
+
+// A street's own marks, by where they are along it and from its middle. The
+// road: the tar at its joints, the wheels' tracks, a concrete gutter and the
+// top of its curb. The sidewalk: a slab a metre and a half, each its own tone.
+const _GD_STREET = {
+  1: `float gdAcross = abs( vGdRun.y ), gdHalf = vGdRun.z, gdEdgeAt = gdHalf - gdAcross;
+float gdLane = abs( gdAcross - gdHalf * 0.46 ), gdWheel = exp( - pow( ( gdLane - 0.78 ) / 0.3, 2.0 ) );
+gdColour.rgb *= 1.0 + 0.1 * gdWheel - 0.1 * exp( - pow( gdLane / 0.34, 2.0 ) );
+float gdCell = floor( vGdRun.x / 8.0 ), gdTar = 9.0;
+for ( float k = - 1.0; k <= 1.0; k += 1.0 ) {
+  float c = gdCell + k, where = ( c + 0.5 + 0.7 * ( gdHash( c ) - 0.5 ) ) * 8.0;
+  vec4 wob = texture2D( uGdWide, vec2( vGdRun.y * 0.045 + gdHash( c + 0.3 ), 0.37 + gdHash( c + 0.7 ) ) );
+  gdTar = min( gdTar, abs( vGdRun.x - where - ( wob.r - 0.5 ) * 0.9 - ( wob.a - 0.5 ) * 0.16 ) + step( 0.7, gdHash( c + 0.9 ) ) * 9.0 );
+}
+vec4 gdSeam = texture2D( uGdWide, vec2( vGdRun.x * 0.021, 0.71 ) );
+gdTar = min( gdTar, abs( vGdRun.y - ( gdSeam.r - 0.5 ) * 0.22 ) + 0.012 );
+float gdWet = 1.0 - smoothstep( 0.018, 0.03 + fwidth( gdTar ), gdTar ); gdWet *= min( 1.0, 0.035 / max( fwidth( gdTar ), 0.001 ) );
+gdColour.rgb = mix( gdColour.rgb, vec3( 0.018 ), 0.85 * gdWet ); gdShineBy = 1.0 + 3.0 * gdWet;
+if ( gdHalf > 2.6 ) {
+  float w = fwidth( gdEdgeAt ), in_ = 1.0 - smoothstep( 0.42 - w, 0.42 + w, gdEdgeAt );
+  float grain = dot( gdColour.rgb, vec3( 0.3333 ) );
+  vec3 kerb = vec3( 0.33, 0.32, 0.29 ) * ( 0.8 + 1.6 * grain ) * ( 0.94 + 0.12 * gdHash( floor( vGdRun.x / 3.0 ) ) );
+  float lip = smoothstep( 0.15 + w, 0.17 + w, gdEdgeAt ) * ( 1.0 - smoothstep( 0.2, 0.25 + w, gdEdgeAt ) );
+  kerb *= 1.0 - 0.5 * lip * min( 1.0, 0.05 / max( w, 0.001 ) );
+  kerb *= 1.0 - 0.35 * ( 1.0 - smoothstep( 0.005, 0.012 + fwidth( vGdRun.x ), abs( fract( vGdRun.x / 3.0 ) - 0.5 ) * 0.0 + abs( mod( vGdRun.x, 3.0 ) - 1.5 ) ) ) * min( 1.0, 0.012 / max( fwidth( vGdRun.x ), 0.001 ) );
+  gdColour.rgb = mix( gdColour.rgb, kerb, in_ );
+  // Grit gathers along it.
+  gdColour.rgb = mix( gdColour.rgb, vec3( 0.2, 0.18, 0.15 ), 0.45 * smoothstep( 0.75, 0.42, gdEdgeAt ) * ( 1.0 - in_ ) * gdWideB.b );
+}`,
+  2: `float gdSlab = floor( vGdRun.x / 1.5 ), gdW = max( fwidth( vGdRun.x ), 0.0008 ), gdJoint = abs( fract( vGdRun.x / 1.5 + 0.5 ) - 0.5 ) * 1.5, gdRim = vGdRun.z - abs( vGdRun.y );
+gdColour.rgb *= 0.93 + 0.15 * gdHash( gdSlab ) + 0.05 * ( gdWideB.r - 0.5 );
+gdColour.rgb *= 1.0 - 0.62 * ( 1.0 - smoothstep( 0.004, 0.006 + gdW, gdJoint ) ) * min( 1.0, 0.012 / gdW );
+gdColour.rgb *= 1.0 - 0.1 * smoothstep( 0.06, 0.0, gdJoint ) - 0.12 * smoothstep( 0.09, 0.0, gdRim );`,
+};
+
+const _GD_LIGHT = `#include <lights_physical_pars_fragment>
+void RE_Direct_Ground( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal,
+    const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+  reflectedLight.directDiffuse += directLight.color * ( gdSun * BRDF_Lambert( material.diffuseColor ) + gdThrough * RECIPROCAL_PI + vec3( gdShine ) );
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Ground`;
+
+// A material lit as `made`'s square is. \`run\` is a street's (1 the road, 2 the
+// sidewalk), \`edge\` a fringe's. Everything that differs from ground to ground is
+// a uniform, so there are three programs for all of them.
+function groundLit(mat, made, look, run, edge) {
+  _gdWide();
+  const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
+    uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow } };
+  mat.map = made.map; mat.userData.ground = own;
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: 12, GD_SHADE_STEPS: 6, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {});
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, GROUND_U, own, run ? _STAGE_U : {});
+    shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+#ifdef GD_RUN
+vGdRun = aRun;
+#endif
+#ifdef GD_EDGE
+vGdEdge = aEdge;
+#endif`);
+    let f = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', _GD_LIGHT + _GD_NEAR)
+      .replace('#include <map_fragment>', _GD_MAP.replace('GD_STREET', _GD_STREET[run] || ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( gdNormal, 0.0 ) ).xyz );')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= gdSky;');
+    if (run) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
+    shader.fragmentShader = _GD_PARS + f;
+  };
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '');
+  return mat;
+}
+
+// The material for a drawn surface of `kind`, `asleep` in spring, or null for
+// one with no square of its own (the caller paints it as before).
+function groundMaterial(kind, asleep, opts) {
+  const look = GROUND_LOOK[kind];
+  if (!look || typeof QUALITY === 'undefined' || QUALITY === 0) return null;
+  const made = groundSquare(asleep && look.asleep || look.of);
+  if (!made) return null;
+  const mat = groundLit(new THREE.MeshStandardMaterial(Object.assign({}, opts, { roughness: 1 })), made, look, look.run, false);
+  mat.userData.look = kind;
+  return mat;
+}
+
+// ── how much sky the ground sees ────────────────────────────────────────────
+
+// The yard from above, white where the whole sky is seen: dimmed under every
+// plant by its spread, along every wall by its height. The sun's own shadows are
+// the shadow map's; this is what is left where there is no sun, and what a plant
+// had none of: it stood on ground as bright as open lawn.
+function groundShade(sc) {
+  const b = sc && (sc.focus || sc.bounds);
+  if (!b || typeof document === 'undefined') return;
+  const N = 512, pad = 3, x0 = b.min_x - pad, y0 = b.min_y - pad, w = b.max_x - b.min_x + 2 * pad, h = b.max_y - b.min_y + 2 * pad;
+  let cv = groundShade.canvas; if (!cv) { cv = groundShade.canvas = document.createElement('canvas'); cv.width = cv.height = N; }
+  const g = cv.getContext('2d'), sx = N / w, sy = N / h, X = (x) => (x - x0) * sx, Y = (y) => N - (y - y0) * sy;
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'multiply';
+  const bare = seasonLeavesDown(sc.month);
+  for (const p of (sc.plants || []).filter(standing)) {
+    const leafy = /evergreen/.test(p.foliage_type || '') || !bare, woody = /tree|shrub/.test(p.plant_type || ''), tall = p.height_m || 0.3, r = Math.max(0.1, (p.canopy_m || 0.4) / 2);
+    // A crown high up shades wide and faintly, a bush at its foot and hard.
+    const lifted = woody ? Math.min(1, Math.max(0, (tall - 2.5) / 6)) : 0, k = (woody ? 0.72 - 0.34 * lifted : 0.55) * (leafy ? 1 : woody ? 0.35 : 0.4), R = r * (1.15 + 0.5 * lifted) + 0.04;
+    const px = X(p.x), py = Y(p.y), grd = g.createRadialGradient(px, py, 0, px, py, R * sx), c = (q) => { const v = Math.round(255 * (1 - k * q)); return `rgb(${v},${v},${v})`; };
+    grd.addColorStop(0, c(1)); grd.addColorStop(0.5, c(0.8)); grd.addColorStop(0.8, c(0.32)); grd.addColorStop(1, c(0));
+    g.fillStyle = grd; g.fillRect(px - R * sx, py - R * sx, 2 * R * sx, 2 * R * sx);
+  }
+  // Along a wall half the sky is wall: six soft lines round it, each wider.
+  const along = (ring, tall, closed) => {
+    g.lineJoin = 'round'; g.strokeStyle = 'rgb(232,232,232)';
+    for (let i = 1; i <= 6; i++) { g.lineWidth = 2 * sx * Math.min(2.4, tall * 0.45) * i * i / 36; g.beginPath(); ring.forEach((q, k) => (k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); if (closed) g.closePath(); g.stroke(); }
+  };
+  for (const s of sc.buildings || []) if (s.kind !== 'canopy' && s.ring && s.ring.length > 2) along(s.ring, s.height_m || 3, true);
+  for (const s of sc.lines || []) if (s.kind !== 'strip' && (s.points || []).length > 1 && (s.kind !== 'fence' || s.fence_kind === 'board')) along(s.points, s.height_m || 1.2, false);
+  let t = GROUND_U.uGdShade.value;
+  if (!t || !t.isCanvasTexture) { t = GROUND_U.uGdShade.value = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
+  t.needsUpdate = true; GROUND_U.uGdShadeBox.value.set(x0, y0, 1 / w, 1 / h);
+}
+
+// ── a street, measured along itself ─────────────────────────────────────────
+
+// Where each corner of a street's ring lies along it and from its middle, on
+// the mesh as `aRun`. A ring is a strip's four corners, a long side first.
+function groundRun(geo, ring, from) {
+  const [ax, ay] = ring[0], [bx, by] = ring[1], [cx, cy] = ring[3], len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
+  const wide = Math.hypot(cx - ax, cy - ay), mx = (ax + cx) / 2, my = (ay + cy) / 2, pos = geo.attributes.position, run = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) - mx, y = -pos.getZ(i) - my;
+    run[i * 3] = (from || 0) + x * ux + y * uy; run[i * 3 + 1] = x * -uy + y * ux; run[i * 3 + 2] = wide / 2;
+  }
+  geo.setAttribute('aRun', new THREE.BufferAttribute(run, 3));
+  return len;
+}
