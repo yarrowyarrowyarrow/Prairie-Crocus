@@ -36,6 +36,31 @@
 //     two fifths as wide, widest past its middle, blunt, toothed from a
 //     quarter of the way up; blue-green above and pale beneath;
 //   * **the plant**: its stems lie along the ground, red-brown, and turn up.
+//
+// **Large-leaved Avens**, *Geum macrophyllum*. The owner: *"Leaves are the most
+// egregious. They have a distinct lobe pattern"*.
+//
+//   * **a leaf from the crown** (298345613, 145284328, 278202688, 557346229,
+//     89507003): one big round end blade, a quarter wider than it is long and
+//     heart-shaped at its foot, in five shallow lobes and two small ears, some
+//     fifty small teeth round it, a vein to each lobe fanning from the stalk's
+//     end and sunk so the blade stands up in pillows between. Below it down
+//     the hairy rib, pairs of leaflets a sixth to two fifths as long, large
+//     and tiny by turns. The blade is 7 to 9 cm long (45877311 has some 13 cm
+//     across);
+//   * **a stem leaf** (681245427, 691785100): three sharp lobes cut nearly to
+//     its foot, the middle one the longest, and two leafy stipules;
+//   * **the flower** (289347939): 15 mm across, five separate yellow petals,
+//     ovate, half as wide as the flower is across from its middle; a green
+//     dome of short styles with golden ends; some twenty small gold anthers
+//     close round it; the sepals bent back;
+//   * **the head** (20876011, 436526103): a dozen on purple-brown bristly
+//     stalks, the first already a round bristly head as wide as the flower
+//     beside it, green, going red-brown (557346229); each bristle has a crook
+//     near its end (423518082);
+//   * **the plant** (45877311, 691785100): the round leaves about its foot, a
+//     few thin upright stems of five or six leaves. How many stems is an
+//     estimate: the photographs show one to five.
 
 (function () {
   // What differs between the kinds, each read off its own photographs. Lengths
@@ -46,7 +71,8 @@
   // outline is used (`cut`: under 1 leaves a broad end), how deep it is cut
   // between two teeth (of its half width), how far a vein leans forward and a
   // tooth's point leads, how deep it is folded along each vein, how far its
-  // halves rise, how far it hangs, how lopsided a side one is.
+  // halves rise, how far it hangs, how lopsided a side one is, how unlike in
+  // width its teeth are (`jag`).
   const KINDS = {
     'comarum palustre': {
       green: '#5a8a58', under: ['#b9cdb8', 0.5], dry: '#5d5147', stray: 5,
@@ -62,9 +88,39 @@
       up_: { n: 8, from: 0.12, to: 0.94, len: [0.058, 0.036], stalk: [0.06, 0.012], lean: 0.95 },
       head: { n: [9, 7], wide: 0.052, deep: 0.03, lift: 0.045, forks: 3, bract: 0.019 },
       flower: { R: 0.0135, tilt: 0.75 },
-      stem: ['#7d5443', '#979050'], stalk: ['#8d9550', '#a5784e'],
+      stem: ['#7d5443', '#979050'], stalk: ['#8d9550', '#a5784e'], dead: '#5b4a40',
       husk: { rad: 0.0047, bud: 0.55, tall: 1.55, face: '#84485a', ridge: '#b88c96', tip: '#6a2430', bract: '#8a5a4e',
               ripe: ['#6b4a3e', '#a08a78'], dry: ['#5f5854', '#8f8880'] },
+    },
+    'geum macrophyllum': {
+      green: '#5d8d3a', under: ['#b9cf9a', 0.5], dry: '#6a5743', hair: '#d8d3ae',
+      // Its basal leaves: how many (whole, the other variant, light), the end blade's length, how far out its stalk ends (of the
+      // plant's width) and how high (of its height), and how it is held (radians above level): each from the innermost to the outermost.
+      basal: { n: [14, 12, 6], len: [0.066, 0.094], reach: [0.12, 0.31], rise: [0.3, 0.1], set: [1.35, 0.8], be: [0.45, -0.1], stalk: 0.0013 },
+      // The round end blade: [a lobe's angle off the middle, half its own angle, how far it reaches, its teeth], one side's.
+      feather: { fan: { lobes: [[0, 0.4, 1, 11], [0.8, 0.4, 0.88, 9], [1.56, 0.36, 0.68, 7], [2.26, 0.34, 0.46, 3]], sinus: 0.84, bite: 0.026, fold: 0.17, droop: 0.24, side: 0.12 },
+                 // The leaflets below it, in pairs: how far back down the rib (of the blade's length), how long, which way.
+                 pairs: [[0.05, 0.18, 1.2], [0.42, 0.42, 1.15], [0.62, 0.11, 1.25], [0.82, 0.31, 1.2], [1, 0.09, 1.25], [1.18, 0.22, 1.2], [1.4, 0.1, 1.2]], few: [[0.42, 0.42, 1.15]],
+                 leaflet: { teeth: 4, from: 0.08, wide: 0.82, peak: 0.5, foot: 0.35, tip: 0.6, cut: 0.93, bite: 0.16, slant: 0.3, lead: 0.4, pleat: 0.05, fold: 0.25, rise: 0.1, hang: [0.05, 0.25], asym: 0.1 } },
+      // A stem leaf: three lobes cut nearly to its foot, and two leafy stipules there.
+      leaflet: { teeth: 5, from: 0.24, wide: 0.54, peak: 0.46, foot: 0.3, tip: 1.05, cut: 1, bite: 0.32, slant: 0.42, lead: 0.5,
+                 pleat: 0.05, jag: 0.24, fold: 0.22, rise: 0.12, hang: [0.05, 0.3], asym: 0.12 },
+      fingers: [[0.88, 0, 0.8], [-0.88, 0, 0.8], [2.1, 0, 0.34], [-2.1, 0, 0.34]], many: [5, 5],
+      stems: [5, 4, 4], reach: 0.27, short: 0.3, set: 1.2, thick: [0.0019, 0.00105],
+      up_: { n: 6, from: 0.1, to: 0.93, len: [0.094, 0.046], stalk: [0.03, 0.003], lean: 1.0 },
+      head: { n: [11, 9], wide: 0.066, deep: 0.05, lift: 0.07, forks: 3, bract: 0.022 },
+      flower: { R: 0.0078, tilt: 0.8 },
+      five: { open: 1.3, petal: { wide: 0.63, peak: 0.56, foot: 0.3, cut: 0.92, notch: 0.02, round: 0.16, cup: 0.3, bend: [0.1, -0.35], from: 0.22, col: ['#e2b800', '#f7d613', '#fae04a'] },
+              sepal: { lean: 2.35, len: 0.66, wide: 0.32, col: ['#7f9a45', '#6b7f3c'] },
+              boss: { r: 0.29, h: 0.2, n: 56, col: ['#5f7016', '#84941f', '#d2c040'] },
+              stamens: { n: 22, from: 0.25, len: 0.2, lean: 0.75, size: 0.05, col: ['#c5b63a', '#eec63c'] } },
+      stem: ['#7f7444', '#855c43'], stalk: ['#8fa352', '#865a49'], dead: '#6b513e',
+      husk: { rad: 0.0033, bud: 0.85, tall: 1.5, face: '#7d9546', ridge: '#a5b768', tip: '#c5b02c', bract: '#7d9546', ripe: ['', ''], dry: ['', ''] },
+      // Its head of seeds: how far its bristles reach, their number, and the colours of its middle, of a bristle and of its hook,
+      // green, ripe and in winter.
+      burr: { rad: 0.0084, n: 150, core: ['#6f9234', '#74492f', '#5e4b3a'], stalk: ['#a9b160', '#9c6340', '#8a7258'], hook: ['#bfa75a', '#80503a', '#6f5a48'] },
+      what: { flower: (a, i, k) => (k === 0 ? 'shut' : k === 1 ? 'old' : a > 0.7 ? 'bud' : 'open'),
+              late: (a, i, k) => (a < 0.45 ? 'shut' : k % 4 === 0 ? 'old' : a > 0.9 ? 'bud' : 'open') },
     },
   };
   let T = KINDS['comarum palustre'];         // the kind being built
@@ -83,6 +139,12 @@
   function stemTo(to, d0, d1, steps, ease) {
     const p = handPath([0, 0, 0], d0, d1, 1, steps, ease), e = p[steps], len = to[1] / Math.max(0.05, e[1]);
     return p.map((q) => [to[0] + (q[0] - e[0]) * len, q[1] * len + 0.002, to[2] + (q[2] - e[2]) * len]);
+  }
+  // Hair standing off a stem or a stalk, `wide` of it, two ribbons crossed.
+  function coat(B, pts, wide, sides) {
+    if (!T.hair || !B.whole()) return;
+    const d = _hdUnit(_hdSub(pts[pts.length - 1], pts[0])), U = _hdPerp(d), V = _hdCross(d, U), c = handLit(C(T.hair), 0.5);
+    for (const out of [U, _hdMul(U, -1), V, _hdMul(V, -1)].slice(0, sides)) handFringe(B.fuzz, pts, out, wide, c, HAND_COAT, 0.2);
   }
   function square(up, d) { return _hdUnit(_hdSub(up, _hdMul(d, _hdDot(up, d)))); }
 
@@ -106,7 +168,7 @@
     const hue = Array.isArray(o.shade) ? o.shade : [o.shade, o.shade, o.shade];
     for (let i = 0; i <= rows; i++) {
       const x = i / rows, end = i === rows, tooth = i % 2, at0 = whole ? Math.max(0, Math.min(1, (x - L.from) / 0.12)) : 0;
-      const w0 = end ? 0 : hw * out(x * L.cut) * (tooth ? 1 : 1 - L.bite * at0), fan = whole && !end ? (tooth ? -1 : 1) : 0;
+      const w0 = end ? 0 : hw * out(x * L.cut) * (tooth ? 1 : 1 - L.bite * at0) * (L.jag && whole ? 1 + L.jag * (rnd() - 0.5) : 1), fan = whole && !end ? (tooth ? -1 : 1) : 0;
       const v = (0.9 + 0.12 * x) * (1 + 1.6 * L.pleat * fan);
       for (let j = end ? 0 : -1; j <= (end ? 0 : 1); j++) {
         const a = Math.abs(j), w = w0 * (1 + L.asym * (o.side || 0) * j);
@@ -139,6 +201,61 @@
       const d = _hdUnit(_hdAdd(_hdTurn(ax, up, F[0] * (0.92 + 0.16 * rnd())), _hdMul(up, tilt)));
       leaflet(B, _hdSub(e, _hdMul(ax, F[1] * o.len)), d, square(up, d), o.len * F[2] * (0.92 + 0.16 * rnd()),
               { side: F[0] > 0 ? -1 : 1, shade: _hdMul(o.shade, 0.94 + 0.12 * rnd()), teeth: o.teeth, flat: o.flat, dead: o.dead, rnd: rnd });
+    }
+  }
+
+  // A round blade cut into lobes, `L` from its stalk's end (`at`) to its far
+  // edge, heading `dir`, its face to `up`. Each lobe is folded along its own
+  // vein and drawn as a leaf of its own, so the shader fans a main vein to each.
+  function fan(B, at, dir, up, L, E, o) {
+    const dead = o.dead && C(o.dead), part = dead ? B.pig : B.leaf, side = _hdUnit(_hdCross(up, dir)), whole = B.whole(), rnd = o.rnd, hue = o.shade;
+    const rings = whole ? [0.36, 0.74, 1] : [1], droop = E.droop * (dead ? 2 : 0.4 + 1.2 * rnd()), fold = E.fold * (0.7 + 0.6 * rnd()), last = E.lobes.length - 1, deep = E.sinus + 0.1 * (rnd() - 0.5);
+    const meet = E.lobes.map((l, k) => (k < last ? deep * (l[2] + E.lobes[k + 1][2]) / 2 : l[2] * 0.8));
+    E.lobes.forEach((l, k) => {
+      for (const s of k ? [-1, 1] : [1]) {
+        const n = whole ? 2 * l[3] : 2, base = part.pos.length / 3, tilt = 0.12 * (rnd() - 0.5), inner = k ? meet[k - 1] : meet[0], outer = meet[k];
+        for (let ri = -1; ri < rings.length; ri++) {
+          const t = ri < 0 ? 0 : rings[ri], rim = ri === rings.length - 1;
+          for (let c = 0; c <= (ri < 0 ? 0 : n); c++) {
+            const u = ri < 0 ? 0 : 2 * c / n - 1, a = Math.abs(u), th = s * l[0] + u * l[1], tooth = c % 2, e = 0.5 + 0.5 * u * s;
+            const low = k ? inner + (outer - inner) * e : inner, wave = !whole ? 0 : ri < 1 ? 0 : tooth ? -1 : 1;
+            let r = (low + (l[2] - (inner + outer) / 2) * Math.cos(1.5708 * u)) * t;
+            if (whole && rim) r *= tooth ? 1 + E.bite * (((c - 1) / 2) % 2 ? 0.5 : 1.3) : 1 - E.bite;
+            const X = r * Math.cos(th), Y = r * Math.sin(th), h = fold * Math.sin(1.5708 * a) * r * l[1] + 0.007 * wave * (rim ? 0.6 : 1) + tilt * t * t * (1 - a) - droop * Math.max(0, X) * X - E.side * Y * Y;
+            const p = _hdAdd(at, _hdAdd(_hdMul(dir, X * L), _hdAdd(_hdMul(side, Y * L), _hdMul(up, h * L)))), v = (0.88 + 0.14 * t) * (1 + 0.03 * wave);
+            p[1] = Math.max(0.002, p[1]);
+            if (dead) _hdVert(part, p, handLit(_hdMul(dead, v * hue[1] * (0.9 + 0.3 * a)), 0.25), 9, 0);
+            else _hdVert(part, p, [hue[0] * v * 0.97, hue[1] * v, hue[2] * v * 0.9], u, 0.6 * t);
+          }
+        }
+        for (let c = 0; c < n; c++) {
+          part.idx.push(base, base + 1 + c, base + 2 + c);
+          for (let ri = 1; ri < rings.length; ri++) {
+            const q = base + 1 + (ri - 1) * (n + 1) + c, w = q + n + 1;
+            part.idx.push(q, w, q + 1, q + 1, w, w + 1);
+          }
+        }
+      }
+    });
+  }
+
+  // A feather leaf: `line` its stalk and rib from the crown out, its end piece
+  // heading `dir` with its face to `up`, `L` long; and leaflets in pairs down
+  // the rib from it.
+  function feather(B, line, dir, up, L, o) {
+    const E = T.feather, rnd = o.rnd, end = line[line.length - 1];
+    let long = 0;
+    for (let i = 1; i < line.length; i++) long += _hdLen(_hdSub(line[i], line[i - 1]));
+    handTube(B.pig, line, (k) => T.basal.stalk * (1 - 0.4 * k), B.n(4, 3), (k) => handLit(o.dead ? C(o.dead) : handMix(C(T.stem[0]), C(T.stalk[0]), Math.min(1, 2 * k)), 0.15));
+    if (E.fan) fan(B, end, dir, square(up, dir), L, E.fan, o);
+    else leaflet(B, end, dir, square(up, dir), L, { L: E.leaflet, side: 0, shade: o.shade, dead: o.dead, rnd: rnd });
+    for (const g of B.whole() ? E.pairs : E.few) {
+      if (g[0] * L > long * 0.8) break;
+      const q = handAlong(line, 1 - g[0] * L / long), f = square(up, q.dir), side = _hdCross(f, q.dir);
+      for (const s of [-1, 1]) {
+        const a = g[2] * (0.9 + 0.2 * rnd()), d = _hdUnit(_hdAdd(_hdMul(q.dir, Math.cos(a)), _hdAdd(_hdMul(side, s * Math.sin(a)), _hdMul(f, 0.25 * (rnd() - 0.3)))));
+        leaflet(B, q.at, d, square(f, d), L * g[1] * (0.8 + 0.4 * rnd()), { L: E.leaflet, side: s, shade: _hdMul(o.shade, 0.92 + 0.14 * rnd()), dead: o.dead, teeth: g[1] < 0.15 ? 2 : 0, rnd: rnd });
+      }
     }
   }
 
@@ -196,6 +313,79 @@
     }
   }
 
+  // A petal from `o` along `t`, its face to `n`: its end round, or notched.
+  function petal(P, o, t, n, len, wid, E, tint, rnd) {
+    const rows = 4, cols = 4, s = _hdUnit(_hdCross(n, t)), base = P.pos.length / 3, out = handOutline(E.peak, E.foot, 0.5, 0.9), ph = rnd() * 6.283, c = E.col.map(C);
+    const curl = E.bend[1] * (0.5 + rnd()), lift = E.bend[0];
+    for (let i = 0; i <= rows; i++) {
+      for (let j = 0; j <= cols; j++) {
+        const x = i / rows, u = 2 * j / cols - 1, a = Math.abs(u), w = wid * 0.5 * out(x * E.cut), k = x * x * x;
+        const X = len * x * (1 - k * (E.notch * Math.max(0, 1 - 2 * a) + E.round * a * a)), xn = X / len;
+        const Z = len * (lift * xn + 0.5 * curl * xn * xn) + E.cup * a * a * w + 0.05 * len * k * Math.sin(3 * u + ph);
+        const col = x < 0.4 ? handMix(c[0], c[1], x / 0.4) : handMix(c[1], c[2], (x - 0.4) / 0.6 * a);
+        _hdVert(P, _hdAdd(o, _hdAdd(_hdMul(t, X), _hdAdd(_hdMul(s, u * w), _hdMul(n, Z)))), handLit(_hdMul(col, tint * (1 + 0.05 * Math.cos(6 * u))), 0.7), 9, 0);
+      }
+    }
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const q = base + i * (cols + 1) + j, e = q + cols + 1;
+        P.idx.push(q, e, q + 1, q + 1, e, e + 1);
+      }
+    }
+  }
+  // A flower of five petals at `o`, facing `ax`, `R` from its middle to a petal's end. `old`: over a half, some of its petals are gone.
+  function five(B, o, ax, R, old, rnd) {
+    const F = T.five, P = B.pig, spin = rnd() * 6.283, G = F.boss, A = F.stamens, E = F.petal, K = F.sepal, big = old > 0.5 ? 1.3 : 1;
+    if (!B.whole()) {
+      const c = E.col.map(C);
+      handStar(P, o, ax, spin, 5, [R * 1.05, R * 0.22], [R * 0.5, R * 0.1], handLit(C(G.col[1]), 0.4), handLit(c[1], 0.6));
+      return;
+    }
+    for (let k = 0; k < 5; k++) {
+      const a = spin + k * 1.2566 + 0.12 * (rnd() - 0.5), gone = old > 0.5 && rnd() < 0.55;
+      if (!gone) {
+        const f = handRing(ax, a, F.open + 0.2 * (rnd() - 0.5) + 0.3 * old);
+        petal(P, _hdAdd(o, _hdMul(f.r, R * E.from)), f.t, f.n, R * (1 - E.from) * (0.94 + 0.12 * rnd()), R * E.wide * (0.92 + 0.16 * rnd()), E, old > 0.5 ? 0.92 : 0.96 + 0.08 * rnd(), rnd);
+      }
+      const h = handRing(ax, a + 0.628, K.lean + 0.25 * (rnd() - 0.5));
+      handSheet(P, _hdAdd(o, _hdMul(h.r, R * 0.14)), h.t, h.n, { len: R * K.len, wid: R * K.wide, rows: 2, cols: 2, profile: handOutline(0.25, 0.8, 1.2, 1), bend: [0, 0.3], cup: 0.4,
+                                                                col: (x) => handLit(handMix(C(K.col[0]), C(K.col[1]), x), 0.35) });
+    }
+    // Its middle: a dome of short styles, and the stamens round it.
+    const r = R * G.r * big, h = R * G.h * big, c = G.col.map(C);
+    handLathe(P, _hdAdd(o, _hdMul(ax, R * 0.01)), ax, [[0, r * 0.96], [h * 0.55, r * 0.86], [h, 0]], 7, (k) => handLit(handMix(c[0], c[1], k), 0.2));
+    for (let i = 0; i < G.n; i++) {
+      const v = Math.sqrt((i + 0.4) / G.n), f = handRing(ax, i * 2.39996, v * 1.3), at = _hdAdd(o, _hdAdd(_hdMul(ax, h * (1 - 0.8 * v * v)), _hdMul(f.r, r * v * 0.96)));
+      handSliver(P, at, _hdUnit(_hdAdd(f.t, [0.7 * (rnd() - 0.5), 0.7 * (rnd() - 0.5), 0.7 * (rnd() - 0.5)])), _hdUnit(_hdCross(f.t, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5])), R * 0.13 * big, R * 0.055, 0, handLit(c[1], 0.3), handLit(c[2], 0.3));
+    }
+    for (let i = 0; i < A.n; i++) {
+      const f = handRing(ax, spin + i * 6.2832 / A.n + 0.2 * (rnd() - 0.5), A.lean + 0.5 * (rnd() - 0.3)), a = _hdAdd(o, _hdMul(f.r, R * A.from)), e = _hdAdd(a, _hdMul(f.t, R * A.len * (0.7 + 0.6 * rnd())));
+      strip(P, a, e, _hdUnit(_hdCross(f.t, f.n)), R * 0.03, R * 0.022, handLit(C(A.col[0]), 0.3), handLit(C(A.col[0]), 0.3));
+      handStar(P, _hdAdd(e, _hdMul(f.n, R * 0.02)), f.n, i, 4, [R * A.size, -R * 0.02], null, handLit(C(A.col[1]), 0.3), handLit(_hdMul(C(A.col[1]), 0.8), 0.3));
+    }
+  }
+  // An aven's head of seeds at `o`, on a stalk come along `ax`: a ball of
+  // bristles, `rad` from its middle to their ends, each with a crook near its
+  // end. `ripe` 0 green to 1 red-brown; `old`: half its seeds gone.
+  function burr(B, o, ax, rad, ripe, old, rnd) {
+    const K = T.burr, P = B.pig, c = _hdAdd(o, _hdMul(ax, rad * 0.42)), whole = B.whole(), U = _hdPerp(ax), V = _hdCross(ax, U);
+    const mix = (q) => (old ? C(q[2]) : handMix(C(q[0]), C(q[1]), ripe)), core = mix(K.core), line = mix(K.stalk), hook = mix(K.hook), n = whole ? Math.round(K.n * (old ? 0.5 : 1)) : 8, b = rad * (whole ? 0.52 : 0.72);
+    handLathe(P, _hdSub(c, _hdMul(ax, b * 0.95)), ax, [[0, 0], [b * 0.2, b * 0.6], [b * 0.6, b * 0.93], [b * 1.05, b], [b * 1.5, b * 0.82], [b * 1.8, b * 0.44], [b * 1.92, 0]], B.n(11, 5),
+              (k, a) => handLit(_hdMul(core, 0.95 + (whole ? 0.35 * Math.sin(a * 9.3 + k * 31) : 0)), 0.2));
+    for (let i = 0; i < n; i++) {
+      const z = 1 - 1.86 * (i + 0.5) / n, a = i * 2.39996 + 0.3 * rnd(), q = Math.sqrt(1 - z * z);
+      const root = _hdAdd(_hdMul(ax, z), _hdAdd(_hdMul(U, Math.cos(a) * q), _hdMul(V, Math.sin(a) * q))), d = _hdUnit(_hdAdd(root, [0.5 * (rnd() - 0.5), 0.5 * (rnd() - 0.5), 0.5 * (rnd() - 0.5)]));
+      const side = _hdUnit(_hdCross(d, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5])), at = _hdAdd(c, _hdMul(root, b * 0.93)), e = _hdAdd(at, _hdMul(d, rad * (whole ? 0.34 + 0.14 * rnd() : 0.3)));
+      strip(P, at, e, side, rad * (whole ? 0.062 : 0.3), rad * 0.026, handLit(_hdMul(core, 1.15), 0.3), handLit(line, 0.4));
+      if (whole) handSliver(P, e, _hdUnit(_hdAdd(_hdMul(d, 0.45), side)), _hdCross(d, side), rad * 0.13, rad * 0.045, 0, handLit(hook, 0.4), handLit(hook, 0.4));
+    }
+    if (!whole) return;
+    for (let k = 0; k < 5; k++) {
+      const h = handRing(ax, k * 1.2566 + ripe, 2.6);
+      handSheet(P, o, h.t, h.n, { len: rad * 0.7, wid: rad * 0.34, rows: 2, cols: 1, profile: handOutline(0.25, 0.8, 1.2, 1), bend: [0, 0.3], col: () => handLit(_hdMul(core, 0.8), 0.3) });
+    }
+  }
+
   // A calyx closed over what is in it, from `o` along `ax`, `rad` through:
   // five sepals edge to edge, a pale ridge where two meet, their points
   // together above; five bractlets standing out at its foot. `c`: [its faces,
@@ -231,11 +421,11 @@
   // ── a head ──────────────────────────────────────────────────────────────────
   // `n` flowers over the end of a stem, each set where it stands and its stalk
   // run back to one of a few forks. The first is the middle one and the oldest.
-  function spray(B, pts, n, S, i, dry, rnd) {
+  function spray(B, pts, n, S, say, i, dry, rnd) {
     const D = T.head, end = handAlong(pts, 1), up = _hdUnit(_hdLerp(end.dir, [0, 1, 0], 0.6)), U = _hdPerp(up), V = _hdCross(up, U);
     const spin = rnd() * 6.283, forks = [], tall = S.tall < 1 ? 0.6 : 1;
     const way = (a) => _hdAdd(_hdMul(U, Math.cos(a)), _hdMul(V, Math.sin(a)));
-    const col = (k) => handLit(dry ? C('#5b4a40') : handMix(C(T.stem[1]), C(T.stalk[1]), k), 0.15);
+    const col = (k) => handLit(dry ? C(T.dead) : handMix(C(T.stem[1]), C(T.stalk[1]), k), 0.15);
     for (let j = 0; j < D.forks; j++) {
       const w = way(spin + (j + 0.5) * 6.2832 / D.forks), at = _hdAdd(end.at, _hdMul(_hdAdd(_hdMul(up, D.lift * (0.35 + 0.25 * rnd())), _hdMul(w, D.wide * 0.4)), tall));
       const line = arc(end.at, _hdUnit(_hdAdd(up, _hdMul(w, 0.5))), at, B.n(3, 1));
@@ -244,13 +434,14 @@
       if (!dry && B.whole() && D.bract) fingers(B, at, _hdUnit(_hdAdd(w, _hdMul(up, 0.5))), { len: D.bract * (0.8 + 0.5 * rnd()), stalk: 0.003, many: 3, be: 0.35, shade: green(1, rnd), teeth: 4, rnd: rnd });
     }
     for (let k = 0; k < n; k++) {
-      const what = S.what(k / Math.max(1, n - 1), i, k);
+      const what = say(k / Math.max(1, n - 1), i, k);
       if (!what) continue;
       const r = D.wide * Math.sqrt((k + 0.25) / n), a = spin + k * 2.39996, w = way(a), part = ((a - spin) % 6.2832) / 6.2832;
       const p = _hdAdd(end.at, _hdMul(_hdAdd(_hdMul(w, r), _hdMul(up, D.lift + D.deep * (0.6 - 1.2 * (r / D.wide) * (r / D.wide) + 0.7 * (rnd() - 0.5)))), tall));
       const from = k ? forks[Math.floor(part * D.forks)] : [end.at, up];
-      const line = arc(from[0], from[1], p, B.n(4, 1)), g = _hdUnit(_hdSub(p, line[line.length - 2]));
+      const line = arc(from[0], from[1], p, B.n(T.hair ? 5 : 4, 1)), g = _hdUnit(_hdSub(p, line[line.length - 2]));
       handTube(B.pig, line, T.thick[1] * 0.55, B.n(4, 3), col);
+      if (!dry) coat(B, line, T.thick[1] * 1.7, 2);
       const face = _hdUnit(_hdAdd(_hdMul(g, 0.35), _hdAdd(_hdMul(w, T.flower.tilt * (0.7 + 0.8 * rnd())), _hdMul(up, 0.5))));
       hold(B, what, p, g, face, rnd);
     }
@@ -258,7 +449,8 @@
   // What a stalk carries at its end `p`, having come along `g`; an open flower turns to `face`.
   function hold(B, what, p, g, face, rnd) {
     const K = T.husk;
-    if (what === 'open' || what === 'old') return star(B, p, face, T.flower.R * (0.9 + 0.2 * rnd()) * B.n(1, 1.15), what === 'old' ? 0.6 + 0.4 * rnd() : 0.25 * rnd(), rnd);
+    if (what === 'open' || what === 'old') return (T.five ? five : star)(B, p, face, T.flower.R * (0.9 + 0.2 * rnd()) * B.n(1, 1.15), what === 'old' ? 0.6 + 0.4 * rnd() : 0.25 * rnd(), rnd);
+    if (T.burr && what !== 'bud') return burr(B, p, _hdUnit(_hdLerp(g, face, 0.3)), T.burr.rad * (0.85 + 0.3 * rnd()) * B.n(1, 1.1), what === 'shut' ? 0.3 * rnd() : what === 'ripe' ? 0.6 + 0.4 * rnd() : 1, what === 'dry', rnd);
     const size = what === 'bud' ? K.bud + 0.2 * rnd() : 0.88 + 0.24 * rnd(), ripe = what === 'ripe' ? K.ripe : what === 'dry' ? K.dry : [K.face, K.ridge];
     husk(B, p, what === 'bud' ? g : _hdUnit(_hdLerp(g, face, 0.5)), K.rad * size, [C(ripe[0]), C(ripe[1])], what === 'dry', rnd);
   }
@@ -275,32 +467,48 @@
     dry:    { tall: 0.92, leaves: 0.3, lie: 1, what: (a, i, k) => ((i + k) % 3 === 1 ? '' : 'dry') },
   };
 
+  // The leaves that rise from the crown, from the innermost out; in winter a
+  // few of them, withered on the ground.
+  function rosette(B, o, v, dry) {
+    const rnd = o.rnd, E = T.basal, n = B.n(E.n[v], E.n[2]);
+    for (let i = dry ? n - Math.min(n, 5) : 0; i < n; i++) {
+      const q = mulberry32(Math.floor(rnd() * 1e9)), az = i * 2.39996 + 0.5 * (q() - 0.5), s = Math.sqrt((i + 0.6) / n), at = (pair) => pair[0] + (pair[1] - pair[0]) * s;
+      const L = (E.len[0] + (E.len[1] - E.len[0]) * q()) * Math.min(1.15, o.W / 0.6) * B.n(1, 1.2) * (dry ? 0.7 : 1), r = o.W * at(E.reach) * (0.88 + 0.24 * q());
+      const to = [Math.cos(az) * r, dry ? 0.012 : o.H * at(E.rise) * (0.8 + 0.4 * q()), Math.sin(az) * r], foot = [Math.cos(az) * 0.012, 0.003, Math.sin(az) * 0.012];
+      const line = arc(foot, handDir(az, dry ? 0.3 : at(E.set)), to, B.n(6, 2)), dir = handDir(az + 0.5 * (q() - 0.5), dry ? -0.05 : at(E.be) + 0.4 * (q() - 0.5));
+      feather(B, line, dir, _hdTurn([0, 1, 0], dir, 0.6 * (q() - 0.5)), L, { shade: green(0.5, q), dead: dry ? T.dry : '', rnd: q });
+    }
+  }
+
   function build(B, o) {
-    const rnd = o.rnd, H = o.H, W = o.W, S = STAGES[o.stage] || STAGES.leaf, dry = !!S.lie, v = o.v ? 1 : 0;
-    const flowering = B.n(T.stems[v], T.stems[2]), total = flowering + B.n(T.shoots[v], T.shoots[2]), scale = Math.min(1.15, W / 0.6), feet = [];
+    const rnd = o.rnd, H = o.H, W = o.W, S = STAGES[o.stage] || STAGES.leaf, say = (T.what && T.what[o.stage]) || S.what, dry = !!S.lie, v = o.v ? 1 : 0;
+    const shoots = T.shoots || [0, 0, 0], flowering = T.basal && !say ? 0 : B.n(T.stems[v], T.stems[2]), total = flowering + B.n(shoots[v], shoots[2]), scale = Math.min(1.15, W / 0.6), feet = [];
+    if (T.basal) rosette(B, o, v, dry);
     for (let i = 0; i < total; i++) {
       const bears = i < flowering, az = i * 2.39996 + 0.4 * rnd(), r = W * T.reach * Math.sqrt((i + 0.35) / total);
       const tall = H * S.tall * (bears ? 1 - T.short * (i / total) * (0.6 + 0.6 * rnd()) : 0.45 + 0.22 * rnd()) - (bears ? T.head.lift + T.head.deep * 0.6 : 0);
       if (dry && !bears) continue;
-      const to = [Math.cos(az) * r, Math.max(0.05, tall), Math.sin(az) * r], run = az + (rnd() - 0.5) * T.stray;
-      const pts = stemTo(to, handDir(run, T.set + 0.2 * rnd()), handDir(run, T.up), B.n(9, 4), T.turn);
+      const to = [Math.cos(az) * r, Math.max(0.05, tall), Math.sin(az) * r], run = az + (rnd() - 0.5) * (T.stray || 1.5);
+      const pts = T.basal ? arc([Math.cos(az) * 0.014, 0.003, Math.sin(az) * 0.014], handDir(run, T.set + 0.2 * rnd()), to, B.n(9, 4))
+        : stemTo(to, handDir(run, T.set + 0.2 * rnd()), handDir(run, T.up), B.n(9, 4), T.turn);
       feet.push(pts[0]);
       handTube(B.pig, pts, (k) => T.thick[0] + (T.thick[1] - T.thick[0]) * k, B.n(5, 3),
-               (k) => handLit(dry ? C('#5b4a40') : handMix(C(T.stem[0]), C(T.stem[1]), Math.min(1, k * 1.4)), 0.12));
+               (k) => handLit(dry ? C(T.dead) : handMix(C(T.stem[0]), C(T.stem[1]), Math.min(1, k * 1.4)), 0.12));
+      if (!dry) coat(B, pts, T.thick[1] * 2, 4);
       const U = T.up_, nl = dry ? 2 : B.n(U.n, 3), a0 = rnd() * 6.283;
       for (let j = 0; j < nl; j++) {
         const last = !bears && j >= nl - 2 ? 1 : 0, k = last ? 1 : U.from + (U.to - U.from) * (nl > 1 ? j / (nl - 1) : 0.5), q = handAlong(pts, k), qj = mulberry32(Math.floor(rnd() * 1e9));
         const len = (U.len[0] + (U.len[1] - U.len[0]) * k) * scale * (0.86 + 0.28 * qj()) * B.n(1, 1.25) * (last ? (j === nl - 1 ? 0.6 : 0.85) : 1), out = handDir(a0 + j * 2.39996, 0.55);
         const f = _hdUnit(_hdAdd(_hdMul(out, Math.sin(U.lean)), _hdMul(q.dir, Math.cos(U.lean) * 0.6)));
-        fingers(B, q.at, f, { len: len * (dry ? 0.75 : 1), stalk: (U.stalk[0] + (U.stalk[1] - U.stalk[0]) * k) * scale * (0.8 + 0.4 * qj()), many: k > 0.85 && !last ? 3 : qj() < 0.22 ? 7 : 5,
+        fingers(B, q.at, f, { len: len * (dry ? 0.75 : 1), stalk: (U.stalk[0] + (U.stalk[1] - U.stalk[0]) * k) * scale * (0.8 + 0.4 * qj()), many: T.many ? T.many[k > 0.7 ? 1 : 0] : k > 0.85 && !last ? 3 : qj() < 0.22 ? 7 : 5,
                               be: dry ? -0.9 : last ? 0.75 : 0.35 - 0.45 * qj(), shade: green(k, qj), teeth: k < 0.5 ? 5 : 0, dead: dry ? T.dry : '', rnd: qj });
       }
       if (i && B.whole() && i <= (T.creep || 0)) {
         // A creeping stem over the ground from this one's foot to an earlier one's.
         const to = feet[Math.floor(i / 2)], a = pts[0], w = [0.02 * (rnd() - 0.5), 0.006, 0.02 * (rnd() - 0.5)];
-        handTube(B.pig, [[a[0], 0.003, a[2]], _hdAdd(_hdLerp(a, to, 0.33), w), _hdSub(_hdLerp(a, to, 0.67), [w[0], -0.004, w[2]]), [to[0], 0.003, to[2]]], T.thick[0], 4, handLit(dry ? C('#5b4a40') : C(T.stem[0]), 0.1));
+        handTube(B.pig, [[a[0], 0.003, a[2]], _hdAdd(_hdLerp(a, to, 0.33), w), _hdSub(_hdLerp(a, to, 0.67), [w[0], -0.004, w[2]]), [to[0], 0.003, to[2]]], T.thick[0], 4, handLit(dry ? C(T.dead) : C(T.stem[0]), 0.1));
       }
-      if (bears && S.what) spray(B, pts, Math.max(3, Math.round((T.head.n[v] - 2 + 4 * rnd()) * (dry ? 0.75 : 1) * B.n(1, 0.6))), S, i, dry, rnd);
+      if (bears && S.what) spray(B, pts, Math.max(3, Math.round((T.head.n[v] - 2 + 4 * rnd()) * (dry ? 0.75 : 1) * B.n(1, 0.6))), S, say, i, dry, rnd);
     }
   }
 
