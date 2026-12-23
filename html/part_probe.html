@@ -202,18 +202,22 @@ function worn(w) {
   return Array.from(found.values());
 }
 
-// Where on the wood each card of leaves starts, as its own shader finds it (22f-spraylook.js).
+// Where on the wood each card of leaves starts: from three of its corners, each of
+// which says how far to the side of its twig and how far along it that corner is.
 function cardFeet(w) {
-  const T = w.THREE, out = [], m = new T.Matrix4(), P = new T.Vector3(), A = new T.Vector3(), D = new T.Vector3(), N = new T.Vector3(), S = new T.Vector3();
+  const T = w.THREE, out = [], m = new T.Matrix4(), P = new T.Vector3(), A = new T.Vector3(), S = new T.Vector3();
   w.eval('plantsGroup').traverse((o) => {
     if (!o.isInstancedMesh || !o.geometry.userData.sprig) return;
     const g = o.geometry.attributes;
     for (let j = 0; j < o.count; j++) {
       o.getMatrixAt(j, m);
       for (let v = 0; v < g.position.count; v += 4) {
-        A.fromBufferAttribute(g.aAlong, v); D.copy(A).normalize(); N.fromBufferAttribute(g.normal, v);
-        N.addScaledVector(D, -N.dot(D)).normalize(); S.crossVectors(D, N);
-        P.fromBufferAttribute(g.position, v).addScaledVector(S, -g.aSide.getX(v)).addScaledVector(A, -g.aSide.getY(v)).applyMatrix4(m);
+        const x = (k) => g.aSide.getX(k), y = (k) => g.aSide.getY(k), at = [v, v + 1, v + 2, v + 3];
+        const over = at.find((k) => Math.abs(x(k) - x(v)) > 1e-6 && Math.abs(y(k) - y(v)) < 1e-6), up = at.find((k) => Math.abs(y(k) - y(v)) > 1e-6 && Math.abs(x(k) - x(v)) < 1e-6);
+        if (over == null || up == null) continue;
+        P.fromBufferAttribute(g.position, v);
+        S.fromBufferAttribute(g.position, over).sub(P).divideScalar(x(over) - x(v)); A.fromBufferAttribute(g.position, up).sub(P).divideScalar(y(up) - y(v));
+        P.addScaledVector(S, -x(v)).addScaledVector(A, -y(v)).applyMatrix4(m);
         out.push([P.x, P.y, P.z]);
       }
     }
@@ -393,10 +397,10 @@ async function run(w, job) {
       row.far = near(w);
       // The wind, a metre and a bit off, at two moments: strong, and on a tall
       // tree, whose top would swing out of the picture, less so; on a shrub
-      // under a metre and a half, which hardly leans, more.
+      // under a metre and a half, which hardly leans, more, and the more the lower it is.
       // The part it is read at is the one nearest seven tenths of the way up:
       // the sway goes by the square of the height, and a low one hardly stirs.
-      const tall = w.vineHostOf(it.p).sy, blowing = 3 * Math.min(1, Math.pow(6 / Math.max(1, tall), 2)) * Math.max(1, 1.5 / tall);
+      const tall = w.vineHostOf(it.p).sy, blowing = 3 * Math.min(1, Math.pow(6 / Math.max(1, tall), 2)) * Math.pow(Math.max(1, 1.5 / tall), 1.5);
       const up7 = (o) => Math.abs(o.y / tall - 0.7), high = S.items.filter((o) => o.p === it.p).reduce((m, o) => (up7(o) < up7(m) ? o : m), it);
       look(w, [high.x, high.y, high.z], [high.x + 0.7, high.y + 0.2, high.z + 0.95]);
       row.wind = { up: high.y / tall, first: it.y / tall };

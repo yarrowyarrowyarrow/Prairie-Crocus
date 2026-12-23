@@ -43,6 +43,9 @@ HABIT = "22h-habit.js"
 #: What the owner said of, or ticked, for its habit; and what was read beside them.
 ASKED = ("elaeagnus commutata", "amelanchier alnifolia", "cornus sericea", "salix discolor", "populus balsamifera")
 
+#: Made whole by hand (V4.70, ``html/scene3d/15*.js``), so never grown here.
+WHOLE = ("rubus idaeus",)
+
 # What draws, for the code that only grows: a canvas that takes anything, and
 # geometry that keeps its arrays.
 _DRAWN = """
@@ -90,9 +93,9 @@ def _drawn():
         shrub_habit.apply_shrub_habits([p])
         tree_habit.apply_tree_habits([p])
         d = p.get("drawn")
-        if not d or d["body"] not in ("woody", "crown") or d["form"] == "mat" or d["leaf_shape"] in ("needle", "awl", "scale"):
-            continue
         sci = " ".join(row["scientific_name"].split()[:2]).lower()
+        if not d or d["body"] not in ("woody", "crown") or d["form"] == "mat" or d["leaf_shape"] in ("needle", "awl", "scale") or sci in WHOLE:
+            continue
         out[sci] = {"species": sci, "genus": sci.split()[0], "drawn": d}
     return out
 
@@ -149,7 +152,7 @@ for (const n in PS) {
     passed += before(i) + kids[i].size;
   });
   over.sort((a, b) => a - b);
-  out[n] = { fit: [FIT[0] / H, FIT[1]], reaches: reaches(geo, G), crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
+  out[n] = { leafy: G.leafy, fit: [FIT[0] / H, FIT[1]], reaches: reaches(geo, G), crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
     sides: Math.min(...sides) / (AX.length / 8), bare: G.P.clear || 0, low: Math.min(...G.shoots.map((s) => Math.min(s.a[1], s.b[1]))) / H,
     trunk: TRUNKS.length ? 2 * TRUNKS[0].r : 0, wood: geo.userData.woody.stemTriangles / G.P.budget, all: geo.userData.woody.triangles / G.P.budget };
 }
@@ -167,7 +170,7 @@ class TheRows(unittest.TestCase):
         cls.forms, cls.rows, cls.got = run_node(_bodies() + """
 const of = (species, form, more) => woodyHabitFor(Object.assign({ species, genus: species.split(' ')[0], drawn: { form, body: form === 'conical' ? 'crown' : 'woody' } }, more));
 const keys = (p) => [woodyHabitKey(p), woodyHabitKey(Object.assign({}, p, { by_rule: true }))];
-const got = { species: of('rosa arkansana', 'thicket'), genus: of('rosa woodsii', 'thicket'), form: of('ribes americanum', 'arching'), tree: of('acer negundo', 'conical'), odd: of('ribes americanum', 'nothing'),
+const got = { species: of('rosa arkansana', 'thicket'), genus: of('rosa woodsii', 'thicket'), form: of('spiraea alba', 'arching'), tree: of('acer negundo', 'conical'), odd: of('spiraea alba', 'nothing'),
   rule: of('rosa woodsii', 'thicket', { by_rule: true }), flat: of('juniperus communis', 'mat'), none: woodyHabitFor({ species: 'rosa woodsii' }), nothing: woodyHabitFor(null),
   keys: keys({ species: 'rosa woodsii', drawn: { form: 'thicket', body: 'woody' } }) };
 HABIT_FORMS.off = true; got.off = of('rosa woodsii', 'thicket'); delete HABIT_FORMS.off;
@@ -260,10 +263,10 @@ class TheBodies(unittest.TestCase):
     def test_its_shoulders_are_out(self):
         """The outline is met at every height and not only at its widest: a
         dome of a shrub had come out a peak on a skirt, its top a few long
-        shoots and its foot past the recorded width. (Of a shrub under eighty
-        centimetres, two leafy ends across, no more can be asked.)"""
+        shoots and its foot past the recorded width. (Of a shrub not two and a
+        half of its own leafy ends high, no more can be asked.)"""
         for name, g in self.got.items():
-            if g["H"] < 0.8:
+            if g["H"] < 2.5 * g["leafy"]:
                 continue
             with self.subTest(name):
                 leafy = [r for i, r in enumerate(g["reaches"][:9]) if i and i / 10 > g["bare"] + 0.05]
@@ -302,7 +305,8 @@ class TheBodies(unittest.TestCase):
     def test_it_is_full_on_every_side(self):
         for name, g in self.got.items():
             with self.subTest(name):
-                self.assertGreater(g["sides"], 0.45, "an eighth of the crown has less than half its share")
+                # (Of a shrub with fewer than thirty ends, three to an eighth, that there is one.)
+                self.assertGreater(g["sides"], 0.45 if g["ends"] >= 30 else 0, "an eighth of the crown has less than half its share")
 
     def test_wood_thins_outward_and_an_arm_is_no_thicker_than_what_bears_it(self):
         for name, g in self.got.items():

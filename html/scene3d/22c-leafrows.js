@@ -197,7 +197,7 @@ const LEAF_BY_GENUS = {
                twig: { col: '#8a8a4c', old: '#7a6048', r: 0.0008 }, bud: { len: 0.0025, wid: 0.0014, col: '#a04a3a', lean: 0.2 } },
   spiraea: { gap: 0.0075, side: 0.05, stalk: 0.06, gloss: 0.2, twig: { col: '#8f7159', old: '#80695b', r: 0.0011 }, leaf: { teeth: 12, bite: 0.022, twice: true, from: 0.25, veins: 7 },
              bud: { len: 0.003, wid: 0.0018, col: '#7a5236', lean: 0.5 } },
-  corylus: { gap: 0.032, side: 0.085, stalk: 0.14, ranks: 2, flat: 0.8, weight: 0.7, gloss: 0.12, back: [1.35, 1.35, 1.5],
+  corylus: { least: 3.1, gap: 0.032, side: 0.085, stalk: 0.14, ranks: 2, flat: 0.8, weight: 0.7, gloss: 0.12, back: [1.35, 1.35, 1.5],
              leaf: { wide: 0.72, peak: 0.52, foot: 0.2, tip: 0.55, point: 0.08, teeth: 16, bite: 0.035, twice: true, veins: 8, quilt: 0.45 },
              twig: { col: '#826a5a', old: '#796a60', r: 0.0014 }, bud: { len: 0.005, wid: 0.004, col: '#8a5a3c', lean: 0.8 } },
   acer: { gap: 0.05, side: 0.12, stalk: 0.5, weight: 0.8, twig: { col: '#82594f', old: '#7a6c64', r: 0.0017 }, leaf: { shape: _LR_MAPLE, vein: 'palm', veins: 5 },

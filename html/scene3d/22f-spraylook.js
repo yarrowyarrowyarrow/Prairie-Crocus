@@ -385,12 +385,14 @@ ${_SP_OWN}
   vec2 spAt = vec2( dot( spEye, normalize( mat3( spTo ) * spN ) ), dot( spEye, normalize( mat3( spTo ) * spS ) ) );   // where the eye is: before it, and to its side
   spAt /= max( length( spAt ), 0.0001 );
   float spPhi = ${f(SPRIG.turn)} * spAt.y * clamp( spAt.x / ${f(SPRIG.over)}, -1.0, 1.0 );
-  transformed += aSide.x * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );
+  vec3 spGo = aSide.x * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );
+  transformed += spGo;
   // One whose twig points at the eye is its leaves squeezed to slivers, and no turning helps: it draws in too.
   float spOn = dot( normalize( spEye ), normalize( mat3( spTo ) * aAlong.xyz ) );
   float spLong = smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - spOn * spOn ) ) );
   float spBroad = smoothstep( ${f(SPRIG.thin[0])}, ${f(SPRIG.thin[1])}, abs( spAt.x * cos( spPhi ) + spAt.y * sin( spPhi ) ) );
-  transformed = mix( spFoot, transformed, spLong * spBroad );`);
+  // (Added to, never set: the wind has moved it by now, and its foot must go with its twig.)
+  transformed += ( 1.0 - spLong * spBroad ) * ( spFoot - position - spGo );`);
   shader.fragmentShader = (cut.state === 'bare' ? '#define SP_HAZE\n' : '') + `varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
 uniform sampler2D uSpFaces;

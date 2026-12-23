@@ -75,7 +75,8 @@ const HABITS = {
   'salix discolor': { foot: 0.25, uneven: 0.9, share: [0.25, 0.4], angle: 0.5, crook: 0.12, up: 1.1, clump: 0.16, jut: 0.35, wand: 0.15 },
   'prunus virginiana': { foot: 0.18, uneven: 0.8, share: [0.26, 0.4], angle: 0.55, up: 0.8, clump: 0.14, jut: 0.3 },
   dasiphora: { stems: 1.4, foot: 0.22, uneven: 0.35, rise: 0.5, first: 0.24, share: [0.4, 0.48], angle: 0.5, crook: 0.12, up: 0.7, fill: 0.25, lobe: 0, clump: 0.05, jut: 0.06, wand: 0.08 },
-  ribes: { stems: 1.7, foot: 0.34, thick: 0.62, uneven: 0.75, rise: 0.5, share: [0.3, 0.42], angle: 0.6, crook: 0.13, up: 0.9, droop: 0.12, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.15 },
+  ribes: { stems: 1.7, foot: 0.34, thick: 0.62, uneven: 0.75, rise: 0.5, share: [0.3, 0.42], angle: 0.6, crook: 0.13, up: 0.9, droop: 0.12, fill: 0.6, clump: 0.12, jut: 0.24, wand: 0.15 },
+  'ribes hudsonianum': { up: 0.7, fill: 0.5 },
   'ribes triste': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
   'ribes glandulosum': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
   salix: { foot: 0.3, share: [0.24, 0.38], angle: 0.45, up: 1.2, wand: 0.15 },
@@ -311,6 +312,10 @@ function _hbAxis(G, hb, at, d, Q, most) {
     const q = set[0], gap = _hbLen(_lbAdd(q.b, here, -1)), r1 = Math.min(rs[rs.length - 1], G.girth(1)), way = _hbTurn(dir, _lbUnit(_lbAdd(q.b, here, -1)), 1, 1);
     const b = _lbAdd(here, way, gap);
     b[1] = Math.max(b[1], Math.min(here[1], G.floor));
+    // One that could not turn so far ends beside its place, and no further out for it: one shoot past
+    // the outline has the whole crown drawn narrower to bring it in (a Water Birch, by a fifth).
+    const out = Math.hypot(b[0], b[2]) / Math.max(1e-6, Math.hypot(q.b[0], q.b[2]), Math.hypot(here[0], here[2]));
+    if (out > 1) { b[0] /= out; b[2] /= out; }
     if (gap > 1.7 * G.shoot) {
       const d = _hbTurn(way, q.d, 0.6, Math.min(0.8, 0.35 * (gap / G.shoot - 1))), a = _lbAdd(b, d, -G.shoot);
       a[1] = Math.max(a[1], Math.min(Math.max(here[1], 0), G.floor));                // (never under the ground on the way)
