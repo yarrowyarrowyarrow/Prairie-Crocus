@@ -30,7 +30,7 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
     // ... and for the chunks the card it opens calls: 28c-months.js's
     // seasonBar loads last since V4.08, and a click that beat it threw
     // (seen in V4.11's slow run, under load).
-    if (!w || typeof w.permaSetScene !== 'function'
+    if (!w || w.document.readyState !== 'complete' || typeof w.permaSetScene !== 'function'
         || typeof w.labelWanted !== 'function'
         || typeof w.seasonBar !== 'function') return;
     if (!pushed) {

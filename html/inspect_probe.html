@@ -23,7 +23,7 @@ fetch('./inspect_probe_data.json').then(r => r.json()).then((D) => {
   let pushed = false;
   const timer = setInterval(() => {
     const w = v.contentWindow;
-    if (!w || typeof w.permaSetScene !== 'function') return;
+    if (!w || w.document.readyState !== 'complete' || typeof w.permaSetScene !== 'function') return;
     if (!pushed) {
       w.permaSetScene(D.scene);
       if (w.permaSetWildlife) w.permaSetWildlife(D.wildlife, D.support);

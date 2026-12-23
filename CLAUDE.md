@@ -277,9 +277,10 @@ ask the owner for, never a redirected console.
   a page in `html/`), `SWIFTSHADER`, and `slow`. Write `TestCase`s.
 - `python -m unittest discover -s tests -t .` also works, in one process. **The
   `-t .` is load-bearing**: without it the offline guard is never imported.
-- **A page a test drives in Chromium waits for every function it calls**, and
-  writes an error after a timeout that the test fails on. Waiting for one
-  function plus a sleep raced the viewer's later chunks (V3.93).
+- **A page a test drives in Chromium waits for the whole viewer**
+  (`w.document.readyState === 'complete'`), and writes an error after a timeout
+  that the test fails on. Waiting for one function raced the viewer's later
+  chunks (V3.93, V4.67; `tests/test_scene3d_render.py` holds it).
 - **Loggers are named `sitepattern.<module path>`** (`src/log.py`): give
   `assertLogs` the module's `_log`, not its `__name__`.
 - **`tests/test_undo_redo.py` is left out of the command and of CI** because it

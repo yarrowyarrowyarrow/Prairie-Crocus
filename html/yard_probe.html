@@ -43,7 +43,7 @@ function viewer() { return document.getElementById('v').contentWindow; }
 async function ready() {
   const ok = await until(() => {
     const w = viewer();
-    return w && typeof w.permaSetScene === 'function' && typeof w.labelWanted === 'function';
+    return w && w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.labelWanted === 'function';
   }, 60000);
   if (!ok) throw new Error('the viewer never finished loading its chunks');
   await until(() => typeof viewer().permaPerf === 'function', 3000);

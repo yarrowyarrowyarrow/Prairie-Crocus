@@ -348,5 +348,30 @@ def _read_js(name):
         return fh.read()
 
 
+class TheProbesWaitForTheWholeViewer(unittest.TestCase):
+    """V4.67: the viewer's scripts load one after another, and a page that hands
+    it a scene as soon as ``permaSetScene`` is there is some fifty scripts
+    early. On a quick machine they win; on a busy one the scene was built before
+    22k-woodyparts.js was in, and this module failed on a name nobody had
+    misspelt. The window itself waits for the page to have loaded."""
+
+    def test_no_page_hands_over_a_scene_before_the_last_script(self):
+        last = re.findall(r"'(scene3d/[^']+\.js)'", self._read("scene3d/chunks.js"))[-1]
+        for name in ("\nfunction moveCamera(", "\nwindow.permaSetDoor ="):
+            self.assertTrue(name in self._read(last), f"{last}: {name.strip()} is no longer the last script's")
+        pages = [n for n in sorted(os.listdir(_HTML)) if n.endswith("_probe.html") and "permaSetScene(" in self._read(n)]
+        self.assertGreater(len(pages), 12)
+        for name in pages:
+            with self.subTest(name):
+                page = self._read(name)
+                self.assertTrue(re.search(r"readyState [!=]== 'complete'|typeof w\.(moveCamera|permaSetDoor) [!=]== 'function'", page),
+                                "wait for w.document.readyState === 'complete', or for a function of the last script's")
+
+    @staticmethod
+    def _read(name):
+        with open(os.path.join(_HTML, *name.split("/")), encoding="utf-8") as fh:
+            return fh.read()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -153,7 +153,7 @@ async function run(w, job, blind) {
   const q = new URLSearchParams(location.search);
   try {
     if (!q.get('job')) { out.textContent = 'Run this through tests/test_woody_sprays.py: it needs the job it serves.'; return; }
-    const ok = await until(() => { const w = viewer(); return w && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function'; }, 60000);
+    const ok = await until(() => { const w = viewer(); return w && w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function'; }, 60000);
     if (!ok) throw new Error('the viewer never finished loading its chunks');
     const res = await run(viewer(), await (await fetch(q.get('job'))).json(), q.get('blind') === '1');
     document.title = 'MEASURED ' + JSON.stringify(res);

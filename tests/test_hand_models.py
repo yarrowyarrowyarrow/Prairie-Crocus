@@ -853,6 +853,14 @@ class TheFarPicturesBesideThePlants(unittest.TestCase):
         self.assertEqual(self.got["faults"], [])
         self.assertEqual(sorted(self.said), sorted(FAR))
 
+    def test_the_air_was_still(self):
+        """V4.67: the wind was held before each scene was handed over, and a
+        scene brings its own. The fireweed was measured in mid sway, 0.14 to
+        0.32 beside itself by the moment, and failed on a busy machine."""
+        for sci in FAR:
+            with self.subTest(sci):
+                self.assertEqual(self.got[sci]["wind"], 0)
+
     def _each(self):
         for sci, rows in self.said.items():
             for up, row in zip((9, 38, 88), rows):

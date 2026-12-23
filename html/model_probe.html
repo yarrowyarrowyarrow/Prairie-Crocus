@@ -98,7 +98,7 @@ let pushed = false, t0 = performance.now();
 const timer = setInterval(() => {
   const w = v.contentWindow;
   if (!w) return;
-  if (!pushed && typeof w.permaSetScene === 'function') {
+  if (!pushed && w.document.readyState === 'complete' && typeof w.permaSetScene === 'function') {
     w.permaSetScene(scene);
     if (typeof w.permaSetWildlife === 'function') w.permaSetWildlife(wildlife, null);
     pushed = true;
