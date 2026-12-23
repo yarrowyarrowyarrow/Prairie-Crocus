@@ -886,7 +886,7 @@ class SeveralHands(unittest.TestCase):
 
 # ── the real viewer ──────────────────────────────────────────────────────────
 
-@slow("draws five plants twice in headless Chromium")
+@slow("draws every plant made twice in headless Chromium")
 class TheRealViewer(unittest.TestCase):
 
     @classmethod
@@ -903,7 +903,9 @@ class TheRealViewer(unittest.TestCase):
         for i, key in enumerate(sorted(_models())):
             row = rows[key]
             start, end = _bloom_months(row.get("bloom_period"))
-            scene = mr.scene_for(row, i, mr._middle(start, end))
+            # A plant with no flowering recorded (V4.75: the duckweed) is
+            # drawn when the reference page draws one: there is no middle.
+            scene = mr.scene_for(row, i, mr._middle(start, end) or mr.months(row)["main"])
             url = f"/__yard/hand{i}.json"
             routes[url] = scene
             h = float(mr._subject(scene, row).get("height_m") or 0.3)
