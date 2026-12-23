@@ -46,6 +46,7 @@ const SPRIG = {
                              // crown of painted sprays is asked for)
   seen: 0.65,                // how much of a card a person sees, on the mean, lying as they do
   turn: 0.8,                 // how far a card seen from its side turns about its twig to the eye (radians)
+  slim: [0.25, 0.45],        // and one whose twig points at the eye draws in to its foot: from where its length is this much foreshortened, to where it is gone
   many: [0.3, 0.9],          // from where a pixel is this many leaves wide to where it is the second, cards come to be drawn by chance
   crisp: 3,                  // and how nearly each is then wholly in a pixel or wholly out
   fine: 7,                   // texels of leaf a step of its outline may be
@@ -442,7 +443,7 @@ function woodySprigCard(G, sp, at, T, N, k, shade, rng) {
   for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
     const x = x0 + (x1 - x0) * u, q = put(x, y0 + (y1 - y0) * v, 0);
     F.pos.push(q[0], q[1], q[2]); F.col.push(col[0], col[1], col[2]);
-    F.uv.push(u0 + u / 2, v0 + v / 2); F.along.push(T[0], T[1], T[2], m); F.side.push(k * x * m);
+    F.uv.push(u0 + u / 2, v0 + v / 2); F.along.push(T[0], T[1], T[2], m); F.side.push(k * x * m, k * (y0 + (y1 - y0) * v));
   }
   // Wound so that its front is always the side its leaves turn to the light.
   if (m > 0) F.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);

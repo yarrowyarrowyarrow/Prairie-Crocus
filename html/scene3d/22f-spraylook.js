@@ -348,7 +348,7 @@ function applySprigLook(shader, cut) {
     uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (row.clump || cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
   });
   shader.vertexShader = `attribute vec4 aAlong;        // the way its twig runs, and whether its picture is turned over left to right
-attribute float aSide;        // how far to the side of its twig this corner is
+attribute vec2 aSide;         // how far to the side of its twig this corner is, and how far along it
 varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
 ` + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
@@ -372,7 +372,11 @@ ${_SP_OWN}
   vec3 spEye = - ( spTo * vec4( position, 1.0 ) ).xyz, spT = normalize( aAlong.xyz ), spN = normalize( normal - spT * dot( normal, spT ) ), spS = cross( spT, spN );
   float spE = dot( spEye, normalize( mat3( spTo ) * spN ) ), spO = dot( spEye, normalize( mat3( spTo ) * spS ) );
   float spPhi = ${f(SPRIG.turn)} * spO / max( length( vec2( spE, spO ) ), 0.0001 );
-  transformed += aSide * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );`);
+  transformed += aSide.x * ( spS * ( cos( spPhi ) - 1.0 ) - spN * sin( spPhi ) );
+  // One whose twig points at the eye is its leaves squeezed to slivers, and no turning helps: it draws in to its foot.
+  vec3 spFoot = position - aSide.x * spS - aSide.y * aAlong.xyz;
+  float spOn = dot( normalize( ( spTo * vec4( spFoot, 1.0 ) ).xyz ), normalize( mat3( spTo ) * aAlong.xyz ) );
+  transformed = mix( spFoot, transformed, smoothstep( ${f(SPRIG.slim[0])}, ${f(SPRIG.slim[1])}, sqrt( max( 0.0, 1.0 - spOn * spOn ) ) ) );`);
   shader.fragmentShader = (cut.state === 'bare' ? '#define SP_HAZE\n' : '') + `varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
 uniform sampler2D uSpFaces;

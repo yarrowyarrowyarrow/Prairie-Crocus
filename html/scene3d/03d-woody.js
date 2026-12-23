@@ -688,7 +688,7 @@ function woodyWears(geo, P, F, sy, sxz) {
   const a = new Float32Array(F.along);
   for (let i = 0; i < a.length; i += 4) { a[i] *= sxz; a[i + 1] *= sy; a[i + 2] *= sxz; }
   geo.setAttribute('aAlong', new THREE.BufferAttribute(a, 4));
-  geo.setAttribute('aSide', new THREE.Float32BufferAttribute(F.side.map((x) => x * sxz), 1));
+  geo.setAttribute('aSide', new THREE.Float32BufferAttribute(F.side.map((x, i) => (i % 2 ? x : x * sxz)), 2));
   geo.userData.sprig = P.sprig;
 }
 

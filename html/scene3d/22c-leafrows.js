@@ -184,15 +184,15 @@ const LEAF_BY_GENUS = {
 const LEAF_BY_SPECIES = {
   // Pairs, held off in rosettes at the shoots' ends; five or six veins that curve on to the tip.
   'cornus sericea': { tint: [1.3, 1, 1.3], gap: 0.034, side: 0.085, angle: 0.75, aspect: 0.8, stalk: 0.17, weight: 0.85, light: 1.1, gloss: 0.32, back: [2, 1.8, 2.5], stalkCol: '#9a6048',
-    leaf: { wide: 0.54, peak: 0.42, foot: 0.08, tip: 0.95, point: 0.09, droop: 0.95, fold: 0.34, cup: 0.2, vein: 'arc', veins: 5.5, pale: 0.14, quilt: 0.12, sunk: 0.6 },
+    leaf: { wide: 0.54, peak: 0.42, foot: 0.08, tip: 0.95, point: 0.09, droop: 0.95, fold: 0.34, cup: 0.2, vein: 'arc', veins: 5.5, pale: 0.12, quilt: 0.16, sunk: 0.2 },
     twig: { col: '#983a3a', old: '#853438', green: '#7f5038', r: 0.0015, zig: 0.01 }, bud: { len: 0.006, wid: 0.002, col: '#6a2a26', lean: 0.12 } },
   // Blunt ovals, toothed on their upper half only, at every angle on slender stalks.
   'amelanchier alnifolia': { tint: [1.15, 1, 1], gap: 0.015, side: 0.055, stalk: 0.36, weight: 0.35, light: 0.65, stray: 1.1, flip: 0.16, flat: 0.35, spur: 5, spurGap: 0.032, gloss: 0.42, back: [1.55, 1.5, 2],
     stalkCol: '#8f9a5c', leaf: { wide: 0.76, peak: 0.54, foot: 0.1, tip: 0.42, base: 0.7, teeth: 8, bite: 0.045, from: 0.48, droop: 0.22, fold: 0.2, veins: 9, pale: 0.42 },
     twig: { col: '#75564f', old: '#776f6a', r: 0.0012 }, bud: { len: 0.0085, wid: 0.0028, col: '#6a2f2a', lean: 0.25 }, new: '#7f8c42' },
-  'viburnum opulus': { tint: [1.15, 1, 1.5], gap: 0.042, side: 0.095, stalk: 0.26, stalkCol: '#a0604a', leaf: { shape: _LR_OPULUS, ruled: 0.95, vein: 'palm', lobe: 0.8, veins: 8, pale: 0.12, quilt: 0, sunk: 0.55, droop: 0.5, fold: 0.18 },
+  'viburnum opulus': { tint: [1.15, 1, 1.5], gap: 0.042, side: 0.095, stalk: 0.26, stalkCol: '#a0604a', leaf: { shape: _LR_OPULUS, ruled: 0.95, vein: 'palm', lobe: 0.8, veins: 8, pale: 0.1, quilt: 0.08, sunk: 0.16, droop: 0.5, fold: 0.18 },
     twig: { col: '#8f8172', old: '#82796f', r: 0.0018 }, bud: { len: 0.007, wid: 0.0034, col: '#8f4a34', lean: 0.18 } },
-  'viburnum edule': { gap: 0.036, side: 0.085, stalk: 0.2, leaf: { shape: _LR_EDULE, other: [_LR_EDULE_PLAIN, 0.4], ruled: 0.9, vein: 'palm', lobe: 0.6, veins: 8, pale: 0.4, quilt: 0, sunk: 0.45, droop: 0.4 }, twig: { col: '#866c5e', old: '#80766e', r: 0.0015 } },
+  'viburnum edule': { gap: 0.036, side: 0.085, stalk: 0.2, leaf: { shape: _LR_EDULE, other: [_LR_EDULE_PLAIN, 0.4], ruled: 0.9, vein: 'palm', lobe: 0.6, veins: 8, pale: 0.32, quilt: 0.1, sunk: 0.18, droop: 0.4 }, twig: { col: '#866c5e', old: '#80766e', r: 0.0015 } },
   // Five narrow silky fingers, in tufts all along brown shreddy twigs.
   'dasiphora fruticosa': { gap: 0.0075, side: 0.034, angle: 0.6, aspect: 0.6, stalk: 0.24, lean: 0.85, weight: 0.1, light: 0.8, flat: 0.25, flip: 0.1, spur: 6, spurGap: 0.0095, gloss: 0.12, back: [1.45, 1.4, 1.7], through: 0.28, tint: [0.88, 1, 0.98],
     stalkCol: '#8f9468', parts: { pairs: [[0.4, 1, 0.9], [0.58, 0.66, 1.05]], len: 0.62, end: 0.6, last: 1.08 }, leaf: { wide: 0.34, peak: 0.54, foot: 0.14, tip: 0.5, droop: 0.2, fold: 0.3, veins: 3, pale: 0.25, quilt: 0 },
