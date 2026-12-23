@@ -14,8 +14,8 @@
 // not a box: it narrows upward, is rounded over at the top and at its ends, goes
 // round a corner in one piece and is not quite even. And it carries shoots: cut-out
 // pictures of the same leaves, standing out of it all over, so its edge against the
-// sky is leaves. With its leaves down there is no body: it is stems one sees between,
-// a picture of them stood up several times through its width.
+// sky is leaves. With its leaves down there is no solid body: that same shape is a
+// shell of twigs one sees through, with more stems stood up inside it.
 //
 //   buildHedge, uprightBox, uprightMat   called by 02c-site.js and 02d-kinds.js,
 //                                        which draw the plain ones where these
@@ -55,8 +55,9 @@ for (const k in HEDGE_LEAF) {
   GROUND_OF['sprig_' + k] = { make: 'sprigs', leaf: k, laid: true, alone: true, size: 2 * _UP_SPRIG, px: 512, deep: 0.05, through: 0.4 };
 }
 // Its stems with no leaves on, from the ground to where they were clipped.
-GROUND_OF.hedge_bare = { make: 'stems', laid: true, alone: true, size: 1.6, px: 1024, deep: 0.05, through: 0 };
-GROUND_OF.sprig_bare = { make: 'sprigs', laid: true, alone: true, size: 2 * _UP_SPRIG, px: 512, deep: 0.05, through: 0 };
+// A stem is round: `through` is the light one sees on it from its shaded side.
+GROUND_OF.hedge_bare = { make: 'stems', laid: true, alone: true, size: 1.6, px: 1024, deep: 0.05, through: 0.35 };
+GROUND_OF.sprig_bare = { make: 'sprigs', laid: true, alone: true, size: 2 * _UP_SPRIG, px: 512, deep: 0.05, through: 0.35 };
 
 // Half a leaf's width along it, base to tip, as a share of its widest.
 const _UP_FORM = { oval: [0.12, 0.76, 1, 0.74, 0.04], heart: [0.46, 0.96, 1, 0.86, 0.6, 0.3, 0.02], leaflet: [0.35, 0.95, 0.9, 0.3] };
@@ -190,13 +191,13 @@ Object.assign(GROUND_MAKE, {
   // Stems up from the ground, forking as they go, thickest with twigs where shears
   // have been at them.
   stems: (P, of, rng) => {
-    const S = of.size, n = 34;
-    P.strip = true; P.grain = [0, 0, 0.5];
+    const S = of.size, n = 30;
+    P.strip = true; P.grain = [0, 0, 0.5]; let cut = S;
     const grow = (q, dir, len, r, left, light) => {
       let at = q, d = dir; const parts = 3;
       for (let k = 0; k < parts; k++) {
         d = _upUnit([d[0] + (rng() - 0.5) * 0.22, d[1] + 0.05, d[2]]);
-        const to = _upAdd(at, d, len / parts); if (at[1] > S * 0.985) return;
+        const to = _upAdd(at, d, len / parts); if (to[1] > cut) return;
         to[2] = Math.min(0.048, Math.max(0.003, to[2])); _upTwig(P, at, to, r * (1 - 0.1 * k), _UP_BARK, light); at = to;
         if (left < 4 && rng() < 0.75) { const e = rng() < 0.5 ? -1 : 1, v = _upUnit([d[0] + e * (0.5 + rng() * 0.6), d[1] * (0.5 + rng() * 0.5), 0]); _upTwig(P, at, _upAdd(at, v, 0.03 + rng() * 0.07), Math.max(0.0011, r * 0.5), _UP_BARK, light * 1.05); }
       }
@@ -208,7 +209,7 @@ Object.assign(GROUND_MAKE, {
       }
     };
     for (let i = 0; i < n; i++) {
-      const x = (i + rng()) / n * S, n0 = P.n, t0 = P.t;
+      const x = (i + rng()) / n * S, n0 = P.n, t0 = P.t; cut = S * (0.9 + 0.09 * rng());
       grow([x, -0.01, 0.004 + rng() * 0.036], _upUnit([(rng() - 0.5) * 0.4, 1, 0]), S * (0.2 + rng() * 0.1), 0.0035 + rng() * 0.0025, 5, 0.7 + rng() * 0.45);
       P.wrap(n0, t0, x, 0, S * 0.45);
     }
@@ -236,7 +237,7 @@ Object.assign(GROUND_MAKE, {
 // How each takes the light, as GROUND_LOOK's rows. Wood is worn grey by the sun a
 // step at a time; `flat` is a cut-out, which has no depth to follow.
 // The bark of each with its leaves down, over the stems as built, and a cedar bronzed.
-const HEDGE_BARE = { cotoneaster: [0.92, 0.84, 0.85], caragana: [1.2, 1.2, 0.95], lilac: [1.25, 1.22, 1.18], other: [1, 1, 1], cedar: [1.16, 0.92, 0.72] };
+const HEDGE_BARE = { cotoneaster: [0.92, 0.84, 0.85], caragana: [1.2, 1.2, 0.95], lilac: [1.25, 1.22, 1.18], other: [1, 1, 1], cedar: [1.0, 0.72, 0.8] };
 const UPRIGHT_LOOK = {
   boards: { vary: [0.05, 0.14, 0.12], shine: 0.02, glow: 0, face: true },
   stones: { vary: [0.05, 0.1, 0.06], shine: 0.02, glow: 0, face: true },
@@ -257,7 +258,8 @@ function uprightMat(square, look, tint, snow) {
   if (SITE_MATS[key]) return SITE_MATS[key];
   const made = groundSquare(square);
   if (!made) return null;
-  const how = UPRIGHT_LOOK[look], opts = how.flat ? { alphaTest: 0.42, side: THREE.DoubleSide } : { shadowSide: THREE.BackSide };
+  // Only what faces from the sun casts: what faces it is not in its own shade.
+  const how = UPRIGHT_LOOK[look], opts = Object.assign({ shadowSide: THREE.BackSide }, how.flat ? { alphaTest: 0.42, side: THREE.DoubleSide } : {});
   const mat = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1 }, opts)), made, how, 0, false);
   mat.userData.ground.uGdSnow = { value: snow ? 1 : 0 };
   mat.userData.look = square;
@@ -399,57 +401,54 @@ function hedgeShape(pts, h, w, key, terrain, inset) {
     else { const v = k < M + N + 1 ? ways[0] : ways[ways.length - 1], o = k < M + N + 1 ? -1 : 1; tan.set([-v[1] * o, 0, -v[0] * o], k * 3); }
   }
   geo.setAttribute('aTan', new THREE.BufferAttribute(tan, 3));
-  return { geo, pos, idx, nor };
+  return { geo, pos, idx, nor, face, tan, ridge: face[(H - 1) * 4 + 1] };
 }
 
-// A bare hedge: the picture of its stems stood up along it, five through its width and
-// one across it every half metre, each as high as the hedge is there. `u` along the
-// picture, `v` from the ground to where its twigs were cut.
-function hedgeStems(pts, h, w, key, terrain, size, seed) {
-  const half = _HEDGE_GROWS[key] ? _HEDGE_WILD : _HEDGE_CUT, at = _hedgeStops(pts), n = at.length, rng = mulberry32(seed), pos = [], nrm = [], face = [], tan = [], idx = [], lump = groundWave(907, 9);
+// A bare hedge: its shape as a shell of twigs, their picture drawn from the ground to
+// its ridge, and inside it the same picture stood up three times along it and across
+// it every half metre. Seen edge on a picture is nothing (`GD_FLAT`), so no card shows.
+function hedgeStems(shape, pts, h, w, terrain, size, seed) {
+  const { pos, idx, nor, face, tan, ridge } = shape, at = _hedgeStops(pts), n = at.length, rng = mulberry32(seed), lump = groundWave(907, 9), N = Array.from(nor.array), T = Array.from(tan), k = size * 0.95 / ridge;
   const ways = at.slice(1).map((p, i) => { const l = Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) || 1; return [(p[0] - at[i][0]) / l, (p[1] - at[i][1]) / l, l]; });
-  // How high it is a share `q` of the way out from its middle, and how far out it is `t` of the way up.
-  const high = (q) => { for (let j = half.length - 1; j > 0; j--) if (half[j - 1][0] >= q) { const [a, b] = [half[j], half[j - 1]]; return a[1] + (b[1] - a[1]) * (q - a[0]) / ((b[0] - a[0]) || 1); } return 0.6; };
-  const put = (x, y, up, v, u, tx, ty) => { pos.push(x, groundHeightAt(x, y, terrain) + up, -y); nrm.push(-ty, 0, -tx); tan.push(tx, 0, -ty); face.push(u, v * size * 0.985, up, 0); return pos.length / 3 - 1; };
-  for (const q of [-0.8, -0.42, 0, 0.42, 0.8]) {
-    const from = rng() * size, off = q * w / 2, tall = Math.min(1, high(Math.abs(q)) + 0.02) * h; let along = from, was = -1;
+  const P = pos.slice(), F = face.map((v, i) => i % 4 === 1 ? v * k : v), ix = idx.slice(), total = ways.reduce((s, v) => s + v[2], 0);
+  const put = (x, y, up, v, u, tx, ty) => { P.push(x, groundHeightAt(x, y, terrain) + up, -y); N.push(ty, 0, tx); T.push(tx, 0, -ty); F.push(u, v * size * 0.97, up, 0); return P.length / 3 - 1; };
+  const wall = (was, k2) => ix.push(was, k2, was + 1, was + 1, k2, k2 + 1);
+  for (const q of [-0.4, 0, 0.4]) {
+    const from = rng() * size, off = q * w / 2, end = 0.12 + Math.abs(q) * 0.3, tall = h * (q ? 0.76 : 0.82); let along = 0, was = -1;
     for (let i = 0; i < n; i++) {
       const a = ways[Math.max(0, i - 1)], b = ways[Math.min(ways.length - 1, i)]; let nx = -a[1] - b[1], ny = a[0] + b[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-      const out = (off + (lump(along / 3, q * 0.5 + 0.5) - 0.5) * 0.09 * w) * Math.min(1.5, 1 / Math.max(0.4, nx * -b[1] + ny * b[0])), x = at[i][0] + nx * out, y = at[i][1] + ny * out, t = tall * (0.97 + 0.05 * (lump(along / 4, 0.2) - 0.5));
-      const k = put(x, y, -0.02, 0, along, b[0], b[1]); put(x, y, t, 1, along, b[0], b[1]);
-      if (was >= 0) idx.push(was, k, was + 1, was + 1, k, k + 1);
-      was = k; if (i < ways.length) along += ways[i][2];
+      const out = (off + (lump(along / 3, q * 0.5 + 0.5) - 0.5) * 0.1 * w) * Math.min(1.5, 1 / Math.max(0.4, nx * -b[1] + ny * b[0]));
+      if (along >= end && along <= total - end) { const c = put(at[i][0] + nx * out, at[i][1] + ny * out, -0.02, 0, from + along, b[0], b[1]); put(at[i][0] + nx * out, at[i][1] + ny * out, tall, 1, from + along, b[0], b[1]); if (was >= 0) wall(was, c); was = c; }
+      if (i < ways.length) along += ways[i][2];
     }
   }
-  let next = 0.05, along = 0;
+  let next = 0.34, along = 0;
   for (let i = 0; i < ways.length; i++) {
     const [ux, uy, l] = ways[i];
-    for (; next < along + l; next += 0.42 + rng() * 0.16) {
-      const s = next - along, cx = at[i][0] + ux * s, cy = at[i][1] + uy * s, from = rng() * size, turn = (rng() - 0.5) * 0.5, tx = -uy * Math.cos(turn) + ux * Math.sin(turn), ty = ux * Math.cos(turn) + uy * Math.sin(turn); let was = -1;
-      for (const q of [-0.92, -0.5, 0, 0.5, 0.92]) {
-        const o = q * w / 2, t = Math.min(1, high(Math.abs(q)) + 0.02) * h * 0.98, k = put(cx + tx * o, cy + ty * o, -0.02, 0, from + o, tx, ty); put(cx + tx * o, cy + ty * o, t, 1, from + o, tx, ty);
-        if (was >= 0) idx.push(was, k, was + 1, was + 1, k, k + 1);
-        was = k;
-      }
+    for (; next < along + l && next < total - 0.3; next += 0.42 + rng() * 0.16) {
+      const s = next - along, cx = at[i][0] + ux * s, cy = at[i][1] + uy * s, from = rng() * size, turn = (rng() - 0.5) * 0.7, tx = -uy * Math.cos(turn) + ux * Math.sin(turn), ty = ux * Math.cos(turn) + uy * Math.sin(turn); let was = -1;
+      for (const q of [-0.27, 0, 0.27]) { const o = q * w, c = put(cx + tx * o, cy + ty * o, -0.02, 0, from + o, tx, ty); put(cx + tx * o, cy + ty * o, h * (q ? 0.68 : 0.8), 1, from + o, tx, ty); if (was >= 0) wall(was, c); was = c; }
     }
     along += l;
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(face.filter((_, i) => i % 4 < 2).map((v) => v / size), 2));
-  geo.setAttribute('aFace', new THREE.Float32BufferAttribute(face, 4)); geo.setAttribute('aTan', new THREE.Float32BufferAttribute(tan, 3)); geo.setIndex(idx);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(F.filter((_, i) => i % 4 < 2).map((v) => v / size), 2));
+  geo.setAttribute('aFace', new THREE.Float32BufferAttribute(F, 4)); geo.setAttribute('aTan', new THREE.Float32BufferAttribute(T, 3)); geo.setIndex(ix);
   return geo;
 }
 
 // Shoots over a hedge's body, `per` to a square metre: each a card with one of the
-// square's four, `into` of its length in the hedge, leaning out of it and up.
-function hedgeShoots(shape, size, per, seed, into) {
-  const { pos, idx, nor } = shape, face0 = shape.geo.attributes.aFace.array, rng = mulberry32(seed), out = [], nrm = [], face = [], tan = [], ix = [], c = size / 2;
+// square's four, `into` of its length in the hedge, leaning out of it and up. None
+// lower than `above`, a share of the way up to its ridge.
+function hedgeShoots(shape, size, per, seed, into, above) {
+  const { pos, idx, nor, face: face0 } = shape, rng = mulberry32(seed), out = [], nrm = [], face = [], tan = [], ix = [], c = size / 2;
   const V = (k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]]; let owed = 0;
   for (let t = 0; t < idx.length; t += 3) {
     const a = V(idx[t]), b = V(idx[t + 1]), d = V(idx[t + 2]), e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], x = _upCross(e, f), area = Math.hypot(x[0], x[1], x[2]) / 2;
     owed += area * per;
     for (; owed > rng(); owed--) {
       let u = rng(), v = rng(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      if (above && face0[idx[t] * 4 + 1] < shape.ridge * (above + 0.2 * rng())) continue;
       const n = _upUnit([0, 1, 2].map((q) => nor.array[idx[t] * 3 + q])), at = [0, 1, 2].map((q) => a[q] + e[q] * u + f[q] * v), k = 0.72 + rng() * 0.5;
       // Up and out, and a little to one side; the card's face is as near the hedge's as that allows.
       const go = _upUnit([n[0] * 0.75 + (rng() - 0.5) * 0.9, n[1] * 0.75 + 0.62 + (rng() - 0.5) * 0.5, n[2] * 0.75 + (rng() - 0.5) * 0.9]);
@@ -475,18 +474,18 @@ function hedgeShoots(shape, size, per, seed, into) {
 // drawn this way, and the caller draws its plain box.
 function buildHedge(group, key, hedges, terrain, month) {
   const look = HEDGE_LOOK[key], bare = !look.evergreen && seasonLeavesDown(month), snow = seasonSnow(month), leaves = typeof sceneSeason === 'object' && sceneSeason && sceneSeason.leaves;
-  const tint = seasonLeavesDown(month) ? HEDGE_BARE[key] : (HEDGE_TURN[leaves] || {})[key] || null, body = bare ? uprightMat('hedge_bare', 'sprigs', tint, false) : uprightMat('hedge_' + key, 'leaves', tint, snow);
+  const tint = seasonLeavesDown(month) ? HEDGE_BARE[key] : (HEDGE_TURN[leaves] || {})[key] || null, body = bare ? uprightMat('hedge_bare', 'sprigs', tint, snow) : uprightMat('hedge_' + key, 'leaves', tint, snow);
   const sprig = body && uprightMat(bare ? 'sprig_bare' : 'sprig_' + key, 'sprigs', tint, snow);
   if (!sprig) return false;
   const shapes = hedges.map(([pts, h, w]) => hedgeShape(pts, h, w, key, terrain, bare ? Math.min(0.12, w * 0.12) : 0.035));
   // Clipped, they stand a finger's length out of it; let grow, a hand's.
-  const shoots = shapes.map((s, i) => hedgeShoots(s, 2 * _UP_SPRIG, bare ? 60 : 46, 5003 + i * 97, bare ? 0.4 : _HEDGE_GROWS[key] ? 0.45 : 0.66)).filter(Boolean);
+  const shoots = shapes.map((s, i) => hedgeShoots(s, 2 * _UP_SPRIG, bare ? 70 : 46, 5003 + i * 97, bare ? 0.45 : _HEDGE_GROWS[key] ? 0.45 : 0.66, bare ? 0.4 : 0)).filter(Boolean);
   const add = (geos, mat, name, casts) => {
     if (!geos.length) return;
     const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), mat);
     mesh.name = name; mesh.castShadow = casts; mesh.receiveShadow = true; group.add(mesh);
   };
-  add(bare ? hedges.map(([pts, h, w], i) => hedgeStems(pts, h, w, key, terrain, GROUND_OF.hedge_bare.size, 709 + i * 31)) : shapes.map((s) => s.geo), body, 'hedges:' + key, true);
+  add(bare ? hedges.map(([pts, h, w], i) => hedgeStems(shapes[i], pts, h, w, terrain, GROUND_OF.hedge_bare.size, 709 + i * 31)) : shapes.map((s) => s.geo), body, 'hedges:' + key, true);
   add(shoots, sprig, 'hedge-shoots:' + key, false);
   return true;
 }

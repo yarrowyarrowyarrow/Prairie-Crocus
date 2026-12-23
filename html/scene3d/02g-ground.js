@@ -586,12 +586,17 @@ function _gdCutOut(of, map, face, W, H, like) {
   }
 }
 
-// Stones alone, with nothing between them: their colour runs on where they end,
-// or every edge would be drawn dark.
-function _gdAlone(map) {
+// Stones or twigs alone, with nothing between them: their colour runs on where they
+// end, or every edge would be drawn dark, and nothing lies flat, or as the picture
+// shrinks every edge would lean to the same side, away from the sun or toward it.
+function _gdAlone(map, face) {
   const mean = [0, 0, 0]; let n = 0;
   for (let i = 0; i < map.length; i += 4) if (map[i + 3] > 250) { n++; for (let k = 0; k < 3; k++) mean[k] += map[i + k]; }
-  for (let i = 0; i < map.length; i += 4) { const a = map[i + 3] / 255; for (let k = 0; k < 3; k++) map[i + k] = a > 0.02 ? Math.min(255, map[i + k] / a) : mean[k] / (n || 1); }
+  for (let i = 0; i < map.length; i += 4) {
+    const a = map[i + 3] / 255, some = a > 0.02;
+    for (let k = 0; k < 3; k++) map[i + k] = some ? Math.min(255, map[i + k] / a) : mean[k] / (n || 1);
+    for (let k = 0; k < 2; k++) face[i + k] = some ? Math.min(255, face[i + k] / a) : 128;
+  }
 }
 
 // Half as fine at Balanced as at Lifelike: a quarter of the memory, and of the time.
@@ -605,7 +610,7 @@ function groundSquare(kind) {
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
-      if (of.make === 'stepping' || of.alone) _gdAlone(got.map); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
+      if (of.make === 'stepping' || of.alone) _gdAlone(got.map, got.face); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
       groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
       if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
       // Its colour as a whole, as light adds colours up.

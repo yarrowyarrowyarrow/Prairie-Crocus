@@ -217,7 +217,8 @@ gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
 gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
 #endif
 #ifdef GD_FLAT
-gdColour.a *= 1.0 + 0.3 * lod;                             // thin things fade as they are averaged: kept as wide as they are
+// Thin things fade as they are averaged: kept as wide as they are. Seen edge on a picture is nothing.
+gdColour.a *= ( 1.0 + 0.3 * lod ) * smoothstep( 0.06, 0.34, abs( dot( gdN, gdV ) ) );
 #elif ! defined( GD_EDGE ) && ! defined( GD_CUT )
 gdColour.a = 1.0;
 #endif
