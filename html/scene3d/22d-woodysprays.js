@@ -223,6 +223,7 @@ function _spLeaf(B, E, q, a, r, k, fresh) {
 // the same twigs.
 function sprigBuild(row, L, h, g, seed, how) {
   how = how || {};
+  if (row.needled) return needledBuild(row, L, h, g, seed, how);            // 22g-conifers.js
   const rnd = mulberry32(seed), B = _spNew(), pair = row.per === 2, px = how.px || SPRIG.tile[1];
   const E = { row, L: L * (how.size || 1), g, rnd, chance: mulberry32(seed + 104729), leafy: how.leafy !== false, shut: how.shut || 0,
               pts: sprigOutline(row.leaf, L * (row.parts ? row.parts.len : 1) * px / h),
@@ -327,7 +328,8 @@ function _spSpur(B, E, at, dir, spot) {
 // third number), and the grid says how much of the card is leaf. Returns
 // {box: [left, right, bottom, top], leaf: square metres of leaf seen,
 // cover: of anything, as a share of the box, tone: the mean of the shade}.
-function sprigShade(B, L, N) {
+function sprigShade(B, L, N, row) {
+  const dark = row && row.dark != null ? row.dark : SPRIG.dark, inner = row && row.inner != null ? row.inner : SPRIG.inner;
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   for (const M of [B.leaf, B.wood]) {
     for (let i = 0; i < M.pos.length; i += 3) {
@@ -370,7 +372,7 @@ function sprigShade(B, L, N) {
       if (a < 0 || b < 0 || a >= cols || b >= N) continue;
       over += Math.max(0, Math.min(1, (Z[b * cols + a] - P[i + 2] - 0.06 * L) / (0.55 * r + 1e-6)));
     }
-    B.leaf.own[j] = (1 - SPRIG.dark * Math.min(1, 1.8 * over / near.length)) * (1 - SPRIG.inner * Math.pow(1 - Math.min(1, P[i + 1] / (0.8 * y1)), 1.3));
+    B.leaf.own[j] = (1 - dark * Math.min(1, 1.8 * over / near.length)) * (1 - inner * Math.pow(1 - Math.min(1, P[i + 1] / (0.8 * y1)), 1.3));
     const a = Math.floor(u), b = Math.floor(v);
     if (a >= 0 && b >= 0 && a < cols && b < N && P[i + 2] > Z[b * cols + a] - 0.03 * L) { sum += B.leaf.own[j]; many++; }
   }
@@ -385,7 +387,7 @@ function _spAt(key, row, L, k) {
   if (sp) return sp;
   const h = 0.1 * Math.pow(SPRIG.step, k), seed = 7919 + hashPid(key) % 100000;
   const tiles = SPRIG_HANGS.map((g, i) => {
-    const B = sprigBuild(row, L, h, _hdUnit(g), seed + 31 * i, { px: 40 }), S = sprigShade(B, L * (row.parts ? row.parts.len : 1), 96);
+    const B = sprigBuild(row, L, h, _hdUnit(g), seed + 31 * i, { px: 40 }), S = sprigShade(B, L * (row.parts ? row.parts.len : 1), 96, row);
     return { g: _hdUnit(g), box: S.box, leaf: S.leaf, cover: S.cover, tone: S.tone, ends: B.ends, n: B.n };
   });
   const mean = (f) => tiles.reduce((s, t) => s + f(t), 0) / tiles.length;

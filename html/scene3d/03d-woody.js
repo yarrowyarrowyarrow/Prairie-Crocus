@@ -397,6 +397,11 @@ function _woodyPlan(d, quality, p) {
               crown, clear: crown ? _wdClamp(d.clear || 0, 0, 0.6) : 0,
               // A young shrub has sent up fewer of its stems.
               stems: _wdClamp(Math.round((d.stems || 1) * (0.4 + 0.6 * tier)), 1, WOODY_STEMS_MAX) };
+  const row = p && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
+  if (row && row.low) {                                             // a juniper: 22g-conifers.js
+    Object.assign(P, { low: row.low, flat: row.low.flat, faceUp: row.low.up, needles: true, open: row.open });
+    if (!P.ground) P.area = Math.PI * R * (R + 2 * H) * 0.7;
+  }
   _woodyBranchEnds(P, p, P.budget * 0.62);
   P.shoots = Math.max(P.stems, Math.round(P.cards / WOODY_PER_SHOOT));
   return P;
@@ -408,8 +413,9 @@ function _woodyPlan(d, quality, p) {
 // painted spray stays, enlarged until the crown is covered.
 function _woodyBranchEnds(P, p, tris) {
   const n = Math.max(1, Math.floor(tris / 2));
-  P.sprig = p && typeof woodySprigFor === 'function' ? woodySprigFor(p, P.area, n) : null;
-  if (P.sprig) P.need = SPRIG.cover * P.area / (P.sprig.leaf * SPRIG.seen);
+  const area = P.area * (p && P.needles ? P.open || 1 : 1);              // (a pine's crown is open, 03e-crowns.js)
+  P.sprig = p && typeof woodySprigFor === 'function' ? woodySprigFor(p, area, n) : null;
+  if (P.sprig) P.need = SPRIG.cover * area / (P.sprig.leaf * SPRIG.seen);
   _woodyCards(P, tris);
 }
 
@@ -471,6 +477,7 @@ function _wdChild(G, p, tg, len, r, quota, psi) {
 
 // The stems from the ground, by form, each with its branches.
 function _woodyStems(G) {
+  if (G.P.low) return _wdLow(G);                                    // 22g-conifers.js
   const P = G.P, rng = G.rng, { H, R } = P, N = P.stems;
   const r0 = _wdClamp(WOODY_PIPE * Math.sqrt(R * H / N), 0.0015, 0.07);
   const rb = Math.min(R * _WD_BASE[P.form], P.form === 'clump' ? 0.05 * Math.sqrt(N * H) : R)
@@ -574,12 +581,13 @@ function _woodyLeaves(G) {
         const run = _wdClamp(1 - 0.33 * h / Math.max(1e-3, lens[si] - h * 0.5), 0, 1), g = n === 1 ? run : f * run;
         at = _lbMix(s.a, s.b, 1 - g, g);
       }
-      const psi = turn + k * 2.39996, off = tipward ? 0.15 : 0.6;
+      // (Round it; or to its two sides, where its branches lie flat: 22g-conifers.js.)
+      const psi = P.flat ? (k % 2 ? Math.PI : 0) + (rng() - 0.5) * 2 * P.flat : turn + k * 2.39996, off = tipward ? 0.15 : 0.6;
       const e = _lbMix(u, wv, Math.cos(psi), Math.sin(psi));
       const D = [dir[0] + e[0] * off, dir[1] + e[1] * off + (rng() - 0.65) * 0.35, dir[2] + e[2] * off];
       // In the crown's shade a leaf is darker: by how far out and up it is.
       const b0 = P.base == null ? 0.3 : P.base;
-      const rho = P.ground ? 0.85 + 0.15 * at[1] / P.H        // a carpet's top is all in the light
+      const rho = G.out ? G.out(at) : P.ground ? 0.85 + 0.15 * at[1] / P.H        // a carpet's top is all in the light
         : Math.hypot(Math.hypot(at[0], at[2]) / P.R, (at[1] - b0 * P.H) / ((1 - b0) * P.H));
       const shade = (0.5 + 0.45 * Math.pow(_wdClamp(rho, 0, 1), 2)) * (0.92 + 0.16 * rng());
       // It faces the sky and the open side of the crown, where its light comes from.

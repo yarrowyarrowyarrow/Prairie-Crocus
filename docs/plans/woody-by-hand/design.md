@@ -264,7 +264,7 @@ kin of a family already made is a dozen lines.
 | `22q-plates.js` | a flat cluster on rays, and its bunch of berries | Highbush Cranberry\*, Low-bush Cranberry, Red Osier Dogwood\* |
 | `22r-honeysuckles.js` | tubes and bells in pairs or knots, seated in bracts or a leaf dish, and the berries there | Twining Honeysuckle\*, Bracted Honeysuckle\*, Common Snowberry\*, Western Snowberry |
 | `22s-currants.js` | a hanging string of small flowers, then of berries | the five currants, Wild Gooseberry |
-| `22t-conifers.js` | a needled branch end with thickness; cones | Jack Pine\*, Common Juniper\*, White Spruce, Black Spruce, Tamarack, Creeping Juniper |
+| `22g-conifers.js`, `22t-cones.js` (V4.65) | a needled branch end with thickness; cones | Jack Pine\*, Common Juniper\*, White Spruce, Black Spruce, Tamarack, Creeping Juniper |
 | `22u-heaths.js` | urns and berries on small leathery shoots | Velvet-leaf Blueberry, Labrador Tea |
 | `22v-oleasters.js` | small flowers and stalkless fruit in the leaf axils of silver shoots | Silverberry\*, Canada Buffaloberry |
 | `22w-clematis.js` | a four-sepalled flower and its plumed seed head | Blue Clematis\* |
@@ -486,9 +486,9 @@ plant before and after. "Kit" is one session's work on shared code; "batch"
 is families made by several hands at once. The numbers are the order, not
 branch names: each takes the next `V` branch when it starts.
 
-**Where it stands** (V4.64): increments 1, 2, 3 and 5 are released, and 10
-is answered by 5 (below). Next are 8, on the owner's word that the trees matter
-(the conifers were the last still painted), then 6, 7, 4 and 9.
+**Where it stands** (V4.65): increments 1, 2, 3, 5 and 8 are released, and 10
+is answered by 5 (below). 8 was brought forward on the owner's word that the
+trees matter (the conifers were the last still painted). Next are 6, 7, 4 and 9.
 
 | | What | Plants | Kind |
 |---|---|---|---|
@@ -499,7 +499,7 @@ is answered by 5 (below). Next are 8, on the owner's word that the trees matter
 | **5**, V4.64 | Leaves: a species' own leafy shoot, winter twigs | Woods' Rose\*, Shrubby Cinquefoil\*, Highbush Cranberry\*, Red Osier Dogwood\*, and every plant made so far | kit, then a batch |
 | 6 | More parts | the roses and cinquefoil; the plates; the honeysuckles and snowberries; Blue Clematis\* | batch (four families) |
 | 7 | Habit by numbers | Silverberry\*, Saskatoon\*\*, Red Osier Dogwood\*, Common Snowberry\*, Balsam Poplar\*, Pussy Willow\*\* | kit |
-| 8 | Conifers | Jack Pine\*, Common Juniper\*; the spruces, Tamarack, Creeping Juniper | kit, then rows |
+| **8**, V4.65 | Conifers | Jack Pine\*, Common Juniper\*; the spruces, Tamarack, Creeping Juniper | kit, then rows |
 | 9 | The rest as rows | the currants, the birch family's catkins, the heaths, Canada Buffaloberry, Trembling Aspen | batch |
 | 10 | The crown near the eye | every tree and shrub whose leaves are drawn over 1.3 times life (27 of 42 at the default Detail, 20 at Lifelike) | kit |
 

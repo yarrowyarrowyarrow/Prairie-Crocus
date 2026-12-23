@@ -73,8 +73,8 @@ function crownEnvelope(shape, t, base) {
   const u = Math.min(1, Math.max(0, (t - base) / Math.max(0.05, 1 - base)));
   switch (shape) {
     case 'conical': return Math.min(1, (1 - u) * 1.06);
-    case 'spire':   // narrow, with the dense club near the top a black spruce carries
-      return Math.min(1, Math.pow(1 - u, 1.25) * 0.9 + 0.22 * Math.exp(-Math.pow((u - 0.86) / 0.07, 2)));
+    case 'spire':   // a black spruce: a narrow column on a skirt of low limbs, with a dense club near the top
+      return Math.min(1, (0.58 - 0.24 * u) * Math.min(1, (1 - u) / 0.12) + 0.42 * Math.exp(-u / 0.09) + 0.13 * Math.exp(-Math.pow((u - 0.86) / 0.06, 2)));
     case 'rounded': return u < 0.42 ? 0.72 + 0.28 * (u / 0.42)
       : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.42) / 0.58, 2)));
     case 'irregular': return Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.07)), 0.45);
@@ -191,19 +191,24 @@ function _crownPlan(d, quality, p) {
   const b = CROWN_BUDGET[_wdClamp(quality, 1, 2)];
   const budget = Math.round(b[0] + (b[1] - b[0])
     * _wdClamp((H - CROWN_BUDGET_H[0]) / (CROWN_BUDGET_H[1] - CROWN_BUDGET_H[0]), 0, 1));
+  // A conifer on limbs in tiers (22g-conifers.js) keeps its low ones while it is
+  // young: a pine bare for four tenths of its height at fifteen metres is not at five.
+  const row = needles && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
+  const clear = row && row.tier ? d.clear * _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : d.clear;
   // The crown's shell: its side, band by band, and half its top.
   let area = 0;
   for (let i = 0; i < 24; i++) {
     const t = (i + 0.5) / 24;
-    area += 2 * Math.PI * R * crownEnvelope(d.form, t, d.clear) * H / 24;
+    area += 2 * Math.PI * R * crownEnvelope(d.form, t, clear) * H / 24;
   }
   area = area * 0.8 + Math.PI * R * R * 0.4;
   const need = WOODY_COVER * (CROWN_OPEN[kind] || 1) * area
     / (spray.w * L * spray.h * L * (spray.leafCover || spray.cover) * 0.6);
   const P = { H, R, L, shape: d.leaf_shape, form: d.form, budget, area, need, spray, tier,
-              gain: 1, cards: 0, base: d.clear, faceUp: CROWN_FACE_UP[kind], trunks: Math.max(1, Math.min(12, d.trunks || 1)),
-              limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles };
+              gain: 1, cards: 0, base: clear, faceUp: CROWN_FACE_UP[kind], trunks: Math.max(1, Math.min(12, d.trunks || 1)),
+              limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles, open: CROWN_OPEN[kind] || 1 };
   P.conifer = needles && (d.form === 'conical' || d.form === 'spire');
+  if (row && row.tier) Object.assign(P, { tiers: row.tier, flat: row.tier.flat, faceUp: row.tier.up, open: row.open });      // 22g-conifers.js
   const span = H * (1 - P.base);
   P.limbCount = P.conifer
     ? Math.min(180, WHORL_LIMBS * Math.round(span / Math.max(WHORL_GAP, H / 40)))
@@ -386,11 +391,11 @@ function buildCrownGeo(p, v) {
               env: (t) => crownEnvelope(d.form, t, P.base),
               bias: LIMB_BIAS[P.limbs], droop: LIMB_DROOP[P.limbs],
               // Sprays shrink where the outline narrows, so a spire ends in a point.
-              cardScale: (q) => 0.45 + 0.55 * Math.min(1, crownEnvelope(d.form,
-                _wdClamp(q[1] / P.H, 0, 1), P.base) / 0.35) };
+              cardScale: (q) => 0.45 + 0.55 * Math.min(1, G.env(_wdClamp(q[1] / P.H, 0, 1)) / 0.35) };
   const trunks = _crTrunks(G), bark = window.woodyBarkFor && woodyBarkFor(p);
   if (bark && (bark.brow || bark.curls)) G.joints = [];
-  _crLimbs(G, trunks);
+  if (P.tiers) _crTiers(G, trunks);                                 // 22g-conifers.js
+  else _crLimbs(G, trunks);
   if (G.joints) woodyBarkAdds(G, trunks, bark, mulberry32(4111 + 97 * v));
   _woodyBranchEnds(P, p, Math.max(400, P.budget - G.S.idx.length / 3));
   _woodyLeaves(G);

@@ -83,9 +83,12 @@ function sprigTint(row, c) {
 // open is partly spring's own green already (01d-season.js), which nothing is
 // taken from.
 function sprigGreen(row, S) {
-  const f = S.from, k = sprigTint(row, f), part = S.state === 'young' ? 0.74 : 1, c = S.state === 'turn' ? f : S.ref;
+  const f = S.from, k = sprigTint(row, f).map((v, i) => v * (S.cold ? row.winter[i] : 1)), part = S.state === 'young' ? 0.74 : 1, c = S.state === 'turn' ? f : S.ref;
   return [c.r + part * f.r * (k[0] - 1), c.g + part * f.g * (k[1] - 1), c.b + part * f.b * (k[2] - 1)];
 }
+
+// What the ground is doing while a juniper is in its winter bronze (seasonGround).
+const _SP_COLD = { dormant: 1, snow: 1, waking: 1 };
 
 // ── the photograph ──────────────────────────────────────────────────────────
 const _SP_VEINS = { pinnate: 0, arc: 1, palm: 2, par: 3 };
@@ -93,7 +96,7 @@ const _SP_PHOTO = {};
 function _spPhotoLeaf() {
   return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() },
+    uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() }, uPale: { value: new THREE.Vector3(0.5, 0.56, 0.54) },
                 uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uNew: { value: new THREE.Vector4() } },
     vertexShader: `attribute vec3 aAt, aOwn;
 varying vec3 vAt, vOwn, vN;
@@ -103,7 +106,7 @@ void main() {
 }`,
     fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
 varying vec3 vAt, vOwn, vN;       // across and up the blade in shares of its length, and how far to its margin; its own chance, how new, its shade
-uniform vec3 uCol, uBack, uFall;
+uniform vec3 uCol, uBack, uFall, uPale;
 uniform float uTurn, uTurns, uWide, uQuilt;
 uniform vec4 uVein, uNew;         // their kind, how many, how steep, how pale; an opening leaf's own colour, and how much of it is left
 void main() {
@@ -131,8 +134,10 @@ void main() {
     c *= 0.86 + 0.28 * fract( vOwn.x * 7.31 );
   } else {
     c *= mix( vec3( 0.8, 0.84, 0.9 ), vec3( 1.2, 1.14, 1.0 ), vOwn.x );
-    c = mix( c, c * vec3( 1.7, 1.42, 1.02 ), 0.6 * vOwn.y );
-    c = mix( c, uNew.rgb * ( 0.85 + 0.3 * vOwn.x ), uNew.a * ( 0.3 + 0.7 * vOwn.y ) );
+    float young = max( 0.0, vOwn.y );
+    c = mix( c, c * vec3( 1.7, 1.42, 1.02 ), 0.6 * young );
+    c = mix( c, uNew.rgb * ( 0.85 + 0.3 * vOwn.x ), uNew.a * ( 0.3 + 0.7 * young ) );
+    c = mix( c, uPale, max( 0.0, - vOwn.y ) );                                             // a needle's white side (22g-conifers.js)
   }
   c *= 0.94 + 0.12 * y;
   if ( front ) c *= mix( vec3( 1.0 ), vec3( 1.7, 1.55, 1.25 ), veins * uVein.w );
@@ -172,7 +177,9 @@ function _spMeshes(B, dx) {
   piece(B.leaf, _spPhotoLeaf(), (g) => {
     g.setAttribute('aAt', new THREE.Float32BufferAttribute(B.leaf.at, 3));
     g.setAttribute('aOwn', new THREE.Float32BufferAttribute(B.leaf.own, 3));
-    g.computeVertexNormals();
+    // (Needles say which way they face: outward from their twig.)
+    if (B.leaf.nrm) g.setAttribute('normal', new THREE.Float32BufferAttribute(B.leaf.nrm, 3));
+    else g.computeVertexNormals();
   });
   piece(B.wood, _spPhotoWood(), (g) => {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(B.wood.nrm, 3));
@@ -204,8 +211,8 @@ function woodySpraysCan() {
 function _spTake(sp, S) {
   const row = sp.row, o = row.leaf, u = _spPhotoLeaf().uniforms, [w, h] = _spTile();
   u.uCol.value.set(...(S.from ? sprigGreen(row, S) : [S.ref.r, S.ref.g, S.ref.b]));      // (bare: none are drawn)
-  const opening = S.state === 'young' && row.new ? new THREE.Color(row.new) : null;
-  u.uNew.value.set(...(opening ? [opening.r, opening.g, opening.b, 0.9 - 0.6 * S.grown] : [0, 0, 0, 0]));
+  const other = S.state === 'young' ? row.new : S.cold ? row.rust : '', opening = other ? new THREE.Color(other) : null;        // (a juniper's tips are bronze in the cold)
+  u.uNew.value.set(...(opening ? [opening.r, opening.g, opening.b, 0.9 - 0.6 * (S.grown || 0)] : [0, 0, 0, 0]));
   u.uBack.value.set(...row.back);
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
@@ -217,7 +224,7 @@ function _spTake(sp, S) {
   // Its blossom, its berries or its catkins, on its own shoots or in place of them (22k-woodyparts.js).
   const worn = S.worn ? woodyWornMeshes(S.worn, ends, sp.seed, S.ref, S.surf) : [];
   ends.forEach((t, i) => {
-    sprigShade(t.B, sp.L * (row.parts ? row.parts.len : 1), 128);
+    sprigShade(t.B, sp.L * (row.parts ? row.parts.len : 1), 128, row);
     meshes.push(..._spMeshes(t.B, i * wide));
     views.push({ az: 0, up: 0, at: 0, x: (i % 2) * w, y: Math.floor(i / 2) * h, side: w, tall: h,
                  box: [t.box[0] + i * wide, t.box[1] + i * wide, t.box[2], t.box[3]] });
@@ -239,6 +246,7 @@ function woodySprigLook(geo, p, month) {
   const sp = geo && geo.userData.sprig;
   if (!sp || typeof renderer === 'undefined' || !renderer) return null;
   const S = sprigSeason(p, month), soft = _hdCardSoft();
+  if (sp.row.winter && S.state === 'leaf' && _SP_COLD[seasonGround(month)]) { S.cold = true; S.key += '|cold'; }
   S.worn = window.woodyWorn ? woodyWorn(p, month) : null; S.surf = leafSurfaceFor(p);
   const key = ['sprig', sp.key, S.key, S.worn ? S.worn.key : '', QUALITY, soft ? 's' : 'd'].join('|');
   let c = _SPRIG_LOOKS.get(key);
@@ -332,7 +340,7 @@ function applySprigLook(shader, cut) {
     // From behind it is the other sides of the same leaves: most turned their faces to the light, so most now show their backs.
     uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, 1 - 1.6 * row.flip))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
     // How many of its leaves' widths the sheet is wide: over a pixel's share of it, how many a pixel is.
-    uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
+    uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (row.clump || cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
   });
   shader.vertexShader = `attribute vec4 aAlong;        // the way its twig runs, and whether its picture is turned over left to right
 attribute float aSide;        // how far to the side of its twig this corner is

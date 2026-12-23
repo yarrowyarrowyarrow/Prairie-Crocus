@@ -60,7 +60,7 @@ for (const key in W) {
   if (!m) { out[key] = null; continue; }
   const kinds = m.kinds && m.kinds.length ? m.kinds : [''], row = { kinds: kinds, parts: [] };
   for (const part of m.parts) {
-    const P = { name: part.name, len: part.len, wid: part.wid, variants: part.variants || 1, years: {}, faint: {}, builds: [] };
+    const P = { name: part.name, lasting: !!part.lasting, len: part.len, wid: part.wid, variants: part.variants || 1, years: {}, faint: {}, builds: [] };
     for (const kind of kinds) {
       // Every stage its function names (a quoted word that is one of the stages' words: 'male' is not), and below
       // every one its year does.
@@ -149,14 +149,23 @@ def _within(month: int, first: int, last: int) -> bool:
     return bool(first) and (month - first) % 12 <= (last - first) % 12
 
 
-def year_faults(year: list, faint: list, months: dict) -> list:
-    """What a part's year gets wrong, by tests/test_woody_parts.py's rules."""
+def year_faults(year: list, faint: list, months: dict, lasting: bool = False) -> list:
+    """What a part's year gets wrong, by tests/test_woody_parts.py's rules.
+    ``lasting``: it stays on its plant for years (a cone), so it is there in
+    every month and the rules of a year's flowers and fruit are not its."""
     out = []
     start, end = int(months.get("bloom_start") or 0), int(months.get("bloom_end") or 0)
     first, last = int(months.get("fruit_start") or 0), int(months.get("fruit_end") or 0)
     until = int(months.get("fruit_held_until") or 0)
     for stage in set(year) - {""} - set(STAGES):
         out.append(f"'{stage}' is not a stage the layer knows ({', '.join(STAGES)})")
+    if set(faint) != {""}:
+        out.append("nearly gone (opacity 0.1) it still carries " + ", ".join(sorted(set(faint) - {""})))
+    if lasting:
+        out += [f"month {k}: it lasts for years and is not there" for k in range(1, 13) if not year[k - 1]]
+        out += [f"month {k}: in flower, and not recorded to be" for k in range(1, 13)
+                if year[k - 1] == "flower" and not _within(k, start, end)]
+        return out
     if start and any(year[k - 1] for k in range(1, 13) if _within(k, start, end)):
         if year[start - 1] not in ("bud", "flower"):
             out.append(f"its first month in flower ({start}) is '{year[start - 1]}', not 'bud' or 'flower'")
@@ -175,8 +184,6 @@ def year_faults(year: list, faint: list, months: dict) -> list:
                 out.append(f"month {k} is '{stage}' and is not before its fruit months")
         if stage == "held" and not (until and _within(k, last % 12 + 1, until)):
             out.append(f"month {k} is 'held', past what is recorded ({until or 'nothing'})")
-    if set(faint) != {""}:
-        out.append("nearly gone (opacity 0.1) it still carries " + ", ".join(sorted(set(faint) - {""})))
     return out
 
 
@@ -210,7 +217,8 @@ def faults(key: str, row: dict, plant: dict) -> list:
     for part in row["parts"]:
         for kind in row["kinds"]:
             who = part["name"] + (f" ({kind})" if kind else "")
-            out += [f"{who}: {line}" for line in year_faults(part["years"][kind], part["faint"][kind], plant["months"])]
+            out += [f"{who}: {line}" for line in year_faults(part["years"][kind], part["faint"][kind], plant["months"],
+                                                      part.get("lasting"))]
         for b in part["builds"]:
             who = part["name"] + (f" ({b['kind']})" if b["kind"] else "") + f" {b['stage']}"
             out += [f"{who}: {line}" for line in build_faults(b)]

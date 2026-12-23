@@ -178,6 +178,8 @@ window.SCENE3D_CHUNKS = [
   // 03d-woody.js, 03e-crowns.js and 04-quality.js at build.
   'scene3d/22c-leafrows.js',
   'scene3d/22d-woodysprays.js',
+  // V4.65: a conifer's branch end, needles all round its twigs; called by 22c and 22d.
+  'scene3d/22g-conifers.js',
   'scene3d/22f-spraylook.js',
   // V4.63 (F369): a species' own bark, by how thick the wood is and how near the
   // ground. Called by 03d-woody.js and 04-quality.js at build.
@@ -192,6 +194,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22n-willows.js',    // V4.59: the pussy willow's catkin twig, silver bud to seed head, male and female
   'scene3d/22p-roses.js',      // V4.66: the shrubby cinquefoil's round yellow flower and its winter cups, and the roses with their hips
   'scene3d/22q-plates.js',     // V4.66: the red osier dogwood's flat cluster and its white berries, and the viburnums' with their ring of false flowers
+  'scene3d/22t-cones.js',      // V4.65: the conifers' cones and berries
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

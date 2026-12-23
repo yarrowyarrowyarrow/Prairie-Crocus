@@ -78,8 +78,8 @@ def _models():
         for key in re.findall(r"WOODY_MODELS\['([a-z -]+)'\] = ", code):
             out[key] = name
         # A chunk that makes its kin from one model names them in a table.
-        if "WOODY_MODELS[key] = " in code:
-            table = code[code.index("const KINDS = {"):code.index("let T = KINDS[")]
+        if re.search(r"WOODY_MODELS\[\w+\] = ", code):
+            table = code[code.index("const KINDS = {"):re.search(r"let T = KINDS\[|for \(const \w+ in KINDS\)", code).start()]
             for key in re.findall(r"^    '([a-z]+ [a-z-]+)': \{", table, re.M):
                 out[key] = name
             for key in re.findall(r"^  KINDS\['([a-z]+ [a-z-]+)'\] = \{", table, re.M):
@@ -331,7 +331,7 @@ for (const key in WOODY_MODELS) {
       }
       for (const stage of stages) {
         for (let v = 0; v < (part.variants || 1); v++) {
-          const twig = part.sit && part.sit.twig && part.sit.twig(stage, kind);
+          const cut = part.sit && part.sit.twig, twig = typeof cut === 'function' ? cut(stage, kind) : cut;
           for (const lod of twig ? [1, 2, 'cut'] : [1, 2]) {
             const B = handPen(lod === 'cut' ? 2 : lod), H = part.len * (lod === 'cut' ? 0.5 : 1);
             part.build(B, { stage: stage, v: v, H: H, W: part.wid, kind: kind, rnd: mulberry32(7 + v * 7919) });
@@ -351,7 +351,7 @@ for (const key in WOODY_MODELS) {
               for (const i of P.idx) if (i < 0 || i >= P.pos.length / 3) bad++;
             }
             out[[key, part.name, kind, stage, v, lod].join('|')] =
-              { bad: bad, tris: tris, y0: y0 / H, y1: y1 / H, r: r / part.wid };
+              { bad: bad, tris: tris, y0: y0 / H, y1: y1 / H, r: r / part.wid, twig: twig || '' };
           }
         }
       }
@@ -392,8 +392,10 @@ console.log(JSON.stringify(out));
         for key, g in cuts.items():
             with self.subTest(key):
                 self.assertEqual(g["bad"], 0)
-                self.assertGreater(g["y1"], 0.8, "it stops short of the shoot's end")
                 self.assertLess(g["y1"], 1.4, "it runs on past the shoot's end")
+                if "catkin" not in key:
+                    continue                    # two cones or berries beside a shoot may stop where they like
+                self.assertGreater(g["y1"], 0.8, "it stops short of the shoot's end")
                 self.assertLess(g["tris"], 0.85 * self.got[key[:-3] + "2"]["tris"], "as many catkins on half the twig")
 
     def test_the_lighter_build_is_light_and_the_full_one_bounded(self):
@@ -421,7 +423,7 @@ for (const key in W) {
   const m = WOODY_MODELS[key];
   for (const kind of (m.kinds && m.kinds.length ? m.kinds : [''])) {
     for (const part of m.parts) {
-      const row = { leafy: [], bare: [], faint: [] };
+      const row = { leafy: [], bare: [], faint: [], lasting: !!part.lasting };
       for (let month = 1; month <= 12; month++) {
         row.leafy.push(part.stage(Object.assign({ opacity: 1, season: { look: 'green' } }, W[key]), month, kind));
         row.bare.push(part.stage(Object.assign({ opacity: 1, season: { look: 'bare' } }, W[key]), month, kind));
@@ -434,8 +436,12 @@ for (const key in W) {
 console.log(JSON.stringify(out));
 """ % json.dumps(cls.months))
 
-    def _years(self):
+    def _years(self, lasting=False):
+        """What a year's flowers and fruit do; or, `lasting`, what stays on its
+        plant from one year to the next (a cone, a juniper's berry)."""
         for name, row in self.got.items():
+            if row["lasting"] != lasting:
+                continue
             months = self.months[name.split("|")[0]]
             for look in ("leafy", "bare"):
                 yield f"{name} {look}", row[look], months
@@ -477,6 +483,23 @@ console.log(JSON.stringify(out));
                         continue
                     self.assertTrue(until, f"month {k}: nothing records that it holds its fruit")
                     self.assertTrue(_within(k, last % 12 + 1, until), f"month {k}: held past month {until}")
+
+    def test_what_stays_for_years_is_there_in_every_month(self):
+        """A cone does not wait for a month (V4.65): it is on its tree all the
+        year round, new, ripe or old, and in flower only in the months the
+        tree is recorded to flower in."""
+        seen = 0
+        for name, year, m in self._years(lasting=True):
+            with self.subTest(name):
+                self.assertNotIn("", year)
+                self.assertGreater(len(set(year)), 0)
+                for k in range(1, 13):
+                    if year[k - 1] == "flower":
+                        self.assertTrue(_within(k, m["bloom_start"], m["bloom_end"]), f"month {k}")
+                    if year[k - 1] == "held" and m["fruit_held_until"]:
+                        self.assertTrue(_within(k, m["fruit_end"] % 12 + 1, m["fruit_held_until"]), f"month {k}")
+                seen += 1
+        self.assertGreater(seen, 0, "no conifer's cones among the models")
 
     def test_a_plant_nearly_gone_carries_none(self):
         for name, row in self.got.items():
@@ -651,7 +674,7 @@ console.log(JSON.stringify({ outer: ends(900), whole: ends(900, 1), half: ends(9
             for tenth in range(10):
                 here = sum(1 for i in got[name] if tenth * ends / 10 <= i < (tenth + 1) * ends / 10)
                 self.assertAlmostEqual(here, n / 10, delta=4, msg="%s: evenly, tenth %d of the crown" % (name, tenth))
-        self.assertIn("partFrames(p, month, WOODY_PARTS.most, model.spread)", _layer())
+        self.assertIn("partFrames(p, month, WOODY_PARTS.most, model.spread, model.over)", _layer())
 
     def test_catkins_that_hang_are_plumb_whatever_way_their_twig_runs(self):
         """A part is laid along its twig, and one twig lies level where another

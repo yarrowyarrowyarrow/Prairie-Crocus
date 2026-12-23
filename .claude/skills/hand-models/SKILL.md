@@ -45,8 +45,9 @@ chunk's header.
   by `html/scene3d/22k-woodyparts.js`; near the eye a part is itself, beyond
   that a picture of itself. `docs/plans/woody-by-hand/design.md` is the
   design and its ten increments (bark is made, V4.63: a species' row in
-  `html/scene3d/22e-woodybark.js`; and leaves, V4.64: a row in
-  `html/scene3d/22c-leafrows.js`; habit comes after);
+  `html/scene3d/22e-woodybark.js`; leaves, V4.64: a row in
+  `html/scene3d/22c-leafrows.js`; and a conifer's needles and limbs, V4.65: a
+  row in `html/scene3d/22g-conifers.js`; habit comes after);
   `html/scene3d/22m-cherries.js` is the pattern for a family's chunk, which
   goes between the layer and `23-pond.js` in `chunks.js`. Its loop:
   `python tools/hand_models/check_woody.py NAMES`, then

@@ -209,7 +209,9 @@ const LEAF_BY_SPECIES = {
 const _LEAF_ROWS = new Map();
 function sprigRowFor(p) {
   const d = p && p.drawn;
-  if (!d || !(d.leaf_m > 0) || !LEAF_BY_SHAPE[d.leaf_shape] || (d.spray && d.spray !== 'leaf')) return null;
+  if (!d || !(d.leaf_m > 0)) return null;
+  if (['needle', 'scale', 'awl'].indexOf(d.leaf_shape) >= 0) return needleRowFor(p);          // 22g-conifers.js
+  if (!LEAF_BY_SHAPE[d.leaf_shape] || (d.spray && d.spray !== 'leaf')) return null;
   const key = [p.species || p.genus || '', d.leaf_shape, d.arrangement].join('|').toLowerCase();
   if (_LEAF_ROWS.has(key)) return _LEAF_ROWS.get(key);
   const genus = LEAF_BY_GENUS[(p.genus || '').toLowerCase()], own = LEAF_BY_SPECIES[(p.species || '').toLowerCase()];   // (`species` is the whole name)

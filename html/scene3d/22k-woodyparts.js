@@ -58,6 +58,7 @@
 //     kindOf(p, h),                      // which of them plant `p` is; without it, by `h` alone
 //     spread: 1,                         // the share of its twig ends, outermost first, that its parts are dealt
 //                                        // evenly over; without it they take the outermost ones and no others
+//     over: 0.5,                         // its parts only above this share of its height (a spruce's cones)
 //     parts: [ part, … ] }
 //
 // and a part:
@@ -71,6 +72,8 @@
 //     far: 'cross',                      // its picture: two side views crossed; 'plate' a top view and a side
 //     tile: 128,                         // texels a side of one picture; a thin part asks for more
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
+//     lasting: true,                     // it stays on its plant for years (a cone, a juniper's berry): never '',
+//                                        // and what changes with the month is how old this year's are
 //     alike: ['bud'],                    // stages in which every kind carries the same: built once, told no kind
 //     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first (or `spread`)
 //            how: 'along' | 'hang' | 'up',      // its own axis: along its twig, plumb down, plumb up
@@ -218,7 +221,8 @@ function _wpTmp() {
 // crown. A plant carries WOODY_PARTS.most parts and a tree has six times as many
 // shoots: outermost first, its top was in flower and everything at eye level was
 // bare, V4.62. Each end has its turn once, in steps of the golden section of
-// their number, so the first so many, however many, lie evenly among the rest.)
+// their number, so the first so many, however many, lie evenly among the rest.
+// `over`: only those above that share of the plant's height, as a spruce's cones, V4.65.)
 // Each {x, y, z: the end; dx, dy, dz: the way its twig runs; len: the
 // twig's length; ox, oz: the level way out from the plant there; ux…: the
 // end in the plant's own frame, and vx…: from there back to the twig's foot}.
@@ -226,14 +230,16 @@ function _wpTmp() {
 // (how much larger the body stands than it was built), `wind` (how stiff the
 // plant is where they sit), `host` (aHost's four numbers) and `gy` (the
 // ground under it). Null for a plant with no body that says where its twigs are.
-function partFrames(p, month, most, spread) {
+function partFrames(p, month, most, spread, over) {
   const host = typeof vineHostOf === 'function' ? vineHostOf(p) : null;
   if (!host || !host.geos || !host.geos.length) return null;
   const bare = woodyYear(p, month).bare;
   let geo = null;
   for (const g of host.geos) if (!geo && g.userData && g.userData.sites && !g.userData.woody === bare) geo = g;
   if (!geo || !geo.userData.sites.length) return null;
-  const T = _wpTmp(), sites = geo.userData.sites, all = Math.ceil(sites.length * (spread || 1)), n = Math.min(all, most == null ? all : most);
+  let sites = geo.userData.sites;
+  if (over) { const top = sites.reduce((m, s) => Math.max(m, s.y), 0); sites = sites.filter((s) => s.y > over * top); if (!sites.length) return null; }
+  const T = _wpTmp(), all = Math.ceil(sites.length * (spread || 1)), n = Math.min(all, most == null ? all : most);
   T.q.setFromAxisAngle(T.up, host.rotY);
   T.M.compose(T.a.set(host.x, host.gy, host.z), T.q, T.s.set(host.sxz, host.sy, host.sxz));
   const frames = [], reach = geo.userData.reach || 1;     // a tree's leaves end short of their card's end (03e-crowns.js)
@@ -544,7 +550,7 @@ function buildWoodyParts(plants, month, year, terrain) {
   for (const p of plants || []) {
     const model = woodyModelFor(p);
     if (!model) continue;
-    const F = partFrames(p, month, WOODY_PARTS.most, model.spread);
+    const F = partFrames(p, month, WOODY_PARTS.most, model.spread, model.over);
     if (!F || !F.frames.length) continue;
     const surf = leafSurfaceFor(p), tint = Object.create(p);
     tint.health = 1; tint.opacity = 1;

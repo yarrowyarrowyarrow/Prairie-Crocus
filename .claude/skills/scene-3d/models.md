@@ -158,8 +158,11 @@ by where the eye is:**
   at life size (`22d-woodysprays.js`), photographed once for each state of the year and lit by which way
   each leaf faces (`22f-spraylook.js`), as the made herbs' far pictures are. A species with no row takes
   its genus's or its leaf shape's. Flowers and fruit sit on those twigs, at life size too, and a plant
-  whose parts are made by hand is photographed with them on its branch ends. Conifers are still painted
-  shoots;
+  whose parts are made by hand is photographed with them on its branch ends;
+- **a conifer's needles are a row in `22g-conifers.js`** (V4.65), built into the same pieces, so its
+  pictures and its light are the leaves'. The same row says how its limbs are borne: in tiers clothed
+  along their length (`tier`), or low along the ground (`low`, a juniper). Four conifers with no read
+  crown keep the older body;
 - **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
   the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
   brush leans it. Keep it cheap; nobody sees it.
