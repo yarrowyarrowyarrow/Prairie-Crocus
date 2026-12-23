@@ -1171,8 +1171,10 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2",
                   "Rosa woodsii|8|2", "Rosa acicularis|1|2", "Rosa arkansana|9|2"}
         # A crown of the shortest branch ends, or of few and large leaves, has one side shoot
-        # or two to an end: where a part would reach out of the picture there, it is left off.
-        few = {"Corylus cornuta|4|2": 3, "Corylus cornuta|9|2": 3}
+        # or two to an end: where a part would reach out of the picture there, it is left off,
+        # and one shoot at less than even odds carries what the ends before it were owed (V4.73).
+        few = {"Corylus cornuta|4|2": 3, "Corylus cornuta|9|2": 3, "Ledum groenlandicum|6|2": 2, "Ledum groenlandicum|8|2": 2,
+               "Ledum groenlandicum|1|2": 1, "Vaccinium myrtilloides|5|2": 2, "Vaccinium myrtilloides|8|2": 1}
         for name, row in self.got.items():
             sci = name.split("|")[0]
             if sci not in MADE:

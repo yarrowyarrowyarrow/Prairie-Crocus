@@ -76,12 +76,12 @@ for (const key in W) {
       for (const stage of stages) {
         const b = { kind: kind, stage: stage };
         for (const lod of [2, 1]) {
-          // Every variant the part has, and the worst of them.
+          // Every variant the part has, by the viewer's own chance and by the one the
+          // suite tries (tests/test_woody_parts.py), and the worst of them all.
           let bad = 0, y0 = 0, y1 = 0, r = 0, most = 0;
-          for (let v = 0; v < P.variants; v++) {
-            const B = handPen(lod);
-            part.build(B, { stage: stage, v: v, H: part.len, W: part.wid, kind: kind,
-                            rnd: mulberry32(1013 + v * 7919 + (key + '/' + part.name).length * 131) });
+          for (let q = 0; q < 2 * P.variants; q++) {
+            const B = handPen(lod), v = q %% P.variants, first = q < P.variants ? 1013 + (key + '/' + part.name).length * 131 : 7;
+            part.build(B, { stage: stage, v: v, H: part.len, W: part.wid, kind: kind, rnd: mulberry32(first + v * 7919) });
             let tris = 0;
             for (const body of ['leaf', 'pig', 'fuzz']) {
               const Q = B[body];

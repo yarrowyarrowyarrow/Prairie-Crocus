@@ -530,12 +530,15 @@ function woodyWorn(p, month) {
 // for the species, so the fruit hangs where a flower was. A mesh marked `lent`
 // was cut for this picture alone, and its taker is to throw its geometry away.
 function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
-  const T = _wpTmp(), byBuild = new Map(), corner = new THREE.Vector3(), rnd = mulberry32(seed + 40503);
+  const T = _wpTmp(), byBuild = new Map(), owed = new Map(), corner = new THREE.Vector3(), rnd = mulberry32(seed + 40503);
   for (const t of tiles) {
     const order = t.B.ends.map((e, i) => ({ e, twig: t.B.twigs[i], r: rnd(), v: Math.floor(rnd() * 997), s: rnd() })).slice(1).sort((a, b) => a.r - b.r);
     const shoots = order.length, gone = [];
     for (const w of worn.list) {
-            for (let left = Math.round(w.ends * shoots); left > 0 && order.length;) {
+      // An end with one side shoot, at less than even odds, had none: what it is owed goes to the next.
+      const lone = shoots === 1 && w.ends < 0.5, due = w.ends * shoots + (lone ? owed.get(w) || 0 : 0), want = Math.round(due);
+      let left = want;
+      while (left > 0 && order.length) {
         const o = order.shift(), g = t.g, at = o.twig && [0, 1, 2].map((i) => o.e[i] - o.twig.from[i]), long = at ? Math.hypot(at[0], at[1], at[2]) : 0;
         let [x, y, z, dx, dy, dz] = o.e, cut = 1, size = w.part.len * (0.86 + 0.28 * o.s), b = Math.max(0, w.back) * size;
         if (w.twig) {
@@ -571,6 +574,7 @@ function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
         B.at.push(m); left--;
         if (w.twig === 'whole') gone.push(o.twig.idx);
       }
+      if (lone) owed.set(w, due - want + left);
     }
     if (gone.length) t.B.wood.idx = t.B.wood.idx.filter((_, i) => !gone.some(([a, b]) => i >= a && i < b));
   }

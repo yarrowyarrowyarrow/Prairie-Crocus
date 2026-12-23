@@ -295,7 +295,7 @@
         continue;
       }
       const x = q(), ready = x < 0.8 ? 1 : x < 0.92 ? 0.6 : 0.2;
-      blueberry(B, end, _hdUnit(_hdAdd(_hdMul(out.t, 0.85), [0, 0.25 - 0.7 * q(), 0])), R, R.r * (0.84 + 0.26 * q()) * (ready < 0.5 ? 0.82 : 1), ready, q);
+      blueberry(B, end, _hdUnit(_hdAdd(_hdMul(out.t, 0.85), [0, 0.3 - 0.6 * q(), 0])), R, R.r * (0.84 + 0.26 * q()) * (ready < 0.5 ? 0.82 : 1), ready, q);
     }
   }
 
