@@ -178,7 +178,8 @@ def year_faults(year: list, faint: list, months: dict, lasting: bool = False) ->
             out.append(f"two months before it flowers it is '{year[(start - 3) % 12]}'")
     for k in range(1, 13):
         stage = year[k - 1]
-        if first and _within(k, first, last) and "fruit" in year and stage != "fruit":
+        both = start and _within(k, start, end)            # recorded in flower and in fruit: the last of one beside the first of the other
+        if first and _within(k, first, last) and "fruit" in year and stage != "fruit" and not (both and stage == "late"):
             out.append(f"month {k} is in its fruit months and is '{stage}', not 'fruit'")
         if stage in ("green", "turn"):
             if start and _within(k, start, end):

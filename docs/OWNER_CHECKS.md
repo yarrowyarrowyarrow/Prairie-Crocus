@@ -476,6 +476,52 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: a cranberry's leaf still looks like a pleated fan, or its veins are too strong; leaves are cut off in a straight line along the grass; or leaves overhead thin out or vanish as you turn your head.
   - From: [V4.67](plans/V4.67-how-they-branch.md)
 
+- [ ] **Place a Common Snowberry, a Western Snowberry, a Bracted Honeysuckle, a Silverberry and six Canada Buffaloberries, three metres apart → View → 3D Preview → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk → Season: June → start ten metres off and walk up to each until a twig fills the view.**
+  - Should see: as the lower rows of the five sheets in `docs/plans/V4.68/`. The Common Snowberry's small bells are pink outside and white inside; the Western's white and open with their threads showing; the honeysuckle's flowers are pairs of yellow tubes on one stalk, held by green bracts; the Silverberry's twigs are lined with small yellow and silver flowers.
+  - Wrong if: a shrub comes into flower only as you get near; its flowers jump as you walk the last metre and a half; the Silverberry's hundreds of small yellow flowers shimmer; or the picture slows when you stand among the five.
+  - From: [V4.68](plans/V4.68-berries-in-the-axils.md)
+- [ ] **The same → step Season through April, July, August, September, January.**
+  - Should see: in July some buffaloberries set with clear red berries and others with none (they are male); in August two black berries before wine-red bracts on the honeysuckle, and silver berries along the Silverberry's twigs; in September white berries in uneven knots on both snowberries; in January the Common's still white, the Western's gone black, and dry brown bracts on the honeysuckle.
+  - Wrong if: every knot of snowberries looks alike; the honeysuckle's red is not the red of the plant you know; or a berry hangs in the air clear of any twig.
+  - From: [V4.68](plans/V4.68-berries-in-the-axils.md)
+
+- [ ] **Place a Red Osier Dogwood, and a Twining Honeysuckle and a Blue Clematis half a metre from its middle on two sides; place another of each on open ground → View → 3D Preview → Year: 10 → Season: May for the clematis, June for the honeysuckle → ⚙ → Detail: Lifelike → 🚶 Walk → stand ten metres off and walk up to each until its flowers fill the view; look along the shrub as it sways.**
+  - Should see: as the lower rows of the two sheets in `docs/plans/V4.69/`. Stems wind up into the dogwood and let its own leaves show between theirs. The honeysuckle's flowers stand in round green dishes made of two joined leaves, the open ones yellow, orange and red together with long yellow-tipped threads. The clematis's hang from hooked stalks: four pointed violet petals round a green-tan brush. Where there is nothing to climb each lies over the ground.
+  - Wrong if: the vine and the dogwood sway apart; the vine floats off the shrub or is lost inside it; a knot of honeysuckle flowers does not read as flowers from a few steps back; or the clematis's flowers are too small to see from where you would stand (they are life size, 7 to 9 cm across, and violet specks from four metres: say how far off you want to see them).
+  - From: [V4.69](plans/V4.69-the-two-vines.md)
+- [ ] **The same → step Season through July, August, September, January.**
+  - Should see: in July the clematis's flowers turned to round heads of curling silky tails, green-silver, then silver-white; in August the honeysuckle's dishes holding three to six clear red berries; in January bare tan stems with hanging tan heads and a few dried paper dishes.
+  - Wrong if: the silky heads shimmer or sparkle as you move; they look like grey balls with no hairs; or either vine keeps its leaves in January.
+  - From: [V4.69](plans/V4.69-the-two-vines.md)
+
+- [ ] **Place four Wild Raspberries in a row a metre apart → View → 3D Preview → Year: 5 → Season: June → ⚙ → Detail: Lifelike → 🚶 Walk → stand ten metres off, walk up to them until one bunch fills the view, then walk along the row.**
+  - Should see: as the lower rows of `docs/plans/V4.70/rubus_idaeus.jpg`. Canes standing apart, some upright, green and bristly, some brown and arching, leaves with a white underside where the wind or the slope turns them, and small white flowers with long pointed green sepals in loose nodding bunches.
+  - Wrong if: the bristles sparkle or crawl as you move; the patch is see-through from a few steps back; the walk slows along the row (it is the dearest plant made so far: say what the readout of Ctrl+Shift+F says); or a plant changes shape as you come within five metres.
+  - **Then tell me which looked too large.** Your note was "These appear smaller in the pictures than in the graphic". Here a flower is 1.5 cm across, a berry 1.2 cm and the plant 1.2 m by 0.9 m: if it still looks too large, it is the plant's recorded size that you meant.
+  - From: [V4.70](plans/V4.70-the-wild-raspberry-whole.md)
+- [ ] **The same → step Season through July, August, October, January.**
+  - Should see: in July and August green, orange, pink and red berries in one bunch and a bare white cone where one has dropped; in October the leaves going from the older canes first; in January chestnut-red canes with pale prickles among grey dead ones.
+  - Wrong if: the berries look like plastic beads, or every one in a bunch is the same colour.
+  - From: [V4.70](plans/V4.70-the-wild-raspberry-whole.md)
+
+- [ ] **Place a Paper Birch, a Green Alder, a Beaked Hazelnut and six Trembling Aspens → View → 3D Preview → Year: 10 → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to a low branch of each → step Season through January, April, May, June, September.**
+  - Should see: as the six sheets in `docs/plans/V4.71/`. In January short stiff catkins in twos and threes at the twigs' ends; in April or May the same ones long, loose and yellow, hanging straight down whichever way the twig runs; among the six aspens some with grey-pink woolly tassels and some with thin green ones; in September a birch's small brown cones, an alder's woody ones and a hazel's nuts in bristly husks with a beak.
+  - Wrong if: any catkin sticks out sideways or stands up in its open season; a crown in April looks like a curtain; catkins float free of the twigs; or walking among them is slower in April than in July.
+  - From: [V4.71](plans/V4.71-the-trees-whose-catkins-hang.md)
+- [ ] **The same → Season: May → stand under a Balsam Poplar and look up.**
+  - Should see: its catkins hanging straight down (some leaned with their twigs before).
+  - Wrong if: they are at an angle to one another.
+  - From: [V4.71](plans/V4.71-the-trees-whose-catkins-hang.md)
+
+- [ ] **Place a Saskatoon, a Chokecherry and a Paper Birch → View → 3D Preview → Year: 10 → ⚙ → Detail: Lifelike → Season: July → 🚶 Walk → walk slowly past each within a metre, and once all the way round the saskatoon.**
+  - Should see: leaves, not blades of grass, whichever side you are on; berries and flowers each at the end of a twig.
+  - Wrong if: a spray of leaves flips, snaps or spins as you pass it; whole sprays wink out as you walk by; or a stub of twig with nothing on it sticks out of the crown. (Pictures here are still: this is the one thing none of them can show.)
+  - From: [V4.72](plans/V4.72-the-currants-and-the-gooseberry.md)
+- [ ] **Place a Wild Black Currant, a Wild Red Currant, a Bristly Black Currant and a Wild Gooseberry → the same → step Season through January, May, July.**
+  - Should see: as the six sheets in `docs/plans/V4.72/`: in January prickly stems on the last two; in May hanging yellow-green bells, salmon-pink strings, flat cream-pink flowers, white bells at the joints; in July black, clear red, shining black and veined green berries.
+  - Wrong if: the prickles are a grey fuzz from two metres; berries float clear of the shrub; or the leaves are striped like corduroy.
+  - From: [V4.72](plans/V4.72-the-currants-and-the-gooseberry.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
