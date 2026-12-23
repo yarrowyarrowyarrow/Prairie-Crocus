@@ -5,7 +5,7 @@
   "kin": ["Helianthus", "Gaillardia", "Arnica", "Agoseris", "Hieracium", "Heterotheca", "Grindelia"]},
  {"name": "Goldenrods, yarrows and pussytoes", "how": "row", "model": "html/scene3d/15s-flattops.js",
   "kin": ["Solidago", "Euthamia", "Achillea", "Antennaria", "Eutrochium"]},
- {"name": "Mints", "how": "row", "model": "html/scene3d/15t-hyssop.js",
+ {"name": "Mints", "how": "row", "model": "html/scene3d/15zv-mints.js",
   "kin": ["Agastache", "Mentha", "Stachys", "Scutellaria", "Physostegia"]},
  {"name": "Anemones", "how": "row", "model": "html/scene3d/15p-anemone.js",
   "kin": ["Anemonastrum", "Anemone"]},

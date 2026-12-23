@@ -250,7 +250,10 @@ Read this before step 3. Each cost a round of pictures at least once.
   in the whole-plant picture, not the close one.
 - **Hair as scribbles.** A fringe of the kit's hair wider than a few
   millimetres, or down a stem thicker than it, shows as white scratches.
-  Leave hair off until it reads as hair close up.
+  Leave hair off until it reads as hair close up. Down any stem it is two rows
+  of white dots from half a metre, which no sheet shows (V4.80's pussytoes,
+  V4.82's hedge nettle): single slivers, half the stem's own colour, and look at
+  them in the owner's walk.
 - **What floats, hidden.** A pond in a yard is an opaque sheet 2 cm up. A model
   that lies on it says `afloat: true` beside its `stage` (the duckweed's), is
   drawn from a distance as its light plant and not as a card, and is
@@ -267,7 +270,16 @@ Read this before step 3. Each cost a round of pictures at least once.
   ends in a straight edge. Let that row stay wide and put one corner past its
   middle: a round end for one triangle a ray (`round`, `15o-aster.js`, V4.80).
 - **All on one side.** Things set at every third or fifth step of the golden
-  angle come round to a few directions. Give each kind steps of its own.
+  angle come round to a few directions. Give each kind steps of its own. A
+  choice among stems by every 0.618th follows the spiral they stand on, and put
+  every flower on one side of the mint: a second choice wants a second number
+  (0.7549, V4.82).
+- **Edge on.** A tall plant is looked at from beside its leaves, and a flat
+  blade is a line from there: roll each a little on its stalk (the sunflower's
+  vanished). A strap that stands up in the middle of a head is seen from its
+  end, and the head has an egg in it: lay the inner ones out nearly as far as
+  the outer, only shorter. A style's width goes across the head, not toward its
+  middle (V4.82).
 - **A colour the viewer turns.** The season browns every herb's leaf
   (`01d-season.js`), so a crimson autumn comes out brick, and a violet comes out
   ten to sixteen degrees too pink (three batches running). Read the hue off the
