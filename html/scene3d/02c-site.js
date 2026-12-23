@@ -193,7 +193,8 @@ function siteMat(kind, month, raised) {
   // Lawn and meadow turn with the season, as the ground always has.
   if (!winter && look.turns) {
     const tint = look.meadow ? _MEADOW_TINT : _LAWN_TINT;
-    mat.color.setHex(tint[ground] || (asleep ? 0xffffff : look.meadow || 0xffffff));
+    if (mat.userData.ground) groundTurn(mat, ground);
+    else mat.color.setHex(tint[ground] || (asleep ? 0xffffff : look.meadow || 0xffffff));
   }
   return mat;
 }
@@ -263,7 +264,7 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift) {
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
   const mesh = new THREE.Mesh(drapedShape(ring, terrain,
     _SITE_LIFT_M * (look.rank + 1) + (lift || 0), look.tile), mat);
-  if (mat.defines && mat.defines.GD_RUN) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
+  if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;
   // Of two of a rank, the one drawn on the map last lies over the other.

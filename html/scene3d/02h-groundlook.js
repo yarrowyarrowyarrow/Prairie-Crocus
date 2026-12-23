@@ -27,13 +27,28 @@
 
 // How each changes over the yard: by the hand's breadth, by the step, and in
 // hue; how much it shines; and `glow`, light through it when the sun is ahead.
+// `tint` makes one square serve another ground of the same stuff, `run` is what
+// is marked on it, and `cut` one that lets what is under it show.
 const GROUND_LOOK = {
-  lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.13, 0.16, 0.5], shine: 0.05, glow: 0.55 },
-  bed:         { of: 'bed', vary: [0.12, 0.2, 0.0], shine: 0.0, glow: 0 },
-  mulch:       { of: 'mulch', vary: [0.1, 0.14, 0.0], shine: 0.02, glow: 0 },
-  road:        { of: 'road', vary: [0.05, 0.12, 0.0], shine: 0.05, glow: 0, run: 1, far: true },
-  sidewalk:    { of: 'sidewalk', vary: [0.05, 0.1, 0.15], shine: 0.02, glow: 0, run: 2, far: true },
+  lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.13, 0.16, 0.5], shine: 0.05, glow: 0.5 },
+  bed:         { of: 'bed', vary: [0.12, 0.2, 0], shine: 0, glow: 0 },
+  mulch:       { of: 'mulch', vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
+  road:        { of: 'road', vary: [0.05, 0.12, 0], shine: 0.05, glow: 0, run: 1 },
+  sidewalk:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 2 },
+  // What else is laid or left in a yard, of the same few squares and four more.
+  concrete:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 3 },
+  flagstone:   { of: 'flagstone', vary: [0.04, 0.1, 0.06], shine: 0.03, glow: 0 },
+  pavers:      { of: 'pavers', vary: [0.04, 0.12, 0.06], shine: 0.02, glow: 0 },
+  deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0 },
+  gravel:      { of: 'gravel', vary: [0.06, 0.12, 0.04], shine: 0.02, glow: 0 },
+  stepping_stones: { of: 'stepping_stones', vary: [0.05, 0.08, 0.05], shine: 0.02, glow: 0, cut: true },
+  wood_chips:  { of: 'mulch', tint: [1.5, 1.55, 1.5], vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
+  bare:        { of: 'bed', tint: [3.3, 3.2, 2.7], vary: [0.1, 0.16, 0], shine: 0, glow: 0 },
+  rain_garden: { of: 'bed', tint: [1.1, 1.4, 0.95], vary: [0.12, 0.2, 0.2], shine: 0, glow: 0 },
+  rain_floor:  { of: 'bed', tint: [0.72, 0.92, 0.66], vary: [0.12, 0.2, 0.2], shine: 0.02, glow: 0 },
 };
+// A lawn's colour as its year goes, over its own square's.
+const GROUND_TINT = { dormant: [1.22, 0.93, 0.86] };          // October: yellowing, still green
 
 // Shared by every ground: whether the near is followed (28-adapt.js turns it off
 // on a machine that cannot keep up), the slow changes, and the yard's shade.
@@ -52,7 +67,7 @@ function _gdWide() {
 // ── the shader ──────────────────────────────────────────────────────────────
 
 const _GD_VERT = `varying vec3 vGdW;
-#ifdef GD_RUN
+#if defined( GD_RUN ) && GD_RUN < 3
 attribute vec3 aRun; varying vec3 vGdRun;
 #endif
 #ifdef GD_EDGE
@@ -65,7 +80,7 @@ uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let th
 uniform float uGdNear, uGdGlow;
 float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
 vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
-#ifdef GD_RUN
+#if defined( GD_RUN ) && GD_RUN < 3
 varying vec3 vGdRun;                             // metres along the street, metres from its middle, half its width
 uniform vec2 uStageC, uStageR;
 float gdHash( float n ) { return fract( sin( n * 91.3458 ) * 47453.5453 ); }
@@ -162,7 +177,7 @@ float gdShineBy = 1.0;
 GD_STREET
 #endif
 gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
-#ifndef GD_EDGE
+#if ! defined( GD_EDGE ) && ! defined( GD_CUT )
 gdColour.a = 1.0;
 #endif
 diffuseColor *= gdColour;
@@ -205,6 +220,11 @@ if ( gdHalf > 2.6 ) {
 gdColour.rgb *= 0.93 + 0.15 * gdHash( gdSlab ) + 0.05 * ( gdWideB.r - 0.5 );
 gdColour.rgb *= 1.0 - 0.62 * ( 1.0 - smoothstep( 0.004, 0.006 + gdW, gdJoint ) ) * min( 1.0, 0.012 / gdW );
 gdColour.rgb *= 1.0 - 0.1 * smoothstep( 0.06, 0.0, gdJoint ) - 0.12 * smoothstep( 0.09, 0.0, gdRim );`,
+  // A slab poured in place: tooled both ways, a metre and a half apart.
+  3: `vec2 gdSlabs = gdM / 1.5, gdWs = max( fwidth( gdM ), vec2( 0.0008 ) ), gdJoints = abs( fract( gdSlabs + 0.5 ) - 0.5 ) * 1.5;
+gdColour.rgb *= 0.96 + 0.08 * fract( sin( dot( floor( gdSlabs ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+vec2 gdCuts = ( 1.0 - smoothstep( vec2( 0.004 ), 0.006 + gdWs, gdJoints ) ) * min( vec2( 1.0 ), 0.012 / gdWs );
+gdColour.rgb *= 1.0 - 0.6 * max( gdCuts.x, gdCuts.y );`,
 };
 
 const _GD_LIGHT = `#include <lights_physical_pars_fragment>
@@ -223,12 +243,12 @@ function groundLit(mat, made, look, run, edge) {
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow } };
   mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.cut ? { GD_CUT: 1 } : {});
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, GROUND_U, own, run ? _STAGE_U : {});
+    Object.assign(shader.uniforms, GROUND_U, own, run < 3 ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
-#ifdef GD_RUN
+#if defined( GD_RUN ) && GD_RUN < 3
 vGdRun = aRun;
 #endif
 #ifdef GD_EDGE
@@ -238,10 +258,10 @@ vGdEdge = aEdge;
       .replace('#include <map_fragment>', _GD_MAP.replace('GD_STREET', _GD_STREET[run] || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( gdNormal, 0.0 ) ).xyz );')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= gdSky;');
-    if (run) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
+    if (run && run < 3) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '');
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + QUALITY;
   return mat;
 }
 
@@ -252,10 +272,17 @@ function groundMaterial(kind, asleep, opts) {
   if (!look || typeof QUALITY === 'undefined' || QUALITY === 0) return null;
   const made = groundSquare(asleep && look.asleep || look.of);
   if (!made) return null;
-  const mat = groundLit(new THREE.MeshStandardMaterial(Object.assign({}, opts, { roughness: 1 })), made, look, look.run, false);
+  const mat = groundLit(new THREE.MeshStandardMaterial(Object.assign({}, opts, { roughness: 1 }, look.cut ? _gdBlend() : {})), made, look, look.run, false);
   mat.userData.look = kind;
+  if (look.tint) mat.color.setRGB(...look.tint);
   return mat;
 }
+// Blended, yet not `transparent`: those are drawn after the plants, and would cover their feet.
+function _gdBlend() {
+  return { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+}
+// A lawn turns with its year; what hangs over its edge turns with it.
+function groundTurn(mat, ground) { mat.color.setRGB(...(GROUND_TINT[ground] || [1, 1, 1])); }
 
 // ── how much sky the ground sees ────────────────────────────────────────────
 
@@ -327,15 +354,13 @@ function buildFringe(group, sc) {
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !(sc.surfaces || []).length) return;
   const asleep = seasonGround(m) === 'waking', made = groundSquare(asleep ? 'lawn_asleep_edge' : 'lawn_edge'), lawn = groundSquare(asleep ? 'lawn_asleep' : 'lawn');
   if (!made || !lawn) return;
-  const key = 'fringe' + (asleep ? '|d' : '');
+  const key = 'fringe' + (asleep ? '|d' : '') + QUALITY;
   let mat = SITE_MATS[key];
   if (!mat) {
-    // Blended, yet not `transparent`: those are drawn after the plants, and would cover their feet.
-    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
+    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
     mat.userData.look = 'fringe';
   }
-  mat.color.setHex((asleep ? 0 : _LAWN_TINT[seasonGround(m)]) || 0xffffff);
+  groundTurn(mat, seasonGround(m));
   const pos = [], edge = [], idx = [], of = made.of;
   const strip = (ring, rank) => {
     const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
@@ -358,7 +383,7 @@ function buildFringe(group, sc) {
       along += l;
     }
   };
-  for (const s of sc.surfaces) if (s.kind !== 'lawn' && !(s.lift_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
+  for (const s of sc.surfaces) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
   for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
   if (!idx.length) return;
   const geo = new THREE.BufferGeometry();
