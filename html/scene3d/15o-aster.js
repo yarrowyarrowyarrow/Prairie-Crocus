@@ -162,6 +162,16 @@
 //     smaller ones on branches under it. In autumn the leaves go crimson while it
 //     still flowers (223742818), its heads small brown-white brushes (54540667).
 //
+// **The marsh aster** (*Symphyotrichum boreale*, V4.80), from what is on file for it:
+//
+//   * **the head** (409611309, 4650200, 172609838): two centimetres and a bit
+//     across, two dozen to thirty white straps six times as long as wide, a disc
+//     a quarter of it, gold and then rust; the cup deeper than most, its bracts
+//     green, narrow and standing off;
+//   * **the plant** (10659882, 554185954, 4650200): slender dark purple stems, each
+//     alone, wiry branches in their top third with four heads to sixteen; leaves
+//     seven to ten centimetres long and four millimetres wide, held up (172609839).
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
@@ -329,6 +339,17 @@
       mid: { knobs: 17, deep: 1.7, down: 0.9, dome: 0.55, puff: 0.35, turn: 0.35 },
       plate: { wide: 0.088, nodes: [8, 5], heads: [6, 3], drop: 0.045, from: 0.17, dome: 0.025, wings: [2, 1] },
       mix: { flower: [0.22, 0.72, 0.06, 0], late: [0, 0.42, 0.4, 0.18] } },
+    // The marsh aster (V4.80): slender purple stems, each alone, with grass-narrow
+    // leaves held up along them and a few heads to a dozen on wiry branches.
+    // `deep`: how deep a head's cup is, of its radius (one and a half, where a kind
+    // does not say); a leaf's `lean`: how far off the stem it stands, radians.
+    'symphyotrichum boreale': {
+      ray0: '#f1f1ee', ray1: '#ffffff', rayB: '#e4e1ec', rays: [23, 8], reach: [2.3, 0.5], broad: 0.42, old: 0.9, eye: 1.4, crown: 40, lip: '#eab066', blunt: 0.6, steps: 4,
+      stems: [13, 12, 5], out: 0.36, lean: 0.16, head: 0.0034, leaves: [13, 5], vary: [0.74, 0.24],
+      leaf: { len: 0.16, most: 0.095, wide: 0.05, foot: 0.6, stalk: 0, teeth: 0, fade: 0.4, peak: 0.4, droop: 0.12, rows: 3, lean: 0.6 },
+      basal: 0, branches: [6, 2], few: true, fork: 0.62, side: 1, red: 0.85, green: '#5f7a48', thick: 0.42, stem0: '#7a2f4a',
+      disc: ['#ffd216', '#a8582a', '#c9950f'], cup0: '#b9c78c', cup1: '#5f7f42', deep: 2, shag: true, strap: true, droop: 0.1,
+      flat: true, from: [0.6, 0.3], tilt: 0.4 },
   };
   let T = KINDS['symphyotrichum laeve'];       // the kind being built
   function colours() {
@@ -349,7 +370,7 @@
   // The bell under a head, of bracts in rows: `open` 0 a shut bud, 1 under an
   // open head.
   function bell(B, o, ax, R, open, dry) {
-    const C = colours(), h = R * 1.5, w = R * (0.78 + 0.3 * open);
+    const C = colours(), h = R * (T.deep || 1.5), w = R * (0.78 + 0.3 * open);
     handLathe(B.pig, o, ax, B.whole()
       ? [[0, R * 0.3], [h * 0.3, w * 0.85], [h * 0.75, w], [h, w * (0.55 + 0.45 * open)], [h * (open ? 1 : 1.25), open ? w * 0.5 : 0]]
       : [[0, R * 0.3], [h * 0.7, w], [h * (open ? 1 : 1.25), open ? w * 0.5 : 0]],
@@ -562,8 +583,8 @@
   // turn the disc fills out into a ball.
   function crown(B, top, ax, R, old) {
     const C = colours(), N = T.crown, w = R * 0.62 * T.eye, up = w * (0.4 + 0.75 * Math.max(0, old - 0.35)), lip = handRgb(T.lip);
-    handLathe(B.pig, top, ax, [[-R * 0.15, w * 0.94], [up * 0.5, w * 0.8], [up * 0.86, w * 0.42], [up * 0.94, 0]], 10,
-              (k) => handLit(old > 0.75 ? _hdMul(C.discOld, 0.7) : handMix(_hdMul(C.discOld, 0.7), C.discDeep, k), 0.2));
+    handLathe(B.pig, top, ax, [[-R * 0.03, Math.max(w * 0.94, R * 1.1)], [up * 0.5, w * 0.86], [up * 0.86, w * 0.42], [up * 0.94, 0]], 10,
+              (k) => handLit(old > 0.75 ? _hdMul(C.discOld, 0.7) : handMix(_hdMul(C.discOld, 0.7), C.discDeep, k + 0.9 - old), 0.25));
     for (let i = 0; i < N; i++) {
       const q = Math.sqrt((i + 0.5) / N), f = handRing(ax, i * 2.39996 + old * 9, 0.1 + 1.1 * q * q), s = w * 1.05 / Math.sqrt(N) * (0.85 + 0.3 * ((i * 7) % 5) / 5);
       const at = _hdAdd(top, _hdAdd(_hdMul(f.r, w * 0.97 * q), _hdMul(ax, up * (1 - Math.pow(q, 2.6))))), age = old * 1.5 - 0.65 * (1 - q) + 0.16 * ((i * 3) % 4 - 1.5) / 4;
@@ -782,7 +803,7 @@
         const n = B.n(T.leaves[0], T.leaves[1]);
         for (let j = 0; j < n; j++) {
           const k = 0.07 + 0.7 * (j / (n - 1));
-          leafOn(handAlong(pts, k), j * 2.39996 + i, 0.85 + 0.3 * rnd(),
+          leafOn(handAlong(pts, k), j * 2.39996 + i, (L.lean || 0.85) + 0.3 * rnd(),
                  Math.min(L.most, H * L.len) * (1 - L.fade * k) * (0.85 + 0.3 * rnd()), L.wide * B.n(1, 1.3));
         }
       }
