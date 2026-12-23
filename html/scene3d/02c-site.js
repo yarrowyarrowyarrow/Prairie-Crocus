@@ -21,6 +21,13 @@
 //     cut finer where there is terrain, so it follows a slope instead of
 //     cutting through it. tests/test_slope_render.py reads it back.
 //
+//   * A DRAWN SURFACE IS PAINT (V4.76). It is laid over the ground before
+//     anything stands on it and writes no depth, so it cannot hide what grows in
+//     it. Until then a bed was drawn last and wrote its depth where its pull had
+//     put it, three pixels toward the eye: three pixels of the foot of every
+//     plant in it were covered from any distance, and a bed of pussytoes and
+//     strawberries was bare earth from eight metres on.
+//
 // Loaded straight after 02-plants.js, whose buildBoundary and buildBuildings
 // moved here (that file was at 687 of its 700 lines). Nothing here runs per
 // frame: everything is built once per scene push.
@@ -28,8 +35,7 @@
 // ── looks ───────────────────────────────────────────────────────────────────
 // One quiet tileable texture per look, painted the way the meadow is. `tile`
 // is the metres one repeat covers; `rank` orders overlapping surfaces (a path
-// lies over a bed, which lies over the lawn) and is each look's depth offset,
-// so two surfaces a few millimetres apart do not flicker at a distance.
+// lies over a bed, which lies over the lawn).
 // src/scene_site.py:KINDS is the list of kinds; a test keeps the two equal.
 const SURFACE_LOOK = {
   lawn:         { rank: 1, tile: 5, base: '#7c9c62', soft: true, turns: true,
@@ -85,6 +91,13 @@ const SURFACE_LOOK = {
                   specks: [400, 'rgba(120,120,116,0.4)', 0.4, 1.0] },
 };
 const _SITE_LIFT_M = 0.004;      // per rank, over the ground
+const GROUND_ORDER = -20;        // drawn first: the ground,
+const SITE_ORDER = -10;          // then what is painted on it, by rank, a raised bed's soil last,
+const _SITE_UP = 8;              // and then all that stands
+// How many pixels toward the eye a surface is tried against the ground: on a
+// slope the two are cut into different triangles, and a hump of the ground came
+// through a bed as a patch of lawn. Nothing but the ground is there to be tried.
+const _SITE_PULL = 8;
 const _SITE_EDGE_M = 1.5;        // a draped surface's longest edge, on terrain
 const _SITE_MAX_CUTS = 5;
 
@@ -137,7 +150,14 @@ const _LAWN_TINT = { dormant: 0xd9d2a2 };       // October: yellowing, still gre
 function siteSharedMats() { return Object.values(SITE_MATS); }
 function _winter(month) { return seasonSnow(month); }      // 01d-season.js
 
-function siteMat(kind, month) {
+function _sitePulled() {
+  return { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -_SITE_PULL,
+           polygonOffsetUnits: -2 * _SITE_PULL };
+}
+
+// `raised`: a raised bed's soil, which stands over what is behind it and hides
+// that like any solid thing.
+function siteMat(kind, month, raised) {
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
   const ground = seasonGround(month), winter = ground === 'snow';
   // Asleep is its own painting, not the green one tinted (V3.46): a meadow
@@ -145,12 +165,12 @@ function siteMat(kind, month) {
   // (it stays green through October, yellowing a little).
   const asleep = look.meadow ? ground === 'dormant' || ground === 'waking'
     : ground === 'waking' && !!look.asleep;
-  const key = kind + (winter ? '|w' : asleep ? '|d' : '');
+  const key = kind + (winter ? '|w' : asleep ? '|d' : '') + (raised ? '|up' : '');
   let mat = SITE_MATS[key];
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
-                   polygonOffset: true, polygonOffsetFactor: -look.rank,
-                   polygonOffsetUnits: -2 * look.rank };
+                   depthWrite: !!raised || kind === 'pale' };      // 'pale' is the ground itself
+    if (!opts.depthWrite) Object.assign(opts, _sitePulled());
     if (winter && kind === 'water') {
       Object.assign(opts, { color: 0xcbd9e4, roughness: 0.35 });      // ice
     } else if (winter) {
@@ -240,7 +260,8 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift) {
     _SITE_LIFT_M * (look.rank + 1) + (lift || 0), look.tile), mat);
   mesh.name = name;
   mesh.receiveShadow = true;
-  mesh.renderOrder = look.rank;
+  // Of two of a rank, the one drawn on the map last lies over the other.
+  mesh.renderOrder = SITE_ORDER + (lift > 0 ? _SITE_UP : look.rank) + Math.min(0.4, group.children.length * 1e-3);
   group.add(mesh);
   return mesh;
 }
@@ -368,13 +389,11 @@ function buildSite(group, sc) {
   }
   for (const s of sc.surfaces || []) {
     const kind = SURFACE_LOOK[s.kind] ? s.kind : 'custom';
-    let mat = siteMat(kind, m);
+    let mat = siteMat(kind, m, s.lift_m > 0);
     if (kind === 'custom' && !_winter(m)) {
       // The person's own colour, flat: one material for this one surface.
-      mat = new THREE.MeshStandardMaterial({ color: s.color || '#9e9e9e',
-        roughness: 1, side: THREE.DoubleSide, polygonOffset: true,
-        polygonOffsetFactor: -SURFACE_LOOK.custom.rank,
-        polygonOffsetUnits: -2 * SURFACE_LOOK.custom.rank });
+      mat = new THREE.MeshStandardMaterial(Object.assign({ color: s.color || '#9e9e9e',
+        roughness: 1, side: THREE.DoubleSide }, s.lift_m > 0 ? {} : _sitePulled()));
       mat.userData.look = 'custom';
     }
     _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m);

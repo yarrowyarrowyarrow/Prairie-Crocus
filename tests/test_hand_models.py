@@ -136,19 +136,17 @@ console.log(JSON.stringify(out.concat([weed, reed, {}].map((p) => !!handSunk(p, 
         self.assertIn("const gy = handFoot(p, x, wy, terrain)", layer)
 
     @skip_without_node
-    def test_what_floats_is_drawn_over_a_drawn_ponds_water(self):
-        """V4.75: a drawn surface is pulled toward the eye by its rank, water by
-        four pixels, and hides whatever stands lower on it than that many. A
-        model that floats says so, and is pulled further."""
+    def test_what_floats_says_so(self):
+        """V4.75: on a pond it is its light mat at a distance and never a
+        picture on a card, half of which would stand under the water. Until
+        V4.76 it was also pulled over a drawn pond's sheet, which hid whatever
+        lay low on it (tests/test_drawn_ground.py)."""
         afloat = run_node(_all_code() + "console.log(JSON.stringify(Object.keys(HAND_MODELS)"
                                         ".filter((k) => HAND_MODELS[k].afloat).sort()));")
         rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
             (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
         self.assertEqual(afloat, sorted(key for key in _models() if rows[key].get("growth_form") in ("floating", "submerged")))
-        kit, site = _js("15j-byhand.js"), _js("02c-site.js")
-        rank = int(re.search(r"\n  water: +\{ rank: (\d+),", site).group(1))
-        self.assertIn("polygonOffsetFactor: -look.rank", site)
-        self.assertGreater(int(re.search(r"polygonOffsetFactor: -(\d+)", kit).group(1)), rank + 1)
+        self.assertIn("&& !b.model.afloat ? handCardsFor(", _js("15j-byhand.js"))
 
     def test_the_general_layers_tests_ask_for_them(self):
         """Their subjects are drawn by rule whatever is made by hand (V4.53).
@@ -1049,9 +1047,9 @@ class TheRealViewer(unittest.TestCase):
         cls.hand = json.loads(html.unescape(said.group(1))) if said else {}
 
     #: Where a pond is looked at from, and how many times the picture of bare
-    #: water one with duckweed is. Unless it is pulled further than the water,
-    #: neither shows any (once, to the byte); unless it stands at the water's
-    #: height, from over it there are only scraps (3.6 times, where it is 9.9).
+    #: water one with duckweed is. While the water hid what lay low on it neither
+    #: showed any (once, to the byte); unless it stands at the water's height,
+    #: from over it there are only scraps (3.6 times, where it is 9.9).
     PONDSIDE = {"bank": ([0, 1.7, 6], 1.03), "over": ([0, 0.75, 0.75], 5)}
 
     @staticmethod

@@ -541,6 +541,36 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: it floats above the water or cannot be seen at all; or it is still there on the ice. A Yellow Pond-lily on the same pond should show its pads too: until V4.75 no floating plant was seen on any pond.
   - From: [V4.75](plans/V4.75-nine-flowering-plants.md)
 
+- [ ] **Place a Paper Birch, a Trembling Aspen, a Saskatoon, a Chokecherry and a Red Osier Dogwood five metres apart → View → 3D Preview → Year: 15 → ⚙ → Detail: Lifelike → Season: July → stand back 20 m with Walk, then watch for a minute.**
+  - Should see: sky through the birch and the aspen in many small gaps, and not in three or four large ones; the three shrubs leafy nearly to the ground; berries and flowers always among leaves; and in the wind each plant leaning as one thing, its leaves fluttering where they are. Then walk up to the shrubs: smooth leaves, one twig to each spray of them.
+  - Wrong if: leaves slide over the branches or lift off them; a plant's flowers or fruit move apart from its leaves; clusters of berries hang in the air beside a shrub, or jump as you walk round it; the birch looks thin or see-through; a crown seems frozen on a windy day; or a bare stick with berries on it stands out of a leafy bush.
+  - From: [V4.76](plans/V4.76-trees-and-shrubs-across-a-yard.md)
+- [ ] **Draw a garden bed about 4 by 3 m → plant Pink Pussytoes, Wild Strawberry, Bearberry and Silverweed in it, half a metre apart → View → 3D Preview → 🚶 Walk → back away to the far side of the yard. Then Look, from above. Then Season: April.**
+  - Should see: the low plants in the bed from every distance and from overhead, thinning only as they get small; in April their rosettes. The lawn round the bed from wherever you stand.
+  - Wrong if: the bed is bare earth from across the yard; the bed or the lawn flickers as you walk, or its edge crawls; the ground shows pale patches through the lawn; or you can see through a raised bed's soil to what is behind it.
+  - From: [V4.76](plans/V4.76-trees-and-shrubs-across-a-yard.md)
+- [ ] **Draw a pond → place a Yellow Pond-lily on it → View → 3D Preview → Season: July → 🚶 Walk to its edge, then away.**
+  - Should see: round notched pads lying on the water with yellow flowers over them, from the bank and from across the yard.
+  - Wrong if: flowers and no pads; or pads lying on the stones or the grass.
+  - From: [V4.76](plans/V4.76-trees-and-shrubs-across-a-yard.md)
+- [ ] **Scan a yard that has large trees on it (Placement → Yard → Already here → Scan this area, and keep the trees it finds) → View → 3D Preview → ⚙ → Detail: Lifelike → 🚶 Walk → stand under the widest one.**
+  - Should see: its lowest limbs a little over head height where the crown is about as wide as the tree is high. A tall narrow one keeps a long bare trunk.
+  - Wrong if: a wide tree stands on a tall bare pole; or limbs come down into a path or a roof.
+  - From: [V4.76](plans/V4.76-trees-and-shrubs-across-a-yard.md)
+
+- [ ] **Place three Sandbar Willows two metres apart, and a Pin Cherry and a Trembling Aspen five metres from them → View → 3D Preview → Year: 15 → ⚙ → Detail: Lifelike → 🚶 Walk → walk round the willows, then up to each trunk → step Season through January, May, July.**
+  - Should see: the willows as one thicket of upright wands, leafy to the ground, red-brown in winter; the cherry's bark satin grey with small dark eye-shaped marks lying across it, and in May white flowers among small open leaves; the aspen's bark nearly white, with fine creases and black broken scars.
+  - Wrong if: the willows are round bushes on a few stems, or their stems stand in a ring; the bark marks repeat like wallpaper, swim as you move, or look stuck on; or the cherry in May is a solid white ball, or green.
+  - From: [V4.77](plans/V4.77-the-owners-ten-later-reviews.md)
+- [ ] **Place a White Spruce → View → 3D Preview → Year: 20 → ⚙ → Detail: Lifelike → 🚶 Walk → stand under its lower limbs, then ten metres off → step Season through January, July, October.**
+  - Should see: near to, twigs like brushes with blue-green needles all round them; crowds of cones hanging near the ends of the upper limbs, green and brown together in July and all brown in October. From ten metres a narrow dark blue-green tree.
+  - Wrong if: the needles lie flat like a fern's; the cones float, stand upright or look like fruit; or the tree is grey from a distance.
+  - From: [V4.77](plans/V4.77-the-owners-ten-later-reviews.md)
+- [ ] **Place three Hairy Golden Asters half a metre apart → View → 3D Preview → Year: 3 → ⚙ → Detail: Lifelike → 🚶 Walk → crouch beside them → step Season through July, August, September, October.**
+  - Should see: a low grey-green mound with yellow daisies at every height from near the ground up, and later pale stars among the seed heads.
+  - Wrong if: bare upright stems with all the flowers in a layer on top; or flowers lying in the soil.
+  - From: [V4.77](plans/V4.77-the-owners-ten-later-reviews.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**

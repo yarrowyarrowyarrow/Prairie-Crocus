@@ -27,8 +27,8 @@
 //
 // It floats a little under the surface. A pond here is an opaque sheet, so all
 // of it is laid in the few millimetres above that, and what lies lowest is
-// coloured as if seen through water; `afloat` (15j-byhand.js) keeps the sheet
-// from hiding it at a distance, where it is the light mat and not a picture.
+// coloured as if seen through water. `afloat` (15j-byhand.js): at a distance it
+// is its light mat and not a picture on a card, half of which would be under.
 //
 // Its flower is a fraction of a millimetre across, no flowering is recorded for
 // it, and none is drawn. How many fronds a plant 15 cm across has is an
