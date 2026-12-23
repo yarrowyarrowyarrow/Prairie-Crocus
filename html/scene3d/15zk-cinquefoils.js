@@ -79,7 +79,25 @@
 //     is 12 to 15 mm through, green, its hooks red-brown.
 //
 //     Stems to a plant: an estimate.
-
+//
+// **Silverweed**, *Potentilla anserina*. Not reviewed.
+//
+//   * **the plant** (400958000, a whole one from above on sand): a crown of a
+//     dozen or more leaves that arch over till their tips lie on the ground;
+//     from it seven or eight dark red runners over the ground, bare for 10 to
+//     20 cm, a tuft of two to five small leaves at each joint; eight or nine
+//     flowers, most of them at the joints;
+//   * **the leaf** (214189552, 400958000): a feather, 12 to 15 cm, of seven to
+//     nine pairs of leaflets and one, touching along the rib, longest near the
+//     end and small at the foot, tiny scales between the pairs; seven or eight
+//     sharp teeth a side; green above and silver-white beneath. In a closed
+//     mat about one in twelve lies turned, its silver up (440322287), and in a
+//     dry place both faces are silver (294676969): here a leaf's face keeps
+//     more or less of that silk, no two alike;
+//   * **the flower** (398856661, 298352534): 2 cm across, alone on a bare
+//     stalk just over the leaves, facing the sky: five round petals a little
+//     apart, a small gold middle and some twenty stamens.
+//
 (function () {
   // What differs between the kinds, each read off its own photographs. Lengths
   // are metres unless a line says "of" something.
@@ -163,6 +181,27 @@
       what: { flower: (a, i, k) => (k === 0 ? 'shut' : k === 1 ? 'old' : a > 0.7 ? 'bud' : 'open'),
               late: (a, i, k) => (a < 0.45 ? 'shut' : k % 4 === 0 ? 'old' : a > 0.9 ? 'bud' : 'open') },
     },
+    'potentilla anserina': {
+      green: '#54772f', under: ['#b7c2ac', 0.85], dry: '#75695a', across: 0.45,
+      // `over`: how many of its leaves lie turned; `silk`: how much of the silver a leaf's face may keep; `young`: how many of the
+      // innermost are this year's last, small and upright and silky; `lie`: how many are left in winter.
+      basal: { n: [20, 22, 8], len: [0.032, 0.044], reach: [0.03, 0.25], rise: [0.58, 0.14], set: [1.3, 0.7], be: [0.5, -0.35], stalk: 0.0011, over: 0.1, silk: 0.4, young: 5, lie: 11 },
+      feather: { pairs: [[0.12, 1, 0.8], [0.52, 1.1, 0.9], [0.92, 1.05, 0.96], [1.32, 0.95, 1], [1.74, 0.82, 1.05], [2.15, 0.64, 1.1], [2.54, 0.45, 1.15], [2.9, 0.28, 1.2]], few: [[0.3, 1.1, 0.85], [1.1, 1, 1], [1.95, 0.7, 1.1]],
+                 scales: 0.12,
+                 leaflet: { teeth: 6, from: 0.06, wide: 0.47, peak: 0.6, foot: 0.4, tip: 0.6, cut: 0.95, bite: 0.27, slant: 0.42, lead: 0.42, pleat: 0.05, fold: 0.3, rise: 0.12, hang: [0.1, 0.35], asym: 0.08, edge: [1.15, 1.08, 1.35] } },
+      // Its runners: how many, how long (of its width), how thick, where along one its joints are; the leaves of a tuft, how far one
+      // reaches and its end leaflet's length; how many flowers in all, how many of them from the crown, how high they stand.
+      mat: { n: [7, 8, 5], len: [0.34, 0.47], thick: 0.0015, at: [0.52, 1], leaves: [3, 2], out: [0.03, 0.06], leaf: [0.018, 0.028], flowers: [10, 8, 5], crown: 3, tall: [0.05, 0.085] },
+      flower: { R: 0.0108, tilt: 0.35 },
+      five: { open: 1.32, petal: { wide: 0.86, peak: 0.55, foot: 0.5, cut: 0.9, notch: 0.02, round: 0.12, cup: 0.25, bend: [0.12, -0.3], from: 0.15, col: ['#eec400', '#f9dc00', '#fbe53a'] },
+              sepal: { lean: 1.75, len: 0.62, wide: 0.3, col: ['#8fa35c', '#a9b880'] },
+              boss: { r: 0.15, h: 0.1, n: 22, col: ['#d3a814', '#e9c224', '#f3d444'] },
+              stamens: { n: 20, from: 0.15, len: 0.15, lean: 0.85, size: 0.055, col: ['#ecc62c', '#f0bb14'] } },
+      stem: ['#93505a', '#8a3343'], stalk: ['#a3b45a', '#9a7a4a'], dead: '#6e5d52',
+      husk: { rad: 0.0042, bud: 0.8, tall: 1.35, face: '#7d9150', ridge: '#a8b680', tip: '#93a05e', bract: '#86995a', ripe: ['#8a6c4c', '#b5a286'], dry: ['', ''] },
+      what: { flower: (a, i, k) => (k % 5 === 4 ? 'bud' : k % 4 === 3 ? 'shut' : 'open'), late: (a, i, k) => (k % 3 === 0 ? 'open' : k % 3 === 1 ? 'shut' : 'ripe'),
+              seed: (a, i, k) => (k % 3 === 2 ? '' : 'ripe'), dry: () => '' },
+    },
   };
   let T = KINDS['comarum palustre'];         // the kind being built
   const _C = {};
@@ -196,17 +235,20 @@
     return [s * (1 + 1.2 * y), s * (1 + 0.2 * y), s * (1 - y)];
   }
 
+  // A leaf's green with `k` of a silvery silk lying over it.
+  function silk(c, k) { return [c[0] + (3.6 - c[0]) * k, c[1] + (2 - c[1]) * k, c[2] + (7.5 - c[2]) * k]; }
+
   // ── the leaf ────────────────────────────────────────────────────────────────
   // A leaflet, toothed or cut: from `at` along `dir`, its face to `up`. Its
   // rows are its teeth and the notches between them, each tooth at the end of
   // a vein, the blade folded along the veins; 01c-leaves.js draws the veins,
   // by where each vertex says it is on the blade, and each falls in its fold.
-  // o: {side (-1 and 1 for a side one), shade (a number or a tint), flat, dead (its colour, withered), rnd}.
+  // o: {side (-1 and 1 for a side one), shade (a number or a tint), flat, dead (its colour, withered), over (lying on its face: it hangs from its back), rnd}.
   function leaflet(B, at, dir, up, len, o) {
     const L = o.L || T.leaflet, dead = o.dead && C(o.dead), part = dead ? B.pig : B.leaf, side = _hdUnit(_hdCross(up, dir)), base = part.pos.length / 3, whole = B.whole();
     if (L.wedge) return wedge(B, at, dir, up, len, L.wedge, o);
     const n = whole ? o.teeth || L.teeth : 1, rows = 2 * n + 1, hw = len * L.wide * (dead ? 0.3 : 0.5), out = handOutline(L.peak, L.foot, L.tip, 0.9), rnd = o.rnd;
-    const hang = o.flat ? 0 : (L.hang[0] + L.hang[1] * rnd()) * (dead ? 2 : 1), fold = dead ? 0.9 : L.fold * (o.flat ? 0.3 : 0.6 + 0.8 * rnd()), per = (n > 7 ? 4 : 2) * VEINS;
+    const hang = o.flat ? 0 : (L.hang[0] + L.hang[1] * rnd()) * (dead ? 2 : 1) * (o.over ? -1 : 1), fold = dead ? 0.9 : L.fold * (o.flat ? 0.3 : 0.6 + 0.8 * rnd()), per = (n > 7 ? 4 : 2) * VEINS;
     const hue = Array.isArray(o.shade) ? o.shade : [o.shade, o.shade, o.shade];
     for (let i = 0; i <= rows; i++) {
       const x = i / rows, end = i === rows, tooth = i % 2, at0 = whole ? Math.max(0, Math.min(1, (x - L.from) / 0.12)) : 0;
@@ -327,13 +369,18 @@
     for (let i = 1; i < line.length; i++) long += _hdLen(_hdSub(line[i], line[i - 1]));
     handTube(B.pig, line, (k) => T.basal.stalk * (1 - 0.4 * k), B.n(4, 3), (k) => handLit(o.dead ? C(o.dead) : handMix(C(T.stem[0]), C(T.stalk[0]), Math.min(1, 2 * k)), 0.15));
     if (E.fan) fan(B, end, dir, square(up, dir), L, E.fan, o);
-    else leaflet(B, end, dir, square(up, dir), L, { L: E.leaflet, side: 0, shade: o.shade, dead: o.dead, rnd: rnd });
+    else leaflet(B, end, dir, square(up, dir), L, { L: E.leaflet, side: 0, shade: o.shade, dead: o.dead, over: o.over, teeth: o.teeth, rnd: rnd });
     for (const g of B.whole() ? E.pairs : E.few) {
       if (g[0] * L > long * 0.8) break;
       const q = handAlong(line, 1 - g[0] * L / long), f = square(up, q.dir), side = _hdCross(f, q.dir);
       for (const s of [-1, 1]) {
         const a = g[2] * (0.9 + 0.2 * rnd()), d = _hdUnit(_hdAdd(_hdMul(q.dir, Math.cos(a)), _hdAdd(_hdMul(side, s * Math.sin(a)), _hdMul(f, 0.25 * (rnd() - 0.3)))));
-        leaflet(B, q.at, d, square(f, d), L * g[1] * (0.8 + 0.4 * rnd()), { L: E.leaflet, side: s, shade: _hdMul(o.shade, 0.92 + 0.14 * rnd()), dead: o.dead, teeth: g[1] < 0.15 ? 2 : 0, rnd: rnd });
+        leaflet(B, q.at, d, square(f, d), L * g[1] * (0.8 + 0.4 * rnd()), { L: E.leaflet, side: s, shade: _hdMul(o.shade, 0.92 + 0.14 * rnd()), dead: o.dead, over: o.over, teeth: g[1] < 0.15 ? 2 : o.teeth, rnd: rnd });
+        if (!E.scales || !B.whole() || o.dead) continue;
+        // Halfway to the next pair, a scale.
+        const w = handAlong(line, Math.max(0, 1 - (g[0] + 0.2) * L / long)).at, t = _hdMul(d, L * E.scales), b = B.leaf.pos.length / 3, h = _hdMul(q.dir, L * E.scales * 0.3);
+        for (const x of [w, _hdAdd(_hdAdd(w, _hdMul(t, 0.5)), h), _hdAdd(w, t), _hdSub(_hdAdd(w, _hdMul(t, 0.5)), h)]) _hdVert(B.leaf, x, o.shade, 9, 0);
+        if (s > 0) B.leaf.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); else B.leaf.idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
       }
     }
   }
@@ -552,17 +599,57 @@
   // few of them, withered on the ground.
   function rosette(B, o, v, dry) {
     const rnd = o.rnd, E = T.basal, n = B.n(E.n[v], E.n[2]);
-    for (let i = dry ? n - Math.min(n, 5) : 0; i < n; i++) {
+    for (let i = dry ? n - Math.min(n, E.lie || 5) : 0; i < n; i++) {
       const q = mulberry32(Math.floor(rnd() * 1e9)), az = i * 2.39996 + 0.5 * (q() - 0.5), s = Math.sqrt((i + 0.6) / n), at = (pair) => pair[0] + (pair[1] - pair[0]) * s;
-      const L = (E.len[0] + (E.len[1] - E.len[0]) * q()) * Math.min(1.15, o.W / 0.6) * B.n(1, 1.2) * (dry ? 0.7 : 1), r = o.W * at(E.reach) * (0.88 + 0.24 * q());
-      const to = [Math.cos(az) * r, dry ? 0.012 : o.H * at(E.rise) * (0.8 + 0.4 * q()), Math.sin(az) * r], foot = [Math.cos(az) * 0.012, 0.003, Math.sin(az) * 0.012];
+      const young = i < (E.young || 0) && !dry;
+      const L = (E.len[0] + (E.len[1] - E.len[0]) * q()) * Math.min(1.15, o.W / (T.across || 0.6)) * B.n(1, 1.2) * (dry ? 0.7 : young ? 0.62 : 1), r = o.W * at(E.reach) * (0.88 + 0.24 * q()) * (young ? 0.45 : 1);
+      const to = [Math.cos(az) * r, dry ? 0.012 : o.H * at(E.rise) * (0.8 + 0.4 * q()) * (young ? 0.75 : 1), Math.sin(az) * r], foot = [Math.cos(az) * 0.012, 0.003, Math.sin(az) * 0.012];
       const line = arc(foot, handDir(az, dry ? 0.3 : at(E.set)), to, B.n(6, 2)), dir = handDir(az + 0.5 * (q() - 0.5), dry ? -0.05 : at(E.be) + 0.4 * (q() - 0.5));
-      feather(B, line, dir, _hdTurn([0, 1, 0], dir, 0.6 * (q() - 0.5)), L, { shade: green(0.5, q), dead: dry ? T.dry : '', rnd: q });
+      const roll = 0.6 * (q() - 0.5), over = E.over && q() < E.over ? 2.7 : 0, hue = green(0.5, q);
+      feather(B, line, dir, _hdTurn([0, 1, 0], dir, roll + over), L, { shade: E.silk ? silk(hue, (young ? 0.25 : 0) + E.silk * Math.pow(q(), 3)) : hue, dead: dry ? T.dry : '', over: over, rnd: q });
+    }
+  }
+
+  // A mat's runners: threads over the ground from its crown, rooting at their
+  // joints, where each has a tuft of small leaves; and its flowers, one to a
+  // stalk, a few from the crown and the rest from the joints.
+  function runners(B, o, v, say, dry) {
+    const rnd = o.rnd, M = T.mat, E = T.basal, n = B.n(M.n[v], M.n[2]), scale = Math.min(1.15, o.W / T.across), spin = rnd() * 6.283, m = B.n(8, 2), spots = [];
+    const between = (p) => p[0] + (p[1] - p[0]) * rnd();
+    for (let i = 0; i < M.crown; i++) { const a = spin + i * 2.1; spots.push([[Math.cos(a) * 0.015, 0.004, Math.sin(a) * 0.015], a]); }
+    for (let i = 0; i < n; i++) {
+      const az = spin + (i + 0.6 * (rnd() - 0.5)) * 6.2832 / n, long = o.W * between(M.len), bow = 0.7 * (rnd() - 0.5), pts = [];
+      for (let k = 0; k <= m; k++) {
+        const t = k / m, a = az + bow * t, r = 0.008 + long * t;
+        pts.push([Math.cos(a) * r, 0.004 + 0.012 * Math.abs(Math.sin(5.7 * t)), Math.sin(a) * r]);
+      }
+      handTube(B.pig, pts, (k) => M.thick * (1 - 0.3 * k) * (dry ? 0.5 : 1), B.n(5, 3), (k) => handLit(dry ? C(T.dead) : handMix(C(T.stem[1]), C(T.stem[0]), k), 0.12));
+      for (const t of M.at) {
+        const at = handAlong(pts, Math.min(1, t * (0.92 + 0.16 * rnd()))).at, turn = rnd() * 6.283, many = dry ? 1 : B.n(M.leaves[0] + (rnd() < 0.5 ? 1 : 0), M.leaves[1]);
+        spots.push([at, az]);
+        for (let j = 0; j < many; j++) {
+          const q = mulberry32(Math.floor(rnd() * 1e9)), a = turn + j * 2.2 + 0.5 * q(), k = q(), r = (M.out[0] + (M.out[1] - M.out[0]) * k) * scale;
+          const over = q() < E.over ? 2.7 : 0, to = [at[0] + Math.cos(a) * r, dry ? 0.011 : at[1] + (0.012 + (over ? 0.012 : 0.03) * q()) * scale, at[2] + Math.sin(a) * r];
+          const dir = handDir(a + 0.4 * (q() - 0.5), dry ? -0.05 : (over ? -0.1 : 0.15) - 0.4 * q());
+          feather(B, arc(at, handDir(a, dry ? 0.3 : 0.9), to, B.n(4, 1)), dir, _hdTurn([0, 1, 0], dir, 0.7 * (q() - 0.5) + over), (M.leaf[0] + (M.leaf[1] - M.leaf[0]) * k) * scale * B.n(1, 1.25),
+                  { shade: silk(green(0.7, q), E.silk * Math.pow(q(), 3)), dead: dry ? T.dry : '', over: over, teeth: 5, rnd: q });
+        }
+      }
+    }
+    const count = say ? Math.min(spots.length, B.n(M.flowers[v], M.flowers[2])) : 0;
+    for (let k = 0; k < count; k++) {
+      // The crown's own first, then a joint here and a joint there.
+      const c = k < M.crown ? spots[k] : spots[M.crown + ((k - M.crown) * 3) % (spots.length - M.crown)], what = say(k / Math.max(1, count - 1), 0, k);
+      if (!what) continue;
+      const a = rnd() * 6.283, h = between(M.tall) * scale * (k < M.crown ? 1.35 : 1), p = _hdAdd(c[0], [Math.cos(a) * h * 0.35, h, Math.sin(a) * h * 0.35]), line = arc(c[0], handDir(a, 1.0), p, B.n(4, 1));
+      handTube(B.pig, line, 0.00065, B.n(4, 3), (t) => handLit(handMix(C(T.stem[0]), C(T.stalk[0]), t), 0.2));
+      hold(B, what, p, _hdUnit(_hdSub(p, line[line.length - 2])), _hdUnit([T.flower.tilt * 2 * (rnd() - 0.5), 1, T.flower.tilt * 2 * (rnd() - 0.5)]), rnd);
     }
   }
 
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, S = STAGES[o.stage] || STAGES.leaf, say = (T.what && T.what[o.stage]) || S.what, dry = !!S.lie, v = o.v ? 1 : 0;
+    if (T.mat) { rosette(B, o, v, dry); return runners(B, o, v, say, dry); }
     const shoots = T.shoots || [0, 0, 0], flowering = T.basal && !say ? 0 : B.n(T.stems[v], T.stems[2]), total = flowering + B.n(shoots[v], shoots[2]), scale = Math.min(1.15, W / 0.6), feet = [];
     if (T.basal) rosette(B, o, v, dry);
     for (let i = 0; i < total; i++) {
