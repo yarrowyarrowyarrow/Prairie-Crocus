@@ -33,7 +33,9 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools" / "flower_refs"))
 
 OUT = ROOT / ".claude" / "skills" / "hand-models" / "queue.md"
-NOTES = ROOT / "docs" / "feedback" / "2026-12-21-reference-page-notes.txt"
+#: The owner's reviews, one file a sitting: a new sitting's goes in here (V4.77).
+NOTES = tuple(ROOT / "docs" / "feedback" / name for name in
+              ("2026-12-21-reference-page-notes.txt", "2026-12-21-ten-more-reviews.txt"))
 TIER = {"most": "most likely planted", "some": "sometimes planted", "rare": "rarely planted"}
 HOW = (("row", "A row of a model already made"),
        ("model", "A new model that its kin will share"),
@@ -43,9 +45,9 @@ HOW = (("row", "A row of a model already made"),
 
 def reviewed() -> dict:
     """{scientific name: starred?} for the plants the owner reviewed."""
-    text = NOTES.read_text(encoding="utf-8")
+    text = "\n".join(path.read_text(encoding="utf-8") for path in NOTES)
     return {name: star == "*" for star, name in
-            re.findall(r"^([* ]) ([A-Z][a-z]+ [a-z-]+)(?: [^—\n]*)? — ", text, re.M)}
+            re.findall(r"^(?:(\*) |  )?([A-Z][a-z]+ [a-z-]+)(?: [^—\n]*)? — ", text, re.M)}
 
 
 def family_of(sci: str, plant_type: str, families: list) -> dict:

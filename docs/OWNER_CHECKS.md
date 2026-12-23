@@ -558,6 +558,19 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: a wide tree stands on a tall bare pole; or limbs come down into a path or a roof.
   - From: [V4.76](plans/V4.76-trees-and-shrubs-across-a-yard.md)
 
+- [ ] **Place three Sandbar Willows two metres apart, and a Pin Cherry and a Trembling Aspen five metres from them → View → 3D Preview → Year: 15 → ⚙ → Detail: Lifelike → 🚶 Walk → walk round the willows, then up to each trunk → step Season through January, May, July.**
+  - Should see: the willows as one thicket of upright wands, leafy to the ground, red-brown in winter; the cherry's bark satin grey with small dark eye-shaped marks lying across it, and in May white flowers among small open leaves; the aspen's bark nearly white, with fine creases and black broken scars.
+  - Wrong if: the willows are round bushes on a few stems, or their stems stand in a ring; the bark marks repeat like wallpaper, swim as you move, or look stuck on; or the cherry in May is a solid white ball, or green.
+  - From: [V4.77](plans/V4.77-the-owners-ten-later-reviews.md)
+- [ ] **Place a White Spruce → View → 3D Preview → Year: 20 → ⚙ → Detail: Lifelike → 🚶 Walk → stand under its lower limbs, then ten metres off → step Season through January, July, October.**
+  - Should see: near to, twigs like brushes with blue-green needles all round them; crowds of cones hanging near the ends of the upper limbs, green and brown together in July and all brown in October. From ten metres a narrow dark blue-green tree.
+  - Wrong if: the needles lie flat like a fern's; the cones float, stand upright or look like fruit; or the tree is grey from a distance.
+  - From: [V4.77](plans/V4.77-the-owners-ten-later-reviews.md)
+- [ ] **Place three Hairy Golden Asters half a metre apart → View → 3D Preview → Year: 3 → ⚙ → Detail: Lifelike → 🚶 Walk → crouch beside them → step Season through July, August, September, October.**
+  - Should see: a low grey-green mound with yellow daisies at every height from near the ground up, and later pale stars among the seed heads.
+  - Wrong if: bare upright stems with all the flowers in a layer on top; or flowers lying in the soil.
+  - From: [V4.77](plans/V4.77-the-owners-ten-later-reviews.md)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
