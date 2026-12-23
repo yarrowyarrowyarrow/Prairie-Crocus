@@ -263,6 +263,15 @@ Read this before step 3. Each cost a round of pictures at least once.
   the first after everything else that goes into the same part (its stalk; a
   speck put in half way), and wind it so that its face is up. From a few metres
   either one still passes for a plant: `check.py` names both (V4.79).
+- **A ray cut with scissors.** A broad ray whose outline stops at its last row
+  ends in a straight edge. Let that row stay wide and put one corner past its
+  middle: a round end for one triangle a ray (`round`, `15o-aster.js`, V4.80).
+- **All on one side.** Things set at every third or fifth step of the golden
+  angle come round to a few directions. Give each kind steps of its own.
+- **A colour the viewer turns.** The season browns every herb's leaf
+  (`01d-season.js`), so a crimson autumn comes out brick, and a violet comes out
+  ten to sixteen degrees too pink (three batches running). Read the hue off the
+  picture as well as off the photograph, and write what gives the photograph's.
 - **A stage nobody photographed.** `shoot.py` takes the months in `shots.json`.
   Look once at every stage `check.py`'s year prints: the dogbane was committed
   with a notch in every yellow leaf (V4.79).
