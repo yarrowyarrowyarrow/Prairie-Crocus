@@ -143,7 +143,8 @@ class TheModelsAndTheCatalogue(unittest.TestCase):
     def test_every_model_is_a_plant_the_catalogue_has_with_a_body_of_its_own(self):
         """A renamed species would leave its model drawing nothing; and a part
         needs a body that says where its twigs are (a shrub or a tree that was
-        read, src/shrub_habit.py and src/tree_habit.py), or it is never set."""
+        read, src/shrub_habit.py and src/tree_habit.py; or a vine, whose stems
+        22-vines.js lays), or it is never set."""
         import model_references as mr
         import render_yard as ry
         ry.use_throwaway_database()
@@ -152,9 +153,15 @@ class TheModelsAndTheCatalogue(unittest.TestCase):
             with self.subTest(key):
                 self.assertIn(key, rows)
                 scene = mr.scene_for(rows[key], 0, 7)
-                plant = mr._subject(scene, rows[key])
-                self.assertEqual(plant["species"], key, "the scene names the species as the model is keyed")
-                self.assertIn((plant.get("drawn") or {}).get("body"), ("woody", "crown"))
+                # The scene names the species as the model is keyed; a vine is not the tallest thing in its own.
+                plants = [p for p in scene["plants"] if p["species"] == key]
+                self.assertTrue(plants, "the scene names the species as the model is keyed")
+                drawn = plants[0].get("drawn") or {}
+                if rows[key]["plant_type"] == "vine":
+                    self.assertEqual({p["drawn"]["habit"] for p in plants}, {"climbing", "sprawling"})
+                    self.assertNotEqual(rows[key].get("foliage_type"), "herbaceous", "it has no shoots to stand on in winter")
+                else:
+                    self.assertIn(drawn.get("body"), ("woody", "crown"))
 
     @skip_without_node
     def test_by_rule_stylised_no_model_and_no_body_are_the_general_layers(self):

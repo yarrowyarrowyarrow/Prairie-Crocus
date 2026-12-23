@@ -88,8 +88,12 @@ function seats(w, sc) {
     res.kinds.push({ key: o.userData.partKey, count: o.count, how: how, len: part.len });
     const frames = new Map(), host = o.geometry.attributes.aHost;
     for (let i = 0; i < o.count; i++) {
-      // Its plant is the one standing where its host stands (a kind of plant is not one planting).
-      const p = plants.find((q) => Math.abs(q.x - host.getX(i)) < 1e-3 && Math.abs(-q.y - host.getY(i)) < 1e-3);
+      // Its plant is the one of its species standing where its host stands (a kind of plant is not one planting; and
+      // what a vine is drawn in is the frame of what it climbs, where two plants stand at once, V4.69).
+      const p = plants.find((q) => {
+        const at = w.vineHostOf(q);
+        return q.species === species && at && Math.abs(at.x - host.getX(i)) < 1e-3 && Math.abs(at.z - host.getY(i)) < 1e-3;
+      });
       if (!kinds.has(p)) kinds.set(p, new Set());
       kinds.get(p).add(kind || '');
       if (!frames.has(p)) {
@@ -334,6 +338,8 @@ async function run(w, job) {
     await sleep(400);
     const S = w.eval('_wp'), row = { drawn: drawn(w), sites: sites(w), seats: seats(w, sc), worn: worn(w), year: [] };
     const p0 = w.eval('lastSceneObj').plants[0];
+    // What places each plant, in the scene's order: a vine's is that of what it climbs (22j-twining.js).
+    row.frames = w.eval('lastSceneObj').plants.map((p) => { const h = w.vineHostOf(p); return h ? [h.x, h.gy, h.z, h.sxz, h.sy, h.rotY] : null; });
     // The layer's own year against the fruit layer's, month by month.
     for (let k = 1; k <= 12; k++) row.year.push(w.woodyYear(p0, k).held === (w.fruitInSeason(p0, k) === 'held'));
     if (S && S.items.length) {

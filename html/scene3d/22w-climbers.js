@@ -65,7 +65,7 @@
       tube: 0.0132, club: 0.0168, berry: 0.0046, set: [4, 3, 6], ripe: [1, 0.35, 0.9],
     },
     'clematis occidentalis': {
-      name: 'stalk', len: 0.115, wid: 0.15, far: 'cross', how: 'up', back: 0.3,
+      name: 'stalk', len: 0.115, wid: 0.16, far: 'cross', how: 'up', back: 0.3,
       carry: { flower: [0.4, 150], late: [0.36, 140], green: [0.3, 110], fruit: [0.3, 110], rest: [0.16, 60] },
       stem: [0.078, 0.068, 0.085], nod: [0.25, 0.6, 1.05], spread: [1.15, 0.98, 0.62],   // how far its flower looks down; how open it is
       sepal: [0.045, 0.0158], ball: 0.0315, tails: 56,
@@ -79,7 +79,7 @@
     red: handRgb('#cf4f33'), inner: handRgb('#f4b36a'), club: handRgb('#d2603c'), rib: handRgb('#efb27c'), young: handRgb('#c9bd72'),
     thread: handRgb('#f1dd9c'), anther: handRgb('#f2cb3e'), knob: handRgb('#8fbf35'), ovary: handRgb('#86a04c'),
     unripe: handRgb('#6f8c3f'), turning: handRgb('#8f4438'), ripe: handRgb('#c62d24'), deep: handRgb('#8e1f1c'), crown: handRgb('#5b3c28'), glint: handRgb('#fff2e4'),
-    paper: handRgb('#b99d78'), paper1: handRgb('#8f6e4a'), paper2: handRgb('#cdb590'), boss: handRgb('#43342a'), shrunk: handRgb('#7a3a1e'),
+    paper: handRgb('#a98c64'), paper1: handRgb('#84633f'), paper2: handRgb('#bca27b'), boss: handRgb('#43342a'), shrunk: handRgb('#7a3a1e'),
     stalk: handRgb('#8c9a58'), dry: handRgb('#a4917a'),
     // the clematis (139657102's sepals and brush; 47313381's and 64409328's tails)
     violet: handRgb('#9d83ce'), vein: handRgb('#7a5fb0'), pale: handRgb('#b9a5e0'), edge: handRgb('#cfc3e8'), tip: handRgb('#83699f'), back: handRgb('#8e78bd'),
@@ -266,7 +266,7 @@
   // The ball of tails at `o` on its stalk along `ax`: `size` its radius, `fall` how far they
   // hang (0 sweeping round, 1 straight down), from the colour `c0` at the seed to `c1`.
   function plumes(B, o, ax, size, n, fall, c0, c1, rnd) {
-    const whole = B.whole(), C = colours(), spin = rnd() * 6.283, all = whole ? n * 2 : fall > 0.3 ? 26 : 34;
+    const whole = B.whole(), C = colours(), spin = rnd() * 6.283, all = whole ? n * 2 : fall > 0.3 ? 30 : 50;
     bead(B.pig, _hdSub(o, _hdMul(ax, 0.0025)), ax, 0.0075, 0.0036, handLit(handMix(C.seed, c0, 0.4), 0.2), handLit(handMix(C.seed, c0, 0.65), 0.2));
     // A step back it has a third of its tails, and what was seen between them was more of them, in their own shade.
     if (fall < 0.3 && !whole) handLathe(B.pig, _hdSub(o, _hdMul(ax, size * 0.45)), ax, handEgg(size * 0.92, size * 0.46, 3, 1, 0.7), 5, (k) => handLit(handMix(handMix(c0, c1, 0.5), c1, k - 0.5), 0.5));
@@ -276,7 +276,7 @@
       const y = 1 - (i + 0.5) / all * 1.8, f = handRing(ax, spin + i * 2.39996 + 0.3 * rnd(), Math.acos(Math.max(-1, Math.min(1, y)))), a = rnd(), b = rnd(), fine = whole && i % 2;
       const t = _hdUnit(_hdAdd(f.t, [0, -0.9 * fall, 0])), round = _hdUnit(_hdAdd(_hdCross(ax, f.r), _hdMul(f.n, 0.9 * (rnd() - 0.45))));
       handSheet(B.pig, o, t, round, {
-        len: size * (fine ? 1.2 + 0.35 * a : 1.35 + 0.4 * a), wid: fine ? 0.0008 : whole ? 0.0016 : 0.0028, rows: whole ? (fine ? 6 : 8) : 3, cols: 1,
+        len: size * (fine ? 1.2 + 0.35 * a : 1.35 + 0.4 * a), wid: fine ? 0.0008 : whole ? 0.0016 : 0.0023, rows: whole ? (fine ? 6 : 8) : 3, cols: 1,
         profile: (x) => (0.55 + 0.65 * Math.min(1, x * 3)) * Math.pow(1 - x * x, 0.4), twist: (x) => (b - 0.5) * 1.8 * x,
         bend: (x) => (1 - 0.75 * fall) * (0.12 + (2.1 + 0.7 * b) * Math.max(0, x - 0.22) * 1.28), col: (x) => handLit(handMix(c0, c1, x * 3), 0.95) });
     }

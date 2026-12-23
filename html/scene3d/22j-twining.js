@@ -37,8 +37,8 @@
 // 419191264 and 181601975, the honeysuckle over a bank and as a thicket).
 
 const TWINE = {
-  cover: 0.85,                       // how many times over its leaves are to cover the side it is on (SPRIG.cover is a crown's)
-  most: 640,                         // shoots one vine may have
+  cover: [0.6, 0.85],                // how many times over its leaves are to cover the side it is on, and its patch of ground (SPRIG.cover is a crown's)
+  most: 1200,                        // shoots one vine may have
   end: 0.28,                         // how long one shoot is (metres), to the nearest length SPRIG.step gives
   stem: [0.0028, 0.0013],            // the radius of a stem at its root and at its end
   shoot: [0.0011, 0.0007],           // and of its side shoots
@@ -52,8 +52,8 @@ const TWINE = {
 };
 // What differs from species to species.
 const TWINERS = {
-  'lonicera dioica': { cover: 0.65, end: 0.28 },
-  'clematis occidentalis': { cover: 0.85, end: 0.3, stem: [0.0024, 0.0012] },
+  'lonicera dioica': { cover: [0.62, 0.65], end: 0.28 },
+  'clematis occidentalis': { cover: [0.46, 0.85], end: 0.3, stem: [0.0024, 0.0012] },
 };
 
 // What a vine is drawn by here, or null: one whose leaves nobody has read, one
@@ -98,7 +98,7 @@ function twineGeo(own, paths, W, rng, land) {
     }
     all.push(at); total += run;
   }
-  const n = Math.min(own.most, Math.max(4, Math.round(own.cover * paths.area / (sp.leaf * SPRIG.seen))));
+  const n = Math.min(own.most, Math.max(4, Math.round(own.cover[paths.climbing ? 0 : 1] * paths.area / (sp.leaf * SPRIG.seen))));
   let owed = 0;
   paths.forEach((pa, i) => {
     const at = all[i], long = at[at.length - 1], main = !pa.side;
@@ -123,8 +123,10 @@ function twineGeo(own, paths, W, rng, land) {
       let across = _lbCross(on, out);
       across = Math.hypot(across[0], across[1], across[2]) < 1e-4 ? [1, 0, 0] : _lbUnit(across);
       // The side its leaves turn to the light: out from the host and up; up, on the ground.
-      const lift = flat ? 1.6 : 0.25 + 0.75 * rng(), much = flat ? 0.45 : 0.5;
-      const face = _lbUnit([out[0] + much * (rng() - 0.5) * 1.6, out[1] + lift + much * (rng() - 0.5), out[2] + much * (rng() - 0.5) * 1.6]);
+      // Each a little its own way, along the host and round it, never by the frame's own axes: a vine is one vine
+      // whichever way its host was turned.
+      const lift = flat ? 1.6 : 0.25 + 0.75 * rng(), much = flat ? 0.45 : 0.5, a = 1 + 1.6 * much * (rng() - 0.5), b = 1.6 * much * (rng() - 0.5);
+      const face = _lbUnit([out[0] * a + across[0] * b, out[1] * a + across[1] * b + lift + much * (rng() - 0.5), out[2] * a + across[2] * b]);
       // The way it runs: on along its stem, out from the host, and to its own side of the stem.
       const go = end ? [1, 0.3, 0] : flat ? [0.45 + 0.3 * rng(), 0.1, side] : [0.2 + 0.4 * rng(), 0.4 + 0.7 * rng(), 0.8 * side];
       let T = [0, 1, 2].map((c) => on[c] * go[0] + out[c] * go[1] + across[c] * go[2]), Nn = face;
