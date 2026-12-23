@@ -56,7 +56,7 @@ const GROUND_OF = {
                tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585'] },
   pavers: { make: 'slabs', lay: 'bond', size: 1.2, px: 1024, deep: 0.02, joint: 0.0024, edge: 0.005, askew: 0.012, tone: 0.1, fill: '#6f6657', heap: [560, 240, 110], grain: 4.7,
             tones: ['#a3958a', '#978a7f', '#ab9e92', '#9f8d80'] },
-  deck: { make: 'slabs', lay: 'boards', size: 2.8, px: 1024, deep: 0.04, joint: 0.003, edge: 0.004, askew: 0.006, fill: '#2b231b', heap: [300, 120, 60], grain: 2.4,
+  deck: { make: 'slabs', lay: 'boards', size: 2.8, px: 1024, deep: 0.04, joint: 0.003, edge: 0.004, askew: 0.006, tone: 0.13, fill: '#2b231b', heap: [300, 120, 60], grain: 2.4,
           tones: ['#9f7f60', '#977658', '#a58668', '#92725a'] },
   gravel: { make: 'gravel', size: 1.2, px: 1024, deep: 0.03, stones: 3600, base: '#a59678', heap: [190, 120, 74],
             tones: ['#cbbd9f', '#b3a385', '#9a8a6e', '#d9cdb3', '#857660', '#bfae8e'] },
