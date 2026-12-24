@@ -377,6 +377,9 @@ class TheBarkInTheRealViewer(unittest.TestCase):
         add("birch_middle", "betula papyrifera", trunks=1, shots=[_trunk(0, 0, half=0.10)])
         add("birch_far_off", "betula papyrifera", at=(40.0, 30.0), trunks=1,
             shots=[_trunk(40, -30, half=0.10), _trunk(40, -30, y=0.35, half=0.10, foot=True, name="foot")])
+        # Bare, and no snow on the ground.
+        add("birch_in_october", "betula papyrifera", month=10, at=(40.0, 30.0), trunks=1,
+            shots=[_trunk(40, -30, y=0.35, half=0.10, foot=True, name="foot")])
         add("birch_young", "betula papyrifera", tall=2.2, shots=[_trunk(0, 0, y=0.5, away=0.6, half=0.03)])
         add("birch_by_rule", "betula papyrifera", at=(40.0, 30.0), by_rule=True, shots=[_trunk(40, -30, half=0.10)])
         add("birch_stylised", "betula papyrifera", detail=0)
@@ -484,9 +487,10 @@ class TheBarkInTheRealViewer(unittest.TestCase):
         self.assertGreater(min(cover), 0.7 * max(cover), cover)
 
     def test_the_shadow_it_stands_in_does_not_reach_its_foot(self):
-        foot = self._shot("birch_far_off", "foot")
+        foot = self._shot("birch_in_october", "foot")
         self.assertTrue(foot["shadow"], "no soft shadow to test")
         self.assertLess(foot["apart"], 2, "the ground's shadow is drawn over the wood")
+        self.assertFalse(self._shot("birch_far_off", "foot")["shadow"], "a flat disc in January's snow, half of it under (V4.83)")
 
     def test_a_rose_is_armed_and_a_saskatoon_is_not(self):
         for name in ("rosa_woodsii", "rosa_acicularis", "rosa_arkansana"):

@@ -162,9 +162,13 @@ draws it. The rules for anything you add there:
   (cut in four, uniformly, so no crack opens) and `tests/test_slope_render.py`
   reads it back on 6 m of relief. Give a new look a `rank`: it orders
   overlapping surfaces and is the depth offset that stops them flickering.
-- **Winter is part of a look.** Soft ground takes the snow texture, hard
-  ground packed snow, water ice (`siteMat`). The other seasons of a lawn and a
-  meadow are `GROUND_TINT` and a square of their own for April.
+- **Winter is a layer over the ground, not a look of it** (V4.83,
+  `html/scene3d/02j-snow.js`; at Stylised it is still paint, `siteMat`). Whatever
+  you lay or walk on the ground adds `snowTopAt(x, y)`, or it is buried; whatever
+  stands is at `terrainHeightAt` as before. What people shovel is `SNOW_SWEPT`.
+  The other seasons of a lawn and a meadow are `GROUND_TINT` and a square of their
+  own for April; fallen leaves are `02k-litter.js`'s sheet and a pond is
+  `02l-water.js`. The three share a row in `modules.md`.
 - The materials are kept for the session: `siteSharedMats()` spares them from
   `disposeDesignGroup`. A per-surface material (a custom colour) is not shared
   and is disposed with the scene.
@@ -606,6 +610,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | the ground, or anything drawn lying on it (`02-plants.js` `buildGround`/`onGround`, contact shadows, boundary, buildings, `16-editing.js` `groundPointAt`, the orbit) | `tests/test_slope_render.py` (the real viewer in headless Chromium on a 6 m slope: everything that lies on the ground must agree with `terrainHeightAt`, V3.04) + `tests/test_terrain_height.py` |
 | what a hedge, a fence, a wall or a raised bed's frame is made of (`02i-uprights.js`) | `tests/test_uprights.py` (the shapes under Node in two seconds, the rest in the viewer through `html/upright_probe.html`), `tests/test_existing_hedge.py`, `tests/test_yard_render.py`, `tests/test_slope_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of them |
 | what a ground is made of or how it takes the light (`02g-ground.js`, `02h-groundlook.js`), a new ground | `tests/test_ground_look.py` (`html/ground_probe.html` measures tone, contrast, relief and the time to build; Balanced and Lifelike), `tests/test_drawn_ground.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of every ground |
+| snow, fallen leaves, a pond's water or its stones (`02j-snow.js`, `02k-litter.js`, `02l-water.js`), or a season fact they read | `tests/test_yard_year.py` (the owner's yard in four months in the real viewer through `html/year_probe.html`, a minute), `tests/test_scene_season.py`, `tests/test_ground_look.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py` if the yard itself changed, and look at January, April and October from standing height |
 | a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size; with `--all`, each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |

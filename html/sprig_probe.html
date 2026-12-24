@@ -51,13 +51,15 @@ function plans(w, plants) {
 // across: how much of the frame it covers, and its mean colour in light.
 function drawn(w, az, px) {
   const T = w.THREE, R = w.eval('renderer'), S = w.eval('scene'), G = w.eval('plantsGroup');
-  const box = new T.Box3().setFromObject(G), c = box.getCenter(new T.Vector3()), r = box.getSize(new T.Vector3()).length() / 2;
+  // Framed without the soft shadow under it, which is wider than the crown and is not there on snow (V4.83).
+  const box = new T.Box3(); for (const k of G.children) if (k.name !== 'contact-shadows') box.expandByObject(k);
+  const c = box.getCenter(new T.Vector3()), r = box.getSize(new T.Vector3()).length() / 2;
   const cam = new T.PerspectiveCamera(12, 1, 0.5, 400), far = r / Math.sin(6 * Math.PI / 180), a = az * 6.2832;
   cam.position.set(c.x + Math.sin(a) * far, c.y + far * 0.08, c.z + Math.cos(a) * far); cam.lookAt(c); cam.updateMatrixWorld();
   const hidden = [], back = S.background, fog = S.fog;
   for (let o = G; o.parent; o = o.parent) for (const k of o.parent.children) if (k !== o && !k.isLight && k.visible) { k.visible = false; hidden.push(k); }
   // The crown alone: a flower's or a berry's card is another layer's (15c, 15d).
-  G.traverse((o) => { if (/bloom|fruit/.test(o.userData.part || '') && o.visible) { o.visible = false; hidden.push(o); } });
+  G.traverse((o) => { if ((/bloom|fruit/.test(o.userData.part || '') || o.name === 'contact-shadows') && o.visible) { o.visible = false; hidden.push(o); } });
   S.background = null; S.fog = null;
   // Over black and then over white: what of the white is gone is what the crown
   // covers. (Its own alpha would not do. A soft edge writes its share and covers
