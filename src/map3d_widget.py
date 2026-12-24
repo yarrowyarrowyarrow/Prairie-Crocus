@@ -183,8 +183,11 @@ class Map3DWidget(QWebEngineView):
         # only — so benign three.js / ANGLE shader warnings (e.g. Windows'
         # "warning X3203: signed/unsigned mismatch, unsigned assumed") don't
         # clutter the terminal. Set before load() so early messages are caught.
+        # On a profile of its own in the app, so that the programs a driver has
+        # compiled are there at the next launch (V4.86, F396).
+        from src import viewer_profile
         from src.map_widget import _LoggingPage
-        self.setPage(_LoggingPage(self))
+        self.setPage(viewer_profile.page(_LoggingPage, self))
         builtin = builtin_viewer_path()
         self._pending_js: list[str] = []
         self._loaded = False

@@ -138,6 +138,7 @@ function takeOffer() {
   const what = _qkWhat(lastSceneObj, o.sc), t0 = performance.now();
   window.permaSetScene(o.sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
+  wantPrograms();
   for (const [hook, args] of _qkAfter.splice(0)) hook.apply(window, args);
   _qkWatch = { what: what, at: o.at, build: performance.now() - t0, sync: null };
   return true;

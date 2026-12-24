@@ -817,6 +817,7 @@ renderer.setAnimationLoop((t) => {
     // skipped them would drop the user's action, not just its animation.
     if (typeof stepTweens === 'function') stepTweens(t);
     updatePrecip(t);                // falling snow in winter (no-op otherwise)
+    if (typeof stepPrograms === 'function' && stepPrograms(performance.now())) return;   // V4.86, 28ga-links.js: its programs are on their way
   } catch (err) {
     _loopFault(err);
   }

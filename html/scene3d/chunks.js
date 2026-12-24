@@ -341,6 +341,7 @@ window.SCENE3D_CHUNKS = [
   // and a few ms of each frame. Asks 04-quality.js, 03d-woody.js, 15j-byhand.js
   // and 22k-woodyparts.js what a scene needs. Its steps are called by 28h-quick.js.
   'scene3d/28g-ahead.js',
+  'scene3d/28ga-links.js',
   // V4.86 (F396): what a change of scene need not do, and when it does the
   // rest. After every chunk that wraps permaSetScene, which it wraps too: what
   // it skips they must not hear of. Its step is called from the render loop.
