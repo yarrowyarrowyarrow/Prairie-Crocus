@@ -148,7 +148,8 @@ function bootGraphicsHtml(params) {
 try {
   // preserveDrawingBuffer lets the yard-photo bake read the canvas back with
   // toDataURL after an off-axis render (V1.65); negligible cost at this scale.
-  renderer = new THREE.WebGLRenderer({ antialias: true,
+  // stencil: a lawn marks its own pixels, for its blades near the eye (V4.86, 02m-sward.js).
+  renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true,
                                        preserveDrawingBuffer: true });
 } catch (e) {
   window.permaRenderer = { webgl: false, name: '', software: false };

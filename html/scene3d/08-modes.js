@@ -795,6 +795,7 @@ renderer.setAnimationLoop((t) => {
     if (typeof stepNearBlooms === 'function') stepNearBlooms(t);
     if (typeof stepHandModels === 'function') stepHandModels(t);   // V4.48, 15j-byhand.js
     if (typeof stepWoodyParts === 'function') stepWoodyParts(t);   // V4.57, 22k-woodyparts.js
+    if (typeof stepSward === 'function') stepSward(t);             // V4.86, 02m-sward.js
     if (typeof stepRain === 'function') stepRain(t);    // V4.15, 28e-rain.js
     // In this garden's ring round a creature follows it (V4.06). `typeof`-
     // guarded because stepGarden lives in 28b-garden.js, which loads AFTER

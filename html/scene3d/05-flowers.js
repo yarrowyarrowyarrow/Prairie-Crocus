@@ -535,6 +535,7 @@ window.permaSnapshot = function (opts) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (typeof swardNow === 'function') swardNow();           // 02m-sward.js (V4.86), by what this picture will show
     renderer.render(scene, camera);
     url = renderer.domElement.toDataURL(opts.mime || 'image/jpeg',
                                         opts.quality || 0.82);

@@ -44,6 +44,9 @@ window.SCENE3D_CHUNKS = [
   // A pond's water, and its stones (V4.83, F394). After 02j-snow.js, whose way of
   // measuring to an edge it uses.
   'scene3d/02l-water.js',
+  // A lawn's own blades, drawn as blades where the eye is within an arm's length of
+  // it (V4.86, F393). After 02h-groundlook.js, whose light they have.
+  'scene3d/02m-sward.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count

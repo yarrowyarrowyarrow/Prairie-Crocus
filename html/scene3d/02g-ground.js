@@ -492,6 +492,7 @@ function _gdPhotograph(geo, span, deep, W, H, heap) {
 
 // A square's own patches would show across a yard as a grid, each a metre from
 // the next. Taken out: every place is made as light as the whole, over a hand's breadth.
+// Answers how much lighter that made the place (u, v), into `out`: its blades need it too.
 function _gdEven(map, W) {
   const N = 16, c = W / N, sum = new Float32Array(N * N * 3), all = [0, 0, 0];
   for (let y = 0, i = 0; y < W; y++) for (let x = 0; x < W; x++, i += 4) { const k = ((y / c | 0) * N + (x / c | 0)) * 3; sum[k] += map[i]; sum[k + 1] += map[i + 1]; sum[k + 2] += map[i + 2]; }
@@ -505,6 +506,8 @@ function _gdEven(map, W) {
       for (let k = 0; k < 3; k++) { const to = map[i + k] * (row[q + k] + ((q + 3 > N * 3 ? row[3 + k] : row[q + 3 + k]) - row[q + k]) * fu); map[i + k] = to > 255 ? 255 : to; }
     }
   }
+  const cell = (u) => Math.max(0, Math.min(N - 1, u * N | 0));
+  return (u, v, out) => { const i = (cell(v) * N + cell(u)) * 3; for (let k = 0; k < 3; k++) out[k] = all[k] / (sum[i + k] || 1); };
 }
 
 // ── what the picture says about light ───────────────────────────────────────
@@ -633,16 +636,17 @@ function groundSquare(kind) {
   if (key in GROUND_SQUARES) return GROUND_SQUARES[key];
   const of = GROUND_OF[kind]; let made = null;
   if (of && GROUND_MAKE[of.make] && (!of.like || groundSquare(of.like))) {
-    const P = groundPen(of.size, 200000), W = of.px / fine, H = of.tpx ? of.tpx / fine : W, whole = !of.tpx;
+    const P = groundPen(of.size, 200000), W = of.px / fine, H = of.tpx ? of.tpx / fine : W, whole = !of.tpx, laid = typeof swardKeep === 'function' ? swardKeep(kind, P) : null;
+    let even = null;
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
-      if (of.make === 'stepping' || of.alone || of.chance) _gdAlone(got.map, got.face, of.chance); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
+      if (of.make === 'stepping' || of.alone || of.chance) _gdAlone(got.map, got.face, of.chance); else if (whole && of.make !== 'slabs' && !of.laid) even = _gdEven(got.map, W);
       if (!of.chance) groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
       if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
       // Its colour as a whole, as light adds colours up.
       const mid = [0, 0, 0]; for (let i = 0; i < got.map.length; i += 28) for (let k = 0; k < 3; k++) mid[k] += Math.pow(got.map[i + k] / 255, 2.2);
-      made = { of, size: of.size, deep: of.deep, mid: new THREE.Vector3(...mid.map((v) => v / (got.map.length / 28))), map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
+      made = { of, laid: laid && { P, laid }, even, size: of.size, deep: of.deep, mid: new THREE.Vector3(...mid.map((v) => v / (got.map.length / 28))), map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
                mean: whole && !of.chance ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
     }
   }

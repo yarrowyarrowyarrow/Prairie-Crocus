@@ -152,7 +152,7 @@ function _winter(month) { return seasonSnow(month); }      // 01d-season.js
 
 function _sitePulled() {
   return { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -_SITE_PULL,
-           polygonOffsetUnits: -2 * _SITE_PULL };
+           polygonOffsetUnits: -2 * _SITE_PULL, stencilWrite: true, stencilZPass: THREE.ReplaceStencilOp };
 }
 
 // `raised`: a raised bed's soil, which stands over what is behind it and hides
@@ -178,6 +178,7 @@ function siteMat(kind, month, raised) {
       : swept ? groundMaterial(swept.look, false, opts, swept.left)      // shovelled (V4.83, 02j-snow.js)
         : kind !== 'water' ? groundMaterial('snow', false, opts) : null;
     if (mat && swept && swept.tint) mat.color.setRGB(...swept.tint);
+    if (mat && !winter && typeof swardMark === 'function') mat.stencilRef = swardMark(kind);      // a lawn's own pixels (V4.86)
     if (mat) { /* its own square */ } else if (winter && kind === 'water') {
       Object.assign(opts, { color: 0xcbd9e4, roughness: 0.35 });      // ice
     } else if (winter) {

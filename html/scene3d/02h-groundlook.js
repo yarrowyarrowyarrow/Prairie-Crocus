@@ -62,7 +62,9 @@ const GROUND_TINT = {
 
 // Shared by every ground: whether the near is followed (28-adapt.js turns it off
 // on a machine that cannot keep up), the slow changes, and the yard's shade.
-const GROUND_U = { uGdNear: { value: 1 }, uGdWide: { value: null }, uGdShade: { value: null }, uGdShadeBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
+const GROUND_U = { uGdNear: { value: 1 }, uGdWide: { value: null }, uGdShade: { value: null }, uGdShadeBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  // Where a lawn's blades are drawn as blades, from the eye; and the floor they stand on: how light beside the lawn, its share of the sun and of the sky (02m-sward.js).
+  uGdStand: { value: new THREE.Vector2(-2, -1) }, uGdFloor: { value: new THREE.Vector3(0.42, 0.22, 0.4) } };
 
 // Slow changes, four of them in one picture that repeats: patches, hue, what is
 // between, and tufts.
@@ -93,6 +95,7 @@ uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade;
 uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let through, texels a metre; vary: tufts, patches, hue, shine
 uniform float uGdNear, uGdGlow, uGdLeft; uniform vec3 uGdMid;
 float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
+uniform vec2 uGdStand; uniform vec3 uGdFloor;
 vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
 #if defined( GD_STAGE ) || defined( GD_RUN ) && GD_RUN < 3
 uniform vec2 uStageC, uStageR;
@@ -145,6 +148,15 @@ float gdReach( vec2 at, float high, vec3 l, float lod ) {
 }
 `;
 
+// Slow changes, over whatever it is.
+const _GD_SLOW = `vec4 gdWideA = texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 ), gdWideB = texture2D( uGdWide, gdTurn( gdM, 0.956, - 0.292 ) / 2.9 );
+gdColour.rgb *= 1.0 + uGdVary.x * ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
+gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );`;
+// Toward the sun a blade is seen against it: what it lets by is yellower than what it sends back.
+const _GD_GLOW = `float gdAhead = max( 0.0, - dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) );
+gdThrough = uGdGlow * gdAhead * gdAhead * ( 1.0 - 0.55 * gdEye.z ) * ( 1.0 - 0.5 * gdRay.z ) * mix( 0.6, gdHigh * gdReached, gdClose ) * pow( max( diffuseColor.rgb, 0.0 ), vec3( 0.8 ) ) * vec3( 1.15, 1.1, 0.4 );
+gdShine = uGdVary.w * gdShineBy * pow( max( 0.0, dot( gdTilt, normalize( gdEye + gdRay ) ) ), 18.0 ) * mix( 0.7, gdReached, gdClose );`;
+
 const _GD_MAP = `
 vec3 gdV = cameraPosition - vGdW; float gdFar = length( gdV ); gdV /= gdFar;
 vec3 gdN = inverseTransformDirection( normalize( vNormal ), viewMatrix );
@@ -178,6 +190,10 @@ vec2 gdDx = dFdx( gdAt ), gdDy = dFdy( gdAt );
 // Near is where a pixel is finer than a blade: how wide it is on the ground, and in the picture.
 vec2 gdFoot = 0.5 * log2( max( vec2( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) - log2( uGdSize.x );
 float gdWide = 0.5 * ( gdFoot.x + gdFoot.y ), lod = max( 0.0, gdWide + log2( uGdSize.w ) ), gdClose = uGdNear * ( 1.0 - smoothstep( 0.7, 2.9, gdWide + 9.966 ) ), gdHigh = 0.5, gdReached = 1.0;
+#ifdef GD_STAND
+// Here its own blades stand (02m-sward.js), more of them the nearer, and this is the floor between them.
+float gdStood = 1.0 - smoothstep( uGdStand.x, uGdStand.y, gdFar ); if ( gdStood > 0.98 ) gdClose = 0.0;
+#endif
 #ifdef GD_FLAT
 gdClose = 0.0;
 #elif ! defined( GD_EDGE )
@@ -219,10 +235,7 @@ gdSky = mix( gdMean.g, gdFace.b, gdClose );
 gdColour.rgb = mix( gdColour.rgb, uGdMid, ( 1.0 - gdClose ) * ( 1.0 - gdEye.z ) * smoothstep( 0.62, 0.2, gdFace.a ) );
 gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
 #endif
-// Slow changes, over whatever it is.
-vec4 gdWideA = texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 ), gdWideB = texture2D( uGdWide, gdTurn( gdM, 0.956, - 0.292 ) / 2.9 );
-gdColour.rgb *= 1.0 + uGdVary.x * ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
-gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );
+GD_SLOW
 float gdShineBy = 1.0;
 #ifdef GD_SHORE
 // A band of stones ends at its stones: toward either side only the taller ones are left
@@ -267,6 +280,9 @@ gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
 #elif ! defined( GD_HIGH )
 gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
 #endif
+#ifdef GD_STAND
+gdColour.rgb *= mix( 1.0, uGdFloor.x, gdStood ); gdSun *= mix( 1.0, uGdFloor.y, gdStood ); gdSky *= mix( 1.0, uGdFloor.z, gdStood );
+#endif
 #if ! defined( GD_FLAT ) && ! defined( GD_EDGE ) && ! defined( GD_CUT )
 gdColour.a = 1.0;
 #endif
@@ -277,10 +293,10 @@ float gdWhite = uGdSnow * smoothstep( 0.45, 0.8, gdN.y + 0.25 * ( gdFace.a - 0.5
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.83, 0.88 ), gdWhite ); gdSun = mix( gdSun, max( gdRay.z, 0.0 ), gdWhite ); gdSky = mix( gdSky, 1.0, gdWhite );
 #endif
 gdNormal = normalize( mix( gdN, gdT * gdTilt.x + gdB * gdTilt.y + gdN * gdTilt.z, 0.35 + 0.4 * gdClose ) );
-// Toward the sun a blade is seen against it: what it lets by is yellower than what it sends back.
-float gdAhead = max( 0.0, - dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) );
-gdThrough = uGdGlow * gdAhead * gdAhead * ( 1.0 - 0.55 * gdEye.z ) * ( 1.0 - 0.5 * gdRay.z ) * mix( 0.6, gdHigh * gdReached, gdClose ) * pow( max( diffuseColor.rgb, 0.0 ), vec3( 0.8 ) ) * vec3( 1.15, 1.1, 0.4 );
-gdShine = uGdVary.w * gdShineBy * pow( max( 0.0, dot( gdTilt, normalize( gdEye + gdRay ) ) ), 18.0 ) * mix( 0.7, gdReached, gdClose );
+GD_GLOW
+#ifdef GD_STAND
+gdThrough *= 1.0 - gdStood; gdShine *= 1.0 - gdStood;
+#endif
 `;
 
 // A street's own marks, by where they are along it and from its middle. The
@@ -333,15 +349,17 @@ void RE_Direct_Ground( const in IncidentLight directLight, const in vec3 geometr
 // A material lit as `made`'s square is. \`run\` is a street's (1 the road, 2 the
 // sidewalk), \`edge\` a fringe's. Everything that differs from ground to ground is
 // a uniform, so there are three programs for all of them.
-function groundLit(mat, made, look, run, edge) {
+function groundLit(mat, made, look, run, edge, blades) {
   _gdWide();
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 } };
-  mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
+  if (!blades) mat.map = made.map;
+  mat.userData.ground = own;
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {}, made.laid && !blades && !edge ? { GD_STAND: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage ? _STAGE_U : {});
-    shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    const map = (blades ? blades.map : _GD_MAP).replace('GD_STREET', _GD_STREET[run] || '').replace('GD_SLOW', _GD_SLOW).replace('GD_GLOW', _GD_GLOW);
+    shader.vertexShader = blades ? blades.vert + shader.vertexShader.replace('#include <beginnormal_vertex>', blades.up).replace('#include <begin_vertex>', blades.at) : _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #if defined( GD_RUN ) && GD_RUN < 3
 vGdRun = aRun;
@@ -353,13 +371,13 @@ vGdEdge = aEdge;
 vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
 #endif`);
     let f = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', _GD_LIGHT + _GD_NEAR)
-      .replace('#include <map_fragment>', _GD_MAP.replace('GD_STREET', _GD_STREET[run] || ''))
+      .replace('#include <map_fragment>', map)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( gdNormal, 0.0 ) ).xyz );')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= gdSky;');
     if (run && run < 3 || look.stage) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
-    shader.fragmentShader = _GD_PARS + f;
+    shader.fragmentShader = _GD_PARS + (blades ? blades.pars : '') + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (blades ? '|blades' : made.laid ? '|stand' : '') + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
   return mat;
 }
 
@@ -371,7 +389,7 @@ function groundMaterial(kind, asleep, opts, left) {
   const made = groundSquare(asleep && look.asleep || look.of);
   if (!made) return null;
   const mat = groundLit(new THREE.MeshStandardMaterial(Object.assign({}, opts, { roughness: 1 }, look.cut ? _gdBlend() : {})), made, look, look.run, false);
-  mat.userData.look = kind;
+  mat.userData.look = kind; mat.userData.made = made;
   if (look.tint) mat.color.setRGB(...look.tint);
   return mat;
 }
@@ -513,7 +531,7 @@ function buildFringe(group, sc) {
   const key = 'fringe' + (asleep ? '|d' : '') + QUALITY;
   let mat = SITE_MATS[key];
   if (!mat) {
-    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
+    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled(), { stencilWrite: false })), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
     mat.userData.look = 'fringe';
   }
   groundTurn(mat, seasonGround(m), 'lawn');
