@@ -400,8 +400,10 @@ def main(argv=None) -> int:
             if "at" in stood.get(shot["name"], {}):
                 shot.update(at=stood[shot["name"]]["at"], looks_at=stood[shot["name"]]["looks_at"], part=None)
     job = out / "job.json"
-    job.write_text(json.dumps({"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail,
-                               "still": bool(args.woody or args.loupe)}), encoding="utf-8")
+    asked = {"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail, "still": bool(args.woody)}
+    if args.loupe:
+        asked["still"] = True               # a head swings by more than the magnifier is across
+    job.write_text(json.dumps(asked), encoding="utf-8")
     server = ry.Server(routes, viewer_root=args.root) if args.root else ry.Server(routes)
     try:
         base = server.url("/x").rsplit("/x", 1)[0]
