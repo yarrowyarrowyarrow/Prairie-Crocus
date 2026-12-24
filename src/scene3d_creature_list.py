@@ -52,20 +52,19 @@ def words_for(creature: dict) -> str:
     return f"{_SIGN.get(creature.get('kind'), '🐝')} {creature.get('name', '')}"
 
 
-def fill(win, plant_ids=(), records=None, *, keep: bool = False) -> None:
+def fill(win, plant_ids=(), records=None, *, keep: bool = False,
+         picks: list = None) -> None:
     """The short list for a design with ``plant_ids`` in a yard with
     ``records``: its visitors, else the creature the tools start on, then
     *More…*. The person's own choice stays, at the top if it is not one of
     the dozen, and so does the creature of a flight or a tour
     under way (``keep``). Selects it, or the first, which the window then
-    pushes."""
+    pushes. ``picks`` is :func:`_picked`'s answer where it is known."""
     rows = win._creature_rows
     combo = win._bee_combo
     kept = current(win) if (win._creature_chosen or keep) else None
-    picks = picker.visitors(rows, plant_ids, records=records)
-    if not picks:
-        first = creatures.default_row(rows, plant_ids, records=records)
-        picks = [first] if first is not None else []
+    if picks is None:
+        picks = _picked(rows, plant_ids, records)
     if kept is not None:
         at = _row_of(rows, kept)
         if at is not None and at not in picks:
@@ -90,29 +89,48 @@ def fill(win, plant_ids=(), records=None, *, keep: bool = False) -> None:
         combo.setCurrentIndex(want)
 
 
-def fill_for(win, scene: dict) -> bool:
-    """Fill the list for ``scene`` when what stands in it, or where, has
-    changed since the last fill; True when it did.
+def _picked(rows, plant_ids, records) -> list:
+    """Which of ``rows`` the short list is of: a design's visitors, else the
+    creature the tools start on. Reads the catalogue, and no widget."""
+    picks = picker.visitors(rows, plant_ids, records=records)
+    if not picks:
+        first = creatures.default_row(rows, plant_ids, records=records)
+        picks = [first] if first is not None else []
+    return picks
+
+
+def filling(win, scene: dict) -> tuple:
+    """The list filled for ``scene`` when what stands in it, or where, has
+    changed since the last fill, as ``(work, then)``: what is read for it,
+    beside the window (``scene3d_make_flow``, V4.86), and the list itself.
 
     The plants are this year's (``standing_plants``, the one read side for
     what is in the yard), the records the yard's by the scene's origin, as
     the plant card's are (``scene_dossier``). A slider push that changes
     neither leaves the list alone, and a flight or a tour keeps
     its creature through a refill."""
-    from src.scene_contract import standing_plants
-    ids = tuple(sorted({int(p["plant_id"]) for p in standing_plants(scene)
-                        if p.get("plant_id")}))
-    origin = (scene or {}).get("origin") or {}
-    key = (origin.get("lat"), origin.get("lng"), ids)
-    if key == getattr(win, "_creature_key", None):
-        return False
-    win._creature_key = key
-    from src.what_it_feeds import yard_records
-    busy = any(control.isChecked() for control in
-               (win._flying, win._tour_btn))
-    fill(win, ids, yard_records(origin.get("lat"), origin.get("lng")),
-         keep=busy)
-    return True
+    rows, was = win._creature_rows, getattr(win, "_creature_key", None)
+
+    def work():
+        from src.scene_contract import standing_plants
+        from src.what_it_feeds import yard_records
+        ids = tuple(sorted({int(p["plant_id"]) for p in standing_plants(scene)
+                            if p.get("plant_id")}))
+        origin = (scene or {}).get("origin") or {}
+        key = (origin.get("lat"), origin.get("lng"), ids)
+        if key == was:
+            return ()
+        records = yard_records(origin.get("lat"), origin.get("lng"))
+        return key, ids, records, _picked(rows, ids, records)
+
+    def then(got) -> None:
+        if not got:
+            return
+        win._creature_key, ids, records, picks = got
+        busy = any(control.isChecked() for control in
+                   (win._flying, win._tour_btn))
+        fill(win, ids, records, keep=busy, picks=picks)
+    return work, then
 
 
 def current(win):

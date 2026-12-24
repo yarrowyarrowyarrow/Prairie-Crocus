@@ -416,6 +416,15 @@ def _is_night(lat: float, lng: float, when: datetime) -> bool:
     return sun.altitude <= 0
 
 
+def light_at(origin: dict, when: datetime) -> dict:
+    """All of a scene that its hour decides (V4.86): the sun, None below the
+    horizon, and whether it is night. ``origin`` is the scene's. By night the
+    viewer draws moonlight, and nocturnal moths and bats for the day's
+    pollinators (V2.12)."""
+    lat, lng = origin.get("lat") or 0.0, origin.get("lng") or 0.0
+    return {"sun": _sun_for(lat, lng, when), "is_night": _is_night(lat, lng, when)}
+
+
 def _terrain_block(elevation: Optional[dict], proj: Projector) -> Optional[dict]:
     """Convert a ``terrain.fetch_openmeteo_grid``-shaped elevation dict
     (grid row 0 = north edge) into the scene's local-metre terrain block."""
@@ -977,10 +986,7 @@ def build_scene(project: dict, *, year: int = 0,
         "timeline_notes": timeline,
         "stage": stage,
         "terrain": _terrain_block(elevation, proj),
-        "sun": _sun_for(lat0, lng0, when or _DEFAULT_WHEN),
-        # Night when the sun is down (V2.12): the 3D view renders a moonlit
-        # scene and swaps day pollinators for nocturnal moths & bats.
-        "is_night": _is_night(lat0, lng0, when or _DEFAULT_WHEN),
+        **light_at({"lat": lat0, "lng": lng0}, when or _DEFAULT_WHEN),
         # The site's REAL prevailing wind for this month, plus the lee of the
         # design's own windbreaks as a coverage grid (V2.33, F68). Additive and
         # feature-checked by the viewer, so no SCENE_VERSION bump; None when the

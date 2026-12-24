@@ -273,20 +273,25 @@ class Map3DWidget(QWebEngineView):
             return
         self.page().runJavaScript(js)
 
-    def apply_scene(self, scene: dict):
+    def apply_scene(self, scene: dict, text: str = None):
         """Push a full Scene JSON (``src.scene_contract.build_scene``), built
-        before the call returns: a still, an edit's own window."""
-        self.run_js(map3d_js.set_scene(scene))
+        before the call returns: a still, an edit's own window. ``text``, here
+        and below, is the same scene written out already."""
+        self.run_js(map3d_js.set_scene(scene, text))
 
-    def offer_scene(self, scene: dict):
+    def offer_scene(self, scene: dict, text: str = None):
         """Hand over the scene the sliders ask for (V4.86, F396): shown as
         soon as it can be, and never before a newer one."""
-        self.run_js(map3d_js.offer_scene(scene))
+        self.run_js(map3d_js.offer_scene(scene, text))
 
-    def foresee_scene(self, scene: dict):
+    def move_light(self, light: dict):
+        """Another hour of the scene that stands, or is on its way (V4.86)."""
+        self.run_js(map3d_js.move_light(light))
+
+    def foresee_scene(self, scene: dict, text: str = None):
         """Hand over a scene a slider could ask for next, to be made ready
         and not shown (V4.86, F396). ``bridge.scene_foreseen`` says when."""
-        self.run_js(map3d_js.foresee_scene(scene))
+        self.run_js(map3d_js.foresee_scene(scene, text))
 
     def snapshot(self, callback, *, px: int = 320, height: int = 0,
                  pixel_ratio: int = 0, mime: str = "", quality: float = 0.0):
@@ -425,9 +430,9 @@ class Map3DWidget(QWebEngineView):
         """The creature's card, its plants lit on the ground (V4.06, YD17)."""
         self.run_js(map3d_js.show_creature(name, plant_ids))
 
-    def set_dossier(self, dossier: dict):
+    def set_dossier(self, dossier: dict, text: str = None):
         """Hand the viewer the click-to-inspect learning content (V2.29)."""
-        self.run_js(map3d_js.set_dossier(dossier))
+        self.run_js(map3d_js.set_dossier(dossier, text))
 
     def set_wildlife_labels(self, on: bool):
         """Toggle the wildlife roster + always-on name labels (V2.13)."""

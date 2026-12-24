@@ -81,6 +81,7 @@ from src import scene3d_tour_flow as tour_flow
 from src import scene3d_ahead_flow as ahead_flow
 from src import scene3d_garden_flow as garden_flow
 from src import scene3d_rain_flow as rain_flow
+from src import scene3d_make_flow as make_flow
 from src import scene3d_settle_flow as settle_flow
 
 #: While a slider moves, at most one scene push in this many milliseconds;
@@ -156,6 +157,7 @@ class Scene3DWindow(QWidget):
         self.setStyleSheet(WINDOW_STYLE)
 
         self.viewer = Map3DWidget(self)
+        make_flow.attach(self)        # the sliders' scenes, beside the window (V4.86, F396)
         settle_flow.attach(self)      # what follows the picture (V4.86, F396)
         ahead_flow.attach(self)       # and what is next, while it rests (F340)
 
@@ -410,60 +412,18 @@ class Scene3DWindow(QWidget):
         self._marks.month.update()
 
     def _push_scene(self, *, now: bool = False):
-        """The scene the sliders say, to the viewer: shown when it is ready,
-        the newest first (V4.86, F396), or built at once with ``now``, for a
-        still, which places its camera in it."""
+        """The design as it is now, at the moment the sliders say, built here
+        and at once (``scene3d_make_flow.push``); with ``now``, by the page at
+        once too, for a still, which places its camera in it. The sliders have
+        a way that does not hold the window: ``make_flow.slide``."""
         self._push_waiting = False
-        scene = build_scene(
-            self._main._project,
-            year=self._year.value(),
-            elevation=self._elevation,
-            when=self._when(),
-            memo=self._memo,
-        )
-        # The year moved since the last push: the viewer grows the plants
-        # from the size they were shown at (V4.12, F311, 05b-grow.js). Only
-        # then: a probe or a still gets the scene as it is.
-        year = int(self._year.value())
-        if getattr(self, "_pushed_year", None) not in (None, year):
-            scene = dict(scene, ease_growth=True)
-        self._pushed_year = year
-        # Keep the origin and the built scene for the creature list, the
-        # tour and In this garden.
-        self._last_origin = scene.get("origin")
-        self._marks.place(self._last_origin, self._month.value())
-        self._lay_month_track(scene)
-        self._scene = scene
-        (self.viewer.apply_scene if now else self.viewer.offer_scene)(scene)
-        rain_flow.push(self)        # the downspouts' water (V4.15, F330)
-        self.view_bar.set_view_available(
-            "house", "house" in (scene.get("views") or {}), stops.NO_HOUSE)
-        self.when_bar.set_season_basis((scene.get("season") or {}).get("basis", ""))
-        first = scene.get("origin") != self._shown_origin
-        if first:
-            self._shown_origin = scene.get("origin")
-            self._on_new_design(scene)
-        # Ambient wildlife: the animals the design's plants support, placed on
-        # the plants they use (V2.12). Recomputed each push so it tracks the
-        # year/season, from the catalogue's answers kept while the same kinds
-        # stand (V4.45). Never let a data hiccup break the scene.
-        try:
-            from src.scene_wildlife import wildlife_for_scene
-            from src.scene_contract import standing_plants
-            pids = [p["plant_id"] for p in standing_plants(scene)
-                    if p.get("plant_id")]
-            self.viewer.set_wildlife(
-                wildlife_for_scene(scene, reads=self._reads),
-                self._reads.support_by_taxon(pids))
-        except Exception:      # noqa: BLE001
-            self.viewer.set_wildlife([])
-        # Once the picture is shown: the Fly door's list, the cards, and In
-        # this garden (V4.86, F396).
-        settle_flow.after_push(self, now=now, first=first)
+        make_flow.push(self, now=now)
 
-    def _send_cards(self, scene: dict, *, again: bool = False) -> None:
+    def _cards_for(self, scene: dict, *, again: bool = False) -> tuple:
         """Click-to-inspect content (V2.29): the sourced ecology behind every
         species on screen, pushed so a click opens a card with no round trip.
+        ``(work, then)``: what is worked out beside the window, and what is
+        done with it here (``scene3d_make_flow``, V4.86).
 
         Built again only when what the cards read changes (``walk_cards.key``:
         the place and the plants standing) or ``again`` (a photo came), and
@@ -472,22 +432,29 @@ class Scene3DWindow(QWidget):
         ticks too, which change no card: about two thirds of a tick; until
         V4.45 with every year. The viewer marks the year and the month on an
         open card itself (10-inspect.js)."""
-        try:
+        was, store = self._cards_key, self._cards_kept
+
+        def work():
             from src import walk_cards       # one card for both windows (V3.39)
             key = walk_cards.key(scene)
-            if key == self._cards_key and not again:
-                return
+            if key == was and not again:
+                return ()
             if again:
-                self._cards_kept.clear()     # a photo came: any card may show it
-            self._dossier = walk_cards.kept(   # the last few years' (F340)
-                self._cards_kept, key,
-                lambda: walk_cards.build(scene, plant_would=True))
-            # An empty build (a failure reads as one) is tried again next push.
-            self._cards_key = key if self._dossier else None
-            self.viewer.set_dossier(self._dossier)   # kept for Fly as… (V4.18)
-        except Exception:      # noqa: BLE001 — the card is a read nicety
-            self._dossier, self._cards_key = {}, None
-            self.viewer.set_dossier({})
+                store.clear()                # a photo came: any card may show it
+            cards = walk_cards.kept(         # the last few years' (F340)
+                store, key, lambda: walk_cards.build(scene, plant_would=True))
+            return key, cards, make_flow.written(cards)
+
+        def then(got):
+            if got is None:            # the card is a read nicety
+                self._dossier, self._cards_key = {}, None
+                self.viewer.set_dossier({})
+            elif got:
+                key, self._dossier, text = got
+                # An empty build (a failure reads as one) is tried again next push.
+                self._cards_key = key if self._dossier else None
+                self.viewer.set_dossier(self._dossier, text)   # kept for Fly as… (V4.18)
+        return work, then
 
     def _on_new_design(self, scene: dict) -> None:
         """The first scene of a design (the window just opened, or another
@@ -589,14 +556,15 @@ class Scene3DWindow(QWidget):
         QTimer.singleShot(450, _capture)
 
     def _on_controls_changed(self, *_):
-        """A slider moved. The labels follow at once; the scene is pushed at
-        once too unless one was pushed in the last ``PUSH_EVERY_MS``, in which
-        case that interval's end pushes whatever the sliders say by then."""
+        """A slider moved. The labels follow at once; the scene is asked for
+        at once too (``make_flow.slide``) unless one was in the last
+        ``PUSH_EVERY_MS``, in which case that interval's end asks for whatever
+        the sliders say by then."""
         self._update_labels()
         if self._push_timer.isActive():
             self._push_waiting = True
             return
-        self._push_scene()
+        make_flow.slide(self)
         self._push_timer.start()
 
     def _on_push_interval(self):
@@ -604,11 +572,12 @@ class Scene3DWindow(QWidget):
         ends the process: ``follow_design._rebuild``)."""
         if not self._push_waiting:
             return
+        self._push_waiting = False
         try:
-            self._push_scene()
+            make_flow.slide(self)
             self._push_timer.start()
         except Exception:                                  # noqa: BLE001
-            self._push_waiting = False
+            pass
 
     def _on_detail(self, level: int):
         """Detail combo → viewer quality. The viewer re-renders the current
@@ -762,11 +731,11 @@ class Scene3DWindow(QWidget):
             w.blockSignals(True); w.setValue(v); w.blockSignals(False)
         self._update_labels()
         self.viewer.set_cinematic_caption(big, sub)
-        self._push_scene()
+        make_flow.slide(self)
         # The shower is held while it falls; every other beat is 2.2 s.
         rain = (year, month, hour, big, sub) == stops.RAIN_BEAT
-        if rain:
-            rain_flow.play(self)
+        if rain:                     # (after its scene: another month ends a shower)
+            make_flow.after(self, lambda: rain_flow.play(self))
         if self._fly_timer is not None and self._fly_timer.isActive():
             self._fly_timer.setInterval(stops.RAIN_HOLD_MS if rain else 2200)
 
@@ -775,7 +744,7 @@ class Scene3DWindow(QWidget):
         as the retired Refresh button did, without warming the photo cache
         again for every edit."""
         self._start_terrain_fetch()     # first: it may let go of the ground
-        self._push_scene()
+        make_flow.changed(self)
 
     def refresh(self):
         """Re-read the live project (and read the ground, when the one held
@@ -833,7 +802,7 @@ class Scene3DWindow(QWidget):
         self._fetch_ok = bool(elevation)
         if elevation:
             self._elevation, self._terrain_box = elevation, self._fetch_box
-            self._push_scene()
+            make_flow.changed(self)
 
     # ── species photos (cache warm, off-thread) ───────────────────────────────
 
@@ -860,7 +829,7 @@ class Scene3DWindow(QWidget):
         click (and in *Fly as…*'s card, which reads ``_dossier``: V4.23)."""
         scene = getattr(self, "_scene", None)
         if scene:
-            self._send_cards(scene, again=True)
+            self._maker.beside(make_flow.FOLLOWS, "photos", *self._cards_for(scene, again=True))
 
     def _cleanup_photo_thread(self):
         if self._photo_thread is not None:
@@ -881,10 +850,11 @@ class Scene3DWindow(QWidget):
             held = self._elevation
             self._start_terrain_fetch()
             if self._elevation is not held:
-                self._push_scene()
+                make_flow.changed(self)
 
     def closeEvent(self, event):
         self._push_timer.stop()
+        make_flow.stop(self)
         settle_flow.stop(self)
         ahead_flow.stop(self)
         if self._tour_timer is not None:

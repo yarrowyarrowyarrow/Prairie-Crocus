@@ -11,20 +11,24 @@ change only with the kinds of plants that stand, and then they cost the most of
 anything the app does for a scene: 0.7 to 0.9 s on a garden of 129 plants, in
 which the slider stood still and the new year, ready in the page, waited to be
 shown. So the picture goes first. When the page says it is on the screen
-(``Scene3DBridge.sceneShown``), the three are worked out, one a turn of the
-event loop; a slider that moves on in the meantime starts the wait again, and
-they are worked out for where it stops.
+(``Scene3DBridge.sceneShown``), the three are worked out one after another,
+beside the window (``scene3d_make_flow``: each step here is its ``work``, which
+touches no widget, and ``then``, which shows what it found); a slider that moves
+on in the meantime starts the wait again, and they are worked out for where it
+stops.
 
 Nothing that reads them finds them a scene behind: whatever does calls
-:func:`finish` first (the chosen creature, the drawer opened, the whole list).
-A window that is not on the screen has no picture to wait for, and a still is
-taken now: there they come with the scene, as they always did.
+:func:`finish` first (the chosen creature, the drawer opened, the whole list),
+which also brings the scene a slider has asked for and the page has not been
+given yet. A window that is not on the screen has no picture to wait for, and a
+still is taken now: there they come with the scene, as they always did.
 """
 
 from __future__ import annotations
 
 from PyQt6.QtCore import QTimer
 
+from src import scene3d_make_flow as make_flow
 from src.log import get_logger
 
 _log = get_logger("scene3d_settle_flow")
@@ -42,15 +46,23 @@ def attach(win) -> None:
     timer.setSingleShot(True)
     timer.timeout.connect(lambda: _turn(win))
     win._settle_timer, win._settle_left = timer, []
+    win._settle_turn = 0                  # which wait this is: an answer to another one is nobody's
     win._photos_wanted = False
     win.viewer.bridge.scene_shown.connect(lambda: shown(win))
 
 
+def _forget(win) -> None:
+    win._settle_timer.stop()
+    win._settle_turn += 1
+    win._maker.drop("follows")
+
+
 def after_push(win, *, now: bool = False, first: bool = False) -> None:
     """A scene was handed over: what follows it, now or when it is shown."""
+    _forget(win)
     win._settle_left = [_visitors, _cards, _garden, _photos, _ahead]
     if now or not win.isVisible():
-        finish(win)
+        _all(win)
     else:
         win._settle_timer.start(FIRST_MS if first else CHANGE_MS)
 
@@ -63,15 +75,24 @@ def shown(win) -> None:
 
 def finish(win) -> None:
     """All that is left of it, at once: something is about to read it."""
-    win._settle_timer.stop()
-    left, win._settle_left = getattr(win, "_settle_left", []), []
+    make_flow.finish(win)                 # and the scene it is of
+    _all(win)
+
+
+def _all(win) -> None:
+    left, win._settle_left = win._settle_left, []
+    if left:
+        _forget(win)
     for step in left:
-        step(win)
+        work, then = step(win)
+        with win._maker.lock:
+            answer = work() if work is not None else None
+        then(answer)
 
 
 def stop(win) -> None:
     """The window closed: it is pushed again when it opens."""
-    win._settle_timer.stop()
+    _forget(win)
     win._settle_left = []
 
 
@@ -80,38 +101,54 @@ def _turn(win) -> None:
     Qt slot ends the process)."""
     if not win._settle_left:
         return
-    step, *left = win._settle_left
-    win._settle_left = []         # (filling the list asks for its creature)
+    step, turn = win._settle_left[0], win._settle_turn
+
+    def done(answer) -> None:
+        if turn != win._settle_turn:
+            return                        # the slider moved on, or something asked for all of it
+        left, win._settle_left = win._settle_left[1:], []       # (filling the list asks for its creature)
+        try:
+            then(answer)
+        except Exception:                                  # noqa: BLE001
+            _log.exception("%s, after the picture", step.__name__.strip("_"))
+        if turn == win._settle_turn:
+            win._settle_left = left
+            if left:
+                win._settle_timer.start(0)
     try:
-        step(win)
+        work, then = step(win)
     except Exception:                                      # noqa: BLE001
         _log.exception("%s, after the picture", step.__name__.strip("_"))
-    win._settle_left = left
-    if left:
-        win._settle_timer.start(0)
+        work, then = None, lambda _answer: None
+    if work is None:
+        done(None)
+    else:
+        win._maker.beside(make_flow.FOLLOWS, "follows", work, done)
 
 
-def _visitors(win) -> None:
+def _visitors(win) -> tuple:
     from src import scene3d_creature_list as creature_list
-    creature_list.fill_for(win, win._scene)
+    return creature_list.filling(win, win._scene)
 
 
-def _cards(win) -> None:
-    win._send_cards(win._scene)
+def _cards(win) -> tuple:
+    return win._cards_for(win._scene)
 
 
-def _garden(win) -> None:
+def _garden(win) -> tuple:
     from src import scene3d_garden_flow as garden_flow
-    garden_flow.push(win, win._scene)
+    return garden_flow.making(win, win._scene)
 
 
-def _photos(win) -> None:
+def _photos(win) -> tuple:
     """The catalogue's photographs, once each time the window opens."""
-    if win._photos_wanted:
-        win._photos_wanted = False
-        win._start_photo_warm()
+    def then(_answer) -> None:
+        if win._photos_wanted:
+            win._photos_wanted = False
+            win._start_photo_warm()
+    return None, then
 
 
-def _ahead(win) -> None:
+def _ahead(win) -> tuple:
     from src import scene3d_ahead_flow as ahead_flow
-    ahead_flow.after_push(win)
+    return None, lambda _answer: ahead_flow.after_push(win)

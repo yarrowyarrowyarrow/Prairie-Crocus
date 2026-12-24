@@ -36,6 +36,7 @@ Qt-free.
 
 from __future__ import annotations
 
+import threading
 from typing import Callable, Optional
 
 #: How many answers of each kind a Reads keeps, the latest asked last. One
@@ -56,10 +57,15 @@ class Reads:
     def __init__(self) -> None:
         self._kept: dict = {}            # kind -> {arguments: answer}
         self._db: Optional[str] = None
+        self._lock = threading.RLock()   # the window's thread and the one beside it (V4.86)
 
     def _ask(self, question: tuple, answer: Callable):
         if not self.keeps:
             return answer()
+        with self._lock:
+            return self._asked(question, answer)
+
+    def _asked(self, question: tuple, answer: Callable):
         from src.db import plants
         if plants._DB_PATH != self._db:
             self._kept.clear()

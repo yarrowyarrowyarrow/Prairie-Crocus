@@ -33,13 +33,9 @@ def _qt_available():
 def _scene_payloads(captured):
     """The scene in each captured push: offered (the sliders', V4.86) or set
     at once (a still's)."""
-    out = []
-    for js in captured:
-        for hook in ("permaOfferScene(", "permaSetScene("):
-            if hook in js:
-                out.append(json.loads(js[js.index("(", js.index(hook)) + 1:-2]))
-                break
-    return out
+    from tests._support import sent_scene
+    return [sent_scene(js) for js in captured
+            if "permaOfferScene(" in js or "permaSetScene(" in js]
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6/WebEngine not installed")
@@ -734,7 +730,7 @@ class TestScene3DWindow(unittest.TestCase):
 
     def test_the_shade_simulation_is_kept_between_pushes(self):
         from unittest import mock
-        import src.scene3d_window as mod
+        import src.scene_contract as mod
         win, _captured = self._window()
         memos = []
         real = mod.build_scene

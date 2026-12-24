@@ -9,11 +9,9 @@ variable: the years ahead should be as quick to look at as this one).
 20 years (``time_track.YEAR_TRACK``), so from the opening's fifth summer each
 step right is two, three or five years of the shade simulation, about 0.05 s a
 year on the example park's 2,147 plants. Once the sliders have rested for
-``REST_MS``, a timer works those years out a piece of ``PIECE_S`` at a time
-(``scene_memo.work_ahead``), giving the window back between pieces so a
-camera being turned is not held up, and stops when it has worked out every
-stop or when a scene is pushed. The simulation keeps what it works out, so
-the step, when it comes, pays only for what the year itself changes.
+``REST_MS``, those years are worked out (``scene_memo.work_ahead``) until every
+stop has been. The simulation keeps what it works out, so the step, when it
+comes, pays only for what the year itself changes.
 
 **The scenes either side.** Then the scene of each month and year a slider
 could go to next is built, the nearest first (:func:`to_come`), and handed to
@@ -24,6 +22,11 @@ a time: the page says when it has made one ready and whether it has room for
 another, so what it keeps is the nearest. Where the slider stops they are gone
 through again from there, which for one that is ready is a look.
 
+Both are done beside the window (``scene3d_make_flow``), after whatever a slider
+asks for and what follows a picture. Until V4.86 they were done on the window's
+own thread in pieces, and a design whose scene took a quarter of a second was
+told of none.
+
 Nothing is decided here that a scene built without it would decide
 differently: an answer does not depend on when it was first asked. Glue on
 the window, kept out of ``scene3d_window.py`` (near its line limit).
@@ -31,57 +34,71 @@ the window, kept out of ``scene3d_window.py`` (near its line limit).
 
 from __future__ import annotations
 
-import time
-
 from PyQt6.QtCore import QTimer
 
+from src import scene3d_make_flow as make_flow
 from src import scene_memo, time_track
 
 #: How long the sliders rest before the work starts.
 REST_MS = 400
-#: How long one piece of it may hold the window, in seconds.
+#: How long one piece of the years' shade is, in seconds: how soon it gives way
+#: to what a slider asks for.
 PIECE_S = 0.008
 #: The years worked out: every stop the Year slider has but *Fully grown*,
 #: nearest the start first, which a scene already shown has done.
 YEARS = tuple(sorted(y for y in time_track.YEAR_TRACK if y > 0))
 #: Between the page's word that one is ready and the next, in ms.
 SCENE_EVERY_MS = 60
-#: A scene is built in one piece, while the view stands still (the page's word
-#: waits for that): where one takes longer than this, in seconds, the window
-#: is left alone and the page is told of no more.
-SCENE_S = 0.25
 
 
 def attach(win) -> None:
-    """Give the window its two timers: the rest, then the pieces."""
-    rest = QTimer(win)
-    rest.setSingleShot(True)
-    rest.setInterval(REST_MS)
-    work = QTimer(win)
-    work.setInterval(0)
-    rest.timeout.connect(lambda: _start(win))
-    work.timeout.connect(lambda: _piece(win))
-    win._ahead_timers, win._ahead_todo = (rest, work), []
+    """Give the window its two timers: the rest, and the breath between two
+    scenes."""
+    rest, breath = QTimer(win), QTimer(win)
+    for timer, ms, what in ((rest, REST_MS, _start), (breath, SCENE_EVERY_MS, _hand_over_one)):
+        timer.setSingleShot(True)
+        timer.setInterval(ms)
+        timer.timeout.connect(lambda what=what: what(win))
+    win._ahead_timers, win._ahead_todo = (rest, breath), []
+    win._ahead_turn = 0                   # which rest this is: an answer to another one is nobody's
     win.viewer.bridge.scene_foreseen.connect(lambda room: foreseen(win, room))
 
 
 def after_push(win) -> None:
-    """A scene was pushed: stop any piece in hand and rest again."""
+    """A scene was pushed: leave what is in hand and rest again."""
     if getattr(win, "_ahead_timers", None):
         stop(win)
         win._ahead_timers[0].start()
 
 
 def stop(win) -> None:
-    """The window closed: no more pieces until it pushes again."""
+    """The window closed: nothing more until it pushes again."""
     for timer in getattr(win, "_ahead_timers", ()):
         timer.stop()
     win._ahead_todo = []
+    win._ahead_turn += 1
+    win._maker.drop("ahead")
 
 
 def _start(win) -> None:
     win._ahead_todo = to_come(int(win._year.value()), int(win._month.value()))
-    win._ahead_timers[1].start(0)
+    _shade(win)
+
+
+def _shade(win) -> None:
+    """The years' shade, and then the first scene."""
+    maker, memo, turn = win._maker, win._memo, win._ahead_turn
+
+    def work() -> bool:
+        while scene_memo.work_ahead(memo, YEARS, PIECE_S):
+            if maker.hurried(make_flow.AHEAD):
+                return True
+        return False
+
+    def then(more) -> None:
+        if turn == win._ahead_turn:
+            (_shade if more else _hand_over_one)(win)
+    maker.beside(make_flow.AHEAD, "ahead", work, then)
 
 
 def foreseen(win, room: bool) -> None:
@@ -90,19 +107,7 @@ def foreseen(win, room: bool) -> None:
     if not room:
         win._ahead_todo = []
     elif win._ahead_todo:
-        win._ahead_timers[1].start(SCENE_EVERY_MS)
-
-
-def _piece(win) -> None:
-    """One piece. From a timer, so nothing may escape (an exception out of a
-    Qt slot ends the process)."""
-    try:
-        more = (scene_memo.work_ahead(win._memo, YEARS, PIECE_S)
-                or _hand_over_one(win))
-    except Exception:                                      # noqa: BLE001
-        more = False
-    if not more:
-        win._ahead_timers[1].stop()
+        win._ahead_timers[1].start()
 
 
 # ── the scenes either side ──────────────────────────────────────────────────
@@ -124,18 +129,17 @@ def to_come(year: int, month: int) -> list:
     return out
 
 
-def _hand_over_one(win) -> bool:
+def _hand_over_one(win) -> None:
     """Build the next scene to come and give it to the page, whose word brings
-    the one after it (:func:`foreseen`). ``False``: nothing more until then."""
-    if not win._ahead_todo:
-        return False
-    year, month = win._ahead_todo.pop(0)
-    from src.scene_contract import build_scene
-    began = time.perf_counter()
-    scene = build_scene(win._main._project, year=year,
-                        elevation=win._elevation,
-                        when=win._when().replace(month=month), memo=win._memo)
-    if time.perf_counter() - began > SCENE_S:
-        win._ahead_todo = []
-    win.viewer.foresee_scene(scene)
-    return False
+    the one after it (:func:`foreseen`)."""
+    if not win._ahead_todo or not win._maker.has_design():
+        return
+    maker, turn, moment = win._maker, win._ahead_turn, win._ahead_todo.pop(0)
+
+    def then(made) -> None:
+        if made is None or turn != win._ahead_turn or made.design != maker.design:
+            return
+        maker.keep(made)
+        win.viewer.foresee_scene(made.scene, made.text)
+    night = bool((getattr(win, "_scene", None) or {}).get("is_night"))
+    maker.beside(make_flow.AHEAD, "ahead", maker.order(win, moment, night=night), then)

@@ -797,6 +797,7 @@ renderer.setAnimationLoop((t) => {
   const watching = wildlifeGroup && wildlifeGroup.visible
     && (typeof animalInView === 'function' ? animalInView(t) : true);
   const lively = beeMode || walkMode || cinematic || watching || t < _livelyTill
+    || (typeof growing === 'function' && growing()) || (typeof _tweens !== 'undefined' && _tweens.length > 0)   // a year's growth, a plant set down
     || (typeof quickBusyAt === 'function' && quickBusyAt() === Infinity);      // a scene on its way: every tick is one more to make it in
   if (document.hidden || !frameDue(t - _lastFrame, lively)) return;
   _gaps[_gapNo++ % _gaps.length] = t - _lastFrame;

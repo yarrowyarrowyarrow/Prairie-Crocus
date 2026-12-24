@@ -18,9 +18,10 @@
 //     new materials: every push compiled up to thirty-three programs that had
 //     been thrown away a moment before, which is the slowest thing a graphics
 //     card is ever asked for;
-//   * **an hour moves the light** (sunMoved). Where nothing of a scene differs
-//     from the one that stands but its sun, the sun is moved and nothing is
-//     rebuilt;
+//   * **an hour moves the light** (permaMoveLight, sunMoved). Where nothing of a
+//     scene differs from the one that stands but its sun, or whether it is
+//     night, the light is changed and nothing is rebuilt; between two hours of
+//     a day the sun goes along (stepLight);
 //   * **the newest scene wins** (permaOfferScene, which the app's window calls):
 //     one offered after another takes its place, so a slider dragged through six
 //     months builds the last;
@@ -46,6 +47,7 @@ const QUICK = {
   most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
+  glide: 220,               // ms the sun takes from one hour to the next
   slow: 500,                // ms from which a change is written to the debug log,
   lines: 60,                // so many times a run
 };
@@ -79,24 +81,48 @@ function holdPrograms() {
 // A scene but for its light, as text. `ease_growth` asks for how a change is
 // shown, and is no part of the scene.
 function _qkBody(sc) {
-  return JSON.stringify(Object.assign({}, sc, { sun: null, ease_growth: null }));
+  return JSON.stringify(Object.assign({}, sc, { sun: null, is_night: null, ease_growth: null }));
 }
 let _qkOf = null, _qkText = '';          // the scene last asked about, and its body
-// Whether `sc` is the standing scene at another hour of the same day or the
-// same night. (By night there is no sun, and a flower is drawn otherwise.)
+// Whether `sc` is the standing scene at another hour. (By night there is no sun.)
 function sunMoved(was, sc) {
-  if (!was || was === sc || !was.is_night !== !sc.is_night) return false;
+  if (!was || was === sc) return false;
   if (was.month !== sc.month || was.year !== sc.year || JSON.stringify(was.sun || null) === JSON.stringify(sc.sun || null)) return false;
   if (_qkOf !== was) { _qkOf = was; _qkText = _qkBody(was); }
   return _qkBody(sc) === _qkText;
 }
-function _qkLight(sc) {
+// `sc` is the standing scene at another hour: its light, and nothing else. From
+// one hour of the day to another the sun goes along, where it may be seen to.
+let _qkGlide = null;                     // {from, to, at, now}: [azimuth, altitude], degrees
+function _qkLight(sc, along) {
+  const was = lastSceneObj, night = sceneNight, sunAt = (s) => [s.azimuth_deg, s.altitude_deg];
+  if (_qkOf === was) _qkOf = sc;         // (the same body: what it is told by stays)
   lastSceneObj = sc;
-  _qkOf = sc;                            // (the same body: what it is told by stays)
+  if (along && !document.hidden && !night && !sc.is_night && sc.sun && was && was.sun) {
+    const from = _qkGlide ? _qkGlide.now : sunAt(was.sun);
+    _qkGlide = { from: from, to: sunAt(sc.sun), at: performance.now(), now: from };
+    stayLively(QUICK.glide + PACE.after);
+    return;
+  }
+  _qkGlide = null;
   if (sc.is_night) setNight();
-  else { setDay(); if (sc.sun) setSun(sc.sun.azimuth_deg, sc.sun.altitude_deg); }
-  placeShadow(sc);
+  else { setDay(); if (sc.sun) setSun(...sunAt(sc.sun)); }
+  if (night !== sceneNight) lightBlooms();
+  placeShadow(sc, true);
 }
+// From the loop, each frame. At the end it stands to the last bit where a scene
+// built at that hour has it.
+function stepLight(now) {
+  const g = _qkGlide;
+  if (!g) return;
+  const k = Math.min(1, Math.max(0, (now - g.at) / QUICK.glide));
+  const turn = ((g.to[0] - g.from[0] + 540) % 360) - 180;                // the short way round
+  g.now = k < 1 ? [g.from[0] + turn * k, g.from[1] + (g.to[1] - g.from[1]) * k] : g.to;
+  if (k >= 1) _qkGlide = null;
+  setSun(g.now[0], g.now[1]);
+  placeShadow(lastSceneObj, true);
+}
+function landLight() { if (_qkGlide) stepLight(Infinity); }
 
 // ── a scene offered ─────────────────────────────────────────────────────────
 let _qkOffer = null;                     // {sc, at, wild}
@@ -196,6 +222,8 @@ let _qkDrawn = 0, _qkCameras = false;
 function stepOffer(now) {
   const o = _qkOffer;
   if (_qkGone) return false;             // there is nothing to make it with
+  const gliding = !!_qkGlide;
+  stepLight(now);
   // With a yard on its way, or in the app's own page, where one will be (chunks.js): once the sky has been drawn.
   if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
   if (o || _qkWatch) _qkBusyAt = now;
@@ -214,7 +242,7 @@ function stepOffer(now) {
   }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
   // (A yard that has just been set down has not been seen yet, and is no old scene.)
-  if (still && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
+  if (still && !gliding && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
   _qkDrawn = now;
   return false;
 }
@@ -252,6 +280,7 @@ function _qkTime(now) {
   window.permaSetScene = function (sc) {
     if (sc && sc.bounds && designGroup && sunMoved(lastSceneObj, sc)) { _qkLight(sc); return; }
     if (sc !== lastSceneObj) _qkOffer = null;                            // asked for later than what waits
+    _qkGlide = null;                                                     // (it is built in its own light)
     aheadForget();                                                       // what was likely next is another now
     holdPrograms();
     return setScene.apply(this, arguments);
@@ -266,16 +295,32 @@ function _qkTime(now) {
   window.permaOfferScene = function (sc) {
     if (!sc || !sc.bounds) return;
     _qkHooksWait();
-    if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkLight(sc); _qkShown(); return; }
+    if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkLight(sc, true); _qkShown(); return; }
     if (_qkStandsBare()) {               // its sun moves at once, as any yard's does
       const bare = _qkBareOf(sc);
-      if (sunMoved(_qkBare, bare)) { _qkBare = bare; _qkLight(bare); }
+      if (sunMoved(_qkBare, bare)) { _qkBare = bare; _qkLight(bare, true); }
     }
     if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = true;      // it passes the years between by
     const o = _qkOffer = { sc: sc, at: performance.now(), wild: null };
     // A window that is covered draws no frames.
     setTimeout(() => { if (_qkOffer === o && document.hidden && !_qkGone) takeOffer(); }, QUICK.hidden);
   };
+  // Another hour of what stands, and of what is on its way: `light` is its sun, and whether it is night
+  // (src/scene_contract.py light_at). All of a slider's step but this is the same scene again.
+  window.permaMoveLight = function (light) {
+    const was = lastSceneObj;
+    if (!light) return;
+    if (_qkOffer) Object.assign(_qkOffer.sc, light);
+    if (!designGroup || !was || !was.bounds) return;
+    const sc = Object.assign({}, was, light);
+    if (_qkStandsBare()) _qkBare = sc;
+    _qkLight(sc, true);
+  };
+  // The sun put somewhere is there.
+  const putSun = window.permaSetSun;
+  if (typeof putSun === 'function') {
+    window.permaSetSun = function () { _qkGlide = null; return putSun.apply(this, arguments); };
+  }
   // Another detail is made of other things.
   const setQuality = window.permaSetQuality;
   if (typeof setQuality === 'function') {
@@ -288,7 +333,7 @@ function _qkTime(now) {
   // A picture is of what was asked for, whether or not it stands yet.
   const snap = window.permaSnapshot;
   if (typeof snap === 'function') {
-    window.permaSnapshot = function () { takeOffer(); return snap.apply(this, arguments); };
+    window.permaSnapshot = function () { takeOffer(); landLight(); return snap.apply(this, arguments); };
   }
 })();
 

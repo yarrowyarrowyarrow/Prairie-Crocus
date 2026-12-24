@@ -206,12 +206,14 @@ function sayDepthAgain() {
 //
 // So when a frame is drawn its dots are made solid, all at once, and their
 // colours are left as they are.
+const _clearWas = new THREE.Color();
 function closeTheCanvas() {
   const gl = renderer.getContext(), st = renderer.state.buffers.color;
   st.setClear(0, 0, 0, 1);
   gl.colorMask(false, false, false, true);
   gl.clear(gl.COLOR_BUFFER_BIT);
   st.setMask(false); st.setMask(true);   // (three.js keeps its own record of the mask: this says it whatever that was)
+  renderer.setClearColor(renderer.getClearColor(_clearWas), renderer.getClearAlpha());   // and what it clears with
 }
 {
   const draw = renderer.render;
@@ -534,8 +536,9 @@ function setNight() {
   moonMesh.position.copy(moonDir).multiplyScalar(1900); moonMesh.visible = true;
   starField.visible = true;
 }
+// (Whatever sceneNight says: permaSetScene has set it by the time it asks, and
+// until V4.86 a day built after a night kept the moon and the stars.)
 function setDay() {
-  if (!sceneNight) return;
   sceneNight = false;
   hemi.color.set(0xdfeefc); hemi.groundColor.set(0x5d6e51);
   renderer.toneMappingExposure = 1.15;

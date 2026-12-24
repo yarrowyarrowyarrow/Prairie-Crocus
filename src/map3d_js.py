@@ -43,16 +43,41 @@ def set_sun_for(lat: float, lng: float, when: datetime) -> Optional[str]:
     return set_sun(sun.azimuth, sun.altitude)
 
 
-def set_scene(scene: dict) -> str:
+def parsed(text: str) -> str:
+    """JS that reads JSON ``text``. The browser reads a park's four megabytes
+    this way in an eighth of the time it takes over the same text as a literal
+    (17 ms against 130, V4.86), and while it reads, the picture stands still."""
+    return "JSON.parse('" + text.replace("\\", "\\\\").replace("'", "\\'") + "')"
+
+
+#: What of a scene its hour decides (``scene_contract.light_at``), and how a
+#: change of year is shown: said apart where the rest has been written out.
+LIGHT = ("sun", "is_night", "ease_growth")
+
+
+def _scene_arg(scene: dict, text: Optional[str]) -> str:
+    """``scene`` as JS. ``text`` is the same scene written out already
+    (``scene3d_make_flow.written``), at some hour of its month."""
+    scene = scene or {}
+    if text is not None:
+        light = {k: scene[k] for k in LIGHT if k in scene}
+        return f"Object.assign({parsed(text)}, {json.dumps(light)})"
+    try:
+        return parsed(json.dumps(scene, allow_nan=False))
+    except ValueError:                    # a number that JSON has no word for
+        return json.dumps(scene)
+
+
+def set_scene(scene: dict, text: Optional[str] = None) -> str:
     """JS to (re)build the whole 3D scene from a Scene JSON dict
     (``src.scene_contract.build_scene`` output: terrain, buildings, plants,
     boundary, structures, sun — all in local metres). Guarded with ``&&``
     so it's a no-op until the viewer registers ``window.permaSetScene``."""
     return ("window.permaSetScene && window.permaSetScene("
-            f"{json.dumps(scene or {})});")
+            f"{_scene_arg(scene, text)});")
 
 
-def offer_scene(scene: dict) -> str:
+def offer_scene(scene: dict, text: Optional[str] = None) -> str:
     """JS to hand the viewer the scene the sliders ask for (V4.86, F396,
     ``html/scene3d/28h-quick.js``): built as :func:`set_scene`'s is, by the
     next frame that can show it, unless a newer one takes its place first. A
@@ -60,16 +85,23 @@ def offer_scene(scene: dict) -> str:
     the scene back or places a camera in it at once wants :func:`set_scene`.
     Guarded with ``&&``."""
     return ("window.permaOfferScene && window.permaOfferScene("
-            f"{json.dumps(scene or {})});")
+            f"{_scene_arg(scene, text)});")
 
 
-def foresee_scene(scene: dict) -> str:
+def move_light(light: dict) -> str:
+    """JS to move the light to another hour of the scene that stands, or of
+    the one on its way (V4.86, F396, ``html/scene3d/28h-quick.js``): ``light``
+    is ``scene_contract.light_at``'s. Guarded with ``&&``."""
+    return f"window.permaMoveLight && window.permaMoveLight({json.dumps(light)});"
+
+
+def foresee_scene(scene: dict, text: Optional[str] = None) -> str:
     """JS to hand the viewer a scene that a slider could ask for next (V4.86,
     F396, ``html/scene3d/28g-ahead.js``): what it is made of is made ready
     while nobody is asking for anything, and nothing of it is shown. Guarded
     with ``&&``."""
     return ("window.permaForesee && window.permaForesee("
-            f"{json.dumps(scene or {})});")
+            f"{_scene_arg(scene, text)});")
 
 
 def set_camera_preset(name: str) -> str:
@@ -262,7 +294,7 @@ def show_creature(name: str, plant_ids: list) -> str:
             f"{json.dumps(payload)});")
 
 
-def set_dossier(dossier: dict) -> str:
+def set_dossier(dossier: dict, text: Optional[str] = None) -> str:
     """JS to hand the viewer the learning content behind a click (V2.29) —
     ``src.scene_dossier.build_dossier`` output, ``{plants: {...}, fauna: {...}}``.
 
@@ -270,9 +302,10 @@ def set_dossier(dossier: dict) -> str:
     one-directional (no QWebChannel), and shipping the card's content with the
     geometry is what lets the inspector work in walk / fly / bee modes too.
     Guarded with ``&&`` so it's a no-op until the viewer registers
-    ``window.permaSetDossier``."""
+    ``window.permaSetDossier``. ``text`` is the same, written out already (six
+    megabytes for the example park, V4.86)."""
     return ("window.permaSetDossier && window.permaSetDossier("
-            f"{json.dumps(dossier or {})});")
+            f"{json.dumps(dossier or {}) if text is None else parsed(text)});")
 
 
 def set_wildlife_labels(on: bool) -> str:

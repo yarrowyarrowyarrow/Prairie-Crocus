@@ -106,15 +106,7 @@ function relight() {
   applyLight(alt, sceneNight);
 }
 
-// The sun's shadow map over what casts and receives in the yard (``sc.focus``,
-// its buildings and its plants), in the sun's own view. Returns false (and the
-// caller keeps 01-core.js's square over the stage) for a scene with no focus,
-// a walk or the sprite gallery, or one too big for the map.
-const _shadowEye = new THREE.OrthographicCamera();
-function fitShadowToYard(sc) {
-  const f = sc && sc.focus;
-  if (!f) return false;
-  const tH = (x, y) => terrainHeightAt(x, y, sc.terrain);
+function shadowPoints(sc, f, tH) {
   const pts = [];
   for (const [x, y] of [[f.min_x, f.min_y], [f.max_x, f.min_y],
                         [f.max_x, f.max_y], [f.min_x, f.max_y]]) {
@@ -129,6 +121,26 @@ function fitShadowToYard(sc) {
     pts.push([p.x - r, h, p.y - r], [p.x + r, h, p.y + r],
              [p.x - r, h, p.y + r], [p.x + r, h, p.y - r]);
   }
+  return pts;
+}
+
+// The sun's shadow map over what casts and receives in the yard (``sc.focus``,
+// its buildings and its plants), in the sun's own view. Returns false (and the
+// caller keeps 01-core.js's square over the stage) for a scene with no focus,
+// a walk or the sprite gallery, or one too big for the map.
+const _shadowEye = new THREE.OrthographicCamera();
+let _shadowPts = null;                   // what stands in the yard, corner by corner,
+let _shadowOf = null;                    // and the plants of the scene it is
+// ``moved``: only the sun has, since this scene was last fitted (28h-quick.js).
+function fitShadowToYard(sc, moved) {
+  const f = sc && sc.focus;
+  if (!f) return false;
+  const tH = (x, y) => terrainHeightAt(x, y, sc.terrain);
+  if (!moved || !_shadowPts || _shadowOf !== sc.plants) {
+    _shadowPts = shadowPoints(sc, f, tH);
+    _shadowOf = sc.plants;
+  }
+  const pts = _shadowPts;
   const cx = (f.min_x + f.max_x) / 2, cy = (f.min_y + f.max_y) / 2;
   const target = new THREE.Vector3(cx, tH(cx, cy), -cy);
   const dir = sun.position.clone().sub(sun.target.position).normalize();
