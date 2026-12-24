@@ -5,7 +5,7 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Seven grasses, made by hand (V4.55, F369) ───────────────────────────────
+// ── Eight grasses, made by hand (V4.55, F369; slender wheatgrass, V4.84) ─────
 //
 // One model: a tussock of blades, culms through it, and a seed head by kind
 // (KINDS). The owner reviewed six of the seven on the reference page, 21
@@ -62,6 +62,19 @@
 //     both of dry culms: 233887754, 488173104): a dense tussock of stiff
 //     thread blades; a narrow panicle of a few large pale spikelets, leaning
 //     at its tip.
+//   * **Slender wheatgrass** (*Elymus trachycaulus*, V4.84; not reviewed): a
+//     tight bunch of stiff stems two millimetres thick, upright from a foot a
+//     sixth of its height across (152701898, a bunch of some 24 in seed on bare
+//     clay; 554999975, a bigger one, 30 to 45). Leaves only in the lower half,
+//     four or five to a stem, 13 to 16 cm by 4 or 5 mm, blue-green and nearly
+//     straight, most standing out at 20 to 30 degrees above level. The spike
+//     (356424755, one across a palm; 110058844, three close): a spikelet
+//     13 by 2.6 mm at every joint, 5 or 6 mm apart, left and right by turns and
+//     pressed to the axis, so that the whole is under 5 mm wide and each hides
+//     half of the next. Green with cream anthers in flower (141359832); straw
+//     after, some with purple margins (439282016). Its bristles are drawn a
+//     millimetre or two long, as five of the seven photographs have them: the
+//     dry spikes of 461542743 have them as long as the spikelets.
 //
 // **Through the year**, from each plant's recorded months: the tussock; the
 // heads coming up shut on shorter culms; in flower, the anthers hanging;
@@ -77,8 +90,9 @@
 // twice the catalogue's, as the photographs show); the Rocky Mountain
 // fescue's blades, twice the catalogue's 8 cm, as 14391814 shows them
 // against its heads; the rough fescue's fresh colours, which neither
-// photograph shows; how a dry comb curls; and every colour, read off the
-// photographs by eye and by the owner's clicks.
+// photograph shows; how a dry comb curls; the wheatgrass's 40 stems, between
+// its two bunches, its spring and its winter, which no photograph shows whole;
+// and every colour, read off the photographs by eye and by the owner's clicks.
 
 (function () {
   // What differs between the grasses, each read off its own photographs.
@@ -90,12 +104,14 @@
   // many (whole, light), how long (m, and at most this share of the height),
   // how wide (m), how far the outer ones lean, how far they arch, rows and
   // columns, how much wider on the light plant. `stem`: the leaves up each
-  // culm (how many, how far up, how long). `shoots`: leafy stems with no
-  // head. `thatch`: last year's blades lying round the foot. `spike`: a
-  // head's length (m), `over` the share of it that stands above the culm's
-  // end, `fling` how far it reaches sideways. Then each head's own numbers,
-  // and `col`: the culm, the head's fresh colours (h0 to h2), its straw in
-  // seed, its grey in winter, its anthers.
+  // culm (how many, how far up, how long; how far `out` from it they stand and
+  // how `uneven` their places are). `shoots`: leafy stems with no head.
+  // `thatch`: last year's blades lying round the foot (`shed`: how short).
+  // `spike`: a head's length (m), `over` the share of it that stands above the
+  // culm's end, `fling` how far it reaches sideways. `stays`: how much of its
+  // green a culm keeps under a ripe head. Then each head's own numbers, and
+  // `col`: the culm (`low`, near the ground), the head's fresh colours (h0 to
+  // h2), its straw in seed, its grey in winter, its anthers.
   const KINDS = {
     'elymus canadensis': {
       green: '#66796a', head: 'rye', foot: 0.2, spread: 0.5, tall: [0.55, 0.45], culms: [26, 23, 7], thick: 0.0019,
@@ -139,6 +155,11 @@
       nodes: 10, whorl: [3, 3], reach: 0.5, out: 1.15, droop: 1.0, shut: 0.5, per: 225, bare: 0.3, twigs: 3, nod: 0.15,
       grain: { len: 0.0062, wid: 0.0023 },
       col: { culm: '#9db85e', h0: '#7c554d', h1: '#6a4a5c', h2: '#a3a070', seed: '#a88a68', dry: '#bfa98a', anther: '#e6da90' } },
+    'elymus trachycaulus': {
+      green: '#7a9759', head: 'braid', foot: 0.2, spread: 0.5, tall: [0.6, 0.4], culms: [40, 36, 9], thick: 0.0013,
+      blade: { n: 48, far: 24, len: 0.27, most: 0.34, wid: 0.006, lean: 0.7, arch: 0.25, cols: 2, fat: 1.7 },
+      stem: { n: 3, to: 0.5, len: 0.24, out: 0.68, uneven: 0.16 }, shoots: 9, thatch: 40, shed: 0.55, spike: 0.135, over: 1, fling: 0.25, joint: 0.0058, stays: 0.65,
+      col: { culm: '#8aa468', low: '#a08a72', h0: '#7f9a54', h1: '#bccf8e', h2: '#6b3848', seed: '#cdb686', dry: '#cbb898', anther: '#f0ead0' } },
   };
   let T = KINDS['elymus canadensis'], S = null, LIM = 1;   // the kind and the stage being built; how far out a blade may reach (m)
   function colours() {
@@ -281,6 +302,59 @@
     }
   }
 
+  // Slender wheatgrass: a thin spike of two ranks. At each joint one spikelet,
+  // left and right by turns, pressed to the axis with its flat side to it: from
+  // one side a braid of spindles is seen, from the other the florets between
+  // two glumes. A **boat** (a glume, a floret's lemma): from `o` along `d`,
+  // folded along its back, which it turns to `n`; its margins `edge`, its back
+  // `mid`. `full`: a glume's, two rows of corners, so that it is a spindle.
+  function boat(B, o, d, n, len, wid, mid, edge, tip, full) {
+    const part = B.pig, at = part.pos.length / 3, s = _hdUnit(_hdCross(n, d)), rows = full ? [[0.22, 0.8], [0.58, 1]] : [[0.4, 1]];
+    _hdVert(part, o, handLit(mid, 0.4), 9, 0);
+    for (const [k, w] of rows) {
+      const m = _hdAdd(o, _hdMul(d, len * k)), h = wid * 0.5 * w;
+      _hdVert(part, _hdAdd(m, _hdMul(s, h)), handLit(edge, 0.5), 9, 0);
+      _hdVert(part, _hdAdd(m, _hdMul(n, h * 0.9)), handLit(mid, 0.4), 9, 0);
+      _hdVert(part, _hdSub(m, _hdMul(s, h)), handLit(edge, 0.5), 9, 0);
+    }
+    _hdVert(part, _hdAdd(o, _hdMul(d, len)), handLit(tip, 0.5), 9, 0);
+    part.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    if (full) for (const e of [1, 2]) part.idx.push(at + e, at + e + 3, at + e + 1, at + e + 1, at + e + 3, at + e + 4);
+    const l = at + rows.length * 3 - 2;
+    part.idx.push(l, l + 3, l + 1, l + 1, l + 3, l + 2);
+  }
+  function braid(B, cp, az, rnd) {
+    const C = colours(), q = handAlong(cp, 1), len = T.spike * (0.75 + 0.45 * rnd()) * (0.5 + 0.5 * S.grow);
+    const over = _hdUnit(_hdAdd(q.dir, _hdMul(handDir(az + rnd() - 0.5, -0.3), 0.22 * rnd() * S.nod)));
+    const sp = handPath(q.at, q.dir, over, len, B.n(6, 2), 1.4), blush = rnd(), pale = _hdMul(aged(C.h1), 1 + 0.15 * S.tone), green = _hdMul(aged(C.h0), 1 - 0.35 * S.tone);
+    // The light plant's is a ribbon as wide as the spike.
+    if (!B.whole()) { thread(B, sp, 0.0045, aged(C.h0), 0.8); return; }
+    // Its margins: purple as it ripens, on some spikes far more than on others (110058844, 439282016).
+    const purple = S.dry ? _hdMul(green, 0.75) : handMix(green, C.h2, (blush < 0.35 ? 0.9 : 0.45) * (0.45 + 0.55 * S.tone)), face = rnd() * 6.283, joints = Math.round(len / T.joint), axis = [];
+    for (let j = 0; j < joints; j++) {
+      const k = j / joints, p = handAlong(sp, k), f = handRing(p.dir, face + (j % 2) * 3.1416, 0.06 + 0.07 * S.open + 0.05 * rnd());
+      const w = _hdCross(p.dir, f.r), L = 0.0142 * (0.88 + 0.22 * rnd()) * (0.75 + 0.25 * Math.sin(3.1416 * Math.min(1, 0.25 + k * 0.85)));
+      // The axis goes from side to side, behind each spikelet in its turn.
+      axis.push(_hdSub(p.at, _hdMul(f.r, 0.0007)));
+      const o = p.at, v = 0.85 + 0.3 * rnd(), mid = _hdMul(pale, v), body = _hdMul(green, v);
+      for (let g = -1; g <= 1; g += 2) {
+        const n = _hdUnit(_hdAdd(_hdMul(w, g), _hdMul(f.r, 0.3)));
+        boat(B, _hdAdd(o, _hdMul(w, g * 0.0003)), _hdUnit(_hdAdd(f.t, _hdMul(w, g * 0.06))), n, L * 0.8, 0.0024, mid, purple, purple, true);
+      }
+      for (let i = 0; i < 4; i++) {
+        const g = i % 2 ? 1 : -1, d = _hdUnit(_hdAdd(f.t, _hdMul(w, g * (0.06 + 0.08 * S.open))));
+        const at = _hdAdd(o, _hdMul(f.t, L * (0.08 + 0.11 * i))), l = L * 0.6, tip = _hdAdd(at, _hdMul(d, l));
+        boat(B, at, d, _hdUnit(_hdAdd(_hdMul(w, g), _hdMul(f.r, 0.7))), l, 0.0022, body, handMix(purple, mid, 0.6), mid);
+        handSliver(B.pig, _hdLerp(at, tip, 0.92), _hdUnit(_hdAdd(d, _hdMul(f.r, 0.1))), f.r, 0.0026, 0.0003, 0, handLit(mid, 0.4), handLit(purple, 0.4));
+      }
+      // Its anthers hang out beside it.
+      for (let i = 0; i < 2; i++) {
+        if (rnd() < 0.8 * S.anth) anther(B, _hdAdd(_hdAdd(o, _hdMul(f.t, L * (0.3 + 0.4 * rnd()))), _hdMul(w, (i ? 1 : -1) * 0.0018)), f.r, 0.0026, rnd);
+      }
+    }
+    handTube(B.pig, axis, 0.0005, 3, handLit(handMix(purple, green, 0.5), 0.2));
+  }
+
   // Purple oat grass: the culm's tip leans over and a few spikelets hang from
   // it, each on a stalk as fine as thread.
   function oat(B, cp, az, rnd) {
@@ -398,7 +472,7 @@
       }
     }
   }
-  const HEADS = { rye: rye, oat: oat, narrow: narrow, comb: comb, plume: plume };
+  const HEADS = { rye: rye, braid: braid, oat: oat, narrow: narrow, comb: comb, plume: plume };
   // A head that would leave the plant's width (`lim` from its middle) is drawn
   // in level toward its culm's end `c` until it stands inside it: all of
   // `part` from `from` on.
@@ -437,7 +511,7 @@
     }
     for (let i = 0; i < (B.whole() ? T.thatch : 0); i++) {
       const az = i * 2.39996 + 2, r = foot * (0.4 + 0.6 * rnd());
-      blade(B, [Math.cos(az) * r, 0.004, Math.sin(az) * r], az + (rnd() - 0.5), 0.12 + 0.5 * rnd(), most * (0.35 + 0.4 * rnd()), 0.5 * rnd(), rnd, true);
+      blade(B, [Math.cos(az) * r, 0.004, Math.sin(az) * r], az + (rnd() - 0.5), 0.12 + 0.5 * rnd(), most * (0.35 + 0.4 * rnd()) * (T.shed || 1), 0.5 * rnd(), rnd, true);
     }
     // The culms, each placed by where its head stands and run back to the
     // foot. A kind that is leafy up its culms has them before it has heads,
@@ -451,13 +525,14 @@
       const top = shoot ? up * (0.5 + 0.15 * rnd()) : Math.max(H * 0.2, (up - T.over * T.spike) * S.grow);
       const r0 = foot * 0.85 * Math.sqrt(u), r1 = room * Math.sqrt(u) * (shoot ? 0.7 : 1);
       const cp = bow([Math.cos(az) * r0, 0, Math.sin(az) * r0], [Math.cos(az) * r1, top, Math.sin(az) * r1], B.n(8, 3));
-      const cc = S.dry ? C.dry : handMix(C.culm, C.seed, shoot ? S.tone * 0.4 : S.tone);
-      handTube(B.pig, cp, (k) => T.thick * B.n(1, 2) * (1 - 0.55 * k), B.n(T.thick > 0.001 ? 4 : 3, 3), handLit(cc, 0.15));
+      const cc = S.dry ? C.dry : handMix(C.culm, C.seed, (shoot ? S.tone * 0.4 : S.tone) * (1 - (T.stays || 0)));
+      handTube(B.pig, cp, (k) => T.thick * B.n(1, 2) * (1 - 0.55 * k), B.n(T.thick > 0.001 ? 4 : 3, 3),
+               C.low && !S.dry ? (k) => handLit(handMix(C.low, cc, k * 3), 0.15) : handLit(cc, 0.15));
       const st = T.stem, nl = st ? B.n(st.n, 2) : 0, spin = rnd() * 6.283;
       for (let j = 0; j < nl; j++) {
-        const k = 0.1 + (st.to - 0.1) * j / Math.max(1, nl - 1), p = handAlong(cp, k);
+        const k = 0.1 + (st.to - 0.1) * j / Math.max(1, nl - 1) + (st.uneven ? st.uneven * (rnd() - 0.5) : 0), p = handAlong(cp, k);
         if (low && rnd() < 0.4) continue;
-        blade(B, p.at, spin + j * 3.1416 + (rnd() - 0.5) * 0.9, Math.asin(Math.max(-1, Math.min(1, p.dir[1]))) - 0.45 - 0.4 * rnd(),
+        blade(B, p.at, spin + j * 3.1416 + (rnd() - 0.5) * 0.9, Math.asin(Math.max(-1, Math.min(1, p.dir[1]))) - (st.out || 0.45) - 0.4 * rnd(),
               Math.min(st.len, H * 0.5) * (1 - 0.35 * k) * (0.7 + 0.5 * rnd()), bl.arch * (0.5 + 0.9 * rnd()) * (low ? 1.6 : 1), rnd);
       }
       if (shoot) continue;
