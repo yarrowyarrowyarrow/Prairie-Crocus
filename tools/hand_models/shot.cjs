@@ -109,6 +109,33 @@ const fs = require('fs');
           s.looks_at = mid.toArray(); s.at = mid.clone().add(off).toArray();
         }
       }
+      // `loupe` (V4.88): of the made plant's own shapes between two heights, the thickest
+      // cluster that stands nearest the camera, from `off` metres and `field` across.
+      if (s.loupe) {
+        const q = s.loupe, it = typeof _hand !== 'undefined' && _hand && _hand.items[0];
+        if (!it) return { error: 'no plant made by hand stands here' };
+        const b = it.b, g = handGeometry(b.model, b.stage, b.v, 2, b.mh, b.mw)[q.part];
+        if (!g) return { error: `nothing of its ${q.part} in ${b.stage}` };
+        const P = g.attributes.position, m = new THREE.Matrix4(), v = new THREE.Vector3(), turn = q.turn * Math.PI / 180;
+        const ax = 0.62 * Math.cos(turn) + 0.79 * Math.sin(turn), az = 0.79 * Math.cos(turn) - 0.62 * Math.sin(turn);
+        const pts = [], cell = Math.max(0.008, q.field * 0.3), by = new Map();
+        b.ref.getMatrixAt(it.i, m);
+        let top = 0;
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); pts.push(v.toArray()); top = Math.max(top, v.y); }
+        for (const p of pts) {
+          if (p[1] < q.up[0] * top || p[1] > q.up[1] * top) continue;
+          const k = p.map((x) => Math.floor(x / cell)).join(), c = by.get(k) || [0, 0, 0, 0];
+          c[0]++; for (let a = 0; a < 3; a++) c[a + 1] += p[a];
+          by.set(k, c);
+        }
+        const all = [...by.values()].map((c) => ({ n: c[0], at: [c[1] / c[0], c[2] / c[0], c[3] / c[0]] }));
+        if (!all.length) return { error: `nothing of its ${q.part} between those heights: its top is at ${top.toFixed(2)} m` };
+        const full = all.reduce((n, c) => Math.max(n, c.n), 0), toward = (c) => c.at[0] * ax + c.at[2] * az;
+        const thick = all.filter((c) => c.n > full * 0.45).sort((c, d) => toward(d) - toward(c));
+        s.looks_at = thick[Math.min(thick.length - 1, q.nth)].at;
+        s.at = v.set(ax, 0.3, az).normalize().multiplyScalar(q.off).add(new THREE.Vector3(...s.looks_at)).toArray();
+        s.fov = 2 * Math.atan(q.field / 2 / q.off) * 180 / Math.PI;
+      }
       camera.position.set(...s.at); controls.target.set(...s.looks_at); controls.update();
       if (!window.__fov0) window.__fov0 = camera.fov;
       camera.fov = s.fov || window.__fov0; camera.updateProjectionMatrix();
@@ -122,6 +149,7 @@ const fs = require('fs');
                parts: typeof woodyPartsNow === 'function' ? woodyPartsNow() : null,
                triangles: renderer.info.render.triangles };
     }, Object.assign({ px: job.px, draw: job.draw || '', still: !!job.still }, s));
+    if (got.error) { console.log(`FAILED ${s.name}: ${got.error}`); continue; }
     fs.writeFileSync(s.out, Buffer.from(got.url.split(',')[1], 'base64'));
     console.log(JSON.stringify({ name: s.name, at: got.at, looks_at: got.looks_at, triangles: got.triangles, whole: got.whole, cards: got.cards, parts: got.parts }));
   }

@@ -1,11 +1,12 @@
 """
-tests/test_hand_model_tools.py — two of tools/hand_models/'s tools (V4.79, F369).
+tests/test_hand_model_tools.py — four of tools/hand_models/'s tools (V4.79, F369).
 
 ``walk.py`` writes the two designs the owner walks through to look at the
 plants made by hand. If one of them missed a plant, or stood it inside its
 neighbour, the look it was made for would be of nothing. ``greens.py`` says how
 far a crown's green is from its photographs', and the viewer's table of tints
-was written from it.
+was written from it. ``shoot.py --loupe`` and ``compare.py`` (V4.88) put one
+spikelet beside its photograph, and read the colour of either.
 """
 
 from __future__ import annotations
@@ -22,7 +23,9 @@ from tests._support import run_node, skip_without_node, temp_db
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "hand_models"))
+import compare  # noqa: E402
 import greens  # noqa: E402
+import shoot  # noqa: E402
 import walk  # noqa: E402
 
 try:
@@ -154,6 +157,29 @@ class TheGreens(unittest.TestCase):
         for name, row in table.items():
             self.assertEqual(len(row), 3, name)
             self.assertTrue(all(0.6 < v < 3 for v in row), (name, row))
+
+
+class TheLoupe(unittest.TestCase):
+    def test_a_picture_for_every_plant_month_and_width(self):
+        temp_db()
+        names = ["Carex utriculata", "Elymus trachycaulus"]
+        routes, shots = shoot.loupe_jobs(names, Path("out"), (12.0, 4.0), months=(6, 8), part="leaf", turn=90.0)
+        self.assertEqual(len(routes), 4, "a scene for each plant in each month")
+        self.assertEqual(len({s["name"] for s in shots}), 8, "no picture takes another's name")
+        for s in shots:
+            self.assertIn(s["scene"], routes)
+            self.assertIn(s["loupe"]["field"], (0.12, 0.04))
+            self.assertGreaterEqual(s["loupe"]["off"], shoot.NEAREST, "nearer, the viewer cuts the plant away")
+        # No month named: the one the plant is photographed in flower in.
+        _, one = shoot.loupe_jobs(names[1:], Path("out"), (4.0,))
+        self.assertEqual([s["name"] for s in one], ["elymus_trachycaulus_m6_pig_4cm"])
+
+    def test_the_colour_of_a_part_is_its_middle_pixels(self):
+        """(Pixels, not a file: see test_a_pictures_pixels_are_read.)"""
+        got = compare.colours([(40, 20, 10)] * 30 + [(200, 100, 50)] * 41 + [(250, 250, 250)] * 29)
+        self.assertEqual(got["dark"][0], "#28140a")
+        self.assertEqual(got["middle"], ("#c86432", 20, 0.75, 0.78))
+        self.assertEqual(got["light"][2:], (0.0, 0.98))
 
 
 if __name__ == "__main__":

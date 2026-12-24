@@ -7,6 +7,7 @@ for the before-and-after sheets of the plants made by hand (F369; V4.48 on).
     python tools/hand_models/shoot.py OUT --all                 # every plant in shots.json
     python tools/hand_models/shoot.py OUT --root OLD/html NAMES # the same pictures from another checkout's viewer
     python tools/hand_models/shoot.py OUT --woody "Prunus virginiana"   # a tree or shrub whose parts are made by hand
+    python tools/hand_models/shoot.py OUT --loupe 12,4 "Carex retrorsa" # one of its heads, 12 cm and 4 cm across
 
 For each plant, from ``shots.json`` beside this file: in the middle of its
 flowering, a close picture of its flowers, one of the whole plant and one from
@@ -32,6 +33,14 @@ the plant as that kind, where its model names kinds (a willow's two sexes: a
 plant is one or the other by where it stands, and this one stands at the
 origin, where it is the first its model lists); the pictures' names end
 ``_male``.
+
+``--loupe`` (V4.88) is a magnifier. The close camera looks at the plant's middle
+line, and a head that leans out is not in it. This one finds, among the made
+plant's own shapes between two heights (``--up``), the thickest cluster of them
+that stands nearest the camera, and photographs that from 0.3 m through a long
+lens, so many centimetres across: at 4 cm a millimetre is 20 pixels, and one
+spikelet can be laid beside its photograph at the same size
+(``compare.py``). It reads no row of ``shots.json`` but the flowering month.
 
 It plans nothing, uses a throwaway database and reaches no network. It needs
 Node with Playwright and a Chromium (as the render tests do). Dev tool: nothing
@@ -297,6 +306,33 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
     return routes, shots
 
 
+def loupe_jobs(names: list, out: Path, fields: tuple, months: tuple = (), up: tuple = (0.6, 1.01),
+               part: str = "pig", nth: int = 0, turn: float = 0.0, variant: int = 0) -> tuple:
+    """(routes, shots) of a magnifier over each plant named: ``fields`` are how
+    many centimetres each picture is across, ``months`` which (its flowering
+    month where none is given). Where it looks is worked out in the page
+    (shot.cjs: ``loupe``), from the model as it stands there: its ``nth``
+    thickest cluster of ``part`` between the heights ``up``, nearest first."""
+    import model_references as mr
+    rows = {r["scientific_name"]: r for r in json.loads(
+        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    plan, routes, shots = spec(), {}, []
+    for i, sci in enumerate(names):
+        row, slug = rows[sci], mr.slug(sci)
+        for month in months or (flower_month(row, plan.get(sci, {})),):
+            scene = on_a_drawn_pond(mr.scene_for(row, FIRST * i + 1 + variant, month))
+            _, (east, south) = subject_of(scene, row)
+            url = f"/__yard/{slug}_{month}_loupe.json"
+            routes[url] = in_a_bed(scene, east, south)
+            for field in fields:
+                name = f"{slug}_m{month}_{part}_{field:g}cm" + (f"_t{turn:g}" if turn else "") + (f"_n{nth}" if nth else "")
+                shots.append({"name": name, "scene": url, "at": [0, 1, 1], "looks_at": [0, 0, 0], "fov": None,
+                              "loupe": {"field": field / 100, "up": list(up), "part": part, "nth": nth,
+                                        "turn": turn, "off": NEAREST},
+                              "out": str(out / f"{name}.jpg")})
+    return routes, shots
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("out")
@@ -311,7 +347,17 @@ def main(argv=None) -> int:
                          "every one its picture")
     ap.add_argument("--woody", action="store_true",
                     help="trees and shrubs: the rows of woody_shots.json and a shrub's cameras")
-    ap.add_argument("--months", default="", help="with --woody: only these months of each row, as 5,8")
+    ap.add_argument("--months", default="", help="with --woody: only these months of each row, as 5,8; with --loupe: "
+                                                 "these months in place of the flowering one")
+    ap.add_argument("--loupe", default="", metavar="CM,CM",
+                    help="a magnifier in place of the views: the plant's thickest cluster nearest the camera, each "
+                         "picture that many centimetres across (12,4)")
+    ap.add_argument("--up", default="0.6,1.01",
+                    help="with --loupe: between which heights to look for it, as shares of the plant's top (0.1,0.3 is "
+                         "a stem and its joints)")
+    ap.add_argument("--part", default="pig", choices=("pig", "leaf", "fuzz"),
+                    help="with --loupe: which of the model's parts it looks for: flowers and seed (pig), leaves, hair")
+    ap.add_argument("--nth", type=int, default=0, help="with --loupe: 1 is the next such place, 2 the one after")
     ap.add_argument("--kind", default="",
                     help="with --woody: each plant as this kind of its model's (a willow's 'male'); names end _KIND")
     ap.add_argument("--detail", type=int, default=2, choices=(1, 2),
@@ -338,9 +384,14 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     ry.use_throwaway_database()
     views = tuple(v for v in args.views.split(",") if v)
+    months = tuple(int(m) for m in args.months.split(",") if m)
     if args.woody:
         routes, shots = woody_jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views,
-                                   months=tuple(int(m) for m in args.months.split(",") if m), kind=args.kind)
+                                   months=months, kind=args.kind)
+    elif args.loupe:
+        low, high = (float(x) for x in args.up.split(","))
+        routes, shots = loupe_jobs(names, out, tuple(float(x) for x in args.loupe.split(",")), months=months,
+                                   up=(low, high), part=args.part, nth=args.nth, turn=args.turn, variant=args.variant)
     else:
         routes, shots = jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views, variant=args.variant)
     if args.like:
@@ -350,7 +401,7 @@ def main(argv=None) -> int:
                 shot.update(at=stood[shot["name"]]["at"], looks_at=stood[shot["name"]]["looks_at"], part=None)
     job = out / "job.json"
     job.write_text(json.dumps({"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail,
-                               "still": bool(args.woody)}), encoding="utf-8")
+                               "still": bool(args.woody or args.loupe)}), encoding="utf-8")
     server = ry.Server(routes, viewer_root=args.root) if args.root else ry.Server(routes)
     try:
         base = server.url("/x").rsplit("/x", 1)[0]
@@ -377,7 +428,8 @@ def main(argv=None) -> int:
     print(f"{taken} of {len(shots)} pictures in {out}" + (f" ({before} counted before)" if before else ""))
     try:                                   # one picture a plant to look at, where PIL is installed
         import sheets
-        for path in ([] if args.woody else sheets.strips(names, out)):   # a strip is a herb's three views
+        for path in ([shot["out"] for shot in shots] if args.loupe else [] if args.woody
+                     else sheets.strips(names, out)):   # a strip is a herb's three views
             print(f"  look at {path}")
     except ImportError:
         pass

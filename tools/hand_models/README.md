@@ -97,6 +97,22 @@ whatever its distance, `--draw far` every one as its cards even close to,
 and `--draw light` the cards off (the light plant, as before V4.54): the
 same view three ways is how a far picture is judged.
 
+**`--loupe` and `compare.py`** (V4.88) are for one head, one spikelet, one leaf. The
+close camera looks at the plant's middle line, and a head that leans out is not in it.
+`--loupe 12,4` finds the thickest cluster of the plant's own shapes nearest the camera and
+photographs it 12 cm and 4 cm across; `compare.py` cuts it and the photograph to the same
+size, side by side, and reads the colour of either.
+
+```bash
+python tools/hand_models/shoot.py S/look --loupe 12,4 --months 6,8 "Carex retrorsa"        # its heads in June and August
+python tools/hand_models/shoot.py S/look --loupe 6 --part leaf --up 0.1,0.4 "Carex retrorsa" # a leaf low down (--turn 90, --nth 1: another)
+python tools/hand_models/compare.py beside S/b.jpg PHOTO.jpg 0.3,0.2,0.7,0.8 S/look/carex_retrorsa_m8_pig_4cm.jpg 0,0,1,1
+python tools/hand_models/compare.py colour PHOTO.jpg 0.42,0.40,0.50,0.52                     # hue in degrees, strength, brightness
+```
+
+**Do this in the first round**: every flower called finished in the picture of the whole
+plant has been wrong beside its photograph at one size.
+
 **`far.py`** (V4.61) puts numbers to that: each plant drawn whole and as its far
 picture from the same place, and how much the far one covers, how much of it
 is in the wrong place (`apart`), how bright it is, how much light and dark is
