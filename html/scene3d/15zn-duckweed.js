@@ -115,7 +115,7 @@
   }
 
   HAND_MODELS['lemna trisulca'] = {
-    key: 'lemna trisulca', variants: 2, leaf: '#66803c', under: ['#8fa56c', 0.35], stage: stage, flowerless: true, afloat: true,
+    key: 'lemna trisulca', variants: 2, leaf: '#66803c', under: ['#8fa56c', 0.35], skin: 'glossy', stage: stage, flowerless: true, afloat: true,
     build: build,
   };
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };

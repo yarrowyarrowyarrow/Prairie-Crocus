@@ -228,7 +228,7 @@
               late: (a, i, k) => (a < 0.45 ? 'shut' : k % 4 === 0 ? 'old' : a > 0.9 ? 'bud' : 'open') },
     },
     'potentilla anserina': {
-      green: '#54772f', under: ['#b7c2ac', 0.85], dry: '#75695a', across: 0.45,
+      skin: 'pubescent', green: '#54772f', under: ['#b7c2ac', 0.85], dry: '#75695a', across: 0.45,
       // `over`: how many of its leaves lie turned; `silk`: how much of the silver a leaf's face may keep; `young`: how many of the
       // innermost are this year's last, small and upright and silky; `lie`: how many are left in winter.
       basal: { n: [20, 22, 8], len: [0.032, 0.044], reach: [0.03, 0.25], rise: [0.58, 0.14], set: [1.3, 0.7], be: [0.5, -0.35], stalk: 0.0011, over: 0.1, silk: 0.4, young: 5, lie: 11 },
@@ -249,7 +249,7 @@
               seed: (a, i, k) => (k % 3 === 2 ? '' : 'ripe'), dry: () => '' },
     },
     'potentilla gracilis': {
-      green: '#5f8d34', under: ['#bcc6b2', 0.75], dry: '#7a6555',
+      skin: 'pubescent', green: '#5f8d34', under: ['#bcc6b2', 0.75], dry: '#7a6555',
       basal: { n: [33, 31, 8], len: [0.05, 0.065], reach: [0.02, 0.31], rise: [0.4, 0.12], set: [1.4, 0.8], be: [0.55, 0.05], stalk: 0.0011, over: 0.08, silk: 0.07, lie: 8 },
       leaflet: { teeth: 5, from: 0.26, wide: 0.5, peak: 0.66, foot: 0.08, tip: 0.62, cut: 0.98, bite: 0.3, slant: 0.24, lead: 0.4, pleat: 0.035, jag: 0.12, fold: 0.3, rise: 0.1, hang: [0.03, 0.22], asym: 0.05, edge: [1.2, 1.12, 1.4] },
       fingers: [[0.6, 0, 0.98], [-0.6, 0, 0.98], [1.28, 0, 0.86], [-1.28, 0, 0.86], [2.1, 0, 0.62], [-2.1, 0, 0.62]], many: [5, 3],
@@ -268,7 +268,7 @@
       what: { flower: (a, i, k) => (k % 3 === 0 ? 'open' : a > 0.6 ? 'bud' : k % 3 === 1 ? 'shut' : 'open'), late: (a, i, k) => (k % 5 === 0 ? 'open' : k % 5 === 3 ? 'ripe' : 'shut') },
     },
     'drymocallis arguta': {
-      green: '#6d933a', under: ['#bccd98', 0.5], dry: '#77604a', hair: '#ece9d6',
+      skin: 'pubescent', green: '#6d933a', under: ['#bccd98', 0.5], dry: '#77604a', hair: '#ece9d6',
       basal: { n: [12, 11, 6], len: [0.058, 0.076], reach: [0.12, 0.36], rise: [0.24, 0.07], set: [1.3, 0.75], be: [0.4, -0.1], stalk: 0.0015 },
       feather: { pairs: [[0.03, 0.94, 0.82], [0.42, 0.74, 1], [0.64, 0.12, 1.2], [0.8, 0.54, 1.1], [1.12, 0.38, 1.15]], few: [[0.06, 0.94, 0.8], [0.5, 0.74, 1.05]],
                  leaflet: { teeth: 8, from: 0.2, wide: 0.68, peak: 0.6, foot: 0.14, tip: 0.55, cut: 0.97, bite: 0.15, slant: 0.3, lead: 0.3, pleat: 0.04, jag: 0.08, fold: 0.25, rise: 0.1, hang: [0.05, 0.3], asym: 0.1 } },
@@ -871,7 +871,7 @@ handPod(P, _hdSub(e, _hdMul(f.t, R * 0.02)), f.t, R * 0.125, R * 0.047, 0.52, ha
 
   for (const key in KINDS) {
     HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, under: KINDS[key].under, stage: stage,
+      key: key, variants: 2, leaf: KINDS[key].green, under: KINDS[key].under, skin: KINDS[key].skin, stage: stage,
       rises: { leaf: true }, build: (B, o) => { T = KINDS[key]; build(B, o); },
     };
   }

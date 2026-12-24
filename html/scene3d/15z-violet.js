@@ -113,7 +113,7 @@
   // (`habit`): a tuft where it does not say; and what each habit counts.
   const KINDS = {
     'viola adunca': {
-      green: '#5f9440', v0: '#7a61d4', v1: '#6549c2', under: '#9384da', white: '#f4f1fa', vein: '#34207e',
+      skin: 'pubescent', green: '#5f9440', v0: '#7a61d4', v1: '#6549c2', under: '#9384da', white: '#f4f1fa', vein: '#34207e',
       spur: '#9d8fdc', eye: '#d98a2b', foot: '#f4f1fa', fade: 3.2, pale: 0.62, lines: [0.03, 0.74], beard: true,
       up: [0.42, -0.35, 1, 0.62], side: [1.75, 0.15, 0.95, 0.5], low: [1.1, 0.88], round: [0.66, 0.3, 0.55, 1],
       spurs: [0.75, 0.17],
@@ -377,7 +377,7 @@
 
   for (const key in KINDS) {
     HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
+      key: key, variants: 2, leaf: KINDS[key].green, skin: KINDS[key].skin, stage: stage,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
     };
     if (KINDS[key].rises) HAND_MODELS[key].rises = KINDS[key].rises;

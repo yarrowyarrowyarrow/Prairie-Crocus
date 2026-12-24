@@ -775,7 +775,8 @@ function buildHandLayer(list, month, year, terrain, all) {
     }
     const stage = model.stage(p, month);
     const v = indHash(p) % (model.variants || 2);
-    const surf = leafSurfaceFor(p);
+    // Its leaves' surface is the catalogue's, and where that is blank what its photographs show (`skin`, on the model).
+    const surf = p.leaf_surface ? leafSurfaceFor(p) : model.skin || 'matte';
     const key = [model.key, stage, v, mh.toFixed(2), mw.toFixed(2), surf].join('|');
     let b = by.get(key);
     if (!b) by.set(key, b = { model, stage, v, mh, mw, surf, plants: [] });

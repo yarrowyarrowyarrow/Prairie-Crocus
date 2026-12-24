@@ -208,7 +208,7 @@ function _hdCardVertex() {
 
 // The card's material: the picture each plant shows, drawn by its cover
 // (`soft`), or cut out by it. `shape` is _hdCardShape's.
-function _hdCardMaterial(pic, soft, shape, px) {
+function _hdCardMaterial(pic, soft, shape, px, surf) {
   const mat = new THREE.MeshLambertMaterial({ map: pic.map, alphaToCoverage: soft });
   const f = (v) => Number(v).toFixed(4), C = HAND_CARD, E = C.edge, c1 = C.rings[1].up * _HD_DEG;
   const box = new THREE.Vector3(shape.R, shape.top, shape.over), span = new THREE.Vector4(...shape.spans[0], ...shape.spans[1]);
@@ -240,7 +240,7 @@ vec4 hdPicture( float k, float share ) {
 #if defined( USE_SHADOWMAP ) && defined( USE_INSTANCING )
   worldPosition = modelMatrix * instanceMatrix * vec4( 0.0, 1.0, 0.0, 1.0 );
 #endif`);
-    handCardLit(shader);
+    handCardLit(shader, surf);
     // (After `map`'s own line, which the pictures are read from.)
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
 varying vec4 vHdAt, vHdA, vHdB;
@@ -309,7 +309,7 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
   hdReach = ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( mix( 1.0, vHdSky, ${f(BAKE_ON_SUN)} ), vHdSky );`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.sky, C.shade, LEAF_SKIN.matte.sun]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.shade]);
   return mat;
 }
 
@@ -332,10 +332,13 @@ float hdSunOn( float c, float m ) {
   return max( 0.0, mix( wide, max( c, 0.0 ), smoothstep( 0.7, 1.0, m ) ) );
 }
 `;
-function handCardLit(shader) {
-  const C = HAND_CARD, f = (v) => Number(v).toFixed(4);
+// `surf`: what its leaves' surface is, matte unless said.
+function handCardLit(shader, surf) {
+  const C = HAND_CARD, f = (v) => Number(v).toFixed(4), S = LEAF_SKIN[surf] || LEAF_SKIN.matte;
+  shader.uniforms.uHdSkin = { value: new THREE.Vector3(S.sun[0], S.sun[1], C.sky * S.sky / LEAF_SKIN.matte.sky) };
   const leafy = 'vec3( ' + LEAF_THROUGH.map((v) => f(v * LEAF_TRANSLUCENCY.herbLeaf)).join(', ') + ' )';
   shader.fragmentShader = `uniform sampler2D uHdFaces;
+uniform vec3 uHdSkin;              // its leaves' gleam in the sun, how tight it is, and the sky's light on them (LEAF_SKIN)
 vec3 hdFacing = vec3( 0.0 );
 vec2 hdReach = vec2( 1.0 );
 // How much of what is in a pixel is leaf, by how green it is, and what comes through it: what
@@ -354,7 +357,7 @@ void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryP
   reflectedLight.directDiffuse += directLight.color * hdReach.x
     * ( ( on + hdThrough( material.diffuseColor ) * hdSunOn( - c, m ) ) * BRDF_Lambert( material.diffuseColor )
       // and the gleam of its leaves that face between the sun and the eye (LEAF_SKIN), the wider the more ways they face here
-      + on * mix( ${f(C.sheen)}, ${f(LEAF_SKIN.matte.sun[0])} * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) / max( m, 0.05 ) ), ${f(LEAF_SKIN.matte.sun[1])} * m * m ) * ( 0.2 + 0.8 * m * m ), hdLeaf( material.diffuseColor ) ) );
+      + on * mix( ${f(C.sheen)}, uHdSkin.x * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) / max( m, 0.05 ) ), uHdSkin.y * m * m ) * ( 0.2 + 0.8 * m * m ), hdLeaf( material.diffuseColor ) ) );
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Card`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -363,7 +366,7 @@ void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryP
   irradiance += hdThrough( diffuseColor.rgb ) * getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal );
   irradiance *= hdReach.y;
   // The sky in its leaves' skin: on what is turned up to it, and more of it the flatter that is looked along.
-  reflectedLight.directDiffuse += ${f(C.sky)} * hdLeaf( diffuseColor.rgb ) * hdReach.y * ( 1.3 - 0.8 * saturate( dot( geometryNormal, geometryViewDir ) ) )
+  reflectedLight.directDiffuse += uHdSkin.z * hdLeaf( diffuseColor.rgb ) * hdReach.y * ( 1.3 - 0.8 * saturate( dot( geometryNormal, geometryViewDir ) ) )
     * ( 0.55 + 0.45 * dot( geometryNormal, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) )
     * hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI;
 #endif`);
@@ -698,7 +701,7 @@ function handCardsFor(b, leafCol) {
     const pic = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, true, b.model);
     if (!pic) return null;
     // Four bytes a texel, a third more for the smaller copies, a quarter of it all again for `faces`.
-    c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px), pic: pic, px: px, key: key,
+    c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px, b.surf), pic: pic, px: px, key: key,
           shape: shape, soft: soft, mb: _HD_GRID.cols * _HD_GRID.rows * px * px * 4 * (4 / 3) * 1.25 / 1e6 };
     _HAND_CARDS.set(key, c);
   }

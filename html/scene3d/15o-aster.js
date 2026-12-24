@@ -328,7 +328,7 @@
     // how far behind it the leaf begins, of its length),
     // and the straps at the ground, in one rosette, are scalloped (`teeth`).
     'erigeron philadelphicus': {
-      ray0: '#f6e0ee', ray1: '#d289c4', rayB: '#d3a2cb', rays: [124, 20], reach: [1.3, 0.4], broad: 0.12, old: 0.9,
+      skin: 'pubescent', ray0: '#f6e0ee', ray1: '#d289c4', rayB: '#d3a2cb', rays: [124, 20], reach: [1.3, 0.4], broad: 0.12, old: 0.9,
       stems: [3, 3, 2], out: 0.1, lean: 0.24, head: 0.0047, leaves: [9, 4], vary: [0.74, 0.24],
       leaf: { len: 0.15, most: 0.088, wide: 0.38, foot: 0.6, stalk: 0, teeth: 3, fade: 0.65, peak: 0.24, droop: 0.2 }, ears: 0.12,
       basal: 20, ground: { strap: true, crowns: 1, most: 0.155, len: 0.26, wide: 0.29, peak: 0.68, foot: 0.2, base: 1.3, tip: 0.5, teeth: 6 },
@@ -953,7 +953,7 @@
 
   for (const key in KINDS) {
     HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, leafAt: KINDS[key].autumn, stage: stage,
+      key: key, variants: 2, leaf: KINDS[key].green, leafAt: KINDS[key].autumn, skin: KINDS[key].skin, stage: stage,
       build: (B, o) => {
         T = KINDS[key]; build(B, o);
         if (T.autumn && T.autumn[o.stage]) B.leaf.col = B.leaf.col.map((c, i) => c * T.wine[i % 3]);

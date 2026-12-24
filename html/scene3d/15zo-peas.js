@@ -211,7 +211,7 @@
       },
     },
     'vicia americana': {
-      green: '#557a4c', under: ['#93ab86', 0.4], dry: '#9c8462', stem: ['#6f8a48', '#7d9c50'], dead: '#a58a62', thick: [0.0018, 0.0011],
+      skin: 'pubescent', green: '#557a4c', under: ['#93ab86', 0.4], dry: '#9c8462', stem: ['#6f8a48', '#7d9c50'], dead: '#a58a62', thick: [0.0018, 0.0011],
       flower: {
         F: 0.0195, cut: 'mid',
         cup: { len: 0.3, at: [0, 0.25, 1], rad: [0.055, 0.105, 0.1], tooth: 0.13, slant: -0.05, bow: -0.02, flare: 0.94, col: ['#7a4a50', '#955f66', '#6b3c44'], through: 0.25 },
@@ -857,7 +857,7 @@
     return k > 0.99 && months ? 'late' : k > 0 || months < 2 ? 'flower' : 'bud';
   }
   for (const key in KINDS) HAND_MODELS[key] = {
-    key: key, variants: 2, leaf: KINDS[key].green, under: KINDS[key].under, rises: { leaf: true, budded: true, leaflow: true, buddedlow: true },
+    key: key, variants: 2, leaf: KINDS[key].green, skin: KINDS[key].skin, under: KINDS[key].under, rises: { leaf: true, budded: true, leaflow: true, buddedlow: true },
     stage: stage, build(B, o) { T = KINDS[key]; build(B, o); } };
 
   if (typeof module !== 'undefined') module.exports = { stage, STAGES, flower, bud, threes, feather, ring, head, KINDS, green };

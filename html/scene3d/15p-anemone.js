@@ -155,7 +155,7 @@
     // radius); `stands`: the dry stalks stand in winter, one in two of them
     // `bare` where it does not say.
     'anemone cylindrica': {
-      green: '#5a8a3c', white: '#e8edc9', foot: '#bfd094', under: '#cfd9ac', dome0: '#8ea05a', dome1: '#b9c27c',
+      skin: 'pubescent', green: '#5a8a3c', white: '#e8edc9', foot: '#bfd094', under: '#cfd9ac', dome0: '#8ea05a', dome1: '#b9c27c',
       anther: '#e6dc9a', fil: '#eef0d6', stem: '#8aa05e', bud: '#d3ddb0', bur0: '#8f9c6c', bur1: '#b39a68', wool: '#f1ede0',
       broad: 0.62, dome: 2.4, sepals: [5, 1.3],
       wedge: { wide: 0.5, peak: 0.6, tip: 0.95, teeth: 3, from: 0.42, turn: 0.55, slen: 0.55, swide: 0.34, steeth: 2 },
@@ -163,7 +163,7 @@
                whorlAt: [0.34, 0.2], whorl: 5, wstalk: 0.6, wparts: 3, wfan: 1.7, wsize: 1.3, wslim: 0.7, wlean: 1.25,
                stalks: [2, 2], reach: [0.36, 0.1], sepal: [0.011, 0.0185], head: [0.028, 0.0055], prick: 0.7, stands: true } },
     'anemone multifida': {
-      green: '#52904f', white: '#eeecd2', foot: '#c9cc8e', under: '#b65a84', dome0: '#9bb06a', dome1: '#c5d08c',
+      skin: 'pubescent', green: '#52904f', white: '#eeecd2', foot: '#c9cc8e', under: '#b65a84', dome0: '#9bb06a', dome1: '#c5d08c',
       anther: '#e8d24a', fil: '#eeeccc', stem: '#8f9a78', bud: '#b65a84', bur0: '#9ea884', bur1: '#b9b08e', wool: '#f3f0e6',
       broad: 0.62, dome: 1.15, sepals: [5, 3],
       wedge: { wide: 0.2, peak: 0.55, tip: 1.2, teeth: 0, from: 0.3, turn: 0.42, slen: 0.75, swide: 0.17, steeth: 0, more: true },
@@ -178,7 +178,7 @@
     // its ring (how long, and how much more, how many, how stout), `seeds` on it
     // and on the thimble. `less`: how much shorter a leaf's outer wedges are.
     'anemone virginiana': {
-      green: '#4a833d', white: '#f6f6ec', foot: '#c3d28e', under: '#dfe6c8', dome0: '#7f9c42', dome1: '#a5bd62',
+      skin: 'pubescent', green: '#4a833d', white: '#f6f6ec', foot: '#c3d28e', under: '#dfe6c8', dome0: '#7f9c42', dome1: '#a5bd62',
       anther: '#d9d160', fil: '#f1f3dc', stem: '#93a45a', bud: '#cfdab0', bur0: '#8f9c4c', bur1: '#a08d62', wool: '#f3ebd6',
       broad: 0.5, dome: 1.25, sepals: [5, 1.2], point: [0.5, 0.42, 0.9, 0.9], core: 0.22, stamen: [0.33, 0.15, 44, 1.1], seeds: [64, 240], less: 0.03,
       fan: [{ shape: 'broad', half: 0.83, puff: 0.008, vein: 0.74, roll: 0.3 }, { shape: 'slim', half: 0.52, puff: 0.009, vein: 0.62, roll: 0.7, tint: [0.8, 0.5, 0.62] }],
@@ -550,7 +550,7 @@
 
   for (const key in KINDS) {
     HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
+      key: key, variants: 2, leaf: KINDS[key].green, skin: KINDS[key].skin, stage: stage,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       // Coming up in spring, and the stems with their whorls after the seed has gone.
       rises: { leaf: true },

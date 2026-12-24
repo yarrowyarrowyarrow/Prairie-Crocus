@@ -45,7 +45,7 @@
 (function () {
   const KINDS = {
     'vaccinium oxycoccos': {
-      green: '#506c2b', under: ['#aebfa6', 0.85], cold: { fruit: '#4d6229', rest: '#4d6046' },
+      skin: 'glossy', green: '#506c2b', under: ['#aebfa6', 0.85], cold: { fruit: '#4d6229', rest: '#4d6046' },
       thread: ['#5f3a2a', '#a04a44'], thick: 0.0004,
       // A leaf (m), its width a share of its length; how a bronze one is tinted.
       leaf: { long: 0.0084, wide: 0.42, bronze: [1.6, 0.74, 0.62], young: [1.4, 1.22, 0.8] },
@@ -188,7 +188,7 @@
   }
 
   for (const key in KINDS) HAND_MODELS[key] = {
-    key: key, variants: 2, leaf: KINDS[key].green, leafAt: KINDS[key].cold, under: KINDS[key].under,
+    key: key, variants: 2, leaf: KINDS[key].green, leafAt: KINDS[key].cold, skin: KINDS[key].skin, under: KINDS[key].under,
     stage: stage, build(B, o) { T = KINDS[key]; build(B, o); } };
 
   if (typeof module !== 'undefined') module.exports = { stage, STAGES, KINDS, leaf, flower, bud, berry, name: 'cranberry' };

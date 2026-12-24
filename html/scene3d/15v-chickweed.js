@@ -138,7 +138,7 @@
   }
 
   HAND_MODELS['cerastium arvense'] = {
-    key: 'cerastium arvense', variants: 2, leaf: '#6f8a58', stage: stage, build: build,
+    key: 'cerastium arvense', variants: 2, leaf: '#6f8a58', skin: 'pubescent', stage: stage, build: build,
   };
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();

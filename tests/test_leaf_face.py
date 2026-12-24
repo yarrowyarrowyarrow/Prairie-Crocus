@@ -32,7 +32,7 @@ for _more in ("scripts", os.path.join("tools", "hand_models")):
         sys.path.insert(0, os.path.join(ROOT, _more))
 
 from tests._support import run_node, skip_without_node, slow  # noqa: E402
-from tests.test_hand_models import _js  # noqa: E402
+from tests.test_hand_models import _js, _models  # noqa: E402
 
 _LEAVES = "const THREE = {};\n"
 _DEPTH = """
@@ -226,6 +226,33 @@ class WhatIsLitByIt(unittest.TestCase):
         take = cards[cards.index("function _hdCardPicture("):]
         self.assertNotIn("aCrowd", take[:take.index("\n}\n")])
         self.assertIn("vHdSky", cards)
+
+    @skip_without_node
+    def test_a_model_says_its_leaves_surface_only_where_the_catalogue_does_not(self):
+        """Its photographs show a leaf hairy that the catalogue leaves blank,
+        and a blank read as the average leaf shone. What is recorded wins: the
+        catalogue is what a person can read and correct."""
+        code = _js("15j-byhand.js")
+        self.assertIn("const surf = p.leaf_surface ? leafSurfaceFor(p) : model.skin || 'matte';", code)
+        said = {}
+        for name in sorted(set(_models().values())):
+            for key, skin in re.findall(r"'([a-z]+ [a-z-]+)'[^\n]*[{,]\n(?: *key: [^\n]*?)? *skin: '(\w+)'", _js(name)):
+                said[key] = skin
+            for key, skin in re.findall(r"key: '([a-z]+ [a-z-]+)'[^\n]*? skin: '(\w+)'", _js(name)):
+                said[key] = skin
+        self.assertGreater(len(said), 15)
+        known = re.findall(r"'(\w+)'", re.search(r"const LEAF_SURFACES = \[([^\]]*)\]", _js("01b-surface.js")).group(1))
+        with open(os.path.join(ROOT, "data", "plants_master.json"), encoding="utf-8") as f:
+            recorded = {r["scientific_name"].lower(): r.get("leaf_surface") for r in json.load(f)}
+        for key, skin in said.items():
+            with self.subTest(key):
+                self.assertIn(key, _models())
+                self.assertIn(skin, known)
+                self.assertIn(recorded[key], (None, "", skin), "the catalogue has another: it wins, so the model's is dead")
+        # And every chunk that says one hands it on.
+        for name in {_models()[k] for k in said}:
+            with self.subTest(name):
+                self.assertRegex(_js(name), r"skin: (KINDS\[key\]\.skin|'\w+', stage: stage)")
 
     def test_a_part_on_a_tree_is_lit_by_the_tree(self):
         self.assertIn("if (!host && typeof handCrowdLit === 'function') handCrowdLit(shader, kind === 'leaf');",

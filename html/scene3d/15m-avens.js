@@ -219,7 +219,7 @@
   }
 
   HAND_MODELS['geum triflorum'] = {
-    key: 'geum triflorum', variants: 2, leaf: '#6a9646', stage: stage, build: build,
+    key: 'geum triflorum', variants: 2, leaf: '#6a9646', skin: 'pubescent', stage: stage, build: build,
   };
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();

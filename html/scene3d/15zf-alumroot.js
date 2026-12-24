@@ -100,7 +100,7 @@
   // side branch, or a saucer, one to a place. `stands`: the wands stand dry.
   const KINDS = {
     'heuchera richardsonii': {
-      green: '#568c47', flower: 'bell', stands: true,
+      skin: 'pubescent', green: '#568c47', flower: 'bell', stands: true,
       E: { off: 0.17, notch: 0.22, lobes: 7, more: 0, lobe: 0.15, teeth: 3, bite: 0.08, cup: 0.3, droop: 0.22, wave: 0.03 },
       blade: [0.06, 0.135], leaves: [28, 26, 9], reach: 0.26, mound: 0.3, stalk: 0.001,
       wands: [6, 5, 6], lean: 0.2, short: 0.36, thick: [0.0011, 0.0006], span: 0.4, nodes: [12, 5], size: [0.0072, 0.019],
@@ -355,7 +355,7 @@
 
   for (const key in KINDS) {
     HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
+      key: key, variants: 2, leaf: KINDS[key].green, skin: KINDS[key].skin, stage: stage,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
     };
   }

@@ -46,7 +46,7 @@
 (function () {
   const KINDS = {
     'penstemon procerus': {
-      green: '#597336', under: ['#879966', 0.35],
+      skin: 'glossy', green: '#597336', under: ['#879966', 0.35],
       // The mat: how many shoots; how far out they stand (of half its width); how high a shoot rises; leaves on one; how long a leaf, and how wide for it.
       mat: { shoots: [52, 46], reach: 0.88, tall: [0.004, 0.026], leaves: 8, long: [0.027, 0.046], wide: 0.34, foot: '#7a4636', winter: ['#544739', '#66583e', '#5b423d'] },
       // A stem: how many; how thick at its foot and top; how far it leans (radians); where its own leaves are, and how long and wide they are.
@@ -238,7 +238,7 @@
   }
 
   for (const key in KINDS) HAND_MODELS[key] = {
-    key: key, variants: 2, leaf: KINDS[key].green, under: KINDS[key].under, rises: { leaf: true, budded: true },
+    key: key, variants: 2, leaf: KINDS[key].green, skin: KINDS[key].skin, under: KINDS[key].under, rises: { leaf: true, budded: true },
     stage: stage, build(B, o) { T = KINDS[key]; build(B, o); } };
 
   if (typeof module !== 'undefined') module.exports = { stage, STAGES, KINDS, leaf, one, ring, SPOON, LANCE, name: 'beardtongue' };

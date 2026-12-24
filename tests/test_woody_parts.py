@@ -292,9 +292,9 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("function handMaterial(kind, surf, host, how)", kit)
         self.assertIn("(host ? '|host' : '')", kit)
         self.assertEqual(kit.count("host: !!host"), 2)
-        self.assertIn("function handCardLit(shader)", cards)
+        self.assertIn("function handCardLit(shader, surf)", cards)
         material = cards[cards.index("function _hdCardMaterial("):cards.index("function handCardLit(")]
-        self.assertIn("handCardLit(shader);", material)
+        self.assertIn("handCardLit(shader, surf);", material)
 
     def test_every_mesh_it_adds_says_what_it_is(self):
         """The body probes take any mesh with a plant's id and no `part` for a

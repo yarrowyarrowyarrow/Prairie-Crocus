@@ -192,7 +192,7 @@
   // stems stand (a share of the width) and lean.
   const KINDS = {
     'achillea borealis': {
-      head: 'yarrow', green: '#6f9066', stems: [7, 6, 4], out: 0.24, lean: 0.14, thick: 0.0018, locks: 90,
+      skin: 'pubescent', head: 'yarrow', green: '#6f9066', stems: [7, 6, 4], out: 0.24, lean: 0.14, thick: 0.0018, locks: 90,
       top: { rad: 0.036, dome: 0.28, branches: [12, 4], heads: [112, 7], size: 0.0034, reach: 0.12 },
       ray: '#f8f8f1', mid: '#d6cea2', bud: '#c8d0b0', seed: '#b8a682', dry: '#6c5b47', stem: '#8ba07c' },
     'solidago rigida': {
@@ -957,7 +957,7 @@
     HAND_MODELS[key] = {
       key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
       card: KINDS[key].sexes ? { each: true } : null,      // from a distance too, a male is a male (15ia-handcards.js)
-      under: KINDS[key].under,
+      under: KINDS[key].under, skin: KINDS[key].skin,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       // The tall ones come up with the spring; a mat is at the ground all year.
       rises: KINDS[key].head === 'pussytoes' && !KINDS[key].tufts ? {} : { leaf: true, budded: true },

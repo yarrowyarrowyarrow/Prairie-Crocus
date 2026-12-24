@@ -54,7 +54,7 @@
   // first share of the way up) and still in bud (over the second).
   const KINDS = {
     'agrimonia striata': {
-      green: '#51834b', tall: 1.0,
+      skin: 'pubescent', green: '#51834b', tall: 1.0,
       stems: [4, 4, 3], out: 0.12, lean: 0.2, short: 0.26, thick: [0.0025, 0.0015, 0.0006], hairs: 460,
       ground: [8, 7, 4], nodes: [11, 5], leafy: [0.08, 0.035], end: 0.071,
       large: [[0.97, 0.9, 0.92], [0.56, 0.78, 1.16], [0.2, 0.5, 1.28]], tiny: [[0.79, 0.27, 1.05], [0.4, 0.22, 1.2]],
@@ -287,7 +287,7 @@
 
   for (const key in KINDS) {
     HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, under: ['#a3bd8c', 0.45], leafAt: { seed: '#6c6c4f', dry: '#7d6448' }, stage: stage,
+      key: key, variants: 2, leaf: KINDS[key].green, skin: KINDS[key].skin, under: ['#a3bd8c', 0.45], leafAt: { seed: '#6c6c4f', dry: '#7d6448' }, stage: stage,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       rises: { leaf: true, budded: true }, card: { texel: 0.0025 },
     };
