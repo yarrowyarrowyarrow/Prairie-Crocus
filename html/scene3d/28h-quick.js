@@ -95,7 +95,8 @@ function sunMoved(was, sc) {
 // one hour of the day to another the sun goes along, where it may be seen to.
 let _qkGlide = null;                     // {from, to, at, now}: [azimuth, altitude], degrees
 function _qkLight(sc, along) {
-  const was = lastSceneObj, night = sceneNight, sunAt = (s) => [s.azimuth_deg, s.altitude_deg];
+  const sunAt = (s) => [s.azimuth_deg, s.altitude_deg];
+  const was = lastSceneObj, night = sceneNight;
   if (_qkOf === was) _qkOf = sc;         // (the same body: what it is told by stays)
   lastSceneObj = sc;
   if (along && !document.hidden && !night && !sc.is_night && sc.sun && was && was.sun) {

@@ -207,8 +207,8 @@ class Maker(QObject):
         with self._wake:
             self._jobs = [j for j in self._jobs if j[1] != name]
             self._jobs.append((rank, name, work, then))
+            self._over = False                 # (one that was to end after a long job goes on)
             if self._thread is None:
-                self._over = False
                 self._thread = threading.Thread(target=self._go_on, daemon=True,
                                                 name="the 3D window's scenes")
                 self._thread.start()

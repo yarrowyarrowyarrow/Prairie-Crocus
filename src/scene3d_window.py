@@ -48,7 +48,6 @@ from PyQt6.QtWidgets import (
 from src.map3d_widget import Map3DWidget
 from src.scene3d_workers import (PhotoWarmWorker as _PhotoWarmWorker,
                                  TerrainWorker as _TerrainWorker)
-from src.scene_contract import build_scene
 from src.scene3d_slider_marks import TimeMarks, marked
 from src.branding import APP_NAME
 

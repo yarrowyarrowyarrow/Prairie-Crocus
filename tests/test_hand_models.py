@@ -233,8 +233,9 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("const { byKind, byHand } = plantsByKind(plants);", build)
         hand = build.index("buildHandLayer(byHand")
         self.assertLess(hand, build.index("buildFlowers(plants"))
-        self.assertIn("plants = plants.filter(p => byHand.indexOf(p) < 0);",
-                      build[hand:build.index("buildFlowers(plants")])
+        self.assertIn("const drawn = new Set(byHand);\n    plants = plants.filter(p => !drawn.has(p));",
+                      build[hand:build.index("buildFlowers(plants")],
+                      "looked up, and not looked for: two thousand in a list of two thousand (V4.86)")
 
     def test_a_still_chooses_the_whole_plants_first(self):
         flowers = _js("05-flowers.js")

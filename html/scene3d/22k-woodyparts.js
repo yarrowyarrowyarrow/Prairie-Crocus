@@ -703,7 +703,8 @@ let _wp = null;
 const _WP_SHEET = [['m', 16], ['col', 3], ['aHost', 4], ['aAt', 4], ['aIn', 3], ['aAlong', 3], ['aFace', 3]];
 const _wpMany = new Map();               // how many it had last time: the next month's has nearly always as many
 function _wpRoom(b) {
-  const room = b.room ? b.room * 2 : Math.max(64, _wpMany.get(b.name) || 0), longer = (was, size, kind) => { const a = new kind(room * size); if (was) a.set(was); return a; };
+  const room = b.room ? b.room * 2 : Math.max(64, _wpMany.get(b.name) || 0);
+  const longer = (was, size, kind) => { const a = new kind(room * size); if (was) a.set(was); return a; };
   for (const [name, size] of _WP_SHEET) b[name] = longer(b[name], size, Float32Array);
   b.root = longer(b.root, 4, Float64Array);
   b.room = room;

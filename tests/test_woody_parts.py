@@ -789,7 +789,7 @@ console.log(JSON.stringify({ outer: ends(900), whole: ends(900, 1), half: ends(9
             for tenth in range(10):
                 here = sum(1 for i in got[name] if tenth * ends / 10 <= i < (tenth + 1) * ends / 10)
                 self.assertAlmostEqual(here, n / 10, delta=4, msg="%s: evenly, tenth %d of the crown" % (name, tenth))
-        self.assertIn("partFrames(p, month, WOODY_PARTS.most, model.spread, model.over)", _layer())
+        self.assertIn("partEnds(p, month, WOODY_PARTS.most, model.spread, model.over)", _layer())
 
     def test_a_part_built_for_several_slopes_gives_each_twig_the_nearest(self):
         """A part is laid along its twig, and one twig lies level where another

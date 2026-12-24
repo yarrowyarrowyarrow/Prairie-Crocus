@@ -86,6 +86,25 @@ class TheRules(unittest.TestCase):
         self.assertEqual(got, [None, "detail"])
 
 
+    def test_the_rate_is_that_of_the_middle_frame(self):
+        """Until V4.86 it was how many frames came in a while: one long wait
+        among good ones, or the loop's own limit, read as a slow computer, and
+        a yard was drawn plainer for the rest of the session on a graphics card
+        four fifths idle."""
+        good = [16.7] * 60
+        got = _node("[A.steadyFps([]), A.steadyFps([16, 17]), "
+                    f"A.steadyFps({good}), A.steadyFps({good + [900.0, 1400.0]}), "
+                    f"A.steadyFps({[33.4] * 30 + [50.0] * 20}), A.steadyFps({[70.0, 90.0, 60.0] * 9}), "
+                    "A.steadyFps(new Float32Array([40, 20, 30, 10])), A.SLOW_FPS]")
+        self.assertEqual(got[:2], [None, None], "too few to say")
+        slow = got[-1]
+        self.assertAlmostEqual(got[2], 59.9, 1)
+        self.assertEqual(got[3], got[2], "two long waits are two long waits")
+        self.assertGreater(got[4], slow, "a quiet view, unevenly drawn")
+        self.assertLess(got[5], slow, "one that is slow all the time")
+        self.assertEqual(got[6], 40.0, "the two in the middle, between them")
+
+
 class ThePictureTool(unittest.TestCase):
     def test_a_picture_has_the_detail_it_asked_for(self):
         """However slow the machine: on a busy one the yard's overhead view

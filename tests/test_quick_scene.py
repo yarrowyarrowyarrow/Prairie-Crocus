@@ -11,9 +11,10 @@ it took the place of. ``WhatAThreadLoads`` runs the thread's script where there
 is no page at all. ``TheLivePage`` opens the viewer as the app does and by the
 clock on the wall, offers it a yard, drags the sliders, takes its graphics card
 away and gives it back, and lays what it then draws beside a page that built the
-same scenes at once, the way it always was.
+same scenes at once, the way it always was. ``HowOftenAFrameIsDrawn`` runs the
+loop's rule on the ticks of a dozen screens.
 
-The window's half is in ``tests/test_scene3d_settle.py`` and
+The window's half is in ``tests/test_scene3d_make.py``, ``test_scene3d_settle.py`` and
 ``tests/test_viewer_profile.py``; what is kept, and for how long, with the
 plants it is kept for (``tests/test_hand_models.py``, ``test_woody_parts.py``).
 """
@@ -202,6 +203,37 @@ console.log(JSON.stringify({ quick: [yardComes(5, 900), yardComes(60, 900)], slo
 
 
 @skip_without_node
+class HowOftenAFrameIsDrawn(unittest.TestCase):
+
+    def test_as_evenly_as_the_screen_ticks(self):
+        """A frame can only be shown on a tick of the screen. Until V4.86 the
+        loop let one through after 33.33 ms or 16.67, which is two ticks of the
+        commonest screen or one, to the microsecond: chance decided, a quiet
+        view had 23 uneven frames a second and a walk 38, on any computer."""
+        modes = _js("08-modes.js")
+        rule = modes[modes.index("const PACE = {"):modes.index("let _lastFrame = 0")]
+        ask = _NUMBERS + rule + """
+const out = {};
+for (const hz of [50, 59.94, 60, 72, 75, 90, 100, 120, 143.86, 144, 165, 200, 240]) out[hz] = [true, false].map((lively) => {
+  // Each tick a fifth of a millisecond early or late, as a browser says them.
+  const ticks = []; let last = 0, at = 0;
+  for (let i = 1; i < 6000; i++) { const t = i * 1000 / hz + 0.4 * (chance() - 0.5); if (frameDue(t - last, lively)) { ticks.push(i - at); last = t; at = i; } }
+  return [Math.min(...ticks), Math.max(...ticks), hz / ticks[0]];
+});
+console.log(JSON.stringify(out));"""
+        for hz, (lively, quiet) in run_node(ask).items():
+            with self.subTest(screen=hz):
+                self.assertEqual((lively[0], quiet[0]), (lively[1], quiet[1]),
+                                 "the same number of ticks from each frame to the next")
+                self.assertGreaterEqual(lively[2], min(50, float(hz)), "while something is moved")
+                self.assertTrue(24 <= quiet[2] <= 40, quiet)
+        # What it was, asked the same way: so that this would have seen it.
+        was = run_node(ask.replace("lively: 9.5,", "lively: 16.67,").replace("quiet: 26,", "quiet: 33.33,"))
+        self.assertNotEqual(was["60"][0][0], was["60"][0][1])
+        self.assertNotEqual(was["60"][1][0], was["60"][1][1])
+
+
+@skip_without_node
 class WhatAThreadLoads(unittest.TestCase):
     """``html/scene3d_thread.js`` with the chunks that ``chunks.js`` names for it."""
 
@@ -300,6 +332,10 @@ console.log(JSON.stringify(out.concat([null, 0, -7, 12, 'a plant', 'Ä 1', ''].m
         self.assertEqual(both[0], both[1])
 
 
+#: One whose heads are the general layer's simple ones, which shine by night (html/scene3d/05-flowers.js
+#: lightBlooms), and stays so when a hand makes a model of it (``by_rule``, 15j-byhand.js).
+_SIMPLE = "Giant Wild Rye"
+
 #: What both pages of the live test have: a wait, and what a scene was built of. Every
 #: mesh of it, in the order they are drawn: its shape's numbers, where its plants
 #: stand, their colours. Without what the eye chooses (which are near enough to be
@@ -316,7 +352,7 @@ const hash = (a) => { let h = 2166136261 >>> 0; const v = new Uint8Array(a.buffe
 const built = () => {
   const out = [];
   designGroup.traverse((m) => {
-    if (!m.geometry || /^(hand_near|part_near|part_twig)$/.test(m.userData.part || '')) return;
+    if (!m.geometry || /^(hand_near|part_near|part_twig|bloom_near)$/.test(m.userData.part || '')) return;
     const g = m.geometry, row = [m.userData.part || m.name || m.type, m.count || 1, m.renderOrder, m.castShadow, m.receiveShadow, m.position.toArray().join()];
     if (g.index) row.push('index ' + hash(g.index.array));
     for (const n of Object.keys(g.attributes).sort()) if (n !== 'aGone' && n !== 'aView') row.push(n + ' ' + hash(g.attributes[n].array || g.attributes[n].data.array));
@@ -326,6 +362,15 @@ const built = () => {
   });
   return out;
 };
+// The light a scene stands in: all that its hour decides, to the last bit.
+const lit = () => {
+  const c = sun.shadow.camera, seen = (o) => !!(o && o.visible), of = (v) => (v && v.toArray ? v.toArray() : v);
+  return [['sun', sun.color, sun.position, sun.target.position, sun.intensity], ['sky', hemi.color, hemi.groundColor, hemi.intensity],
+          ['shadows', c.left, c.right, c.top, c.bottom, c.near, c.far], ['air', scene.fog.color, renderer.toneMappingExposure],
+          ['dome', ...Object.keys(skyU).map((k) => skyU[k].value)], ['moon', seen(moonMesh), 'stars', seen(starField), 'night', sceneNight],
+          ['flowers', _simpleBlooms.length, ..._simpleBlooms.map((m) => m.geometry.parameters.width + ' ' + m.material.blending)]].map((row) => JSON.stringify(row.map(of)));
+};
+const lightOf = (sc) => ({ sun: sc.sun, is_night: sc.is_night });
 // What is in each kept picture, read back off the graphics card: its colours, and which way each leaf faces.
 const pictures = () => {
   const out = {};
@@ -346,7 +391,7 @@ const text = document.getElementById('hud'), stands = () => designGroup && plant
 const shown = async (what, ms) => { const n = told.shown; return until(() => told.shown > n && !_qkOffer, what, ms); };
 
 // 1. A window just opened: the yard first, and what wants its plants waits for them.
-const all = {}; for (const name of ['july', 'july_evening', 'august', 'september', 'october', 'october_noon', 'november']) all[name] = await get(name);
+const all = {}; for (const name of ['july', 'july_evening', 'july_night', 'august', 'september', 'october', 'october_noon', 'november']) all[name] = await get(name);
 const july = all.july, later = all.july_evening, noon = all.october_noon, november = all.november, first = shown('the first yard');
 permaOfferScene(july);
 permaLookAtPlant(july.plants[0]);
@@ -361,13 +406,36 @@ out.first = { says: text.textContent, plants: stands(), builds: HAND_ASKS.build 
               threads: _ahThreads && _ahThreads.length, asked: asked(), wrong: [..._ahWrong] };
 out.july = built(); out.july_pictures = pictures();
 
+// 1b. The light alone (the window's way of saying another hour): on into the night, and back to the day; and from hour to hour the sun goes along.
+const light = (sc) => { permaMoveLight(lightOf(sc)); landLight(); return { lit: lit(), built: built() }; };
+{ const n = HAND_ASKS.build, g = designGroup;
+  out.night = light(all.july_night); out.day = light(later);
+  permaMoveLight(lightOf(july));
+  const from = lit()[0], t0 = performance.now(); let between = 0;
+  await until(() => { if (lit()[0] !== from && _qkGlide) between++; return !_qkGlide; }, 'the sun');
+  out.glide = { moved: lit()[0] !== from, between: between, ms: performance.now() - t0, says: JSON.stringify(lastSceneObj.sun) === JSON.stringify(july.sun) };
+  permaMoveLight(lightOf(later)); permaSnapshot(64); out.picture = lit();          // (a picture is of the hour it was asked for)
+  out.still_there = designGroup === g && HAND_ASKS.build === n; }
+
+// 1c. Every dot of the canvas is solid when a frame has been drawn: the page behind it is seen through none (01-core.js, closeTheCanvas).
+{ const frame = () => { renderer.render(scene, camera); const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  const soft = (px) => { let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) n++; return n; }, cure = closeTheCanvas;
+  permaShowView('whole'); frame();
+  const now = frame(); closeTheCanvas = () => {}; const was = frame(); closeTheCanvas = cure;
+  let other = 0; for (let i = 0; i < now.length; i++) if (i % 4 !== 3 && now[i] !== was[i]) other++;
+  out.canvas = { now: soft(now), was: soft(was), other: other, dots: now.length / 4, cleared: renderer.getClearAlpha() }; }
+
 // 2. A slider dragged through three months builds the last. (As if the driver compiled beside the page, and took nine looks.)
 const plainly = programsToCome; let looks = 0; programsToCome = () => (looks < 9 ? ++looks : 0);
+const fringe = () => { let g = null; designGroup.traverse((m) => { if (m.name === 'fringe') g = m.geometry; }); return g; }, grass = fringe();
+let freed = 0; grass.addEventListener('dispose', () => freed++);
 let from = HAND_ASKS.build, group = designGroup, done = shown('October');
 for (const m of ['august', 'september', 'october']) { permaOfferScene(all[m]); await until(() => !_qkOffer || _qkOffer.plan, 'a plan'); out[m] = designGroup === group; }
 await done;
 out.dragged = { builds: HAND_ASKS.build - from, month: lastSceneObj.month };
 out.looks = looks; programsToCome = plainly;
+{ const sc = lastSceneObj; out.fringe = { kept: fringe() === grass && fringeOf(sc) === grass && !freed };      // (and another yard's is another)
+  out.fringe.another = fringeOf(Object.assign({}, sc, { surfaces: sc.surfaces.slice(1) })) !== grass && freed === 1; fringeOf(sc); }
 out.counted = Number.isFinite(quickBusyAt());
 
 // 3. Another hour of it: the light, and nothing is built.
@@ -427,8 +495,8 @@ handPhotograph = function (meshes) {
   for (const m of meshes) { const had = at.get(m.renderOrder); if (had && had !== m.material) out.level.push(had.customProgramCacheKey() + ' and ' + m.material.customProgramCacheKey()); at.set(m.renderOrder, m.material); }
   return take.apply(this, arguments);
 };
-permaSetScene(await get('july_evening')); out.evening = built(); out.evening_pictures = pictures();
-permaSetScene(await get('november')); out.november = built();
+permaSetScene(await get('july_night')); out.night = { lit: lit(), built: built() }; out.evening_pictures = pictures();
+permaSetScene(await get('november')); out.november = built(); out.after_a_night = lit()[5];
 // And of what is drawn whole, close to.
 const near = lastSceneObj.plants.filter((p) => p.common_name.startsWith('Creeping Juniper') || p.common_name.startsWith('Harebell'));
 out.order = [];
@@ -437,6 +505,8 @@ for (const p of near) {
   for (const b of _hand.buckets) for (const part of HAND_PARTS) for (const of of [b.far, b.near]) if (of && of[part]) out.order.push(['plant', part, of[part].renderOrder]);
   scene.traverse((m) => { if (/^part_(near|twig)$/.test(m.userData.part)) out.order.push(['part', m.userData.partBody || 'twig', m.renderOrder]); });
 }
+
+permaSetScene(await get('july_evening')); out.evening = built(); out.day = { lit: lit(), built: out.evening };
 
 // A material's name says which parts its program's text has: one name, one text, and no
 // two texts that differ only in their numbers (html/scene3d/01b-surface.js).
@@ -486,21 +556,26 @@ class TheLivePage(unittest.TestCase):
             raise unittest.SkipTest("no Chromium")
         ry.use_throwaway_database()
         from src.project import load_project
-        # A small yard with a bit of everything in it, and a juniper: its berries are cut to the length of the shoots they
-        # stand on, to the millimetre.
+        # A small yard with a bit of everything in it; a juniper, whose berries are cut to the length of the shoots they
+        # stand on, to the millimetre; and a grass whose heads shine by night.
         with open(ROOT / "docs" / "walks" / "the-ground.perma.geojson", encoding="utf-8") as f:
             design = json.load(f)
         lng, lat = next(f["geometry"]["coordinates"] for f in design["features"] if f["properties"].get("common_name") == "Shrubby Cinquefoil")
-        design["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng + 3e-5, lat]},
-                                   "properties": {"element_type": "plant", "plant_id": 0, "common_name": "Creeping Juniper", "feature_id": "pf_test", "quantity": 1}})
+        for n, name in enumerate(("Creeping Juniper", _SIMPLE)):
+            design["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng + 3e-5, lat + n * 2e-5]},
+                                       "properties": {"element_type": "plant", "plant_id": 0, "common_name": name, "feature_id": f"pf_test{n}", "quantity": 1}})
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "yard.perma.geojson")
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(design, f)
             design = load_project(path)
         routes = {f"/__yard/{name}.json": ry.scene(design, 5, month, hour) for name, month, hour in (
-            ("july", 7, 15), ("july_evening", 7, 18), ("august", 8, 15), ("september", 9, 15), ("october", 10, 15),
+            ("july", 7, 15), ("july_evening", 7, 18), ("july_night", 7, 23), ("august", 8, 15), ("september", 9, 15), ("october", 10, 15),
             ("october_noon", 10, 12), ("november", 11, 15))}
+        for made in routes.values():
+            for plant in made["plants"]:
+                if plant["common_name"] == _SIMPLE:
+                    plant["by_rule"] = True
         routes["/__yard/offered.js"], routes["/__yard/at_once.js"] = _OFFERED.encode(), _AT_ONCE.encode()
         routes["/__offered.html"] = (_PAGE % ("?threads=1", "offered")).encode()
         routes["/__at_once.html"] = (_PAGE % ("", "at_once")).encode()
@@ -536,6 +611,40 @@ class TheLivePage(unittest.TestCase):
         self.assertTrue(self.got["first"]["scene"], "the scene that came is the last one asked for")
         self.assertEqual(self.got["first"]["builds"], 1)
 
+    def test_another_hour_is_its_light_and_nothing_else(self):
+        """Said as two numbers (V4.86). From day to night and back too: until
+        then a slider that crossed dusk built the whole yard."""
+        for name in ("night", "day"):
+            for part in ("lit", "built"):
+                with self.subTest(name, part=part):
+                    mine, plain = self.got[name][part], self.at_once["out"][name][part]
+                    self.assertEqual([m for m, p in zip(mine, plain) if m != p], [])
+                    self.assertEqual(len(mine), len(plain))
+        night, day = self.got["night"]["lit"], self.got["day"]["lit"]
+        self.assertEqual((night[5], day[5]), ('["moon",true,"stars",true,"night",true]', '["moon",false,"stars",false,"night",false]'))
+        self.assertGreater(json.loads(day[6])[1], 0, "a flower that shines by night is among them")
+        self.assertNotEqual(night[6], day[6])
+        self.assertTrue(self.got["still_there"], "and nothing was built")
+
+    def test_the_sun_goes_along(self):
+        glide = self.got["glide"]
+        self.assertTrue(glide["moved"] and glide["says"])
+        self.assertGreater(glide["ms"], 150)
+        self.assertEqual(self.got["picture"], self.got["day"]["lit"], "a picture does not wait for it")
+
+    def test_a_day_built_after_a_night_has_no_moon(self):
+        self.assertEqual(self.at_once["out"]["after_a_night"], '["moon",false,"stars",false,"night",false]')
+
+    def test_the_page_is_seen_through_no_plant(self):
+        """The owner, 24 December 2026: "I also dislike the white/light border
+        the plants have from a distance". A plant drawn from its picture left
+        its soft edge in the canvas as a dot that could be seen through, on a
+        pale page; a picture read back from the canvas has nothing behind it,
+        and showed nothing of this."""
+        got = self.got["canvas"]
+        self.assertGreater(got["was"], got["dots"] / 500, "there are such edges in this view")
+        self.assertEqual((got["now"], got["other"]), (0, 0), "all solid, and every colour what it was")
+
     def test_threads_made_it(self):
         first = self.got["first"]
         self.assertGreater(first["threads"], 0)
@@ -546,6 +655,11 @@ class TheLivePage(unittest.TestCase):
         self.assertEqual([self.got[m] for m in ("august", "september", "october")], [True] * 3,
                          "the month that stood went on standing")
         self.assertEqual(self.got["dragged"], {"builds": 1, "month": 10})
+
+    def test_the_grass_along_the_edges_is_the_yards(self):
+        """And not the month's: a park's two hundred outlines were walked again
+        for every step of a slider."""
+        self.assertEqual(self.got["fringe"], {"kept": True, "another": True})
 
     def test_it_is_shown_when_it_has_been_drawn(self):
         """A new scene's first frame waits for its programs where the driver
