@@ -858,7 +858,7 @@ function woodyPartsNow() {
 function woodySheetsNow() {
   const out = [];
   for (const c of _WP_SHEETS.values()) {
-    const d = c.pic.map.image.data;
+    const d = handPhotoPixels(c.pic.map);
     let n = 0;
     for (let i = 3; i < d.length; i += 4) n += d[i];
     out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft });

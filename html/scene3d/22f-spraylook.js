@@ -218,7 +218,7 @@ function woodySpraysCan() {
   u.uCol.value.set(0.1, 0.4, 0.1); u.uBack.value.set(1, 1, 1); u.uTurns.value = 0; u.uQuilt.value = u.uSunk.value = u.uNet.value = 0; u.uVein.value.set(0, 4, 0.35, 0);
   const meshes = _spMeshes(B, 0), pic = handPhotograph(meshes, [{ az: 0, up: 0, at: 0, x: 0, y: 0, side: 16, box: [-0.5, 0.5, -0.5, 0.5] }], 16, 16, false);
   for (const m of meshes) m.geometry.dispose();
-  const mid = (16 * 7 + 7) * 4, a = pic && pic.map.image.data, n = pic && pic.faces.image.data, k = (8 * 3 + 3) * 4;
+  const mid = (16 * 7 + 7) * 4, a = pic && handPhotoPixels(pic.map), n = pic && handPhotoPixels(pic.faces), k = (8 * 3 + 3) * 4;
   _spCan = !!(pic && a[mid + 3] > 200 && a[mid + 1] > a[mid] + 20 && n[k + 2] > 200);
   if (pic) { pic.map.dispose(); pic.faces.dispose(); }
   if (!_spCan) console.warn('[scene3d] a branch end could not be photographed: crowns wear painted sprays');
@@ -249,7 +249,7 @@ function _spTake(sp, S) {
                  box: [t.box[0] + i * wide, t.box[1] + i * wide, t.box[2], t.box[3]] });
   });
   _hdLeafy.value = 0;                                      // no leaf: neither the month's colour nor a leaf's light is theirs
-  const pic = handPhotograph(meshes.concat(worn), views, 2 * w, 2 * h, false);
+  const pic = handPhotograph(meshes.concat(worn), views, 2 * w, 2 * h, false, 4);
   _hdLeafy.value = 1;
   for (const m of meshes) m.geometry.dispose();
   if (pic) pic.worn = worn.reduce((n, m) => n + m.userData.worn, 0);
@@ -273,7 +273,6 @@ function woodySprigLook(geo, p, month) {
     const pic = _spTake(sp, S);
     if (!pic) return null;
     const [w, h] = _spTile();
-    pic.map.anisotropy = 4;
     c = { key: key, sprig: sp, state: S.state, worn: pic.worn, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
           depth: _spDepth(pic.map, sp.row), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
     _SPRIG_LOOKS.set(key, c);

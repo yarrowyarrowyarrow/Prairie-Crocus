@@ -124,6 +124,9 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15ia-handcards.js',
   // V4.84 (F395): how much of the sky gets to each place in a made plant.
   'scene3d/15ib-handdepth.js',
+  // V4.86 (F396): how those pictures are taken, and a branch end's and a woody
+  // part's (22f, 22k): in one pass, and kept on the graphics card.
+  'scene3d/15ic-photograph.js',
   'scene3d/15j-byhand.js',
   'scene3d/15k-crocus.js',
   'scene3d/15l-bergamot.js',

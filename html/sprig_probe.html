@@ -134,7 +134,7 @@ function cast(w, tall) {
   R.setRenderTarget(null); R.setClearColor(was, wasA); rt.dispose(); geo.dispose();
   let laid = 0, cover = 0;
   for (let i = 0; i < buf.length; i += 4) if (buf[i] + buf[i + 1] + buf[i + 2] + buf[i + 3] < 1020) laid++;
-  const pic = look.map.image.data;
+  const pic = w.eval('handPhotoPixels')(look.map);
   for (let i = 3; i < pic.length; i += 4) cover += pic[i] / 255;
   return { laid: laid / (px * px), cover: cover / (pic.length / 4), through: look.row.through };
 }

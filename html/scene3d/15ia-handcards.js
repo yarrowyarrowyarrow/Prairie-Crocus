@@ -120,7 +120,7 @@ const HAND_CARD = {
 const _HD_DEG = Math.PI / 180;
 const _HAND_CARDS = new Map();          // key -> {geo, mat, pic: {map, faces}, shape, mb, used}
 const HAND_CLOCK = { value: 0 };         // seconds, by the loop's clock (15j-byhand.js: stepHandModels)
-let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0, _hdCardBuilt = 0;
+let _hdCardUsed = 0, _hdCardBuilt = 0;
 
 // Whether a picture's cover can be drawn as a share of a pixel: the canvas
 // keeps several samples a pixel (it asks for them: 01-core.js), and the share
@@ -486,7 +486,8 @@ function _hdCardShape(whole, mh) {
 // keeps the rows in their order from every height the picture is seen from.
 // And no row is under the ground.
 function handCardBends(all, c, s, v0, v1, n, slope, rise) {
-  const sum = new Float64Array(n), way = new Float64Array(n), step = (v1 - v0) / (n - 1);
+  const sum = new Float64Array(n), way = new Float64Array(n), step = (v1 - v0) / (n - 1), FX = new Float64Array(8), FZ = new Float64Array(8);
+  for (let k = 0; k < 8; k++) { FX[k] = Math.sin(k * Math.PI / 4); FZ[k] = Math.cos(k * Math.PI / 4); }
   for (const [p, f] of all) {
     for (let i = 0; i + 2 < f.length; i += 9) {          // one piece in three is plenty to go by
       const A = f[i] * 3, B = f[i + 1] * 3, D = f[i + 2] * 3;
@@ -495,7 +496,7 @@ function handCardBends(all, c, s, v0, v1, n, slope, rise) {
       const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
       const x = (p[A] + p[B] + p[D]) / 3, y = Math.max(0, (p[A + 1] + p[B + 1] + p[D + 1]) / 3), z = (p[A + 2] + p[B + 2] + p[D + 2]) / 3;
       for (let k = 0; k < 8; k++) {
-        const fx = Math.sin(k * Math.PI / 4), fz = Math.cos(k * Math.PI / 4), back = -(x * fx + z * fz);
+        const fx = FX[k], fz = FZ[k], back = -(x * fx + z * fz);
         const seen = Math.abs((nx * fx + nz * fz) * c + ny * s), at = Math.max(0, Math.min(n - 1.001, (y * c + back * s - v0) / step));
         const j = Math.floor(at), w = at - j;
         sum[j] += seen * (1 - w); way[j] += seen * (1 - w) * back; sum[j + 1] += seen * w; way[j + 1] += seen * w * back;
@@ -580,19 +581,8 @@ function _hdPhotoMaterial(kind, surf, how) {
   return mat;
 }
 
-// Photograph the whole model onto sheets `W` by `H` texels. Each view is
-// {az, up: where it is taken from, round the plant and overhead (radians);
-// x, y, side: its place on the sheet; box: [left, right, bottom, top] of what
-// is in it, from the point `at` up the plant's axis}. `floor`: leave out what
-// is under height 0. `how`: a model's own word on its leaves (handMaterial).
-// Still: a plant photographed swaying would lean. Returns
-// {map, faces}, two textures, or null where the renderer cannot (a lost
-// context; a page with none).
-//
-// Each is taken over nothing at all, so a texel holds its colour, and which way
-// it faces, **times how covered it is**, and the smaller copies the graphics
-// card makes of a sheet are then right: a flower two texels across is not
-// averaged with the emptiness round it. The shaders divide by the cover again.
+// Photograph the whole model onto sheets `W` by `H` texels (15ic-photograph.js says
+// what a view is). `how`: a model's own word on its leaves (handMaterial).
 function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
   if (typeof renderer === 'undefined' || !renderer) return null;
   const meshes = [], one = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1);
@@ -604,79 +594,6 @@ function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
     meshes.push(mesh);
   }
   return handPhotograph(meshes, views, W, H, floor);
-}
-
-// The same of any `meshes` whose materials write a colour and a facing. A view
-// is `side` texels square, or `side` by `tall`. (22d-woodysprays.js)
-function handPhotograph(meshes, views, W, H, floor) {
-  if (typeof renderer === 'undefined' || !renderer) return null;
-  if (!_hdCardRT || _hdCardRT.width !== W || _hdCardRT.height !== H) {
-    if (_hdCardRT) _hdCardRT.dispose();
-    _hdCardRT = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 });
-    _hdCardRT.textures[0].colorSpace = THREE.SRGBColorSpace;
-  }
-  if (!_hdCardScene) _hdCardScene = new THREE.Scene();
-  for (const mesh of meshes) { mesh.frustumCulled = false; _hdCardScene.add(mesh); }
-  const rt = _hdCardRT, wind = typeof windUniforms !== 'undefined' ? windUniforms.uWindAmp : { value: 0 }, keep = {
-    target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
-    auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate, wind: wind.value };
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1);
-  let map = null, faces = null;
-  try {
-    renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; wind.value = 0;
-    _hdFloor.value = floor ? 0 : -1e9;
-    renderer.setClearColor(0x000000, 0);
-    rt.scissorTest = false; rt.viewport.set(0, 0, W, H);
-    renderer.setRenderTarget(rt);
-    renderer.clear();
-    const gl = renderer.getContext();
-    gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 0.5, 0]);          // facing no way at all
-    rt.scissorTest = true;
-    for (const v of views) {
-      const tall = v.tall || v.side;
-      rt.viewport.set(v.x, v.y, v.side, tall); rt.scissor.set(v.x, v.y, v.side, tall);
-      [cam.left, cam.right, cam.bottom, cam.top] = v.box;
-      const c = Math.cos(v.up), s = Math.sin(v.up), x = -Math.sin(v.az), z = Math.cos(v.az);
-      const off = 4 * Math.max(cam.right, cam.top, -cam.bottom) + 4;
-      cam.far = 2 * off;
-      cam.up.set(-x * s, c, -z * s); cam.position.set(x * c * off, v.at + s * off, z * c * off); cam.lookAt(0, v.at, 0);
-      cam.updateProjectionMatrix();
-      renderer.setRenderTarget(rt);
-      renderer.render(_hdCardScene, cam);
-    }
-    map = new Uint8Array(W * H * 4); faces = new Uint8Array(W * H * 4);
-    renderer.readRenderTargetPixels(rt, 0, 0, W, H, map, undefined, 0);
-    renderer.readRenderTargetPixels(rt, 0, 0, W, H, faces, undefined, 1);
-  } catch (e) {
-    map = null;
-  } finally {
-    renderer.setRenderTarget(keep.target);
-    renderer.setClearColor(keep.colour, keep.alpha);
-    renderer.autoClear = keep.auto; renderer.shadowMap.autoUpdate = keep.shadows; wind.value = keep.wind;
-    for (const mesh of meshes) { _hdCardScene.remove(mesh); if (mesh.dispose) mesh.dispose(); }
-  }
-  if (!map) return null;
-  const sheet = (data, w, h) => {
-    const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
-    tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
-    tex.needsUpdate = true;
-    return tex;
-  };
-  // Half as fine will do for which way things face: a quarter of the memory.
-  const out = { map: sheet(map, W, H), faces: sheet(handCardHalf(faces, W, H), W >> 1, H >> 1) };
-  out.map.colorSpace = THREE.SRGBColorSpace;
-  return out;
-}
-
-// A sheet at half its size, each texel the mean of the four under it.
-function handCardHalf(from, width, height) {
-  const w = width >> 1, h = height >> 1, to = new Uint8Array(w * h * 4), row = width * 4;
-  for (let y = 0, o = 0; y < h; y++) {
-    for (let i = y * 2 * row, x = 0; x < w; x++, i += 4) {
-      for (let k = 0; k < 4; k++, i++, o++) to[o] = (from[i] + from[i + 4] + from[i + row] + from[i + row + 4] + 2) >> 2;
-    }
-  }
-  return to;
 }
 
 // The card for one kind of plant as it is drawn now, or null: cards off, or
@@ -732,7 +649,7 @@ function handCardsTrim() {
 function handCardsNow() {
   const out = [];
   for (const c of _HAND_CARDS.values()) {
-    const d = c.pic.map.image.data;
+    const d = handPhotoPixels(c.pic.map);
     let n = 0;
     for (let i = 3; i < d.length; i += 4) n += d[i];
     out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft,
@@ -755,4 +672,4 @@ if (typeof window !== 'undefined') {
   window.handCardsTurn = handCardsTurn;
   window.handCardsNow = handCardsNow;
 }
-if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf, handCardBends, handCardsOver, handCardView, handCardsTurn };
+if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardBends, handCardsOver, handCardView, handCardsTurn };
