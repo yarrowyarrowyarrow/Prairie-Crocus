@@ -81,8 +81,8 @@
   // slant (how far a vein leans forward), puff}.
   function quilt(B, at, dir, up, len, Q, tint, droop, fold) {
     const P = B.leaf, side = _hdUnit(_hdCross(up, dir)), out = handOutline(Q.peak, Q.foot, Q.tip, 0.85), hw = len * Q.wide * 0.5;
-    const put = (x, w, h, v) => _hdVert(P, _hdAdd(at, _hdAdd(_hdMul(dir, x * len), _hdAdd(_hdMul(side, w), _hdMul(up, h + fold * Math.abs(w) + len * (0.08 * x - droop * x * x))))),
-                                        [tint[0] * v, tint[1] * v, tint[2] * v], 9, 0);
+    const put = (x, w, h, v, net) => _hdVert(P, _hdAdd(at, _hdAdd(_hdMul(dir, x * len), _hdAdd(_hdMul(side, w), _hdMul(up, h + fold * Math.abs(w) + len * (0.08 * x - droop * x * x))))),
+                                             [tint[0] * v, tint[1] * v, tint[2] * v], net == null ? 9 : 1.42, net == null ? 0 : Math.max(0, Math.min(1.45, net)));
     if (!B.whole()) {
       const b = P.pos.length / 3;
       put(0, 0, 0, 0.95); put(Q.peak, -hw, 0, 1); put(Q.peak, hw, 0, 1); put(1, 0, 0, 1);
@@ -98,11 +98,13 @@
     // The veins are the darkest of it, a tooth's end and the cushions the palest.
     for (const s of [-1, 1]) for (let i = 0; i <= n; i++) {
       const a = V[i], z = V[i + 1], b = P.pos.length / 3, t = a.t + (z ? (i ? 0.26 : 0.5) * (z.t - a.t) : 0.35 * (1 - a.t)), nw = hw * out(t) * (i ? 1 - Q.bite : 1);
-      const far = z || { m: 1, t: 1, w: 0 };
-      put((a.m + far.m + a.t + far.t) / 4, s * (z ? 0.27 * (a.w + far.w) : 0.42 * a.w), Q.puff * (far.t - a.t) * len * (i ? (z ? 1 : 0.5) : 0.5), 1.09);
-      put(a.m, 0, 0, 0.74); put(a.t, s * a.w, 0, i ? 0.93 : 0.82); put(t, s * nw, 0, 1.03);
-      if (z) put(z.t, s * z.w, 0, 0.93);
-      put(far.m, 0, 0, z ? 0.74 : 0.98);
+      // The net of small veins across a cushion is the viewer's leaf relief's
+      // (01c-leaves.js), which reads it from `uv`: y along the vein, x still.
+      const far = z || { m: 1, t: 1, w: 0 }, run = _hdUnit([(i ? a.t - a.m : 0.5) * len, i ? a.w : hw * 0.5, 0]), net = (x, w) => 0.1 + 3.6 * ((x - a.m) * run[0] + w / len * run[1]);
+      put((a.m + far.m + a.t + far.t) / 4, s * (z ? 0.27 * (a.w + far.w) : 0.42 * a.w), Q.puff * (far.t - a.t) * len * (i ? (z ? 1 : 0.5) : 0.5), 1.09, net((a.m + far.m + a.t + far.t) / 4, z ? 0.27 * (a.w + far.w) : 0.42 * a.w));
+      put(a.m, 0, 0, 0.74, net(a.m, 0)); put(a.t, s * a.w, 0, i ? 0.93 : 0.82, net(a.t, a.w)); put(t, s * nw, 0, 1.03, net(t, nw));
+      if (z) put(z.t, s * z.w, 0, 0.93, net(z.t, z.w));
+      put(far.m, 0, 0, z ? 0.74 : 0.98, net(far.m, 0));
       const m = z ? 5 : 4;
       for (let j = 0; j < m; j++) { const p = b + 1 + j, q = b + 1 + (j + 1) % m; if (s > 0) P.idx.push(b, q, p); else P.idx.push(b, p, q); }
     }

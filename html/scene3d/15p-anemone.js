@@ -103,7 +103,7 @@
 //   * **the flower** (133985452, white, from above; 448097071, a small green
 //     one, side on): one to a stalk, five sepals twice as long as broad, each
 //     drawn to a small bent point; an egg of green pistils, every one with a
-//     white tip, in a ring of forty stamens. Those two flowers are not alike:
+//     white tip, in a ring of forty-odd stamens. Those two flowers are not alike:
 //     drawn between them, 2.6 cm across, white with a green foot;
 //   * **the thimble** (305494704, 285970775): 2.4 cm by 1.5, set with some 240
 //     fat green cones in close spirals, each with a dark hooked tip, white wool
@@ -177,7 +177,7 @@
     'anemone virginiana': {
       green: '#4f8239', white: '#f6f6ec', foot: '#c3d28e', under: '#dfe6c8', dome0: '#7f9c42', dome1: '#a5bd62',
       anther: '#d9d160', fil: '#f1f3dc', stem: '#93a45a', bud: '#cfdab0', bur0: '#8f9c4c', bur1: '#a08d62', wool: '#ece7da',
-      broad: 0.5, dome: 1.25, sepals: [5, 1.2], point: [0.5, 0.42, 0.9, 0.9], core: 0.22, stamen: [0.33, 0.15, 50, 1.1], seeds: [64, 240], less: 0.03,
+      broad: 0.5, dome: 1.25, sepals: [5, 1.2], point: [0.5, 0.42, 0.9, 0.9], core: 0.22, stamen: [0.33, 0.15, 44, 1.1], seeds: [64, 240], less: 0.03,
       fan: [{ half: 0.8, at: 0.53, lobe: 0.27, side: 0.95, cut: 0.34, fall: 0.17, bite: 0.05, teeth: 6, pleat: 0.026, roll: 0.3 },
             { half: 0.54, at: 0.37, lobe: 0.17, side: 0.8, cut: 0.58, fall: 0.42, bite: 0.07, teeth: 6, pleat: 0.026, roll: 0.7, tint: [0.8, 0.5, 0.62] }],
       clump: { leaves: [10, 9, 5], stalk: 0.32, part: [0.062, 0.11], parts: 3, fan: 4.1, stems: [5, 4, 2], out: 0.08, lean: 0.17,
