@@ -365,31 +365,28 @@ function groundcoverBucket(p) {
   return i == null ? hashPid(p.plant_id) : i;
 }
 
+// Shrubs (SHRUB_CACHE) and herbs (HERB_CACHE) are built per-profile on demand; the
+// rest are these shared variant arrays, each one built when a plant asks for it
+// (V4.86: every yard built them all, four horsetails for a quarter of a second).
 function buildArchetypes() {
-  if (ARCH) return;
-  // Shrubs (SHRUB_CACHE) and herbs (HERB_CACHE) are built per-profile on demand;
-  // the rest are the cheap shared variant arrays.
-  const ground = [], grass = [], aquatic = [];
-  const glb = (kind, i) =>
-    useGLB() && window.glbLayerArch && window.glbLayerArch(kind, i);
-  // Groundcover ships one unit per (blade class × grain class) its 32 species
-  // use, so the count comes from the manifest rather than a hard-coded 2. Two
-  // procedural seeds remain the fallback when there are no baked models.
-  const nGround = (useGLB() && window.glbLayerCount
-                   && window.glbLayerCount('groundcover')) || 0;
-  if (nGround) {
-    for (let i = 0; i < nGround; i++) ground.push(glb('groundcover', i));
-  } else {
-    [331, 379].forEach((sd) => ground.push(buildGroundcoverGeo(mulberry32(sd))));
-  }
-  [421, 457, 503].forEach((sd, i) =>
-    grass.push(glb('grass', i) || buildGrassGeo(mulberry32(sd))));
-  [541, 587, 631].forEach((sd, i) =>
-    aquatic.push(glb('aquatic', i) || buildAquaticGeo(mulberry32(sd))));
-  // Plain, whorled at the middle nodes, whorled throughout, mare's-tail.
-  const horsetail = [0, 1, 2, 3].map((v) => buildHorsetailGeo(mulberry32(811 + 37 * v), v));
-  ARCH = { ground, grass, aquatic, horsetail };
+  if (!ARCH) ARCH = { ground: [], grass: [], aquatic: [], horsetail: [] };
 }
+const _glbLayer = (kind, i) => useGLB() && window.glbLayerArch && window.glbLayerArch(kind, i);
+// Groundcover ships one unit per (blade class × grain class) its 32 species
+// use, so the count comes from the manifest rather than a hard-coded 2. Two
+// procedural seeds remain the fallback when there are no baked models.
+const _archMany = {
+  ground: () => (useGLB() && window.glbLayerCount && window.glbLayerCount('groundcover')) || 2,
+  grass: () => 3, aquatic: () => 3,
+  horsetail: () => 4,           // plain, whorled at the middle nodes, whorled throughout, mare's-tail
+};
+const _ARCH_MAKE = {
+  ground: (v) => _glbLayer('groundcover', v) || buildGroundcoverGeo(mulberry32([331, 379][v % 2])),
+  grass: (v) => _glbLayer('grass', v) || buildGrassGeo(mulberry32([421, 457, 503][v])),
+  aquatic: (v) => _glbLayer('aquatic', v) || buildAquaticGeo(mulberry32([541, 587, 631][v])),
+  horsetail: (v) => buildHorsetailGeo(mulberry32(811 + 37 * v), v),
+};
+function layerArch(layer, v) { return ARCH[layer][v] || (ARCH[layer][v] = _ARCH_MAKE[layer](v)); }
 
 
 // Presets for the surfaces that vary BY SPECIES (F63). `surfaceMaterial(preset,
@@ -606,8 +603,8 @@ function morphOf(p, family) {
   };
 }
 
-function buildHerbLayer(list, month, year, terrain) {
-  if (!list || !list.length) return;
+// Which of a herb's bodies each of `list` wears, and who else does.
+function herbBuckets(list) {
   const buckets = {};
   for (const p of list) {
     const own = window.leafyKeyFor && leafyKeyFor(p);   // its own numbers (V3.48)
@@ -627,9 +624,15 @@ function buildHerbLayer(list, month, year, terrain) {
       || { formName, v, vkey, surf, morph: own ? p : morphOf(p, 'herb'), items: [] })
       .items.push(p);
   }
+  return buckets;
+}
+function herbArchOf(b) { return getHerbArch(b.formName, b.v, b.vkey, b.morph); }
+
+function buildHerbLayer(list, month, year, terrain) {
+  if (!list || !list.length) return;
+  const buckets = herbBuckets(list);
   for (const key in buckets) {
-    const { formName, v, vkey, morph, surf, items } = buckets[key];
-    const arch = getHerbArch(formName, v, vkey, morph);
+    const { surf, items } = buckets[key], arch = herbArchOf(buckets[key]);
     const places = items.map(p => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     const mesh = instancedMesh(arch, total,
@@ -802,7 +805,7 @@ function buildPlants(group, plants, month, year, terrain) {
   buildHerbLayer(byKind.herb, month, year, terrain);
 
   // Grasses / sedges / rushes — dense flat-blade tufts (V1.92).
-  buildLayer(byKind.grass, 3, MATS.blade, (v) => ARCH.grass[v],
+  buildLayer(byKind.grass, _archMany.grass(), MATS.blade, (v) => layerArch('grass', v),
              (p) => [Math.max(0.16, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.16, p.canopy_m)], month, year, false, terrain,
              (p) => aspectBucket(p, 'grass'));
@@ -811,13 +814,13 @@ function buildPlants(group, plants, month, year, terrain) {
 
   // Aquatic / emergent marsh plants — tall erect reed/strap-leaf clumps; the
   // cattail's brown spike comes from the flower layer (V1.92).
-  buildLayer(byKind.aquatic, 3, MATS.blade, (v) => ARCH.aquatic[v],
+  buildLayer(byKind.aquatic, _archMany.aquatic(), MATS.blade, (v) => layerArch('aquatic', v),
              (p) => [Math.max(0.18, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.18, p.canopy_m)], month, year, false, terrain,
              (p) => aspectBucket(p, 'aquatic'));
   // Horsetails — jointed stems, whorled or plain as the species records its
   // branching (V2.89, 14-layers.js buildHorsetailGeo).
-  buildLayer(byKind.horsetail, ARCH.horsetail.length, MATS.blade, (v) => ARCH.horsetail[v],
+  buildLayer(byKind.horsetail, _archMany.horsetail(), MATS.blade, (v) => layerArch('horsetail', v),
              (p) => [Math.max(0.1, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.1, p.canopy_m)], month, year, false, terrain,
              horsetailBucket);
@@ -832,8 +835,8 @@ function buildPlants(group, plants, month, year, terrain) {
 
   // Groundcover — a creeping mat of REAL leaves since V2.29 (it was faceted
   // domes), so each species gets the unit carrying its own leaf outline.
-  buildLayer(byKind.groundcover, ARCH.ground.length, MATS.leaf,
-             (v) => ARCH.ground[v],
+  buildLayer(byKind.groundcover, _archMany.ground(), MATS.leaf,
+             (v) => layerArch('ground', v),
              (p) => [Math.max(0.18, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.18, p.canopy_m)], month, year, true, terrain,
              groundcoverBucket);

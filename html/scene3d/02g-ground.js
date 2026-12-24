@@ -22,6 +22,10 @@
 //                        null where no picture could be taken, and the caller
 //                        keeps the painted look.
 //
+// In three parts since V4.86 (F396), so that a yard need not wait for them:
+// groundBuilt is arithmetic, groundPictured the page's, groundRead arithmetic
+// again, and a background thread does the first and the last (28gc-aheadground.js).
+//
 // Lengths are metres. A square's corner is (0, 0), x is east, y is north, z is
 // up, and what crosses one side comes back in at the other.
 
@@ -105,12 +109,7 @@ function groundPen(size, room) {
       for (let i = t0; i < t1; i += 3) P.tri(P.idx[i] + by, P.idx[i + 1] + by, P.idx[i + 2] + by);
     }
   };
-  P.geometry = () => {
-    const g = new THREE.BufferGeometry(), part = (d) => new THREE.BufferAttribute(d.slice(0, P.n * 3), 3);
-    g.setAttribute('position', part(P.pos)); g.setAttribute('normal', part(P.nor)); g.setAttribute('aCol', part(P.col)); g.setAttribute('aGrain', part(P.gra));
-    g.setIndex(new THREE.BufferAttribute(P.idx.slice(0, P.t), 1));
-    return g;
-  };
+  P.arrays = () => ({ position: P.pos.slice(0, P.n * 3), normal: P.nor.slice(0, P.n * 3), aCol: P.col.slice(0, P.n * 3), aGrain: P.gra.slice(0, P.n * 3), index: P.idx.slice(0, P.t) });
   return P;
 }
 
@@ -462,8 +461,9 @@ void main() {
 
 // `geo` seen from straight above: what lies in [x, y, wide, tall], W by H
 // texels, as two arrays of bytes, colour and face. Null where the machine
-// cannot. It leaves the renderer as it found it.
-function _gdPhotograph(geo, span, deep, W, H, heap) {
+// cannot. It leaves the renderer as it found it. `later`: a promise of the same,
+// kept when the graphics card has drawn it; without, the page waits for the card.
+function _gdPhotograph(geo, span, deep, W, H, heap, later) {
   if (typeof renderer === 'undefined' || !renderer) return null;
   if (!_gdStage) { _gdStage = new THREE.Scene(); _gdCamera = new THREE.Camera(); _gdPhoto = _gdPhotoMat(); }
   const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 }), mat = _gdPhoto;
@@ -472,14 +472,19 @@ function _gdPhotograph(geo, span, deep, W, H, heap) {
   const mesh = new THREE.Mesh(geo, mat), keep = { target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
     auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate };
   mesh.frustumCulled = false; _gdStage.add(mesh);
-  let map = null, face = null;
+  let map = null, face = null, come = null;
   try {
     renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(rt); renderer.clear();
     renderer.render(_gdStage, _gdCamera);
     map = new Uint8Array(W * H * 4); face = new Uint8Array(W * H * 4);
-    renderer.readRenderTargetPixels(rt, 0, 0, W, H, map, undefined, 0);
-    renderer.readRenderTargetPixels(rt, 0, 0, W, H, face, undefined, 1);
+    if (later) {
+      come = Promise.all([map, face].map((to, i) => renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H, to, undefined, i)));
+      const gl = renderer.getContext(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);      // or the next one to read a picture at once could not
+    } else {
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, map, undefined, 0);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, face, undefined, 1);
+    }
   } catch (e) {
     map = null;
   } finally {
@@ -487,7 +492,8 @@ function _gdPhotograph(geo, span, deep, W, H, heap) {
     renderer.autoClear = keep.auto; renderer.shadowMap.autoUpdate = keep.shadows;
     _gdStage.remove(mesh); geo.dispose(); rt.dispose();
   }
-  return map && map.some((v) => v > 0) ? { map, face } : null;
+  const got = () => (map && map.some((v) => v > 0) ? { map, face } : null);
+  return later ? Promise.resolve(come).then(got) : got();
 }
 
 // A square's own patches would show across a yard as a grid, each a metre from
@@ -556,7 +562,7 @@ function groundMeans(of, map, face, W) {
     const seen = [];
     for (let k = 0; k < SAMPLES; k++) {
       const a = rng() * 6.283; let x = rng() * M, y = rng() * M;
-      while (map[at(x, y) + 3] < 250) { x = rng() * M; y = rng() * M; }        // stones alone: only where there is one
+      for (let k = 0; k < 4000 && map[at(x, y) + 3] < 250; k++) { x = rng() * M; y = rng() * M; }        // stones alone: only where there is one (and a picture may have none)
       const i = run < 0.5 ? at(x, y) : meet(x, y, 1, Math.cos(a) * run / steps, Math.sin(a) * run / steps, -0.999 / steps, steps);
       seen.push(i < 0 || map[i + 3] < 250 ? at(x, y) : i);
     }
@@ -589,14 +595,20 @@ function _gdTexture(data, w, h, colour, wrap, fine) {
   return t;
 }
 
+// A picture's colour, all of it.
+function _gdTone(map) {
+  const all = [0, 0, 0];
+  for (let i = 0; i < map.length; i += 4) for (let k = 0; k < 3; k++) all[k] += map[i + k];
+  return all.map((v) => v / (map.length / 4));
+}
+
 // A fringe is a cut-out: what is not blade is see-through, but for the dark the
-// grass throws on what lies under its edge.
-function _gdCutOut(of, map, face, W, H, like) {
-  const mean = [0, 0, 0], want = [0, 0, 0]; let n = 0;
+// grass throws on what lies under its edge. `want`: the lawn's own colour (_gdTone).
+function _gdCutOut(of, map, face, W, H, want) {
+  const mean = [0, 0, 0]; let n = 0;
   for (let i = 0; i < map.length; i += 4) if (map[i + 3] > 250) { n++; for (let k = 0; k < 3; k++) mean[k] += map[i + k]; }
-  for (let i = 0; i < like.length; i += 4) for (let k = 0; k < 3; k++) want[k] += like[i + k];
   // The same colour, seen from above, as the lawn it hangs from.
-  for (let k = 0; k < 3; k++) { mean[k] /= n || 1; want[k] /= like.length / 4; }
+  for (let k = 0; k < 3; k++) mean[k] /= n || 1;
   for (let i = 0; i < map.length; i += 4) for (let k = 0; k < 3; k++) map[i + k] = Math.min(255, map[i + k] * want[k] / (mean[k] || 1));
   const wave = groundWave(83, 23), root = groundWave(84, 41);
   for (let y = 0, i = 0; y < H; y++) {
@@ -626,25 +638,49 @@ function _gdAlone(map, face, chance) {
   }
 }
 
+// The pieces of a square, as arrays: the same whatever the detail.
+function groundBuilt(kind) {
+  const of = GROUND_OF[kind], P = groundPen(of.size, 200000);
+  GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
+  return P.arrays();
+}
+// Their picture from above, W by H, as _gdPhotograph gives it.
+function groundPictured(kind, built, W, H, later) {
+  const of = GROUND_OF[kind], geo = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal', 'aCol', 'aGrain']) geo.setAttribute(k, new THREE.BufferAttribute(built[k], 3));
+  geo.setIndex(new THREE.BufferAttribute(built.index, 1));
+  return _gdPhotograph(geo, [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap, later);
+}
+// What the picture comes to: even, with how much sky each place sees, and what an
+// eye far off sees of it. `map` and `face` are changed where they are. `want` for a fringe.
+function groundRead(kind, map, face, W, H, want) {
+  const of = GROUND_OF[kind], whole = !of.tpx;
+  if (of.make === 'stepping' || of.alone || of.chance) _gdAlone(map, face, of.chance); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(map, W);
+  if (!of.chance) groundOpenness(face, W, H, of.deep * W / of.size, whole);
+  if (!whole) _gdCutOut(of, map, face, W, H, want);
+  // Its colour as a whole, as light adds colours up.
+  const mid = [0, 0, 0]; for (let i = 0; i < map.length; i += 28) for (let k = 0; k < 3; k++) mid[k] += Math.pow(map[i + k] / 255, 2.2);
+  return { map, face, mid: mid.map((v) => v / (map.length / 28)), mean: whole && !of.chance ? groundMeans(of, map, face, W) : null };
+}
+function groundMade(kind, read, W, H) {
+  const of = GROUND_OF[kind], wrap = of.tpx ? 'along' : true;
+  return { of, size: of.size, deep: of.deep, mid: new THREE.Vector3(...read.mid), map: _gdTexture(read.map, W, H, true, wrap, 4), face: _gdTexture(read.face, W, H, false, wrap, 2),
+           mean: read.mean ? _gdTexture(read.mean, GROUND_MEAN, GROUND_MEAN, false, false) : null };
+}
+
 // Half as fine at Balanced as at Lifelike: a quarter of the memory, and of the time.
-const GROUND_SQUARES = {};
+const GROUND_SQUARES = {}, _GROUND_BUILT = new Map();       // (the second: pieces a thread worked out, until they are photographed)
+function groundSize(kind) { const of = GROUND_OF[kind], fine = QUALITY > 1 ? 1 : 2; return { key: kind + '|' + fine, W: of.px / fine, H: (of.tpx || of.px) / fine }; }
 function groundSquare(kind) {
-  const fine = QUALITY > 1 ? 1 : 2, key = kind + '|' + fine;
+  const of = GROUND_OF[kind];
+  if (!of || !GROUND_MAKE[of.make]) return null;
+  const { key, W, H } = groundSize(kind);
   if (key in GROUND_SQUARES) return GROUND_SQUARES[key];
-  const of = GROUND_OF[kind]; let made = null;
-  if (of && GROUND_MAKE[of.make] && (!of.like || groundSquare(of.like))) {
-    const P = groundPen(of.size, 200000), W = of.px / fine, H = of.tpx ? of.tpx / fine : W, whole = !of.tpx;
-    GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
-    const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
-    if (got) {
-      if (of.make === 'stepping' || of.alone || of.chance) _gdAlone(got.map, got.face, of.chance); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
-      if (!of.chance) groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
-      if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
-      // Its colour as a whole, as light adds colours up.
-      const mid = [0, 0, 0]; for (let i = 0; i < got.map.length; i += 28) for (let k = 0; k < 3; k++) mid[k] += Math.pow(got.map[i + k] / 255, 2.2);
-      made = { of, size: of.size, deep: of.deep, mid: new THREE.Vector3(...mid.map((v) => v / (got.map.length / 28))), map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
-               mean: whole && !of.chance ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
-    }
+  const like = of.like && groundSquare(of.like); let made = null;
+  if (!of.like || like) {
+    const got = groundPictured(kind, _GROUND_BUILT.get(kind) || groundBuilt(kind), W, H);
+    if (got) made = groundMade(kind, groundRead(kind, got.map, got.face, W, H, like && _gdTone(like.map.image.data)), W, H);
   }
+  _GROUND_BUILT.delete(kind);
   return GROUND_SQUARES[key] = made;
 }

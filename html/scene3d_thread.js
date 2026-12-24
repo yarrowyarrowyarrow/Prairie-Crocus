@@ -45,6 +45,9 @@ const THREAD_DOES = {
     return out;
   },
   bark(m) { return barkBytes(m.name); },
+  // The pieces of a square of ground, and what its picture comes to (02g-ground.js).
+  ground(m) { return groundBuilt(m.kind); },
+  square(m) { return groundRead(m.kind, m.map, m.face, m.W, m.H, m.want); },
 };
 
 // The arrays of an answer, handed over and not copied.

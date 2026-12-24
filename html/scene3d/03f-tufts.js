@@ -433,17 +433,21 @@ function tuftHeads(p, month) {
   return fadeColor(c.lerp(HEAD_STRAW, k), p.opacity);
 }
 
-function buildTuftLayer(list, month, year, terrain) {
-  if (!list || !list.length) return;
+function tuftBuckets(list) {
   const VARIANTS = 2, buckets = {};
   for (const p of list) {
     const v = hashPid(p.plant_id) % VARIANTS;
     const k = tuftKeyFor(p) + '|' + v;
     (buckets[k] = buckets[k] || { v, items: [] }).items.push(p);
   }
+  return buckets;
+}
+function tuftArchOf(b) { return getTuftArch(b.items[0], b.v); }
+function buildTuftLayer(list, month, year, terrain) {
+  if (!list || !list.length) return;
+  const buckets = tuftBuckets(list);
   for (const key in buckets) {
-    const { v, items } = buckets[key];
-    const arch = getTuftArch(items[0], v);
+    const { items } = buckets[key], arch = tuftArchOf(buckets[key]);
     const places = items.map(p => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     const meshes = ['body', 'stems', 'heads'].map(part =>

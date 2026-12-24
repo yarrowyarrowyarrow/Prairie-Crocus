@@ -342,6 +342,8 @@ window.SCENE3D_CHUNKS = [
   // and 22k-woodyparts.js what a scene needs. Its steps are called by 28h-quick.js.
   'scene3d/28g-ahead.js',
   'scene3d/28ga-links.js',
+  // V4.86 (F396): and the squares its ground is drawn with (02g-ground.js).
+  'scene3d/28gb-aheadground.js',
   // V4.86 (F396): what a change of scene need not do, and when it does the
   // rest. After every chunk that wraps permaSetScene, which it wraps too: what
   // it skips they must not hear of. Its step is called from the render loop.
@@ -351,10 +353,24 @@ window.SCENE3D_CHUNKS = [
   // guarded, and only a person's click asks it for a move, long after load.
   'scene3d/29-camera.js',
 ];
-// Those a background thread runs too (../scene3d_thread.js): bark, and the made
-// plants with the shrubs' parts. They are arithmetic, and touch no page.
+// Those a background thread runs too (../scene3d_thread.js): bark, the ground, and the
+// made plants with the shrubs' parts. They are arithmetic, and touch no page.
 window.SCENE3D_THREAD = window.SCENE3D_CHUNKS.filter((name, i, all) => {
   const at = (n) => all.findIndex((f) => f.endsWith(n)), from = (a, b) => i >= at(a) && i < at(b);
-  return i === at('/02f-bark.js') || i === at('/15ia-handcards.js') || i === at('/15ib-handdepth.js') || i === at('/15id-handgeo.js')
+  return from('/02f-bark.js', '/03-herbs.js') || i === at('/15ia-handcards.js') || i === at('/15ib-handdepth.js') || i === at('/15id-handgeo.js')
     || from('/15j-byhand.js', '/16-editing.js') || from('/22k-woodyparts.js', '/23-pond.js');
 });
+// How many, one fewer than the machine has cores; and one of them, told what to load.
+window.SCENE3D_THREADS = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
+window.sceneThread = function () {
+  const w = new Worker('scene3d_thread.js');
+  w.postMessage({ files: window.SCENE3D_THREAD, three: new URL('vendor/three/three.core.js', document.baseURI).href });
+  return w;
+};
+// The app's window asks for them in its address (src/map3d_widget.py), and they load
+// beside the page: by the time it has a yard to make they have been ready a while.
+// Elsewhere they start when something is first made ahead (scene3d/28g-ahead.js).
+window.SCENE3D_STARTED = [];
+if (/[?&]threads=1\b/.test(location.search) && typeof Worker === 'function') {
+  try { while (window.SCENE3D_STARTED.length < window.SCENE3D_THREADS) window.SCENE3D_STARTED.push(window.sceneThread()); } catch (e) { /* then without */ }
+}

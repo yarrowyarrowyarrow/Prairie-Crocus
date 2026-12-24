@@ -487,11 +487,17 @@ function hedgeShoots(shape, size, per, seed, into, above) {
   return geo;
 }
 
+// Which of the squares above a hedge is drawn with this month: 'hedge_' and 'sprig_' of it.
+function hedgeOf(key, month) {
+  const turning = typeof sceneSeason === 'object' && sceneSeason && sceneSeason.leaves === 'turning';
+  return !HEDGE_LOOK[key].evergreen && seasonLeavesDown(month) ? 'bare' : key + (turning && HEDGE_LEAF[key].fall ? '_fall' : '');
+}
+
 // Every hedge of one kind, [points, height, width] each. False where it cannot be
 // drawn this way, and the caller draws its plain box.
 function buildHedge(group, key, hedges, terrain, month) {
-  const look = HEDGE_LOOK[key], bare = !look.evergreen && seasonLeavesDown(month), snow = seasonSnow(month), leaves = typeof sceneSeason === 'object' && sceneSeason && sceneSeason.leaves;
-  const tint = seasonLeavesDown(month) ? HEDGE_BARE[key] : leaves === 'young' ? HEDGE_YOUNG[key] : null, of = bare ? 'bare' : key + (leaves === 'turning' && HEDGE_LEAF[key].fall ? '_fall' : '');
+  const of = hedgeOf(key, month), bare = of === 'bare', snow = seasonSnow(month), leaves = typeof sceneSeason === 'object' && sceneSeason && sceneSeason.leaves;
+  const tint = seasonLeavesDown(month) ? HEDGE_BARE[key] : leaves === 'young' ? HEDGE_YOUNG[key] : null;
   const body = uprightMat('hedge_' + of, bare ? 'sprigs' : 'leaves', tint, snow), sprig = body && uprightMat('sprig_' + of, 'sprigs', tint, snow);
   if (!sprig) return false;
   const shapes = hedges.map(([pts, h, w]) => hedgeShape(pts, h, w, key, terrain, bare ? Math.min(0.12, w * 0.12) : 0.035));

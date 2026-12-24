@@ -22,12 +22,12 @@
 //     plants into meshes (04-quality.js, 03d-woody.js, 15j-byhand.js,
 //     22k-woodyparts.js), so the two cannot disagree;
 //   * **threads** (scene3d_thread.js) do what is arithmetic: the geometry of
-//     the made plants and of the shrubs' parts, and the barks;
+//     the made plants and of the shrubs' parts, the barks, and the pieces of
+//     the ground and what their picture comes to (28gb-aheadground.js);
 //   * **the page** does the rest, a few ms of each frame: bodies, and the
 //     photographs, never more of those than the graphics card is keeping up with.
 
 const AHEAD = {
-  threads: 3,               // at most, and one fewer than the machine has cores
   each: 2,                  // asked of a thread at once, so the next is there when it has done one
   rest: 45000,              // ms with nothing to do before the threads are let go
   hurry: 24, quiet: 7,      // ms of a frame for what only the page can do: for a scene that is waited for, and looking ahead
@@ -63,15 +63,12 @@ let _ahQueue = [];                       // jobs for the threads, the first firs
 function _ahStart() {
   if (_ahThreads) return _ahThreads.length > 0;
   _ahThreads = [];
-  const files = window.SCENE3D_THREAD;
-  if (typeof Worker !== 'function' || !files || !files.length) return false;
-  const many = Math.max(1, Math.min(AHEAD.threads, (navigator.hardwareConcurrency || 4) - 1));
-  for (let i = 0; i < many; i++) {
+  if (typeof Worker !== 'function' || !window.sceneThread) return false;
+  for (let i = 0; i < window.SCENE3D_THREADS; i++) {
     const th = { w: null, on: new Set() };
-    try { th.w = new Worker('scene3d_thread.js'); } catch (e) { break; }
+    try { th.w = window.SCENE3D_STARTED.shift() || window.sceneThread(); } catch (e) { break; }      // (chunks.js)
     th.w.onmessage = (e) => _ahAnswer(th, e.data);
     th.w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); _ahLost(th, e.message || 'a thread stopped'); };
-    th.w.postMessage({ files: files, three: new URL('vendor/three/three.core.js', document.baseURI).href });
     _ahThreads.push(th);
   }
   _ahLast = performance.now();
@@ -113,35 +110,38 @@ function _ahLost(th, why) {
 }
 // Nothing asked of them for a while: they are let go, and started again when wanted.
 function _ahRest(now) {
+  if (!_ahThreads && window.SCENE3D_STARTED.length && now > AHEAD.rest) _ahStart();      // started with the page (chunks.js), and not wanted since
   if (!_ahThreads || !_ahThreads.length || _ahAsked.size || _ahQueue.length || now - _ahLast < AHEAD.rest) return;
   for (const th of _ahThreads) th.w.terminate();
   _ahThreads = null;
+  handPhotoRest();
 }
 
 // ── what a scene needs ──────────────────────────────────────────────────────
-// Geometry (and bark) is {key, ask, has, take, make}: what a thread is told, whether
-// it is there, how it is put there, and how the page makes it. What only the page
-// can do is {key, after: a geometry it is made from, body: whether it is made from a
-// baked one, make}, and a `make` finds its own work done where it was.
+// A thread's job is {key, ask, first, has, take, make}: what it is told, how early
+// (the greater the sooner), whether what it makes is there, how that is put there,
+// and how the page makes it. While `ask` is null it cannot be asked yet. What only
+// the page can do is {key, make, ready, body: whether it is made from a baked body},
+// and a `make` finds its own work done where it was.
+function _ahThread(plan, job) {
+  if (!plan.seen.has(job.key)) { plan.seen.set(job.key, job); plan.geos.push(job); }
+  return plan.seen.get(job.key);
+}
 function _ahGeo(plan, model, of, stage, v, lod, H, W, shape) {
   const key = handGeoKey(model, stage, v, lod, H, W);
-  if (!plan.seen.has(key)) {
-    plan.seen.add(key);
-    plan.geos.push({ key: key, ask: Object.assign({ what: 'plant', stage: stage, v: v, lod: lod, H: H, W: W, shape: !!shape }, of),
-                     has: () => handGeoHas(key), take: (out) => handGeoTake(key, out), make: () => handGeometry(model, stage, v, lod, H, W) });
-  }
-  return key;
+  return _ahThread(plan, { key: key, first: lod, ask: Object.assign({ what: 'plant', stage: stage, v: v, lod: lod, H: H, W: W, shape: !!shape }, of),
+                           has: () => handGeoHas(key), take: (out) => handGeoTake(key, out), make: () => handGeometry(model, stage, v, lod, H, W) });
 }
 function _ahBark(plan, name) {
-  if (plan.seen.has(name)) return;
-  plan.seen.add(name);
-  plan.geos.unshift({ key: 'bark|' + name, ask: { what: 'bark', name: name }, has: () => barkHas(name),
-                      take: (out) => barkSheet(name, out), make: () => barkSheet(name) });
+  _ahThread(plan, { key: 'bark|' + name, first: 3, ask: { what: 'bark', name: name }, has: () => barkHas(name),
+                    take: (out) => barkSheet(name, out), make: () => barkSheet(name) });
 }
-function _ahPage(plan, key, make, after, body) {
+// Whether a thread's job is there, or is the page's own to do on the way.
+function _ahMade(job) { return job.has() || !_ahThreads || !_ahThreads.length || _ahWrong.has(job.key); }
+function _ahPage(plan, key, make, ready, body) {
   if (plan.seen.has(key)) return;
-  plan.seen.add(key);
-  plan.page.push({ key: key, make: make, after: after || null, body: !!body, done: false });
+  plan.seen.set(key, null);
+  plan.page.push({ key: key, make: make, ready: ready || null, body: !!body, done: false });
 }
 // A plant near enough to the eye to be drawn whole (15j-byhand.js stepHandModels) is wanted whole at once.
 function _ahNear(plants, sc) {
@@ -154,12 +154,16 @@ function _ahNear(plants, sc) {
 function _ahNeeds(plan) {
   const sc = plan.sc, month = sc.month || 6, all = sc.plants || [], terrain = sc.terrain || null;
   const { byKind, byHand } = plantsByKind(all.filter(standing));
+  if (typeof aheadGround === 'function') aheadGround(plan);
   for (const b of handBuckets(byHand, month, all, terrain).values()) {
     const of = { model: b.model.key };
     _ahGeo(plan, b.model, of, b.stage, b.v, 1, b.mh, b.mw);
     if (HAND_CARD.on && !b.model.afloat) {
       const col = handSheetColour(b, month), key = handCardKey(b, col);
-      if (!_HAND_CARDS.has(key)) _ahPage(plan, 'sheet|' + key, () => handCardsFor(b, col), _ahGeo(plan, b.model, of, b.stage, handCardVariant(b), 2, b.mh, b.mw, true));
+      if (!_HAND_CARDS.has(key)) {
+        const geo = _ahGeo(plan, b.model, of, b.stage, handCardVariant(b), 2, b.mh, b.mw, true);
+        _ahPage(plan, 'sheet|' + key, () => handCardsFor(b, col), () => _ahMade(geo));
+      }
     }
     if (_ahNear(b.plants, sc)) _ahGeo(plan, b.model, of, b.stage, b.v, 2, b.mh, b.mw);
   }
@@ -167,8 +171,8 @@ function _ahNeeds(plan) {
     for (const ask of woodyPictures(p, month)) {
       const key = partPictureKey(...ask), [model, part, stage, v, , , kind] = ask;
       if (_WP_SHEETS.has(key)) continue;
-      _ahPage(plan, 'part|' + key, () => partPicture(...ask),
-              _ahGeo(plan, _wpKit(model, part, kind), { model: model.key, part: part.name, kind: kind }, stage, v, 2, part.len, part.wid));
+      const geo = _ahGeo(plan, _wpKit(model, part, kind), { model: model.key, part: part.name, kind: kind }, stage, v, 2, part.len, part.wid);
+      _ahPage(plan, 'part|' + key, () => partPicture(...ask), () => _ahMade(geo));
     }
   };
   const wood = (buckets, archOf) => {
@@ -185,6 +189,16 @@ function _ahNeeds(plan) {
   wood(treeBuckets(byKind.tree, month), treeArchOf);
   wood(shrubBuckets(byKind.shrub, month), shrubArchOf);
   byKind.vine.forEach(parts);
+  // The general bodies of the rest.
+  for (const [buckets, archOf] of [[herbBuckets(byKind.herb), herbArchOf], [tuftBuckets(byKind.tuft), tuftArchOf]])
+    for (const k in buckets) _ahPage(plan, 'low|' + k, () => archOf(buckets[k]), null, true);
+  for (const [layer, list, of] of [['grass', byKind.grass, (p) => aspectBucket(p, 'grass')], ['aquatic', byKind.aquatic, (p) => aspectBucket(p, 'aquatic')],
+    ['horsetail', byKind.horsetail, horsetailBucket], ['ground', byKind.groundcover, groundcoverBucket]])
+    if (list.length) _ahPage(plan, 'layer|' + layer, () => {            // (which there are is the baked models' to say)
+      buildArchetypes();
+      const many = _archMany[layer]();
+      for (const p of list) { const v = ((of(p) % many) + many) % many; _ahPage(plan, layer + '|' + v, () => layerArch(layer, v)); }
+    }, null, true);
 }
 
 // As if `sc` stood: what a month's colours and bare branches are read from (01d-season.js).
@@ -199,13 +213,20 @@ function _ahAs(sc, fn) {
 }
 // {sc, geos, page, left, all, moved}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
 function aheadPlan(sc, quiet) {
-  const plan = { sc: sc, quiet: !!quiet, geos: [], page: [], seen: new Set(), left: 0, all: 0, moved: performance.now() };
+  const plan = { sc: sc, quiet: !!quiet, geos: [], page: [], seen: new Map(), left: 0, all: 0, moved: performance.now() };
   try { _ahAs(sc, () => _ahNeeds(plan)); } catch (e) { _ahSay(e, 'a scene'); }
-  // The heaviest first (whole plants), so that no thread is left with one at the end.
-  const jobs = plan.geos.filter((j) => !j.has()).map((j) => Object.assign(j, { quiet: !!quiet }));
-  jobs.sort((a, b) => (b.ask.lod || 3) - (a.ask.lod || 3));
+  // The ground first, which is asked for twice; and the heaviest plants before the rest,
+  // so that no thread is left with one at the end.
+  const jobs = plan.geos.filter((j) => { j.quiet = !!quiet; return j.ask && !j.has(); });
+  jobs.sort((a, b) => b.first - a.first);
   _ahQueue = quiet ? _ahQueue.concat(jobs) : jobs;                      // (a scene that is asked for goes before any that is not)
   return plan;
+}
+// One that could not be asked until now: for a scene that is waited for, before all others.
+function _ahNow(job) {
+  if (job.has() || !_ahThreads || !_ahThreads.length) return;             // (with no threads the page does it: aheadStep)
+  if (job.quiet) _ahQueue.push(job); else _ahQueue.unshift(job);
+  _ahSend();
 }
 const _ahSaid = new Set();
 function _ahSay(e, what) {
@@ -247,12 +268,11 @@ function aheadStep(plan, ms, models) {
   for (const j of plan.geos) {
     if (j.done) continue;
     if (j.has()) { j.done = true; plan.moved = t0; continue; }
-    if ((alone || _ahWrong.has(j.key)) && !late()) { make(j); plan.moved = t0; } else left++;
+    if (j.ask && (alone || _ahWrong.has(j.key)) && !late()) { make(j); plan.moved = t0; } else left++;
   }
   for (const j of plan.page) {                                          // (a body adds its look to the end)
     if (j.done) continue;
-    const waits = (j.after && !alone && !handGeoHas(j.after) && !_ahWrong.has(j.after)) || (j.body && !models);
-    if (waits || room < 1 || late()) { left++; continue; }
+    if ((j.ready && !j.ready()) || (j.body && !models) || room < 1 || late()) { left++; continue; }
     const taken = HAND_PHOTO.taken;
     make(j); plan.moved = t0;
     if (HAND_PHOTO.taken > taken) room -= HAND_PHOTO.taken - taken;

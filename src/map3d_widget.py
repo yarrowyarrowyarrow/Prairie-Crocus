@@ -226,7 +226,8 @@ class Map3DWidget(QWebEngineView):
             # behaves like a normal web page — not subject to file:// origin
             # rules or the bundled Chromium version (see src/web_assets.py).
             from src.web_assets import builtin_viewer_url
-            url = builtin_viewer_url() + graphics_query()
+            # ``threads``: its background threads load beside it (V4.86, F396).
+            url = builtin_viewer_url() + graphics_query() + "&threads=1"
             _wlog(f"loading built-in viewer via {url}")
             self.load(QUrl(url))
             # A button on the page's error screen asks for another way to

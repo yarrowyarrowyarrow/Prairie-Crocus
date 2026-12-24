@@ -157,6 +157,7 @@ function takeOffer() {
 let _qkDrawn = 0;
 function stepOffer(now) {
   const o = _qkOffer;
+  if (_qkGone) return false;             // there is nothing to make it with
   if (o || _qkWatch) _qkBusyAt = now;
   if (_qkWatch) _qkTime();
   if (!o) { if (aheadLook(now)) _qkBusyAt = now; return false; }
@@ -215,7 +216,7 @@ function _qkTime() {
     if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = true;      // it passes the years between by
     const o = _qkOffer = { sc: sc, at: performance.now(), wild: null };
     // A window that is covered draws no frames.
-    setTimeout(() => { if (_qkOffer === o && document.hidden) takeOffer(); }, QUICK.hidden);
+    setTimeout(() => { if (_qkOffer === o && document.hidden && !_qkGone) takeOffer(); }, QUICK.hidden);
   };
   // A picture is of what was asked for, whether or not it stands yet.
   const snap = window.permaSnapshot;
@@ -223,6 +224,42 @@ function _qkTime() {
     window.permaSnapshot = function () { takeOffer(); return snap.apply(this, arguments); };
   }
 })();
+
+// ── the graphics card taken away and given back ─────────────────────────────
+// A driver restarted, a laptop woken: all that was on the card is gone. three.js
+// makes its own again and sends up what the page has a copy of, and a plant's
+// photographs have none (15ic-photograph.js). So they are forgotten, with the
+// yard that wears them, and it is made again as it stood.
+let _qkGone = false;                     // it has been taken away, and not given back yet
+function _qkForgetCard() {
+  _agCards++;
+  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = null; _hdReader = null;
+  aheadForget();
+  if (_qkOffer) _qkOffer.plan = null;
+  if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); designGroup = null; plantsGroup = null; }
+  for (const c of [..._HAND_CARDS.values(), ..._WP_SHEETS.values()]) { c.geo.dispose(); c.mat.dispose(); }
+  for (const c of _SPRIG_LOOKS.values()) { c.depth.dispose(); for (const m of c.mats.values()) m.dispose(); }
+  _HAND_CARDS.clear(); _WP_SHEETS.clear(); _SPRIG_LOOKS.clear(); handPhotoRest();
+  _spCan = null;
+  // A square of ground asked for while there was no card was left without its picture.
+  if (Object.values(GROUND_SQUARES).includes(null)) {
+    for (const k in GROUND_SQUARES) if (!GROUND_SQUARES[k]) delete GROUND_SQUARES[k];
+    for (const k in SITE_MATS) { SITE_MATS[k].dispose(); delete SITE_MATS[k]; }
+  }
+}
+function cardWentAway() {
+  _qkGone = true;
+  _qkForgetCard();
+}
+function cardCameBack() {
+  _qkForgetCard();                       // (what was made meanwhile was made on nothing)
+  _qkGone = false;
+  if (!_qkOffer && lastSceneObj) window.permaOfferScene(lastSceneObj);
+}
+if (typeof renderer !== 'undefined' && renderer) {
+  renderer.domElement.addEventListener('webglcontextlost', cardWentAway);
+  renderer.domElement.addEventListener('webglcontextrestored', cardCameBack);
+}
 
 // For the frame-rate readout (26-perf.js) and a probe.
 function quickNow() {

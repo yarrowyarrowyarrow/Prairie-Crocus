@@ -26,7 +26,7 @@
 // tests/test_bridge_contract.py pins viewer hooks to map3d_js builders).
 
 let MODEL_STATE = 'loading';        // 'loading' | 'ready' | 'absent'
-const MODEL_PLANTS = new Map();     // manifest key → {tiers:{n:{bark,foliage}}} | {parts} | {variants:[geo]}
+const MODEL_PLANTS = new Map();     // manifest key → {tiers: {n: unit}} | {variants: [unit]}, a unit's parts by _glbUnit
 const MODEL_FAUNA = new Map();      // fauna key → {template, spec}
 const MODEL_STRUCTS = new Map();    // struct_id → {template, spec}
 let MODEL_COUNTS = null;            // {plants, fauna} once ready (for the log line)
@@ -37,20 +37,9 @@ let MODEL_COUNTS = null;            // {plants, fauna} once ready (for the log l
 // would be disposed and the next rebuild would instance dead geometry).
 window.glbSharedGeos = function () {
   const out = [];
-  for (const rec of MODEL_PLANTS.values()) {
-    if (rec.tiers) for (const t of Object.values(rec.tiers)) {
-      if (t.bark) out.push(t.bark);
-      if (t.foliage) out.push(t.foliage);
-    }
-    if (rec.variants) for (const p of rec.variants) {
-      if (p.bark) out.push(p.bark);
-      if (p.foliage) out.push(p.foliage);
-    }
-    if (rec.parts) {
-      if (rec.parts.bark) out.push(rec.parts.bark);
-      if (rec.parts.foliage) out.push(rec.parts.foliage);
-    }
-  }
+  for (const rec of MODEL_PLANTS.values())
+    for (const u of Object.values(rec.tiers || rec.variants))
+      if (u.parts) for (const g of [u.parts.bark, u.parts.foliage]) if (g) out.push(g);
   return out;
 };
 
@@ -78,11 +67,13 @@ function _glbBakedGeo(mesh) {
 // geometry for instancing to divide by). Blender object names are unique per
 // file, so parts inside a tier/variant node are prefixed ('tier0_bark',
 // 'v1_foliage'); bare names cover flat assets.
+function _glbPart(root, name, prefix) {
+  return root.getObjectByName(name) || (prefix && root.getObjectByName(prefix + '_' + name)) || null;
+}
 function _glbParts(root, partNames, prefix) {
   const out = {};
   for (const name of partNames) {
-    const node = root.getObjectByName(name)
-      || (prefix && root.getObjectByName(prefix + '_' + name));
+    const node = _glbPart(root, name, prefix);
     if (!node) continue;
     const geos = [];
     node.traverse((o) => { if (o.isMesh && o.geometry) geos.push(_glbBakedGeo(o)); });
@@ -95,6 +86,20 @@ function _glbParts(root, partNames, prefix) {
   return out;
 }
 
+// One unit of a file: where its parts are, and the parts themselves once a plant
+// has asked for them. Until V4.86 every unit of all forty-three files was baked and
+// measured as it loaded, a second of the opening, for the few that a yard uses.
+// Null for one with no leaves, which no plant can wear.
+function _glbUnitOf(root, names, prefix) {
+  const leaves = root && _glbPart(root, 'foliage', prefix);
+  let there = false;
+  if (leaves) leaves.traverse((o) => { if (o.isMesh && o.geometry) there = true; });
+  return there ? { root, names, prefix, parts: null } : null;
+}
+function _glbUnit(u) {
+  return u ? u.parts || (u.parts = _glbParts(u.root, u.names, u.prefix)) : null;
+}
+
 function _glbLoadPlant(loader, key, spec) {
   return loader.loadAsync('./assets/models/' + spec.file).then((gltf) => {
     const scn = gltf.scene;
@@ -103,9 +108,8 @@ function _glbLoadPlant(loader, key, spec) {
     if (Array.isArray(spec.tiers) && spec.tiers.length) {
       const tiers = {};
       for (const t of spec.tiers) {
-        const node = scn.getObjectByName('tier' + t);
-        const p = node && _glbParts(node, parts, 'tier' + t);
-        if (p && p.foliage) tiers[t] = p;
+        const u = _glbUnitOf(scn.getObjectByName('tier' + t), parts, 'tier' + t);
+        if (u) tiers[t] = u;
       }
       if (!Object.keys(tiers).length) throw new Error('no tier nodes');
       MODEL_PLANTS.set(key, { tiers });
@@ -116,16 +120,15 @@ function _glbLoadPlant(loader, key, spec) {
       const n = spec.variants || Object.keys(spec.variant_keys).length;
       const variants = [];
       for (let v = 0; v < n; v++) {
-        const node = scn.getObjectByName('v' + v);
-        const p = node && _glbParts(node, parts, 'v' + v);
-        if (p && p.foliage) variants.push(p);
+        const u = _glbUnitOf(scn.getObjectByName('v' + v), parts, 'v' + v);
+        if (u) variants.push(u);
       }
       if (!variants.length) throw new Error('no variant nodes');
       MODEL_PLANTS.set(key, { variants, variantKeys: spec.variant_keys || null });
     } else {
-      const p = _glbParts(scn, parts, '');
-      if (!p || !p.foliage) throw new Error('no named parts');
-      MODEL_PLANTS.set(key, { parts: p });
+      const u = _glbUnitOf(scn, parts, '');
+      if (!u) throw new Error('no named parts');
+      MODEL_PLANTS.set(key, { variants: [u], variantKeys: null });
     }
   });
 }
@@ -212,7 +215,7 @@ function glbTreeArch(cls, ck, profId, form, tier) {
     if (!MODEL_PLANTS.has(key)) key = 'tree.def_' + form;
   }
   const rec = MODEL_PLANTS.get(key);
-  const t = rec && rec.tiers && (rec.tiers[tier] || rec.tiers[2]);
+  const t = _glbUnit(rec && rec.tiers && (rec.tiers[tier] || rec.tiers[2]));
   if (!t || !t.bark || !t.foliage) return null;
   _ensureModelMats();
   // `vertexColorBark` rather than a material: since F63 the bark material also
@@ -259,7 +262,7 @@ function _glbVariant(key, vkey) {
     i = k == null ? null : map[k];
   }
   if (i == null) i = 0;
-  return rec.variants[i % rec.variants.length] || null;
+  return _glbUnit(rec.variants[i % rec.variants.length]);
 }
 
 function glbShrubArch(form, vkey) {
@@ -280,7 +283,7 @@ function glbLayerArch(kind, v) {
   if (MODEL_STATE !== 'ready') return null;
   const rec = MODEL_PLANTS.get('layer.' + kind);
   if (!rec || !rec.variants || !rec.variants.length) return null;
-  const p = rec.variants[v % rec.variants.length];
+  const p = _glbUnit(rec.variants[v % rec.variants.length]);
   return (p && p.foliage) || null;
 }
 
