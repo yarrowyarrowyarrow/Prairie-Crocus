@@ -157,20 +157,37 @@ function handCrowds(all, month) {
     const near = d - o.r + 0.3 * o.r, up = (v) => v * v / (v * v + near * near);
     return o.k * Math.asin(o.r / d) / Math.PI * (up(rise) - up(foot));
   };
+  // Who can reach a square of 2 m, in the order they are asked: the far-reaching as they come in the scene (a
+  // product's last figure is the order's), then the rest. The larger squares hold the smaller whole, so it is one
+  // list for every plant that stands in one, and a park's herbs stand many to a square.
+  const about = new Map(), long = typeof _lbLen2 === 'function' ? _lbLen2 : Math.hypot;       // (03c-leafy.js: the same number, sooner)
+  const near = (x, y) => {
+    const a = Math.floor(x / step), b = Math.floor(y / step), at = a * 67108864 + b;       // (each its own number)
+    if (about.has(at)) return about.get(at);
+    const over = [], some = [], round = (sheet, wide, to) => {
+      const c = Math.floor(x / wide), d = Math.floor(y / wide);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of sheet.get(square(c + i, d + j)) || []) {
+        // (Out of the reach of all of the square: so no plant in it asks.)
+        const dx = Math.max(a * step - o.x, o.x - (a + 1) * step, 0), dy = Math.max(b * step - o.y, o.y - (b + 1) * step, 0), far = o.r + C.reach * o.h;
+        if (dx * dx + dy * dy <= far * far * 1.0001) to.push(o);
+      }
+    };
+    large.forEach((sheet, wide) => round(sheet, wide, over));
+    over.sort((a, b) => a.nth - b.nth);
+    round(boxes, step, some);
+    const all = over.concat(some);
+    about.set(at, all);
+    return all;
+  };
   return (p, x, y, h) => {
     let foot = 1, top = 1;
-    const by = (o) => {
-      const d = Math.hypot(o.x - x, o.y - y);
-      if (o.q === p || d > o.r + C.reach * o.h) return;
+    for (const o of near(x, y)) {
+      const dx = o.x - x, dy = o.y - y, far = o.r + C.reach * o.h;
+      if (o.q === p || dx * dx + dy * dy > far * far * 1.0001) continue;
+      const d = long(dx, dy);
+      if (d > far) continue;
       foot *= 1 - keeps(o, d, 0); top *= 1 - keeps(o, d, h);
-    };
-    const over = [], round = (sheet, wide, fn) => {
-      const a = Math.floor(x / wide), b = Math.floor(y / wide);
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const some = sheet.get(square(a + i, b + j)); if (some) some.forEach(fn); }
-    };
-    large.forEach((sheet, wide) => round(sheet, wide, (o) => over.push(o)));
-    over.sort((a, b) => a.nth - b.nth).forEach(by);          // (as they come in the scene: a product's last figure is the order's)
-    round(boxes, step, by);
+    }
     return [Math.min(C.most, 1 - foot), Math.min(C.most, 1 - top)];
   };
 }

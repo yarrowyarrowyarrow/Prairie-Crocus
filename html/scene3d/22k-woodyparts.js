@@ -227,53 +227,94 @@ function _wpTmp() {
 // bare, V4.62. Each end has its turn once, in steps of the golden section of
 // their number, so the first so many, however many, lie evenly among the rest.
 // `over`: only those above that share of the plant's height, as a spruce's cones, V4.65.)
-// Each {x, y, z: the end; dx, dy, dz: the way its twig runs; len: the
-// twig's length; ox, oz: the level way out from the plant there; ux…: the
-// end in the plant's own frame, and vx…: from there back to the twig's foot;
-// root: in leaf, where on the wood the whole of that twig starts}.
-// With them `gain` (how much larger than life the leaves are drawn), `twig`
-// (its leaves' row's word for one: 22c-leafrows.js), `scale`
+// They come as numbers, WP_END to an end, in one sheet that the next call
+// writes over (a park has sixty thousand of them, and an object to each was a
+// third of a second of clearing up inside a slider's step, V4.86): the end's
+// x, y, z; the way its twig runs; the twig's length; ox, oz, the level way out
+// from the plant there; the end in the plant's own frame, ux uy uz, and from
+// there back to the twig's foot, vx vy vz; whether it is known (in leaf) where
+// on the wood the whole of that twig starts, and where; and whether its card's
+// lie is, and that: the way along it, and the way it faces, in the yard's axes.
+// With them `n`, how many, `gain` (how much larger than life the leaves are
+// drawn), `twig` (its leaves' row's word for one: 22c-leafrows.js), `scale`
 // (how much larger the body stands than it was built), `wind` (how stiff the
 // plant is where they sit), `host` (aHost's four numbers) and `gy` (the
 // ground under it). Null for a plant with no body that says where its twigs are.
-function partFrames(p, month, most, spread, over) {
+const WP_END = 26, WP_SITE = 18;
+let _wpSheet = new Float64Array(0);
+// A body's ends as its geometry has them, WP_SITE numbers to each and read once: the end, the twig's foot, its
+// length, whether and where that twig starts, and whether and how its card lies. `over`: those above that share of it.
+const _wpSeen = new WeakMap();
+function _wpSites(sites, over) {
+  const kept = _wpSeen.get(sites) || {}, key = over || 0;
+  if (!kept[key]) {
+    const top = over ? sites.reduce((m, s) => Math.max(m, s.y), 0) : 0, some = over ? sites.filter((s) => s.y > over * top) : sites;
+    const a = kept[key] = new Float64Array(some.length * WP_SITE);
+    some.forEach((s, i) => a.set([s.x, s.y, s.z, s.fx, s.fy, s.fz, s.len, ...(s.root ? [1, ...s.root] : [0, 0, 0, 0]), ...(s.T ? [1, ...s.T, ...s.N] : [0, 0, 0, 0, 0, 0, 0])], i * WP_SITE));
+    _wpSeen.set(sites, kept);
+  }
+  return kept[key];
+}
+function partEnds(p, month, most, spread, over) {
   const host = typeof vineHostOf === 'function' ? vineHostOf(p) : null;
   if (!host || !host.geos || !host.geos.length) return null;
   const bare = woodyYear(p, month).bare;
   let geo = null;
   for (const g of host.geos) if (!geo && g.userData && !g.userData.woody === bare && g.userData.sites) geo = g;
   if (!geo || !geo.userData.sites.length) return null;
-  let sites = geo.userData.sites;
-  if (over) { const top = sites.reduce((m, s) => Math.max(m, s.y), 0); sites = sites.filter((s) => s.y > over * top); if (!sites.length) return null; }
-  const T = _wpTmp(), all = Math.ceil(sites.length * (spread || 1)), n = Math.min(all, most == null ? all : most);
+  const st = _wpSites(geo.userData.sites, over), total = st.length / WP_SITE;
+  if (!total) return null;
+  const T = _wpTmp(), all = Math.ceil(total * (spread || 1)), n = Math.min(all, most == null ? all : most);
   T.q.setFromAxisAngle(T.up, host.rotY);
   T.M.compose(T.a.set(host.x, host.gy, host.z), T.q, T.s.set(host.sxz, host.sy, host.sxz));
-  const frames = [], reach = geo.userData.reach || 1;     // a tree's leaves end short of their card's end (03e-crowns.js)
-  let grown = 0, counted = 0, step = 1;
-  if (spread) for (step = Math.max(1, Math.round(all * 0.618034)); !_wpApart(step, all); step++);
+  const reach = geo.userData.reach || 1;     // a tree's leaves end short of their card's end (03e-crowns.js)
+  if (_wpSheet.length < n * WP_END) _wpSheet = new Float64Array(n * WP_END * 2);
+  const at = _wpSheet;
+  let grown = 0, counted = 0, o = 0;
+  const step = spread ? _wpStep(all) : 1;
   // (By hand and not by three.js's own words for it: a park has sixty thousand of them, and they wait inside a slider's step.)
-  const m = T.M.elements, turned = (q) => { const v = T.a.set(q[0], q[1], q[2]).applyQuaternion(T.q); return [v.x, v.y, v.z]; };
-  const X = (x, y, z) => m[0] * x + m[4] * y + m[8] * z + m[12], Y = (x, y, z) => m[1] * x + m[5] * y + m[9] * z + m[13], Z = (x, y, z) => m[2] * x + m[6] * y + m[10] * z + m[14];
+  const m = T.M.elements, qx = T.q.x, qy = T.q.y, qz = T.q.z, qw = T.q.w;
+  const put = (i, x, y, z) => { at[i] = m[0] * x + m[4] * y + m[8] * z + m[12]; at[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; at[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14]; };
+  const turned = (i, x, y, z) => {           // (Vector3.applyQuaternion)
+    const tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
+    at[i] = x + qw * tx + qy * tz - qz * ty; at[i + 1] = y + qw * ty + qz * tx - qx * tz; at[i + 2] = z + qw * tz + qx * ty - qy * tx;
+  };
+  const k = 1 - reach;                            // (nothing, to the last bit, where the leaves fill their card)
   for (let i = 0; i < n; i++) {
-    const st = sites[i * step % all], r = st.root;
-    let x = X(st.x, st.y, st.z), y = Y(st.x, st.y, st.z), z = Z(st.x, st.y, st.z);
-    const fx = X(st.fx, st.fy, st.fz), fy = Y(st.fx, st.fy, st.fz), fz = Z(st.fx, st.fy, st.fz);
-    const dx = x - fx, dy = y - fy, dz = z - fz, len = _lbLen(dx, dy, dz);
+    const q = i * step % all * WP_SITE;
+    put(o, st[q], st[q + 1], st[q + 2]); put(o + 3, st[q + 3], st[q + 4], st[q + 5]);
+    let x = at[o], y = at[o + 1], z = at[o + 2];
+    const fx = at[o + 3], fy = at[o + 4], fz = at[o + 5], dx = x - fx, dy = y - fy, dz = z - fz, len = _lbLen(dx, dy, dz);
     if (!(len > 1e-6)) continue;
-    if (st.len > 1e-6) { grown += len / st.len; counted++; }
-    const k = 1 - reach;                            // (nothing, to the last bit, where the leaves fill their card)
+    if (st[q + 6] > 1e-6) { grown += len / st[q + 6]; counted++; }
     x += (fx - x) * k; y += (fy - y) * k; z += (fz - z) * k;
-    const ox = x - host.x, oz = z - host.z, out = _lbLen2(ox, oz), vx = st.fx - st.x, vy = st.fy - st.y, vz = st.fz - st.z;
-    frames.push({ root: r ? [X(r[0], r[1], r[2]), Y(r[0], r[1], r[2]), Z(r[0], r[1], r[2])] : null, x: x, y: y, z: z, dx: dx / len, dy: dy / len, dz: dz / len, len: len * reach,
-                  ox: out > 1e-6 ? ox / out : 1, oz: out > 1e-6 ? oz / out : 0,
-                  ux: st.x + vx * k, uy: st.y + vy * k, uz: st.z + vz * k, vx: vx * reach, vy: vy * reach, vz: vz * reach,
-                  lies: st.T ? [turned(st.T), turned(st.N)] : null });
+    const ox = x - host.x, oz = z - host.z, out = _lbLen2(ox, oz), vx = st[q + 3] - st[q], vy = st[q + 4] - st[q + 1], vz = st[q + 5] - st[q + 2];
+    at[o] = x; at[o + 1] = y; at[o + 2] = z; at[o + 3] = dx / len; at[o + 4] = dy / len; at[o + 5] = dz / len; at[o + 6] = len * reach;
+    at[o + 7] = out > 1e-6 ? ox / out : 1; at[o + 8] = out > 1e-6 ? oz / out : 0;
+    at[o + 9] = st[q] + vx * k; at[o + 10] = st[q + 1] + vy * k; at[o + 11] = st[q + 2] + vz * k; at[o + 12] = vx * reach; at[o + 13] = vy * reach; at[o + 14] = vz * reach;
+    at[o + 15] = st[q + 7]; at[o + 19] = st[q + 11];
+    if (st[q + 7]) put(o + 16, st[q + 8], st[q + 9], st[q + 10]);
+    if (st[q + 11]) { turned(o + 20, st[q + 12], st[q + 13], st[q + 14]); turned(o + 23, st[q + 15], st[q + 16], st[q + 17]); }
+    o += WP_END;
   }
   // How far the plant bends where its parts sit: as its wood does, and its leaves (04-quality.js SWAY).
   const wind = MAT_PRESETS.bark.wind;
-  return { frames: frames, total: sites.length, gain: geo.userData.gain || 1, scale: counted ? grown / counted : 1,
+  return { n: o / WP_END, at: at, total: total, gain: geo.userData.gain || 1, scale: counted ? grown / counted : 1,
            twig: geo.userData.sprig ? geo.userData.sprig.row.twig : null,
            bare: bare, wind: wind, host: [host.x, host.z, host.rotY, host.sxz], gy: host.gy };
+}
+// The same with an object to each, by those names (`root` and `lies` null where not known): for a test, a probe
+// and the photographing tool.
+function partFrames(p, month, most, spread, over) {
+  const F = partEnds(p, month, most, spread, over), names = ['x', 'y', 'z', 'dx', 'dy', 'dz', 'len', 'ox', 'oz', 'ux', 'uy', 'uz', 'vx', 'vy', 'vz'];
+  if (!F) return null;
+  F.frames = Array.from({ length: F.n }, (_, i) => {
+    const e = Array.from(F.at.subarray(i * WP_END, (i + 1) * WP_END)), fr = {};
+    names.forEach((name, j) => { fr[name] = e[j]; });
+    fr.root = e[15] ? e.slice(16, 19) : null; fr.lies = e[19] ? [e.slice(20, 23), e.slice(23, 26)] : null;
+    return fr;
+  });
+  return F;
 }
 
 // Which of a part's builds a twig gets that climbs `dy` in every one of its
@@ -289,10 +330,12 @@ function partVariant(part, dy, turn) {
   return b + S.length * (turn % Math.max(1, Math.floor(n / S.length)));
 }
 
-// Whether steps of `a` round a ring of `n` places come to every one of them.
-function _wpApart(a, n) {
-  while (n) [a, n] = [n, a % n];
-  return a === 1;
+// The step nearest the golden section of `n` that comes to every one of `n` places in a ring.
+const _wpSteps = new Map();
+function _wpStep(n) {
+  const apart = (a, b) => { while (b) { const c = a % b; a = b; b = c; } return a === 1; };
+  if (!_wpSteps.has(n)) { let s = Math.max(1, Math.round(n * 0.618034)); while (!apart(s, n)) s++; _wpSteps.set(n, s); }
+  return _wpSteps.get(n);
 }
 
 // The matrix of a part `size` long at frame `fr`, into `m`: its own axis
@@ -342,11 +385,12 @@ function _wpTwigGeo() {
   g.setIndex(idx);
   return g;
 }
-// A part's root as its bucket keeps it: where it is in the part's own frame `m`
-// (turned, moved, and `size` long), and how thick the twig is at it.
-function _wpRoot(m, root, r, size) {
-  const e = m.elements, x = root[0] - e[12], y = root[1] - e[13], z = root[2] - e[14], s2 = size * size, along = (c) => (x * e[c] + y * e[c + 1] + z * e[c + 2]) / s2;
-  return [along(0), along(4), along(8), 1.5 * r / size];
+// A part's root as its bucket keeps it, into `out` at `a`: where it is in the part's own
+// frame `e` (turned, moved, and `size` long), and how thick the twig is at it.
+function _wpRoot(out, a, e, rx, ry, rz, r, size) {
+  const x = rx - e[12], y = ry - e[13], z = rz - e[14], s2 = size * size;
+  for (let k = 0; k < 3; k++) out[a + k] = (x * e[k * 4] + y * e[k * 4 + 1] + z * e[k * 4 + 2]) / s2;
+  out[a + 3] = 1.5 * r / size;
 }
 // And the twig from it to the part's foot, in that frame.
 function _wpTwigAt(m, x, y, z, r) {
@@ -652,9 +696,18 @@ function woodyPictures(p, month) {
 }
 
 // ── the layer ───────────────────────────────────────────────────────────────
-// {group, items: [{b, i, x, y, z, leafCol, pigCol}], plants: [{x, y, z, r, from, to}], buckets,
-//  shown: Set, want: Map, at: [{it, pool, slot}], d2, true2, last, spent}
+// {group, items: [{b, i, p, x, y, z, as: {twig, leafCol, pigCol}, rooted}], plants: [{x, y, z, r, from, to}],
+//  buckets, shown: Set, want: Map, at: [{it, pool, slot}], d2, true2, last, spent}
 let _wp = null;
+// What a bucket's parts are drawn by, `n` of them so far, in sheets of numbers that grow with it.
+const _WP_SHEET = [['m', 16], ['col', 3], ['aHost', 4], ['aAt', 4], ['aIn', 3], ['aAlong', 3], ['aFace', 3]];
+const _wpMany = new Map();               // how many it had last time: the next month's has nearly always as many
+function _wpRoom(b) {
+  const room = b.room ? b.room * 2 : Math.max(64, _wpMany.get(b.name) || 0), longer = (was, size, kind) => { const a = new kind(room * size); if (was) a.set(was); return a; };
+  for (const [name, size] of _WP_SHEET) b[name] = longer(b[name], size, Float32Array);
+  b.root = longer(b.root, 4, Float64Array);
+  b.room = room;
+}
 
 // From buildPlants (04-quality.js), after the bodies and the herbs made by
 // hand and before the flowers and the fruit. Returns the plants whose
@@ -665,19 +718,20 @@ function buildWoodyParts(plants, month, year, terrain) {
   _wp = null;
   const made = { flowers: new Set(), fruit: new Set() };
   if (typeof renderer === 'undefined' || !renderer) return made;
-  const T = _wpTmp(), by = new Map(), S = { group: plantsGroup, items: [], plants: [], buckets: [], shown: new Set(),
-                                           want: new Map(), at: [], last: -1e9, spent: 0 };
+  const T = _wpTmp(), by = new Map(), fr = {}, e = T.M.elements, S = { group: plantsGroup, items: [], plants: [], buckets: [], shown: new Set(),
+                                                                      want: new Map(), at: [], last: -1e9, spent: 0 };
   for (const p of plants || []) {
     const model = woodyModelFor(p);
     if (!model) continue;
-    const F = partFrames(p, month, WOODY_PARTS.most, model.spread, model.over);
-    if (!F || !F.frames.length) continue;
+    const F = partEnds(p, month, WOODY_PARTS.most, model.spread, model.over);
+    if (!F || !F.n) continue;
     const surf = leafSurfaceFor(p), sheetCol = _wpSheetColour(p, month, F.bare);
     const leafCol = F.bare ? fadeToward(p.bark_color || '#6b5236', p.opacity) : bodyColor(p, month);
     const pigCol = fadeColor(witherColor(T.white, p.health), p.opacity);
     const larger = F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size, rnd = mulberry32(hashPid(p.plant_id) + 7129), tw = F.bare ? null : F.twig;
     const twig = tw && { r: tw.r * F.gain * F.scale, col: fadeColor(witherColor(new THREE.Color(tw.col).lerp(new THREE.Color(tw.old || tw.col), 0.5), p.health), p.opacity) };
-    const from = S.items.length, kind = woodyKindOf(p);           // one kind a plant, by where it stands
+    const from = S.items.length, kind = woodyKindOf(p), at = F.at;           // one kind a plant, by where it stands
+    const as_ = { twig: twig, leafCol: leafCol, pigCol: pigCol };
     let next = 0, ok = true;
     for (const part of model.parts) {
       const stage = part.stage(p, month, kind);
@@ -685,33 +739,43 @@ function buildWoodyParts(plants, month, year, terrain) {
       // In a stage the part calls alike it is one thing whatever the plant's kind: one geometry, one sheet of pictures.
       const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
       const sit = part.sit || {}, of = (v, d) => (typeof v === 'function' ? v(stage, kind) : v == null ? d : v);
-      const n = Math.min(F.frames.length - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
+      const n = Math.min(F.n - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
       const how = of(sit.how, 'along'), back = of(sit.back, 0);
       const turn = indHash(p), own = [];            // its variants, each looked for once
       for (let j = 0; j < n; j++) {
-        const fr = F.frames[next + j], v = partVariant(part, fr.dy, turn + j);
+        const o = (next + j) * WP_END, v = partVariant(part, at[o + 4], turn + j);
         let b = own[v];
         if (!b) {
           const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
           b = by.get(key);
-          if (!b) by.set(key, b = { model: model, part: part, stage: stage, v: v, surf: surf, kit: kit, mesh: null, list: [], pool: {},
+          if (!b) by.set(key, b = { model: model, part: part, stage: stage, v: v, surf: surf, kit: kit, name: kit.key + '|' + stage + '|' + v, mesh: null, n: 0, room: 0, names: [], ids: [], pool: {},
                                     pic: partPicture(model, part, stage, v, sheetCol, surf, as) });
           own[v] = b;
         }
         if (!b.pic) { ok = false; break; }
         // In leaf as much larger than life as the leaves; out of leaf at its true size.
         const size = part.len * F.scale * larger * (0.86 + 0.28 * rnd());
-        const it = { b: b, i: b.list.length, p: p, fr: fr, how: how, back: back, size: size,
-                     F: F, twig: twig && fr.root ? twig : null, leafCol: leafCol, pigCol: pigCol, x: fr.x, y: fr.y, z: fr.z };
-        b.list.push(it);
-        S.items.push(it);
+        if (b.n === b.room) _wpRoom(b);
+        fr.x = at[o]; fr.y = at[o + 1]; fr.z = at[o + 2]; fr.dx = at[o + 3]; fr.dy = at[o + 4]; fr.dz = at[o + 5]; fr.len = at[o + 6]; fr.ox = at[o + 7]; fr.oz = at[o + 8];
+        const i = b.n++, t = _wpPlace(T.M, fr, how, back, size), a = i * 4, c = i * 3, rooted = !!(twig && at[o + 15]);
+        b.m.set(e, i * 16);
+        b.col[c] = pigCol.r; b.col[c + 1] = pigCol.g; b.col[c + 2] = pigCol.b;
+        b.aHost.set(F.host, a);
+        b.aAt[a] = at[o + 9] + at[o + 12] * t; b.aAt[a + 1] = at[o + 10] + at[o + 13] * t; b.aAt[a + 2] = at[o + 11] + at[o + 14] * t; b.aAt[a + 3] = F.wind;
+        const lies = at[o + 15] && at[o + 19];
+        for (let q = 0; q < 3; q++) {
+          b.aIn[c + q] = lies ? at[o + 16 + q] - e[12 + q] : 0; b.aAlong[c + q] = lies ? at[o + 20 + q] : 0; b.aFace[c + q] = lies ? at[o + 23 + q] : 0;
+        }
+        if (rooted) _wpRoot(b.root, a, e, at[o + 16], at[o + 17], at[o + 18], twig.r, size);
+        b.names[i] = p.common_name || ''; b.ids[i] = p.plant_id;
+        S.items.push({ b: b, i: i, p: p, x: e[12], y: e[13], z: e[14], as: as_, rooted: rooted });
       }
       if (!ok) break;
       next += Math.max(0, n);
     }
     // No picture could be taken of one of its parts: the general layers keep the plant.
     if (!ok) {
-      for (const it of S.items.splice(from)) it.b.list.splice(it.b.list.indexOf(it), 1);
+      for (const it of S.items.splice(from)) it.b.n--;
       continue;
     }
     if (model.makes && model.makes.flowers) made.flowers.add(p);
@@ -723,35 +787,27 @@ function buildWoodyParts(plants, month, year, terrain) {
     }
   }
   for (const b of by.values()) {
-    const n = b.list.length;
+    const n = b.n;
     if (!n || !b.pic) continue;
+    _wpMany.set(b.name, n);
     const geo = _hdOwn(b.pic.geo, n, 0);            // 15j-byhand.js: the card's buffers, and this mesh's own `aGone`
-    const host = new Float32Array(n * 4), at = new Float32Array(n * 4), card = { aIn: new Float32Array(n * 3), aAlong: new Float32Array(n * 3), aFace: new Float32Array(n * 3) };
-    const mesh = new THREE.InstancedMesh(geo, b.pic.mat, n), names = new Array(n), ids = new Array(n), e = T.M.elements;
-    b.list.forEach((it, i) => {
-      const t = _wpPlace(T.M, it.fr, it.how, it.back, it.size), fr = it.fr, a = i * 4, c = i * 3, r = fr.root;
-      mesh.setMatrixAt(i, T.M);
-      mesh.setColorAt(i, it.pigCol);
-      it.x = e[12]; it.y = e[13]; it.z = e[14];
-      it.root = it.twig ? _wpRoot(T.M, r, it.twig.r, it.size) : null;
-      host.set(it.F.host, a);
-      at[a] = fr.ux + fr.vx * t; at[a + 1] = fr.uy + fr.vy * t; at[a + 2] = fr.uz + fr.vz * t; at[a + 3] = it.F.wind;
-      if (fr.lies && r) { card.aIn[c] = r[0] - it.x; card.aIn[c + 1] = r[1] - it.y; card.aIn[c + 2] = r[2] - it.z; card.aAlong.set(fr.lies[0], c); card.aFace.set(fr.lies[1], c); }
-      names[i] = it.p.common_name || ''; ids[i] = it.p.plant_id;
-      it.fr = it.F = null;                          // only the build needs them
-    });
-    geo.setAttribute('aHost', new THREE.InstancedBufferAttribute(host, 4));
-    geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4));
-    for (const name in card) geo.setAttribute(name, new THREE.InstancedBufferAttribute(card[name], 3));
+    const mesh = new THREE.InstancedMesh(geo, b.pic.mat, 0), own = (name, size) => new THREE.InstancedBufferAttribute(b[name].slice(0, n * size), size);
+    mesh.count = n;
+    for (const [name, size] of _WP_SHEET) {
+      const a = own(name, size);
+      if (name === 'm') mesh.instanceMatrix = a; else if (name === 'col') mesh.instanceColor = a; else geo.setAttribute(name, a);
+      b[name] = null;                               // (it is the mesh's now)
+    }
     mesh.castShadow = false;                        // as a flower card casts none: the body's leaves do
     mesh.receiveShadow = true;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.renderOrder = WOODY_PARTS.order + S.buckets.length * 1e-4;
     mesh.userData.part = 'part_picture';
-    mesh.userData.partKey = b.kit.key + '|' + b.stage + '|' + b.v;
-    mesh.userData.pick = names;                     // a click finds its plant, and the year slider grows it
-    mesh.userData.pickId = ids;
+    mesh.userData.partKey = b.name;
+    b.names.length = b.ids.length = n;
+    mesh.userData.pick = b.names;                   // a click finds its plant, and the year slider grows it
+    mesh.userData.pickId = b.ids;
     b.mesh = mesh;
     plantsGroup.add(mesh);
     S.buckets.push(b);
@@ -769,7 +825,7 @@ function buildWoodyParts(plants, month, year, terrain) {
 // the step. Each carries where its plant stands and the point it sits on.
 function _wpPool(S, b, lod) {
   const g = handGeometry(b.kit, b.stage, b.v, lod, b.part.len, b.part.wid), pool = { used: 0, tris: g.tris, meshes: [] };
-  pool.cap = Math.min(b.list.length, WOODY_PARTS.pool[lod]);
+  pool.cap = Math.min(b.n, WOODY_PARTS.pool[lod]);
   for (const body of HAND_PARTS) {
     if (!g[body]) continue;
     const geo = _hdOwn(g[body], pool.cap, 0);
@@ -832,7 +888,7 @@ function stepWoodyParts(t) {
       }
     }
     const pick = reach > 0 ? nearChoice(d2, S.shown, reach, WOODY_PARTS.keep, WOODY_PARTS.near) : [];
-    const own = (it) => (it.root ? _WP_TWIG.tris : 0);
+    const own = (it) => (it.rooted ? _WP_TWIG.tris : 0);
     const lods = partChoice(pick.map((i) => ({ d2: S.true2[i], full: _wpTris(S.items[i].b, 2) + own(S.items[i]),
                                                light: _wpTris(S.items[i].b, 1) + own(S.items[i]) })),
                             WOODY_PARTS.tris[q], WOODY_PARTS.whole[q]);
@@ -852,7 +908,7 @@ function stepWoodyParts(t) {
         if (pool.used >= pool.cap) continue;        // more of one kind than a pool holds: it stays its picture
         const slot = pool.used++, from = b.mesh.geometry.attributes;
         for (const mesh of pool.meshes) {
-          mesh.setColorAt(slot, mesh.userData.partBody === 'leaf' ? it.leafCol : it.pigCol);
+          mesh.setColorAt(slot, mesh.userData.partBody === 'leaf' ? it.as.leafCol : it.as.pigCol);
           for (const name of ['aHost', 'aAt']) {
             const a = mesh.geometry.attributes[name];
             a.setXYZW(slot, from[name].getX(it.i), from[name].getY(it.i), from[name].getZ(it.i), from[name].getW(it.i));
@@ -861,11 +917,11 @@ function stepWoodyParts(t) {
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }
         const w = { it: it, pool: pool, slot: slot, twig: null, at: 0 };
-        if (it.root) {
+        if (it.rooted) {
           const tw = S.twigs || (S.twigs = _wpTwigs(S)), A = tw.mesh.geometry.attributes;
           if (tw.used < tw.cap) {
-            w.twig = _wpTwigAt(new THREE.Matrix4(), ...it.root); w.at = tw.used++;
-            tw.mesh.setColorAt(w.at, it.twig.col);
+            w.twig = _wpTwigAt(new THREE.Matrix4(), ...b.root.subarray(it.i * 4, it.i * 4 + 4)); w.at = tw.used++;
+            tw.mesh.setColorAt(w.at, it.as.twig.col);
             for (const name of ['aHost', 'aAt']) A[name].setXYZW(w.at, from[name].getX(it.i), from[name].getY(it.i), from[name].getZ(it.i), from[name].getW(it.i));
           }
         }

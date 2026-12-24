@@ -857,7 +857,8 @@ function buildPlants(group, plants, month, year, terrain) {
 
   if (byHand.length) {
     buildHandLayer(byHand, month, year, terrain, scenePlants);
-    plants = plants.filter(p => byHand.indexOf(p) < 0);
+    const drawn = new Set(byHand);
+    plants = plants.filter(p => !drawn.has(p));
   }
   // A tree or a shrub whose parts are made by hand carries them on the body
   // drawn above (22k-woodyparts.js, V4.57): its blossom and its fruit are

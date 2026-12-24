@@ -676,6 +676,8 @@ function _hdOwn(master, count, gone0, crowd) {
   const g = new THREE.BufferGeometry();
   g.index = master.index;
   for (const name in master.attributes) g.setAttribute(name, master.attributes[name]);
+  if (!master.boundingSphere) master.computeBoundingSphere();   // (three.js would read every vertex again for each mesh)
+  g.boundingSphere = master.boundingSphere.clone();
   const gone = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(gone0 || 0), 1);
   gone.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aGone', gone);

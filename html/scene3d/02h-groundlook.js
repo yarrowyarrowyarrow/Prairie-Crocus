@@ -520,13 +520,35 @@ function fringeMat(asleep) {
 // far side, a strip of grass hanging over it, laid last. It is paint like what
 // it lies on: no depth, and drawn before anything that stands. Round a pond it
 // hangs over the stones, whose far side is not the pond's own edge.
+//
+// Where it lies is the yard's and not the month's, so the strip itself is kept
+// for as long as nothing it lies along has changed: a park has two hundred
+// outlines, and they were walked again for every step of a slider (V4.86).
+let _FRINGE = { key: '', geo: null };
+function siteSharedGeos() { return _FRINGE.geo ? [_FRINGE.geo] : []; }      // (what a rebuild must not free: 05-flowers.js)
+function fringeOf(sc) {
+  const key = JSON.stringify([(sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), sc.mulch_rings || 0, sc.terrain || 0]);
+  if (key !== _FRINGE.key) {
+    if (_FRINGE.geo) _FRINGE.geo.dispose();
+    _FRINGE = { key: key, geo: _fringeLaid(sc) };
+  }
+  return _FRINGE.geo;
+}
 function buildFringe(group, sc) {
-  const m = sc.month, t = sc.terrain || null;
+  const m = sc.month;
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !(sc.surfaces || []).length) return;
   const mat = fringeMat(seasonGround(m) === 'waking');
   if (!mat) return;
   groundTurn(mat, seasonGround(m), 'lawn');
-  const pos = [], edge = [], idx = [], of = GROUND_OF.lawn_edge, lies = _gdLies(sc);
+  const geo = fringeOf(sc);
+  if (!geo) return;
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'fringe'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + _SITE_UP - 0.5;     // over every painted surface, under a raised bed
+  group.add(mesh);
+}
+// Its strips, all in one; null where no edge has lawn beyond it.
+function _fringeLaid(sc) {
+  const t = sc.terrain || null, pos = [], edge = [], idx = [], of = GROUND_OF.lawn_edge, lies = _gdLies(sc);
   const strip = (ring, rank) => {
     const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
     const pts = _stops((area > 0 ? ring : ring.slice().reverse()).concat([area > 0 ? ring[0] : ring[ring.length - 1]]), 0.35), n = pts.length - 1;   // the inside on its left
@@ -551,11 +573,9 @@ function buildFringe(group, sc) {
   for (const s of sc.surfaces) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
   if (typeof ringOut === 'function') for (const s of sc.surfaces) if (s.shore_m > 0 && s.ring && s.ring.length > 2) strip(ringOut(s.ring, s.shore_m * 0.42), SURFACE_LOOK.shore.rank);
   for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
-  if (!idx.length) return;
+  if (!idx.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 4));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'fringe'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + _SITE_UP - 0.5;     // over every painted surface, under a raised bed
-  group.add(mesh);
+  return geo;
 }

@@ -612,6 +612,7 @@ function disposeDesignGroup(group) {
   // GLB master geometries (09-models.js) survive cache clears — a quality (or
   // models-ready) rebuild clears the caches above, but the masters are re-served.
   if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) sharedGeo.add(g);
+  if (typeof siteSharedGeos === 'function') for (const g of siteSharedGeos()) sharedGeo.add(g);      // 02h-groundlook.js
   const sharedMat = new Set(MATS ? Object.values(MATS) : []);
   // The models made by hand and their materials are kept too (15j-byhand.js).
   const hand = window.handShared ? window.handShared() : null;
