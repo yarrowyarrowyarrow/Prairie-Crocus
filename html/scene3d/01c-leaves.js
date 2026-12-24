@@ -36,8 +36,23 @@ const LEAF_TRANSLUCENCY = { crown: 0.55, shrubLeaf: 0.55, herbLeaf: 0.45, needle
 // How much of the baked shade still falls on the sun (the rest on the sky only).
 const BAKE_ON_SUN = 0.3;
 
-function applyLeafLight(shader, T) {
-  const t = T.toFixed(3), k = BAKE_ON_SUN.toFixed(3);
+// What comes through a leaf is yellower than what comes off it: its green takes
+// the blue and some of the red (V4.84; the crowns' branch ends since V4.64).
+const LEAF_THROUGH = [1.0, 1.3, 0.55];
+// How a leaf's skin shines, by its surface (V4.84): `rough`, how wide the sun's
+// gleam on it is spread, and `sky`, how much of the sky it shows, both over what
+// a smooth skin of its kind would: wax and down scatter what a bare cuticle
+// mirrors. `down`: the pale rim a hairy leaf has where it is looked along. `pale`:
+// how much paler its under face is, which is duller too.
+const LEAF_SKIN = { matte: { rough: 0.58, sky: 0.9, down: 0, pale: 0.16 }, glossy: { rough: 0.38, sky: 1.2, down: 0, pale: 0.2 },
+                    pubescent: { rough: 0.85, sky: 0.35, down: 0.14, pale: 0.3 }, glaucous: { rough: 0.7, sky: 0.5, down: 0.05, pale: 0.12 } };
+const LEAF_BARE = 0.92;        // what is left of the leaf's own colour under its shine: its colours were read off
+                               // photographs, and a photograph has the shine in it
+
+// `skin`: a row of LEAF_SKIN for a leaf; none for a petal or a blade of grass.
+function applyLeafLight(shader, T, skin) {
+  const t = T.toFixed(3), k = BAKE_ON_SUN.toFixed(3), f = (v) => Number(v).toFixed(4);
+  const through = skin ? 'vec3( ' + LEAF_THROUGH.map((v) => f(v * T)).join(', ') + ' )' : t;
   shader.vertexShader = 'varying float vLeafAO;\n' + shader.vertexShader.replace(
     '#include <color_vertex>',
     ['#include <color_vertex>',
@@ -47,6 +62,9 @@ function applyLeafLight(shader, T) {
      '  vLeafAO = clamp( ( color.r + color.g + color.b ) / 3.0, 0.05, 1.0 );',
      '  vColor.xyz /= vLeafAO;',
      '#endif'].join('\n'));
+  if (skin) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb *= ${f(LEAF_BARE)};
+if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(skin.pale)} );`);
   shader.fragmentShader = 'varying float vLeafAO;\n' + shader.fragmentShader.replace(
     '#include <lights_physical_pars_fragment>',
     ['#include <lights_physical_pars_fragment>',
@@ -57,7 +75,7 @@ function applyLeafLight(shader, T) {
      '  RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir,',
      '                      geometryClearcoatNormal, material, reflectedLight );',
      '  float dotNLb = saturate( dot( - geometryNormal, directLight.direction ) );',
-     '  reflectedLight.directDiffuse += ' + t + ' * dotNLb * directLight.color',
+     '  reflectedLight.directDiffuse += ' + through + ' * dotNLb * directLight.color',
      '                                  * BRDF_Lambert( material.diffuseColor );',
      '}',
      '#undef RE_Direct',
@@ -66,8 +84,16 @@ function applyLeafLight(shader, T) {
     '#include <lights_fragment_begin>',
     ['#include <lights_fragment_begin>',
      '#if defined( RE_IndirectDiffuse ) && ( NUM_HEMI_LIGHTS > 0 )',
-     '  irradiance += ' + t + ' * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
+     '  irradiance += ' + through + ' * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
      '                                                    - geometryNormal );',
+     skin ? [
+     // The sky in its skin: a little from straight on, most where it is looked along.
+     '  vec3 lsUp = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;',
+     '  float lsFlat = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) );',
+     '  float lsF = lsFlat * lsFlat; lsF = lsF * lsF * lsFlat;',
+     '  float lsHigh = smoothstep( -0.3, 0.7, dot( reflect( - geometryViewDir, geometryNormal ), lsUp ) );',
+     '  vec3 lsSky = mix( 0.4 * hemisphereLights[ 0 ].groundColor, hemisphereLights[ 0 ].skyColor, lsHigh ) * RECIPROCAL_PI;',
+     '  reflectedLight.indirectSpecular += lsSky * vLeafAO * ( ' + f(skin.sky) + ' * ( 0.04 + 0.6 * lsF ) + ' + f(skin.down) + ' * lsFlat * lsFlat * lsFlat );'].join('\n') : '',
      '#endif'].join('\n'),
   ).replace(
     '#include <aomap_fragment>',
@@ -108,43 +134,112 @@ const LEAF_FOLD = 0.55;        // the slope each half rises at from the midrib
 // A leaf whose veins run its length: a grass's, a sedge's, a lily's, a needle.
 const LEAF_PARALLEL = { linear: 1, strap: 1, needle: 1, awl: 1, scale: 1 };
 
+// ── what a leaf's face is made of between its veins (V4.84) ─────────────────
+//
+// Beside a photograph taken from as near, the leaf above was still paint: flat
+// between straight pale stripes. A leaf's blade bulges between its veins, which
+// lie in creases, so each of its panels goes from light to dark; and between
+// the veins is a net of finer ones, each mesh of it a small dome. `leafNet` is
+// one square of that net that repeats, made once: how its surface leans (r, g:
+// across the leaf and along it, 0.5 none), its lines (b) and how unevenly the
+// green lies (a). A leaf reads it at its own place on the blade, once a pixel,
+// where it had read a sheet of blotches three times.
+const LEAF_NET = { px: 256, cells: [9, 27], deep: [0.7, 0.3] };
+const LEAF_PANEL = 0.55;       // how steeply a panel falls to its vein, at the most
+const LEAF_MESH = 0.2;        // and a mesh of the net to its lines
+let _leafNetTex = null;
+function leafNetPixels(N, seed) {
+  const rnd = (function (v) { return () => { v = (v + 0x6D2B79F5) | 0; let t = Math.imul(v ^ (v >>> 15), 1 | v); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })(seed || 7);
+  const high = new Float32Array(N * N), line = new Float32Array(N * N), out = new Uint8Array(N * N * 4);
+  LEAF_NET.cells.forEach((M, k) => {
+    // How far each point is from the line between the two nearest of `M` by `M` scattered points.
+    const px = new Float32Array(M * M), py = new Float32Array(M * M);
+    for (let c = 0; c < M * M; c++) { px[c] = (c % M) + 0.12 + 0.76 * rnd(); py[c] = Math.floor(c / M) + 0.12 + 0.76 * rnd(); }
+    for (let y = 0, o = 0; y < N; y++) {
+      for (let x = 0; x < N; x++, o++) {
+        const u = x / N * M, v = y / N * M, iu = Math.floor(u), iv = Math.floor(v);
+        let a = 9, b = 9;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const cx = (iu + dx + M) % M, cy = (iv + dy + M) % M, c = cy * M + cx;
+            const ex = px[c] - cx + iu + dx - u, ey = py[c] - cy + iv + dy - v, d = Math.sqrt(ex * ex + ey * ey);
+            if (d < a) { b = a; a = d; } else if (d < b) b = d;
+          }
+        }
+        const e = b - a;
+        high[o] += LEAF_NET.deep[k] / M * Math.sqrt(Math.min(1, e / 0.7));
+        line[o] = Math.max(line[o], (k ? 0.6 : 1) * Math.max(0, 1 - e / (k ? 0.16 : 0.07)));
+      }
+    }
+  });
+  // How unevenly the green lies: soft blotches of two sizes and a grain, all of them joining at the edges.
+  const soft = (M) => { const g = Array.from({ length: M * M }, rnd), s = (t) => t * t * (3 - 2 * t);
+    return (x, y) => { const u = x / N * M, v = y / N * M, a = Math.floor(u), b = Math.floor(v), fu = s(u - a), fv = s(v - b), at = (i, j) => g[((b + j) % M) * M + (a + i) % M];
+      return (at(0, 0) * (1 - fu) + at(1, 0) * fu) * (1 - fv) + (at(0, 1) * (1 - fu) + at(1, 1) * fu) * fv; }; };
+  const big = soft(5), small = soft(17);
+  for (let y = 0, o = 0; y < N; y++) {
+    for (let x = 0; x < N; x++, o++) {
+      const l = high[y * N + (x + N - 1) % N], r = high[y * N + (x + 1) % N], d = high[((y + N - 1) % N) * N + x], u = high[((y + 1) % N) * N + x];
+      const byte = (w) => Math.max(0, Math.min(255, Math.round(w * 255)));
+      out[4 * o] = byte(0.5 + 0.5 * (r - l) * N * 0.5 / 1.6); out[4 * o + 1] = byte(0.5 + 0.5 * (u - d) * N * 0.5 / 1.6);
+      out[4 * o + 2] = byte(line[o]); out[4 * o + 3] = byte(0.5 * big(x, y) + 0.3 * small(x, y) + 0.2 * rnd());
+    }
+  }
+  return out;
+}
+function leafNet() {
+  if (_leafNetTex) return _leafNetTex;
+  const N = LEAF_NET.px, t = _leafNetTex = new THREE.DataTexture(leafNetPixels(N), N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+
 function applyLeafRelief(shader) {
+  const f = (v) => Number(v).toFixed(4);
+  shader.uniforms.uLeafNet = { value: leafNet() };
   shader.vertexShader = 'varying vec2 vLeafUv;\n' + shader.vertexShader.replace(
     '#include <begin_vertex>', '#include <begin_vertex>\nvLeafUv = uv;');
-  shader.fragmentShader = 'varying vec2 vLeafUv;\n' + shader.fragmentShader.replace(
-    '#include <color_fragment>',
-    ['#include <color_fragment>',
-     'if ( abs( vLeafUv.x ) < 1.5 ) {',
-     '  float lrPar = step( 1.5, vLeafUv.y );',
-     '  float lrV = vLeafUv.y - 2.0 * lrPar, lrA = abs( vLeafUv.x );',
-     '  float lrFw = fwidth( vLeafUv.x );',
-     // None of it where the whole blade is a few pixels wide.
-     '  float lrNear = 1.0 - smoothstep( 0.3, 0.85, lrFw );',
-     '  float lrMid = ( 1.0 - smoothstep( 0.02, 0.09 + lrFw, lrA ) ) * ( 1.0 - 0.55 * lrV );',
-     '  float lrPh = mix( ( lrV - lrA * 0.38 ) * ' + LEAF_VEINS.toFixed(2)
-       + ', vLeafUv.x * 2.5, lrPar );',
-     '  float lrF = fwidth( lrPh );',
-     '  float lrLine = ( 1.0 - smoothstep( 0.05, 0.12 + lrF, abs( fract( lrPh ) - 0.5 ) ) )',
-     '    * ( 1.0 - smoothstep( 0.3, 0.7, lrF ) ) * ( 1.0 - 0.5 * lrA ) * mix( 1.0, 0.55, lrPar );',
-     // Veins are paler and yellower than the blade they run in.
-     '  float lrVein = max( lrMid, lrLine * 0.7 ) * lrNear;',
-     '  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.5, 1.44, 1.0 ), lrVein );',
-     // The blade deeper toward the stalk, and quilted between its veins.
-     '  diffuseColor.rgb *= mix( 1.0, ( 0.9 + 0.14 * lrV )',
-     '    * ( 1.0 + 0.085 * cos( 6.2832 * lrPh ) * ( 1.0 - lrPar ) ), lrNear );',
-     '}'].join('\n'),
-  ).replace(
-    '#include <normal_fragment_begin>',
-    ['#include <normal_fragment_begin>',
-     'if ( abs( vLeafUv.x ) < 1.5 ) {',
-     // Across the blade, in view space, from how x changes over the screen.
-     '  vec3 lrDx = dFdx( - vViewPosition ), lrDy = dFdy( - vViewPosition );',
-     '  vec3 lrR1 = cross( lrDy, normal ), lrR2 = cross( normal, lrDx );',
-     '  vec3 lrG = sign( dot( lrDx, lrR1 ) ) * ( dFdx( vLeafUv.x ) * lrR1 + dFdy( vLeafUv.x ) * lrR2 );',
-     '  float lrLen = length( lrG );',
-     '  if ( lrLen > 1e-9 ) {',
-     '    float lrSide = vLeafUv.x / ( abs( vLeafUv.x ) + 0.12 );',
-     '    normal = normalize( normal - ' + LEAF_FOLD.toFixed(2) + ' * lrSide * ( lrG / lrLen ) );',
-     '  }',
-     '}'].join('\n'));
+  shader.fragmentShader = 'varying vec2 vLeafUv;\nuniform sampler2D uLeafNet;\nvec4 lrNet = vec4( 0.5, 0.5, 0.0, 0.5 );\nfloat lrPh = 0.0, lrT = 0.5, lrShow = 0.0, lrNear = 0.0;\n'
+    + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+if ( abs( vLeafUv.x ) < 1.5 ) {
+  float lrPar = step( 1.5, vLeafUv.y );
+  float lrV = vLeafUv.y - 2.0 * lrPar, lrA = abs( vLeafUv.x );
+  float lrFw = fwidth( vLeafUv.x );
+  // None of it where the whole blade is a few pixels wide.
+  lrNear = 1.0 - smoothstep( 0.3, 0.85, lrFw );
+  lrNet = texture2D( uLeafNet, vec2( vLeafUv.x, vLeafUv.y ) * mix( vec2( 0.45, 2.0 ), vec2( 2.2, 0.35 ), lrPar ) );
+  float lrMid = ( 1.0 - smoothstep( 0.012, 0.05 + lrFw, lrA ) ) * ( 1.0 - 0.6 * lrV );
+  // Where between two veins this is: each half of the blade by its own, and none dead straight.
+  lrPh = mix( ( lrV - lrA * 0.38 ) * ${f(LEAF_VEINS)} + 0.16 * ( lrNet.a - 0.5 ), vLeafUv.x * 2.5, lrPar );
+  float lrF = fwidth( ( lrV - lrA * 0.38 ) * ${f(LEAF_VEINS)} * ( 1.0 - lrPar ) + vLeafUv.x * 2.5 * lrPar );
+  lrShow = lrNear * ( 1.0 - smoothstep( 0.3, 0.7, lrF ) );
+  lrT = fract( lrPh ) - 0.5;
+  float lrLine = ( 1.0 - smoothstep( 0.015, 0.05 + lrF, abs( lrT ) ) ) * lrShow * ( 1.0 - 0.5 * lrA ) * mix( 1.0, 0.55, lrPar );
+  // Veins are paler and yellower than the blade they run in, the net's by less.
+  float lrVein = max( lrMid * lrNear, max( lrLine * 0.62, lrNet.b * lrNear * 0.2 ) );
+  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.5, 1.44, 1.0 ), lrVein );
+  // The blade deeper toward the stalk, deepest in its panels' middles, and not one green all over.
+  diffuseColor.rgb *= mix( 1.0, ( 0.93 + 0.1 * lrV ) * ( 1.0 - 0.07 * ( 1.0 - 2.0 * abs( lrT ) ) * lrShow )
+    * ( 0.87 + 0.26 * lrNet.a ), lrNear );
+}`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+if ( abs( vLeafUv.x ) < 1.5 ) {
+  // Across the blade and along it, in view space, from how its own measures change over the screen.
+  vec3 lrDx = dFdx( - vViewPosition ), lrDy = dFdy( - vViewPosition );
+  vec3 lrR1 = cross( lrDy, normal ), lrR2 = cross( normal, lrDx );
+  float lrDet = sign( dot( lrDx, lrR1 ) );
+  vec3 lrGx = lrDet * ( dFdx( vLeafUv.x ) * lrR1 + dFdy( vLeafUv.x ) * lrR2 );
+  vec3 lrGy = lrDet * ( dFdx( vLeafUv.y ) * lrR1 + dFdy( vLeafUv.y ) * lrR2 );
+  float lrLx = length( lrGx ), lrLy = length( lrGy );
+  if ( lrLx > 1e-9 && lrLy > 1e-9 ) {
+    float lrSide = vLeafUv.x / ( abs( vLeafUv.x ) + 0.12 ), lrPar = step( 1.5, vLeafUv.y );
+    // How its height goes, up its own face: the two halves up from the midrib, each panel up from
+    // its veins, each mesh of the net from its lines. (What is a crease above is a ridge beneath.)
+    vec3 lrUp = ${f(LEAF_FOLD)} * lrSide * lrGx / lrLx;
+    vec3 lrGp = mix( lrGy - 0.38 * sign( vLeafUv.x ) * lrGx, lrGx, lrPar );
+    lrUp += ${f(LEAF_PANEL)} * lrShow * lrT / ( abs( lrT ) + 0.05 ) * ( 1.0 - 2.0 * abs( lrT ) ) * lrGp / max( length( lrGp ), 1e-9 );
+    lrUp += ${f(LEAF_MESH)} * lrNear * ( ( lrNet.r * 2.0 - 1.0 ) * lrGx / lrLx + ( lrNet.g * 2.0 - 1.0 ) * lrGy / lrLy );
+    normal = normalize( normal - faceDirection * lrUp );
+  }
+}`);
 }
