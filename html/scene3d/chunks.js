@@ -197,6 +197,9 @@ window.SCENE3D_CHUNKS = [
   // Loose balls of white flowers, each five petals folded down and five hoods
   // standing, and pods of silk: the oval-leaf milkweed (V4.83, F369).
   'scene3d/15zy-milkweed.js',
+  // Arching stems hung with blue bells, pink in bud, over heart-footed leaves
+  // at the ground: the tall lungwort (V4.83, F369).
+  'scene3d/15zz-lungwort.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
