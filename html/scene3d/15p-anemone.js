@@ -107,14 +107,20 @@
 //     drawn between them, 2.6 cm across, white with a green foot;
 //   * **the thimble** (305494704, 285970775): 2.4 cm by 1.5, set with some 240
 //     fat green cones in close spirals, each with a dark hooked tip, white wool
-//     in the seams between them; then (452990037) a ball of cotton 3.3 cm
-//     across, specked with dark seeds, that comes away in tatters;
+//     in the seams between them; then (452990037) a lump of cotton 3.3 cm
+//     across, no ball, fur lying over it and tufts standing out at its edge,
+//     specked with dark beaked seeds (`cotton`);
 //   * **the leaf** at the ground (129495184, 208871382, that one on a hand):
-//     three fans as wide as they are long, 6 cm, their three lobes cut a third
-//     of the way and bluntly toothed, a vein sunk to every tooth (`fan`);
+//     three wedges as wide as they are long, 6 cm, their three lobes cut a third
+//     of the way and bluntly toothed; a few thin sunk veins part on their way to
+//     the teeth and the blade rises a little between them (`fan`);
 //   * **the whorl's** (80070698; 133985452, from above): the same on stalks of
 //     their own, slimmer and cut half way, their teeth sharp and purple at the
 //     point. A later flower's stalk has a small pair of these part way up.
+//
+// Two thirds of its triangles in the month of most flowers are the flowers',
+// some 1,900 to one, and a third its leaves', 84 to a wedge; in seed three
+// fifths are the cones of its thimbles.
 //
 // Estimates, stated (P9), for it: the plant's shape, which no photograph shows
 // whole (five stems, ten leaves at the ground, ten flowers, where the catalogue
@@ -164,22 +170,18 @@
       clump: { leaves: [20, 18, 7], stalk: 0.3, part: [0.036, 0.08], parts: 5, fan: 4.2, stems: [5, 4, 3], out: 0.07, lean: 0.25,
                whorlAt: [0.34, 0.24], whorl: 3, wstalk: 0.25, wparts: 3, wfan: 1.5, wsize: 1.4, wslim: 1, wlean: 0.9,
                stalks: [1, 2], reach: [0.32, 0.13], sepal: [0.0085, 0.022], head: [0.012, 0.005], prick: 0.35, pair: true } },
-    // `fan`: its wedges are fans in one piece, those at the ground and those
-    // of the whorl: half the angle they open to, the lobes' middles and half
-    // breadths (radians), how long the side ones are, how far the lobes are cut
-    // apart, how fast they fall away from their tips, how deep the teeth are
-    // and how many a lobe, `tint` their points', how deep its folds are
-    // (`pleat`) and how far one wedge is turned from the next (`roll`).
-    // `point`: a sepal's outline,
-    // `core` the dome's radius (of a sepal), `stamen` its ring (how long, and
-    // how much more, how many, how stout), `seeds` on it and on the thimble.
-    // `less`: how much shorter a leaf's outer wedges are.
+    // `fan`: its wedges are in one piece, those at the ground and those of the
+    // whorl: their `shape` (WEDGE, below), half the angle they open to, how high
+    // the blade rises between two veins (`puff`), how dark a vein is, `tint` the
+    // points of its teeth, and how far one wedge is turned from the next (`roll`).
+    // `point`: a sepal's outline, `core` the dome's radius (of a sepal), `stamen`
+    // its ring (how long, and how much more, how many, how stout), `seeds` on it
+    // and on the thimble. `less`: how much shorter a leaf's outer wedges are.
     'anemone virginiana': {
-      green: '#4f8239', white: '#f6f6ec', foot: '#c3d28e', under: '#dfe6c8', dome0: '#7f9c42', dome1: '#a5bd62',
-      anther: '#d9d160', fil: '#f1f3dc', stem: '#93a45a', bud: '#cfdab0', bur0: '#8f9c4c', bur1: '#a08d62', wool: '#ece7da',
+      green: '#4a833d', white: '#f6f6ec', foot: '#c3d28e', under: '#dfe6c8', dome0: '#7f9c42', dome1: '#a5bd62',
+      anther: '#d9d160', fil: '#f1f3dc', stem: '#93a45a', bud: '#cfdab0', bur0: '#8f9c4c', bur1: '#a08d62', wool: '#f3ebd6',
       broad: 0.5, dome: 1.25, sepals: [5, 1.2], point: [0.5, 0.42, 0.9, 0.9], core: 0.22, stamen: [0.33, 0.15, 44, 1.1], seeds: [64, 240], less: 0.03,
-      fan: [{ half: 0.8, at: 0.53, lobe: 0.27, side: 0.95, cut: 0.34, fall: 0.17, bite: 0.05, teeth: 6, pleat: 0.026, roll: 0.3 },
-            { half: 0.54, at: 0.37, lobe: 0.17, side: 0.8, cut: 0.58, fall: 0.42, bite: 0.07, teeth: 6, pleat: 0.026, roll: 0.7, tint: [0.8, 0.5, 0.62] }],
+      fan: [{ shape: 'broad', half: 0.83, puff: 0.022, vein: 0.74, roll: 0.3 }, { shape: 'slim', half: 0.52, puff: 0.024, vein: 0.62, roll: 0.7, tint: [0.8, 0.5, 0.62] }],
       clump: { leaves: [10, 9, 5], stalk: 0.32, part: [0.062, 0.11], parts: 3, fan: 4.1, stems: [5, 4, 2], out: 0.08, lean: 0.17,
                whorlAt: [0.36, 0.16], whorl: 3, wstalk: 0.5, wparts: 3, wfan: 2.1, wsize: 1.3, wslim: 1, wlean: 1.25,
                stalks: [1, 3], reach: [0.32, 0.13], sepal: [0.0135, 0.019], head: [0.024, 0.0068], young: [0.88, 0.95], pair: true, stands: true, bare: 3 } },
@@ -217,38 +219,53 @@
         droop: 0.35 + 0.25 * rnd(), fold: 0.3, shade: shade * 0.95, rows: 4, cols: 2 });
     }
   }
-  // A wedge in one piece, for a leaf whose veins run from its foot to every
-  // tooth (E, a kind's `fan`): a column to each tooth and to each notch, its
-  // teeth on veins, which lie sunk and paler, and the blade rising between
-  // them.
+  // Half of such a wedge, its rib along x; the other half is its mirror. `at`: points,
+  // [out from its foot, to the side of its rib] (of its length), the first of them where
+  // veins part, then the points of teeth, then the notches between. `cells`: what lies
+  // between two veins, a ring of those points from where the two part. `rough`: the
+  // light plant's outline. Broad: 129495184, 208871382. Slim: 80070698, 133985452.
+  const WEDGE = {
+    broad: { veins: 5, teeth: 13, rough: [12, 9, 16, 5],
+      at: [[0, 0], [0.4, 0], [0.62, 0], [0.28, 0.115], [0.5, 0.215],
+           [1, 0], [0.965, 0.115], [0.895, 0.205], [0.8, 0.285], [0.84, 0.4], [0.745, 0.495], [0.62, 0.55], [0.48, 0.53],
+           [0.955, 0.055], [0.91, 0.155], [0.8, 0.215], [0.66, 0.2], [0.795, 0.335], [0.765, 0.43], [0.665, 0.495], [0.55, 0.52], [0.31, 0.385], [0.13, 0.165]],
+      cells: [[2, 5, 13, 6], [1, 2, 6, 14, 7], [0, 1, 7, 15, 16, 4, 3], [4, 16, 8], [4, 8, 17, 9], [4, 9, 18, 10], [3, 4, 10, 19, 11], [0, 3, 11, 20, 12, 21, 22]] },
+    slim: { veins: 6, teeth: 15, rough: [14, 11, 19, 6],
+      at: [[0, 0], [0.34, 0], [0.54, 0], [0.72, 0], [0.2, 0.055], [0.4, 0.135],
+           [1, 0], [0.915, 0.052], [0.82, 0.088], [0.715, 0.115], [0.6, 0.165], [0.7, 0.255], [0.61, 0.268], [0.5, 0.255], [0.38, 0.215],
+           [0.93, 0.022], [0.86, 0.048], [0.765, 0.078], [0.65, 0.095], [0.53, 0.09], [0.615, 0.19], [0.64, 0.24], [0.545, 0.235], [0.43, 0.2], [0.24, 0.125], [0.1, 0.05]],
+      cells: [[3, 6, 15, 7], [2, 3, 7, 16, 8], [1, 2, 8, 17, 9], [0, 1, 9, 18, 19, 5, 4], [5, 19, 10], [5, 10, 20, 11], [5, 11, 21, 12], [4, 5, 12, 22, 13], [0, 4, 13, 23, 14, 24, 25]] },
+  };
+  // A wedge in one piece, for a leaf whose veins part on their way to its teeth (E, a
+  // kind's `fan`). Each cushion has corners of its own: where one is shared the light
+  // is read half way between the slopes that meet at it, and a sunk vein is lost. The
+  // net of small veins across it is the viewer's own leaf relief (01c-leaves.js), which
+  // reads it from `uv`: y along the cushion, less at its middle, so that they climb to
+  // it from the vein on either side; x still and far out, where the relief is faintest.
   function fan(B, at, d, up, len, shade, rnd, E) {
-    const part = B.leaf, whole = B.whole(), n = whole ? 2 * E.teeth : 2, cols = [], base = part.pos.length / 3;
-    let side = _hdUnit(_hdCross(up, d));
-    for (let l = -1; l <= 1; l++) {
-      for (let c = l < 0 ? 0 : 1; c <= n; c++) {
-        // Angle, reach, whether it is a vein (1) or a rise between two (-1), and how near a lobe's middle.
-        const t = 2 * c / n - 1, a = Math.abs(t), edge = a === 1, vein = !whole || (c + n / 2) % 2 === 0;
-        const reach = (l ? E.side : 1) * (edge ? (l * t === 1 ? 0.55 : 1 - E.cut) : 1 - E.fall * Math.pow(a, 1.5) - (vein ? 0 : E.bite) + 0.03 * (rnd() - 0.5));
-        cols.push([l * E.at + t * E.lobe, reach, edge ? -0.6 : vein ? 1 : -1, 1 - a]);
-      }
+    const P = B.leaf, W = WEDGE[E.shape], droop = 0.2 + 0.4 * rnd(), fold = 0.05 + 0.2 * rnd(), wry = 0.12 * (rnd() - 0.5), roll = E.roll * (rnd() - 0.5), b0 = P.pos.length / 3;
+    up = _hdTurn(up, d, roll);
+    const side = _hdUnit(_hdCross(up, d)), plain = [1, 1, 1];
+    const put = (x, w, lift, v, hue, net) => {
+      const r = Math.hypot(x, w), a = Math.atan2(w, x) + wry * r, out = Math.abs(a) / E.half, g = shade * (0.9 + 0.12 * r) * v;
+      const z = 0.1 * r - droop * r * r * (0.6 + 0.4 * out) + fold * out * r + lift, q = _hdAdd(at, _hdAdd(_hdMul(d, len * r * Math.cos(a)), _hdAdd(_hdMul(side, len * r * Math.sin(a)), _hdMul(up, len * z))));
+      q[1] = Math.max(0.002, q[1]);
+      _hdVert(P, q, [g * 0.97 * hue[0], g * hue[1], g * 0.9 * hue[2]], net == null ? 9 : 1.42, net == null ? 0 : Math.min(1.45, net));
+    };
+    if (!B.whole()) {
+      put(0, 0, 0, 1, plain);
+      const R = W.rough.map((i) => W.at[i]), all = R.map((q) => [q[0], -q[1]]).concat(R.slice(0, -1).reverse());
+      all.forEach((q, i) => { put(q[0], q[1], 0, 1, plain); if (i) P.idx.push(b0, b0 + i, b0 + i + 1); });
+      return;
     }
-    const rows = whole ? [0.3, 0.62, 0.86, 1] : [1], m = cols.length, droop = 0.2 + 0.4 * rnd(), fold = 0.05 + 0.2 * rnd(), wry = 0.12 * (rnd() - 0.5), roll = E.roll * (rnd() - 0.5);
-    up = _hdTurn(up, d, roll); side = _hdTurn(side, d, roll);
-    _hdVert(part, at, [shade * 0.98, shade * 1.02, shade * 0.86], 9, 0);
-    for (const x of rows) {
-      for (const [a, reach, v, near] of cols) {
-        // Its sides bulge: low on the wedge a column stands further round than its tooth does.
-        const an = a * (1 + 0.32 * (1 - x)) + wry * x, r = reach * x, out = Math.abs(a) / E.half;
-        const z = 0.1 * r - droop * r * r * (0.6 + 0.4 * out) + fold * out * r - (whole ? E.pleat * v * Math.sin(3.1416 * Math.min(0.9, 0.12 + x * 0.8)) : 0);
-        const q = _hdAdd(at, _hdAdd(_hdMul(d, len * r * Math.cos(an)), _hdAdd(_hdMul(side, len * r * Math.sin(an)), _hdMul(up, len * z))));
-        q[1] = Math.max(0.002, q[1]);
-        const g = shade * (0.9 + 0.12 * x) * (whole ? 1 + (v > 0 ? 0.07 + 0.16 * near * (1 - 0.6 * x) : -0.1) : 1), tip = E.tint && whole && x === 1 && v === 1 ? E.tint : [1, 1, 1];
-        _hdVert(part, q, [g * 0.97 * tip[0], g * tip[1], g * 0.9 * tip[2]], 9, 0);
-      }
-    }
-    for (let c = 0; c < m - 1; c++) {
-      part.idx.push(base, base + 1 + c, base + 2 + c);
-      for (let r = 1; r < rows.length; r++) { const a = base + 1 + (r - 1) * m + c, e = a + m; part.idx.push(a, e, a + 1, a + 1, e, e + 1); }
+    for (const s of [-1, 1]) for (const [k, C] of W.cells.entries()) {
+      const b = P.pos.length / 3, m = C.length, c = [0, 0], from = W.at[C[0]];
+      let far = from, most = 0;
+      for (const i of C) { const q = W.at[i], l = Math.hypot(q[0] - from[0], q[1] - from[1]); c[0] += q[0] / m; c[1] += q[1] / m; if (l > most) { most = l; far = q; } }
+      const net = (q) => 0.3 + 0.06 * (k % 3) + 1.1 * ((q[0] - from[0]) * (far[0] - from[0]) + (q[1] - from[1]) * (far[1] - from[1])) / most;
+      put(c[0], s * c[1], E.puff, 1.12, plain, net(c) - 0.24);
+      for (const i of C) put(W.at[i][0], s * W.at[i][1], 0, i < W.veins ? E.vein : i < W.teeth ? 0.9 : 1.04, E.tint && i >= W.veins && i < W.teeth ? E.tint : plain, net(W.at[i]));
+      for (let j = 0; j < m; j++) { const e = b + 1 + j, f = b + 1 + (j + 1) % m; if (s > 0) P.idx.push(b, e, f); else P.idx.push(b, f, e); }
     }
   }
   // A blade at `at`: `parts` wedges fanned over `fan` radians about `dir`.
@@ -360,24 +377,34 @@
       handLathe(B.pig, _hdSub(top, _hdMul(f.t, 0.0003)), hook, [[0, 0.00028], [0.0014 + 0.0005 * rnd(), 0]], 3, (y) => handLit(y ? dark : handMix(c, dark, 0.45), 0.15));
     }
   }
-  // Its cotton: lumps about where the thimble was, all but hidden by the
-  // parachutes that stand out of them every way, one to a seed, and the dark
-  // seeds themselves on the outside, each with its beak.
+  // Its cotton (452990037): a low lumpy core where the thimble was, fur lying over
+  // all of it, tufts standing out at its edge, one to a seed, and the dark seeds
+  // themselves on the outside, each with its beak. It is no ball: some of it
+  // stands further out, and how far depends on the way looked.
   function cotton(B, o, ax, len, rad, rnd) {
-    const C = colours(), R = rad * 2.1 * (0.75 + 0.35 * rnd()), mid = _hdAdd(o, _hdMul(ax, len * 0.62)), lumps = B.n(22, 2), dark = handRgb('#4a4038'), many = 170;
+    const C = colours(), R = rad * 2.1 * (0.75 + 0.35 * rnd()), whole = B.whole(), mid = _hdAdd(o, _hdMul(ax, len * 0.62)), lumps = B.n(16, 2), dark = handRgb('#4a4038'), fur = 230, edge = 90;
+    const bumps = [0, 1, 2, 3, 4].map(() => [handRing(ax, 6.283 * rnd(), 0.3 + 1.9 * rnd()).t, 0.25 + 0.35 * rnd()]);
+    const reach = (d) => bumps.reduce((m, [b, h]) => m + h * Math.pow(Math.max(0, _hdDot(d, b)), 5), 0.78);
+    const round = (i, n) => handRing(ax, i * 2.39996 + rnd() * 0.5, 0.1 + 2.7 * Math.sqrt((i + 0.5) / n)).t, wool = (k, through) => handLit(_hdMul(C.wool, k), through);
+    const tuft = (at, way, face, long) => { const c = wool(0.82 + 0.26 * rnd(), 0.95); handSheet(B.fuzz, at, way, face, { len: long, wid: long * (1.1 + 0.5 * rnd()), rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => c }); };
     for (let i = 0; i < lumps; i++) {
-      const d = handRing(ax, i * 2.39996 + rnd() * 0.5, 0.1 + 2.7 * Math.sqrt((i + 0.5) / lumps)).t, big = R * (B.whole() ? 0.42 + 0.12 * rnd() : 0.7), v = 0.88 + 0.1 * rnd();
-      handLathe(B.pig, _hdAdd(mid, _hdMul(d, R * (B.whole() ? 0.05 : 0.2))), d, handEgg(big * 1.9, big, B.n(4, 2), 0.8, 0.7), B.n(6, 4), () => handLit(_hdMul(C.wool, v), 0.6));
+      const d = round(i, lumps), big = R * (whole ? 0.34 * reach(d) : 0.7), v = 0.86 + 0.12 * rnd();
+      handLathe(B.pig, _hdAdd(mid, _hdMul(d, R * (whole ? 0.1 : 0.2))), d, handEgg(big * (whole ? 1.6 : 1.9), big, B.n(4, 2), 0.8, 0.7), B.n(6, 4), () => wool(v, 0.75));
     }
-    for (let i = 0; B.whole() && i < many; i++) {
-      const d = handRing(ax, i * 2.39996 + rnd() * 0.4, 0.15 + 2.6 * Math.sqrt((i + 0.5) / many)).t, v = 0.78 + 0.3 * rnd();
-      const lean = _hdUnit(_hdAdd(d, _hdMul([rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], 1.7))), long = R * (0.45 + 0.25 * rnd());
-      handSheet(B.fuzz, _hdAdd(mid, _hdMul(d, R * (0.66 + 0.2 * rnd()))), lean, d, { len: long, wid: long * (1.1 + 0.5 * rnd()), rows: 1, cols: 1, profile: () => 1,
-                                                                                     uv: HAND_TUFT, col: () => handLit(_hdMul(C.wool, v), 0.95) });
-      if (i % 3) continue;
-      const s = _hdPerp(d), t = _hdTurn(s, d, rnd() * 6.283), p = _hdAdd(mid, _hdMul(d, R * (0.94 + 0.12 * rnd())));
-      handKite(B.pig, p, t, _hdCross(d, t), 0.0024, 0.0013, 0.4, handLit(dark, 0.1), handLit(dark, 0.1));
-      handSliver(B.pig, _hdAdd(p, _hdMul(t, 0.0018)), _hdUnit(_hdAdd(t, _hdMul(d, 0.8))), _hdCross(d, t), 0.0018, 0.0004, 0, handLit(dark, 0.1), handLit(dark, 0.1));
+    if (!whole) return;
+    for (let i = 0; i < fur; i++) {
+      const d = round(i, fur), t = _hdTurn(_hdPerp(d), d, 6.283 * rnd()), lift = 0.15 + 0.5 * rnd(), at = _hdAdd(mid, _hdMul(d, R * reach(d) * (0.72 + 0.26 * rnd())));
+      tuft(at, _hdUnit(_hdAdd(t, _hdMul(d, lift))), _hdUnit(_hdSub(d, _hdMul(t, lift))), R * (0.42 + 0.3 * rnd()));
+      if (i % 4) continue;
+      const p = _hdAdd(mid, _hdMul(d, R * reach(d) * 1.1));
+      handKite(B.pig, p, t, _hdCross(d, t), 0.0025, 0.0014, 0.4, handLit(dark, 0.1), handLit(dark, 0.1));
+      handSliver(B.pig, _hdAdd(p, _hdMul(t, 0.0019)), _hdUnit(_hdAdd(t, _hdMul(d, 0.8))), _hdCross(d, t), 0.0018, 0.0004, 0, handLit(dark, 0.1), handLit(dark, 0.1));
+    }
+    // The last few are a scrap of it caught on the stalk under the head.
+    for (let i = 0; i < edge + 8; i++) {
+      const low = i >= edge, d = low ? handRing(ax, i * 2.4, 1.2 + 0.7 * rnd()).t : round(i, edge), at = low ? _hdAdd(mid, _hdMul(ax, -R * (0.95 + 0.25 * rnd()))) : _hdAdd(mid, _hdMul(d, R * reach(d) * 0.82));
+      const way = _hdUnit(_hdAdd(d, _hdMul([rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], 1.4)));
+      tuft(at, way, _hdPerp(way), R * (0.3 + 0.3 * rnd()));
     }
   }
 

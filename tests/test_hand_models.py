@@ -20,6 +20,7 @@ With ``--all`` the five are drawn by the real viewer, near and far.
 import contextlib
 import io
 import json
+import math
 import os
 import pathlib
 import re
@@ -407,6 +408,38 @@ console.log(JSON.stringify(out));
         self.assertEqual(got, [0, 1, 2, -1, 2 / 3, -1])
 
 
+def _level(way):
+    """A direction seen from above, one long."""
+    n = math.hypot(way[0], way[2]) or 1
+    return way[0] / n, way[2] / n
+
+
+def _joints(leaves):
+    """Of `leaves` ([foot, direction] each): the pairs that stand across a stem from
+    each other, [(where, which way its first leaf looks)], and how many are alone."""
+    pairs, alone = [], 0
+    for i, (at, way) in enumerate(leaves):
+        across = [(math.dist(at, q), j) for j, (q, w) in enumerate(leaves) if i != j and math.dist(at, q) < 0.016
+                  and sum(a * b for a, b in zip(_level(way), _level(w))) < -0.85]
+        if not across:
+            alone += 1
+        elif min(across)[1] > i:
+            pairs.append(([(a + b) / 2 for a, b in zip(at, leaves[min(across)[1]][0])], _level(way)))
+    return pairs, alone
+
+
+def _turns(pairs, near):
+    """For each joint with another above it on its stem, less than `near` metres up:
+    0 where that one's leaves are a quarter turn on, 1 where they stand above its own."""
+    turn = []
+    for at, way in pairs:
+        up = [(math.dist(at, q), w) for q, w in pairs if 0.001 < q[1] - at[1] < near
+              and math.hypot(q[0] - at[0], q[2] - at[2]) < 0.35 * (q[1] - at[1]) + 0.001]
+        if up:
+            turn.append(abs(sum(a * b for a, b in zip(way, min(up)[1]))))
+    return turn
+
+
 @skip_without_node
 class TheGeometry(unittest.TestCase):
     """Every model, every stage, whole and light."""
@@ -548,7 +581,6 @@ console.log(JSON.stringify(out));""")
         chunk: two leaves to a joint, straight across from each other, the next two a
         quarter turn on, and every ball, cup and bud at such a joint. The hawkweed,
         whose leaves are set singly, is there to say this measures it."""
-        import math
         keys = sorted(k for k, chunk in _models().items() if chunk == "15zv-mints.js")
         self.assertEqual(len(keys), 4)
         got = run_node(_all_code() + """
@@ -562,33 +594,12 @@ for (const key of %s) {
 }
 console.log(JSON.stringify(out));""" % json.dumps(keys + ["hieracium umbellatum"]))
 
-        def level(way):
-            n = math.hypot(way[0], way[2]) or 1
-            return way[0] / n, way[2] / n
-
-        def joints(leaves):
-            """[(where, which way its first leaf looks)], and how many leaves are alone."""
-            pairs, alone = [], 0
-            for i, (at, way) in enumerate(leaves):
-                across = [(math.dist(at, q), j) for j, (q, w) in enumerate(leaves) if i != j and math.dist(at, q) < 0.016
-                          and sum(a * b for a, b in zip(level(way), level(w))) < -0.85]
-                if not across:
-                    alone += 1
-                elif min(across)[1] > i:
-                    pairs.append(([(a + b) / 2 for a, b in zip(at, leaves[min(across)[1]][0])], level(way)))
-            return pairs, alone
-
         for key in keys:
             with self.subTest(key):
-                pairs, alone = joints(got[key]["leaves"])
+                pairs, alone = _joints(got[key]["leaves"])
                 self.assertGreater(len(pairs), 100)
                 self.assertLess(alone / len(got[key]["leaves"]), 0.08, "leaves with none across the stem from them")
-                turn = []
-                for at, way in pairs:           # and the next joint up the same stem
-                    up = [(math.dist(at, q), w) for q, w in pairs if 0.001 < q[1] - at[1] < 0.06
-                          and math.hypot(q[0] - at[0], q[2] - at[2]) < 0.35 * (q[1] - at[1]) + 0.001]
-                    if up:
-                        turn.append(abs(sum(a * b for a, b in zip(way, min(up)[1]))))
+                turn = _turns(pairs, 0.06)
                 self.assertGreater(len(turn), 100)
                 self.assertGreater(sum(x < 0.35 for x in turn) / len(turn), 0.8, "a quarter turn on")
                 off = sorted(min(math.dist(flower, at) for at, _ in pairs) for flower in got[key]["flowers"])
@@ -596,26 +607,60 @@ console.log(JSON.stringify(out));""" % json.dumps(keys + ["hieracium umbellatum"
                 self.assertLess(off[len(off) // 2], 0.0025, "the flowers are not at the joints")
                 self.assertLess(off[-1], 0.012, "a flower at no joint")
         single = got["hieracium umbellatum"]["leaves"]
-        self.assertGreater(joints(single)[1] / len(single), 0.8)
+        self.assertGreater(_joints(single)[1] / len(single), 0.8)
+
+    def test_a_loosestrifes_and_a_nettles_leaves_are_in_crossed_pairs(self):
+        """V4.84. Two leaves to a joint, straight across, the next two a quarter turn
+        on, as their photographs show. Each leaf is found by its stalk, the first thing
+        drawn of it, from the joint. The agrimony, whose leaves are set singly, is there
+        to say this measures it."""
+        pairs_of = ["lysimachia ciliata", "urtica gracilis"]
+        got = run_node(_all_code() + """
+const out = {}, tube = handTube, sheet = handSheet; let B, row;
+handTube = (part, pts, rad, sides, col, cap) => { if (part === B.leaf) row.push([pts[0], _hdSub(pts[1], pts[0])]); return tube(part, pts, rad, sides, col, cap); };
+handSheet = (part, at, dir, up, o) => { if (o.rows === 1) row.push([at, dir]); return sheet(part, at, dir, up, o); };
+for (const key of %s) {
+  row = out[key] = []; B = handPen(2);
+  HAND_MODELS[key].build(B, { stage: 'leaf', v: 0, H: 1, W: 0.6, rnd: mulberry32(7) });
+}
+console.log(JSON.stringify(out));""" % json.dumps(pairs_of + ["agrimonia striata"]))
+        for key in pairs_of:
+            with self.subTest(key):
+                pairs, alone = _joints(got[key])
+                self.assertGreater(len(pairs), 45)
+                self.assertLess(alone / len(got[key]), 0.1, "leaves with none across the stem from them")
+                turn = _turns(pairs, 0.16)
+                self.assertGreater(len(turn), 40)
+                self.assertGreater(sum(x < 0.35 for x in turn) / len(turn), 0.8, "a quarter turn on")
+        single = got["agrimonia striata"]
+        self.assertGreater(len(single), 20)
+        self.assertGreater(_joints(single)[1] / len(single), 0.8)
 
     def test_what_hangs_hangs_until_it_ripens(self):
         """V4.83. A nodding onion is named for it: every stalk of a head leaves one
         point at the end of a bent stem and most of its bells hang below it; once
         they are in pod the stalks have turned up. The oval-leaf milkweed's ball
-        stands on its stem, and is there to say this measures it. And a tall
-        lungwort's bells, buds and cups all look down."""
+        stands on its stem, and is there to say this measures it. A tall lungwort's
+        bells, buds and cups all look down. An agrimony's buds stand out from its
+        spike and its burs hang (V4.84); and a nettle's strings stand out in its first
+        month of flower and hang by its last."""
         got = run_node(_all_code() + """
 const out = {}, tube = handTube, lathe = handLathe; let lines, axes;
 handTube = (part, pts, rad, sides, col, cap) => { lines.push([pts[0], pts[pts.length - 1][1] - pts[0][1]]); return tube(part, pts, rad, sides, col, cap); };
 handLathe = (part, at, axis, prof, sides, col) => { axes.push(axis[1]); return lathe(part, at, axis, prof, sides, col); };
-for (const [key, stage] of [['allium cernuum', 'flower'], ['allium cernuum', 'seed'], ['asclepias ovalifolia', 'flower'], ['mertensia paniculata', 'flower']]) {
-  lines = []; axes = [];
+// The main line of a nettle's string is the one path of three steps in it.
+const path = handPath; let falls;
+handPath = (at, d0, d1, len, n, ease) => { const p = path(at, d0, d1, len, n, ease); if (n === 3) falls.push((p[0][1] - p[n][1]) / len); return p; };
+for (const [key, stage] of [['allium cernuum', 'flower'], ['allium cernuum', 'seed'], ['asclepias ovalifolia', 'flower'], ['mertensia paniculata', 'flower'],
+                            ['agrimonia striata', 'budded'], ['agrimonia striata', 'seed'], ['urtica gracilis', 'flower'], ['urtica gracilis', 'late']]) {
+  lines = []; axes = []; falls = [];
   HAND_MODELS[key].build(handPen(2), { stage, v: 0, H: 0.5, W: 0.4, rnd: mulberry32(7) });
   // Ten stalks or more from one point are a head.
   const from = {};
   for (const [a, up] of lines) { const k = a.map((x) => x.toFixed(6)); (from[k] = from[k] || []).push(up); }
   const ends = Object.values(from).filter((h) => h.length >= 10), all = ends.flat();
-  out[key + ' ' + stage] = { heads: ends.length, below: all.filter((y) => y < 0).length / (all.length || 1), down: axes.filter((y) => y < -0.5).length / axes.length, n: axes.length };
+  out[key + ' ' + stage] = { heads: ends.length, below: all.filter((y) => y < 0).length / (all.length || 1), down: axes.filter((y) => y < -0.5).length / axes.length, n: axes.length,
+                               strings: falls.length, fall: falls.reduce((a, b) => a + b, 0) / (falls.length || 1) };
 }
 console.log(JSON.stringify(out));""")
         nods, ripe, ball = got["allium cernuum flower"], got["allium cernuum seed"], got["asclepias ovalifolia flower"]
@@ -627,6 +672,14 @@ console.log(JSON.stringify(out));""")
         bells = got["mertensia paniculata flower"]
         self.assertGreater(bells["n"], 150)
         self.assertGreater(bells["down"], 0.95)
+        buds, burs = got["agrimonia striata budded"], got["agrimonia striata seed"]
+        self.assertGreater(min(buds["n"], burs["n"]), 100)
+        self.assertLess(buds["down"], 0.1)
+        self.assertGreater(burs["down"], 0.8)
+        first, last = got["urtica gracilis flower"], got["urtica gracilis late"]
+        self.assertGreater(min(first["strings"], last["strings"]), 80)
+        self.assertLess(first["fall"], 0.3, "in June a string stands out")
+        self.assertGreater(last["fall"], 0.6, "and in August it hangs")
 
     def test_a_plant_in_flower_is_taller_than_its_leaves_alone_only_where_it_is(self):
         # The prairie crocus's flowers stand low, among the leaves to come:
@@ -949,7 +1002,6 @@ class TheSheets(unittest.TestCase):
         # V4.75: the viewer draws nothing nearer than 0.1 m to its camera, and
         # from 0.17 m the flowers this side of the middle were cut off their
         # stalks. It stands back and looks through a longer lens instead.
-        import math
         core = _js("01-core.js")
         self.assertRegex(core, r"PerspectiveCamera\([^)]*, 0\.1, ")
         for close in (0.12, 0.17, 0.29):

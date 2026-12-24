@@ -94,10 +94,18 @@
         handSliver(B.pig, _hdAdd(_hdLerp(at, q.at, k), _hdMul(s, side * 0.0006)), _hdUnit(_hdAdd(_hdMul(s, side), _hdMul(t, 0.6 * rnd()))), t, 0.0011 + 0.001 * rnd(), 0.00022, 0, handLit(handMix(C.stem[1], C.hair, 0.45), 0.4), handLit(C.hair, 0.6));
       }
     }
+    const uv = B.leaf.uv, b = uv.length;
     handSheet(B.leaf, q.at, q.dir, q.up, {
       len: len, wid: len * L.wide * (o.broad || 1), rows: B.n(o.small ? 5 : 8, 2), cols: B.n(o.small ? 2 : 4, 1), profile: handOutline(L.peak, L.foot, L.tip, 0.75),
       bend: [0.12, -(o.droop == null ? 0.55 + 0.35 * rnd() : o.droop)], cup: o.fold == null ? 0.2 + 0.2 * rnd() : o.fold, twist: ((k) => (x) => k * x)((rnd() - 0.5) * 0.5), wave: { amp: 0.03, k: 2, ph: 6 * rnd() },
       col: (x, u) => { const k = v * (0.9 + 0.14 * x) * (1 - 0.06 * Math.abs(u)); return [tint[0] * k * (o.rim && Math.abs(u) > 0.9 ? 1.35 : 1), tint[1] * k, tint[2] * k * 0.92]; } });
+    // The viewer's leaf relief paints side veins as pale stripes, least far out from
+    // the rib; 9698229's are thin and sunk. So the blade is said to be far out from
+    // half way to its edge, each vein where it was, and the rib comes out a thin line.
+    for (let i = b; i < uv.length; i += 2) {
+      const u = Math.abs(uv[i]), far = u < 0.01 ? 0 : 1.08 + 0.34 * u;
+      uv[i + 1] += 0.38 * (far - u); uv[i] = far * Math.sign(uv[i]);
+    }
   }
 
   // ── a flower ──────────────────────────────────────────────────────────────

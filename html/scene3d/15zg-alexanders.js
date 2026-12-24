@@ -108,7 +108,7 @@
   // knot. Then a ray's thickness (m), a flower's own stalk, its size, a fruit's length.
   // The sweet cicely's (lengths in metres on a plant 0.9 m tall): `ground`: how
   // many leaves, their stalk, their end leaflet. `leaf`, handPleat's numbers for
-  // a leaflet, `lobe` for the lobes at its foot. `rays`: at least, and how many
+  // a leaflet and how deep its creases are, `lobe` for the lobes at its foot. `rays`: at least, and how many
   // more; `ray`: how long in flower; `many`: the flowers of a bunch; a flower's
   // half width, its stalk, a bract and a needle.
   const KINDS = {
@@ -129,8 +129,8 @@
       green: '#68a047', cicely: true,
       stems: [6, 5, 4], foot: 0.07, lean: 0.36, short: 0.25, thick: [0.0026, 0.0014],
       ground: { n: [13, 11, 6], stalk: 0.22, size: 0.07 },
-      leaf: { veins: 7, wide: 0.52, peak: 0.3, foot: 0.34, tip: 1.35, bite: 0.13, slant: 0.5, pleat: 0.018, hang: [0.1, 0.3], asym: 0.1, edge: [1.04, 1.03, 0.95] },
-      lobe: { veins: 4, wide: 0.48, peak: 0.4, foot: 0.4, tip: 1.2, bite: 0.13, slant: 0.5, pleat: 0.018, hang: [0.05, 0.2], asym: 0, edge: [1.04, 1.03, 0.95] },
+      leaf: { veins: 7, wide: 0.52, peak: 0.3, foot: 0.34, tip: 1.35, bite: 0.13, slant: 0.5, pleat: 0.018, crease: 0.05, hang: [0.1, 0.3], asym: 0.1, edge: [1.04, 1.03, 0.95] },
+      lobe: { veins: 4, wide: 0.48, peak: 0.4, foot: 0.4, tip: 1.2, bite: 0.13, slant: 0.5, pleat: 0.018, crease: 0.05, hang: [0.05, 0.2], asym: 0, edge: [1.04, 1.03, 0.95] },
       rays: [3, 3], ray: 0.023, many: [8, 5], size: 0.0017, own: 0.0056, bract: 0.0046, needle: 0.018,
       col: { petal: '#f7f8f4', gap: '#cfd6c4', heart: '#eee6b0', thread: '#f2f4ee', ovary: '#83a640', stem0: '#6f7044', stem1: '#86a743', ray: '#8fb04e',
              bract: '#6f9738', hair: '#dfe6d6', fr0: '#93ad68', fr1: '#43352a', dry: '#8d7857' } },
@@ -366,6 +366,31 @@
     }
   }
   const fruitful = (what) => what !== 'open' && what !== 'bud';
+  // handPleat's leaflet, with corners of its own at each vein and down the rib. Where
+  // a corner is shared the light is read half way between the two slopes that meet
+  // there, and a fold as shallow as these evens itself out. It costs no triangle; and
+  // the veins of 370970019 are thin, sunk and a little darker, so the viewer's leaf
+  // relief, which paints them pale, is given only a strip down the middle (`uv`: a
+  // leaf thirteen times as wide, lying along itself), for a thin pale rib.
+  function creased(B, at, dir, up, L, o) {
+    if (!B.whole()) return handPleat(B, at, dir, up, L, o);
+    const P = B.leaf, side = _hdUnit(_hdCross(up, dir)), rows = 2 * L.veins, out = handOutline(L.peak, L.foot, L.tip, 0.9), hw = o.len * L.wide * 0.5, rnd = o.rnd;
+    const droop = o.flat ? 0 : L.hang[0] + L.hang[1] * rnd(), fold = o.flat ? 0.05 : 0.12 + 0.13 * rnd(), rise = o.flat ? 0.1 : 0.14;
+    const row = (i, j) => {
+      const x = i / rows, vein = i % 2, w = hw * out(x) * (!i || i === rows ? 1 : vein ? 1 + L.bite : 1 - L.bite * 0.7) * (1 + L.asym * o.side * j), v = o.shade * (0.9 + 0.12 * x) * (vein ? 0.84 : 1.06);
+      for (const a of [0, 1]) {
+        const X = x * o.len + L.slant * a * w, xn = X / o.len, t = a ? L.edge : [0.95, 0.95, 0.95];
+        const Z = (fold + (vein ? -1 : 1) * L.crease) * a * w + o.len * (rise * xn - droop * xn * xn);
+        _hdVert(P, _hdAdd(at, _hdAdd(_hdMul(dir, X), _hdAdd(_hdMul(side, j * a * w), _hdMul(up, Z)))), [v * 0.97 * t[0], v * t[1], v * 0.9 * t[2]], 13 * a * j, 2.7);
+      }
+    };
+    for (const j of [-1, 1]) for (let i = 0; i < rows; i++) {
+      if (!i || i % 2) row(i, j);
+      const b = P.pos.length / 3;
+      row(i + 1, j);
+      if (j > 0) P.idx.push(b - 2, b, b - 1, b - 1, b, b + 1); else P.idx.push(b - 2, b - 1, b, b - 1, b + 1, b);
+    }
+  }
   // A leaf cut twice in threes: from `at` its stalk heads `d0` and bends level
   // toward `az`; `L` its end leaflet's length.
   function ternate(B, at, d0, az, L, stalk, shade, rnd, flat) {
@@ -377,7 +402,7 @@
       const d = _hdTurn(dir, up, a + 0.24 * (rnd() - 0.5)), q = _hdAdd(e.at, _hdMul(d, L * k)), l = L * big * (0.88 + 0.22 * rnd()), tint = shade * (0.94 + 0.12 * rnd());
       const face = _hdTurn(up, d, flat ? 0 : (rnd() - 0.5) * 0.5), lay = (from, turn, long, P, side, roll) => {
         const w = _hdTurn(d, face, turn);
-        handPleat(B, from, w, _hdTurn(face, w, roll), P, { len: long, side: side, shade: tint, rnd: rnd, fine: 2, light: 2, flat: flat });
+        creased(B, from, w, _hdTurn(face, w, roll), P, { len: long, side: side, shade: tint, rnd: rnd, fine: 2, light: 2, flat: flat });
       };
       strip(B.leaf, e.at, q, whole ? 0.0013 : 0.002, t, t, () => 0);
       if (!whole) { lay(q, 0, l * 1.25, T.broad, 1, 0); continue; }

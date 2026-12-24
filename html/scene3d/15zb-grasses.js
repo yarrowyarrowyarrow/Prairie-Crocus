@@ -74,7 +74,8 @@
 //     half of the next. Green with cream anthers in flower (141359832); straw
 //     after, some with purple margins (439282016). Its bristles are drawn a
 //     millimetre or two long, as five of the seven photographs have them: the
-//     dry spikes of 461542743 have them as long as the spikelets.
+//     dry spikes of 461542743 have them as long as the spikelets. More than four
+//     fifths of its triangles are its spikes', about 1,000 to one.
 //
 // **Through the year**, from each plant's recorded months: the tussock; the
 // heads coming up shut on shorter culms; in flower, the anthers hanging;
