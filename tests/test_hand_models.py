@@ -61,6 +61,12 @@ def _js(name):
     return (_S3D / name).read_text(encoding="utf-8")
 
 
+def _cards_code():
+    """The far pictures, with what their light is read from (V4.84): the leaf's
+    own numbers, and how a plant's neighbours shade it."""
+    return "".join(_js(name) for name in ("01c-leaves.js", "15ib-handdepth.js", "15ia-handcards.js"))
+
+
 def _chunks():
     return re.findall(r"'scene3d/([\w.-]+)'", _js("chunks.js"))
 
@@ -713,7 +719,7 @@ class TheCards(unittest.TestCase):
         from straight above: inside the sheet, none over another, and where the
         shader looks for them. A picture in another's place is a plant that
         turns into another view of itself as the eye goes round."""
-        views, grid = run_node(_STUBS + _js("15ia-handcards.js") + """
+        views, grid = run_node(_STUBS + _cards_code() + """
 console.log(JSON.stringify([_hdCardViews(256, 0.3), _HD_GRID]));""")
         wide, high = grid["cols"] * 256, grid["rows"] * 256
         self.assertEqual(len(views), 16)
@@ -725,7 +731,7 @@ console.log(JSON.stringify([_hdCardViews(256, 0.3), _HD_GRID]));""")
                 self.assertTrue(x1 <= a0 or a1 <= x0 or y1 <= b0 or b1 <= y0, views[n])
         # The shader's own addresses, by its own function: `hdPicture` reads as
         # JavaScript once `vec4`, `mod` and `floor` are there for it.
-        asked = run_node(_STUBS + _js("15ia-handcards.js") + self._SHADER + """
+        asked = run_node(_STUBS + _cards_code() + self._SHADER + """
 const vec4 = (...a) => a, mod = (a, b) => a - b * Math.floor(a / b), floor = Math.floor;
 const text = shader.vertexShader.match(/vec4 (hdPicture)\\( float k, float share \\) (\\{[^}]*\\})/);
 const hdPicture = eval('(function (k, share) ' + text[2] + ')');
@@ -758,7 +764,7 @@ mat.onBeforeCompile(shader);
         one it shows is kept a little past half way, and a little past the
         height the rings change at, or a plant on the line between two would
         go back and forth as the eye trembles."""
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+        got = run_node(_STUBS + _cards_code() + """
 const over = 60 * _HD_DEG, round = [...Array(360).keys()], at = (deg, up, was) => handCardView(deg / 360 - 0.75, up * _HD_DEG, over, was);
 const walk = (from, to, up) => { let was = at(from, up, -1), seen = [was]; const by = Math.sign(to - from);
   for (let d = from; d !== to + by; d += by) { const is = at(d, up, was); if (is !== was) seen.push(is); was = is; } return seen; };
@@ -786,7 +792,7 @@ console.log(JSON.stringify({ low: round.map((d) => at(d, 10, -1)), high: round.m
         and since when, from which the shader works out how far the one has
         become the other. A scene just built, a still, and a plant the eye has
         jumped round do not fade; one that has not changed is not sent again."""
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+        got = run_node(_STUBS + _cards_code() + """
 THREE.InstancedBufferAttribute = class { constructor(array, size) { this.array = array; this.itemSize = size; this.sent = 0; }
   setUsage() {} set needsUpdate(v) { if (v) this.sent++; } };
 const plant = (x) => [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, x, 0, 0, 1];
@@ -820,7 +826,7 @@ console.log(JSON.stringify(out.concat([Array.from(card.geometry.attributes.aView
 
     @skip_without_node
     def test_half_a_sheet_is_the_mean_of_it(self):
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+        got = run_node(_STUBS + _cards_code() + """
 const from = new Uint8Array(4 * 2 * 4);
 for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) from[i * 4 + k] = i * 10 + k;
 console.log(JSON.stringify(Array.from(handCardHalf(from, 4, 2))));""")
@@ -899,7 +905,7 @@ console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k]
         changes it, 1 to 10 MB each. None the standing scene is drawn with goes
         (it would be sent to the graphics card again the next frame); of the
         others the longest unused, until the rest are under `keep`."""
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+        got = run_node(_STUBS + _cards_code() + """
 const c = (key, used, mb) => ({ key, used, mb });
 const all = [c('old', 1, 40), c('mine', 9, 80), c('newer', 5, 40), c('older', 2, 10), c('mine too', 8, 80), c('newest', 7, 40)];
 const gone = (built, keep) => handCardsOver(all, built, keep).map((x) => x.key).sort();
@@ -920,7 +926,7 @@ console.log(JSON.stringify([gone(7, 96), gone(7, 1000), gone(7, 0), gone(0, 0), 
         """Several samples a pixel: the picture's cover is the share of them
         drawn. One sample: a screen of dots, as many as its cover comes to.
         Which, is asked of the canvas."""
-        got = run_node(_STUBS + _js("15ia-handcards.js") + """
+        got = run_node(_STUBS + _cards_code() + """
 const canvas = (n) => ({ getContext: () => ({ SAMPLES: 7, getParameter: (what) => (what === 7 ? n : null) }) });
 const out = [];
 for (const n of [4, 1, 0]) { renderer = canvas(n); out.push(_hdCardSoft()); }

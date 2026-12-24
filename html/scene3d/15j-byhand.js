@@ -653,7 +653,8 @@ function handGeometry(model, stage, v, lod, H, W, lent) {
   const B = handPen(lod);
   model.build(B, { stage: stage, v: v, H: H, W: W,
                    rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
-  const deep = lod >= 2 && typeof handDepth === 'function' ? handDepth(HAND_PARTS.map((n, i) => ({ pos: B[n].pos, idx: B[n].idx, k: [1, 0.7, 0.3][i] }))) : [];
+  // What floats is a film on open water, and its fronds are coloured by how deep each lies: no depth, nor its neighbours'.
+  const deep = lod >= 2 && !model.afloat && typeof handDepth === 'function' ? handDepth(HAND_PARTS.map((n, i) => ({ pos: B[n].pos, idx: B[n].idx, k: [1, 0.7, 0.3][i] }))) : [];
   g = { leaf: _hdGeo(B.leaf, 1 / H, deep[0]), pig: _hdGeo(B.pig, 1 / H, deep[1]), fuzz: _hdGeo(B.fuzz, 1 / H, deep[2]),
         tris: (B.leaf.idx.length + B.pig.idx.length + B.fuzz.idx.length) / 3 };
   if (!lent) _HAND_GEO.set(key, g);
@@ -787,7 +788,7 @@ function buildHandLayer(list, month, year, terrain, all) {
     const places = b.plants.map((p) => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     b.count = total; b.far = {}; b.near = null; b.ref = null;
-    b.crowd = crowd && new THREE.InstancedBufferAttribute(new Float32Array(2 * total), 2);
+    b.crowd = crowd && !b.model.afloat ? new THREE.InstancedBufferAttribute(new Float32Array(2 * total), 2) : null;
     // From a distance: pictures of the whole plant on a card (15ia-handcards.js),
     // in the leaf colour of this month. With them the light plant is drawn as
     // nothing from the start, and stays the shadow and the handle. What floats
@@ -831,7 +832,7 @@ function buildHandLayer(list, month, year, terrain, all) {
           }
         }
         if (b.card) setInst2(b.card, idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY, pigCol);
-        if (crowd) b.crowd.setXY(idx, ...crowd(p, x, wy, sy * m));
+        if (b.crowd) b.crowd.setXY(idx, ...crowd(p, x, wy, sy * m));
         const over = _hdHolds(p, sy * m, x, wy, all, terrain);
         if (over) for (const mesh of [...Object.values(b.far), b.card]) if (mesh) _hdLean(mesh, idx, over);
         names[idx] = p.common_name || '';
