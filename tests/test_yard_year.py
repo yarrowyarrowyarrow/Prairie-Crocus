@@ -93,6 +93,10 @@ class InTheViewer(unittest.TestCase):
         from src.project import load_project
         yard = load_project(str(YARD))
         scenes = {name: ry.scene(yard, 8, month, 13) for name, month in (("july", 7), ("october", 10), ("january", 1), ("april", 4))}
+        cotoneaster = next(ln["points"] for ln in scenes["july"]["lines"] if ln.get("hedge_kind") == "cotoneaster")
+        cedar = [[-9.6, -12.2], [-6.0, -12.2]]                                     # nothing near it drops a leaf
+        for scene in scenes.values():
+            scene["lines"].append({"kind": "hedge", "points": cedar, "width_m": 1.0, "height_m": 1.8, "hedge_kind": "cedar"})
         where = {}
         for p in scenes["july"]["plants"]:
             where.setdefault(p["common_name"], [p["x"], p["y"]])
@@ -106,7 +110,7 @@ class InTheViewer(unittest.TestCase):
         lawn = [walk[0] + 3.4, front - 6.4]
         cls.at = {"lawn": lawn, "walk": walk, "spruce": where["White Spruce"], "birch": where["Paper Birch"], "dogwood": where["Red Osier Dogwood"],
                   "wall": [walk[0] + 2.2, front - 0.12], "bed": middle(beds[-1]), "pond": pond, "patch": middle(by["leaves"]),
-                  "road": middle(scenes["july"]["street"]["road"])}
+                  "road": middle(scenes["july"]["street"]["road"]), "hedge": middle(cotoneaster), "cedar": middle(cedar)}
         eye = lambda at, dx, dy, up: [[at[0] + dx, up, -(at[1] + dy)], [at[0], 0.0, -at[1]]]          # noqa: E731
         job = {"scenes": scenes, "at": cls.at,
                "look": {"pond": ["july", *eye(pond, 0.4, -4.2, 1.7)], "snow": ["january", *eye(lawn, 0.0, -2.5, 1.7)], "patch": ["july", *eye(cls.at["patch"], 0.3, -1.6, 1.6)]}}
@@ -174,10 +178,17 @@ class InTheViewer(unittest.TestCase):
         (r, g, _b, _), (r2, g2, _b2, _) = got["birch"], got["dogwood"]
         self.assertGreater(g / r, g2 / r2 + 0.15, "a birch's yellow and a dogwood's red are one colour")
 
+    def test_a_hedge_drops_its_own_and_a_cedar_keeps_them(self):
+        got = self.got["year"]["october"]["leaves"]
+        self.assertGreater(got["hedge"][3], 60)
+        r, g, b, _ = got["hedge"]
+        self.assertTrue(r > g + 15 > b + 15, ("a cotoneaster goes red", got["hedge"]))
+        self.assertLess(got["cedar"][3], 25)
+
     def test_none_lie_in_july_but_what_was_left_on_purpose(self):
         got = self.got["year"]["july"]["leaves"]
         self.assertGreater(got["patch"][3], 200)
-        for place in ("birch", "dogwood", "lawn", "walk", "bed"):
+        for place in ("birch", "dogwood", "lawn", "walk", "bed", "hedge"):
             with self.subTest(place):
                 self.assertLess(got[place][3], 6)
 

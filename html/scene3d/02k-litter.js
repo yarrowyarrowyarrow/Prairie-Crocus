@@ -80,18 +80,27 @@ function litterYard(sc) {
     const look = p.season && p.season.look;
     if (/tree|shrub|vine/.test(p.plant_type || '') && !/evergreen/.test(p.foliage_type || '') && look && look !== 'held' && (p.canopy_m || 0) > 0.2) from.push(p);
   }
-  if (!from.length && !left.length) return null;
+  // A hedge drops its own all along it; a cedar keeps them (HEDGE_LEAF, 02i-uprights.js).
+  const hedges = share <= 0.02 ? [] : (sc.lines || []).filter((l) => l.kind === 'hedge' && (l.points || []).length > 1).map((l) => [l, (HEDGE_LEAF[l.hedge_kind] || HEDGE_LEAF.other).fall]).filter((h) => h[1]);
+  if (!from.length && !hedges.length && !left.length) return null;
   const N = 256, pad = 9, x0 = b.min_x - pad, y0 = b.min_y - pad, w = b.max_x - b.min_x + 2 * pad, h = b.max_y - b.min_y + 2 * pad, sx = N / w, sy = N / h, X = (x) => (x - x0) * sx, Y = (y) => (y - y0) * sy;
   const sheet = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c.getContext('2d', { willReadFrequently: true }); }, hue = sheet(), much = sheet();
   const brown = '#' + LITTER.old.toString(16).padStart(6, '0');
   hue.fillStyle = brown; hue.fillRect(0, 0, N, N); much.fillStyle = '#000'; much.fillRect(0, 0, N, N);
+  const said = (c) => { if (old) c.lerp(new THREE.Color(LITTER.old), 0.85); return c.getStyle(THREE.SRGBColorSpace).match(/[\d.]+/g).slice(0, 3).map(Math.round).join(','); };
+  const thick = (tall) => share * (0.42 + 0.46 * Math.min(1, tall / 3.5));
+  const run = (g, pts, wide) => { g.lineWidth = 2 * wide * Math.max(sx, sy); g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); };
+  for (const [l, fall] of hedges) {
+    const c = new THREE.Color(0, 0, 0); for (const f of fall) c.add(new THREE.Color(f));
+    const rgb = said(c.multiplyScalar(1 / fall.length)), tall = l.height_m || 1.5, w = (l.width_m || 0.8) / 2, far = 0.3 + 0.2 * tall;
+    // Wide and thin first, then narrower and thicker, each over the last.
+    for (const [out, q] of [[1, 0.2], [0.7, 0.3], [0.4, 0.45], [0.12, 0.6]]) for (const [g, tone, at] of [[hue, rgb, 0.8], [much, '255,255,255', thick(tall)]]) { g.strokeStyle = `rgba(${tone},${(at * q).toFixed(3)})`; run(g, l.points, w + out * far); }
+  }
   for (const p of from) {
     // A crown drops them under itself, and a tall one farther.
-    const tall = p.height_m || 1, r = (p.canopy_m || 1) / 2, R = r * 1.25 + 0.14 * tall + 0.2, k = share * (0.42 + 0.46 * Math.min(1, tall / 3.5)), px = X(p.x), py = Y(p.y);
+    const tall = p.height_m || 1, r = (p.canopy_m || 1) / 2, R = r * 1.25 + 0.14 * tall + 0.2, k = thick(tall), px = X(p.x), py = Y(p.y);
     const lay = (g, rgb, at) => { const grd = g.createRadialGradient(px, py, 0, px, py, R * sx); for (const [t, q] of [[0, 1], [0.45, 0.92], [0.72, 0.5], [0.9, 0.14], [1, 0]]) grd.addColorStop(t, `rgba(${rgb},${(at * q).toFixed(3)})`); g.fillStyle = grd; g.setTransform(1, 0, 0, sy / sx, 0, py * (1 - sy / sx)); g.fillRect(px - R * sx, py - R * sx, 2 * R * sx, 2 * R * sx); g.setTransform(1, 0, 0, 1, 0, 0); };
-    const c = new THREE.Color(p.fall_color || 0xb9914e); if (old) c.lerp(new THREE.Color(LITTER.old), 0.85);
-    const s = c.getStyle(THREE.SRGBColorSpace).match(/[\d.]+/g).slice(0, 3).map(Math.round).join(',');
-    lay(hue, s, 0.95); lay(much, '255,255,255', Math.min(0.96, k));
+    lay(hue, said(new THREE.Color(p.fall_color || 0xb9914e)), 0.95); lay(much, '255,255,255', Math.min(0.96, k));
   }
   // What is under them keeps them or not.
   const ringOn = (g, ring) => { g.beginPath(); ring.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.closePath(); g.fill(); };
