@@ -280,8 +280,10 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("branch:  plantMaterial({ roughness: 0.92, wind: SWAY,", code)
         self.assertIn("  const wind = MAT_PRESETS.bark.wind;\n", _js("22k-woodyparts.js"))
         look = _js("22f-spraylook.js")
-        self.assertIn("applyWindShader(shader, wind, stiff, false, _spToss(toss));", look)
-        self.assertIn("'|' + toss + JSON", look, "the program's key must tell two tosses apart")
+        self.assertIn("applyWindShader(shader, wind, stiff, false, toss > 0 ? _SP_TOSS : '');", look)
+        # How far is a number handed over (V4.86); that it does at all is in the program's key.
+        self.assertIn("shader.uniforms.uSpToss = { value: Number((1.2 * toss).toFixed(4)) };", look)
+        self.assertIn("(wind > 0 && toss > 0 ? '|toss' : '')", look, "the program's key must tell a toss from none")
 
     def test_the_wind_takes_a_host_and_the_kit_passes_it(self):
         surface, kit, cards = _js("01b-surface.js"), _js("15j-byhand.js"), _js("15ia-handcards.js")

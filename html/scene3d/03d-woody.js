@@ -341,24 +341,33 @@ function _wdSpray(shape, perNode) {
 // each keeps its share of pixels over the cut (_wdMip), and a depth material
 // so the shadow is of what is painted. Shared with 03e-crowns.js's needles.
 // `relief`: a canvas of the same size painted beside it, or none.
+// Its share of the card is known at once, which every crown is planned by; what
+// it is drawn with is made when something is: most crowns wear a leafy branch
+// end's picture (22f-spraylook.js), and never ask (V4.86).
 function woodyMask(key, cv, relief) {
   const W = cv.width, H = cv.height;
   const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
   let on = 0;
   for (let i = 0; i < px.length; i += 4) if (px[i] > 127) on++;
-  const cover = Math.max(0.02, on / (W * H)), mips = [cv];
-  for (let w = W >> 1, h = H >> 1; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
-    mips.push(_wdMip(cv, w, h, cover));
-    if (w === 1 && h === 1) break;
-  }
-  const map = new THREE.CanvasTexture(cv);
-  map.mipmaps = mips; map.generateMipmaps = false;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.needsUpdate = true;
-  // The shadow of a card is the shadow of its leaves.
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking,
-                                              alphaMap: map, alphaTest: WOODY_CUT });
-  return { key: 'cut:' + key, map, depth, test: WOODY_CUT, cover, shade: cardShade(relief) };
+  const cover = Math.max(0.02, on / (W * H));
+  let map = null, depth = null, shade;
+  const drawn = () => {
+    const mips = [cv];
+    for (let w = W >> 1, h = H >> 1; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+      mips.push(_wdMip(cv, w, h, cover));
+      if (w === 1 && h === 1) break;
+    }
+    map = new THREE.CanvasTexture(cv);
+    map.mipmaps = mips; map.generateMipmaps = false;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.needsUpdate = true;
+    return map;
+  };
+  return { key: 'cut:' + key, canvas: cv, test: WOODY_CUT, cover,
+           get map() { return map || drawn(); },
+           // The shadow of a card is the shadow of its leaves.
+           get depth() { return depth || (depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: map || drawn(), alphaTest: WOODY_CUT })); },
+           get shade() { return shade === undefined ? (shade = cardShade(relief)) : shade; } };
 }
 
 // A relief canvas as the texture a material multiplies in: over CARD_NEUTRAL
@@ -376,6 +385,8 @@ function cardShade(relief) {
 }
 
 // ── the plan: what the budget buys ──────────────────────────────────────────
+const _wdPerNode = (d) => (d.arrangement === 'opposite' ? 2 : d.arrangement === 'whorled' ? 3 : 1);
+function woodySpray(d) { return _wdSpray(d.leaf_shape, _wdPerNode(d)); }
 function _woodyPlan(d, quality, p) {
   const tier = _woodyTier(d);
   const H = Math.max(0.15, d.mature_h * tier), R = Math.max(0.1, d.mature_w / 2 * tier);
@@ -383,8 +394,7 @@ function _woodyPlan(d, quality, p) {
   const q = _wdClamp(quality, 1, 2), b = WOODY_BUDGET[q];
   const budget = Math.round(b[0] + (b[1] - b[0])
     * _wdClamp((H - WOODY_BUDGET_H[0]) / (WOODY_BUDGET_H[1] - WOODY_BUDGET_H[0]), 0, 1));
-  const perNode = d.arrangement === 'opposite' ? 2 : (d.arrangement === 'whorled' ? 3 : 1);
-  const spray = _wdSpray(shape, perNode);
+  const spray = woodySpray(d);
   // The shell the leaves a person sees stand in: a dome's side and its top.
   const area = d.form === 'mat' ? Math.PI * R * R * 1.3 : Math.PI * R * (R + 2 * H) * 0.7;
   // Sprays that cover it at life size: each fills `cover` of its card, and is
@@ -798,8 +808,9 @@ const SHRUB_CACHE = new Map();
 // when it is drawn from its numbers. Both belong in the cache key: they select
 // a DIFFERENT geometry, so leaving them out would hand a rose the dogwood's
 // leaves whenever the two shared a profile and variant.
+const shrubArchKey = (prof, v, vkey) => prof.id + '_' + v + '_' + vkey + '_q' + QUALITY;
 function getShrubArch(prof, v, vkey, morph, own) {
-  const key = prof.id + '_' + v + '_' + vkey + '_q' + QUALITY;
+  const key = shrubArchKey(prof, v, vkey);
   let a = SHRUB_CACHE.get(key);
   if (a) return a;
   a = (own && buildWoodyGeo(morph, v)) ||

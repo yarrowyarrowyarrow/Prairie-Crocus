@@ -344,6 +344,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/28ga-links.js',
   // V4.86 (F396): and the squares its ground is drawn with (02g-ground.js).
   'scene3d/28gb-aheadground.js',
+  // V4.86 (F396): and its trees and shrubs, grown by a thread (03d-woody.js, 03e-crowns.js).
+  'scene3d/28gc-aheadwoody.js',
   // V4.86 (F396): what a change of scene need not do, and when it does the
   // rest. After every chunk that wraps permaSetScene, which it wraps too: what
   // it skips they must not hear of. Its step is called from the render loop.
@@ -353,15 +355,21 @@ window.SCENE3D_CHUNKS = [
   // guarded, and only a person's click asks it for a move, long after load.
   'scene3d/29-camera.js',
 ];
-// Those a background thread runs too (../scene3d_thread.js): bark, the ground, and the
-// made plants with the shrubs' parts. They are arithmetic, and touch no page.
+// Those a background thread runs too (../scene3d_thread.js): bark, the ground, the trees and
+// shrubs, and the made plants with the shrubs' parts. They are arithmetic, and touch no page.
 window.SCENE3D_THREAD = window.SCENE3D_CHUNKS.filter((name, i, all) => {
   const at = (n) => all.findIndex((f) => f.endsWith(n)), from = (a, b) => i >= at(a) && i < at(b);
-  return from('/02f-bark.js', '/03-herbs.js') || i === at('/15ia-handcards.js') || i === at('/15ib-handdepth.js') || i === at('/15id-handgeo.js')
-    || from('/15j-byhand.js', '/16-editing.js') || from('/22k-woodyparts.js', '/23-pond.js');
+  const one = (...names) => names.some((n) => i === at(n));
+  return one('/01b-surface.js') || from('/02f-bark.js', '/03b-trees.js') || one('/03c-leafy.js', '/03d-woody.js', '/03e-crowns.js')
+    || one('/15ia-handcards.js', '/15ib-handdepth.js', '/15id-handgeo.js') || from('/15j-byhand.js', '/16-editing.js')
+    || one('/22c-leafrows.js', '/22d-woodysprays.js', '/22g-conifers.js', '/22h-habit.js', '/22e-woodybark.js')
+    || from('/22k-woodyparts.js', '/23-pond.js') || one('/28gc-aheadwoody.js');
 });
-// How many, one fewer than the machine has cores; and one of them, told what to load.
-window.SCENE3D_THREADS = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
+// How many: half of what the machine has and one more, for the page and the graphics card's own
+// work want some, and no more than three where there is little memory. And one of them, told what to load.
+window.SCENE3D_THREADS = (function (cores, gb) {
+  return Math.max(1, Math.min(gb >= 8 ? 6 : 3, cores - 1, Math.floor(cores / 2) + 1));
+})(navigator.hardwareConcurrency || 4, navigator.deviceMemory || 4);
 window.sceneThread = function () {
   const w = new Worker('scene3d_thread.js');
   w.postMessage({ files: window.SCENE3D_THREAD, three: new URL('vendor/three/three.core.js', document.baseURI).href });

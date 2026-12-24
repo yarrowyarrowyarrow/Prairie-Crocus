@@ -78,7 +78,14 @@ function _hdDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 function _hdCross(a, b) {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
-function _hdLen(a) { return Math.hypot(a[0], a[1], a[2]); }
+// (Math.hypot, to the last bit, as this browser works it out: scaled by the largest, and summed with what each sum
+// lost put back. Asked for by name it costs ten times as much.)
+function _hdLen(a) {
+  const x = Math.abs(a[0]), y = Math.abs(a[1]), z = Math.abs(a[2]), m = x > y ? (x > z ? x : z) : y > z ? y : z;
+  if (!(m > 0)) return x + y + z;
+  const p = x / m, q = y / m, r = z / m, pp = p * p, qq = q * q, s = pp + qq;
+  return Math.sqrt(s + (r * r - ((s - pp) - qq))) * m;
+}
 function _hdUnit(a) { const l = _hdLen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 function _hdLerp(a, b, t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -120,25 +127,31 @@ function handMix(a, b, t) { return _hdLerp(a, b, Math.max(0, Math.min(1, t))); }
 function handLit(rgb, through) { return [rgb[0], rgb[1], rgb[2], through]; }
 
 // ── the pen ─────────────────────────────────────────────────────────────────
-function handPen(lod) {
+// (`room`: a list to write each of these in, where they are not to be plain ones: 15id-handgeo.js.)
+function handPen(lod, room) {
+  const L = room || (() => []);
   return {
     lod: lod,
-    leaf: { pos: [], col: [], uv: [], idx: [], w: 3 },
-    pig: { pos: [], col: [], back: [], idx: [], w: 4 },
-    fuzz: { pos: [], col: [], back: [], uv: [], idx: [], w: 4 },
+    leaf: { pos: L(), col: L(), uv: L(), idx: L(), w: 3 },
+    pig: { pos: L(), col: L(), back: L(), idx: L(), w: 4 },
+    fuzz: { pos: L(), col: L(), back: L(), uv: L(), idx: L(), w: 4 },
     // How many steps: `near` on the whole plant, `far` on the light one.
     n(near, far) { return this.lod >= 2 ? near : far; },
     whole() { return this.lod >= 2; },
   };
 }
 // `bk`: the colour of its other face (a sepal's outside), where that differs.
-function _hdVert(part, p, c, u, v, bk) {
-  const P = part.pos, C = part.col, n = P.length, m = C.length;
-  P[n] = p[0]; P[n + 1] = p[1]; P[n + 2] = p[2];
+function _hdVert(part, p, c, u, v, bk) { _hdPoint(part, p[0], p[1], p[2], c, u, v, bk); }
+// (A plain list has grown by what is written past its end, and a room is told.)
+function _hdPoint(part, x, y, z, c, u, v, bk) {
+  const P = part.pos, C = part.col, n = P.length, m = C.length, w = part.w === 3 ? 3 : 4, B = part.back, U = part.uv;
+  P[n] = x; P[n + 1] = y; P[n + 2] = z;
+  if (P.length !== n + 3) P.length = n + 3;
   C[m] = c[0]; C[m + 1] = c[1]; C[m + 2] = c[2];
-  if (part.w !== 3) C[m + 3] = c.length > 3 ? c[3] : 0.5;
-  if (part.back) { const k = bk || c, B = part.back; B[n] = k[0]; B[n + 1] = k[1]; B[n + 2] = k[2]; }
-  if (part.uv) { const U = part.uv, i = U.length; U[i] = u; U[i + 1] = v; }
+  if (w !== 3) C[m + 3] = c.length > 3 ? c[3] : 0.5;
+  if (C.length !== m + w) C.length = m + w;
+  if (B) { const k = bk || c; B[n] = k[0]; B[n + 1] = k[1]; B[n + 2] = k[2]; if (B.length !== n + 3) B.length = n + 3; }
+  if (U) { const i = U.length; U[i] = u; U[i + 1] = v; if (U.length !== i + 2) U.length = i + 2; }
 }
 
 // A width along a sheet, 0 to 1 of its widest: `peak` where it is widest,
@@ -169,7 +182,7 @@ function handSheet(part, o, t, n, sp) {
     ? (x) => sp.bend[0] + (sp.bend[1] - sp.bend[0]) * x : fn(sp.bend, 0);
   const cup = fn(sp.cup, 0), twist = fn(sp.twist, 0);
   const prof = sp.profile || handOutline(0.5, 0, 0.8, 0.8);
-  const base = part.pos.length / 3, seg = sp.len / rows;
+  const base = part.pos.length / 3, seg = sp.len / rows, uv = sp.uv, strip = Array.isArray(uv), wave = sp.wave;
   const dirAt = (x) => { const a = bend(x); return _hdAdd(_hdMul(t, Math.cos(a)), _hdMul(m, Math.sin(a))); };
   let c = o.slice(), d = dirAt(0), up = m, sd = s;
   for (let i = 0; i <= rows; i++) {
@@ -180,20 +193,17 @@ function handSheet(part, o, t, n, sp) {
     const flat = _hdAdd(_hdMul(t, -Math.sin(a)), _hdMul(m, Math.cos(a)));
     sd = _hdAdd(_hdMul(s, ct), _hdMul(flat, st));
     up = _hdSub(_hdMul(flat, ct), _hdMul(s, st));
-    const w = sp.wid * 0.5 * prof(x), ph = cup(x);
+    const w = sp.wid * 0.5 * prof(x), ph = cup(x), curved = Math.abs(ph) > 1e-4;
     for (let j = 0; j <= cols; j++) {
       const u = -1 + 2 * j / cols;
       let across = w * u, rise = 0;
-      if (Math.abs(ph) > 1e-4) { across = w * Math.sin(u * ph) / ph; rise = w * (1 - Math.cos(u * ph)) / ph; }
-      if (sp.wave) {
-        rise += sp.wave.amp * w * Math.pow(Math.abs(u), 1.5)
-          * Math.sin(6.2832 * sp.wave.k * x + (sp.wave.ph || 0) + u * 0.9);
+      if (curved) { across = w * Math.sin(u * ph) / ph; rise = w * (1 - Math.cos(u * ph)) / ph; }
+      if (wave) {
+        rise += wave.amp * w * Math.pow(Math.abs(u), 1.5)
+          * Math.sin(6.2832 * wave.k * x + (wave.ph || 0) + u * 0.9);
       }
-      const p = _hdAdd(c, _hdAdd(_hdMul(sd, across), _hdMul(up, rise)));
-      const uv = sp.uv;
-      _hdVert(part, p, sp.col(x, u),
-              Array.isArray(uv) ? uv[0] + (uv[1] - uv[0]) * (u * 0.5 + 0.5) : u,
-              uv === 'par' ? 2 + x : x, sp.back ? sp.back(x, u) : null);
+      _hdPoint(part, c[0] + (sd[0] * across + up[0] * rise), c[1] + (sd[1] * across + up[1] * rise), c[2] + (sd[2] * across + up[2] * rise),
+               sp.col(x, u), strip ? uv[0] + (uv[1] - uv[0]) * (u * 0.5 + 0.5) : u, uv === 'par' ? 2 + x : x, sp.back ? sp.back(x, u) : null);
     }
   }
   for (let i = 0; i < rows; i++) {
@@ -339,11 +349,10 @@ function handTube(part, pts, rad, sides, col, cap) {
   for (let i = 0; i < n; i++) {
     tg = _hdUnit(_hdSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
     nrm = nrm ? _hdUnit(_hdSub(nrm, _hdMul(tg, _hdDot(nrm, tg)))) : _hdPerp(tg);
-    const bn = _hdCross(tg, nrm), k = i / (n - 1), rr = r(k), c = cf(k);
+    const bn = _hdCross(tg, nrm), k = i / (n - 1), rr = r(k), c = cf(k), at = pts[i];
     for (let j = 0; j < sides; j++) {
-      const an = j / sides * 6.2832;
-      _hdVert(part, _hdAdd(pts[i], _hdAdd(_hdMul(nrm, Math.cos(an) * rr), _hdMul(bn, Math.sin(an) * rr))),
-              c, 9, 0);
+      const an = j / sides * 6.2832, x = Math.cos(an) * rr, y = Math.sin(an) * rr;
+      _hdPoint(part, at[0] + (nrm[0] * x + bn[0] * y), at[1] + (nrm[1] * x + bn[1] * y), at[2] + (nrm[2] * x + bn[2] * y), c, 9, 0);
     }
   }
   for (let i = 0; i < n - 1; i++) {
@@ -368,9 +377,8 @@ function handLathe(part, o, axis, prof, sides, col) {
   for (let i = 0; i < n; i++) {
     const c = _hdAdd(o, _hdMul(axis, prof[i][0])), rr = prof[i][1];
     for (let j = 0; j < sides; j++) {
-      const an = j / sides * 6.2832;
-      _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(nrm, Math.cos(an) * rr), _hdMul(bn, Math.sin(an) * rr))),
-              col(i / (n - 1), an), 9, 0);
+      const an = j / sides * 6.2832, x = Math.cos(an) * rr, y = Math.sin(an) * rr;
+      _hdPoint(part, c[0] + (nrm[0] * x + bn[0] * y), c[1] + (nrm[1] * x + bn[1] * y), c[2] + (nrm[2] * x + bn[2] * y), col(i / (n - 1), an), 9, 0);
     }
   }
   for (let i = 0; i < n - 1; i++) {
@@ -615,13 +623,13 @@ function handMaterial(kind, surf, host, how) {
       '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
     if (kind !== 'leaf') { _hdLight(shader); _hdBack(shader); }
     if (!host && typeof handCrowdLit === 'function') handCrowdLit(shader, kind === 'leaf');
-    if (under) {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'
-        + 'if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ' + handRgb(under[0]).map((c) => c.toFixed(4)).join(', ')
-        + ' ), ' + under[1].toFixed(3) + ' );');
+    if (kind === 'leaf') {                   // what lies over its under face, none of it on most: a number, so that they are all one program
+      shader.uniforms.uHandUnder = { value: under ? handRgb(under[0]).map((c) => Number(c.toFixed(4))).concat(Number(under[1].toFixed(3))) : [0, 0, 0, 0] };
+      shader.fragmentShader = 'uniform vec4 uHandUnder;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'
+        + 'if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, uHandUnder.rgb, uHandUnder.a );');
     }
   };
-  mat.customProgramCacheKey = () => (innerKey ? innerKey.call(mat) : '') + '|hand-' + kind + own;
+  mat.customProgramCacheKey = () => (innerKey ? innerKey.call(mat) : '') + '|hand-' + kind;
   _HAND_MATS[key] = mat;
   return mat;
 }

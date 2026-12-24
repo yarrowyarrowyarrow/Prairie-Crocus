@@ -179,30 +179,14 @@ void main() {
   }));
 }
 
-// A branch end's two pieces as they are photographed, `dx` metres along.
-function _spMeshes(B, dx) {
-  const out = [];
-  const piece = (M, mat, more) => {
-    if (!M.idx.length) return;
-    const g = new THREE.BufferGeometry(), pos = new Float32Array(M.pos);
-    for (let i = 0; i < pos.length; i += 3) pos[i] += dx;
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setIndex(M.idx);
-    more(g);
-    out.push(new THREE.Mesh(g, mat));
-  };
-  piece(B.leaf, _spPhotoLeaf(), (g) => {
-    g.setAttribute('aAt', new THREE.Float32BufferAttribute(B.leaf.at, 3));
-    g.setAttribute('aOwn', new THREE.Float32BufferAttribute(B.leaf.own, 3));
-    // (Needles say which way they face: outward from their twig.)
-    if (B.leaf.nrm) g.setAttribute('normal', new THREE.Float32BufferAttribute(B.leaf.nrm, 3));
-    else g.computeVertexNormals();
+// A branch end's pieces (sprigPieces) as they are photographed.
+function _spMeshes(pieces) {
+  return pieces.map((q) => {
+    const g = new THREE.BufferGeometry();
+    for (const [name, list, size] of q.attrs) g.setAttribute(name, new THREE.BufferAttribute(list, size));
+    g.setIndex(new THREE.BufferAttribute(q.index, 1));
+    return new THREE.Mesh(g, q.leaf ? _spPhotoLeaf() : _spPhotoWood());
   });
-  piece(B.wood, _spPhotoWood(), (g) => {
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(B.wood.nrm, 3));
-    g.setAttribute('aCol', new THREE.Float32BufferAttribute(B.wood.col, 3));
-  });
-  return out;
 }
 
 // Can these graphics take the pictures? Asked once, of one leaf photographed
@@ -213,9 +197,10 @@ function woodySpraysCan() {
   if (typeof renderer === 'undefined' || !renderer) return true;       // under Node, where there is only the geometry
   if (_spCan !== null) return _spCan;
   const B = _spNew(), row = LEAF_BASE, u = _spPhotoLeaf().uniforms;
+  _spPhotoWood();                                          // (before any part's: what is as near as a twig is drawn over it, by which was made first)
   sprigBlade(B, [0, -0.5, 0], [0, 1, 0], [0, 0, 1], 1, row.leaf, sprigOutline(row.leaf, 60), [0.5, 0], { rise: 0, droop: 0, twist: 0, fold: 0, cup: 0, ph: 0 });
   u.uCol.value.set(0.1, 0.4, 0.1); u.uBack.value.set(1, 1, 1); u.uTurns.value = 0; u.uQuilt.value = u.uSunk.value = u.uNet.value = 0; u.uVein.value.set(0, 4, 0.35, 0);
-  const meshes = _spMeshes(B, 0), pic = handPhotograph(meshes, [{ az: 0, up: 0, at: 0, x: 0, y: 0, side: 16, box: [-0.5, 0.5, -0.5, 0.5] }], 16, 16, false);
+  const meshes = _spMeshes(sprigPieces(B, 0)), pic = handPhotograph(meshes, [{ az: 0, up: 0, at: 0, x: 0, y: 0, side: 16, box: [-0.5, 0.5, -0.5, 0.5] }], 16, 16, false);
   for (const m of meshes) m.geometry.dispose();
   const mid = (16 * 7 + 7) * 4, a = pic && handPhotoPixels(pic.map), n = pic && handPhotoPixels(pic.faces), k = (8 * 3 + 3) * 4;
   _spCan = !!(pic && a[mid + 3] > 200 && a[mid + 1] > a[mid] + 20 && n[k + 2] > 200);
@@ -223,6 +208,12 @@ function woodySpraysCan() {
   if (!_spCan) console.warn('[scene3d] a branch end could not be photographed: crowns wear painted sprays');
   return _spCan;
 }
+
+// How the four are to be built for the state `S`; and those a thread has built so
+// (28gc-aheadwoody.js), until they are photographed: [{ends, twigs, pieces}].
+const _SP_ENDS = new Map();
+const _spHow = (S) => ({ leafy: S.state !== 'bare', size: S.size, shut: S.shut, cold: !!S.cold, px: _spTile()[1] });
+const _spEndsKey = (sp, how) => [sp.key, how.leafy, how.size, how.shut, how.cold, how.px].join('|');
 
 // Photograph the four branch ends of `sp` as they are in the state `S`.
 function _spTake(sp, S) {
@@ -236,14 +227,13 @@ function _spTake(sp, S) {
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.vein === 'palm' ? 1.1 : o.ruled == null ? 0.35 : o.ruled, o.pale);
   u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uNet.value = o.net || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
   u.uWide.value = o.wide || 1;
-  const meshes = [], views = [], wide = 4 * sp.h * row.aspect + 1;
-  const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide, fore: 1.1 * sp.L * (row.parts ? row.parts.len : 1),
-    B: sprigBuild(row, sp.L, sp.h, t.g, sp.seed + 31 * i, { leafy: S.state !== 'bare', size: S.size, shut: S.shut, cold: S.cold, px: h }) }));
+  const meshes = [], views = [], wide = sprigApart(sp), how = _spHow(S), key = _spEndsKey(sp, how), given = _SP_ENDS.get(key);
+  _SP_ENDS.delete(key);
+  const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide, fore: 1.1 * sp.L * (row.parts ? row.parts.len : 1), B: given ? given[i] : sprigEnd(sp, i, how) }));
   // Its blossom, its berries or its catkins, on its own shoots or in place of them (22k-woodyparts.js).
   const worn = S.worn ? woodyWornMeshes(S.worn, ends, sp.seed, S.ref, S.surf) : [];
   ends.forEach((t, i) => {
-    sprigShade(t.B, sp.L * (row.parts ? row.parts.len : 1), 128, row);
-    meshes.push(..._spMeshes(t.B, i * wide));
+    meshes.push(..._spMeshes(t.B.pieces || sprigEndPieces(sp, t.B, i)));
     views.push({ az: 0, up: 0, at: 0, x: (i % 2) * w, y: Math.floor(i / 2) * h, side: w, tall: h,
                  box: [t.box[0] + i * wide, t.box[1] + i * wide, t.box[2], t.box[3]] });
   });
@@ -260,13 +250,17 @@ const _spTile = () => (QUALITY >= 2 ? SPRIG.tile : SPRIG.tile.map((n) => Math.ro
 // What the cards of a crown wear this month, as 01b-surface.js surfaceMaterial
 // takes it: {key, map, faces, depth, sprig, ...}; null where the crown is not
 // of these cards or no picture could be taken. `geo`: its leaves' geometry.
+function _spState(sp, p, month) {
+  const S = sprigSeason(p, month, sp.row.early);
+  if (sp.row.winter && S.state === 'leaf' && _SP_COLD[seasonGround(month)]) { S.cold = true; S.key += '|cold'; }
+  S.worn = window.woodyWorn ? woodyWorn(p, month) : null; S.surf = leafSurfaceFor(p);
+  S.look = ['sprig', sp.key, S.key, S.worn ? S.worn.key : '', QUALITY, _hdCardSoft() ? 's' : 'd'].join('|');
+  return S;
+}
 function woodySprigLook(geo, p, month) {
   const sp = geo && geo.userData.sprig;
   if (!sp || typeof renderer === 'undefined' || !renderer) return null;
-  const S = sprigSeason(p, month, sp.row.early), soft = _hdCardSoft();
-  if (sp.row.winter && S.state === 'leaf' && _SP_COLD[seasonGround(month)]) { S.cold = true; S.key += '|cold'; }
-  S.worn = window.woodyWorn ? woodyWorn(p, month) : null; S.surf = leafSurfaceFor(p);
-  const key = ['sprig', sp.key, S.key, S.worn ? S.worn.key : '', QUALITY, soft ? 's' : 'd'].join('|');
+  const S = _spState(sp, p, month), soft = _hdCardSoft(), key = S.look;
   let c = _SPRIG_LOOKS.get(key);
   if (!c) {
     const pic = _spTake(sp, S);
@@ -348,9 +342,10 @@ function sprigMaterial(preset, cut) {
   const wind = preset.wind || 0, stiff = preset.stiffness == null ? 1 : preset.stiffness, toss = preset.toss || 0;
   mat.onBeforeCompile = (shader) => {
     applySprigLook(shader, cut);
-    if (wind > 0) applyWindShader(shader, wind, stiff, false, _spToss(toss));
+    shader.uniforms.uSpToss = { value: Number((1.2 * toss).toFixed(4)) };
+    if (wind > 0) applyWindShader(shader, wind, stiff, false, toss > 0 ? _SP_TOSS : '');
   };
-  mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + wind.toFixed(4) + '|' + stiff.toFixed(2) + '|' + toss + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.over, SPRIG.thin, SPRIG.many, SPRIG.crisp]);
+  mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + (wind > 0 ? '|s' : '') + (wind > 0 && toss > 0 ? '|toss' : '') + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.over, SPRIG.thin, SPRIG.many, SPRIG.crisp]);
   mat.userData.sprig = { state: cut.state, h: cut.sprig.h, leaves: cut.sprig.leaves };
   cut.mats.set(preset.key, mat);
   return mat;
@@ -359,9 +354,10 @@ function sprigMaterial(preset, cut) {
 // The leaves tossing on the twig that holds them (V4.76; 04-quality.js `toss`):
 // a card swings about its own foot, a few degrees, to a beat of its own and a
 // little more downwind than up. The branch under it has already swayed.
-const _spToss = (k) => (k > 0 ? `  float spBeat = 6.2832 * fract( vSpOwn ), spPace = 1.8 + 1.4 * fract( 7.0 * vSpOwn );
-  transformed += aSide.y * length( aAlong.xyz ) * ${(1.2 * k).toFixed(4)} * uWindAmp * gust * shelter * ( normal * sin( uTime * spPace + spBeat )
-    + vec3( uWindDir.x, 0.0, uWindDir.y ) * ( 0.4 + 0.6 * sin( uTime * spPace * 0.63 + 2.0 * spBeat ) ) );` : '');
+// (How far is `uSpToss`, a number handed over: 01b-surface.js.)
+const _SP_TOSS = `  float spBeat = 6.2832 * fract( vSpOwn ), spPace = 1.8 + 1.4 * fract( 7.0 * vSpOwn );
+  transformed += aSide.y * length( aAlong.xyz ) * uSpToss * uWindAmp * gust * shelter * ( normal * sin( uTime * spPace + spBeat )
+    + vec3( uWindDir.x, 0.0, uWindDir.y ) * ( 0.4 + 0.6 * sin( uTime * spPace * 0.63 + 2.0 * spBeat ) ) );`;
 
 // An even chance for a place on this card, the same from one frame to the next
 // and another on the card behind it (`_SP_OWN`, a number of the card's own).
@@ -404,6 +400,7 @@ function applySprigLook(shader, cut) {
 attribute vec2 aSide;         // how far to the side of its twig this corner is, and how far along it
 varying vec3 vSpUp, vSpRight;
 varying float vSpShade, vSpOwn;
+uniform float uSpToss;
 ` + spSeen() + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
 ${_SP_OWN}
   vSpShade = clamp( ( color.r + color.g + color.b ) / 3.0, 0.05, 1.0 );

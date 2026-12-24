@@ -511,6 +511,9 @@ function buildFlorets(plants, month, terrain) {
 // The share of the light on a petal's far side that it lets through (01c-leaves.js
 // does the same for a leaf at 0.45 to 0.55; a petal is thinner).
 const PETAL_TRANSLUCENCY = 0.8;
+// How much of its own colour a petal gives in the shade, by day and by night: asked for as each picture is drawn, and
+// the same program either way (01b-surface.js). It was written in, and dusk had to make every flower's program again.
+const PETAL_LIFT = Object.defineProperty({}, 'value', { get: () => (sceneNight ? 0.45 : 0.22) });
 // `pigment`: for a geometry that carries its own colour (15g-petals.js, RGBA).
 const _FLORET_MATS = {};
 function floretMaterial(pigment) {
@@ -527,19 +530,19 @@ function floretMaterial(pigment) {
   _FLORET_MAT.onBeforeCompile = (shader) => {
     // Emissive from the INSTANCE colour, so each species' bloom lifts in its own
     // hue rather than every flower in the scene lifting in one.
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uLift = PETAL_LIFT;
+    shader.fragmentShader = 'uniform float uLift;\n' + shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       ['#include <emissivemap_fragment>',
        '#ifdef USE_INSTANCING_COLOR',
-       '  totalEmissiveRadiance += vInstanceColor * ' +
-       (sceneNight ? '0.45' : '0.22') + ';',
+       '  totalEmissiveRadiance += vInstanceColor * uLift;',
        '#endif'].join('\n'));
     // A petal is thinner than a leaf: seen from behind or below it shows its
     // colour, not a shadow (V3.48). Until this, every flower seen from the side
     // was half bright faces and half near-black backs.
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
   };
-  _FLORET_MAT.customProgramCacheKey = () => 'floret' + which + (sceneNight ? 'n' : 'd');
+  _FLORET_MAT.customProgramCacheKey = () => 'floret' + which;
   return _FLORET_MAT;
 }
 

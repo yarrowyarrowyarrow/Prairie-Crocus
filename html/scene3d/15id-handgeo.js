@@ -64,28 +64,88 @@ function _hdNormals(pos, idx) {
   return n;
 }
 
+// ── room to write in ────────────────────────────────────────────────────────
+// A plain list that grows is copied each time to a larger place, which the
+// machine has to clear first, and that was most of what it cost to write a plant
+// down. So a pen's lists are written in rooms that are kept from plant to plant:
+// numbers in a row, with a `length` of their own that says how far they are
+// written, or would have been. A plant too big for them is written again in
+// larger ones, and those are kept. (Whoever asks for a pen without saying gets
+// plain lists, as ever: 15j-byhand.js handPen.)
+const HAND_ROOM = 1 << 17;               // numbers to a list at first, a megabyte: most plants fit
+class HandRoom extends Float64Array { length = 0; }
+Object.assign(HandRoom.prototype, {
+  push: function () {
+    let n = this.length;
+    for (let i = 0; i < arguments.length; i++) this[n++] = arguments[i];
+    return (this.length = n);
+  },
+  slice: function (from, to) {           // as a list's, a plain one
+    const n = this.length, at = (i, none) => (i == null ? none : i < 0 ? Math.max(0, n + i) : Math.min(n, i)), out = [];
+    for (let i = at(from, 0), end = at(to, n); i < end; i++) out.push(this[i]);
+    return out;
+  },
+  map: function (fn) {                   // where it stands: nobody wants what it was
+    for (let i = 0; i < this.length; i++) this[i] = fn(this[i], i);
+    return this;
+  },
+});
+const _HD_ROOMS = [];                    // one for each list of a pen's, once they were wanted
+let _hdRoomsOut = false;                 // somebody is writing in them
+function _hdRoom(i) {
+  const r = _HD_ROOMS[i] || (_HD_ROOMS[i] = new HandRoom(HAND_ROOM));
+  r.length = 0;
+  return r;
+}
+// Did what was just written fit? Where it did not there is room now, by what it came to.
+function _hdRoomsHeld() {
+  let held = true;
+  _HD_ROOMS.forEach((r, i) => { if (r.length > r.byteLength / 8) { held = false; _HD_ROOMS[i] = new HandRoom(2 ** Math.ceil(Math.log2(r.length))); } });
+  return held;
+}
+
+function _hdFloats(list, n) {
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = list[i];
+  return out;
+}
 // One body of a pen's as the numbers the graphics card is sent: {attrs: [[name,
 // numbers, how many each]], index}. `k`: the model's units, metres to heights.
 // `deep`: how deep in the plant each vertex is (15ib-handdepth.js), a leaf's in
 // its colour's brightness.
 function _hdArrays(part, k, deep) {
-  if (!part.pos.length) return null;
-  const pos = new Float32Array(part.pos.length), attrs = [['position', pos, 3]];
-  for (let i = 0; i < pos.length; i++) pos[i] = part.pos[i] * k;
-  const col = new Float32Array(part.col);
-  if (deep && part.w === 3) for (let i = 0; i < col.length; i++) col[i] *= 1 - deep[(i / 3) | 0];
+  const n = part.pos.length, P = part.pos, I = part.idx, m = I.length;
+  if (!n) return null;
+  const pos = new Float32Array(n), attrs = [['position', pos, 3]];
+  for (let i = 0; i < n; i++) pos[i] = P[i] * k;
+  const col = _hdFloats(part.col, part.col.length);
+  if (deep && part.w === 3) for (let v = 0, i = 0; i < col.length; v++, i += 3) { const d = 1 - deep[v]; col[i] *= d; col[i + 1] *= d; col[i + 2] *= d; }
   else if (deep) attrs.push(['aDeep', deep, 1]);
   attrs.push(['color', col, part.w]);
-  if (part.uv) attrs.push(['uv', new Float32Array(part.uv), 2]);
-  if (part.back) attrs.push(['aBack', new Float32Array(part.back), 3]);
-  const idx = pos.length / 3 > 65535 ? new Uint32Array(part.idx) : new Uint16Array(part.idx);
+  if (part.uv) attrs.push(['uv', _hdFloats(part.uv, part.uv.length), 2]);
+  if (part.back) attrs.push(['aBack', _hdFloats(part.back, part.back.length), 3]);
+  const idx = n / 3 > 65535 ? new Uint32Array(m) : new Uint16Array(m);
+  for (let i = 0; i < m; i++) idx[i] = I[i];
   attrs.push(['normal', _hdNormals(pos, idx), 3]);
   return { attrs: attrs, index: idx };
 }
 
 // A model as those numbers: {leaf, pig, fuzz, tris}. Pure.
 function handArrays(model, stage, v, lod, H, W) {
-  const B = handPen(lod), out = { tris: 0 };
+  if (!_hdRoomsOut) {
+    _hdRoomsOut = true;
+    try {
+      for (let go = 0; go < 2; go++) {
+        let i = 0;
+        const made = _hdWritten(handPen(lod, () => _hdRoom(i++)), model, stage, v, lod, H, W);
+        if (_hdRoomsHeld()) return made;
+      }
+    } finally { _hdRoomsOut = false; }
+  }
+  return _hdWritten(handPen(lod), model, stage, v, lod, H, W);
+}
+function _hdWritten(B, model, stage, v, lod, H, W) {
+  const out = { tris: 0 };
   model.build(B, { stage: stage, v: v, H: H, W: W,
                    rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
   // What floats is a film on open water, and its fronds are coloured by how deep each lies: no depth, nor its neighbours'.
@@ -109,15 +169,21 @@ function _hdMade(arrays) {
   return g;
 }
 
-// (`lent`: built for one use and not kept, whoever asks throws it away.)
+// (`lent`: built for one use and not kept, whoever asks throws it away. One a thread
+// has built is in _HAND_LENT, as its numbers, for whoever asks next.)
+const _HAND_LENT = new Map();
 function handGeometry(model, stage, v, lod, H, W, lent) {
-  const key = lent ? '' : handGeoKey(model, stage, v, lod, H, W);
+  const key = handGeoKey(model, stage, v, lod, H, W);
   let g = lent ? null : _HAND_GEO.get(key);
   if (!g) {
-    g = _hdMade(handArrays(model, stage, v, lod, H, W));
+    g = _hdMade(lent && _HAND_LENT.get(key) || handArrays(model, stage, v, lod, H, W));
     if (!lent) _HAND_GEO.set(key, g);
   }
   return handAsked(g);
+}
+function handLend(key, arrays) {
+  for (const old of _HAND_LENT.keys()) { if (_HAND_LENT.size < 160) break; _HAND_LENT.delete(old); }
+  _HAND_LENT.set(key, arrays);
 }
 // Is it there, and here is one made elsewhere (28g-ahead.js). One that is there stays: something may be drawn with it.
 function handGeoHas(key) { return _HAND_GEO.has(key); }

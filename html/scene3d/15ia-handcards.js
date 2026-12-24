@@ -445,15 +445,22 @@ function _hdCardShape(whole, mh) {
   const C = HAND_CARD, N = 24, high = new Float32Array(N * N).fill(-1), all = [];
   let R = 0, y1 = 0;
   for (const part of HAND_PARTS) if (whole[part]) all.push([whole[part].attributes.position.array, whole[part].index.array]);
-  for (const [p] of all) {
-    for (let i = 0; i < p.length; i += 3) { R = Math.max(R, p[i] * p[i] + p[i + 2] * p[i + 2]); y1 = Math.max(y1, p[i + 1]); }
-  }
+  const outs = all.map(([p]) => new Float64Array(p.length / 3));           // how far each point is from the plant's middle
+  all.forEach(([p], q) => {
+    const far = outs[q];
+    for (let i = 0, v = 0; i < p.length; i += 3, v++) {
+      const x = p[i], z = p[i + 2], rr = x * x + z * z, y = p[i + 1];
+      if (rr > R) R = rr;
+      if (y > y1) y1 = y;
+      far[v] = Math.sqrt(rr);
+    }
+  });
   R = Math.sqrt(R) * 1.04;
   if (!(R > 0) || !(y1 > 0)) return null;
   for (const [p] of all) {
     for (let i = 0; i < p.length; i += 3) {
-      const at = Math.min(N - 1, Math.floor((p[i] / R + 1) / 2 * N)) * N + Math.min(N - 1, Math.floor((p[i + 2] / R + 1) / 2 * N));
-      high[at] = Math.max(high[at], p[i + 1]);
+      const a = (p[i] / R + 1) / 2 * N | 0, b = (p[i + 2] / R + 1) / 2 * N | 0, at = (a < N ? a : N - 1) * N + (b < N ? b : N - 1), y = p[i + 1];
+      if (y > high[at]) high[at] = y;
     }
   }
   let sum = 0, n = 0;
@@ -463,13 +470,14 @@ function _hdCardShape(whole, mh) {
   for (const [up, from, to] of [[low, 0, C.swap[1] * _HD_DEG], [high1, C.swap[0] * _HD_DEG, 65 * _HD_DEG]]) {
     const c = Math.cos(up), s = Math.sin(up);
     let v0 = -0.01, v1 = 0.01;
-    for (const [p] of all) {
-      for (let i = 0; i < p.length; i += 3) {
-        const v = Math.max(0, p[i + 1]) * c, r = Math.sqrt(p[i] * p[i] + p[i + 2] * p[i + 2]) * s;
-        if (v - r < v0) v0 = v - r;
-        if (v + r > v1) v1 = v + r;
+    all.forEach(([p], q) => {
+      const far = outs[q];
+      for (let i = 1, k = 0; i < p.length; i += 3, k++) {
+        const y = p[i], v = y > 0 ? y * c : 0, r = far[k] * s, a = v - r, b = v + r;
+        if (a < v0) v0 = a;
+        if (b > v1) v1 = b;
       }
-    }
+    });
     const clear = 0.02 * (v1 - v0);
     spans.push([v0 -= clear, v1 += clear]);
     bends.push(handCardBends(all, c, s, v0, v1, C.bends, [0.8 * Math.cos(from) / Math.sin(up - from), 0.8 * Math.cos(to) / Math.sin(to - up)], C.rise));
@@ -490,18 +498,19 @@ function _hdCardShape(whole, mh) {
 function handCardBends(all, c, s, v0, v1, n, slope, rise) {
   const sum = new Float64Array(n), way = new Float64Array(n), step = (v1 - v0) / (n - 1), FX = new Float64Array(8), FZ = new Float64Array(8);
   for (let k = 0; k < 8; k++) { FX[k] = Math.sin(k * Math.PI / 4); FZ[k] = Math.cos(k * Math.PI / 4); }
+  const end = n - 1.001;
   for (const [p, f] of all) {
-    for (let i = 0; i + 2 < f.length; i += 9) {          // one piece in three is plenty to go by
-      const A = f[i] * 3, B = f[i + 1] * 3, D = f[i + 2] * 3;
-      const ax = p[B] - p[A], ay = p[B + 1] - p[A + 1], az = p[B + 2] - p[A + 2];
-      const bx = p[D] - p[A], by = p[D + 1] - p[A + 1], bz = p[D + 2] - p[A + 2];
+    for (let i = 0, m = f.length - 2; i < m; i += 9) {          // one piece in three is plenty to go by
+      const A = f[i] * 3, B = f[i + 1] * 3, D = f[i + 2] * 3, Ax = p[A], Ay = p[A + 1], Az = p[A + 2], Bx = p[B], By = p[B + 1], Bz = p[B + 2], Dx = p[D], Dy = p[D + 1], Dz = p[D + 2];
+      const ax = Bx - Ax, ay = By - Ay, az = Bz - Az, bx = Dx - Ax, by = Dy - Ay, bz = Dz - Az;
       const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-      const x = (p[A] + p[B] + p[D]) / 3, y = Math.max(0, (p[A + 1] + p[B + 1] + p[D + 1]) / 3), z = (p[A + 2] + p[B + 2] + p[D + 2]) / 3;
+      const x = (Ax + Bx + Dx) / 3, y = (Ay + By + Dy) / 3, z = (Az + Bz + Dz) / 3, high = y > 0 ? y * c : 0, up = ny * s;
       for (let k = 0; k < 8; k++) {
-        const fx = FX[k], fz = FZ[k], back = -(x * fx + z * fz);
-        const seen = Math.abs((nx * fx + nz * fz) * c + ny * s), at = Math.max(0, Math.min(n - 1.001, (y * c + back * s - v0) / step));
-        const j = Math.floor(at), w = at - j;
-        sum[j] += seen * (1 - w); way[j] += seen * (1 - w) * back; sum[j + 1] += seen * w; way[j + 1] += seen * w * back;
+        const fx = FX[k], fz = FZ[k], back = -(x * fx + z * fz), lit = (nx * fx + nz * fz) * c + up, seen = lit < 0 ? -lit : lit;
+        let at = (high + back * s - v0) / step;
+        at = at > 0 ? (at < end ? at : end) : 0;
+        const j = at | 0, w = at - j, here = seen * (1 - w), next = seen * w;
+        sum[j] += here; way[j] += here * back; sum[j + 1] += next; way[j + 1] += next * back;
       }
     }
   }
@@ -562,10 +571,11 @@ function _hdCardBounds(whole) {
 // or a hair lets through past a leaf's share (`vHandT`), as light on both its
 // sides. `_hdLeafy`: how much of a leaf a petal is, for a sheet that asks (a
 // branch end's: 22f-spraylook.js), where the light goes by it.
-const _HD_PHOTO = {}, _hdFloor = { value: 0 }, _hdLeafy = { value: 1 };
+// (Kept by the material and not by its program's name: many share one program, and differ in the numbers they hand it.)
+const _HD_PHOTO = new Map(), _hdFloor = { value: 0 }, _hdLeafy = { value: 1 };
 function _hdPhotoMaterial(kind, surf, how) {
-  const own = handMaterial(kind, surf, false, how), key = own.customProgramCacheKey() + '|photo';
-  if (_HD_PHOTO[key]) return _HD_PHOTO[key];
+  const own = handMaterial(kind, surf, false, how), had = _HD_PHOTO.get(own);
+  if (had) return had;
   const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
     : 'mix( vec3( 1.0 ), hdPass( diffuseColor.rgb, vHandT, vHandDeep ), 0.45 ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
@@ -578,8 +588,8 @@ function _hdPhotoMaterial(kind, surf, how) {
   gl_FragColor = vec4( diffuseColor.rgb * ${HAND_CARD.room.toFixed(3)} * ${lit}, 1.0 );
   hdFaces = vec4( 0.5 + 0.5 * normalize( normal ), ${kind === 'leaf' ? '1.0' : 'uHdLeafy'} );`);
   };
-  mat.customProgramCacheKey = () => key;
-  _HD_PHOTO[key] = mat;
+  mat.customProgramCacheKey = () => own.customProgramCacheKey() + '|photo';
+  _HD_PHOTO.set(own, mat);
   return mat;
 }
 

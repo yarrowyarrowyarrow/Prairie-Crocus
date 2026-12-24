@@ -274,8 +274,9 @@ console.log(JSON.stringify(told));""")
     def test_a_leaf_may_be_felted_beneath(self):
         """V4.70: a raspberry's leaf is white under. The felt goes over the
         leaf's own colour, which goes on turning under it, on the under face
-        alone, and only on a model that asks: each way of asking is a program
-        of its own."""
+        alone, and only on a model that asks. All of them are one program, handed
+        how much and what colour (V4.86): written in, each was a program of its
+        own, and a bed of flowers asked for sixty."""
         got = run_node(_all_code() + """
 const MAT_PRESETS = { herbLeaf: {} }, LEAF_TRANSLUCENCY = {}, LEAF_SKIN = { matte: {} }, LEAF_BARE = 1;
 function plantMaterial(o) { return { onBeforeCompile: null, customProgramCacheKey: null, wind: o.wind }; }
@@ -283,17 +284,17 @@ _hdLight = _hdBack = handFuzzTexture = () => {};
 const ask = (how) => {
   const mat = handMaterial('leaf', 'matte', false, how), sh = { vertexShader: '#include <begin_vertex>', fragmentShader: '#include <color_fragment>', uniforms: {} };
   mat.onBeforeCompile(sh);
-  return { felt: (/if \\( ! gl_FrontFacing \\) diffuseColor.rgb = mix\\([^;]*;/.exec(sh.fragmentShader) || [''])[0], key: mat.customProgramCacheKey(), wind: mat.wind };
+  return { felt: sh.uniforms.uHandUnder.value, text: sh.fragmentShader, key: mat.customProgramCacheKey(), wind: mat.wind };
 };
 console.log(JSON.stringify([ask(null), ask({ under: ['#ffffff', 0.5] }), ask(HAND_MODELS['rubus idaeus']), ask(HAND_MODELS['monarda fistulosa'])]));""")
         plain, white, berry, herb = got
-        self.assertEqual(plain["felt"], "")
-        self.assertIn("0.500", white["felt"])
-        self.assertIn("vec3( 1.0000, 1.0000, 1.0000 )", white["felt"])
-        self.assertTrue(berry["felt"])
+        self.assertEqual(plain["felt"][3], 0, "none of it where nobody asked")
+        self.assertEqual(white["felt"], [1, 1, 1, 0.5])
+        self.assertGreater(berry["felt"][3], 0)
         self.assertLess(berry["wind"], plain["wind"], "a cane is stiffer than a herb's stem")
-        self.assertEqual(herb["key"], plain["key"], "a model that asks for nothing shares the one material")
-        self.assertEqual(len({plain["key"], white["key"], berry["key"]}), 3)
+        self.assertEqual(herb["felt"], plain["felt"], "a model that asks for nothing shares the one material")
+        self.assertIn("if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, uHandUnder.rgb, uHandUnder.a );", plain["text"])
+        self.assertEqual(len({(q["key"], q["text"]) for q in got}), 1, "one name and one text for them all")
 
     @skip_without_node
     def test_a_leaf_felted_on_both_faces_shows_no_vein(self):

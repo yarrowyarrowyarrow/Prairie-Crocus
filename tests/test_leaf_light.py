@@ -108,14 +108,16 @@ class LeafLightWiringTest(unittest.TestCase):
                       "surfaceMaterial no longer reads the share by preset key")
 
     def test_a_translucent_leaf_does_not_share_a_program_with_an_opaque_one(self):
-        """three.js reuses a compiled program by cache key. Without the share in
-        the key, whichever material compiled first would light both."""
+        """three.js reuses a compiled program by cache key. Without the light
+        through it in the key, whichever material compiled first would light
+        both. How much comes through is handed to the program (V4.86)."""
         src = _js("01b-surface.js")
         body = src[src.index("function plantMaterial("):]
         body = body[:body.index("\n}\n")]
         self.assertIn("applyLeafLight(shader, trans, skin, opts.bare)", body)
-        self.assertRegex(body, r"customProgramCacheKey[^;]*\n?[^;]*'\|t' \+ trans",
-                         "plantMaterial's cache key does not name the share")
+        self.assertRegex(body, r"customProgramCacheKey[^;]*\n?[^;]*\(trans > 0 \? '\|t' : ''\)",
+                         "plantMaterial's cache key does not say that light comes through")
+        self.assertIn("shader.uniforms.uLeafThrough =", _js("01c-leaves.js"))
 
     def test_every_chunk_it_hooks_into_is_in_the_vendored_three_js(self):
         """applyLeafLight edits three.js's shader text with String.replace, and a

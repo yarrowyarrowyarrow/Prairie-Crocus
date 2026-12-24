@@ -160,7 +160,7 @@ function _crBranchlet(shape, perNode) {
   cv.width = cv.height = S;
   const g = cv.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
-  const img = one.map.image, k = 0.62, w = img.width * k, h = img.height * k;
+  const img = one.canvas, k = 0.62, w = img.width * k, h = img.height * k;
   g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(S / 2, S); g.lineTo(S / 2, S - h * 0.35); g.stroke();
   for (const [a, dy] of [[0, 0.3], [-0.62, 0.12], [0.62, 0.16]]) {
@@ -181,13 +181,12 @@ function _crBranchlet(shape, perNode) {
 
 // ── the plan ────────────────────────────────────────────────────────────────
 
+function crownSpray(d) { return d.spray && d.spray !== 'leaf' ? _crNeedles(d.spray) : _crBranchlet(d.leaf_shape, _wdPerNode(d)); }
 function _crownPlan(d, quality, p) {
   const tier = _woodyTier(d);                                      // 03d-woody.js
   const H = Math.max(1, d.mature_h * tier), R = Math.max(0.3, d.mature_w / 2 * tier);
   const kind = d.spray || 'leaf', needles = kind !== 'leaf';
-  const L = Math.max(0.004, d.leaf_m) * (needles ? SPRAY_UNIT[kind] : 1);
-  const perNode = d.arrangement === 'opposite' ? 2 : (d.arrangement === 'whorled' ? 3 : 1);
-  const spray = needles ? _crNeedles(kind) : _crBranchlet(d.leaf_shape, perNode);
+  const L = Math.max(0.004, d.leaf_m) * (needles ? SPRAY_UNIT[kind] : 1), spray = crownSpray(d);
   const b = CROWN_BUDGET[_wdClamp(quality, 1, 2)];
   const budget = Math.round(b[0] + (b[1] - b[0])
     * _wdClamp((H - CROWN_BUDGET_H[0]) / (CROWN_BUDGET_H[1] - CROWN_BUDGET_H[0]), 0, 1));
@@ -432,8 +431,9 @@ function buildCrownGeo(p, v) {
 
 // Kept with the trees' own (04-quality.js TREE_CACHE), so a scene rebuild
 // keeps it and a change of detail level drops it.
+const crownArchKey = (own, sub) => 'crown|' + own + '|' + sub + '_q' + QUALITY;
 function getCrownArch(p, sub) {
-  const key = 'crown|' + crownKeyFor(p) + '|' + sub + '_q' + QUALITY;
+  const key = crownArchKey(crownKeyFor(p), sub);
   let a = TREE_CACHE.get(key);
   if (!a) { a = buildCrownGeo(p, sub); TREE_CACHE.set(key, a); }
   return a;

@@ -22,10 +22,11 @@
 //     plants into meshes (04-quality.js, 03d-woody.js, 15j-byhand.js,
 //     22k-woodyparts.js), so the two cannot disagree;
 //   * **threads** (scene3d_thread.js) do what is arithmetic: the geometry of
-//     the made plants and of the shrubs' parts, the barks, and the pieces of
-//     the ground and what their picture comes to (28gb-aheadground.js);
-//   * **the page** does the rest, a few ms of each frame: bodies, and the
-//     photographs, never more of those than the graphics card is keeping up with.
+//     the made plants and of the shrubs' parts, the barks, the pieces of the
+//     ground and what their picture comes to (28gb-aheadground.js), and the
+//     trees and shrubs with their branch ends (28gc-aheadwoody.js);
+//   * **the page** does the rest, a few ms of each frame: the general bodies, and
+//     the photographs, never more of those than the graphics card is keeping up with.
 
 const AHEAD = {
   each: 2,                  // asked of a thread at once, so the next is there when it has done one
@@ -53,7 +54,7 @@ if (typeof HAND_CARD !== 'undefined') {
 }
 
 // ── the threads ─────────────────────────────────────────────────────────────
-let _ahThreads = null;                   // [{w, on: the numbers it has been asked}], once they were wanted
+let _ahThreads = null;                   // [{w, on: the numbers it has been asked, did: the kinds of work}], once they were wanted
 let _ahNo = 0, _ahLast = 0;              // the next number; when a thread was last asked or answered
 const _ahAsked = new Map();              // number -> the job
 const _ahOut = new Set();                // the keys of those
@@ -65,7 +66,7 @@ function _ahStart() {
   _ahThreads = [];
   if (typeof Worker !== 'function' || !window.sceneThread) return false;
   for (let i = 0; i < window.SCENE3D_THREADS; i++) {
-    const th = { w: null, on: new Set() };
+    const th = { w: null, on: new Set(), did: new Set() };
     try { th.w = window.SCENE3D_STARTED.shift() || window.sceneThread(); } catch (e) { break; }      // (chunks.js)
     th.w.onmessage = (e) => _ahAnswer(th, e.data);
     th.w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); _ahLost(th, e.message || 'a thread stopped'); };
@@ -74,16 +75,32 @@ function _ahStart() {
   _ahLast = performance.now();
   return _ahThreads.length > 0;
 }
+// What a job is like: a thread is slow at what it has not done before. The browser turns
+// what is run often into machine code, for each thread again, and with every thread at
+// everything that took a third of the processors' time through an opening.
+function _ahKind(ask) {
+  return ask.what === 'plant' ? 'plant ' + ask.model : ask.what === 'square' ? 'ground'
+    : ask.what === 'bodies' || ask.what === 'ends' ? 'wood ' + ask.p.plant_type : ask.what;
+}
+// So each keeps to its own kinds while there are any, then takes one that is nobody's, and
+// only then helps with another's.
+function _ahNext(th, may) {
+  const like = (want) => _ahQueue.findIndex((j) => may(j) && want(_ahKind(j.ask)));
+  let at = like((k) => th.did.has(k));
+  if (at < 0) at = like((k) => !_ahThreads.some((t) => t.did.has(k)));
+  return at < 0 ? _ahQueue.findIndex(may) : at;
+}
 function _ahSend() {
   if (!_ahThreads) return;
   _ahThreads.forEach((th, i) => {
     while (th.on.size < AHEAD.each) {
       // Looking ahead is one thread's work, and the machine is left to whoever is walking about.
-      const at = _ahQueue.findIndex((j) => !i || !j.quiet);
+      const at = _ahNext(th, (j) => !i || !j.quiet);
       if (at < 0) return;
       const j = _ahQueue.splice(at, 1)[0];
       if (j.has() || _ahOut.has(j.key)) continue;
       const n = ++_ahNo;
+      th.did.add(_ahKind(j.ask));
       th.on.add(n); _ahAsked.set(n, j); _ahOut.add(j.key);
       th.w.postMessage(Object.assign({ n: n }, j.ask));
       _ahLast = performance.now();
@@ -96,7 +113,7 @@ function _ahAnswer(th, m) {
   _ahLast = performance.now();
   if (j) {
     _ahOut.delete(j.key);
-    if (m.out) j.take(m.out);
+    if (m.out) { j.take(m.out); j.done = true; }
     else { _ahWrong.add(j.key); console.warn('[scene3d] a thread could not make ' + j.key + ': ' + m.wrong); }
   }
   _ahSend();
@@ -137,7 +154,7 @@ function _ahBark(plan, name) {
                     take: (out) => barkSheet(name, out), make: () => barkSheet(name) });
 }
 // Whether a thread's job is there, or is the page's own to do on the way.
-function _ahMade(job) { return job.has() || !_ahThreads || !_ahThreads.length || _ahWrong.has(job.key); }
+function _ahMade(job) { return job.done || job.has() || !_ahThreads || !_ahThreads.length || _ahWrong.has(job.key); }
 function _ahPage(plan, key, make, ready, body) {
   if (plan.seen.has(key)) return;
   plan.seen.set(key, null);
@@ -175,19 +192,20 @@ function _ahNeeds(plan) {
       _ahPage(plan, 'part|' + key, () => partPicture(...ask), () => _ahMade(geo));
     }
   };
-  const wood = (buckets, archOf) => {
+  const wood = (buckets, archOf, tree) => {
+    const grown = aheadBodies(plan, buckets, tree);                    // by a thread (28gc-aheadwoody.js)
     for (const k in buckets) {
-      const b = buckets[k];
+      const b = buckets[k], job = grown.get(k);
       if (b.own) { const spec = woodSpec(b.items[0], b.bark); for (const L of spec.looks.concat(spec.foot || [])) _ahBark(plan, L.sheet); }
       _ahPage(plan, 'body|' + k, () => {
         const geo = archOf(b).foliageGeo;                              // which is there from now on, and says what its cards wear
-        if (geo.userData.sprig) _ahPage(plan, 'look|' + k, () => woodySprigLook(geo, b.items[0], month), null, true);
-      }, null, true);
+        if (geo.userData.sprig) aheadCrown(plan, 'look|' + k, geo, b.items[0], month);
+      }, job && (() => _ahMade(job)), !b.own);                         // (one grown from its own numbers wants no baked model)
       b.items.forEach(parts);
     }
   };
-  wood(treeBuckets(byKind.tree, month), treeArchOf);
-  wood(shrubBuckets(byKind.shrub, month), shrubArchOf);
+  wood(treeBuckets(byKind.tree, month), treeArchOf, true);
+  wood(shrubBuckets(byKind.shrub, month), shrubArchOf, false);
   byKind.vine.forEach(parts);
   // The general bodies of the rest.
   for (const [buckets, archOf] of [[herbBuckets(byKind.herb), herbArchOf], [tuftBuckets(byKind.tuft), tuftArchOf]])
