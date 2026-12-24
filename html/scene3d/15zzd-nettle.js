@@ -24,7 +24,10 @@
 //              nearly fifty pale beads 1.3 mm across in lumps; bristles on the stem.
 //   48639932   in fruit: strings 8 to 10 cm long, hanging, set with flat oval green
 //              seeds; the stem red-brown, the upper leaves narrow and arched over.
-//   176337997  **late summer**: the top 45 cm one tassel 6 to 8 cm wide, narrowing up.
+//   176337997  **late summer**: the top of the stem one tassel, nine to fifteen times as
+//              long as it is wide, narrowing up: ropes of seed hanging side by side, each a
+//              fifth as thick as the tassel is wide, dark inside and pale at its edge, so
+//              that 75 to 85% of the width is seed; a line of bare stem here and there.
 //   308590723  later still: strings brown, leaves dry at their edges. 139835106: habit.
 //
 // **Through the year**, from its own months: shoots with broad leaves close
@@ -35,8 +38,9 @@
 // Estimates, stated (P9): how many stems (six) and joints (sixteen), both the
 // catalogue's, as no photograph shows a whole patch; winter, all of it. A bead here
 // is a lump of two: twenty-six to a string, not fifty, and one string in three is
-// left out. In the month of most flowers two fifths of its triangles are its leaves'
-// (a hundred and sixteen to a large blade) and half are its beads'.
+// left out. In seed a string is some 150 tufts of three corners, not whole seeds.
+// In the month of most flowers two fifths of its triangles are its leaves' (a
+// hundred and sixteen to a large blade) and half are its beads'.
 
 (function () {
   // Lengths in metres on a plant 1.5 m tall. `stems` (whole, the other variant,
@@ -51,7 +55,7 @@
       stems: [6, 6, 4], out: 0.27, lean: 0.11, short: 0.3, thick: [0.003, 0.0012], hairs: 230, nodes: [16, 6], low: 0.08,
       leaf: [[0, 0.08, 0.44, 0.6, 0.9], [0.25, 0.108, 0.36, 0.52, 0.85], [0.5, 0.122, 0.29, 0.42, 0.7], [0.75, 0.115, 0.22, 0.34, 0.45], [0.92, 0.088, 0.18, 0.25, 0.2], [1, 0.046, 0.2, 0.15, 0.1]],
       puff: 0.024, bead: [0.0012, 0.002], seed: [0.0041, 0.003],
-      col: { bead: ['#92aa46', '#bfd26c'], seed: ['#7c9c3e', '#a6bf5a'], ripe: ['#8f8048', '#b9a56a'], dry: ['#8b7a5c', '#a8977a'], line: '#7c964a',
+      col: { bead: ['#92aa46', '#bfd26c'], seed: ['#78a046', '#a2c866'], ripe: ['#8f8048', '#b9a56a'], dry: ['#8b7a5c', '#a8977a'], line: '#7c964a',
              ridge: ['#7f9a55', '#a0bb6e'], groove: ['#643e32', '#84a158'], late: ['#74503c', '#94885a'], bare: ['#a89f8d', '#94897a'], hair: '#edf1dd' },
     },
   };
@@ -142,26 +146,38 @@
   // A forked string from `at`, out along `d0`, `len` long. `hang` 0 stands out, 1
   // hangs straight down; `as` what is set along it: 'bead', 'seed', 'ripe' or 'dry'.
   function string(B, at, d0, len, hang, as, rnd) {
-    const P = B.pig, C = colours(), way = _hdUnit([d0[0], 0, d0[2]]), hue = C[as], fall = _hdUnit(_hdAdd(_hdMul(way, 0.1 + 0.9 * (1 - hang)), [0, 0.3 - 1.5 * hang, 0])), thread = handLit(as === 'ripe' || as === 'dry' ? hue[0] : C.line, 0.3), soon = 0.95 - 0.6 * hang;
+    const P = B.pig, C = colours(), way = _hdUnit([d0[0], 0, d0[2]]), hue = C[as], rope = as === 'seed' || as === 'ripe', fall = _hdUnit(_hdAdd(_hdMul(way, 0.1 + 0.9 * (1 - hang)), [0, 0.3 - 1.5 * hang, 0])), thread = rope ? handLit(_hdMul(handMix(hue[0], hue[1], 0.4), 0.78), 0.35) : handLit(as === 'dry' ? hue[0] : C.line, 0.3), soon = rope ? 0.2 : 0.95 - 0.6 * hang;
+    // Its thread, a flat one. In seed it is the dark inside of a rope: 4 mm broad, and turning.
     const line = (a, d, e, l, n) => {
-      const pts = handPath(a, d, e, l, n, soon), s = _hdUnit(_hdCross(d, [0.3, 1, 0.2])), b = P.pos.length / 3;
-      for (const q of pts) { _hdVert(P, _hdAdd(q, _hdMul(s, 0.00028)), thread, 9, 0); _hdVert(P, _hdSub(q, _hdMul(s, 0.00028)), thread, 9, 0); }
+      const pts = handPath(a, d, e, l, n, soon), s = _hdUnit(_hdCross(d, [0.3, 1, 0.2])), b = P.pos.length / 3, turn = rope ? 6 * rnd() : 0;
+      pts.forEach((q, i) => {
+        const w = _hdMul(rope ? _hdTurn(s, d, turn + 1.1 * i) : s, rope ? [0.0008, 0.0021, 0.0021, 0.0012][Math.round(3 * i / n)] : 0.00028);
+        _hdVert(P, _hdAdd(q, w), thread, 9, 0); _hdVert(P, _hdSub(q, w), thread, 9, 0);
+      });
       for (let i = 0; i < n; i++) { const p = b + 2 * i; P.idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
       return pts;
     };
     const main = line(at, d0, fall, len, 3), arms = [[main, len, 0.16]], forks = as === 'dry' ? 1 : 3;
     for (let j = 0; j < forks; j++) {
       const q = handAlong(main, 0.16 + 0.55 * (j + 0.5 * rnd()) / forks), d = _hdUnit(_hdTurn(q.dir, _hdTurn(_hdPerp(q.dir), q.dir, j * 2.6 + 2 * rnd()), 0.55 + 0.45 * rnd())), l = len * (as === 'bead' ? 0.42 - 0.18 * j / forks : 0.52 - 0.3 * j / forks) * (0.8 + 0.4 * rnd());
-      arms.push([line(q.at, d, _hdUnit(_hdLerp(d, fall, 0.35 + 0.4 * hang)), l, 2), l, 0.1]);
+      arms.push([line(q.at, d, _hdUnit(_hdLerp(d, fall, rope ? 0.92 : 0.35 + 0.4 * hang)), l, 2), l, 0.1]);
     }
     for (const [pts, l, k0] of arms) {
-      const m = Math.max(1, Math.round(l * (1 - k0) / (as === 'bead' ? 0.0025 : as === 'dry' ? 0.016 : 0.0055)));
+      const m = Math.max(1, Math.round(l * (1 - k0) / (as === 'bead' ? 0.0025 : as === 'dry' ? 0.016 : 0.0033)));
       for (let i = 0; i < m; i++) {
         const q = handAlong(pts, k0 + (1 - k0) * (i + 0.5 + 0.7 * (rnd() - 0.5)) / m), f = handRing(q.dir, i * 2.4 + 2 * rnd(), 1.2), c = handMix(hue[0], hue[1], rnd());
         if (as === 'bead') { const r = T.bead[0] + (T.bead[1] - T.bead[0]) * rnd(); bead(P, _hdAdd(q.at, _hdMul(f.r, 0.001)), r, handRing(f.t, 6 * rnd(), 0.8), c); continue; }
-        for (let e = 0; e < (as === 'dry' ? 2 : 3); e++) {
-          const g = handRing(q.dir, e * 2.1 + i * 1.3 + rnd(), 0.7 + 0.7 * rnd());
-          handKite(P, q.at, g.t, _hdUnit(_hdCross(g.t, q.dir)), T.seed[0] * (0.8 + 0.45 * rnd()), T.seed[1], 0.55, handLit(_hdMul(c, 0.85), 0.45), handLit(_hdMul(c, 1.08), 0.5));
+        for (let e = 0; e < (rope ? 3 : 2); e++) {
+          const g = handRing(q.dir, e * 2.1 + i * 1.3 + rnd(), 0.7 + (rope ? 0.85 : 0.7) * rnd()), s = _hdUnit(_hdCross(g.t, q.dir)), z = T.seed[0] * (0.8 + 0.45 * rnd());
+          if (!rope) { handKite(P, q.at, g.t, s, z, T.seed[1], 0.55, handLit(_hdMul(c, 0.85), 0.45), handLit(_hdMul(c, 1.08), 0.5)); continue; }
+          // In seed a string is a rope of them (176337997): tufts of three corners all
+          // round it, turned any way (square to the string they would all be seen edge
+          // on), dark where they meet and pale at their ends.
+          const w = _hdMul(_hdTurn(s, g.t, 3.1416 * rnd()), T.seed[1] * (0.45 + 0.25 * rnd())), b = P.pos.length / 3;
+          _hdVert(P, q.at, handLit(_hdMul(c, 0.66), 0.35), 9, 0);
+          _hdVert(P, _hdAdd(q.at, _hdAdd(_hdMul(g.t, z), w)), handLit(_hdMul(c, 1.12), 0.5), 9, 0);
+          _hdVert(P, _hdAdd(q.at, _hdSub(_hdMul(g.t, z * 0.75), w)), handLit(_hdMul(c, 1.02), 0.45), 9, 0);
+          P.idx.push(b, b + 1, b + 2);
         }
       }
     }
@@ -213,7 +229,7 @@
 
   // In spring the viewer turns every leaf a pale lime: a nettle's is deep and greyish
   // then (188390113), so these take that back.
-  const SPRING = [[0.6, 0.62, 1.2], [0.54, 0.58, 1.1], [0.68, 0.68, 1.15]];
+  const SPRING = [[0.56, 0.63, 1.38], [0.5, 0.59, 1.26], [0.64, 0.69, 1.32]];
 
   // One stem. S: a row of STAGES; O: {at, d0, d1, len, fat, spin, z}.
   function shoot(B, S, O, rnd) {
@@ -250,7 +266,7 @@
         for (const e of [-1, 1]) {
           if (rnd() < (as === 'dry' ? 0.45 : as === 'bead' ? 0.36 : 0.1)) continue;
           const way = _hdTurn(w, q.ax, e * (0.5 + 0.5 * rnd()));
-          string(B, _hdAdd(q.at, _hdMul(way, r(q.k) * 0.8)), off(q.ax, way, 0.8 + 0.4 * rnd()), long * z * (1 - (as === 'bead' ? 0.35 : 0.4) * u) * (0.75 + 0.45 * rnd()), Math.max(0, Math.min(1, hang + 0.35 * (rnd() - 0.5))), as, rnd);
+          string(B, _hdAdd(q.at, _hdMul(way, r(q.k) * 0.8)), off(q.ax, way, as === 'bead' ? 0.8 + 0.4 * rnd() : 0.5 + 1.2 * rnd()), long * z * (1 - (as === 'bead' ? 0.35 : 0.4) * u) * (0.75 + 0.45 * rnd()), Math.max(0, Math.min(1, hang + 0.35 * (rnd() - 0.5))), as, rnd);
         }
       }
     });
@@ -261,7 +277,7 @@
       for (const s of [0, 3.1416]) {
         const g = handRing(tip.dir, O.spin + 0.8 + s + j * 1.5708, 0.75 - 0.42 * j), k = (S.fine ? 0.6 : 1) * (S.strings ? 1 : 1.5);
         blade(B, tip.at, g.t, g.n, (0.044 - 0.014 * j) * z * k * (0.9 + 0.3 * rnd()), 0.22, S.tints ? S.tints[1] : S.spring ? [1, 0.92, 0.9] : [2.0, 1.75, 1.05], { droop: 0.3, fold: 0.4, small: true });
-        if (many) string(B, tip.at, handRing(tip.dir, O.spin + s + j * 1.5708, 1.0).t, long * z * (S.fine ? 0.66 - 0.2 * j : 0.42 - 0.16 * j), hang * (S.fine ? 0.96 : 0.7), as, rnd);
+        if (many) string(B, tip.at, handRing(tip.dir, O.spin + s + j * 1.5708, S.fine ? 1.9 : 1.0).t, long * z * (S.fine ? 0.66 - 0.2 * j : 0.42 - 0.16 * j), hang * (S.fine ? 0.96 : 0.7), as, rnd);
       }
     }
   }
@@ -284,7 +300,7 @@
   // leaves among them; `shed`: how many of the lowest pairs are gone.
   const STAGES = {
     shoot: {}, leaf: { tall: 0.85, nodes: 10, spring: true }, flower: { tall: 0.92, nodes: 14, strings: [5, 0.034, 0.25, 'bead'] }, full: { tall: 1, strings: [7, 0.05, 0.5, 'bead'], shed: 1 },
-    late: { tall: 1.03, strings: [8, 0.09, 0.95, 'seed'], fine: true, shed: 1, late: true }, seed: { tall: 1.03, strings: [8, 0.09, 1, 'ripe'], fine: true, shed: 3, late: true, tints: FADED },
+    late: { tall: 1.03, strings: [8, 0.11, 0.95, 'seed'], fine: true, shed: 1, late: true }, seed: { tall: 1.03, strings: [8, 0.11, 1, 'ripe'], fine: true, shed: 3, late: true, tints: FADED },
     dry: { tall: 0.98, strings: [4, 0.05, 1, 'dry'], bare: true },
   };
   function build(B, o) {
