@@ -410,6 +410,16 @@ void heap( vec2 p, float cells, float some, inout vec4 top, inout float shade ) 
   }
 }
 void main() {
+  if ( vG.z > 6.9 ) {
+    // A fallen leaf: its midrib and side veins, blotched as it dries. What it is seen
+    // by is laid over this (02k-litter.js); its own chance goes where the sky would.
+    float across = abs( vG.y ), rib = 1.0 - smoothstep( 0.03, 0.1, across ), vein = 1.0 - smoothstep( 0.08, 0.2, abs( fract( ( vG.x - across * 0.32 ) * 7.0 ) - 0.5 ) * 2.0 * 0.5 );
+    float dry = n2( vG.xy * vec2( 5.0, 2.6 ) + fract( vG.z ) * 91.0 );
+    oC = vec4( clamp( vC * ( 0.8 + 0.3 * dry ) * ( 1.0 + 0.16 * rib + 0.07 * vein ) * ( 1.0 - 0.18 * smoothstep( 0.8, 1.0, across ) ), 0.0, 1.0 ), 1.0 );
+    vec3 n = normalize( vN ); if ( n.z < 0.0 ) n = -n;
+    oF = vec4( n.xy * 0.5 + 0.5, fract( vG.z ), clamp( vZ, 0.0, 1.0 ) );
+    return;
+  }
   if ( vG.z > 5.5 ) {
     // Snow: grains, all of one white; only which way they face differs.
     vec2 q = gl_FragCoord.xy;
@@ -606,13 +616,13 @@ function _gdCutOut(of, map, face, W, H, like) {
 // Stones or twigs alone, with nothing between them: their colour runs on where they
 // end, or every edge would be drawn dark, and nothing lies flat, or as the picture
 // shrinks every edge would lean to the same side, away from the sun or toward it.
-function _gdAlone(map, face) {
+function _gdAlone(map, face, chance) {
   const mean = [0, 0, 0]; let n = 0;
   for (let i = 0; i < map.length; i += 4) if (map[i + 3] > 250) { n++; for (let k = 0; k < 3; k++) mean[k] += map[i + k]; }
   for (let i = 0; i < map.length; i += 4) {
     const a = map[i + 3] / 255, some = a > 0.02;
     for (let k = 0; k < 3; k++) map[i + k] = some ? Math.min(255, map[i + k] / a) : mean[k] / (n || 1);
-    for (let k = 0; k < 2; k++) face[i + k] = some ? Math.min(255, face[i + k] / a) : 128;
+    for (let k = 0; k < (chance ? 3 : 2); k++) face[i + k] = some ? Math.min(255, face[i + k] / a) : 128;
   }
 }
 
@@ -627,13 +637,13 @@ function groundSquare(kind) {
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
-      if (of.make === 'stepping' || of.alone) _gdAlone(got.map, got.face); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
-      groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
+      if (of.make === 'stepping' || of.alone || of.chance) _gdAlone(got.map, got.face, of.chance); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
+      if (!of.chance) groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
       if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
       // Its colour as a whole, as light adds colours up.
       const mid = [0, 0, 0]; for (let i = 0; i < got.map.length; i += 28) for (let k = 0; k < 3; k++) mid[k] += Math.pow(got.map[i + k] / 255, 2.2);
       made = { of, size: of.size, deep: of.deep, mid: new THREE.Vector3(...mid.map((v) => v / (got.map.length / 28))), map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
-               mean: whole ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
+               mean: whole && !of.chance ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
     }
   }
   return GROUND_SQUARES[key] = made;

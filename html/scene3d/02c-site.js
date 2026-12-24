@@ -418,6 +418,7 @@ function buildSite(group, sc) {
   buildLines(group, sc.lines, t, m);
   buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
   if (typeof buildFringe === 'function') buildFringe(group, sc);     // V4.81
+  if (typeof buildLitter === 'function') buildLitter(group, sc);     // V4.83
   if (typeof buildSnow === 'function') buildSnow(group, sc);         // V4.83
 }
 

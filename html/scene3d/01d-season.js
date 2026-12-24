@@ -40,6 +40,12 @@ function seasonLeavesDown(month) {
   return sceneSeason ? sceneSeason.leaves === 'bare' : _bareMonth(month || 0);
 }
 
+// How much of this fall's leaves lie on the ground, and of last year's in spring
+// (V4.83, 02k-litter.js): shares. None where the scene does not say.
+function seasonLitter() {
+  return { fallen: (sceneSeason && sceneSeason.fallen) || 0, kept: (sceneSeason && sceneSeason.kept) || 0 };
+}
+
 // ── one plant ───────────────────────────────────────────────────────────────
 
 // A woody plant with its leaves down: its foliage is not drawn. Trees, shrubs
