@@ -25,6 +25,10 @@ from __future__ import annotations
 
 from PyQt6.QtCore import QTimer
 
+from src.log import get_logger
+
+_log = get_logger("scene3d_settle_flow")
+
 #: After the page's word, for the picture to reach the screen.
 SHOWN_MS = 60
 #: A page that says nothing is not waited for longer than this, in ms: after a
@@ -81,7 +85,7 @@ def _turn(win) -> None:
     try:
         step(win)
     except Exception:                                      # noqa: BLE001
-        pass
+        _log.exception("%s, after the picture", step.__name__.strip("_"))
     win._settle_left = left
     if left:
         win._settle_timer.start(0)

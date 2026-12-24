@@ -42,7 +42,7 @@ src/scene_contract.py   build_scene(project, *, year=0, get_plant=None,
 src/scene3d_window.py   Scene3DWindow._push_scene()  (year/month/hour sliders,
   │                     off-thread terrain fetch, wildlife push)
   ▼
-src/map3d_widget.py     Map3DWidget.apply_scene(scene)  →  run_js(...)
+src/map3d_widget.py     Map3DWidget.offer_scene(scene)  →  run_js(...)
   │                     (queues JS until loadFinished)
   ▼
 src/map3d_js.py         builders emit "window.permaX && window.permaX(json)"
@@ -355,6 +355,29 @@ anything you add to it:
   the window's `catalogue_reads.Reads` (`win._reads`). Its answers are
   shared, so **never change one in place**; a reader a push calls at every
   tick asks through it.
+- **A scene is offered, and shown when it is ready** (V4.86, F396;
+  `docs/plans/V4.86-the-3d-scene-quicker.md`). `viewer.offer_scene` hands the
+  page the scene the sliders say; the month that stands goes on moving while
+  threads and a few ms of each frame make what the new one needs, and then
+  it takes its place at once. The rules, for whatever is built next:
+  - **It may not change a picture.** The scene is still built by
+    `permaSetScene`, whole and at once; what was made ahead only waits under
+    the builders' own names. So a cache's name says *everything* that differs
+    (a rounded length stood for another once), and a quicker sum gives the
+    same number to the last bit.
+  - **Compare two viewers by their pixels** when you change how something is
+    made and not what: `render_yard.py --viewer-root` draws the same scenes
+    with an older checkout's. Every fault of V4.86's was found that way.
+  - **Reading the scene back, or placing a camera in it, right after a push
+    wants `apply_scene`** (`_push_scene(now=True)`); a view or a walk sent
+    after an offer waits for it by itself (`QK_WANT_THE_YARD`).
+  - **What is not in the picture comes after it**: a new list or card a push
+    fills is a step of `src/scene3d_settle_flow.py`, and whatever reads it
+    calls `settle_flow.finish(win)`.
+  - **A number is a uniform**, never written into a shader's text, or every
+    plant is a program for the driver to compile.
+  - **A new kind of model is slow until it has a job in `28g-ahead.js`**: it
+    works without one, made on the spot with the window standing still.
 - **The words are the simple app's.** The window's modules are in the
   vocabulary ratchet's `SIMPLE_MODULES`; the page and its scripts are under
   the 12 px floor (`tests/test_visual_floor.py`); the line over the picture
@@ -399,7 +422,7 @@ nothing else), and **no outside host at all**. What that asks of a chunk:
   boot script's own error listener leaves a `data-gone` photo alone, so a
   photo that fails is not shown as *3D viewer error*.
 - **No string evaluated** (`eval`, `new Function`, a string to `setTimeout`),
-  and no worker.
+  and no worker but the app's own file (`html/scene3d_thread.js`, V4.86).
 - **Nothing from outside**: no CDN, no remote texture, no font host. A photo
   comes by `/__image`, a model by the vendored files.
 - Probes may still reach the page's top-level `let`s with the frame's `eval`:
@@ -442,7 +465,7 @@ button and the sprite gallery) — it has its own contract test.
 `main._scene3d_window` — no new MainWindow method; the architecture guard's
 method ceiling is why). The window owns **no geometry**: sliders (year 0–25,
 month, hour 0–23 — past dusk = moonlit night scene) just call `_push_scene`,
-which calls `build_scene` and `viewer.apply_scene`. Terrain arrives
+which calls `build_scene` and `viewer.offer_scene`. Terrain arrives
 cache-first on a worker QThread (`src/zoning.py:scene_elevation_grid`: since V4.26 the fine heights out to what stands round the outline, else the coarse model; read again when the design moves) and the
 scene is re-pushed when it lands — never fetch on the UI thread. Each push
 also recomputes ambient wildlife (`src/scene_wildlife.py:wildlife_for_scene`
@@ -614,6 +637,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size; with `--all`, each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |
+| how a scene comes to stand (`28g-ahead.js` to `28h-quick.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
 
 ## Validation
