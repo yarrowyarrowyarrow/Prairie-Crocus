@@ -829,7 +829,7 @@ function buildPlants(group, plants, month, year, terrain) {
   const shadowed = byKind.tree
     .concat(byKind.shrub.filter(p => (p.height_m || 0) > 1.2))
     .filter(p => (p.opacity ?? 1) >= 0.2);
-  if (shadowed.length) {
+  if (shadowed.length && !(typeof snowLies === 'function' && snowLies())) {      // (on snow a flat disc is half under it: 02j-snow.js)
     const sh = instancedMesh(GEO.shadow, shadowed.length, MATS.shadow, false);
     shadowed.forEach((p, i) => {
       const c = Math.max(0.4, p.canopy_m) * 1.35;

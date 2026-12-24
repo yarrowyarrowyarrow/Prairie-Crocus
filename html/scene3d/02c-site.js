@@ -167,14 +167,17 @@ function siteMat(kind, month, raised) {
     : ground === 'waking' && !!look.asleep;
   // Built of its own pieces and photographed (V4.81, 02h-groundlook.js), where
   // the detail is not Stylised and the ground is not under snow.
-  const real = !winter && typeof groundMaterial === 'function' && QUALITY > 0;
+  const real = typeof groundMaterial === 'function' && QUALITY > 0, swept = winter && typeof SNOW_SWEPT !== 'undefined' ? SNOW_SWEPT[kind] : null;
   const key = kind + (winter ? '|w' : asleep ? '|d' : '') + (raised ? '|up' : '') + (real ? '|real' + QUALITY : '');
   let mat = SITE_MATS[key];
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
                    depthWrite: !!raised || kind === 'pale' };      // 'pale' is the ground itself
     if (!opts.depthWrite) Object.assign(opts, _sitePulled());
-    mat = real ? groundMaterial(kind, asleep, opts) : null;
+    mat = !real ? null : !winter ? (kind === 'water' && typeof waterMat === 'function' ? waterMat() : groundMaterial(kind, asleep, opts))
+      : swept ? groundMaterial(swept.look, false, opts, swept.left)      // shovelled (V4.83, 02j-snow.js)
+        : kind !== 'water' ? groundMaterial('snow', false, opts) : null;
+    if (mat && swept && swept.tint) mat.color.setRGB(...swept.tint);
     if (mat) { /* its own square */ } else if (winter && kind === 'water') {
       Object.assign(opts, { color: 0xcbd9e4, roughness: 0.35 });      // ice
     } else if (winter) {
@@ -383,6 +386,7 @@ function buildSite(group, sc) {
   const t = sc.terrain || null, m = sc.month;
   setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
   if (typeof groundShade === 'function' && QUALITY > 0) groundShade(sc);       // V4.81
+  if (typeof buildWater === 'function') buildWater(sc);                        // V4.83
   const street = sc.street || null;
   if (street) {
     _streetRun = 0;
@@ -415,6 +419,8 @@ function buildSite(group, sc) {
   buildLines(group, sc.lines, t, m);
   buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
   if (typeof buildFringe === 'function') buildFringe(group, sc);     // V4.81
+  if (typeof buildLitter === 'function') buildLitter(group, sc);     // V4.83
+  if (typeof buildSnow === 'function') buildSnow(group, sc);         // V4.83
 }
 
 // ── the outline ─────────────────────────────────────────────────────────────
@@ -429,7 +435,7 @@ function buildBoundary(group, ring, terrain) {
     const n = terrain ? Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))) : 1;
     for (let k = 0; k < n; k++) {
       const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
-      pts.push(new THREE.Vector3(x, groundHeightAt(x, y, terrain) + 0.12, -y));
+      pts.push(new THREE.Vector3(x, groundHeightAt(x, y, terrain) + 0.12 + (typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0), -y));
     }
   }
   pts.push(pts[0].clone());
@@ -704,6 +710,7 @@ function buildBuildings(group, buildings, terrain, month) {
     group.add(mesh);
   };
   const snow = _winter(month);
+  if (snow && typeof snowOnRoofs === 'function') snowOnRoofs(group, Object.values(looks).flatMap((b) => b.roofs));      // V4.83
   for (const { look, walls, roofs, gutters, trims, panes } of Object.values(looks)) {
     // Yours and an unknown's keep the names they had ('buildings', 'roofs', …;
     // the two never share a scene: an unknown is one with no outline), a

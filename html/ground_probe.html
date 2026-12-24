@@ -24,6 +24,8 @@ iframe{width:640px;height:480px;border:0;display:block}
 //     followed one by one and with their mean: how bright each is. Where one
 //     gives way to the other nothing may change;
 //   * `wall`: how striped a house wall is that the sun only grazes;
+//   * `sky`: how much sky the ground is said to see, in the open, at the foot of
+//     one shrub and under six grown into each other;
 //   * `plain`: the same scene at Stylised, and where no picture can be taken.
 // The result goes into document.title as "MEASURED {...}".
 
@@ -64,6 +66,14 @@ function surfaces(w) {
     rows.push(row);
   }
   return rows;
+}
+
+// The picture of the yard from above, read at a place on it (`groundShade`).
+function sky(w, scene, shrubs, x, y) {
+  const plants = shrubs.map(([px, py]) => ({ x: px, y: py, plant_type: 'shrub', height_m: 2.4, canopy_m: 2.4, foliage_type: 'deciduous', category: 'native_garden' }));
+  w.groundShade(Object.assign({}, scene, { plants, buildings: [], lines: [], month: 7 }));
+  const box = w.eval('GROUND_U').uGdShadeBox.value, cv = w.groundShade.canvas, u = (x - box.x) * box.z, v = (y - box.y) * box.w;
+  return +(cv.getContext('2d').getImageData(Math.round(u * cv.width), Math.round((1 - v) * cv.height), 1, 1).data[0] / 255).toFixed(3);
 }
 
 async function bright(w, at, to) {
@@ -107,6 +117,8 @@ async function stripes(w, at, to) {
       near.value = 0; const mean = await bright(w, at, to);
       got.levels[kind] = [followed, mean]; near.value = 1;
     }
+    const about = [[0, 0], [0.4, 0], [-0.4, 0.2], [0.2, -0.4], [0, 0.5], [-0.3, -0.3]];
+    got.sky = { open: sky(w, job.scenes.july, about, 6, 6), one: sky(w, job.scenes.july, [[0, 0]], 0, 0), six: sky(w, job.scenes.july, about, 0, 0) };
     if (job.wall) { w.permaSetScene(job.wall.scene); got.wall = await stripes(w, job.wall.at, job.wall.to); }
     w.permaSetQuality(0); w.permaSetScene(job.scenes.july); got.plain.stylised = surfaces(w);
     // A machine that cannot be photographed on: every square is asked for again.

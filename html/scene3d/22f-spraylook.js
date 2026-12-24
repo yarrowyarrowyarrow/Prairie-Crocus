@@ -391,12 +391,16 @@ float spOut( vec2 at, float turned, float on ) {
     * smoothstep( ${f(SPRIG.thin[0])}, ${f(SPRIG.thin[1])}, abs( at.x * cos( turned ) + at.y * sin( turned ) ) );
 }
 `;
+// Snow on a conifer's boughs (V4.83): on what faces up, where the crown is open to
+// the sky, and not on every twig: it slides off, and the wind has some of it.
+// How much, for all of them: SNOW_ON (02j-snow.js).
+const SPRIG_NONE = { value: 0 };
 function applySprigLook(shader, cut) {
   const row = cut.row, C = HAND_CARD, f = (v) => Number(v).toFixed(4), ref = cut.ref, inv = (x) => 1 / Math.max(x, 0.004);
   Object.assign(shader.uniforms, {
     uSpFaces: { value: cut.faces }, uSpRef: { value: new THREE.Vector3(inv(ref.r), inv(ref.g), inv(ref.b)) },
     // From behind it is the other sides of the same leaves: most turned their faces to the light, so most now show their backs.
-    uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, (1 - 1.6 * row.flip) * (1 - (row.round || 0))))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
+    uSpSnow: row.needle && typeof SNOW_ON !== 'undefined' ? SNOW_ON : SPRIG_NONE, uSpBehind: { value: new THREE.Vector3(...row.back.map((v) => Math.pow(v, (1 - 1.6 * row.flip) * (1 - (row.round || 0))))) }, uSpGloss: { value: row.gloss }, uSpThrough: { value: row.through },
     // How many of its leaves' widths the sheet is wide: over a pixel's share of it, how many a pixel is.
     uSpLeaf: { value: 2 * cut.sprig.h * row.aspect / (row.clump || cut.sprig.L * (row.parts ? row.parts.len : 1) * (row.leaf.shape ? 0.8 : row.leaf.wide)) },
   });
@@ -443,7 +447,7 @@ ${_SP_OWN}
 varying float vSpShade, vSpOwn;
 uniform sampler2D uSpFaces;
 uniform vec3 uSpRef, uSpBehind;
-uniform float uSpGloss, uSpThrough, uSpLeaf;
+uniform float uSpGloss, uSpThrough, uSpLeaf, uSpSnow;
 vec3 spFacing = vec3( 0.0 );
 float spLeaf = 0.0, spPetal = 0.0;
 ${_SP_CHANCE}${HAND_SUN_ON}
@@ -501,6 +505,19 @@ void RE_Direct_Sprig( const in IncidentLight directLight, const in vec3 geometry
   diffuseColor.rgb *= mix( vec3( 1.0 ), vColor * uSpRef * ( spFront > 0.0 ? vec3( 1.0 ) : uSpBehind ), spLeaf );`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   // (\`normal\` is the card's, turned to the eye; a leaf's is by the card's front.)
   spFacing = spFront * ( vSpRight * spWay.x + vSpUp * spWay.y + normal * spFront * spWay.z );
+  if ( uSpSnow > 0.0 ) {
+    vec3 spSky = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
+    // By the card more than by the needle: it lies along a twig in a ridge. (Both are
+    // turned to the eye, so from below there is none.)
+    float spLies = 0.62 * dot( normal, spSky ) + 0.5 * dot( spFacing, spSky );
+    // In clots, each some fingers wide, and one twig in three has none left.
+    vec2 spAt = vMapUv * 15.0 + 31.0 * fract( vSpOwn * 3.7 ), spIn = floor( spAt ), spF = fract( spAt ); spF *= spF * ( 3.0 - 2.0 * spF );
+    float spClot = mix( mix( spDraw( spIn ), spDraw( spIn + vec2( 1.0, 0.0 ) ), spF.x ), mix( spDraw( spIn + vec2( 0.0, 1.0 ) ), spDraw( spIn + 1.0 ), spF.x ), spF.y );
+    float spHeld = uSpSnow * smoothstep( 0.35, 0.9, vSpShade ) - 0.75 * spClot - 0.55 * smoothstep( 0.35, 0.75, fract( vSpOwn * 7.31 ) );
+    float spWhite = smoothstep( 0.0, 0.16, spLies + spHeld - 0.42 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.78, 0.82, 0.88 ), spWhite ); spLeaf *= 1.0 - spWhite;
+    spFacing = mix( spFacing, spSky * 0.9, 0.6 * spWhite );
+  }
   normal = spFacing;`).replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
 #if defined( RE_IndirectDiffuse ) && ( NUM_HEMI_LIGHTS > 0 )
   irradiance += ( uSpThrough * spLeaf + ${f(SPRIG.petal)} * spPetal ) * getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal );

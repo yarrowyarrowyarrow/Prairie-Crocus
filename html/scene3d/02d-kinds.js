@@ -198,7 +198,7 @@ function _rock(x, y, r, terrain) {
 function buildKindExtras(group, sc) {
   const t = sc.terrain || null, m = sc.month, rocks = [];
   for (const s of sc.surfaces || []) {
-    if (s.shore_m && s.ring && s.ring.length >= 3)
+    if (s.shore_m && s.ring && s.ring.length >= 3 && !(typeof buildShore === 'function' && buildShore(group, s, t, m)))      // V4.83
       for (const ring of _ribbonRings(s.ring.concat([s.ring[0]]), s.shore_m))
         _surfaceMesh(group, ring, 'shore', siteMat('shore', m), t, 'shore');
     if (s.floor)

@@ -243,6 +243,13 @@ class InTheViewer(unittest.TestCase):
             with self.subTest(kind):
                 self.assertLess(abs(followed - mean) / mean, 0.1, f"{followed} underfoot, {mean} from the same place as its mean")
 
+    def test_soil_under_shrubs_is_dark_and_not_black(self):
+        """V4.81 multiplied each crown's shade by the next one's, and a bed under
+        three shrubs was a black pit."""
+        sky = self.got["sky"]
+        self.assertEqual(sky["open"], 1.0, "open ground is dimmed")
+        self.assertTrue(0.45 < sky["six"] < sky["one"] < 0.8, sky)
+
     def test_a_wall_the_sun_grazes_is_not_striped(self):
         """Drawn two-sided it was in the shadow's own picture, and shaded itself
         in stripes a few centimetres wide."""

@@ -73,6 +73,9 @@ DOWN_AFTER = 28
 #: Snow lies in these months: the viewer's own rule since V2.24. The pack
 #: records no snow dates, so this is not derived from anything.
 SNOW_MONTHS = (11, 12, 1, 2, 3)
+#: How deep it is drawn, in metres (V4.83): a typical winter's, by estimate,
+#: for the pack records no depth either. Drawn, and never shown as a number.
+SNOW_M = {11: 0.08, 12: 0.13, 1: 0.18, 2: 0.20, 3: 0.14}
 
 #: A herb just showing stands at this share of its height.
 UP_MIN = 0.12
@@ -81,6 +84,12 @@ UP_IN_FLOWER = 0.75
 TURN_IN_FLOWER = 0.6
 #: Below this share of the spring rise the unplanted ground is still waking.
 WAKING_BELOW = 0.4
+
+#: The first leaves come down this long before the first fall frost, and the
+#: last when the trees are bare. In spring what a bed kept is hidden as the herbs
+#: come up through it. How thick they lie is the viewer's estimate
+#: (html/scene3d/02k-litter.js).
+FALL_BEFORE = 5
 
 _WOODY = ("tree", "shrub", "vine")
 #: Bodies src/succulent_habit.py and src/pond_habit.py decide that do not die
@@ -251,6 +260,17 @@ def _ground(day: int, month: int, cal: Mapping) -> str:
     return "green" if day < cal["turn_start"] else "turning"
 
 
+def _litter(day: int, month: int, cal: Mapping) -> tuple:
+    """``(fallen, kept)``: the shares of this fall's leaves, and in spring of
+    last year's, that lie to be seen (V4.83). Both are nought under snow."""
+    if month in SNOW_MONTHS:
+        return 0.0, 0.0
+    first = cal["turn_start"] + TURN_BEFORE - FALL_BEFORE
+    fallen = _smooth((day - first) / (cal["down"] - first))
+    start, full = cal["herb_start"], cal["herb_full"]
+    return round(fallen, 2), round(1.0 - _smooth((day - start) / (full - start)), 2)
+
+
 def apply_seasons(plants: list, when: _dt.datetime,
                   site_config: Optional[Mapping] = None) -> dict:
     """Write ``season`` onto each plant that has one, and return the scene's
@@ -263,11 +283,15 @@ def apply_seasons(plants: list, when: _dt.datetime,
         if season is not None:
             plant["season"] = season
     day = when.timetuple().tm_yday
+    fallen, kept = _litter(day, when.month, cal)
     return {
         "snow": when.month in SNOW_MONTHS,
+        "snow_m": SNOW_M.get(when.month, 0.0) if when.month in SNOW_MONTHS else 0.0,
         "ground": _ground(day, when.month, cal),
         "leaves": _woody(day, cal)["look"],
         "herbs": _herb(day, when.month, cal, {})["look"],
+        "fallen": fallen,
+        "kept": kept,
         "known": bool(cal["known"]),
         "basis": basis_words(cal),
     }

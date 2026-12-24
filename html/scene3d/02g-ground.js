@@ -61,6 +61,8 @@ const GROUND_OF = {
   gravel: { make: 'gravel', size: 1.2, px: 1024, deep: 0.03, stones: 3600, base: '#a59678', heap: [190, 120, 74],
             tones: ['#cbbd9f', '#b3a385', '#9a8a6e', '#d9cdb3', '#857660', '#bfae8e'] },
   stepping_stones: { make: 'stepping', size: 1.6, px: 1024, deep: 0.03, askew: 0.02, tones: ['#aaa498', '#b8b0a1'], through: 0.2 },
+  // Settled snow: soft heaps a hand wide, clots shaken off the twigs, grains.
+  snow: { make: 'snow', size: 1.6, px: 1024, deep: 0.034, through: 0.62, base: '#eef1f4', clots: 90, bits: 46 },
   sidewalk: { make: 'concrete', size: 1.2, px: 1024, deep: 0.003, stones: 5200, base: '#aaa79e',
               tones: ['#b9b6ad', '#9d9a92', '#c3c0b7', '#938f86'] },
 };
@@ -349,6 +351,14 @@ const GROUND_MAKE = {
     P.grain = [0, 0, 0.8];
     for (let i = 0; i < side * side; i++) { const [x, y] = _gdPlace(i, side, S, rng), r = 0.0045 + 0.0095 * Math.pow(rng(), 1.8); _gdStone(P, x, y, of.deep * (0.2 + rng() * 0.3), r, r * (0.4 + rng() * 0.6), 0.9, tones[Math.floor(rng() * tones.length)], 0.8 + rng() * 0.32, rng, 5 + i % 2); }
   },
+  snow: (P, of, rng) => {
+    const S = of.size, a = groundWave(21, 5), b = groundWave(22, 13), c = groundWave(23, 37), white = _gdRgb(of.base), brown = [_gdRgb('#6b5540'), _gdRgb('#8a7355')];
+    const z = (u, v) => of.deep * (0.08 + 0.46 * a(u, v) + 0.24 * b(u, v) + 0.1 * c(u, v));
+    P.grain = [0, 0, 6]; _gdFloor(P, 150, z, white, () => 1);
+    for (let i = 0; i < of.clots; i++) { const x = rng() * S, y = rng() * S, r = 0.004 + 0.02 * Math.pow(rng(), 3); _gdLump(P, x, y, z(x / S, y / S) - r * 0.15, r, 0.55, white, 1, rng, 9); }
+    P.grain = [0, 0, 0.5];                                      // a seed, a scale of bark, an end of a twig
+    for (let i = 0; i < of.bits; i++) { const x = rng() * S, y = rng() * S; _gdStraw(P, x, y, z(x / S, y / S) + 0.002, rng() * 6.28, 0.003 + rng() * rng() * 0.02, 0.0005 + rng() * 0.0008, 0, (rng() - 0.5) * 0.5, brown[i % 2], 0.8 + rng() * 0.4); }
+  },
   asphalt: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), a = groundWave(9, 40), side = Math.round(Math.sqrt(of.stones));
     P.grain = [0, 0, 1];
@@ -400,6 +410,23 @@ void heap( vec2 p, float cells, float some, inout vec4 top, inout float shade ) 
   }
 }
 void main() {
+  if ( vG.z > 6.9 ) {
+    // A fallen leaf: its midrib and side veins, blotched as it dries. What it is seen
+    // by is laid over this (02k-litter.js); its own chance goes where the sky would.
+    float across = abs( vG.y ), rib = 1.0 - smoothstep( 0.03, 0.1, across ), vein = 1.0 - smoothstep( 0.08, 0.2, abs( fract( ( vG.x - across * 0.32 ) * 7.0 ) - 0.5 ) * 2.0 * 0.5 );
+    float dry = n2( vG.xy * vec2( 5.0, 2.6 ) + fract( vG.z ) * 91.0 );
+    oC = vec4( clamp( vC * ( 0.8 + 0.3 * dry ) * ( 1.0 + 0.16 * rib + 0.07 * vein ) * ( 1.0 - 0.18 * smoothstep( 0.8, 1.0, across ) ), 0.0, 1.0 ), 1.0 );
+    vec3 n = normalize( vN ); if ( n.z < 0.0 ) n = -n;
+    oF = vec4( n.xy * 0.5 + 0.5, fract( vG.z ), clamp( vZ, 0.0, 1.0 ) );
+    return;
+  }
+  if ( vG.z > 5.5 ) {
+    // Snow: grains, all of one white; only which way they face differs.
+    vec2 q = gl_FragCoord.xy;
+    vec3 n = normalize( normalize( vN ) + vec3( n2( q * 0.85 ) - 0.5, n2( q.yx * 0.85 + 31.0 ) - 0.5, 0.0 ) * 0.42 + vec3( n2( q * 0.21 + 7.0 ) - 0.5, n2( q.yx * 0.21 + 3.0 ) - 0.5, 0.0 ) * 0.3 );
+    oC = vec4( clamp( vC * ( 0.97 + 0.06 * n2( q * 0.8 ) ), 0.0, 1.0 ), 1.0 ); oF = vec4( n.xy * 0.5 + 0.5, 1.0, clamp( vZ + ( n2( q * 0.21 + 7.0 ) - 0.5 ) * 0.1, 0.0, 1.0 ) );
+    return;
+  }
   if ( vG.z > 4.5 ) {
     // Stone, blotched, pitted, a little uneven; concrete pavers less so. The place is in metres.
     vec2 p = vG.xy; float b = n2( p * 7.0 + 3.0 ) * 0.45 + n2( p * 29.0 ) * 0.33 + n2( p * 120.0 ) * 0.22, f = n2( gl_FragCoord.xy * 0.8 );
@@ -589,13 +616,13 @@ function _gdCutOut(of, map, face, W, H, like) {
 // Stones or twigs alone, with nothing between them: their colour runs on where they
 // end, or every edge would be drawn dark, and nothing lies flat, or as the picture
 // shrinks every edge would lean to the same side, away from the sun or toward it.
-function _gdAlone(map, face) {
+function _gdAlone(map, face, chance) {
   const mean = [0, 0, 0]; let n = 0;
   for (let i = 0; i < map.length; i += 4) if (map[i + 3] > 250) { n++; for (let k = 0; k < 3; k++) mean[k] += map[i + k]; }
   for (let i = 0; i < map.length; i += 4) {
     const a = map[i + 3] / 255, some = a > 0.02;
     for (let k = 0; k < 3; k++) map[i + k] = some ? Math.min(255, map[i + k] / a) : mean[k] / (n || 1);
-    for (let k = 0; k < 2; k++) face[i + k] = some ? Math.min(255, face[i + k] / a) : 128;
+    for (let k = 0; k < (chance ? 3 : 2); k++) face[i + k] = some ? Math.min(255, face[i + k] / a) : 128;
   }
 }
 
@@ -610,13 +637,13 @@ function groundSquare(kind) {
     GROUND_MAKE[of.make](P, of, mulberry32(481 + kind.length * 7));
     const got = _gdPhotograph(P.geometry(), [0, of.from || 0, of.size, of.tall || of.size], of.deep, W, H, of.heap);
     if (got) {
-      if (of.make === 'stepping' || of.alone) _gdAlone(got.map, got.face); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
-      groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
+      if (of.make === 'stepping' || of.alone || of.chance) _gdAlone(got.map, got.face, of.chance); else if (whole && of.make !== 'slabs' && !of.laid) _gdEven(got.map, W);
+      if (!of.chance) groundOpenness(got.face, W, H, of.deep * W / of.size, whole);
       if (!whole) _gdCutOut(of, got.map, got.face, W, H, groundSquare(of.like).map.image.data);
       // Its colour as a whole, as light adds colours up.
       const mid = [0, 0, 0]; for (let i = 0; i < got.map.length; i += 28) for (let k = 0; k < 3; k++) mid[k] += Math.pow(got.map[i + k] / 255, 2.2);
       made = { of, size: of.size, deep: of.deep, mid: new THREE.Vector3(...mid.map((v) => v / (got.map.length / 28))), map: _gdTexture(got.map, W, H, true, whole || 'along', 4), face: _gdTexture(got.face, W, H, false, whole || 'along', 2),
-               mean: whole ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
+               mean: whole && !of.chance ? _gdTexture(groundMeans(of, got.map, got.face, W), GROUND_MEAN, GROUND_MEAN, false, false) : null };
     }
   }
   return GROUND_SQUARES[key] = made;
