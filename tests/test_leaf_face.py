@@ -17,6 +17,8 @@ The arithmetic runs under Node. With ``--all`` the real viewer draws a plant in 
 bed with and without its neighbours' shade.
 """
 
+import copy
+import json
 import os
 import re
 import sys
@@ -25,7 +27,11 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from tests._support import run_node, skip_without_node  # noqa: E402
+for _more in ("scripts", os.path.join("tools", "hand_models")):
+    if os.path.join(ROOT, _more) not in sys.path:
+        sys.path.insert(0, os.path.join(ROOT, _more))
+
+from tests._support import run_node, skip_without_node, slow  # noqa: E402
 from tests.test_hand_models import _js  # noqa: E402
 
 _LEAVES = "const THREE = {};\n"
@@ -224,6 +230,60 @@ class WhatIsLitByIt(unittest.TestCase):
     def test_a_part_on_a_tree_is_lit_by_the_tree(self):
         self.assertIn("if (!host && typeof handCrowdLit === 'function') handCrowdLit(shader, kind === 'leaf');",
                       _js("15j-byhand.js"))
+
+
+@slow("draws a bed three times in the real viewer")
+class InTheRealViewer(unittest.TestCase):
+
+    TALL = 0.8
+
+    @classmethod
+    def setUpClass(cls):
+        import model_references as mr
+        import render_yard as ry
+        if ry.find_chromium() is None:
+            raise unittest.SkipTest("no Chromium (set CHROME= to run this)")
+        ry.use_throwaway_database()
+        with open(os.path.join(ROOT, "data", "plants_master.json"), encoding="utf-8") as f:
+            row = next(r for r in json.load(f) if r["scientific_name"] == "Monarda fistulosa")
+        scene = mr.scene_for(row, 1, 7)
+        one = mr._subject(scene, row)
+        cls.TALL = float(one["height_m"])
+        bed = [dict(copy.deepcopy(one), x=0.42 * i, y=0.42 * j, plant_id=9000 + 5 * i + j)
+               for i in range(-2, 3) for j in range(-2, 3)]
+        srv = ry.Server({"/__yard/job.json": {
+            "scene": {**scene, "plants": bed}, "tall": cls.TALL,
+            "look": {"near": [[0.1, 0.55, 2.1], [0, 0.4, 0.8]], "far": [[0.1, 1.3, 7.2], [0, 0.4, 0.8]]}}})
+        try:
+            dom = ry.run_probe(srv.url("leaf_probe.html?job=/__yard/job.json"), budget_ms=60000)
+        finally:
+            srv.stop()
+        match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)
+        if match is None:
+            raise AssertionError("the probe did not finish: " + dom[-400:])
+        cls.got = json.loads(match.group(1).replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">"))
+        errors = re.search(r'<pre id="probe-errors">(.*?)</pre>', dom, re.S)
+        cls.errors = errors.group(1) if errors else ""
+
+    def test_nothing_failed(self):
+        self.assertEqual(self.got["error"], "")
+        self.assertEqual(self.errors.strip(), "")
+
+    def test_every_mesh_of_a_plant_carries_its_neighbours_shade(self):
+        self.assertTrue(self.got["meshes"])
+        self.assertEqual([k for k, has in self.got["meshes"].items() if not has], [])
+
+    def test_a_bed_is_darker_at_its_foot_and_no_darker_at_its_top(self):
+        for view in ("near", "far"):
+            with self.subTest(view):
+                now, apart = self.got["look"][view]["now"], self.got["look"][view]["apart"]
+                self.assertLess(now["foot"], 0.97 * apart["foot"], self.got["look"])
+                self.assertAlmostEqual(now["top"], apart["top"], delta=0.03, msg=self.got["look"])
+
+    def test_a_plant_is_darker_inside_than_a_flat_one(self):
+        for view in ("near", "far"):
+            with self.subTest(view):
+                self.assertLess(self.got["look"][view]["apart"]["foot"], 0.97, self.got["look"])
 
 
 if __name__ == "__main__":
