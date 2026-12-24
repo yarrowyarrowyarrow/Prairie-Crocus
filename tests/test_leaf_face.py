@@ -312,6 +312,14 @@ class InTheRealViewer(unittest.TestCase):
             with self.subTest(view):
                 self.assertLess(self.got["look"][view]["apart"]["foot"], 0.97, self.got["look"])
 
+    def test_a_flower_keeps_its_light(self):
+        """A petal passes on what it does not take: shaded as a leaf is, a bed's flowers were a quarter duller."""
+        for view in ("near", "far"):
+            with self.subTest(view):
+                now = self.got["look"][view]["now"]
+                self.assertGreater(now["petal"], 0.88, self.got["look"])
+                self.assertGreater(now["petal"], now["leaf"] + 0.05, self.got["look"])
+
 
 if __name__ == "__main__":
     unittest.main()

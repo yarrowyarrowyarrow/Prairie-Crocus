@@ -167,6 +167,12 @@ by where the eye is:**
   pictures and its light are the leaves'. The same row says how its limbs are borne: in tiers clothed
   along their length (`tier`), or low along the ground (`low`, a juniper). Four conifers with no read
   crown keep the older body;
+- **its leaves have a face, and its inside is dark** (V4.84), and neither is a chunk's to build. A leaf
+  bulges between its veins, has their fine net and shines by its surface (`LEAF_SKIN`, `01c-leaves.js`),
+  all read through its own `uv`. How much sky reaches each part is worked out from the model's triangles
+  and from the plants beside it (`15ib-handdepth.js`): paint no dark middle. A model says `skin`
+  ('glossy', 'pubescent', 'glaucous') where the catalogue's `leaf_surface` is blank and its photographs
+  show it;
 - **the light geometry**, the same build with fewer of everything, is drawn as nothing (`aGone`) and is
   the plant's **shadow and handle**: it casts, a click picks it, the year slider grows it, the walker's
   brush leans it. Keep it cheap; nobody sees it.

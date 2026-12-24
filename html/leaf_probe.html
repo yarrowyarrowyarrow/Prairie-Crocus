@@ -16,8 +16,9 @@ iframe{width:640px;height:480px;border:0;display:block}
 // by a neighbour (`apart`), and with nothing kept off by the plant itself either
 // (`flat`). The pictures are of the same leaves in the same places, so what is reported
 // is how light each is beside `flat`, over the lowest quarter of the plants and over
-// the highest: {foot, top}. And of every mesh the plants are drawn by: its name, and
-// whether it carries what is kept off it. Into document.title as "MEASURED {...}".
+// the highest: {foot, top}; and how light the petals are (what is purple in `flat`) and
+// the leaves (what is green): {petal, leaf}. And of every mesh the plants are drawn by: its
+// name, and whether it carries what is kept off it. Into document.title as "MEASURED {...}".
 
 const out = document.getElementById('out');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -33,7 +34,12 @@ async function picture(w) {
   const im = new Image(); im.src = w.permaSnapshot({ width: W, height: H, pixelRatio: 1, mime: 'image/png' }); await im.decode();
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, W, H).data, l = new Float32Array(W * H);
-  for (let i = 0; i < l.length; i++) l[i] = 0.2126 * (d[4 * i] / 255) ** 2.2 + 0.7152 * (d[4 * i + 1] / 255) ** 2.2 + 0.0722 * (d[4 * i + 2] / 255) ** 2.2;
+  l.hue = new Uint8Array(W * H);             // 1 a petal's purple, 2 a leaf's green
+  for (let i = 0; i < l.length; i++) {
+    const R = d[4 * i], G = d[4 * i + 1], B = d[4 * i + 2];
+    l[i] = 0.2126 * (R / 255) ** 2.2 + 0.7152 * (G / 255) ** 2.2 + 0.0722 * (B / 255) ** 2.2;
+    l.hue[i] = R > 1.08 * G && B > 1.08 * G && R > 60 ? 1 : G > 1.12 * R && G > 1.12 * B ? 2 : 0;
+  }
   return l;
 }
 
@@ -60,7 +66,9 @@ async function picture(w) {
     for (const k in job.look) {
       const r = got.look[k], mean = (how, a, b) => { let s = 0, n = 0; const p = shots[k + how], q = shots[k + 'flat'], z = shots[k + 'now'];
         for (let y = Math.max(0, a); y < Math.min(H, b); y++) for (let x = W >> 2; x < W * 3 >> 2; x++) { const i = y * W + x; if (Math.abs(z[i] - q[i]) + Math.abs(shots[k + 'apart'][i] - q[i]) > 1e-4) { s += p[i]; n++; } } return n > 30 ? s / n : 0; };
-      for (const how of ['now', 'apart']) r[how] = { foot: +(mean(how, r.rows[1], r.rows[0]) / mean('flat', r.rows[1], r.rows[0])).toFixed(3), top: +(mean(how, r.rows[3], r.rows[2]) / mean('flat', r.rows[3], r.rows[2])).toFixed(3) };
+      const of = (how, hue) => { let s = 0, f = 0, n = 0; const p = shots[k + how], q = shots[k + 'flat'];
+        for (let i = 0; i < q.length; i++) if (q.hue[i] === hue && Math.abs(p[i] - q[i]) > 1e-4) { s += p[i]; f += q[i]; n++; } return n > 60 ? +(s / f).toFixed(3) : 0; };
+      for (const how of ['now', 'apart']) r[how] = { petal: of(how, 1), leaf: of(how, 2), foot: +(mean(how, r.rows[1], r.rows[0]) / mean('flat', r.rows[1], r.rows[0])).toFixed(3), top: +(mean(how, r.rows[3], r.rows[2]) / mean('flat', r.rows[3], r.rows[2])).toFixed(3) };
     }
     const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
     document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);

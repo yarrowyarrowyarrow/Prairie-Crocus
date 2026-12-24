@@ -540,7 +540,7 @@ function _hdLight(shader) {
      '#ifdef USE_COLOR_ALPHA',
      '  vHandT = color.a; vColor.a = 1.0;',
      '#endif'].join('\n'));
-  shader.fragmentShader = 'varying float vHandT, vHandDeep;\n' + shader.fragmentShader.replace(
+  shader.fragmentShader = 'varying float vHandT, vHandDeep;\n' + HAND_PASS + shader.fragmentShader.replace(
     '#include <lights_physical_pars_fragment>',
     ['#include <lights_physical_pars_fragment>',
      'void RE_Direct_Hand( const in IncidentLight directLight, const in vec3 geometryPosition,',
@@ -562,9 +562,8 @@ function _hdLight(shader) {
      '  irradiance += vHandT * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
      '                                                       - geometryNormal );',
      '#endif'].join('\n'),
-  // (pale things pass light among themselves: a white petal is no darker for being deep in its head)
-  ).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= ( 1.0 - vHandDeep ) / ( 1.0 - 0.95 * diffuseColor.rgb * vHandDeep );\n'
-    + 'reflectedLight.directDiffuse *= 1.0 - ' + BAKE_ON_SUN.toFixed(3) + ' * vHandDeep;');
+  ).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 hdLeft = hdPass( diffuseColor.rgb, vHandT, vHandDeep );\n'
+    + 'reflectedLight.indirectDiffuse *= hdLeft;\nreflectedLight.directDiffuse *= mix( vec3( 1.0 ), hdLeft, ' + BAKE_ON_SUN.toFixed(3) + ' );');
 }
 
 // A sheet's under face in its own colour (`aBack`): a crocus's sepal is pale
@@ -593,15 +592,15 @@ const _HAND_MATS = {};
 // with the season under it), and `wind`, how far it gives to the wind where it
 // is stiffer than a herb.
 function handMaterial(kind, surf, host, how) {
-  const under = kind === 'leaf' && how && how.under, wind = (how && how.wind) || HAND_WIND;
-  const own = (under ? '|u' + under.join(',') : '') + (wind !== HAND_WIND ? '|w' + wind : '');
+  const under = kind === 'leaf' && how && how.under, wind = (how && how.wind) || HAND_WIND, afloat = !!(how && how.afloat);      // (what floats is no darker inside: 15ib-handdepth.js)
+  const own = (under ? '|u' + under.join(',') : '') + (wind !== HAND_WIND ? '|w' + wind : '') + (afloat ? '|f' : '');
   const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '') + (host ? '|host' : '') + own;
   if (_HAND_MATS[key]) return _HAND_MATS[key];
   let mat;
   if (kind === 'leaf') {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.herbLeaf, {
       vertexColors: true, detail: '', skin: surf || 'matte', roughness: (LEAF_SKIN[surf] || LEAF_SKIN.matte).rough, wind: wind,
-      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, bare: LEAF_BARE, host: !!host }));
+      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, bare: afloat ? 1 : LEAF_BARE, host: !!host }));
   } else {
     mat = plantMaterial({ roughness: kind === 'fuzz' ? 0.72 : 0.5, vertexColors: true,
                           doubleSide: true, wind: wind, host: !!host });

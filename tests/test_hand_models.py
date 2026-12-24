@@ -1299,10 +1299,12 @@ class TheRealViewer(unittest.TestCase):
 
     #: Where a pond is looked at from, and what share of the picture duckweed must
     #: change. While the water hid what lay low on it it changed nothing from
-    #: either; it is 0.0028 of the picture from the bank and 0.2 from over it.
+    #: either; it is 0.0014 of the picture from the bank and 0.2 from over it.
     #: (Counted in pixels since V4.83. It was the bytes the picture grew by, and
-    #: water with ripples in it has bytes of its own.)
-    PONDSIDE = {"bank": ([0, 1.7, 6], 0.0015), "over": ([0, 0.75, 0.75], 0.1)}
+    #: water with ripples in it has bytes of its own. From the bank its fronds are
+    #: a pixel or two each and nearly as light as the water: 0.0018 until V4.84,
+    #: and 0.0009 while they were lightened for a shade that what floats has not.)
+    PONDSIDE = {"bank": ([0, 1.7, 6], 0.0011), "over": ([0, 0.75, 0.75], 0.1)}
 
     @staticmethod
     def _a_yards_pond(ry, planted: bool) -> dict:
