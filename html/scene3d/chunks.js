@@ -216,6 +216,9 @@ window.SCENE3D_CHUNKS = [
   // flowers with ragged petals; bronze as it comes up: the fringed loosestrife
   // (V4.84, F369).
   'scene3d/15zzb-loosestrife.js',
+  // Hairy stems over feather leaves, each ending in a narrow yellow spike that turns
+  // from its foot up into hanging burs: the roadside agrimony (V4.84, F369).
+  'scene3d/15zzc-agrimony.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
