@@ -242,7 +242,7 @@ vec4 hdPicture( float k, float share ) {
 #endif`);
     handCardLit(shader, surf);
     // (After `map`'s own line, which the pictures are read from.)
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>${HAND_PASS}
 varying vec4 vHdAt, vHdA, vHdB;
 varying vec2 vHdFront;
 varying float vHdOver, vHdFlat, vHdSky;
@@ -307,7 +307,9 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
 #endif
   hdWay /= hdSum.a;
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
-  hdReach = ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( mix( 1.0, vHdSky, ${f(BAKE_ON_SUN)} ), vHdSky );`);
+  // What its neighbours leave of the sky, to a leaf and to a petal (15ib-handdepth.js).
+  float hdLeft = mix( dot( hdPass( diffuseColor.rgb, 0.8, 1.0 - vHdSky ), vec3( 0.2126, 0.7152, 0.0722 ) ), vHdSky, hdLeaf( diffuseColor.rgb ) );
+  hdReach = ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( mix( 1.0, hdLeft, ${f(BAKE_ON_SUN)} ), hdLeft );`);
   };
   mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.shade]);
   return mat;
@@ -562,7 +564,7 @@ function _hdPhotoMaterial(kind, surf, how) {
   const own = handMaterial(kind, surf, false, how), key = own.customProgramCacheKey() + '|photo';
   if (_HD_PHOTO[key]) return _HD_PHOTO[key];
   const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
-    : '( 1.0 - 0.45 * vHandDeep ) / ( 1.0 - 0.45 * diffuseColor.rgb * vHandDeep ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
+    : 'mix( vec3( 1.0 ), hdPass( diffuseColor.rgb, vHandT, vHandDeep ), 0.45 ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
     own.onBeforeCompile(shader);
     shader.uniforms.uHdFloor = _hdFloor; shader.uniforms.uHdLeafy = _hdLeafy;

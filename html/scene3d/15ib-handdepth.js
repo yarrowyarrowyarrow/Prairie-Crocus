@@ -149,6 +149,13 @@ function handCrowds(all, month) {
     return [Math.min(C.most, 1 - foot), Math.min(C.most, 1 - top)];
   };
 }
+// What gets to a petal `d` deep, for a shader. A leaf takes most of the light that meets it; a petal passes most of it
+// on, off its face and through it (`through`), so a flower is nearly as light inside its head as out of it and only
+// stronger in colour, which is how the inside of a yellow daisy looks. (Shaded as leaves are, a planned bed's flowers
+// were a quarter duller than their photographs, and they are what it is looked at for.) A stem is dark, and is shaded.
+const HAND_PASS = `
+vec3 hdPass( vec3 c, float through, float d ) { return vec3( 1.0 - d ) / ( 1.0 - 0.97 * min( c * ( 1.0 + through ), 1.0 ) * d ); }
+`;
 // The same in a shader, before a place's height is turned into the world's: `up`, 0 a plant's foot and 1 its top.
 const HAND_CROWD_SKY = (up) => `( 1.0 - mix( aCrowd.x, aCrowd.y, pow( clamp( ${up}, 0.0, 1.0 ), 2.0 ) ) )`;
 // A plant's own material (15j-byhand.js handMaterial): a leaf's light by `vLeafAO`, everything else's by `vHandDeep`.
@@ -156,4 +163,4 @@ function handCrowdLit(shader, leaf) {
   shader.vertexShader = 'attribute vec2 aCrowd;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n'
     + (leaf ? 'vLeafAO *= ' + HAND_CROWD_SKY('position.y') + ';' : 'vHandDeep = 1.0 - ( 1.0 - vHandDeep ) * ' + HAND_CROWD_SKY('position.y') + ';'));
 }
-if (typeof module !== 'undefined') module.exports = { handDepth, HAND_DEPTH, handCrowds, HAND_CROWD };
+if (typeof module !== 'undefined') module.exports = { handDepth, HAND_DEPTH, handCrowds, HAND_CROWD, HAND_PASS };
