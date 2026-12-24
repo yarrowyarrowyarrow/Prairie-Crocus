@@ -114,15 +114,18 @@ function box(w, o) {
 function site(w) {
   const snow = typeof w.ensureGroundSnowMat === 'function' ? w.ensureGroundSnowMat().map : null;
   const out = { surfaces: [], street: [], lines: {}, ground: null, roofs: null, walls: null,
-                extras: {} };
+                extras: {}, snow: {} };
   for (const o of w.eval('designGroup').children) {
     if (!o.isMesh) continue;
     const row = () => ({ name: o.name, look: o.material.userData.look || '',
                          colour: seen(w, o.material), order: o.renderOrder,
                          solid: o.material.depthWrite,           // hides what is behind it (V4.76)
                          snow: !!snow && o.material.map === snow,
+                         shown: o.visible,                       // not buried (V4.83)
                          lift: +o.geometry.attributes.position.getY(0).toFixed(4) });
     if (o.name === 'ground') out.ground = row();
+    // The layer of it, and what lies on a raised bed and a roof (02j-snow.js, V4.83).
+    else if (/^(snow|bed-snow|roof-snow)$/.test(o.name)) out.snow[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material) });
     else if (/^surface:/.test(o.name)) out.surfaces.push(row());
     else if (/^street:/.test(o.name)) out.street.push(row());
     // Walls, a raised bed's frame and a swale's strip since V3.72; fence kinds

@@ -44,6 +44,8 @@ The other shared pieces
 - ``node()`` and ``run_node(script)``: the map's and the viewers' JavaScript
   run under Node, for the tests that check a function without a browser.
   ``skip_without_node`` is their class decorator.
+- ``pixels_changed(one, two)``: the share of two pictures' pixels that are not
+  the same, for a test that asks whether a thing is seen.
 - ``headless_dom(page, *flags)``: one of ``html/``'s pages, served on a
   loopback port and opened in headless Chromium, for the render gates. The
   browser is found by ``scripts/render_yard.find_chromium``, the one finder.
@@ -306,3 +308,21 @@ def headless_dom(page: str, *flags: str, budget: int = 45000,
         raise AssertionError(f"{page} broke the page's Content-Security-Policy: "
                              + "; ".join(sorted(set(httpd.csp_reports))))
     return proc
+
+
+def pixels_changed(one: bytes, two: bytes) -> float:
+    """The share of two pictures' pixels that differ by more than a JPEG's noise:
+    what a render test asks when a thing should be seen. Never how many bytes
+    they weigh, nor how long they took (V4.83). Skips with no Qt to read them."""
+    try:
+        from PyQt6.QtGui import QImage
+    except ImportError:
+        raise unittest.SkipTest("no PyQt6 to read a picture with")
+    raw = []
+    for data in (one, two):
+        im = QImage.fromData(data).convertToFormat(QImage.Format.Format_RGB32)
+        bits = im.constBits(); bits.setsize(im.sizeInBytes()); raw.append(bytes(bits))
+    a, b = raw
+    assert len(a) == len(b) and a, "two pictures of one size"
+    apart = [abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) for i in range(0, len(a), 4)]
+    return sum(v > 60 for v in apart) / len(apart)

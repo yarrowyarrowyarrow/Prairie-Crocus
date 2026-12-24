@@ -32,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from tests._support import run_node, skip_without_node, slow  # noqa: E402
+from tests._support import pixels_changed, run_node, skip_without_node, slow  # noqa: E402
 
 _S3D = pathlib.Path(ROOT) / "html" / "scene3d"
 _THREE = pathlib.Path(ROOT) / "html" / "vendor" / "three" / "three.module.js"
@@ -1212,12 +1212,12 @@ class TheRealViewer(unittest.TestCase):
         said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
         cls.hand = json.loads(html.unescape(said.group(1))) if said else {}
 
-    #: Where a pond is looked at from, and how many bytes duckweed must add to
-    #: the picture of bare water. While the water hid what lay low on it it added
-    #: none from either; unless it stands at the water's height, from over it
-    #: there are only scraps (5,600, where it adds 19,000). Bytes and not times:
-    #: the lawn round the pond is in both pictures, and it got richer (V4.81).
-    PONDSIDE = {"bank": ([0, 1.7, 6], 250), "over": ([0, 0.75, 0.75], 10000)}
+    #: Where a pond is looked at from, and what share of the picture duckweed must
+    #: change. While the water hid what lay low on it it changed nothing from
+    #: either; it is 0.0028 of the picture from the bank and 0.2 from over it.
+    #: (Counted in pixels since V4.83. It was the bytes the picture grew by, and
+    #: water with ripples in it has bytes of its own.)
+    PONDSIDE = {"bank": ([0, 1.7, 6], 0.0015), "over": ([0, 0.75, 0.75], 0.1)}
 
     @staticmethod
     def _a_yards_pond(ry, planted: bool) -> dict:
@@ -1237,13 +1237,12 @@ class TheRealViewer(unittest.TestCase):
 
     def test_a_duckweed_is_seen_on_a_yards_pond(self):
         """V4.75: it lay under the water of every pond a yard has. Drawn still,
-        a picture it is not in is the same picture, to the byte, as one of the
-        pond without it; one it is in has more to say."""
-        for view, (_at, more) in self.PONDSIDE.items():
+        a picture it is not in is the same picture as one of the pond without it."""
+        for view, (_at, share) in self.PONDSIDE.items():
             with self.subTest(view):
                 self.assertEqual(self.hand[f"pond_{view}"]["now"]["plants"], 49)
                 self.assertIsNone(self.hand[f"bare_{view}"]["now"])
-                self.assertGreater(len(self.pictures[f"pond_{view}"]) - len(self.pictures[f"bare_{view}"]), more)
+                self.assertGreater(pixels_changed(self.pictures[f"pond_{view}"], self.pictures[f"bare_{view}"]), share)
 
     def test_every_picture_was_drawn(self):
         self.assertNotIn("3D viewer error", self.dom)

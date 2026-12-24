@@ -375,12 +375,12 @@ class TheWholeYard(unittest.TestCase):
         self.assertGreater(lawn[1] - lawn[0], bed[1] - bed[0] + 25, f"a bed {bed} is as green as the lawn {lawn}")
         self.assertGreater(lawn[1], lawn[0], "lawn is not green")
         self.assertGreater(bed[0], bed[1] - 1, "a bed is not soil-coloured")
-        for kind in ("path", "water", "mulch"):
+        # Water has no colour of its own since V4.83, but its bottom's and the
+        # sky's: tests/test_yard_year.py reads it off the picture.
+        for kind in ("path", "mulch"):
             other = self._surface(kind)["colour"]
             self.assertGreater(self._apart(lawn, other), 30, (kind, other))
             self.assertGreater(self._apart(bed, other), 20, (kind, other))
-        water = self._surface("water")["colour"]
-        self.assertGreater(water[2], water[0], "water is not blue")
 
     def test_a_custom_shape_keeps_the_persons_colour(self):
         self.assertEqual(self._surface("custom")["colour"], [255, 136, 0])
@@ -491,9 +491,9 @@ class TheWholeYard(unittest.TestCase):
         laid = [r for s_ in self.scene["surfaces"] for r in s_.get("rocks", [])]
         self.assertGreater(len(laid), 0)
         self.assertEqual(site["extras"]["rocks"]["count"], len(laid))
-        # The pond's shore, a strip a side of the four-sided pond, and two
-        # floors (the rain garden's, the swale's).
-        self.assertEqual(len(site["extras"]["shore"]), 4)
+        # The pond's shore, one band of stones round it (V4.83: it was a strip
+        # a side), and two floors (the rain garden's, the swale's).
+        self.assertEqual(len(site["extras"]["shore"]), 1)
         self.assertEqual(len(site["extras"]["floor"]), 2)
         # A board fence is closed and 1.8 m, a chain link one see-through.
         lines = site["lines"]
@@ -519,19 +519,21 @@ class TheWholeYard(unittest.TestCase):
         self.assertGreater(g, max(r, b), "a hedge is not green")
 
     def test_snow_lies_on_the_soft_ground_and_the_roofs(self):
+        """A layer over the ground since V4.83, and no longer the ground painted
+        white: how deep, and where, is tests/test_yard_year.py's."""
         winter = self.got["winter"]
-        by = {}
-        for row in winter["surfaces"]:
-            by.setdefault(row["look"], row)
-        for kind in ("lawn", "bed", "mulch", "path"):
-            self.assertTrue(by[kind]["snow"], f"{kind} is not under snow")
-        self.assertGreater(min(by["lawn"]["colour"]), 215)
-        self.assertLess(sum(by["path"]["colour"]), sum(by["lawn"]["colour"]),
-                        "a path under snow reads the same as a bed under snow")
-        self.assertFalse(by["water"]["snow"])
-        self.assertGreater(min(winter["roofs"]["colour"]), 215,
-                           "no snow on the roof")
+        shown = {row["look"] for row in winter["surfaces"] if row["shown"]}
+        for kind in ("lawn", "mulch", "water"):
+            self.assertNotIn(kind, shown, f"{kind} is not under the snow")
+        self.assertIn("path", shown, "nobody shovelled the path")
+        snow = winter["snow"]
+        for name in ("snow", "bed-snow", "roof-snow"):
+            self.assertGreater(min(snow[name]["colour"]), 200, name)
+        self.assertGreater(snow["snow"]["top"], 0.1)
+        self.assertGreater(snow["bed-snow"]["top"], 0.45, "none on the raised bed")
+        self.assertGreater(snow["roof-snow"]["top"], winter["roofs"]["top"], "none on the roof")
         self.assertNotEqual(winter["ground"]["look"], "pale")
+        self.assertEqual(self.got["site"]["snow"], {}, "snow in July")
 
     def test_a_scene_from_before_keeps_its_meadow_and_its_boxes(self):
         """The probes, the sprite gallery and any scene made before V3.45
