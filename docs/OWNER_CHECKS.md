@@ -760,7 +760,7 @@ No session can time a graphics card, so the numbers that count are the ones your
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same window → leave it alone for ten seconds → move Season one month on, then another → then drag it across half a year and let go → do the same with Year and with Time of day.**
   - Should see: the next month within about half a second; while you drag, the picture that is there goes on moving, and then the month you stopped at; the light following Time of day at once. The box says how long the last change took.
-  - Wrong if: the window freezes while you drag, it ends on another month than the slider's, the plants vanish for a moment, or flowers and leaves change places when you go a month on and back.
+  - Wrong if: the window freezes while you drag, it ends on another month than the slider's, the plants vanish for a moment, flowers and leaves change places when you go a month on and back, or the ground or the front of the house is missing.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same window → 🚶 Walk → look at plants ten metres off, then walk up to them.**
   - Should see: the same plants as in V4.85, near and far.

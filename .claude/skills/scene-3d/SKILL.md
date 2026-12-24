@@ -355,6 +355,12 @@ anything you add to it:
   the window's `catalogue_reads.Reads` (`win._reads`). Its answers are
   shared, so **never change one in place**; a reader a push calls at every
   tick asks through it.
+- **`renderer.render` is wrapped** (`01-core.js`, `sayDepthAgain`, V4.86):
+  the browser inside Qt can drop the page's depth test in the middle of a
+  frame and go on saying it is on, and then the sky stands over the ground
+  and a house is seen through its front. Each frame, and its picture after
+  the shadows, switches the test off and on through `renderer.state`. Never
+  set such a thing on the bare `gl`: three.js would not know.
 - **A scene is offered, and shown when it is ready** (V4.86, F396;
   `docs/plans/V4.86-the-3d-scene-quicker.md`). `viewer.offer_scene` hands the
   page the scene the sliders say; the month that stands goes on moving (now

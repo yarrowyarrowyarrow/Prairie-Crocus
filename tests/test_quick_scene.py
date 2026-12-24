@@ -399,7 +399,19 @@ while (gl.getError()) { /* read */ }
 for (let i = 0; i < 3; i++) renderer.render(scene, camera);
 out.back = { built: built(), pictures: worn.length, other: worn.filter((k) => before[k] !== after[k]), wrong: gl.getError() };
 
-// 7. A slow machine's plainer shadows (28-adapt.js) are every program again.
+// 7. What the browser drops behind three.js's back (01-core.js, sayDepthAgain): before a frame, and among its shadows.
+const lost = () => { gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.frontFace(gl.CCW); };
+let casts = 0, lose = 0; scene.traverse((o) => { if (o.castShadow) o.onAfterShadow = () => { if (++casts === lose) lost(); }; });
+const drawn = () => { const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight); casts = 0; renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+const apart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return n; };
+const right = drawn(), says = sayDepthAgain;
+sayDepthAgain = () => {}; lost(); const unsaid = drawn(); sayDepthAgain = says;
+lost(); const before_it = drawn(); lose = casts; const among = drawn();
+let nth = 0; sayDepthAgain = () => { if (!nth++) says(); }; const half = drawn(); sayDepthAgain = says;     // (said at the frame's start alone)
+out.depth = { shadows: lose, unsaid: apart(right, unsaid), before: apart(right, before_it), among: apart(right, among), half: apart(right, half), again: (lose = 0, apart(right, drawn())) };
+
+// 8. A slow machine's plainer shadows (28-adapt.js) are every program again.
 let rung = ''; for (let i = 0; i < 5 && rung !== 'shadows'; i++) rung = permaAdaptStep(1);
 out.eased = { rung: rung, asked: programsWanted(), busy: quickBusyAt() === Infinity };
 await until(() => !programsWanted(), 'plainer shadows');
@@ -608,6 +620,15 @@ class TheLivePage(unittest.TestCase):
         self.assertGreater(back["pictures"], 5)
         self.assertEqual((back["other"], back["wrong"]), ([], 0), "each picture taken again, and the same")
         self.assertEqual(back["built"], self.got["november"])
+
+    def test_what_the_browser_drops_is_said_again(self):
+        """The app's own window lost its depth test in the middle of a frame and
+        kept it lost: the sky stood over the ground, and a house was seen
+        through its front (Linux, Qt over Mesa). three.js cannot know."""
+        got = self.got["depth"]
+        self.assertGreater(got["shadows"], 5)
+        self.assertGreater(min(got["unsaid"], got["half"]), 5000, "it is lost here as it is there")
+        self.assertEqual((got["before"], got["among"], got["again"]), (0, 0, 0))
 
     def test_a_slow_machine_is_not_eased_in_the_middle_of_a_change(self):
         """Where frames come slowly 28-adapt.js draws plainer shadows, which is

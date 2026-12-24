@@ -169,6 +169,42 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 document.body.appendChild(renderer.domElement);
 
+// ── What the browser loses is said again (V4.86) ────────────────────────────
+//
+// In the app's own window the browser sometimes drops the page's depth test in
+// the middle of a frame. It goes on answering that the test is on, and for that
+// reason throws away every "on" three.js says after it, so from then on
+// whatever is drawn last is in front: the sky over the ground, a house seen
+// through its own front, for as many frames as it takes something to switch the
+// test for a reason of its own. (Seen on Linux, Qt 6.12 over Mesa, which Qt says
+// it does not support: 14 frames of 128. V4.80 did it too. Never in a browser by
+// itself, and nobody has looked for it on Windows.)
+//
+// Off and then on does reach it. So a frame begins with that, and its picture
+// does again once its shadows are drawn. It goes through three.js's own record
+// of what is set, and ends as three.js thinks it is: where nothing was lost,
+// nothing changes.
+function sayDepthAgain() {
+  const st = renderer.state;
+  st.buffers.depth.setTest(false); st.buffers.depth.setTest(true);
+  st.buffers.depth.setMask(false); st.buffers.depth.setMask(true);
+  // Which sides are left out is lost with it; every material says its own.
+  st.disable(renderer.getContext().CULL_FACE); st.setFlipSided(true); st.setFlipSided(false);
+}
+{
+  const draw = renderer.render;
+  let shadows = null;
+  renderer.render = function (...of) {
+    if (renderer.shadowMap !== shadows) {   // three.js makes another for a card that came back
+      shadows = renderer.shadowMap;
+      const cast = shadows.render;
+      shadows.render = function (...what) { cast.apply(this, what); sayDepthAgain(); };
+    }
+    sayDepthAgain();
+    draw.apply(this, of);
+  };
+}
+
 const scene = new THREE.Scene();
 // The gradient sky dome (below) is the backdrop; fog blends the ground plane
 // into its horizon band. Both colours track the sun via updateAtmosphere.
