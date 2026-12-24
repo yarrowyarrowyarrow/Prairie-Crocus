@@ -191,6 +191,9 @@ window.SCENE3D_CHUNKS = [
   // hanging bells on each that turn up as they go over: the nodding onion
   // (V4.83, F369).
   'scene3d/15zw-onion.js',
+  // A vase of tall fronds, each side leaf a toothed strip, out of coils and
+  // crooks in spring: the ostrich fern, which has no flowers (V4.83, F369).
+  'scene3d/15zx-ostrichfern.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
