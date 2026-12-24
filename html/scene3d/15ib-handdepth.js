@@ -24,7 +24,7 @@
 const HAND_DEPTH = {
   boxes: 9000,               // how many a plant's room is cut into, about
   stops: 0.55,               // of the light: what a layer of leaf over the whole of a box keeps off, its leaves lying every way
-  own: 0.4,                  // how much of what is in a leaf's own box is between it and the sky
+  own: 0.55,                 // how much of what is in a leaf's own box is between it and the sky
   least: 0.15,               // what no place is without: light comes through leaves, and off them
   // Where the sky is looked for: how far from straight up, how many ways round, how much of the whole.
   ways: [[0, 1, 0.15], [36, 6, 0.47], [66, 6, 0.38]],
@@ -107,7 +107,9 @@ function handDepth(parts) {
 // top, and one that stands over it takes from all of it. A tree's crown begins
 // above the ground, and light comes in under it.
 const HAND_CROWD = {
-  thick: 0.75,               // of the light that meets a plant in full leaf, what stays in it
+  herb: 0.21,                // of the light that meets a herb, what stays in it: from the side ten made plants cover 9 to
+                             // 35 hundredths of the box they stand in, on the mean 21 (V4.84's plan)
+  thick: 0.75,               // and that meets a shrub or a tree in full leaf
   bare: 0.35,                // and that much of that where its leaves are down
   bole: 0.3,                 // where the crown of what is over 2.5 m begins, as a share of its height
   over: 0.55,                // what a crown keeps off is this much of what a neighbour in the bed would: light comes in
@@ -124,7 +126,7 @@ function handCrowds(all, month) {
   for (const q of all || []) {
     const h = typeof bodyHeightOf === 'function' ? bodyHeightOf(q) : q.height_m || 0.3, woody = /tree|shrub/.test(q.plant_type || '');
     const o = { q: q, x: q.x, y: q.y, h: h, r: Math.max(0.05, (q.canopy_m || 0.3) / 2), low: woody && h > 2.5 ? C.bole * h : 0,
-                k: C.thick * (woody && h > 2.5 ? C.over : 1) * (woody && down && !/evergreen/.test(q.foliage_type || '') ? C.bare : 1) };
+                k: (woody ? C.thick : C.herb) * (woody && h > 2.5 ? C.over : 1) * (woody && down && !/evergreen/.test(q.foliage_type || '') ? C.bare : 1) };
     if (o.r + C.reach * h > step) large.push(o);
     else { const at = box(q.x, q.y); if (!boxes.has(at)) boxes.set(at, []); boxes.get(at).push(o); }
   }

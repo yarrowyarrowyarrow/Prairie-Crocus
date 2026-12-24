@@ -491,7 +491,7 @@ function plantMaterial(opts = {}) {
   const trans = opts.translucency || 0, skin = opts.skin ? LEAF_SKIN[opts.skin] || LEAF_SKIN.matte : null;
   if (trans > 0) {
     const before = mat.onBeforeCompile;
-    mat.onBeforeCompile = (shader) => { before(shader); applyLeafLight(shader, trans, skin); };
+    mat.onBeforeCompile = (shader) => { before(shader); applyLeafLight(shader, trans, skin, opts.bare); };
   }
   // A blade's own midrib, veins and fold, where its geometry says where each
   // vertex is on the leaf (01c-leaves.js, V4.34).
@@ -507,7 +507,7 @@ function plantMaterial(opts = {}) {
       'plant' + strength.toFixed(4) + (opts.vertexColors ? 'c' : '')
       + '|' + detail + dscale.toFixed(2) + damount.toFixed(2)
       + (cylindrical ? 'cyl' : 'tri') + (opts.stiffness ?? 1).toFixed(2)
-      + '|t' + trans.toFixed(3) + (skin ? '|k' + JSON.stringify(skin) : '') + (relief ? '|r' : '') + (opts.host ? '|h' : '') + (wood ? '|w' + wood.key : '');
+      + '|t' + trans.toFixed(3) + (skin ? '|k' + JSON.stringify(skin) + (opts.bare || 1) : '') + (relief ? '|r' : '') + (opts.host ? '|h' : '') + (wood ? '|w' + wood.key : '');
   }
   return mat;
 }

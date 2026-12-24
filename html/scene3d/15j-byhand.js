@@ -601,7 +601,7 @@ function handMaterial(kind, surf, host, how) {
   if (kind === 'leaf') {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.herbLeaf, {
       vertexColors: true, detail: '', skin: surf || 'matte', roughness: (LEAF_SKIN[surf] || LEAF_SKIN.matte).rough, wind: wind,
-      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, host: !!host }));
+      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, bare: LEAF_BARE, host: !!host }));
   } else {
     mat = plantMaterial({ roughness: kind === 'fuzz' ? 0.72 : 0.5, vertexColors: true,
                           doubleSide: true, wind: wind, host: !!host });

@@ -269,7 +269,7 @@ console.log(JSON.stringify(told));""")
         alone, and only on a model that asks: each way of asking is a program
         of its own."""
         got = run_node(_all_code() + """
-const MAT_PRESETS = { herbLeaf: {} }, LEAF_TRANSLUCENCY = {}, LEAF_SKIN = { matte: {} };
+const MAT_PRESETS = { herbLeaf: {} }, LEAF_TRANSLUCENCY = {}, LEAF_SKIN = { matte: {} }, LEAF_BARE = 1;
 function plantMaterial(o) { return { onBeforeCompile: null, customProgramCacheKey: null, wind: o.wind }; }
 _hdLight = _hdBack = handFuzzTexture = () => {};
 const ask = (how) => {

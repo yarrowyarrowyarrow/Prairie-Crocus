@@ -113,7 +113,7 @@ class LeafLightWiringTest(unittest.TestCase):
         src = _js("01b-surface.js")
         body = src[src.index("function plantMaterial("):]
         body = body[:body.index("\n}\n")]
-        self.assertIn("applyLeafLight(shader, trans, skin)", body)
+        self.assertIn("applyLeafLight(shader, trans, skin, opts.bare)", body)
         self.assertRegex(body, r"customProgramCacheKey[^;]*\n?[^;]*'\|t' \+ trans",
                          "plantMaterial's cache key does not name the share")
 

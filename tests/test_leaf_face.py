@@ -112,7 +112,7 @@ class ItsSkin(unittest.TestCase):
         code = _js("01b-surface.js")
         body = code[code.index("function plantMaterial("):]
         body = body[:body.index("\n}\n")]
-        self.assertIn("applyLeafLight(shader, trans, skin)", body)
+        self.assertIn("applyLeafLight(shader, trans, skin, opts.bare)", body)
         self.assertRegex(body, r"customProgramCacheKey[\s\S]*'\|k' \+ JSON\.stringify\(skin\)")
 
     def test_a_petal_and_a_blade_of_grass_have_none(self):
@@ -185,7 +185,7 @@ console.log(JSON.stringify({ alone: ask([me]), bed: ask(bed), tree: ask([me, tre
 
     def test_in_a_bed_of_its_own_kind_its_foot_is_dark_and_its_top_is_not(self):
         foot, top = self.got["bed"]
-        self.assertGreater(foot, 0.35)
+        self.assertGreater(foot, 0.2)
         self.assertLess(top, 0.02)
 
     def test_under_a_tree_all_of_it_is(self):

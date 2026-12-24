@@ -49,14 +49,14 @@ const LEAF_THROUGH = [1.0, 1.3, 0.55];
 // number and looked like dust.) It follows the leaf's own bend, and its veins by
 // LEAF_GLEAM: read off every mesh of its net it made crumpled foil. `down`: the pale rim a hairy leaf has where it is
 // looked along. `pale`: how much paler its under face is, which is duller too.
-const LEAF_SKIN = { matte: { rough: 0.58, sun: [0.05, 11], sky: 0.9, down: 0, pale: 0.16 }, glossy: { rough: 0.38, sun: [0.08, 22], sky: 1.2, down: 0, pale: 0.2 },
+const LEAF_SKIN = { matte: { rough: 0.58, sun: [0.06, 11], sky: 0.9, down: 0, pale: 0.16 }, glossy: { rough: 0.38, sun: [0.08, 22], sky: 1.2, down: 0, pale: 0.2 },
                     pubescent: { rough: 0.85, sun: [0.022, 5], sky: 0.35, down: 0.14, pale: 0.3 }, glaucous: { rough: 0.7, sun: [0.032, 8], sky: 0.5, down: 0.05, pale: 0.12 } };
 const LEAF_GLEAM = 0.3;
-const LEAF_BARE = 1.0;        // what its own colour is times, now that it is darker inside a plant and shines outside it: set
-                               // so that the greens of a bed run from dark to light as they do in photographs
+const LEAF_BARE = 1.14;       // what a leaf's own colour is times on a plant that is darker inside (15ib-handdepth.js): set so
+                               // that the greens of a bed run from dark to light as they do in photographs
 
-// `skin`: a row of LEAF_SKIN for a leaf; none for a petal or a blade of grass.
-function applyLeafLight(shader, T, skin) {
+// `skin`: a row of LEAF_SKIN for a leaf; none for a petal or a blade of grass. `bare`: what its colour is times.
+function applyLeafLight(shader, T, skin, bare) {
   const t = T.toFixed(3), k = BAKE_ON_SUN.toFixed(3), f = (v) => Number(v).toFixed(4);
   const through = skin ? 'vec3( ' + LEAF_THROUGH.map((v) => f(v * T)).join(', ') + ' )' : t;
   shader.vertexShader = 'varying float vLeafAO;\n' + shader.vertexShader.replace(
@@ -69,7 +69,7 @@ function applyLeafLight(shader, T, skin) {
      '  vColor.xyz /= vLeafAO;',
      '#endif'].join('\n'));
   if (skin) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-diffuseColor.rgb *= ${f(LEAF_BARE)};
+diffuseColor.rgb *= ${f(bare || 1)};
 if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(skin.pale)} );`);
   // The face the gleam is read off: set once the leaf's relief has tipped the normal.
   if (skin) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',
