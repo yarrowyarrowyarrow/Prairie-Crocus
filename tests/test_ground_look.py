@@ -38,6 +38,8 @@ LAT, LNG, NORTH = 53.55, -113.5, 1 / 111320            # a degree of latitude, a
 EAST = NORTH / math.cos(math.radians(LAT))
 #: Laid stones, whose joints a square's edge may run along.
 LAID = {"flagstone", "pavers", "deck", "stepping_stones"}
+#: Looks of the snow and not of a surface (html/scene3d/02j-snow.js).
+SNOW = {"snow", "field", "roof"}
 
 
 def _tables() -> dict:
@@ -55,7 +57,8 @@ class TheTables(unittest.TestCase):
         t = _tables()
         for kind, row in t["look"].items():
             with self.subTest(kind):
-                self.assertIn(kind, t["surfaces"], "a look for a surface nothing draws")
+                if kind not in SNOW:
+                    self.assertIn(kind, t["surfaces"], "a look for a surface nothing draws")
                 self.assertIn(row["of"], t["of"])
                 self.assertIn(row.get("asleep", "lawn"), t["of"])
         for kind, row in t["of"].items():
@@ -129,7 +132,7 @@ class TheYardForTheOwner(unittest.TestCase):
         project = load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson"))
         self.assertEqual(project["properties"]["site_config"]["street_side"], "south")
         there = {yard_kinds.look_of(f) for f in project["features"] if f["geometry"]["type"] == "Polygon"}
-        want = set(_tables()["look"]) - {"road", "sidewalk", "lawn"}                      # the street, and what lies under all of it
+        want = set(_tables()["look"]) - {"road", "sidewalk", "lawn"} - SNOW               # the street, what lies under all of it, and over it
         # a planted meadow, a seeded one and a rain garden's floor are seasons or parts of these
         self.assertEqual(want - there - {"young_meadow", "seeded", "rain_floor"}, set(), "run python tools/ground_walk.py")
 
@@ -217,7 +220,7 @@ class InTheViewer(unittest.TestCase):
         for name in ("surface:lawn", "surface:bed", "surface:mulch", "mulch-rings", "street:road", "street:sidewalk"):
             with self.subTest(name):
                 self.assertTrue(rows[name]["own"], "it is still painted")
-        self.assertEqual([r["name"] for r in self.got["scenes"]["january"] if r["own"] or r["name"] == "fringe"], [], "grass through the snow")
+        self.assertNotIn("fringe", self._rows("january"), "grass through the snow")       # what January draws: tests/test_yard_year.py
 
     def test_it_is_paint_and_hides_nothing(self):
         for scene, rows in self.got["scenes"].items():

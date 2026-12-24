@@ -30,7 +30,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tests._support import run_node, skip_without_node, slow                # noqa: E402
+from tests._support import pixels_changed, run_node, skip_without_node, slow  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts")]
@@ -54,21 +54,6 @@ def _yard(ry, area: dict, plants: list) -> dict:
     design = yard.as_dict()
     design["features"].insert(0, area)
     return ry.scene(design, 5, 6, 13)
-
-
-def _changed(one: bytes, two: bytes) -> float:
-    """The share of two pictures' pixels that differ by more than a JPEG's noise."""
-    try:
-        from PyQt6.QtGui import QImage
-    except ImportError:
-        raise unittest.SkipTest("no PyQt6 to read a picture with")
-    raw = []
-    for data in (one, two):
-        im = QImage.fromData(data).convertToFormat(QImage.Format.Format_RGB32)
-        bits = im.constBits(); bits.setsize(im.sizeInBytes()); raw.append(bytes(bits))
-    a, b = raw
-    apart = [abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) for i in range(0, len(a), 4)]
-    return sum(v > 60 for v in apart) / len(apart)
 
 
 @slow("draws a bed and a pond in the real viewer")
@@ -111,7 +96,7 @@ class WhatGrowsInADrawnAreaIsSeen(unittest.TestCase):
         self.assertEqual(len(self.pictures), 2 * len(self.VIEWS) + 1)
         for name, view in self.VIEWS:
             with self.subTest(name, view=view):
-                self.assertGreater(_changed(self.pictures[f"{name}_{view}"], self.pictures[f"{name}_bare_{view}"]), self.SEEN)
+                self.assertGreater(pixels_changed(self.pictures[f"{name}_{view}"], self.pictures[f"{name}_bare_{view}"]), self.SEEN)
 
     def test_the_lawn_is_there_from_the_edge_of_the_yard(self):
         """From the middle of a yard's edge the ground's one huge square hid the

@@ -280,6 +280,13 @@ Read this before step 3. Each cost a round of pictures at least once.
   end, and the head has an egg in it: lay the inner ones out nearly as far as
   the outer, only shorter. A style's width goes across the head, not toward its
   middle (V4.82).
+- **A bump that cancels itself out.** A leaf puffed between sunk veins, built as one
+  sheet, comes out flat: where a corner is shared the light is read half way between
+  the two slopes that meet there. Give each stretch between two veins corners of its
+  own (`15zy-milkweed.js`, V4.83); it costs corners and no triangle.
+- **Scored before it was magnified.** Four batches running a flower called finished in
+  the whole-plant picture was wrong beside its photograph at the same size: broad
+  ovals for narrow petals, flat leaves for scoops. Do that in the first round.
 - **A colour the viewer turns.** The season browns every herb's leaf
   (`01d-season.js`), so a crimson autumn comes out brick, and a violet comes out
   ten to sixteen degrees too pink (three batches running). Read the hue off the

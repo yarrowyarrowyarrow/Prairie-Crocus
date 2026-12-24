@@ -236,8 +236,9 @@ const _BEE_MOVE_CODES = new Set([
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft']);
 
 function groundAtCamera() {
-  // terrainHeightAt expects (x_east, y_north); world z = −y_north.
-  return terrainHeightAt(camera.position.x, -camera.position.z, lastTerrain);
+  // terrainHeightAt expects (x_east, y_north); world z = −y_north. Over the snow (V4.83).
+  const x = camera.position.x, y = -camera.position.z;
+  return terrainHeightAt(x, y, lastTerrain) + (typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0);
 }
 
 // Soft radial glow sprite texture, shared by beacons + sparkle bursts.

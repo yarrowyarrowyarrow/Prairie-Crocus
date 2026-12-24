@@ -239,7 +239,8 @@ class TheLeafsRelief(unittest.TestCase):
     def test_it_fades_where_a_vein_is_thinner_than_a_pixel(self):
         leaves = _js("01c-leaves.js")
         self.assertIn("fwidth( vLeafUv.x )", leaves)
-        self.assertIn("fwidth( lrPh )", leaves)
+        self.assertRegex(leaves, r"float lrF = fwidth\(.*LEAF_VEINS")
+        self.assertRegex(leaves, r"lrShow = [^;]*lrF")
 
     def test_it_costs_no_triangle(self):
         """The budget a leafy plant spends is counted off a leaf actually

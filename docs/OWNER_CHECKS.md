@@ -342,6 +342,35 @@ row of five hedges behind them.
   - Wrong if: walking stutters there and not elsewhere, or the readout says "plainer ground". Send a screenshot of it, which names the card.
   - From: [V4.82](plans/V4.82-daisies-and-mints.md)
 
+### Snow, fallen leaves and a pond (V4.83)
+
+One yard holds them all: a house, a walk and a drive, a pond with a birch, a dogwood
+and reeds round it, a spruce, a bed of asters, a leaf patch and a raised bed:
+[`walks/the-pond-and-the-year.perma.geojson`](walks/the-pond-and-the-year.perma.geojson).
+Save it to your computer, then File → Open… → Browse… → choose it → View → 3D
+Preview… → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk.
+
+- [ ] **In that yard, Season: January → walk up the path to the house, then off it, then round the spruce and the raised bed.**
+  - Should see: the path and the drive shovelled, with a bank along each side and a little snow left on the stones; stems coming up out of the snow and nothing low showing through it; less of it under the spruce; a rounded cap on the raised bed and on the roof. Compare with [the sheet](plans/V4.83/year_winter.jpg).
+  - Wrong if: it burns out to one blank white in the sun, the banks have streaks or stripes down them, green leaves lie on top of it, its edge flickers against a wall, or a path you would shovel is buried.
+  - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
+- [ ] **Same walk → Season: October, then April.**
+  - Should see: in October each shrub's and the hedge's own leaves under it, yellow under the birch and red under the dogwood, thinning out over the lawn, few on the walk, none under the spruce; in April brown ones left in the beds and hardly any on the lawn. Compare with [the sheet](plans/V4.83/year_autumn.jpg).
+  - Wrong if: they shimmer or crawl as you walk, they stand up like a carpet, or a leaf lies over a stem.
+  - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
+- [ ] **Same walk → Season: July → stand at the pond's edge and look down, then step back five metres and look across it.**
+  - Should see: at your feet dark water with its bottom showing along the edge; from farther off the birch, the reeds and the sky upside down in it; round stones along its shore. Compare with [the sheet](plans/V4.83/year_pond.jpg).
+  - Wrong if: something in the mirror stands in the wrong place or the wrong way up, it jumps as you walk, or the water is a flat blue or a flat black.
+  - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
+- [ ] **Same yard → Ctrl+Shift+F for the frame-rate readout → the same view in July and in January, at Balanced and at Lifelike.**
+  - Should see: January about as fast as July. Drawn in software, January took twice as long as it did in V4.82, when it was a flat white, and as long as July's lawn does.
+  - Wrong if: walking stutters in January and not in July. Send a screenshot of the readout, which names the card.
+  - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
+- [ ] **Open a design of your own with shrubs that grow into each other → View → 3D Preview… → Year: 10 → Season: July → look into the bed under them.**
+  - Should see: soil in shade, dark brown, with its crumbs to be made out. In V4.81 and V4.82 it was nearly black.
+  - Wrong if: it is still a black hole, or it is as bright as soil in the open.
+  - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**
@@ -608,8 +637,8 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - Wrong if: a flower or a pod hangs in the air with no stalk to it; the silver leaves shine like metal; the columbine's flowers face the ground so far that only violet shows; or a plant changes shape at five metres.
   - From: [V4.75](plans/V4.75-nine-flowering-plants.md)
 - [ ] **Draw a pond → place an Ivy-leaved Duckweed on it → View → 3D Preview → 🚶 Walk to its edge → Season: July, then January.**
-  - Should see: in July small bright green leaves lying on the water in loose chains. In January ice, and no duckweed.
-  - Wrong if: it floats above the water or cannot be seen at all; or it is still there on the ice. A Yellow Pond-lily on the same pond should show its pads too: until V4.75 no floating plant was seen on any pond.
+  - Should see: in July small bright green leaves lying on the water in loose chains. In January snow over the ice, and no duckweed.
+  - Wrong if: it floats above the water or cannot be seen at all; or it is still there in January. A Yellow Pond-lily on the same pond should show its pads too: until V4.75 no floating plant was seen on any pond.
   - From: [V4.75](plans/V4.75-nine-flowering-plants.md)
 
 - [ ] **Place a Paper Birch, a Trembling Aspen, a Saskatoon, a Chokecherry and a Red Osier Dogwood five metres apart → View → 3D Preview → Year: 15 → ⚙ → Detail: Lifelike → Season: July → stand back 20 m with Walk, then watch for a minute.**
@@ -695,6 +724,10 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - Should see: two-metre sunflowers in leaf all the way up; an arnica with one head to a stem and one with several; and two that are all rays and no middle, like a dandelion, turning to balls of silk (white on the agoseris, cream on the hawkweed).
   - Wrong if: a yellow burns out to a blank in full sun, a ball of silk is a solid white bead, or a tall sunflower is only sticks when you look at it from the side.
   - From: [V4.82](plans/V4.82-daisies-and-mints.md)
+- [ ] **The newest `walks/the-flowers.perma.geojson` → Year: 10 → ⚙ → Detail: Lifelike → 🚶 Walk → the Nodding Onion, the Ostrich Fern, the Oval-leaf Milkweed, the Tall Lungwort and the Slender Blue Beardtongue → Season: April, June, July, September, January.**
+  - Should see: as the sheets in [`plans/V4.83/`](plans/V4.83/_five.jpg). The onion's stems bent right over with lilac bells hanging, which turn up as they ripen; the fern coiled in April, a vase in July, rust in September and a few dark plumes in January; round heads of cream flowers on the milkweed, then pods with white silk; blue bells and pink buds hanging from arching lungwort; rings of blue-violet flowers one over another on the beardtongue.
+  - Wrong if: the onion's threads, the milkweed's silk or the beardtongue's styles sparkle or vanish between one and three metres; the milkweed's white burns out in full sun; or the fern swings like a flag in the wind.
+  - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
 
 ### If the 3D will not draw
 

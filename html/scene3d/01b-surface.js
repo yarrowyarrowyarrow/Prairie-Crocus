@@ -488,10 +488,10 @@ function plantMaterial(opts = {}) {
     };
   }
   // How a leaf is lit: light through it, shade only on the sky (01c-leaves.js).
-  const trans = opts.translucency || 0;
+  const trans = opts.translucency || 0, skin = opts.skin ? LEAF_SKIN[opts.skin] || LEAF_SKIN.matte : null;
   if (trans > 0) {
     const before = mat.onBeforeCompile;
-    mat.onBeforeCompile = (shader) => { before(shader); applyLeafLight(shader, trans); };
+    mat.onBeforeCompile = (shader) => { before(shader); applyLeafLight(shader, trans, skin, opts.bare); };
   }
   // A blade's own midrib, veins and fold, where its geometry says where each
   // vertex is on the leaf (01c-leaves.js, V4.34).
@@ -507,7 +507,7 @@ function plantMaterial(opts = {}) {
       'plant' + strength.toFixed(4) + (opts.vertexColors ? 'c' : '')
       + '|' + detail + dscale.toFixed(2) + damount.toFixed(2)
       + (cylindrical ? 'cyl' : 'tri') + (opts.stiffness ?? 1).toFixed(2)
-      + '|t' + trans.toFixed(3) + (relief ? '|r' : '') + (opts.host ? '|h' : '') + (wood ? '|w' + wood.key : '');
+      + '|t' + trans.toFixed(3) + (skin ? '|k' + JSON.stringify(skin) + (opts.bare || 1) : '') + (relief ? '|r' : '') + (opts.host ? '|h' : '') + (wood ? '|w' + wood.key : '');
   }
   return mat;
 }
@@ -540,7 +540,9 @@ function surfaceMaterial(preset, cls, vc, cut, relief) {
       // confident abstraction, it is a smudge.
       ? { vertexColors: !!vc, detail: '', flatShading: true }
       : { vertexColors: !!vc,
-          detail: cls ? preset.detailKind + '.' + cls : preset.detailKind },
+          detail: relief ? '' : cls ? preset.detailKind + '.' + cls : preset.detailKind },
+      // A blade that says where each point of it is has a leaf's own face, and its skin's shine (V4.84).
+      relief && LEAF_SKIN[cls] ? { skin: cls, roughness: LEAF_SKIN[cls].rough } : {},
       { translucency: preset.translucency ?? LEAF_TRANSLUCENCY[preset.key] ?? 0, cut, relief }));
   }
   return _MAT_CACHE[key];

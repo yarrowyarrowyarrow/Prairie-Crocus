@@ -132,11 +132,17 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   frame. A hedge (V3.75) carries its
                                        #   own height_m and hedge_kind; a
                                        #   fence's or wall's is an estimate
-      "season": {snow: bool, ground: snow | dormant | waking | green |
-                 turning, leaves, herbs, known: bool, basis: str},
+      "season": {snow: bool, snow_m, ground: snow | dormant | waking | green |
+                 turning, leaves, herbs, fallen, kept, known: bool, basis: str},
                                        # V3.46: the season, decided once from
                                        #   the region pack's frost dates. basis
-                                       #   is the sentence that says so
+                                       #   is the sentence that says so. snow_m
+                                       #   (how deep it lies), and fallen and
+                                       #   kept (0-1, how much of this fall's
+                                       #   leaves, and in spring of last
+                                       #   year's, lie to be seen) are
+                                       #   estimates, V4.83, drawn and never
+                                       #   shown as numbers
       "timeline_notes": {when, about, notes: [{kind: shade | short_lived |
                  self_seeded, text, plants: [[name, n]], kinds, spots: [[x, y]],
                  where?, lost?, of?, struggling?, by?}]} | None,

@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// What the plants of a bed keep off one another, and a plant off itself, in the real
+// viewer (V4.84): the gate behind tests/test_leaf_face.py.
+//
+//   ?job=URL   one JSON {scene, tall: metres, look: {name: [from, to]}}
+//
+// Each view of the bed is taken three times: as it ships (`now`), with nothing kept off
+// by a neighbour (`apart`), and with nothing kept off by the plant itself either
+// (`flat`). The pictures are of the same leaves in the same places, so what is reported
+// is how light each is beside `flat`, over the lowest quarter of the plants and over
+// the highest: {foot, top}. And of every mesh the plants are drawn by: its name, and
+// whether it carries what is kept off it. Into document.title as "MEASURED {...}".
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+const W = 480, H = 320;
+// Models and their far pictures are built once and kept: with other numbers they are built again.
+const forget = (w) => { w.eval('_HAND_GEO').clear(); w.eval('_HAND_CARDS').clear(); };
+
+async function picture(w) {
+  const im = new Image(); im.src = w.permaSnapshot({ width: W, height: H, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data, l = new Float32Array(W * H);
+  for (let i = 0; i < l.length; i++) l[i] = 0.2126 * (d[4 * i] / 255) ** 2.2 + 0.7152 * (d[4 * i + 1] / 255) ** 2.2 + 0.0722 * (d[4 * i + 2] / 255) ** 2.2;
+  return l;
+}
+
+(async () => {
+  try {
+    const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = document.getElementById('v').contentWindow;
+    if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && typeof w.handDepth === 'function', 20000)) throw new Error('the viewer never loaded');
+    w.permaAdaptHold(); w.permaSetQuality(2);
+    const crowd = w.eval('HAND_CROWD'), deep = w.eval('HAND_DEPTH'), was = [crowd.most, deep.least], camera = w.eval('camera'), controls = w.eval('controls'), shots = {}, got = { look: {}, meshes: {} };
+    camera.near = 0.05;
+    for (const [how, most, least] of [['now', ...was], ['apart', 0, was[1]], ['flat', 0, 1]]) {
+      crowd.most = most; deep.least = least; forget(w); w.permaSetScene(job.scene);
+      for (const k in job.look) {
+        const [from, to] = job.look[k];
+        camera.position.set(...from); controls.target.set(...to); controls.update(); camera.updateMatrixWorld(); await picture(w);
+        shots[k + how] = await picture(w);
+        if (how === 'now') {
+          const rows = [0, 0.25, 0.75, 1].map((u) => { const v = camera.position.clone().set(to[0], u * job.tall, to[2]).project(camera); return Math.round((0.5 - 0.5 * v.y) * H); });
+          got.look[k] = { rows };
+        }
+      }
+      if (how === 'now') w.eval('designGroup').traverse((o) => { const part = o.isMesh && o.userData.part || ''; if (/^hand/.test(part)) got.meshes[part] = !!o.geometry.attributes.aCrowd; });
+    }
+    for (const k in job.look) {
+      const r = got.look[k], mean = (how, a, b) => { let s = 0, n = 0; const p = shots[k + how], q = shots[k + 'flat'], z = shots[k + 'now'];
+        for (let y = Math.max(0, a); y < Math.min(H, b); y++) for (let x = W >> 2; x < W * 3 >> 2; x++) { const i = y * W + x; if (Math.abs(z[i] - q[i]) + Math.abs(shots[k + 'apart'][i] - q[i]) > 1e-4) { s += p[i]; n++; } } return n > 30 ? s / n : 0; };
+      for (const how of ['now', 'apart']) r[how] = { foot: +(mean(how, r.rows[1], r.rows[0]) / mean('flat', r.rows[1], r.rows[0])).toFixed(3), top: +(mean(how, r.rows[3], r.rows[2]) / mean('flat', r.rows[3], r.rows[2])).toFixed(3) };
+    }
+    const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
+    document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
+  } catch (e) {
+    document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e).slice(0, 600) }); out.textContent = String(e);
+  }
+})();
+</script></body></html>

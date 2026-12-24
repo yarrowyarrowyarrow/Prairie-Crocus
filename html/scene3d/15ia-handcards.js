@@ -109,6 +109,7 @@ const HAND_CARD = {
   room: 0.6,                // the share of a sheet's full scale that white is written at, so that it can hold what is
                             // brighter: cut off at white, a crocus from across a yard was a quarter too dark
   sheen: 0.012,             // the whiteness a leaf takes from the sun
+  sky: 0.05,                // and from the sky (V4.84: 01c-leaves.js LEAF_SKIN, over all the ways its leaves face)
   shade: { reach: 0.14, side: 0.16, sun: 0.4, sky: 0.4 }, // a plant shades itself: how far toward the light it is
                             // looked for and over how wide a square, in shares of a picture's side, and how much of
                             // the sun's light and of the sky's it keeps off where there is nothing but plant
@@ -198,6 +199,7 @@ function _hdCardVertex() {
                   uv.x, ( hdH * ${c1} + hdS * ${s1} - uHdSpan.z ) / ( uHdSpan.w - uHdSpan.z ) );
     vHdA = hdPicture( hdWas, 1.0 - hdNew ); vHdB = hdPicture( hdIs, hdNew ); vHdFlat = 0.0;
   }
+  vHdSky = ${HAND_CROWD_SKY('transformed.y')};
   // Whichever does not show at all is not drawn.
   if ( uv.y > 1.5 ? vHdOver <= 0.0 : vHdOver >= 1.0 ) transformed = vec3( 0.0 );
 #endif
@@ -217,6 +219,7 @@ function _hdCardMaterial(pic, soft, shape, px) {
     shader.uniforms.uHdLow = { value: low }; shader.uniforms.uHdBend = { value: bend }; shader.uniforms.uHdFaces = { value: pic.faces };
     shader.uniforms.uHdNow = HAND_CLOCK;
     shader.vertexShader = `attribute float aGone;
+attribute vec2 aCrowd;            // how much of the sky its neighbours keep off its foot, and off its top (15ib-handdepth.js)
 attribute vec3 aView;             // the picture it showed, the one it shows, and since when (seconds)
 uniform float uHdNow;
 uniform vec3 uHdBox;              // half its width, the flat card's height, and how far overhead that takes over
@@ -225,7 +228,7 @@ uniform vec2 uHdLow;              // the low ring's cosine and sine
 uniform vec2 uHdBend[ ${C.bends} ];        // how far back each row stands, for the low ring's pictures and for the high one's
 varying vec4 vHdAt, vHdA, vHdB;   // its place in a low picture and a high one; the picture it showed and the one it shows
 varying vec2 vHdFront;            // level, toward the eye: which way the card faces in the world
-varying float vHdOver, vHdFlat;   // how far the view from above has taken over; this is the flat card
+varying float vHdOver, vHdFlat, vHdSky; // how far the view from above has taken over; this is the flat card; what sky is left it
 // Picture \`k\`: where it is on the sheet, how large, and how much of it shows.
 vec4 hdPicture( float k, float share ) {
   if ( k < ${f(C.rings[0].n - 0.5)} ) return vec4( mod( k, 4.0 ) * 0.25, floor( ( k + 0.5 ) / 4.0 ) * 0.4, 1.0, share );
@@ -242,7 +245,7 @@ vec4 hdPicture( float k, float share ) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
 varying vec4 vHdAt, vHdA, vHdB;
 varying vec2 vHdFront;
-varying float vHdOver, vHdFlat;
+varying float vHdOver, vHdFlat, vHdSky;
 uniform float uHdClear;
 uniform vec2 uHdLow;
 vec4 hdSum = vec4( 0.0 );         // the colours times their cover, and the cover
@@ -304,9 +307,9 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
 #endif
   hdWay /= hdSum.a;
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
-  hdReach = 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept;`);
+  hdReach = ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( mix( 1.0, vHdSky, ${f(BAKE_ON_SUN)} ), vHdSky );`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.shade]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.sky, C.shade, LEAF_SKIN.matte.sun]);
   return mat;
 }
 
@@ -331,9 +334,14 @@ float hdSunOn( float c, float m ) {
 `;
 function handCardLit(shader) {
   const C = HAND_CARD, f = (v) => Number(v).toFixed(4);
+  const leafy = 'vec3( ' + LEAF_THROUGH.map((v) => f(v * LEAF_TRANSLUCENCY.herbLeaf)).join(', ') + ' )';
   shader.fragmentShader = `uniform sampler2D uHdFaces;
 vec3 hdFacing = vec3( 0.0 );
 vec2 hdReach = vec2( 1.0 );
+// How much of what is in a pixel is leaf, by how green it is, and what comes through it: what
+// comes through a leaf is greener than it is (01c-leaves.js), through a petal it is the petal's.
+float hdLeaf( vec3 c ) { return smoothstep( 0.03, 0.22, ( c.g - max( c.r, c.b ) ) / max( c.g, 0.01 ) ); }
+vec3 hdThrough( vec3 c ) { return mix( vec3( ${f(C.through)} ), ${leafy}, hdLeaf( c ) ); }
 // Which way what is at a place on the sheet faces, on the mean: to the picture's right, up it, out of it.
 vec3 hdWhichWay( vec2 p, vec2 dx, vec2 dy ) {
   vec4 n = textureGrad( uHdFaces, p, dx, dy );
@@ -344,14 +352,20 @@ void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryP
     inout ReflectedLight reflectedLight ) {
   float c = dot( geometryNormal, directLight.direction ), m = min( 1.0, length( geometryNormal ) ), on = hdSunOn( c, m );
   reflectedLight.directDiffuse += directLight.color * hdReach.x
-    * ( ( on + ${f(C.through)} * hdSunOn( - c, m ) ) * BRDF_Lambert( material.diffuseColor ) + on * ${f(C.sheen)} );
+    * ( ( on + hdThrough( material.diffuseColor ) * hdSunOn( - c, m ) ) * BRDF_Lambert( material.diffuseColor )
+      // and the gleam of its leaves that face between the sun and the eye (LEAF_SKIN), the wider the more ways they face here
+      + on * mix( ${f(C.sheen)}, ${f(LEAF_SKIN.matte.sun[0])} * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) / max( m, 0.05 ) ), ${f(LEAF_SKIN.matte.sun[1])} * m * m ) * ( 0.2 + 0.8 * m * m ), hdLeaf( material.diffuseColor ) ) );
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Card`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   normal = hdFacing;`).replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
 #if defined( RE_IndirectDiffuse ) && ( NUM_HEMI_LIGHTS > 0 )
-  irradiance += ${f(C.through)} * getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal );
+  irradiance += hdThrough( diffuseColor.rgb ) * getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal );
   irradiance *= hdReach.y;
+  // The sky in its leaves' skin: on what is turned up to it, and more of it the flatter that is looked along.
+  reflectedLight.directDiffuse += ${f(C.sky)} * hdLeaf( diffuseColor.rgb ) * hdReach.y * ( 1.3 - 0.8 * saturate( dot( geometryNormal, geometryViewDir ) ) )
+    * ( 0.55 + 0.45 * dot( geometryNormal, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) )
+    * hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI;
 #endif`);
 }
 
@@ -545,7 +559,7 @@ function _hdPhotoMaterial(kind, surf, how) {
   const own = handMaterial(kind, surf, false, how), key = own.customProgramCacheKey() + '|photo';
   if (_HD_PHOTO[key]) return _HD_PHOTO[key];
   const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
-    : 'max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
+    : '( 1.0 - 0.45 * vHandDeep ) / ( 1.0 - 0.45 * diffuseColor.rgb * vHandDeep ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
     own.onBeforeCompile(shader);
     shader.uniforms.uHdFloor = _hdFloor; shader.uniforms.uHdLeafy = _hdLeafy;

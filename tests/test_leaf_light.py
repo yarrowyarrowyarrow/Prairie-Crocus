@@ -113,7 +113,7 @@ class LeafLightWiringTest(unittest.TestCase):
         src = _js("01b-surface.js")
         body = src[src.index("function plantMaterial("):]
         body = body[:body.index("\n}\n")]
-        self.assertIn("applyLeafLight(shader, trans)", body)
+        self.assertIn("applyLeafLight(shader, trans, skin, opts.bare)", body)
         self.assertRegex(body, r"customProgramCacheKey[^;]*\n?[^;]*'\|t' \+ trans",
                          "plantMaterial's cache key does not name the share")
 
@@ -124,7 +124,7 @@ class LeafLightWiringTest(unittest.TestCase):
         three = _read(_THREE)
         hooks = re.findall(r"'(#include <\w+>)'", _js("01c-leaves.js"))
         # Four for the light, three more for the leaf's own relief (V4.34).
-        self.assertEqual(len(set(hooks)), 7, f"expected seven hooks, found {hooks}")
+        self.assertEqual(len(set(hooks)), 8, f"expected eight hooks, found {hooks}")
         for hook in set(hooks):
             with self.subTest(hook):
                 self.assertIn(hook, three)

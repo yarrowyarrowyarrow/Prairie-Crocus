@@ -122,6 +122,8 @@ window.SCENE3D_CHUNKS = [
   // V4.54: a made plant from a distance, pictures of its whole model on cards.
   // Before the kit, because every chunk after the kit is a plant's.
   'scene3d/15ia-handcards.js',
+  // V4.84 (F395): how much of the sky gets to each place in a made plant.
+  'scene3d/15ib-handdepth.js',
   'scene3d/15j-byhand.js',
   'scene3d/15k-crocus.js',
   'scene3d/15l-bergamot.js',
