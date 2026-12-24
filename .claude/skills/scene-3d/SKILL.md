@@ -357,7 +357,8 @@ anything you add to it:
   tick asks through it.
 - **A scene is offered, and shown when it is ready** (V4.86, F396;
   `docs/plans/V4.86-the-3d-scene-quicker.md`). `viewer.offer_scene` hands the
-  page the scene the sliders say; the month that stands goes on moving while
+  page the scene the sliders say; the month that stands goes on moving (now
+  and then only, on a card that is slow, unless somebody moves the view) while
   threads and a few ms of each frame make what the new one needs, and then
   it takes its place at once. The rules, for whatever is built next:
   - **It may not change a picture.** The scene is still built by
