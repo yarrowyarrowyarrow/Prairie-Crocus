@@ -94,6 +94,12 @@
 // photograph shows; how a dry comb curls; the wheatgrass's 40 stems, between
 // its two bunches, its spring and its winter, which no photograph shows whole;
 // and every colour, read off the photographs by eye and by the owner's clicks.
+//
+// **Its kin have chunks of their own** (V4.88): `handGrass`, at the end, is the
+// body and the pieces above for them to build with. A row there says a head of
+// its own as a function, and may say what none of these eight does: joints and
+// sheaths up its culms (`stem.sheath`), stems apart from a creeping root
+// (`apart`), a year of its own (`stages`, `stage`).
 
 (function () {
   // What differs between the grasses, each read off its own photographs.
@@ -106,7 +112,11 @@
   // how wide (m), how far the outer ones lean, how far they arch, rows and
   // columns, how much wider on the light plant. `stem`: the leaves up each
   // culm (how many, how far up, how long; how far `out` from it they stand and
-  // how `uneven` their places are). `shoots`: leafy stems with no head.
+  // how `uneven` their places are; V4.88: `sheath`, the share of the culm each
+  // is wrapped round below its blade, `wrap` and `knee` how much thicker than
+  // the culm that and its joint are, coloured `col.sheath` and `col.joint`).
+  // `shoots`: leafy stems with no head (`apart`: how far out they stand of what
+  // a culm with one does, 0.7 where it does not say, 1 on a creeping root).
   // `thatch`: last year's blades lying round the foot (`shed`: how short).
   // `spike`: a head's length (m), `over` the share of it that stands above the
   // culm's end, `fling` how far it reaches sideways. `stays`: how much of its
@@ -163,6 +173,8 @@
       col: { culm: '#8aa468', low: '#a08a72', h0: '#7f9a54', h1: '#bccf8e', h2: '#6b3848', seed: '#cdb686', dry: '#cbb898', anther: '#f0ead0' } },
   };
   let T = KINDS['elymus canadensis'], S = null, LIM = 1;   // the kind and the stage being built; how far out a blade may reach (m)
+  // Every build begins here, whatever was built before it: a background thread builds them in any order.
+  function begin(row, o) { T = row; S = (T.stages || STAGES)[o.stage] || STAGES.leaf; LIM = o.W * 0.74; }
   function colours() {
     if (!T.C) {
       T.C = { thatch: handRgb('#b9a983') };
@@ -497,9 +509,19 @@
     return pts;
   }
 
+  // What a culm wears below each of its blades (V4.88, where a kind's `stem`
+  // says `sheath`): a joint, at `a` of the way up it, and from there to `b`,
+  // where the blade leaves, the leaf's own foot rolled round it. `cc`: the culm.
+  function jacket(B, cp, a, b, cc) {
+    const C = colours(), st = T.stem, L = _hdLen(_hdSub(cp[cp.length - 1], cp[0])) || 1, r = (k) => T.thick * (1 - 0.55 * k);
+    const at = (k) => handAlong(cp, Math.max(0, Math.min(1, k))).at, j = 0.0012 / L;
+    const skin = S.dry ? cc : handMix(C.sheath || C.culm, C.seed, S.tone * (1 - (T.stays || 0)));
+    handTube(B.pig, [at(a), at((a + b) / 2), at(b)], (k) => r(a + (b - a) * k) * (st.wrap || 1.3) * (1 + 0.12 * k), 5, handLit(skin, 0.25));
+    handTube(B.pig, [at(a - j), at(a + j)], r(a) * (st.knee || 1.6), 5, handLit(S.dry ? _hdMul(cc, 0.8) : handMix(C.joint || C.culm, C.seed, S.tone * 0.5), 0.15));
+  }
+
   function build(B, o) {
     const rnd = o.rnd, H = o.H, W = o.W, C = colours(), bl = T.blade, foot = W * T.foot;
-    S = STAGES[o.stage] || STAGES.leaf; LIM = W * 0.74;
     // In winter a tussock that dies back is lower: fewer blades stand, and those hang.
     const low = !!S.dry && !T.evergreen, most = Math.min(bl.len, H * bl.most);
     // The tussock, in a sunflower's order: the inner blades upright, the outer leaning out.
@@ -524,7 +546,7 @@
       const u = (i + 0.5) / n, az = i * 2.39996 + 1 + rnd() * 0.5, shoot = Math.floor((i + 1) * bare / n) > Math.floor(i * bare / n);
       const up = H * (T.tall[0] + T.tall[1] * (1 - u) * (0.7 + 0.3 * rnd()));
       const top = shoot ? up * (0.5 + 0.15 * rnd()) : Math.max(H * 0.2, (up - T.over * T.spike) * S.grow);
-      const r0 = foot * 0.85 * Math.sqrt(u), r1 = room * Math.sqrt(u) * (shoot ? 0.7 : 1);
+      const r0 = foot * 0.85 * Math.sqrt(u), r1 = room * Math.sqrt(u) * (shoot ? T.apart || 0.7 : 1);
       const cp = bow([Math.cos(az) * r0, 0, Math.sin(az) * r0], [Math.cos(az) * r1, top, Math.sin(az) * r1], B.n(8, 3));
       const cc = S.dry ? C.dry : handMix(C.culm, C.seed, (shoot ? S.tone * 0.4 : S.tone) * (1 - (T.stays || 0)));
       handTube(B.pig, cp, (k) => T.thick * B.n(1, 2) * (1 - 0.55 * k), B.n(T.thick > 0.001 ? 4 : 3, 3),
@@ -532,13 +554,14 @@
       const st = T.stem, nl = st ? B.n(st.n, 2) : 0, spin = rnd() * 6.283;
       for (let j = 0; j < nl; j++) {
         const k = 0.1 + (st.to - 0.1) * j / Math.max(1, nl - 1) + (st.uneven ? st.uneven * (rnd() - 0.5) : 0), p = handAlong(cp, k);
+        if (st.sheath && B.whole()) jacket(B, cp, Math.max(0.01, k - st.sheath), k, cc);
         if (low && rnd() < 0.4) continue;
         blade(B, p.at, spin + j * 3.1416 + (rnd() - 0.5) * 0.9, Math.asin(Math.max(-1, Math.min(1, p.dir[1]))) - (st.out || 0.45) - 0.4 * rnd(),
               Math.min(st.len, H * 0.5) * (1 - 0.35 * k) * (0.7 + 0.5 * rnd()), bl.arch * (0.5 + 0.9 * rnd()) * (low ? 1.6 : 1), rnd);
       }
       if (shoot) continue;
       const from = B.pig.pos.length;
-      HEADS[T.head](B, cp, az, rnd);
+      (typeof T.head === 'function' ? T.head : HEADS[T.head])(B, cp, az, rnd);
       pull(B.pig, from, cp[cp.length - 1], W * 0.77);
     }
   }
@@ -557,14 +580,26 @@
     return 'seed';
   }
 
-  for (const key in KINDS) {
-    HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
-      build: (B, o) => { T = KINDS[key]; build(B, o); },
+  // The model a row makes. `say`: what else its model says of itself (15j-byhand.js: `skin`, `rises`).
+  function model(key, row) {
+    return Object.assign({
+      key: key, variants: 2, leaf: row.green, stage: row.stage || stage,
+      build: (B, o) => { begin(row, o); (row.build || build)(B, o); },
       rises: { leaf: true, bud: true },
       // Blades a millimetre or two wide: its far pictures are taken finer (15ia-handcards.js, V4.56).
       card: { texel: 0.0025 },
-    };
+    }, row.say);
   }
+  for (const key in KINDS) {
+    HAND_MODELS[key] = model(key, KINDS[key]);
+  }
+  // For its kin's chunks (V4.88), each a closed function of its own. `T`, `S` and `LIM` are the
+  // row, the stage's numbers and the reach of what is being built: read them inside a head, not before.
+  globalThis.handGrass = {
+    get T() { return T; }, get S() { return S; }, get LIM() { return LIM; },
+    model: model, build: build, begin: begin, stage: stage, STAGES: STAGES, HEADS: HEADS,
+    colours: colours, aged: aged, blade: blade, thread: thread, scale: scale, boat: boat, anther: anther,
+    spikelet: spikelet, grains: grains, bow: bow, pull: pull, jacket: jacket,
+  };
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();

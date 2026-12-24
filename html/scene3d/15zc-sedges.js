@@ -78,6 +78,12 @@
 // tuft of thread stems has to read as a plant); a blade's length, where no
 // photograph shows a whole one; and every colour, read off the photographs
 // by eye and by the owner's two clicks.
+//
+// **Their kin have chunks of their own** (V4.88): `handSedge`, at the end, is
+// the body and the pieces above for them to build with. A row there says a head
+// of its own as a function, and may say what none of these seven does: leaves up
+// its flowering stems (`culm`), a round stem that dies back to straw (`turns`) or
+// is drawn by its own hand (`wand`), a year of its own (`stages`, `stage`).
 
 (function () {
   // What differs between the kinds, each read off its own photographs. `form`:
@@ -92,7 +98,10 @@
   // `sides` (three on a sedge), `rad` (m), how high their tips stand (`top`, of
   // the height) and how far out (`reach`, of the width; a stand's `lean`),
   // `rise` (over 1 a stem arches over and nods). `head`: which head, and `h`
-  // its numbers in metres. `col`: its colours.
+  // its numbers in metres. `col`: its colours. Since V4.88 also `culm`, the
+  // leaves up a flowering stem in three ranks: {n, from, to (of the stem), len
+  // (of the plant's height, the lowest's and the topmost's), out (radians off
+  // the stem), arch, wide}.
   const KINDS = {
     'carex sprengelii': {
       green: '#73a746', form: 'tussock', blades: [210, 80], len: [0.45, 0.95], wid: 0.004, el: [1.45, 1.0], arch: [0.8, 2.4], thatch: 12,
@@ -133,7 +142,7 @@
   };
   const DRY = { straw: '#c2ad7c', tan: '#a08a5e', husk: '#77634a' };
   const LIM = 0.74;                            // no leaf further than this share of the plant's width from its middle
-  let T = KINDS['carex sprengelii'];           // the kind being built
+  let T = KINDS['carex sprengelii'];           // the kind being built, said by `model` before every build
   function colours() {
     if (!T.C) {
       T.C = {};
@@ -165,6 +174,31 @@
       pts.push([a * foot[0] + b * c[0] + e * tip[0], a * foot[1] + b * c[1] + e * tip[1], a * foot[2] + b * c[2] + e * tip[2]]);
     }
     return pts;
+  }
+  // A seed sac, blown up (V4.88): from `o` along `d`, its back to `n`, open
+  // beneath, where it sits on its spike. q: {len, wid, belly (how far along it
+  // is widest), neck (how far along its beak begins, and how wide there), full
+  // (how far its back stands out, of half its width), teeth (how long the two
+  // points of its beak are, m; none where nought), gape (radians they part by),
+  // col: [foot, back, side, beak]}. Eight triangles, and one a tooth.
+  function sac(B, o, d, n, q) {
+    const part = B.pig, at = part.pos.length / 3, s = _hdUnit(_hdCross(n, d)), c = q.col, h = q.wid * 0.5, neck = q.neck || [0.66, 0.36];
+    _hdVert(part, o, handLit(c[0], 0.35), 9, 0);
+    for (const [k, w, i] of [[q.belly || 0.36, 1, 1], [neck[0], neck[1], 3]]) {
+      const m = _hdAdd(o, _hdMul(d, q.len * k)), side = handLit(i === 3 ? c[3] : c[2], 0.4), back = handLit(i === 3 ? c[3] : c[1], 0.4);
+      _hdVert(part, _hdAdd(m, _hdMul(s, h * w)), side, 9, 0);
+      _hdVert(part, _hdAdd(m, _hdMul(n, h * w * (q.full || 1))), back, 9, 0);
+      _hdVert(part, _hdSub(m, _hdMul(s, h * w)), side, 9, 0);
+    }
+    const tip = _hdAdd(o, _hdMul(d, q.len));
+    _hdVert(part, tip, handLit(c[3], 0.45), 9, 0);
+    part.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    for (const e of [1, 2]) part.idx.push(at + e, at + e + 3, at + e + 1, at + e + 1, at + e + 3, at + e + 4);
+    part.idx.push(at + 4, at + 7, at + 5, at + 5, at + 7, at + 6);
+    for (let e = -1; q.teeth && e <= 1; e += 2) {
+      const g = q.gape == null ? 0.35 : q.gape, t = _hdUnit(_hdAdd(_hdMul(d, Math.cos(g)), _hdMul(s, e * Math.sin(g))));
+      handSliver(part, tip, t, n, q.teeth, h * 0.3, 0, handLit(c[3], 0.45), handLit(c[3], 0.45));
+    }
   }
   // Anthers out of a spike in flower: thin pale straps standing off its length.
   function anthers(B, at, ax, len, n, col, rnd) {
@@ -404,7 +438,7 @@
   };
 
   function build(B, o) {
-    const rnd = o.rnd, H = o.H, W = o.W, S = STAGES[o.stage] || STAGES.leaf, C = colours(), tussock = T.form === 'tussock';
+    const rnd = o.rnd, H = o.H, W = o.W, S = (T.stages || STAGES)[o.stage] || STAGES.leaf, C = colours(), tussock = T.form === 'tussock';
     const U = tussock ? Math.min(H, 1.15 * W) : H, R0 = Math.min(0.05, W * 0.1);
     // One leaf from `foot` toward `az`; `t` is 0 in the middle of the plant and
     // 1 at its edge. A folded blade, or a rush's round one. `len` and `wide`
@@ -440,15 +474,22 @@
     };
     // A flowering stem from `foot` to `tip`, and its head.
     const stem = (foot, tip, flowers) => {
-      const pts = arc(foot, tip, T.rise, B.n(T.rise > 1 ? 14 : 8, 3)), tan = S.tan && !T.round;
+      const pts = arc(foot, tip, T.rise, B.n(T.rise > 1 ? 14 : 8, 3)), tan = S.tan && (!T.round || T.turns);
+      if (T.wand && B.whole()) T.wand(B, pts, S, rnd, flowers);
       // A rush's stem is drawn out to a point; a sedge's only thins.
-      handTube(tan ? B.pig : B.leaf, pts, (k) => T.rad * (!T.round ? 1 - 0.5 * k : k < 0.7 ? 1 - 0.3 * k : 0.79 * (1 - 0.9 * Math.pow((k - 0.7) / 0.3, 2))),
-               B.n(T.sides, 3), tan ? handLit(C.straw, 0.15) : [0.82, 0.86, 0.76], T.round ? 2 : 0);
+      else handTube(tan ? B.pig : B.leaf, pts, (k) => T.rad * (!T.round ? 1 - 0.5 * k : k < 0.7 ? 1 - 0.3 * k : 0.79 * (1 - 0.9 * Math.pow((k - 0.7) / 0.3, 2))),
+                    B.n(T.sides, 3), tan ? handLit(C.straw, 0.15) : [0.82, 0.86, 0.76], T.round ? 2 : 0);
+      const cl = flowers && T.culm, nl = cl ? B.n(cl.n, Math.ceil(cl.n / 2)) : 0, spin = cl ? rnd() * 6.283 : 0;
+      for (let j = 0; j < nl; j++) {
+        const k = nl > 1 ? j / (nl - 1) : 0, q = handAlong(pts, cl.from + (cl.to - cl.from) * k);
+        leaf(q.at, spin + j * 2.0944 + (rnd() - 0.5) * 0.6, Math.asin(Math.max(-1, Math.min(1, q.dir[1]))) - (cl.out || 0.4) * (0.7 + 0.6 * rnd()),
+             H * (cl.len[0] + (cl.len[1] - cl.len[0]) * k) * (0.8 + 0.4 * rnd()), cl.wide || 1, (cl.arch || 0.9) * (0.6 + 0.8 * rnd()) * (S.dry ? 1.3 : 1));
+      }
       if (T.col.sheath && B.whole()) {
         handTube(B.pig, [foot, _hdAdd(foot, [0, 0.02 + 0.02 * rnd(), 0])], T.rad * 1.25, 5, handLit(C.sheath, 0.15));
       }
       if (flowers && S.head && B.whole()) {
-        HEADS[T.head](B, pts, S, rnd, tip[1], (at, az, el, len, wide) => leaf(at, az, el, len * U, wide, 0.5));
+        (typeof T.head === 'function' ? T.head : HEADS[T.head])(B, pts, S, rnd, tip[1], (at, az, el, len, wide, arch) => leaf(at, az, el, len * U, wide, arch == null ? 0.5 : arch));
       }
     };
     const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]), up = T.round ? 1 : S.up;
@@ -517,14 +558,25 @@
     return f >= 0 && f <= 1 ? 'seed' : 'rest';
   }
 
-  for (const key in KINDS) {
-    HAND_MODELS[key] = {
-      key: key, variants: 2, leaf: KINDS[key].green, stage: stage,
-      build: (B, o) => { T = KINDS[key]; build(B, o); },
+  // The model a row makes. `say`: what else its model says of itself (15j-byhand.js: `skin`, `rises`).
+  function model(key, row) {
+    return Object.assign({
+      key: key, variants: 2, leaf: row.green, stage: row.stage || stage,
+      build: (B, o) => { T = row; (row.build || build)(B, o); },
       rises: { leaf: true, bud: true },
       // Blades a millimetre or two wide: its far pictures are taken finer (15ia-handcards.js, V4.56).
       card: { texel: 0.0025 },
-    };
+    }, row.say);
   }
+  for (const key in KINDS) {
+    HAND_MODELS[key] = model(key, KINDS[key]);
+  }
+  // For their kin's chunks (V4.88), each a closed function of its own. `T` is the row of what is
+  // being built: read it inside a head, not before.
+  globalThis.handSedge = {
+    get T() { return T; }, LIM: LIM,
+    model: model, build: build, stage: stage, STAGES: STAGES, HEADS: HEADS,
+    colours: colours, blade: blade, arc: arc, sac: sac, anthers: anthers, floret: floret, sprig: sprig, MIX: MIX,
+  };
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
 })();
