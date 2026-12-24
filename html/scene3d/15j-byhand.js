@@ -133,11 +133,12 @@ function handPen(lod) {
 }
 // `bk`: the colour of its other face (a sepal's outside), where that differs.
 function _hdVert(part, p, c, u, v, bk) {
-  part.pos.push(p[0], p[1], p[2]);
-  if (part.w === 3) part.col.push(c[0], c[1], c[2]);
-  else part.col.push(c[0], c[1], c[2], c.length > 3 ? c[3] : 0.5);
-  if (part.back) { const k = bk || c; part.back.push(k[0], k[1], k[2]); }
-  if (part.uv) part.uv.push(u, v);
+  const P = part.pos, C = part.col, n = P.length, m = C.length;
+  P[n] = p[0]; P[n + 1] = p[1]; P[n + 2] = p[2];
+  C[m] = c[0]; C[m + 1] = c[1]; C[m + 2] = c[2];
+  if (part.w !== 3) C[m + 3] = c.length > 3 ? c[3] : 0.5;
+  if (part.back) { const k = bk || c, B = part.back; B[n] = k[0]; B[n + 1] = k[1]; B[n + 2] = k[2]; }
+  if (part.uv) { const U = part.uv, i = U.length; U[i] = u; U[i + 1] = v; }
 }
 
 // A width along a sheet, 0 to 1 of its widest: `peak` where it is widest,
@@ -625,46 +626,11 @@ function handMaterial(kind, surf, host, how) {
   return mat;
 }
 
-// ── a model's geometry, built once a kind, stage, variant and distance ──────
-const _HAND_GEO = new Map();
-// `deep`: how deep in the plant each vertex is (15ib-handdepth.js), a leaf's in its colour's brightness.
-function _hdGeo(part, k, deep) {
-  if (!part.pos.length) return null;
-  const g = new THREE.BufferGeometry(), pos = new Float32Array(part.pos.length);
-  for (let i = 0; i < pos.length; i++) pos[i] = part.pos[i] * k;
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const col = new Float32Array(part.col);
-  if (deep && part.w === 3) for (let i = 0; i < col.length; i++) col[i] *= 1 - deep[(i / 3) | 0];
-  else if (deep) g.setAttribute('aDeep', new THREE.BufferAttribute(deep, 1));
-  g.setAttribute('color', new THREE.BufferAttribute(col, part.w));
-  if (part.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(part.uv), 2));
-  if (part.back) g.setAttribute('aBack', new THREE.BufferAttribute(new Float32Array(part.back), 3));
-  g.setIndex(new THREE.BufferAttribute(
-    pos.length / 3 > 65535 ? new Uint32Array(part.idx) : new Uint16Array(part.idx), 1));
-  g.computeVertexNormals();
-  return g;
-}
-// (`lent`: built for one use and not kept, whoever asks throws it away.)
-function handGeometry(model, stage, v, lod, H, W, lent) {
-  const key = [model.key, stage, v, lod, H.toFixed(2), W.toFixed(2)].join('|');
-  let g = lent ? null : _HAND_GEO.get(key);
-  if (g) return g;
-  const B = handPen(lod);
-  model.build(B, { stage: stage, v: v, H: H, W: W,
-                   rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
-  // What floats is a film on open water, and its fronds are coloured by how deep each lies: no depth, nor its neighbours'.
-  const deep = lod >= 2 && !model.afloat && typeof handDepth === 'function' ? handDepth(HAND_PARTS.map((n, i) => ({ pos: B[n].pos, idx: B[n].idx, k: [1, 0.7, 0.3][i] }))) : [];
-  g = { leaf: _hdGeo(B.leaf, 1 / H, deep[0]), pig: _hdGeo(B.pig, 1 / H, deep[1]), fuzz: _hdGeo(B.fuzz, 1 / H, deep[2]),
-        tris: (B.leaf.idx.length + B.pig.idx.length + B.fuzz.idx.length) / 3 };
-  if (!lent) _HAND_GEO.set(key, g);
-  return g;
-}
+// (A model's geometry, built once a kind, stage, variant and distance: 15id-handgeo.js.)
 // What a scene's rebuild must not free (05-flowers.js disposeDesignGroup).
 function handShared() {
-  const geos = [];
-  for (const g of _HAND_GEO.values()) for (const part of HAND_PARTS) for (const o of [g, g.own]) if (o && o[part]) geos.push(o[part]);
   const cards = typeof handCardsShared === 'function' ? handCardsShared() : { geos: [], mats: [] };
-  return { geos: geos.concat(cards.geos), mats: Object.values(_HAND_MATS).concat(cards.mats) };
+  return { geos: handGeoShared().concat(cards.geos), mats: Object.values(_HAND_MATS).concat(cards.mats) };
 }
 
 // The model a plant is drawn by, or null: none made for it; Stylised, which
@@ -861,6 +827,7 @@ function buildHandLayer(list, month, year, terrain, all) {
     H.buckets.push(b);
   }
   if (typeof handCardsTrim === 'function') handCardsTrim();
+  if (typeof handGeoTrim === 'function') handGeoTrim();
   if (H.items.length) _hand = H;
 }
 
@@ -984,7 +951,6 @@ if (typeof window !== 'undefined') {
   window.stepHandModels = stepHandModels;
   window.handNearNow = handNearNow;
   window.handShared = handShared;
-  window.handGeometry = handGeometry;
 }
 if (typeof module !== 'undefined') {
   module.exports = { handPen, handSheet, handTube, handLathe, handPath, handAlong, handEgg, handFringe,

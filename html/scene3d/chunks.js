@@ -127,6 +127,8 @@ window.SCENE3D_CHUNKS = [
   // V4.86 (F396): how those pictures are taken, and a branch end's and a woody
   // part's (22f, 22k): in one pass, and kept on the graphics card.
   'scene3d/15ic-photograph.js',
+  // V4.86 (F396): a made plant's geometry, worked out here or by a thread.
+  'scene3d/15id-handgeo.js',
   'scene3d/15j-byhand.js',
   'scene3d/15k-crocus.js',
   'scene3d/15l-bergamot.js',

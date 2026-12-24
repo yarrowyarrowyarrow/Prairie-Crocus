@@ -64,7 +64,7 @@ def _js(name):
 def _cards_code():
     """The far pictures, with what their light is read from (V4.84): the leaf's
     own numbers, and how a plant's neighbours shade it."""
-    return "".join(_js(name) for name in ("01c-leaves.js", "15ib-handdepth.js", "15ia-handcards.js"))
+    return "".join(_js(name) for name in ("01c-leaves.js", "15ib-handdepth.js", "15id-handgeo.js", "15ia-handcards.js"))
 
 
 def _chunks():
@@ -98,7 +98,7 @@ def _models():
 def _all_code():
     # Every species' chunk, not only those _models() could read a name out of:
     # test_the_viewer_registers_what_the_chunks_name holds the two equal.
-    return _STUBS + _js("15j-byhand.js") + "".join(_js(c) for c in _model_chunks())
+    return _STUBS + _js("15id-handgeo.js") + _js("15j-byhand.js") + "".join(_js(c) for c in _model_chunks())
 
 
 class TheModelsAndTheCatalogue(unittest.TestCase):
@@ -825,15 +825,6 @@ console.log(JSON.stringify(out.concat([Array.from(card.geometry.attributes.aView
         self.assertIn("handCardsTurn([b], camera.position, 0, true);", _js("15j-byhand.js"))
 
     @skip_without_node
-    def test_half_a_sheet_is_the_mean_of_it(self):
-        got = run_node(_STUBS + _cards_code() + """
-const from = new Uint8Array(4 * 2 * 4);
-for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) from[i * 4 + k] = i * 10 + k;
-console.log(JSON.stringify(Array.from(handCardHalf(from, 4, 2))));""")
-        # Its left four texels are 0, 1, 4 and 5; its right four 2, 3, 6 and 7.
-        self.assertEqual(got, [25, 26, 27, 28, 45, 46, 47, 48])
-
-    @skip_without_node
     def test_a_card_is_bent_to_its_plant_and_never_folds(self):
         """Each row of the card stands as far before or behind the plant's
         middle as what is seen on it does. Whatever the model, no row is under
@@ -908,7 +899,7 @@ console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k]
         got = run_node(_STUBS + _cards_code() + """
 const c = (key, used, mb) => ({ key, used, mb });
 const all = [c('old', 1, 40), c('mine', 9, 80), c('newer', 5, 40), c('older', 2, 10), c('mine too', 8, 80), c('newest', 7, 40)];
-const gone = (built, keep) => handCardsOver(all, built, keep).map((x) => x.key).sort();
+const gone = (built, keep) => handOldest(all, built, keep).map((x) => x.key).sort();
 console.log(JSON.stringify([gone(7, 96), gone(7, 1000), gone(7, 0), gone(0, 0), HAND_CARD.keep]));""")
         self.assertEqual(got[0], ["old"], "over the limit by the oldest one: 40 + 40 + 10 are kept")
         self.assertEqual(got[1], [])

@@ -483,6 +483,7 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
     if (!(R > 0) || !(y1 > y0)) return null;
     const pic = _hdCardPicture(whole, surf, leafColour, _wpViews(R, y0, y1, px, far), 2 * px, px, false);
     if (!pic) return null;
+    handGeoSeen(whole);
     c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(pic, soft), pic: pic, px: px, key: key, soft: soft };
     _WP_SHEETS.set(key, c);
     if (_WP_SHEETS.size > WOODY_PARTS.sheets) {     // the oldest goes, never one this scene is drawn with

@@ -60,36 +60,40 @@ function handDepth(parts) {
     }
   }
   // Each way in turn, a layer at a time from the top: what gets to a box is what got to the one above it that way, less what that one stopped.
-  let here = new Float32Array(layer), past = new Float32Array(layer);
+  // (`past` has a rim of open sky as wide as the flattest way crosses in one layer, so that no box is asked whether it is there; and
+  // what each box lets by, from its middle and from its far side, is worked out once for all the ways that are as steep.)
+  const steep = Math.max(...C.ways.map(([deg]) => Math.tan(deg * Math.PI / 180))), rim = Math.floor(steep) + 2, wideRow = nx + 2 * rim;
+  const here = new Float32Array(layer), past = new Float32Array(wideRow * (nz + 2 * rim)).fill(1), half = new Float64Array(layer * ny), through = new Float64Array(layer * ny);
   C.ways.forEach(([deg, many, share], r) => {
-    const a = deg * Math.PI / 180, long = 1 / Math.cos(a);
+    const a = deg * Math.PI / 180, long = 1 / Math.cos(a), part = share / many, own = -C.own * long;
+    for (let i = 0; i < lost.length; i++) { half[i] = lost[i] ? Math.exp(own * lost[i]) : 1; through[i] = lost[i] ? Math.exp(-long * lost[i]) : 1; }
     for (let d = 0; d < many; d++) {
       const az = 2 * Math.PI * (d + 0.5 * r) / many, dx = Math.tan(a) * Math.cos(az), dz = Math.tan(a) * Math.sin(az);
       const ix = Math.floor(dx), iz = Math.floor(dz), fx = dx - ix, fz = dz - iz;
       here.fill(1);
       for (let j = ny - 1; j >= 0; j--) {
         const base = j * layer;
-        for (let i = 0; i < layer; i++) {
-          open[base + i] += share / many * here[i] * Math.exp(-C.own * long * lost[base + i]);
-          past[i] = here[i] * Math.exp(-long * lost[base + i]);
+        for (let z = 0, i = 0; z < nz; z++) {
+          for (let x = 0, o = (z + rim) * wideRow + rim; x < nx; x++, i++, o++) {
+            open[base + i] += part * here[i] * half[base + i];
+            past[o] = here[i] * through[base + i];
+          }
         }
         if (!j) break;
-        const get = (x, z) => (x < 0 || z < 0 || x >= nx || z >= nz ? 1 : past[z * row + x]);
         for (let z = 0, o = 0; z < nz; z++) {
-          for (let x = 0; x < nx; x++, o++) {
-            const x0 = x + ix, z0 = z + iz;
-            here[o] = (get(x0, z0) * (1 - fx) + get(x0 + 1, z0) * fx) * (1 - fz) + (get(x0, z0 + 1) * (1 - fx) + get(x0 + 1, z0 + 1) * fx) * fz;
+          for (let x = 0, q = (z + iz + rim) * wideRow + ix + rim; x < nx; x++, o++, q++) {
+            here[o] = (past[q] * (1 - fx) + past[q + 1] * fx) * (1 - fz) + (past[q + wideRow] * (1 - fx) + past[q + wideRow + 1] * fx) * fz;
           }
         }
       }
     }
   });
   // And each vertex between the boxes it is among.
-  const cut = (v, n) => { const g = Math.min(n - 1, Math.max(0, v / s - 0.5)), i = Math.min(Math.max(0, n - 2), Math.floor(g)); return [i, g - i]; };
+  const mx = Math.max(0, nx - 2), my = Math.max(0, ny - 2), mz = Math.max(0, nz - 2), X = nx > 1 ? 1 : 0, Y = ny > 1 ? layer : 0, Z = nz > 1 ? row : 0;
   parts.forEach(({ pos }, q) => {
     for (let v = 0, i = 0; i < pos.length; v++, i += 3) {
-      const [x, fx] = cut(pos[i] - lo[0], nx), [y, fy] = cut(pos[i + 1] - lo[1], ny), [z, fz] = cut(pos[i + 2] - lo[2], nz);
-      const o = y * layer + z * row + x, X = nx > 1 ? 1 : 0, Y = ny > 1 ? layer : 0, Z = nz > 1 ? row : 0;
+      const gx = Math.min(nx - 1, Math.max(0, (pos[i] - lo[0]) / s - 0.5)), gy = Math.min(ny - 1, Math.max(0, (pos[i + 1] - lo[1]) / s - 0.5)), gz = Math.min(nz - 1, Math.max(0, (pos[i + 2] - lo[2]) / s - 0.5));
+      const x = Math.min(mx, Math.floor(gx)), y = Math.min(my, Math.floor(gy)), z = Math.min(mz, Math.floor(gz)), fx = gx - x, fy = gy - y, fz = gz - z, o = y * layer + z * row + x;
       const low = (open[o] * (1 - fx) + open[o + X] * fx) * (1 - fz) + (open[o + Z] * (1 - fx) + open[o + X + Z] * fx) * fz;
       const top = (open[o + Y] * (1 - fx) + open[o + X + Y] * fx) * (1 - fz) + (open[o + Y + Z] * (1 - fx) + open[o + X + Y + Z] * fx) * fz;
       out[q][v] = (1 - C.least) * (1 - Math.min(1, low * (1 - fy) + top * fy));

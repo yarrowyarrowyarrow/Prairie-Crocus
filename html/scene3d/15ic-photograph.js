@@ -29,7 +29,7 @@
 
 const HAND_PHOTO = { samples: 4, targets: 4 };   // how many sizes of sheet are kept ready to draw on
 const _hdTargets = new Map();                    // 'W|H' -> {rt, half}, the last used last
-let _hdCardScene = null, _hdHalver = null;
+let _hdCardScene = null, _hdHalver = null, _hdReader = null;
 
 function _hdTarget(W, H) {
   const key = W + '|' + H;
@@ -85,7 +85,17 @@ function _hdKept(from, w, h, colorSpace, aniso) {
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
   tex.source.dataReady = false;            // there is nothing to send: only room is made
   tex.needsUpdate = true;
-  renderer.copyTextureToTexture(from, tex);
+  // (three.js's own copyTextureToTexture asks the card ten questions a picture, and each waits for its answer.)
+  renderer.initTexture(tex);
+  const gl = renderer.getContext(), state = renderer.state, own = (t) => renderer.properties.get(t).__webglTexture;
+  if (!_hdReader) _hdReader = gl.createFramebuffer();
+  state.bindFramebuffer(gl.READ_FRAMEBUFFER, _hdReader);
+  gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, own(from), 0);
+  state.bindTexture(gl.TEXTURE_2D, own(tex));
+  gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  state.unbindTexture();
+  state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
   return tex;
 }
 

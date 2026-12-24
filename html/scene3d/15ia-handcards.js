@@ -129,11 +129,14 @@ let _hdCardUsed = 0, _hdCardBuilt = 0;
 // by a screen of dots, as often as its cover says. (Cut out at a share of its
 // cover, which was the way until V4.61, such a blade is a blob or nothing:
 // V4.55's fescue from three metres was a bowl of blotches.)
+// (Asked of a canvas once: an answer from the graphics card is waited for.)
+let _hdSamples = null;                   // {gl, many}
 function _hdCardSoft() {
   if (HAND_CARD.soft !== null) return !!HAND_CARD.soft;
   try {
     const gl = renderer.getContext();
-    return gl.getParameter(gl.SAMPLES) > 1;
+    if (!_hdSamples || _hdSamples.gl !== gl) _hdSamples = { gl: gl, many: gl.getParameter(gl.SAMPLES) > 1 };
+    return _hdSamples.many;
   } catch (e) {
     return false;
   }
@@ -472,7 +475,7 @@ function _hdCardShape(whole, mh) {
     spans.push([v0 -= clear, v1 += clear]);
     bends.push(handCardBends(all, c, s, v0, v1, C.bends, [0.8 * Math.cos(from) / Math.sin(up - from), 0.8 * Math.cos(to) / Math.sin(to - up)], C.rise));
   }
-  return { R: R, y1: y1, top: n ? sum / n : 0.5 * y1, low: low, spans: spans, bends: bends,
+  return { mh: mh, R: R, y1: y1, top: n ? sum / n : 0.5 * y1, low: low, spans: spans, bends: bends,
            over: Math.max(48 * _HD_DEG, Math.min(74 * _HD_DEG, Math.atan(C.over[0] + C.over[1] * y1 / R))) };
 }
 
@@ -607,7 +610,8 @@ function handCardsFor(b, leafCol) {
                soft ? 'soft' : 'dots'].join('|');
   let c = _HAND_CARDS.get(key);
   if (!c) {
-    const whole = handGeometry(b.model, b.stage, v, 2, b.mh, b.mw), shape = _hdCardShape(whole, b.mh);
+    // (`shape`, where a thread worked it out with the plant, and for this height: 28g-ahead.js.)
+    const whole = handGeometry(b.model, b.stage, v, 2, b.mh, b.mw), shape = whole.shape && whole.shape.mh === b.mh ? whole.shape : _hdCardShape(whole, b.mh);
     if (!shape) return null;
     // A picture's side: fine enough for the longer of its two spans, in metres.
     const { R, spans } = shape, sizes = HAND_CARD.tile;
@@ -619,6 +623,7 @@ function handCardsFor(b, leafCol) {
     }
     const pic = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, true, b.model);
     if (!pic) return null;
+    handGeoSeen(whole);
     // Four bytes a texel, a third more for the smaller copies, a quarter of it all again for `faces`.
     c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px, b.surf), pic: pic, px: px, key: key,
           shape: shape, soft: soft, mb: _HD_GRID.cols * _HD_GRID.rows * px * px * 4 * (4 / 3) * 1.25 / 1e6 };
@@ -628,16 +633,10 @@ function handCardsFor(b, leafCol) {
   return c;
 }
 
-// Which sheets go when a scene has been built: none it is drawn with (used
-// since `built`, the count at the end of the last), and of the others the
-// longest unused, until the rest are under `keep` megabytes.
-function handCardsOver(all, built, keep) {
-  let mb = 0;
-  return all.filter((c) => c.used <= built).sort((a, b) => b.used - a.used).filter((c) => (mb += c.mb) > keep);
-}
-// At the end of a build (15j-byhand.js buildHandLayer).
+// At the end of a build (15j-byhand.js buildHandLayer): none it is drawn with (used since the last) goes, and of the
+// others the longest unused, until the rest are under `keep` megabytes (15id-handgeo.js handOldest).
 function handCardsTrim() {
-  for (const c of handCardsOver([..._HAND_CARDS.values()], _hdCardBuilt, HAND_CARD.keep)) {
+  for (const c of handOldest([..._HAND_CARDS.values()], _hdCardBuilt, HAND_CARD.keep)) {
     c.geo.dispose(); c.mat.dispose(); c.pic.map.dispose(); c.pic.faces.dispose();
     _HAND_CARDS.delete(c.key);
   }
@@ -672,4 +671,4 @@ if (typeof window !== 'undefined') {
   window.handCardsTurn = handCardsTurn;
   window.handCardsNow = handCardsNow;
 }
-if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardBends, handCardsOver, handCardView, handCardsTurn };
+if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardBends, handCardView, handCardsTurn };

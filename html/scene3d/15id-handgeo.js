@@ -1,0 +1,143 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings (THREE and friends are
+// globals set by the bootstrap). Do not add ES `import`/`export` here.
+//
+// ── A made plant's geometry: built once, by whoever has the time (V4.86, F396) ──
+//
+// A kind of plant at a stage is one geometry (15j-byhand.js says why there are
+// two of each, whole and light), worked out from its model in a hundredth of a
+// second to a tenth, and a month of a garden wants a hundred of them. Until
+// V4.86 they were all worked out inside the slider's move, with the window
+// frozen. Now the working out is a function that gives plain numbers back
+// (`handArrays`), which a background thread can run as well as the page can
+// (threads.js, 28g-ahead.js), and they are the same numbers either way:
+// tests/test_quick_scene.py has both do every model.
+//
+// What asks for a geometry has not changed. `handGeometry` gives the one that
+// was made ahead, or makes it on the spot. So nothing here can change a picture:
+// a thread that never answers costs the time it was to save.
+//
+// And they are let go. Every one ever asked for used to be kept, on the graphics
+// card too: a year of a full garden looked through was half a gigabyte of each.
+
+const HAND_KEEP = { mb: 192 };           // megabytes of geometry kept that the standing scene is not drawn with
+const _HAND_GEO = new Map();             // key -> {leaf, pig, fuzz, tris, mb, used, shape, own}
+let _hdGeoUsed = 0, _hdGeoBuilt = 0;
+
+function handGeoKey(model, stage, v, lod, H, W) {
+  return [model.key, stage, v, lod, H.toFixed(2), W.toFixed(2)].join('|');
+}
+
+// The normals three.js's computeVertexNormals gives, to the last bit, in a
+// tenth of its time: it reads and writes each number through a call.
+function _hdNormals(pos, idx) {
+  const n = new Float32Array(pos.length);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, x = pos[b], y = pos[b + 1], z = pos[b + 2];
+    const px = pos[c] - x, py = pos[c + 1] - y, pz = pos[c + 2] - z, qx = pos[a] - x, qy = pos[a + 1] - y, qz = pos[a + 2] - z;
+    const u = py * qz - pz * qy, v = pz * qx - px * qz, w = px * qy - py * qx;
+    n[a] += u; n[a + 1] += v; n[a + 2] += w; n[b] += u; n[b + 1] += v; n[b + 2] += w; n[c] += u; n[c + 1] += v; n[c + 2] += w;
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const x = n[i], y = n[i + 1], z = n[i + 2], k = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    n[i] = x * k; n[i + 1] = y * k; n[i + 2] = z * k;
+  }
+  return n;
+}
+
+// One body of a pen's as the numbers the graphics card is sent: {attrs: [[name,
+// numbers, how many each]], index}. `k`: the model's units, metres to heights.
+// `deep`: how deep in the plant each vertex is (15ib-handdepth.js), a leaf's in
+// its colour's brightness.
+function _hdArrays(part, k, deep) {
+  if (!part.pos.length) return null;
+  const pos = new Float32Array(part.pos.length), attrs = [['position', pos, 3]];
+  for (let i = 0; i < pos.length; i++) pos[i] = part.pos[i] * k;
+  const col = new Float32Array(part.col);
+  if (deep && part.w === 3) for (let i = 0; i < col.length; i++) col[i] *= 1 - deep[(i / 3) | 0];
+  else if (deep) attrs.push(['aDeep', deep, 1]);
+  attrs.push(['color', col, part.w]);
+  if (part.uv) attrs.push(['uv', new Float32Array(part.uv), 2]);
+  if (part.back) attrs.push(['aBack', new Float32Array(part.back), 3]);
+  const idx = pos.length / 3 > 65535 ? new Uint32Array(part.idx) : new Uint16Array(part.idx);
+  attrs.push(['normal', _hdNormals(pos, idx), 3]);
+  return { attrs: attrs, index: idx };
+}
+
+// A model as those numbers: {leaf, pig, fuzz, tris}. Pure.
+function handArrays(model, stage, v, lod, H, W) {
+  const B = handPen(lod), out = { tris: 0 };
+  model.build(B, { stage: stage, v: v, H: H, W: W,
+                   rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
+  // What floats is a film on open water, and its fronds are coloured by how deep each lies: no depth, nor its neighbours'.
+  const deep = lod >= 2 && !model.afloat && typeof handDepth === 'function' ? handDepth(HAND_PARTS.map((n, i) => ({ pos: B[n].pos, idx: B[n].idx, k: [1, 0.7, 0.3][i] }))) : [];
+  HAND_PARTS.forEach((n, i) => { out[n] = _hdArrays(B[n], 1 / H, deep[i]); out.tris += B[n].idx.length / 3; });
+  return out;
+}
+
+// Geometries of them.
+function _hdMade(arrays) {
+  const g = { tris: arrays.tris, mb: 0, used: 0, shape: arrays.shape || null };
+  for (const part of HAND_PARTS) {
+    const a = arrays[part];
+    g[part] = null;
+    if (!a) continue;
+    const geo = g[part] = new THREE.BufferGeometry();
+    for (const [name, list, size] of a.attrs) { geo.setAttribute(name, new THREE.BufferAttribute(list, size)); g.mb += list.byteLength / 1e6; }
+    geo.setIndex(new THREE.BufferAttribute(a.index, 1));
+    g.mb += a.index.byteLength / 1e6;
+  }
+  return g;
+}
+
+// (`lent`: built for one use and not kept, whoever asks throws it away.)
+function handGeometry(model, stage, v, lod, H, W, lent) {
+  const key = lent ? '' : handGeoKey(model, stage, v, lod, H, W);
+  let g = lent ? null : _HAND_GEO.get(key);
+  if (!g) {
+    g = _hdMade(handArrays(model, stage, v, lod, H, W));
+    if (!lent) _HAND_GEO.set(key, g);
+  }
+  g.used = ++_hdGeoUsed;
+  return g;
+}
+// Is it there, and here is one made elsewhere (28g-ahead.js). One that is there stays: something may be drawn with it.
+function handGeoHas(key) { return _HAND_GEO.has(key); }
+function handGeoTake(key, arrays) {
+  if (_HAND_GEO.has(key)) return;
+  const g = _hdMade(arrays);
+  g.used = ++_hdGeoUsed;
+  _HAND_GEO.set(key, g);
+}
+// A whole plant has been photographed: the graphics card's copy goes, unless a
+// plant near the eye is drawn with it (`own`). It is sent again if one comes near.
+function handGeoSeen(g) {
+  if (g && !g.own) for (const part of HAND_PARTS) if (g[part]) g[part].dispose();
+}
+
+// Which of `all` ({used, mb}) go: none used since `built`, and of the rest the
+// longest unused, until those left are under `keep` megabytes. Pure.
+function handOldest(all, built, keep) {
+  let mb = 0;
+  return all.filter((c) => c.used <= built).sort((a, b) => b.used - a.used).filter((c) => (mb += c.mb) > keep);
+}
+// At the end of a build. (28h-quick.js: what is made ahead for a scene that is
+// waiting has been used since, and stays.)
+function handGeoTrim() {
+  const keys = new Map([..._HAND_GEO].map(([key, g]) => [g, key]));
+  for (const g of handOldest([...keys.keys()], _hdGeoBuilt, HAND_KEEP.mb)) {
+    for (const o of [g, g.own]) for (const part of HAND_PARTS) if (o && o[part]) o[part].dispose();
+    _HAND_GEO.delete(keys.get(g));
+  }
+  _hdGeoBuilt = _hdGeoUsed;
+}
+// What a scene's rebuild must not free (15j-byhand.js handShared).
+function handGeoShared() {
+  const geos = [];
+  for (const g of _HAND_GEO.values()) for (const part of HAND_PARTS) for (const o of [g, g.own]) if (o && o[part]) geos.push(o[part]);
+  return geos;
+}
+
+if (typeof window !== 'undefined') window.handGeometry = handGeometry;
+if (typeof module !== 'undefined') module.exports = { handArrays, handGeometry, handOldest, HAND_KEEP };
