@@ -29,88 +29,103 @@
     return out;
   }
 
-  // One seed sac from `o` along `d`, its back to `n`: what is seen of it in a full spike, which is its outer end and its back. Rings
-  // of three corners (one on its back, two low on its sides) at `rings` [how far along, how wide], and the two teeth of its beak.
-  // `paint`: a colour for each ring's sides and for its back, and the teeth's.
-  function sac(B, o, d, n, len, wid, q, paint) {
-    const part = B.pig, s = _hdCross(n, d), at = part.pos.length / 3, h = wid / 2, R = q.rings;
-    let m = o;
-    for (let i = 0; i < R.length; i++) {
-      const k = R[i][0], w = R[i][1] * h, x = Math.max(0, k - 0.4), side = paint[2 * i];
-      m = add(o, add(mul(d, len * k), mul(n, -q.bow * len * x * x)));
-      const low = add(m, mul(n, -0.62 * w));
-      _hdVert(part, add(low, mul(s, -0.95 * w)), side, 9, 0);
-      _hdVert(part, add(m, mul(n, w)), paint[2 * i + 1], 9, 0);
-      _hdVert(part, add(low, mul(s, 0.95 * w)), side, 9, 0);
+  // One seed sac from `o` along `d`, its upper side to `n`. A body closed all round, of `q.sides` corners to a ring: `q.rings` [how far
+  // along, how wide], drawn in to a point at `q.close`; and out of that its beak, folded along its back and cut into two teeth.
+  // `q.bow` bends the whole of it away from `n`; in flower (`open`) what parts at its tip is longer, spread and white: the stigmas. `paint`:
+  // a colour for each ring, the point, the beak's foot and its teeth.
+  function sac(B, o, d, n, len, wid, q, open, paint) {
+    const part = B.pig, s = _hdCross(n, d), at = part.pos.length / 3, h = wid / 2, m = q.sides, R = q.rings;
+    const put = (k, up, side, c) => { const x = Math.max(0, k - 0.3); _hdVert(part, add(o, add(mul(d, len * k), add(mul(n, up * h - q.bow * len * x * x), mul(s, side * h)))), c, 9, 0); };
+    for (let i = 0; i < R.length; i++) for (let j = 0; j < m; j++) { const a = j / m * TAU; put(R[i][0], Math.cos(a) * R[i][1] * q.tall, Math.sin(a) * R[i][1], paint[i]); }
+    put(q.close, 0, 0, paint[R.length]);
+    for (let j = 0; j < m; j++) {
+      const k = (j + 1) % m, last = at + (R.length - 1) * m;
+      for (let a = at; a < last; a += m) part.idx.push(a + j, a + j + m, a + k, a + k, a + j + m, a + k + m);
+      part.idx.push(last + j, at + R.length * m, last + k);
     }
-    for (let i = 0; i < R.length - 1; i++) {
-      const a = at + 3 * i;
-      part.idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5);
-    }
-    const last = R.length - 1, a = at + 3 * last, end = add(o, add(mul(d, len), mul(n, -q.bow * len * 0.36))), tooth = paint[2 * last + 2];
-    for (const e of [-1, 1]) _hdVert(part, add(end, mul(s, e * q.gape)), tooth, 9, 0);
+    const [k0, w] = q.beak, a = at + R.length * m + 1, foot = paint[R.length + 1], tooth = paint[R.length + 2];
+    put(k0, -0.3 * w, -w, foot); put(k0, w, 0, foot); put(k0, -0.3 * w, w, foot);
+    put(1 + 0.12 * open, 0, -q.gape - 0.5 * open, tooth); put(1 + 0.12 * open, 0, q.gape + 0.5 * open, tooth);
     part.idx.push(a, a + 3, a + 1, a + 1, a + 4, a + 2);
   }
 
-  // A spike of seed sacs along `line`, its foot first: `ranks` columns of them, every other column half a step on.
+  // A spike of seed sacs along `line`, its foot first, in `ranks` columns, each `q.step2` of a step on from the last so that the columns meet.
   function brush(B, line, n, q, S, C, r) {
-    const rl = rail(line, 2 * n), up = [0, 1, 0], L = q.len * S.size, W = q.wid * S.size * S.fat, core = [];
-    for (let i = 0; i <= 8; i++) {
-      const v = i / 8, f = rl[Math.round(v * 2 * n)], full = v < 1 - S.shed ? 1 : 0;
-      core.push([f.p, q.axis + full * L * 0.3 * Math.sin(read(q.stand, v)) * soft(Math.min(v, 1 - S.shed - v) * 9)]);
+    const M = 40, rl = rail(line, M), up = [0, 1, 0], L = q.len * S.size, W = q.wid * S.size * S.fat, core = [];
+    for (const v of [0, 0.06, 0.35, 0.65, 0.9, 1]) {
+      const full = Math.max(0, 1 - S.shed - v);
+      core.push([rl[Math.round(v * M)].p, q.axis + (full > 0 || !v ? L * q.rings[0][0] * 0.85 * soft(Math.min(0.3 + v * 12, full * 8)) : 0)]);
     }
-    handTube(B.pig, core.map((c) => c[0]), (k) => core[Math.round(k * 8)][1], 6, lit(C.crack, 0.2), 1);
+    handTube(B.pig, core.map((c) => c[0]), (k) => core[Math.round(k * 5)][1], 6, lit(S.shed > 0.5 ? C.bare : C.crack, 0.2), 1);
     for (let c = 0; c < q.ranks; c++) {
+      const on = (c * q.step2) % 1;
       for (let i = 0; i < n; i++) {
-        const j = 2 * i + (c % 2), v = (j + 0.5) / (2 * n), f = rl[j];
-        const bare = v > 1 - S.shed, x = r();
+        const v = Math.min(1, (i + on + 0.02) / n), f = rl[Math.round(v * M)], bare = v > 1 - S.shed, x = r();
         if (bare ? x < 0.88 : x < S.gaps) continue;
-        const az = c / q.ranks * TAU + q.wind * v + 0.12 * (r() - 0.5), a = read(q.stand, v) * S.stand + 0.2 * (r() - 0.5);
+        const az = c / q.ranks * TAU + q.wind * v + 0.1 * (r() - 0.5), a = read(q.stand, v) * S.stand + 0.16 * (r() - 0.5);
         const out = add(mul(f.u, Math.cos(az)), mul(f.w, Math.sin(az))), d = add(mul(f.t, Math.cos(a)), mul(out, Math.sin(a)));
+        // Its upper side: the sky's where it stands out level, away from the axis where it points up or down.
         const back = add(mul(up, 1 - Math.abs(d[1])), mul(out, 0.05 + Math.abs(d[1]))), nn = unit(sub(back, mul(d, _hdDot(back, d))));
-        const g = 0.86 + 0.28 * r(), end = v > 0.92 ? 1 - 2.4 * (v - 0.92) : 1, old = bare ? 1 : Math.max(0, S.rust + S.streak * (r() - 0.6));
-        const body = mix(mix(C.sac, C.gold, S.ripe), C.rust, old), neck = mix(mix(C.neck, C.gold2, S.ripe), C.rust2, old), crack = mix(C.crack, C.crack2, Math.max(S.ripe * 0.6, old));
-        sac(B, add(f.p, mul(out, q.axis * 0.6)), d, nn, L * end * (0.93 + 0.14 * r()), W * end, q,
-            [lit(mul(crack, g), 0.3), lit(mul(body, g), 0.45), lit(mul(neck, g), 0.45), lit(mul(neck, g * 1.06), 0.5), lit(mix(C.tooth, C.tooth2, old), 0.6)]);
+        const at = add(add(handAlong(line, v).at, mul(out, q.axis * 0.6)), [0, 0, 0]);
+        const g = 0.88 + 0.24 * r(), end = v > 0.9 ? 1 - 2 * (v - 0.9) : 1, old = bare ? 1 : Math.max(0, S.rust + S.streak * (r() - 0.6));
+        const body = mul(mix(mix(mix(C.sac, C.lime, S.young), C.gold, S.ripe), C.rust, old), g), neck = mul(mix(mix(mix(C.neck, C.lime2, S.young), C.gold2, S.ripe), C.rust2, old), g), crack = mul(mix(C.crack, C.crack2, Math.max(S.ripe * 0.6, old)), g);
+        const beak = mix(C.beak, C.tooth2, old), tooth = mix(mix(C.tooth, C.stigma, S.white), C.tooth2, old);
+        sac(B, at, d, nn, L * end * (0.93 + 0.14 * r()), W * end, q, S.white, q.tone.map(([k, thin]) => lit(k < 1 ? mix(crack, body, k) : k < 2 ? mix(body, neck, k - 1) : k < 3 ? mix(neck, beak, k - 2) : tooth, thin)));
       }
     }
   }
 
-  // A male spike along `line`: a spindle shingled with narrow pointed scales, and its anthers while it is in flower.
+  // A male spike along `line`: a spindle shingled with narrow pointed scales, close at its foot (`q.foot` of the way still green) and shaggy
+  // beyond with the threads its anthers hung on; and the anthers themselves while it is in flower.
   function mace(B, line, q, S, C, r) {
-    const rl = rail(line, 24), len = _hdLen(sub(rl[24].p, rl[0].p)), rad = (v) => q.rad * Math.min(1, 0.35 + 3.2 * v, 0.25 + 2.2 * (1 - v));
-    const body = mix(C.male, C.male2, S.old), tip = mix(C.maleTip, C.male2, S.old * 0.6);
-    handTube(B.pig, rl.filter((f, i) => i % 4 === 0).map((f) => f.p), (k) => rad(k) * 0.72, 5, lit(mul(body, 0.7), 0.2), 2);
+    const M = 24, rl = rail(line, M), len = _hdLen(sub(rl[M].p, rl[0].p)), rad = (v) => q.rad * Math.min(1, 0.4 + 3 * v, 0.2 + 2 * (1 - v));
+    const body = mix(C.male, C.male2, S.old), tip = mix(C.maleTip, C.male3, S.old), dark = mix(C.maleLow, C.male4, S.old);
+    handTube(B.pig, rl.filter((f, i) => i % 4 === 0).map((f) => f.p), (k) => rad(k) * 0.7, 6, lit(dark, 0.2), 2);
     for (let i = 0; i < q.n; i++) {
-      const v = (i + 0.5) / q.n, f = rl[Math.floor(v * 24)], az = i * 2.39996, a = 0.2 + 0.22 * r();
-      const out = add(mul(f.u, Math.cos(az)), mul(f.w, Math.sin(az))), d = add(mul(f.t, Math.cos(a)), mul(out, Math.sin(a))), g = 0.82 + 0.36 * r();
-      handKite(B.pig, add(f.p, mul(out, rad(v) * 0.62)), d, _hdCross(d, out), q.scale[0] * (0.8 + 0.4 * r()), q.scale[1], 0.4, lit(mul(body, g), 0.35), lit(mul(tip, g), 0.5));
+      const v = Math.min(0.97, (i + 0.5) / q.n), f = rl[Math.floor(v * M)], az = i * 2.39996, thread = r() < q.shag * Math.min(1, 2.5 * v) * (S.anth ? 0.3 : 1), a = thread ? 0.25 + 0.4 * r() : 0.1 + 0.14 * r();
+      const out = add(mul(f.u, Math.cos(az)), mul(f.w, Math.sin(az))), d = add(mul(f.t, Math.cos(a)), mul(out, Math.sin(a))), g = 0.8 + 0.4 * r(), o = add(handAlong(line, v).at, mul(out, rad(v) * 0.6));
+      const c = mix(body, C.maleFoot, soft(1.4 - v / q.foot) * (1 - 0.5 * r())), l = q.scale[0] * (0.75 + 0.5 * r());
+      if (thread) handSliver(B.pig, o, d, _hdCross(d, out), l, q.scale[1] * 0.45, 0, lit(mul(dark, g), 0.3), lit(mul(tip, g), 0.5));
+      else handKite(B.pig, o, d, _hdCross(d, out), l, q.scale[1], 0.4, lit(mul(r() < 0.35 ? dark : c, g), 0.35), lit(mul(tip, g), 0.5));
     }
     if (S.anth) Q.anthers(B, rl[0].p, rl[12].t, len, q.anthers, C.anther, r);
   }
 
-  // ── the heads: each says where its spikes run ──────────────────────────────
-  // The cyperus-like sedge's: from the arched end of the stem its spikes hang on threads, the lowest on the longest, so that all end at
-  // about one height; the male carries the stem on.
-  function hung(T, S, stem, r) {
-    const out = { fem: [], male: [], thread: [], bract: [] }, long = handLenOf(stem), n = 3 + (r() < 0.75 ? 1 : 0) + (r() < 0.3 ? 1 : 0), h = T.h;
-    const tip = handAlong(stem, 1), az0 = Math.atan2(tip.dir[2], tip.dir[0]);
-    const gaps = [0.012, 0.018, 0.03, 0.055, 0.08];
-    for (let j = 0; j < n; j++) {
-      const back = gaps[j] * (0.85 + 0.3 * r()), q = handAlong(stem, 1 - back / long), side = (j % 2 ? 1 : -1) * (0.5 + 0.8 * r());
-      const reach = (0.008 + 0.36 * back) * (0.85 + 0.4 * r()) * S.long, d0 = unit(add(q.dir, add(mul([Math.cos(az0 + side), 0, Math.sin(az0 + side)], 0.7), [0, 0.35, 0])));
-      const drop = [0.16 * (r() - 0.5), -1, 0.16 * (r() - 0.5)], th = handPath(q.at, d0, drop, reach, B8, 0.55);
-      const len = h.len[0] + (h.len[1] - h.len[0]) * r(), e = handAlong(th, 1), sway = [drop[0] + 0.3 * (r() - 0.5), -1, drop[2] + 0.3 * (r() - 0.5)];
-      out.thread.push(th);
-      out.fem.push({ line: handPath(e.at, e.dir, unit(sway), len * S.long, 6, 1), n: Math.round(len / T.sac.step) });
-      out.bract.push({ at: q.at, dir: q.dir, az: az0 + side * 0.9, k: j / (n - 1) });
+  // A stem from `o` toward `az`, `len` long: it leaves the ground at `e0` (radians above the level) and from `from` of its length on turns
+  // over until it ends at `e1`. A third as many of its `n` steps lie below the turn as in it.
+  function cane(o, az, len, e0, e1, from, n, sway) {
+    const pts = [o], low = Math.round(n / 4), at = (i) => (i <= low ? from * i / low : from + (1 - from) * (i - low) / (n - low));
+    for (let i = 0; i < n; i++) { const x = (at(i) + at(i + 1)) / 2; pts.push(add(pts[i], mul(handDir(az + sway * x, e0 + (e1 - e0) * soft((x - from) / (1 - from))), len * (at(i + 1) - at(i))))); }
+    return pts;
+  }
+  // The point `d` metres back along a line from its end, and the way it runs there.
+  function backFrom(pts, d) {
+    for (let i = pts.length - 1; ; i--) {
+      const v = sub(pts[i], pts[i - 1]), l = _hdLen(v);
+      if (d <= l || i === 1) return { at: sub(pts[i], mul(v, Math.min(1, d / l))), dir: mul(v, 1 / l) };
+      d -= l;
     }
-    const ml = h.male[0] + (h.male[1] - h.male[0]) * r();
-    out.male.push({ line: handPath(tip.at, tip.dir, unit(add(tip.dir, [0, -0.9, 0])), ml * S.long, 6, 1) });
+  }
+
+  // ── the heads: each says where its spikes run ──────────────────────────────
+  // The cyperus-like sedge's: from the stem's level end its spikes hang on threads, the lowest on the longest, so that all end at about
+  // one height; the male carries the stem on and droops. `h.off`: how far each is from the stem's end, and `h.thread` how long its thread (m).
+  function hung(T, S, stem, i, r) {
+    const out = { fem: [], male: [], thread: [], bract: [], crown: [] }, h = T.h, n = h.n[i % h.n.length], tip = backFrom(stem, 0), az0 = Math.atan2(tip.dir[2], tip.dir[0]);
+    const each = h.len[0] + (h.len[1] - h.len[0]) * r(), first = r() < 0.5 ? 1 : -1;
+    for (let j = 0; j < n; j++) {
+      const back = h.off[j] * (0.85 + 0.3 * r()), q = backFrom(stem, back * S.long), side = first * (j % 2 ? -1 : 1) * (0.35 + 0.7 * r());
+      const stalk = h.thread[j] * (0.85 + 0.3 * r()) * S.long, away = [Math.cos(az0 + side), 0, Math.sin(az0 + side)], d0 = unit(add(q.dir, add(mul(away, 0.6), [0, 0.3 * S.hang, 0])));
+      const drop = unit(add(mul(away, j ? 0.1 + 0.12 * r() : 0.4), [0, 1 - 2 * S.hang, 0])), th = handPath(q.at, d0, drop, stalk, j ? 6 : 2, 0.6), e = handAlong(th, 1);
+      const len = each * (0.9 + 0.2 * r()) * S.long;
+      out.thread.push(th);
+      out.crown.push([e.at, drop]);
+      out.fem.push({ line: handPath(e.at, mix(e.dir, drop, 0.7), unit(add(drop, [0.16 * (r() - 0.5), 0, 0.16 * (r() - 0.5)])), len, 6, 1), n: Math.max(5, Math.round(len / T.sac.step)) });
+      out.bract.push({ at: q.at, az: az0 + side * 0.45, el: Math.asin(q.dir[1]), k: j / (n - 1) });
+    }
+    out.male.push({ line: handPath(tip.at, tip.dir, unit(add(tip.dir, [0, -1.6 * S.hang, 0])), (h.male[0] + (h.male[1] - h.male[0]) * r()) * S.long, 8, 1) });
     return out;
   }
-  const B8 = 8;
-  function handLenOf(pts) { let l = 0; for (let i = 1; i < pts.length; i++) l += _hdLen(sub(pts[i], pts[i - 1])); return Math.max(0.01, l); }
 
   // What a stage does: how high the stems stand (`up`), how long the spikes are of their full length (`long`), how large their sacs (`size`),
   // how plump (`fat`) and how far off the axis they stand (`stand`, a share); gone gold (`ripe`), then rust (`rust`, `streak` some before
@@ -118,24 +133,24 @@
   // and how withered it is (`old`); the stems and their bracts dead (`tan`), and the whole plant (`dry`).
   const YEAR = {
     leaf:   { up: 0 },
-    bud:    { up: 0.72, long: 0.6, size: 0.5, fat: 0.7, stand: 0.55, ripe: 0, rust: 0, streak: 0, shed: 0, gaps: 0, anth: 0, old: 0 },
-    flower: { up: 1, long: 1, size: 0.8, fat: 0.75, stand: 0.8, ripe: 0, rust: 0, streak: 0, shed: 0, gaps: 0, anth: 1, old: 0 },
-    late:   { up: 1, long: 1, size: 1, fat: 1, stand: 1, ripe: 0, rust: 0, streak: 0, shed: 0, gaps: 0, anth: 0, old: 0.5 },
-    seed:   { up: 1, long: 1, size: 1, fat: 1, stand: 1, ripe: 0.9, rust: 0, streak: 1, shed: 0.12, gaps: 0.02, anth: 0, old: 0.9 },
-    rest:   { up: 1, long: 1, size: 1, fat: 0.9, stand: 1, ripe: 1, rust: 0.8, streak: 0.6, shed: 0.35, gaps: 0.1, anth: 0, old: 1, tan: true },
-    dry:    { up: 0.97, long: 1, size: 0.95, fat: 0.8, stand: 1, ripe: 1, rust: 1, streak: 0.2, shed: 0.6, gaps: 0.25, anth: 0, old: 1, tan: true, dry: true },
+    bud:    { up: 0.72, young: 1, white: 0, long: 0.6, size: 0.5, fat: 0.7, stand: 0.55, hang: 0.25, ripe: 0, rust: 0, streak: 0, shed: 0, gaps: 0, anth: 0, old: 0 },
+    flower: { up: 1, young: 1, white: 1, long: 1, size: 0.8, fat: 0.75, stand: 0.8, hang: 1, ripe: 0, rust: 0, streak: 0, shed: 0, gaps: 0, anth: 1, old: 0 },
+    late:   { up: 1, young: 0.15, white: 0, long: 1, size: 1, fat: 1, stand: 1, hang: 1, ripe: 0, rust: 0, streak: 0, shed: 0, gaps: 0, anth: 0, old: 0.5 },
+    seed:   { up: 1, young: 0, white: 0, long: 1, size: 1, fat: 1, stand: 1, hang: 1, ripe: 0.9, rust: 0, streak: 1, shed: 0.12, gaps: 0.02, anth: 0, old: 0.9 },
+    rest:   { up: 1, young: 0, white: 0, long: 1, size: 1, fat: 0.9, stand: 1, hang: 1, ripe: 1, rust: 0.8, streak: 0.6, shed: 0.35, gaps: 0.1, anth: 0, old: 1, tan: true },
+    dry:    { up: 0.97, young: 0, white: 0, long: 1, size: 0.95, fat: 0.8, stand: 1, hang: 1, ripe: 1, rust: 1, streak: 0.2, shed: 0.6, gaps: 0.25, anth: 0, old: 1, tan: true, dry: true },
   };
 
   const KINDS = {
     'carex pseudocyperus': {
-      green: '#8cae3c', stages: YEAR, shoots: [15, 8], foot: 0.08, per: [6, 3], len: [0.55, 1.0], wid: 0.0098, el: [1.48, 1.15], arch: [1.4, 2.5], knee: [0.6, 0.42], fold: [0.34, 0.12],
-      stems: [8, 7], rad: 0.0015, top: [0.98, 0.74], reach: [0.1, 0.36], nod: 1.9, culm: 3, head: hung, bracts: [0.4, 0.14, 0.0092, 0.004],
-      h: { len: [0.034, 0.055], male: [0.05, 0.07] },
-      sac: { len: 0.0057, wid: 0.0017, step: 0.00175, ranks: 12, axis: 0.0005, wind: 0.5, bow: 0, gape: 0.00016, rings: [[0.36, 1], [0.74, 0.28]],
-             stand: [[0, 2.25], [0.12, 1.68], [0.5, 1.56], [0.8, 1.4], [1, 0.3]] },
-      mace: { rad: 0.002, n: 90, scale: [0.0062, 0.0013], anthers: 40 },
-      col: { crack: '#4c5410', crack2: '#6b4a1a', sac: '#8c9a1c', neck: '#b9c238', tooth: '#dcd59a', gold: '#c9a428', gold2: '#dcb93c', rust: '#a9662f', rust2: '#c08347', tooth2: '#d9b98a',
-             male: '#c9b46a', male2: '#b0793a', maleTip: '#e6dba6', anther: '#ece2a8', thread: '#a9b84a', stem: '#8fa844' } },
+      green: '#8cae3c', stages: YEAR, shoots: [15, 8], foot: 0.08, per: [6, 3], len: [0.55, 1.0], wid: 0.0098, el: [1.48, 1.15], arch: [1.2, 2.2], knee: [0.6, 0.45], fold: [0.34, 0.12],
+      stems: [8, 7], rad: 0.0019, top: [0.98, 0.74], lean: [0.05, 0.22], end: -0.45, from: 0.6, head: hung, bracts: [0.4, 0.16, 0.0092, 0.004],
+      h: { n: [4, 3, 5, 4, 3, 4, 3, 4], len: [0.034, 0.05], male: [0.05, 0.07], off: [0.003, 0.016, 0.036, 0.075, 0.1], thread: [0.003, 0.014, 0.026, 0.04, 0.046] },
+      sac: { len: 0.0057, wid: 0.0018, step: 0.0018, ranks: 11, step2: 5 / 11, axis: 0.0005, wind: 0.5, bow: 0, gape: 0.12, sides: 4, tall: 1, rings: [[0.31, 1.12]], close: 0.8, beak: [0.47, 0.42],
+             tone: [[0.45, 0.35], [1.7, 0.5], [1.4, 0.5], [3, 0.65]], stand: [[0, 2.2], [0.1, 1.68], [0.4, 1.5], [0.78, 1.3], [1, 0.3]] },
+      mace: { rad: 0.0021, n: 210, scale: [0.0062, 0.0012], foot: 0.4, shag: 0.75, anthers: 40 },
+      col: { crack: '#3f4a0c', crack2: '#5e3d16', sac: '#94a31c', neck: '#bcc238', beak: '#d2cc78', tooth: '#dcc78c', lime: '#8fb52a', lime2: '#b4d048', stigma: '#f6f4de', bare: '#a98a52', gold: '#c9a428', gold2: '#dcb93c', rust: '#a9662f', rust2: '#c08347', tooth2: '#d9b98a',
+             male: '#c9b46a', maleTip: '#e6dba6', maleLow: '#8f7f3c', maleFoot: '#a9ab3c', male2: '#b4783a', male3: '#d9a765', male4: '#7a4a1f', anther: '#ece2a8', thread: '#a9b04a', stem: '#8fa844' } },
   };
 
   function colours(T) {
@@ -164,7 +179,7 @@
         if (low > 0.006 && Math.hypot(at[0] + Math.cos(az) * out, at[2] + Math.sin(az) * out) < Q.LIM * W) break;
         if (low <= 0.006) arch *= 0.9; else { len *= 0.94; el += (1.5 - el) * 0.16; }
       }
-      const rows = B.n(10, 3), cols = B.n(4, 1), P = part || B.leaf, base = P.pos.length / 3, sway = (r() - 0.5) * 0.5, roll = (r() - 0.5) * 0.9, tw = (r() - 0.5) * 1.2;
+      const rows = B.n(11, 3), cols = B.n(4, 1), P = part || B.leaf, base = P.pos.length / 3, sway = (r() - 0.5) * 0.5, roll = (r() - 0.5) * 0.9, tw = (r() - 0.5) * 1.2;
       let c = at;
       for (let i = 0; i <= rows; i++) {
         // The steps are closer together where it turns over.
@@ -200,16 +215,15 @@
     const many = o.v ? T.stems[1] : T.stems[0];
     for (let i = 0; i < many; i++) {
       const r = own(i), t = Math.sqrt((i + 0.5) / many), az = i * 2.39996 + 0.8 + 0.5 * r(), foot = [Math.cos(az) * T.foot * W * t * 0.7, 0, Math.sin(az) * T.foot * W * t * 0.7];
-      // Upright from its foot, and over toward `az` in its last third; then drawn out to the height it is to stand at.
-      const high = H * S.up * (T.top[0] + (T.top[1] - T.top[0]) * t) * (0.95 + 0.08 * r()), lean = 0.06 + 0.16 * t, el = 1.5708 - lean;
-      const shape = handPath([0, 0, 0], handDir(az, el), handDir(az + 0.4 * (r() - 0.5), 1.5708 - T.nod), 1, 16, 3.4), peak = Math.max(...shape.map((p) => p[1]));
-      const stem = shape.map((p) => add(foot, mul(p, high / peak))), dry = S.tan;
+      // Upright from its foot, over in its last third; drawn out to the height it is to stand at.
+      const high = H * S.up * (T.top[0] + (T.top[1] - T.top[0]) * t) * (0.95 + 0.08 * r()), e0 = 1.5708 - T.lean[0] - (T.lean[1] - T.lean[0]) * t, e1 = 1.4 + (T.end - 1.4) * S.hang, sway = 0.5 * (r() - 0.5);
+      const peak = Math.max(...cane([0, 0, 0], az, 1, e0, e1, T.from, 18, sway).map((p) => p[1])), stem = cane(foot, az, high / peak, e0, e1, T.from, 18, sway), dry = S.tan;
       const wire = dry ? lit(C.straw, 0.2) : null;
-      handTube(dry ? B.pig : B.leaf, whole ? stem : [0, 5, 10, 13, 16].map((k) => stem[k]), (k) => T.rad * (1 - 0.45 * k), 3, dry ? wire : [0.86, 0.92, 0.78]);
-      const head = T.head(T, S, stem, r);
+      handTube(dry ? B.pig : B.leaf, whole ? stem : [0, 4, 8, 11, 14, 18].map((k) => stem[k]), (k) => T.rad * (1 - 0.45 * k), 3, dry ? wire : [0.86, 0.92, 0.78]);
+      const head = T.head(T, S, stem, i, r);
       for (const b of head.bract) {
-        const [l0, l1, w0, w1] = T.bracts, k = b.k, el0 = Math.asin(Math.max(-1, Math.min(1, b.dir[1])));
-        blade(b.at, b.az, Math.max(el0, 0.1) + 0.25 + 0.2 * r(), U * (l1 + (l0 - l1) * k) * (0.8 + 0.4 * r()), w1 + (w0 - w1) * k, 1.0 + 0.8 * r(), 0.5, r, dry ? dead(r) : green(r), dry ? B.pig : null);
+        const [l0, l1, w0, w1] = T.bracts, k = b.k;
+        blade(b.at, b.az, b.el + 0.25 + 0.35 * r(), U * (l1 + (l0 - l1) * k) * (0.8 + 0.4 * r()), w1 + (w0 - w1) * k, 0.7 + 0.6 * r(), 0.55, r, dry ? dead(r) : green(r), dry ? B.pig : null);
       }
       if (!whole) {
         for (const f of head.fem) handTube(B.pig, [f.line[0], f.line[3], f.line[6]], T.sac.len * 0.8, 3, lit(C.sac, 0.3));
@@ -218,6 +232,8 @@
       }
       for (const th of head.thread) handTube(B.pig, th, 0.00024, 3, dry ? wire : lit(C.thread, 0.3));
       for (const f of head.fem) brush(B, f.line, f.n, T.sac, S, C, r);
+      // The bristles of a spike's lowest scales stand up round its thread.
+      for (const [o, d] of head.crown) for (let k = 0; k < 5; k++) { const f = handRing(mul(d, -1), k * 1.3 + r(), 0.75 - 0.5 * r()); handSliver(B.pig, o, f.t, _hdCross(f.t, f.n), 0.007 + 0.005 * r(), 0.0005, 0, lit(dry ? C.straw : C.neck, 0.4), lit(dry ? C.straw : C.tooth, 0.5)); }
       for (const m of head.male) mace(B, m.line, T.mace, S, C, r);
     }
   }

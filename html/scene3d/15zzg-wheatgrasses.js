@@ -91,7 +91,7 @@
       const paint = (x, e) => {
         // Darker low down, where it comes out from under the scales below it: that is what parts one scale from the next.
         const a = Math.abs(e), low = x > 0.05 && x < 0.4, c = x < 0.05 ? pad : a > 0.95 ? edge : handMix(a > 0.5 ? green : pale, top, x > 0.9 ? 0.7 : 0.5 * x);
-        return handLit(_hdMul(c, shade * (low ? (a > 0.95 ? 0.92 : a > 0.5 ? 0.66 : 0.8) : 1)), 0.35);
+        return handLit(_hdMul(c, shade * (low ? (a > 0.95 ? 0.94 : a > 0.5 ? 0.74 : 0.86) : 1)), 0.35);
       };
       // A scale with its purple-brown point and a pale nerve down each flank.
       const scale = (at, d, back, l, a, b, arc, us, rows, out, nerved) => {
@@ -124,14 +124,83 @@
     handTube(B.pig, axis, (k) => 0.00064 - 0.00026 * k, 4, () => strap);
   }
 
+  // ── the stand ──
+
+  // A stiff ribbed blade from `o`, out along `az` and up at `el`: as wide for its first half, then a long point. The leaf's
+  // own shading draws parallel veins by how far across they lie, so to be read half as far again across gives a blade the
+  // eight pale ribs these have, for no triangle. Shortened until it stays off the ground and inside the plant's room.
+  function strap(B, o, az, el, len, wid, arch, sh, rnd) {
+    for (let t = 0; t < 6; t++) {
+      const e = el - 0.38 * arch, out = Math.hypot(o[0] + Math.cos(az) * len * Math.cos(e), o[2] + Math.sin(az) * len * Math.cos(e));
+      if (o[1] + len * Math.sin(e) < 0.006 || o[1] + len * 0.5 * Math.sin(el) < 0.003) { el += 0.16; arch *= 0.7; } else if (out > G.LIM) len *= 0.85; else break;
+    }
+    const L = B.leaf, from = L.uv.length, roll = (rnd() - 0.5) * 0.8, tw = (rnd() - 0.5) * 0.9;
+    handSheet(L, o, handDir(az, el), handDir(az, el + 1.5708), { len: len, wid: wid * B.n(1, 1.6), rows: B.n(5, 2), cols: B.n(2, 1),
+      profile: (x) => (x < 0.08 ? 0.7 + 3.7 * x : x < 0.5 ? 1 : Math.pow(Math.max(0, (1 - x) / 0.5), 0.85)), bend: (x) => -arch * Math.pow(x, 1.5), cup: 0.4, twist: (x) => roll + tw * x, uv: 'par',
+      col: (x) => { const v = sh * (0.88 + 0.16 * x); return [v, v, v]; } });
+    for (let i = from; i < L.uv.length; i += 2) L.uv[i] *= 1.45;
+  }
+
+  // A leaf's sheath: from its joint at `a` of the culm to its blade's foot at `b`, half as stout again as the culm it clasps
+  // at the joint, which stands out as a ring, and widening a little to its mouth. `c0`, `c1`: its colour low and high.
+  function sheath(B, cp, a, b, r, c0, c1, ring) {
+    const at = (k) => handAlong(cp, k).at, wide = [1.15, 1.55, 1.24, 1.3, 1.42];
+    handTube(B.pig, [at(a), at(a + 0.003), at(a + 0.007), at((a + b) / 2), at(b)], (k) => r(a + (b - a) * k) * wide[Math.round(k * 4)], 5,
+             (k) => handLit(k < 0.3 ? ring : handMix(c0, c1, k), 0.25));
+  }
+
+  // Stems apart on creeping roots: as many leafy shoots as culms or more, evenly over a wide foot, each leaning its own way
+  // and all of them a little the way the wind has them. A culm's leaves clasp it by their sheaths, a joint under each, and
+  // where a blade leaves its sheath are its two claws. T.stand: [culms, shoots] of the whole plant and of the light one.
+  function colony(B, o) {
+    const rnd = o.rnd, H = o.H, W = o.W, T = G.T, S = G.S, C = G.colours(), st = T.stem, sh = T.shoot, low = !!S.dry, foot = W * T.foot;
+    const heads = S.head ? B.n(T.stand[0], T.stand[2]) : 0, bare = B.n(T.stand[1], T.stand[3]) + (S.head ? 0 : Math.round(heads * 0.5)), n = heads + bare, blow = rnd() * 6.283, claw = handLit(C.claw, 0.3);
+    const wide = Math.min(W * T.spread, W * 0.77 - T.spike * 0.35);
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, az = i * 2.39996 + rnd() * 0.7, shoot = Math.floor((i + 1) * bare / n) > Math.floor(i * bare / n), r0 = foot * Math.sqrt(u) * (0.9 + 0.2 * rnd());
+      const p0 = [Math.cos(az) * r0, 0, Math.sin(az) * r0];
+      const up = shoot ? H * (sh.tall[0] + sh.tall[1] * rnd()) * (S.head ? 1 : 0.8) : Math.max(H * 0.2, (H * (T.tall[0] + T.tall[1] * (1 - 0.7 * u) * (0.55 + 0.45 * rnd())) - T.spike) * S.grow);
+      const lean = up * (T.lean * (0.5 + rnd())), own = rnd() * 6.283, sway = up * 0.05 * (0.4 + rnd());
+      let tx = p0[0] + Math.cos(az) * sway + Math.cos(blow) * lean + Math.cos(own) * sway, tz = p0[2] + Math.sin(az) * sway + Math.sin(blow) * lean + Math.sin(own) * sway;
+      const far = Math.hypot(tx, tz); if (far > wide) { tx *= wide / far; tz *= wide / far; }
+      const cp = G.bow(p0, [tx, up, tz], B.n(shoot ? 4 : 8, shoot ? 1 : 3)), dirs = rnd() * 6.283, dead = shoot && low && rnd() < 0.45;
+      const cc = S.dry ? C.dry : handMix(C.culm, C.seed, shoot ? S.tone * 0.3 : S.tone), thick = T.thick * (shoot ? 0.85 : 1);
+      if (dead) continue;
+      const rad = (k) => thick * B.n(1, 1.6) * (1 - (shoot ? 0.7 : 0.5) * k), coat = S.dry ? cc : handMix(C.sheath, C.seed, S.tone), old = handMix(coat, C.low, 0.55), ring = S.dry ? _hdMul(cc, 0.8) : handMix(C.joint, C.seed, S.tone * 0.5);
+      handTube(B.pig, cp, rad, B.n(4, 3), (k) => handLit(shoot && !S.dry ? handMix(old, cc, k * 4) : cc, 0.15));
+      const nl = B.n(shoot ? sh.n : st.n, 2), plan = shoot ? sh : st, tone = 0.86 + 0.24 * rnd();
+      for (let j = 0; j < nl; j++) {
+        const x = nl > 1 ? j / (nl - 1) : 0, k = Math.min(1, plan.from + (plan.to - plan.from) * x + plan.uneven * (rnd() - 0.5)), p = handAlong(cp, k), spear = shoot && j === nl - 1;
+        if (!shoot && B.whole()) sheath(B, cp, Math.max(0.004, k - st.sheath), k, rad, j ? coat : old, coat, ring);
+        if (low && rnd() < 0.35) continue;
+        const a = dirs + j * 3.1416 + (rnd() - 0.5) * 1.1, el = Math.min(1.45, Math.asin(Math.max(-1, Math.min(1, p.dir[1]))) - (spear ? 0.14 : plan.out[0] + plan.out[1] * rnd()) * (low ? 1.35 : 1));
+        const len = Math.min(T.blade.len, H * 0.45) * (plan.long[0] + (plan.long[1] - plan.long[0]) * x) * (0.75 + 0.4 * rnd());
+        strap(B, p.at, a, el, len, T.blade.wid * (0.85 + 0.3 * rnd()), T.blade.arch * (0.3 + rnd()) * (low ? 3 : 1), tone * (0.94 + 0.12 * rnd()), rnd);
+        if (!B.whole() || low) continue;
+        const out = handDir(a, 0), across = [-out[2], 0, out[0]];
+        for (const g of [-1, 1]) handSliver(B.pig, _hdAdd(p.at, _hdMul(across, g * 0.0012)), _hdUnit(_hdAdd(_hdMul(across, -g * 0.35), _hdMul(out, -0.9))), p.dir, 0.0026, 0.0009, 0, claw, claw);
+      }
+      if (shoot) continue;
+      const from = B.pig.pos.length;
+      T.head(B, cp, az, rnd);
+      G.pull(B.pig, from, cp[cp.length - 1], W * 0.77);
+    }
+    // Last year's blades on the ground among the stems: short, bent, no two alike.
+    for (let i = 0; i < (B.whole() ? T.thatch : 0); i++) {
+      const az = rnd() * 6.283, r = foot * 1.1 * Math.sqrt(rnd());
+      G.blade(B, [Math.cos(az) * r, 0.004, Math.sin(az) * r], rnd() * 6.283, 0.1 + 0.5 * rnd(), T.blade.len * (0.25 + 0.4 * rnd()), 0.4 + 0.5 * rnd(), rnd, true);
+    }
+  }
+
   const KINDS = {
     'pascopyrum smithii': {
-      green: '#86a3a0', head: flat, foot: 0.4, apart: 1, spread: 0.42, tall: [0.76, 0.24], culms: [22, 20, 6], thick: 0.0012,
-      blade: { n: 8, far: 6, len: 0.17, most: 0.3, wid: 0.005, lean: 0.8, arch: 0.3, cols: 2, fat: 1.6 },
-      stem: { n: 4, to: 0.62, len: 0.17, out: 0.55, uneven: 0.08, sheath: 0.13, wrap: 1.3, knee: 1.6 }, shoots: 25, thatch: 8, spike: 0.105, over: 1, fling: 0.15,
+      green: '#7490a0', head: flat, build: colony, stand: [21, 38, 9, 14], foot: 0.44, spread: 0.6, lean: 0.07, tall: [0.78, 0.22], thick: 0.0012, thatch: 9, spike: 0.105,
+      blade: { len: 0.155, wid: 0.005, arch: 0.3 },
+      stem: { n: 4, from: 0.14, to: 0.6, out: [0.45, 0.45], long: [0.8, 1], uneven: 0.05, sheath: 0.135 },
+      shoot: { n: 5, from: 0.2, to: 1, tall: [0.24, 0.24], out: [0.4, 0.5], long: [0.6, 1.1], uneven: 0.06 },
       joint: 0.0065, seed: 0.0195,
-      col: { culm: '#a4bfaa', sheath: '#8aa79a', joint: '#6f7f58', h0: '#93bd8f', h1: '#cbe3bb', h2: '#f4fbe9', top: '#dcecab', tip: '#6e4640', pad: '#bcd694', axis: '#a8cbac',
-             low: '#a08a72', seed: '#d9bf90', dry: '#c4b48e', anther: '#e8dc7c', r0: '#b8925f', r1: '#e4c898', r2: '#faecca', rn: '#8e6058', rt: '#74503e' },
+      col: { culm: '#9db8a2', sheath: '#92ad94', joint: '#8a8560', claw: '#8a4a58', h0: '#84a87a', h1: '#b5cb9c', h2: '#d8e4c1', top: '#c1d194', tip: '#6e4640', pad: '#a9c486', axis: '#9dc0a2',
+             low: '#a08a72', thatch: '#90806a', seed: '#d9bf90', dry: '#c4b48e', anther: '#e8dc7c', r0: '#b8925f', r1: '#e4c898', r2: '#faecca', rn: '#8e6058', rt: '#74503e' },
       say: { skin: 'glaucous' } },
   };
   HAND_MODELS['pascopyrum smithii'] = G.model('pascopyrum smithii', KINDS['pascopyrum smithii']);

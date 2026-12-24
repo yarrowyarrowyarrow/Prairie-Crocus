@@ -8,6 +8,7 @@ for the before-and-after sheets of the plants made by hand (F369; V4.48 on).
     python tools/hand_models/shoot.py OUT --root OLD/html NAMES # the same pictures from another checkout's viewer
     python tools/hand_models/shoot.py OUT --woody "Prunus virginiana"   # a tree or shrub whose parts are made by hand
     python tools/hand_models/shoot.py OUT --loupe 12,4 "Carex retrorsa" # one of its heads, 12 cm and 4 cm across
+    python tools/hand_models/shoot.py OUT --bed 5 "Carex retrorsa" "Carex aurea"  # five of each in one bed, from its edge
 
 For each plant, from ``shots.json`` beside this file: in the middle of its
 flowering, a close picture of its flowers, one of the whole plant and one from
@@ -42,6 +43,12 @@ lens, so many centimetres across: at 4 cm a millimetre is 20 pixels, and one
 spikelet can be laid beside its photograph at the same size
 (``compare.py``). It reads no row of ``shots.json`` but the flowering month.
 
+``--bed 5`` (V4.88) is a person at the edge of a bed: five of every plant named,
+the low in front, drawn as a yard draws them, the nearest whole and the rest
+as their pictures. It shows what a plant alone in front of the camera does not:
+dead leaves that lie as straight spokes, stems that vanish between a tuft and
+its heads, a clump too thin or too bright beside its neighbours.
+
 It plans nothing, uses a throwaway database and reaches no network. It needs
 Node with Playwright and a Chromium (as the render tests do). Dev tool: nothing
 in ``src/`` imports it and the installers leave ``tools/`` out.
@@ -50,6 +57,7 @@ in ``src/`` imports it and the installers leave ``tools/`` out.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -333,6 +341,91 @@ def loupe_jobs(names: list, out: Path, fields: tuple, months: tuple = (), up: tu
     return routes, shots
 
 
+#: A person at the edge of a bed: how high their eye is, how much of the picture's
+#: height it holds (degrees), and the picture (pixels).
+EYE, EYE_LENS, WIDE = 1.5, 40.0, (1600, 900)
+
+
+def drifts(sizes: list, each: int = 5) -> tuple:
+    """Where ``each`` of every plant stand in one bed: (places, width, depth).
+    ``sizes`` is each kind's (width, height) in metres; a place is (which kind,
+    metres to the right of the bed's middle, metres back from its front). The
+    low stand in front. A kind is one drift, its plants by turns a little in
+    front and a little behind, and every row of drifts is in the middle."""
+    step = [max(0.95 * w, 0.24) for w, _ in sizes]
+    room = [q * (1 + 0.5 * (each - 1)) for q in step]
+    most = max(max(room), 1.5 * math.sqrt(sum(r * q * 1.2 for r, q in zip(room, step))))
+    places, width, back, row = [], 0.0, 0.0, []
+
+    def plant() -> None:
+        nonlocal width, back
+        long, deep = sum(room[k] for k in row) + 0.12 * (len(row) - 1), max(step[k] for k in row)
+        x = -long / 2
+        for k in row:
+            places.extend((k, x + step[k] * (0.5 + 0.5 * i), back + step[k] * (0.3 if i % 2 else 0.65)) for i in range(each))
+            x += room[k] + 0.12
+        width, back = max(width, long), back + deep * 1.05
+
+    for k in sorted(range(len(sizes)), key=lambda k: sizes[k][1]):
+        if row and sum(room[j] for j in row) + room[k] > most:
+            plant()
+            row = []
+        row.append(k)
+    plant()
+    return places, width, back
+
+
+def bed_eye(places: list, sizes: list) -> tuple:
+    """(metres off the bed's front, degrees down) for an eye at ``EYE`` that has
+    every plant of ``drifts`` in the picture, from as near as that can be."""
+    tall = EYE_LENS / 2
+    wide = math.degrees(math.atan(math.tan(math.radians(tall)) * WIDE[0] / WIDE[1]))
+    back = 1.0
+    while True:
+        foot = max(math.degrees(math.atan2(EYE, back + z)) for _, _, z in places)
+        head = min(math.degrees(math.atan2(EYE - sizes[k][1], back + z)) for k, _, z in places)
+        side = max(math.degrees(math.atan2(abs(x) + sizes[k][0] / 2, back + z)) for k, x, z in places)
+        if back > 12 or (foot - head) / 2 < 0.94 * tall and side < 0.94 * wide:
+            return round(back, 2), (foot + head) / 2
+        back += 0.05
+
+
+def bed_jobs(names: list, out: Path, each: int = 5, months: tuple = (), by_rule: bool = False) -> tuple:
+    """(routes, shots): ``each`` of every plant named in one bed, as a person at
+    its edge sees them, one picture a month (the first plant's flowering month
+    where none is given)."""
+    import model_references as mr
+    rows = {r["scientific_name"]: r for r in json.loads(
+        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    routes, shots, plan = {}, [], spec()
+    what = mr.slug(names[0]) if len(names) == 1 else "bed"
+    for month in months or (flower_month(rows[names[0]], plan.get(names[0], {})),):
+        scenes = [mr.scene_for(rows[n], 1, month, by_rule=by_rule) for n in names]
+        own = [subject_of(scene, rows[n])[0] for scene, n in zip(scenes, names)]
+        sizes = [(float(p.get("canopy_m") or 0.3), float(p.get("height_m") or 0.3)) for p in own]
+        places, width, depth = drifts(sizes, each)
+        scene = scenes[0]
+        # (The scene's y runs north, away from the eye.)
+        scene["plants"] = [dict(copy.deepcopy(own[k]), id=i + 1, x=round(x, 3), y=round(z, 3))
+                           for i, (k, x, z) in enumerate(places)]
+        scene["structures"] = [q for q in scene.get("structures") or [] if q.get("struct_id") != "pond"]
+        # A bed with round corners, a hand's breadth or two wider than what grows in it.
+        ring = []
+        for turn in (math.radians(9 * k) for k in range(40)):
+            ring.append([round((width / 2 + 0.3) * math.copysign(abs(math.cos(turn)) ** 0.4, math.cos(turn)), 2),
+                         round(depth / 2 + (depth / 2 + 0.3) * math.copysign(abs(math.sin(turn)) ** 0.4, math.sin(turn)), 2)])
+        scene["surfaces"] = [q for q in scene.get("surfaces") or [] if q.get("kind") != "water"]
+        scene["surfaces"].append({"kind": "bed", "ring": ring})
+        name = f"{what}_m{month}_bed" if what != "bed" else f"bed_m{month}"
+        url = f"/__yard/{name}.json"
+        routes[url] = scene
+        back, down = bed_eye(places, sizes)
+        shots.append({"name": name, "scene": url, "at": [0, EYE, back], "fov": EYE_LENS,
+                      "looks_at": [0, round(EYE - 3 * math.tan(math.radians(down)), 3), round(back - 3, 3)],
+                      "px": WIDE[0], "tall": WIDE[1], "out": str(out / f"{name}.jpg")})
+    return routes, shots
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("out")
@@ -347,11 +440,14 @@ def main(argv=None) -> int:
                          "every one its picture")
     ap.add_argument("--woody", action="store_true",
                     help="trees and shrubs: the rows of woody_shots.json and a shrub's cameras")
-    ap.add_argument("--months", default="", help="with --woody: only these months of each row, as 5,8; with --loupe: "
-                                                 "these months in place of the flowering one")
+    ap.add_argument("--months", default="", help="with --woody: only these months of each row, as 5,8; with --loupe or "
+                                                 "--bed: these months in place of the flowering one")
     ap.add_argument("--loupe", default="", metavar="CM,CM",
                     help="a magnifier in place of the views: the plant's thickest cluster nearest the camera, each "
                          "picture that many centimetres across (12,4)")
+    ap.add_argument("--bed", type=int, default=0, metavar="N",
+                    help="in place of the views: N of every plant named in one bed, as a person at its edge sees them "
+                         "(5; in the months of --months, or the first one's flowering month)")
     ap.add_argument("--up", default="0.6,1.01",
                     help="with --loupe: between which heights to look for it, as shares of the plant's top (0.1,0.3 is "
                          "a stem and its joints)")
@@ -388,6 +484,8 @@ def main(argv=None) -> int:
     if args.woody:
         routes, shots = woody_jobs(names, out, by_rule=args.by_rule, turn=args.turn, views=views,
                                    months=months, kind=args.kind)
+    elif args.bed:
+        routes, shots = bed_jobs(names, out, each=args.bed, months=months, by_rule=args.by_rule)
     elif args.loupe:
         low, high = (float(x) for x in args.up.split(","))
         routes, shots = loupe_jobs(names, out, tuple(float(x) for x in args.loupe.split(",")), months=months,
@@ -401,7 +499,7 @@ def main(argv=None) -> int:
                 shot.update(at=stood[shot["name"]]["at"], looks_at=stood[shot["name"]]["looks_at"], part=None)
     job = out / "job.json"
     asked = {"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail, "still": bool(args.woody)}
-    if args.loupe:
+    if args.loupe or args.bed:
         asked["still"] = True               # a head swings by more than the magnifier is across
     job.write_text(json.dumps(asked), encoding="utf-8")
     server = ry.Server(routes, viewer_root=args.root) if args.root else ry.Server(routes)
@@ -430,7 +528,7 @@ def main(argv=None) -> int:
     print(f"{taken} of {len(shots)} pictures in {out}" + (f" ({before} counted before)" if before else ""))
     try:                                   # one picture a plant to look at, where PIL is installed
         import sheets
-        for path in ([shot["out"] for shot in shots] if args.loupe else [] if args.woody
+        for path in ([shot["out"] for shot in shots] if args.loupe or args.bed else [] if args.woody
                      else sheets.strips(names, out)):   # a strip is a herb's three views
             print(f"  look at {path}")
     except ImportError:

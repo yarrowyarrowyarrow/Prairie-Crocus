@@ -6,7 +6,8 @@ plants made by hand. If one of them missed a plant, or stood it inside its
 neighbour, the look it was made for would be of nothing. ``greens.py`` says how
 far a crown's green is from its photographs', and the viewer's table of tints
 was written from it. ``shoot.py --loupe`` and ``compare.py`` (V4.88) put one
-spikelet beside its photograph, and read the colour of either.
+spikelet beside its photograph, and read the colour of either, and ``--bed``
+stands five of each plant in one bed.
 """
 
 from __future__ import annotations
@@ -180,6 +181,51 @@ class TheLoupe(unittest.TestCase):
         self.assertEqual(got["dark"][0], "#28140a")
         self.assertEqual(got["middle"], ("#c86432", 20, 0.75, 0.78))
         self.assertEqual(got["light"][2:], (0.0, 0.98))
+
+
+class TheBed(unittest.TestCase):
+    #: (width, height) of a mat, five middling plants, a tall one: metres.
+    SIZES = [(0.15, 0.15), (0.9, 1.4), (0.45, 0.6), (0.45, 0.5), (0.75, 0.7), (0.6, 0.6), (0.45, 0.9)]
+
+    def test_no_plant_stands_in_another_and_the_low_are_in_front(self):
+        places, width, depth = shoot.drifts(self.SIZES, 5)
+        self.assertEqual(sorted(k for k, _, _ in places), sorted(list(range(7)) * 5))
+        for i, (k, x, z) in enumerate(places):
+            self.assertLessEqual(abs(x), width / 2)
+            self.assertTrue(0 < z < depth)
+            for j, u, v in places[:i]:
+                near = 0.5 * min(self.SIZES[k][0], self.SIZES[j][0])
+                self.assertGreater(math.hypot(x - u, z - v), near, "one is inside another")
+        back = [min(z for k, _, z in places if k == kind) for kind in (0, 3, 6, 1)]
+        self.assertEqual(back, sorted(back), "the taller stand behind")
+
+    def test_the_eye_has_all_of_them_in_the_picture(self):
+        """From as near as that can be: a mat is not looked at from across the yard."""
+        tall, wide = math.radians(shoot.EYE_LENS / 2), shoot.WIDE[0] / shoot.WIDE[1]
+        for sizes in ([self.SIZES[0]], [self.SIZES[1]], self.SIZES):
+            places, _, _ = shoot.drifts(sizes, 5)
+            back, down = shoot.bed_eye(places, sizes)
+            self.assertLess(back, 4)
+            for k, x, z in places:
+                for up in (0.0, sizes[k][1]):
+                    off = math.degrees(math.atan2(shoot.EYE - up, back + z)) - down
+                    self.assertLess(abs(math.radians(off)), tall, "above the picture, or below it")
+                self.assertLess(math.atan2(abs(x), back + z), math.atan(math.tan(tall) * wide), "beside it")
+
+    def test_a_bed_a_month_with_five_of_every_plant(self):
+        temp_db()
+        names = ["Carex utriculata", "Elymus trachycaulus"]
+        routes, shots = shoot.bed_jobs(names, Path("out"), months=(6, 9))
+        self.assertEqual([s["name"] for s in shots], ["bed_m6", "bed_m9"])
+        for s in shots:
+            scene = routes[s["scene"]]
+            self.assertEqual(len({p["id"] for p in scene["plants"]}), 10)
+            self.assertEqual({p["species"] for p in scene["plants"]}, {n.lower() for n in names})
+            self.assertNotIn("pond", [q.get("struct_id") for q in scene["structures"]])
+            self.assertEqual([q["kind"] for q in scene["surfaces"] if q["kind"] in ("bed", "water")], ["bed"])
+            self.assertEqual((s["px"], s["tall"]), shoot.WIDE)
+        _, one = shoot.bed_jobs(names[1:], Path("out"))
+        self.assertEqual([s["name"] for s in one], ["elymus_trachycaulus_m6_bed"])
 
 
 if __name__ == "__main__":

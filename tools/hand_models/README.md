@@ -113,6 +113,16 @@ python tools/hand_models/compare.py colour PHOTO.jpg 0.42,0.40,0.50,0.52        
 **Do this in the first round**: every flower called finished in the picture of the whole
 plant has been wrong beside its photograph at one size.
 
+**`--bed 5`** (V4.88) is the other end of it: five of every plant named in one bed, as a
+person at its edge sees them. A plant alone before the camera hides what this shows at
+once: dead leaves lying as straight spokes, stems that vanish between a tuft and its
+heads, a far picture paler than the plant beside it, a clump too thin among its kin.
+
+```bash
+python tools/hand_models/shoot.py S/look --bed 5 --months 6,8 "Carex retrorsa"             # carex_retrorsa_m6_bed.jpg, …_m8_bed.jpg
+python tools/hand_models/shoot.py S/look --bed 5 --months 7 "Carex retrorsa" "Carex aurea" # several together: bed_m7.jpg
+```
+
 **`far.py`** (V4.61) puts numbers to that: each plant drawn whole and as its far
 picture from the same place, and how much the far one covers, how much of it
 is in the wrong place (`apart`), how bright it is, how much light and dark is

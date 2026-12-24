@@ -109,8 +109,9 @@
   // (of its height). `culms`: those with a head (whole plant, its other
   // variant, light). `thick`: a culm's radius at the ground (m). `blade`: how
   // many (whole, light), how long (m, and at most this share of the height),
-  // how wide (m), how far the outer ones lean, how far they arch, rows and
-  // columns, how much wider on the light plant. `stem`: the leaves up each
+  // how wide (m; at its foot 0.55 of that, or V4.88 the share `heel` says), how
+  // far the outer ones lean, how far they arch, rows and columns, how much
+  // wider on the light plant. `stem`: the leaves up each
   // culm (how many, how far up, how long; how far `out` from it they stand and
   // how `uneven` their places are; V4.88: `sheath`, the share of the culm each
   // is wrapped round below its blade, `wrap` and `knee` how much thicker than
@@ -218,9 +219,10 @@
       if (far >= LIM) len *= 0.85;
     }
     const roll = (rnd() - 0.5) * 1.8, tw = (rnd() - 0.5) * (bl.curl || 1.2), sh = 0.8 + 0.3 * rnd();
+    const heel = bl.heel == null ? 0.55 : bl.heel, broad = bl.heel == null ? 4.5 : (1 - heel) * 10;
     handSheet(dead ? B.pig : B.leaf, o, handDir(az, el), handDir(az, el + 1.5708), {
       len: len, wid: bl.wid * B.n(1, bl.fat), rows: B.n(dead ? 3 : bl.rows || 6, 3), cols: B.n(dead ? 1 : bl.cols || 1, 1),
-      profile: (x) => (x < 0.1 ? 0.55 + 4.5 * x : x < 0.5 ? 1 : Math.pow(Math.max(0, (1 - x) / 0.5), 0.75)),
+      profile: (x) => (x < 0.1 ? heel + broad * x : x < 0.5 ? 1 : Math.pow(Math.max(0, (1 - x) / 0.5), 0.75)),
       bend: (x) => -arch * Math.pow(x, 1.6), cup: 0.45, twist: (x) => roll + tw * x, uv: 'par',
       col: dead ? () => handLit(_hdMul(C.thatch, sh), 0.3) : (x) => { const v = sh * (0.86 + 0.2 * x); return [v * 0.97, v, v * 0.9]; } });
   }
@@ -511,13 +513,16 @@
 
   // What a culm wears below each of its blades (V4.88, where a kind's `stem`
   // says `sheath`): a joint, at `a` of the way up it, and from there to `b`,
-  // where the blade leaves, the leaf's own foot rolled round it. `cc`: the culm.
+  // where the blade leaves, the leaf's own foot rolled round it. One tube, from
+  // under the culm's skin out round the joint, up the sheath and in again at its
+  // mouth, so that neither end is a cut one. `cc`: the culm.
   function jacket(B, cp, a, b, cc) {
-    const C = colours(), st = T.stem, L = _hdLen(_hdSub(cp[cp.length - 1], cp[0])) || 1, r = (k) => T.thick * (1 - 0.55 * k);
-    const at = (k) => handAlong(cp, Math.max(0, Math.min(1, k))).at, j = 0.0012 / L;
-    const skin = S.dry ? cc : handMix(C.sheath || C.culm, C.seed, S.tone * (1 - (T.stays || 0)));
-    handTube(B.pig, [at(a), at((a + b) / 2), at(b)], (k) => r(a + (b - a) * k) * (st.wrap || 1.3) * (1 + 0.12 * k), 5, handLit(skin, 0.25));
-    handTube(B.pig, [at(a - j), at(a + j)], r(a) * (st.knee || 1.6), 5, handLit(S.dry ? _hdMul(cc, 0.8) : handMix(C.joint || C.culm, C.seed, S.tone * 0.5), 0.15));
+    const C = colours(), st = T.stem, L = _hdLen(_hdSub(cp[cp.length - 1], cp[0])) || 1, j = 0.0012 / L, wrap = st.wrap || 1.3, knee = st.knee || 1.6;
+    const up = [a - 1.4 * j, a - 0.6 * j, a + 0.7 * j, a + 2 * j, b, b + 0.8 * j].map((k) => Math.max(0, Math.min(1, k))), out = [0.6, knee, knee, wrap, wrap * 1.12, 0.7];
+    const skin = handLit(S.dry ? cc : handMix(C.sheath || C.culm, C.seed, S.tone * (1 - (T.stays || 0))), 0.25);
+    const knot = handLit(S.dry ? _hdMul(cc, 0.8) : handMix(C.joint || C.culm, C.seed, S.tone * 0.5), 0.15);
+    const i = (k) => Math.round(k * 5);
+    handTube(B.pig, up.map((k) => handAlong(cp, k).at), (k) => T.thick * (1 - 0.55 * up[i(k)]) * out[i(k)], 5, (k) => (i(k) < 3 ? knot : skin));
   }
 
   function build(B, o) {

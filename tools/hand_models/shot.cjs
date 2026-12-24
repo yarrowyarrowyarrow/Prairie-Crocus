@@ -2,7 +2,8 @@
 //
 //   node shot.cjs <base url> <job.json>
 //
-// job: {px, shots: [{name, scene (a URL under the base), at, looks_at, fov, out}]}.
+// job: {px, shots: [{name, scene (a URL under the base), at, looks_at, fov, out}]}; a shot may
+// have its own `px`, and be `tall` pixels high where it is not square.
 // One page for the whole job, Detail at Lifelike (or the job's `quality`), each
 // picture taken by the viewer's own permaSnapshot. Run by shoot.py; see README.md.
 // `draw` 'parts' and 'pictures' are for a tree's or a shrub's parts made by
@@ -142,7 +143,7 @@ const fs = require('fs');
       const blowing = windUniforms.uWindAmp.value;
       let url = '';
       if (s.still) windUniforms.uWindAmp.value = 0;
-      try { url = window.permaSnapshot({ width: s.px, height: s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92 }); }
+      try { url = window.permaSnapshot({ width: s.px, height: s.tall || s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92 }); }
       finally { windUniforms.uWindAmp.value = blowing; }
       const whole = typeof handNearNow === 'function' ? handNearNow() : null;
       return { url: url, at: s.at, looks_at: s.looks_at, whole: whole ? whole.whole : null, cards: whole ? whole.cards : null,
