@@ -728,6 +728,22 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - Should see: as the sheets in [`plans/V4.83/`](plans/V4.83/_five.jpg). The onion's stems bent right over with lilac bells hanging, which turn up as they ripen; the fern coiled in April, a vase in July, rust in September and a few dark plumes in January; round heads of cream flowers on the milkweed, then pods with white silk; blue bells and pink buds hanging from arching lungwort; rings of blue-violet flowers one over another on the beardtongue.
   - Wrong if: the onion's threads, the milkweed's silk or the beardtongue's styles sparkle or vanish between one and three metres; the milkweed's white burns out in full sun; or the fern swings like a flag in the wind.
   - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
+- [ ] **The newest `walks/the-flowers.perma.geojson` → Year: 10 → ⚙ → Detail: Lifelike → 🚶 Walk → the Slender Wheatgrass, the Tall Anemone, the Smooth Sweet Cicely, the Fringed Loosestrife, the Roadside Agrimony and the Stinging Nettle → Season: April, June, July, August, October, January.**
+  - Should see: as the sheets in [`plans/V4.84/`](plans/V4.84/_six.jpg). Stiff flat spikes on the wheatgrass, straw by August; the anemone's thimbles turning to balls of cotton that last into winter; black needles in loose fans on the sweet cicely; yellow flowers nodding from thin stalks on the loosestrife, over bronze leaves in autumn; the agrimony's yellow wands and then its hanging burs; the nettle's tassels of seed in August.
+  - Wrong if: the wheatgrass's spikes, the sweet cicely's stamens or the nettle's bristles shimmer or vanish between one and three metres, or a tassel or a nodding flower swings stiffly like a board in the wind.
+  - From: [V4.84](plans/V4.84-the-last-six-likely-ones.md)
+- [ ] **Same walk → Season: July → Time of day: mid-morning → stand over a leafy plant (the Tall Lungwort, the Oval-leaf Milkweed, a strawberry) and lean in until a leaf fills a quarter of the picture → walk slowly round it.**
+  - Should see: a leaf that bulges between its veins with a net of finer ones, paler beneath, and a soft shine on the few leaves that face between you and the sun, moving from leaf to leaf as you go round. Compare with [the sheet](plans/V4.84/light.jpg).
+  - Wrong if: the shine sparkles, crawls or covers every leaf like dust; the fine net shimmers at one or two metres; or a yarrow or a silverweed shines like wax.
+  - From: [V4.84](plans/V4.84-the-last-six-likely-ones.md) (F395)
+- [ ] **Open a design of your own with a full bed → View → 3D Preview… → Year: 10 → Season: July → ⚙ → Detail: Lifelike → 🚶 Walk → stand two steps from the bed and look down into it, then walk away from it to ten metres.**
+  - Should see: a bed that is darker toward the ground than at its top, as a real one is, and the same bed no lighter or darker as its plants change to their pictures at about five metres.
+  - Wrong if: the foot of the bed is a black hole, its flowers low down are grey, or a line of brightness moves through the bed as you walk.
+  - From: [V4.84](plans/V4.84-the-last-six-likely-ones.md) (F395)
+- [ ] **Same bed → Ctrl+Shift+F for the frame-rate readout → stand among the plants, at Balanced and at Lifelike.**
+  - Should see: at least the rate V4.83 had. Drawn in software, plants close to took about half the time they did.
+  - Wrong if: it is slower among plants than V4.83 was. Send a screenshot of the readout, which names the card.
+  - From: [V4.84](plans/V4.84-the-last-six-likely-ones.md) (F395)
 
 ### If the 3D will not draw
 

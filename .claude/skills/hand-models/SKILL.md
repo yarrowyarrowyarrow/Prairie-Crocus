@@ -209,6 +209,20 @@ Read this before step 3. Each cost a round of pictures at least once.
   again too long, the bearberry's shoots twice too tall. A head's width by its
   own flowers, too: the tall cinquefoil's was five of them across where the
   photographs show two or three (V4.75).
+- **Veins built that the viewer draws.** Since V4.84 the leaf shader draws a leaf's
+  bulge between its veins and their fine net from its `uv` alone. A small pleat of the
+  chunk's own on top of it is corrugated iron (the Tall Anemone took two rounds to
+  learn it). Build a vein only where it is sunk deep enough to change the outline.
+- **A surface nobody gave.** How a leaf shines is the catalogue's `leaf_surface`, and
+  most are blank; a blank is the average leaf, which has a gleam, and a yarrow or a
+  silverweed came out waxed. Read it off the sharpest photograph and say it in the
+  model: `skin: 'pubescent'`, `'glossy'` or `'glaucous'` beside its `stage`
+  (`15zk-cinquefoils.js`). Leave it out where the photographs do not show it. What the
+  catalogue records wins.
+- **A head one can see through.** The nettle's tassel was 30% seed across its width
+  where the photograph's is 75 to 85%: measure how much of a head's width is covered,
+  in both, before calling it done (V4.84). Seeds that lie square to their string are
+  seen edge on.
 - **A leaf like folded paper.** The leaf shader (`01c-leaves.js`) tilts the
   light by how `u` runs and draws a midrib where it is nought, so a lobed blade
   whose `u` starts again in the middle of each lobe is pleated whatever its
@@ -353,10 +367,10 @@ last release is needed for the pictures before.
 
 It gets a plant's **form** right: its parts, their number, where they stand,
 how they change through the year. Its maker's own reading of the first
-twenty-five is 6 to 7 of 10 against the owner's 9.8, and the missing points
-are the same on every plant: surface and light (a leaf is a lit sheet with a
-drawn midrib, a petal a tinted one), hair, and the gathered detail a
-photograph has. More plants made the same way do not close that. What would
-is work on the kit and the renderer that every model then inherits, judged on
-a real screen: raise it with the owner when a plant's form is right and it
-still reads as drawn.
+twenty-five was 6 to 7 of 10 against the owner's 9.8, and the missing points
+were the same on every plant: surface and light, hair, and the gathered detail a
+photograph has. More plants made the same way do not close that; work on the kit
+and the renderer does, and every model inherits it. V4.84 was the first of it: a
+leaf's face and shine, and a plant dark inside (F395). What is left is a petal's
+surface, hair and wax that are more than one number for a whole leaf, veins that
+arch, and a judgement on a real screen.
