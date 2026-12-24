@@ -88,16 +88,17 @@ function sheet(w) {
   w.eval('plantsGroup').traverse((o) => {
     const s = o.material && !Array.isArray(o.material) && o.material.userData.sprig;
     if (!s || got) return;
-    const m = o.material.map.image, n = null, look = [...w.eval('_SPRIG_LOOKS').values()].find((l) => l.map === o.material.map);
+    const m = o.material.map.image, look = [...w.eval('_SPRIG_LOOKS').values()].find((l) => l.map === o.material.map);
+    const px = w.eval('handPhotoPixels'), md = px(o.material.map), fd = px(look.faces);     // (they stay on the graphics card since V4.86)
     const f = look.faces.image, room = w.eval('SPRIG.room'), lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
     let leaf = 0, any = 0; const sum = [0, 0, 0], way = [0, 0, 0];
     for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) {
       const i = (y * f.width + x) * 4, j = (Math.min(m.height - 1, y * 2) * m.width + Math.min(m.width - 1, x * 2)) * 4;
-      if (m.data[j + 3] < 250) continue;
+      if (md[j + 3] < 250) continue;
       any++;
-      if (f.data[i + 3] < 240) continue;
+      if (fd[i + 3] < 240) continue;
       leaf++;
-      for (let k = 0; k < 3; k++) { sum[k] += lin(m.data[j + k]) / room; way[k] += f.data[i + k] / 127.5 - 1; }
+      for (let k = 0; k < 3; k++) { sum[k] += lin(md[j + k]) / room; way[k] += fd[i + k] / 127.5 - 1; }
     }
     const tint = s.state === 'leaf' || s.state === 'turn' ? w.sprigTint(look.row, look.ref) : [1, 1, 1], ref = [look.ref.r, look.ref.g, look.ref.b].map((v, k) => v * tint[k]);
     got = { state: s.state, covered: any / (f.width * f.height), leaf: leaf / Math.max(1, any), out: way.map((v) => v / Math.max(1, leaf)),

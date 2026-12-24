@@ -325,8 +325,9 @@ function speck(w, kind, it, bar) {
     const n = geo.attributes.position.count, uv = new w.Float32Array(n * 2);
     // Where the card's picture is opaque: a leaf or a twig of a branch end's (V4.64), or the foot of a painted twig.
     let u0 = 0.5, v0 = 0.02;
-    const sheet = mat.userData.sprig && mat.map.image;
-    if (sheet) for (let i = Math.floor(sheet.data.length / 16) * 4; i < sheet.data.length; i += 4) if (sheet.data[i + 3] === 255) {
+    // (It stays on the graphics card since V4.86, and is read back.)
+    const sheet = mat.userData.sprig && mat.map.image, px = sheet && w.eval('handPhotoPixels')(mat.map);
+    if (sheet) for (let i = Math.floor(px.length / 16) * 4; i < px.length; i += 4) if (px[i + 3] === 255) {
       u0 = ((i / 4) % sheet.width + 0.5) / sheet.width; v0 = (Math.floor(i / 4 / sheet.width) + 0.5) / sheet.height; break;
     }
     for (let i = 0; i < n; i++) { uv[i * 2] = u0; uv[i * 2 + 1] = v0; }

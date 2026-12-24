@@ -759,11 +759,33 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-// Cap rendering at ~30 fps and skip entirely while the tab/window is hidden, so
-// the always-on wind sway doesn't peg a weak GPU or drain a laptop battery.
-// The bee fly-through runs at ~60 fps — first-person flight feels choppy at 30.
-let _lastFrame = 0;
-const _FRAME_MS = 1000 / 30;
+// How often a frame is drawn. None while the window is hidden; some thirty a
+// second while nobody stirs, so that the wind in the leaves neither works a weak
+// graphics card hard nor drains a laptop; and as often as the screen can show
+// them while something is being moved: the view, a slider, a walk.
+//
+// A frame can only be drawn on one of the screen's own ticks. Until V4.86 the
+// limits were 33.33 and 16.67 ms, which are two ticks and one of the commonest
+// screen there is, to the microsecond: whether a frame was let through was
+// chance, so a quiet view had frames 33 and 50 ms apart (23 a second) and a walk
+// 17 and 33 (38). It never looked smooth, on any computer, and 23 is so near what
+// 28-adapt.js calls slow that it drew the owner's park plainer on a graphics
+// card four fifths idle. These two lie between the ticks of any screen, and a
+// view being moved was held to thirty, which it no longer is.
+const PACE = {
+  lively: 9.5,               // ms: each tick up to 100 a second, every other one of a quicker screen's (60 to 100)
+  quiet: 26,                 // ms: 25 to 38 a second
+  after: 900,                // ms a view goes on being drawn so after it last moved
+};
+function frameDue(since, lively) { return since >= (lively ? PACE.lively : PACE.quiet); }
+let _lastFrame = 0, _livelyTill = 0;
+// Something moves, or will in a moment: `ms` from now at the least.
+function stayLively(ms) { _livelyTill = Math.max(_livelyTill, performance.now() + (ms || PACE.after)); }
+controls.addEventListener('change', () => stayLively());
+for (const what of ['pointerdown', 'wheel', 'keydown']) addEventListener(what, () => stayLively(), { capture: true, passive: true });
+// The time between frames, the last hundred of them (28-adapt.js).
+const _gaps = new Float32Array(100);
+let _gapNo = 0;
 renderer.setAnimationLoop((t) => {
   // V2.45b: 60 fps whenever there is WILDLIFE to watch, not just in the
   // first-person modes. The 30 fps cap was set before anything in the
@@ -774,9 +796,10 @@ renderer.setAnimationLoop((t) => {
   // V3.84: and only while one is in view (animalInView, 28-adapt.js, later).
   const watching = wildlifeGroup && wildlifeGroup.visible
     && (typeof animalInView === 'function' ? animalInView(t) : true);
-  const frameMs = (beeMode || walkMode || cinematic || watching)
-    ? 1000 / 60 : _FRAME_MS;
-  if (document.hidden || (t - _lastFrame) < frameMs) return;
+  const lively = beeMode || walkMode || cinematic || watching || t < _livelyTill
+    || (typeof quickBusyAt === 'function' && quickBusyAt() === Infinity);      // a scene on its way: every tick is one more to make it in
+  if (document.hidden || !frameDue(t - _lastFrame, lively)) return;
+  _gaps[_gapNo++ % _gaps.length] = t - _lastFrame;
   _lastFrame = t;
   // EVERY step below is inside the try, and `renderer.render` is outside it.
   // See _loopFault: a throw in here used to end the viewer permanently.

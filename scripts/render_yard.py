@@ -226,8 +226,8 @@ def run_live(srv: Server, page: str, *, timeout: int = 600) -> dict:
         raise RuntimeError("no Chromium or Chrome binary: set CHROME= to one")
     with tempfile.TemporaryDirectory(prefix="run_live_", ignore_cleanup_errors=True) as profile:
         proc = subprocess.Popen(
-            [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
-             "--use-angle=swiftshader", "--no-first-run", "--disable-background-networking", "--disable-component-update",
+            [chrome, "--headless", "--no-sandbox", "--disk-cache-size=1", "--disable-gpu-sandbox",
+             "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--no-first-run", "--disable-background-networking", "--disable-component-update",
              "--remote-debugging-port=0", f"--user-data-dir={profile}", srv.url(page)],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:

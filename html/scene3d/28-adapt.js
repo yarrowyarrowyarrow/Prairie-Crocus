@@ -10,18 +10,20 @@
 // * **What draws it.** The renderer WebGL reports; drawn in software (WARP,
 //   llvmpipe, SwiftShader), a line at the bottom says so, and how it is kept
 //   moving. The name goes to Python by the page's title, for the About box.
-// * **Detail from the measured frame rate.** Frames are counted for a few
-//   seconds once a scene has settled; while they come slower than SLOW_FPS a
-//   rung is taken: the pixel ratio to 1, softer shadows off (a cheaper filter,
+// * **Detail from the measured frame rate.** The time between frames is read for
+//   a few seconds once a scene has settled; while the middle one of those times
+//   is slower than SLOW_FPS (V4.86: until then it was how many frames came, and
+//   one long wait among sixty good ones, or the loop's own limit, read as a slow
+//   computer; see steadyFps) a rung is taken: the pixel ratio to 1, softer shadows off (a cheaper filter,
 //   a smaller map), the ground underfoot no longer followed blade by blade
 //   (V4.81, 02h-groundlook.js), the pixel ratio to 0.75, then the Detail list one step
 //   down (never below Stylised). Each rung once, never back up in a session,
 //   so it cannot see-saw; the person's own Detail choice is the ceiling, and a
 //   level lowered here is shown on the window's list (title message) and not
 //   saved as their choice.
-// * **60 frames only while an animal is in view** (animalInView, asked by the
-//   loop in 08-modes.js): wildlife anywhere in the scene had held every frame
-//   at 60, the cap's whole cost, with the animals behind the camera.
+// * **60 frames, in a view nobody moves, only while an animal is in it**
+//   (animalInView, asked by the loop in 08-modes.js): wildlife anywhere in the
+//   scene had held every frame at 60 with the animals behind the camera.
 //
 // The pure parts (isSoftwareRenderer, nextRung) run in node
 // (tests/test_graphics_adapt.py).
@@ -60,8 +62,16 @@ function nextRung(fps, ctx, taken) {
   return null;
 }
 
+// Frames a second by the middle of the times between them (ms), and null where
+// there are too few to say.
+function steadyFps(gaps) {
+  if (gaps.length < 3) return null;
+  const g = Array.from(gaps).sort((a, b) => a - b), n = g.length;
+  return 1000 / ((g[(n - 1) >> 1] + g[n >> 1]) / 2);
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { isSoftwareRenderer, nextRung, SLOW_FPS, DETAIL_FPS,
+  module.exports = { isSoftwareRenderer, nextRung, steadyFps, SLOW_FPS, DETAIL_FPS,
                      RUNGS };
 }
 
@@ -80,12 +90,8 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     window.permaRenderer = { webgl: true, name, software, mode };
     document.title = 'prairie-crocus:renderer:' + encodeURIComponent(name);
 
-    const state = { taken: [], fps: null, stepAt: 0, ms: 0, frames: 0 };
-    // three.js counts every render call (info.render.frame): the loop's
-    // frames, and now and then a snapshot's. Read, never wrapped, so the
-    // frame-rate readout's own wrap (26-perf.js) cannot undo it.
+    const state = { taken: [], fps: null, stepAt: 0, ms: 0, gaps: [] };
     let pushedAt = performance.now(), last = 0, lastFrame = 0;
-    const frameNow = () => renderer.info.render.frame;
     // A scene push builds geometry for a second or more: never counted.
     const setScene = window.permaSetScene;
     if (typeof setScene === 'function') {
@@ -165,14 +171,14 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       box.style.display = lines.length ? 'block' : 'none';
     }
 
-    // Counted from the loop's own frames, once a second. A second in which
-    // the next months were being made ready (28g-ahead.js, V4.86) says how
+    // Read off the loop's own frames (08-modes.js), once a second. A second in
+    // which the next months were being made ready (28g-ahead.js, V4.86) says how
     // busy the page was and not how fast it draws: it is left out, and never
     // the reason for plainer ground.
     setInterval(() => {
-      const t = performance.now(), was = last, from = lastFrame;
-      last = t; lastFrame = frameNow();
-      const restart = () => { state.ms = state.frames = 0; };
+      const t = performance.now(), was = last, from = Math.max(lastFrame, _gapNo - _gaps.length);
+      last = t; lastFrame = _gapNo;
+      const restart = () => { state.ms = 0; state.gaps = []; };
       if (state.held || document.hidden || t - pushedAt < SETTLE_MS) { restart(); return; }
       const rungWas = state.taken[state.taken.length - 1];
       const wait = rungWas === 'detail' || rungWas === 'shadows'
@@ -180,9 +186,10 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       if (state.stepAt && t - state.stepAt < wait) { restart(); return; }
       if (!was || (typeof quickBusyAt === 'function' && quickBusyAt() > was)) return;
       state.ms += t - was;
-      state.frames += lastFrame - from;
-      if (state.ms < WINDOW_MS) return;
-      state.fps = state.frames * 1000 / state.ms;
+      for (let i = from; i < lastFrame; i++) state.gaps.push(_gaps[i % _gaps.length]);
+      const fps = state.ms < WINDOW_MS ? null : steadyFps(state.gaps);
+      if (fps === null) return;
+      state.fps = fps;
       restart();
       const rung = nextRung(state.fps, ctxNow(), state.taken);
       if (rung) take(rung);
@@ -208,8 +215,8 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
 }
 
 // Whether any animal is inside the camera's view, worked out at most every
-// 400 ms (the loop asks every frame). With none in view the loop keeps its
-// 30-frame cap; an animal behind the camera beats its wings unseen.
+// 400 ms (the loop asks every frame). With none in view a view nobody moves is
+// drawn some thirty times a second; an animal behind the camera beats its wings unseen.
 let _inViewAt = -1e9, _inView = false;
 function animalInView(t) {
   if (t - _inViewAt < 400) return _inView;

@@ -191,6 +191,28 @@ function sayDepthAgain() {
   // Which sides are left out is lost with it; every material says its own.
   st.disable(renderer.getContext().CULL_FACE); st.setFlipSided(true); st.setFlipSided(false);
 }
+
+// ── A picture nothing shows through (V4.86) ─────────────────────────────────
+//
+// three.js always asks for a canvas that can be seen through, whatever it is
+// told, and the browser lays it over the page. A plant drawn from its picture
+// writes how much of itself is there at each edge (alphaToCoverage: that is what
+// softens it), and that stayed in the canvas: a dot a third see-through, on a
+// page of #cfe3f2. So every far plant wore a pale outline and every crown was
+// salted with white, worst by night, from V4.56 on. The owner, 24 December 2026:
+// *"I also dislike the white/light border the plants have from a distance"*.
+// None of our own pictures had it: they are read from the canvas, and a JPEG has
+// nothing behind it.
+//
+// So when a frame is drawn its dots are made solid, all at once, and their
+// colours are left as they are.
+function closeTheCanvas() {
+  const gl = renderer.getContext(), st = renderer.state.buffers.color;
+  st.setClear(0, 0, 0, 1);
+  gl.colorMask(false, false, false, true);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  st.setMask(false); st.setMask(true);   // (three.js keeps its own record of the mask: this says it whatever that was)
+}
 {
   const draw = renderer.render;
   let shadows = null;
@@ -202,6 +224,7 @@ function sayDepthAgain() {
     }
     sayDepthAgain();
     draw.apply(this, of);
+    if (!renderer.getRenderTarget()) closeTheCanvas();
   };
 }
 
