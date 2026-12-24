@@ -362,33 +362,35 @@ class TheWindow(unittest.TestCase):
         win._push_scene()
 
     def test_the_years_are_worked_out_once_it_rests(self):
+        """Beside the window since V4.86 (``scene3d_make_flow``)."""
         from src import scene3d_ahead_flow as ahead_flow
+        from src import scene3d_make_flow as make_flow
         self.assertEqual(ahead_flow.YEARS, _YEARS)
         win, _captured = self._window()
         win._push_scene()
-        rest, work = win._ahead_timers
+        rest, before = win._ahead_timers[0], _done(win._memo)
         self.assertTrue(rest.isActive())
-        self.assertFalse(work.isActive())
         rest.timeout.emit()                     # the sliders have rested
-        self.assertTrue(work.isActive())
-        for _ in range(10000):
-            if not work.isActive():
-                break
-            ahead_flow._piece(win)
-        self.assertFalse(work.isActive(), "it never finished")
-        self.assertFalse(scene_memo.work_ahead(win._memo, _YEARS))
+        win._maker.finish(make_flow.AHEAD)
         done = _done(win._memo)
+        self.assertNotEqual(done, before, "nothing was worked out")
+        self.assertFalse(scene_memo.work_ahead(win._memo, _YEARS),
+                         "it never finished")
         self._tick(win, win._year, 20)
         self.assertEqual(_done(win._memo), done, "year 20 worked out again")
 
     def test_a_push_stops_it_and_rests_again(self):
         win, _captured = self._window()
         win._push_scene()
-        rest, work = win._ahead_timers
+        rest = win._ahead_timers[0]
+        rest.stop()
         rest.timeout.emit()
-        self.assertTrue(work.isActive())
+        self.assertTrue(win._ahead_todo)
+        turn = win._ahead_turn
         self._tick(win, win._month, 4)
-        self.assertFalse(work.isActive())
+        self.assertEqual(win._ahead_todo, [])
+        self.assertNotEqual(win._ahead_turn, turn,
+                            "what was in hand is still somebody's")
         self.assertTrue(rest.isActive())
 
     def test_closing_the_window_stops_it(self):
@@ -403,6 +405,7 @@ class TheWindow(unittest.TestCase):
         """The cards follow the plants standing, not the year (V4.45, F383):
         in this design every kind stands until year 20, when the last
         Ascending Milkvetch has been shaded out."""
+        from src import scene3d_make_flow as make_flow
         win, captured = self._window()
         built = []
 
@@ -423,6 +426,7 @@ class TheWindow(unittest.TestCase):
             self.assertEqual(built, [5, 20])
             self.assertEqual(sent(), 5, "the viewer holds one set: each sent")
             win._on_photos_warmed()              # a photo: every card anew
+            win._maker.finish(make_flow.FOLLOWS)
             self._tick(win, win._year, 20)
             self.assertEqual(built, [5, 20, 5, 20])
             win.refresh()                        # opened again: anew too

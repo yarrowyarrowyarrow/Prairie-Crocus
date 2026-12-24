@@ -141,6 +141,7 @@ class TheWindow(unittest.TestCase):
         win._push_scene()
 
     def test_a_month_an_hour_or_a_year_sends_no_cards(self):
+        from src import scene3d_make_flow as make_flow
         win, captured = self._window()
         built = []
 
@@ -158,6 +159,7 @@ class TheWindow(unittest.TestCase):
             self.assertEqual((len(built), self._cards(captured)), (1, 1),
                              "the same plants stand: no cards (V4.45)")
             win._on_photos_warmed()
+            win._maker.finish(make_flow.FOLLOWS)     # beside the window (V4.86)
             self.assertEqual(self._cards(captured), 2, "a photo came")
             win.refresh()
             self.assertEqual(self._cards(captured), 3, "opened again")
