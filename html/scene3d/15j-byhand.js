@@ -592,15 +592,15 @@ const _HAND_MATS = {};
 // with the season under it), and `wind`, how far it gives to the wind where it
 // is stiffer than a herb.
 function handMaterial(kind, surf, host, how) {
-  const under = kind === 'leaf' && how && how.under, wind = (how && how.wind) || HAND_WIND;
-  const own = (under ? '|u' + under.join(',') : '') + (wind !== HAND_WIND ? '|w' + wind : '');
+  const under = kind === 'leaf' && how && how.under, wind = (how && how.wind) || HAND_WIND, afloat = !!(how && how.afloat);      // (what floats is no darker inside: 15ib-handdepth.js)
+  const own = (under ? '|u' + under.join(',') : '') + (wind !== HAND_WIND ? '|w' + wind : '') + (afloat ? '|f' : '');
   const key = kind + '|' + (kind === 'leaf' ? surf || 'matte' : '') + (host ? '|host' : '') + own;
   if (_HAND_MATS[key]) return _HAND_MATS[key];
   let mat;
   if (kind === 'leaf') {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.herbLeaf, {
       vertexColors: true, detail: '', skin: surf || 'matte', roughness: (LEAF_SKIN[surf] || LEAF_SKIN.matte).rough, wind: wind,
-      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, bare: LEAF_BARE, host: !!host }));
+      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, bare: afloat ? 1 : LEAF_BARE, host: !!host }));
   } else {
     mat = plantMaterial({ roughness: kind === 'fuzz' ? 0.72 : 0.5, vertexColors: true,
                           doubleSide: true, wind: wind, host: !!host });
