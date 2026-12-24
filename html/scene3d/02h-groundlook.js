@@ -164,7 +164,7 @@ gdT = normalize( vGdTan - gdN * dot( gdN, vGdTan ) ); gdB = cross( gdN, gdT );
 #else
 vec2 gdM = vec2( vGdW.x, - vGdW.z );
 #ifdef GD_STEEP
-gdM += vec2( gdN.x, - gdN.z ) * vMapUv.x;                     // down a bank's face the square runs on, by how high over the ground it is
+gdM += vMapUv;                                                // down a bank's face the square runs on (02j-snow.js)
 #endif
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )

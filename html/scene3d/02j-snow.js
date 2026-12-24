@@ -24,7 +24,7 @@
 //   snowTopAt(x, y)   how far over the ground its top is, 0 where there is none.
 //                     What lies on top asks: an animal, a ring round a plant.
 //                     terrainHeightAt stays the ground's, where the plants stand.
-//   buildSnow(group, sc)
+//   buildSnow(group, sc)      and on what is raised: snowOnRoofs(group, roofs)
 //
 // Stylised detail keeps the painted white, as every ground does.
 
@@ -169,13 +169,17 @@ function buildSnow(group, sc) {
   const xs = _snowLines(b.min_x - 1, b.max_x + 1, step, b.min_x - L.beyond, b.max_x + L.beyond), ys = _snowLines(b.min_y - 1, b.max_y + 1, step, b.min_y - L.beyond, b.max_y + L.beyond);
   const nx = xs.length, ny = ys.length, pos = new Float32Array(nx * ny * 3), uv = new Float32Array(nx * ny * 2), gone = new Uint8Array(nx * ny), idx = [];
   for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k++) {
-    let x = xs[i], y = ys[j], high;
+    let x = xs[i], y = ys[j], high, downX = 0, downY = 0;
     const cell = Math.max(xs[Math.min(nx - 1, i + 1)] - xs[Math.min(nx - 2, i)], ys[Math.min(ny - 1, j + 1)] - ys[Math.min(ny - 2, j)]), rim = Math.min(i, j, nx - 1 - i, ny - 1 - j) === 0;
     const e = swept.length ? _snowEdge(swept, x, y, cell + 1.2) : null, close = e && e.d < cell * 0.95;
     if (e && e.inside) {
       // Under what is shovelled; the last ones close in to the edge, so that it is steep.
       gone[k] = 1; high = -L.under;
-      if (close && e.d > 1e-6) { const g = L.steep / e.d; x = e.px + (x - e.px) * g; y = e.py + (y - e.py) * g; }
+      if (close && e.d > 1e-6) {
+        const g = L.steep / e.d, face = (_snowLying(s, e.px, e.py) + L.under) / L.steep;
+        downX = (x - e.px) * g * face; downY = (y - e.py) * g * face;             // how far down its face, and which way that is
+        x = e.px + (x - e.px) * g; y = e.py + (y - e.py) * g;
+      }
     } else {
       if (close) { x = e.px; y = e.py; }
       const d = e ? (close ? 0 : e.d) : 9, out = Math.max(b.min_x - x, x - b.max_x, b.min_y - y, y - b.max_y, 0);
@@ -183,7 +187,7 @@ function buildSnow(group, sc) {
       high = Math.max(0.012, _snowLying(s, x, y) * (d < 0.9 ? (close ? 0.92 : 1) + 0.5 * Math.exp(-Math.pow((d - 0.32) / 0.26, 2)) * (0.35 + 1.3 * s.waves[1](x / 11, y / 11)) : 1));
       high = rim ? -L.under : high * (1 - 0.9 * _snowSmooth((out - (L.beyond - L.fade)) / L.fade));
     }
-    pos[k * 3] = x; pos[k * 3 + 1] = groundHeightAt(x, y, t) + high; pos[k * 3 + 2] = -y; uv[k * 2] = high;
+    pos[k * 3] = x; pos[k * 3 + 1] = groundHeightAt(x, y, t) + high; pos[k * 3 + 2] = -y; uv[k * 2] = downX; uv[k * 2 + 1] = downY;
   }
   for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
     const a = j * nx + i, c = a + nx;
@@ -200,6 +204,7 @@ function buildSnow(group, sc) {
   mesh.name = 'snow'; mesh.receiveShadow = true; mesh.renderOrder = 1;
   _snowBuries(group, b);
   group.add(mesh);
+  _snowOnBeds(group, sc);
   return mesh;
 }
 
@@ -211,6 +216,31 @@ function _snowBuries(group, b) {
     o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox);
     if (box.min.x > b.min_x - clear && box.max.x < b.max_x + clear && -box.max.z > b.min_y - clear && -box.min.z < b.max_y + clear) o.visible = false;
   });
+}
+
+// On a raised bed it is a loaf: over the soil's edge it is rounded down to the frame.
+function _snowOnBeds(group, sc) {
+  const pos = [], uv = [], idx = [], mat = snowMat('snow', { side: THREE.DoubleSide }), t = sc.terrain || null, d = _snow.deep * 0.9;
+  for (const s of sc.surfaces || []) {
+    if (!(s.lift_m > 0) || !s.ring || s.ring.length < 3 || !mat) continue;
+    const at = _waterRing(s.ring), n = at.length, from = pos.length / 3, rows = 6; let area = 0, round = 0;
+    at.forEach(([x, y], i) => { const q = at[(i + 1) % n]; area += (x * q[1] - q[0] * y) / 2; round += Math.hypot(q[0] - x, q[1] - y); });
+    const r = Math.min(0.2, 1.4 * area / round);                                             // and no wider than a narrow one allows
+    const put = (x, y, high, nx, ny) => { pos.push(x, groundHeightAt(x, y, t) + s.lift_m + high, -y); uv.push(nx * (d - high), ny * (d - high)); };
+    for (let k = 0; k <= rows; k++) {
+      const a = k / rows * Math.PI / 2, by = r * (1 - Math.cos(a)) - 0.02;                    // a quarter of a round, foot to top
+      for (const [x, y, nx, ny] of at) put(x - nx * by, y - ny * by, k ? d * Math.sin(a) : -0.02, nx, ny);
+      if (k < rows) for (let i = 0; i < n; i++) { const a0 = from + k * n + i, a1 = from + k * n + (i + 1) % n; idx.push(a0, a1, a0 + n, a1, a1 + n, a0 + n); }
+    }
+    const top = from + rows * n;
+    for (const tri of THREE.ShapeUtils.triangulateShape(at.map(([x, y, nx, ny]) => new THREE.Vector2(x - nx * (r - 0.02), y - ny * (r - 0.02))), [])) for (const i of tri) idx.push(top + i);
+  }
+  if (!pos.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'bed-snow'; mesh.receiveShadow = true; mesh.renderOrder = 1;
+  group.add(mesh);
 }
 
 // On a roof it is a slab with a rounded lip along every edge. `roofs`: the
@@ -242,13 +272,13 @@ function snowOnRoofs(group, roofs) {
   if (!pos.length || !mat) return;
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'roof-snow'; mesh.receiveShadow = true;
+  mesh.name = 'roof-snow'; mesh.receiveShadow = true; mesh.renderOrder = 1;
   group.add(mesh);
 }
 
 // Its material, kept for the session as the ground's others are: 'snow' the layer's,
 // 'field' the open ground's beyond it.
 function snowMat(look, opts) {
-  const key = 'snow|' + look + QUALITY;
+  const key = 'snow|' + look + (opts ? '|both' : '') + QUALITY;
   return SITE_MATS[key] || (SITE_MATS[key] = groundMaterial(look, false, opts || { side: THREE.FrontSide }));
 }
