@@ -839,11 +839,12 @@
   // texel wide however thin the twig, and the whole quarter metre on every twig
   // end made the winter crown a dark mop from ten metres.
   function build(B, o) {
+    Y0 = 0;                      // (until V4.86 a flowering twig took the last winter twig's, and hung up to 14 cm along)
     if (T.sprays && (T.sprays[o.stage] || {})[o.kind]) return spray(B, o);
     if (T.hung && (T.hung[o.stage] || {})[o.kind]) return hung(B, o);
     const C = colours(), L = o.H * 0.97, st = o.stage, v = o.v % 3, nodes = layout(o), n = nodes.length;
     const male = o.kind === 'male', opened = T.open ? Math.round(T.open[v] * n) : 0;
-    Y0 = st === 'rest' || (st === 'bud' && T.late) ? L * (1 - T.tips) : 0;
+    if (st === 'rest' || (st === 'bud' && T.late)) Y0 = L * (1 - T.tips);
     if (st === 'green' && !male && T.heads) {
       // In leaf the twig lies along a leafy shoot, which has its own stem: only the seed heads are drawn.
       const h = Math.min(n, T.heads[v]);

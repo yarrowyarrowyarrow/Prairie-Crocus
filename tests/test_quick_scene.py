@@ -168,6 +168,20 @@ console.log(JSON.stringify({ early, same, late: asked('sites', sent), once: sent
         self.assertGreater(min(got["n"]), 50)
 
 
+#: The thread's script and all it loads, where there is no page: ``thread()`` is its world.
+_THREAD = r"""
+const vm = require('vm'), fs = require('fs'), path = require('path');
+const thread = async () => {
+  const html = %s, core = await import(%s), box = { console, performance, Math, setTimeout };
+  box.self = box; vm.createContext(box);
+  const run = (f) => vm.runInContext(fs.readFileSync(path.join(html, f), 'utf8'), box, { filename: f });
+  const list = { window: {}, navigator: {}, location: { search: '' } }; vm.createContext(list); vm.runInContext(fs.readFileSync(path.join(html, 'scene3d/chunks.js'), 'utf8'), list);
+  run('scene3d_thread.js'); box.THREE = core; for (const f of list.window.SCENE3D_THREAD) run(f);
+  return box;
+};
+""" % (json.dumps(str(HTML)), json.dumps((HTML / "vendor" / "three" / "three.core.js").as_uri()))
+
+
 @skip_without_node
 class WhatAThreadLoads(unittest.TestCase):
     """``html/scene3d_thread.js`` with the chunks that ``chunks.js`` names for it."""
@@ -194,14 +208,9 @@ class WhatAThreadLoads(unittest.TestCase):
     def test_it_works_where_there_is_no_page(self):
         """A thread has no ``document`` and no graphics card. The chunks it
         loads must not ask for one as they load, nor for what it is asked to do."""
-        got = run_node(r"""
-const vm = require('vm'), fs = require('fs'), path = require('path');
+        got = run_node(_THREAD + r"""
 (async () => {
-  const html = %s, core = await import(%s), box = { console, performance, Math, setTimeout };
-  box.self = box; vm.createContext(box);
-  const run = (f) => vm.runInContext(fs.readFileSync(path.join(html, f), 'utf8'), box, { filename: f });
-  const list = { window: {}, navigator: {}, location: { search: '' } }; vm.createContext(list); vm.runInContext(fs.readFileSync(path.join(html, 'scene3d/chunks.js'), 'utf8'), list);
-  run('scene3d_thread.js'); box.THREE = core; for (const f of list.window.SCENE3D_THREAD) run(f);
+  const box = await thread();
   const does = (m) => vm.runInContext('THREAD_DOES', box)[m.what](m), n = (x) => (x && x.length ? x.length : 0);
   const plant = does({ what: 'plant', model: 'achillea borealis', stage: 'bloom', v: 0, lod: 2, H: 0.5, W: 0.4, shape: true });
   const P = vm.runInContext("WOODY_MODELS['dasiphora fruticosa'].parts[0]", box), stage = String(P.stage).match(/'([a-z]+)'/)[1];
@@ -211,7 +220,7 @@ const vm = require('vm'), fs = require('fs'), path = require('path');
   const gives = vm.runInContext('threadGives', box)(plant, new Set()).size;
   console.log(JSON.stringify({ plant: n(plant.leaf.attrs[0][1]), bent: !!plant.shape, part: Object.keys(part).length, bark: Object.keys(bark || {}).length, ground: !!ground, gives, page: typeof box.document }));
 })().catch((e) => { console.error(e); process.exit(1); });
-""" % (json.dumps(str(HTML)), json.dumps((HTML / "vendor" / "three" / "three.core.js").as_uri())))
+""")
         self.assertGreater(got["plant"], 500)
         self.assertTrue(got["bent"])
         self.assertGreater(got["part"], 0)
@@ -219,6 +228,46 @@ const vm = require('vm'), fs = require('fs'), path = require('path');
         self.assertTrue(got["ground"])
         self.assertGreater(got["gives"], 4, "its arrays are handed over, and not copied")
         self.assertEqual(got["page"], "undefined")
+
+    @slow("every shape of every plant made by hand, twice over")
+    def test_a_shape_is_its_own_whatever_was_built_before_it(self):
+        """What a builder keeps beside it, the kind it is building and the like,
+        is still there for the next. A poplar's catkins in flower never said
+        where their twig began, and stood where the last willow twig of the
+        winter had left it, up to 14 cm along (V4.62 to V4.85). Which was the
+        last is a matter of luck once threads build them. So each is built twice,
+        in the models' order and in one shuffled (the same every run: backwards
+        is no good, a poplar then follows twigs that leave nothing behind)."""
+        from tests.test_woody_parts import STAGES, _catalogue, _months
+        months = {name: _months(row) for name, row in _catalogue().items()}
+        got = run_node(_THREAD + r"""
+(async () => {
+  const box = await thread(); box.MONTHS = %s; box.WORDS = %s;
+  console.log(vm.runInContext(`(() => {
+    let died = false; diedBack = () => died;                  // (what a stage asks the page's 01d-season.js)
+    const year = (of, name, kind) => {
+      const all = new Set((String(of.stage).match(/'[a-z]+'/g) || []).map((s) => s.slice(1, -1)).filter((s) => WORDS.indexOf(s) >= 0));
+      for (let month = 1; month <= 12; month++) for (const look of ['green', 'bare']) for (died of [false, true]) all.add(of.stage(Object.assign({ opacity: 1, season: { look } }, MONTHS[name]), month, kind));
+      all.delete(''); return all;
+    };
+    const jobs = new Map(), add = (name, make) => jobs.set(name, make);
+    for (const name in HAND_MODELS) { const m = HAND_MODELS[name]; for (const stage of year(m, name)) add([name, stage].join(' '), () => handArrays(m, stage, 0, 1, 0.62, 0.37)); }
+    for (const name in WOODY_MODELS) for (const part of WOODY_MODELS[name].parts) for (const kind of WOODY_MODELS[name].kinds || ['']) for (const stage of year(part, name, kind)) {
+      const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind, kit = _wpKit(WOODY_MODELS[name], part, as);
+      for (let v = 0; v < (part.variants || 1); v++) add([name, part.name, as, stage, v].join(' '), () => handArrays(kit, stage, v, 1, part.len, part.wid));
+    }
+    const said = (make) => { let h = 2166136261; const made = make(); for (const body of HAND_PARTS) if (made[body]) for (const [, list] of made[body].attrs.concat([['index', made[body].index]]))
+      { const v = new Uint32Array(list.buffer.slice(list.byteOffset, list.byteOffset + (list.byteLength & ~3))); for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v[i], 16777619); h = Math.imul(h ^ list.length, 16777619); } return h; };
+    const names = [...jobs.keys()], once = {}, again = {};
+    const mixed = names.slice(), chance = mulberry32(86); for (let i = mixed.length - 1; i > 0; i--) { const j = Math.floor(chance() * (i + 1)); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
+    for (const n of names) once[n] = said(jobs.get(n));
+    for (const n of mixed) again[n] = said(jobs.get(n));
+    return JSON.stringify({ n: names.length, differ: names.filter((n) => once[n] !== again[n]) });
+  })()`, box));
+})().catch((e) => { console.error(e); process.exit(1); });
+""" % (json.dumps(months), json.dumps(sorted(STAGES - {""}))))
+        self.assertGreater(got["n"], 900)
+        self.assertEqual(got["differ"], [])
 
     def test_the_two_it_brings_itself_are_the_pages(self):
         """The random numbers a plant is grown by, and a plant's own number: a

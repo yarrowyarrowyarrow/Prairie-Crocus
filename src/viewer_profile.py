@@ -4,8 +4,8 @@ viewer_profile.py — what the 3D view's browser may keep between launches
 
 Design principle P5 — see docs/DESIGN_PHILOSOPHY.md.
 
-Drawing a yard takes forty to ninety small programs that the graphics driver
-has to compile, on Windows the slowest part of opening the 3D view. A browser
+Drawing a yard takes some thirty to fifty small programs that the graphics
+driver has to compile, on Windows the slowest part of opening the 3D view. A browser
 keeps the compiled ones and hands them back the next time; Qt's default
 profile is "off the record", and keeps nothing once the app has closed, so
 every launch compiled them all again. The 3D view has a profile of its own
