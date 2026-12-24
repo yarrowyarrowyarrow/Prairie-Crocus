@@ -35,6 +35,7 @@ const LITTER = {
   wall: [0.45, 0.95], fence: [0.5, 1], curb: [0.6, 1],
   old: 0x7b6650,               // a winter on
 };
+GROUND_LOOK.leaves = { of: 'bed', tint: [1.75, 1.5, 1.2], vary: [0.1, 0.16, 0], shine: 0, glow: 0 };      // under them, what they turn to
 GROUND_OF.litter = { make: 'litter', laid: true, chance: true, size: LITTER.size, px: LITTER.px, deep: LITTER.deep };
 
 // A leaf lying where it fell: curled along itself and across, whichever side up.
@@ -135,8 +136,8 @@ vec4 ltLay( vec2 at, vec2 dx, vec2 dy, vec2 m, float much, float far, out vec2 t
 const _LT_MAP = `
 vec2 ltM = vec2( vLtW.x, - vLtW.z ), ltIn = ( ltM - uLtBox.xy ) * uLtBox.zw;
 float ltMuch = texture2D( uLtYard, ltIn ).a; if ( ltMuch < 0.012 ) discard;
-// They gather in drifts, and leave places bare.
-ltMuch *= clamp( 0.45 + 1.1 * texture2D( uGdWide, ltM / 3.7 ).r + 0.5 * ( texture2D( uGdWide, ltM / 1.3 + 0.31 ).b - 0.5 ), 0.0, 1.4 );
+// They gather in drifts, and leave places bare; but not where they were left on purpose.
+ltMuch *= mix( clamp( 0.45 + 1.1 * texture2D( uGdWide, ltM / 3.7 ).r + 0.5 * ( texture2D( uGdWide, ltM / 1.3 + 0.31 ).b - 0.5 ), 0.0, 1.4 ), 1.0, smoothstep( 0.88, 0.95, ltMuch ) );
 vec2 ltA = ltM * uLtSize.x, ltB = vec2( 0.62 * ltM.x - 0.785 * ltM.y, 0.785 * ltM.x + 0.62 * ltM.y ) * uLtSize.x * 1.13 + 0.37;
 vec2 ltDx = dFdx( ltM ) * uLtSize.x, ltDy = dFdy( ltM ) * uLtSize.x;
 float ltLod = 0.25 * log2( max( dot( ltDx, ltDx ) * dot( ltDy, ltDy ), 1e-20 ) ) + log2( uLtSize.y ), ltFar = smoothstep( 3.3, 5.4, ltLod );

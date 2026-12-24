@@ -195,9 +195,22 @@ function buildSnow(group, sc) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'snow'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + _SITE_UP + 1;      // after what is painted on the ground, before what stands
+  // It hides by its depth and not by its turn, so it is drawn after what stands: none
+  // of it is worked out behind a house. Nor is what lies under it drawn at all.
+  mesh.name = 'snow'; mesh.receiveShadow = true; mesh.renderOrder = 1;
+  _snowBuries(group, b);
   group.add(mesh);
   return mesh;
+}
+
+// What was laid on the ground and not shovelled is under it: a lawn, a bed, a pond's ice.
+function _snowBuries(group, b) {
+  const box = new THREE.Box3(), clear = SNOW_LIES.beyond - SNOW_LIES.fade;
+  group.traverse((o) => {
+    if (!o.isMesh || !/^(surface:|strip$|shore$|mulch-rings$)/.test(o.name) || o.material.depthWrite || SNOW_SWEPT[o.name.slice(8)]) return;
+    o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox);
+    if (box.min.x > b.min_x - clear && box.max.x < b.max_x + clear && -box.max.z > b.min_y - clear && -box.min.z < b.max_y + clear) o.visible = false;
+  });
 }
 
 // On a roof it is a slab with a rounded lip along every edge. `roofs`: the
