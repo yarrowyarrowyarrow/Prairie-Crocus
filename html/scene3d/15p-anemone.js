@@ -181,7 +181,7 @@
       green: '#4a833d', white: '#f6f6ec', foot: '#c3d28e', under: '#dfe6c8', dome0: '#7f9c42', dome1: '#a5bd62',
       anther: '#d9d160', fil: '#f1f3dc', stem: '#93a45a', bud: '#cfdab0', bur0: '#8f9c4c', bur1: '#a08d62', wool: '#f3ebd6',
       broad: 0.5, dome: 1.25, sepals: [5, 1.2], point: [0.5, 0.42, 0.9, 0.9], core: 0.22, stamen: [0.33, 0.15, 44, 1.1], seeds: [64, 240], less: 0.03,
-      fan: [{ shape: 'broad', half: 0.83, puff: 0.022, vein: 0.74, roll: 0.3 }, { shape: 'slim', half: 0.52, puff: 0.024, vein: 0.62, roll: 0.7, tint: [0.8, 0.5, 0.62] }],
+      fan: [{ shape: 'broad', half: 0.83, puff: 0.008, vein: 0.74, roll: 0.3 }, { shape: 'slim', half: 0.52, puff: 0.009, vein: 0.62, roll: 0.7, tint: [0.8, 0.5, 0.62] }],
       clump: { leaves: [10, 9, 5], stalk: 0.32, part: [0.062, 0.11], parts: 3, fan: 4.1, stems: [5, 4, 2], out: 0.08, lean: 0.17,
                whorlAt: [0.36, 0.16], whorl: 3, wstalk: 0.5, wparts: 3, wfan: 2.1, wsize: 1.3, wslim: 1, wlean: 1.25,
                stalks: [1, 3], reach: [0.32, 0.13], sepal: [0.0135, 0.019], head: [0.024, 0.0068], young: [0.88, 0.95], pair: true, stands: true, bare: 3 } },
