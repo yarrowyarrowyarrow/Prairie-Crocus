@@ -6,7 +6,7 @@
 // ── A scene's programs, asked for side by side (V4.86, F396) ────────────────
 //
 // Every way of drawing a surface is a program the graphics card's driver has to
-// compile, and a yard needs forty to ninety of them. three.js asks for one,
+// compile, and a yard needs some thirty to fifty of them. three.js asks for one,
 // waits for it, draws with it, and asks for the next: on a computer with four
 // cores three of them stand idle, and the window with them. The driver takes
 // them all at once if it is only asked (KHR_parallel_shader_compile), and says

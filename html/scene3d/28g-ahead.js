@@ -118,8 +118,8 @@ function _ahAnswer(th, m) {
   if (j) {
     _ahOut.delete(j.key);
     HAND_ASKS.soon = j.soon;
-    if (m.out) { j.take(m.out); j.done = true; }
-    else { _ahWrong.add(j.key); console.warn('[scene3d] a thread could not make ' + j.key + ': ' + m.wrong); }
+    if (m.out) try { j.take(m.out); j.done = true; } catch (e) { m.wrong = (e && e.message) || e; }
+    if (!j.done) { _ahWrong.add(j.key); console.warn('[scene3d] a thread could not make ' + j.key + ': ' + m.wrong); }
     HAND_ASKS.soon = 0;
   }
   _ahSend();
@@ -355,8 +355,8 @@ function aheadLook(now) {
     if (!sc) { _ahRest(now); return false; }
     _ahPlan = aheadPlan(sc, true);
   }
-  // Somebody is looking about: the threads go on, and the page keeps its frames to itself.
-  if (!still) { _ahSend(); return false; }
+  // Somebody is looking about: the threads go on, and the page keeps its frames to itself. (It waits, and is not stuck.)
+  if (!still) { _ahPlan.moved = now; _ahSend(); return false; }
   if (aheadStep(_ahPlan, AHEAD.quiet, window.permaModelsReady()) || now - _ahPlan.moved > AHEAD.stuck) {
     _ahPlan = null;
     handTrims();
