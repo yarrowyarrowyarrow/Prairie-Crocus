@@ -9,10 +9,9 @@
 //
 // *Maianthemum amplexicaule*: an arching, unbranched stem with broad pleated
 // leaves in two rows, and a plume of tiny white stars at its end that turns
-// into a hanging bunch of red berries. The first of its family; kin are rows
-// of the same table (KINDS): a head with no side arms, as the star-flowered
-// one's, is arms one flower long. Built on 15j-byhand.js's pen from the
-// owner's picked photographs (iNaturalist photo ids).
+// into a hanging bunch of red berries. The first of its family; its kin are
+// rows of the same table (KINDS), described after it. Built on 15j-byhand.js's
+// pen from the owner's picked photographs (iNaturalist photo ids).
 //
 // The owner, on the reference page, 21 December 2026: *"The real flower is
 // more delicate and lacey, less blobby than the visual"*. (No part ticked.)
@@ -90,6 +89,61 @@
 // side), how far apart they stand, that five flowers in six set a berry, its
 // dry stems. The catalogue calls its leaf glossy and it is drawn so; 104953718
 // and 199214654 show a dull bluish bloom on it instead.
+//
+// ***Maianthemum canadense***, the wild lily-of-the-valley (`carpet`): a mat of
+// single leaves, each on a stalk of its own, with short flowering stems among
+// them.
+//
+//   * **the flower** (80647980, 396803938): four blunt white petals two
+//     millimetres long, laid flat or a little back; four threads standing out as
+//     far again, a round cream anther on each; a white ovary a millimetre round.
+//     Twenty-eight are in sight on one head, close round an upright axis twice as
+//     long as the brush is wide. They open from its foot up, the rest pale green
+//     beads (18241902);
+//   * **the leaf** (18241902, 726692596, 507080708): two to a flowering stem,
+//     now and then three, the first at two fifths of its height; heart-footed,
+//     nearly twice as long as wide and half as long as the stem is tall, wet and
+//     shining, held level or a little up. A single one stands on a bare stalk two
+//     fifths of its own length. The midrib and three veins a side are sunk
+//     (469516746);
+//   * **the berry** (469516746, 719972682, 726402887): four to nine to a head
+//     among the bare stalks of the rest, five to six millimetres, cream and
+//     flecked all over with red-brown, some forty flecks in sight on each; then
+//     one after another a clear dark red;
+//   * **in autumn** (737839491): both leaves golden, the bare head over them.
+//
+// Estimates for it: eight stems in flower, as the catalogue has it, among twenty
+// single leaves (396803938 shows some ten heads in a patch and no edge to it);
+// how many berries are ripe in each fruiting month; its dry stems, which the
+// snow hides.
+//
+// ***Prosartes trachycarpa***, the fairy bells (`forked`): stems bare below and
+// forked above, each branch a flat spray of leaves with the flowers hanging from
+// its very end, under the last of them.
+//
+//   * **the flower** (291460252, 291460013, 513827801, 112678280): one to three
+//     to a branch, each on a stalk half to three quarters of its own length; six
+//     white petals 17 mm long and a fifth as wide, close together in a greenish
+//     pouch for their first quarter, then flared and curled out, some much more
+//     than others; six threads two thirds as long, a curled yellow anther three
+//     millimetres long on each; a green style longer than the petals;
+//   * **the leaf** (421704829, 202048526, 99299982): eight to a spray, left and
+//     right by turns, a third to four fifths longer than wide, its heart foot
+//     round the stem and its tip drawn out, five to seven veins sunk along it;
+//   * **the plant** (416346016, 513827801): some thirty leaves in four or five
+//     sprays, each lying nearly flat; the stems dull green to tan, forked wide;
+//   * **the berry** (416346016, 421704829): one or two to a tip, a centimetre
+//     round and velvety, yellow, then orange, then red, among leaves by then
+//     yellow-green (99299982).
+//
+// Estimates for it: six forked stems and two low sprays (the catalogue has eight
+// stems; no photograph shows a plant's foot), that four flowers in five set a
+// berry, the few leaves its dry stems keep.
+//
+// Where the triangles go: the starry one's 37,700 at its fullest are half in 90
+// leaves and half in 43 flowers; two thirds of the carpet's 45,200 are in 224
+// flowers of 133 each, the rest mostly in 38 leaves; two thirds of the fairy
+// bells' 39,500 are in 118 leaves, a third in 30 bells of 400 each.
 
 (function () {
   const UP = [0, 1, 0], DOWN = [0, -1, 0];
@@ -109,6 +163,24 @@
   // `star`: a stamen's length, width (of its length), how far it spreads
   //   (radians), its dot and the ovary (m), a sepal's length (of a stamen's).
   // `berry`: its radius, and the share of the flowers that set one.
+  // `green`: the leaf's colour in summer; `ripe`: with the fruit; `gold`: as the
+  //   season turns.
+  // The kin add to these. `stems`: how far back a foot is set (`set`, of the
+  //   width) and how far the stem steps aside at a leaf (`step`, `zag`, m); the
+  //   carpet's `single` leaves, how far `out` it all stands (of the width), the
+  //   heights its leaves are at (`joint`, of the whole), the share of stems with
+  //   a `third`, a single leaf's `stalk` (m); the forked one's `low` sprays, how
+  //   high it forks (`fork`, of the height, the middle one and the outermost),
+  //   how long an `arm` is, how far `apart` two of them stand and how they
+  //   `rise` at their foot and end (radians).
+  // `leaf`: what `lamina` reads (below).
+  // `star`: what `lily` reads: how many petals, their length, width (of it),
+  //   lean off the axis, bend at foot and tip, hollow, corners across (`cols`),
+  //   rows (`at`) and the width at each (`full`); a `thread`, how far off the
+  //   axis it stands (`up`), its thickness; the anther (`dot`: length, radius);
+  //   the ovary (`heart`) and its style (length, thickness).
+  // `bell`: a petal's length and width, how far the least and the most open one
+  //   flare (radians), the threads, anthers and style, a petal's width by rows.
   const KINDS = {
     'maianthemum amplexicaule': {
       green: '#5f9646',
@@ -131,25 +203,25 @@
       col: { stem0: '#86a04e', stem1: '#a4be66', axis: '#7f9f47', arm: '#86a64f', star: '#fdfdf1', small: '#e6ebc6', dot: '#ebe08a', heart: '#efebb8',
              bud: '#dde08a', rib: '#b9c866', green: '#86a62e', stripe: '#33100f', dust: '#8c4323', red: '#a51d34', pale: '#aeb548', tan: '#c49a50', dry: '#9c8560' } },
     'maianthemum canadense': {
-      green: '#5b9440', carpet: true, ripens: true, gold: '#e0ae2c',
+      green: '#588d3a', carpet: true, ripens: true, gold: '#e0ae2c',
       stems: { n: 8, single: 20, out: 0.42, short: 0.3, joint: [0.38, 0.56, 0.68], third: 0.35, thick: [0.001, 0.0007], stalk: [0.026, 0.05] },
-      leaf: { len: [0.065, 0.44], wide: 0.56, size: [1.05, 0.88, 0.66], out: [0.36, 0, 0.95, 0.56], lobes: [0.17, 0.1, 0.05], fold: 0.12, roll: 0.22, sunk: 0.05, hold: 0, rise: 0.1, droop: 0.42,
-              us: [-1, -0.83, -0.69, -0.55, -0.414, -0.276, -0.138, 0, 0.138, 0.276, 0.414, 0.55, 0.69, 0.83, 1], rows: 10 },
-      head: { long: [0.032, 0.21], n: 30, stalk: 0.003, thick: 0.0006 },
+      leaf: { len: [0.065, 0.44], wide: 0.61, size: [1.05, 0.88, 0.66], out: [0.36, 0, 1.02, 0.52], lobes: [0.19, 0.12, 0.07], fold: 0.12, roll: 0.22, sunk: 0.05, hold: 0, rise: 0.1, droop: 0.42,
+              us: [-1, -0.83, -0.69, -0.55, -0.414, -0.276, -0.138, 0, 0.138, 0.276, 0.414, 0.55, 0.69, 0.83, 1], rows: 12 },
+      head: { long: [0.032, 0.21], n: 28, stalk: 0.003, thick: 0.0006 },
       star: { n: 4, len: 0.0025, wide: 0.6, lean: 1.72, bend: [0.05, -0.5], cup: 0.2, cols: 2, at: [0, 0.45, 0.82, 1], full: [0.6, 1, 0.78, 0.16],
               thread: 0.0036, up: 1.0, fat: [0.00022, 0.00015], dot: [0.0009, 0.00037], heart: 0.00066, style: [0.0005, 0.0002] },
-      berry: { rad: 0.0028, set: 0.17, fleck: 46 },
+      berry: { rad: 0.0029, set: 0.17, fleck: 210 },
       col: { stem0: '#7a6a44', stem1: '#86a552', axis: '#a3c072', arm: '#c4d6a0', star: '#fbfdf6', small: '#eef3dc', dot: '#ece6a4', heart: '#f4f6e4',
-             bud: '#e4ecc4', rib: '#dfe8b8', green: '#b9c67c', cream: '#e0cd96', dust: '#8a3323', red: '#9a1230', tan: '#a08050', dry: '#9c8560' } },
+             bud: '#e4ecc4', rib: '#dfe8b8', green: '#b9c67c', cream: '#dcc7a0', dust: '#86301f', red: '#9a1230', tan: '#a08050', dry: '#9c8560' } },
     'prosartes trachycarpa': {
-      green: '#5f9247', forked: true, ripens: true, gold: '#bdb648',
-      stems: { n: 6, foot: 0.1, lean: [0.06, 0.26], fork: [0.66, 0.5], arm: [0.27, 0.45], apart: 0.52, rise: [1.02, 0.2], thick: [0.0021, 0.0009], zag: 0.0016 },
-      leaf: { n: 6, len: [0.078, 0.13], wide: 0.6, size: [0.92, 1.06, 0.84], off: [1.2, 0.72], out: [0.36, 0, 1.18, 0.5], lobe: 0.075, fold: 0.1, roll: 0.2, sunk: 0.045, hold: 0.12, rise: 0.1, droop: 0.5,
-              us: [-1, -0.83, -0.69, -0.55, -0.414, -0.2, 0, 0.2, 0.414, 0.55, 0.69, 0.83, 1], rows: 10 },
+      green: '#4f8a3e', forked: true, ripens: true, gold: '#b3b04a', ripe: '#75983f',
+      stems: { n: 6, low: 2, foot: 0.12, lean: [0.06, 0.26], fork: [0.7, 0.44], arm: [0.222, 0.37], apart: 0.55, rise: [0.95, 0.16], thick: [0.0021, 0.0008], zag: 0.0014 },
+      leaf: { n: 7, len: [0.078, 0.13], wide: 0.57, size: [0.95, 1.06, 0.8], off: [1.15, 0.74], out: [0.34, 0, 1.5, 0.46], lobe: 0.1, fold: 0.12, roll: 0.22, sunk: 0.07, hold: 0.1, lines: 0.92, rise: 0.12, droop: 0.55,
+              us: [-1, -0.83, -0.65, -0.43, -0.22, 0, 0.22, 0.43, 0.65, 0.83, 1], rows: 10 },
       head: { long: [0.0125, 0.021], n: [1, 3], thick: 0.0005 },
-      bell: { len: 0.0172, wide: 0.0034, out: 0.0021, flare: [0.45, 1.15], thread: 0.0117, dot: 0.0028, style: 0.0195 },
-      berry: { rad: 0.0052, set: 0.62 },
-      col: { stem0: '#7d7a48', stem1: '#8ea656', arm: '#a4b770', star: '#fdfdf8', small: '#cfdb8c', dot: '#eec653', heart: '#a9c060', bud: '#dde6b4',
+      bell: { len: 0.0176, wide: 0.0037, flare: [0.5, 1.2], thread: 0.0124, dot: 0.003, style: 0.0192, full: [0.74, 0.94, 0.86, 0.84, 0.92, 1, 1, 0.9, 0.64, 0.14] },
+      berry: { rad: 0.0052, set: 0.8 },
+      col: { stem0: '#7d7a48', stem1: '#8ea656', arm: '#a4b770', star: '#fdfdf8', small: '#bccf6c', dot: '#f0d57a', heart: '#a0bb52', bud: '#dde6b4',
              yellow: '#e6b433', orange: '#ea7420', red: '#d23a1c', dry: '#9c8560' } },
   };
   let T = KINDS['maianthemum amplexicaule'];     // the kind being built
@@ -439,17 +511,17 @@
       ribbon(B.pig, q.at, e, 0.00042 * k, lit(kind === 'dry' ? C.dry : C.arm, 0.4, 1), i);
       if (fruit) { if (set || i % 9 === 4) pearl(B, e, _hdUnit(_hdLerp(f.t, UP, 0.25)), T.berry.rad * k * (rnd() < 0.15 ? 0.6 : 0.88 + 0.22 * rnd()), rnd() < S.red, rnd); }
       else if (kind === 'dry') continue;
-      else if (kind === 'bud' || when > S.open) { const z = k * (kind === 'bud' ? 0.8 : 1.12 - 0.4 * x); handLathe(B.pig, e, f.t, handEgg(0.0024 * z, 0.00115 * z, 4, 0.9, 0.55), 6, () => lit(C.bud, 0.45, 1)); }
+      else if (kind === 'bud' || when > S.open) { const z = k * (kind === 'bud' ? 0.8 : 1.12 - 0.4 * x); handLathe(B.pig, e, f.t, handEgg(0.0024 * z, 0.00115 * z, 4, 0.9, 0.55), 8, () => lit(C.bud, 0.45, 1)); }
       else lily(B, e, f.t, k * (0.92 + 0.16 * rnd()), 0, rnd);
     }
   }
   // Its berry: cream and flecked all over with red-brown, or ripe, a clear dark red.
   function pearl(B, o, ax, r, ripe, rnd) {
     const C = colours(), m = _hdAdd(o, _hdMul(ax, r)), dull = 0.92 + 0.14 * rnd();
-    handLathe(B.pig, o, ax, handEgg(2 * r, r, 7, 1, 0.52), 11, (k) => lit(ripe ? C.red : handMix(C.cream, C.green, 0.3 * (1 - k)), ripe ? 0.4 : 0.25, dull * (ripe ? 0.9 + 0.25 * k : 1)));
+    handLathe(B.pig, o, ax, handEgg(2 * r, r, 8, 1, 0.52), ripe ? 14 : 12, (k) => lit(ripe ? C.red : handMix(C.cream, C.green, 0.3 * (1 - k)), ripe ? 0.4 : 0.25, dull * (ripe ? 0.9 + 0.25 * k : 1)));
     if (!ripe) for (let j = 0; j < T.berry.fleck; j++) {
       const y = 1 - 2 * (j + rnd()) / T.berry.fleck, a = j * 2.39996 + 0.8 * rnd(), v = handDir(a, Math.asin(Math.max(-1, Math.min(1, y))));
-      fleck(B.pig, m, _hdAdd(m, _hdMul(v, 1.0 * r)), r * (0.12 + 0.13 * rnd() * rnd()), lit(C.dust, 0.05, 1), rnd);
+      fleck(B.pig, m, _hdAdd(m, _hdMul(v, 0.992 * r)), r * (0.07 + 0.15 * rnd() * rnd() * rnd()), lit(C.dust, 0.05, 0.85 + 0.4 * rnd()), rnd);
     }
   }
 
@@ -492,9 +564,9 @@
     for (let k = 0; k < 6; k++) {
       const f = handRing(ax, spin + k * 1.0472 + 0.12 * (rnd() - 0.5), 0), fl = (F.flare[0] + (F.flare[1] - F.flare[0]) * wide) * (0.75 + 0.5 * rnd()), v = 1.02 + 0.08 * rnd(), curl = 0.5 * (rnd() - 0.35);
       handSheet(part, _hdAdd(o, _hdMul(f.r, 0.0006 * g)), ax, f.n, {
-        len: L * (0.95 + 0.1 * rnd()), wid: F.wide * g * (k % 2 ? 1.08 : 0.94), rows: 9, cols: 2, cup: 0.55, profile: (x) => (x < 0.55 ? 0.72 + 0.28 * Math.sin(1.5708 * x / 0.55) : Math.pow(Math.cos(1.5708 * (x - 0.55) / 0.47), 0.75)),
-        bend: (x) => (x < 0.14 ? -1.15 * (1 - x / 0.14) : 0) - fl * _swell((x - 0.24) / 0.5) - curl * Math.max(0, x - 0.8) * 5,
-        col: (x) => lit(handMix(C.small, C.star, 0.1 + 3 * x), 0.5, v) });
+        len: L * (0.95 + 0.1 * rnd()), wid: F.wide * g * (k % 2 ? 1.08 : 0.94), rows: 9, cols: 2, cup: 0.55, profile: (x) => F.full[Math.round(9 * x)],
+        bend: (x) => (x < 0.14 ? -1.25 * (1 - x / 0.14) : 0) - fl * _swell((x - 0.2) / 0.36) - curl * Math.max(0, x - 0.75) * 4,
+        col: (x) => lit(handMix(C.small, C.star, 4.2 * x - 0.35), 0.5, v) });
       const h = handRing(ax, spin + (k + 0.3 * (rnd() - 0.5)) * 1.0472, 0.05 + 0.1 * wide + 0.05 * rnd()), l = F.thread * g * (0.86 + 0.24 * rnd()), at = _hdAdd(o, _hdAdd(_hdMul(h.r, 0.0009 * g), _hdMul(ax, 0.0004))), end = _hdAdd(at, _hdMul(h.t, l));
       handTube(part, [at, end], 0.00027 * g, 3, lit(C.star, 0.5, v));
       const s = _hdTurn(h.r, ax, 2.4 * (rnd() - 0.5)), d = F.dot * g;
@@ -533,20 +605,22 @@
       const e = handAlong(line, 1), m = S.head === 'ripe' ? (rnd() < 0.55 ? 1 : 2) : P.n[0] + Math.floor(rnd() * (P.n[1] - P.n[0] + 0.6));
       if (!S.head || S.dry || S.head === 'dry') return;
       for (let j = 0; j < m; j++) {
-        const f = handDir(az + 1.2 * (rnd() - 0.5) + (j - (m - 1) / 2) * 1.5, -0.35 - 0.4 * rnd()), hang = _hdUnit(_hdLerp(f, DOWN, S.head === 'ripe' ? 0.75 : 0.86)), l = P.long[0] * k * (S.head === 'bud' ? 0.6 : 0.75 + 0.5 * rnd());
+        const fruit = S.head === 'ripe', f = handDir(az + 1.2 * (rnd() - 0.5) + (j - (m - 1) / 2) * 1.5, fruit ? 0.75 - 0.6 * rnd() : -0.35 - 0.4 * rnd()), hang = _hdUnit(_hdLerp(f, DOWN, fruit ? 0.12 : 0.86)), l = P.long[0] * k * (S.head === 'bud' ? 0.6 : 0.75 + 0.5 * rnd());
         const stalk = handPath(e.at, f, hang, l, B.n(4, 1), 0.7), q = handAlong(stalk, 1);
         if (S.head === 'ripe' && rnd() > T.berry.set) continue;
         handTube(B.pig, stalk, P.thick * k, B.n(4, 3), lit(C.arm, 0.3, 1));
         if (S.head === 'ripe') plum(B, q.at, q.dir, T.berry.rad * k * (0.88 + 0.22 * rnd()), Math.max(0, Math.min(1, (S.red || 0) * 1.25 - 0.1 + 0.6 * (rnd() - 0.5))), rnd);
         else if (S.head === 'bud' || (S.open < 0.7 && j && rnd() < 0.3)) handLathe(B.pig, q.at, q.dir, handEgg(0.0105 * k * (S.head === 'bud' ? 0.7 : 1), 0.0019 * k, B.n(6, 2), 0.85, 0.6), B.n(6, 4), (x) => lit(handMix(C.small, C.bud, 1.5 * x), 0.4, 1));
-        else bell(B, q.at, q.dir, k * (0.92 + 0.16 * rnd()), rnd() * rnd() * 1.2 + (S.open > 0.7 ? 0.25 : 0), rnd);
+        else bell(B, q.at, q.dir, k * (0.92 + 0.16 * rnd()), 0.2 + 0.8 * rnd() + (S.open > 0.7 ? 0.1 : 0), rnd);
       }
     };
-    for (let i = 0; i < Q.n; i++) {
-      const g = i / (Q.n - 1), az = spin + i * 2.39996 + 0.3 * (rnd() - 0.5), r = W * Q.foot * Math.sqrt((i + 0.3) / Q.n), shade = 0.9 + 0.18 * rnd(), z = S.dry ? 0.85 : 1;
+    for (let i = 0; i < Q.n + Q.low; i++) {
+      const low1 = i >= Q.n, g = low1 ? 1 : i / (Q.n - 1), az = spin + i * 2.39996 + 0.3 * (rnd() - 0.5), r = W * Q.foot * Math.sqrt((i + 0.3) / Q.n), shade = 0.9 + 0.18 * rnd(), z = S.dry ? 0.85 : 1;
+      // A stem that has not forked: one low spray, out over the ground.
+      if (low1) { branch([Math.cos(az) * r, 0, Math.sin(az) * r], az, 1.25, sz(Q.arm, H) * 1.5 * z, G.n + 1, shade, 0.0016, 0.42); continue; }
       const foot = [Math.cos(az) * r, 0, Math.sin(az) * r], lean = Q.lean[0] + (Q.lean[1] - Q.lean[0]) * Math.sqrt(g), low = H * (Q.fork[0] + (Q.fork[1] - Q.fork[0]) * g) * z, trunk = handPath(foot, handDir(az, 1.571 - 0.4 * lean), handDir(az, 1.571 - 1.5 * lean), low / Math.cos(lean), B.n(6, 2), 1), at = handAlong(trunk, 1);
       handTube(B.pig, trunk, (x) => Q.thick[0] * fat * (1 - 0.25 * x), B.n(6, 3), (x) => wood(0.5 * x));
-      const arm = sz(Q.arm, H) * (1 - 0.18 * g) * z, el = Q.rise[0] + 0.5 * up, wide = Q.apart * (0.85 + 0.3 * rnd());
+      const arm = Math.min(sz(Q.arm, H), 0.38 * W) * (1 - 0.18 * g) * z, el = Q.rise[0] + 0.5 * up, wide = Q.apart * (0.85 + 0.3 * rnd());
       branch(at.at, az + wide, el - 0.12 * rnd(), arm, G.n, shade, 0.0015, 0.3);
       branch(at.at, az - 1.15 * wide, el - 0.25 * rnd(), arm * 0.9, G.n, shade, 0.0014, 0.32);
       if (i % 2 === 0) branch(at.at, az + 0.15, Math.min(1.45, el + 0.36), arm * 0.72, G.n - 1, shade, 0.0013, 0.42);
@@ -648,7 +722,7 @@
       key: key, variants: 2, leaf: KINDS[key].green, stage: KINDS[key].ripens ? ripening : stage,
       build: (B, o) => { T = KINDS[key]; build(B, o); },
       // Coming up in spring it is the summer's plant, shorter.
-      rises: { leaf: true, budded: true }, leafAt: KINDS[key].gold ? { dry: '#97805a', gold: KINDS[key].gold } : { dry: '#97805a' }, card: { texel: 0.0025 },
+      rises: { leaf: true, budded: true }, leafAt: Object.assign({ dry: '#97805a' }, KINDS[key].gold && { gold: KINDS[key].gold }, KINDS[key].ripe && { ripe: KINDS[key].ripe }), card: { texel: 0.0025 },
     };
   }
   if (typeof module !== 'undefined') module.exports = { stage: stage, STAGES: STAGES };
