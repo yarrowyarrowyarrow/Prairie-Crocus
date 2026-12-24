@@ -229,6 +229,10 @@ window.SCENE3D_CHUNKS = [
   // Square stems in a patch, saw-toothed leaves in crossed pairs, and strings of green
   // beads that end as one tassel: the stinging nettle (V4.84, F369).
   'scene3d/15zzd-nettle.js',
+  // Yellow flowers of five petals round a ring of threads: the marsh marigold, a mound
+  // of round leaves whose flowers leave stars of pods, and the prairie buttercup, loose
+  // stems of flowers that leave beaded globes (V4.85, F369).
+  'scene3d/15zze-buttercups.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

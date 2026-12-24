@@ -13,8 +13,7 @@ scratch folder does not outlive its machine, and each took an hour of looking.
   step 0): a plant they have reviewed since goes to the head of its batch, with
   their words.
 - Since V4.84 every plant the app counts likely to be planted in an Edmonton
-  yard has a model. V4.85 is seven of the seldom planted that cost little (five
-  are rows of a model already made). What is left after it, some sixty, is in
-  `.claude/skills/hand-models/queue.md`.
+  yard has a model, and V4.85 made seven of the seldom planted. What is left, 62,
+  is in `.claude/skills/hand-models/queue.md`; none of it has a brief yet.
 - A brief whose release has shipped is deleted by that release: its plan in
   `docs/plans/` is what is worth keeping.

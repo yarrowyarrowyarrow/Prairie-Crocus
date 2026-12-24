@@ -52,6 +52,7 @@ async function picture(w) {
     camera.near = 0.05;
     for (const [how, most, least] of [['now', ...was], ['apart', 0, was[1]], ['flat', 0, 1]]) {
       crowd.most = most; deep.least = least; forget(w); w.permaSetScene(job.scene);
+      w.eval('windUniforms').uWindAmp.value = 0;      // still air: swaying, how light the bed's top looked went by the moment it was drawn at
       for (const k in job.look) {
         const [from, to] = job.look[k];
         camera.position.set(...from); controls.target.set(...to); controls.update(); camera.updateMatrixWorld(); await picture(w);
