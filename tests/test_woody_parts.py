@@ -95,12 +95,18 @@ def _all_code():
     return _layer() + "".join(_js(c) for c in _family_chunks())
 
 
+def _lengths():
+    """``Math.hypot`` by our own hand (V4.86): 03c-leafy.js's two functions."""
+    code = _js("03c-leafy.js")
+    return code[code.index("function _lbLen2("):code.index("function _lbUnit(")]
+
+
 def _with_three(body):
     """A Node script: the vendored three.js as ``THREE``, the stubs' other
     names, the kit, the layer and the families' chunks, then ``body``."""
     code = _all_code()
     end = code.index("};\n", code.index(_MODULE)) + 3
-    code = code[:code.index(_MODULE)] + code[end:]
+    code = code[:code.index(_MODULE)] + code[end:] + _lengths()
     return ("(async () => {\nconst THREE = await import(%s);\n%s\n%s\n})()"
             ".catch((e) => { console.error(e); process.exit(1); });" % (json.dumps(_CORE.as_uri()), code, body))
 
@@ -603,9 +609,7 @@ class ThePureParts(unittest.TestCase):
     def _sites(self, pts, feet, floor=0.25):
         code = _js("03d-woody.js")
         fn = code[code.index("function woodySites("):code.index("// What makes two shrubs' bodies the same geometry")]
-        leafy = _js("03c-leafy.js")
-        lens = leafy[leafy.index("function _lbLen2("):leafy.index("function _lbUnit(")]
-        return run_node(lens + fn + "console.log(JSON.stringify(woodySites({ R: 2, H: 4 }, %s, %s, 0.25, 0.25, %s)));"
+        return run_node(_lengths() + fn + "console.log(JSON.stringify(woodySites({ R: 2, H: 4 }, %s, %s, 0.25, 0.25, %s)));"
                         % (json.dumps(pts), json.dumps(feet), floor))
 
     def test_the_sites_keep_every_end_with_its_twig_outermost_first(self):

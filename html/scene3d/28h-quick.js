@@ -83,7 +83,7 @@ let _qkOf = null, _qkText = '';          // the scene last asked about, and its 
 // same night. (By night there is no sun, and a flower is drawn otherwise.)
 function sunMoved(was, sc) {
   if (!was || was === sc || !was.is_night !== !sc.is_night) return false;
-  if (JSON.stringify(was.sun || null) === JSON.stringify(sc.sun || null)) return false;
+  if (was.month !== sc.month || was.year !== sc.year || JSON.stringify(was.sun || null) === JSON.stringify(sc.sun || null)) return false;
   if (_qkOf !== was) { _qkOf = was; _qkText = _qkBody(was); }
   return _qkBody(sc) === _qkText;
 }

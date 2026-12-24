@@ -249,21 +249,23 @@ function partFrames(p, month, most, spread, over) {
   const frames = [], reach = geo.userData.reach || 1;     // a tree's leaves end short of their card's end (03e-crowns.js)
   let grown = 0, counted = 0, step = 1;
   if (spread) for (step = Math.max(1, Math.round(all * 0.618034)); !_wpApart(step, all); step++);
+  // (By hand and not by three.js's own words for it: a park has sixty thousand of them, and they wait inside a slider's step.)
+  const m = T.M.elements, turned = (q) => { const v = T.a.set(q[0], q[1], q[2]).applyQuaternion(T.q); return [v.x, v.y, v.z]; };
+  const X = (x, y, z) => m[0] * x + m[4] * y + m[8] * z + m[12], Y = (x, y, z) => m[1] * x + m[5] * y + m[9] * z + m[13], Z = (x, y, z) => m[2] * x + m[6] * y + m[10] * z + m[14];
   for (let i = 0; i < n; i++) {
-    const st = sites[i * step % all];
-    T.a.set(st.x, st.y, st.z).applyMatrix4(T.M);
-    T.b.set(st.fx, st.fy, st.fz).applyMatrix4(T.M);
-    const dx = T.a.x - T.b.x, dy = T.a.y - T.b.y, dz = T.a.z - T.b.z, len = Math.hypot(dx, dy, dz);
+    const st = sites[i * step % all], r = st.root;
+    let x = X(st.x, st.y, st.z), y = Y(st.x, st.y, st.z), z = Z(st.x, st.y, st.z);
+    const fx = X(st.fx, st.fy, st.fz), fy = Y(st.fx, st.fy, st.fz), fz = Z(st.fx, st.fy, st.fz);
+    const dx = x - fx, dy = y - fy, dz = z - fz, len = _lbLen(dx, dy, dz);
     if (!(len > 1e-6)) continue;
     if (st.len > 1e-6) { grown += len / st.len; counted++; }
-    T.a.lerp(T.b, 1 - reach);                       // (nothing, to the last bit, where the leaves fill their card)
-    const ox = T.a.x - host.x, oz = T.a.z - host.z, out = Math.hypot(ox, oz);
-    const vx = st.fx - st.x, vy = st.fy - st.y, vz = st.fz - st.z, k = 1 - reach;
-    if (st.root) T.b.set(st.root[0], st.root[1], st.root[2]).applyMatrix4(T.M);
-    frames.push({ root: st.root ? [T.b.x, T.b.y, T.b.z] : null, x: T.a.x, y: T.a.y, z: T.a.z, dx: dx / len, dy: dy / len, dz: dz / len, len: len * reach,
+    const k = 1 - reach;                            // (nothing, to the last bit, where the leaves fill their card)
+    x += (fx - x) * k; y += (fy - y) * k; z += (fz - z) * k;
+    const ox = x - host.x, oz = z - host.z, out = _lbLen2(ox, oz), vx = st.fx - st.x, vy = st.fy - st.y, vz = st.fz - st.z;
+    frames.push({ root: r ? [X(r[0], r[1], r[2]), Y(r[0], r[1], r[2]), Z(r[0], r[1], r[2])] : null, x: x, y: y, z: z, dx: dx / len, dy: dy / len, dz: dz / len, len: len * reach,
                   ox: out > 1e-6 ? ox / out : 1, oz: out > 1e-6 ? oz / out : 0,
                   ux: st.x + vx * k, uy: st.y + vy * k, uz: st.z + vz * k, vx: vx * reach, vy: vy * reach, vz: vz * reach,
-                  lies: st.T ? [st.T, st.N].map((q) => T.a.set(q[0], q[1], q[2]).applyQuaternion(T.q).toArray()) : null });
+                  lies: st.T ? [turned(st.T), turned(st.N)] : null });
   }
   // How far the plant bends where its parts sit: as its wood does, and its leaves (04-quality.js SWAY).
   const wind = MAT_PRESETS.bark.wind;
@@ -341,8 +343,8 @@ function _wpTwigGeo() {
 // A part's root as its bucket keeps it: where it is in the part's own frame `m`
 // (turned, moved, and `size` long), and how thick the twig is at it.
 function _wpRoot(m, root, r, size) {
-  const e = m.elements, d = [root[0] - e[12], root[1] - e[13], root[2] - e[14]], s2 = size * size;
-  return [0, 4, 8].map((c) => (d[0] * e[c] + d[1] * e[c + 1] + d[2] * e[c + 2]) / s2).concat(1.5 * r / size);
+  const e = m.elements, x = root[0] - e[12], y = root[1] - e[13], z = root[2] - e[14], s2 = size * size, along = (c) => (x * e[c] + y * e[c + 1] + z * e[c + 2]) / s2;
+  return [along(0), along(4), along(8), 1.5 * r / size];
 }
 // And the twig from it to the part's foot, in that frame.
 function _wpTwigAt(m, x, y, z, r) {
@@ -682,17 +684,18 @@ function buildWoodyParts(plants, month, year, terrain) {
       const sit = part.sit || {}, of = (v, d) => (typeof v === 'function' ? v(stage, kind) : v == null ? d : v);
       const n = Math.min(F.frames.length - next, of(sit.most, WOODY_PARTS.most), Math.round(of(sit.share, 1) * F.total));
       const how = of(sit.how, 'along'), back = of(sit.back, 0);
+      const turn = indHash(p), own = [];            // its variants, each looked for once
       for (let j = 0; j < n; j++) {
-        const turn = indHash(p) + j, v = partVariant(part, F.frames[next + j].dy, turn);
-        const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
-        let b = by.get(key);
+        const fr = F.frames[next + j], v = partVariant(part, fr.dy, turn + j);
+        let b = own[v];
         if (!b) {
-          b = { model: model, part: part, stage: stage, v: v, surf: surf, kit: kit, mesh: null, list: [], pool: {},
-                pic: partPicture(model, part, stage, v, sheetCol, surf, as) };
-          by.set(key, b);
+          const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
+          b = by.get(key);
+          if (!b) by.set(key, b = { model: model, part: part, stage: stage, v: v, surf: surf, kit: kit, mesh: null, list: [], pool: {},
+                                    pic: partPicture(model, part, stage, v, sheetCol, surf, as) });
+          own[v] = b;
         }
         if (!b.pic) { ok = false; break; }
-        const fr = F.frames[next + j];
         // In leaf as much larger than life as the leaves; out of leaf at its true size.
         const size = part.len * F.scale * larger * (0.86 + 0.28 * rnd());
         const it = { b: b, i: b.list.length, p: p, fr: fr, how: how, back: back, size: size,
@@ -721,17 +724,16 @@ function buildWoodyParts(plants, month, year, terrain) {
     if (!n || !b.pic) continue;
     const geo = _hdOwn(b.pic.geo, n, 0);            // 15j-byhand.js: the card's buffers, and this mesh's own `aGone`
     const host = new Float32Array(n * 4), at = new Float32Array(n * 4), card = { aIn: new Float32Array(n * 3), aAlong: new Float32Array(n * 3), aFace: new Float32Array(n * 3) };
-    const mesh = new THREE.InstancedMesh(geo, b.pic.mat, n), names = new Array(n), ids = new Array(n);
+    const mesh = new THREE.InstancedMesh(geo, b.pic.mat, n), names = new Array(n), ids = new Array(n), e = T.M.elements;
     b.list.forEach((it, i) => {
-      const t = _wpPlace(T.M, it.fr, it.how, it.back, it.size), fr = it.fr;
+      const t = _wpPlace(T.M, it.fr, it.how, it.back, it.size), fr = it.fr, a = i * 4, c = i * 3, r = fr.root;
       mesh.setMatrixAt(i, T.M);
       mesh.setColorAt(i, it.pigCol);
-      T.a.setFromMatrixPosition(T.M);
-      it.x = T.a.x; it.y = T.a.y; it.z = T.a.z;
-      it.root = it.twig ? _wpRoot(T.M, fr.root, it.twig.r, it.size) : null;
-      host.set(it.F.host, i * 4);
-      at.set([fr.ux + fr.vx * t, fr.uy + fr.vy * t, fr.uz + fr.vz * t, it.F.wind], i * 4);
-      if (fr.lies && fr.root) { card.aIn.set([fr.root[0] - it.x, fr.root[1] - it.y, fr.root[2] - it.z], i * 3); card.aAlong.set(fr.lies[0], i * 3); card.aFace.set(fr.lies[1], i * 3); }
+      it.x = e[12]; it.y = e[13]; it.z = e[14];
+      it.root = it.twig ? _wpRoot(T.M, r, it.twig.r, it.size) : null;
+      host.set(it.F.host, a);
+      at[a] = fr.ux + fr.vx * t; at[a + 1] = fr.uy + fr.vy * t; at[a + 2] = fr.uz + fr.vz * t; at[a + 3] = it.F.wind;
+      if (fr.lies && r) { card.aIn[c] = r[0] - it.x; card.aIn[c + 1] = r[1] - it.y; card.aIn[c + 2] = r[2] - it.z; card.aAlong.set(fr.lies[0], c); card.aFace.set(fr.lies[1], c); }
       names[i] = it.p.common_name || ''; ids[i] = it.p.plant_id;
       it.fr = it.F = null;                          // only the build needs them
     });

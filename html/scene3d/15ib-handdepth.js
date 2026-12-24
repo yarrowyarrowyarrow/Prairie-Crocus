@@ -136,14 +136,19 @@ const HAND_CROWD = {
 // `x`, `y` and `h` metres tall, how much of the sky the others keep off it:
 // [at its foot, at its top].
 function handCrowds(all, month) {
-  const C = HAND_CROWD, step = 2, boxes = new Map(), large = [], down = seasonLeavesDown(month);
-  const box = (x, y) => Math.floor(x / step) + ',' + Math.floor(y / step);
+  // Each is found from the square it stands in: 2 m of them for what reaches no further, and for the rest one sheet
+  // of squares for each power of two. (Two squares far apart may go by one number: whoever is too far is left out.)
+  const C = HAND_CROWD, step = 2, boxes = new Map(), large = new Map(), down = seasonLeavesDown(month), square = (a, b) => a * 4096 + b;
+  let nth = 0;
   for (const q of all || []) {
     const h = typeof bodyHeightOf === 'function' ? bodyHeightOf(q) : q.height_m || 0.3, woody = /tree|shrub/.test(q.plant_type || '');
     const o = { q: q, x: q.x, y: q.y, h: h, r: Math.max(0.05, (q.canopy_m || 0.3) / 2), low: woody && h > 2.5 ? C.bole * h : 0,
                 k: (woody ? C.thick : C.herb) * (woody && h > 2.5 ? C.over : 1) * (woody && down && !/evergreen/.test(q.foliage_type || '') ? C.bare : 1) };
-    if (o.r + C.reach * h > step) large.push(o);
-    else { const at = box(q.x, q.y); if (!boxes.has(at)) boxes.set(at, []); boxes.get(at).push(o); }
+    const reach = o.r + C.reach * h, far = reach > step, wide = far ? 2 ** Math.ceil(Math.log2(reach * 1.001)) : step;
+    if (far && !large.has(wide)) large.set(wide, new Map());
+    const sheet = far ? large.get(wide) : boxes, at = square(Math.floor(q.x / wide), Math.floor(q.y / wide));
+    o.nth = nth++;
+    if (sheet.has(at)) sheet.get(at).push(o); else sheet.set(at, [o]);
   }
   const keeps = (o, d, z) => {               // what `o` keeps off a place `z` up, `d` from its middle
     const rise = o.h - z, foot = Math.max(0, o.low - z);
@@ -159,8 +164,13 @@ function handCrowds(all, month) {
       if (o.q === p || d > o.r + C.reach * o.h) return;
       foot *= 1 - keeps(o, d, 0); top *= 1 - keeps(o, d, h);
     };
-    large.forEach(by);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) (boxes.get(box(x + i * step, y + j * step)) || []).forEach(by);
+    const over = [], round = (sheet, wide, fn) => {
+      const a = Math.floor(x / wide), b = Math.floor(y / wide);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const some = sheet.get(square(a + i, b + j)); if (some) some.forEach(fn); }
+    };
+    large.forEach((sheet, wide) => round(sheet, wide, (o) => over.push(o)));
+    over.sort((a, b) => a.nth - b.nth).forEach(by);          // (as they come in the scene: a product's last figure is the order's)
+    round(boxes, step, by);
     return [Math.min(C.most, 1 - foot), Math.min(C.most, 1 - top)];
   };
 }
