@@ -411,14 +411,16 @@ console.log(JSON.stringify(out));
 class TheGeometry(unittest.TestCase):
     """Every model, every stage, whole and light."""
 
-    #: Node runs to share the models between. All of them in one took half a
-    #: minute with 108 made and passed `run_node`'s minute on a busy machine
-    #: (V4.75), and the region's list is over twice that long.
-    RUNS = 4
+    #: Node runs to share the models between, and how many at once. All of them
+    #: in one took half a minute with 108 made and passed `run_node`'s minute on
+    #: a busy machine (V4.75); in four, one did again with 158 (V4.83). In eight
+    #: a share is an eighth of the work and twelve seconds of a busy machine's
+    #: time. Raise RUNS, not `run_node`'s minute, as the list grows.
+    RUNS, AT_ONCE = 8, 4
 
     @classmethod
     def setUpClass(cls):
-        with ThreadPoolExecutor(cls.RUNS) as pool:
+        with ThreadPoolExecutor(cls.AT_ONCE) as pool:
             cls.got = {key: row for got in pool.map(cls._share, range(cls.RUNS)) for key, row in got.items()}
 
     @classmethod

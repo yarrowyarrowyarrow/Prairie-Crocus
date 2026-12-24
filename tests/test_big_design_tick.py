@@ -84,11 +84,17 @@ def _walk(project) -> tuple:
     return scenes, took, memo
 
 
-def _best_new_year(engine) -> float:
-    """The best of three years the engine has not seen, for the whole
-    design: the work the pre-filters cut, without the scene around it."""
-    return min(_timed(lambda: engine.evaluate_year(year))[1]
-               for year in (11, 12, 13))
+def _best_new_year(*engines) -> tuple:
+    """For each engine, the best of three years it has not seen, for the
+    whole design: the work the pre-filters cut, without the scene around it.
+    Turn about, a year of one and then of the other, so that whatever else
+    the machine is at falls on both: timed one after the other, a suite with
+    pictures being drawn beside it once put the ratio at 0.51 (V4.83)."""
+    took = [[] for _ in engines]
+    for year in (11, 12, 13):
+        for engine, spent in zip(engines, took):
+            spent.append(_timed(lambda: engine.evaluate_year(year))[1])
+    return tuple(min(spent) for spent in took)
 
 
 def _exactly(fn, *args):
@@ -167,8 +173,7 @@ class TheParksAnswersDoNotChange(unittest.TestCase):
         cls.exact_engine._PREFILTER = False
         cls.fast, cls.fast_took, memo = _walk(cls.project)
         cls.fast_engine = memo["succession"][2]
-        cls.new_year = (_best_new_year(cls.fast_engine),
-                        _best_new_year(cls.exact_engine))
+        cls.new_year = _best_new_year(cls.fast_engine, cls.exact_engine)
         # (key, get_plant): what the scene built its engine from.
         cls.made_from = memo["succession"][:2]
 
