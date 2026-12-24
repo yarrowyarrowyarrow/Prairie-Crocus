@@ -200,6 +200,9 @@ window.SCENE3D_CHUNKS = [
   // Arching stems hung with blue bells, pink in bud, over heart-footed leaves
   // at the ground: the tall lungwort (V4.83, F369).
   'scene3d/15zz-lungwort.js',
+  // Rings of two-lipped violet flowers one over another on dark red stems, out of
+  // a mat of small folded leaves: the slender blue beardtongue (V4.83, F369).
+  'scene3d/15zza-beardtongue.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
