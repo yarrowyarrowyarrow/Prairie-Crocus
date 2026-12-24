@@ -688,6 +688,57 @@ console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55)
         self.assertIn("foliageGeo.userData.reach = P.sprig ? 1 : P.spray.reach || 1;", crowns, "a branch end's shoot is where its picture has it")
         self.assertNotIn("userData.reach", _js("03d-woody.js"), "a shrub's leaves fill their card")
 
+    def test_where_a_part_goes_is_three_js_own_arithmetic(self):
+        """Worked out by hand from the plant's matrix (V4.86: a park has sixty
+        thousand of them, inside a slider's step). three.js's own words for it
+        are written here, and the two are the same to the last bit."""
+        got = run_node(_with_three("""
+let seed = 11; const chance = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; }, at = () => 2 * chance() - 1;
+const three = () => [at(), at(), at()], V = (q) => new THREE.Vector3(q[0], q[1], q[2]);
+globalThis.MAT_PRESETS = { bark: { wind: 0 } };
+let host = null, differ = 0, n = 0, leant = 0;
+globalThis.vineHostOf = () => host;
+for (let t = 0; t < 60; t++) {
+  const sites = Array.from({ length: 40 }, (_, i) => { const e = three(), f = i % 13 ? three() : e.slice(), lies = i % 3 === 0;
+    return { x: e[0], y: e[1], z: e[2], fx: f[0], fy: f[1], fz: f[2], len: chance(), root: lies ? three() : null, T: lies ? three() : undefined, N: lies ? three() : undefined }; });
+  const reach = t % 4 ? 0.3 + chance() : undefined;
+  host = { x: 40 * at(), z: 40 * at(), gy: at(), rotY: 7 * at(), sxz: 5 * chance() + 0.1, sy: 9 * chance() + 0.1, geos: [{ userData: { sites: sites, gain: 1.3, woody: {}, reach: reach } }] };
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), host.rotY), M = new THREE.Matrix4().compose(V([host.x, host.gy, host.z]), q, V([host.sxz, host.sy, host.sxz]));
+  const want = [];
+  for (const s of sites) {
+    const a = V([s.x, s.y, s.z]).applyMatrix4(M), b = V([s.fx, s.fy, s.fz]).applyMatrix4(M), d = a.clone().sub(b), len = Math.hypot(d.x, d.y, d.z);
+    if (!(len > 1e-6)) continue;
+    a.lerp(b, 1 - (reach || 1));
+    const ox = a.x - host.x, oz = a.z - host.z, out = Math.hypot(ox, oz);
+    want.push([s.root ? V(s.root).applyMatrix4(M).toArray() : null, a.x, a.y, a.z, d.x / len, d.y / len, d.z / len, len * (reach || 1), ox / out, oz / out, s.T ? [s.T, s.N].map((v) => V(v).applyQuaternion(q).toArray()) : null]);
+  }
+  const mine = partFrames({ season: { look: 'green' } }, 6).frames.map((f) => [f.root, f.x, f.y, f.z, f.dx, f.dy, f.dz, f.len, f.ox, f.oz, f.lies]);
+  n += want.length; leant += want.filter((w) => w[10]).length;
+  if (mine.length !== want.length) differ += 1000; else want.forEach((w, i) => { if (JSON.stringify(w) !== JSON.stringify(mine[i])) differ++; });
+}
+console.log(JSON.stringify({ differ, n, leant }));"""))
+        self.assertEqual(got["differ"], 0)
+        self.assertGreater(got["n"], 2000)
+        self.assertGreater(got["leant"], 500)
+
+    def test_no_two_cuts_of_a_part_go_by_one_name(self):
+        """A part that is a length of twig is cut to its shoot, and what a thread
+        has cut waits for the page by its name (V4.86): by its length to the
+        centimetre, 16 mm of a juniper's berries were 21 mm of them."""
+        names = _js("15id-handgeo.js")
+        names = (names[names.index("function handGeoKey("):names.index("\n}\n", names.index("function handGeoKey(")) + 3]
+                 + re.search(r"^const handLentKey = .*\n", names, re.M).group(0))
+        got = run_node(_all_code() + names + """
+const twice = []; let n = 0;
+for (const key in WOODY_MODELS) for (const part of WOODY_MODELS[key].parts) {
+  const names = WORN_CUTS.map((c) => handLentKey(_wpKit(WOODY_MODELS[key], part, ''), 'fruit', 0, 2, c * part.len, part.wid));
+  n++; if (new Set(names).size < WORN_CUTS.length) twice.push(key + '/' + part.name);
+}
+console.log(JSON.stringify({ n, twice }));""")
+        self.assertGreater(got["n"], 40)
+        self.assertEqual(got["twice"], [])
+        self.assertIn("const key = handLentKey(w.kit, w.stage, v, 2, H, w.part.wid);", _js("28gc-aheadwoody.js"))
+
     def test_a_part_goes_in_with_the_leaves_it_hangs_on(self):
         """A card of leaves seen edge-on draws in to its twig's foot, and the
         berries at its end stayed where they were: from across a yard a saskatoon

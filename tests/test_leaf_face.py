@@ -227,6 +227,28 @@ console.log(JSON.stringify({ alone: ask([me]), bed: ask(bed), tree: ask([me, tre
     def test_never_the_whole_sky(self):
         self.assertLessEqual(max(self.got["thick"]), self.got["most"])
 
+    def test_who_stands_near_is_found_without_asking_everybody(self):
+        """A park's two thousand herbs each asked all of its trees (V4.86: each
+        is found from the square it stands in). Asked of a planting one
+        neighbour at a time, which cannot miss one, it is the same shade."""
+        got = run_node(_DEPTH + _js("15ib-handdepth.js") + """
+let seed = 7; const chance = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
+const all = Array.from({ length: 700 }, (_, i) => { const big = i % 9 === 0, h = big ? 1 + 14 * chance() : 0.1 + 1.6 * chance();
+  return { x: 90 * chance() - 45, y: 90 * chance() - 45, height_m: h, canopy_m: h * (0.2 + chance()), plant_type: big ? (h > 4 ? 'tree' : 'shrub') : 'herb', foliage_type: i % 2 ? 'deciduous' : 'evergreen' }; });
+let far = 0, some = 0;
+for (const month of [1, 7]) {
+  const ask = handCrowds(all, month), one = all.map((q) => handCrowds([q], month));
+  for (let i = 0; i < all.length; i += 7) {
+    const p = all[i], got = ask(p, p.x, p.y, p.height_m), left = [1, 1];
+    for (const f of one) { const k = f(p, p.x, p.y, p.height_m); left[0] *= 1 - k[0]; left[1] *= 1 - k[1]; }
+    for (const e of [0, 1]) far = Math.max(far, Math.abs(got[e] - Math.min(HAND_CROWD.most, 1 - left[e])));
+    if (got[1] > 0.02) some++;
+  }
+}
+console.log(JSON.stringify({ far, some }));""")
+        self.assertLess(got["far"], 1e-12)
+        self.assertGreater(got["some"], 40, "and there is shade in it to be wrong about")
+
 
 class WhatIsLitByIt(unittest.TestCase):
 

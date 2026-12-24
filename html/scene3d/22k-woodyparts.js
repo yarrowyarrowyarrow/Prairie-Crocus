@@ -128,6 +128,8 @@ const WOODY_PARTS = {
                                      // steeper than a herb's card's (HAND_CARD.edge), for a part is small and
                                      // sparse, and at half cover a string of berries across a yard was a grey ghost
   sheets: 32,                        // sheets of pictures kept; the oldest go
+  order: 0.5,                        // drawn after every leaf, kind by kind: a flower as far off as the leaf it sits on
+                                     // is over it, whichever of their materials was made first (V4.86)
 };
 
 // The species' model whatever its body: none made; Stylised, a diagram all
@@ -616,6 +618,7 @@ function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
       if (!B.at.length) { if (B.lent) B.whole[part].dispose(); continue; }
       const mesh = new THREE.InstancedMesh(B.whole[part], _hdPhotoMaterial(part, surf), B.at.length);
       B.at.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, part === 'leaf' ? leafCol : T.white); });
+      mesh.renderOrder = WOODY_PARTS.order + handOrder(part);
       mesh.userData.lent = B.lent; mesh.userData.worn = part === 'pig' ? B.at.length : 0;
       out.push(mesh);
     }
@@ -744,6 +747,7 @@ function buildWoodyParts(plants, month, year, terrain) {
     mesh.receiveShadow = true;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.renderOrder = WOODY_PARTS.order + S.buckets.length * 1e-4;
     mesh.userData.part = 'part_picture';
     mesh.userData.partKey = b.kit.key + '|' + b.stage + '|' + b.v;
     mesh.userData.pick = names;                     // a click finds its plant, and the year slider grows it
@@ -779,6 +783,7 @@ function _wpPool(S, b, lod) {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;                     // its parts change under it
     mesh.count = 0;
+    mesh.renderOrder = WOODY_PARTS.order + 0.1 + handOrder(body);
     mesh.userData.part = 'part_near';
     mesh.userData.partBody = body;
     mesh.userData.partLod = lod;
@@ -796,7 +801,7 @@ function _wpTwigs(S) {
   const n = Math.min(S.items.length, WOODY_PARTS.near), geo = _hdOwn(_wpTwigGeo(), n, 0);
   for (const name of ['aHost', 'aAt']) geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
   const mesh = new THREE.InstancedMesh(geo, handMaterial('pig', '', true), n);
-  mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0;
+  mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = WOODY_PARTS.order + 0.05;
   mesh.userData.part = 'part_twig';
   S.group.add(mesh);
   return { mesh: mesh, cap: n, used: 0 };

@@ -174,13 +174,15 @@ function _hdMade(arrays) {
 }
 
 // (`lent`: built for one use and not kept, whoever asks throws it away. One a thread
-// has built is in _HAND_LENT, as its numbers, for whoever asks next.)
+// has built is in _HAND_LENT, as its numbers, for whoever asks next: by its very length,
+// for a part is cut to its shoot, and two of a juniper's cuts are 16 mm and 21.)
 const _HAND_LENT = new Map();
+const handLentKey = (model, stage, v, lod, H, W) => handGeoKey(model, stage, v, lod, H, W) + '|' + H;
 function handGeometry(model, stage, v, lod, H, W, lent) {
   const key = handGeoKey(model, stage, v, lod, H, W);
   let g = lent ? null : _HAND_GEO.get(key);
   if (!g) {
-    g = _hdMade(lent && _HAND_LENT.get(key) || handArrays(model, stage, v, lod, H, W));
+    g = _hdMade(lent && _HAND_LENT.get(handLentKey(model, stage, v, lod, H, W)) || handArrays(model, stage, v, lod, H, W));
     if (!lent) _HAND_GEO.set(key, g);
   }
   return handAsked(g);

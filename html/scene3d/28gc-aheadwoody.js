@@ -142,7 +142,7 @@ function aheadCrown(plan, name, geo, b, month) {
 function _awWorn(plan, w, v, cut) {
   const H = cut * w.part.len, of = { model: w.model.key, part: w.part.name, kind: w.kind };
   if (cut >= 1) return _ahGeo(plan, w.kit, of, w.stage, v, 2, H, w.part.wid);
-  const key = handGeoKey(w.kit, w.stage, v, 2, H, w.part.wid);
+  const key = handLentKey(w.kit, w.stage, v, 2, H, w.part.wid);
   const job = _ahThread(plan, { key: 'lent|' + key, first: 2, ask: Object.assign({ what: 'plant', stage: w.stage, v: v, lod: 2, H: H, W: w.part.wid }, of),
                                 has: () => _HAND_LENT.has(key), take: (out) => handLend(key, out), make: () => {} });
   _ahNow(job);

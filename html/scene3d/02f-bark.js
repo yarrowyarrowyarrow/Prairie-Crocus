@@ -731,20 +731,21 @@ const _BK_VERT_FACE = [
 // A comb cut into its prickles: one in each stretch of cane `every` long and on
 // each side, its own length and place, a little turned down, tapering to a
 // point. Finer than the screen can draw they are the haze they add up to.
-// (`num`: writes a number down where the program will find it, and says where that is: barkWords.)
-function _bkComb(K, num) {
+// (`num`: writes a number down where the program will find it, and says where that is; `per`: for
+// what is to be divided by it: barkWords.)
+function _bkComb(K, num, per) {
   const f = (x) => num(x, 6);
   const c = new THREE.Color(K.hex), all = f(2 * K.wide / K.every * 1.5);
   return ['if (vWood.w < -1.5) {',
     '  float cbOut = abs(vWood.x) - vWood.y, cbSide = vWood.x < 0.0 ? 0.0 : 17.0;',
-    '  float cbAt = vWood.z / ' + f(K.every) + ' + cbOut * ' + f(0.35 / K.every) + ' + cbSide * 0.29, cbNo = floor(cbAt);',
+    '  float cbAt = vWood.z * ' + per(K.every, 6) + ' + cbOut * ' + f(0.35 / K.every) + ' + cbSide * 0.29, cbNo = floor(cbAt);',
     '  vec3 cbH = fract(sin(vec3(cbNo + cbSide) * vec3(12.9898, 78.233, 39.425)) * 43758.5453);',
     '  float cbLong = mix(' + f(K.len[0]) + ', ' + f(K.len[1]) + ', cbH.x), cbX = abs(cbAt - cbNo - 0.5 - (cbH.y - 0.5) * 0.5) * ' + f(K.every) + ';',
     '  float cbPx = max(1e-6, length(vec2(length(dFdx(vWood.xz)), length(dFdy(vWood.xz)))) * 0.7);',
     '  float cbHalf = ' + f(K.wide) + ' * max(0.0, 1.0 - cbOut / cbLong);',
     '  float cbOne = clamp(0.5 + (cbHalf - cbX) / cbPx, 0.0, 1.0) * min(1.0, 2.0 * cbHalf / cbPx);',
-    '  float cbMany = ' + all + ' * max(0.0, 1.0 - cbOut / ' + f(0.5 * (K.len[0] + K.len[1])) + ');',
-    '  float cbA = cbOut < 0.0 ? 0.0 : mix(cbOne, cbMany, smoothstep(0.35, 0.9, cbPx / ' + f(K.every) + '));',
+    '  float cbMany = ' + all + ' * max(0.0, 1.0 - cbOut * ' + per(0.5 * (K.len[0] + K.len[1]), 6) + ');',
+    '  float cbA = cbOut < 0.0 ? 0.0 : mix(cbOne, cbMany, smoothstep(0.35, 0.9, cbPx * ' + per(K.every, 6) + '));',
     '  if (cbA < 0.04) discard;',
     '  diffuseColor = vec4(' + [c.r, c.g, c.b].map(x => num(x, 4)).join(', ') + ', cbA); diffuseColor.rgb *= 0.75 + 0.5 * cbH.z;',
     '}'];
@@ -754,7 +755,9 @@ function _bkComb(K, num) {
 // `sheets` it reads, in their order, and its `numbers`, which are handed to it in
 // one list (`uBk`) and not written into it (01b-surface.js). So barks that are put
 // together the same way are one program, whatever their colours and girths: `key`
-// tells the ways apart, being drawn from the text itself.
+// tells the ways apart, being drawn from the text itself. (`per`: what is divided by a
+// number is handed its inverse and multiplied, as a compiler does with one that is
+// written in: it is quicker, and the same to the last bit.)
 const _BK_WORDS = new Map();             // spec.key -> {text, sheets, numbers, key}
 function barkWords(spec) {
   let w = _BK_WORDS.get(spec.key);
@@ -764,7 +767,8 @@ function barkWords(spec) {
     if (i < 0) { i = sheets.length; sheets.push(name); }
     return i;
   };
-  const num = (x, places) => { const i = numbers.push(Number(x.toFixed(places || 5))) - 1; return 'uBk[' + (i >> 2) + '].' + 'xyzw'[i & 3]; };
+  const put_ = (v) => { const i = numbers.push(v) - 1; return 'uBk[' + (i >> 2) + '].' + 'xyzw'[i & 3]; };
+  const num = (x, places) => put_(Number(x.toFixed(places || 5))), per = (x, places) => put_(1 / Math.fround(Number(x.toFixed(places || 5))));
   const vec = (c) => 'vec3(' + _bkRgb(c).map((x) => num(x)).join(', ') + ')';
   const read = (L) => {
     const K = BARK_SHEETS[L.sheet], i = id(L.sheet);
@@ -772,7 +776,7 @@ function barkWords(spec) {
   };
   const paint = (L) => 'bkPaint(' + [L.face[0], L.face[1], L.under, L.mark].map(vec).join(', ') + ')';
   const lg = (r) => num(Math.log2(r));
-  const span = (L) => 'clamp((bkLog - ' + lg(L.from[0]) + ') / ' + num(Math.log2(L.from[1] / L.from[0])) + ', 0.0, 1.0)';
+  const span = (L) => 'clamp((bkLog - ' + lg(L.from[0]) + ') * ' + per(Math.log2(L.from[1] / L.from[0])) + ', 0.0, 1.0)';
   const over = (L) => 'bkOver(bkT, uBkRel' + id(L.sheet) + ', bkAt, ' + num(BARK_SHEETS[L.sheet].tall) + ')';
   const put = 'bkCol = mix(bkCol, bkNew, bkW); bkTilt = mix(bkTilt, bkR.xy * 2.0 - 1.0, bkW); bkDull = mix(bkDull, bkR.z, bkW);';
   const code = ['if (vWood.w > 0.0) {',
@@ -794,7 +798,7 @@ function barkWords(spec) {
   });
   if (spec.foot) {
     const L = spec.foot;
-    code.push('  bkT = ' + span(L) + ' * clamp(1.25 * (1.0 - vWoodUp / ' + num(L.up) + '), 0.0, 1.0);',
+    code.push('  bkT = ' + span(L) + ' * clamp(1.25 * (1.0 - vWoodUp * ' + per(L.up) + '), 0.0, 1.0);',
               '  if (bkT > 0.0) { ' + read(L) + ' bkNew = ' + paint(L) + '; bkW = ' + over(L) + '; ' + put + ' }');
   }
   if (spec.twig) {
@@ -804,7 +808,7 @@ function barkWords(spec) {
   // `lift`: the stems are shaded darker than one toward the plant's middle, so
   // a colour read off a photograph is given that back.
   code.push('  diffuseColor.rgb *= bkCol' + (spec.lift ? ' * ' + num(spec.lift) : '') + ';', '}',
-            'diffuseColor.a = vWoodThin;', ...(spec.prickles ? _bkComb(spec.prickles, num) : []));
+            'diffuseColor.a = vWoodThin;', ...(spec.prickles ? _bkComb(spec.prickles, num, per) : []));
   const list = new Float32Array(4 * Math.ceil(numbers.length / 4)), text = code.join('\n');
   list.set(numbers);
   let mark = 5381;

@@ -43,6 +43,7 @@ import base64
 import json
 import math
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -119,6 +120,7 @@ class _Handler(SimpleHTTPRequestHandler):
     eval. What the viewer reports it was refused is kept in ``reports``."""
     routes: dict = {}
     reports: list = []
+    said: "queue.Queue | None" = None
 
     def log_message(self, *args):
         pass
@@ -138,9 +140,12 @@ class _Handler(SimpleHTTPRequestHandler):
     def do_POST(self):                                       # noqa: N802
         from src import web_assets
         size = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(min(size, 16384)) if size > 0 else b""
-        if self.path.split("?")[0] == web_assets.REPORT_PATH:
+        path = self.path.split("?")[0]
+        body = self.rfile.read(size if path == SAID else min(size, 16384)) if size > 0 else b""
+        if path == web_assets.REPORT_PATH:
             self.reports.append(web_assets.report_line(body) or repr(body[:200]))
+        elif path == SAID and self.said is not None:
+            self.said.put(body)
         self.send_response(204)
         self.send_header("Content-Length", "0")
         self.end_headers()
@@ -176,7 +181,8 @@ class Server:
             path: (body if isinstance(body, bytes)
                    else json.dumps(body).encode("utf-8"))
             for path, body in (routes or {}).items()},
-            "reports": self.csp_reports})
+            "reports": self.csp_reports, "said": queue.Queue()})
+        self.said = handler.said
         self.httpd = ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(handler, directory=viewer_root))
         self.port = self.httpd.server_address[1]
@@ -203,6 +209,35 @@ def run_probe(url: str, *, budget_ms: int = 120000, timeout: int = 900) -> str:
          f"--virtual-time-budget={int(budget_ms)}", "--dump-dom", url],
         capture_output=True, text=True, timeout=timeout, encoding="utf-8")
     return proc.stdout
+
+
+#: Where a page opened by ``run_live`` posts what it found.
+SAID = "/__said"
+
+
+def run_live(srv: Server, page: str, *, timeout: int = 600) -> dict:
+    """What ``page`` posts to ``SAID`` (JSON), opened by the clock on the wall
+    (V4.86). ``run_probe`` hurries a page's clock on whenever the page itself
+    is idle, and a page that waits for a background thread or for the graphics
+    card is: its timeouts come at once. So a page that is about what is done
+    meanwhile is opened here, and says when it has finished."""
+    chrome = find_chromium()
+    if chrome is None:
+        raise RuntimeError("no Chromium or Chrome binary: set CHROME= to one")
+    with tempfile.TemporaryDirectory(prefix="run_live_", ignore_cleanup_errors=True) as profile:
+        proc = subprocess.Popen(
+            [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
+             "--use-angle=swiftshader", "--no-first-run", "--disable-background-networking", "--disable-component-update",
+             "--remote-debugging-port=0", f"--user-data-dir={profile}", srv.url(page)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            return json.loads(srv.said.get(timeout=timeout))
+        except queue.Empty:
+            raise RuntimeError(f"{page} had said nothing after {timeout} s"
+                               + ("" if proc.poll() is None else f": the browser had stopped ({proc.returncode})")) from None
+        finally:
+            proc.kill()
+            proc.wait()
 
 
 # ── the yard ─────────────────────────────────────────────────────────────────

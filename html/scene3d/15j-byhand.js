@@ -60,6 +60,9 @@
 
 const HAND_MODELS = {};              // 'genus species' -> its model, set by the species' chunks
 const HAND_PARTS = ['leaf', 'pig', 'fuzz'];
+// They are drawn in that order, whichever's material was made first: where a stem is exactly as far off as a
+// leaf the later is seen, and what is seen may not hang on what else the yard has, or was made ahead (V4.86).
+const handOrder = (part) => 0.1 * HAND_PARTS.indexOf(part);
 const HAND_NEAR = {
   reach: [0, 3.0, 5.0],              // metres from the eye a plant is drawn whole, by Detail
   tris: [0, 220000, 520000],         // triangles the whole plants may spend together
@@ -794,7 +797,7 @@ function buildHandLayer(list, month, year, terrain, all) {
       if (!far[part]) continue;
       const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0, b.crowd), total, handMaterial(part, b.surf, false, b.model),
                                  part !== 'fuzz');
-      mesh.userData.part = 'hand_' + part;
+      mesh.userData.part = 'hand_' + part; mesh.renderOrder = handOrder(part);
       b.far[part] = mesh;
       b.ref = b.ref || mesh;
     }
@@ -864,7 +867,7 @@ function _hdPool(H, b) {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;            // its plants change under it
     mesh.count = 0;
-    mesh.userData.part = 'hand_near';
+    mesh.userData.part = 'hand_near'; mesh.renderOrder = handOrder(part);
     H.group.add(mesh);
     pool[part] = mesh;
   }

@@ -601,6 +601,7 @@ function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
   for (const part of HAND_PARTS) {
     if (!whole[part]) continue;
     const mesh = new THREE.InstancedMesh(whole[part], _hdPhotoMaterial(part, surf, how), 1);
+    mesh.renderOrder = handOrder(part);
     mesh.setMatrixAt(0, one);
     mesh.setColorAt(0, part === 'leaf' ? leafCol : white);
     meshes.push(mesh);

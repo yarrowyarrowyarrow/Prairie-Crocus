@@ -179,13 +179,16 @@ void main() {
   }));
 }
 
-// A branch end's pieces (sprigPieces) as they are photographed.
+// A branch end's pieces (sprigPieces) as they are photographed: its wood over its leaves, and
+// what it wears over both (22k-woodyparts.js), where they are exactly as far off.
 function _spMeshes(pieces) {
   return pieces.map((q) => {
     const g = new THREE.BufferGeometry();
     for (const [name, list, size] of q.attrs) g.setAttribute(name, new THREE.BufferAttribute(list, size));
     g.setIndex(new THREE.BufferAttribute(q.index, 1));
-    return new THREE.Mesh(g, q.leaf ? _spPhotoLeaf() : _spPhotoWood());
+    const mesh = new THREE.Mesh(g, q.leaf ? _spPhotoLeaf() : _spPhotoWood());
+    mesh.renderOrder = q.leaf ? 0 : 0.1;
+    return mesh;
   });
 }
 
@@ -197,7 +200,6 @@ function woodySpraysCan() {
   if (typeof renderer === 'undefined' || !renderer) return true;       // under Node, where there is only the geometry
   if (_spCan !== null) return _spCan;
   const B = _spNew(), row = LEAF_BASE, u = _spPhotoLeaf().uniforms;
-  _spPhotoWood();                                          // (before any part's: what is as near as a twig is drawn over it, by which was made first)
   sprigBlade(B, [0, -0.5, 0], [0, 1, 0], [0, 0, 1], 1, row.leaf, sprigOutline(row.leaf, 60), [0.5, 0], { rise: 0, droop: 0, twist: 0, fold: 0, cup: 0, ph: 0 });
   u.uCol.value.set(0.1, 0.4, 0.1); u.uBack.value.set(1, 1, 1); u.uTurns.value = 0; u.uQuilt.value = u.uSunk.value = u.uNet.value = 0; u.uVein.value.set(0, 4, 0.35, 0);
   const meshes = _spMeshes(sprigPieces(B, 0)), pic = handPhotograph(meshes, [{ az: 0, up: 0, at: 0, x: 0, y: 0, side: 16, box: [-0.5, 0.5, -0.5, 0.5] }], 16, 16, false);
