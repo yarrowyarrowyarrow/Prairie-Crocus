@@ -84,7 +84,7 @@ YEAR_ROUND = (
                                   ("Typha latifolia", -1.9, 1.0), ("Caltha palustris", 0.6, -1.5))),
     ("bed", 13.0, 8.4, 2.6, 2.0, (("Symphyotrichum laeve", -1.3, 0.8), ("Solidago missouriensis", -0.4, 1.0), ("Monarda fistulosa", 0.7, 0.9),
                                   ("Achillea borealis", 1.5, 0.3), ("Geum triflorum", -1.2, -0.8), ("Gaillardia aristata", 0.1, -0.7),
-                                  ("Helianthus maximiliani", 0.1, 0.4), ("Fragaria virginiana", 1.0, -1.0))),
+                                  ("Helianthus nuttallii", 0.1, 0.4), ("Fragaria virginiana", 1.0, -1.0))),
     ("leaf_litter", 2.6, 11.6, 1.3, 0.9, ()),
 )
 #: What stands on its lawn, in metres.
@@ -141,7 +141,8 @@ def year() -> dict:
     from src.yard_kinds import HEDGE_SIZE_M
     proj, ll, box, ids = _yard("A pond, and a yard through the year", *YEAR_M)
     _lay(proj, ll, box, ids, YEAR_LAID, YEAR_ROUND, YEAR_STANDS)
-    proj.place_plant(ids["Fragaria virginiana"], *ll(12.0, 15.2))
+    for name, x in (("Fragaria virginiana", 11.7), ("Campanula rotundifolia", 12.5), ("Geum triflorum", 13.4)):       # in the raised bed
+        proj.place_plant(ids[name], *ll(x, 15.2))
     yard = proj.as_dict()
     line, (h, w) = _liner(yard, ll), HEDGE_SIZE_M["cotoneaster"]
     line("hedge", [(20.3, 1.0), (20.3, 13.0)], hedge_kind="cotoneaster", height_m=h, width_m=w)

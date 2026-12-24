@@ -137,11 +137,22 @@ class InTheViewer(unittest.TestCase):
             self.assertEqual(set(self.got["year"][month]["top"].values()), {0}, month)
 
     def test_it_buries_what_is_low_and_the_plants_stand_in_it(self):
-        snow = self.got["year"]["january"]["meshes"]["snow"]
-        self.assertTrue(snow["depth"], "what is under it shows through it")
-        self.assertLess(snow["order"], 0, "drawn after what stands in it")
-        self.assertIn("roof-snow", self.got["year"]["january"]["meshes"])
-        self.assertNotIn("fringe", self.got["year"]["january"]["meshes"], "grass over the snow")
+        january = self.got["year"]["january"]["meshes"]
+        for name in ("snow", "bed-snow", "roof-snow"):
+            with self.subTest(name):
+                self.assertTrue(january[name]["depth"], "what is under it shows through it")
+        self.assertNotIn("fringe", january, "grass over the snow")
+        soil = self.got["year"]["july"]["meshes"]["surface:bed"]["top"]
+        self.assertTrue(0.1 < january["bed-snow"]["top"] - soil < 0.3, "a raised bed is painted white and not under snow")
+
+    def test_what_it_buries_is_not_drawn_and_what_is_shovelled_is(self):
+        """A lawn under snow cost a winter's frame a third of itself, and nobody saw it."""
+        january = self.got["year"]["january"]["meshes"]
+        for name, seen in (("surface:lawn", 0), ("surface:water", 0), ("surface:leaves", 0), ("shore", 0), ("surface:flagstone", 1), ("surface:concrete", 1),
+                           ("street:road", 1), ("surface:bed", 1)):      # of the two beds, the raised one
+            with self.subTest(name):
+                self.assertEqual(january[name]["seen"], seen)
+        self.assertGreater(january["snow"]["order"], 0, "worked out behind the house as well")
 
     def test_the_outline_lies_on_it(self):
         for month, got in self.got["year"].items():
@@ -200,9 +211,9 @@ class InTheViewer(unittest.TestCase):
     def test_stylised_is_as_it_was(self):
         for month, got in self.got["plain"].items():
             with self.subTest(month):
-                self.assertEqual(set(got["meshes"]) & {"snow", "roof-snow", "litter", "fringe"}, set())
+                self.assertEqual(set(got["meshes"]) & {"snow", "bed-snow", "roof-snow", "litter", "fringe"}, set())
                 self.assertEqual(set(got["top"].values()), {0})
-                self.assertEqual(got["meshes"]["surface:water"]["many"], 1)
+                self.assertEqual([k for k, m in got["meshes"].items() if m["seen"] < m["many"]], [])
 
 
 if __name__ == "__main__":

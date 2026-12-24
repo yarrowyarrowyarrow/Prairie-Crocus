@@ -15,8 +15,9 @@ iframe{width:640px;height:480px;border:0;display:block}
 // For each scene it reports:
 //   * `top`: how high snow lies over the ground at each place of `at`;
 //   * `leaves`: how thickly fallen leaves lie there (0 to 255) and of what colour;
-//   * `meshes`: the snow, the roofs' snow, the leaves, the shore and the water:
-//     whether each writes depth, its order, and what the discs under plants are;
+//   * `meshes`: the snow, the leaves, the shore, the water and what else was laid on
+//     the ground: how many of each and how many are drawn, whether they write depth,
+//     their order, and how high they come;
 //   * `mirror`: how many things a pond shows upside down;
 //   * `line`: how far the yard's outline is over what lies there, at its lowest.
 // And of a picture from each place in `look`, the mean colour of its middle and how
@@ -41,9 +42,11 @@ function report(w, scene, at) {
   const yard = w.litterYard(scene);
   for (const k in at) { got.top[k] = +w.snowTopAt(...at[k]).toFixed(3); got.leaves[k] = leavesAt(yard, ...at[k]); }
   group.traverse((o) => {
-    if (o.isMesh && /^(snow|roof-snow|litter|shore|surface:water|fringe|contact)/.test(o.name)) {
-      const m = meshes[o.name] = meshes[o.name] || { many: 0, depth: o.material.depthWrite, order: o.renderOrder, look: o.material.userData.look || '' };
-      m.many++; if (o.name === 'surface:water') m.colour = ['r', 'g', 'b'].map((k) => +o.material.color[k].toFixed(3));
+    if (o.isMesh && /^(snow|roof-snow|bed-snow|litter|shore|surface:|street:|fringe|contact)/.test(o.name)) {
+      const m = meshes[o.name] = meshes[o.name] || { many: 0, seen: 0, depth: o.material.depthWrite, order: o.renderOrder, look: o.material.userData.look || '' };
+      m.many++; if (o.visible) m.seen++;
+      const p = o.geometry.attributes.position; let top = m.top === undefined ? -99 : m.top; for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
+      m.top = +top.toFixed(3);
     }
   });
   const line = group.getObjectByName('boundary'), p = line && line.geometry.attributes.position; let low = 9;

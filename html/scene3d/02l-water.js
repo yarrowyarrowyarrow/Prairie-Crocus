@@ -106,8 +106,9 @@ const _WT = { uWtFar: { value: null }, uWtBox: { value: new THREE.Vector4() }, u
 
 // Each as eight numbers. What is round: its place, half its width, its height, its
 // colour, and what it is (0 blades, 1 a tree with a trunk, 2 a bush, 3 a spire; a
-// half more where it is bare, a quarter where its bark is pale). What is long, a wall: its two ends, its colour, and
-// 4 with its height as a share of 20 m; its roof is the darker top quarter.
+// half more where it is bare, a quarter where its bark is pale). What is long, a
+// wall: its two ends, its colour, and 4 with its height as a share of 20 m; its
+// roof is the darker top quarter.
 const _WT_HSL = {};
 function waterRound(sc, rings) {
   const out = [], hue = new THREE.Color(), bark = new THREE.Color(), far = (x, y) => Math.min(...rings.map((r) => { const e = _snowEdge([r], x, y, POND_WATER.near); return !e ? 99 : e.inside ? 0 : e.d; }));
@@ -162,11 +163,11 @@ vec3 wtSky( vec3 d ) {
 vec2 wtLean( vec2 m, float wide ) {
   vec4 slow = texture2D( uGdWide, m / 5.3 + uTime * vec2( 0.006, 0.004 ) ), quick = texture2D( uGdWide, m / 1.7 - uTime * vec2( 0.011, 0.017 ) );
   float amp = ( 0.25 + 0.75 * smoothstep( 0.4, 0.66, slow.r ) ) * ( 0.5 + 0.5 * uWindAmp ); wtCalm = 1.0 - amp;
-  vec2 lean = vec2( 0.0 ), p = m + 0.11 * ( quick.gb - 0.5 );
+  vec2 lean = vec2( 0.0 ), p = m + 0.06 * ( quick.gb - 0.5 );
   const float TAU = 6.2832;
   for ( int i = 0; i < 6; i ++ ) {
     float f = float( i ), a = 0.6 + f * 2.4 + ( slow.g - 0.5 ) * 0.5, long_ = 0.62 * pow( 0.68, f ); vec2 d = vec2( cos( a ), sin( a ) );
-    lean += d * cos( TAU * ( dot( p, d ) / long_ + uTime * 0.4 / sqrt( long_ ) + 0.4 * quick.a ) ) * 0.016 * smoothstep( 0.5, 0.2, wide / long_ );
+    lean += d * cos( TAU * ( dot( p, d ) / long_ + uTime * 0.4 / sqrt( long_ ) + 0.22 * quick.a ) ) * 0.016 * smoothstep( 0.5, 0.2, wide / long_ );
   }
   return lean * amp;
 }
@@ -229,6 +230,10 @@ const _WT_LIT = `
   day += directionalLights[ 0 ].color * 0.42;
 #endif
   vec3 round = wtRound( vWtW, r, day * RECIPROCAL_PI, past ), back = round + wtSky( r ) * past;
+  // The bank is a hand high, and the first thing a low line meets.
+  vec2 off = ( wtM + normalize( vec2( r.x, - r.z ) + 1e-5 ) * 0.12 * length( r.xz ) / r.y - uWtBox.xy ) * uWtBox.zw;
+  float bank = 1.0 - smoothstep( 0.0, 0.05, texture2D( uWtFar, off ).r );
+  back = mix( back, vec3( 0.12, 0.11, 0.075 ) * day * RECIPROCAL_PI, bank ); past *= 1.0 - bank;
   outgoingLight += back * wtBack;
 #if NUM_DIR_LIGHTS > 0
   // The sun itself, in every facet that leans the right way.
