@@ -286,20 +286,26 @@ function _ahSay(e, what) {
 }
 
 // ── the photographs, no faster than the graphics card takes them ────────────
-const _ahFences = [];
+const _ahFences = [];                    // {sync, at}: what it was handed, and when
 let _ahRoom = 1;                         // how many this frame may hand over
+let _ahTook = 0;                         // ms it took over the last of them
 function _ahPhotoRoom() {
   const gl = renderer.getContext(), before = _ahFences.length;
-  while (_ahFences.length && gl.getSyncParameter(_ahFences[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(_ahFences.shift());
+  while (_ahFences.length && gl.getSyncParameter(_ahFences[0].sync, gl.SYNC_STATUS) === gl.SIGNALED) {
+    const f = _ahFences.shift();
+    gl.deleteSync(f.sync); _ahTook = performance.now() - f.at;
+  }
   if (before && !_ahFences.length) _ahRoom = Math.min(AHEAD.photos, _ahRoom * 2);
   else if (_ahFences.length > 1) _ahRoom = 1;
   return _ahFences.length > 1 ? 0 : _ahRoom;
 }
 function aheadBehind() { return _ahFences.length > 1; }      // it has not caught up
+// How slow it is: ms over the last pictures, or over those it has if that is longer already.
+function aheadTakes() { return _ahFences.length ? Math.max(_ahTook, performance.now() - _ahFences[0].at) : _ahTook; }
 function _ahPhotographed() {
   const gl = renderer.getContext(), sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
-  if (sync) _ahFences.push(sync);
+  if (sync) _ahFences.push({ sync: sync, at: performance.now() });
 }
 
 // Do some of what `plan` needs, for about `ms`, and at least one thing. True

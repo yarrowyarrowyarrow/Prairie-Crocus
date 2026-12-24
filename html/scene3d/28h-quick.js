@@ -41,8 +41,10 @@ const QUICK = {
   programs: 220,            // compiled programs kept at once, the longest unused going first
   models: 6000,             // ms a first scene waits for the baked models, so as not to be built twice
   hidden: 1500,             // ms an offered scene waits for a frame before it is built without one
-  drawn: 400,               // ms between frames of the old scene while the graphics card is busy with the new and nobody moves
-  few: 12,                  // things still to be made, up to which a yard waits for its plants
+  drawn: 400,               // ms between frames of the old scene while the graphics card is busy with the new and nobody moves,
+  share: 4,                 // and so many times what the card takes over a picture, if that is longer
+  few: 12,                  // things still to be made, up to which a yard waits for its plants,
+  long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   slow: 500,                // ms from which a change is written to the debug log,
   lines: 60,                // so many times a run
 };
@@ -106,8 +108,9 @@ const QK_WANT_ITS_GROUND = ['permaSetCameraPreset', 'permaShowView', 'permaReset
 const _qkTimes = { what: '', ms: 0, build: 0, opened: 0, yard: 0, lines: 0 };
 let _qkWatch = null;                     // the change being timed: {what, at, build, sync}
 let _qkBusyAt = -1e9;                    // when a frame last had more to do than to be drawn
-// For the count of the frame rate (28-adapt.js): when a scene was last being made, or made ready.
-function quickBusyAt() { return _qkBusyAt; }
+// For the count of the frame rate (28-adapt.js): when a scene was last being made, or made ready. While one
+// is, or its programs are waited for, that is now: a slow machine may be longer over a frame than the count is apart.
+function quickBusyAt() { return _qkOffer || _qkWatch || programsWanted() ? Infinity : _qkBusyAt; }
 // The app's window works out what follows a picture once it is there (src/scene3d_settle_flow.py).
 function _qkShown() {
   if (typeof _bridge !== 'undefined' && _bridge && _bridge.sceneShown) _bridge.sceneShown();
@@ -176,6 +179,13 @@ function takeOffer() {
   return true;
 }
 
+// Whether a new yard is shown before its plants, with `left` things of it to be made and `waited` ms gone by.
+function yardComes(left, waited) { return left > QUICK.few || waited > QUICK.long; }
+// ms between two frames of the old scene while nobody moves the view, on a card that takes `takes`
+// over a picture and has fallen `behind` or not (0: all of them). A frame costs a slow one as much
+// again: until this was asked it drew the old month ten times while it was wanted for the new.
+function oldFrameEvery(takes, behind) { return behind || takes > QUICK.drawn / 4 ? Math.max(QUICK.drawn, QUICK.share * takes) : 0; }
+
 // From the loop, each frame, before the frame is drawn (08-modes.js, guarded).
 // True where this one need not be drawn: the graphics card is behind with what
 // the new scene is made of, and the view has not moved.
@@ -199,8 +209,8 @@ function stepOffer(now) {
     takeOffer();
     return false;
   }
-  if (models && o.plan.left > QUICK.few && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
-  if (aheadBehind() && still && now - _qkDrawn < QUICK.drawn) return true;
+  if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
+  if (still && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
   _qkDrawn = now;
   return false;
 }

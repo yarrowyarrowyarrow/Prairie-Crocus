@@ -160,8 +160,9 @@ function programsToCome() {
   return n;
 }
 
-// A scene has just been built (28h-quick.js).
+// A scene has just been built (28h-quick.js), or is drawn another way from now on (28-adapt.js).
 function wantPrograms() { _lnWanted = true; _lnFrom = 0; }
+function programsWanted() { return _lnWanted || _lnFrom > 0; }
 // From the loop, after its steps and before the frame is drawn: true while it is
 // better not to, for it would stand and wait.
 function stepPrograms(now) {

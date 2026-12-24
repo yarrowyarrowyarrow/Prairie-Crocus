@@ -117,6 +117,8 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
           const ms = o.material ? [].concat(o.material) : [];
           ms.forEach((m) => { m.needsUpdate = true; });
         });
+        // All of them compiled again: asked for together, with the picture up meanwhile (28ga-links.js, V4.86).
+        if (typeof wantPrograms === 'function') wantPrograms();
       }
       if (rung === 'ground') GROUND_U.uGdNear.value = 0;
       if (rung === 'detail' && typeof window.permaSetQuality === 'function') {

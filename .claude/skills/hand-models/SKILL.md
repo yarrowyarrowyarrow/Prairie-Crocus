@@ -193,6 +193,12 @@ rounds and one session's look at every plant, and its plan says that plainly.
 
 Read this before step 3. Each cost a round of pictures at least once.
 
+- **What a builder leaves behind it.** A chunk keeps the kind it is building in a
+  `let` (`T`), and every other such number has to be set **at the top of `build`**,
+  whatever the stage. The willows' set where a twig begins for winter twigs only,
+  and a poplar's flowering catkins hung wherever the last winter twig had left it,
+  up to 14 cm along, from V4.62 to V4.85. Threads build in any order, so what comes
+  before is luck: `tests/test_quick_scene.py` builds every shape in two orders.
 - **Too few.** The first count of anything (heads in a top, shoots in a mat,
   leaves on a stem) has been a half to a third of what the photograph shows,
   every time. Count in the photograph, then build that.

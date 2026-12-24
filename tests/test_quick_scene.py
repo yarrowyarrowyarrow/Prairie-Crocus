@@ -183,6 +183,24 @@ const thread = async () => {
 
 
 @skip_without_node
+class WhatIsShownMeanwhile(unittest.TestCase):
+    """28h-quick.js: what is on the screen while a scene is on its way."""
+
+    def test_on_a_slow_card(self):
+        js = (HTML / "scene3d" / "28h-quick.js").read_text(encoding="utf-8")
+        code = "\n".join([re.search(r"^const QUICK = \{.*?^\};", js, re.S | re.M).group(0)]
+                         + [re.search(r"^function %s\(.*$" % name, js, re.M).group(0) for name in ("yardComes", "oldFrameEvery")])
+        got = run_node(code + """
+console.log(JSON.stringify({ quick: [yardComes(5, 900), yardComes(60, 900)], slow: yardComes(5, 9000),
+  every: [oldFrameEvery(16, false), oldFrameEvery(40, true), oldFrameEvery(300, false), oldFrameEvery(300, true)] }));""")
+        self.assertEqual(got["quick"], [False, True], "a yard with little left waits for it, where that is soon")
+        self.assertTrue(got["slow"], "and is shown where the little is slow")
+        self.assertEqual(got["every"][0], 0, "a card that keeps up draws the old month all the while")
+        self.assertEqual(got["every"][1], 400)
+        self.assertEqual(got["every"][2:], [1200, 1200], "one that does not has the new one to draw")
+
+
+@skip_without_node
 class WhatAThreadLoads(unittest.TestCase):
     """``html/scene3d_thread.js`` with the chunks that ``chunks.js`` names for it."""
 
@@ -333,7 +351,7 @@ permaOfferScene(july);
 permaLookAtPlant(july.plants[0]);
 out.waits = _qkAfter.length;
 await until(() => _qkStandsBare() || !_qkOffer, 'the yard without its plants');
-out.bare = { says: text.textContent, plants: stands(), offered: !!_qkOffer, build: HAND_ASKS.build };
+out.bare = { says: text.textContent, plants: stands(), offered: !!_qkOffer, build: HAND_ASKS.build, busy: quickBusyAt() === Infinity };
 // The hour moved while they are on their way: the light at once, the plants of that hour when they come.
 permaOfferScene(later);
 out.light = { sun: JSON.stringify(lastSceneObj.sun) === JSON.stringify(later.sun), still: _qkStandsBare(), again: HAND_ASKS.build - out.bare.build };
@@ -347,6 +365,7 @@ let from = HAND_ASKS.build, group = designGroup, done = shown('October');
 for (const m of ['august', 'september', 'october']) { permaOfferScene(all[m]); await until(() => !_qkOffer || _qkOffer.plan, 'a plan'); out[m] = designGroup === group; }
 await done;
 out.dragged = { builds: HAND_ASKS.build - from, month: lastSceneObj.month };
+out.counted = Number.isFinite(quickBusyAt());
 
 // 3. Another hour of it: the light, and nothing is built.
 from = HAND_ASKS.build; group = designGroup; done = told.shown;
@@ -376,6 +395,11 @@ const after = pictures(), worn = Object.keys(after);          // (what the yard 
 while (gl.getError()) { /* read */ }
 for (let i = 0; i < 3; i++) renderer.render(scene, camera);
 out.back = { built: built(), pictures: worn.length, other: worn.filter((k) => before[k] !== after[k]), wrong: gl.getError() };
+
+// 7. A slow machine's plainer shadows (28-adapt.js) are every program again.
+let rung = ''; for (let i = 0; i < 5 && rung !== 'shadows'; i++) rung = permaAdaptStep(1);
+out.eased = { rung: rung, asked: programsWanted(), busy: quickBusyAt() === Infinity };
+await until(() => !programsWanted(), 'plainer shadows');
 return out;
 """
 
@@ -574,6 +598,16 @@ class TheLivePage(unittest.TestCase):
         self.assertGreater(back["pictures"], 5)
         self.assertEqual((back["other"], back["wrong"]), ([], 0), "each picture taken again, and the same")
         self.assertEqual(back["built"], self.got["november"])
+
+    def test_a_slow_machine_is_not_eased_in_the_middle_of_a_change(self):
+        """Where frames come slowly 28-adapt.js draws plainer shadows, which is
+        every program compiled again. It counted a change of month on its way
+        as slowness, and took the step in the middle of it: 18 s for a month in
+        the app, drawn in software, where 4 would do. And they are asked for
+        together now, with the picture up meanwhile."""
+        self.assertTrue(self.got["bare"]["busy"], "a yard on its way is no measure of anything")
+        self.assertTrue(self.got["counted"], "and once it stands the frames are counted")
+        self.assertEqual(self.got["eased"], {"rung": "shadows", "asked": True, "busy": True})
 
     def test_a_materials_name_is_its_programs_text(self):
         got = self.at_once["out"]["materials"]
