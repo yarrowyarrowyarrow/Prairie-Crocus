@@ -239,7 +239,7 @@ function partFrames(p, month, most, spread, over) {
   if (!host || !host.geos || !host.geos.length) return null;
   const bare = woodyYear(p, month).bare;
   let geo = null;
-  for (const g of host.geos) if (!geo && g.userData && g.userData.sites && !g.userData.woody === bare) geo = g;
+  for (const g of host.geos) if (!geo && g.userData && !g.userData.woody === bare && g.userData.sites) geo = g;
   if (!geo || !geo.userData.sites.length) return null;
   let sites = geo.userData.sites;
   if (over) { const top = sites.reduce((m, s) => Math.max(m, s.y), 0); sites = sites.filter((s) => s.y > over * top); if (!sites.length) return null; }
@@ -493,9 +493,9 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
   }
   return handAsked(c);                              // 15id-handgeo.js
 }
-// Of the pictures no part of the standing scene is drawn with, the longest unused go.
+// Of the pictures no part of the standing scene is drawn with, the least wanted go (15id-handgeo.js).
 function woodyPicturesTrim() {
-  const old = [..._WP_SHEETS.values()].filter((s) => !handStands(s)).sort((a, b) => a.used - b.used);
+  const old = [..._WP_SHEETS.values()].filter((s) => !handStands(s)).sort((a, b) => handDearest(b, a));
   for (const s of old.slice(0, Math.max(0, _WP_SHEETS.size - WOODY_PARTS.sheets))) {
     s.geo.dispose(); s.mat.dispose(); s.pic.map.dispose(); s.pic.faces.dispose(); _WP_SHEETS.delete(s.key);
   }

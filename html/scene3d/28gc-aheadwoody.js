@@ -66,6 +66,7 @@ function _awGeo(d) {
   for (const [name, list, size] of d.attrs) g.setAttribute(name, new THREE.BufferAttribute(list, size));
   g.setIndex(new THREE.BufferAttribute(d.index, 1));
   g.userData = d.data;
+  woodySays(d.data);                                                     // (its twig ends, when they are asked for: 03d-woody.js)
   return g;
 }
 function _awBody(out, p, tree) {
@@ -104,6 +105,12 @@ function aheadBodies(plan, buckets, tree) {
     for (const k of kind.in) out.set(k, job);
   }
   return out;
+}
+// The twig ends that a month's flowers or fruit will stand on (22k-woodyparts.js partFrames),
+// on the leafy shoots or the bare: worked out when they are asked for, which is here.
+function aheadTwigs(b, month, leaves, wood) {
+  const p = b.items.find((q) => woodyPictures(q, month).length), on = p && (woodyYear(p, month).bare ? wood : leaves);
+  return on ? on.userData.sites : null;
 }
 // The picture a crown wears in `month` (woodySprigLook): `name`, for the page, once what it is
 // taken of is there. That is its four branch ends, and then the blossom, the berries or the

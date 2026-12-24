@@ -27,20 +27,24 @@ const _HAND_GEO = new Map();             // key -> {leaf, pig, fuzz, tris, mb, u
 // ── who is asking ───────────────────────────────────────────────────────────
 // `build` counts the scenes built. What a build asks for, and what is asked for
 // while its scene stands, is that scene's and is not let go. What is made for a
-// scene to come (`ahead`: 28g-ahead.js) is nobody's yet, and goes when it is the
-// longest unused. The pictures and the branch ends are kept by the same rule.
-const HAND_ASKS = { build: 0, ahead: false, turn: 0 };
+// scene to come (`soon`, 28g-ahead.js: the number of the build it is wanted until,
+// and of a nearer scene the greater) is wanted until that build. Where there is too
+// much, what no scene in sight wants goes first, the longest unused before the rest,
+// and then what the farthest wants. The pictures and the branch ends are kept by the same rule.
+const HAND_ASKS = { build: 0, soon: 0, turn: 0 };
 function handAsked(c) {
   c.used = ++HAND_ASKS.turn;
-  if (!HAND_ASKS.ahead) c.built = HAND_ASKS.build;
+  if (HAND_ASKS.soon) c.soon = Math.max(c.soon || 0, HAND_ASKS.soon); else c.built = HAND_ASKS.build;
   return c;
 }
 function handStands(c) { return c.built === HAND_ASKS.build; }
-// Which of `all` ({used, built, mb}) go: none of the standing scene's, and of the
-// rest the longest unused, until those left are under `keep` megabytes. Pure.
+function handSoon(c) { return Math.max(0, (c.soon || 0) - HAND_ASKS.build); }      // how near the scene that wants it is; 0, none in sight
+function handDearest(a, b) { return handSoon(b) - handSoon(a) || b.used - a.used; }
+// Which of `all` ({used, built, soon, mb}) go: none of the standing scene's, and of the
+// rest the least wanted, until those left are under `keep` megabytes. Pure.
 function handOldest(all, keep) {
   let mb = 0;
-  return all.filter((c) => !handStands(c)).sort((a, b) => b.used - a.used).filter((c) => (mb += c.mb) > keep);
+  return all.filter((c) => !handStands(c)).sort(handDearest).filter((c) => (mb += c.mb) > keep);
 }
 
 function handGeoKey(model, stage, v, lod, H, W) {
@@ -190,7 +194,7 @@ function handGeoHas(key) { return _HAND_GEO.has(key); }
 function handGeoTake(key, arrays) {
   if (_HAND_GEO.has(key)) return;
   const g = _hdMade(arrays);
-  g.used = ++HAND_ASKS.turn; g.built = 0;
+  handAsked(g).built = 0;
   _HAND_GEO.set(key, g);
 }
 // A whole plant has been photographed: the graphics card's copy goes, unless a
@@ -213,9 +217,9 @@ function handTrims() {
   if (typeof woodySpraysTrim === 'function') woodySpraysTrim();
   if (typeof woodyPicturesTrim === 'function') woodyPicturesTrim();
 }
-// Whether there is room yet for pictures of scenes to come: one more month's would not push out the last's.
+// Whether there is room yet for pictures of scenes to come: another month's would not push out a nearer one's.
 function handRoomAhead() {
-  const mb = (all) => all.reduce((n, c) => n + (handStands(c) ? 0 : c.mb), 0);
+  const mb = (all) => all.reduce((n, c) => n + (handStands(c) || !handSoon(c) ? 0 : c.mb), 0);
   return mb([..._HAND_CARDS.values()]) < 0.8 * HAND_CARD.keep && mb([..._SPRIG_LOOKS.values()]) < 0.8 * SPRIG.keep;
 }
 // What a scene's rebuild must not free (15j-byhand.js handShared).

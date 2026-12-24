@@ -98,6 +98,10 @@ class Scene3DBridge(QObject):
     #: a picture may be worked out (``src/scene3d_settle_flow.py``).
     #: ``sceneShown`` is the slot.
     scene_shown = pyqtSignal()
+    #: (room) — a scene handed over ahead of its time is ready, and whether
+    #: there is room for another (V4.86, F396; ``src/scene3d_ahead_flow.py``).
+    #: ``sceneForeseen`` is the slot.
+    scene_foreseen = pyqtSignal(bool)
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -150,6 +154,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot()
     def sceneShown(self):
         self.scene_shown.emit()
+
+    @pyqtSlot(bool)
+    def sceneForeseen(self, room: bool):
+        self.scene_foreseen.emit(bool(room))
 
 
 def _repo_path(*parts) -> str:
@@ -277,7 +285,7 @@ class Map3DWidget(QWebEngineView):
 
     def foresee_scene(self, scene: dict):
         """Hand over a scene a slider could ask for next, to be made ready
-        and not shown (V4.86, F396)."""
+        and not shown (V4.86, F396). ``bridge.scene_foreseen`` says when."""
         self.run_js(map3d_js.foresee_scene(scene))
 
     def snapshot(self, callback, *, px: int = 320, height: int = 0,

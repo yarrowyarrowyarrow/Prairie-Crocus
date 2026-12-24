@@ -491,14 +491,17 @@ function stonesLaid(ring, terrain, up, size) {
 // ── grass over an edge ──────────────────────────────────────────────────────
 
 // Which drawn surface is seen at a place, by the order they are painted; none
-// under a building.
-function _gdTopAt(sc, x, y) {
-  let top = null, best = -1;
-  (sc.surfaces || []).forEach((s, i) => {
-    const look = SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom, r = look.rank + i * 1e-3;
-    if (r > best && s.ring && s.ring.length > 2 && _inRing(x, y, s.ring)) { best = r; top = s.kind; }
-  });
-  return top && !(sc.buildings || []).some((b) => b.kind !== 'canopy' && b.ring && _inRing(x, y, b.ring)) ? top : null;
+// under a building. `lies`: a scene's surfaces, the last painted first, and its
+// buildings, each with the box it is in: a park has three hundred outlines, and
+// was asked for every hand's breadth of every edge (V4.86).
+function _gdLies(sc) {
+  const boxed = (kind, ring, r) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { kind, ring, r, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
+  const tops = (sc.surfaces || []).map((s, i) => (s.ring && s.ring.length > 2 ? boxed(s.kind, s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3) : null)).filter((b) => b && b.r > -1);
+  return { tops: tops.sort((a, b) => b.r - a.r), roofs: (sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0)) };
+}
+function _gdTopAt(lies, x, y) {
+  const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && _inRing(x, y, b.ring), top = lies.tops.find(over);
+  return top && !lies.roofs.some(over) ? top.kind : null;
 }
 
 // What the strip below is drawn with, kept as the surfaces' own are.
@@ -523,7 +526,7 @@ function buildFringe(group, sc) {
   const mat = fringeMat(seasonGround(m) === 'waking');
   if (!mat) return;
   groundTurn(mat, seasonGround(m), 'lawn');
-  const pos = [], edge = [], idx = [], of = GROUND_OF.lawn_edge;
+  const pos = [], edge = [], idx = [], of = GROUND_OF.lawn_edge, lies = _gdLies(sc);
   const strip = (ring, rank) => {
     const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
     const pts = _stops((area > 0 ? ring : ring.slice().reverse()).concat([area > 0 ? ring[0] : ring[ring.length - 1]]), 0.35), n = pts.length - 1;   // the inside on its left
@@ -534,7 +537,7 @@ function buildFringe(group, sc) {
     const up = _SITE_LIFT_M * (rank + 1) + 0.002; let along = Math.abs(ring[0][0] * 3.7 + ring[0][1] * 1.3) % 1;
     for (let i = 0; i < n; i++) {
       const [ux, uy, l] = ways[i], mx = (pts[i][0] + pts[i + 1][0]) / 2 + uy * 0.05, my = (pts[i][1] + pts[i + 1][1]) / 2 - ux * 0.05;
-      if (_gdTopAt(sc, mx, my) === 'lawn') {
+      if (_gdTopAt(lies, mx, my) === 'lawn') {
         const v0 = pos.length / 3;
         for (const [j, s] of [[i, 0], [i, 1], [i + 1, 0], [i + 1, 1]]) {
           const d = of.from + s * of.tall, x = pts[j][0] + across[j][0] * d, y = pts[j][1] + across[j][1] * d;

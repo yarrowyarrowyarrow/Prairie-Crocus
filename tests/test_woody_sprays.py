@@ -71,10 +71,15 @@ def _function(chunk, name):
     return code[start:code.index("\n}\n", start) + 3]
 
 
+def _lengths():
+    """``Math.hypot`` by our own hand (V4.86), which most of these ask."""
+    return _function("03c-leafy.js", "_lbLen2") + _function("03c-leafy.js", "_lbLen")
+
+
 def _builder():
     """The leafy ends' chunks and what they stand on, with no viewer."""
     return ("const window = globalThis; let QUALITY = 2;\n" + _STUBS + _function("01-core.js", "hashPid")
-            + _js("15j-byhand.js") + _js("22c-leafrows.js") + _js("22d-woodysprays.js"))
+            + _lengths() + _js("15j-byhand.js") + _js("22c-leafrows.js") + _js("22d-woodysprays.js"))
 
 
 _BUILD = """
@@ -352,7 +357,7 @@ class TheOrderOfThings(unittest.TestCase):
     def test_a_crowns_cards_are_drawn_outermost_first(self):
         """What a nearer card covers need not be worked out again: a shrub
         filling the picture took half as long (V4.64)."""
-        got = run_node(_function("03d-woody.js", "woodyOuterFirst") + """
+        got = run_node(_lengths() + _function("03d-woody.js", "woodyOuterFirst") + """
 const F = { pos: [], idx: [] }, P = { R: 2, H: 3 }, at = [[0, 1.5, 0], [1.9, 1.5, 0], [0.5, 1.6, 0.2], [0, 2.95, 0], [0, 1.5, -1]];
 at.forEach((c, i) => { for (const [x, y] of [[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05]]) F.pos.push(c[0] + x, c[1] + y, c[2]);
   F.idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
@@ -369,7 +374,7 @@ console.log(JSON.stringify({ order, kept: JSON.stringify(F.idx.slice().sort((a, 
         """Every 37th place, stepped through by sevens, put 52 of a cinquefoil's
         63 flowers on one half of it. Sixteen now reach all eight sides,
         whatever the count and whichever layer steps through them."""
-        got = run_node(_function("01b-surface.js", "_lcg") + _function("03d-woody.js", "woodyEnds") + """
+        got = run_node(_lengths() + _function("01b-surface.js", "_lcg") + _function("03d-woody.js", "woodyEnds") + """
 const out = [];
 for (const n of [90, 453, 632, 777, 2000]) {
   // Shoots a golden angle apart, four cards each: how the shrubs' own lie.

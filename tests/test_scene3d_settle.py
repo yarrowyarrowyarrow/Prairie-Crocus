@@ -181,26 +181,24 @@ class ThePictureFirst(_Windows):
 class TheNextOnesReady(_Windows):
 
     @staticmethod
-    def _rest(win) -> None:
-        """The sliders have rested: every piece of the work."""
+    def _rest(win, sent, room=99) -> list:
+        """The sliders have rested: every piece of the work, with a page that
+        says of each scene when it is ready and has room for ``room``.
+        ``(year, month)`` of each that was handed over."""
         from src import scene3d_ahead_flow as ahead
+        got, seen = [], len(sent)
         win._ahead_timers[0].timeout.emit()
         for _ in range(5000):
             if not win._ahead_timers[1].isActive():
-                return
+                return got
             ahead._piece(win)
+            for js in sent[seen:]:
+                if "permaForesee(" in js:
+                    scene = json.loads(js[js.index("permaForesee(") + 13:-2])
+                    got.append((scene["year"], scene["month"]))
+                    win.viewer.bridge.sceneForeseen(len(got) < room)
+            seen = len(sent)
         raise AssertionError("it never finished")
-
-    @staticmethod
-    def _foreseen(sent) -> list:
-        """``(year, month)`` of each scene handed over ahead; None is *forget*."""
-        out = []
-        for js in sent:
-            if "permaForesee(" not in js:
-                continue
-            scene = json.loads(js[js.index("permaForesee(") + 13:-2])
-            out.append((scene["year"], scene["month"]) if scene else None)
-        return out
 
     def test_the_nearest_first_and_each_once(self):
         from src import scene3d_ahead_flow as ahead
@@ -216,46 +214,40 @@ class TheNextOnesReady(_Windows):
         self.assertEqual(ahead.to_come(5, 12)[:4],
                          [(5, 1), (5, 11), (7, 12), (4, 12)])
 
-    def test_they_are_handed_over_once_and_not_shown(self):
+    def test_they_are_handed_over_and_not_shown(self):
         win, sent = self._window()
         win.refresh()
         win._current_creature()                  # (what follows the picture)
         del sent[:]
-        self._rest(win)
-        got = self._foreseen(sent)
-        self.assertIsNone(got[0], "what was left of another design")
-        self.assertEqual(got[1:3], [(5, 8), (5, 6)], "it opens in July")
-        self.assertEqual(len(got), 1 + 11 + 9)
+        got = self._rest(win, sent)
+        self.assertEqual(got[:2], [(5, 8), (5, 6)], "it opens in July")
+        self.assertEqual(len(got), 11 + 9)
         self.assertEqual({n for n in self._names(sent)}, {"permaForesee"},
                          "something was shown")
-        # The next month asked for: nothing is handed over twice.
-        self._step(win, win._month, 8)
-        win._current_creature()
-        del sent[:]
-        self._rest(win)
-        again = self._foreseen(sent)
-        self.assertNotIn(None, again)
-        self.assertFalse(set(again) & set(got[1:]))
-        self.assertNotIn((5, 7), again, "it stood a moment ago")
-        self.assertEqual({y for y, _m in again} | {5},
-                         {1, 2, 3, 4, 5, 7, 10, 15, 20, 0}, "August's other years")
 
-    def test_another_design_is_another_garden(self):
+    def test_one_at_a_time_and_the_nearest_are_kept(self):
+        """All twenty handed over at once were all made, and the last pushed
+        the first out: the month next door was the one that was not there."""
         win, sent = self._window()
         win.refresh()
-        self._rest(win)
-        win._main._project["features"].pop()
-        win.follow_design()
-        del sent[:]
-        self._rest(win)
-        got = self._foreseen(sent)
-        self.assertIsNone(got[0])
-        self.assertEqual(len(got), 1 + 11 + 9)
+        win._current_creature()
+        with mock.patch.object(win.viewer.bridge, "sceneForeseen"):
+            self.assertEqual(len(self._rest(win, sent)), 1, "and then the page's word")
+        self.assertEqual(self._rest(win, sent, room=3), [(5, 8), (5, 6), (7, 7)])
+        win.viewer.bridge.sceneForeseen(True)
+        self.assertFalse(win._ahead_timers[1].isActive(), "it had no room")
+        # Where the slider stops they are gone through again: the month it
+        # came from is next door now.
+        self._step(win, win._month, 8)
+        win.viewer.bridge.sceneForeseen(True)    # of before it moved
+        self.assertFalse(win._ahead_timers[1].isActive())
+        win._current_creature()
+        self.assertEqual(self._rest(win, sent, room=3), [(5, 9), (5, 7), (7, 8)])
 
     def test_it_is_the_scene_the_sliders_step_hands_over(self):
         win, sent = self._window()
         win.refresh()
-        self._rest(win)
+        self._rest(win, sent)
         ahead = next(js for js in sent if "permaForesee(" in js
                      and '"month": 8' in js and '"year": 5' in js)
         del sent[:]
@@ -271,8 +263,7 @@ class TheNextOnesReady(_Windows):
         win.refresh()
         del sent[:]
         with mock.patch.object(ahead, "SCENE_S", 0.0):
-            self._rest(win)
-        self.assertEqual(len(self._foreseen(sent)), 2, "one, and no more")
+            self.assertEqual(self._rest(win, sent), [(5, 8)], "one, and no more")
 
 
 if __name__ == "__main__":

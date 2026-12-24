@@ -259,13 +259,14 @@ class WhereItIsWired(unittest.TestCase):
         woody, crowns = _js("03d-woody.js"), _js("03e-crowns.js")
         self.assertIn("function woodySites(P, pts, feet, sxz, sy, floor)", woody)
         self.assertIn("G.tips.push(_lbAdd(at, T, hh)); G.feet.push(at);", woody)
-        for line in ("foliageGeo.userData.sites = woodySites(P, G.tips, G.feet,", "stemGeo.userData.sites = woodySites("):
+        for line in ("woodyTwigs(foliageGeo, P, G.tips, G.feet, sxz, sy, low);",
+                     "woodyTwigs(stemGeo, P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, low);",
+                     "once('crown', () => woodyEnds(W, pts(), W.sxz, W.sy, W.floor));",
+                     "once('sites', () => woodySites(W, pts(), feet(), W.sxz, W.sy, W.floor));"):
             self.assertIn(line, woody)
-        for line in ("foliageGeo.userData.sites = woodySites(P, G.tips, G.feet,", "branchGeo.userData.sites = woodySites("):
+        for line in ("woodyTwigs(foliageGeo, P, G.tips, G.feet, sxz, sy, P.base * 0.9);",
+                     "woodyTwigs(branchGeo, P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);"):
             self.assertIn(line, crowns)
-        # The ends the general flowers and fruit stand on are as they were.
-        self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy,", woody)
-        self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.base * 0.9);", crowns)
 
     def test_a_plant_bends_as_one(self):
         """A crown's leaves had a sway four times its branches' and slid over
@@ -602,7 +603,9 @@ class ThePureParts(unittest.TestCase):
     def _sites(self, pts, feet, floor=0.25):
         code = _js("03d-woody.js")
         fn = code[code.index("function woodySites("):code.index("// What makes two shrubs' bodies the same geometry")]
-        return run_node(fn + "console.log(JSON.stringify(woodySites({ R: 2, H: 4 }, %s, %s, 0.25, 0.25, %s)));"
+        leafy = _js("03c-leafy.js")
+        lens = leafy[leafy.index("function _lbLen2("):leafy.index("function _lbUnit(")]
+        return run_node(lens + fn + "console.log(JSON.stringify(woodySites({ R: 2, H: 4 }, %s, %s, 0.25, 0.25, %s)));"
                         % (json.dumps(pts), json.dumps(feet), floor))
 
     def test_the_sites_keep_every_end_with_its_twig_outermost_first(self):

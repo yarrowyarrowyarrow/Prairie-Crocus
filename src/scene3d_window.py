@@ -148,7 +148,6 @@ class Scene3DWindow(QWidget):
         self._push_timer.setSingleShot(True)
         self._push_timer.setInterval(PUSH_EVERY_MS)
         self._push_timer.timeout.connect(self._on_push_interval)
-        ahead_flow.attach(self)       # the years ahead, while it rests (F340)
         self.setWindowTitle(f"{APP_NAME}: 3D Preview")
         self.resize(960, 700)
         # The app's dark surface (F209, V3.08): a top-level window inherits
@@ -158,6 +157,7 @@ class Scene3DWindow(QWidget):
 
         self.viewer = Map3DWidget(self)
         settle_flow.attach(self)      # what follows the picture (V4.86, F396)
+        ahead_flow.attach(self)       # and what is next, while it rests (F340)
 
         # V4.11 (F324, F325): the Year slider is planting summer to Fully
         # grown, left to right, and the months are as wide as what flowers in

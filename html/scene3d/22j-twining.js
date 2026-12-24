@@ -121,7 +121,7 @@ function twineGeo(own, paths, W, rng, land) {
       const ground = land ? land(w.x, w.z) - W.gy : 0, from = into(w), on = _lbUnit(way({ x: C.x - A.x, y: C.y - A.y, z: C.z - A.z })), out = _lbUnit(way(N));
       const flat = !paths.climbing || (pa.gnd && pa.gnd[j]), side = (k % 2 ? 1 : -1) * (0.7 + 0.3 * rng());
       let across = _lbCross(on, out);
-      across = Math.hypot(across[0], across[1], across[2]) < 1e-4 ? [1, 0, 0] : _lbUnit(across);
+      across = _lbLen(across[0], across[1], across[2]) < 1e-4 ? [1, 0, 0] : _lbUnit(across);
       // The side its leaves turn to the light: out from the host and up; up, on the ground.
       // Each a little its own way, along the host and round it, never by the frame's own axes: a vine is one vine
       // whichever way its host was turned.

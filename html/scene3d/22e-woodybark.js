@@ -341,7 +341,7 @@ function woodyPrickles(G, K) {
   for (const q of G.canes) {
     if (q.ra < K.from) continue;
     woodComb(G.S, q.a, q.b, q.ra, q.rb, far);
-    far += Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]);
+    far += _lbLen(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]);
   }
 }
 

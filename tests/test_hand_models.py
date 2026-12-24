@@ -922,21 +922,30 @@ console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k]
         """A year looked through leaves a sheet a kind for each month that
         changes it, 1 to 10 MB each. None the standing scene is drawn with goes
         (it would be sent to the graphics card again the next frame); of the
-        others the longest unused, until the rest are under `keep`."""
+        others the longest unused, until the rest are under `keep`, and before
+        any that a scene to come wants, the nearest of which are kept longest."""
         got = run_node(_STUBS + _cards_code() + """
-// (used in this order; `ahead`: made for a scene that does not stand yet, 28g-ahead.js)
-const c = (key, mb, build, ahead) => { HAND_ASKS.build = build; HAND_ASKS.ahead = !!ahead; return handAsked({ key, mb }); };
-const all = [c('old', 40, 1), c('older', 10, 1), c('newer', 40, 1), c('ahead', 40, 2, true), c('mine', 80, 2), c('mine too', 80, 2)];
+// (used in this order; `soon`: made for a scene that does not stand yet, the nearer the greater, 28g-ahead.js)
+const c = (key, mb, build, soon) => { HAND_ASKS.build = build; HAND_ASKS.soon = soon || 0; return handAsked({ key, mb }); };
+const all = [c('old', 40, 1), c('older', 10, 1), c('newer', 40, 1), c('ahead', 40, 2, 2.5), c('mine', 80, 2), c('mine too', 80, 2)];
 const gone = (build, keep) => { HAND_ASKS.build = build; return handOldest(all, keep).map((x) => x.key).sort(); };
 const out = [gone(2, 96), gone(2, 1000), gone(2, 0), gone(3, 0).length];
-HAND_ASKS.build = 3; HAND_ASKS.ahead = false; handAsked(all[0]);
-console.log(JSON.stringify(out.concat([gone(3, 0), HAND_CARD.keep])));""")
+HAND_ASKS.build = 3; HAND_ASKS.soon = 0; handAsked(all[0]);
+out.push(gone(3, 0), HAND_CARD.keep);
+const two = [c('near', 40, 4, 4.5), c('far', 40, 4, 4.2), c('nobody', 40, 4, 3.5), c('last month', 40, 3)];
+out.push([100, 60].map((keep) => { HAND_ASKS.build = 4; return handOldest(two, keep).map((x) => x.key).sort(); }));
+handAsked(Object.assign(two[1], {})); HAND_ASKS.soon = 4.3; handAsked(two[0]); HAND_ASKS.soon = 0;
+out.push(handSoon(two[0]));
+console.log(JSON.stringify(out));""")
         self.assertEqual(got[0], ["old"], "over the limit by the oldest one: 40 + 40 + 10 are kept")
         self.assertEqual(got[1], [])
         self.assertEqual(got[2], ["ahead", "newer", "old", "older"], "the scene's own two are never among them")
         self.assertEqual(got[3], 6, "the next scene has asked for none of them yet")
         self.assertEqual(got[4], ["ahead", "mine", "mine too", "newer", "older"], "and keeps what it asks for")
         self.assertLessEqual(got[5], 128)
+        self.assertEqual(got[6][0], ["last month", "nobody"], "what no scene in sight wants goes first, however lately made")
+        self.assertEqual(got[6][1], ["far", "last month", "nobody"], "and then what the farthest wants")
+        self.assertEqual(got[7], 0.5, "wanted by a nearer scene and by a farther: it is as dear as the nearer makes it")
         build = _js("04-quality.js").split("function buildPlants(")[1]
         self.assertGreater(build.index("handTrims()"), max(build.index("buildHandLayer("), build.index("buildWoodyParts(")),
                            "trimmed before the scene is built")
@@ -1279,23 +1288,33 @@ class TheRealViewer(unittest.TestCase):
             for view, (at, _more) in cls.PONDSIDE.items():
                 shots.append({"name": f"{name}_{view}", "scene": f"/__yard/{name}.json", "quality": 2,
                               "view": {"at": at, "looks_at": [0, 0, 0]}})
-        routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
-                                        "still": True, "shots": shots}
+        # A page of them at a time (V4.86). All in one took the whole of the
+        # quarter of an hour a page may, on GitHub's machine, for V4.85.
+        import html
+        parts = [shots[k:k + cls.A_PAGE] for k in range(0, len(shots), cls.A_PAGE)]
+        for k, part in enumerate(parts):
+            routes[f"/__yard/shots{k}.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
+                                                "still": True, "shots": part}
+        cls.dom, cls.pictures, cls.hand = "", {}, {}
         srv = ry.Server(routes)
         try:
-            # A picture needs about half a second of page time. The page is
-            # given three times that and no more: where headless Chromium goes
-            # on drawing frames for the whole of its budget (it does on some
-            # runs and not on others, whatever the plant: V4.52's plan), every
-            # second of it is thirty frames drawn in software.
-            dom = ry.run_probe(srv.url("/yard_probe.html?shots=/__yard/shots.json"),
-                               budget_ms=30000 + 1500 * len(shots))
+            for k, part in enumerate(parts):
+                # A picture needs about half a second of page time. The page is
+                # given three times that and no more: where headless Chromium goes
+                # on drawing frames for the whole of its budget (it does on some
+                # runs and not on others, whatever the plant: V4.52's plan), every
+                # second of it is thirty frames drawn in software.
+                dom = ry.run_probe(srv.url(f"/yard_probe.html?shots=/__yard/shots{k}.json"),
+                                   budget_ms=30000 + 1500 * len(part))
+                cls.dom += dom
+                cls.pictures.update(ry.images(dom, "shot"))
+                said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
+                cls.hand.update(json.loads(html.unescape(said.group(1))) if said else {})
         finally:
             srv.stop()
-        cls.dom, cls.pictures = dom, ry.images(dom, "shot")
-        import html
-        said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
-        cls.hand = json.loads(html.unescape(said.group(1))) if said else {}
+
+    #: How many pictures a page takes.
+    A_PAGE = 120
 
     #: Where a pond is looked at from, and what share of the picture duckweed must
     #: change. While the water hid what lay low on it it changed nothing from

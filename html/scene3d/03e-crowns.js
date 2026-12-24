@@ -348,7 +348,7 @@ function _crLimbs(G, trunks) {
         let l = R * 1.05 * (0.8 + 0.3 * rng());
         for (let it = 0; it < 6; it++) {         // inside the outline at its far end
           const q = _lbAdd(A, dir, l);
-          if (q[1] <= H * 1.01 && Math.hypot(q[0], q[2])
+          if (q[1] <= H * 1.01 && _lbLen2(q[0], q[2])
               <= R * crownEnvelope(P.form, _wdClamp(q[1] / H, 0, 1), P.base) + 0.05) break;
           l *= 0.8;
         }
@@ -409,17 +409,15 @@ function buildCrownGeo(p, v) {
   for (const B of [G.S, G.F]) {
     for (let i = 0; i < B.pos.length; i += 3) {
       top = Math.max(top, B.pos[i + 1]);
-      half = Math.max(half, Math.hypot(B.pos[i], B.pos[i + 2]));
+      half = Math.max(half, _lbLen2(B.pos[i], B.pos[i + 2]));
     }
   }
   const sy = 1 / top, sxz = sy * _wdClamp(P.R / half * top / P.H, 0.8, 1.25);
   const foliageGeo = _wdGeometry(G.F, sy, sxz), branchGeo = _wdGeometry(G.S, sy, sxz);
   foliageGeo.setAttribute('uv', new THREE.Float32BufferAttribute(G.F.uv, 2));
-  foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.base * 0.9);
-  branchGeo.userData.crown = woodyEnds(P, G.shoots.map(s => s.b), sxz, sy, P.base * 0.9);
-  // Every end with its twig, for the parts made by hand (03d-woody.js woodySites).
-  foliageGeo.userData.sites = woodySites(P, G.tips, G.feet, sxz, sy, P.base * 0.9);
-  branchGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);
+  // Where its flowers and fruit go, and every end with its twig (03d-woody.js).
+  woodyTwigs(foliageGeo, P, G.tips, G.feet, sxz, sy, P.base * 0.9);
+  woodyTwigs(branchGeo, P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);
   for (const g of [foliageGeo, branchGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
   foliageGeo.userData.reach = P.sprig ? 1 : P.spray.reach || 1;
   woodyWears(foliageGeo, P, G.F, sy, sxz);

@@ -111,23 +111,25 @@ function needleRowFor(p) {
   return row;
 }
 
+const _ND_BOWED = [0, 0.75, 0.45, 1, 0.82, 0.9, 1, 0], _ND_STRAIGHT = [0, 0.75, 0.8, 0.95, 1, 0];
 // One needle, `len` long, from `from` along `d`: a strip that faces the eye,
 // as a round thing does from anywhere, and is lit by `n`. `bow`: how far it
 // turns toward `toward` by its tip, and no longer for it.
 function _ndNeedle(B, from, d, len, wide, n, own, bow, toward) {
-  const L = B.leaf, base = L.pos.length / 3, flat = Math.hypot(d[0], d[1]);
+  const L = B.leaf, base = L.pos.length / 3, flat = _lbLen2(d[0], d[1]);
   if (flat < 0.12) return;                                          // end on: a dot
   const sx = d[1] / flat * wide / 2, sy = -d[0] / flat * wide / 2, across = wide / 2 / len;
-  const steps = bow ? [[0, 0.75], [0.45, 1], [0.82, 0.9], [1, 0]] : [[0, 0.75], [0.8, 0.95], [1, 0]];
+  const steps = bow ? _ND_BOWED : _ND_STRAIGHT;                      // [how far along, how wide there] and again
   if (bow) len /= _hdLen(_hdAdd(d, _hdMul(toward, bow)));
-  for (const [y, w] of steps) {
+  for (let i = 0; i < steps.length; i += 2) {
+    const y = steps[i], w = steps[i + 1];
     const k = bow * y * y * len, x = from[0] + d[0] * len * y + toward[0] * k, v = from[1] + d[1] * len * y + toward[1] * k, z = from[2] + d[2] * len * y + toward[2] * k;
-    for (const s of w ? [-1, 1] : [0]) {
-      L.pos.push(x + s * sx * w, v + s * sy * w, z); L.at.push(s * across * w, y, s ? 1 : 0);
-      L.own.push(own[0], own[1], 1); L.nrm.push(n[0], n[1], n[2]);
-    }
+    if (w) {
+      L.pos.push(x + -1 * sx * w, v + -1 * sy * w, z, x + sx * w, v + sy * w, z); L.at.push(-1 * across * w, y, 1, across * w, y, 1);
+      L.own.push(own[0], own[1], 1, own[0], own[1], 1); L.nrm.push(n[0], n[1], n[2], n[0], n[1], n[2]);
+    } else { L.pos.push(x + 0 * sx * w, v + 0 * sy * w, z); L.at.push(0 * across * w, y, 0); L.own.push(own[0], own[1], 1); L.nrm.push(n[0], n[1], n[2]); }
   }
-  const last = steps.length - 2;
+  const last = steps.length / 2 - 2;
   for (let i = 0; i < last; i++) L.idx.push(base + 2 * i, base + 2 * i + 1, base + 2 * i + 2, base + 2 * i + 1, base + 2 * i + 3, base + 2 * i + 2);
   L.idx.push(base + 2 * last, base + 2 * last + 1, base + 2 * last + 2);
   B.n++;
@@ -254,7 +256,7 @@ function _crTiers(G, trunks) {
       let l = R * 1.15;
       for (let it = 0; it < 24; it++) {
         const q = _lbAdd(A, dir, l);
-        if (q[1] <= H && Math.hypot(q[0], q[2]) <= R * G.env(_wdClamp(q[1] / H, P.base, 1)) + 0.04) break;
+        if (q[1] <= H && _lbLen2(q[0], q[2]) <= R * G.env(_wdClamp(q[1] / H, P.base, 1)) + 0.04) break;
         l *= 0.9;
       }
       l = Math.max(0.12, l * (1.04 - T.uneven * Math.pow(rng(), 1.6)));
@@ -273,7 +275,7 @@ function _crTiers(G, trunks) {
   // How dark it is in there: by how far in from the outline, at its own height.
   // (Needles pass the light about among them: a spruce's is never black.)
   G.out = (q) => {
-    const x = _wdClamp(Math.hypot(q[0], q[2]) / Math.max(0.12, R * G.env(_wdClamp(q[1] / H, P.base, 0.97))), 0, 1);
+    const x = _wdClamp(_lbLen2(q[0], q[2]) / Math.max(0.12, R * G.env(_wdClamp(q[1] / H, P.base, 0.97))), 0, 1);
     return Math.sqrt(0.3 + 0.7 * x * x);
   };
 }
@@ -319,12 +321,12 @@ function _wdLow(G) {
     const at = (f, h) => [c * far * f - s * far * 0.1 * Math.sin(3 * f + i), Math.max(0.03, top * h), s * far * f + c * far * 0.1 * Math.sin(3 * f + i)];
     const pts = [[c * 0.04 * R, 0, s * 0.04 * R], at(0.34, T.rise), at(0.72, 0.4 + 0.42 * T.rise), at(1, 1)];
     let l = 0;
-    for (let k = 1; k < 4; k++) l += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]);
+    for (let k = 1; k < 4; k++) l += _lbLen(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]);
     limbs.push({ pts, l, u: 0.3, r: Math.max(0.003, 0.004 + 0.006 * l) });
   }
   _crClothe(G, limbs, T);
   G.out = (q) => {
-    const x = Math.hypot(q[0], q[2]) / R, k = _wdClamp(Math.max(x, q[1] / Math.max(0.05, H * dome(Math.min(1, x)))), 0, 1);
+    const x = _lbLen2(q[0], q[2]) / R, k = _wdClamp(Math.max(x, q[1] / Math.max(0.05, H * dome(Math.min(1, x)))), 0, 1);
     return Math.sqrt(0.25 + 0.75 * k * k * k);
   };
 }

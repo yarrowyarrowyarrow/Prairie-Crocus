@@ -406,17 +406,18 @@ function sprigShade(B, L, N, row) {
   let leaf = 0, any = 0;
   for (let i = 0; i < is.length; i++) { if (is[i]) any++; if (is[i] === 1) leaf++; }
   // How much stands over a point: looked for in two rings, half a leaf's width and a leaf's off.
-  const P = B.leaf.pos, own = B.leaf.own, NX = [], NY = [], far = [], clear = 0.06 * L;
-  for (const [r, n] of [[0.22, 6], [0.5, 8]]) for (let i = 0; i < n; i++) { NX.push(Math.cos(i * 6.2832 / n + r) * r * L / c); NY.push(Math.sin(i * 6.2832 / n + r) * r * L / c); far.push(0.55 * (r * L) + 1e-6); }
+  const P = B.leaf.pos, own = B.leaf.own, NX = new Float64Array(14), NY = new Float64Array(14), far = new Float64Array(14), clear = 0.06 * L;
+  for (let i = 0; i < 14; i++) { const r = i < 6 ? 0.22 : 0.5, a = i < 6 ? i * 6.2832 / 6 + r : (i - 6) * 6.2832 / 8 + r; NX[i] = Math.cos(a) * r * L / c; NY[i] = Math.sin(a) * r * L / c; far[i] = 0.55 * (r * L) + 1e-6; }
+  const ring = 0.51 * L / c;                       // (nowhere farther off than this is looked at, so most points need not ask whether they are on the grid)
   let sum = 0, many = 0;
   for (let i = 0; i < P.length; i += 3) {
-    const u = (P[i] - x0) / c, v = (P[i + 1] - y0) / c, z = P[i + 2];
+    const u = (P[i] - x0) / c, v = (P[i + 1] - y0) / c, z = P[i + 2], inside = u >= ring && v >= ring && u + ring < cols && v + ring < N;
     let over = 0;
     for (let k = 0; k < 14; k++) {
       const a = u + NX[k], b = v + NY[k];
-      if (!(a >= 0 && b >= 0 && a < cols && b < N)) continue;
+      if (!inside && !(a >= 0 && b >= 0 && a < cols && b < N)) continue;
       const up = Z[(b | 0) * cols + (a | 0)] - z - clear;
-      if (up > 0) over += Math.min(1, up / far[k]);
+      if (up > 0) over += up < far[k] ? up / far[k] : 1;
     }
     const shade = own[i + 2] = (1 - dark * Math.min(1, 1.8 * over / 14)) * (1 - inner * Math.pow(1 - Math.min(1, P[i + 1] / (0.8 * y1)), 1.3));
     if (u >= 0 && v >= 0 && u < cols && v < N && z > Z[(v | 0) * cols + (u | 0)] - 0.03 * L) { sum += shade; many++; }
@@ -503,7 +504,7 @@ function _spLie(sp, at, T, N, k) {
   if (sp.half == null) sp.half = Math.max(...sp.tiles.map((t) => Math.max(-t.box[0], t.box[1])));
   const half = k * sp.half, h = k * sp.h, turf = 0.02;
   if (at[1] > half + h) return [T, N];
-  const rise = Math.min(0.9, 0.25 - (at[1] - turf) / h), flat = () => Math.hypot(T[0], T[2]);
+  const rise = Math.min(0.9, 0.25 - (at[1] - turf) / h), flat = () => _lbLen2(T[0], T[2]);
   if (T[1] < rise && flat() > 0.05) {
     const l = Math.sqrt(1 - rise * rise) / flat();
     T = [T[0] * l, rise, T[2] * l];
@@ -520,24 +521,26 @@ function _spLie(sp, at, T, N, k) {
 // `k` times life size. Written into the crown's leaves, its ends with them.
 function woodySprigCard(G, sp, at, T, N, k, shade, rng) {
   [T, N] = _spLie(sp, at, T, N, k);
-  const F = G.F, S = _lbCross(T, N), down = [-S[1], -T[1], -N[1]];
+  const F = G.F, S = _lbCross(T, N), d0 = -S[1], d1 = -T[1], d2 = -N[1];
   // The end whose leaves hang most as this card's would, turned over left to
   // right where that is nearer; now and then the next best, so no two in a row match.
-  let best = null, next = null;
-  sp.tiles.forEach((t, i) => {
-    for (const m of [1, -1]) {
-      const e = { i, m, fit: t.g[0] * m * down[0] + t.g[1] * down[1] + t.g[2] * down[2] };
-      if (!best || e.fit > best.fit) { next = best; best = e; } else if (!next || e.fit > next.fit) next = e;
+  // (Written without making a thing to throw away: a wood has a million cards, V4.86.)
+  let i = -1, m = 0, best = 0, i2 = -1, m2 = 0, next = 0;
+  for (let j = 0; j < sp.tiles.length; j++) {
+    const g = sp.tiles[j].g;
+    for (let s = 1; s > -2; s -= 2) {
+      const fit = g[0] * s * d0 + g[1] * d1 + g[2] * d2;
+      if (i < 0 || fit > best) { i2 = i; m2 = m; next = best; i = j; m = s; best = fit; } else if (i2 < 0 || fit > next) { i2 = j; m2 = s; next = fit; }
     }
-  });
-  const pick = next && next.fit > best.fit - 0.35 && rng() < 0.4 ? next : best, tile = sp.tiles[pick.i], m = pick.m;
-  const [x0, x1, y0, y1] = tile.box, base = F.pos.length / 3, u0 = (pick.i % 2) / 2, v0 = Math.floor(pick.i / 2) / 2;
-  const hue = (rng() - 0.5) * 0.12, col = [shade * (1 + hue), shade, shade * (1 - 1.3 * hue)];
+  }
+  if (i2 >= 0 && next > best - 0.35 && rng() < 0.4) { i = i2; m = m2; }
+  const tile = sp.tiles[i], x0 = tile.box[0], x1 = tile.box[1], y0 = tile.box[2], y1 = tile.box[3], base = F.pos.length / 3, u0 = (i % 2) / 2, v0 = Math.floor(i / 2) / 2;
+  const hue = (rng() - 0.5) * 0.12, red = shade * (1 + hue), blue = shade * (1 - 1.3 * hue);
   const put = (x, y, z) => [at[0] + k * (S[0] * x * m + T[0] * y + N[0] * z), at[1] + k * (S[1] * x * m + T[1] * y + N[1] * z), at[2] + k * (S[2] * x * m + T[2] * y + N[2] * z)];
-  for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-    const x = x0 + (x1 - x0) * u, q = put(x, y0 + (y1 - y0) * v, 0);
-    F.pos.push(q[0], q[1], q[2]); F.col.push(col[0], col[1], col[2]);
-    F.uv.push(u0 + u / 2, v0 + v / 2); F.along.push(T[0], T[1], T[2], m); F.side.push(k * x * m, k * (y0 + (y1 - y0) * v));
+  for (let c = 0; c < 4; c++) {                    // (0, 0), (1, 0), (1, 1), (0, 1)
+    const u = c === 1 || c === 2 ? 1 : 0, v = c > 1 ? 1 : 0, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v;
+    F.pos.push(at[0] + k * (S[0] * x * m + T[0] * y + N[0] * 0), at[1] + k * (S[1] * x * m + T[1] * y + N[1] * 0), at[2] + k * (S[2] * x * m + T[2] * y + N[2] * 0));
+    F.col.push(red, shade, blue); F.uv.push(u0 + u / 2, v0 + v / 2); F.along.push(T[0], T[1], T[2], m); F.side.push(k * x * m, k * y);
   }
   // Wound so that its front is always the side its leaves turn to the light.
   if (m > 0) F.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);

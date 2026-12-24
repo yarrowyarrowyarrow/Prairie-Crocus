@@ -62,8 +62,25 @@ function _lbNew() { return { pos: [], col: [], idx: [], tips: [] }; }
 const _lbAdd = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const _lbMix = (a, b, ca, cb) => [a[0] * ca + b[0] * cb, a[1] * ca + b[1] * cb,
                                   a[2] * ca + b[2] * cb];
+// How long a line is, in the plane and in space: Math.hypot to the last bit, as the browser works it out (scaled by
+// the largest, and summed with what each sum lost put back). By its name that costs ten times as much, and a wood
+// asks for it by the million (V4.86).
+function _lbLen2(x, y) {
+  x = Math.abs(x); y = Math.abs(y);
+  const m = x > y ? x : y;
+  if (!(m > 0)) return x + y;
+  const p = x / m, q = y / m;
+  return Math.sqrt(p * p + q * q) * m;
+}
+function _lbLen(x, y, z) {
+  x = Math.abs(x); y = Math.abs(y); z = Math.abs(z);
+  const m = x > y ? (x > z ? x : z) : y > z ? y : z;
+  if (!(m > 0)) return x + y + z;
+  const p = x / m, q = y / m, r = z / m, pp = p * p, qq = q * q, s = pp + qq;
+  return Math.sqrt(s + (r * r - ((s - pp) - qq))) * m;
+}
 function _lbUnit(v) {
-  const n = Math.hypot(v[0], v[1], v[2]) || 1;
+  const n = _lbLen(v[0], v[1], v[2]) || 1;
   return [v[0] / n, v[1] / n, v[2] / n];
 }
 const _lbCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
@@ -334,7 +351,7 @@ function _lbTip(B, tip, bloom, rng, shade, down) {
     const a = i * 1.2566 + rng() * 0.6, r = bloom.rays * 0.36;
     const end = [tip[0] + Math.cos(a) * r, tip[1] - bloom.rays * 0.04, tip[2] + Math.sin(a) * r];
     const T = _lbUnit(_lbAdd(end, node, -1));
-    _lbBlade(B, node, T, _lbUnit(_lbCross(T, [0, 1, 0])), Math.hypot(r, bloom.rays * 0.46),
+    _lbBlade(B, node, T, _lbUnit(_lbCross(T, [0, 1, 0])), _lbLen2(r, bloom.rays * 0.46),
              0.0022, 'linear', 1, 0, shade);
   }
 }

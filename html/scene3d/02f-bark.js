@@ -47,13 +47,13 @@ function _bkField(S, seed, fx, fy) {
     const f = x * fx / w, i = Math.floor(f);
     xi[x] = i % fx; xj[x] = (i + 1) % fx; xt[x] = ease(f - i);
   }
-  for (let y = 0; y < h; y++) {
-    const f = y * fy / h, j = Math.floor(f), t = ease(f - j), a = (j % fy) * fx, b = ((j + 1) % fy) * fx;
-    for (let x = 0; x < w; x++) {
-      const p = g[a + xi[x]], q = g[a + xj[x]], r = g[b + xi[x]], s = g[b + xj[x]], u = xt[x];
-      const m = p + (q - p) * u, n = r + (s - r) * u;
-      out[y * w + x] = m + (n - m) * t;
-    }
+  // One row of cells drawn out across the sheet, which every line between it and the next is made of.
+  const drawn = (j, row) => { const a = (j % fy) * fx; for (let x = 0; x < w; x++) { const p = g[a + xi[x]]; row[x] = p + (g[a + xj[x]] - p) * xt[x]; } return row; };
+  let at = -1, m = new Float64Array(w), n = new Float64Array(w);
+  for (let y = 0, k = 0; y < h; y++) {
+    const f = y * fy / h, j = Math.floor(f), t = ease(f - j);
+    if (j !== at) { if (j === at + 1 && at >= 0) { const was = m; m = n; n = drawn(j + 1, was); } else { drawn(j, m); drawn(j + 1, n); } at = j; }
+    for (let x = 0; x < w; x++, k++) out[k] = m[x] + (n[x] - m[x]) * t;
   }
   return out;
 }
@@ -96,11 +96,11 @@ function _bkCells(S, seed, cx, cy, jitter, bendX, bendY, bend) {
       const n = y * w + x;
       const fx = x * cx / w + (bendX ? (bendX[n] - 0.5) * bend : 0), fy = y * cy / h + (bendY ? (bendY[n] - 0.5) * bend : 0);
       const ix = Math.floor(fx), iy = Math.floor(fy);
-      let d1 = 9, d2 = 9, id = -1;
-      for (let j = -1; j <= 1; j++) {
-        for (let i = -1; i <= 1; i++) {
-          const gx = ((ix + i) % cx + cx) % cx, gy = ((iy + j) % cy + cy) % cy, c = gy * cx + gx;
-          const dx = ix + i + px[c] - fx, dy = iy + j + py[c] - fy, d = Math.sqrt(dx * dx + dy * dy);
+      let d1 = 9, d2 = 9, id = -1, gy = ((iy - 1) % cy + cy) % cy;
+      const left = ((ix - 1) % cx + cx) % cx;
+      for (let j = -1; j <= 1; j++, gy = gy + 1 === cy ? 0 : gy + 1) {
+        for (let i = -1, gx = left; i <= 1; i++, gx = gx + 1 === cx ? 0 : gx + 1) {
+          const c = gy * cx + gx, dx = ix + i + px[c] - fx, dy = iy + j + py[c] - fy, d = Math.sqrt(dx * dx + dy * dy);
           // (A cell is not its own neighbour: in a single row each met its copy across a dark line.)
           if (d < d1) { if (c !== id) d2 = d1; d1 = d; id = c; } else if (d < d2 && c !== id) d2 = d;
         }
@@ -553,7 +553,7 @@ function barkSheet(name, b) {
 // the same dashes at its foot.
 function woodStart(B) { return (B.wd.length * 0.0618034) % 9; }
 function woodGirths(a, b, ra, rb) {
-  const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 6.28318;
+  const d = _lbLen(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 6.28318;
   return Math.abs(ra - rb) < 1e-6 ? d / Math.max(1e-5, ra) : d * Math.log(ra / rb) / (ra - rb);
 }
 
@@ -578,16 +578,15 @@ const WOOD_ORDER = 51;
 
 // The way across a twig that runs along `T`, as the shader works it out too.
 function _bkAcross(T) {
-  const k = Math.hypot(T[2] + 1e-4, T[0]);
+  const k = _lbLen2(T[2] + 1e-4, T[0]);
   return [(T[2] + 1e-4) / k, 0, -T[0] / k];
 }
 function woodStrip(B, a, b, ra, rb, shade) {
-  const S = _bkAcross(_lbUnit(_lbAdd(b, a, -1))), base = B.pos.length / 3, start = woodStart(B);
-  for (const [q, along, r] of [[a, start, ra], [b, start + woodGirths(a, b, ra, rb), rb]]) {
-    for (const s of [-1, 1]) {
-      B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
-      B.col.push(shade, shade, shade); B.wd.push(s * WOOD_STRIP, 0, along, r);
-    }
+  const S = _bkAcross(_lbUnit(_lbAdd(b, a, -1))), base = B.pos.length / 3, start = woodStart(B), end = start + woodGirths(a, b, ra, rb);
+  for (let k = 0; k < 4; k++) {
+    const q = k < 2 ? a : b, r = k < 2 ? ra : rb, s = k % 2 ? 1 : -1;
+    B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
+    B.col.push(shade, shade, shade); B.wd.push(s * WOOD_STRIP, 0, k < 2 ? start : end, r);
   }
   B.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
 }
@@ -595,7 +594,7 @@ function woodStrip(B, a, b, ra, rb, shade) {
 // as they stand out either side, which the shader cuts into prickles (`_bkComb`)
 // at the cane's edges, where they are seen. Two triangles for any number.
 function woodComb(B, a, b, ra, rb, far) {
-  const d = _lbAdd(b, a, -1), S = _bkAcross(_lbUnit(d)), base = B.pos.length / 3, len = Math.hypot(d[0], d[1], d[2]);
+  const d = _lbAdd(b, a, -1), S = _bkAcross(_lbUnit(d)), base = B.pos.length / 3, len = _lbLen(d[0], d[1], d[2]);
   for (const [q, along, r] of [[a, far, ra], [b, far + len, rb]]) {
     for (const s of [-1, 1]) {
       B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
@@ -612,7 +611,7 @@ function woodFrame(g, B, sxz) {
   const P = g.attributes.position.array, N = g.attributes.normal.array;
   const W = new Float32Array(B.wd.length);
   for (let i = 0; i < W.length; i++) W[i] = i % 4 === 3 ? B.wd[i] * sxz : B.wd[i];
-  const mid = (a, b) => [0, 1, 2].map(k => (P[3 * a + k] + P[3 * b + k]) / 2);
+  const mid = (a, b) => [(P[3 * a] + P[3 * b]) / 2, (P[3 * a + 1] + P[3 * b + 1]) / 2, (P[3 * a + 2] + P[3 * b + 2]) / 2];
   for (let i = 0; i < W.length / 4;) {
     const kind = Math.abs(W[4 * i]);
     if (kind < 5) { i++; continue; }

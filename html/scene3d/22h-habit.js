@@ -104,7 +104,7 @@ const HABIT_PER_END = { shrub: 5, tree: 7 };          // leafy branch ends to ea
 const HABIT_ROOF = 1.6;                                 // how a patch of wands falls away (`roof`): as the distance from its middle to this power
 const HABIT_LOW = { share: 0.08, upto: 0.25 };         // low shoots among a shrub's stems: of its ends, and how far up from its lowest leaf
 
-const _hbLen = (a) => Math.hypot(a[0], a[1], a[2]);
+const _hbLen = (a) => _lbLen(a[0], a[1], a[2]);
 const _hbDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // The row a plant branches by: its species' over its genus's over its form's.
@@ -139,7 +139,7 @@ function _hbEnds(G, hb, n, h) {
   const foot = G.P.base || G.P.clear || 0, lit = (t) => _wdClamp(0.4 + 2 * (t - foot), 0.4, 1);
   for (let i = 0; i < K; i++) {
     const a = wide((i + 0.02) / K), b = wide((i + 0.98) / K);
-    acc.push(acc[i] + (a + b) / 2 * Math.hypot(b - a, H / K) * lit(i / K));
+    acc.push(acc[i] + (a + b) / 2 * _lbLen2(b - a, H / K) * lit(i / K));
   }
   // Hollows in the outline: three slow waves across the crown.
   const waves = [0, 1, 2].map(() => ({ v: _lbUnit([rng() - 0.5, (rng() - 0.5) * 0.8, rng() - 0.5]), f: 2.4 + 2.6 * rng(), at: rng() * 6.283 }));
@@ -153,7 +153,7 @@ function _hbEnds(G, hb, n, h) {
     while (k < K - 1 && acc[k + 1] < want) k++;
     const t = (k + (want - acc[k]) / Math.max(1e-9, acc[k + 1] - acc[k])) / K, r = wide(t);
     const a = turn + i * 2.39996 + (rng() - 0.5) * 0.8 * gap / Math.max(r, gap), cs = Math.cos(a), sn = Math.sin(a);
-    const slope = (wide(t + 0.03) - wide(t - 0.03)) / (0.06 * H), l = Math.hypot(1, slope), nr = 1 / l, ny = -slope / l;
+    const slope = (wide(t + 0.03) - wide(t - 0.03)) / (0.06 * H), l = _lbLen2(1, slope), nr = 1 / l, ny = -slope / l;
     let w = 0;
     for (const o of waves) w += Math.cos(o.f * (o.v[0] * cs * r + o.v[1] * (t - 0.5) * H + o.v[2] * sn * r) / R + o.at) / 3;
     const deep = (hb.fill * Math.pow(rng(), 1.7) + hb.lobe * (0.5 - 0.5 * w)) * Math.min(r, 0.5 * H);
@@ -225,7 +225,7 @@ function _hbOn(s, t) {
 function _hbWands(G, hb, ends) {
   for (const s of new Set(ends.map((q) => q.on))) {
     const Q = ends.filter((q) => q.on === s).sort((a, b) => a.t - b.t), n = Q.length, foot = [s.at[0], 0, s.at[2]];
-    foot[1] = -G.girth(n) - 0.12 * Math.hypot(foot[0], foot[2]);
+    foot[1] = -G.girth(n) - 0.12 * _lbLen2(foot[0], foot[2]);
     const pts = [foot], rs = [1.2 * G.girth(n)], leafy = (a, b, on) => {
       if (b[1] > G.bare) G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b, on, short: G.P.sprig ? WOODY_SHORT * G.P.sprig.h * G.P.gain : 0 });
     };
@@ -248,9 +248,9 @@ function _hbWands(G, hb, ends) {
 // body is shrunk to fit whatever stands out of it, which in a shrub a metre high
 // was a fifth: a dome came out as a peak on a skirt.
 function _hbWithin(G, q) {
-  const { H, R } = G.P, { b, d } = q, h = G.leafy, r = Math.hypot(b[0], b[2]), flat = Math.hypot(d[0], d[2]);
+  const { H, R } = G.P, { b, d } = q, h = G.leafy, r = _lbLen2(b[0], b[2]), flat = _lbLen2(d[0], d[2]);
   const low = _wdClamp(1 - b[1] / (0.6 * h), 0, 1), k = h * (flat + (1 - flat) * low) / Math.max(1e-6, flat);        // (a low one's leaves lie level: `_spLie`)
-  const out = Math.max(Math.hypot(b[0] + k * d[0], b[2] + k * d[2]), Math.hypot(b[0] + d[0] * h / 2, b[2] + d[2] * h / 2) + G.wide * Math.abs(d[1])) - 1.02 * R;
+  const out = Math.max(_lbLen2(b[0] + k * d[0], b[2] + k * d[2]), _lbLen2(b[0] + d[0] * h / 2, b[2] + d[2] * h / 2) + G.wide * Math.abs(d[1])) - 1.02 * R;
   const over = b[1] + Math.max(d[1] * h, d[1] * h / 2 + G.wide * flat) - (q.run ? 1.07 : 1.03) * H;
   const f = out > 0 ? Math.max(0, 1 - out / Math.max(1e-6, r)) : 1;
   b[0] *= f; b[2] *= f; b[1] = Math.max(G.floor, b[1] - Math.max(0, over));
@@ -326,7 +326,7 @@ function _hbWood(G, pts, rs) {
 
 // `q`, brought back inside the outline if it has wandered out of it.
 function _hbInside(G, q) {
-  const { H, R } = G.P, r = Math.hypot(q[0], q[2]), most = 0.92 * R * Math.max(0.25, G.env(_wdClamp(q[1] / H, 0, 1)) || 0);
+  const { H, R } = G.P, r = _lbLen2(q[0], q[2]), most = 0.92 * R * Math.max(0.25, G.env(_wdClamp(q[1] / H, 0, 1)) || 0);
   if (r > most) { q[0] *= most / r; q[2] *= most / r; }
 }
 
@@ -360,7 +360,7 @@ function _hbPart(G, Q, at, d, share, pair) {
     return [[of(v.slice(h, n - h)), null], [of(v.slice(n - h)), e], [of(v.slice(0, h)), _lbMix(e, e, -1, 0)]];
   }
   // The arm is whichever side leaves the rest more nearly ahead.
-  const off = (l) => Math.hypot(l.reduce((s, x) => s + x[0], 0), l.reduce((s, x) => s + x[1], 0)) / l.length;
+  const off = (l) => _lbLen2(l.reduce((s, x) => s + x[0], 0), l.reduce((s, x) => s + x[1], 0)) / l.length;
   const high = v.slice(n - k), low = v.slice(0, k), hi = off(v.slice(0, n - k)) <= off(v.slice(k));
   return hi ? [[of(v.slice(0, n - k)), null], [of(high), e]] : [[of(v.slice(k)), null], [of(low), _lbMix(e, e, -1, 0)]];
 }
@@ -417,7 +417,7 @@ function _hbAxis(G, hb, at, d, Q, most) {
     b[1] = Math.max(b[1], Math.min(here[1], G.floor));
     // One that could not turn so far ends beside its place, and no further out for it: one shoot past
     // the outline has the whole crown drawn narrower to bring it in (a Water Birch, by a fifth).
-    const out = Math.hypot(b[0], b[2]) / Math.max(1e-6, Math.hypot(q.b[0], q.b[2]), Math.hypot(here[0], here[2]));
+    const out = _lbLen2(b[0], b[2]) / Math.max(1e-6, _lbLen2(q.b[0], q.b[2]), _lbLen2(here[0], here[2]));
     if (out > 1) { b[0] /= out; b[2] /= out; }
     if (gap > 1.7 * G.shoot) {
       const d = _hbTurn(way, q.d, 0.6, Math.min(0.8, 0.35 * (gap / G.shoot - 1))), a = _lbAdd(b, d, -G.shoot);
@@ -490,7 +490,7 @@ function _hbShrub(G, hb) {
     // Its foot is in the ground: by its own thickness, so that no edge of one
     // that leans is seen, and by a slope's fall from the middle of the plant.
     const l = lines[i];
-    l.at[1] = -G.girth(Q.length) - 0.12 * Math.hypot(l.at[0], l.at[2]);
+    l.at[1] = -G.girth(Q.length) - 0.12 * _lbLen2(l.at[0], l.at[2]);
     _hbAxis(G, hb, l.at, _lbUnit([l.d[0], l.d[1] + hb.rise, l.d[2]]), Q);
   });
 }

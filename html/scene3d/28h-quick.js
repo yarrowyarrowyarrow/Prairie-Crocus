@@ -232,6 +232,7 @@ function _qkTime() {
   window.permaSetScene = function (sc) {
     if (sc && sc.bounds && designGroup && sunMoved(lastSceneObj, sc)) { _qkLight(sc); return; }
     if (sc !== lastSceneObj) _qkOffer = null;                            // asked for later than what waits
+    aheadForget();                                                       // what was likely next is another now
     holdPrograms();
     return setScene.apply(this, arguments);
   };
