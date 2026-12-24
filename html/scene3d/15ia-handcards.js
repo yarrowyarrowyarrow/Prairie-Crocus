@@ -199,6 +199,7 @@ function _hdCardVertex() {
                   uv.x, ( hdH * ${c1} + hdS * ${s1} - uHdSpan.z ) / ( uHdSpan.w - uHdSpan.z ) );
     vHdA = hdPicture( hdWas, 1.0 - hdNew ); vHdB = hdPicture( hdIs, hdNew ); vHdFlat = 0.0;
   }
+  vHdSky = ${HAND_CROWD_SKY('transformed.y')};
   // Whichever does not show at all is not drawn.
   if ( uv.y > 1.5 ? vHdOver <= 0.0 : vHdOver >= 1.0 ) transformed = vec3( 0.0 );
 #endif
@@ -218,6 +219,7 @@ function _hdCardMaterial(pic, soft, shape, px) {
     shader.uniforms.uHdLow = { value: low }; shader.uniforms.uHdBend = { value: bend }; shader.uniforms.uHdFaces = { value: pic.faces };
     shader.uniforms.uHdNow = HAND_CLOCK;
     shader.vertexShader = `attribute float aGone;
+attribute vec2 aCrowd;            // how much of the sky its neighbours keep off its foot, and off its top (15ib-handdepth.js)
 attribute vec3 aView;             // the picture it showed, the one it shows, and since when (seconds)
 uniform float uHdNow;
 uniform vec3 uHdBox;              // half its width, the flat card's height, and how far overhead that takes over
@@ -226,7 +228,7 @@ uniform vec2 uHdLow;              // the low ring's cosine and sine
 uniform vec2 uHdBend[ ${C.bends} ];        // how far back each row stands, for the low ring's pictures and for the high one's
 varying vec4 vHdAt, vHdA, vHdB;   // its place in a low picture and a high one; the picture it showed and the one it shows
 varying vec2 vHdFront;            // level, toward the eye: which way the card faces in the world
-varying float vHdOver, vHdFlat;   // how far the view from above has taken over; this is the flat card
+varying float vHdOver, vHdFlat, vHdSky; // how far the view from above has taken over; this is the flat card; what sky is left it
 // Picture \`k\`: where it is on the sheet, how large, and how much of it shows.
 vec4 hdPicture( float k, float share ) {
   if ( k < ${f(C.rings[0].n - 0.5)} ) return vec4( mod( k, 4.0 ) * 0.25, floor( ( k + 0.5 ) / 4.0 ) * 0.4, 1.0, share );
@@ -243,7 +245,7 @@ vec4 hdPicture( float k, float share ) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
 varying vec4 vHdAt, vHdA, vHdB;
 varying vec2 vHdFront;
-varying float vHdOver, vHdFlat;
+varying float vHdOver, vHdFlat, vHdSky;
 uniform float uHdClear;
 uniform vec2 uHdLow;
 vec4 hdSum = vec4( 0.0 );         // the colours times their cover, and the cover
@@ -305,7 +307,7 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
 #endif
   hdWay /= hdSum.a;
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
-  hdReach = 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept;`);
+  hdReach = ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( mix( 1.0, vHdSky, ${f(BAKE_ON_SUN)} ), vHdSky );`);
   };
   mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.sky, C.shade]);
   return mat;
@@ -555,7 +557,7 @@ function _hdPhotoMaterial(kind, surf, how) {
   const own = handMaterial(kind, surf, false, how), key = own.customProgramCacheKey() + '|photo';
   if (_HD_PHOTO[key]) return _HD_PHOTO[key];
   const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
-    : 'max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
+    : '( 1.0 - 0.45 * vHandDeep ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
     own.onBeforeCompile(shader);
     shader.uniforms.uHdFloor = _hdFloor; shader.uniforms.uHdLeafy = _hdLeafy;

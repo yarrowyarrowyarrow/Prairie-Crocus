@@ -42,12 +42,18 @@ const LEAF_THROUGH = [1.0, 1.3, 0.55];
 // How a leaf's skin shines, by its surface (V4.84): `rough`, how wide the sun's
 // gleam on it is spread, and `sky`, how much of the sky it shows, both over what
 // a smooth skin of its kind would: wax and down scatter what a bare cuticle
-// mirrors. `down`: the pale rim a hairy leaf has where it is looked along. `pale`:
-// how much paler its under face is, which is duller too.
-const LEAF_SKIN = { matte: { rough: 0.58, sky: 0.9, down: 0, pale: 0.16 }, glossy: { rough: 0.38, sky: 1.2, down: 0, pale: 0.2 },
-                    pubescent: { rough: 0.85, sky: 0.35, down: 0.14, pale: 0.3 }, glaucous: { rough: 0.7, sky: 0.5, down: 0.05, pale: 0.12 } };
-const LEAF_BARE = 0.92;        // what is left of the leaf's own colour under its shine: its colours were read off
-                               // photographs, and a photograph has the shine in it
+// mirrors. `sun`: how pale a leaf goes that faces between the sun and the eye, and
+// how narrowly: its face is thousands of small wet hills, so the gleam is broad,
+// and yet only some leaves of a plant have it, which is what tells one from the
+// next. (Laid on every leaf the sun is on, it matched the photographs' greens by
+// number and looked like dust.) It follows the leaf's own bend, and its veins by
+// LEAF_GLEAM: read off every mesh of its net it made crumpled foil. `down`: the pale rim a hairy leaf has where it is
+// looked along. `pale`: how much paler its under face is, which is duller too.
+const LEAF_SKIN = { matte: { rough: 0.58, sun: [0.05, 11], sky: 0.9, down: 0, pale: 0.16 }, glossy: { rough: 0.38, sun: [0.08, 22], sky: 1.2, down: 0, pale: 0.2 },
+                    pubescent: { rough: 0.85, sun: [0.022, 5], sky: 0.35, down: 0.14, pale: 0.3 }, glaucous: { rough: 0.7, sun: [0.032, 8], sky: 0.5, down: 0.05, pale: 0.12 } };
+const LEAF_GLEAM = 0.3;
+const LEAF_BARE = 1.0;        // what its own colour is times, now that it is darker inside a plant and shines outside it: set
+                               // so that the greens of a bed run from dark to light as they do in photographs
 
 // `skin`: a row of LEAF_SKIN for a leaf; none for a petal or a blade of grass.
 function applyLeafLight(shader, T, skin) {
@@ -65,7 +71,10 @@ function applyLeafLight(shader, T, skin) {
   if (skin) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb *= ${f(LEAF_BARE)};
 if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(skin.pale)} );`);
-  shader.fragmentShader = 'varying float vLeafAO;\n' + shader.fragmentShader.replace(
+  // The face the gleam is read off: set once the leaf's relief has tipped the normal.
+  if (skin) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',
+    `#include <normal_fragment_maps>\nlsFace = normalize( mix( nonPerturbedNormal, normal, ${f(LEAF_GLEAM)} ) );`);
+  shader.fragmentShader = 'varying float vLeafAO;\n' + (skin ? 'vec3 lsFace;\n' : '') + shader.fragmentShader.replace(
     '#include <lights_physical_pars_fragment>',
     ['#include <lights_physical_pars_fragment>',
      'void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition,',
@@ -77,6 +86,8 @@ if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * d
      '  float dotNLb = saturate( dot( - geometryNormal, directLight.direction ) );',
      '  reflectedLight.directDiffuse += ' + through + ' * dotNLb * directLight.color',
      '                                  * BRDF_Lambert( material.diffuseColor );',
+     skin ? '  reflectedLight.directSpecular += ' + f(skin.sun[0]) + ' * pow( saturate( dot( lsFace, normalize( directLight.direction + geometryViewDir ) ) ), '
+       + f(skin.sun[1]) + ' ) * saturate( dot( lsFace, directLight.direction ) ) * directLight.color;' : '',
      '}',
      '#undef RE_Direct',
      '#define RE_Direct RE_Direct_Leaf'].join('\n'),
@@ -145,8 +156,8 @@ const LEAF_PARALLEL = { linear: 1, strap: 1, needle: 1, awl: 1, scale: 1 };
 // green lies (a). A leaf reads it at its own place on the blade, once a pixel,
 // where it had read a sheet of blotches three times.
 const LEAF_NET = { px: 256, cells: [9, 27], deep: [0.7, 0.3] };
-const LEAF_PANEL = 0.55;       // how steeply a panel falls to its vein, at the most
-const LEAF_MESH = 0.2;        // and a mesh of the net to its lines
+const LEAF_PANEL = 0.34;       // how steeply a panel falls to its vein, at the most
+const LEAF_MESH = 0.09;        // and a mesh of the net to its lines
 let _leafNetTex = null;
 function leafNetPixels(N, seed) {
   const rnd = (function (v) { return () => { v = (v + 0x6D2B79F5) | 0; let t = Math.imul(v ^ (v >>> 15), 1 | v); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })(seed || 7);

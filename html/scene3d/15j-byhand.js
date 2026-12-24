@@ -533,14 +533,14 @@ function handRun(strip, w, at) {
 // petal glows from behind, a stem does not. 01c-leaves.js's applyLeafLight,
 // with the share read per vertex.
 function _hdLight(shader) {
-  shader.vertexShader = 'varying float vHandT;\n' + shader.vertexShader.replace(
+  shader.vertexShader = 'attribute float aDeep;\nvarying float vHandT, vHandDeep;\n' + shader.vertexShader.replace(
     '#include <color_vertex>',
     ['#include <color_vertex>',
-     'vHandT = 0.0;',
+     'vHandT = 0.0; vHandDeep = aDeep;',
      '#ifdef USE_COLOR_ALPHA',
      '  vHandT = color.a; vColor.a = 1.0;',
      '#endif'].join('\n'));
-  shader.fragmentShader = 'varying float vHandT;\n' + shader.fragmentShader.replace(
+  shader.fragmentShader = 'varying float vHandT, vHandDeep;\n' + shader.fragmentShader.replace(
     '#include <lights_physical_pars_fragment>',
     ['#include <lights_physical_pars_fragment>',
      'void RE_Direct_Hand( const in IncidentLight directLight, const in vec3 geometryPosition,',
@@ -561,7 +561,9 @@ function _hdLight(shader) {
      '#if defined( RE_IndirectDiffuse ) && ( NUM_HEMI_LIGHTS > 0 )',
      '  irradiance += vHandT * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
      '                                                       - geometryNormal );',
-     '#endif'].join('\n'));
+     '#endif'].join('\n'),
+  ).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 - vHandDeep;\n'
+    + 'reflectedLight.directDiffuse *= 1.0 - ' + BAKE_ON_SUN.toFixed(3) + ' * vHandDeep;');
 }
 
 // A sheet's under face in its own colour (`aBack`): a crocus's sepal is pale
@@ -611,6 +613,7 @@ function handMaterial(kind, surf, host, how) {
     shader.vertexShader = 'attribute float aGone;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
     if (kind !== 'leaf') { _hdLight(shader); _hdBack(shader); }
+    if (!host && typeof handCrowdLit === 'function') handCrowdLit(shader, kind === 'leaf');
     if (under) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'
         + 'if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ' + handRgb(under[0]).map((c) => c.toFixed(4)).join(', ')
@@ -624,12 +627,16 @@ function handMaterial(kind, surf, host, how) {
 
 // ── a model's geometry, built once a kind, stage, variant and distance ──────
 const _HAND_GEO = new Map();
-function _hdGeo(part, k) {
+// `deep`: how deep in the plant each vertex is (15ib-handdepth.js), a leaf's in its colour's brightness.
+function _hdGeo(part, k, deep) {
   if (!part.pos.length) return null;
   const g = new THREE.BufferGeometry(), pos = new Float32Array(part.pos.length);
   for (let i = 0; i < pos.length; i++) pos[i] = part.pos[i] * k;
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(part.col), part.w));
+  const col = new Float32Array(part.col);
+  if (deep && part.w === 3) for (let i = 0; i < col.length; i++) col[i] *= 1 - deep[(i / 3) | 0];
+  else if (deep) g.setAttribute('aDeep', new THREE.BufferAttribute(deep, 1));
+  g.setAttribute('color', new THREE.BufferAttribute(col, part.w));
   if (part.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(part.uv), 2));
   if (part.back) g.setAttribute('aBack', new THREE.BufferAttribute(new Float32Array(part.back), 3));
   g.setIndex(new THREE.BufferAttribute(
@@ -645,7 +652,8 @@ function handGeometry(model, stage, v, lod, H, W, lent) {
   const B = handPen(lod);
   model.build(B, { stage: stage, v: v, H: H, W: W,
                    rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
-  g = { leaf: _hdGeo(B.leaf, 1 / H), pig: _hdGeo(B.pig, 1 / H), fuzz: _hdGeo(B.fuzz, 1 / H),
+  const deep = lod >= 2 && typeof handDepth === 'function' ? handDepth(HAND_PARTS.map((n, i) => ({ pos: B[n].pos, idx: B[n].idx, k: [1, 0.7, 0.3][i] }))) : [];
+  g = { leaf: _hdGeo(B.leaf, 1 / H, deep[0]), pig: _hdGeo(B.pig, 1 / H, deep[1]), fuzz: _hdGeo(B.fuzz, 1 / H, deep[2]),
         tris: (B.leaf.idx.length + B.pig.idx.length + B.fuzz.idx.length) / 3 };
   if (!lent) _HAND_GEO.set(key, g);
   return g;
@@ -653,7 +661,7 @@ function handGeometry(model, stage, v, lod, H, W, lent) {
 // What a scene's rebuild must not free (05-flowers.js disposeDesignGroup).
 function handShared() {
   const geos = [];
-  for (const g of _HAND_GEO.values()) for (const part of HAND_PARTS) if (g[part]) geos.push(g[part]);
+  for (const g of _HAND_GEO.values()) for (const part of HAND_PARTS) for (const o of [g, g.own]) if (o && o[part]) geos.push(o[part]);
   const cards = typeof handCardsShared === 'function' ? handCardsShared() : { geos: [], mats: [] };
   return { geos: geos.concat(cards.geos), mats: Object.values(_HAND_MATS).concat(cards.mats) };
 }
@@ -686,13 +694,14 @@ const _hdM = new THREE.Matrix4(), _hdF = new THREE.Vector3();
 
 // A light geometry of this mesh's own: the model's buffers, and which of its
 // plants are drawn whole instead.
-function _hdOwn(master, count, gone0) {
+function _hdOwn(master, count, gone0, crowd) {
   const g = new THREE.BufferGeometry();
   g.index = master.index;
   for (const name in master.attributes) g.setAttribute(name, master.attributes[name]);
   const gone = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(gone0 || 0), 1);
   gone.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aGone', gone);
+  if (crowd) g.setAttribute('aCrowd', crowd);               // how hemmed in each is (15ib-handdepth.js)
   return g;
 }
 
@@ -771,11 +780,13 @@ function buildHandLayer(list, month, year, terrain, all) {
     b.plants.push(p);
   }
   const H = { group: plantsGroup, items: [], buckets: [], shown: new Set(), at: [], last: -1e9 };
+  const crowd = typeof handCrowds === 'function' ? handCrowds(all, month) : null;
   for (const b of by.values()) {
     const far = handGeometry(b.model, b.stage, b.v, 1, b.mh, b.mw);
     const places = b.plants.map((p) => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     b.count = total; b.far = {}; b.near = null; b.ref = null;
+    b.crowd = crowd && new THREE.InstancedBufferAttribute(new Float32Array(2 * total), 2);
     // From a distance: pictures of the whole plant on a card (15ia-handcards.js),
     // in the leaf colour of this month. With them the light plant is drawn as
     // nothing from the start, and stays the shadow and the handle. What floats
@@ -786,14 +797,14 @@ function buildHandLayer(list, month, year, terrain, all) {
     const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, bodyColor(tint, month)) : null;
     b.card = null;
     if (cards) {
-      b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0), cards.mat, total);
+      b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0, b.crowd), cards.mat, total);
       b.card.castShadow = false; b.card.receiveShadow = true;
       b.card.userData.part = 'hand_card';
       b.over = cards.shape.over;
     }
     for (const part of HAND_PARTS) {
       if (!far[part]) continue;
-      const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0), total, handMaterial(part, b.surf, false, b.model),
+      const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0, b.crowd), total, handMaterial(part, b.surf, false, b.model),
                                  part !== 'fuzz');
       mesh.userData.part = 'hand_' + part;
       b.far[part] = mesh;
@@ -819,6 +830,7 @@ function buildHandLayer(list, month, year, terrain, all) {
           }
         }
         if (b.card) setInst2(b.card, idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY, pigCol);
+        if (crowd) b.crowd.setXY(idx, ...crowd(p, x, wy, sy * m));
         const over = _hdHolds(p, sy * m, x, wy, all, terrain);
         if (over) for (const mesh of [...Object.values(b.far), b.card]) if (mesh) _hdLean(mesh, idx, over);
         names[idx] = p.common_name || '';
@@ -853,10 +865,14 @@ function buildHandLayer(list, month, year, terrain, all) {
 // The whole plants of one bucket: a pool of each part, filled by the step.
 function _hdPool(H, b) {
   const near = handGeometry(b.model, b.stage, b.v, 2, b.mh, b.mw), pool = {};
-  const cap = Math.min(b.count, HAND_NEAR.most);
+  const cap = Math.min(b.count, HAND_NEAR.most), own = near.own || (near.own = {});
+  if (b.crowd && !own.crowd) {              // kept with the model, as it is: a rebuild frees what is not (handShared)
+    own.crowd = new THREE.InstancedBufferAttribute(new Float32Array(2 * HAND_NEAR.most), 2);
+    for (const part of HAND_PARTS) if (near[part]) own[part] = _hdOwn(near[part], HAND_NEAR.most, 0, own.crowd);
+  }
   for (const part of HAND_PARTS) {
     if (!near[part]) continue;
-    const mesh = new THREE.InstancedMesh(near[part], handMaterial(part, b.surf, false, b.model), cap);
+    const mesh = new THREE.InstancedMesh(own[part] || near[part], handMaterial(part, b.surf, false, b.model), cap);
     mesh.castShadow = false;               // the light one still casts for it
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;            // its plants change under it
@@ -865,7 +881,7 @@ function _hdPool(H, b) {
     H.group.add(mesh);
     pool[part] = mesh;
   }
-  pool.cap = cap; pool.used = 0;
+  pool.cap = cap; pool.used = 0; pool.crowd = own.crowd;
   return pool;
 }
 
@@ -928,6 +944,7 @@ function stepHandModels(t, still) {
           slot = pool[part].count++;
           pool[part].setColorAt(slot, part === 'leaf' ? it.leafCol : it.pigCol);
         }
+        if (pool.crowd && it.b.crowd) { pool.crowd.setXY(slot, it.b.crowd.getX(it.i), it.b.crowd.getY(it.i)); pool.crowd.needsUpdate = true; }
         H.at.push({ it, slot });
         if (!H.shown.has(i)) gone(it, 1);
       }
