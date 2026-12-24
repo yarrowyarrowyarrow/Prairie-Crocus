@@ -57,7 +57,7 @@ function handPhotoRest() {
 
 // A sheet at half its size, each texel the mean of the four under it, rounded
 // as 8-bit numbers are: half as fine will do for which way things face.
-function _hdHalve(from, to) {
+function _hdHalves() {
   if (!_hdHalver) {
     const tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -73,10 +73,14 @@ void main() {
     mesh.frustumCulled = false; scn.add(mesh);
     _hdHalver = { scene: scn, mat: mat, camera: new THREE.Camera() };
   }
-  _hdHalver.mat.uniforms.uFrom.value = from;
+  return _hdHalver;
+}
+function _hdHalve(from, to) {
+  const half = _hdHalves();
+  half.mat.uniforms.uFrom.value = from;
   renderer.setRenderTarget(to);
-  renderer.render(_hdHalver.scene, _hdHalver.camera);
-  _hdHalver.mat.uniforms.uFrom.value = null;
+  renderer.render(half.scene, half.camera);
+  half.mat.uniforms.uFrom.value = null;
 }
 
 // A texture on the graphics card and nowhere else, with what `from` holds.

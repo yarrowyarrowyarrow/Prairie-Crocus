@@ -61,10 +61,37 @@ function aheadGround(plan) {
                                       take: (out) => _GROUND_BUILT.set(kind, out), make: () => _GROUND_BUILT.set(kind, groundBuilt(kind)) });
       const keep = (r) => { if (!(key in GROUND_SQUARES)) { const made = GROUND_SQUARES[key] = r && groundMade(kind, r, W, H); if (made) _agUpload(made); } _agShots.delete(key); };
       read = { key: name, first: 9, ask: null, has: () => key in GROUND_SQUARES, take: keep, make: () => { const a = read.ask; keep(groundRead(kind, a.map, a.face, W, H, a.want)); } };
-      _ahPage(plan, 'shot|' + key, () => _agShoot(read, kind, key, W, H, keep, lawn), () => (built.has() || _ahMade(built)) && (!lawn || lawn in GROUND_SQUARES));
+      _ahPage(plan, 'shot|' + key, () => _agShoot(read, kind, key, W, H, keep, lawn), () => (built.has() || _ahMade(built)) && (!lawn || lawn in GROUND_SQUARES) && cameraReady('ground'));
     }
     _ahThread(plan, read);
   }
+}
+// What the ground of `sc`, its fences, walls, hedges and pond are drawn with, before any of it is
+// there: the builders' own materials, with nothing on them. A program does not know what it is given
+// to show, so theirs are asked for while the squares are still being made (28ga-links.js).
+let _agNothing = null;
+function yardMaterials(sc) {
+  if (typeof QUALITY === 'undefined' || QUALITY === 0) return [];
+  const m = sc.month || 6, snow = seasonSnow(m), had = new Set(Object.keys(SITE_MATS)), lines = (sc.lines || []).map((l) => l.kind);
+  _gdStandIn = _agNothing || (_agNothing = new THREE.DataTexture(new Uint8Array(4), 1, 1));
+  try {
+    for (const kind of new Set([...(sc.surfaces || []).flatMap((s) => [SURFACE_LOOK[s.kind] ? s.kind : 'custom', s.shore_m && 'shore', s.floor && 'rain_floor']),
+      ...(sc.street ? ['road', 'sidewalk'] : [])])) if (kind) siteMat(kind, m);
+    if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if ((sc.surfaces || []).length) fringeMat(false);
+    if (lines.some((k) => k !== 'strip')) uprightMat('boards', 'boards', null, snow);
+    if (lines.includes('hedge')) uprightMat('sprig_other', 'sprigs', null, snow);
+    if (litterTime(sc)) litterMat();
+  } finally { _gdStandIn = null; }
+  const out = lastSceneObj ? [] : [stageGround(sitePaleGround(sc) || groundMatFor(m), sc.bounds)];     // (round it, kept as it is)
+  for (const k in SITE_MATS) {
+    const mat = SITE_MATS[k];
+    if (!had.has(k) && (mat.map === _agNothing || mat.userData.water)) { mat.userData.nothing = true; out.push(mat); delete SITE_MATS[k]; }
+  }
+  return out;
+}
+// Whether that is all there, so that the yard can stand on it before its plants do (28h-quick.js).
+function aheadGroundMade(plan) {
+  return plan.geos.every((j) => j.done || !/^(ground|square)\|/.test(j.key)) && plan.page.every((j) => j.done || !j.key.startsWith('shot|'));
 }
 function _agShoot(read, kind, key, W, H, keep, lawn) {
   if (key in GROUND_SQUARES || (lawn && !GROUND_SQUARES[lawn])) { keep(null); return; }

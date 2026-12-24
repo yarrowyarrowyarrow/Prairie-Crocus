@@ -832,12 +832,16 @@ function shrubBuckets(list, month) {
     const bark = barkClassFor(p), surf = leafSurfaceFor(p);
     const bk = prof.id + '_' + v + '_' + vkey + '_' + bark + '_' + surf + woodyWornKey(p, month);
     (buckets[bk] = buckets[bk]
-      || { prof, v, vkey, bark, surf, own, morph: own ? p : morphOf(p, 'shrub'), items: [] })
+      || { prof, v, vkey, bark, surf, own, leaves: 'shrubLeaf', morph: own ? p : morphOf(p, 'shrub'), items: [] })
       .items.push(p);
   }
   return buckets;
 }
 function shrubArchOf(b) { return getShrubArch(b.prof, b.v, b.vkey, b.morph, b.own); }
+// What the leaves of a bucket's shrubs, or trees (04-quality.js), are drawn with.
+function crownMaterial(b, cut) {
+  return surfaceMaterial(MAT_PRESETS[b.leaves], b.leaves === 'needle' ? '' : b.surf, true, cut);
+}
 
 function buildShrubLayer(list, month, year, terrain) {
   if (!list || !list.length) return;
@@ -852,7 +856,7 @@ function buildShrubLayer(list, month, year, terrain) {
     // A shrub drawn from its numbers wears its leaves' outline (_wdSpray).
     const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
     const foliage = instancedMesh(arch.foliageGeo, total,
-      surfaceMaterial(MAT_PRESETS.shrubLeaf, surf, true, cut));
+      crownMaterial(buckets[key], cut));
     wearCut(foliage, cut);                                     // 22f-spraylook.js
     const stems = arch.stemGeo
       ? instancedMesh(arch.stemGeo, total,

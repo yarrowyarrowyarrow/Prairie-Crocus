@@ -501,6 +501,18 @@ function _gdTopAt(sc, x, y) {
   return top && !(sc.buildings || []).some((b) => b.kind !== 'canopy' && b.ring && _inRing(x, y, b.ring)) ? top : null;
 }
 
+// What the strip below is drawn with, kept as the surfaces' own are.
+function fringeMat(asleep) {
+  const made = groundSquare(asleep ? 'lawn_asleep_edge' : 'lawn_edge'), lawn = groundSquare(asleep ? 'lawn_asleep' : 'lawn');
+  if (!made || !lawn) return null;
+  const key = 'fringe' + (asleep ? '|d' : '') + QUALITY;
+  let mat = SITE_MATS[key];
+  if (!mat) {
+    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
+    mat.userData.look = 'fringe';
+  }
+  return mat;
+}
 // A bed cut into a lawn, a path across it: along every edge that has lawn on its
 // far side, a strip of grass hanging over it, laid last. It is paint like what
 // it lies on: no depth, and drawn before anything that stands. Round a pond it
@@ -508,16 +520,10 @@ function _gdTopAt(sc, x, y) {
 function buildFringe(group, sc) {
   const m = sc.month, t = sc.terrain || null;
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !(sc.surfaces || []).length) return;
-  const asleep = seasonGround(m) === 'waking', made = groundSquare(asleep ? 'lawn_asleep_edge' : 'lawn_edge'), lawn = groundSquare(asleep ? 'lawn_asleep' : 'lawn');
-  if (!made || !lawn) return;
-  const key = 'fringe' + (asleep ? '|d' : '') + QUALITY;
-  let mat = SITE_MATS[key];
-  if (!mat) {
-    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
-    mat.userData.look = 'fringe';
-  }
+  const mat = fringeMat(seasonGround(m) === 'waking');
+  if (!mat) return;
   groundTurn(mat, seasonGround(m), 'lawn');
-  const pos = [], edge = [], idx = [], of = made.of;
+  const pos = [], edge = [], idx = [], of = GROUND_OF.lawn_edge;
   const strip = (ring, rank) => {
     const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
     const pts = _stops((area > 0 ? ring : ring.slice().reverse()).concat([area > 0 ? ring[0] : ring[ring.length - 1]]), 0.35), n = pts.length - 1;   // the inside on its left

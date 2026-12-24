@@ -108,9 +108,12 @@ function aheadBodies(plan, buckets, tree) {
 // The picture a crown wears in `month` (woodySprigLook): `name`, for the page, once what it is
 // taken of is there. That is its four branch ends, and then the blossom, the berries or the
 // catkins they carry, which are not known before.
-function aheadCrown(plan, name, geo, p, month) {
-  const sp = geo.userData.sprig, S = _spState(sp, p, month), how = _spHow(S), key = _spEndsKey(sp, how);
-  const look = (after) => _ahPage(plan, name, () => woodySprigLook(geo, p, month), after && (() => after.every(_ahMade)));
+function aheadCrown(plan, name, geo, b, month) {
+  const p = b.items[0], sp = geo.userData.sprig, S = _spState(sp, p, month), how = _spHow(S), key = _spEndsKey(sp, how);
+  const look = (after) => _ahPage(plan, name, () => {
+    const cut = woodySprigLook(geo, p, month);
+    if (cut) soonDrawn(geo, crownMaterial(b, cut), cut);
+  }, () => cameraReady('sprig') && cameraReady('plant') && (!after || after.every(_ahMade)));
   if (_SPRIG_LOOKS.has(S.look)) { look(); return; }
   const keep = (four) => {
     for (const old of _SP_ENDS.keys()) { if (_SP_ENDS.size < 48) break; _SP_ENDS.delete(old); }        // (of scenes that never came)

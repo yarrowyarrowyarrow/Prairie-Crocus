@@ -381,7 +381,8 @@ const GROUND_MAKE = {
 // ── the photograph ──────────────────────────────────────────────────────────
 
 // One stage and one program for the session: compiling it is most of a picture's time.
-let _gdCamera = null, _gdStage = null, _gdPhoto = null;
+let _gdPhoto = null;                     // {stage, camera, mat}
+function _gdCameras() { return _gdPhoto || (_gdPhoto = { stage: new THREE.Scene(), camera: new THREE.Camera(), mat: _gdPhotoMat() }); }
 function _gdPhotoMat() {
   return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide,
     uniforms: { uSpan: { value: new THREE.Vector4() }, uDeep: { value: 1 }, uHeap: { value: new THREE.Vector4() } },
@@ -465,18 +466,17 @@ void main() {
 // kept when the graphics card has drawn it; without, the page waits for the card.
 function _gdPhotograph(geo, span, deep, W, H, heap, later) {
   if (typeof renderer === 'undefined' || !renderer) return null;
-  if (!_gdStage) { _gdStage = new THREE.Scene(); _gdCamera = new THREE.Camera(); _gdPhoto = _gdPhotoMat(); }
-  const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 }), mat = _gdPhoto;
+  const { stage, camera, mat } = _gdCameras(), rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 });
   mat.uniforms.uSpan.value.set(...span); mat.uniforms.uDeep.value = deep;
   if (heap) mat.uniforms.uHeap.value.set(...heap, span[2] / deep);
   const mesh = new THREE.Mesh(geo, mat), keep = { target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
     auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate };
-  mesh.frustumCulled = false; _gdStage.add(mesh);
+  mesh.frustumCulled = false; stage.add(mesh);
   let map = null, face = null, come = null;
   try {
     renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(rt); renderer.clear();
-    renderer.render(_gdStage, _gdCamera);
+    renderer.render(stage, camera);
     map = new Uint8Array(W * H * 4); face = new Uint8Array(W * H * 4);
     if (later) {
       come = Promise.all([map, face].map((to, i) => renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H, to, undefined, i)));
@@ -490,7 +490,7 @@ function _gdPhotograph(geo, span, deep, W, H, heap, later) {
   } finally {
     renderer.setRenderTarget(keep.target); renderer.setClearColor(keep.colour, keep.alpha);
     renderer.autoClear = keep.auto; renderer.shadowMap.autoUpdate = keep.shadows;
-    _gdStage.remove(mesh); geo.dispose(); rt.dispose();
+    stage.remove(mesh); geo.dispose(); rt.dispose();
   }
   const got = () => (map && map.some((v) => v > 0) ? { map, face } : null);
   return later ? Promise.resolve(come).then(got) : got();
@@ -671,9 +671,11 @@ function groundMade(kind, read, W, H) {
 // Half as fine at Balanced as at Lifelike: a quarter of the memory, and of the time.
 const GROUND_SQUARES = {}, _GROUND_BUILT = new Map();       // (the second: pieces a thread worked out, until they are photographed)
 function groundSize(kind) { const of = GROUND_OF[kind], fine = QUALITY > 1 ? 1 : 2; return { key: kind + '|' + fine, W: of.px / fine, H: (of.tpx || of.px) / fine }; }
+let _gdStandIn = null;                                      // a picture of nothing, while a material is made for its program alone (28gb-aheadground.js)
 function groundSquare(kind) {
   const of = GROUND_OF[kind];
   if (!of || !GROUND_MAKE[of.make]) return null;
+  if (_gdStandIn) return { of, size: of.size, deep: of.deep, mid: new THREE.Vector3(), map: _gdStandIn, face: _gdStandIn, mean: _gdStandIn };
   const { key, W, H } = groundSize(kind);
   if (key in GROUND_SQUARES) return GROUND_SQUARES[key];
   const like = of.like && groundSquare(of.like); let made = null;

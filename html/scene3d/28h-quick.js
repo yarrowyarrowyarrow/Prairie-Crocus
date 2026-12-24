@@ -26,7 +26,10 @@
 //     months builds the last;
 //   * **it is made ready first** (28g-ahead.js): the month that stands goes on
 //     moving until all that the new one is made of is there, and then the new
-//     one takes its place within a frame or two.
+//     one takes its place within a frame or two;
+//   * **a yard stands before its plants** (yardFirst). A window just opened has
+//     no month to go on showing, and what grows in a yard takes most of the time:
+//     its ground, its house and its fences are shown as soon as they are made.
 //
 // permaSetScene itself still builds at once, for a test, a probe, a still and
 // anything that reads the scene as soon as it has asked for it.
@@ -39,6 +42,7 @@ const QUICK = {
   models: 6000,             // ms a first scene waits for the baked models, so as not to be built twice
   hidden: 1500,             // ms an offered scene waits for a frame before it is built without one
   drawn: 400,               // ms between frames of the old scene while the graphics card is busy with the new and nobody moves
+  few: 12,                  // things still to be made, up to which a yard waits for its plants
   slow: 500,                // ms from which a change is written to the debug log,
   lines: 60,                // so many times a run
 };
@@ -97,7 +101,9 @@ let _qkAfter = [];                       // what was asked for that wants the ya
 const QK_WANT_THE_YARD = ['permaSetCameraPreset', 'permaShowView', 'permaLookAtPlant', 'permaResetView',
   'permaSetWalkMode', 'permaSetBeeMode', 'permaSetBeeTargets', 'permaSetBeeTour', 'permaSetCinematic',
   'permaShowCreature', 'permaRain', 'permaSetEditMode'];
-const _qkTimes = { what: '', ms: 0, build: 0, opened: 0, lines: 0 };
+// Of those, what has no need of its plants.
+const QK_WANT_ITS_GROUND = ['permaSetCameraPreset', 'permaShowView', 'permaResetView'];
+const _qkTimes = { what: '', ms: 0, build: 0, opened: 0, yard: 0, lines: 0 };
 let _qkWatch = null;                     // the change being timed: {what, at, build, sync}
 let _qkBusyAt = -1e9;                    // when a frame last had more to do than to be drawn
 // For the count of the frame rate (28-adapt.js): when a scene was last being made, or made ready.
@@ -108,7 +114,7 @@ function _qkShown() {
 }
 
 function _qkWhat(was, sc) {
-  if (!was) return 'opening';
+  if (!was || _qkStandsBare()) return 'opening';
   if (was.month !== sc.month) return 'month';
   if (was.year !== sc.year) return 'year';
   return !was.is_night !== !sc.is_night ? 'night' : 'yard';
@@ -120,6 +126,9 @@ function _qkNewYard(sc) {
   const a = lastSceneObj && lastSceneObj.origin, b = sc.origin;
   return !lastSceneObj || JSON.stringify(a || null) !== JSON.stringify(b || null);
 }
+// The yard that stands without its plants yet (yardFirst), if one does.
+let _qkBare = null;
+function _qkStandsBare() { return !!_qkBare && _qkBare === lastSceneObj; }
 // A view, a walk or a plant asked for before its yard stands waits for it.
 // Wrapped at the first offer: the page has loaded by then, and the last
 // chunk's hooks with it.
@@ -131,10 +140,25 @@ function _qkHooksWait() {
     const hook = window[name];
     if (typeof hook !== 'function') continue;
     window[name] = function () {
-      if (!_qkOffer || !_qkNewYard(_qkOffer.sc)) return hook.apply(this, arguments);
-      _qkAfter.push([hook, Array.from(arguments)]);
+      if (!_qkOffer || !(_qkNewYard(_qkOffer.sc) || (_qkStandsBare() && !QK_WANT_ITS_GROUND.includes(name)))) return hook.apply(this, arguments);
+      _qkAfter.push([hook, Array.from(arguments), name]);
     };
   }
+}
+
+// The yard of the scene on its way, without the plants: shown from where it is to be
+// looked at. What needs plants, the hooks above and the window's lists, waits for them.
+function _qkBareOf(sc) { return Object.assign({}, sc, { plants: [], timeline_notes: null, ease_growth: false }); }
+function yardFirst(o) {
+  const t0 = performance.now(), sc = _qkBare = _qkBareOf(o.sc);
+  window.permaSetScene(sc);
+  _qkOffer = o;                          // (still on its way)
+  document.getElementById('hud').innerHTML = hudText(o.sc) + ' &nbsp;·&nbsp; drawing the plants…';
+  wantPrograms();
+  const all = _qkAfter.splice(0);
+  for (const a of all) if (QK_WANT_ITS_GROUND.includes(a[2])) a[0].apply(window, a[1]); else _qkAfter.push(a);
+  aheadNear(o.plan);                     // from where the eye is now
+  _qkWatch = { what: 'yard', at: o.at, build: performance.now() - t0, sync: null };
 }
 
 // Build what was offered, now.
@@ -143,6 +167,7 @@ function takeOffer() {
   if (!o) return false;
   _qkOffer = null;
   const what = _qkWhat(lastSceneObj, o.sc), t0 = performance.now();
+  if (what === 'opening') o.sc.ease_growth = false;                      // (there is nothing for it to grow from)
   window.permaSetScene(o.sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
   wantPrograms();
@@ -154,20 +179,27 @@ function takeOffer() {
 // From the loop, each frame, before the frame is drawn (08-modes.js, guarded).
 // True where this one need not be drawn: the graphics card is behind with what
 // the new scene is made of, and the view has not moved.
-let _qkDrawn = 0;
+let _qkDrawn = 0, _qkCameras = false;
 function stepOffer(now) {
   const o = _qkOffer;
   if (_qkGone) return false;             // there is nothing to make it with
+  // With a yard on its way, or in the app's own page, where one will be (chunks.js): once the sky has been drawn.
+  if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
   if (o || _qkWatch) _qkBusyAt = now;
   if (_qkWatch) _qkTime();
   if (!o) { if (aheadLook(now)) _qkBusyAt = now; return false; }
-  if (!o.plan) o.plan = aheadPlan(o.sc);
+  if (!o.plan) {
+    o.plan = aheadPlan(o.sc);
+    if (_qkNewYard(o.sc) && _qkCameras) askYard(o.sc);
+  }
   // The models come a second or so after the page: a scene built before them is built again.
   const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
-  if ((aheadStep(o.plan, lastSceneObj ? AHEAD.hurry : AHEAD.first, models) && models) || now - o.plan.moved > AHEAD.stuck) {
+  const nothing = !lastSceneObj || (_qkStandsBare() && still);           // on the screen that ought to move
+  if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
     takeOffer();
     return false;
   }
+  if (models && o.plan.left > QUICK.few && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
   if (aheadBehind() && still && now - _qkDrawn < QUICK.drawn) return true;
   _qkDrawn = now;
   return false;
@@ -187,7 +219,8 @@ function _qkTime() {
   if (!_qkOffer) _qkShown();
   Object.assign(_qkTimes, { what: w.what, ms: Math.round(performance.now() - w.at), build: Math.round(w.build) });
   if (w.what === 'opening') _qkTimes.opened = _qkTimes.ms;
-  if ((w.what === 'opening' || _qkTimes.ms >= QUICK.slow) && _qkTimes.lines < QUICK.lines) {
+  if (w.what === 'yard') _qkTimes.yard = _qkTimes.ms;
+  if ((w.what === 'opening' || w.what === 'yard' || _qkTimes.ms >= QUICK.slow) && _qkTimes.lines < QUICK.lines) {
     _qkTimes.lines++;
     window._pinglog && window._pinglog('3d ' + w.what + ' ' + _qkTimes.ms + ' ms, ' + _qkTimes.build + ' of it building');
   }
@@ -213,11 +246,24 @@ function _qkTime() {
     if (!sc || !sc.bounds) return;
     _qkHooksWait();
     if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkLight(sc); _qkShown(); return; }
+    if (_qkStandsBare()) {               // its sun moves at once, as any yard's does
+      const bare = _qkBareOf(sc);
+      if (sunMoved(_qkBare, bare)) { _qkBare = bare; _qkLight(bare); }
+    }
     if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = true;      // it passes the years between by
     const o = _qkOffer = { sc: sc, at: performance.now(), wild: null };
     // A window that is covered draws no frames.
     setTimeout(() => { if (_qkOffer === o && document.hidden && !_qkGone) takeOffer(); }, QUICK.hidden);
   };
+  // Another detail is made of other things.
+  const setQuality = window.permaSetQuality;
+  if (typeof setQuality === 'function') {
+    window.permaSetQuality = function () {
+      const out = setQuality.apply(this, arguments);
+      if (_qkOffer) _qkOffer.plan = null;
+      return out;
+    };
+  }
   // A picture is of what was asked for, whether or not it stands yet.
   const snap = window.permaSnapshot;
   if (typeof snap === 'function') {
@@ -233,7 +279,7 @@ function _qkTime() {
 let _qkGone = false;                     // it has been taken away, and not given back yet
 function _qkForgetCard() {
   _agCards++;
-  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = null; _hdReader = null;
+  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = null; _hdReader = null; _qkCameras = false;
   aheadForget();
   if (_qkOffer) _qkOffer.plan = null;
   if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); designGroup = null; plantsGroup = null; }
@@ -264,7 +310,7 @@ if (typeof renderer !== 'undefined' && renderer) {
 // For the frame-rate readout (26-perf.js) and a probe.
 function quickNow() {
   return { change: _qkTimes.what, change_ms: _qkTimes.ms, build_ms: _qkTimes.build,
-           opened_ms: _qkTimes.opened, waiting: !!_qkOffer, programs: _qkHeld.size };
+           opened_ms: _qkTimes.opened, yard_ms: _qkTimes.yard, waiting: !!_qkOffer, programs: _qkHeld.size };
 }
 window.permaQuick = quickNow;
 window.takeOffer = takeOffer;

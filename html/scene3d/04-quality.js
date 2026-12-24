@@ -715,7 +715,7 @@ function treeBuckets(list, month) {
     const own = window.crownKeyFor && crownKeyFor(p);
     const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
       + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
-    (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, items: [] })
+    (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, leaves: surf === 'needle' ? surf : 'crown', items: [] })
       .items.push(p);
   }
   return buckets;
@@ -757,8 +757,7 @@ function buildPlants(group, plants, month, year, terrain) {
         woodMaterial(items[0], bark, arch.branchGeo, vcBark));
       branch.renderOrder = WOOD_ORDER;                          // over the shadow it stands in (02f-bark.js)
       const foliage = instancedMesh(arch.foliageGeo, total,
-        surf === 'needle' ? surfaceMaterial(MAT_PRESETS.needle, '', true, cut)
-                          : surfaceMaterial(MAT_PRESETS.crown, surf, true, cut));
+        crownMaterial(buckets[key], cut));                      // 03d-woody.js
       wearCut(foliage, cut);                                    // 22f-spraylook.js
       const names = new Array(total), ids = new Array(total);
       let idx = 0;
