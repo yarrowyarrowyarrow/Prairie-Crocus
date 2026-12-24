@@ -224,6 +224,12 @@ vec4 gdWideA = texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 ), gdWideB
 gdColour.rgb *= 1.0 + uGdVary.x * ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
 gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );
 float gdShineBy = 1.0;
+#ifdef GD_SHORE
+// A band of stones ends at its stones: toward either side only the taller ones are left
+// (02l-water.js), and those that stand in the water are wet.
+gdColour.a *= smoothstep( - 0.05, 0.05, gdFace.a - mix( - 0.2, 0.86, smoothstep( 0.3, 1.0, abs( vMapUv.x ) ) ) );
+gdColour.rgb *= 1.0 - 0.5 * smoothstep( - 0.25, - 0.6, vMapUv.x ) * smoothstep( 0.75, 0.45, gdFace.a );
+#endif
 #ifdef GD_RUN
 GD_STREET
 #endif
@@ -332,7 +338,7 @@ function groundLit(mat, made, look, run, edge) {
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 } };
   mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -353,7 +359,7 @@ vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
     if (run && run < 3 || look.stage) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
   return mat;
 }
 
@@ -497,8 +503,8 @@ function _gdTopAt(sc, x, y) {
 
 // A bed cut into a lawn, a path across it: along every edge that has lawn on its
 // far side, a strip of grass hanging over it, laid last. It is paint like what
-// it lies on: no depth, and drawn before anything that stands. Not where stones
-// lie across the edge (a pond's shore).
+// it lies on: no depth, and drawn before anything that stands. Round a pond it
+// hangs over the stones, whose far side is not the pond's own edge.
 function buildFringe(group, sc) {
   const m = sc.month, t = sc.terrain || null;
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !(sc.surfaces || []).length) return;
@@ -534,6 +540,7 @@ function buildFringe(group, sc) {
     }
   };
   for (const s of sc.surfaces) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
+  if (typeof ringOut === 'function') for (const s of sc.surfaces) if (s.shore_m > 0 && s.ring && s.ring.length > 2) strip(ringOut(s.ring, s.shore_m * 0.42), SURFACE_LOOK.shore.rank);
   for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
   if (!idx.length) return;
   const geo = new THREE.BufferGeometry();

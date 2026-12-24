@@ -41,6 +41,9 @@ window.SCENE3D_CHUNKS = [
   // And the leaves that came down before it (V4.83, F394). After 02i-uprights.js,
   // whose outlines of a leaf it uses.
   'scene3d/02k-litter.js',
+  // A pond's water, and its stones (V4.83, F394). After 02j-snow.js, whose way of
+  // measuring to an edge it uses.
+  'scene3d/02l-water.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count

@@ -174,7 +174,7 @@ function siteMat(kind, month, raised) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
                    depthWrite: !!raised || kind === 'pale' };      // 'pale' is the ground itself
     if (!opts.depthWrite) Object.assign(opts, _sitePulled());
-    mat = !real ? null : !winter ? groundMaterial(kind, asleep, opts)
+    mat = !real ? null : !winter ? (kind === 'water' && typeof waterMat === 'function' ? waterMat() : groundMaterial(kind, asleep, opts))
       : swept ? groundMaterial(swept.look, false, opts, swept.left)      // shovelled (V4.83, 02j-snow.js)
         : kind !== 'water' ? groundMaterial('snow', false, opts) : null;
     if (mat && swept && swept.tint) mat.color.setRGB(...swept.tint);
@@ -386,6 +386,7 @@ function buildSite(group, sc) {
   const t = sc.terrain || null, m = sc.month;
   setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
   if (typeof groundShade === 'function' && QUALITY > 0) groundShade(sc);       // V4.81
+  if (typeof buildWater === 'function') buildWater(sc);                        // V4.83
   const street = sc.street || null;
   if (street) {
     _streetRun = 0;

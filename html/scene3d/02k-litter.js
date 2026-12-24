@@ -29,7 +29,7 @@ const LITTER = {
   size: 1.1, leaves: 700, px: 1024, deep: 0.022,
   // Of what comes down on it, the share that stays. A walk, a patio, a deck is
   // swept, and they blow off it; a lawn is raked before spring.
-  keeps: { bed: 1, mulch: 1, meadow: 0.95, young_meadow: 0.95, rain_garden: 1, rain_floor: 1, seeded: 0.8, lawn: 0.68, gravel: 0.6, stepping_stones: 0.6, water: 0, road: 0.2, sidewalk: 0.22 },
+  keeps: { bed: 1, mulch: 1, meadow: 0.95, young_meadow: 0.95, rain_garden: 1, rain_floor: 1, seeded: 0.8, lawn: 0.68, gravel: 0.6, stepping_stones: 0.6, water: 0.3, road: 0.2, sidewalk: 0.22 },
   hard: 0.28, raked: 0.1, pale: 0.5,
   // Where the wind drops them: how far from it, and what stays there.
   wall: [0.45, 0.95], fence: [0.5, 1], curb: [0.6, 1],
