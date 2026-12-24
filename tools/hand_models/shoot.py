@@ -14,8 +14,9 @@ seven metres through a long lens (where the light version is drawn); and the
 other months listed for it. Each as ``<slug>_m<month>_<view>.jpg`` in OUT, and
 ``counts.json`` with the triangles the viewer drew for each.
 
-The cameras come from the plant's own height and width, so a picture from
-``--root`` (the release before) is from the same place. ``focus`` in
+The plant stands in a round bed of soil on a lawn (``in_a_bed``; V4.84), or in
+its pond. The cameras come from the plant's own height and width, so a picture
+from ``--root`` (the release before) is from the same place. ``focus`` in
 shots.json is how far up the plant its flowers are (0.9 where it does not say).
 
 ``--woody`` (V4.57) is for a tree or a shrub, whose parts are made by hand on
@@ -228,6 +229,23 @@ def on_a_drawn_pond(scene: dict) -> dict:
     return scene
 
 
+#: How far the bed a plant is photographed in reaches from it (m).
+BED = 3.0
+
+
+def in_a_bed(scene: dict, east: float, south: float) -> dict:
+    """``scene`` with its plant in a round bed of soil, as a yard has it. Since
+    V4.81 the open ground is a lawn of green blades, and a slight green plant
+    alone on one could hardly be made out in the pictures it was to be judged
+    by (V4.84's six). One that stands in a pond keeps its pond."""
+    if any(s.get("kind") == "water" for s in scene.get("surfaces") or []):
+        return scene
+    ring = [[round(east + BED * math.cos(math.radians(11.25 * k)), 2),
+             round(-south + BED * math.sin(math.radians(11.25 * k)), 2)] for k in range(32)]
+    scene["surfaces"] = (scene.get("surfaces") or []) + [{"kind": "bed", "ring": ring}]
+    return scene
+
+
 def subject_of(scene: dict, row: dict) -> tuple:
     """(the plant of this row, where it stands in the viewer's axes). Mostly the
     only plant there, at the middle. A climber is posed beside a shrub, and
@@ -262,6 +280,7 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
         for month, shown in months.items():
             scene = on_a_drawn_pond(mr.scene_for(row, FIRST * i + 1 + variant, month, by_rule=by_rule))
             subject, (east, south) = subject_of(scene, row)
+            scene = in_a_bed(scene, east, south)
             cams = cameras(float(subject.get("height_m") or 0.3), float(subject.get("canopy_m") or 0.3),
                            float(want.get("focus") or 0.9), float(want.get("close") or 0))
             # A plant of the water stands on its pond, which is above the ground.
