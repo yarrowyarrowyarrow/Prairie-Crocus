@@ -689,6 +689,31 @@ console.log(JSON.stringify(out));""")
         self.assertLess(first["fall"], 0.3, "in June a string stands out")
         self.assertGreater(last["fall"], 0.6, "and in August it hangs")
 
+    def test_a_purple_avens_nods_in_flower_and_stands_up_in_seed(self):
+        """V4.85. A purple avens' bells hang from hooked stalks and its seed heads have
+        turned to the sky; a fairy bell's six petals start down from a branch's tip. A
+        marsh marigold's flowers look up, and are there to say that this measures it."""
+        got = run_node(_all_code() + """
+const out = {}, sheet = handSheet, lathe = handLathe; let petals, hearts;
+// A petal's way as it leaves its stalk, and the way what is in a head's middle looks.
+handSheet = (part, o, t, n, sp) => { if (part.w === 4) petals.push(t[1] / Math.hypot(...t)); return sheet(part, o, t, n, sp); };
+handLathe = (part, at, axis, prof, sides, col) => { hearts.push(axis[1] / Math.hypot(...axis)); return lathe(part, at, axis, prof, sides, col); };
+for (const [key, stage] of [['geum rivale', 'flower'], ['geum rivale', 'seed'], ['prosartes trachycarpa', 'flower'], ['caltha palustris', 'flower']]) {
+  petals = []; hearts = [];
+  HAND_MODELS[key].build(handPen(2), { stage, v: 0, H: 0.5, W: 0.45, rnd: mulberry32(7) });
+  const row = (way) => ({ n: way.length, down: way.filter((y) => y < -0.4).length / (way.length || 1), up: way.filter((y) => y > 0.4).length / (way.length || 1) });
+  out[key + ' ' + stage] = { petals: row(petals), hearts: row(hearts) };
+}
+console.log(JSON.stringify(out));""")
+        bells, brushes = got["geum rivale flower"]["hearts"], got["geum rivale seed"]["hearts"]
+        self.assertGreater(min(bells["n"], brushes["n"]), 10)
+        self.assertGreater(bells["down"], 0.9)
+        self.assertGreater(brushes["up"], 0.9)
+        fairy, bowl = got["prosartes trachycarpa flower"]["petals"], got["caltha palustris flower"]["petals"]
+        self.assertGreater(min(fairy["n"], bowl["n"]), 60)
+        self.assertGreater(fairy["down"], 0.9)
+        self.assertLess(bowl["down"], 0.1)
+
     def test_a_plant_in_flower_is_taller_than_its_leaves_alone_only_where_it_is(self):
         # The prairie crocus's flowers stand low, among the leaves to come:
         # the owner, "does not get quite so tall above the foliage in flower".
