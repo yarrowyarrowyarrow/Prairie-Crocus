@@ -72,12 +72,15 @@
 //     white petals round a cream middle, five stamens reaching half as far
 //     again, a round white anther on each. The outer flowers of a bunch open
 //     first; the inner are still white knobs;
-//   * **the leaf** (370970019, from above; 207947430, 398940648): three parts that
-//     nearly meet, each of three leaflets, the middle one 5 to 8 cm and twice as
-//     long as wide, the two at its foot half as long and spread fifty degrees;
-//     pointed, their teeth coarse and blunt, the rib thin and pale, the veins
-//     hardly sunk; light green, held level, the leaflets' ends hanging (3577855);
-//     the top one 7 to 12 cm under the stem's own umbel;
+//   * **the leaf** (370970019, from above; 207947430): three parts on short stalks,
+//     each of three separate leaflets. The middle one is 7 to 8 cm to its drawn-out
+//     point, and at its foot stands a lobe each side: it leans forward to four tenths
+//     of the length, reaches half as far out again as the blade above it, and is cut
+//     off from that nearly to the rib. The two leaflets beside it are half to two
+//     thirds as long, twice as long as wide, their feet narrow; the one a side part has
+//     toward the end part is tiny. Teeth coarse and blunt, smaller toward the tip; the
+//     rib thin and pale, the veins hardly sunk; light green, held level, the ends
+//     hanging (3577855); the top leaf 7 to 12 cm under the stem's own umbel;
 //   * **the fruit** (3577855, green): three to six needles to a ray, 18 mm by 2,
 //     fattest at two thirds, pointing up and out in a loose fan.
 //
@@ -92,7 +95,7 @@
 // as no photograph shows a whole plant; the needles' black, which none shows;
 // its winter. Three of a flower's five stamens are drawn.
 // Half of its triangles in flower are its flowers', some fifty to one that is
-// open; nearly all the rest are its leaves', 650 to one.
+// open; nearly all the rest are its leaves', some 670 to one.
 
 (function () {
   // What differs from one umbel to the next, each read off its own photographs;
@@ -108,8 +111,10 @@
   // from it: how far its rays reach, how many (whole, light), the flowers of a
   // knot. Then a ray's thickness (m), a flower's own stalk, its size, a fruit's length.
   // The sweet cicely's (lengths in metres on a plant 0.9 m tall): `ground`: how
-  // many leaves, their stalk, their end leaflet. `leaf`, handPleat's numbers for
-  // a leaflet and how deep its creases are, `lobe` for the two at its foot.
+  // many leaves, their stalk, their end leaflet. Then its leaflets, by handOutline's
+  // numbers and how deep their creases are: `leaf` the middle one of a third, `lobe`
+  // one beside it, `tiny` the one toward the end third; `broad` is the light model's,
+  // one for a whole third.
   // `rays`: at least, and how many more; `ray`: how long in flower; `many`: the
   // flowers of a bunch; a flower's half width, its stalk, a bract and a needle.
   const KINDS = {
@@ -129,9 +134,15 @@
     'osmorhiza longistylis': {
       green: '#62a04c', cicely: true,
       stems: [6, 5, 4], foot: 0.07, lean: 0.36, short: 0.25, thick: [0.0026, 0.0014],
-      ground: { n: [13, 11, 6], stalk: 0.22, size: 0.07 },
-      leaf: { veins: 7, wide: 0.45, peak: 0.42, foot: 0.16, tip: 1.15, bite: 0.24, slant: 0.5, pleat: 0.018, crease: 0.036, hang: [0.1, 0.3], asym: 0.1, edge: [1.04, 1.03, 0.95] },
-      lobe: { veins: 5, wide: 0.47, peak: 0.45, foot: 0.2, tip: 1.0, bite: 0.24, slant: 0.5, pleat: 0.018, crease: 0.036, hang: [0.05, 0.2], asym: 0.1, edge: [1.04, 1.03, 0.95] },
+      ground: { n: [13, 11, 6], stalk: 0.22, size: 0.076 },
+      // Leaflets: `cut`, where each tooth starts along the rib, smaller toward the tip.
+      // `low`, the lobe at a large one's foot, a row at a time as leafRows() has them.
+      leaf: { wide: 0.3, peak: 0.46, foot: 0.08, tip: 1.3, base: 1, bite: 0.18, slant: 0.55, crease: 0.036, hang: [0.1, 0.3], asym: 0.1, edge: [1.04, 1.03, 0.95],
+              cut: [0.25, 0.4, 0.53, 0.65, 0.76, 0.87, 1], low: [[0.02, 1.04, 0.95, 1], [0.05, 0.92, 1.35, 0], [0.09, 1.72, 1.3, 1], [0.17, 1.28, 1.4, 2], [0.25, 0.34, 1, 0]] },
+      lobe: { wide: 0.46, peak: 0.42, foot: 0.08, tip: 1.25, base: 1.1, bite: 0.19, slant: 0.55, crease: 0.036, hang: [0.05, 0.2], asym: 0.12, edge: [1.04, 1.03, 0.95],
+              cut: [0, 0.2, 0.37, 0.53, 0.68, 0.83, 1] },
+      tiny: { wide: 0.6, peak: 0.46, foot: 0.1, tip: 0.9, base: 1, bite: 0.2, slant: 0.5, crease: 0.036, hang: [0, 0.15], asym: 0.1, edge: [1.04, 1.03, 0.95], cut: [0, 0.32, 0.6, 1] },
+      broad: { veins: 7, wide: 0.8, peak: 0.42, foot: 0.3, tip: 1.15, bite: 0.24, slant: 0.5, pleat: 0.018, hang: [0.1, 0.3], asym: 0.1, edge: [1.04, 1.03, 0.95] },
       rays: [3, 3], ray: 0.023, many: [8, 5], size: 0.0017, own: 0.0056, bract: 0.0046, needle: 0.018,
       col: { petal: '#f7f8f4', gap: '#cfd6c4', heart: '#eee6b0', thread: '#f2f4ee', ovary: '#83a640', stem0: '#6f7044', stem1: '#86a743', ray: '#8fb04e',
              bract: '#6f9738', hair: '#dfe6d6', fr0: '#93ad68', fr1: '#43352a', dry: '#8d7857' } },
@@ -367,29 +378,39 @@
     }
   }
   const fruitful = (what) => what !== 'open' && what !== 'bud';
-  // handPleat's leaflet, with corners of its own at each vein and down the rib. Where
-  // a corner is shared the light is read half way between the two slopes that meet
-  // there, and a fold as shallow as these evens itself out. Its teeth are blunt; and
-  // the veins of 370970019 are thin, sunk and a little darker, so the viewer's leaf
-  // relief, which paints them pale, is given only a strip down the middle (`uv`: a
-  // leaf thirteen times as wide, lying along itself), for a thin pale rib.
+  // One half of a leaflet from its foot to its tip, in rows: [where on the rib, how
+  // far out (of its half width), how far forward it leans, and 0 for a notch, 1 for
+  // a vein and its tooth, 2 for the tooth's blunt front].
+  function leafRows(L) {
+    const out = handOutline(L.peak, L.foot, L.tip, L.base), R = [[0, L.foot, L.slant, 0]].concat(L.low || []);
+    for (let n = 0; n + 1 < L.cut.length; n++) {
+      const a = L.cut[n], d = L.cut[n + 1] - a;
+      if (n) R.push([a, out(a) * (1 - 0.7 * L.bite), L.slant, 0]);
+      R.push([a + 0.42 * d, out(a + 0.42 * d) * (1 + L.bite), L.slant, 1], [a + 0.84 * d, out(a + 0.84 * d) * (1 + 0.6 * L.bite), L.slant, 2]);
+    }
+    return R.concat([[1, 0, 0, 0]]);
+  }
+  // A leaflet of the whole plant, with corners of its own at each vein and down the
+  // rib. Where a corner is shared the light is read half way between the two slopes
+  // that meet there, and a fold as shallow as these evens itself out. The veins of
+  // 370970019 are thin, sunk and a little darker, so the viewer's leaf relief, which
+  // paints them pale, is given only a strip down the middle (`uv`: a leaf thirteen
+  // times as wide, lying along itself), for a thin pale rib.
   function creased(B, at, dir, up, L, o) {
-    if (!B.whole()) return handPleat(B, at, dir, up, L, o);
-    const P = B.leaf, side = _hdUnit(_hdCross(up, dir)), rows = 3 * L.veins, out = handOutline(L.peak, L.foot, L.tip, 0.9), hw = o.len * L.wide * 0.5, rnd = o.rnd;
+    const P = B.leaf, side = _hdUnit(_hdCross(up, dir)), R = L.R || (L.R = leafRows(L)), hw = o.len * L.wide * 0.5, rnd = o.rnd;
     const droop = o.flat ? 0 : L.hang[0] + L.hang[1] * rnd(), fold = o.flat ? 0.05 : 0.12 + 0.13 * rnd(), rise = o.flat ? 0.1 : 0.14;
-    // Three rows to a tooth: the notch before it, its vein, its blunt front.
-    const row = (i, j) => {
-      const r = i % 3, x = (i - r + 3 * [0, 0.42, 0.84][r]) / rows, w = hw * out(x) * (!i || i === rows ? 1 : 1 + [-0.7, 1, 0.6][r] * L.bite) * (1 + L.asym * o.side * j), v = o.shade * (0.9 + 0.12 * x) * (r === 1 ? 0.86 : 1.04);
+    const row = ([x, out, lean, r], j) => {
+      const w = hw * out * (1 + L.asym * o.side * j), v = o.shade * (0.9 + 0.12 * x) * (r === 1 ? 0.86 : 1.04);
       for (const a of [0, 1]) {
-        const X = x * o.len + L.slant * a * w, xn = X / o.len, t = a ? L.edge : [0.95, 0.95, 0.95];
+        const X = x * o.len + lean * a * w, xn = X / o.len, t = a ? L.edge : [0.95, 0.95, 0.95];
         const Z = (fold + [1, -1, 0.5][r] * L.crease) * a * w + o.len * (rise * xn - droop * xn * xn);
         _hdVert(P, _hdAdd(at, _hdAdd(_hdMul(dir, X), _hdAdd(_hdMul(side, j * a * w), _hdMul(up, Z)))), [v * 0.97 * t[0], v * t[1], v * 0.9 * t[2]], 13 * a * j, 2.7);
       }
     };
-    for (const j of [-1, 1]) for (let i = 0; i < rows; i++) {
-      if (!i || i % 3 === 1) row(i, j);
+    for (const j of [-1, 1]) for (let i = 0; i + 1 < R.length; i++) {
+      if (!i || R[i][3] === 1) row(R[i], j);
       const b = P.pos.length / 3;
-      row(i + 1, j);
+      row(R[i + 1], j);
       if (j > 0) P.idx.push(b - 2, b, b - 1, b - 1, b, b + 1); else P.idx.push(b - 2, b - 1, b, b - 1, b + 1, b);
     }
   }
@@ -399,17 +420,21 @@
     const whole = B.whole(), t = [shade * 0.92, shade * 0.88, shade * 0.72], pts = handPath(at, d0, handDir(az, flat ? 0 : 0.05 + 0.3 * rnd()), stalk, B.n(stalk > 0.1 ? 7 : 4, 2), 0.9), e = handAlong(pts, 1);
     handTube(B.leaf, pts, (k) => 0.0012 - 0.0005 * k, 3, t);
     const dir = flat ? handDir(az, 0) : e.dir, up = _hdTurn(_hdUnit(_hdSub([0, 1, 0], _hdMul(dir, dir[1]))), dir, flat ? 0 : (rnd() - 0.5) * 0.5);
-    if (!T.broad) T.broad = Object.assign({}, T.leaf, { wide: 0.8, foot: 0.3 });
     for (const [a, k, big] of [[0, 0.36, 1.16], [1.25, 0.26, 0.98], [-1.25, 0.26, 0.98]]) {
       const d = _hdTurn(dir, up, a + 0.24 * (rnd() - 0.5)), q = _hdAdd(e.at, _hdMul(d, L * k)), l = L * big * (0.88 + 0.22 * rnd()), tint = shade * (0.94 + 0.12 * rnd());
       const face = _hdTurn(up, d, flat ? 0 : (rnd() - 0.5) * 0.5), lay = (from, turn, long, P, side, roll) => {
         const w = _hdTurn(d, face, turn);
-        creased(B, from, w, _hdTurn(face, w, roll), P, { len: long, side: side, shade: tint, rnd: rnd, fine: 2, light: 2, flat: flat });
+        (whole ? creased : handPleat)(B, from, w, _hdTurn(face, w, roll), P, { len: long, side: side, shade: tint, rnd: rnd, fine: 2, light: 2, flat: flat });
       };
       strip(B.leaf, e.at, q, whole ? 0.0013 : 0.002, t, t, () => 0);
       if (!whole) { lay(q, 0, l * 1.25, T.broad, 1, 0); continue; }
-      lay(_hdAdd(q, _hdMul(d, l * 0.03)), 0, l, T.leaf, 1, 0);
-      for (const s of [-1, 1]) lay(q, s * (0.96 + 0.22 * rnd()), l * (0.56 + 0.14 * rnd()), T.lobe, s, s * 0.25 * rnd());
+      lay(_hdAdd(q, _hdMul(d, l * 0.05)), 0, l, T.leaf, 1, 0);
+      // One each side at its foot, a hair lower; the one a side third has toward the end third is tiny.
+      const under = _hdAdd(q, _hdMul(face, -0.0008));
+      for (const s of [-1, 1]) {
+        const turn = s * (0.98 + 0.2 * rnd()), long = 0.56 + 0.12 * rnd(), roll = s * 0.25 * rnd();
+        if (a * s < 0) lay(under, turn, l * long * 0.5, T.tiny, s, roll); else lay(under, turn, l * long, T.lobe, s, roll);
+      }
     }
   }
   function cicely(B, o, S) {
@@ -444,8 +469,8 @@
       if (S.side || !lie) head(top.at, h.t, tall * (0.09 + 0.05 * rnd()), i % 2 ? side : S.main);
       // Lower down: two larger leaves, and from beside the upper a branch with a small leaf of its own.
       const low = handAlong(pts, 0.56 + 0.12 * rnd()), a = handRing(low.dir, spin + 2.2, 0.95), b = handRing(low.dir, spin + 2.5, 0.62), foot = handAlong(pts, 0.26 + 0.14 * rnd());
-      leaf(low, a, 0.066, 0.075);
-      leaf(foot, handRing(foot.dir, spin + 4.6, 0.8), 0.07, 0.11);
+      leaf(low, a, 0.071, 0.075);
+      leaf(foot, handRing(foot.dir, spin + 4.6, 0.8), 0.076, 0.11);
       if (lie) continue;
       const bp = handPath(low.at, b.t, _hdUnit(_hdLerp(b.t, [0, 1, 0], 0.5)), tall * 0.22, B.n(4, 2), 1), e = handAlong(bp, 1);
       handTube(B.pig, bp, T.thick[1] * 0.8, B.n(4, 3), sc(1));
