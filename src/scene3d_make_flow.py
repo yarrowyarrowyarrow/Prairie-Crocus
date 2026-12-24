@@ -63,6 +63,9 @@ KEPT_CHARS = 24_000_000
 #: works, in seconds. (Python's own is five times that: with it every little
 #: thing the window does in Python, a label or a painted mark, waited 5 ms.)
 SWITCH_S = 0.001
+#: What it is while no such thread runs. (Read once: of two windows' threads the
+#: second would find the first one's.)
+_SWITCH_WAS = sys.getswitchinterval()
 #: Plants to a piece where a scene is written out: one call of the encoder is
 #: not interrupted, and the whole of a park is 50 ms of it.
 PIECE = 40
@@ -243,8 +246,7 @@ class Maker(QObject):
         self._answers.append((then, answer))
 
     def _go_on(self) -> None:
-        was = sys.getswitchinterval()
-        sys.setswitchinterval(min(was, SWITCH_S))
+        sys.setswitchinterval(min(_SWITCH_WAS, SWITCH_S))
         try:
             while True:
                 with self._wake:
@@ -262,7 +264,7 @@ class Maker(QObject):
                 except RuntimeError:                       # the window has gone
                     return
         finally:
-            sys.setswitchinterval(was)
+            sys.setswitchinterval(_SWITCH_WAS)
 
     def _land(self) -> None:
         """The answers, on the window's thread. From a signal, so nothing may
