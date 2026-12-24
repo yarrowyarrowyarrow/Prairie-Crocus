@@ -341,7 +341,7 @@ function woodyPrickles(G, K) {
   for (const q of G.canes) {
     if (q.ra < K.from) continue;
     woodComb(G.S, q.a, q.b, q.ra, q.rb, far);
-    far += Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]);
+    far += _lbLen(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]);
   }
 }
 
@@ -350,9 +350,10 @@ const _WB_MADE = new Map();
 // The material a body's wood wears (03d-woody.js, 04-quality.js). Geometry
 // that does not say where it is on its stems (a baked tree, the plain
 // procedural one) keeps its class's old lookup.
+function woodSpec(p, cls) { return woodyBarkFor(p) || BARK_LOOKS[cls] || BARK_LOOKS.furrowed; }
 function woodMaterial(p, cls, geo, vc) {
   if (!geo || !geo.getAttribute('aWood')) return surfaceMaterial(MAT_PRESETS.bark, cls, vc);
-  const spec = woodyBarkFor(p) || BARK_LOOKS[cls] || BARK_LOOKS.furrowed;
+  const spec = woodSpec(p, cls);
   let mat = _WB_MADE.get(spec.key);
   if (!mat) {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.bark, { vertexColors: true, wood: spec }));

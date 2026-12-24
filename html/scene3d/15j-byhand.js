@@ -60,6 +60,9 @@
 
 const HAND_MODELS = {};              // 'genus species' -> its model, set by the species' chunks
 const HAND_PARTS = ['leaf', 'pig', 'fuzz'];
+// They are drawn in that order, whichever's material was made first: where a stem is exactly as far off as a
+// leaf the later is seen, and what is seen may not hang on what else the yard has, or was made ahead (V4.86).
+const handOrder = (part) => 0.1 * HAND_PARTS.indexOf(part);
 const HAND_NEAR = {
   reach: [0, 3.0, 5.0],              // metres from the eye a plant is drawn whole, by Detail
   tris: [0, 220000, 520000],         // triangles the whole plants may spend together
@@ -78,7 +81,14 @@ function _hdDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 function _hdCross(a, b) {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
-function _hdLen(a) { return Math.hypot(a[0], a[1], a[2]); }
+// (Math.hypot, to the last bit, as this browser works it out: scaled by the largest, and summed with what each sum
+// lost put back. Asked for by name it costs ten times as much.)
+function _hdLen(a) {
+  const x = Math.abs(a[0]), y = Math.abs(a[1]), z = Math.abs(a[2]), m = x > y ? (x > z ? x : z) : y > z ? y : z;
+  if (!(m > 0)) return x + y + z;
+  const p = x / m, q = y / m, r = z / m, pp = p * p, qq = q * q, s = pp + qq;
+  return Math.sqrt(s + (r * r - ((s - pp) - qq))) * m;
+}
 function _hdUnit(a) { const l = _hdLen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 function _hdLerp(a, b, t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -120,24 +130,31 @@ function handMix(a, b, t) { return _hdLerp(a, b, Math.max(0, Math.min(1, t))); }
 function handLit(rgb, through) { return [rgb[0], rgb[1], rgb[2], through]; }
 
 // ── the pen ─────────────────────────────────────────────────────────────────
-function handPen(lod) {
+// (`room`: a list to write each of these in, where they are not to be plain ones: 15id-handgeo.js.)
+function handPen(lod, room) {
+  const L = room || (() => []);
   return {
     lod: lod,
-    leaf: { pos: [], col: [], uv: [], idx: [], w: 3 },
-    pig: { pos: [], col: [], back: [], idx: [], w: 4 },
-    fuzz: { pos: [], col: [], back: [], uv: [], idx: [], w: 4 },
+    leaf: { pos: L(), col: L(), uv: L(), idx: L(), w: 3 },
+    pig: { pos: L(), col: L(), back: L(), idx: L(), w: 4 },
+    fuzz: { pos: L(), col: L(), back: L(), uv: L(), idx: L(), w: 4 },
     // How many steps: `near` on the whole plant, `far` on the light one.
     n(near, far) { return this.lod >= 2 ? near : far; },
     whole() { return this.lod >= 2; },
   };
 }
 // `bk`: the colour of its other face (a sepal's outside), where that differs.
-function _hdVert(part, p, c, u, v, bk) {
-  part.pos.push(p[0], p[1], p[2]);
-  if (part.w === 3) part.col.push(c[0], c[1], c[2]);
-  else part.col.push(c[0], c[1], c[2], c.length > 3 ? c[3] : 0.5);
-  if (part.back) { const k = bk || c; part.back.push(k[0], k[1], k[2]); }
-  if (part.uv) part.uv.push(u, v);
+function _hdVert(part, p, c, u, v, bk) { _hdPoint(part, p[0], p[1], p[2], c, u, v, bk); }
+// (A plain list has grown by what is written past its end, and a room is told.)
+function _hdPoint(part, x, y, z, c, u, v, bk) {
+  const P = part.pos, C = part.col, n = P.length, m = C.length, w = part.w === 3 ? 3 : 4, B = part.back, U = part.uv;
+  P[n] = x; P[n + 1] = y; P[n + 2] = z;
+  if (P.length !== n + 3) P.length = n + 3;
+  C[m] = c[0]; C[m + 1] = c[1]; C[m + 2] = c[2];
+  if (w !== 3) C[m + 3] = c.length > 3 ? c[3] : 0.5;
+  if (C.length !== m + w) C.length = m + w;
+  if (B) { const k = bk || c; B[n] = k[0]; B[n + 1] = k[1]; B[n + 2] = k[2]; if (B.length !== n + 3) B.length = n + 3; }
+  if (U) { const i = U.length; U[i] = u; U[i + 1] = v; if (U.length !== i + 2) U.length = i + 2; }
 }
 
 // A width along a sheet, 0 to 1 of its widest: `peak` where it is widest,
@@ -168,7 +185,7 @@ function handSheet(part, o, t, n, sp) {
     ? (x) => sp.bend[0] + (sp.bend[1] - sp.bend[0]) * x : fn(sp.bend, 0);
   const cup = fn(sp.cup, 0), twist = fn(sp.twist, 0);
   const prof = sp.profile || handOutline(0.5, 0, 0.8, 0.8);
-  const base = part.pos.length / 3, seg = sp.len / rows;
+  const base = part.pos.length / 3, seg = sp.len / rows, uv = sp.uv, strip = Array.isArray(uv), wave = sp.wave;
   const dirAt = (x) => { const a = bend(x); return _hdAdd(_hdMul(t, Math.cos(a)), _hdMul(m, Math.sin(a))); };
   let c = o.slice(), d = dirAt(0), up = m, sd = s;
   for (let i = 0; i <= rows; i++) {
@@ -179,20 +196,17 @@ function handSheet(part, o, t, n, sp) {
     const flat = _hdAdd(_hdMul(t, -Math.sin(a)), _hdMul(m, Math.cos(a)));
     sd = _hdAdd(_hdMul(s, ct), _hdMul(flat, st));
     up = _hdSub(_hdMul(flat, ct), _hdMul(s, st));
-    const w = sp.wid * 0.5 * prof(x), ph = cup(x);
+    const w = sp.wid * 0.5 * prof(x), ph = cup(x), curved = Math.abs(ph) > 1e-4;
     for (let j = 0; j <= cols; j++) {
       const u = -1 + 2 * j / cols;
       let across = w * u, rise = 0;
-      if (Math.abs(ph) > 1e-4) { across = w * Math.sin(u * ph) / ph; rise = w * (1 - Math.cos(u * ph)) / ph; }
-      if (sp.wave) {
-        rise += sp.wave.amp * w * Math.pow(Math.abs(u), 1.5)
-          * Math.sin(6.2832 * sp.wave.k * x + (sp.wave.ph || 0) + u * 0.9);
+      if (curved) { across = w * Math.sin(u * ph) / ph; rise = w * (1 - Math.cos(u * ph)) / ph; }
+      if (wave) {
+        rise += wave.amp * w * Math.pow(Math.abs(u), 1.5)
+          * Math.sin(6.2832 * wave.k * x + (wave.ph || 0) + u * 0.9);
       }
-      const p = _hdAdd(c, _hdAdd(_hdMul(sd, across), _hdMul(up, rise)));
-      const uv = sp.uv;
-      _hdVert(part, p, sp.col(x, u),
-              Array.isArray(uv) ? uv[0] + (uv[1] - uv[0]) * (u * 0.5 + 0.5) : u,
-              uv === 'par' ? 2 + x : x, sp.back ? sp.back(x, u) : null);
+      _hdPoint(part, c[0] + (sd[0] * across + up[0] * rise), c[1] + (sd[1] * across + up[1] * rise), c[2] + (sd[2] * across + up[2] * rise),
+               sp.col(x, u), strip ? uv[0] + (uv[1] - uv[0]) * (u * 0.5 + 0.5) : u, uv === 'par' ? 2 + x : x, sp.back ? sp.back(x, u) : null);
     }
   }
   for (let i = 0; i < rows; i++) {
@@ -338,11 +352,10 @@ function handTube(part, pts, rad, sides, col, cap) {
   for (let i = 0; i < n; i++) {
     tg = _hdUnit(_hdSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
     nrm = nrm ? _hdUnit(_hdSub(nrm, _hdMul(tg, _hdDot(nrm, tg)))) : _hdPerp(tg);
-    const bn = _hdCross(tg, nrm), k = i / (n - 1), rr = r(k), c = cf(k);
+    const bn = _hdCross(tg, nrm), k = i / (n - 1), rr = r(k), c = cf(k), at = pts[i];
     for (let j = 0; j < sides; j++) {
-      const an = j / sides * 6.2832;
-      _hdVert(part, _hdAdd(pts[i], _hdAdd(_hdMul(nrm, Math.cos(an) * rr), _hdMul(bn, Math.sin(an) * rr))),
-              c, 9, 0);
+      const an = j / sides * 6.2832, x = Math.cos(an) * rr, y = Math.sin(an) * rr;
+      _hdPoint(part, at[0] + (nrm[0] * x + bn[0] * y), at[1] + (nrm[1] * x + bn[1] * y), at[2] + (nrm[2] * x + bn[2] * y), c, 9, 0);
     }
   }
   for (let i = 0; i < n - 1; i++) {
@@ -367,9 +380,8 @@ function handLathe(part, o, axis, prof, sides, col) {
   for (let i = 0; i < n; i++) {
     const c = _hdAdd(o, _hdMul(axis, prof[i][0])), rr = prof[i][1];
     for (let j = 0; j < sides; j++) {
-      const an = j / sides * 6.2832;
-      _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(nrm, Math.cos(an) * rr), _hdMul(bn, Math.sin(an) * rr))),
-              col(i / (n - 1), an), 9, 0);
+      const an = j / sides * 6.2832, x = Math.cos(an) * rr, y = Math.sin(an) * rr;
+      _hdPoint(part, c[0] + (nrm[0] * x + bn[0] * y), c[1] + (nrm[1] * x + bn[1] * y), c[2] + (nrm[2] * x + bn[2] * y), col(i / (n - 1), an), 9, 0);
     }
   }
   for (let i = 0; i < n - 1; i++) {
@@ -614,57 +626,22 @@ function handMaterial(kind, surf, host, how) {
       '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
     if (kind !== 'leaf') { _hdLight(shader); _hdBack(shader); }
     if (!host && typeof handCrowdLit === 'function') handCrowdLit(shader, kind === 'leaf');
-    if (under) {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'
-        + 'if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ' + handRgb(under[0]).map((c) => c.toFixed(4)).join(', ')
-        + ' ), ' + under[1].toFixed(3) + ' );');
+    if (kind === 'leaf') {                   // what lies over its under face, none of it on most: a number, so that they are all one program
+      shader.uniforms.uHandUnder = { value: under ? handRgb(under[0]).map((c) => Number(c.toFixed(4))).concat(Number(under[1].toFixed(3))) : [0, 0, 0, 0] };
+      shader.fragmentShader = 'uniform vec4 uHandUnder;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'
+        + 'if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, uHandUnder.rgb, uHandUnder.a );');
     }
   };
-  mat.customProgramCacheKey = () => (innerKey ? innerKey.call(mat) : '') + '|hand-' + kind + own;
+  mat.customProgramCacheKey = () => (innerKey ? innerKey.call(mat) : '') + '|hand-' + kind;
   _HAND_MATS[key] = mat;
   return mat;
 }
 
-// ── a model's geometry, built once a kind, stage, variant and distance ──────
-const _HAND_GEO = new Map();
-// `deep`: how deep in the plant each vertex is (15ib-handdepth.js), a leaf's in its colour's brightness.
-function _hdGeo(part, k, deep) {
-  if (!part.pos.length) return null;
-  const g = new THREE.BufferGeometry(), pos = new Float32Array(part.pos.length);
-  for (let i = 0; i < pos.length; i++) pos[i] = part.pos[i] * k;
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const col = new Float32Array(part.col);
-  if (deep && part.w === 3) for (let i = 0; i < col.length; i++) col[i] *= 1 - deep[(i / 3) | 0];
-  else if (deep) g.setAttribute('aDeep', new THREE.BufferAttribute(deep, 1));
-  g.setAttribute('color', new THREE.BufferAttribute(col, part.w));
-  if (part.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(part.uv), 2));
-  if (part.back) g.setAttribute('aBack', new THREE.BufferAttribute(new Float32Array(part.back), 3));
-  g.setIndex(new THREE.BufferAttribute(
-    pos.length / 3 > 65535 ? new Uint32Array(part.idx) : new Uint16Array(part.idx), 1));
-  g.computeVertexNormals();
-  return g;
-}
-// (`lent`: built for one use and not kept, whoever asks throws it away.)
-function handGeometry(model, stage, v, lod, H, W, lent) {
-  const key = [model.key, stage, v, lod, H.toFixed(2), W.toFixed(2)].join('|');
-  let g = lent ? null : _HAND_GEO.get(key);
-  if (g) return g;
-  const B = handPen(lod);
-  model.build(B, { stage: stage, v: v, H: H, W: W,
-                   rnd: mulberry32(1013 + v * 7919 + model.key.length * 131) });
-  // What floats is a film on open water, and its fronds are coloured by how deep each lies: no depth, nor its neighbours'.
-  const deep = lod >= 2 && !model.afloat && typeof handDepth === 'function' ? handDepth(HAND_PARTS.map((n, i) => ({ pos: B[n].pos, idx: B[n].idx, k: [1, 0.7, 0.3][i] }))) : [];
-  g = { leaf: _hdGeo(B.leaf, 1 / H, deep[0]), pig: _hdGeo(B.pig, 1 / H, deep[1]), fuzz: _hdGeo(B.fuzz, 1 / H, deep[2]),
-        tris: (B.leaf.idx.length + B.pig.idx.length + B.fuzz.idx.length) / 3 };
-  if (!lent) _HAND_GEO.set(key, g);
-  return g;
-}
+// (A model's geometry, built once a kind, stage, variant and distance: 15id-handgeo.js.)
 // What a scene's rebuild must not free (05-flowers.js disposeDesignGroup).
 function handShared() {
-  const geos = [];
-  for (const g of _HAND_GEO.values()) for (const part of HAND_PARTS) for (const o of [g, g.own]) if (o && o[part]) geos.push(o[part]);
   const cards = typeof handCardsShared === 'function' ? handCardsShared() : { geos: [], mats: [] };
-  return { geos: geos.concat(cards.geos), mats: Object.values(_HAND_MATS).concat(cards.mats) };
+  return { geos: handGeoShared().concat(cards.geos), mats: Object.values(_HAND_MATS).concat(cards.mats) };
 }
 
 // The model a plant is drawn by, or null: none made for it; Stylised, which
@@ -699,6 +676,8 @@ function _hdOwn(master, count, gone0, crowd) {
   const g = new THREE.BufferGeometry();
   g.index = master.index;
   for (const name in master.attributes) g.setAttribute(name, master.attributes[name]);
+  if (!master.boundingSphere) master.computeBoundingSphere();   // (three.js would read every vertex again for each mesh)
+  g.boundingSphere = master.boundingSphere.clone();
   const gone = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(gone0 || 0), 1);
   gone.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aGone', gone);
@@ -758,9 +737,10 @@ function _hdLean(mesh, i, over) {
   mesh.setMatrixAt(i, _hdM);
 }
 
-function buildHandLayer(list, month, year, terrain, all) {
-  _hand = null;
-  if (!list || !list.length) return;
+// The kinds of made plant in `list` this month: {model, stage, v, mh, mw, surf, plants}
+// by key. One geometry each, one mesh, one sheet of pictures. (28g-ahead.js asks
+// too, for a scene that is not built yet.)
+function handBuckets(list, month, all, terrain) {
   const by = new Map();
   for (let p of list) {
     if (handSunk(p, month)) continue;
@@ -781,6 +761,20 @@ function buildHandLayer(list, month, year, terrain, all) {
     if (!b) by.set(key, b = { model, stage, v, mh, mw, surf, plants: [] });
     b.plants.push(p);
   }
+  return by;
+}
+// The leaf colour of this month its pictures are taken in: a plant's in full health.
+function handSheetColour(b, month) {
+  const tint = Object.create(b.plants[0]);
+  tint.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || tint.color;
+  tint.health = 1; tint.opacity = 1;
+  return bodyColor(tint, month);
+}
+
+function buildHandLayer(list, month, year, terrain, all) {
+  _hand = null;
+  if (!list || !list.length) return;
+  const by = handBuckets(list, month, all, terrain);
   const H = { group: plantsGroup, items: [], buckets: [], shown: new Set(), at: [], last: -1e9 };
   const crowd = typeof handCrowds === 'function' ? handCrowds(all, month) : null;
   for (const b of by.values()) {
@@ -793,10 +787,7 @@ function buildHandLayer(list, month, year, terrain, all) {
     // in the leaf colour of this month. With them the light plant is drawn as
     // nothing from the start, and stays the shadow and the handle. What floats
     // has none: a card faces the eye, and half of it would be under the water.
-    const tint = Object.create(b.plants[0]);
-    tint.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || tint.color;
-    tint.health = 1; tint.opacity = 1;
-    const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, bodyColor(tint, month)) : null;
+    const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, handSheetColour(b, month)) : null;
     b.card = null;
     if (cards) {
       b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0, b.crowd), cards.mat, total);
@@ -808,7 +799,7 @@ function buildHandLayer(list, month, year, terrain, all) {
       if (!far[part]) continue;
       const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0, b.crowd), total, handMaterial(part, b.surf, false, b.model),
                                  part !== 'fuzz');
-      mesh.userData.part = 'hand_' + part;
+      mesh.userData.part = 'hand_' + part; mesh.renderOrder = handOrder(part);
       b.far[part] = mesh;
       b.ref = b.ref || mesh;
     }
@@ -860,7 +851,6 @@ function buildHandLayer(list, month, year, terrain, all) {
     }
     H.buckets.push(b);
   }
-  if (typeof handCardsTrim === 'function') handCardsTrim();
   if (H.items.length) _hand = H;
 }
 
@@ -879,7 +869,7 @@ function _hdPool(H, b) {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;            // its plants change under it
     mesh.count = 0;
-    mesh.userData.part = 'hand_near';
+    mesh.userData.part = 'hand_near'; mesh.renderOrder = handOrder(part);
     H.group.add(mesh);
     pool[part] = mesh;
   }
@@ -984,7 +974,6 @@ if (typeof window !== 'undefined') {
   window.stepHandModels = stepHandModels;
   window.handNearNow = handNearNow;
   window.handShared = handShared;
-  window.handGeometry = handGeometry;
 }
 if (typeof module !== 'undefined') {
   module.exports = { handPen, handSheet, handTube, handLathe, handPath, handAlong, handEgg, handFringe,

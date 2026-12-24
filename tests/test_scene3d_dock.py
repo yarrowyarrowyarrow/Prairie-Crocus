@@ -21,7 +21,6 @@ Three parts:
 
 from __future__ import annotations
 
-import json
 import os
 import pathlib
 import unittest
@@ -51,14 +50,10 @@ def _read(*parts) -> str:
 
 
 def _scene_payloads(captured):
-    """The scenes pushed, read out of each captured ``permaSetScene`` call."""
-    out = []
-    for js in captured:
-        if "permaSetScene(" not in js:
-            continue
-        start = js.index("(", js.index("permaSetScene(")) + 1
-        out.append(json.loads(js[start:-2]))
-    return out
+    """The scenes offered, read out of each captured ``permaOfferScene``
+    call (the sliders' way since V4.86)."""
+    from tests._support import sent_scene
+    return [sent_scene(js) for js in captured if "permaOfferScene(" in js]
 
 
 # ── Read as text ─────────────────────────────────────────────────────────────

@@ -365,31 +365,28 @@ function groundcoverBucket(p) {
   return i == null ? hashPid(p.plant_id) : i;
 }
 
+// Shrubs (SHRUB_CACHE) and herbs (HERB_CACHE) are built per-profile on demand; the
+// rest are these shared variant arrays, each one built when a plant asks for it
+// (V4.86: every yard built them all, four horsetails for a quarter of a second).
 function buildArchetypes() {
-  if (ARCH) return;
-  // Shrubs (SHRUB_CACHE) and herbs (HERB_CACHE) are built per-profile on demand;
-  // the rest are the cheap shared variant arrays.
-  const ground = [], grass = [], aquatic = [];
-  const glb = (kind, i) =>
-    useGLB() && window.glbLayerArch && window.glbLayerArch(kind, i);
-  // Groundcover ships one unit per (blade class × grain class) its 32 species
-  // use, so the count comes from the manifest rather than a hard-coded 2. Two
-  // procedural seeds remain the fallback when there are no baked models.
-  const nGround = (useGLB() && window.glbLayerCount
-                   && window.glbLayerCount('groundcover')) || 0;
-  if (nGround) {
-    for (let i = 0; i < nGround; i++) ground.push(glb('groundcover', i));
-  } else {
-    [331, 379].forEach((sd) => ground.push(buildGroundcoverGeo(mulberry32(sd))));
-  }
-  [421, 457, 503].forEach((sd, i) =>
-    grass.push(glb('grass', i) || buildGrassGeo(mulberry32(sd))));
-  [541, 587, 631].forEach((sd, i) =>
-    aquatic.push(glb('aquatic', i) || buildAquaticGeo(mulberry32(sd))));
-  // Plain, whorled at the middle nodes, whorled throughout, mare's-tail.
-  const horsetail = [0, 1, 2, 3].map((v) => buildHorsetailGeo(mulberry32(811 + 37 * v), v));
-  ARCH = { ground, grass, aquatic, horsetail };
+  if (!ARCH) ARCH = { ground: [], grass: [], aquatic: [], horsetail: [] };
 }
+const _glbLayer = (kind, i) => useGLB() && window.glbLayerArch && window.glbLayerArch(kind, i);
+// Groundcover ships one unit per (blade class × grain class) its 32 species
+// use, so the count comes from the manifest rather than a hard-coded 2. Two
+// procedural seeds remain the fallback when there are no baked models.
+const _archMany = {
+  ground: () => (useGLB() && window.glbLayerCount && window.glbLayerCount('groundcover')) || 2,
+  grass: () => 3, aquatic: () => 3,
+  horsetail: () => 4,           // plain, whorled at the middle nodes, whorled throughout, mare's-tail
+};
+const _ARCH_MAKE = {
+  ground: (v) => _glbLayer('groundcover', v) || buildGroundcoverGeo(mulberry32([331, 379][v % 2])),
+  grass: (v) => _glbLayer('grass', v) || buildGrassGeo(mulberry32([421, 457, 503][v])),
+  aquatic: (v) => _glbLayer('aquatic', v) || buildAquaticGeo(mulberry32([541, 587, 631][v])),
+  horsetail: (v) => buildHorsetailGeo(mulberry32(811 + 37 * v), v),
+};
+function layerArch(layer, v) { return ARCH[layer][v] || (ARCH[layer][v] = _ARCH_MAKE[layer](v)); }
 
 
 // Presets for the surfaces that vary BY SPECIES (F63). `surfaceMaterial(preset,
@@ -606,8 +603,8 @@ function morphOf(p, family) {
   };
 }
 
-function buildHerbLayer(list, month, year, terrain) {
-  if (!list || !list.length) return;
+// Which of a herb's bodies each of `list` wears, and who else does.
+function herbBuckets(list) {
   const buckets = {};
   for (const p of list) {
     const own = window.leafyKeyFor && leafyKeyFor(p);   // its own numbers (V3.48)
@@ -627,9 +624,15 @@ function buildHerbLayer(list, month, year, terrain) {
       || { formName, v, vkey, surf, morph: own ? p : morphOf(p, 'herb'), items: [] })
       .items.push(p);
   }
+  return buckets;
+}
+function herbArchOf(b) { return getHerbArch(b.formName, b.v, b.vkey, b.morph); }
+
+function buildHerbLayer(list, month, year, terrain) {
+  if (!list || !list.length) return;
+  const buckets = herbBuckets(list);
   for (const key in buckets) {
-    const { formName, v, vkey, morph, surf, items } = buckets[key];
-    const arch = getHerbArch(formName, v, vkey, morph);
+    const { surf, items } = buckets[key], arch = herbArchOf(buckets[key]);
     const places = items.map(p => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     const mesh = instancedMesh(arch, total,
@@ -661,24 +664,8 @@ function buildHerbLayer(list, month, year, terrain) {
   }
 }
 
-function buildPlants(group, plants, month, year, terrain) {
-  if (plantsGroup) { disposeDesignGroup(plantsGroup); group.remove(plantsGroup); }
-  plantsGroup = new THREE.Group();
-  group.add(plantsGroup);
-  buildArchetypes();
-  ensurePlantMats();
-  month = month || 6;
-  year = year || 0;
-
-  // Succession: drop plants the closing canopy has shaded to death (V2.21), so
-  // the year-N scene is the climax community — the survivors — not every plant
-  // ever placed. Undefined health_state (older scenes / existing trees) is kept.
-  // The scene's own list is kept too: a vine names its host by index into it.
-  const scenePlants = plants || [];
-  plants = scenePlants.filter(standing);     // 01-core.js: nor `gone` (V3.43)
-  if (window.vinesReset) vinesReset();
-  if (window.bloomBodiesReset) bloomBodiesReset();
-
+// Which layer draws each of `plants`: {byKind: {tree, shrub, ...}, byHand}.
+function plantsByKind(plants) {
   const byKind = { tree: [], shrub: [], vine: [], groundcover: [], grass: [],
                    aquatic: [], herb: [], horsetail: [], pond: [], succulent: [], tuft: [] };
   // A species with a model made by hand is drawn whole by it: body, flowers,
@@ -701,37 +688,66 @@ function buildPlants(group, plants, month, year, terrain) {
     const k = byKind[t] ? t : 'herb';
     byKind[k].push(p);
   }
+  return { byKind, byHand };
+}
 
-  // Trees — bucketed by crown class (conifer vs deciduous) × crown form (from
-  // the plant's aspect ratio: slender/oval/spreading) × maturity tier (young
-  // trees are simpler) × per-individual sub-variation (so repeats of one
-  // species aren't identical clones).
+// Trees, bucketed by crown class (conifer vs deciduous) × crown form (from
+// the plant's aspect ratio: slender/oval/spreading) × maturity tier (young
+// trees are simpler) × per-individual sub-variation (so repeats of one
+// species aren't identical clones).
+function treeBuckets(list, month) {
+  const buckets = {};
+  for (const p of list) {
+    const prof = profileFor(p);
+    // A genus profile may force a needle crown (larch keeps deciduous needle-
+    // drop) or a crown form, so a species reads right regardless of dimensions.
+    const cls = (p.foliage_type === 'evergreen' || prof.conifer) ? 'conifer' : 'deciduous';
+    const form = treeFormFor(p, prof);
+    const t = tierFor(p);
+    const sub = indHash(p) % TREE_SUBVARS;
+    const ck = cls === 'conifer' ? (prof.conifer || 'standard') : 'd';
+    // Surface classes join the bucket key (F63): one InstancedMesh carries one
+    // material, so a papery-barked birch and a furrowed-barked oak cannot share
+    // a bucket even when everything else about them matches.
+    const bark = barkClassFor(p);
+    const surf = cls === 'conifer' ? 'needle' : leafSurfaceFor(p);
+    // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
+    const own = window.crownKeyFor && crownKeyFor(p);
+    const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
+      + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
+    (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, leaves: surf === 'needle' ? surf : 'crown', items: [] })
+      .items.push(p);
+  }
+  return buckets;
+}
+function treeArchOf(b) { return b.own ? getCrownArch(b.items[0], b.sub) : getTreeArch(b.cls, b.prof, b.form, b.t, b.sub); }
+
+function buildPlants(group, plants, month, year, terrain) {
+  if (plantsGroup) { disposeDesignGroup(plantsGroup); group.remove(plantsGroup); }
+  plantsGroup = new THREE.Group();
+  group.add(plantsGroup);
+  buildArchetypes();
+  ensurePlantMats();
+  month = month || 6;
+  year = year || 0;
+
+  // Succession: drop plants the closing canopy has shaded to death (V2.21), so
+  // the year-N scene is the climax community — the survivors — not every plant
+  // ever placed. Undefined health_state (older scenes / existing trees) is kept.
+  // The scene's own list is kept too: a vine names its host by index into it.
+  const scenePlants = plants || [];
+  plants = scenePlants.filter(standing);     // 01-core.js: nor `gone` (V3.43)
+  if (window.vinesReset) vinesReset();
+  if (window.bloomBodiesReset) bloomBodiesReset();
+
+  const { byKind, byHand } = plantsByKind(plants);
+
+  // Trees: one pair of meshes a bucket, its wood and its leaves.
   if (byKind.tree.length) {
-    const buckets = {};
-    for (const p of byKind.tree) {
-      const prof = profileFor(p);
-      // A genus profile may force a needle crown (larch keeps deciduous needle-
-      // drop) or a crown form, so a species reads right regardless of dimensions.
-      const cls = (p.foliage_type === 'evergreen' || prof.conifer) ? 'conifer' : 'deciduous';
-      const form = treeFormFor(p, prof);
-      const t = tierFor(p);
-      const sub = indHash(p) % TREE_SUBVARS;
-      const ck = cls === 'conifer' ? (prof.conifer || 'standard') : 'd';
-      // Surface classes join the bucket key (F63): one InstancedMesh carries one
-      // material, so a papery-barked birch and a furrowed-barked oak cannot share
-      // a bucket even when everything else about them matches.
-      const bark = barkClassFor(p);
-      const surf = cls === 'conifer' ? 'needle' : leafSurfaceFor(p);
-      // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
-      const own = window.crownKeyFor && crownKeyFor(p);
-      const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
-        + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
-      (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, items: [] })
-        .items.push(p);
-    }
+    const buckets = treeBuckets(byKind.tree, month);
     for (const key in buckets) {
-      const { cls, prof, form, t, sub, bark, surf, own, items } = buckets[key];
-      const arch = own ? getCrownArch(items[0], sub) : getTreeArch(cls, prof, form, t, sub);
+      const { prof, bark, surf, own, items } = buckets[key];
+      const arch = treeArchOf(buckets[key]);
       // Its leaves' outline, or a leafy branch end's pictures as they are this month (22f-spraylook.js).
       const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
       const places = items.map(p => spreadPlacements(p, year));
@@ -741,8 +757,7 @@ function buildPlants(group, plants, month, year, terrain) {
         woodMaterial(items[0], bark, arch.branchGeo, vcBark));
       branch.renderOrder = WOOD_ORDER;                          // over the shadow it stands in (02f-bark.js)
       const foliage = instancedMesh(arch.foliageGeo, total,
-        surf === 'needle' ? surfaceMaterial(MAT_PRESETS.needle, '', true, cut)
-                          : surfaceMaterial(MAT_PRESETS.crown, surf, true, cut));
+        crownMaterial(buckets[key], cut));                      // 03d-woody.js
       wearCut(foliage, cut);                                    // 22f-spraylook.js
       const names = new Array(total), ids = new Array(total);
       let idx = 0;
@@ -789,7 +804,7 @@ function buildPlants(group, plants, month, year, terrain) {
   buildHerbLayer(byKind.herb, month, year, terrain);
 
   // Grasses / sedges / rushes — dense flat-blade tufts (V1.92).
-  buildLayer(byKind.grass, 3, MATS.blade, (v) => ARCH.grass[v],
+  buildLayer(byKind.grass, _archMany.grass(), MATS.blade, (v) => layerArch('grass', v),
              (p) => [Math.max(0.16, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.16, p.canopy_m)], month, year, false, terrain,
              (p) => aspectBucket(p, 'grass'));
@@ -798,13 +813,13 @@ function buildPlants(group, plants, month, year, terrain) {
 
   // Aquatic / emergent marsh plants — tall erect reed/strap-leaf clumps; the
   // cattail's brown spike comes from the flower layer (V1.92).
-  buildLayer(byKind.aquatic, 3, MATS.blade, (v) => ARCH.aquatic[v],
+  buildLayer(byKind.aquatic, _archMany.aquatic(), MATS.blade, (v) => layerArch('aquatic', v),
              (p) => [Math.max(0.18, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.18, p.canopy_m)], month, year, false, terrain,
              (p) => aspectBucket(p, 'aquatic'));
   // Horsetails — jointed stems, whorled or plain as the species records its
   // branching (V2.89, 14-layers.js buildHorsetailGeo).
-  buildLayer(byKind.horsetail, ARCH.horsetail.length, MATS.blade, (v) => ARCH.horsetail[v],
+  buildLayer(byKind.horsetail, _archMany.horsetail(), MATS.blade, (v) => layerArch('horsetail', v),
              (p) => [Math.max(0.1, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.1, p.canopy_m)], month, year, false, terrain,
              horsetailBucket);
@@ -819,8 +834,8 @@ function buildPlants(group, plants, month, year, terrain) {
 
   // Groundcover — a creeping mat of REAL leaves since V2.29 (it was faceted
   // domes), so each species gets the unit carrying its own leaf outline.
-  buildLayer(byKind.groundcover, ARCH.ground.length, MATS.leaf,
-             (v) => ARCH.ground[v],
+  buildLayer(byKind.groundcover, _archMany.ground(), MATS.leaf,
+             (v) => layerArch('ground', v),
              (p) => [Math.max(0.18, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.18, p.canopy_m)], month, year, true, terrain,
              groundcoverBucket);
@@ -842,9 +857,9 @@ function buildPlants(group, plants, month, year, terrain) {
 
   if (byHand.length) {
     buildHandLayer(byHand, month, year, terrain, scenePlants);
-    plants = plants.filter(p => byHand.indexOf(p) < 0);
+    const drawn = new Set(byHand);
+    plants = plants.filter(p => !drawn.has(p));
   }
-  if (window.woodySpraysTrim) woodySpraysTrim();            // what last month's crowns wore (22f-spraylook.js)
   // A tree or a shrub whose parts are made by hand carries them on the body
   // drawn above (22k-woodyparts.js, V4.57): its blossom and its fruit are
   // then the model's, and the two general layers below leave that plant out.
@@ -853,5 +868,6 @@ function buildPlants(group, plants, month, year, terrain) {
   buildFlowers(plants.filter(p => !(made && made.flowers.has(p))), month, terrain);
   // Fruit — berries on fleshy-fruited plants in their fruit season (V2.0).
   buildFruit(plants.filter(p => !(made && made.fruit.has(p))), month, terrain);
+  if (typeof handTrims === 'function') handTrims();          // what other months were drawn with (15id-handgeo.js)
 }
 

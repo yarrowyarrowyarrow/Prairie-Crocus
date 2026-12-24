@@ -120,7 +120,6 @@ const HAND_CARD = {
 const _HD_DEG = Math.PI / 180;
 const _HAND_CARDS = new Map();          // key -> {geo, mat, pic: {map, faces}, shape, mb, used}
 const HAND_CLOCK = { value: 0 };         // seconds, by the loop's clock (15j-byhand.js: stepHandModels)
-let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0, _hdCardBuilt = 0;
 
 // Whether a picture's cover can be drawn as a share of a pixel: the canvas
 // keeps several samples a pixel (it asks for them: 01-core.js), and the share
@@ -129,11 +128,14 @@ let _hdCardRT = null, _hdCardScene = null, _hdCardUsed = 0, _hdCardBuilt = 0;
 // by a screen of dots, as often as its cover says. (Cut out at a share of its
 // cover, which was the way until V4.61, such a blade is a blob or nothing:
 // V4.55's fescue from three metres was a bowl of blotches.)
+// (Asked of a canvas once: an answer from the graphics card is waited for.)
+let _hdSamples = null;                   // {gl, many}
 function _hdCardSoft() {
   if (HAND_CARD.soft !== null) return !!HAND_CARD.soft;
   try {
     const gl = renderer.getContext();
-    return gl.getParameter(gl.SAMPLES) > 1;
+    if (!_hdSamples || _hdSamples.gl !== gl) _hdSamples = { gl: gl, many: gl.getParameter(gl.SAMPLES) > 1 };
+    return _hdSamples.many;
   } catch (e) {
     return false;
   }
@@ -443,15 +445,22 @@ function _hdCardShape(whole, mh) {
   const C = HAND_CARD, N = 24, high = new Float32Array(N * N).fill(-1), all = [];
   let R = 0, y1 = 0;
   for (const part of HAND_PARTS) if (whole[part]) all.push([whole[part].attributes.position.array, whole[part].index.array]);
-  for (const [p] of all) {
-    for (let i = 0; i < p.length; i += 3) { R = Math.max(R, p[i] * p[i] + p[i + 2] * p[i + 2]); y1 = Math.max(y1, p[i + 1]); }
-  }
+  const outs = all.map(([p]) => new Float64Array(p.length / 3));           // how far each point is from the plant's middle
+  all.forEach(([p], q) => {
+    const far = outs[q];
+    for (let i = 0, v = 0; i < p.length; i += 3, v++) {
+      const x = p[i], z = p[i + 2], rr = x * x + z * z, y = p[i + 1];
+      if (rr > R) R = rr;
+      if (y > y1) y1 = y;
+      far[v] = Math.sqrt(rr);
+    }
+  });
   R = Math.sqrt(R) * 1.04;
   if (!(R > 0) || !(y1 > 0)) return null;
   for (const [p] of all) {
     for (let i = 0; i < p.length; i += 3) {
-      const at = Math.min(N - 1, Math.floor((p[i] / R + 1) / 2 * N)) * N + Math.min(N - 1, Math.floor((p[i + 2] / R + 1) / 2 * N));
-      high[at] = Math.max(high[at], p[i + 1]);
+      const a = (p[i] / R + 1) / 2 * N | 0, b = (p[i + 2] / R + 1) / 2 * N | 0, at = (a < N ? a : N - 1) * N + (b < N ? b : N - 1), y = p[i + 1];
+      if (y > high[at]) high[at] = y;
     }
   }
   let sum = 0, n = 0;
@@ -461,18 +470,19 @@ function _hdCardShape(whole, mh) {
   for (const [up, from, to] of [[low, 0, C.swap[1] * _HD_DEG], [high1, C.swap[0] * _HD_DEG, 65 * _HD_DEG]]) {
     const c = Math.cos(up), s = Math.sin(up);
     let v0 = -0.01, v1 = 0.01;
-    for (const [p] of all) {
-      for (let i = 0; i < p.length; i += 3) {
-        const v = Math.max(0, p[i + 1]) * c, r = Math.sqrt(p[i] * p[i] + p[i + 2] * p[i + 2]) * s;
-        if (v - r < v0) v0 = v - r;
-        if (v + r > v1) v1 = v + r;
+    all.forEach(([p], q) => {
+      const far = outs[q];
+      for (let i = 1, k = 0; i < p.length; i += 3, k++) {
+        const y = p[i], v = y > 0 ? y * c : 0, r = far[k] * s, a = v - r, b = v + r;
+        if (a < v0) v0 = a;
+        if (b > v1) v1 = b;
       }
-    }
+    });
     const clear = 0.02 * (v1 - v0);
     spans.push([v0 -= clear, v1 += clear]);
     bends.push(handCardBends(all, c, s, v0, v1, C.bends, [0.8 * Math.cos(from) / Math.sin(up - from), 0.8 * Math.cos(to) / Math.sin(to - up)], C.rise));
   }
-  return { R: R, y1: y1, top: n ? sum / n : 0.5 * y1, low: low, spans: spans, bends: bends,
+  return { mh: mh, R: R, y1: y1, top: n ? sum / n : 0.5 * y1, low: low, spans: spans, bends: bends,
            over: Math.max(48 * _HD_DEG, Math.min(74 * _HD_DEG, Math.atan(C.over[0] + C.over[1] * y1 / R))) };
 }
 
@@ -486,19 +496,21 @@ function _hdCardShape(whole, mh) {
 // keeps the rows in their order from every height the picture is seen from.
 // And no row is under the ground.
 function handCardBends(all, c, s, v0, v1, n, slope, rise) {
-  const sum = new Float64Array(n), way = new Float64Array(n), step = (v1 - v0) / (n - 1);
+  const sum = new Float64Array(n), way = new Float64Array(n), step = (v1 - v0) / (n - 1), FX = new Float64Array(8), FZ = new Float64Array(8);
+  for (let k = 0; k < 8; k++) { FX[k] = Math.sin(k * Math.PI / 4); FZ[k] = Math.cos(k * Math.PI / 4); }
+  const end = n - 1.001;
   for (const [p, f] of all) {
-    for (let i = 0; i + 2 < f.length; i += 9) {          // one piece in three is plenty to go by
-      const A = f[i] * 3, B = f[i + 1] * 3, D = f[i + 2] * 3;
-      const ax = p[B] - p[A], ay = p[B + 1] - p[A + 1], az = p[B + 2] - p[A + 2];
-      const bx = p[D] - p[A], by = p[D + 1] - p[A + 1], bz = p[D + 2] - p[A + 2];
+    for (let i = 0, m = f.length - 2; i < m; i += 9) {          // one piece in three is plenty to go by
+      const A = f[i] * 3, B = f[i + 1] * 3, D = f[i + 2] * 3, Ax = p[A], Ay = p[A + 1], Az = p[A + 2], Bx = p[B], By = p[B + 1], Bz = p[B + 2], Dx = p[D], Dy = p[D + 1], Dz = p[D + 2];
+      const ax = Bx - Ax, ay = By - Ay, az = Bz - Az, bx = Dx - Ax, by = Dy - Ay, bz = Dz - Az;
       const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-      const x = (p[A] + p[B] + p[D]) / 3, y = Math.max(0, (p[A + 1] + p[B + 1] + p[D + 1]) / 3), z = (p[A + 2] + p[B + 2] + p[D + 2]) / 3;
+      const x = (Ax + Bx + Dx) / 3, y = (Ay + By + Dy) / 3, z = (Az + Bz + Dz) / 3, high = y > 0 ? y * c : 0, up = ny * s;
       for (let k = 0; k < 8; k++) {
-        const fx = Math.sin(k * Math.PI / 4), fz = Math.cos(k * Math.PI / 4), back = -(x * fx + z * fz);
-        const seen = Math.abs((nx * fx + nz * fz) * c + ny * s), at = Math.max(0, Math.min(n - 1.001, (y * c + back * s - v0) / step));
-        const j = Math.floor(at), w = at - j;
-        sum[j] += seen * (1 - w); way[j] += seen * (1 - w) * back; sum[j + 1] += seen * w; way[j + 1] += seen * w * back;
+        const fx = FX[k], fz = FZ[k], back = -(x * fx + z * fz), lit = (nx * fx + nz * fz) * c + up, seen = lit < 0 ? -lit : lit;
+        let at = (high + back * s - v0) / step;
+        at = at > 0 ? (at < end ? at : end) : 0;
+        const j = at | 0, w = at - j, here = seen * (1 - w), next = seen * w;
+        sum[j] += here; way[j] += here * back; sum[j + 1] += next; way[j + 1] += next * back;
       }
     }
   }
@@ -559,10 +571,11 @@ function _hdCardBounds(whole) {
 // or a hair lets through past a leaf's share (`vHandT`), as light on both its
 // sides. `_hdLeafy`: how much of a leaf a petal is, for a sheet that asks (a
 // branch end's: 22f-spraylook.js), where the light goes by it.
-const _HD_PHOTO = {}, _hdFloor = { value: 0 }, _hdLeafy = { value: 1 };
+// (Kept by the material and not by its program's name: many share one program, and differ in the numbers they hand it.)
+const _HD_PHOTO = new Map(), _hdFloor = { value: 0 }, _hdLeafy = { value: 1 };
 function _hdPhotoMaterial(kind, surf, how) {
-  const own = handMaterial(kind, surf, false, how), key = own.customProgramCacheKey() + '|photo';
-  if (_HD_PHOTO[key]) return _HD_PHOTO[key];
+  const own = handMaterial(kind, surf, false, how), had = _HD_PHOTO.get(own);
+  if (had) return had;
   const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
     : 'mix( vec3( 1.0 ), hdPass( diffuseColor.rgb, vHandT, vHandDeep ), 0.45 ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
@@ -575,30 +588,20 @@ function _hdPhotoMaterial(kind, surf, how) {
   gl_FragColor = vec4( diffuseColor.rgb * ${HAND_CARD.room.toFixed(3)} * ${lit}, 1.0 );
   hdFaces = vec4( 0.5 + 0.5 * normalize( normal ), ${kind === 'leaf' ? '1.0' : 'uHdLeafy'} );`);
   };
-  mat.customProgramCacheKey = () => key;
-  _HD_PHOTO[key] = mat;
+  mat.customProgramCacheKey = () => own.customProgramCacheKey() + '|photo';
+  _HD_PHOTO.set(own, mat);
   return mat;
 }
 
-// Photograph the whole model onto sheets `W` by `H` texels. Each view is
-// {az, up: where it is taken from, round the plant and overhead (radians);
-// x, y, side: its place on the sheet; box: [left, right, bottom, top] of what
-// is in it, from the point `at` up the plant's axis}. `floor`: leave out what
-// is under height 0. `how`: a model's own word on its leaves (handMaterial).
-// Still: a plant photographed swaying would lean. Returns
-// {map, faces}, two textures, or null where the renderer cannot (a lost
-// context; a page with none).
-//
-// Each is taken over nothing at all, so a texel holds its colour, and which way
-// it faces, **times how covered it is**, and the smaller copies the graphics
-// card makes of a sheet are then right: a flower two texels across is not
-// averaged with the emptiness round it. The shaders divide by the cover again.
+// Photograph the whole model onto sheets `W` by `H` texels (15ic-photograph.js says
+// what a view is). `how`: a model's own word on its leaves (handMaterial).
 function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
   if (typeof renderer === 'undefined' || !renderer) return null;
   const meshes = [], one = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1);
   for (const part of HAND_PARTS) {
     if (!whole[part]) continue;
     const mesh = new THREE.InstancedMesh(whole[part], _hdPhotoMaterial(part, surf, how), 1);
+    mesh.renderOrder = handOrder(part);
     mesh.setMatrixAt(0, one);
     mesh.setColorAt(0, part === 'leaf' ? leafCol : white);
     meshes.push(mesh);
@@ -606,91 +609,22 @@ function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
   return handPhotograph(meshes, views, W, H, floor);
 }
 
-// The same of any `meshes` whose materials write a colour and a facing. A view
-// is `side` texels square, or `side` by `tall`. (22d-woodysprays.js)
-function handPhotograph(meshes, views, W, H, floor) {
-  if (typeof renderer === 'undefined' || !renderer) return null;
-  if (!_hdCardRT || _hdCardRT.width !== W || _hdCardRT.height !== H) {
-    if (_hdCardRT) _hdCardRT.dispose();
-    _hdCardRT = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true, count: 2 });
-    _hdCardRT.textures[0].colorSpace = THREE.SRGBColorSpace;
-  }
-  if (!_hdCardScene) _hdCardScene = new THREE.Scene();
-  for (const mesh of meshes) { mesh.frustumCulled = false; _hdCardScene.add(mesh); }
-  const rt = _hdCardRT, wind = typeof windUniforms !== 'undefined' ? windUniforms.uWindAmp : { value: 0 }, keep = {
-    target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
-    auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate, wind: wind.value };
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1);
-  let map = null, faces = null;
-  try {
-    renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; wind.value = 0;
-    _hdFloor.value = floor ? 0 : -1e9;
-    renderer.setClearColor(0x000000, 0);
-    rt.scissorTest = false; rt.viewport.set(0, 0, W, H);
-    renderer.setRenderTarget(rt);
-    renderer.clear();
-    const gl = renderer.getContext();
-    gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 0.5, 0]);          // facing no way at all
-    rt.scissorTest = true;
-    for (const v of views) {
-      const tall = v.tall || v.side;
-      rt.viewport.set(v.x, v.y, v.side, tall); rt.scissor.set(v.x, v.y, v.side, tall);
-      [cam.left, cam.right, cam.bottom, cam.top] = v.box;
-      const c = Math.cos(v.up), s = Math.sin(v.up), x = -Math.sin(v.az), z = Math.cos(v.az);
-      const off = 4 * Math.max(cam.right, cam.top, -cam.bottom) + 4;
-      cam.far = 2 * off;
-      cam.up.set(-x * s, c, -z * s); cam.position.set(x * c * off, v.at + s * off, z * c * off); cam.lookAt(0, v.at, 0);
-      cam.updateProjectionMatrix();
-      renderer.setRenderTarget(rt);
-      renderer.render(_hdCardScene, cam);
-    }
-    map = new Uint8Array(W * H * 4); faces = new Uint8Array(W * H * 4);
-    renderer.readRenderTargetPixels(rt, 0, 0, W, H, map, undefined, 0);
-    renderer.readRenderTargetPixels(rt, 0, 0, W, H, faces, undefined, 1);
-  } catch (e) {
-    map = null;
-  } finally {
-    renderer.setRenderTarget(keep.target);
-    renderer.setClearColor(keep.colour, keep.alpha);
-    renderer.autoClear = keep.auto; renderer.shadowMap.autoUpdate = keep.shadows; wind.value = keep.wind;
-    for (const mesh of meshes) { _hdCardScene.remove(mesh); if (mesh.dispose) mesh.dispose(); }
-  }
-  if (!map) return null;
-  const sheet = (data, w, h) => {
-    const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
-    tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
-    tex.needsUpdate = true;
-    return tex;
-  };
-  // Half as fine will do for which way things face: a quarter of the memory.
-  const out = { map: sheet(map, W, H), faces: sheet(handCardHalf(faces, W, H), W >> 1, H >> 1) };
-  out.map.colorSpace = THREE.SRGBColorSpace;
-  return out;
-}
-
-// A sheet at half its size, each texel the mean of the four under it.
-function handCardHalf(from, width, height) {
-  const w = width >> 1, h = height >> 1, to = new Uint8Array(w * h * 4), row = width * 4;
-  for (let y = 0, o = 0; y < h; y++) {
-    for (let i = y * 2 * row, x = 0; x < w; x++, i += 4) {
-      for (let k = 0; k < 4; k++, i++, o++) to[o] = (from[i] + from[i + 4] + from[i + row] + from[i + row + 4] + 2) >> 2;
-    }
-  }
-  return to;
-}
-
 // The card for one kind of plant as it is drawn now, or null: cards off, or
 // no picture could be taken. `b` is 15j's bucket. The picture is the kind's
 // first variant's, unless its model says each is a plant of its own, as where
 // they are its sexes: `card: { each: true }`.
+function handCardVariant(b) { return b.model.card && b.model.card.each ? b.v : 0; }
+function handCardKey(b, leafCol) {
+  return [b.model.key, b.stage, handCardVariant(b), b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString(),
+          _hdCardSoft() ? 'soft' : 'dots'].join('|');
+}
 function handCardsFor(b, leafCol) {
   if (!HAND_CARD.on) return null;
-  const soft = _hdCardSoft(), own = b.model.card || {}, v = own.each ? b.v : 0;
-  const key = [b.model.key, b.stage, v, b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString(),
-               soft ? 'soft' : 'dots'].join('|');
+  const soft = _hdCardSoft(), own = b.model.card || {}, v = handCardVariant(b), key = handCardKey(b, leafCol);
   let c = _HAND_CARDS.get(key);
   if (!c) {
-    const whole = handGeometry(b.model, b.stage, v, 2, b.mh, b.mw), shape = _hdCardShape(whole, b.mh);
+    // (`shape`, where a thread worked it out with the plant, and for this height: 28g-ahead.js.)
+    const whole = handGeometry(b.model, b.stage, v, 2, b.mh, b.mw), shape = whole.shape && whole.shape.mh === b.mh ? whole.shape : _hdCardShape(whole, b.mh);
     if (!shape) return null;
     // A picture's side: fine enough for the longer of its two spans, in metres.
     const { R, spans } = shape, sizes = HAND_CARD.tile;
@@ -702,29 +636,21 @@ function handCardsFor(b, leafCol) {
     }
     const pic = _hdCardPicture(whole, b.surf, leafCol, views, _HD_GRID.cols * px, _HD_GRID.rows * px, true, b.model);
     if (!pic) return null;
+    handGeoSeen(whole);
     // Four bytes a texel, a third more for the smaller copies, a quarter of it all again for `faces`.
     c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px, b.surf), pic: pic, px: px, key: key,
           shape: shape, soft: soft, mb: _HD_GRID.cols * _HD_GRID.rows * px * px * 4 * (4 / 3) * 1.25 / 1e6 };
     _HAND_CARDS.set(key, c);
   }
-  c.used = ++_hdCardUsed;
-  return c;
+  return handAsked(c);                                           // 15id-handgeo.js
 }
 
-// Which sheets go when a scene has been built: none it is drawn with (used
-// since `built`, the count at the end of the last), and of the others the
-// longest unused, until the rest are under `keep` megabytes.
-function handCardsOver(all, built, keep) {
-  let mb = 0;
-  return all.filter((c) => c.used <= built).sort((a, b) => b.used - a.used).filter((c) => (mb += c.mb) > keep);
-}
-// At the end of a build (15j-byhand.js buildHandLayer).
+// At the end of a build (15j-byhand.js buildHandLayer), and of looking ahead: 15id-handgeo.js handOldest.
 function handCardsTrim() {
-  for (const c of handCardsOver([..._HAND_CARDS.values()], _hdCardBuilt, HAND_CARD.keep)) {
+  for (const c of handOldest([..._HAND_CARDS.values()], HAND_CARD.keep)) {
     c.geo.dispose(); c.mat.dispose(); c.pic.map.dispose(); c.pic.faces.dispose();
     _HAND_CARDS.delete(c.key);
   }
-  _hdCardBuilt = _hdCardUsed;
 }
 
 // For a probe: each sheet's picture side, the share of it that is covered, and
@@ -732,7 +658,7 @@ function handCardsTrim() {
 function handCardsNow() {
   const out = [];
   for (const c of _HAND_CARDS.values()) {
-    const d = c.pic.map.image.data;
+    const d = handPhotoPixels(c.pic.map);
     let n = 0;
     for (let i = 3; i < d.length; i += 4) n += d[i];
     out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft,
@@ -755,4 +681,4 @@ if (typeof window !== 'undefined') {
   window.handCardsTurn = handCardsTurn;
   window.handCardsNow = handCardsNow;
 }
-if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardHalf, handCardBends, handCardsOver, handCardView, handCardsTurn };
+if (typeof module !== 'undefined') module.exports = { HAND_CARD, handCardBends, handCardView, handCardsTurn };

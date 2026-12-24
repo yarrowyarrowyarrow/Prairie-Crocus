@@ -322,9 +322,9 @@ function clusterGeometry(spec) {
 // Lit as a petal is (15-florets.js). A vertex whose colour's fourth component
 // is 0 keeps its own colour (a stalk's green) and does not take the flower's,
 // which reaches every other vertex as the instance's.
-let _CLUSTER_MAT = null, _CLUSTER_MAT_NIGHT = null;
+let _CLUSTER_MAT = null;
 function clusterMaterial() {
-  if (_CLUSTER_MAT && _CLUSTER_MAT_NIGHT === !!sceneNight) return _CLUSTER_MAT;
+  if (_CLUSTER_MAT) return _CLUSTER_MAT;
   const mat = new THREE.MeshStandardMaterial({
     roughness: 0.55, metalness: 0.0, side: THREE.DoubleSide, vertexColors: true });
   mat.onBeforeCompile = (shader) => {
@@ -337,9 +337,8 @@ function clusterMaterial() {
        '#endif'].join('\n'));
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
   };
-  mat.customProgramCacheKey = () => 'cluster' + (sceneNight ? 'n' : 'd');
-  _CLUSTER_MAT = mat; _CLUSTER_MAT_NIGHT = !!sceneNight;
-  return mat;
+  mat.customProgramCacheKey = () => 'cluster';
+  return (_CLUSTER_MAT = mat);
 }
 
 // ── the cards that may become flowers ───────────────────────────────────────

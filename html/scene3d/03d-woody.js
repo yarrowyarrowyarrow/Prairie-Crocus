@@ -341,24 +341,33 @@ function _wdSpray(shape, perNode) {
 // each keeps its share of pixels over the cut (_wdMip), and a depth material
 // so the shadow is of what is painted. Shared with 03e-crowns.js's needles.
 // `relief`: a canvas of the same size painted beside it, or none.
+// Its share of the card is known at once, which every crown is planned by; what
+// it is drawn with is made when something is: most crowns wear a leafy branch
+// end's picture (22f-spraylook.js), and never ask (V4.86).
 function woodyMask(key, cv, relief) {
   const W = cv.width, H = cv.height;
   const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
   let on = 0;
   for (let i = 0; i < px.length; i += 4) if (px[i] > 127) on++;
-  const cover = Math.max(0.02, on / (W * H)), mips = [cv];
-  for (let w = W >> 1, h = H >> 1; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
-    mips.push(_wdMip(cv, w, h, cover));
-    if (w === 1 && h === 1) break;
-  }
-  const map = new THREE.CanvasTexture(cv);
-  map.mipmaps = mips; map.generateMipmaps = false;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.needsUpdate = true;
-  // The shadow of a card is the shadow of its leaves.
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking,
-                                              alphaMap: map, alphaTest: WOODY_CUT });
-  return { key: 'cut:' + key, map, depth, test: WOODY_CUT, cover, shade: cardShade(relief) };
+  const cover = Math.max(0.02, on / (W * H));
+  let map = null, depth = null, shade;
+  const drawn = () => {
+    const mips = [cv];
+    for (let w = W >> 1, h = H >> 1; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+      mips.push(_wdMip(cv, w, h, cover));
+      if (w === 1 && h === 1) break;
+    }
+    map = new THREE.CanvasTexture(cv);
+    map.mipmaps = mips; map.generateMipmaps = false;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.needsUpdate = true;
+    return map;
+  };
+  return { key: 'cut:' + key, canvas: cv, test: WOODY_CUT, cover,
+           get map() { return map || drawn(); },
+           // The shadow of a card is the shadow of its leaves.
+           get depth() { return depth || (depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: map || drawn(), alphaTest: WOODY_CUT })); },
+           get shade() { return shade === undefined ? (shade = cardShade(relief)) : shade; } };
 }
 
 // A relief canvas as the texture a material multiplies in: over CARD_NEUTRAL
@@ -376,6 +385,8 @@ function cardShade(relief) {
 }
 
 // ── the plan: what the budget buys ──────────────────────────────────────────
+const _wdPerNode = (d) => (d.arrangement === 'opposite' ? 2 : d.arrangement === 'whorled' ? 3 : 1);
+function woodySpray(d) { return _wdSpray(d.leaf_shape, _wdPerNode(d)); }
 function _woodyPlan(d, quality, p) {
   const tier = _woodyTier(d);
   const H = Math.max(0.15, d.mature_h * tier), R = Math.max(0.1, d.mature_w / 2 * tier);
@@ -383,8 +394,7 @@ function _woodyPlan(d, quality, p) {
   const q = _wdClamp(quality, 1, 2), b = WOODY_BUDGET[q];
   const budget = Math.round(b[0] + (b[1] - b[0])
     * _wdClamp((H - WOODY_BUDGET_H[0]) / (WOODY_BUDGET_H[1] - WOODY_BUDGET_H[0]), 0, 1));
-  const perNode = d.arrangement === 'opposite' ? 2 : (d.arrangement === 'whorled' ? 3 : 1);
-  const spray = _wdSpray(shape, perNode);
+  const spray = woodySpray(d);
   // The shell the leaves a person sees stand in: a dome's side and its top.
   const area = d.form === 'mat' ? Math.PI * R * R * 1.3 : Math.PI * R * (R + 2 * H) * 0.7;
   // Sprays that cover it at life size: each fills `cover` of its card, and is
@@ -469,7 +479,7 @@ function _wdChild(G, p, tg, len, r, quota, psi) {
   let l = len;
   for (let k = 0; k < 5; k++) {
     const q = _lbAdd(p, c, l);
-    if (q[1] <= P.H * 1.02 && Math.hypot(q[0], q[2])
+    if (q[1] <= P.H * 1.02 && _lbLen2(q[0], q[2])
         <= P.R * env(_wdClamp(q[1] / P.H, 0, 1)) + 0.02) break;
     l *= 0.78;
   }
@@ -535,8 +545,8 @@ function _woodyStems(G) {
       const tg = _lbUnit(_lbAdd(at(Math.min(1, f + 0.05)), at(Math.max(0, f - 0.05)), -1));
       const p = at(f);
       // A mat's shoots stand up from its limbs to the top of the mound there.
-      const len = P.ground ? Math.max(0.15 * R, 0.8 * 6.283 * Math.hypot(p[0], p[2]) / N)
-        : P.form === 'mat' ? Math.max(0.15 * H, H * _wdEnvelope('mat', Math.min(1, Math.hypot(p[0], p[2]) / R)) - p[1])
+      const len = P.ground ? Math.max(0.15 * R, 0.8 * 6.283 * _lbLen2(p[0], p[2]) / N)
+        : P.form === 'mat' ? Math.max(0.15 * H, H * _wdEnvelope('mat', Math.min(1, _lbLen2(p[0], p[2]) / R)) - p[1])
         : reach * (1 - 0.35 * f);
       _wdChild(G, p, tg, len * (0.8 + 0.4 * rng()), rs * (1 - 0.6 * f) * 0.55,
                (quota - 1) / kids, turn + j * 2.39996);
@@ -582,7 +592,7 @@ const WOODY_SHORT = 0.33;      // how far short of its shoot's end the last pict
 function _woodyLeaves(G) {
   const P = G.P, rng = G.rng, F = G.F, sp = P.spray, end = P.sprig;
   const w = sp.w * P.L * P.gain, h = end ? end.h * P.gain : sp.h * P.L * P.gain;
-  const lens = G.shoots.map(s => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1], s.b[2] - s.a[2]) + h * 0.5);
+  const lens = G.shoots.map(s => _lbLen(s.b[0] - s.a[0], s.b[1] - s.a[1], s.b[2] - s.a[2]) + h * 0.5);
   const shares = _woodyShares(P.cards, G.shoots, lens);
   G.shoots.forEach((s, si) => {
     const n = shares[si];
@@ -608,7 +618,7 @@ function _woodyLeaves(G) {
       // In the crown's shade a leaf is darker: by how far out and up it is.
       const b0 = P.base == null ? 0.3 : P.base;
       const rho = G.out ? G.out(at) : P.ground ? 0.85 + 0.15 * at[1] / P.H        // a carpet's top is all in the light
-        : Math.hypot(Math.hypot(at[0], at[2]) / P.R, (at[1] - b0 * P.H) / ((1 - b0) * P.H));
+        : _lbLen2(_lbLen2(at[0], at[2]) / P.R, (at[1] - b0 * P.H) / ((1 - b0) * P.H));
       const shade = (0.5 + 0.45 * Math.pow(_wdClamp(rho, 0, 1), 2)) * (0.92 + 0.16 * rng());
       // It faces the sky and the open side of the crown, where its light comes from.
       const out = _lbUnit([at[0], 0.001, at[2]]);
@@ -645,15 +655,15 @@ function _woodyLeaves(G) {
 // or six cards deep, and what a nearer card has covered the graphics card need
 // not work out again: a shrub filling the picture took half the time (V4.64).
 function woodyOuterFirst(F, P) {
-  const n = F.idx.length / 6, at = [];
+  const n = F.idx.length / 6, far = new Float64Array(n), at = new Uint32Array(n);
   for (let i = 0; i < n; i++) {
     let x = 0, y = 0, z = 0;
     for (let k = 0; k < 6; k++) { const v = 3 * F.idx[6 * i + k]; x += F.pos[v]; y += F.pos[v + 1]; z += F.pos[v + 2]; }
-    at.push([Math.hypot(x / P.R, 2 * (y - 3 * P.H) / P.H, z / P.R), i]);
+    far[i] = _lbLen(x / P.R, 2 * (y - 3 * P.H) / P.H, z / P.R); at[i] = i;
   }
-  at.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  at.sort((a, b) => far[b] - far[a] || a - b);
   const idx = [];
-  for (const [, i] of at) for (let k = 0; k < 6; k++) idx.push(F.idx[6 * i + k]);
+  for (const i of at) { const f = 6 * i; idx.push(F.idx[f], F.idx[f + 1], F.idx[f + 2], F.idx[f + 3], F.idx[f + 4], F.idx[f + 5]); }
   F.idx = idx;
 }
 
@@ -667,9 +677,9 @@ function woodyOuterFirst(F, P) {
 // them, which the flowers then stepped through by sevens, a cinquefoil's
 // sixty-three were all but eleven on one side of it (V4.64).
 function woodyEnds(P, pts, sxz, sy, floor) {
-  const far = (q) => Math.hypot(Math.hypot(q[0], q[2]) / P.R, q[1] / P.H);
-  const cut = pts.map(far).sort((x, y) => x - y)[Math.floor(pts.length * 0.67)] || 0;
-  const ends = pts.filter(q => far(q) >= cut)
+  const far = Float64Array.from(pts, (q) => _lbLen2(_lbLen2(q[0], q[2]) / P.R, q[1] / P.H));
+  const cut = far.slice().sort()[Math.floor(pts.length * 0.67)] || 0;
+  const ends = pts.filter((q, i) => far[i] >= cut)
     .map(q => ({ x: q[0] * sxz, y: q[1] * sy, z: q[2] * sxz }))
     .filter(e => e.y >= floor);
   const rnd = _lcg(17 + ends.length * 31), sides = [[], [], [], [], [], [], [], []], out = [];     // 01b-surface.js
@@ -690,12 +700,35 @@ function woodyEnds(P, pts, sxz, sy, floor) {
 // the way up after all the rest. (`root`: where on the wood that twig starts, and
 // `T` and `N` how its card lies, where it says.)
 function woodySites(P, pts, feet, sxz, sy, floor) {
-  const far = (q) => Math.hypot(Math.hypot(q[0], q[2]) / P.R, q[1] / P.H) + (q[1] * sy >= floor ? 4 : 0);
-  return pts.map((q, i) => i).sort((a, b) => far(pts[b]) - far(pts[a])).map((i) => {
+  const far = Float64Array.from(pts, (q) => _lbLen2(_lbLen2(q[0], q[2]) / P.R, q[1] / P.H) + (q[1] * sy >= floor ? 4 : 0));
+  return pts.map((q, i) => i).sort((a, b) => far[b] - far[a]).map((i) => {
     const q = pts[i], f = feet[i];
     return { x: q[0] * sxz, y: q[1] * sy, z: q[2] * sxz, fx: f[0] * sxz, fy: f[1] * sy, fz: f[2] * sxz,
-             len: Math.hypot(q[0] - f[0], q[1] - f[1], q[2] - f[2]), root: f.root ? [f.root[0] * sxz, f.root[1] * sy, f.root[2] * sxz] : null, T: f.T, N: f.N };
+             len: _lbLen(q[0] - f[0], q[1] - f[1], q[2] - f[2]), root: f.root ? [f.root[0] * sxz, f.root[1] * sy, f.root[2] * sxz] : null, T: f.T, N: f.N };
   });
+}
+
+// Both, for a body: `userData.crown` and `userData.sites`, each worked out when it is
+// first asked for, which for most of a wood's trees it never is. Until then its twigs
+// are numbers in a row, which a thread hands to the page without copying: a park of 150
+// trees has half a million of them, and as things they took the page two seconds to
+// read (V4.86). `pts`, `feet`, `floor`: as woodySites; the ends' floor is the same.
+function woodyTwigs(geo, P, pts, feet, sxz, sy, floor) {
+  const at = new Float64Array(15 * pts.length), put = (k, v) => { at[k] = v ? v[0] : NaN; at[k + 1] = v ? v[1] : NaN; at[k + 2] = v ? v[2] : NaN; };
+  for (let i = 0, k = 0; i < pts.length; i++, k += 15) { const f = feet[i]; put(k, pts[i]); put(k + 3, f); put(k + 6, f.root); put(k + 9, f.T); put(k + 12, f.N); }
+  geo.userData.twigs = { R: P.R, H: P.H, sxz: sxz, sy: sy, floor: floor, at: at };
+  woodySays(geo.userData);
+}
+function woodySays(data) {
+  const W = data.twigs, at = W.at, three = (k) => (isNaN(at[k]) ? undefined : [at[k], at[k + 1], at[k + 2]]);
+  const each = (of) => Array.from({ length: at.length / 15 }, (_, i) => of(15 * i)), pts = () => each(three);
+  const feet = () => each((k) => Object.assign(three(k + 3), { root: three(k + 6), T: three(k + 9), N: three(k + 12) }));
+  const once = (name, make) => {
+    const said = (v) => { Object.defineProperty(data, name, { value: v, enumerable: true, writable: true }); return v; };
+    Object.defineProperty(data, name, { configurable: true, get: () => said(make()) });
+  };
+  once('crown', () => woodyEnds(W, pts(), W.sxz, W.sy, W.floor));
+  once('sites', () => woodySites(W, pts(), feet(), W.sxz, W.sy, W.floor));
 }
 
 // What makes two shrubs' bodies the same geometry: the species, its numbers and
@@ -716,7 +749,9 @@ function woodyWears(geo, P, F, sy, sxz) {
   const a = new Float32Array(F.along);
   for (let i = 0; i < a.length; i += 4) { a[i] *= sxz; a[i + 1] *= sy; a[i + 2] *= sxz; }
   geo.setAttribute('aAlong', new THREE.BufferAttribute(a, 4));
-  geo.setAttribute('aSide', new THREE.Float32BufferAttribute(F.side.map((x, i) => (i % 2 ? x : x * sxz)), 2));
+  const side = new Float32Array(F.side.length);
+  for (let i = 0; i < side.length; i += 2) { side[i] = F.side[i] * sxz; side[i + 1] = F.side[i + 1]; }
+  geo.setAttribute('aSide', new THREE.BufferAttribute(side, 2));
   geo.userData.sprig = P.sprig;
 }
 
@@ -728,7 +763,8 @@ function _wdGeometry(B, sy, sxz) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
   g.setIndex(B.idx);
-  g.computeVertexNormals();
+  if (typeof _hdNormals === 'function') g.setAttribute('normal', new THREE.BufferAttribute(_hdNormals(pos, g.index.array), 3));      // the same ones, sooner (15id-handgeo.js)
+  else g.computeVertexNormals();
   if (B.wd) woodFrame(g, B, sxz);                 // where each vertex is on its own stem (02f-bark.js)
   return g;
 }
@@ -758,7 +794,7 @@ function buildWoodyGeo(p, v) {
   for (const B of [G.S, G.F]) {
     for (let i = 0; i < B.pos.length; i += 3) {
       top = Math.max(top, B.pos[i + 1]);
-      half = Math.max(half, Math.hypot(B.pos[i], B.pos[i + 2]));
+      half = Math.max(half, _lbLen2(B.pos[i], B.pos[i + 2]));
     }
   }
   // Into the unit frame: as tall as recorded, and as wide. The outline was
@@ -767,16 +803,12 @@ function buildWoodyGeo(p, v) {
   const foliageGeo = _wdGeometry(G.F, sy, sxz), stemGeo = _wdGeometry(G.S, sy, sxz);
   foliageGeo.setAttribute('uv', new THREE.Float32BufferAttribute(G.F.uv, 2));
   // Where flowers and fruit go: the ends of the leafy shoots, or of the bare
-  // twigs when the leaves are down, from a quarter of the way up, in an order
-  // that spreads any few of them round the crown (15b-anchors.js).
-  foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.form === 'mat' ? 0 : 0.25);
-  stemGeo.userData.crown = woodyEnds(P, G.shoots.map(s => s.b), sxz, sy,
-                                     P.form === 'mat' ? 0 : 0.25);
-  // And every end with its twig, for the parts made by hand (woodySites), with
-  // how much larger than life the leaves are drawn beside them.
-  foliageGeo.userData.sites = woodySites(P, G.tips, G.feet, sxz, sy, P.form === 'mat' ? 0 : 0.25);
-  stemGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy,
-                                      P.form === 'mat' ? 0 : 0.25);
+  // twigs when the leaves are down, from a quarter of the way up; and every end
+  // with its twig, for the parts made by hand, with how much larger than life
+  // the leaves are drawn beside them.
+  const low = P.form === 'mat' ? 0 : 0.25;
+  woodyTwigs(foliageGeo, P, G.tips, G.feet, sxz, sy, low);
+  woodyTwigs(stemGeo, P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, low);
   for (const g of [foliageGeo, stemGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
   woodyWears(foliageGeo, P, G.F, sy, sxz);
   foliageGeo.userData.woody = { triangles: (G.F.idx.length + G.S.idx.length) / 3,
@@ -798,8 +830,9 @@ const SHRUB_CACHE = new Map();
 // when it is drawn from its numbers. Both belong in the cache key: they select
 // a DIFFERENT geometry, so leaving them out would hand a rose the dogwood's
 // leaves whenever the two shared a profile and variant.
+const shrubArchKey = (prof, v, vkey) => prof.id + '_' + v + '_' + vkey + '_q' + QUALITY;
 function getShrubArch(prof, v, vkey, morph, own) {
-  const key = prof.id + '_' + v + '_' + vkey + '_q' + QUALITY;
+  const key = shrubArchKey(prof, v, vkey);
   let a = SHRUB_CACHE.get(key);
   if (a) return a;
   a = (own && buildWoodyGeo(morph, v)) ||
@@ -810,8 +843,8 @@ function getShrubArch(prof, v, vkey, morph, own) {
   return a;
 }
 
-function buildShrubLayer(list, month, year, terrain) {
-  if (!list || !list.length) return;
+// The shrubs of `list` by what one mesh can draw.
+function shrubBuckets(list, month) {
   const buckets = {};
   for (const p of list) {
     const prof = shrubProfileFor(p);
@@ -821,12 +854,23 @@ function buildShrubLayer(list, month, year, terrain) {
     const bark = barkClassFor(p), surf = leafSurfaceFor(p);
     const bk = prof.id + '_' + v + '_' + vkey + '_' + bark + '_' + surf + woodyWornKey(p, month);
     (buckets[bk] = buckets[bk]
-      || { prof, v, vkey, bark, surf, own, morph: own ? p : morphOf(p, 'shrub'), items: [] })
+      || { prof, v, vkey, bark, surf, own, leaves: 'shrubLeaf', morph: own ? p : morphOf(p, 'shrub'), items: [] })
       .items.push(p);
   }
+  return buckets;
+}
+function shrubArchOf(b) { return getShrubArch(b.prof, b.v, b.vkey, b.morph, b.own); }
+// What the leaves of a bucket's shrubs, or trees (04-quality.js), are drawn with.
+function crownMaterial(b, cut) {
+  return surfaceMaterial(MAT_PRESETS[b.leaves], b.leaves === 'needle' ? '' : b.surf, true, cut);
+}
+
+function buildShrubLayer(list, month, year, terrain) {
+  if (!list || !list.length) return;
+  const buckets = shrubBuckets(list, month);
   for (const key in buckets) {
-    const { prof, v, vkey, morph, bark, surf, own, items } = buckets[key];
-    const arch = getShrubArch(prof, v, vkey, morph, own);
+    const { prof, bark, surf, items } = buckets[key];
+    const arch = shrubArchOf(buckets[key]);
     const places = items.map(p => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     // Both paths carry colours (the GLB's baked shade, the procedural gradient).
@@ -834,7 +878,7 @@ function buildShrubLayer(list, month, year, terrain) {
     // A shrub drawn from its numbers wears its leaves' outline (_wdSpray).
     const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
     const foliage = instancedMesh(arch.foliageGeo, total,
-      surfaceMaterial(MAT_PRESETS.shrubLeaf, surf, true, cut));
+      crownMaterial(buckets[key], cut));
     wearCut(foliage, cut);                                     // 22f-spraylook.js
     const stems = arch.stemGeo
       ? instancedMesh(arch.stemGeo, total,

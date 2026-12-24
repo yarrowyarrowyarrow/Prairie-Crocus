@@ -169,6 +169,67 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 document.body.appendChild(renderer.domElement);
 
+// ── What the browser loses is said again (V4.86) ────────────────────────────
+//
+// In the app's own window the browser sometimes drops the page's depth test in
+// the middle of a frame. It goes on answering that the test is on, and for that
+// reason throws away every "on" three.js says after it, so from then on
+// whatever is drawn last is in front: the sky over the ground, a house seen
+// through its own front, for as many frames as it takes something to switch the
+// test for a reason of its own. (Seen on Linux, Qt 6.12 over Mesa, which Qt says
+// it does not support: 14 frames of 128. V4.80 did it too. Never in a browser by
+// itself, and nobody has looked for it on Windows.)
+//
+// Off and then on does reach it. So a frame begins with that, and its picture
+// does again once its shadows are drawn. It goes through three.js's own record
+// of what is set, and ends as three.js thinks it is: where nothing was lost,
+// nothing changes.
+function sayDepthAgain() {
+  const st = renderer.state;
+  st.buffers.depth.setTest(false); st.buffers.depth.setTest(true);
+  st.buffers.depth.setMask(false); st.buffers.depth.setMask(true);
+  // Which sides are left out is lost with it; every material says its own.
+  st.disable(renderer.getContext().CULL_FACE); st.setFlipSided(true); st.setFlipSided(false);
+}
+
+// ── A picture nothing shows through (V4.86) ─────────────────────────────────
+//
+// three.js always asks for a canvas that can be seen through, whatever it is
+// told, and the browser lays it over the page. A plant drawn from its picture
+// writes how much of itself is there at each edge (alphaToCoverage: that is what
+// softens it), and that stayed in the canvas: a dot a third see-through, on a
+// page of #cfe3f2. So every far plant wore a pale outline and every crown was
+// salted with white, worst by night, from V4.56 on. The owner, 24 December 2026:
+// *"I also dislike the white/light border the plants have from a distance"*.
+// None of our own pictures had it: they are read from the canvas, and a JPEG has
+// nothing behind it.
+//
+// So when a frame is drawn its dots are made solid, all at once, and their
+// colours are left as they are.
+const _clearWas = new THREE.Color();
+function closeTheCanvas() {
+  const gl = renderer.getContext(), st = renderer.state.buffers.color;
+  st.setClear(0, 0, 0, 1);
+  gl.colorMask(false, false, false, true);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  st.setMask(false); st.setMask(true);   // (three.js keeps its own record of the mask: this says it whatever that was)
+  renderer.setClearColor(renderer.getClearColor(_clearWas), renderer.getClearAlpha());   // and what it clears with
+}
+{
+  const draw = renderer.render;
+  let shadows = null;
+  renderer.render = function (...of) {
+    if (renderer.shadowMap !== shadows) {   // three.js makes another for a card that came back
+      shadows = renderer.shadowMap;
+      const cast = shadows.render;
+      shadows.render = function (...what) { cast.apply(this, what); sayDepthAgain(); };
+    }
+    sayDepthAgain();
+    draw.apply(this, of);
+    if (!renderer.getRenderTarget()) closeTheCanvas();
+  };
+}
+
 const scene = new THREE.Scene();
 // The gradient sky dome (below) is the backdrop; fog blends the ground plane
 // into its horizon band. Both colours track the sun via updateAtmosphere.
@@ -475,8 +536,9 @@ function setNight() {
   moonMesh.position.copy(moonDir).multiplyScalar(1900); moonMesh.visible = true;
   starField.visible = true;
 }
+// (Whatever sceneNight says: permaSetScene has set it by the time it asks, and
+// until V4.86 a day built after a night kept the moon and the stars.)
 function setDay() {
-  if (!sceneNight) return;
   sceneNight = false;
   hemi.color.set(0xdfeefc); hemi.groundColor.set(0x5d6e51);
   renderer.toneMappingExposure = 1.15;

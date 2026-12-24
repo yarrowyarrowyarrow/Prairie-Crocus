@@ -23,6 +23,7 @@ follows and names it, and the next push brings the drawer that month.
 from __future__ import annotations
 
 from src import garden_list
+from src import scene3d_settle_flow as settle_flow
 
 
 def wire(win) -> None:
@@ -45,26 +46,28 @@ def on_month(win, month: int) -> None:
         win._month.setValue(month)
 
 
-def push(win, scene: dict) -> None:
+def making(win, scene: dict) -> tuple:
     """The month's block for ``scene``, built from the plants standing in it
     (``garden_list.build``; the part that does not change with the month is
     kept in ``win._garden_memo``, and the catalogue's answers in
-    ``win._reads``, V4.45). Never lets a data hiccup break the scene: an
-    empty block says nothing is planted."""
-    try:
+    ``win._reads``, V4.45), as ``(work, then)``: built beside the window
+    (``scene3d_make_flow``, V4.86), and sent. Never lets a data hiccup break
+    the scene: an empty block says nothing is planted."""
+    memo, reads = getattr(win, "_garden_memo", None), getattr(win, "_reads", None)
+
+    def work() -> dict:
         from src.what_it_feeds import yard_records
         origin = scene.get("origin") or {}
-        block = garden_list.build(
+        return garden_list.build(
             scene, records=yard_records(origin.get("lat"), origin.get("lng")),
-            memo=getattr(win, "_garden_memo", None),
-            reads=getattr(win, "_reads", None))
-    except Exception:      # noqa: BLE001
-        block = {}
-    win.viewer.set_garden(block)
+            memo=memo, reads=reads)
+    return work, lambda block: win.viewer.set_garden(block or {})
 
 
 def on_toggled(win, on: bool) -> None:
     """🌼 pressed: open or close the drawer."""
+    if on:
+        settle_flow.finish(win)       # the month it is for (V4.86, F396)
     win.viewer.show_garden(bool(on))
 
 

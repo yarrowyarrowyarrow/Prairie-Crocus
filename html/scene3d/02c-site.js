@@ -155,16 +155,26 @@ function _sitePulled() {
            polygonOffsetUnits: -2 * _SITE_PULL };
 }
 
+// Asleep is its own painting, not the green one tinted (V3.46): a meadow
+// from the frost until it greens up, a lawn while it is waking in spring
+// (it stays green through October, yellowing a little).
+function _siteAsleep(look, ground) {
+  return look.meadow ? ground === 'dormant' || ground === 'waking'
+    : ground === 'waking' && !!look.asleep;
+}
+// Which square of ground (02g-ground.js) siteMat will ask for, or null: for what
+// makes them before it does (28gb-aheadground.js).
+function siteSquare(kind, month) {
+  const ground = seasonGround(month), swept = SNOW_SWEPT[kind], own = GROUND_LOOK[kind === 'water' ? 'shore' : kind];
+  if (ground === 'snow') return swept ? GROUND_LOOK[swept.look].of : kind === 'water' ? null : 'snow';
+  return !own ? null : _siteAsleep(SURFACE_LOOK[kind] || SURFACE_LOOK.custom, ground) && own.asleep || own.of;
+}
+
 // `raised`: a raised bed's soil, which stands over what is behind it and hides
 // that like any solid thing.
 function siteMat(kind, month, raised) {
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
-  const ground = seasonGround(month), winter = ground === 'snow';
-  // Asleep is its own painting, not the green one tinted (V3.46): a meadow
-  // from the frost until it greens up, a lawn while it is waking in spring
-  // (it stays green through October, yellowing a little).
-  const asleep = look.meadow ? ground === 'dormant' || ground === 'waking'
-    : ground === 'waking' && !!look.asleep;
+  const ground = seasonGround(month), winter = ground === 'snow', asleep = _siteAsleep(look, ground);
   // Built of its own pieces and photographed (V4.81, 02h-groundlook.js), where
   // the detail is not Stylised and the ground is not under snow.
   const real = typeof groundMaterial === 'function' && QUALITY > 0, swept = winter && typeof SNOW_SWEPT !== 'undefined' ? SNOW_SWEPT[kind] : null;
@@ -329,9 +339,11 @@ function _stops(points, step) {
 const _LINE_SOLID = { wall: 0x9a958c, frame: 0x8a6a4c };     // V3.72: slabs
 function buildLines(group, lines, terrain, month) {
   const fence = [], green = {}, slabs = { wall: [], frame: [] };
-  // Of boards and of stone where they can be (V4.82, 02i-uprights.js), else plain.
-  const real = typeof uprightMat === 'function', snow = seasonSnow(month), wood = real ? uprightMat('boards', 'boards', UP_WOOD.rail, snow) : null;
-  const made = { wall: real ? uprightMat('stones', 'stones', null, snow) : null, frame: real ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
+  // Of boards and of stone where they can be (V4.82, 02i-uprights.js), else plain; and only where there are any (V4.86).
+  const real = typeof uprightMat === 'function', snow = seasonSnow(month);
+  const any = (kind) => real && (lines || []).some((ln) => ln.kind === kind && !_FENCE_KIND[ln.fence_kind] && (ln.points || []).length > 1);
+  const wood = any('fence') ? uprightMat('boards', 'boards', UP_WOOD.rail, snow) : null;
+  const made = { wall: any('wall') ? uprightMat('stones', 'stones', null, snow) : null, frame: any('frame') ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
   for (const ln of lines || []) {
     const pts = ln.points || [];
     if (pts.length < 2) continue;

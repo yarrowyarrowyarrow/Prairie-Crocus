@@ -70,11 +70,16 @@ Object.assign(GROUND_MAKE, {
 
 // ── how thick, where ────────────────────────────────────────────────────────
 
+// Whether any could lie this month: what a glance says, before the yard is looked over.
+function litterTime(sc) {
+  const say = seasonLitter(sc.month);
+  return !seasonSnow(sc.month) && (say.fallen > 0.02 || say.kept > 0.02 || (sc.surfaces || []).some((s) => s.kind === 'leaves' && s.ring && s.ring.length > 2));
+}
 // The yard from above: the colour of what lies at each place, and in alpha how
 // thickly. Null where nothing does.
 function litterYard(sc) {
   const say = seasonLitter(sc.month), left = (sc.surfaces || []).filter((s) => s.kind === 'leaves' && s.ring && s.ring.length > 2), b = sc.focus || sc.bounds;
-  if (!b || seasonSnow(sc.month) || !(say.fallen > 0.02 || say.kept > 0.02 || left.length)) return null;
+  if (!b || !litterTime(sc)) return null;
   const old = say.kept > say.fallen, share = Math.max(say.kept * 0.62, say.fallen), from = [];
   if (share > 0.02) for (const p of (sc.plants || []).filter(standing)) {
     const look = p.season && p.season.look;

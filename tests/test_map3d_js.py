@@ -66,20 +66,46 @@ class TestSetScene(unittest.TestCase):
                  "plants": [], "buildings": [], "structures": [],
                  "boundary": None, "terrain": None, "sun": None}
         js = m3.set_scene(scene)
-        self.assertIn("window.permaSetScene && window.permaSetScene(", js)
+        self.assertIn("window.permaSetScene && window.permaSetScene(JSON.parse('", js,
+                      "read as JSON, an eighth of the time a literal takes (V4.86)")
         self.assertIn('"version": 1', js)
         self.assertTrue(js.strip().endswith(");"))
 
     def test_round_trips_build_scene_output(self):
         # The builder must serialise a real contract dict untouched.
-        import json
         from src.scene_contract import build_scene
+        from tests._support import sent_scene
         scene = build_scene({"type": "FeatureCollection",
                              "properties": {}, "features": []},
                             get_plant=lambda pid: None)
-        js = m3.set_scene(scene)
-        payload = js[js.index("(", js.index("permaSetScene(")) + 1:-2]
-        self.assertEqual(json.loads(payload), scene)
+        # A person's own words, with everything a string can hold that a
+        # script would end on.
+        scene["structures"] = [{"label": "Jo's \\ \"bed\"\n</script>\u2028'"}]
+        for js, hook in ((m3.set_scene(scene), "permaSetScene("),
+                         (m3.offer_scene(scene), "permaOfferScene("),
+                         (m3.foresee_scene(scene), "permaForesee(")):
+            self.assertTrue(js.startswith(f"window.{hook[:-1]} && "))
+            self.assertEqual(sent_scene(js), scene)
+
+    def test_the_page_reads_what_was_sent(self):
+        """By JavaScript's own rules, and with its light said apart."""
+        from tests._support import node, run_node
+        if node() is None:
+            self.skipTest("Node is not here")
+        import json
+        scene = {"plants": [{"common_name": "Jo's \\ \"bed\"\n\u00e9\u2028'"}],
+                 "sun": {"azimuth_deg": 180.0}, "is_night": False}
+        later = dict(scene, sun=None, is_night=True, ease_growth=True)
+        self.assertEqual(run_node(
+            "const got = []; const window = { permaSetScene: (s) => got.push(s), "
+            "permaOfferScene: (s) => got.push(s) };\n"
+            + m3.set_scene(scene) + "\n" + m3.offer_scene(later, json.dumps(scene))
+            + "\nconsole.log(JSON.stringify(got));"), [scene, later])
+
+    def test_a_number_json_has_no_word_for_still_goes(self):
+        js = m3.set_scene({"version": 1, "x": float("nan")})
+        self.assertNotIn("JSON.parse", js)
+        self.assertIn("NaN", js)
 
 
 class TestSetPlants(unittest.TestCase):

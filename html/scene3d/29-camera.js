@@ -88,10 +88,10 @@ window.permaLookAtPlant = function (t, ease) {
     camera.position.set(t.x + r * 0.55, y + r * 0.5, -t.y + r * 0.75);
     controls.update();
   }, !!ease);
-  if (typeof openCard === 'function' && DOSSIER.plants
-      && DOSSIER.plants[String(t.plant_id)]) {
+  if (typeof openCard === 'function' && DOSSIER.plants) {
     if (typeof resetCardTrail === 'function') resetCardTrail();
-    openCard('plant', t.plant_id, true);
+    if (DOSSIER.plants[String(t.plant_id)]) openCard('plant', t.plant_id, true);
+    else wantCard('plant', t.plant_id);
   }
 };
 

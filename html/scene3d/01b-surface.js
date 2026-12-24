@@ -277,14 +277,24 @@ function detailTexture(kind) {
 // `aHost` (x, z, radians, scale), the point and how stiff the plant is there
 // from `aAt` (the plant's own frame, a unit tall; its material's `wind`). It is
 // the one formula (_windSway) either way, so a cluster rides with its leaves.
-// Without `host` not one character of the shader differs from before.
+//
+// **A number that differs from one plant to the next is handed to the program,
+// and not written into it** (V4.86). Written in, each plant's leaf was a program
+// of its own: the 129 plants of one bed asked for 86, of which 61 were the same
+// 75 KB of text with another number in it, and the driver has to put each into
+// the graphics card's own language before anything is drawn with it. Handed over,
+// that bed asks for 23. So: a uniform for a number, and a program's name (its
+// `customProgramCacheKey`) says which parts its text has and no number at all.
+// tests/test_quick_scene.py holds both: one name, one text; and no two texts
+// that differ only in their numbers.
 // (`more`: what else of its own moves, written where the gust and the shelter are known.)
 function applyWindShader(shader, strength, stiffness, host, more) {
   for (const u of ['uTime', 'uWindDir', 'uWindAmp', 'uGust', 'uShelter',
                    'uShelterRect', 'uHasShelter'])
     shader.uniforms[u] = windUniforms[u];
+  shader.uniforms.uSway = { value: Number((strength * stiffness).toFixed(5)) };
   shader.vertexShader =
-    'uniform float uTime;\nuniform vec2 uWindDir;\nuniform float uWindAmp;\n'
+    'uniform float uTime;\nuniform vec2 uWindDir;\nuniform float uWindAmp;\nuniform float uSway;\n'
     + 'uniform float uGust;\nuniform sampler2D uShelter;\n'
     + 'uniform vec4 uShelterRect;\nuniform float uHasShelter;\n'
     + shader.vertexShader;
@@ -321,7 +331,7 @@ function applyWindShader(shader, strength, stiffness, host, more) {
       '  #else',
       '  vec3 iPos = vec3(0.0);',
       '  #endif',
-    ].concat(_windSway('transformed.y', 'position.x', 'position.z', (strength * stiffness).toFixed(5)), [
+    ].concat(_windSway('transformed.y', 'position.x', 'position.z', 'uSway'), [
       // Along the wind, not along a hard-coded diagonal.
       '  transformed.x += wv * amp * uWindDir.x;',
       '  transformed.z += wv * amp * uWindDir.y;',
@@ -428,6 +438,8 @@ function plantMaterial(opts = {}) {
     mat.onBeforeCompile = (shader) => {
       if (detail) {
         shader.uniforms.uDetail = { value: detailTexture(detail) };
+        // How fine its grain is, and how far it goes.
+        shader.uniforms.uDetailAt = { value: [Number((cylindrical ? dscale * 3.0 : dscale).toFixed(3)), Number(damount.toFixed(3))] };
         // Object-space position + a per-instance offset, so the grain follows
         // the geometry (it does not swim when a plant sways or the camera
         // moves) but neighbouring copies of one archetype are not identical.
@@ -446,11 +458,11 @@ function plantMaterial(opts = {}) {
            '  vDetailNrm = normal;',
            '}'].join('\n'));
         shader.fragmentShader =
-          'uniform sampler2D uDetail;\nvarying vec3 vDetailPos;\n'
+          'uniform sampler2D uDetail;\nuniform vec2 uDetailAt;\nvarying vec3 vDetailPos;\n'
           + 'varying vec3 vDetailNrm;\n' + shader.fragmentShader;
         const uv = cylindrical
           ? ['  vec2 dUV = vec2(atan(vDetailPos.x, vDetailPos.z) * 0.6,',
-             '                  vDetailPos.y * ' + (dscale * 3.0).toFixed(3) + ');',
+             '                  vDetailPos.y * uDetailAt.x);',
              '  float d = texture2D(uDetail, dUV).r;'].join('\n')
           // Triplanar: three planar samples blended on the surface normal. The
           // old cheap two-plane mix(xz, xy, 0.5) smeared on any face that faced
@@ -459,7 +471,7 @@ function plantMaterial(opts = {}) {
           // detail exists to avoid.
           : ['  vec3 dN = abs(normalize(vDetailNrm)) + 1e-5;',
              '  dN /= (dN.x + dN.y + dN.z);',
-             '  float ds = ' + dscale.toFixed(3) + ';',
+             '  float ds = uDetailAt.x;',
              '  float d = texture2D(uDetail, vDetailPos.yz * ds).r * dN.x',
              '          + texture2D(uDetail, vDetailPos.xz * ds).r * dN.y',
              '          + texture2D(uDetail, vDetailPos.xy * ds).r * dN.z;'].join('\n');
@@ -470,8 +482,7 @@ function plantMaterial(opts = {}) {
            uv,
            // 0.5 in the texture is "unchanged"; the amount sets how far the
            // light and dark halves can pull the base colour.
-           '  diffuseColor.rgb *= 1.0 + (d - 0.5) * 2.0 * '
-             + damount.toFixed(3) + ';',
+           '  diffuseColor.rgb *= 1.0 + (d - 0.5) * 2.0 * uDetailAt.y;',
            '}'].join('\n'));
       }
     };
@@ -501,13 +512,12 @@ function plantMaterial(opts = {}) {
     mat.onBeforeCompile = (shader) => { before(shader); applyLeafRelief(shader); };
   }
   // The cache key has to name every branch of the injection above, or three.js
-  // reuses one compiled program for materials whose shaders differ.
+  // reuses one compiled program for materials whose shaders differ. It names no
+  // number: those are handed over, and materials that differ in them share one.
   if (strength > 0 || detail || trans > 0 || relief || wood) {
     mat.customProgramCacheKey = () =>
-      'plant' + strength.toFixed(4) + (opts.vertexColors ? 'c' : '')
-      + '|' + detail + dscale.toFixed(2) + damount.toFixed(2)
-      + (cylindrical ? 'cyl' : 'tri') + (opts.stiffness ?? 1).toFixed(2)
-      + '|t' + trans.toFixed(3) + (skin ? '|k' + JSON.stringify(skin) + (opts.bare || 1) : '') + (relief ? '|r' : '') + (opts.host ? '|h' : '') + (wood ? '|w' + wood.key : '');
+      'plant' + (strength > 0 ? '|s' : '') + (detail ? (cylindrical ? '|cyl' : '|tri') : '')
+      + (trans > 0 ? '|t' : '') + (skin ? '|k' : '') + (relief ? '|r' : '') + (opts.host ? '|h' : '') + (wood ? '|w' + barkWords(wood).key : '');
   }
   return mat;
 }

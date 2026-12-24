@@ -100,28 +100,31 @@ function sprigOutline(o, texels) {
 function sprigBlade(B, from, d, n, len, o, pts, own, bend) {
   const L = B.leaf, s = _hdCross(d, n), cols = o.shape ? 3 : 2, odd = own[0] * 13.7 % 1;
   if (o.other && own[0] * 7.3 % 1 < o.other[1]) pts = o.other[0];
-  const rise = bend.rise, droop = Math.abs(bend.droop) < 1e-3 ? 1e-3 : bend.droop, wide = Math.max(...pts.map(q => q[0]));
-  const place = (x, y) => {
-    const a = rise - droop * y, ca = Math.cos(a), sa = Math.sin(a), ax = Math.abs(x), u = ax / wide;
-    const along = (Math.sin(rise) - Math.sin(a)) / droop, lift = (Math.cos(a) - Math.cos(rise)) / droop;
-    const tw = bend.twist * y, ct = Math.cos(tw), st = Math.sin(tw);
-    // Off the midrib: out by its fold, bent back down toward the margin, and ruffled there.
-    const out = x * Math.cos(bend.fold), up = ax * Math.sin(bend.fold) - bend.cup * ax * u
-      + (o.wave ? o.wave * u * u * Math.sin(y * 9 + bend.ph + (x > 0 ? 1.4 : 0)) : 0);
-    const oo = out * ct - up * st, uu = out * st + up * ct;
-    return [from[0] + len * (d[0] * along + n[0] * lift + s[0] * oo + (n[0] * ca - d[0] * sa) * uu),
-            from[1] + len * (d[1] * along + n[1] * lift + s[1] * oo + (n[1] * ca - d[1] * sa) * uu),
-            from[2] + len * (d[2] * along + n[2] * lift + s[2] * oo + (n[2] * ca - d[2] * sa) * uu)];
-  };
-  for (const side of [1, -1]) {
-    const base = L.pos.length / 3;
-    let was = 0;
-    for (const [x, y] of pts) {
-      const t = was = Math.max(was, Math.min(1, y - x * (o.ruled == null ? 0.35 : o.ruled)));
+  const rise = bend.rise, droop = Math.abs(bend.droop) < 1e-3 ? 1e-3 : bend.droop, P = L.pos, A = L.at, O = L.own;
+  // (What is the whole blade's is worked out once: a crown's pictures are a hundred thousand of these.)
+  const sinRise = Math.sin(rise), cosRise = Math.cos(rise), cosFold = Math.cos(bend.fold), sinFold = Math.sin(bend.fold);
+  const ruled = o.ruled == null ? 0.35 : o.ruled, [f0, f1, f2] = from, [d0, d1, d2] = d, [n0, n1, n2] = n, [s0, s1, s2] = s, [own0, own1] = own;
+  let wide = -Infinity;
+  for (let i = 0; i < pts.length; i++) if (pts[i][0] > wide) wide = pts[i][0];
+  for (let side = 1; side >= -1; side -= 2) {
+    const base = P.length / 3, unlike = o.other || o.lobe ? 1 + side * 0.24 * (odd - 0.5) : 1;       // (a lobed leaf's two sides are never the same)
+    let t = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const x0 = pts[i][0], y0 = pts[i][1];
+      t = Math.max(t, Math.min(1, y0 - x0 * ruled));
       for (let j = 0; j <= cols; j++) {
-        // (A lobed leaf's two sides are never the same.)
-        const k = j / cols, px = side * x * k * (o.other || o.lobe ? 1 + side * 0.24 * (odd - 0.5) : 1), py = t + (y - t) * k, q = place(px, py);
-        L.pos.push(q[0], q[1], q[2]); L.at.push(px, py, k); L.own.push(own[0], own[1], 1);
+        const k = j / cols, x = side * x0 * k * unlike, y = t + (y0 - t) * k;
+        const a = rise - droop * y, ca = Math.cos(a), sa = Math.sin(a), ax = Math.abs(x), u = ax / wide;
+        const along = (sinRise - sa) / droop, lift = (ca - cosRise) / droop;
+        const tw = bend.twist * y, ct = Math.cos(tw), st = Math.sin(tw);
+        // Off the midrib: out by its fold, bent back down toward the margin, and ruffled there.
+        const out = x * cosFold, up = ax * sinFold - bend.cup * ax * u
+          + (o.wave ? o.wave * u * u * Math.sin(y * 9 + bend.ph + (x > 0 ? 1.4 : 0)) : 0);
+        const oo = out * ct - up * st, uu = out * st + up * ct;
+        P.push(f0 + len * (d0 * along + n0 * lift + s0 * oo + (n0 * ca - d0 * sa) * uu),
+               f1 + len * (d1 * along + n1 * lift + s1 * oo + (n1 * ca - d1 * sa) * uu),
+               f2 + len * (d2 * along + n2 * lift + s2 * oo + (n2 * ca - d2 * sa) * uu));
+        A.push(x, y, k); O.push(own0, own1, 1);
       }
     }
     const w = cols + 1;
@@ -367,28 +370,34 @@ function _spSpur(B, E, at, dir, spot) {
 function sprigShade(B, L, N, row) {
   const dark = row && row.dark != null ? row.dark : SPRIG.dark, inner = row && row.inner != null ? row.inner : SPRIG.inner;
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
-  for (const M of [B.leaf, B.wood]) {
-    for (let i = 0; i < M.pos.length; i += 3) {
-      x0 = Math.min(x0, M.pos[i]); x1 = Math.max(x1, M.pos[i]); y0 = Math.min(y0, M.pos[i + 1]); y1 = Math.max(y1, M.pos[i + 1]);
+  for (const { pos } of [B.leaf, B.wood]) {
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = pos[i], y = pos[i + 1];
+      if (x < x0) x0 = x; else if (x > x1) x1 = x;
+      if (y < y0) y0 = y; else if (y > y1) y1 = y;
     }
   }
   const pad = 0.012 * (y1 - y0);
   x0 -= pad; x1 += pad; y1 += pad;
   const c = (y1 - y0) / N, cols = Math.max(4, Math.ceil((x1 - x0) / c)), Z = new Float32Array(N * cols).fill(-9), is = new Uint8Array(N * cols);
   for (const [M, what] of [[B.leaf, 1], [B.wood, 2]]) {
-    const p = M.pos, f = M.idx;
+    const p = M.pos, f = M.idx, n = p.length / 3, X = new Float64Array(n), Y = new Float64Array(n);
+    for (let i = 0; i < n; i++) { X[i] = (p[3 * i] - x0) / c; Y[i] = (p[3 * i + 1] - y0) / c; }
     for (let i = 0; i < f.length; i += 3) {
-      const a = f[i] * 3, b = f[i + 1] * 3, d = f[i + 2] * 3;
-      const ax = (p[a] - x0) / c, ay = (p[a + 1] - y0) / c, bx = (p[b] - x0) / c, by = (p[b + 1] - y0) / c, dx = (p[d] - x0) / c, dy = (p[d + 1] - y0) / c;
-      const det = (bx - ax) * (dy - ay) - (dx - ax) * (by - ay);
+      const a = f[i], b = f[i + 1], d = f[i + 2], ax = X[a], ay = Y[a], ex = X[b] - ax, ey = Y[b] - ay, gx = X[d] - ax, gy = Y[d] - ay;
+      // The squares whose middles it could cover: most are smaller than a square, and cover none.
+      const lx = Math.min(ax, X[b], X[d]), hx = Math.max(ax, X[b], X[d]), ly = Math.min(ay, Y[b], Y[d]), hy = Math.max(ay, Y[b], Y[d]);
+      const u0 = Math.max(0, Math.floor(lx)), u1 = Math.min(cols - 1, Math.floor(hx)), v0 = Math.max(0, Math.floor(ly)), v1 = Math.min(N - 1, Math.floor(hy));
+      if ((u0 === u1 && (u0 + 0.5 < lx || u0 + 0.5 > hx)) || (v0 === v1 && (v0 + 0.5 < ly || v0 + 0.5 > hy))) continue;
+      const det = ex * gy - gx * ey;
       if (Math.abs(det) < 1e-9) continue;
-      const u0 = Math.max(0, Math.floor(Math.min(ax, bx, dx))), u1 = Math.min(cols - 1, Math.floor(Math.max(ax, bx, dx)));
-      const v0 = Math.max(0, Math.floor(Math.min(ay, by, dy))), v1 = Math.min(N - 1, Math.floor(Math.max(ay, by, dy)));
+      const az = p[3 * a + 2], ez = p[3 * b + 2] - az, gz = p[3 * d + 2] - az;
       for (let v = v0; v <= v1; v++) {
+        const qy = v + 0.5 - ay;
         for (let u = u0; u <= u1; u++) {
-          const w1 = ((u + 0.5 - ax) * (dy - ay) - (dx - ax) * (v + 0.5 - ay)) / det, w2 = ((bx - ax) * (v + 0.5 - ay) - (u + 0.5 - ax) * (by - ay)) / det;
+          const qx = u + 0.5 - ax, w1 = (qx * gy - gx * qy) / det, w2 = (ex * qy - qx * ey) / det;
           if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue;
-          const z = p[a + 2] + w1 * (p[b + 2] - p[a + 2]) + w2 * (p[d + 2] - p[a + 2]), at = v * cols + u;
+          const z = az + w1 * ez + w2 * gz, at = v * cols + u;
           if (z > Z[at]) { Z[at] = z; is[at] = what; }
         }
       }
@@ -397,23 +406,52 @@ function sprigShade(B, L, N, row) {
   let leaf = 0, any = 0;
   for (let i = 0; i < is.length; i++) { if (is[i]) any++; if (is[i] === 1) leaf++; }
   // How much stands over a point: looked for in two rings, half a leaf's width and a leaf's off.
-  const near = [], P = B.leaf.pos;
-  for (const [r, n] of [[0.22, 6], [0.5, 8]]) for (let i = 0; i < n; i++) near.push([Math.cos(i * 6.2832 / n + r) * r * L / c, Math.sin(i * 6.2832 / n + r) * r * L / c, r * L]);
+  const P = B.leaf.pos, own = B.leaf.own, NX = new Float64Array(14), NY = new Float64Array(14), far = new Float64Array(14), clear = 0.06 * L;
+  for (let i = 0; i < 14; i++) { const r = i < 6 ? 0.22 : 0.5, a = i < 6 ? i * 6.2832 / 6 + r : (i - 6) * 6.2832 / 8 + r; NX[i] = Math.cos(a) * r * L / c; NY[i] = Math.sin(a) * r * L / c; far[i] = 0.55 * (r * L) + 1e-6; }
+  const ring = 0.51 * L / c;                       // (nowhere farther off than this is looked at, so most points need not ask whether they are on the grid)
   let sum = 0, many = 0;
-  for (let i = 0, j = 2; i < P.length; i += 3, j += 3) {
-    const u = (P[i] - x0) / c, v = (P[i + 1] - y0) / c;
+  for (let i = 0; i < P.length; i += 3) {
+    const u = (P[i] - x0) / c, v = (P[i + 1] - y0) / c, z = P[i + 2], inside = u >= ring && v >= ring && u + ring < cols && v + ring < N;
     let over = 0;
-    for (const [dx, dy, r] of near) {
-      const a = Math.floor(u + dx), b = Math.floor(v + dy);
-      if (a < 0 || b < 0 || a >= cols || b >= N) continue;
-      over += Math.max(0, Math.min(1, (Z[b * cols + a] - P[i + 2] - 0.06 * L) / (0.55 * r + 1e-6)));
+    for (let k = 0; k < 14; k++) {
+      const a = u + NX[k], b = v + NY[k];
+      if (!inside && !(a >= 0 && b >= 0 && a < cols && b < N)) continue;
+      const up = Z[(b | 0) * cols + (a | 0)] - z - clear;
+      if (up > 0) over += up < far[k] ? up / far[k] : 1;
     }
-    B.leaf.own[j] = (1 - dark * Math.min(1, 1.8 * over / near.length)) * (1 - inner * Math.pow(1 - Math.min(1, P[i + 1] / (0.8 * y1)), 1.3));
-    const a = Math.floor(u), b = Math.floor(v);
-    if (a >= 0 && b >= 0 && a < cols && b < N && P[i + 2] > Z[b * cols + a] - 0.03 * L) { sum += B.leaf.own[j]; many++; }
+    const shade = own[i + 2] = (1 - dark * Math.min(1, 1.8 * over / 14)) * (1 - inner * Math.pow(1 - Math.min(1, P[i + 1] / (0.8 * y1)), 1.3));
+    if (u >= 0 && v >= 0 && u < cols && v < N && z > Z[(v | 0) * cols + (u | 0)] - 0.03 * L) { sum += shade; many++; }
   }
   return { box: [x0, x1, y0, y1], leaf: leaf * c * c, cover: any / is.length, tone: many ? sum / many : 1 };
 }
+
+// ── as it is photographed ───────────────────────────────────────────────────
+// (22f-spraylook.js.) A built end's two pieces, `dx` metres along, as the numbers
+// the graphics card is sent: [{leaf: is it its leaves, attrs: [[name, numbers, how
+// many each]], index}].
+function sprigPieces(B, dx) {
+  const out = [];
+  for (const [M, leaf] of [[B.leaf, true], [B.wood, false]]) {
+    if (!M.idx.length) continue;
+    const pos = new Float32Array(M.pos), idx = pos.length / 3 > 65535 ? new Uint32Array(M.idx) : new Uint16Array(M.idx);
+    for (let i = 0; i < pos.length; i += 3) pos[i] += dx;
+    // (Needles say which way they face: outward from their twig.)
+    const attrs = [['position', pos, 3], ['normal', M.nrm ? new Float32Array(M.nrm) : _hdNormals(pos, idx), 3]];
+    if (leaf) attrs.push(['aAt', new Float32Array(M.at), 3], ['aOwn', new Float32Array(M.own), 3]);
+    else attrs.push(['aCol', new Float32Array(M.col), 3]);
+    out.push({ leaf: leaf, attrs: attrs, index: idx });
+  }
+  return out;
+}
+// One of the four ends of `sp` ({row, L, h, seed}) for its photograph, `how` it is
+// this month (sprigBuild); and its pieces, once whatever takes the place of a twig
+// has (22k-woodyparts.js), for a leaf is shaded by the wood that is over it.
+function sprigEnd(sp, i, how) { return sprigBuild(sp.row, sp.L, sp.h, _hdUnit(SPRIG_HANGS[i]), sp.seed + 31 * i, how); }
+function sprigEndPieces(sp, B, i) {
+  sprigShade(B, sp.L * (sp.row.parts ? sp.row.parts.len : 1), 128, sp.row);
+  return sprigPieces(B, i * sprigApart(sp));
+}
+const sprigApart = (sp) => 4 * sp.h * sp.row.aspect + 1;       // metres from one to the next, before the one camera
 
 // ── how large an end a crown needs ──────────────────────────────────────────
 const _SPRIGS = new Map();                 // species, leaf and length -> its four ends
@@ -466,7 +504,7 @@ function _spLie(sp, at, T, N, k) {
   if (sp.half == null) sp.half = Math.max(...sp.tiles.map((t) => Math.max(-t.box[0], t.box[1])));
   const half = k * sp.half, h = k * sp.h, turf = 0.02;
   if (at[1] > half + h) return [T, N];
-  const rise = Math.min(0.9, 0.25 - (at[1] - turf) / h), flat = () => Math.hypot(T[0], T[2]);
+  const rise = Math.min(0.9, 0.25 - (at[1] - turf) / h), flat = () => _lbLen2(T[0], T[2]);
   if (T[1] < rise && flat() > 0.05) {
     const l = Math.sqrt(1 - rise * rise) / flat();
     T = [T[0] * l, rise, T[2] * l];
@@ -483,24 +521,26 @@ function _spLie(sp, at, T, N, k) {
 // `k` times life size. Written into the crown's leaves, its ends with them.
 function woodySprigCard(G, sp, at, T, N, k, shade, rng) {
   [T, N] = _spLie(sp, at, T, N, k);
-  const F = G.F, S = _lbCross(T, N), down = [-S[1], -T[1], -N[1]];
+  const F = G.F, S = _lbCross(T, N), d0 = -S[1], d1 = -T[1], d2 = -N[1];
   // The end whose leaves hang most as this card's would, turned over left to
   // right where that is nearer; now and then the next best, so no two in a row match.
-  let best = null, next = null;
-  sp.tiles.forEach((t, i) => {
-    for (const m of [1, -1]) {
-      const e = { i, m, fit: t.g[0] * m * down[0] + t.g[1] * down[1] + t.g[2] * down[2] };
-      if (!best || e.fit > best.fit) { next = best; best = e; } else if (!next || e.fit > next.fit) next = e;
+  // (Written without making a thing to throw away: a wood has a million cards, V4.86.)
+  let i = -1, m = 0, best = 0, i2 = -1, m2 = 0, next = 0;
+  for (let j = 0; j < sp.tiles.length; j++) {
+    const g = sp.tiles[j].g;
+    for (let s = 1; s > -2; s -= 2) {
+      const fit = g[0] * s * d0 + g[1] * d1 + g[2] * d2;
+      if (i < 0 || fit > best) { i2 = i; m2 = m; next = best; i = j; m = s; best = fit; } else if (i2 < 0 || fit > next) { i2 = j; m2 = s; next = fit; }
     }
-  });
-  const pick = next && next.fit > best.fit - 0.35 && rng() < 0.4 ? next : best, tile = sp.tiles[pick.i], m = pick.m;
-  const [x0, x1, y0, y1] = tile.box, base = F.pos.length / 3, u0 = (pick.i % 2) / 2, v0 = Math.floor(pick.i / 2) / 2;
-  const hue = (rng() - 0.5) * 0.12, col = [shade * (1 + hue), shade, shade * (1 - 1.3 * hue)];
+  }
+  if (i2 >= 0 && next > best - 0.35 && rng() < 0.4) { i = i2; m = m2; }
+  const tile = sp.tiles[i], x0 = tile.box[0], x1 = tile.box[1], y0 = tile.box[2], y1 = tile.box[3], base = F.pos.length / 3, u0 = (i % 2) / 2, v0 = Math.floor(i / 2) / 2;
+  const hue = (rng() - 0.5) * 0.12, red = shade * (1 + hue), blue = shade * (1 - 1.3 * hue);
   const put = (x, y, z) => [at[0] + k * (S[0] * x * m + T[0] * y + N[0] * z), at[1] + k * (S[1] * x * m + T[1] * y + N[1] * z), at[2] + k * (S[2] * x * m + T[2] * y + N[2] * z)];
-  for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-    const x = x0 + (x1 - x0) * u, q = put(x, y0 + (y1 - y0) * v, 0);
-    F.pos.push(q[0], q[1], q[2]); F.col.push(col[0], col[1], col[2]);
-    F.uv.push(u0 + u / 2, v0 + v / 2); F.along.push(T[0], T[1], T[2], m); F.side.push(k * x * m, k * (y0 + (y1 - y0) * v));
+  for (let c = 0; c < 4; c++) {                    // (0, 0), (1, 0), (1, 1), (0, 1)
+    const u = c === 1 || c === 2 ? 1 : 0, v = c > 1 ? 1 : 0, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * v;
+    F.pos.push(at[0] + k * (S[0] * x * m + T[0] * y + N[0] * 0), at[1] + k * (S[1] * x * m + T[1] * y + N[1] * 0), at[2] + k * (S[2] * x * m + T[2] * y + N[2] * 0));
+    F.col.push(red, shade, blue); F.uv.push(u0 + u / 2, v0 + v / 2); F.along.push(T[0], T[1], T[2], m); F.side.push(k * x * m, k * y);
   }
   // Wound so that its front is always the side its leaves turn to the light.
   if (m > 0) F.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);

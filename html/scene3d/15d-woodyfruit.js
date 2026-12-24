@@ -120,25 +120,25 @@ function _wfTexture(form) {
 }
 
 const _WF_MATS = new Map();
+const FRUIT_LIFT = Object.defineProperty({}, 'value', { get: () => (sceneNight ? 0.3 : 0.14) });
 function _wfMaterial(form) {
-  const key = form + (sceneNight ? '|n' : '');
-  let mat = _WF_MATS.get(key);
+  let mat = _WF_MATS.get(form);
   if (mat) return mat;
   mat = new THREE.MeshStandardMaterial({ map: _wfTexture(form), alphaTest: 0.45,
                                          side: THREE.DoubleSide, roughness: 0.38,
                                          metalness: 0.0 });
   // A little of its own colour in the shade, as a petal has (15c-woodybloom.js).
-  const lift = sceneNight ? '0.3' : '0.14';
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uLift = FRUIT_LIFT;
+    shader.fragmentShader = 'uniform float uLift;\n' + shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       ['#include <emissivemap_fragment>',
        '#ifdef USE_INSTANCING_COLOR',
-       '  totalEmissiveRadiance += vInstanceColor * ' + lift + ';',
+       '  totalEmissiveRadiance += vInstanceColor * uLift;',
        '#endif'].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'woodyfruit' + lift;
-  _WF_MATS.set(key, mat);
+  mat.customProgramCacheKey = () => 'woodyfruit';
+  _WF_MATS.set(form, mat);
   return mat;
 }
 

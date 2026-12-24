@@ -43,10 +43,11 @@ function plain(plan) {
 }
 
 // The share of a picture's texels anything covers, and its smaller copies.
-function pictured(o) {
+// (A picture stays on the graphics card since V4.86, so it is read back.)
+function pictured(w, o) {
   const m = o.material && o.material.userData.sprig && o.material.map;
   if (!m) return null;
-  const { data, width, height } = m.image;
+  const data = w.eval('handPhotoPixels')(m), { width, height } = m.image;
   let n = 0;
   for (let i = 3; i < data.length; i += 4) if (data[i] > 127) n++;
   return { state: o.material.userData.sprig.state, cover: n / (width * height),
@@ -73,7 +74,7 @@ function bodies(w) {
       bands[b].push(Math.hypot(pos.getX(i), pos.getZ(i)));
     }
     const profile = bands.map((r) => { r.sort((a, b) => a - b); return r.length ? [r[Math.floor(r.length * 0.5)], r[Math.floor(r.length * 0.9)]] : [0, 0]; });
-    const pic = pictured(o), dm = o.customDepthMaterial;
+    const pic = pictured(w, o), dm = o.customDepthMaterial;
     found.push({
       id: o.userData.pickId[0], name: o.userData.pick[0], profile, pictured: pic, shown: o.visible,
       leaves: !!u.woody, woody: !!(u.woody || u.crown),

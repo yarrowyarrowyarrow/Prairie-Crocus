@@ -160,7 +160,7 @@ function _crBranchlet(shape, perNode) {
   cv.width = cv.height = S;
   const g = cv.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
-  const img = one.map.image, k = 0.62, w = img.width * k, h = img.height * k;
+  const img = one.canvas, k = 0.62, w = img.width * k, h = img.height * k;
   g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(S / 2, S); g.lineTo(S / 2, S - h * 0.35); g.stroke();
   for (const [a, dy] of [[0, 0.3], [-0.62, 0.12], [0.62, 0.16]]) {
@@ -181,13 +181,12 @@ function _crBranchlet(shape, perNode) {
 
 // ── the plan ────────────────────────────────────────────────────────────────
 
+function crownSpray(d) { return d.spray && d.spray !== 'leaf' ? _crNeedles(d.spray) : _crBranchlet(d.leaf_shape, _wdPerNode(d)); }
 function _crownPlan(d, quality, p) {
   const tier = _woodyTier(d);                                      // 03d-woody.js
   const H = Math.max(1, d.mature_h * tier), R = Math.max(0.3, d.mature_w / 2 * tier);
   const kind = d.spray || 'leaf', needles = kind !== 'leaf';
-  const L = Math.max(0.004, d.leaf_m) * (needles ? SPRAY_UNIT[kind] : 1);
-  const perNode = d.arrangement === 'opposite' ? 2 : (d.arrangement === 'whorled' ? 3 : 1);
-  const spray = needles ? _crNeedles(kind) : _crBranchlet(d.leaf_shape, perNode);
+  const L = Math.max(0.004, d.leaf_m) * (needles ? SPRAY_UNIT[kind] : 1), spray = crownSpray(d);
   const b = CROWN_BUDGET[_wdClamp(quality, 1, 2)];
   const budget = Math.round(b[0] + (b[1] - b[0])
     * _wdClamp((H - CROWN_BUDGET_H[0]) / (CROWN_BUDGET_H[1] - CROWN_BUDGET_H[0]), 0, 1));
@@ -349,7 +348,7 @@ function _crLimbs(G, trunks) {
         let l = R * 1.05 * (0.8 + 0.3 * rng());
         for (let it = 0; it < 6; it++) {         // inside the outline at its far end
           const q = _lbAdd(A, dir, l);
-          if (q[1] <= H * 1.01 && Math.hypot(q[0], q[2])
+          if (q[1] <= H * 1.01 && _lbLen2(q[0], q[2])
               <= R * crownEnvelope(P.form, _wdClamp(q[1] / H, 0, 1), P.base) + 0.05) break;
           l *= 0.8;
         }
@@ -410,17 +409,15 @@ function buildCrownGeo(p, v) {
   for (const B of [G.S, G.F]) {
     for (let i = 0; i < B.pos.length; i += 3) {
       top = Math.max(top, B.pos[i + 1]);
-      half = Math.max(half, Math.hypot(B.pos[i], B.pos[i + 2]));
+      half = Math.max(half, _lbLen2(B.pos[i], B.pos[i + 2]));
     }
   }
   const sy = 1 / top, sxz = sy * _wdClamp(P.R / half * top / P.H, 0.8, 1.25);
   const foliageGeo = _wdGeometry(G.F, sy, sxz), branchGeo = _wdGeometry(G.S, sy, sxz);
   foliageGeo.setAttribute('uv', new THREE.Float32BufferAttribute(G.F.uv, 2));
-  foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.base * 0.9);
-  branchGeo.userData.crown = woodyEnds(P, G.shoots.map(s => s.b), sxz, sy, P.base * 0.9);
-  // Every end with its twig, for the parts made by hand (03d-woody.js woodySites).
-  foliageGeo.userData.sites = woodySites(P, G.tips, G.feet, sxz, sy, P.base * 0.9);
-  branchGeo.userData.sites = woodySites(P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);
+  // Where its flowers and fruit go, and every end with its twig (03d-woody.js).
+  woodyTwigs(foliageGeo, P, G.tips, G.feet, sxz, sy, P.base * 0.9);
+  woodyTwigs(branchGeo, P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);
   for (const g of [foliageGeo, branchGeo]) { g.userData.unitHalfWidth = half * sxz; g.userData.gain = P.gain; }
   foliageGeo.userData.reach = P.sprig ? 1 : P.spray.reach || 1;
   woodyWears(foliageGeo, P, G.F, sy, sxz);
@@ -432,8 +429,9 @@ function buildCrownGeo(p, v) {
 
 // Kept with the trees' own (04-quality.js TREE_CACHE), so a scene rebuild
 // keeps it and a change of detail level drops it.
+const crownArchKey = (own, sub) => 'crown|' + own + '|' + sub + '_q' + QUALITY;
 function getCrownArch(p, sub) {
-  const key = 'crown|' + crownKeyFor(p) + '|' + sub + '_q' + QUALITY;
+  const key = crownArchKey(crownKeyFor(p), sub);
   let a = TREE_CACHE.get(key);
   if (!a) { a = buildCrownGeo(p, sub); TREE_CACHE.set(key, a); }
   return a;

@@ -64,7 +64,7 @@ def _js(name):
 def _cards_code():
     """The far pictures, with what their light is read from (V4.84): the leaf's
     own numbers, and how a plant's neighbours shade it."""
-    return "".join(_js(name) for name in ("01c-leaves.js", "15ib-handdepth.js", "15ia-handcards.js"))
+    return "".join(_js(name) for name in ("01c-leaves.js", "15ib-handdepth.js", "15id-handgeo.js", "15ia-handcards.js"))
 
 
 def _chunks():
@@ -98,7 +98,7 @@ def _models():
 def _all_code():
     # Every species' chunk, not only those _models() could read a name out of:
     # test_the_viewer_registers_what_the_chunks_name holds the two equal.
-    return _STUBS + _js("15j-byhand.js") + "".join(_js(c) for c in _model_chunks())
+    return _STUBS + _js("15id-handgeo.js") + _js("15j-byhand.js") + "".join(_js(c) for c in _model_chunks())
 
 
 class TheModelsAndTheCatalogue(unittest.TestCase):
@@ -138,8 +138,8 @@ const out = [weed, reed, {}].map((p) => [handFoot(p, 0, 0, null), !!handSunk(p, 
 DIED = true;
 console.log(JSON.stringify(out.concat([weed, reed, {}].map((p) => !!handSunk(p, 1)))));""")
         self.assertEqual(got, [[2.1, False], [2, False], [2, False], True, False, False])
-        layer = _js("15j-byhand.js").split("function buildHandLayer(")[1]
-        self.assertIn("if (handSunk(p, month)) continue;", layer)
+        buckets, layer = _js("15j-byhand.js").split("function handBuckets(")[1].split("function buildHandLayer(")
+        self.assertIn("if (handSunk(p, month)) continue;", buckets)
         self.assertIn("const gy = handFoot(p, x, wy, terrain)", layer)
 
     @skip_without_node
@@ -226,14 +226,16 @@ class WhereItIsWired(unittest.TestCase):
 
     def test_the_plant_goes_to_its_model_first_and_to_no_flower_layer(self):
         code = _js("04-quality.js")
-        build = code[code.index("function buildPlants("):]
-        first = build.index("handModelFor(p)")
-        self.assertLess(first, build.index("p.growth_form === 'jointed'"),
+        kinds = code[code.index("function plantsByKind("):code.index("function treeBuckets(")]
+        self.assertLess(kinds.index("handModelFor(p)"), kinds.index("p.growth_form === 'jointed'"),
                         "before any other body is chosen")
+        build = code[code.index("function buildPlants("):]
+        self.assertIn("const { byKind, byHand } = plantsByKind(plants);", build)
         hand = build.index("buildHandLayer(byHand")
         self.assertLess(hand, build.index("buildFlowers(plants"))
-        self.assertIn("plants = plants.filter(p => byHand.indexOf(p) < 0);",
-                      build[hand:build.index("buildFlowers(plants")])
+        self.assertIn("const drawn = new Set(byHand);\n    plants = plants.filter(p => !drawn.has(p));",
+                      build[hand:build.index("buildFlowers(plants")],
+                      "looked up, and not looked for: two thousand in a list of two thousand (V4.86)")
 
     def test_a_still_chooses_the_whole_plants_first(self):
         flowers = _js("05-flowers.js")
@@ -273,8 +275,9 @@ console.log(JSON.stringify(told));""")
     def test_a_leaf_may_be_felted_beneath(self):
         """V4.70: a raspberry's leaf is white under. The felt goes over the
         leaf's own colour, which goes on turning under it, on the under face
-        alone, and only on a model that asks: each way of asking is a program
-        of its own."""
+        alone, and only on a model that asks. All of them are one program, handed
+        how much and what colour (V4.86): written in, each was a program of its
+        own, and a bed of flowers asked for sixty."""
         got = run_node(_all_code() + """
 const MAT_PRESETS = { herbLeaf: {} }, LEAF_TRANSLUCENCY = {}, LEAF_SKIN = { matte: {} }, LEAF_BARE = 1;
 function plantMaterial(o) { return { onBeforeCompile: null, customProgramCacheKey: null, wind: o.wind }; }
@@ -282,17 +285,17 @@ _hdLight = _hdBack = handFuzzTexture = () => {};
 const ask = (how) => {
   const mat = handMaterial('leaf', 'matte', false, how), sh = { vertexShader: '#include <begin_vertex>', fragmentShader: '#include <color_fragment>', uniforms: {} };
   mat.onBeforeCompile(sh);
-  return { felt: (/if \\( ! gl_FrontFacing \\) diffuseColor.rgb = mix\\([^;]*;/.exec(sh.fragmentShader) || [''])[0], key: mat.customProgramCacheKey(), wind: mat.wind };
+  return { felt: sh.uniforms.uHandUnder.value, text: sh.fragmentShader, key: mat.customProgramCacheKey(), wind: mat.wind };
 };
 console.log(JSON.stringify([ask(null), ask({ under: ['#ffffff', 0.5] }), ask(HAND_MODELS['rubus idaeus']), ask(HAND_MODELS['monarda fistulosa'])]));""")
         plain, white, berry, herb = got
-        self.assertEqual(plain["felt"], "")
-        self.assertIn("0.500", white["felt"])
-        self.assertIn("vec3( 1.0000, 1.0000, 1.0000 )", white["felt"])
-        self.assertTrue(berry["felt"])
+        self.assertEqual(plain["felt"][3], 0, "none of it where nobody asked")
+        self.assertEqual(white["felt"], [1, 1, 1, 0.5])
+        self.assertGreater(berry["felt"][3], 0)
         self.assertLess(berry["wind"], plain["wind"], "a cane is stiffer than a herb's stem")
-        self.assertEqual(herb["key"], plain["key"], "a model that asks for nothing shares the one material")
-        self.assertEqual(len({plain["key"], white["key"], berry["key"]}), 3)
+        self.assertEqual(herb["felt"], plain["felt"], "a model that asks for nothing shares the one material")
+        self.assertIn("if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, uHandUnder.rgb, uHandUnder.a );", plain["text"])
+        self.assertEqual(len({(q["key"], q["text"]) for q in got}), 1, "one name and one text for them all")
 
     @skip_without_node
     def test_a_leaf_felted_on_both_faces_shows_no_vein(self):
@@ -850,15 +853,6 @@ console.log(JSON.stringify(out.concat([Array.from(card.geometry.attributes.aView
         self.assertIn("handCardsTurn([b], camera.position, 0, true);", _js("15j-byhand.js"))
 
     @skip_without_node
-    def test_half_a_sheet_is_the_mean_of_it(self):
-        got = run_node(_STUBS + _cards_code() + """
-const from = new Uint8Array(4 * 2 * 4);
-for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) from[i * 4 + k] = i * 10 + k;
-console.log(JSON.stringify(Array.from(handCardHalf(from, 4, 2))));""")
-        # Its left four texels are 0, 1, 4 and 5; its right four 2, 3, 6 and 7.
-        self.assertEqual(got, [25, 26, 27, 28, 45, 46, 47, 48])
-
-    @skip_without_node
     def test_a_card_is_bent_to_its_plant_and_never_folds(self):
         """Each row of the card stands as far before or behind the plant's
         middle as what is seen on it does. Whatever the model, no row is under
@@ -918,7 +912,7 @@ console.log(JSON.stringify(out));""" % json.dumps(asks))
         got = run_node(_all_code() + """
 console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k].card && HAND_MODELS[k].card.each)));""")
         self.assertTrue({"antennaria neglecta", "antennaria pulcherrima", "thalictrum venulosum", "thalictrum dasycarpum"} <= set(got), got)
-        self.assertIn("own.each ? b.v : 0", _js("15ia-handcards.js"))
+        self.assertIn("return b.model.card && b.model.card.each ? b.v : 0;", _js("15ia-handcards.js"))
         said = {key for name in set(_models().values()) for key in re.findall(
             r"^    '([a-z]+ [a-z-]+)': \{[^\n]*(?:\n      [^\n]*)*?\b(?:sexes|female): ", _js(name), re.M)}
         self.assertIn("thalictrum venulosum", said, "the table is no longer read")
@@ -929,19 +923,35 @@ console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k]
         """A year looked through leaves a sheet a kind for each month that
         changes it, 1 to 10 MB each. None the standing scene is drawn with goes
         (it would be sent to the graphics card again the next frame); of the
-        others the longest unused, until the rest are under `keep`."""
+        others the longest unused, until the rest are under `keep`, and before
+        any that a scene to come wants, the nearest of which are kept longest."""
         got = run_node(_STUBS + _cards_code() + """
-const c = (key, used, mb) => ({ key, used, mb });
-const all = [c('old', 1, 40), c('mine', 9, 80), c('newer', 5, 40), c('older', 2, 10), c('mine too', 8, 80), c('newest', 7, 40)];
-const gone = (built, keep) => handCardsOver(all, built, keep).map((x) => x.key).sort();
-console.log(JSON.stringify([gone(7, 96), gone(7, 1000), gone(7, 0), gone(0, 0), HAND_CARD.keep]));""")
+// (used in this order; `soon`: made for a scene that does not stand yet, the nearer the greater, 28g-ahead.js)
+const c = (key, mb, build, soon) => { HAND_ASKS.build = build; HAND_ASKS.soon = soon || 0; return handAsked({ key, mb }); };
+const all = [c('old', 40, 1), c('older', 10, 1), c('newer', 40, 1), c('ahead', 40, 2, 2.5), c('mine', 80, 2), c('mine too', 80, 2)];
+const gone = (build, keep) => { HAND_ASKS.build = build; return handOldest(all, keep).map((x) => x.key).sort(); };
+const out = [gone(2, 96), gone(2, 1000), gone(2, 0), gone(3, 0).length];
+HAND_ASKS.build = 3; HAND_ASKS.soon = 0; handAsked(all[0]);
+out.push(gone(3, 0), HAND_CARD.keep);
+const two = [c('near', 40, 4, 4.5), c('far', 40, 4, 4.2), c('nobody', 40, 4, 3.5), c('last month', 40, 3)];
+out.push([100, 60].map((keep) => { HAND_ASKS.build = 4; return handOldest(two, keep).map((x) => x.key).sort(); }));
+handAsked(Object.assign(two[1], {})); HAND_ASKS.soon = 4.3; handAsked(two[0]); HAND_ASKS.soon = 0;
+out.push(handSoon(two[0]));
+console.log(JSON.stringify(out));""")
         self.assertEqual(got[0], ["old"], "over the limit by the oldest one: 40 + 40 + 10 are kept")
         self.assertEqual(got[1], [])
-        self.assertEqual(got[2], ["newer", "newest", "old", "older"], "the scene's own two are never among them")
-        self.assertEqual(got[3], [], "nothing built before: everything is the scene's")
-        self.assertLessEqual(got[4], 128)
-        kit = _js("15j-byhand.js")
-        self.assertGreater(kit.index("handCardsTrim()"), kit.index("handCardsFor(b, "), "trimmed before the scene is built")
+        self.assertEqual(got[2], ["ahead", "newer", "old", "older"], "the scene's own two are never among them")
+        self.assertEqual(got[3], 6, "the next scene has asked for none of them yet")
+        self.assertEqual(got[4], ["ahead", "mine", "mine too", "newer", "older"], "and keeps what it asks for")
+        self.assertLessEqual(got[5], 128)
+        self.assertEqual(got[6][0], ["last month", "nobody"], "what no scene in sight wants goes first, however lately made")
+        self.assertEqual(got[6][1], ["far", "last month", "nobody"], "and then what the farthest wants")
+        self.assertEqual(got[7], 0.5, "wanted by a nearer scene and by a farther: it is as dear as the nearer makes it")
+        build = _js("04-quality.js").split("function buildPlants(")[1]
+        self.assertGreater(build.index("handTrims()"), max(build.index("buildHandLayer("), build.index("buildWoodyParts(")),
+                           "trimmed before the scene is built")
+        scene = _js("05-flowers.js").split("window.permaSetScene = function")[1]
+        self.assertLess(scene.index("HAND_ASKS.build++"), scene.index("buildPlants("))
 
     # V4.56: a far picture's edge is a share of a pixel where the canvas keeps
     # several samples of each.
@@ -1279,23 +1289,33 @@ class TheRealViewer(unittest.TestCase):
             for view, (at, _more) in cls.PONDSIDE.items():
                 shots.append({"name": f"{name}_{view}", "scene": f"/__yard/{name}.json", "quality": 2,
                               "view": {"at": at, "looks_at": [0, 0, 0]}})
-        routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
-                                        "still": True, "shots": shots}
+        # A page of them at a time (V4.86). All in one took the whole of the
+        # quarter of an hour a page may, on GitHub's machine, for V4.85.
+        import html
+        parts = [shots[k:k + cls.A_PAGE] for k in range(0, len(shots), cls.A_PAGE)]
+        for k, part in enumerate(parts):
+            routes[f"/__yard/shots{k}.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
+                                                "still": True, "shots": part}
+        cls.dom, cls.pictures, cls.hand = "", {}, {}
         srv = ry.Server(routes)
         try:
-            # A picture needs about half a second of page time. The page is
-            # given three times that and no more: where headless Chromium goes
-            # on drawing frames for the whole of its budget (it does on some
-            # runs and not on others, whatever the plant: V4.52's plan), every
-            # second of it is thirty frames drawn in software.
-            dom = ry.run_probe(srv.url("/yard_probe.html?shots=/__yard/shots.json"),
-                               budget_ms=30000 + 1500 * len(shots))
+            for k, part in enumerate(parts):
+                # A picture needs about half a second of page time. The page is
+                # given three times that and no more: where headless Chromium goes
+                # on drawing frames for the whole of its budget (it does on some
+                # runs and not on others, whatever the plant: V4.52's plan), every
+                # second of it is thirty frames drawn in software.
+                dom = ry.run_probe(srv.url(f"/yard_probe.html?shots=/__yard/shots{k}.json"),
+                                   budget_ms=30000 + 1500 * len(part))
+                cls.dom += dom
+                cls.pictures.update(ry.images(dom, "shot"))
+                said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
+                cls.hand.update(json.loads(html.unescape(said.group(1))) if said else {})
         finally:
             srv.stop()
-        cls.dom, cls.pictures = dom, ry.images(dom, "shot")
-        import html
-        said = re.search(r'<pre id="hand">(.*?)</pre>', dom, re.S)
-        cls.hand = json.loads(html.unescape(said.group(1))) if said else {}
+
+    #: How many pictures a page takes.
+    A_PAGE = 120
 
     #: Where a pond is looked at from, and what share of the picture duckweed must
     #: change. While the water hid what lay low on it it changed nothing from

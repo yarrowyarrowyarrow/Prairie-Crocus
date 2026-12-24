@@ -144,7 +144,7 @@ class TheWindowAsksOnlyWhenTheYearMoved(unittest.TestCase):
         self.addCleanup(win.deleteLater)
         pushed = []
         win.viewer.run_js = lambda js: None
-        win.viewer.apply_scene = lambda sc: pushed.append(
+        win.viewer.offer_scene = lambda sc, text=None: pushed.append(
             (sc.get("year"), sc.get("ease_growth", False)))
         win._push_scene()
         # Set quietly, so each push here is this test's own.

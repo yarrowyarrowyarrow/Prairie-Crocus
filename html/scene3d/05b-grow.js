@@ -159,6 +159,7 @@ function finishGrowth() {
   _grow = null;
 }
 
+function growing() { return !!_grow; }
 // Each frame (08-modes.js, typeof-guarded).
 function stepGrowth(t) {
   if (!_grow) return;

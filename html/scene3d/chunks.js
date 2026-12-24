@@ -124,6 +124,11 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15ia-handcards.js',
   // V4.84 (F395): how much of the sky gets to each place in a made plant.
   'scene3d/15ib-handdepth.js',
+  // V4.86 (F396): how those pictures are taken, and a branch end's and a woody
+  // part's (22f, 22k): in one pass, and kept on the graphics card.
+  'scene3d/15ic-photograph.js',
+  // V4.86 (F396): a made plant's geometry, worked out here or by a thread.
+  'scene3d/15id-handgeo.js',
   'scene3d/15j-byhand.js',
   'scene3d/15k-crocus.js',
   'scene3d/15l-bergamot.js',
@@ -336,8 +341,48 @@ window.SCENE3D_CHUNKS = [
   // 06-fly.js and 08-modes.js, whose hint it watches and whose state the
   // chip reads.
   'scene3d/28f-hint-fold.js',
+  // V4.86 (F396): what a scene is made of, made before the scene is: in threads,
+  // and a few ms of each frame. Asks 04-quality.js, 03d-woody.js, 15j-byhand.js
+  // and 22k-woodyparts.js what a scene needs. Its steps are called by 28h-quick.js.
+  'scene3d/28g-ahead.js',
+  'scene3d/28ga-links.js',
+  // V4.86 (F396): and the squares its ground is drawn with (02g-ground.js).
+  'scene3d/28gb-aheadground.js',
+  // V4.86 (F396): and its trees and shrubs, grown by a thread (03d-woody.js, 03e-crowns.js).
+  'scene3d/28gc-aheadwoody.js',
+  // V4.86 (F396): what a change of scene need not do, and when it does the
+  // rest. After every chunk that wraps permaSetScene, which it wraps too: what
+  // it skips they must not hear of. Its step is called from the render loop.
+  'scene3d/28h-quick.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.
   'scene3d/29-camera.js',
 ];
+// Those a background thread runs too (../scene3d_thread.js): bark, the ground, the trees and
+// shrubs, and the made plants with the shrubs' parts. They are arithmetic, and touch no page.
+window.SCENE3D_THREAD = window.SCENE3D_CHUNKS.filter((name, i, all) => {
+  const at = (n) => all.findIndex((f) => f.endsWith(n)), from = (a, b) => i >= at(a) && i < at(b);
+  const one = (...names) => names.some((n) => i === at(n));
+  return one('/01b-surface.js') || from('/02f-bark.js', '/03b-trees.js') || one('/03c-leafy.js', '/03d-woody.js', '/03e-crowns.js')
+    || one('/15ia-handcards.js', '/15ib-handdepth.js', '/15id-handgeo.js') || from('/15j-byhand.js', '/16-editing.js')
+    || one('/22c-leafrows.js', '/22d-woodysprays.js', '/22g-conifers.js', '/22h-habit.js', '/22e-woodybark.js')
+    || from('/22k-woodyparts.js', '/23-pond.js') || one('/28gc-aheadwoody.js');
+});
+// How many: half of what the machine has and one more, for the page and the graphics card's own
+// work want some, and no more than three where there is little memory. And one of them, told what to load.
+window.SCENE3D_THREADS = (function (cores, gb) {
+  return Math.max(1, Math.min(gb >= 8 ? 6 : 3, cores - 1, Math.floor(cores / 2) + 1));
+})(navigator.hardwareConcurrency || 4, navigator.deviceMemory || 4);
+window.sceneThread = function () {
+  const w = new Worker('scene3d_thread.js');
+  w.postMessage({ files: window.SCENE3D_THREAD, three: new URL('vendor/three/three.core.js', document.baseURI).href });
+  return w;
+};
+// The app's window asks for them in its address (src/map3d_widget.py), and they load
+// beside the page: by the time it has a yard to make they have been ready a while.
+// Elsewhere they start when something is first made ahead (scene3d/28g-ahead.js).
+window.SCENE3D_STARTED = [];
+if (/[?&]threads=1\b/.test(location.search) && typeof Worker === 'function') {
+  try { while (window.SCENE3D_STARTED.length < window.SCENE3D_THREADS) window.SCENE3D_STARTED.push(window.sceneThread()); } catch (e) { /* then without */ }
+}

@@ -112,14 +112,27 @@ class ItsSkin(unittest.TestCase):
         self.assertGreater(g, r)
         self.assertGreater(r, b)
 
-    def test_each_skin_is_a_program_of_its_own(self):
-        """three.js shares a compiled program by its key: without the skin in
-        it, whichever leaf was drawn first would lend every other its shine."""
+    def test_each_skin_is_handed_to_the_one_program(self):
+        """three.js shares a compiled program by its key: written into the text,
+        a skin's numbers made a program of every leaf, and left out of the key
+        whichever was drawn first would have lent every other its shine. So they
+        are handed over (V4.86), and the key says only that there is a skin."""
         code = _js("01b-surface.js")
         body = code[code.index("function plantMaterial("):]
         body = body[:body.index("\n}\n")]
         self.assertIn("applyLeafLight(shader, trans, skin, opts.bare)", body)
-        self.assertRegex(body, r"customProgramCacheKey[\s\S]*'\|k' \+ JSON\.stringify\(skin\)")
+        self.assertRegex(body, r"customProgramCacheKey[\s\S]*\(skin \? '\|k' : ''\)")
+        got = run_node(_LEAVES + _js("01c-leaves.js") + """
+const hooks = ['color_vertex', 'color_fragment', 'normal_fragment_maps', 'lights_physical_pars_fragment', 'lights_fragment_begin', 'aomap_fragment'].map((h) => '#include <' + h + '>').join('\\n');
+const ask = (T, skin, bare) => { const s = { uniforms: {}, vertexShader: hooks, fragmentShader: hooks }; applyLeafLight(s, T, skin, bare); return s; };
+const all = Object.keys(LEAF_SKIN).map((k, i) => ask(0.4 + 0.05 * i, LEAF_SKIN[k], 1 + 0.1 * i)), plain = [ask(0.8), ask(0.5)];
+console.log(JSON.stringify({ texts: new Set(all.map((s) => s.vertexShader + s.fragmentShader)).size, plain: new Set(plain.map((s) => s.fragmentShader)).size,
+  through: plain.map((s) => s.uniforms.uLeafThrough.value), skins: all.map((s) => s.uniforms.uLeafSkin.value.concat(s.uniforms.uLeafFace.value)) }));""")
+        self.assertEqual((got["texts"], got["plain"]), (1, 1), "a leaf's numbers are written into its program")
+        self.assertEqual(got["through"], [[0.8] * 3, [0.5] * 3], "with no skin, a petal's or a blade of grass's light has no colour of its own")
+        for (name, row), said in zip(self.skin.items(), got["skins"]):
+            with self.subTest(name):
+                self.assertEqual(said[:4] + said[5:], [*row["sun"], row["sky"], row["down"], row["pale"]])
 
     def test_a_petal_and_a_blade_of_grass_have_none(self):
         self.assertIn("applyLeafLight(shader, PETAL_TRANSLUCENCY)", "".join(
@@ -213,6 +226,28 @@ console.log(JSON.stringify({ alone: ask([me]), bed: ask(bed), tree: ask([me, tre
 
     def test_never_the_whole_sky(self):
         self.assertLessEqual(max(self.got["thick"]), self.got["most"])
+
+    def test_who_stands_near_is_found_without_asking_everybody(self):
+        """A park's two thousand herbs each asked all of its trees (V4.86: each
+        is found from the square it stands in). Asked of a planting one
+        neighbour at a time, which cannot miss one, it is the same shade."""
+        got = run_node(_DEPTH + _js("15ib-handdepth.js") + """
+let seed = 7; const chance = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
+const all = Array.from({ length: 700 }, (_, i) => { const big = i % 9 === 0, h = big ? 1 + 14 * chance() : 0.1 + 1.6 * chance();
+  return { x: 90 * chance() - 45, y: 90 * chance() - 45, height_m: h, canopy_m: h * (0.2 + chance()), plant_type: big ? (h > 4 ? 'tree' : 'shrub') : 'herb', foliage_type: i % 2 ? 'deciduous' : 'evergreen' }; });
+let far = 0, some = 0;
+for (const month of [1, 7]) {
+  const ask = handCrowds(all, month), one = all.map((q) => handCrowds([q], month));
+  for (let i = 0; i < all.length; i += 7) {
+    const p = all[i], got = ask(p, p.x, p.y, p.height_m), left = [1, 1];
+    for (const f of one) { const k = f(p, p.x, p.y, p.height_m); left[0] *= 1 - k[0]; left[1] *= 1 - k[1]; }
+    for (const e of [0, 1]) far = Math.max(far, Math.abs(got[e] - Math.min(HAND_CROWD.most, 1 - left[e])));
+    if (got[1] > 0.02) some++;
+  }
+}
+console.log(JSON.stringify({ far, some }));""")
+        self.assertLess(got["far"], 1e-12)
+        self.assertGreater(got["some"], 40, "and there is shade in it to be wrong about")
 
 
 class WhatIsLitByIt(unittest.TestCase):

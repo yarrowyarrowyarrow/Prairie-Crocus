@@ -297,12 +297,29 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("if (!geo || !geo.getAttribute('aWood')) return surfaceMaterial(MAT_PRESETS.bark, cls, vc);", own)
 
     def test_the_programs_are_told_apart(self):
-        """three.js reuses a compiled program by its key: two barks with one
-        key would both wear the first."""
+        """three.js reuses a compiled program by its key: two barks that are not
+        put together the same way with one key would both be put together as the
+        first. What differs from one to the next only in number is handed to one
+        program (V4.86), and no two barks hand it the same."""
         surface = _js("01b-surface.js")
-        self.assertIn("(wood ? '|w' + wood.key : '')", surface)
+        self.assertIn("(wood ? '|w' + barkWords(wood).key : '')", surface)
         self.assertIn("for (const k in WOODY_BARKS) WOODY_BARKS[k].key = k;", _js("22e-woodybark.js"))
         self.assertIn("for (const k in BARK_LOOKS) BARK_LOOKS[k].key = k;", _js("02f-bark.js"))
+
+    @skip_without_node
+    def test_barks_put_together_the_same_way_are_one_program(self):
+        got = run_node(_code() + """
+const out = {};
+for (const set of [BARK_LOOKS, WOODY_BARKS]) for (const k in set) { const w = barkWords(set[k]); out[k] = [w.key, w.text, w.sheets.join() + '|' + Array.from(w.numbers).join()]; }
+console.log(JSON.stringify(out));""")
+        texts = {}
+        for name, (key, text, _numbers) in got.items():
+            with self.subTest(name):
+                self.assertEqual(texts.setdefault(key, text), text, "one name, two programs")
+                self.assertNotRegex(re.sub(r"uBk\[\d+\]", "", text), r"vec3\(\s*[01]\.\d+\s*,\s*[01]\.\d+\s*,", "a colour is written into the program")
+        self.assertEqual(len(set(texts.values())), len(texts), "two names for one program")
+        self.assertEqual(len({n for _k, _t, n in got.values()}), len(got), "two barks that are the same bark")
+        self.assertLess(len(texts), 0.4 * len(got), "most barks should share a program")
 
     def test_the_shader_hooks_are_in_the_vendored_three_js(self):
         three = _THREE.read_text(encoding="utf-8") + _CORE.read_text(encoding="utf-8")

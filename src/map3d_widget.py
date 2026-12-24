@@ -94,6 +94,14 @@ class Scene3DBridge(QObject):
     #: (shown) — the field journal was closed in the page, by its × (V4.13,
     #: F329): the 📓 button follows. ``journalShown`` is the slot.
     journal_shown = pyqtSignal(bool)
+    #: The scene last handed over is on the screen (V4.86, F396): what follows
+    #: a picture may be worked out (``src/scene3d_settle_flow.py``).
+    #: ``sceneShown`` is the slot.
+    scene_shown = pyqtSignal()
+    #: (room) — a scene handed over ahead of its time is ready, and whether
+    #: there is room for another (V4.86, F396; ``src/scene3d_ahead_flow.py``).
+    #: ``sceneForeseen`` is the slot.
+    scene_foreseen = pyqtSignal(bool)
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -143,6 +151,14 @@ class Scene3DBridge(QObject):
     def journalShown(self, shown: bool):
         self.journal_shown.emit(bool(shown))
 
+    @pyqtSlot()
+    def sceneShown(self):
+        self.scene_shown.emit()
+
+    @pyqtSlot(bool)
+    def sceneForeseen(self, room: bool):
+        self.scene_foreseen.emit(bool(room))
+
 
 def _repo_path(*parts) -> str:
     try:
@@ -183,8 +199,11 @@ class Map3DWidget(QWebEngineView):
         # only — so benign three.js / ANGLE shader warnings (e.g. Windows'
         # "warning X3203: signed/unsigned mismatch, unsigned assumed") don't
         # clutter the terminal. Set before load() so early messages are caught.
+        # On a profile of its own in the app, so that the programs a driver has
+        # compiled are there at the next launch (V4.86, F396).
+        from src import viewer_profile
         from src.map_widget import _LoggingPage
-        self.setPage(_LoggingPage(self))
+        self.setPage(viewer_profile.page(_LoggingPage, self))
         builtin = builtin_viewer_path()
         self._pending_js: list[str] = []
         self._loaded = False
@@ -215,7 +234,8 @@ class Map3DWidget(QWebEngineView):
             # behaves like a normal web page — not subject to file:// origin
             # rules or the bundled Chromium version (see src/web_assets.py).
             from src.web_assets import builtin_viewer_url
-            url = builtin_viewer_url() + graphics_query()
+            # ``threads``: its background threads load beside it (V4.86, F396).
+            url = builtin_viewer_url() + graphics_query() + "&threads=1"
             _wlog(f"loading built-in viewer via {url}")
             self.load(QUrl(url))
             # A button on the page's error screen asks for another way to
@@ -253,9 +273,25 @@ class Map3DWidget(QWebEngineView):
             return
         self.page().runJavaScript(js)
 
-    def apply_scene(self, scene: dict):
-        """Push a full Scene JSON (``src.scene_contract.build_scene``)."""
-        self.run_js(map3d_js.set_scene(scene))
+    def apply_scene(self, scene: dict, text: str = None):
+        """Push a full Scene JSON (``src.scene_contract.build_scene``), built
+        before the call returns: a still, an edit's own window. ``text``, here
+        and below, is the same scene written out already."""
+        self.run_js(map3d_js.set_scene(scene, text))
+
+    def offer_scene(self, scene: dict, text: str = None):
+        """Hand over the scene the sliders ask for (V4.86, F396): shown as
+        soon as it can be, and never before a newer one."""
+        self.run_js(map3d_js.offer_scene(scene, text))
+
+    def move_light(self, light: dict):
+        """Another hour of the scene that stands, or is on its way (V4.86)."""
+        self.run_js(map3d_js.move_light(light))
+
+    def foresee_scene(self, scene: dict, text: str = None):
+        """Hand over a scene a slider could ask for next, to be made ready
+        and not shown (V4.86, F396). ``bridge.scene_foreseen`` says when."""
+        self.run_js(map3d_js.foresee_scene(scene, text))
 
     def snapshot(self, callback, *, px: int = 320, height: int = 0,
                  pixel_ratio: int = 0, mime: str = "", quality: float = 0.0):
@@ -394,9 +430,9 @@ class Map3DWidget(QWebEngineView):
         """The creature's card, its plants lit on the ground (V4.06, YD17)."""
         self.run_js(map3d_js.show_creature(name, plant_ids))
 
-    def set_dossier(self, dossier: dict):
+    def set_dossier(self, dossier: dict, text: str = None):
         """Hand the viewer the click-to-inspect learning content (V2.29)."""
-        self.run_js(map3d_js.set_dossier(dossier))
+        self.run_js(map3d_js.set_dossier(dossier, text))
 
     def set_wildlife_labels(self, on: bool):
         """Toggle the wildlife roster + always-on name labels (V2.13)."""

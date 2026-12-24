@@ -285,6 +285,7 @@ function buildFlowers(plants, month, terrain) {
   }
   const byForm = {}; ALL_FORMS.forEach(f => byForm[f] = []);
   const modelled = [], carded = [], nodding = [];
+  _simpleBlooms = [];
   for (const p of plants || []) {
     // A grass's inflorescence_form (schema v52) supersedes its flower_form,
     // which stays 'plume' for every graminoid because that column feeds the
@@ -404,7 +405,7 @@ function buildFlowers(plants, month, terrain) {
     // Oriented quads, not camera-facing points: each head is placed with the
     // attitude its form actually holds (see _FLOWER_ATTITUDE).
     if (!FLOWER_QUAD) FLOWER_QUAD = new THREE.PlaneGeometry(1, 1);
-    const base = (_FLOWER_SIZE[form] || 0.24) * (sceneNight ? 1.25 : 1);
+    const base = _FLOWER_SIZE[form] || 0.24;
     const mat = new THREE.MeshBasicMaterial({
       map: FLOWER_TEX[form], color: 0xffffff,
       // NOT vertexColors. The per-bloom colour rides on InstancedMesh's
@@ -414,9 +415,6 @@ function buildFlowers(plants, month, terrain) {
       // flower in the scene renders black.
       transparent: true, alphaTest: 0.4, depthWrite: false,
       side: THREE.DoubleSide,
-      // At night the blooms softly luminesce (additive) so they read like
-      // moonlit / moth-pollinated flowers instead of vanishing into the dark.
-      blending: sceneNight ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
     // MeshBasic, deliberately: a flower's colour is its whole point, and
     // shading a two-triangle card by a normal it does not really have made
@@ -447,6 +445,23 @@ function buildFlowers(plants, month, terrain) {
     mesh.userData.pick = names;
     mesh.userData.pickId = ids;
     plantsGroup.add(mesh);
+    _simpleBlooms.push(mesh);
+  }
+  lightBlooms();
+}
+
+// At night the simple blooms softly luminesce (additive, and a quarter larger) so
+// they read like moonlit / moth-pollinated flowers instead of vanishing into the
+// dark. A change of light, so that nothing is built again for it: until V4.86 a
+// slider that crossed dusk built the whole yard.
+let _simpleBlooms = [];
+let _nightQuad = null;
+function lightBlooms() {
+  if (sceneNight && !_nightQuad) _nightQuad = new THREE.PlaneGeometry(1.25, 1.25);
+  for (const m of _simpleBlooms) {
+    m.geometry = sceneNight ? _nightQuad : FLOWER_QUAD;
+    m.boundingSphere = null;
+    m.material.blending = sceneNight ? THREE.AdditiveBlending : THREE.NormalBlending;
   }
 }
 
@@ -597,6 +612,7 @@ function disposeDesignGroup(group) {
   // GLB master geometries (09-models.js) survive cache clears — a quality (or
   // models-ready) rebuild clears the caches above, but the masters are re-served.
   if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) sharedGeo.add(g);
+  if (typeof siteSharedGeos === 'function') for (const g of siteSharedGeos()) sharedGeo.add(g);      // 02h-groundlook.js
   const sharedMat = new Set(MATS ? Object.values(MATS) : []);
   // The models made by hand and their materials are kept too (15j-byhand.js).
   const hand = window.handShared ? window.handShared() : null;
@@ -627,6 +643,7 @@ let lastSceneObj = null;     // last full scene, so a quality change can re-rend
 window.permaSetScene = function (sc) {
   if (!sc || !sc.bounds) return;
   lastSceneObj = sc;
+  if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's
   if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
   designGroup = new THREE.Group();
   scene.add(designGroup);
@@ -634,7 +651,7 @@ window.permaSetScene = function (sc) {
   lastMonth = sc.month || 6;
   sceneMonth = sc.month || 6;         // bloom-gating + the seasonal-tour HUD
   sceneSeason = sc.season || null;    // 01d-season.js: before anything is built
-  sceneNight = !!sc.is_night;         // set before buildPlants so flowers night-glow
+  sceneNight = !!sc.is_night;         // set before buildPlants so flowers night-glow (lightBlooms)
   // The site's real wind for this month, and the lee of its own windbreaks
   // (F68). Uniforms only, so this re-aims every plant in the yard without
   // rebuilding or recompiling anything.
@@ -691,9 +708,9 @@ window.permaSetSun = function (azDeg, altDeg) {
 };
 // The light for the sun just placed, and the shadow map over the yard
 // (01e-light.js, V3.53), else 01-core.js's square over the stage.
-function placeShadow(sc) {
+function placeShadow(sc, moved) {
   if (typeof relight === 'function') relight();
-  if (typeof fitShadowToYard === 'function' && fitShadowToYard(sc)) return;
+  if (typeof fitShadowToYard === 'function' && fitShadowToYard(sc, moved)) return;
   const v = sun.position.clone().sub(sun.target.position).normalize();
   sun.target.position.set(0, 0, 0);
   sun.position.copy(v).multiplyScalar(300);

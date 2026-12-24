@@ -447,9 +447,9 @@ def _resync(win, main) -> None:
         except Exception:      # noqa: BLE001
             pass
     try:
-        win._push_scene()
-        # Pushed already: the rebuild the edit queued would be a second one.
-        from src import follow_design
+        # Asked for already: the rebuild the edit queued would be a second one.
+        from src import follow_design, scene3d_make_flow
+        scene3d_make_flow.changed(win)
         follow_design.settled(win)
     except Exception:      # noqa: BLE001
         pass

@@ -11,10 +11,14 @@ finds what the other cannot: anything between a saved design and the page, and a
 shader one driver takes and another does not (this one is Mesa's, OpenGL in
 software, in Qt's Chromium).
 
-**Judge how a thing looks by ``render_yard.py`` and not by the pictures kept
-here.** Qt does not support this driver, and in long runs of frames nothing has
-any depth: the sky is over the ground, and a house is seen through its front.
-V4.79 does the same under it.
+**Its pictures have their depth since V4.86.** Until then, in long runs of
+frames, the sky was over the ground and a house was seen through its front, and
+this file said to judge looks by ``render_yard.py`` alone. The browser inside Qt
+drops the page's depth test in the middle of a frame here and goes on saying it
+is on; ``sayDepthAgain`` (``html/scene3d/01-core.js``) switches it off and on as
+each frame begins. One frame in some hundreds can still be caught half way, so
+take a picture again before believing that one. Playwright's Chromium on the same
+driver never does it.
 
 It needs, once in a container: ``apt-get install -y xvfb libxcb-cursor0
 libxcb-xinerama0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1
@@ -35,8 +39,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 #: What gives Qt's Chromium WebGL where there is neither a screen nor a card.
 MESA = {"QT_QPA_PLATFORM": "xcb", "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe", "QT_XCB_GL_INTEGRATION": "xcb_egl"}
-#: Its models are in, and the yard is.
-READY = "!!(window.permaModelsReady && permaModelsReady() && designGroup.children.length > 2)"
+#: Its models are in, and the yard is, with its plants: they come after it (V4.86).
+READY = "!!(window.permaModelsReady && permaModelsReady() && designGroup && designGroup.children.length > 2 && window.permaQuick && !permaQuick().waiting)"
 #: The window's own frame.
 FRAME = "renderer.render(scene, camera); renderer.domElement.toDataURL('image/jpeg', 0.9)"
 SAYS = """(function () {
@@ -86,13 +90,21 @@ def main() -> int:
     window.resize(1100, 700)
     view = window.viewer
     js = lambda code: ask(lambda done: view.page().runJavaScript(code, done))      # noqa: E731
-    while not js(READY):
-        if time.monotonic() - began > 60:
-            print("the 3D page is not ready:", js("(document.body.innerText || '').slice(0, 300)"))
-            return 1
-        wait(500)
+
+    def ready():
+        while not js(READY):
+            if time.monotonic() - began > 300:
+                print("the 3D page is not ready:", js("(document.body.innerText || '').slice(0, 300)"))
+                return False
+            wait(500)
+        return True
+
+    if not ready():
+        return 1
     view.set_quality(a.detail)
     wait(3000)
+    if not ready():
+        return 1
     print(main_window.windowTitle(), "|", len(main_window._placed_plants), "plants")
     for name in filter(None, a.views.split(",")):
         view.show_view(name)

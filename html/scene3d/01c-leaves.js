@@ -56,9 +56,14 @@ const LEAF_BARE = 1.14;       // what a leaf's own colour is times on a plant th
                                // that the greens of a bed run from dark to light as they do in photographs
 
 // `skin`: a row of LEAF_SKIN for a leaf; none for a petal or a blade of grass. `bare`: what its colour is times.
+// All of it is handed to the program as numbers (01b-surface.js), so every leaf is one.
 function applyLeafLight(shader, T, skin, bare) {
-  const t = T.toFixed(3), k = BAKE_ON_SUN.toFixed(3), f = (v) => Number(v).toFixed(4);
-  const through = skin ? 'vec3( ' + LEAF_THROUGH.map((v) => f(v * T)).join(', ') + ' )' : t;
+  const k = BAKE_ON_SUN.toFixed(3), f = (v) => Number(v).toFixed(4), n = (v) => Number(f(v));
+  shader.uniforms.uLeafThrough = { value: LEAF_THROUGH.map((v) => (skin ? n(v * T) : Number(T.toFixed(3)))) };
+  if (skin) {
+    shader.uniforms.uLeafSkin = { value: [n(skin.sun[0]), n(skin.sun[1]), n(skin.sky), n(skin.down)] };
+    shader.uniforms.uLeafFace = { value: [n(bare || 1), n(skin.pale)] };
+  }
   shader.vertexShader = 'varying float vLeafAO;\n' + shader.vertexShader.replace(
     '#include <color_vertex>',
     ['#include <color_vertex>',
@@ -69,12 +74,12 @@ function applyLeafLight(shader, T, skin, bare) {
      '  vColor.xyz /= vLeafAO;',
      '#endif'].join('\n'));
   if (skin) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-diffuseColor.rgb *= ${f(bare || 1)};
-if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), ${f(skin.pale)} );`);
+diffuseColor.rgb *= uLeafFace.x;
+if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), uLeafFace.y );`);
   // The face the gleam is read off: set once the leaf's relief has tipped the normal.
   if (skin) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',
     `#include <normal_fragment_maps>\nlsFace = normalize( mix( nonPerturbedNormal, normal, ${f(LEAF_GLEAM)} ) );`);
-  shader.fragmentShader = 'varying float vLeafAO;\n' + (skin ? 'vec3 lsFace;\n' : '') + shader.fragmentShader.replace(
+  shader.fragmentShader = 'varying float vLeafAO;\nuniform vec3 uLeafThrough;\n' + (skin ? 'uniform vec4 uLeafSkin;\nuniform vec2 uLeafFace;\nvec3 lsFace;\n' : '') + shader.fragmentShader.replace(
     '#include <lights_physical_pars_fragment>',
     ['#include <lights_physical_pars_fragment>',
      'void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition,',
@@ -84,10 +89,10 @@ if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * d
      '  RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir,',
      '                      geometryClearcoatNormal, material, reflectedLight );',
      '  float dotNLb = saturate( dot( - geometryNormal, directLight.direction ) );',
-     '  reflectedLight.directDiffuse += ' + through + ' * dotNLb * directLight.color',
+     '  reflectedLight.directDiffuse += uLeafThrough * dotNLb * directLight.color',
      '                                  * BRDF_Lambert( material.diffuseColor );',
-     skin ? '  reflectedLight.directSpecular += ' + f(skin.sun[0]) + ' * pow( saturate( dot( lsFace, normalize( directLight.direction + geometryViewDir ) ) ), '
-       + f(skin.sun[1]) + ' ) * saturate( dot( lsFace, directLight.direction ) ) * directLight.color;' : '',
+     skin ? '  reflectedLight.directSpecular += uLeafSkin.x * pow( saturate( dot( lsFace, normalize( directLight.direction + geometryViewDir ) ) ), uLeafSkin.y )'
+       + ' * saturate( dot( lsFace, directLight.direction ) ) * directLight.color;' : '',
      '}',
      '#undef RE_Direct',
      '#define RE_Direct RE_Direct_Leaf'].join('\n'),
@@ -95,7 +100,7 @@ if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * d
     '#include <lights_fragment_begin>',
     ['#include <lights_fragment_begin>',
      '#if defined( RE_IndirectDiffuse ) && ( NUM_HEMI_LIGHTS > 0 )',
-     '  irradiance += ' + through + ' * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
+     '  irradiance += uLeafThrough * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
      '                                                    - geometryNormal );',
      skin ? [
      // The sky in its skin: a little from straight on, most where it is looked along.
@@ -104,7 +109,7 @@ if ( ! gl_FrontFacing ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.25 * d
      '  float lsF = lsFlat * lsFlat; lsF = lsF * lsF * lsFlat;',
      '  float lsHigh = smoothstep( -0.3, 0.7, dot( reflect( - geometryViewDir, geometryNormal ), lsUp ) );',
      '  vec3 lsSky = mix( 0.4 * hemisphereLights[ 0 ].groundColor, hemisphereLights[ 0 ].skyColor, lsHigh ) * RECIPROCAL_PI;',
-     '  reflectedLight.indirectSpecular += lsSky * vLeafAO * ( ' + f(skin.sky) + ' * ( 0.04 + 0.6 * lsF ) + ' + f(skin.down) + ' * lsFlat * lsFlat * lsFlat );'].join('\n') : '',
+     '  reflectedLight.indirectSpecular += lsSky * vLeafAO * ( uLeafSkin.z * ( 0.04 + 0.6 * lsF ) + uLeafSkin.w * lsFlat * lsFlat * lsFlat );'].join('\n') : '',
      '#endif'].join('\n'),
   ).replace(
     '#include <aomap_fragment>',

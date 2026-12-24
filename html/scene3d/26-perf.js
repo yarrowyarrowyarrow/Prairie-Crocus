@@ -27,6 +27,14 @@ function perfNow() {
 // Readable by a probe whether or not the box is showing.
 window.permaPerf = perfNow;
 
+// How long the yard took to come, and the last change of it (V4.86, 28h-quick.js).
+function _perfWaits() {
+  const q = window.permaQuick ? window.permaQuick() : null, s = (ms) => (ms / 1000).toFixed(ms < 10000 ? 2 : 0) + ' s';
+  if (!q || !q.opened_ms) return '';
+  return '<br>opened in ' + s(q.opened_ms)
+    + (q.change && q.change !== 'opening' ? ' \u00b7 last change (' + q.change + ') ' + s(q.change_ms) : '');
+}
+
 function _perfText() {
   const p = perfNow(), names = ['Stylised', 'Balanced', 'Lifelike'];
   return p.fps + ' frames a second \u00b7 ' + p.frame_ms + ' ms a frame (worst '
@@ -37,6 +45,7 @@ function _perfText() {
     + (window.permaRenderer ? '<br>' + (window.permaRenderer.name || '?') : '')
     + (window.permaAdapt && window.permaAdapt().taken.length
        ? '<br>turned down: ' + window.permaAdapt().taken.join(', ') : '')
+    + _perfWaits()
     + '<br><span style="opacity:.7">Ctrl+Shift+F hides this</span>';
 }
 

@@ -1,0 +1,490 @@
+"""
+src/scene3d_make_flow.py — the scenes the sliders ask for, made beside the 3D
+window (V4.86, F396).
+
+Design principle P4 — see docs/DESIGN_PHILOSOPHY.md (time is a design
+variable: a year, a month and an hour have to be as quick to look at as they
+are to think of).
+
+The owner, 24 December 2026, of the example park at Lifelike: *"the sliders are
+not smooth whatsoever"*. Timed that day in the app's own window: while the Time
+of year slider was dragged, the window's thread stood still for 85% of the time
+and for up to two seconds at a step. It was building the scene (a quarter of a
+second and more for 2,147 plants), writing 4 MB of it out, placing the animals
+and filling the lists beside the picture. The slider's handle is moved by that
+thread, and Qt puts the page's pictures on the screen from it, so the handle
+stuck and the view stopped with it.
+
+So the window's thread now says what it wants, and a thread of its own makes it:
+
+* **An hour is its light.** Nothing of a scene depends on the hour but its sun
+  and whether it is night (``scene_contract.light_at``; ``tests/
+  test_scene3d_make.py`` holds it), so an hour hands the page those two and
+  builds nothing.
+* **A month or a year is made beside the window**, from a copy of the design
+  taken when it last changed, and shown when it is there. The newest wins: a
+  slider dragged through six months builds what it has reached by the time the
+  thread is free.
+* **What was made is kept** (:data:`KEPT_CHARS`), so going back is no work, and
+  what was handed to the page to be made ready (``scene3d_ahead_flow``) is what
+  the slider shows when it gets there.
+* **What follows a picture** (the cards, the Fly door's list, *In this garden*:
+  ``scene3d_settle_flow``) is worked out there too.
+
+It is the same ``build_scene`` with the same answers: nothing is decided here
+that a scene built at once would decide differently. A still, a window that is
+not on the screen and an edit have theirs at once (:func:`push`).
+
+One thread, one job at a time. ``Maker.lock`` is held while anything is worked
+out that reads what the window keeps between scenes (its shade simulation, its
+catalogue's answers), so a scene made at once waits for the one in hand.
+**Whatever works there touches no widget**: what it found is handed to a function
+that runs on the window's thread.
+"""
+
+from __future__ import annotations
+
+import json
+import pickle
+import sys
+import threading
+from collections import OrderedDict, deque
+
+from PyQt6.QtCore import QObject, pyqtSignal
+
+from src.log import get_logger
+
+_log = get_logger("scene3d_make_flow")
+
+#: The scenes kept, by how long their texts are in all: six of the example park,
+#: sixty of a small yard.
+KEPT_CHARS = 24_000_000
+#: How long the window's thread may be kept waiting for its turn by the one that
+#: works, in seconds. (Python's own is five times that: with it every little
+#: thing the window does in Python, a label or a painted mark, waited 5 ms.)
+SWITCH_S = 0.001
+#: What it is while no such thread runs. (Read once: of two windows' threads the
+#: second would find the first one's.)
+_SWITCH_WAS = sys.getswitchinterval()
+#: Plants to a piece where a scene is written out: one call of the encoder is
+#: not interrupted, and the whole of a park is 50 ms of it.
+PIECE = 40
+#: How long the thread waits for more before it ends, in seconds.
+IDLE_S = 20.0
+#: Which of the jobs waiting goes first: what a slider asked for, what follows
+#: a picture, what is likely to be asked for next.
+ASKED, FOLLOWS, AHEAD = 0, 1, 2
+
+
+class Made:
+    """The scene of one ``moment`` (year, month) of one state of the
+    ``design``, at whatever hour it was made for."""
+
+    __slots__ = ("design", "moment", "scene", "_text", "wild")
+
+    def __init__(self, design: int, moment: tuple, scene: dict):
+        self.design, self.moment, self.scene = design, moment, scene
+        self._text = None
+        self.wild: dict = {}          # is it night -> (its animals, how many of each group)
+
+    @property
+    def text(self):
+        """The scene written out; None where it holds a number that JSON has
+        no word for."""
+        if self._text is None:
+            try:
+                self._text = written(self.scene)
+            except ValueError:
+                self._text = ""
+        return self._text or None
+
+
+def written(value) -> str:
+    """``json.dumps(value)``, to the letter, written in pieces, so that no
+    piece holds the window's thread for longer than a millisecond or so.
+    A number that JSON has no word for (``ValueError``) is the caller's to
+    say otherwise."""
+    out: list = []
+    _write(value, json.JSONEncoder(allow_nan=False).encode, out)
+    return "".join(out)
+
+
+def _write(value, encode, out: list) -> None:
+    if isinstance(value, dict) and value:
+        # A big one, or one that holds something big, member by member.
+        if len(value) > PIECE or any(isinstance(v, (dict, list)) for v in value.values()):
+            for n, (key, v) in enumerate(value.items()):
+                out.append(("{" if not n else ", ") + (encode(key) if isinstance(key, str)
+                                                       else encode({key: 0})[1:-4]) + ": ")
+                _write(v, encode, out)
+            out.append("}")
+            return
+    elif isinstance(value, list) and len(value) > PIECE:
+        for i in range(0, len(value), PIECE):
+            out.append(("[" if not i else ", ") + encode(value[i:i + PIECE])[1:-1])
+        out.append("]")
+        return
+    out.append(encode(value))
+
+
+class Maker(QObject):
+    """One thread that works for one 3D window, and what it has made."""
+
+    _answered = pyqtSignal()
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.lock = threading.RLock()
+        self._wake = threading.Condition()     # over the four below
+        self._jobs: list = []                  # [(rank, name, work, then)]
+        self._busy = None                      # the rank of the one in hand
+        self._thread = None
+        self._over = False
+        self._answers: deque = deque()         # [(then, answer)], for the window's thread
+        self._answered.connect(self._land)
+        # The design: how many states of it there have been, and a copy of this one.
+        self.design, self._packed, self._ground = 0, None, None
+        self._there = (0, None)                # the thread's own, unpacked
+        self.kept: OrderedDict = OrderedDict()     # moment -> Made
+        self.shown = None                      # the moment the page was last given
+        self.asked = None                      # the moment being made for the sliders
+
+    # ── the design ─────────────────────────────────────────────────────────
+
+    def take_design(self, project: dict, ground) -> None:
+        """The design (or the ground under it) may have changed: what is made
+        from here on is made of this."""
+        self.drop("asked", "animals", "after", "follows", "ahead")
+        self.design += 1
+        self.kept.clear()
+        self.shown = self.asked = None
+        self._ground = ground
+        try:
+            self._packed = pickle.dumps(project, -1)
+        except Exception:                                  # noqa: BLE001
+            self._packed = None                # (then every scene is made at once)
+            _log.exception("a design that cannot be copied")
+
+    def has_design(self) -> bool:
+        return self._packed is not None
+
+    def order(self, win, moment: tuple, *, night=None):
+        """The work that makes ``moment``: the design's scene then, and its
+        animals by day or by ``night``. For the thread."""
+        design, packed, ground = self.design, self._packed, self._ground
+        year, month = moment
+        when, memo, reads = win._when().replace(month=month), win._memo, win._reads
+
+        def work() -> Made:
+            made = self.kept.get(moment)
+            if made is None or made.design != design:
+                if self._there[0] != design:
+                    self._there = (design, pickle.loads(packed))
+                from src.scene_contract import build_scene
+                made = Made(design, moment, build_scene(
+                    self._there[1], year=year, elevation=ground, when=when, memo=memo))
+                _ = made.text                              # (written here, not when it is sent)
+            if night is not None and night not in made.wild:
+                made.wild[night] = animals(dict(made.scene, is_night=night), reads)
+            return made
+        return work
+
+    def keep(self, made: Made) -> None:
+        """Keep it, and let the longest unasked for go."""
+        if made.design != self.design or not made._text:
+            return
+        self.kept[made.moment] = made
+        self.kept.move_to_end(made.moment)
+        total = sum(len(m._text) for m in self.kept.values())
+        for moment in list(self.kept)[:-1]:
+            if total <= KEPT_CHARS:
+                break
+            total -= len(self.kept.pop(moment)._text)
+
+    # ── the thread ─────────────────────────────────────────────────────────
+
+    def beside(self, rank: int, name: str, work, then) -> None:
+        """``work()`` there, and ``then(its answer)`` here; ``None`` is the
+        answer of one that failed. Of the jobs of one ``name`` that wait, the
+        newest is the only one."""
+        with self._wake:
+            self._jobs = [j for j in self._jobs if j[1] != name]
+            self._jobs.append((rank, name, work, then))
+            self._over = False                 # (one that was to end after a long job goes on)
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._go_on, daemon=True,
+                                                name="the 3D window's scenes")
+                self._thread.start()
+            self._wake.notify_all()
+
+    def drop(self, *names) -> None:
+        """What waits under these names is not wanted any more."""
+        with self._wake:
+            self._jobs = [j for j in self._jobs if j[1] not in names]
+
+    def hurried(self, rank: int) -> bool:
+        """Whether something more pressing than ``rank`` waits: a long job asks,
+        and gives way."""
+        return any(j[0] < rank for j in list(self._jobs))
+
+    def _next(self, upto: int = AHEAD):
+        jobs = [j for j in self._jobs if j[0] <= upto]
+        if not jobs:
+            return None
+        job = min(jobs, key=lambda j: j[0])
+        self._jobs.remove(job)
+        return job
+
+    def _do(self, job) -> None:
+        _rank, name, work, then = job
+        with self.lock:
+            try:
+                answer = work()
+            except Exception:                              # noqa: BLE001
+                _log.exception("%s, beside the window", name)
+                answer = None
+        self._answers.append((then, answer))
+
+    def _go_on(self) -> None:
+        sys.setswitchinterval(min(_SWITCH_WAS, SWITCH_S))
+        try:
+            while True:
+                with self._wake:
+                    if not self._wake.wait_for(lambda: self._jobs or self._over, IDLE_S) or self._over:
+                        self._thread = None
+                        return
+                    job = self._next()
+                    self._busy = job[0]
+                self._do(job)
+                with self._wake:
+                    self._busy = None
+                    self._wake.notify_all()
+                try:
+                    self._answered.emit()
+                except RuntimeError:                       # the window has gone
+                    return
+        finally:
+            sys.setswitchinterval(_SWITCH_WAS)
+
+    def _land(self) -> None:
+        """The answers, on the window's thread. From a signal, so nothing may
+        escape (an exception out of a Qt slot ends the process)."""
+        while self._answers:
+            then, answer = self._answers.popleft()
+            try:
+                then(answer)
+            except Exception:                              # noqa: BLE001
+                _log.exception("what was made beside the 3D window")
+
+    def finish(self, upto: int = ASKED) -> None:
+        """All that waits up to that rank, and what it brings with it, now:
+        something is about to read it."""
+        while True:
+            with self._wake:
+                self._wake.wait_for(lambda: self._busy is None or self._busy > upto)
+                job = self._next(upto)
+            if job is not None:
+                self._do(job)
+            elif not self._answers:
+                return
+            self._land()
+
+    def stop(self) -> None:
+        """The window closed: nothing more, and the thread ends."""
+        with self._wake:
+            self._jobs, self._over, thread = [], True, self._thread
+            self._wake.notify_all()
+        if thread is not None:
+            thread.join(3.0)
+        self._answers.clear()
+        self.asked = None
+
+
+def animals(scene: dict, reads) -> tuple:
+    """Ambient wildlife: the animals the design's plants support, placed on the
+    plants they use (V2.12), and how many of each group they support. They
+    follow the year, the month and whether it is night, from the catalogue's
+    answers kept while the same kinds stand (V4.45). A data hiccup never breaks
+    the scene."""
+    try:
+        from src.scene_contract import standing_plants
+        from src.scene_wildlife import wildlife_for_scene
+        ids = [p["plant_id"] for p in standing_plants(scene) if p.get("plant_id")]
+        return wildlife_for_scene(scene, reads=reads), reads.support_by_taxon(ids)
+    except Exception:                                      # noqa: BLE001
+        return [], None
+
+
+# ── the window's side ───────────────────────────────────────────────────────
+
+def attach(win) -> None:
+    """Give the window its maker."""
+    win._maker = Maker(win)
+    win._page_busy = False                # whether the page has a scene it has not shown yet
+    win.viewer.bridge.scene_shown.connect(lambda: setattr(win, "_page_busy", False))
+
+
+def moment_of(win) -> tuple:
+    return int(win._year.value()), int(win._month.value())
+
+
+def _light(win, scene: dict) -> dict:
+    from src.scene_contract import light_at
+    return light_at(scene.get("origin") or {}, win._when())
+
+
+def push(win, *, now: bool = False) -> None:
+    """The design as it is, at the moment the sliders say, made here and at
+    once: an opened window's, a still's (``now``: built at once by the page
+    too, which a camera is about to be placed in)."""
+    maker = win._maker
+    maker.take_design(win._main._project, win._elevation)
+    from src.scene_contract import build_scene
+    with maker.lock:
+        year, month = moment_of(win)
+        made = Made(maker.design, (year, month), build_scene(
+            win._main._project, year=year, elevation=win._elevation,
+            when=win._when(), memo=win._memo))
+        made.wild[bool(made.scene.get("is_night"))] = animals(made.scene, win._reads)
+    show(win, made, now=now)
+
+
+def changed(win) -> None:
+    """The design, or the ground under it, is not what it was: its scene,
+    beside the window where one stands already."""
+    if _stands(win):
+        win._maker.take_design(win._main._project, win._elevation)
+        slide(win)
+    else:
+        win._push_scene()
+
+
+def _stands(win) -> bool:
+    return win.isVisible() and getattr(win, "_scene", None) is not None
+
+
+def slide(win) -> None:
+    """A slider moved, and the design is what it was."""
+    maker, moment = win._maker, moment_of(win)
+    if not _stands(win) or not maker.has_design():
+        win._push_scene()
+        return
+    maker.asked = None
+    maker.drop("asked")                       # whatever it was, the slider is not there any more
+    if moment == maker.shown:
+        _move_light(win)
+        return
+    made = maker.kept.get(moment)
+    if made is not None:
+        show(win, made)
+        return
+    if maker.shown is not None:               # its light at once, on what stands: its plants follow
+        _move_light(win, alone=True)
+    maker.asked = moment
+    maker.beside(ASKED, "asked",
+                 maker.order(win, moment, night=_light(win, win._scene)["is_night"]),
+                 lambda made: _arrived(win, made))
+
+
+def _arrived(win, made) -> None:
+    """What a slider asked for is made."""
+    maker = win._maker
+    if made is None:                          # it failed: said where it always was
+        maker.asked = None
+        win._push_scene()
+        return
+    maker.keep(made)
+    if made.design != maker.design or not win.isVisible():
+        return
+    here = made.moment == moment_of(win)
+    if here:
+        maker.asked = None
+    # One the slider has passed by is worth showing only to a page with nothing better to do.
+    if made.moment != maker.shown and (here or not win._page_busy):
+        show(win, made)
+
+
+def after(win, what) -> None:
+    """``what()`` once the page has been given the scene a slider asked for:
+    at once where none is on its way."""
+    if win._maker.asked is None:
+        what()
+    else:
+        win._maker.beside(ASKED, "after", lambda: True, lambda _: what())
+
+
+def show(win, made: Made, *, now: bool = False) -> None:
+    """A scene, at the hour the slider says, to the viewer: shown when it is
+    ready, the newest first, or built at once with ``now``; and what of the
+    window goes with it."""
+    from src import scene3d_rain_flow as rain_flow
+    from src import scene3d_settle_flow as settle_flow
+    from src import scene3d_stops as stops
+    maker, (year, month) = win._maker, made.moment
+    maker.shown = made.moment
+    scene = dict(made.scene, **_light(win, made.scene))
+    # The year moved since the last push: the viewer grows the plants
+    # from the size they were shown at (V4.12, F311, 05b-grow.js). Only
+    # then: a probe or a still gets the scene as it is.
+    if getattr(win, "_pushed_year", None) not in (None, year):
+        scene["ease_growth"] = True
+    win._pushed_year = year
+    # Keep the origin and the built scene for the creature list, the
+    # tour and In this garden.
+    win._last_origin = scene.get("origin")
+    win._marks.place(win._last_origin, month)
+    win._lay_month_track(scene)
+    win._scene = scene
+    win._page_busy = not now
+    (win.viewer.apply_scene if now else win.viewer.offer_scene)(scene, made.text)
+    maker.keep(made)
+    rain_flow.push(win)         # the downspouts' water (V4.15, F330)
+    win.view_bar.set_view_available(
+        "house", "house" in (scene.get("views") or {}), stops.NO_HOUSE)
+    win.when_bar.set_season_basis((scene.get("season") or {}).get("basis", ""))
+    first = scene.get("origin") != win._shown_origin
+    if first:
+        win._shown_origin = scene.get("origin")
+        win._on_new_design(scene)
+    _animals_for(win, made)
+    # Once the picture is shown: the Fly door's list, the cards, and In
+    # this garden (V4.86, F396).
+    settle_flow.after_push(win, now=now, first=first)
+
+
+def _move_light(win, *, alone: bool = False) -> None:
+    """The hour the slider says, over what stands. Its animals go with it from
+    day to night and back, but where it goes ``alone``, ahead of its scene."""
+    light, scene = _light(win, win._scene), win._scene
+    if all(scene.get(k) == v for k, v in light.items()):
+        return
+    win._scene = dict(scene, **light)
+    win.viewer.move_light(light)
+    made = win._maker.kept.get(win._maker.shown)
+    if not alone and made is not None and light["is_night"] != bool(scene.get("is_night")):
+        _animals_for(win, made)
+
+
+def _animals_for(win, made: Made) -> None:
+    """The animals of the day or of the night, whichever it is: here if they
+    are placed already, and when they are if not."""
+    maker, night = win._maker, bool(win._scene.get("is_night"))
+    if night in made.wild:
+        win.viewer.set_wildlife(*made.wild[night])
+        return
+
+    def then(got) -> None:
+        if (got is not None and got.design == maker.design and got.moment == maker.shown
+                and bool(win._scene.get("is_night")) == night):
+            win.viewer.set_wildlife(*got.wild[night])
+    maker.beside(ASKED, "animals", maker.order(win, made.moment, night=night), then)
+
+
+def finish(win) -> None:
+    """What a slider asked for and the page has not been given yet, now."""
+    win._maker.finish(ASKED)
+
+
+def stop(win) -> None:
+    """The window closed."""
+    win._maker.stop()

@@ -220,18 +220,18 @@ function _wbMask(arch, petals, share, florets) {
 // Lit as a petal is (15-florets.js floretMaterial): it takes the sun, lifts a
 // little in its own colour, and lets light through.
 function _wbMaterial(mk) {
-  if (mk.mat && mk.night === !!sceneNight) return mk.mat;
+  if (mk.mat) return mk.mat;
   const mat = new THREE.MeshStandardMaterial({
     roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide,
     alphaMap: mk.map, alphaTest: mk.test });
   if (mk.shade) { mat.map = mk.shade; mat.color.setScalar(255 / CARD_NEUTRAL); }   // its relief (V4.34)
-  const lift = sceneNight ? '0.45' : '0.22';
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uLift = PETAL_LIFT;
+    shader.fragmentShader = 'uniform float uLift;\n' + shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       ['#include <emissivemap_fragment>',
        '#ifdef USE_INSTANCING_COLOR',
-       '  totalEmissiveRadiance += vInstanceColor * ' + lift + ';',
+       '  totalEmissiveRadiance += vInstanceColor * uLift;',
        '#endif'].join('\n'));
     // A card whose cluster is drawn as flowers just now is collapsed here, not
     // moved: its matrix stays what every other chunk reads (15h-clusters.js).
@@ -239,9 +239,8 @@ function _wbMaterial(mk) {
       '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
   };
-  mat.customProgramCacheKey = () => 'woodybloom-g' + lift;
-  mk.mat = mat; mk.night = !!sceneNight;
-  return mat;
+  mat.customProgramCacheKey = () => 'woodybloom-g';
+  return (mk.mat = mat);
 }
 
 // A card a unit wide and a unit tall standing on the origin, or two crossed.

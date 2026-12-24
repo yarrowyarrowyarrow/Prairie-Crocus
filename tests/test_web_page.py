@@ -89,7 +89,9 @@ class BothViewsAreGuarded(unittest.TestCase):
         self.assertIn("class _LoggingPage(GuardedPage):", text)
         self.assertIn("self.setPage(_LoggingPage(self))", text)
         three = (_ROOT / "src" / "map3d_widget.py").read_text(encoding="utf-8")
-        self.assertIn("self.setPage(_LoggingPage(self))", three)
+        # Made by viewer_profile.page, on the 3D view's own profile (V4.86).
+        self.assertIn("self.setPage(viewer_profile.page(_LoggingPage, self))",
+                      three)
 
     def test_no_other_view_is_made_with_a_bare_page(self):
         for path in (_ROOT / "src").rglob("*.py"):

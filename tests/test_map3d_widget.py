@@ -111,6 +111,8 @@ class TestMap3DWidget(unittest.TestCase):
         scene = {"version": 1, "bounds": {}, "plants": []}
         w.apply_scene(scene)
         self.assertEqual(captured, [map3d_js.set_scene(scene)])
+        w.offer_scene(scene)                # the sliders' way (V4.86)
+        self.assertEqual(captured[1:], [map3d_js.offer_scene(scene)])
         self.assertFalse(hasattr(w, "capture_ortho"))
         w.deleteLater()
 

@@ -57,6 +57,8 @@ The other shared pieces
   string).
 - ``parsed(path)``: a source file's text and tree, once a process, for the
   guards that walk ``src/`` several times.
+- ``sent_scene(js)``: the scene in a message to the 3D page, read as the page
+  reads it.
 
 ``tests/test_suite_setup.py`` counts the modules that still write their own
 database redirection or ``QApplication``, and that count only falls: a module
@@ -71,6 +73,7 @@ import gc
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -213,6 +216,20 @@ def run_node(script: str):
     if proc.returncode != 0:
         raise AssertionError(f"node failed: {proc.stderr}")
     return json.loads(proc.stdout)
+
+
+def sent_scene(js: str) -> "dict | None":
+    """The scene (or the cards) in one of ``src/map3d_js.py``'s calls, as the
+    page reads it: ``JSON.parse('…')``, with its light laid over it where that
+    is said apart (V4.86). None for a call that carries none."""
+    m = re.search(r"JSON\.parse\('((?:[^'\\]|\\.)*)'\)", js, re.S)
+    if m is None:
+        return None
+    scene = json.loads(re.sub(r"\\(.)", r"\1", m.group(1), flags=re.S))
+    light = re.match(r", (\{.*\})\)", js[m.end():], re.S)
+    if light:
+        scene.update(json.loads(light.group(1)))
+    return scene
 
 
 def by_rule(scene: dict) -> dict:

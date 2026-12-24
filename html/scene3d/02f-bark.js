@@ -47,13 +47,13 @@ function _bkField(S, seed, fx, fy) {
     const f = x * fx / w, i = Math.floor(f);
     xi[x] = i % fx; xj[x] = (i + 1) % fx; xt[x] = ease(f - i);
   }
-  for (let y = 0; y < h; y++) {
-    const f = y * fy / h, j = Math.floor(f), t = ease(f - j), a = (j % fy) * fx, b = ((j + 1) % fy) * fx;
-    for (let x = 0; x < w; x++) {
-      const p = g[a + xi[x]], q = g[a + xj[x]], r = g[b + xi[x]], s = g[b + xj[x]], u = xt[x];
-      const m = p + (q - p) * u, n = r + (s - r) * u;
-      out[y * w + x] = m + (n - m) * t;
-    }
+  // One row of cells drawn out across the sheet, which every line between it and the next is made of.
+  const drawn = (j, row) => { const a = (j % fy) * fx; for (let x = 0; x < w; x++) { const p = g[a + xi[x]]; row[x] = p + (g[a + xj[x]] - p) * xt[x]; } return row; };
+  let at = -1, m = new Float64Array(w), n = new Float64Array(w);
+  for (let y = 0, k = 0; y < h; y++) {
+    const f = y * fy / h, j = Math.floor(f), t = ease(f - j);
+    if (j !== at) { if (j === at + 1 && at >= 0) { const was = m; m = n; n = drawn(j + 1, was); } else { drawn(j, m); drawn(j + 1, n); } at = j; }
+    for (let x = 0; x < w; x++, k++) out[k] = m[x] + (n[x] - m[x]) * t;
   }
   return out;
 }
@@ -96,11 +96,11 @@ function _bkCells(S, seed, cx, cy, jitter, bendX, bendY, bend) {
       const n = y * w + x;
       const fx = x * cx / w + (bendX ? (bendX[n] - 0.5) * bend : 0), fy = y * cy / h + (bendY ? (bendY[n] - 0.5) * bend : 0);
       const ix = Math.floor(fx), iy = Math.floor(fy);
-      let d1 = 9, d2 = 9, id = -1;
-      for (let j = -1; j <= 1; j++) {
-        for (let i = -1; i <= 1; i++) {
-          const gx = ((ix + i) % cx + cx) % cx, gy = ((iy + j) % cy + cy) % cy, c = gy * cx + gx;
-          const dx = ix + i + px[c] - fx, dy = iy + j + py[c] - fy, d = Math.sqrt(dx * dx + dy * dy);
+      let d1 = 9, d2 = 9, id = -1, gy = ((iy - 1) % cy + cy) % cy;
+      const left = ((ix - 1) % cx + cx) % cx;
+      for (let j = -1; j <= 1; j++, gy = gy + 1 === cy ? 0 : gy + 1) {
+        for (let i = -1, gx = left; i <= 1; i++, gx = gx + 1 === cx ? 0 : gx + 1) {
+          const c = gy * cx + gx, dx = ix + i + px[c] - fx, dy = iy + j + py[c] - fy, d = Math.sqrt(dx * dx + dy * dy);
           // (A cell is not its own neighbour: in a single row each met its copy across a dark line.)
           if (d < d1) { if (c !== id) d2 = d1; d1 = d; id = c; } else if (d < d2 && c !== id) d2 = d;
         }
@@ -513,11 +513,12 @@ function barkBytes(name, px) {
 }
 
 const _BK_MADE = new Map();
-// The two textures of a sheet, painted when first worn.
-function barkSheet(name) {
+// The two textures of a sheet, painted when first worn; or of `b`, one that a thread has painted (28g-ahead.js).
+function barkHas(name) { return _BK_MADE.has(name); }
+function barkSheet(name, b) {
   let got = _BK_MADE.get(name);
   if (got) return got;
-  const b = barkBytes(name);
+  b = b || barkBytes(name);
   const tex = (data) => {
     const t = new THREE.DataTexture(data, b.w, b.h, THREE.RGBAFormat, THREE.UnsignedByteType);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -552,7 +553,7 @@ function barkSheet(name) {
 // the same dashes at its foot.
 function woodStart(B) { return (B.wd.length * 0.0618034) % 9; }
 function woodGirths(a, b, ra, rb) {
-  const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 6.28318;
+  const d = _lbLen(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 6.28318;
   return Math.abs(ra - rb) < 1e-6 ? d / Math.max(1e-5, ra) : d * Math.log(ra / rb) / (ra - rb);
 }
 
@@ -577,16 +578,15 @@ const WOOD_ORDER = 51;
 
 // The way across a twig that runs along `T`, as the shader works it out too.
 function _bkAcross(T) {
-  const k = Math.hypot(T[2] + 1e-4, T[0]);
+  const k = _lbLen2(T[2] + 1e-4, T[0]);
   return [(T[2] + 1e-4) / k, 0, -T[0] / k];
 }
 function woodStrip(B, a, b, ra, rb, shade) {
-  const S = _bkAcross(_lbUnit(_lbAdd(b, a, -1))), base = B.pos.length / 3, start = woodStart(B);
-  for (const [q, along, r] of [[a, start, ra], [b, start + woodGirths(a, b, ra, rb), rb]]) {
-    for (const s of [-1, 1]) {
-      B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
-      B.col.push(shade, shade, shade); B.wd.push(s * WOOD_STRIP, 0, along, r);
-    }
+  const S = _bkAcross(_lbUnit(_lbAdd(b, a, -1))), base = B.pos.length / 3, start = woodStart(B), end = start + woodGirths(a, b, ra, rb);
+  for (let k = 0; k < 4; k++) {
+    const q = k < 2 ? a : b, r = k < 2 ? ra : rb, s = k % 2 ? 1 : -1;
+    B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
+    B.col.push(shade, shade, shade); B.wd.push(s * WOOD_STRIP, 0, k < 2 ? start : end, r);
   }
   B.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
 }
@@ -594,7 +594,7 @@ function woodStrip(B, a, b, ra, rb, shade) {
 // as they stand out either side, which the shader cuts into prickles (`_bkComb`)
 // at the cane's edges, where they are seen. Two triangles for any number.
 function woodComb(B, a, b, ra, rb, far) {
-  const d = _lbAdd(b, a, -1), S = _bkAcross(_lbUnit(d)), base = B.pos.length / 3, len = Math.hypot(d[0], d[1], d[2]);
+  const d = _lbAdd(b, a, -1), S = _bkAcross(_lbUnit(d)), base = B.pos.length / 3, len = _lbLen(d[0], d[1], d[2]);
   for (const [q, along, r] of [[a, far, ra], [b, far + len, rb]]) {
     for (const s of [-1, 1]) {
       B.pos.push(q[0] + S[0] * s * r, q[1], q[2] + S[2] * s * r);
@@ -611,7 +611,7 @@ function woodFrame(g, B, sxz) {
   const P = g.attributes.position.array, N = g.attributes.normal.array;
   const W = new Float32Array(B.wd.length);
   for (let i = 0; i < W.length; i++) W[i] = i % 4 === 3 ? B.wd[i] * sxz : B.wd[i];
-  const mid = (a, b) => [0, 1, 2].map(k => (P[3 * a + k] + P[3 * b + k]) / 2);
+  const mid = (a, b) => [(P[3 * a] + P[3 * b]) / 2, (P[3 * a + 1] + P[3 * b + 1]) / 2, (P[3 * a + 2] + P[3 * b + 2]) / 2];
   for (let i = 0; i < W.length / 4;) {
     const kind = Math.abs(W[4 * i]);
     if (kind < 5) { i++; continue; }
@@ -647,10 +647,11 @@ const BARK_LOOKS = {
 };
 for (const k in BARK_LOOKS) BARK_LOOKS[k].key = k;
 
-const _bkVec = (c) => {
-  if (typeof c === 'number') return 'vec3(' + c.toFixed(4) + ')';
+// A look's colour as its three numbers.
+const _bkRgb = (c) => {
+  if (typeof c === 'number') return [0, 1, 2].map(() => Number(c.toFixed(4)));
   const q = new THREE.Color(c);
-  return 'vec3(' + [q.r, q.g, q.b].map(x => x.toFixed(5)).join(', ') + ')';
+  return [q.r, q.g, q.b].map((x) => Number(x.toFixed(5)));
 };
 
 const _BK_FRAG = [
@@ -687,7 +688,7 @@ const _BK_FRAG = [
 // How many pixels high the picture being drawn is (set by the material as it is drawn).
 const BARK_VIEW = { value: 800 };
 
-const _BK_VERT = ['attribute vec4 aWood;', 'uniform float uBkView;', 'varying vec4 vWood;', 'varying float vWoodUp;',
+const _BK_VERT = ['attribute vec4 aWood;', 'uniform float uBkView;', 'uniform float uBkComb;', 'varying vec4 vWood;', 'varying float vWoodUp;',
                   'varying float vWoodThin;', ''].join('\n');
 const _BK_VERT_AT = [
   '#include <begin_vertex>',
@@ -705,7 +706,7 @@ const _BK_VERT_AT = [
   '  transformed -= normalize(vec3(normal.z + 1e-4, 0.0, -normal.x)) * bkSide * aWood.w;',
   '  vWood = vec4(0.5, 0.87 * bkSide, vWood.z, vWood.w);',
   '}'].join('\n');
-// (`BK_COMB`: how far a cane's longest prickle stands out, metres; applyBark.)
+// (`uBkComb`: how far a cane's longest prickle stands out, metres; applyBark.)
 const _BK_VERT_FACE = [
   '#include <project_vertex>',
   'if (bkKind > 5.0) {',
@@ -720,7 +721,7 @@ const _BK_VERT_FACE = [
   // Half a pixel and a little, in metres where the twig is.
   '  float bkR = aWood.w * bkWide, bkLeast = 1.1 * bkFar / (projectionMatrix[1][1] * uBkView);',
   '  if (bkKind > 15.0) {',                                  // a comb: how far across it, the cane's own radius, how far along, and its mark
-  '    vWood = vec4(bkSide * (bkR + BK_COMB), bkR, aWood.z * bkTall + bkOwn, -2.0); bkR += BK_COMB;',
+  '    vWood = vec4(bkSide * (bkR + uBkComb), bkR, aWood.z * bkTall + bkOwn, -2.0); bkR += uBkComb;',
   '  } else if (bkR < bkLeast) { vWoodThin = clamp(bkR / bkLeast, 0.25, 1.0); bkR = bkLeast; }',
   '  mvPosition.xyz += bkS * bkSide * bkR;',
   '  gl_Position = projectionMatrix * mvPosition;',
@@ -730,38 +731,52 @@ const _BK_VERT_FACE = [
 // A comb cut into its prickles: one in each stretch of cane `every` long and on
 // each side, its own length and place, a little turned down, tapering to a
 // point. Finer than the screen can draw they are the haze they add up to.
-function _bkComb(K) {
-  const f = (x) => x.toFixed(6), c = new THREE.Color(K.hex), all = f(2 * K.wide / K.every * 1.5);
+// (`num`: writes a number down where the program will find it, and says where that is; `per`: for
+// what is to be divided by it: barkWords.)
+function _bkComb(K, num, per) {
+  const f = (x) => num(x, 6);
+  const c = new THREE.Color(K.hex), all = f(2 * K.wide / K.every * 1.5);
   return ['if (vWood.w < -1.5) {',
     '  float cbOut = abs(vWood.x) - vWood.y, cbSide = vWood.x < 0.0 ? 0.0 : 17.0;',
-    '  float cbAt = vWood.z / ' + f(K.every) + ' + cbOut * ' + f(0.35 / K.every) + ' + cbSide * 0.29, cbNo = floor(cbAt);',
+    '  float cbAt = vWood.z * ' + per(K.every, 6) + ' + cbOut * ' + f(0.35 / K.every) + ' + cbSide * 0.29, cbNo = floor(cbAt);',
     '  vec3 cbH = fract(sin(vec3(cbNo + cbSide) * vec3(12.9898, 78.233, 39.425)) * 43758.5453);',
     '  float cbLong = mix(' + f(K.len[0]) + ', ' + f(K.len[1]) + ', cbH.x), cbX = abs(cbAt - cbNo - 0.5 - (cbH.y - 0.5) * 0.5) * ' + f(K.every) + ';',
     '  float cbPx = max(1e-6, length(vec2(length(dFdx(vWood.xz)), length(dFdy(vWood.xz)))) * 0.7);',
     '  float cbHalf = ' + f(K.wide) + ' * max(0.0, 1.0 - cbOut / cbLong);',
     '  float cbOne = clamp(0.5 + (cbHalf - cbX) / cbPx, 0.0, 1.0) * min(1.0, 2.0 * cbHalf / cbPx);',
-    '  float cbMany = ' + all + ' * max(0.0, 1.0 - cbOut / ' + f(0.5 * (K.len[0] + K.len[1])) + ');',
-    '  float cbA = cbOut < 0.0 ? 0.0 : mix(cbOne, cbMany, smoothstep(0.35, 0.9, cbPx / ' + f(K.every) + '));',
+    '  float cbMany = ' + all + ' * max(0.0, 1.0 - cbOut * ' + per(0.5 * (K.len[0] + K.len[1]), 6) + ');',
+    '  float cbA = cbOut < 0.0 ? 0.0 : mix(cbOne, cbMany, smoothstep(0.35, 0.9, cbPx * ' + per(K.every, 6) + '));',
     '  if (cbA < 0.04) discard;',
-    '  diffuseColor = vec4(' + [c.r, c.g, c.b].map(x => x.toFixed(4)).join(', ') + ', cbA); diffuseColor.rgb *= 0.75 + 0.5 * cbH.z;',
+    '  diffuseColor = vec4(' + [c.r, c.g, c.b].map(x => num(x, 4)).join(', ') + ', cbA); diffuseColor.rgb *= 0.75 + 0.5 * cbH.z;',
     '}'];
 }
 
-// Put a bark on a compiling material. `spec` as BARK_LOOKS' rows.
-function applyBark(shader, spec) {
-  const sheets = [], id = (name) => {
+// What a program says of a bark, `spec` as BARK_LOOKS' rows: its `text`, the
+// `sheets` it reads, in their order, and its `numbers`, which are handed to it in
+// one list (`uBk`) and not written into it (01b-surface.js). So barks that are put
+// together the same way are one program, whatever their colours and girths: `key`
+// tells the ways apart, being drawn from the text itself. (`per`: what is divided by a
+// number is handed its inverse and multiplied, as a compiler does with one that is
+// written in: it is quicker, and the same to the last bit.)
+const _BK_WORDS = new Map();             // spec.key -> {text, sheets, numbers, key}
+function barkWords(spec) {
+  let w = _BK_WORDS.get(spec.key);
+  if (w) return w;
+  const sheets = [], numbers = [], id = (name) => {
     let i = sheets.indexOf(name);
     if (i < 0) { i = sheets.length; sheets.push(name); }
     return i;
   };
-  const num = (x) => x.toFixed(5), all = spec.looks.concat(spec.foot ? [spec.foot] : []);
+  const put_ = (v) => { const i = numbers.push(v) - 1; return 'uBk[' + (i >> 2) + '].' + 'xyzw'[i & 3]; };
+  const num = (x, places) => put_(Number(x.toFixed(places || 5))), per = (x, places) => put_(1 / Math.fround(Number(x.toFixed(places || 5))));
+  const vec = (c) => 'vec3(' + _bkRgb(c).map((x) => num(x)).join(', ') + ')';
   const read = (L) => {
     const K = BARK_SHEETS[L.sheet], i = id(L.sheet);
     return 'bkRead(uBkSkin' + i + ', uBkRel' + i + ', ' + num(K.T * (L.grow || 1)) + ', ' + num(K.tall) + ', bkAt, bkGirth);';
   };
-  const paint = (L) => 'bkPaint(' + [L.face[0], L.face[1], L.under, L.mark].map(_bkVec).join(', ') + ')';
+  const paint = (L) => 'bkPaint(' + [L.face[0], L.face[1], L.under, L.mark].map(vec).join(', ') + ')';
   const lg = (r) => num(Math.log2(r));
-  const span = (L) => 'clamp((bkLog - ' + lg(L.from[0]) + ') / ' + num(Math.log2(L.from[1] / L.from[0])) + ', 0.0, 1.0)';
+  const span = (L) => 'clamp((bkLog - ' + lg(L.from[0]) + ') * ' + per(Math.log2(L.from[1] / L.from[0])) + ', 0.0, 1.0)';
   const over = (L) => 'bkOver(bkT, uBkRel' + id(L.sheet) + ', bkAt, ' + num(BARK_SHEETS[L.sheet].tall) + ')';
   const put = 'bkCol = mix(bkCol, bkNew, bkW); bkTilt = mix(bkTilt, bkR.xy * 2.0 - 1.0, bkW); bkDull = mix(bkDull, bkR.z, bkW);';
   const code = ['if (vWood.w > 0.0) {',
@@ -783,28 +798,40 @@ function applyBark(shader, spec) {
   });
   if (spec.foot) {
     const L = spec.foot;
-    code.push('  bkT = ' + span(L) + ' * clamp(1.25 * (1.0 - vWoodUp / ' + num(L.up) + '), 0.0, 1.0);',
+    code.push('  bkT = ' + span(L) + ' * clamp(1.25 * (1.0 - vWoodUp * ' + per(L.up) + '), 0.0, 1.0);',
               '  if (bkT > 0.0) { ' + read(L) + ' bkNew = ' + paint(L) + '; bkW = ' + over(L) + '; ' + put + ' }');
   }
   if (spec.twig) {
     code.push('  bkW = 1.0 - smoothstep(' + num(spec.twig[1]) + ', ' + num(spec.twig[2]) + ', bkRad);',
-              '  bkCol = mix(bkCol, ' + _bkVec(spec.twig[0]) + ', bkW); bkTilt *= 1.0 - bkW; bkDull = mix(bkDull, 0.85, bkW);');
+              '  bkCol = mix(bkCol, ' + vec(spec.twig[0]) + ', bkW); bkTilt *= 1.0 - bkW; bkDull = mix(bkDull, 0.85, bkW);');
   }
   // `lift`: the stems are shaded darker than one toward the plant's middle, so
   // a colour read off a photograph is given that back.
   code.push('  diffuseColor.rgb *= bkCol' + (spec.lift ? ' * ' + num(spec.lift) : '') + ';', '}',
-            'diffuseColor.a = vWoodThin;', ...(spec.prickles ? _bkComb(spec.prickles) : []));
+            'diffuseColor.a = vWoodThin;', ...(spec.prickles ? _bkComb(spec.prickles, num, per) : []));
+  const list = new Float32Array(4 * Math.ceil(numbers.length / 4)), text = code.join('\n');
+  list.set(numbers);
+  let mark = 5381;
+  for (let i = 0; i < text.length; i++) mark = Math.imul(mark, 33) ^ text.charCodeAt(i);
+  w = { text: text, sheets: sheets, numbers: list, key: sheets.length + '.' + list.length / 4 + '.' + text.length + '.' + (mark >>> 0).toString(36) };
+  _BK_WORDS.set(spec.key, w);
+  return w;
+}
+// Put a bark on a compiling material.
+function applyBark(shader, spec) {
+  const { text, sheets, numbers } = barkWords(spec);
   sheets.forEach((name, i) => {
     const t = barkSheet(name);
     shader.uniforms['uBkSkin' + i] = { value: t.skin };
     shader.uniforms['uBkRel' + i] = { value: t.relief };
   });
+  shader.uniforms.uBk = { value: numbers }; shader.uniforms.uBkComb = { value: spec.prickles ? Number(spec.prickles.len[1].toFixed(5)) : 0 };
   shader.uniforms.uBkView = BARK_VIEW; shader.uniforms.uBkSnow = typeof SNOW_ON !== 'undefined' ? SNOW_ON : { value: 0 };      // 02j-snow.js
-  shader.vertexShader = '#define BK_COMB ' + (spec.prickles ? spec.prickles.len[1] : 0).toFixed(5) + '\n' + _BK_VERT + shader.vertexShader
+  shader.vertexShader = _BK_VERT + shader.vertexShader
     .replace('#include <begin_vertex>', _BK_VERT_AT).replace('#include <project_vertex>', _BK_VERT_FACE);
   shader.fragmentShader = sheets.map((n, i) => 'uniform sampler2D uBkSkin' + i + ';\nuniform sampler2D uBkRel' + i + ';\n').join('')
-    + _BK_FRAG + '\n' + shader.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + code.join('\n'))
+    + 'uniform vec4 uBk[' + numbers.length / 4 + '];\n' + _BK_FRAG + '\n' + shader.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + text)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (vWood.w > 0.0) roughnessFactor = bkDull;')
       // Its relief, lit: the sheet's slopes on the stem's own face, by how the turn and the length run on the screen.
       .replace('#include <normal_fragment_maps>', ['#include <normal_fragment_maps>', '{',

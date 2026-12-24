@@ -148,7 +148,9 @@ def _run_garden_probe():
              "--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
              "--use-angle=swiftshader", "--virtual-time-budget=45000",
              "--dump-dom", url],
-            capture_output=True, text=True, timeout=240, encoding="utf-8")
+            # (240 s until V4.86. GitHub's machine took longer over it for
+            # V4.85, and what runs out of time here is a skip, one over the limit.)
+            capture_output=True, text=True, timeout=600, encoding="utf-8")
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
     finally:

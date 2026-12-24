@@ -82,6 +82,10 @@ def main():
     app.setApplicationVersion("1.0.0")
     app.setOrganizationName("PermaDesign")
 
+    # What the 3D view's browser may keep between launches (V4.86, F396).
+    from src import viewer_profile
+    viewer_profile.install(app)
+
     # One ring that follows keyboard focus in every window, the start screen
     # included (F195, V3.02): the panels' own stylesheets remove Qt's.
     # V3.05: an exception escaping a button's code is logged and reported,

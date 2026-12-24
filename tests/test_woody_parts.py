@@ -95,12 +95,18 @@ def _all_code():
     return _layer() + "".join(_js(c) for c in _family_chunks())
 
 
+def _lengths():
+    """``Math.hypot`` by our own hand (V4.86): 03c-leafy.js's two functions."""
+    code = _js("03c-leafy.js")
+    return code[code.index("function _lbLen2("):code.index("function _lbUnit(")]
+
+
 def _with_three(body):
     """A Node script: the vendored three.js as ``THREE``, the stubs' other
     names, the kit, the layer and the families' chunks, then ``body``."""
     code = _all_code()
     end = code.index("};\n", code.index(_MODULE)) + 3
-    code = code[:code.index(_MODULE)] + code[end:]
+    code = code[:code.index(_MODULE)] + code[end:] + _lengths()
     return ("(async () => {\nconst THREE = await import(%s);\n%s\n%s\n})()"
             ".catch((e) => { console.error(e); process.exit(1); });" % (json.dumps(_CORE.as_uri()), code, body))
 
@@ -259,13 +265,14 @@ class WhereItIsWired(unittest.TestCase):
         woody, crowns = _js("03d-woody.js"), _js("03e-crowns.js")
         self.assertIn("function woodySites(P, pts, feet, sxz, sy, floor)", woody)
         self.assertIn("G.tips.push(_lbAdd(at, T, hh)); G.feet.push(at);", woody)
-        for line in ("foliageGeo.userData.sites = woodySites(P, G.tips, G.feet,", "stemGeo.userData.sites = woodySites("):
+        for line in ("woodyTwigs(foliageGeo, P, G.tips, G.feet, sxz, sy, low);",
+                     "woodyTwigs(stemGeo, P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, low);",
+                     "once('crown', () => woodyEnds(W, pts(), W.sxz, W.sy, W.floor));",
+                     "once('sites', () => woodySites(W, pts(), feet(), W.sxz, W.sy, W.floor));"):
             self.assertIn(line, woody)
-        for line in ("foliageGeo.userData.sites = woodySites(P, G.tips, G.feet,", "branchGeo.userData.sites = woodySites("):
+        for line in ("woodyTwigs(foliageGeo, P, G.tips, G.feet, sxz, sy, P.base * 0.9);",
+                     "woodyTwigs(branchGeo, P, G.shoots.map(s => s.b), G.shoots.map(s => s.a), sxz, sy, P.base * 0.9);"):
             self.assertIn(line, crowns)
-        # The ends the general flowers and fruit stand on are as they were.
-        self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy,", woody)
-        self.assertIn("foliageGeo.userData.crown = woodyEnds(P, G.tips, sxz, sy, P.base * 0.9);", crowns)
 
     def test_a_plant_bends_as_one(self):
         """A crown's leaves had a sway four times its branches' and slid over
@@ -280,8 +287,10 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("branch:  plantMaterial({ roughness: 0.92, wind: SWAY,", code)
         self.assertIn("  const wind = MAT_PRESETS.bark.wind;\n", _js("22k-woodyparts.js"))
         look = _js("22f-spraylook.js")
-        self.assertIn("applyWindShader(shader, wind, stiff, false, _spToss(toss));", look)
-        self.assertIn("'|' + toss + JSON", look, "the program's key must tell two tosses apart")
+        self.assertIn("applyWindShader(shader, wind, stiff, false, toss > 0 ? _SP_TOSS : '');", look)
+        # How far is a number handed over (V4.86); that it does at all is in the program's key.
+        self.assertIn("shader.uniforms.uSpToss = { value: Number((1.2 * toss).toFixed(4)) };", look)
+        self.assertIn("(wind > 0 && toss > 0 ? '|toss' : '')", look, "the program's key must tell a toss from none")
 
     def test_the_wind_takes_a_host_and_the_kit_passes_it(self):
         surface, kit, cards = _js("01b-surface.js"), _js("15j-byhand.js"), _js("15ia-handcards.js")
@@ -600,7 +609,7 @@ class ThePureParts(unittest.TestCase):
     def _sites(self, pts, feet, floor=0.25):
         code = _js("03d-woody.js")
         fn = code[code.index("function woodySites("):code.index("// What makes two shrubs' bodies the same geometry")]
-        return run_node(fn + "console.log(JSON.stringify(woodySites({ R: 2, H: 4 }, %s, %s, 0.25, 0.25, %s)));"
+        return run_node(_lengths() + fn + "console.log(JSON.stringify(woodySites({ R: 2, H: 4 }, %s, %s, 0.25, 0.25, %s)));"
                         % (json.dumps(pts), json.dumps(feet), floor))
 
     def test_the_sites_keep_every_end_with_its_twig_outermost_first(self):
@@ -679,6 +688,57 @@ console.log(JSON.stringify({ whole: ask(undefined), one: ask(1), half: ask(0.55)
         self.assertIn("foliageGeo.userData.reach = P.sprig ? 1 : P.spray.reach || 1;", crowns, "a branch end's shoot is where its picture has it")
         self.assertNotIn("userData.reach", _js("03d-woody.js"), "a shrub's leaves fill their card")
 
+    def test_where_a_part_goes_is_three_js_own_arithmetic(self):
+        """Worked out by hand from the plant's matrix (V4.86: a park has sixty
+        thousand of them, inside a slider's step). three.js's own words for it
+        are written here, and the two are the same to the last bit."""
+        got = run_node(_with_three("""
+let seed = 11; const chance = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; }, at = () => 2 * chance() - 1;
+const three = () => [at(), at(), at()], V = (q) => new THREE.Vector3(q[0], q[1], q[2]);
+globalThis.MAT_PRESETS = { bark: { wind: 0 } };
+let host = null, differ = 0, n = 0, leant = 0;
+globalThis.vineHostOf = () => host;
+for (let t = 0; t < 60; t++) {
+  const sites = Array.from({ length: 40 }, (_, i) => { const e = three(), f = i % 13 ? three() : e.slice(), lies = i % 3 === 0;
+    return { x: e[0], y: e[1], z: e[2], fx: f[0], fy: f[1], fz: f[2], len: chance(), root: lies ? three() : null, T: lies ? three() : undefined, N: lies ? three() : undefined }; });
+  const reach = t % 4 ? 0.3 + chance() : undefined;
+  host = { x: 40 * at(), z: 40 * at(), gy: at(), rotY: 7 * at(), sxz: 5 * chance() + 0.1, sy: 9 * chance() + 0.1, geos: [{ userData: { sites: sites, gain: 1.3, woody: {}, reach: reach } }] };
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), host.rotY), M = new THREE.Matrix4().compose(V([host.x, host.gy, host.z]), q, V([host.sxz, host.sy, host.sxz]));
+  const want = [];
+  for (const s of sites) {
+    const a = V([s.x, s.y, s.z]).applyMatrix4(M), b = V([s.fx, s.fy, s.fz]).applyMatrix4(M), d = a.clone().sub(b), len = Math.hypot(d.x, d.y, d.z);
+    if (!(len > 1e-6)) continue;
+    a.lerp(b, 1 - (reach || 1));
+    const ox = a.x - host.x, oz = a.z - host.z, out = Math.hypot(ox, oz);
+    want.push([s.root ? V(s.root).applyMatrix4(M).toArray() : null, a.x, a.y, a.z, d.x / len, d.y / len, d.z / len, len * (reach || 1), ox / out, oz / out, s.T ? [s.T, s.N].map((v) => V(v).applyQuaternion(q).toArray()) : null]);
+  }
+  const mine = partFrames({ season: { look: 'green' } }, 6).frames.map((f) => [f.root, f.x, f.y, f.z, f.dx, f.dy, f.dz, f.len, f.ox, f.oz, f.lies]);
+  n += want.length; leant += want.filter((w) => w[10]).length;
+  if (mine.length !== want.length) differ += 1000; else want.forEach((w, i) => { if (JSON.stringify(w) !== JSON.stringify(mine[i])) differ++; });
+}
+console.log(JSON.stringify({ differ, n, leant }));"""))
+        self.assertEqual(got["differ"], 0)
+        self.assertGreater(got["n"], 2000)
+        self.assertGreater(got["leant"], 500)
+
+    def test_no_two_cuts_of_a_part_go_by_one_name(self):
+        """A part that is a length of twig is cut to its shoot, and what a thread
+        has cut waits for the page by its name (V4.86): by its length to the
+        centimetre, 16 mm of a juniper's berries were 21 mm of them."""
+        names = _js("15id-handgeo.js")
+        names = (names[names.index("function handGeoKey("):names.index("\n}\n", names.index("function handGeoKey(")) + 3]
+                 + re.search(r"^const handLentKey = .*\n", names, re.M).group(0))
+        got = run_node(_all_code() + names + """
+const twice = []; let n = 0;
+for (const key in WOODY_MODELS) for (const part of WOODY_MODELS[key].parts) {
+  const names = WORN_CUTS.map((c) => handLentKey(_wpKit(WOODY_MODELS[key], part, ''), 'fruit', 0, 2, c * part.len, part.wid));
+  n++; if (new Set(names).size < WORN_CUTS.length) twice.push(key + '/' + part.name);
+}
+console.log(JSON.stringify({ n, twice }));""")
+        self.assertGreater(got["n"], 40)
+        self.assertEqual(got["twice"], [])
+        self.assertIn("const key = handLentKey(w.kit, w.stage, v, 2, H, w.part.wid);", _js("28gc-aheadwoody.js"))
+
     def test_a_part_goes_in_with_the_leaves_it_hangs_on(self):
         """A card of leaves seen edge-on draws in to its twig's foot, and the
         berries at its end stayed where they were: from across a yard a saskatoon
@@ -729,7 +789,7 @@ console.log(JSON.stringify({ outer: ends(900), whole: ends(900, 1), half: ends(9
             for tenth in range(10):
                 here = sum(1 for i in got[name] if tenth * ends / 10 <= i < (tenth + 1) * ends / 10)
                 self.assertAlmostEqual(here, n / 10, delta=4, msg="%s: evenly, tenth %d of the crown" % (name, tenth))
-        self.assertIn("partFrames(p, month, WOODY_PARTS.most, model.spread, model.over)", _layer())
+        self.assertIn("partEnds(p, month, WOODY_PARTS.most, model.spread, model.over)", _layer())
 
     def test_a_part_built_for_several_slopes_gives_each_twig_the_nearest(self):
         """A part is laid along its twig, and one twig lies level where another

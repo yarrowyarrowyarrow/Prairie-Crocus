@@ -128,20 +128,25 @@ function waterRound(sc, rings) {
   return out.map(([, a, b]) => [b[3] >= 4 ? far((a[0] + a[2]) / 2, (a[1] + a[3]) / 2) : far(a[0], a[1]), a, b]).sort((p, q) => p[0] - q[0]);
 }
 
+let _wtOf = '';                                        // the ponds the map of their edge (uWtFar) is of
 function buildWater(sc) {
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || seasonSnow(sc.month) || typeof groundSquare !== 'function') return null;
   const ponds = (sc.surfaces || []).filter((s) => s.kind === 'water' && s.ring && s.ring.length > 2).map((s) => Object.assign(_snowRing(s.ring), { shore: (s.shore_m || 0) / 2 }));
   if (!ponds.length) return null;
-  // How far each place is from the stones at its edge, over all the ponds.
-  const N = 192, x0 = Math.min(...ponds.map((r) => r.x0)), y0 = Math.min(...ponds.map((r) => r.y0)), w = Math.max(...ponds.map((r) => r.x1)) - x0, h = Math.max(...ponds.map((r) => r.y1)) - y0, data = new Uint8Array(N * N * 4);
-  for (let j = 0, i = 0; j < N; j++) for (let k = 0; k < N; k++, i += 4) {
-    const x = x0 + (k + 0.5) / N * w, y = y0 + (j + 0.5) / N * h; let d = 0;
-    for (const r of ponds) { const e = _snowEdge([r], x, y, 0); if (e && e.inside) d = Math.max(d, e.d - r.shore); }
-    data[i] = Math.min(255, Math.max(0, d) / POND_WATER.reach * 255); data[i + 3] = 255;
+  // How far each place is from the stones at its edge, over all the ponds: kept while they are the same ones.
+  const of = JSON.stringify(ponds);
+  if (of !== _wtOf || !_WT.uWtFar.value) {
+    const N = 192, x0 = Math.min(...ponds.map((r) => r.x0)), y0 = Math.min(...ponds.map((r) => r.y0)), w = Math.max(...ponds.map((r) => r.x1)) - x0, h = Math.max(...ponds.map((r) => r.y1)) - y0, data = new Uint8Array(N * N * 4);
+    for (let j = 0, i = 0; j < N; j++) for (let k = 0; k < N; k++, i += 4) {
+      const x = x0 + (k + 0.5) / N * w, y = y0 + (j + 0.5) / N * h; let d = 0;
+      for (const r of ponds) { const e = _snowEdge([r], x, y, 0); if (e && e.inside) d = Math.max(d, e.d - r.shore); }
+      data[i] = Math.min(255, Math.max(0, d) / POND_WATER.reach * 255); data[i + 3] = 255;
+    }
+    if (_WT.uWtFar.value) _WT.uWtFar.value.dispose();
+    const t = _WT.uWtFar.value = new THREE.DataTexture(data, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    _WT.uWtBox.value.set(x0, y0, 1 / w, 1 / h);
+    _wtOf = of;
   }
-  if (_WT.uWtFar.value) _WT.uWtFar.value.dispose();
-  const t = _WT.uWtFar.value = new THREE.DataTexture(data, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
-  _WT.uWtBox.value.set(x0, y0, 1 / w, 1 / h);
   const round = waterRound(sc, ponds);
   round.forEach(([, a, b], i) => { _WT.uWtA.value[i].set(...a); _WT.uWtB.value[i].set(...b); });
   _WT.uWtN.value = round.length;
