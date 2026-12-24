@@ -212,6 +212,10 @@ window.SCENE3D_CHUNKS = [
   // Rings of two-lipped violet flowers one over another on dark red stems, out of
   // a mat of small folded leaves: the slender blue beardtongue (V4.83, F369).
   'scene3d/15zza-beardtongue.js',
+  // Leaves in crossed pairs up a colony of stems, and from their feet nodding yellow
+  // flowers with ragged petals; bronze as it comes up: the fringed loosestrife
+  // (V4.84, F369).
+  'scene3d/15zzb-loosestrife.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
