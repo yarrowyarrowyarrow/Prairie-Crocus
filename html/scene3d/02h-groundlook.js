@@ -358,6 +358,14 @@ function groundTurn(mat, ground, kind) {
 // plant by its spread, along every wall by its height. The sun's own shadows are
 // the shadow map's; this is what is left where there is no sun, and what a plant
 // had none of: it stood on ground as bright as open lawn.
+//
+// Never none: light comes through leaves, round them and up off the ground. One
+// crown's shade was multiplied by the next one's until V4.83, and the soil under
+// three shrubs was black (7 of 255 on the middling pixel, two thirds of them under
+// 12). In 414 photographs of plants the darkest fiftieth of the lower part is under
+// 26 of 255, the darkest twentieth under 37; from the house the review's lot has
+// 30 and 41 with this, 18 and 30 without.
+const GROUND_LEAST = 0.5;
 function groundShade(sc) {
   const b = sc && (sc.focus || sc.bounds);
   if (!b || typeof document === 'undefined') return;
@@ -381,6 +389,9 @@ function groundShade(sc) {
   };
   for (const s of sc.buildings || []) if (s.kind !== 'canopy' && s.ring && s.ring.length > 2) along(s.ring, s.height_m || 3, true);
   for (const s of sc.lines || []) if (s.kind !== 'strip' && (s.points || []).length > 1 && (s.kind !== 'fence' || s.fence_kind === 'board')) along(s.points, s.height_m || 1.2, false);
+  // Lifted at the dark end only: open ground stays as it was.
+  const v = Math.round(255 * GROUND_LEAST);
+  g.globalCompositeOperation = 'screen'; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, 0, N, N);
   let t = GROUND_U.uGdShade.value;
   if (!t || !t.isCanvasTexture) { t = GROUND_U.uGdShade.value = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
   t.needsUpdate = true; GROUND_U.uGdShadeBox.value.set(x0, y0, 1 / w, 1 / h);
