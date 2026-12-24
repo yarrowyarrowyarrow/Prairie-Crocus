@@ -14,7 +14,10 @@ software, in Qt's Chromium).
 **Judge how a thing looks by ``render_yard.py`` and not by the pictures kept
 here.** Qt does not support this driver, and in long runs of frames nothing has
 any depth: the sky is over the ground, and a house is seen through its front.
-V4.79 does the same under it.
+V4.79 does the same under it. (V4.86 logged the driver's calls: Qt's own drawing
+switches the depth test off in the middle of the page's frame, WebGL goes on
+telling the page it is on, and nothing the page asks for turns it back. It is
+not the viewer's, and Playwright's Chromium on the same driver never does it.)
 
 It needs, once in a container: ``apt-get install -y xvfb libxcb-cursor0
 libxcb-xinerama0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1
