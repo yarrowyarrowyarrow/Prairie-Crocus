@@ -754,13 +754,25 @@ plant yourself only where a line asks for a bed, a pond or a slope.
 No session can time a graphics card, so the numbers that count are the ones your own computer shows.
 **Ctrl+Shift+F** in the 3D window opens a small box with them; a screenshot of it says everything needed.
 
+- [ ] **Start screen → Learn → Look at an example park → View → 3D Preview… → ⚙ → Detail: Lifelike → 🚶 Walk → look at the plants and trees from ten metres and more, by day and with Time of day at night; then look from above.**
+  - Should see: every plant solid to its edge, as dark as its surroundings by night, and the lawn a clear green.
+  - Wrong if: far plants still have a pale outline, crowns look salted with white, or there is a pale mist over the lawn. That is what you saw until V4.85, and no picture made here could show it.
+  - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
+- [ ] **Same window → drag Time of day slowly from one end to the other and back → drag Season, then Year, the same way.**
+  - Should see: the handle stays under your finger the whole way. The light goes along with Time of day without a jump; a month or a year stands within about a second of letting go, and the picture stops once, for well under a second, as it comes.
+  - Wrong if: the handle sticks or jumps, the light lags behind, the picture freezes while you drag, or the moon is in a day's sky.
+  - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
+- [ ] **Same window → turn the view with the mouse, then walk about for a minute, with the box open (Ctrl+Shift+F).**
+  - Should see: a smooth turn, about 60 frames a second while you move (it draws half as often when nothing does), and no line that begins "turned down".
+  - Wrong if: it is jerky with a high number, or "turned down" shows although your graphics card has nothing to do. Send a screenshot of the box.
+  - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Open the app → start screen → Learn → Look at an example yard → View → 3D Preview… → when the plants have come, press Ctrl+Shift+F and write down "opened in". Close the app, start it again, and do the same.**
   - Should see: the house, the lawn and the beds first, with "drawing the plants…" at the end of the line over the picture, and the plants some seconds after. The window never stops answering. The second start is quicker than the first: what the graphics card's driver had to prepare is kept.
   - Wrong if: the window says "Not responding", the plants never come, the second start is no quicker, or it takes longer than V4.85 did.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
-- [ ] **Same window → leave it alone for ten seconds → move Season one month on, then another → then drag it across half a year and let go → do the same with Year and with Time of day.**
-  - Should see: the next month within about half a second; while you drag, the picture that is there goes on moving, and then the month you stopped at; the light following Time of day at once. The box says how long the last change took.
-  - Wrong if: the window freezes while you drag, it ends on another month than the slider's, the plants vanish for a moment, flowers and leaves change places when you go a month on and back, or the ground or the front of the house is missing.
+- [ ] **Same window → leave it alone for ten seconds → move Season one month on, then another → then back.**
+  - Should see: the next month within about half a second. The box says how long the last change took.
+  - Wrong if: it ends on another month than the slider's, the plants vanish for a moment, flowers and leaves change places when you go a month on and back, or the ground or the front of the house is missing.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same window → 🚶 Walk → look at plants ten metres off, then walk up to them.**
   - Should see: the same plants as in V4.85, near and far.
@@ -771,8 +783,8 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Wrong if: the picture stays black, or the ground is there and the far plants are not.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Start screen → Learn → Look at an example park → View → 3D Preview… → wait until the plants have come → move Season one month.**
-  - Should see: the park's ground first. It has 2,306 plants, so its plants take a good while longer than a yard's, and a month a second or two.
-  - Wrong if: the window stands still for more than about two seconds at a time once it has opened. Send the box's numbers.
+  - Should see: the park's ground first. It has 2,306 plants, so its plants take a good while longer than a yard's, and a month about a second.
+  - Wrong if: the window stands still for more than about a second at a time once it has opened. Send the box's numbers.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 
 ### If the 3D will not draw

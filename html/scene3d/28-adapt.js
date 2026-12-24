@@ -14,13 +14,13 @@
 //   a few seconds once a scene has settled; while the middle one of those times
 //   is slower than SLOW_FPS (V4.86: until then it was how many frames came, and
 //   one long wait among sixty good ones, or the loop's own limit, read as a slow
-//   computer; see steadyFps) a rung is taken: the pixel ratio to 1, softer shadows off (a cheaper filter,
-//   a smaller map), the ground underfoot no longer followed blade by blade
-//   (V4.81, 02h-groundlook.js), the pixel ratio to 0.75, then the Detail list one step
-//   down (never below Stylised). Each rung once, never back up in a session,
-//   so it cannot see-saw; the person's own Detail choice is the ceiling, and a
-//   level lowered here is shown on the window's list (title message) and not
-//   saved as their choice.
+//   computer; see steadyFps) a rung is taken: the pixel ratio to 1, softer
+//   shadows off (a cheaper filter, a smaller map), the ground underfoot no
+//   longer followed blade by blade (V4.81, 02h-groundlook.js), the pixel ratio
+//   to 0.75, then the Detail list one step down (never below Stylised). Each
+//   rung once, never back up in a session, so it cannot see-saw; the person's
+//   own Detail choice is the ceiling, and a level lowered here is shown on the
+//   window's list (title message) and not saved as their choice.
 // * **60 frames, in a view nobody moves, only while an animal is in it**
 //   (animalInView, asked by the loop in 08-modes.js): wildlife anywhere in the
 //   scene had held every frame at 60 with the animals behind the camera.

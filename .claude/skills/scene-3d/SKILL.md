@@ -343,9 +343,9 @@ anything you add to it:
   memo=self._memo)` keeps the shade simulation between pushes (a year already
   shown costs about 0.02 s, not 0.2 to 0.9 s; `src/scene_memo.py` says what is
   kept), and `wind_scene` reads the wind from the cache only. **Never let
-  anything `build_scene` calls reach the network**: it runs on the main thread
-  on every slider tick, and the suite's network guard hides the cost by
-  failing the request at once. A big design's tick is held by
+  anything `build_scene` calls reach the network**: a slider waits for it, on
+  the window's own thread wherever a scene is wanted at once, and the suite's
+  network guard hides the cost by failing the request at once. A big design's tick is held by
   `tests/test_big_design_tick.py` (the 2,033-plant park, V4.25). Slider moves
   are coalesced (`PUSH_EVERY_MS`); a test that moves a slider twice calls
   `win._on_push_interval()` to end the interval. Since V4.45 (F383) the
@@ -355,6 +355,34 @@ anything you add to it:
   the window's `catalogue_reads.Reads` (`win._reads`). Its answers are
   shared, so **never change one in place**; a reader a push calls at every
   tick asks through it.
+- **Nothing heavy on the window's thread** (V4.86; `src/scene3d_make_flow.py`).
+  Qt moves the slider's handle from it and puts the page's frames on the
+  screen from it, so whatever Python does there stops the picture as well: a
+  drag on the example park held it for 85 % of the time. A month's scene, its
+  text, its animals and the lists beside the picture are made on one thread
+  per 3D window (`Maker.beside`), which **touches no widget** and reads what
+  the window keeps only under `Maker.lock`. An hour is its light alone
+  (`viewer.move_light`): **nothing `build_scene` makes may depend on the hour**
+  but `sun` and `is_night`, which `tests/test_scene3d_make.py` holds. Time a
+  slider in the app's own window: the page alone looked quick for a day while
+  the app was not.
+- **A set-down makes no object per plant or per part.** `permaSetScene` is the
+  one moment the picture stops, and in the park that is sixty thousand twig
+  ends: `22k-woodyparts.js` writes them as numbers into one sheet it keeps
+  (`_wpSheet`), which took it from 1.0 s to 0.36.
+- **The canvas is made solid after every frame** (`01-core.js`,
+  `closeTheCanvas`, V4.86). A material that softens its edges
+  (`alphaToCoverage`: far cards, crowns, barks, a shrub's parts) and any
+  see-through shadow writes its share into the canvas's alpha too, and the
+  browser lays the canvas over the page: the owner saw a pale border round
+  every far plant for thirty releases. **No picture read from the canvas can
+  show it** (`toDataURL`, `readPixels`, `render_yard.py`): for how a thing
+  looks on the screen, photograph the page (`page.screenshot()`) too.
+- **How often a frame is drawn** is `PACE` in `08-modes.js` (V4.86): the limits
+  stand between a screen's ticks and never on one, or chance decides which
+  ticks count (it drew 23 a second for 30). Something new that moves calls
+  `stayLively(ms)`. What a slow computer is goes by the middle gap between
+  frames (`steadyFps`, `28-adapt.js`), not the average.
 - **`renderer.render` is wrapped** (`01-core.js`, `sayDepthAgain`, V4.86):
   the browser inside Qt can drop the page's depth test in the middle of a
   frame and go on saying it is on, and then the sky stands over the ground
@@ -379,8 +407,9 @@ anything you add to it:
     wants `apply_scene`** (`_push_scene(now=True)`); a view or a walk sent
     after an offer waits for it by itself (`QK_WANT_THE_YARD`).
   - **What is not in the picture comes after it**: a new list or card a push
-    fills is a step of `src/scene3d_settle_flow.py`, and whatever reads it
-    calls `settle_flow.finish(win)`.
+    fills is a step of `src/scene3d_settle_flow.py`, worked out beside the
+    window (`make_flow.after`), and whatever reads it calls
+    `settle_flow.finish(win)`.
   - **A number is a uniform**, never written into a shader's text, or every
     plant is a program for the driver to compile.
   - **A new kind of model is slow until it has a job in `28g-ahead.js`**: it
