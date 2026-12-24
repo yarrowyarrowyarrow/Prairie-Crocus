@@ -654,7 +654,7 @@ const _bkVec = (c) => {
 };
 
 const _BK_FRAG = [
-  'varying vec4 vWood;', 'varying float vWoodUp;', 'varying float vWoodThin;',
+  'varying vec4 vWood;', 'varying float vWoodUp;', 'varying float vWoodThin;', 'uniform float uBkSnow;',
   'vec4 bkS, bkR; vec2 bkTilt = vec2(0.0), bkDx = vec2(0.0), bkDy = vec2(0.0); float bkDull = 0.9;',
   // One sheet round a stem of this girth, the two nearest numbers of turns in patches.
   'void bkRead(sampler2D skin, sampler2D rel, float T, float tall, vec2 at, float girth) {',
@@ -799,7 +799,7 @@ function applyBark(shader, spec) {
     shader.uniforms['uBkSkin' + i] = { value: t.skin };
     shader.uniforms['uBkRel' + i] = { value: t.relief };
   });
-  shader.uniforms.uBkView = BARK_VIEW;
+  shader.uniforms.uBkView = BARK_VIEW; shader.uniforms.uBkSnow = typeof SNOW_ON !== 'undefined' ? SNOW_ON : { value: 0 };      // 02j-snow.js
   shader.vertexShader = '#define BK_COMB ' + (spec.prickles ? spec.prickles.len[1] : 0).toFixed(5) + '\n' + _BK_VERT + shader.vertexShader
     .replace('#include <begin_vertex>', _BK_VERT_AT).replace('#include <project_vertex>', _BK_VERT_FACE);
   shader.fragmentShader = sheets.map((n, i) => 'uniform sampler2D uBkSkin' + i + ';\nuniform sampler2D uBkRel' + i + ';\n').join('')
@@ -813,7 +813,11 @@ function applyBark(shader, spec) {
         '  vec3 T = a * bkDx.x + b * bkDy.x, B = a * bkDx.y + b * bkDy.y;',
         '  float t2 = dot(T, T), b2 = dot(B, B);',
         '  if (t2 > 0.0 && b2 > 0.0) normal = normalize(n + (T * inversesqrt(t2) * bkTilt.x + B * inversesqrt(b2) * bkTilt.y)',
-        '                                               / max(0.35, sqrt(max(0.0, 1.0 - dot(bkTilt, bkTilt)))));', '}'].join('\n'));
+        '                                               / max(0.35, sqrt(max(0.0, 1.0 - dot(bkTilt, bkTilt)))));',
+        // Snow lies along the top of a limb (V4.83), and on no twig.
+        '  if (uBkSnow > 0.0 && vWood.w > 0.0) {',
+        '    float bkLies = uBkSnow * smoothstep(0.5, 0.78, dot(n, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) + 0.1 * (bkTilt.x + bkTilt.y)) * smoothstep(0.004, 0.012, vWood.w);',
+        '    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.82, 0.88), bkLies);', '  }', '}'].join('\n'));
 }
 
 window.barkBytes = barkBytes;

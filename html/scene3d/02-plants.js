@@ -126,7 +126,7 @@ function ensureGroundDormantMat() {
 const _MEADOW_TINT = { waking: 0xdfe8c0, turning: 0xe6dca6 };
 function groundMatFor(month) {
   const g = seasonGround(month);
-  if (g === 'snow') return ensureGroundSnowMat();        // snow on the ground
+  if (g === 'snow') return (typeof snowMat === 'function' && snowMat('field')) || ensureGroundSnowMat();        // snow on the ground
   const asleep = g === 'dormant' || g === 'waking';
   const mat = asleep ? ensureGroundDormantMat() : ensureGroundMat();
   mat.color.setHex(_MEADOW_TINT[g] || 0xffffff);
@@ -307,12 +307,13 @@ function groundHeightAt(sceneX, sceneY, terrain) {
 
 // Lay something flat on the ground at scene (x, y), `lift` metres up: sets _v
 // to the spot and _q to the turn from +y onto the ground's normal there, so a
-// contact shadow lies along a slope instead of cutting into it (V3.04).
+// contact shadow lies along a slope instead of cutting into it (V3.04). In winter
+// that is on the snow (snowTopAt, 02j-snow.js).
 const _gn = new THREE.Vector3();
 function onGround(x, y, terrain, lift) {
   const e = 0.5, h = (dx, dy) => terrainHeightAt(x + dx, y + dy, terrain);
   _gn.set(h(-e, 0) - h(e, 0), 2 * e, h(0, e) - h(0, -e)).normalize();
-  _v.set(x, h(0, 0) + lift, -y);
+  _v.set(x, h(0, 0) + lift + (typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0), -y);
   _q.setFromUnitVectors(_yAxis, _gn);
 }
 

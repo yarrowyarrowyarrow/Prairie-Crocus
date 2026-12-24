@@ -48,6 +48,9 @@ const GROUND_LOOK = {
   stepping_stones: { of: 'stepping_stones', vary: [0.05, 0.08, 0.05], shine: 0.02, glow: 0, cut: true, placed: true },
   wood_chips:  { of: 'mulch', tint: [1.4, 1.7, 2.0], vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
   bare:        { of: 'bed', tint: [3.3, 3.2, 2.7], vary: [0.1, 0.16, 0], shine: 0, glow: 0 },
+  snow:        { of: 'snow', vary: [0.03, 0.05, 0.06], shine: 0.04, glow: 0.12, steep: true },      // 02j-snow.js
+  field:       { of: 'snow', vary: [0.03, 0.05, 0.06], shine: 0.04, glow: 0.12, stage: true },      // the same, out to the haze
+  roof:        { of: 'snow', vary: [0.03, 0.05, 0.06], shine: 0.04, glow: 0.08, high: true },      // and over the ground, where nothing stands on it
   rain_garden: { of: 'bed', tint: [1.1, 1.4, 0.95], vary: [0.12, 0.2, 0.2], shine: 0, glow: 0 },
   rain_floor:  { of: 'bed', tint: [0.72, 0.92, 0.66], vary: [0.12, 0.2, 0.2], shine: 0.02, glow: 0 },
 };
@@ -88,12 +91,14 @@ attribute vec4 aFace; attribute vec3 aTan; varying vec4 vGdFace; varying vec3 vG
 const _GD_PARS = `varying vec3 vGdW;
 uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade;
 uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let through, texels a metre; vary: tufts, patches, hue, shine
-uniform float uGdNear, uGdGlow; uniform vec3 uGdMid;
+uniform float uGdNear, uGdGlow, uGdLeft; uniform vec3 uGdMid;
 float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
 vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
+#if defined( GD_STAGE ) || defined( GD_RUN ) && GD_RUN < 3
+uniform vec2 uStageC, uStageR;
+#endif
 #if defined( GD_RUN ) && GD_RUN < 3
 varying vec3 vGdRun;                             // metres along the street, metres from its middle, half its width
-uniform vec2 uStageC, uStageR;
 float gdHash( float n ) { return fract( sin( n * 91.3458 ) * 47453.5453 ); }
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
@@ -158,6 +163,9 @@ vec2 gdM = vGdFace.xy;
 gdT = normalize( vGdTan - gdN * dot( gdN, vGdTan ) ); gdB = cross( gdN, gdT );
 #else
 vec2 gdM = vec2( vGdW.x, - vGdW.z );
+#ifdef GD_STEEP
+gdM += vec2( gdN.x, - gdN.z ) * vMapUv.x;                     // down a bank's face the square runs on, by how high over the ground it is
+#endif
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
 gdT = normalize( vec3( vGdEdge.z, 0.0, - vGdEdge.w ) - gdN * dot( gdN, vec3( vGdEdge.z, 0.0, - vGdEdge.w ) ) ); gdB = cross( gdN, gdT );
@@ -219,6 +227,25 @@ float gdShineBy = 1.0;
 #ifdef GD_RUN
 GD_STREET
 #endif
+#ifdef GD_LEFT
+// What a shovel or a plough left: a film in every low place, trodden patches, and the
+// damp round them darker than the dry (02j-snow.js).
+float gdTrod = gdWideB.r * 0.5 + gdWideA.a * 0.2 + texture2D( uGdWide, gdTurn( gdM, 0.8, 0.6 ) / 0.83 ).a * 0.3, gdFilm = 1.0 - uGdLeft, gdWheels = 0.0;
+#if defined( GD_RUN ) && GD_RUN < 3
+// Along a street everything that was dragged, driven or trodden is long and narrow.
+vec4 gdLong = texture2D( uGdWide, vec2( vGdRun.x / 31.0, vGdRun.y / 3.1 ) ), gdFine = texture2D( uGdWide, vec2( vGdRun.x / 7.3, vGdRun.y / 1.3 ) );
+gdTrod = gdLong.r * 0.34 + gdLong.a * 0.26 + gdFine.a * 0.22 + gdTrod * 0.18 + 0.4 * smoothstep( 0.9, 0.1, vGdRun.z - abs( vGdRun.y ) );      // more along each side
+#if GD_RUN == 1
+gdWheels = exp( - pow( ( abs( abs( vGdRun.y ) - vGdRun.z * 0.46 + 0.3 * ( gdLong.b - 0.5 ) ) - 0.78 ) / 0.3, 2.0 ) );
+gdTrod -= 0.42 * gdWheels;                                    // and little under the wheels
+#endif
+#endif
+float gdSnowy = smoothstep( gdFilm - 0.1, gdFilm + 0.14, gdTrod - 0.12 * ( gdFace.a - 0.5 ) );
+gdColour.rgb *= 1.0 - 0.3 * smoothstep( gdFilm - 0.3, gdFilm, gdTrod );
+// Driven over it is ground to a grey with the grit in it.
+gdColour.rgb = mix( gdColour.rgb, mix( vec3( 0.6, 0.63, 0.68 ), vec3( 0.36, 0.35, 0.33 ), min( 1.0, gdWheels * 1.3 + 0.25 * ( uGdLeft - 0.3 ) ) ) * ( 0.9 + 0.2 * gdWideB.a ), gdSnowy * 0.92 );
+gdSun = mix( gdSun, max( gdRay.z, 0.0 ), gdSnowy ); gdSky = mix( gdSky, 1.0, gdSnowy );
+#endif
 #ifdef GD_FACE
 // A face turned from the sun has none of it, and near its foot there is less sky.
 gdSky *= 1.0 - 0.45 * exp( - max( vGdFace.z, 0.0 ) / 0.16 );
@@ -231,7 +258,7 @@ gdSun *= 0.35 + 0.65 * gdFace.b; gdSky *= 0.5 + 0.5 * gdFace.b;
 #else
 gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
 #endif
-#else
+#elif ! defined( GD_HIGH )
 gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
 #endif
 #if ! defined( GD_FLAT ) && ! defined( GD_EDGE ) && ! defined( GD_CUT )
@@ -303,11 +330,11 @@ void RE_Direct_Ground( const in IncidentLight directLight, const in vec3 geometr
 function groundLit(mat, made, look, run, edge) {
   _gdWide();
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
-    uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid } };
+    uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 } };
   mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, GROUND_U, own, run < 3 ? _STAGE_U : {});
+    Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #if defined( GD_RUN ) && GD_RUN < 3
@@ -323,17 +350,17 @@ vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
       .replace('#include <map_fragment>', _GD_MAP.replace('GD_STREET', _GD_STREET[run] || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( gdNormal, 0.0 ) ).xyz );')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= gdSky;');
-    if (run && run < 3) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
+    if (run && run < 3 || look.stage) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + QUALITY;
   return mat;
 }
 
 // The material for a drawn surface of `kind`, `asleep` in spring, or null for
 // one with no square of its own (the caller paints it as before).
-function groundMaterial(kind, asleep, opts) {
-  const look = GROUND_LOOK[kind];
+function groundMaterial(kind, asleep, opts, left) {
+  const look = left ? Object.assign({}, GROUND_LOOK[kind], { left }) : GROUND_LOOK[kind];
   if (!look || typeof QUALITY === 'undefined' || QUALITY === 0) return null;
   const made = groundSquare(asleep && look.asleep || look.of);
   if (!made) return null;

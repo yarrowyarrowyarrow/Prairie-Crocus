@@ -267,7 +267,9 @@ function rebuildWildlife() {
     });
     const gy = terrainHeightAt(spec.x, spec.y, lastTerrain);
     const anchor = new THREE.Vector3(spec.x, gy, -spec.y);
-    obj.position.set(anchor.x, gy + (spec.h ?? 0.3), anchor.z);   // `??`: a bird's feet ARE at 0 (V2.97)
+    // `??`: a bird's feet ARE at 0 (V2.97). Nothing goes about under the snow (V4.83).
+    const upTo = (x, y, h) => Math.max(h ?? 0.3, typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0);
+    obj.position.set(anchor.x, gy + upTo(spec.x, spec.y, spec.h), anchor.z);
     // Backref so hover can name the creature + the plant it's using.
     obj.userData.critterInfo = { name: spec.name || '', on: spec.on || '',
                                  rel: spec.rel || '', kind: spec.kind,
@@ -301,14 +303,14 @@ function rebuildWildlife() {
     const shadow = makeCritShadow(drawn > 0
       ? Math.max(0.05, Math.min(flier ? 0.5 : 0.4, drawn * 2.2))
       : (flier ? 0.5 : 0.4));
-    shadow.position.set(anchor.x, gy + 0.02, anchor.z);
+    shadow.position.set(anchor.x, gy + 0.02 + upTo(spec.x, spec.y, 0), anchor.z);
     wildlifeGroup.add(shadow);
     // Route: the plants this species uses, as world targets (x, ground+perchH, z).
     // The animal travels between them (V2.13) instead of orbiting one plant.
     const route = (spec.route && spec.route.length ? spec.route
                    : [[spec.x, spec.y, spec.h ?? 0.3]]).map(w => {
       const wgy = terrainHeightAt(w[0], w[1], lastTerrain);
-      return new THREE.Vector3(w[0], wgy + (w[2] ?? 0.3), -w[1]);
+      return new THREE.Vector3(w[0], wgy + upTo(w[0], w[1], w[2]), -w[1]);
     });
     wildlifeCritters.push({
       obj, shadow, anchor, h: spec.h ?? 0.3, seed: (spec.seed || 0) % 1000,

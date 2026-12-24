@@ -73,6 +73,9 @@ DOWN_AFTER = 28
 #: Snow lies in these months: the viewer's own rule since V2.24. The pack
 #: records no snow dates, so this is not derived from anything.
 SNOW_MONTHS = (11, 12, 1, 2, 3)
+#: How deep it is drawn, in metres (V4.83): a typical winter's, by estimate,
+#: for the pack records no depth either. Drawn, and never shown as a number.
+SNOW_M = {11: 0.08, 12: 0.13, 1: 0.18, 2: 0.20, 3: 0.14}
 
 #: A herb just showing stands at this share of its height.
 UP_MIN = 0.12
@@ -265,6 +268,7 @@ def apply_seasons(plants: list, when: _dt.datetime,
     day = when.timetuple().tm_yday
     return {
         "snow": when.month in SNOW_MONTHS,
+        "snow_m": SNOW_M.get(when.month, 0.0) if when.month in SNOW_MONTHS else 0.0,
         "ground": _ground(day, when.month, cal),
         "leaves": _woody(day, cal)["look"],
         "herbs": _herb(day, when.month, cal, {})["look"],
