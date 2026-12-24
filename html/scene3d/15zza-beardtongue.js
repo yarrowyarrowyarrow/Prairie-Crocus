@@ -39,14 +39,14 @@
 // Estimated, no photograph showing it: how many stems and shoots a plant this
 // size carries, and the mat in winter (bronze, pressed flat).
 //
-// Triangles (V4.83): an open flower is 65 with its stalk, a bud 31, a cup 17
-// and its style 10, a pod 35, a leaf of the mat 16. In flower a plant is 48,000,
+// Triangles (V4.83): an open flower is 65 with its stalk, a bud 35, a cup 17
+// and its style 10, a pod 35, a leaf of the mat 16. In flower a plant is 49,000,
 // four fifths of it the rings; the mat is 7,000.
 
 (function () {
   const KINDS = {
     'penstemon procerus': {
-      green: '#527236', under: ['#7f9464', 0.35],
+      green: '#597336', under: ['#879966', 0.35],
       // The mat: how many shoots; how far out they stand (of half its width); how high a shoot rises; leaves on one; how long a leaf, and how wide for it.
       mat: { shoots: [52, 46], reach: 0.88, tall: [0.004, 0.026], leaves: 8, long: [0.027, 0.046], wide: 0.34, foot: '#7a4636', winter: ['#544739', '#66583e', '#5b423d'] },
       // A stem: how many; how thick at its foot and top; how far it leans (radians); where its own leaves are, and how long and wide they are.
@@ -56,9 +56,9 @@
       rings: { count: [3, 3, 2, 4, 3, 2, 3, 4, 3], many: [44, 24, 17, 12], apart: [0.033, 0.036, 0.04], deep: [0.0105, 0.005] },
       // A flower: how long its tube, [how far along, how wide]; its lobes, [long, wide, how far they turn out], below and above.
       flower: { long: 0.0084, tube: [[0.06, 0.00075], [0.5, 0.0012], [1, 0.0017]], low: [0.0029, 0.0034, 1.05], high: [0.0022, 0.0029, 0.7],
-        foot: '#a06fc6', body: '#8c63d2', lobe: ['#6a72e0', '#8a68d8'], floor: '#c3bbe8', line: '#6a559c', thread: '#b9803f', old: ['#a67450', '#c79a70'] },
+        foot: '#a06fc6', body: '#8659d6', lobe: ['#5f68e6', '#855fde'], floor: '#9a8bd6', line: '#6a559c', thread: '#b9803f', old: ['#a67450', '#c79a70'] },
       bud: { long: 0.0074, fat: 0.0013, tones: ['#7a68b8', '#4a48a8', '#34357e'] },
-      cup: { long: 0.0034, wide: 0.0018, tones: ['#5c3040', '#7d4162'], young: ['#5f7044', '#7b6a58'], after: ['#71395e', '#a26b98'], grown: 1.5, dead: ['#695039', '#8d7052'], style: '#eadfca', pod: ['#74455c', '#93606f'], brown: ['#5e4431', '#94714f', '#b99a76'] },
+      cup: { long: 0.0034, wide: 0.0018, tones: ['#5c3040', '#7d4162'], young: ['#5f7044', '#7b6a58'], after: ['#6c3862', '#9f6ca2'], grown: 1.5, dead: ['#6a4b39', '#906b56'], style: '#eadfca', pod: ['#74455c', '#93606f'], brown: ['#603f2f', '#986a50', '#ba9178'] },
     },
   };
   let T = KINDS['penstemon procerus'];           // the kind being built
@@ -141,7 +141,7 @@
     if (what === 'open') { cup(B, o, ax, K.tones, 0.22, spin, 1); bloom(B, o, ax, 0.9 + 0.2 * q(), q(), q); return; }
     if (what === 'bud') {
       const b = T.bud, s = 0.45 + 0.6 * q(), l = b.long * s, f = b.fat * (0.6 + 0.4 * s); cup(B, o, ax, S.green ? K.young : K.tones, 0.2, spin, S.green ? 0.9 : 1);
-      handLathe(P, o, ax, [[0.0005, f * 0.55], [l * 0.62, f], [l, 0]], 5, (k) => handLit(three(T.bud.tones, k * 0.7 + 0.3 * s), 0.35)); return;
+      handLathe(P, o, ax, [[0.0005, f * 0.55], [l * 0.62, f], [l, 0]], 6, (k) => handLit(three(T.bud.tones, k * 0.7 + 0.3 * s), 0.35)); return;
     }
     const g = K.grown * (0.85 + 0.3 * q());
     if (S.brown) {

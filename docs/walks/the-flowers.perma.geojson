@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "Made by hand: the flowers",
-    "created": "2026-12-23T22:01:20.011777",
+    "created": "2026-12-24T00:40:34.740525",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -25,23 +25,23 @@
         "coordinates": [
           [
             [
-              -113.4753171914844,
+              -113.47532738968462,
               53.51756400639598
             ],
             [
-              -113.47476988807233,
+              -113.47475968987212,
               53.51756400639598
             ],
             [
-              -113.47476988807233,
-              53.5176744986705
+              -113.47475968987212,
+              53.51767988853755
             ],
             [
-              -113.4753171914844,
-              53.5176744986705
+              -113.47532738968462,
+              53.51767988853755
             ],
             [
-              -113.4753171914844,
+              -113.47532738968462,
               53.51756400639598
             ]
           ]
@@ -49,7 +49,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_fb69cc2d",
+        "boundary_id": "b_api_5ffd68fc",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -62,23 +62,23 @@
         "coordinates": [
           [
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.517577481063604
             ],
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.517577481063604
             ],
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.51759095573123
             ],
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.51759095573123
             ],
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.517577481063604
             ]
           ]
@@ -96,7 +96,7 @@
         "dash_array": "",
         "shape_id": "shape_api_1",
         "label": "",
-        "area_m2": 39.8
+        "area_m2": 41.8
       }
     },
     {
@@ -106,23 +106,23 @@
         "coordinates": [
           [
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.517605328710026
             ],
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.517605328710026
             ],
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.517635871289976
             ],
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.517635871289976
             ],
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.517605328710026
             ]
           ]
@@ -140,7 +140,7 @@
         "dash_array": "",
         "shape_id": "shape_api_2",
         "label": "",
-        "area_m2": 90.2
+        "area_m2": 94.8
       }
     },
     {
@@ -150,23 +150,23 @@
         "coordinates": [
           [
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.51765024426877
             ],
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.51765024426877
             ],
             [
-              -113.47481672425114,
-              53.51766102400288
+              -113.47480652605091,
+              53.517666413869925
             ],
             [
-              -113.47521747574886,
-              53.51766102400288
+              -113.47522767394909,
+              53.517666413869925
             ],
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.51765024426877
             ]
           ]
@@ -184,7 +184,7 @@
         "dash_array": "",
         "shape_id": "shape_api_3",
         "label": "",
-        "area_m2": 31.8
+        "area_m2": 50.2
       }
     },
     {
@@ -194,23 +194,23 @@
         "coordinates": [
           [
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.51759095573123
             ],
             [
-              -113.4747925507395,
+              -113.47478235253928,
               53.51759095573123
             ],
             [
-              -113.4747925507395,
+              -113.47478235253928,
               53.517605328710026
             ],
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.517605328710026
             ],
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.51759095573123
             ]
           ]
@@ -227,7 +227,7 @@
         "dash_array": "8 4",
         "shape_id": "shape_api_4",
         "label": "",
-        "area_m2": 47.6
+        "area_m2": 49.7
       }
     },
     {
@@ -237,23 +237,23 @@
         "coordinates": [
           [
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.517635871289976
             ],
             [
-              -113.4747925507395,
+              -113.47478235253928,
               53.517635871289976
             ],
             [
-              -113.4747925507395,
+              -113.47478235253928,
               53.51765024426877
             ],
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.51765024426877
             ],
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.517635871289976
             ]
           ]
@@ -270,7 +270,7 @@
         "dash_array": "8 4",
         "shape_id": "shape_api_5",
         "label": "",
-        "area_m2": 47.6
+        "area_m2": 49.7
       }
     },
     {
@@ -280,23 +280,23 @@
         "coordinates": [
           [
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.517605328710026
             ],
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.517605328710026
             ],
             [
-              -113.47521747574886,
+              -113.47522767394909,
               53.517635871289976
             ],
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.517635871289976
             ],
             [
-              -113.47524164926051,
+              -113.47525184746073,
               53.517605328710026
             ]
           ]
@@ -323,23 +323,23 @@
         "coordinates": [
           [
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.517605328710026
             ],
             [
-              -113.4747925507395,
+              -113.47478235253928,
               53.517605328710026
             ],
             [
-              -113.4747925507395,
+              -113.47478235253928,
               53.517635871289976
             ],
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.517635871289976
             ],
             [
-              -113.47481672425114,
+              -113.47480652605091,
               53.517605328710026
             ]
           ]
@@ -366,87 +366,87 @@
         "coordinates": [
           [
             [
-              -113.47525071432737,
+              -113.4752609125276,
               53.5176206
             ],
             [
-              -113.47525189746324,
+              -113.47526209566347,
               53.51762587427497
             ],
             [
-              -113.47525533105728,
+              -113.47526552925751,
               53.51763063226715
             ],
             [
-              -113.47526067900537,
+              -113.4752708772056,
               53.51763440823113
             ],
             [
-              -113.4752674178131,
+              -113.47527761601333,
               53.517636832549236
             ],
             [
-              -113.47527488783902,
+              -113.47528508603924,
               53.517637667912325
             ],
             [
-              -113.47528235786493,
+              -113.47529255606516,
               53.517636832549236
             ],
             [
-              -113.47528909667265,
+              -113.47529929487288,
               53.51763440823113
             ],
             [
-              -113.47529444462074,
+              -113.47530464282097,
               53.51763063226715
             ],
             [
-              -113.47529787821479,
+              -113.475308076415,
               53.51762587427497
             ],
             [
-              -113.47529906135065,
+              -113.47530925955088,
               53.5176206
             ],
             [
-              -113.47529787821479,
+              -113.475308076415,
               53.51761532572503
             ],
             [
-              -113.47529444462074,
+              -113.47530464282097,
               53.51761056773285
             ],
             [
-              -113.47528909667265,
+              -113.47529929487288,
               53.51760679176887
             ],
             [
-              -113.47528235786493,
+              -113.47529255606516,
               53.517604367450765
             ],
             [
-              -113.47527488783902,
+              -113.47528508603924,
               53.517603532087676
             ],
             [
-              -113.4752674178131,
+              -113.47527761601333,
               53.517604367450765
             ],
             [
-              -113.47526067900537,
+              -113.4752708772056,
               53.51760679176887
             ],
             [
-              -113.47525533105728,
+              -113.47526552925751,
               53.51761056773285
             ],
             [
-              -113.47525189746324,
+              -113.47526209566347,
               53.51761532572503
             ],
             [
-              -113.47525071432737,
+              -113.4752609125276,
               53.5176206
             ]
           ]
@@ -470,7 +470,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47526431192767,
+          -113.47527451012789,
           53.5176206
         ]
       },
@@ -478,7 +478,7 @@
         "element_type": "plant",
         "plant_id": 142,
         "common_name": "Ivy-leaved Duckweed",
-        "feature_id": "pf_b469a4cbc0ac",
+        "feature_id": "pf_f08192d27636",
         "quantity": 1
       }
     },
@@ -487,7 +487,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47527186615005,
+          -113.47528206435028,
           53.51762868480058
         ]
       },
@@ -495,7 +495,7 @@
         "element_type": "plant",
         "plant_id": 142,
         "common_name": "Ivy-leaved Duckweed",
-        "feature_id": "pf_9469ef238118",
+        "feature_id": "pf_8b35827b20ff",
         "quantity": 1
       }
     },
@@ -504,7 +504,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47527035530558,
+          -113.47528055350581,
           53.5176134135106
         ]
       },
@@ -512,7 +512,7 @@
         "element_type": "plant",
         "plant_id": 142,
         "common_name": "Ivy-leaved Duckweed",
-        "feature_id": "pf_ac15d8da3d05",
+        "feature_id": "pf_0022dd116197",
         "quantity": 1
       }
     },
@@ -521,7 +521,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47521181008207,
+          -113.47522200828229,
           53.51758489213079
         ]
       },
@@ -529,7 +529,7 @@
         "element_type": "plant",
         "plant_id": 125,
         "common_name": "Greater Northern Aster",
-        "feature_id": "pf_b11ea1c6eaae",
+        "feature_id": "pf_579024b85c2e",
         "quantity": 1
       }
     },
@@ -538,7 +538,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47519405765945,
+          -113.47520425585968,
           53.51758421839742
         ]
       },
@@ -546,7 +546,7 @@
         "element_type": "plant",
         "plant_id": 107,
         "common_name": "Flat-topped White Aster",
-        "feature_id": "pf_fd5b0230fa89",
+        "feature_id": "pf_332c48cf1b65",
         "quantity": 1
       }
     },
@@ -555,7 +555,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47517857150356,
+          -113.47518876970378,
           53.517586239597556
         ]
       },
@@ -563,7 +563,7 @@
         "element_type": "plant",
         "plant_id": 303,
         "common_name": "Smooth Fleabane (Streamside Fleabane)",
-        "feature_id": "pf_ebce2b6bf7ab",
+        "feature_id": "pf_a4e838c191c1",
         "quantity": 1
       }
     },
@@ -572,7 +572,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47516648474773,
+          -113.47517668294796,
           53.517586239597556
         ]
       },
@@ -580,7 +580,7 @@
         "element_type": "plant",
         "plant_id": 206,
         "common_name": "Philadelphia Fleabane",
-        "feature_id": "pf_d91766b49d6e",
+        "feature_id": "pf_d84118695388",
         "quantity": 1
       }
     },
@@ -589,7 +589,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47515439799191,
+          -113.47516459619214,
           53.517586239597556
         ]
       },
@@ -597,7 +597,7 @@
         "element_type": "plant",
         "plant_id": 277,
         "common_name": "Showy Aster",
-        "feature_id": "pf_8e5cbd59aae9",
+        "feature_id": "pf_ecbb1370f149",
         "quantity": 1
       }
     },
@@ -606,7 +606,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47514117810273,
+          -113.47515137630296,
           53.517585565864174
         ]
       },
@@ -614,7 +614,7 @@
         "element_type": "plant",
         "plant_id": 13,
         "common_name": "Arctic Aster",
-        "feature_id": "pf_5a617d79fa7f",
+        "feature_id": "pf_f972fc1f42de",
         "quantity": 1
       }
     },
@@ -623,7 +623,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.4751268250802,
+          -113.47513702328042,
           53.517585565864174
         ]
       },
@@ -631,7 +631,7 @@
         "element_type": "plant",
         "plant_id": 168,
         "common_name": "Marsh Aster",
-        "feature_id": "pf_5cfae1959986",
+        "feature_id": "pf_b21b2a434f98",
         "quantity": 1
       }
     },
@@ -640,7 +640,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47511360519101,
+          -113.47512380339124,
           53.517586239597556
         ]
       },
@@ -648,7 +648,7 @@
         "element_type": "plant",
         "plant_id": 157,
         "common_name": "Lindley's Aster",
-        "feature_id": "pf_7e6e62bc4b84",
+        "feature_id": "pf_8756f67efa93",
         "quantity": 1
       }
     },
@@ -657,7 +657,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47510038530184,
+          -113.47511058350206,
           53.517585565864174
         ]
       },
@@ -665,7 +665,7 @@
         "element_type": "plant",
         "plant_id": 167,
         "common_name": "Many-flowered Aster (Tufted White Prairie Aster)",
-        "feature_id": "pf_ef91b381f8e1",
+        "feature_id": "pf_0613afde46c1",
         "quantity": 1
       }
     },
@@ -674,7 +674,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47508716541266,
+          -113.47509736361287,
           53.517586239597556
         ]
       },
@@ -682,7 +682,7 @@
         "element_type": "plant",
         "plant_id": 415,
         "common_name": "White Prairie Aster",
-        "feature_id": "pf_3afdbed14c5b",
+        "feature_id": "pf_c1415b1fd3af",
         "quantity": 1
       }
     },
@@ -691,7 +691,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47507281239012,
+          -113.47508301059034,
           53.51758489213079
         ]
       },
@@ -699,7 +699,7 @@
         "element_type": "plant",
         "plant_id": 365,
         "common_name": "Western Willow Aster",
-        "feature_id": "pf_43d9a9a92811",
+        "feature_id": "pf_6a1f88a730ca",
         "quantity": 1
       }
     },
@@ -708,7 +708,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47505845936757,
+          -113.4750686575678,
           53.517586239597556
         ]
       },
@@ -716,7 +716,7 @@
         "element_type": "plant",
         "plant_id": 301,
         "common_name": "Smooth Aster",
-        "feature_id": "pf_584b5854e2fa",
+        "feature_id": "pf_d97415005919",
         "quantity": 1
       }
     },
@@ -725,7 +725,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47504297321169,
+          -113.47505317141191,
           53.51758421839742
         ]
       },
@@ -733,7 +733,7 @@
         "element_type": "plant",
         "plant_id": 388,
         "common_name": "Willow Aster",
-        "feature_id": "pf_33c7f2b5fd16",
+        "feature_id": "pf_4aa43feee489",
         "quantity": 1
       }
     },
@@ -742,7 +742,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47502408765571,
+          -113.47503428585594,
           53.51758421839742
         ]
       },
@@ -750,7 +750,7 @@
         "element_type": "plant",
         "plant_id": 241,
         "common_name": "Purple-stemmed Tall Aster (Swamp Aster)",
-        "feature_id": "pf_06138d09d8a9",
+        "feature_id": "pf_7facbea45a6a",
         "quantity": 1
       }
     },
@@ -759,7 +759,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47500935692206,
+          -113.47501955512227,
           53.51758668875315
         ]
       },
@@ -767,7 +767,7 @@
         "element_type": "plant",
         "plant_id": 200,
         "common_name": "Pale Agoseris",
-        "feature_id": "pf_6f485ca6d569",
+        "feature_id": "pf_9df79d1098bc",
         "quantity": 1
       }
     },
@@ -776,7 +776,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47499689245511,
+          -113.47500709065534,
           53.517585565864174
         ]
       },
@@ -784,7 +784,7 @@
         "element_type": "plant",
         "plant_id": 154,
         "common_name": "Leafy Arnica",
-        "feature_id": "pf_9f735707ca17",
+        "feature_id": "pf_e2891e997d94",
         "quantity": 1
       }
     },
@@ -793,7 +793,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47498367256593,
+          -113.47499387076616,
           53.517586239597556
         ]
       },
@@ -801,7 +801,7 @@
         "element_type": "plant",
         "plant_id": 175,
         "common_name": "Meadow Arnica",
-        "feature_id": "pf_a1e053effa3f",
+        "feature_id": "pf_2e49075fc71c",
         "quantity": 1
       }
     },
@@ -810,7 +810,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47497158581011,
+          -113.47498178401034,
           53.517586239597556
         ]
       },
@@ -818,7 +818,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_24068523b731",
+        "feature_id": "pf_be155f04538d",
         "quantity": 1
       }
     },
@@ -827,7 +827,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47495836592093,
+          -113.47496856412116,
           53.517585565864174
         ]
       },
@@ -835,7 +835,7 @@
         "element_type": "plant",
         "plant_id": 130,
         "common_name": "Gumweed",
-        "feature_id": "pf_2d5d159ade24",
+        "feature_id": "pf_c90934ea252b",
         "quantity": 1
       }
     },
@@ -844,7 +844,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47493948036495,
+          -113.47494967856518,
           53.51758287093065
         ]
       },
@@ -852,7 +852,7 @@
         "element_type": "plant",
         "plant_id": 197,
         "common_name": "Nuttall's Sunflower",
-        "feature_id": "pf_33a97dc31e8a",
+        "feature_id": "pf_17638e037064",
         "quantity": 1
       }
     },
@@ -861,7 +861,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47491832854227,
+          -113.4749285267425,
           53.51758421839742
         ]
       },
@@ -869,500 +869,7 @@
         "element_type": "plant",
         "plant_id": 319,
         "common_name": "Stiff Sunflower (Rhombic-leaved Sunflower)",
-        "feature_id": "pf_cd0152180237",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47490284238637,
-          53.517586239597556
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 132,
-        "common_name": "Hairy Golden Aster",
-        "feature_id": "pf_a268a51df2c4",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47489075563055,
-          53.517586239597556
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 187,
-        "common_name": "Narrow-leaved Hawkweed",
-        "feature_id": "pf_92a85b588c0f",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47487866887474,
-          53.517586239597556
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 332,
-        "common_name": "Tall Showy Yarrow",
-        "feature_id": "pf_6a2881bf2a0e",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47486544898555,
-          53.517585565864174
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 43,
-        "common_name": "Boreal Yarrow",
-        "feature_id": "pf_8eab3c2effc0",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4748529845186,
-          53.51758668875315
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 258,
-        "common_name": "Littleleaf Pussytoes",
-        "feature_id": "pf_243a33b5ef22",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47484221975171,
-          53.51758657646425
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 104,
-        "common_name": "Field Pussytoes",
-        "feature_id": "pf_4afab2644e5d",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4748314549848,
-          53.51758668875315
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 300,
-        "common_name": "Small-leaved Everlasting (Small-leaved Pussytoes)",
-        "feature_id": "pf_5659340ffa93",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47521407634879,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 282,
-        "common_name": "Showy Pussytoes",
-        "feature_id": "pf_b75ffa9c2634",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47520047874849,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 282,
-        "common_name": "Showy Pussytoes",
-        "feature_id": "pf_a434b40d99d6",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47518688114819,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 282,
-        "common_name": "Showy Pussytoes",
-        "feature_id": "pf_a9f007ebd7ff",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47517328354789,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 282,
-        "common_name": "Showy Pussytoes",
-        "feature_id": "pf_72a7c321cb5f",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47516044136982,
-          53.51760959568811
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 210,
-        "common_name": "Pink Pussytoes",
-        "feature_id": "pf_43c81e8853a7",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47514571063617,
-          53.51761206604384
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 106,
-        "common_name": "Flat-topped Goldenrod",
-        "feature_id": "pf_476e2079a257",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4751268250802,
-          53.51761206604384
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 145,
-        "common_name": "Joe-Pye Weed",
-        "feature_id": "pf_b1b7479d8fce",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47510907265759,
-          53.51761139231046
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 152,
-        "common_name": "Late Goldenrod",
-        "feature_id": "pf_3a1c9e7d236b",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47509245336833,
-          53.51761139231046
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 97,
-        "common_name": "Elegant Goldenrod",
-        "feature_id": "pf_aa38e81551ef",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47507640064575,
-          53.517611055443766
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 226,
-        "common_name": "Prairie Goldenrod",
-        "feature_id": "pf_78ac5ae62011",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4750626141899,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 318,
-        "common_name": "Stiff Goldenrod",
-        "feature_id": "pf_06455e0ecf4b",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47505052743408,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 116,
-        "common_name": "Giant Hyssop",
-        "feature_id": "pf_c7fc78f223a8",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47503844067825,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 382,
-        "common_name": "Wild Mint",
-        "feature_id": "pf_6f72bffbdbdf",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47502522078906,
-          53.517610718577075
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 100,
-        "common_name": "Ledingham's False Dragonhead",
-        "feature_id": "pf_98634cfa4323",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4750120008999,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 172,
-        "common_name": "Marsh Skullcap",
-        "feature_id": "pf_5515ecd4b6cb",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47499878101071,
-          53.517610718577075
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 170,
-        "common_name": "Marsh Hedge Nettle",
-        "feature_id": "pf_3d256220b384",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47498329485481,
-          53.51761139231046
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 56,
-        "common_name": "Canada Anemone",
-        "feature_id": "pf_bdc8470fb956",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47496894183227,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 161,
-        "common_name": "Long-fruited Anemone",
-        "feature_id": "pf_38513e7bb154",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47495685507646,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 81,
-        "common_name": "Cut-leaved Anemone",
-        "feature_id": "pf_daa0fabd750b",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47494552374287,
-          53.51760959568811
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 94,
-        "common_name": "Early Blue Violet",
-        "feature_id": "pf_e3d9ba92544f",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47493494783153,
-          53.51760959568811
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 173,
-        "common_name": "Marsh Violet",
-        "feature_id": "pf_b623209d005c",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47492437192018,
-          53.51760959568811
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 357,
-        "common_name": "Western Canada Violet",
-        "feature_id": "pf_f41ad83b0f17",
+        "feature_id": "pf_dbd1e635b3bd",
         "quantity": 1
       }
     },
@@ -1372,14 +879,14 @@
         "type": "Point",
         "coordinates": [
           -113.4749130405866,
-          53.51761004484369
+          53.517586239597556
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 392,
-        "common_name": "Woodland Strawberry",
-        "feature_id": "pf_d8f905692d4b",
+        "plant_id": 132,
+        "common_name": "Hairy Golden Aster",
+        "feature_id": "pf_6e98c75302dd",
         "quantity": 1
       }
     },
@@ -1389,14 +896,14 @@
         "type": "Point",
         "coordinates": [
           -113.47490095383078,
-          53.51761004484369
+          53.517586239597556
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 386,
-        "common_name": "Wild Strawberry",
-        "feature_id": "pf_f5b7b6009027",
+        "plant_id": 187,
+        "common_name": "Narrow-leaved Hawkweed",
+        "feature_id": "pf_a41a88530fed",
         "quantity": 1
       }
     },
@@ -1406,14 +913,14 @@
         "type": "Point",
         "coordinates": [
           -113.47488886707495,
-          53.51761004484369
+          53.517586239597556
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 93,
-        "common_name": "Dwarf Raspberry",
-        "feature_id": "pf_1aaf67d7edf7",
+        "plant_id": 332,
+        "common_name": "Tall Showy Yarrow",
+        "feature_id": "pf_1a7e299c1cd4",
         "quantity": 1
       }
     },
@@ -1422,15 +929,15 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47487678031914,
-          53.51761004484369
+          -113.47487564718577,
+          53.517585565864174
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 85,
-        "common_name": "Dewberry",
-        "feature_id": "pf_b75ae8527245",
+        "plant_id": 43,
+        "common_name": "Boreal Yarrow",
+        "feature_id": "pf_7b94a5b26c3a",
         "quantity": 1
       }
     },
@@ -1439,15 +946,15 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.4748646935633,
-          53.51761004484369
+          -113.47486318271883,
+          53.51758668875315
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 198,
-        "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
-        "feature_id": "pf_f909b5c4cd0e",
+        "plant_id": 258,
+        "common_name": "Littleleaf Pussytoes",
+        "feature_id": "pf_c58b1b4213b8",
         "quantity": 1
       }
     },
@@ -1456,83 +963,117 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47485336222972,
+          -113.47485241795194,
+          53.51758657646425
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 104,
+        "common_name": "Field Pussytoes",
+        "feature_id": "pf_6df079d520bf",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47484165318502,
+          53.51758668875315
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 300,
+        "common_name": "Small-leaved Everlasting (Small-leaved Pussytoes)",
+        "feature_id": "pf_f513a3ac5a6b",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47483032185144,
+          53.517586239597556
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 282,
+        "common_name": "Showy Pussytoes",
+        "feature_id": "pf_3ddcfad413b1",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47481672425114,
+          53.517586239597556
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 282,
+        "common_name": "Showy Pussytoes",
+        "feature_id": "pf_9348c8581359",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.475224274549,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 282,
+        "common_name": "Showy Pussytoes",
+        "feature_id": "pf_c7beb6e884b6",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4752106769487,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 282,
+        "common_name": "Showy Pussytoes",
+        "feature_id": "pf_01232ae5adf0",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47519783477065,
           53.51760959568811
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 134,
-        "common_name": "Harebell",
-        "feature_id": "pf_93a6ebbcdfac",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47483976462942,
-          53.51761139231046
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 24,
-        "common_name": "Bearberry",
-        "feature_id": "pf_cbd6d4b859c0",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47482541160689,
-          53.51761004484369
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 103,
-        "common_name": "Field Chickweed",
-        "feature_id": "pf_98bed7bcd867",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47521181008207,
-          53.517629807689545
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 105,
-        "common_name": "Fireweed",
-        "feature_id": "pf_a42a76ee39da",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47519632392617,
-          53.51763048142293
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 176,
-        "common_name": "Meadow Blazingstar",
-        "feature_id": "pf_414b8fd7ce5c",
+        "plant_id": 210,
+        "common_name": "Pink Pussytoes",
+        "feature_id": "pf_78da6d1eee41",
         "quantity": 1
       }
     },
@@ -1542,14 +1083,14 @@
         "type": "Point",
         "coordinates": [
           -113.47518310403699,
-          53.51763115515631
+          53.51761206604384
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 374,
-        "common_name": "Wild Bergamot",
-        "feature_id": "pf_d3e71330198c",
+        "plant_id": 106,
+        "common_name": "Flat-topped Goldenrod",
+        "feature_id": "pf_0892322daf41",
         "quantity": 1
       }
     },
@@ -1558,7 +1099,466 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47516988414782,
+          -113.47516421848103,
+          53.51761206604384
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 145,
+        "common_name": "Joe-Pye Weed",
+        "feature_id": "pf_d705a07ca298",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4751464660584,
+          53.51761139231046
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 152,
+        "common_name": "Late Goldenrod",
+        "feature_id": "pf_f7380828268f",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47512984676915,
+          53.51761139231046
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 97,
+        "common_name": "Elegant Goldenrod",
+        "feature_id": "pf_ab8f7427c315",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47511379404658,
+          53.517611055443766
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 226,
+        "common_name": "Prairie Goldenrod",
+        "feature_id": "pf_89ffd4e36346",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47510000759071,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 318,
+        "common_name": "Stiff Goldenrod",
+        "feature_id": "pf_e895ab2bd3bb",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4750879208349,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 116,
+        "common_name": "Giant Hyssop",
+        "feature_id": "pf_a65fe7920d42",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47507583407908,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 382,
+        "common_name": "Wild Mint",
+        "feature_id": "pf_d36a06acd930",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4750626141899,
+          53.517610718577075
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 100,
+        "common_name": "Ledingham's False Dragonhead",
+        "feature_id": "pf_db03377d4a77",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47504939430071,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 172,
+        "common_name": "Marsh Skullcap",
+        "feature_id": "pf_28613067f199",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47503617441153,
+          53.517610718577075
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 170,
+        "common_name": "Marsh Hedge Nettle",
+        "feature_id": "pf_9ce6567e79a8",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47502068825564,
+          53.51761139231046
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 56,
+        "common_name": "Canada Anemone",
+        "feature_id": "pf_3d596edca358",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4750063352331,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 161,
+        "common_name": "Long-fruited Anemone",
+        "feature_id": "pf_094301a782c8",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47499424847727,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 81,
+        "common_name": "Cut-leaved Anemone",
+        "feature_id": "pf_0413866fcc9e",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47498291714369,
+          53.51760959568811
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 94,
+        "common_name": "Early Blue Violet",
+        "feature_id": "pf_ff1ab463fa46",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47497234123234,
+          53.51760959568811
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 173,
+        "common_name": "Marsh Violet",
+        "feature_id": "pf_1bcfd7f3386e",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47496176532101,
+          53.51760959568811
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 357,
+        "common_name": "Western Canada Violet",
+        "feature_id": "pf_6bac90a25658",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47495043398742,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 392,
+        "common_name": "Woodland Strawberry",
+        "feature_id": "pf_a494f7a6c748",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4749383472316,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 386,
+        "common_name": "Wild Strawberry",
+        "feature_id": "pf_59d2b56fb9ed",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47492626047578,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 93,
+        "common_name": "Dwarf Raspberry",
+        "feature_id": "pf_7425329c5c6e",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47491417371995,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 85,
+        "common_name": "Dewberry",
+        "feature_id": "pf_902f52b13d18",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47490208696414,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 198,
+        "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
+        "feature_id": "pf_29dbceb77795",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47489075563055,
+          53.51760959568811
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 134,
+        "common_name": "Harebell",
+        "feature_id": "pf_003c687dfc21",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47487715803025,
+          53.51761139231046
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 24,
+        "common_name": "Bearberry",
+        "feature_id": "pf_dff6cedde8c9",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47486280500772,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 103,
+        "common_name": "Field Chickweed",
+        "feature_id": "pf_451ea1fb6706",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47484845198518,
+          53.51761139231046
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 105,
+        "common_name": "Fireweed",
+        "feature_id": "pf_dc0a5a66915b",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47483296582928,
+          53.517610718577075
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 176,
+        "common_name": "Meadow Blazingstar",
+        "feature_id": "pf_2333c737b37b",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4748197459401,
+          53.51761004484369
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 374,
+        "common_name": "Wild Bergamot",
+        "feature_id": "pf_ada4aa55e4ae",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47522314141565,
           53.51763048142293
         ]
       },
@@ -1566,7 +1566,7 @@
         "element_type": "plant",
         "plant_id": 98,
         "common_name": "Evening Primrose",
-        "feature_id": "pf_271fb81c5dc2",
+        "feature_id": "pf_ab76e676e864",
         "quantity": 1
       }
     },
@@ -1575,7 +1575,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47515666425863,
+          -113.47520992152647,
           53.51763115515631
         ]
       },
@@ -1583,7 +1583,7 @@
         "element_type": "plant",
         "plant_id": 223,
         "common_name": "Prairie Crocus",
-        "feature_id": "pf_695f0661dd2c",
+        "feature_id": "pf_5a1dfdaa9ffa",
         "quantity": 1
       }
     },
@@ -1592,7 +1592,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47514344436945,
+          -113.47519670163729,
           53.51763048142293
         ]
       },
@@ -1600,7 +1600,7 @@
         "element_type": "plant",
         "plant_id": 169,
         "common_name": "Marsh Cinquefoil",
-        "feature_id": "pf_871c9aa1e30e",
+        "feature_id": "pf_45ac8cac1bb6",
         "quantity": 1
       }
     },
@@ -1609,7 +1609,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47512909134691,
+          -113.47518234861475,
           53.51763048142293
         ]
       },
@@ -1617,7 +1617,7 @@
         "element_type": "plant",
         "plant_id": 220,
         "common_name": "Tall Cinquefoil",
-        "feature_id": "pf_7761245e8b78",
+        "feature_id": "pf_b1ffff27f94e",
         "quantity": 1
       }
     },
@@ -1626,7 +1626,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47511473832438,
+          -113.47516799559222,
           53.51763048142293
         ]
       },
@@ -1634,7 +1634,7 @@
         "element_type": "plant",
         "plant_id": 397,
         "common_name": "Yellow Avens",
-        "feature_id": "pf_5aec4b05a87f",
+        "feature_id": "pf_3d74377e3d57",
         "quantity": 1
       }
     },
@@ -1643,7 +1643,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47510038530184,
+          -113.47515364256968,
           53.51763048142293
         ]
       },
@@ -1651,7 +1651,7 @@
         "element_type": "plant",
         "plant_id": 151,
         "common_name": "Large-leaved Avens",
-        "feature_id": "pf_cd333aee6f88",
+        "feature_id": "pf_d2d25d342a1e",
         "quantity": 1
       }
     },
@@ -1660,7 +1660,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47508716541266,
+          -113.4751404226805,
           53.51763115515631
         ]
       },
@@ -1668,7 +1668,7 @@
         "element_type": "plant",
         "plant_id": 289,
         "common_name": "Silverweed",
-        "feature_id": "pf_9e8b5309daf2",
+        "feature_id": "pf_61a9c9bced98",
         "quantity": 1
       }
     },
@@ -1677,7 +1677,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47507394552348,
+          -113.47512720279131,
           53.51763048142293
         ]
       },
@@ -1685,7 +1685,7 @@
         "element_type": "plant",
         "plant_id": 294,
         "common_name": "Slender Cinquefoil (Graceful Cinquefoil)",
-        "feature_id": "pf_bef58585f322",
+        "feature_id": "pf_329159e7e769",
         "quantity": 1
       }
     },
@@ -1694,7 +1694,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.4750607256343,
+          -113.47511398290213,
           53.51763115515631
         ]
       },
@@ -1702,7 +1702,75 @@
         "element_type": "plant",
         "plant_id": 59,
         "common_name": "Canada Milk Vetch",
-        "feature_id": "pf_cf65b3cb0d8a",
+        "feature_id": "pf_74b72edf65f4",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4750996298796,
+          53.517629807689545
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 15,
+        "common_name": "Ascending Milkvetch",
+        "feature_id": "pf_caa3006d6ebc",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47508301059034,
+          53.517629807689545
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 380,
+        "common_name": "Wild Licorice",
+        "feature_id": "pf_cbebd889b11c",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47506752443445,
+          53.51763048142293
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 10,
+        "common_name": "Alpine Hedysarum (Bear Root)",
+        "feature_id": "pf_558d16d6db9d",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47504637261176,
+          53.517626439022635
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 71,
+        "common_name": "Common Snowberry",
+        "feature_id": "pf_2ed7d589bbaa",
         "quantity": 1
       }
     },
@@ -1717,77 +1785,9 @@
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 15,
-        "common_name": "Ascending Milkvetch",
-        "feature_id": "pf_3fc7abfc1ee8",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4750297533225,
-          53.517629807689545
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 380,
-        "common_name": "Wild Licorice",
-        "feature_id": "pf_6fb89a3d255d",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4750142671666,
-          53.51763048142293
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 10,
-        "common_name": "Alpine Hedysarum (Bear Root)",
-        "feature_id": "pf_c58d5d35e8c7",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47499311534392,
-          53.517626439022635
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 71,
-        "common_name": "Common Snowberry",
-        "feature_id": "pf_dc406f2fba13",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47499311534392,
-          53.517629807689545
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
         "plant_id": 74,
         "common_name": "Cream-Coloured Peavine",
-        "feature_id": "pf_a5e6812122d0",
+        "feature_id": "pf_bee0ba3534e0",
         "quantity": 1
       }
     },
@@ -1796,7 +1796,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47496516472108,
+          -113.47501842198892,
           53.517626439022635
         ]
       },
@@ -1804,7 +1804,7 @@
         "element_type": "plant",
         "plant_id": 71,
         "common_name": "Common Snowberry",
-        "feature_id": "pf_bcbc7eb958cc",
+        "feature_id": "pf_2bb39095ffbf",
         "quantity": 1
       }
     },
@@ -1813,7 +1813,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47496516472108,
+          -113.47501842198892,
           53.517629807689545
         ]
       },
@@ -1821,7 +1821,7 @@
         "element_type": "plant",
         "plant_id": 238,
         "common_name": "Purple Peavine",
-        "feature_id": "pf_91343ec6eb4b",
+        "feature_id": "pf_6826cf7c70dc",
         "quantity": 1
       }
     },
@@ -1830,7 +1830,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47494514603176,
+          -113.4749984032996,
           53.51763115515631
         ]
       },
@@ -1838,7 +1838,7 @@
         "element_type": "plant",
         "plant_id": 410,
         "common_name": "Yellow-flowered Locoweed",
-        "feature_id": "pf_7473b3ca55e7",
+        "feature_id": "pf_cc7d3a6ff7fc",
         "quantity": 1
       }
     },
@@ -1847,7 +1847,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47493305927593,
+          -113.47498631654376,
           53.51763115515631
         ]
       },
@@ -1855,7 +1855,7 @@
         "element_type": "plant",
         "plant_id": 119,
         "common_name": "Golden Bean",
-        "feature_id": "pf_49f8e35884a6",
+        "feature_id": "pf_16f60f204f08",
         "quantity": 1
       }
     },
@@ -1864,7 +1864,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.4749130405866,
+          -113.47496629785444,
           53.517626439022635
         ]
       },
@@ -1872,7 +1872,7 @@
         "element_type": "plant",
         "plant_id": 71,
         "common_name": "Common Snowberry",
-        "feature_id": "pf_0db486834fad",
+        "feature_id": "pf_840b085ca781",
         "quantity": 1
       }
     },
@@ -1881,7 +1881,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.4749130405866,
+          -113.47496629785444,
           53.517629807689545
         ]
       },
@@ -1889,432 +1889,7 @@
         "element_type": "plant",
         "plant_id": 387,
         "common_name": "Wild Vetch",
-        "feature_id": "pf_4376fa58155d",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47489075563055,
-          53.517629807689545
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 102,
-        "common_name": "False Solomon's Seal",
-        "feature_id": "pf_9e04e3a56b76",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47487526947465,
-          53.51763048142293
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 214,
-        "common_name": "Plains Wormwood",
-        "feature_id": "pf_cd42924cf8e5",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47486204958548,
-          53.51763115515631
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 230,
-        "common_name": "Prairie Sagewort",
-        "feature_id": "pf_888c614b8614",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47484996282965,
-          53.51763115515631
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 229,
-        "common_name": "Prairie Sage",
-        "feature_id": "pf_98b9755de389",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47483674294047,
-          53.51763048142293
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 135,
-        "common_name": "Heart-leaved Alexanders (Golden Alexanders)",
-        "feature_id": "pf_c188e9214782",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47521483177103,
-          53.51765451124685
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 192,
-        "common_name": "Northern Bedstraw",
-        "feature_id": "pf_140ffc372c6b",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47520350043744,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 323,
-        "common_name": "Sweet-scented Bedstraw",
-        "feature_id": "pf_08e305abc3e7",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47518801428154,
-          53.517656981602585
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 331,
-        "common_name": "Tall Meadow Rue",
-        "feature_id": "pf_e0862a739029",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47517139499229,
-          53.51765563413583
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 349,
-        "common_name": "Veiny Meadow-Rue",
-        "feature_id": "pf_dc93b0cc969c",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4751581751031,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 65,
-        "common_name": "Common Alumroot",
-        "feature_id": "pf_921cf0dfc712",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47514608834729,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 31,
-        "common_name": "Bishop's Cap",
-        "feature_id": "pf_6b3c5d698f0e",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47513230189143,
-          53.51765597100252
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 354,
-        "common_name": "Water Sedge",
-        "feature_id": "pf_1a7b742a44bc",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47511851543557,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 25,
-        "common_name": "Bebb's Sedge",
-        "feature_id": "pf_dab19ca0fb8e",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47510586211307,
-          53.51765529726914
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 312,
-        "common_name": "Sprengel's Sedge",
-        "feature_id": "pf_f2fa57d04265",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47509094252385,
-          53.51765630786921
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 298,
-        "common_name": "Small Bottle Sedge",
-        "feature_id": "pf_5b5f8b38cfe2",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47507658950131,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 188,
-        "common_name": "Narrowleaf Cotton-grass",
-        "feature_id": "pf_3a73a07c1906",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4750645027455,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 390,
-        "common_name": "Wire Rush",
-        "feature_id": "pf_90138ea32407",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47505241598967,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 29,
-        "common_name": "Big-head Rush",
-        "feature_id": "pf_94963c116d43",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47504108465608,
-          53.51765451124685
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 37,
-        "common_name": "Blue Grama Grass",
-        "feature_id": "pf_ee5456031443",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47502635392243,
-          53.517656981602585
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 40,
-        "common_name": "Bluejoint Reed Grass",
-        "feature_id": "pf_f444bca00f41",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47501086776653,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 62,
-        "common_name": "Canada Wild Rye",
-        "feature_id": "pf_c5c97841fce7",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47499953643295,
-          53.51765451124685
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 259,
-        "common_name": "Rough Fescue",
-        "feature_id": "pf_aad4e0e96105",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47498820509936,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 255,
-        "common_name": "Rocky Mountain Fescue",
-        "feature_id": "pf_0c1d88998d13",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.47497385207683,
-          53.51765630786921
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 72,
-        "common_name": "Common Tall Manna Grass",
-        "feature_id": "pf_9dd67c73bb3f",
-        "quantity": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -113.4749594990543,
-          53.517654960402446
-        ]
-      },
-      "properties": {
-        "element_type": "plant",
-        "plant_id": 237,
-        "common_name": "Purple Oat Grass",
-        "feature_id": "pf_5ac2099a481b",
+        "feature_id": "pf_7b420303417b",
         "quantity": 1
       }
     },
@@ -2324,6 +1899,431 @@
         "type": "Point",
         "coordinates": [
           -113.47494401289839,
+          53.517629807689545
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 102,
+        "common_name": "False Solomon's Seal",
+        "feature_id": "pf_4c79487143d1",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4749285267425,
+          53.51763048142293
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 214,
+        "common_name": "Plains Wormwood",
+        "feature_id": "pf_0cf7ad91ef88",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47491530685332,
+          53.51763115515631
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 230,
+        "common_name": "Prairie Sagewort",
+        "feature_id": "pf_d2daafaf2246",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47490322009749,
+          53.51763115515631
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 229,
+        "common_name": "Prairie Sage",
+        "feature_id": "pf_768e165d907e",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47489000020832,
+          53.51763048142293
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 135,
+        "common_name": "Heart-leaved Alexanders (Golden Alexanders)",
+        "feature_id": "pf_2f7a812bb141",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47487753574137,
+          53.517631604311894
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 192,
+        "common_name": "Northern Bedstraw",
+        "feature_id": "pf_202a2a675f36",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47486620440779,
+          53.51763115515631
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 323,
+        "common_name": "Sweet-scented Bedstraw",
+        "feature_id": "pf_9df36c4e421a",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47485071825189,
+          53.51762913395616
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 331,
+        "common_name": "Tall Meadow Rue",
+        "feature_id": "pf_827c0b73c1e7",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47483409896263,
+          53.51763048142293
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 349,
+        "common_name": "Veiny Meadow-Rue",
+        "feature_id": "pf_b58893155802",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47482087907346,
+          53.51763115515631
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 65,
+        "common_name": "Common Alumroot",
+        "feature_id": "pf_46ac08a5bc80",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.475224274549,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 31,
+        "common_name": "Bishop's Cap",
+        "feature_id": "pf_85c40283c981",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47521048809315,
+          53.51765597100252
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 354,
+        "common_name": "Water Sedge",
+        "feature_id": "pf_d1a3dfc82b0f",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47519670163729,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 25,
+        "common_name": "Bebb's Sedge",
+        "feature_id": "pf_1659acceb37d",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47518404831479,
+          53.51765529726914
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 312,
+        "common_name": "Sprengel's Sedge",
+        "feature_id": "pf_e91bf6291b38",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47516912872557,
+          53.51765630786921
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 298,
+        "common_name": "Small Bottle Sedge",
+        "feature_id": "pf_9c8577291044",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47515477570303,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 188,
+        "common_name": "Narrowleaf Cotton-grass",
+        "feature_id": "pf_e87adf66edc0",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47514268894722,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 390,
+        "common_name": "Wire Rush",
+        "feature_id": "pf_f8c7b152fbc5",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47513060219138,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 29,
+        "common_name": "Big-head Rush",
+        "feature_id": "pf_45f4d9d75e70",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4751192708578,
+          53.51765451124685
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 37,
+        "common_name": "Blue Grama Grass",
+        "feature_id": "pf_6d933c6574e6",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47510454012415,
+          53.517656981602585
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 40,
+        "common_name": "Bluejoint Reed Grass",
+        "feature_id": "pf_b7f341fcf7b5",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47508905396825,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 62,
+        "common_name": "Canada Wild Rye",
+        "feature_id": "pf_c0fc6e6d3238",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47507772263467,
+          53.51765451124685
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 259,
+        "common_name": "Rough Fescue",
+        "feature_id": "pf_d35fc7b5ddd2",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47506639130108,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 255,
+        "common_name": "Rocky Mountain Fescue",
+        "feature_id": "pf_d17edf620a47",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47505203827855,
+          53.51765630786921
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 72,
+        "common_name": "Common Tall Manna Grass",
+        "feature_id": "pf_700e43b52727",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47503768525601,
+          53.517654960402446
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 237,
+        "common_name": "Purple Oat Grass",
+        "feature_id": "pf_f6ed64e82689",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47502219910011,
           53.517656981602585
         ]
       },
@@ -2331,7 +2331,7 @@
         "element_type": "plant",
         "plant_id": 383,
         "common_name": "Wild Raspberry",
-        "feature_id": "pf_4aca7d305f1c",
+        "feature_id": "pf_6d5344533b0d",
         "quantity": 1
       }
     },
@@ -2340,7 +2340,24 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47492626047578,
+          -113.47500746836646,
+          53.51765451124685
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 191,
+        "common_name": "Nodding Onion",
+        "feature_id": "pf_d265ad13c50b",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47499387076616,
           53.51765630786921
         ]
       },
@@ -2348,7 +2365,7 @@
         "element_type": "plant",
         "plant_id": 311,
         "common_name": "Spreading Dogbane",
-        "feature_id": "pf_ae8c66e2a8df",
+        "feature_id": "pf_be5dcd6c8bd5",
         "quantity": 1
       }
     },
@@ -2357,7 +2374,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47491190745325,
+          -113.47497951774362,
           53.517654960402446
         ]
       },
@@ -2365,7 +2382,7 @@
         "element_type": "plant",
         "plant_id": 36,
         "common_name": "Blue Columbine",
-        "feature_id": "pf_5230b671767c",
+        "feature_id": "pf_3acf2f7da04a",
         "quantity": 1
       }
     },
@@ -2374,7 +2391,24 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47489982069742,
+          -113.47496516472108,
+          53.51765630786921
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 127,
+        "common_name": "Oval-leaf Milkweed",
+        "feature_id": "pf_90dbc9db0741",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47495081169855,
           53.517654960402446
         ]
       },
@@ -2382,7 +2416,7 @@
         "element_type": "plant",
         "plant_id": 320,
         "common_name": "Strawberry Spinach",
-        "feature_id": "pf_eebea8bce16f",
+        "feature_id": "pf_8d6990ad633f",
         "quantity": 1
       }
     },
@@ -2391,7 +2425,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47488433454153,
+          -113.47493532554265,
           53.517656981602585
         ]
       },
@@ -2399,7 +2433,58 @@
         "element_type": "plant",
         "plant_id": 231,
         "common_name": "Prairie Thistle",
-        "feature_id": "pf_6b4d07ded765",
+        "feature_id": "pf_7d80fd1b96fd",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47492059480899,
+          53.51765451124685
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 53,
+        "common_name": "Bunchberry",
+        "feature_id": "pf_dcc94a1f6cd7",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47491001889765,
+          53.51765451124685
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 376,
+        "common_name": "Wild Blue Flax",
+        "feature_id": "pf_990499141226",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47489075563055,
+          53.51765967653611
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 199,
+        "common_name": "Ostrich Fern",
+        "feature_id": "pf_f788506ecbef",
         "quantity": 1
       }
     },
@@ -2409,14 +2494,14 @@
         "type": "Point",
         "coordinates": [
           -113.47486960380786,
-          53.51765451124685
+          53.51765563413583
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 53,
-        "common_name": "Bunchberry",
-        "feature_id": "pf_88375d53477f",
+        "plant_id": 330,
+        "common_name": "Tall Lungwort (Blue Bells)",
+        "feature_id": "pf_fcc354184490",
         "quantity": 1
       }
     },
@@ -2425,15 +2510,15 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47485902789651,
-          53.51765451124685
+          -113.47485638391868,
+          53.517654960402446
         ]
       },
       "properties": {
         "element_type": "plant",
-        "plant_id": 376,
-        "common_name": "Wild Blue Flax",
-        "feature_id": "pf_b5ac662cc9bb",
+        "plant_id": 293,
+        "common_name": "Slender Blue Beardtongue",
+        "feature_id": "pf_180597254259",
         "quantity": 1
       }
     },
@@ -2442,7 +2527,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.47484845198518,
+          -113.4748450525851,
           53.51765451124685
         ]
       },
@@ -2450,7 +2535,7 @@
         "element_type": "plant",
         "plant_id": 139,
         "common_name": "Hooded Ladies' Tresses",
-        "feature_id": "pf_c75f281b0446",
+        "feature_id": "pf_a60ddd07ad7f",
         "quantity": 1
       }
     },
@@ -2459,7 +2544,7 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -113.4748371206516,
+          -113.47483372125151,
           53.517654960402446
         ]
       },
@@ -2467,7 +2552,7 @@
         "element_type": "plant",
         "plant_id": 42,
         "common_name": "Bog Cranberry",
-        "feature_id": "pf_df6f04af709d",
+        "feature_id": "pf_a7ecfde3fe53",
         "quantity": 1
       }
     }

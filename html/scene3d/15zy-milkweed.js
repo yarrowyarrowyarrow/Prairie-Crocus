@@ -6,7 +6,7 @@
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
 // ── The Oval-leaf Milkweed, made by hand (V4.83, F369) ──────────────────────
-// A few plain upright stems standing a little apart, each with five or six
+// A few plain upright stems standing a little apart, each with seven or eight
 // pairs of soft oval leaves, every pair at a right angle to the last, and at
 // its top one to three loose balls of cream-white flowers on thin stalks from
 // one point. A flower is five petals folded right down against its stalk and,
@@ -16,11 +16,15 @@
 // Every number is a row of `KINDS`, in metres where it is a length.
 //
 // What each photograph (iNaturalist, by id) gave:
-//   216380300  a stem in flower: five pairs of leaves six or seven centimetres
-//              apart, the lowest broad ovals and the top ones narrow; two balls
-//              of twelve and eight flowers over the top pair; petals six or
-//              seven millimetres, the hoods five and leaning out, white going
-//              butter yellow with age; a pale disc in the cup.
+//   216380300  a stem in flower: five pairs of leaves to be seen, its foot out
+//              of the frame, six or seven centimetres apart, the lowest broad
+//              ovals and the top ones narrow; two balls of twelve and eight
+//              flowers over the top pair; petals six or seven millimetres and
+//              not half as wide, hanging, a few only half way down; the hoods
+//              five scoops leaning out, apart from half their height, yellow
+//              within and white at the rim, going butter yellow all over with
+//              age; a pale column in the middle, with a green slit at its foot
+//              between each two.
 //   529012300  two balls of twenty-five and six, and a third in bud: the buds
 //              round and salmon pink; the hoods from above a five-pointed star,
 //              a petal between each two.
@@ -40,8 +44,8 @@
 // catalogue gives it (three that flower, one or two that do not), and the
 // shoots in May.
 //
-// Triangles (V4.83): a flower is 230 with its stalk, a leaf 72, a pod 180, open
-// 330. In flower a plant is 31,000, four fifths of it the balls.
+// Triangles (V4.83): a flower is 320 with its stalk, a leaf 136, a pod 180, open
+// 330. In flower a plant is 42,000, three quarters of it the balls.
 
 (function () {
   const KINDS = {
@@ -49,12 +53,12 @@
       green: '#6b9a66', under: ['#adc6a4', 0.45],
       // A plant: stems that flower and stems that do not; how far apart they stand, of its width; pairs of leaves up each; how thick a stem.
       grow: { stems: [3, 3], shoots: [2, 1], apart: 0.21, pairs: 8, thick: [0.0017, 0.0011] },
-      stem: { live: ['#8a8a52', '#8fa85a', '#a3b970'], late: ['#7d5444', '#8c6a4e', '#93845a'], dead: ['#7a6958', '#8c7a68', '#9a8b7a'] },
+      stem: { live: ['#8a8a52', '#8fa85a', '#a3b970'], late: ['#7c5250', '#8a6655', '#93845a'], dead: ['#7a6958', '#8c7a68', '#9a8b7a'] },
       // A leaf: how long, how wide of its own length low on the stem and high, its yellows when it turns.
       leaf: { long: 0.069, wide: [0.53, 0.36], turned: ['#86a254', '#bcb456', '#c6ae54'] },
       // A ball: flowers in the first, the second and the third; how long their stalks; how long its own.
-      ball: { many: [20, 14, 9], stalk: [0.013, 0.018], neck: [0.024, 0.036], stalkTone: ['#9aa267', '#b0a07a'] },
-      flower: { petal: [0.007, 0.0035], hood: [0.0054, 0.0027], white: '#f2efda', base: '#d9dcb0', shade: '#dcd9b8', inside: ['#ddd06a', '#d2b80c'], old: '#e2cb2c', disc: '#eef0dc', bud: ['#b9b487', '#d9a98a', '#d58f78'] },
+      ball: { many: [20, 14, 9], stalk: [0.0145, 0.0205], neck: [0.024, 0.036], stalkTone: ['#a8ab72', '#b3a07a'] },
+      flower: { petal: [0.0068, 0.003], hood: [0.0054, 0.003], white: '#fdfbe6', base: '#e2e5b8', shade: '#ebe8c6', inside: ['#e0d05c', '#d8b606'], old: '#e6cc22', disc: '#f4f4e2', slit: '#7f8a48', bud: ['#b9b487', '#d9a98a', '#d58f78'] },
       pod: { long: [0.074, 0.092], fat: 0.0088, green: ['#b9c78e', '#b3c088', '#a9a190'], ripe: ['#a79f80', '#9b9484', '#857c74'], dry: ['#8d8781', '#7f7975', '#6b6664'], inside: '#cfbb95', strip: '#a9672f', seed: '#6b4526', silk: '#eeeeea' },
     },
   };
@@ -64,26 +68,35 @@
   const three = (cols, x) => (x < 0.5 ? handMix(C(cols[0]), C(cols[1]), x * 2) : handMix(C(cols[1]), C(cols[2]), x * 2 - 1));
   const own = (rnd) => mulberry32(Math.floor(rnd() * 1e9));      // dice of its own: one part's rolls do not move the next's
   const square = (up, d) => _hdUnit(_hdSub(up, _hdMul(d, _hdDot(up, d))));
+  const dim = (c, k) => [c[0] * k, c[1] * k, c[2] * k].concat(c.slice(3));      // a colour made darker, and what it lets through left as it was
   const UP = [0, 1, 0];
   // A width read off a list of [how far along, how wide].
   const table = (list) => (x) => { let i = 1; while (i < list.length - 1 && list[i][0] < x) i++; const [a, u] = list[i - 1], [b, v] = list[i]; return u + (v - u) * Math.max(0, Math.min(1, (x - a) / (b - a))); };
-  const PETAL = table([[0, 0.5], [0.2, 0.82], [0.4, 0.98], [0.6, 1], [0.8, 0.8], [1, 0.26]]), HOOD = table([[0, 0.6], [0.2, 0.9], [0.4, 1], [0.6, 0.96], [0.8, 0.66], [1, 0.06]]);
+  const PETAL = table([[0, 0.5], [0.2, 0.84], [0.4, 0.98], [0.6, 1], [0.8, 0.8], [1, 0.12]]), HOOD = table([[0, 0.6], [0.25, 0.9], [0.5, 1], [0.75, 0.78], [1, 0.06]]);
+  const VEINS = [0, 0.06, 0.17, 0.29, 0.41, 0.53, 0.65, 0.79, 1];     // where along the midrib of a leaf they leave it
+  const OVAL = table([[0, 0.1], [0.05, 0.46], [0.12, 0.72], [0.25, 0.92], [0.4, 1], [0.58, 0.97], [0.74, 0.8], [0.87, 0.53], [0.95, 0.28], [1, 0.03]]);
   const SPINDLE = table([[0, 0.22], [0.06, 0.55], [0.16, 0.86], [0.3, 1], [0.44, 0.92], [0.6, 0.62], [0.75, 0.36], [0.9, 0.19], [1, 0.05]]);
 
   // ── the flower ──────────────────────────────────────────────────────────────
   // On the end of its stalk at `o`, its crown along `ax`. `old`: 0 white, 1 the
-  // butter yellow it ends as.
+  // butter yellow it ends as. Its petals are narrow and hang down round the
+  // stalk, some of them only half way; a hood is a scoop, deep and yellow
+  // within, with a small horn standing in it; and between two hoods, at the
+  // foot of the pale column in the middle, is a green slit.
   function flower(B, o, ax, size, old, q) {
-    const F = T.flower, P = B.pig, s = size, u = _hdPerp(ax), v = _hdCross(ax, u), spin = q() * 6.283, lit = 0.94 + 0.1 * q(), way = (a) => _hdAdd(_hdMul(u, Math.cos(a)), _hdMul(v, Math.sin(a)));
-    const white = handMix(C(F.white), C(F.old), 0.14 * old), outer = handMix(C(F.white), C(F.old), 0.8 * old), base = handMix(C(F.base), C(F.old), 0.25 * old), lean = 0.5 + 0.4 * old + 0.12 * q(), inside = handMix(C(F.inside[0]), C(F.inside[1]), old), shade = handMix(C(F.shade), C(F.old), 0.3 * old);
+    const F = T.flower, P = B.pig, s = size, u = _hdPerp(ax), v = _hdCross(ax, u), spin = q() * 6.283, lit = 0.96 + 0.08 * q(), way = (a) => _hdAdd(_hdMul(u, Math.cos(a)), _hdMul(v, Math.sin(a)));
+    const white = handMix(C(F.white), C(F.old), 0.1 * old), outer = handMix(C(F.white), C(F.old), 0.85 * old), base = handMix(C(F.base), C(F.old), 0.2 * old), lean = 0.42 + 0.3 * old + 0.12 * q(), inside = handMix(C(F.inside[0]), C(F.inside[1]), old), shade = handMix(C(F.shade), C(F.old), 0.2 * old), hang = 1.2 + 0.4 * q();
+    const slit = handLit(C(F.slit), 0.2), horn = handLit(inside, 0.4);
     for (let k = 0; k < 5; k++) {
-      const r = way(spin + k * 1.25664 + 0.1 * (q() - 0.5)), h = way(spin + (k + 0.5) * 1.25664), down = 1.5 + 0.5 * q();
-      handSheet(P, _hdAdd(o, _hdMul(r, 0.0007 * s)), _hdUnit(_hdAdd(r, _hdMul(ax, 0.15))), ax, { len: F.petal[0] * s * (0.94 + 0.12 * q()), wid: F.petal[1] * s, rows: 5, cols: 2, profile: PETAL, cup: -0.5, bend: (x) => -down * Math.min(1, 1.5 * x),
-        col: (x, w) => handLit(_hdMul(handMix(base, white, Math.min(1, 0.2 + 1.5 * x)), lit * (w ? 0.96 : 1.03)), 0.6), back: () => _hdMul(shade, 0.92) });
-      handSheet(P, _hdAdd(o, _hdAdd(_hdMul(h, 0.0013 * s), _hdMul(ax, -0.0004 * s))), _hdUnit(_hdAdd(_hdMul(ax, Math.cos(lean)), _hdMul(h, Math.sin(lean)))), _hdUnit(_hdSub(_hdMul(ax, Math.sin(lean)), _hdMul(h, Math.cos(lean)))), { len: F.hood[0] * s * (0.95 + 0.1 * q()), wid: F.hood[1] * s, rows: 5, cols: 2, profile: HOOD, cup: 1.05, bend: (x) => 0.3 * x * x - 0.1,
-        col: (x, w) => handLit(_hdMul(handMix(inside, outer, Math.min(1, 0.35 * x + 0.5 * Math.abs(w))), lit * (0.84 + 0.18 * x)), 0.6), back: (x) => _hdMul(handMix(outer, base, 0.5 * (1 - x)), lit) });
+      const r = way(spin + k * 1.25664 + 0.1 * (q() - 0.5)), h = way(spin + (k + 0.5) * 1.25664), down = hang + 0.3 * (q() - 0.5);
+      handSheet(P, _hdAdd(o, _hdMul(r, 0.001 * s)), _hdUnit(_hdAdd(r, _hdMul(ax, 0.1))), ax, { len: F.petal[0] * s * (0.94 + 0.12 * q()), wid: F.petal[1] * s, rows: 5, cols: 2, profile: PETAL, cup: -0.6, bend: (x) => -down * Math.min(1, 2.4 * x) + 0.4 * Math.max(0, x - 0.5),
+        col: (x, w) => handLit(_hdMul(handMix(base, white, Math.min(1, 0.1 + 1.3 * x + 0.35 * Math.abs(w))), lit * (w ? 1.02 : 0.94)), 0.6), back: () => _hdMul(shade, 0.95) });
+      handSheet(P, _hdAdd(o, _hdAdd(_hdMul(h, 0.0012 * s), _hdMul(ax, -0.0004 * s))), _hdUnit(_hdAdd(_hdMul(ax, Math.cos(lean)), _hdMul(h, Math.sin(lean)))), _hdUnit(_hdSub(_hdMul(ax, Math.sin(lean)), _hdMul(h, Math.cos(lean)))), { len: F.hood[0] * s * (0.95 + 0.1 * q()), wid: F.hood[1] * s, rows: 4, cols: 4, profile: HOOD, cup: (x) => 1.4 - 0.4 * x, bend: (x) => 0.12 - 0.42 * x * x,
+        col: (x, w) => handLit(_hdMul(handMix(inside, outer, 0.1 * x + 0.85 * w * w), lit * (0.8 + 0.2 * Math.max(x, w * w))), 0.45), back: (x) => _hdMul(handMix(outer, base, 0.4 * (1 - x)), lit) });
+      handSliver(P, _hdAdd(o, _hdAdd(_hdMul(h, 0.0014 * s), _hdMul(ax, 0.0014 * s))), _hdUnit(_hdAdd(ax, _hdMul(h, 0.1))), _hdCross(ax, h), 0.0022 * s, 0.0006 * s, 0, horn, horn);
+      handKite(P, _hdAdd(o, _hdAdd(_hdMul(r, 0.00135 * s), _hdMul(ax, 0.0002 * s))), ax, _hdCross(ax, r), 0.0017 * s, 0.0005 * s, 0.4, slit, slit);
     }
-    handLathe(P, _hdAdd(o, _hdMul(ax, 0.0004 * s)), ax, [[0, 0.0011 * s], [0.0016 * s, 0.0013 * s], [0.0021 * s, 0.0009 * s], [0.0021 * s, 0]], 5, (k) => handLit(_hdMul(C(F.disc), k < 0.6 ? 0.72 : 1), 0.4));
+    handLathe(P, _hdAdd(o, _hdMul(ax, 0.0002 * s)), ax, [[0, 0.0011 * s], [0.0016 * s, 0.0013 * s], [0.0024 * s, 0.001 * s], [0.0025 * s, 0]], 5, (k) => handLit(_hdMul(C(F.disc), k < 0.6 ? 0.84 : 1), 0.4));
   }
 
   // A bud, round, on the end of its stalk.
@@ -102,7 +115,7 @@
       const line = handPath(o, f.t, _hdUnit(_hdAdd(f.t, _hdMul(UP, 0.28))), l, 3, 1), e = handAlong(line, 1);
       handTube(B.pig, line, (k) => 0.00042 + 0.00016 * k, 3, (k) => handLit(handMix(st[0], st[1], 0.3 + 0.5 * k), 0.25));
       const ax = _hdUnit(_hdAdd(e.dir, [0.24 * (q() - 0.5), 0.12, 0.24 * (q() - 0.5)]));
-      if (shut) bud(B, e.at, ax, 0.8 + 0.4 * q(), q); else flower(B, e.at, ax, 0.94 + 0.14 * q(), Math.min(1, Math.max(0, old + 1.1 * (q() - 0.5))), q);
+      if (shut) bud(B, e.at, ax, 0.8 + 0.4 * q(), q); else flower(B, e.at, ax, 0.94 + 0.14 * q(), Math.min(1, Math.max(0, old + 1.4 * (q() - 0.5))), q);
     }
   }
 
@@ -133,12 +146,28 @@
 
   // ── the leaf ────────────────────────────────────────────────────────────────
   // From `at` along `dir`, its face to `up`: a very short stalk and an oval
-  // blade, its edge waved. `turned`: 0 green to 1 yellow.
+  // blade, its edge waved. `turned`: 0 green to 1 yellow. Whole, its mesh follows
+  // its veins, seven a side leaning on to its tip: each stretch between two is a
+  // cushion with corners of its own, so that the light breaks at the vein.
   function leaf(B, at, dir, up, len, wide, turned, q) {
-    const part = turned ? B.pig : B.leaf, s = 0.88 + 0.22 * q(), y = 0.08 * (q() - 0.5), foot = _hdAdd(at, _hdMul(dir, 0.0035)), out = handOutline(0.44, 0.34, 0.72, 0.8);
-    if (B.whole()) handTube(B.pig, [at, foot], 0.0009, 4, handLit(three(T.stem.live, 1), 0.3));
-    handSheet(part, foot, dir, up, { len: len, wid: len * wide, rows: B.n(8, 2), cols: B.n(4, 1), profile: (x) => (x > 0.97 ? 0.05 : out(x)), bend: [0.12 + 0.12 * q(), -(0.12 + 0.36 * q())], cup: 0.2 + 0.3 * q(), wave: { amp: 0.16 + 0.1 * q(), k: 1.4 + q(), ph: 6.283 * q() }, uv: 'leaf', twist: 0.3 * (q() - 0.5),
-      col: turned ? (x, u) => handLit(_hdMul(three(T.leaf.turned, Math.min(1, turned * (0.6 + 0.4 * Math.abs(u)) + 0.2 * x * turned)), s), 0.6) : (x, u) => { const v = s * (0.94 + 0.08 * x) * (u ? 1 : 0.97); return [v * (0.99 + y), v, v * (0.98 - y)]; } });
+    const part = turned ? B.pig : B.leaf, s = 0.88 + 0.22 * q(), y = 0.08 * (q() - 0.5), foot = _hdAdd(at, _hdMul(dir, 0.0035));
+    const col = turned ? (x, u) => handLit(_hdMul(three(T.leaf.turned, Math.min(1, turned * (0.6 + 0.4 * Math.abs(u)) + 0.2 * x * turned)), s), 0.6) : (x, u) => { const v = s * (0.94 + 0.08 * x) * (u ? 1 : 0.97); return [v * (0.99 + y), v, v * (0.98 - y)]; };
+    const curl = [0.12 + 0.12 * q(), -(0.12 + 0.36 * q())], cup = 0.2 + 0.3 * q(), amp = 0.12 + 0.1 * q(), beat = 1.4 + q(), ph = 6.283 * q(), twist = 0.3 * (q() - 0.5);
+    if (!B.whole()) { handSheet(part, foot, dir, up, { len: len, wid: len * wide, rows: 2, cols: 1, profile: OVAL, bend: curl, cup: cup, uv: 'leaf', col: col }); return; }
+    handTube(B.pig, [at, foot], 0.0009, 4, handLit(three(T.stem.live, 1), 0.3));
+    const d0 = _hdUnit(dir), side = _hdUnit(_hdCross(up, d0)), nrm = _hdCross(d0, side), line = [foot], way = (x) => { const a = curl[0] + (curl[1] - curl[0]) * x; return [_hdAdd(_hdMul(d0, Math.cos(a)), _hdMul(nrm, Math.sin(a))), _hdAdd(_hdMul(d0, -Math.sin(a)), _hdMul(nrm, Math.cos(a)))]; };
+    for (let i = 0; i < 40; i++) line.push(_hdAdd(line[i], _hdMul(way((i + 0.5) / 40)[0], len / 40)));
+    // `m` along the midrib and `u` of the way to the edge, where the veins have carried it on toward the tip.
+    const spot = (m, u, puff) => {
+      const b = Math.abs(u), x = m + 0.24 * Math.pow(b, 1.3) * Math.min(1, m / 0.16) * (1 - m), f = x * 40, j = Math.min(39, Math.floor(f)), h = _hdTurn(way(x)[1], d0, twist * x), w = 0.5 * len * wide * OVAL(x);
+      const rise = w * (cup * 0.5 * b * b + amp * Math.pow(b, 1.5) * Math.sin(6.2832 * beat * x + ph + u * 0.9)) + puff * [0, 1, 0.4][Math.round(2 * b)] * 0.1 * w;
+      _hdVert(part, _hdAdd(_hdLerp(line[j], line[j + 1], f - j), _hdAdd(_hdMul(_hdTurn(side, d0, twist * x), u * w), _hdMul(h, rise))), dim(col(x, u), puff ? 1.05 : 0.9), u, 0.38 * b);
+    };
+    for (let i = 0; i < VEINS.length - 1; i++) for (const s of [-1, 1]) {
+      const at0 = part.pos.length / 3;
+      for (let r = 0; r < 3; r++) for (const b of s < 0 ? [-1, -0.5, 0] : [0, 0.5, 1]) spot(VEINS[i] + (VEINS[i + 1] - VEINS[i]) * r / 2, b, r === 1 ? 1 : 0);
+      for (let r = 0; r < 2; r++) for (let j = 0; j < 2; j++) { const e = at0 + r * 3 + j; part.idx.push(e, e + 3, e + 1, e + 1, e + 3, e + 4); }
+    }
   }
 
   // ── the plant ───────────────────────────────────────────────────────────────

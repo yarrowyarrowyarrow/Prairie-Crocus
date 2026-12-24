@@ -38,8 +38,8 @@
 //
 // Estimated, no photograph showing it: the black seed in a split pod, the bud
 // in its papery wrap in spring, and how many heads a plant of this size holds.
-// Two of the photographs are lilac and one is blush white: the bells here are
-// between them.
+// One photograph in flower is lilac and the other blush white: the bells here
+// are between them.
 //
 // Triangles (V4.83): an open bell is 440 with its stalk, a bud 310, a pod 170,
 // a strap 48. In flower a plant is 45,000, nine tenths of it the bells.
@@ -55,7 +55,9 @@
       collar: ['#ece6ee', '#cdbfd2'],
       head: { many: 22, stalk: [0.0165, 0.0225], thick: 0.00045, live: ['#94606c', '#7d4058'], ripe: ['#a9a55e', '#b08c50'], dead: ['#c2b597', '#9a8a70'] },
       // A bell (m): its petals [long, wide], outer and inner; its colours outside from foot to edge, inside, the line down it.
-      bell: { out: [0.0074, 0.0050], inn: [0.0082, 0.0046], foot: '#a663bb', skin: '#c583da', edge: '#deb3ea', face: '#e6c8ef', rib: '#94529f', thread: '#f2eaf6', gold: '#cf9a4a', brown: '#7d5a38', germ: '#9fb562' },
+      bell: { out: [0.0074, 0.0050], inn: [0.0082, 0.0046], foot: '#a663bb', skin: '#c583da', edge: '#deb3ea', face: '#e6c8ef', rib: '#94529f', thread: '#f2eaf6', gold: '#cf9a4a', brown: '#7d5a38', germ: '#9fb562',
+        // and the two its photographs lie between, in the same order from its foot: lilac (538049810), blush (120632). No head goes all the way to either.
+        lilac: ['#8157b8', '#a47fdc', '#c9b0ee', '#d6c6f2', '#6f479c'], blush: ['#cf8aa8', '#e8b9cc', '#f5dfe6', '#f8ebee', '#bd7f98'] },
       // Shut again: greener at the foot, where the pod swells.
       over: { foot: '#c9cba0', skin: '#e2cfe0', edge: '#efdcec', rib: '#b98ab4' },
       pod: { r: 0.0032, green: ['#93b062', '#b3c37c', '#c08468'], ripe: ['#cfc08c', '#e6dcb8', '#bda06a'], paper: ['#f3f1e4', '#cfd0a8'], seed: '#1d1b1c' },
@@ -65,7 +67,7 @@
   };
   let T = KINDS['allium cernuum'];                      // the kind being built
   const _C = {};
-  const C = (hex) => _C[hex] || (_C[hex] = handRgb(hex));
+  const C = (hex) => (Array.isArray(hex) ? hex : _C[hex] || (_C[hex] = handRgb(hex)));
   const three = (cols, x) => (x < 0.5 ? handMix(C(cols[0]), C(cols[1]), x * 2) : handMix(C(cols[1]), C(cols[2]), x * 2 - 1));
   const own = (rnd) => mulberry32(Math.floor(rnd() * 1e9));      // dice of its own: one part's rolls do not move the next's
   const DOWN = [0, -1, 0];
@@ -112,10 +114,17 @@
     P.idx.push(b + 2 * n - 2, b + 2 * n - 1, b + 2 * n);
   }
 
-  // A flower at `o` whose mouth looks along `ax`. how: 'shut' (a bud), 'open',
+  // The petals' colours of one head, `x` of the way to the lilac (below nought) or to the blush.
+  function tinted(x) {
+    const F = T.bell, to = x < 0 ? F.lilac : F.blush, out = {};
+    ['foot', 'skin', 'edge', 'face', 'rib'].forEach((part, i) => { out[part] = handMix(C(F[part]), C(to[i]), Math.abs(x)); });
+    return out;
+  }
+
+  // A flower at `o` whose mouth looks along `ax`, its petals of `tint`. how: 'shut' (a bud), 'open',
   // 'over' (closed again to an egg with a crown, its style standing out).
-  function bell(B, o, ax, how, size, q) {
-    const F = T.bell, P = B.pig, s = size, spin = q() * 6.283, lit = 0.93 + 0.14 * q(), over = how === 'over', cols = over ? T.over : F, L = F.inn[0] * s * 0.78, way = WAY[how];
+  function bell(B, o, ax, how, size, q, tint) {
+    const F = T.bell, P = B.pig, s = size, spin = q() * 6.283, lit = 0.93 + 0.14 * q(), over = how === 'over', cols = over ? T.over : tint || F, L = F.inn[0] * s * 0.78, way = WAY[how];
     for (let k = 0; k < 6; k++) {
       const outer = k % 2 === 0, d = outer ? F.out : F.inn, open = how === 'open';
       petal(P, o, ax, spin + k * 1.0472 + 0.1 * (q() - 0.5), outer ? way.out : way.inn, outer ? WIDE.out : WIDE.inn, d[0] * s * (how === 'shut' ? 0.95 : 1), d[1] * s * (over ? 1.1 : 1), way.cup[outer ? 0 : 1], cols,
@@ -188,7 +197,7 @@
   // further to level and their bells tip down; the oldest, in fruit all of
   // them, curve up. S: what share of them is what; `age` moves it on.
   function head(B, at, dir, S, age, q) {
-    const K = T.head, whole = B.whole(), spin = q() * 6.283, n = Math.round(K.many * (0.86 + 0.28 * q())), F = T.bell, U = _hdPerp(dir), V = _hdCross(dir, U);
+    const K = T.head, whole = B.whole(), spin = q() * 6.283, n = Math.round(K.many * (0.86 + 0.28 * q())), F = T.bell, U = _hdPerp(dir), V = _hdCross(dir, U), hue = 1.1 * (q() - 0.5);
     const kind = S.husks ? 'dead' : S.pods > 0.9 ? 'ripe' : 'live', ink = (k) => handLit(handMix(C(K[kind][0]), C(K[kind][1]), k), 0.25);
     const shut = Math.max(0, (S.buds || 0) - age), old = (S.over || 0) + (S.pods || 0) + (S.husks || 0) + age * (S.buds ? 1 : 0);
     for (let i = 0; i < n; i++) {
@@ -208,7 +217,7 @@
       const foot = line[line.length - 1];
       if (what === 'pod') pod(B, foot, ax, S.ripe && q() < S.ripe, q() < 0.22 ? 0.6 : 0.9 + 0.2 * q(), q);
       else if (what === 'husk') husk(B, foot, ax, 0.85 + 0.3 * q(), q);
-      else bell(B, foot, ax, what, what === 'shut' ? 0.62 + 0.36 * q() : 0.92 + 0.16 * q(), q);
+      else bell(B, foot, ax, what, what === 'shut' ? 0.62 + 0.36 * q() : 0.92 + 0.16 * q(), q, tinted(hue + 0.3 * (q() - 0.5) + (what === 'shut' ? -0.12 : 0)));
     }
     // The torn paper it all came out of.
     if (whole) for (let j = 0; j < 4; j++) {
@@ -231,7 +240,7 @@
     if (far > room) { long *= room / far; way = heads(long); way.pop(); }
     const tip = (x) => Math.max(0, (x - from) / (1 - from)), cols = L.old.map(C);
     return handSheet(part, at, d, up, {
-      len: long, wid: L.wide * (dead ? 0.6 : 0.85 + 0.3 * q()), rows: rows, cols: B.n(2, 1),
+      len: long, wid: L.wide * (dead ? 0.6 : 0.62 + 0.62 * q()), rows: rows, cols: B.n(2, 1),
       profile: (x) => (x < 0.12 ? 0.6 + 0.4 * x / 0.12 : Math.pow(Math.max(0, Math.cos(1.5708 * Math.pow((x - 0.12) / 0.88, 3.2))), 0.7)),
       bend: (x) => way[Math.round(Math.max(0, Math.min(1, x)) * 2 * rows)] - el, twist: (x) => roll * x, cup: dead ? 1.1 : 0.62, uv: 'par',
       col: !old ? (x, u) => { const m = s * (0.8 + 0.25 * x) * (u ? 1 : 0.86); return [m * (1 + 0.25 * Math.max(0, 0.12 - x) / 0.12), m, m * 0.96]; }
@@ -249,7 +258,7 @@
     bud:    { tall: 0.93, buds: 0.68, open: 0.32 },
     flower: { tall: 1, buds: 0.24, open: 0.56, over: 0.2 },
     late:   { tall: 1, buds: 0.02, open: 0.28, over: 0.36, pods: 0.34 },
-    seed:   { tall: 1, pods: 1, ripe: 0.3 },
+    seed:   { tall: 1, pods: 1, ripe: 0.14 },
     dry:    { tall: 0.97, husks: 1 },
   };
 

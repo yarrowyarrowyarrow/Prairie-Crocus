@@ -40,9 +40,9 @@
 // whole of one vase from the side, and how many fronds a crown bears.
 //
 // Triangles (V4.83): counted before it was built, since nine fronds of ninety
-// side leaves of forty lobes are 32,000 lobes and more. A lobe is 3 near the
-// stalk and 2 in the tail, a side leaf 65 on average, a frond 6,200; a plant in
-// leaf is 57,000, going to rust 33,000, in crooks 11,000, in winter 8,000.
+// side leaves of up to forty lobes are 22,800 lobes. A lobe is 3 near the stalk
+// and 2 in the tail, a side leaf 65 on average, a frond 6,200; a plant in leaf
+// is 57,000, going to rust 33,000, in crooks 12,000, in winter 8,000.
 
 (function () {
   const KINDS = {
@@ -52,8 +52,8 @@
       frond: { many: [9, 8], pairs: 46, long: [1.0, 1.14], foot: [1.38, 0.14], end: [-0.3, 0.35], bare: 0.06, thick: [0.0055, 0.0011] },
       // Its side leaves: the longest, of the frond's length; how wide, of their own; how far apart their lobes; how far a lobe leans on.
       side: { long: 0.13, wide: 0.185, pitch: 0.0099, slant: 0.42 },
-      stalk: { live: ['#7f7a3e', '#8fa84a', '#a9c46a'], rust: ['#7d5a3c', '#c0906c', '#c99c7c'], coil: ['#6d8f3a', '#4f8f2a', '#5f9a34'], bloom: '#9fb088' },
-      rust: ['#8a4c32', '#b8734d', '#d8a582'], gold: ['#a7a03c', '#c4ab4c', '#b98a4a'],
+      stalk: { live: ['#7f7a3e', '#8fa84a', '#a9c46a'], rust: ['#7d5644', '#c08c74', '#cb9c86'], coil: ['#6d8f3a', '#4f8f2a', '#5f9a34'], bloom: '#9fb088' },
+      rust: ['#86463a', '#b66b57', '#d69e8e'], gold: ['#a7a03c', '#c4ab4c', '#b98a4a'],
       young: ['#7d9a44', '#9ab65a', '#b6cc7a'], wad: ['#4f8428', '#7fb040'],
       crown: { r: 0.036, tall: 0.03, dark: '#3b2a1e', scale: ['#8a5630', '#b9804e', '#d3a67c'] },
       plume: { many: [4, 3], long: [0.34, 0.48], rows: 23, dark: ['#33231a', '#5b3d28', '#7a5638'] },
@@ -76,13 +76,13 @@
   // between two: three triangles each, its vein a ridge, and in the tail, where
   // they are small, two. o: {long, wide (of its length),
   // sweep (how far its end turns on), fall (how far it hangs), roll (its end
-  // curls up toward its face), pitch, shade, tint (its own colours: a leaf that has
+  // curls up toward its face), hook (its last quarter bent right over), pitch, shade, tint (its own colours: a leaf that has
   // turned), thorn (its lobes shrunk to points), least (lobes at the fewest)}.
   function sideLeaf(B, at, d0, face, on, o) {
     const K = T.side, part = o.tint ? B.pig : B.leaf, m = Math.max(o.least || 3, Math.round(o.long / (o.pitch || K.pitch))), step = o.long / m, hw = 0.5 * o.long * (o.wide || K.wide), line = [];
     let c = at;
     for (let i = 0; i <= m; i++) {
-      const x = i / m, d = _hdUnit(_hdAdd(_hdAdd(d0, _hdMul(on, o.sweep * x * x)), _hdAdd([0, -o.fall * x * x, 0], _hdMul(face, (o.roll || 0) * x * x)))), n = square(face, d);
+      const x = i / m, d = _hdUnit(_hdAdd(_hdAdd(d0, _hdMul(on, o.sweep * x * x)), _hdAdd([0, -o.fall * x * x, 0], _hdMul(face, (o.roll || 0) * x * x + (o.hook || 0) * Math.pow(x, 6))))), n = square(face, d);
       if (i) c = _hdAdd(c, _hdMul(d, step));
       line.push([c, d, n, _hdCross(n, d)]);
     }
@@ -93,8 +93,9 @@
       const [p, d, n, r] = line[i], w = hw * breadth((i + 0.5) / m), odd = i % 2, x = (i + 0.5) / m;
       for (const j of [1, -1]) {
         const out = part.pos.length / 3, few = !o.thorn && x > 0.42;
-        // Of a lobe: its hinder corner, its end, its fore corner: [along from its foot, out, how light, how high].
-        for (const [f, u, l, h] of o.thorn ? [[0.75, 1, 1, 0]] : few ? [[0.12, 0.76, 0.8, -0.06], [0.62, 1, 1.08, 0.04]] : [[0.08, 0.74, 0.76, -0.1], [0.46, 1, 1.1, 0.05], [0.84, 0.84, 0.96, -0.08]]) {
+        // Of a lobe: its hinder corner, its end, its fore corner: [along from its foot, out, how light, how high]. It leans
+        // on, so its end is only round if the corner behind stands further out than the one before.
+        for (const [f, u, l, h] of o.thorn ? [[0.75, 1, 1, 0]] : few ? [[0.1, 0.8, 0.8, -0.06], [0.6, 0.96, 1.08, 0.04]] : [[0.04, 0.88, 0.8, -0.09], [0.48, 0.99, 1.1, 0.05], [0.95, 0.76, 0.95, -0.08]]) {
           const c = paint(x, u);
           _hdVert(part, _hdAdd(p, _hdAdd(_hdMul(d, step * f + K.slant * (o.thorn ? 2.2 : 1) * u * w), _hdAdd(_hdMul(r, j * u * w), _hdMul(n, ((o.lift || 0.1) * u * u + h) * w)))),
                   _hdMul(c, l), j * u, (odd ? 1 - f : f) / VEIN + 0.38 * u);
@@ -131,11 +132,11 @@
     for (let i = 0; i < F.pairs; i++) {
       const k = (i + 0.4) / F.pairs, size = long * K.long * outline(k);
       for (const j of [1, -1]) {
-        const [p, d, n, s] = frame(F.bare + (1 - F.bare) * Math.min(0.998, k + (j > 0 ? 0.006 : 0))), r = q(), l = Math.max(0.006, size * (0.93 + 0.12 * q())), on = 0.16 + 0.2 * k + 0.5 * Math.pow(k, 9) - 0.3 * Math.pow(1 - k, 4);
+        const [p, d, n, s] = frame(F.bare + (1 - F.bare) * Math.min(0.998, k + (j > 0 ? 0.006 : 0))), r = q(), l = Math.max(0.006, size * (0.93 + 0.12 * q())), on = 0.16 + 0.2 * k + 0.5 * Math.pow(k, 9) - 0.3 * Math.pow(1 - k, 4) + 0.07 * Math.sin(i * 0.7 + j * 1.3 + sag * 9) + (rust ? 0.35 : 0.14) * (q() - 0.5);
         if (rust && q() < 0.06) continue;
-        const d0 = _hdUnit(_hdAdd(_hdMul(s, j * Math.cos(on)), _hdAdd(_hdMul(d, Math.sin(on)), _hdMul(n, rust ? 0.5 + 0.5 * r : 0.12))));
+        const d0 = _hdUnit(_hdAdd(_hdMul(s, j * Math.cos(on)), _hdAdd(_hdMul(d, Math.sin(on)), _hdMul(n, rust ? 0.3 + 0.8 * r : 0.02 + 0.22 * r))));
         sideLeaf(B, p, d0, _hdUnit(_hdAdd(_hdMul(n, 0.85), _hdMul(UP, 0.4 + 0.25 * r))), d, {
-          long: l * (rust ? 0.9 : 1), wide: rust ? K.wide * 0.85 : K.wide, sweep: rust ? 0.9 : 0.42 + 0.35 * r, fall: (rust ? 0.1 : 0.42) + 0.35 * q() + 0.3 * Math.pow(1 - k, 2), roll: rust ? 0.5 + 0.9 * r : 0,
+          long: l * (rust ? 0.9 : 1), wide: rust ? K.wide * 0.85 : K.wide, sweep: rust ? 1.5 * q() - 0.1 : 0.4 + 0.65 * r, fall: (rust ? 0.1 : 0.36) + 0.5 * q() + 0.3 * Math.pow(1 - k, 2), roll: rust ? 0.3 + 1.1 * r : 0, hook: rust ? 3.4 * q() - 0.7 : 0,
           shade: lit * (0.9 + 0.2 * r), tint: tint, thorn: rust, lift: rust ? 0.7 : 0.1 });
       }
     }

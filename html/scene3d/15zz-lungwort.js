@@ -57,7 +57,7 @@
       branch: { many: [3, 2], long: [0.05, 0.095] },
       // A bell: how long, its rings [how far along, how wide], its rim [how much longer at a lobe, how wide there and at the notch].
       bell: { long: 0.0128, rings: [[0.02, 0.0012], [0.38, 0.0018], [0.5, 0.0029], [0.84, 0.0035]], lobe: 0.0022, rim: [0.0044, 0.0037],
-        out: '#5479e2', in: '#3454c4', foot: '#a9b9ee', edge: '#7f9ff2', young: '#8d74d2', anther: '#b0935c', scale: '#93a8f0', style: '#ccd7b4' },
+        out: '#4a76f4', in: '#3254cc', foot: '#a6b8f4', edge: '#7699ff', young: '#8d74d2', anther: '#b0935c', scale: '#93a8f0', style: '#ccd7b4' },
       bud: { long: 0.0072, fat: 0.0021, tones: ['#c98ca3', '#b5649a', '#8a66b4'] },
       cup: { long: 0.0047, tones: ['#66745a', '#94a287'], hair: '#c6cfc0', late: ['#6b6040', '#94885c'], nut: ['#a9b85e', '#c3cf86'], brown: ['#5a4632', '#7a6246'] },
     },

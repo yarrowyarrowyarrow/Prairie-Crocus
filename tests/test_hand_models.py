@@ -598,6 +598,36 @@ console.log(JSON.stringify(out));""" % json.dumps(keys + ["hieracium umbellatum"
         single = got["hieracium umbellatum"]["leaves"]
         self.assertGreater(joints(single)[1] / len(single), 0.8)
 
+    def test_what_hangs_hangs_until_it_ripens(self):
+        """V4.83. A nodding onion is named for it: every stalk of a head leaves one
+        point at the end of a bent stem and most of its bells hang below it; once
+        they are in pod the stalks have turned up. The oval-leaf milkweed's ball
+        stands on its stem, and is there to say this measures it. And a tall
+        lungwort's bells, buds and cups all look down."""
+        got = run_node(_all_code() + """
+const out = {}, tube = handTube, lathe = handLathe; let lines, axes;
+handTube = (part, pts, rad, sides, col, cap) => { lines.push([pts[0], pts[pts.length - 1][1] - pts[0][1]]); return tube(part, pts, rad, sides, col, cap); };
+handLathe = (part, at, axis, prof, sides, col) => { axes.push(axis[1]); return lathe(part, at, axis, prof, sides, col); };
+for (const [key, stage] of [['allium cernuum', 'flower'], ['allium cernuum', 'seed'], ['asclepias ovalifolia', 'flower'], ['mertensia paniculata', 'flower']]) {
+  lines = []; axes = [];
+  HAND_MODELS[key].build(handPen(2), { stage, v: 0, H: 0.5, W: 0.4, rnd: mulberry32(7) });
+  // Ten stalks or more from one point are a head.
+  const from = {};
+  for (const [a, up] of lines) { const k = a.map((x) => x.toFixed(6)); (from[k] = from[k] || []).push(up); }
+  const ends = Object.values(from).filter((h) => h.length >= 10), all = ends.flat();
+  out[key + ' ' + stage] = { heads: ends.length, below: all.filter((y) => y < 0).length / (all.length || 1), down: axes.filter((y) => y < -0.5).length / axes.length, n: axes.length };
+}
+console.log(JSON.stringify(out));""")
+        nods, ripe, ball = got["allium cernuum flower"], got["allium cernuum seed"], got["asclepias ovalifolia flower"]
+        for name in ("allium cernuum flower", "allium cernuum seed", "asclepias ovalifolia flower"):
+            self.assertGreaterEqual(got[name]["heads"], 4, name)
+        self.assertGreater(nods["below"], 0.6)
+        self.assertLess(ripe["below"], 0.2)
+        self.assertLess(ball["below"], 0.45)
+        bells = got["mertensia paniculata flower"]
+        self.assertGreater(bells["n"], 150)
+        self.assertGreater(bells["down"], 0.95)
+
     def test_a_plant_in_flower_is_taller_than_its_leaves_alone_only_where_it_is(self):
         # The prairie crocus's flowers stand low, among the leaves to come:
         # the owner, "does not get quite so tall above the foliage in flower".
