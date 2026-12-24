@@ -407,7 +407,10 @@ class Scene3DWindow(QWidget):
         self._month.set_track(time_track.month_track(time_track.in_flower(ids)))
         self._marks.month.update()
 
-    def _push_scene(self):
+    def _push_scene(self, *, now: bool = False):
+        """The scene the sliders say, to the viewer: shown when it is ready,
+        the newest first (V4.86, F396), or built at once with ``now``, for a
+        still, which places its camera in it."""
         self._push_waiting = False
         scene = build_scene(
             self._main._project,
@@ -429,7 +432,7 @@ class Scene3DWindow(QWidget):
         self._marks.place(self._last_origin, self._month.value())
         self._lay_month_track(scene)
         self._scene = scene
-        self.viewer.apply_scene(scene)
+        (self.viewer.apply_scene if now else self.viewer.offer_scene)(scene)
         rain_flow.push(self)        # the downspouts' water (V4.15, F330)
         self.view_bar.set_view_available(
             "house", "house" in (scene.get("views") or {}), stops.NO_HOUSE)
@@ -563,7 +566,7 @@ class Scene3DWindow(QWidget):
             widget.setValue(value)
             widget.blockSignals(False)
         self._update_labels()
-        self._push_scene()
+        self._push_scene(now=True)
         self.viewer.set_camera_preset(req["camera"])
 
         def _capture():

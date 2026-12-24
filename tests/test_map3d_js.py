@@ -77,9 +77,11 @@ class TestSetScene(unittest.TestCase):
         scene = build_scene({"type": "FeatureCollection",
                              "properties": {}, "features": []},
                             get_plant=lambda pid: None)
-        js = m3.set_scene(scene)
-        payload = js[js.index("(", js.index("permaSetScene(")) + 1:-2]
-        self.assertEqual(json.loads(payload), scene)
+        for js, hook in ((m3.set_scene(scene), "permaSetScene("),
+                         (m3.offer_scene(scene), "permaOfferScene(")):
+            self.assertTrue(js.startswith(f"window.{hook[:-1]} && "))
+            payload = js[js.index("(", js.index(hook)) + 1:-2]
+            self.assertEqual(json.loads(payload), scene)
 
 
 class TestSetPlants(unittest.TestCase):

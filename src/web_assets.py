@@ -119,10 +119,12 @@ def _html_root() -> str:
     return os.path.realpath(resource_path("html"))
 
 
-# The map's own files (V4.40, F353): served here on every launch, about fifty
-# of them, so a success is not written to the debug log, which nothing trims.
-# A failure still is. The 3D viewer's trace is as it was.
-_QUIET = ("/map.html", "/map/", "/vendor/leaflet/", "/vendor/leaflet-draw/")
+# The pages' own files: the map's on every launch (V4.40, F353), about fifty,
+# and the 3D viewer's (V4.86, F396), over two hundred, each a line that opened
+# and closed the log while the viewer waited for the file. A success is not
+# written to the debug log, which nothing trims; a failure is, and so is the
+# 3D page itself and how far its script got (``/__log``).
+_QUIET = ("/map.html", "/map/", "/vendor/", "/scene3d/", "/assets/")
 
 
 # ── The pages' policy (V4.44, F388) ─────────────────────────────────────────
@@ -275,6 +277,14 @@ def _note_report(line: str) -> None:
 
 
 class _Handler(BaseHTTPRequestHandler):
+    # One connection carries many files (V4.86, F396): the viewer asks for two
+    # hundred, and each was a connection and a thread of its own. Every answer
+    # says its length. Without the second line a small file sent after its
+    # headers waits for the browser's receipt of them, up to a fifth of a
+    # second on Windows.
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
+
     # Silence the default per-request stderr logging.
     def log_message(self, *args):  # noqa: D401
         pass
@@ -348,6 +358,8 @@ class _Handler(BaseHTTPRequestHandler):
         if line:
             _note_report(line)
         self.send_response(204)
+        if size > _REPORT_MAX:              # the rest is not the next request
+            self.send_header("Connection", "close")
         self.send_header("Content-Length", "0")
         self.end_headers()
 

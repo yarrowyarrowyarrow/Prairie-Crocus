@@ -332,6 +332,10 @@ window.SCENE3D_CHUNKS = [
   // 06-fly.js and 08-modes.js, whose hint it watches and whose state the
   // chip reads.
   'scene3d/28f-hint-fold.js',
+  // V4.86 (F396): what a change of scene need not do, and when it does the
+  // rest. After every chunk that wraps permaSetScene, which it wraps too: what
+  // it skips they must not hear of. Its step is called from the render loop.
+  'scene3d/28h-quick.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

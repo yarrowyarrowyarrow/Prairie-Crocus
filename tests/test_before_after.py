@@ -267,7 +267,8 @@ class TestTheCaptureChain(unittest.TestCase):
             def _update_labels(self):
                 pass
 
-            def _push_scene(self):
+            def _push_scene(self, *, now=False):
+                assert now        # the camera is placed in it at once (V4.86)
                 self.pushes += 1
 
         return Win(), png

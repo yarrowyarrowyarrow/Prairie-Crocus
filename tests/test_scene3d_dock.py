@@ -51,12 +51,13 @@ def _read(*parts) -> str:
 
 
 def _scene_payloads(captured):
-    """The scenes pushed, read out of each captured ``permaSetScene`` call."""
+    """The scenes offered, read out of each captured ``permaOfferScene``
+    call (the sliders' way since V4.86)."""
     out = []
     for js in captured:
-        if "permaSetScene(" not in js:
+        if "permaOfferScene(" not in js:
             continue
-        start = js.index("(", js.index("permaSetScene(")) + 1
+        start = js.index("(", js.index("permaOfferScene(")) + 1
         out.append(json.loads(js[start:-2]))
     return out
 

@@ -254,8 +254,14 @@ class Map3DWidget(QWebEngineView):
         self.page().runJavaScript(js)
 
     def apply_scene(self, scene: dict):
-        """Push a full Scene JSON (``src.scene_contract.build_scene``)."""
+        """Push a full Scene JSON (``src.scene_contract.build_scene``), built
+        before the call returns: a still, an edit's own window."""
         self.run_js(map3d_js.set_scene(scene))
+
+    def offer_scene(self, scene: dict):
+        """Hand over the scene the sliders ask for (V4.86, F396): shown as
+        soon as it can be, and never before a newer one."""
+        self.run_js(map3d_js.offer_scene(scene))
 
     def snapshot(self, callback, *, px: int = 320, height: int = 0,
                  pixel_ratio: int = 0, mime: str = "", quality: float = 0.0):

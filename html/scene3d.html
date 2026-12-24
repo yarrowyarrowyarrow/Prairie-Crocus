@@ -437,17 +437,21 @@ window._pinglog && window._pinglog('module-eval-start (three OK)');
   if (!FILES.length && window._showViewerError) {
     window._showViewerError('failed to load scene3d/chunks.js');
   }
-  let i = 0;
-  (function next() {
-    if (i >= FILES.length) { window._pinglog && window._pinglog('chunks loaded'); return; }
+  // All asked for at once and run in the order listed (`async = false` is what
+  // keeps the order): one after another was a hundred and forty waits (V4.86).
+  let left = FILES.length;
+  for (const f of FILES) {
     const s = document.createElement('script');
-    s.src = FILES[i++];
-    s.onload = next;
+    s.async = false;
+    s.src = f;
+    s.onload = function () {
+      if (--left === 0 && window._pinglog) window._pinglog('chunks loaded');
+    };
     s.onerror = function () {
       window._showViewerError && window._showViewerError('failed to load ' + s.src);
     };
     document.head.appendChild(s);
-  })();
+  }
 })();
 </script>
 </body>

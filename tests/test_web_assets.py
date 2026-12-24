@@ -210,20 +210,52 @@ class TheMapIsServedHereTest(unittest.TestCase):
             self.assertIn("inject_channel_script(self.page())", text, name)
 
     def test_the_maps_own_files_stay_out_of_the_debug_log(self):
-        """About fifty files on every launch, into a log nothing trims; a
-        failure is still written, and the 3D viewer's trace is as it was."""
+        """About fifty files on every launch, and the 3D viewer's two hundred
+        (V4.86), into a log nothing trims; a failure is still written, and the
+        3D page itself, whose script says how far it got."""
         lines = []
         with mock.patch.object(wa, "_log", lines.append):
             for path in ("/map.html", "/map/01-core.js",
                          "/vendor/leaflet/leaflet.js",
                          "/vendor/leaflet-draw/leaflet.draw.js",
+                         "/scene3d/01-core.js", "/vendor/three/three.core.js",
+                         "/assets/models/manifest.json",
+                         "/scene3d/no-such-chunk.js",
                          "/map/no-such-script.js", "/scene3d.html"):
                 _get(self.base + path)
         trace = "\n".join(lines)
+        for quiet in ("200 /scene3d/", "200 /vendor/three", "200 /assets"):
+            self.assertNotIn(quiet, trace)
+        self.assertIn("404 (missing) /scene3d/no-such-chunk.js", trace)
         self.assertNotIn("200 /map", trace)
         self.assertNotIn("200 /vendor/leaflet", trace)
         self.assertIn("404 (missing) /map/no-such-script.js", trace)
         self.assertIn("200 /scene3d.html", trace)
+
+    def test_one_connection_carries_many_files(self):
+        """V4.86: the viewer asks for two hundred, and each was a connection
+        of its own. A refusal, an empty answer and a report too long to read
+        whole leave the connection fit for the next, or close it."""
+        import http.client
+        conn = http.client.HTTPConnection(urllib.parse.urlparse(self.base).netloc,
+                                          timeout=10)
+        self.addCleanup(conn.close)
+        for path, status in (("/scene3d/01-core.js", 200), ("/favicon.ico", 204),
+                             ("/__log?m=ok", 204), ("/scene3d/chunks.js", 200)):
+            conn.request("GET", path)
+            sock = conn.sock
+            with mock.patch.object(wa, "_log", lambda _line: None):
+                resp = conn.getresponse()
+                body = resp.read()
+            self.assertEqual(resp.status, status, path)
+            self.assertEqual(bool(body), status == 200, path)
+            self.assertIs(conn.sock, sock, path)      # still the same one
+        conn.request("POST", wa.REPORT_PATH, b"{" + b" " * (wa._REPORT_MAX + 9))
+        resp = conn.getresponse()
+        resp.read()
+        self.assertEqual(resp.status, 204)
+        conn.request("GET", "/scene3d/chunks.js")
+        self.assertEqual(conn.getresponse().status, 200)
 
 
 if __name__ == "__main__":

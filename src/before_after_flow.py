@@ -199,7 +199,7 @@ def _render_next(win, run, queue, panels, results, on_done, on_progress):
         widget.setValue(value)
         widget.blockSignals(False)
     win._update_labels()
-    win._push_scene()
+    win._push_scene(now=True)
     win.viewer.set_camera_preset(req["camera"])
 
     def _capture():

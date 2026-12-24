@@ -31,13 +31,14 @@ def _qt_available():
 
 
 def _scene_payloads(captured):
-    """Parse the permaSetScene payload out of each captured JS push."""
+    """The scene in each captured push: offered (the sliders', V4.86) or set
+    at once (a still's)."""
     out = []
     for js in captured:
-        if "permaSetScene(" not in js:
-            continue
-        start = js.index("(", js.index("permaSetScene(")) + 1
-        out.append(json.loads(js[start:-2]))
+        for hook in ("permaOfferScene(", "permaSetScene("):
+            if hook in js:
+                out.append(json.loads(js[js.index("(", js.index(hook)) + 1:-2]))
+                break
     return out
 
 
@@ -163,7 +164,7 @@ class TestScene3DWindow(unittest.TestCase):
         self.assertEqual(views, ['window.permaShowView && '
                                  'window.permaShowView("street");'])
         self.assertLess(captured.index(next(js for js in captured
-                                            if "permaSetScene" in js)),
+                                            if "permaOfferScene" in js)),
                         captured.index(views[0]),
                         "the view must land after the scene it looks at")
         self.assertEqual(stops.OPENING["view"], "street")

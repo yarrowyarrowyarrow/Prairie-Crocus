@@ -52,6 +52,17 @@ def set_scene(scene: dict) -> str:
             f"{json.dumps(scene or {})});")
 
 
+def offer_scene(scene: dict) -> str:
+    """JS to hand the viewer the scene the sliders ask for (V4.86, F396,
+    ``html/scene3d/28h-quick.js``): built as :func:`set_scene`'s is, by the
+    next frame that can show it, unless a newer one takes its place first. A
+    view, a walk or the animals sent after it wait for it. A caller that reads
+    the scene back or places a camera in it at once wants :func:`set_scene`.
+    Guarded with ``&&``."""
+    return ("window.permaOfferScene && window.permaOfferScene("
+            f"{json.dumps(scene or {})});")
+
+
 def set_camera_preset(name: str) -> str:
     """JS placing the camera at a named preset (V2.33, F69).
 
