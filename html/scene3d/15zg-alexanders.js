@@ -5,14 +5,14 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── The umbels, made by hand: the Heart-leaved Alexanders (V4.60) and the
-//    smooth sweet cicely (V4.84), F369 ───────────────────────────────────────
+// ── The umbels, made by hand: the Heart-leaved Alexanders (V4.60), the smooth
+//    sweet cicely (V4.84) and the water parsnip (V4.85), F369 ────────────────
 //
 // *Zizia aptera*, the first made of the umbels: a stem's end sends out a ring
 // of straight rays, each ray ends in a knot of small flowers, and the knots
-// stand together as one head. The sweet cicely is a row of the same table
-// (KINDS), and the water parsnip is to be. Built on 15j-byhand.js's pen from
-// the photographs the owner picked (iNaturalist photo ids).
+// stand together as one head. The sweet cicely and the water parsnip are rows
+// of the same table (KINDS). Built on 15j-byhand.js's pen from the photographs
+// the owner picked (iNaturalist photo ids).
 //
 // The owner, on the reference page, 21 December 2026: *"The clustering of the
 // model is good but the individual flowers are not. They model flowers appear
@@ -96,6 +96,42 @@
 // its winter. Three of a flower's five stamens are drawn.
 // Half of its triangles in flower are its flowers', some fifty to one that is
 // open; nearly all the rest are its leaves', some 670 to one.
+//
+// ── The water parsnip ───────────────────────────────────────────────────────
+//
+// *Sium suave* (V4.85; not reviewed): the umbel once more, flat and white, at the
+// ends of stout grooved stems that stand in shallow water, over feathers of
+// narrow saw-edged leaflets (`parsnip`, below). From its photographs:
+//
+//   * **the umbel** (48911659, from the side; 732439962, from above): 75 to 90 mm
+//     across, a low dome; thirteen to twenty straight green rays with daylight
+//     between them, each ending in a knot 16 to 20 mm wide of eighteen to
+//     twenty-five flowers that touch one another; a few narrow bracts bent down
+//     under it. The side branches carry smaller, later ones;
+//   * **the flower** (48911659): 3.5 mm across, five white petals notched at the
+//     end round a yellow-green middle; some knots are pinkish within;
+//   * **the stem** (541813877): pale green and smooth, with ridges, 10 mm thick at
+//     the water and half that under its umbel, straight between its joints and
+//     turned a little aside at each; a branch from each of the upper two, at 40 to
+//     50 degrees, its umbel level with the stem's own;
+//   * **the leaf** (543120445, 172994158): five pairs of leaflets and one at the end,
+//     13 to 26 mm apart on a round pale rib, each 45 to 62 mm by 4 to 7, widest a
+//     third of the way up, long-pointed, arched over and hanging at the tip, a
+//     sharp tooth every 2.5 mm. Those up the stem have three to five leaflets.
+//
+// The app's own photograph (364892482) is a bank with no water parsnip to be made
+// out, and gave nothing.
+//
+// **Through the year**: feathers of leaves in spring; the stems' own umbels open in
+// the first month and the side ones in bud; in the second the first are in green
+// fruit and the side ones open; then all are in brown seed; in winter dry stems with
+// their bare rays.
+//
+// Estimates, stated (P9), for it: its stems (five, where the catalogue has eight;
+// the one photograph of a whole plant shows one), the ten leaves at its foot and
+// their six pairs, the fruit (none is seen close: small ribbed ovals), its winter.
+// Of its 55,000 triangles in flower three fifths are its fourteen umbels', a third
+// its 365 leaflets'.
 
 (function () {
   // What differs from one umbel to the next, each read off its own photographs;
@@ -117,6 +153,14 @@
   // one for a whole third.
   // `rays`: at least, and how many more; `ray`: how long in flower; `many`: the
   // flowers of a bunch; a flower's half width, its stalk, a bract and a needle.
+  // The water parsnip's (`marsh`; lengths in metres on a plant 1.2 m tall): `joints`:
+  // how far up a stem its leaves and branches leave it, `step` how far it turns aside
+  // at each (radians). `crown`: the leaves at its foot, their pairs of leaflets, the way
+  // from pair to pair, the stalk below them, a leaflet's length; `stem`: the same at each
+  // joint. `saw`: a leaflet's width (of its length), its outline by handOutline's
+  // numbers, how deep its teeth are and how many on a long and a short one, how far it
+  // hangs (radians) and folds. `main`, `side`: as above, a ray's reach in metres. Then
+  // half a ray's thickness, a flower's stalk and half width, a bract's and a fruit's length.
   const KINDS = {
     'zizia aptera': {
       green: '#7c9c62',
