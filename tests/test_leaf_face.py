@@ -190,8 +190,9 @@ console.log(JSON.stringify({ alone: ask([me]), bed: ask(bed), tree: ask([me, tre
 
     def test_under_a_tree_all_of_it_is(self):
         foot, top = self.got["tree"]
-        self.assertGreater(top, 0.25)
-        self.assertGreater(foot, 0.25)
+        self.assertGreater(top, 0.15)
+        self.assertGreater(foot, 0.15)
+        self.assertLess(max(foot, top), 0.45, "light comes in under a crown, and off the ground beside it")
 
     def test_a_tree_with_its_leaves_down_keeps_off_less(self):
         self.assertLess(self.got["bare"][1], 0.5 * self.got["tree"][1])

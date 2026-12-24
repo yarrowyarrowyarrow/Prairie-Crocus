@@ -309,7 +309,7 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
   hdReach = ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( mix( 1.0, vHdSky, ${f(BAKE_ON_SUN)} ), vHdSky );`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.sky, C.shade]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.sky, C.shade, LEAF_SKIN.matte.sun]);
   return mat;
 }
 
@@ -352,7 +352,9 @@ void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryP
     inout ReflectedLight reflectedLight ) {
   float c = dot( geometryNormal, directLight.direction ), m = min( 1.0, length( geometryNormal ) ), on = hdSunOn( c, m );
   reflectedLight.directDiffuse += directLight.color * hdReach.x
-    * ( ( on + hdThrough( material.diffuseColor ) * hdSunOn( - c, m ) ) * BRDF_Lambert( material.diffuseColor ) + on * ${f(C.sheen)} );
+    * ( ( on + hdThrough( material.diffuseColor ) * hdSunOn( - c, m ) ) * BRDF_Lambert( material.diffuseColor )
+      // and the gleam of its leaves that face between the sun and the eye (LEAF_SKIN), the wider the more ways they face here
+      + on * mix( ${f(C.sheen)}, ${f(LEAF_SKIN.matte.sun[0])} * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) / max( m, 0.05 ) ), ${f(LEAF_SKIN.matte.sun[1])} * m * m ) * ( 0.2 + 0.8 * m * m ), hdLeaf( material.diffuseColor ) ) );
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Card`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -557,7 +559,7 @@ function _hdPhotoMaterial(kind, surf, how) {
   const own = handMaterial(kind, surf, false, how), key = own.customProgramCacheKey() + '|photo';
   if (_HD_PHOTO[key]) return _HD_PHOTO[key];
   const mat = own.clone(), lit = kind === 'leaf' ? 'mix( 1.0, vLeafAO, 0.45 )'
-    : '( 1.0 - 0.45 * vHandDeep ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
+    : '( 1.0 - 0.45 * vHandDeep ) / ( 1.0 - 0.45 * diffuseColor.rgb * vHandDeep ) * max( 1.0, 1.0 + ' + HAND_CARD.lift.toFixed(3) + ' * ( vHandT - ' + HAND_CARD.through.toFixed(3) + ' ) )';
   mat.onBeforeCompile = (shader) => {
     own.onBeforeCompile(shader);
     shader.uniforms.uHdFloor = _hdFloor; shader.uniforms.uHdLeafy = _hdLeafy;

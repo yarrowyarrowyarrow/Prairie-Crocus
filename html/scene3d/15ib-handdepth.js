@@ -110,7 +110,9 @@ const HAND_CROWD = {
   thick: 0.75,               // of the light that meets a plant in full leaf, what stays in it
   bare: 0.35,                // and that much of that where its leaves are down
   bole: 0.3,                 // where the crown of what is over 2.5 m begins, as a share of its height
-  most: 0.8,                 // never more than this: light comes off everything
+  over: 0.55,                // what a crown keeps off is this much of what a neighbour in the bed would: light comes in
+                             // under it, and off the ground the sun is on beside it
+  most: 0.7,                 // never more than this: light comes off everything
   reach: 4,                  // how many times its own height away a plant still counts
 };
 // For the plants of a scene: a function that says of one of them, standing at
@@ -122,7 +124,7 @@ function handCrowds(all, month) {
   for (const q of all || []) {
     const h = typeof bodyHeightOf === 'function' ? bodyHeightOf(q) : q.height_m || 0.3, woody = /tree|shrub/.test(q.plant_type || '');
     const o = { q: q, x: q.x, y: q.y, h: h, r: Math.max(0.05, (q.canopy_m || 0.3) / 2), low: woody && h > 2.5 ? C.bole * h : 0,
-                k: C.thick * (woody && down && !/evergreen/.test(q.foliage_type || '') ? C.bare : 1) };
+                k: C.thick * (woody && h > 2.5 ? C.over : 1) * (woody && down && !/evergreen/.test(q.foliage_type || '') ? C.bare : 1) };
     if (o.r + C.reach * h > step) large.push(o);
     else { const at = box(q.x, q.y); if (!boxes.has(at)) boxes.set(at, []); boxes.get(at).push(o); }
   }

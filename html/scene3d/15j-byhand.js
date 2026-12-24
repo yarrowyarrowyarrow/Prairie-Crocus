@@ -562,7 +562,8 @@ function _hdLight(shader) {
      '  irradiance += vHandT * getHemisphereLightIrradiance( hemisphereLights[ 0 ],',
      '                                                       - geometryNormal );',
      '#endif'].join('\n'),
-  ).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1.0 - vHandDeep;\n'
+  // (pale things pass light among themselves: a white petal is no darker for being deep in its head)
+  ).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= ( 1.0 - vHandDeep ) / ( 1.0 - 0.95 * diffuseColor.rgb * vHandDeep );\n'
     + 'reflectedLight.directDiffuse *= 1.0 - ' + BAKE_ON_SUN.toFixed(3) + ' * vHandDeep;');
 }
 
