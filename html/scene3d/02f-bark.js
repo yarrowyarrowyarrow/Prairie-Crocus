@@ -513,11 +513,12 @@ function barkBytes(name, px) {
 }
 
 const _BK_MADE = new Map();
-// The two textures of a sheet, painted when first worn.
-function barkSheet(name) {
+// The two textures of a sheet, painted when first worn; or of `b`, one that a thread has painted (28g-ahead.js).
+function barkHas(name) { return _BK_MADE.has(name); }
+function barkSheet(name, b) {
   let got = _BK_MADE.get(name);
   if (got) return got;
-  const b = barkBytes(name);
+  b = b || barkBytes(name);
   const tex = (data) => {
     const t = new THREE.DataTexture(data, b.w, b.h, THREE.RGBAFormat, THREE.UnsignedByteType);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;

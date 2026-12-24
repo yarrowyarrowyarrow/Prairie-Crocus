@@ -1,0 +1,300 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings (THREE and friends are
+// globals set by the bootstrap). Do not add ES `import`/`export` here.
+//
+// ── What a scene is made of, made ahead of it (V4.86, F396) ─────────────────
+//
+// Another month of a garden is other stages of its plants: a hundred kinds to
+// work out, leaf by leaf, and to photograph for the distance. Until V4.86 all
+// of it was done inside the slider's move, with the window frozen for as long
+// as it took. Now the old month stays, moving, while the new one is made ready
+// beside it, and then takes its place at once; and while nobody is asking for
+// anything, the months and years either side are made ready too.
+//
+// **It cannot change a picture.** What is made here goes where the builders
+// look for it (_HAND_GEO, _HAND_CARDS, _WP_SHEETS, _SPRIG_LOOKS, the bodies,
+// the barks), by the builders' own functions and under their own keys. The
+// scene is then built by permaSetScene as it always was, and what was missed is
+// made on the spot, as it always was. All that can go wrong here is time.
+//
+//   * **what it needs** (aheadPlan): asked of the functions that sort a scene's
+//     plants into meshes (04-quality.js, 03d-woody.js, 15j-byhand.js,
+//     22k-woodyparts.js), so the two cannot disagree;
+//   * **threads** (scene3d_thread.js) do what is arithmetic: the geometry of
+//     the made plants and of the shrubs' parts, and the barks;
+//   * **the page** does the rest, a few ms of each frame: bodies, and the
+//     photographs, never more of those than the graphics card is keeping up with.
+
+const AHEAD = {
+  threads: 3,               // at most, and one fewer than the machine has cores
+  each: 2,                  // asked of a thread at once, so the next is there when it has done one
+  rest: 45000,              // ms with nothing to do before the threads are let go
+  hurry: 24, quiet: 7,      // ms of a frame for what only the page can do: for a scene that is waited for, and looking ahead
+  first: 60,                // and for the first scene of all, with nothing on the screen to keep moving
+  photos: 8,                // pictures handed to the graphics card in a frame, at most, once it has shown it can
+  stuck: 10000,             // ms without anything made before a scene is built with what there is
+  still: 900,               // ms the view has not moved, before the page itself looks ahead
+};
+
+// Megabytes that may be kept for scenes that do not stand, by the machine's
+// memory (a browser says 8 gigabytes for 8 and for more): the made plants'
+// sheets, their geometry, the branch ends; and how many pictures of shrubs'
+// parts. The sheets are the graphics card's memory alone (15ic-photograph.js):
+// until V4.86 each was in the page's as well, so this is no more than it was.
+function aheadMayKeep(gb) {
+  return gb >= 8 ? { sheets: 320, geometry: 320, sprigs: 144, parts: 96 }
+    : gb >= 4 ? { sheets: 160, geometry: 192, sprigs: 96, parts: 64 }
+      : { sheets: 96, geometry: 96, sprigs: 72, parts: 32 };
+}
+if (typeof HAND_CARD !== 'undefined') {
+  const may = aheadMayKeep(typeof navigator !== 'undefined' && navigator.deviceMemory || 4);
+  HAND_CARD.keep = may.sheets; HAND_KEEP.mb = may.geometry; SPRIG.keep = may.sprigs; WOODY_PARTS.sheets = may.parts;
+}
+
+// ── the threads ─────────────────────────────────────────────────────────────
+let _ahThreads = null;                   // [{w, on: the numbers it has been asked}], once they were wanted
+let _ahNo = 0, _ahLast = 0;              // the next number; when a thread was last asked or answered
+const _ahAsked = new Map();              // number -> the job
+const _ahOut = new Set();                // the keys of those
+const _ahWrong = new Set();              // the keys no thread could make: the page's own
+let _ahQueue = [];                       // jobs for the threads, the first first; {quiet} is looking ahead
+
+function _ahStart() {
+  if (_ahThreads) return _ahThreads.length > 0;
+  _ahThreads = [];
+  const files = window.SCENE3D_THREAD;
+  if (typeof Worker !== 'function' || !files || !files.length) return false;
+  const many = Math.max(1, Math.min(AHEAD.threads, (navigator.hardwareConcurrency || 4) - 1));
+  for (let i = 0; i < many; i++) {
+    const th = { w: null, on: new Set() };
+    try { th.w = new Worker('scene3d_thread.js'); } catch (e) { break; }
+    th.w.onmessage = (e) => _ahAnswer(th, e.data);
+    th.w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); _ahLost(th, e.message || 'a thread stopped'); };
+    th.w.postMessage({ files: files, three: new URL('vendor/three/three.core.js', document.baseURI).href });
+    _ahThreads.push(th);
+  }
+  _ahLast = performance.now();
+  return _ahThreads.length > 0;
+}
+function _ahSend() {
+  if (!_ahThreads) return;
+  _ahThreads.forEach((th, i) => {
+    while (th.on.size < AHEAD.each) {
+      // Looking ahead is one thread's work, and the machine is left to whoever is walking about.
+      const at = _ahQueue.findIndex((j) => !i || !j.quiet);
+      if (at < 0) return;
+      const j = _ahQueue.splice(at, 1)[0];
+      if (j.has() || _ahOut.has(j.key)) continue;
+      const n = ++_ahNo;
+      th.on.add(n); _ahAsked.set(n, j); _ahOut.add(j.key);
+      th.w.postMessage(Object.assign({ n: n }, j.ask));
+      _ahLast = performance.now();
+    }
+  });
+}
+function _ahAnswer(th, m) {
+  const j = _ahAsked.get(m.n);
+  th.on.delete(m.n); _ahAsked.delete(m.n);
+  _ahLast = performance.now();
+  if (j) {
+    _ahOut.delete(j.key);
+    if (m.out) j.take(m.out);
+    else { _ahWrong.add(j.key); console.warn('[scene3d] a thread could not make ' + j.key + ': ' + m.wrong); }
+  }
+  _ahSend();
+}
+// A thread that stopped: what it was asked is the page's own to make, or another's.
+function _ahLost(th, why) {
+  console.warn('[scene3d] a background thread was lost: ' + why);
+  for (const n of th.on) { const j = _ahAsked.get(n); _ahAsked.delete(n); if (j) { _ahOut.delete(j.key); _ahWrong.add(j.key); } }
+  _ahThreads = _ahThreads.filter((t) => t !== th);
+  try { th.w.terminate(); } catch (e) { /* it has gone */ }
+}
+// Nothing asked of them for a while: they are let go, and started again when wanted.
+function _ahRest(now) {
+  if (!_ahThreads || !_ahThreads.length || _ahAsked.size || _ahQueue.length || now - _ahLast < AHEAD.rest) return;
+  for (const th of _ahThreads) th.w.terminate();
+  _ahThreads = null;
+}
+
+// ── what a scene needs ──────────────────────────────────────────────────────
+// Geometry (and bark) is {key, ask, has, take, make}: what a thread is told, whether
+// it is there, how it is put there, and how the page makes it. What only the page
+// can do is {key, after: a geometry it is made from, body: whether it is made from a
+// baked one, make}, and a `make` finds its own work done where it was.
+function _ahGeo(plan, model, of, stage, v, lod, H, W, shape) {
+  const key = handGeoKey(model, stage, v, lod, H, W);
+  if (!plan.seen.has(key)) {
+    plan.seen.add(key);
+    plan.geos.push({ key: key, ask: Object.assign({ what: 'plant', stage: stage, v: v, lod: lod, H: H, W: W, shape: !!shape }, of),
+                     has: () => handGeoHas(key), take: (out) => handGeoTake(key, out), make: () => handGeometry(model, stage, v, lod, H, W) });
+  }
+  return key;
+}
+function _ahBark(plan, name) {
+  if (plan.seen.has(name)) return;
+  plan.seen.add(name);
+  plan.geos.unshift({ key: 'bark|' + name, ask: { what: 'bark', name: name }, has: () => barkHas(name),
+                      take: (out) => barkSheet(name, out), make: () => barkSheet(name) });
+}
+function _ahPage(plan, key, make, after, body) {
+  if (plan.seen.has(key)) return;
+  plan.seen.add(key);
+  plan.page.push({ key: key, make: make, after: after || null, body: !!body, done: false });
+}
+// A plant near enough to the eye to be drawn whole (15j-byhand.js stepHandModels) is wanted whole at once.
+function _ahNear(plants, sc) {
+  const reach = 1.3 * HAND_NEAR.reach[Math.max(0, Math.min(2, QUALITY))], e = camera.position;
+  return reach > 0 && !_qkNewYard(sc) && plants.some((p) => {
+    const dy = terrainHeightAt(p.x, p.y, sc.terrain || null) - e.y;
+    return Math.hypot(p.x - e.x, dy, -p.y - e.z) < reach;
+  });
+}
+function _ahNeeds(plan) {
+  const sc = plan.sc, month = sc.month || 6, all = sc.plants || [], terrain = sc.terrain || null;
+  const { byKind, byHand } = plantsByKind(all.filter(standing));
+  for (const b of handBuckets(byHand, month, all, terrain).values()) {
+    const of = { model: b.model.key };
+    _ahGeo(plan, b.model, of, b.stage, b.v, 1, b.mh, b.mw);
+    if (HAND_CARD.on && !b.model.afloat) {
+      const col = handSheetColour(b, month), key = handCardKey(b, col);
+      if (!_HAND_CARDS.has(key)) _ahPage(plan, 'sheet|' + key, () => handCardsFor(b, col), _ahGeo(plan, b.model, of, b.stage, handCardVariant(b), 2, b.mh, b.mw, true));
+    }
+    if (_ahNear(b.plants, sc)) _ahGeo(plan, b.model, of, b.stage, b.v, 2, b.mh, b.mw);
+  }
+  const parts = (p) => {
+    for (const ask of woodyPictures(p, month)) {
+      const key = partPictureKey(...ask), [model, part, stage, v, , , kind] = ask;
+      if (_WP_SHEETS.has(key)) continue;
+      _ahPage(plan, 'part|' + key, () => partPicture(...ask),
+              _ahGeo(plan, _wpKit(model, part, kind), { model: model.key, part: part.name, kind: kind }, stage, v, 2, part.len, part.wid));
+    }
+  };
+  const wood = (buckets, archOf) => {
+    for (const k in buckets) {
+      const b = buckets[k];
+      if (b.own) { const spec = woodSpec(b.items[0], b.bark); for (const L of spec.looks.concat(spec.foot || [])) _ahBark(plan, L.sheet); }
+      _ahPage(plan, 'body|' + k, () => {
+        const geo = archOf(b).foliageGeo;                              // which is there from now on, and says what its cards wear
+        if (geo.userData.sprig) _ahPage(plan, 'look|' + k, () => woodySprigLook(geo, b.items[0], month), null, true);
+      }, null, true);
+      b.items.forEach(parts);
+    }
+  };
+  wood(treeBuckets(byKind.tree, month), treeArchOf);
+  wood(shrubBuckets(byKind.shrub, month), shrubArchOf);
+  byKind.vine.forEach(parts);
+}
+
+// As if `sc` stood: what a month's colours and bare branches are read from (01d-season.js).
+function _ahAs(sc, fn) {
+  const was = [sceneSeason, sceneMonth, sceneNight];
+  sceneSeason = sc.season || null; sceneMonth = sc.month || 6; sceneNight = !!sc.is_night;
+  HAND_ASKS.ahead = true;
+  try { return fn(); } finally {
+    [sceneSeason, sceneMonth, sceneNight] = was;
+    HAND_ASKS.ahead = false;
+  }
+}
+// {sc, geos, page, left, all, moved}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
+function aheadPlan(sc, quiet) {
+  const plan = { sc: sc, quiet: !!quiet, geos: [], page: [], seen: new Set(), left: 0, all: 0, moved: performance.now() };
+  try { _ahAs(sc, () => _ahNeeds(plan)); } catch (e) { _ahSay(e, 'a scene'); }
+  // The heaviest first (whole plants), so that no thread is left with one at the end.
+  const jobs = plan.geos.filter((j) => !j.has()).map((j) => Object.assign(j, { quiet: !!quiet }));
+  jobs.sort((a, b) => (b.ask.lod || 3) - (a.ask.lod || 3));
+  _ahQueue = quiet ? _ahQueue.concat(jobs) : jobs;                      // (a scene that is asked for goes before any that is not)
+  return plan;
+}
+const _ahSaid = new Set();
+function _ahSay(e, what) {
+  const line = String((e && e.stack) || e).slice(0, 300);
+  if (_ahSaid.has(line) || _ahSaid.size > 20) return;
+  _ahSaid.add(line);
+  console.warn('[scene3d] ' + what + ' could not be made ahead: ' + line);
+}
+
+// ── the photographs, no faster than the graphics card takes them ────────────
+const _ahFences = [];
+let _ahRoom = 1;                         // how many this frame may hand over
+function _ahPhotoRoom() {
+  const gl = renderer.getContext(), before = _ahFences.length;
+  while (_ahFences.length && gl.getSyncParameter(_ahFences[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(_ahFences.shift());
+  if (before && !_ahFences.length) _ahRoom = Math.min(AHEAD.photos, _ahRoom * 2);
+  else if (_ahFences.length > 1) _ahRoom = 1;
+  return _ahFences.length > 1 ? 0 : _ahRoom;
+}
+function aheadBehind() { return _ahFences.length > 1; }      // it has not caught up
+function _ahPhotographed() {
+  const gl = renderer.getContext(), sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  if (sync) _ahFences.push(sync);
+}
+
+// Do some of what `plan` needs, for about `ms`, and at least one thing. True
+// when nothing is left. `models`: whether the baked bodies have come (09-models.js),
+// without which a body made now would be the wrong one.
+function aheadStep(plan, ms, models) {
+  const t0 = performance.now(), alone = !_ahStart();
+  let left = 0, did = 0, room = _ahPhotoRoom();
+  const late = () => did && performance.now() - t0 > ms;
+  const make = (j) => {
+    did++;
+    try { _ahAs(plan.sc, j.make); } catch (e) { _ahSay(e, j.key); }
+    j.done = true;
+  };
+  for (const j of plan.geos) {
+    if (j.done) continue;
+    if (j.has()) { j.done = true; plan.moved = t0; continue; }
+    if ((alone || _ahWrong.has(j.key)) && !late()) { make(j); plan.moved = t0; } else left++;
+  }
+  for (const j of plan.page) {                                          // (a body adds its look to the end)
+    if (j.done) continue;
+    const waits = (j.after && !alone && !handGeoHas(j.after) && !_ahWrong.has(j.after)) || (j.body && !models);
+    if (waits || room < 1 || late()) { left++; continue; }
+    const taken = HAND_PHOTO.taken;
+    make(j); plan.moved = t0;
+    if (HAND_PHOTO.taken > taken) room -= HAND_PHOTO.taken - taken;
+  }
+  if (HAND_PHOTO.taken > _ahTaken) { _ahTaken = HAND_PHOTO.taken; _ahPhotographed(); }
+  _ahSend();
+  plan.left = left; plan.all = Math.max(plan.all, plan.geos.length + plan.page.length);
+  return !left;
+}
+let _ahTaken = 0;
+
+// ── looking ahead ───────────────────────────────────────────────────────────
+let _ahToCome = [];                      // scenes the sliders could ask for next, the likeliest first
+let _ahPlan = null;
+const _ahEye = new Float64Array(16);
+let _ahMoved = 0;                        // when the view last did
+function aheadStill(now) {
+  const e = camera.matrixWorld.elements;
+  let same = true;
+  for (let i = 0; i < 16; i++) if (Math.abs(e[i] - _ahEye[i]) > 1e-5) { same = false; _ahEye[i] = e[i]; }
+  if (!same) _ahMoved = now;
+  return now - _ahMoved > AHEAD.still;
+}
+// From the loop when no scene is waited for (28h-quick.js).
+function aheadLook(now) {
+  const still = aheadStill(now);
+  if (!_ahPlan) {
+    const sc = _ahToCome.shift();
+    if (!sc) { _ahRest(now); return false; }
+    _ahPlan = aheadPlan(sc, true);
+  }
+  // Somebody is looking about: the threads go on, and the page keeps its frames to itself.
+  if (!still) { _ahSend(); return false; }
+  if (aheadStep(_ahPlan, AHEAD.quiet, window.permaModelsReady()) || now - _ahPlan.moved > AHEAD.stuck) {
+    _ahPlan = null;
+    handTrims();
+    if (!handRoomAhead()) _ahToCome = [];                               // any more would push out what was made just now
+  }
+  return true;
+}
+function aheadForget() { _ahToCome = []; _ahPlan = null; _ahQueue = _ahQueue.filter((j) => !j.quiet); }
+// The app's window, once its sliders have rested (src/scene3d_ahead.py): a scene that is not shown.
+window.permaForesee = function (sc) {
+  if (sc && sc.bounds && _ahToCome.length < 40) _ahToCome.push(sc);
+};

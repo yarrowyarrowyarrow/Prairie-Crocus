@@ -11,7 +11,7 @@
 // V4.86 they were all worked out inside the slider's move, with the window
 // frozen. Now the working out is a function that gives plain numbers back
 // (`handArrays`), which a background thread can run as well as the page can
-// (threads.js, 28g-ahead.js), and they are the same numbers either way:
+// (../scene3d_thread.js, 28g-ahead.js), and they are the same numbers either way:
 // tests/test_quick_scene.py has both do every model.
 //
 // What asks for a geometry has not changed. `handGeometry` gives the one that
@@ -22,8 +22,26 @@
 // card too: a year of a full garden looked through was half a gigabyte of each.
 
 const HAND_KEEP = { mb: 192 };           // megabytes of geometry kept that the standing scene is not drawn with
-const _HAND_GEO = new Map();             // key -> {leaf, pig, fuzz, tris, mb, used, shape, own}
-let _hdGeoUsed = 0, _hdGeoBuilt = 0;
+const _HAND_GEO = new Map();             // key -> {leaf, pig, fuzz, tris, mb, used, built, shape, own}
+
+// ── who is asking ───────────────────────────────────────────────────────────
+// `build` counts the scenes built. What a build asks for, and what is asked for
+// while its scene stands, is that scene's and is not let go. What is made for a
+// scene to come (`ahead`: 28g-ahead.js) is nobody's yet, and goes when it is the
+// longest unused. The pictures and the branch ends are kept by the same rule.
+const HAND_ASKS = { build: 0, ahead: false, turn: 0 };
+function handAsked(c) {
+  c.used = ++HAND_ASKS.turn;
+  if (!HAND_ASKS.ahead) c.built = HAND_ASKS.build;
+  return c;
+}
+function handStands(c) { return c.built === HAND_ASKS.build; }
+// Which of `all` ({used, built, mb}) go: none of the standing scene's, and of the
+// rest the longest unused, until those left are under `keep` megabytes. Pure.
+function handOldest(all, keep) {
+  let mb = 0;
+  return all.filter((c) => !handStands(c)).sort((a, b) => b.used - a.used).filter((c) => (mb += c.mb) > keep);
+}
 
 function handGeoKey(model, stage, v, lod, H, W) {
   return [model.key, stage, v, lod, H.toFixed(2), W.toFixed(2)].join('|');
@@ -78,7 +96,7 @@ function handArrays(model, stage, v, lod, H, W) {
 
 // Geometries of them.
 function _hdMade(arrays) {
-  const g = { tris: arrays.tris, mb: 0, used: 0, shape: arrays.shape || null };
+  const g = { tris: arrays.tris, mb: 0, used: 0, built: 0, shape: arrays.shape || null };
   for (const part of HAND_PARTS) {
     const a = arrays[part];
     g[part] = null;
@@ -99,15 +117,14 @@ function handGeometry(model, stage, v, lod, H, W, lent) {
     g = _hdMade(handArrays(model, stage, v, lod, H, W));
     if (!lent) _HAND_GEO.set(key, g);
   }
-  g.used = ++_hdGeoUsed;
-  return g;
+  return handAsked(g);
 }
 // Is it there, and here is one made elsewhere (28g-ahead.js). One that is there stays: something may be drawn with it.
 function handGeoHas(key) { return _HAND_GEO.has(key); }
 function handGeoTake(key, arrays) {
   if (_HAND_GEO.has(key)) return;
   const g = _hdMade(arrays);
-  g.used = ++_hdGeoUsed;
+  g.used = ++HAND_ASKS.turn; g.built = 0;
   _HAND_GEO.set(key, g);
 }
 // A whole plant has been photographed: the graphics card's copy goes, unless a
@@ -116,21 +133,24 @@ function handGeoSeen(g) {
   if (g && !g.own) for (const part of HAND_PARTS) if (g[part]) g[part].dispose();
 }
 
-// Which of `all` ({used, mb}) go: none used since `built`, and of the rest the
-// longest unused, until those left are under `keep` megabytes. Pure.
-function handOldest(all, built, keep) {
-  let mb = 0;
-  return all.filter((c) => c.used <= built).sort((a, b) => b.used - a.used).filter((c) => (mb += c.mb) > keep);
-}
-// At the end of a build. (28h-quick.js: what is made ahead for a scene that is
-// waiting has been used since, and stays.)
 function handGeoTrim() {
   const keys = new Map([..._HAND_GEO].map(([key, g]) => [g, key]));
-  for (const g of handOldest([...keys.keys()], _hdGeoBuilt, HAND_KEEP.mb)) {
+  for (const g of handOldest([...keys.keys()], HAND_KEEP.mb)) {
     for (const o of [g, g.own]) for (const part of HAND_PARTS) if (o && o[part]) o[part].dispose();
     _HAND_GEO.delete(keys.get(g));
   }
-  _hdGeoBuilt = _hdGeoUsed;
+}
+// Everything kept for a scene that does not stand, down to what each may keep.
+function handTrims() {
+  handGeoTrim();
+  if (typeof handCardsTrim === 'function') handCardsTrim();
+  if (typeof woodySpraysTrim === 'function') woodySpraysTrim();
+  if (typeof woodyPicturesTrim === 'function') woodyPicturesTrim();
+}
+// Whether there is room yet for pictures of scenes to come: one more month's would not push out the last's.
+function handRoomAhead() {
+  const mb = (all) => all.reduce((n, c) => n + (handStands(c) ? 0 : c.mb), 0);
+  return mb([..._HAND_CARDS.values()]) < 0.8 * HAND_CARD.keep && mb([..._SPRIG_LOOKS.values()]) < 0.8 * SPRIG.keep;
 }
 // What a scene's rebuild must not free (15j-byhand.js handShared).
 function handGeoShared() {
@@ -140,4 +160,4 @@ function handGeoShared() {
 }
 
 if (typeof window !== 'undefined') window.handGeometry = handGeometry;
-if (typeof module !== 'undefined') module.exports = { handArrays, handGeometry, handOldest, HAND_KEEP };
+if (typeof module !== 'undefined') module.exports = { handArrays, handGeometry, handOldest, handAsked, HAND_ASKS, HAND_KEEP };

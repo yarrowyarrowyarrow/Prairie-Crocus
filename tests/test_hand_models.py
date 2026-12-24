@@ -138,8 +138,8 @@ const out = [weed, reed, {}].map((p) => [handFoot(p, 0, 0, null), !!handSunk(p, 
 DIED = true;
 console.log(JSON.stringify(out.concat([weed, reed, {}].map((p) => !!handSunk(p, 1)))));""")
         self.assertEqual(got, [[2.1, False], [2, False], [2, False], True, False, False])
-        layer = _js("15j-byhand.js").split("function buildHandLayer(")[1]
-        self.assertIn("if (handSunk(p, month)) continue;", layer)
+        buckets, layer = _js("15j-byhand.js").split("function handBuckets(")[1].split("function buildHandLayer(")
+        self.assertIn("if (handSunk(p, month)) continue;", buckets)
         self.assertIn("const gy = handFoot(p, x, wy, terrain)", layer)
 
     @skip_without_node
@@ -226,10 +226,11 @@ class WhereItIsWired(unittest.TestCase):
 
     def test_the_plant_goes_to_its_model_first_and_to_no_flower_layer(self):
         code = _js("04-quality.js")
-        build = code[code.index("function buildPlants("):]
-        first = build.index("handModelFor(p)")
-        self.assertLess(first, build.index("p.growth_form === 'jointed'"),
+        kinds = code[code.index("function plantsByKind("):code.index("function treeBuckets(")]
+        self.assertLess(kinds.index("handModelFor(p)"), kinds.index("p.growth_form === 'jointed'"),
                         "before any other body is chosen")
+        build = code[code.index("function buildPlants("):]
+        self.assertIn("const { byKind, byHand } = plantsByKind(plants);", build)
         hand = build.index("buildHandLayer(byHand")
         self.assertLess(hand, build.index("buildFlowers(plants"))
         self.assertIn("plants = plants.filter(p => byHand.indexOf(p) < 0);",
@@ -884,7 +885,7 @@ console.log(JSON.stringify(out));""" % json.dumps(asks))
         got = run_node(_all_code() + """
 console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k].card && HAND_MODELS[k].card.each)));""")
         self.assertTrue({"antennaria neglecta", "antennaria pulcherrima", "thalictrum venulosum", "thalictrum dasycarpum"} <= set(got), got)
-        self.assertIn("own.each ? b.v : 0", _js("15ia-handcards.js"))
+        self.assertIn("return b.model.card && b.model.card.each ? b.v : 0;", _js("15ia-handcards.js"))
         said = {key for name in set(_models().values()) for key in re.findall(
             r"^    '([a-z]+ [a-z-]+)': \{[^\n]*(?:\n      [^\n]*)*?\b(?:sexes|female): ", _js(name), re.M)}
         self.assertIn("thalictrum venulosum", said, "the table is no longer read")
@@ -897,17 +898,24 @@ console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k]
         (it would be sent to the graphics card again the next frame); of the
         others the longest unused, until the rest are under `keep`."""
         got = run_node(_STUBS + _cards_code() + """
-const c = (key, used, mb) => ({ key, used, mb });
-const all = [c('old', 1, 40), c('mine', 9, 80), c('newer', 5, 40), c('older', 2, 10), c('mine too', 8, 80), c('newest', 7, 40)];
-const gone = (built, keep) => handOldest(all, built, keep).map((x) => x.key).sort();
-console.log(JSON.stringify([gone(7, 96), gone(7, 1000), gone(7, 0), gone(0, 0), HAND_CARD.keep]));""")
+// (used in this order; `ahead`: made for a scene that does not stand yet, 28g-ahead.js)
+const c = (key, mb, build, ahead) => { HAND_ASKS.build = build; HAND_ASKS.ahead = !!ahead; return handAsked({ key, mb }); };
+const all = [c('old', 40, 1), c('older', 10, 1), c('newer', 40, 1), c('ahead', 40, 2, true), c('mine', 80, 2), c('mine too', 80, 2)];
+const gone = (build, keep) => { HAND_ASKS.build = build; return handOldest(all, keep).map((x) => x.key).sort(); };
+const out = [gone(2, 96), gone(2, 1000), gone(2, 0), gone(3, 0).length];
+HAND_ASKS.build = 3; HAND_ASKS.ahead = false; handAsked(all[0]);
+console.log(JSON.stringify(out.concat([gone(3, 0), HAND_CARD.keep])));""")
         self.assertEqual(got[0], ["old"], "over the limit by the oldest one: 40 + 40 + 10 are kept")
         self.assertEqual(got[1], [])
-        self.assertEqual(got[2], ["newer", "newest", "old", "older"], "the scene's own two are never among them")
-        self.assertEqual(got[3], [], "nothing built before: everything is the scene's")
-        self.assertLessEqual(got[4], 128)
-        kit = _js("15j-byhand.js")
-        self.assertGreater(kit.index("handCardsTrim()"), kit.index("handCardsFor(b, "), "trimmed before the scene is built")
+        self.assertEqual(got[2], ["ahead", "newer", "old", "older"], "the scene's own two are never among them")
+        self.assertEqual(got[3], 6, "the next scene has asked for none of them yet")
+        self.assertEqual(got[4], ["ahead", "mine", "mine too", "newer", "older"], "and keeps what it asks for")
+        self.assertLessEqual(got[5], 128)
+        build = _js("04-quality.js").split("function buildPlants(")[1]
+        self.assertGreater(build.index("handTrims()"), max(build.index("buildHandLayer("), build.index("buildWoodyParts(")),
+                           "trimmed before the scene is built")
+        scene = _js("05-flowers.js").split("window.permaSetScene = function")[1]
+        self.assertLess(scene.index("HAND_ASKS.build++"), scene.index("buildPlants("))
 
     # V4.56: a far picture's edge is a share of a pixel where the canvas keeps
     # several samples of each.

@@ -48,8 +48,7 @@ const SPRIG_BARE_ORDER = 52;            // one over the wood's (02f-bark.js WOOD
 const SPRIG_CAST = 0.5;                 // the cover from which a leaf casts a shadow
 const SPRIG_LETS = 0.9;                 // how much light a leaf's shadow lets by, for each part its leaf lets through (its row's `through`),
 const SPRIG_LETS_FROM = [1.5, 3];       // in a crown from the first height to the second, metres (_spDepth): a low shrub's shade is thin enough
-const _SPRIG_LOOKS = new Map();         // key -> {key, map, faces, depth, mats, mb, used}
-let _spUsed = 0, _spBuilt = 0;
+const _SPRIG_LOOKS = new Map();         // key -> {key, map, faces, depth, mats, mb, used, built}
 
 // What a plant's leaves are this month: {state, key, ref: the colour its
 // leaves are on the mean, from and to: what they turn between, turn: how far,
@@ -277,8 +276,7 @@ function woodySprigLook(geo, p, month) {
           depth: _spDepth(pic.map, sp.row), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
     _SPRIG_LOOKS.set(key, c);
   }
-  c.used = ++_spUsed;
-  return c;
+  return handAsked(c);                              // 15id-handgeo.js
 }
 // Its shadow is its leaves', by the picture's own cover. A texel of the shadow
 // is some centimetres of ground, several leaves wide: cut at half cover, young
@@ -331,12 +329,11 @@ function wearCut(mesh, cut) {
 // At the end of a build (04-quality.js): of the looks the scene is not drawn
 // with, the longest unused go, until the rest are under SPRIG.keep megabytes.
 function woodySpraysTrim() {
-  for (const c of handOldest([..._SPRIG_LOOKS.values()], _spBuilt, SPRIG.keep)) {
+  for (const c of handOldest([..._SPRIG_LOOKS.values()], SPRIG.keep)) {
     c.map.dispose(); c.faces.dispose(); c.depth.dispose();
     for (const m of c.mats.values()) m.dispose();
     _SPRIG_LOOKS.delete(c.key);
   }
-  _spBuilt = _spUsed;
 }
 
 // ── how a card wears it ─────────────────────────────────────────────────────

@@ -781,7 +781,8 @@ renderer.setAnimationLoop((t) => {
   // EVERY step below is inside the try, and `renderer.render` is outside it.
   // See _loopFault: a throw in here used to end the viewer permanently.
   try {
-    if (typeof stepOffer === 'function') stepOffer(performance.now());   // V4.86, 28h-quick.js: the scene the sliders ask for
+    // V4.86, 28h-quick.js: the scene the sliders ask for. True where this frame is better spent on making it.
+    if (typeof stepOffer === 'function' && stepOffer(performance.now())) return;
     windUniforms.uTime.value = clock.getElapsedTime();
     if (beeMode) beeStep(t);
     else if (walkMode) walkStep(t);

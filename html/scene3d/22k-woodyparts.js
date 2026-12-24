@@ -377,8 +377,7 @@ function partChoice(near, budget, whole) {
 }
 
 // ── a part's picture ────────────────────────────────────────────────────────
-const _WP_SHEETS = new Map();        // key -> {geo, mat, pic, px, key, used}
-let _wpUsed = 0, _wpBuilt = 0;
+const _WP_SHEETS = new Map();        // key -> {geo, mat, pic, px, key, used, built}
 
 // Two cards crossed on the part's own axis, each showing the picture taken
 // square to it (from +z, and from +x); or, for a part that lies flat
@@ -472,10 +471,13 @@ ${spSeen()}varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, 
 // part is built in full and photographed by the herbs' own picture-taker, the
 // plant's leaves being `leafColour` this month. `kind`: the plant's, where
 // its model names kinds.
+function partPictureKey(model, part, stage, v, leafColour, surf, kind) {
+  return [_wpKit(model, part, kind).key, stage, v, surf, leafColour.getHexString(), _hdCardSoft() ? 'soft' : 'dots',
+          part.tile || WOODY_PARTS.tile, part.far || 'cross'].join('|');
+}
 function partPicture(model, part, stage, v, leafColour, surf, kind) {
   const soft = _hdCardSoft(), px = part.tile || WOODY_PARTS.tile, far = part.far || 'cross', kit = _wpKit(model, part, kind);
-  const key = [kit.key, stage, v, surf, leafColour.getHexString(),
-               soft ? 'soft' : 'dots', px, far].join('|');
+  const key = partPictureKey(model, part, stage, v, leafColour, surf, kind);
   let c = _WP_SHEETS.get(key);
   if (!c) {
     const whole = handGeometry(kit, stage, v, 2, part.len, part.wid);
@@ -486,14 +488,17 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
     handGeoSeen(whole);
     c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(pic, soft), pic: pic, px: px, key: key, soft: soft };
     _WP_SHEETS.set(key, c);
-    if (_WP_SHEETS.size > WOODY_PARTS.sheets) {     // the oldest goes, never one this scene is drawn with
-      let old = null;
-      for (const s of _WP_SHEETS.values()) if (s.used <= _wpBuilt && (!old || s.used < old.used)) old = s;
-      if (old) { old.geo.dispose(); old.mat.dispose(); old.pic.map.dispose(); old.pic.faces.dispose(); _WP_SHEETS.delete(old.key); }
-    }
+    handAsked(c);                                   // (or it would be the first to go)
+    if (_WP_SHEETS.size > WOODY_PARTS.sheets) woodyPicturesTrim();
   }
-  c.used = ++_wpUsed;
-  return c;
+  return handAsked(c);                              // 15id-handgeo.js
+}
+// Of the pictures no part of the standing scene is drawn with, the longest unused go.
+function woodyPicturesTrim() {
+  const old = [..._WP_SHEETS.values()].filter((s) => !handStands(s)).sort((a, b) => a.used - b.used);
+  for (const s of old.slice(0, Math.max(0, _WP_SHEETS.size - WOODY_PARTS.sheets))) {
+    s.geo.dispose(); s.mat.dispose(); s.pic.map.dispose(); s.pic.faces.dispose(); _WP_SHEETS.delete(s.key);
+  }
 }
 
 // ── what a branch end is photographed with (V4.64) ──────────────────────────
@@ -599,6 +604,29 @@ function woodyWornMeshes(worn, tiles, seed, leafCol, surf) {
 // Plants whose branch ends are photographed with different things are drawn apart (03d-woody.js, 04-quality.js).
 function woodyWornKey(p, month) { const w = p.drawn ? woodyWorn(p, month) : null; return w ? '_' + w.key : ''; }
 
+// What the parts of `p` are photographed in besides their own colours: the leaves' of this month,
+// a plant's in full health; and out of leaf, when what is not flower or fruit on a part is twig, its bark's.
+function _wpSheetColour(p, month, bare) {
+  if (bare) return new THREE.Color(p.bark_color || '#6b5236');
+  const tint = Object.create(p);
+  tint.health = 1; tint.opacity = 1;
+  return bodyColor(tint, month);
+}
+// Every picture the parts of `p` may be drawn with this month, as partPicture is asked for them
+// (28g-ahead.js, for a scene that is not built yet): [[model, part, stage, v, colour, surface, kind]].
+function woodyPictures(p, month) {
+  const model = woodyModelFor(p), out = [];
+  if (!model) return out;
+  const surf = leafSurfaceFor(p), col = _wpSheetColour(p, month, woodyYear(p, month).bare), kind = woodyKindOf(p);
+  for (const part of model.parts) {
+    const stage = part.stage(p, month, kind);
+    if (!stage) continue;
+    const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
+    for (let v = 0; v < Math.max(1, part.variants || 1); v++) out.push([model, part, stage, v, col, surf, as]);
+  }
+  return out;
+}
+
 // ── the layer ───────────────────────────────────────────────────────────────
 // {group, items: [{b, i, x, y, z, leafCol, pigCol}], plants: [{x, y, z, r, from, to}], buckets,
 //  shown: Set, want: Map, at: [{it, pool, slot}], d2, true2, last, spent}
@@ -615,16 +643,12 @@ function buildWoodyParts(plants, month, year, terrain) {
   if (typeof renderer === 'undefined' || !renderer) return made;
   const T = _wpTmp(), by = new Map(), S = { group: plantsGroup, items: [], plants: [], buckets: [], shown: new Set(),
                                            want: new Map(), at: [], last: -1e9, spent: 0 };
-  _wpBuilt = _wpUsed;
   for (const p of plants || []) {
     const model = woodyModelFor(p);
     if (!model) continue;
     const F = partFrames(p, month, WOODY_PARTS.most, model.spread, model.over);
     if (!F || !F.frames.length) continue;
-    const surf = leafSurfaceFor(p), tint = Object.create(p);
-    tint.health = 1; tint.opacity = 1;
-    // Out of leaf what is not flower or fruit on a part is twig: its bark's colour.
-    const sheetCol = F.bare ? new THREE.Color(p.bark_color || '#6b5236') : bodyColor(tint, month);
+    const surf = leafSurfaceFor(p), sheetCol = _wpSheetColour(p, month, F.bare);
     const leafCol = F.bare ? fadeToward(p.bark_color || '#6b5236', p.opacity) : bodyColor(p, month);
     const pigCol = fadeColor(witherColor(T.white, p.health), p.opacity);
     const larger = F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size, rnd = mulberry32(hashPid(p.plant_id) + 7129), tw = F.bare ? null : F.twig;

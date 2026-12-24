@@ -661,24 +661,8 @@ function buildHerbLayer(list, month, year, terrain) {
   }
 }
 
-function buildPlants(group, plants, month, year, terrain) {
-  if (plantsGroup) { disposeDesignGroup(plantsGroup); group.remove(plantsGroup); }
-  plantsGroup = new THREE.Group();
-  group.add(plantsGroup);
-  buildArchetypes();
-  ensurePlantMats();
-  month = month || 6;
-  year = year || 0;
-
-  // Succession: drop plants the closing canopy has shaded to death (V2.21), so
-  // the year-N scene is the climax community — the survivors — not every plant
-  // ever placed. Undefined health_state (older scenes / existing trees) is kept.
-  // The scene's own list is kept too: a vine names its host by index into it.
-  const scenePlants = plants || [];
-  plants = scenePlants.filter(standing);     // 01-core.js: nor `gone` (V3.43)
-  if (window.vinesReset) vinesReset();
-  if (window.bloomBodiesReset) bloomBodiesReset();
-
+// Which layer draws each of `plants`: {byKind: {tree, shrub, ...}, byHand}.
+function plantsByKind(plants) {
   const byKind = { tree: [], shrub: [], vine: [], groundcover: [], grass: [],
                    aquatic: [], herb: [], horsetail: [], pond: [], succulent: [], tuft: [] };
   // A species with a model made by hand is drawn whole by it: body, flowers,
@@ -701,37 +685,66 @@ function buildPlants(group, plants, month, year, terrain) {
     const k = byKind[t] ? t : 'herb';
     byKind[k].push(p);
   }
+  return { byKind, byHand };
+}
 
-  // Trees — bucketed by crown class (conifer vs deciduous) × crown form (from
-  // the plant's aspect ratio: slender/oval/spreading) × maturity tier (young
-  // trees are simpler) × per-individual sub-variation (so repeats of one
-  // species aren't identical clones).
+// Trees, bucketed by crown class (conifer vs deciduous) × crown form (from
+// the plant's aspect ratio: slender/oval/spreading) × maturity tier (young
+// trees are simpler) × per-individual sub-variation (so repeats of one
+// species aren't identical clones).
+function treeBuckets(list, month) {
+  const buckets = {};
+  for (const p of list) {
+    const prof = profileFor(p);
+    // A genus profile may force a needle crown (larch keeps deciduous needle-
+    // drop) or a crown form, so a species reads right regardless of dimensions.
+    const cls = (p.foliage_type === 'evergreen' || prof.conifer) ? 'conifer' : 'deciduous';
+    const form = treeFormFor(p, prof);
+    const t = tierFor(p);
+    const sub = indHash(p) % TREE_SUBVARS;
+    const ck = cls === 'conifer' ? (prof.conifer || 'standard') : 'd';
+    // Surface classes join the bucket key (F63): one InstancedMesh carries one
+    // material, so a papery-barked birch and a furrowed-barked oak cannot share
+    // a bucket even when everything else about them matches.
+    const bark = barkClassFor(p);
+    const surf = cls === 'conifer' ? 'needle' : leafSurfaceFor(p);
+    // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
+    const own = window.crownKeyFor && crownKeyFor(p);
+    const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
+      + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
+    (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, items: [] })
+      .items.push(p);
+  }
+  return buckets;
+}
+function treeArchOf(b) { return b.own ? getCrownArch(b.items[0], b.sub) : getTreeArch(b.cls, b.prof, b.form, b.t, b.sub); }
+
+function buildPlants(group, plants, month, year, terrain) {
+  if (plantsGroup) { disposeDesignGroup(plantsGroup); group.remove(plantsGroup); }
+  plantsGroup = new THREE.Group();
+  group.add(plantsGroup);
+  buildArchetypes();
+  ensurePlantMats();
+  month = month || 6;
+  year = year || 0;
+
+  // Succession: drop plants the closing canopy has shaded to death (V2.21), so
+  // the year-N scene is the climax community — the survivors — not every plant
+  // ever placed. Undefined health_state (older scenes / existing trees) is kept.
+  // The scene's own list is kept too: a vine names its host by index into it.
+  const scenePlants = plants || [];
+  plants = scenePlants.filter(standing);     // 01-core.js: nor `gone` (V3.43)
+  if (window.vinesReset) vinesReset();
+  if (window.bloomBodiesReset) bloomBodiesReset();
+
+  const { byKind, byHand } = plantsByKind(plants);
+
+  // Trees: one pair of meshes a bucket, its wood and its leaves.
   if (byKind.tree.length) {
-    const buckets = {};
-    for (const p of byKind.tree) {
-      const prof = profileFor(p);
-      // A genus profile may force a needle crown (larch keeps deciduous needle-
-      // drop) or a crown form, so a species reads right regardless of dimensions.
-      const cls = (p.foliage_type === 'evergreen' || prof.conifer) ? 'conifer' : 'deciduous';
-      const form = treeFormFor(p, prof);
-      const t = tierFor(p);
-      const sub = indHash(p) % TREE_SUBVARS;
-      const ck = cls === 'conifer' ? (prof.conifer || 'standard') : 'd';
-      // Surface classes join the bucket key (F63): one InstancedMesh carries one
-      // material, so a papery-barked birch and a furrowed-barked oak cannot share
-      // a bucket even when everything else about them matches.
-      const bark = barkClassFor(p);
-      const surf = cls === 'conifer' ? 'needle' : leafSurfaceFor(p);
-      // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
-      const own = window.crownKeyFor && crownKeyFor(p);
-      const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
-        + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
-      (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, items: [] })
-        .items.push(p);
-    }
+    const buckets = treeBuckets(byKind.tree, month);
     for (const key in buckets) {
-      const { cls, prof, form, t, sub, bark, surf, own, items } = buckets[key];
-      const arch = own ? getCrownArch(items[0], sub) : getTreeArch(cls, prof, form, t, sub);
+      const { prof, bark, surf, own, items } = buckets[key];
+      const arch = treeArchOf(buckets[key]);
       // Its leaves' outline, or a leafy branch end's pictures as they are this month (22f-spraylook.js).
       const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
       const places = items.map(p => spreadPlacements(p, year));
@@ -844,7 +857,6 @@ function buildPlants(group, plants, month, year, terrain) {
     buildHandLayer(byHand, month, year, terrain, scenePlants);
     plants = plants.filter(p => byHand.indexOf(p) < 0);
   }
-  if (window.woodySpraysTrim) woodySpraysTrim();            // what last month's crowns wore (22f-spraylook.js)
   // A tree or a shrub whose parts are made by hand carries them on the body
   // drawn above (22k-woodyparts.js, V4.57): its blossom and its fruit are
   // then the model's, and the two general layers below leave that plant out.
@@ -853,5 +865,6 @@ function buildPlants(group, plants, month, year, terrain) {
   buildFlowers(plants.filter(p => !(made && made.flowers.has(p))), month, terrain);
   // Fruit — berries on fleshy-fruited plants in their fruit season (V2.0).
   buildFruit(plants.filter(p => !(made && made.fruit.has(p))), month, terrain);
+  if (typeof handTrims === 'function') handTrims();          // what other months were drawn with (15id-handgeo.js)
 }
 

@@ -627,6 +627,7 @@ let lastSceneObj = null;     // last full scene, so a quality change can re-rend
 window.permaSetScene = function (sc) {
   if (!sc || !sc.bounds) return;
   lastSceneObj = sc;
+  if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's
   if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
   designGroup = new THREE.Group();
   scene.add(designGroup);

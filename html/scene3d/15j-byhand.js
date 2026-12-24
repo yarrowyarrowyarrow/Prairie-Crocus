@@ -724,9 +724,10 @@ function _hdLean(mesh, i, over) {
   mesh.setMatrixAt(i, _hdM);
 }
 
-function buildHandLayer(list, month, year, terrain, all) {
-  _hand = null;
-  if (!list || !list.length) return;
+// The kinds of made plant in `list` this month: {model, stage, v, mh, mw, surf, plants}
+// by key. One geometry each, one mesh, one sheet of pictures. (28g-ahead.js asks
+// too, for a scene that is not built yet.)
+function handBuckets(list, month, all, terrain) {
   const by = new Map();
   for (let p of list) {
     if (handSunk(p, month)) continue;
@@ -747,6 +748,20 @@ function buildHandLayer(list, month, year, terrain, all) {
     if (!b) by.set(key, b = { model, stage, v, mh, mw, surf, plants: [] });
     b.plants.push(p);
   }
+  return by;
+}
+// The leaf colour of this month its pictures are taken in: a plant's in full health.
+function handSheetColour(b, month) {
+  const tint = Object.create(b.plants[0]);
+  tint.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || tint.color;
+  tint.health = 1; tint.opacity = 1;
+  return bodyColor(tint, month);
+}
+
+function buildHandLayer(list, month, year, terrain, all) {
+  _hand = null;
+  if (!list || !list.length) return;
+  const by = handBuckets(list, month, all, terrain);
   const H = { group: plantsGroup, items: [], buckets: [], shown: new Set(), at: [], last: -1e9 };
   const crowd = typeof handCrowds === 'function' ? handCrowds(all, month) : null;
   for (const b of by.values()) {
@@ -759,10 +774,7 @@ function buildHandLayer(list, month, year, terrain, all) {
     // in the leaf colour of this month. With them the light plant is drawn as
     // nothing from the start, and stays the shadow and the handle. What floats
     // has none: a card faces the eye, and half of it would be under the water.
-    const tint = Object.create(b.plants[0]);
-    tint.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || tint.color;
-    tint.health = 1; tint.opacity = 1;
-    const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, bodyColor(tint, month)) : null;
+    const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, handSheetColour(b, month)) : null;
     b.card = null;
     if (cards) {
       b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0, b.crowd), cards.mat, total);
@@ -826,8 +838,6 @@ function buildHandLayer(list, month, year, terrain, all) {
     }
     H.buckets.push(b);
   }
-  if (typeof handCardsTrim === 'function') handCardsTrim();
-  if (typeof handGeoTrim === 'function') handGeoTrim();
   if (H.items.length) _hand = H;
 }
 

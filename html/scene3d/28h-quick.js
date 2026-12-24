@@ -22,8 +22,11 @@
 //     from the one that stands but its sun, the sun is moved and nothing is
 //     rebuilt;
 //   * **the newest scene wins** (permaOfferScene, which the app's window calls):
-//     a scene offered waits for the next frame, and one offered after it takes
-//     its place, so a slider dragged through six months builds the last.
+//     one offered after another takes its place, so a slider dragged through six
+//     months builds the last;
+//   * **it is made ready first** (28g-ahead.js): the month that stands goes on
+//     moving until all that the new one is made of is there, and then the new
+//     one takes its place within a frame or two.
 //
 // permaSetScene itself still builds at once, for a test, a probe, a still and
 // anything that reads the scene as soon as it has asked for it.
@@ -35,6 +38,7 @@ const QUICK = {
   programs: 220,            // compiled programs kept at once, the longest unused going first
   models: 6000,             // ms a first scene waits for the baked models, so as not to be built twice
   hidden: 1500,             // ms an offered scene waits for a frame before it is built without one
+  drawn: 400,               // ms between frames of the old scene while the graphics card is busy with the new and nobody moves
   slow: 500,                // ms from which a change is written to the debug log,
   lines: 60,                // so many times a run
 };
@@ -140,13 +144,23 @@ function takeOffer() {
 }
 
 // From the loop, each frame, before the frame is drawn (08-modes.js, guarded).
+// True where this one need not be drawn: the graphics card is behind with what
+// the new scene is made of, and the view has not moved.
+let _qkDrawn = 0;
 function stepOffer(now) {
   if (_qkWatch) _qkTime();
   const o = _qkOffer;
-  if (!o) return;
+  if (!o) { aheadLook(now); return false; }
+  if (!o.plan) o.plan = aheadPlan(o.sc);
   // The models come a second or so after the page: a scene built before them is built again.
-  if (!lastSceneObj && now - o.at < QUICK.models && !window.permaModelsReady()) return;
-  takeOffer();
+  const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
+  if ((aheadStep(o.plan, lastSceneObj ? AHEAD.hurry : AHEAD.first, models) && models) || now - o.plan.moved > AHEAD.stuck) {
+    takeOffer();
+    return false;
+  }
+  if (aheadBehind() && still && now - _qkDrawn < QUICK.drawn) return true;
+  _qkDrawn = now;
+  return false;
 }
 
 // How long the last change took, from when it was asked for until the graphics

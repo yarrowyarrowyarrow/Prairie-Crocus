@@ -120,7 +120,6 @@ const HAND_CARD = {
 const _HD_DEG = Math.PI / 180;
 const _HAND_CARDS = new Map();          // key -> {geo, mat, pic: {map, faces}, shape, mb, used}
 const HAND_CLOCK = { value: 0 };         // seconds, by the loop's clock (15j-byhand.js: stepHandModels)
-let _hdCardUsed = 0, _hdCardBuilt = 0;
 
 // Whether a picture's cover can be drawn as a share of a pixel: the canvas
 // keeps several samples a pixel (it asks for them: 01-core.js), and the share
@@ -603,11 +602,14 @@ function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
 // no picture could be taken. `b` is 15j's bucket. The picture is the kind's
 // first variant's, unless its model says each is a plant of its own, as where
 // they are its sexes: `card: { each: true }`.
+function handCardVariant(b) { return b.model.card && b.model.card.each ? b.v : 0; }
+function handCardKey(b, leafCol) {
+  return [b.model.key, b.stage, handCardVariant(b), b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString(),
+          _hdCardSoft() ? 'soft' : 'dots'].join('|');
+}
 function handCardsFor(b, leafCol) {
   if (!HAND_CARD.on) return null;
-  const soft = _hdCardSoft(), own = b.model.card || {}, v = own.each ? b.v : 0;
-  const key = [b.model.key, b.stage, v, b.mh.toFixed(2), b.mw.toFixed(2), b.surf, leafCol.getHexString(),
-               soft ? 'soft' : 'dots'].join('|');
+  const soft = _hdCardSoft(), own = b.model.card || {}, v = handCardVariant(b), key = handCardKey(b, leafCol);
   let c = _HAND_CARDS.get(key);
   if (!c) {
     // (`shape`, where a thread worked it out with the plant, and for this height: 28g-ahead.js.)
@@ -629,18 +631,15 @@ function handCardsFor(b, leafCol) {
           shape: shape, soft: soft, mb: _HD_GRID.cols * _HD_GRID.rows * px * px * 4 * (4 / 3) * 1.25 / 1e6 };
     _HAND_CARDS.set(key, c);
   }
-  c.used = ++_hdCardUsed;
-  return c;
+  return handAsked(c);                                           // 15id-handgeo.js
 }
 
-// At the end of a build (15j-byhand.js buildHandLayer): none it is drawn with (used since the last) goes, and of the
-// others the longest unused, until the rest are under `keep` megabytes (15id-handgeo.js handOldest).
+// At the end of a build (15j-byhand.js buildHandLayer), and of looking ahead: 15id-handgeo.js handOldest.
 function handCardsTrim() {
-  for (const c of handOldest([..._HAND_CARDS.values()], _hdCardBuilt, HAND_CARD.keep)) {
+  for (const c of handOldest([..._HAND_CARDS.values()], HAND_CARD.keep)) {
     c.geo.dispose(); c.mat.dispose(); c.pic.map.dispose(); c.pic.faces.dispose();
     _HAND_CARDS.delete(c.key);
   }
-  _hdCardBuilt = _hdCardUsed;
 }
 
 // For a probe: each sheet's picture side, the share of it that is covered, and

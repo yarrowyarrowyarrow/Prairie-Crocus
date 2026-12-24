@@ -27,7 +27,8 @@
 // laptop woken), three.js sends back up everything that has a copy, and the
 // sheets have none: they are thrown away and taken again (28h-quick.js).
 
-const HAND_PHOTO = { samples: 4, targets: 4 };   // how many sizes of sheet are kept ready to draw on
+// `targets`: how many sizes of sheet are kept ready to draw on. `taken`: pictures so far (28g-ahead.js keeps the card in step by it).
+const HAND_PHOTO = { samples: 4, targets: 4, taken: 0 };
 const _hdTargets = new Map();                    // 'W|H' -> {rt, half}, the last used last
 let _hdCardScene = null, _hdHalver = null, _hdReader = null;
 
@@ -139,6 +140,7 @@ function handPhotograph(meshes, views, W, H, floor, aniso) {
       return cam;
     }));
     renderer.render(_hdCardScene, all);
+    HAND_PHOTO.taken++;
     _hdHalve(rt.textures[1], half);
     out = { map: _hdKept(rt.textures[0], W, H, THREE.SRGBColorSpace, aniso), faces: _hdKept(half.texture, W >> 1, H >> 1, THREE.NoColorSpace) };
   } catch (e) {

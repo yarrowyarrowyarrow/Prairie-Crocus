@@ -810,8 +810,8 @@ function getShrubArch(prof, v, vkey, morph, own) {
   return a;
 }
 
-function buildShrubLayer(list, month, year, terrain) {
-  if (!list || !list.length) return;
+// The shrubs of `list` by what one mesh can draw.
+function shrubBuckets(list, month) {
   const buckets = {};
   for (const p of list) {
     const prof = shrubProfileFor(p);
@@ -824,9 +824,16 @@ function buildShrubLayer(list, month, year, terrain) {
       || { prof, v, vkey, bark, surf, own, morph: own ? p : morphOf(p, 'shrub'), items: [] })
       .items.push(p);
   }
+  return buckets;
+}
+function shrubArchOf(b) { return getShrubArch(b.prof, b.v, b.vkey, b.morph, b.own); }
+
+function buildShrubLayer(list, month, year, terrain) {
+  if (!list || !list.length) return;
+  const buckets = shrubBuckets(list, month);
   for (const key in buckets) {
-    const { prof, v, vkey, morph, bark, surf, own, items } = buckets[key];
-    const arch = getShrubArch(prof, v, vkey, morph, own);
+    const { prof, bark, surf, items } = buckets[key];
+    const arch = shrubArchOf(buckets[key]);
     const places = items.map(p => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     // Both paths carry colours (the GLB's baked shade, the procedural gradient).

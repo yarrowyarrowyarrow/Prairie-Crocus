@@ -337,6 +337,10 @@ window.SCENE3D_CHUNKS = [
   // 06-fly.js and 08-modes.js, whose hint it watches and whose state the
   // chip reads.
   'scene3d/28f-hint-fold.js',
+  // V4.86 (F396): what a scene is made of, made before the scene is: in threads,
+  // and a few ms of each frame. Asks 04-quality.js, 03d-woody.js, 15j-byhand.js
+  // and 22k-woodyparts.js what a scene needs. Its steps are called by 28h-quick.js.
+  'scene3d/28g-ahead.js',
   // V4.86 (F396): what a change of scene need not do, and when it does the
   // rest. After every chunk that wraps permaSetScene, which it wraps too: what
   // it skips they must not hear of. Its step is called from the render loop.
@@ -346,3 +350,10 @@ window.SCENE3D_CHUNKS = [
   // guarded, and only a person's click asks it for a move, long after load.
   'scene3d/29-camera.js',
 ];
+// Those a background thread runs too (../scene3d_thread.js): bark, and the made
+// plants with the shrubs' parts. They are arithmetic, and touch no page.
+window.SCENE3D_THREAD = window.SCENE3D_CHUNKS.filter((name, i, all) => {
+  const at = (n) => all.findIndex((f) => f.endsWith(n)), from = (a, b) => i >= at(a) && i < at(b);
+  return i === at('/02f-bark.js') || i === at('/15ia-handcards.js') || i === at('/15ib-handdepth.js') || i === at('/15id-handgeo.js')
+    || from('/15j-byhand.js', '/16-editing.js') || from('/22k-woodyparts.js', '/23-pond.js');
+});
