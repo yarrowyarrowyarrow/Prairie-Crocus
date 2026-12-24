@@ -205,7 +205,7 @@
     'maianthemum canadense': {
       green: '#588d3a', carpet: true, ripens: true, gold: '#e0ae2c',
       stems: { n: 8, single: 20, out: 0.42, short: 0.3, joint: [0.38, 0.56, 0.68], third: 0.35, thick: [0.001, 0.0007], stalk: [0.026, 0.05] },
-      leaf: { len: [0.065, 0.44], wide: 0.61, size: [1.05, 0.88, 0.66], out: [0.36, 0, 1.02, 0.52], lobes: [0.19, 0.12, 0.07], fold: 0.12, roll: 0.22, sunk: 0.05, hold: 0, rise: 0.1, droop: 0.42,
+      leaf: { len: [0.065, 0.44], wide: 0.61, size: [1.05, 0.88, 0.66], out: [0.36, 0, 1.02, 0.52], lobes: [0.19, 0.12, 0.07], fold: 0.12, roll: 0.22, sunk: 0.015, dim: 0.24, hold: 0, rise: 0.1, droop: 0.42,
               us: [-1, -0.83, -0.69, -0.55, -0.414, -0.276, -0.138, 0, 0.138, 0.276, 0.414, 0.55, 0.69, 0.83, 1], rows: 12 },
       head: { long: [0.032, 0.21], n: 28, stalk: 0.003, thick: 0.0006 },
       star: { n: 4, len: 0.0025, wide: 0.6, lean: 1.72, bend: [0.05, -0.5], cup: 0.2, cols: 2, at: [0, 0.45, 0.82, 1], full: [0.6, 1, 0.78, 0.16],
@@ -216,7 +216,7 @@
     'prosartes trachycarpa': {
       green: '#4f8a3e', forked: true, ripens: true, gold: '#b3b04a', ripe: '#75983f',
       stems: { n: 6, low: 2, foot: 0.12, lean: [0.06, 0.26], fork: [0.7, 0.44], arm: [0.222, 0.37], apart: 0.55, rise: [0.95, 0.16], thick: [0.0021, 0.0008], zag: 0.0014 },
-      leaf: { n: 7, len: [0.078, 0.13], wide: 0.57, size: [0.95, 1.06, 0.8], off: [1.15, 0.74], out: [0.34, 0, 1.5, 0.46], lobe: 0.1, fold: 0.12, roll: 0.22, sunk: 0.07, hold: 0.1, lines: 0.92, rise: 0.12, droop: 0.55,
+      leaf: { n: 7, len: [0.078, 0.13], wide: 0.57, size: [0.95, 1.06, 0.8], off: [1.15, 0.74], out: [0.34, 0, 1.5, 0.46], lobe: 0.1, fold: 0.12, roll: 0.22, sunk: 0.03, dim: 0.32, hold: 0.1, lines: 0.92, rise: 0.12, droop: 0.55,
               us: [-1, -0.83, -0.65, -0.43, -0.22, 0, 0.22, 0.43, 0.65, 0.83, 1], rows: 10 },
       head: { long: [0.0125, 0.021], n: [1, 3], thick: 0.0005 },
       bell: { len: 0.0176, wide: 0.0037, flare: [0.5, 1.2], thread: 0.0124, dot: 0.003, style: 0.0192, full: [0.74, 0.94, 0.86, 0.84, 0.92, 1, 1, 0.9, 0.64, 0.14] },
@@ -350,7 +350,8 @@
   // handOutline's four numbers), how far its foot runs back beside the stalk
   // (`lobe`, of its length, or `lobes`, this leaf's own), how its halves rise from the midrib and roll over
   // (`fold`, `roll`), how deep its veins lie (`sunk`; all three of half its
-  // width), how its foot holds the stem, how many `lines` the leaf's shader draws
+  // width) and how much darker the blade is along them (`dim`: sunk deep, a glossy
+  // leaf is striped white in the sun), how its foot holds the stem, how many `lines` the leaf's shader draws
   // on it (0.92 two a side of the midrib, 1.45 three) and its corners (`us`).
   function lamina(B, o, dir, up, len, wid, rise, droop, shade, rnd, lobes) {
     const G = T.leaf, part = B.leaf, us = B.whole() ? G.us : [-1, 0, 1], rows = B.n(G.rows, 3), K = G.lines || 1.45, lobe = lobes == null ? G.lobe : lobes, b = part.pos.length / 3, t = _hdUnit(dir), ph = rnd() * 6.283;
@@ -363,9 +364,10 @@
       x0 = x;
       const back = lobe ? len * lobe * Math.sin(Math.PI * Math.min(1, Math.pow(x / 0.45, 0.55))) : 0, v = shade * (0.92 + 0.12 * x);
       for (const u of us) {
-        const q = Math.abs(u), vein = Math.abs(((2.5 * K * q) % 1) - 0.5) * 2;       // 0 on a line the leaf's shader draws, 1 half way to the next
-        const z = G.fold * q - G.roll * q * q + G.sunk * vein * (q ? 1 : 0) + 0.08 * q * Math.sin(7 * x + ph + u) + G.hold * q * q * Math.max(0, 1 - x / 0.12);
-        _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(s, w * u), _hdAdd(_hdMul(f, w * z), _hdMul(h, -back * Math.pow(q, 1.5))))), [v * 0.98, v, v * 0.95], K * u, 2 + x);
+        const q = Math.abs(u), vein = q ? Math.abs(((2.5 * K * q) % 1) - 0.5) * 2 : 0;       // 0 on a line the leaf's shader draws, 1 half way to the next
+        const d = v * (1 - (G.dim || 0) * (B.whole() ? 1 - vein : 0.5));
+        const z = G.fold * q - G.roll * q * q + G.sunk * vein + 0.08 * q * Math.sin(7 * x + ph + u) + G.hold * q * q * Math.max(0, 1 - x / 0.12);
+        _hdVert(part, _hdAdd(c, _hdAdd(_hdMul(s, w * u), _hdAdd(_hdMul(f, w * z), _hdMul(h, -back * Math.pow(q, 1.5))))), [d * 0.98, d, d * 0.95], K * u, 2 + x);
       }
     }
     const k = us.length;

@@ -57,13 +57,13 @@
 //
 // Estimates, stated (P9): the marigold's ten stems (the catalogue's number) of five to
 // seven heads and its fifty-four leaves; that its summer leaf is 13 cm, not 18, on a
-// plant recorded 0.45 m wide; the buttercup's eight stems (the catalogue's) and ten
+// plant drawn 0.45 m wide; the buttercup's eight stems (the catalogue's) and ten
 // ground leaves; how long pods and globes last, what is left of either in autumn and in
 // winter, which no photograph shows. The catalogue records both flowers as a daisy's.
 //
-// The triangles: the marigold's 55,000 in flower are half in its flowers and over a third
-// in its leaves, and in pod it is 57,000. The buttercup's 38,000 are three quarters in
-// eighteen flowers, more than half of that in the beads of their domes.
+// The triangles: the marigold's 56,500 in flower are half in its flowers and over a third
+// in its leaves; in pod it is 51,000, and between, with both, 61,000. The buttercup's
+// 38,000 are three quarters in eighteen flowers, most of that in the beads of their domes.
 
 (function () {
   const UP = [0, 1, 0];
@@ -84,11 +84,11 @@
   const KINDS = {
     'caltha palustris': {
       green: '#4b7a2c', dead: '#6f5638', marsh: true,
-      leaf: { n: [54, 50, 22], rad: [0.042, 0.14], out: 0.41, high: 0.78, teeth: 26, bite: 0.012, notch: 0.36, cup: [0.05, 0.34], thick: 0.0017 },
+      leaf: { n: [54, 50, 22], rad: [0.042, 0.14], out: 0.41, high: 0.85, teeth: 26, bite: 0.012, notch: 0.36, cup: [0.05, 0.34], thick: 0.0017 },
       stems: { n: [10, 9, 5], out: 0.38, thick: [0.0022, 0.0015], heads: [5, 7], arm: [0.032, 0.062], own: 0.7 },
-      flower: { six: 0.25, len: 0.0185, wide: 0.0136, foot: 0.0012, lean: 0.98, bend: [0.42, -0.3], cup: 0.42, cols: 4, full: [0.34, 0.55, 0.76, 0.91, 0.99, 1, 0.86, 0.5], nick: 0.35,
+      flower: { six: 0.25, len: 0.0185, wide: 0.0136, foot: 0.0012, lean: 0.98, bend: [0.42, -0.3], cup: 0.42, cols: 4, full: [0.34, 0.55, 0.76, 0.91, 0.99, 1, 0.86, 0.5], nick: 0.2,
                 threads: 32, stand: [0.3, 1.05], thread: 0.0045, dot: [0.0024, 0.00072], ring: 0.0016 },
-      col: { petal: '#ffd400', foot: '#fbb400', under: '#ecca1e', thread: '#ffe052', dot: '#ffd012', heart: '#b3b53a', tip: '#dccb4c', bud: '#c3c53e', bud1: '#8fa63a',
+      col: { petal: '#ffd400', foot: '#fbb400', under: '#ecca1e', thread: '#ffc426', dot: '#ffb000', bed: '#dfa31c', heart: '#b3b53a', tip: '#dccb4c', bud: '#c3c53e', bud1: '#8fa63a',
              stem0: '#87974e', stem1: '#7da343', pod0: '#a9b85a', pod1: '#ccd079', seam: '#8f9c45', edge: '#c9a53a', dry: '#8d6a43' } },
     'ranunculus rhomboideus': {
       green: '#5b7a49', dead: '#8a6f4a', skin: 'pubescent',
@@ -129,8 +129,10 @@
         back: (x) => _hdMul(handMix(C.under, C.petal, 1.2 * x), v) });
       // Its end is round, or nicked in the middle.
       const last = part.pos.length - 3 * (m + 1), nick = rnd() < F.nick;
-      for (let c = 1; c < m; c++) for (let j = 0; j < 3; j++) part.pos[last + 3 * c + j] += f.t[j] * len * (nick && 2 * c === m ? -0.1 : 0.07 * (1 - Math.pow(2 * c / m - 1, 2)));
+      for (let c = 1; c < m; c++) for (let j = 0; j < 3; j++) part.pos[last + 3 * c + j] += f.t[j] * len * (nick && 2 * c === m ? -0.035 : 0.07 * (1 - Math.pow(2 * c / m - 1, 2)));
     }
+    // (a gold cushion under the threads, or their feet are a dark hole)
+    if (!T.head) handLathe(part, o, ax, [[0.0002 * g, 0.0036 * g], [0.0016 * g, 0.0026 * g], [0.0022 * g, 0]], 7, () => handLit(C.bed, 0.35));
     for (let i = 0; i < F.threads; i++) {
       const q = (i + 0.5) / F.threads, h = handRing(ax, i * 2.39996 + spin, (lerp(F.stand[0], F.stand[1], q) + 0.16 * (rnd() - 0.5)) * (1 - 0.6 * shut)), a = _hdAdd(o, _hdMul(h.r, F.ring * g * (0.6 + 0.5 * q)));
       const l = F.thread * g * (0.8 + 0.4 * rnd()), e = _hdAdd(a, _hdMul(h.t, l)), way = _hdUnit(_hdAdd(h.t, _hdMul(_hdCross(h.t, h.n), 0.7 * (rnd() - 0.5))));
@@ -229,13 +231,14 @@
   }
 
   // By stage: how large its leaves are, how many of the flowers are open (`open`) and
-  // how many have gone over to pods or beads (`gone`), how tall it stands.
+  // how many have gone over to pods or beads (`gone`), how tall it stands; as the marigold's
+  // leaves grow they are fewer (`few`), and under its pods they lie lower (`low`).
   const STAGES = {
     leaf:   { big: 0.9 },
     budded: { big: 0.85, tall: 0.72, open: 0, gone: 0 },
     flower: { big: 1, tall: 1, open: 0.84, gone: 0 },
     full:   { big: 1.14, tall: 1, open: 0.92, gone: 0.36 },
-    late:   { big: 1.42, tall: 1, open: 1, gone: 1, few: 0.8 },
+    late:   { big: 1.42, tall: 1, open: 1, gone: 1, few: 0.62, low: 0.8 },
     summer: { big: 1.55, few: 0.7 },
     gold:   { big: 1.5, few: 0.6, worn: 1 },
     rest:   { dry: 1, big: 0.7 },
@@ -245,12 +248,15 @@
   // stems that come up through it all round, each with a bunch of flowers.
   function marigold(B, o, S) {
     const rnd = o.rnd, H = o.H, W = o.W, C = colours(), G = T.leaf, Q = T.stems, spin = rnd() * 6.283, z = Math.min(1.15, H / 0.3), L = Math.min(G.rad[0] * z, G.rad[1] * W) * S.big, whole = B.whole();
-    const mound = (k) => H * G.high * (S.tall ? 1 : 1.1) * (1 - 0.7 * k * k);
-    const nl = Math.round(B.n(G.n[o.v ? 1 : 0], G.n[2]) * (S.dry ? 0.5 : S.few || 1));
+    const mound = (k) => H * G.high * (S.low || (S.tall ? 1 : 1.1)) * (1 - 0.7 * k * k);
+    // One leaf in five hangs lower, over the others' feet, in a spiral of its own.
+    const nl = Math.round(B.n(G.n[o.v ? 1 : 0], G.n[2]) * (S.dry ? 0.5 : S.few || 1)), nu = S.dry ? 0 : Math.round(0.2 * nl);
     for (let i = 0; i < nl; i++) {
-      const az = spin + i * 2.39996 + 0.4 * (rnd() - 0.5), k = Math.sqrt((i + 0.35) / nl), low = !S.dry && i % 4 === 2 && k < 0.9, size = L * (low ? 0.74 : 0.8 + 0.34 * rnd()) * (1 - 0.1 * k), r = W * G.out * (low ? 0.4 + 0.5 * k : k) * (S.dry ? 0.8 : 1), s = 0.86 + 0.24 * rnd(), shade = S.dry ? [s, s, s] : [s * (0.94 + 0.12 * rnd()), s, s];
-      const foot = [Math.cos(az) * 0.022 * k, 0, Math.sin(az) * 0.022 * k], at = [Math.cos(az) * r, S.dry ? 0.006 + 0.004 * rnd() : Math.max(0.014, mound(k) * (low ? 0.24 + 0.2 * rnd() : 0.62 + 0.46 * rnd())), Math.sin(az) * r];
-      const tilt = S.dry ? 0.03 : 0.1 + 0.5 * k + 0.4 * (rnd() - 0.5), lie = az + 0.9 * (rnd() - 0.5), dir = handDir(lie, -tilt), up = _hdTurn(handDir(lie, 1.5708 - tilt), dir, 0.5 * (rnd() - 0.5) * (S.dry ? 0.2 : 1));
+      const low = i < nu, az = spin + i * 2.39996 + 0.2 * (rnd() - 0.5), k = low ? Math.sqrt((i + 0.5) / nu) : Math.pow((i - nu + 0.35) / (nl - nu), 0.42), size = L * (low ? 0.85 : 0.84 + 0.3 * rnd()) * (1 - 0.06 * k), r = W * G.out * (low ? 0.45 + 0.5 * k : k) * (S.dry ? 0.8 : 1), s = 0.86 + 0.24 * rnd(), shade = S.dry ? [s, s, s] : [s * (0.94 + 0.12 * rnd()), s, s];
+      const foot = [Math.cos(az) * 0.022 * k, 0, Math.sin(az) * 0.022 * k], at = [Math.cos(az) * r, S.dry ? 0.006 + 0.004 * rnd() : Math.max(0.014, mound(k) * (low ? 0.26 + 0.24 * rnd() : 0.8 + 0.26 * rnd())), Math.sin(az) * r];
+      // Each lies along the mound, steeper toward its foot and closer to the next there: lying flat,
+      // and spread evenly over the ground, they let the stalks be seen between them.
+      const tilt = S.dry ? 0.03 : 0.12 + 0.95 * k + 0.3 * (rnd() - 0.5), lie = az + 0.5 * (rnd() - 0.5), dir = handDir(lie, -tilt), up = _hdTurn(handDir(lie, 1.5708 - tilt), dir, 0.5 * (rnd() - 0.5) * (S.dry ? 0.2 : 1));
       handTube(B.leaf, bow(foot, handDir(az, 1.45 - 0.75 * k), at, B.n(4, 2)), (x) => G.thick * z * (1.15 - 0.45 * x), B.n(5, 3), [s * 1.35, s * 1.1, s * 0.95]);
       pad(B, at, dir, up, size, { shade: shade, rnd: rnd, worn: S.worn });
     }
@@ -329,8 +335,8 @@
     if (!S.tall && !S.dry) return;
     const ns = B.n(Q.n[o.v ? 1 : 0], Q.n[2]) - (S.dry ? 3 : 0), wood = handLit(S.dry ? C.dry : handMix(C.stem0, C.stem1, 0.75), 0.15);
     for (let i = 0; i < ns; i++) {
-      const az = spin + 1 + i * 2.39996 + 0.5 * (rnd() - 0.5), k = Math.sqrt((i + 0.1) / ns), el = 1.4 - 0.68 * k, high = H * (S.tall || 0.7) * (1 - 0.54 * k * k), arm = lerp(Q.arm[0], Q.arm[1], 0.5) * z, len = Math.max(0.03, (high - 0.85 * arm) / Math.sin(el));
-      const pts = handPath([Math.cos(az) * 0.005, 0, Math.sin(az) * 0.005], handDir(az, el - 0.12), handDir(az, el + 0.12), len, B.n(5, 2), 1), top = handAlong(pts, 1);
+      const az = spin + 1 + i * 2.39996 + 0.5 * (rnd() - 0.5), k = Math.sqrt((i + 0.1) / ns), el = 1.4 - 0.68 * k, high = H * (S.tall || 0.7) * (1 - 0.54 * k * k), arm = lerp(Q.arm[0], Q.arm[1], 0.5) * z, len = Math.max(0.03, (high - 0.85 * arm) / Math.sin(el)), bend = 0.16 + 0.36 * k;
+      const pts = handPath([Math.cos(az) * 0.005, 0, Math.sin(az) * 0.005], handDir(az, el - bend), handDir(az, el + bend), len, B.n(6, 2), 1), top = handAlong(pts, 1);      // (low at its foot and up at its end, the outer ones most)
       downy(B, pts, Q.thick[0] * z, Q.thick[1] * z, wood, rnd);
       if (!S.dry && whole) for (const [x, n, size] of [[0.5, 5, 0.026], [1, 3, 0.03], [1, 3, 0.024]]) {
         const q = handAlong(pts, x), a = az + 1.2 + rnd() * 4, d = handDir(a, 0.55 + 0.3 * rnd());

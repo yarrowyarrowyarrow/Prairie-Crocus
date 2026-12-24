@@ -75,7 +75,7 @@
 // the brushes stand until the plant dies back, and a few on dry stems after.
 //
 // Estimates for it: seven stems (the catalogue has eight) of three flowers, thirteen
-// leaves at the ground, how long the brushes stand, its winter. Of its 54,000
+// leaves at the ground, how long the brushes stand, its winter. Of its 56,000
 // triangles at its fullest, half are in 19 bells, a tenth in three brushes and a
 // third in its leaves; all in seed it is 59,000, three fifths of them brushes.
 
@@ -311,18 +311,23 @@
       const w = tone * (0.95 + 0.12 * rnd()), full = [0.6, 0.7, 0.82, 0.92, 1, 1, 0.94, 0.8, 0.5];
       sheet(spin + (k + 0.5 + 0.12 * (rnd() - 0.5)) * 1.2566, 0.0002 + 0.0001 * k + 0.0004 * (k % 2), l * (0.95 + 0.09 * rnd()), l * 0.68, 8, 6, (x) => full[Math.round(8 * x)],
         (x, u) => handLit(_hdMul(handMix(C.petal1, C.petal0, x), w), 0.5),
-        // Its veins, a shade deeper, run out over its back.
-        (x, u) => _hdMul(handMix(handMix(C.petal1, C.petal0, x), C.vein, Math.round(3 * u + 3) % 2 ? 0.4 - 0.15 * x : 0.05), w), 0.25 * rnd());
+        // Its veins, a shade deeper, run out over its back; at the stalk it is the sepals' own red.
+        (x, u) => _hdMul(handMix(handMix(handMix(C.petal1, C.petal0, x), C.vein, Math.round(3 * u + 3) % 2 ? 0.4 - 0.15 * x : 0.05), C.cup0, Math.max(0, 1 - 5 * x)), w), 0.25 * rnd());
     }
+    const sepal = (x) => (x < 0.36 ? 0.55 + 0.45 * Math.sin(1.5708 * x / 0.36) : 1 - Math.pow((x - 0.36) / 0.64, 1.15) * 0.98), deep = (x) => { let d = 0; for (let y = 0; y < x; y += 0.02) d += Math.cos(lean - turn(y)) * l * 0.02; return d; };
     for (let k = 0; k < 5; k++) {
-      const az = spin + k * 1.2566, long = shut ? 1 : 0.76 + 0.12 * rnd(), w = tone * (0.92 + 0.16 * rnd()), pale = 0.12 + 0.2 * rnd();
-      const f = sheet(az, 0.001, l * long, l * (shut ? 0.62 : 0.5), 8, 4, (x) => (x < 0.36 ? 0.55 + 0.45 * Math.sin(1.5708 * x / 0.36) : 1 - Math.pow((x - 0.36) / 0.64, 1.15) * 0.98),
+      const az = spin + k * 1.2566, long = shut ? 1 : 0.76 + 0.12 * rnd(), wide = l * (shut ? 0.62 : 0.52), over = shut ? 0.001 : 0.0019, w = tone * (0.92 + 0.16 * rnd()), pale = 0.12 + 0.2 * rnd();
+      sheet(az, over, l * long, wide, 8, 4, sepal,      // (clear of the petals, or they show through it)
         () => handLit(_hdMul(C.cup1, w), 0.35),
         // Dusky, a grey down over it, darkest along its ribs.
         (x, u) => _hdMul(handMix(handMix(C.cup0, C.cup2, Math.abs(u) < 0.1 || Math.abs(u) > 0.9 ? 0.55 : 0), C.down, Math.abs(u) < 0.1 ? 0.05 : pale), w), shut ? 0 : 0.5 * rnd() * rnd());
-      // The down against the light, and a small dark bract between each two sepals.
-      const line = [0.1, 0.3, 0.5, 0.72, 0.95].map((x) => { let d = 0, y = 0; while (y < x * long) { d += Math.cos(lean - turn(y)) * l * 0.02; y += 0.02; } return _hdAdd(o, _hdAdd(_hdMul(f.r, far(x * long) + 0.0011), _hdMul(ax, d))); });
-      handFringe(B.fuzz, line, f.r, 0.0011 * g, handLit(C.silk, 0.7), handRun(HAND_SILK, 0.4, rnd()), 0.5);
+      // Its down, a hair at a time: a ribbon of them came out as a row of white dots.
+      const own = mulberry32(1 + Math.floor(rnd() * 1e9)), many = 24;
+      for (let j = 0; j < many; j++) {
+        const y = 0.05 + 0.9 * (j + own()) / many, x = y * long, r = far(x) + over, q = handRing(ax, az + (own() - 0.5) * 0.92 * wide * sepal(y) / r, lean), c = handMix(C.cup1, C.down, 0.3 + 0.7 * own());
+        handSliver(B.pig, _hdAdd(o, _hdAdd(_hdMul(q.r, r), _hdMul(ax, deep(x)))), _hdUnit(_hdAdd(q.r, _hdMul(ax, 0.3 + own()))), ax, (0.0008 + 0.0008 * own()) * g, 0.00018, 0, handLit(c, 0.4), handLit(handMix(c, C.silk, 0.6), 0.6));
+      }
+      // And a small dark bract between each two sepals.
       const h = handRing(ax, az + 0.6283, 0.9);
       handSliver(B.pig, _hdAdd(o, _hdMul(h.r, l * 0.12)), h.t, _hdCross(ax, h.r), l * 0.3, l * 0.08, 0, handLit(C.cup2, 0.2), handLit(C.cup0, 0.3));
     }
