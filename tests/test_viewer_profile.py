@@ -66,7 +66,7 @@ class TheKeptProfile(unittest.TestCase):
     def _launch(self) -> str:
         done = subprocess.run([sys.executable, "-c", _LAUNCH], cwd=_ROOT,
                               env=self.env, capture_output=True, text=True,
-                              timeout=120)
+                              encoding="utf-8", timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])
         return done.stdout
 

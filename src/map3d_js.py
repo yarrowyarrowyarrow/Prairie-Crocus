@@ -63,6 +63,15 @@ def offer_scene(scene: dict) -> str:
             f"{json.dumps(scene or {})});")
 
 
+def foresee_scene(scene: dict) -> str:
+    """JS to hand the viewer a scene that a slider could ask for next (V4.86,
+    F396, ``html/scene3d/28g-ahead.js``): what it is made of is made ready
+    while nobody is asking for anything, and nothing of it is shown. Guarded
+    with ``&&``."""
+    return ("window.permaForesee && window.permaForesee("
+            f"{json.dumps(scene or {})});")
+
+
 def set_camera_preset(name: str) -> str:
     """JS placing the camera at a named preset (V2.33, F69).
 

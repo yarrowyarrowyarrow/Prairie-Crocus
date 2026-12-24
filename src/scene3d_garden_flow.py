@@ -23,6 +23,7 @@ follows and names it, and the next push brings the drawer that month.
 from __future__ import annotations
 
 from src import garden_list
+from src import scene3d_settle_flow as settle_flow
 
 
 def wire(win) -> None:
@@ -65,6 +66,8 @@ def push(win, scene: dict) -> None:
 
 def on_toggled(win, on: bool) -> None:
     """🌼 pressed: open or close the drawer."""
+    if on:
+        settle_flow.finish(win)       # the month it is for (V4.86, F396)
     win.viewer.show_garden(bool(on))
 
 

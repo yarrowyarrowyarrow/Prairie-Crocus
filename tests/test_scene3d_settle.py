@@ -1,0 +1,279 @@
+"""The picture first, and the next ones ready (V4.86, F396;
+docs/plans/V4.86-the-3d-scene-quicker.md): the 3D window's own part.
+
+A year at which the kinds that stand change cost the window 0.7 to 0.9 s of
+its own on a garden of 129 plants (the cards behind a click, *In this garden*,
+who visits), while the slider stood still and the new year waited to be shown.
+Held here:
+
+  * a window on the screen hands over the scene and works those out once the
+    page says it is shown, and not before; a page that says nothing is not
+    waited for for ever;
+  * whatever reads them finds them of the scene that was handed over: the
+    creature, the drawer, a still;
+  * while the sliders rest, the scenes a slider could go to next are handed to
+    the page, the nearest first, each once for a design, none of them shown,
+    and each the scene the slider's own step hands over.
+"""
+
+import json
+import os
+import re
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from tests._support import qapp, temp_db  # noqa: E402
+
+temp_db("scene3d_settle.db")
+
+from src.db import plants as db  # noqa: E402
+from src.project_store import plant_feature  # noqa: E402
+
+try:
+    from PyQt6 import QtWebEngineWidgets  # noqa: F401
+    _WEB = True
+except ImportError:
+    _WEB = False
+
+_LAT, _LNG = 53.5, -113.5
+_AFTER = ("permaSetDossier(", "permaSetGarden(")
+
+
+def _design() -> dict:
+    """A dozen wildflowers in a row, no outline."""
+    rows = sorted((p for p in db.get_all_plants()
+                   if (p.get("plant_type") or "").lower() == "wildflower"),
+                  key=lambda p: p["id"])[:4]
+    feats = [plant_feature({"plant_id": rows[i % 4]["id"],
+                            "common_name": rows[i % 4]["common_name"],
+                            "lat": _LAT, "lng": _LNG + i * 1e-5})
+             for i in range(12)]
+    return {"type": "FeatureCollection", "features": feats, "properties": {}}
+
+
+@unittest.skipUnless(_WEB, "PyQt6-WebEngine is not installed")
+class _Windows(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        db.init_db()
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QApplication
+        QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+        cls._app = qapp()
+
+    def _window(self, shown=True):
+        class _Main:
+            pass
+        main = _Main()
+        main._project = _design()
+        from src.scene3d_window import Scene3DWindow
+        win = Scene3DWindow(main)
+        win._start_terrain_fetch = lambda: None
+        win._start_photo_warm = lambda: self.warmed.append(1)
+        self.warmed, sent = [], []
+        win.viewer.run_js = sent.append
+        self.addCleanup(win.deleteLater)
+        self.addCleanup(win.close)
+        if shown:
+            win.show()
+        return win, sent
+
+    @staticmethod
+    def _step(win, slider, value):
+        slider.blockSignals(True)
+        slider.setValue(value)
+        slider.blockSignals(False)
+        win._push_scene()
+
+    @staticmethod
+    def _names(sent) -> list:
+        return [re.match(r"window\.(\w+)", js).group(1) for js in sent]
+
+
+class ThePictureFirst(_Windows):
+
+    def _turns(self, win) -> int:
+        """The settle timer's turns until it has nothing left."""
+        n = 0
+        while win._settle_left:
+            win._settle_timer.timeout.emit()
+            n += 1
+            self.assertLess(n, 20)
+        return n
+
+    def test_what_follows_it_waits_for_the_pages_word(self):
+        win, sent = self._window()
+        win.refresh()
+        self.assertTrue(any("permaOfferScene(" in js for js in sent))
+        self.assertTrue(any("permaSetWildlife(" in js for js in sent),
+                        "the animals live on the plants: they go with them")
+        for what in _AFTER:
+            self.assertFalse(any(what in js for js in sent), what)
+        self.assertEqual(self.warmed, [])
+        waits = win._settle_timer.interval()
+        win.viewer.bridge.sceneShown()
+        self.assertLess(win._settle_timer.interval(), waits)
+        self.assertGreater(self._turns(win), 2, "one piece a turn")
+        for what in _AFTER:
+            self.assertEqual(sum(what in js for js in sent), 1, what)
+        self.assertEqual(self.warmed, [1])
+        self.assertTrue(win._ahead_timers[0].isActive(), "then it rests")
+
+    def test_a_page_that_says_nothing_is_not_waited_for_for_ever(self):
+        win, sent = self._window()
+        win.refresh()
+        first = win._settle_timer.interval()
+        self._turns(win)
+        self._step(win, win._month, 9)
+        self.assertTrue(win._settle_timer.isActive())
+        self.assertLess(win._settle_timer.interval(), first,
+                        "a page that is loading is given longer")
+
+    def test_a_slider_that_moves_on_starts_the_wait_again(self):
+        win, sent = self._window()
+        win.refresh()
+        win.viewer.bridge.sceneShown()
+        win._settle_timer.timeout.emit()                # one piece of it
+        self._step(win, win._month, 8)
+        self.assertGreaterEqual(len(win._settle_left), 4, "all of it again")
+        self._turns(win)
+        drawer = [js for js in sent if "permaSetGarden(" in js][-1]
+        self.assertEqual(json.loads(drawer[drawer.index("{"):-2])["month"], 8)
+
+    def test_whoever_reads_them_finds_them(self):
+        win, sent = self._window()
+        win.refresh()
+        self.assertIsNotNone(win._current_creature())
+        self.assertFalse(win._settle_left)
+        self.assertEqual(sum("permaSetDossier(" in js for js in sent), 1)
+        self._step(win, win._month, 8)
+        del sent[:]
+        win.doors.garden_btn.setChecked(True)
+        names = self._names(sent)
+        self.assertLess(names.index("permaSetGarden"),
+                        names.index("permaShowGarden"),
+                        "the drawer opened on the month before")
+
+    def test_a_still_and_a_window_out_of_sight_have_them_at_once(self):
+        win, sent = self._window()
+        win._push_scene(now=True)
+        self.assertTrue(any("permaSetScene(" in js for js in sent))
+        for what in _AFTER:
+            self.assertEqual(sum(what in js for js in sent), 1, what)
+        win, sent = self._window(shown=False)
+        win.refresh()
+        for what in _AFTER:
+            self.assertEqual(sum(what in js for js in sent), 1, what)
+
+    def test_closing_leaves_nothing_waiting(self):
+        win, sent = self._window()
+        win.refresh()
+        win.close()
+        self.assertFalse(win._settle_timer.isActive())
+        self.assertFalse(win._settle_left)
+
+
+class TheNextOnesReady(_Windows):
+
+    @staticmethod
+    def _rest(win) -> None:
+        """The sliders have rested: every piece of the work."""
+        from src import scene3d_ahead_flow as ahead
+        win._ahead_timers[0].timeout.emit()
+        for _ in range(5000):
+            if not win._ahead_timers[1].isActive():
+                return
+            ahead._piece(win)
+        raise AssertionError("it never finished")
+
+    @staticmethod
+    def _foreseen(sent) -> list:
+        """``(year, month)`` of each scene handed over ahead; None is *forget*."""
+        out = []
+        for js in sent:
+            if "permaForesee(" not in js:
+                continue
+            scene = json.loads(js[js.index("permaForesee(") + 13:-2])
+            out.append((scene["year"], scene["month"]) if scene else None)
+        return out
+
+    def test_the_nearest_first_and_each_once(self):
+        from src import scene3d_ahead_flow as ahead
+        from src.time_track import YEAR_TRACK
+        for year in YEAR_TRACK:
+            for month in (1, 5, 12):
+                todo = ahead.to_come(year, month)
+                self.assertEqual(len(todo), len(set(todo)))
+                self.assertEqual(
+                    set(todo), ({(year, m) for m in range(1, 13)}
+                                | {(y, month) for y in YEAR_TRACK})
+                    - {(year, month)})
+        self.assertEqual(ahead.to_come(5, 12)[:4],
+                         [(5, 1), (5, 11), (7, 12), (4, 12)])
+
+    def test_they_are_handed_over_once_and_not_shown(self):
+        win, sent = self._window()
+        win.refresh()
+        win._current_creature()                  # (what follows the picture)
+        del sent[:]
+        self._rest(win)
+        got = self._foreseen(sent)
+        self.assertIsNone(got[0], "what was left of another design")
+        self.assertEqual(got[1:3], [(5, 8), (5, 6)], "it opens in July")
+        self.assertEqual(len(got), 1 + 11 + 9)
+        self.assertEqual({n for n in self._names(sent)}, {"permaForesee"},
+                         "something was shown")
+        # The next month asked for: nothing is handed over twice.
+        self._step(win, win._month, 8)
+        win._current_creature()
+        del sent[:]
+        self._rest(win)
+        again = self._foreseen(sent)
+        self.assertNotIn(None, again)
+        self.assertFalse(set(again) & set(got[1:]))
+        self.assertNotIn((5, 7), again, "it stood a moment ago")
+        self.assertEqual({y for y, _m in again} | {5},
+                         {1, 2, 3, 4, 5, 7, 10, 15, 20, 0}, "August's other years")
+
+    def test_another_design_is_another_garden(self):
+        win, sent = self._window()
+        win.refresh()
+        self._rest(win)
+        win._main._project["features"].pop()
+        win.follow_design()
+        del sent[:]
+        self._rest(win)
+        got = self._foreseen(sent)
+        self.assertIsNone(got[0])
+        self.assertEqual(len(got), 1 + 11 + 9)
+
+    def test_it_is_the_scene_the_sliders_step_hands_over(self):
+        win, sent = self._window()
+        win.refresh()
+        self._rest(win)
+        ahead = next(js for js in sent if "permaForesee(" in js
+                     and '"month": 8' in js and '"year": 5' in js)
+        del sent[:]
+        self._step(win, win._month, 8)
+        asked = next(js for js in sent if "permaOfferScene(" in js)
+        self.assertEqual(
+            json.loads(ahead[ahead.index("permaForesee(") + 13:-2]),
+            json.loads(asked[asked.index("permaOfferScene(") + 16:-2]))
+
+    def test_a_design_slow_to_build_is_left_alone(self):
+        from src import scene3d_ahead_flow as ahead
+        win, sent = self._window()
+        win.refresh()
+        del sent[:]
+        with mock.patch.object(ahead, "SCENE_S", 0.0):
+            self._rest(win)
+        self.assertEqual(len(self._foreseen(sent)), 2, "one, and no more")
+
+
+if __name__ == "__main__":
+    unittest.main()

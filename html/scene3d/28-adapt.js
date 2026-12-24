@@ -80,11 +80,11 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     window.permaRenderer = { webgl: true, name, software, mode };
     document.title = 'prairie-crocus:renderer:' + encodeURIComponent(name);
 
-    const state = { taken: [], fps: null, stepAt: 0 };
+    const state = { taken: [], fps: null, stepAt: 0, ms: 0, frames: 0 };
     // three.js counts every render call (info.render.frame): the loop's
     // frames, and now and then a snapshot's. Read, never wrapped, so the
     // frame-rate readout's own wrap (26-perf.js) cannot undo it.
-    let pushedAt = performance.now(), since = 0, startFrame = 0;
+    let pushedAt = performance.now(), last = 0, lastFrame = 0;
     const frameNow = () => renderer.info.render.frame;
     // A scene push builds geometry for a second or more: never counted.
     const setScene = window.permaSetScene;
@@ -163,18 +163,24 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       box.style.display = lines.length ? 'block' : 'none';
     }
 
-    // Counted from the loop's own frames, once a second.
+    // Counted from the loop's own frames, once a second. A second in which
+    // the next months were being made ready (28g-ahead.js, V4.86) says how
+    // busy the page was and not how fast it draws: it is left out, and never
+    // the reason for plainer ground.
     setInterval(() => {
-      const t = performance.now();
-      const restart = () => { since = t; startFrame = frameNow(); };
+      const t = performance.now(), was = last, from = lastFrame;
+      last = t; lastFrame = frameNow();
+      const restart = () => { state.ms = state.frames = 0; };
       if (state.held || document.hidden || t - pushedAt < SETTLE_MS) { restart(); return; }
-      const last = state.taken[state.taken.length - 1];
-      const wait = last === 'detail' || last === 'shadows'
+      const rungWas = state.taken[state.taken.length - 1];
+      const wait = rungWas === 'detail' || rungWas === 'shadows'
         ? AFTER_RECOMPILE_MS : AFTER_STEP_MS;
       if (state.stepAt && t - state.stepAt < wait) { restart(); return; }
-      if (!since) { restart(); return; }
-      if (t - since < WINDOW_MS) return;
-      state.fps = (frameNow() - startFrame) * 1000 / (t - since);
+      if (!was || (typeof quickBusyAt === 'function' && quickBusyAt() > was)) return;
+      state.ms += t - was;
+      state.frames += lastFrame - from;
+      if (state.ms < WINDOW_MS) return;
+      state.fps = state.frames * 1000 / state.ms;
       restart();
       const rung = nextRung(state.fps, ctxNow(), state.taken);
       if (rung) take(rung);

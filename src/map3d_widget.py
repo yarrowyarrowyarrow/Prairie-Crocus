@@ -94,6 +94,10 @@ class Scene3DBridge(QObject):
     #: (shown) — the field journal was closed in the page, by its × (V4.13,
     #: F329): the 📓 button follows. ``journalShown`` is the slot.
     journal_shown = pyqtSignal(bool)
+    #: The scene last handed over is on the screen (V4.86, F396): what follows
+    #: a picture may be worked out (``src/scene3d_settle_flow.py``).
+    #: ``sceneShown`` is the slot.
+    scene_shown = pyqtSignal()
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -142,6 +146,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot(bool)
     def journalShown(self, shown: bool):
         self.journal_shown.emit(bool(shown))
+
+    @pyqtSlot()
+    def sceneShown(self):
+        self.scene_shown.emit()
 
 
 def _repo_path(*parts) -> str:
@@ -265,6 +273,11 @@ class Map3DWidget(QWebEngineView):
         """Hand over the scene the sliders ask for (V4.86, F396): shown as
         soon as it can be, and never before a newer one."""
         self.run_js(map3d_js.offer_scene(scene))
+
+    def foresee_scene(self, scene: dict):
+        """Hand over a scene a slider could ask for next, to be made ready
+        and not shown (V4.86, F396)."""
+        self.run_js(map3d_js.foresee_scene(scene))
 
     def snapshot(self, callback, *, px: int = 320, height: int = 0,
                  pixel_ratio: int = 0, mime: str = "", quality: float = 0.0):

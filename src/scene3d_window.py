@@ -81,6 +81,7 @@ from src import scene3d_tour_flow as tour_flow
 from src import scene3d_ahead_flow as ahead_flow
 from src import scene3d_garden_flow as garden_flow
 from src import scene3d_rain_flow as rain_flow
+from src import scene3d_settle_flow as settle_flow
 
 #: While a slider moves, at most one scene push in this many milliseconds;
 #: the last value always lands (V3.44: a drag of Year was up to 25 pushes).
@@ -156,6 +157,7 @@ class Scene3DWindow(QWidget):
         self.setStyleSheet(WINDOW_STYLE)
 
         self.viewer = Map3DWidget(self)
+        settle_flow.attach(self)      # what follows the picture (V4.86, F396)
 
         # V4.11 (F324, F325): the Year slider is planting summer to Fully
         # grown, left to right, and the months are as wide as what flowers in
@@ -437,12 +439,10 @@ class Scene3DWindow(QWidget):
         self.view_bar.set_view_available(
             "house", "house" in (scene.get("views") or {}), stops.NO_HOUSE)
         self.when_bar.set_season_basis((scene.get("season") or {}).get("basis", ""))
-        if scene.get("origin") != self._shown_origin:
+        first = scene.get("origin") != self._shown_origin
+        if first:
             self._shown_origin = scene.get("origin")
             self._on_new_design(scene)
-        # The Fly door's short list: this design's visitors (V4.03), refilled
-        # only when what stands in the yard changes.
-        creature_list.fill_for(self, scene)
         # Ambient wildlife: the animals the design's plants support, placed on
         # the plants they use (V2.12). Recomputed each push so it tracks the
         # year/season, from the catalogue's answers kept while the same kinds
@@ -457,10 +457,9 @@ class Scene3DWindow(QWidget):
                 self._reads.support_by_taxon(pids))
         except Exception:      # noqa: BLE001
             self.viewer.set_wildlife([])
-        self._send_cards(scene)
-        # In this garden's month, from what stands now (V4.06, F321).
-        garden_flow.push(self, scene)
-        ahead_flow.after_push(self)
+        # Once the picture is shown: the Fly door's list, the cards, and In
+        # this garden (V4.86, F396).
+        settle_flow.after_push(self, now=now, first=first)
 
     def _send_cards(self, scene: dict, *, again: bool = False) -> None:
         """Click-to-inspect content (V2.29): the sourced ecology behind every
@@ -495,7 +494,7 @@ class Scene3DWindow(QWidget):
         design was): the opening view (D5: from the street, or from the house
         when the house hides the planting from the street), unless a walk, a
         flight or the Flyover owns the camera. The creature the Fly door
-        starts on follows in ``creature_list.fill_for``."""
+        starts on follows in ``creature_list.fill_for`` (``settle_flow``)."""
         if not any(c.isChecked() for c in
                    (self._walking, self._flying, self._fly_btn)):
             from src.scene_views import opening_view
@@ -623,6 +622,7 @@ class Scene3DWindow(QWidget):
 
     def _current_creature(self):
         """The chosen creature dict, or None (an empty list)."""
+        settle_flow.finish(self)            # of this scene, not the last one
         return creature_list.current(self)
 
     def _push_targets(self):
@@ -787,8 +787,8 @@ class Scene3DWindow(QWidget):
         self._cards_kept.clear()
         self._reads = catalogue_reads.Reads()       # and the catalogue (V4.45)
         self._start_terrain_fetch()     # first: it may let go of the ground
+        self._photos_wanted = True      # after the picture (settle_flow)
         self._push_scene()
-        self._start_photo_warm()
 
     # ── terrain (cache-first, off-thread) ─────────────────────────────────
 
@@ -885,6 +885,7 @@ class Scene3DWindow(QWidget):
 
     def closeEvent(self, event):
         self._push_timer.stop()
+        settle_flow.stop(self)
         ahead_flow.stop(self)
         if self._tour_timer is not None:
             self._tour_timer.stop()

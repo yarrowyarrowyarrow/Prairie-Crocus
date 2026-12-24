@@ -99,6 +99,13 @@ const QK_WANT_THE_YARD = ['permaSetCameraPreset', 'permaShowView', 'permaLookAtP
   'permaShowCreature', 'permaRain', 'permaSetEditMode'];
 const _qkTimes = { what: '', ms: 0, build: 0, opened: 0, lines: 0 };
 let _qkWatch = null;                     // the change being timed: {what, at, build, sync}
+let _qkBusyAt = -1e9;                    // when a frame last had more to do than to be drawn
+// For the count of the frame rate (28-adapt.js): when a scene was last being made, or made ready.
+function quickBusyAt() { return _qkBusyAt; }
+// The app's window works out what follows a picture once it is there (src/scene3d_settle_flow.py).
+function _qkShown() {
+  if (typeof _bridge !== 'undefined' && _bridge && _bridge.sceneShown) _bridge.sceneShown();
+}
 
 function _qkWhat(was, sc) {
   if (!was) return 'opening';
@@ -149,9 +156,10 @@ function takeOffer() {
 // the new scene is made of, and the view has not moved.
 let _qkDrawn = 0;
 function stepOffer(now) {
-  if (_qkWatch) _qkTime();
   const o = _qkOffer;
-  if (!o) { aheadLook(now); return false; }
+  if (o || _qkWatch) _qkBusyAt = now;
+  if (_qkWatch) _qkTime();
+  if (!o) { if (aheadLook(now)) _qkBusyAt = now; return false; }
   if (!o.plan) o.plan = aheadPlan(o.sc);
   // The models come a second or so after the page: a scene built before them is built again.
   const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
@@ -175,6 +183,7 @@ function _qkTime() {
   } else if (gl.getSyncParameter(w.sync, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - w.at < 60000) return;
   if (w.sync) gl.deleteSync(w.sync);
   _qkWatch = null;
+  if (!_qkOffer) _qkShown();
   Object.assign(_qkTimes, { what: w.what, ms: Math.round(performance.now() - w.at), build: Math.round(w.build) });
   if (w.what === 'opening') _qkTimes.opened = _qkTimes.ms;
   if ((w.what === 'opening' || _qkTimes.ms >= QUICK.slow) && _qkTimes.lines < QUICK.lines) {
@@ -202,7 +211,7 @@ function _qkTime() {
   window.permaOfferScene = function (sc) {
     if (!sc || !sc.bounds) return;
     _qkHooksWait();
-    if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkLight(sc); return; }
+    if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkLight(sc); _qkShown(); return; }
     if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = true;      // it passes the years between by
     const o = _qkOffer = { sc: sc, at: performance.now(), wild: null };
     // A window that is covered draws no frames.

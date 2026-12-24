@@ -294,7 +294,9 @@ function aheadLook(now) {
   return true;
 }
 function aheadForget() { _ahToCome = []; _ahPlan = null; _ahQueue = _ahQueue.filter((j) => !j.quiet); }
-// The app's window, once its sliders have rested (src/scene3d_ahead.py): a scene that is not shown.
+// The app's window, once its sliders have rested (src/scene3d_ahead_flow.py): a scene
+// that is not shown. One with nothing in it: the design has changed, and what waits is of the last.
 window.permaForesee = function (sc) {
-  if (sc && sc.bounds && _ahToCome.length < 40) _ahToCome.push(sc);
+  if (!sc || !sc.bounds) aheadForget();
+  else if (_ahToCome.length < 40) _ahToCome.push(sc);
 };

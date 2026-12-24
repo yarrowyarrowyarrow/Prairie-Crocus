@@ -35,6 +35,7 @@ from PyQt6.QtWidgets import (
 from src import scene3d_creature_card as card
 from src import scene3d_creatures as creatures
 from src import scene3d_picker as picker
+from src import scene3d_settle_flow as settle_flow
 
 #: The last entry's data: not a creature, the way to all of them.
 MORE = "more"
@@ -156,6 +157,7 @@ def open_all(win) -> None:
     if getattr(win, "_creature_dialog", None) is not None:
         win._creature_dialog.raise_()
         return
+    settle_flow.finish(win)           # the cards it reads (V4.86, F396)
     dlg = AllCreatures(win, win._creature_rows,
                        dossier=getattr(win, "_dossier", None))
     win._creature_dialog = dlg

@@ -301,7 +301,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // A hit we have no dossier entry for is NOT a miss — keep whatever card is
   // open rather than closing it out from under the user, which is what a
   // near-miss used to do.
-  if (!entry) return;
+  if (!entry) { wantCard(hit.type, hit.key); return; }
   resetCardTrail();      // a card opened from the scene starts a new trail
   selection = hit;
   showCard(entry);
@@ -501,10 +501,23 @@ window.permaVisibility = function () {
 // every scene). Re-selecting after a push keeps the card live.
 window.permaSetDossier = function (d) {
   DOSSIER = d && d.plants ? d : { plants: {}, fauna: {} };
+  cardsCame();
   // The roster's count and links read the cards (V3.39, 19-roster.js).
   if (typeof updateRoster === 'function' && wildLabelsOn) updateRoster();
   redrawCard();
 };
+
+// The cards follow the picture (V4.86, src/scene3d_settle_flow.py): a plant
+// or an animal clicked in the moment between has its card as soon as it is
+// here, and not if it comes after they have gone on.
+const CARD_WAITS = 6000;                 // ms
+let _cardWanted = null;                  // {type, key, at}
+function wantCard(type, key) { _cardWanted = { type: type, key: key, at: performance.now() }; }
+function cardsCame() {
+  const w = _cardWanted;
+  _cardWanted = null;
+  if (w && !selection && performance.now() - w.at < CARD_WAITS && typeof openCard === 'function') openCard(w.type, w.key, true);
+}
 
 // The open card drawn again, where the person had scrolled it and with the
 // folds they had opened (V4.23). Each push drew it afresh at its top with its
