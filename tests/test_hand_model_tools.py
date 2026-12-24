@@ -7,7 +7,8 @@ neighbour, the look it was made for would be of nothing. ``greens.py`` says how
 far a crown's green is from its photographs', and the viewer's table of tints
 was written from it. ``shoot.py --loupe`` and ``compare.py`` (V4.88) put one
 spikelet beside its photograph, and read the colour of either, and ``--bed``
-stands five of each plant in one bed.
+stands five of each plant in one bed. ``check.py`` finds a light plant that
+would lay black bars on the ground beside a see-through one.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from tests._support import run_node, skip_without_node, temp_db
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "hand_models"))
+import check  # noqa: E402
 import compare  # noqa: E402
 import greens  # noqa: E402
 import shoot  # noqa: E402
@@ -226,6 +228,31 @@ class TheBed(unittest.TestCase):
             self.assertEqual((s["px"], s["tall"]), shoot.WIDE)
         _, one = shoot.bed_jobs(names[1:], Path("out"))
         self.assertEqual([s["name"] for s in one], ["elymus_trachycaulus_m6_bed"])
+
+
+@skip_without_node
+class TheSolidShade(unittest.TestCase):
+    """The light plant casts the shadow, whichever of the two is drawn."""
+    #: A cloud of forty hairs on a stem, and for its light plant eight ribbons as broad as a finger, or eight hairs.
+    CLOUDS = """
+for (const [key, thick] of [['a barred cloud', 0.008], ['a fine cloud', 0.0012]]) {
+  HAND_MODELS[key] = { variants: 1, stage: () => 'flower', build: (B, o) => {
+    const foot = [0, 0, 0], neck = [0, o.H * 0.6, 0], c = [1, 1, 1], n = B.n(40, 8);
+    handTube(B.pig, [foot, neck], 0.001, 4, c);
+    for (let i = 0; i < n; i++) handTube(B.pig, [neck, _hdAdd(neck, _hdMul(handDir(i * 2.39996, 0.9), o.H * 0.35))], B.n(0.0004, thick), 3, c);
+    handSheet(B.leaf, foot, [0, 1, 0], [0, 0, 1], { len: 0.1, wid: 0.004, rows: B.n(4, 2), cols: 1, col: () => c });
+  } };
+}
+"""
+
+    def test_a_see_through_head_that_throws_black_bars_is_said_to_be_wrong(self):
+        from tests import test_hand_models as models
+        want = {key: [0.6, 0.5, {}] for key in ("a barred cloud", "a fine cloud")}
+        got = check.built(models._STUBS + models._js("15j-byhand.js"), [["clouds", self.CLOUDS]], want, solids=True)
+        self.assertEqual(got["__broken"], [])
+        said = {key: [line for build in got[key]["builds"] for line in check.faults(build) if "black bars" in line] for key in want}
+        self.assertEqual(said["a fine cloud"], [])
+        self.assertTrue(said["a barred cloud"])
 
 
 if __name__ == "__main__":

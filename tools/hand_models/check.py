@@ -12,7 +12,8 @@ has (the worst of them is what is printed), and prints the stage of each month
 and each build's triangles. It says what is wrong: a number that is not
 a number, a part under the ground, a part outside the plant's width, a light
 plant or a whole one over its budget, a sheet numbered from the wrong corner or
-leaves built face down (V4.79), a year that breaks the stages' rules
+leaves built face down (V4.79), a light plant that would lay black bars on the
+ground beside a see-through one (V4.88), a year that breaks the stages' rules
 (in flower in its recorded months and not two months before, dry or at rest
 once it has died back, a leaf where it is nearly gone). It takes seconds, where a picture takes
 a minute and a look at it costs more: run it after every edit and photograph
@@ -76,13 +77,49 @@ function handFace(P) {
 """
 #: The least of a leaf's face the sky may see: a rush's, which are round, is 0.50.
 FACE_LEAST = 0.45
+#: The light plant casts the shadow, whichever of the two is drawn. A see-through head given a
+#: flat ribbon there laid a black bar on the ground beside a cloud of hairs (Ticklegrass, V4.88).
+#: All the shade together does not tell: the hairs of one such head stop as much sun as the
+#: ribbon, thinly. What tells is shade that is solid. This many times the plant's own, and this
+#: much more (cm2, of its upper half), is that fault: with it Ticklegrass had 187 for 0, and of
+#: the 128 models then made the worst has 122 for 39 (Water Sedge in spring).
+SOLID_TIMES, SOLID_MORE = 2, 60
+#: How much of the ground a build's upper half darkens for good (cm2): seen from the sun, 35
+#: degrees up, from three sides, the squares 12 mm across that are three fifths covered.
+SOLID = """
+function handSolid(B, H) {
+  const cell = Math.max(0.002, H / 700), many = 6;
+  let all = 0;
+  for (const az of [0.4, 2.5, 4.6]) {
+    const ce = Math.cos(0.61), se = Math.sin(0.61), ca = Math.cos(az), sa = Math.sin(az), hit = new Set(), squares = new Map();
+    for (const part of ['leaf', 'pig', 'fuzz']) {
+      const p = B[part].pos, idx = B[part].idx;
+      for (let i = 0; i < idx.length; i += 3) {
+        const q = [0, 1, 2].map((j) => { const k = idx[i + j] * 3; return [(p[k + 2] * ca - p[k] * sa) / cell, (p[k + 1] * ce - (p[k] * ca + p[k + 2] * sa) * se) / cell, p[k + 1]]; });
+        if (q[0][2] + q[1][2] + q[2][2] < 1.5 * H) continue;
+        const xs = q.map((v) => v[0]), ys = q.map((v) => v[1]), side = (a, b, x, y) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+        for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) for (let y = Math.ceil(Math.min(...ys)); y <= Math.max(...ys); y++) {
+          const a = side(q[0], q[1], x, y), b = side(q[1], q[2], x, y), c = side(q[2], q[0], x, y);
+          if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) hit.add(x * 8192 + y);
+        }
+      }
+    }
+    for (const h of hit) {
+      const x = Math.round(h / 8192), k = Math.floor(x / many) * 8192 + Math.floor((h - x * 8192) / many);
+      squares.set(k, (squares.get(k) || 0) + 1);
+    }
+    for (const n of squares.values()) if (n >= 0.6 * many * many) all += (cell * many) ** 2 * 1e4 / 3;
+  }
+  return all;
+}
+"""
 #: How tall and how wide tests/test_hand_models.py builds every model, whatever the plant's own size.
 SUITE_SIZE = [0.6, 0.5]
 #: Node runs to share the models between: with 101 made, all of them in one passed
 #: `run_node`'s minute while a suite was running beside it (V4.80).
 RUNS = 4
 
-_JS = MEASURES + """
+_JS = MEASURES + SOLID + """
 const CHUNKS = %s, BROKEN = [];
 for (const [name, src] of CHUNKS) { try { eval(src); } catch (e) { BROKEN.push([name, String(e).slice(0, 200)]); } }
 const W = %s, out = { __broken: BROKEN };
@@ -99,7 +136,7 @@ for (const key in W) {
     for (const lod of [2, 1]) {
       // Every variant the model has, and the worst of them: a second variant
       // that leans past the plant's width is as wrong as the first.
-      let bad = 0, low = 0, far = 0, top = 0, most = 0, idle = 0, face = 1;
+      let bad = 0, low = 0, far = 0, top = 0, most = 0, idle = 0, face = 1, solid = 0;
       for (let v = 0; v < (m.variants || 1); v++) {
         const B = handPen(lod);
         m.build(B, { stage: stage, v: v, H: H, W: Wd, rnd: mulberry32(1013 + key.length * 131 + v * 7919) });
@@ -120,8 +157,9 @@ for (const key in W) {
           idle += handIdle(P);
         }
         most = Math.max(most, tris); face = Math.min(face, handFace(B.leaf));
+        if (typeof SOLIDS !== 'undefined' && !bad) solid = Math.max(solid, handSolid(B, H));
       }
-      b[lod === 2 ? 'whole' : 'light'] = { tris: most, bad: bad, low: low, far: far / Wd, top: top / H, idle: idle, face: face };
+      b[lod === 2 ? 'whole' : 'light'] = { tris: most, bad: bad, low: low, far: far / Wd, top: top / H, idle: idle, face: face, solid: solid };
     }
     row.builds.push(b);
   }
@@ -131,13 +169,15 @@ console.log(JSON.stringify(out));
 """
 
 
-def built(viewer: str, chunks: list, want: dict) -> dict:
+def built(viewer: str, chunks: list, want: dict, solids: bool = False) -> dict:
     """What each plant of ``want`` measures in a viewer, by ``_JS``: ``viewer`` is
-    its kit and what that needs, ``chunks`` its models, [name, source] each."""
+    its kit and what that needs, ``chunks`` its models, [name, source] each.
+    ``solids``: their solid shade too, a second or two more for each plant."""
     from tests._support import run_node
     shares = [dict(list(want.items())[i::RUNS]) for i in range(min(RUNS, len(want)))]
     with ThreadPoolExecutor(RUNS) as pool:
-        done = list(pool.map(lambda some: run_node(viewer + _JS % (json.dumps(chunks), json.dumps(some))), shares))
+        done = list(pool.map(lambda some: run_node(
+            viewer + ("const SOLIDS = true;" if solids else "") + _JS % (json.dumps(chunks), json.dumps(some))), shares))
     return {key: next(d[key] for d in done if key in d) for key in ("__broken", *want)}
 
 
@@ -207,6 +247,10 @@ def faults(build: dict) -> list:
             out.append(f"{lod}: nothing drawn")
     if build["light"]["tris"] >= build["whole"]["tris"] > 0:
         out.append("the light one is no lighter than the whole one")
+    light, whole = build["light"].get("solid") or 0, build["whole"].get("solid") or 0
+    if light > SOLID_TIMES * whole + SOLID_MORE:
+        out.append(f"light: black bars on the ground: the upper half of it throws {light:.0f} cm2 of solid shade, the "
+                   f"plant itself {whole:.0f}. A see-through head is a few thin threads there")
     return out
 
 
@@ -242,7 +286,7 @@ def main(argv=None) -> int:
     want = sizes(names)
     chunks = [[name, t._js(name)] for name in t._model_chunks()]
     viewer = t._STUBS + t._js("15j-byhand.js")
-    got = built(viewer, chunks, want)
+    got = built(viewer, chunks, want, solids=not (args.all or args.like))
     wrong, broken = 0, got.pop("__broken")
     if args.like:
         return unlike(got, Path(args.like) / "scene3d", want)

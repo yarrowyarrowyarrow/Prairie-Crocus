@@ -160,58 +160,112 @@
     }
   }
 
-  // ── fowl manna grass ──────────────────────────────────────────────────────
-  // A scale of a bead: blunt and cupped, from `o` along `d`, its back to `n`. `c`: [back, edge, tip].
-  function cup(part, o, d, n, len, wid, c) {
-    const at = part.pos.length / 3, s = _hdMul(_hdUnit(_hdCross(n, d)), wid * 0.5), m = _hdAdd(o, _hdMul(d, len * 0.58));
-    _hdVert(part, o, c[0], 9, 0); _hdVert(part, _hdAdd(m, s), c[1], 9, 0); _hdVert(part, _hdAdd(m, _hdMul(n, wid * 0.46)), c[0], 9, 0);
-    _hdVert(part, _hdSub(m, s), c[1], 9, 0); _hdVert(part, _hdAdd(_hdAdd(o, _hdMul(d, len)), _hdMul(n, wid * 0.1)), c[2], 9, 0);
-    part.idx.push(at, at + 1, at + 2, at, at + 2, at + 3, at + 1, at + 4, at + 2, at + 2, at + 4, at + 3);
-  }
-  // A bead: a spikelet of four such scales, left and right by turns, each standing in the lap of the one below, so that
-  // it is an egg from its narrow side and a braid from its broad one. How far up it each begins, its length and its width.
-  const CUPS = [[0, 0.5, 0.86], [0.1, 0.52, 1], [0.27, 0.54, 0.98], [0.45, 0.55, 0.78]];
-  function bead(B, o, d, n, L, wid, c) {
-    for (let i = 0; i < 4; i++) {
-      const m = _hdMul(n, i % 2 ? -1 : 1), q = CUPS[i];
-      cup(B.pig, _hdAdd(o, _hdMul(d, L * q[0])), lean(d, m, 0.2), lean(m, d, -0.2), L * q[1], wid * q[2], c);
+  // ── the two that hang over ────────────────────────────────────────────────
+  // Their body: a loose clump of leafy stems, each leaning out from its foot and then bowed over, most in its last third, by the
+  // weight of its own head. `fan`: how far the outermost leans at its foot (radians); `bend`: how much further its end does.
+  function clump(B, o) {
+    const T = G.T, S = G.S, C = G.colours(), rnd = o.rnd, H = o.H, W = o.W, bl = T.blade, st = T.stem, foot = W * T.foot, low = !!S.dry, most = Math.min(bl.len, H * bl.most);
+    const nb = Math.round(B.n(bl.n, bl.far) * (low ? 0.6 : 1));
+    for (let i = 0; i < nb; i++) {
+      const u = (i + 0.5) / nb, az = i * 2.39996 + rnd() * 0.5, r = foot * Math.sqrt(u);
+      G.blade(B, [Math.cos(az) * r, 0.004, Math.sin(az) * r], az + (rnd() - 0.5) * 0.9, (1.5 - bl.lean * Math.sqrt(u) * (0.6 + 0.6 * rnd())) * (low ? 0.75 : 1),
+              most * (0.5 + 0.6 * rnd()), bl.arch * (0.4 + rnd()) * (low ? 1.5 : 1), rnd);
+    }
+    for (let i = 0; i < (B.whole() ? T.thatch : 0); i++) {
+      const az = i * 2.39996 + 2, r = foot * (0.4 + 0.6 * rnd());
+      G.blade(B, [Math.cos(az) * r, 0.004, Math.sin(az) * r], az + (rnd() - 0.5), 0.12 + 0.5 * rnd(), most * (0.35 + 0.4 * rnd()), 0.5 * rnd(), rnd, true);
+    }
+    const heads = S.head ? B.n(o.v ? T.culms[1] : T.culms[0], T.culms[2]) : 0, bare = S.head ? B.n(T.shoots, Math.ceil(T.shoots / 3)) : B.n(T.culms[0], T.culms[2]), n = heads + bare;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, az = i * 2.39996 + 1 + (rnd() - 0.5) * 0.7, shoot = Math.floor((i + 1) * bare / n) > Math.floor(i * bare / n);
+      const r0 = foot * 0.85 * Math.sqrt(u), a = [Math.cos(az) * r0, 0, Math.sin(az) * r0], way = az + (rnd() - 0.5) * 0.9, bent = T.bend * (0.75 + 0.5 * rnd()) * (shoot ? 0.5 : 0.35 + 0.65 * S.nod);
+      // As long as brings its end up to its own height, less where that would carry its head out of the plant's width.
+      const up = (H * (T.tall[0] + T.tall[1] * (1 - u) * (0.6 + 0.4 * rnd())) - T.over * T.spike) * (shoot ? 0.5 + 0.2 * rnd() : S.grow);
+      let cp = null;
+      for (let t = 0, out = T.fan * Math.sqrt(u) * (0.75 + 0.5 * rnd()); t < 6; t++, out *= 0.8) {
+        const one = handPath(a, handDir(az, 1.5708 - out), handDir(way, 1.5708 - out - bent), 1, B.n(9, 4), 2.2), end = one[one.length - 1], k = up / Math.max(0.3, end[1]);
+        cp = one.map((q) => _hdAdd(a, _hdMul(_hdSub(q, a), k)));
+        const e = cp[cp.length - 1];
+        if (Math.hypot(e[0], e[2]) < W * 0.76 - T.fling * T.spike) break;
+      }
+      const cc = S.dry ? C.dry : handMix(C.culm, C.seed, (shoot ? 0.4 : 1) * S.tone * (1 - (T.stays || 0)));
+      handTube(B.pig, cp, (k) => T.thick * B.n(1, 2) * (1 - 0.5 * k), B.n(4, 3), handLit(cc, 0.15));
+      const nl = B.n(st.n, 2), spin = rnd() * 6.283;
+      for (let j = 0; j < nl; j++) {
+        const k = 0.1 + (st.to - 0.1) * j / Math.max(1, nl - 1) + st.uneven * (rnd() - 0.5), p = handAlong(cp, k);
+        if (B.whole()) G.jacket(B, cp, Math.max(0.01, k - st.sheath), k, cc);
+        if (low && rnd() < 0.4) continue;
+        G.blade(B, p.at, spin + j * 3.1416 + (rnd() - 0.5) * 0.9, Math.asin(Math.max(-1, Math.min(1, p.dir[1]))) - st.out - 0.4 * rnd(),
+                Math.min(st.len, H * 0.5) * (1 - 0.35 * k) * (0.7 + 0.5 * rnd()), bl.arch * (0.5 + 0.9 * rnd()) * (low ? 1.6 : 1), rnd);
+      }
+      if (shoot) continue;
+      const from = B.pig.pos.length;
+      T.hang(B, cp, way, rnd);
+      G.pull(B.pig, from, cp[cp.length - 1], W * 0.77);
     }
   }
-  // The beads along a string `bp`, `lb` long, from `bare` of the way to its end: left and right by turns, one to every `gap`,
-  // each reaching past the foot of the next.
+
+  // ── fowl manna grass ──────────────────────────────────────────────────────
+  // A bead: a spikelet, one closed egg `L` long from `o` along `d`, widest just below its middle, of three sides and three rings, whose
+  // corners are shared so that it shades as round. `loose` (0: shut) splits two corners of its middle ring, each into the pale
+  // point of the scale above, raised, and the shaded foot of the one coming out from under it. Eighteen triangles, either way.
+  // `c`: [foot, shoulder, body, a scale's point, under it, above, tip].
+  function bead(B, o, d, n, L, wid, c, loose) {
+    const part = B.pig, s = _hdUnit(_hdCross(n, d)), r = wid / 2, up = [], dn = [], lo = [], hi = [];
+    const pt = (h, j, w, k) => {
+      const a = j * 2.0944;
+      _hdVert(part, _hdAdd(_hdAdd(o, _hdMul(d, L * h)), _hdAdd(_hdMul(n, Math.cos(a) * r * w), _hdMul(s, Math.sin(a) * r * w))), k, 9, 0);
+      return part.pos.length / 3 - 1;
+    };
+    const foot = pt(0, 0, 0, c[0]);
+    for (let j = 0; j < 3; j++) lo.push(pt(0.18, j, 0.74, c[1]));
+    for (let j = 0; j < 3; j++) {
+      const h = 0.46 + (loose && j < 2 ? (j ? 0.09 : -0.07) : 0);
+      if (loose && j < 2) { up.push(pt(h + 0.05, j, 0.98 + loose, c[3])); dn.push(pt(h - 0.04, j, 0.97, c[4])); }
+      else { up.push(pt(h, j, 1, c[2])); dn.push(up[j]); }
+    }
+    for (let j = 0; j < 3; j++) hi.push(pt(0.77, j, 0.68, c[5]));
+    const tip = pt(1, 0, 0, c[6]);
+    for (let j = 0; j < 3; j++) {
+      const q = (j + 1) % 3;
+      part.idx.push(foot, lo[j], lo[q], lo[j], up[j], lo[q], lo[q], up[j], up[q], dn[j], hi[j], dn[q], dn[q], hi[j], hi[q], hi[j], tip, hi[q]);
+    }
+  }
+  // The beads along a string `bp`, `lb` long, from `bare` of the way to its end: left and right by turns, one to every `gap`, each
+  // lying along the string and reaching past the foot of the next.
   function beads(B, bp, lb, bare, c, rnd) {
     const g = G.T.grain, S = G.S, n = Math.max(2, Math.round(lb * (1 - bare) / g.gap)), spin = rnd() * 6.283, size = 0.6 + 0.4 * S.grow;
     for (let i = 0; i < n; i++) {
       if (S.dry && rnd() < 0.7) continue;                    // by winter most have dropped
-      const last = i === n - 1, p = handAlong(bp, bare + (1 - bare) * (i + 0.6) / n), f = handRing(p.dir, spin + i * 3.1416 + (rnd() - 0.5), last ? 0 : 0.22 + 0.25 * rnd());
-      const L = g.len * (0.84 + 0.3 * rnd()) * size, o = _hdAdd(p.at, _hdMul(f.r, last ? 0 : 0.0004 + 0.0005 * rnd()));
-      bead(B, o, f.t, _hdTurn(f.n, f.t, (rnd() - 0.5) * 2), L, L * g.fat * (0.92 + 0.16 * rnd()), c);
+      const last = i === n - 1, p = handAlong(bp, bare + (1 - bare) * (i + 0.6) / n), f = handRing(p.dir, spin + i * 3.1416 + (rnd() - 0.5), last ? 0 : 0.1 + 0.2 * rnd());
+      const L = g.len * (0.84 + 0.3 * rnd()) * size, o = _hdAdd(p.at, _hdMul(f.r, last ? 0 : 0.0003 + 0.0004 * rnd()));
+      bead(B, o, f.t, _hdTurn(f.n, f.t, rnd() * 6.283), L, L * g.fat * (0.92 + 0.16 * rnd()), c, rnd() < 0.45 + 0.4 * S.tone ? 0.06 + 0.12 * S.tone : 0);
     }
   }
-  // The head: the culm's end arches over, and at every joint one to four threads arch out of it, bare for their first
-  // half, and then hang plumb, strung with beads to their ends.
+  // The head: the culm's end arches on over, and at every joint one to four threads arch out of it, bare for their first third,
+  // and then hang plumb, strung with beads to their ends. The longest are below the middle (129824).
   function strings(B, cp, az, rnd) {
-    const T = G.T, S = G.S, C = G.colours(), q = handAlong(cp, 1), unlike = rnd(), way = az + (rnd() - 0.5) * 0.8;
+    const T = G.T, S = G.S, C = G.colours(), q = handAlong(cp, 1), unlike = rnd();
     const len = T.spike * (0.85 + 0.3 * rnd()) * (0.5 + 0.5 * S.grow), down = [0.12 * (rnd() - 0.5), -1, 0.12 * (rnd() - 0.5)];
-    const ax = handPath(q.at, q.dir, handDir(way, 1.1 - (1.5 + 0.35 * rnd()) * S.nod), len, B.n(8, 4), 1.25);
+    const el = Math.asin(Math.max(-1, Math.min(1, q.dir[1]))), ax = handPath(q.at, q.dir, handDir(az + (rnd() - 0.5) * 0.5, el - (0.9 + 0.5 * rnd()) * S.nod), len, B.n(8, 4), 1.3);
     // Green, each scale pale at its edge and its tip; ripe, some heads purple-brown and some pinkish cream, their tips white.
-    const ripe = handMix(C.h3, C.h4, unlike), body = S.dry ? C.dry : handMix(handMix(C.h0, C.h1, 0.5 * unlike), ripe, S.tone);
-    const tip = S.dry ? _hdMul(C.dry, 1.12) : handMix(C.h2, C.margin, S.tone), edge = handMix(body, tip, 0.35 - 0.12 * S.tone);
-    const stem = S.dry ? C.dry : handMix(C.culm, C.stalk, 0.6 * S.tone), c = [handLit(body, 0.3), handLit(edge, 0.4), handLit(tip, 0.5)];
+    const ripe = handMix(C.h3, C.h4, unlike * unlike), body = S.dry ? C.dry : handMix(handMix(C.h0, C.h1, 0.5 * unlike), ripe, S.tone);
+    const pale = S.dry ? _hdMul(C.dry, 1.15) : handMix(C.h2, C.margin, S.tone), stem = S.dry ? C.dry : handMix(C.culm, C.stalk, 0.6 * S.tone);
+    const c = [handMix(body, pale, 0.2), _hdMul(body, 0.92), body, handMix(body, pale, 0.45), _hdMul(body, 0.82), handMix(body, pale, 0.12), handMix(body, pale, 0.85)].map((k) => handLit(k, 0.35));
     if (!B.whole()) { wisp(B, ax, 6, len * 0.4, 0, body, down); return; }
     handTube(B.pig, ax, (k) => T.thick * 0.5 * (1 - 0.65 * k), 3, handLit(stem, 0.2));
-    const neck = T.neck, open = 0.15 + 0.85 * S.open;
+    const open = 0.15 + 0.85 * S.open, rich = 0.62 + 0.45 * rnd();       // (129824 has some 380 beads, 292415702 300, others 100)
     for (let j = 0; j < T.nodes; j++) {
-      const k = j / (T.nodes - 1), p = handAlong(ax, neck + (0.97 - neck) * Math.pow(k, 0.92)), w = j === T.nodes - 1 ? 1 : k > 0.6 ? 1 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 2.6);
-      const spin = rnd() * 6.283;
+      const k = j / (T.nodes - 1), last = j === T.nodes - 1, p = handAlong(ax, T.neck + (0.97 - T.neck) * k), w = last ? 1 : Math.max(1, Math.round((k > 0.6 ? 1.4 : 2.1) * rich + rnd() - 0.5));
+      const spin = rnd() * 6.283, long = 0.24 + 0.22 * Math.sin(3.1416 * Math.pow(Math.min(1, 0.15 + k * 0.85), 0.75));
       for (let b = 0; b < w; b++) {
-        const f = handRing(p.dir, spin + b * 6.2832 / w + (rnd() - 0.5) * 0.8, j === T.nodes - 1 ? 0.1 : 0.15 + (0.55 + 0.35 * rnd()) * open);
-        const lb = len * (0.17 + 0.25 * (1 - k)) * (b % 2 ? 0.55 + 0.3 * rnd() : 0.85 + 0.35 * rnd()), bare = 0.36 + 0.14 * rnd();
+        const f = handRing(p.dir, spin + b * 6.2832 / w + (rnd() - 0.5) * 0.8, last ? 0.1 : 0.15 + (0.55 + 0.35 * rnd()) * open);
+        const lb = len * long * (b % 2 ? 0.55 + 0.3 * rnd() : 0.8 + 0.35 * rnd()), bare = last ? 0.1 : 0.34 + 0.12 * rnd();
         const bp = handPath(p.at, f.t, _hdUnit(_hdLerp(p.dir, down, S.open)), lb, 6, 0.55);
         hair(B, bp, 0.0005, 0.00026, stem, stem, 0.7, f.n);
         beads(B, bp, lb, bare, c, rnd);
         // Side strings, two or three beads each, where the beads begin.
-        for (let t = 0; t < (lb > 0.035 ? 2 + (rnd() < 0.5 ? 1 : 0) : 1); t++) {
+        for (let t = 0; t < (lb > 0.05 ? 2 : lb > 0.03 ? 1 : 0); t++) {
           const u = handAlong(bp, bare - 0.05 + 0.4 * (t + rnd()) / 3), g = handRing(u.dir, spin + t * 2.6 + rnd(), 0.35 + 0.2 * rnd()), lt = T.grain.gap * (1.6 + 1.6 * rnd());
           const tp = [u.at, _hdAdd(u.at, _hdMul(_hdUnit(_hdLerp(g.t, u.dir, 0.3)), lt))];
           hair(B, tp, 0.0003, 0.00022, stem, stem, 0.9);
@@ -236,11 +290,11 @@
         dry:    { head: 1, grow: 1, open: 1, nod: 1.2, tone: 1, anth: 0, gape: 1, dry: 1 },
       } },
     'glyceria striata': {
-      green: '#86a650', head: strings, foot: 0.14, spread: 0.42, tall: [0.72, 0.28], culms: [11, 10, 5], thick: 0.0011,
-      blade: { n: 56, far: 20, len: 0.3, most: 0.3, wid: 0.0042, lean: 0.85, arch: 1.1, cols: 2, fat: 2 },
-      stem: { n: 4, to: 0.7, len: 0.24, out: 0.4, uneven: 0.1, sheath: 0.13, wrap: 1.3, knee: 1.6 }, shoots: 7, thatch: 14,
-      spike: 0.25, neck: 0.26, over: 0.42, fling: 0.62, nodes: 7, grain: { len: 0.0032, fat: 0.52, gap: 0.0029 },
-      col: { culm: '#9ab05a', stalk: '#a8a662', sheath: '#a6bd72', joint: '#8b8a42', h0: '#93ab3a', h1: '#a9b85a', h2: '#e4eaa8', h3: '#553a3c', h4: '#a8866a', margin: '#e2cdbf', seed: '#a8926a', dry: '#c9ab78', anther: '#d9cf86' },
+      green: '#789a3e', build: clump, hang: strings, foot: 0.16, fan: 0.42, bend: 0.7, tall: [0.7, 0.3], culms: [14, 12, 5], thick: 0.0015,
+      blade: { n: 100, far: 24, len: 0.32, most: 0.32, wid: 0.0042, lean: 0.95, arch: 1.1, rows: 5, cols: 2, fat: 2 },
+      stem: { n: 4, to: 0.7, len: 0.24, out: 0.4, uneven: 0.1, sheath: 0.13, wrap: 1.3, knee: 1.6 }, shoots: 6, thatch: 14,
+      spike: 0.22, neck: 0.08, over: 0.25, fling: 0.85, nodes: 7, grain: { len: 0.0035, fat: 0.5, gap: 0.0031 },
+      col: { culm: '#9ab05a', stalk: '#a8a662', sheath: '#a6bd72', joint: '#8b8a42', h0: '#8fae34', h1: '#a8b850', h2: '#eef2cf', h3: '#4c3134', h4: '#a8866a', margin: '#e2cdbf', seed: '#a8926a', dry: '#c9ab78', anther: '#d9cf86' },
       stages: {
         leaf:   { head: 0, grow: 0.55, open: 0, nod: 0, tone: 0, anth: 0 },
         bud:    { head: 1, grow: 0.8, open: 0.12, nod: 0.45, tone: 0, anth: 0 },
