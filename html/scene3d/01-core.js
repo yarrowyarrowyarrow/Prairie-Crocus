@@ -647,9 +647,11 @@ function ensurePrecip() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.userData.spd = spd;
-  const mat = new THREE.PointsMaterial({
-    map: _makeFlakeTexture(), size: 0.32, transparent: true, depthWrite: false,
-    opacity: 0.9, sizeAttenuation: true });
+  // Small, and never more than a few pixels: one passing the eye was a soft white
+  // ball forty across (V4.83).
+  const mat = clampPointSize(new THREE.PointsMaterial({
+    map: _makeFlakeTexture(), size: 0.14, transparent: true, depthWrite: false,
+    opacity: 0.9, sizeAttenuation: true }), 6 * renderer.getPixelRatio());
   precipGroup = new THREE.Points(geo, mat);
   precipGroup.frustumCulled = false;
   precipGroup.visible = false;
@@ -671,7 +673,7 @@ function updatePrecip(t) {
   const pos = p.geometry.attributes.position, spd = p.geometry.userData.spd;
   const span = _PRECIP.yTop - _PRECIP.yBot;
   for (let i = 0; i < spd.length; i++) {
-    let y = pos.getY(i) - spd[i] * dt * 1.7;
+    let y = pos.getY(i) - spd[i] * dt * 0.7;     // about a metre a second, as a flake falls (V4.83)
     if (y < _PRECIP.yBot) y += span;           // wrap back to the top
     pos.setY(i, y);
   }
