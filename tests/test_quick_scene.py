@@ -189,15 +189,16 @@ class WhatIsShownMeanwhile(unittest.TestCase):
     def test_on_a_slow_card(self):
         js = (HTML / "scene3d" / "28h-quick.js").read_text(encoding="utf-8")
         code = "\n".join([re.search(r"^const QUICK = \{.*?^\};", js, re.S | re.M).group(0)]
-                         + [re.search(r"^function %s\(.*$" % name, js, re.M).group(0) for name in ("yardComes", "oldFrameEvery")])
+                         + [re.search(r"^function %s\(.*?(?:\}$|^\})" % name, js, re.S | re.M).group(0) for name in ("yardComes", "oldFrameEvery")])
         got = run_node(code + """
 console.log(JSON.stringify({ quick: [yardComes(5, 900), yardComes(60, 900)], slow: yardComes(5, 9000),
-  every: [oldFrameEvery(16, false), oldFrameEvery(40, true), oldFrameEvery(300, false), oldFrameEvery(300, true)] }));""")
+  every: [oldFrameEvery(16, false), oldFrameEvery(40, true), oldFrameEvery(300, false), oldFrameEvery(300, true), oldFrameEvery(9000, true)] }));""")
         self.assertEqual(got["quick"], [False, True], "a yard with little left waits for it, where that is soon")
         self.assertTrue(got["slow"], "and is shown where the little is slow")
         self.assertEqual(got["every"][0], 0, "a card that keeps up draws the old month all the while")
         self.assertEqual(got["every"][1], 400)
-        self.assertEqual(got["every"][2:], [1200, 1200], "one that does not has the new one to draw")
+        self.assertEqual(got["every"][2:4], [1200, 1200], "one that does not has the new one to draw")
+        self.assertEqual(got["every"][4], 2500, "and still it does not look as if it had stopped")
 
 
 @skip_without_node
@@ -360,11 +361,13 @@ out.first = { says: text.textContent, plants: stands(), builds: HAND_ASKS.build 
               threads: _ahThreads && _ahThreads.length, asked: asked(), wrong: [..._ahWrong] };
 out.july = built(); out.july_pictures = pictures();
 
-// 2. A slider dragged through three months builds the last.
+// 2. A slider dragged through three months builds the last. (As if the driver compiled beside the page, and took nine looks.)
+const plainly = programsToCome; let looks = 0; programsToCome = () => (looks < 9 ? ++looks : 0);
 let from = HAND_ASKS.build, group = designGroup, done = shown('October');
 for (const m of ['august', 'september', 'october']) { permaOfferScene(all[m]); await until(() => !_qkOffer || _qkOffer.plan, 'a plan'); out[m] = designGroup === group; }
 await done;
 out.dragged = { builds: HAND_ASKS.build - from, month: lastSceneObj.month };
+out.looks = looks; programsToCome = plainly;
 out.counted = Number.isFinite(quickBusyAt());
 
 // 3. Another hour of it: the light, and nothing is built.
@@ -531,6 +534,13 @@ class TheLivePage(unittest.TestCase):
         self.assertEqual([self.got[m] for m in ("august", "september", "october")], [True] * 3,
                          "the month that stood went on standing")
         self.assertEqual(self.got["dragged"], {"builds": 1, "month": 10})
+
+    def test_it_is_shown_when_it_has_been_drawn(self):
+        """A new scene's first frame waits for its programs where the driver
+        compiles them beside the page. The window heard that it was on the
+        screen before that, and worked out the cards and the visitors, on the
+        thread that shows a picture, just as it came."""
+        self.assertEqual(self.got["looks"], 9)
 
     def test_another_hour_builds_nothing(self):
         self.assertEqual(self.got["hour"], {"builds": 0, "same": True, "sun": True, "told": 1})

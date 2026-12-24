@@ -42,7 +42,8 @@ const QUICK = {
   models: 6000,             // ms a first scene waits for the baked models, so as not to be built twice
   hidden: 1500,             // ms an offered scene waits for a frame before it is built without one
   drawn: 400,               // ms between frames of the old scene while the graphics card is busy with the new and nobody moves,
-  share: 4,                 // and so many times what the card takes over a picture, if that is longer
+  share: 4,                 // and so many times what the card takes over a picture, if that is longer,
+  most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   slow: 500,                // ms from which a change is written to the debug log,
@@ -161,7 +162,7 @@ function yardFirst(o) {
   const all = _qkAfter.splice(0);
   for (const a of all) if (QK_WANT_ITS_GROUND.includes(a[2])) a[0].apply(window, a[1]); else _qkAfter.push(a);
   aheadNear(o.plan);                     // from where the eye is now
-  _qkWatch = { what: 'yard', at: o.at, build: performance.now() - t0, sync: null };
+  _qkTimeThis('yard', o, t0);
 }
 
 // Build what was offered, now.
@@ -175,7 +176,7 @@ function takeOffer() {
   if (o.wild) window.permaSetWildlife(...o.wild);
   wantPrograms();
   for (const [hook, args] of _qkAfter.splice(0)) hook.apply(window, args);
-  _qkWatch = { what: what, at: o.at, build: performance.now() - t0, sync: null };
+  _qkTimeThis(what, o, t0);
   return true;
 }
 
@@ -184,7 +185,9 @@ function yardComes(left, waited) { return left > QUICK.few || waited > QUICK.lon
 // ms between two frames of the old scene while nobody moves the view, on a card that takes `takes`
 // over a picture and has fallen `behind` or not (0: all of them). A frame costs a slow one as much
 // again: until this was asked it drew the old month ten times while it was wanted for the new.
-function oldFrameEvery(takes, behind) { return behind || takes > QUICK.drawn / 4 ? Math.max(QUICK.drawn, QUICK.share * takes) : 0; }
+function oldFrameEvery(takes, behind) {
+  return behind || takes > QUICK.drawn / 4 ? Math.min(QUICK.most, Math.max(QUICK.drawn, QUICK.share * takes)) : 0;
+}
 
 // From the loop, each frame, before the frame is drawn (08-modes.js, guarded).
 // True where this one need not be drawn: the graphics card is behind with what
@@ -196,7 +199,7 @@ function stepOffer(now) {
   // With a yard on its way, or in the app's own page, where one will be (chunks.js): once the sky has been drawn.
   if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
   if (o || _qkWatch) _qkBusyAt = now;
-  if (_qkWatch) _qkTime();
+  if (_qkWatch) _qkTime(now);
   if (!o) { if (aheadLook(now)) _qkBusyAt = now; return false; }
   if (!o.plan) {
     o.plan = aheadPlan(o.sc);
@@ -210,18 +213,25 @@ function stepOffer(now) {
     return false;
   }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
-  if (still && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
+  // (A yard that has just been set down has not been seen yet, and is no old scene.)
+  if (still && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
   _qkDrawn = now;
   return false;
 }
 
 // How long the last change took, from when it was asked for until the graphics
 // card had drawn it.
-function _qkTime() {
+function _qkTimeThis(what, o, t0) {
+  if (_qkWatch && _qkWatch.sync) renderer.getContext().deleteSync(_qkWatch.sync);     // (one overtaken by this)
+  _qkWatch = { what: what, at: o.at, build: performance.now() - t0, sync: null };
+}
+function _qkTime(now) {
   const w = _qkWatch, gl = renderer.getContext();
-  if (!w.sync) {                         // the frame that drew it has been handed over
-    w.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!w.sync) {
+    if (programsWanted()) return;        // no frame of it has been drawn yet: its programs are on their way (28ga-links.js)
+    w.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);                           // the one that drew it has been handed over
     gl.flush();
+    _qkDrawn = now;
     if (w.sync) return;
   } else if (gl.getSyncParameter(w.sync, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - w.at < 60000) return;
   if (w.sync) gl.deleteSync(w.sync);
