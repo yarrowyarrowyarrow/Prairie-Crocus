@@ -394,6 +394,7 @@ _SIMPLE = "Giant Wild Rye"
 #: drawn whole, which side of a far one is shown), for the two pages look from
 #: different places.
 _BUILT = """
+const pictured = () => until(() => !lateDue(), 'the pictures it stood without');      // (28o-late.js)
 const get = async (name) => { const sc = await (await fetch('/__yard/' + name + '.json')).json(); sc.ease_growth = false; return sc; };
 const until = (ok, what, ms) => new Promise((yes, no) => {
   const t0 = performance.now(), look = () => { let is = false; try { is = ok(); } catch (e) { return no(e); }
@@ -514,8 +515,10 @@ permaForesee(november);
 await until(() => told.room.length, 'November made ready');
 const had = [HAND_PHOTO.taken, asked()];
 out.ready = { room: told.room.slice(), stands: lastSceneObj.month };
-done = shown('November'); permaOfferScene(november); await done;
-out.then = { taken: HAND_PHOTO.taken - had[0], asked: asked() - had[1], month: lastSceneObj.month };
+{ const set = window.permaSetScene; let by = null; window.permaSetScene = function () { by = [HAND_PHOTO.taken - had[0], asked() - had[1]]; return set.apply(this, arguments); };
+  done = shown('November'); permaOfferScene(november); await done; window.permaSetScene = set;
+  out.then = { taken: by[0], asked: by[1], month: lastSceneObj.month }; }
+await pictured();
 out.november = built();
 
 // 5. No program is put together twice.

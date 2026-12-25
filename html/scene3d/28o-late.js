@@ -249,8 +249,18 @@ function keptLate() {
       if (mesh) _ltHanded(st, mesh, true);
       yield;
     }
+    st.dress = false;
   })();
-  _stNow = Object.assign(st, { quiet: true });
+  _stNow = Object.assign(st, { quiet: true, dress: true });
+  return true;
+}
+// It is wanted while they are being put on, or another month is: it is as it is, and is given the rest when it stands. What it
+// has been given goes to the graphics card with the frame it is seen in, unless it is more than a lot (28i-stands.js standWarm).
+function lateLeaves(st) {
+  if (!st || !st.dress) return false;
+  st.steps = null; st.dress = false;
+  if (st.asked < st.meshes.length) st.lit = '';                          // (their programs are to be asked for: 28h-quick.js _qkTake)
+  if (st.meshes.length - st.warm <= STANDS.warm) st.asked = st.warm = st.meshes.length;
   return true;
 }
 function lateForget() { _wears = []; _ltPlan = _ltKept = null; _ltFull = -1; }      // (the graphics card is gone: 28h-quick.js)

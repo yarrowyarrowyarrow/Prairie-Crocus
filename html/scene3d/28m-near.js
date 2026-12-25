@@ -66,10 +66,10 @@ function nearRound(items, reach) {
 // From 22k-woodyparts.js stepWoodyParts: of the parts it picked, those that can be drawn as themselves.
 function nearPartsGrown(S, pick, reach) {
   const seen = new Map(), e = camera.position;
-  const out = pick.filter((i) => { const b = S.items[i].b; if (!seen.has(b)) seen.set(b, _nrGrown(b, true)); return seen.get(b); });
+  const out = pick.filter((i) => { const b = partOf(S, i); if (!seen.has(b)) seen.set(b, _nrGrown(b, true)); return seen.get(b); });
   for (const pl of S.plants) {
     if (!(reach > 0) || Math.hypot(pl.x - e.x, pl.y - e.y, pl.z - e.z) - pl.r > NEAR.round * reach) continue;
-    if (!pl.of) { pl.of = new Set(); for (let i = pl.from; i < pl.to; i++) pl.of.add(S.items[i].b); }
+    if (!pl.of) { pl.of = new Set(); for (let i = pl.from; i < pl.to; i++) pl.of.add(partOf(S, i)); }
     for (const b of pl.of) if (!seen.has(b)) seen.set(b, _nrGrown(b, false));
   }
   return out;

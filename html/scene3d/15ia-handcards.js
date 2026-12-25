@@ -663,6 +663,8 @@ function handCardOn(H, b, c) {
   handCardsTurn([b], camera.position, 0, true);
   if (typeof brushToo === 'function') brushToo(card, b.ref);             // 20c-brush.js: it leans with it
   H.group.add(card);
+  const all = H.group.children, last = HAND_PARTS.map((part) => b.far[part]).filter(Boolean).pop();
+  all.splice(all.indexOf(last) + 1, 0, all.pop());                       // (after its light plants, whenever it comes)
   return card;
 }
 function handCardOff(H, b) {

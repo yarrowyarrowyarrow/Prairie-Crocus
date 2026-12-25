@@ -153,7 +153,7 @@ console.log(JSON.stringify(out.concat([weed, reed, {}].map((p) => !!handSunk(p, 
         rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
             (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
         self.assertEqual(afloat, sorted(key for key in _models() if rows[key].get("growth_form") in ("floating", "submerged")))
-        self.assertIn("&& !b.model.afloat ? handCardsFor(", _js("15j-byhand.js"))
+        self.assertIn("&& !b.model.afloat) lateSheet(", _js("15j-byhand.js"))
 
     def test_the_general_layers_tests_ask_for_them(self):
         """Their subjects are drawn by rule whatever is made by hand (V4.53).
@@ -735,7 +735,8 @@ class TheCards(unittest.TestCase):
         self.assertLess(names.index("15ia-handcards.js"), names.index("15j-byhand.js"),
                         "after the kit every chunk is a plant's")
         kit = _js("15j-byhand.js")
-        self.assertIn("handCardsFor(b, ", kit)
+        self.assertIn("lateSheet(H, b, ", kit, "its pictures, or their names until they are there (28o-late.js)")
+        self.assertIn("handCardsFor(b, col)", _js("28o-late.js"))
         self.assertIn("handCardsShared()", kit, "a scene's rebuild would free the sheets")
 
     # V4.61: the pictures are taken from where the eye is, the card is bent to
@@ -850,7 +851,7 @@ console.log(JSON.stringify(out.concat([Array.from(card.geometry.attributes.aView
         self.assertEqual(got[6][:3], [15, 15, -1e6], "a still taken half way through a fade")
         self.assertEqual(got[7], [0, 0, 0], "a plant not grown yet has nothing to show")
         self.assertIn("handCardsTurn(H.buckets, e, t, still);", _js("15j-byhand.js"))
-        self.assertIn("handCardsTurn([b], camera.position, 0, true);", _js("15j-byhand.js"))
+        self.assertIn("handCardsTurn([b], camera.position, 0, true);", _js("15ia-handcards.js"), "a card just put on")
 
     @skip_without_node
     def test_a_card_is_bent_to_its_plant_and_never_folds(self):

@@ -202,7 +202,7 @@ class TheViewerAgrees(unittest.TestCase):
         woody, surface = _js("03d-woody.js"), _js("01b-surface.js")
         self.assertIn("surfaceMaterial(MAT_PRESETS[b.leaves], b.leaves === 'needle' ? '' : b.surf, true, cut)", woody)
         self.assertIn("leaves: 'shrubLeaf'", woody)
-        self.assertIn("wearCut(foliage, cut)", woody)
+        self.assertIn("wearCut(foliage, cut, buckets[key], month)", woody)
         self.assertIn("mesh.customDepthMaterial = cut.depth", _js("22f-spraylook.js"))
         self.assertIn("mat.alphaMap = opts.cut.map", surface)
         # The material cache must tell a cut-out from a plain leaf.

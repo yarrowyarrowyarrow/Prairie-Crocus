@@ -328,6 +328,8 @@ window.SCENE3D_CHUNKS = [
   // part near the eye and its picture beyond). Called by 04-quality.js at
   // build and by 08-modes.js's loop, through guards. Every chunk between it
   // and 23-pond.js is a family's and registers a model.
+  // The list of a month's parts, in columns, and what two months have the same (V4.95, F404).
+  'scene3d/22kb-partlist.js',
   'scene3d/22k-woodyparts.js',
   'scene3d/22m-cherries.js',   // the chokecherry's raceme, blossom to dried fruit
   'scene3d/22n-willows.js',    // V4.59: the pussy willow's catkin twig, silver bud to seed head, male and female

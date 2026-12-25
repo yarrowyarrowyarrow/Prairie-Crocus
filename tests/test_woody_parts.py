@@ -909,7 +909,8 @@ console.log(JSON.stringify({ n: n, alike: alike / pairs, low: Math.min(...hs), h
         # then every kind carries the same thing, built and pictured once and told no kind.
         self.assertIn("const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;", build)
         self.assertIn("_wpKit(model, part, as)", build)
-        self.assertIn("partPicture(model, part, stage, v, sheetCol, surf, as)", build)
+        self.assertIn("latePart(model, part, stage, v, sheetCol, surf, as)", build, "its picture, or what is worn until it is there")
+        self.assertIn("partPicture(...ask)", _js("28o-late.js"))
         kit = layer[layer.index("function _wpKit("):layer.index("// A plant's year for its parts")]
         self.assertIn("part.build(B, Object.assign(o, { kind: kind || '' }))", kit)
         self.assertIn("(kind ? '/' + kind : '')", kit, "its geometry and its picture are kept by it")

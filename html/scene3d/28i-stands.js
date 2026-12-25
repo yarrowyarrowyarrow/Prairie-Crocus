@@ -101,10 +101,11 @@ function _stPut(s) {
 }
 function _stFresh() { return { own: _ST_OWN.map(([, , fresh]) => fresh()), told: _stTold().map(([, fresh]) => fresh()), looks: [] }; }
 const _stIs = (what) => _ST_OWN.findIndex(([get]) => what.test(String(get).trim()));
-const _ST_AT = { group: 0, detail: 1, by: _stIs(/\.by$/), wears: _stIs(/_wears$/) };
+const _ST_AT = { group: 0, detail: 1, by: _stIs(/\.by$/), wears: _stIs(/_wears$/), parts: _stIs(/_wp$/) };
 function _stGroup(st) { return st.state.own[_ST_AT.group]; }
 function _stBy(st) { return st.state.own[_ST_AT.by]; }
 function _stWearsOf(st) { return st.state.own[_ST_AT.wears]; }
+function _stParts(st) { return st.state.own[_ST_AT.parts]; }
 function _stDetail(st) { return st.state.own[_ST_AT.detail]; }
 // Whether `st`, which does not stand, is `sc`'s month in the Detail that is wanted.
 function standIs(st, sc) { return sameMonth(st.sc, sc) && _stDetail(st) === DETAIL.wanted; }
@@ -122,31 +123,39 @@ function _stAs(st, fn) {
 }
 
 // ── one put together ────────────────────────────────────────────────────────
-// {sc, state, steps: what is still to be done, meshes, asked, warm: how many of them have been so far, since, met, spent: ms,
+// {sc, state, steps: what is still to be done, same: and then, what it has the same as another month, meshes, asked, warm: how many of them have been so far, since, met, spent: ms,
 //  at, took: when it last had a turn and how long that was, rests: and the time between, turn: whether this frame is one, failed,
 //  lit: the light its programs were asked for in, quiet: nobody waits for it, want: and how much it is wanted all the same (28k-kept.js),
-//  late: it may stand before its pictures are there (28o-late.js)}
+//  late: it may stand before its pictures are there, dress: and is being given them (28o-late.js)}
 let _stNow = null;                       // the one that is being put together
 let _stTaken = null;                     // the one that is about to take its place (05-flowers.js permaSetScene)
 let _stStood = null;                     // the one that stands, where it was put together so
 
-const _stNew = (sc, state) => ({ sc: sc, state: state, steps: null, meshes: null, asked: 0, warm: 0, since: 0, met: false, spent: 0, at: 0, took: 0, rests: [],
-                                 turn: false, failed: false, lit: '', quiet: false, want: 0, late: false });
+const _stNew = (sc, state) => ({ sc: sc, state: state, steps: null, same: null, meshes: null, asked: 0, warm: 0, since: 0, met: false, spent: 0, at: 0, took: 0, rests: [],
+                                 turn: false, failed: false, lit: '', quiet: false, want: 0, late: false, dress: false });
 function standBegin(sc) {
-  if (_stNow) standDrop(_stNow);
+  _stAside();
   const st = _stNew(sc, _stFresh());
   st.steps = (function* () { sceneSays(sc); yield* sceneSteps(sc); })();
   return (_stNow = st);
+}
+// What is under way makes room for another. (One that was only being given its pictures is kept as it is: 28o-late.js.)
+function _stAside() {
+  const st = _stNow;
+  if (!st || !lateLeaves(st)) { standDrop(st); return; }
+  _stNow = null;
+  keepAside(st, st.want);
 }
 // The one of this month: under way already, or kept as it stood, or else begun. `want`: nobody waits for it, and
 // how much it is wanted all the same. `late`: it may stand before its pictures are there (28o-late.js).
 function standFor(sc, want, late) {
   const kept = keptOf(sc);
   if (kept && !standHanded(kept)) {      // (it stood where nobody saw it: there is some of it to be handed over)
-    if (_stNow) standDrop(_stNow);
+    _stAside();
     keptOut(kept); _stNow = kept;
   }
   const st = kept || (_stNow && !_stNow.failed && standIs(_stNow, sc) ? _stNow : standBegin(sc));
+  if (!want) lateLeaves(st);
   return Object.assign(st, { sc: sc, quiet: !!want, want: want || 0, late: st.late || !!late });
 }
 // Nobody waits for it any more, for `sc` is to stand, or does: it may be wanted all the same.
@@ -194,8 +203,9 @@ function _stStep(st, late) {
     if (st.steps) return false;
   }
   if (!st.meshes) {
-    st.meshes = _stMeshes(st);
-    if (late()) return false;
+    st.same = st.same || partsShared(_stParts(st), [_wp].concat(_kpAll.map(_stParts)));                    // 22kb-partlist.js
+    do if (st.same.next().done) { st.same = null; st.meshes = _stMeshes(st); break; } while (!late());
+    if (!st.meshes || late()) return false;
   }
   while (st.asked < st.meshes.length) {
     const some = st.meshes.slice(st.asked, st.asked + STANDS.asks);
@@ -302,6 +312,7 @@ function _stWears(group) {
   const all = new Set();
   group.traverse((o) => {
     const g = o.geometry;
+    if (o.isInstancedMesh) for (const a of [o.instanceMatrix, o.instanceColor]) if (a) all.add(a);
     if (g) { all.add(g); if (g.index) all.add(g.index); for (const name in g.attributes) all.add(g.attributes[name]); }
     for (const m of [].concat(o.material || [])) all.add(m);
   });

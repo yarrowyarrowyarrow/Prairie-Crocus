@@ -619,6 +619,7 @@ function buildersKeep() {
   return { geo: geo, mat: mat };
 }
 // The same some meshes at a time (04-quality.js atOnce), beside months that go on being drawn.
+const _NO_ROWS = new THREE.InstancedBufferAttribute(new Float32Array(0), 16);
 function* disposeSteps(group, living) {
   const lives = (x) => !!living && living.has(x), all = [];
   const { geo: sharedGeo, mat: sharedMat } = buildersKeep();
@@ -626,7 +627,11 @@ function* disposeSteps(group, living) {
   for (let i = 0; i < all.length; i++) {
     const obj = all[i], geo = obj.geometry;
     if (living && i % 16 === 0) yield;
-    if (obj.isInstancedMesh) obj.dispose();             // frees instance buffers only
+    if (obj.isInstancedMesh) {                          // frees instance buffers only, and not what another month's rows are too (22kb-partlist.js)
+      if (lives(obj.instanceMatrix)) obj.instanceMatrix = _NO_ROWS;
+      if (lives(obj.instanceColor)) obj.instanceColor = null;
+      obj.dispose();
+    }
     if (geo && !sharedGeo.has(geo) && !lives(geo)) {
       // A made plant's mesh has the numbers of its model and one row of its own (15j-byhand.js _hdOwn): what
       // another month wears of them stays on the card.

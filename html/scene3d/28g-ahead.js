@@ -31,7 +31,7 @@
 const AHEAD = {
   each: 2,                  // asked of a thread at once, so the next is there when it has done one
   rest: 45000,              // ms with nothing to do before the threads are let go
-  hurry: 24, quiet: 7,      // ms of a frame for what only the page can do: for a scene that is waited for, and looking ahead
+  hurry: 24, quiet: 14,     // ms of a frame for what only the page can do: for a scene that is waited for, and looking ahead (a view at rest is drawn every 26, 08-modes.js PACE)
   first: 60,                // and for the first scene of all, with nothing on the screen to keep moving
   photos: 8,                // pictures handed to the graphics card in a frame, at most, once it has shown it can
   stuck: 10000,             // ms without anything made before a scene is built with what there is,
@@ -47,10 +47,10 @@ const AHEAD = {
 // full garden's page held 2.3 gigabytes. A month of twenty kinds is 140 of sheets, and
 // a year of them 940; one of a park 450, with 40 of parts and up to 25 of its own.
 const AHEAD_KEEPS = [
-  [28, { sheets: 1440, geometry: 640, sprigs: 320, parts: 144, months: 192 }],
-  [14, { sheets: 960, geometry: 480, sprigs: 240, parts: 96, months: 128 }],
-  [7, { sheets: 480, geometry: 320, sprigs: 144, parts: 72, months: 48 }],
-  [3.5, { sheets: 160, geometry: 192, sprigs: 96, parts: 40, months: 16 }],
+  [28, { sheets: 1440, geometry: 640, sprigs: 320, parts: 144, months: 640 }],
+  [14, { sheets: 960, geometry: 480, sprigs: 240, parts: 96, months: 512 }],
+  [7, { sheets: 480, geometry: 320, sprigs: 144, parts: 72, months: 160 }],
+  [3.5, { sheets: 160, geometry: 192, sprigs: 96, parts: 40, months: 48 }],
   [0, { sheets: 96, geometry: 96, sprigs: 72, parts: 16, months: 0 }],
 ];
 // `lost`: how often its graphics card was taken away. What it was asked to hold may have been too much.
@@ -179,7 +179,7 @@ function _ahLag(plan, fn) {
 function _ahGrow(model, of, stage, v, lod, H, W, shape) {
   const key = handGeoKey(model, stage, v, lod, H, W);
   return { key: key, first: lod, ask: Object.assign({ what: 'plant', stage: stage, v: v, lod: lod, H: H, W: W, shape: !!shape }, of),
-           has: () => handGeoHas(key), take: (out) => handGeoTake(key, out), make: () => handGeometry(model, stage, v, lod, H, W) };
+           has: () => handGeoHas(key), take: (out) => handGeoTake(key, out, lod < 2), make: () => handGeometry(model, stage, v, lod, H, W) };
 }
 function _ahGeo(plan, ...what) {
   const job = _ahGrow(...what);
@@ -330,7 +330,8 @@ function _ahFind(plan, ms) {
     while (plan.steps) if (_ahAs(plan, () => plan.steps.next()).done) plan.steps = null; else if (performance.now() - t0 > ms) break;
   } catch (e) { plan.steps = null; _ahSay(e, 'a scene'); }
   plan.moved = t0;
-  const jobs = plan.geos.slice(had).filter((j) => { j.quiet = plan.quiet; return j.ask && !j.has(); });
+  // (What a month to come can stand without is not begun before every one of them stands: 28o-late.js keptLate.)
+  const jobs = plan.geos.slice(had).filter((j) => { j.quiet = plan.quiet; return j.ask && !(j.later && plan.quiet && !plan.stands) && !j.has(); });
   if (jobs.length) { _ahQueue = _ahQueue.concat(jobs); _ahSort(plan); }
 }
 // The ground first, which is asked for twice; and the heaviest plants before the rest, so that no thread is left with
@@ -384,7 +385,7 @@ function _ahPhotographed(n) {
 // without which a body made now would be the wrong one.
 function aheadStep(plan, ms, models) {
   const t0 = performance.now(), alone = !_ahStart(), finding = plan.steps;
-  if (finding) _ahFind(plan, ms / 2);
+  if (finding) _ahFind(plan, plan.late ? ms : ms / 2);
   let did = finding ? 1 : 0, room = _ahPhotoRoom();
   if (_ahFences.length && t0 - _ahFences[0].at < AHEAD.card) plan.moved = t0;
   const left = [0, 0], waits = (j) => j.later && !plan.stands && ++later;                   // of the threads', and of the page's own; and what comes after
@@ -434,6 +435,8 @@ function aheadStill(now) {
   if (!same) _ahMoved = now;
   return now - _ahMoved > AHEAD.still;
 }
+// Whether what is looked ahead at will be kept as it stands (28k-kept.js), and so need not have its pictures yet (28o-late.js).
+function _ahKeeps() { return LATE.on && !!KEPT.mb && !!lastSceneObj && lastSceneObj.of != null; }
 // From the loop when no scene is waited for (28h-quick.js).
 function aheadLook(now) {
   const still = _ahIdle = aheadStill(now);
@@ -442,7 +445,7 @@ function aheadLook(now) {
     const sc = _ahToCome.shift();
     if (!sc) { if (still && keptLate()) return true; if (!_ltKept) _ahRest(now); else _ltKept.plan.moved = now; _ahSend(); return false; }
     if (keptLooked(sc)) { _ahReady(); return false; }
-    _ahPlan = aheadPlan(sc, true, LATE.on && !!KEPT.mb);
+    _ahPlan = aheadPlan(sc, true, _ahKeeps());
   }
   // Somebody is looking about: the threads go on, and the page keeps its frames to itself. (It waits, and is not stuck.)
   if (!still) { if (_ahPlan) _ahPlan.moved = now; _ahSend(); return false; }
@@ -466,7 +469,7 @@ function _ahReady() {
   _ahQueue = _ahQueue.filter((j) => !j.quiet);
   handTrims();
   const want = 1 / ((_ahSince === HAND_ASKS.build ? _ahFar : 1) + 1);     // the next one's (_ahSoon)
-  const room = LATE.on && KEPT.mb ? (keptRoom(want) ? 2 : 0) : handRoomAhead(want, 0.8) ? 2 : KEPT.mb && keptRoom(want) ? 1 : 0;
+  const room = _ahKeeps() ? (keptRoom(want) ? 2 : 0) : handRoomAhead(want, 0.8) ? 2 : KEPT.mb && keptRoom(want) ? 1 : 0;
   if (room < 2) _ahToCome = room ? _ahToCome.filter((sc) => lastSceneObj && sc.month === lastSceneObj.month) : [];
   if (typeof _bridge !== 'undefined' && _bridge && _bridge.sceneForeseen) _bridge.sceneForeseen(room);
 }
