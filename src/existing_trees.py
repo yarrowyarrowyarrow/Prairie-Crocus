@@ -35,6 +35,7 @@ Qt-free.
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 #: The list's first three answers; the rest are catalogue trees by name.
@@ -191,6 +192,31 @@ def bare_trunk(clear: Optional[float], recorded: float, measured: float,
         return clear
     least = min(float(clear), HEADROOM_M / height_m)
     return round(max(least, float(clear) * recorded / measured), 3)
+
+
+#: Each size a measured tree's crown is grown at is so many times the last
+#: (V4.93), from a tree ten metres high and a crown a quarter as wide as it is high.
+GROWN_STEP = 1.25
+_GROWN_HIGH_M, _GROWN_WIDE = 10.0, 0.25
+
+
+def grown_as(height_m: float, canopy_m: float) -> tuple:
+    """``(height, width)`` in metres that the crown of a tree measured at
+    ``height_m`` by ``canopy_m`` is grown at (V4.93, F401): the nearest of a row
+    of sizes. The viewer grows a crown from its numbers and scales it to where
+    the tree stands, so this decides which limbs a tree has, never how large it
+    is, and no crown is stretched by more than an eighth.
+
+    A catalogue tree shares its species' numbers with its kind. One that was
+    measured has its own, so each of the 155 trees of the example park's ravine
+    forest had a crown grown for it alone: a third of all the work of opening
+    the 3D view there, and two drawings a tree in every frame of it."""
+    def near(value: float, first: float) -> float:
+        return first * GROWN_STEP ** round(math.log(value / first, GROWN_STEP))
+
+    height_m, canopy_m = max(0.5, float(height_m)), max(0.1, float(canopy_m))
+    high = near(height_m, _GROWN_HIGH_M)
+    return round(high, 3), round(high * near(canopy_m / height_m, _GROWN_WIDE), 3)
 
 
 def drawn_as(props: dict) -> tuple:

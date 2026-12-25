@@ -668,10 +668,11 @@ def build_scene(project: dict, *, year: int = 0,
                                   plant.get("common_name", ""), plant, x, y,
                                   st, opacity=1.0, health=1.0,
                                   health_state="healthy")
+            grown = existing_trees.grown_as(height, canopy)
             d["crown_clear"] = existing_trees.bare_trunk(
                 d.get("crown_clear"),
                 d["mature_canopy_m"] / max(0.1, d["mature_height_m"]),
-                canopy / max(0.1, height), height)
+                grown[1] / grown[0], grown[0])
             d.update({"height_m": height, "canopy_m": canopy,
                       "mature_height_m": height, "mature_canopy_m": canopy,
                       "plant_type": "tree", "scale_factor": 1.0,

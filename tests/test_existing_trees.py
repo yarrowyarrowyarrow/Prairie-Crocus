@@ -10,6 +10,7 @@ undo step from the map's *Tree details…*, and what each answer draws.
 """
 
 import os
+import random
 import sys
 import unittest
 from contextlib import contextmanager
@@ -21,6 +22,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from tests._support import qapp, temp_db  # noqa: E402
 from src import existing_trees as et  # noqa: E402
+from src import tree_habit  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
 _TREES = [("Betula papyrifera", "Paper Birch", "deciduous"),
@@ -182,6 +184,51 @@ class TestHowMuchIsBareTrunk(unittest.TestCase):
         self.assertLess(clear[0] * 14.0, 4.0, "a boulevard tree's lowest limbs")
         self.assertEqual(clear[1], 0.55, "one as narrow as a grove's is as recorded")
         self.assertEqual(clear[2], 0.02)
+
+
+class TestTheCrownItIsGrownAs(unittest.TestCase):
+    """V4.93 (F401): a measured tree shares its crown with those of about its
+    size. The example park's ravine forest had one grown for each of its 155
+    trees, a third of all the work of opening the 3D view there."""
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random(493)
+        cls.wood = [(round(rng.uniform(2.4, 26.0), 1), round(rng.uniform(1.6, 17.0), 1))
+                    for _ in range(400)]
+
+    def test_no_crown_is_stretched_by_more_than_an_eighth(self):
+        most = et.GROWN_STEP ** 0.5 + 1e-3
+        for h, across in self.wood:
+            high, wide = et.grown_as(h, across)
+            for a, b in ((h, high), (across / h, wide / high)):
+                self.assertLess(max(a / b, b / a), most, (h, across))
+
+    def test_a_size_of_the_row_is_itself(self):
+        # Or a tree would be given another crown each time it was asked for.
+        for h, across in self.wood:
+            size = et.grown_as(h, across)
+            for x, y in zip(et.grown_as(*size), size):
+                self.assertAlmostEqual(x, y, places=2)
+
+    def test_there_are_few_of_them(self):
+        forest = [(h, w) for h, w in self.wood if 0.15 < w / h < 1.15][:150]
+        self.assertEqual(len(forest), 150)
+        self.assertLess(len({et.grown_as(*t) for t in forest}), 75)
+
+    def test_the_tree_is_as_large_as_it_was_measured(self):
+        plants = [{"plant_type": "tree", "existing": True, "height_m": 13.7, "canopy_m": 7.8,
+                   "mature_height_m": 13.7, "mature_canopy_m": 7.8, "scientific_name": "Populus tremuloides",
+                   "leaf_data_source": "photo", "leaf_shape": "orbicular", "leaf_size_cm": 5.0,
+                   "crown_shape": "oval", "crown_clear": 0.3, "limb_habit": "ascending", "woody_stems": 1}]
+        plants.append({**plants[0], "existing": False})
+        tree_habit.apply_tree_habits(plants)
+        here, other = (p["drawn"] for p in plants)
+        self.assertEqual((here["height_m"], here["canopy_m"]), (13.7, 7.8))
+        self.assertEqual((here["mature_h"], here["mature_w"]), et.grown_as(13.7, 7.8))
+        self.assertEqual((other["mature_h"], other["mature_w"]), (13.7, 7.8),
+                         "a catalogue tree's numbers are its species' own")
+        self.assertEqual(plants[0]["mature_height_m"], 13.7)
 
 
 class _Main:

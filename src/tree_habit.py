@@ -41,6 +41,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from src.existing_trees import grown_as
 from src.herb_habit import is_read
 
 BODY = "crown"
@@ -99,15 +100,18 @@ def spray_for(plant: dict) -> str:
 def drawn_block(plant: dict, shape: str) -> dict:
     """The ``drawn`` block for one tree. All but the height and the width is
     the species' own, so the viewer builds one crown a species (and a few
-    individuals of it) and places it for each tree."""
+    individuals of it) and places it for each tree. One that was measured where
+    it stands shares its crown with those of about its size (V4.93)."""
     h = float(plant.get("height_m") or 0.0)
     c = float(plant.get("canopy_m") or 0.0)
+    grown = (grown_as(h, c) if plant.get("existing") else
+             (float(plant.get("mature_height_m") or h),
+              float(plant.get("mature_canopy_m") or c)))
     return {
         "body": BODY, "form": shape,
         "x": plant.get("x"), "y": plant.get("y"),
         "height_m": round(h, 3), "canopy_m": round(c, 3),
-        "mature_h": round(float(plant.get("mature_height_m") or h), 3),
-        "mature_w": round(float(plant.get("mature_canopy_m") or c), 3),
+        "mature_h": round(grown[0], 3), "mature_w": round(grown[1], 3),
         "trunks": int(plant["woody_stems"]),
         "clear": round(float(plant["crown_clear"]), 3),
         "limbs": (plant.get("limb_habit") or "").lower(),

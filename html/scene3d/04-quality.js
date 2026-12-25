@@ -302,6 +302,7 @@ let MATS = null;     // shared plant materials (per-instance colour does the res
 let SHADOW_TEX = null;
 const TREE_SUBVARS = 3;    // distinct random branchings per species, so a stand
                            // of one species reads as individuals, not clones
+const TREE_WOOD = 24;      // measured trees, above which a yard has a wood of them (treeBuckets)
 
 // How tall a plant is DRAWN, in metres: one answer for the body and for
 // everything that sits on it (V2.88). Each layer floors the recorded height
@@ -751,8 +752,11 @@ function plantsByKind(plants) {
 // the plant's aspect ratio: slender/oval/spreading) × maturity tier (young
 // trees are simpler) × per-individual sub-variation (so repeats of one
 // species aren't identical clones).
+// A wood that was measured tree by tree (V4.93, F401: the example park's ravine
+// forest) is drawn from a crown of each size there is in it (src/existing_trees.py
+// grown_as), and each size has a branching of its own: one build of each will do.
 function treeBuckets(list, month) {
-  const buckets = {};
+  const buckets = {}, wood = list.filter((p) => p.existing).length > TREE_WOOD;
   for (const p of list) {
     const prof = profileFor(p);
     // A genus profile may force a needle crown (larch keeps deciduous needle-
@@ -760,7 +764,6 @@ function treeBuckets(list, month) {
     const cls = (p.foliage_type === 'evergreen' || prof.conifer) ? 'conifer' : 'deciduous';
     const form = treeFormFor(p, prof);
     const t = tierFor(p);
-    const sub = indHash(p) % TREE_SUBVARS;
     const ck = cls === 'conifer' ? (prof.conifer || 'standard') : 'd';
     // Surface classes join the bucket key (F63): one InstancedMesh carries one
     // material, so a papery-barked birch and a furrowed-barked oak cannot share
@@ -769,6 +772,7 @@ function treeBuckets(list, month) {
     const surf = cls === 'conifer' ? 'needle' : leafSurfaceFor(p);
     // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
     const own = window.crownKeyFor && crownKeyFor(p);
+    const sub = wood && own && p.existing ? hashPid(own) % 7 : indHash(p) % TREE_SUBVARS;
     const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
       + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
     (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, leaves: surf === 'needle' ? surf : 'crown', items: [] })
