@@ -367,16 +367,17 @@ function stepOffer(now) {
   // The models come a second or so after the page: a scene built before them is built again.
   const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
   const nothing = _qkUnseen || !lastSceneObj || (_qkStandsBare() && !wavesStand() && still);           // on the screen that ought to move
+  const old = () => waits || _qkOldWaits(now, still && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook()));
   if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
     if (_qkNewYard(o.sc) || (_qkStandsBare() && _qkUnseen)) { takeOffer(); return false; }
     _qkOffer = null; _qkMaking = o;
     o.stand = standFor(o.sc);
-    return false;
+    return old();
   }
   const some = models && _qkStandsBare() && !_qkUnseen && waveComes(o, now);
-  if (some) { _qkMaking = Object.assign(some, { at: o.at, begun: now, part: true, stand: standFor(some.sc) }); return false; }
+  if (some) { _qkMaking = Object.assign(some, { at: o.at, begun: now, part: true, stand: standFor(some.sc) }); return old(); }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
-  return waits || _qkOldWaits(now, still && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook()));
+  return old();
 }
 
 // How long the last change took, from when it was asked for until the graphics
