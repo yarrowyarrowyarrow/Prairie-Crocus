@@ -392,7 +392,7 @@ anything you add to it:
 - **What stands still is not drawn, nor placed, again** (V4.92, F400;
   `01f-still.js`, `docs/plans/V4.92-a-frame-of-fewer-drawings.md`). What keeps
   a graphics card waiting is the number of drawings, not their size: the park
-  went from 1,921 a frame to 520. So:
+  went from 2,130 a frame to 608. So:
   - The sun's shadow map is kept, and drawn again when something that casts
     has moved, come, gone or been written. That is seen by itself. **A depth
     material whose own numbers change calls `castsAgain()`**: nobody sees that.
@@ -404,8 +404,21 @@ anything you add to it:
   - Things of one look are one mesh: `furnitureJoined`, `surfacesJoined`
     (a probe reads each by `userData.areas`), Fly's markers (`06d-markers.js`,
     in order from the farthest, for they are seen through one another).
+  - **A figure is built in pieces and joined when it is finished**
+    (`figureJoined(root, joints)`, `07d-figures.js`): one drawing between two
+    joints, colour, shine and glow in its points. **A part that is to turn is
+    named among the joints**, or it stands still; and nothing changes a
+    piece's colour afterwards. See-through and two-sided, of one colour:
+    `forceSinglePass: true`, or three.js draws it twice in every frame.
+  - **A look that comes with a door is made once and kept** (its `dispose` does
+    nothing), and is named in `askFigures` (`28ga-links.js`), so that the card
+    has its program before anybody waits. A `ShaderMaterial` made anew is
+    compiled anew, whatever `holdPrograms` keeps.
   - A shadow or a place that is left behind fails `tests/test_still.py`, which
-    draws every shadow afresh beside the kept map in each frame.
+    draws every shadow afresh beside the kept map in each frame; a figure that
+    looks another joined than in pieces fails `tests/test_figures.py`. **Count a
+    frame with the yard's animals in it** (`permaSetWildlife`): a page that is
+    only given a scene has none, and the app has up to 26.
 - **A scene is offered, and shown when it is ready** (V4.86, F396;
   `docs/plans/V4.86-the-3d-scene-quicker.md`). `viewer.offer_scene` hands the
   page the scene the sliders say; the month that stands goes on moving (now

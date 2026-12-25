@@ -129,7 +129,7 @@ function askSoon() {
 // 15ia-handcards.js, 22f-spraylook.js), and halved (15ic-photograph.js): as `render` asks
 // for them, each in a scene with no light in it, onto something that is not the screen.
 function askCameras() {
-  _lnKnown = new WeakSet(); _lnSoon = [];
+  _lnKnown = new WeakSet(); _lnSoon = []; _lnFigures = false;
   if (!_lnBeside() || DETAIL.wanted === 0) return 0;
   const stage = new THREE.Scene(), keep = renderer.getRenderTarget(), had = (renderer.info.programs || []).length, half = _hdHalves().mat;
   _lnCameras = { ground: [_gdCameras().mat], sprig: [_spPhotoLeaf(), _spPhotoWood(), half], plant: HAND_PARTS.map((part) => _hdPhotoMaterial(part)) };
@@ -144,6 +144,16 @@ function askCameras() {
     renderer.setRenderTarget(keep);
   }
   return renderer.info.programs.length - had;
+}
+// What comes with a door: the walker and the insect one flies as (07d-figures.js), with their shadows, and Fly's markers
+// (06d-markers.js). While nobody waits for anything (28h-quick.js).
+let _lnFigures = false;
+function askFigures() {
+  if (_lnFigures || !designGroup || _lnWanted || _lnFrom || !_lnBeside()) return;
+  _lnFigures = true;
+  const some = figureLooks().map((look) => Object.assign(new THREE.Mesh(lnPiece(), look), { castShadow: true }));
+  for (const look of markerLooks()) some.push(new THREE.Mesh(lnPiece(), look));
+  _lnAsk((fn) => some.forEach(fn));
 }
 // What the ground of a yard on its way is drawn with (28gb-aheadground.js's yardMaterials).
 function askYard(sc) {

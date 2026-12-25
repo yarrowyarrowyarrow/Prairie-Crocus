@@ -299,8 +299,6 @@ function rebuildBeacons() {
   disposeBeacons();
   if (!beeMode || !lastSceneObj) { updateBeeHud(); return; }
   if (beeTargetIds.size === 0 && beeHostIds.size === 0) { updateBeeHud(); return; }
-  if (!GLOW_TEX) GLOW_TEX = makeGlowTexture();
-  if (!HALO_TEX) HALO_TEX = makeHaloTexture();
   for (const p of (lastSceneObj.plants || [])) {
     if ((p.opacity ?? 1) < 0.25) continue;     // not yet present this year
     const pid = String(p.plant_id);

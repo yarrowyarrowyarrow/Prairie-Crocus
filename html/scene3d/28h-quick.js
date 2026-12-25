@@ -302,7 +302,7 @@ function stepOffer(now) {
     return false;
   }
   const waits = _qkUnseen && _viewNo && !(_qkWatch && !_qkWatch.sync);  // nobody sees what stands, and it has been drawn since it does
-  if (!o) { if (aheadLook(now)) _qkBusyAt = now; return waits; }
+  if (!o) { if (!_qkWatch) askFigures(); if (aheadLook(now)) _qkBusyAt = now; return waits; }
   if (!o.plan) {
     o.plan = aheadPlan(o.sc);
     if (_qkNewYard(o.sc) && _qkCameras) askYard(o.sc);

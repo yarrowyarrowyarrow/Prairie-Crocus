@@ -823,6 +823,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: a warm glowing middle and a thin ring on every flower the bee can drink from, both fading as you come close; once you have drunk from it, a small dim green one.
   - Wrong if: rings show through the middles of markers in front of them, markers jump or flicker as you turn, a flower that you drank from still has its ring, or there are none at all.
   - From: [V4.92](plans/V4.92-a-frame-of-fewer-drawings.md) (F399)
+- [ ] **🚶 Walk in the example yard in July → stand by the flowers and look at the bees, butterflies and birds near you; then 🐝 Fly; then Time of day to 23:00 and look for the bats and moths.**
+  - Should see: the animals as in V4.90: wings that beat, a bird that folds them when it lands, a small round shadow under each, colours that stand out at night. Your own figure's knees and elbows bend as you walk, and the net comes out with a click.
+  - Wrong if: a wing, a leg or a head stands still or stays behind, a piece has the wrong colour or is seen from the inside, a shadow lies where no animal is, or a click no longer names the animal.
+  - From: [V4.92](plans/V4.92-a-frame-of-fewer-drawings.md) (F400)
 - [ ] **V4.90 or later, the example park in 3D at Detail: Lifelike → 🚶 Walk → keep turning the view with the mouse while ⚙ → Detail goes to Balanced, then back to Lifelike, then to Balanced again.**
   - Should see: at the end of the line over the picture, "drawing it in less detail…" (or "more"), and the yard moving as before while it says so. Then the plants change all at once and the words go. In a yard of ordinary size the second time and every one after it is at once.
   - Wrong if: the picture stands still for more than about half a second, plants of both kinds stand side by side, the words never go, or the picture ends in another Detail than the list says.

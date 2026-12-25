@@ -95,34 +95,45 @@ function _mkInstanced(shape, many, wide) {
   return geo;
 }
 
-// The markers of the plants in `flowers` and `hosts` ({pos, phase, visited}), as they are now.
-function flyMarkers(flowers, hosts) {
-  const group = new THREE.Group();
-  _mk = null;
-  if (hosts.length) {
-    const geo = _mkInstanced(new THREE.IcosahedronGeometry(0.16, 0), hosts.length, { aMark: 4 }), mat = new THREE.MeshStandardMaterial(FLY_MARKS.facet);
-    hosts.forEach((h, i) => geo.attributes.aMark.setXYZW(i, h.pos.x, h.pos.y, h.pos.z, h.phase));
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uBeat = _mkBeat;
-      sh.vertexShader = 'attribute vec4 aMark;\nuniform vec4 uBeat;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+// What the facets wear, and what all the rest does. One of each for good: a flight ends and another begins, and a month
+// changes under the bee, and the program of a look that was thrown away is compiled anew.
+let _mkLooks = null;
+function markerLooks() {
+  if (_mkLooks) return _mkLooks;
+  if (!GLOW_TEX) GLOW_TEX = makeGlowTexture();
+  if (!HALO_TEX) HALO_TEX = makeHaloTexture();
+  const facet = new THREE.MeshStandardMaterial(FLY_MARKS.facet), defines = {};
+  facet.onBeforeCompile = (sh) => {
+    sh.uniforms.uBeat = _mkBeat;
+    sh.vertexShader = 'attribute vec4 aMark;\nuniform vec4 uBeat;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
   float mkC = cos( uBeat.w ), mkS = sin( uBeat.w );
   vec3 transformed = aMark.xyz + vec3( mkC * position.x + mkS * position.z, position.y + 0.05 * sin( uBeat.z + aMark.w ), mkC * position.z - mkS * position.x );`);
-    };
-    mat.customProgramCacheKey = () => 'fly-facet';
-    group.add(Object.assign(new THREE.Mesh(geo, mat), { name: 'facets' }));
+  };
+  facet.customProgramCacheKey = () => 'fly-facet';
+  for (const [name, hex] of Object.entries(FLY_MARKS.colours)) { const c = new THREE.Color(hex); defines[name] = `vec3( ${[c.r, c.g, c.b].map((v) => v.toFixed(6)).join(', ')} )`; }
+  const rest = new THREE.ShaderMaterial({ defines, vertexShader: _MK_VERTEX, fragmentShader: _MK_FRAGMENT, fog: true, transparent: true, depthWrite: false,
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uBeat: _mkBeat, tGlow: { value: GLOW_TEX }, tRing: { value: HALO_TEX } }),
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  facet.dispose = rest.dispose = () => {};
+  return (_mkLooks = [facet, rest]);
+}
+
+// The markers of the plants in `flowers` and `hosts` ({pos, phase, visited}), as they are now.
+function flyMarkers(flowers, hosts) {
+  const group = new THREE.Group(), [facet, rest] = markerLooks();
+  _mk = null;
+  if (hosts.length) {
+    const geo = _mkInstanced(new THREE.IcosahedronGeometry(0.16, 0), hosts.length, { aMark: 4 });
+    hosts.forEach((h, i) => geo.attributes.aMark.setXYZW(i, h.pos.x, h.pos.y, h.pos.z, h.phase));
+    group.add(Object.assign(new THREE.Mesh(geo, facet), { name: 'facets' }));
   }
   const all = flowers.concat(hosts.map((h) => ({ pos: h.pos, phase: h.phase, host: true })));
   if (all.length) {
     const part = (shape, n) => { shape.deleteAttribute('normal'); shape.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(shape.attributes.position.count).fill(n), 1)); return shape; };
     const geo = _mkInstanced(mergeGeometries([part(new THREE.PlaneGeometry(1, 1), 0), part(new THREE.SphereGeometry(0.08, 10, 8), 1), part(new THREE.PlaneGeometry(1, 1), 2)]),
                              all.length, { aMark: 4, aIs: 2 });
-    const defines = {};
-    for (const [name, hex] of Object.entries(FLY_MARKS.colours)) { const c = new THREE.Color(hex); defines[name] = `vec3( ${[c.r, c.g, c.b].map((v) => v.toFixed(6)).join(', ')} )`; }
-    const mat = new THREE.ShaderMaterial({ defines, vertexShader: _MK_VERTEX, fragmentShader: _MK_FRAGMENT, fog: true, transparent: true, depthWrite: false,
-      uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uBeat: _mkBeat, tGlow: { value: GLOW_TEX }, tRing: { value: HALO_TEX } }),
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     // (After whatever else can be seen through: each was sorted in among it by itself.)
-    group.add(Object.assign(new THREE.Mesh(geo, mat), { name: 'markers', renderOrder: 4 }));
+    group.add(Object.assign(new THREE.Mesh(geo, rest), { name: 'markers', renderOrder: 4 }));
     _mk = { all: all, where: geo.attributes.aMark, is: geo.attributes.aIs, far: new Float32Array(all.length), order: all.map((_, i) => i), from: null };
   }
   for (const mesh of group.children) mesh.frustumCulled = false;                      // it is wherever its plants are

@@ -85,6 +85,13 @@ const seen = () => { _inViewAt = -1e9; return animalInView(1e6); }, one = wildli
 one.shadow.position.set(0, 0, 2); out.seen.push(seen()); one.shadow.position.set(0, 0, 60); one.obj.position.set(0, 0.5, 2); one.obj.updateMatrixWorld(); out.seen.push(seen());
 const looks = _figureLooks.size; let disposed = 0; for (const m of _figureLooks.values()) m.addEventListener('dispose', () => { disposed++; }); permaSetWildlife([], {}); out.after = [!!_critShadows, disposed, looks];
 
+// A driver that works beside the page is asked for what the walker and the insect one flies as wear while nobody waits: whoever enters a door is there at once.
+{ const beside = _lnBeside, mine = () => renderer.info.programs.filter((p) => /figure|fly-facet/.test(p.cacheKey) || markerLooks().some((m) => renderer.properties.get(m).currentProgram === p)), of = (who) => { const had = new Set(mine()); scene.add(who); eye.position.set(0, 1, 4); eye.lookAt(0, 1, 0); eye.updateMatrixWorld(); renderer.render(scene, eye); scene.remove(who); return mine().filter((p) => !had.has(p)).length; };
+  for (const p of mine()) { p.usedTimes = 1; } _lnBeside = () => true; _lnFigures = false; _qkWatch = null; const had = mine().length; for (let i = 0; i < 3; i++) stepOffer(performance.now()); out.asked = [had, mine().length];
+  beeKind = 'bee'; beeApp = Object.assign({}, LIST[0].app, { real_size: LIST[0].size }); beeAvatarKind = ''; ensureAvatar(); camera.remove(beeAvatar); const spots = LIST.map((l, i) => ({ pos: new THREE.Vector3(i / 4, 1, 0), phase: i, visited: false }));
+  const flight = () => { const group = flyMarkers(spots, spots), n = of(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); return n; };
+  out.door = [of(makeWalker()), of(beeAvatar), flight(), flight()]; _lnBeside = beside; }
+
 // The walker: standing, in his stride, at a run, and with his net out.
 const POSES = [['stands', 0, false, false, false], ['walks', 1.2, true, false, false], ['runs', 4.0, true, true, false], ['net', 2.0, true, false, true]];
 const men = both(() => { const him = makeWalker(); scene.add(him); him.position.set(2, terrainHeightAt(2, -3, lastTerrain), 3); him.rotation.y = 0.4; const shots = {}, mid = him.position.clone().setY(him.position.y + 0.95);
@@ -185,6 +192,11 @@ class TheSamePicture(unittest.TestCase):
         self.assertLessEqual(now, 28)
         self.assertLessEqual(casts_now, 18)
         self.assertGreater(cast, 60)
+
+    def test_whoever_enters_a_door_waits_for_no_program(self):
+        had, asked = self.got["asked"]
+        self.assertLess(had, asked, "none was asked for: it proves nothing")
+        self.assertEqual(self.got["door"], [0, 0, 0, 0], "the walker, the bee, its markers, and those of the next flight")
 
     def test_a_mirrored_piece_keeps_its_outside_out(self):
         off, was, now = self.got["odd"]

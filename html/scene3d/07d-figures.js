@@ -42,6 +42,13 @@ function _figureLook(m) {
   return look;
 }
 
+// All there are: the animals wear the faceted, the walker and the insect one flies as the smooth. The graphics card is
+// asked for them before a door is entered (28ga-links.js), or somebody would come into the yard and not be seen yet.
+function figureLooks() {
+  return [[THREE.FrontSide, false], [THREE.DoubleSide, false], [THREE.FrontSide, true], [THREE.DoubleSide, true]]
+    .map(([side, flat]) => _figureLook({ side: side, flatShading: flat, fog: true }));
+}
+
 // Can the points say all of it? Anything painted, seen through or patched cannot.
 function _figurePlain(m) {
   if (!m || m.type !== 'MeshStandardMaterial' || m.transparent || m.alphaTest || m.wireframe) return false;
