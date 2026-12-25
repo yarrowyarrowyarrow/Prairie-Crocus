@@ -1,0 +1,18 @@
+The owner on the example park, map against 3D, and on the sliders, 25 December 2026
+====================================================================================
+(word for word; two screenshots came with it, described below)
+
+There's a discrepency in the map and the 3d that I'd like looked at. It appears that the sidewalk is some distance from the edge of the design in the 3D but in the map they appear adjacent. The sidewalk should connect to the gravel paths. I also notice that there are some benches facing the wrong direction. Also there is a patch of bare soil indicated for future work, I'd like this patch populated in a fitting manner as well.
+
+The time of day slider is now snappy but the same cannot be said for the year and time of year sliders. The actual 3d preview page does boot much faster.
+
+The screenshots
+---------------
+1. The example park on the map (2176 m2, edges 11, 15, 28, 13, 11, 41 and 57 m, "Fire circle" and "South walk" labelled),
+   over the aerial photograph. The city's sidewalk runs down the west side and touches the 57 m edge; at the north-west
+   corner it curves in to meet the head of the winding path. The street is west of the sidewalk, past a strip of grass
+   with parked cars.
+2. The same park in 3D from above, July. The street and its sidewalk run beside the west edge with several metres of pale
+   ground between the sidewalk and the park's outline, so that the head of the winding path, the path to the fire circle
+   and the South walk all end at the outline and lead nowhere. Seven benches stand round the fire circle and others along
+   the paths. East of the fire circle, between two paths, is a patch of bare soil with nothing planted in it.

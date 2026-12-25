@@ -220,6 +220,9 @@ for (const name of ['october', 'january', 'august']) {
   window.permaSetScene(Object.assign({}, sc));
   row.other = beside.filter((m, i) => m !== built()[i]).length; row.meshes = beside.length; row.pixels = other(looks, views());
 }
+// On a card that is a second over a frame too: somebody is looking at this one.
+{ const stood = designGroup.id; frames = []; _qkOldTook = () => 1000; permaOfferScene(all.july); await there(all.july, 'July, on a slow card'); _qkOldTook = () => 0;
+  const saw = frames; frames = null; out.slowly = { lots: saw.filter((f) => f[2] && f[0] === stood).length, unseen: saw.every((f) => f[3]) }; }
 
 // 2. A change of mind: while one is put together another is offered, and a third set down at once.
 standStep = step;
@@ -303,6 +306,12 @@ class BesideTheOneThatStands(unittest.TestCase):
                 self.assertGreater(m["lots"], 0)
                 self.assertTrue(m["unseen"])
                 self.assertEqual(m["left"], 0)
+
+    def test_on_a_slow_card_as_well(self):
+        """It is given its first plants with the frame they are first seen in, where
+        a yard is opened (tests/test_waves.py): there is nothing to look at before."""
+        self.assertGreater(self.got["slowly"]["lots"], 0)
+        self.assertTrue(self.got["slowly"]["unseen"])
 
     def test_a_step_leaves_no_trace_in_what_stands(self):
         for name, m in self.got["months"].items():

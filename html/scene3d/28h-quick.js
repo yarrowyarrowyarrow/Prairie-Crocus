@@ -303,22 +303,37 @@ function oldFrameEvery(takes, behind, took) {
   return Math.max(behind || takes > QUICK.drawn / 4 ? Math.min(QUICK.most, Math.max(QUICK.drawn, QUICK.share * takes)) : 0,
                   took > QUICK.drawn / 4 ? QUICK.third * took * Math.max(1, took / QUICK.still) : 0);
 }
-// The last frame of the old scene: `at` when it was drawn, until when the graphics card was over it, and how long: the
-// shorter of the last two, for one that is slow for a reason of its own says nothing of the next.
-const _qkOld = { no: -1, at: 0, sync: null, last: 0, took: 0 };
-function _qkOldTook() { return _qkOld.sync ? Math.max(_qkOld.took, performance.now() - _qkOld.at) : _qkOld.took; }
-function _qkOldTimes() {
+// How long the graphics card is over a frame of the old scene: the shorter of the last two, for one that is slow for a
+// reason of its own says nothing of the next. What it was handed before that frame (`first`), the pictures of the plants
+// that are to come above all, is no time of the frame's: a quick card that is behind with those is not a slow one. So it
+// is asked every few ms, which the loop is not to be counted on for, and a frame is timed from when it cannot have been
+// begun any sooner (`at`). Where a card is so slow that the page itself is held up and cannot ask, all of it counts.
+const _qkOld = { no: -1, at: 0, first: null, sync: null, last: 0, took: 0 };
+function _qkOldTook() { return _qkOld.sync && !_qkOld.first ? Math.max(_qkOld.took, performance.now() - _qkOld.at) : _qkOld.took; }
+function _qkOldBegins() {
   const F = _qkOld, gl = renderer.getContext();
-  if (F.no >= 0 && _viewNo > F.no) {                                     // the one that was let through has been drawn
+  if (F.first || F.sync) return;                                         // (it is over the last one yet)
+  F.no = _viewNo; F.at = performance.now(); F.first = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();                                                            // (sent off with the frame, a driver would say that it has both or neither)
+  setTimeout(_qkOldLooks, 0);
+}
+function _qkOldLooks() {
+  const F = _qkOld, gl = renderer.getContext(), now = performance.now();
+  const has = (what) => {
+    if (F[what] && gl.getSyncParameter(F[what], gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+    gl.deleteSync(F[what]); F[what] = null;
+    return true;
+  };
+  if (F.no >= 0) {                                                       // the frame that was let through has been drawn, or it was not (its programs are on their way)
+    if (_viewNo > F.no) F.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    else { gl.deleteSync(F.first); F.first = null; }
     F.no = -1;
-    if (F.sync) gl.deleteSync(F.sync);
-    F.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
   }
-  if (!F.sync || gl.getSyncParameter(F.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return;
-  gl.deleteSync(F.sync);
-  const took = performance.now() - F.at;
-  F.sync = null; F.took = Math.min(F.last, took); F.last = took;
+  if (!F.sync) return;                                                   // (or the card is gone)
+  if (!has('first')) F.at = now;
+  else if (has('sync')) { F.took = Math.min(F.last, now - F.at); F.last = now - F.at; return; }
+  setTimeout(_qkOldLooks, 4);
 }
 // Whether this frame need not be drawn, where nobody would miss it (`still`); if it is, it is the last one from now on.
 // (A yard that has just been set down has not been seen yet, and is no old scene. And whoever has just pressed a key
@@ -326,7 +341,7 @@ function _qkOldTimes() {
 function _qkOldWaits(now, still, every) {
   if (still && now > _livelyTill && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < every) return true;
   _qkDrawn = now;
-  if (!_qkOld.sync) { _qkOld.no = _viewNo; _qkOld.at = now; }
+  _qkOldBegins();
   return false;
 }
 
@@ -344,7 +359,6 @@ function stepOffer(now) {
   if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
   if (o || making || _qkWatch) _qkBusyAt = now;
   if (_qkWatch) _qkTime(now);
-  if (o || making) _qkOldTimes();
   if (making) {
     // The threads begin on the next, if a hand has rested there, while the page puts this one together.
     if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc);
@@ -506,7 +520,7 @@ let _qkGone = false;                     // it has been taken away, and not give
 let _qkLost = 0;                         // and how often that was
 function _qkForgetCard() {
   _agCards++;
-  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = _qkOwn = _qkOld.sync = null; _hdReader = null; _qkCameras = false;
+  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = _qkOwn = _qkOld.first = _qkOld.sync = null; _hdReader = null; _qkCameras = false;
   aheadForget();
   _qkUnmake(true); standsForget();
   if (_qkOffer) _qkOffer.plan = null;

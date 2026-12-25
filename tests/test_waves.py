@@ -289,8 +289,8 @@ out.all.beside = beside('above', 'street', 'whole');
 let yard = await bare(elsewhere(all.july));
 await some('Paper Birch');
 { const was = _qkOldTook, asks = _qkOldWaits, still = AHEAD.still, pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), slow = out.slow = {};
-  AHEAD.still = -1; _livelyTill = 0; _qkDrawn = performance.now() - 6e5; Object.assign(_qkOld, { no: -1, sync: null, last: 0, took: 0 });
-  let n = _viewNo; await until(() => _viewNo > n + 3 && !_qkOld.sync && _qkOld.last > 0, 'a few frames'); slow.took = _qkOld.last < 3e5;
+  AHEAD.still = -1; _livelyTill = 0; _qkDrawn = performance.now() - 6e5; Object.assign(_qkOld, { no: -1, first: null, sync: null, last: -1, took: 0 });
+  let n = _viewNo; await until(() => _viewNo > n + 3 && !_qkOld.sync && _qkOld.last >= 0, 'a few frames'); slow.took = _qkOld.last < 3e5;
   _qkOldTook = () => 1e6; await pause(60); n = _viewNo; await pause(500); slow.drawn = _viewNo - n; slow.waits = permaQuick().waiting;
   AHEAD.still = 1e9; await until(() => _viewNo > n, 'a frame for who looks about'); AHEAD.still = -1;
   for (const hand of [new KeyboardEvent('keydown', { key: 'Shift', code: 'ShiftLeft', bubbles: true }), new Event('resize')]) {

@@ -204,6 +204,55 @@ console.log(JSON.stringify({ quick: [yardComes(5, 900), yardComes(60, 900)], slo
         self.assertEqual(got["itself"], [0, 0, 600, 1200, 48000],
                          "unless the frame itself is what it is long over: the new month has two thirds of its time, and more of a very slow one's")
 
+    def test_a_card_that_is_busy_is_not_a_slow_one(self):
+        """How long it is over a frame of what stands is asked of the card
+        itself. What it was handed before that, the pictures of the plants that
+        are to come, was counted in at first: any card that was behind with
+        those was taken for a slow one, was drawn the old picture less often
+        and was given a whole month in one frame, and the page stood for it.
+        Here a card that does one thing after another, and a page that may be
+        two frames ahead of it."""
+        from tests.test_kept_months import _part      # (which imports this module)
+        code = _part("28h-quick.js", "const _qkOld = ", "function _qkOldTook(", "function _qkOldBegins(", "function _qkOldLooks(", "function _qkOldWaits(")
+        got = run_node("""
+let now = 1000, free = 0, fences = 0, _viewNo = 0, _livelyTill = 0, _qkDrawn = -1e9, _qkWatch = null;
+Object.defineProperty(globalThis, 'performance', { value: { now: () => now } });
+const give = (ms) => { free = Math.max(free, now) + ms; };
+const gl = { SYNC_STATUS: 1, SIGNALED: 2, fenceSync: () => { fences++; return { at: free }; }, deleteSync: (f) => { if (f) fences--; }, getSyncParameter: (f) => (now >= f.at ? 2 : 0), flush() {} };
+const renderer = { getContext: () => gl }, timers = [], drawn = [0, 0];
+globalThis.setTimeout = (fn, ms) => { timers.push([now + Math.max(1, ms), fn]); };
+// What the page does until `t`: whatever it has been told to do by then.
+const until = (t) => { for (;;) { timers.sort((a, b) => a[0] - b[0]); if (!timers.length || timers[0][0] > t) break; const [at, fn] = timers.shift(); now = Math.max(now, at); fn(); } now = Math.max(now, t); };
+""" + code + """
+// `pictures` ms of them whenever it has done the last, `work` ms of the page's own, and a frame it is `own` ms over.
+const turns = (n, pictures, work, own, held) => { const most = []; for (let i = 0; i < n; i++) {
+    until(Math.max(Math.floor(now / 16) * 16 + 16, drawn[drawn.length - 2])); now += work;
+    if (pictures && free <= now) give(pictures);
+    if (!_qkOldWaits(now, false, 0)) { give(own); _viewNo++; drawn.push(free); if (held) now = free; }
+    most.push(_qkOldTook()); }
+  const now3 = most.slice(-Math.ceil(n / 3)); return [Math.min(...now3), Math.max(...now3)].map(Math.round); };
+const out = { quick: turns(60, 0, 4, 8), behind: turns(200, 900, 4, 8), working: turns(60, 0, 90, 8), slow: turns(30, 0, 4, 1500), both: turns(30, 900, 4, 1500), held: turns(30, 900, 4, 1500, true), quick_again: turns(60, 0, 4, 8) };
+// It is over: ten minutes in which nobody asks, and the next.
+until(now + 6e5); out.after = _qkOldTook(); turns(3, 0, 4, 8); out.next = _qkOldTook(); until(now + 1000);
+turns(1, 0, 4, 900); until(now + 2000); out.once = _qkOldTook(); turns(1, 0, 4, 8); until(now + 1000);
+// One that was let through and not drawn, for its programs were on their way; and the card is taken away in the middle of one.
+_qkOldWaits(now, false, 0); until(now + 1000); out.undrawn = [_qkOldTook(), !!_qkOld.first]; out.fences = fences;
+_qkOldWaits(now, false, 0); give(5000); _viewNo++; until(now + 100); _qkOld.first = _qkOld.sync = null; until(now + 1000); out.gone = [_qkOldTook(), timers.length];
+console.log(JSON.stringify(out));""")
+        self.assertLess(got["quick"][1], 20)
+        self.assertLess(got["behind"][1], 20, "it is behind with the pictures, and over a frame it is as quick as before")
+        self.assertLess(got["working"][1], 100, "nor is it slow for what the page does")
+        for name in ("slow", "both"):
+            with self.subTest(name):
+                self.assertTrue(1480 < got[name][0] <= got[name][1] < 1520, got)
+        self.assertGreater(got["held"][0], 1480, "one that holds up the page itself, which cannot ask it then, is slow")
+        self.assertLess(got["quick_again"][1], 20)
+        self.assertTrue(got["after"] < 20 and got["next"] < 20, "and ten minutes with nothing on its way are no frame")
+        self.assertLess(got["once"], 20, "a frame that took long once says nothing of the next")
+        self.assertTrue(got["undrawn"][0] < 20 and not got["undrawn"][1], "nor is one that was not drawn")
+        self.assertEqual(got["fences"], 0, "none of them is left behind")
+        self.assertTrue(got["gone"][0] < 20 and not got["gone"][1], "and of a card that is gone nothing more is asked")
+
 
 @skip_without_node
 class HowOftenAFrameIsDrawn(unittest.TestCase):
