@@ -61,7 +61,9 @@ def after_push(win, *, now: bool = False, first: bool = False) -> None:
     """A scene was handed over: what follows it, now or when it is shown."""
     _forget(win)
     win._settle_left = [_visitors, _cards, _garden, _photos, _ahead]
-    if now or not win.isVisible():
+    if win._unseen:
+        win._settle_left = []             # (it is all of the one who opens it: scene3d_early_flow)
+    elif now or not win.isVisible():
         _all(win)
     else:
         win._settle_timer.start(FIRST_MS if first else CHANGE_MS)

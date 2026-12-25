@@ -144,18 +144,32 @@ const QK_WANT_THE_YARD = ['permaSetCameraPreset', 'permaShowView', 'permaLookAtP
   'permaShowCreature', 'permaRain', 'permaSetEditMode'];
 // Of those, what has no need of its plants.
 const QK_WANT_ITS_GROUND = ['permaSetCameraPreset', 'permaShowView', 'permaResetView'];
-const _qkTimes = { what: '', ms: 0, build: 0, opened: 0, yard: 0, lines: 0 };
+const _qkTimes = { what: '', ms: 0, build: 0, opened: 0, yard: 0, ready: 0, lines: 0 };      // (ready: before it was asked for)
 let _qkWatch = null;                     // the change being timed: {what, at, build, sync}
 let _qkUnseen = false;                   // nobody sees the page: what is made is made ready for a window that is not open
 function pageUnseen() { return _qkUnseen; }
 // Such a page is given no frames: Qt hands on none that nobody sees, and the browser makes no more until it has. So
 // it takes its steps itself, for as long as there is something to make.
 let _qkSteps = 0;
+// And nothing holds its frames back, as the browser does those that are seen. So it draws one when it must, for the
+// card to have what it will be seen by, and no other until that is there: a card that takes a second over a frame was
+// once handed three hundred of them, and whoever opened the window then waited for them all.
+let _qkOwn = null;                       // the fence behind the last one
+function ownFrame() {
+  const gl = renderer.getContext();
+  if (_qkOwn && gl.getSyncParameter(_qkOwn, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+  if (_qkOwn) gl.deleteSync(_qkOwn);
+  _qkOwn = null;
+  return true;
+}
 function takeSteps() {
   if (!_qkUnseen || _qkSteps) return;
   const on = () => {
     _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length) ? setTimeout(on, 4) : 0;
-    if (_qkSteps && performance.now() - _rafAt > 100) viewLoop(performance.now(), true);
+    if (!_qkSteps || performance.now() - _rafAt <= 100) return;
+    const n = _viewNo, gl = renderer.getContext();
+    viewLoop(performance.now(), true);
+    if (_viewNo > n) { _qkOwn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
   };
   on();
 }
@@ -285,7 +299,8 @@ function stepOffer(now) {
     if (o && o.plan) { o.plan.moved = now; if (o.plan.steps) _ahFind(o.plan, 2); _ahSend(); }
     return false;
   }
-  if (!o) { if (aheadLook(now)) _qkBusyAt = now; return false; }
+  const waits = _qkUnseen && _viewNo && !(_qkWatch && !_qkWatch.sync);  // nobody sees what stands, and it has been drawn since it does
+  if (!o) { if (aheadLook(now)) _qkBusyAt = now; return waits; }
   if (!o.plan) {
     o.plan = aheadPlan(o.sc);
     if (_qkNewYard(o.sc) && _qkCameras) askYard(o.sc);
@@ -300,7 +315,7 @@ function stepOffer(now) {
     return false;
   }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
-  if (_qkUnseen && !_qkWatch && renderer.info.render.frame > 1) return true;       // nobody sees what stands
+  if (waits) return true;
   // (A yard that has just been set down has not been seen yet, and is no old scene.)
   if (still && !gliding && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
   _qkDrawn = now;
@@ -311,12 +326,12 @@ function stepOffer(now) {
 // card had drawn it.
 function _qkTimeThis(what, o, t0) {
   if (_qkWatch && _qkWatch.sync) renderer.getContext().deleteSync(_qkWatch.sync);     // (one overtaken by this)
-  _qkWatch = { what: what, at: o.at, build: performance.now() - t0 + (o.stand ? o.stand.spent : 0), sync: null };
+  _qkWatch = { what: what, at: o.at, build: performance.now() - t0 + (o.stand ? o.stand.spent : 0), sync: null, from: _viewNo };
 }
 function _qkTime(now) {
   const w = _qkWatch, gl = renderer.getContext();
   if (!w.sync) {
-    if (programsWanted()) return;        // no frame of it has been drawn yet: its programs are on their way (28ga-links.js)
+    if (programsWanted() || (_qkUnseen && _viewNo === w.from)) return;                 // no frame of it has been drawn yet: its programs are on their way (28ga-links.js)
     w.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);                           // the one that drew it has been handed over
     gl.flush();
     _qkDrawn = now;
@@ -326,8 +341,8 @@ function _qkTime(now) {
   _qkWatch = null;
   if (!_qkComing && !_qkOffer && !_qkMaking) _qkShown();
   Object.assign(_qkTimes, { what: w.what, ms: Math.round(performance.now() - w.at), build: Math.round(w.build) });
-  if (w.what === 'opening') _qkTimes.opened = _qkTimes.ms;
-  if (w.what === 'yard') _qkTimes.yard = _qkTimes.ms;
+  if (w.what === 'opening') _qkTimes[_qkUnseen ? 'ready' : 'opened'] = _qkTimes.ms;
+  if (w.what === 'yard' && !_qkUnseen) _qkTimes.yard = _qkTimes.ms;
   if ((w.what === 'opening' || w.what === 'yard' || _qkTimes.ms >= QUICK.slow) && _qkTimes.lines < QUICK.lines) {
     _qkTimes.lines++;
     window._pinglog && window._pinglog('3d ' + w.what + (_qkUnseen ? ', unseen, ' : ' ') + _qkTimes.ms + ' ms, ' + _qkTimes.build + ' of it building');
@@ -439,7 +454,7 @@ let _qkGone = false;                     // it has been taken away, and not give
 let _qkLost = 0;                         // and how often that was
 function _qkForgetCard() {
   _agCards++;
-  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = null; _hdReader = null; _qkCameras = false;
+  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = _qkOwn = null; _hdReader = null; _qkCameras = false;
   aheadForget();
   _qkUnmake(true); standsForget();
   if (_qkOffer) _qkOffer.plan = null;
@@ -472,7 +487,7 @@ if (typeof renderer !== 'undefined' && renderer) {
 // For the frame-rate readout (26-perf.js) and a probe.
 function quickNow() {
   return { change: _qkTimes.what, change_ms: _qkTimes.ms, build_ms: _qkTimes.build,
-           opened_ms: _qkTimes.opened, yard_ms: _qkTimes.yard, waiting: !!(_qkComing || _qkOffer || _qkMaking), programs: _qkHeld.size };
+           opened_ms: _qkTimes.opened, yard_ms: _qkTimes.yard, ready_ms: _qkTimes.ready, waiting: !!(_qkComing || _qkOffer || _qkMaking), programs: _qkHeld.size };
 }
 window.permaQuick = quickNow;
 window.takeOffer = takeOffer;

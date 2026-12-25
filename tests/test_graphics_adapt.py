@@ -54,6 +54,12 @@ class TheRules(unittest.TestCase):
         got = _node("[" + ",".join(f"A.isSoftwareRenderer({json.dumps(n)})"
                                    for n in names) + "]")
         self.assertEqual(got, [True, True, True, False, False, False])
+        # And the app's own question of it, before there is a page (V4.88,
+        # src/scene3d_early_flow.py), is the same one.
+        from src.graphics_mode import is_software
+        names += ["Swarplane 3", "WARP", "a softpipe", "Lavapipe", "SoftWare", None]
+        self.assertEqual([is_software(n) for n in names],
+                         _node("[" + ",".join(f"A.isSoftwareRenderer({json.dumps(n)})" for n in names) + "]"))
 
     def test_the_ladder_in_order_each_rung_once(self):
         ctx = {"ratio": 1.5, "soft": True, "ground": True, "quality": 2}

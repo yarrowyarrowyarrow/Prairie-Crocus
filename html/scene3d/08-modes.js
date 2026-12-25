@@ -789,7 +789,7 @@ for (const what of ['pointerdown', 'wheel', 'keydown']) addEventListener(what, (
 const _gaps = new Float32Array(100);
 let _gapNo = 0;
 // A page that nobody sees yet is given no frames, and takes its steps its `own` (V4.88, 28h-quick.js takeSteps).
-let viewLoop = null, _rafAt = 0;
+let viewLoop = null, _rafAt = 0, _viewNo = 0;                    // (and how often the view has been drawn)
 renderer.setAnimationLoop(viewLoop = (t, own) => {
   if (!own) _rafAt = t;
   // V2.45b: 60 fps whenever there is WILDLIFE to watch, not just in the
@@ -850,8 +850,10 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
   } catch (err) {
     _loopFault(err);
   }
+  if (own && !ownFrame()) return;                                  // 28h-quick.js: the graphics card has the last one yet
   const warmed = typeof standWarm === 'function' && standWarm();   // V4.88, 28i-stands.js: the graphics card is given a lot of the month on its way
   renderer.render(scene, camera);
+  _viewNo++;
   if (warmed) warmed();
 });
 

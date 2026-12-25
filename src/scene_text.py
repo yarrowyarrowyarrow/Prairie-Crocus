@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import secrets
+from hashlib import blake2b
 
 #: Plants, or cards, to a line.
 PIECE = 40
@@ -62,6 +63,16 @@ def read(data: bytes) -> dict:
         for k, part in some.items():
             (value[k].update if isinstance(part, dict) else value[k].extend)(part)
     return value
+
+
+def says(text: bytes, *but: str) -> bytes:
+    """What :func:`lines` wrote, in sixteen bytes, and nothing of the members
+    named in ``but``. Two that say the same are the same to the letter."""
+    end = (text + b"\n").index(b"\n")
+    first = {k: v for k, v in json.loads(text[:end]).items() if k not in but}
+    it = blake2b(json.dumps(first).encode("ascii"), digest_size=16)
+    it.update(memoryview(text)[end:])
+    return it.digest()
 
 
 def name() -> str:

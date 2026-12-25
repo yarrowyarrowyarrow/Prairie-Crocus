@@ -144,7 +144,8 @@ class TestMap3DWidget(unittest.TestCase):
         self.addCleanup(web_assets.let_texts_go)
         captured = []
         w.run_js = lambda js: captured.append(js)
-        made = Made(4, (5, 7), {"version": 1, "origin": {"lat": 1.0}, "sun": None, "plants": [{"id": 1}]})
+        made = Made(9, (5, 7), {"version": 1, "origin": {"lat": 1.0}, "sun": None, "plants": [{"id": 1}]})
+        made.of = 4                                        # (what the page knows it by: Maker.known)
         later = dict(made.scene, sun={"azimuth_deg": 9.0})
         w.offer_scene(later, made)
         w.foresee_scene(made.scene, made)

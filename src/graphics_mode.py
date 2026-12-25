@@ -39,6 +39,7 @@ Qt-free: the settings are any object with ``value`` and ``setValue`` (a
 
 from __future__ import annotations
 
+import re
 import sys
 from typing import Optional
 
@@ -99,6 +100,15 @@ def merged(existing: str, add: list) -> str:
             out.append(flag)
             keys.add(flag.split("=", 1)[0])
     return " ".join(out)
+
+
+def is_software(renderer: str) -> bool:
+    """Whether what drew the 3D view (:data:`RENDERER_KEY`) is the processor
+    and no graphics card. The page's own test, word for word
+    (``html/scene3d/28-adapt.js`` ``isSoftwareRenderer``;
+    ``tests/test_graphics_adapt.py`` holds the two together)."""
+    return bool(re.search(r"swiftshader|llvmpipe|softpipe|lavapipe|basic render|\bwarp\b|software",
+                          renderer or "", re.IGNORECASE | re.ASCII))
 
 
 def mode_of(settings) -> str:

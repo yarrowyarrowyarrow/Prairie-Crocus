@@ -201,6 +201,28 @@ class OneThread(unittest.TestCase):
         maker.keep(old[2])
         self.assertFalse(maker.kept, "nor one of the last that comes late")
 
+    def test_what_the_page_knows_a_scene_by(self):
+        """A moment that says what it said goes by the number it had, whatever
+        became of the design in between, and the page has it standing. A moment
+        that says another thing never does (V4.88)."""
+        maker = self.maker
+
+        def told(design, month, says, hour="noon"):
+            made = make_flow.Made(design, (5, month), {"month": month, "sun": hour, "plants": [says]})
+            maker.known(made)
+            return made.of
+        july = told(1, 7, "a")
+        self.assertEqual(told(1, 8, "b"), july, "another month of the same state")
+        self.assertEqual(told(2, 7, "a", hour="dusk"), july, "its soil arrived, and its hour is not what it is")
+        self.assertEqual(told(2, 8, "b"), july)
+        self.assertEqual(told(2, 9, "c"), july, "one that was never asked for before")
+        edited = told(3, 7, "a plant more")
+        self.assertNotEqual(edited, july)
+        self.assertEqual(told(3, 9, "c"), edited, "one of its months is another: none of the last are taken for its own")
+        self.assertNotIn(told(4, 7, "a"), (july, edited), "and an edit undone is neither")
+        no_words = [told(5, 7, float("nan")) for _ in range(2)]
+        self.assertNotEqual(*no_words, "one that cannot be written out is like no other")
+
     def test_a_design_that_cannot_be_copied_is_new_each_time(self):
         with self.assertLogs(make_flow._log, "ERROR"):
             for _ in range(2):

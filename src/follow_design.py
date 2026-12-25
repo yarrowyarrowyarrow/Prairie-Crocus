@@ -17,6 +17,8 @@ rule (since V4.04 split view is gone: the 3D window itself moves beside the map,
     :func:`request_sync`;
   * an open window rebuilds once the edits pause (a drag is one rebuild, not
     one per mouse move), and a closed one pays nothing: opening it rebuilds.
+    (The 3D view of somebody who uses it is made ready while it is closed, by a
+    slower rule of its own: ``src/scene3d_early_flow.py``, V4.88.)
 """
 
 from __future__ import annotations
@@ -64,6 +66,10 @@ def request_sync(main) -> None:
         live.poke()
     # The shade on the map, while it is shown (V3.78).
     _follow_shade(main)
+    # The 3D view of somebody who uses it, made ready before they ask (V4.88).
+    early = getattr(main, "_early_3d", None)
+    if early is not None:
+        early.poke()
     for attr, method in WINDOWS:
         win = getattr(main, attr, None)
         if win is None:

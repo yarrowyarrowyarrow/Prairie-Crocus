@@ -202,13 +202,13 @@ def memory_query() -> str:
 
 
 def _where(made) -> tuple:
-    """``(address, state of the design)`` of a scene that has been written
-    out, held for the page from now on; nothing of one that has not, or
-    cannot be."""
+    """``(address, what it is of)`` of a scene that has been written out
+    (``scene3d_make_flow.Made``), held for the page from now on; nothing of
+    one that has not, or cannot be."""
     if made is None or not made.lines:
         return ()
     from src.web_assets import hold_text
-    return hold_text(made.name, made.lines), made.design
+    return hold_text(made.name, made.lines), made.of
 
 
 class Map3DWidget(QWebEngineView):
@@ -231,6 +231,10 @@ class Map3DWidget(QWebEngineView):
         from src import viewer_profile
         from src.map_widget import _LoggingPage
         self.setPage(viewer_profile.page(_LoggingPage, self))
+        #: Its page's process has ended (out of memory, a driver): nothing
+        #: shows here any more, and ``window_for`` makes another (V4.88).
+        self.died = False
+        self.page().renderProcessTerminated.connect(self._on_page_died)
         builtin = builtin_viewer_path()
         self._pending_js: list[str] = []
         self._loaded = False
@@ -274,6 +278,13 @@ class Map3DWidget(QWebEngineView):
                          "font-family:sans-serif'><p style='padding:2em'>"
                          "3D viewer assets missing (html/scene3d.html)."
                          "</p></body></html>")
+
+    def _on_page_died(self, status, code):
+        if status == self.page().RenderProcessTerminationStatus.NormalTerminationStatus:
+            return
+        self.died = True
+        from src.log import get_logger
+        get_logger("map3d_widget").error("the 3D view's page has ended: %s, code %s", status.name, code)
 
     def _on_title(self, title: str):
         from src import graphics_flow
@@ -320,6 +331,14 @@ class Map3DWidget(QWebEngineView):
         """Hand over a scene a slider could ask for next, to be made ready
         and not shown (V4.86, F396). ``bridge.scene_foreseen`` says when."""
         self.run_js(map3d_js.foresee_scene(scene, *_where(made)))
+
+    def set_unseen(self, on: bool):
+        """Nobody sees this view, and it is to make what it is given all the
+        same (V4.88, F397, ``scene3d_early_flow``). Qt stops the clocks of a
+        page whose window is not on the screen; this one is told that it is."""
+        if on:
+            self.page().setVisible(True)
+        self.run_js(map3d_js.set_unseen(on))
 
     def snapshot(self, callback, *, px: int = 320, height: int = 0,
                  pixel_ratio: int = 0, mime: str = "", quality: float = 0.0):
