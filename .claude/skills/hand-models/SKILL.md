@@ -203,6 +203,10 @@ a plant (its photographs above, the model close and whole below) and asked for t
 give it away. Each cost a seventh of a builder for six plants, and they named one fault for nearly every tuft: blades too
 straight, of one length, fanned like spokes. The cause was in the kit and in no plant (below).
 
+**A chunk two plants share is committed from a copy.** A builder writes its plant's `HAND_MODELS` line in its first
+round, so a chunk with a finished plant beside one being made fails the rows, the queue and the walks: keep the
+finished chunk's file when its plant is done, and commit that (V4.91).
+
 **If the review does not run, say so.** V4.55 shipped on its builders' own
 rounds and one session's look at every plant, and its plan says that plainly.
 

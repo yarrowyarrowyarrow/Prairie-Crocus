@@ -83,7 +83,8 @@
 // the body and the pieces above for them to build with. A row there says a head
 // of its own as a function, and may say what none of these seven does: leaves up
 // its flowering stems (`culm`), a round stem that dies back to straw (`turns`) or
-// is drawn by its own hand (`wand`), a year of its own (`stages`, `stage`).
+// is drawn by its own hand (`wand`), a year of its own (`stages`, `stage`), and what the
+// light build shows for a head broad enough to cast a shadow (`shade`).
 
 (function () {
   // What differs between the kinds, each read off its own photographs. `form`:
@@ -154,13 +155,15 @@
 
   // A blade from `at`, leaving `el` above level toward `az` and arched over by
   // `arch` radians at its tip: narrow, folded along its keel, drawn out to a
-  // point, a little twisted. `tint`: its colour by how far along.
+  // point, a little twisted. `tint`: its colour by how far along. `waist`:
+  // where it leaves a sheath up a stem, the share of its width its foot has.
   const OUT = handOutline(0.18, 0.7, 0.7, 1);
-  function blade(B, part, at, az, el, len, wid, arch, tint, rnd) {
+  function blade(B, part, at, az, el, len, wid, arch, tint, rnd, waist) {
     const tw = (rnd() - 0.5) * 1.4;
     handSheet(part, at, handDir(az, el), handDir(az, el + 1.5708), {
       len: len, wid: wid * B.n(1, 3), rows: B.n(Math.max(4, Math.min(11, Math.round(len / 0.1 + arch * 3))), 3), cols: B.n(2, 1),
-      profile: OUT, bend: (x) => -arch * Math.pow(x, 2.2), cup: 0.55, twist: (x) => tw * x * x, uv: 'par', col: tint });
+      profile: waist ? (x) => OUT(x) * Math.min(1, waist + (1 - waist) * x * 9) : OUT,
+      bend: (x) => -arch * Math.pow(x, 2.2), cup: 0.55, twist: (x) => tw * x * x, uv: 'par', col: tint });
   }
   // A stem from `foot` to `tip` in `n` steps: upright out of the ground, and
   // with `rise` over 1 leaning out, arching past its tip's height and nodding
@@ -449,7 +452,7 @@
       const dx = Math.cos(az), dz = Math.sin(az), fd = foot[0] * dx + foot[2] * dz;
       return Math.sqrt(Math.max(0, fd * fd + LIM * LIM * W * W - foot[0] * foot[0] - foot[2] * foot[2])) - fd;
     };
-    const leaf = (foot, az, el, len, wide, arch) => {
+    const leaf = (foot, az, el, len, wide, arch, waist) => {
       // A plant stands inside its own width: a leaf that would pass it is stood
       // up, arched less and shortened, a little of each until it fits.
       for (let k = 0, most = room(foot, az); k < 9; k++) {
@@ -465,7 +468,7 @@
       };
       if (T.round) {
         handTube(B.leaf, handPath(foot, handDir(az, el), handDir(az, el - arch), len, B.n(5, 2), 1.6), (k) => T.wid * 0.5 * (1 - 0.65 * k), B.n(4, 3), tint, 1.5);
-      } else blade(B, B.leaf, foot, az, el, len, T.wid * (wide || 1), arch, tint, rnd);
+      } else blade(B, B.leaf, foot, az, el, len, T.wid * (wide || 1), arch, tint, rnd, waist);
     };
     const grown = (foot, az, t) => {
       const el = T.el[0] + (T.el[1] - T.el[0]) * t + (rnd() - 0.5) * 0.16;
@@ -483,14 +486,14 @@
       for (let j = 0; j < nl; j++) {
         const k = nl > 1 ? j / (nl - 1) : 0, q = handAlong(pts, cl.from + (cl.to - cl.from) * k);
         leaf(q.at, spin + j * 2.0944 + (rnd() - 0.5) * 0.6, Math.asin(Math.max(-1, Math.min(1, q.dir[1]))) - (cl.out || 0.4) * (0.7 + 0.6 * rnd()),
-             H * (cl.len[0] + (cl.len[1] - cl.len[0]) * k) * (0.8 + 0.4 * rnd()), cl.wide || 1, (cl.arch || 0.9) * (0.6 + 0.8 * rnd()) * (S.dry ? 1.3 : 1));
+             H * (cl.len[0] + (cl.len[1] - cl.len[0]) * k) * (0.8 + 0.4 * rnd()), cl.wide || 1, (cl.arch || 0.9) * (0.6 + 0.8 * rnd()) * (S.dry ? 1.3 : 1), cl.waist);
       }
       if (T.col.sheath && B.whole()) {
         handTube(B.pig, [foot, _hdAdd(foot, [0, 0.02 + 0.02 * rnd(), 0])], T.rad * 1.25, 5, handLit(C.sheath, 0.15));
       }
       if (flowers && S.head && B.whole()) {
         (typeof T.head === 'function' ? T.head : HEADS[T.head])(B, pts, S, rnd, tip[1], (at, az, el, len, wide, arch) => leaf(at, az, el, len * U, wide, arch == null ? 0.5 : arch));
-      }
+      } else if (flowers && S.head && T.shade) T.shade(B, pts, S);
     };
     const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]), up = T.round ? 1 : S.up;
     const high = (t) => H * (T.top[0] + (T.top[1] - T.top[0]) * t) * (tussock ? 0.93 + 0.1 * rnd() : 1) * up;
