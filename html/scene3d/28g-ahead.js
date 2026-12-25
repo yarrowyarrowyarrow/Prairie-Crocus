@@ -160,9 +160,11 @@ function _ahRest(now) {
 // and how the page makes it. While `ask` is null it cannot be asked yet. What only
 // the page can do is {key, make, ready, body: whether it is made from a baked body},
 // and a `make` finds its own work done where it was.
+// Which plants each is for is said by whoever asks (lotFor, 28n-waves.js), so that a yard can show those of
+// its plants for which all is there.
 function _ahThread(plan, job) {
   if (!plan.seen.has(job.key)) { job.soon = plan.soon; plan.seen.set(job.key, job); plan.geos.push(job); }
-  return plan.seen.get(job.key);
+  return lotJob(plan, plan.seen.get(job.key));
 }
 function _ahGrow(model, of, stage, v, lod, H, W, shape) {
   const key = handGeoKey(model, stage, v, lod, H, W);
@@ -181,9 +183,11 @@ function _ahBark(plan, name) {
 // Whether a thread's job is there, or is the page's own to do on the way.
 function _ahMade(job) { return job.done || job.has() || !_ahThreads || !_ahThreads.length || _ahWrong.has(job.key); }
 function _ahPage(plan, key, make, ready, body) {
-  if (plan.seen.has(key)) return;
-  plan.seen.set(key, null);
-  plan.page.push({ key: key, make: make, ready: ready || null, body: !!body, done: false });
+  if (!plan.seen.has(key)) {
+    const job = { key: key, make: make, ready: ready || null, body: !!body, done: false };
+    plan.seen.set(key, job); plan.page.push(job);
+  }
+  lotJob(plan, plan.seen.get(key));
 }
 // A plant near enough to the eye to be drawn whole (15j-byhand.js stepHandModels) is wanted whole at once.
 function _ahNear(plants, sc) {
@@ -193,8 +197,10 @@ function _ahNear(plants, sc) {
     return Math.hypot(p.x - e.x, dy, -p.y - e.z) < reach;
   });
 }
-// Those of `plan` near the eye, which stands somewhere now that did not when it was made (28h-quick.js yardFirst).
+// The eye stands somewhere now that did not when `plan` was made (28h-quick.js yardFirst): what is seen from there comes
+// first, and before that those of its plants that are near.
 function aheadNear(plan) {
+  _ahSort(plan);
   _ahAs(plan, () => {
     const sc = plan.sc, all = sc.plants || [];
     for (const b of handBuckets(plantsByKind(all.filter(standing)).byHand, sc.month || 6, all, sc.terrain || null).values())
@@ -211,6 +217,7 @@ function* _ahNeeds(plan) {
   const worn = (c) => { if (c) soonDrawn(c.geo, c.mat); };
   for (const b of handBuckets(byHand, month, all, terrain, true).values()) {
     yield;
+    lotFor(plan, b.plants);
     const of = { model: b.model.key };
     for (const part of HAND_PARTS) soonDrawn(lnPiece(part), handMaterial(part, b.surf, false, b.model));
     _ahGeo(plan, b.model, of, b.stage, b.v, 1, b.mh, b.mw);
@@ -234,10 +241,12 @@ function* _ahNeeds(plan) {
   };
   const wood = function* (buckets, archOf, tree) {
     yield;
+    lotFor(plan, null);
     const grown = aheadBodies(plan, buckets, tree);                    // by a thread (28gc-aheadwoody.js)
     for (const k in buckets) {
       yield;
-      const b = buckets[k], job = grown.get(k), spec = b.own && woodSpec(b.items[0], b.bark);
+      lotFor(plan, buckets[k].items);
+      const b = buckets[k], job = lotJob(plan, grown.get(k)), spec = b.own && woodSpec(b.items[0], b.bark);
       const barks = spec ? spec.looks.concat(spec.foot || []).map((L) => _ahBark(plan, L.sheet)) : null;
       _ahPage(plan, 'body|' + k, () => {
         const arch = archOf(b), geo = arch.foliageGeo, stem = arch.stemGeo || arch.branchGeo;       // which is there from now on, and says what its cards wear
@@ -253,18 +262,19 @@ function* _ahNeeds(plan) {
   yield* wood(treeBuckets(byKind.tree, month), treeArchOf, true);
   yield;
   yield* wood(shrubBuckets(byKind.shrub, month), shrubArchOf, false);
-  for (const p of byKind.vine) { parts(p); aheadTwiner(plan, p, month); }
+  for (const p of byKind.vine) { lotFor(plan, [p]); parts(p); aheadTwiner(plan, p, month); }
   yield;
   // The general bodies of the rest.
   for (const [buckets, archOf] of [[herbBuckets(byKind.herb), herbArchOf], [tuftBuckets(byKind.tuft), tuftArchOf]])
-    for (const k in buckets) _ahPage(plan, 'low|' + k, () => archOf(buckets[k]), null, true);
+    for (const k in buckets) { lotFor(plan, buckets[k].items); _ahPage(plan, 'low|' + k, () => archOf(buckets[k]), null, true); }
   for (const [layer, list, of] of [['grass', byKind.grass, (p) => aspectBucket(p, 'grass')], ['aquatic', byKind.aquatic, (p) => aspectBucket(p, 'aquatic')],
     ['horsetail', byKind.horsetail, horsetailBucket], ['ground', byKind.groundcover, groundcoverBucket]])
-    if (list.length) _ahPage(plan, 'layer|' + layer, () => {            // (which there are is the baked models' to say)
+    if (list.length) { lotFor(plan, list); _ahPage(plan, 'layer|' + layer, () => {            // (which there are is the baked models' to say)
       buildArchetypes();
       const many = _archMany[layer]();
       for (const p of list) { const v = ((of(p) % many) + many) % many; _ahPage(plan, layer + '|' + v, () => layerArch(layer, v)); }
-    }, null, true);
+    }, null, true); }
+  lotFor(plan, null);
 }
 
 // As if `plan`'s scene stood: what a month's colours and bare branches are read from (01d-season.js), and the Detail
@@ -280,18 +290,19 @@ function _ahAs(plan, fn) {
   }
 }
 // Until which build what is made for `sc` is wanted (15id-handgeo.js handAsked): one that is
-// waited for until its own, the second in a new yard, whose ground is shown first (28h-quick.js
-// yardFirst); of the rest the first since the last build is the likeliest.
+// waited for until its own, and in a new yard its ground is shown before it (28h-quick.js yardFirst), and what
+// is ready of its plants (28n-waves.js); of the rest the first since the last build is the likeliest.
 let _ahSince = -1, _ahFar = 0;
 function _ahSoon(sc, quiet) {
-  if (!quiet) return HAND_ASKS.build + (_qkNewYard(sc) ? 2 : 1);
+  if (!quiet) return HAND_ASKS.build + (_qkNewYard(sc) ? 2 + WAVES.most : _qkStandsBare() ? 1 + WAVES.most : 1);
   if (_ahSince !== HAND_ASKS.build) { _ahSince = HAND_ASKS.build; _ahFar = 1; }
   return HAND_ASKS.build + 1 / ++_ahFar;
 }
-// {sc, detail, soon, geos, page, steps, left, all, moved}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
+// {sc, detail, soon, geos, page, steps, left, all, moved, lots}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
 // It is found out over some frames (`steps`: what is left of that), but at once where nothing stands that ought to move.
 function aheadPlan(sc, quiet) {
-  const plan = { sc: sc, detail: DETAIL.wanted, quiet: !!quiet, soon: _ahSoon(sc, quiet), geos: [], page: [], seen: new Map(), steps: null, left: 0, all: 0, moved: performance.now() };
+  const plan = { sc: sc, detail: DETAIL.wanted, quiet: !!quiet, soon: _ahSoon(sc, quiet), geos: [], page: [], seen: new Map(), steps: null, left: 0, all: 0, moved: performance.now(),
+                 lots: !quiet && (_qkNewYard(sc) || _qkStandsBare()) ? [] : null, of: [] };
   plan.steps = _ahNeeds(plan);
   if (!quiet) _ahQueue = [];                                            // (a scene that is asked for goes before any that is not)
   if (!designGroup || _qkNewYard(sc)) _ahFind(plan, Infinity);
@@ -305,9 +316,13 @@ function _ahFind(plan, ms) {
   } catch (e) { plan.steps = null; _ahSay(e, 'a scene'); }
   plan.moved = t0;
   const jobs = plan.geos.slice(had).filter((j) => { j.quiet = plan.quiet; return j.ask && !j.has(); });
-  // The ground first, which is asked for twice; and the heaviest plants before the rest,
-  // so that no thread is left with one at the end.
-  if (jobs.length) _ahQueue = _ahQueue.concat(jobs).sort((a, b) => a.quiet - b.quiet || b.first - a.first);
+  if (jobs.length) { _ahQueue = _ahQueue.concat(jobs); _ahSort(plan); }
+}
+// The ground first, which is asked for twice; and the heaviest plants before the rest, so that no thread is left with
+// one at the end. Or, in a yard that is opened, what shows most of it for the least work (28n-waves.js).
+function _ahSort(plan) {
+  if (plan.lots && !plan.steps) lotsInOrder(plan);
+  _ahQueue.sort((a, b) => a.quiet - b.quiet || (a.lot || 0) - (b.lot || 0) || b.first - a.first);
 }
 // One that could not be asked until now: for a scene that is waited for, before all others.
 function _ahNow(job) {
@@ -353,21 +368,24 @@ function _ahPhotographed() {
 function aheadStep(plan, ms, models) {
   const t0 = performance.now(), alone = !_ahStart(), finding = plan.steps;
   if (finding) _ahFind(plan, ms / 2);
-  let left = plan.steps ? 1 : 0, did = finding ? 1 : 0, room = _ahPhotoRoom();
+  let did = finding ? 1 : 0, room = _ahPhotoRoom();
+  const left = [0, 0];                                                  // of the threads', and of the page's own
   const late = () => did && performance.now() - t0 > ms;
   const make = (j) => {
     did++;
+    plan.of = j.lots || [];                                             // (what it asks for on the way is for the same plants)
     try { _ahAs(plan, j.make); } catch (e) { _ahSay(e, j.key); }
+    plan.of = [];
     j.done = true;
   };
   for (const j of plan.geos) {
     if (j.done) continue;
     if (j.has()) { j.done = true; plan.moved = t0; continue; }
-    if (j.ask && (alone || _ahWrong.has(j.key)) && !late()) { make(j); plan.moved = t0; } else left++;
+    if (j.ask && (alone || _ahWrong.has(j.key)) && !late()) { make(j); plan.moved = t0; } else left[0]++;
   }
   for (const j of plan.page) {                                          // (a body adds its look to the end)
     if (j.done) continue;
-    if ((j.ready && !j.ready()) || (j.body && !models) || room < 1 || late()) { left++; continue; }
+    if ((j.ready && !j.ready()) || (j.body && !models) || room < 1 || late()) { left[1]++; continue; }
     const taken = HAND_PHOTO.taken;
     make(j); plan.moved = t0;
     if (HAND_PHOTO.taken > taken) room -= HAND_PHOTO.taken - taken;
@@ -376,8 +394,9 @@ function aheadStep(plan, ms, models) {
   if (HAND_PHOTO.taken > _ahTaken) { _ahTaken = HAND_PHOTO.taken; _ahPhotographed(); handTrims(plan.soon - HAND_ASKS.build); }
   _ahSend();
   askSoon();
-  plan.left = left; plan.all = Math.max(plan.all, plan.geos.length + plan.page.length);
-  return !left;
+  plan.left = left[0] + left[1] + (plan.steps ? 1 : 0); plan.all = Math.max(plan.all, plan.geos.length + plan.page.length);
+  wavePace(plan, t0, left);                                             // (28n-waves.js)
+  return !plan.left;
 }
 let _ahTaken = 0;
 

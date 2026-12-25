@@ -57,6 +57,8 @@ const _dryCol = new THREE.Color(0x8a7a3c);
 function standing(p) {
   return !p.gone && p.health_state !== 'dead';
 }
+// Or will as soon as it is made (V4.93, 28n-waves.js): it is in no picture yet, but nobody is put where it will be.
+function takesRoom(p) { return standing(p) || p.gone === 'coming'; }
 
 // `fallHex` (V2.29) is the species' own autumn colour from the seed data
 // (schema v47 fall_color) — an aspen's clear yellow, a dogwood's red, a

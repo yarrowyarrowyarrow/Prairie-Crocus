@@ -32,7 +32,7 @@ function buildWalkObstacles() {
   walkObstacles = [];
   const sc = lastSceneObj;
   if (!sc) return;
-  for (const p of (sc.plants || []).filter(standing)) {
+  for (const p of (sc.plants || []).filter(takesRoom)) {
     const h = p.height_m || 0;
     if (p.plant_type === 'tree') walkObstacles.push({ x: p.x, z: -p.y, r: 0.45 });
     else if (p.plant_type === 'shrub' && h > 1.2) walkObstacles.push({ x: p.x, z: -p.y, r: 0.4 });
@@ -81,7 +81,7 @@ function stageCeiling() {
   if (sc && sc !== _ceilingFor) {
     _ceilingFor = sc;
     let top = 0;
-    for (const p of (sc.plants || []).filter(standing)) top = Math.max(top, p.height_m || 0);
+    for (const p of (sc.plants || []).filter(takesRoom)) top = Math.max(top, p.height_m || 0);
     for (const b of sc.buildings || []) top = Math.max(top, b.height_m || 0);
     _ceilingM = top + 25;
   }

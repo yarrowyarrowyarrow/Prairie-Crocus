@@ -133,6 +133,7 @@ out.nearly = took.slice();
 took = []; keptForget(); slowly();
 permaOfferQuality(2); await half('January in the other');
 permaOfferQuality(0); out.mind = { making: !!_qkMaking }; Object.assign(STANDS, usual); await ready(0, 1, 'January, the third way');
+await until(() => !_qkWatch, 'that it was seen');       // (or the word of it comes while the next is on its way: V4.92's run on GitHub)
 out.mind.took = took; took = []; keptForget(); slowly();
 const stood = designGroup.id, shown = told.shown; builds = 0;
 permaOfferQuality(2); await half('January in the other again'); const animals = []; const setWild = rebuildWildlife; rebuildWildlife = function () { animals.push(1); return setWild.apply(this, arguments); };

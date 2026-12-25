@@ -57,7 +57,8 @@ function stepDetails() {
     aheadForget();                                   // and the months next to it are wanted in this one now
     if (_stNow && _stNow.quiet) standDrop(_stNow);
     const last = _qkOffer || _qkMaking || { sc: lastSceneObj }, same = (a, b) => a.plants === b.plants;                 // (the same list: 28j-named.js)
-    if (_qkMaking && same(_qkMaking.sc, lastSceneObj)) _qkUnmake();                      // only another Detail of what stands, that nobody wants any more
+    // Only another Detail of what stands, or some of the plants of a yard that is opened (28n-waves.js): nobody wants it any more.
+    if (_qkMaking && (_qkMaking.part || same(_qkMaking.sc, lastSceneObj))) _qkUnmake();
     // What will stand with no more said: another month that is nearly there is shown as it is, and then in this one.
     const [sc, detail] = _qkMaking ? [_qkMaking.sc, _stDetail(_qkMaking.stand)] : [lastSceneObj, DETAIL.now];
     if (same(sc, last.sc) && detail === q) _qkOffer = null;

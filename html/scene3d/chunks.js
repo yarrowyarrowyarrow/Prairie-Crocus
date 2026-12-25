@@ -411,6 +411,10 @@ window.SCENE3D_CHUNKS = [
   // V4.90 (F398): the whole plants that the eye comes near are grown by the threads.
   // 15j-byhand.js and 22k-woodyparts.js ask it from the loop, typeof-guarded.
   'scene3d/28m-near.js',
+  // V4.93 (F401): a yard that is opened shows its plants as they are made.
+  // 28g-ahead.js and 28h-quick.js call it, and nothing of a scene is offered before
+  // the page has loaded.
+  'scene3d/28n-waves.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

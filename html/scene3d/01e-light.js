@@ -116,7 +116,7 @@ function shadowPoints(sc, f, tH) {
     for (const [x, y] of b.ring || []) pts.push([x, tH(x, y) + (b.height_m || 0), y]);
   }
   for (const p of sc.plants || []) {
-    if (p.gone) continue;
+    if (p.gone && p.gone !== 'coming') continue;                         // (the light is laid for the whole yard from the start: 28n-waves.js)
     const r = (p.canopy_m || 0) / 2, h = tH(p.x, p.y) + (p.height_m || 0);
     pts.push([p.x - r, h, p.y - r], [p.x + r, h, p.y + r],
              [p.x - r, h, p.y + r], [p.x + r, h, p.y - r]);
