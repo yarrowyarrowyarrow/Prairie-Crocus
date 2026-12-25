@@ -182,10 +182,11 @@ function _qkShown() {
   if (typeof _bridge !== 'undefined' && _bridge && _bridge.sceneShown) _bridge.sceneShown();
 }
 
-function _qkWhat(was, sc) {
+function _qkWhat(was, sc, detail) {
   if (!was || _qkStandsBare()) return 'opening';
   if (was.month !== sc.month) return 'month';
   if (was.year !== sc.year) return 'year';
+  if (detail !== DETAIL.now) return 'detail';
   return !was.is_night !== !sc.is_night ? 'night' : 'yard';
 }
 
@@ -243,10 +244,11 @@ function takeOffer() {
   return true;
 }
 function _qkTake(o) {
-  const what = _qkWhat(lastSceneObj, o.sc), t0 = performance.now(), handed = o.stand && standHanded(o.stand);
+  const what = _qkWhat(lastSceneObj, o.sc, o.stand && !o.stand.failed ? _stDetail(o.stand) : DETAIL.wanted), t0 = performance.now(), handed = o.stand && standHanded(o.stand);
   if (what === 'opening') o.sc.ease_growth = false;                      // (there is nothing for it to grow from)
   window.permaSetScene(o.sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
+  detailSays();                                                          // (one that is on its way after it: 28l-detail.js)
   if (!handed || o.stand.lit !== _kpLit()) wantPrograms();               // (or its programs are there, and are those of this light)
   _qkTimeThis(what, o, t0);
 }
@@ -263,7 +265,7 @@ function _qkUnmake(again, sc) {
 // The month of `o`, the one offered, was kept as it stood, or is being put together already though nobody waited
 // for it: then it is the one that is being made, and there may be nothing left to do. (What was being made is not lost.)
 function _qkHad(o) {
-  if (!keptOf(o.sc) && !(_stNow && _stNow.quiet && !_stNow.failed && sameMonth(_stNow.sc, o.sc))) return;
+  if (!keptOf(o.sc) && !(_stNow && _stNow.quiet && !_stNow.failed && standIs(_stNow, o.sc))) return;
   _qkUnmake(false, o.sc);
   o.stand = standFor(o.sc);
   _qkOffer = null; _qkMaking = o;
@@ -353,7 +355,7 @@ function _qkTime(now) {
   const setScene = window.permaSetScene, setWild = window.permaSetWildlife;
   if (typeof setScene !== 'function') return;
   window.permaSetScene = function (sc) {
-    if (sc && sc.bounds && designGroup && sunMoved(lastSceneObj, sc)) { _qkLight(sc); return; }
+    if (sc && sc.bounds && designGroup && DETAIL.now === DETAIL.wanted && sunMoved(lastSceneObj, sc)) { _qkLight(sc); return; }
     if (_qkMaking && _qkMaking.sc === sc) { standNext(_qkMaking.stand); _qkMaking = null; }      // it is there, or nearly
     else {
       if (sc !== lastSceneObj) { _qkOffer = null; namedStop(); }         // asked for later than what waits
@@ -378,12 +380,13 @@ function _qkTime(now) {
     _qkHooksWait();
     if (sc.fetch) { namedComes(sc); return; }                            // where it lies, and not the thing itself
     namedStop();
-    if (designGroup && ((sameMonth(lastSceneObj, sc) && !_qkStandsBare()) || sunMoved(lastSceneObj, sc))) {      // it stands: the slider came back before another did
+    if (designGroup && DETAIL.now === DETAIL.wanted
+        && ((sameMonth(lastSceneObj, sc) && !_qkStandsBare()) || sunMoved(lastSceneObj, sc))) {                  // it stands: the slider came back before another did
       _qkOffer = null; _qkUnmake(false, sc); aheadForget(); _qkLight(sc, true); _qkShown();
       return;
     }
     // Or it is on its way already: the slider came back to it, or the window was opened while it was being made ready.
-    const coming = [_qkMaking, _qkOffer].find((o) => o && sameMonth(o.sc, sc));
+    const coming = _qkMaking && standIs(_qkMaking.stand, sc) ? _qkMaking : _qkOffer && sameMonth(_qkOffer.sc, sc) ? _qkOffer : null;
     if (coming) {
       if (coming === _qkMaking) _qkOffer = null;
       if (sc.ease_growth) coming.sc.ease_growth = true;
@@ -428,15 +431,6 @@ function _qkTime(now) {
   const putSun = window.permaSetSun;
   if (typeof putSun === 'function') {
     window.permaSetSun = function () { _qkGlide = null; return putSun.apply(this, arguments); };
-  }
-  // Another detail is made of other things.
-  const setQuality = window.permaSetQuality;
-  if (typeof setQuality === 'function') {
-    window.permaSetQuality = function () {
-      const out = setQuality.apply(this, arguments);
-      if (_qkOffer) _qkOffer.plan = null;
-      return out;
-    };
   }
   // A picture is of what was asked for, whether or not it stands yet.
   const snap = window.permaSnapshot;

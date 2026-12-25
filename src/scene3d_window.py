@@ -583,10 +583,11 @@ class Scene3DWindow(QWidget):
             pass
 
     def _on_detail(self, level: int):
-        """Detail combo → viewer quality. The viewer re-renders the current
-        scene at the new density itself (build-time only)."""
+        """Detail combo → viewer quality. The viewer makes the scene again at
+        the new density itself, beside the one that stands (V4.90)."""
         QSettings().setValue(_DETAIL_KEY, int(level))
         self.viewer.set_quality(level)
+        make_flow.another_detail(self)
 
     # ── "Fly as a pollinator" (F37 increment 2; butterflies/moths V2.12) ──
     # The list is the Fly door's short one since V4.03

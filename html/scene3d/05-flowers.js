@@ -597,15 +597,11 @@ window.permaModelsReady = function () {
 function disposeDesignGroup(group, living) { if (group) atOnce(disposeSteps(group, living)); }
 // What the builders keep from scene to scene, and nobody throws away with one: {geo, mat}.
 function buildersKeep() {
-  const geo = new Set(), mat = new Set(MATS ? Object.values(MATS) : []);
-  for (const a of TREE_CACHE.values()) { geo.add(a.branchGeo); geo.add(a.foliageGeo); }
   // Every shared archetype is reused across rebuilds and must NOT be disposed:
-  // all ARCH variant arrays (peren/ground/grass/aquatic — iterate so adding or
-  // removing a category never breaks this), and the per-genus shrub cache
-  // (V1.94: shrubs moved out of ARCH into SHRUB_CACHE).
-  if (ARCH) for (const arr of Object.values(ARCH)) for (const g of arr) geo.add(g);
-  for (const a of SHRUB_CACHE.values()) { geo.add(a.foliageGeo); geo.add(a.stemGeo); }
-  for (const g of HERB_CACHE.values()) geo.add(g);
+  // the trees', the shrubs' and the herbs' bodies and all ARCH variant arrays, of
+  // each Detail that has any (04-quality.js bodiesHeld).
+  const geo = new Set(bodiesHeld()), mat = new Set();
+  for (const mats of [MATS, ...DETAIL.mats]) if (mats) for (const m of Object.values(mats)) mat.add(m);
   for (const k in GEO) geo.add(GEO[k]);
   // GLB master geometries (09-models.js) survive cache clears — a quality (or
   // models-ready) rebuild clears the caches above, but the masters are re-served.
@@ -689,6 +685,7 @@ window.permaSetScene = function (sc) {
     designGroup = new THREE.Group();
     scene.add(designGroup);
     if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.by = new Set();
+    DETAIL.now = DETAIL.wanted;
     sceneSays(sc);
   }
   // The site's real wind for this month, and the lee of its own windbreaks
@@ -745,24 +742,16 @@ function placeShadow(sc, moved) {
   fitShadow(sc.bounds);
 }
 
-// Detail / quality knob (V1.94): 0 Stylised · 1 Balanced · 2 Lifelike. Drops the
-// cached archetypes (their density AND, at level 0, their whole construction
-// depend on QUALITY) and re-renders the current scene. Build-time only —
-// per-frame cost is unchanged.
+// Detail / quality knob (V1.94): 0 Stylised · 1 Balanced · 2 Lifelike. Lets the
+// other's bodies go (their density AND, at level 0, their whole construction
+// depend on it) and builds the current scene again, at once: for a test, a probe
+// and a still. The app's window asks for one with permaOfferQuality (28l-detail.js).
+// Build-time only — per-frame cost is unchanged.
 window.permaSetQuality = function (level) {
   const q = Math.max(0, Math.min(2, level | 0));
-  if (q === QUALITY) return;
-  QUALITY = q;
-  // Level 0 is a STYLE, not a thinning (V2.34) — it skips the baked GLB library
-  // and the surface textures, so the shared materials have to go with the
-  // archetypes. Leaving MATS standing was the bug this line exists to prevent:
-  // the scene would rebuild as faceted masses still wearing veined leaf shaders.
-  setStylised(q === 0);
-  MATS = null;
-  TREE_CACHE.clear();
-  SHRUB_CACHE.clear();
-  HERB_CACHE.clear();
-  ARCH = null;
+  if (q === DETAIL.now && q === DETAIL.wanted) return;
+  DETAIL.now = DETAIL.wanted = q;                  // 04-quality.js
+  bodiesLetGo(new Set([q]));
   if (lastSceneObj) permaSetScene(lastSceneObj);   // same origin → camera stays put
 };
 

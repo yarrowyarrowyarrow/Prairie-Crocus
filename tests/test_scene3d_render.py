@@ -317,11 +317,10 @@ class StylisedModeTest(unittest.TestCase):
         self.assertIn("STYLISED ? '|s' : ''", surface,
                       "surfaceMaterial's cache key stopped naming the mode, so "
                       "one style would be served the other's materials")
-        flowers = _read_js("05-flowers.js")
-        self.assertIn("setStylised(q === 0)", flowers,
-                      "permaSetQuality no longer flips the style")
-        self.assertIn("MATS = null", flowers,
-                      "permaSetQuality drops the archetype caches but not MATS "
+        self.assertIn("setStylised(q === 0)", quality,
+                      "a change of Detail no longer flips the style")
+        self.assertIn("MATS = DETAIL.mats[+STYLISED]", quality,
+                      "a change of Detail brings its own bodies but not its MATS "
                       "— the scene would rebuild as faceted masses still "
                       "wearing veined leaf shaders")
 

@@ -35,7 +35,7 @@ _NOBODYS = {
     **dict.fromkeys(("DETAIL_TEX", "_leafNetTex", "GROUND_DORMANT_MAT", "GROUND_MAT", "GROUND_SNOW_MAT", "_sidingTex", "_gdPhoto", "_WIRE", "_TF_ICO",
                      "_TF_OCT", "ARCH", "MATS", "SHADOW_TEX", "FLOWER_QUAD", "FLOWER_TEX", "_nightQuad", "FRUIT_TEX", "_STAMEN_GEO", "_BACK_MAT",
                      "_STALK_GEO", "_hdSamples", "_hdCardScene", "_hdHalver", "_hdReader", "_HAND_FUZZ", "_spCan", "BARK_VIEW"), _MADE_ONCE),
-    **dict.fromkeys(("GROUND_U.uGdWide", "_LT.uLtFace", "_LT.uLtSize", "_WT.uWtStones", "_WT.uWtStone"), _MADE_ONCE),
+    "GROUND_U.uGdWide": _MADE_ONCE,
     **dict.fromkeys(("_FRINGE", "_wtOf", "_WT.uWtFar", "_WT.uWtBox"), _THE_YARDS),
     **dict.fromkeys(("renderer", "_hdFloor", "_hdLeafy", "_hdRoomsOut", "_wpSheet", "_wpT"), _ONE_STEPS),
     **dict.fromkeys(("_stNow", "_kpAll"), _OF_THEM_ALL),

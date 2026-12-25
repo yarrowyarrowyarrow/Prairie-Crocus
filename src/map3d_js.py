@@ -403,10 +403,11 @@ def set_door(name: str) -> str:
 
 def set_quality(level: int) -> str:
     """JS to set the viewer's geometry detail (0 Stylised · 1 Balanced · 2 Lifelike). The
-    viewer drops its archetype caches and re-renders the current scene at the new
-    density (build-time only). Guarded with ``&&`` so it's a no-op until the scene
-    registers ``window.permaSetQuality``."""
-    return ("window.permaSetQuality && window.permaSetQuality("
+    yard is made in it beside the picture that stands, and takes its place when it is
+    there (V4.90, ``28l-detail.js``); with nothing standing yet, what comes is made in it
+    from the start. Guarded with ``&&`` so it's a no-op until the scene registers
+    ``window.permaOfferQuality``."""
+    return ("window.permaOfferQuality && window.permaOfferQuality("
             f"{int(level)});")
 
 

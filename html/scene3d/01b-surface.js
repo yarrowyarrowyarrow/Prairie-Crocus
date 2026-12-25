@@ -578,14 +578,8 @@ function surfaceMaterial(preset, cls, vc, cut, relief) {
 // permanent GLB fallback and makeFoliageMass survived at one call site — so the
 // mode is a switch, not a second renderer.
 let STYLISED = false;
-function setStylised(on) {
-  const v = !!on;
-  if (v === STYLISED) return false;
-  STYLISED = v;
-  // Materials are cached per (preset × class × vertex-colour) and the mode is
-  // now part of that identity; without the flush the scene would rebuild its
-  // geometry in the new style wearing the old style's materials.
-  for (const k in _MAT_CACHE) delete _MAT_CACHE[k];
-  return true;
-}
+// Materials are cached per (preset × class × vertex-colour × style): two styles
+// may stand beside each other (04-quality.js DETAIL, V4.90), and neither wears the
+// other's.
+function setStylised(on) { STYLISED = !!on; }
 window.permaStylised = () => STYLISED;

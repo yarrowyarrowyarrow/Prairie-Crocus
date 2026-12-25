@@ -27,6 +27,62 @@ function qn(n) {                      // scale + round a count, never below 1
 // exercised, never a second renderer that rots.
 function useGLB() { return !STYLISED; }
 
+// ── one Detail beside another (V4.90, F398) ─────────────────────────────────
+// A change of it is made beside the picture that stands (28l-detail.js), so for a
+// while there are two. `now` is the one that what stands is drawn in, or what is
+// being built: QUALITY, STYLISED, and what is made once for all the plants of a
+// Detail, which is kept here while the other's is in its place. `wanted` is the
+// one last chosen, and what is begun from then on is made in it.
+const DETAIL = {
+  wanted: QUALITY,
+  mats: [null, null], arch: [null, null, null],      // MATS, drawn as itself and Stylised; ARCH of each
+  made: new Set([QUALITY]),                          // those that something may have been made in
+  get now() { return QUALITY; },
+  set now(q) {
+    if (q === QUALITY) return;
+    DETAIL.mats[+STYLISED] = MATS; DETAIL.arch[QUALITY] = ARCH;
+    QUALITY = q; setStylised(q === 0);               // level 0 is a STYLE, not a thinning (V2.34)
+    MATS = DETAIL.mats[+STYLISED]; ARCH = DETAIL.arch[q];
+    DETAIL.made.add(q);
+  },
+};
+// `fn` as if what stands were drawn in `q`.
+function detailAs(q, fn) {
+  const was = DETAIL.now;
+  DETAIL.now = q;
+  try { return fn(); } finally { DETAIL.now = was; }
+}
+// The bodies the caches hold, of Detail `q` or of every one. (Every key of theirs ends with its Detail.)
+function bodiesHeld(q) {
+  const out = [], add = (a) => { for (const g of a.isBufferGeometry ? [a] : Object.values(a)) if (g && g.isBufferGeometry) out.push(g); };
+  for (const all of [TREE_CACHE, SHRUB_CACHE, HERB_CACHE]) for (const [key, a] of all) if (q == null || key.endsWith('q' + q)) add(a);
+  [0, 1, 2].forEach((d) => { const arch = d === QUALITY ? ARCH : DETAIL.arch[d]; if (arch && (q == null || q === d)) for (const list of Object.values(arch)) list.forEach((g) => g && add(g)); });
+  return out;
+}
+// The bodies are other than they were: the baked models have come (09-models.js).
+function bodiesForget() {
+  TREE_CACHE.clear(); SHRUB_CACHE.clear(); HERB_CACHE.clear();
+  ARCH = null; DETAIL.arch.fill(null);
+}
+// Those of every Detail but `stays` go, the graphics card's copies with them.
+function bodiesLetGo(stays) {
+  const gone = [];
+  for (const q of DETAIL.made) {
+    if (stays.has(q)) continue;
+    gone.push(...bodiesHeld(q));
+    for (const all of [TREE_CACHE, SHRUB_CACHE, HERB_CACHE, TUFT_CACHE]) for (const key of [...all.keys()]) if (key.endsWith('q' + q)) all.delete(key);
+    DETAIL.arch[q] = null;
+    if (q === QUALITY) ARCH = null;
+  }
+  DETAIL.made = new Set(stays);
+  const { geo } = buildersKeep();                    // (a baked model's is every Detail's: 05-flowers.js)
+  for (const g of gone) {
+    if (geo.has(g)) continue;
+    g.dispose();
+    for (const read of [_TIP_CACHE, _CROWN_CACHE, _VPROF]) read.delete(g.uuid);          // what was read off it (15b-anchors.js, 22-vines.js)
+  }
+}
+
 // One low-poly foliage mass — a faceted icosahedron (not a smooth sphere)
 // squashed to an ellipsoid by `shape`, so a clump reads as angular leaf masses
 // rather than blobs while staying very cheap (20 faces).

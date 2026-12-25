@@ -261,13 +261,15 @@ function* _ahNeeds(plan) {
     }, null, true);
 }
 
-// As if `plan`'s scene stood: what a month's colours and bare branches are read from (01d-season.js).
+// As if `plan`'s scene stood: what a month's colours and bare branches are read from (01d-season.js), and the Detail
+// that it is made in (04-quality.js).
 function _ahAs(plan, fn) {
-  const was = [sceneSeason, sceneMonth, sceneNight], sc = plan.sc;
+  const was = [sceneSeason, sceneMonth, sceneNight, DETAIL.now], sc = plan.sc;
   sceneSeason = sc.season || null; sceneMonth = sc.month || 6; sceneNight = !!sc.is_night;
+  DETAIL.now = plan.detail;
   HAND_ASKS.soon = plan.soon;
   try { return fn(); } finally {
-    [sceneSeason, sceneMonth, sceneNight] = was;
+    [sceneSeason, sceneMonth, sceneNight, DETAIL.now] = was;
     HAND_ASKS.soon = 0;
   }
 }
@@ -280,10 +282,10 @@ function _ahSoon(sc, quiet) {
   if (_ahSince !== HAND_ASKS.build) { _ahSince = HAND_ASKS.build; _ahFar = 1; }
   return HAND_ASKS.build + 1 / ++_ahFar;
 }
-// {sc, soon, geos, page, steps, left, all, moved}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
+// {sc, detail, soon, geos, page, steps, left, all, moved}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
 // It is found out over some frames (`steps`: what is left of that), but at once where nothing stands that ought to move.
 function aheadPlan(sc, quiet) {
-  const plan = { sc: sc, quiet: !!quiet, soon: _ahSoon(sc, quiet), geos: [], page: [], seen: new Map(), steps: null, left: 0, all: 0, moved: performance.now() };
+  const plan = { sc: sc, detail: DETAIL.wanted, quiet: !!quiet, soon: _ahSoon(sc, quiet), geos: [], page: [], seen: new Map(), steps: null, left: 0, all: 0, moved: performance.now() };
   plan.steps = _ahNeeds(plan);
   if (!quiet) _ahQueue = [];                                            // (a scene that is asked for goes before any that is not)
   if (!designGroup || _qkNewYard(sc)) _ahFind(plan, Infinity);

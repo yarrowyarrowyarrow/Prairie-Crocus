@@ -284,5 +284,7 @@ function snowOnRoofs(group, roofs) {
 // 'field' the open ground's beyond it.
 function snowMat(look, opts) {
   const key = 'snow|' + look + (opts ? '|both' : '') + QUALITY;
-  return SITE_MATS[key] || (SITE_MATS[key] = groundMaterial(look, false, opts || { side: THREE.FrontSide }));
+  const mat = SITE_MATS[key] || groundMaterial(look, false, opts || { side: THREE.FrontSide });
+  if (mat) SITE_MATS[key] = mat;                             // (Stylised has none)
+  return mat;
 }

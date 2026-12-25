@@ -44,6 +44,7 @@ const STANDS = {
 // [read it, put it, what a month begins with]
 const _ST_OWN = [
   [() => designGroup, (v) => { designGroup = v; }, () => new THREE.Group()],
+  [() => DETAIL.now, (v) => { DETAIL.now = v; }, () => DETAIL.wanted],   // and what its plants' bodies share with it (04-quality.js)
   [() => plantsGroup, (v) => { plantsGroup = v; }, () => null],
   [() => _near, (v) => { _near = v; }, () => null],                      // which of its plants the eye is near
   [() => _hand, (v) => { _hand = v; }, () => null],
@@ -97,9 +98,12 @@ function _stPut(s) {
   for (const [m, r, g, b] of s.looks) { m.color.r = r; m.color.g = g; m.color.b = b; }
 }
 function _stFresh() { return { own: _ST_OWN.map(([, , fresh]) => fresh()), told: _stTold().map(([, fresh]) => fresh()), looks: [] }; }
-const _ST_AT = { group: 0, by: _ST_OWN.findIndex(([get]) => /\.by$/.test(String(get).trim())) };
+const _ST_AT = { group: 0, detail: 1, by: _ST_OWN.findIndex(([get]) => /\.by$/.test(String(get).trim())) };
 function _stGroup(st) { return st.state.own[_ST_AT.group]; }
 function _stBy(st) { return st.state.own[_ST_AT.by]; }
+function _stDetail(st) { return st.state.own[_ST_AT.detail]; }
+// Whether `st`, which does not stand, is `sc`'s month in the Detail that is wanted.
+function standIs(st, sc) { return sameMonth(st.sc, sc) && _stDetail(st) === DETAIL.wanted; }
 
 // `fn` as if `st` stood.
 let _stUnder = null;                     // the standing month's, while another is in its place
@@ -137,12 +141,12 @@ function standFor(sc, want) {
     if (_stNow) standDrop(_stNow);
     keptOut(kept); _stNow = kept;
   }
-  const st = kept || (_stNow && !_stNow.failed && sameMonth(_stNow.sc, sc) ? _stNow : standBegin(sc));
+  const st = kept || (_stNow && !_stNow.failed && standIs(_stNow, sc) ? _stNow : standBegin(sc));
   return Object.assign(st, { sc: sc, quiet: !!want, want: want || 0 });
 }
 // Nobody waits for it any more, for `sc` is to stand, or does: it may be wanted all the same.
 function standLater(st, sc) {
-  if (!KEPT.mb || st.failed || !sc || sc.of == null || sc.of !== st.sc.of) { standDrop(st); return; }
+  if (!KEPT.mb || st.failed || !sc || !_kpBeside(st, sc, DETAIL.wanted)) { standDrop(st); return; }
   st.quiet = true; st.want = KEPT.back / _kpFar(st.sc, sc);
 }
 // What there is to hand over: every mesh of it that the standing month is not drawn with.
@@ -255,7 +259,7 @@ function standTake(sc) {
   if (designGroup) {                     // it is kept as it is (28k-kept.js), or taken apart
     scene.remove(designGroup);
     Object.assign(stood, { sc: lastSceneObj, state: _stHas(), lit: _kpLit(), at: 0 });
-    if (!keepStood(stood, sc)) _stApart(stood);
+    if (!keepStood(stood, sc, _stDetail(st))) _stApart(stood);
   }
   _stPut(st.state);
   st.state = null;
@@ -269,8 +273,10 @@ function standTake(sc) {
   if (_near) _near.last = -1e9;
   return true;
 }
-// The one permaSetScene is about to be asked for; and whether the graphics card has been given all of it.
+// The one permaSetScene is about to be asked for, and the Detail that comes with it; and whether the graphics card
+// has been given all of it.
 function standNext(st) { _stTaken = st; }
+function standComes() { return _stTaken ? _stDetail(_stTaken) : DETAIL.wanted; }
 function standHanded(st) { return !st.steps && !st.failed && !!st.meshes && st.warm >= st.meshes.length; }
 // One that nobody waits for any more.
 function standDrop(st) {
@@ -319,7 +325,7 @@ function stepStands() {
   const t0 = performance.now();
   do if (_stGoing[0].steps.next().done) _stGoing.shift(); while (_stGoing.length && performance.now() - t0 < STANDS.apart);
 }
-// Another detail, other bodies, or the graphics card gone: none of it is right any more.
+// Other bodies, or the graphics card gone: none of it is right any more.
 function standsForget() {
   standDrop(_stNow); keptForget();
   for (const g of _stGoing.splice(0)) atOnce(g.steps);

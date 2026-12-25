@@ -24,8 +24,10 @@
 //     with the state its builders left (28i-stands.js), under the light of the hour
 //     it is wanted at. The plants near the eye are chosen again, for the eye has moved.
 //
-// They are kept for one state of the design. When it changes, or the detail, or the
-// bodies of its plants, or the graphics card is taken away, all of them go.
+// They are kept for one state of the design. When it changes, or the bodies of its
+// plants do, or the graphics card is taken away, all of them go. Of another Detail
+// only this same month is kept, for whoever changes it back to compare the two
+// (V4.90, 28l-detail.js), and what its plants' bodies weigh is counted as its own.
 
 const KEPT = {
   most: 24,                 // months and years kept at the most: every one a slider can reach from here in one move
@@ -38,13 +40,13 @@ let _kpAll = [];                         // the stands kept (28i-stands.js), wit
 // Whether two scenes are one month of one state of the yard, which the window says (`of`, 28j-named.js): one that is
 // sent whole does not say, and is nobody's.
 function sameMonth(a, b) { return !!a && !!b && a.of != null && a.of === b.of && a.year === b.year && a.month === b.month; }
-function keptOf(sc) { return _kpAll.find((st) => sameMonth(st.sc, sc)) || null; }
+function keptOf(sc) { return _kpAll.find((st) => standIs(st, sc)) || null; }
 function keptOut(st) { _kpAll = _kpAll.filter((k) => k !== st); }
 // The scene that a note of the window's is of (28j-named.js), where the month that stands or one that is kept still has it.
 function keptScene(note) {
   if (sameMonth(lastSceneObj, note) && !_qkStandsBare()) return lastSceneObj;
-  const st = keptOf(note);
-  return st && st.sc;
+  const st = _kpAll.find((k) => sameMonth(k.sc, note));
+  return st ? st.sc : null;
 }
 
 // ── set aside ───────────────────────────────────────────────────────────────
@@ -56,9 +58,11 @@ function keepAside(st, want) {
   _kpAll.push(st);
   _kpWanted(st, HAND_ASKS.build);
 }
-// From standTake (28i-stands.js): `st` stood until now, and `sc` takes its place. True where it is kept.
-function keepStood(st, sc) {
-  if (!KEPT.mb || !st.sc || st.sc.of == null || st.sc.of !== sc.of || _qkStandsBare()) return false;
+// Whether `st` is worth having beside `sc`, drawn in `detail`.
+function _kpBeside(st, sc, detail) { return !!st.sc && st.sc.of != null && st.sc.of === sc.of && (_stDetail(st) === detail || sameMonth(st.sc, sc)); }
+// From standTake (28i-stands.js): `st` stood until now, and `sc` takes its place, in `detail`. True where it is kept.
+function keepStood(st, sc, detail) {
+  if (!KEPT.mb || _qkStandsBare() || !_kpBeside(st, sc, detail)) return false;
   keepAside(st, KEPT.back);
   return true;
 }
@@ -72,7 +76,7 @@ function _kpFar(a, b) {
 // the rest each is wanted as it is near.
 function keptAround(sc) {
   for (const st of _kpAll.concat(_stNow && _stNow.quiet ? [_stNow] : [])) {
-    if (st.sc.of !== sc.of) { standDrop(st); continue; }
+    if (!_kpBeside(st, sc, standComes())) { standDrop(st); continue; }
     st.want = KEPT.back / _kpFar(st.sc, sc);
     _kpWanted(st, HAND_ASKS.build + 1);
   }
@@ -120,9 +124,9 @@ function keptForget() {
 // Megabytes that are a month's alone: its rows of plants, its ground, and what the ground is told; and as much
 // again for the objects that hold them (the example park's August: 16.5 of numbers, 29 in all).
 function _kpWeigh(st) {
-  const theirs = new Set(), mine = new Set();
+  const theirs = new Set(), mine = new Set(), other = new Set(_stDetail(st) === DETAIL.now ? [] : bodiesHeld(_stDetail(st)));
   const each = (g, fn) => { for (const name in g.attributes) fn(g.attributes[name]); if (g.index) fn(g.index); };
-  for (const g of buildersKeep().geo) if (g) each(g, (a) => theirs.add(a));                   // 05-flowers.js
+  for (const g of buildersKeep().geo) if (g && !other.has(g)) each(g, (a) => theirs.add(a));  // 05-flowers.js
   let n = 0;
   const add = (a) => { if (a && a.array && !theirs.has(a) && !mine.has(a)) { mine.add(a); n += a.array.byteLength; } };
   _stGroup(st).traverse((o) => {
@@ -133,10 +137,11 @@ function _kpWeigh(st) {
   return 2 * n / 1e6;
 }
 // From the loop (28i-stands.js stepStands): what was set aside is weighed, one to a frame, and the
-// least wanted go where they are too many or too much.
+// least wanted go where they are too many or too much; and then the bodies nothing is drawn with (28l-detail.js).
 function stepKept() {
   const st = _kpAll.find((k) => k.mb == null), over = () => _kpAll.length > KEPT.most || _kpAll.reduce((n, k) => n + k.mb, 0) > KEPT.mb;
   if (st) { st.mb = _kpWeigh(st); handTrims(); } else if (_kpAll.length && over()) standDrop(_kpAll.reduce((a, b) => (b.want < a.want ? b : a)));
+  else if (typeof stepDetails === 'function') stepDetails();
 }
 // All that those are drawn with, a list for each (28i-stands.js _stLiving). None of it changes while it waits.
 function keptWears() { return _kpAll.map((st) => st.wears || (st.wears = _stWears(_stGroup(st)))); }
@@ -145,5 +150,5 @@ aheadBudget();                           // (28g-ahead.js: everything that keeps
 
 // For the frame-rate readout and a probe.
 function keptNow() {
-  return _kpAll.map((st) => ({ year: st.sc.year, month: st.sc.month, want: st.want, mb: st.mb, whole: standHanded(st) }));
+  return _kpAll.map((st) => ({ year: st.sc.year, month: st.sc.month, detail: _stDetail(st), want: st.want, mb: st.mb, whole: standHanded(st) }));
 }

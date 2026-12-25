@@ -506,6 +506,15 @@ def show(win, made: Made, *, now: bool = False) -> None:
     settle_flow.after_push(win, now=now, first=first)
 
 
+def another_detail(win) -> None:
+    """The page makes what stands again, in another Detail (V4.90): the months
+    next to it are wanted in that one too, once it is there."""
+    from src import scene3d_ahead_flow as ahead_flow
+    if _stands(win):
+        win._page_busy = True
+        ahead_flow.after_push(win)
+
+
 def _missed(win) -> None:
     """The page could not fetch what it was told of: it is sent whole, as every
     scene and its cards were until V4.88. (The page came from the same server,

@@ -131,7 +131,7 @@ function litterYard(sc) {
 
 // ── the sheet ───────────────────────────────────────────────────────────────
 
-const _LT = { uLtFace: { value: null }, uLtYard: { value: null }, uLtBox: { value: new THREE.Vector4() }, uLtOld: { value: 0.3 }, uLtSize: { value: new THREE.Vector4() } };
+const _LT = { uLtYard: { value: null }, uLtBox: { value: new THREE.Vector4() }, uLtOld: { value: 0.3 } };      // (and of the square itself uLtFace, uLtSize: litterMat)
 const _LT_PARS = `varying vec3 vLtW;
 uniform sampler2D uLtFace, uLtYard, uGdWide, uGdShade; uniform vec4 uLtBox, uLtSize, uGdShadeBox; uniform float uLtOld, uGdNear;      // size: 1 / side, texels a metre, 0, 0
 // One laying of leaves: the colour of the one at \`at\`, and whether it is there.
@@ -173,11 +173,12 @@ function litterMat() {
   const key = 'litter' + QUALITY; let mat = SITE_MATS[key];
   if (mat) return mat;
   const made = groundSquare('litter'); if (!made) return null;
-  _gdWide(); _LT.uLtFace.value = made.face; _LT.uLtSize.value.set(1 / made.size, made.map.image.width / made.size, 0, 0);
+  _gdWide();
+  const its = { uLtFace: { value: made.face }, uLtSize: { value: new THREE.Vector4(1 / made.size, made.map.image.width / made.size, 0, 0) } };      // (one Detail's is not the other's)
   mat = SITE_MATS[key] = new THREE.MeshLambertMaterial(Object.assign({ map: made.map, side: THREE.DoubleSide }, _gdBlend(), _sitePulled()));
   mat.userData.look = 'litter';
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, GROUND_U, _LT);
+    Object.assign(shader.uniforms, GROUND_U, _LT, its);
     shader.vertexShader = 'varying vec3 vLtW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLtW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + _LT_PARS).replace('#include <map_fragment>', _LT_MAP)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

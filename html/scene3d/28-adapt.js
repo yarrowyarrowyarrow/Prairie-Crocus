@@ -35,9 +35,9 @@ const DETAIL_FPS = 15;
 const SETTLE_MS = 2000;         // after a scene push, before counting
 const WINDOW_MS = 3000;         // frames are counted over this long
 const AFTER_STEP_MS = 1500;     // after a rung, before counting again
-// Shadows and detail recompile every material (detail rebuilds the plants
-// too): measured on llvmpipe, the count right after a shadow change read 2.5
-// frames a second where the view settled at 6.
+// Shadows recompile every material, and another detail is other plants: measured
+// on llvmpipe, the count right after a shadow change read 2.5 frames a second
+// where the view settled at 6.
 const AFTER_RECOMPILE_MS = 4000;
 const RUNGS = ['pixels', 'shadows', 'ground', 'fewer_pixels', 'detail'];
 
@@ -105,7 +105,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       return { ratio: renderer.getPixelRatio(),
                soft: renderer.shadowMap.type === THREE.PCFSoftShadowMap,
                ground: typeof GROUND_U !== 'undefined' && QUALITY > 0 && GROUND_U.uGdNear.value > 0,
-               quality: typeof QUALITY === 'undefined' ? 0 : QUALITY };
+               quality: typeof DETAIL === 'undefined' ? 0 : DETAIL.wanted };
     }
 
     function take(rung) {
@@ -129,8 +129,8 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       }
       if (rung === 'ground') GROUND_U.uGdNear.value = 0;
       if (rung === 'detail' && typeof window.permaSetQuality === 'function') {
-        const q = Math.max(0, QUALITY - 1);
-        window.permaSetQuality(q);
+        const q = Math.max(0, DETAIL.wanted - 1);
+        (window.permaOfferQuality || window.permaSetQuality)(q);      // beside the one that stands (28l-detail.js, V4.90)
         document.title = 'prairie-crocus:detail:' + q + ':' + Date.now();
       }
       state.stepAt = performance.now();

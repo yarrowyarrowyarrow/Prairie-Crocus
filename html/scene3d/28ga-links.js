@@ -124,7 +124,7 @@ function askSoon() {
 // for them, each in a scene with no light in it, onto something that is not the screen.
 function askCameras() {
   _lnKnown = new WeakSet(); _lnSoon = [];
-  if (!_lnBeside() || QUALITY === 0) return 0;
+  if (!_lnBeside() || DETAIL.wanted === 0) return 0;
   const stage = new THREE.Scene(), keep = renderer.getRenderTarget(), had = (renderer.info.programs || []).length, half = _hdHalves().mat;
   _lnCameras = { ground: [_gdCameras().mat], sprig: [_spPhotoLeaf(), _spPhotoWood(), half], plant: HAND_PARTS.map((part) => _hdPhotoMaterial(part)) };
   for (const mat of [..._lnCameras.ground, ..._lnCameras.sprig]) stage.add(new THREE.Mesh(lnPiece(), mat));
@@ -141,8 +141,8 @@ function askCameras() {
 }
 // What the ground of a yard on its way is drawn with (28gb-aheadground.js's yardMaterials).
 function askYard(sc) {
-  if (!_lnBeside() || QUALITY === 0) return;
-  const mats = yardMaterials(sc), some = mats.map((mat) => new THREE.Mesh(lnPiece(), mat));
+  if (!_lnBeside() || DETAIL.wanted === 0) return;
+  const mats = detailAs(DETAIL.wanted, () => yardMaterials(sc)), some = mats.map((mat) => new THREE.Mesh(lnPiece(), mat));
   _lnAsk((fn) => some.forEach(fn));      // (and held from here on, so its material can go)
   for (const mat of mats) if (mat.userData.nothing) mat.dispose();
 }

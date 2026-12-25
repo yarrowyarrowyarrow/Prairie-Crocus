@@ -102,7 +102,7 @@ function buildShore(group, s, terrain, month) {
 // ── what is round it ────────────────────────────────────────────────────────
 
 const _WT = { uWtFar: { value: null }, uWtBox: { value: new THREE.Vector4() }, uWtA: { value: Array.from({ length: POND_WATER.most }, () => new THREE.Vector4()) },
-              uWtB: { value: Array.from({ length: POND_WATER.most }, () => new THREE.Vector4()) }, uWtN: { value: 0 }, uWtStones: { value: null }, uWtStone: { value: 1 } };
+              uWtB: { value: Array.from({ length: POND_WATER.most }, () => new THREE.Vector4()) }, uWtN: { value: 0 } };      // (and of the stones under it uWtStones, uWtStone: waterMat)
 
 // Each as eight numbers. What is round: its place, half its width, its height, its
 // colour, and what it is (0 blades, 1 a tree with a trunk, 2 a bush, 3 a spire; a
@@ -251,12 +251,13 @@ function waterMat() {
   const key = 'water|' + QUALITY; let mat = SITE_MATS[key];
   if (mat) return mat;
   const stones = groundSquare('shore'); if (!stones) return null;
-  _gdWide(); _WT.uWtStones.value = stones.map; _WT.uWtStone.value = 1 / stones.size;
+  _gdWide();
+  const its = { uWtStones: { value: stones.map }, uWtStone: { value: 1 / stones.size } };      // (one Detail's are not the other's)
   mat = SITE_MATS[key] = new THREE.MeshLambertMaterial(Object.assign({ side: THREE.DoubleSide }, _sitePulled()));
   mat.userData.look = 'water'; mat.userData.water = true;
   mat.defines = { WT_MOST: POND_WATER.most, WT_REACH: POND_WATER.reach.toFixed(2), WT_DEEP: POND_WATER.deep.toFixed(2), WT_SHELF: POND_WATER.shelf.toFixed(2) };
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, GROUND_U, _WT, skyU, { uTime: windUniforms.uTime, uWindAmp: windUniforms.uWindAmp });
+    Object.assign(shader.uniforms, GROUND_U, _WT, its, skyU, { uTime: windUniforms.uTime, uWindAmp: windUniforms.uWindAmp });
     shader.vertexShader = 'varying vec3 vWtW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWtW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     shader.fragmentShader = _WT_PARS + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + _WT_MAP)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );')

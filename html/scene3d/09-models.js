@@ -182,7 +182,7 @@ function _glbLoadStruct(loader, key, spec) {
         + ' plant archetypes, ' + MODEL_COUNTS.fauna + ' fauna kinds, '
         + MODEL_COUNTS.structs + ' structures');
       // Rebuild with models (permaSetQuality idiom — camera stays put).
-      TREE_CACHE.clear(); SHRUB_CACHE.clear(); HERB_CACHE.clear(); ARCH = null;
+      bodiesForget();
       if (lastSceneObj) window.permaSetScene(lastSceneObj);
       if (typeof WILDLIFE !== 'undefined' && WILDLIFE.length) rebuildWildlife();
     })

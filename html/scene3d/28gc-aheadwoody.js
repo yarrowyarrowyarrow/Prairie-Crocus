@@ -97,7 +97,7 @@ function aheadBodies(plan, buckets, tree) {
     const p = kind.p, want = [...kind.of].filter(([, key]) => !store.has(key));
     if (!want.length) continue;
     if (tree) crownSpray(p.drawn); else woodySpray(p.drawn);            // (painted now, if it was not: a thread is told of it)
-    const job = _ahThread(plan, { key: name + '|' + want.map(([v]) => v).join(), first: 3.5,
+    const job = _ahThread(plan, { key: name + '|' + want.map(([v]) => v).join() + '|q' + QUALITY, first: 3.5,
       ask: { what: 'bodies', tree: tree, p: p, vs: want.map(([v]) => v), q: QUALITY, painted: _awPainted() },
       has: () => want.every(([, key]) => store.has(key)),
       take: (made) => want.forEach(([, key], i) => { if (!store.has(key)) store.set(key, _awBody(made[i], p, tree)); }),
