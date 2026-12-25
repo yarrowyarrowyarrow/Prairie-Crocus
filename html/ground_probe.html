@@ -78,7 +78,7 @@ function sky(w, scene, shrubs, x, y) {
 
 async function bright(w, at, to) {
   w.camera.position.set(...at); w.controls.target.set(...to); w.controls.update();
-  const im = new Image(); im.src = w.permaSnapshot({ width: 240, height: 160, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 240, height: 160, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
   const c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const d = g.getImageData(60, 60, 120, 80).data; let s = 0;
   for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
@@ -89,7 +89,7 @@ async function bright(w, at, to) {
 // Siding runs level, so what is left is shade.
 async function stripes(w, at, to) {
   w.camera.position.set(...at); w.controls.target.set(...to); w.controls.update();
-  const im = new Image(); im.src = w.permaSnapshot({ width: 720, height: 480, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 720, height: 480, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
   const c = document.createElement('canvas'); c.width = 720; c.height = 480; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const X = 256, Y = 100, d = g.getImageData(232, 190, X, Y).data; let s = 0, m = 0, n = 0;
   for (let y = 0; y < Y; y++) for (let x = 6; x < X - 6; x++) {

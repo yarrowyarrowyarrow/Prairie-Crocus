@@ -143,7 +143,7 @@ const fs = require('fs');
       const blowing = windUniforms.uWindAmp.value;
       let url = '';
       if (s.still) windUniforms.uWindAmp.value = 0;
-      try { url = window.permaSnapshot({ width: s.px, height: s.tall || s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92 }); }
+      try { url = window.permaSnapshot({ width: s.px, height: s.tall || s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92, alone: true }); }
       finally { windUniforms.uWindAmp.value = blowing; }
       const whole = typeof handNearNow === 'function' ? handNearNow() : null;
       return { url: url, at: s.at, looks_at: s.looks_at, whole: whole ? whole.whole : null, cards: whole ? whole.cards : null,

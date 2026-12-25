@@ -31,7 +31,7 @@ const W = 480, H = 320;
 const forget = (w) => { w.eval('_HAND_GEO').clear(); w.eval('_HAND_CARDS').clear(); };
 
 async function picture(w) {
-  const im = new Image(); im.src = w.permaSnapshot({ width: W, height: H, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const im = new Image(); im.src = w.permaSnapshot({ width: W, height: H, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, W, H).data, l = new Float32Array(W * H);
   l.hue = new Uint8Array(W * H);             // 1 a petal's purple, 2 a leaf's green

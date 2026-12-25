@@ -390,7 +390,7 @@ async function run(w, job) {
       const it = S.items[0], at = [it.x, it.y, it.z], q = Math.max(1, Math.min(2, w.eval('QUALITY')));
       look(w, at, [it.x + 0.3, it.y + 0.15, it.z + 0.4]);
       row.near = near(w);
-      row.picture = w.permaSnapshot({ width: 160, height: 120 }).length;   // a shader that will not compile is an error here
+      row.picture = w.permaSnapshot({ width: 160, height: 120, alone: true }).length;   // a shader that will not compile is an error here
       // 12 m off; and off a tree, whose crown is as wide as that, as much further that way as leaves every part 6 m clear.
       let k = 1;
       while (S.items.some((o) => Math.hypot(o.x - it.x - 7 * k, o.y - it.y - 2 * k, o.z - it.z - 9.5 * k) < 6)) k += 0.25;

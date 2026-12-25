@@ -227,8 +227,9 @@ permaOfferScene(all.october); await until(() => _stNow && _stNow.steps && _stNow
 permaOfferScene(all.january);
 out.mind = { waits: _qkOffer && _qkOffer.sc.month, made: _qkMaking && _qkMaking.sc.month, busy: quickBusyAt() === Infinity };
 const seen = []; const take = standTake; standTake = (sc) => { const r = take(sc); seen.push([sc.month, r]); return r; };
+turns(4);                                // (caught: now it may be finished)
 await there(all.january, 'January at last');
-out.mind.seen = seen.splice(0);
+out.mind.seen = seen.splice(0); turns(0.01);
 permaOfferScene(all.october); await until(() => _stNow && _stNow.steps && _stNow.spent > 0, 'October begun again');
 window.permaSetScene(all.july);
 out.mind.dropped = { stands: lastSceneObj.month, making: !!_qkMaking, now: !!_stNow, offered: !!_qkOffer };
