@@ -32,7 +32,7 @@
 // once, as is whatever is asked of permaSetScene itself (a test, a still).
 
 const STANDS = {
-  hurry: 20,                // ms of a frame for a month that is waited for; and no less than all else in a frame takes,
+  hurry: 40,                // ms of a frame for a month that is waited for; and no less than all else in a frame takes,
   lively: 9,                // so half of a slow machine's time. Less while somebody moves the view, and half as much as the rest
   most: 1200,               // but never more than this
   asks: 60,                 // of its meshes whose programs are asked for at once (28ga-links.js),

@@ -89,11 +89,11 @@ console.log(JSON.stringify([go(0), go(0, 0.25), go(130, 0.25), go(1000), told]))
         self.assertEqual(got[4], 9)
 
 
-#: The viewer as the app opens it, with the window's word for which month is which.
-_KEPT = _BUILT + """
+#: The viewer as the app opens it, with the window's word for which month is which (``all``), and what may be asked of it.
+LIVE = _BUILT + """
 const out = {}, gl = renderer.getContext(), told = [];
 _bridge = { sceneShown: () => {}, sceneForeseen: (room) => told.push(room) };
-const all = {}; for (const name of ['july', 'august', 'august_night', 'october', 'july_7']) { all[name] = await get(name); all[name].of = 1; }
+const all = {}; for (const name of MONTHS) { all[name] = await get(name); all[name].of = 1; }
 const there = (sc, what) => until(() => lastSceneObj === sc && !permaQuick().waiting && !programsWanted() && !lateDue(), what);
 const kept = () => keptNow().map((k) => [k.year, k.month, k.whole]).sort();
 let turns = 0; const each = stepStands; stepStands = function () { turns++; return each.apply(this, arguments); };
@@ -129,6 +129,9 @@ const beside = async (sc) => {
   const now = built();
   return { meshes: was.length, other: was.filter((m, i) => m !== now[i]).length + Math.abs(was.length - now.length), pixels: other(looks, views()), light: light.filter((r, i) => r !== lit()[i]) };
 };
+"""
+
+_KEPT = LIVE.replace("MONTHS", "['july', 'august', 'august_night', 'october', 'july_7']") + """
 permaOfferScene(all.july); await there(all.july, 'July');
 permaShowView('street');
 

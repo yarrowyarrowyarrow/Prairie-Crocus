@@ -45,11 +45,12 @@ const AHEAD = {
 // (28k-kept.js). The sheets are the graphics card's memory alone (15ic-photograph.js):
 // until V4.86 each was in the page's as well, with all that was ever made, and a
 // full garden's page held 2.3 gigabytes. A month of twenty kinds is 140 of sheets, and
-// a year of them 940; one of a park 450, with 40 of parts and up to 25 of its own.
+// a year of them 940; one of a park 450, with 40 of parts. Of a park's twenty others, that a slider could ask for, each
+// has 13 of its own, and all of them 600 with the rows of their parts (V4.95): with sixteen gigabytes they are all kept.
 const AHEAD_KEEPS = [
-  [28, { sheets: 1440, geometry: 640, sprigs: 320, parts: 144, months: 640 }],
-  [14, { sheets: 960, geometry: 480, sprigs: 240, parts: 96, months: 512 }],
-  [7, { sheets: 480, geometry: 320, sprigs: 144, parts: 72, months: 160 }],
+  [28, { sheets: 1440, geometry: 640, sprigs: 320, parts: 144, months: 800 }],
+  [14, { sheets: 960, geometry: 480, sprigs: 240, parts: 96, months: 640 }],
+  [7, { sheets: 480, geometry: 320, sprigs: 144, parts: 72, months: 240 }],
   [3.5, { sheets: 160, geometry: 192, sprigs: 96, parts: 40, months: 48 }],
   [0, { sheets: 96, geometry: 96, sprigs: 72, parts: 16, months: 0 }],
 ];

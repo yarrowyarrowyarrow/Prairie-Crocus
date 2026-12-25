@@ -61,10 +61,12 @@ from src.log import get_logger
 
 _log = get_logger("scene3d_make_flow")
 
-#: The scenes kept, by how long they are written out: six of the example park,
-#: sixty of a small yard; twice and three times as many where the machine has
-#: the memory. (One takes three times its text, all told: 11 MB for the park.)
-KEPT_BYTES = 24_000_000 * (1 + machine_memory.at_least(8) + machine_memory.at_least(16))
+#: The scenes kept, by how long they are written out: seven of the example park,
+#: all there are of a small yard; twice and three times as many where the machine
+#: has the memory, which is every month and year that a slider could ask for next
+#: of the park too (V4.95; ``tests/test_scene3d_make.py`` holds it). One takes
+#: three times its text, all told: 14 MB for the park.
+KEPT_BYTES = 35_000_000 * (1 + machine_memory.at_least(8) + machine_memory.at_least(16))
 #: How long the window's thread may be kept waiting for its turn by the one that
 #: works, in seconds. (Python's own is five times that: with it every little
 #: thing the window does in Python, a label or a painted mark, waited 5 ms.)

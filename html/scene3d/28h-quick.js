@@ -55,7 +55,8 @@ const QUICK = {
   share: 4,                 // and so many times what the card takes over a picture, if that is longer,
   most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped;
   third: 3,                 // and so many times what that frame of the old scene takes itself, if it is a slow one,
-  still: 1000,              // or more, if it is so many ms: wind in the leaves is a row of stills then
+  still: 1000,              // or more, if it is so many ms: wind in the leaves is a row of stills then;
+  old: 120,                 // and no fewer than this on any card, while a month is waited for: every frame of what goes is one that what comes waits for,
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   rested: 150,              // ms the sliders have stood on a month before it is planned while another is put together
@@ -336,6 +337,8 @@ function _qkOldLooks() {
   else if (has('sync')) { F.took = Math.min(F.last, now - F.at); F.last = now - F.at; return; }
   setTimeout(_qkOldLooks, 4);
 }
+// The same where a hand on a slider waits for the new one: every frame of the old is one that it is not worked on in, on any card (V4.95).
+function _qkOldEvery(takes, behind) { return Math.max(QUICK.old, oldFrameEvery(takes, behind, _qkOldTook())); }
 // Whether this frame need not be drawn, where nobody would miss it (`still`); if it is, it is the last one from now on.
 // (A yard that has just been set down has not been seen yet, and is no old scene. And whoever has just pressed a key
 // waits for what it does, and a window of another size is blank: 08-modes.js stayLively.)
@@ -371,7 +374,7 @@ function stepOffer(now) {
       o.plan.moved = now; _ahSend();
     }
     // (It is given to the graphics card a frame at a time, from when its programs are there: 28i-stands.js standWarm.)
-    return _qkOldWaits(now, aheadStill(now) && !gliding && _qkMaking === making && !making.stand.met, oldFrameEvery(0, false, _qkOldTook()));
+    return _qkOldWaits(now, aheadStill(now) && !gliding && _qkMaking === making && !making.stand.met, _qkOldEvery(0, false));
   }
   const waits = _qkUnseen && _viewNo && !(_qkWatch && !_qkWatch.sync);  // nobody sees what stands, and it has been drawn since it does
   if (!o) {
@@ -388,7 +391,7 @@ function stepOffer(now) {
   // The models come a second or so after the page: a scene built before them is built again.
   const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
   const nothing = _qkUnseen || !lastSceneObj || (_qkStandsBare() && !wavesStand() && still);           // on the screen that ought to move
-  const old = () => waits || _qkOldWaits(now, still && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook()));
+  const old = () => waits || _qkOldWaits(now, still && !gliding, _qkOldEvery(aheadTakes(), aheadBehind()));
   if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
     if (_qkNewYard(o.sc) || (_qkStandsBare() && _qkUnseen)) { takeOffer(); return false; }
     _qkOffer = null; _qkMaking = o;

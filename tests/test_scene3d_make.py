@@ -230,6 +230,26 @@ class OneThread(unittest.TestCase):
         self.assertFalse(self.maker.has_design())
 
 
+@unittest.skipIf(make_flow is None, "PyQt6 is not installed")
+class TheWholePark(unittest.TestCase):
+    """The example park is the longest scene there is: 4.5 megabytes written out."""
+
+    def test_every_month_and_year_within_reach_is_kept(self):
+        """From one moment the sliders can go to twenty others. With sixteen gigabytes there is room for them all, and for the
+        one more that is asked for before each (V4.95): sixteen were, so the last five of the park were never made ready."""
+        from src import machine_memory, onboarding, scene_contract
+        from src import scene3d_ahead_flow as ahead_flow
+        db.init_db()
+        project, missing = onboarding.build_example_project(example=onboarding.example_for("ravine_park"))
+        self.assertEqual(missing, [])
+        text = scene_text.scene(scene_contract.build_scene(project, year=20, when=datetime(2026, 7, 15, 15)))
+        third = make_flow.KEPT_BYTES // (1 + machine_memory.at_least(8) + machine_memory.at_least(16))
+        moments = [(5, 7)] + ahead_flow.to_come(5, 7)
+        self.assertEqual(len(set(moments)), 21)
+        self.assertLessEqual((len(moments) + 1) * len(text), 3 * third)
+        self.assertGreater(third, 6 * len(text), "and the nearest six with next to no memory")
+
+
 @unittest.skipUnless(WEB, "PyQt6-WebEngine is not installed")
 class TheSliders(Windows):
 
