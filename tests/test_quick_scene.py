@@ -193,13 +193,16 @@ class WhatIsShownMeanwhile(unittest.TestCase):
                          + [re.search(r"^function %s\(.*?(?:\}$|^\})" % name, js, re.S | re.M).group(0) for name in ("yardComes", "oldFrameEvery")])
         got = run_node(code + """
 console.log(JSON.stringify({ quick: [yardComes(5, 900), yardComes(60, 900)], slow: yardComes(5, 9000),
-  every: [oldFrameEvery(16, false), oldFrameEvery(40, true), oldFrameEvery(300, false), oldFrameEvery(300, true), oldFrameEvery(9000, true)] }));""")
+  every: [oldFrameEvery(16, false, 0), oldFrameEvery(40, true, 0), oldFrameEvery(300, false, 0), oldFrameEvery(300, true, 0), oldFrameEvery(9000, true, 0)],
+  itself: [oldFrameEvery(16, false, 28), oldFrameEvery(16, false, 90), oldFrameEvery(16, false, 200), oldFrameEvery(300, true, 200), oldFrameEvery(9000, true, 4000)] }));""")
         self.assertEqual(got["quick"], [False, True], "a yard with little left waits for it, where that is soon")
         self.assertTrue(got["slow"], "and is shown where the little is slow")
         self.assertEqual(got["every"][0], 0, "a card that keeps up draws the old month all the while")
         self.assertEqual(got["every"][1], 400)
         self.assertEqual(got["every"][2:4], [1200, 1200], "one that does not has the new one to draw")
         self.assertEqual(got["every"][4], 2500, "and still it does not look as if it had stopped")
+        self.assertEqual(got["itself"], [0, 0, 600, 1200, 12000],
+                         "unless the frame itself is what it is long over: the new month has two thirds of its time")
 
 
 @skip_without_node

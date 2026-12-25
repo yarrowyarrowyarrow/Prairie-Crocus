@@ -211,13 +211,15 @@ to the snapshot the test defends.
   exercised only by the headless-Chromium probe tests, which need a Chromium
   (`_find_chromium`). See the `verify` skill for the gap.
 - **A module has 20 minutes, and on GitHub it shares four processors with
-  three others.** V4.88's Tests job went red with no test failed:
-  `tests.test_hand_models` takes a picture of every made plant, and was
-  stopped at its 20 minutes. What a picture costs in software is the pixels it
-  draws, so a page that takes pictures with nobody watching says `alone: true`
-  to `permaSnapshot` (V4.90), or the viewer draws its whole window again after
-  each one: five times the picture. A test that waits for the viewer to settle
-  need not draw the frames meanwhile (`tests/test_kept_months.py`: `settled`).
+  three others: what takes a minute here has taken seven there.** V4.88's and
+  V4.92's Tests jobs went red with no test failed: the module that takes a
+  picture of every made plant was stopped at its 20 minutes. So a module that
+  takes over two minutes here is divided, or draws its pages two at a time
+  (`tests/test_hand_models_drawn.py`, V4.93). A page that takes pictures with
+  nobody watching says `alone: true` to `permaSnapshot` (V4.90), or the viewer
+  draws its whole window again after each one: five times the picture. A test
+  that waits for the viewer to settle need not draw the frames meanwhile
+  (`tests/test_kept_months.py`: `settled`; `tests/test_waves.py`: `looked`).
 - **Don't add a real network call to a test.** The slow tests are a known
   tax; new tests must stub the fetch (see `external-data` for how existing
   tests inject a fake `fetch_json`).

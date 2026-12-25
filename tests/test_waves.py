@@ -203,9 +203,14 @@ const every = (sc) => sc.plants.filter(standing).map((p) => p.common_name).sort(
 let took = []; const take = standTake; standTake = (sc) => { const r = take(sc); took.push([sc.month, sc.plants.filter(standing).length, r, DETAIL.now]); return r; };
 // What had to be made while one was being put together, because it was not there.
 let spot = []; for (const kept of [_HAND_GEO, _HAND_CARDS, _WP_SHEETS, _SPRIG_LOOKS, TREE_CACHE, SHRUB_CACHE]) { const put = kept.set; kept.set = function (key) { if (_stUnder) spot.push(String(key).slice(0, 90)); return put.apply(this, arguments); }; }
-// Every frame of the yard: whose it was, or none.
-let frames = null; const drawn = renderer.render;
-renderer.render = function (s, c) { if (frames && s === scene && !renderer.getRenderTarget()) frames.push(designGroup ? designGroup.id : 0); return drawn.call(this, s, c); };
+// Every frame of the yard: whose it was, or none. (While nobody looks at them they are not drawn: in software that is most of the time.)
+let frames = null, looked = true, olds = 0; const drawn = renderer.render;
+renderer.render = function (s, c) {
+  const frame = s === scene && !renderer.getRenderTarget();
+  if (frames && frame) frames.push(designGroup ? designGroup.id : 0);
+  if (frame && _qkMaking && !_qkMaking.stand.met) olds++;               // (of what stands, while the next is put together)
+  if (looked || !frame) drawn.call(this, s, c);
+};
 
 let nth = 0;
 const elsewhere = (sc, more) => Object.assign({}, sc, { of: ++nth, origin: { lat: sc.origin.lat + nth * 1e-3, lng: sc.origin.lng } }, more);
@@ -216,20 +221,23 @@ const theRest = async () => { whole = true; for (const p of all.july.plants) may
 const slowly = (on) => Object.assign(STANDS, on ? { hurry: 0.01, lively: 0.01, most: 0.01 } : usual), usual = Object.assign({}, STANDS);
 const making = (part) => until(() => _qkMaking && !!_qkMaking.part === part && _qkMaking.stand.spent > 0, part ? 'some of it begun' : 'the yard begun');
 
-const views = () => {
+const views = (from) => {
   const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight), got = [];
   landLight(); windUniforms.uTime.value = 1.25;
-  for (const v of ['above', 'street', 'whole']) {
-    permaShowView(v); controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); HAND_CLOCK.value = 1e5; drawn.call(renderer, scene, camera);
+  const look = (v) => { permaShowView(v); controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); HAND_CLOCK.value = 1e5; };
+  look('street');                        // (a far plant keeps its picture until the eye has moved enough, so where it was before would show)
+  for (const v of from) {
+    look(v); drawn.call(renderer, scene, camera);
     gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); got.push(px.slice());
   }
   return got;
 };
 // What stands beside the same scene built at once.
-const beside = () => {
-  const was = built(), looks = views(), light = lit(), sc = lastSceneObj;
+const beside = (...from) => {
+  if (!from.length) from.push('whole');
+  const was = built(), looks = views(from), light = lit(), sc = lastSceneObj;
   window.permaSetScene(Object.assign({}, sc));
-  const now = built(), again = views(), after = lit();
+  const now = built(), again = views(from), after = lit();
   return { plants: sc.plants.filter(standing).length, meshes: was.length, other: was.filter((m, i) => m !== now[i]).length + Math.abs(was.length - now.length),
            pixels: looks.map((px, k) => { let n = 0; for (let i = 0; i < px.length; i++) if (px[i] !== again[k][i]) n++; return n; }), light: light.filter((r, i) => r !== after[i]) };
 };
@@ -248,11 +256,24 @@ may.add('Boreal Yarrow'); await until(() => !_ahOut.size, 'the threads'); const 
 out.enough = [took.length - n, wavesStand(), stands().length];
 await theRest();
 out.all = { stands: stands(), every: every(all.july), scene: lastSceneObj === all.july, says: says(), builds: HAND_ASKS.build - out.bare.build, told: told.shown, waits: _qkAfter.length, took: took.slice(), spot: spot.slice(), times: permaQuick() };
-{ const seen = frames; frames = null; out.all.frames = [seen.length, seen.slice(seen.findIndex(Boolean)).filter((id) => !id).length]; }
-out.all.beside = beside();
+{ const seen = frames; frames = null; looked = false; out.all.frames = [seen.length, seen.slice(seen.findIndex(Boolean)).filter((id) => !id).length]; }
+out.all.beside = beside('above', 'street', 'whole');
 
-// 2. Another hour while some of them stand, and into the night: at once, and the rest come by its light.
+// 2. A card that is long over the yard as it stands is not given it again and again while the rest is on its way; and the time since one was
+// last on its way is not how long it is over one.
 let yard = await bare(elsewhere(all.july));
+await some('Paper Birch');
+{ const was = _qkOldTook, still = AHEAD.still, pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), slow = out.slow = {};
+  AHEAD.still = -1; _qkDrawn = performance.now() - 6e5; Object.assign(_qkOld, { no: -1, sync: null, last: 0, took: 0 });
+  let n = _viewNo; await until(() => _viewNo > n + 3 && !_qkOld.sync && _qkOld.last > 0, 'a few frames'); slow.took = _qkOld.last < 3e5;
+  _qkOldTook = () => 1e6; await pause(60); n = _viewNo; await pause(500); slow.drawn = _viewNo - n; slow.waits = permaQuick().waiting;
+  AHEAD.still = 1e9; await until(() => _viewNo > n, 'a frame for who looks about'); AHEAD.still = -1;
+  slowly(true); olds = 0; may.add('Harebell'); await making(true); await pause(200); slowly(false);
+  await until(() => wavesStand() === 2 && !_qkWatch, 'the harebell, on a slow card'); slow.olds = olds; slow.stands = stands();
+  _qkOldTook = was; AHEAD.still = still; }
+
+// 2b. Another hour while some of them stand, and into the night: at once, and the rest come by its light.
+yard = await bare(elsewhere(all.july));
 await some('Paper Birch');
 permaOfferScene(Object.assign({}, yard, lightOf(all.evening))); landLight();
 out.hour = { sun: JSON.stringify(lastSceneObj.sun) === JSON.stringify(all.evening.sun), stands: stands(), took: took.length };
@@ -299,7 +320,7 @@ permaSnapshot(64); slowly(false); out.still = { stands: stands().length, scene: 
 await until(ready, 'the picture taken');
 
 // 8. The card taken away and given back in the middle.
-yard = await bare(elsewhere(all.july)); await some('Paper Birch'); slowly(true); may.add('Harebell'); await making(true); slowly(false);
+yard = await bare(elsewhere(all.july)); await some('Paper Birch'); slowly(true); may.add('Harebell'); await making(true); out.olds = olds; slowly(false);
 cardWentAway(); cardCameBack(); await theRest(); out.card = { scene: lastSceneObj === yard, beside: beside() };
 
 // 9. A walk begun before there are any plants: at once, and not in the tree that is to stand there. (It is the farthest thing out, too: the light is laid over it.)
@@ -312,10 +333,10 @@ cardWentAway(); cardCameBack(); await theRest(); out.card = { scene: lastSceneOb
   out.walk.there = walkAvatar.position.distanceTo(at); permaSetWalkMode(false); }
 
 // 10. Opened again and again: the card holds what it held.
-out.held = [];
-for (let i = 0; i < 4; i++) {
-  await bare(elsewhere(all.july)); await some('Paper Birch'); await some('Harebell'); await theRest(); const months = _kpAll.length; keptForget();
-  await until(() => !_stGoing.length, 'what stood settled'); drawn.call(renderer, scene, camera);
+out.held = []; const look = () => drawn.call(renderer, scene, camera);
+for (let i = 0; i < 3; i++) {
+  await bare(elsewhere(all.july)); look(); await some('Paper Birch'); look(); await some('Harebell'); look(); await theRest(); look(); const months = _kpAll.length; keptForget();
+  await until(() => !_stGoing.length, 'what stood settled'); look();
   out.held.push([renderer.info.memory.geometries, renderer.info.memory.textures, months]);
 }
 renderer.render = drawn; standTake = take; aheadStep = step; waveThere = there;
@@ -344,7 +365,7 @@ class AYardThatFillsIn(unittest.TestCase):
     def _is_what_would_be_built(self, it, plants=17):
         self.assertEqual(it["plants"], plants)
         self.assertGreater(it["meshes"], 40)
-        self.assertEqual((it["other"], it["pixels"], it["light"]), (0, [0, 0, 0], []))
+        self.assertEqual((it["other"], set(it["pixels"]), it["light"]), (0, {0}, []))
 
     def test_its_plants_come_as_they_are_made(self):
         bare, some, more, enough, whole = (self.got[k] for k in ("bare", "some", "more", "enough", "all"))
@@ -387,6 +408,17 @@ class AYardThatFillsIn(unittest.TestCase):
         self.assertEqual(whole["builds"], 1, "what is on the way to a yard is no scene of its own to the caches")
         times = whole["times"]
         self.assertTrue(0 < times["yard_ms"] < times["part_ms"] < times["opened_ms"], times)
+
+    def test_a_slow_card_is_not_given_the_old_frame_all_the_time(self):
+        """A park with some of its plants took four seconds a frame in software,
+        and was drawn over and over: what was still to come was fifty seconds
+        later for it."""
+        slow = self.got["slow"]
+        self.assertTrue(slow["took"], "ten minutes with nothing on its way are no frame of ten minutes")
+        self.assertEqual((slow["drawn"], slow["waits"]), (0, True))
+        self.assertEqual(slow["olds"], 0, "nor while the next of them are put together")
+        self.assertGreater(self.got["olds"], 0, "where a quick one draws it all the time")
+        self.assertEqual(slow["stands"], ["Harebell", "Paper Birch"], "which are given to it, and seen")
 
     def test_another_hour_in_the_middle(self):
         hour, night = self.got["hour"], self.got["night"]

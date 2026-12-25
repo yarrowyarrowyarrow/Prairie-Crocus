@@ -215,12 +215,13 @@ def run_probe(url: str, *, budget_ms: int = 120000, timeout: int = 900) -> str:
 SAID = "/__said"
 
 
-def run_live(srv: Server, page: str, *, timeout: int = 600) -> dict:
+def run_live(srv: Server, page: str, *, timeout: int = 1000) -> dict:
     """What ``page`` posts to ``SAID`` (JSON), opened by the clock on the wall
     (V4.86). ``run_probe`` hurries a page's clock on whenever the page itself
     is idle, and a page that waits for a background thread or for the graphics
     card is: its timeouts come at once. So a page that is about what is done
-    meanwhile is opened here, and says when it has finished."""
+    meanwhile is opened here, and says when it has finished. (A minute of it
+    has been seven on GitHub's machine; a module of tests has twenty.)"""
     chrome = find_chromium()
     if chrome is None:
         raise RuntimeError("no Chromium or Chrome binary: set CHROME= to one")

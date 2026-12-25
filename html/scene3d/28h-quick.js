@@ -53,7 +53,8 @@ const QUICK = {
   hidden: 1500,             // ms an offered scene waits for a frame before it is built without one
   drawn: 400,               // ms between frames of the old scene while the graphics card is busy with the new and nobody moves,
   share: 4,                 // and so many times what the card takes over a picture, if that is longer,
-  most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped
+  most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped;
+  third: 3,                 // and so many times what that frame of the old scene takes itself, if it is a slow one
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   rested: 150,              // ms the sliders have stood on a month before it is planned while another is put together
@@ -295,8 +296,36 @@ function yardComes(left, waited) { return left > QUICK.few || waited > QUICK.lon
 // ms between two frames of the old scene while nobody moves the view, on a card that takes `takes`
 // over a picture and has fallen `behind` or not (0: all of them). A frame costs a slow one as much
 // again: until this was asked it drew the old month ten times while it was wanted for the new.
-function oldFrameEvery(takes, behind) {
-  return behind || takes > QUICK.drawn / 4 ? Math.min(QUICK.most, Math.max(QUICK.drawn, QUICK.share * takes)) : 0;
+// And one that is long over the frame itself, `took` ms, has two thirds of its time for the new (V4.93:
+// a yard with some of its plants took four seconds in software, and was drawn all the time that they were waited for).
+function oldFrameEvery(takes, behind, took) {
+  return Math.max(behind || takes > QUICK.drawn / 4 ? Math.min(QUICK.most, Math.max(QUICK.drawn, QUICK.share * takes)) : 0,
+                  took > QUICK.drawn / 4 ? QUICK.third * took : 0);
+}
+// The last frame of the old scene: `at` when it was drawn, until when the graphics card was over it, and how long: the
+// shorter of the last two, for one that is slow for a reason of its own says nothing of the next.
+const _qkOld = { no: -1, at: 0, sync: null, last: 0, took: 0 };
+function _qkOldTook() { return _qkOld.sync ? Math.max(_qkOld.took, performance.now() - _qkOld.at) : _qkOld.took; }
+function _qkOldTimes() {
+  const F = _qkOld, gl = renderer.getContext();
+  if (F.no >= 0 && _viewNo > F.no) {                                     // the one that was let through has been drawn
+    F.no = -1;
+    if (F.sync) gl.deleteSync(F.sync);
+    F.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+  }
+  if (!F.sync || gl.getSyncParameter(F.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+  gl.deleteSync(F.sync);
+  const took = performance.now() - F.at;
+  F.sync = null; F.took = Math.min(F.last, took); F.last = took;
+}
+// Whether this frame need not be drawn, where nobody would miss it (`still`); if it is, it is the last one from now on.
+// (A yard that has just been set down has not been seen yet, and is no old scene.)
+function _qkOldWaits(now, still, every) {
+  if (still && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < every) return true;
+  _qkDrawn = now;
+  if (!_qkOld.sync) { _qkOld.no = _viewNo; _qkOld.at = now; }
+  return false;
 }
 
 // From the loop, each frame, before the frame is drawn (08-modes.js, guarded).
@@ -313,6 +342,7 @@ function stepOffer(now) {
   if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
   if (o || making || _qkWatch) _qkBusyAt = now;
   if (_qkWatch) _qkTime(now);
+  if (o || making) _qkOldTimes();
   if (making) {
     // The threads begin on the next, if a hand has rested there, while the page puts this one together.
     if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc);
@@ -323,7 +353,8 @@ function stepOffer(now) {
       else if (aheadStep(o.plan, AHEAD.quiet, true) && _qkMaking === making && making.stand.steps) _qkUnmake();
       o.plan.moved = now; _ahSend();
     }
-    return false;
+    // (It is given to the graphics card a frame at a time, from when its programs are there: 28i-stands.js standWarm.)
+    return _qkOldWaits(now, aheadStill(now) && !gliding && _qkMaking === making && !making.stand.met, oldFrameEvery(0, false, _qkOldTook()));
   }
   const waits = _qkUnseen && _viewNo && !(_qkWatch && !_qkWatch.sync);  // nobody sees what stands, and it has been drawn since it does
   if (!o) { if (!_qkWatch) askFigures(); if (aheadLook(now)) _qkBusyAt = now; return waits; }
@@ -343,11 +374,7 @@ function stepOffer(now) {
   const some = models && _qkStandsBare() && !_qkUnseen && waveComes(o, now);
   if (some) { _qkMaking = Object.assign(some, { at: o.at, begun: now, part: true, stand: standFor(some.sc) }); return false; }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
-  if (waits) return true;
-  // (A yard that has just been set down has not been seen yet, and is no old scene.)
-  if (still && !gliding && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
-  _qkDrawn = now;
-  return false;
+  return waits || _qkOldWaits(now, still && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook()));
 }
 
 // How long the last change took, from when it was asked for until the graphics
@@ -476,7 +503,7 @@ let _qkGone = false;                     // it has been taken away, and not give
 let _qkLost = 0;                         // and how often that was
 function _qkForgetCard() {
   _agCards++;
-  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = _qkOwn = null; _hdReader = null; _qkCameras = false;
+  _qkHeld.clear(); _ahFences.length = 0; _qkWatch = _qkOwn = _qkOld.sync = null; _hdReader = null; _qkCameras = false;
   aheadForget();
   _qkUnmake(true); standsForget();
   if (_qkOffer) _qkOffer.plan = null;
