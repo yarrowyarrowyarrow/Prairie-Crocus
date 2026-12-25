@@ -131,7 +131,9 @@ drawn whole, through its year, by that chunk and by none of the general layers. 
 by where the eye is:**
 
 - **whole**, within `HAND_NEAR.reach` (5 m at Lifelike, 3 m at the default Detail) and a budget of
-  triangles: the model's full geometry, in pools that copy the light mesh's matrix each frame;
+  triangles: the model's full geometry, in pools that copy the light mesh's matrix each frame.
+  The threads work it out before the eye is there (V4.90, `28m-near.js`); until it has come
+  the plant stays its card;
 - **as a card beyond that** (V4.54, remade in V4.61, `15ia-handcards.js`): the whole model photographed
   once from where a yard is looked at from (eight sides from a walker's eye, seven from 42 degrees up, one
   from overhead) onto one sheet, and which way every leaf faces onto another; then one card, bent so that

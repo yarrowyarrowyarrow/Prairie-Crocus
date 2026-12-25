@@ -807,6 +807,18 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the yard at once, as you left it; the second time with the plant where you moved it.
   - Wrong if: it is built again from an empty yard, the plant is where it was, or the picture stays still when you turn it.
   - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md#opened-again-and-opened-before-it-is-asked-for) (F397)
+- [ ] **V4.90 or later, the example park in 3D at Detail: Lifelike → 🚶 Walk → keep turning the view with the mouse while ⚙ → Detail goes to Balanced, then back to Lifelike, then to Balanced again.**
+  - Should see: at the end of the line over the picture, "drawing it in less detail…" (or "more"), and the yard moving as before while it says so. Then the plants change all at once and the words go. In a yard of ordinary size the second time and every one after it is at once.
+  - Wrong if: the picture stands still for more than about half a second, plants of both kinds stand side by side, the words never go, or the picture ends in another Detail than the list says.
+  - From: [V4.90](plans/V4.90-an-edit-that-asks-for-what-is-seen.md) (F398)
+- [ ] **V4.90 or later, the first time you open the 3D view after installing it → 🚶 Walk → go briskly along the beds, up to a plant of every kind and past it → then press 🐝 Fly.**
+  - Should see: every plant whole, with its hairs and its single flowers, when you stand at it, and no stop on the way. In Fly the glowing markers and the bee are there within a moment.
+  - Wrong if: the view stops for a moment at a plant, a plant is flat or blurred right in front of you for more than about a second, one is missing for a moment as you come up to it, or the markers never come.
+  - From: [V4.90](plans/V4.90-an-edit-that-asks-for-what-is-seen.md) (F398)
+- [ ] **V4.90 or later: right panel → Placement → choose a plant → View → 3D Preview… → 🚶 Walk → Plant → put three in → Remove one → then look at the side panel in the main window.**
+  - Should see: each one in the picture within a second in a yard and two or three in the example park, and the side panel still on Placement, on the plant you had chosen.
+  - Wrong if: the side panel has jumped to Site, a plant is somewhere else than where you clicked, or the picture stands still after each one.
+  - From: [V4.90](plans/V4.90-an-edit-that-asks-for-what-is-seen.md) (F398)
 - [ ] **Start screen → tick "Next time, open my last design directly" → close the app → start it again → look at the map → close it.**
   - Should see: one window, and the app gone when it is closed. Until V4.86 there was a second, hidden one with a map of its own.
   - Wrong if: the map never loads, or the app stays in the task manager after it is closed.

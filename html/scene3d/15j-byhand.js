@@ -48,7 +48,8 @@
 //     slider grows, and the whole one copies its matrix each frame. Since
 //     V4.54 the light one is drawn as nothing at any distance, and beyond the
 //     whole plants a plant is pictures of its own whole model on a card
-//     (15ia-handcards.js): the light one is its shadow and its handle.
+//     (15ia-handcards.js): the light one is its shadow and its handle. Since
+//     V4.90 the threads work the whole one out before the eye is there (28m-near.js).
 //
 // A model is built in metres at the species' own grown size and then put in
 // units of that height, as every body is, so the wind's sway (which reads a

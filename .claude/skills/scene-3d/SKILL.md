@@ -419,6 +419,14 @@ anything you add to it:
     plant is a program for the driver to compile.
   - **A new kind of model is slow until it has a job in `28g-ahead.js`**: it
     works without one, made on the spot with the window standing still.
+  - **Another Detail is one more scene on its way** (V4.90, `28l-detail.js`):
+    for a while two stand side by side. What is made for all the plants of a
+    Detail belongs in `DETAIL` (`04-quality.js`), or under a key that ends in
+    its Detail; what is made for a scene to come asks
+    `detailAs(DETAIL.wanted, …)`, never a bare `QUALITY`.
+  - **What the eye comes near is made by the threads** (V4.90, `28m-near.js`)
+    and stays its picture until it has come. A picture for somebody calls
+    `handNearNow()` and `woodyPartsNow()`, which wait for nobody.
   - **What a kept month was built from may not change under it**: the window
     gives scenes that say another thing another number (`of`), and anything
     that changes a build and is in no scene calls `keptForget()`.
@@ -691,7 +699,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size; with `--all`, each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |
-| how a scene comes to stand (`28g-ahead.js` to `28i-stands.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
+| how a scene comes to stand (`28g-ahead.js` to `28i-stands.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_detail.py` (with `--all`, another Detail made beside the one that stands), `tests/test_near.py` (with `--all`, what the eye comes near), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
 
 ## Validation

@@ -24,6 +24,9 @@
 // rest are. Only where the driver works beside the page: elsewhere the page
 // would stand for them all at the next thing it asks.
 //
+// What comes into a scene that already stands (a door's markers, a net) is asked
+// for in the same way, and is not drawn until its own has come (newcomersWait).
+//
 // It cannot change a picture: these are the programs that the frame would have
 // asked for, by three.js's own `compile`. One that is asked for wrongly is one
 // too many; one that is missed is compiled in the frame, as it always was.

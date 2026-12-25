@@ -195,6 +195,10 @@ class TestScene3DHooks(unittest.TestCase):
         # instrument, deliberately not part of the scene contract and never
         # present in a presentation still, so the app has no reason to drive it.
         "permaSetScaleRule": "html/tune_morphology.html",
+        # The Detail at once, with the picture standing still for it: whoever
+        # takes a picture wants it so (every probe, the photographing tools).
+        # The app's window offers one instead, permaOfferQuality (V4.90).
+        "permaSetQuality": "html/yard_probe.html",
     }
 
     def test_viewer_does_not_register_unknown_hooks(self):
