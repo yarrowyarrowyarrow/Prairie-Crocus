@@ -484,7 +484,7 @@ out.back = { built: built(), pictures: worn.length, other: worn.filter((k) => be
 // 7. What the browser drops behind three.js's back (01-core.js, sayDepthAgain): before a frame, and among its shadows.
 const lost = () => { gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.frontFace(gl.CCW); };
 let casts = 0, lose = 0; scene.traverse((o) => { if (o.castShadow) o.onAfterShadow = () => { if (++casts === lose) lost(); }; });
-const drawn = () => { const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight); casts = 0; renderer.shadowMap.needsUpdate = true;
+const drawn = () => { const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight); casts = 0; castsAgain();
   renderer.render(scene, camera); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
 const apart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return n; };
 const right = drawn(), says = sayDepthAgain;

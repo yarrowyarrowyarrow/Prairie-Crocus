@@ -70,6 +70,13 @@ function scene(terrain) {
   };
 }
 
+// Surfaces and streets of one look are one mesh (surfacesJoined, scene3d/02c-site.js,
+// V4.92): each of them as it was before, `from` and `to` its own vertices in it.
+function areas(o) {
+  const all = o.userData.areas || [{ name: o.name, order: o.renderOrder, from: 0 }], n = o.geometry.attributes.position.count;
+  return all.map((a, i) => ({ name: a.name, order: a.order, from: a.from, to: i + 1 < all.length ? all[i + 1].from : n }));
+}
+
 function measure(w) {
   const E = (s) => w.eval(s);
   const THREE = w.THREE, T = E('lastTerrain');
@@ -159,18 +166,20 @@ function measure(w) {
   out.surfaces = {};
   for (const o of group.children) {
     if (!o.isMesh || !/^surface:/.test(o.name)) continue;
-    const a = o.geometry.attributes.position, idx = o.geometry.index.array;
+    for (const of of areas(o)) {
+    const a = o.geometry.attributes.position, idx = o.geometry.index.array.filter((i) => i >= of.from && i < of.to);
     const lift = (i) => a.getY(i) - H(a.getX(i), -a.getZ(i));
     let lo = 9, hi = -9, mid = 0;
-    for (let i = 0; i < a.count; i++) { lo = Math.min(lo, lift(i)); hi = Math.max(hi, lift(i)); }
+    for (let i = of.from; i < of.to; i++) { lo = Math.min(lo, lift(i)); hi = Math.max(hi, lift(i)); }
     for (let i = 0; i < idx.length; i += 3) for (const [p, q] of [[0, 1], [1, 2], [2, 0]]) {
       const u = idx[i + p], v = idx[i + q];
       const x = (a.getX(u) + a.getX(v)) / 2, z = (a.getZ(u) + a.getZ(v)) / 2;
       mid = Math.max(mid, Math.abs((a.getY(u) + a.getY(v)) / 2 - H(x, -z) - lo));
     }
-    out.surfaces[o.name] = { lowest_lift_m: +lo.toFixed(4), highest_lift_m: +hi.toFixed(4),
+    out.surfaces[of.name] = { lowest_lift_m: +lo.toFixed(4), highest_lift_m: +hi.toFixed(4),
                              worst_between_m: +mid.toFixed(3), triangles: idx.length / 3,
                              look: o.material.userData.look || '' };
+    }
   }
   out.lines = {};
   for (const o of group.children) {

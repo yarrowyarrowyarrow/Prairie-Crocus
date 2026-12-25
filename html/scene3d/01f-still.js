@@ -24,7 +24,8 @@
 // The one thing it cannot see is a depth material whose own numbers change
 // while it stays the same material (`cut.depth`, 03d-woody.js and
 // 22f-spraylook.js: theirs do not); whoever makes one that does must call
-// castsAgain().
+// castsAgain(). And a browser can lose what three.js has told it in the middle of
+// a frame (sayDepthAgain, 01-core.js): so a map is never kept for good either.
 //
 // ITS PLACE. three.js works out where every object is from its position, turn and
 // size in every frame. Nothing of the design moves as an object once it stands
@@ -37,6 +38,7 @@ const CASTS = {
   on: true,                // (off: every frame draws all of them, as it did)
   rest: 500,               // ms since it last moved until a thing is one of the still ones again
   again: 1500,             // and since those were last drawn, where it is only for its sake
+  sure: 5000,              // and until they are drawn again whatever anybody has seen
 };
 const _cs = {
   of: null, given: null,   // whose map it is (three.js makes another for a card that came back), and the one it was last given
@@ -62,13 +64,10 @@ function _csSun(map) {
 }
 
 // ── what casts, and whether it has changed ──────────────────────────────────
-class CastSeen {           // how a thing was when it was last looked at
-  constructor() {
-    this.where = new Float64Array(16).fill(NaN);
-    this.shape = this.at3 = this.index = this.wears = this.map = this.cut = this.dark = null;
-    this.from = this.to = this.many = this.each = this.wrote = this.wore = 0;
-    this.at = 0; this.turn = 0; this.moves = false;
-  }
+// How a thing was when it was last looked at.
+function _csSeen() {
+  return { where: new Float64Array(16).fill(NaN), shape: null, at3: null, index: null, wears: null, map: null, cut: null, dark: null,
+           from: 0, to: 0, many: 0, each: 0, wrote: 0, wore: 0, at: 0, turn: 0, moves: false };
 }
 // How what a mesh wears stands, as far as its shadow goes, and how often that has been written: a number.
 function _csWorn(m) {
@@ -80,7 +79,7 @@ function _csWorn(m) {
 // Is `o` other than it was when `r` was written? `r` says how it is now. (A few hundred of these to a frame: so one long question.)
 function _csChanged(o, r) {
   const at = o.matrixWorld.elements, was = r.where, g = o.geometry, p = g.attributes.position, x = g.index, d = g.drawRange, m = o.material, k = o.customDepthMaterial || null;
-  const each = o.instanceMatrix ? o.instanceMatrix.version : 0, wrote = (p.version || 0) + (x ? x.version : 0) + (k ? k.version : 0), wore = _csWorn(m);
+  const each = o.instanceMatrix ? o.instanceMatrix.version : 0, wrote = (p.version || 0) + (x ? x.version : 0) + (k ? _csWorn(k) : 0), wore = _csWorn(m);
   const many = o.count === undefined ? g.instanceCount || 0 : o.count, map = m.map || null, cut = m.alphaMap || null;
   let same = r.each === each && r.many === many && r.shape === g && r.wears === m && r.wore === wore && r.wrote === wrote && r.at3 === p && r.index === x
     && r.from === d.start && r.to === d.count && r.dark === k && r.map === map && r.cut === cut;
@@ -95,7 +94,8 @@ function _csLook(o, camera, now, back, under) {
   if (o.visible === false) return;
   if (o.castShadow && (o.isMesh || o.isLine || o.isPoints) && o.layers.test(camera.layers)) {
     let r = _cs.rec.get(o);
-    if (!r) { _cs.rec.set(o, r = new CastSeen()); _csChanged(o, r); _cs.stale = true; }
+    // (One that is handed to the card before its month stands is drawn as nothing, 28i-stands.js: the still ones are not drawn again for that.)
+    if (!r) { _cs.rec.set(o, r = _csSeen()); _csChanged(o, r); r.at = now; if (!(r.moves = !(o.isInstancedMesh ? r.many : r.to))) _cs.stale = true; }
     else if (_csChanged(o, r)) { r.at = now; if (!r.moves) r.moves = _cs.stale = true; }
     else if (r.moves && back && now - r.at > CASTS.rest) { r.moves = false; _cs.stale = true; }
     r.turn = _cs.turn; _cs.seen++;
@@ -123,7 +123,7 @@ function _csDraw(cast, map, of, now) {
     for (const m of [_cs.still, _cs.over]) if (m && m !== shadow.map) m.dispose();
     _cs.still = shadow.map; _cs.over = null; _cs.stale = true;
   }
-  if (_csSun(map) || !_cs.still) _cs.stale = true;
+  if (_csSun(map) || !_cs.still || now - _cs.at > CASTS.sure) _cs.stale = true;
   _cs.turn++; _cs.seen = 0; _cs.moving.length = _cs.tops.length = 0;
   _csLook(scene, camera, now, _cs.stale || now - _cs.at > CASTS.again, false);
   if (_cs.rec.size !== _cs.seen) for (const [o, r] of _cs.rec) if (r.turn !== _cs.turn) { _cs.rec.delete(o); if (!r.moves) _cs.stale = true; }

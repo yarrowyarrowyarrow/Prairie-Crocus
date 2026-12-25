@@ -37,16 +37,25 @@ function leavesAt(yard, x, y) {
   const i = (v * yard.N + u) * 4; return Array.from(yard.data.slice(i, i + 4));
 }
 
+// Surfaces and streets of one look are one mesh (surfacesJoined, scene3d/02c-site.js,
+// V4.92): each of them as it was before, `from` and `to` its own vertices in it.
+function areas(o) {
+  const all = o.userData.areas || [{ name: o.name, order: o.renderOrder, from: 0 }], n = o.geometry.attributes.position.count;
+  return all.map((a, i) => ({ name: a.name, order: a.order, from: a.from, to: i + 1 < all.length ? all[i + 1].from : n }));
+}
+
 function report(w, scene, at) {
   const group = w.eval('designGroup'), meshes = {}, got = { top: {}, leaves: {}, meshes };
   const yard = w.litterYard(scene);
   for (const k in at) { got.top[k] = +w.snowTopAt(...at[k]).toFixed(3); got.leaves[k] = leavesAt(yard, ...at[k]); }
   group.traverse((o) => {
     if (o.isMesh && /^(snow|roof-snow|bed-snow|litter|shore|surface:|street:|fringe|contact)/.test(o.name)) {
-      const m = meshes[o.name] = meshes[o.name] || { many: 0, seen: 0, depth: o.material.depthWrite, order: o.renderOrder, look: o.material.userData.look || '' };
+      for (const a of areas(o)) {
+      const m = meshes[a.name] = meshes[a.name] || { many: 0, seen: 0, depth: o.material.depthWrite, order: a.order, look: o.material.userData.look || '' };
       m.many++; if (o.visible) m.seen++;
-      const p = o.geometry.attributes.position; let top = m.top === undefined ? -99 : m.top; for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
+      const p = o.geometry.attributes.position; let top = m.top === undefined ? -99 : m.top; for (let i = a.from; i < a.to; i++) top = Math.max(top, p.getY(i));
       m.top = +top.toFixed(3);
+      }
     }
   });
   const line = group.getObjectByName('boundary'), p = line && line.geometry.attributes.position; let low = 9;

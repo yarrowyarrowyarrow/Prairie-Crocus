@@ -110,6 +110,12 @@ function box(w, o) {
   const b = new w.THREE.Box3().setFromObject(o);
   return { low: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3) };
 }
+// Surfaces and streets of one look are one mesh (surfacesJoined, scene3d/02c-site.js,
+// V4.92): each of them as it was before, `from` and `to` its own vertices in it.
+function areas(o) {
+  const all = o.userData.areas || [{ name: o.name, order: o.renderOrder, from: 0 }], n = o.geometry.attributes.position.count;
+  return all.map((a, i) => ({ name: a.name, order: a.order, from: a.from, to: i + 1 < all.length ? all[i + 1].from : n }));
+}
 // Everything src/scene_site.py's fields drew, as the viewer made it.
 function site(w) {
   const snow = typeof w.ensureGroundSnowMat === 'function' ? w.ensureGroundSnowMat().map : null;
@@ -117,26 +123,30 @@ function site(w) {
                 extras: {}, snow: {} };
   for (const o of w.eval('designGroup').children) {
     if (!o.isMesh) continue;
-    const row = () => ({ name: o.name, look: o.material.userData.look || '',
-                         colour: seen(w, o.material), order: o.renderOrder,
+    const row = (a) => ({ name: a.name, look: o.material.userData.look || '',
+                         colour: seen(w, o.material), order: a.order,
                          solid: o.material.depthWrite,           // hides what is behind it (V4.76)
                          snow: !!snow && o.material.map === snow,
                          shown: o.visible,                       // not buried (V4.83)
-                         lift: +o.geometry.attributes.position.getY(0).toFixed(4) });
-    if (o.name === 'ground') out.ground = row();
+                         lift: +o.geometry.attributes.position.getY(a.from).toFixed(4) });
+    if (o.name === 'ground') out.ground = row(areas(o)[0]);
     // The layer of it, and what lies on a raised bed and a roof (02j-snow.js, V4.83).
     else if (/^(snow|bed-snow|roof-snow)$/.test(o.name)) out.snow[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material) });
-    else if (/^surface:/.test(o.name)) out.surfaces.push(row());
-    else if (/^street:/.test(o.name)) out.street.push(row());
-    // Walls, a raised bed's frame and a swale's strip since V3.72; fence kinds
-    // since V3.73.
-    else if (/^(fences|walls|frames|strip)$/.test(o.name)
+    else if (/^(surface:|street:|strip$)/.test(o.name)) for (const a of areas(o)) {
+      if (a.name !== 'strip') { (/^street:/.test(a.name) ? out.street : out.surfaces).push(row(a)); continue; }
+      const b = new w.THREE.Box3(), v = new w.THREE.Vector3();
+      for (let i = a.from; i < a.to; i++) b.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i));
+      out.lines.strip = { low: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3), colour: seen(w, o.material), see_through: !!o.material.transparent };
+    }
+    // Walls, a raised bed's frame and a swale's strip (above) since V3.72;
+    // fence kinds since V3.73.
+    else if (/^(fences|walls|frames)$/.test(o.name)
              || /^(hedges|fences|fence-panels):/.test(o.name))
       out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material),
                                                      see_through: !!o.material.transparent });
     // A pond's shore, a wet kind's floor, a rock garden's rocks (V3.73).
     else if (o.name === 'shore' || o.name === 'floor')
-      (out.extras[o.name] = out.extras[o.name] || []).push(row());
+      (out.extras[o.name] = out.extras[o.name] || []).push(row(areas(o)[0]));
     else if (o.name === 'rocks')
       out.extras.rocks = Object.assign(box(w, o), { count: o.userData.count,
                                                     colour: seen(w, o.material) });
@@ -153,6 +163,8 @@ function site(w) {
     else if (o.name === 'roofs') out.roofs = Object.assign(box(w, o), { colour: seen(w, o.material) });
     else if (o.name === 'buildings') out.walls = Object.assign(box(w, o), { colour: seen(w, o.material) });
   }
+  const put = (a) => a.order - Math.floor(a.order);             // (as they were put down: `_surfaceMesh`)
+  out.surfaces.sort((a, b) => put(a) - put(b));
   return out;
 }
 

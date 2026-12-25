@@ -52,18 +52,25 @@ function square(w, kind) {
            sun: q.mean ? +(q.mean.image.data[top] / 255).toFixed(2) : null, sky: q.mean ? +(q.mean.image.data[top + 1] / 255).toFixed(2) : null };
 }
 
+// Surfaces and streets of one look are one mesh (surfacesJoined, scene3d/02c-site.js,
+// V4.92): each of them as it was before, `from` and `to` its own vertices in it.
+function areas(o) {
+  const all = o.userData.areas || [{ name: o.name, order: o.renderOrder, from: 0 }], n = o.geometry.attributes.position.count;
+  return all.map((a, i) => ({ name: a.name, order: a.order, from: a.from, to: i + 1 < all.length ? all[i + 1].from : n }));
+}
+
 function surfaces(w) {
   const rows = [];
   for (const o of w.eval('designGroup').children) {
     if (!o.isMesh || !/^(surface:|street:|mulch-rings|fringe)/.test(o.name)) continue;
-    const row = { name: o.name, look: o.material.userData.look, own: !!o.material.userData.ground, depth: o.material.depthWrite,
-                  clear: o.material.transparent, order: o.renderOrder, colour: ['r', 'g', 'b'].map((k) => +o.material.color[k].toFixed(3)) };
+    const row = { look: o.material.userData.look, own: !!o.material.userData.ground, depth: o.material.depthWrite,
+                  clear: o.material.transparent, colour: ['r', 'g', 'b'].map((k) => +o.material.color[k].toFixed(3)) };
     if (o.name === 'fringe') {
       const p = o.geometry.attributes.position, at = [];
       for (let i = 0; i < p.count; i += 4) at.push([+p.getX(i).toFixed(2), +(-p.getZ(i)).toFixed(2)]);
       row.pieces = o.geometry.index.count / 6; row.at = at;
     }
-    rows.push(row);
+    for (const a of areas(o)) rows.push(Object.assign({ name: a.name, order: a.order }, row));
   }
   return rows;
 }
