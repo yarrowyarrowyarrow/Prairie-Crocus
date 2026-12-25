@@ -256,6 +256,15 @@ window.SCENE3D_CHUNKS = [
   // Small-headed sedges: the golden sedge's orange beads, the meadow sedge's nodding strings and
   // Sartwell's brown cylinders (V4.88, F369).
   'scene3d/15zzm-goldensedge.js',
+  // The awned sedge, tall and leafy with long-toothed sacs, and the woolly sedge's felted ones
+  // (V4.88, F369).
+  'scene3d/15zzn-woollysedges.js',
+  // Round green stems with a small brown head: needle spike-rush, a lawn of hairs, creeping
+  // spikerush, and the knotted rush's spiky balls (V4.88, F369).
+  'scene3d/15zzo-spikerushes.js',
+  // Bulrushes: the great one's poles, the three-square's flat-sided stems and the small-fruited
+  // one's broad leaves and starry heads (V4.88, F369).
+  'scene3d/15zzp-bulrushes.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

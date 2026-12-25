@@ -478,8 +478,10 @@ function _hdCardShape(whole, mh) {
         if (b > v1) v1 = b;
       }
     });
+    // (Under the foot of a tall thin plant that margin, seen nearly level, is a
+    // long way in front of it: 1.67 of its radius, the great bulrush's. V4.89.)
     const clear = 0.02 * (v1 - v0);
-    spans.push([v0 -= clear, v1 += clear]);
+    spans.push([v0 -= Math.min(clear, 0.55 * R * s), v1 += clear]);
     bends.push(handCardBends(all, c, s, v0, v1, C.bends, [0.8 * Math.cos(from) / Math.sin(up - from), 0.8 * Math.cos(to) / Math.sin(to - up)], C.rise));
   }
   return { mh: mh, R: R, y1: y1, top: n ? sum / n : 0.5 * y1, low: low, spans: spans, bends: bends,
