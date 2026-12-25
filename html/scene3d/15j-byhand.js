@@ -788,26 +788,13 @@ function* handLayerSteps(list, month, year, terrain, all) {
     const far = handGeometry(b.model, b.stage, b.v, 1, b.mh, b.mw);
     const places = b.plants.map((p) => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
-    b.count = total; b.far = {}; b.near = null; b.ref = null;
+    b.count = total; b.far = {}; b.near = b.ref = b.card = null; b.from = H.items.length;
     b.crowd = crowd && !b.model.afloat ? new THREE.InstancedBufferAttribute(new Float32Array(2 * total), 2) : null;
-    // From a distance: pictures of the whole plant on a card (15ia-handcards.js),
-    // in the leaf colour of this month. With them the light plant is only its
-    // shadow and the handle (castsOnly, 01f-still.js). What floats
-    // has none: a card faces the eye, and half of it would be under the water.
-    const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, handSheetColour(b, month)) : null;
-    b.card = null;
-    if (cards) {
-      b.card = new THREE.InstancedMesh(_hdOwn(cards.geo, total, 0, b.crowd), cards.mat, total);
-      b.card.castShadow = false; b.card.receiveShadow = true;
-      b.card.userData.part = 'hand_card';
-      b.over = cards.shape.over;
-    }
     for (const part of HAND_PARTS) {
       if (!far[part]) continue;
-      const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0, b.crowd), total, handMaterial(part, b.surf, false, b.model),
+      const mesh = instancedMesh(_hdOwn(far[part], total, 0, b.crowd), total, handMaterial(part, b.surf, false, b.model),
                                  part !== 'fuzz');
       mesh.userData.part = 'hand_' + part; mesh.renderOrder = handOrder(part);
-      if (cards) castsOnly(mesh);
       b.far[part] = mesh;
       b.ref = b.ref || mesh;
     }
@@ -830,10 +817,9 @@ function* handLayerSteps(list, month, year, terrain, all) {
                      part === 'leaf' ? leafCol : pigCol);
           }
         }
-        if (b.card) setInst2(b.card, idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY, pigCol);
         if (b.crowd) b.crowd.setXY(idx, ...crowd(p, x, wy, sy * m));
         const over = _hdHolds(p, sy * m, x, wy, all, terrain);
-        if (over) for (const mesh of [...Object.values(b.far), b.card]) if (mesh) _hdLean(mesh, idx, over);
+        if (over) for (const mesh of Object.values(b.far)) _hdLean(mesh, idx, over);
         names[idx] = p.common_name || '';
         ids[idx] = p.plant_id;
         H.items.push({ b, i: idx, x, y: gy + sy * m * 0.6, z: -wy, leafCol, pigCol });
@@ -849,15 +835,11 @@ function* handLayerSteps(list, month, year, terrain, all) {
       mesh.userData.pickId = ids;
       plantsGroup.add(mesh);
     }
-    if (b.card) {
-      b.card.instanceMatrix.needsUpdate = true;
-      if (b.card.instanceColor) b.card.instanceColor.needsUpdate = true;
-      b.card.userData.pick = names;          // so the year slider grows it and a click finds it
-      b.card.userData.pickId = ids;
-      handCardsTurn([b], camera.position, 0, true);
-      plantsGroup.add(b.card);
-    }
     H.buckets.push(b);
+    // From a distance: pictures of the whole plant on a card (15ia-handcards.js handCardOn), in the leaf colour of this
+    // month; or, in a month that stands without some of them yet, the light plant until they come (28o-late.js). What
+    // floats has none: a card faces the eye, and half of it would be under the water.
+    if (typeof lateSheet === 'function' && !b.model.afloat) lateSheet(H, b, handSheetColour(b, month));
   }
   if (H.items.length) _hand = H;
 }

@@ -127,6 +127,14 @@ function _brushIndex() {
   return _brush;
 }
 
+// `mesh` is drawn from now on where `like` is, plant for plant (15ia-handcards.js handCardOn): it leans with it.
+function brushToo(mesh, like) {
+  const base = _brush && _brush.meshes.get(like);
+  if (!base) return;
+  _brush.meshes.set(mesh, base);
+  for (const e of _brush.plants) for (const o of e.inst.filter((q) => q.mesh === like)) e.inst.push({ mesh: mesh, i: o.i });
+}
+
 const _bM = new THREE.Matrix4(), _bT = new THREE.Matrix4(), _bR = new THREE.Matrix4();
 const _bAxis = new THREE.Vector3();
 

@@ -862,6 +862,7 @@ function shrubBuckets(list, month) {
 function shrubArchOf(b) { return getShrubArch(b.prof, b.v, b.vkey, b.morph, b.own); }
 // What the leaves of a bucket's shrubs, or trees (04-quality.js), are drawn with.
 function crownMaterial(b, cut) {
+  if (cut && cut.none) return lateBlank();                     // (nothing yet: 28o-late.js)
   return surfaceMaterial(MAT_PRESETS[b.leaves], b.leaves === 'needle' ? '' : b.surf, true, cut);
 }
 
@@ -876,10 +877,10 @@ function buildShrubLayer(list, month, year, terrain) {
     // Both paths carry colours (the GLB's baked shade, the procedural gradient).
     // Without `true` they were off, and no shrub drew either until V2.96 (F188).
     // A shrub drawn from its numbers wears its leaves' outline (_wdSpray).
-    const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
+    const cut = crownLook(arch.foliageGeo, items[0], month);   // 22f-spraylook.js
     const foliage = instancedMesh(arch.foliageGeo, total,
       crownMaterial(buckets[key], cut));
-    wearCut(foliage, cut);                                     // 22f-spraylook.js
+    wearCut(foliage, cut, buckets[key], month);
     const stems = arch.stemGeo
       ? instancedMesh(arch.stemGeo, total,
                       woodMaterial(items[0], bark, arch.stemGeo, !!arch.vertexColorBark))

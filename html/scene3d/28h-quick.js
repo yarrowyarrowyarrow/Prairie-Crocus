@@ -169,7 +169,7 @@ function ownFrame() {
 function takeSteps() {
   if (!_qkUnseen || _qkSteps) return;
   const on = () => {
-    _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length) ? setTimeout(on, 4) : 0;
+    _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length || lateDue()) ? setTimeout(on, 4) : 0;
     if (!_qkSteps || performance.now() - _rafAt <= 100) return;
     const n = _viewNo, gl = renderer.getContext();
     viewLoop(performance.now(), true);
@@ -268,6 +268,7 @@ function _qkTake(o) {
   window.permaSetScene(o.sc);
   if (o.part) _qkBareSays((_qkOffer || o).sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
+  if (!_qkOffer) lateGoesOn(o.plan);                                     // (its pictures, where it stands without them: 28o-late.js)
   detailSays();                                                          // (one that is on its way after it: 28l-detail.js)
   if (!handed || o.stand.lit !== _kpLit()) wantPrograms();               // (or its programs are there, and are those of this light)
   _qkTimeThis(what, o, t0);
@@ -350,7 +351,7 @@ function _qkOldWaits(now, still, every) {
 // the new scene is made of, and the view has not moved.
 let _qkDrawn = 0, _qkCameras = false;
 function stepOffer(now) {
-  if (_qkGone || typeof waveComes !== 'function') return false;           // there is nothing to make it with; or the chunks after this one are on their way
+  if (_qkGone || typeof stepLate !== 'function') return false;            // there is nothing to make it with; or the chunks after this one are on their way
   stepStands();
   if (_qkOffer) _qkHad(_qkOffer);
   const o = _qkOffer, making = _qkMaking, gliding = !!_qkGlide;
@@ -361,7 +362,7 @@ function stepOffer(now) {
   if (_qkWatch) _qkTime(now);
   if (making) {
     // The threads begin on the next, if a hand has rested there, while the page puts this one together.
-    if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc);
+    if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc, false, lateFor(o.sc));
     else if (standStep(making.stand, now, aheadStill(now))) _qkTake(making);
     if (o && o.plan) {
       if (!making.part) { if (o.plan.steps) _ahFind(o.plan, 2); }
@@ -373,9 +374,15 @@ function stepOffer(now) {
     return _qkOldWaits(now, aheadStill(now) && !gliding && _qkMaking === making && !making.stand.met, oldFrameEvery(0, false, _qkOldTook()));
   }
   const waits = _qkUnseen && _viewNo && !(_qkWatch && !_qkWatch.sync);  // nobody sees what stands, and it has been drawn since it does
-  if (!o) { if (!_qkWatch) askFigures(); if (aheadLook(now)) _qkBusyAt = now; return waits; }
+  if (!o) {
+    if (!_qkWatch) askFigures();
+    // What the month that stands has no picture of yet, and then what is likely next.
+    const rests = aheadStill(now), late = stepLate(now, rests);
+    if (late || aheadLook(now)) _qkBusyAt = now;
+    return waits || (late && _qkOldWaits(now, rests && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook())));
+  }
   if (!o.plan) {
-    o.plan = aheadPlan(o.sc);
+    o.plan = aheadPlan(o.sc, false, lateFor(o.sc));
     if (_qkNewYard(o.sc) && _qkCameras) askYard(o.sc);
   }
   // The models come a second or so after the page: a scene built before them is built again.
@@ -385,7 +392,7 @@ function stepOffer(now) {
   if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
     if (_qkNewYard(o.sc) || (_qkStandsBare() && _qkUnseen)) { takeOffer(); return false; }
     _qkOffer = null; _qkMaking = o;
-    o.stand = standFor(o.sc);
+    o.stand = standFor(o.sc, 0, o.plan.late);
     return old();
   }
   const some = models && _qkStandsBare() && !_qkUnseen && waveComes(o, now);
@@ -507,7 +514,7 @@ function _qkTime(now) {
   // A picture is of what was asked for, whether or not it stands yet.
   const snap = window.permaSnapshot;
   if (typeof snap === 'function') {
-    window.permaSnapshot = function () { takeOffer(); landLight(); return snap.apply(this, arguments); };
+    window.permaSnapshot = function () { takeOffer(); lateNow(); landLight(); return snap.apply(this, arguments); };
   }
 })();
 
@@ -527,7 +534,7 @@ function _qkForgetCard() {
   if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); designGroup = null; plantsGroup = null; }
   for (const c of [..._HAND_CARDS.values(), ..._WP_SHEETS.values()]) { c.geo.dispose(); c.mat.dispose(); }
   for (const c of _SPRIG_LOOKS.values()) { c.depth.dispose(); for (const m of c.mats.values()) m.dispose(); }
-  _HAND_CARDS.clear(); _WP_SHEETS.clear(); _SPRIG_LOOKS.clear(); handPhotoRest();
+  _HAND_CARDS.clear(); _WP_SHEETS.clear(); _SPRIG_LOOKS.clear(); handPhotoRest(); lateForget();
   _spCan = null;
   // A square of ground asked for while there was no card was left without its picture.
   if (Object.values(GROUND_SQUARES).includes(null)) {

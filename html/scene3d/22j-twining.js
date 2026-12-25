@@ -171,10 +171,10 @@ function buildTwiner(p, own, paths, H, gy, rng, month, terrain) {
   }
   const geo = twineGeo(own, paths, W, rng, paths.climbing ? null : (x, z) => terrainHeightAt(x, -z, terrain));
   if (!geo) return false;
-  const cut = woodySprigLook(geo.leaves, p, month);                                     // 22f-spraylook.js
+  const cut = crownLook(geo.leaves, p, month);                                          // 22f-spraylook.js
   if (!cut) { geo.leaves.dispose(); geo.stems.dispose(); return false; }
-  const leaves = instancedMesh(geo.leaves, 1, surfaceMaterial(MAT_PRESETS.shrubLeaf, leafSurfaceFor(p), true, cut));
-  wearCut(leaves, cut);
+  const wears = { items: [p], leaves: 'shrubLeaf', surf: leafSurfaceFor(p) }, leaves = instancedMesh(geo.leaves, 1, crownMaterial(wears, cut));
+  wearCut(leaves, cut, wears, month);
   const bark = barkClassFor(p), stems = instancedMesh(geo.stems, 1, woodMaterial(p, bark, geo.stems, true));
   stems.renderOrder = WOOD_ORDER;
   const place = (mesh, col) => setInst2(mesh, 0, W.x, W.gy, W.z, W.sxz, W.sy, W.sxz, W.rotY, col);

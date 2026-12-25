@@ -751,7 +751,7 @@ function* woodyPartsSteps(plants, month, year, terrain) {
           const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
           b = by.get(key);
           if (!b) by.set(key, b = { model: model, part: part, as: as, stage: stage, v: v, surf: surf, kit: kit, name: kit.key + '|' + stage + '|' + v, mesh: null, n: 0, room: 0, names: [], ids: [], pool: {},
-                                    pic: partPicture(model, part, stage, v, sheetCol, surf, as) });
+                                    pic: latePart(model, part, stage, v, sheetCol, surf, as) });      // (28o-late.js: or what is there until it is)
           own[v] = b;
         }
         if (!b.pic) { ok = false; break; }
@@ -810,7 +810,7 @@ function* woodyPartsSteps(plants, month, year, terrain) {
     b.names.length = b.ids.length = n;
     mesh.userData.pick = b.names;                   // a click finds its plant, and the year slider grows it
     mesh.userData.pickId = b.ids;
-    b.mesh = mesh;
+    b.mesh = mesh; latePartStands(b);
     plantsGroup.add(mesh);
     S.buckets.push(b);
   }

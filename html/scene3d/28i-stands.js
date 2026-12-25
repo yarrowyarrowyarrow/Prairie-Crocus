@@ -63,6 +63,7 @@ const _ST_OWN = [
   [() => _streetRun, (v) => { _streetRun = v; }, () => 0],
   [() => groundShade.canvas, (v) => { groundShade.canvas = v; }, () => null],
   [() => HAND_ASKS.by, (v) => { HAND_ASKS.by = v; }, () => new Set()],   // what it is drawn with (15id-handgeo.js)
+  [() => _wears, (v) => { _wears = v; }, () => []],                      // and which pictures, those among them that are not there yet (28o-late.js)
   // What it says of itself (05-flowers.js sceneSays).
   [() => lastSceneObj, (v) => { lastSceneObj = v; }, () => null],
   [() => lastOrigin, (v) => { lastOrigin = v; }, () => null],
@@ -99,9 +100,11 @@ function _stPut(s) {
   for (const [m, r, g, b] of s.looks) { m.color.r = r; m.color.g = g; m.color.b = b; }
 }
 function _stFresh() { return { own: _ST_OWN.map(([, , fresh]) => fresh()), told: _stTold().map(([, fresh]) => fresh()), looks: [] }; }
-const _ST_AT = { group: 0, detail: 1, by: _ST_OWN.findIndex(([get]) => /\.by$/.test(String(get).trim())) };
+const _stIs = (what) => _ST_OWN.findIndex(([get]) => what.test(String(get).trim()));
+const _ST_AT = { group: 0, detail: 1, by: _stIs(/\.by$/), wears: _stIs(/_wears$/) };
 function _stGroup(st) { return st.state.own[_ST_AT.group]; }
 function _stBy(st) { return st.state.own[_ST_AT.by]; }
+function _stWearsOf(st) { return st.state.own[_ST_AT.wears]; }
 function _stDetail(st) { return st.state.own[_ST_AT.detail]; }
 // Whether `st`, which does not stand, is `sc`'s month in the Detail that is wanted.
 function standIs(st, sc) { return sameMonth(st.sc, sc) && _stDetail(st) === DETAIL.wanted; }
@@ -121,13 +124,14 @@ function _stAs(st, fn) {
 // ── one put together ────────────────────────────────────────────────────────
 // {sc, state, steps: what is still to be done, meshes, asked, warm: how many of them have been so far, since, met, spent: ms,
 //  at, took: when it last had a turn and how long that was, rests: and the time between, turn: whether this frame is one, failed,
-//  lit: the light its programs were asked for in, quiet: nobody waits for it, want: and how much it is wanted all the same (28k-kept.js)}
+//  lit: the light its programs were asked for in, quiet: nobody waits for it, want: and how much it is wanted all the same (28k-kept.js),
+//  late: it may stand before its pictures are there (28o-late.js)}
 let _stNow = null;                       // the one that is being put together
 let _stTaken = null;                     // the one that is about to take its place (05-flowers.js permaSetScene)
 let _stStood = null;                     // the one that stands, where it was put together so
 
 const _stNew = (sc, state) => ({ sc: sc, state: state, steps: null, meshes: null, asked: 0, warm: 0, since: 0, met: false, spent: 0, at: 0, took: 0, rests: [],
-                                 turn: false, failed: false, lit: '', quiet: false, want: 0 });
+                                 turn: false, failed: false, lit: '', quiet: false, want: 0, late: false });
 function standBegin(sc) {
   if (_stNow) standDrop(_stNow);
   const st = _stNew(sc, _stFresh());
@@ -135,15 +139,15 @@ function standBegin(sc) {
   return (_stNow = st);
 }
 // The one of this month: under way already, or kept as it stood, or else begun. `want`: nobody waits for it, and
-// how much it is wanted all the same.
-function standFor(sc, want) {
+// how much it is wanted all the same. `late`: it may stand before its pictures are there (28o-late.js).
+function standFor(sc, want, late) {
   const kept = keptOf(sc);
   if (kept && !standHanded(kept)) {      // (it stood where nobody saw it: there is some of it to be handed over)
     if (_stNow) standDrop(_stNow);
     keptOut(kept); _stNow = kept;
   }
   const st = kept || (_stNow && !_stNow.failed && standIs(_stNow, sc) ? _stNow : standBegin(sc));
-  return Object.assign(st, { sc: sc, quiet: !!want, want: want || 0 });
+  return Object.assign(st, { sc: sc, quiet: !!want, want: want || 0, late: st.late || !!late });
 }
 // Nobody waits for it any more, for `sc` is to stand, or does: it may be wanted all the same.
 function standLater(st, sc) {
@@ -154,7 +158,7 @@ function standLater(st, sc) {
 function _stMeshes(st) {
   const out = [], there = new Set();
   if (designGroup) designGroup.traverse((o) => { if (o.geometry && !o.isInstancedMesh) there.add(o.geometry); });
-  _stGroup(st).traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints) && o.geometry && !there.has(o.geometry)) out.push(o); });
+  _stGroup(st).traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints) && o.geometry && !there.has(o.geometry) && !o.userData.waits) out.push(o); });
   return out;
 }
 // (three.js works it out in the first frame it is seen in, from every one of its plants.)

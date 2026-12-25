@@ -52,6 +52,8 @@ function lotJob(plan, job) {
   return job;
 }
 function waveThere(job) { return job.done || !!(job.has && job.has()); }
+// The place of `job` in the order of what shows most (lotsInOrder); 0: before all.
+function lotAt(job) { return job.lots && job.lots.length ? Math.min(...job.lots.map((lot) => lot.at || 0)) : 0; }
 
 // How much of the picture a plant of `sc` is, as a function of it: as large as it looks from where the eye is, and little of
 // that where it is not in the view; or as large as it is, while the yard does not stand and there is no eye in it.
@@ -96,7 +98,7 @@ function lotsInOrder(plan) {
 function pageInOrder(plan) {
   if (!plan.lots || plan.steps || plan.sorted === plan.page.length) return;
   if (plan.sorted === undefined) lotsInOrder(plan);                      // (the threads had nothing to do)
-  for (const j of plan.page) j.lot = j.lots ? Math.min(...j.lots.map((lot) => lot.at || 0)) : 0;
+  for (const j of plan.page) j.lot = lotAt(j);
   plan.page.sort((a, b) => a.lot - b.lot);
   plan.sorted = plan.page.length;
 }

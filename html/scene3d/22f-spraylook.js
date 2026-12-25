@@ -259,6 +259,14 @@ function _spState(sp, p, month) {
   S.look = ['sprig', sp.key, S.key, S.worn ? S.worn.key : '', QUALITY, _hdCardSoft() ? 's' : 'd'].join('|');
   return S;
 }
+// What two looks have in common that one of them can be worn for the other, in the other's colour (28o-late.js).
+const _spLike = (sp, state) => [sp.key, state === 'bare' ? 'bare' : 'leaf', QUALITY, _hdCardSoft() ? 's' : 'd'].join('|');
+// What the cards of a crown are built to wear: a painted spray's outline, or a leafy branch end's pictures as they are
+// this month; or what is worn until those are there (28o-late.js).
+function crownLook(geo, p, month) {
+  if (!geo.userData.sprig) return geo.userData.cut;
+  return (typeof lateLook === 'function' && lateLook(geo, p, month)) || woodySprigLook(geo, p, month);
+}
 function woodySprigLook(geo, p, month) {
   const sp = geo && geo.userData.sprig;
   if (!sp || typeof renderer === 'undefined' || !renderer) return null;
@@ -268,7 +276,7 @@ function woodySprigLook(geo, p, month) {
     const pic = _spTake(sp, S);
     if (!pic) return null;
     const [w, h] = _spTile();
-    c = { key: key, sprig: sp, state: S.state, worn: pic.worn, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
+    c = { key: key, like: _spLike(sp, S.state), sprig: sp, state: S.state, worn: pic.worn, map: pic.map, faces: pic.faces, ref: S.ref.clone(), row: sp.row, soft: soft, mats: new Map(),
           depth: _spDepth(pic.map, sp.row), mb: 4 * w * h * 4 * (4 / 3) * 1.25 / 1e6 };
     _SPRIG_LOOKS.set(key, c);
   }
@@ -314,12 +322,13 @@ function _spDepth(map, row) {
 // A crown's mesh in what it wears (`cut`: a look from here, or a painted
 // spray's mask): the shadow that is cast by it, and where in the frame it is
 // drawn. A crown whose picture was not taken is not shown: its cards uncut
-// would be a pile of boards.
-function wearCut(mesh, cut) {
+// would be a pile of boards. `b`: the bucket of a month's builder, which has it on (28o-late.js).
+function wearCut(mesh, cut, b, month) {
   if (cut) mesh.customDepthMaterial = cut.depth;
   else if (mesh.geometry.userData.sprig) mesh.visible = false;
   // Twigs of two millimetres are finer than the shadow is drawn: the limbs cast the bare crown's.
   if (cut && cut.state === 'bare') { mesh.renderOrder = SPRIG_BARE_ORDER; mesh.castShadow = false; }
+  if (b && cut && cut.sprig && typeof lateCrown === 'function') lateCrown(mesh, cut, b, month);
 }
 
 // At the end of a build (04-quality.js): of the looks the scene is not drawn

@@ -92,7 +92,7 @@ function keptRoom(want) {
 function keptBegin(plan) {
   const sc = plan.sc, want = plan.soon - HAND_ASKS.build;
   if (!KEPT.mb || sc.of == null || !designGroup || sc.of !== lastSceneObj.of || _qkStandsBare() || !keptRoom(want)) return false;
-  standFor(sc, want);
+  standFor(sc, want, plan.late);
   return true;
 }
 // And some more of it, each frame that nobody moves the view. True when there is no more to do.
@@ -113,9 +113,10 @@ function keptLooked(sc) {
 }
 
 // ── let go ──────────────────────────────────────────────────────────────────
-// From handGoing (15id-handgeo.js): these are let go, and what is drawn with one of them with them.
+// From handGoing (15id-handgeo.js): these are let go. A month that is drawn with some of them stays without those that are
+// pictures (28o-late.js), and goes with the rest: a body, a light plant.
 function keptWithout(go) {
-  for (const st of _kpAll.slice()) { const by = _stBy(st); if (go.some((c) => by.has(c))) standDrop(st); }
+  for (const st of _kpAll.slice()) if (!lateWithout(st, go)) standDrop(st);
 }
 function keptForget() {
   for (const st of _kpAll.slice()) standDrop(st);
@@ -143,12 +144,13 @@ function stepKept() {
   if (st) { st.mb = _kpWeigh(st); handTrims(); } else if (_kpAll.length && over()) standDrop(_kpAll.reduce((a, b) => (b.want < a.want ? b : a)));
   else if (typeof stepDetails === 'function') stepDetails();
 }
-// All that those are drawn with, a list for each (28i-stands.js _stLiving). None of it changes while it waits.
+// All that those are drawn with, a list for each (28i-stands.js _stLiving). None of it changes while it waits, but for the
+// pictures it is given or loses (28o-late.js), and then the list is made again.
 function keptWears() { return _kpAll.map((st) => st.wears || (st.wears = _stWears(_stGroup(st)))); }
 
 aheadBudget();                           // (28g-ahead.js: everything that keeps something is there now)
 
 // For the frame-rate readout and a probe.
 function keptNow() {
-  return _kpAll.map((st) => ({ year: st.sc.year, month: st.sc.month, detail: _stDetail(st), want: st.want, mb: st.mb, whole: standHanded(st) }));
+  return _kpAll.map((st) => ({ year: st.sc.year, month: st.sc.month, detail: _stDetail(st), want: st.want, mb: st.mb, whole: standHanded(st), late: _ltDue(_stWearsOf(st)) }));
 }
