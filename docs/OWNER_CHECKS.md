@@ -791,6 +791,23 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Wrong if: the picture stands still as a month comes, two months show at once (snow under summer leaves, a vine beside its post), a plant is missing or drawn twice, or it gets slower the longer you do it. Send the box's numbers (Ctrl+Shift+F).
   - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md) (F397)
 
+- [ ] **V4.88 or later, with the 3D view opened at least once in it: start the app → leave the start screen alone for half a minute → Learn → Look at an example park (if that is what you looked at in 3D last) → View → 3D Preview… → Ctrl+Shift+F.**
+  - Should see: the park with its plants, at once or within a second or two. The box says "opened in", and after it "made ready before that". The same with a design of your own that you looked at in 3D last.
+  - Wrong if: it takes as long as it did, the plants are another design's, one you have just added is missing, or the window is small, black or blurred for more than a moment.
+  - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md#opened-again-and-opened-before-it-is-asked-for) (F397)
+- [ ] **Same computer: start the app → open a design of your own → work on the map straight away for a minute (move the map, place plants, open plant pages) without opening the 3D.**
+  - Should see: the map as quick as it was. The 3D view is made ready meanwhile, which the fan may tell of for some seconds.
+  - Wrong if: the map stutters, a plant you drag lags behind, the app stops answering for longer than a blink, or the fan goes on for minutes. Say how much memory the computer has (it does this from 8 GB up).
+  - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md#opened-again-and-opened-before-it-is-asked-for) (F397)
+- [ ] **3D window open with its plants → close it → View → 3D Preview… again → then close it, move one plant on the map, wait ten seconds and open it again.**
+  - Should see: the yard at once, as you left it; the second time with the plant where you moved it.
+  - Wrong if: it is built again from an empty yard, the plant is where it was, or the picture stays still when you turn it.
+  - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md#opened-again-and-opened-before-it-is-asked-for) (F397)
+- [ ] **Start screen → tick "Next time, open my last design directly" → close the app → start it again → look at the map → close it.**
+  - Should see: one window, and the app gone when it is closed. Until V4.86 there was a second, hidden one with a map of its own.
+  - Wrong if: the map never loads, or the app stays in the task manager after it is closed.
+  - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md) (F397)
+
 ### If the 3D will not draw
 
 - [ ] **Only if the 3D window shows "3D needs WebGL": click Try the graphics card anyway → answer the restart question → open the 3D again. If it draws badly or not at all, click Draw without the graphics card (slower).**
