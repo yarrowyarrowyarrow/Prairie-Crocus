@@ -51,7 +51,7 @@ function lotJob(plan, job) {
   if (job) for (const lot of plan.of) if (!lot.jobs.has(job)) { lot.jobs.add(job); (job.lots = job.lots || []).push(lot); }
   return job;
 }
-const _wvThere = (job) => job.done || !!(job.has && job.has());
+function waveThere(job) { return job.done || !!(job.has && job.has()); }
 
 // How much of the picture a plant of `sc` is, as a function of it: as large as it looks from where the eye is, and little of
 // that where it is not in the view; or as large as it is, while the yard does not stand and there is no eye in it.
@@ -74,7 +74,7 @@ function _wvWork(ask) {
 // to be done for it, which is less where an earlier one wants the same. `job.lot` is its place in that; the ground has none.
 function lotsInOrder(plan) {
   const looks = _wvPicture(plan.sc);
-  const left = plan.lots.map((lot) => ({ size: lot.plants.reduce((n, p) => n + looks(p), 0), jobs: [...lot.jobs].filter((j) => j.ask && !_wvThere(j)) })).filter((l) => l.jobs.length);
+  const left = plan.lots.map((lot) => ({ size: lot.plants.reduce((n, p) => n + looks(p), 0), jobs: [...lot.jobs].filter((j) => j.ask && !waveThere(j)) })).filter((l) => l.jobs.length);
   for (const l of left) for (const j of l.jobs) j.lot = 0;
   for (let at = 1; left.length; at++) {
     let best = 0, most = -1;
@@ -90,7 +90,7 @@ function lotsInOrder(plan) {
 // Which plants of `plan`'s scene are still waited for, and how much of its picture the others are.
 function waveWaits(plan) {
   const waits = new Set();
-  for (const lot of plan.lots) if (![...lot.jobs].every(_wvThere)) for (const p of lot.plants) waits.add(p);
+  for (const lot of plan.lots) if (![...lot.jobs].every(waveThere)) for (const p of lot.plants) waits.add(p);
   const looks = _wvPicture(plan.sc);
   let size = 0, all = 0;
   for (const p of plan.sc.plants) {

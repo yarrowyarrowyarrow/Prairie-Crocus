@@ -827,6 +827,18 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the animals as in V4.90: wings that beat, a bird that folds them when it lands, a small round shadow under each, colours that stand out at night. Your own figure's knees and elbows bend as you walk, and the net comes out with a click.
   - Wrong if: a wing, a leg or a head stands still or stays behind, a piece has the wrong colour or is seen from the inside, a shadow lies where no animal is, or a click no longer names the animal.
   - From: [V4.92](plans/V4.92-a-frame-of-fewer-drawings.md) (F400)
+- [ ] **V4.93 or later: start the app → straight away Learn → Look at an example park → View → 3D Preview… (without waiting) → keep turning the view with the mouse → Ctrl+Shift+F when the plants are there.**
+  - Should see: the park's ground and house after a few seconds, then its plants in two to four lots, the ones that fill the picture first, and the picture moving all the while; over it "drawing the plants…" until the last are there. The box says "opened in", and after it "its first plants after". Please send a screenshot of the box.
+  - Wrong if: the ground stands empty for a long time and then everything comes at once, a plant that was there vanishes or changes its shape or place when more come, the picture stands still, or the words never go.
+  - From: [V4.93](plans/V4.93-an-opening-that-fills-in.md) (F401)
+- [ ] **The same, but press 🚶 Walk as soon as the ground is there, and walk on while the plants come.**
+  - Should see: the walk begins at once, and the plants come around you.
+  - Wrong if: nothing happens until all the plants are there, you stand in a trunk or a shrub when they come, or the view jumps.
+  - From: [V4.93](plans/V4.93-an-opening-that-fills-in.md) (F401)
+- [ ] **The same park: 👁 Look, then turn to the forest behind it, from the street and from above.**
+  - Should see: a wood of trees that differ in height, width and limbs, as in [the sheet](plans/V4.93/forest.jpg), with the same tree nowhere twice side by side.
+  - Wrong if: rows of the same tree stand next to one another, or trees are much taller, shorter, fuller or barer than in V4.92.
+  - From: [V4.93](plans/V4.93-an-opening-that-fills-in.md) (F401)
 - [ ] **V4.90 or later, the example park in 3D at Detail: Lifelike → 🚶 Walk → keep turning the view with the mouse while ⚙ → Detail goes to Balanced, then back to Lifelike, then to Balanced again.**
   - Should see: at the end of the line over the picture, "drawing it in less detail…" (or "more"), and the yard moving as before while it says so. Then the plants change all at once and the words go. In a yard of ordinary size the second time and every one after it is at once.
   - Wrong if: the picture stands still for more than about half a second, plants of both kinds stand side by side, the words never go, or the picture ends in another Detail than the list says.
