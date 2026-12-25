@@ -196,7 +196,22 @@ _applyGrowth(0.35); out.grown = { items: _grow.items.length };
 out.grown.row = await step(Object.assign({}, all.july), 'July in the middle of it'); stepGrowth = grow; await there(lastSceneObj, 'July'); await settled();
 Object.assign(out.grown, await beside(all.july));
 
-// 8. Another Detail waits for everything.
+// 8. A hand drags the slider over months that are there: nothing else is begun until it rests, but where nobody sees the page. (How long a
+// hand is on its way is said for the test: a step in software takes longer than a hand does.)
+{ const begun = { late: 0, kept: 0, ahead: 0 }, were = [stepLate, stepKept, aheadLook], hand = QUICK.hand;
+  await go(Object.assign({}, all.august), 'August'); await go(Object.assign({}, all.july), 'July'); await settled(); none(); _ltFull = -1;
+  stepLate = function () { begun.late++; return were[0].apply(this, arguments); }; stepKept = function () { begun.kept++; return were[1].apply(this, arguments); };
+  aheadLook = function () { begun.ahead++; return were[2].apply(this, arguments); };
+  QUICK.hand = 1e6; AHEAD.still = 0; const at = [];
+  for (const m of ['august', 'july', 'august']) at.push(await step(Object.assign({}, all[m]), m + ', dragged'));
+  const t = turns + 6; await until(() => turns > t, 'a few frames more');
+  out.hand = { swaps: at.map((s) => s.steps), due: lateDue(), begun: Object.assign({}, begun) };
+  AHEAD.still = 1e9; QUICK.hand = hand; await there(lastSceneObj, 'its pictures, once it rests'); Object.assign(out.hand, { rests: Object.assign({}, begun), left: lateDue() });
+  await settled(); QUICK.hand = 1e6; _qkAsked = performance.now(); const u = turns + 3; await until(() => turns > u, 'a few frames under the hand'); const seen = begun.late;
+  _qkUnseen = true; const v = turns + 3; await until(() => turns > v, 'a few that nobody sees'); _qkUnseen = false; out.hand.unseen = begun.late > seen; QUICK.hand = hand;
+  [stepLate, stepKept, aheadLook] = were; await settled(); }
+
+// 9. Another Detail waits for everything.
 swap = null; permaSetQuality(2); await until(() => DETAIL.now === 2 && !permaQuick().waiting && swap, 'Lifelike'); out.detail = swap;
 return out;
 """
@@ -276,6 +291,18 @@ class TheMonthFirst(unittest.TestCase):
         self.assertEqual((shared["pixels"], shared["wrong"], shared["left"]), ([0, 0, 0, 0], 0, 0))
         self._is_what_would_be_built(shared["august"])
         self._is_what_would_be_built(shared["july"])
+
+    def test_nothing_that_can_wait_is_begun_while_a_hand_drags(self):
+        """The pictures of the month that stands, what the next might be, and
+        the weighing of what was set aside: between two steps of a drag they
+        held the page longer than the month did."""
+        hand, nothing = self.got["hand"], {"late": 0, "kept": 0, "ahead": 0}
+        self.assertEqual(hand["swaps"], [0, 0, 0], "the months were there")
+        self.assertGreater(hand["due"], 5, "there was something to begin")
+        self.assertEqual(hand["begun"], nothing)
+        self.assertGreater(hand["rests"]["late"], 0)
+        self.assertEqual(hand["left"], 0, "it has them once the hand rests")
+        self.assertTrue(hand["unseen"], "where nobody sees the page there is no hand")
 
     def test_a_year_that_is_left_while_it_grows(self):
         grown = self.got["grown"]

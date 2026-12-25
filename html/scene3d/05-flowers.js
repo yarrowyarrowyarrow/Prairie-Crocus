@@ -700,7 +700,7 @@ window.permaSetScene = function (sc) {
   // rebuilding or recompiling anything.
   if (window.applySceneWind) applySceneWind(sc.wind);
   if (!stood) atOnce(sceneSteps(sc));
-  if (typeof standsStill === 'function') standsStill(designGroup);             // 01f-still.js
+  if (!stood && typeof standsStill === 'function') standsStill(designGroup);   // 01f-still.js (one that was put together already does)
   if (sc.is_night) setNight();
   else { setDay(); if (sc.sun) setSun(sc.sun.azimuth_deg, sc.sun.altitude_deg); }
   placeShadow(sc);

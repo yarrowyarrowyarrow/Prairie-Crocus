@@ -579,7 +579,9 @@ function glbCritter(kind, app) {
   }
   if (wings.length) g.userData.wings = wings;
   const flap = typeof spec.flap === 'function' ? spec.flap(app) : spec.flap;
-  if (flap) g.userData.flap = flap;
+  // Its own: 18-flight.js writes this species' beat into it. Until V4.95 all the bees had the table's one between
+  // them, every bee made it a third as wide again, and after a few of them no bee's wings moved at all.
+  if (flap) g.userData.flap = Object.assign({}, flap);
   g.userData.anim = typeof spec.anim === 'function' ? spec.anim(app) : spec.anim;
   g.scale.setScalar(spec.scale(app));
   return g;

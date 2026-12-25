@@ -9,6 +9,12 @@ picture: a piece in another place, a colour, a shine or a glow of its
 neighbour's, a face turned inside out where a wing or an ear was mirrored, a
 wing that no longer beats, an animal that a click does not find, a shadow that
 does not follow.
+
+And one that was made before is not made again (V4.95, F404): a step of the
+Season slider has its own animals, most of them like those of the step before,
+and the next one like it is a copy with joints of its own. There the faults
+would be one that beats with its neighbour's wings, one that looks as another
+was made, and shapes that are thrown away while they are worn, or never.
 """
 
 from __future__ import annotations
@@ -55,9 +61,9 @@ const pieces = (root) => { let n = 0; root.traverseVisible((o) => { if (o.isMesh
 const casts = (root) => { let n = 0; root.traverseVisible((o) => { if (o.isMesh && o.castShadow) n++; }); return n; };
 const joined = figureJoined, twice = (root) => root.traverse((o) => { if (o.material && o.material.transparent) o.material.forceSinglePass = false; });
 // The same thing twice: apart as it was built, each wing in its two passes; and as it is now.
-const both = (make) => { figureJoined = (r) => r; const was = make(true); figureJoined = joined; const is = make(false); return [was, is]; };
+const both = (make) => { figuresTrim(0); figureJoined = (r) => r; const was = make(true); figuresTrim(0); figureJoined = joined; const is = make(false); return [was, is]; };
 
-let day = null;
+let day = null; const asMade = {};
 for (const dark of [false, true]) {
   sceneNight = dark;
   const rows = both((apart) => { permaSetWildlife(LIST, {}); if (apart) twice(wildlifeGroup); _wildPrevT = 0; _wildClock = 0; let k = 0; const shots = [];
@@ -69,7 +75,7 @@ for (const dark of [false, true]) {
     off: Math.max(...[0, 1].flatMap((b) => [0, 1].map((v) => other(rows[0].shots[b][i][v], rows[1].shots[b][i][v], 3)))), there: other(rows[1].shots[1][i][0], none[i], 3),
     beats: other(rows[1].shots[0][i][0], rows[1].shots[1][i][0], 3), was: rows[0].of[i], is: rows[1].of[i],
     glows: day ? other(day[i], rows[1].shots[1][i][0], 3) : 0 }; });
-  day = rows[1].shots[1].map((s) => s[0]);
+  day = rows[1].shots[1].map((s) => s[0]); asMade[dark] = rows[1].shots[0].map((s) => s[0]);
 }
 sceneNight = false; permaSetWildlife(LIST, {}); animateWildlife(5000); critShadowsNow();
 
@@ -113,6 +119,28 @@ for (const [kind, i] of [['bee', 0], ['butterfly', 3], ['moth', 6]]) {
     beeAvatar.position.set(0, 3, 0); beeAvatar.rotation.set(0, 0, 0); scene.add(beeAvatar); const shots = []; for (const at of [100, 145]) { flapWings(beeAvatar, at); shots.push(draw(beeAvatar.position, 2.6 * LIST[i].size.m, [0.3, 0.9, 0.5])); } scene.remove(beeAvatar); return { shots, is: pieces(beeAvatar) }; });
   out.flyer[kind] = { off: Math.max(other(rows[0].shots[0], rows[1].shots[0], 3), other(rows[0].shots[1], rows[1].shots[1], 3)), beats: other(rows[1].shots[0], rows[1].shots[1], 3), was: rows[0].is, is: rows[1].is };
 }
+
+// The same animals again, as the next step of a slider brings them, and again; by night as well, and the smaller of two that are else the same.
+{ const shoot = () => { _wildPrevT = 0; _wildClock = 0; for (let k = 0; k < 9; k++) animateWildlife(1000 + k * 17); critShadowsNow(); return wildlifeCritters.map((c) => draw(c.obj.position, 2.4 * drawnSizeOf(c.obj), [0.7, 0.5, 0.6])); };
+  const bare = async () => { permaSetWildlife([], {}); figuresTrim(0); }, worn = () => { const all = new Set(); for (const c of wildlifeCritters) c.obj.traverse((o) => { for (const x of [o.geometry, o.material]) if (x) all.add(x); }); return all; };
+  const off = (shots, dark) => Math.max(...shots.map((s, i) => other(s, asMade[dark][i], 0)));
+  await bare(); sceneNight = false; permaSetWildlife(LIST, {}); const first = worn(), those = wildlifeCritters.map((c) => c.obj), again = out.again = { first: off(shoot(), false), made: _figuresMade.size };
+  let gone = 0; const own = [...first].filter((x) => x.dispose !== [..._figureLooks.values()][0].dispose && ![..._figureLooks.values()].includes(x)); for (const x of own) x.addEventListener('dispose', () => { gone++; });
+  for (let i = 0; i < 3; i++) permaSetWildlife(LIST, {});
+  Object.assign(again, { own: own.length, copies: wildlifeCritters.every((c, i) => c.obj !== those[i]), same: [...worn()].every((x) => first.has(x)) && worn().size === first.size, second: off(shoot(), false), stays: _figuresMade.size, thrown: gone });
+  sceneNight = true; permaSetWildlife(LIST, {}); again.night = off(shoot(), true); again.nights = _figuresMade.size; sceneNight = false;
+  permaSetWildlife([], {}); again.none = gone; figuresTrim(0); again.all = gone; again.left = _figuresMade.size;
+
+  // Two bees of one kind and one twice as long, with beats too fast to be drawn; and then thirty steps of the slider.
+  const flies = { hz: 160, true_hz: 160, render: 'blur', basis: 'estimated' }, bee = (over) => Object.assign({}, LIST[0], { flight: flies }, over), three = () => [bee({}), bee({ x: 9, seed: 5 }), bee({ x: 12, size: { m: 0.09, true_m: 0.09, axis: 'z', boost: 1 } })];
+  const amps = () => wildlifeCritters.map((c) => c.obj.userData.flap.amp);
+  permaSetWildlife(three(), {}); const [a, b, c] = wildlifeCritters.map((w) => w.obj), wing = (o) => o.userData.wings[0].pivot, under = (o, of) => { for (let p = o; p; p = p.parent) if (p === of) return true; return false; };
+  out.bees = { made: _figuresMade.size, amps: amps(), apart: a.userData.flap !== b.userData.flap && wing(a) !== wing(b), under: under(wing(a), a) && under(wing(b), b) && !under(wing(b), a), sizes: [drawnSizeOf(a), drawnSizeOf(b), drawnSizeOf(c)],
+    shared: wing(a).children.length === wing(b).children.length };
+  const still = wing(b).rotation.toArray().join(); wing(a).rotation.z += 0.5; out.bees.still = wing(b).rotation.toArray().join() === still;
+  for (let i = 0; i < 30; i++) permaSetWildlife(three(), {}); out.bees.later = amps();
+  // More kinds than are kept: those that were not asked for the longest go.
+  const most = FIGURES.most; FIGURES.most = 4; permaSetWildlife(LIST.slice(0, 6), {}); out.bees.kept = [..._figuresMade.keys()].map((k) => JSON.parse(k)[1].build); FIGURES.most = most; await bare(); }
 return out;
 """ % json.dumps(_ANIMALS)
 
@@ -209,6 +237,37 @@ class TheSamePicture(unittest.TestCase):
                 self.assertLessEqual(row["off"], 6)
                 self.assertGreater(row["beats"], 200)
                 self.assertLess(2 * row["is"], row["was"])
+
+    def test_the_next_one_like_it_is_a_copy_and_the_same(self):
+        again = self.got["again"]
+        self.assertEqual((again["first"], again["second"], again["night"]), (0, 0, 0), "it is not as it was made: to the last dot")
+        self.assertEqual((again["copies"], again["same"]), (True, True), "another figure, of the same shapes and looks")
+        self.assertEqual((again["made"], again["stays"], again["nights"]), (len(_ANIMALS), len(_ANIMALS), 2 * len(_ANIMALS)),
+                         "each is made once by day and once by night")
+
+    def test_what_they_wear_stays_until_no_more_are_kept(self):
+        again = self.got["again"]
+        self.assertGreater(again["own"], len(_ANIMALS))
+        self.assertEqual((again["thrown"], again["none"]), (0, 0), "a shape was thrown away that the next one like it wears")
+        self.assertEqual((again["all"], again["left"]), (again["own"], 0))
+
+    def test_each_beats_its_own_wings_and_goes_on_beating_them(self):
+        """Until V4.95 all the bees had one setting between them, every bee
+        made it a third as wide again, and after a few of them no bee's wings
+        moved at all."""
+        bees = self.got["bees"]
+        self.assertEqual((bees["made"], bees["apart"], bees["under"], bees["shared"], bees["still"]), (2, True, True, True, True))
+        self.assertEqual(len(set(bees["amps"])), 1)
+        self.assertGreater(bees["amps"][0], 0.2, "nobody would see it beat")
+        self.assertEqual(bees["later"], bees["amps"])
+
+    def test_one_of_another_size_is_another_figure(self):
+        small, same, large = self.got["bees"]["sizes"]
+        self.assertEqual(small, same)
+        self.assertAlmostEqual(large / small, 2, places=3)
+
+    def test_those_not_asked_for_the_longest_go(self):
+        self.assertEqual(self.got["bees"]["kept"], [app["build"] for _, app, _ in _ANIMALS[2:6]])
 
     def test_a_click_finds_it_and_its_shadow_follows(self):
         self.assertEqual(self.got["click"], ["fauna", "animal 0"])

@@ -204,7 +204,7 @@ function _stStep(st, late) {
   }
   if (!st.meshes) {
     st.same = st.same || partsShared(_stParts(st), [_wp].concat(_kpAll.map(_stParts)));                    // 22kb-partlist.js
-    do if (st.same.next().done) { st.same = null; st.meshes = _stMeshes(st); break; } while (!late());
+    do if (st.same.next().done) { st.same = null; standsStill(_stGroup(st)); st.meshes = _stMeshes(st); break; } while (!late());
     if (!st.meshes || late()) return false;
   }
   while (st.asked < st.meshes.length) {
@@ -336,10 +336,10 @@ function _stApart(st) {
 function standsWear(c) {                 // (15id-handgeo.js handStands)
   return !!(_stUnder && _stUnder.own[_ST_AT.by].has(c)) || !!(_stNow && _stBy(_stNow).has(c));
 }
-// From the loop, each frame.
-function stepStands() {
+// From the loop, each frame. `dragged`: a slider is being moved (28h-quick.js), and what was set aside can be weighed after.
+function stepStands(dragged) {
   if (_stNow && !_stNow.quiet && _stGoing.length < 3) return;            // (after the one that is waited for, unless they pile up)
-  if (!_stGoing.length) { stepKept(); return; }
+  if (!_stGoing.length) { if (!dragged) stepKept(); return; }
   const t0 = performance.now();
   do if (_stGoing[0].steps.next().done) _stGoing.shift(); while (_stGoing.length && performance.now() - t0 < STANDS.apart);
 }

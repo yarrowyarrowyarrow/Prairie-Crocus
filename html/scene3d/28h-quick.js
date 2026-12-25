@@ -60,6 +60,7 @@ const QUICK = {
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   rested: 150,              // ms the sliders have stood on a month before it is planned while another is put together
+  hand: 200,                // ms from a slider's last step in which nothing is begun that can wait: a hand that drags it is at the next by then
   glide: 220,               // ms the sun takes from one hour to the next
   unseen: 4,                // pictures handed to the graphics card in a step while nobody sees the page: it draws the map too
   slow: 500,                // ms from which a change is written to the debug log,
@@ -352,10 +353,11 @@ function _qkOldWaits(now, still, every) {
 // From the loop, each frame, before the frame is drawn (08-modes.js, guarded).
 // True where this one need not be drawn: the graphics card is behind with what
 // the new scene is made of, and the view has not moved.
-let _qkDrawn = 0, _qkCameras = false;
+let _qkDrawn = 0, _qkCameras = false, _qkAsked = -1e9;                       // (and when a slider last asked for something)
 function stepOffer(now) {
   if (_qkGone || typeof stepLate !== 'function') return false;            // there is nothing to make it with; or the chunks after this one are on their way
-  stepStands();
+  const dragged = !_qkUnseen && now - _qkAsked < QUICK.hand;
+  stepStands(dragged);
   if (_qkOffer) _qkHad(_qkOffer);
   const o = _qkOffer, making = _qkMaking, gliding = !!_qkGlide;
   stepLight(now);
@@ -378,9 +380,11 @@ function stepOffer(now) {
   }
   const waits = _qkUnseen && _viewNo && !(_qkWatch && !_qkWatch.sync);  // nobody sees what stands, and it has been drawn since it does
   if (!o) {
+    const rests = aheadStill(now);
+    if (dragged) { _qkBusyAt = now; return false; }                      // (what stands is drawn, and the page is free for the next step)
     if (!_qkWatch) askFigures();
     // What the month that stands has no picture of yet, and then what is likely next.
-    const rests = aheadStill(now), late = stepLate(now, rests);
+    const late = stepLate(now, rests);
     if (late || aheadLook(now)) _qkBusyAt = now;
     return waits || (late && _qkOldWaits(now, rests && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook())));
   }
@@ -459,6 +463,7 @@ function _qkTime(now) {
   // soon as it can be, and never before one offered after it.
   window.permaOfferScene = function (sc) {
     if (!sc || !(sc.bounds || sc.fetch)) return;
+    _qkAsked = performance.now();
     _qkHooksWait();
     if (sc.fetch) { namedComes(sc); return; }                            // where it lies, and not the thing itself
     namedStop();

@@ -650,12 +650,15 @@ function fadeToward(hex, opacity) {
 const _HUD_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
 function hudText(sc) {
-  const all = sc.plants || [], placed = all.filter(p => p.plant_id != null);
   const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
-  const here = placed.filter(standing).length;
-  const shade = placed.filter(p => p.health_state === 'dead').length;
-  const lived = placed.filter(p => p.gone === 'short_lived').length;
-  const trees = all.filter(p => p.existing).length;
+  let here = 0, shade = 0, lived = 0, trees = 0;
+  for (const p of sc.plants || []) {
+    if (p.existing) trees++;
+    if (p.plant_id == null) continue;                                   // nobody placed it
+    if (standing(p)) here++;
+    if (p.health_state === 'dead') shade++;
+    if (p.gone === 'short_lived') lived++;
+  }
   // The toolbar's own words for the year (27-views.js, V3.44).
   const when = typeof whenWords === 'function' ? whenWords(sc.year, sc.month)
     : (sc.year ? 'Year ' + sc.year : 'Fully grown');

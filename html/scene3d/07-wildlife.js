@@ -102,10 +102,11 @@ function disposeWildlife() {
   _critShadows = null;
   wildlifeGroup.traverse(o => {
     // Skip sprite geometry (shared THREE internal) and the shared shadow geo.
-    if (o.geometry && !o.isSprite && o.geometry !== _CRIT_SHADOW_GEO) o.geometry.dispose();
+    const kept = (x) => typeof figureKept === 'function' && figureKept(x);         // the next one like it wears them (07d-figures.js)
+    if (o.geometry && !o.isSprite && o.geometry !== _CRIT_SHADOW_GEO && !kept(o.geometry)) o.geometry.dispose();
     const m = o.material;
     if (m) for (const mm of (Array.isArray(m) ? m : [m]))
-      if (mm && mm !== _CRIT_SHADOW_MAT) {
+      if (mm && mm !== _CRIT_SHADOW_MAT && !kept(mm)) {
         if (mm.map && mm.map !== SHADOW_TEX) mm.map.dispose();   // per-label canvas
         mm.dispose();
       }
@@ -255,34 +256,53 @@ function _sizeLine(size) {
   return measure + ' — shown ' + times + '× life size so you can see it';
 }
 
+// The animal of `spec` as it looks, finished, with nothing said of where it is or what
+// it does: a copy of one that was made before (07d-figures.js, V4.95), or made now. All
+// that decides its looks is in `key`; whatever else ever does belongs there too.
+function critterFigure(spec, app) {
+  const f = spec.flight, key = JSON.stringify([spec.kind, app, spec.size, f && [f.hz, f.render], !!sceneNight,
+    CRITTER_LIFE_SIZE, typeof MODEL_STATE !== 'undefined' && MODEL_STATE]);
+  const like = typeof figureLike === 'function' ? figureLike(key) : null;
+  if (like) return like;
+  // `typeof`-guarded: 21-critters.js loads after this chunk. This runs from
+  // permaSetWildlife, long after load, so the guard is belt-and-braces — but
+  // the 19-roster.js regression is what belt-and-braces is for.
+  const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
+  const make = F[spec.kind] || F[app.kind];
+  // Blender GLB critter first (09-models.js), procedural fallback.
+  const obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
+  if (!obj) return null;
+  // Life size, before anything measures or positions it (V2.46).
+  scaleCritterToLife(obj, spec.size);
+  if (app.perch_pitch != null) obj.userData.perchPitch = app.perch_pitch;
+  // Yaw, then pitch about the bird's OWN wing axis. The default order pitched
+  // about the world's x, so a bird that turned to look around rolled over
+  // instead of sitting up; at a hawk's 1.0 rad that is a bird on its side.
+  obj.rotation.order = 'YXZ';
+  // At night, lift each critter's self-illumination so the moths & bats read
+  // against the dark instead of disappearing.
+  if (sceneNight) obj.traverse(o => {
+    const m = o.material;
+    if (m && m.emissive) m.emissiveIntensity = Math.min(1.5, (m.emissiveIntensity || 0.5) * 2.4);
+  });
+  // How its wings beat, and a blur for those that nobody sees (18-flight.js).
+  if (typeof figureFlies === 'function') figureFlies(obj, f);
+  // One drawing between two joints (07d-figures.js, V4.92), now that it is coloured, sized and lit for the night.
+  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || [])]);
+  if (typeof figureMade === 'function') figureMade(key, obj);
+  return obj;
+}
+
 function rebuildWildlife() {
   disposeWildlife();
   if (!WILDLIFE.length) return;
   wildlifeGroup = new THREE.Group();
   for (const spec of WILDLIFE) {
     const app = spec.app || { kind: spec.kind };
-    // `typeof`-guarded: 21-critters.js loads after this chunk. This runs from
-    // permaSetWildlife, long after load, so the guard is belt-and-braces — but
-    // the 19-roster.js regression is what belt-and-braces is for.
-    const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
-    const make = F[spec.kind] || F[app.kind];
-    let obj;   // Blender GLB critter first (09-models.js), procedural fallback.
-    try { obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app)); }
+    let obj;
+    try { obj = critterFigure(spec, app); }
     catch (e) { continue; }
     if (!obj) continue;
-    // Life size, before anything measures or positions it (V2.46).
-    scaleCritterToLife(obj, spec.size);
-    if (app.perch_pitch != null) obj.userData.perchPitch = app.perch_pitch;
-    // Yaw, then pitch about the bird's OWN wing axis. The default order pitched
-    // about the world's x, so a bird that turned to look around rolled over
-    // instead of sitting up; at a hawk's 1.0 rad that is a bird on its side.
-    obj.rotation.order = 'YXZ';
-    // At night, lift each critter's self-illumination so the moths & bats read
-    // against the dark instead of disappearing.
-    if (sceneNight) obj.traverse(o => {
-      const m = o.material;
-      if (m && m.emissive) m.emissiveIntensity = Math.min(1.5, (m.emissiveIntensity || 0.5) * 2.4);
-    });
     const gy = terrainHeightAt(spec.x, spec.y, lastTerrain);
     const anchor = new THREE.Vector3(spec.x, gy, -spec.y);
     // `??`: a bird's feet ARE at 0 (V2.97). Nothing goes about under the snow (V4.83).
@@ -346,10 +366,9 @@ function rebuildWildlife() {
     if (typeof initFlight === 'function') {
       initFlight(wildlifeCritters[wildlifeCritters.length - 1], spec.flight);
     }
-    // One drawing between two joints (07d-figures.js, V4.92), now that it is coloured, sized and lit for the night.
-    if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || [])]);
     wildlifeGroup.add(obj);
   }
+  if (typeof figuresTrim === 'function') figuresTrim(FIGURES.most);
   critShadowsMade(wildlifeCritters.length); critShadowsNow();
   // V2.46c (F110): the other animals stay visible in bee mode. This was
   // `!beeMode` — right when the ambient creatures were cat-sized and would have

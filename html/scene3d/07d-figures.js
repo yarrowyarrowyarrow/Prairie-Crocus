@@ -111,3 +111,65 @@ function figureJoined(root, joints) {
   }
   return root;
 }
+
+// ── one that was made before (V4.95, F404) ──────────────────────────────────
+//
+// A step of the Season slider has its own animals, and most of them look like those
+// of the step before: a year of the example park, by day and by night, is some sixty
+// figures, and a month brings none to nine that were not in it yet. All twenty-six
+// were made from the start all the same, at every step, and that took longer than the
+// month did. So a finished figure is kept under all that it was made from
+// (07-wildlife.js critterFigure), and the next one like it is a copy: joints of its own
+// to turn, and the same shapes and looks, which the graphics card has.
+
+const FIGURES = { most: 96 };            // kept at the most: more than a year of any yard has
+const _figuresMade = new Map();          // what it was made from -> {root, says}; the one asked for last is the last
+const _figuresWear = new WeakSet();      // the shapes and looks of those: whoever lets an animal go leaves them
+
+// `root` again, standing for itself, and wearing the same. What a figure says of itself (`says`, its userData:
+// which of its things are wings, how they beat) is said anew of the copy; three.js would write it out as text,
+// with everything that hangs on a wing.
+function _figureAgain(root, says) {
+  const to = new Map();
+  const copy = (o) => {
+    const own = o.userData;
+    o.userData = {};
+    const c = o.clone(false);
+    o.userData = own;
+    to.set(o, c);
+    for (const k of o.children) c.add(copy(k));
+    return c;
+  };
+  const its = (v) => {
+    if (!v || typeof v !== 'object') return v;
+    if (v.isObject3D) return to.get(v) || null;
+    if (Array.isArray(v)) return v.map(its);
+    return Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, w]) => [k, its(w)])) : v;
+  };
+  const c = copy(root);
+  c.userData = its(says);
+  return c;
+}
+// One like what was made of `key`, or null where none was, or not lately.
+function figureLike(key) {
+  const made = _figuresMade.get(key);
+  if (!made) return null;
+  _figuresMade.delete(key); _figuresMade.set(key, made);
+  return _figureAgain(made.root, made.says);
+}
+// `root` is what is made of `key`, finished, and nothing has moved it yet.
+function figureMade(key, root) {
+  const as = _figureAgain(root, root.userData), says = as.userData;
+  as.userData = {};
+  as.traverse((o) => { if (o.geometry) _figuresWear.add(o.geometry); for (const m of [].concat(o.material || [])) _figuresWear.add(m); });
+  _figuresMade.set(key, { root: as, says: says });
+}
+function figureKept(x) { return _figuresWear.has(x); }
+// Those that were not asked for the longest go, down to `most`.
+function figuresTrim(most) {
+  for (const [key, made] of _figuresMade) {
+    if (_figuresMade.size <= most) return;
+    _figuresMade.delete(key);
+    made.root.traverse((o) => { for (const x of [o.geometry].concat(o.material || [])) if (x) { _figuresWear.delete(x); x.dispose(); } });
+  }
+}
