@@ -12,14 +12,14 @@
 // while nobody is asking for anything. To go to one of those is a swap, between one
 // frame and the next.
 //
-//   * **the month itself is small**: its rows of plants, some megabytes in a yard and
-//     thirty in a large garden. What it is drawn with it shares with the other
-//     months, and that is large: the plants' photographs, which each cache keeps up
-//     to so many megabytes of (28g-ahead.js aheadMayKeep);
-//   * **so the caches decide** (15id-handgeo.js handGoing). A month is kept for as
-//     long as all that it is drawn with is; when a cache lets go of any of that, the
-//     month goes too, and is put together again if it is wanted. What the nearest
-//     month wants is let go last;
+//   * **the month itself is small**: its rows of plants, and most of those are another
+//     month's too and there once (22kb-partlist.js). What it is drawn with it shares with
+//     the other months, and that is large: the plants' photographs, which each cache
+//     keeps up to so many megabytes of (28g-ahead.js aheadMayKeep);
+//   * **so the caches decide** (15id-handgeo.js handGoing). When a cache lets go of a
+//     body that a month is drawn with, the month goes too, and is put together again if it
+//     is wanted. A photograph is taken off it, and the month stays (V4.95, 28o-late.js).
+//     What the nearest month wants is let go last;
 //   * **it is the month that stood**, and cannot be another picture: the same meshes,
 //     with the state its builders left (28i-stands.js), under the light of the hour
 //     it is wanted at. The plants near the eye are chosen again, for the eye has moved.

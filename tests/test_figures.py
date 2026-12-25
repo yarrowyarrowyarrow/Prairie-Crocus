@@ -140,7 +140,8 @@ for (const [kind, i] of [['bee', 0], ['butterfly', 3], ['moth', 6]]) {
   const still = wing(b).rotation.toArray().join(); wing(a).rotation.z += 0.5; out.bees.still = wing(b).rotation.toArray().join() === still;
   for (let i = 0; i < 30; i++) permaSetWildlife(three(), {}); out.bees.later = amps();
   // More kinds than are kept: those that were not asked for the longest go.
-  const most = FIGURES.most; FIGURES.most = 4; permaSetWildlife(LIST.slice(0, 6), {}); out.bees.kept = [..._figuresMade.keys()].map((k) => JSON.parse(k)[1].build); FIGURES.most = most; await bare(); }
+  const most = FIGURES.most, names = () => [..._figuresMade.keys()].map((k) => JSON.parse(k)[1].build); FIGURES.most = 4;
+  permaSetWildlife(LIST.slice(0, 6), {}); out.bees.kept = names(); permaSetWildlife([LIST[2], LIST[6]], {}); out.bees.then = names(); FIGURES.most = most; await bare(); }
 return out;
 """ % json.dumps(_ANIMALS)
 
@@ -267,7 +268,9 @@ class TheSamePicture(unittest.TestCase):
         self.assertAlmostEqual(large / small, 2, places=3)
 
     def test_those_not_asked_for_the_longest_go(self):
-        self.assertEqual(self.got["bees"]["kept"], [app["build"] for _, app, _ in _ANIMALS[2:6]])
+        builds = [app.get("build") for _, app, _ in _ANIMALS]
+        self.assertEqual(self.got["bees"]["kept"], builds[2:6])
+        self.assertEqual(self.got["bees"]["then"], [builds[i] for i in (4, 5, 2, 6)], "the third was asked for again, so the fourth goes")
 
     def test_a_click_finds_it_and_its_shadow_follows(self):
         self.assertEqual(self.got["click"], ["fauna", "animal 0"])

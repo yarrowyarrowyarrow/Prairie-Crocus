@@ -440,6 +440,8 @@ class TheSliders(Windows):
             self.slide(win, win._month, month)
             self._until(lambda: self._offers(sent) and self._offers(sent)[-1]["month"] == month)
         win._current_creature()
+        self.assertEqual({at: made._scene is None for at, made in win._maker.kept.items()},
+                         {(5, 7): False, (5, 8): True, (5, 9): True, (5, 10): True}, "what is made beside the window is put away there")
         del sent[:], self.built[:]
         read, real = [], make_flow.Made.scene
         with mock.patch.object(make_flow.Made, "scene",
