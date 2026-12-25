@@ -120,7 +120,16 @@ def main():
     # dialog already has the map loading behind it. Nothing is shown until a
     # door is picked.
     built: dict = {}
-    QTimer.singleShot(0, lambda: built.setdefault("window", MainWindow()))
+
+    def the_window():
+        """The main window, made once, whichever of its two callers comes first."""
+        if "window" not in built:
+            built["window"] = MainWindow()
+            # The 3D view of somebody who uses it is begun before they ask (V4.88, F397).
+            from src import scene3d_early_flow
+            scene3d_early_flow.install(built["window"], app)
+        return built["window"]
+    QTimer.singleShot(0, the_window)
     # The graphics choice this launch runs with works once it has run a while
     # (V3.84), counted from here: the window and its web pages start behind
     # the start screen, whose own event loop runs this timer.
@@ -137,7 +146,7 @@ def main():
         QTimer.singleShot(0, app.quit)
         sys.exit(app.exec())
 
-    window = built.get("window") or MainWindow()
+    window = the_window()
     # V2.43 — the Learn door does not open the design app. Its surfaces are
     # standalone windows (a walkable landscape, the Field Guide, the lessons),
     # and *not showing the map and the six side tabs* is the whole of the

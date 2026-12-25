@@ -128,6 +128,9 @@ class Scene3DWindow(QWidget):
         #: whether the last read came back (``zoning.scene_box``, V4.26).
         self._terrain_box = self._fetch_box = None
         self._fetch_ok = False
+        #: Whether it was read off this computer alone, before the window was
+        #: opened (V4.88, ``scene3d_early_flow``): opening it asks in full.
+        self._ground_early = False
         self._thread = None
         self._worker = None
         self._photo_thread = None
@@ -749,6 +752,9 @@ class Scene3DWindow(QWidget):
     def refresh(self):
         """Re-read the live project (and read the ground, when the one held
         does not reach the design)."""
+        if self._unseen:                # what was made ready is asked for now (V4.88)
+            self._unseen = False
+            self.viewer.set_unseen(False)
         # Apply the saved detail level before the first scene push so the
         # initial build honours it (queued until the viewer's JS is ready).
         self.viewer.set_quality(self._detail.currentIndex())
@@ -761,36 +767,48 @@ class Scene3DWindow(QWidget):
 
     # ── terrain (cache-first, off-thread) ─────────────────────────────────
 
-    def _boundary_latlng(self):
+    def _boundary_latlng(self, project=None):
         from src.scene_contract import _boundary_ring
-        return _boundary_ring(self._main._project)
+        return _boundary_ring(project or self._main._project)
 
-    def _site_config(self) -> dict:
-        return (self._main._project.get("properties", {})
+    def _site_config(self, project=None) -> dict:
+        return ((project or self._main._project).get("properties", {})
                 or {}).get("site_config", {}) or {}
 
-    def _start_terrain_fetch(self):
-        """Read the ground when the one held does not reach all of the
-        design (``zoning.ground_wanted``, V4.26): on opening, after another
-        design is opened, after a scan brings in trees farther out. Another
-        place's ground is let go at once: flat until its own comes."""
-        if self._thread is not None:
-            return    # one at a time; its end asks again (_cleanup_thread)
-        boundary = self._boundary_latlng()
-        site_config = self._site_config()
+    def _ground_to_read(self, again: bool = False, project=None):
+        """What the ground is to be read for (``zoning.scene_elevation_grid``'s
+        three), when the one held does not reach all of the design
+        (``zoning.ground_wanted``, V4.26): on opening, after another design is
+        opened, after a scan brings in trees farther out. Another place's
+        ground is let go at once: flat until its own comes. ``again``: though
+        it reaches. ``project``: of another design than the open one."""
+        boundary = self._boundary_latlng(project)
+        site_config = self._site_config(project)
         if not boundary and site_config.get("latitude") is None:
-            return    # nowhere to fetch terrain for
+            self._elevation = self._terrain_box = None    # (another design's: V4.88)
+            return None    # nowhere to fetch terrain for
         from src import zoning
-        around = zoning.scene_points(self._main._project)
+        around = zoning.scene_points(project or self._main._project)
         wanted = zoning.ground_wanted(self._terrain_box, boundary,
                                       site_config, around)
+        if wanted is None and again:
+            wanted = self._terrain_box, True
         if wanted is None:
-            return    # the ground held reaches all of it
+            return None    # the ground held reaches all of it
         self._fetch_box, keep = wanted
         if not keep:
             self._elevation = self._terrain_box = None
+        return boundary, site_config, around
+
+    def _start_terrain_fetch(self):
+        """Read the ground, if there is any to read (:meth:`_ground_to_read`)."""
+        if self._thread is not None:
+            return    # one at a time; its end asks again (_cleanup_thread)
+        where, self._ground_early = self._ground_to_read(self._ground_early), False
+        if where is None:
+            return
         self._thread = QThread(self)
-        self._worker = _TerrainWorker(boundary, site_config, around)
+        self._worker = _TerrainWorker(*where)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
         self._worker.done.connect(self._on_terrain_done)
@@ -801,8 +819,11 @@ class Scene3DWindow(QWidget):
     def _on_terrain_done(self, elevation):
         self._fetch_ok = bool(elevation)
         if elevation:
-            self._elevation, self._terrain_box = elevation, self._fetch_box
-            make_flow.changed(self)
+            self._terrain_box = self._fetch_box
+            if elevation != self._elevation:    # (what this computer had of it is mostly all of it: V4.88)
+                self._elevation = elevation
+                if self.isVisible():            # (closed meanwhile: it is there for the next opening)
+                    make_flow.changed(self)
 
     # ── species photos (cache warm, off-thread) ───────────────────────────────
 
@@ -887,11 +908,17 @@ def window_for(main) -> Scene3DWindow:
     and not shown: :func:`open_3d_view` shows it as a window, and
     ``scene3d_dock`` beside the map (V4.04)."""
     win = getattr(main, "_scene3d_window", None)
+    if getattr(getattr(win, "viewer", None), "died", False) and not win.isVisible():
+        win.close()                          # its page has ended, and would show nothing (V4.88)
+        win.deleteLater()
+        win = None
     if win is None:
         win = Scene3DWindow(main)
         main._scene3d_window = win
         from src import follow_design        # the map's shade year (V3.81)
         follow_design.watch_3d_year(main, win)
+        from src import scene3d_early_flow   # who opens it, and how it ends (V4.88)
+        scene3d_early_flow.watch(main, win)
     return win
 
 

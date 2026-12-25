@@ -112,6 +112,14 @@ def foresee_scene(scene: dict, at: Optional[str] = None, of: Optional[int] = Non
             f"{_noted(scene, at, of)});")
 
 
+def set_unseen(on: bool) -> str:
+    """JS to say that nobody sees the page (V4.88, F397,
+    ``src/scene3d_early_flow.py``): it goes on making what it is given, and
+    leaves more of the computer to the map. And that somebody does: what is on
+    its way is waited for from then on."""
+    return f"window.permaUnseen && window.permaUnseen({'true' if on else 'false'});"
+
+
 def set_camera_preset(name: str) -> str:
     """JS placing the camera at a named preset (V2.33, F69).
 

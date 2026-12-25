@@ -419,9 +419,14 @@ anything you add to it:
     plant is a program for the driver to compile.
   - **A new kind of model is slow until it has a job in `28g-ahead.js`**: it
     works without one, made on the spot with the window standing still.
-  - **What a kept month was built from may not change under it**: the design's
-    count (`of`) changes with the design, and anything else that changes a
-    build calls `keptForget()`.
+  - **What a kept month was built from may not change under it**: the window
+    gives scenes that say another thing another number (`of`), and anything
+    that changes a build and is in no scene calls `keptForget()`.
+  - **The page may be at work before anybody has opened the window** (V4.88,
+    `src/scene3d_early_flow.py`): it has no size, gets no animation frames and
+    is seen by nobody. Ask `viewSize()` and never `innerWidth`; give a loop of
+    your own to `takeSteps`; put what needs a look at it, or the network, where
+    a person opens it (`win.refresh`), not where a scene is made.
   - **A builder that leaves something in a name at the top of a chunk** leaves
     it to its own month: the name goes in `28i-stands.js`' table
     (`tests/test_stands.py` reads the code and says which is missing). A long

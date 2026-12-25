@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import sys
 import threading
 import time
@@ -39,7 +40,7 @@ from tests.test_scene3d_settle import WEB, Windows  # noqa: E402
 
 temp_db("scene3d_make.db")
 
-from src import scene_text  # noqa: E402
+from src import scene_text, web_assets  # noqa: E402
 from src.db import plants as db  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -189,10 +190,44 @@ class OneThread(unittest.TestCase):
             with mock.patch.object(make_flow, "KEPT_BYTES", 10):
                 made(6)
             self.assertEqual([m for _, m in maker.kept], [6], "the one that stands always is")
-        maker.take_design({"features": []}, None)
-        self.assertFalse(maker.kept, "another state of the design")
+        first = maker.design
+        self.assertFalse(maker.take_design({"features": []}, None), "what it was, to the letter")
+        self.assertEqual((maker.design, [m for _, m in maker.kept]), (first, [6]))
+        for at, state in enumerate((({"features": [1]}, None), ({"features": [1]}, {"grid": [[1.0]]})), 1):
+            made(6)
+            self.assertTrue(maker.take_design(*state))
+            self.assertEqual(maker.design, first + at)
+            self.assertFalse(maker.kept, "another state of the design, or of the ground under it")
         maker.keep(old[2])
         self.assertFalse(maker.kept, "nor one of the last that comes late")
+
+    def test_what_the_page_knows_a_scene_by(self):
+        """A moment that says what it said goes by the number it had, whatever
+        became of the design in between, and the page has it standing. A moment
+        that says another thing never does (V4.88)."""
+        maker = self.maker
+
+        def told(design, month, says, hour="noon"):
+            made = make_flow.Made(design, (5, month), {"month": month, "sun": hour, "plants": [says]})
+            maker.known(made)
+            return made.of
+        july = told(1, 7, "a")
+        self.assertEqual(told(1, 8, "b"), july, "another month of the same state")
+        self.assertEqual(told(2, 7, "a", hour="dusk"), july, "its soil arrived, and its hour is not what it is")
+        self.assertEqual(told(2, 8, "b"), july)
+        self.assertEqual(told(2, 9, "c"), july, "one that was never asked for before")
+        edited = told(3, 7, "a plant more")
+        self.assertNotEqual(edited, july)
+        self.assertEqual(told(3, 9, "c"), edited, "one of its months is another: none of the last are taken for its own")
+        self.assertNotIn(told(4, 7, "a"), (july, edited), "and an edit undone is neither")
+        no_words = [told(5, 7, float("nan")) for _ in range(2)]
+        self.assertNotEqual(*no_words, "one that cannot be written out is like no other")
+
+    def test_a_design_that_cannot_be_copied_is_new_each_time(self):
+        with self.assertLogs(make_flow._log, "ERROR"):
+            for _ in range(2):
+                self.assertTrue(self.maker.take_design({"features": [threading.Lock()]}, None))
+        self.assertFalse(self.maker.has_design())
 
 
 @unittest.skipUnless(WEB, "PyQt6-WebEngine is not installed")
@@ -347,6 +382,55 @@ class TheSliders(Windows):
         self.slide(win, win._month, 7)
         self.assertEqual([s["month"] for s in self._offers(sent)], [7], "at once")
         self.assertEqual(self.built, [])
+
+    def test_opened_again_nothing_is_made(self):
+        """The owner, 24 December 2026: "It takes 20 s from when I click the
+        3d preview button for the image to actually load". Of a design nobody
+        has touched since, the second opening is the first one's picture."""
+        win, sent = self._open()
+        self.slide(win, win._month, 8)
+        self._until(lambda: self._offers(sent))
+        win.viewer.bridge.sceneShown()
+        first = [json.loads(re.search(r"\((\{.*\})\);$", js).group(1)) for js in sent if "permaOfferScene(" in js]
+        for of in (win._main._project, json.loads(json.dumps(win._main._project))):
+            with self.subTest("opened again" if of is win._main._project else "the same design read anew"):
+                win._main._project = of
+                win.close()
+                self._app.processEvents()
+                self.assertEqual(web_assets._texts, {}, "the page has none of them to fetch meanwhile")
+                del sent[:], self.built[:]
+                win.show()
+                win.refresh()
+                self.assertEqual(self.built, [])
+                again = [json.loads(re.search(r"\((\{.*\})\);$", js).group(1)) for js in sent if "permaOfferScene(" in js]
+                self.assertEqual(again, first, "the page is told of the same scene of the same state")
+                self.assertEqual([s["month"] for s in self._offers(sent)], [8], "and could fetch it")
+                self.assertIn("permaSetWildlife", self.names(sent))
+                win.viewer.bridge.sceneShown()
+                win._current_creature()
+                self.assertIn("permaSetDossier", self.names(sent), "the cards are read afresh")
+        # Something was planted meanwhile.
+        win.close()
+        features = win._main._project["features"]
+        features.append(json.loads(json.dumps(features[0])))
+        del sent[:], self.built[:]
+        win.show()
+        win.refresh()
+        self.assertEqual(len(self.built), 1)
+        self.assertEqual([len(s["plants"]) for s in self._offers(sent)], [len(features)])
+
+    def test_opened_again_at_another_hour(self):
+        """By night, of a month that was made by day: its moths and bats."""
+        win, sent = self._open()
+        win.close()
+        win._hour.setValue(23)
+        win._push_timer.stop()
+        del sent[:], self.built[:]
+        win.show()
+        win.refresh()
+        self.assertEqual(self.built, [])
+        self.assertEqual([s["is_night"] for s in self._offers(sent)], [True])
+        self.assertEqual(set(win._maker.kept[(5, 7)].wild), {False, True})
 
     def test_the_animals_and_the_lists_are_of_the_moment(self):
         """A flight, the tour and the drawer read what the window shows: none of

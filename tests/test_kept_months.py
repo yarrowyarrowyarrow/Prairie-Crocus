@@ -128,6 +128,8 @@ permaShowView('street');
 AHEAD.still = 1e9;                       // (nobody rests: nothing is looked ahead at)
 out.first = await go(all.august, 'August'); await settled();
 out.kept = { months: kept(), mb: keptNow()[0].mb, own: scene.children.includes(designGroup), one: scene.children.filter((o) => o.isGroup && o.children.length > 40).length };
+// What July alone is drawn with, and how much the caches think that wanted.
+{ const alone = [..._stBy(_kpAll[0])].filter((c) => !HAND_ASKS.by.has(c)); out.kept.alone = alone.length; out.kept.wanted = [...new Set(alone.map((c) => +handSoon(c).toFixed(6)))]; }
 const t = all.august.plants.find((p) => p.common_name === 'Creeping Juniper');
 controls.target.set(t.x, 0.2, -t.y); camera.position.set(t.x - 0.7, 0.8, -t.y - 0.6); controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow();
 const upright = built();
@@ -251,6 +253,8 @@ class ComesBackAsItWas(unittest.TestCase):
         self.assertEqual(got["kept"]["months"], [[5, 7, True]])
         self.assertTrue(0.1 < got["kept"]["mb"] < 8, got["kept"]["mb"])
         self.assertTrue(got["kept"]["own"])
+        self.assertGreater(got["kept"]["alone"], 5)
+        self.assertEqual(got["kept"]["wanted"], [0.4], "the caches know that all it is drawn with is wanted")
         for what, row in (("back", got["back"]), ("August", got["august"]["row"]), ("by night", got["night"]["row"]), ("October", got["october"]["row"]),
                           ("a year", got["year"]["row"])):
             with self.subTest(what):

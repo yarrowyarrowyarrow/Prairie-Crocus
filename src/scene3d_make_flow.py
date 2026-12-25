@@ -81,15 +81,16 @@ ASKED, FOLLOWS, AHEAD = 0, 1, 2
 
 class Made:
     """The scene of one ``moment`` (year, month) of one state of the
-    ``design``, at whatever hour it was made for. The page knows it by its
-    ``name``, and what it has fetched and put together it keeps by that."""
+    ``design``, at whatever hour it was made for. The page fetches it by its
+    ``name``, and knows it by its moment and what it is ``of``
+    (:meth:`Maker.known`)."""
 
-    __slots__ = ("design", "moment", "scene", "name", "_lines", "wild")
+    __slots__ = ("design", "moment", "scene", "name", "of", "_lines", "_says", "wild")
 
     def __init__(self, design: int, moment: tuple, scene: dict):
         self.design, self.moment, self.scene = design, moment, scene
-        self.name = scene_text.name()
-        self._lines = None
+        self.name, self.of = scene_text.name(), None
+        self._lines = self._says = None
         self.wild: dict = {}          # is it night -> (its animals, how many of each group)
 
     @property
@@ -102,6 +103,14 @@ class Made:
             except ValueError:
                 self._lines = b""
         return self._lines or None
+
+    @property
+    def says(self) -> bytes:
+        """What it says, in short, but for its light (which is the hour's)."""
+        if self._says is None:
+            from src.map3d_js import LIGHT
+            self._says = scene_text.says(self.lines, *LIGHT) if self.lines else self.name.encode()
+        return self._says
 
 
 class Maker(QObject):
@@ -123,31 +132,58 @@ class Maker(QObject):
         self.design, self._packed, self._ground = 0, None, None
         self._there = (0, None)                # the thread's own, unpacked
         self.kept: OrderedDict = OrderedDict()     # moment -> Made
+        self._run, self._said = 0, {}          # moment -> what its scene says, of a run of states (known)
         self.shown = None                      # the moment the page was last given
         self.asked = None                      # the moment being made for the sliders
 
     # ── the design ─────────────────────────────────────────────────────────
 
-    def take_design(self, project: dict, ground) -> None:
+    def take_design(self, project: dict, ground) -> bool:
         """The design (or the ground under it) may have changed: what is made
-        from here on is made of this."""
+        from here on is made of this. False where it is what it was, and all
+        that was made of it is right yet (V4.88): a window opened again, an
+        edit undone. (The catalogue, which a scene is made of too, does not
+        change while the app runs: ``catalogue_reads``.)"""
+        try:
+            packed = pickle.dumps(project, -1)
+        except Exception:                                  # noqa: BLE001
+            packed = None                      # (then every scene is made at once)
+            _log.exception("a design that cannot be copied")
+        if (ground is self._ground or ground == self._ground) and self._is(project, packed):
+            return False
         self.drop("asked", "animals", "after", "follows", "ahead")
         self.design += 1
         self.kept.clear()
         self.shown = self.asked = None
-        self._ground = ground
-        try:
-            self._packed = pickle.dumps(project, -1)
-        except Exception:                                  # noqa: BLE001
-            self._packed = None                # (then every scene is made at once)
-            _log.exception("a design that cannot be copied")
+        self._ground, self._packed = ground, packed
+        return True
+
+    def _is(self, project: dict, packed) -> bool:
+        """Whether the design held is ``project``: the same bytes, or the same
+        read again. (5 ms of 2,147 plants.)"""
+        if packed is None or self._packed is None:
+            return False
+        return packed == self._packed or pickle.loads(self._packed) == project
 
     def has_design(self) -> bool:
         return self._packed is not None
 
+    def known(self, made: Made) -> None:
+        """Before it is handed over: what the page is told it is ``of``. The
+        design's state would do, but most of what changes a design changes no
+        scene of it: its rain and its soil arrive, a note is written, the
+        example is opened again with every plant numbered anew. So states whose
+        scenes say the same go by one number, and what the page has put together
+        of the last is right yet. One moment of a run says one thing: a scene
+        that says another begins the next."""
+        if self._said.setdefault(made.moment, made.says) != made.says:
+            self._run, self._said = self._run + 1, {made.moment: made.says}
+        made.of = self._run
+
     def order(self, win, moment: tuple, *, night=None):
         """The work that makes ``moment``: the design's scene then, and its
-        animals by day or by ``night``. For the thread."""
+        animals by day or by ``night`` (whichever the hour is, if that is not
+        said). For the thread."""
         design, packed, ground = self.design, self._packed, self._ground
         year, month = moment
         when, memo, reads = win._when().replace(month=month), win._memo, win._reads
@@ -160,9 +196,13 @@ class Maker(QObject):
                 from src.scene_contract import build_scene
                 made = Made(design, moment, build_scene(
                     self._there[1], year=year, elevation=ground, when=when, memo=memo))
-                _ = made.lines                             # (written here, not when it is asked for)
-            if night is not None and night not in made.wild:
-                made.wild[night] = animals(dict(made.scene, is_night=night), reads)
+                _ = made.says                              # (written here, not when it is asked for)
+            dark = night
+            if dark is None:
+                from src.scene_contract import light_at
+                dark = light_at(made.scene.get("origin") or {}, when)["is_night"]
+            if dark not in made.wild:
+                made.wild[dark] = animals(dict(made.scene, is_night=dark), reads)
             return made
         return work
 
@@ -302,6 +342,7 @@ def animals(scene: dict, reads) -> tuple:
 def attach(win) -> None:
     """Give the window its maker."""
     win._maker = Maker(win)
+    win._unseen = False                   # nobody has opened it, and it is made ready (scene3d_early_flow)
     win._page_busy = False                # whether the page has a scene it has not shown yet
     win.viewer.bridge.scene_shown.connect(lambda: setattr(win, "_page_busy", False))
     win.viewer.bridge.scene_missed.connect(lambda: _missed(win))
@@ -319,17 +360,42 @@ def _light(win, scene: dict) -> dict:
 def push(win, *, now: bool = False) -> None:
     """The design as it is, at the moment the sliders say, made here and at
     once: an opened window's, a still's (``now``: built at once by the page
-    too, which a camera is about to be placed in)."""
+    too, which a camera is about to be placed in). Or there already, where the
+    design is what it was when that moment was made (V4.88): then opening the
+    window again is no work, here or in the page."""
     maker = win._maker
-    maker.take_design(win._main._project, win._elevation)
+    if not maker.take_design(win._main._project, win._elevation):
+        maker.finish(ASKED)                   # (it may be in the making)
     from src.scene_contract import build_scene
     with maker.lock:
-        year, month = moment_of(win)
-        made = Made(maker.design, (year, month), build_scene(
-            win._main._project, year=year, elevation=win._elevation,
-            when=win._when(), memo=win._memo))
-        made.wild[bool(made.scene.get("is_night"))] = animals(made.scene, win._reads)
+        year, month = moment = moment_of(win)
+        made = maker.kept.get(moment)
+        if made is None:
+            made = Made(maker.design, moment, build_scene(
+                win._main._project, year=year, elevation=win._elevation,
+                when=win._when(), memo=win._memo))
+        night = _light(win, made.scene)["is_night"]
+        if night not in made.wild:
+            made.wild[night] = animals(dict(made.scene, is_night=night), win._reads)
     show(win, made, now=now)
+
+
+def ready(win, project=None) -> None:
+    """The design as it is, or a ``project`` that may be the next, at the moment
+    the sliders say, made beside a window that nobody has opened yet, and handed
+    to its page (V4.88, ``scene3d_early_flow``): :func:`push` finds it there.
+    Nothing where the design cannot be copied; it is made at the click then, as
+    it was."""
+    maker, moment = win._maker, moment_of(win)
+    maker.take_design(project or win._main._project, win._elevation)
+    if not maker.has_design():
+        return
+    made = maker.kept.get(moment)
+    if made is not None:
+        show(win, made)
+        return
+    maker.asked = moment
+    maker.beside(ASKED, "asked", maker.order(win, moment), lambda made: _arrived(win, made))
 
 
 def changed(win) -> None:
@@ -374,10 +440,11 @@ def _arrived(win, made) -> None:
     maker = win._maker
     if made is None:                          # it failed: said where it always was
         maker.asked = None
-        win._push_scene()
+        if win.isVisible():
+            win._push_scene()
         return
     maker.keep(made)
-    if made.design != maker.design or not win.isVisible():
+    if made.design != maker.design or not (win.isVisible() or win._unseen):
         return
     if made.moment == moment_of(win):
         maker.asked = None
@@ -418,6 +485,7 @@ def show(win, made: Made, *, now: bool = False) -> None:
     win._marks.place(win._last_origin, month)
     win._lay_month_track(scene)
     win._scene = scene
+    maker.known(made)
     win._page_busy = not now
     if now:
         win.viewer.apply_scene(scene)

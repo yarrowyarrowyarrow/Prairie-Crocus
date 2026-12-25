@@ -368,6 +368,7 @@ class TheWindow(unittest.TestCase):
         self.assertEqual(ahead_flow.YEARS, _YEARS)
         win, _captured = self._window()
         win._push_scene()
+        win.viewer.bridge.sceneShown()          # (what is next waits for the page's word, V4.88)
         rest, before = win._ahead_timers[0], _done(win._memo)
         self.assertTrue(rest.isActive())
         rest.timeout.emit()                     # the sliders have rested
@@ -382,6 +383,7 @@ class TheWindow(unittest.TestCase):
     def test_a_push_stops_it_and_rests_again(self):
         win, _captured = self._window()
         win._push_scene()
+        win.viewer.bridge.sceneShown()
         rest = win._ahead_timers[0]
         rest.stop()
         rest.timeout.emit()

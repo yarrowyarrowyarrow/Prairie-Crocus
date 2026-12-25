@@ -46,6 +46,20 @@ class WrittenInLines(unittest.TestCase):
         with self.assertRaises(ValueError):
             scene_text.lines({"x": [1.0, float("nan")]})
 
+    def test_two_that_say_the_same(self):
+        """Every member counts, long or short, but those that are named."""
+        many = [{"id": i} for i in range(2 * scene_text.PIECE + 3)]
+        value = {"month": 7, "sun": {"azimuth": 180.0}, "plants": many, "terrain": {"heights": [[0.5]]}}
+
+        def says(**but):
+            return scene_text.says(scene_text.scene(dict(value, **but)), "sun", "is_night")
+        self.assertEqual(says(), says(sun=None, is_night=True))
+        for but in ({"month": 8}, {"terrain": {"heights": [[0.25]]}}, {"plants": many[:-1]},
+                    {"plants": many[:-1] + [{"id": -1}]}, {"plants": [{"id": -1}] + many[1:]}, {"more": 1}):
+            with self.subTest(but=list(but)):
+                self.assertNotEqual(says(**but), says())
+        self.assertEqual(says(plants=[]), says(plants=[]), "one line of it")
+
     def test_a_line_is_a_piece(self):
         n = scene_text.PIECE
         data = scene_text.cards({"plants": {str(i): i for i in range(3 * n)}, "fauna": {"a": 1}})

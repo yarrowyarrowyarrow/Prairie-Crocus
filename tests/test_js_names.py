@@ -60,9 +60,32 @@ def _code(src):
                   r"/[gimsuy]*", r"\1/re/", src)
 
 
+def _in_one_line(code):
+    """Every name after the first of ``const a = f(x, y), b = 2, c;``: a comma
+    that stands in no bracket begins the next."""
+    names, depth = set(), 0
+    for start in re.finditer(r"\b(?:const|let|var)\s", code):
+        depth, i = 0, start.end()
+        while i < len(code) and depth >= 0:
+            c = code[i]
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+            elif c == ";" and depth == 0:
+                break
+            elif c == "," and depth == 0:
+                m = re.match(r"\s*(" + _NAME + r")\s*(?==[^=>]|,|;)", code[i + 1:i + 120])
+                if m:
+                    names.add(m.group(1))
+            i += 1
+    return names
+
+
 def _declared(code):
     names = set(re.findall(r"\bfunction\s*\*?\s*(" + _NAME + ")", code))
     names |= set(re.findall(r"\b(?:const|let|var)\s+(" + _NAME + ")", code))
+    names |= _in_one_line(code)
     names |= set(re.findall(r"\bwindow\.(" + _NAME + r")\s*=", code))
     names |= set(re.findall(r"(" + _NAME + r")\s*=>", code))
     names |= set(re.findall(r"catch\s*\(\s*(" + _NAME + ")", code))
@@ -123,6 +146,16 @@ class EveryCalledFunctionIsDeclared(unittest.TestCase):
             "02-plants.js": "function buildPlants(group, plants) {}\n"
                             "const fitShadow = (b) => b;\n"})
         self.assertEqual(found, {"buildStructures": ["05-flowers.js"]})
+
+    def test_a_line_that_declares_several(self):
+        """Every one of them is declared, and nothing that is only used there
+        (V4.88: ``mul`` in ``const add = _hdAdd, mul = _hdMul`` was not)."""
+        found = _undeclared({
+            "a.js": "const add = (a, b) => a + b, mul = pick(add, times), far = [add, gone],\n"
+                    "  near = { of: add, on: lost };\n"
+                    "for (let i = 0, end = mul(2, 3); i < end; i++) far(near(add(i, 1)));\n"
+                    "end(gone(), lost(), times(), pick());\n"})
+        self.assertEqual(sorted(found), ["gone", "lost", "pick", "times"])
 
 
 if __name__ == "__main__":

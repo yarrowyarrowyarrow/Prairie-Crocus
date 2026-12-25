@@ -31,7 +31,7 @@ window.permaPerf = perfNow;
 function _perfWaits() {
   const q = window.permaQuick ? window.permaQuick() : null, s = (ms) => (ms / 1000).toFixed(ms < 10000 ? 2 : 0) + ' s';
   if (!q || !q.opened_ms) return '';
-  return '<br>opened in ' + s(q.opened_ms)
+  return '<br>opened in ' + s(q.opened_ms) + (q.ready_ms ? ' (made ready before that, in ' + s(q.ready_ms) + ')' : '')
     + (q.change && q.change !== 'opening' ? ' \u00b7 last change (' + q.change + ') ' + s(q.change_ms) : '');
 }
 

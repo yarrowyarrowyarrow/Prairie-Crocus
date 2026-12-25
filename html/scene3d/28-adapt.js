@@ -110,10 +110,10 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
 
     function take(rung) {
       state.taken.push(rung);
-      if (rung === 'pixels') renderer.setPixelRatio(1);
-      if (rung === 'fewer_pixels') renderer.setPixelRatio(0.75);
       if (rung === 'pixels' || rung === 'fewer_pixels') {
-        renderer.setSize(innerWidth, innerHeight);
+        viewRatioMost = rung === 'pixels' ? 1 : 0.75;
+        renderer.setPixelRatio(viewRatio());
+        renderer.setSize(...viewSize());
       }
       if (rung === 'shadows') {
         renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -180,7 +180,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       const t = performance.now(), was = last, from = Math.max(lastFrame, _gapNo - _gaps.length);
       last = t; lastFrame = _gapNo;
       const restart = () => { state.ms = 0; state.gaps = []; };
-      if (state.held || document.hidden || t - pushedAt < SETTLE_MS) { restart(); return; }
+      if (state.held || document.hidden || (typeof pageUnseen === 'function' && pageUnseen()) || t - pushedAt < SETTLE_MS) { restart(); return; }
       const rungWas = state.taken[state.taken.length - 1];
       const wait = rungWas === 'detail' || rungWas === 'shadows'
         ? AFTER_RECOMPILE_MS : AFTER_STEP_MS;

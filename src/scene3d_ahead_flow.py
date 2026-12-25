@@ -175,6 +175,7 @@ def _hand_over_one(win) -> None:
         if made is None or turn != win._ahead_turn or made.design != maker.design:
             return
         maker.keep(made)
+        maker.known(made)
         win._ahead_given.append(moment)
         win.viewer.foresee_scene(made.scene, made)
     night = bool((getattr(win, "_scene", None) or {}).get("is_night"))

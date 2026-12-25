@@ -184,10 +184,13 @@ class TheWindow(unittest.TestCase):
         self.ring = RING
         win = types.SimpleNamespace(
             _thread=None, _worker=None, _elevation=None, _terrain_box=None,
-            _fetch_box=None, _fetch_ok=False,
+            _fetch_box=None, _fetch_ok=False, _ground_early=False,
             _main=types.SimpleNamespace(_project=self.project),
-            _boundary_latlng=lambda: self.ring, _site_config=dict,
-            _push_scene=mock.Mock(), isVisible=lambda: True)
+            _boundary_latlng=lambda _project=None: self.ring,
+            _site_config=lambda _project=None: {},
+            _push_scene=mock.Mock(), isVisible=lambda: self.visible)
+        self.visible = True
+        win._ground_to_read = lambda again=False: W.Scene3DWindow._ground_to_read(win, again)
         win._start_terrain_fetch = lambda: W.Scene3DWindow._start_terrain_fetch(win)
         win._on_terrain_done = lambda e: W.Scene3DWindow._on_terrain_done(win, e)
         win._cleanup_thread = lambda: W.Scene3DWindow._cleanup_thread(win)
@@ -237,6 +240,23 @@ class TheWindow(unittest.TestCase):
         self.assertEqual(self.worker.call_count, 2)
         self.assertIsNone(self.win._elevation,
                           "the second design stood on the first one's ground")
+
+    def test_a_window_closed_while_it_was_read_has_it_the_next_time(self):
+        """And builds no scene that nobody will see (V4.88)."""
+        self.win._start_terrain_fetch()
+        self.visible = False
+        g = ground()
+        self._read(g)
+        self.assertIs(self.win._elevation, g)
+        self.win._push_scene.assert_not_called()
+
+    def test_a_design_with_neither_outline_nor_pin_stands_on_no_other_ones(self):
+        self.win._start_terrain_fetch()
+        self._read(ground())
+        self.ring = None
+        self.win._start_terrain_fetch()
+        self.assertIsNone(self.win._elevation)
+        self.assertEqual(self.worker.call_count, 1)
 
     def test_after_a_failed_read_the_next_edit_asks_again(self):
         self.win._start_terrain_fetch()
