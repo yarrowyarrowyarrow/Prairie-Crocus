@@ -192,7 +192,7 @@ class TestARedrawPutsItBack(unittest.TestCase):
     def test_the_page_tells_of_a_pin_placed_and_not_of_one_put_back(self):
         out = run_node("\n".join([
             _LEAFLET, _function("placeSitePin"),
-            "placeSitePin(53.5, -113.5, 'Home');",
+            "placeSitePin(53.5, -113.5, 'Home', false);",
             "placeSitePin(53.5, -113.5, 'Home', true);",
             "var after = told.length;",
             "on.dragend();",                       # moved by hand: told, always

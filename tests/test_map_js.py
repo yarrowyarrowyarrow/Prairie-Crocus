@@ -425,7 +425,7 @@ class TestSitePin(unittest.TestCase):
         self.assertTrue(mj.place_site_pin(53.5, -113.5, "x", quiet=True)
                         .endswith('"x", true);'))
         self.assertTrue(mj.place_site_pin(53.5, -113.5, "x")
-                        .endswith('"x");'))
+                        .endswith('"x", false);'))
 
     def test_clear_site_pin(self):
         self.assertEqual(mj.clear_site_pin(), "clearSitePin(false);")

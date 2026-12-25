@@ -398,8 +398,7 @@ def revert_plant_position(
 
 def place_site_pin(lat: float, lng: float, label: str = "",
                    quiet: bool = False) -> str:
-    told = ", true" if quiet else ""
-    return f"placeSitePin({_num(lat)}, {_num(lng)}, {_jsstr(label)}{told});"
+    return f"placeSitePin({_num(lat)}, {_num(lng)}, {_jsstr(label)}, {_jsbool(quiet)});"
 
 
 def clear_site_pin() -> str:
