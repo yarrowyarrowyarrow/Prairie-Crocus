@@ -679,7 +679,7 @@ function* sceneSteps(sc) {
 window.permaSetScene = function (sc) {
   if (!sc || !sc.bounds) return;
   const groundWas = groundKey(lastTerrain);
-  if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's
+  if (typeof HAND_ASKS !== 'undefined' && !sc.part) HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's (some of a yard's plants are on the way to it: 28n-waves.js)
   // One that has been put together already takes its place (28i-stands.js); any other is built, here and now.
   const stood = typeof standTake === 'function' && standTake(sc);
   if (!stood) {

@@ -259,7 +259,7 @@ function* _ahNeeds(plan) {
     }
   };
   yield;
-  yield* wood(treeBuckets(byKind.tree, month), treeArchOf, true);
+  yield* wood(treeBuckets(byKind.tree, month, all), treeArchOf, true);
   yield;
   yield* wood(shrubBuckets(byKind.shrub, month), shrubArchOf, false);
   for (const p of byKind.vine) { lotFor(plan, [p]); parts(p); aheadTwiner(plan, p, month); }
@@ -290,11 +290,11 @@ function _ahAs(plan, fn) {
   }
 }
 // Until which build what is made for `sc` is wanted (15id-handgeo.js handAsked): one that is
-// waited for until its own, and in a new yard its ground is shown before it (28h-quick.js yardFirst), and what
-// is ready of its plants (28n-waves.js); of the rest the first since the last build is the likeliest.
+// waited for until its own, the second in a new yard, whose ground is shown first (28h-quick.js
+// yardFirst); of the rest the first since the last build is the likeliest.
 let _ahSince = -1, _ahFar = 0;
 function _ahSoon(sc, quiet) {
-  if (!quiet) return HAND_ASKS.build + (_qkNewYard(sc) ? 2 + WAVES.most : _qkStandsBare() ? 1 + WAVES.most : 1);
+  if (!quiet) return HAND_ASKS.build + (_qkNewYard(sc) ? 2 : 1);
   if (_ahSince !== HAND_ASKS.build) { _ahSince = HAND_ASKS.build; _ahFar = 1; }
   return HAND_ASKS.build + 1 / ++_ahFar;
 }

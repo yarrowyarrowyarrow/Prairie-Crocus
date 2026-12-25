@@ -230,10 +230,11 @@ function _qkHooksGo() {
 // The yard of the scene on its way, without its plants, or without those that `waits` has: shown from where it is
 // to be looked at. They are in its list as plants that are still to come (01-core.js standing), so that every builder
 // leaves them out by the rule it has, and a vine finds what it climbs by its place in the list. What needs plants, the
-// hooks above and the window's lists, waits for them all. (`of`: it is no month of the yard's, and never taken for one.)
+// hooks above and the window's lists, waits for them all. (`of`: it is no month of the yard's, and never taken for one.
+// `part`: with some of them, it is on the way to a scene, and what that one is waiting for is wanted as much as before.)
 function _qkBareOf(sc, waits) {
   const plants = (sc.plants || []).map((p) => (standing(p) && (!waits || waits.has(p)) ? Object.assign({}, p, { gone: 'coming' }) : p));
-  return Object.assign({}, sc, { of: null, plants: plants, timeline_notes: null, ease_growth: false });
+  return Object.assign({}, sc, { of: null, part: !!waits, plants: plants, timeline_notes: null, ease_growth: false });
 }
 function _qkBareSays(sc) { document.getElementById('hud').innerHTML = hudText(sc) + ' &nbsp;·&nbsp; drawing the plants…'; }
 function yardFirst(o) {

@@ -755,8 +755,8 @@ function plantsByKind(plants) {
 // A wood that was measured tree by tree (V4.93, F401: the example park's ravine
 // forest) is drawn from a crown of each size there is in it (src/existing_trees.py
 // grown_as), and each size has a branching of its own: one build of each will do.
-function treeBuckets(list, month) {
-  const buckets = {}, wood = list.filter((p) => p.existing).length > TREE_WOOD;
+function treeBuckets(list, month, all) {
+  const buckets = {}, wood = (all || list).filter((p) => p.existing && takesRoom(p)).length > TREE_WOOD;     // (all: with those still to come, 28n-waves.js)
   for (const p of list) {
     const prof = profileFor(p);
     // A genus profile may force a needle crown (larch keeps deciduous needle-
@@ -814,7 +814,7 @@ function* plantsSteps(group, plants, month, year, terrain) {
 
   // Trees: one pair of meshes a bucket, its wood and its leaves.
   if (byKind.tree.length) {
-    const buckets = treeBuckets(byKind.tree, month);
+    const buckets = treeBuckets(byKind.tree, month, scenePlants);
     for (const key in buckets) {
       yield;
       const { prof, bark, surf, own, items } = buckets[key];
