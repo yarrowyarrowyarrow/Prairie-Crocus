@@ -373,9 +373,10 @@ function aheadLook(now) {
   }
   return true;
 }
-function aheadForget() { _ahToCome = []; _ahPlan = null; _ahQueue = _ahQueue.filter((j) => !j.quiet); }
+function aheadForget() { _ahToCome = []; _ahPlan = null; _ahQueue = _ahQueue.filter((j) => !j.quiet); namedForget(); }
 // The app's window, once its sliders have rested (src/scene3d_ahead_flow.py): a scene that is not
 // shown, the nearest first, and the next when it is told that this one is ready and there is room.
 window.permaForesee = function (sc) {
-  if (sc && sc.bounds && _ahToCome.length < 40) _ahToCome.push(sc);
+  if (sc && sc.fetch) namedForeseen(sc);                                 // (where it lies: 28j-named.js)
+  else if (sc && sc.bounds && _ahToCome.length < 40) _ahToCome.push(sc);
 };

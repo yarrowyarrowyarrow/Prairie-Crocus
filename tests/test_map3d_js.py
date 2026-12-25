@@ -88,19 +88,24 @@ class TestSetScene(unittest.TestCase):
             self.assertEqual(sent_scene(js), scene)
 
     def test_the_page_reads_what_was_sent(self):
-        """By JavaScript's own rules, and with its light said apart."""
+        """By JavaScript's own rules; and where it is fetched, that and its light."""
         from tests._support import node, run_node
         if node() is None:
             self.skipTest("Node is not here")
         import json
         scene = {"plants": [{"common_name": "Jo's \\ \"bed\"\n\u00e9\u2028'"}],
                  "sun": {"azimuth_deg": 180.0}, "is_night": False}
-        later = dict(scene, sun=None, is_night=True, ease_growth=True)
+        later = dict(scene, origin={"lat": 53.5}, sun=None, is_night=True, ease_growth=True)
+        note = {"fetch": "/__text/a", "of": 3, "origin": {"lat": 53.5},
+                "sun": None, "is_night": True}
         self.assertEqual(run_node(
-            "const got = []; const window = { permaSetScene: (s) => got.push(s), "
-            "permaOfferScene: (s) => got.push(s) };\n"
-            + m3.set_scene(scene) + "\n" + m3.offer_scene(later, json.dumps(scene))
-            + "\nconsole.log(JSON.stringify(got));"), [scene, later])
+            "const got = [], take = (s) => got.push(s); const window = { permaSetScene: take, "
+            "permaOfferScene: take, permaForesee: take, permaSetDossier: take };\n"
+            + "\n".join((m3.set_scene(scene), m3.offer_scene(later), m3.offer_scene(later, "/__text/a", 3),
+                         m3.foresee_scene({k: v for k, v in later.items() if k != "ease_growth"}, "/__text/a", 3),
+                         m3.set_dossier(scene), m3.set_dossier(scene, "/__text/b")))
+            + "\nconsole.log(JSON.stringify(got));"),
+            [scene, later, dict(note, ease_growth=True), note, scene, {"fetch": "/__text/b"}])
 
     def test_a_number_json_has_no_word_for_still_goes(self):
         js = m3.set_scene({"version": 1, "x": float("nan")})

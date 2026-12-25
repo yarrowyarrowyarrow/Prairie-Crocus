@@ -65,6 +65,7 @@ from src.scene3d_toolbar import (
     Scene3DToolBar, WHEN as _WHEN, VIEWPOINTS as _VIEWPOINTS,
 )
 from src import catalogue_reads
+from src import scene_text
 from src import scene3d_creatures as creatures
 from src import scene3d_stops as stops
 from src import time_track
@@ -442,17 +443,17 @@ class Scene3DWindow(QWidget):
                 store.clear()                # a photo came: any card may show it
             cards = walk_cards.kept(         # the last few years' (F340)
                 store, key, lambda: walk_cards.build(scene, plant_would=True))
-            return key, cards, make_flow.written(cards)
+            return key, cards, scene_text.cards(cards)
 
         def then(got):
             if got is None:            # the card is a read nicety
                 self._dossier, self._cards_key = {}, None
                 self.viewer.set_dossier({})
             elif got:
-                key, self._dossier, text = got
+                key, self._dossier, data = got
                 # An empty build (a failure reads as one) is tried again next push.
                 self._cards_key = key if self._dossier else None
-                self.viewer.set_dossier(self._dossier, text)   # kept for Fly as… (V4.18)
+                self.viewer.set_dossier(self._dossier, data)   # kept for Fly as… (V4.18)
         return work, then
 
     def _on_new_design(self, scene: dict) -> None:

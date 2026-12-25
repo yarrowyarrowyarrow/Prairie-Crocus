@@ -278,7 +278,8 @@ class TheNextOnesReady(Windows):
         """And that step has nothing left to build."""
         win, sent = self.window()
         win.refresh()
-        self._rest(win, sent)
+        with mock.patch("src.web_assets._TEXTS_HELD", 99):      # (all of them are read afterwards)
+            self._rest(win, sent)
         ahead = next(s for s in map(sent_scene, (js for js in sent if "permaForesee(" in js))
                      if (s["year"], s["month"]) == (5, 8))
         del sent[:]

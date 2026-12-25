@@ -395,7 +395,10 @@ anything you add to it:
   and then only, on a card that is slow, unless somebody moves the view) while
   threads and a few ms of each frame make what the new one needs; since
   V4.88 it is put together beside the one that stands, a few ms a frame, and
-  swapped in whole (`28i-stands.js`). The rules, for whatever is built next:
+  swapped in whole (`28i-stands.js`). It is told where the scene lies and
+  fetches it (`src/scene_text.py`, `28j-named.js`): **a long text is never
+  pushed as a script**, which holds the window and then the page. The rules, for
+  whatever is built next:
   - **It may not change a picture.** The builders are the ones
     `permaSetScene` runs; what was made ahead only waits under
     their own names. So a cache's name says *everything* that differs

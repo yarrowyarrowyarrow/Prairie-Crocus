@@ -140,6 +140,6 @@ def _hand_over_one(win) -> None:
         if made is None or turn != win._ahead_turn or made.design != maker.design:
             return
         maker.keep(made)
-        win.viewer.foresee_scene(made.scene, made.text)
+        win.viewer.foresee_scene(made.scene, made)
     night = bool((getattr(win, "_scene", None) or {}).get("is_night"))
     maker.beside(make_flow.AHEAD, "ahead", maker.order(win, moment, night=night), then)

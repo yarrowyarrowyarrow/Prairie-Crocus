@@ -103,6 +103,65 @@ class ImageRouteTest(unittest.TestCase):
         self.assertEqual(self._image(meta.stem)[0], 404)
 
 
+class WhatTheWindowHasForItsPageTest(unittest.TestCase):
+    """A scene of the 3D view and its cards, fetched by the page (V4.88, F397).
+    They hold a person's design and where they live, and any program on this
+    computer can ask this server."""
+
+    def setUp(self):
+        self.base = wa._ensure_server()
+        self.addCleanup(wa.let_texts_go)
+
+    def test_it_is_served_under_the_name_it_is_held_by(self):
+        from src import scene_text
+        at = wa.hold_text(scene_text.name(), b'{"plants":[]}')
+        with urllib.request.urlopen(self.base + at, timeout=10) as resp:
+            self.assertEqual(resp.read(), b'{"plants":[]}')
+            self.assertEqual(resp.headers["Cache-Control"], "no-store")
+            self.assertTrue(resp.headers["Content-Type"].startswith("text/plain"))
+            self.assertIsNone(resp.headers["Access-Control-Allow-Origin"], "another site's page can read none of it")
+
+    def test_nobody_else_can_find_it(self):
+        """The name is too long to guess, no address lists them, and a wrong one
+        is not said back; nor is a right one written in the log."""
+        from src import scene_text
+        names = {scene_text.name() for _ in range(50)}
+        self.assertEqual(len(names), 50)
+        self.assertGreaterEqual(min(map(len, names)), 22, "128 bits")
+        at = wa.hold_text(names.pop(), b"where they live")
+        said = []
+        with mock.patch.object(wa, "_log", said.append):
+            for path in (wa.TEXT_PATH, wa.TEXT_PATH[:-1], wa.TEXT_PATH + "..", at[:-1], at + "/", "/__text/%2e%2e/x"):
+                status, body, _mime = _get(self.base + path)
+                self.assertEqual(status, 404, path)
+                self.assertNotIn(b"where they live", body)
+                self.assertNotIn(at[len(wa.TEXT_PATH):-1].encode(), body)
+            self.assertEqual(_get(self.base + at)[0], 200)
+        self.assertNotIn(at[len(wa.TEXT_PATH):-1], " ".join(said))
+
+    def test_the_newest_are_held_and_none_once_the_window_has_closed(self):
+        ats = [wa.hold_text(f"name{n}", str(n).encode()) for n in range(wa._TEXTS_HELD + 2)]
+        wa.hold_text("name2", b"2")                       # asked for again: the newest now
+        wa.hold_text("one more", b"")
+        self.assertEqual([at for at in ats if _get(self.base + at)[0] == 200],
+                         [ats[2], *ats[4:]])
+        wa.let_texts_go()
+        self.assertEqual({_get(self.base + at)[0] for at in ats}, {404})
+
+    def test_a_page_that_reads_no_further_is_nothing_wrong(self):
+        """A newer one was offered: the page lets go of the old one half read."""
+        import socket
+        at = wa.hold_text("long", b"x" * 20_000_000)
+        said = []
+        with mock.patch.object(wa, "_log", said.append), mock.patch("sys.stderr") as err:
+            with socket.create_connection(self.base.removeprefix("http://").split(":"), timeout=10) as s:
+                s.sendall(f"GET {at} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+                self.assertIn(b"200", s.recv(100))
+            self.assertEqual(_get(self.base + wa.hold_text("next", b"ok"))[:2], (200, b"ok"))
+        self.assertEqual(said, [])
+        err.write.assert_not_called()
+
+
 class ContainmentTest(unittest.TestCase):
     """The pre-existing routes, pinned alongside the new one."""
 

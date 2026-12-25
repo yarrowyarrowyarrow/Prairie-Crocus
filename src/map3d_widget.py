@@ -102,6 +102,9 @@ class Scene3DBridge(QObject):
     #: there is room for another (V4.86, F396; ``src/scene3d_ahead_flow.py``).
     #: ``sceneForeseen`` is the slot.
     scene_foreseen = pyqtSignal(bool)
+    #: The page could not fetch the scene it was told of (V4.88, F397): it is
+    #: to be sent whole. ``sceneMissed`` is the slot.
+    scene_missed = pyqtSignal()
 
     @pyqtSlot(float, float, int, str)
     def plantAt(self, x: float, y: float, plant_id: int, common_name: str):
@@ -159,6 +162,10 @@ class Scene3DBridge(QObject):
     def sceneForeseen(self, room: bool):
         self.scene_foreseen.emit(bool(room))
 
+    @pyqtSlot()
+    def sceneMissed(self):
+        self.scene_missed.emit()
+
 
 def _repo_path(*parts) -> str:
     try:
@@ -182,6 +189,16 @@ def graphics_query() -> str:
     line said once when the last launch's choice was undone."""
     from src import graphics_flow
     return graphics_flow.query()
+
+
+def _where(made) -> tuple:
+    """``(address, state of the design)`` of a scene that has been written
+    out, held for the page from now on; nothing of one that has not, or
+    cannot be."""
+    if made is None or not made.lines:
+        return ()
+    from src.web_assets import hold_text
+    return hold_text(made.name, made.lines), made.design
 
 
 class Map3DWidget(QWebEngineView):
@@ -273,25 +290,26 @@ class Map3DWidget(QWebEngineView):
             return
         self.page().runJavaScript(js)
 
-    def apply_scene(self, scene: dict, text: str = None):
+    def apply_scene(self, scene: dict):
         """Push a full Scene JSON (``src.scene_contract.build_scene``), built
-        before the call returns: a still, an edit's own window. ``text``, here
-        and below, is the same scene written out already."""
-        self.run_js(map3d_js.set_scene(scene, text))
+        before the call returns: a still, an edit's own window."""
+        self.run_js(map3d_js.set_scene(scene))
 
-    def offer_scene(self, scene: dict, text: str = None):
+    def offer_scene(self, scene: dict, made=None):
         """Hand over the scene the sliders ask for (V4.86, F396): shown as
-        soon as it can be, and never before a newer one."""
-        self.run_js(map3d_js.offer_scene(scene, text))
+        soon as it can be, and never before a newer one. ``made``, here and
+        below, is where it has been written out (``scene3d_make_flow.Made``):
+        the page is told where that lies, and fetches it (V4.88, F397)."""
+        self.run_js(map3d_js.offer_scene(scene, *_where(made)))
 
     def move_light(self, light: dict):
         """Another hour of the scene that stands, or is on its way (V4.86)."""
         self.run_js(map3d_js.move_light(light))
 
-    def foresee_scene(self, scene: dict, text: str = None):
+    def foresee_scene(self, scene: dict, made=None):
         """Hand over a scene a slider could ask for next, to be made ready
         and not shown (V4.86, F396). ``bridge.scene_foreseen`` says when."""
-        self.run_js(map3d_js.foresee_scene(scene, text))
+        self.run_js(map3d_js.foresee_scene(scene, *_where(made)))
 
     def snapshot(self, callback, *, px: int = 320, height: int = 0,
                  pixel_ratio: int = 0, mime: str = "", quality: float = 0.0):
@@ -430,9 +448,12 @@ class Map3DWidget(QWebEngineView):
         """The creature's card, its plants lit on the ground (V4.06, YD17)."""
         self.run_js(map3d_js.show_creature(name, plant_ids))
 
-    def set_dossier(self, dossier: dict, text: str = None):
+    def set_dossier(self, dossier: dict, data: bytes = None):
         """Hand the viewer the click-to-inspect learning content (V2.29)."""
-        self.run_js(map3d_js.set_dossier(dossier, text))
+        from src import scene_text
+        from src.web_assets import hold_text
+        self.run_js(map3d_js.set_dossier(
+            dossier, hold_text(scene_text.name(), data) if data else None))
 
     def set_wildlife_labels(self, on: bool):
         """Toggle the wildlife roster + always-on name labels (V2.13)."""

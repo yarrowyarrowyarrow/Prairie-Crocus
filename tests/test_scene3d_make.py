@@ -39,6 +39,7 @@ from tests.test_scene3d_settle import WEB, Windows  # noqa: E402
 
 temp_db("scene3d_make.db")
 
+from src import scene_text  # noqa: E402
 from src.db import plants as db  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -75,28 +76,6 @@ class AnHourIsItsLight(unittest.TestCase):
                     self.assertEqual(
                         json.dumps(build_scene(yard, year=5, when=when)),
                         json.dumps(dict(noon, **light_at(noon["origin"], when))))
-
-
-@unittest.skipIf(make_flow is None, "PyQt6 is not installed")
-class WrittenOut(unittest.TestCase):
-
-    def test_it_is_what_json_writes(self):
-        from src.scene_contract import build_scene
-        scene = build_scene(_yard("the-flowers"), year=5, when=datetime(2026, 7, 21, 15))
-        self.assertGreater(len(scene["plants"]), make_flow.PIECE, "more than one piece of them")
-        self.assertEqual(make_flow.written(scene), json.dumps(scene))
-
-    def test_whatever_it_holds(self):
-        n = make_flow.PIECE
-        for value in ({}, [], [[]], {"a": {}}, {"a": []}, "é\u2028\"\\</script>", 1.0, None, True,
-                      {3: [1, 2.5, None, True], None: "x", True: 1, 1.5: {"y": [0]}},
-                      list(range(n)), list(range(n + 1)), list(range(3 * n - 1)),
-                      {str(i): i for i in range(n + 1)},
-                      {"plants": [{"id": i, "at": [i, 0.1]} for i in range(2 * n + 7)],
-                       "deep": {"er": [[1] * (n + 3), {"q": [0.1] * n}]}}):
-            self.assertEqual(make_flow.written(value), json.dumps(value))
-        with self.assertRaises(ValueError):
-            make_flow.written({"x": [1.0, float("nan")]})
 
 
 @unittest.skipIf(make_flow is None, "PyQt6 is not installed")
@@ -195,17 +174,19 @@ class OneThread(unittest.TestCase):
         def made(month, written=True):
             it = make_flow.Made(maker.design, (5, month), {"x": "y" * 90})
             if written:
-                self.assertEqual(it.text, json.dumps(it.scene))
+                self.assertEqual(scene_text.read(it.lines), it.scene)
             maker.keep(it)
             return it
-        with mock.patch.object(make_flow, "KEPT_CHARS", 300):         # three of these
+        self.assertIsNone(make_flow.Made(maker.design, (5, 1), {"x": float("nan")}).lines,
+                          "one with a number JSON has no word for")
+        with mock.patch.object(make_flow, "KEPT_BYTES", 300):         # three of these
             old = [made(m) for m in (1, 2, 3)]
             maker.keep(old[0])                                        # asked for again
             made(4)
             self.assertEqual([m for _, m in maker.kept], [3, 1, 4])
             made(5, written=False)
-            self.assertNotIn((5, 5), maker.kept, "one that JSON cannot write is not one to send again")
-            with mock.patch.object(make_flow, "KEPT_CHARS", 10):
+            self.assertNotIn((5, 5), maker.kept, "one that was never written is not one to send again")
+            with mock.patch.object(make_flow, "KEPT_BYTES", 10):
                 made(6)
             self.assertEqual([m for _, m in maker.kept], [6], "the one that stands always is")
         maker.take_design({"features": []}, None)

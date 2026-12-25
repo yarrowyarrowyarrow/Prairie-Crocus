@@ -25,9 +25,13 @@ So the window's thread now says what it wants, and a thread of its own makes it:
   taken when it last changed, and shown when it is there. The newest wins: a
   slider dragged through six months builds what it has reached by the time the
   thread is free.
-* **What was made is kept** (:data:`KEPT_CHARS`), so going back is no work, and
+* **What was made is kept** (:data:`KEPT_BYTES`), so going back is no work, and
   what was handed to the page to be made ready (``scene3d_ahead_flow``) is what
   the slider shows when it gets there.
+* **The page fetches it** (V4.88, F397). A scene is four megabytes of text, and
+  as a script it held this thread, and then the page, while it went from one to
+  the other. So it is written out once, on the thread that made it, and the page
+  is told where it lies (``scene_text``).
 * **What follows a picture** (the cards, the Fly door's list, *In this garden*:
   ``scene3d_settle_flow``) is worked out there too.
 
@@ -44,7 +48,6 @@ that runs on the window's thread.
 
 from __future__ import annotations
 
-import json
 import pickle
 import sys
 import threading
@@ -52,13 +55,14 @@ from collections import OrderedDict, deque
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from src import scene_text
 from src.log import get_logger
 
 _log = get_logger("scene3d_make_flow")
 
-#: The scenes kept, by how long their texts are in all: six of the example park,
+#: The scenes kept, by how long they are written out: six of the example park,
 #: sixty of a small yard.
-KEPT_CHARS = 24_000_000
+KEPT_BYTES = 24_000_000
 #: How long the window's thread may be kept waiting for its turn by the one that
 #: works, in seconds. (Python's own is five times that: with it every little
 #: thing the window does in Python, a label or a painted mark, waited 5 ms.)
@@ -66,9 +70,6 @@ SWITCH_S = 0.001
 #: What it is while no such thread runs. (Read once: of two windows' threads the
 #: second would find the first one's.)
 _SWITCH_WAS = sys.getswitchinterval()
-#: Plants to a piece where a scene is written out: one call of the encoder is
-#: not interrupted, and the whole of a park is 50 ms of it.
-PIECE = 40
 #: How long the thread waits for more before it ends, in seconds.
 IDLE_S = 20.0
 #: Which of the jobs waiting goes first: what a slider asked for, what follows
@@ -78,53 +79,27 @@ ASKED, FOLLOWS, AHEAD = 0, 1, 2
 
 class Made:
     """The scene of one ``moment`` (year, month) of one state of the
-    ``design``, at whatever hour it was made for."""
+    ``design``, at whatever hour it was made for. The page knows it by its
+    ``name``, and what it has fetched and put together it keeps by that."""
 
-    __slots__ = ("design", "moment", "scene", "_text", "wild")
+    __slots__ = ("design", "moment", "scene", "name", "_lines", "wild")
 
     def __init__(self, design: int, moment: tuple, scene: dict):
         self.design, self.moment, self.scene = design, moment, scene
-        self._text = None
+        self.name = scene_text.name()
+        self._lines = None
         self.wild: dict = {}          # is it night -> (its animals, how many of each group)
 
     @property
-    def text(self):
-        """The scene written out; None where it holds a number that JSON has
-        no word for."""
-        if self._text is None:
+    def lines(self):
+        """The scene written out for the page to fetch; None where it holds a
+        number that JSON has no word for."""
+        if self._lines is None:
             try:
-                self._text = written(self.scene)
+                self._lines = scene_text.scene(self.scene)
             except ValueError:
-                self._text = ""
-        return self._text or None
-
-
-def written(value) -> str:
-    """``json.dumps(value)``, to the letter, written in pieces, so that no
-    piece holds the window's thread for longer than a millisecond or so.
-    A number that JSON has no word for (``ValueError``) is the caller's to
-    say otherwise."""
-    out: list = []
-    _write(value, json.JSONEncoder(allow_nan=False).encode, out)
-    return "".join(out)
-
-
-def _write(value, encode, out: list) -> None:
-    if isinstance(value, dict) and value:
-        # A big one, or one that holds something big, member by member.
-        if len(value) > PIECE or any(isinstance(v, (dict, list)) for v in value.values()):
-            for n, (key, v) in enumerate(value.items()):
-                out.append(("{" if not n else ", ") + (encode(key) if isinstance(key, str)
-                                                       else encode({key: 0})[1:-4]) + ": ")
-                _write(v, encode, out)
-            out.append("}")
-            return
-    elif isinstance(value, list) and len(value) > PIECE:
-        for i in range(0, len(value), PIECE):
-            out.append(("[" if not i else ", ") + encode(value[i:i + PIECE])[1:-1])
-        out.append("]")
-        return
-    out.append(encode(value))
+                self._lines = b""
+        return self._lines or None
 
 
 class Maker(QObject):
@@ -183,7 +158,7 @@ class Maker(QObject):
                 from src.scene_contract import build_scene
                 made = Made(design, moment, build_scene(
                     self._there[1], year=year, elevation=ground, when=when, memo=memo))
-                _ = made.text                              # (written here, not when it is sent)
+                _ = made.lines                             # (written here, not when it is asked for)
             if night is not None and night not in made.wild:
                 made.wild[night] = animals(dict(made.scene, is_night=night), reads)
             return made
@@ -191,15 +166,15 @@ class Maker(QObject):
 
     def keep(self, made: Made) -> None:
         """Keep it, and let the longest unasked for go."""
-        if made.design != self.design or not made._text:
+        if made.design != self.design or not made._lines:
             return
         self.kept[made.moment] = made
         self.kept.move_to_end(made.moment)
-        total = sum(len(m._text) for m in self.kept.values())
+        total = sum(len(m._lines) for m in self.kept.values())
         for moment in list(self.kept)[:-1]:
-            if total <= KEPT_CHARS:
+            if total <= KEPT_BYTES:
                 break
-            total -= len(self.kept.pop(moment)._text)
+            total -= len(self.kept.pop(moment)._lines)
 
     # ── the thread ─────────────────────────────────────────────────────────
 
@@ -322,6 +297,7 @@ def attach(win) -> None:
     win._maker = Maker(win)
     win._page_busy = False                # whether the page has a scene it has not shown yet
     win.viewer.bridge.scene_shown.connect(lambda: setattr(win, "_page_busy", False))
+    win.viewer.bridge.scene_missed.connect(lambda: _missed(win))
 
 
 def moment_of(win) -> tuple:
@@ -436,7 +412,10 @@ def show(win, made: Made, *, now: bool = False) -> None:
     win._lay_month_track(scene)
     win._scene = scene
     win._page_busy = not now
-    (win.viewer.apply_scene if now else win.viewer.offer_scene)(scene, made.text)
+    if now:
+        win.viewer.apply_scene(scene)
+    else:
+        win.viewer.offer_scene(scene, made)
     maker.keep(made)
     rain_flow.push(win)         # the downspouts' water (V4.15, F330)
     win.view_bar.set_view_available(
@@ -450,6 +429,18 @@ def show(win, made: Made, *, now: bool = False) -> None:
     # Once the picture is shown: the Fly door's list, the cards, and In
     # this garden (V4.86, F396).
     settle_flow.after_push(win, now=now, first=first)
+
+
+def _missed(win) -> None:
+    """The page could not fetch what it was told of: it is sent whole, as every
+    scene and its cards were until V4.88. (The page came from the same server,
+    so this is for what nobody has thought of.)"""
+    made = win._maker.kept.get(win._maker.shown)
+    if made is not None and win._scene is not None:
+        win.viewer.offer_scene(win._scene)
+        _animals_for(win, made)
+        if win._dossier:
+            win.viewer.set_dossier(win._dossier)
 
 
 def _move_light(win, *, alone: bool = False) -> None:
@@ -487,4 +478,6 @@ def finish(win) -> None:
 
 def stop(win) -> None:
     """The window closed."""
+    from src.web_assets import let_texts_go
     win._maker.stop()
+    let_texts_go()

@@ -51,41 +51,48 @@ def parsed(text: str) -> str:
 
 
 #: What of a scene its hour decides (``scene_contract.light_at``), and how a
-#: change of year is shown: said apart where the rest has been written out.
+#: change of year is shown: said with where it lies, for it was written out at
+#: some other hour of its month.
 LIGHT = ("sun", "is_night", "ease_growth")
 
 
-def _scene_arg(scene: dict, text: Optional[str]) -> str:
-    """``scene`` as JS. ``text`` is the same scene written out already
-    (``scene3d_make_flow.written``), at some hour of its month."""
-    scene = scene or {}
-    if text is not None:
-        light = {k: scene[k] for k in LIGHT if k in scene}
-        return f"Object.assign({parsed(text)}, {json.dumps(light)})"
+def _scene_arg(scene: dict) -> str:
+    """``scene`` as JS, all of it."""
     try:
-        return parsed(json.dumps(scene, allow_nan=False))
+        return parsed(json.dumps(scene or {}, allow_nan=False))
     except ValueError:                    # a number that JSON has no word for
         return json.dumps(scene)
 
 
-def set_scene(scene: dict, text: Optional[str] = None) -> str:
+def _noted(scene: dict, at: Optional[str], of: Optional[int]) -> str:
+    """Where the page finds ``scene`` (V4.88, F397, ``html/scene3d/
+    28j-named.js``): its address ``at`` (``web_assets.hold_text``), the light
+    of the hour it is wanted at, and whose it is: its yard's origin, and the
+    state of the design it is ``of``. Without an address, all of it."""
+    if not at:
+        return _scene_arg(scene)
+    return json.dumps({"fetch": at, "of": of, "origin": scene.get("origin"),
+                       **{k: scene[k] for k in LIGHT if k in scene}})
+
+
+def set_scene(scene: dict) -> str:
     """JS to (re)build the whole 3D scene from a Scene JSON dict
     (``src.scene_contract.build_scene`` output: terrain, buildings, plants,
     boundary, structures, sun — all in local metres). Guarded with ``&&``
     so it's a no-op until the viewer registers ``window.permaSetScene``."""
     return ("window.permaSetScene && window.permaSetScene("
-            f"{_scene_arg(scene, text)});")
+            f"{_scene_arg(scene)});")
 
 
-def offer_scene(scene: dict, text: Optional[str] = None) -> str:
+def offer_scene(scene: dict, at: Optional[str] = None, of: Optional[int] = None) -> str:
     """JS to hand the viewer the scene the sliders ask for (V4.86, F396,
-    ``html/scene3d/28h-quick.js``): built as :func:`set_scene`'s is, by the
-    next frame that can show it, unless a newer one takes its place first. A
-    view, a walk or the animals sent after it wait for it. A caller that reads
-    the scene back or places a camera in it at once wants :func:`set_scene`.
-    Guarded with ``&&``."""
+    ``html/scene3d/28h-quick.js``), or to say where it lies (:func:`_noted`):
+    built as :func:`set_scene`'s is, by the next frame that can show it,
+    unless a newer one takes its place first. A view, a walk or the animals
+    sent after it wait for it. A caller that reads the scene back or places a
+    camera in it at once wants :func:`set_scene`. Guarded with ``&&``."""
     return ("window.permaOfferScene && window.permaOfferScene("
-            f"{_scene_arg(scene, text)});")
+            f"{_noted(scene, at, of)});")
 
 
 def move_light(light: dict) -> str:
@@ -95,13 +102,13 @@ def move_light(light: dict) -> str:
     return f"window.permaMoveLight && window.permaMoveLight({json.dumps(light)});"
 
 
-def foresee_scene(scene: dict, text: Optional[str] = None) -> str:
-    """JS to hand the viewer a scene that a slider could ask for next (V4.86,
-    F396, ``html/scene3d/28g-ahead.js``): what it is made of is made ready
-    while nobody is asking for anything, and nothing of it is shown. Guarded
-    with ``&&``."""
+def foresee_scene(scene: dict, at: Optional[str] = None, of: Optional[int] = None) -> str:
+    """JS to hand the viewer a scene that a slider could ask for next, or to
+    say where it lies (V4.86, F396, ``html/scene3d/28g-ahead.js``): it is made
+    ready while nobody is asking for anything, and nothing of it is shown.
+    Guarded with ``&&``."""
     return ("window.permaForesee && window.permaForesee("
-            f"{_scene_arg(scene, text)});")
+            f"{_noted(scene, at, of)});")
 
 
 def set_camera_preset(name: str) -> str:
@@ -294,7 +301,7 @@ def show_creature(name: str, plant_ids: list) -> str:
             f"{json.dumps(payload)});")
 
 
-def set_dossier(dossier: dict, text: Optional[str] = None) -> str:
+def set_dossier(dossier: dict, at: Optional[str] = None) -> str:
     """JS to hand the viewer the learning content behind a click (V2.29) —
     ``src.scene_dossier.build_dossier`` output, ``{plants: {...}, fauna: {...}}``.
 
@@ -302,10 +309,10 @@ def set_dossier(dossier: dict, text: Optional[str] = None) -> str:
     one-directional (no QWebChannel), and shipping the card's content with the
     geometry is what lets the inspector work in walk / fly / bee modes too.
     Guarded with ``&&`` so it's a no-op until the viewer registers
-    ``window.permaSetDossier``. ``text`` is the same, written out already (six
-    megabytes for the example park, V4.86)."""
+    ``window.permaSetDossier``. ``at`` is where the page finds the same,
+    written out already (two megabytes for the example park, V4.88)."""
     return ("window.permaSetDossier && window.permaSetDossier("
-            f"{json.dumps(dossier or {}) if text is None else parsed(text)});")
+            f"{json.dumps({'fetch': at} if at else dossier or {})});")
 
 
 def set_wildlife_labels(on: bool) -> str:

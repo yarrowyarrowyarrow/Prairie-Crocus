@@ -357,6 +357,9 @@ window.SCENE3D_CHUNKS = [
   // V4.88 (F397): a month put together beside the one that stands, a few ms to a
   // frame, and swapped in. 28h-quick.js and the render loop ask it, behind guards.
   'scene3d/28i-stands.js',
+  // V4.88 (F397): a scene fetched from the app's own server instead of sent as a
+  // script. 28g-ahead.js and 28h-quick.js hand it the notes of where one lies.
+  'scene3d/28j-named.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

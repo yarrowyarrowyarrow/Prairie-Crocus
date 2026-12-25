@@ -37,6 +37,7 @@ V3.22, RM-2; nothing outside the tree and the image cache is served now.)
 Public API (used by ``src/map3d_widget.py`` and ``src/map_widget.py``):
     builtin_viewer_url()  -> "http://127.0.0.1:<port>/scene3d.html"
     map_url()             -> "http://127.0.0.1:<port>/map.html"
+    hold_text(name, data) -> "/__text/<name>", where the 3D page fetches it
     policy_for(path)      -> the page's Content-Security-Policy, or None
 """
 
@@ -49,6 +50,7 @@ import mimetypes
 import os
 import re
 import threading
+from collections import OrderedDict
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -152,6 +154,39 @@ _REPORT_MAX = 16384     # bytes of a report read; a report is under 1 KB
 _REPORTS_KEPT = 64      # lines written in a run, each kind once
 _reported: set = set()
 _reported_lock = threading.Lock()
+
+
+# ── A text on its way to the 3D page (V4.88, F397) ──────────────────────────
+# What the window has for its page to fetch: a month's scene, the plants' cards
+# (``scene_text``, which says why they are not sent as scripts). They hold a
+# person's design and where they live, and this server answers whoever on this
+# computer asks it. So each lies under a name nobody can guess, which is told
+# to the page alone and never written down: not in the log, not in an answer to
+# anybody else.
+
+TEXT_PATH = "/__text/"
+#: How many are held, the newest: one that is asked for after so many others
+#: have been offered is not wanted any more.
+_TEXTS_HELD = 12
+_texts: "OrderedDict[str, bytes]" = OrderedDict()
+_texts_lock = threading.Lock()
+
+
+def hold_text(name: str, data: bytes) -> str:
+    """Hold ``data`` under ``name`` (``scene_text.name``) for the 3D page to
+    fetch, and return its address."""
+    with _texts_lock:
+        _texts.pop(name, None)
+        _texts[name] = data
+        while len(_texts) > _TEXTS_HELD:
+            _texts.popitem(last=False)
+    return TEXT_PATH + name
+
+
+def let_texts_go() -> None:
+    """The 3D window closed: none of them is anybody's to fetch."""
+    with _texts_lock:
+        _texts.clear()
 
 
 class _InlineScripts(HTMLParser):
@@ -315,6 +350,20 @@ class _Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
 
+        # A text the window has told the page of (V4.88).
+        if parsed.path.startswith(TEXT_PATH):
+            with _texts_lock:
+                data = _texts.get(parsed.path[len(TEXT_PATH):])
+            if data is None:
+                _log("404 a text that is not held")
+                self.send_error(404)
+            else:
+                try:
+                    self._send(data, "text/plain; charset=utf-8")
+                except OSError:            # a newer one was offered: nobody reads this to its end
+                    self.close_connection = True
+            return
+
         # Cached species photos for the 3D click-to-learn card. The key is
         # resolved INSIDE the image
         # cache directory and nowhere else, so no remote URL reaches the browser
@@ -378,7 +427,13 @@ class _Handler(BaseHTTPRequestHandler):
         mime = _mime_for(target)
         if not url_path.startswith(_QUIET):
             _log(f"200 {url_path or os.path.basename(target)}  [{mime}]  {len(data)}B")
-        policy = policy_for(url_path, data) if url_path else None
+        try:
+            self._send(data, mime, policy_for(url_path, data) if url_path else None)
+        except OSError as e:
+            _log(f"write failed for {url_path}: {e}")
+            self.close_connection = True
+
+    def _send(self, data: bytes, mime: str, policy: "str | None" = None):
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
@@ -386,10 +441,7 @@ class _Handler(BaseHTTPRequestHandler):
         if policy:
             self.send_header("Content-Security-Policy", policy)
         self.end_headers()
-        try:
-            self.wfile.write(data)
-        except OSError as e:
-            _log(f"write failed for {url_path}: {e}")
+        self.wfile.write(data)
 
 
 def _ensure_server() -> str:

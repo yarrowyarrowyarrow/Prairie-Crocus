@@ -220,16 +220,19 @@ def run_node(script: str):
 
 def sent_scene(js: str) -> "dict | None":
     """The scene (or the cards) in one of ``src/map3d_js.py``'s calls, as the
-    page reads it: ``JSON.parse('…')``, with its light laid over it where that
-    is said apart (V4.86). None for a call that carries none."""
+    page has it: ``JSON.parse('…')``, or where the app's own server holds it
+    (V4.88), read from there and at the hour the call says. None for a call
+    that carries none."""
+    note = re.search(r'\((\{"fetch": .*\})\);$', js, re.S)
+    if note is not None:
+        from src import map3d_js, scene_text, web_assets
+        said = json.loads(note.group(1))
+        return dict(scene_text.read(web_assets._texts[said["fetch"][len(web_assets.TEXT_PATH):]]),
+                    **{k: said[k] for k in map3d_js.LIGHT if k in said})
     m = re.search(r"JSON\.parse\('((?:[^'\\]|\\.)*)'\)", js, re.S)
     if m is None:
         return None
-    scene = json.loads(re.sub(r"\\(.)", r"\1", m.group(1), flags=re.S))
-    light = re.match(r", (\{.*\})\)", js[m.end():], re.S)
-    if light:
-        scene.update(json.loads(light.group(1)))
-    return scene
+    return json.loads(re.sub(r"\\(.)", r"\1", m.group(1), flags=re.S))
 
 
 def by_rule(scene: dict) -> dict:

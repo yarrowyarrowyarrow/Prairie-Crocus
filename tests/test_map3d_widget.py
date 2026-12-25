@@ -116,6 +116,37 @@ class TestMap3DWidget(unittest.TestCase):
         self.assertFalse(hasattr(w, "capture_ortho"))
         w.deleteLater()
 
+    def test_what_has_been_written_out_is_fetched(self):
+        """V4.88 (F397): the page is told where a made scene lies, and the cards;
+        one that JSON has no words for goes whole."""
+        from src import map3d_js, scene_text, web_assets
+        from src.map3d_widget import Map3DWidget
+        from src.scene3d_make_flow import Made
+        w = Map3DWidget()
+        self.addCleanup(w.deleteLater)
+        self.addCleanup(web_assets.let_texts_go)
+        captured = []
+        w.run_js = lambda js: captured.append(js)
+        made = Made(4, (5, 7), {"version": 1, "origin": {"lat": 1.0}, "sun": None, "plants": [{"id": 1}]})
+        later = dict(made.scene, sun={"azimuth_deg": 9.0})
+        w.offer_scene(later, made)
+        w.foresee_scene(made.scene, made)
+        at = web_assets.TEXT_PATH + made.name
+        self.assertEqual(captured, [map3d_js.offer_scene(later, at, 4), map3d_js.foresee_scene(made.scene, at, 4)])
+        self.assertEqual(web_assets._texts[made.name], made.lines)
+        self.assertLess(max(map(len, captured)), 300)
+        del captured[:]
+        odd = Made(4, (5, 8), dict(made.scene, x=float("nan")))
+        w.offer_scene(odd.scene, odd)
+        self.assertEqual(captured, [map3d_js.offer_scene(odd.scene)])
+        del captured[:]
+        cards = {"plants": {"1": {"name": "Yarrow"}}, "fauna": {}}
+        w.set_dossier(cards, scene_text.cards(cards))
+        w.set_dossier(cards)
+        self.assertEqual(captured[1], map3d_js.set_dossier(cards))
+        self.assertEqual(scene_text.read(web_assets._texts[list(web_assets._texts)[-1]]), cards)
+        self.assertIn(list(web_assets._texts)[-1], captured[0])
+
 
 if __name__ == "__main__":
     unittest.main()
