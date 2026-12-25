@@ -109,8 +109,9 @@ function _nmMissed(what, e) {
 
 // From permaOfferScene (28h-quick.js): the window tells of the scene the sliders ask for.
 function namedComes(note) {
+  if (_qkComing && _qkComing.from === note.fetch) { Object.assign(_qkComing.light, _nmLight(note)); return; }       // (its text is on its way)
   namedStop();
-  const c = { sc: { origin: note.origin }, at: performance.now(), light: _nmLight(note), wild: null }, had = _nmHas(note);
+  const c = { sc: { origin: note.origin }, from: note.fetch, at: performance.now(), light: _nmLight(note), wild: null }, had = _nmHas(note);
   const here = (sc) => {
     _qkComing = _nmStop = null;
     const own = _nmAt(sc, note, c.light);

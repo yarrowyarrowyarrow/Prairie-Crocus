@@ -754,9 +754,11 @@ function cineStep(t) {
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  const [w, h] = viewSize();                                // 01-core.js
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  if (renderer.getPixelRatio() !== viewRatio()) renderer.setPixelRatio(viewRatio());        // and maybe on another screen
+  renderer.setSize(w, h);
 });
 
 // How often a frame is drawn. None while the window is hidden; some thirty a
@@ -786,7 +788,10 @@ for (const what of ['pointerdown', 'wheel', 'keydown']) addEventListener(what, (
 // The time between frames, the last hundred of them (28-adapt.js).
 const _gaps = new Float32Array(100);
 let _gapNo = 0;
-renderer.setAnimationLoop((t) => {
+// A page that nobody sees yet is given no frames, and takes its steps its `own` (V4.88, 28h-quick.js takeSteps).
+let viewLoop = null, _rafAt = 0;
+renderer.setAnimationLoop(viewLoop = (t, own) => {
+  if (!own) _rafAt = t;
   // V2.45b: 60 fps whenever there is WILDLIFE to watch, not just in the
   // first-person modes. The 30 fps cap was set before anything in the
   // scene beat its wings, and at 30 fps a wingbeat cannot be shown at
@@ -799,7 +804,7 @@ renderer.setAnimationLoop((t) => {
   const lively = beeMode || walkMode || cinematic || watching || t < _livelyTill
     || (typeof growing === 'function' && growing()) || (typeof _tweens !== 'undefined' && _tweens.length > 0)   // a year's growth, a plant set down
     || (typeof quickBusyAt === 'function' && quickBusyAt() === Infinity);      // a scene on its way: every tick is one more to make it in
-  if (document.hidden || !frameDue(t - _lastFrame, lively)) return;
+  if ((document.hidden && !own) || !frameDue(t - _lastFrame, lively)) return;
   _gaps[_gapNo++ % _gaps.length] = t - _lastFrame;
   _lastFrame = t;
   // EVERY step below is inside the try, and `renderer.render` is outside it.

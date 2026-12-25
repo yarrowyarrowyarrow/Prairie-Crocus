@@ -128,19 +128,32 @@ class Maker(QObject):
 
     # ── the design ─────────────────────────────────────────────────────────
 
-    def take_design(self, project: dict, ground) -> None:
+    def take_design(self, project: dict, ground) -> bool:
         """The design (or the ground under it) may have changed: what is made
-        from here on is made of this."""
+        from here on is made of this. False where it is what it was, and all
+        that was made of it is right yet (V4.88): a window opened again, an
+        edit undone. (The catalogue, which a scene is made of too, does not
+        change while the app runs: ``catalogue_reads``.)"""
+        try:
+            packed = pickle.dumps(project, -1)
+        except Exception:                                  # noqa: BLE001
+            packed = None                      # (then every scene is made at once)
+            _log.exception("a design that cannot be copied")
+        if ground is self._ground and self._is(project, packed):
+            return False
         self.drop("asked", "animals", "after", "follows", "ahead")
         self.design += 1
         self.kept.clear()
         self.shown = self.asked = None
-        self._ground = ground
-        try:
-            self._packed = pickle.dumps(project, -1)
-        except Exception:                                  # noqa: BLE001
-            self._packed = None                # (then every scene is made at once)
-            _log.exception("a design that cannot be copied")
+        self._ground, self._packed = ground, packed
+        return True
+
+    def _is(self, project: dict, packed) -> bool:
+        """Whether the design held is ``project``: the same bytes, or the same
+        read again. (5 ms of 2,147 plants.)"""
+        if packed is None or self._packed is None:
+            return False
+        return packed == self._packed or pickle.loads(self._packed) == project
 
     def has_design(self) -> bool:
         return self._packed is not None
@@ -319,16 +332,23 @@ def _light(win, scene: dict) -> dict:
 def push(win, *, now: bool = False) -> None:
     """The design as it is, at the moment the sliders say, made here and at
     once: an opened window's, a still's (``now``: built at once by the page
-    too, which a camera is about to be placed in)."""
+    too, which a camera is about to be placed in). Or there already, where the
+    design is what it was when that moment was made (V4.88): then opening the
+    window again is no work, here or in the page."""
     maker = win._maker
-    maker.take_design(win._main._project, win._elevation)
+    if not maker.take_design(win._main._project, win._elevation):
+        maker.finish(ASKED)                   # (it may be in the making)
     from src.scene_contract import build_scene
     with maker.lock:
-        year, month = moment_of(win)
-        made = Made(maker.design, (year, month), build_scene(
-            win._main._project, year=year, elevation=win._elevation,
-            when=win._when(), memo=win._memo))
-        made.wild[bool(made.scene.get("is_night"))] = animals(made.scene, win._reads)
+        year, month = moment = moment_of(win)
+        made = maker.kept.get(moment)
+        if made is None:
+            made = Made(maker.design, moment, build_scene(
+                win._main._project, year=year, elevation=win._elevation,
+                when=win._when(), memo=win._memo))
+        night = _light(win, made.scene)["is_night"]
+        if night not in made.wild:
+            made.wild[night] = animals(dict(made.scene, is_night=night), win._reads)
     show(win, made, now=now)
 
 

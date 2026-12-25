@@ -158,8 +158,13 @@ try {
 }
 // Cap the pixel ratio so 4K / Retina panels don't render 4× the fragments on
 // modest GPUs (the visual gain past ~1.5× is negligible here).
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
+let viewRatioMost = 1.5;                 // (less where 28-adapt.js turns it down)
+function viewRatio() { return Math.min(window.devicePixelRatio, viewRatioMost); }
+renderer.setPixelRatio(viewRatio());
+// One made ready before its window was ever shown has no size yet, nor its screen's scale (V4.88,
+// src/scene3d_early_flow.py): it is drawn at a usual one until the window says (08-modes.js).
+function viewSize() { return [innerWidth || 1200, innerHeight || 760]; }
+renderer.setSize(...viewSize());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // Filmic tone mapping (V2.12): rolls highlights off gently and deepens the
@@ -235,7 +240,7 @@ const scene = new THREE.Scene();
 // into its horizon band. Both colours track the sun via updateAtmosphere.
 scene.fog = new THREE.Fog(0xeaf2f8, 380, 1500);
 
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 4000);
+const camera = new THREE.PerspectiveCamera(50, viewSize()[0] / viewSize()[1], 0.1, 4000);
 camera.position.set(45, 38, 55);
 
 const controls = new OrbitControls(camera, renderer.domElement);

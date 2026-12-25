@@ -34,7 +34,10 @@
 //     left, and those either side of this one, stand in the next frame;
 //   * **a yard stands before its plants** (yardFirst). A window just opened has
 //     no month to go on showing, and what grows in a yard takes most of the time:
-//     its ground, its house and its fences are shown as soon as they are made.
+//     its ground, its house and its fences are shown as soon as they are made;
+//   * **it is begun before it is asked for** (V4.88, permaUnseen): for somebody who
+//     uses the 3D view, the app's window makes it while they are at the map
+//     (src/scene3d_early_flow.py), and a click finds it there, or well on its way.
 //
 // permaSetScene itself still builds at once, for a test, a probe, a still and
 // anything that reads the scene as soon as it has asked for it.
@@ -53,6 +56,7 @@ const QUICK = {
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   rested: 150,              // ms the sliders have stood on a month before it is planned while another is put together
   glide: 220,               // ms the sun takes from one hour to the next
+  unseen: 4,                // pictures handed to the graphics card in a step while nobody sees the page: it draws the map too
   slow: 500,                // ms from which a change is written to the debug log,
   lines: 60,                // so many times a run
 };
@@ -104,7 +108,7 @@ function _qkLight(sc, along) {
   const was = lastSceneObj, night = sceneNight;
   if (_qkOf === was) _qkOf = sc;         // (the same body: what it is told by stays)
   lastSceneObj = sc;
-  if (along && !document.hidden && !night && !sc.is_night && sc.sun && was && was.sun) {
+  if (along && !document.hidden && !_qkUnseen && !night && !sc.is_night && sc.sun && was && was.sun) {
     const from = _qkGlide ? _qkGlide.now : sunAt(was.sun);
     _qkGlide = { from: from, to: sunAt(sc.sun), at: performance.now(), now: from };
     stayLively(QUICK.glide + PACE.after);
@@ -142,6 +146,19 @@ const QK_WANT_THE_YARD = ['permaSetCameraPreset', 'permaShowView', 'permaLookAtP
 const QK_WANT_ITS_GROUND = ['permaSetCameraPreset', 'permaShowView', 'permaResetView'];
 const _qkTimes = { what: '', ms: 0, build: 0, opened: 0, yard: 0, lines: 0 };
 let _qkWatch = null;                     // the change being timed: {what, at, build, sync}
+let _qkUnseen = false;                   // nobody sees the page: what is made is made ready for a window that is not open
+function pageUnseen() { return _qkUnseen; }
+// Such a page is given no frames: Qt hands on none that nobody sees, and the browser makes no more until it has. So
+// it takes its steps itself, for as long as there is something to make.
+let _qkSteps = 0;
+function takeSteps() {
+  if (!_qkUnseen || _qkSteps) return;
+  const on = () => {
+    _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length) ? setTimeout(on, 4) : 0;
+    if (_qkSteps && performance.now() - _rafAt > 100) viewLoop(performance.now(), true);
+  };
+  on();
+}
 let _qkBusyAt = -1e9;                    // when a frame last had more to do than to be drawn
 // For the count of the frame rate (28-adapt.js): when a scene was last being made, or made ready. While one
 // is, or its programs are waited for, that is now: a slow machine may be longer over a frame than the count is apart.
@@ -252,7 +269,7 @@ function oldFrameEvery(takes, behind) {
 // the new scene is made of, and the view has not moved.
 let _qkDrawn = 0, _qkCameras = false;
 function stepOffer(now) {
-  if (_qkGone) return false;             // there is nothing to make it with
+  if (_qkGone || typeof keptNow !== 'function') return false;             // there is nothing to make it with; or the chunks after this one are on their way
   stepStands();
   if (_qkOffer) _qkHad(_qkOffer);
   const o = _qkOffer, making = _qkMaking, gliding = !!_qkGlide;
@@ -275,7 +292,7 @@ function stepOffer(now) {
   }
   // The models come a second or so after the page: a scene built before them is built again.
   const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
-  const nothing = !lastSceneObj || (_qkStandsBare() && still);           // on the screen that ought to move
+  const nothing = _qkUnseen || !lastSceneObj || (_qkStandsBare() && still);           // on the screen that ought to move
   if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
     if (_qkNewYard(o.sc) || _qkStandsBare()) { takeOffer(); return false; }
     _qkOffer = null; _qkMaking = o;
@@ -283,6 +300,7 @@ function stepOffer(now) {
     return false;
   }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
+  if (_qkUnseen && !_qkWatch && renderer.info.render.frame > 1) return true;       // nobody sees what stands
   // (A yard that has just been set down has not been seen yet, and is no old scene.)
   if (still && !gliding && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < oldFrameEvery(aheadTakes(), aheadBehind())) return true;
   _qkDrawn = now;
@@ -312,7 +330,7 @@ function _qkTime(now) {
   if (w.what === 'yard') _qkTimes.yard = _qkTimes.ms;
   if ((w.what === 'opening' || w.what === 'yard' || _qkTimes.ms >= QUICK.slow) && _qkTimes.lines < QUICK.lines) {
     _qkTimes.lines++;
-    window._pinglog && window._pinglog('3d ' + w.what + ' ' + _qkTimes.ms + ' ms, ' + _qkTimes.build + ' of it building');
+    window._pinglog && window._pinglog('3d ' + w.what + (_qkUnseen ? ', unseen, ' : ' ') + _qkTimes.ms + ' ms, ' + _qkTimes.build + ' of it building');
   }
 }
 
@@ -349,6 +367,14 @@ function _qkTime(now) {
       _qkOffer = null; _qkUnmake(false, sc); aheadForget(); _qkLight(sc, true); _qkShown();
       return;
     }
+    // Or it is on its way already: the slider came back to it, or the window was opened while it was being made ready.
+    const coming = [_qkMaking, _qkOffer].find((o) => o && sameMonth(o.sc, sc));
+    if (coming) {
+      if (coming === _qkMaking) _qkOffer = null;
+      if (sc.ease_growth) coming.sc.ease_growth = true;
+      window.permaMoveLight({ sun: sc.sun, is_night: sc.is_night });
+      return;
+    }
     if (_qkNewYard(sc)) _qkUnmake();
     if (_qkStandsBare()) {               // its sun moves at once, as any yard's does
       const bare = _qkBareOf(sc);
@@ -357,7 +383,19 @@ function _qkTime(now) {
     if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = true;      // it passes the years between by
     const o = _qkOffer = { sc: sc, at: performance.now(), wild: null };
     // A window that is covered draws no frames.
-    setTimeout(() => { if ((_qkOffer === o || _qkMaking === o) && document.hidden && !_qkGone) takeOffer(); }, QUICK.hidden);
+    setTimeout(() => { if ((_qkOffer === o || _qkMaking === o) && document.hidden && !_qkUnseen && !_qkGone) takeOffer(); }, QUICK.hidden);
+    takeSteps();
+  };
+  // Nobody sees the page: its window has not been opened, or was closed (src/scene3d_early_flow.py). It goes on, and
+  // leaves more of the machine to the map. And then it is opened: what is on its way is waited for from here on,
+  // and where the yard stands already the next frame is all there is to wait for.
+  window.permaUnseen = function (on) {
+    if (_qkUnseen === !!on) return;
+    _qkUnseen = !!on;
+    if (on) { takeSteps(); return; }
+    const now = performance.now(), waits = [_qkComing, _qkOffer, _qkMaking, _qkWatch].filter(Boolean);
+    for (const o of waits) o.at = now;
+    if (!waits.length && designGroup) _qkWatch = { what: 'opening', at: now, build: 0, sync: null };
   };
   // Another hour of what stands, and of what is on its way: `light` is its sun, and whether it is night
   // (src/scene_contract.py light_at). All of a slider's step but this is the same scene again.

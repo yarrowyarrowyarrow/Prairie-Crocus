@@ -108,7 +108,8 @@ function _ahNext(th, may) {
 }
 function _ahSend() {
   if (!_ahThreads) return;
-  _ahThreads.forEach((th, i) => {
+  const at = pageUnseen() ? Math.max(1, _ahThreads.length - 1) : _ahThreads.length;       // (28h-quick.js: somebody is at the map meanwhile)
+  _ahThreads.slice(0, at).forEach((th, i) => {
     while (th.on.size < AHEAD.each) {
       // Looking ahead is one thread's work while somebody is walking about, and all but one's while nobody is.
       const at = _ahNext(th, (j) => !j.quiet || i < (_ahIdle ? _ahThreads.length - 1 : 1) || !i);
@@ -325,7 +326,7 @@ function _ahPhotoRoom() {
     const f = _ahFences.shift();
     gl.deleteSync(f.sync); _ahTook = performance.now() - f.at;
   }
-  if (before && !_ahFences.length) _ahRoom = Math.min(AHEAD.photos, _ahRoom * 2);
+  if (before && !_ahFences.length) _ahRoom = Math.min(pageUnseen() ? QUICK.unseen : AHEAD.photos, _ahRoom * 2);
   else if (_ahFences.length > 1) _ahRoom = 1;
   return _ahFences.length > 1 ? 0 : _ahRoom;
 }
