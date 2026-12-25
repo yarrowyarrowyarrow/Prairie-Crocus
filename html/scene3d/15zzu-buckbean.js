@@ -1,0 +1,105 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings. Do not add ES
+// `import`/`export` here.
+//
+// Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
+//
+// A plant made by hand (V4.96, F369): BUCKBEAN (Menyanthes trifoliata), 0.3 m tall, 0.45 m across. Read from
+// iNaturalist photographs (their ids in brackets). The owner has not reviewed it.
+//
+// * The leaf: three smooth oval leaflets, 5 to 8 cm, on a stalk as long as a hand, their edges a little wavy (399270808,
+//   232216066, 17833338). They stand up out of the water one by one from a creeping stem as thick as a finger (105798695).
+// * The flower stalk stands clear of them with a short dense head of some twenty (17833329, 17833335): pink-tipped round buds
+//   at the top (481187268), and white stars of five petals, 2 cm across, whose whole face is a fringe of white threads
+//   (6099661), with dark anthers (628728140). They open from below.
+// * The fruit: a round capsule a little under 1 cm with the style still on it, green, then red-brown, then tan
+//   (41711784, 217808129, 209997631).
+//
+// Through the year: flowers in May and June, fruit in July, leaves until the frost.
+// Estimates: how many leaves and stalks a plant's room holds, how many threads a petal carries (some thirty are drawn).
+(function () {
+  const add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit, lit = handLit, mix = handMix, TAU = 6.2832, GOLD = 2.39996;
+  const own = (h, through) => lit(handRgb(h), through == null ? 0.15 : through), near = (c, by, rnd) => mul(c, 1 - by + 2 * by * rnd());
+  const line = (part, pts, r0, r1, sides, c) => handTube(part, pts, (k) => r0 + (r1 - r0) * k, sides, c, 0);
+  // Widest past its middle, round at the tip, narrowed to its foot.
+  const EGG = (x) => (x < 0.58 ? 0.1 + 0.9 * Math.pow(Math.sin(1.5708 * x / 0.58), 0.92) : Math.sqrt(Math.max(0.03, 1 - Math.pow((x - 0.58) / 0.42, 2.1))));
+
+  // A leaf: three smooth leaflets from the end of one stalk, shut upward when young and laid open when old.
+  function leaf(B, at, d, az, len, shut, tone, rnd) {
+    for (let j = 0; j < 3; j++) {
+      const q = handRing(d, az + (j - 1) * 1.85 + (j ? 0 : 0.1) + 0.2 * (rnd() - 0.5), 1.32 - shut + 0.18 * rnd()), l = len * (j === 1 ? 1.08 : 0.96) * (0.92 + 0.16 * rnd()), t = tone * (0.92 + 0.16 * rnd()), ph = rnd() * 6;
+      handSheet(B.leaf, at, q.t, q.n, { len: l, wid: l * (0.52 + 0.06 * rnd()), rows: B.n(8, 3), cols: B.n(4, 2), uv: 'leaf', profile: EGG, cup: 0.3 + 0.5 * shut, bend: [0.18 * shut, -0.28 + 0.1 * rnd()], wave: { amp: 0.055, k: 2.4, ph: ph }, col: (x, u) => [t * (0.95 + 0.07 * Math.abs(u)), t * (0.97 + 0.04 * Math.abs(u)), t * 0.96] });
+    }
+  }
+  // A flower: five white points turned back, their faces thick with white threads; dark anthers round a yellow style.
+  function star(B, c, d, r, rnd) {
+    const turn = rnd() * TAU, W = handRgb('#fcfaf6'), P = handRgb('#eec6cb');
+    for (let j = 0; j < 5; j++) {
+      const q = handRing(d, turn + j / 5 * TAU, 1.05 + 0.12 * rnd()), len = r * (0.94 + 0.14 * rnd());
+      handSheet(B.pig, add(c, mul(q.r, r * 0.12)), q.t, q.n, { len: len, wid: len * 0.5, rows: B.n(4, 2), cols: B.n(2, 1), bend: [0.1, -0.95], cup: 0.45, profile: handOutline(0.34, 0.7, 0.85, 1), col: () => lit(W, 0.7), back: () => mix(W, P, 0.75) });
+      // The fringe stands up off the petal's face, curled every way.
+      for (let i = 0, m = B.n(30, 0); i < m; i++) {
+        const k = 0.12 + 0.68 * rnd(), side = rnd() - 0.5, a = -0.1 - 0.62 * k, t = unit(add(mul(q.t, Math.cos(a)), mul(q.n, Math.sin(a)))), up = _hdCross(t, _hdCross(q.n, q.t)), across = _hdCross(q.n, q.t);
+        const p = add(add(add(c, mul(q.r, r * 0.12)), mul(q.t, len * k * 0.95)), add(mul(across, side * len * 0.4 * (1 - 0.5 * k)), mul(q.n, -len * 0.3 * k * k)));
+        const w = unit(add(mul(q.n, 0.9), add(mul(across, 1.6 * side + 0.8 * (rnd() - 0.5)), mul(q.t, 0.7 * (rnd() - 0.3)))));
+        handSliver(B.pig, p, w, unit(_hdCross(w, up)), r * (0.3 + 0.2 * rnd()), r * 0.042, 0, lit(W, 0.7), lit(W, 0.85));
+      }
+      if (!B.whole()) continue;
+      const s = handRing(d, turn + (j + 0.5) / 5 * TAU, 0.42), top = add(c, mul(s.t, r * 0.62));
+      handSliver(B.pig, c, s.t, s.n, r * 0.6, r * 0.05, 0, lit(W, 0.6), lit(W, 0.6)); handKite(B.pig, sub(top, mul(s.n, r * 0.13)), s.n, s.r, r * 0.27, r * 0.11, 0.5, own('#4a2430', 0.1), own('#70393a', 0.1));
+    }
+    handTube(B.pig, [c, add(c, mul(d, r * 0.66))], () => r * 0.045, B.n(4, 3), own('#e6cf4a', 0.4), 1);
+  }
+  // A closed one, white and flushed with rose at the tip, in a green cup.
+  function bud(B, c, d, r, pink, rnd) {
+    const a = handRgb('#f9f0ea'), b = handRgb('#d88a98');
+    handLathe(B.pig, c, d, handEgg(r * 1.5, r * 0.52, B.n(7, 3), 1.15, 0.55), B.n(10, 4), (k) => lit(near(mix(a, b, pink * Math.min(1, 0.25 + k)), 0.05, rnd), 0.35));
+    handStar(B.pig, add(c, mul(d, -r * 0.05)), mul(d, -1), 0, 5, [r * 0.5, -r * 0.42], [r * 0.42, -r * 0.16], own('#7d9a48'), own('#93a85a'));
+  }
+  // The seed case: a ball in its five sepals, with what is left of the style.
+  function pod(B, c, d, r, ripe, rnd) {
+    const a = handRgb(ripe ? '#8d6238' : '#8b9a45'), b = handRgb(ripe ? '#b58a50' : '#a8794a');
+    handLathe(B.pig, c, d, handEgg(r * 1.9, r * 0.92, B.n(6, 3), 1, 0.5), B.n(8, 4), () => lit(mix(a, b, rnd()), 0.2));
+    handStar(B.pig, add(c, mul(d, r * 0.1)), mul(d, -1), rnd(), 5, [r * 1.25, -r * 0.75], [r * 0.6, -r * 0.3], own(ripe ? '#6d4c30' : '#7f8f45'), own(ripe ? '#8a6540' : '#a08a4c'));
+    if (B.whole()) handSliver(B.pig, add(c, mul(d, r * 1.8)), d, _hdPerp(d), r * 1.1, r * 0.16, 0, own('#7a5a3a'), own('#7a5a3a'));
+  }
+
+  function build(B, o) {
+    const { rnd, H, W, stage } = o, rest = stage === 'rest', s = Math.min(1, H / 0.26), roots = 4, young = stage === 'bud' || stage === 'leaf';
+    for (let i = 0; i < roots; i++) {
+      // The creeping stem lies on the mud or the water, thick, ringed with old leaf bases.
+      const a = i * GOLD + 0.5 * rnd(), from = [Math.cos(a) * W * 0.05, 0.0005, Math.sin(a) * W * 0.05], pts = handPath(from, handDir(a, 0), handDir(a + 2.2 * (rnd() - 0.5), 0), W * (0.3 + 0.1 * rnd()), B.n(9, 2), 1), brown = handRgb(rest ? '#54402e' : '#7c7a45'), scar = handRgb('#5c4a30');
+      handTube(B.pig, pts, (k) => 0.0052 * s * (1 + 0.12 * Math.sin(k * 60)), B.n(7, 3), (k) => lit(mix(brown, scar, 0.5 + 0.5 * Math.sin(k * 60)), 0.1), 1);
+      if (rest) { for (let j = 0, m = B.n(4, 2); j < m; j++) { const q = handAlong(pts, 0.3 + 0.7 * j / m), az = rnd() * TAU, l = 0.07 * s * (0.7 + 0.6 * rnd()); line(B.pig, handPath(q.at, handDir(az, 0.5), handDir(az, -0.05), l, 4, 0.6).map((p) => [p[0], Math.max(0.003, p[1]), p[2]]), 0.0016, 0.0009, B.n(4, 3), own('#6b5239', 0.1)); } continue; }
+      const leaves = B.n(7, 4);
+      for (let j = 0; j < leaves; j++) {
+        const k = (j + 0.6) / leaves, q = handAlong(pts, 0.25 + 0.75 * k), az = a + (j % 2 ? 1 : -1) * (1.1 - 0.7 * k) + 0.7 * (rnd() - 0.5), tall = H * (0.34 + 0.34 * rnd()) * (young ? 0.8 : 1), lean = Math.min(0.3 + 0.35 * rnd(), Math.max(0.05, (0.56 * W - _hdDot(q.at, handDir(az))) / tall)), stalk = handPath(q.at, handDir(az, 1.5708 - lean * 1.3), handDir(az, 1.5708 - lean * 0.4), tall, B.n(5, 2), 1), top = stalk[stalk.length - 1];
+        handTube(B.pig, stalk, (e) => (e < 0.25 ? 0.0036 - 0.0068 * e : 0.0019) * s, B.n(6, 3), own(j % 3 ? '#8fae58' : '#a3966a', 0.25), 0);
+        leaf(B, top, handDir(az, 1.5708 - lean * 0.6), az, (0.062 + 0.018 * rnd()) * s * (young ? 0.82 : 1), young ? 0.35 + 0.35 * rnd() : 0.3 * rnd(), 0.88 + 0.24 * rnd(), rnd);
+      }
+      if (stage === 'leaf') continue;
+      // The flower stalk stands well over the leaves: a dense club, opening from below.
+      const q = handAlong(pts, 0.86), az = a + 1.2 * (rnd() - 0.5), len = H * (0.68 + 0.16 * rnd()), stem = handPath(q.at, handDir(az, 1.38), handDir(az + 1, 1.5), len, B.n(6, 2), 1), top = handAlong(stem, 1), club = (stage === 'bud' ? 0.042 : stage === 'seed' ? 0.066 : 0.05) * s, seed = stage === 'seed';
+      line(B.pig, stem, 0.003 * s, 0.0021 * s, B.n(7, 3), own('#93ab5a', 0.2)); line(B.pig, [top.at, add(top.at, mul(top.dir, club))], 0.002 * s, 0.001 * s, B.n(5, 3), own(seed ? '#8b8a4a' : '#9ab062', 0.2));
+      const m = B.n(20, 6);
+      for (let j = 0; j < m; j++) {
+        const k = j / (m - 1), v = handRing(top.dir, j * GOLD + 0.3 * rnd(), 1.25 - 0.8 * k * k), l = (0.0125 - 0.0065 * k * k) * s, at = add(top.at, mul(top.dir, club * k)), end = add(at, mul(v.t, l)), face = unit(add(v.t, mul(top.dir, 0.25)));
+        line(B.pig, [at, end], 0.0008 * s, 0.0008 * s, 3, own(seed ? '#8b8a4a' : '#a8b86c', 0.2));
+        const open = stage === 'bud' ? k < 0.3 : k < 0.8;
+        if (seed) pod(B, end, face, 0.0036 * s * (0.85 + 0.3 * rnd()), o.old || rnd() < 0.5, rnd);
+        else if (open) star(B, add(end, mul(face, 0.004 * s)), face, 0.0098 * s * (0.92 + 0.16 * rnd()), rnd), handTube(B.pig, [end, add(end, mul(face, 0.0045 * s))], (e) => (0.0012 + 0.0008 * e) * s, B.n(5, 3), own('#d9d9b0', 0.4), 0);
+        else bud(B, end, face, 0.0062 * s * (1.05 - 0.4 * k), 0.55 + 0.45 * rnd(), rnd);
+      }
+    }
+  }
+  HAND_MODELS['menyanthes trifoliata'] = {
+    key: 'menyanthes trifoliata', variants: 2, leaf: '#5f9a3d', skin: 'glossy', rises: { leaf: true }, card: { texel: 0.0016 }, build: build,
+    stage(p, month) {
+      if (typeof diedBack === 'function' && diedBack(p, month)) return 'rest';
+      if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';
+      const ph = handPhase(month, p.bloom_start || 5, p.bloom_end || 6);
+      return ph < 0 ? 'leaf' : ph < 0.5 ? 'bud' : ph <= 1 ? 'flower' : 'seed';
+    },
+  };
+})();

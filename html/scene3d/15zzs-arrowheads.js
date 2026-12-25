@@ -1,0 +1,176 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings. Do not add ES
+// `import`/`export` here.
+//
+// Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
+//
+// Plants made by hand (V4.96, F369): two of the water-plantain family that stand in the shallows, leaves from the root and
+// white flowers of three petals. Read from iNaturalist photographs (their ids in brackets). The owner has reviewed neither.
+//
+// ARUM-LEAVED ARROWHEAD (Sagittaria cuneata), 0.6 m tall, 0.75 m across.
+// * The leaf is an arrowhead: broad in front, two pointed lobes behind that run back past the stalk for two thirds of its
+//   length or more, veins that all start at the stalk (603621724, 689383507). The first ones lie low and narrow on the water
+//   (22895558, 461551071); the later stand on stout stalks, broader, point up (721808555, 61582012).
+// * The flower: three round white petals, 2.7 cm across, a yellow button of some twenty stamens (308576687), in threes one
+//   above another, open from below (411216943); then green balls of seed (721808555), brown by September.
+//
+// BROAD-LEAVED WATER-PLANTAIN (Alisma triviale), 0.9 m.
+// * A tuft of upright spoon-shaped leaves on stalks as long as themselves, red-brown at the foot, five or seven veins from end
+//   to end (283539502).
+// * Over it a wide airy top, tier on tier of whorled branches that branch in whorls again (531786091, 176038399), each thread
+//   with a flower 1 cm across (301397101, 176038410; to scale in 176038417) or, soon, a flat wheel of seeds set on edge
+//   round a dimple: green, then gold (415190533), then red-brown (91248090).
+//
+// Through the year: both die down to limp brown rags; the plantain's top stands dry into the winter.
+// Estimates: how many leaves a plant has, how many flowers are open at once (few; most of the top is buds and fruit).
+(function () {
+  const add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit, lit = handLit, mix = handMix, TAU = 6.2832, GOLD = 2.39996;
+  const C = {}, hex = (h) => C[h] || (C[h] = handRgb(h)), own = (h, through) => lit(hex(h), through == null ? 0.15 : through);
+  const near = (c, by, rnd) => mul(c, 1 - by + 2 * by * rnd());
+
+  // An arrow of a leaf, its stalk at `at`, its point along `dir`, its face to `n`. Its veins all start at the stalk, as they
+  // do in the plant: some bow forward to the point, some back into the two lobes, so each half is two fans, one of either.
+  // q: {len (stalk to point), wid (half its width at the stalk), lobe (how long the lobes are), splay (how far their points
+  // stand from the middle line), fold, nod}.
+  function arrow(B, at, dir, n, q, tint, rnd) {
+    const y = unit(dir), x = unit(_hdCross(n, y)), z = _hdCross(y, x), P = B.leaf, ph = rnd() * 6, side = 0.3;
+    // The outline of the front from the stalk out to the edge, then along it to the point; of a lobe likewise, and its inner edge.
+    const front = (t) => { if (t < side) return [q.wid * t / side, -0.1 * q.wid * Math.sin(Math.PI * t / side)]; const e = (t - side) / (1 - side); return [q.wid * Math.pow(Math.max(0, 1 - Math.pow(e, 1.8)), 0.8), q.len * e]; };
+    const outer = (t) => { if (t < side) return front(t); const e = (t - side) / (1 - side); return [q.wid + (q.splay - q.wid) * e + 0.16 * q.wid * Math.sin(Math.PI * Math.pow(e, 0.8)), -q.lobe * Math.pow(e, 1.05)]; };
+    const inner = (t) => [q.splay * (0.42 * t + 0.58 * t * t * t), -q.lobe * (0.06 * t + 0.94 * Math.pow(t, 1.25))];
+    const fan = (s, a, b, rows, cols, u0, u1) => {
+      const base = P.pos.length / 3, row = (i) => base + (i ? cols + (i - 1) * (cols + 1) : 0);
+      for (let i = 0; i <= rows; i++) {
+        // At the stalk and at the point the lines meet: a corner between each two of them, and not one for each.
+        const t = i / rows, A = a(t), Z = b(t), shut = i === 0 || i === rows;
+        for (let j = 0; j < cols + (shut ? 0 : 1); j++) {
+          const w = (j + (shut ? 0.5 : 0)) / cols, px = A[0] + (Z[0] - A[0]) * w, py = A[1] + (Z[1] - A[1]) * w, k = py > 0 ? py / q.len : 0, e = py < 0 ? -py / q.lobe : 0, u = u0 + (u1 - u0) * w;
+          const up = px * q.fold - q.nod * q.len * k * k - 0.22 * q.lobe * e * e + 0.06 * px * Math.sin(ph + py / q.len * 7 + 2 * s);
+          _hdVert(P, add(add(add(at, mul(x, px * s)), mul(y, py)), mul(z, up)), tint(k, u), (0.05 + 0.95 * u) * s, 2.02 + 0.9 * t);
+        }
+      }
+      const tri = (c, d, e) => { if (s > 0) P.idx.push(c, e, d); else P.idx.push(c, d, e); };
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+        const c = row(i) + j, e = row(i + 1) + j;
+        if (i === 0) tri(c, e + 1, e); else if (i === rows - 1) tri(c, c + 1, e); else { tri(c, c + 1, e); tri(c + 1, e + 1, e); }
+      }
+    };
+    for (const s of [1, -1]) { fan(s, (t) => [0, q.len * t], front, B.n(9, 3), B.n(4, 1), 0, 0.55); fan(s, outer, inner, B.n(7, 3), B.n(3, 1), 0.55, 1); }
+  }
+  // A flower of three round white petals. q: {rad, petal (how wide one is, of its length), core [colour, colour], n (threads), eye}.
+  function three(B, c, d, q, rnd) {
+    const turn = rnd() * TAU, W = hex('#fbfbf7'), base = hex(q.eye);
+    for (let j = 0; j < 3; j++) {
+      const r = handRing(d, turn + j / 3 * TAU, 1.18 + 0.2 * rnd()), len = q.rad * (0.92 + 0.16 * rnd());
+      handSheet(B.pig, add(c, mul(r.t, q.rad * 0.06)), r.t, r.n, { len: len, wid: len * q.petal, rows: B.n(q.rad > 0.01 ? 6 : 4, 2), cols: B.n(4, 2), profile: (x) => (x < 0.6 ? 0.2 + 0.8 * Math.pow(Math.sin(1.5708 * x / 0.6), 0.8) : Math.sqrt(Math.max(0.07, 1 - (x - 0.6) * (x - 0.6) / 0.16))), bend: [0.15, -0.35], cup: 0.35,
+        wave: { amp: 0.09, k: 1.6, ph: rnd() * 6 }, col: (x) => lit(mix(base, W, Math.min(1, x * 4.2)), 0.75) });
+      const g = handRing(d, turn + (j + 0.5) / 3 * TAU, 1.75);
+      if (B.whole()) handKite(B.pig, sub(c, mul(d, q.rad * 0.03)), g.t, g.n, q.rad * 0.5, q.rad * 0.3, 0.5, own('#7f9a4c'), own('#93a85c'));
+    }
+    handLathe(B.pig, sub(c, mul(d, q.rad * 0.02)), d, handEgg(q.rad * 0.3, q.rad * 0.17, B.n(4, 2), 0.8, 0.6), B.n(7, 4), () => lit(near(hex(q.core[0]), 0.12, rnd), 0.2));
+    for (let i = 0, m = B.n(q.n, 0); i < m; i++) { const t = handRing(d, i * GOLD, 0.15 + 0.95 * Math.sqrt((i + 0.5) / m)); handSliver(B.pig, add(c, mul(d, q.rad * 0.05)), t.t, t.n, q.rad * (0.27 + 0.1 * rnd()), q.rad * 0.085, 1, own(q.core[0], 0.3), own(q.core[1], 0.4)); }
+  }
+  // A closed bud, or a round head of seed: a small ball with a rough face.
+  function ball(B, c, d, r, a, b, rough, rnd) {
+    const tiny = r < 0.0022, n = B.n(tiny ? 4 : 6, 3), sides = B.n(tiny ? 5 : 9, 4), prof = handEgg(r * 1.9, r, n, 1, 0.5);
+    handLathe(B.pig, sub(c, mul(d, r * 0.4)), d, prof.map(([h, w]) => [h, w * (1 + rough * (rnd() - 0.5))]), sides, () => lit(mix(hex(a), hex(b), rnd()), 0.2));
+  }
+  const line = (part, pts, r0, r1, sides, c) => handTube(part, pts, (k) => r0 + (r1 - r0) * k, sides, c, 0);
+
+  // ── Arum-leaved Arrowhead ──────────────────────────────────────────────────
+  function arrowhead(B, o) {
+    const { rnd, H, W, stage } = o, dead = stage === 'rest', crowns = 5, small = stage === 'leaf' ? 0.85 : 1, s = Math.min(1, H / 0.5);
+    for (let c = 0; c < crowns; c++) {
+      const a0 = c * GOLD + 0.5 * rnd(), foot = [Math.cos(a0) * W * 0.26 * Math.sqrt((c + 0.2) / crowns), 0, Math.sin(a0) * W * 0.26 * Math.sqrt((c + 0.2) / crowns)], n = B.n(7, 4);
+      if (dead) { collapsed(B, foot, 5, H, W, rnd); continue; }
+      for (let i = 0; i < n; i++) {
+        // The first leaves lie out low, narrow, on weak stalks; the later stand up and are broader.
+        const k = i / (n - 1), az = a0 + i * GOLD + 0.4 * rnd(), tall = H * (0.2 + 0.52 * k) * (0.85 + 0.3 * rnd()) * small, lean = 0.62 - 0.42 * k + 0.12 * rnd(), pts = handPath(foot, handDir(az, 1.5708 - lean * 0.45), handDir(az, 1.5708 - lean * 1.5), tall, B.n(5, 2), 1), tip = pts[pts.length - 1];
+        line(B.leaf, pts, 0.0042 * s, 0.0023 * s, B.n(5, 3), [1.12, 1.06, 0.95]);
+        const l = (0.08 + 0.028 * k) * (0.85 + 0.3 * rnd()) * s, broad = 0.27 + 0.2 * k + 0.06 * rnd(), el = 0.12 + k * (0.3 + 0.75 * rnd()), roll = 0.6 * (rnd() - 0.5), t = 0.88 + 0.26 * rnd();
+        const dir = handDir(az + 0.4 * (rnd() - 0.5), el), face = _hdTurn(handDir(az, el + 1.5708), dir, roll);
+        arrow(B, tip, dir, face, { len: l, wid: l * broad, lobe: l * (0.62 + 0.25 * rnd()), splay: l * (broad * 0.9 + 0.06 + 0.1 * rnd()), fold: 0.22, nod: 0.1 + 0.12 * rnd() }, (y, u) => [t * (0.95 + 0.06 * u), t * (0.97 + 0.04 * u), t * 0.95], rnd);
+      }
+      if (stage === 'leaf' || c === 4) continue;
+      // The flower stalk: threes, one above another; the lowest set seed first, the top is still in bud.
+      const az = a0 + 2, len = H * (0.72 + 0.2 * rnd()), pts = handPath(foot, handDir(az, 1.42), handDir(az + 1, 1.35), len, B.n(6, 2), 1), tiers = 5;
+      line(B.pig, pts, 0.0036 * s, 0.002 * s, B.n(6, 3), own('#8fae58', 0.25));
+      for (let i = 0; i < tiers; i++) {
+        const k = 0.5 + 0.5 * i / (tiers - 1), at = handAlong(pts, k), open = stage === 'flower' ? (i === 1 || i === 2 ? 1 : 0) : stage === 'full' ? (i === 2 || i === 3 ? 1 : 0) : 0, seed = stage === 'seed' ? i < 4 : stage === 'full' ? i < 2 : i === 0;
+        for (let j = 0; j < 3; j++) {
+          const q = handRing(at.dir, i * 1.05 + j / 3 * TAU, 0.95 + 0.25 * rnd()), l = (0.026 - 0.0032 * i) * s * (0.85 + 0.3 * rnd()), end = add(at.at, mul(q.t, l));
+          line(B.pig, [at.at, end], 0.0011 * s, 0.0009 * s, B.n(4, 3), own('#93b05c', 0.25));
+          if (open) three(B, end, unit(add(q.t, [0, 0.5, 0])), { rad: 0.0138 * s * (0.9 + 0.2 * rnd()), petal: 1.12, eye: '#f3efb8', core: ['#c9b43a', '#efdc5e'], n: 22 }, rnd);
+          else if (seed) ball(B, end, q.t, (stage === 'seed' ? 0.0062 : 0.0048) * s, stage === 'seed' ? '#7d7a3a' : '#7f9a45', stage === 'seed' ? '#a8974e' : '#a9bb63', 0.12, rnd);
+          else if (rnd() < 0.9) ball(B, end, q.t, 0.0028 * s, '#9bb35f', '#e4e8cf', 0, rnd);
+        }
+      }
+    }
+  }
+  // What the frost leaves of either: limp brown stalks and the rags of leaves, lying.
+  function collapsed(B, foot, n, H, W, rnd) {
+    for (let i = 0, m = B.n(n, 3); i < m; i++) {
+      const az = rnd() * TAU, len = Math.min(0.3 * W, 0.2) * (0.6 + 0.6 * rnd()), c = own(['#5a4632', '#7a6446', '#8f7a55'][i % 3], 0.1), pts = [add(foot, [0, 0.004, 0])];
+      for (let j = 1; j <= 4; j++) pts.push(add(foot, [Math.cos(az + 0.3 * j * (rnd() - 0.5)) * len * j / 4, 0.004 + 0.014 * Math.sin(j / 4 * Math.PI) * rnd(), Math.sin(az + 0.3 * j * (rnd() - 0.5)) * len * j / 4]));
+      line(B.pig, pts, 0.002, 0.0012, B.n(4, 3), c);
+      handSheet(B.pig, add(pts[4], [0, 0.003, 0]), handDir(az + 0.8 * (rnd() - 0.5), 0.05), [0, 1, 0], { len: 0.055, wid: 0.026, rows: B.n(4, 2), cols: 2, cup: 0.9, wave: { amp: 0.4, k: 1.3, ph: rnd() * 6 }, col: () => lit(near(hex('#6b5438'), 0.15, rnd), 0.15) });
+    }
+  }
+
+  // ── Broad-leaved Water-plantain ────────────────────────────────────────────
+  function plantain(B, o) {
+    const { rnd, H, W, stage } = o, dead = stage === 'dry', s = Math.min(1, H / 0.7), crowns = 3;
+    for (let c = 0; c < crowns; c++) {
+      const a0 = c * 2.1 + 0.6 * rnd(), R = W * 0.17, foot = [Math.cos(a0) * R, 0, Math.sin(a0) * R], n = B.n(dead ? 3 : 8, 4);
+      for (let i = 0; !dead && i < n; i++) {
+        const k = i / (n - 1), az = a0 + i * GOLD, yellow = stage === 'seed' ? rnd() < 0.55 : rnd() < 0.08, stalk = (0.13 + 0.13 * k) * s * (0.85 + 0.3 * rnd()), lean = 0.75 - 0.5 * k + 0.12 * rnd(), pts = handPath(foot, handDir(az, 1.5708 - lean * 0.5), handDir(az, 1.5708 - lean), stalk, B.n(4, 2), 1), tip = pts[pts.length - 1];
+        line(B.pig, pts, 0.0044 * s, 0.0022 * s, B.n(5, 3), own(i % 3 ? '#8aa060' : '#94705a', 0.25));
+        const l = (0.105 + 0.05 * k) * s * (0.85 + 0.25 * rnd()), t = 0.88 + 0.24 * rnd(), tint = yellow ? [1.75 * t, 1.12 * t, 0.62 * t] : [t, t, t];
+        handSheet(B.leaf, tip, handDir(az + 0.3 * (rnd() - 0.5), 1.5708 - lean - 0.1), handDir(az, 3.1416 - lean - 0.1), { len: l, wid: l * (0.44 + 0.1 * rnd()), rows: B.n(9, 3), cols: B.n(4, 2), uv: 'par', cup: 0.42, bend: (x) => -0.75 * x * x,
+          profile: (x) => x < 0.34 ? Math.pow(Math.sin(1.5708 * (0.1 + 0.9 * x / 0.34)), 0.62) : Math.pow(Math.max(0, Math.cos(1.5708 * (x - 0.34) / 0.66)), 0.86), wave: { amp: 0.05, k: 1.4, ph: rnd() * 6 }, col: (x, u) => tint.map((v) => v * (0.95 + 0.08 * Math.abs(u))) });
+      }
+      if (stage === 'leaf') continue;
+      // Its top: a stalk with tier on tier of branches, each branching in whorls again.
+      const az = a0 + 1.3, len = H * (0.86 + 0.12 * rnd()) * (c ? 0.86 : 1), pts = handPath(foot, handDir(az, 1.5), handDir(az + 0.8, 1.46), len, B.n(6, 3), 1), stem = own(dead ? '#7d5b3b' : stage === 'seed' ? '#9b8a4c' : '#86a055', 0.2), tiers = 5;
+      line(B.pig, pts, 0.0036 * s, 0.0012 * s, B.n(5, 3), stem);
+      for (let i = 0; i < tiers; i++) {
+        const k = [0.42, 0.6, 0.75, 0.87, 0.96][i], at = handAlong(pts, k), m = B.n([6, 6, 5, 4, 3][i], 3), long = Math.min(0.42 * W, [0.21, 0.165, 0.115, 0.07, 0.035][i]) * s;
+        for (let j = 0; j < m; j++) {
+          const q = handRing(at.dir, i * 0.7 + (j + 0.25 * rnd()) / m * TAU, 0.92 + 0.14 * rnd()), l = long * (0.72 + 0.4 * rnd()), arm = handPath(at.at, q.t, unit(add(q.t, [0, 0.45, 0])), l, B.n(3, 1), 1), knots = i < 2 ? 3 : i < 4 ? 2 : 1;
+          line(B.pig, arm, 0.0013 * s, 0.0007 * s, 3, stem);
+          for (let e = 0; e < knots; e++) umbel(B, handAlong(arm, knots === 1 ? 1 : 0.42 + 0.58 * e / (knots - 1)), e === knots - 1 ? 5 : 3, i, stage, stem, s, rnd);
+        }
+      }
+    }
+  }
+  // Three to five threads from one point, each with a flower, a bud or a small flat wheel of seed.
+  function umbel(B, at, n, tier, stage, stem, s, rnd) {
+    for (let j = 0, m = B.n(n, 1); j < m; j++) {
+      const q = handRing(at.dir, (j + 0.4 * rnd()) / m * TAU, 0.65 + 0.4 * rnd()), l = (0.014 + 0.013 * rnd()) * s, end = add(at.at, mul(q.t, l)), r = rnd();
+      handSliver(B.pig, at.at, q.t, q.n, l, 0.0011 * s, 0, stem, stem); handSliver(B.pig, at.at, q.t, _hdCross(q.t, q.n), l, 0.0011 * s, 0, stem, stem);
+      const bloom = stage === 'flower' ? 0.34 : stage === 'bud' ? 0.12 : stage === 'full' ? 0.16 : 0, fruit = stage === 'bud' ? 0.02 : stage === 'flower' ? 0.3 - 0.05 * tier : stage === 'full' ? 0.7 : 1;
+      if (r < bloom && B.whole()) three(B, end, unit(add(q.t, [0, 0.35, 0])), { rad: 0.0052 * s, petal: 1.05, eye: '#dfe07a', core: ['#8fa83c', '#dfd468'], n: 6 }, rnd);
+      else if (r < bloom + fruit) wheel(B, end, q.t, 0.0031 * s, stage === 'dry' ? ['#5f3f2a', '#8a6242'] : stage === 'seed' ? ['#8f6e34', '#b99a52'] : ['#7f9c3f', '#a9bd62'], rnd);
+      else ball(B, end, q.t, 0.0017 * s, '#8faa50', '#b7c983', 0, rnd);
+    }
+  }
+  // The fruit: a ring of flat seeds on edge about a dimple.
+  function wheel(B, c, d, r, h, rnd) {
+    const P = B.pig, n = B.n(9, 4), base = P.pos.length / 3, u = _hdPerp(d), v = _hdCross(d, u), a = hex(h[0]), b = hex(h[1]);
+    _hdVert(P, add(c, mul(d, r * 0.15)), lit(mul(a, 0.7), 0.2), 9, 0); _hdVert(P, sub(c, mul(d, r * 0.45)), lit(a, 0.2), 9, 0);
+    for (let j = 0; j < n; j++) { const e = j / n * TAU, w = r * (0.92 + 0.16 * rnd()), o = add(mul(u, Math.cos(e) * w), mul(v, Math.sin(e) * w)); _hdVert(P, add(add(c, mul(o, 0.72)), mul(d, r * 0.5)), lit(near(b, 0.12, rnd), 0.25), 9, 0); _hdVert(P, add(c, o), lit(near(a, 0.12, rnd), 0.2), 9, 0); }
+    for (let j = 0; j < n; j++) { const p = base + 2 + j * 2, q = base + 2 + (j + 1) % n * 2; P.idx.push(base, p, q, p, p + 1, q, q, p + 1, q + 1, base + 1, q + 1, p + 1); }
+  }
+
+  function stages(start, end, buds, stands) {
+    return (p, month) => {
+      if (typeof diedBack === 'function' && diedBack(p, month)) return stands ? 'dry' : 'rest';
+      if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';
+      const ph = handPhase(month, p.bloom_start || start, p.bloom_end || end);
+      return ph < 0 ? 'leaf' : ph < 0.01 && buds ? 'bud' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : 'seed';
+    };
+  }
+  HAND_MODELS['sagittaria cuneata'] = { key: 'sagittaria cuneata', variants: 2, leaf: '#62953f', rises: { leaf: true }, card: { texel: 0.0022 }, build: arrowhead, stage: stages(7, 8, false, false) };
+  HAND_MODELS['alisma triviale'] = { key: 'alisma triviale', variants: 2, leaf: '#74a553', skin: 'matte', rises: { leaf: true }, card: { texel: 0.0022 }, build: plantain, stage: stages(6, 8, true, true) };
+})();

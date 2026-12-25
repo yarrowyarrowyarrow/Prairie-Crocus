@@ -274,6 +274,19 @@ window.SCENE3D_CHUNKS = [
   // Bulrushes: the great one's poles, the three-square's flat-sided stems and the small-fruited
   // one's broad leaves and starry heads (V4.91, F369).
   'scene3d/15zzp-bulrushes.js',
+  // Horsetails: jointed stems, their sheaths, brushes and cones, all four from one builder (V4.96, F369).
+  'scene3d/15zzq-horsetails.js',
+  // Sword leaves in fans, and a head of its own for each: cattail, giant bur-reed, rat root (V4.96, F369).
+  'scene3d/15zzr-cattails.js',
+  // White flowers of three petals over leaves on long stalks: arum-leaved arrowhead, broad-leaved water-plantain (V4.96, F369).
+  'scene3d/15zzs-arrowheads.js',
+  // Mare's-tail, whorls of soft straps up a red-footed stem; and buckbean's threes and bearded stars (V4.96, F369).
+  'scene3d/15zzt-marestail.js',
+  'scene3d/15zzu-buckbean.js',
+  // What lies on the water: the pond-lily's pads and yellow cups, and the little floating marsh-marigold (V4.96, F369).
+  'scene3d/15zzv-pondlilies.js',
+  // What grows in it and lies just under the top: milfoil's feathers, the combed pondweed, the bladderwort's yellow lips (V4.96, F369).
+  'scene3d/15zzw-underwater.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
