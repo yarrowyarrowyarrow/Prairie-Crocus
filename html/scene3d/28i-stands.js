@@ -37,6 +37,7 @@ const STANDS = {
   most: 1200,               // but never more than this
   asks: 60,                 // of its meshes whose programs are asked for at once (28ga-links.js),
   warm: 90,                 // and that are handed to the graphics card in a frame a sixtieth of a second long
+  slow: 300,                // ms of a frame of what stands from which one more, to hand them over behind it, costs more than the stop it saves
   apart: 4,                 // ms of a frame for taking apart one that has stood
 };
 
@@ -209,6 +210,7 @@ function _stStep(st, late) {
     if (late()) return false;
   }
   st.met = true;
+  if (!st.quiet && _qkOldTook() > STANDS.slow) st.warm = st.meshes.length;       // (the first frame of it is handed them: 28h-quick.js)
   return st.warm >= st.meshes.length;
 }
 // All that is left of it, now: for a still.

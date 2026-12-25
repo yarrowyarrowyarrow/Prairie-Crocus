@@ -204,6 +204,7 @@ const other = (a, b) => a.map((px, k) => { let n = 0; for (let i = 0; i < px.len
 
 // 1. Three months, one after the other, each put together beside the one before, and beside the same built at once.
 // (A few ms at a time however slow the frames are here.)
+_qkOldTook = () => 0;                    // (as if the card kept up: one as slow as this is spared the old picture, tests/test_waves.py)
 const usual = Object.assign({}, STANDS), turns = (ms) => Object.assign(STANDS, { hurry: ms, lively: ms, most: ms });
 turns(4);
 out.months = {};

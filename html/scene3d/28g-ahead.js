@@ -340,14 +340,14 @@ function _ahSay(e, what) {
 }
 
 // ── the photographs, no faster than the graphics card takes them ────────────
-const _ahFences = [];                    // {sync, at}: what it was handed, and when
+const _ahFences = [];                    // {sync, at, n}: what it was handed, when, and how many
 let _ahRoom = 1;                         // how many this frame may hand over
-let _ahTook = 0;                         // ms it took over the last of them
+let _ahTook = 0, _ahEach = 0;            // ms it took over the last of them, and over each of those
 function _ahPhotoRoom() {
   const gl = renderer.getContext(), before = _ahFences.length;
   while (_ahFences.length && gl.getSyncParameter(_ahFences[0].sync, gl.SYNC_STATUS) === gl.SIGNALED) {
     const f = _ahFences.shift();
-    gl.deleteSync(f.sync); _ahTook = performance.now() - f.at;
+    gl.deleteSync(f.sync); _ahTook = performance.now() - f.at; _ahEach = _ahTook / f.n;
   }
   if (before && !_ahFences.length) _ahRoom = Math.min(pageUnseen() ? QUICK.unseen : AHEAD.photos, _ahRoom * 2);
   else if (_ahFences.length > 1) _ahRoom = 1;
@@ -356,10 +356,10 @@ function _ahPhotoRoom() {
 function aheadBehind() { return _ahFences.length > 1; }      // it has not caught up
 // How slow it is: ms over the last pictures, or over those it has if that is longer already.
 function aheadTakes() { return _ahFences.length ? Math.max(_ahTook, performance.now() - _ahFences[0].at) : _ahTook; }
-function _ahPhotographed() {
+function _ahPhotographed(n) {
   const gl = renderer.getContext(), sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
-  if (sync) _ahFences.push({ sync: sync, at: performance.now() });
+  if (sync) _ahFences.push({ sync: sync, at: performance.now(), n: n });
 }
 
 // Do some of what `plan` needs, for about `ms`, and at least one thing. True
@@ -383,6 +383,7 @@ function aheadStep(plan, ms, models) {
     if (j.has()) { j.done = true; plan.moved = t0; continue; }
     if (j.ask && (alone || _ahWrong.has(j.key)) && !late()) { make(j); plan.moved = t0; } else left[0]++;
   }
+  pageInOrder(plan);                                                    // (28n-waves.js)
   for (const j of plan.page) {                                          // (a body adds its look to the end)
     if (j.done) continue;
     if ((j.ready && !j.ready()) || (j.body && !models) || room < 1 || late()) { left[1]++; continue; }
@@ -391,7 +392,7 @@ function aheadStep(plan, ms, models) {
     if (HAND_PHOTO.taken > taken) room -= HAND_PHOTO.taken - taken;
   }
   // (What is wanted less goes as they come, or the card holds twice what may be kept.)
-  if (HAND_PHOTO.taken > _ahTaken) { _ahTaken = HAND_PHOTO.taken; _ahPhotographed(); handTrims(plan.soon - HAND_ASKS.build); }
+  if (HAND_PHOTO.taken > _ahTaken) { _ahPhotographed(HAND_PHOTO.taken - _ahTaken); _ahTaken = HAND_PHOTO.taken; handTrims(plan.soon - HAND_ASKS.build); }
   _ahSend();
   askSoon();
   plan.left = left[0] + left[1] + (plan.steps ? 1 : 0); plan.all = Math.max(plan.all, plan.geos.length + plan.page.length);

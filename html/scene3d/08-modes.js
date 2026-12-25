@@ -784,7 +784,7 @@ let _lastFrame = 0, _livelyTill = 0;
 // Something moves, or will in a moment: `ms` from now at the least.
 function stayLively(ms) { _livelyTill = Math.max(_livelyTill, performance.now() + (ms || PACE.after)); }
 controls.addEventListener('change', () => stayLively());
-for (const what of ['pointerdown', 'wheel', 'keydown']) addEventListener(what, () => stayLively(), { capture: true, passive: true });
+for (const what of ['pointerdown', 'wheel', 'keydown', 'resize', 'visibilitychange']) addEventListener(what, () => stayLively(), { capture: true, passive: true });
 // The time between frames, the last hundred of them (28-adapt.js).
 const _gaps = new Float32Array(100);
 let _gapNo = 0;

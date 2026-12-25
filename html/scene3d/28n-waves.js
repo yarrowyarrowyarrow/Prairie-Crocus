@@ -65,16 +65,19 @@ function _wvPicture(sc) {
     return face(p) / Math.max(4, d * d) * (x * to.x + y * to.y + z * to.z > edge * d ? 1 : WAVES.aside);
   };
 }
-// About how long a thread is over a job, ms.
+// About how long a job takes, ms: a thread's, or a picture that the page takes, which is as long as the last were for the card.
 function _wvWork(ask) {
-  return ask.what === 'bodies' ? 56 * ask.vs.length : ask.what === 'bark' ? 180 : ask.what === 'ends' ? 90
+  return !ask ? _ahEach : ask.what === 'bodies' ? 56 * ask.vs.length : ask.what === 'bark' ? 180 : ask.what === 'ends' ? 90
     : ask.what === 'plant' ? (ask.lod < 2 ? 2 : ask.part ? 6 : 60) : 0;
 }
 // The lots in the order that their work is done in: always the one next that shows most of the yard for what is still
 // to be done for it, which is less where an earlier one wants the same. `job.lot` is its place in that; the ground has none.
 function lotsInOrder(plan) {
   const looks = _wvPicture(plan.sc);
-  const left = plan.lots.map((lot) => ({ size: lot.plants.reduce((n, p) => n + looks(p), 0), jobs: [...lot.jobs].filter((j) => j.ask && !waveThere(j)) })).filter((l) => l.jobs.length);
+  const left = plan.lots.map((lot) => {
+    lot.at = 0;
+    return { lot: lot, size: lot.plants.reduce((n, p) => n + looks(p), 0), jobs: [...lot.jobs].filter((j) => !waveThere(j)) };
+  }).filter((l) => l.jobs.length);
   for (const l of left) for (const j of l.jobs) j.lot = 0;
   for (let at = 1; left.length; at++) {
     let best = 0, most = -1;
@@ -82,8 +85,20 @@ function lotsInOrder(plan) {
       const worth = l.size / l.jobs.reduce((ms, j) => ms + (j.lot ? 0 : _wvWork(j.ask)), 1);
       if (worth > most) { most = worth; best = i; }
     });
-    for (const j of left.splice(best, 1)[0].jobs) j.lot = j.lot || at;
+    const [l] = left.splice(best, 1);
+    l.lot.at = at;
+    for (const j of l.jobs) j.lot = j.lot || at;
   }
+  plan.sorted = 0;
+}
+// The page's own part of it in that order too (28g-ahead.js aheadStep), with what its jobs add on the way: a slow card is
+// so long over the pictures that whoever's come last cannot stand before the end.
+function pageInOrder(plan) {
+  if (!plan.lots || plan.steps || plan.sorted === plan.page.length) return;
+  if (plan.sorted === undefined) lotsInOrder(plan);                      // (the threads had nothing to do)
+  for (const j of plan.page) j.lot = j.lots ? Math.min(...j.lots.map((lot) => lot.at || 0)) : 0;
+  plan.page.sort((a, b) => a.lot - b.lot);
+  plan.sorted = plan.page.length;
 }
 
 // ── what can stand ──────────────────────────────────────────────────────────

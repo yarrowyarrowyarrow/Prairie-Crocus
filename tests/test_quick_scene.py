@@ -201,8 +201,8 @@ console.log(JSON.stringify({ quick: [yardComes(5, 900), yardComes(60, 900)], slo
         self.assertEqual(got["every"][1], 400)
         self.assertEqual(got["every"][2:4], [1200, 1200], "one that does not has the new one to draw")
         self.assertEqual(got["every"][4], 2500, "and still it does not look as if it had stopped")
-        self.assertEqual(got["itself"], [0, 0, 600, 1200, 12000],
-                         "unless the frame itself is what it is long over: the new month has two thirds of its time")
+        self.assertEqual(got["itself"], [0, 0, 600, 1200, 48000],
+                         "unless the frame itself is what it is long over: the new month has two thirds of its time, and more of a very slow one's")
 
 
 @skip_without_node

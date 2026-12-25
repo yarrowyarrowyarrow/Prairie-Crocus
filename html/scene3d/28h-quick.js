@@ -54,7 +54,8 @@ const QUICK = {
   drawn: 400,               // ms between frames of the old scene while the graphics card is busy with the new and nobody moves,
   share: 4,                 // and so many times what the card takes over a picture, if that is longer,
   most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped;
-  third: 3,                 // and so many times what that frame of the old scene takes itself, if it is a slow one
+  third: 3,                 // and so many times what that frame of the old scene takes itself, if it is a slow one,
+  still: 1000,              // or more, if it is so many ms: wind in the leaves is a row of stills then
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   rested: 150,              // ms the sliders have stood on a month before it is planned while another is put together
@@ -296,11 +297,11 @@ function yardComes(left, waited) { return left > QUICK.few || waited > QUICK.lon
 // ms between two frames of the old scene while nobody moves the view, on a card that takes `takes`
 // over a picture and has fallen `behind` or not (0: all of them). A frame costs a slow one as much
 // again: until this was asked it drew the old month ten times while it was wanted for the new.
-// And one that is long over the frame itself, `took` ms, has two thirds of its time for the new (V4.93:
+// And one that is long over the frame itself, `took` ms, has two thirds of its time for the new, or more (V4.93:
 // a yard with some of its plants took four seconds in software, and was drawn all the time that they were waited for).
 function oldFrameEvery(takes, behind, took) {
   return Math.max(behind || takes > QUICK.drawn / 4 ? Math.min(QUICK.most, Math.max(QUICK.drawn, QUICK.share * takes)) : 0,
-                  took > QUICK.drawn / 4 ? QUICK.third * took : 0);
+                  took > QUICK.drawn / 4 ? QUICK.third * took * Math.max(1, took / QUICK.still) : 0);
 }
 // The last frame of the old scene: `at` when it was drawn, until when the graphics card was over it, and how long: the
 // shorter of the last two, for one that is slow for a reason of its own says nothing of the next.
@@ -320,9 +321,10 @@ function _qkOldTimes() {
   F.sync = null; F.took = Math.min(F.last, took); F.last = took;
 }
 // Whether this frame need not be drawn, where nobody would miss it (`still`); if it is, it is the last one from now on.
-// (A yard that has just been set down has not been seen yet, and is no old scene.)
+// (A yard that has just been set down has not been seen yet, and is no old scene. And whoever has just pressed a key
+// waits for what it does, and a window of another size is blank: 08-modes.js stayLively.)
 function _qkOldWaits(now, still, every) {
-  if (still && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < every) return true;
+  if (still && now > _livelyTill && !(_qkWatch && !_qkWatch.sync) && now - _qkDrawn < every) return true;
   _qkDrawn = now;
   if (!_qkOld.sync) { _qkOld.no = _viewNo; _qkOld.at = now; }
   return false;

@@ -23,14 +23,14 @@ from tests._support import run_node, skip_without_node, slow
 from tests.test_kept_months import _part
 from tests.test_quick_scene import _BUILT, _PAGE, _js, live_yard
 
-_WAVES = ("const WAVES = {", "function lotFor(", "function lotJob(", "function waveThere(", "function _wvPicture(", "function _wvWork(", "function lotsInOrder(",
+_WAVES = ("const WAVES = {", "function lotFor(", "function lotJob(", "function waveThere(", "function _wvPicture(", "function _wvWork(", "function lotsInOrder(", "function pageInOrder(",
           "function waveWaits(", "let _wvStands = null", "function _wvYard(", "function waveNone(", "function waveStands(", "function waveSeen(", "function wavesStand(",
           "function wavePace(", "function _wvToGo(", "function waveComes(")
 
 #: What those ask the rest of the viewer: a yard that stands without its plants, and an eye that looks north from over its south end.
 _ROUND = """
 const performance = { now: () => clock }; let clock = 0;
-let designGroup = {}, newYard = false, stoodOn = null;
+let designGroup = {}, newYard = false, stoodOn = null, _ahEach = 0;
 const _qkNewYard = () => newYard, terrainHeightAt = () => 0, handClimbs = (p) => !!p.climbs;
 const THREE = { Vector3: class {} }, camera = { position: { x: 0, y: 1.6, z: 0 }, fov: 50, aspect: 1.5, getWorldDirection: () => ({ x: 0, y: 0, z: -1 }) };
 const _qkBareOf = (sc, waits) => ({ stand: sc.plants.filter((p) => !waits.has(p)).map((p) => p.n) });
@@ -56,6 +56,28 @@ console.log(JSON.stringify([[wood, bark, herb, ends, other].map((j) => j.lot), g
         self.assertEqual(got[0], [1, 1, 3, 2, 4], "the tree; what is of its bark, for which only its branch ends are left; the herb; and the small one")
         self.assertEqual(got[1:3], [True, True], "the ground goes before them all, and what is there is not asked for")
         self.assertEqual(got[3:], [[1, 2, 3, 1], 2])
+
+    @skip_without_node
+    def test_and_the_page_takes_its_pictures_in_it(self):
+        """A slow card is longer over the pictures, which only the page can take,
+        than the threads are over all else. In the order the plants are found
+        in, which begins with the herbs, the trees' came last, and for half a
+        minute there was next to nothing that could stand."""
+        got = run_node(_PURE + """
+const plan = { sc: { plants: [] }, lots: [], of: [], page: [], steps: null }, keys = (plan) => plan.page.map((j) => j.key).join(' ');
+const kind = (plan, n, size, there, shots) => { const p = { x: 0, y: 20, height_m: size, canopy_m: size }; plan.sc.plants.push(p); lotFor(plan, [p]); lotJob(plan, { ask: { what: 'bodies', vs: [0] }, done: there });
+  for (let i = 0; i < shots; i++) plan.page.push(lotJob(plan, { key: n + (i || '') })); };
+kind(plan, 'herb', 1, false, 1); kind(plan, 'bush', 1.2, false, 3); kind(plan, 'tree', 5, false, 2); lotFor(plan, null); plan.page.push(lotJob(plan, { key: 'ground' }));
+const order = (each) => { _ahEach = each; lotsInOrder(plan); pageInOrder(plan); return keys(plan); }, out = [order(2), order(400)];
+plan.of = [plan.lots[2]]; plan.page.push(lotJob(plan, { key: 'look' })); plan.of = []; pageInOrder(plan); out.push(keys(plan));
+const had = { sc: { plants: [] }, lots: [], of: [], page: [], steps: null }; kind(had, 'herb', 1, true, 1); kind(had, 'tree', 5, true, 1); pageInOrder(had); out.push(keys(had));
+const month = { lots: null, page: [{ key: 'b' }, { key: 'a' }] }; pageInOrder(month); out.push(keys(month));
+console.log(JSON.stringify(out));""")
+        self.assertEqual(got[0], "ground tree tree1 bush bush1 bush2 herb", "on a quick card what the threads do is all there is to it")
+        self.assertEqual(got[1], "ground tree tree1 herb bush bush1 bush2", "on a slow one each picture is as much, and the bush has three")
+        self.assertEqual(got[2], "ground tree tree1 look herb bush bush1 bush2", "what a job adds on the way is for the same plants")
+        self.assertEqual(got[3], "tree herb", "and where there is nothing for the threads to do")
+        self.assertEqual(got[4], "b a", "a month that is asked for shows none before the last")
 
     @skip_without_node
     def test_as_large_as_it_looks_from_where_the_eye_is(self):
@@ -196,7 +218,8 @@ Object.assign(WAVES, { first: 1e-6, gain: 1e-6, apart: 0, worth: 0, weigh: 0, lo
 let may = new Set(), whole = false;
 const there = waveThere, step = aheadStep;
 waveThere = (job) => there(job) && (job.lots || []).some((lot) => lot.plants.some((p) => may.has(p.common_name)));
-aheadStep = function (plan) { const done = step.apply(this, arguments); plan.moved = performance.now(); return done && whole; };
+let planned = null;
+aheadStep = function (plan) { const done = step.apply(this, arguments); plan.moved = performance.now(); if (plan.lots) planned = plan; return done && whole; };
 const says = () => /drawing the plants…/.test(document.getElementById('hud').textContent), stands = () => (lastSceneObj ? lastSceneObj.plants.filter(standing).map((p) => p.common_name).sort() : null);
 const every = (sc) => sc.plants.filter(standing).map((p) => p.common_name).sort();
 // Every yard that takes its place: how many plants of what month, whether it had been put together beside the last, in what Detail.
@@ -208,7 +231,7 @@ let frames = null, looked = true, olds = 0; const drawn = renderer.render;
 renderer.render = function (s, c) {
   const frame = s === scene && !renderer.getRenderTarget();
   if (frames && frame) frames.push(designGroup ? designGroup.id : 0);
-  if (frame && _qkMaking && !_qkMaking.stand.met) olds++;               // (of what stands, while the next is put together)
+  if (frame && _qkMaking) olds++;        // (of what stands, while the next is put together)
   if (looked || !frame) drawn.call(this, s, c);
 };
 
@@ -256,6 +279,7 @@ may.add('Boreal Yarrow'); await until(() => !_ahOut.size, 'the threads'); const 
 out.enough = [took.length - n, wavesStand(), stands().length];
 await theRest();
 out.all = { stands: stands(), every: every(all.july), scene: lastSceneObj === all.july, says: says(), builds: HAND_ASKS.build - out.bare.build, told: told.shown, waits: _qkAfter.length, took: took.slice(), spot: spot.slice(), times: permaQuick() };
+out.all.page = [planned.sorted === planned.page.length, planned.page.every((j, i) => !i || j.lot >= planned.page[i - 1].lot), planned.page.some((j) => j.lot > 1)];
 { const seen = frames; frames = null; looked = false; out.all.frames = [seen.length, seen.slice(seen.findIndex(Boolean)).filter((id) => !id).length]; }
 out.all.beside = beside('above', 'street', 'whole');
 
@@ -263,14 +287,19 @@ out.all.beside = beside('above', 'street', 'whole');
 // last on its way is not how long it is over one.
 let yard = await bare(elsewhere(all.july));
 await some('Paper Birch');
-{ const was = _qkOldTook, still = AHEAD.still, pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), slow = out.slow = {};
-  AHEAD.still = -1; _qkDrawn = performance.now() - 6e5; Object.assign(_qkOld, { no: -1, sync: null, last: 0, took: 0 });
+{ const was = _qkOldTook, asks = _qkOldWaits, still = AHEAD.still, pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), slow = out.slow = {};
+  AHEAD.still = -1; _livelyTill = 0; _qkDrawn = performance.now() - 6e5; Object.assign(_qkOld, { no: -1, sync: null, last: 0, took: 0 });
   let n = _viewNo; await until(() => _viewNo > n + 3 && !_qkOld.sync && _qkOld.last > 0, 'a few frames'); slow.took = _qkOld.last < 3e5;
   _qkOldTook = () => 1e6; await pause(60); n = _viewNo; await pause(500); slow.drawn = _viewNo - n; slow.waits = permaQuick().waiting;
   AHEAD.still = 1e9; await until(() => _viewNo > n, 'a frame for who looks about'); AHEAD.still = -1;
-  slowly(true); olds = 0; may.add('Harebell'); await making(true); await pause(200); slowly(false);
+  for (const hand of [new KeyboardEvent('keydown', { key: 'Shift', code: 'ShiftLeft', bubbles: true }), new Event('resize')]) {
+    _livelyTill = 0; await pause(60); n = _viewNo; (hand.bubbles ? document.body : window).dispatchEvent(hand); await until(() => _viewNo > n, 'a frame after a ' + hand.type); }
+  _livelyTill = 0; slowly(true); olds = 0; may.add('Harebell'); await making(true); await pause(200); slowly(false);
   await until(() => wavesStand() === 2 && !_qkWatch, 'the harebell, on a slow card'); slow.olds = olds; slow.stands = stands();
-  _qkOldTook = was; AHEAD.still = still; }
+  // One that is not so slow is handed the next behind what stands, frame after frame.
+  slow.met = []; _qkOldTook = () => 250; STANDS.warm = 0.05; _qkOldWaits = function () { const r = asks.apply(this, arguments); if (_qkMaking && _qkMaking.stand.met) slow.met.push(r); return r; };
+  may.add('Wild Bergamot'); await until(() => wavesStand() === 3 && !_qkWatch, 'the bergamot, on one that is not so slow'); slowly(false);
+  _qkOldWaits = asks; _qkOldTook = was; AHEAD.still = still; }
 
 // 2b. Another hour while some of them stand, and into the night: at once, and the rest come by its light.
 yard = await bare(elsewhere(all.july));
@@ -388,6 +417,9 @@ class AYardThatFillsIn(unittest.TestCase):
     def test_the_yard_is_the_one_that_would_be_built(self):
         self._is_what_would_be_built(self.got["all"]["beside"])
 
+    def test_the_page_does_its_part_in_the_order_of_the_threads(self):
+        self.assertEqual(self.got["all"]["page"], [True, True, True], "what was added on the way too")
+
     def test_there_is_a_yard_in_every_frame(self):
         drawn, none = self.got["all"]["frames"]
         self.assertGreater(drawn, 4)
@@ -416,9 +448,10 @@ class AYardThatFillsIn(unittest.TestCase):
         slow = self.got["slow"]
         self.assertTrue(slow["took"], "ten minutes with nothing on its way are no frame of ten minutes")
         self.assertEqual((slow["drawn"], slow["waits"]), (0, True))
-        self.assertEqual(slow["olds"], 0, "nor while the next of them are put together")
+        self.assertEqual(slow["olds"], 0, "nor while the next of them are put together, nor once more to hand them over behind it")
         self.assertGreater(self.got["olds"], 0, "where a quick one draws it all the time")
         self.assertEqual(slow["stands"], ["Harebell", "Paper Birch"], "which are given to it, and seen")
+        self.assertEqual(set(slow["met"]), {False}, "a card with a few frames a second has them to be handed things behind")
 
     def test_another_hour_in_the_middle(self):
         hour, night = self.got["hour"], self.got["night"]
