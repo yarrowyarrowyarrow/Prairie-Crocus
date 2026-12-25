@@ -850,7 +850,7 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
   } catch (err) {
     _loopFault(err);
   }
-  if (own && !ownFrame()) return;                                  // 28h-quick.js: the graphics card has the last one yet
+  if (own && typeof ownFrame === 'function' && !ownFrame()) return;   // 28h-quick.js: the graphics card has the last one yet
   const warmed = typeof standWarm === 'function' && standWarm();   // V4.88, 28i-stands.js: the graphics card is given a lot of the month on its way
   renderer.render(scene, camera);
   _viewNo++;

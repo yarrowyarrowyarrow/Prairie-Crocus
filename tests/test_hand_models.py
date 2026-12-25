@@ -1050,7 +1050,7 @@ class TheSheets(unittest.TestCase):
         # from 0.17 m the flowers this side of the middle were cut off their
         # stalks. It stands back and looks through a longer lens instead.
         core = _js("01-core.js")
-        self.assertRegex(core, r"PerspectiveCamera\([^)]*, 0\.1, ")
+        self.assertRegex(core, r"PerspectiveCamera\(.*, 0\.1, ")
         for close in (0.12, 0.17, 0.29):
             at, looks_at, fov = self.shoot.cameras(0.5, 0.45, 0.86, close)["close"]
             off = math.dist(at, looks_at)

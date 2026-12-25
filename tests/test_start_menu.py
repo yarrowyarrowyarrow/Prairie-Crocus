@@ -485,11 +485,23 @@ class TestItOpensBeforeTheMap(unittest.TestCase):
         a straight regression in perceived speed."""
         import ast
         tree = self._tree("main.py")
+        # Built by one function that both callers ask (V4.88): with the start
+        # screen turned off, the timer built a second, hidden one.
+        built = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == "MainWindow"]
+        self.assertEqual(len(built), 1, "two places build a main window")
+        makers = [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
+                  and f.name != "main" and built[0] in ast.walk(f)]
+        self.assertEqual(len(makers), 1)
+        asked = min(n.lineno for n in ast.walk(tree) if isinstance(n, ast.Call)
+                    and isinstance(n.func, ast.Attribute)
+                    and n.func.attr == "choose_start_action")
         warmed = [n for n in ast.walk(tree)
                   if isinstance(n, ast.Call)
                   and isinstance(n.func, ast.Attribute)
-                  and n.func.attr == "singleShot"
-                  and "MainWindow" in ast.dump(n)]
+                  and n.func.attr == "singleShot" and n.lineno < asked
+                  and any(isinstance(a, ast.Name) and a.id == makers[0].name
+                          for a in n.args)]
         self.assertTrue(warmed,
                         "MainWindow is not built behind the start screen — "
                         "picking a door will then wait on the map")

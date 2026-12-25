@@ -740,9 +740,33 @@ class TestScene3DWindow(unittest.TestCase):
             return real(project, **kw)
         with mock.patch.object(mod, "build_scene", spy):
             win.refresh()
+            win._month.blockSignals(True)          # (the same month is not made again: V4.88)
+            win._month.setValue(9)
             win._push_scene()
+        self.assertEqual(len(memos), 2)
         self.assertIs(memos[0], win._memo)
         self.assertIs(memos[1], win._memo)
+
+    def test_the_same_yard_in_the_same_month_is_made_once(self):
+        """V4.88 (F397): opening the window again used to make the scene
+        afresh, though nothing of the design had changed."""
+        from unittest import mock
+        import src.scene_contract as mod
+        win, captured = self._window()
+        real, made = mod.build_scene, []
+
+        def spy(project, **kw):
+            made.append(kw)
+            return real(project, **kw)
+        with mock.patch.object(mod, "build_scene", spy):
+            win.refresh()
+            win._push_scene()
+            self.assertEqual(len(made), 1)
+            self.assertEqual(len(_scene_payloads(captured)), 2, "it is still said to the page, which knows it")
+            tree = win._main._project["features"][0]
+            tree["geometry"]["coordinates"][0] += 2e-6
+            win._push_scene()
+        self.assertEqual(len(made), 2, "the tree was moved")
 
     def test_the_pollinator_it_starts_on_has_an_english_name(self):
         """It opened on *Agapostemon femoratus*: first by genus, Latin only,
