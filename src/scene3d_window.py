@@ -215,7 +215,7 @@ class Scene3DWindow(QWidget):
             lambda: self.viewer.reset_view(ease=True))
 
         # Detail / quality — lower it if the 3D view is sluggish on this machine
-        # (drives window.permaSetQuality in the viewer). Shared with the gallery.
+        # (drives window.permaOfferQuality in the viewer). Shared with the gallery.
         self._detail = QComboBox()
         self._detail.addItems(_DETAIL_LABELS)
         self._detail.setToolTip(

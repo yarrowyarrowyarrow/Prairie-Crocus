@@ -346,6 +346,7 @@ def attach(win) -> None:
     win._page_busy = False                # whether the page has a scene it has not shown yet
     win.viewer.bridge.scene_shown.connect(lambda: setattr(win, "_page_busy", False))
     win.viewer.bridge.scene_missed.connect(lambda: _missed(win))
+    win.viewer.detail_lowered.connect(lambda _level: another_detail(win))
 
 
 def moment_of(win) -> tuple:
@@ -507,8 +508,9 @@ def show(win, made: Made, *, now: bool = False) -> None:
 
 
 def another_detail(win) -> None:
-    """The page makes what stands again, in another Detail (V4.90): the months
-    next to it are wanted in that one too, once it is there."""
+    """The page makes what stands again, in another Detail, chosen or lowered by
+    itself to keep moving (V4.90). It has let go of what it was given to make
+    ready: the months next to it are wanted in that one, once it is there."""
     from src import scene3d_ahead_flow as ahead_flow
     if _stands(win):
         win._page_busy = True

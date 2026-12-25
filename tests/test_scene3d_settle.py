@@ -275,6 +275,37 @@ class TheNextOnesReady(Windows):
         win.viewer.bridge.sceneShown()
         self.assertFalse(rest.isActive())
 
+    def test_in_another_detail_they_are_wanted_again(self):
+        """The page makes the scene again beside the one that stands, and what
+        it had been given to make ready was for the Detail before (V4.90,
+        html/scene3d/28l-detail.js). So they are handed over again, when it says
+        that the new one is on the screen: whether somebody chose it, or the
+        page lowered it to keep moving."""
+        from src import scene3d_make_flow as make_flow
+        win, sent = self.window()
+        rest, _breath = win._ahead_timers
+        win._detail.setCurrentIndex(1)
+        for shown in (False, True):
+            if shown:
+                win.refresh()
+                win._current_creature()
+                self.assertEqual(self._rest(win, sent, room=2)[0], (5, 8))
+            for level, change in ((2, win._detail.setCurrentIndex), (1, win.viewer.detail_lowered.emit)):
+                with self.subTest(shown=shown, level=level):
+                    del sent[:]
+                    change(level)
+                    self.assertEqual(win._detail.currentIndex(), level)
+                    self.assertEqual([js for js in sent if "permaOfferQuality(" in js],
+                                     [f"window.permaOfferQuality && window.permaOfferQuality({level});"] if level == 2 else [])
+                    self.assertEqual(win._page_busy, shown, "with no scene yet there is nothing to wait for")
+                    if not shown:
+                        continue
+                    rest.stop()
+                    rest.timeout.emit()
+                    win._maker.finish(make_flow.AHEAD)
+                    self.assertEqual([js for js in sent if "permaForesee(" in js], [], "not before the page has shown it")
+                    self.assertEqual(self._rest(win, sent, room=2)[:2], [(5, 8), (5, 6)])
+
     def test_the_slider_that_moved_goes_on_the_way_it_was_going(self):
         from src import scene3d_ahead_flow as ahead
         for here, was, first in (((5, 8), (5, 7), [(5, 9), (5, 7), (7, 8), (4, 8)]),
