@@ -69,6 +69,26 @@ console.log(JSON.stringify([near / far, near / behind, aside / there(p(0, Math.h
         self.assertAlmostEqual(got[2], 0.1, places=6)
         self.assertEqual(got[3:], [True, True, 4, 0], "before the yard stands there is no eye in it, and each is as large as it is")
 
+    @skip_without_node
+    def test_the_threads_are_given_it_in_that_order(self):
+        """And in another once the yard stands and there is an eye in it: a wood
+        behind a garden is much of the yard, and little of what is seen from
+        among its beds. The ground goes before them, and what nobody waits for
+        after."""
+        got = run_node(_PURE + _part("28g-ahead.js", "function aheadNear(", "function _ahSort(") + """
+const _ahAs = () => {}, job = (n, first) => ({ n: n, first: first, quiet: n === 'another month', ask: { what: 'bodies', vs: [0] } });
+const plan = { sc: { plants: [] }, lots: [], of: [], steps: null }, kind = (n, y, size, first) => { const j = job(n, first); lotFor(plan, [{ x: 0, y: y, height_m: size, canopy_m: size }]); return lotJob(plan, j); };
+const jobs = [job('another month', 9), kind('a bed', 4, 1, 1), kind('a wood', 80, 12, 3), kind('a hedge', 30, 2, 2)]; lotFor(plan, null);
+let _ahQueue = jobs.concat(lotJob(plan, job('the ground', 5)));
+const order = () => _ahQueue.map((j) => j.n), out = [];
+newYard = true; _ahSort(plan); out.push(order());
+newYard = false; aheadNear(plan); out.push(order());
+plan.lots = null; for (const j of jobs) delete j.lot; _ahSort(plan); out.push(order());
+console.log(JSON.stringify(out));""")
+        self.assertEqual(got[0], ["the ground", "a wood", "a hedge", "a bed", "another month"])
+        self.assertEqual(got[1], ["the ground", "a bed", "a wood", "a hedge", "another month"])
+        self.assertEqual(got[2], ["the ground", "a wood", "a hedge", "a bed", "another month"], "a month that is asked for shows none before the last: the longest first")
+
 
 class WhenSomeOfThemAreShown(unittest.TestCase):
 
@@ -294,9 +314,9 @@ cardWentAway(); cardCameBack(); await theRest(); out.card = { scene: lastSceneOb
 // 10. Opened again and again: the card holds what it held.
 out.held = [];
 for (let i = 0; i < 4; i++) {
-  await bare(elsewhere(all.july)); await some('Paper Birch'); await some('Harebell'); await theRest(); keptForget();
+  await bare(elsewhere(all.july)); await some('Paper Birch'); await some('Harebell'); await theRest(); const months = _kpAll.length; keptForget();
   await until(() => !_stGoing.length, 'what stood settled'); drawn.call(renderer, scene, camera);
-  out.held.push([renderer.info.memory.geometries, renderer.info.memory.textures]);
+  out.held.push([renderer.info.memory.geometries, renderer.info.memory.textures, months]);
 }
 renderer.render = drawn; standTake = take; aheadStep = step; waveThere = there;
 return out;
@@ -419,8 +439,9 @@ class AYardThatFillsIn(unittest.TestCase):
         self.assertLess(walk["there"], 0.01, "and just where he would be put with all of it there")
 
     def test_nothing_is_left_of_them(self):
-        geometries, textures = zip(*self.got["held"][1:])
+        geometries, textures, months = zip(*self.got["held"][1:])
         self.assertEqual((len(set(geometries)), len(set(textures))), (1, 1), self.got["held"])
+        self.assertEqual(set(months), {0}, "nor is one kept as a month to come back to")
 
 
 if __name__ == "__main__":
