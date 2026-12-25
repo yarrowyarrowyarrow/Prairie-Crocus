@@ -124,7 +124,8 @@ Scene schema (``SCENE_VERSION`` = 1)::
       "surfaces": [{kind, ring: [[x, y], ...], color?, label?, base?}, ...],
                                        # the ground's surfaces, bottom first:
                                        #   the outline's inside as lawn (base),
-                                       #   then every drawn area that lies flat.
+                                       #   the seams no mower fits (base), then
+                                       #   every drawn area that lies flat.
                                        #   kind: scene_site.KINDS; "custom"
                                        #   carries the person's color
       "lines": [{kind, points: [[x, y], ...], width_m, height_m}, ...],

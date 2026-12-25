@@ -16,7 +16,8 @@ as additive fields of the scene (:func:`src.scene_contract.build_scene`):
 
 * ``ground``: ``"pale"`` for a yard, ``"meadow"`` for a walk through a wild
   community (:data:`GROUND_PALE`, :data:`GROUND_MEADOW`).
-* ``surfaces``: the outline's inside as lawn, then every drawn area by kind.
+* ``surfaces``: the outline's inside as lawn, what reaches across a gap that no
+  mower fits (``src/scene_seams.py``), then every drawn area by kind.
 * ``lines``: hedges, fences, living fences and windbreaks.
 * ``street``: a sidewalk against the yard's own street edge and a road, only
   where the street side is known.
@@ -593,11 +594,15 @@ def site_fields(project: dict, proj, boundary_xy: Optional[list],
     add_roofs(buildings)
     from src import scene_house
     scene_house.dress(buildings, project, proj, boundary_xy)
-    from src import mulch_rings
+    from src import mulch_rings, scene_seams
+    areas, runs = surfaces(project, proj, boundary_xy), lines(project, proj)
+    if areas and areas[0].get("base"):
+        # What was meant to meet does (V4.94): over the lawn, and under all that is drawn.
+        areas[1:1] = scene_seams.seams(areas, boundary_xy, buildings, runs)
     return {
         "ground": ground_kind(project),
-        "surfaces": surfaces(project, proj, boundary_xy),
-        "lines": lines(project, proj),
+        "surfaces": areas,
+        "lines": runs,
         "street": street(project, proj, boundary_xy),
         # A ring of mulch under a plant that asked for one (V3.76).
         "mulch_rings": mulch_rings.scene_rings(project, proj),
