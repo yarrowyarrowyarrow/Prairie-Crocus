@@ -338,6 +338,11 @@ The example park: start screen → Learn → Look at an example park → View �
   - Wrong if: it looks stuck on, too thick or too thin beside the beds round it, or is bare in summer.
   - From: [V4.94](plans/V4.94-the-walk-meets-the-paths.md) (F403)
 
+- [ ] **A design of your own with beds beside a path or a fence → 👁 Look, then 🚶 Walk along the path.**
+  - Should see: soil or gravel right up to what it was drawn beside, with no thin line of grass between.
+  - Wrong if: a strip of lawn you did draw on purpose (30 cm or wider) is gone, or a path looks wider than on the map.
+  - From: [V4.94](plans/V4.94-the-walk-meets-the-paths.md) (F403)
+
 ### Hedges, fences, walls and raised beds up close (V4.82)
 
 One yard holds one of each:
