@@ -240,7 +240,8 @@ const elsewhere = (sc, more) => Object.assign({}, sc, { of: ++nth, origin: { lat
 const bare = async (yard) => { whole = false; may = new Set(); took = []; spot = []; permaOfferScene(yard); await until(() => _qkStandsBare() && !_qkWatch && lastSceneObj.of === null && !wavesStand(), 'a yard without its plants'); return yard; };
 const some = async (...kinds) => { const n = wavesStand(); for (const k of kinds) may.add(k); await until(() => wavesStand() > n && !_qkWatch, 'some of its plants: ' + kinds); };
 const ready = () => !permaQuick().waiting && !_qkWatch && !programsWanted();
-const theRest = async () => { whole = true; for (const p of all.july.plants) may.add(p.common_name); await until(ready, 'the yard itself'); };
+// (With no more of it on the way: whether there would be time for that is this machine's to say.)
+const theRest = async () => { const most = WAVES.most; WAVES.most = 0; whole = true; for (const p of all.july.plants) may.add(p.common_name); await until(ready, 'the yard itself'); WAVES.most = most; };
 const slowly = (on) => Object.assign(STANDS, on ? { hurry: 0.01, lively: 0.01, most: 0.01 } : usual), usual = Object.assign({}, STANDS);
 const making = (part) => until(() => _qkMaking && !!_qkMaking.part === part && _qkMaking.stand.spent > 0, part ? 'some of it begun' : 'the yard begun');
 
