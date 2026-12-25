@@ -58,7 +58,7 @@ function report(w, scene, at) {
 
 async function look(w, from, to) {
   w.camera.position.set(...from); w.controls.target.set(...to); w.controls.update();
-  const im = new Image(); im.src = w.permaSnapshot({ width: 360, height: 240, pixelRatio: 1, mime: 'image/png' }); await im.decode();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 360, height: 240, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
   const c = document.createElement('canvas'); c.width = 360; c.height = 240; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const d = g.getImageData(120, 90, 120, 60).data, mean = [0, 0, 0], n = d.length / 4; let sq = 0;
   for (let i = 0; i < d.length; i += 4) { for (let k = 0; k < 3; k++) mean[k] += d[i + k] / n; }

@@ -524,7 +524,9 @@ function structureWinter(g, month) {
 // completely.
 //
 // JPEG by default: a 480-tile sheet of PNGs is tens of megabytes of data URL and
-// the sky means there is no transparency to preserve.
+// the sky means there is no transparency to preserve. `alone`: nobody looks at
+// the live view, and it is not drawn again after (V4.90): in software that frame
+// took longer than the picture.
 window.permaSnapshot = function (opts) {
   opts = opts || {};
   const w = Math.max(16, Math.min(2048, Math.round(opts.width || 320)));
@@ -562,7 +564,7 @@ window.permaSnapshot = function (opts) {
   renderer.setSize(prev.x, prev.y, false);
   camera.aspect = prevAspect;
   camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
+  if (!opts.alone) renderer.render(scene, camera);
   return url;
 };
 

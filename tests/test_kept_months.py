@@ -96,11 +96,18 @@ const all = {}; for (const name of ['july', 'august', 'august_night', 'october',
 const there = (sc, what) => until(() => lastSceneObj === sc && !permaQuick().waiting && !programsWanted(), what);
 const kept = () => keptNow().map((k) => [k.year, k.month, k.whole]).sort();
 let turns = 0; const each = stepStands; stepStands = function () { turns++; return each.apply(this, arguments); };
-const settled = () => { const t = turns + 9; return until(() => turns > t && !_stGoing.length && _kpAll.every((k) => k.mb != null), 'what stood settled'); };
+// (Of the frames meanwhile two are drawn: each is a sixth of a second in software, and nothing is read off them.)
+let resting = 0;
+const settled = async () => { const t = turns + 9; resting = 1; await until(() => turns > t && !_stGoing.length && _kpAll.every((k) => k.mb != null), 'what stood settled'); resting = 0; };
 // Every builder run, and every frame of the old month drawn between the asking and the having.
 let steps = 0; const run = sceneSteps; sceneSteps = function* () { steps++; yield* run.apply(this, arguments); };
 const drawn = renderer.render; let frames = 0, wanted = null;
-renderer.render = function (s, c) { if (wanted && s === scene && !renderer.getRenderTarget() && lastSceneObj !== wanted) frames++; return drawn.call(this, s, c); };
+renderer.render = function (s, c) {
+  const yard = s === scene && !renderer.getRenderTarget();
+  if (yard && resting && resting++ > 2) return undefined;
+  if (yard && wanted && lastSceneObj !== wanted) frames++;
+  return drawn.call(this, s, c);
+};
 const go = async (sc, what) => { const s = steps; frames = 0; wanted = sc; permaOfferScene(sc); await there(sc, what); wanted = null; return { steps: steps - s, frames }; };
 // A picture of what stands, off the card, from above, from the street, of the whole yard and from among a juniper's shoots.
 const views = () => {

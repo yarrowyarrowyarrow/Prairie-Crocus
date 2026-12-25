@@ -20,7 +20,7 @@ img{max-width:100%;display:block;margin:8px 0}</style>
 //
 //   ?job=URL    one JSON {scene, legacy}: measure, and write
 //               "MEASURED {...}" into document.title, as slope_probe.html does.
-//   ?shots=URL  one JSON {width, height, still, hand, shots:[{name, scene, quality, view}],
+//   ?shots=URL  one JSON {width, height, still, once, hand, shots:[{name, scene, quality, view}],
 //               sheets:[{name, title, sub, tiles:[{shot, caption}]}]}: render
 //               each shot through the viewer's own permaSnapshot, lay the
 //               sheets out, and leave them in the page as <img data-sheet>.
@@ -430,7 +430,7 @@ async function pixels(url) {
 async function lightOf(w, url) {
   w.eval('skyDome.visible=false;scene.background=new THREE.Color(0xff00ff);');
   const mask = w.permaSnapshot({ width: LIGHT_W, height: LIGHT_H, pixelRatio: 1,
-    mime: 'image/png' });
+    mime: 'image/png', alone: true });
   w.eval('skyDome.visible=true;scene.background=null;');
   const a = await pixels(url), m = await pixels(mask);
   let n = 0, sum = 0, dark = 0, bright = 0;
@@ -478,7 +478,7 @@ async function sheet(spec, pictures, tileW, tileH) {
 }
 
 async function shots(w, job) {
-  const scenes = {}, pictures = {}, light = {}, hand = {};
+  const scenes = {}, pictures = {}, light = {}, hand = {}, read = new Set(); let stood = null;
   // `still`: the viewer stops drawing frames of its own. A shot is drawn by
   // permaSnapshot whatever the loop does, and on the runs where headless
   // Chromium draws every frame of its page-time budget, thirty a second in
@@ -490,15 +490,21 @@ async function shots(w, job) {
   for (const s of job.shots) {
     if (!scenes[s.scene]) scenes[s.scene] = await (await fetch(s.scene)).json();
     const sc = scenes[s.scene];
-    await push(w, sc, s.quality == null ? 1 : s.quality);
+    // `once`: a scene that stands is not set down again for its next shot. (Each
+    // other job has every picture from a scene just set down.)
+    const now = s.scene + '|' + (s.quality == null ? 1 : s.quality);
+    if (!job.once || now !== stood) await push(w, sc, s.quality == null ? 1 : s.quality);
+    stood = now;
     look(w, sc, s.view);
     pictures[s.name] = w.permaSnapshot({ width: job.width, height: job.height,
-      pixelRatio: 1, mime: 'image/jpeg', quality: 0.9 });
+      pixelRatio: 1, mime: 'image/jpeg', quality: 0.9, alone: !!job.still });
     if (job.measure_light) light[s.name] = await lightOf(w, pictures[s.name]);
     // The plants made by hand (V4.54): how many are drawn whole and how many
-    // as cards in this shot, and what each sheet of pictures holds.
+    // as cards in this shot, and what each sheet of pictures holds. A sheet is
+    // read once: reading them all for every shot was a third of a job of 120 (V4.90).
     if (job.hand && typeof w.handNearNow === 'function') {
-      hand[s.name] = { now: w.handNearNow(), sheets: typeof w.handCardsNow === 'function' ? w.handCardsNow() : null };
+      hand[s.name] = { now: w.handNearNow(), sheets: s.sheets !== false && typeof w.handCardsNow === 'function' ? w.handCardsNow(read) : null };
+      for (const c of hand[s.name].sheets || []) read.add(c.key);
     }
     out.textContent = 'rendered ' + Object.keys(pictures).length + ' of ' + job.shots.length;
   }

@@ -654,10 +654,12 @@ function handCardsTrim(dear) {
 }
 
 // For a probe: each sheet's picture side, the share of it that is covered, and
-// how its card is bent and where the flat one lies (in the plant's heights).
-function handCardsNow() {
+// how its card is bent and where the flat one lies (in the plant's heights). Not
+// of those in `read`, a set of keys.
+function handCardsNow(read) {
   const out = [];
   for (const c of _HAND_CARDS.values()) {
+    if (read && read.has(c.key)) continue;
     const d = handPhotoPixels(c.pic.map);
     let n = 0;
     for (let i = 3; i < d.length; i += 4) n += d[i];

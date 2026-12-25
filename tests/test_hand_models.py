@@ -1282,7 +1282,7 @@ class TheRealViewer(unittest.TestCase):
             url = f"/__yard/hand{i}.json"
             routes[url] = scene
             h = float(mr._subject(scene, row).get("height_m") or 0.3)
-            shots.append({"name": f"{i}__near", "scene": url, "quality": 2,
+            shots.append({"name": f"{i}__near", "scene": url, "quality": 2, "sheets": False,
                           "view": {"at": [0.5, h + 0.3, 0.7], "looks_at": [0, h * 0.6, 0]}})
             shots.append({"name": f"{i}__far", "scene": url, "quality": 2,
                           "view": {"at": [6, 3, 9], "looks_at": [0, h * 0.5, 0]}})
@@ -1299,7 +1299,7 @@ class TheRealViewer(unittest.TestCase):
         parts = [shots[k:k + cls.A_PAGE] for k in range(0, len(shots), cls.A_PAGE)]
         for k, part in enumerate(parts):
             routes[f"/__yard/shots{k}.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
-                                                "still": True, "shots": part}
+                                                "still": True, "once": True, "shots": part}
         cls.dom, cls.pictures, cls.hand = "", {}, {}
         srv = ry.Server(routes)
         try:

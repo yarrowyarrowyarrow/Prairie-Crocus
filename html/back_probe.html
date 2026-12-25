@@ -160,7 +160,7 @@ async function run(w, job) {
     await sleep(400);
     const row = measure(w);
     // The picture, so a shader that will not compile is an error here.
-    row.picture = w.permaSnapshot({ width: 160, height: 120 }).length;
+    row.picture = w.permaSnapshot({ width: 160, height: 120, alone: true }).length;
     res.scenes[name] = row;
   }
   return res;

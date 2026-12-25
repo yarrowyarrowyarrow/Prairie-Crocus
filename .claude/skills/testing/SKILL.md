@@ -210,6 +210,14 @@ to the snapshot the test defends.
   many widgets only get an offscreen smoke test, and the map/3D pages are
   exercised only by the headless-Chromium probe tests, which need a Chromium
   (`_find_chromium`). See the `verify` skill for the gap.
+- **A module has 20 minutes, and on GitHub it shares four processors with
+  three others.** V4.88's Tests job went red with no test failed:
+  `tests.test_hand_models` takes a picture of every made plant, and was
+  stopped at its 20 minutes. What a picture costs in software is the pixels it
+  draws, so a page that takes pictures with nobody watching says `alone: true`
+  to `permaSnapshot` (V4.90), or the viewer draws its whole window again after
+  each one: five times the picture. A test that waits for the viewer to settle
+  need not draw the frames meanwhile (`tests/test_kept_months.py`: `settled`).
 - **Don't add a real network call to a test.** The slow tests are a known
   tax; new tests must stub the fetch (see `external-data` for how existing
   tests inject a fake `fetch_json`).
