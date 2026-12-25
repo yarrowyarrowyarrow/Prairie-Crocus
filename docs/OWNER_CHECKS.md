@@ -771,7 +771,7 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Wrong if: the window says "Not responding", the plants never come, the second start is no quicker, or it takes longer than V4.85 did.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same window → leave it alone for ten seconds → move Season one month on, then another → then back.**
-  - Should see: the next month within about half a second. The box says how long the last change took.
+  - Should see: the next month within about half a second; from V4.88 on at once, and a month you have been to at once too, every time. The box says how long the last change took.
   - Wrong if: it ends on another month than the slider's, the plants vanish for a moment, flowers and leaves change places when you go a month on and back, or the ground or the front of the house is missing.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same window → 🚶 Walk → look at plants ten metres off, then walk up to them.**
@@ -783,7 +783,7 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Wrong if: the picture stays black, or the ground is there and the far plants are not.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Start screen → Learn → Look at an example park → View → 3D Preview… → wait until the plants have come → move Season one month.**
-  - Should see: the park's ground first. It has 2,306 plants, so its plants take a good while longer than a yard's, and a month about a second.
+  - Should see: the park's ground first. It has 2,306 plants, so its plants take a good while longer than a yard's, and a month about a second. From V4.88 on, after about half a minute's rest, the next month at once.
   - Wrong if: the window stands still for more than about a second at a time once it has opened. Send the box's numbers.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same park, V4.88 or later → 🚶 Walk → keep turning the view with the mouse while somebody else moves Season from one end to the other, or move it with one hand and turn with the other → go on from January to December and back.**

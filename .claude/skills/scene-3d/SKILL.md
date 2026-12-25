@@ -395,7 +395,8 @@ anything you add to it:
   and then only, on a card that is slow, unless somebody moves the view) while
   threads and a few ms of each frame make what the new one needs; since
   V4.88 it is put together beside the one that stands, a few ms a frame, and
-  swapped in whole (`28i-stands.js`). It is told where the scene lies and
+  swapped in whole (`28i-stands.js`), and one that has stood, or could be
+  next, is kept as it stood (`28k-kept.js`). It is told where the scene lies and
   fetches it (`src/scene_text.py`, `28j-named.js`): **a long text is never
   pushed as a script**, which holds the window and then the page. The rules, for
   whatever is built next:
@@ -418,6 +419,9 @@ anything you add to it:
     plant is a program for the driver to compile.
   - **A new kind of model is slow until it has a job in `28g-ahead.js`**: it
     works without one, made on the spot with the window standing still.
+  - **What a kept month was built from may not change under it**: the design's
+    count (`of`) changes with the design, and anything else that changes a
+    build calls `keptForget()`.
   - **A builder that leaves something in a name at the top of a chunk** leaves
     it to its own month: the name goes in `28i-stands.js`' table
     (`tests/test_stands.py` reads the code and says which is missing). A long
