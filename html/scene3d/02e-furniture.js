@@ -125,6 +125,28 @@ function furnitureFirePit(s) {
   return g;
 }
 
+// A bench is seventeen solids and the fire ring eighteen, and the graphics card
+// was told of every one: the example park's twelve benches were a fifth of all
+// it drew in a frame, and again for their shadows (V4.91, F400). So what is of
+// one look is one mesh, wherever in the yard it stands. `made`: each one's own
+// group, standing where it stands.
+function furnitureJoined(group, made) {
+  const by = new Map();
+  for (const g of made) {
+    g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = o.material, look = [o.name, m.color.getHex(), m.roughness, m.metalness, m.side].join('|');
+      o.geometry.applyMatrix4(o.matrixWorld);
+      if (!by.has(look)) by.set(look, []);
+      by.get(look).push(o);
+    });
+  }
+  for (const all of by.values()) {
+    _furniturePart(group, all.length > 1 ? mergeGeometries(all.map((o) => o.geometry), false) : all[0].geometry, all[0].material, all[0].name, 0, 0, 0);
+  }
+}
+
 // What buildStructures draws for `s` (a scene structure record), or null for
 // an object that has a model or a box: turned to its bearing as
 // glbStructure turns a model.

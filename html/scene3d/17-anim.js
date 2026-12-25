@@ -134,7 +134,7 @@ function pickInstance(clientX, clientY) {
   const ptr = new THREE.Vector2(
     ((clientX - rect.left) / rect.width) * 2 - 1,
     -((clientY - rect.top) / rect.height) * 2 + 1);
-  const ray = new THREE.Raycaster();
+  const ray = pickingRay();
   ray.setFromCamera(ptr, camera);
   const meshes = [];
   plantsGroup.traverse((o) => {

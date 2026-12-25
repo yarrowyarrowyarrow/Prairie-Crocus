@@ -36,7 +36,7 @@ let _ghost = null;
 // clicked, which looks almost right and is the reason it is written down here.
 const _GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _hitPoint = new THREE.Vector3();
-const _editRay = new THREE.Raycaster();
+const _editRay = pickingRay();
 const _editPtr = new THREE.Vector2();
 
 // Where a click meets the ground. Until V3.04 this was a horizontal plane at

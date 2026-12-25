@@ -469,18 +469,19 @@ function lightBlooms() {
 // this out with the splat code it sat between, and every scene push threw here,
 // after the plants and before the sun, the shadows and the camera (V3.37).
 function buildStructures(group, structures, month) {
+  const own = [];
   for (const s of structures || []) {
     if (s.on_wall && buildWallObject(group, s, month)) continue;  // 02d, V3.76
     // A bench and the fire pit are drawn by the viewer (02e-furniture.js,
     // V4.29), the rest from their Blender models (09-models.js), and a box as
     // the fallback.
-    const glb = (typeof furnitureFor === 'function' && furnitureFor(s))
-      || (window.glbStructure && window.glbStructure(s));
+    const solids = typeof furnitureFor === 'function' && furnitureFor(s);
+    const glb = solids || (window.glbStructure && window.glbStructure(s));
     if (glb) {
       glb.position.set(s.x, terrainHeightAt(s.x, s.y, lastTerrain), -s.y);
       glb.userData.structId = s.struct_id;            // probes find it by this
       structureWinter(glb, month);
-      group.add(glb);
+      if (solids) own.push(solids); else group.add(glb);
       continue;
     }
     const size = Math.max(0.3, s.size_m || 1), h = Math.max(0.3, s.height_m || 1);
@@ -493,6 +494,7 @@ function buildStructures(group, structures, month) {
     mesh.userData.structId = s.struct_id;
     group.add(mesh);
   }
+  if (own.length) furnitureJoined(group, own);                 // V4.91, 02e-furniture.js
 }
 
 // Winter on a structure (V3.70): its water ices and its soft or flat parts take

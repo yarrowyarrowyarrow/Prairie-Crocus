@@ -422,7 +422,7 @@ function stepNearBlooms(t) {
         if (!N.shown.has(i)) { c.mesh.geometry.attributes.aGone.setX(c.i, 1); touched.add(c.mesh); }
       }
       for (const mesh of touched) mesh.geometry.attributes.aGone.needsUpdate = true;
-      for (const pool of N.pools.values()) if (pool.instanceColor) pool.instanceColor.needsUpdate = true;
+      for (const pool of N.pools.values()) if ((pool.visible = pool.count > 0) && pool.instanceColor) pool.instanceColor.needsUpdate = true;
       N.shown = now;
     }
   }

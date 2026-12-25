@@ -227,7 +227,7 @@ function closeTheCanvas() {
     if (renderer.shadowMap !== shadows) {   // three.js makes another for a card that came back
       shadows = renderer.shadowMap;
       const cast = shadows.render;
-      shadows.render = function (...what) { cast.apply(this, what); sayDepthAgain(); };
+      shadows.render = function (...what) { if (typeof castShadows === 'function') castShadows(cast, this, what); else cast.apply(this, what); sayDepthAgain(); };
     }
     sayDepthAgain();
     draw.apply(this, of);
@@ -282,7 +282,9 @@ scene.add(camera);
 // (so you can tell what a bug is — "Bumble bee · nectar on Wild Bergamot"), then
 // fall back to the instanced plant meshes (each carries userData.pick = [name
 // per instance]). Throttled; flower point-sprites aren't pickable.
-const _ray = new THREE.Raycaster();
+const CASTS_ONLY = 1;                    // the layer of what is drawn for its shadow and not for the picture (V4.91, 01f-casts.js)
+function pickingRay() { const r = new THREE.Raycaster(); r.layers.enable(CASTS_ONLY); return r; }      // (a click finds that too)
+const _ray = pickingRay();
 const _ptr = new THREE.Vector2();
 let _lastPick = 0;
 // Forward-declared here (the FIRST chunk) though it's built in 07-wildlife.js:

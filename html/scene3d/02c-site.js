@@ -392,6 +392,37 @@ function buildLines(group, lines, terrain, month) {
         hedgeColour(key, month), 'hedges:' + key);
 }
 
+// ── one drawing for all of a kind ──────────────────────────────────────────
+
+// The example park has fifty-three beds and forty-seven lengths of gravel, and
+// the graphics card was told of each in every frame (V4.91, F400). Those of one
+// material are one mesh, each painted where the first of them was. So one may only
+// go forward past what it does not touch: what is painted between them lies
+// over the one and under the other. `userData.areas` says what a joined one was,
+// for a probe.
+function surfacesJoined(group) {
+  const kind = (o) => [o.material.uuid, !!o.geometry.index].concat(Object.keys(o.geometry.attributes).sort()).join();
+  const apart = (a, b) => a.max.x < b.min.x || b.max.x < a.min.x || a.max.z < b.min.z || b.max.z < a.min.z;
+  const painted = [];                    // in order: {kind, all: [mesh], boxes: [Box3]}
+  for (const o of group.children.filter((c) => c.isMesh && c.visible && c.renderOrder < 0).sort((a, b) => a.renderOrder - b.renderOrder)) {
+    const flat = /^(surface:|street:|strip$)/.test(o.name) && !Array.isArray(o.material) && !o.material.transparent && o.name !== 'surface:water';
+    const box = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position), mine = flat && kind(o);
+    let at = painted.length - 1;
+    while (flat && at >= 0 && painted[at].kind !== mine && painted[at].boxes.every((b) => apart(b, box))) at--;
+    if (flat && at >= 0 && painted[at].kind === mine) { painted[at].all.push(o); painted[at].boxes.push(box); }
+    else painted.push({ kind: mine, all: [o], boxes: [box] });
+  }
+  for (const { all: [first, ...rest] } of painted) {
+    const all = [first].concat(rest), geo = rest.length ? mergeGeometries(all.map((o) => o.geometry), false) : null;
+    if (!geo) continue;
+    let from = 0;
+    first.userData.areas = all.map((o) => { const at = from; from += o.geometry.attributes.position.count; return { name: o.name, order: o.renderOrder, from: at }; });
+    for (const o of all) o.geometry.dispose();
+    for (const o of rest) group.remove(o);
+    first.geometry = geo;
+  }
+}
+
 // ── everything on the ground ────────────────────────────────────────────────
 
 function buildSite(group, sc) { atOnce(siteSteps(group, sc)); }       // 04-quality.js
@@ -439,6 +470,8 @@ function* siteSteps(group, sc) {
   if (typeof buildLitter === 'function') buildLitter(group, sc);     // V4.83
   yield;
   if (typeof buildSnow === 'function') yield* snowSteps(group, sc);  // V4.83
+  yield;
+  surfacesJoined(group);
 }
 
 // ── the outline ─────────────────────────────────────────────────────────────

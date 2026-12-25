@@ -16,6 +16,8 @@ window.SCENE3D_CHUNKS = [
   // the shadow map over the yard (F265, F187). After 01d-season.js, whose
   // ground it reflects.
   'scene3d/01e-light.js',
+  // V4.91 (F400): a shadow that has not moved is not drawn again. After the light it is cast by.
+  'scene3d/01f-casts.js',
   'scene3d/02-plants.js',
   // V3.45: what the ground is, the lines on it, the street and the houses
   // (F262). After 02-plants.js for terrainHeightAt and the ground's textures.

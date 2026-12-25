@@ -935,11 +935,11 @@ function stepWoodyParts(t, still) {
       }
       for (const i of S.shown) if (!now.has(i)) gone(S.items[i], 0);
       for (const b of S.buckets) {
-        for (const lod of [1, 2]) if (b.pool[lod]) for (const mesh of b.pool[lod].meshes) mesh.count = b.pool[lod].used;
+        for (const lod of [1, 2]) if (b.pool[lod]) for (const mesh of b.pool[lod].meshes) mesh.visible = (mesh.count = b.pool[lod].used) > 0;
       }
       if (S.twigs) {
         const mesh = S.twigs.mesh;
-        mesh.count = S.twigs.used;
+        mesh.visible = (mesh.count = S.twigs.used) > 0;
         for (const a of [mesh.geometry.attributes.aHost, mesh.geometry.attributes.aAt, mesh.instanceColor]) if (a) a.needsUpdate = true;
       }
       for (const mesh of touched) mesh.geometry.attributes.aGone.needsUpdate = true;

@@ -791,8 +791,8 @@ function* handLayerSteps(list, month, year, terrain, all) {
     b.count = total; b.far = {}; b.near = null; b.ref = null;
     b.crowd = crowd && !b.model.afloat ? new THREE.InstancedBufferAttribute(new Float32Array(2 * total), 2) : null;
     // From a distance: pictures of the whole plant on a card (15ia-handcards.js),
-    // in the leaf colour of this month. With them the light plant is drawn as
-    // nothing from the start, and stays the shadow and the handle. What floats
+    // in the leaf colour of this month. With them the light plant is only its
+    // shadow and the handle (castsOnly, 01f-casts.js). What floats
     // has none: a card faces the eye, and half of it would be under the water.
     const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, handSheetColour(b, month)) : null;
     b.card = null;
@@ -807,6 +807,7 @@ function* handLayerSteps(list, month, year, terrain, all) {
       const mesh = instancedMesh(_hdOwn(far[part], total, cards ? 1 : 0, b.crowd), total, handMaterial(part, b.surf, false, b.model),
                                  part !== 'fuzz');
       mesh.userData.part = 'hand_' + part; mesh.renderOrder = handOrder(part);
+      if (cards) castsOnly(mesh);
       b.far[part] = mesh;
       b.ref = b.ref || mesh;
     }
@@ -954,8 +955,8 @@ function stepHandModels(t, still) {
       for (const mesh of touched) mesh.geometry.attributes.aGone.needsUpdate = true;
       for (const b of H.buckets) {
         if (!b.near) continue;
-        for (const part of HAND_PARTS) {
-          if (b.near[part] && b.near[part].instanceColor) b.near[part].instanceColor.needsUpdate = true;
+        for (const mesh of HAND_PARTS.map((part) => b.near[part])) {
+          if (mesh && (mesh.visible = mesh.count > 0) && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }
       }
       H.shown = now;

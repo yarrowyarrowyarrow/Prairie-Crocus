@@ -1,0 +1,157 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings (THREE and friends are
+// globals set by the bootstrap). Do not add ES `import`/`export` here.
+//
+// ── A shadow that has not moved is not drawn again (V4.91, F400) ────────────
+//
+// The sun's shadows are drawn into a map whose frame is fixed on the yard
+// (01e-light.js): it goes by the sun and by what stands, not by the eye, and no
+// plant sways in it. Until V4.91 it was drawn afresh in every frame all the
+// same. In the example park that was 914 of a frame's 1,921 drawings, each of
+// them just what the frame before had drawn, and a graphics card is kept waiting
+// by the drawings it is told of, not by their size.
+//
+// So the map is kept, and drawn again when something that casts has changed.
+// What goes on moving is drawn by itself over a copy of the rest: the walker's
+// own figure, which breathes where it stands, the plants that lean as he goes
+// by, a year's growth.
+//
+// Nobody has to say that a thing has moved. Every frame looks through all that
+// casts: where it is, how many of it there are, its shape and what it wears, and
+// whether any of those has been written since. That is a tenth of a millisecond
+// for the park's thousand. The one thing it cannot see is a depth material
+// whose own numbers change while it stays the same material (`cut.depth`,
+// 03d-woody.js and 22f-spraylook.js: theirs do not); whoever makes one that does
+// must call castsAgain().
+//
+// And what is drawn for its shadow and nothing else is not drawn into the
+// picture (CASTS_ONLY, 01-core.js; castsOnly, below).
+
+const CASTS = {
+  on: true,                // (off: every frame draws all of them, as it did)
+  rest: 500,               // ms since it last moved until a thing is one of the still ones again
+  again: 1500,             // and since those were last drawn, where it is only for its sake
+};
+const _cs = {
+  of: null, given: null,   // whose map it is (three.js makes another for a card that came back), and the one it was last given
+  still: null, over: null, // the map of what stands still, and that with what moves drawn over it
+  stale: true, at: 0,      // the still ones have to be drawn again; when they last were
+  rec: new Map(),          // what casts -> how it was when it was last looked at
+  turn: 0, seen: 0,
+  moving: [], tops: [],    // what moves, and those of it that hang on nothing else that does
+  sun: [], laid: false,
+  frames: { kept: 0, over: 0, still: 0 },      // how many frames drew nothing, what moves over the rest, and the rest again
+};
+
+// Whatever is known of the map is not so any more.
+function castsAgain() { _cs.stale = true; }
+
+// The sun, the frame it is cast into and the size of the map: has any of it changed?
+function _csSun(map) {
+  const s = sun.shadow, c = s.camera, a = sun.matrixWorld.elements, b = sun.target.matrixWorld.elements;
+  const now = [a[12], a[13], a[14], b[12], b[13], b[14], c.left, c.right, c.top, c.bottom, c.near, c.far, c.zoom, s.mapSize.x, s.mapSize.y, map.type];
+  const same = now.every((v, i) => v === _cs.sun[i]);
+  _cs.sun = now;
+  return !same;
+}
+
+// ── what casts, and whether it has changed ──────────────────────────────────
+class CastSeen {           // how a thing was when it was last looked at
+  constructor() {
+    this.where = new Float64Array(16).fill(NaN);
+    this.shape = this.at3 = this.index = this.wears = this.map = this.cut = this.dark = null;
+    this.from = this.to = this.many = this.each = this.wrote = this.wore = 0;
+    this.at = 0; this.turn = 0; this.moves = false;
+  }
+}
+// How what a mesh wears stands, as far as its shadow goes, and how often that has been written: a number.
+function _csWorn(m) {
+  if (m.isMaterial) return 8 * (m.version + (m.map ? m.map.version : 0) + (m.alphaMap ? m.alphaMap.version : 0)) + 2 * m.side + (m.visible ? 1 : 0) + m.alphaTest / 2;
+  let n = 0;
+  for (const one of m) n = 3 * n + _csWorn(one) + 97 * one.id + 31 * (one.map ? one.map.id : 0);
+  return n;
+}
+// Is `o` other than it was when `r` was written? `r` says how it is now. (A few hundred of these to a frame: so one long question.)
+function _csChanged(o, r) {
+  const at = o.matrixWorld.elements, was = r.where, g = o.geometry, p = g.attributes.position, x = g.index, d = g.drawRange, m = o.material, k = o.customDepthMaterial || null;
+  const each = o.instanceMatrix ? o.instanceMatrix.version : 0, wrote = (p.version || 0) + (x ? x.version : 0) + (k ? k.version : 0), wore = _csWorn(m);
+  const many = o.count === undefined ? g.instanceCount || 0 : o.count, map = m.map || null, cut = m.alphaMap || null;
+  let same = r.each === each && r.many === many && r.shape === g && r.wears === m && r.wore === wore && r.wrote === wrote && r.at3 === p && r.index === x
+    && r.from === d.start && r.to === d.count && r.dark === k && r.map === map && r.cut === cut;
+  for (let i = 0; same && i < 16; i++) same = was[i] === at[i];
+  if (same) return false;
+  was.set(at);
+  r.each = each; r.many = many; r.shape = g; r.wears = m; r.wore = wore; r.wrote = wrote; r.at3 = p; r.index = x; r.from = d.start; r.to = d.count; r.dark = k; r.map = map; r.cut = cut;
+  return true;
+}
+// All that would be drawn into the map now, as three.js goes through it. `back`: what has rested may go back among the still ones.
+function _csLook(o, camera, now, back, under) {
+  if (o.visible === false) return;
+  if (o.castShadow && (o.isMesh || o.isLine || o.isPoints) && o.layers.test(camera.layers)) {
+    let r = _cs.rec.get(o);
+    if (!r) { _cs.rec.set(o, r = new CastSeen()); _csChanged(o, r); _cs.stale = true; }
+    else if (_csChanged(o, r)) { r.at = now; if (!r.moves) r.moves = _cs.stale = true; }
+    else if (r.moves && back && now - r.at > CASTS.rest) { r.moves = false; _cs.stale = true; }
+    r.turn = _cs.turn; _cs.seen++;
+    if (r.moves) { _cs.moving.push(o); if (!under) _cs.tops.push(o); under = true; }
+  }
+  const kids = o.children;
+  for (let i = 0; i < kids.length; i++) _csLook(kids[i], camera, now, back, under);
+}
+
+// ── the map ─────────────────────────────────────────────────────────────────
+// In place of three.js's own drawing of it, which is `cast` (01-core.js): `map`
+// is its WebGLShadowMap, and `of` what that was called with.
+function castShadows(cast, map, of) {
+  const [lights, root, camera] = of, mask = camera.layers.mask, ours = root === scene && lights.length === 1 && lights[0] === sun;
+  camera.layers.enable(CASTS_ONLY);
+  try {
+    if (!ours || !CASTS.on) { if (lights.includes(sun)) castsAgain(); cast.apply(map, of); }
+    else if (map.enabled && (map.autoUpdate || map.needsUpdate)) _csDraw(cast, map, of, performance.now());
+  } finally { camera.layers.mask = mask; }
+}
+function _csDraw(cast, map, of, now) {
+  const shadow = sun.shadow, camera = of[2];
+  if (_cs.of !== map) { _cs.of = map; _cs.stale = true; }
+  if (shadow.map !== _cs.given) {        // somebody threw it away, for one of another size (28-adapt.js)
+    for (const m of [_cs.still, _cs.over]) if (m && m !== shadow.map) m.dispose();
+    _cs.still = shadow.map; _cs.over = null; _cs.stale = true;
+  }
+  if (_csSun(map) || !_cs.still) _cs.stale = true;
+  _cs.turn++; _cs.seen = 0; _cs.moving.length = _cs.tops.length = 0;
+  _csLook(scene, camera, now, _cs.stale || now - _cs.at > CASTS.again, false);
+  if (_cs.rec.size !== _cs.seen) for (const [o, r] of _cs.rec) if (r.turn !== _cs.turn) { _cs.rec.delete(o); if (!r.moves) _cs.stale = true; }
+  _cs.frames[_cs.stale ? 'still' : _cs.tops.length ? 'over' : 'kept']++;
+  if (_cs.stale) {
+    shadow.map = _cs.still;              // (three.js makes one where there is none)
+    for (const o of _cs.moving) o.castShadow = false;
+    try { cast.apply(map, of); } finally { for (const o of _cs.moving) o.castShadow = true; }
+    _cs.still = shadow.map; _cs.stale = false; _cs.at = now;
+  }
+  if (_cs.tops.length) {
+    const clear = renderer.clear;
+    shadow.map = _cs.over;
+    renderer.clear = () => _csLay(_cs.still, shadow.map);         // what stands still is what this one begins as
+    try { cast.call(map, of[0], { visible: true, layers: camera.layers, children: _cs.tops }, camera); } finally { renderer.clear = clear; }
+    _cs.over = shadow.map;
+  } else shadow.map = _cs.still;
+  _cs.given = shadow.map;
+}
+// One map copied into another, its depths too: `to` is being drawn into.
+function _csLay(from, to) {
+  const gl = renderer.getContext(), of = (t) => renderer.properties.get(t).__webglFramebuffer, first = !_cs.laid;
+  if (first) for (let i = 0; i < 8 && gl.getError(); i++);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, of(from));
+  gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, of(to));
+  _cs.laid = true;
+  if (first && gl.getError()) CASTS.on = false;                   // a card that cannot: all of them in every frame, then
+}
+
+// `mesh` is here for its shadow, and for whoever clicks on it: in the picture it
+// is drawn as nothing. It is drawn so once, that its program and its numbers are
+// there when something near the eye is drawn with them, and then not again.
+function castsOnly(mesh) {
+  mesh.onAfterRender = function () { this.layers.set(CASTS_ONLY); delete this.onAfterRender; };
+}
