@@ -140,8 +140,7 @@ class TheCameraMoves(unittest.TestCase):
     def test_a_flower_in_bloom_has_a_halo_and_no_beam(self):
         b = self.m["bee"]
         self.assertEqual(b["beacons"], 3)
-        self.assertEqual(b["halos"], 3)
-        self.assertEqual((b["beams"], b["cylinders"]), (0, 0))
+        self.assertEqual(b["marks"], {"markers": 3})
 
     def test_the_ground_and_the_street_fade_and_their_shader_compiles(self):
         g = self.m["ground"]

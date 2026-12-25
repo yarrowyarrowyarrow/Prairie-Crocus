@@ -792,7 +792,7 @@ function* handLayerSteps(list, month, year, terrain, all) {
     b.crowd = crowd && !b.model.afloat ? new THREE.InstancedBufferAttribute(new Float32Array(2 * total), 2) : null;
     // From a distance: pictures of the whole plant on a card (15ia-handcards.js),
     // in the leaf colour of this month. With them the light plant is only its
-    // shadow and the handle (castsOnly, 01f-casts.js). What floats
+    // shadow and the handle (castsOnly, 01f-still.js). What floats
     // has none: a card faces the eye, and half of it would be under the water.
     const cards = typeof handCardsFor === 'function' && !b.model.afloat ? handCardsFor(b, handSheetColour(b, month)) : null;
     b.card = null;

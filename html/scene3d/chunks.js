@@ -16,8 +16,9 @@ window.SCENE3D_CHUNKS = [
   // the shadow map over the yard (F265, F187). After 01d-season.js, whose
   // ground it reflects.
   'scene3d/01e-light.js',
-  // V4.91 (F400): a shadow that has not moved is not drawn again. After the light it is cast by.
-  'scene3d/01f-casts.js',
+  // V4.92 (F400): what stands still is not worked out again, neither its shadow
+  // nor its place. After the light it is cast by.
+  'scene3d/01f-still.js',
   'scene3d/02-plants.js',
   // V3.45: what the ground is, the lines on it, the street and the houses
   // (F262). After 02-plants.js for terrainHeightAt and the ground's textures.
@@ -79,6 +80,9 @@ window.SCENE3D_CHUNKS = [
   // V4.34 (F357): the bee, butterfly and moth you fly as, built from their
   // parts. Called from 06-fly.js's ensureAvatar and 21-critters.js at run time.
   'scene3d/06c-flyer.js',
+  // V4.92 (F400): the markers over the flowers it can drink from, one drawing for
+  // all of them. Called from 06-fly.js at run time.
+  'scene3d/06d-markers.js',
   'scene3d/07-wildlife.js',
   'scene3d/08-modes.js',
   'scene3d/09-models.js',

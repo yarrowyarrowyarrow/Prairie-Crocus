@@ -236,6 +236,7 @@ function closeTheCanvas() {
 }
 
 const scene = new THREE.Scene();
+scene.matrixAutoUpdate = false;           // it is nowhere but here, or all that stands in it is placed again in every frame (01f-still.js)
 // The gradient sky dome (below) is the backdrop; fog blends the ground plane
 // into its horizon band. Both colours track the sun via updateAtmosphere.
 scene.fog = new THREE.Fog(0xeaf2f8, 380, 1500);
@@ -282,7 +283,7 @@ scene.add(camera);
 // (so you can tell what a bug is — "Bumble bee · nectar on Wild Bergamot"), then
 // fall back to the instanced plant meshes (each carries userData.pick = [name
 // per instance]). Throttled; flower point-sprites aren't pickable.
-const CASTS_ONLY = 1;                    // the layer of what is drawn for its shadow and not for the picture (V4.91, 01f-casts.js)
+const CASTS_ONLY = 1;                    // the layer of what is drawn for its shadow and not for the picture (V4.92, 01f-still.js)
 function pickingRay() { const r = new THREE.Raycaster(); r.layers.enable(CASTS_ONLY); return r; }      // (a click finds that too)
 const _ray = pickingRay();
 const _ptr = new THREE.Vector2();

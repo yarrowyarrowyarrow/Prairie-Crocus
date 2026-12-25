@@ -393,14 +393,18 @@ const shown = async (what, ms) => { const n = told.shown; return until(() => tol
 // 1. A window just opened: the yard first, and what wants its plants waits for them.
 const all = {}; for (const name of ['july', 'july_evening', 'july_night', 'august', 'september', 'october', 'october_noon', 'november']) all[name] = await get(name);
 const july = all.july, later = all.july_evening, noon = all.october_noon, november = all.november, first = shown('the first yard');
+// (Its plants are held back until it has been looked at. On a busy machine the threads had all of them before the page
+// drew its second frame, and a yard with nothing left to wait for is not shown without them: V4.90's run on GitHub.)
+const stepped = aheadStep; aheadStep = (plan, ...more) => { stepped(plan, ...more); plan.moved = performance.now(); return false; };
 permaOfferScene(july);
 permaLookAtPlant(july.plants[0]);
 out.waits = _qkAfter.length;
-await until(() => _qkStandsBare() || !_qkOffer, 'the yard without its plants');
+await until(() => _qkStandsBare(), 'the yard without its plants');
 out.bare = { says: text.textContent, plants: stands(), offered: !!_qkOffer, build: HAND_ASKS.build, busy: quickBusyAt() === Infinity };
 // The hour moved while they are on their way: the light at once, the plants of that hour when they come.
 permaOfferScene(later);
 out.light = { sun: JSON.stringify(lastSceneObj.sun) === JSON.stringify(later.sun), still: _qkStandsBare(), again: HAND_ASKS.build - out.bare.build };
+aheadStep = stepped;
 await first;
 out.first = { says: text.textContent, plants: stands(), builds: HAND_ASKS.build - out.bare.build, scene: lastSceneObj === later, waits: _qkAfter.length,
               threads: _ahThreads && _ahThreads.length, asked: asked(), wrong: [..._ahWrong] };

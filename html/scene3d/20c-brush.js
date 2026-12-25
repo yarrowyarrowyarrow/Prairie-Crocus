@@ -48,8 +48,11 @@ const BRUSH = {
 
 const _BRUSH_INSECTS = new Set(['bee', 'butterfly', 'moth', 'fly', 'beetle']);
 
-let _brush = null;              // {plants: [...], meshes: Map(mesh -> base)}
+let _brush = null;              // {plants: [...], meshes: Map(mesh -> base), near: x, y and the reach squared of each plant}
 let _brushPrevT = 0;
+
+// How near a planting's middle he brushes it, m.
+function brushReach(p) { return Math.max(0.15, (Number(p.canopy_m) || 0) / 2) + BRUSH.reach; }
 
 // The lean a planting wants with the walker at (wx, wy) in scene metres
 // (y north): {x, y} away from him in scene axes, as an angle in radians.
@@ -58,7 +61,7 @@ function leanWanted(p, wx, wy) {
   if (!(h > 0) || h > BRUSH.tallest) return { x: 0, y: 0 };
   const dx = p.x - wx, dy = p.y - wy;
   const d = Math.hypot(dx, dy);
-  const r = Math.max(0.15, (Number(p.canopy_m) || 0) / 2) + BRUSH.reach;
+  const r = brushReach(p);
   if (d >= r) return { x: 0, y: 0 };
   // The nearer, the further over; a plant he stands in leans away from his
   // way through it rather than in no direction at all.
@@ -96,7 +99,7 @@ function _brushIndex() {
   const byId = new Map(), all = [];
   for (const p of sc.plants || []) {
     if (p.plant_id == null || !standing(p) || !(Number(p.height_m) <= BRUSH.tallest)) continue;
-    const e = { p: p, sx: { a: 0, v: 0 }, sy: { a: 0, v: 0 }, inst: [], moving: false,
+    const e = { p: p, sx: { a: 0, v: 0 }, sy: { a: 0, v: 0 }, inst: [], moving: false, ax: 0, ay: 0,
                 gx: p.x, gy: terrainHeightAt(p.x, p.y, lastTerrain), gz: -p.y };
     const k = String(p.plant_id);
     if (!byId.has(k)) byId.set(k, []);
@@ -120,6 +123,7 @@ function _brushIndex() {
     if (used) _brush.meshes.set(o, o.instanceMatrix.array.slice());
   });
   for (const e of all) { delete e.p._brush; if (e.inst.length) _brush.plants.push(e); }
+  _brush.near = Float64Array.from(_brush.plants.flatMap((e) => [e.p.x, e.p.y, brushReach(e.p) ** 2]));
   return _brush;
 }
 
@@ -153,16 +157,23 @@ function _leanPlants(dt, walker) {
   if (!B.plants.length) return;
   const touched = new Set();
   const wx = walker ? walker.position.x : 0, wy = walker ? -walker.position.z : 0;
-  for (const e of B.plants) {
-    const want = walker ? leanWanted(e.p, wx, wy) : { x: 0, y: 0 };
+  for (let i = 0; i < B.plants.length; i++) {
+    // (He is near a few of them, and in the park there are two thousand: V4.92.)
+    const e = B.plants[i], dx = B.near[3 * i] - wx, dy = B.near[3 * i + 1] - wy, by = walker && dx * dx + dy * dy < B.near[3 * i + 2];
+    if (!by && !e.moving) continue;
+    const want = by ? leanWanted(e.p, wx, wy) : { x: 0, y: 0 };
     if (!e.moving && want.x === 0 && want.y === 0) continue;
     springStep(e.sx, want.x, dt);
     springStep(e.sy, want.y, dt);
     const still = want.x === 0 && want.y === 0 && Math.abs(e.sx.a) + Math.abs(e.sy.a) < 2e-3
       && Math.abs(e.sx.v) + Math.abs(e.sy.v) < 2e-3;
     if (still) { e.sx.a = e.sx.v = e.sy.a = e.sy.v = 0; }
-    _applyLean(e, touched);
     e.moving = !still;
+    // While he stands among them it leans as far as it will: a tenth of a
+    // millimetre at its top is not written, nor its shadow drawn, again (V4.92).
+    if (!still && Math.abs(e.sx.a - e.ax) + Math.abs(e.sy.a - e.ay) < 1e-4) continue;
+    _applyLean(e, touched);
+    e.ax = e.sx.a; e.ay = e.sy.a;
   }
   for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true;
 }

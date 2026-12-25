@@ -395,7 +395,7 @@ function buildLines(group, lines, terrain, month) {
 // ── one drawing for all of a kind ──────────────────────────────────────────
 
 // The example park has fifty-three beds and forty-seven lengths of gravel, and
-// the graphics card was told of each in every frame (V4.91, F400). Those of one
+// the graphics card was told of each in every frame (V4.92, F400). Those of one
 // material are one mesh, each painted where the first of them was. So one may only
 // go forward past what it does not touch: what is painted between them lies
 // over the one and under the other. `userData.areas` says what a joined one was,

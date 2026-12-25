@@ -127,7 +127,7 @@ function furnitureFirePit(s) {
 
 // A bench is seventeen solids and the fire ring eighteen, and the graphics card
 // was told of every one: the example park's twelve benches were a fifth of all
-// it drew in a frame, and again for their shadows (V4.91, F400). So what is of
+// it drew in a frame, and again for their shadows (V4.92, F400). So what is of
 // one look is one mesh, wherever in the yard it stands. `made`: each one's own
 // group, standing where it stands.
 function furnitureJoined(group, made) {

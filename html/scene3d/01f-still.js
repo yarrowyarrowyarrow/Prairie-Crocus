@@ -3,27 +3,32 @@
 // it shares the global scope with its siblings (THREE and friends are
 // globals set by the bootstrap). Do not add ES `import`/`export` here.
 //
-// ── A shadow that has not moved is not drawn again (V4.91, F400) ────────────
+// ── What stands still is not worked out again (V4.92, F400) ─────────────────
 //
-// The sun's shadows are drawn into a map whose frame is fixed on the yard
-// (01e-light.js): it goes by the sun and by what stands, not by the eye, and no
-// plant sways in it. Until V4.91 it was drawn afresh in every frame all the
-// same. In the example park that was 914 of a frame's 1,921 drawings, each of
-// them just what the frame before had drawn, and a graphics card is kept waiting
-// by the drawings it is told of, not by their size.
+// A yard stands still but for its wind, which the graphics card works out by
+// itself. Until V4.92 every frame did all of it over regardless, and a card is
+// kept waiting by the drawings it is told of, not by their size: the owner's
+// was busy for a sixth of the time while the example park went at 35 frames a
+// second (24 December). Two things are kept here from one frame to the next.
 //
-// So the map is kept, and drawn again when something that casts has changed.
-// What goes on moving is drawn by itself over a copy of the rest: the walker's
-// own figure, which breathes where it stands, the plants that lean as he goes
-// by, a year's growth.
+// ITS SHADOW. The sun's shadows are drawn into a map whose frame is fixed on the
+// yard (01e-light.js): it goes by the sun and by what stands, not by the eye, and
+// no plant sways in it. So it is drawn again when something that casts has
+// changed. What goes on moving is drawn by itself over a copy of the rest: the
+// walker's own figure, which breathes where it stands, the plants that lean as
+// he goes by, a year's growth. It was 914 of the park's 1,921 drawings.
 //
-// Nobody has to say that a thing has moved. Every frame looks through all that
-// casts: where it is, how many of it there are, its shape and what it wears, and
-// whether any of those has been written since. That is a tenth of a millisecond
-// for the park's thousand. The one thing it cannot see is a depth material
-// whose own numbers change while it stays the same material (`cut.depth`,
-// 03d-woody.js and 22f-spraylook.js: theirs do not); whoever makes one that does
-// must call castsAgain().
+// Nobody has to say that a thing has moved: every frame looks through all that
+// casts (where it is, how many of it there are, its shape and what it wears, and
+// whether any of those has been written since), 0.3 ms for the park's nine hundred.
+// The one thing it cannot see is a depth material whose own numbers change
+// while it stays the same material (`cut.depth`, 03d-woody.js and
+// 22f-spraylook.js: theirs do not); whoever makes one that does must call
+// castsAgain().
+//
+// ITS PLACE. three.js works out where every object is from its position, turn and
+// size in every frame. Nothing of the design moves as an object once it stands
+// (standsStill, at the foot).
 //
 // And what is drawn for its shadow and nothing else is not drawn into the
 // picture (CASTS_ONLY, 01-core.js; castsOnly, below).
@@ -154,4 +159,25 @@ function _csLay(from, to) {
 // there when something near the eye is drawn with them, and then not again.
 function castsOnly(mesh) {
   mesh.onAfterRender = function () { this.layers.set(CASTS_ONLY); delete this.onAfterRender; };
+}
+
+// ── its place ───────────────────────────────────────────────────────────────
+// `group` is the design that has just been put down (permaSetScene, 05-flowers.js).
+// The walker, the animals, the flyer's markers, the rings and the labels are in
+// groups of their own, and a plant that leans or grows is written into its
+// mesh's own numbers: so nothing in here moves in Look, Walk or Fly, and each of
+// the park's thousand has its place for good. What is added to it later is
+// worked out in every frame, as three.js does, until the next scene. A thing
+// that is to move after all says so itself: `matrixAutoUpdate = true`.
+function standsStill(group) {
+  group.updateMatrixWorld(true);
+  group.traverse((o) => { o.matrixAutoUpdate = false; if (o.children.length) o.updateMatrixWorld = _stillPlaces; });
+}
+function _stillPlaces(all) {
+  if (all || this.matrixAutoUpdate || this.matrixWorldNeedsUpdate) { THREE.Object3D.prototype.updateMatrixWorld.call(this, all); return; }
+  const kids = this.children;
+  for (let i = 0; i < kids.length; i++) {
+    const o = kids[i];
+    if (o.matrixAutoUpdate || o.matrixWorldNeedsUpdate || o.children.length) o.updateMatrixWorld(false);
+  }
 }

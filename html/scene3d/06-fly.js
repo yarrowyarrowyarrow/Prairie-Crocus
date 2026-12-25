@@ -18,8 +18,8 @@ let beeTargetIds = new Set();            // String(plant_id) of the adult nectar
 let beeHostIds = new Set();              // String(plant_id) of larval host plants (leps)
 let beeLabel = '';                       // display name of the chosen creature (HUD)
 let beaconGroup = null;
-let beeBeacons = [];                     // [{key,name,pos,core,glow,halo,phase,visited}]
-let beeHosts = [];                       // [{marker,glow,phase}] caterpillar-host markers
+let beeBeacons = [];                     // [{key,pid,name,pos,phase,visited}], drawn by 06d-markers.js
+let beeHosts = [];                       // [{pos,phase}] caterpillar-host markers
 let beeVisited = new Set();              // beacon keys collected this run
 let beeBursts = [];                      // live sparkle bursts [{pts,vel,t0}]
 let beeAuto = null;                      // autopilot target {key,pos} | null
@@ -300,9 +300,6 @@ function rebuildBeacons() {
   if (beeTargetIds.size === 0 && beeHostIds.size === 0) { updateBeeHud(); return; }
   if (!GLOW_TEX) GLOW_TEX = makeGlowTexture();
   if (!HALO_TEX) HALO_TEX = makeHaloTexture();
-  beaconGroup = new THREE.Group();
-  const coreGeo = new THREE.SphereGeometry(0.08, 10, 8);
-  const hostGeo = new THREE.IcosahedronGeometry(0.16, 0);
   for (const p of (lastSceneObj.plants || [])) {
     if ((p.opacity ?? 1) < 0.25) continue;     // not yet present this year
     const pid = String(p.plant_id);
@@ -312,58 +309,27 @@ function rebuildBeacons() {
     if (isNectar) {
       const top = gy + Math.max(0.4, p.height_m || 0.6) + 0.35;
       const pos = new THREE.Vector3(x, top, z);
-      const core = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({
-        color: 0xffd75e, transparent: true, opacity: 0.95 }));
-      core.position.copy(pos);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: GLOW_TEX, color: 0xffc94d, transparent: true, opacity: 0.45,
-        blending: THREE.AdditiveBlending, depthWrite: false }));
-      glow.position.copy(pos); glow.scale.setScalar(0.5);
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: HALO_TEX, color: 0xffcf4a, transparent: true, opacity: 0.9,
-        depthWrite: false }));
-      halo.position.copy(pos); halo.scale.setScalar(0.45);
-      beaconGroup.add(core, glow, halo);
-      const b = { key: pid + '@' + x + ',' + wy, pid,
-                  name: p.common_name || 'flower', pos, core, glow, halo,
-                  phase: (hashPid(p.plant_id) % 100) / 16, visited: false };
-      if (beeVisited.has(b.key)) styleBeaconVisited(b);
-      beeBeacons.push(b);
+      const key = pid + '@' + x + ',' + wy;
+      beeBeacons.push({ key, pid, name: p.common_name || 'flower', pos,
+                        phase: (hashPid(p.plant_id) % 100) / 16, visited: beeVisited.has(key) });
     } else if (beeHostIds.has(pid)) {
       // Caterpillar host: a low green faceted marker + soft green glow. (Skip if
       // this plant is also a live nectar beacon this month — that took priority.)
       const top = gy + Math.min(1.4, Math.max(0.35, (p.height_m || 0.6) * 0.6));
       const pos = new THREE.Vector3(x, top, z);
-      const marker = new THREE.Mesh(hostGeo, new THREE.MeshStandardMaterial({
-        color: 0x6ab04a, roughness: 0.6, emissive: 0x1f4d1a,
-        emissiveIntensity: 0.6, flatShading: true }));
-      marker.position.copy(pos);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: GLOW_TEX, color: 0x8fe06a, transparent: true, opacity: 0.4,
-        blending: THREE.AdditiveBlending, depthWrite: false }));
-      glow.position.copy(pos); glow.scale.setScalar(0.9);
-      beaconGroup.add(marker, glow);
-      beeHosts.push({ marker, glow, pos, phase: (hashPid(p.plant_id) % 100) / 16 });
+      beeHosts.push({ pos, phase: (hashPid(p.plant_id) % 100) / 16 });
     }
   }
   // A vanished autopilot target (its bloom ended on a month change) is dropped.
   if (beeAuto && !beeBeacons.some(b => b.key === beeAuto.key)) beeAuto = null;
+  beaconGroup = flyMarkers(beeBeacons, beeHosts);              // 06d-markers.js
   scene.add(beaconGroup);
   updateBeeHud();
 }
 
-function styleBeaconVisited(b) {
-  b.visited = true;
-  b.core.material.color.set(0x9fd68a);
-  b.core.material.opacity = 0.55;
-  b.glow.material.color.set(0x9fd68a);
-  b.glow.material.opacity = 0.12;
-  b.glow.scale.setScalar(0.45);
-  b.halo.visible = false;
-}
-
 function collectBeacon(b, t) {
-  styleBeaconVisited(b);
+  b.visited = true;
+  markerDrunk();
   beeVisited.add(b.key);
   spawnBurst(b.pos, t);
   if (beeAuto && beeAuto.key === b.key) beeAuto = null;
@@ -742,36 +708,9 @@ function beeStep(t) {
     }
   }
 
-  // Pulse the unvisited glows; float the cores gently. Everything melts away
-  // as the bee arrives (nearFade) — a marker 0.6 m from the camera would
-  // otherwise fill half the screen — and the glow and the halo also dim
-  // with proximity so a close beacon never washes the view white.
-  for (const b of beeBeacons) {
-    const d = camera.position.distanceTo(b.pos);
-    const nearFade = Math.max(0, Math.min(1, (d - 0.7) / 1.1));
-    if (b.visited) {
-      b.core.material.opacity = 0.55 * nearFade;
-      b.glow.material.opacity = 0.12 * nearFade;
-      continue;
-    }
-    const near = Math.max(0.3, Math.min(1, d / 6));
-    const pulse = Math.sin(t * 0.004 + b.phase);
-    b.glow.scale.setScalar(0.5 * near * (1 + 0.12 * pulse));
-    b.glow.material.opacity = 0.45 * Math.max(0.35, Math.min(1, d / 5)) * nearFade;
-    // The halo holds a few pixels' width far off (it grows a little with the
-    // distance) and breathes, so it reads as alive rather than as a sign.
-    b.halo.scale.setScalar((0.34 + Math.min(0.5, d * 0.022)) * (1 + 0.08 * pulse));
-    b.halo.material.opacity = 0.9 * nearFade;
-    b.core.material.opacity = 0.95 * nearFade;
-    b.core.position.y = b.pos.y + Math.sin(t * 0.0035 + b.phase) * 0.08;
-    b.halo.position.y = b.core.position.y;
-  }
-  // Caterpillar-host markers: slow spin + a gentle green pulse.
-  for (const hst of beeHosts) {
-    hst.marker.rotation.y += dt * 0.7;
-    hst.marker.position.y = hst.pos.y + Math.sin(t * 0.003 + hst.phase) * 0.05;
-    hst.glow.scale.setScalar(0.9 * (1 + 0.18 * Math.sin(t * 0.004 + hst.phase)));
-  }
+  // The glows pulse and the cores float; everything melts away as the bee
+  // arrives. Each marker works that out for itself (06d-markers.js).
+  markersNow(t, dt);
 
   if (t - beeHudAt > 200) { beeHudAt = t; updateBeeHud(t); }
 }

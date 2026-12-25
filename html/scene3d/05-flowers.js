@@ -494,7 +494,7 @@ function buildStructures(group, structures, month) {
     mesh.userData.structId = s.struct_id;
     group.add(mesh);
   }
-  if (own.length) furnitureJoined(group, own);                 // V4.91, 02e-furniture.js
+  if (own.length) furnitureJoined(group, own);                 // V4.92, 02e-furniture.js
 }
 
 // Winter on a structure (V3.70): its water ices and its soft or flat parts take
@@ -695,6 +695,7 @@ window.permaSetScene = function (sc) {
   // rebuilding or recompiling anything.
   if (window.applySceneWind) applySceneWind(sc.wind);
   if (!stood) atOnce(sceneSteps(sc));
+  if (typeof standsStill === 'function') standsStill(designGroup);             // 01f-still.js
   if (sc.is_night) setNight();
   else { setDay(); if (sc.sun) setSun(sc.sun.azimuth_deg, sc.sun.altitude_deg); }
   placeShadow(sc);

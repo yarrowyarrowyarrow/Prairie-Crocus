@@ -184,11 +184,9 @@ function measure(w) {
   w.permaSetBeeTargets(['1', '2', '3'], 'Bumble bee', 'bee', [], null);
   w.permaSetBeeMode(true);
   const bs = E('beeBeacons');
-  const geos = [];
-  E('beaconGroup').traverse((o) => { if (o.geometry && !o.isSprite) geos.push(o.geometry.type); });
-  r.bee = { beacons: bs.length, halos: bs.filter((b) => b.halo && b.halo.isSprite).length,
-            beams: bs.filter((b) => b.beam).length,
-            cylinders: geos.filter((g) => /Cylinder/.test(g)).length };
+  const marks = {};
+  E('beaconGroup').children.forEach((o) => { marks[o.name] = o.geometry.instanceCount; });
+  r.bee = { beacons: bs.length, marks };
   w.permaSetBeeMode(false);
 
   // F313: the ground (and the street) fade at the stage, and the patched
