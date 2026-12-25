@@ -18,7 +18,8 @@ as additive fields of the scene (:func:`src.scene_contract.build_scene`):
   community (:data:`GROUND_PALE`, :data:`GROUND_MEADOW`).
 * ``surfaces``: the outline's inside as lawn, then every drawn area by kind.
 * ``lines``: hedges, fences, living fences and windbreaks.
-* ``street``: a sidewalk and a road, only where the street side is known.
+* ``street``: a sidewalk against the yard's own street edge and a road, only
+  where the street side is known.
 * a ``roof`` hint on each building.
 
 **The owner's D3** (13 November 2026): where nothing is recorded, lawn inside

@@ -317,6 +317,27 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
 
+### The sidewalk, the benches and the planted bed (V4.94)
+
+The example park: start screen → Learn → Look at an example park → View → 3D Preview…
+
+- [ ] **In the park → 👁 Look from the street, then from above, beside the map with its aerial photograph.**
+  - Should see: the sidewalk running along the park's west edge with nothing between, every gravel path leading onto it, and the road beyond a strip of boulevard, as on the photograph. Compare with [the sheet](plans/V4.94/street.jpg).
+  - Wrong if: there is a gap between the walk and the park or a path that stops short of it, the walk lies over the park's own ground, or it kinks. The avenue on the park's north side is not drawn: the app knows of one street a yard.
+  - From: [V4.94](plans/V4.94-the-walk-meets-the-paths.md) (F403)
+- [ ] **In a yard of your own whose street side Plan My Yard knows → the same.**
+  - Should see: the walk against your lot's edge, and your front path running onto it. Say so if your own street is not like that (a boulevard between the lot and the walk, or no walk at all): the app has no record of it, and draws the common case.
+  - Wrong if: the walk or the road stands askew to the lot, or runs over a bed.
+  - From: [V4.94](plans/V4.94-the-walk-meets-the-paths.md) (F403)
+- [ ] **In the park → 🚶 Walk → go round to each bench.**
+  - Should see: every one looking at the path you came by or at the fire, standing beside the path, with nothing growing through its seat. Compare with [the sheet](plans/V4.94/benches.jpg).
+  - Wrong if: one shows you its back, or stands on the gravel.
+  - From: [V4.94](plans/V4.94-the-walk-meets-the-paths.md) (F403)
+- [ ] **The bed east of the raised beds, between the south-east path and the wet meadow → Season: April to October, then Year: 0, 5 and 20.**
+  - Should see: a bed that looks as if it belonged there: low flowers at the path, asters, blazingstar and bergamot behind, and woodland plants on its north-east side, where the poplar shades it more each year. Compare with [the sheet](plans/V4.94/bed.jpg).
+  - Wrong if: it looks stuck on, too thick or too thin beside the beds round it, or is bare in summer.
+  - From: [V4.94](plans/V4.94-the-walk-meets-the-paths.md) (F403)
+
 ### Hedges, fences, walls and raised beds up close (V4.82)
 
 One yard holds one of each:

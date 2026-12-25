@@ -248,6 +248,48 @@ class EachIsARealDesign(unittest.TestCase):
                 self.assertTrue(geometry.point_in_ring(lat, lng, ring),
                                 (key, kind, f["properties"].get("label")))
 
+    def test_a_bench_looks_at_something(self):
+        """The owner, of the park, V4.94: *"there are some benches facing the
+        wrong direction"*. Four had their backs to the path that people come
+        along, one stood across a path and one half on another. A bench stands
+        off the paths, looks over the path beside it or at the fire, and
+        nothing grows under it. Its front is to its bearing's right, on the map
+        (html/map/05b-yard.js) and in 3D (html/scene3d/02e-furniture.js)."""
+        import math
+        from shapely.geometry import Point, Polygon
+        from shapely.ops import nearest_points, unary_union
+        from src import yard_kinds
+        from src.projection import Projector
+        for key, (project, _missing) in self.built.items():
+            site = project["properties"]["site_config"]
+            proj = Projector(site["latitude"], site["longitude"])
+            ground = {}
+            for f in project["features"]:
+                kind = yard_kinds.kind_of(f)
+                ring = kind and yard_kinds.footprint_ring(f)
+                if ring:
+                    ground.setdefault(kind.key, []).append(
+                        (f, Polygon([proj.to_xy(la, ln) for ln, la in ring]).buffer(0)))
+            paths = unary_union([g for _f, g in ground.get("path", [])])
+            fires = [g.centroid for _f, g in ground.get("fire_pit", [])]
+            plants = [Point(*proj.to_xy(*f["geometry"]["coordinates"][1::-1]))
+                      for f in project["features"]
+                      if f["properties"]["element_type"] == "plant"]
+            for f, seat in ground.get("bench", []):
+                at = seat.centroid
+                with self.subTest(key, bench=f["geometry"]["coordinates"]):
+                    self.assertLess(seat.intersection(paths).area, 0.02,
+                                    "it stands on a path")
+                    self.assertFalse([p for p in plants if seat.contains(p)],
+                                     "a plant grows under it")
+                    front = float(f["properties"].get("bearing_deg") or 0) + 90
+                    beside = paths.distance(seat) <= 0.5
+                    sights = ([nearest_points(paths, at)[0]] if beside else []) + fires
+                    off = [abs((front - math.degrees(math.atan2(p.x - at.x, p.y - at.y)) + 180) % 360 - 180)
+                           for p in sights]
+                    self.assertTrue(off, "nothing for it to look at")
+                    self.assertLess(min(off), 10, "it looks away")
+
     def test_it_completes_every_getting_started_step(self):
         for key, (project, _missing) in self.built.items():
             self.assertTrue(onboarding.first_step(project)["complete"], key)

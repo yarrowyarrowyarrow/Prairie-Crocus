@@ -40,7 +40,9 @@ FOCUS_PAD_M = 2.0
 #: The smallest extent framed, so one plant is not looked at from 40 cm.
 FOCUS_MIN_SPAN_M = 8.0
 
-#: How far outside the street edge the neighbour stands: a sidewalk's distance.
+#: How far outside the street edge the neighbour stands: at the curb, with the
+#: sidewalk between them and the yard (``scene_site.street`` draws it against the
+#: yard's edge since V4.94, and the road from half a metre behind them).
 STREET_STANDOFF_M = 4.0
 #: Sideways steps tried, in order, when something stands in front of the lens.
 _SIDE_STEPS_M = (0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5, 6.0, -6.0)
@@ -54,7 +56,7 @@ _EYE_CLEAR_M = 1.2
 _NEAR_SHARE = 0.6
 #: A shrub this tall hides the view like a tree does.
 _TALL_SHRUB_M = 2.0
-#: What stands between the sidewalk and the yard (a boulevard tree) has to be
+#: What stands between the curb and the yard (a boulevard tree) has to be
 #: out of the picture altogether, not just off the centre line: 2 m from the
 #: lens a 14 m elm's trunk filled an eighth of the frame from 1.4 m to one side.
 #: The tangent of a little more than half the picture's width (the camera sees

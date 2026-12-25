@@ -75,7 +75,7 @@ class StreetViewTest(unittest.TestCase):
     def test_without_an_outline_there_is_no_street(self):
         self.assertIsNone(V.street_view(None, FRONT_BED, [], 180.0))
 
-    def test_it_stands_a_sidewalk_out_from_the_street_edge(self):
+    def test_it_stands_at_the_curb_of_the_street_edge(self):
         view = V.street_view(LOT, FRONT_BED + BACK_BED, [HOUSE], 180.0)
         ex, ey = view["eye"]
         self.assertAlmostEqual(ey, -18.3 - V.STREET_STANDOFF_M, places=2)
