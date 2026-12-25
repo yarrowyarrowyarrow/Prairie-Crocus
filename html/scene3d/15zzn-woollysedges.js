@@ -9,7 +9,7 @@
 // spikes at its tip and two or three upright female ones well below them. Everything that could differ between the two is in their rows (KINDS).
 //
 // Carex atherodes, Awned Sedge: 1.2 m tall, 0.75 m across, bright green, soft and leafy, its sacs long flasks with two long teeth, set upward like
-// a braid (V4.88). In brackets, the photograph each part was read from.
+// a braid (V4.91). In brackets, the photograph each part was read from.
 //   The body: steep blades 35 to 45 cm long that turn over in their last third (206467018); in a stand, as high as the heads, with several leafy
 //     shoots to each flowering stem (513831559); a blade's foot folded in an M, 10 to 13 mm wide, its sheath's mouth red-brown (559700487: the
 //     sheath's white hairs are not drawn, being thinner than anything seen from a step away).
@@ -126,13 +126,13 @@
   function mace(B, line, long, q, S, C, r) {
     const M = 18, rl = rail(line, M), n = Math.round(long * q.dense), rad = (v) => q.rad * Math.min(1, 0.45 + 4 * v, 0.25 + 2.2 * (1 - v));
     const [low, mid, tip] = S.dry ? C.maleDry : [0, 1, 2].map((j) => mix(C.maleNew[j], C.male[j], S.old));
-    handTube(B.pig, rl.filter((f, i) => i % 3 === 0).map((f) => f.p), (k) => rad(k) * 0.6, 5, lit(low, 0.2), 1);
+    handTube(B.pig, rl.filter((f, i) => i % 3 === 0).map((f) => f.p), (k) => rad(k) * 0.6, 5, lit(mul(low, 0.6), 0.2), 1);
     for (let i = 0; i < n; i++) {
       const v = Math.min(0.97, (i + r()) / n), f = rl[Math.floor(v * M)], az = i * 2.39996 + 0.9 * (r() - 0.5), shag = r() < q.shag * S.old, a = shag ? 0.3 + 0.5 * r() : 0.12 + 0.24 * r();
       const out = add(mul(f.u, Math.cos(az)), mul(f.w, Math.sin(az))), d = add(mul(f.t, Math.cos(a)), mul(out, Math.sin(a))), s = _hdCross(d, out);
-      const at = add(handAlong(line, v).at, mul(out, rad(v) * 0.5)), g = 0.76 + 0.48 * r();
+      const at = add(handAlong(line, v).at, mul(out, rad(v) * 0.62)), g = 0.76 + 0.48 * r();
       const body = mul(mix(low, mid, Math.min(1, 0.25 + 1.2 * r())), g), side = unit(add(s, mul(out, 0.8 * (r() - 0.5))));
-      handKite(B.pig, at, d, side, q.scale[0] * (0.65 + 0.6 * r()), q.scale[1] * (shag ? 0.7 : 1), 0.35, lit(body, 0.55), lit(mix(body, tip, 0.35 + 0.5 * r()), 0.6));
+      handKite(B.pig, at, d, side, q.scale[0] * (0.65 + 0.6 * r()), q.scale[1] * (shag ? 0.7 : 1), 0.35, lit(mul(body, 0.74), 0.45), lit(mix(body, tip, 0.35 + 0.5 * r()), 0.6));
       if (S.old > 0.5 && r() < q.tangle) {
         const go = unit(add(d, add(mul(out, 0.4 + r()), mul(s, 1.4 * (r() - 0.5)))));
         thread(B, add(at, mul(d, 0.003)), go, s, 0.0026 + 0.002 * r(), 0.0004, 2, 2.4 * (r() - 0.5), lit(mul(mix(mid, tip, r()), g), 0.5));
@@ -157,13 +157,13 @@
               threads: [3, 0.9, 2, 0.8, 'stigma'], anth: 1, old: 0.35, gaps: 0 },
     late:   { up: 1, long: 1, size: 0.84, wide: 0.6, plain: true, stand: 0.74, teeth: 0.6, tone: ['late', 'green', 0.15], mixed: 0.4, husk: 0.7,
               threads: [2, 0.8, 2, 0.66, 'withered'], anth: 0, old: 1, gaps: 0 },
-    seed:   { up: 1, long: 1, size: 1, wide: 1, stand: 1, teeth: 1, tone: ['green', 'gold', 0.1], mixed: 0.4, husk: 0.25,
+    seed:   { up: 1, long: 1, size: 1, wide: 1, stand: 1.08, teeth: 1, tone: ['green', 'gold', 0.1], mixed: 0.4, husk: 0.25,
               threads: [1, 0.5, 1, 0.36, 'shrunk'], anth: 0, old: 1, gaps: 0 },
-    ripe:   { up: 1, long: 1, size: 1, wide: 1.06, stand: 1.1, teeth: 1, tone: ['gold', 'tan', 0.2], mixed: 0.8, husk: 0.3,
+    ripe:   { up: 1, long: 1, size: 1, wide: 1.06, stand: 1.26, teeth: 1, tone: ['gold', 'tan', 0.2], mixed: 0.8, husk: 0.3,
               threads: [1, 0.4, 1, 0.36, 'shrunk'], anth: 0, old: 1, gaps: 0.02 },
-    rest:   { up: 1, long: 1, size: 1, wide: 1.06, stand: 1.2, teeth: 1.1, tone: ['tan', 'gold', 0.03], mixed: 0.2, husk: 0.3,
+    rest:   { up: 1, long: 1, size: 1, wide: 1.06, stand: 1.34, teeth: 1.1, tone: ['tan', 'gold', 0.03], mixed: 0.2, husk: 0.3,
               threads: [1, 0.4, 1, 0.34, 'shrunk'], anth: 0, old: 1, gaps: 0.06 },
-    dry:    { up: 0.97, long: 1, size: 0.98, wide: 1, stand: 1.25, teeth: 1.1, tone: ['old', 'tan', 0.12], mixed: 0.3, husk: 0.3,
+    dry:    { up: 0.97, long: 1, size: 0.98, wide: 1, stand: 1.4, teeth: 1.1, tone: ['old', 'tan', 0.12], mixed: 0.3, husk: 0.3,
               threads: [1, 0.3, 1, 0.34, 'shrunk'], anth: 0, old: 1, gaps: 0.14, tan: true, dry: true },
   };
   // The woolly one's: its sacs are full grown in the month its stigmas dry, and brown a month sooner. `burnt`: the share of the upper bracts gone tan.
@@ -171,10 +171,10 @@
     bud:    { tone: ['young', 'green', 0.1], husk: 0.6 },
     flower: { size: 0.9, wide: 1, long: 0.86, stand: 0.8, tone: ['young', 'green', 0.15], husk: 0.3, threads: [3, 0.95, 3, 1, 'stigma'] },
     late:   { size: 0.92, wide: 0.95, plain: false, stand: 0.95, teeth: 1, tone: ['green', 'gold', 0.12], husk: 0.55, threads: [1, 0.8, 2, 0.7, 'withered'], burnt: 0.2 },
-    seed:   { tone: ['gold', 'tan', 0.35], mixed: 0.9, husk: 0.5, burnt: 0.5 },
-    ripe:   { tone: ['tan', 'gold', 0.1], mixed: 0.3, husk: 0.5, burnt: 0.8 },
-    rest:   { tone: ['tan', 'old', 0.5], mixed: 0.6, husk: 0.45 },
-    dry:    { tone: ['old', 'tan', 0.15], husk: 0.4 },
+    seed:   { tone: ['tan', 'gold', 0.24], mixed: 0.6, husk: 0.5, teeth: 1.6, stand: 1.16, burnt: 0.5 },
+    ripe:   { tone: ['tan', 'gold', 0.05], mixed: 0.3, husk: 0.5, teeth: 2, burnt: 0.8 },
+    rest:   { tone: ['tan', 'old', 0.5], mixed: 0.6, husk: 0.45, teeth: 2 },
+    dry:    { tone: ['old', 'tan', 0.15], husk: 0.4, teeth: 2 },
   };
   for (const k in YEAR) FELT[k] = Object.assign({}, YEAR[k], FELT[k]);
   // The shared year, its months of fruit cut in two: green at first, then ripe.
@@ -193,26 +193,26 @@
       green: '#587a3b', stages: YEAR, stage: stage, tall: 1.1,
       shoots: [31, 12], hop: 12, foot: 0.36, stems: [9, 8], top: [0.76, 0.9], low: [0.36, 0.68], lean: 0.1, rad: [0.0036, 0.0012], thatch: 14,
       leaf: { n: [6, 7, 3], from: 0.07, to: [0.7, 0.98], len: [[0, 0.22], [0.5, 0.42], [1, 0.4]], wid: [0.0092, 0.0124],
-              out: [0.1, 0.42], arch: [1.0, 2.5], knee: [0.5, 0.74], tight: 0.5, fold: [0.3, 0.1], steps: 9, sheath: 0.09 },
+              out: [0.08, 0.3], arch: [0.8, 2.5], knee: [0.64, 0.84], tight: 0.3, fold: [0.3, 0.1], steps: 9, sheath: 0.09 },
       fem: { n: [3, 2, 3, 2, 2, 3, 2, 2, 2], len: [[0.03, 0.046], [0.044, 0.068], [0.055, 0.085]], gap: [0.012, 0.012, 0.028], lean: [0.08, 0.16], off: 0.0035 },
       bract: { len: [0.17, 0.26, 0.4], wid: [0.0054, 0.0068, 0.009], out: [0.12, 0.35], arch: [0.7, 2.2] },
-      sac: { len: 0.009, wid: 0.0033, ranks: 8, turn: 3 / 8, step: 0.0044, axis: 0.0011, loose: 0.95, wind: 1.1, teeth: 0.0015, gape: 0.4,
+      sac: { len: 0.0099, wid: 0.0035, ranks: 8, turn: 3 / 8, step: 0.0044, axis: 0.0012, loose: 0.95, wind: 1.1, teeth: 0.002, gape: 0.5,
              rings: [[0.28, 1, 0.8, 0, 4], [0.55, 0.84, 0.74, 0.12, 3], [0.75, 0.22, 0.28, 0.85, 3]], plain: [[0.34, 1, 1, 0, 3], [0.74, 0.34, 0.42, 0.5, 3]],
              stand: [[0, 0.95], [0.14, 0.78], [0.5, 0.62], [0.85, 0.46], [1, 0.1]], husk: [0.0085, 0.0009], curl: [0.0042, 0.00026] },
-      male: { n: [2, 1, 2, 3, 2, 1, 2, 2, 3], len: [0.044, 0.062], less: [0.4, 0.75], rad: 0.0025, dense: 1700, scale: [0.0052, 0.0012], shag: 0.6, tangle: 0.8,
+      male: { n: [2, 1, 2, 3, 2, 1, 2, 2, 3], len: [0.044, 0.062], less: [0.4, 0.75], rad: 0.0025, dense: 3200, scale: [0.006, 0.0023], shag: 0.6, tangle: 0.5,
               stalk: [0.006, 0.02], anthers: 1100 },
       col: { young: ['#6d8a2c', '#8bab3c', '#a9c64a', '#c0d468', '#d5dd98'],
              late: ['#8f8a1e', '#b8ae2c', '#ddcf42', '#e6d75c', '#d9c27c'], green: ['#60791b', '#759623', '#a1bf35', '#b2c74a', '#bfb478'],
-             gold: ['#7a6f18', '#ada426', '#d3c83c', '#dccf5e', '#d0b984'], tan: ['#5c3b30', '#ae7e6e', '#d8a994', '#dfb8a6', '#e4cabb'], old: ['#6e5743', '#a78d6e', '#c8b18e', '#d6c4a5', '#e0d4be'],
+             gold: ['#7a6f18', '#ada426', '#d3c83c', '#dccf5e', '#d0b984'], tan: ['#5a4430', '#ac8a66', '#d2b088', '#dcc29e', '#e4d2b6'], old: ['#6e5743', '#a78d6e', '#c8b18e', '#d6c4a5', '#e0d4be'],
              stigma: '#dfe0ba', withered: '#bfa06a', shrunk: '#94754f', anther: '#efe2a0', straw: '#c2ad84', husk: '#94785a',
-             maleNew: ['#94783e', '#c2a262', '#dfca92'], male: ['#ae8f66', '#d8b484', '#efdab2'], maleDry: ['#8c735c', '#c2a78c', '#dfccb4'] } },
+             maleNew: ['#94783e', '#c2a262', '#dfca92'], male: ['#8f6a3e', '#c89a62', '#ecd6aa'], maleDry: ['#7a6048', '#b89a78', '#dfccb4'] } },
     'carex pellita': {
       green: '#5f7043', stages: FELT, stage: stage, tall: 0.7, drift: 0.5,
       shoots: [53, 20], hop: 20, foot: 0.36, stems: [13, 11], top: [0.7, 0.94], low: [0.14, 0.36], lean: 0.16, rad: [0.0015, 0.0007], thatch: 18,
-      leaf: { n: [4, 6, 3], from: 0.04, to: [0.5, 0.97], len: [[0, 0.3], [0.4, 0.58], [1, 0.62]], wid: [0.0026, 0.0048], out: [0.05, 0.42], arch: [0.5, 2.5],
+      leaf: { n: [4, 6, 3], from: 0.04, to: [0.5, 0.97], len: [[0, 0.3], [0.4, 0.58], [1, 0.62]], wid: [0.0036, 0.0056], out: [0.05, 0.42], arch: [0.5, 2.5],
               knee: [0.54, 0.8], tight: 0.36, fold: [0, 0.24], cols: 2, steps: 10, sheath: 0.05, sides: 3, uneven: 0.7, gone: 0.07, wilt: 0.6, cap: 0.92 },
       fem: { n: [2, 2, 3, 2, 1, 2, 2, 3, 2, 2, 1, 2, 2], len: [[0.014, 0.021], [0.017, 0.026], [0.02, 0.03]], gap: [0.024, 0.034, 0.04], lean: [0.08, 0.2], off: 0.0026 },
-      bract: { len: [0.08, 0.13, 0.28], wid: [0.0011, 0.0015, 0.0026], out: [0.25, 0.7], arch: [0.3, 1.8], low: true },
+      bract: { len: [0.08, 0.13, 0.28], wid: [0.0016, 0.0026, 0.0036], out: [0.25, 0.7], arch: [0.3, 1.8], low: true },
       sac: { len: 0.0046, wid: 0.0029, ranks: 8, turn: 3 / 8, step: 0.003, axis: 0.0012, loose: 0.95, wind: 0.9, teeth: 0.0005, gape: 0.5, core: 0.1,
              lid: 7, rings: [[0.13, 0.62, 0.7, -0.85, 3], [0.38, 1, 1.05, -0.15, 4], [0.62, 0.86, 0.94, 0, 4], [0.81, 0.28, 0.36, 0.7, 3]], plain: [[0.34, 1, 1, 0, 3], [0.74, 0.34, 0.42, 0.5, 3]],
              stand: [[0, 0.95], [0.14, 0.8], [0.5, 0.7], [0.85, 0.56], [1, 0.15]], husk: [0.0046, 0.0009], curl: [0.0025, 0.0003] },

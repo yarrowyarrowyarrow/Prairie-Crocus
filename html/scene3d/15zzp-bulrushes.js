@@ -5,9 +5,9 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// Plants made by hand (V4.88): two bulrushes, tall stands of leafless stems with their brown
+// Plants made by hand (V4.91): two bulrushes, tall stands of leafless stems with their brown
 // spikelets at or near the top. They share one spikelet and one stand; each has a stem and a
-// head of its own. Read from iNaturalist photographs (their ids in brackets), sizes by a finger
+// head of its own. A third is leafy, with a wide open head (V4.91). Read from iNaturalist photographs (their ids in brackets), sizes by a finger
 // (17 mm), or by the stem under a head.
 //
 // GREAT BULRUSH (Schoenoplectus acutus), 2.5 m tall and 0.9 m across.
@@ -17,16 +17,16 @@
 //   yellow-green in its lower third (58440637), a brown sheath round its foot. Leafless; one in
 //   two has no head and is drawn out to a point. Heads stand from two thirds of the height up.
 // * The head: at the pole's end, on rays of unequal length up to 3 or 4 cm (5 in 461551085),
-//   each ending in a knot of 2 to 4, with a bigger knot in the middle: 20 to 26 spikelets in all
-//   (28 counted in 213732685, 25 in 307737806, 22 in 376510705), 4 to 6 cm across. Beside it one
+//   each ending in a knot of three or four, with a bigger knot in the middle: thirty or so in all
+//   (28 on the near side in 213732685, 25 in 307737806, 22 in 376510705), 4 to 6 cm across. Beside it one
 //   stiff bract of 2 to 5 cm carries the pole's line on, brown toward its tip (209566649,
 //   307737806). Papery brown scales hold the rays' feet (206423136).
-// * The spikelet: an egg 9.5 to 14 mm by 6, closed, ragged (307737806, 376510705).
+// * The spikelet: an egg 7 to 11 mm by 5, closed, blunt, ragged (307737806, 376510705).
 // * The year: new poles in April, brown-green buds in May; in June and July dark brown
 //   with a white fringe of stigmas (213732685), some with cream anthers (206423136); in August
 //   rust brown with curled brown threads (461551085); in September and October pinkish tan and
-//   frayed (308580073); in winter straw-coloured, a third of the poles laid over in hoops down to
-//   the snow and some snapped and hanging (61977296).
+//   frayed (308580073); in winter dull straw, nearly half the poles laid over in hoops down to
+//   the snow and a quarter snapped and hanging (61977296, where every one is down).
 // * Estimates: how many of the poles are laid over, how many crowns, the sheaths' length, the bud.
 //
 // THREE-SQUARE BULRUSH (Schoenoplectus pungens), 1.0 m tall and 0.75 m across.
@@ -38,14 +38,38 @@
 //   narrow leaves low on it, 12 to 34 cm by 4 mm.
 // * The head: one to five spikelets, two or three as a rule, without stalks, tight together on one
 //   side of the stem and fanned out (54109049 four, 610503583 and 24992 three, 305848662 two,
-//   99144 and 679745696 one). Each 9 to 13 mm by 4.4, some thirty scales, their edges torn.
+//   99144 and 679745696 one). Each 10 to 15 mm by 4.3, of 46 scales, their edges torn.
 // * The year: stems in April and May; in June dark maroon brown, white stigmas curling back
 //   at the spikelets' ends (54109049) or cream anthers (99144); by August browner, then tan
 //   (305848662); from October orange tan to straw (61885268), some snapped.
 // * Estimates: leaves a stem has, how many stems stand in a plant this wide, the snapped ones.
 //
-// A spikelet is a dark egg shingled with scales: some 60 triangles in the great bulrush (some 700
-// spikelets a plant), 290 in the three-square (about 100).
+// SMALL-FRUITED BULRUSH (Scirpus microcarpus), 1.2 m tall and 0.75 m across: the leafy one (V4.91). It has nothing of
+// the two above but the file: it stands on the sedges' shared stand and leafy stem (15zc-sedges.js).
+// * The stand: 19 shoots a hand apart from a creeping root, 8 of them with a head (498459204: 5 heads in 44 by 58 cm).
+// * The leaf: a shining yellow-green strap 10 to 15 mm wide and 40 to 65 cm long, up to half the plant's height (12836,
+//   710030186, 609841315), that goes up and bends over in a curve in its outer half. Six from each shoot's foot and 11
+//   in three ranks up a flowering stem, narrow where they leave their sheaths, to a hand's length under its head; the
+//   lowest die first and hang tan among the green.
+// * The stem: stout, three flat faces and three edges, 7 mm through at the foot and 4 under the head (609841315), a sheath
+//   below every leaf, reddish at the joints and at the ground (702981174).
+// * The head: 13 to 19 cm across and domed (532236204, 609841315): 9 or 10 rays from one point, every third a short one,
+//   the longest 7 to 9 cm, arching over and hanging at their ends (529108072, 298106506), each with a cluster at its end
+//   and four or five shorter rays round that, half of them branched once more: 60 to 75 clusters (60 counted in
+//   532236204, some 90 in 609841315 and 529108072), 6 to 14 mm across, with gaps between them, on bright yellow-green
+//   rays. It nods a little, each its own way. Three leafy bracts under it, one of them past it (609841315, 12837).
+// * The cluster: a tight ball of spikelets, packed like a blackberry's grains, 25 to 35 seen on the near side of a big one,
+//   each 2 to 2.5 mm wide, dark at its foot and pale at its tip (532236204, 298106506). Here 7 to 30 closed spindles of six
+//   triangles. In flower only their upper halves, a few more, under a fur: white stigmas curled every way (520487932) or
+//   blunt cream anthers (12835), 20 to 90 a cluster, one or the other to a head.
+// * The year: leaves in April, buds down among them in May; in June and July its rays are short and the clusters
+//   woolly yellow-green balls, some heads with cream anthers (12835), some with pale stigmas (520487932, 290543250); in
+//   August grey-olive to brown (609841315, 12837); in September dark olive brown (532236204, 214191164, 298106506);
+//   from October tan (48912935), its leaves fallen in, the stems and heads still up in the snow.
+// * Estimates: how many shoots have no head, the bud, how the leaves lie in winter, how far up the red goes.
+//
+// A spikelet is a dark egg shingled with scales: sixteen in the great bulrush, a plant of which has
+// some 800 of them, and three times as many in the three-square, which has about 100.
 //
 (function () {
   const Q = globalThis.handSedge, BLACK = [0, 0, 0];
@@ -53,17 +77,27 @@
   const KINDS = {
     'schoenoplectus acutus': {
       green: '#788f74', tall: 2.5, shoots: [60, 22], heads: [29, 28, 16], lines: 7, foot: 0.33, run: [0.07, 0.06], lean: [0.02, 0.13], reach: 0.6,
-      top: [0.68, 1], low: [0.5, 0.92], rings: 9, stubs: 7, hoop: 0.34, fold: 0.18, bent: 0.04, stem: pole, rad: [0.0075, 0.0023], sides: 7, bract: [0.02, 0.035],
-      head: tuft, h: { rays: [5, 3], ray: 0.028, per: [2, 4], len: [0.0095, 0.0138], wid: 0.0058, n: 20, threads: [11, 4], fray: 6 },
+      top: [0.68, 1], low: [0.5, 0.92], rings: 9, stubs: 11, hoop: 0.46, fold: 0.28, bent: 0.07, stem: pole, rad: [0.0075, 0.0023], sides: 7, bract: [0.02, 0.035],
+      head: tuft, h: { rays: [6, 2], ray: 0.029, per: [3, 4], len: [0.0074, 0.0108], wid: 0.0047, n: 16, threads: [8, 4], fray: 5 },
       col: { young: '#7d6a3c', flower: '#5a3827', green: '#84563a', ripe: '#9e765c', spent: '#82705c', pale: '#d2b496', stigma: '#e6e6da', anther: '#d9c98c', frizz: '#a87f52',
-             ray: '#8f9c52', paper: '#9c6245', bract: '#86705a', sheath: '#7a654a', lip: '#a3a468', stub: '#b3a68a', straw: '#aea183', husk: '#857860' } },
+             ray: '#8f9c52', paper: '#9c6245', bract: '#86705a', sheath: '#7a654a', lip: '#a3a468', stub: '#b3a68a', straw: '#a1967f', husk: '#7d7160' } },
     'schoenoplectus pungens': {
-      green: '#7f8f6d', tall: 1.0, shoots: [76, 28], heads: [36, 34, 14], lines: 5, foot: 0.2, run: [0.31, 0.03], lean: [0.01, 0.13], reach: 0.55,
-      top: [0.66, 1], low: [0.36, 0.95], rings: 7, stubs: 5, hoop: 0.06, fold: 0.2, bent: 0.03, stem: wand, rad: [0.0031, 0.0018], bract: [0.05, 0.05],
+      green: '#7f8f6d', tall: 1.0, shoots: [76, 28], heads: [36, 34, 14], lines: 5, foot: 0.2, run: [0.31, 0.03], lean: [0.02, 0.26], reach: 0.6,
+      top: [0.66, 1], low: [0.36, 0.95], rings: 7, stubs: 8, hoop: 0.06, fold: 0.2, bent: 0.03, stem: wand, rad: [0.0031, 0.0018], bract: [0.05, 0.05],
       leaves: { n: 2, len: [0.12, 0.34], wid: 0.004 },
-      head: knot, h: { fray: 0, many: [1, 3, 2, 3, 4, 2, 3, 1, 3, 5, 2, 4], len: [0.0092, 0.013], wid: 0.0044, n: 32, fine: true, threads: [9, 3] },
+      head: knot, h: { fray: 0, many: [1, 3, 2, 3, 4, 2, 3, 1, 3, 5, 2, 4], len: [0.0106, 0.015], wid: 0.0043, n: 46, fine: true, threads: [9, 3] },
       col: { young: '#5a5a34', flower: '#46221f', green: '#542e28', ripe: '#6d4536', spent: '#8c7254', pale: '#c6a07c', stigma: '#e2e6dc', anther: '#e8ddb4', frizz: '#b98d5a',
              bract: '#c0a25a', sheath: '#8f7a5a', lip: '#98a06c', stub: '#b3a380', autumn: '#b58a55', straw: '#b5a583', husk: '#857860' } },
+    'scirpus microcarpus': {
+      green: '#678a1a', form: 'stand', shoots: [19, 7], per: 6, len: [0.38, 0.55], wid: 0.0155, el: [1.38, 1.12], arch: [1.1, 1.8], thatch: 10,
+      stems: [8, 8, 4], sides: 3, rad: 0.0034, top: [0.62, 0.92], lean: 0.17, rise: 0.6,
+      culm: { n: 11, from: 0.05, to: 0.82, len: [0.4, 0.33], out: 0.62, arch: 1.7, wide: 1, waist: 0.42 },
+      winter: { culm: { n: 8, from: 0.08, to: 0.82, len: [0.2, 0.3], out: 0.95, arch: 2, wide: 0.7, waist: 0.5 },
+                el: [1.05, 0.7], arch: [1.7, 2.1], len: [0.26, 0.46], thatch: 19 },
+      say: { skin: 'glossy' }, wand: stalk, head: umbel, shade: dots,
+      h: { rays: [9, 1], ray: 0.071, next: 0.032, bracts: [[0.24, 1, 0.011, 1.1], [0.15, 0.7, 0.009, 1], [0.09, 0.6, 0.006, 0.7]] },
+      col: { young: '#8c9448', flower: '#b4bd5c', green: '#8b7551', ripe: '#645440', spent: '#9a7f52', pale: '#d8c99e', stigma: '#eeedba', anther: '#ebe98e',
+             ray: '#b0be50', wire: '#93754a', paper: '#b59c74', joint: '#8a4d36', straw: '#b8a27a', tan: '#8f7a58' } },
   };
 
   // ── the spikelet both share ───────────────────────────────────
@@ -90,12 +124,12 @@
         else P.idx.push(lo + j, lo + h, up + j, lo + h, up + h, up + j);
       }
     }
-    const share = fine ? 0.27 : 0.36, wide = fine ? 0.6 : 0.66;
+    const share = fine ? 0.21 : 0.32, wide = fine ? 0.48 : 0.7;
     for (let j = 0; j < n; j++) {
       const k0 = 0.02 + 0.76 * Math.pow(j / (n - 1), 0.95), a = spin + j * 2.39996 + 0.3 * (rnd() - 0.5), s = 0.72 + 0.56 * rnd(), l = share * (0.78 + 0.44 * rnd()),
           w = wide * (k0 > 0.6 ? 1.15 : 1);
       const x0 = put(k0, a - w, 1.0, cc.mid, s * 0.68), m0 = put(k0, a, 1.09, cc.mid, s * 0.74), x1 = put(k0, a + w, 1.0, cc.mid, s * 0.68);
-      if (!fine) { const t = put(k0 + l, a + 0.7 * (rnd() - 0.5), 1.05 + 0.24 * rnd(), cc.tip, s); P.idx.push(x0, m0, t, m0, x1, t); continue; }
+      if (!fine) { const t = put(Math.min(0.96 + 0.06 * rnd(), k0 + l), a + 0.7 * (rnd() - 0.5), 1.04 + 0.16 * rnd(), cc.tip, s); P.idx.push(x0, m0, t, m0, x1, t); continue; }
       const y0 = put(k0 + 0.6 * l, a - 0.85 * w, 1.05, cc.edge, s), m1 = put(k0 + 0.6 * l, a, 1.15, cc.mid, s), y1 = put(k0 + 0.6 * l, a + 0.85 * w, 1.05, cc.edge, s);
       const t = put(k0 + l * 1.05, a, 1.16 + 0.24 * rnd(), cc.tip, s);
       P.idx.push(x0, m0, y0, m0, m1, y0, m0, x1, m1, x1, y1, m1, y0, m1, t, m1, y1, t);
@@ -225,7 +259,7 @@
     for (let i = 0; i < n; i++) {
       const k = i / (n - 1), tg = _hdUnit(_hdSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
       nrm = nrm ? _hdUnit(_hdSub(nrm, _hdMul(tg, _hdDot(nrm, tg)))) : _hdPerp(tg);
-      const r = q.rad * (k < at ? T.rad[0] + (T.rad[1] - T.rad[0]) * k / at : T.rad[1] * (1.02 - 0.9 * (k - at) / (1 - at || 1))) * (q.node == null ? Math.min(1,
+      const r = q.rad * (k < at ? T.rad[0] + (T.rad[1] - T.rad[0]) * k / at : T.rad[1] * (1.02 - 0.9 * Math.pow((k - at) / (1 - at || 1), 1.3))) * (q.node == null ? Math.min(1,
           0.12 + (1 - k) / 0.25) : 1);
       ends.push([0, 1, 2].map((f) => _hdMul(_hdTurn(nrm, tg, spin + turn * k + f * 2.0944), r)));
       if (i === q.node) out = { at: pts[i], up: tg, side: _hdTurn(nrm, tg, spin + turn * k + 1.0472) };
@@ -278,7 +312,7 @@
       // The shares of its length its rings stand at, one of them under the head where the stem goes on.
       const at = flowers && T.stem === wand ? 1 - (T.bract[0] + T.bract[1] * rnd()) * size / tall : 1, m = whole ? T.rings : 3, ks = [];
       for (let j = 0; j <= m; j++) ks.push(at * (T.stem === wand ? j / m : 1 - Math.pow(1 - j / m, 1.25)));
-      if (at < 1) { if (whole) ks.push(at + 0.03, (1 + at) / 2); ks.push(1); q.node = m; }
+      if (at < 1) { if (whole) ks.push(at + 0.32 * (1 - at), at + 0.66 * (1 - at)); ks.push(1); q.node = m; }
       const luck = rnd(), hoop = S.dry ? T.hoop : 0, fold = S.dry ? T.fold : T.bent, bow = (rnd() - 0.5) * 0.05 * tall;
       if (!old && luck < hoop) {
         // Laid over by the snow in a hoop, from the root down to the ground.
@@ -307,12 +341,149 @@
       const node = T.stem(B, pts, S, rnd, q);
       if (!flowers) continue;
       if (whole) T.head(B, node.at, node.up, node.side, S, rnd, size);
-      else handLathe(B.pig, node.at, _hdUnit(_hdAdd([node.up[0], Math.abs(node.up[1]), node.up[2]], node.side)), T.stem === pole ? [[0, 0], [0.025, 0.02], [0.05,
-          0]] : [[0, 0], [0.006, 0.004], [0.012, 0]], 3, () => handLit(C.ripe, 0.2));
+      else {
+        const over = _hdUnit(_hdAdd([node.up[0], Math.abs(node.up[1]), node.up[2]], node.side));
+        const lump = T.stem === pole ? [[0, 0], [0.025, 0.02], [0.05, 0]] : [[0, 0], [0.006, 0.004], [0.012, 0]];
+        handLathe(B.pig, [node.at[0], Math.max(0.024, node.at[1]), node.at[2]], over, lump, 3, () => handLit(C.ripe, 0.2));
+      }
     }
   }
 
-  for (const key in KINDS) KINDS[key].build = build;
+  // ── the small-fruited bulrush ─────────────────────────────────
+  // One spikelet of a cluster: a closed little spindle, dark at its foot, widest `belly` of the way along and pale at its tip.
+  // Where wool lies over it (`cap`), only what shows above its widest.
+  function grain(P, at, d, from, to, belly, wid, cap, foot, skin, rnd) {
+    const u = _hdPerp(d), v = _hdCross(d, u), turn = rnd() * 6.283, i = P.pos.length / 3;
+    const put = (l, r, a, c) => { const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      _hdVert(P, [at[0] + d[0] * l + u[0] * x + v[0] * y, at[1] + d[1] * l + u[1] * x + v[1] * y, at[2] + d[2] * l + u[2] * x + v[2] * y], c, 9, 0); };
+    for (let j = 0; j < 3; j++) {
+      put(from + (to - from) * (belly + 0.14 * (rnd() - 0.5)), wid * (0.46 + 0.12 * rnd()), turn + j * 2.0944, skin(cap ? 0.35 * rnd() : 0.2 + 0.5 * rnd()));
+    }
+    put(to, 0, 0, skin(0.55 + 0.45 * rnd()));
+    if (!cap) put(from, 0, 0, foot(rnd()));
+    for (let j = 0; j < 3; j++) {
+      const a = i + j, b = i + (j + 1) % 3;
+      P.idx.push(a, b, i + 3);
+      if (!cap) P.idx.push(b, a, i + 4);
+    }
+  }
+  // A cluster at a ray's end: spikelets round one point, all but where the ray comes in, packed like a blackberry's; and in
+  // flower over them a fur of white stigmas curled every way, or of blunt cream anthers standing out.
+  function star(B, at, ax, n, big, S, rnd, cc) {
+    const P = B.pig, open = S.head === 'flower', her = open && cc.her, m = Math.max(5, Math.round(n * (her ? 1.15 : open ? 1.45 : 1.16)));
+    const r = big * (open ? 0.0022 * Math.sqrt(n) : 0.0016 + 0.00102 * Math.sqrt(m)), most = 1 - Math.cos(n < 10 ? 1.8 : 2.05), spin = rnd() * 6.283;
+    const to = (k, a) => handRing(ax, a, Math.acos(1 - most * k)), c = (q, a) => handLit(_hdMul(q, a), 0.35), dusk = 0.88 + 0.26 * rnd();
+    const foot = (x) => c(cc.foot, 0.75 + 0.5 * x), skin = (x) => c(open ? handMix(cc.foot, cc.mid, 0.15 + x) : handMix(cc.mid, cc.tip, 0.85 * x * x), dusk * (0.82 + 0.4 * x));
+    for (let i = 0; i < m; i++) {
+      const f = to((i + 0.5) / m, spin + i * 2.39996 + 0.5 * (rnd() - 0.5));
+      if (open) grain(P, at, f.t, r * 0.2, r * (0.7 + 0.16 * rnd()), 0.5, big * 0.0031 * (0.86 + 0.28 * rnd()), true, foot, skin, rnd);
+      else grain(P, at, f.t, r * 0.12, r * (0.86 + 0.28 * rnd()), 0.58, big * 0.0025 * (0.86 + 0.28 * rnd()), false, foot, skin, rnd);
+    }
+    // (In August what is left of the threads frays it.)
+    for (let i = 0, k = Math.round((her ? 3 : open ? 3.7 : S.head === 'green' ? 1.2 : 0) * n); i < k; i++) {
+      const f = to((i + rnd()) / k, spin + 1 + i * 2.39996), g = _hdTurn(_hdPerp(f.t), f.t, rnd() * 6.283);
+      const l = open ? r * (her ? 0.32 : 0.46) * (0.75 + 0.5 * rnd()) : 0.0016 * big;
+      const d = _hdUnit(_hdAdd(_hdMul(f.t, her ? 0.7 : 1), _hdMul(g, her ? 0.35 + 0.65 * rnd() : 0.7 * rnd())));
+      const w = _hdMul(_hdUnit(_hdCross(d, _hdAdd(f.t, _hdMul(f.r, 0.3)))), her ? 0.00025 : 0.00027);
+      const p = _hdAdd(at, _hdAdd(_hdMul(f.t, r * (open ? 0.6 + 0.12 * rnd() : 0.86)), _hdMul(g, -0.0004 * big))), q = _hdAdd(p, _hdMul(d, l)), b = P.pos.length / 3;
+      const e = c(open ? (her ? cc.thread : handMix(cc.thread, cc.wire, 0.45 * rnd() * rnd())) : handMix(cc.wire, cc.tip, rnd()), 0.8 + 0.36 * rnd());
+      _hdVert(P, p, e, 9, 0); _hdVert(P, _hdSub(q, w), e, 9, 0); _hdVert(P, _hdAdd(q, w), e, 9, 0); P.idx.push(b, b + 1, b + 2);
+      if (her) { _hdVert(P, _hdAdd(q, _hdMul(_hdAdd(g, _hdMul(f.t, 0.35 - 0.8 * rnd())), l * 1.05)), e, 9, 0); P.idx.push(b + 1, b + 3, b + 2); }
+    }
+  }
+  // A strap of a leaf that bends over in a curve, widest low down and drawn to a point.
+  function strap(B, at, az, el, len, wid, arch, rnd, dead) {
+    const v = 0.84 + 0.3 * rnd(), old = dead && handLit(_hdMul(dead, v), 0.35), tw = (rnd() - 0.5) * (dead ? 3 : 1.2);
+    handSheet(dead ? B.pig : B.leaf, at, handDir(az, el), handDir(az, el + 1.5708), { len: len, wid: wid * B.n(1, 2), rows: B.n(dead ? 9 : Math.max(6, Math.round(4 + len * 10)), 3),
+        cols: B.n(2, 1), profile: handOutline(0.2, 0.6, 0.8, 1),
+        bend: (x) => -arch * Math.pow(x, 1.8), cup: 0.5, twist: (x) => tw * x * x, uv: 'par', col: (x) => old || [v * (0.94 + 0.08 * x), v * (0.95 + 0.07 * x), v * 0.88] });
+  }
+  // Its head: rays of unequal length from one point, the longest outermost and hanging at their ends, each with a cluster at
+  // its end and shorter rays round that, the longer of them branched once more; three leafy bracts under them all.
+  function umbel(B, pts, S, rnd, len) {
+    const C = Q.colours(), h = Q.T.h, q = handAlong(pts, 1), young = S.head === 'young';
+    // It nods, outward more often than not.
+    const az0 = Math.atan2(q.at[2], q.at[0]) + 2.4 * (rnd() - 0.5), nod = 0.15 + 0.85 * rnd() * rnd();
+    const up = _hdUnit(_hdAdd(q.dir, [Math.cos(az0) * nod, 0.15, Math.sin(az0) * nod]));
+    const size = Math.min(1, 0.3 + 0.7 * len / 0.95), big = size * (young ? 0.62 : 1), R = size * (young ? 0.5 : 1) * (0.86 + 0.28 * rnd()), mid = C[S.head], her = rnd() < 0.55;
+    const cc = { foot: handMix(mid, BLACK, S.head === 'flower' ? 0.5 : 0.62), mid: mid, tip: S.head === 'flower' ? (her ? C.stigma : C.anther) : handMix(mid, C.pale,
+        young ? 0.3 : 0.75),
+                 thread: her ? C.stigma : C.anther, her: her, wire: C.wire };
+    const near = S.head === 'flower' ? 0.5 : 1, wire = handLit(S.tan ? C.wire : C.ray, 0.25), spin = rnd() * 6.283;
+    const ray = (o, d0, d1, long, rad, n) => { const p = handPath(o, d0, d1, long, n, 1); handTube(B.pig, p, (k) => rad * (1 - 0.3 * k), 3, wire); return handAlong(p, 1); };
+    const n1 = h.rays[0] + Math.floor(rnd() * (h.rays[1] + 1));
+    for (let j = 0; j < n1; j++) {
+      const t = (j + 0.5) / n1, short = j % 3 === 1, az = spin + j * 2.39996 + 0.5 * (rnd() - 0.5), out = 0.12 + 1.15 * t + 0.3 * (rnd() - 0.5), side = _hdPerp(up);
+      const long = R * h.ray * (short ? 0.18 + 0.3 * rnd() : (0.62 + 0.38 * t) * (0.75 + 0.45 * rnd()));
+      const hang = short || young ? 0.1 : 0.25 + 0.8 * t * rnd();
+      const e = ray(q.at, lean(up, side, az, out * 0.7), _hdUnit(_hdAdd(lean(up, side, az, out * 1.2), [0, -hang, 0])), long, 0.0011 * size, short ? 3 : 5), s1 = _hdPerp(e.dir),
+          turn = rnd() * 6.283;
+      star(B, e.at, e.dir, 21 + Math.floor(rnd() * 6), big, S, rnd, cc);
+      for (let i = 0, n2 = (short ? 2 : 4) + Math.floor(rnd() * 2); i < n2; i++) {
+        const a2 = turn + i * 2.39996, l2 = R * near * h.next * (short ? 0.4 : i % 3 === 2 ? 0.3 : 0.45 + 0.55 * rnd()), w2 = 0.5 + 0.65 * rnd(), d2 = lean(e.dir, s1, a2, w2);
+        const f = ray(e.at, d2, lean(e.dir, s1, a2, w2 * 0.8), l2, 0.0008 * size, 2), s2 = _hdPerp(f.dir);
+        star(B, f.at, f.dir, 11 + Math.floor(rnd() * 7), big, S, rnd, cc);
+        if (l2 < R * near * h.next * 0.7) continue;
+        for (let g = 0, n3 = 2, a3 = rnd() * 6; g < n3; g++) {
+          const d3 = lean(f.dir, s2, a3 + g * 2.2, 0.75 + 0.4 * rnd()), x = ray(f.at, d3, d3, R * (0.009 + 0.006 * rnd()), 0.00065 * size, 1);
+          star(B, x.at, x.dir, 6 + Math.floor(rnd() * 4), big, S, rnd, cc);
+        }
+      }
+    }
+    for (let j = 0; j < 4; j++) {
+      const d = lean(up, _hdPerp(up), spin + j * 1.7, 0.5 + 0.5 * rnd());
+      handSheet(B.pig, q.at, d, _hdUnit(_hdSub(up, _hdMul(d, _hdDot(up, d)))), { len: (0.008 + 0.007 * rnd()) * size, wid: 0.004, rows: 2, cols: 1, profile: handOutline(0.35, 0.6, 1.3),
+          col: () => handLit(S.tan ? C.wire : C.paper, 0.4) });
+    }
+    // (The longest over the plant, not out of it.)
+    const inward = Math.atan2(-q.at[2], -q.at[0]) + 2 * (rnd() - 0.5);
+    h.bracts.forEach((b, j) => strap(B, q.at, inward + j * 2.1 + 0.7 * (rnd() - 0.5), b[1] + 0.35 * (rnd() - 0.5), b[0] * size * (0.8 + 0.4 * rnd()), b[2] * size,
+        b[3] * (0.6 + 0.8 * rnd()), rnd));
+  }
+  // Its head in the light build, where the shared stand draws none: a few lumps, for the shadow and the hand that picks it.
+  function dots(B, pts, S) {
+    const q = handAlong(pts, 1), R = 0.05 * Math.min(1, pts[pts.length - 1][1]) * (S.head === 'young' ? 0.5 : 1), c = handLit(Q.colours()[S.head], 0.2);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 1.0472, r = i ? R : 0, at = _hdAdd(q.at, [Math.cos(a) * r, i ? R * 0.7 * (i % 2 ? 1 : 0.4) : R * 1.4, Math.sin(a) * r]);
+      handLathe(B.pig, at, [0, 1, 0], [[0, 0], [R * 0.32, R * 0.36], [R * 0.64, 0]], 3, () => c);
+    }
+  }
+  // Its stem: stout, three flat faces and three edges, a sheath below each leaf, red at the joint.
+  function stalk(B, pts, S, rnd) {
+    const T = Q.T, C = Q.colours(), cl = T.culm, n = pts.length, size = Math.min(1, 0.3 + 0.7 * pts[n - 1][1] / 0.95), part = S.tan ? B.pig : B.leaf, v = 0.86 + 0.26 * rnd(),
+        spin = rnd() * 6.283, rad = (k) => T.rad * (1 - 0.42 * k);
+    pts = pts.concat([_hdAdd(pts[n - 1], _hdMul(_hdUnit(_hdSub(pts[n - 1], pts[n - 2])), 0.003))]);
+    const ring = pts.map((p, i) => { const g = _hdUnit(_hdSub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])), e = _hdUnit(_hdSub([1, 0, 0], _hdMul(g, g[0])));
+      return [0, 1, 2].map((f) => _hdAdd(p, _hdMul(_hdTurn(e, g, spin + f * 2.0944), (i < n ? rad(i / (n - 1)) * 1.25 : T.rad * 0.25)))); });
+    for (let f = 0; f < 3; f++) {
+      const base = part.pos.length / 3, s = v * [1, 0.82, 1.12][f];
+      ring.forEach((r, i) => {
+        const c = (a) => (part === B.pig ? handLit(_hdMul(C.straw, s * a), 0.15) : [s * a * 1.04, s * a, s * a * 0.95]);
+        _hdVert(part, r[f], c(1.12), 9, 0); _hdVert(part, r[(f + 1) % 3], c(0.86), 9, 0);
+        if (i) { const p = base + (i - 1) * 2; part.idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+      });
+    }
+    // Red at the ground, where the lowest sheaths wrap it.
+    const g0 = T.wid * (0.5 + 0.06 * rnd());
+    handTube(B.pig, [0, 0.02, 0.045, 0.08].map((y) => handAlong(pts, y * size / pts[n - 1][1]).at), (x) => g0 * (1.04 - 0.1 * x), 7,
+        (x) => handLit(_hdMul(handMix(C.joint, S.tan ? C.straw : handRgb(T.green), Math.min(1, 0.05 + 0.95 * x)), v * 0.85), 0.2));
+    // Its lowest leaves die first and hang down tan among the green.
+    for (let j = 0; !S.dry && j < 2; j++) {
+      strap(B, handAlong(pts, 0.05 + 0.1 * j + 0.05 * rnd()).at, rnd() * 6.283, 0.9 + 0.4 * rnd(), (0.2 + 0.16 * rnd()) * size, T.wid * 0.62, 1.9 + 0.8 * rnd(), rnd, handMix(C.straw,
+          C.tan, rnd()));
+    }
+    for (let j = 0; j < cl.n; j++) {
+      const k = cl.from + (cl.to - cl.from) * j / (cl.n - 1), a = Math.max(0, k - 0.08), s = v * (0.86 + 0.2 * rnd()), at = (x) => handAlong(pts, x * (n - 1) / n).at;
+      handTube(part, [at(a), at(k)], (x) => rad(k) * (1.32 - 0.1 * x), 5, part === B.pig ? handLit(_hdMul(C.straw, s), 0.15) : (x) => [s * (1.12 - 0.1 * x), s, s * 0.9]);
+      if (!S.tan) handTube(B.pig, [at(a), at(a + 0.008)], rad(a) * 1.36, 5, handLit(handMix(C.joint, handRgb(T.green), 0.3 + 0.6 * j / cl.n), 0.2));
+    }
+  }
+
+  for (const key in KINDS) if (KINDS[key].stem) KINDS[key].build = build;
   HAND_MODELS['schoenoplectus acutus'] = Q.model('schoenoplectus acutus', KINDS['schoenoplectus acutus']);
   HAND_MODELS['schoenoplectus pungens'] = Q.model('schoenoplectus pungens', KINDS['schoenoplectus pungens']);
+  // Dead in winter it is the same plant with other numbers: its leaves collapsed.
+  const LEAFY = KINDS['scirpus microcarpus'], DEAD = Object.assign({}, LEAFY, LEAFY.winter);
+  LEAFY.build = (B, o) => (o.stage === 'dry' ? Q.model('scirpus microcarpus', DEAD).build : Q.build)(B, o);
+  HAND_MODELS['scirpus microcarpus'] = Q.model('scirpus microcarpus', KINDS['scirpus microcarpus']);
 })();
