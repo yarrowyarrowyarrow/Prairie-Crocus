@@ -79,9 +79,10 @@ sceneNight = false; permaSetWildlife(LIST, {}); animateWildlife(5000); critShado
 wildlifeCritters[3].shadow.position.set(7, 1.25, -9); critShadowsNow();
 { const m = new THREE.Matrix4(), rows = wildlifeCritters.map((c, i) => { _critShadows.getMatrixAt(i, m); const p = new THREE.Vector3().setFromMatrixPosition(m), s = new THREE.Vector3().setFromMatrixScale(m); return p.distanceTo(c.shadow.position) + s.distanceTo(c.shadow.scale); });
   _critShadows.getMatrixAt(3, m); out.shadows = [_critShadows.count, Math.max(...rows), new THREE.Vector3().setFromMatrixPosition(m).toArray()]; }
-// Animals behind the eye do not count as seen for their shadows' sake, which are one thing that stands at the yard's middle.
-camera.position.set(0, 2, 12); camera.lookAt(0, 0, 0); camera.near = 0.1; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); for (const c of wildlifeCritters) { c.obj.position.set(0, 1, 60); c.obj.updateMatrixWorld(); }
-_inViewAt = -1e9; out.behind = animalInView(1e6); wildlifeCritters[2].obj.position.set(0, 0.5, 2); wildlifeCritters[2].obj.updateMatrixWorld(); _inViewAt = -1e9; out.before = animalInView(2e6);
+// Behind the eye, all of them; the shadow of one before it; that one itself. (The shadows are one thing, that stands at the yard's middle.)
+camera.position.set(0, 2, 12); camera.lookAt(0, 0, 0); camera.near = 0.1; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); for (const c of wildlifeCritters) { c.obj.position.set(0, 1, 60); c.obj.updateMatrixWorld(); c.shadow.position.set(0, 0, 60); }
+const seen = () => { _inViewAt = -1e9; return animalInView(1e6); }, one = wildlifeCritters[2]; out.seen = [seen()];
+one.shadow.position.set(0, 0, 2); out.seen.push(seen()); one.shadow.position.set(0, 0, 60); one.obj.position.set(0, 0.5, 2); one.obj.updateMatrixWorld(); out.seen.push(seen());
 const looks = _figureLooks.size; let disposed = 0; for (const m of _figureLooks.values()) m.addEventListener('dispose', () => { disposed++; }); permaSetWildlife([], {}); out.after = [!!_critShadows, disposed, looks];
 
 // The walker: standing, in his stride, at a run, and with his net out.
@@ -203,7 +204,7 @@ class TheSamePicture(unittest.TestCase):
         self.assertEqual(count, len(_ANIMALS))
         self.assertLess(off, 1e-5)
         self.assertEqual(third, [7, 1.25, -9])
-        self.assertEqual((self.got["behind"], self.got["before"]), (False, True))
+        self.assertEqual(self.got["seen"], [False, True, True], "the pace goes by whether an animal is in view")
         left, disposed, looks = self.got["after"]
         self.assertFalse(left)
         self.assertEqual(disposed, 0, "the next animals would wait for their look to be made again")

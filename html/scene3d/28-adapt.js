@@ -235,5 +235,7 @@ function animalInView(t) {
     kids[i].getWorldPosition(p);
     if (fr.containsPoint(p)) { _inView = true; break; }
   }
+  // (Their shadows are one thing that stands at the yard's middle: where each lies is its animal's to say.)
+  if (!_inView) _inView = wildlifeCritters.some((c) => fr.containsPoint(c.shadow.position));
   return _inView;
 }
