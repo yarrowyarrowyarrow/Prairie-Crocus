@@ -402,11 +402,13 @@ function _leavesAlong(path, len, opposite, rng, mats, anchors, floorY, dense) {
 
 const _VINE_LEAF_CAP = 1200;
 
-function buildVines(list, all, month, year, terrain) {
+function buildVines(list, all, month, year, terrain) { atOnce(vinesSteps(list, all, month, year, terrain)); }      // 04-quality.js
+function* vinesSteps(list, all, month, year, terrain) {
   if (!list || !list.length) return;
   const units = new Map();             // outline -> unit leaf, this build only
   const col = new THREE.Color();
   for (const p of list) {
+    yield;
     const d = p.drawn || { habit: 'sprawling', canopy_m: p.canopy_m || 0.5,
                            height_m: Math.min(_VINE_SPRAWL_H, p.height_m || 0.3) };
     const herbaceous = (p.foliage_type || '') === 'herbaceous';

@@ -399,15 +399,17 @@ function groundTurn(mat, ground, kind) {
 // 26 of 255, the darkest twentieth under 37; from the house the review's lot has
 // 30 and 41 with this, 18 and 30 without.
 const GROUND_LEAST = 0.5;
-function groundShade(sc) {
+function groundShade(sc) { atOnce(groundShadeSteps(sc)); }        // 04-quality.js
+function* groundShadeSteps(sc) {
   const b = sc && (sc.focus || sc.bounds);
   if (!b || typeof document === 'undefined') return;
   const N = 512, pad = 3, x0 = b.min_x - pad, y0 = b.min_y - pad, w = b.max_x - b.min_x + 2 * pad, h = b.max_y - b.min_y + 2 * pad;
   let cv = groundShade.canvas; if (!cv) { cv = groundShade.canvas = document.createElement('canvas'); cv.width = cv.height = N; }
   const g = cv.getContext('2d'), sx = N / w, sy = N / h, X = (x) => (x - x0) * sx, Y = (y) => N - (y - y0) * sy;
   g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'multiply';
-  const bare = seasonLeavesDown(sc.month);
+  const bare = seasonLeavesDown(sc.month); let nth = 0;
   for (const p of (sc.plants || []).filter(standing)) {
+    if (++nth % 100 === 0) yield;
     const leafy = /evergreen/.test(p.foliage_type || '') || !bare, woody = /tree|shrub/.test(p.plant_type || ''), tall = p.height_m || 0.3, r = Math.max(0.1, (p.canopy_m || 0.4) / 2);
     // A crown high up shades wide and faintly, a bush at its foot and hard.
     const lifted = woody ? Math.min(1, Math.max(0, (tall - 2.5) / 6)) : 0, k = (woody ? 0.72 - 0.34 * lifted : 0.55) * (leafy ? 1 : woody ? 0.35 : 0.4), R = r * (1.15 + 0.5 * lifted) + 0.04;

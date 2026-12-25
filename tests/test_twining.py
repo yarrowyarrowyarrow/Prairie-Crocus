@@ -291,7 +291,7 @@ console.log(JSON.stringify({ far: on(0, 2.4, 0.9), tree: on(1, 2.6, 0.9), trunk:
         kinds = code[code.index("function handBuckets("):code.index("function buildHandLayer(")]       # (which a thread is asked by too: V4.86)
         self.assertLess(kinds.index("habit: 'sprawling'"), kinds.index("model.stage(p, month)"),
                         "it is laid down before its stage is chosen")
-        self.assertIn("buildHandLayer(byHand, month, year, terrain, scenePlants)", _js("04-quality.js"),
+        self.assertIn("handLayerSteps(byHand, month, year, terrain, scenePlants)", _js("04-quality.js"),
                       "the host is found among the scene's own plants")
 
 

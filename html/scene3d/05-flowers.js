@@ -640,34 +640,46 @@ function disposeDesignGroup(group) {
 window._pinglog && window._pinglog('registering hooks (boot OK)');
 
 let lastSceneObj = null;     // last full scene, so a quality change can re-render
-window.permaSetScene = function (sc) {
-  if (!sc || !sc.bounds) return;
+// What a builder asks of a scene beside what it is given.
+function sceneSays(sc) {
   lastSceneObj = sc;
-  if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's
-  if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
-  designGroup = new THREE.Group();
-  scene.add(designGroup);
   lastOrigin = sc.origin || null;
   lastMonth = sc.month || 6;
   sceneMonth = sc.month || 6;         // bloom-gating + the seasonal-tour HUD
   sceneSeason = sc.season || null;    // 01d-season.js: before anything is built
   sceneNight = !!sc.is_night;         // set before buildPlants so flowers night-glow (lightBlooms)
+  lastYear = sc.year || 0;
+  lastBounds = sc.bounds;
+  lastFocus = sc.focus || null; lastViews = sc.views || null;   // V3.43
+  lastTerrain = sc.terrain || null;
+}
+// All that stands of a scene, put into `designGroup` one builder after the other. It
+// stops wherever another month may be drawn before the next (V4.88, 28i-stands.js).
+function* sceneSteps(sc) {
+  buildGround(designGroup, sc);
+  yield;
+  yield* siteSteps(designGroup, sc);    // V3.45: surfaces, lines, the street (02c-site.js)
+  buildBoundary(designGroup, sc.boundary, sc.terrain);
+  yield;
+  buildBuildings(designGroup, sc.buildings, sc.terrain, sc.month);
+  yield;
+  yield* plantsSteps(designGroup, sc.plants, sc.month, sc.year, sc.terrain);
+  yield;
+  buildStructures(designGroup, sc.structures, sc.month);
+}
+window.permaSetScene = function (sc) {
+  if (!sc || !sc.bounds) return;
+  const groundWas = groundKey(lastTerrain);
+  if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's
+  if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
+  designGroup = new THREE.Group();
+  scene.add(designGroup);
+  sceneSays(sc);
   // The site's real wind for this month, and the lee of its own windbreaks
   // (F68). Uniforms only, so this re-aims every plant in the yard without
   // rebuilding or recompiling anything.
   if (window.applySceneWind) applySceneWind(sc.wind);
-  lastYear = sc.year || 0;
-  lastBounds = sc.bounds;
-  lastFocus = sc.focus || null; lastViews = sc.views || null;   // V3.43
-  const groundWas = groundKey(lastTerrain);
-  lastTerrain = sc.terrain || null;
-
-  buildGround(designGroup, sc);
-  buildSite(designGroup, sc);    // V3.45: surfaces, lines, the street (02c-site.js)
-  buildBoundary(designGroup, sc.boundary, sc.terrain);
-  buildBuildings(designGroup, sc.buildings, sc.terrain, sc.month);
-  buildPlants(designGroup, sc.plants, sc.month, sc.year, sc.terrain);
-  buildStructures(designGroup, sc.structures, sc.month);
+  atOnce(sceneSteps(sc));
   if (sc.is_night) setNight();
   else { setDay(); if (sc.sun) setSun(sc.sun.azimuth_deg, sc.sun.altitude_deg); }
   placeShadow(sc);

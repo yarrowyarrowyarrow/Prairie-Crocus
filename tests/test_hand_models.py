@@ -231,7 +231,7 @@ class WhereItIsWired(unittest.TestCase):
                         "before any other body is chosen")
         build = code[code.index("function buildPlants("):]
         self.assertIn("const { byKind, byHand } = plantsByKind(plants);", build)
-        hand = build.index("buildHandLayer(byHand")
+        hand = build.index("handLayerSteps(byHand")
         self.assertLess(hand, build.index("buildFlowers(plants"))
         self.assertIn("const drawn = new Set(byHand);\n    plants = plants.filter(p => !drawn.has(p));",
                       build[hand:build.index("buildFlowers(plants")],
@@ -256,7 +256,7 @@ class WhereItIsWired(unittest.TestCase):
         that stands by the layers that build it. A shrub made whole is built
         here instead, after the vines are: so it is told before."""
         body = _js("04-quality.js")
-        self.assertLess(body.index("noteHandHosts(byHand"), body.index("buildVines(byKind.vine"))
+        self.assertLess(body.index("noteHandHosts(byHand"), body.index("vinesSteps(byKind.vine"))
         got = run_node(_all_code() + """
 const told = [];
 function noteVineHost(p, bodies, x, y, z, across, tall, turn) { told.push([p.key, bodies, x, y, z, across, tall]); }
@@ -948,10 +948,10 @@ console.log(JSON.stringify(out));""")
         self.assertEqual(got[6][1], ["far", "last month", "nobody"], "and then what the farthest wants")
         self.assertEqual(got[7], 0.5, "wanted by a nearer scene and by a farther: it is as dear as the nearer makes it")
         build = _js("04-quality.js").split("function buildPlants(")[1]
-        self.assertGreater(build.index("handTrims()"), max(build.index("buildHandLayer("), build.index("buildWoodyParts(")),
+        self.assertGreater(build.index("handTrims()"), max(build.index("handLayerSteps("), build.index("woodyPartsSteps(")),
                            "trimmed before the scene is built")
         scene = _js("05-flowers.js").split("window.permaSetScene = function")[1]
-        self.assertLess(scene.index("HAND_ASKS.build++"), scene.index("buildPlants("))
+        self.assertLess(scene.index("HAND_ASKS.build++"), scene.index("atOnce(sceneSteps(sc))"))
 
     # V4.56: a far picture's edge is a share of a pixel where the canvas keeps
     # several samples of each.

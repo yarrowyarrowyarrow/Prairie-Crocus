@@ -715,7 +715,8 @@ function _wpRoom(b) {
 // flowers, and whose fruit, a model makes: the two general layers leave
 // those out. A plant is the model's only where its parts can stand: it has
 // a body that says where its twigs are, and a picture can be taken.
-function buildWoodyParts(plants, month, year, terrain) {
+function buildWoodyParts(plants, month, year, terrain) { return atOnce(woodyPartsSteps(plants, month, year, terrain)); }
+function* woodyPartsSteps(plants, month, year, terrain) {
   _wp = null;
   const made = { flowers: new Set(), fruit: new Set() };
   if (typeof renderer === 'undefined' || !renderer) return made;
@@ -724,6 +725,7 @@ function buildWoodyParts(plants, month, year, terrain) {
   for (const p of plants || []) {
     const model = woodyModelFor(p);
     if (!model) continue;
+    yield;
     const F = partEnds(p, month, WOODY_PARTS.most, model.spread, model.over);
     if (!F || !F.n) continue;
     const surf = leafSurfaceFor(p), sheetCol = _wpSheetColour(p, month, F.bare);
@@ -788,7 +790,7 @@ function buildWoodyParts(plants, month, year, terrain) {
     }
   }
   for (const b of by.values()) {
-    const n = b.n;
+    const n = b.n; yield;
     if (!n || !b.pic) continue;
     _wpMany.set(b.name, n);
     const geo = _hdOwn(b.pic.geo, n, 0);            // 15j-byhand.js: the card's buffers, and this mesh's own `aGone`

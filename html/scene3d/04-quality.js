@@ -722,8 +722,17 @@ function treeBuckets(list, month) {
 }
 function treeArchOf(b) { return b.own ? getCrownArch(b.items[0], b.sub) : getTreeArch(b.cls, b.prof, b.form, b.t, b.sub); }
 
+// A builder that can stop (V4.88, 28i-stands.js: a month is put together a few ms at a time beside the one
+// that stands) is written as a generator, `…Steps`: it stops where another month may be drawn before it goes
+// on, so never with anything in hand that is shared (`_m`, `_v` and the like). This is all of it, at once.
+function atOnce(steps) {
+  for (;;) { const s = steps.next(); if (s.done) return s.value; }
+}
 function buildPlants(group, plants, month, year, terrain) {
   if (plantsGroup) { disposeDesignGroup(plantsGroup); group.remove(plantsGroup); }
+  atOnce(plantsSteps(group, plants, month, year, terrain));
+}
+function* plantsSteps(group, plants, month, year, terrain) {
   plantsGroup = new THREE.Group();
   group.add(plantsGroup);
   buildArchetypes();
@@ -741,11 +750,13 @@ function buildPlants(group, plants, month, year, terrain) {
   if (window.bloomBodiesReset) bloomBodiesReset();
 
   const { byKind, byHand } = plantsByKind(plants);
+  yield;
 
   // Trees: one pair of meshes a bucket, its wood and its leaves.
   if (byKind.tree.length) {
     const buckets = treeBuckets(byKind.tree, month);
     for (const key in buckets) {
+      yield;
       const { prof, bark, surf, own, items } = buckets[key];
       const arch = treeArchOf(buckets[key]);
       // Its leaves' outline, or a leafy branch end's pictures as they are this month (22f-spraylook.js).
@@ -797,11 +808,14 @@ function buildPlants(group, plants, month, year, terrain) {
 
   // Shrubs — bucketed by genus profile so dogwood shows red stems, willow stands
   // upright, etc. (V1.94). One InstancedMesh per (profile × variant).
+  yield;
   buildShrubLayer(byKind.shrub, month, year, terrain);
+  yield;
 
   // Herbaceous plants (wildflower / herb / fern) — built to each species' growth
   // form (V1.98): fireweed erect, yarrow ferny, fleabane rosette, etc.
   buildHerbLayer(byKind.herb, month, year, terrain);
+  yield;
 
   // Grasses / sedges / rushes — dense flat-blade tufts (V1.92).
   buildLayer(byKind.grass, _archMany.grass(), MATS.blade, (v) => layerArch('grass', v),
@@ -810,6 +824,7 @@ function buildPlants(group, plants, month, year, terrain) {
              (p) => aspectBucket(p, 'grass'));
 
   buildTuftLayer(byKind.tuft, month, year, terrain);     // 03f-tufts.js (V3.51)
+  yield;
 
   // Aquatic / emergent marsh plants — tall erect reed/strap-leaf clumps; the
   // cattail's brown spike comes from the flower layer (V1.92).
@@ -826,7 +841,8 @@ function buildPlants(group, plants, month, year, terrain) {
   // Vines — on the tree or shrub beside them, or on the ground (V2.89,
   // 22-vines.js). After the trees and shrubs, which note where they stand.
   if (window.noteHandHosts) noteHandHosts(byHand, month, terrain);
-  if (window.buildVines) buildVines(byKind.vine, scenePlants, month, year, terrain);
+  yield;
+  if (window.buildVines) yield* vinesSteps(byKind.vine, scenePlants, month, year, terrain);
   // Floating leaves, submerged plants, broad leaves on stalks (V2.90, 23-pond.js).
   if (window.buildPond) buildPond(byKind.pond, month, year, terrain);
   // Pads, balls, swords, fleshy stems (V2.93, 24-succulents.js), before the flowers.
@@ -840,6 +856,7 @@ function buildPlants(group, plants, month, year, terrain) {
                      Math.max(0.18, p.canopy_m)], month, year, true, terrain,
              groundcoverBucket);
 
+  yield;
   // Contact shadows under trees and tall shrubs, not near-vanished ones, on the slope (V3.04).
   const shadowed = byKind.tree
     .concat(byKind.shrub.filter(p => (p.height_m || 0) > 1.2))
@@ -856,16 +873,19 @@ function buildPlants(group, plants, month, year, terrain) {
   }
 
   if (byHand.length) {
-    buildHandLayer(byHand, month, year, terrain, scenePlants);
+    yield* handLayerSteps(byHand, month, year, terrain, scenePlants);
     const drawn = new Set(byHand);
     plants = plants.filter(p => !drawn.has(p));
   }
   // A tree or a shrub whose parts are made by hand carries them on the body
   // drawn above (22k-woodyparts.js, V4.57): its blossom and its fruit are
   // then the model's, and the two general layers below leave that plant out.
-  const made = window.buildWoodyParts && buildWoodyParts(plants, month, year, terrain);
+  yield;
+  const made = window.buildWoodyParts && (yield* woodyPartsSteps(plants, month, year, terrain));
+  yield;
   // Flowers — real-coloured blooms on plants in flower for this month (V1.90).
   buildFlowers(plants.filter(p => !(made && made.flowers.has(p))), month, terrain);
+  yield;
   // Fruit — berries on fleshy-fruited plants in their fruit season (V2.0).
   buildFruit(plants.filter(p => !(made && made.fruit.has(p))), month, terrain);
   if (typeof handTrims === 'function') handTrims();          // what other months were drawn with (15id-handgeo.js)

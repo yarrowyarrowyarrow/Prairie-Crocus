@@ -771,13 +771,15 @@ function handSheetColour(b, month) {
   return bodyColor(tint, month);
 }
 
-function buildHandLayer(list, month, year, terrain, all) {
+function buildHandLayer(list, month, year, terrain, all) { atOnce(handLayerSteps(list, month, year, terrain, all)); }      // 04-quality.js
+function* handLayerSteps(list, month, year, terrain, all) {
   _hand = null;
   if (!list || !list.length) return;
   const by = handBuckets(list, month, all, terrain);
   const H = { group: plantsGroup, items: [], buckets: [], shown: new Set(), at: [], last: -1e9 };
   const crowd = typeof handCrowds === 'function' ? handCrowds(all, month) : null;
   for (const b of by.values()) {
+    yield;
     const far = handGeometry(b.model, b.stage, b.v, 1, b.mh, b.mw);
     const places = b.plants.map((p) => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);

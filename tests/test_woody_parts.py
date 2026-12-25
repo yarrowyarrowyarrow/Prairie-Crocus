@@ -221,9 +221,9 @@ class WhereItIsWired(unittest.TestCase):
     def test_the_parts_go_on_after_the_bodies_and_before_the_flowers(self):
         code = _js("04-quality.js")
         build = code[code.index("function buildPlants("):]
-        parts = build.index("buildWoodyParts(plants, month, year, terrain)")
+        parts = build.index("woodyPartsSteps(plants, month, year, terrain)")
         self.assertIn("window.buildWoodyParts &&", build, "the layer loads after this chunk")
-        self.assertGreater(parts, build.index("buildHandLayer(byHand"))
+        self.assertGreater(parts, build.index("handLayerSteps(byHand"))
         self.assertGreater(parts, build.index("buildShrubLayer(byKind.shrub"))
         self.assertLess(parts, build.index("buildFlowers(plants"))
         self.assertLess(parts, build.index("buildFruit(plants"))

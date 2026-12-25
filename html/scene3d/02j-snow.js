@@ -92,7 +92,7 @@ function snowSwept(sc) {
 
 // The lie of it over the yard, on a grid: what each thing in it does to the
 // depth. Past the grid it lies as it would in a field.
-function snowField(sc, deep) {
+function* snowFieldSteps(sc, deep) {
   const b = sc.focus || sc.bounds, pad = 2, w = b.max_x - b.min_x + 2 * pad, h = b.max_y - b.min_y + 2 * pad;
   const step = Math.max(SNOW_LIES.step, Math.sqrt(w * h / SNOW_LIES.most)), nx = Math.ceil(w / step) + 1, ny = Math.ceil(h / step) + 1, x0 = b.min_x - pad, y0 = b.min_y - pad;
   const kept = new Float32Array(nx * ny).fill(1), caught = new Float32Array(nx * ny), heap = new Float32Array(nx * ny);
@@ -112,6 +112,7 @@ function snowField(sc, deep) {
   const lines = (sc.lines || []).filter((s) => s.kind !== 'strip' && s.kind !== 'frame' && (s.points || []).length > 1).map((s) => { const r = _snowRing(s.points); r.open = true; return r; });
   const out = new Float32Array(nx * ny);
   for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k++) {
+    if (!i && j % 12 === 0) yield;
     const x = x0 + i * step, y = y0 + j * step, w1 = walls.length && _snowEdge(walls, x, y, 0.8), l = lines.length && _snowAlong(lines, x, y, 1.4);
     out[k] = kept[k] * (1 + 0.4 * caught[k]) * (w1 && !w1.inside ? 0.5 + 0.5 * _snowSmooth(w1.d / 0.8) : 1) * (l < 1.4 ? 1 + 0.45 * (1 - _snowSmooth(l / 1.4)) : 1) + heap[k] / Math.max(deep, 0.01);
   }
@@ -157,18 +158,20 @@ function _snowLines(a, b, step, lo, hi) {
   return out;
 }
 
-function buildSnow(group, sc) {
+function buildSnow(group, sc) { return atOnce(snowSteps(group, sc)); }       // 04-quality.js
+function* snowSteps(group, sc) {
   _snow = null;
   const deep = snowDeep(sc), b = sc.focus || sc.bounds;
   SNOW_ON.value = QUALITY > 0 && deep > 0.01 ? 0.8 : 0;
   if (!(deep > 0.01) || !b || QUALITY === 0 || typeof groundMaterial !== 'function') return null;
   const mat = snowMat('snow');
   if (!mat) return null;
-  const swept = snowSwept(sc), s = _snow = { deep, swept, waves: [groundWave(91, 17), groundWave(92, 29)], field: snowField(sc, deep) };
+  const swept = snowSwept(sc), s = _snow = { deep, swept, waves: [groundWave(91, 17), groundWave(92, 29)], field: yield* snowFieldSteps(sc, deep) };
   const L = SNOW_LIES, step = s.field.step, t = sc.terrain || null;
   const xs = _snowLines(b.min_x - 1, b.max_x + 1, step, b.min_x - L.beyond, b.max_x + L.beyond), ys = _snowLines(b.min_y - 1, b.max_y + 1, step, b.min_y - L.beyond, b.max_y + L.beyond);
   const nx = xs.length, ny = ys.length, pos = new Float32Array(nx * ny * 3), uv = new Float32Array(nx * ny * 2), gone = new Uint8Array(nx * ny), idx = [];
   for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k++) {
+    if (!i && j % 6 === 0) yield;
     let x = xs[i], y = ys[j], high, downX = 0, downY = 0;
     const cell = Math.max(xs[Math.min(nx - 1, i + 1)] - xs[Math.min(nx - 2, i)], ys[Math.min(ny - 1, j + 1)] - ys[Math.min(ny - 2, j)]), rim = Math.min(i, j, nx - 1 - i, ny - 1 - j) === 0;
     const e = swept.length ? _snowEdge(swept, x, y, cell + 1.2) : null, close = e && e.d < cell * 0.95;
@@ -196,6 +199,7 @@ function buildSnow(group, sc) {
     const far = (p, q) => Math.hypot(pos[p * 3] - pos[q * 3], pos[p * 3 + 1] - pos[q * 3 + 1], pos[p * 3 + 2] - pos[q * 3 + 2]);
     if (far(a, c + 1) < far(a + 1, c)) idx.push(a, a + 1, c + 1, a, c + 1, c); else idx.push(a, a + 1, c, a + 1, c + 1, c);
   }
+  yield;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, mat);

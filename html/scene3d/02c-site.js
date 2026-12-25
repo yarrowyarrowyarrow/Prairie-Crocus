@@ -394,10 +394,12 @@ function buildLines(group, lines, terrain, month) {
 
 // ── everything on the ground ────────────────────────────────────────────────
 
-function buildSite(group, sc) {
+function buildSite(group, sc) { atOnce(siteSteps(group, sc)); }       // 04-quality.js
+function* siteSteps(group, sc) {
   const t = sc.terrain || null, m = sc.month;
   setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
-  if (typeof groundShade === 'function' && QUALITY > 0) groundShade(sc);       // V4.81
+  if (typeof groundShade === 'function' && QUALITY > 0) yield* groundShadeSteps(sc);       // V4.81
+  yield;
   if (typeof buildWater === 'function') buildWater(sc);                        // V4.83
   const street = sc.street || null;
   if (street) {
@@ -428,11 +430,15 @@ function buildSite(group, sc) {
     if (ln.kind === 'strip' && SURFACE_LOOK[ln.look])
       for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5))
         _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+  yield;
   buildLines(group, sc.lines, t, m);
+  yield;
   buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
   if (typeof buildFringe === 'function') buildFringe(group, sc);     // V4.81
+  yield;
   if (typeof buildLitter === 'function') buildLitter(group, sc);     // V4.83
-  if (typeof buildSnow === 'function') buildSnow(group, sc);         // V4.83
+  yield;
+  if (typeof buildSnow === 'function') yield* snowSteps(group, sc);  // V4.83
 }
 
 // ── the outline ─────────────────────────────────────────────────────────────
