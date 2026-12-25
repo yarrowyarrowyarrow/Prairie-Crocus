@@ -282,7 +282,7 @@ class AYardThatStandsStill(unittest.TestCase):
         joined = self.got["joined"]
         self.assertLess(max(joined["apart"]), 5, "the picture is another: more than a dot or two at an edge")
         self.assertLess(joined["meshes"][0], joined["meshes"][1] - 40)
-        self.assertEqual(joined["surfaces"], [13, 19])
+        self.assertEqual(joined["surfaces"], [13, 20])
         self.assertEqual(joined["over"], {"same": True, "are": [1, 1, 2, 2]})
 
     def test_flys_markers_are_two_drawings_in_order(self):

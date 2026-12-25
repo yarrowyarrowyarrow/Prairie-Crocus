@@ -322,10 +322,13 @@ class TheWholeYard(unittest.TestCase):
                             standing_plants(self.scene)))
         self.assertTrue(self.scene["views"]["street"])
         self.assertTrue(self.scene["views"]["house"])
-        self.assertEqual([s_["kind"] for s_ in self.scene["surfaces"]],
-                         ["lawn", "bed", "path", "lawn", "water", "mulch",
+        self.assertEqual([s_["kind"] for s_ in self.scene["surfaces"] if not s_.get("base")],
+                         ["bed", "path", "lawn", "water", "mulch",
                           "custom", "bed", "deck", "flagstone", "rock",
                           "rain_garden"])
+        # The outline's inside, and what of it was meant to meet (V4.94, scene_seams).
+        self.assertEqual([s_["kind"] for s_ in self.scene["surfaces"] if s_.get("base")],
+                         ["lawn", "bed", "flagstone"])
         self.assertEqual([ln["kind"] for ln in self.scene["lines"]],
                          ["fence", "hedge", "wall", "strip", "fence", "fence",
                           "frame"])
@@ -468,10 +471,11 @@ class TheWholeYard(unittest.TestCase):
         self.assertLess(lines["strip"]["top"], 0.05, "a swale stands up")
         beds = [s_ for s_ in self.got["site"]["surfaces"]
                 if s_["name"] == "surface:bed"]
-        self.assertEqual(len(beds), 2)
-        self.assertGreater(beds[1]["lift"], 0.44,
+        self.assertEqual(len(beds), 3)            # (and a piece of soil between one and what it was meant to meet)
+        *low, high = sorted(b["lift"] for b in beds)
+        self.assertGreater(high, 0.44,
                            "a raised bed's soil is at the ground")
-        self.assertLess(beds[0]["lift"], 0.05)
+        self.assertLess(max(low), 0.05)
         deck = self._surface("deck")["colour"]
         self.assertGreater(deck[0], deck[2], "a deck is not wood-coloured")
 

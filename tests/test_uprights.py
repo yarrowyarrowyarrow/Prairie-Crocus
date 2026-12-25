@@ -292,7 +292,7 @@ class InTheViewer(unittest.TestCase):
         assert "GROUND_OF['hedge_' + k + fall]" in src
         srv = ry.Server({"/__yard/job.json": {"squares": squares, "scenes": scenes, "light": light}})
         try:
-            dom = ry.run_probe(srv.url("upright_probe.html?job=/__yard/job.json"), budget_ms=60000)
+            dom = ry.run_probe(srv.url("upright_probe.html?job=/__yard/job.json"), budget_ms=240000)
         finally:
             srv.stop()
         match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)

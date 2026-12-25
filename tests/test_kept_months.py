@@ -166,6 +166,12 @@ out.ahead = { room: told.slice(), kept: keptNow().map((k) => [k.year, k.month, k
 permaForesee(Object.assign({}, all.october)); await until(() => told.length === 3, 'October looked at again');
 out.ahead.again = steps - looked - 2;
 AHEAD.still = 1e9;
+// The card is over a picture, and what is made ready waits for it, a minute long: no other thing was made meanwhile.
+{ const plan = { sc: lastSceneObj, quiet: true, soon: 1, detail: DETAIL.now, geos: [], page: [{ key: 'never', make: () => {}, ready: () => false }], seen: new Map(), steps: null, lots: null, of: [] };
+  const waits = (ago) => { const at = performance.now(); plan.moved = 0; _ahFences.push({ sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), at: at - ago, n: 1 }); aheadStep(plan, 1, true); gl.deleteSync(_ahFences.pop().sync); return plan.moved >= at; };
+  await until(() => !_ahFences.length || !_ahPhotoRoom() || !_ahFences.length, 'the card'); _ahFences.length = 0;
+  gl.getSyncParameter = () => gl.UNSIGNALED; out.card_is = [waits(20000), waits(70000)]; delete gl.getSyncParameter;
+  aheadStep(Object.assign(plan, { moved: 0 }), 1, true); out.card_is.push(plan.moved > 0); }
 out.october = { row: await go(all.october, 'October from the kept') };
 Object.assign(out.october, await beside(all.october));
 out.year = { row: await go(all.july_7, 'the seventh year') };
@@ -286,6 +292,10 @@ class ComesBackAsItWas(unittest.TestCase):
         self.assertEqual(ahead["kept"], [[5, 10, "0.500", True], [7, 7, "0.333", True]])
         self.assertEqual((ahead["steps"], ahead["again"], ahead["stands"]), (2, 0, 7))
         self.assertEqual(ahead["room"], [2, 2], "and the window is told there is room for more")
+
+    def test_a_slow_card_is_not_taken_for_a_stuck_one(self):
+        """V4.93's run on GitHub: a picture took that machine ten seconds, ten seconds with nothing made was given up on, and October was not kept."""
+        self.assertEqual(self.got["card_is"], [True, False, False], "for a minute it is waited for; and with no picture on its way it is not")
 
     def test_one_that_the_slider_went_by_is_finished(self):
         by = self.got["by"]

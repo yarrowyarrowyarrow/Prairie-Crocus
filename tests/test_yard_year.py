@@ -116,7 +116,7 @@ class InTheViewer(unittest.TestCase):
                "look": {"pond": ["july", *eye(pond, 0.4, -4.2, 1.7)], "snow": ["january", *eye(lawn, 0.0, -2.5, 1.7)], "patch": ["july", *eye(cls.at["patch"], 0.3, -1.6, 1.6)]}}
         srv = ry.Server({"/__yard/job.json": job})
         try:
-            dom = ry.run_probe(srv.url("year_probe.html?job=/__yard/job.json"), budget_ms=60000)
+            dom = ry.run_probe(srv.url("year_probe.html?job=/__yard/job.json"), budget_ms=240000)
         finally:
             srv.stop()
         match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)
@@ -152,7 +152,8 @@ class InTheViewer(unittest.TestCase):
     def test_what_it_buries_is_not_drawn_and_what_is_shovelled_is(self):
         """A lawn under snow cost a winter's frame a third of itself, and nobody saw it."""
         january = self.got["year"]["january"]["meshes"]
-        for name, seen in (("surface:lawn", 0), ("surface:water", 0), ("surface:leaves", 0), ("shore", 0), ("surface:flagstone", 1), ("surface:concrete", 1),
+        laid = lambda kind: sum(s["kind"] == kind for s in self.scenes["january"]["surfaces"])      # noqa: E731  (and what of it reaches what is beside it: V4.94)
+        for name, seen in (("surface:lawn", 0), ("surface:water", 0), ("surface:leaves", 0), ("shore", 0), ("surface:flagstone", laid("flagstone")), ("surface:concrete", laid("concrete")),
                            ("street:road", 1), ("surface:bed", 1)):      # of the two beds, the raised one
             with self.subTest(name):
                 self.assertEqual(january[name]["seen"], seen)

@@ -317,7 +317,7 @@ class InTheRealViewer(unittest.TestCase):
             "scene": {**scene, "plants": bed}, "tall": cls.TALL,
             "look": {"near": [[0.1, 0.55, 2.1], [0, 0.4, 0.8]], "far": [[0.1, 1.3, 7.2], [0, 0.4, 0.8]]}}})
         try:
-            dom = ry.run_probe(srv.url("leaf_probe.html?job=/__yard/job.json"), budget_ms=60000)
+            dom = ry.run_probe(srv.url("leaf_probe.html?job=/__yard/job.json"), budget_ms=240000)
         finally:
             srv.stop()
         match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)

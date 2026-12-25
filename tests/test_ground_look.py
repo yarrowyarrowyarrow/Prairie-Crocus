@@ -208,7 +208,7 @@ class InTheViewer(unittest.TestCase):
         srv = ry.Server({"/__yard/job.json": {"squares": cls.kinds, "levels": levels, "wall": wall,
                                               "scenes": {"july": july, "january": january, "bare": bare}}})
         try:
-            dom = ry.run_probe(srv.url("ground_probe.html?job=/__yard/job.json"), budget_ms=60000)
+            dom = ry.run_probe(srv.url("ground_probe.html?job=/__yard/job.json"), budget_ms=240000)
         finally:
             srv.stop()
         match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)

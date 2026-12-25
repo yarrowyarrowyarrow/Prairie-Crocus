@@ -86,7 +86,7 @@ class WhatGrowsInADrawnAreaIsSeen(unittest.TestCase):
         routes["/__yard/shots.json"] = {"width": 320, "height": 320, "keep_shots": True, "still": True, "shots": shots}
         srv = ry.Server(routes)
         try:
-            cls.dom = ry.run_probe(srv.url("/yard_probe.html?shots=/__yard/shots.json"), budget_ms=60000)
+            cls.dom = ry.run_probe(srv.url("/yard_probe.html?shots=/__yard/shots.json"), budget_ms=240000)
         finally:
             srv.stop()
         cls.pictures = ry.images(cls.dom, "shot")

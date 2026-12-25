@@ -31,6 +31,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from src import yard_kinds
+
 #: The widest gap that is the drawing's, in metres: the narrowest of the push
 #: mowers cuts a strip a little wider.
 SEAM_M = 0.3
@@ -42,14 +44,28 @@ UNDER_M = 0.02
 #: Pieces smaller than this are left, in m²: they are corners, not strips.
 LEAST_M2 = 0.004
 
-#: What reaches across: what is planted, and then what is laid; but where there
-#: is paving on both sides of a gap, the paving does. (A lawn is there already;
-#: water, a person's own colour and soil at a raised bed's top stay where they
-#: were drawn.)
-PLANTED = ("bed", "mulch", "rain_garden", "seeded", "rock", "young_meadow", "meadow")
-PAVED = ("gravel", "path", "flagstone", "patio", "stepping_stones", "deck")
-#: And where any of these lies beside a gap, it is that lawn's edge.
+#: A lawn is there already, and a gap beside one that was drawn is its edge.
 LAWNS = ("lawn",)
+#: What stays where it was drawn: a lawn, water, what lies on something else,
+#: and a colour a person chose. (And soil at a raised bed's top.)
+STAYS = LAWNS + ("water", "leaves", "bare", "custom")
+
+
+def _reaching() -> tuple:
+    """What reaches across, by the looks the table of kinds has
+    (``src/yard_kinds.py``): what is laid, the loose before the hard; and what
+    is planted, which is the rest of what is drawn as an area."""
+    look = lambda key: yard_kinds.BY_KEY[key].look                    # noqa: E731
+    hard = yard_kinds.PAVED_SURFACES
+    laid = tuple(dict.fromkeys([s for s in yard_kinds.MATERIAL_LOOKS.values() if s not in hard]
+                               + [look("path"), *hard, look("patio"), look("deck")]))
+    return laid, tuple(dict.fromkeys(k.look for k in yard_kinds.KINDS if k.verb == yard_kinds.AREA
+                                     and k.look and k.look not in laid + STAYS))
+
+
+#: What is planted reaches first, and then what is laid; but where there is
+#: paving on both sides of a gap, the paving does.
+PAVED, PLANTED = _reaching()
 
 
 def seams(rows: list, boundary_xy, buildings=(), lines=()) -> list:

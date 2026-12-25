@@ -34,7 +34,8 @@ const AHEAD = {
   hurry: 24, quiet: 7,      // ms of a frame for what only the page can do: for a scene that is waited for, and looking ahead
   first: 60,                // and for the first scene of all, with nothing on the screen to keep moving
   photos: 8,                // pictures handed to the graphics card in a frame, at most, once it has shown it can
-  stuck: 10000,             // ms without anything made before a scene is built with what there is
+  stuck: 10000,             // ms without anything made before a scene is built with what there is,
+  card: 60000,              // but not while the graphics card is over a picture, for as long as this: it is slow, and nothing is stuck
   still: 900,               // ms the view has not moved, before the page itself looks ahead
 };
 
@@ -369,6 +370,7 @@ function aheadStep(plan, ms, models) {
   const t0 = performance.now(), alone = !_ahStart(), finding = plan.steps;
   if (finding) _ahFind(plan, ms / 2);
   let did = finding ? 1 : 0, room = _ahPhotoRoom();
+  if (_ahFences.length && t0 - _ahFences[0].at < AHEAD.card) plan.moved = t0;
   const left = [0, 0];                                                  // of the threads', and of the page's own
   const late = () => did && performance.now() - t0 > ms;
   const make = (j) => {

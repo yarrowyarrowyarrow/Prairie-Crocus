@@ -65,6 +65,21 @@ class WhatMeets(unittest.TestCase):
         self.assertEqual(at(out, 0.1, 6), ["bed"])
         self.assertEqual(at(out, 0.1, 8.7), ["gravel"], "the soil ends where the bed does")
 
+    def test_every_look_an_area_can_have_reaches_or_stays(self):
+        # From the table of kinds: a path of pavers or concrete was left out of a list typed here.
+        from src import scene_site
+        kinds = scene_seams.PAVED + scene_seams.PLANTED + scene_seams.STAYS
+        self.assertEqual(sorted(kinds), sorted(set(kinds)), "one is in two of them")
+        self.assertEqual(set(kinds), set(scene_site.KINDS))
+        for look in scene_seams.PAVED + scene_seams.PLANTED:
+            with self.subTest(look=look):
+                out = self.seams((look, box(2, 2, 6, 6)), (look, box(6.1, 2, 10, 6)))
+                self.assertEqual(at(out, 6.05, 4), [look])
+
+    def test_what_is_loose_runs_up_to_what_is_hard(self):
+        out = self.seams(("concrete", box(2, 2, 6, 6)), ("gravel", box(6.1, 2, 10, 6)))
+        self.assertEqual({r["kind"] for r in out}, {"gravel"})
+
     def test_two_paths_meet_as_a_path(self):
         out = self.seams(("gravel", box(0, 8, 9.9, 10)), ("gravel", box(10, 0, 12, 20)))
         self.assertEqual(at(out, 9.95, 9), ["gravel"])
