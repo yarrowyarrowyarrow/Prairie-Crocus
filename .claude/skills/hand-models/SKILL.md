@@ -116,7 +116,10 @@ are never committed.
    is about them), `--turn 90` from another side, `--variant 1` at the model's other variant (the female
    of a plant with two sexes: photograph both), and `--draw whole` or `--draw far` has every plant whole
    or every plant its cards whatever the distance, to judge one against the
-   other.
+   other. **Two looks no strip gives** (V4.88): `--loupe 12,4` finds a head and shows it
+   12 and 4 cm across, for `compare.py` to lay beside its photograph at the same size, in the
+   first round and not the last; and `--bed 5` stands five of the plant in a bed seen from its edge:
+   stems that vanish, heads too thin to tell from the lawn, dead blades like dotted spokes.
 5. **The sheets and the table.** `python tools/hand_models/sheets.py
    docs/plans/V<release> --before S/before --after S/after --was V<last>
    --now V<release> NAMES` makes the plan's copy and prints the plan's table
@@ -186,6 +189,20 @@ checkout, `git worktree add`, while the agents go on in the first). What an
 agent learns goes in a notes file as it goes, and a session keeps that file
 in the repository if the run stops.
 
+**What a plant costs, and how many at once** (V4.88, read off the session's own logs). An agent pays
+for a tenth of everything it has read again at each of its steps. Eight builders with two or three plants
+each and the whole kit in their heads spent a usage window (five hours) in forty minutes and were stopped half
+way. One grass or sedge, whoever makes it, costs about a tenth of a window with its pictures and one round of
+mending, so a window holds six or seven beside what running the batch takes. What works is **four builders at a time, one plant each**, fresh,
+with two pages on the shared code in place of three files, measurements in a notes file as they go, and a
+limit of some forty steps; and the small mending afterwards done by whoever runs the batch, several plants
+in one step. Splitting the work saves nothing by itself: it keeps a run from being cut off with nothing whole.
+
+**A reader who did not build it finds what the builder cannot** (V4.88). Three readers were given two sheets
+a plant (its photographs above, the model close and whole below) and asked for the three things that most
+give it away. Each cost a seventh of a builder for six plants, and they named one fault for nearly every tuft: blades too
+straight, of one length, fanned like spokes. The cause was in the kit and in no plant (below).
+
 **If the review does not run, say so.** V4.55 shipped on its builders' own
 rounds and one session's look at every plant, and its plan says that plainly.
 
@@ -254,7 +271,16 @@ Read this before step 3. Each cost a round of pictures at least once.
   what a click picks. Give it the plant's outline in a few hundred to two
   thousand triangles and spend nothing on its flowers. The far picture is
   worth one look all the same: a card is the whole model, so what is thin
-  there is thin in the model.
+  there is thin in the model. And it is the shadow: a flat ribbon for a head one can see
+  through is a black bar on the ground (`check.py` names it, V4.88). A few threads for such a
+  head, a thin tube for a dense one.
+- **A tuft that never bends.** Until V4.88 the grass kit took a blade's own foot, 4 mm up, for a blade
+  that touches the ground, and cut its `arch` to an eighth. A new row says `hang: true` in its `blade`; the
+  eight grasses of `15zb-grasses.js` were tuned without it and the owner has seen them so. Look at a tuft with
+  `side.py` before any picture: grass hangs.
+- **Black and white dots.** Anything thinner than a pixel (an awn, a hair, the pale edge of a
+  scale) breaks up from two metres on if it has two colours across it. One colour, and little
+  contrast inside a scale: its foot three quarters of its colour, not half (V4.88).
 - **Made thicker for the far picture.** A model keeps the plant's true
   widths. Until V4.56 a blade thinner than a far picture's texel came out as
   blobs, dots and dashes there; the pictures are now drawn by their cover,

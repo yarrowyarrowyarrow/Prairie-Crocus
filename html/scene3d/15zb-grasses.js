@@ -106,12 +106,18 @@
   // `green`: the blades. `foot`, `spread`: how wide the tussock's foot is and
   // how far out its heads stand (of the plant's width). `tall`: how high the
   // outermost culms carry their heads, and how much higher the middle ones do
-  // (of its height). `culms`: those with a head (whole plant, its other
+  // (of its height), and V4.88 `jag`, how much shorter one may be than the next.
+  // `culms`: those with a head (whole plant, its other
   // variant, light). `thick`: a culm's radius at the ground (m). `blade`: how
   // many (whole, light), how long (m, and at most this share of the height),
   // how wide (m; at its foot 0.55 of that, or V4.88 the share `heel` says), how
   // far the outer ones lean, how far they arch, rows and columns, how much
-  // wider on the light plant. `stem`: the leaves up each
+  // wider on the light plant, and V4.88 `wind`: how far they all lean one way,
+  // as a tuft in the open does, and `hang`: they arch as far as `arch` says (without
+  // it a blade that starts at the ground is taken to have met it, and keeps an eighth
+  // of its bend; the eight kinds of this chunk were tuned that way and are left so),
+  // and `gone`: the share of them that are straw (`col.straw`) by the time the heads
+  // are ripe, more of the low ones. In the pig part: the season turns the leaf part. `stem`: the leaves up each
   // culm (how many, how far up, how long; how far `out` from it they stand and
   // how `uneven` their places are; V4.88: `sheath`, the share of the culm each
   // is wrapped round below its blade, `wrap` and `knee` how much thicker than
@@ -207,8 +213,9 @@
   // `dead`: last year's, in its own tan (the thatch round a tussock's foot).
   function blade(B, o, az, el, len, arch, rnd, dead) {
     const bl = T.blade, C = colours();
+    if (bl.wind) { const d = _hdUnit(_hdAdd(handDir(az, el), [bl.wind, 0, bl.wind * 0.6])); az = Math.atan2(d[2], d[0]); el = Math.asin(d[1]); }
     for (let t = 0; t < 6; t++) {
-      let y = o[1], low = y, run = 0;
+      let y = o[1], low = bl.hang ? 1 : y, run = 0;
       for (let i = 0; i < 8; i++) {
         const e = el - arch * Math.pow((i + 0.5) / 8, 1.6);
         y += len / 8 * Math.sin(e); run += len / 8 * Math.cos(e); low = Math.min(low, y);
@@ -218,13 +225,14 @@
       if (low <= 0.004) arch *= 0.7;
       if (far >= LIM) len *= 0.85;
     }
+    const gone = !dead && bl.gone && S.tone > 0.5 && rnd() < bl.gone * (1.4 - o[1]);
     const roll = (rnd() - 0.5) * 1.8, tw = (rnd() - 0.5) * (bl.curl || 1.2), sh = 0.8 + 0.3 * rnd();
     const heel = bl.heel == null ? 0.55 : bl.heel, broad = bl.heel == null ? 4.5 : (1 - heel) * 10;
-    handSheet(dead ? B.pig : B.leaf, o, handDir(az, el), handDir(az, el + 1.5708), {
+    handSheet(dead || gone ? B.pig : B.leaf, o, handDir(az, el), handDir(az, el + 1.5708), {
       len: len, wid: bl.wid * B.n(1, bl.fat), rows: B.n(dead ? 3 : bl.rows || 6, 3), cols: B.n(dead ? 1 : bl.cols || 1, 1),
       profile: (x) => (x < 0.1 ? heel + broad * x : x < 0.5 ? 1 : Math.pow(Math.max(0, (1 - x) / 0.5), 0.75)),
       bend: (x) => -arch * Math.pow(x, 1.6), cup: 0.45, twist: (x) => roll + tw * x, uv: 'par',
-      col: dead ? () => handLit(_hdMul(C.thatch, sh), 0.3) : (x) => { const v = sh * (0.86 + 0.2 * x); return [v * 0.97, v, v * 0.9]; } });
+      col: dead ? () => handLit(_hdMul(C.thatch, sh), 0.3) : gone ? (x) => handLit(_hdMul(C.straw, sh * (0.9 + 0.15 * x)), 0.4) : (x) => { const v = sh * (0.86 + 0.2 * x); return [v * 0.97, v, v * 0.9]; } });
   }
 
   // A thread (an awn, a stalk, a panicle's branch): a ribbon along `pts` that
@@ -549,7 +557,7 @@
     const n = heads + bare, room = Math.max(0.02, Math.min(W * T.spread, W * 0.76 - T.fling * T.spike));
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, az = i * 2.39996 + 1 + rnd() * 0.5, shoot = Math.floor((i + 1) * bare / n) > Math.floor(i * bare / n);
-      const up = H * (T.tall[0] + T.tall[1] * (1 - u) * (0.7 + 0.3 * rnd()));
+      const up = H * (T.tall[0] + T.tall[1] * (1 - u) * (0.7 + 0.3 * rnd())) * (T.jag ? 1 - T.jag * rnd() : 1);
       const top = shoot ? up * (0.5 + 0.15 * rnd()) : Math.max(H * 0.2, (up - T.over * T.spike) * S.grow);
       const r0 = foot * 0.85 * Math.sqrt(u), r1 = room * Math.sqrt(u) * (shoot ? T.apart || 0.7 : 1);
       const cp = bow([Math.cos(az) * r0, 0, Math.sin(az) * r0], [Math.cos(az) * r1, top, Math.sin(az) * r1], B.n(8, 3));

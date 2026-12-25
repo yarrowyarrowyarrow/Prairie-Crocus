@@ -5,7 +5,28 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-
+// ── Slough grass and June grass, made by hand (V4.88) ────────────────────────
+//
+// Two grasses on the shared grass kit (`handGrass`, 15zb-grasses.js), no kin of each other: each has a dense narrow head of
+// its own here. The owner has reviewed neither. The numbers are iNaturalist photo ids; what no photograph settles is called an
+// estimate.
+//
+//   * **Slough grass** (*Beckmannia syzigachne*, `coins`): a bunch of stout, soft, leafy culms (288770433, 526478329), ten with
+//     a head, blades 8 to 13 mm wide all the way up them. The head is a column of short spikes, each two rows of flat round
+//     coins stacked along the outer side of a thread (359424452, 8041561): 13 to 22 coins of 3 mm to a spike, a millimetre apart.
+//     A coin is one spikelet, two blown-up husks that meet in a pale line, with a small beak (538171449). Most heads
+//     are close columns 12 to 18 cm long (218321307, 701757353), here one in five loose, its spikes apart (319821330). In
+//     flower a pale yellow anther hangs from some of the coins (538171449). By August the coins are straw from the top down and
+//     two in five of the lower blades are straw beside heads still green (8041561).
+//   * **June grass** (*Koeleria macrantha*, `plait`): 22 thin, nearly bare stems (692235555 shows 22 to 24), stood close together
+//     and no two of a height, far above a dense tuft of 2 mm blue-green blades that arch to the ground (288271030). Its head is two things in a
+//     year. Open, in June, a soft lobed plume 15 to 22 mm through that tapers to one point (354120245, 354120251, 405633514): short
+//     straight branches 50 to 60 degrees off the axis, crowded with shining spikelets of 4.5 mm, gold-green with silver edges
+//     (410810330), 130 to 220 to a head. Shut, from July, a plait 4 to 7 mm through, straw (488264046, 89484825), and grey-white
+//     in December (455733484).
+//
+// Estimates: slough grass's spring and winter and June grass's spring, which no photograph shows.
+//
 (function () {
   const G = globalThis.handGrass, add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit;
   const held = (x) => Math.max(0, Math.min(1, x));
@@ -66,11 +87,12 @@
       const be = last ? 0.1 : 0.58 + 0.12 * (rnd() - 0.5), up = last ? 0.95 : 0.34 + 0.5 * Math.pow(k, 4) + 0.14 * (rnd() - 0.5), f = add(mul(u, Math.cos(be)), mul(s, e * Math.sin(be)));
       const dd = add(mul(f, Math.cos(up)), mul(t, Math.sin(up))), a = sub(mul(t, Math.cos(up)), mul(f, Math.sin(up)));
       const r = g.r * (0.94 + 0.12 * rnd()) * (1 - 0.12 * Math.pow(k, 3)), c = paint(tone, (last ? 0.84 : 0.92) + 0.16 * rnd());
+      if (last) c.tip = c.line = c.mid;                      // (its last coin is a coin like the rest, not a pale cap)
       if (last) disc(B, q.at, dd, a, r, g.h, c); else coin(B, q.at, dd, a, r, g.h * (0.94 + 0.12 * rnd()), c, -e, full);
       if (rnd() < g.anthers * S.anth) {
-        // Its anthers, white, a pair spread from where the husks part.
+        // Its anthers, pale yellow, a pair spread from where the husks part.
         const from = add(q.at, mul(dd, 2 * r));
-        for (const j of [-1, 1]) handSliver(B.pig, from, unit(add(mul(dd, 0.5), add(mul(s, j * (0.4 + 0.5 * rnd())), [0, -0.9 * rnd(), 0]))), a, 0.0017, 0.0006, 1, handLit(C.anther, 0.7), handLit(C.anther, 0.7));
+        for (const j of [-1, 1]) handSliver(B.pig, from, unit(add(mul(dd, 0.5), add(mul(s, j * (0.4 + 0.5 * rnd())), [0, -0.9 * rnd(), 0]))), a, 0.0012, 0.0005, 1, handLit(C.anther, 0.5), handLit(C.anther, 0.5));
       }
     }
   }
@@ -105,7 +127,7 @@
     const green = (k) => handLit(S.dry ? C.dry : handMix(C.axis, C.seed, held(S.tone * (0.3 + 0.7 * k))), 0.2), full = loose || !!S.dry;
     const bent = line.map((p, i) => (i && i < line.length - 1 ? add(p, mul(handRing(q.dir, face + i * 3.1416, 0).r, 0.0005)) : p));
     handTube(B.pig, bent, (k) => 0.00055 - 0.0003 * k, 4, green);
-    if (loose) { ranks(B, bent, len, face, 1.57, 0.02, 0.014, 0.005, 0.3 + 0.5 * S.open, 8, tone, true, rnd); return; }
+    if (loose) { ranks(B, bent, len, face, 1.57, 0.02, 0.0105, 0.005, 0.2 + 0.18 * S.open, 8, tone, true, rnd); return; }
     const m = 2 + Math.floor(2.6 * rnd() * len / T.spike);
     for (let i = 0; i < m; i++) {
       const p = handAlong(bent, 0.02 + 0.42 * i / m), way = face + i * 2.4 + 0.6 * (rnd() - 0.5), f = handRing(p.dir, way, 0.2 + 0.2 * S.open * rnd()), lb = (0.024 + 0.024 * rnd()) * (1 - 0.4 * i / m);
@@ -126,13 +148,127 @@
     dry:    { head: 1, grow: 1, open: 0.45, nod: 1.3, tone: 1, anth: 0, shed: 0.55, dry: 1 },
   };
 
+  // ── June grass ────────────────────────────────────────────────────────────
+  // A spikelet from `o` along `d`, its round back to `n`: a plump boat with pale margins, drawn to a point, and a second point beside the first, that of the floret
+  // within, on the side `e` and parted from it by `gape` (radians). Open, the boat is slimmer. `full` 0: one that others hide, without its keel.
+  function spikelet(B, o, d, n, size, gape, e, c, full) {
+    const part = B.pig, g = G.T.grain, L = g.len * size, v = G.S.open, w = g.wid * size * (1 - 0.18 * v) / 2, s = unit(_hdCross(n, d)), i = part.pos.length / 3;
+    const put = (x, y, z, rgb) => _hdVert(part, add(o, add(mul(d, L * x), add(mul(s, w * y), mul(n, w * z)))), rgb, 9, 0);
+    const rim = full ? c.rim : c.inner, blunt = 0.15 + 0.2 * v;
+    put(0, 0, 0, c.foot); put(0.2, 0.75, 0, rim); put(0.2, -0.75, 0, rim); put(0.64, 0.9, 0, rim); put(0.64, -0.9, 0, rim); put(1 - 0.04 * v, -blunt * e, 0.1, c.tip);
+    if (full) { put(0.5, 0, 0.62, c.keel); part.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 6, i + 1, i + 6, i + 2, i + 2, i + 6, i + 4, i + 3, i + 5, i + 6, i + 6, i + 5, i + 4); }
+    else part.idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2, i + 2, i + 3, i + 4, i + 3, i + 5, i + 4);
+    const a = part.pos.length / 3;
+    put(0.45, 0.2 * e, 0.3, c.keel); put(0.6, 1 * e, 0, rim); put(0.5 + (0.44 + 0.03 * v) * Math.cos(gape), (0.6 - 0.1 * v) * e + e * 0.44 * Math.sin(gape) * L / w, 0.05, c.tip);
+    part.idx.push(a, a + 1, a + 2);
+  }
+
+  // The same in the open head, which is seen from every side: a grain closed all round, three-cornered, its corners not level so that its outline is round.
+  function grain(B, o, d, n, size, gape, e, c) {
+    const part = B.pig, g = G.T.grain, L = g.len * size, w = g.wid * size * 0.5, s = mul(unit(_hdCross(n, d)), e), i = part.pos.length / 3;
+    const put = (x, y, z, rgb) => _hdVert(part, add(o, add(mul(d, L * x), add(mul(s, w * y), mul(n, w * z)))), rgb, 9, 0);
+    put(0, 0, 0, c.foot); put(0.55, 0, 0.8, c.keel); put(0.42, -1, -0.4, c.rim); put(0.68, 1, -0.4, c.rim); put(0.95, -0.25, 0, c.tip);
+    part.idx.push(i, i + 1, i + 2, i, i + 2, i + 3, i, i + 3, i + 1, i + 4, i + 2, i + 1, i + 4, i + 3, i + 2, i + 4, i + 1, i + 3);
+    put(0.45, -0.2, 0.5, c.keel); put(0.55, 0.7, 0.2, c.keel); put(0.5 + 0.43 * Math.cos(gape), 0.6 + 0.43 * Math.sin(gape) * L / w, 0.1, c.tip);
+    part.idx.push(i + 5, i + 6, i + 7);
+  }
+
+  // A spikelet's colours: green keels and silver margins; then straw, and grey-white in winter. `v`: how light this one is; `dusk`: how violet its points are.
+  function sheen(v, dusk) {
+    const C = G.colours(), S = G.S, of = (fresh, ripe, k, lit) => handLit(mul(S.dry ? handMix(ripe, C.frost, 0.8) : handMix(fresh, ripe, S.tone), v * k), lit);
+    return { foot: of(C.h0, C.seed, 0.8, 0.5), keel: of(C.h0, C.seed2, 1, 0.5), rim: of(C.h2, C.seed, 1, 0.7), inner: of(handMix(C.h0, C.h2, 0.6), C.seed, 0.9, 0.5), tip: of(handMix(C.h1, C.dusk, dusk), C.seed2, 1, 0.6) };
+  }
+
+  // The head: a dense column drawn to a point. Two or three short branches at a joint, the longest a quarter of the way up, each set with spikelets to its end.
+  // In flower they stand off the axis and are seen apart; before and after they lie against it, and the head is a plait half as wide.
+  function plait(B, cp, az, rnd) {
+    const T = G.T, S = G.S, C = G.colours(), q = handAlong(cp, 1), size = 0.7 + 0.6 * rnd(), len = T.spike * size * (0.5 + 0.5 * S.grow), arm = T.arm * (0.75 + 0.25 * size);
+    const line = handPath(q.at, q.dir, unit(add(q.dir, mul(handDir(az + 2 * (rnd() - 0.5), -0.2), 0.22 * rnd() * S.nod))), len, B.n(8, 3), 1.3);
+    // How long the branches are at `k` of the way up.
+    const wide = (k) => (k < 0.26 ? 0.6 + 0.4 * k / 0.26 : Math.pow(1 - (k - 0.26) / 0.76, 0.8));
+    if (!B.whole()) {
+      // Its shadow: a rod as wide as the shut head; for an open one the axis, and a few flakes about it that let the light in between.
+      const c = handLit(G.aged(C.h1), 0.4), o = S.open;
+      handTube(B.pig, line, (k) => (0.0008 + 0.0015 * wide(Math.min(1, k))) * (1 - 0.86 * o), 3, c);
+      for (let j = 0; j < 14 * o; j++) {
+        const p = handAlong(line, 0.02 + 0.065 * j), f = handRing(p.dir, j * 2.4, 0.9);
+        handSliver(B.pig, add(p.at, mul(f.t, 0.001)), f.t, _hdCross(f.t, f.r), 0.004 + arm * wide(0.065 * j), 0.0035, 1, c, c);
+      }
+      return;
+    }
+    const o = S.open, axis = handLit(S.dry ? C.dry : handMix(C.axis, C.seed, S.tone), 0.2);
+    // The bare culm keeps its thickness to its head (the shared body's narrows to half, and would be lost against a lawn).
+    handTube(B.pig, cp.slice(Math.floor(cp.length / 3)), (k) => T.thick * (0.78 - 0.12 * k), 3, handLit(S.dry ? C.dry : handMix(C.culm, C.seed, S.tone * (1 - T.stays)), 0.15));
+    handTube(B.pig, line, (k) => 0.0004 - 0.0002 * k, 4, axis);
+    const put = (at, d, out, roll, full) => {
+      const f = unit(sub(out, mul(d, _hdDot(out, d)))), n = _hdTurn(f, d, roll), size = (0.88 + 0.24 * rnd()) * (1 - 0.26 * S.tone), v = 0.9 + 0.2 * rnd();
+      const e = rnd() < 0.5 ? 1 : -1, gape = 0.02 + 0.14 * o * (0.5 + rnd()), c = sheen(v, rnd() < 0.3 ? 0.5 : 0.08);
+      if (o > 0.6) grain(B, at, d, n, size, gape, e, c); else spikelet(B, at, d, n, size, gape, e, c, full);
+      if (rnd() < T.anthers * S.anth) {
+        // Its anthers: a pair hung out past its points, crossed.
+        const from = add(at, mul(d, T.grain.len * size * (0.8 + 0.15 * rnd()))), side = _hdCross(n, d), c = handLit(mul(C.anther, v), 0.6);
+        for (const e of [-1, 1]) handSliver(B.pig, from, unit(add(mul(d, 0.6), add(mul(side, e * (0.3 + 0.7 * rnd())), [0, -1.3 * rnd(), 0]))), n, 0.0019, 0.0006, 1, c, c);
+      }
+    };
+    let k = 0.006, turn = rnd() * 6.283;
+    for (let j = 0; k < 0.95; j++) {
+      const p = handAlong(line, k), n = k < 0.8 ? 3 : 2;
+      for (let b = 0; b < n; b++) {
+        const lb = arm * wide(k) * (b ? 0.5 + 0.45 * rnd() : 0.9 + 0.25 * rnd()), way = turn + b * 6.283 / n + 0.7 * (rnd() - 0.5);
+        const f = handRing(p.dir, way, (0.27 + 0.78 * o) * (0.7 + 0.6 * rnd())), e = add(p.at, mul(f.t, lb)), m = Math.max(1, Math.round(lb / T.pitch * (1 + 0.3 * S.tone)));
+        G.thread(B, [add(p.at, mul(f.r, 0.0003)), e], 0.0003, S.dry ? C.dry : handMix(C.axis, C.seed, S.tone), 0, unit(_hdCross(f.t, p.dir)));
+        for (let i = 0; i < m; i++) {
+          // Shut, every spikelet points up the axis, whatever way its branch goes.
+          const u = m > 1 ? i / (m - 1) : 1, g = handRing(f.t, i * 2.4 + b + 3 * rnd(), (1 - 0.7 * u) * 0.8 * (0.6 + 0.8 * rnd())), up = handRing(p.dir, way + 1.6 * (rnd() - 0.5), 0.08 + 0.34 * rnd());
+          put(add(p.at, mul(f.t, lb * (0.1 + 0.2 * o + (0.9 - 0.2 * o) * u))), unit(add(_hdLerp(up.t, g.t, Math.min(1, 1.2 * o)), [0, -0.45 * o * rnd(), 0])), f.r, (rnd() - 0.5) * (1.4 + 4 * o), u > (o < 0.3 ? 0.45 : 0.3 * o));
+        }
+      }
+      turn += 2.4; k += T.gap * (j ? 1 - 0.62 * k : 1.3) * (1 - 0.12 * S.tone) * (0.7 + 0.6 * rnd()) / len;
+    }
+    // Its point: three or four spikelets one over another.
+    for (let i = 0; i < 4; i++) {
+      const p = handAlong(line, 0.95 + 0.016 * i), f = handRing(p.dir, turn + i * 2.6, (i < 3 ? 0.2 + 0.3 * o : 0.04) * (0.7 + 0.6 * rnd()));
+      put(p.at, f.t, f.r, (rnd() - 0.5) * 1.6, 1);
+    }
+  }
+
+  // The shared body, and round its foot last year's leaves: short and bent, one over another, each arching from the tuft's edge down to the ground.
+  function tuft(B, o) {
+    G.build(B, o);
+    const T = G.T, C = G.colours(), rnd = o.rnd, rim = o.W * T.foot;
+    for (let i = 0; i < (B.whole() ? T.litter : 0); i++) {
+      const az = i * 2.39996 + 1, way = az + (rnd() - 0.5) * 1.4, len = 0.04 + 0.06 * rnd(), r = rim * (0.3 + 0.7 * rnd()), h = 0.006 + 0.022 * rnd(), side = (rnd() - 0.5) * 0.8;
+      const a = [Math.cos(az) * r, h, Math.sin(az) * r], c = add(a, mul(handDir(way, 0.35 + 0.4 * rnd()), len * 0.6)), b = add(a, mul(handDir(way + side, 0), len)), pts = [];
+      b[1] = 0.003;
+      for (let j = 0; j <= 6; j++) pts.push(_hdLerp(_hdLerp(a, c, j / 6), _hdLerp(c, b, j / 6), j / 6));
+      G.thread(B, pts, 0.0011, mul(C.litter, 0.66 + 0.34 * rnd()), 0.2, [Math.sin(way), 0, -Math.cos(way)]);
+    }
+  }
+
+  // What a stage does to its head: open in June, closed again a month after, straw from then on.
+  const JUNE = {
+    leaf:   { head: 0, grow: 0.55, open: 0, nod: 0, tone: 0, anth: 0 },
+    bud:    { head: 1, grow: 0.72, open: 0.06, nod: 0.3, tone: 0, anth: 0 },
+    flower: { head: 1, grow: 1, open: 1, nod: 1, tone: 0, anth: 1 },
+    late:   { head: 1, grow: 1, open: 0.45, nod: 1, tone: 0.45, anth: 0.3 },
+    seed:   { head: 1, grow: 1, open: 0.05, nod: 1, tone: 1, anth: 0 },
+    dry:    { head: 1, grow: 1, open: 0.08, nod: 1.2, tone: 1, anth: 0, dry: 1 },
+  };
+
   const KINDS = {
     'beckmannia syzigachne': {
       green: '#7da248', head: coins, stages: YEAR, foot: 0.13, spread: 0.42, tall: [0.72, 0.28], culms: [10, 9, 5], thick: 0.0021,
-      blade: { n: 30, far: 14, len: 0.27, most: 0.32, wid: 0.0085, heel: 0.3, lean: 0.7, arch: 0.6, cols: 2, fat: 1.4 },
+      blade: { n: 44, far: 14, hang: true, len: 0.4, most: 0.47, wid: 0.0092, heel: 0.3, lean: 0.6, arch: 1.35, wind: 0.1, cols: 2, fat: 1.4, rows: 7, gone: 0.4 },
       stem: { n: 5, to: 0.94, len: 0.19, out: 0.35, uneven: 0.05, sheath: 0.13, wrap: 1.35, knee: 1.45 }, shoots: 5, thatch: 0, spike: 0.152, over: 1, fling: 0.3, stays: 0.7,
-      loose: 0.28, coin: { r: 0.0016, h: 0.00067, pile: 0.00124, anthers: 0.3 },
-      col: { culm: '#93b05e', sheath: '#9ab765', joint: '#7f9a4c', axis: '#86a653', h0: '#93b04c', h1: '#b4cb72', h2: '#e3e6c6', seed: '#c4b36e', seedTop: '#dccf98', dry: '#c3b48c', anther: '#f3f2e6' } },
+      loose: 0.2, coin: { r: 0.0016, h: 0.00067, pile: 0.00124, anthers: 0.11 },
+      col: { culm: '#93b05e', sheath: '#9ab765', joint: '#7f9a4c', axis: '#86a653', h0: '#93b04c', h1: '#b4cb72', h2: '#e3e6c6', seed: '#c4b36e', seedTop: '#dccf98', dry: '#c3b48c', straw: '#c6b27c', anther: '#ebe2a8' } },
+    'koeleria macrantha': {
+      green: '#8e9e8a', head: plait, stages: JUNE, build: tuft, foot: 0.15, spread: 0.18, tall: [0.86, 0.14], jag: 0.26, culms: [22, 19, 14], thick: 0.001,
+      blade: { n: 250, far: 60, hang: true, len: 0.18, most: 0.37, wid: 0.002, lean: 0.75, arch: 1.35, wind: 0.08, rows: 5, fat: 2.6 },
+      stem: { n: 1, to: 0.12, len: 0.08 }, thatch: 0, litter: 60, spike: 0.09, over: 1, fling: 0.3, stays: 0.05,
+      arm: 0.0061, gap: 0.0049, pitch: 0.0007, anthers: 0.7, grain: { len: 0.0049, wid: 0.0013 },
+      col: { culm: '#a3ab69', axis: '#c0bd8c', h0: '#869e57', h1: '#d3deb1', h2: '#c1d498', seed: '#ccaa7e', seed2: '#f2dab6', dry: '#a89a80', frost: '#9c9587', dusk: '#94808f', litter: '#b3a88f', anther: '#c6db7f' } },
   };
   HAND_MODELS['beckmannia syzigachne'] = G.model('beckmannia syzigachne', KINDS['beckmannia syzigachne']);
+  HAND_MODELS['koeleria macrantha'] = G.model('koeleria macrantha', KINDS['koeleria macrantha']);
 })();

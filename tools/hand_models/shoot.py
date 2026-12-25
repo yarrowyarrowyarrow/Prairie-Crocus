@@ -311,6 +311,10 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
                 name = f"{slug}_m{month}_{view}"
                 shots.append({"name": name, "scene": url, "at": at, "looks_at": looks_at, "fov": fov,
                               "out": str(out / f"{name}.jpg")})
+                # Heads that hang at a plant's edge are nowhere near the middle of it: `head` finds the nearest.
+                if view == "close" and want.get("head") and not by_rule:
+                    shots[-1]["loupe"] = {"field": want["head"] / 100, "up": want.get("up") or [0.4, 1.01], "part": "pig",
+                                          "nth": int(want.get("nth") or 0), "turn": turn, "off": NEAREST}
     return routes, shots
 
 

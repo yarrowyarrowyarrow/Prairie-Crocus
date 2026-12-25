@@ -233,6 +233,29 @@ window.SCENE3D_CHUNKS = [
   // of round leaves whose flowers leave stars of pods, and the prairie buttercup, loose
   // stems of flowers that leave beaded globes (V4.85, F369).
   'scene3d/15zze-buttercups.js',
+  // Grasses whose seeds carry a long bristle: needle and thread, whose bristles curl, western
+  // porcupine grass, whose are bent and straight, and green needle grass (V4.88, F369).
+  'scene3d/15zzf-needlegrasses.js',
+  // Grasses that stand apart from a creeping root, each with one stiff spike: western
+  // wheatgrass, blue and flat, and the woolly hairy wild rye (V4.88, F369).
+  'scene3d/15zzg-wheatgrasses.js',
+  // Grasses of loose hanging sprays: the ticklegrass's cloud of hairs, fowl manna grass's
+  // strings of beads and the drooping wood-reed (V4.88, F369).
+  'scene3d/15zzh-cloudgrasses.js',
+  // The sweetgrass's shining open heads and the fringed brome's hanging spikelets (V4.88, F369).
+  'scene3d/15zzi-sweetgrass.js',
+  // Two grasses of dense narrow heads: the slough grass's stacked green coins and the June
+  // grass's silvery plume, which shuts to a straw spike (V4.88, F369).
+  'scene3d/15zzj-sloughgrass.js',
+  // Sedges whose heads are bottle brushes of blown-up seed sacs: cyperus-like sedge, whose hang,
+  // turned sedge, whose beaks bend back, and the beaked sedge's stiff blue stand (V4.88, F369).
+  'scene3d/15zzk-bottlesedges.js',
+  // The plains muhly's stiff fan of thread heads and the white-grained mountain rice grass's low
+  // broad leaves (V4.88, F369).
+  'scene3d/15zzl-muhly.js',
+  // Small-headed sedges: the golden sedge's orange beads, the meadow sedge's nodding strings and
+  // Sartwell's brown cylinders (V4.88, F369).
+  'scene3d/15zzm-goldensedge.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

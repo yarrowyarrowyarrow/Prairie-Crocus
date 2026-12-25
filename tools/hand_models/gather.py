@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(HERE))
 
-FIELDS = {"focus", "close", "flower", "also", "year", "refs"}
+FIELDS = {"focus", "close", "head", "nth", "up", "flower", "also", "year", "refs"}
 VIEWS = {"close", "whole", "far", "high", "above", "leaf"}
 
 

@@ -20,6 +20,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests._support import run_node, skip_without_node, temp_db
 
@@ -27,8 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "hand_models"))
 import check  # noqa: E402
 import compare  # noqa: E402
+import gather  # noqa: E402
 import greens  # noqa: E402
 import shoot  # noqa: E402
+import side  # noqa: E402
 import walk  # noqa: E402
 
 try:
@@ -177,12 +180,48 @@ class TheLoupe(unittest.TestCase):
         _, one = shoot.loupe_jobs(names[1:], Path("out"), (4.0,))
         self.assertEqual([s["name"] for s in one], ["elymus_trachycaulus_m6_pig_4cm"])
 
+    def test_a_row_may_say_where_its_heads_are(self):
+        """Heads that hang at a plant's edge are nowhere near its middle: ``head`` has the close camera find one."""
+        temp_db()
+        name = "Carex utriculata"
+        table = shoot.spec()
+        row = {**table[name], "head": 16, "nth": 2, "up": [0.8, 1.01]}
+        self.assertLessEqual(set(row), gather.FIELDS, "gather.py would refuse a row that shoot.py can read")
+        with mock.patch.object(shoot, "spec", lambda woody=False: {**table, name: row}):
+            _, shots = shoot.jobs([name], Path("out"))
+            _, general = shoot.jobs([name], Path("out"), by_rule=True)
+        close = [s for s in shots if s["name"].endswith("_close")]
+        self.assertTrue(close)
+        for s in close:
+            self.assertEqual((s["loupe"]["field"], s["loupe"]["nth"], s["loupe"]["up"]), (0.16, 2, [0.8, 1.01]))
+        self.assertFalse([s["name"] for s in general if "loupe" in s], "the general layers have no head of the model's to find")
+
     def test_the_colour_of_a_part_is_its_middle_pixels(self):
         """(Pixels, not a file: see test_a_pictures_pixels_are_read.)"""
         got = compare.colours([(40, 20, 10)] * 30 + [(200, 100, 50)] * 41 + [(250, 250, 250)] * 29)
         self.assertEqual(got["dark"][0], "#28140a")
         self.assertEqual(got["middle"], ("#c86432", 20, 0.75, 0.78))
         self.assertEqual(got["light"][2:], (0.0, 0.98))
+
+
+class TheFlatSideView(unittest.TestCase):
+    def test_triangles_are_painted_from_the_back_and_a_leaf_takes_the_rows_green(self):
+        g = {"pos": [0, 0, 1, 1, 0, 1, 0, 1, 1], "col": [1, 1, 1] * 3, "idx": [0, 1, 2]}
+        behind = {"pos": [0, 0, -1, 1, 0, -1, 0, 1, -1], "col": [0.9, 0.8, 0.7, 0.3] * 3, "idx": [0, 1, 2]}
+        got = side.triangles({"leaf": g, "pig": behind}, (0.2, 0.5, 0.1))
+        self.assertEqual([round(t[0], 6) for t in got], [-1.0, 1.0])
+        self.assertEqual([tuple(round(c, 6) for c in t[2]) for t in got], [(0.9, 0.8, 0.7), (0.2, 0.5, 0.1)])
+        self.assertEqual(got[1][1], [(0, 0), (1, 0), (0, 1)])
+
+    @skip_without_node
+    def test_a_plant_is_as_tall_and_as_wide_as_it_is(self):
+        temp_db()
+        got = side.built("Festuca hallii", ["flower"])
+        found = side.triangles(got["out"][0], (0.4, 0.6, 0.3))
+        top = max(y for _, pts, _ in found for _, y in pts)
+        self.assertGreater(top, 0.8 * got["high"])
+        self.assertLess(top, 1.12 * got["high"], "the frame would cut its heads off")
+        self.assertLess(max(abs(x) for _, pts, _ in found for x, _ in pts), 0.8 * got["wide"] + 1e-6)
 
 
 class TheBed(unittest.TestCase):

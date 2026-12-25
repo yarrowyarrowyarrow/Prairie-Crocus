@@ -5,21 +5,43 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
+// ── The needlegrasses, made by hand (V4.88) ──────────────────────────────────
+//
+// Three bunch grasses on the shared grass kit (`handGrass`, 15zb-grasses.js), kin: the seed of each is a sharp dart with one long bristle, an awn, at its end, and it is
+// by the awn that they are told apart. The owner has reviewed none of them. The numbers are iNaturalist photo ids; what no photograph settles is called an estimate.
+//
+//   * **Needle and thread** (*Hesperostipa comata*): awns of 11 to 15 cm, fine as thread, that ripen dark at the foot and pale beyond, and are thrown out in arcs and rings
+//     (529107830, 408511091, 439255864). 22 to 25 spikelets a head, each 22 to 25 mm, half of it a thread (205959218). Blades a millimetre wide, by the hundred (303958301).
+//   * **Western porcupine grass** (*Hesperostipa curtiseta*): awns half as long, stout, a cord of a dark and a pale strand below, bent twice and dead straight from there
+//     (102601715, 148139286). About 10 spikelets, each 28 mm, ivory (246129501); yellow-green blades that arch over (530099815). No photograph shows it in flower.
+//   * **Green needle grass** (*Nassella viridula*): many small spikelets in one slim, dense, silky plume to a stem, 10 to 18 cm long and about 1 cm through, awns standing
+//     out all along it. The plumes stand a third of the plant's height clear of a close bunch of narrow leaves and lean over a little, all one way (83608146).
+//     The head (395082888, 133 mm, over a hand; 514927011, 175 mm; 706449369): not spikelets up a stalk but short branches, two or three to a joint, run up close to the
+//     axis with their spikelets one over the next like tiles; a low one may stand off. 40 to 60 are to be counted from one side; here 73 in flower, 86 once it is all out.
+//     The spikelet (429208; 154481899): a closed lance 9 to 10 mm long and a sixth as wide: two glumes, each drawn out to a thread, green, with a darker vein up the back
+//     and one to either side, pale at the edges and the tail; about one in three is flushed red-brown.
+//     The awn (154481899, 257894236): 25 to 30 mm, 0.3 mm thick or less (here 0.4 at its foot, to be seen). Fresh, straight and a little outward; ripe, up beside the head, two bends close
+//     together, and out. The seed (429208), 5 mm and near black, is not modelled: it comes through the ripe glume as a dark dash, as in 412040319 and 408508279.
+//     Through the year: leaves until May, when the first heads come out of the top leaf's sheath; June, pale green-straw; July, half turned; August, ripe, tan and gold,
+//     one head in four bare from its tip down (706449369); from September empty glumes, paler, a little apart, on straw stems (420654611); a fifth of them gone by winter,
+//     when the head is thinner still in life (91867617).
+//     Estimates: 20 stems to a bunch (the catalogue's number: no photograph shows a whole plant alone); how tall the leaves stand; that the seed falls from the tip down;
+//     the anthers, which no photograph shows.
 
 (function () {
   const G = globalThis.handGrass, add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit;
 
   // What a stage does (15zb-grasses.js: `head`, `grow`, `open`, `nod`, `tone`, `anth`, `dry`), and here also: `out`, how much of the head has left its sheath; `held`, the
   // share of the seeds still in their glumes; `curl`, how far the awns have thrown their ends; `rings`, how many of them go right round (against 1); `caught`, fallen awns
-  // held in a culm's sheaths; `part`, how far the two glumes stand open.
+  // held in a culm's sheaths; `part`, how far the two glumes stand open; `kept`, the share of the empty ones not yet blown away.
   const STAGES = {
     leaf:   { head: 0, grow: 0.55, open: 0, nod: 0, tone: 0, anth: 0, held: 0, curl: 0, rings: 1, caught: 0, part: 0, out: 0 },
     bud:    { head: 1, grow: 0.8, open: 0.3, nod: 0.3, tone: 0, anth: 0, held: 1, curl: 0, rings: 1, caught: 0, part: 0, out: 0.35 },
     flower: { head: 1, grow: 1, open: 1, nod: 0.8, tone: 0, anth: 1, held: 1, curl: 0, rings: 1, caught: 0, part: 0.1, out: 0.8 },
     late:   { head: 1, grow: 1, open: 0.9, nod: 1, tone: 0.45, anth: 0.1, held: 1, curl: 0.2, rings: 1, caught: 0, part: 0.3, out: 1 },
     seed:   { head: 1, grow: 1, open: 0.8, nod: 1.1, tone: 1, anth: 0, held: 0.85, curl: 1, rings: 0.9, caught: 0, part: 1, out: 1 },
-    rest:   { head: 1, grow: 1, open: 0.7, nod: 1, tone: 1, anth: 0, held: 0.1, curl: 1, rings: 2, caught: 3, part: 1.3, out: 1 },
-    dry:    { head: 1, grow: 1, open: 0.6, nod: 1.1, tone: 1, anth: 0, held: 0.03, curl: 1, rings: 2, caught: 1, part: 1.3, out: 1, dry: 1 },
+    rest:   { head: 1, grow: 1, open: 0.7, nod: 1, tone: 1, anth: 0, held: 0.1, curl: 1, rings: 2, caught: 3, part: 1.3, out: 1, kept: 0.92 },
+    dry:    { head: 1, grow: 1, open: 0.6, nod: 1.1, tone: 1, anth: 0, held: 0.03, curl: 1, rings: 2, caught: 1, part: 1.3, out: 1, dry: 1, kept: 0.78 },
   };
 
   // ── the pieces ──────────────────────────────────────────────────────────────
@@ -97,22 +119,23 @@
   // ── the awns ────────────────────────────────────────────────────────────────
   // Each from the seed's top `o` along `d`; `to`: the way this head streams; `out`: away from its axis.
 
-  // Needle and thread's: fine and long. Fresh, it streams with the rest of its head; ripe, its lower third stays straight and dark, and past a knee its long end is thrown
-  // out: some nearly straight, half in an arc or a crook, the rest right round in rings that close toward their tip.
+  // Needle and thread's: fine and long. Fresh or ripe, its first half streams the way the rest of its head does; ripe, its end is thrown about: a third nearly straight on, a third
+  // in an arc or a crook, the rest right round in rings two centimetres across that close toward their tip.
   function thread(B, o, d, to, out, rnd) {
     const T = G.T, S = G.S, C = G.colours(), L = T.long * (0.75 + 0.5 * rnd()), v = 0.85 + 0.3 * rnd();
     const low = handMix(C.awn, C.awnLow, S.tone), end = handMix(C.awnEnd, C.awnTip, S.tone), paint = (k) => handLit(mul(ramp([low, handMix(low, end, 0.55), end, end], k), v), 0.4);
-    const way = unit(add(to, [0.9 * (rnd() - 0.5), 0.9 * (rnd() - 0.5), 0.9 * (rnd() - 0.5)])), over = _hdCross(d, way), hang = _hdLen(over) > 1e-3 ? unit(over) : _hdPerp(d);
+    const way = unit(add(to, [0.5 * (rnd() - 0.5), 0.5 * (rnd() - 0.5), 0.5 * (rnd() - 0.5)])), over = _hdCross(d, way), hang = _hdLen(over) > 1e-3 ? unit(over) : _hdPerp(d);
     if (S.curl < 0.5) {
-      hair(B, walk(o, d, [[L * 0.4, 2, 0.1 * rnd(), hang], [L * 0.6, 4, 0.1 + 0.5 * rnd() + S.curl * 2 * rnd(), hang]]), 0.0004, 0.0002, paint, 0.3);
+      hair(B, walk(o, d, [[L * 0.4, 2, 0.1 + 0.15 * rnd(), hang], [L * 0.6, 4, 0.15 + 0.4 * rnd() + S.curl * 1.5 * rnd(), hang]]), 0.0004, 0.0002, paint, 0.3);
       return;
     }
-    const hub = unit(add(_hdTurn(_hdPerp(d), d, rnd() * 6.283), mul(d, 0.5 * (rnd() - 0.5)))), q = rnd() / S.rings, t = q < 0.28 ? 6 + 3 * rnd() : q < 0.75 ? 2 + 2.6 * rnd() : 0.4 + 0.9 * rnd();
-    hair(B, walk(o, d, [[L * 0.3, 2, 0.1, hub], [L * 0.7, steps(t, 6), t, unit(add(hub, mul(d, 0.12))), 0.65]]), 0.0004, 0.0002, paint, 0, hub);
+    const hub = unit(add(_hdTurn(_hdPerp(d), d, rnd() * 6.283), mul(d, 0.5 * (rnd() - 0.5)))), q = rnd() / S.rings,
+        t = q < 0.3 ? 4.6 + 2.4 * rnd() : q < 0.62 ? 1 + 1.8 * rnd() : 0.1 + 0.5 * rnd();
+    hair(B, walk(o, d, [[L * 0.52, 3, 0.15 + 0.35 * rnd(), hang], [L * 0.48, steps(t, 4), t, unit(add(hub, mul(d, 0.12))), 0.5]]), 0.0004, 0.0002, paint, 0, hub);
   }
 
-  // A cord of two strands along `pts`, `wid` wide, `pitch` metres to a turn: a flat line of slanting bands, a dark one and a shorter pale one by turns, slowly turning so that it is seen from
-  // every side. Each band is one colour from corner to corner: a pattern finer than a pixel painted across a triangle comes out as specks.
+  // A cord of two strands along `pts`, `wid` wide, `pitch` metres to a turn: a flat line of slanting bands, a dark one and a shorter pale one by turns, slowly turning so that it is
+  // seen from every side. Each band is one colour from corner to corner: a pattern finer than a pixel painted across a triangle comes out as specks.
   function rope(B, pts, wid, pitch, dark, pale, turn) {
     const part = B.pig, far = [0];
     for (let i = 1; i < pts.length; i++) far.push(far[i - 1] + _hdLen(sub(pts[i], pts[i - 1])));
@@ -132,19 +155,20 @@
       part.idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
     }
   }
-  // The other two's: stiff, and bent twice when ripe. A foot up beside the head, a bend, a short piece, a sharper bend outward, and from there dead straight. T.long, its length; T.legs, the share
-  // of it before, between and after the bends; T.bends, how far each turns; T.knees, the share of them that has bent; T.pitch, a turn of the two strands of its foot, where they are to be seen.
+  // The porcupine's: stiff, and bent twice when ripe. A foot up beside the head, a bend, a short piece, a sharper bend outward, and from there dead straight. T.long, its length;
+  // T.legs, the share of it before, between and after the bends; T.bends, how far each turns; T.knees, the share of them that has bent; T.pitch, a turn of its foot's two strands.
   function kneed(B, o, d, to, out, rnd) {
     const T = G.T, S = G.S, C = G.colours(), L = T.long * (0.84 + 0.32 * rnd()), v = 0.88 + 0.24 * rnd(), [w0, w1] = T.awnWide, [l0, l1, l2] = T.legs;
     const low = handMix(C.awn, C.awnLow, S.tone), end = handMix(C.awnEnd, C.awnTip, S.tone), mid = handMix(C.awn, C.awnMid, S.tone), shade = (a) => handLit(mul(a, v), 0.3);
     const hub = unit(_hdTurn(_hdCross(d, unit(add(out, mul(to, 0.3)))), d, 1.6 * (rnd() - 0.5)));
     if (S.tone < 0.3) { hair(B, walk(o, d, [[L * 0.5, 2, 0.12 * rnd(), hub], [L * 0.5, 2, 0.15 * rnd(), hub]]), w0 * 0.85, w1, (k) => shade(ramp([low, mid, end], k)), 0.6); return; }
     const bent = S.curl > 0.5 && rnd() < T.knees, b0 = bent ? T.bends[0] * (0.7 + 0.6 * rnd()) : 0.1 * rnd(), b1 = bent ? T.bends[1] * (0.75 + 0.45 * rnd()) : 0.25 * rnd();
-    const foot = walk(o, d, [[L * l0, T.pitch ? 3 : 1, 0.2 * (rnd() - 0.3), hub], [L * 0.04, bent ? steps(b0, 2) : 1, b0, hub], [L * l1, 1, 0, hub]]), n = foot.length;
-    const on = walk(foot[n - 1], unit(sub(foot[n - 1], foot[n - 2])), [[L * 0.045, bent ? steps(b1, 3) : 1, b1, hub], [L * l2, 2, (T.sway || 0.05) * (rnd() - 0.3), hub]]), knee = on.length - 3;
-    if (T.pitch) rope(B, foot, w0, T.pitch, shade(low), shade(handMix(C.awn, C.strand, S.tone)), rnd() * 3);
-    else hair(B, foot, w0, w0 * 0.9, (k) => shade(handMix(low, mid, k)), 0.6);
-    hair(B, on, w0 * 0.7, (k) => (k * (on.length - 1) <= knee ? w0 * 0.7 : w0 * 0.6 + (w1 - w0 * 0.6) * (k * (on.length - 1) - knee) / 2), (k, i) => shade(i < knee ? handMix(low, mid, i / knee) : handMix(mid, end, (i - knee) / 2)), 0.25);
+    const foot = walk(o, d, [[L * l0, 3, 0.2 * (rnd() - 0.3), hub], [L * 0.04, bent ? steps(b0, 2) : 1, b0, hub], [L * l1, 1, 0, hub]]), n = foot.length;
+    const on = walk(foot[n - 1], unit(sub(foot[n - 1], foot[n - 2])), [[L * 0.045, bent ? steps(b1, 3) : 1, b1, hub], [L * l2, 2, 0.05 * (rnd() - 0.3), hub]]),
+        knee = on.length - 3;
+    rope(B, foot, w0, T.pitch, shade(low), shade(handMix(C.awn, C.strand, S.tone)), rnd() * 3);
+    hair(B, on, w0 * 0.7, (k) => (k * (on.length - 1) <= knee ? w0 * 0.7 : w0 * 0.6 + (w1 - w0 * 0.6) * (k * (on.length - 1) - knee) / 2),
+        (k, i) => shade(i < knee ? handMix(low, mid, i / knee) : handMix(mid, end, (i - knee) / 2)), 0.25);
   }
 
   // ── a spikelet ──────────────────────────────────────────────────────────────
@@ -153,7 +177,7 @@
   // through the ripe paper; `gape`, how wide the glumes can stand open; `anthers`, the share of its spikelets that hang them at once, each `anther` long.
   function spikelet(B, o, d, to, out, rnd) {
     const T = G.T, S = G.S, C = G.colours(), g = T.grain, L = g.len * (0.88 + 0.24 * rnd()), s0 = _hdTurn(_hdPerp(d), d, rnd() * 6.283);
-    const held = rnd() < S.held, gape = 0.012 + g.gape * S.part * (0.15 + 1.5 * rnd() * rnd()), body = C.flush ? handMix(C.body, C.flush, 0.8 * rnd()) : C.body;
+    const held = rnd() < S.held * (S.tone > 0.3 ? T.keeps || 1 : 1), gape = 0.012 + g.gape * S.part * (0.15 + 1.5 * rnd() * rnd()), body = C.body;
     const coat = handMix(C.body, C.coat, S.tone), sharp = handMix(C.body, C.point, S.tone);
     // Fresh, a green foot, its body's colour and a pale tail; ripe, paper, the seed's colour coming through it.
     let v = 1;
@@ -170,29 +194,31 @@
     // In flower: three anthers hanging out of it, and two white plumes.
     if (rnd() < g.anthers * S.anth) for (let i = 0; i < 5; i++) {
       const c = i < 3 ? C.anther : C.plume;
-      G.scale(B, add(o, add(mul(d, L * (0.4 + 0.03 * i)), mul(s0, 0.0009))), unit([0.8 * (rnd() - 0.5), i < 3 ? -1 : 0.6 * (rnd() - 0.6), 0.8 * (rnd() - 0.5)]), s0, i < 3 ? g.anther : g.anther * 0.55, g.anther * 0.17, c, c, 0, 0.6);
+      G.scale(B, add(o, add(mul(d, L * (0.4 + 0.03 * i)), mul(s0, 0.0009))), unit([0.8 * (rnd() - 0.5), i < 3 ? -1 : 0.6 * (rnd() - 0.6), 0.8 * (rnd() - 0.5)]), s0,
+          i < 3 ? g.anther : g.anther * 0.55, g.anther * 0.17, c, c, 0, 0.6);
     }
     if (!held) return;
-    if (S.tone > 0.3 && !g.sides) husk(B, o, d, _hdCross(d, s0), g.seed, g.fat * 2, [[0.04, 0.3], [0.45, 1], [1, 0]], 0, false, (i) => handLit(mul(coat, i ? 1 : 0.8), 0.1));
-    else if (S.tone > 0.3) {
+    if (S.tone > 0.3) {
       handLathe(B.pig, o, d, g.body.map(([k, r]) => [g.seed * k, g.fat * r]), g.sides, (k) => handLit(mul(k < 0.2 ? sharp : coat, v), 0.2));
       // The porcupine's: gold bristles up its lower third.
       for (let i = 0; i < (g.bristles || 0); i++) {
         const f = handRing(d, i * 2.4, 0.25 + 0.2 * rnd());
-        handSliver(B.pig, add(add(o, mul(d, g.seed * (0.16 + 0.26 * rnd()))), mul(f.r, g.fat * 0.6)), f.t, _hdCross(f.r, f.t), 0.0026, 0.0005, 0, handLit(C.bristle, 0.5), handLit(C.bristle, 0.6));
+        handSliver(B.pig, add(add(o, mul(d, g.seed * (0.16 + 0.26 * rnd()))), mul(f.r, g.fat * 0.6)), f.t, _hdCross(f.r, f.t), 0.0026, 0.0005, 0, handLit(C.bristle, 0.5),
+            handLit(C.bristle, 0.6));
       }
     }
     T.awn(B, add(o, mul(d, g.seed)), d, to, out, rnd);
   }
 
-  // Spikelets up one line `ax` (a head's axis, or a branch of it), `n` of them, `per` to a joint, each on a stalk of its own: T.stalk [the shortest, how much longer the longest], T.splay [how
-  // far the least and the most of them lean off the axis]. While it flowers the lowest joints are still in the sheath.
+  // Spikelets up a head's axis `ax`, `n` of them, `per` to a joint, each on a stalk of its own: T.stalk [the shortest, how much longer the longest], T.splay [how far the least and
+  // the most of them lean off the axis]. While it flowers the lowest joints are still in the sheath.
   function sprig(B, ax, n, to, rnd) {
     const T = G.T, S = G.S, C = G.colours(), stalk = handMix(C.stalk, C.strawLow, S.tone), joints = Math.ceil(n / T.per), fan = T.fan * S.open * (0.5 + 0.9 * rnd()), spin = rnd() * 6.283;
     handTube(B.pig, ax, (k) => T.axis * (1 - 0.6 * k), 3, handLit(stalk, 0.2));
     for (let j = 0; j < n; j++) {
       const k = Math.max(0, (Math.floor(j / T.per) + 0.4 * rnd()) / joints * (2 - S.out) - (1 - S.out)), e = handAlong(ax, k);
-      const f = handRing(e.dir, spin + j * 2.39996 + rnd() * 0.9, (T.splay[0] + (T.splay[1] - T.splay[0]) * rnd()) * (0.35 + 0.65 * S.open)), s = T.stalk[0] + T.stalk[1] * rnd() * (1 - 0.5 * k);
+      const f = handRing(e.dir, spin + j * 2.39996 + rnd() * 0.9, (T.splay[0] + (T.splay[1] - T.splay[0]) * rnd()) * (0.35 + 0.65 * S.open)),
+          s = T.stalk[0] + T.stalk[1] * rnd() * (1 - 0.5 * k);
       const foot = add(add(e.at, mul(f.t, s)), mul(to, 0.15 * s * S.nod * rnd()));
       const d = unit(add(add(f.t, mul(to, T.sweep * S.nod * rnd())), mul(f.r, fan * (rnd() - 0.3))));
       hair(B, s > 0.008 ? [e.at, add(_hdLerp(e.at, foot, 0.5), mul(f.r, 0.0012)), foot] : [e.at, foot], 0.0003, 0.0003, () => handLit(stalk, 0.3), 0.7);
@@ -215,18 +241,20 @@
                                             profile: (x) => (x < 0.25 ? 0.4 + 2.4 * x : 1 - 0.3 * x), col: (x, u) => handLit(mul(skin, 0.86 + 0.16 * x + 0.1 * Math.abs(u)), 0.5) });
     }
     const turn = rnd() * 6.283, d = unit(add(end.dir, mul(_hdTurn(_hdPerp(end.dir), end.dir, turn), 0.14 + 0.22 * rnd() + 0.3 * S.tone)));
-    handSheet(B.leaf, end.at, d, _hdTurn(_hdPerp(d), d, turn), { len: long * (0.7 + 0.6 * rnd()), wid: 0.0022, rows: 5, cols: 1, bend: [0, -0.15 - 0.4 * rnd() - 0.5 * S.tone], twist: (x) => x, uv: 'par',
+    handSheet(B.leaf, end.at, d, _hdTurn(_hdPerp(d), d, turn), { len: long * (0.7 + 0.6 * rnd()), wid: T.boot.wide || 0.0022, rows: 5, cols: 1,
+        bend: [0, -0.15 - 0.4 * rnd() - 0.5 * S.tone], twist: (x) => x, uv: 'par',
                           profile: (x) => (x < 0.45 ? 1 : Math.pow((1 - x) / 0.55, 0.8)), col: (x) => [0.98, 1.02, 0.9 + 0.1 * x] });
   }
 
   // A head, from its culm `cp`: its axis, leaning over a little; the leaf it comes out of; and its spikelets. All of a plant's lean outward and somewhat one way, as wind leaves them.
   function head(B, cp, az, rnd) {
     const T = G.T, S = G.S, C = G.colours(), q = handAlong(cp, 1), len = T.spike * (0.8 + 0.4 * rnd()) * S.out;
-    const to = unit(add(handDir(az + (rnd() - 0.5) * 1.2, -0.2), [0.5, 0, 0.35])), ax = handPath(q.at, q.dir, unit(add(q.dir, mul(to, T.nod * S.nod * (0.3 + 1.1 * rnd())))), len, B.n(6, 2), 1.2);
+    const to = unit(add(handDir(az + (rnd() - 0.5) * 1.2, -0.2), [0.5, 0, 0.35])), ax = handPath(q.at, q.dir, unit(add(q.dir, mul(to, T.nod * S.nod * (0.3 + 1.1 * rnd())))), len,
+        B.n(6, 2), 1.2);
     if (!B.whole()) {
       // What casts its shadow: a line and a few slivers, for light goes through a head.
       const c = handLit(handMix(C.stalk, C.strawLow, S.tone), 0.4);
-      if (T.dense) handTube(B.pig, ax, (k) => T.dense * (1 - 0.5 * k), 3, c); else hair(B, ax, 0.0012, 0.0008, () => c, 0.8);
+      hair(B, ax, 0.0012, 0.0008, () => c, 0.8);
       for (let j = 0; j < 6; j++) {
         const e = handAlong(ax, (j + 0.5) / 6), f = handRing(e.dir, j * 2.4, T.splay[1] * 0.6), at = add(e.at, mul(f.r, T.stalk[0] * 0.8));
         handSliver(B.pig, at, f.t, f.r, T.grain.len, 0.0016, 0, c, c);
@@ -239,29 +267,114 @@
     // Fallen awns of the needle and thread, caught in the sheaths and each other: rings of a centimetre or two.
     for (let i = 0; i < (T.catches ? S.caught : 0); i++) {
       if (rnd() < 0.25) continue;
-      const e = handAlong(cp, 0.5 + 0.4 * rnd()), out = handRing(e.dir, rnd() * 6.283, 0.9 + 0.5 * rnd()), hub = unit(add(_hdCross(out.t, e.dir), mul(_hdPerp(out.t), rnd() - 0.5))), t = 5 + 6 * rnd(), v = mul(C.awnTip, 0.85 + 0.25 * rnd());
-      hair(B, walk(e.at, out.t, [[0.01 + 0.02 * rnd(), 1, 0, hub], [0.05 + 0.045 * rnd(), steps(t, 6), t * (rnd() < 0.5 ? -1 : 1), hub, 0.4]]), 0.0003, 0.0002, () => handLit(v, 0.4), 0, hub);
+      const e = handAlong(cp, 0.5 + 0.4 * rnd()), out = handRing(e.dir, rnd() * 6.283, 0.9 + 0.5 * rnd()), hub = unit(add(_hdCross(out.t, e.dir), mul(_hdPerp(out.t), rnd() - 0.5))),
+          t = 5 + 6 * rnd(), v = mul(C.awnTip, 0.85 + 0.25 * rnd());
+      hair(B, walk(e.at, out.t, [[0.01 + 0.02 * rnd(), 1, 0, hub], [0.05 + 0.045 * rnd(), steps(t, 6), t * (rnd() < 0.5 ? -1 : 1), hub, 0.4]]), 0.0003, 0.0002, () => handLit(v, 0.4),
+          0, hub);
     }
     sprig(B, ax, Math.round(T.count * (0.85 + 0.3 * rnd())), to, rnd);
-    // Its lower branches, where it has them, each a small head of its own that stands off a little and turns up again.
-    for (let i = 0, turn = rnd() * 6.283; i < (T.arms || 0) * S.out; i++) {
-      const e = handAlong(ax, 0.04 + 0.17 * i + 0.06 * rnd()), f = handRing(e.dir, turn + i * 2.7, 0.1 + 0.28 * rnd() * S.open);
-      sprig(B, handPath(e.at, f.t, unit(add(e.dir, mul(f.r, 0.1))), len * (0.4 - 0.09 * i) * (0.7 + 0.5 * rnd()), 3, 1), Math.round(T.armful * (0.7 + 0.6 * rnd())), to, rnd);
+    rnd();                                               // a number drawn and left: every head after this one is what it is because of it
+  }
+
+  // ── the green needle grass's own head ───────────────────────────────────────
+  // Its awn, as fine as a hair. Fresh, it runs straight on and a little outward; ripe, it goes up beside the head, bends twice close together and stands out from there, its
+  // end swaying. `h`: what is so of this head alone (`plume`, below): how ripe it is, the share of its seeds still held, how light it is.
+  function bristle(B, o, d, out, h, rnd) {
+    const T = G.T, S = G.S, C = G.colours(), L = T.long * (0.78 + 0.44 * rnd()), v = h.v * (0.88 + 0.24 * rnd()), [w0, w1] = T.awnWide;
+    const low = handMix(C.awn, C.awnLow, h.tone), mid = handMix(C.awnMid, C.awnBent, h.tone), end = handMix(C.awnEnd, C.awnTip, h.tone),
+        shade = (k) => handLit(mul(ramp([low, mid, end], k), v), 0.45);
+    const hub = unit(_hdTurn(_hdCross(d, out), d, 1.5 * (rnd() - 0.5)));
+    if (S.curl < 0.5) { hair(B, walk(o, d, [[L * 0.45, 1, 0.14 * rnd(), hub], [L * 0.55, 1, 0.26 * rnd(), hub]]), w0, w1, shade, 0.5); return; }
+    const bent = rnd() < T.knees, b0 = bent ? T.bends[0] * (0.7 + 0.6 * rnd()) : 0.15 * rnd(), b1 = bent ? T.bends[1] * (0.6 + 0.8 * rnd()) : 0.2 * rnd();
+    hair(B, walk(o, d, [[L * 0.3, 1, 0.08 * rnd(), hub], [L * 0.36, 4, b0 + b1, hub], [L * 0.34, 1, T.sway * (rnd() - 0.5), hub]]), w0, w1, shade, 0.3);
+  }
+
+  // Its spikelet: a closed lance from `o` along `d`, its back to `face`: two glumes round one seed, each drawn out to a thread, a green vein up the back of each and one to
+  // either side of it on the outer. Ripe, the dark seed comes through the paper as a dash; the seed gone, the two part a little and stand empty, paler.
+  function lance(B, o, d, face, h, held, rnd) {
+    const T = G.T, S = G.S, C = G.colours(), g = T.grain, L = g.len * (0.84 + 0.32 * rnd()), n0 = _hdTurn(unit(sub(face, mul(d, _hdDot(face, d)))), d, 1.2 * (rnd() - 0.5));
+    const gape = 0.006 + g.gape * S.part * (0.2 + 1.4 * rnd() * rnd()) * (held ? 0.3 : 1), v = h.v * (0.88 + 0.24 * rnd()), wid = g.wid * (held ? 1 : 0.82);
+    const body = handMix(C.body, C.flush, rnd() < g.flushed ? 0.3 + 0.55 * rnd() : 0), lot = rnd(), husk0 = handMix(handMix(C.husk, C.huskTip, held ? 0 : 0.6), lot < 0.3 ? C.olive : C.wash, lot < 0.3 ? 0.55 : lot < 0.6 ? 0.45 : 0),
+        dash = held ? g.show * (rnd() < 0.6 ? 0.75 + 0.25 * rnd() : 0.2 + 0.3 * rnd()) : 0.2;
+    const fresh = [C.foot, body, body, handMix(body, C.tail, 0.8), C.tail], ripe = [C.strawLow, husk0, husk0, handMix(husk0, C.huskTip, 0.6), C.huskTip];
+    const tint = (i, e, y) => {
+      const a = handMix(fresh[i], e ? C.tail : C.vein, e ? g.edge : i < 3 ? 0.4 : 0), b = handMix(ripe[i], C.coat, i === 1 || i === 2 ? dash * (e ? 0.2 : 1) : 0);
+      return handLit(mul(S.dry ? handMix(b, C.dry, 0.5) : handMix(a, b, h.tone), v * y), 0.5);
+    };
+    for (const e of [1, -1]) {
+      const n = mul(n0, e), rows = e > 0 ? g.rows : S.part > 1 ? g.empty : g.inner, at = (i) => (e > 0 || !i ? i : i + 5 - rows.length);
+      husk(B, o, unit(add(d, mul(n, gape))), n, L * (e > 0 ? 1 : 0.92), wid * (e > 0 ? 1 : 0.88), rows, 0.05 * S.part, false, (i, k) => tint(at(i), k, e > 0 ? 1 : 0.94));
+    }
+    const s = _hdCross(n0, d), w = wid / 2, vein = handLit(mul(handMix(C.vein, handMix(C.husk, C.coat, 0.4), h.tone), v * 0.92), 0.4);
+    for (const e of [0.5, -0.5]) {
+      const a = add(add(o, mul(d, L * 0.1)), add(mul(s, e * w), mul(n0, 0.74 * w))), b = add(add(o, mul(d, L * 0.8)), add(mul(s, e * 0.24 * w), mul(n0, 0.3 * w)));
+      handSliver(B.pig, a, unit(sub(b, a)), s, _hdLen(sub(b, a)), 0.00016, 0, vein, vein);
+    }
+    if (rnd() < g.anthers * S.anth) for (let i = 0; i < 3; i++) {
+      G.scale(B, add(o, add(mul(d, L * (0.5 + 0.04 * i)), mul(n0, 0.0009))), unit([0.8 * (rnd() - 0.5), -1, 0.8 * (rnd() - 0.5)]), n0, g.anther, g.anther * 0.17, C.anther, C.anther, 0,
+          0.6);
+    }
+    if (held) bristle(B, add(o, mul(d, g.seed)), d, n0, h, rnd);
+  }
+
+  // The head: a slim plume. Short branches leave its axis by twos and threes, closer together as they go up, run on pressed close to it and carry their spikelets one over the next like
+  // tiles, so that no stem shows from outside: a few strands laid together, the lowest standing off a little. A clump's heads all lean one way, as the wind has them.
+  function plume(B, cp, az, rnd) {
+    const T = G.T, S = G.S, C = G.colours(), q = handAlong(cp, 1), big = 0.68 + 0.56 * rnd(), full = T.spike * big, hid = full * (1 - S.out), len = full - hid;
+    const to = unit(add(handDir(az, -0.2), [1.1, -0.1, 0.75])), ax = handPath(q.at, q.dir, unit(add(q.dir, mul(to, T.nod * S.nod * (0.35 + rnd())))), len, B.n(8, 2), 1.3);
+    // No two alike: one is a week ahead of the next, and some have begun to drop their seed.
+    const ahead = rnd(), h = { tone: Math.max(0, Math.min(1, S.tone + (S.tone > 0.8 ? T.uneven[1] * (ahead - 1) : T.uneven[0] * (ahead - 0.5)))),
+        bare: S.tone > 0.8 && ahead > 0.72 ? 0.3 + 0.5 * rnd() : 0, v: 0.9 + 0.2 * rnd() };
+    const stalk = handLit(handMix(C.stalk, C.strawLow, h.tone), 0.25);
+    if (!B.whole()) {                                    // its shadow and its click: a thin tube, and some of its awns
+      handTube(B.pig, ax, (k) => T.slim * 1.3 * (1 - 0.6 * k), 3, handLit(handMix(C.body, C.husk, S.tone), 0.4), 1);
+      for (let j = 0; j < 5; j++) {
+        const e = handAlong(ax, (j + 0.7) / 5.7), f = handRing(e.dir, j * 2.4, 0.3);
+        if (S.held > 0.5) hair(B, [e.at, add(e.at, mul(f.t, T.long))], 0.0006, 0.0003, () => stalk, 0.6);
+      }
+      return;
+    }
+    const green = h.tone < 0.6, st = T.boot;
+    boot(B, cp, green ? st.a : st.a - 0.16, green ? 1 : 0.74, st.fat * (green ? 1 : 0.82) * (0.85 + 0.3 * rnd()), st.long, rnd);
+    handTube(B.pig, ax, (k) => T.axis * (1 - 0.6 * k), 3, stalk);
+    const n = Math.round(T.joints * (0.35 + 0.65 * big));
+    for (let i = 0, spin = rnd() * 6.283; i < n; i++, spin += 2.4) {
+      const x0 = full * (1 - Math.pow(1 - (i + 0.35 * rnd()) / n, 1.25)) - hid, up = Math.max(0, x0 + hid) / full, foot = handAlong(ax, Math.max(0, x0 / len));
+      for (let b = 0, m = i > n - 3 ? 1 : rnd() < 0.45 ? 3 : 2; b < m; b++) {
+        const long = Math.min(T.arm * (1 - 0.72 * up), Math.max(0.002, len - x0)) * (b ? 0.3 + 0.35 * rnd() : 0.8 + 0.35 * rnd()), c = Math.max(1, Math.round(long * 0.88 / T.step));
+        const r0 = handRing(foot.dir, spin + b * 2.2 + 0.7 * rnd(), 0).r, loose = (i < 3 && !b && rnd() < 0.5 ? T.loose * rnd() : 0) * S.open, near = T.slim * (0.55 + 0.7 * rnd());
+        let tip = null;
+        for (let j = 0; j < c; j++) {
+          const s = long * (c > 1 ? 0.12 + 0.88 * j / (c - 1) : 0.6) + 0.002 * (rnd() - 0.5), x = x0 + s;
+          if (x < 0.001 || rnd() > (S.kept || 1)) continue;
+          const e = handAlong(ax, Math.min(1, x / len)), r = unit(sub(r0, mul(e.dir, _hdDot(r0, e.dir)))), side = _hdCross(e.dir, r), wag = (rnd() - 0.5) * 0.3 + (j % 2 ? 0.1 : -0.1);
+          const o = add(e.at, add(mul(r, near * Math.min(1, s / 0.008) * (1 - 0.35 * up) + loose * s), mul(side, 0.0006 * (j % 2 ? 1 : -1))));
+          const d = unit(add(add(e.dir, mul(r, loose + T.splay[0] + (T.splay[1] - T.splay[0]) * rnd() * (0.4 + 0.6 * S.open))), add(mul(side, wag), mul(to, 0.06 * S.nod * rnd()))));
+          lance(B, o, d, unit(add(r, mul(side, wag * 2))), h, rnd() < S.held * (S.tone > 0.3 ? T.keeps : 1) && x / len < 1 - h.bare + 0.15 * rnd(), rnd); tip = o;
+        }
+        if (tip) hair(B, [foot.at, add(_hdLerp(foot.at, tip, 0.45), mul(r0, 0.0008)), tip], 0.00035, 0.0003, () => stalk, 0.7);
+      }
     }
   }
 
   // A bunch of these: the shared body, and what last year left: straw blades standing and curling among the green (`old`), and a skirt of grey ones about its foot (`mat`).
   function bunch(B, o) {
     G.build(B, o);
-    const T = G.T, C = G.colours(), rnd = o.rnd, foot = o.W * T.foot, most = Math.min(T.blade.len, o.H * T.blade.most), lie = Math.min(most, o.W * 0.6);
+    const T = G.T, C = G.colours(), rnd = o.rnd, foot = o.W * T.foot, most = Math.min(T.blade.len, o.H * T.blade.most), lie = Math.min(most, o.W * (T.lie || 0.6)),
+        stale = most * (T.stale || 1);
     if (!B.whole()) return;
     for (let i = 0; i < T.old; i++) {
-      const u = (i + 0.5) / T.old, az = i * 2.39996 + rnd(), r = foot * Math.sqrt(u), el = 1.45 - T.blade.lean * Math.sqrt(u) * (0.6 + 0.6 * rnd()), d = handDir(az, el), l = most * (0.45 + 0.65 * rnd());
-      const c = mul(handMix(C.straw, C.thatch, 0.7 * rnd()), 0.85 + 0.3 * rnd()), t = 0.2 + 1.2 * rnd() * rnd();
-      hair(B, walk([Math.cos(az) * r, 0.004, Math.sin(az) * r], d, [[l * 0.45, 2, 0.2, handDir(az - 1.5708, 0)], [l * 0.55, 4, t, handDir(az - 1.5708 + rnd() - 0.5, 0)]]).map((q) => [q[0], Math.max(0.003, q[1]), q[2]]),
-           T.blade.wid * T.dead, T.blade.wid * T.dead * 0.35, () => handLit(c, 0.3), 0.35);
+      const u = (i + 0.5) / T.old, az = i * 2.39996 + rnd(), r = foot * Math.sqrt(u), el = 1.45 - T.blade.lean * Math.sqrt(u) * (0.6 + 0.6 * rnd()), d = handDir(az, el),
+          l = stale * (0.45 + 0.65 * rnd());
+      const c = mul(handMix(C.straw, C.thatch, 0.7 * rnd()), 0.85 + 0.3 * rnd()), t = 0.5 + 1.3 * rnd();
+      const skew = handDir(az - 1.5708 + rnd() - 0.5, 0), lay = (m) => walk([Math.cos(az) * r, 0.004, Math.sin(az) * r], d,
+          [[m * 0.45, 2, 0.35, handDir(az - 1.5708, 0)], [m * 0.55, 4, t, skew]]);
+      let m = l, pts = lay(m);
+      for (let j = 0; j < 8 && pts.some((q) => Math.hypot(q[0], q[2]) > o.W * 0.79); j++) pts = lay(m *= 0.86);
+      hair(B, pts.map((q) => [q[0], Math.max(0.003, q[1]), q[2]]), T.blade.wid * T.dead, T.blade.wid * T.dead * 0.35, () => handLit(c, 0.3), 0.35);
     }
-    // The skirt: they hang off the tuft from a few centimetres up, reach the ground close by it and lie there at every angle across each other, most with a kink; one in twelve strays far out.
+    // The skirt: they hang off the tuft from a few centimetres up, reach the ground close by it and lie there at every angle across each other, most
+    // with a kink; one in twelve strays far out.
     for (let i = 0; i < T.mat; i++) {
       const az = i * 2.39996 + rnd(), l = lie * (i % 12 ? 0.25 + 0.5 * rnd() : 0.7 + 0.3 * rnd()), r = foot * (0.6 + 0.55 * rnd()), h = 0.018 + 0.034 * rnd(), off = 2.1 * (rnd() - 0.5);
       const at = 2 + Math.floor(rnd() * 3), kink = (rnd() < 0.5 ? -1 : 1) * (rnd() < 0.65 ? 0.5 + 1.2 * rnd() : 0.2), c = mul(C.thatch, 0.55 + 0.5 * rnd()), pts = [];
@@ -284,37 +397,41 @@
 
   const KINDS = {
     'hesperostipa comata': {
-      green: '#9a9b7c', head: head, build: bunch, stages: STAGES, stage: year(true), foot: 0.085, spread: 0.21, tall: [0.62, 0.3], culms: [25, 22, 16], thick: 0.00095,
-      blade: { n: 640, far: 80, len: 0.29, most: 0.42, wid: 0.0011, lean: 0.85, arch: 0.35, rows: 4, fat: 3 }, old: 270, mat: 330, dead: 1, thatch: 0,
-      stem: { n: 2, to: 0.42, len: 0.17, out: 0.3, uneven: 0.2, sheath: 0.14, wrap: 1.25, knee: 1.6 }, boot: { a: 0.58, fat: 0.0022, long: 0.13 },
-      spike: 0.12, over: 1, fling: 0.4, nod: 0.75, count: 22, per: 2.6, axis: 0.00045, stalk: [0.01, 0.028], splay: [0.12, 0.42], fan: 0.6, sweep: 0.25, awn: thread, long: 0.138, catches: true,
-      grain: { len: 0.0255, wid: 0.0017, rows: [[0, 0.25], [0.1, 0.62], [0.27, 1], [0.45, 0.76], [0.62, 0.27], [1, 0]], tones: [0.15, 0.5], edge: 0.2, seed: 0.0095, fat: 0.00055,
-               sides: 4, body: [[0, 0], [0.55, 1], [1, 0.45]], show: 0.2, gape: 0.12, anthers: 0.16, anther: 0.0046 },
-      col: { culm: '#939a66', seed: '#bfae7a', dry: '#c2b89c', thatch: '#a39d93', straw: '#d8c898', sheath: '#a3ad72', collar: '#cfd2a4', joint: '#6e6a3c', stalk: '#90963c',
-             foot: '#869a1c', body: '#d0ba50', tail: '#ebe4b8', awn: '#b0ad58', awnEnd: '#cfcb8c', anther: '#e6b63e', plume: '#f4f2ea',
-             strawLow: '#c4a878', husk: '#e4cfbc', huskTip: '#f6ece0', coat: '#b38f3c', point: '#6e4420', awnLow: '#665344', awnTip: '#d9cda6' } },
+      green: '#9a9b7c', head: head, build: bunch, stages: STAGES, stage: year(true), foot: 0.085, spread: 0.21, tall: [0.62, 0.3], culms: [17, 15, 12], thick: 0.0008,
+      blade: { n: 640, far: 80, hang: true, len: 0.29, most: 0.42, wid: 0.0011, lean: 0.8, arch: 1.1, wind: 0.08, rows: 5, fat: 3 }, old: 270, mat: 330, dead: 1, thatch: 0,
+      stem: { n: 2, to: 0.42, len: 0.17, out: 0.3, uneven: 0.2, sheath: 0.14, wrap: 1.2, knee: 1.5 }, boot: { a: 0.78, fat: 0.0017, long: 0.13 },
+      spike: 0.12, over: 1, fling: 0.4, nod: 1.25, count: 24, per: 2.6, axis: 0.00045, stalk: [0.01, 0.028], splay: [0.04, 0.17], fan: 0.16, sweep: 0.35, awn: thread, long: 0.138,
+          catches: true,
+      grain: { len: 0.0255, wid: 0.0011, rows: [[0, 0.25], [0.1, 0.62], [0.27, 1], [0.45, 0.76], [0.62, 0.27], [1, 0]], tones: [0.15, 0.5], edge: 0.2, seed: 0.0095, fat: 0.00055,
+               sides: 4, body: [[0, 0], [0.55, 1], [1, 0.45]], show: 0.12, gape: 0.045, anthers: 0.16, anther: 0.0046 },
+      col: { culm: '#8b945e', seed: '#bfae7a', dry: '#c2b89c', thatch: '#a39d93', straw: '#d8c898', sheath: '#98a56c', collar: '#cfd2a4', joint: '#6e6a3c', stalk: '#90963c',
+             foot: '#8c9c58', body: '#bfc48c', tail: '#e8ead0', awn: '#a8b37c', awnEnd: '#d6dab2', anther: '#e6b63e', plume: '#f4f2ea',
+             strawLow: '#9c7458', husk: '#cfb48e', huskTip: '#eadfc4', coat: '#a07c46', point: '#6e4420', awnLow: '#665344', awnTip: '#d9cda6' } },
     'hesperostipa curtiseta': {
       green: '#a8a468', head: head, build: bunch, stages: STAGES, stage: year(true), foot: 0.1, spread: 0.2, tall: [0.7, 0.25], culms: [19, 16, 14], thick: 0.001,
-      blade: { n: 210, far: 60, len: 0.42, most: 0.56, wid: 0.0022, lean: 0.78, arch: 1.7, rows: 7, fat: 2 }, old: 130, mat: 210, dead: 0.55, thatch: 0,
+      blade: { n: 210, far: 60, hang: true, len: 0.42, most: 0.56, wid: 0.0022, lean: 0.5, arch: 1.7, wind: 0.1, rows: 7, fat: 2 }, old: 130, stale: 0.8, mat: 210, dead: 0.55, thatch: 0,
       stem: { n: 3, to: 0.5, len: 0.2, out: 0.35, uneven: 0.15, sheath: 0.15, wrap: 1.2, knee: 1.5 }, boot: { a: 0.64, fat: 0.0017, long: 0.12 },
       spike: 0.092, over: 1, fling: 0.4, nod: 0.25, count: 10, per: 1.2, axis: 0.00055, stalk: [0.002, 0.009], splay: [0.03, 0.12], fan: 0.07, sweep: 0.05, awn: kneed, long: 0.072,
-      legs: [0.42, 0.11, 0.385], bends: [0.65, 1.6], knees: 0.72, pitch: 0.0018, awnWide: [0.00066, 0.0002],
-      grain: { len: 0.029, wid: 0.0025, ribs: true, rows: [[0, 0.3], [0.08, 0.7], [0.24, 1], [0.5, 0.74], [0.76, 0.34], [1, 0]], tones: [0.12, 0.55], edge: 0.35, seed: 0.0145, fat: 0.0008, sides: 5,
-               body: [[0, 0], [0.22, 0.3], [0.45, 1], [0.85, 0.85], [1, 0.5]], bristles: 6, show: 0.25, gape: 0.16, bow: 0.8, anthers: 0.2, anther: 0.0045 },
+      legs: [0.42, 0.11, 0.385], bends: [0.65, 1.6], knees: 0.72, pitch: 0.0018, awnWide: [0.00042, 0.0002], keeps: 0.4,
+      grain: { len: 0.029, wid: 0.0025, ribs: true, rows: [[0, 0.3], [0.08, 0.7], [0.24, 1], [0.5, 0.74], [0.76, 0.34], [1, 0]], tones: [0.12, 0.55], edge: 0.35, seed: 0.0145,
+          fat: 0.0008, sides: 5,
+               body: [[0, 0], [0.22, 0.3], [0.45, 1], [0.85, 0.85], [1, 0.5]], bristles: 6, show: 0.12, gape: 0.07, bow: 0.8, anthers: 0.2, anther: 0.0045 },
       col: { culm: '#a3a868', seed: '#d8c999', dry: '#cdc2a2', thatch: '#aca18a', straw: '#dccb94', sheath: '#a9b073', collar: '#d3d3a2', joint: '#7c6a3e', stalk: '#a3a758',
              foot: '#93a34a', body: '#c2c077', tail: '#eae7c6', awn: '#a7a65a', awnEnd: '#c3bd80', anther: '#e6b63e', plume: '#f4f2ea',
-             strawLow: '#d6b98a', husk: '#f2e4c2', huskTip: '#f6eed8', coat: '#c58443', point: '#5e3f2b', bristle: '#ecc98c', awnLow: '#83694d', awnMid: '#a38d66', strand: '#c9b592', awnTip: '#e6d5a6' } },
+             strawLow: '#d6b98a', husk: '#f2e4c2', huskTip: '#f6eed8', coat: '#8f5c36', point: '#b8743e', bristle: '#ecc98c', awnLow: '#7d6046', awnMid: '#a38d66', strand: '#a98e6c',
+                 awnTip: '#e6d5a6' } },
     'nassella viridula': {
-      green: '#7f8f4e', head: head, build: bunch, stages: STAGES, stage: year(false), foot: 0.14, spread: 0.26, tall: [0.7, 0.28], culms: [20, 18, 14], thick: 0.0011, stays: 0.5,
-      blade: { n: 300, far: 70, len: 0.44, most: 0.58, wid: 0.0021, lean: 0.5, arch: 1.3, rows: 6, fat: 2 }, old: 60, mat: 100, dead: 0.6, thatch: 0,
-      stem: { n: 3, to: 0.62, len: 0.19, out: 0.35, uneven: 0.12, sheath: 0.16, wrap: 1.25, knee: 1.5 }, boot: { a: 0.7, fat: 0.0015, long: 0.11 },
-      spike: 0.148, over: 1, fling: 0.3, nod: 0.7, count: 42, per: 2, axis: 0.00045, stalk: [0.0008, 0.0025], splay: [0.03, 0.16], fan: 0.06, sweep: 0.1, arms: 2, armful: 9, dense: 0.002,
-      awn: kneed, long: 0.031, legs: [0.4, 0.14, 0.32], bends: [0.55, 0.9], knees: 0.85, sway: 0.5, awnWide: [0.00033, 0.00013],
-      grain: { len: 0.0092, wid: 0.0018, rows: [[0, 0.4], [0.16, 0.86], [0.38, 1], [0.7, 0.58], [1, 0]], tones: [0.1, 0.72], edge: 0.3, seed: 0.0052, fat: 0.0005, show: 0.45, gape: 0.05,
-               anthers: 0.07, anther: 0.0025 },
-      col: { culm: '#8a9a52', seed: '#c2b070', dry: '#cdbb94', thatch: '#a89a80', straw: '#d2c292', sheath: '#94a560', collar: '#c4cb94', joint: '#7a5a3c', stalk: '#93a14c',
-             foot: '#8c9a3c', body: '#a89a42', flush: '#9a5c40', tail: '#ecebda', awn: '#a3a860', awnEnd: '#d2cda6', anther: '#dcc05a', plume: '#f4f2ea',
-             strawLow: '#c2a268', husk: '#cfae8a', huskTip: '#efe3d2', coat: '#4a352a', point: '#4a352a', awnLow: '#a8845a', awnMid: '#c9a678', strand: '#c9a678', awnTip: '#ecdcbc' } },
+      green: '#7f8f4e', head: plume, build: bunch, stages: STAGES, stage: year(false), foot: 0.15, spread: 0.24, tall: [0.72, 0.26], culms: [20, 18, 14], thick: 0.0015, stays: 0.5,
+      blade: { n: 420, far: 90, hang: true, len: 0.56, most: 0.58, wid: 0.0022, lean: 0.55, arch: 1.8, wind: 0.1, rows: 7, fat: 2 }, old: 60, stale: 0.42, mat: 120, lie: 0.38, dead: 0.6, thatch: 0,
+      stem: { n: 3, to: 0.5, len: 0.22, out: 0.35, uneven: 0.12, sheath: 0.16, wrap: 1.2, knee: 1.28 }, boot: { a: 0.7, fat: 0.00115, long: 0.11, wide: 0.0014 },
+      spike: 0.148, over: 1, fling: 0.3, nod: 0.5, uneven: [0.35, 0.06], joints: 11, arm: 0.04, step: 0.0043, slim: 0.0017, loose: 0.12, splay: [0.01, 0.12], axis: 0.00055,
+      long: 0.029, bends: [0.35, 0.45], knees: 0.85, keeps: 0.5, sway: 0.5, awnWide: [0.0004, 0.00018],
+      grain: { len: 0.0098, wid: 0.0016, rows: [[0, 0.38], [0.2, 1], [0.44, 0.88], [0.7, 0.26], [1, 0]], inner: [[0, 0.4], [0.4, 0.96], [1, 0]],
+          empty: [[0, 0.4], [0.36, 1], [0.7, 0.28], [1, 0]], edge: 0.42, flushed: 0.36,
+               seed: 0.0052, show: 0.95, gape: 0.06, anthers: 0.05, anther: 0.0025 },
+      col: { culm: '#8a9a52', seed: '#c2b070', dry: '#c6b288', thatch: '#a89a80', straw: '#d2c292', sheath: '#8fa05a', collar: '#b9c48a', joint: '#7f7a44', stalk: '#8c9c4a',
+             foot: '#8a9a48', body: '#b8b46c', flush: '#a8704c', tail: '#e0deb2', vein: '#809446', awn: '#b8bc76', awnMid: '#d2c892', awnEnd: '#ece8c6', anther: '#dcc05a',
+             strawLow: '#a8806a', husk: '#cbb084', huskTip: '#efe6cc', wash: '#a5807c', olive: '#b39c56', coat: '#3c2a24', awnLow: '#b0814e', awnBent: '#d0a46c', awnTip: '#ecd4ae' } },
   };
 
   HAND_MODELS['hesperostipa comata'] = G.model('hesperostipa comata', KINDS['hesperostipa comata']);

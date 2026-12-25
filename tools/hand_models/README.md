@@ -73,7 +73,10 @@ What each line is for:
 **`shots.json`** has a row for every plant made: `focus` (how far up the plant
 its flowers are, so the close camera looks at them), `close` (how near that
 camera stands, in metres, for a flower a centimetre across: a quarter metre
-or more where it does not say), `flower` (the month to
+or more where it does not say), `head` in place of `close` (how many
+centimetres across the close picture is, taken of the flower head that stands
+nearest the camera: for heads that hang at a plant's edge; `nth` 1 is the next
+one, `up` the heights it looks between, `[0.8, 1.01]` the top fifth), `flower` (the month to
 photograph it in flower, where the middle of its recorded flowering is not the
 one), `also` (other months and which views), `year` (the pictures on the
 sheet's second row, with their captions) and `refs` (the owner's picks shown
@@ -97,6 +100,14 @@ whatever its distance, `--draw far` every one as its cards even close to,
 (what a canvas with one sample a pixel draws, and all of them before V4.56),
 and `--draw light` the cards off (the light plant, as before V4.54): the
 same view three ways is how a far picture is judged.
+
+**`side.py`** (V4.88) draws a made plant flat from the side in four seconds, with no browser:
+its own triangles in their own colours, several stages side by side. No light and no season, so
+nothing about colour or shine; it is for the plant's **habit**, and for what a number just did.
+
+```bash
+python tools/hand_models/side.py S/side.jpg "Koeleria macrantha" leaf,flower,seed,dry
+```
 
 **`--loupe` and `compare.py`** (V4.88) are for one head, one spikelet, one leaf. The
 close camera looks at the plant's middle line, and a head that leans out is not in it.
