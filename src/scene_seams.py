@@ -34,17 +34,20 @@ from functools import lru_cache
 #: The widest gap that is the drawing's, in metres: the narrowest of the push
 #: mowers cuts a strip a little wider.
 SEAM_M = 0.3
+#: How far anything reaches: across the widest of them, corner to corner.
+REACH_M = SEAM_M * 1.42
 #: How far a piece goes in under what is beside it, so that no line of lawn is
 #: left by rounding.
 UNDER_M = 0.02
 #: Pieces smaller than this are left, in m²: they are corners, not strips.
 LEAST_M2 = 0.004
 
-#: What reaches across, the first that is there: what is planted, and then what
-#: is laid. (A lawn is there already; water, a person's own colour and soil at a
-#: raised bed's top stay where they were drawn.)
-REACHES = ("bed", "mulch", "rain_garden", "seeded", "rock", "young_meadow", "meadow",
-           "gravel", "path", "flagstone", "patio", "stepping_stones", "deck")
+#: What reaches across: what is planted, and then what is laid; but where there
+#: is paving on both sides of a gap, the paving does. (A lawn is there already;
+#: water, a person's own colour and soil at a raised bed's top stay where they
+#: were drawn.)
+PLANTED = ("bed", "mulch", "rain_garden", "seeded", "rock", "young_meadow", "meadow")
+PAVED = ("gravel", "path", "flagstone", "patio", "stepping_stones", "deck")
 #: And where any of these lies beside a gap, it is that lawn's edge.
 LAWNS = ("lawn",)
 
@@ -87,19 +90,25 @@ def _pieces(areas: tuple, outline: tuple, solid: tuple, runs: tuple) -> tuple:
     gaps = left.difference(wide)
     for kind, _lifted, g in drawn:
         if kind in LAWNS:
-            gaps = gaps.difference(g.buffer(SEAM_M, join_style="mitre"))
+            gaps = gaps.difference(g.buffer(REACH_M))
+    paving = unary_union([g for kind, lifted, g in drawn if kind in PAVED and not lifted])
+    paved = paving.buffer(half, join_style="mitre").buffer(-half, join_style="mitre")
     out = []
-    for kind in REACHES:
-        for k, lifted, g in drawn:
-            if k != kind or lifted or gaps.is_empty:
+
+    def reach(kinds, of):
+        """What each of ``kinds`` in turn reaches of ``of``, laid; and what none of them does."""
+        for kind in kinds:
+            mine = [g.buffer(REACH_M) for k, lifted, g in drawn if k == kind and not lifted]
+            if not mine or of.is_empty:
                 continue
-            mine = gaps.intersection(g.buffer(SEAM_M, join_style="mitre"))
-            if mine.is_empty:
-                continue
-            gaps = gaps.difference(mine)
-            for piece in _polygons(mine):
+            mine = unary_union(mine)
+            for piece in _polygons(of.intersection(mine)):
                 if piece.area >= LEAST_M2:
-                    out += [(kind, ring) for ring in _rings(piece.buffer(UNDER_M, join_style="mitre").intersection(yard))]
+                    out.extend((kind, ring) for ring in _rings(piece.buffer(UNDER_M, join_style="mitre").intersection(yard)))
+            of = of.difference(mine)
+        return of
+    left = reach(PAVED, gaps.intersection(paved))
+    reach(PAVED, reach(PLANTED, unary_union([gaps.difference(paved), left])))
     return tuple(out)
 
 

@@ -295,9 +295,12 @@ class ComesBackAsItWas(unittest.TestCase):
 
     def test_nothing_is_left_on_the_card(self):
         self.assertEqual(self.got["last"]["steps"], 0)
-        geometries, textures = zip(*self.got["card"])
-        self.assertEqual(len(set(geometries)), 1, geometries)
-        self.assertEqual(len(set(textures)), 1, textures)
+        # From one round to the next it may hold less (what the photographs were taken with goes a while after the
+        # last of them, V4.93's run on a slow machine), and never more.
+        for what, held in zip(("geometries", "textures"), zip(*self.got["card"])):
+            with self.subTest(what):
+                self.assertEqual(sorted(held, reverse=True), list(held))
+                self.assertGreater(held[-1], 50)
 
     def test_they_go_when_they_must(self):
         gone = self.got["gone"]

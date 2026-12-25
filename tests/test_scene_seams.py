@@ -59,9 +59,21 @@ class WhatMeets(unittest.TestCase):
             self.assertEqual(at(out, 6.08, 4), ["bed"])
             self.assertEqual({r["kind"] for r in out}, {"bed"})
 
+    def test_a_sharp_corner_reaches_no_further_than_a_side(self):
+        # Along the outline: the bed ends in a point, and the path goes on beside the same gap (the park's north gate).
+        out = self.seams(("bed", [[0.2, 2], [2, 2], [0.2, 8]]), ("gravel", [[0.2, 8.02], [2, 2.02], [4, 2], [4, 14], [0.2, 14]]))
+        self.assertEqual(at(out, 0.1, 6), ["bed"])
+        self.assertEqual(at(out, 0.1, 8.7), ["gravel"], "the soil ends where the bed does")
+
     def test_two_paths_meet_as_a_path(self):
         out = self.seams(("gravel", box(0, 8, 9.9, 10)), ("gravel", box(10, 0, 12, 20)))
         self.assertEqual(at(out, 9.95, 9), ["gravel"])
+
+    def test_a_line_across_a_path_is_path_beside_a_bed_too(self):
+        out = self.seams(("bed", box(9, 5, 11, 7.95)), ("gravel", box(0, 8, 9.97, 10)), ("gravel", box(10, 8, 20, 10)))
+        self.assertEqual(at(out, 9.985, 9.5), ["gravel"])
+        self.assertEqual(at(out, 9.985, 8.1), ["gravel"])
+        self.assertEqual(at(out, 9.5, 7.975), ["bed"], "and the soil reaches the path")
 
     def test_up_to_a_wall_a_fence_and_the_outline(self):
         bed = ("bed", box(4, 4, 8, 6))
