@@ -65,7 +65,8 @@ _log = get_logger("scene3d_make_flow")
 #: all there are of a small yard; twice and three times as many where the machine
 #: has the memory, which is every month and year that a slider could ask for next
 #: of the park too (V4.95; ``tests/test_scene3d_make.py`` holds it). One takes
-#: three times its text, all told: 14 MB for the park.
+#: half as much again as its text, put away (:meth:`Made.put_away`): 6 MB for the
+#: park.
 KEPT_BYTES = 35_000_000 * (1 + machine_memory.at_least(8) + machine_memory.at_least(16))
 #: How long the window's thread may be kept waiting for its turn by the one that
 #: works, in seconds. (Python's own is five times that: with it every little
@@ -79,21 +80,56 @@ IDLE_S = 20.0
 #: Which of the jobs waiting goes first: what a slider asked for, what follows
 #: a picture, what is likely to be asked for next.
 ASKED, FOLLOWS, AHEAD = 0, 1, 2
+#: The members of a scene that are long, which nothing reads while a slider moves.
+LONG = ("plants", "surfaces", "lines", "timeline_notes", "terrain", "buildings")
 
 
 class Made:
     """The scene of one ``moment`` (year, month) of one state of the
     ``design``, at whatever hour it was made for. The page fetches it by its
     ``name``, and knows it by its moment and what it is ``of``
-    (:meth:`Maker.known`)."""
+    (:meth:`Maker.known`). ``brief`` is what it says but for what is
+    :data:`LONG`: all that a slider on the move asks of it."""
 
-    __slots__ = ("design", "moment", "scene", "name", "of", "_lines", "_says", "wild")
+    __slots__ = ("design", "moment", "brief", "name", "of", "wild",
+                 "_scene", "_packed", "_kinds", "_lines", "_says")
 
     def __init__(self, design: int, moment: tuple, scene: dict):
-        self.design, self.moment, self.scene = design, moment, scene
+        self.design, self.moment, self._scene = design, moment, scene
+        self.brief = {k: v for k, v in scene.items() if k not in LONG}
         self.name, self.of = scene_text.name(), None
-        self._lines = self._says = None
+        self._packed = self._kinds = self._lines = self._says = None
         self.wild: dict = {}          # is it night -> (its animals, how many of each group)
+
+    @property
+    def scene(self) -> dict:
+        """All of it; of one that was put away, a new copy for whoever asks."""
+        whole = self._scene                    # (read once: the thread may put it away meanwhile)
+        return pickle.loads(self._packed) if whole is None else whole
+
+    def put_away(self) -> None:
+        """Pack it: one piece of bytes, for the six thousand lists and dicts
+        of the park. Now and then Python looks through every one there is, and
+        whatever thread it does that on, the window waits for it. With every
+        month and year of the park kept as it was made that was 0.1 to 0.45 s
+        at a time (V4.95); and packed, one takes a quarter of the room."""
+        if self._scene is not None:
+            _ = self.kinds
+            self._packed = pickle.dumps(self._scene, -1)
+            self._scene = None
+
+    @property
+    def kinds(self) -> tuple:
+        """The kinds placed in it, whether or not they stand that year."""
+        if self._kinds is None:
+            self._kinds = tuple(sorted({p["plant_id"] for p in self.scene.get("plants") or ()
+                                        if p.get("plant_id") is not None}))
+        return self._kinds
+
+    @property
+    def said(self) -> dict:
+        """What the viewer is handed: in short, where the page can fetch it."""
+        return self.brief if self.lines else self.scene
 
     @property
     def lines(self):
@@ -202,9 +238,10 @@ class Maker(QObject):
             dark = night
             if dark is None:
                 from src.scene_contract import light_at
-                dark = light_at(made.scene.get("origin") or {}, when)["is_night"]
+                dark = light_at(made.brief.get("origin") or {}, when)["is_night"]
             if dark not in made.wild:
                 made.wild[dark] = animals(dict(made.scene, is_night=dark), reads)
+            made.put_away()
             return made
         return work
 
@@ -377,7 +414,7 @@ def push(win, *, now: bool = False) -> None:
             made = Made(maker.design, moment, build_scene(
                 win._main._project, year=year, elevation=win._elevation,
                 when=win._when(), memo=win._memo))
-        night = _light(win, made.scene)["is_night"]
+        night = _light(win, made.brief)["is_night"]
         if night not in made.wild:
             made.wild[night] = animals(dict(made.scene, is_night=night), win._reads)
     show(win, made, now=now)
@@ -412,7 +449,24 @@ def changed(win) -> None:
 
 
 def _stands(win) -> bool:
-    return win.isVisible() and getattr(win, "_scene", None) is not None
+    return win.isVisible() and brief(win) is not None
+
+
+def standing(win):
+    """The scene that stands, at its hour: all of it, for whoever lists what is
+    in it. One that was put away is unpacked for the first who asks (10 ms of
+    the park): the lists do, once the picture rests, and no slider does."""
+    it = win._standing
+    if isinstance(it, tuple):
+        made, more = it
+        it = win._standing = dict(made.scene, **more)
+    return it
+
+
+def brief(win):
+    """What it says but for what is :data:`LONG`; or all of it, if that is there."""
+    it = win._standing
+    return dict(it[0].brief, **it[1]) if isinstance(it, tuple) else it
 
 
 def slide(win) -> None:
@@ -434,7 +488,7 @@ def slide(win) -> None:
         _move_light(win, alone=True)
     maker.asked = moment
     maker.beside(ASKED, "asked",
-                 maker.order(win, moment, night=_light(win, win._scene)["is_night"]),
+                 maker.order(win, moment, night=_light(win, brief(win))["is_night"]),
                  lambda made: _arrived(win, made))
 
 
@@ -475,25 +529,25 @@ def show(win, made: Made, *, now: bool = False) -> None:
     from src import scene3d_stops as stops
     maker, (year, month) = win._maker, made.moment
     maker.shown = made.moment
-    scene = dict(made.scene, **_light(win, made.scene))
+    more = _light(win, made.brief)
     # The year moved since the last push: the viewer grows the plants
     # from the size they were shown at (V4.12, F311, 05b-grow.js). Only
     # then: a probe or a still gets the scene as it is.
     if getattr(win, "_pushed_year", None) not in (None, year):
-        scene["ease_growth"] = True
+        more["ease_growth"] = True
     win._pushed_year = year
     # Keep the origin and the built scene for the creature list, the
     # tour and In this garden.
+    win._standing, scene = (made, more), dict(made.brief, **more)
     win._last_origin = scene.get("origin")
     win._marks.place(win._last_origin, month)
-    win._lay_month_track(scene)
-    win._scene = scene
+    win._lay_month_track(made.kinds)
     maker.known(made)
     win._page_busy = not now
     if now:
-        win.viewer.apply_scene(scene)
+        win.viewer.apply_scene(standing(win))
     else:
-        win.viewer.offer_scene(scene, made)
+        win.viewer.offer_scene(dict(made.said, **more), made)
     maker.keep(made)
     rain_flow.push(win)         # the downspouts' water (V4.15, F330)
     win.view_bar.set_view_available(
@@ -524,8 +578,8 @@ def _missed(win) -> None:
     scene and its cards were until V4.88. (The page came from the same server,
     so this is for what nobody has thought of.)"""
     made = win._maker.kept.get(win._maker.shown)
-    if made is not None and win._scene is not None:
-        win.viewer.offer_scene(win._scene)
+    if made is not None and standing(win) is not None:
+        win.viewer.offer_scene(standing(win))
         _animals_for(win, made)
         if win._dossier:
             win.viewer.set_dossier(win._dossier)
@@ -534,10 +588,12 @@ def _missed(win) -> None:
 def _move_light(win, *, alone: bool = False) -> None:
     """The hour the slider says, over what stands. Its animals go with it from
     day to night and back, but where it goes ``alone``, ahead of its scene."""
-    light, scene = _light(win, win._scene), win._scene
+    scene = brief(win)
+    light = _light(win, scene)
     if all(scene.get(k) == v for k, v in light.items()):
         return
-    win._scene = dict(scene, **light)
+    it = win._standing
+    win._standing = (it[0], dict(it[1], **light)) if isinstance(it, tuple) else dict(it, **light)
     win.viewer.move_light(light)
     made = win._maker.kept.get(win._maker.shown)
     if not alone and made is not None and light["is_night"] != bool(scene.get("is_night")):
@@ -547,14 +603,14 @@ def _move_light(win, *, alone: bool = False) -> None:
 def _animals_for(win, made: Made) -> None:
     """The animals of the day or of the night, whichever it is: here if they
     are placed already, and when they are if not."""
-    maker, night = win._maker, bool(win._scene.get("is_night"))
+    maker, night = win._maker, bool(brief(win).get("is_night"))
     if night in made.wild:
         win.viewer.set_wildlife(*made.wild[night])
         return
 
     def then(got) -> None:
         if (got is not None and got.design == maker.design and got.moment == maker.shown
-                and bool(win._scene.get("is_night")) == night):
+                and bool(brief(win).get("is_night")) == night):
             win.viewer.set_wildlife(*got.wild[night])
     maker.beside(ASKED, "animals", maker.order(win, made.moment, night=night), then)
 

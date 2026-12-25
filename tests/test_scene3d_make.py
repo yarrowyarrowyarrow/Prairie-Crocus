@@ -201,6 +201,35 @@ class OneThread(unittest.TestCase):
         maker.keep(old[2])
         self.assertFalse(maker.kept, "nor one of the last that comes late")
 
+    def test_what_is_kept_is_put_away(self):
+        """Python looks through every list and dict there is, now and then, and whatever thread it does that on the window
+        waits: 454 ms of the park's twenty-one months and years, kept as they were made, on a busy machine (V4.95)."""
+        import gc
+        plants = [{"id": f"p{i}", "plant_id": i % 7 or None, "at": {"x": i, "y": [i, 0.5]}} for i in range(900)]
+        scene = {"year": 5, "month": 7, "origin": {"lat": 53.5, "lng": -113.5}, "views": {"house": {"eye": [1, 2]}},
+                 "plants": plants, "surfaces": [{"ring": [[i, i]]} for i in range(200)], "terrain": None}
+        said = json.dumps(scene)
+        made = make_flow.Made(1, (5, 7), scene)
+        self.assertEqual(made.brief, {k: scene[k] for k in ("year", "month", "origin", "views")})
+        self.assertIs(made.scene, scene, "as it was made, until it is put away")
+        self.assertEqual(made.kinds, (1, 2, 3, 4, 5, 6), "each kind once, and one without a number is none")
+        lines = made.lines
+        del scene, plants
+        gc.collect()
+        before = len(gc.get_objects())
+        made.put_away()
+        gc.collect()
+        self.assertGreater(before - len(gc.get_objects()), 2900, "nine hundred plants, their places, and the ground")
+        self.assertEqual(json.dumps(made.scene), said, "and all of it is there for whoever asks")
+        self.assertIsNot(made.scene, made.scene, "a copy each time: nobody writes into what is kept")
+        packed = made._packed
+        made.put_away()
+        self.assertIs(made._packed, packed, "once is enough")
+        self.assertEqual((made.lines, made.kinds, made.said), (lines, (1, 2, 3, 4, 5, 6), made.brief))
+        odd = make_flow.Made(1, (5, 8), {"month": 8, "plants": [], "x": float("nan")})
+        odd.put_away()
+        self.assertEqual(set(odd.said), {"month", "plants", "x"}, "one the page cannot fetch is handed over whole")
+
     def test_what_the_page_knows_a_scene_by(self):
         """A moment that says what it said goes by the number it had, whatever
         became of the design in between, and the page has it standing. A moment
@@ -402,6 +431,46 @@ class TheSliders(Windows):
         self.slide(win, win._month, 7)
         self.assertEqual([s["month"] for s in self._offers(sent)], [7], "at once")
         self.assertEqual(self.built, [])
+
+    def test_a_slider_unpacks_nothing(self):
+        """Every month it passes is there, put away: the page is told which, the light and the animals go with it, and all of it is
+        read once, by the lists, when it rests (V4.95)."""
+        win, sent = self._open()
+        for month in (8, 9, 10):
+            self.slide(win, win._month, month)
+            self._until(lambda: self._offers(sent) and self._offers(sent)[-1]["month"] == month)
+        win._current_creature()
+        del sent[:], self.built[:]
+        read, real = [], make_flow.Made.scene
+        with mock.patch.object(make_flow.Made, "scene",
+                               property(lambda made: read.append((threading.current_thread() is threading.main_thread(), made.moment)) or real.fget(made))):
+            for month in (9, 8, 9, 10):
+                self.slide(win, win._month, month)
+                self.slide(win, win._hour, 5 + month)
+            self.assertEqual(read, [], "not one of them")
+            self.assertEqual([s["month"] for s in self._offers(sent)], [9, 8, 9, 10])
+            self.assertEqual(self.names(sent).count("permaSetWildlife"), 4)
+            win.viewer.bridge.sceneShown()
+            win._current_creature()
+            self.assertEqual([r for r in read if r[0]], [(True, (5, 10))], "by the lists, once")
+        self.assertEqual(self.built, [])
+        from src.scene_contract import build_scene
+        plain = build_scene(win._main._project, year=5, when=win._when())
+        self.assertEqual(json.loads(json.dumps(win._scene)), json.loads(json.dumps(plain)), "October at the hour the slider says")
+
+    def test_what_the_app_has_for_good_is_looked_through_no_more(self):
+        """Python goes through everything it has now and then, and the window waits: what is there when the window first rests is
+        there for as long as the app runs, and is left out from then on (V4.95). Once: whatever comes later may go again."""
+        from src import scene3d_ahead_flow as ahead_flow
+        win, _sent = self._open()
+        with mock.patch.object(ahead_flow.gc, "freeze") as told:
+            win._page_busy = True
+            ahead_flow._start(win)
+            told.assert_not_called()                       # its picture is not there yet
+            win._page_busy = False
+            for _ in range(3):
+                ahead_flow._start(win)
+            told.assert_called_once_with()
 
     def test_opened_again_nothing_is_made(self):
         """The owner, 24 December 2026: "It takes 20 s from when I click the

@@ -40,6 +40,8 @@ the window, kept out of ``scene3d_window.py`` (near its line limit).
 
 from __future__ import annotations
 
+import gc
+
 from PyQt6.QtCore import QTimer
 
 from src import scene3d_make_flow as make_flow
@@ -70,6 +72,7 @@ def attach(win) -> None:
     win._ahead_here = win._ahead_from = None      # where the sliders are, and were before that
     win._ahead_turn = 0                   # which rest this is: an answer to another one is nobody's
     win._ahead_waits = False              # for the page to have shown what it was given
+    win._ahead_first = True               # the window has not rested yet
     win.viewer.bridge.scene_shown.connect(lambda: _shown(win))
     win.viewer.bridge.scene_foreseen.connect(lambda room: foreseen(win, room))
 
@@ -105,6 +108,14 @@ def _start(win) -> None:
     win._ahead_waits = win._page_busy
     if win._page_busy:
         return
+    if win._ahead_first:
+        # What the app has by now (its catalogue, the design, the country's
+        # outlines: two hundred thousand lists and dicts) it has for as long as
+        # it runs. Now and then Python looks through all there is for what
+        # nobody needs, and nothing moves meanwhile: 0.06 to 0.45 s here, more
+        # often the more is made (V4.95). It need not look at these again.
+        win._ahead_first = False
+        gc.freeze()
     maker, here = win._maker, make_flow.moment_of(win)
     win._ahead_todo, win._ahead_given = to_come(*here, win._ahead_from), [here]
     if here in maker.kept:
@@ -177,6 +188,6 @@ def _hand_over_one(win) -> None:
         maker.keep(made)
         maker.known(made)
         win._ahead_given.append(moment)
-        win.viewer.foresee_scene(made.scene, made)
-    night = bool((getattr(win, "_scene", None) or {}).get("is_night"))
+        win.viewer.foresee_scene(made.said, made)
+    night = bool((make_flow.brief(win) or {}).get("is_night"))
     maker.beside(make_flow.AHEAD, "ahead", maker.order(win, moment, night=night), then)
