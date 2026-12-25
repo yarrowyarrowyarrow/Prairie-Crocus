@@ -311,7 +311,7 @@ if ( gdHalf > 2.6 ) {
   // Grit gathers along it.
   gdColour.rgb = mix( gdColour.rgb, vec3( 0.2, 0.18, 0.15 ), 0.45 * smoothstep( 0.75, 0.42, gdEdgeAt ) * ( 1.0 - in_ ) * gdWideB.b );
 }`,
-  2: `float gdSlab = floor( vGdRun.x / 1.5 ), gdW = max( fwidth( vGdRun.x ), 0.0008 ), gdJoint = abs( fract( vGdRun.x / 1.5 + 0.5 ) - 0.5 ) * 1.5, gdRim = vGdRun.z - abs( vGdRun.y );
+  2: `float gdSlab = floor( vGdRun.x / 1.5 ), gdW = max( fwidth( vGdRun.x ), 0.0008 ), gdJoint = abs( fract( vGdRun.x / 1.5 + 0.5 ) - 0.5 ) * 1.5, gdRim = abs( vGdRun.z - abs( vGdRun.y ) );
 gdColour.rgb *= 0.93 + 0.15 * gdHash( gdSlab ) + 0.05 * ( gdWideB.r - 0.5 );
 gdColour.rgb *= 1.0 - 0.62 * ( 1.0 - smoothstep( 0.004, 0.006 + gdW, gdJoint ) ) * min( 1.0, 0.012 / gdW );
 gdColour.rgb *= 1.0 - 0.1 * smoothstep( 0.06, 0.0, gdJoint ) - 0.12 * smoothstep( 0.09, 0.0, gdRim );`,
@@ -435,9 +435,11 @@ function* groundShadeSteps(sc) {
 // ── a street, measured along itself ─────────────────────────────────────────
 
 // Where each corner of a street's ring lies along it and from its middle, on
-// the mesh as `aRun`. A ring is a strip's four corners, a long side first.
+// the mesh as `aRun`. A ring is a strip, a long side first; its other side may
+// follow the yard's outline (V4.94, src/scene_site.py), and where it does the
+// strip is as wide as at the end it closes on.
 function groundRun(geo, ring, from) {
-  const [ax, ay] = ring[0], [bx, by] = ring[1], [cx, cy] = ring[3], len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
+  const [ax, ay] = ring[0], [bx, by] = ring[1], [cx, cy] = ring[ring.length - 1], len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
   const wide = Math.hypot(cx - ax, cy - ay), mx = (ax + cx) / 2, my = (ay + cy) / 2, pos = geo.attributes.position, run = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) - mx, y = -pos.getZ(i) - my;

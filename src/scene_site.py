@@ -94,14 +94,34 @@ _SOLID_WIDTH_M = {"fence": FENCE_WIDTH_M, "wall": WALL_WIDTH_M}
 
 # ── the street ──────────────────────────────────────────────────────────────
 
-#: Where the sidewalk's middle is, out from the yard's street edge: where
-#: :func:`src.scene_views.street_view` stands the neighbour.
-SIDEWALK_OUT_M = 4.0
+#: The sidewalk lies against the yard (V4.94, F403). The owner, of the example
+#: park, whose outline follows the City's walk on the aerial photograph: *"the
+#: sidewalk is some distance from the edge of the design in the 3D but in the
+#: map they appear adjacent. The sidewalk should connect to the gravel paths."*
+#: Until then it was drawn 3.25 m off every yard, and each front path ended at
+#: nothing. A yard is drawn up to the walk that people come along.
 SIDEWALK_WIDTH_M = 1.5
-#: A road drawn from the person's answer alone (no road line is recorded):
-#: its near edge and its width. A residential street, drawn pale.
-ROAD_NEAR_M = 6.0
+#: And it is never narrower than this where a corner of the yard stands into it.
+SIDEWALK_LEAST_M = 1.0
+#: An edge of the outline is the street's where it faces the street within this
+#: many degrees; where such an edge falls back from the street (a cut corner, a
+#: bow) the walk fills what is left, up to so many metres.
+STREET_FACES_DEG = 60.0
+SIDEWALK_FILLS_M = 5.0
+#: Edges that differ by less than this are one line: a bow, or a corner barely turned.
+_ONE_LINE_DEG = 25.0
+#: A road drawn from the person's answer alone (no road line is recorded): its
+#: near edge, out from the yard's street edge, and its width. A residential
+#: street with three metres of boulevard between the walk and the curb, drawn
+#: pale. :func:`src.scene_views.street_view` stands the neighbour at that curb.
+ROAD_NEAR_M = 4.5
 ROAD_WIDTH_M = 8.0
+#: The boulevard there has to be, or the walk is not drawn: beside a road line
+#: that runs along the yard, or over it, nobody knows where one would be.
+BOULEVARD_LEAST_M = 0.5
+#: And a yard whose road is farther off than this stands back from the street
+#: (an acreage): its edge is no sidewalk's.
+SIDEWALK_ROAD_M = 12.0
 #: How far a schematic sidewalk and road run past the frontage's ends.
 STREET_RUN_M = 150.0
 #: A recorded road line is drawn this wide, by OpenStreetMap's class.
@@ -277,12 +297,137 @@ def lines(project: dict, proj) -> list:
 
 # ── the street ──────────────────────────────────────────────────────────────
 
-def _strip(cx, cy, d, n, t0, t1, s0, s1) -> list:
-    """A rectangle in the frontage's own axes (``t`` toward the street,
-    ``s`` along it), as a ring in scene metres."""
-    return [[round(cx + d[0] * t + n[0] * s, 2),
-             round(cy + d[1] * t + n[1] * s, 2)]
-            for t, s in ((t0, s0), (t0, s1), (t1, s1), (t1, s0))]
+def _facing(ring: list, bearing: float) -> Optional[tuple]:
+    """Which way the yard's own street edge faces, as ``(east, north)``: the
+    direction square to the line that most of the street side of ``ring`` runs
+    along. ``None`` for a ring that nothing can be read from.
+
+    The street is told as one of eight compass sides, or measured to a road's
+    nearest point, and a lot stands as it stands: a street drawn square to the
+    compass runs into one corner of a lot that is turned ten degrees and four
+    metres off the other. So it is drawn along the edge that is there.
+    """
+    b = math.radians(bearing)
+    toward = (math.sin(b), math.cos(b))
+    turn = 1.0 if _signed_area(ring) > 0 else -1.0        # the outside is on the right of a ring that goes round to the left
+    edges = []
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+        run = math.hypot(x1 - x0, y1 - y0)
+        if run > 1e-6:
+            out = (turn * (y1 - y0) / run, -turn * (x1 - x0) / run)
+            edges.append((run, out, out[0] * toward[0] + out[1] * toward[1]))
+    best = None
+    for _run, way, square in edges:
+        if square < math.cos(math.radians(STREET_FACES_DEG)):
+            continue
+        like = [(r, o) for r, o, _ in edges
+                if o[0] * way[0] + o[1] * way[1] >= math.cos(math.radians(_ONE_LINE_DEG))]
+        much = square * sum(r for r, _ in like)
+        if best is None or much > best[0] + 1e-9:
+            best = (much, like)
+    if best is None:
+        return toward if edges else None
+    # (By the square of its length: the long edge says which way, not the short one beside it.)
+    x, y = (sum(r * r * o[i] for r, o in best[1]) for i in (0, 1))
+    return (x / math.hypot(x, y), y / math.hypot(x, y))
+
+
+def _signed_area(ring: list) -> float:
+    """Twice the ring's area, more than nothing where it goes round to the left."""
+    return sum(x0 * y1 - x1 * y0
+               for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]))
+
+
+class _Along:
+    """A yard's ring as its street sees it: ``t`` metres toward the street and
+    ``s`` along it, from the ring's middle. ``edge``: the ``t`` of the yard's
+    street edge, the line most of it runs along; ``most``: of its corner that
+    stands out farthest."""
+
+    def __init__(self, ring: list, d: tuple):
+        self.cx = sum(p[0] for p in ring) / len(ring)
+        self.cy = sum(p[1] for p in ring) / len(ring)
+        self.d, self.n = d, (d[1], -d[0])
+        ts = [self.to(x, y) for x, y in ring]
+        self.most = max(t for t, _ in ts)
+        self.lo, self.hi = min(s for _, s in ts), max(s for _, s in ts)
+        self.run = self._street_edge(ts)
+        line = [(abs(s1 - s0), (t0 + t1) / 2.0)
+                for (t0, s0), (t1, s1) in zip(self.run, self.run[1:])
+                if abs(t1 - t0) <= math.tan(math.radians(_ONE_LINE_DEG)) * abs(s1 - s0)]
+        long = sum(r for r, _ in line)
+        self.edge = sum(r * t for r, t in line) / long if long else self.most
+
+    def to(self, x: float, y: float) -> tuple:
+        ex, ey = x - self.cx, y - self.cy
+        return (ex * self.d[0] + ey * self.d[1], ex * self.n[0] + ey * self.n[1])
+
+    def at(self, t: float, s: float) -> list:
+        return [round(self.cx + self.d[0] * t + self.n[0] * s, 2),
+                round(self.cy + self.d[1] * t + self.n[1] * s, 2)]
+
+    def strip(self, t0: float, t1: float) -> list:
+        """A band of the street from ``t0`` to ``t1``, a long side first."""
+        lo, hi = self.lo - STREET_RUN_M, self.hi + STREET_RUN_M
+        return [self.at(*p) for p in ((t0, lo), (t0, hi), (t1, hi), (t1, lo))]
+
+    def _street_edge(self, ts: list) -> list:
+        """The points of the outline's street side, ``(t, s)`` in the order of
+        ``s``: of the runs of edges that face the street, the one that is most
+        of the frontage and nearest the street."""
+        if sum(a[1] * b[0] - b[1] * a[0] for a, b in zip(ts, ts[1:] + ts[:1])) > 0:
+            ts = ts[::-1]                                  # so that the street side is gone along by rising s
+        n, steep = len(ts), math.tan(math.radians(STREET_FACES_DEG))
+        faces = [ts[(i + 1) % n][1] > ts[i][1]
+                 and abs(ts[(i + 1) % n][0] - ts[i][0]) <= steep * (ts[(i + 1) % n][1] - ts[i][1])
+                 for i in range(n)]
+        best = (None, [])
+        for i in range(n):
+            if not faces[i] or faces[i - 1]:
+                continue
+            run, k = [ts[i]], i
+            while faces[k % n] and len(run) <= n:
+                k += 1
+                run.append(ts[k % n])
+            much = sum((b[1] - a[1]) * (1.0 if self.most - max(a[0], b[0]) < SIDEWALK_FILLS_M else 0.0)
+                       for a, b in zip(run, run[1:]))
+            if best[0] is None or much > best[0]:
+                best = (much, run)
+        return best[1]
+
+    def road_at(self, roads: list) -> Optional[float]:
+        """How far out the near edge of the nearest recorded road comes, along
+        the yard's own width; ``None`` where none of them passes in front."""
+        near = None
+        for road in roads:
+            for (x0, y0), (x1, y1) in zip(road["points"], road["points"][1:]):
+                steps = max(1, int(math.hypot(x1 - x0, y1 - y0)))
+                for i in range(steps + 1):
+                    t, s = self.to(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps)
+                    if self.lo <= s <= self.hi and t > self.edge:          # (a lane behind the yard is no street)
+                        near = min(t - road["width_m"] / 2.0, near if near is not None else math.inf)
+        return near
+
+    def walk(self) -> list:
+        """The sidewalk: along the yard's own street edge, and straight on past
+        both its ends. Its street side is one line, first in the ring; its other
+        side is the outline, corner for corner, so that whatever leads out of
+        the yard leads onto it."""
+        far = max(self.edge + SIDEWALK_WIDTH_M, self.most + SIDEWALK_LEAST_M)
+        deep = self.most - SIDEWALK_FILLS_M
+        near = []
+        for (t0, s0), (t1, s1) in zip(self.run, self.run[1:]):      # (what falls back farther is not the street's)
+            cut = [(t, s) for t, s in ((t0, s0), (t1, s1)) if t >= deep]
+            if t0 != t1 and min(t0, t1) < deep < max(t0, t1):
+                cut.append((deep, s0 + (s1 - s0) * (deep - t0) / (t1 - t0)))
+            near += [p for p in sorted(cut, key=lambda p: p[1]) if p not in near]
+        # Past an end the walk goes on as wide as it is there, or along the yard's line where a corner is cut.
+        lo, hi = self.lo - STREET_RUN_M, self.hi + STREET_RUN_M
+        ends = [(t if abs(t - self.edge) <= SIDEWALK_LEAST_M else self.edge, s)
+                for t, s in (near[0], near[-1])] if near else [(self.edge, self.lo), (self.edge, self.hi)]
+        side = [(ends[0][0], lo), ends[0], *near, ends[1], (ends[1][0], hi)]
+        side = [p for i, p in enumerate(side) if not i or p != side[i - 1]]
+        return [self.at(far, lo), self.at(far, hi)] + [self.at(t, s) for t, s in reversed(side)]
 
 
 def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
@@ -292,11 +437,10 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
     the street's side is only assumed: a road in the picture would state as
     fact what the Overview says in words is "taken to be the south side".
 
-    Told by the person (Plan My Yard's front-yard question): a sidewalk where
-    the neighbour of :func:`src.scene_views.street_view` stands, and a road
-    beyond it, both schematic. Measured from the road lines kept with the
-    design: those lines, as wide as their class, and the sidewalk only where
-    it lies clear of them.
+    Told by the person (Plan My Yard's front-yard question): a sidewalk along
+    the yard's street edge, a boulevard and a road, all schematic. Measured
+    from the road lines kept with the design: those lines, as wide as their
+    class, and the sidewalk only where it lies clear of them.
     """
     if not boundary_xy or len(boundary_xy) < 3 or is_walk(project):
         return None
@@ -309,16 +453,12 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
         return None
 
     ring = [(float(p[0]), float(p[1])) for p in boundary_xy]
-    cx = sum(p[0] for p in ring) / len(ring)
-    cy = sum(p[1] for p in ring) / len(ring)
-    b = math.radians(front.bearing)
-    d = (math.sin(b), math.cos(b))            # toward the street
-    n = (math.cos(b), -math.sin(b))           # along the frontage
-    ts = [((x - cx) * d[0] + (y - cy) * d[1],
-           (x - cx) * n[0] + (y - cy) * n[1]) for x, y in ring]
-    t_edge = max(t for t, _s in ts)
-    s_lo = min(s for _t, s in ts) - STREET_RUN_M
-    s_hi = max(s for _t, s in ts) + STREET_RUN_M
+    if ring[0] == ring[-1]:
+        ring = ring[:-1]
+    d = _facing(ring, front.bearing) if len(ring) > 2 else None
+    if d is None:
+        return None
+    yard = _Along(ring, d)
 
     out = {"bearing": round(float(front.bearing) % 360.0, 1),
            "how": "told" if front.told else "measured"}
@@ -339,21 +479,16 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
                           "width_m": ROAD_CLASS_WIDTH_M.get(
                               road.get("highway") or "", 8.0),
                           "name": road.get("name") or ""})
+    walk = yard.walk()
+    far = yard.to(*walk[0])[0]                     # where it ends, toward the street
     if roads:
         out["roads"] = roads
-        # How near the yard's street edge the nearest road's own edge comes.
-        edges = [((x - cx) * d[0] + (y - cy) * d[1]) - r["width_m"] / 2.0
-                 for r in roads for x, y in r["points"]]
-        beyond = [t for t in edges if t > t_edge]
-        room = min(beyond) - t_edge if beyond else None
+        road_at = yard.road_at(roads)
     else:
-        out["road"] = _strip(cx, cy, d, n, t_edge + ROAD_NEAR_M,
-                             t_edge + ROAD_NEAR_M + ROAD_WIDTH_M, s_lo, s_hi)
-        room = ROAD_NEAR_M
-    half = SIDEWALK_WIDTH_M / 2.0
-    if room is not None and room >= SIDEWALK_OUT_M + half:
-        out["sidewalk"] = _strip(cx, cy, d, n, t_edge + SIDEWALK_OUT_M - half,
-                                 t_edge + SIDEWALK_OUT_M + half, s_lo, s_hi)
+        road_at = max(yard.edge + ROAD_NEAR_M, far + BOULEVARD_LEAST_M)
+        out["road"] = yard.strip(road_at, road_at + ROAD_WIDTH_M)
+    if road_at is not None and far + BOULEVARD_LEAST_M <= road_at + 1e-6 <= yard.edge + SIDEWALK_ROAD_M:
+        out["sidewalk"] = walk
     return out
 
 

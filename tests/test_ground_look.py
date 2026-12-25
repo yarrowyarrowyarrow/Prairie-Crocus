@@ -51,6 +51,38 @@ console.log(JSON.stringify({ of: Object.fromEntries(Object.entries(GROUND_OF).ma
   make: Object.keys(GROUND_MAKE), look: GROUND_LOOK, surfaces: Object.keys(SURFACE_LOOK) }));""")
 
 
+class AStreetIsMeasuredAlongItself(unittest.TestCase):
+    @skip_without_node
+    def test_a_walk_that_follows_the_yard(self):
+        """Its slabs and its rims are laid by `aRun`. Its other side may be the
+        yard's outline since V4.94 (src/scene_site.py), so its ring is no longer
+        four corners: the slabs still run square to the street, and where it
+        fills a cut corner it is a slab and a half wide and goes on past that."""
+        from src import scene_site
+        lot = [(-7.5, -20.0), (4.0, -20.0), (7.5, -16.5), (7.5, 20.0), (-7.5, 20.0)]
+        yard = scene_site._Along(lot, scene_site._facing(lot, 180.0))
+        walk, road = yard.walk(), yard.strip(yard.edge + 4.5, yard.edge + 12.5)
+        src = (JS / "02h-groundlook.js").read_text(encoding="utf-8")
+        cut = re.search(r"\nfunction groundRun\(.*?\n\}\n", src, re.S).group(0)
+        got = run_node("""
+const THREE = { BufferAttribute: function (a) { this.a = a; } };
+%s
+const of = (ring) => { const at = {}, pos = { count: ring.length, getX: (i) => ring[i][0], getZ: (i) => -ring[i][1] };
+  const len = groundRun({ attributes: { position: pos }, setAttribute: (k, v) => { at[k] = v.a; } }, ring, 0);
+  return { len, run: ring.map((_p, i) => Array.from(at.aRun.slice(i * 3, i * 3 + 3))) }; };
+console.log(JSON.stringify({ walk: of(%s), road: of(%s) }));""" % (cut, json.dumps(walk), json.dumps(road)))
+        for name, ring, wide in (("walk", walk, scene_site.SIDEWALK_WIDTH_M), ("road", road, scene_site.ROAD_WIDTH_M)):
+            with self.subTest(name):
+                run = got[name]["run"]
+                self.assertAlmostEqual(got[name]["len"], 15 + 2 * scene_site.STREET_RUN_M, places=1)
+                for (x, y), (along, across, half) in zip(ring, run):
+                    self.assertAlmostEqual(half, wide / 2, places=2)
+                    self.assertAlmostEqual(along, abs(x - ring[0][0]), places=2, msg="metres of street, from its end")
+                self.assertAlmostEqual(abs(run[0][1]), wide / 2, places=2)
+                self.assertAlmostEqual(run[0][1], -run[-1][1], places=2, msg="its two sides are as far from its middle")
+        self.assertAlmostEqual(max(abs(r[1]) for r in got["walk"]["run"]), scene_site.SIDEWALK_WIDTH_M / 2 + 3.5, places=1)
+
+
 class TheTables(unittest.TestCase):
     @skip_without_node
     def test_every_row_names_what_there_is(self):
