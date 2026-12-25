@@ -421,6 +421,12 @@ class TestSitePin(unittest.TestCase):
         out = mj.place_site_pin(0, 0, 'My "Garden" Plot')
         self.assertIn(r'\"Garden\"', out)
 
+    def test_one_put_back_is_quiet(self):
+        self.assertTrue(mj.place_site_pin(53.5, -113.5, "x", quiet=True)
+                        .endswith('"x", true);'))
+        self.assertTrue(mj.place_site_pin(53.5, -113.5, "x")
+                        .endswith('"x");'))
+
     def test_clear_site_pin(self):
         self.assertEqual(mj.clear_site_pin(), "clearSitePin(false);")
 

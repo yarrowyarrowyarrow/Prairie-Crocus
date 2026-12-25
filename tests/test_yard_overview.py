@@ -94,6 +94,32 @@ class CoverOnceGrown(unittest.TestCase):
         self.assertAlmostEqual(c["covered_m2"], 1.5 * math.pi, delta=0.1)
         self.assertEqual(yo.share_words(c["share"]), "less than a fifth")
 
+    def test_the_plants_are_joined_once_until_one_changes(self):
+        """V4.90: the Overview asks twice and Over time once more, and joining
+        a park's two thousand discs takes a quarter of a second."""
+        from unittest import mock
+        import shapely
+        p = _project(_feature("property_boundary", _square(0, 0, 10, 5)))
+        _plant(p, 1, "P1", 2, 2.5)
+        _plant(p, 2, "P2", 6, 2.5)
+        rows = _rows((1, 2.0), (2, 2.0))
+        real, joined = shapely.union_all, []
+
+        def union_all(shapes, *a, **kw):
+            joined.append(len(shapes))
+            return real(shapes, *a, **kw)
+        with mock.patch.object(shapely, "union_all", union_all):
+            first = yo.cover(p, get_plant=rows)
+            self.assertEqual(yo.cover(p, get_plant=rows), first)
+            yo.bare_ground(p, get_plant=rows)
+            self.assertEqual(joined.count(2), 1)
+            wider = yo.cover(p, get_plant=_rows((1, 2.0), (2, 3.0)))
+            self.assertGreater(wider["covered_m2"], first["covered_m2"])
+            _plant(p, 1, "P1", 9, 2.5)
+            more = yo.cover(p, get_plant=rows)
+            self.assertAlmostEqual(more["covered_m2"] - first["covered_m2"],
+                                   math.pi, delta=0.05)
+
     def test_the_share_words(self):
         for share, words in ((0.9, "almost all"), (0.31, "about a third"),
                              (0.75, "about three quarters"), (0.5,

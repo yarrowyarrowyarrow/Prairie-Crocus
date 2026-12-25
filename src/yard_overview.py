@@ -196,23 +196,39 @@ def canopy_m(row: dict) -> float:
     return 1.5 * float(spacing_to_plant_m(row) or 0.3)
 
 
+#: The last plants' discs, and their union: ``(xs, ys, radii, geometry)``. The
+#: Overview asks for them twice and Over time once more, and in a park of two
+#: thousand plants they take a quarter of a second to join (V4.90).
+_joined: tuple = ()
+
+
 def _discs(proj, project: dict, get_plant):
-    from shapely.geometry import Point
-    from shapely.ops import unary_union
+    """The ground the placed plants cover once grown, as one shape in local
+    metres; ``None`` with none."""
+    import shapely
     from src.project_store import ProjectStore
+    global _joined
     if get_plant is None:
         from src.db.plants import get_plant                   # noqa: PLC0415
-    rows: dict = {}
-    discs = []
+    radii: dict = {}
+    xs, ys, rs = [], [], []
     for p in ProjectStore(project).placed_plants:
-        pid = p.get("plant_id")
-        if pid not in rows:
-            rows[pid] = get_plant(pid) or {}
         if p.get("lat") is None or p.get("lng") is None:
             continue
+        pid = p.get("plant_id")
+        if pid not in radii:
+            radii[pid] = canopy_m(get_plant(pid) or {}) / 2.0
         x, y = proj.to_xy(p["lat"], p["lng"])
-        discs.append(Point(x, y).buffer(canopy_m(rows[pid]) / 2.0, 24))
-    return unary_union(discs) if discs else None
+        xs.append(x)
+        ys.append(y)
+        rs.append(radii[pid])
+    if not xs:
+        return None
+    kept = _joined
+    if kept[:3] != (xs, ys, rs):
+        discs = shapely.buffer(shapely.points(xs, ys), rs, quad_segs=24)
+        kept = _joined = (xs, ys, rs, shapely.union_all(discs))
+    return kept[3]
 
 
 def cover(project: dict, *, get_plant=None) -> Optional[dict]:

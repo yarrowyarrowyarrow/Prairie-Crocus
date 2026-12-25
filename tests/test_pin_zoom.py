@@ -162,5 +162,67 @@ class TestWhoAsksForIt(unittest.TestCase):
         self.assertEqual(main.zooms(), [])
 
 
+# ── A redraw puts it back (V4.90) ────────────────────────────────────────────
+
+_LEAFLET = r"""
+var told = [], on = {}, sitePinMarker = null, removed = 0;
+var bridge = {
+  onSitePinPlaced: function (a, b, l) { told.push([a, b, l]); },
+  onSitePinRemoved: function () { told.push('removed'); }
+};
+var map = {removeLayer: function () { removed++; }};
+var L = {
+  icon: function () { return {}; },
+  marker: function (at) {
+    return {addTo: function () { return this; }, bindPopup: function () {},
+            on: function (what, f) { on[what] = f; },
+            getLatLng: function () { return {lat: at[0] + 1, lng: at[1]}; }};
+  }
+};
+"""
+
+
+class TestARedrawPutsItBack(unittest.TestCase):
+    """Every edit in the 3D view and every undo draws the whole map again, and
+    the page reported the pin each time as if a person had placed it: the Site
+    page came forward (over the Plants page somebody was choosing from), and
+    the yard's climate, soil and the rest were asked for once more."""
+
+    @skip_without_node
+    def test_the_page_tells_of_a_pin_placed_and_not_of_one_put_back(self):
+        out = run_node("\n".join([
+            _LEAFLET, _function("placeSitePin"),
+            "placeSitePin(53.5, -113.5, 'Home');",
+            "placeSitePin(53.5, -113.5, 'Home', true);",
+            "var after = told.length;",
+            "on.dragend();",                       # moved by hand: told, always
+            "console.log(JSON.stringify([told, after, removed, !!sitePinMarker]));"]))
+        self.assertEqual(out, [[[53.5, -113.5, "Home"], [54.5, -113.5, ""]], 1, 1, True])
+
+    def _drawn(self, *, known, fit_view=False):
+        from src.controllers.persistence import PersistenceController
+        from src.project import new_project
+        main = mock.MagicMock()
+        main._project = new_project("A yard")
+        main._project["properties"]["site_config"].update(
+            latitude=53.52, longitude=-113.49, pin_label="Home")
+        main.site_panel.current_coords.return_value = known
+        PersistenceController(main).render_project_to_map(fit_view=fit_view)
+        main.map_widget.place_site_pin.assert_called_once()
+        call = main.map_widget.place_site_pin.call_args
+        self.assertEqual(call.args, (53.52, -113.49, "Home"))
+        return call.kwargs["quiet"]
+
+    def test_quiet_where_the_site_page_has_it(self):
+        self.assertTrue(self._drawn(known=(53.52, -113.49)))
+
+    def test_an_undo_that_moved_it_is_news(self):
+        self.assertFalse(self._drawn(known=(53.60, -113.49)))
+        self.assertFalse(self._drawn(known=None))
+
+    def test_a_design_just_opened_asks_for_its_site(self):
+        self.assertFalse(self._drawn(known=(53.52, -113.49), fit_view=True))
+
+
 if __name__ == "__main__":
     unittest.main()

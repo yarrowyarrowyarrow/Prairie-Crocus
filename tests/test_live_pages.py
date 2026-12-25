@@ -302,6 +302,69 @@ class TestThePagesFillThemselves(unittest.TestCase):
         self.assertNotIn("Year&nbsp;3+", text)
         self.assertNotIn("Year 3+", text)
 
+    def test_the_planted_ground_is_worked_out_for_somebody_looking(self):
+        """V4.90: a third of a second in a park of two thousand plants, and it
+        was worked out after every edit, whatever page was on the screen."""
+        from src.planning_panel import PlanningPanel
+        panel = PlanningPanel()
+        panel.resize(420, 700)
+        panel.set_placed_plants(self._plants)
+        asked = []
+
+        def ground():
+            asked.append(1)
+            return {"area_m2": 40.0, "covered_m2": 30.0}
+        panel.set_ground(ground)
+        panel._live.fill_now()
+        self.assertEqual(asked, [], "asked with nobody looking")
+        panel.show()
+        panel._tabs.setCurrentWidget(panel._maint_page)
+        panel._live.fill_now()
+        first = panel._maint_results.text()
+        panel._live.fill_now()
+        self.assertEqual(asked, [1], "asked again of the same design")
+        panel.set_ground({"area_m2": 40.0, "covered_m2": 30.0})
+        panel._live.fill_now()
+        self.assertEqual(panel._maint_results.text(), first)
+        panel.set_ground(lambda: {"area_m2": 400.0, "covered_m2": 300.0})
+        panel._live.fill_now()
+        self.assertNotEqual(panel._maint_results.text(), first,
+                            "the next edit's ground was not asked for")
+        panel.close()
+
+    def test_a_lesson_nobody_reads_waits_to_be_read_again(self):
+        """V4.90: its "your design" line was worked out twice after every edit,
+        behind the other tabs."""
+        from unittest import mock
+        from src import lessons
+        from src.learn_panel import LearnPanel
+        panel = LearnPanel()
+        panel.resize(420, 700)
+        track = panel._lesson_track
+        reads = []
+        real = lessons.landscape
+
+        def landscape(plants, **kw):
+            reads.append(len(plants))
+            return real(plants, **kw)
+        # The first page that says something of the design.
+        track._i = next(i for i, page in enumerate(track._steps)
+                        if page["readout"])
+        with mock.patch.object(lessons, "landscape", landscape):
+            panel.set_placed_plants(self._plants)
+            panel.set_structures([{"name": "Bee hotel"}])
+            self.assertEqual(reads, [], "read with nobody looking")
+            panel.show()
+            panel._tabs.setCurrentIndex(1)
+            self.assertEqual(reads, [len(self._plants)])
+            panel.set_placed_plants(self._plants[:1])     # on the screen: at once
+            self.assertEqual(reads[-1], 1)
+            panel._tabs.setCurrentIndex(0)
+            seen = len(reads)
+            panel._tabs.setCurrentIndex(1)                # nothing has changed
+            self.assertEqual(len(reads), seen)
+        panel.close()
+
     def test_water_starts_from_the_design(self):
         from src.planning_panel import PlanningPanel
         panel = PlanningPanel()

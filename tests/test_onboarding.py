@@ -167,6 +167,26 @@ class TestExampleResolution(unittest.TestCase):
         self.assertEqual(placements, [])
         self.assertEqual(len(missing), len(onboarding.EXAMPLE_PLANTING))
 
+    def test_each_name_is_asked_once(self):
+        """V4.90: the park's 2,147 plants are of a hundred kinds, and each plant
+        was a connection and a query of its own: 1.2 s of the 2 it took to open."""
+        asked = []
+        known = _fake_lookup({"Yarrow", "Bluebell"})
+
+        def lookup(name):
+            asked.append(name)
+            return known(name)
+        planting = [(("Yarrow",), (1.0, 2.0)), (("Golden Bean", "Bluebell"), (3.0, 4.0)),
+                    (("Yarrow",), (5.0, 6.0)), (("Nobody",), (0.0, 0.0)),
+                    (("Golden Bean", "Bluebell"), (7.0, 8.0)), (("Nobody",), (0.0, 1.0))]
+        placements, missing = onboarding.resolve_example_planting(
+            lookup, planting=planting)
+        self.assertEqual(sorted(asked), ["Bluebell", "Golden Bean", "Nobody", "Yarrow"])
+        self.assertEqual([(p["common_name"], p["east_m"], p["north_m"]) for p in placements],
+                         [("Yarrow", 1.0, 2.0), ("Bluebell", 3.0, 4.0),
+                          ("Yarrow", 5.0, 6.0), ("Bluebell", 7.0, 8.0)])
+        self.assertEqual(missing, ["Nobody", "Nobody"])
+
     def test_every_authored_name_resolves_against_the_real_catalogue(self):
         # The point of authoring names instead of ids: this test tells us the
         # day a seed-data change breaks the example, instead of a user finding

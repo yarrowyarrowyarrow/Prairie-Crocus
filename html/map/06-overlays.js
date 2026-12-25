@@ -1170,14 +1170,14 @@
     // The legend's toggle moved to 12-legend.js in V3.11, with the legend.
 
     // ── Site pin ──────────────────────────────────────────────────────────
-    // Geocoding moved to the Python-side Site panel (src/site_panel.py +
-    // src/property_data.geocode_alberta). The panel calls placeSitePin /
-    // clearSitePin via map_widget.run_js after resolving an address.
-    // Pin is draggable; right-click to remove. Drag and remove notify
-    // Python via bridge.onSitePinPlaced / onSitePinRemoved.
+    // Geocoding is the Site panel's (src/site_panel.py, src/property_data.py
+    // geocode_alberta), which calls placeSitePin / clearSitePin with an address.
+    // The pin is draggable; right-click to remove. Placing, dragging and removing
+    // it notify Python (bridge.onSitePinPlaced / onSitePinRemoved). One that a
+    // redraw puts back is `quiet`, or the site's data is asked for again (V4.90).
     var sitePinMarker = null;
 
-    function placeSitePin(lat, lng, label) {
+    function placeSitePin(lat, lng, label, quiet) {
       if (sitePinMarker) {
         try { map.removeLayer(sitePinMarker); } catch (e) {}
         sitePinMarker = null;
@@ -1212,7 +1212,7 @@
         L.DomEvent.stop(ev);
         clearSitePin(true);
       });
-      if (bridge && bridge.onSitePinPlaced) {
+      if (!quiet && bridge && bridge.onSitePinPlaced) {
         bridge.onSitePinPlaced(lat, lng, label || '');
       }
     }

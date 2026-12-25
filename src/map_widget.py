@@ -844,9 +844,11 @@ class MapWidget(QWebEngineView):
         _dbg(f"[mapwidget] _do_invalidate -> invalidate_size (size={self.width()}x{self.height()})")
         self.invalidate_size()
 
-    def place_site_pin(self, lat: float, lng: float, label: str = ""):
-        """Place (or move) the property pin without going through the search box."""
-        self.run_js(map_js.place_site_pin(lat, lng, label or ""))
+    def place_site_pin(self, lat: float, lng: float, label: str = "",
+                       quiet: bool = False):
+        """Place (or move) the property pin without the search box. The page says
+        so, and the site's data is asked for, unless ``quiet``."""
+        self.run_js(map_js.place_site_pin(lat, lng, label or "", quiet))
 
     def clear_site_pin(self):
         self.run_js(map_js.clear_site_pin())

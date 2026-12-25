@@ -44,6 +44,7 @@ class LessonTrackWidget(QWidget):
         self._steps: list[dict] = []
         self._i = 0
         self._lands: dict = {}
+        self._stale = False      # to be read again when it is next on the screen
         self._build()
 
     def _build(self):
@@ -165,10 +166,17 @@ class LessonTrackWidget(QWidget):
 
     def refresh(self):
         """The landscape this window is about changed: read it again, keeping
-        the lesson and the page."""
+        the lesson and the page. While nobody is looking at them, when somebody
+        does (V4.90: it was done after every edit, whatever was on the screen)."""
         self._lands.pop(0, None)
-        if self._steps:
+        self._stale = not self.isVisible()
+        if not self._stale:
             self._show()
+
+    def showEvent(self, event):                              # noqa: N802
+        if self._stale:
+            self._show()
+        super().showEvent(event)
 
     def _on_lesson(self, _index: int):
         self._i = 0
@@ -224,6 +232,7 @@ class LessonTrackWidget(QWidget):
         return land
 
     def _show(self):
+        self._stale = False
         if not self._steps:
             return
         from src import lessons

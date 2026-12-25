@@ -363,11 +363,14 @@ def resolve_example_planting(lookup: Optional[Callable] = None, *,
     ``planting`` defaults to the pack's (:data:`EXAMPLE_PLANTING`).
     """
     lookup = lookup or _default_lookup
+    known: dict = {}            # each name asked once: the park's 2,147 plants are of a hundred kinds (V4.90)
     placements, missing = [], []
     for candidates, (east, north) in (EXAMPLE_PLANTING if planting is None
                                       else planting):
         for name in candidates:
-            hit = lookup(name)
+            if name not in known:
+                known[name] = lookup(name)
+            hit = known[name]
             if hit:
                 placements.append({"plant_id": int(hit["id"]),
                                    "common_name": hit["common_name"],

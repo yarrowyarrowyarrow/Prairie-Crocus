@@ -168,7 +168,7 @@ class PlanningPanel(QWidget):
             GROWING_WEEKS, build_maintenance_calendar, year1_by_type,
         )
         from src.member_colors import TYPE_COLORS
-        ground = getattr(self, "_ground", None)
+        ground = self._ground_now()
         cal = build_maintenance_calendar(self._placed_plants, self._structures,
                                          ground=ground)
         by_type = year1_by_type(self._placed_plants, ground=ground)
@@ -830,9 +830,17 @@ class PlanningPanel(QWidget):
     def set_ground(self, ground) -> None:
         """The planting area and its cover once grown
         (``maintenance_calendar.ground_of``), which the hours are worked out
-        from since V3.80."""
+        from since V3.80; or a function that works it out, asked when a page
+        with the hours is on the screen (V4.90: it is a third of a second in a
+        park of two thousand plants, and was done after every edit)."""
         self._ground = ground
         self._poke()
+
+    def _ground_now(self):
+        ground = getattr(self, "_ground", None)
+        if callable(ground):
+            ground = self._ground = ground()
+        return ground
 
     def set_site_area(self, area_m2: float) -> None:
         """The Water page's garden area starts from the drawn boundary (V3.05);

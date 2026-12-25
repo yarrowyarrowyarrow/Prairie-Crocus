@@ -697,7 +697,13 @@ class PersistenceController:
         sc = proj.get("properties", {}).get("site_config") or {}
         plat, plng = sc.get("latitude"), sc.get("longitude")
         if plat is not None and plng is not None:
-            m.map_widget.place_site_pin(plat, plng, sc.get("pin_label", ""))
+            # News in a design just opened, and where an undo moved it. Else the
+            # Site page has it: told again, it came forward and asked for the
+            # site's data, after every undo and every edit in 3D (V4.90).
+            m.map_widget.place_site_pin(
+                plat, plng, sc.get("pin_label", ""),
+                quiet=not fit_view
+                and m.site_panel.current_coords() == (plat, plng))
         # Site photo underlay (F24) — same story: redraw from the project so
         # undo of an import that added/removed it stays in sync.
         from src import site_photo_flow
