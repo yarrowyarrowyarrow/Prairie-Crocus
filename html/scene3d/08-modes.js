@@ -851,10 +851,12 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
     _loopFault(err);
   }
   if (own && typeof ownFrame === 'function' && !ownFrame()) return;   // 28h-quick.js: the graphics card has the last one yet
+  const come = typeof newcomersWait === 'function' && newcomersWait(performance.now());   // V4.90, 28ga-links.js: what is new to it waits for its program
   const warmed = typeof standWarm === 'function' && standWarm();   // V4.88, 28i-stands.js: the graphics card is given a lot of the month on its way
   renderer.render(scene, camera);
   _viewNo++;
   if (warmed) warmed();
+  if (come) come();
 });
 
 // ── Why the loop is wrapped (V2.46b) ────────────────────────────────────────

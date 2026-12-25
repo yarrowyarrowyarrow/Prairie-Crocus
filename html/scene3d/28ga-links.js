@@ -30,6 +30,7 @@
 
 const LINKS = {
   wait: 30000,              // ms a frame waits for them at the most
+  come: 4000,               // and what comes into a scene that stands, for its own (newcomersWait)
 };
 let _lnWanted = false;                   // a scene has been built, and no frame of it drawn
 let _lnFrom = 0;                         // when its programs were asked for, while they are waited for
@@ -82,9 +83,11 @@ function _lnAsk(walk) {
 }
 // All that the next frame uses. (compile looks at what is hidden too: a model that is not near yet. What is in sight goes first.)
 function startPrograms() {
-  _lnSoon.length = 0;                    // (they are in it)
-  return _lnAsk((fn) => scene.traverseVisible(fn));
+  const n = _lnAsk((fn) => scene.traverseVisible(fn));
+  _lnSoon = _lnSoon.filter((o) => !_lnOf(o.material));                   // (most are in it; what is only drawn near the eye is asked for after)
+  return n;
 }
+function _lnOf(mat) { return renderer.properties.get(mat).currentProgram; }
 
 // ── before there is anything to draw ────────────────────────────────────────
 let _lnKnown = new WeakSet();            // the materials whose program has been asked for so
@@ -150,7 +153,7 @@ function askYard(sc) {
 // linked, and there is something else to do. Yes where nobody asked for it.
 function cameraReady(which) {
   const mats = _lnCameras[which];
-  if (mats && !mats.every((m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); })) return false;
+  if (mats && !mats.every((m) => { const p = _lnOf(m); return !p || p.isReady(); })) return false;
   _lnCameras[which] = null;
   return true;
 }
@@ -171,8 +174,33 @@ function stepPrograms(now) {
     startPrograms();
     _lnFrom = programsToCome() ? now : 0;                                // (one asked for early may not have come yet)
   }
-  if (!_lnFrom) return false;
+  if (!_lnFrom) { askSoon(); return false; }
   if (programsToCome() && now - _lnFrom < LINKS.wait) return true;
   _lnFrom = 0;
   return false;
+}
+
+// ── what comes into a scene that stands (V4.90, F398) ───────────────────────
+// A door's markers, the creature that is flown and the walker, a net, a label, the
+// first stars of an evening: the frame that first drew one stood still for its
+// program, and the Fly door brings four. It is asked for with the others, and is not
+// drawn until its program is there. From the loop, just before a frame is drawn: what comes
+// back puts it as it was, so that nothing else (a click, a picture for somebody) ever finds it hidden.
+const _lnCame = new WeakMap(), _lnNew = [];                              // when each was asked for; those of this frame
+function _lnLate(o) {
+  const late = (m) => { if (!m || m.visible === false) return false; const p = _lnOf(m); return p ? !p.isReady() : !_lnCame.has(o); };
+  return Array.isArray(o.material) ? o.material.some(late) : late(o.material);
+}
+function newcomersWait(now) {
+  if (!designGroup || !_lnBeside()) return null;
+  _lnNew.length = 0;
+  const look = (o) => { if (o.material && _lnLate(o)) _lnNew.push(o); };
+  for (const o of scene.children) if (o !== designGroup) o.traverseVisible(look);
+  if (!_lnNew.length) return null;
+  const some = _lnNew.filter((o) => !_lnCame.has(o));
+  for (const o of some) _lnCame.set(o, now);
+  if (some.length) _lnAsk((fn) => some.forEach(fn));
+  const wait = _lnNew.filter((o) => now - _lnCame.get(o) < LINKS.come && _lnLate(o)), was = wait.map((o) => o.layers.mask);
+  for (const o of wait) o.layers.mask = 0;
+  return () => wait.forEach((o, i) => { o.layers.mask = was[i]; });
 }

@@ -374,14 +374,14 @@ function _wpTwigGeo() {
   [[0, 1, 0], [0.5, 0.75, 3.2], [1, 0.47, 0]].forEach(([y, r, off], k) => {
     for (let i = 0; i < sides; i++) {
       const a = i * 2 * Math.PI / sides, x = Math.cos(a), z = Math.sin(a), n = sides * k + i, m = sides * k + (i + 1) % sides;
-      pos.push(off + r * x, y, r * z); nrm.push(x, 0, z); col.push(1, 1, 1);
+      pos.push(off + r * x, y, r * z); nrm.push(x, 0, z); col.push(1, 1, 1, 0);          // (no light goes through it; four, so that it is drawn by the parts' own program)
       if (k < 2) idx.push(n, n + sides, m, m, n + sides, m + sides);
     }
   });
   const g = _WP_TWIG.geo = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx);
   return g;
 }
@@ -750,7 +750,7 @@ function* woodyPartsSteps(plants, month, year, terrain) {
         if (!b) {
           const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
           b = by.get(key);
-          if (!b) by.set(key, b = { model: model, part: part, stage: stage, v: v, surf: surf, kit: kit, name: kit.key + '|' + stage + '|' + v, mesh: null, n: 0, room: 0, names: [], ids: [], pool: {},
+          if (!b) by.set(key, b = { model: model, part: part, as: as, stage: stage, v: v, surf: surf, kit: kit, name: kit.key + '|' + stage + '|' + v, mesh: null, n: 0, room: 0, names: [], ids: [], pool: {},
                                     pic: partPicture(model, part, stage, v, sheetCol, surf, as) });
           own[v] = b;
         }
@@ -869,7 +869,7 @@ function _wpTwigs(S) {
 // WOODY_PARTS.every ms; between, only copies each part's matrix from the
 // picture it stands in for, so a growing or a leaning plant's parts go with
 // it (15h-clusters.js's arrangement).
-function stepWoodyParts(t) {
+function stepWoodyParts(t, still) {
   const S = _wp;
   if (!S || S.group !== plantsGroup) { _wp = null; return; }
   const T = _wpTmp(), q = Math.max(0, Math.min(2, QUALITY));
@@ -889,7 +889,8 @@ function stepWoodyParts(t) {
         d2[i] = along > 0 && along * along > WOODY_PARTS.cone * dd ? dd : dd * WOODY_PARTS.beside;
       }
     }
-    const pick = reach > 0 ? nearChoice(d2, S.shown, reach, WOODY_PARTS.keep, WOODY_PARTS.near) : [];
+    let pick = reach > 0 ? nearChoice(d2, S.shown, reach, WOODY_PARTS.keep, WOODY_PARTS.near) : [];
+    if (!still && typeof nearPartsGrown === 'function') pick = nearPartsGrown(S, pick, reach);          // 28m-near.js
     const own = (it) => (it.rooted ? _WP_TWIG.tris : 0);
     const lods = partChoice(pick.map((i) => ({ d2: S.true2[i], full: _wpTris(S.items[i].b, 2) + own(S.items[i]),
                                                light: _wpTris(S.items[i].b, 1) + own(S.items[i]) })),
@@ -956,7 +957,7 @@ function stepWoodyParts(t) {
 // what the scene carries: its parts, how many of them are themselves in full
 // and lighter and the triangles those spend, and its meshes of pictures.
 function woodyPartsNow() {
-  if (_wp) { _wp.last = -1e9; stepWoodyParts(performance.now()); }
+  if (_wp) { _wp.last = -1e9; stepWoodyParts(performance.now(), true); }
   if (!_wp) return null;
   let full = 0, light = 0;
   for (const w of _wp.at) { if (w.pool.meshes[0] && w.pool.meshes[0].userData.partLod === 2) full++; else light++; }

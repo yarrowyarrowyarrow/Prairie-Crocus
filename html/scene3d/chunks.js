@@ -390,6 +390,9 @@ window.SCENE3D_CHUNKS = [
   // V4.90 (F398): a change of Detail is made beside the picture that stands, as a
   // month is. It wraps permaSetQuality, and asks the five before it.
   'scene3d/28l-detail.js',
+  // V4.90 (F398): the whole plants that the eye comes near are grown by the threads.
+  // 15j-byhand.js and 22k-woodyparts.js ask it from the loop, typeof-guarded.
+  'scene3d/28m-near.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

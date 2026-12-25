@@ -101,7 +101,8 @@ function _ahKind(ask) {
 // before its plants are there (28h-quick.js yardFirst).
 function _ahNext(th, may) {
   const like = (want) => _ahQueue.findIndex((j) => may(j) && want(_ahKind(j.ask)));
-  let at = like((k) => k === 'ground');
+  let at = _ahQueue.findIndex((j) => j.now);                             // somebody stands before it (28m-near.js)
+  if (at < 0) at = like((k) => k === 'ground');
   if (at < 0) at = like((k) => th.did.has(k));
   if (at < 0) at = like((k) => !_ahThreads.some((t) => t.did.has(k)));
   return at < 0 ? _ahQueue.findIndex(may) : at;
@@ -163,11 +164,15 @@ function _ahThread(plan, job) {
   if (!plan.seen.has(job.key)) { job.soon = plan.soon; plan.seen.set(job.key, job); plan.geos.push(job); }
   return plan.seen.get(job.key);
 }
-function _ahGeo(plan, model, of, stage, v, lod, H, W, shape) {
+function _ahGrow(model, of, stage, v, lod, H, W, shape) {
   const key = handGeoKey(model, stage, v, lod, H, W);
-  if (handGeoHas(key)) handAsked(_HAND_GEO.get(key));                    // (it is wanted, so it stays)
-  return _ahThread(plan, { key: key, first: lod, ask: Object.assign({ what: 'plant', stage: stage, v: v, lod: lod, H: H, W: W, shape: !!shape }, of),
-                           has: () => handGeoHas(key), take: (out) => handGeoTake(key, out), make: () => handGeometry(model, stage, v, lod, H, W) });
+  return { key: key, first: lod, ask: Object.assign({ what: 'plant', stage: stage, v: v, lod: lod, H: H, W: W, shape: !!shape }, of),
+           has: () => handGeoHas(key), take: (out) => handGeoTake(key, out), make: () => handGeometry(model, stage, v, lod, H, W) };
+}
+function _ahGeo(plan, ...what) {
+  const job = _ahGrow(...what);
+  if (job.has()) handAsked(_HAND_GEO.get(job.key));                      // (it is wanted, so it stays)
+  return _ahThread(plan, job);
 }
 function _ahBark(plan, name) {
   return _ahThread(plan, { key: 'bark|' + name, first: 3, ask: { what: 'bark', name: name }, has: () => barkHas(name),
@@ -220,7 +225,8 @@ function* _ahNeeds(plan) {
   }
   const parts = (p) => {
     for (const ask of woodyPictures(p, month)) {
-      const key = partPictureKey(...ask), [model, part, stage, v, , , kind] = ask;
+      const key = partPictureKey(...ask), [model, part, stage, v, , surf, kind] = ask;
+      for (const body of HAND_PARTS) soonDrawn(lnPiece(body), handMaterial(body, surf, true));
       if (_WP_SHEETS.has(key)) { handAsked(_WP_SHEETS.get(key)); continue; }
       const geo = _ahGeo(plan, _wpKit(model, part, kind), { model: model.key, part: part.name, kind: kind }, stage, v, 2, part.len, part.wid);
       _ahPage(plan, 'part|' + key, () => worn(partPicture(...ask)), () => _ahMade(geo) && cameraReady('plant'));

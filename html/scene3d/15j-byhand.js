@@ -905,17 +905,20 @@ function stepHandModels(t, still) {
     if (typeof handCardsTurn === 'function') handCardsTurn(H.buckets, e, t, still);
     const pick = reach > 0
       ? nearChoice(d2, H.shown, reach, HAND_NEAR.keep, H.items.length) : [];   // 15h-clusters.js
+    const grown = still || typeof nearGrown !== 'function' ? () => true : nearGrown;       // 28m-near.js: not there yet, it stays its picture
     const order = [], now = new Set();
     let spent = 0;
     for (const b of H.buckets) if (b.near) b.near.used = 0;
     for (const i of pick) {
       const b = H.items[i].b;
+      if (!grown(b)) continue;
       const cost = handGeometry(b.model, b.stage, b.v, 2, b.mh, b.mw).tris;
       if (order.length && spent + cost > HAND_NEAR.tris[q]) break;
       if (!b.near) b.near = _hdPool(H, b);
       if (b.near.used >= b.near.cap) continue;
       b.near.used++; spent += cost; order.push(i); now.add(i);
     }
+    if (!still && reach > 0 && typeof nearRound === 'function') nearRound(H.items, reach);
     let same = !again && now.size === H.shown.size;
     if (same) for (const i of now) if (!H.shown.has(i)) { same = false; break; }
     if (!same) {
