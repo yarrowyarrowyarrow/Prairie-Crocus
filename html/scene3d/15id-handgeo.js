@@ -45,8 +45,11 @@ const HAND_NIGH = 1e-6;                  // (how near two such numbers are the s
 // Which of `all` ({used, soon, mb}) go: none of the standing scene's, nor any that is wanted
 // as much as `dear`, and of the rest the least wanted, until those left are under `keep` megabytes. Pure.
 function handOldest(all, keep, dear = Infinity) {
-  let mb = 0;
-  return all.filter((c) => !handStands(c)).sort(handDearest).filter((c) => (mb += c.mb) > keep && handSoon(c) < dear - HAND_NIGH);
+  const left = all.filter((c) => !handStands(c));
+  let mb = left.reduce((n, c) => n + c.mb, 0);
+  if (mb <= keep) return [];                                            // (as it nearly always is: this is asked in every frame that made something)
+  mb = 0;
+  return left.sort(handDearest).filter((c) => (mb += c.mb) > keep && handSoon(c) < dear - HAND_NIGH);
 }
 // Those of `all` that go now; and with them any month that was kept as it stood and is drawn with one of them (28k-kept.js).
 function handGoing(all, keep, dear) {
@@ -212,10 +215,11 @@ function handGeoSeen(g) {
 }
 
 function handGeoTrim(dear) {
-  const keys = new Map([..._HAND_GEO].map(([key, g]) => [g, key]));
-  for (const g of handGoing([...keys.keys()], HAND_KEEP.mb, dear)) {
+  const go = new Set(handGoing([..._HAND_GEO.values()], HAND_KEEP.mb, dear));
+  if (go.size) for (const [key, g] of [..._HAND_GEO]) {
+    if (!go.has(g)) continue;
     for (const o of [g, g.own]) for (const part of HAND_PARTS) if (o && o[part]) o[part].dispose();
-    _HAND_GEO.delete(keys.get(g));
+    _HAND_GEO.delete(key);
   }
 }
 // Everything kept for a scene that does not stand, down to what each may keep. `dear`: but what is wanted so much stays.

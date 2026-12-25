@@ -69,6 +69,8 @@ def attach(win) -> None:
     win._ahead_given = []                 # the moments the page has been given since the slider last moved
     win._ahead_here = win._ahead_from = None      # where the sliders are, and were before that
     win._ahead_turn = 0                   # which rest this is: an answer to another one is nobody's
+    win._ahead_waits = False              # for the page to have shown what it was given
+    win.viewer.bridge.scene_shown.connect(lambda: _shown(win))
     win.viewer.bridge.scene_foreseen.connect(lambda room: foreseen(win, room))
 
 
@@ -86,12 +88,23 @@ def stop(win) -> None:
     """The window closed: nothing more until it pushes again."""
     for timer in getattr(win, "_ahead_timers", ()):
         timer.stop()
-    win._ahead_todo = []
+    win._ahead_todo, win._ahead_waits = [], False
     win._ahead_turn += 1
     win._maker.drop("ahead")
 
 
+def _shown(win) -> None:
+    if win._ahead_waits:
+        win._ahead_timers[0].start()
+
+
 def _start(win) -> None:
+    """Not before the page has shown the scene that stands: as it sets one down
+    it forgets what it was given to make ready, and would never say so. (The
+    lists wait 2.5 s for it, ``scene3d_settle_flow``, and a park takes longer.)"""
+    win._ahead_waits = win._page_busy
+    if win._page_busy:
+        return
     maker, here = win._maker, make_flow.moment_of(win)
     win._ahead_todo, win._ahead_given = to_come(*here, win._ahead_from), [here]
     if here in maker.kept:

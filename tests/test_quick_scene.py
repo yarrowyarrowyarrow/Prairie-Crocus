@@ -443,6 +443,16 @@ from = HAND_ASKS.build; group = designGroup; done = told.shown;
 permaOfferScene(noon);
 out.hour = { builds: HAND_ASKS.build - from, same: designGroup === group, sun: lastSceneObj === noon, told: told.shown - done };
 
+// 3b. What the month after needs, found out a step to a frame, is what is found out at once.
+{ const far = [_ahSince, _ahFar], queue = _ahQueue;
+  const find = (ms) => { _ahQueue = []; const p = aheadPlan(november, true); let n = 0; while (p.steps) { _ahFind(p, ms); n++; }
+    return { n: n, needs: p.geos.concat(p.page).map((j) => j.key), asked: _ahQueue.map((j) => j.key), first: _ahQueue.map((j) => j.first) }; };
+  const slow = find(-1), once = find(Infinity);
+  out.found = { steps: [slow.n, once.n], needs: slow.needs.length, same: JSON.stringify([slow.needs, slow.asked]) === JSON.stringify([once.needs, once.asked]),
+                asked: slow.asked.length, twice: slow.asked.length - new Set(slow.asked).size, first: slow.first.every((f, i) => !i || slow.first[i - 1] >= f) };
+  const p = aheadPlan(november, false); out.found.before = !_ahQueue.length && !!p.steps; _ahFind(p, Infinity); out.found.mine = _ahQueue.every((j) => !j.quiet);
+  [_ahSince, _ahFar] = far; _ahQueue = queue; }
+
 // 4. The month after, made ready while nobody asks for it, and then there.
 permaForesee(november);
 await until(() => told.room.length, 'November made ready');
@@ -677,6 +687,18 @@ class TheLivePage(unittest.TestCase):
 
     def test_another_hour_builds_nothing(self):
         self.assertEqual(self.got["hour"], {"builds": 0, "same": True, "sun": True, "told": 1})
+
+    def test_what_a_month_needs_is_found_out_a_step_to_a_frame(self):
+        """Sixty ms of the park, in one piece, whenever a month was begun."""
+        got = self.got["found"]
+        self.assertGreater(got["steps"][0], 8, "it is found out in one piece")
+        self.assertEqual(got["steps"][1], 1)
+        self.assertTrue(got["same"], "and is what it would be at once")
+        self.assertGreater(got["needs"], 8)
+        self.assertGreater(got["asked"], 0)
+        self.assertEqual(got["twice"], 0)
+        self.assertTrue(got["first"], "the heaviest first")
+        self.assertTrue(got["before"] and got["mine"], "one that is asked for goes before what nobody has asked for")
 
     def test_a_month_made_ready_has_nothing_left_to_make(self):
         self.assertEqual(self.got["ready"], {"room": [2], "stands": 10}, "and it is not shown until it is asked for")

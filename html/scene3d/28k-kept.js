@@ -12,8 +12,8 @@
 // while nobody is asking for anything. To go to one of those is a swap, between one
 // frame and the next.
 //
-//   * **the month itself is small**: its rows of plants, a megabyte in a yard and
-//     some twenty in a large garden. What it is drawn with it shares with the other
+//   * **the month itself is small**: its rows of plants, some megabytes in a yard and
+//     thirty in a large garden. What it is drawn with it shares with the other
 //     months, and that is large: the plants' photographs, which each cache keeps up
 //     to so many megabytes of (28g-ahead.js aheadMayKeep);
 //   * **so the caches decide** (15id-handgeo.js handGoing). A month is kept for as
@@ -117,7 +117,8 @@ function keptForget() {
   for (const st of _kpAll.slice()) standDrop(st);
   if (_stNow && _stNow.quiet) standDrop(_stNow);
 }
-// Megabytes that are a month's alone: its rows of plants, its ground, and what the ground is told.
+// Megabytes that are a month's alone: its rows of plants, its ground, and what the ground is told; and as much
+// again for the objects that hold them (the example park's August: 16.5 of numbers, 29 in all).
 function _kpWeigh(st) {
   const theirs = new Set(), mine = new Set();
   const each = (g, fn) => { for (const name in g.attributes) fn(g.attributes[name]); if (g.index) fn(g.index); };
@@ -129,7 +130,7 @@ function _kpWeigh(st) {
     if (o.geometry) each(o.geometry, add);
   });
   for (const v of st.state.told) if (v && v.isTexture && v.image) n += 16 / 3 * (v.image.width || 0) * (v.image.height || 0);
-  return n / 1e6;
+  return 2 * n / 1e6;
 }
 // From the loop (28i-stands.js stepStands): what was set aside is weighed, one to a frame, and the
 // least wanted go where they are too many or too much.

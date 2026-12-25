@@ -265,7 +265,7 @@ function stepOffer(now) {
     // The threads begin on the next, if a hand has rested there, while the page puts this one together.
     if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc);
     else if (standStep(making.stand, now, aheadStill(now))) _qkTake(making);
-    if (o && o.plan) { o.plan.moved = now; _ahSend(); }
+    if (o && o.plan) { o.plan.moved = now; if (o.plan.steps) _ahFind(o.plan, 2); _ahSend(); }
     return false;
   }
   if (!o) { if (aheadLook(now)) _qkBusyAt = now; return false; }

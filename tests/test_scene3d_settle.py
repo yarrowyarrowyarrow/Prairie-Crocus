@@ -216,6 +216,7 @@ class TheNextOnesReady(Windows):
         from src import scene3d_make_flow as make_flow
         got, seen = [], len(sent)
         rest, breath = win._ahead_timers
+        win.viewer.bridge.sceneShown()
         rest.timeout.emit()
         for _ in range(100):
             breath.stop()
@@ -244,6 +245,35 @@ class TheNextOnesReady(Windows):
                     - {(year, month)})
         self.assertEqual(ahead.to_come(5, 12)[:4],
                          [(5, 1), (5, 11), (7, 12), (4, 12)])
+
+    def test_not_before_the_page_has_shown_the_one_that_stands(self):
+        """A page forgets what it was given to make ready when it sets a scene
+        down. A slow one was given the next month while it still made this
+        one, never said another word of it, and nothing was ready."""
+        from src import scene3d_make_flow as make_flow
+        win, sent = self.window()
+        win.refresh()
+        win._current_creature()                  # (its lists are not waited for so long)
+        rest, _breath = win._ahead_timers
+        for month in (7, 8):
+            with self.subTest(month=month):
+                self.slide(win, win._month, month)
+                win._current_creature()
+                self.assertTrue(win._page_busy)
+                del sent[:]
+                for _ in range(2):
+                    rest.stop()
+                    rest.timeout.emit()
+                    win._maker.finish(make_flow.AHEAD)
+                    self.assertEqual([js for js in sent if "permaForesee(" in js], [])
+                    self.assertFalse(rest.isActive(), "it looks again and again")
+                win.viewer.bridge.sceneShown()
+                self.assertTrue(rest.isActive())
+                self.assertEqual(self._rest(win, sent, room=2)[0], (5, month + 1))
+        win.viewer.bridge.sceneShown()           # and a word nobody waits for starts nothing
+        rest.stop()
+        win.viewer.bridge.sceneShown()
+        self.assertFalse(rest.isActive())
 
     def test_the_slider_that_moved_goes_on_the_way_it_was_going(self):
         from src import scene3d_ahead_flow as ahead
@@ -346,6 +376,7 @@ class TheNextOnesReady(Windows):
         win, sent = self.window()
         win.refresh()
         win._current_creature()
+        win.viewer.bridge.sceneShown()
         pieces = []
 
         def piece(*_args):

@@ -195,13 +195,16 @@ function aheadNear(plan) {
       if (_ahNear(b.plants, sc)) _ahNow(_ahGeo(plan, b.model, { model: b.model.key }, b.stage, b.v, 2, b.mh, b.mw));
   });
 }
-function _ahNeeds(plan) {
+// (In steps, 04-quality.js atOnce: in a garden of two thousand plants it is a frame or two to find out. From _ahFind.)
+function* _ahNeeds(plan) {
   const sc = plan.sc, month = sc.month || 6, all = sc.plants || [], terrain = sc.terrain || null;
   const { byKind, byHand } = plantsByKind(all.filter(standing));
   if (typeof aheadGround === 'function') aheadGround(plan);
+  yield;
   // (Each thing's program is asked for when it is first made: soonDrawn, 28ga-links.js.)
   const worn = (c) => { if (c) soonDrawn(c.geo, c.mat); };
   for (const b of handBuckets(byHand, month, all, terrain, true).values()) {
+    yield;
     const of = { model: b.model.key };
     for (const part of HAND_PARTS) soonDrawn(lnPiece(part), handMaterial(part, b.surf, false, b.model));
     _ahGeo(plan, b.model, of, b.stage, b.v, 1, b.mh, b.mw);
@@ -222,9 +225,11 @@ function _ahNeeds(plan) {
       _ahPage(plan, 'part|' + key, () => worn(partPicture(...ask)), () => _ahMade(geo) && cameraReady('plant'));
     }
   };
-  const wood = (buckets, archOf, tree) => {
+  const wood = function* (buckets, archOf, tree) {
+    yield;
     const grown = aheadBodies(plan, buckets, tree);                    // by a thread (28gc-aheadwoody.js)
     for (const k in buckets) {
+      yield;
       const b = buckets[k], job = grown.get(k), spec = b.own && woodSpec(b.items[0], b.bark);
       const barks = spec ? spec.looks.concat(spec.foot || []).map((L) => _ahBark(plan, L.sheet)) : null;
       _ahPage(plan, 'body|' + k, () => {
@@ -237,9 +242,12 @@ function _ahNeeds(plan) {
       b.items.forEach(parts);
     }
   };
-  wood(treeBuckets(byKind.tree, month), treeArchOf, true);
-  wood(shrubBuckets(byKind.shrub, month), shrubArchOf, false);
+  yield;
+  yield* wood(treeBuckets(byKind.tree, month), treeArchOf, true);
+  yield;
+  yield* wood(shrubBuckets(byKind.shrub, month), shrubArchOf, false);
   for (const p of byKind.vine) { parts(p); aheadTwiner(plan, p, month); }
+  yield;
   // The general bodies of the rest.
   for (const [buckets, archOf] of [[herbBuckets(byKind.herb), herbArchOf], [tuftBuckets(byKind.tuft), tuftArchOf]])
     for (const k in buckets) _ahPage(plan, 'low|' + k, () => archOf(buckets[k]), null, true);
@@ -271,16 +279,26 @@ function _ahSoon(sc, quiet) {
   if (_ahSince !== HAND_ASKS.build) { _ahSince = HAND_ASKS.build; _ahFar = 1; }
   return HAND_ASKS.build + 1 / ++_ahFar;
 }
-// {sc, soon, geos, page, left, all, moved}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
+// {sc, soon, geos, page, steps, left, all, moved}: what `sc` needs, whether there or not. `quiet`: nobody waits for it.
+// It is found out over some frames (`steps`: what is left of that), but at once where nothing stands that ought to move.
 function aheadPlan(sc, quiet) {
-  const plan = { sc: sc, quiet: !!quiet, soon: _ahSoon(sc, quiet), geos: [], page: [], seen: new Map(), left: 0, all: 0, moved: performance.now() };
-  try { _ahAs(plan, () => _ahNeeds(plan)); } catch (e) { _ahSay(e, 'a scene'); }
+  const plan = { sc: sc, quiet: !!quiet, soon: _ahSoon(sc, quiet), geos: [], page: [], seen: new Map(), steps: null, left: 0, all: 0, moved: performance.now() };
+  plan.steps = _ahNeeds(plan);
+  if (!quiet) _ahQueue = [];                                            // (a scene that is asked for goes before any that is not)
+  if (!designGroup || _qkNewYard(sc)) _ahFind(plan, Infinity);
+  return plan;
+}
+// Some more of what `plan` needs is found out, for about `ms`, and the threads are told.
+function _ahFind(plan, ms) {
+  const t0 = performance.now(), had = plan.geos.length;
+  try {
+    while (plan.steps) if (_ahAs(plan, () => plan.steps.next()).done) plan.steps = null; else if (performance.now() - t0 > ms) break;
+  } catch (e) { plan.steps = null; _ahSay(e, 'a scene'); }
+  plan.moved = t0;
+  const jobs = plan.geos.slice(had).filter((j) => { j.quiet = plan.quiet; return j.ask && !j.has(); });
   // The ground first, which is asked for twice; and the heaviest plants before the rest,
   // so that no thread is left with one at the end.
-  const jobs = plan.geos.filter((j) => { j.quiet = !!quiet; return j.ask && !j.has(); });
-  jobs.sort((a, b) => b.first - a.first);
-  _ahQueue = quiet ? _ahQueue.concat(jobs) : jobs;                      // (a scene that is asked for goes before any that is not)
-  return plan;
+  if (jobs.length) _ahQueue = _ahQueue.concat(jobs).sort((a, b) => a.quiet - b.quiet || b.first - a.first);
 }
 // One that could not be asked until now: for a scene that is waited for, before all others.
 function _ahNow(job) {
@@ -324,8 +342,9 @@ function _ahPhotographed() {
 // when nothing is left. `models`: whether the baked bodies have come (09-models.js),
 // without which a body made now would be the wrong one.
 function aheadStep(plan, ms, models) {
-  const t0 = performance.now(), alone = !_ahStart();
-  let left = 0, did = 0, room = _ahPhotoRoom();
+  const t0 = performance.now(), alone = !_ahStart(), finding = plan.steps;
+  if (finding) _ahFind(plan, ms / 2);
+  let left = plan.steps ? 1 : 0, did = finding ? 1 : 0, room = _ahPhotoRoom();
   const late = () => did && performance.now() - t0 > ms;
   const make = (j) => {
     did++;
