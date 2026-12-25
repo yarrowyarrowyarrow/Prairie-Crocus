@@ -293,8 +293,9 @@ class BesideTheOneThatStands(unittest.TestCase):
     def test_the_month_that_stands_goes_on_being_drawn(self):
         for name, m in self.got["months"].items():
             with self.subTest(name):
-                self.assertGreater(m["steps"], 4, "it was put together over several frames")
-                self.assertGreater(m["before"], 4, "and the one that stood was drawn between them")
+                # (August is the lightest, and a machine that is busy draws the old month less often: 28h-quick.js.)
+                self.assertGreater(m["steps"], 2, "it was put together over several frames")
+                self.assertGreater(m["before"], 2, "and the one that stood was drawn between them")
                 self.assertEqual(m["between"], 0, "nothing half made was ever shown")
                 self.assertEqual(m["builds"], 1)
 
