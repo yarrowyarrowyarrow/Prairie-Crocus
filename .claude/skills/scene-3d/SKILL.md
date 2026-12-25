@@ -389,6 +389,23 @@ anything you add to it:
   and a house is seen through its front. Each frame, and its picture after
   the shadows, switches the test off and on through `renderer.state`. Never
   set such a thing on the bare `gl`: three.js would not know.
+- **What stands still is not drawn, nor placed, again** (V4.92, F400;
+  `01f-still.js`, `docs/plans/V4.92-a-frame-of-fewer-drawings.md`). What keeps
+  a graphics card waiting is the number of drawings, not their size: the park
+  went from 1,921 a frame to 520. So:
+  - The sun's shadow map is kept, and drawn again when something that casts
+    has moved, come, gone or been written. That is seen by itself. **A depth
+    material whose own numbers change calls `castsAgain()`**: nobody sees that.
+  - **A thing of the design that is to move as an object says
+    `matrixAutoUpdate = true`**, or it stays where the scene put it
+    (`standsStill`). What leans or grows writes its instances, as before.
+  - What is there for its shadow alone goes on the layer `CASTS_ONLY`
+    (`castsOnly(mesh)`); a ray that looks for plants is a `pickingRay()`.
+  - Things of one look are one mesh: `furnitureJoined`, `surfacesJoined`
+    (a probe reads each by `userData.areas`), Fly's markers (`06d-markers.js`,
+    in order from the farthest, for they are seen through one another).
+  - A shadow or a place that is left behind fails `tests/test_still.py`, which
+    draws every shadow afresh beside the kept map in each frame.
 - **A scene is offered, and shown when it is ready** (V4.86, F396;
   `docs/plans/V4.86-the-3d-scene-quicker.md`). `viewer.offer_scene` hands the
   page the scene the sliders say; the month that stands goes on moving (now

@@ -231,7 +231,7 @@ function animalInView(t) {
   const p = new THREE.Vector3();
   const kids = wildlifeGroup.children;
   for (let i = 0; i < kids.length && i < 400; i++) {
-    if (!kids[i].visible) continue;
+    if (!kids[i].visible || kids[i].isInstancedMesh) continue;
     kids[i].getWorldPosition(p);
     if (fr.containsPoint(p)) { _inView = true; break; }
   }

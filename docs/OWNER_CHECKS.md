@@ -807,6 +807,18 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the yard at once, as you left it; the second time with the plant where you moved it.
   - Wrong if: it is built again from an empty yard, the plant is where it was, or the picture stays still when you turn it.
   - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md#opened-again-and-opened-before-it-is-asked-for) (F397)
+- [ ] **V4.92 or later: start screen → Learn → Look at an example park → View → 3D Preview… → ⚙ → Detail: Lifelike → 🚶 Walk → press Ctrl+Shift+F → walk along the beds for a minute, turning the view all the time.**
+  - Should see: more frames a second in the box than in V4.86 (your three screenshots said 34 to 36), and the same picture. Please send a screenshot of the box.
+  - Wrong if: the number is no higher, or the box says that anything was turned down.
+  - From: [V4.92](plans/V4.92-a-frame-of-fewer-drawings.md) (F400)
+- [ ] **The same walk, looking at the ground: your own shadow, and the shadows of plants as you brush past them. Then Time of day to 19:00, and Season to October.**
+  - Should see: your shadow under your feet as you go, a plant's shadow leaning with it and standing up again, and all shadows longer in the evening.
+  - Wrong if: a shadow stays behind where you or a plant were, one flickers or is missing, or the shadows still lie as they did at the hour before.
+  - From: [V4.92](plans/V4.92-a-frame-of-fewer-drawings.md) (F400)
+- [ ] **🐝 Fly in the same park in July → fly up to a glowing flower, drink, and fly on.**
+  - Should see: a warm glowing middle and a thin ring on every flower the bee can drink from, both fading as you come close; once you have drunk from it, a small dim green one.
+  - Wrong if: rings show through the middles of markers in front of them, markers jump or flicker as you turn, a flower that you drank from still has its ring, or there are none at all.
+  - From: [V4.92](plans/V4.92-a-frame-of-fewer-drawings.md) (F399)
 - [ ] **V4.90 or later, the example park in 3D at Detail: Lifelike → 🚶 Walk → keep turning the view with the mouse while ⚙ → Detail goes to Balanced, then back to Lifelike, then to Balanced again.**
   - Should see: at the end of the line over the picture, "drawing it in less detail…" (or "more"), and the yard moving as before while it says so. Then the plants change all at once and the words go. In a yard of ordinary size the second time and every one after it is at once.
   - Wrong if: the picture stands still for more than about half a second, plants of both kinds stand side by side, the words never go, or the picture ends in another Detail than the list says.

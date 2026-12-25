@@ -411,7 +411,7 @@ function _glbFaunaMat(name, app, kind) {
     }
     case 'MatEdge': return new THREE.MeshBasicMaterial({
       color: lep(app.edge, moth ? 0x5c4a30 : 0x2a1c10), side: THREE.DoubleSide,
-      transparent: true, opacity: 0.5 });
+      transparent: true, opacity: 0.5, forceSinglePass: true });
     case 'MatMembrane': return new THREE.MeshStandardMaterial({
       color: 0x2a2430, roughness: 0.9, emissive: 0x0e0b12,
       emissiveIntensity: 0.5, side: THREE.DoubleSide, flatShading: true });

@@ -575,6 +575,10 @@ function makeWalker() {
     g.userData.netArm = right.pivot;
     g.userData.netSwing = 0;
   }
+  // Whatever turns, and the net, which comes and goes: the rest is one drawing between two of them (07d-figures.js, V4.92).
+  const turns = [body, chest, head, ...legs.flatMap((l) => [l.pivot, l.knee, l.boot]), ...arms.flatMap((a) => [a.pivot, a.elbow])];
+  if (g.userData.net) turns.push(g.userData.net);
+  if (typeof figureJoined === 'function') figureJoined(g, turns);
   return g;
 }
 

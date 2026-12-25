@@ -28,7 +28,8 @@ function _cmat(hex, opts) {
 }
 function _wingMat(hex) {
   return new THREE.MeshBasicMaterial({ color: new THREE.Color(hex || 0xeef4f8),
-    transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+    transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false,
+    forceSinglePass: true });       // (one plain colour: its two sides need no passes of their own, V4.92)
 }
 // `gain` scales the beat: 1 is full flight, 0 folds the wings to their resting
 // `base` angle. Birds use it to fold on the perch and beat while crossing the
@@ -97,6 +98,8 @@ function disposeWildlife() {
   scene.remove(wildlifeGroup);
   // Dispose per-critter geometry/materials, but NOT the shared contact-shadow
   // geometry/material (reused across rebuilds) or its shared SHADOW_TEX.
+  if (_critShadows) _critShadows.dispose();
+  _critShadows = null;
   wildlifeGroup.traverse(o => {
     // Skip sprite geometry (shared THREE internal) and the shared shadow geo.
     if (o.geometry && !o.isSprite && o.geometry !== _CRIT_SHADOW_GEO) o.geometry.dispose();
@@ -112,15 +115,30 @@ function disposeWildlife() {
 
 // A soft contact-shadow disc on the ground under a critter — grounds the
 // hovering ones and helps you tell a low bee from a flower.
-let _CRIT_SHADOW_MAT = null, _CRIT_SHADOW_GEO = null;
+//
+// All of them are one mesh (V4.92). An animal's own `shadow` is only where its
+// disc lies, which whoever moves the animal writes; critShadowsNow puts the discs
+// there, last thing before the frame is drawn (08-modes.js's loop).
+let _CRIT_SHADOW_MAT = null, _CRIT_SHADOW_GEO = null, _critShadows = null;
 function makeCritShadow(r) {
+  const at = new THREE.Object3D();
+  at.scale.set(r, 1, r);
+  return at;
+}
+function critShadowsMade(n) {
   if (!SHADOW_TEX) SHADOW_TEX = makeShadowTexture();
   if (!_CRIT_SHADOW_MAT) _CRIT_SHADOW_MAT = new THREE.MeshBasicMaterial({
     map: SHADOW_TEX, transparent: true, depthWrite: false, color: 0x243018, opacity: 0.5 });
   if (!_CRIT_SHADOW_GEO) _CRIT_SHADOW_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const sh = new THREE.Mesh(_CRIT_SHADOW_GEO, _CRIT_SHADOW_MAT);
-  sh.scale.set(r, 1, r);
-  return sh;
+  _critShadows = new THREE.InstancedMesh(_CRIT_SHADOW_GEO, _CRIT_SHADOW_MAT, n);
+  _critShadows.name = 'animal-shadows'; _critShadows.frustumCulled = false;
+  _critShadows.renderOrder = -0.01;               // under a wing seen through, whichever is the nearer
+  wildlifeGroup.add(_critShadows);
+}
+function critShadowsNow() {
+  if (!_critShadows || !wildlifeGroup || !wildlifeGroup.visible) return;
+  wildlifeCritters.forEach((c, i) => { c.shadow.updateMatrix(); _critShadows.setMatrixAt(i, c.shadow.matrix); });
+  _critShadows.instanceMatrix.needsUpdate = true;
 }
 
 // ── Life size (V2.46) ────────────────────────────────────────────────────────
@@ -304,7 +322,6 @@ function rebuildWildlife() {
       ? Math.max(0.05, Math.min(flier ? 0.5 : 0.4, drawn * 2.2))
       : (flier ? 0.5 : 0.4));
     shadow.position.set(anchor.x, gy + 0.02 + upTo(spec.x, spec.y, 0), anchor.z);
-    wildlifeGroup.add(shadow);
     // Route: the plants this species uses, as world targets (x, ground+perchH, z).
     // The animal travels between them (V2.13) instead of orbiting one plant.
     const route = (spec.route && spec.route.length ? spec.route
@@ -329,8 +346,11 @@ function rebuildWildlife() {
     if (typeof initFlight === 'function') {
       initFlight(wildlifeCritters[wildlifeCritters.length - 1], spec.flight);
     }
+    // One drawing between two joints (07d-figures.js, V4.92), now that it is coloured, sized and lit for the night.
+    if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || [])]);
     wildlifeGroup.add(obj);
   }
+  critShadowsMade(wildlifeCritters.length); critShadowsNow();
   // V2.46c (F110): the other animals stay visible in bee mode. This was
   // `!beeMode` — right when the ambient creatures were cat-sized and would have
   // filled a bee's view; wrong now that they are honest, because sharing a

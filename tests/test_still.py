@@ -99,7 +99,7 @@ permaSetWalkMode(true); run(2, 50);
   out.leant = leant;
   // Which of them lean is what asking every one of them says.
   { const sees = []; for (const e of by) { for (const o of _brush.plants) { o.moving = false; o.sx.a = o.sx.v = o.sy.a = o.sy.v = 0; }
-      walkAvatar.position.x = e.p.x + 0.1; walkAvatar.position.z = -e.p.y - 0.2; const wx = walkAvatar.position.x, wy = -walkAvatar.position.z;
+      walkAvatar.position.x = e.p.x + 0.93 * brushReach(e.p); walkAvatar.position.z = -e.p.y; const wx = walkAvatar.position.x, wy = -walkAvatar.position.z;
       const want = _brush.plants.filter((o) => { const l = leanWanted(o.p, wx, wy); return l.x || l.y; }); _leanPlants(0.05, walkAvatar);
       const got = _brush.plants.filter((o) => o.moving); sees.push(want.length > 0 && want.length === got.length && want.every((o) => got.includes(o))); }
     out.asked = sees; }
@@ -160,7 +160,8 @@ await put(all.august, 'August again'); run(2);
 
 // 9. The graphics card taken away, and given back.
 { const el = renderer.domElement, ext = gl.getExtension('WEBGL_lose_context'), on = (n) => new Promise((ok) => el.addEventListener(n, () => setTimeout(ok, 0), { once: true })), n = told.shown;
-  renderer.setAnimationLoop(viewLoop); let went = on('webglcontextlost'); ext.loseContext(); await went; went = on('webglcontextrestored'); ext.restoreContext(); await went;
+  let went = on('webglcontextlost'); ext.loseContext(); await went; went = on('webglcontextrestored'); ext.restoreContext(); await went;
+  const had = _cs.frames.still; renderer.render(scene, camera); out.new_card = _cs.frames.still - had; renderer.setAnimationLoop(viewLoop);      // (the yard is made again: this is the frame before)
   await until(() => told.shown > n && rest(), 'the yard again'); renderer.setAnimationLoop(null); t = Math.max(t, performance.now()); while (gl.getError()) { /* read */ }
   whole = null; run(1); out.came_back = run(3); out.wrong = gl.getError(); out.on = CASTS.on; }
 return out;
@@ -251,6 +252,7 @@ class AYardThatStandsStill(unittest.TestCase):
         eased = self.got["eased"]
         self._right(eased, "plainer")
         self.assertEqual((eased["rung"], eased["wide"], eased["how"][-1]), ("shadows", [512, 512], "kept"))
+        self.assertEqual(self.got["new_card"], 1, "the new card was shown a map that it never drew")
         self._right(self.got["came_back"], "came back")
         self.assertEqual(self.got["came_back"]["how"][-1], "kept")
         self.assertEqual((self.got["wrong"], self.got["on"]), (0, True))

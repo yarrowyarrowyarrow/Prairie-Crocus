@@ -102,6 +102,7 @@ function ensureAvatar() {
   beeAvatar.position.set(0, beeKind === 'bee' ? -0.42 : -0.86,
                             beeKind === 'bee' ? -1.1 : -1.5);
   _sizeAvatarToLife();
+  if (typeof figureJoined === 'function') figureJoined(beeAvatar, beeAvatar.userData.wings.map((w) => w.pivot));   // (V4.92)
   beeAvatarKind = sig;
   camera.add(beeAvatar);
 }

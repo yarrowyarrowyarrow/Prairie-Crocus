@@ -84,6 +84,9 @@ window.SCENE3D_CHUNKS = [
   // all of them. Called from 06-fly.js at run time.
   'scene3d/06d-markers.js',
   'scene3d/07-wildlife.js',
+  // V4.92 (F400): an animal, the flyer and the walker are one drawing between two
+  // joints. Called when one is built, through typeof guards.
+  'scene3d/07d-figures.js',
   'scene3d/08-modes.js',
   'scene3d/09-models.js',
   'scene3d/10-inspect.js',

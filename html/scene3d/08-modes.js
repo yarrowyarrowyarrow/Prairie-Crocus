@@ -821,6 +821,7 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
     // After the creatures move, so a lifted insect is drawn from where its
     // round put it this frame. 20c-brush.js loads after this chunk: guarded.
     if (typeof stepBrush === 'function') stepBrush(t);
+    critShadowsNow();               // after the last of them that moves an animal
     // A flower cluster near the eye is drawn as its flowers (V4.35, F360).
     // After the brush, whose lean its card carries. 15h-clusters.js: guarded.
     if (typeof stepNearBlooms === 'function') stepNearBlooms(t);
