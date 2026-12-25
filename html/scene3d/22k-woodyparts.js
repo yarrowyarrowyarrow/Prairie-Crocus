@@ -540,10 +540,10 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
   }
   return handAsked(c);                              // 15id-handgeo.js
 }
-// At the end of a build, and of looking ahead: 15id-handgeo.js handOldest. (Until V4.88 it was so many of them, those
+// At the end of a build, and of looking ahead: 15id-handgeo.js handGoing. (Until V4.88 it was so many of them, those
 // that stood among them, and two months of a park's shrubs were more: each month's were taken again inside its build.)
-function woodyPicturesTrim() {
-  for (const s of handOldest([..._WP_SHEETS.values()], WOODY_PARTS.sheets)) {
+function woodyPicturesTrim(dear) {
+  for (const s of handGoing([..._WP_SHEETS.values()], WOODY_PARTS.sheets, dear)) {
     s.geo.dispose(); s.mat.dispose(); s.pic.map.dispose(); s.pic.faces.dispose(); _WP_SHEETS.delete(s.key);
   }
 }

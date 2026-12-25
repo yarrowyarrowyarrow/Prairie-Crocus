@@ -88,15 +88,16 @@ class TestSetScene(unittest.TestCase):
             self.assertEqual(sent_scene(js), scene)
 
     def test_the_page_reads_what_was_sent(self):
-        """By JavaScript's own rules; and where it is fetched, that and its light."""
+        """By JavaScript's own rules; and where it is fetched, that, its light, and
+        which month it is, which the page may have kept as it stood."""
         from tests._support import node, run_node
         if node() is None:
             self.skipTest("Node is not here")
         import json
         scene = {"plants": [{"common_name": "Jo's \\ \"bed\"\n\u00e9\u2028'"}],
                  "sun": {"azimuth_deg": 180.0}, "is_night": False}
-        later = dict(scene, origin={"lat": 53.5}, sun=None, is_night=True, ease_growth=True)
-        note = {"fetch": "/__text/a", "of": 3, "origin": {"lat": 53.5},
+        later = dict(scene, year=5, month=8, origin={"lat": 53.5}, sun=None, is_night=True, ease_growth=True)
+        note = {"fetch": "/__text/a", "of": 3, "year": 5, "month": 8, "origin": {"lat": 53.5},
                 "sun": None, "is_night": True}
         self.assertEqual(run_node(
             "const got = [], take = (s) => got.push(s); const window = { permaSetScene: take, "

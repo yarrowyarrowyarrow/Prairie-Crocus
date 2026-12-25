@@ -98,10 +98,11 @@ class Scene3DBridge(QObject):
     #: a picture may be worked out (``src/scene3d_settle_flow.py``).
     #: ``sceneShown`` is the slot.
     scene_shown = pyqtSignal()
-    #: (room) — a scene handed over ahead of its time is ready, and whether
-    #: there is room for another (V4.86, F396; ``src/scene3d_ahead_flow.py``).
-    #: ``sceneForeseen`` is the slot.
-    scene_foreseen = pyqtSignal(bool)
+    #: (room) — a scene handed over ahead of its time is ready, and what there
+    #: is room for beside it (V4.86, F396; ``src/scene3d_ahead_flow.py``): 2,
+    #: whatever is next; 1, another year of the month that stands, which has the
+    #: same pictures; 0, nothing. ``sceneForeseen`` is the slot.
+    scene_foreseen = pyqtSignal(int)
     #: The page could not fetch the scene it was told of (V4.88, F397): it is
     #: to be sent whole. ``sceneMissed`` is the slot.
     scene_missed = pyqtSignal()
@@ -158,9 +159,9 @@ class Scene3DBridge(QObject):
     def sceneShown(self):
         self.scene_shown.emit()
 
-    @pyqtSlot(bool)
-    def sceneForeseen(self, room: bool):
-        self.scene_foreseen.emit(bool(room))
+    @pyqtSlot(int)
+    def sceneForeseen(self, room: int):
+        self.scene_foreseen.emit(int(room))
 
     @pyqtSlot()
     def sceneMissed(self):
@@ -189,6 +190,15 @@ def graphics_query() -> str:
     line said once when the last launch's choice was undone."""
     from src import graphics_flow
     return graphics_flow.query()
+
+
+def memory_query() -> str:
+    """``&memory=<gigabytes>`` for the page (V4.88, F397): how much it may
+    keep of the months it has made is by the machine's (``28g-ahead.js``).
+    Nothing where the system does not say, and then the browser's own guess."""
+    from src import machine_memory
+    has = machine_memory.gigabytes()
+    return f"&memory={has:.1f}" if has else ""
 
 
 def _where(made) -> tuple:
@@ -252,7 +262,7 @@ class Map3DWidget(QWebEngineView):
             # rules or the bundled Chromium version (see src/web_assets.py).
             from src.web_assets import builtin_viewer_url
             # ``threads``: its background threads load beside it (V4.86, F396).
-            url = builtin_viewer_url() + graphics_query() + "&threads=1"
+            url = builtin_viewer_url() + graphics_query() + "&threads=1" + memory_query()
             _wlog(f"loading built-in viewer via {url}")
             self.load(QUrl(url))
             # A button on the page's error screen asks for another way to

@@ -14,13 +14,19 @@ stop has been. The simulation keeps what it works out, so the step, when it
 comes, pays only for what the year itself changes.
 
 **The scenes either side.** Then the scene of each month and year a slider
-could go to next is built, the nearest first (:func:`to_come`), and handed to
+could go to next is built, the likeliest first (:func:`to_come`: the slider that
+moved last, and on in the same direction), and handed to
 the page, which makes what it is made of (every kind of plant at the stage that
 month has it in) while nobody is asking for anything, and shows nothing
-(``html/scene3d/28g-ahead.js``). The slider's step then finds it there. One at
-a time: the page says when it has made one ready and whether it has room for
-another, so what it keeps is the nearest. Where the slider stops they are gone
+(``html/scene3d/28g-ahead.js``). The slider's step then finds it there, put
+together and all where there is room for that (V4.88, ``28k-kept.js``). One at
+a time: the page says when it has made one ready and what it has room for
+beside it, so what it keeps is the nearest. Where the slider stops they are gone
 through again from there, which for one that is ready is a look.
+
+What there is no room for is mostly the photographs of another month's plants.
+Another year of this month has the same ones, so those are gone on with when the
+rest is given up (:func:`foreseen`).
 
 Both are done beside the window (``scene3d_make_flow``), after whatever a slider
 asks for and what follows a picture. Until V4.86 they were done on the window's
@@ -60,6 +66,8 @@ def attach(win) -> None:
         timer.setInterval(ms)
         timer.timeout.connect(lambda what=what: what(win))
     win._ahead_timers, win._ahead_todo = (rest, breath), []
+    win._ahead_given = []                 # the moments the page has been given since the slider last moved
+    win._ahead_here = win._ahead_from = None      # where the sliders are, and were before that
     win._ahead_turn = 0                   # which rest this is: an answer to another one is nobody's
     win.viewer.bridge.scene_foreseen.connect(lambda room: foreseen(win, room))
 
@@ -68,6 +76,9 @@ def after_push(win) -> None:
     """A scene was pushed: leave what is in hand and rest again."""
     if getattr(win, "_ahead_timers", None):
         stop(win)
+        here = make_flow.moment_of(win)
+        if here != win._ahead_here:
+            win._ahead_here, win._ahead_from = here, win._ahead_here
         win._ahead_timers[0].start()
 
 
@@ -81,7 +92,10 @@ def stop(win) -> None:
 
 
 def _start(win) -> None:
-    win._ahead_todo = to_come(int(win._year.value()), int(win._month.value()))
+    maker, here = win._maker, make_flow.moment_of(win)
+    win._ahead_todo, win._ahead_given = to_come(*here, win._ahead_from), [here]
+    if here in maker.kept:
+        maker.kept.move_to_end(here)      # (what is made from here on goes after it, and what was there before goes first)
     _shade(win)
 
 
@@ -101,30 +115,35 @@ def _shade(win) -> None:
     maker.beside(make_flow.AHEAD, "ahead", work, then)
 
 
-def foreseen(win, room: bool) -> None:
-    """The page's word: the last one handed over is ready, and whether it has
-    ``room`` for another."""
-    if not room:
-        win._ahead_todo = []
-    elif win._ahead_todo:
+def foreseen(win, room: int) -> None:
+    """The page's word: the last one handed over is ready, and what it has
+    ``room`` for beside it: 2, whatever is next; 1, another year of this month;
+    0, nothing."""
+    month = make_flow.moment_of(win)[1]
+    win._ahead_todo = [m for m in win._ahead_todo if room > 1 or (room and m[1] == month)]
+    if win._ahead_todo:
         win._ahead_timers[1].start()
 
 
 # ── the scenes either side ──────────────────────────────────────────────────
 
-def to_come(year: int, month: int) -> list:
+def to_come(year: int, month: int, was=None) -> list:
     """The ``(year, month)`` a slider could go to from here, the likeliest
     first: the month either side, the year either side, and so outward. One
-    slider moves at a time."""
+    slider moves at a time. Where it came from (``was``, the moment before)
+    says which it is likelier to be, and which way it is going (V4.88)."""
     track = time_track.YEAR_TRACK
     at = track.index(year) if year in track else 0
+    was = was or (year, month)
+    years_first = was[0] != year
+    back = -1 if (month - was[1]) % 12 > 6 else 1             # (December to November is back, and to January on)
+    younger = -1 if was[0] > year else 1
     out = []
     for far in range(1, 1 + max(6, len(track))):
-        near = []
-        if far <= 6:
-            near += [(year, (month - 1 + d) % 12 + 1) for d in (far, -far)]
-        near += [(track[i], month) for i in (at + far, at - far)
+        months = [(year, (month - 1 + d * back) % 12 + 1) for d in (far, -far)] if far <= 6 else []
+        years = [(track[i], month) for i in (at + far * younger, at - far * younger)
                  if 0 <= i < len(track)]
+        near = years + months if years_first else months + years
         out += [m for m in dict.fromkeys(near) if m not in out]
     return out
 
@@ -134,12 +153,16 @@ def _hand_over_one(win) -> None:
     the one after it (:func:`foreseen`)."""
     if not win._ahead_todo or not win._maker.has_design():
         return
+    if not win._maker.room_beside(win._ahead_given):
+        win._ahead_todo = []              # one more would push out the nearest
+        return
     maker, turn, moment = win._maker, win._ahead_turn, win._ahead_todo.pop(0)
 
     def then(made) -> None:
         if made is None or turn != win._ahead_turn or made.design != maker.design:
             return
         maker.keep(made)
+        win._ahead_given.append(moment)
         win.viewer.foresee_scene(made.scene, made)
     night = bool((getattr(win, "_scene", None) or {}).get("is_night"))
     maker.beside(make_flow.AHEAD, "ahead", maker.order(win, moment, night=night), then)

@@ -309,6 +309,36 @@ class TheSliders(Windows):
                 self._until(lambda: win._maker.asked is None)
                 self.assertEqual([s["month"] for s in self._offers(sent)], shown)
 
+    def test_one_that_comes_late_does_not_take_the_place_of_what_the_slider_says(self):
+        """The slider went on to August and back before August was made (or to a
+        month that was there already): what it says stands, the page has
+        nothing to do, and August arrives. Nothing would have put it right."""
+        for to, shown in ((7, []), (9, [9])):
+            with self.subTest(to=to):
+                win, sent = self._open()
+                self.slide(win, win._month, 9)
+                self._until(lambda: self._offers(sent))
+                self.slide(win, win._month, 7)
+                win._current_creature()
+                del sent[:]
+                go, begun = threading.Event(), threading.Event()
+                self.addCleanup(go.set)
+                order = win._maker.order
+
+                def slowly(*args, **kw):
+                    work = order(*args, **kw)
+                    return lambda: (begun.set(), go.wait(30), work())[2]
+                with mock.patch.object(win._maker, "order", slowly):
+                    self.slide(win, win._month, 8)
+                    self.assertTrue(begun.wait(30))
+                    self.slide(win, win._month, to)
+                win.viewer.bridge.sceneShown()
+                go.set()
+                self._until(lambda: (5, 8) in win._maker.kept)
+                win._maker.finish()
+                self.assertEqual([s["month"] for s in self._offers(sent)], shown)
+                self.assertEqual((win._scene["month"], win._maker.shown), (to, (5, to)))
+
     def test_going_back_is_no_work(self):
         win, sent = self._open()
         self.slide(win, win._month, 8)

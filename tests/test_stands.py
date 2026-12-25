@@ -30,6 +30,7 @@ from tests.test_quick_scene import _BUILT, _PAGE, _chunks, _js, live_yard
 _MADE_ONCE = "made by whoever asks first, and the same from then on"
 _THE_YARDS = "the yard's, kept with what it was made from: a month of the same yard finds it as it was"
 _ONE_STEPS = "written and read within one step, and left as it was found"
+_OF_THEM_ALL = "which months there are: a cache that lets go of a picture drops those that wear it (28k-kept.js)"
 _NOBODYS = {
     **dict.fromkeys(("DETAIL_TEX", "_leafNetTex", "GROUND_DORMANT_MAT", "GROUND_MAT", "GROUND_SNOW_MAT", "_sidingTex", "_gdPhoto", "_WIRE", "_TF_ICO",
                      "_TF_OCT", "ARCH", "MATS", "SHADOW_TEX", "FLOWER_QUAD", "FLOWER_TEX", "_nightQuad", "FRUIT_TEX", "_STAMEN_GEO", "_BACK_MAT",
@@ -37,6 +38,7 @@ _NOBODYS = {
     **dict.fromkeys(("GROUND_U.uGdWide", "_LT.uLtFace", "_LT.uLtSize", "_WT.uWtStones", "_WT.uWtStone"), _MADE_ONCE),
     **dict.fromkeys(("_FRINGE", "_wtOf", "_WT.uWtFar", "_WT.uWtBox"), _THE_YARDS),
     **dict.fromkeys(("renderer", "_hdFloor", "_hdLeafy", "_hdRoomsOut", "_wpSheet", "_wpT"), _ONE_STEPS),
+    **dict.fromkeys(("_stNow", "_kpAll"), _OF_THEM_ALL),
 }
 
 _QUOTED = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", re.S)

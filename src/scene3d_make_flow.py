@@ -27,7 +27,8 @@ So the window's thread now says what it wants, and a thread of its own makes it:
   thread is free.
 * **What was made is kept** (:data:`KEPT_BYTES`), so going back is no work, and
   what was handed to the page to be made ready (``scene3d_ahead_flow``) is what
-  the slider shows when it gets there.
+  the slider shows when it gets there. (The page keeps the months themselves,
+  as they stood: V4.88, ``html/scene3d/28k-kept.js``.)
 * **The page fetches it** (V4.88, F397). A scene is four megabytes of text, and
   as a script it held this thread, and then the page, while it went from one to
   the other. So it is written out once, on the thread that made it, and the page
@@ -55,14 +56,15 @@ from collections import OrderedDict, deque
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from src import scene_text
+from src import machine_memory, scene_text
 from src.log import get_logger
 
 _log = get_logger("scene3d_make_flow")
 
 #: The scenes kept, by how long they are written out: six of the example park,
-#: sixty of a small yard.
-KEPT_BYTES = 24_000_000
+#: sixty of a small yard; twice and three times as many where the machine has
+#: the memory. (One takes three times its text, all told: 11 MB for the park.)
+KEPT_BYTES = 24_000_000 * (1 + machine_memory.at_least(8) + machine_memory.at_least(16))
 #: How long the window's thread may be kept waiting for its turn by the one that
 #: works, in seconds. (Python's own is five times that: with it every little
 #: thing the window does in Python, a label or a painted mark, waited 5 ms.)
@@ -175,6 +177,11 @@ class Maker(QObject):
             if total <= KEPT_BYTES:
                 break
             total -= len(self.kept.pop(moment)._lines)
+
+    def room_beside(self, moments) -> bool:
+        """Whether one more could be kept, and all of these too."""
+        sizes = [len(m._lines) for at, m in self.kept.items() if at in moments]
+        return sum(sizes) + max(sizes, default=0) <= KEPT_BYTES
 
     # ── the thread ─────────────────────────────────────────────────────────
 
@@ -372,11 +379,11 @@ def _arrived(win, made) -> None:
     maker.keep(made)
     if made.design != maker.design or not win.isVisible():
         return
-    here = made.moment == moment_of(win)
-    if here:
+    if made.moment == moment_of(win):
         maker.asked = None
-    # One the slider has passed by is worth showing only to a page with nothing better to do.
-    if made.moment != maker.shown and (here or not win._page_busy):
+    elif maker.asked is None or win._page_busy:
+        return            # one the slider has passed by is worth showing only while it waits for its own, to a page with nothing to do
+    if made.moment != maker.shown:
         show(win, made)
 
 

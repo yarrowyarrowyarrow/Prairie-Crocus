@@ -30,6 +30,8 @@
 //     put together beside it, a little to a frame, and takes its place whole
 //     (V4.88, 28i-stands.js). One that is being put together is shown, though a
 //     newer was offered meanwhile, or a slider that is dragged would show none;
+//   * **one that was kept is there** (V4.88, 28k-kept.js): the month a slider
+//     left, and those either side of this one, stand in the next frame;
 //   * **a yard stands before its plants** (yardFirst). A window just opened has
 //     no month to go on showing, and what grows in a yard takes most of the time:
 //     its ground, its house and its fences are shown as soon as they are made.
@@ -200,6 +202,7 @@ function yardFirst(o) {
 
 // Build what was offered, now: all that is left of it to be done.
 function takeOffer() {
+  if (_qkOffer) _qkHad(_qkOffer);
   const o = _qkOffer || _qkMaking;
   if (!o) return false;
   if (o === _qkMaking) standFinish(o.stand);
@@ -213,17 +216,26 @@ function _qkTake(o) {
   if (what === 'opening') o.sc.ease_growth = false;                      // (there is nothing for it to grow from)
   window.permaSetScene(o.sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
-  if (!handed) wantPrograms();           // (or its programs are there)
+  if (!handed || o.stand.lit !== _kpLit()) wantPrograms();               // (or its programs are there, and are those of this light)
   _qkTimeThis(what, o, t0);
 }
-// What is being put together is not wanted any more; or it is, `again`, of other things.
-function _qkUnmake(again) {
+// What is being put together is not wanted any more: another month may stand (`sc`), and it be wanted yet
+// (28k-kept.js). Or it is wanted, `again`, of other things.
+function _qkUnmake(again, sc) {
   const o = _qkMaking;
   if (!o) return;
   _qkMaking = null;
-  standDrop(o.stand);
+  if (again) standDrop(o.stand); else standLater(o.stand, sc);
   o.stand = o.plan = null;
   if (again && !_qkOffer) _qkOffer = o;
+}
+// The month of `o`, the one offered, was kept as it stood, or is being put together already though nobody waited
+// for it: then it is the one that is being made, and there may be nothing left to do. (What was being made is not lost.)
+function _qkHad(o) {
+  if (!keptOf(o.sc) && !(_stNow && _stNow.quiet && !_stNow.failed && sameMonth(_stNow.sc, o.sc))) return;
+  _qkUnmake(false, o.sc);
+  o.stand = standFor(o.sc);
+  _qkOffer = null; _qkMaking = o;
 }
 
 // Whether a new yard is shown before its plants, with `left` things of it to be made and `waited` ms gone by.
@@ -240,15 +252,15 @@ function oldFrameEvery(takes, behind) {
 // the new scene is made of, and the view has not moved.
 let _qkDrawn = 0, _qkCameras = false;
 function stepOffer(now) {
-  const o = _qkOffer, making = _qkMaking;
   if (_qkGone) return false;             // there is nothing to make it with
-  const gliding = !!_qkGlide;
+  stepStands();
+  if (_qkOffer) _qkHad(_qkOffer);
+  const o = _qkOffer, making = _qkMaking, gliding = !!_qkGlide;
   stepLight(now);
   // With a yard on its way, or in the app's own page, where one will be (chunks.js): once the sky has been drawn.
   if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
   if (o || making || _qkWatch) _qkBusyAt = now;
   if (_qkWatch) _qkTime(now);
-  stepStands();
   if (making) {
     // The threads begin on the next, if a hand has rested there, while the page puts this one together.
     if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc);
@@ -267,7 +279,7 @@ function stepOffer(now) {
   if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
     if (_qkNewYard(o.sc) || _qkStandsBare()) { takeOffer(); return false; }
     _qkOffer = null; _qkMaking = o;
-    o.stand = standBegin(o.sc);
+    o.stand = standFor(o.sc);
     return false;
   }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
@@ -312,8 +324,9 @@ function _qkTime(now) {
     if (_qkMaking && _qkMaking.sc === sc) { standNext(_qkMaking.stand); _qkMaking = null; }      // it is there, or nearly
     else {
       if (sc !== lastSceneObj) { _qkOffer = null; namedStop(); }         // asked for later than what waits
-      _qkUnmake(sc === lastSceneObj);
+      _qkUnmake(sc === lastSceneObj, sc);
     }
+    if (sc === lastSceneObj) keptForget(); else keptAround(sc);          // the same again: another detail, or other bodies
     _qkGlide = null;                                                     // (it is built in its own light)
     aheadForget();                                                       // what was likely next is another now
     holdPrograms();
@@ -332,7 +345,10 @@ function _qkTime(now) {
     _qkHooksWait();
     if (sc.fetch) { namedComes(sc); return; }                            // where it lies, and not the thing itself
     namedStop();
-    if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkUnmake(); _qkLight(sc, true); _qkShown(); return; }
+    if (designGroup && ((sameMonth(lastSceneObj, sc) && !_qkStandsBare()) || sunMoved(lastSceneObj, sc))) {      // it stands: the slider came back before another did
+      _qkOffer = null; _qkUnmake(false, sc); aheadForget(); _qkLight(sc, true); _qkShown();
+      return;
+    }
     if (_qkNewYard(sc)) _qkUnmake();
     if (_qkStandsBare()) {               // its sun moves at once, as any yard's does
       const bare = _qkBareOf(sc);
@@ -382,6 +398,7 @@ function _qkTime(now) {
 // photographs have none (15ic-photograph.js). So they are forgotten, with the
 // yard that wears them, and it is made again as it stood.
 let _qkGone = false;                     // it has been taken away, and not given back yet
+let _qkLost = 0;                         // and how often that was
 function _qkForgetCard() {
   _agCards++;
   _qkHeld.clear(); _ahFences.length = 0; _qkWatch = null; _hdReader = null; _qkCameras = false;
@@ -401,6 +418,7 @@ function _qkForgetCard() {
 }
 function cardWentAway() {
   _qkGone = true;
+  aheadBudget(++_qkLost);                // (it may have been asked to hold too much: 28g-ahead.js)
   _qkForgetCard();
 }
 function cardCameBack() {

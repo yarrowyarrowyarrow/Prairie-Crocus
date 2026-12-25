@@ -22,31 +22,37 @@
 // card too: a year of a full garden looked through was half a gigabyte of each.
 
 const HAND_KEEP = { mb: 192 };           // megabytes of geometry kept that the standing scene is not drawn with
-const _HAND_GEO = new Map();             // key -> {leaf, pig, fuzz, tris, mb, used, built, shape, own}
+const _HAND_GEO = new Map();             // key -> {leaf, pig, fuzz, tris, mb, used, soon, shape, own}
 
 // ── who is asking ───────────────────────────────────────────────────────────
-// `build` counts the scenes built. What a build asks for, and what is asked for
-// while its scene stands, is that scene's and is not let go. What is made for a
+// `build` counts the scenes that have stood. What one asks for while it is built, and
+// while it stands, is in `by`, and is not let go: each has a list of its own, and one
+// put together beside another its own from the start (28i-stands.js). What is made for a
 // scene to come (`soon`, 28g-ahead.js: the number of the build it is wanted until,
 // and of a nearer scene the greater) is wanted until that build. Where there is too
 // much, what no scene in sight wants goes first, the longest unused before the rest,
 // and then what the farthest wants. The pictures and the branch ends are kept by the same rule.
-// `by` (V4.88): all that the standing scene has asked for, whenever it was built: one put together
-// beside another stands later than it asked, and until then its things are as dear (28i-stands.js).
 const HAND_ASKS = { build: 0, soon: 0, turn: 0, by: new Set() };
 function handAsked(c) {
   c.used = ++HAND_ASKS.turn;
-  if (HAND_ASKS.soon) c.soon = Math.max(c.soon || 0, HAND_ASKS.soon); else { c.built = HAND_ASKS.build; HAND_ASKS.by.add(c); }
+  if (HAND_ASKS.soon) c.soon = Math.max(c.soon || 0, HAND_ASKS.soon); else HAND_ASKS.by.add(c);
   return c;
 }
-function handStands(c) { return c.built === HAND_ASKS.build || HAND_ASKS.by.has(c) || (typeof standsWear === 'function' && standsWear(c)); }
+function handStands(c) { return HAND_ASKS.by.has(c) || (typeof standsWear === 'function' && standsWear(c)); }
 function handSoon(c) { return Math.max(0, (c.soon || 0) - HAND_ASKS.build); }      // how near the scene that wants it is; 0, none in sight
 function handDearest(a, b) { return handSoon(b) - handSoon(a) || b.used - a.used; }
-// Which of `all` ({used, built, soon, mb}) go: none of the standing scene's, and of the
-// rest the least wanted, until those left are under `keep` megabytes. Pure.
-function handOldest(all, keep) {
+const HAND_NIGH = 1e-6;                  // (how near two such numbers are the same)
+// Which of `all` ({used, soon, mb}) go: none of the standing scene's, nor any that is wanted
+// as much as `dear`, and of the rest the least wanted, until those left are under `keep` megabytes. Pure.
+function handOldest(all, keep, dear = Infinity) {
   let mb = 0;
-  return all.filter((c) => !handStands(c)).sort(handDearest).filter((c) => (mb += c.mb) > keep);
+  return all.filter((c) => !handStands(c)).sort(handDearest).filter((c) => (mb += c.mb) > keep && handSoon(c) < dear - HAND_NIGH);
+}
+// Those of `all` that go now; and with them any month that was kept as it stood and is drawn with one of them (28k-kept.js).
+function handGoing(all, keep, dear) {
+  const go = handOldest(all, keep, dear);
+  if (go.length && typeof keptWithout === 'function') keptWithout(go);
+  return go;
 }
 
 function handGeoKey(model, stage, v, lod, H, W) {
@@ -162,7 +168,7 @@ function _hdWritten(B, model, stage, v, lod, H, W) {
 
 // Geometries of them.
 function _hdMade(arrays) {
-  const g = { tris: arrays.tris, mb: 0, used: 0, built: 0, shape: arrays.shape || null };
+  const g = { tris: arrays.tris, mb: 0, used: 0, shape: arrays.shape || null };
   for (const part of HAND_PARTS) {
     const a = arrays[part];
     g[part] = null;
@@ -197,9 +203,7 @@ function handLend(key, arrays) {
 function handGeoHas(key) { return _HAND_GEO.has(key); }
 function handGeoTake(key, arrays) {
   if (_HAND_GEO.has(key)) return;
-  const g = _hdMade(arrays);
-  handAsked(g).built = 0;
-  _HAND_GEO.set(key, g);
+  _HAND_GEO.set(key, handAsked(_hdMade(arrays)));
 }
 // A whole plant has been photographed: the graphics card's copy goes, unless a
 // plant near the eye is drawn with it (`own`). It is sent again if one comes near.
@@ -207,24 +211,24 @@ function handGeoSeen(g) {
   if (g && !g.own) for (const part of HAND_PARTS) if (g[part]) g[part].dispose();
 }
 
-function handGeoTrim() {
+function handGeoTrim(dear) {
   const keys = new Map([..._HAND_GEO].map(([key, g]) => [g, key]));
-  for (const g of handOldest([...keys.keys()], HAND_KEEP.mb)) {
+  for (const g of handGoing([...keys.keys()], HAND_KEEP.mb, dear)) {
     for (const o of [g, g.own]) for (const part of HAND_PARTS) if (o && o[part]) o[part].dispose();
     _HAND_GEO.delete(keys.get(g));
   }
 }
-// Everything kept for a scene that does not stand, down to what each may keep.
-function handTrims() {
-  handGeoTrim();
-  if (typeof handCardsTrim === 'function') handCardsTrim();
-  if (typeof woodySpraysTrim === 'function') woodySpraysTrim();
-  if (typeof woodyPicturesTrim === 'function') woodyPicturesTrim();
+// Everything kept for a scene that does not stand, down to what each may keep. `dear`: but what is wanted so much stays.
+function handTrims(dear) {
+  handGeoTrim(dear);
+  if (typeof handCardsTrim === 'function') handCardsTrim(dear);
+  if (typeof woodySpraysTrim === 'function') woodySpraysTrim(dear);
+  if (typeof woodyPicturesTrim === 'function') woodyPicturesTrim(dear);
 }
-// Whether there is room yet for pictures of scenes to come: another month's would not push out a nearer one's.
-function handRoomAhead() {
-  const mb = (all) => all.reduce((n, c) => n + (handStands(c) || !handSoon(c) ? 0 : c.mb), 0);
-  return [[_HAND_CARDS, HAND_CARD.keep], [_SPRIG_LOOKS, SPRIG.keep], [_WP_SHEETS, WOODY_PARTS.sheets]].every(([kept, most]) => mb([...kept.values()]) < 0.8 * most);
+// Whether what is wanted so much, or more, leaves room for as much again: it fills less than `share` of what may be kept.
+function handRoomAhead(dear, share) {
+  const mb = (all) => all.reduce((n, c) => n + (handStands(c) || handSoon(c) < dear - HAND_NIGH ? 0 : c.mb), 0);
+  return [[_HAND_CARDS, HAND_CARD.keep], [_SPRIG_LOOKS, SPRIG.keep], [_WP_SHEETS, WOODY_PARTS.sheets]].every(([kept, most]) => mb([...kept.values()]) < share * most);
 }
 // What a scene's rebuild must not free (15j-byhand.js handShared).
 function handGeoShared() {

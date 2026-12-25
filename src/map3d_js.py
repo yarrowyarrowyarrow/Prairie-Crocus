@@ -67,11 +67,12 @@ def _scene_arg(scene: dict) -> str:
 def _noted(scene: dict, at: Optional[str], of: Optional[int]) -> str:
     """Where the page finds ``scene`` (V4.88, F397, ``html/scene3d/
     28j-named.js``): its address ``at`` (``web_assets.hold_text``), the light
-    of the hour it is wanted at, and whose it is: its yard's origin, and the
-    state of the design it is ``of``. Without an address, all of it."""
+    of the hour it is wanted at, and which it is: its yard's origin, the state
+    of the design it is ``of``, its year and its month (the page may have it
+    already, ``28k-kept.js``). Without an address, all of it."""
     if not at:
         return _scene_arg(scene)
-    return json.dumps({"fetch": at, "of": of, "origin": scene.get("origin"),
+    return json.dumps({"fetch": at, "of": of, **{k: scene.get(k) for k in ("year", "month", "origin")},
                        **{k: scene[k] for k in LIGHT if k in scene}})
 
 

@@ -324,8 +324,8 @@ function wearCut(mesh, cut) {
 
 // At the end of a build (04-quality.js): of the looks the scene is not drawn
 // with, the longest unused go, until the rest are under SPRIG.keep megabytes.
-function woodySpraysTrim() {
-  for (const c of handOldest([..._SPRIG_LOOKS.values()], SPRIG.keep)) {
+function woodySpraysTrim(dear) {
+  for (const c of handGoing([..._SPRIG_LOOKS.values()], SPRIG.keep, dear)) {
     c.map.dispose(); c.faces.dispose(); c.depth.dispose();
     for (const m of c.mats.values()) m.dispose();
     _SPRIG_LOOKS.delete(c.key);

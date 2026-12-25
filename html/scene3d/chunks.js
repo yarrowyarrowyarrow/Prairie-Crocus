@@ -360,6 +360,10 @@ window.SCENE3D_CHUNKS = [
   // V4.88 (F397): a scene fetched from the app's own server instead of sent as a
   // script. 28g-ahead.js and 28h-quick.js hand it the notes of where one lies.
   'scene3d/28j-named.js',
+  // V4.88 (F397): a month that a slider left is kept as it stood, and those next to
+  // it are put together while nobody asks. The four before this one ask it; and it
+  // sets what every cache may keep, so it comes after them all.
+  'scene3d/28k-kept.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

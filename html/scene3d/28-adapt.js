@@ -119,7 +119,8 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
         renderer.shadowMap.type = THREE.PCFShadowMap;
         if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
         sun.shadow.mapSize.set(512, 512);
-        scene.traverse((o) => {
+        // Those of a month that is kept, or is being put together, too (28i-stands.js, V4.88).
+        for (const root of [scene].concat(typeof standGroups === 'function' ? standGroups() : [])) root.traverse((o) => {
           const ms = o.material ? [].concat(o.material) : [];
           ms.forEach((m) => { m.needsUpdate = true; });
         });

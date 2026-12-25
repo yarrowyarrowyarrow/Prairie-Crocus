@@ -39,21 +39,32 @@ const AHEAD = {
 };
 
 // Megabytes that may be kept for scenes that do not stand, by the machine's
-// memory (some browsers say 8 gigabytes for 8 and for more): the made plants'
-// sheets, their geometry, the branch ends, and the pictures of shrubs'
-// parts. The sheets are the graphics card's memory alone (15ic-photograph.js):
+// memory in gigabytes: the made plants' sheets, their geometry, the branch ends,
+// the pictures of shrubs' parts, and of months kept as they stood what is theirs alone
+// (28k-kept.js). The sheets are the graphics card's memory alone (15ic-photograph.js):
 // until V4.86 each was in the page's as well, with all that was ever made, and a
-// full garden's page held 2.3 gigabytes. A month of twenty kinds is 130 of sheets, and one of a
-// park's shrubs 16 of parts.
-function aheadMayKeep(gb) {
-  return gb >= 16 ? { sheets: 640, geometry: 320, sprigs: 192, parts: 96 }
-    : gb >= 8 ? { sheets: 480, geometry: 320, sprigs: 144, parts: 72 }
-    : gb >= 4 ? { sheets: 160, geometry: 192, sprigs: 96, parts: 40 }
-      : { sheets: 96, geometry: 96, sprigs: 72, parts: 16 };
+// full garden's page held 2.3 gigabytes. A month of twenty kinds is 140 of sheets, and
+// a year of them 940; one of a park 450, with 40 of parts and up to 25 of its own.
+const AHEAD_KEEPS = [
+  [28, { sheets: 1440, geometry: 640, sprigs: 320, parts: 144, months: 192 }],
+  [14, { sheets: 960, geometry: 480, sprigs: 240, parts: 96, months: 128 }],
+  [7, { sheets: 480, geometry: 320, sprigs: 144, parts: 72, months: 48 }],
+  [3.5, { sheets: 160, geometry: 192, sprigs: 96, parts: 40, months: 16 }],
+  [0, { sheets: 96, geometry: 96, sprigs: 72, parts: 16, months: 0 }],
+];
+// `lost`: how often its graphics card was taken away. What it was asked to hold may have been too much.
+function aheadMayKeep(gb, lost) {
+  const at = AHEAD_KEEPS.findIndex(([from]) => gb >= from);
+  return AHEAD_KEEPS[Math.min(AHEAD_KEEPS.length - 1, at + (lost || 0))][1];
 }
-if (typeof HAND_CARD !== 'undefined') {
-  const may = aheadMayKeep(typeof navigator !== 'undefined' && navigator.deviceMemory || 4);
-  HAND_CARD.keep = may.sheets; HAND_KEEP.mb = may.geometry; SPRIG.keep = may.sprigs; WOODY_PARTS.sheets = may.parts;
+// As the app's window says (src/machine_memory.py): a browser says 8 for 8 and for all that is more.
+function aheadMemory() {
+  const said = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('memory')) : 0;
+  return said > 0 ? said : (typeof navigator !== 'undefined' && navigator.deviceMemory) || 4;
+}
+function aheadBudget(lost) {
+  const may = aheadMayKeep(aheadMemory(), lost);
+  HAND_CARD.keep = may.sheets; HAND_KEEP.mb = may.geometry; SPRIG.keep = may.sprigs; WOODY_PARTS.sheets = may.parts; KEPT.mb = may.months;
 }
 
 // ── the threads ─────────────────────────────────────────────────────────────
@@ -333,7 +344,8 @@ function aheadStep(plan, ms, models) {
     make(j); plan.moved = t0;
     if (HAND_PHOTO.taken > taken) room -= HAND_PHOTO.taken - taken;
   }
-  if (HAND_PHOTO.taken > _ahTaken) { _ahTaken = HAND_PHOTO.taken; _ahPhotographed(); }
+  // (What is wanted less goes as they come, or the card holds twice what may be kept.)
+  if (HAND_PHOTO.taken > _ahTaken) { _ahTaken = HAND_PHOTO.taken; _ahPhotographed(); handTrims(plan.soon - HAND_ASKS.build); }
   _ahSend();
   askSoon();
   plan.left = left; plan.all = Math.max(plan.all, plan.geos.length + plan.page.length);
@@ -357,21 +369,37 @@ function aheadStill(now) {
 // From the loop when no scene is waited for (28h-quick.js).
 function aheadLook(now) {
   const still = _ahIdle = aheadStill(now);
-  if (!_ahPlan) {
+  // (_stNow: a month is being put together though nobody waits for it, this plan's or one that a slider went by: 28k-kept.js.)
+  if (!_ahPlan && !_stNow) {
     const sc = _ahToCome.shift();
     if (!sc) { _ahRest(now); return false; }
+    if (keptLooked(sc)) { _ahReady(); return false; }
     _ahPlan = aheadPlan(sc, true);
   }
   // Somebody is looking about: the threads go on, and the page keeps its frames to itself. (It waits, and is not stuck.)
-  if (!still) { _ahPlan.moved = now; _ahSend(); return false; }
-  if (aheadStep(_ahPlan, AHEAD.quiet, window.permaModelsReady()) || now - _ahPlan.moved > AHEAD.stuck) {
-    _ahPlan = null;
-    handTrims();
-    const room = handRoomAhead();
-    if (!room) _ahToCome = [];                                          // any more would push out what is nearer
-    if (typeof _bridge !== 'undefined' && _bridge && _bridge.sceneForeseen) _bridge.sceneForeseen(room);
+  if (!still) { if (_ahPlan) _ahPlan.moved = now; _ahSend(); return false; }
+  if (_stNow) {
+    const its = _ahPlan && _ahPlan.sc === _stNow.sc;
+    if (keptStep(now)) { if (its) _ahReady(); else handTrims(); }
+    return true;
   }
+  const plan = _ahPlan, done = aheadStep(plan, AHEAD.quiet, window.permaModelsReady());
+  const full = !handRoomAhead(plan.soon - HAND_ASKS.build, 1);           // it alone, with what is wanted more, is all that may be kept
+  if (!done && !full && now - plan.moved <= AHEAD.stuck) return true;
+  if (!done || full || !keptBegin(plan)) _ahReady();                     // (or it is put together too, where it can be kept)
   return true;
+}
+// The one foreseen is ready, or as much of it as there is room for. The app's window is told so, and what there is
+// room for: 2, whatever is next; 1, only what has the pictures of the month that stands, another year of it; 0, nothing.
+// Any more would push out what is nearer.
+function _ahReady() {
+  _ahPlan = null;
+  _ahQueue = _ahQueue.filter((j) => !j.quiet);
+  handTrims();
+  const want = 1 / ((_ahSince === HAND_ASKS.build ? _ahFar : 1) + 1);     // the next one's (_ahSoon)
+  const room = handRoomAhead(want, 0.8) ? 2 : KEPT.mb && keptRoom(want) ? 1 : 0;
+  if (room < 2) _ahToCome = room ? _ahToCome.filter((sc) => lastSceneObj && sc.month === lastSceneObj.month) : [];
+  if (typeof _bridge !== 'undefined' && _bridge && _bridge.sceneForeseen) _bridge.sceneForeseen(room);
 }
 function aheadForget() { _ahToCome = []; _ahPlan = null; _ahQueue = _ahQueue.filter((j) => !j.quiet); namedForget(); }
 // The app's window, once its sliders have rested (src/scene3d_ahead_flow.py): a scene that is not

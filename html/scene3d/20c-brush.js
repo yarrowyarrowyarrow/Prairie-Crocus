@@ -230,12 +230,23 @@ function stepBrush(t) {
   _liftInsects(dt, walker, t);
 }
 
-// A new scene is new meshes: forget the old ones without touching them.
+// A new scene is new meshes. What he was brushing by stands upright again in the old ones,
+// which may be kept as they stand (V4.88, 28k-kept.js), and they are forgotten.
+function brushRest() {
+  const touched = new Set();
+  for (const e of _brush ? _brush.plants : []) {
+    if (!e.moving) continue;
+    e.sx.a = e.sx.v = e.sy.a = e.sy.v = 0;
+    _applyLean(e, touched);
+  }
+  for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true;
+  _brush = null;
+}
 (function () {
   const setScene = window.permaSetScene;
   if (typeof setScene !== 'function') return;
   window.permaSetScene = function () {
-    _brush = null;
+    brushRest();
     return setScene.apply(this, arguments);
   };
 })();

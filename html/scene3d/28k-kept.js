@@ -1,0 +1,148 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings (THREE and friends are
+// globals set by the bootstrap). Do not add ES `import`/`export` here.
+//
+// ── Months kept as they stood (V4.88, F397) ─────────────────────────────────
+//
+// The owner, 24 December 2026: *"the sliders are not smooth whatsoever"*. A month
+// that a slider left was taken apart, and put together again when the slider came
+// back; the one it went to was put together while it waited. Now the one it leaves
+// is set aside whole, and the months and years either side are put together too,
+// while nobody is asking for anything. To go to one of those is a swap, between one
+// frame and the next.
+//
+//   * **the month itself is small**: its rows of plants, a megabyte in a yard and
+//     some twenty in a large garden. What it is drawn with it shares with the other
+//     months, and that is large: the plants' photographs, which each cache keeps up
+//     to so many megabytes of (28g-ahead.js aheadMayKeep);
+//   * **so the caches decide** (15id-handgeo.js handGoing). A month is kept for as
+//     long as all that it is drawn with is; when a cache lets go of any of that, the
+//     month goes too, and is put together again if it is wanted. What the nearest
+//     month wants is let go last;
+//   * **it is the month that stood**, and cannot be another picture: the same meshes,
+//     with the state its builders left (28i-stands.js), under the light of the hour
+//     it is wanted at. The plants near the eye are chosen again, for the eye has moved.
+//
+// They are kept for one state of the design. When it changes, or the detail, or the
+// bodies of its plants, or the graphics card is taken away, all of them go.
+
+const KEPT = {
+  most: 24,                 // months and years kept at the most: every one a slider can reach from here in one move
+  mb: 0,                    // and megabytes that are theirs alone (28g-ahead.js aheadMayKeep, by the machine's memory; 0: none is kept)
+  warm: 20,                 // meshes handed to the graphics card in a frame, of one that nobody waits for
+  back: 0.4,                // how much the one just left is wanted: the likeliest next is a half, the second a third (_ahSoon)
+};
+let _kpAll = [];                         // the stands kept (28i-stands.js), with {want, mb, wears, lit}
+
+// Whether two scenes are one month of one state of the yard, which the window says (`of`, 28j-named.js): one that is
+// sent whole does not say, and is nobody's.
+function sameMonth(a, b) { return !!a && !!b && a.of != null && a.of === b.of && a.year === b.year && a.month === b.month; }
+function keptOf(sc) { return _kpAll.find((st) => sameMonth(st.sc, sc)) || null; }
+function keptOut(st) { _kpAll = _kpAll.filter((k) => k !== st); }
+// The scene that a note of the window's is of (28j-named.js), where the month that stands or one that is kept still has it.
+function keptScene(note) {
+  if (sameMonth(lastSceneObj, note) && !_qkStandsBare()) return lastSceneObj;
+  const st = keptOf(note);
+  return st && st.sc;
+}
+
+// ── set aside ───────────────────────────────────────────────────────────────
+const _kpLit = () => sceneNight + '|' + renderer.shadowMap.type;       // what decides how its programs are written
+// All that it is drawn with is wanted as much as it is itself, from the build `from` on.
+function _kpWanted(st, from) { for (const c of _stBy(st)) c.soon = Math.max(c.soon || 0, from + st.want); }
+function keepAside(st, want) {
+  Object.assign(st, { quiet: false, want: want, mb: null, wears: null });
+  _kpAll.push(st);
+  _kpWanted(st, HAND_ASKS.build);
+}
+// From standTake (28i-stands.js): `st` stood until now, and `sc` takes its place. True where it is kept.
+function keepStood(st, sc) {
+  if (!KEPT.mb || !st.sc || st.sc.of == null || st.sc.of !== sc.of || _qkStandsBare()) return false;
+  keepAside(st, KEPT.back);
+  return true;
+}
+// How far one month is from another, for the sliders: a step of either is one, and a little more
+// where the years are further apart.
+function _kpFar(a, b) {
+  const m = Math.abs((a.month || 6) - (b.month || 6)), y = Math.abs((a.year || 0) - (b.year || 0));
+  return Math.max(1, Math.min(m, 12 - m) + (y ? 1 + y / (3 + Math.min(a.year || 0, b.year || 0)) : 0));
+}
+// From permaSetScene (28h-quick.js), which is about to set down `sc`: those of another state of the yard go, and of
+// the rest each is wanted as it is near.
+function keptAround(sc) {
+  for (const st of _kpAll.concat(_stNow && _stNow.quiet ? [_stNow] : [])) {
+    if (st.sc.of !== sc.of) { standDrop(st); continue; }
+    st.want = KEPT.back / _kpFar(st.sc, sc);
+    _kpWanted(st, HAND_ASKS.build + 1);
+  }
+}
+
+// ── put together with nobody waiting ────────────────────────────────────────
+// Whether there is room for one that is wanted so much, beside those that are wanted as much or more.
+function keptRoom(want) {
+  const mb = (all) => all.reduce((n, st) => n + (st.mb || 0), 0), dearer = _kpAll.filter((st) => st.want >= want);
+  return dearer.length < KEPT.most && mb(dearer) + mb(_kpAll) / (_kpAll.length || 1) <= KEPT.mb;
+}
+// From aheadLook (28g-ahead.js): what `plan`'s month is made of is all there, and it is begun, where it can be kept.
+function keptBegin(plan) {
+  const sc = plan.sc, want = plan.soon - HAND_ASKS.build;
+  if (!KEPT.mb || sc.of == null || !designGroup || sc.of !== lastSceneObj.of || _qkStandsBare() || !keptRoom(want)) return false;
+  standFor(sc, want);
+  return true;
+}
+// And some more of it, each frame that nobody moves the view. True when there is no more to do.
+function keptStep(now) {
+  const st = _stNow;
+  if (!standStep(st, now, true)) return false;
+  if (st.failed) standDrop(st); else { _stNow = null; keepAside(st, st.want); }
+  return true;
+}
+// One that a slider could ask for next is there: how much it is wanted is all there is to say. (The one that a yard
+// was opened with is, but for what of it was never in the picture.)
+function keptLooked(sc) {
+  const st = keptOf(sc);
+  if (!st || !standHanded(st)) return false;
+  st.want = Math.max(st.want, _ahSoon(sc, true) - HAND_ASKS.build);
+  _kpWanted(st, HAND_ASKS.build);
+  return true;
+}
+
+// ── let go ──────────────────────────────────────────────────────────────────
+// From handGoing (15id-handgeo.js): these are let go, and what is drawn with one of them with them.
+function keptWithout(go) {
+  for (const st of _kpAll.slice()) { const by = _stBy(st); if (go.some((c) => by.has(c))) standDrop(st); }
+}
+function keptForget() {
+  for (const st of _kpAll.slice()) standDrop(st);
+  if (_stNow && _stNow.quiet) standDrop(_stNow);
+}
+// Megabytes that are a month's alone: its rows of plants, its ground, and what the ground is told.
+function _kpWeigh(st) {
+  const theirs = new Set(), mine = new Set();
+  const each = (g, fn) => { for (const name in g.attributes) fn(g.attributes[name]); if (g.index) fn(g.index); };
+  for (const g of buildersKeep().geo) if (g) each(g, (a) => theirs.add(a));                   // 05-flowers.js
+  let n = 0;
+  const add = (a) => { if (a && a.array && !theirs.has(a) && !mine.has(a)) { mine.add(a); n += a.array.byteLength; } };
+  _stGroup(st).traverse((o) => {
+    if (o.isInstancedMesh) { add(o.instanceMatrix); add(o.instanceColor); }
+    if (o.geometry) each(o.geometry, add);
+  });
+  for (const v of st.state.told) if (v && v.isTexture && v.image) n += 16 / 3 * (v.image.width || 0) * (v.image.height || 0);
+  return n / 1e6;
+}
+// From the loop (28i-stands.js stepStands): what was set aside is weighed, one to a frame, and the
+// least wanted go where they are too many or too much.
+function stepKept() {
+  const st = _kpAll.find((k) => k.mb == null), over = () => _kpAll.length > KEPT.most || _kpAll.reduce((n, k) => n + k.mb, 0) > KEPT.mb;
+  if (st) { st.mb = _kpWeigh(st); handTrims(); } else if (_kpAll.length && over()) standDrop(_kpAll.reduce((a, b) => (b.want < a.want ? b : a)));
+}
+// All that those are drawn with, a list for each (28i-stands.js _stLiving). None of it changes while it waits.
+function keptWears() { return _kpAll.map((st) => st.wears || (st.wears = _stWears(_stGroup(st)))); }
+
+aheadBudget();                           // (28g-ahead.js: everything that keeps something is there now)
+
+// For the frame-rate readout and a probe.
+function keptNow() {
+  return _kpAll.map((st) => ({ year: st.sc.year, month: st.sc.month, want: st.want, mb: st.mb, whole: standHanded(st) }));
+}

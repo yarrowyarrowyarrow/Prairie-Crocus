@@ -46,11 +46,11 @@ function _nmLight(note) {
   for (const k of ['sun', 'is_night', 'ease_growth']) if (k in note) light[k] = note[k];
   return light;
 }
-// One that has been read, if it has; it is asked for, so it stays.
+// One that has been read, if it has; it is asked for, so it stays. (A month that is kept has its own: 28k-kept.js.)
 function _nmHas(note) {
   if (note.of !== _nmOf) { _nmKept.clear(); _nmOf = note.of; }           // another state of the design: none of the last is asked for again
   const had = _nmKept.get(note.fetch);
-  if (!had) return null;
+  if (!had) return keptScene(note);
   _nmKept.delete(note.fetch); _nmKept.set(note.fetch, had);
   return had.sc;
 }

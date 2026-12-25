@@ -645,9 +645,9 @@ function handCardsFor(b, leafCol) {
   return handAsked(c);                                           // 15id-handgeo.js
 }
 
-// At the end of a build (15j-byhand.js buildHandLayer), and of looking ahead: 15id-handgeo.js handOldest.
-function handCardsTrim() {
-  for (const c of handOldest([..._HAND_CARDS.values()], HAND_CARD.keep)) {
+// At the end of a build (15j-byhand.js buildHandLayer), and of looking ahead: 15id-handgeo.js handGoing.
+function handCardsTrim(dear) {
+  for (const c of handGoing([..._HAND_CARDS.values()], HAND_CARD.keep, dear)) {
     c.geo.dispose(); c.mat.dispose(); c.pic.map.dispose(); c.pic.faces.dispose();
     _HAND_CARDS.delete(c.key);
   }

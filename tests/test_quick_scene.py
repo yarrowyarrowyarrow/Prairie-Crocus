@@ -548,9 +548,10 @@ _PAGE = """<!doctype html><meta charset="utf-8"><title>live</title><style>html,b
 
 def live_yard(moments) -> tuple:
     """``render_yard`` and the scenes of a small yard with a bit of everything in
-    it, as its server hands them out: ``moments`` is [(name, month, hour)]. A
-    juniper is added, whose berries are cut to the length of the shoots they
-    stand on, to the millimetre; and a grass whose heads shine by night."""
+    it, as its server hands them out: ``moments`` is [(name, month, hour)], in
+    the fifth year, or [(…, year)]. A juniper is added, whose berries are cut to
+    the length of the shoots they stand on, to the millimetre; and a grass whose
+    heads shine by night."""
     import render_yard as ry
     if ry.find_chromium() is None:
         raise unittest.SkipTest("no Chromium")
@@ -567,7 +568,7 @@ def live_yard(moments) -> tuple:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(design, f)
         design = load_project(path)
-    routes = {f"/__yard/{name}.json": ry.scene(design, 5, month, hour) for name, month, hour in moments}
+    routes = {f"/__yard/{name}.json": ry.scene(design, *(year or (5,)), month, hour) for name, month, hour, *year in moments}
     for made in routes.values():
         for plant in made["plants"]:
             if plant["common_name"] == _SIMPLE:
@@ -678,7 +679,7 @@ class TheLivePage(unittest.TestCase):
         self.assertEqual(self.got["hour"], {"builds": 0, "same": True, "sun": True, "told": 1})
 
     def test_a_month_made_ready_has_nothing_left_to_make(self):
-        self.assertEqual(self.got["ready"], {"room": [True], "stands": 10}, "and it is not shown until it is asked for")
+        self.assertEqual(self.got["ready"], {"room": [2], "stands": 10}, "and it is not shown until it is asked for")
         self.assertEqual(self.got["then"], {"taken": 0, "asked": 0, "month": 11})
 
     def test_it_is_the_scene_that_is_built_at_once(self):

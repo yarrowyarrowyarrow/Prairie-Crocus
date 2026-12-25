@@ -13,6 +13,7 @@ import os
 import sys
 import unittest
 from datetime import datetime
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._support import qapp  # noqa: E402
@@ -116,6 +117,22 @@ class TestMap3DWidget(unittest.TestCase):
         self.assertFalse(hasattr(w, "capture_ortho"))
         w.deleteLater()
 
+    def test_the_page_is_told_how_much_memory_there_is(self):
+        """By which it keeps what it has made (V4.88, F397). A browser says 8 for
+        8 gigabytes and for all that is more."""
+        from src import machine_memory, map3d_widget
+        for has, says in ((15.54, "&memory=15.5"), (None, "")):
+            with mock.patch.object(machine_memory, "gigabytes", return_value=has):
+                self.assertEqual(map3d_widget.memory_query(), says)
+        w = map3d_widget.Map3DWidget()
+        self.addCleanup(w.deleteLater)
+        self.assertIn(map3d_widget.memory_query(), w.url().toString() or "?" + w.page().requestedUrl().toString())
+        room = []
+        w.bridge.scene_foreseen.connect(room.append)
+        for n in (2, 1, 0):
+            w.bridge.sceneForeseen(n)
+        self.assertEqual(room, [2, 1, 0])
+
     def test_what_has_been_written_out_is_fetched(self):
         """V4.88 (F397): the page is told where a made scene lies, and the cards;
         one that JSON has no words for goes whole."""
@@ -134,7 +151,7 @@ class TestMap3DWidget(unittest.TestCase):
         at = web_assets.TEXT_PATH + made.name
         self.assertEqual(captured, [map3d_js.offer_scene(later, at, 4), map3d_js.foresee_scene(made.scene, at, 4)])
         self.assertEqual(web_assets._texts[made.name], made.lines)
-        self.assertLess(max(map(len, captured)), 300)
+        self.assertLess(max(map(len, captured)), 330)
         del captured[:]
         odd = Made(4, (5, 8), dict(made.scene, x=float("nan")))
         w.offer_scene(odd.scene, odd)

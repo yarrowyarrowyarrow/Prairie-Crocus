@@ -729,7 +729,7 @@ function atOnce(steps) {
   for (;;) { const s = steps.next(); if (s.done) return s.value; }
 }
 function buildPlants(group, plants, month, year, terrain) {
-  if (plantsGroup) { disposeDesignGroup(plantsGroup); group.remove(plantsGroup); }
+  if (plantsGroup) { group.remove(plantsGroup); disposeDesignGroup(plantsGroup, typeof standLiving === 'function' ? standLiving() : null); }
   atOnce(plantsSteps(group, plants, month, year, terrain));
 }
 function* plantsSteps(group, plants, month, year, terrain) {

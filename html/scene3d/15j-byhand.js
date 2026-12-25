@@ -893,6 +893,7 @@ function stepHandModels(t, still) {
   if (!H || H.group !== plantsGroup) { _hand = null; return; }
   const q = Math.max(0, Math.min(2, QUALITY));
   if (t - H.last >= HAND_NEAR.every) {
+    const again = H.last < 0;              // it has just come to stand, and may have stood before (28k-kept.js): what its pools share with another month's is that one's
     H.last = t;
     const reach = HAND_NEAR.reach[q], e = camera.position, d2 = new Float32Array(H.items.length);
     camera.getWorldDirection(_hdF);
@@ -915,7 +916,7 @@ function stepHandModels(t, still) {
       if (b.near.used >= b.near.cap) continue;
       b.near.used++; spent += cost; order.push(i); now.add(i);
     }
-    let same = now.size === H.shown.size;
+    let same = !again && now.size === H.shown.size;
     if (same) for (const i of now) if (!H.shown.has(i)) { same = false; break; }
     if (!same) {
       const touched = new Set();

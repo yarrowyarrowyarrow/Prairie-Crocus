@@ -589,61 +589,56 @@ window.permaModelsReady = function () {
 // per-rebuild instance buffers and fresh ground/boundary/building geometries
 // pile up in VRAM on every slider move until a weak GPU runs out and crashes.
 // Shared archetype geometry (TREE_CACHE/ARCH/GEO) and materials (MATS) are
-// reused across rebuilds, so they are skipped.
-function disposeDesignGroup(group) { if (group) atOnce(disposeSteps(group)); }
-// The same some meshes at a time (04-quality.js atOnce), beside months that go on being drawn. `living`: all that
-// those are drawn with (28i-stands.js), of which nothing goes, nor the graphics card's copy of it.
-function* disposeSteps(group, living) {
-  const sharedGeo = new Set(living);
-  for (const a of TREE_CACHE.values()) {
-    if (a.branchGeo) sharedGeo.add(a.branchGeo);
-    if (a.foliageGeo) sharedGeo.add(a.foliageGeo);
-  }
+// reused across rebuilds, so they are skipped. `living`: all that other months
+// are drawn with ({has}, 28i-stands.js), of which nothing goes, nor the graphics
+// card's copy of it.
+function disposeDesignGroup(group, living) { if (group) atOnce(disposeSteps(group, living)); }
+// What the builders keep from scene to scene, and nobody throws away with one: {geo, mat}.
+function buildersKeep() {
+  const geo = new Set(), mat = new Set(MATS ? Object.values(MATS) : []);
+  for (const a of TREE_CACHE.values()) { geo.add(a.branchGeo); geo.add(a.foliageGeo); }
   // Every shared archetype is reused across rebuilds and must NOT be disposed:
   // all ARCH variant arrays (peren/ground/grass/aquatic — iterate so adding or
   // removing a category never breaks this), and the per-genus shrub cache
   // (V1.94: shrubs moved out of ARCH into SHRUB_CACHE).
-  if (ARCH) for (const arr of Object.values(ARCH))
-    for (const g of arr) sharedGeo.add(g);
-  for (const a of SHRUB_CACHE.values()) {
-    if (a.foliageGeo) sharedGeo.add(a.foliageGeo);
-    if (a.stemGeo) sharedGeo.add(a.stemGeo);
-  }
-  for (const g of HERB_CACHE.values()) sharedGeo.add(g);
-  for (const k in GEO) sharedGeo.add(GEO[k]);
+  if (ARCH) for (const arr of Object.values(ARCH)) for (const g of arr) geo.add(g);
+  for (const a of SHRUB_CACHE.values()) { geo.add(a.foliageGeo); geo.add(a.stemGeo); }
+  for (const g of HERB_CACHE.values()) geo.add(g);
+  for (const k in GEO) geo.add(GEO[k]);
   // GLB master geometries (09-models.js) survive cache clears — a quality (or
   // models-ready) rebuild clears the caches above, but the masters are re-served.
-  if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) sharedGeo.add(g);
-  if (typeof siteSharedGeos === 'function') for (const g of siteSharedGeos()) sharedGeo.add(g);      // 02h-groundlook.js
-  const sharedMat = new Set([...(MATS ? Object.values(MATS) : []), ...(living || [])]);
-  // The models made by hand and their materials are kept too (15j-byhand.js).
-  const hand = window.handShared ? window.handShared() : null;
-  if (hand) { hand.geos.forEach(g => sharedGeo.add(g)); hand.mats.forEach(m => sharedMat.add(m)); }
-  // And the pictures of a woody plant's parts (22k-woodyparts.js, V4.57).
-  const parts = window.woodyPartsShared ? window.woodyPartsShared() : null;
-  if (parts) { parts.geos.forEach(g => sharedGeo.add(g)); parts.mats.forEach(m => sharedMat.add(m)); }
-  if (GROUND_MAT) sharedMat.add(GROUND_MAT);   // shared meadow texture lives on
-  if (GROUND_SNOW_MAT) sharedMat.add(GROUND_SNOW_MAT);   // and its winter twin
-  if (GROUND_DORMANT_MAT) sharedMat.add(GROUND_DORMANT_MAT);   // and October's
-  for (const m of siteSharedMats()) sharedMat.add(m);    // 02c-site.js (V3.45)
-  const all = [];
+  if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) geo.add(g);
+  if (typeof siteSharedGeos === 'function') for (const g of siteSharedGeos()) geo.add(g);      // 02h-groundlook.js
+  // The models made by hand and their materials (15j-byhand.js), and the pictures
+  // of a woody plant's parts (22k-woodyparts.js, V4.57).
+  for (const own of [window.handShared ? window.handShared() : null, window.woodyPartsShared ? window.woodyPartsShared() : null]) {
+    if (own) { own.geos.forEach(g => geo.add(g)); own.mats.forEach(m => mat.add(m)); }
+  }
+  mat.add(GROUND_MAT); mat.add(GROUND_SNOW_MAT); mat.add(GROUND_DORMANT_MAT);      // the meadow's texture lives on, and its winter's and October's
+  for (const m of siteSharedMats()) mat.add(m);    // 02c-site.js (V3.45)
+  return { geo: geo, mat: mat };
+}
+// The same some meshes at a time (04-quality.js atOnce), beside months that go on being drawn.
+function* disposeSteps(group, living) {
+  const lives = (x) => !!living && living.has(x), all = [];
+  const { geo: sharedGeo, mat: sharedMat } = buildersKeep();
   group.traverse(obj => { all.push(obj); });
   for (let i = 0; i < all.length; i++) {
     const obj = all[i], geo = obj.geometry;
     if (living && i % 16 === 0) yield;
     if (obj.isInstancedMesh) obj.dispose();             // frees instance buffers only
-    if (geo && !sharedGeo.has(geo)) {
+    if (geo && !sharedGeo.has(geo) && !lives(geo)) {
       // A made plant's mesh has the numbers of its model and one row of its own (15j-byhand.js _hdOwn): what
       // another month wears of them stays on the card.
       if (living) {
-        for (const name in geo.attributes) if (living.has(geo.attributes[name])) delete geo.attributes[name];
-        if (living.has(geo.index)) geo.index = null;
+        for (const name in geo.attributes) if (lives(geo.attributes[name])) delete geo.attributes[name];
+        if (lives(geo.index)) geo.index = null;
       }
       geo.dispose();
     }
     const m = obj.material;
     if (m) for (const mm of (Array.isArray(m) ? m : [m]))
-      if (mm && !sharedMat.has(mm)) mm.dispose();
+      if (mm && !sharedMat.has(mm) && !lives(mm)) mm.dispose();
   }
 }
 
@@ -688,7 +683,7 @@ window.permaSetScene = function (sc) {
   // One that has been put together already takes its place (28i-stands.js); any other is built, here and now.
   const stood = typeof standTake === 'function' && standTake(sc);
   if (!stood) {
-    if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
+    if (designGroup) { scene.remove(designGroup); disposeDesignGroup(designGroup, typeof standLiving === 'function' ? standLiving() : null); }
     designGroup = new THREE.Group();
     scene.add(designGroup);
     if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.by = new Set();

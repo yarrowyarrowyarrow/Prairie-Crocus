@@ -208,10 +208,11 @@ class ThePictureFirst(Windows):
 class TheNextOnesReady(Windows):
 
     @staticmethod
-    def _rest(win, sent, room=99) -> list:
+    def _rest(win, sent, room=99, then=0) -> list:
         """The sliders have rested: every piece of the work, with a page that
-        says of each scene when it is ready and has room for ``room``.
-        ``(year, month)`` of each that was handed over."""
+        says of each scene when it is ready and has room for ``room``, and
+        ``then`` for what it says next. ``(year, month)`` of each that was
+        handed over."""
         from src import scene3d_make_flow as make_flow
         got, seen = [], len(sent)
         rest, breath = win._ahead_timers
@@ -223,7 +224,7 @@ class TheNextOnesReady(Windows):
                 if "permaForesee(" in js:
                     scene = sent_scene(js)
                     got.append((scene["year"], scene["month"]))
-                    win.viewer.bridge.sceneForeseen(len(got) < room)
+                    win.viewer.bridge.sceneForeseen(2 if len(got) < room else then)
             seen = len(sent)
             if not breath.isActive():
                 return got
@@ -243,6 +244,25 @@ class TheNextOnesReady(Windows):
                     - {(year, month)})
         self.assertEqual(ahead.to_come(5, 12)[:4],
                          [(5, 1), (5, 11), (7, 12), (4, 12)])
+
+    def test_the_slider_that_moved_goes_on_the_way_it_was_going(self):
+        from src import scene3d_ahead_flow as ahead
+        for here, was, first in (((5, 8), (5, 7), [(5, 9), (5, 7), (7, 8), (4, 8)]),
+                                 ((5, 6), (5, 7), [(5, 5), (5, 7), (7, 6), (4, 6)]),
+                                 ((5, 1), (5, 12), [(5, 2), (5, 12)]), ((5, 12), (5, 1), [(5, 11), (5, 1)]),
+                                 ((7, 6), (5, 6), [(10, 6), (5, 6), (7, 7), (7, 5)]),
+                                 ((4, 6), (5, 6), [(3, 6), (5, 6), (4, 7), (4, 5)])):
+            with self.subTest(here=here, was=was):
+                self.assertEqual(ahead.to_come(*here, was)[:len(first)], first)
+                self.assertEqual(set(ahead.to_come(*here, was)), set(ahead.to_come(*here)))
+        win, sent = self.window()
+        win.refresh()
+        win._current_creature()
+        self.slide(win, win._month, 6)
+        win._current_creature()
+        self.assertEqual(self._rest(win, sent)[:2], [(5, 5), (5, 7)])
+        win._hour.setValue(9)                    # an hour says nothing of the way
+        self.assertEqual(self._rest(win, sent)[:2], [(5, 5), (5, 7)])
 
     def test_they_are_handed_over_and_not_shown(self):
         win, sent = self.window()
@@ -264,15 +284,46 @@ class TheNextOnesReady(Windows):
         with mock.patch.object(win.viewer.bridge, "sceneForeseen"):
             self.assertEqual(len(self._rest(win, sent)), 1, "and then the page's word")
         self.assertEqual(self._rest(win, sent, room=3), [(5, 8), (5, 6), (7, 7)])
-        win.viewer.bridge.sceneForeseen(True)
+        win.viewer.bridge.sceneForeseen(2)
         self.assertFalse(win._ahead_timers[1].isActive(), "it had no room")
         # Where the slider stops they are gone through again: the month it
         # came from is next door now.
         self.slide(win, win._month, 8)
-        win.viewer.bridge.sceneForeseen(True)    # of before it moved
+        win.viewer.bridge.sceneForeseen(2)       # of before it moved
         self.assertFalse(win._ahead_timers[1].isActive())
         win._current_creature()
         self.assertEqual(self._rest(win, sent, room=3), [(5, 9), (5, 7), (7, 8)])
+
+    def test_the_years_go_on_where_there_is_no_room_for_another_months_pictures(self):
+        """Another year of the month that stands is drawn with the same ones
+        (V4.88): the page has room for it when it has none for August."""
+        from src.time_track import YEAR_TRACK
+        win, sent = self.window()
+        win.refresh()
+        win._current_creature()
+        got = self._rest(win, sent, room=2, then=1)
+        self.assertEqual(got[:2], [(5, 8), (5, 6)])
+        self.assertEqual({m for _, m in got[2:]}, {7})
+        self.assertEqual({y for y, _ in got[2:]}, set(YEAR_TRACK) - {5})
+
+    def test_it_stops_before_the_nearest_is_pushed_out(self):
+        """The window keeps only so many scenes: the one after those would have
+        cost it the first, which is the one a slider asks for next."""
+        from src import scene3d_make_flow as make_flow
+        win, sent = self.window()
+        win.refresh()
+        win._current_creature()
+        longest = 1.1 * len(win._maker.kept[(5, 7)].lines)
+        with mock.patch.object(make_flow, "KEPT_BYTES", 4 * longest):
+            got = self._rest(win, sent)
+            self.assertEqual(got, [(5, 8), (5, 6), (7, 7)])
+            self.assertEqual(list(win._maker.kept), [(5, 7), *got])
+            # And from where it goes next: what was there longest goes, not the one it stands on.
+            self.slide(win, win._month, 8)
+            win._current_creature()
+            got = self._rest(win, sent)
+            self.assertEqual(got, [(5, 9), (5, 7), (7, 8)])
+            self.assertEqual(set(win._maker.kept), {(5, 8), *got})
 
     def test_it_is_the_scene_the_sliders_step_hands_over(self):
         """And that step has nothing left to build."""
