@@ -590,9 +590,11 @@ window.permaModelsReady = function () {
 // pile up in VRAM on every slider move until a weak GPU runs out and crashes.
 // Shared archetype geometry (TREE_CACHE/ARCH/GEO) and materials (MATS) are
 // reused across rebuilds, so they are skipped.
-function disposeDesignGroup(group) {
-  if (!group) return;
-  const sharedGeo = new Set();
+function disposeDesignGroup(group) { if (group) atOnce(disposeSteps(group)); }
+// The same some meshes at a time (04-quality.js atOnce), beside months that go on being drawn. `living`: all that
+// those are drawn with (28i-stands.js), of which nothing goes, nor the graphics card's copy of it.
+function* disposeSteps(group, living) {
+  const sharedGeo = new Set(living);
   for (const a of TREE_CACHE.values()) {
     if (a.branchGeo) sharedGeo.add(a.branchGeo);
     if (a.foliageGeo) sharedGeo.add(a.foliageGeo);
@@ -613,7 +615,7 @@ function disposeDesignGroup(group) {
   // models-ready) rebuild clears the caches above, but the masters are re-served.
   if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) sharedGeo.add(g);
   if (typeof siteSharedGeos === 'function') for (const g of siteSharedGeos()) sharedGeo.add(g);      // 02h-groundlook.js
-  const sharedMat = new Set(MATS ? Object.values(MATS) : []);
+  const sharedMat = new Set([...(MATS ? Object.values(MATS) : []), ...(living || [])]);
   // The models made by hand and their materials are kept too (15j-byhand.js).
   const hand = window.handShared ? window.handShared() : null;
   if (hand) { hand.geos.forEach(g => sharedGeo.add(g)); hand.mats.forEach(m => sharedMat.add(m)); }
@@ -624,13 +626,25 @@ function disposeDesignGroup(group) {
   if (GROUND_SNOW_MAT) sharedMat.add(GROUND_SNOW_MAT);   // and its winter twin
   if (GROUND_DORMANT_MAT) sharedMat.add(GROUND_DORMANT_MAT);   // and October's
   for (const m of siteSharedMats()) sharedMat.add(m);    // 02c-site.js (V3.45)
-  group.traverse(obj => {
+  const all = [];
+  group.traverse(obj => { all.push(obj); });
+  for (let i = 0; i < all.length; i++) {
+    const obj = all[i], geo = obj.geometry;
+    if (living && i % 16 === 0) yield;
     if (obj.isInstancedMesh) obj.dispose();             // frees instance buffers only
-    if (obj.geometry && !sharedGeo.has(obj.geometry)) obj.geometry.dispose();
+    if (geo && !sharedGeo.has(geo)) {
+      // A made plant's mesh has the numbers of its model and one row of its own (15j-byhand.js _hdOwn): what
+      // another month wears of them stays on the card.
+      if (living) {
+        for (const name in geo.attributes) if (living.has(geo.attributes[name])) delete geo.attributes[name];
+        if (living.has(geo.index)) geo.index = null;
+      }
+      geo.dispose();
+    }
     const m = obj.material;
     if (m) for (const mm of (Array.isArray(m) ? m : [m]))
       if (mm && !sharedMat.has(mm)) mm.dispose();
-  });
+  }
 }
 
 // Reaching here means the whole module body executed without throwing — the
@@ -671,15 +685,20 @@ window.permaSetScene = function (sc) {
   if (!sc || !sc.bounds) return;
   const groundWas = groundKey(lastTerrain);
   if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's
-  if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
-  designGroup = new THREE.Group();
-  scene.add(designGroup);
-  sceneSays(sc);
+  // One that has been put together already takes its place (28i-stands.js); any other is built, here and now.
+  const stood = typeof standTake === 'function' && standTake(sc);
+  if (!stood) {
+    if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
+    designGroup = new THREE.Group();
+    scene.add(designGroup);
+    if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.by = new Set();
+    sceneSays(sc);
+  }
   // The site's real wind for this month, and the lee of its own windbreaks
   // (F68). Uniforms only, so this re-aims every plant in the yard without
   // rebuilding or recompiling anything.
   if (window.applySceneWind) applySceneWind(sc.wind);
-  atOnce(sceneSteps(sc));
+  if (!stood) atOnce(sceneSteps(sc));
   if (sc.is_night) setNight();
   else { setDay(); if (sc.sun) setSun(sc.sun.azimuth_deg, sc.sun.altitude_deg); }
   placeShadow(sc);

@@ -927,16 +927,19 @@ console.log(JSON.stringify(Object.keys(HAND_MODELS).filter((k) => HAND_MODELS[k]
         any that a scene to come wants, the nearest of which are kept longest."""
         got = run_node(_STUBS + _cards_code() + """
 // (used in this order; `soon`: made for a scene that does not stand yet, the nearer the greater, 28g-ahead.js)
-const c = (key, mb, build, soon) => { HAND_ASKS.build = build; HAND_ASKS.soon = soon || 0; return handAsked({ key, mb }); };
+const stand = (build) => { if (build !== HAND_ASKS.build) HAND_ASKS.by = new Set(); HAND_ASKS.build = build; };
+const c = (key, mb, build, soon) => { stand(build); HAND_ASKS.soon = soon || 0; return handAsked({ key, mb }); };
 const all = [c('old', 40, 1), c('older', 10, 1), c('newer', 40, 1), c('ahead', 40, 2, 2.5), c('mine', 80, 2), c('mine too', 80, 2)];
-const gone = (build, keep) => { HAND_ASKS.build = build; return handOldest(all, keep).map((x) => x.key).sort(); };
+const gone = (build, keep) => { stand(build); return handOldest(all, keep).map((x) => x.key).sort(); };
 const out = [gone(2, 96), gone(2, 1000), gone(2, 0), gone(3, 0).length];
-HAND_ASKS.build = 3; HAND_ASKS.soon = 0; handAsked(all[0]);
+stand(3); HAND_ASKS.soon = 0; handAsked(all[0]);
 out.push(gone(3, 0), HAND_CARD.keep);
 const two = [c('near', 40, 4, 4.5), c('far', 40, 4, 4.2), c('nobody', 40, 4, 3.5), c('last month', 40, 3)];
-out.push([100, 60].map((keep) => { HAND_ASKS.build = 4; return handOldest(two, keep).map((x) => x.key).sort(); }));
+out.push([100, 60].map((keep) => { stand(4); return handOldest(two, keep).map((x) => x.key).sort(); }));
 handAsked(Object.assign(two[1], {})); HAND_ASKS.soon = 4.3; handAsked(two[0]); HAND_ASKS.soon = 0;
 out.push(handSoon(two[0]));
+// A month put together beside another (V4.88) stands some builds after it asked: `by` is what it asked for.
+const beside = new Set([two[3]]); stand(5); out.push(handOldest(two, 0).length); HAND_ASKS.by = beside; out.push(handOldest(two, 0).map((x) => x.key).sort());
 console.log(JSON.stringify(out));""")
         self.assertEqual(got[0], ["old"], "over the limit by the oldest one: 40 + 40 + 10 are kept")
         self.assertEqual(got[1], [])
@@ -947,6 +950,7 @@ console.log(JSON.stringify(out));""")
         self.assertEqual(got[6][0], ["last month", "nobody"], "what no scene in sight wants goes first, however lately made")
         self.assertEqual(got[6][1], ["far", "last month", "nobody"], "and then what the farthest wants")
         self.assertEqual(got[7], 0.5, "wanted by a nearer scene and by a farther: it is as dear as the nearer makes it")
+        self.assertEqual(got[8:], [4, ["far", "near", "nobody"]], "a scene that asked before it stood keeps its own all the same")
         build = _js("04-quality.js").split("function buildPlants(")[1]
         self.assertGreater(build.index("handTrims()"), max(build.index("handLayerSteps("), build.index("woodyPartsSteps(")),
                            "trimmed before the scene is built")

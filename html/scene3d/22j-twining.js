@@ -67,8 +67,11 @@ function twinerFor(p) {
   q.drawn = Object.assign({}, p.drawn, { leaf_m: L, leaf_shape: p.leaf_shape, arrangement: p.leaf_arrangement });
   const row = sprigRowFor(q);                                      // 22c-leafrows.js
   if (!row || row.needled) return null;
-  return Object.assign({}, TWINE, TWINERS[(p.species || '').toLowerCase()], { row: row, L: L });
+  return Object.assign({}, TWINE, TWINERS[(p.species || '').toLowerCase()], { row: row, L: L, drawn: q.drawn });
 }
+
+// Its branch end (22d-woodysprays.js). (28gc-aheadwoody.js asks too, for a vine that is not built yet.)
+function twinerEnd(own) { return _spAt(own.row.key, own.row, own.L, Math.max(0, Math.round(Math.log(own.end / 0.1) / Math.log(SPRIG.step)))); }
 
 // The frame a vine is built in: its host's as it was drawn (22-vines.js), or its own root.
 function twineFrame(p, H, gy) {
@@ -84,7 +87,7 @@ function twineGeo(own, paths, W, rng, land) {
   // Into the host's own axes, in metres from its foot.
   const way = (v) => [v.x * cs - v.z * sn, v.y, v.x * sn + v.z * cs];
   const into = (v) => { const q = way({ x: v.x - W.x, y: v.y - W.gy, z: v.z - W.z }); return q; };
-  const sp = _spAt(own.row.key, own.row, own.L, Math.max(0, Math.round(Math.log(own.end / 0.1) / Math.log(SPRIG.step))));
+  const sp = twinerEnd(own);
   const G = { F: F, tips: [], feet: [] }, up = [], all = [];
   // Every stem's length, by where shoots may stand on it.
   let total = 0;

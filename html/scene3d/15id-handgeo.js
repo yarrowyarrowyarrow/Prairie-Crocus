@@ -31,13 +31,15 @@ const _HAND_GEO = new Map();             // key -> {leaf, pig, fuzz, tris, mb, u
 // and of a nearer scene the greater) is wanted until that build. Where there is too
 // much, what no scene in sight wants goes first, the longest unused before the rest,
 // and then what the farthest wants. The pictures and the branch ends are kept by the same rule.
-const HAND_ASKS = { build: 0, soon: 0, turn: 0 };
+// `by` (V4.88): all that the standing scene has asked for, whenever it was built: one put together
+// beside another stands later than it asked, and until then its things are as dear (28i-stands.js).
+const HAND_ASKS = { build: 0, soon: 0, turn: 0, by: new Set() };
 function handAsked(c) {
   c.used = ++HAND_ASKS.turn;
-  if (HAND_ASKS.soon) c.soon = Math.max(c.soon || 0, HAND_ASKS.soon); else c.built = HAND_ASKS.build;
+  if (HAND_ASKS.soon) c.soon = Math.max(c.soon || 0, HAND_ASKS.soon); else { c.built = HAND_ASKS.build; HAND_ASKS.by.add(c); }
   return c;
 }
-function handStands(c) { return c.built === HAND_ASKS.build; }
+function handStands(c) { return c.built === HAND_ASKS.build || HAND_ASKS.by.has(c) || (typeof standsWear === 'function' && standsWear(c)); }
 function handSoon(c) { return Math.max(0, (c.soon || 0) - HAND_ASKS.build); }      // how near the scene that wants it is; 0, none in sight
 function handDearest(a, b) { return handSoon(b) - handSoon(a) || b.used - a.used; }
 // Which of `all` ({used, built, soon, mb}) go: none of the standing scene's, and of the
@@ -222,7 +224,7 @@ function handTrims() {
 // Whether there is room yet for pictures of scenes to come: another month's would not push out a nearer one's.
 function handRoomAhead() {
   const mb = (all) => all.reduce((n, c) => n + (handStands(c) || !handSoon(c) ? 0 : c.mb), 0);
-  return mb([..._HAND_CARDS.values()]) < 0.8 * HAND_CARD.keep && mb([..._SPRIG_LOOKS.values()]) < 0.8 * SPRIG.keep;
+  return [[_HAND_CARDS, HAND_CARD.keep], [_SPRIG_LOOKS, SPRIG.keep], [_WP_SHEETS, WOODY_PARTS.sheets]].every(([kept, most]) => mb([...kept.values()]) < 0.8 * most);
 }
 // What a scene's rebuild must not free (15j-byhand.js handShared).
 function handGeoShared() {

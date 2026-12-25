@@ -546,36 +546,42 @@ _PAGE = """<!doctype html><meta charset="utf-8"><title>live</title><style>html,b
 </script>"""
 
 
+def live_yard(moments) -> tuple:
+    """``render_yard`` and the scenes of a small yard with a bit of everything in
+    it, as its server hands them out: ``moments`` is [(name, month, hour)]. A
+    juniper is added, whose berries are cut to the length of the shoots they
+    stand on, to the millimetre; and a grass whose heads shine by night."""
+    import render_yard as ry
+    if ry.find_chromium() is None:
+        raise unittest.SkipTest("no Chromium")
+    ry.use_throwaway_database()
+    from src.project import load_project
+    with open(ROOT / "docs" / "walks" / "the-ground.perma.geojson", encoding="utf-8") as f:
+        design = json.load(f)
+    lng, lat = next(f["geometry"]["coordinates"] for f in design["features"] if f["properties"].get("common_name") == "Shrubby Cinquefoil")
+    for n, name in enumerate(("Creeping Juniper", _SIMPLE)):
+        design["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng + 3e-5, lat + n * 2e-5]},
+                                   "properties": {"element_type": "plant", "plant_id": 0, "common_name": name, "feature_id": f"pf_test{n}", "quantity": 1}})
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "yard.perma.geojson")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(design, f)
+        design = load_project(path)
+    routes = {f"/__yard/{name}.json": ry.scene(design, 5, month, hour) for name, month, hour in moments}
+    for made in routes.values():
+        for plant in made["plants"]:
+            if plant["common_name"] == _SIMPLE:
+                plant["by_rule"] = True
+    return ry, routes
+
+
 @slow("two viewers opened by the clock on the wall, a yard made four times over in software")
 class TheLivePage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import render_yard as ry
-        if ry.find_chromium() is None:
-            raise unittest.SkipTest("no Chromium")
-        ry.use_throwaway_database()
-        from src.project import load_project
-        # A small yard with a bit of everything in it; a juniper, whose berries are cut to the length of the shoots they
-        # stand on, to the millimetre; and a grass whose heads shine by night.
-        with open(ROOT / "docs" / "walks" / "the-ground.perma.geojson", encoding="utf-8") as f:
-            design = json.load(f)
-        lng, lat = next(f["geometry"]["coordinates"] for f in design["features"] if f["properties"].get("common_name") == "Shrubby Cinquefoil")
-        for n, name in enumerate(("Creeping Juniper", _SIMPLE)):
-            design["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng + 3e-5, lat + n * 2e-5]},
-                                       "properties": {"element_type": "plant", "plant_id": 0, "common_name": name, "feature_id": f"pf_test{n}", "quantity": 1}})
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "yard.perma.geojson")
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(design, f)
-            design = load_project(path)
-        routes = {f"/__yard/{name}.json": ry.scene(design, 5, month, hour) for name, month, hour in (
-            ("july", 7, 15), ("july_evening", 7, 18), ("july_night", 7, 23), ("august", 8, 15), ("september", 9, 15), ("october", 10, 15),
-            ("october_noon", 10, 12), ("november", 11, 15))}
-        for made in routes.values():
-            for plant in made["plants"]:
-                if plant["common_name"] == _SIMPLE:
-                    plant["by_rule"] = True
+        ry, routes = live_yard((("july", 7, 15), ("july_evening", 7, 18), ("july_night", 7, 23), ("august", 8, 15), ("september", 9, 15),
+                                ("october", 10, 15), ("october_noon", 10, 12), ("november", 11, 15)))
         routes["/__yard/offered.js"], routes["/__yard/at_once.js"] = _OFFERED.encode(), _AT_ONCE.encode()
         routes["/__offered.html"] = (_PAGE % ("?threads=1", "offered")).encode()
         routes["/__at_once.html"] = (_PAGE % ("", "at_once")).encode()

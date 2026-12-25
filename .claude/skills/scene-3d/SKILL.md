@@ -393,11 +393,12 @@ anything you add to it:
   `docs/plans/V4.86-the-3d-scene-quicker.md`). `viewer.offer_scene` hands the
   page the scene the sliders say; the month that stands goes on moving (now
   and then only, on a card that is slow, unless somebody moves the view) while
-  threads and a few ms of each frame make what the new one needs, and then
-  it takes its place at once. The rules, for whatever is built next:
-  - **It may not change a picture.** The scene is still built by
-    `permaSetScene`, whole and at once; what was made ahead only waits under
-    the builders' own names. So a cache's name says *everything* that differs
+  threads and a few ms of each frame make what the new one needs; since
+  V4.88 it is put together beside the one that stands, a few ms a frame, and
+  swapped in whole (`28i-stands.js`). The rules, for whatever is built next:
+  - **It may not change a picture.** The builders are the ones
+    `permaSetScene` runs; what was made ahead only waits under
+    their own names. So a cache's name says *everything* that differs
     (a rounded length stood for another once), and a quicker sum gives the
     same number to the last bit.
   - **Compare two viewers by their pixels** when you change how something is
@@ -414,6 +415,11 @@ anything you add to it:
     plant is a program for the driver to compile.
   - **A new kind of model is slow until it has a job in `28g-ahead.js`**: it
     works without one, made on the spot with the window standing still.
+  - **A builder that leaves something in a name at the top of a chunk** leaves
+    it to its own month: the name goes in `28i-stands.js`' table
+    (`tests/test_stands.py` reads the code and says which is missing). A long
+    loop in a builder stops now and then (`yield`, in a function whose name
+    ends in `Steps`), where another month may be drawn before it goes on.
 - **The words are the simple app's.** The window's modules are in the
   vocabulary ratchet's `SIMPLE_MODULES`; the page and its scripts are under
   the 12 px floor (`tests/test_visual_floor.py`); the line over the picture
@@ -673,7 +679,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size; with `--all`, each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |
-| how a scene comes to stand (`28g-ahead.js` to `28h-quick.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
+| how a scene comes to stand (`28g-ahead.js` to `28i-stands.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
 
 ## Validation

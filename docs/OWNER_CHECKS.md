@@ -759,7 +759,7 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Wrong if: far plants still have a pale outline, crowns look salted with white, or there is a pale mist over the lawn. That is what you saw until V4.85, and no picture made here could show it.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same window → drag Time of day slowly from one end to the other and back → drag Season, then Year, the same way.**
-  - Should see: the handle stays under your finger the whole way. The light goes along with Time of day without a jump; a month or a year stands within about a second of letting go, and the picture stops once, for well under a second, as it comes.
+  - Should see: the handle stays under your finger the whole way. The light goes along with Time of day without a jump; a month or a year stands within about a second of letting go. In V4.86 the picture stops once, for well under a second, as it comes; from V4.88 on it should not stop at all.
   - Wrong if: the handle sticks or jumps, the light lags behind, the picture freezes while you drag, or the moon is in a day's sky.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
 - [ ] **Same window → turn the view with the mouse, then walk about for a minute, with the box open (Ctrl+Shift+F).**
@@ -786,6 +786,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the park's ground first. It has 2,306 plants, so its plants take a good while longer than a yard's, and a month about a second.
   - Wrong if: the window stands still for more than about a second at a time once it has opened. Send the box's numbers.
   - From: [V4.86](plans/V4.86-the-3d-scene-quicker.md) (F396)
+- [ ] **Same park, V4.88 or later → 🚶 Walk → keep turning the view with the mouse while somebody else moves Season from one end to the other, or move it with one hand and turn with the other → go on from January to December and back.**
+  - Should see: the view turns without a stop the whole time; the months follow, some of them skipped, and each one that shows is whole.
+  - Wrong if: the picture stands still as a month comes, two months show at once (snow under summer leaves, a vine beside its post), a plant is missing or drawn twice, or it gets slower the longer you do it. Send the box's numbers (Ctrl+Shift+F).
+  - From: [V4.88](plans/V4.88-a-month-beside-the-one-that-stands.md) (F397)
 
 ### If the 3D will not draw
 

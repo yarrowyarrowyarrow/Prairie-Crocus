@@ -26,7 +26,7 @@
 // stem's tip) and not its middle (a twig in a crown). `twig` says the point is
 // the very end of a twig that is drawn, so what grows there starts at it (V4.64).
 
-const _BLOOM_BODY = new Map();       // plant -> where its body was drawn
+let _BLOOM_BODY = new Map();         // plant -> where its body was drawn
 const _TIP_CACHE = new Map();        // geometry uuid -> stem tips, unit frame
 const _CROWN_CACHE = new Map();      // geometry uuid -> crown points, unit frame
 

@@ -127,7 +127,7 @@ const WOODY_PARTS = {
   edge: [0.15, 0.42],                // a picture's cover from the first of these to the second is none to all:
                                      // steeper than a herb's card's (HAND_CARD.edge), for a part is small and
                                      // sparse, and at half cover a string of berries across a yard was a grey ghost
-  sheets: 32,                        // sheets of pictures kept; the oldest go
+  sheets: 12,                        // megabytes of pictures kept that the standing scene is not drawn with (28g-ahead.js aheadMayKeep)
   order: 0.5,                        // drawn after every leaf, kind by kind: a flower as far off as the leaf it sits on
                                      // is over it, whichever of their materials was made first (V4.86)
 };
@@ -534,17 +534,16 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
     const pic = _hdCardPicture(whole, surf, leafColour, _wpViews(R, y0, y1, px, far), 2 * px, px, false);
     if (!pic) return null;
     handGeoSeen(whole);
-    c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(pic, soft), pic: pic, px: px, key: key, soft: soft };
+    c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(pic, soft), pic: pic, px: px, key: key, soft: soft,
+          mb: 2 * px * px * 4 * (4 / 3) * 1.25 / 1e6 };             // (as a herb's: 15ia-handcards.js)
     _WP_SHEETS.set(key, c);
-    handAsked(c);                                   // (or it would be the first to go)
-    if (_WP_SHEETS.size > WOODY_PARTS.sheets) woodyPicturesTrim();
   }
   return handAsked(c);                              // 15id-handgeo.js
 }
-// Of the pictures no part of the standing scene is drawn with, the least wanted go (15id-handgeo.js).
+// At the end of a build, and of looking ahead: 15id-handgeo.js handOldest. (Until V4.88 it was so many of them, those
+// that stood among them, and two months of a park's shrubs were more: each month's were taken again inside its build.)
 function woodyPicturesTrim() {
-  const old = [..._WP_SHEETS.values()].filter((s) => !handStands(s)).sort((a, b) => handDearest(b, a));
-  for (const s of old.slice(0, Math.max(0, _WP_SHEETS.size - WOODY_PARTS.sheets))) {
+  for (const s of handOldest([..._WP_SHEETS.values()], WOODY_PARTS.sheets)) {
     s.geo.dispose(); s.mat.dispose(); s.pic.map.dispose(); s.pic.faces.dispose(); _WP_SHEETS.delete(s.key);
   }
 }
@@ -964,14 +963,14 @@ function woodyPartsNow() {
   return { parts: _wp.items.length, full: full, light: light, triangles: _wp.spent, meshes: _wp.buckets.length };
 }
 
-// For a probe: each sheet's size and the share of it that is covered.
+// For a probe: each sheet's size, the share of it that is covered, and whether the standing scene is drawn with it.
 function woodySheetsNow() {
   const out = [];
   for (const c of _WP_SHEETS.values()) {
     const d = handPhotoPixels(c.pic.map);
     let n = 0;
     for (let i = 3; i < d.length; i += 4) n += d[i];
-    out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft });
+    out.push({ key: c.key, side: c.px, cover: n / 255 / (d.length / 4), soft: !!c.soft, mb: c.mb, stands: handStands(c) });
   }
   return out;
 }

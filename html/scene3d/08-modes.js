@@ -845,7 +845,9 @@ renderer.setAnimationLoop((t) => {
   } catch (err) {
     _loopFault(err);
   }
+  const warmed = typeof standWarm === 'function' && standWarm();   // V4.88, 28i-stands.js: the graphics card is given a lot of the month on its way
   renderer.render(scene, camera);
+  if (warmed) warmed();
 });
 
 // ── Why the loop is wrapped (V2.46b) ────────────────────────────────────────

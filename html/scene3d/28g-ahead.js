@@ -40,15 +40,16 @@ const AHEAD = {
 
 // Megabytes that may be kept for scenes that do not stand, by the machine's
 // memory (some browsers say 8 gigabytes for 8 and for more): the made plants'
-// sheets, their geometry, the branch ends; and how many pictures of shrubs'
+// sheets, their geometry, the branch ends, and the pictures of shrubs'
 // parts. The sheets are the graphics card's memory alone (15ic-photograph.js):
 // until V4.86 each was in the page's as well, with all that was ever made, and a
-// full garden's page held 2.3 gigabytes. A month of twenty kinds is 130 of sheets.
+// full garden's page held 2.3 gigabytes. A month of twenty kinds is 130 of sheets, and one of a
+// park's shrubs 16 of parts.
 function aheadMayKeep(gb) {
-  return gb >= 16 ? { sheets: 640, geometry: 320, sprigs: 192, parts: 128 }
-    : gb >= 8 ? { sheets: 480, geometry: 320, sprigs: 144, parts: 96 }
-    : gb >= 4 ? { sheets: 160, geometry: 192, sprigs: 96, parts: 64 }
-      : { sheets: 96, geometry: 96, sprigs: 72, parts: 32 };
+  return gb >= 16 ? { sheets: 640, geometry: 320, sprigs: 192, parts: 96 }
+    : gb >= 8 ? { sheets: 480, geometry: 320, sprigs: 144, parts: 72 }
+    : gb >= 4 ? { sheets: 160, geometry: 192, sprigs: 96, parts: 40 }
+      : { sheets: 96, geometry: 96, sprigs: 72, parts: 16 };
 }
 if (typeof HAND_CARD !== 'undefined') {
   const may = aheadMayKeep(typeof navigator !== 'undefined' && navigator.deviceMemory || 4);
@@ -189,7 +190,7 @@ function _ahNeeds(plan) {
   if (typeof aheadGround === 'function') aheadGround(plan);
   // (Each thing's program is asked for when it is first made: soonDrawn, 28ga-links.js.)
   const worn = (c) => { if (c) soonDrawn(c.geo, c.mat); };
-  for (const b of handBuckets(byHand, month, all, terrain).values()) {
+  for (const b of handBuckets(byHand, month, all, terrain, true).values()) {
     const of = { model: b.model.key };
     for (const part of HAND_PARTS) soonDrawn(lnPiece(part), handMaterial(part, b.surf, false, b.model));
     _ahGeo(plan, b.model, of, b.stage, b.v, 1, b.mh, b.mw);
@@ -227,7 +228,7 @@ function _ahNeeds(plan) {
   };
   wood(treeBuckets(byKind.tree, month), treeArchOf, true);
   wood(shrubBuckets(byKind.shrub, month), shrubArchOf, false);
-  byKind.vine.forEach(parts);
+  for (const p of byKind.vine) { parts(p); aheadTwiner(plan, p, month); }
   // The general bodies of the rest.
   for (const [buckets, archOf] of [[herbBuckets(byKind.herb), herbArchOf], [tuftBuckets(byKind.tuft), tuftArchOf]])
     for (const k in buckets) _ahPage(plan, 'low|' + k, () => archOf(buckets[k]), null, true);

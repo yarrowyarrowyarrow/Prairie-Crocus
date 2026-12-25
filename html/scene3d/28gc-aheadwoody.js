@@ -128,7 +128,7 @@ function aheadCrown(plan, name, geo, b, month) {
   };
   // Where a catkin takes a twig's place the leaves are shaded by what wood is left: the page's own to build.
   const mine = !!S.worn && S.worn.list.some((w) => w.twig === 'whole');
-  const ends = mine ? null : _ahThread(plan, { key: 'ends|' + key, first: 3.2, ask: { what: 'ends', p: p, L: sp.L, h: sp.h, seed: sp.seed, how: how },
+  const ends = mine ? null : _ahThread(plan, { key: 'ends|' + key, first: 3.2, ask: { what: 'ends', p: b.told || p, L: sp.L, h: sp.h, seed: sp.seed, how: how },
     has: () => _SP_ENDS.has(key) || _SPRIG_LOOKS.has(S.look), take: keep, make: () => {} });
   if (!S.worn) look([ends]);
   else _ahPage(plan, 'worn|' + name, () => {
@@ -137,6 +137,14 @@ function aheadCrown(plan, name, geo, b, month) {
     look(four ? woodyWornAsks(S.worn, four.map((B, i) => ({ B: B, g: sp.tiles[i].g })), sp.seed).map(([w, v, cut]) => _awWorn(plan, w, v, cut)) : []);
   }, ends && (() => _ahMade(ends)));
   if (ends) _ahNow(ends);
+}
+// And what a twining vine's shoots wear, as a crown's do (22j-twining.js buildTwiner).
+function aheadTwiner(plan, p, month) {
+  const own = window.twinerFor && twinerFor(p);
+  if (own) _ahPage(plan, 'vine|' + own.row.key + '|' + own.L, () => {
+    const piece = Object.create(lnPiece(), { userData: { value: { sprig: twinerEnd(own) } } });
+    aheadCrown(plan, 'look|vine|' + own.row.key + '|' + own.L, piece, { items: [p], told: Object.assign({}, p, { drawn: own.drawn }), leaves: 'shrubLeaf', surf: leafSurfaceFor(p) }, month);
+  });
 }
 // One build of a part that is worn: whole it is the one the part itself is drawn with, and cut it is lent.
 function _awWorn(plan, w, v, cut) {

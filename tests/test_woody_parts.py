@@ -1264,12 +1264,18 @@ class ThePartsInTheRealViewer(unittest.TestCase):
                 self.assertGreater(sheet["cover"], 0.01, "all clear: a part that vanishes at a distance")
                 self.assertLess(sheet["cover"], 0.75, "all covered: a part drawn as a square")
         self.assertEqual(len({sheet["soft"] for sheet in sheets.values()}), 1)
-        # The number kept bounds what is held at one time, the scene's own on
-        # top (one plant here: a part's variants). Every model's year together
-        # is more than is kept, and that is not a fault.
+        # So many megabytes are kept beside the scene's own (one plant here: a
+        # part's variants). Every model's year together is more than that, and
+        # that is not a fault. Until V4.88 it was a number of pictures, the
+        # scene's own among them, and a park's two months were over it: each
+        # was photographed again, plant by plant, in the middle of its build.
+        most = 0
         for name, row in self.got.items():
             with self.subTest(name):
-                self.assertLessEqual(len(row["sheets"]), self.all["caps"]["sheets"] + 6)
+                beside = sum(sheet["mb"] for sheet in row["sheets"] if not sheet["stands"])
+                self.assertLessEqual(beside, self.all["caps"]["sheets"])
+                most = max(most, beside)
+        self.assertGreater(most, 0.8 * self.all["caps"]["sheets"], "the year of every model never came near it")
 
     def test_a_branch_ends_picture_has_its_blossom_on_it(self):
         """A crown's card is the picture of a dozen shoots, and a part stands

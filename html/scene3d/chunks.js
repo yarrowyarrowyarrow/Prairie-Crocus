@@ -354,6 +354,9 @@ window.SCENE3D_CHUNKS = [
   // rest. After every chunk that wraps permaSetScene, which it wraps too: what
   // it skips they must not hear of. Its step is called from the render loop.
   'scene3d/28h-quick.js',
+  // V4.88 (F397): a month put together beside the one that stands, a few ms to a
+  // frame, and swapped in. 28h-quick.js and the render loop ask it, behind guards.
+  'scene3d/28i-stands.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

@@ -289,8 +289,13 @@ console.log(JSON.stringify({ far: on(0, 2.4, 0.9), tree: on(1, 2.6, 0.9), trunk:
         body = code[code.index("function buildHandLayer("):code.index("// The whole plants of one bucket")]
         self.assertIn("for (const mesh of [...Object.values(b.far), b.card]) if (mesh) _hdLean(mesh, idx, over);", body)
         kinds = code[code.index("function handBuckets("):code.index("function buildHandLayer(")]       # (which a thread is asked by too: V4.86)
-        self.assertLess(kinds.index("habit: 'sprawling'"), kinds.index("model.stage(p, month)"),
+        self.assertLess(kinds.index("p = handLaid(p)"), kinds.index("model.stage(p, month)"),
                         "it is laid down before its stage is chosen")
+        laid = code[code.index("function handLaid("):code.index("function handBuckets(")]
+        self.assertIn("{ habit: 'sprawling' }", laid)
+        # What a month is made of is asked before its shrubs stand, so before
+        # anybody knows whether this one reaches: it is made ready both ways (V4.88).
+        self.assertIn("if (either) list = list.concat(list.filter(handClimbs).map(handLaid));", kinds)
         self.assertIn("handLayerSteps(byHand, month, year, terrain, scenePlants)", _js("04-quality.js"),
                       "the host is found among the scene's own plants")
 

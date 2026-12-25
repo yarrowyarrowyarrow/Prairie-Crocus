@@ -26,8 +26,10 @@
 //     one offered after another takes its place, so a slider dragged through six
 //     months builds the last;
 //   * **it is made ready first** (28g-ahead.js): the month that stands goes on
-//     moving until all that the new one is made of is there, and then the new
-//     one takes its place within a frame or two;
+//     moving until all that the new one is made of is there; then the new one is
+//     put together beside it, a little to a frame, and takes its place whole
+//     (V4.88, 28i-stands.js). One that is being put together is shown, though a
+//     newer was offered meanwhile, or a slider that is dragged would show none;
 //   * **a yard stands before its plants** (yardFirst). A window just opened has
 //     no month to go on showing, and what grows in a yard takes most of the time:
 //     its ground, its house and its fences are shown as soon as they are made.
@@ -47,6 +49,7 @@ const QUICK = {
   most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
+  rested: 150,              // ms the sliders have stood on a month before it is planned while another is put together
   glide: 220,               // ms the sun takes from one hour to the next
   slow: 500,                // ms from which a change is written to the debug log,
   lines: 60,                // so many times a run
@@ -126,7 +129,8 @@ function stepLight(now) {
 function landLight() { if (_qkGlide) stepLight(Infinity); }
 
 // ── a scene offered ─────────────────────────────────────────────────────────
-let _qkOffer = null;                     // {sc, at, wild}
+let _qkOffer = null;                     // {sc, at, wild, plan}
+let _qkMaking = null;                    // the one offered that is being put together (28i-stands.js): {…, stand}
 let _qkAfter = [];                       // what was asked for that wants the yard on its way, in order
 const QK_WANT_THE_YARD = ['permaSetCameraPreset', 'permaShowView', 'permaLookAtPlant', 'permaResetView',
   'permaSetWalkMode', 'permaSetBeeMode', 'permaSetBeeTargets', 'permaSetBeeTour', 'permaSetCinematic',
@@ -138,7 +142,7 @@ let _qkWatch = null;                     // the change being timed: {what, at, b
 let _qkBusyAt = -1e9;                    // when a frame last had more to do than to be drawn
 // For the count of the frame rate (28-adapt.js): when a scene was last being made, or made ready. While one
 // is, or its programs are waited for, that is now: a slow machine may be longer over a frame than the count is apart.
-function quickBusyAt() { return _qkOffer || _qkWatch || programsWanted() ? Infinity : _qkBusyAt; }
+function quickBusyAt() { return _qkOffer || _qkMaking || _qkWatch || programsWanted() ? Infinity : _qkBusyAt; }
 // The app's window works out what follows a picture once it is there (src/scene3d_settle_flow.py).
 function _qkShown() {
   if (typeof _bridge !== 'undefined' && _bridge && _bridge.sceneShown) _bridge.sceneShown();
@@ -192,19 +196,32 @@ function yardFirst(o) {
   _qkTimeThis('yard', o, t0);
 }
 
-// Build what was offered, now.
+// Build what was offered, now: all that is left of it to be done.
 function takeOffer() {
-  const o = _qkOffer;
+  const o = _qkOffer || _qkMaking;
   if (!o) return false;
+  if (o === _qkMaking) standFinish(o.stand);
   _qkOffer = null;
-  const what = _qkWhat(lastSceneObj, o.sc), t0 = performance.now();
+  _qkTake(o);
+  for (const [hook, args] of _qkAfter.splice(0)) hook.apply(window, args);
+  return true;
+}
+function _qkTake(o) {
+  const what = _qkWhat(lastSceneObj, o.sc), t0 = performance.now(), handed = o.stand && standHanded(o.stand);
   if (what === 'opening') o.sc.ease_growth = false;                      // (there is nothing for it to grow from)
   window.permaSetScene(o.sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
-  wantPrograms();
-  for (const [hook, args] of _qkAfter.splice(0)) hook.apply(window, args);
+  if (!handed) wantPrograms();           // (or its programs are there)
   _qkTimeThis(what, o, t0);
-  return true;
+}
+// What is being put together is not wanted any more; or it is, `again`, of other things.
+function _qkUnmake(again) {
+  const o = _qkMaking;
+  if (!o) return;
+  _qkMaking = null;
+  standDrop(o.stand);
+  o.stand = o.plan = null;
+  if (again && !_qkOffer) _qkOffer = o;
 }
 
 // Whether a new yard is shown before its plants, with `left` things of it to be made and `waited` ms gone by.
@@ -221,14 +238,22 @@ function oldFrameEvery(takes, behind) {
 // the new scene is made of, and the view has not moved.
 let _qkDrawn = 0, _qkCameras = false;
 function stepOffer(now) {
-  const o = _qkOffer;
+  const o = _qkOffer, making = _qkMaking;
   if (_qkGone) return false;             // there is nothing to make it with
   const gliding = !!_qkGlide;
   stepLight(now);
   // With a yard on its way, or in the app's own page, where one will be (chunks.js): once the sky has been drawn.
   if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
-  if (o || _qkWatch) _qkBusyAt = now;
+  if (o || making || _qkWatch) _qkBusyAt = now;
   if (_qkWatch) _qkTime(now);
+  stepStands();
+  if (making) {
+    // The threads begin on the next, if a hand has rested there, while the page puts this one together.
+    if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc);
+    else if (standStep(making.stand, now, aheadStill(now))) _qkTake(making);
+    if (o && o.plan) { o.plan.moved = now; _ahSend(); }
+    return false;
+  }
   if (!o) { if (aheadLook(now)) _qkBusyAt = now; return false; }
   if (!o.plan) {
     o.plan = aheadPlan(o.sc);
@@ -238,7 +263,9 @@ function stepOffer(now) {
   const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
   const nothing = !lastSceneObj || (_qkStandsBare() && still);           // on the screen that ought to move
   if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
-    takeOffer();
+    if (_qkNewYard(o.sc) || _qkStandsBare()) { takeOffer(); return false; }
+    _qkOffer = null; _qkMaking = o;
+    o.stand = standBegin(o.sc);
     return false;
   }
   if (models && yardComes(o.plan.left, now - o.at) && _qkNewYard(o.sc) && (o.sc.plants || []).length && aheadGroundMade(o.plan)) { yardFirst(o); return false; }
@@ -252,7 +279,7 @@ function stepOffer(now) {
 // card had drawn it.
 function _qkTimeThis(what, o, t0) {
   if (_qkWatch && _qkWatch.sync) renderer.getContext().deleteSync(_qkWatch.sync);     // (one overtaken by this)
-  _qkWatch = { what: what, at: o.at, build: performance.now() - t0, sync: null };
+  _qkWatch = { what: what, at: o.at, build: performance.now() - t0 + (o.stand ? o.stand.spent : 0), sync: null };
 }
 function _qkTime(now) {
   const w = _qkWatch, gl = renderer.getContext();
@@ -265,7 +292,7 @@ function _qkTime(now) {
   } else if (gl.getSyncParameter(w.sync, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - w.at < 60000) return;
   if (w.sync) gl.deleteSync(w.sync);
   _qkWatch = null;
-  if (!_qkOffer) _qkShown();
+  if (!_qkOffer && !_qkMaking) _qkShown();
   Object.assign(_qkTimes, { what: w.what, ms: Math.round(performance.now() - w.at), build: Math.round(w.build) });
   if (w.what === 'opening') _qkTimes.opened = _qkTimes.ms;
   if (w.what === 'yard') _qkTimes.yard = _qkTimes.ms;
@@ -280,14 +307,18 @@ function _qkTime(now) {
   if (typeof setScene !== 'function') return;
   window.permaSetScene = function (sc) {
     if (sc && sc.bounds && designGroup && sunMoved(lastSceneObj, sc)) { _qkLight(sc); return; }
-    if (sc !== lastSceneObj) _qkOffer = null;                            // asked for later than what waits
+    if (_qkMaking && _qkMaking.sc === sc) { standNext(_qkMaking.stand); _qkMaking = null; }      // it is there, or nearly
+    else {
+      if (sc !== lastSceneObj) _qkOffer = null;                          // asked for later than what waits
+      _qkUnmake(sc === lastSceneObj);
+    }
     _qkGlide = null;                                                     // (it is built in its own light)
     aheadForget();                                                       // what was likely next is another now
     holdPrograms();
     return setScene.apply(this, arguments);
   };
   window.permaSetWildlife = function () {
-    if (_qkOffer) { _qkOffer.wild = Array.from(arguments); return; }     // they live on the plants of the scene to come
+    if (_qkOffer || _qkMaking) { (_qkOffer || _qkMaking).wild = Array.from(arguments); return; }     // they live on the plants of the scene to come
     holdPrograms();
     return setWild.apply(this, arguments);
   };
@@ -296,7 +327,8 @@ function _qkTime(now) {
   window.permaOfferScene = function (sc) {
     if (!sc || !sc.bounds) return;
     _qkHooksWait();
-    if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkLight(sc, true); _qkShown(); return; }
+    if (designGroup && sunMoved(lastSceneObj, sc)) { _qkOffer = null; _qkUnmake(); _qkLight(sc, true); _qkShown(); return; }
+    if (_qkNewYard(sc)) _qkUnmake();
     if (_qkStandsBare()) {               // its sun moves at once, as any yard's does
       const bare = _qkBareOf(sc);
       if (sunMoved(_qkBare, bare)) { _qkBare = bare; _qkLight(bare, true); }
@@ -304,14 +336,14 @@ function _qkTime(now) {
     if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = true;      // it passes the years between by
     const o = _qkOffer = { sc: sc, at: performance.now(), wild: null };
     // A window that is covered draws no frames.
-    setTimeout(() => { if (_qkOffer === o && document.hidden && !_qkGone) takeOffer(); }, QUICK.hidden);
+    setTimeout(() => { if ((_qkOffer === o || _qkMaking === o) && document.hidden && !_qkGone) takeOffer(); }, QUICK.hidden);
   };
   // Another hour of what stands, and of what is on its way: `light` is its sun, and whether it is night
   // (src/scene_contract.py light_at). All of a slider's step but this is the same scene again.
   window.permaMoveLight = function (light) {
     const was = lastSceneObj;
     if (!light) return;
-    if (_qkOffer) Object.assign(_qkOffer.sc, light);
+    for (const o of [_qkOffer, _qkMaking]) if (o) Object.assign(o.sc, light);
     if (!designGroup || !was || !was.bounds) return;
     const sc = Object.assign({}, was, light);
     if (_qkStandsBare()) _qkBare = sc;
@@ -348,6 +380,7 @@ function _qkForgetCard() {
   _agCards++;
   _qkHeld.clear(); _ahFences.length = 0; _qkWatch = null; _hdReader = null; _qkCameras = false;
   aheadForget();
+  _qkUnmake(true); standsForget();
   if (_qkOffer) _qkOffer.plan = null;
   if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); designGroup = null; plantsGroup = null; }
   for (const c of [..._HAND_CARDS.values(), ..._WP_SHEETS.values()]) { c.geo.dispose(); c.mat.dispose(); }
@@ -377,7 +410,7 @@ if (typeof renderer !== 'undefined' && renderer) {
 // For the frame-rate readout (26-perf.js) and a probe.
 function quickNow() {
   return { change: _qkTimes.what, change_ms: _qkTimes.ms, build_ms: _qkTimes.build,
-           opened_ms: _qkTimes.opened, yard_ms: _qkTimes.yard, waiting: !!_qkOffer, programs: _qkHeld.size };
+           opened_ms: _qkTimes.opened, yard_ms: _qkTimes.yard, waiting: !!(_qkOffer || _qkMaking), programs: _qkHeld.size };
 }
 window.permaQuick = quickNow;
 window.takeOffer = takeOffer;

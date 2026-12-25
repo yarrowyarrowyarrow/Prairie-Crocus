@@ -737,21 +737,25 @@ function _hdLean(mesh, i, over) {
   mesh.setMatrixAt(i, _hdM);
 }
 
+function handClimbs(p) { return !!p.drawn && p.drawn.habit === 'climbing'; }
+function handLaid(p) {
+  const q = Object.create(p);
+  q.drawn = Object.assign({}, p.drawn, { habit: 'sprawling' });
+  return q;
+}
+
 // The kinds of made plant in `list` this month: {model, stage, v, mh, mw, surf, plants}
 // by key. One geometry each, one mesh, one sheet of pictures. (28g-ahead.js asks
-// too, for a scene that is not built yet.)
-function handBuckets(list, month, all, terrain) {
+// too, for a scene that is not built yet: `either`, for how its shrubs reach is not known.)
+function handBuckets(list, month, all, terrain, either) {
   const by = new Map();
+  if (either) list = list.concat(list.filter(handClimbs).map(handLaid));
   for (let p of list) {
     if (handSunk(p, month)) continue;
     const model = handModelFor(p);
     const [mh, mw] = _hdGrown(p);
     // A vine whose shrub is past its reach has nothing to hold, and lies down.
-    if (p.drawn && p.drawn.habit === 'climbing' && !_hdHolds(p, _hdStand(p, mh, mw)[1], p.x, p.y, all, terrain)) {
-      const q = Object.create(p);
-      q.drawn = Object.assign({}, p.drawn, { habit: 'sprawling' });
-      p = q;
-    }
+    if (!either && handClimbs(p) && !_hdHolds(p, _hdStand(p, mh, mw)[1], p.x, p.y, all, terrain)) p = handLaid(p);
     const stage = model.stage(p, month);
     const v = indHash(p) % (model.variants || 2);
     // Its leaves' surface is the catalogue's, and where that is blank what its photographs show (`skin`, on the model).
