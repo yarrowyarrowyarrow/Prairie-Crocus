@@ -71,11 +71,13 @@ const apart = async (a, b) => { const [p, q] = await Promise.all([a, b].map(asyn
 // How many drawings a frame is, its shadows with it.
 const calls = () => { const had = renderer.info.autoReset; renderer.info.autoReset = false; renderer.info.reset(); t += 100; viewLoop(t); const n = renderer.info.render.calls; renderer.info.autoReset = had; return n; };
 
+const settle = async () => { run(1); await wait(CASTS.again + 200); run(1); };        // (the last lot of a month was handed to the card a moment ago: it has just moved)
+
 await put(all.july, 'July'); permaShowView('street');
 await put(null, 'its programs');
 
 // 1. A yard that stands still, looked at from here and there.
-run(2); out.stands = run(4); out.looks = run(3, 100, () => { controls.target.x += 0.6; camera.position.x += 1.2; });
+await settle(); out.stands = run(4); out.looks = run(3, 100, () => { controls.target.x += 0.6; camera.position.x += 1.2; });
 CASTS.on = false; const drew = calls(); CASTS.on = true; run(2); out.calls = [calls(), drew];
 out.places = { july: places() };
 CASTS.sure = 0; out.sure = run(2); CASTS.sure = 1e9; out.sure.after = sure;
@@ -134,7 +136,6 @@ out.markers = { flowers: beeBeacons.length, drawings: beaconGroup.children.lengt
 
 // 6. Another hour, another month, and a shrub pulled out.
 await put(all.evening, 'the evening'); landLight(); run(1); out.evening = run(3);
-const settle = async () => { run(1); await wait(CASTS.again + 200); run(1); };        // (the last lot of a month was handed to the card a moment ago: it has just moved)
 await put(all.august, 'August'); await settle(); out.august = run(3); out.places.august = places(); out.light.august = 0; designGroup.traverse((o) => { if (o.layers.mask === 1 << CASTS_ONLY) out.light.august++; });
 { const shrub = all.august.plants.filter((p) => /shrub/.test(p.plant_type || '')).sort((a, b) => b.height_m - a.height_m)[0];
   await put(Object.assign({}, all.august, { of: 2, plants: all.august.plants.filter((p) => p !== shrub) }), 'one pulled out'); await settle(); out.pulled = run(2); out.places.pulled = places(); }

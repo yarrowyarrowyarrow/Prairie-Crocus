@@ -63,6 +63,7 @@ def _run(scene, tail, extra=""):
         _consts("_WALK_LINES", "_WALK_LINE_MIN_M"),
         extra,
         _function("standing", "01-core.js"),
+        _function("takesRoom", "01-core.js"),
         _function("buildWalkObstacles", "08-modes.js"),
         _function("ringNearest", "08-modes.js"),
         _function("resolveWalkCollision", "08-modes.js"),
