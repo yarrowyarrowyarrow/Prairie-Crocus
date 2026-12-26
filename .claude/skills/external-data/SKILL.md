@@ -55,7 +55,10 @@ The User-Agent is one string, `http_utils.user_agent()`
 the map's tiles (V3.31, FN-6). It kept the pre-rebrand `PermaDesign/1.0` until
 then "for providers' allow-lists", but no provider has an entry for it. Import
 `_USER_AGENT` from `http_utils`; never write a copy. A new host goes in
-`src/services.py` with its credit, or `tests/test_services.py` fails.
+`src/services.py` with its credit, or `tests/test_services.py` fails. What it is
+sent goes there too, and **into the privacy words, which are the owner's to
+change: ask first**, also when a service already there is to be asked for
+something new (V5.06's draft had missed Open-Meteo's heights that way).
 
 ### Timeout discipline
 

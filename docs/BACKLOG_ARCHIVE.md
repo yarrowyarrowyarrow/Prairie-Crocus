@@ -439,6 +439,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.06
+
+*Group AD, before the app is shared: the words V5.05 drafted, approved the same day. [The plan](plans/V5.06-the-privacy-words.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F423**~~ | ✅ **Shipped in V5.06** ([plan](plans/V5.06-the-privacy-words.md)). The privacy words the owner approved, the same in *About*, *Where This Data Came From*, the README, the guide and the download page: `services.PRIVACY`, its copies held to it by `tests/test_public_pages.py`, a new service held to the words and the words to the owner's own note by `tests/test_services.py`; seven lines of the list of services mended. Left: two names the words leave out, the owner's to add | S | Low | P9 |
+
 ### Shipped in V5.05
 
 *Group AD, before the app is shared (the V5.04 review); the rest of it is open in the backlog. [The plan](plans/V5.05-four-fixes-before-it-is-shared.md).*

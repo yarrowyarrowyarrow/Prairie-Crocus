@@ -1115,10 +1115,10 @@ at 150%. Every measurement in the plans was made at 100%.
   - Should see: the whole window on the screen you have.
   - Wrong if: the app runs and no window can be found.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md)
-- [ ] **At 150% on the laptop alone, open each of these: Help → How to Plan Your Yard; Help → Where This Data Came From…; start screen → Lessons; Design → Overview → See it in 3D.**
+- [ ] **At 150% on the laptop alone, open each of these: Help → About / Version (longer since V5.06); Help → How to Plan Your Yard; Help → Where This Data Came From…; start screen → Lessons; Design → Overview → See it in 3D.**
   - Should see: each window whole, its last button in view above the taskbar.
   - Wrong if: a window's foot is under the taskbar or below the screen.
-  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md)
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md), [V5.06](plans/V5.06-the-privacy-words.md)
 - [ ] **Example yard → 3D window at the size it opens → look at the two rows of the strip, then narrow the window until the doors become signs.**
   - Should see: every door and tool readable and whole; narrow, the doors keep their signs and the rest goes under ».
   - Wrong if: a button's words are cut, rows wrap or overlap, or a tool vanishes with no » to find it under.
