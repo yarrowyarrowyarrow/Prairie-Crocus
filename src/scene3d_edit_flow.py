@@ -332,7 +332,7 @@ def on_plant_requested(win, x: float, y: float,
         pid, name, lat, lng, placement_group_id=group_id,
         # The year on the slider is when this went in the ground, so it grows
         # from nursery stock rather than appearing as mature as its neighbours
-        # (V2.44, src/scene3d.effective_age).
+        # (V2.44, src/scene3d.first_summer).
         planted_year=int(win._year.value()))
     _resync(win, main)
     _say(win, plant_consequence(record))

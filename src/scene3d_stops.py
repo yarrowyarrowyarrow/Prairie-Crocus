@@ -36,7 +36,7 @@ _ORDINALS = (
 _MONTHS = ("", "January", "February", "March", "April", "May", "June", "July",
            "August", "September", "October", "November", "December")
 
-#: Year 0 is the design fully grown (``scene3d.effective_age``, on purpose):
+#: Year 0 is the design fully grown (``scene3d.summers_standing``, on purpose):
 #: every plant at its grown size, none lost. Said in those words everywhere.
 FULLY_GROWN = "Fully grown"
 

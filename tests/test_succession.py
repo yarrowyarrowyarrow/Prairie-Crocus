@@ -57,6 +57,16 @@ class TestRole(unittest.TestCase):
             successional_role({"plant_type": "tree", "years_to_maturity": 8}),
             "mid")
 
+    def test_a_tree_that_grows_fast_is_no_climax_species_for_taking_long(self):
+        """V4.99: at their real pace every tree takes decades. A cottonwood is
+        25 m tall and 75 years about it, and a woodland does not end as one."""
+        self.assertEqual(
+            successional_role({"plant_type": "tree", "years_to_maturity": 75,
+                               "growth_rate": "fast"}), "mid")
+        self.assertEqual(
+            successional_role({"plant_type": "tree", "years_to_maturity": 75,
+                               "growth_rate": "moderate"}), "climax")
+
     def test_plain_herb_is_mid(self):
         self.assertEqual(successional_role({"plant_type": "herb"}), "mid")
 
@@ -91,6 +101,12 @@ class TestPresence(unittest.TestCase):
         self.assertLess(early, late)
         self.assertEqual(late, 1.0)
         self.assertGreaterEqual(early, 0.2)                         # never invisible
+
+    def test_a_climax_tree_is_up_by_its_twentieth_summer(self):
+        """V4.99: a spruce takes a hundred years to grow, and coming up over
+        all of them would leave it a ghost on the map for its first eighty."""
+        self.assertEqual(presence_factor("climax", 20, 100), 1.0)
+        self.assertAlmostEqual(presence_factor("climax", 10, 100), 0.5)
 
     def test_mid_constant(self):
         self.assertEqual(presence_factor("mid", 5, 5), 1.0)

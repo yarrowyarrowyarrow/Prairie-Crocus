@@ -492,11 +492,14 @@ class InThe3D(unittest.TestCase):
         self.assertLess(now["Wild Bergamot"], 1.0)
 
     def test_a_staged_tree_goes_in_as_nursery_stock(self):
+        """As tall as it is sold, in its own first summer, whichever year of
+        the plan that is (V4.99)."""
+        from src.woody_growth import START_M
         py.apply(self.project, self.store,
                  py.split(self.project, 3, get_plant=_PLANTS.get))
         tree = next(p for p in self._scene(1)["plants"]
                     if p["common_name"] == "Trembling Aspen")
-        self.assertAlmostEqual(tree["scale_factor"], 6 / 20, places=3)
+        self.assertAlmostEqual(tree["height_m"], START_M["leafy"], places=2)
 
     def test_the_line_over_the_picture_says_so(self):
         core = (_ROOT / "html" / "scene3d" / "01-core.js").read_text(

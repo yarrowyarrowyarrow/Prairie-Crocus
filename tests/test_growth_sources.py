@@ -77,6 +77,18 @@ class TheBand(unittest.TestCase):
                          "")
 
 
+    def test_a_tree_has_no_band(self):
+        """V4.99: the sources give its height at twenty years, which says more
+        than a word for its rate (tests/test_woody_growth.py)."""
+        oak = dict(_plant("Quercus macrocarpa", "moderate", 120),
+                   plant_type="tree", mature_height_meters=18.0)
+        self.assertIsNone(G.band(oak))
+        self.assertEqual(G.years_text(oak), "100 or more")
+        self.assertEqual(G.years_text(dict(oak, years_to_maturity=80)), "80")
+        self.assertTrue(G.source_words(oak).startswith(
+            "Twenty years after planting"))
+
+
 class OnThePage(unittest.TestCase):
 
     def setUp(self):

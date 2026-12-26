@@ -46,7 +46,8 @@ _FAKE_PLANTS = {
         "fruit_color": "#46295e"},
     # Regeneration fixtures: a fast deciduous overstory, a full-sun forb it shades
     # out, and a self-seeding native that colonises the gap.
-    7: {"plant_type": "tree", "years_to_maturity": 12, "growth_curve": "fast_early",
+    7: {"plant_type": "tree", "years_to_maturity": 25, "growth_curve": "fast_early",
+        "growth_rate": "fast",
         "mature_height_meters": 11.0, "mature_canopy_m": 8.0,
         "deciduous_evergreen": "deciduous", "common_name": "Aspen"},
     8: {"plant_type": "wildflower", "years_to_maturity": 2, "growth_curve": "steady",
@@ -201,11 +202,14 @@ class TestSceneBasics(unittest.TestCase):
             plant_feature({"plant_id": 1, "common_name": "Tree",
                            "lat": _LAT, "lng": _LNG}),
         ])
+        from src.scene3d import plant_3d_state
         mature = build_scene(proj, year=0, get_plant=_get_plant)["plants"][0]
         young = build_scene(proj, year=10, get_plant=_get_plant)["plants"][0]
+        state = plant_3d_state(_get_plant(1), _LAT, _LNG, 10)
         self.assertEqual(mature["height_m"], 10.0)
-        self.assertEqual(young["height_m"], 5.0)    # linear, 10/20 years
-        self.assertEqual(young["canopy_m"], 3.0)
+        self.assertEqual(young["height_m"], state["height_m"])
+        self.assertEqual(young["canopy_m"], state["canopy_m"])
+        self.assertLess(young["height_m"], 5.0)     # ten summers in (V4.99)
         self.assertEqual(mature["plant_type"], "tree")
 
     def test_regeneration_recruits_fill_gaps(self):
@@ -223,14 +227,14 @@ class TestSceneBasics(unittest.TestCase):
                            "lat": _LAT + n8, "lng": _LNG}),
         ])
         young = build_scene(proj, year=1, get_plant=_get_plant)["plants"]
-        mature = build_scene(proj, year=25, get_plant=_get_plant)["plants"]
+        mature = build_scene(proj, year=40, get_plant=_get_plant)["plants"]
         # Nothing recruited before anything died.
         self.assertFalse(any(p.get("recruit") for p in young))
         # The forb has been shaded out (opacity 0) and a recruit has grown in.
         forb = next(p for p in mature if p["common_name"] == "Sun forb")
         self.assertEqual(forb["health_state"], "dead")
         recruits = [p for p in mature if p.get("recruit")]
-        self.assertTrue(recruits, "the gap should be colonised by year 25")
+        self.assertTrue(recruits, "the gap should be colonised by year 40")
         self.assertEqual(recruits[0]["plant_type"], "wildflower")
         # It renders as a real (young, healthy) plant, not a ghost.
         self.assertEqual(recruits[0]["health_state"], "healthy")
@@ -340,9 +344,11 @@ class TestSceneBasics(unittest.TestCase):
         ])
         mature = build_scene(proj, year=0, get_plant=_get_plant)["plants"][0]
         young = build_scene(proj, year=10, get_plant=_get_plant)["plants"][0]
-        # year 0 = mature reference (full size); year 10 of 20 = half-grown.
+        # year 0 = mature reference (full size); it is its height's share.
         self.assertEqual(mature["scale_factor"], 1.0)
-        self.assertEqual(young["scale_factor"], 0.5)
+        self.assertAlmostEqual(young["scale_factor"],
+                               young["height_m"] / mature["height_m"], places=3)
+        self.assertTrue(0.1 < young["scale_factor"] < 0.6)
         # No spread_habit on the fake plant → no colony widening or spread.
         self.assertEqual(mature["spread_factor"], 1.0)
         self.assertEqual(mature["spread_rate"], 0.0)
