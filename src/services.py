@@ -10,14 +10,19 @@ OpenStreetMap's ODbL), and ``tests/test_services.py`` reads every host a URL in
 ``src/`` or the map's scripts points at and fails on one that is neither here
 nor in :data:`NOT_ASKED`, so a new service cannot arrive uncredited.
 
-:data:`PRIVACY` is the paragraph About shows: what leaves the computer, and
-that nothing else does.
+:data:`PRIVACY` is the promise: what leaves the computer, and that nothing else
+does, in words the owner approved (V5.06, F423). About and *Where Prairie
+Crocus's data comes from* show it through :func:`privacy_html`; the README, the
+guide and the page the installers come from each hold a copy, which
+``tests/test_public_pages.py`` keeps the same word for word.
 
 Qt-free.
 """
 
 from __future__ import annotations
 
+import html
+import re
 from typing import NamedTuple
 
 
@@ -27,45 +32,57 @@ class Service(NamedTuple):
     used_for: str
     credit: str           # what the provider asks to be said, or the licence
     sent: str             # what the app sends it
+    said_as: str = ""     # what PRIVACY calls it ("": sent nothing about you)
 
 
 SERVICES: tuple = (
     Service("Open-Meteo", ("api.open-meteo.com", "archive-api.open-meteo.com"),
             "elevation, climate history, wind",
             "Weather data by Open-Meteo.com (CC BY 4.0)",
-            "the pin's coordinates"),
+            "the pin's coordinates; and, for the height of the ground, points "
+            "round the pin and across the yard",
+            "Open-Meteo"),
     Service("OpenStreetMap address search (Nominatim)",
             ("nominatim.openstreetmap.org",),
             "finding your address",
             "© OpenStreetMap contributors (ODbL)",
-            "the address you type, when you press Find"),
+            "the address you type, when you press Find; and a yard you click "
+            "on the map, to look up its address",
+            "OpenStreetMap's address search"),
     Service("OpenStreetMap map tiles", ("tile.openstreetmap.org",),
             "the street map",
             "© OpenStreetMap contributors (ODbL)",
-            "the part of the map on screen"),
+            "the part of the map on screen",
+            "The map's tile servers"),
     Service("Overpass API", ("overpass-api.de", "overpass.private.coffee",
                              "overpass.kumi.systems"),
             "buildings, trees and roads near the yard (Scan this area, when "
             "the map tiles do not answer)",
             "© OpenStreetMap contributors (ODbL)",
-            "a box around the yard, when you ask"),
+            "a box around the yard, when you ask",
+            "Overpass"),
     Service("OpenFreeMap", ("tiles.openfreemap.org",),
             "buildings and streets for Scan this area (asked first since "
             "V3.95), read off OpenStreetMap's map tiles",
             "OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors "
             "(ODbL)",
-            "which map tiles hold the yard, when you ask"),
+            "which map tiles hold the yard, when you ask",
+            "OpenFreeMap"),
     Service("Esri basemaps (World Topographic Map, World Imagery)",
             ("server.arcgisonline.com",),
-            "the street map and the satellite view; trees for Scan this area "
-            "when the canopy map cannot be reached",
+            "the street map and the satellite view; for Scan this area where "
+            "no city survey measured the trees, the satellite photo of the "
+            "yard, to tell its evergreens from the rest",
             "Powered by Esri. Imagery: Esri, Maxar, Earthstar Geographics and "
             "the GIS User Community",
-            "the part of the map on screen"),
+            "the part of the map on screen; for that scan, which tiles of the "
+            "photo hold the yard",
+            "The map's tile servers"),
     Service("ISRIC SoilGrids", ("rest.isric.org",),
             "soil, when the offline soil pack is not downloaded",
             "SoilGrids by ISRIC – World Soil Information (CC BY 4.0)",
-            "the pin's coordinates"),
+            "the pin's coordinates",
+            "SoilGrids"),
     Service("Agriculture and Agri-Food Canada",
             ("agriculture.canada.ca",),
             "the offline soil pack (Soil Landscapes of Canada), when you "
@@ -73,36 +90,43 @@ SERVICES: tuple = (
             "Open Government Licence – Canada",
             "nothing about you: one download"),
     Service("Natural Resources Canada (HRDEM)", ("datacube.services.geo.ca",),
-            "detailed elevation (advanced)",
+            "the height of the ground in detail, where it has surveyed it",
             "Open Government Licence – Canada",
-            "a box around the yard, when you ask"),
+            "a box around the yard",
+            "Natural Resources Canada"),
     Service("City of Edmonton Open Data",
             ("data.edmonton.ca", "api.us.socrata.com"),
-            "0.5 m contours and the bare ground of the City's LiDAR survey "
-            "of June 2025, for the slope and water maps (advanced); for Scan "
-            "this area, the same survey (roof heights, tree crowns), its tree "
-            "inventory (names) and its tree canopy map (evergreen or not)",
+            "the height of the ground in Edmonton: 0.5 m contours, and for "
+            "the slope and water maps the bare ground of the City's LiDAR "
+            "survey of June 2025; for Scan this area, the same survey (roof "
+            "heights, tree crowns), its tree inventory (names) and its tree "
+            "canopy map (evergreen or not)",
             "City of Edmonton Open Data Licence",
-            "a box around the yard, when you ask (for the LiDAR, which 512 m "
-            "square of the survey holds it)"),
+            "a box around the yard (for the LiDAR, which 512 m square of the "
+            "survey holds it)",
+            "City of Edmonton"),
     Service("Meta and WRI canopy height", (
                 "dataforgood-fb-data.s3.amazonaws.com",),
             "trees for Scan this area where no city LiDAR measured them",
             "High Resolution Canopy Height Maps by Meta and WRI (CC BY 4.0)",
-            "nothing about you: map tiles near the yard"),
+            "which part of its map holds the yard, when you ask",
+            "Meta's canopy map"),
     Service("iNaturalist", ("inaturalist-open-data.s3.amazonaws.com",),
-            "plant photographs",
+            "photographs of the plants and the animals",
             "each photograph's own credit and licence, shown with it",
-            "nothing about you: the photograph's address"),
+            "which photographs you are shown",
+            "iNaturalist's photo store"),
     Service("Mapbox", ("api.mapbox.com",),
             "satellite imagery with your own token (advanced, off unless "
             "you add one)",
             "© Mapbox, © OpenStreetMap",
-            "the part of the map on screen, under your own account"),
+            "the part of the map on screen, under your own account",
+            "The map's tile servers"),
     Service("GitHub", ("api.github.com",),
             "Check for Updates",
             "",
-            "nothing about you: asks for the latest release"),
+            "nothing about you: asks for the latest release",
+            "GitHub"),
 )
 
 #: Hosts a URL in the code names that the app does not ask while you use it:
@@ -129,17 +153,34 @@ NOT_ASKED: dict = {
                                        "the app (growth rates, V4.19)",
 }
 
-#: About's paragraph (FN-5, §4): what leaves the computer.
+#: The title of the words below, wherever they stand.
+PRIVACY_TITLE = "What leaves your computer"
+
+#: What leaves the computer, as the owner approved it, word for word, on
+#: 26 December 2026 (docs/feedback/2026-12-26-use-the-privacy-words.txt). It is
+#: their promise: ask before changing a word of it, and change every copy with
+#: it (the README, data/guide.md, both release workflows). In Markdown, as the
+#: copies are, so that they can be the same.
 PRIVACY = (
-    "What leaves your computer: the address you type goes to OpenStreetMap's "
-    "address search when you press Find; your yard's pin goes to Open-Meteo "
-    "and SoilGrids for its climate and soil, and the map's tile servers see "
-    "the part of the map on screen. When you ask, a box around your yard goes "
-    "to OpenFreeMap for the map tiles around it (or, when they do not answer, "
-    "to Overpass), the City of Edmonton, Natural Resources Canada, or Meta's "
-    "canopy map where the City's survey does not reach. Nothing "
-    "else leaves: there is no account, no analytics, and feedback is sent "
-    "only when you send it. Photographs you add have their location removed.")
+    "The address you type goes to OpenStreetMap's address search when you "
+    "press Find. A yard you click on the map goes there too, to look up its "
+    "address. Your yard's pin goes to Open-Meteo and SoilGrids, for its "
+    "climate, wind and soil. A box around your yard goes to the City of "
+    "Edmonton or Natural Resources Canada, for the height of its ground. The "
+    "map's tile servers see the part of the map on screen, and iNaturalist's "
+    "photo store sees which photographs you are shown. **Scan this area** "
+    "also sends the box to OpenFreeMap (or to Overpass, when that does not "
+    "answer), and to Meta's canopy map where the City has no survey. **Check "
+    "for Updates** asks GitHub for the newest version. Nothing else is sent: "
+    "there is no account, no analytics, and feedback goes only when you send "
+    "it. A photograph you add has its location removed.")
+
+
+def privacy_html() -> str:
+    """The title and the words for a window that shows rich text, what is
+    bold in them bold."""
+    words = html.escape(f"**{PRIVACY_TITLE}.** {PRIVACY}", quote=False)
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", words)
 
 
 def hosts() -> set:

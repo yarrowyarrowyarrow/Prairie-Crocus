@@ -21,7 +21,7 @@ from tests._support import parsed, temp_db  # noqa: E402
 
 temp_db()
 
-from src import guide  # noqa: E402
+from src import guide, services  # noqa: E402
 
 LATEST = ("https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases/"
           "latest")
@@ -130,6 +130,36 @@ class TestTheDownload(unittest.TestCase):
     def test_the_page_says_where_the_app_is_for(self):
         first = release_notes(WORKFLOWS[0]).splitlines()[0]
         self.assertIn("Edmonton", first)
+
+
+class TestThePrivacyWords(unittest.TestCase):
+    """What leaves the computer, in the words the owner approved, the same
+    wherever a person reads them (F423, V5.06). The four places had four
+    versions, and none named all that the app asks."""
+
+    TOLD = f"**{services.PRIVACY_TITLE}.** {services.PRIVACY}"
+
+    def test_the_readme_and_the_page_with_the_downloads(self):
+        for name, text in (("README.md", read("README.md")),
+                           *((w, release_notes(w)) for w in WORKFLOWS)):
+            with self.subTest(name):
+                said = [line for line in text.splitlines()
+                        if services.PRIVACY_TITLE in line]
+                self.assertEqual(len(said), 1)
+                self.assertTrue(
+                    said[0].startswith(self.TOLD + " "),
+                    f"{name}'s privacy words are not services.PRIVACY's: the "
+                    "owner approved one set, so change every copy or none")
+
+    def test_the_guide(self):
+        """Under a heading of its own, so they do not say the title again."""
+        self.assertIn(f"\n## {services.PRIVACY_TITLE}\n\n"
+                      f"{services.PRIVACY} ", read("data/guide.md"))
+
+    def test_no_page_still_says_the_old_ones(self):
+        for name in PAGES + WORKFLOWS:
+            with self.subTest(name):
+                self.assertNotIn("othing else leaves", read(name))
 
 
 class TestTheMenus(unittest.TestCase):

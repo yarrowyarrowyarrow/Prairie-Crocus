@@ -1,15 +1,25 @@
 """
-tests/test_services.py — every outside service is credited, and the app says
-who it is (FN-5, FN-6; V3.31; docs/homeowner/10-finishing.md §4).
+tests/test_services.py — every outside service is credited, the app says who it
+is (FN-5, FN-6; V3.31; docs/homeowner/10-finishing.md §4), and the promise about
+what leaves the computer is the owner's and names everyone it goes to (F423,
+V5.06). That each public page says the same words is
+tests/test_public_pages.py's.
 """
 
+import glob
+import html
 import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+
+from tests._support import temp_db  # noqa: E402
+
+temp_db()                               # the list of sources counts the plants
 
 from src import services  # noqa: E402
 
@@ -61,9 +71,54 @@ class EveryServiceIsCredited(unittest.TestCase):
                       "© OpenStreetMap contributors", "SoilGrids by ISRIC"):
             self.assertIn(words, text)
 
-    def test_the_privacy_paragraph(self):
+
+class ThePrivacyWords(unittest.TestCase):
+
+    def test_what_they_promise(self):
         for words in ("address you type", "no analytics", "location removed"):
             self.assertIn(words, services.PRIVACY)
+
+    def test_they_name_everyone_who_is_sent_something(self):
+        for s in services.SERVICES:
+            with self.subTest(s.name):
+                if s.said_as:
+                    self.assertIn(s.said_as, services.PRIVACY)
+                else:
+                    self.assertTrue(
+                        s.sent.startswith("nothing about you"),
+                        "say in said_as what the privacy words call it; if "
+                        "they do not name it, the owner has to approve that")
+
+    def test_a_word_changes_only_with_the_owners_yes(self):
+        """The words as they stand are quoted in a note of the owner's."""
+        words = f"**{services.PRIVACY_TITLE}.** {services.PRIVACY}"
+        notes = []
+        for path in glob.glob(os.path.join(ROOT, "docs", "feedback", "*.txt")):
+            with open(path, encoding="utf-8") as fh:
+                notes.append(" ".join(fh.read().split()))
+        self.assertTrue(any(words in note for note in notes),
+                        "services.PRIVACY is the owner's promise: ask them, "
+                        "and keep their answer in docs/feedback/")
+
+    def test_a_window_shows_them_with_their_bold(self):
+        shown = services.privacy_html()
+        for words in ("What leaves your computer.", "Scan this area",
+                      "Check for Updates"):
+            self.assertIn(f"<b>{words}</b>", shown)
+        self.assertEqual(
+            html.unescape(re.sub("</?b>", "", shown)),
+            f"{services.PRIVACY_TITLE}. " + services.PRIVACY.replace("**", ""))
+
+    def test_about_and_the_list_of_sources_show_them(self):
+        try:
+            from src import data_sources_flow
+            from src.controllers import update_flow
+        except ImportError as exc:
+            self.skipTest(f"needs PyQt6: {exc}")
+        self.assertIn(services.privacy_html(), data_sources_flow._body_html())
+        with mock.patch.object(update_flow.QMessageBox, "information") as box:
+            update_flow.UpdateFlowController(None)._on_about()
+        self.assertIn(services.privacy_html(), box.call_args.args[2])
 
 
 class TheAppSaysWhoItIs(unittest.TestCase):

@@ -773,5 +773,5 @@ def _graphics_line() -> str:
 
 def _privacy() -> str:
     """About's paragraph on what leaves the computer (V3.31, FN-5)."""
-    from src.services import PRIVACY
-    return PRIVACY
+    from src.services import privacy_html
+    return privacy_html()
