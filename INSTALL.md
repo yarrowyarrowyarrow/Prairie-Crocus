@@ -19,38 +19,31 @@ one-click installer or running from source. Pick the section that matches you:
 No Python, no command line.
 
 ### 1. Download
-Go to the project's **Releases** page (GitHub → "Releases" on the right sidebar)
-and download **`PrairieCrocus-Installer.exe`** from the latest release. If the
-release only ships `SiteAndPattern-Windows.zip`, use the [zip fallback](#windows-zip-fallback).
+Open the [latest release](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases/latest)
+and download **`PrairieCrocus-V…-Setup.exe`** (the `V…` is the version).
 
 ### 2. Install
-1. Double-click **`PrairieCrocus-Installer.exe`** in Downloads.
+1. Double-click it in Downloads.
 2. Windows SmartScreen may warn ("Windows protected your PC"). Click
    **More info → Run anyway** — this appears only because the installer isn't
    code-signed; the file is safe.
-3. Click **Next** through the screens (the default install folder is fine; leave
-   **Create desktop shortcut** checked), then **Install → Finish**.
+3. Click **Install** (the folder it offers is fine), then **Finish**.
 
 ### 3. Launch
-Double-click the **Prairie Crocus** desktop icon, or find it in the Start menu.
-The first launch takes 5–10 seconds while the plant database is set up (one time).
-
-### Windows zip fallback
-If the release only has `SiteAndPattern-Windows.zip`:
-1. Right-click the zip → **Extract All…** → choose your Desktop.
-2. Open the extracted **Prairie Crocus** folder.
-3. Double-click **`SiteAndPattern.exe`**. No installation needed — keep the whole
-   folder together.
+It opens when the installer finishes. After that, double-click the **Prairie
+Crocus** icon on the desktop, or find it in the Start menu. The first launch takes
+5–10 seconds while the plant database is set up (one time).
 
 ---
 
 ## macOS — `.dmg`
 
-You'll receive one file: **`PrairieCrocus.dmg`**. Big Sur (macOS 11) and newer
-are supported.
+Download **`PrairieCrocus-V….dmg`** from the
+[latest release](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases/latest).
+Big Sur (macOS 11) and newer are supported.
 
 ### 1. Install
-1. Double-click **`PrairieCrocus.dmg`**.
+1. Double-click it in Downloads.
 2. Drag the **Prairie Crocus** icon onto the **Applications** folder in the window.
 3. Eject the disk image.
 
@@ -152,20 +145,24 @@ Open Prairie Crocus → **Help → Check for Updates…**:
   in place (any local edits to the source are set aside safely with `git stash`
   first) and offers to restart.
 
-You can also pick a specific version under **Help → Switch to a specific
-version…**.
+To go back to an older version, download its installer from the
+[releases page](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases).
 
 ### From source — terminal
+Each version is a branch of its own, so `git pull` on `main` does not bring the
+newest. The first line `git branch` prints is the one to switch to:
+
 ```bash
 cd Prairie-Crocus      # Site-and-Pattern, if you cloned before the rename
-git pull
-source venv/bin/activate
+git fetch origin
+git branch -r --list "origin/V*" --sort=-version:refname
+git switch V5.05                  # the first name printed, without "origin/"
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt   # usually a no-op
 python main.py
 ```
-If `git pull` complains about local changes: `git stash` → `git pull` →
-`git stash pop` to keep your edits, or `git checkout -- .` then `git pull` to
-discard them. (`git status` first if unsure.)
+If `git switch` complains about local changes, set them aside with `git stash`
+first and bring them back with `git stash pop` after.
 
 On the first launch after an update, the database may take a few extra seconds to
 apply schema migrations and reseed new plant communities. That's normal.
@@ -180,14 +177,15 @@ you to close it and click **Retry**.
 
 ## Where your files live
 
-- **Designs** save wherever you choose with **File → Save** (`.geojson` files).
+- **Designs**: **File → Save** keeps them in a `saves` folder inside the folder
+  below, and the start screen lists them; **File → Save As…** puts one anywhere you
+  like (`.perma.geojson` files).
 - **Plant database** lives in the per-user data folder, **not** in the install
   directory, so it survives reinstalls:
   - Windows: `%APPDATA%\Site & Pattern\permadesign.db`
   - macOS: `~/Library/Application Support/Site & Pattern/permadesign.db`
   - Linux: `~/.local/share/Site & Pattern/permadesign.db`
 
-  Deleting it forces a fresh seed on next launch. Settings live alongside it.
   The folder is still called **Site & Pattern**, the app's name until V3.68:
   it was left alone so nobody's designs had to move.
 

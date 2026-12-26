@@ -4,16 +4,27 @@
 
 Prairie Crocus is a free desktop app for Windows and macOS. It needs no account, and your designs stay on your computer.
 
+![A front yard in its fifth July, drawn in 3D: wild bergamot, fireweed and blanketflower fill the bed beside the front walk](docs/img/readme/example-yard-in-3d.jpg)
+
+<p align="center">
+  <img src="docs/img/readme/example-yard-overview.jpg" width="43%" alt="The Overview: what flowers from March to October, and 455 kinds of wildlife recorded as eating the yard's plants">
+  <img src="docs/img/readme/example-yard-printed-plan.png" width="55%" alt="A page of the printed plan: the lot drawn to scale, with a key to its beds and how tall their plants grow">
+</p>
+
+*The example yard, which the start screen opens: in 3D, on the Overview, and on paper.*
+
+<sub>Photographs in the Overview, cropped: Clouded Sulphur © Jimmy Dee, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); American Goldfinch by Glenn Berry, CC0; Golden Northern Bumble Bee © John Baker, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); all from iNaturalist.</sub>
+
 ---
 
 ## What it does
 
-- **250 plants native to Edmonton.** Every plant the app offers is native within 50 km of the city, checked against herbarium collections and the national plant database (VASCAN). Each one has credited photographs, a page that opens with why to plant it and what it feeds, and the Edmonton native-plant nurseries to buy it from.
+- **233 plants native to Edmonton.** Every plant the app offers is native within 50 km of the city, checked against herbarium collections and the national plant database (VASCAN). Each one has credited photographs and a page that opens with why to plant it and what it feeds. For the 69 on a local nursery's list, it says which nursery.
 - **Plan my yard.** One button fills your beds in layers, from tall plants to groundcover. Plants go in drifts and repeated groups, with the tall ones placed behind the short ones as seen from your paths and windows. The planner reads the shade on your lot, keeps off lawns, paths and patios, and **Try another** gives you a different plan.
 - **Your lot, measured.** **Scan this area** finds the buildings and trees on and around your lot from OpenStreetMap and the City of Edmonton's 2025 LiDAR survey: real roof heights, each tree's height and crown, and the City's own name for the trees it looks after. You review what it found before it goes on the map.
 - **Sun, shade and water.** A shade map for any day and hour of the year. Water runs off your roofs and downspouts, around buildings and downhill. Rain gardens and rain barrels are planted for the wet ground they make.
-- **What your yard feeds.** The Overview tells you which bees, butterflies, moths and birds the plan supports, drawn from over 7,000 documented plant–animal links. It also shows what flowers month by month, how full the beds are, and how much work the yard will take.
-- **A 3D preview.** Walk around the design in 3D, lit by the sun for the month and hour you pick, and grown to the year you choose. Each of the 250 plants is modelled from its photographs.
+- **What your yard feeds.** The Overview tells you which bees, butterflies, moths and birds the plan supports, drawn from over 4,600 documented links between these plants and the animals that use them. It also shows what flowers month by month, how full the beds are, and how much work the yard will take.
+- **A 3D preview.** Walk around the design in 3D, lit by the sun for the month and hour you pick, and grown to the year you choose. Each of the 233 plants is modelled from its photographs.
 - **Plant communities.** Ready-made groups of Edmonton natives that grow well together, placed as one and turnable to fit your bed.
 - **A plan you can print.** The PDF holds the overview, ground preparation, a shopping list, a planting map, a height map and a care calendar.
 - **Learn as you go.** An example yard, a wild landscape you can walk through and plant in, short lessons and quizzes.
@@ -26,7 +37,7 @@ The simple app covers the path from address to printed plan. **View → Advanced
 
 ### Download
 
-Download the newest installer from the [Releases page](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases): **`PrairieCrocus-V…-Setup.exe`** for Windows 10 or 11, **`PrairieCrocus-V….dmg`** for macOS 11 Big Sur or newer.
+Download the installer from the [latest release](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases/latest): **`PrairieCrocus-V…-Setup.exe`** for Windows 10 or 11, **`PrairieCrocus-V….dmg`** for macOS 11 Big Sur or newer.
 
 The installers are not code-signed, so the first launch shows a warning once:
 

@@ -11,7 +11,7 @@
 ## If something goes wrong
 
 - **Edit → Undo** (Ctrl+Z) takes back the last change. A whole plan comes back off in one step.
-- **File → Save** keeps your design. Next time, the start screen lists it under *Your designs*.
+- **File → Save** keeps your design. Next time, the start screen lists it under *Your yards*.
 - The rest of the tools wait behind **View → Advanced tools**. Turning them on or off changes nothing in your design.
 
 ## Learning about native plants

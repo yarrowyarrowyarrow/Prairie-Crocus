@@ -150,7 +150,7 @@ jobs:
           # publish to the same release, so whichever finishes last sets the
           # final notes — a shared combined body keeps them correct either way.
           body: |
-            **Prairie Crocus** — a native-plant landscape designer for Alberta and the Canadian prairies.
+            **Prairie Crocus** plans a native garden for your Edmonton yard: find your yard, let the app plan it with plants native to the Edmonton area, and print a plan you can plant from.
 
             ### Install on Windows
             1. Download **`PrairieCrocus-${{ github.ref_name }}-Setup.exe`** below and run it.
@@ -173,11 +173,11 @@ jobs:
             *Had an earlier version? The app was called Site & Pattern until V3.68. On a Mac the old copy stays in Applications as **SiteAndPattern**; once Prairie Crocus opens with your designs, move the old one to the Bin. On Windows the update replaces it.*
 
             ### Your first yard, in five steps
-            1. **Find your yard:** type your address on the Site tab and press Find, or click your yard on the map.
-            2. **Outline a bed:** press **▱ Shape** above the map, choose *Garden Bed*, press *Draw on the map*, click the bed's corners and click the first corner again to close it.
-            3. **Plan my yard:** the button in the strip above the map fills the bed with plants native to your area.
-            4. **Look at the overview:** Design › Overview says what the plan feeds, how full it is and what it will take.
-            5. **Print the plan:** Share › Export › **Export PDF…** gives the overview, a shopping list, a planting map and a care calendar.
+            1. **Find your yard.** On the **Site** tab, type your address and press **Find**, or press **Click my yard on the map** and click it.
+            2. **Outline a bed.** On the **Placement** tab, open **Yard**, choose **Bed**, press **Draw on the map**, click the bed's corners and click the first corner again to close it.
+            3. **Plan my yard.** Press **Plan my yard** in the strip above the map. It fills the bed with plants native to your area, and **Try another** gives a different plan.
+            4. **Look at the overview.** **Design → Overview** says what the plan feeds, when it flowers, how full it is and what it will take.
+            5. **Print the plan.** **Share → Export → Export PDF…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
 
             The app is not an identification guide: check a plant's identity with a book or a person before you collect or eat it.
 
