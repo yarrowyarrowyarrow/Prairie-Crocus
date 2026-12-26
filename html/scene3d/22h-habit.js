@@ -492,8 +492,9 @@ function _hbAxis(G, hb, at, d, Q, most, root) {
 // How thick wood is that carries `n` ends: a twig at one, and `r` at `many`.
 // (Just planted it is all twigs, and thin ones: `young`, V4.99.)
 function _hbGirth(twig, r, many, young, stout) {
-  const few = young || 0, t = twig * (1 - 0.3 * few), all = Math.log(Math.max(2, many)), g = _wdClamp(Math.log(Math.max(1.5, r / t)) / all, 0.25 - 0.15 * few, 0.75);
-  // (`stout`: the power is a half at the trunk, where a cross-section is shared out whole, and more toward the twigs.)
+  const few = young || 0, t = twig * (1 - 0.3 * few), all = Math.log(Math.max(2, many)), g = _wdClamp(Math.log(Math.max(1.5, r / t)) / all, 0.25 - 0.15 * few, 0.75 + 0.25 * (stout || 0));
+  // (`stout`: the power is a half at the trunk, where a cross-section is shared out whole, and more toward the twigs: so it may be
+  // more than the most a pipe has, or an elm of great girth and fine twigs had half its trunk at the Detail that gives it fewer.)
   const foot = g + (Math.min(g, 0.5) - g) * (stout || 0), end = 2 * g - foot;
   return (n) => { const l = Math.log(n); return t * Math.exp(l * (end + (foot - end) * l / (2 * all))); };
 }
