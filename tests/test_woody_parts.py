@@ -929,6 +929,17 @@ class TheTools(unittest.TestCase):
         cls.shoot, cls.plan = shoot, shoot.spec(woody=True)
         cls.rows = _catalogue()
 
+    def test_every_photograph_a_row_names_is_one_of_that_plants(self):
+        """V5.02: fourteen numbers written from memory were nobody's, and the
+        next reader would have looked for them in vain."""
+        found = json.loads((pathlib.Path(ROOT) / "data" / "fetched" / "photo_candidates.json").read_text(encoding="utf-8"))
+        rows = json.loads((pathlib.Path(ROOT) / "tools" / "hand_models" / "woody_shots.json").read_text(encoding="utf-8"))
+        for name, row in rows.items():
+            have = {p["photo"] for group in found[name]["groups"].values() for p in group}
+            with self.subTest(name):
+                self.assertTrue(row.get("refs"))
+                self.assertEqual([n for n in row["refs"] if n not in have], [])
+
     def test_every_model_has_a_row_and_every_row_a_model(self):
         have = {" ".join(sci.split()[:2]).lower() for sci in self.plan}
         self.assertEqual(have, set(_models()), "tools/hand_models/woody_shots.json: a row with the model")

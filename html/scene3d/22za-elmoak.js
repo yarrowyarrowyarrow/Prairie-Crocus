@@ -27,10 +27,10 @@
 // The first three hang plumb from a length of their twig whatever way it runs,
 // as a hazel's do (22x-catkins.js: woodySlopes, woodyTwig).
 //
-// Read off (iNaturalist, by number): the elm's flowers 260412493, 468406327,
-// 616048166; its seeds 121699403, 256354442, 276880092, 591300592; the oak's
-// catkins 65466410, 39743785, 270299049; acorns 10731, 16731303, 422719418,
-// 1301385.
+// Read off (iNaturalist, by number): the elm's flowers 260412410, 468496327,
+// 615044150, 617918584; its seeds 123069857, 258924442, 276869050, 261953088;
+// the oak's catkins 65685410, 39748785, 278299048; acorns 166701087, 18731303,
+// 422118444, 425051826, 13891639, 2757702.
 //
 // Estimates, stated (P9): what share of the twigs carry any, and how many a
 // twig has; how small a tree bears none (`young`, a share of its grown height:
@@ -42,7 +42,7 @@
 (function () {
   const rgb = woodyHue, RISE = woodySlopes(), SLOPES = RISE.length, span = (r, x) => r[0] + (r[1] - r[0]) * x;
 
-  const TREES = {
+  const KINDS = {
     'ulmus americana': {
       young: 0.35,
       twig: { len: 0.15, wid: 0.11, at: [0.08, 0.23, 0.38, 0.52, 0.66, 0.8, 0.91], zig: 0.0014, rad: [0.0014, 0.0009], a: '#756657', b: '#865c45',
@@ -83,15 +83,17 @@
 
   // The length of last year's twig that what hangs is on: bent a little at each
   // bud, and shut at its end by one that is a leaf's. {at: where each bud is,
-  // out: the way each looks, dn: straight down}. `long`: how far what hangs reaches.
+  // out: the way each looks, dn: straight down, on: whether a bunch is there at all}.
+  // `long`: how far what hangs reaches. On a twig cut to a shoot (`woodyTwig`) there
+  // are fewer bunches, as far apart as on a whole one, and always one near its end.
   function twig(B, o, S, own, long, bunch) {
-    const L = woodyTwig(o.v, o.H, long, S.len) - S.end[0], dn = woodyPlumb(o.v), r = own(0), side = o.v % 2 ? 1 : -1, n = S.at.length;
+    const L = woodyTwig(o.v, o.H, long, S.len) - S.end[0], dn = woodyPlumb(o.v), r = own(0), side = o.v % 2 ? 1 : -1, n = S.at.length, room = Math.min(1, 1.06 * L / S.len);
     const pts = [[0, 0, 0]].concat(S.at.map((k, i) => [(i % 2 ? 1 : -1) * side * S.zig, L * k, 1.4 * S.zig * (r() - 0.5)]), [[0, L, 0]]);
     handTube(B.pig, pts, (k) => span(S.rad, k), B.n(6, 3), (k) => handLit(handMix(rgb(S.a), rgb(S.b), k * k), 0.06), 0.4);
     const bud = (at, ax, len, rad) => handLathe(B.pig, at, ax, handEgg(len, rad, B.n(5, 2), 0.7, 0.8), B.n(6, 3), (k, a) => handLit(handMix(rgb(S.scale), rgb(S.rim), 0.2 + 0.4 * k + 0.4 * Math.max(0, Math.sin(3 * a + 7 * k))), 0.08));
     bud(pts[n + 1], _hdUnit([0.14 * side, 1, 0]), S.end[0], S.end[1]);
     return { n: n, dn: dn, at: pts.slice(1, n + 1), bud: bud,
-             past: (i) => woodyPast(o.v, o.H, pts[i + 1][1], long),
+             on: (i) => Math.floor((i + 1) * room + 1e-6) > Math.floor(i * room + 1e-6) && !woodyPast(o.v, o.H, pts[i + 1][1], long),
              out: S.at.map((_, i) => { const a = bunch ? i * 2.39996 : 0.7 * (own(500 + i)() - 0.5), x = (i % 2 ? 1 : -1) * side; return _hdUnit(bunch ? [Math.sin(a), 0.75, Math.cos(a)] : [x * Math.cos(a), 0.55, Math.sin(a)]); }) };
   }
 
@@ -123,7 +125,7 @@
   function elmFlowers(B, o, T) {
     const own = woodyOwn(o), S = T.flowers, W = twig(B, o, T.twig, own, S.stalk[1] + 0.008), many = S.many[(o.v * 3) % S.many.length], foot = rgb(S.foot), lip = rgb(S.lip);
     W.at.forEach((at, i) => {
-      const r = own(i + 1), n = i < many.length && !W.past(i) ? many[i] : 0;
+      const r = own(i + 1), n = i < many.length && W.on(i) ? many[i] : 0;
       if (!n) { if (i < many.length) W.bud(at, W.out[i], 0.0042, 0.0016); return; }
       husk(B, T.twig, at, W.out[i], r, B.n(5, 2), 0.0056);
       threads(B, own, i, n, at, W.out[i], W.dn, S.stalk, S.thread, (p, d, q) => {
@@ -155,7 +157,7 @@
     const own = woodyOwn(o), S = T.seeds, L = S.looks[o.stage] || S.looks.fruit, W = twig(B, o, T.twig, own, S.stalk[1] + S.size), many = S.many[(o.v * 3) % S.many.length];
     const wing = rgb(L.wing), edge = rgb(L.edge), seed = rgb(L.seed), hair = handLit(rgb(L.hair), 0.8);
     W.at.forEach((at, i) => {
-      const r = own(i + 1), n = i < many.length && !W.past(i) ? Math.round(many[i] * L.share * (L.share < 1 ? 0.5 + r() : 1)) : 0;
+      const r = own(i + 1), n = i < many.length && W.on(i) ? Math.round(many[i] * L.share * (L.share < 1 ? 0.5 + r() : 1)) : 0;
       if (!n) { if (i < many.length) W.bud(at, W.out[i], 0.0042, 0.0016); return; }
       if (B.whole()) husk(B, T.twig, at, W.out[i], r, 3, 0.004);
       threads(B, own, i, n, at, W.out[i], W.dn, S.stalk, L.thread, (p, d, q) => {
@@ -209,7 +211,7 @@
   function oakCatkins(B, o, T) {
     const own = woodyOwn(o), S = T.catkins, W = twig(B, o, T.twig, own, S.len[1], true), many = S.many[(o.v * 3) % S.many.length];
     W.at.forEach((at, i) => {
-      const r = own(i + 1), n = W.past(i) ? 0 : many[i], out = W.out[i];
+      const r = own(i + 1), n = W.on(i) ? many[i] : 0, out = W.out[i];
       if (!n) { W.bud(at, out, 0.0042, 0.0018); return; }
       husk(B, T.twig, at, out, r, B.n(4, 1), 0.0048);
       for (let j = 0; j < n; j++) {
@@ -277,8 +279,8 @@
   const of = (v) => (typeof v === 'object' ? (s) => v[s] || 0 : v);
   const along = (T, S, name, stage, tile, twigs, build) => ({ name: name, len: T.twig.len, wid: T.twig.wid, variants: 2 * SLOPES, slopes: RISE, tile: tile, stage: stage(T), build: (B, o) => build(B, o, T),
                                                               sit: { share: of(S.share), most: of(S.most), ends: of(S.ends), how: 'along', back: 1, twig: twigs } });
-  for (const key in TREES) {
-    const T = TREES[key], parts = [];
+  for (const key in KINDS) {
+    const T = KINDS[key], parts = [];
     if (T.flowers) parts.push(along(T, T.flowers.sit, 'flowers', flowering, 192, 'whole', elmFlowers));
     if (T.seeds) parts.push(along(T, T.seeds.sit, 'seeds', seeding, 192, 'beside', elmSeeds));
     if (T.catkins) parts.push(along(T, T.catkins.sit, 'catkins', flowering, 192, 'beside', oakCatkins));
