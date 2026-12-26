@@ -31,6 +31,7 @@ const out = {}, gl = renderer.getContext(), told = { shown: 0 };
 _bridge = { sceneShown: () => { told.shown++; }, sceneForeseen: () => {} };
 AHEAD.still = 1e9;                       // (nobody rests: nothing is looked ahead at)
 const sure = CASTS.sure; CASTS.sure = 1e9;   // (nor is anything drawn again for safety's sake, but where that is looked at)
+const again = CASTS.again; CASTS.again = 1e9;   // (nor does what has stopped go back among the still ones, but where that is waited for: on a slow machine two frames take longer than its second and a half)
 permaSetQuality(2);
 const all = {}; for (const name of ['july', 'evening', 'august']) { all[name] = await get(name); all[name].of = 1; }
 const rest = () => !permaQuick().waiting && !programsWanted() && !_qkWatch && lastSceneObj;
@@ -71,7 +72,8 @@ const apart = async (a, b) => { const [p, q] = await Promise.all([a, b].map(asyn
 // How many drawings a frame is, its shadows with it.
 const calls = () => { const had = renderer.info.autoReset; renderer.info.autoReset = false; renderer.info.reset(); t += 100; viewLoop(t); const n = renderer.info.render.calls; renderer.info.autoReset = had; return n; };
 
-const settle = async () => { run(1); await wait(CASTS.again + 200); run(1); };        // (the last lot of a month was handed to the card a moment ago: it has just moved)
+const laid = async (n, ms) => { await wait(again + 200); CASTS.again = again; const rows = run(n, ms); CASTS.again = 1e9; return rows; };        // what has stopped is one of the still ones again
+const settle = async () => { run(1); await laid(1); };        // (the last lot of a month was handed to the card a moment ago: it has just moved)
 
 await put(all.july, 'July'); permaShowView('street');
 await put(null, 'its programs');
@@ -112,7 +114,7 @@ const stirs = MAN.still; MAN.still = 0; permaSetWalkMode(true); await until(() =
   out.among = run(2, 50);
   // He goes, and they stand up again; and by and by they are among the still ones.
   walkAvatar.position.x += 300; run(1, 50); for (let i = 0; i < 160; i++) { t += 50; stepBrush(t); }
-  out.gone = run(2, 50); await wait(CASTS.again + 200); out.rested = run(2, 50); out.moving = _cs.moving.length && _cs.moving.every((o) => { let p = o; while (p && p !== walkAvatar) p = p.parent; return p === walkAvatar; }); }
+  out.gone = run(2, 50); out.rested = await laid(2, 50); out.moving = _cs.moving.length && _cs.moving.every((o) => { let p = o; while (p && p !== walkAvatar) p = p.parent; return p === walkAvatar; }); }
 out.places.walk = places();
 // Standing there he only breathes: his shadow is laid again when that would show in it, and nobody else's is.
 MAN.still = stirs; walkAvatar.position.set(-4, 0, 6); for (let i = 0; i < 40; i++) { t += 50; walkStep(t); } run(2, 50); out.breathes = run(40, 50); out.never = _cs.rec.get(walkAvatar.userData.man.body).moves;
@@ -122,8 +124,8 @@ permaSetWalkMode(false); run(1); out.back = run(3);
 { const box = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshStandardMaterial({ color: 0x884422 })), at = out.box = {}; box.castShadow = true; box.position.set(0, 9, 0);
   designGroup.add(box); at.comes = run(2);
   at.moved = run(2, 100, () => { box.position.x += 1; }); at.stays = run(2);
-  box.geometry = new THREE.BoxGeometry(1, 5, 1); at.cut = run(2); await wait(CASTS.again + 200); at.rests = run(2);
-  box.geometry.attributes.position.setX(0, 4); box.geometry.attributes.position.needsUpdate = true; at.written = run(1); await wait(CASTS.again + 200); run(1);
+  box.geometry = new THREE.BoxGeometry(1, 5, 1); at.cut = run(2); at.rests = await laid(2);
+  box.geometry.attributes.position.setX(0, 4); box.geometry.attributes.position.needsUpdate = true; at.written = run(1); await laid(1);
   box.visible = false; at.hidden = run(2); box.visible = true; at.shown = run(2); designGroup.remove(box); at.goes = run(2); }
 
 // 5. Fly, and its markers.
