@@ -188,7 +188,8 @@ class TheWindow(unittest.TestCase):
             _main=types.SimpleNamespace(_project=self.project),
             _boundary_latlng=lambda _project=None: self.ring,
             _site_config=lambda _project=None: {},
-            _push_scene=mock.Mock(), isVisible=lambda: self.visible)
+            _push_scene=mock.Mock(), isVisible=lambda: self.visible,
+            _standing=None)                                # no scene yet
         self.visible = True
         win._ground_to_read = lambda again=False: W.Scene3DWindow._ground_to_read(win, again)
         win._start_terrain_fetch = lambda: W.Scene3DWindow._start_terrain_fetch(win)

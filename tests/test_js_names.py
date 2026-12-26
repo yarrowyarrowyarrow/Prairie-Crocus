@@ -97,6 +97,17 @@ def _declared(code):
     return names
 
 
+def _is_a_method(code, start):
+    """Whether the bracket at `start` ends before a ``{``: ``ash(at, r) { … }``
+    in a table says what is done when it is asked for, and asks nothing."""
+    depth = 0
+    for i in range(start, len(code)):
+        depth += {"(": 1, ")": -1}.get(code[i], 0)
+        if depth == 0:
+            return code[i + 1:].lstrip()[:1] == "{"
+    return False
+
+
 def _undeclared(sources, page=""):
     """{called name: [chunks]} for every bare call to a name that no chunk, and
     nothing in the page itself, declares. `sources` is {chunk: source}."""
@@ -111,6 +122,8 @@ def _undeclared(sources, page=""):
             if called in _KEYWORDS or called in declared:
                 continue
             if re.search(r"(?:function|new)\s*$", code[max(0, m.start() - 12):m.start()]):
+                continue
+            if _is_a_method(code, m.end() - 1):
                 continue
             missing.setdefault(called, set()).add(name)
     return {k: sorted(v) for k, v in missing.items()}
@@ -156,6 +169,14 @@ class EveryCalledFunctionIsDeclared(unittest.TestCase):
                     "for (let i = 0, end = mul(2, 3); i < end; i++) far(near(add(i, 1)));\n"
                     "end(gone(), lost(), times(), pick());\n"})
         self.assertEqual(sorted(found), ["gone", "lost", "pick", "times"])
+
+    def test_what_a_table_does_is_no_call(self):
+        """``ash(at, r) { … }`` in a table is a method, as V4.96's horsetails
+        have two. A call of that name with nothing before it is still one that
+        nobody declares, in the method too."""
+        table = "const bands = {\n  ash(at, r = (1 + 2)) {\n    ring(at, r);\n  },\n};\nbands.ash([0, 1], 2);\n"
+        self.assertEqual(_undeclared({"a.js": table}), {"ring": ["a.js"]})
+        self.assertEqual(sorted(_undeclared({"a.js": table + "if (ash([0], 1)) { bands.ash(); }\n"})), ["ash", "ring"])
 
 
 if __name__ == "__main__":

@@ -27,7 +27,8 @@ async function run() {
   for (let i = 0; i < 400; i++) {
     await wait(50);
     w = f.contentWindow;
-    if (w && w.permaRenderer && (typeof w.permaAdapt === 'function'
+    // The whole of it: a step of the ladder asks what the later scripts keep.
+    if (w && w.document.readyState === 'complete' && w.permaRenderer && (typeof w.permaAdapt === 'function'
         || w.document.getElementById('offline').style.display === 'flex')) break;
   }
   if (!w || !w.permaRenderer) throw new Error('the viewer never said how it is drawn');
