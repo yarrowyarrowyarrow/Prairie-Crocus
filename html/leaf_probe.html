@@ -31,6 +31,7 @@ const W = 480, H = 320;
 const forget = (w) => { w.eval('_HAND_GEO').clear(); w.eval('_HAND_CARDS').clear(); };
 
 async function picture(w) {
+  w.eval('windUniforms').uWindAmp.value = 0;          // still air: swaying, how light the bed's top looked went by the moment it was drawn at. (In every picture: a scene built again has its wind again)
   const im = new Image(); im.src = w.permaSnapshot({ width: W, height: H, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, W, H).data, l = new Float32Array(W * H);
@@ -47,12 +48,14 @@ async function picture(w) {
   try {
     const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = document.getElementById('v').contentWindow;
     if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && typeof w.handDepth === 'function', 20000)) throw new Error('the viewer never loaded');
+    // The baked models come after the page, and the scene is built again for them, with its wind: on a busy machine that was
+    // after the first picture's air had been stilled, and the bed's top was then as light as the moment made it (V4.98).
+    if (!await until(() => w.permaModelsReady(), 60000)) throw new Error('its models never came');
     w.permaAdaptHold(); w.permaSetQuality(2);
     const crowd = w.eval('HAND_CROWD'), deep = w.eval('HAND_DEPTH'), was = [crowd.most, deep.least], camera = w.eval('camera'), controls = w.eval('controls'), shots = {}, got = { look: {}, meshes: {} };
     camera.near = 0.05;
     for (const [how, most, least] of [['now', ...was], ['apart', 0, was[1]], ['flat', 0, 1]]) {
       crowd.most = most; deep.least = least; forget(w); w.permaSetScene(job.scene);
-      w.eval('windUniforms').uWindAmp.value = 0;      // still air: swaying, how light the bed's top looked went by the moment it was drawn at
       for (const k in job.look) {
         const [from, to] = job.look[k];
         camera.position.set(...from); controls.target.set(...to); controls.update(); camera.updateMatrixWorld(); await picture(w);

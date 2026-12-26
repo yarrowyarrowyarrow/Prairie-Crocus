@@ -303,10 +303,14 @@ window.SCENE3D_CHUNKS = [
   // held net took it past its ceiling. Nothing here is called from the
   // animation loop — see the load-order note in the file.
   'scene3d/20-walker.js',
-  // V4.14 (F328): the gardener, his face, gloves and joints, and the walk
-  // (poseWalker, called from walkStep through a typeof guard). After
+  // The walker himself: a man and his recorded movements, out of a file (V4.98,
+  // F406; poseWalker, called from walkStep through a typeof guard). After
   // 20-walker.js, whose net he holds.
   'scene3d/20b-gardener.js',
+  // V4.98 (F406): a bench to sit on, and the view from his own eyes (benchStep,
+  // from walkStep through a typeof guard). After 02e-furniture.js, whose bench it
+  // is, and 20b-gardener.js, whose movements sit him down.
+  'scene3d/20d-bench.js',
   // V4.14 (F328): the garden answers him, plants leaning and insects lifting
   // (stepBrush, from the loop through a typeof guard). After 05b-grow.js,
   // whose nearestPlanting it uses, and 07-wildlife.js, whose creatures lift.

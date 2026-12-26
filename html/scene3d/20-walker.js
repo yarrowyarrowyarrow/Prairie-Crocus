@@ -22,8 +22,8 @@
 // viewer in V2.46 (see `_loopFault` in 08-modes.js, and
 // tests/test_creature_scale.TestTheRenderLoopSurvivesItself).
 
-// The walker's body is 20b-gardener.js's since V4.14 (F328): `makeWalker`,
-// and `poseWalker`, the walk. This file keeps his kit: the net and what it
+// The walker himself is 20b-gardener.js's since V4.14 (F328): `makeWalker`,
+// and `poseWalker`, his movements. This file keeps his kit: the net and what it
 // catches.
 
 // ── The net, held (V2.46) ────────────────────────────────────────────────────
@@ -56,13 +56,13 @@ const NET_BAG_L = 0.78;
 //     the weave up close and the far wall through the near one, and at a
 //     distance it mips to the white haze a net is from across a garden.
 //
-// Built in the ARM PIVOT's frame so it swings with him for free: the walk
-// cycle already rotates that pivot, and the catch is one more rotation on the
-// same joint. Gravity is worked out for the pose it is held in at rest.
-// `holdTilt`: how far forward the hand holding it is already turned (the
-// gardener's shoulder and elbow, GARDENER_HOLD), so the net points where it
-// always did and its bag hangs for the pose it is really held in.
-function makeNet(holdTilt) {
+// It is made standing on the end of its handle, and hangs from his hand, so
+// that his arm carries it: 20b-gardener.js lays it in his fist so that it points
+// as NET_HELD says while his arm holds it out, and a swing is one more turn of his
+// shoulder. Gravity in its bag is worked out for that pose, at rest.
+const NET_HELD = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.05, 0, -0.18));   // out ahead of him (-z) and up, a little to the side
+const NET_GRIP_M = 0.08;                   // his fist is so far up the handle
+function makeNet() {
   const net = new THREE.Group();
   const wood = _cmat('#a1794c', { flat: true });
   const grip = _cmat('#3f4a52', { flat: true });
@@ -86,19 +86,15 @@ function makeNet(holdTilt) {
 
   // Held out and forward rather than shouldered: the mouth of the net is what
   // the user is aiming, so it has to be where they can see it.
-  const tilt = holdTilt || 0;
-  net.position.set(0, -0.06, -0.01);              // in the palm of the glove
-  net.rotation.set(-1.05 - tilt, 0, -0.18);
-  // Gravity in the net's frame, for the pose as the world sees it: the hand's
-  // turn and the net's own, together.
-  const held = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.05, 0, -0.18));
-  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(held.invert());
+  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(NET_HELD.clone().invert());
 
   const bag = new THREE.Mesh(netBagGeometry(hoop.position, down),
                              netMeshMaterial());
   bag.renderOrder = 2;                 // after the solid parts, being see-through
   net.add(handle, butt, ferrule, hoop, bag);
+  for (const o of [handle, butt, ferrule, hoop]) o.castShadow = true;
   net.userData.bag = bag;
+  figureJoined(net, []);               // 07d-figures.js: one drawing of all but the bag, which is seen through
   return net;
 }
 
@@ -170,7 +166,7 @@ function netMeshMaterial() {
 // be set while the window is still in the orbit view.
 function setWalkerNet(on) {
   if (!walkAvatar || !walkAvatar.userData.net) return;
-  walkAvatar.userData.net.visible = !!on;
+  walkAvatar.userData.net.visible = !!on && !(typeof benchOn === 'function' && benchOn());          // (both his hands are free on a bench)
 }
 
 function walkerHasNet() {

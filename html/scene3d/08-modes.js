@@ -56,7 +56,16 @@ function buildWalkObstacles() {
     for (let i = 1; i < pts.length; i++)
       walkObstacles.push({ seg: [pts[i - 1][0], -pts[i - 1][1], pts[i][0], -pts[i][1]], r });
   }
+  // Nor does he walk through what stands in a yard (V4.98): he waded across the fire pit.
+  for (const s of sc.structures || []) {
+    const wide = !s.on_wall && _WALK_THINGS[s.struct_id];
+    if (wide) walkObstacles.push({ x: s.x, z: -s.y, r: wide * (s.size_m || 1) });
+  }
+  if (typeof benchWalls === 'function') walkObstacles.push(...benchWalls());          // V4.98, 20d-bench.js
 }
+// How far each reaches from its middle, over the size the map gives it, as it is drawn (V4.98). The things of
+// src/yard_kinds.py that nothing is planted in; a bench is its own chunk's. tests/test_walk_walls.py holds the list to it.
+const _WALK_THINGS = { bee_hotel: 0.4, native_bee_log: 0.35, snag: 0.25, brush_pile: 0.4, compost_bin: 0.5, rain_barrel: 0.45, fire_pit: 0.28 };
 const _WALK_LINES = new Set(['fence', 'wall', 'hedge']);
 const _WALK_LINE_MIN_M = 0.4;
 
@@ -257,7 +266,11 @@ function walkerTurn(heading) {
   return -heading;
 }
 
+// What the camera follows, from his feet. (A view that comes out of his eyes on a bench leaves it there, 20d-bench.js.)
+const _walkAim = new THREE.Vector3(0, 1.5, 0), _WALK_AIM = new THREE.Vector3(0, 1.5, 0);
+
 function walkSpawn() {
+  if (typeof benchLeave === 'function') benchLeave();
   let cx = lastBounds ? (lastBounds.min_x + lastBounds.max_x) / 2 : 0;
   let cz = lastBounds ? -(lastBounds.min_y + lastBounds.max_y) / 2 : 0;
   walkYaw = 0;
@@ -438,8 +451,11 @@ function setWalkHintUI(on) {
   const h = document.getElementById('bee-hint');
   if (!h) return;
   h.style.display = on ? 'block' : 'none';
-  if (on) h.innerHTML = '🚶 <b>Walk the garden</b> — WASD / arrows to walk · '
+  const sits = on && typeof benchHint === 'function' && benchHint();       // V4.98, 20d-bench.js
+  if (sits) h.innerHTML = sits;
+  else if (on) h.innerHTML = '🚶 <b>Walk the garden</b> — WASD / arrows to walk · '
     + 'right-drag to look around · scroll to zoom · '
+    + (typeof benchHintWalking === 'function' ? benchHintWalking() : '')
     + '<b>left-click a plant</b> to see who uses it · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look'
     // V2.46: the net is held, and it has a reach. Say so here, because
     // "I clicked the butterfly and nothing happened" is otherwise the
@@ -463,10 +479,12 @@ function enterWalkMode() {
   walkSpawn();
   if (wildlifeGroup) wildlifeGroup.visible = true;
   setWalkHintUI(true);
+  if (typeof benchEnter === 'function') benchEnter();       // a bench that was clicked in Look
 }
 
 function exitWalkMode(ease) {
   walkKeys.clear(); walkDragging = false;
+  if (typeof benchLeave === 'function') benchLeave();
   if (walkAvatar) walkAvatar.visible = false;
   // No arm, no reach, no ring (V2.46c).
   if (typeof hideReachRing === 'function') hideReachRing();
@@ -480,6 +498,8 @@ function exitWalkMode(ease) {
 function walkStep(t) {
   const dt = walkPrevT ? Math.min(0.05, (t - walkPrevT) / 1000) : 0.016;
   walkPrevT = t;
+  // He turns to a bench, sits on it, gets up from it: his pose and the view are its own (V4.98, 20d-bench.js).
+  if (typeof benchStep === 'function' && benchStep(t, dt)) return;
   // Movement is relative to the camera's horizontal facing (walkYaw).
   const fwd = new THREE.Vector3(Math.sin(walkYaw), 0, -Math.cos(walkYaw));
   const right = new THREE.Vector3(Math.cos(walkYaw), 0, Math.sin(walkYaw));
@@ -488,15 +508,17 @@ function walkStep(t) {
   if (walkKeys.has('KeyS') || walkKeys.has('ArrowDown'))  move.addScaledVector(fwd, -1);
   if (walkKeys.has('KeyD') || walkKeys.has('ArrowRight')) move.add(right);
   if (walkKeys.has('KeyA') || walkKeys.has('ArrowLeft'))  move.addScaledVector(right, -1);
-  const moving = move.lengthSq() > 0;
+  const to = typeof benchWay === 'function' ? benchWay() : null;           // or the way to a bench
+  if (to) move.set(to.x, 0, to.z);
+  const moving = move.lengthSq() > 0, running = walkKeys.has('ShiftLeft');
   if (moving) {
     move.normalize();
     // A brisk walk and, with Shift, a run (V4.14, F328): 3.5 and 7 m/s were
     // a jog and a sprint, and a walking figure at 3.5 m/s skates. The stride
-    // advances by the ground covered over the gait's own stride length
-    // (strideOf, 20b-gardener.js), so the feet keep pace with the ground.
-    const running = walkKeys.has('ShiftLeft');
-    const speed = running ? 5.0 : 2.2;
+    // advances by the ground covered over the stride he was recorded with
+    // (strideOf, 20b-gardener.js), so the feet keep pace with the ground:
+    // 2.0 m/s is 137 steps a minute, somebody walking briskly (V4.98).
+    const speed = Math.min(running ? 5.0 : 2.0, to ? to.left / dt : Infinity);
     walkAvatar.position.addScaledVector(move, speed * dt);
     walkStride += (2 * Math.PI) * speed * dt
       / (typeof strideOf === 'function' ? strideOf(running) : 1.4);
@@ -518,7 +540,7 @@ function walkStep(t) {
   // The walk: hips, knees, arms, the bob and the net's swing (V4.14, F328),
   // in 20b-gardener.js, which loads after the loop starts, hence the guard.
   if (typeof poseWalker === 'function') {
-    poseWalker(walkAvatar, walkStride, moving, walkKeys.has('ShiftLeft'), dt, t);
+    poseWalker(walkAvatar, walkStride, moving, running, dt, t);
   }
   // Ring whatever the net would catch right now (V2.46c, 20-walker.js). Guarded
   // for load order — 20-walker.js loads after this chunk, and this runs from the
@@ -526,7 +548,7 @@ function walkStep(t) {
   if (typeof updateReachRing === 'function') updateReachRing();
 
   // Follow camera: orbit behind the walker at (walkYaw, walkPitch).
-  const head = walkAvatar.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+  const head = walkAvatar.position.clone().add(_walkAim.lerp(_WALK_AIM, Math.min(1, dt * 4)));
   const cp = Math.cos(walkPitch);
   const cam = new THREE.Vector3(-Math.sin(walkYaw) * cp, Math.sin(walkPitch), Math.cos(walkYaw) * cp);
   const desired = head.clone().addScaledVector(cam, _walkDist);
@@ -559,6 +581,7 @@ addEventListener('pointerup', () => { walkDragging = false; });
 renderer.domElement.addEventListener('wheel', (e) => {
   if (!walkMode) return;
   e.preventDefault();
+  if (typeof benchWheel === 'function' && benchWheel(e.deltaY || 0)) return;          // out of his eyes, or into them
   _walkDist = walkZoom(_walkDist, e.deltaY || 0);
 }, { passive: false });
 function walkZoom(dist, deltaY) {
@@ -567,9 +590,11 @@ function walkZoom(dist, deltaY) {
 }
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (!walkMode || !walkDragging) return;
-  walkYaw -= (e.clientX - walkLastX) * 0.005;
-  walkPitch = Math.max(-0.2, Math.min(1.2, walkPitch + (e.clientY - walkLastY) * 0.004));
+  const dx = e.clientX - walkLastX, dy = e.clientY - walkLastY;
   walkLastX = e.clientX; walkLastY = e.clientY;
+  if (typeof benchDrag === 'function' && benchDrag(dx, dy)) return;                   // looking out of his own eyes
+  walkYaw -= dx * 0.005;
+  walkPitch = Math.max(-0.2, Math.min(1.2, walkPitch + dy * 0.004));
 });
 
 // `ease`: leaving moves the camera back rather than cutting (the window's

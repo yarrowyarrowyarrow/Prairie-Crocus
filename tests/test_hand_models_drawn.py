@@ -6,7 +6,8 @@ the far pictures beside the plants they are of.
 What needs no browser is in ``tests/test_hand_models.py``. These two classes
 were at its end until V4.93: together they were stopped at the twenty minutes
 that a module has on GitHub's machine, on its slow days, with no test failed
-(V4.88, V4.92).
+(V4.88, V4.92). With 215 plants this one was at 973 of those 1,200 seconds, so it
+draws every other plant, and ``tests/test_hand_models_drawn_too.py`` the rest (V4.96).
 """
 
 import json
@@ -28,6 +29,15 @@ from tests.test_hand_models import _js, _models  # noqa: E402
 @slow("draws every plant made twice in headless Chromium")
 class TheRealViewer(unittest.TestCase):
 
+    #: Which of the made plants are drawn here: one in so many, by name, from this one on.
+    SHARE = (0, 2)
+
+    @classmethod
+    def ours(cls) -> list:
+        """The names of the made plants drawn here."""
+        first, of = cls.SHARE
+        return sorted(_models())[first::of]
+
     @classmethod
     def setUpClass(cls):
         import model_references as mr
@@ -39,7 +49,7 @@ class TheRealViewer(unittest.TestCase):
             (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
         from src.scene_contract import _bloom_months
         routes, shots = {}, []
-        for i, key in enumerate(sorted(_models())):
+        for i, key in enumerate(cls.ours()):
             row = rows[key]
             start, end = _bloom_months(row.get("bloom_period"))
             # A plant with no flowering recorded (V4.75: the duckweed) is
@@ -54,7 +64,7 @@ class TheRealViewer(unittest.TestCase):
                           "view": {"at": [6, 3, 9], "looks_at": [0, h * 0.5, 0]}})
         cls.wanted = [s["name"] for s in shots]
         # A yard's own pond, with a bed of duckweed on it and without (V4.75).
-        for name in ("pond", "bare"):
+        for name in ("pond", "bare") if cls.PONDSIDE else ():
             routes[f"/__yard/{name}.json"] = cls._a_yards_pond(ry, name == "pond")
             for view, (at, _more) in cls.PONDSIDE.items():
                 shots.append({"name": f"{name}_{view}", "scene": f"/__yard/{name}.json", "quality": 2,
@@ -138,7 +148,7 @@ class TheRealViewer(unittest.TestCase):
         """V4.54: from 11 m every made plant is pictures of its whole model on
         cards and none is whole; from under a metre the plant is whole."""
         self.assertTrue(self.hand, "the probe said nothing of the made plants")
-        afloat = {str(i) for i, key in enumerate(sorted(_models())) if "afloat: true" in _js(_models()[key])}
+        afloat = {str(i) for i, key in enumerate(self.ours()) if "afloat: true" in _js(_models()[key])}
         for name in self.wanted:
             now = self.hand[name]["now"]
             with self.subTest(name):
@@ -158,7 +168,7 @@ class TheRealViewer(unittest.TestCase):
         for said in self.hand.values():
             for sheet in said["sheets"] or []:
                 sheets[sheet["key"]] = sheet
-        self.assertGreaterEqual(len(sheets), len([c for c in _models().values() if "afloat: true" not in _js(c)]))
+        self.assertGreaterEqual(len(sheets), len([k for k in self.ours() if "afloat: true" not in _js(_models()[k])]))
         for key, sheet in sheets.items():
             with self.subTest(key):
                 self.assertGreater(sheet["cover"], 0.004)

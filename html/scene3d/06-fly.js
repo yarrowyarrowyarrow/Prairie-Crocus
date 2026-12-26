@@ -600,6 +600,8 @@ function beeStep(t) {
   const dt = beePrevT ? Math.min(0.05, (t - beePrevT) / 1000) : 0.016;
   beePrevT = t;
 
+  if (walkAvatar && walkAvatar.visible && typeof poseWalker === 'function') poseWalker(walkAvatar, 0, false, false, dt, t);        // he stands there, for scale
+
   if (beeKeys.size || beeDragging) beeHandAt = t;
   if (beeAuto && beeKeys.size) beeAuto = null;   // manual input takes over
   // Seasonal tour: one flower of each kind in bloom, then the next month

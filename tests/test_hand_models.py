@@ -14,7 +14,8 @@ not by the layers that draw every other plant. What holds that together:
 * the plant goes to its model before any other layer and to no flower layer
   after; a still chooses the whole plants first; the loop steps them.
 
-The real viewer draws every one of them in ``tests/test_hand_models_drawn.py``.
+The real viewer draws every one of them, half in ``tests/test_hand_models_drawn.py``
+and half in ``tests/test_hand_models_drawn_too.py``.
 """
 
 import contextlib

@@ -1,11 +1,12 @@
 """
-tests/test_closer_to_life.py — the gardener, the insect you fly as, petals
-and leaves, closer to life (V4.34, F356 to F359;
-docs/plans/V4.34-closer-to-life.md).
+tests/test_closer_to_life.py — the insect you fly as, petals and leaves,
+closer to life (V4.34, F356 to F359; docs/plans/V4.34-closer-to-life.md). The
+gardener of that release is a man out of a file since V4.98:
+tests/test_gardener.py.
 
 What a test can hold of a picture: the pure parts run under Node word for
-word (a bee's plates, a wing's outline, the petals' budget, the head's shape,
-the leaf shader's hooks), the vocabularies the viewer draws from are held to
+word (a bee's plates, a wing's outline, the petals' budget, the leaf shader's
+hooks), the vocabularies the viewer draws from are held to
 Python's, and the wiring is read from the source. How any of it LOOKS was
 read off pictures of the real viewer (the plan's sheets) and is the owner's
 to judge on a graphics card (docs/OWNER_CHECKS.md).
@@ -175,40 +176,6 @@ class ThePetalsBudget(unittest.TestCase):
         self.assertIn("USE_COLOR_ALPHA", _js("01c-leaves.js"))
 
 
-@skip_without_node
-class TheGardenersHead(unittest.TestCase):
-    """One surface shaped from a ball (20b-gardener.js _headShape)."""
-
-    def _at(self, pts):
-        return run_node(_function("_headShape", "20b-gardener.js")
-                        + "console.log(JSON.stringify(%s.map((p) => _headShape(p[0], p[1], p[2]))));"
-                        % json.dumps(pts))
-
-    def test_it_is_the_same_on_both_sides(self):
-        pts = [[0.6, 0.2, -0.77], [0.37, 0.03, -0.93], [0.62, -0.2, -0.76], [0.5, -0.7, 0.5]]
-        right = self._at(pts)
-        left = self._at([[-x, y, z] for x, y, z in pts])
-        for a, b in zip(right, left):
-            self.assertAlmostEqual(a[0], -b[0], places=9)
-            self.assertAlmostEqual(a[1], b[1], places=9)
-            self.assertAlmostEqual(a[2], b[2], places=9)
-
-    def test_a_jaw_narrower_than_the_skull_and_a_face_flatter_than_the_back(self):
-        temple, jaw, front, back, crown, chin = self._at(
-            [[1, 0.3, 0], [0.8, -0.6, 0], [0, 0, -1], [0, 0, 1], [0, 1, 0], [0, -1, 0]])
-        self.assertGreater(temple[0], jaw[0] / 0.8 * 1.0 * 1.05)
-        self.assertLess(-front[2], back[2])
-        # A head is taller than it is wide, and about a person's: 23 cm by 15.
-        self.assertAlmostEqual(crown[1] - chin[1], 0.23, delta=0.02)
-        self.assertAlmostEqual(2 * self._at([[1, 0, 0]])[0][0], 0.155, delta=0.02)
-
-    def test_the_sockets_are_set_back_and_the_chin_comes_forward(self):
-        socket, between, chin, mouth = self._at(
-            [[0.37, 0.03, -0.928], [0, 0.03, -0.9995], [0, -0.82, -0.572], [0.6, -0.82, -0.572 * 0.6]])
-        self.assertGreater(socket[2], between[2] * 0.93, "a socket is behind the bridge of the nose")
-        self.assertLess(chin[2], 0, "the chin is in front of the head's middle")
-
-
 class TheLeafsRelief(unittest.TestCase):
     """A midrib, veins and a fold, drawn by the shader (01c-leaves.js)."""
 
@@ -314,11 +281,6 @@ class TheWiring(unittest.TestCase):
         # is shorter than the body.
         size = fly[fly.index("function _sizeAvatarToLife"):fly.index("function _viewHalfHeight")]
         self.assertLess(size.index("setFromObject("), size.index("rotation.x = _AVATAR_PITCH"))
-
-    def test_the_gardener_casts_a_shadow(self):
-        gardener = _js("20b-gardener.js")
-        loft = gardener[gardener.index("function _loft("):gardener.index("function _ball(")]
-        self.assertIn("m.castShadow = true;", loft)
 
 
 if __name__ == "__main__":

@@ -218,7 +218,9 @@ a silently-missing release asset. See `run` (deps) and `offline-packs`.
   half-finished branch expecting it to be private — the workflows fire on the
   push, and the prerelease is downloadable from the releases page even though
   the updater does not offer it. Confirm the branch is release-ready (see
-  `start-work` definition of done).
+  `start-work` definition of done). A stage saved with the skip marker is
+  undone by a join: a merge's own message has no marker, and pushed as the last
+  commit it released V4.96 unfinished. Commit on top of it before pushing.
 - **Never add a heavy native dep to `requirements.txt` casually** — see the
   optional-deps lesson.
 - **Keep the two release-workflow bodies identical** — they publish to the

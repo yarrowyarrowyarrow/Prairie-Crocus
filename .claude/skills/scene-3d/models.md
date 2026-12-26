@@ -71,9 +71,10 @@ January 2027**. Read these before changing how the window behaves:
 - **The Flyover**: [V4.18](../../../docs/plans/V4.18-the-flyover-presents.md) (it is the presentation
   mode), and [V4.23](../../../docs/plans/V4.23-where-the-features-meet.md) (where two features met).
 - **The walker and the gardener**: [V4.14](../../../docs/plans/V4.14-a-gardener-in-the-garden.md) (a
-  gardener built in code) and
-  [V4.29](../../../docs/plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md) (the walker faces
-  his way, benches as benches).
+  gardener built in code), [V4.29](../../../docs/plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
+  (the walker faces his way, benches as benches) and
+  [V4.98](../../../docs/plans/V4.98-a-person-and-a-bench.md) (a man out of a library of people, and a
+  bench he sits on; the ones built in code are gone).
 - **The living garden and time**: [V4.05](../../../docs/plans/V4.05-the-list-and-the-month.md) to
   [V4.13](../../../docs/plans/V4.13-a-net-and-a-journal.md) (the list and the month, creatures with
   somewhere to go, the year slider growing the plants, the net and the journal).
@@ -91,7 +92,7 @@ January 2027**. Read these before changing how the window behaves:
 [V4.34](../../../docs/plans/V4.34-closer-to-life.md) is the first release to photograph the walker,
 the flyer and the plants from as close as the fly view puts the eye, and its finding is the one to
 carry: **every reading above scored form from two metres; what an insect sees is surface**, which no
-reading had scored. It rebuilt the gardener (`20b-gardener.js`: lofted parts) and the insect you fly
+reading had scored. It rebuilt the gardener (lofted parts, until V4.98) and the insect you fly
 as (`06c-flyer.js`: from its parts, by its record), and gave every plant a surface: petals with an
 outline, a curve and a pigment by a triangle budget (`15g-petals.js`), a blade's midrib, veins and
 fold in the shader (`01c-leaves.js applyLeafRelief`), and a painted relief beside every card

@@ -82,6 +82,9 @@ class Scene3DBridge(QObject):
     #: F327): back to Look. ``backToLook`` is the slot, for the reason
     #: ``species_inspected`` is not named ``inspected``.
     back_to_look = pyqtSignal()
+    #: A bench was clicked in Look (V4.98, F406; ``html/scene3d/20d-bench.js``):
+    #: the Walk door is to be opened, and he is sitting on it. ``walkAsked`` is the slot.
+    walk_asked = pyqtSignal()
     #: (shown) — *In this garden* was closed in the page, by its × (V4.06,
     #: F321): the 🌼 button follows. ``gardenShown`` is the slot, for the
     #: reason ``species_inspected`` is not named ``inspected``.
@@ -142,6 +145,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot()
     def backToLook(self):
         self.back_to_look.emit()
+
+    @pyqtSlot()
+    def walkAsked(self):
+        self.walk_asked.emit()
 
     @pyqtSlot(bool)
     def gardenShown(self, shown: bool):

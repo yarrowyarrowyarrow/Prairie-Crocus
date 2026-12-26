@@ -155,6 +155,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // Report what was clicked so the discovery ledger can record it. This runs
   // whether or not editing is on: walking up to a bee and clicking it is the
   // collection loop, and it should work in a landscape you are only looking at.
+  if (typeof benchTook === 'function' && benchTook(e)) return;             // it was a bench's (V4.98, 20d-bench.js)
   const hit = scenePick(e.clientX, e.clientY);
   if (_bridge && hit) {
     if (hit.type === 'fauna') _bridge.inspected('fauna', String(hit.key || ''));
@@ -168,6 +169,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // edit, which would wipe an animation already in flight, so the ordering is
   // the mechanism (see 17-anim.js). Every branch must reach its bridge call on
   // every path, or the edit is silently dropped.
+
+  // Both his hands are on his knees (V4.98): up first.
+  if (_editMode === 'net' && typeof benchOn === 'function' && benchOn()) {
+    viewerSay('🪑 He is sitting down. Press <b>E</b> to get up, then swing the net.', 5000);
+    return;
+  }
 
   if (_editMode === 'net') {
     // V2.46c — YOU SWING THE NET, you do not click the animal.

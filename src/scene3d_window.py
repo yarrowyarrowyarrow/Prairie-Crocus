@@ -352,9 +352,10 @@ class Scene3DWindow(QWidget):
         creature_list.fill(self)
         self._update_labels()
         self._editable = edit_flow.connect_bridge(self)
-        # Esc in the picture: back to Look (V4.03).
+        # Esc in the picture: back to Look (V4.03); a bench clicked in it: Walk (V4.98).
         self.viewer.bridge.back_to_look.connect(
             lambda: doors_flow.back_to_look(self))
+        self.viewer.bridge.walk_asked.connect(lambda: doors_flow.enter(self, "walk"))
 
     def _show_view(self, key: str) -> None:
         """Look from a named viewpoint (``scene3d_stops.VIEWS``), in the Look

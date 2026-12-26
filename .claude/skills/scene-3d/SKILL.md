@@ -337,7 +337,13 @@ anything you add to it:
 - **Fences, walls and hedges are the walker's walls** (V3.99, F310): a line
   in `scene.lines` of those kinds 0.4 m or taller is a run of segments in
   `walkObstacles`. Past the stage (bounds and 8 m) `keepOnStage` draws the
-  walker and the flyer back; the flyer also has `stageCeiling()`.
+  walker and the flyer back; the flyer also has `stageCeiling()`. What stands
+  in a yard stops him too (V4.98, `_WALK_THINGS`: a share of its size, held to
+  `src/yard_kinds.py` by `tests/test_walk_walls.py`), and a bench, which he can
+  sit on (`20d-bench.js`; click it, or E beside it).
+- **The person is a file, not code** (V4.98): `html/assets/people/gardener.glb`,
+  made by `tools/person/` from Microsoft's Rocketbox library, posed by
+  `manStep`. A page that needs him waits for `walkAvatar.userData.man`.
 - **The ground round the yard and the street fade into the fog past the stage**
   (`stageGround`, 02-plants.js, F313): one shader patch with shared uniforms
   and its own program key. A new ground-like material outside the yard goes

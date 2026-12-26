@@ -239,3 +239,10 @@ it does not certify the claim.
   key rather than quietly promoted to the Acorn & Sheldon citation, because the
   original author cited two things and only one can be checked. Re-sourcing
   those 16 edges is the single highest-value citation task in the repository.
+
+## Models and movements of people
+
+- Microsoft — *Rocketbox Avatar Library* (2020; MIT licence) —
+  <https://github.com/microsoft/Microsoft-Rocketbox>. The man who walks a yard
+  in the 3D view and his recorded steps (V4.98). How he was changed:
+  `tools/person/README.md`.

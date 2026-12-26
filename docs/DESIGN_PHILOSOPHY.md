@@ -373,7 +373,9 @@ Knowledge lives in hands, soil, wind, and direct observation — not only in abs
 > metrics** (`src/snow.py`) that model snow's insulation (cover-days, freeze–thaw, chinook thaw,
 > rain-on-snow) into honest, design-for-the-bad-year guidance; and the **phenology dashboard's
 > "go check outside" prompt** (`src/phenology.py`, roadmap F51) that turns each month's prediction
-> into a standing invitation to walk the ground and confirm it ("is it early, late, on time?").
+> into a standing invitation to walk the ground and confirm it ("is it early, late, on time?");
+> and in the 3D view a bench is sat on and looked out from, at the height of a person's eyes
+> ([`20d-bench.js`](../html/scene3d/20d-bench.js), F406).
 > **State: strong (was a gap)** — the app now *fetches* site data, *hands the user a field plan*,
 > *captures their own on-site observation*, *reads the winter the plants will actually face*, and
 > *sends the user out to verify its predictions*. V2.31 finished the artifact that goes outside:
