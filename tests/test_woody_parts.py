@@ -500,7 +500,8 @@ console.log(JSON.stringify(out));
                     stage = year[k - 1]
                     if first and _within(k, first, last) and "fruit" in year:
                         # A month recorded in both (a bracted honeysuckle's July) is its flowers' last beside its first fruit.
-                        both = start and _within(k, start, end)
+                        # And the last of several may be its going over: an elm's seeds, green in May, are straw in June (V5.02).
+                        both = (start and _within(k, start, end)) or (first != last and k == last)
                         self.assertIn(stage, ("fruit", "late") if both else ("fruit",), f"month {k}")
                     if stage in ("green", "turn"):
                         self.assertFalse(start and _within(k, start, end), f"month {k}: still in flower")
@@ -1034,7 +1035,8 @@ MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5),
         "Corylus cornuta": (4, 9), "Populus tremuloides": (4, 5),
         "Ribes hudsonianum": (5, 8), "Ribes glandulosum": (5, 7), "Ribes americanum": (4, 8), "Ribes triste": (5, 7),
         "Ribes lacustre": (5, 8), "Ribes oxyacanthoides": (5, 7),
-        "Ledum groenlandicum": (6, 8, 1), "Vaccinium myrtilloides": (5, 8)}
+        "Ledum groenlandicum": (6, 8, 1), "Vaccinium myrtilloides": (5, 8),
+        "Ulmus americana": (4, 5, 6), "Quercus macrocarpa": (5, 8, 9)}
 AT_BOTH = ("Prunus virginiana", "Salix discolor")
 #: A month in which its model says it carries nothing: then nothing is drawn on
 #: it, and no general layer stands in. A plant that carries something in every
@@ -1045,7 +1047,7 @@ BARE_OF_PARTS = {"Prunus virginiana": 1, "Salix discolor": 7, "Amelanchier alnif
                  "Symphoricarpos albus": 4, "Elaeagnus commutata": 4, "Symphoricarpos occidentalis": 4,
                  "Shepherdia canadensis": 9, "Populus tremuloides": 7,
                  "Ribes hudsonianum": 1, "Ribes glandulosum": 1, "Ribes americanum": 1, "Ribes triste": 1,
-                 "Ribes lacustre": 1, "Ribes oxyacanthoides": 1, "Vaccinium myrtilloides": 1}
+                 "Ribes lacustre": 1, "Ribes oxyacanthoides": 1, "Vaccinium myrtilloides": 1, "Ulmus americana": 8, "Quercus macrocarpa": 1}
 #: A made plant drawn by rule, and the general layer that then draws it.
 BY_RULE = {"Prunus virginiana": ((5, "bloom_card"), (8, "fruit_card")), "Salix discolor": ((3, "bloom_card"), (4, "bloom_card")),
            "Prunus pensylvanica": ((5, "bloom_card"),), "Populus balsamifera": ((4, "bloom_card"),),

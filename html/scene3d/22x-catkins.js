@@ -30,7 +30,7 @@
 // six bodies (V4.71), a twig may run at any slope from straight down to
 // straight up and a quarter of an aspen's dip: so what hangs from the twig's
 // end is set there plumb (`how: 'hang'`), and what hangs along a length of
-// twig is built for five slopes of it (RISE; `slopes`, 22k-woodyparts.js), and
+// twig is built for five slopes of it (WOODY_RISE; `slopes`, 22k-woodyparts.js), and
 // each twig takes the nearest.
 //
 // Read off (iNaturalist, by number): Paper Birch 230578240 (the owner's pick)
@@ -50,19 +50,44 @@
 // (they are the Water Birch's, slimmer); and an aspen's female catkins in
 // April, in fur with a red stigma to each flower, from what they are in May.
 
+// ── what hangs from a twig whatever way it runs (the elm's and the oak's too: 22za-elmoak.js) ──
+// The slopes of a twig, radians up from level, that something hanging along it is built for.
+const WOODY_RISE = [-0.75, -0.2, 0.3, 0.75, 1.2];
+const _wrAt = (v) => WOODY_RISE[v % WOODY_RISE.length];
+function woodySlopes() { return WOODY_RISE; }
+// Straight down, in the frame of a part that lies along its twig.
+function woodyPlumb(v) { return [0, -Math.sin(_wrAt(v)), -Math.cos(_wrAt(v))]; }
+// How long the twig is, of a part `H` long, so that a thing `long` hung off its end is in the part's
+// own box: on one that dips, short of it by as far as that thing reaches on. And whether one hung from
+// `y` along it would reach back past the part's foot, as on a twig that stands: it goes bare there.
+// (One cut to a shoot of a branch end's picture, shorter than its `own` length, has a third more room.)
+function woodyTwig(v, H, long, own) { return Math.min(0.96 * H, (H < 0.9 * own ? 1.3 : 1.05) * H - Math.max(0, -Math.sin(_wrAt(v))) * long); }
+function woodyPast(v, H, y, long) { return y - Math.sin(_wrAt(v)) * long < -0.07 * H; }
+// The numbers of the `j`th thing on a part, the same in both its builds, so that the lighter one's hangs where the full one's does.
+function woodyOwn(o) { const seed = Math.floor(o.rnd() * 1e6); return (j) => mulberry32(seed + 7919 * j); }
+
+// A rod along `line`, every other corner of it standing out and the rest `deep`
+// in: `col(k, up)`, up being 1 on what stands out.
+function woodyCob(part, line, rad, sides, rings, deep, col) {
+  const at = part.pos.length / 3;
+  let n = null;
+  for (let i = 0; i <= rings; i++) {
+    const k = i / rings, q = handAlong(line, k), tip = i === rings;
+    n = n ? _hdUnit(_hdSub(n, _hdMul(q.dir, _hdDot(n, q.dir)))) : _hdPerp(q.dir);
+    const b = _hdCross(q.dir, n);
+    for (let j = 0; j < sides; j++) {
+      const up = (i + j) % 2, a = (j + 0.3 * (i % 4)) / sides * 6.2832, r = tip ? 0 : rad(k) * (up ? 1 : 1 - deep);
+      _hdVert(part, _hdAdd(q.at, _hdAdd(_hdMul(n, Math.cos(a) * r), _hdMul(b, Math.sin(a) * r))), col(k, up), 9, 0);
+    }
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) {
+    const a = at + i * sides + j, d = at + i * sides + (j + 1) % sides;
+    part.idx.push(a, d, a + sides, d, d + sides, a + sides);
+  }
+}
+
 (function () {
-  const rgb = woodyHue;
-  // The slopes of a twig, radians up from level, that something hanging along it is built for.
-  const RISE = [-0.75, -0.2, 0.3, 0.75, 1.2], SLOPES = RISE.length;
-  const plumb = (v) => [0, -Math.sin(RISE[v % SLOPES]), -Math.cos(RISE[v % SLOPES])];
-  // How long the twig is, of a part `H` long, so that a thing `long` hung off its end is in the part's
-  // own box: on one that dips, short of it by as far as that thing reaches on. And whether one hung from
-  // `y` along it would reach back past the part's foot, as on a twig that stands: it goes bare there.
-  // (One cut to a shoot of a branch end's picture, shorter than its `own` length, has a third more room.)
-  const twigOf = (v, H, long, own) => Math.min(0.96 * H, (H < 0.9 * own ? 1.3 : 1.05) * H - Math.max(0, -Math.sin(RISE[v % SLOPES])) * long);
-  const past = (v, H, y, long) => y - Math.sin(RISE[v % SLOPES]) * long < -0.07 * H;
-  // The numbers of the `j`th thing on a part, the same in both its builds, so that the lighter one's hangs where the full one's does.
-  const ownOf = (o) => { const seed = Math.floor(o.rnd() * 1e6); return (j) => mulberry32(seed + 7919 * j); };
+  const rgb = woodyHue, RISE = WOODY_RISE, SLOPES = RISE.length, plumb = woodyPlumb, twigOf = woodyTwig, past = woodyPast, ownOf = woodyOwn, cob = woodyCob;
   const span = (r, x) => r[0] + (r[1] - r[0]) * x;
 
   const KINDS = {
@@ -174,26 +199,6 @@
   const none = (p, T) => (p.opacity == null ? 1 : p.opacity) < 0.25 || !!(p.drawn && p.drawn.mature_h && p.height_m < T.young * p.drawn.mature_h);
 
   // ── the catkins ──
-
-  // A rod along `line`, every other corner of it standing out and the rest `deep`
-  // in: `col(k, up)`, up being 1 on what stands out.
-  function cob(part, line, rad, sides, rings, deep, col) {
-    const at = part.pos.length / 3;
-    let n = null;
-    for (let i = 0; i <= rings; i++) {
-      const k = i / rings, q = handAlong(line, k), tip = i === rings;
-      n = n ? _hdUnit(_hdSub(n, _hdMul(q.dir, _hdDot(n, q.dir)))) : _hdPerp(q.dir);
-      const b = _hdCross(q.dir, n);
-      for (let j = 0; j < sides; j++) {
-        const up = (i + j) % 2, a = (j + 0.3 * (i % 4)) / sides * 6.2832, r = tip ? 0 : rad(k) * (up ? 1 : 1 - deep);
-        _hdVert(part, _hdAdd(q.at, _hdAdd(_hdMul(n, Math.cos(a) * r), _hdMul(b, Math.sin(a) * r))), col(k, up), 9, 0);
-      }
-    }
-    for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) {
-      const a = at + i * sides + j, d = at + i * sides + (j + 1) % sides;
-      part.idx.push(a, d, a + sides, d, d + sides, a + sides);
-    }
-  }
 
   // One open tassel down `line`: a hundred small flowers in close spirals, each
   // three anthers under a shield that stands off a little at its lower edge. It

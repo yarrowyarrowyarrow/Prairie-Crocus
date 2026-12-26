@@ -42,6 +42,10 @@
 //   part    how much the other turns away from it: 0 runs straight on, 1 an even Y
 //   pair    side branches leave in twos, opposite
 //   crook   how far a branch wanders sideways between forks, a share of its length
+//   curve   of what is thicker than the second number (metres of radius), into how
+//           many lengths it is cut from one bend to the next, to be carried round
+//           them: a crooked limb drawn straight from fork to fork is a bent pipe to
+//           whoever stands under it (V5.02)
 //   up      how much its ends turn to the sky; `droop`, how far they then hang
 //   arch    how far above its last twigs a branch passes before it comes down to
 //           them, a share of the way there: an elm's hang from its arms (V5.02)
@@ -65,6 +69,9 @@
 //   top     how far up the tree the trunk runs before it is lost among its limbs
 //   bole    how much of its girth the trunk loses by its lowest limb
 //   sway    how far it wanders off the straight, a share of its height
+//   off     how near its trunk a leafy end may be, a share of the crown's radius:
+//           at the foot of a round crown, where the outline comes in to it, the
+//           lowest limb's were a nest of twigs on the bark (V5.02)
 //   split   of one with no leader, an elm: where its trunk divides, from here to
 //           here up the tree, into arms that are as good as trunks. Its leaves
 //           hang lower than its arms leave. A young one still runs up to its
@@ -108,9 +115,9 @@ const HABITS = {
   'betula papyrifera': { open: 0.42, per: 3.5, fill: 0.7, clump: 0.05, jut: 0.12, thick: 0.85, limbs: 20, limb: [0.7, 1.1], top: 0.85, bole: 0.25, angle: 0.45, crook: 0.07, up: 0.9, sway: 0.012 },
   // V5.02. A trunk that ends at a fifth of the height in steep arms, which arch out and whose twigs hang (262470616, 210352395);
   // and a stout one that keeps on, with great crooked limbs nearly level, stout and crooked to their ends (84622862, 40448957).
-  'ulmus americana': { split: [0.15, 0.24], thick: 1.9, stout: 1, per: 5, uneven: 0.6, first: 0.24, fork: [0.34, 0.5], share: [0.36, 0.46], angle: 0.45, part: 0.5, crook: 0.2, up: 0.1, droop: 1.1, arch: 0.5, fill: 0.55, clump: 0.1, jut: 0.2,
+  'ulmus americana': { split: [0.15, 0.24], thick: 1.9, stout: 1, per: 5, uneven: 0.6, first: 0.24, fork: [0.34, 0.5], share: [0.36, 0.46], angle: 0.45, part: 0.5, crook: 0.2, curve: [3, 0.03], up: 0.1, droop: 1.1, arch: 0.5, fill: 0.55, clump: 0.1, jut: 0.2,
                        limbs: 5, limb: [1, 1.25], bole: 0.12, sway: 0.006 },
-  'quercus macrocarpa': { thick: 2.1, stout: 1, per: 4, uneven: 0.7, first: 0.22, fork: [0.32, 0.46], share: [0.34, 0.46], angle: 0.85, part: 0.55, crook: 0.34, up: 0.4, fill: 0.6, clump: 0.12, jut: 0.24, limbs: 18, limb: [0.05, 0.9], top: 0.64, bole: 0.14, sway: 0.012 },
+  'quercus macrocarpa': { thick: 2.1, stout: 1, per: 4, uneven: 0.7, first: 0.22, fork: [0.32, 0.46], share: [0.34, 0.46], angle: 0.85, part: 0.55, crook: 0.34, curve: [3, 0.018], up: 0.4, fill: 0.6, clump: 0.12, jut: 0.24, limbs: 18, limb: [0.05, 0.9], top: 0.64, bole: 0.14, sway: 0.012, off: 0.24 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
 };
 
@@ -312,6 +319,19 @@ function _hbTube(B, pts, rs, sides, shade) {
   }
 }
 
+// `pts` with `cut` lengths where there was one, along a line that goes through
+// every one of them without a corner. Only what is thicker than `limb`, and only
+// where it bends: a triangle spent here is one less for a leaf.
+function _hbCurve(pts, rs, cut, limb) {
+  const n = pts.length, out = [pts[0]], os = [rs[0]], way = (a, b) => _lbUnit(_lbAdd(b, a, -1));
+  const to = pts.map((p, i) => _lbUnit(_lbAdd(i ? way(pts[i - 1], p) : [0, 0, 0], i < n - 1 ? way(p, pts[i + 1]) : [0, 0, 0], 1)));
+  for (let i = 1; i < n; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (rs[i] >= limb && _hbDot(to[i - 1], to[i]) < 0.98) _hbBend(out, os, a, to[i - 1], b, to[i], rs[i], cut); else { out.push(b); os.push(rs[i]); }
+  }
+  return [out, os];
+}
+
 // One axis's wood: round while it is thick enough to be seen round, then a
 // strip that faces the eye (02f-bark.js).
 function _hbWood(G, pts, rs) {
@@ -448,7 +468,7 @@ function _hbAxis(G, hb, at, d, Q, most, root) {
       if (few[i] > 2 || b[1] <= G.bare) continue;
       G.shoots.push({ a: a[1] < G.bare ? _lbAdd(a, _lbAdd(b, a, -1), (G.bare - a[1]) / (b[1] - a[1])) : a, b, on: i < pts.length - 1, short: G.P.sprig ? WOODY_SHORT * G.P.sprig.h * G.P.gain : 0 });
     }
-    _hbWood(G, pts, rs);
+    _hbWood(G, ...(hb.curve ? _hbCurve(pts, rs, ...hb.curve) : [pts, rs]));
   }
 }
 
@@ -535,6 +555,12 @@ function _hbTree(G, hb) {
       pts.push([cs * out - sn * w, y1 * t, sn * out + cs * w]);
     }
     trunks.push({ pts, r: r0, y0: 0, y1 });
+  }
+  if (hb.off) for (const q of ends) {
+    const r = _lbLen2(q.b[0], q.b[2]), least = hb.off * R * (0.75 + 0.5 * rng());
+    if (r >= least || q.b[1] > H * top) continue;
+    const u = r > 0.01 ? [q.b[0] / r, q.b[2] / r] : [Math.cos(rot), Math.sin(rot)];
+    q.b[0] = u[0] * least; q.b[2] = u[1] * least;
   }
   const own = N === 1 ? [ends] : _hbDeal(ends, trunks.map((t) => { const A = _crAt(t.pts, 0.4); return { at: A, d: _lbUnit(_lbAdd(t.pts[9], A, -1)), w: 1 }; }));
   trunks.forEach((tr, i) => {
