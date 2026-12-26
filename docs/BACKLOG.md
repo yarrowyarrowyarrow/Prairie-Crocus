@@ -57,8 +57,10 @@ there (`ArtifactData list` on `answers`).*
 | Review each walk's lead species (V3.38's D7) | F255 |
 | Approve the light from its before/after sheet (V3.53's D6; shipped, pending approval). V4.84 changed it again for the plants made by hand: darker inside and at the foot of a bed, with a gleam on the leaves that face the sun ([before and after](plans/V4.84/light.jpg)) | the 3D look |
 | The site's Umami website ID and feedback URL | F157 |
-| A feedback mailbox, a second maintainer, promoting a release | F242 |
-| Three to five usability sessions with homeowners | F243 |
+| **Before the app is shared** (V5.04's review, [the plan](plans/V5.04-plainer-names-and-a-review.md#before-it-is-published)): an address for Send Feedback (one line in `data/edition.json`); promoting a release, last (the newest is V3.96, with 104 pre-releases after it); and a second maintainer, which can wait | F242 |
+| **Before the app is shared**: three to five usability sessions with homeowners, one at least on their own Windows laptop | F243 |
+| **Before the app is shared**: Esri's terms (D4). Its own pages say a key is needed for the map and the satellite the app uses without one. Recommended: ask Esri; if no answer comes, OpenStreetMap's map first and the satellite off until a person adds a key of their own ([the plan](plans/V5.04-plainer-names-and-a-review.md#before-it-is-published)) | D4 |
+| **Before the app is shared**: the privacy words, which say "Nothing else leaves" and leave out the photographs, the update check and the ground's heights; a session drafts them, you approve them | F413 |
 | Merge four animals the catalogue holds twice under two names (F391), as the fritillaries were in V4.07: the Greenish Blue (*Plebejus* and *Icaricia saepiolus*), the Blue Copper (*Lycaena* and *Tharsalea heteronea*), *Dioxyna* and *Campiglossa picciola*, *Herpetogramma abdominalis* and *H. thestealis*. Recommended, each into the row with the English name or else iNaturalist's name, with `scripts/rename_animal.py` (it reports before it applies). It lowers "animals fed" by one wherever a design feeds both names | F391 |
 | Ask the 295 animal photographs that shipped before V4.47 again, by V4.47's rule: an adult's photograph first. A random twelve of their butterflies and moths had two caterpillars (the Canadian Tiger Swallowtail's, the Pearl Crescent's), and the Black Swallowtail's is a pale, washed-out swallowtail. Recommended: yes, `--force` on the fetch and the fold, about an hour in a session now that iNaturalist is allowed. It changes photographs people see today | F257 |
 | Correct the 28 familiar animals drafted in V3.37 | F249 |
@@ -357,6 +359,25 @@ has the maps and what they were made of.*
 | **F376** | **What is left of turning.** A handle to turn a selection by dragging, with the angle shown; *Whole group* on a drawn area's own right-click (`05-features.js` is at its number) | S | Low | P13 |
 | **F381** | **An area summed where the numbers are small.** `yard_kinds.ring_area_m2` runs the shoelace formula at the map's full coordinates (seven million metres east), so on the Python 3.11 the installers ship a small area reads up to about 0.01 m² out (a 2 m² bed: 1.9921875). Sum about the ring's first corner, in `yard_kinds` and wherever else a ring's area is taken at full coordinates. Stored areas are rounded to 0.1 m², so nothing shown was found wrong. **Ask first**: a number people see. `yard_kinds.py` is at its line limit | S | Low | P9 |
 
+## AD · Before the app is shared (the V5.04 review)
+
+*The owner, 26 December 2026: "I want to know what needs work before this can be officially shared
+and published." The evidence for each is in [the plan](plans/V5.04-plainer-names-and-a-review.md#the-review). In the order
+recommended; the owner's own steps are in the table at the top.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| **F410** | **No plan full of a poisonous plant. Before it is shared.** Seven of seven default plans of 106 m² or more held Spreading Dogbane, up to 36 plants, rated highly poisonous to pets and people; its spread is not recorded, so *Leave out plants known to spread* cannot see it, nor Canada Anemone's (up to 44). Never fill with a plant rated highly poisonous (six of 233); record the spread of the 20 whose own notes say it (F246, a schema bump); name the poisonous plants of a plan in one line on it and in the PDF | M | Low | P9, P13 |
+| **F411** | **The price first said is the plan's. Before it is shared.** `plan_cover.estimate` does not know `planting_rules.MAX_GENERATED_PLANTS`: a 400 m² yard is told 690 plants and $6,200–$13,100, and planned with 300 | S | Low | P9 |
+| **F412** | **A window that fits the screen, and comes back as it was left. Before it is shared.** `src/app.py` opens it at 1400 × 860 always; at 1280 × 720 the Share tab and the *Advanced tools* tick-box were off the screen (measured on Linux) | S | Low | — |
+| **F413** | **The front page says only what is so. Before it is shared.** 233 plants, not 250 (README, twice); the privacy words (`services.PRIVACY`, README, the two release workflows); `INSTALL.md`'s shortcut box; the guide's §13; and two or three pictures of the app at the README's top | S | Low | P9 |
+| **F416** | **Opening a design changes nothing.** The map answers a saved pin with the signal of a new one (`map_events._on_site_pin_placed`), so the design is unsaved at once, closing asks to save it, the panel jumps to Site Info and the climate is asked for twice | S | Low | — |
+| **F417** | ***Draw a bed* starts the drawing** (Plan my yard, with nothing outlined): today it opens Yard with Bed chosen, and the map does nothing until *Draw on the map* is pressed | S | Low | P11 |
+| **F418** | **Small words and leftovers**, listed in the plan: the message that names *Use Pin Drop…*, the status bar's words, the map's own labels, the hints cut off at 1366, the start screen with no picture; and behind Advanced tools Site Info's *Details*, the Community Builder's controls over its grid, creatures by Latin name alone, Growth Snapshots | M | Low | P5 |
+| **F414** | **Placement in pictures.** Plants, Communities and Yard are lists of names, as Design was before V5.03: photographs, what the coloured dots mean, no filter on that nobody chose | L | Med | P5, P13 |
+| **F415** | **A printout to read outdoors.** 9-point type at least, the yard's own drawing on page 1 (`plan_drawing.py` has it), photographs of the plants to buy, the whole width of the page | M | Low | P11 |
+| **F419** | **A Mac build for Apple's own chips**, before macOS 28 (autumn 2027) stops opening the Intel one there; and somebody to run it | M | Med | — |
+
 ## Set aside for now
 
 *Not built, and not on the list either. The owner, V3.77: "The focus is on Edmonton and questions
@@ -376,6 +397,8 @@ past Edmonton; until then nothing here is planned.*
 ---
 
 ## Where to start: the recommended order (V3.77, after the owner's answers)
+
+**Since V5.04 the first thing on this list is group AD**, what the app needs before it is shared.
 
 The pick is the owner's. This is the recommendation, made in V3.77 and redrawn once the owner had
 answered the decisions page. It reads one fact first: installed copies are on **V3.68**, the last

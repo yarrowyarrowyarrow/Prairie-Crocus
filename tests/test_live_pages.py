@@ -114,17 +114,56 @@ class TestLiveRefresh(unittest.TestCase):
         self.assertFalse(live.fill_now())
         self.assertEqual(calls, [])
 
-    def test_a_burst_of_edits_is_one_fill(self):
-        owner, tabs, live, calls = self._owner()
-        owner.show()
-        for _ in range(8):
-            live.poke()
+    def _wait_for(self, calls, n):
         import time
         deadline = time.monotonic() + 2.0
-        while time.monotonic() < deadline and not calls:
+        while time.monotonic() < deadline and len(calls) < n:
             self._app.processEvents()
         for _ in range(20):
             self._app.processEvents()
+
+    def test_a_burst_of_edits_is_one_fill(self):
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        del calls[:]                                # the fill of a page shown
+        for _ in range(8):
+            live.poke()
+        self.assertEqual(calls, [])
+        self._wait_for(calls, 1)
+        self.assertEqual(calls, ["a"])
+
+    def test_a_page_is_filled_before_it_is_drawn(self):
+        """V5.04: it was filled 150 ms after it came up, and until then
+        Through the year said "Nothing in flower" of a yard with 141 plants.
+        No turn of the event loop here: nothing has been drawn yet."""
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        self.assertEqual(calls, ["a"])
+        tabs.setCurrentIndex(1)
+        self.assertEqual(calls, ["a", "b"])
+
+    def test_a_page_already_filled_is_looked_over_behind_the_timer(self):
+        """It says what the design is, so going back to it costs nothing; it
+        is still refilled, since not every input pokes."""
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        tabs.setCurrentIndex(1)
+        del calls[:]
+        tabs.setCurrentIndex(0)
+        self.assertEqual(calls, [])
+        self._wait_for(calls, 1)
+        self.assertEqual(calls, ["a"])
+
+    def test_an_edit_makes_every_page_say_the_design_before_it(self):
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        tabs.setCurrentIndex(1)
+        live.poke()
+        self._wait_for(calls, 3)
+        del calls[:]
+        tabs.setCurrentIndex(0)                     # not filled since the edit
+        self.assertEqual(calls, ["a"])
+        tabs.setCurrentIndex(1)                     # filled since
         self.assertEqual(calls, ["a"])
 
     def test_an_event_after_deletion_does_not_raise(self):
@@ -226,14 +265,16 @@ class TestThePagesFillThemselves(unittest.TestCase):
         live.move_to(new_owner, new_tabs, {page: lambda: filled.append(2)})
         new_owner.show()
         new_tabs.setCurrentWidget(page)
+        self.assertEqual(filled, [2])               # as it came up (V5.04)
         self.assertTrue(live.fill_now())
-        self.assertEqual(filled, [2])
+        self.assertEqual(filled, [2, 2])
         new_tabs.setCurrentWidget(other)
         self.assertFalse(live.fill_now())
         old_tabs.addTab(QLabel("left behind"), "Old")    # fires currentChanged
         old_owner.show()
         self.assertFalse(live._timer.isActive(),
                          "the strip it left still pokes it")
+        self.assertEqual(filled, [2, 2], "the strip it left still fills it")
         new_owner.close()
         old_owner.close()
 
@@ -256,8 +297,9 @@ class TestThePagesFillThemselves(unittest.TestCase):
         sip.delete(old_owner)
         self.assertFalse(sip.isdeleted(live), "the panel it left deleted it")
         new_owner.show()
-        self.assertTrue(live.fill_now())
         self.assertEqual(filled, [1])
+        self.assertTrue(live.fill_now())
+        self.assertEqual(filled, [1, 1])
         new_owner.close()
 
     def test_every_type_in_the_design_has_its_row_in_the_hours(self):

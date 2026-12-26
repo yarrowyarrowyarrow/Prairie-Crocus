@@ -120,7 +120,7 @@ def sources_near(site_config, limit: int = 6) -> list:
 # Phases: the order a conversion actually goes into the ground — woody structure
 # first, then the herbaceous matrix, then the gap-filling self-spreaders. (P8/P4)
 PHASE_STRUCTURE = "Phase 1 — Structure (trees & shrubs)"
-PHASE_MATRIX = "Phase 2 — Matrix (perennials & groundcover)"
+PHASE_MATRIX = "Phase 2 — Flowers and grasses (perennials & groundcover)"
 PHASE_FILL = "Phase 3 — Fill (self-spreaders & gaps)"
 PHASES = [
     (PHASE_STRUCTURE, "spring after soil thaws, or early fall"),

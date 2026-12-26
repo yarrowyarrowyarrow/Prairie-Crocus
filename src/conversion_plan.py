@@ -33,7 +33,7 @@ _SPREADERS = ("self_seeding", "slow_spreader", "aggressive_rhizomatous")
 
 # Milestone years the schedule is anchored on — one per restoration_stage band
 # (see succession.restoration_stage thresholds): planting, first wildflowers,
-# forb–grass matrix, shrubs establishing, climax/canopy.
+# flowers and grasses fill in, shrubs establishing, grown in.
 MILESTONES = [
     (0, "Year 0"),
     (1, "Years 1–2"),
@@ -234,11 +234,11 @@ def build_conversion_schedule(placed_plants, summary=None,
                        pioneer))
     stages.append(ConversionStage(MILESTONES[1][1], stage_for(1), y1, j1))
 
-    # ── Years 3–4 — forb–grass matrix ─────────────────────────────────────
+    # ── Years 3–4 — flowers and grasses fill in ───────────────────────────
     y3: list[str] = []
     j3: list[Job] = []
     if matrix:
-        y3.append(f"Fill the matrix layer: {_names(matrix)}.")
+        y3.append(f"Plant into the gaps between: {_names(matrix)}.")
         j3.append(_job("plant", "Plant into the gaps between", matrix))
     y3.append("Taper watering as the planting deepens its roots.")
     j3.append(Job("water", "Water less as the roots go deeper"))
@@ -259,11 +259,11 @@ def build_conversion_schedule(placed_plants, summary=None,
         j5.append(_job("look", f"The {woods} close in", woody))
     stages.append(ConversionStage(MILESTONES[3][1], stage_for(5), y5, j5))
 
-    # ── Year 10+ — climax / canopy ────────────────────────────────────────
+    # ── Year 10+ — grown in ───────────────────────────────────────────────
     y10: list[str] = []
     j10: list[Job] = []
     if climax:
-        y10.append(f"Climax species ({_names(climax)}) define the canopy.")
+        y10.append(f"The slow trees ({_names(climax)}) become the canopy.")
         j10.append(_job("look", "The slow trees become the canopy", climax))
     y10.append("Annual late-winter cut-back of perennials; no irrigation needed.")
     j10.append(Job("cut", "Cut back once a year, in late winter"))

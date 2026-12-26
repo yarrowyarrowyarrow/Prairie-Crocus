@@ -133,8 +133,8 @@ _BANDS = (
         "tasks": (
             "Water only in a genuine drought, and deeply when you do. By the "
             "end of year 3 most of this should be on its own.",
-            "Keep weeding, but less: as the matrix closes, gaps for weeds close "
-            "with it.",
+            "Keep weeding, but less: as the planting closes up, the gaps for "
+            "weeds close with it.",
             "Top up mulch every 2–3 years, or let leaf litter take over the job.",
             "Cut back in SPRING, not fall — see the note below.",
             "Expect gaps and losses. Replace from the same species list rather "
@@ -156,7 +156,7 @@ _BANDS = (
     },
     {
         "key": "mature", "years": (10, None), "label": "Year 10+",
-        "headline": "Climax — mostly watching",
+        "headline": "Grown in — mostly watching",
         "tasks": (
             "An annual spring cut-back and a walk-through is close to the whole "
             "job.",
@@ -273,8 +273,8 @@ class MaintenanceCalendar:
 def _stage_span(year_from: int, year_to) -> str:
     """The restoration stage(s) a band covers.
 
-    A band can straddle two stages (years 2–4 spans the first wildflowers and the
-    forb–grass matrix); naming only the first would quietly disagree with the
+    A band can straddle two stages (years 2–4 spans the first wildflowers and
+    the flowers and grasses); naming only the first would quietly disagree with the
     3D year slider halfway through the band.
     """
     start = succession.restoration_stage(year_from)

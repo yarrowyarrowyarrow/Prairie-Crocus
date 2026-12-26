@@ -16,18 +16,46 @@ comes on screen, when the page becomes current, and when :meth:`LiveRefresh.poke
 says an input changed. A page nobody is looking at is not computed (some of
 these warm photographs or walk the edge layer), and a burst of edits (a
 community of eight placed at once) is one refill, not eight.
+
+**A page that comes up unfilled is filled before it is drawn** (V5.04). It was
+filled 150 ms after, by the edits' timer, so for a third of a second Through
+the year said "Nothing in flower" of a yard with 141 plants, and then drew one
+frame with its cards squashed (:func:`settle`). A page already filled since the
+last edit is only looked over again behind the timer: not every input pokes.
 """
 
 from __future__ import annotations
 
 from typing import Callable
 
-from PyQt6.QtCore import QEvent, QObject, QTimer
+from PyQt6.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from PyQt6.QtWidgets import QTabWidget, QWidget
 
 #: Long enough to fold a burst of edits into one refill, short enough that the
 #: page has changed by the time the eye gets back to it.
 DELAY_MS = 150
+
+#: As deep as a page nests what can ask for more room (page, card, stack, a
+#: month's part, its row of tiles), with some to spare; one with nothing to do
+#: costs nothing.
+_PASSES = 8
+
+
+def settle(page: QWidget) -> None:
+    """Show what was just put on ``page`` and give it its size, now. Qt does
+    both by events of their own and may draw a frame between them: the
+    Overview's first was every card at a third of its height. A row of
+    photographs that finds its height from its width asks its card for more,
+    and the card the page, a turn each: hence the passes."""
+    for w in page.findChildren(QWidget):
+        parent = w.parentWidget()
+        if (parent is not None and parent.isVisible() and not w.isWindow()
+                and w.isHidden() and not w.testAttribute(
+                    Qt.WidgetAttribute.WA_WState_ExplicitShowHide)):
+            w.show()
+    for _ in range(_PASSES):
+        QCoreApplication.sendPostedEvents(
+            None, QEvent.Type.LayoutRequest.value)
 
 
 class LiveRefresh(QObject):
@@ -39,6 +67,7 @@ class LiveRefresh(QObject):
         self._owner = owner
         self._tabs = tabs
         self._pages: dict = dict(pages)     # page widget → fill function
+        self._filled: set = set()           # pages filled since the last edit
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(delay_ms)
@@ -57,15 +86,25 @@ class LiveRefresh(QObject):
         # corrupted memory and the next test crashed (V3.67).
         self.setParent(owner)
         self._owner, self._tabs, self._pages = owner, tabs, dict(pages)
+        self._filled.clear()
         tabs.currentChanged.connect(self._on_current)
         owner.installEventFilter(self)
 
     def _on_current(self, _index: int) -> None:
-        self.poke()
+        self._came_up()
 
     def poke(self) -> None:
-        """An input changed, or something may now be on screen."""
+        """An input changed: what every page says is of the design before it."""
+        self._filled.clear()
         self._timer.start()
+
+    def _came_up(self) -> None:
+        """A page may now be on screen: filled before it is drawn, unless it
+        has been since the last edit."""
+        if self._tabs.currentWidget() in self._filled:
+            self._timer.start()
+        else:
+            self.fill_now()
 
     def eventFilter(self, obj, event) -> bool:                 # noqa: N802
         # Qt can deliver one last event while the panel and this filter are
@@ -75,9 +114,13 @@ class LiveRefresh(QObject):
         # died on it with no summary (V3.67). ``_run`` already guarded the same.
         try:
             if obj is self._owner and event.type() == QEvent.Type.Show:
-                self.poke()
+                self._came_up()
         except RuntimeError:            # deleted with its panel
             pass
+        except Exception:               # noqa: BLE001
+            # Tried again from the timer, whose slot's errors are reported
+            # (src/slot_errors.py); this one would leave a Qt virtual.
+            self._timer.start()
         return False
 
     def fill_now(self) -> bool:
@@ -90,10 +133,13 @@ class LiveRefresh(QObject):
         try:
             if not self._owner.isVisible():
                 return False
-            fill: Callable | None = self._pages.get(self._tabs.currentWidget())
+            page = self._tabs.currentWidget()
+            fill: Callable | None = self._pages.get(page)
         except RuntimeError:            # the panel was deleted while queued
             return False
         if fill is None:
             return False
         fill()
+        settle(page)
+        self._filled.add(page)
         return True

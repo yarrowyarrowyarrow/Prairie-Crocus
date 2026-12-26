@@ -1,0 +1,13 @@
+The owner on the stage names, and asking for a review, 26 December 2026
+=======================================================================
+Word for word:
+
+"Use plainer names and give me an app review for polish. I want to know what needs work before
+this can be officially shared and published"
+
+The first half answers the question V5.03's reply ended with, word for word: "Two stage names on
+Over time are still specialist words, and the printed plan uses them too. Should I change
+"Forb–grass matrix" to "Flowers and grasses fill in", and "Climax / canopy" to "Full grown", in
+both places?"
+
+The review is in docs/plans/V5.04-plainer-names-and-a-review.md.

@@ -66,7 +66,7 @@ class RelationshipWeb(Card):
                 "animals. The animals sit on a ring outside the planting: a "
                 "diagram, not where they live.", parent=parent)
         self._placed: list = []
-        self.toggle = QCheckBox("Show the relationship web on the map")
+        self.toggle = QCheckBox("Show it on the map")
         self.toggle.setStyleSheet(_BOX)
         self.toggle.toggled.connect(self._turned)
         self.add(self.toggle)

@@ -165,7 +165,7 @@ def _step_succession(rows: list[dict]) -> dict:
     lesson = (
         "A landscape is a process, not a product. Quick starters — fast, "
         "sun-loving, short-lived — fill in bare ground first and then give way "
-        "to the longer-lived climax species that rise up through them. "
+        "to the longer-lived plants that rise up through them. "
         "Designing for a single moment is "
         "why so many plantings look right on install day and wrong five years on. "
         "Design the trajectory: some plants for now, some for the canopy to come.")
@@ -175,17 +175,17 @@ def _step_succession(rows: list[dict]) -> dict:
                    "No plants placed yet — plan for both now and later.", "empty")
     if np and nc:
         # "Quick starter", never "pioneer", where a person reads it (V3.19,
-        # WD-6); the role's key stays "pioneer".
-        readout = (f"Good spread across time: {np} quick-starting, {nm} mid "
-                   f"and {nc} climax species. The quick starters cover the ground "
-                   f"now; the climax layer takes over as they give way.")
+        # WD-6), and "slow", never "climax" (V5.04); the roles' keys stay.
+        readout = (f"Good spread across time: {np} quick-starting, {nm} in "
+                   f"between and {nc} slow to grow. The quick starters cover "
+                   f"the ground now; the slow ones take over as they give way.")
         status = "good"
     else:
         have = ("all quick starters" if np and not nc else
-                "all climax/long-lived species" if nc and not np else
-                "all mid-succession species")
+                "all slow to grow" if nc and not np else
+                "all in between the quick starters and the slow growers")
         readout = (f"Your design is {have}. A trajectory needs both — add "
-                   f"{'a long-lived climax anchor' if not nc else 'quick starters to cover the ground now'} "
+                   f"{'a slow tree for the long run' if not nc else 'quick starters to cover the ground now'} "
                    f"so year 1 and year 15 both read well.")
         status = "attention"
     return _mk("succession", "Succession over time", lesson, readout, status)

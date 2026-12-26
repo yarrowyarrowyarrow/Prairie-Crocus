@@ -87,7 +87,6 @@ KNOWN = {
     ('feedback_flow.py', 'project'): 1,
     ('landing_check.py', 'boundary'): 3,
     ('occurrence_points.py', 'project'): 2,
-    ('onboarding.py', 'forb'): 1,
     ('plant_filters.py', 'canopy'): 1,
     ('plant_filters.py', 'early successional'): 1,
     ('plant_filters.py', 'keystone'): 1,
@@ -157,6 +156,7 @@ class TheGlossaryHolds(unittest.TestCase):
     def test_the_table_is_what_09_says(self):
         self.assertIn("polyculture", vocabulary.NEVER)
         self.assertIn("pioneer", vocabulary.NEVER)
+        self.assertIn("climax", vocabulary.NEVER)       # the owner, V5.04
         self.assertIn("species", vocabulary.ADVANCED_ONLY)
         self.assertIn("boundary", vocabulary.ADVANCED_ONLY)
         self.assertFalse(set(vocabulary.NEVER) & set(vocabulary.ADVANCED_ONLY))

@@ -58,8 +58,8 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "aspen_parkland": {
         "name": "Aspen Parkland grove",
         "description": ("Clumps of trembling aspen over a saskatoon–rose–"
-                        "snowberry shrub ring, with a goldenrod-and-aster forb "
-                        "matrix in fescue grassland — the classic parkland mosaic."),
+                        "snowberry shrub ring, with goldenrods and asters "
+                        "through the fescue grassland — the classic parkland mosaic."),
         "layers": {
             "canopy": {"lead": [("Trembling Aspen", 6), ("Balsam Poplar", 1)],
                        "genera": ["Populus", "Betula"], "count": 7,
@@ -110,7 +110,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "fescue_foothills": {
         "name": "Foothills Rough Fescue grassland",
         "description": ("Dense rough-fescue bunchgrass with shrubby cinquefoil "
-                        "and a rich avens–cinquefoil–aster forb layer, aspen "
+                        "and a rich layer of avens, cinquefoils and asters, aspen "
                         "groves gathering in the coulees."),
         "layers": {
             "canopy": {"lead": [("Trembling Aspen", 5)],
@@ -134,8 +134,8 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "boreal_mixedwood": {
         "name": "Boreal Mixedwood",
         "description": ("White spruce and aspen over an alder–viburnum–rose "
-                        "understory, with a bunchberry–twinflower–lily forb "
-                        "carpet — the northern forest."),
+                        "understory, with a carpet of bunchberry, twinflower "
+                        "and lilies — the northern forest."),
         "layers": {
             "canopy": {"lead": [("White Spruce", 4), ("Trembling Aspen", 5),
                                 ("Balsam Poplar", 1), ("Paper Birch", 1)],
@@ -159,7 +159,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "riparian": {
         "name": "Riparian streamside",
         "description": ("Balsam poplar and willow thickets over red-osier "
-                        "dogwood and alder, with a lush moist-ground forb layer — "
+                        "dogwood and alder, with lush moist-ground wildflowers — "
                         "the wettest, most productive edge."),
         "layers": {
             "canopy": {"lead": [("Balsam Poplar", 4)],

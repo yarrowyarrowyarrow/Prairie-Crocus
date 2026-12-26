@@ -24,15 +24,15 @@ class TestStages(unittest.TestCase):
     def test_stage_progression(self):
         self.assertEqual(restoration_stage(0), "Planting")
         self.assertEqual(restoration_stage(1), "First wildflowers")  # V3.19, WD-6
-        self.assertEqual(restoration_stage(3), "Forb–grass matrix")
+        self.assertEqual(restoration_stage(3), "Flowers and grasses fill in")
         self.assertEqual(restoration_stage(5), "Shrubs establishing")
-        self.assertEqual(restoration_stage(10), "Climax / canopy")
-        self.assertEqual(restoration_stage(45), "Climax / canopy")
+        self.assertEqual(restoration_stage(10), "Grown in")
+        self.assertEqual(restoration_stage(45), "Grown in")
 
     def test_year_label(self):
         self.assertEqual(year_label(0), "Year 0 (Planting)")
         self.assertIn("Year 3", year_label(3))
-        self.assertIn("Forb–grass", year_label(3))
+        self.assertIn("Flowers and grasses", year_label(3))
 
 
 class TestRole(unittest.TestCase):

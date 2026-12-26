@@ -16,7 +16,7 @@ one case:
     changed nothing until the button was pressed again. They now redraw a
     drawn overlay at once, as the shadow options do.
   * **Habitat**'s five filters change the relationship web, which draws only
-    while *Show the relationship web on the map* is ticked.
+    while *Show it on the map* is ticked.
 
 Each of those is now offered only while its overlay is on the map, and while
 it is not, its tooltip (and the description a screen reader reads with its
@@ -42,8 +42,8 @@ SUN_FIRST = ("Press “Show sun path” first. This changes the sun path drawn "
              "on the map.")
 WIND_FIRST = ("Press “Show Wind Overlay” first. This changes the wind "
               "overlay drawn on the map.")
-WEB_FIRST = ("Tick “Show the relationship web on the map” first. This "
-             "chooses what the web draws.")
+WEB_FIRST = ("Tick “Show it on the map” first. This chooses what the web "
+             "draws.")
 
 #: A tooltip a switch had of its own, kept to give back when it is offered.
 _OWN_TIP = "_overlay_switch_own_tip"

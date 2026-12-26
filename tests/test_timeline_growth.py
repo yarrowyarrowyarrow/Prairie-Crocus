@@ -149,7 +149,7 @@ class AsItWas(unittest.TestCase):
 
     def test_the_summary_without_sources(self):
         s = _at(4).summary
-        self.assertTrue(s.startswith("Year 4 — Forb–grass matrix: "), s)
+        self.assertTrue(s.startswith("Year 4 — Flowers and grasses fill in: "), s)
         self.assertIn("plants at maturity", s)
         self.assertRegex(s, r"Trees: ~\d+% of mature canopy")
         self.assertNotIn("Dashed", s)

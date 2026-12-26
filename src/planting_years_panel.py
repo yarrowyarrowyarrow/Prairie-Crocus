@@ -36,7 +36,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QSpinBox, QVBoxLayout
 from src import picture_style as ps
 from src import planting_years
 from src.design_cards import (
-    Card, action, clear, let_wheel_through, link, text,
+    Card, Pair, action, clear, let_wheel_through, link, text,
 )
 from src.pictures import Meter
 
@@ -166,7 +166,11 @@ class PlantingYears(Card):
             "1, then place by place, the slowest to grow in first.")
         self.split_button.clicked.connect(
             lambda: split(self._main, self.years.value()))
-        self._split_row = _line(over, self.years, self.split_button, None)
+        # The button goes under the years where the panel is too narrow for
+        # both: in a wide font they were 10 px more than it had (V5.04).
+        self._split_row = Pair(_line(over, self.years, None),
+                               _line(self.split_button, None),
+                               wide=280, shares=(2, 3))
         self.add(self._split_row)
 
         move = QLabel("Move what is selected on the map to &year")

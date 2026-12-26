@@ -18,7 +18,9 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from tests._support import qapp, temp_db, words_on  # noqa: E402
+from tests._support import (  # noqa: E402
+    in_the_widest_font, qapp, temp_db, words_on,
+)
 _TMP = temp_db("design_tab.db")
 
 try:
@@ -47,6 +49,7 @@ class _InTheWindow(unittest.TestCase):
         if cls is _InTheWindow:
             raise unittest.SkipTest("what the classes below share")
         cls._app = qapp()
+        in_the_widest_font(cls._app)
         from src import advanced_tools, onboarding, settings
         settings._CONFIG_PATH = os.path.join(_TMP, "config.json")
         cls._on = mock.patch.object(advanced_tools, "is_on",
@@ -99,13 +102,12 @@ class _InTheWindow(unittest.TestCase):
 
     def _show(self, name):
         """The page, chosen and filled."""
-        from src import yard_overview_flow
         from src.keyboard_help import show_panel
         page = self.pages[name]
         show_panel(page)
         self._settle()
         if name == "overview":
-            yard_overview_flow.fill(self.win)
+            self.win._overview_live.fill_now()
         else:
             self.win.analysis_panel._live.fill_now()
             self.win.planning_panel._live.fill_now()
@@ -133,6 +135,37 @@ class TheSixPages(_InTheWindow):
                 self.assertLessEqual(
                     page.widget().minimumSizeHint().width(), NARROWEST)
                 self.assertEqual(page.horizontalScrollBar().maximum(), 0)
+
+    def test_a_page_is_right_before_it_is_first_drawn(self):
+        """V5.04. The Overview drew one frame with its cards at a third of
+        their height, and Through the year opened on what it says of an empty
+        design. Every page is left saying one here, the yard is opened, and
+        each is read as it comes up, with no turn of the event loop: that is
+        its first frame."""
+        from PyQt6.QtWidgets import QWidget
+        from src.keyboard_help import show_panel
+
+        def cards(page):
+            return [(type(w).__name__, w.objectName(), w.geometry().getRect())
+                    for w in page.widget().findChildren(QWidget)
+                    if w.isVisibleTo(page.widget())]
+
+        self.win._modified = False
+        self.win._on_new()
+        for name in WORDS:
+            self._show(name)
+        self._show("planted")
+        self._open(self.example)
+        # What the edit's own timer says, a little after.
+        for live in (self.win._overview_live, self.win.analysis_panel._live,
+                     self.win.planning_panel._live):
+            live.poke()
+        for name in WORDS:
+            with self.subTest(page=name):
+                show_panel(self.pages[name])
+                first = cards(self.pages[name])
+                self._show(name)        # filled again, with every turn it wants
+                self.assertEqual(first, cards(self.pages[name]))
 
     def test_everything_that_can_be_pressed_has_a_name(self):
         from PyQt6.QtWidgets import (

@@ -146,7 +146,8 @@ def at_year(year: int, placed: list, get_plant: Callable) -> Year:
             summary += (f"\n{fading} early plants giving way as the canopy "
                         f"fills in.")
         if emerging:
-            summary += f"\n{emerging} climax species still coming up."
+            summary += (f"\n{emerging} slow tree{'' if emerging == 1 else 's'} "
+                        f"still coming up.")
         if spreading:
             summary += f"\n{spreading} spreading species filling in the gaps."
         if tree_widths:

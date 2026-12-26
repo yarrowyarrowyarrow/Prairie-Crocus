@@ -172,6 +172,11 @@ Segoe UI's own widths.
   - Wrong if: photographs are still missing after a minute with the internet on, or the photograph and the name are not the same plant.
   - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
 
+- [ ] **Close the app and start it again → open the example park → right panel → Design, and press each of its six pages once, watching the moment it appears.**
+  - Should see: each page whole the first time you see it.
+  - Wrong if: for a blink it says something untrue ("Nothing in flower.", "Place plants…"), or its cards are squashed and spring open. Looked at here frame by frame on Linux since V5.04; Windows draws in its own time.
+  - From: [V5.04](plans/V5.04-plainer-names-and-a-review.md)
+
 ## The 3D preview
 
 Walk it in this order: open it, Look, the moment's controls, Walk, Fly, then
@@ -1085,6 +1090,10 @@ No session can time a graphics card, so the numbers that count are the ones your
 Set the Windows display scale to 125%, start the app, walk these, and repeat
 at 150%. Every measurement in the plans was made at 100%.
 
+- [ ] **On the laptop alone, no second screen → start the app → Look at an example park → do not maximise the window.**
+  - Should see: the panel's last tab, *Share*, at the right; at the panel's foot the tick-box *Advanced tools*; and the status bar under the map.
+  - Wrong if: any of them is past the edge of the screen or under the taskbar. Expected until F412 is built, on any screen that leaves less than 1400 × 860, though Windows may trim the window; say what your display's size and scale are, so the mending is tried at yours.
+  - From: [V5.04](plans/V5.04-plainer-names-and-a-review.md) (F412)
 - [ ] **Example yard → 3D window at the size it opens → look at the two rows of the strip, then narrow the window until the doors become signs.**
   - Should see: every door and tool readable and whole; narrow, the doors keep their signs and the rest goes under ».
   - Wrong if: a button's words are cut, rows wrap or overlap, or a tool vanishes with no » to find it under.

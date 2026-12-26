@@ -83,6 +83,7 @@ These add to `UI_PRINCIPLES.md`'s checklist; they do not replace it.
 | Poisonous | **poisonous to pets / to people if eaten** | toxicity | pet friendly, pet safe (they promise too much, R10) |
 | The first two years | **the first two summers**, *getting it started* | establishment | — |
 | Early plants that fade | **fills in first, then gives way** | early successional | **pioneer**, colonizer (`review.md`) |
+| Trees that outgrow the rest late on (V5.04) | **slow trees** | | **climax** |
 | The habitat score | — (the overview has no 0–100 number, O1) | Habitat score | Habitat Value Score in simple text |
 | A natural region | **the Edmonton region** | ecoregion, natural subregion | — |
 | The middle of the moisture scale | **medium moisture** (neither dry nor wet; the Water filter's *Medium*) | — | mesic (the owner, V3.37: "not understandable to many") |

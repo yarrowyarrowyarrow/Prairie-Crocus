@@ -181,6 +181,23 @@ def qapp():
     return QApplication.instance() or QApplication(["prairie-crocus-tests"])
 
 
+def in_the_widest_font(app) -> str:
+    """Draw this process in DejaVu Sans, the font CI draws in, where the
+    machine has it; the family drawn in. About 12% wider than Windows' own, so
+    a page that fits in it fits. Call it before the widgets are made.
+
+    What fits "is only as strict as the font the run draws in", and V5.03
+    passed in a session and failed on GitHub by 10 px (V5.04)."""
+    from PyQt6.QtGui import QFont, QFontDatabase, QFontInfo
+    if "DejaVu Sans" in QFontDatabase.families():
+        for asked in ("Segoe UI", "Arial", "sans-serif"):
+            QFont.insertSubstitution(asked, "DejaVu Sans")
+        font = QFont(app.font())
+        font.setFamilies(["DejaVu Sans"])
+        app.setFont(font)
+    return QFontInfo(app.font()).family()
+
+
 def words_on(body) -> int:
     """How many words a page shows: every label and button that is not folded
     away. What is drawn in a picture, and the names under its photographs, are

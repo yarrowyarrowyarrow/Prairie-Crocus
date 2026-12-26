@@ -59,10 +59,13 @@ def restoration_stage(year: int) -> str:
         # (V3.19, WD-6; docs/homeowner/09-words.md).
         return "First wildflowers"
     if year <= 4:
-        return "Forb–grass matrix"
+        # Was "Forb–grass matrix", and the last "Climax / canopy", until the
+        # owner asked for plainer names (V5.04). Not "Full grown": Over time
+        # draws the trees at year ten well short of an outline it calls that.
+        return "Flowers and grasses fill in"
     if year <= 9:
         return "Shrubs establishing"
-    return "Climax / canopy"
+    return "Grown in"
 
 
 def year_label(year: int) -> str:
