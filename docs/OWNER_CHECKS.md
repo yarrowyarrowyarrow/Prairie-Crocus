@@ -324,6 +324,11 @@ The example park: start screen → Learn → Look at an example park → View �
 the wood north-east of the paths, and the bur oak by the road, slim, some fifteen metres from the first
 elm. Each is as tall and as wide as the City measured it.
 
+From where Walk begins, on the sidewalk, the elm in the wood is the tall round-topped tree
+ahead to the left. For the other two turn right until you look down the road: the elm is the
+broad tree with the stout dark trunk just right of it, and the oak the small slim one just left
+of the elm. It is some seventy metres; Shift runs.
+
 - [ ] **🚶 Walk to the elm by the road and stand under it. Season: July, then January.**
   - Should see: one stout ridged trunk that divides at about twice your height into a few great arms, steep and arching, with fine twigs that hang from them, and a flat-topped crown over it all. Compare with [the sheet](plans/V5.02/the-park.jpg).
   - Wrong if: black poles, a limb with a sharp corner in it, an arm that starts beside the trunk and not in it, dark rings round the trunk, or leaves that flicker as you walk.
