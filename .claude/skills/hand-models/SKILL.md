@@ -361,6 +361,34 @@ Read this before step 3. Each cost a round of pictures at least once.
   every name inside the function, and let `build` stand a name it does not know (V4.96).
 - **Two runs of `shoot.py` into one folder.** Each writes its job and its counts there,
   and two of three came back wrong or not at all. A folder a run, joined afterwards (V4.96).
+- **A shoot the viewer squashes.** A stage named in `rises` is drawn at a fifth of its height
+  in April and at nearly its full width, so a shoot that leans becomes a flat star on the
+  ground. Build the spring stage near upright (V4.96: three of the cattail's kin).
+- **A sword leaf that is a rush.** A strap narrowed over its whole length reads as a thread.
+  It keeps its width for four fifths of it and closes at the end; a broken one goes over in
+  an arch of several rows, or it is folded card (V4.96).
+- **Down and wool as quills.** Slivers of any width read as spines. Seed coming off is
+  tufts of `B.fuzz`; a pile on a club is under two millimetres long (V4.96).
+- **A flower joined to nothing.** A stalk of one triangle narrows to nothing at one end.
+  Cross two, one each way, or the flower floats at a hand's breadth (V4.96).
+- **What lies on water cuts what it lies on.** Leaves set at chance heights a few
+  millimetres apart draw a saw-tooth seam. Lay each on what is under it already (`mat`,
+  `15zzv-pondlilies.js`), note it only when its veins are drawn, and bring stalks up
+  through open water (V4.96).
+- **A weed on glass.** A pond is an opaque sheet, so an underwater plant looks laid on it.
+  Measure the darkest fifth of its photograph: that dark, between the threads, is what
+  says depth. A dark blade under every leaf gives it (`murk`, `15zzw-underwater.js`), and
+  the light build needs its share, for that is what is seen of a floating plant past five
+  metres: `far.py` says when the two are as bright as each other (V4.96).
+- **Dark in `B.leaf` is shade, not a colour.** The leaf shader (`01c-leaves.js`) reads a
+  vertex colour under 1 as how much sky a leaf is robbed of, and the sun still lights it:
+  a tint of 0.24 came out olive, and that weed's depth was missing for four rounds. What
+  must be dark goes in `B.pig`, in a dark colour of its own; to darken a whole plant change
+  the model's `leaf`, not its tints (V4.96).
+- **The form the suite reads.** `skin: 'word', stage: stage` stand next to each other, a
+  joint or a head in a table is an arrow function, and a stride round a list is guarded
+  (`i * (list.length % 7 ? 7 : 1)`). Three modules failed on form alone (V4.96): run the whole
+  suite at the first stage commit, not at the last.
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.

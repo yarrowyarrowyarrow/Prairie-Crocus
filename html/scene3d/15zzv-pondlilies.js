@@ -95,7 +95,7 @@
   function lifted(az, tip, roll) { const T = unit(add(flat(az), [0, Math.tan(tip), 0])), s = _hdCross(T, [0, 1, 0]); return [T, unit(add(_hdCross(unit(s), T), mul(unit(s), roll)))]; }
 
   // ── The pond-lily ────────────────────────────────────────────────────────
-  const LILY = { a: 0.5, b: 0.42, c: 0.15, shut: 3.1, round: 0.46, rings: 5, side: 15, teeth: 0, sweep: 0.42, vein: [0.13, 0.0034, 1], dish: 0.03, wave: 0.02, sick: 0.35, odd: 0.018 };
+  const LILY = { a: 0.5, b: 0.42, c: 0.15, shut: 3.1, round: 0.46, rings: 5, side: 15, teeth: 0, sweep: 0.42, vein: [0.13, 0.0034, 1], dish: 0.03, wave: 0.02, sick: 0.35, odd: 0.018, edge: 0.22 };
   // Its flower: a deep cup of thick sepals, three smaller and dark green outside to half way up, three broad and yellow; red within at
   // the foot; in the middle, nearly level with the rim, a flat disc with lines on it like a clock's; and between the two a thick ring
   // of stamens, three deep, straps that arch out and curl back: gold in one flower (209565795), maroon with gold sides in the next (397167).
@@ -116,10 +116,10 @@
     const face = handRgb('#fbc820'), ray = handRgb('#d79a1c');
     handLathe(B.pig, c, d, [[0.05, 0.1], [0.5, 0.33], [0.78, 0.37], [0.92, 0.46], [0.98, 0.45], [0.985, 0.35], [0.965, 0.18], [0.94, 0.02]].map((q) => [q[0] * r, q[1] * r]), 30, (k, a) => lit(mix(face, ray, k > 0.6 && Math.round(a / TAU * 30) % 2 ? 0.75 : k < 0.45 ? 0.5 : 0.08), 0.3));
   }
-  // Shut: a ball of green and yellow, the outer sepals' edges showing.
+  // Shut: a ball green at its foot and yellow above, a dark seam where each of the three outer sepals laps the next.
   function ball(B, c, d, r, ripe) {
-    const G = handRgb('#849a3c'), Y = handRgb('#e9b92a');
-    handLathe(B.pig, c, d, handEgg(r * 1.75, r * 0.9, B.n(9, 4), 1.05, 0.52), B.n(18, 6), (k, a) => lit(mix(G, Y, Math.min(1, ripe * (0.15 + 0.7 * k + 0.55 * Math.pow(Math.abs(Math.sin(1.5 * a)), 6)))), 0.2));
+    const G = handRgb('#748f34'), Y = handRgb('#e9b92a'), foot = handRgb('#4a6625'), seam = handRgb('#55601f');
+    handLathe(B.pig, c, d, handEgg(r * 1.75, r * 0.9, B.n(11, 4), 1.05, 0.52), B.n(24, 6), (k, a) => { const e = Math.abs(Math.sin(1.5 * a)); return lit(mix(mix(mix(G, Y, Math.min(1, ripe * (0.05 + 0.85 * k + 0.5 * Math.pow(e, 5)))), foot, Math.max(0, 1 - k * 4.5)), seam, B.whole() && e > 0.99 ? 0.85 - 0.6 * k : 0), 0.2); });
   }
   // The fruit: a ribbed green flask with the flower's disc still on it as a lid, and rags of the flower at its foot.
   function flask(B, c, d, r, rnd) {
@@ -129,7 +129,7 @@
   }
   // It creeps on the bottom, so its leaves come up anywhere in its patch and lie over one another.
   function lily(B, o) {
-    const { rnd, W, H, stage } = o, s = Math.min(1, W / 1.35), rest = stage === 'rest', old = stage === 'seed' || rest, n = rest ? 9 : stage === 'leaf' ? 30 : 42, R = W * 0.43, on = mat(W * 0.62, 0.0022);
+    const { rnd, W, H, stage } = o, s = Math.min(1, W / 1.35), rest = stage === 'rest', old = stage === 'seed' || rest, n = rest ? 9 : stage === 'leaf' ? 28 : 38, R = W * 0.43, on = mat(W * 0.62, 0.0034);
     // (Laid in no order of place, so that here an inner one is uppermost and there an outer.)
     for (const i of Array.from({ length: n }, (x, k) => k).sort((a, b) => (a * 0.618) % 1 - (b * 0.618) % 1)) {
       const r = R * Math.pow((i + 0.5) / n, 0.56) * (0.88 + 0.24 * rnd()), a = i * GOLD + 0.5 * rnd(), L = s * (0.13 + 0.115 * Math.pow(rnd(), 0.7)) * (rest ? 0.8 : 1), az = a + 2.6 * (rnd() - 0.5), up = !rest && i === 11;
@@ -172,28 +172,32 @@
     for (let i = 0; i < m; i++) { const k = (i + 0.5) / m, q = handRing(d, i * GOLD, 0.12 + 1.95 * Math.sqrt(k)), t = 0.88 + 0.24 * rnd(); handPod(B.pig, add(c, add(mul(d, r * 0.5), mul(q.t, r * 0.32))), q.t, r * (0.68 + 0.14 * rnd()), r * 0.135, 0.62, lit(mul(a, t), 0.25), lit(mul(b, t), 0.25), lit(mul(b, 1.15), 0.3)); }
   }
   function marigold(B, o) {
-    const { rnd, W, H, stage } = o, s = Math.min(1, W / 0.42), rest = stage === 'rest', R = W * 0.44, n = rest ? 26 : stage === 'leaf' ? 110 : 142, old = stage === 'seed' || rest, on = mat(W * 0.62, 0.0011), raised = (i) => !rest && i % 5 === 3;
-    // Its stems trail under the water, unseen; in the cold months what is left of them lies on it. The patch is not round: it
-    // has a bay or two of open water, and single leaves far out.
+    const { rnd, W, H, stage } = o, s = Math.min(1, W / 0.42), rest = stage === 'rest', R = W * 0.44, n = rest ? 26 : stage === 'leaf' ? 110 : 142, old = stage === 'seed' || rest, on = mat(W * 0.62, 0.0011), raised = (i) => !rest && i % 9 === 3;
+    // Its stems creep on the water, some four millimetres thick: they show wherever the leaves part, a single leaf
+    // stands at the end of each far out, and every flower stalk rises from one of them. In the cold months what is left of
+    // them lies on the water, brown. The patch is not round: it has a bay or two of open water.
+    const ends = Array.from({ length: 7 }, (x, k) => [R * (1.1 + 0.2 * rnd()), k * 0.8976 + 0.5 * rnd(), k % 2 ? 1 : -1, 6 * rnd()]);
+    const runs = ends.concat(ends).map(([r, a, side, ph], k) => Array.from({ length: 21 }, (x, j) => { const t = j / 20, fork = k > 6, e = a + (fork ? side * (0.32 - 0.95 * t) : side * 0.6 * (1 - t)) + 0.07 * Math.sin(8 * t + ph), q = r * (fork ? 0.42 + 0.46 * t : 0.06 + 0.94 * t); return [Math.cos(e) * q, 0.0008, Math.sin(e) * q]; }));
+    for (const run of rest ? [] : runs) line(B.pig, run.filter((p, j) => B.whole() || j % 5 === 0), 0.0019 * s, 0.0012 * s, B.n(6, 3), own('#84934a', 0.15));
     const bays = [0, 1].map((k) => { const a = k * 2.7 + 1.5 * rnd(); return [Math.cos(a) * R * 0.68, Math.sin(a) * R * 0.68, R * (0.27 - 0.06 * k)]; });
     for (let i = 0; rest && i < 8; i++) {
       const a = i / 8 * TAU + 0.5 * rnd(), pts = handPath([Math.cos(a) * 0.012, 0.0022, Math.sin(a) * 0.012], handDir(a, 0), handDir(a + 1.1 * (rnd() - 0.5), 0), R * (0.8 + 0.25 * rnd()), 8, 1);
       line(B.pig, pts, 0.0019 * s, 0.0012 * s, B.n(6, 3), own('#5b4a35', 0.15));
     }
     for (const i of Array.from({ length: n }, (x, k) => k).sort((a, b) => raised(a) - raised(b) || (a * 0.618) % 1 - (b * 0.618) % 1)) {
-      const lone = !rest && i > n - 7, r = lone ? R * (1.14 + 0.2 * rnd()) : R * Math.pow((i + 0.4) / n, 0.54) * (0.9 + 0.2 * rnd()), a = i * GOLD + 0.4 * rnd(), L = s * (0.026 + 0.022 * rnd()) * (rest ? 0.8 : 1), az = a + 2.4 * (rnd() - 0.5), up = raised(i) && r < R * 0.85, t = 0.84 + 0.32 * rnd(), warm = old && rnd() < 0.5 ? 0.9 : rnd() < 0.08 ? 0.7 : 0;
-      const tint = rest ? [1.0, 0.6, 0.5] : [t * (stage === 'leaf' ? 0.78 : 0.96 + 0.75 * warm), t * (1 + 0.14 * warm), t * (0.9 - 0.2 * warm)], tall = up ? Math.min(H * 0.5, s * (0.008 + 0.018 * rnd())) : 0.0022, at = [Math.cos(a) * r, tall, Math.sin(a) * r];
+      const lone = !rest && i > n - 15, end = runs[(n - 1 - i) % 14][20], r = lone ? Math.hypot(end[0], end[2]) : R * Math.pow((i + 0.4) / n, 0.54) * (0.9 + 0.2 * rnd()), a = lone ? Math.atan2(end[2], end[0]) : i * GOLD + 0.4 * rnd(), L = s * (0.026 + 0.022 * rnd()) * (rest ? 0.8 : 1), az = a + 2.4 * (rnd() - 0.5), up = raised(i) && r < R * 0.85, t = 0.84 + 0.32 * rnd(), warm = old && rnd() < 0.5 ? 0.9 : rnd() < 0.08 ? 0.7 : 0;
+      const tint = rest ? [1.0, 0.6, 0.5] : [t * (stage === 'leaf' ? 0.78 : 0.96 + 0.75 * warm), t * (1 + 0.14 * warm), t * (0.9 - 0.2 * warm)], tall = up ? Math.min(H * 0.5, s * (0.008 + 0.012 * rnd())) : 0.0036, at = [Math.cos(a) * r, tall, Math.sin(a) * r];
       if (!lone && !rest && bays.some((b) => Math.hypot(at[0] - b[0], at[2] - b[1]) < b[2])) continue;
-      pad(B, at, ...(up ? lifted(az, -0.25 + 0.5 * rnd(), 0.7 * (rnd() - 0.5)) : lifted(az, 0.05 * (rnd() - 0.5), 0.12 * (rnd() - 0.5))), L, Object.assign({}, KIDNEY, up ? { dish: 0.16, wave: 0.06 } : null, old ? { sick: 1 } : null), tint, up ? { low: on.low } : on, rnd);
+      pad(B, at, ...(up ? lifted(az, -0.12 + 0.3 * rnd(), 0.4 * (rnd() - 0.5)) : lifted(az, 0.05 * (rnd() - 0.5), 0.12 * (rnd() - 0.5))), L, Object.assign({}, KIDNEY, up ? { dish: 0.16, wave: 0.06 } : null, old ? { sick: 1 } : null), tint, on, rnd);
     }
     if (rest || stage === 'leaf') return;
     // Its flowers stand a few centimetres clear, two or three to a stalk, a small leaf where each parts from it.
-    const stalks = stage === 'seed' ? 13 : 16, mostly = { flower: ['white', 'bud', 'white'], full: ['white', 'bur', 'white'], seed: ['bur', 'bur', 'bur'] }[stage] || ['white', 'bur', 'bur'];
+    const bare = [].concat(...runs).filter((p) => !on.low(p[0], p[2]) && Math.hypot(p[0], p[2]) < R * 1.05), stalks = stage === 'seed' ? 13 : 16, mostly = { flower: ['white', 'bud', 'white'], full: ['white', 'bur', 'white'], seed: ['bur', 'bur', 'bur'] }[stage] || ['white', 'bur', 'bur'];
     for (let i = 0; i < stalks; i++) {
-      const a = i * GOLD + 0.5 + 0.4 * rnd(), r = R * (0.12 + 0.8 * Math.sqrt((i + 0.4) / stalks)), foot = on.gap(Math.cos(a) * r, Math.sin(a) * r, R * 1.1, 30), az = a + 3 * rnd(), tall = Math.min(H * 0.85, s * (0.026 + 0.02 * rnd())), pts = handPath(foot, handDir(az, 1.25), handDir(az + 1, 1.45), tall, B.n(5, 2), 1), brown = own(i % 3 ? '#6f6b3f' : '#5e5138', 0.2), knee = handAlong(pts, 0.6), e = handAlong(pts, 1);
-      line(B.pig, pts, 0.0011 * s, 0.0009 * s, B.n(5, 3), brown);
+      const a = i * GOLD + 0.5 + 0.4 * rnd(), r = R * (0.12 + 0.8 * Math.sqrt((i + 0.4) / stalks)), root = bare[(i * (bare.length % 7 ? 7 : 1) + 3) % bare.length], foot = root ? [root[0], 0.001, root[2]] : on.gap(Math.cos(a) * r, Math.sin(a) * r, R * 1.1, 30), az = a + 3 * rnd(), tall = Math.min(H * 0.85, s * (0.026 + 0.02 * rnd())), pts = handPath(foot, handDir(az, 1.25), handDir(az + 1, 1.45), tall, B.n(5, 2), 1), green = own(i % 3 ? '#8d9a50' : '#8a7f48', 0.2), knee = handAlong(pts, 0.6), e = handAlong(pts, 1);
+      line(B.pig, pts, 0.0014 * s, 0.001 * s, B.n(5, 3), green);
       const tips = [[e.at, unit(add(e.dir, mul(flat(az + 2), 0.35 * rnd()))), mostly[0]]];
-      for (let j = 1; j < (i % 3 ? 3 : 2); j++) { const v = handRing(knee.dir, az + j * 2.6 + rnd(), 0.75), l = tall * (0.32 + 0.2 * rnd()), q = handPath(knee.at, v.t, unit(add(v.t, [0, 1.2, 0])), l, B.n(4, 1), 1), w = handAlong(q, 1); line(B.pig, q, 0.0008 * s, 0.0007 * s, B.n(4, 3), brown); tips.push([w.at, unit(add(w.dir, [0, 0.4, 0])), mostly[j]]); }
+      for (let j = 1; j < (i % 3 ? 3 : 2); j++) { const v = handRing(knee.dir, az + j * 2.6 + rnd(), 0.75), l = tall * (0.32 + 0.2 * rnd()), q = handPath(knee.at, v.t, unit(add(v.t, [0, 1.2, 0])), l, B.n(4, 1), 1), w = handAlong(q, 1); line(B.pig, q, 0.001 * s, 0.0008 * s, B.n(4, 3), green); tips.push([w.at, unit(add(w.dir, [0, 0.4, 0])), mostly[j]]); }
       if (B.whole()) pad(B, knee.at, ...lifted(az + 1.4, 0.5, 0.2), 0.011 * s, Object.assign({}, KIDNEY, { rings: 2, side: 6, dish: 0.2 }), [1, 1.05, 0.9], null, rnd);
       for (const [at, d, kind] of tips) {
         if (kind === 'white') white(B, at, d, 0.0068 * s * (0.88 + 0.24 * rnd()), rnd);
@@ -208,6 +212,6 @@
     const ph = handPhase(month, p.bloom_start || start, p.bloom_end || end);
     return ph < 0 ? 'leaf' : ph < 0.3 ? 'flower' : ph < 0.9 || (ph <= 1 && !late) ? 'full' : ph <= 1 ? 'late' : 'seed';
   };
-  HAND_MODELS['nuphar variegata'] = { key: 'nuphar variegata', variants: 2, leaf: '#5f8247', under: ['#8b6a4c', 0.55], skin: 'glossy', stage: stage(6, 8, true), afloat: true, build: lily };
+  HAND_MODELS['nuphar variegata'] = { key: 'nuphar variegata', variants: 2, leaf: '#4a7337', under: ['#8b6a4c', 0.55], skin: 'glossy', stage: stage(6, 8, true), afloat: true, build: lily };
   HAND_MODELS['caltha natans'] = { key: 'caltha natans', variants: 2, leaf: '#618c3a', under: ['#93a86a', 0.5], skin: 'glossy', stage: stage(6, 7, false), afloat: true, build: marigold };
 })();

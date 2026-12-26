@@ -33,7 +33,7 @@
       const len = H * (rest ? 0.12 + 0.3 * rnd() : (0.42 + 0.56 * Math.pow(rnd(), 0.7)) * half), az = a + 2 * (rnd() - 0.5), pts = handPath(foot, handDir(az, 1.42 - 0.1 * rnd()), handDir(az + 1, 1.5), len, B.n(7, 2), 0.7);
       if (rest) { handTube(B.pig, pts, (k) => 0.0021 * (1 - 0.5 * k), B.n(5, 3), own(['#5b4433', '#7a5f43', '#44352a'][i % 3], 0.1), 1); continue; }
       // Rust-brown, or on one in four ochre, up to the crowded tip, which is green.
-      const red = handRgb(i % 4 === 1 ? '#9c8a52' : '#9c5f49'), green = handRgb('#93ad5c'), bare = len * (0.06 + 0.1 * rnd());
+      const red = handRgb(i % 4 === 1 ? '#9c8a52' : '#a25f47'), green = handRgb('#93ad5c'), bare = len * (0.06 + 0.1 * rnd());
       handTube(B.pig, pts, (k) => 0.0024 * (1 - 0.62 * k), B.n(6, 3), (k) => lit(mix(red, green, Math.max(0, Math.min(1, (k - 0.8) * 7))), 0.2), 1);
       if (!whole) {                                          // its outline: a slim spindle of green
         const q = handAlong(pts, 0.2), e = handAlong(pts, 1);
@@ -41,7 +41,7 @@
         continue;
       }
       // Whorl on whorl: far apart and long low down, close and short toward a pointed tip.
-      const tone = 0.86 + 0.28 * rnd(), many = 8 + Math.round(2 * rnd()), long = 0.0215 * (0.85 + 0.3 * rnd()) * Math.min(1, W / 0.3);
+      const tone = 0.86 + 0.28 * rnd(), many = 7 + Math.round(1.4 * rnd()), long = 0.0215 * (0.85 + 0.3 * rnd()) * Math.min(1, W / 0.3);
       let s = bare, w = 0;
       for (let last = false; !last; ) {
         if (s > len - 0.0022) { s = len; last = true; }      // the last ring closes over the tip
@@ -56,7 +56,7 @@
           handPod(B.pig, add(add(q.at, mul(v.r, 0.0029 - 0.0008 * k)), mul(q.dir, 0.0004)), q.dir, red ? 0.0026 : 0.0021, red ? 0.0013 : 0.0008, 0.5, own(red ? '#4d1c1c' : '#5f7030', 0.2), own(red ? '#7a2f2d' : '#7d8f45', 0.2), own(red ? '#96463c' : '#8d9c52', 0.2));
         }
         if (last) break;
-        s += 0.0101 * (0.34 + 0.72 * Math.min(1, t * 2.6)) * (0.92 + 0.16 * rnd()); w++;
+        s += 0.0128 * (0.3 + 0.76 * Math.min(1, t * 2.6)) * (0.92 + 0.16 * rnd()); w++;
       }
     }
   }
@@ -67,7 +67,7 @@
     return ph < 0 ? 'leaf' : ph <= 1 ? 'flower' : 'seed';
   };
   HAND_MODELS['hippuris vulgaris'] = {
-    key: 'hippuris vulgaris', variants: 2, leaf: '#77995f', under: ['#a6bd9c', 0.5], skin: 'matte', stage: stage,
+    key: 'hippuris vulgaris', variants: 2, leaf: '#638a55', under: ['#a6bd9c', 0.5], skin: 'matte', stage: stage,
     rises: { leaf: true }, card: { texel: 0.0016 }, build: build,
   };
 })();

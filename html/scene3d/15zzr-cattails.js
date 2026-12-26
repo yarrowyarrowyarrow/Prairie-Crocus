@@ -114,13 +114,13 @@
   }
   function cattail(B, o) {
     const { rnd, H, W, stage } = o, dead = stage === 'dry', heads = stage !== 'leaf', n = B.n(22, 10), R = W * 0.35;
-    const K = { n: dead ? 5 : 6, tall: [0.55, 0.93], lean: heads ? [0.015, 0.17] : [0.004, 0.06], wid: 0.0235, arch: heads ? 0.42 : 0.08, roll: 1.8, keel: 0.4, foot: 1, brown: dead ? 0 : stage === 'late' || stage === 'seed' ? 0.7 : 0.18, snap: dead ? 0.5 : 0.07 };
+    const K = { n: dead ? 5 : 6, tall: [0.64, 1], lean: heads ? [0.015, 0.17] : [0.004, 0.06], wid: 0.0275, arch: heads ? 0.42 : 0.08, roll: 1.8, keel: 0.4, foot: 1, brown: dead ? 0 : stage === 'late' || stage === 'seed' ? 0.7 : 0.18, snap: dead ? 0.5 : 0.07 };
     for (let i = 0; i < n; i++) {
       const foot = place(i, n, R, rnd), az = rnd() * TAU, tall = 0.86 + 0.16 * rnd();
       shoot(B, foot, az, H * tall, W, K, rnd);
       if (!heads || i % 4 !== 1) continue;
       // Its stem, and the two spikes on it, one above the other with nothing between.
-      const len = 0.185 * (0.85 + 0.3 * rnd()) * Math.min(1, H / 1.6), rad = 0.012 * (0.92 + 0.18 * rnd()) * Math.min(1, H / 1.4), tip = add(mul(foot, 1.25), [0.05 * H * (rnd() - 0.5), H * (0.7 + 0.12 * rnd()), 0.05 * H * (rnd() - 0.5)]), pts = handPath(foot, unit(add(sub(tip, foot), [0, 0.2 * H, 0])), unit(sub(tip, foot)), _hdLen(sub(tip, foot)), B.n(5, 2), 1);
+      const len = 0.185 * (0.85 + 0.3 * rnd()) * Math.min(1, H / 1.6), rad = 0.012 * (0.92 + 0.18 * rnd()) * Math.min(1, H / 1.4), tip = add(mul(foot, 1.25), [0.05 * H * (rnd() - 0.5), H * (0.63 + 0.13 * rnd()), 0.05 * H * (rnd() - 0.5)]), pts = handPath(foot, unit(add(sub(tip, foot), [0, 0.2 * H, 0])), unit(sub(tip, foot)), _hdLen(sub(tip, foot)), B.n(5, 2), 1);
       const top = pts[pts.length - 1], d = unit(sub(top, pts[pts.length - 2])), young = stage === 'flower', stem = own(dead ? '#9a7f55' : young ? '#7d9156' : '#76905c', 0.1);
       slab(B, pts, 0.0062, 0.0042, B.n(7, 3), stem);
       const c = young ? ['#767c38', '#928e46'] : dead || stage === 'seed' ? ['#46291a', '#573721'] : stage === 'late' ? ['#482616', '#5a3421'] : ['#572513', '#6d3920'];
@@ -145,11 +145,11 @@
   // A bur: some fifty wedge-shaped nutlets, five-sided, each drawn to a beak with a dark thread for its point.
   function bur(B, c, rad, G, rnd) {
     const n = B.n(46, 0), a = hex(G.bur[0]), b = hex(G.bur[1]), k0 = lit(hex(G.bur[2]), 0.1);
-    handLathe(B.pig, sub(c, [0, rad * 0.62, 0]), up, handEgg(rad * 1.24, rad * 0.62, B.n(5, 3), 1, 0.5), B.n(8, 5), () => (B.whole() ? k0 : lit(a, 0.1)));
+    handLathe(B.pig, sub(c, [0, rad * (B.whole() ? 0.97 : 1.07), 0]), up, handEgg(rad * 1.24 + (B.whole() ? 0.7 * rad : 0.9 * rad), rad * (B.whole() ? 0.97 : 1.3), B.n(6, 3), 1, 0.5), B.n(9, 5), () => (B.whole() ? k0 : lit(a, 0.1)));
     for (let i = 0; i < n; i++) {
-      const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), d = unit([Math.cos(i * GOLD) * r + 0.12 * (rnd() - 0.5), y, Math.sin(i * GOLD) * r + 0.12 * (rnd() - 0.5)]), u = _hdPerp(d), v = _hdCross(d, u), P = B.pig, base = P.pos.length / 3, w = rad * 0.27, t = 0.85 + 0.3 * rnd();
-      const side = lit(mul(a, t), 0.15), crown = lit(mul(b, t), 0.2), at = rnd() * TAU, tip = add(add(c, mul(d, rad * (1.62 + 0.2 * rnd()))), mul(u, rad * 0.22 * (rnd() - 0.5)));
-      for (const [h, q, s] of [[0.5, 0.66, k0], [0.8, 1, side], [1.04, 0.46, crown]]) for (let j = 0; j < 5; j++) { const e = at + j / 5 * TAU; _hdVert(P, add(add(c, mul(d, rad * h)), add(mul(u, Math.cos(e) * w * q), mul(v, Math.sin(e) * w * q))), s, 9, 0); }
+      const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), d = unit([Math.cos(i * GOLD) * r + 0.12 * (rnd() - 0.5), y, Math.sin(i * GOLD) * r + 0.12 * (rnd() - 0.5)]), u = _hdPerp(d), v = _hdCross(d, u), P = B.pig, base = P.pos.length / 3, w = rad * 0.37, t = 0.85 + 0.3 * rnd();
+      const side = lit(mul(a, t), 0.15), crown = lit(mul(b, t), 0.2), at = rnd() * TAU, tip = add(add(c, mul(d, rad * (2 + 0.18 * rnd()))), mul(u, rad * 0.16 * (rnd() - 0.5)));
+      for (const [h, q, s] of [[0.86, 0.94, k0], [1.24, 0.95, side], [1.4, 0.5, crown]]) for (let j = 0; j < 5; j++) { const e = at + j / 5 * TAU; _hdVert(P, add(add(c, mul(d, rad * h)), add(mul(u, Math.cos(e) * w * q), mul(v, Math.sin(e) * w * q))), s, 9, 0); }
       _hdVert(P, tip, lit(hex(G.bur[3]), 0.2), 9, 0);
       for (let e = 0; e < 2; e++) for (let j = 0; j < 5; j++) { const p = base + e * 5 + j, q = base + e * 5 + (j + 1) % 5; P.idx.push(p, q, p + 5, q, q + 5, p + 5); }
       for (let j = 0; j < 5; j++) P.idx.push(base + 10 + j, base + 10 + (j + 1) % 5, base + 15);
@@ -171,7 +171,7 @@
   function burreed(B, o) {
     const { rnd, H, W, stage } = o, dead = stage === 'dry', n = B.n(15, 7), R = W * 0.32, s = Math.min(1, H / 1.1);
     const K = { n: dead ? 5 : 6, tall: [0.5, 0.97], lean: stage === 'leaf' ? [0.004, 0.07] : [0.03, 0.26], wid: 0.021, arch: stage === 'leaf' ? 0.12 : 0.7, roll: 1.2, keel: 0.7, foot: 0.7, brown: stage === 'seed' ? 0.5 : 0.1, gold: stage === 'seed' ? 0.3 : 0, snap: dead ? 0.55 : 0.09, sprawl: dead || stage === 'leaf' ? 0 : 0.4 };
-    const G = { bur: dead ? ['#4d3320', '#6e4c31', '#22160e', '#2a1b11'] : stage === 'seed' ? ['#5f7a24', '#a3ad48', '#2f3a14', '#3b2a18'] : ['#5f8a24', '#9fbe4a', '#33471a', '#4a3a20'] };
+    const G = { bur: dead ? ['#4d3320', '#6e4c31', '#22160e', '#2a1b11'] : stage === 'seed' ? ['#6b8f2a', '#a9b84c', '#31401a', '#8d8a45'] : ['#5f8a24', '#9fbe4a', '#33471a', '#4a3a20'] };
     for (let i = 0; i < n; i++) {
       const foot = place(i, n, R, rnd), az = rnd() * TAU;
       shoot(B, foot, az, H * (0.82 + 0.16 * rnd()), W, K, rnd);
@@ -212,16 +212,16 @@
     const point = (i, j, r) => { const k = Math.max(0, Math.min(1, i / rows)), [p, t] = along(line, k), q = handRing(t, j / m * TAU, 1.5708); return add(p, mul(q.r, rad * r * wide(k))); };
     for (let i = 0; i <= rows; i++) for (let j = 0; j < m; j++) {
       const c = j + (i % 2) * 0.5, base = P.pos.length / 3, face = lit(mul(mix(a, b, rnd()), 0.9 + 0.2 * rnd()), 0.25), D = [[-1, 0], [0, -0.5], [1, 0], [0, 0.5]];
-      _hdVert(P, point(i, c, 1.11), face, 9, 0);
-      if (B.whole()) for (const [x, y] of D) _hdVert(P, point(i + x * 0.52, c + y * 0.52, 1.075), face, 9, 0);
-      for (const [x, y] of D) _hdVert(P, point(i + x, c + y, 0.95), rnd() < F[4] ? f : g, 9, 0);
+      _hdVert(P, point(i, c, 1.17), face, 9, 0);
+      if (B.whole()) for (const [x, y] of D) _hdVert(P, point(i + x * 0.62, c + y * 0.62, 1.11), face, 9, 0);
+      for (const [x, y] of D) _hdVert(P, point(i + x, c + y, 0.92), rnd() < F[4] ? f : g, 9, 0);
       for (let e = 0; e < 4; e++) { const n = (e + 1) % 4, o = base + 1, w = base + 5; P.idx.push(base, o + e, o + n); if (B.whole()) P.idx.push(o + e, w + e, o + n, o + n, w + e, w + n); }
     }
   }
   function ratroot(B, o) {
     const { rnd, H, W, stage } = o, dead = stage === 'dry', n = B.n(17, 8), R = W * 0.33;
     const K = { n: 7, tall: [0.42, 0.97], lean: stage === 'leaf' ? [0.004, 0.08] : [0.02, 0.33], wid: 0.0138, arch: stage === 'leaf' ? 0.06 : 0.5, roll: 1.1, keel: 0.25, foot: 0.8, brown: stage === 'seed' ? 0.75 : 0.08, gold: stage === 'seed' ? 0.8 : 0, snap: stage === 'seed' ? 0.14 : 0.03, sprawl: stage === 'seed' ? 0.4 : stage === 'leaf' ? 0 : 0.14, flat: true };
-    const F = stage === 'flower' ? ['#e6e09c', '#f1ecbb', '#bfc06c', '#fbf8dc', 0.3] : stage === 'full' ? ['#7ba33c', '#93b650', '#4c6f27', '#e8dcae', 0.4] : dead ? ['#5d4530', '#7a5c3f', '#2f2015', '#8b6d4d', 0.2] : ['#a79a52', '#b99a55', '#655c2b', '#b06a34', 0.35];
+    const F = stage === 'flower' ? ['#b4bb58', '#c9ce78', '#7f8a3a', '#ece4ae', 0.3] : stage === 'full' ? ['#7ba33c', '#93b650', '#4c6f27', '#e8dcae', 0.4] : dead ? ['#5d4530', '#7a5c3f', '#2f2015', '#8b6d4d', 0.2] : ['#a79a52', '#b99a55', '#655c2b', '#b06a34', 0.35];
     for (let i = 0; i < n; i++) {
       const foot = place(i, n, R, rnd), bears = stage !== 'leaf' && i >= n * 0.35 && i % 5 < 4, az = bears ? Math.atan2(foot[2], foot[0]) + 0.9 * (rnd() - 0.5) : rnd() * TAU;
       if (dead) {                                            // most of its blades lie about its foot; a few stand yet, broken, and are what the snow leaves in sight
@@ -231,10 +231,10 @@
       } else shoot(B, foot, az, H * (0.8 + 0.2 * rnd()), W, K, rnd);
       if (!bears || dead && i % 3) continue;
       // Its stalk is one more sword, and the spike stands out from its side with the leaf going on above.
-      const up1 = 0.36 + 0.14 * rnd(), side = az, el = 1.5708 - (0.12 + 0.12 * rnd()), at = add(foot, mul(handDir(side), 0.025));
+      const up1 = 0.46 + 0.15 * rnd(), side = az, at = add(foot, mul(handDir(side), 0.045)), el = 1.5708 - Math.min(0.17 + 0.14 * rnd(), Math.max(0.03, (0.62 * W - _hdLen(at)) / (0.95 * H)));      // (at the clump's outer side, where it is seen)
       sword(B, at, side, el, H * (0.78 + 0.14 * rnd()), 0.0125, { arch: 0.08, roll: 0.2, keel: 0.5, foot: 0.5, tone: 1.05, gold: K.gold ? 0.4 : 0 }, rnd);
       const from = add(at, mul(handDir(side, el), H * up1));
-      finger(B, from, handDir(side, el - (0.55 + 0.3 * rnd())), 0.058 * (0.85 + 0.3 * rnd()) * Math.min(1, H / 0.7) * (dead ? 0.8 : stage === 'flower' ? 0.92 : 1.05), 0.0058 * (stage === 'full' ? 1.12 : dead ? 0.7 : 0.96), F, rnd);
+      finger(B, from, handDir(side + 0.5 * (rnd() - 0.5), el - (0.66 + 0.3 * rnd())), 0.07 * (0.85 + 0.3 * rnd()) * Math.min(1, H / 0.7) * (dead ? 0.8 : stage === 'flower' ? 0.92 : 1.05), 0.0072 * (stage === 'full' ? 1.12 : dead ? 0.7 : 0.96), F, rnd);
     }
   }
 
@@ -248,7 +248,7 @@
     };
   }
   const rises = { leaf: true };
-  HAND_MODELS['typha latifolia'] = { key: 'typha latifolia', variants: 2, leaf: '#7f9f6d', skin: 'glaucous', stage: stage(6, 9, 0.9), rises: rises, card: { texel: 0.0035 }, build: cattail };
+  HAND_MODELS['typha latifolia'] = { key: 'typha latifolia', variants: 2, leaf: '#668b4b', skin: 'glaucous', stage: stage(6, 9, 0.9), rises: rises, card: { texel: 0.0035 }, build: cattail };
   HAND_MODELS['sparganium eurycarpum'] = { key: 'sparganium eurycarpum', variants: 2, leaf: '#87b446', skin: 'matte', stage: stage(6, 7, 2), rises: rises, card: { texel: 0.003 }, build: burreed };
   HAND_MODELS['acorus americanus'] = { key: 'acorus americanus', variants: 2, leaf: '#86b645', skin: 'matte', stage: stage(6, 7, 2), rises: rises, card: { texel: 0.0025 }, build: ratroot };
 })();

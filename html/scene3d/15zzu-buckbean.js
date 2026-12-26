@@ -28,7 +28,8 @@
   // A leaf: three smooth leaflets from the end of one stalk, shut upward when young and laid open when old.
   function leaf(B, at, d, az, len, shut, tone, rnd) {
     for (let j = 0; j < 3; j++) {
-      const q = handRing(d, az + (j - 1) * 1.85 + (j ? 0 : 0.1) + 0.2 * (rnd() - 0.5), 1.32 - shut + 0.18 * rnd()), l = len * (j === 1 ? 1.08 : 0.96) * (0.92 + 0.16 * rnd()), t = tone * (0.92 + 0.16 * rnd()), ph = rnd() * 6;
+      const q = handRing(d, az + (j - 1) * 1.85 + (j ? 0 : 0.1) + 0.2 * (rnd() - 0.5), 0.86 - 0.6 * shut + 0.34 * rnd()),      // (they stand, and are not spread to the sun)
+         l = len * (j === 1 ? 1.08 : 0.96) * (0.92 + 0.16 * rnd()), t = tone * (0.92 + 0.16 * rnd()), ph = rnd() * 6;
       handSheet(B.leaf, at, q.t, q.n, { len: l, wid: l * (0.52 + 0.06 * rnd()), rows: B.n(8, 3), cols: B.n(4, 2), uv: 'leaf', profile: EGG, cup: 0.3 + 0.5 * shut, bend: [0.18 * shut, -0.28 + 0.1 * rnd()], wave: { amp: 0.055, k: 2.4, ph: ph }, col: (x, u) => [t * (0.95 + 0.07 * Math.abs(u)), t * (0.97 + 0.04 * Math.abs(u)), t * 0.96] });
     }
   }
@@ -78,14 +79,14 @@
   function build(B, o) {
     const { rnd, H, W, stage } = o, rest = stage === 'rest', s = Math.min(1, H / 0.26), roots = 4, young = stage === 'bud' || stage === 'leaf';
     for (let i = 0; i < roots; i++) {
-      // The creeping stem, thick, ringed with old leaf bases: in the mud at its old end, on it where it is in leaf.
-      const a = i * GOLD + 0.5 * rnd(), from = [Math.cos(a) * W * 0.05, 0.0005, Math.sin(a) * W * 0.05], pts = handPath(from, handDir(a, 0), handDir(a + 2.2 * (rnd() - 0.5), 0), W * (0.3 + 0.1 * rnd()), B.n(9, 2), 1).map((p, j, all) => [p[0], p[1] - 0.0034 - 0.0095 * Math.max(0, 1 - 1.6 * j / (all.length - 1)), p[2]]), brown = handRgb(rest ? '#54402e' : '#6a6440'), scar = handRgb('#4c3f2b');
-      handTube(B.pig, pts, (k) => 0.0052 * s * (1 + 0.12 * Math.sin(k * 60)), B.n(7, 3), (k) => lit(mix(brown, scar, 0.5 + 0.5 * Math.sin(k * 60)), 0.1), 1);
+      // The creeping stem, thick, ringed with old leaf bases: in the mud, unseen, while the plant is in leaf; the cold months leave it lying bare.
+      const a = i * GOLD + 0.5 * rnd(), from = [Math.cos(a) * W * 0.05, 0.0005, Math.sin(a) * W * 0.05], pts = handPath(from, handDir(a, 0), handDir(a + 2.2 * (rnd() - 0.5), 0), W * (0.34 + 0.1 * rnd()), B.n(9, 2), 1).map((p, j, all) => [p[0], p[1] - 0.0043 - 0.007 * Math.max(0, 1 - 1.6 * j / (all.length - 1)), p[2]]), brown = handRgb(rest ? '#54402e' : '#6a6440'), scar = handRgb('#4c3f2b');
+      if (rest) handTube(B.pig, pts, (k) => 0.0052 * s * (1 + 0.12 * Math.sin(k * 60)), B.n(7, 3), (k) => lit(mix(brown, scar, 0.5 + 0.5 * Math.sin(k * 60)), 0.1), 1);
       if (rest) { for (let j = 0, m = B.n(4, 2); j < m; j++) { const q = handAlong(pts, 0.3 + 0.7 * j / m), az = rnd() * TAU, l = 0.07 * s * (0.7 + 0.6 * rnd()); line(B.pig, handPath(q.at, handDir(az, 0.5), handDir(az, -0.05), l, 4, 0.6).map((p) => [p[0], Math.max(0.003, p[1]), p[2]]), 0.0016, 0.0009, B.n(4, 3), own('#6b5239', 0.1)); } continue; }
       const q = handAlong(pts, 0.86), az = a + 1.2 * (rnd() - 0.5), len = H * (0.68 + 0.16 * rnd()), stem = handPath(q.at, handDir(az, 1.38), handDir(az + 1, 1.5), len, B.n(6, 2), 1), top = handAlong(stem, 1);
       const leaves = B.n(7, 4);
       for (let j = 0; j < leaves; j++) {
-        const k = (j + 0.6) / leaves, q = handAlong(pts, 0.25 + 0.75 * k), az = a + (j % 2 ? 1 : -1) * (1.1 - 0.7 * k) + 0.7 * (rnd() - 0.5), tall = H * (0.34 + 0.34 * rnd()) * (young ? 0.8 : 1), lean = Math.min(0.3 + 0.35 * rnd(), Math.max(0.05, (0.56 * W - _hdDot(q.at, handDir(az))) / tall)), stalk = handPath(q.at, handDir(az, 1.5708 - lean * 1.3), handDir(az, 1.5708 - lean * 0.4), tall, B.n(5, 2), 1), tip = stalk[stalk.length - 1], face = handDir(az, 1.5708 - lean * 0.6);
+        const k = (j + 0.6) / leaves, q = handAlong(pts, 0.25 + 0.75 * k), az = a + (j % 2 ? 1 : -1) * (1.1 - 0.7 * k) + 0.7 * (rnd() - 0.5), tall = H * (0.34 + 0.34 * rnd()) * (young ? 0.8 : 1), lean = Math.min(0.2 + 0.4 * rnd(), Math.max(0.05, (0.56 * W - _hdDot(q.at, handDir(az))) / tall)), stalk = handPath(q.at, handDir(az, 1.5708 - lean * 1.3), handDir(az, 1.5708 - lean * 0.4), tall, B.n(5, 2), 1), tip = stalk[stalk.length - 1], face = handDir(az, 1.5708 - lean * 0.6);
         handTube(B.pig, stalk, (e) => (e < 0.25 ? 0.0036 - 0.0068 * e : 0.0019) * s, B.n(6, 3), own(j % 3 ? '#8fae58' : '#a3966a', 0.25), 0);
         leaf(B, tip, face, spare(face, sub(tip, handAlong(stem, Math.min(1, tip[1] / len)).at), stage === 'leaf' ? 9 : 0.1 * s, az), (0.062 + 0.018 * rnd()) * s * (young ? 0.82 : 1), young ? 0.35 + 0.35 * rnd() : 0.3 * rnd(), 0.88 + 0.24 * rnd(), rnd);
       }

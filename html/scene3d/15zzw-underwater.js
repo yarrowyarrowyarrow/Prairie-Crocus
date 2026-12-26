@@ -57,10 +57,11 @@
     _hdVert(P, sub(p, s), c0, 9, 0); _hdVert(P, add(p, s), c0, 9, 0); _hdVert(P, q, c1, 9, 0); P.idx.push(b, b + 1, b + 2);
   }
   // What of it lies deeper, too dim to make out: one dark blade under a leaf, shorter than the leaf's threads so that no
-  // edge of it shows. Without it the pond's black shows between
-  // the threads, where in the photographs the darkest fifth is still weed (558451442, 131252565).
-  function murk(P, p, az, l, wide, tint) {
-    const c = mul(under(tint, 0.0034), 0.24), y = 0.0009; hair(P, [p[0], y, p[2]], [p[0] + Math.cos(az) * l, y, p[2] + Math.sin(az) * l], l * wide, c, mul(c, 0.9));
+  // edge of it shows. Without it the pond's black shows between the threads, where in the photographs the darkest fifth is
+  // still weed (558451442, 131252565). It is in `B.pig`, a colour of its own: the leaf shader takes a leaf's darkness for
+  // shade, three tenths of it in the sun, and there it was an olive blade as bright as the threads.
+  function murk(B, p, az, l, wide, dark) {
+    const y = 0.0009; hair(B.pig, [p[0], y, p[2]], [p[0] + Math.cos(az) * l, y, p[2] + Math.sin(az) * l], l * wide, dark, dark);
   }
   // A stem that wanders over the water from `from`, at height `y`.
   function drift(from, az, len, wander, n, y, rnd) {
@@ -91,11 +92,12 @@
 
   // ── The water-milfoil ────────────────────────────────────────────────────
   // A feather: a rib, and threads in pairs along it that lean toward its tip, the longest two fifths of the feather.
+  const DIM = own('#1b2412', 0);
   function feather(B, p, az, l, tint, y, rnd) {
     const P = B.leaf, curl = 0.9 * (rnd() - 0.5), tip = [p[0] + Math.cos(az + curl * 0.5) * l, y * 0.9 + 0.0008, p[2] + Math.sin(az + curl * 0.5) * l], c = under(tint, y), c2 = under(mul(tint, 1.18), y);
-    if (!B.whole()) { hair(P, p, tip, l * 0.43, mul(c, 0.95), c2); return; }
+    if (!B.whole()) { const dim = rnd() < 0.32; hair(dim ? B.pig : P, p, tip, l * 0.63, dim ? DIM : mul(c, 0.8), dim ? DIM : mul(c2, 0.8)); return; }      // (from afar: three in ten are the dark of it)
     const mid = [p[0] + Math.cos(az) * l * 0.5, y, p[2] + Math.sin(az) * l * 0.5], pairs = y > 0.4 * DEEP ? 8 : 6;
-    murk(P, p, az, l * 0.66, 0.42, tint); thread(P, [p, mid, tip], 0.0007, 0.0004, c, c2);
+    murk(B, p, az, l * 0.68, 0.52, DIM); thread(P, [p, mid, tip], 0.0007, 0.0004, c, c2);
     for (let i = 0; i < pairs; i++) {
       const k = 0.08 + 0.84 * i / pairs, a = k < 0.5 ? az : az + curl, q = k < 0.5 ? _hdLerp(p, mid, 2 * k) : _hdLerp(mid, tip, 2 * k - 1), m = l * (0.62 - 0.42 * k) * (0.88 + 0.24 * rnd());
       for (const s of [1, -1]) { const e = a + s * (0.84 - 0.22 * k + 0.14 * (rnd() - 0.5)); hair(P, q, [q[0] + Math.cos(e) * m, Math.max(0.0008, y + 0.0022 * (rnd() - 0.4)), q[2] + Math.sin(e) * m], 0.00048, c, c2); }
@@ -140,15 +142,17 @@
 
   // ── The Sago pondweed ────────────────────────────────────────────────────
   // A lock of its threads: side by side, bending together the way the water runs there (`flow`), each drawn out to a hair's point.
+  const GLOOM = own('#16220c', 0);
   function lock(B, foot, n, long, tint, y, flow, s, rnd) {
-    const P = B.leaf, steps = B.n(6, 3), a0 = flow(foot[0], foot[2]), wide = 0.0062 * s;
+    const steps = B.n(6, 3), a0 = flow(foot[0], foot[2]), wide = 0.0062 * s;
     for (let i = B.whole() ? -3 : 0; i < n; i++) {        // (the first three broad and dark: the mass of it below)
-      const low = i < 0, e = low ? (i + 2) * 0.7 : 2 * (i + 0.5) / n - 1, off = 0.28 * (rnd() - 0.5) + 0.1 * e, l = long * (low ? 1 : 0.6 + 0.5 * rnd()), back = low ? 0 : ((i * 0.618) % 1) * long * 0.8, h = low ? 0.0009 : Math.max(0.0012, y + 0.0022 * (rnd() - 0.5)), pts = [], c = low ? mul(under(tint, 0.0034), 0.3) : under(mul(tint, 0.55 + 0.9 * rnd()), h);
+      const low = i < 0, e = low ? (i + 2) * 0.7 : 2 * (i + 0.5) / n - 1, off = 0.28 * (rnd() - 0.5) + 0.1 * e, l = long * (low ? 1 : 0.6 + 0.5 * rnd()), back = low ? 0 : ((i * 0.618) % 1) * long * 0.8, h = low ? 0.0009 : Math.max(0.0012, y + 0.0022 * (rnd() - 0.5)), pts = [], c = under(mul(tint, 0.55 + 0.9 * rnd()), h);
       let p = [foot[0] + Math.cos(a0) * back - Math.sin(a0) * e * wide, h, foot[2] + Math.sin(a0) * back + Math.cos(a0) * e * wide];
       for (let j = 0; j <= steps; j++) { pts.push(p); const a = flow(p[0], p[2]) + off * (1 - 1.7 * j / steps); p = [p[0] + Math.cos(a) * l / steps, h * (1 - 0.25 * (j + 1) / steps) + 0.0004, p[2] + Math.sin(a) * l / steps]; }
       const last = pts.pop(), prior = pts[pts.length - 1];
-      const broad = low || !B.whole(), w0 = low ? 0.0006 : broad ? 0.0072 : 0.00072, w1 = low ? 0.005 : broad ? 0.0056 : 0.00054;
-      thread(P, pts, w0, w1, mul(c, 0.82), mul(c, 1.06)); hair(P, prior, last, w1, mul(c, 1.06), mul(c, 1.14));
+      const broad = !B.whole(), w0 = low ? 0.0006 : broad ? 0.0124 : 0.00012, w1 = low ? 0.0062 : broad ? 0.0102 : 0.00078;
+      if (low || broad && rnd() < 0.36) { thread(B.pig, pts, w0, w1, GLOOM, GLOOM); hair(B.pig, prior, last, w1, GLOOM, GLOOM); continue; }
+      thread(B.leaf, pts, w0, w1, mul(c, 0.7), mul(c, 1.06)); hair(B.leaf, prior, last, w1, mul(c, 1.06), mul(c, 1.14));
     }
   }
   // A stem of it near the top, straw-coloured, that forks and forks, a fan of threads at each fork. Hands back where it forks.
@@ -161,9 +165,9 @@
       const p = pts[i], q = pts[i - 1], az = Math.atan2(p[2] - q[2], p[0] - q[0]), side = i % 2 ? 1 : -1, arm = i === n ? 0 : 0.03 * s * (0.7 + 0.6 * rnd()), b = az + side * (0.6 + 0.12 * rnd()), at = [p[0] + Math.cos(b) * arm, y, p[2] + Math.sin(b) * arm];
       if (arm) thread(B.leaf, [p, at], 0.0016 * s, 0.0012 * s, straw, straw2);
       for (let j = 0, m = B.whole() ? 7 : 2; j < m; j++) {
-        const e = 2 * (j + 0.5) / m - 1, l = 0.07 * s * (0.6 + 0.7 * rnd()), t = [1.08, 0.92, 0.7], c = under(mul(t, 0.85 + 0.35 * rnd()), y); let w = (arm ? b : az) + 0.36 * e, z = at; const run = [z];
+        const e = 2 * (j + 0.5) / m - 1, l = 0.07 * s * (0.6 + 0.7 * rnd()), t = [0.92, 0.84, 0.66], c = under(mul(t, 0.6 + 0.5 * rnd()), y); let w = (arm ? b : az) + 0.36 * e, z = at; const run = [z];
         for (let g = 0; g < 3; g++) { w = 0.62 * w + 0.38 * flow(z[0], z[2]); z = [z[0] + Math.cos(w) * l / 4, Math.max(0.001, y + 0.0015 * (rnd() - 0.5)), z[2] + Math.sin(w) * l / 4]; run.push(z); }
-        thread(B.leaf, run, B.whole() ? 0.0009 : 0.004, B.whole() ? 0.0007 : 0.003, mul(c, 0.95), c); hair(B.leaf, z, [z[0] + Math.cos(w) * l / 4, z[1], z[2] + Math.sin(w) * l / 4], B.whole() ? 0.0007 : 0.003, c, mul(c, 1.12));
+        thread(B.leaf, run, B.whole() ? 0.0007 : 0.004, B.whole() ? 0.0006 : 0.003, mul(c, 0.95), c); hair(B.leaf, z, [z[0] + Math.cos(w) * l / 4, z[1], z[2] + Math.sin(w) * l / 4], B.whole() ? 0.0007 : 0.003, c, mul(c, 1.12));
       }
     }
     return pts.slice(1, n);
@@ -191,7 +195,7 @@
       // The lowest first, up the water; a long patch, ragged at its end.
       const u = (i * 0.618 + 0.3) % 1, v = 2 * ((i * 0.7549 + 0.1) % 1) - 1, side = v * (0.37 + 0.08 * Math.sin(5 * u)) * (1 - 0.3 * u * u), along = -0.6 + 0.84 * u + 0.05 * rnd(), foot = add(mul(T, along * W * 0.78 * room), mul(N, side * W * 0.82 * room)), y = 0.0014 + (DEEP - 0.002) * (i / locks), k = rnd();
       const tint = rest ? [0.8, 0.58, 0.42] : k < 0.2 ? [1.12, 0.9, 0.6] : k < 0.5 ? [0.5, 0.56, 0.46] : k < 0.75 ? [0.72, 0.78, 0.6] : [0.92, 0.96, 0.7];
-      lock(B, foot, rest ? B.n(10, 5) : B.n(21, 5), 0.15 * s * (0.6 + 0.4 * room) * (0.75 + 0.5 * rnd()), tint, y, flow, s, rnd);
+      lock(B, foot, rest ? B.n(10, 5) : B.n(27, 5), 0.15 * s * (0.6 + 0.4 * room) * (0.75 + 0.5 * rnd()), tint, y, flow, s, rnd);
       heads.push(foot);
     }
     if (rest) return;
@@ -202,12 +206,12 @@
 
   // ── The bladderwort ──────────────────────────────────────────────────────
   // A leaf that forks and forks again into hairs, with traps on it like black beads: `traps`, the share of its hairs that hold one.
-  const TRAP = [own('#16181c', 0.05), own('#3d4448', 0.05)];
+  const TRAP = [own('#16181c', 0.05), own('#3d4448', 0.05)], MIRK = own('#2a2418', 0);
   function forked(B, p, az, l, tint, y, traps, rnd) {
     const P = B.leaf, c = under(tint, y), c2 = under(mul(tint, 1.2), y);
-    if (!B.whole()) { hair(P, p, [p[0] + Math.cos(az) * l, y, p[2] + Math.sin(az) * l], l * 0.32, mul(c, 0.9), c2); if (rnd() < traps) handStar(B.pig, [p[0] + Math.cos(az) * l * 0.5, y + 0.0015, p[2] + Math.sin(az) * l * 0.5], [0, 1, 0], rnd() * 6, 3, [0.0024, 0], null, own('#2c3038', 0.05), own('#2c3038', 0.05)); return; }
+    if (!B.whole()) { const dim = rnd() < 0.46; hair(dim ? B.pig : P, p, [p[0] + Math.cos(az) * l, y, p[2] + Math.sin(az) * l], l * 0.56, dim ? MIRK : mul(c, 0.76), dim ? MIRK : mul(c2, 0.76)); if (rnd() < traps) handStar(B.pig, [p[0] + Math.cos(az) * l * 0.5, y + 0.0015, p[2] + Math.sin(az) * l * 0.5], [0, 1, 0], rnd() * 6, 3, [0.0024, 0], null, own('#2c3038', 0.05), own('#2c3038', 0.05)); return; }
     // It parts at the stem itself, so that no lane is bare beside it.
-    murk(P, p, az, l * 0.66, 0.5, tint);
+    murk(B, p, az, l * 0.72, 0.62, MIRK);
     for (const s of [0.5, -0.5]) {
       const a = az + s + 0.25 * (rnd() - 0.5), q = [p[0] + Math.cos(a) * l * 0.13, y, p[2] + Math.sin(a) * l * 0.13];
       hair(P, p, q, 0.001, c, c);
@@ -282,7 +286,7 @@
     const ph = handPhase(month, p.bloom_start || start, p.bloom_end || end);
     return ph < 0 ? 'leaf' : ph < 0.3 ? 'flower' : ph < 0.9 ? 'full' : ph <= 1 ? 'late' : 'seed';
   };
-  HAND_MODELS['myriophyllum sibiricum'] = { key: 'myriophyllum sibiricum', variants: 2, leaf: '#7f9446', under: ['#8a9a62', 0.4], skin: 'glossy', stage: stage(6, 8), afloat: true, build: milfoil };
+  HAND_MODELS['myriophyllum sibiricum'] = { key: 'myriophyllum sibiricum', variants: 2, leaf: '#6b7a3c', under: ['#8a9a62', 0.4], skin: 'glossy', stage: stage(6, 8), afloat: true, build: milfoil };
   HAND_MODELS['stuckenia pectinata'] = { key: 'stuckenia pectinata', variants: 2, leaf: '#728f16', under: ['#8a9a62', 0.4], afloat: true, stage: stage(6, 8), build: pondweed };
-  HAND_MODELS['utricularia vulgaris'] = { key: 'utricularia vulgaris', variants: 2, leaf: '#8a8248', under: ['#8a9a62', 0.4], skin: 'glossy', stage: stage(6, 8), afloat: true, build: bladderwort };
+  HAND_MODELS['utricularia vulgaris'] = { key: 'utricularia vulgaris', variants: 2, leaf: '#7b6d47', under: ['#8a9a62', 0.4], skin: 'glossy', stage: stage(6, 8), afloat: true, build: bladderwort };
 })();

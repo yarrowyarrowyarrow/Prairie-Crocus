@@ -114,6 +114,7 @@
         const [own, from, tall, out, m, c] = teeth, [p, d] = at(from);
         for (let j = 0; j < m; j++) { const w = handRing(d, turn + j / m * 6.2832, 1.5708); handSliver(B[own], _hdAdd(p, _hdMul(w.r, out)), d, _hdCross(w.r, d), tall, 6.2832 * out / m * 0.62, 0, c, c); }
       }
+      if (T.few) stem.splice(1, 1);
       if (T.olive) for (const ring of stem) ring[2] = [ring[2][0] * 1.35, ring[2][1] * 1.08, ring[2][2] * 0.9];
       rings(B.leaf, T.sides, turn, stem, T.ribs);
     }
@@ -133,9 +134,9 @@
     const R = [], step = len / n; let c = p;
     if (plain) R.push([[p, d0], r, g(0.8 * t)]);
     for (let i = 0; i < n; i++) {
-      const d = _hdUnit(_hdLerp(d0, d1, (i + 0.5) / n)), k = 1 - 0.16 * i / n, e = _hdAdd(c, _hdMul(d, step));
+      const d = _hdUnit(_hdAdd(_hdLerp(d0, d1, (i + 0.5) / n), plain ? [plain * (rnd() - 0.5), plain * (rnd() - 0.5), plain * (rnd() - 0.5)] : [0, 0, 0])), k = 1 - 0.16 * i / n, e = _hdAdd(c, _hdMul(d, step));
       if (!plain) R.push([[c, d], r * k * 0.8, g(0.8 * t)]);
-      R.push([[e, d], i === n - 1 ? r * 0.62 : r * k * 1.24, i === n - 1 ? g(1.05 * t) : g(1.42 * t, 1.26 * t, 1.12 * t)]);
+      R.push([[e, d], i === n - 1 ? r * 0.62 : r * k * 1.24, i === n - 1 ? g(1.05 * t) : plain && i % 2 ? g(0.94 * t) : g(1.42 * t, 1.26 * t, 1.12 * t)]);
       c = e;
     }
     rings(B.leaf, 3, rnd() * 2, R);
@@ -179,24 +180,25 @@
 
   const KINDS = {
     'equisetum arvense': {
-      leaf: '#6a9a4c', joint: 'loose', sides: 6, ribs: true, sheath: 2.3, rad: [0.0017, 0.0007], stems: [12, 5], foot: 0.3, lean: [0.03, 0.2], tall: [0.72, 1], n: 14, long: 0.42,
+      leaf: '#6a9a4c', joint: 'loose', sides: 6, ribs: true, sheath: 2.3, rad: [0.0017, 0.0007], stems: [14, 5], foot: 0.3, lean: [0.03, 0.2], tall: [0.72, 1], n: 14, long: 0.42,
       cone: { len: 0.031, rad: 0.0044, rings: 10, wide: 0.0021, broad: 0.72, tall: 0.56, hat: 0.45, low: 0.24, high: 0.93, stalk: 0.6, core: '#e3b498', face: '#c4705a', edge: '#d98f74', sacs: '#f0dcc6' },
     },
     'equisetum fluviatile': {
-      leaf: '#6ca654', joint: 'close', sides: 5, ribs: true, sheath: 1.25, rad: [0.0042, 0.0013], stems: [42, 16], foot: 0.57, lean: [0.012, 0.07], tall: [0.5, 1], n: 21, long: 0.5, mud: 0.2, bears: 0.3,
+      leaf: '#6ca654', joint: 'close', sides: 4, ribs: true, sheath: 1.25, rad: [0.0042, 0.0013], stems: [54, 18], foot: 0.5, lean: [0.012, 0.09], tall: [0.6, 1], n: 21, long: 0.5, mud: 0.4, bears: 0.26,
       cone: { len: 0.0185, rad: 0.0043, rings: 10, wide: 0.0022, tall: 0.62, low: 0.2, high: 0.93, stalk: 0.96, core: '#e8d49a', face: '#1b1610', edge: '#4e3f24' },
     },
     'equisetum hyemale': {
-      leaf: '#4b6b49', joint: 'ash', sides: 5, ribs: true, sheath: 1.35, rad: [0.0034, 0.0022], stems: [90, 26], foot: 0.47, lean: [0.015, 0.09], tall: [0.6, 1], n: 15, long: 0.4, bears: 0.28,
-      cone: { len: 0.0145, rad: 0.0036, rings: 8, wide: 0.002, tall: 0.84, low: 0.26, high: 0.97, stalk: 0.95, core: '#b99468', face: '#1d1712', edge: '#3a2d21', point: 0.0024, tip: '#15110d' },
+      leaf: '#4b6b49', joint: 'ash', sides: 5, ribs: true, sheath: 1.35, rad: [0.0034, 0.0024], stems: [112, 30], foot: 0.41, lean: [0.015, 0.11], tall: [0.72, 1], n: 15, long: 0.4, bears: 0.36,
+      cone: { len: 0.0165, rad: 0.0046, rings: 8, wide: 0.003, broad: 0.46, tall: 0.8, low: 0.26, high: 0.97, stalk: 0.95, core: '#b99468', face: '#1d1712', edge: '#3a2d21', point: 0.0024, tip: '#15110d' },
     },
     'equisetum variegatum': {
-      leaf: '#507049', joint: 'pied', sides: 4, sheath: 2, rad: [0.00102, 0.00074], stems: [176, 50], foot: 0.34, lean: [0.03, 0.26], tall: [0.45, 1], n: 9, long: 0.42, bears: 0.26,
+      leaf: '#507049', joint: 'pied', sides: 4, sheath: 2, rad: [0.00108, 0.00078], stems: [300, 80], foot: 0.36, lean: [0.02, 0.24], tall: [0.5, 1], n: 9, long: 0.42, bears: 0.14,
       cone: { len: 0.0062, rad: 0.0016, rings: 5, wide: 0.0014, tall: 0.86, low: 0.3, high: 0.97, stalk: 0.96, core: '#6f5a44', face: '#17120f', edge: '#2b2119', point: 0.0014, tip: '#15110d' },
     },
   };
 
   const OLIVE = Object.assign({}, KINDS['equisetum hyemale'], { olive: true });      // one stem in eight is yellower
+  const PLAIN = Object.assign({}, KINDS['equisetum hyemale'], { sides: 4, few: true });      // three in five of the thicket stand among the others, and are cut from less
 
   // Where stem `i` of `n` stands, and how it leans.
   function stand(i, n, R, T, rnd) {
@@ -230,9 +232,9 @@
         // The longest a third of the way up and arching over, and shorter to the tip, where one is as long as the stretch of stem above it.
         const reach = 0.098 * Math.min(1, H / 0.4) * Math.min(1, W / 0.3) * (0.3 + 0.7 * size) * (k < 0.34 ? 0.66 + 0.34 * k / 0.34 : 0.2 + 0.8 * Math.pow(1 - (k - 0.34) / 0.66, 1.5));
         for (let b = 0; b < m; b++) {
-          const w = handRing(d, turn + (b + 0.3 * rnd()) / m * 6.283, 1.02 + 0.2 * rnd()), l = reach * (0.78 + 0.3 * rnd());
-          const up = handRing(d, turn + b / m * 6.283, 0.36).t, out = _hdUnit(_hdAdd(w.r, [0, -0.1 - 0.9 * rnd(), 0]));
-          if (whole) branch(B, _hdAdd(p, _hdMul(w.r, r)), w.t, _hdLerp(up, out, lax * Math.max(0.06, 1 - 1.5 * k)), l, 0.00088, Math.max(3, Math.min(5, Math.round(l / 0.018))), tone * (0.92 + 0.2 * rnd()), rnd);
+          const w = handRing(d, turn + (b + 0.7 * rnd()) / m * 6.283, (k < 0.5 ? 0.78 : 1.28) + 0.3 * rnd()), l = reach * (0.62 + 0.5 * rnd());
+          const up = handRing(d, turn + b / m * 6.283, 0.16).t, out = _hdUnit(_hdAdd(w.r, [0, -0.2 - 1.1 * rnd(), 0]));
+          if (whole) branch(B, _hdAdd(p, _hdMul(w.r, r)), w.t, _hdLerp(up, out, lax * Math.max(0.12, 1.1 - 1.4 * k)), l, 0.00082, Math.max(4, Math.min(8, Math.round(l / 0.011))), tone * (0.92 + 0.2 * rnd()), rnd, 0.26);
           else handSliver(B.leaf, p, _hdUnit(_hdAdd(w.t, _hdMul(w.r, 0.4))), _hdCross(d, w.r), l * 0.95, 0.0016, 0, g(1), g(1));
         }
       }
@@ -262,9 +264,9 @@
     const { rnd, H, W, stage } = o, whole = B.whole(), n = whole ? T.stems[0] : T.stems[1], swamp = T.joint === 'close';
     if (stage === 'rest' && swamp) return fallen(B, o, T);
     for (let i = 0; i < n; i++) {
-      const q = stand((i * 0.618034 % 1) * n | 0, n, W * T.foot, T, rnd), dead = !swamp && rnd() < 0.07, len = H * between(T.tall, rnd) * (dead ? 0.4 + 0.5 * rnd() : 1) * (1 - 0.12 * q.k), over = T.joint !== 'pied' && rnd() < 0.3;
+      const q = stand((i * 0.618034 % 1) * n | 0, n, W * T.foot, T, rnd), dead = !swamp && rnd() < 0.07, len = H * between(T.tall, rnd) * (dead ? 0.4 + 0.5 * rnd() : 1) * (1 - 0.12 * q.k), over = T.joint !== 'pied' && rnd() < 0.3, bow = (T.joint === 'pied' ? 0.03 + 0.17 * rnd() : 0.02 + 0.05 * rnd()) * len;
       // (Three in ten of the two tall ones lean back across the others.)
-      const at = line(q.foot, len, over ? q.az + 3.1416 : q.az, Math.min(q.lean * (dead ? 2.2 : over ? 1.5 : 1), Math.asin(Math.min(0.9, Math.max(0.03, (0.74 * W - _hdLen(q.foot) - 0.04 * len) / len)))), (0.02 + 0.05 * rnd()) * len, q.to);
+      const at = line(q.foot, len, over ? q.az + 3.1416 : q.az, Math.min(q.lean * (dead ? 2.2 : over ? 1.5 : 1), Math.asin(Math.min(0.9, Math.max(0.03, (0.76 * W - _hdLen(q.foot) - bow) / len)))), bow, q.to);
       const bears = !dead && stage === 'cones' && (i * 0.7549 + 0.31) % 1 < (T.bears || 0.4), top = bears && swamp ? 0.0024 : T.rad[1];      // (a stem that bears one is stout to its tip)
       const thick = 0.78 + 0.4 * rnd(), rad = (k) => (T.rad[0] + (top - T.rad[0]) * Math.pow(k, swamp ? 1.6 : 1)) * thick, tone = 0.8 + 0.4 * rnd(), olive = T.joint === 'ash' && i % 8 === 3;
       if (!whole) { rings(B.leaf, 3, 0, [[at(0), rad(0), g(tone)], [at(len * 0.5), rad(0.5), g(tone)], [at(len), rad(1), g(tone)]]); continue; }
@@ -275,7 +277,7 @@
         rings(B.pig, 5, 0, R);
         continue;
       }
-      cane(B, at, S, rad, olive ? OLIVE : T, tone, rnd);
+      cane(B, at, S, rad, olive ? OLIVE : T.joint === 'ash' && i % 5 > 1 ? PLAIN : T, tone, rnd);
       const [p, d] = at(len);
       if (bears) {
         const r = rad(1), K = col('#17130f'), big = 0.85 + 0.3 * rnd(), R = T.cone.rad * big;
@@ -287,21 +289,21 @@
         cone(B, _hdAdd(p, _hdMul(d, swamp ? 0.0098 : T.joint === 'ash' ? 0.0016 : 0.0006)), d, T.cone.len * big, R, T.cone, rnd);
       } else {                                               // a stem without one ends in the closed teeth of its last joint
         const r = rad(1);
-        rings(T.joint === 'pied' ? B.pig : B.leaf, 5, 0, T.joint === 'pied'
-          ? [[at(len - 0.0008), r * 1.1, col('#1a1a16')], [at(len + 0.0012), r * 1.5, col('#b9b7aa', 0.3), 0.0004, col('#2a2822')], [at(len + 0.0034), 0.0002, col('#1a1a16')]]
+        rings(T.joint === 'pied' ? B.pig : B.leaf, T.joint === 'pied' ? 6 : 5, 0, T.joint === 'pied'      // (a spindle striped black and white lengthwise, 247984787)
+          ? [[at(len - 0.0008), r * 1.15, col('#1a1a16')], [at(len + 0.0022), r * 1.75, col('#bfbcae', 0.2), 0, col('#1d1b17')], [at(len + 0.0046), r * 1.2, col('#bfbcae', 0.2), 0, col('#1d1b17')], [at(len + 0.0074), 0.0002, col('#3d392f')]]
           : [[at(len - 0.001), r * 1.05, g(0.2, 0.12, 0.2)], [at(len + r * 2), r * 0.9, g(0.5, 0.36, 0.4)], [at(len + r * 5), 0.0002, g(0.2, 0.12, 0.2)]]);
       }
       if (!swamp || bears || i % 4 === 1) continue;
       // Three in four of the rest are whorled from a third of the way up nearly to the tip, longest below.
-      const from = 0.3 + 0.1 * rnd(), to = 0.86 + 0.1 * rnd(), long = len / T.n * (0.85 + 0.35 * rnd()) * Math.min(1, W / 0.3);
+      const from = 0.24 + 0.14 * rnd(), to = 0.94 + 0.05 * rnd(), long = len / T.n * (0.85 + 0.35 * rnd()) * Math.min(1, W / 0.3);
       for (let j = 1; j < S.length - 1; j++) {
         const k = S[j] / len;
         if (k < from || k > to) continue;
-        const [c, e] = at(S[j] + 0.0006), m = Math.round(12 + 3 * rnd()), turn = rnd() * 6.283, l = long * (1.1 - 0.76 * (k - from) / (to - from));
+        const [c, e] = at(S[j] + 0.0006), m = Math.round(10 + 3 * rnd()), turn = rnd() * 6.283, l = long * (1.1 - 0.72 * (k - from) / (to - from));
         for (let b = 0; b < m; b++) {
           if (rnd() < 0.08) continue;
           const w = handRing(e, turn + (b + 0.25 * rnd()) / m * 6.283, 1.05 + 0.2 * rnd()), u = handRing(e, turn + b / m * 6.283, 0.55).t;
-          branch(B, _hdAdd(c, _hdMul(w.r, rad(k))), w.t, u, l * (0.8 + 0.3 * rnd()), 0.00075, l > 0.024 ? 2 : 1, tone * 1.05, rnd, true);
+          branch(B, _hdAdd(c, _hdMul(w.r, rad(k))), w.t, u, l * (0.8 + 0.3 * rnd()), 0.00075, l > 0.024 ? 2 : 1, tone * 1.05, rnd, 0.1);
         }
       }
     }
