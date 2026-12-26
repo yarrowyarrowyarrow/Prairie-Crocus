@@ -54,13 +54,14 @@
 // on it; `wide` how far its side branches reach, in the same, `side` the angle
 // they leave at and `hang` how much they droop; `uneven` how much shorter than
 // the outline a limb may be; `flat` how far off level its cards stand round a
-// branch, and `up` how much they face the sky. `low`: the same for a juniper's
+// branch, and `up` how much they face the sky; `climb` how steeply a seedling's
+// lowest set out. `low`: the same for a juniper's
 // (`_wdLow`), with how many `limbs`, how high its `edge` stands to its middle,
 // how many lie along the ground (`skirt`), how steeply a limb sets out
 // (`rise`), how far its wood lies under its leaves (`sink`, metres), and the
 // share of a limb from the root that shows any (`wood`).
 
-const TIER_BASE = { gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, per: 2.2 };
+const TIER_BASE = { gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, climb: 0.45, per: 2.2 };
 const NEEDLE_BASE = {
   aspect: 0.7, stalk: 0, side: 0.022, angle: 0.85, taper: 0.8, sub: 0.03, plane: 0.45, climb: 0.15, least: 5, clump: 0.022,
   back: [1, 1, 1], flip: 0, gloss: 0.3, through: 0.22, open: 1, dark: 0.42, inner: 0.22, tint: [1.62, 1.36, 1.25],
@@ -242,16 +243,17 @@ function needledBuild(row, L, h, g, seed, how) {
 // (`_crLimbs`, 03e-crowns.js), were poles with bunches on them.
 function _crTiers(G, trunks) {
   const P = G.P, rng = G.rng, { H, R } = P, T = P.tiers, tr = trunks[0], up = [0, 1, 0];
-  // (A young one's whorls are as far apart as it has grown in a year, a hand's breadth on a seedling, and its limbs as thin: V4.99.)
+  // (A young one's whorls are as far apart as it has grown in a year, a hand's breadth on a seedling; its limbs are
+  // thin and climb, none hangs yet, and its leader is a shoot as long as a limb: V4.99.)
   const few = P.young || 0, y0 = Math.max(0.02 + 0.08 * few, P.base) * H, y1 = 0.965 * H, groups = Math.max(3, Math.round((y1 - y0) / Math.max(T.gap * (1 - 0.7 * few), H / 64))), limbs = [];
-  const turn = rng() * 6.283;
-  // A pine is a cone while it is young, and loses the shape as it grows.
-  const cone = P.form === 'irregular' ? _wdClamp((0.9 - P.tier) / 0.5, 0, 1) : 0, own = G.env;
+  const turn = rng() * 6.283, low = T.low + (T.climb - T.low) * 0.8 * few, high = Math.max(T.high, low + 0.3);
+  // A pine is a cone while it is young, and loses the shape as it grows; so is any seedling.
+  const cone = P.form === 'irregular' ? _wdClamp((0.9 - P.tier) / 0.5, 0, 1) : few, own = G.env;
   if (cone) G.env = (t) => (t < P.base * 0.98 ? 0 : cone * (0.12 + 0.88 * crownEnvelope('conical', t, P.base)) + (1 - cone) * own(t));
   for (let g = 0; g < groups; g++) {
     for (let k = 0; k < T.each; k++) {
       const y = y0 + (y1 - y0) * (g + 0.5 + (rng() - 0.5) * 0.7) / groups, u = _wdClamp((y - y0) / (y1 - y0), 0, 1);
-      const a = turn + g * 2.39996 + (k + (rng() - 0.5) * 0.5) * 6.2832 / T.each, e = T.low + (T.high - T.low) * Math.pow(u, 1.3) + (rng() - 0.5) * 0.24;
+      const a = turn + g * 2.39996 + (k + (rng() - 0.5) * 0.5) * 6.2832 / T.each, e = low + (high - low) * Math.pow(u, 1.3) + (rng() - 0.5) * 0.24;
       const A = _crAt(tr.pts, y / tr.y1), dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)];
       // As long as the outline lets it be where it ends, and most a little less.
       let l = R * 1.15;
@@ -261,7 +263,7 @@ function _crTiers(G, trunks) {
         l *= 0.9;
       }
       l = Math.max(Math.min(0.12, 0.5 * R), l * (1.04 - T.uneven * Math.pow(rng(), 1.6)));
-      const low = 1 - 0.8 * u, sag = T.sag * l * low, lift = T.lift * l * low;
+      const long = 1 - 0.8 * u, sag = T.sag * l * long * (1 - few), lift = T.lift * l * long;
       const pts = [A, _lbAdd(_lbAdd(A, dir, l * 0.36), up, -0.6 * sag), _lbAdd(_lbAdd(A, dir, l * 0.72), up, -sag), _lbAdd(_lbAdd(A, dir, l), up, lift - sag)];
       for (const q of pts) q[1] = Math.max(q[1], 0.06 * H > 0.14 ? 0.14 : 0.06 * H);        // the lowest rest on the grass, not in it
       limbs.push({ pts, l, u, a, y });
@@ -271,8 +273,8 @@ function _crTiers(G, trunks) {
     q.r = (1 - 0.6 * few) * Math.max(0.004, Math.min(_crTaper(tr.r, q.y / tr.y1) * 0.5, 0.004 + 0.009 * q.l));
     if (G.joints) G.joints.push({ tr, t: q.y / tr.y1, a: q.a, r: q.r });
   }
-  _crClothe(G, limbs, T);
-  G.shoots.push({ a: _crAt(tr.pts, 0.94), b: tr.pts[tr.pts.length - 1] });
+  _crClothe(G, limbs, few ? Object.assign({}, T, { hang: T.hang * (1 - few) }) : T);
+  G.shoots.push({ a: _crAt(tr.pts, 0.94 - 0.14 * few), b: tr.pts[tr.pts.length - 1] });
   // How dark it is in there: by how far in from the outline, at its own height.
   // (Needles pass the light about among them: a spruce's is never black.)
   G.out = (q) => {

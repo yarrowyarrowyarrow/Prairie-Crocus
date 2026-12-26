@@ -54,8 +54,11 @@ START_SHARE = 0.4
 #: How wide it is then, over how tall.
 START_WIDE = {"leafy": 0.45, "evergreen": 0.6, "shrub": 0.8, "low": 1.5}
 
-#: The curve's ``p``, by the catalogue's ``growth_curve``.
+#: The curve's ``p``, by the catalogue's ``growth_curve``; and what a shrub has
+#: more: it makes roots before it makes wood (without it a pussy willow put on
+#: a metre the year it was moved).
 SHAPE = {"fast_early": 1.0, "steady": 1.3, "slow_start": 1.6}
+ROOTS_FIRST = 0.4
 
 #: What a tree adds in a year of its first twenty where no source says how
 #: tall it is by then, by the catalogue's word for its growth.
@@ -217,7 +220,8 @@ def _solve(start: float, full: float, p: float, height: float,
 @functools.lru_cache(maxsize=4096)
 def _pace(kind: str, start: float, full_h: float, full_w: float, curve: str,
           height: float, years: float) -> Pace:
-    p = SHAPE.get(curve, SHAPE["steady"])
+    p = SHAPE.get(curve, SHAPE["steady"]) + (
+        ROOTS_FIRST if kind in ("shrub", "low") else 0.0)
     return Pace(start, full_h, _solve(start, full_h, p, height, years), p,
                 START_WIDE[kind], full_w / max(1e-6, full_h))
 

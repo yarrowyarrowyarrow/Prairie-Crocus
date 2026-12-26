@@ -903,7 +903,8 @@ console.log(JSON.stringify({ n: n, alike: alike / pairs, low: Math.min(...hs), h
         layer = _js(LAYER)
         build = layer[layer.index("function buildWoodyParts("):layer.index("// The parts of one kind, stage and variant")]
         self.assertIn("kind = woodyKindOf(p)", build)
-        self.assertIn("part.stage(p, month, kind)", build)
+        self.assertIn("_wpStage(part, p, month, kind)", build)
+        self.assertRegex(layer, r"const _wpStage = \(part, p, month, kind\) => \(woodyBears\(p\) \? part\.stage\(p, month, kind\) : ''\)", "on one old enough")
         self.assertIn("v(stage, kind)", build, "and to where it sits")
         # Its builder and its picture are told the plant's kind, but for a stage the part calls alike (V4.59):
         # then every kind carries the same thing, built and pictured once and told no kind.

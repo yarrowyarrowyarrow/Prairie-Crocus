@@ -74,11 +74,11 @@ function _woodyBroad(d) {
   const r = d.canopy_m > 0 && d.height_m > 0 && d.mature_w > 0 ? d.canopy_m / d.height_m * d.mature_h / d.mature_w : 1;
   return _woodyTier(d) < 1 ? Math.pow(2, Math.round(3 * Math.log2(r)) / 3) : 1;
 }
-// Whether one is old enough to flower or fruit: not while it is under a fifth
-// of its grown height, which most are in their first summer or two. An estimate;
-// a kind may ask for more (22t-cones.js, 22x-catkins.js).
-const WOODY_BEARS = 0.2;
-const woodyBears = (p) => !(p.drawn && p.drawn.mature_h && p.height_m < WOODY_BEARS * p.drawn.mature_h);
+// Whether one is old enough to flower or fruit: a shrub not while it is what it
+// was in its pot (a low one flowers there), a tree not under a fifth of its
+// grown height. Estimates; a kind may ask for more (22t-cones.js, 22x-catkins.js).
+const WOODY_BEARS = { shrub: 0.31, tree: 0.2 };
+const woodyBears = (p) => !(p.drawn && p.drawn.mature_h && p.height_m < (WOODY_BEARS[p.plant_type] || 0) * p.drawn.mature_h);
 // What a body is built at, for its name in the store.
 const woodySizeKey = (d) => _woodyTier(d).toFixed(4) + 'x' + _woodyBroad(d).toFixed(2);
 // Sprays one drawn shoot carries.
@@ -427,7 +427,7 @@ function _woodyPlan(d, quality, p) {
               crown, clear: crown ? _wdClamp((d.clear || 0) * (1 - 0.7 * young), 0, 0.6) : 0,
               // A young shrub has sent up fewer of its stems, and out of a pot it has a few, thinly leaved.
               stems: _wdClamp(Math.round((d.stems || 1) * (0.4 + 0.6 * tier) * Math.pow(1 - young, 0.7)), Math.min(2, d.stems || 1), WOODY_STEMS_MAX),
-              thin: 1 - 0.4 * young };
+              young, thin: 1 - 0.4 * young };
   const row = p && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
   if (row && row.low) {                                             // a juniper: 22g-conifers.js
     Object.assign(P, { low: row.low, flat: row.low.flat, faceUp: row.low.up, needles: true, open: row.open });
