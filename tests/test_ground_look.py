@@ -200,6 +200,8 @@ class InTheViewer(unittest.TestCase):
         #: The same with no lawn of its own: round it a lawn, as round any yard, and a meadow.
         open_ = {**july, "surfaces": [s for s in july["surfaces"] if s["kind"] != "lawn"], "mulch_rings": []}
         bare = {**open_, "ground": "meadow"}
+        #: Plants on a map, with nothing drawn and no street.
+        empty = {**open_, "surfaces": [], "street": None, "lines": [], "buildings": []}
         cls.kinds = re.findall(r"^  (\w+): \{ make: '(?!fringe)", (JS / "02g-ground.js").read_text(encoding="utf-8"), re.M)
         #: A look down at each from a person's height, a metre and a half ahead.
         levels = [[k, [x, 1.65, y + 1.5], [x, 0, y]] for k, x, y in (("lawn", 6, 0), ("bed", -4.4, 2.6), ("mulch", 3.5, 2.6), ("road", 0, 16))]
@@ -209,7 +211,7 @@ class InTheViewer(unittest.TestCase):
         wall = {"scene": ry.scene(load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson")), 5, 7, 16),
                 "at": [3, 2.2, -0.2], "to": [3, 2.2, -6.2]}
         srv = ry.Server({"/__yard/job.json": {"squares": cls.kinds, "levels": levels, "wall": wall,
-                                              "scenes": {"july": july, "april": april, "october": october, "january": january, "open": open_, "bare": bare}}})
+                                              "scenes": {"july": july, "april": april, "october": october, "january": january, "open": open_, "bare": bare, "empty": empty}}})
         try:
             dom = ry.run_probe(srv.url("ground_probe.html?job=/__yard/job.json"), budget_ms=240000)
         finally:
@@ -287,6 +289,8 @@ class InTheViewer(unittest.TestCase):
         self.assertGreater(len([y for x, y in quiet if y < -9 and abs(x) < 7]), 40, "none past the walk")
         self.assertEqual([(x, y) for x, y in quiet if abs(x) < 7.5 and abs(y) < 7.5], [], "the lawn round the yard grows inside it")
         self.assertLess(max(abs(x) for x, _ in quiet), 40, "it goes on where nobody sees it")
+        end = [(x, y) for x, y in own + quiet if PATH[0][0] + 0.3 < x < PATH[1][0] - 0.3 and -8.3 < y < -7.7]
+        self.assertEqual(end, [], "grass across the path where it meets the walk")
         self.assertGreater(self._rows("open")["fringe:quiet_lawn"]["pieces"], 60, "a bed on the open ground has a cut edge")
         self.assertNotIn("fringe", self._rows("open"))
 
@@ -314,11 +318,16 @@ class InTheViewer(unittest.TestCase):
         self.assertEqual([rim[2], outside[2]], [255, 255], "a gap round the yard where the ground is not drawn")
         self.assertLess(crown[0], 230, "the crown past the outline shades nothing")
 
+    def test_the_ground_is_there_where_snow_was_shovelled(self):
+        """What is not worked out is a flat colour, and it had been black: a black
+        line where a cleared path meets the cleared walk (V4.97)."""
+        self.assertGreater(self.got["crack"], 60)
+
     def test_what_a_yard_is_drawn_with_was_asked_for_ahead(self):
         """One it had not said is built while the window waits (28gb-aheadground.js)."""
         for name, got in self.got["wants"].items():
             with self.subTest(name):
-                self.assertGreater(len(got["made"]), 5)
+                self.assertGreater(len(got["made"]), 0 if name == "empty" else 5)
                 self.assertEqual(set(got["made"]) - set(got["wanted"]), set())
 
     def test_the_ground_runs_into_the_sky(self):

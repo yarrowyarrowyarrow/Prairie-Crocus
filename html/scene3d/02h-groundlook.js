@@ -154,7 +154,15 @@ const _GD_MAP = `
 // (Windows' compiler goes on regardless and takes this colour: it is spared the loops below.)
 bool gdHidden = texture2D( uGdShade, ( vec2( vGdW.x, - vGdW.z ) - uGdShadeBox.xy ) * uGdShadeBox.zw ).b < 0.004;
 if ( gdHidden ) {
-  gl_FragColor = vec4( diffuse * uGdMid * RECIPROCAL_PI * ambientLightColor, 1.0 );
+  // Where a crack shows it after all, it is what lies round it in the shade.
+  vec3 gdDay = ambientLightColor;
+#if NUM_HEMI_LIGHTS > 0
+  gdDay += hemisphereLights[ 0 ].skyColor * 0.6;
+#endif
+#if NUM_DIR_LIGHTS > 0
+  gdDay += directionalLights[ 0 ].color * 0.12;
+#endif
+  gl_FragColor = vec4( diffuse * uGdMid * RECIPROCAL_PI * gdDay, 1.0 );
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
   return;
@@ -473,14 +481,14 @@ function* groundShadeSteps(sc) {
   const v = Math.round(255 * GROUND_LEAST);
   g.globalCompositeOperation = 'screen'; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, 0, N, N);
   // And in its blue, what of the open ground lies under something that hides it whole: none there.
-  // (A lawn lies three centimetres over it, and along its near edge the eye sees under that far.)
+  // (A lawn lies three centimetres over it, and along its near edge the eye sees under that far. So
+  // it does where the snow ends at what was shovelled.)
   g.globalCompositeOperation = 'lighter'; g.fillStyle = g.strokeStyle = '#00f'; g.fillRect(0, 0, N, N);
+  const round = (ring) => { g.beginPath(); ring.forEach((q, k) => (k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); g.closePath(); };
   const hides = (draw) => { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff0'; draw(); };
-  if (typeof snowDeep === 'function' && snowDeep(sc) > 0.01) hides(() => g.fillRect(2, 2, N - 4, N - 4));
-  else for (const s of sc.surfaces || []) if (s.base && s.ring && s.ring.length > 2) {
-    g.beginPath(); s.ring.forEach((q, k) => (k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); g.closePath(); hides(() => g.fill());
-    g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.lineWidth = 1.8 * Math.max(sx, sy); g.stroke();
-  }
+  const seen = (ring) => { g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.lineWidth = 1.8 * Math.max(sx, sy); round(ring); g.stroke(); };
+  if (typeof snowDeep === 'function' && snowDeep(sc) > 0.01) { hides(() => g.fillRect(2, 2, N - 4, N - 4)); for (const s of snowSwept(sc)) seen(s.ring); }
+  else for (const s of sc.surfaces || []) if (s.base && s.ring && s.ring.length > 2) { round(s.ring); hides(() => g.fill()); seen(s.ring); }
   let t = GROUND_U.uGdShade.value;
   if (!t || !t.isCanvasTexture) { t = GROUND_U.uGdShade.value = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
   t.needsUpdate = true; GROUND_U.uGdShadeBox.value.set(x0, y0, 1 / w, 1 / h);

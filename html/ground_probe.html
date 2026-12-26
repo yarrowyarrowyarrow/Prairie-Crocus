@@ -85,6 +85,15 @@ function grounds(w) {
   return out;
 }
 
+// The darkest thing in the middle of a picture.
+async function darkest(w, at, to) {
+  w.camera.position.set(...at); w.controls.target.set(...to); w.controls.update();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 400, height: 400, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
+  const c = document.createElement('canvas'); c.width = c.height = 400; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(80, 80, 240, 240).data; let least = 255; for (let i = 0; i < d.length; i += 4) least = Math.min(least, Math.max(d[i], d[i + 1], d[i + 2]));
+  return least;
+}
+
 // The picture of the yard from above, read along its border and at places on it: how much
 // sky (red), and whether the open ground is seen there at all (blue).
 function above(w, scene, places) {
@@ -160,11 +169,12 @@ async function stripes(w, at, to) {
     }
     const about = [[0, 0], [0.4, 0], [-0.4, 0.2], [0.2, -0.4], [0, 0.5], [-0.3, -0.3]];
     got.sky = { open: sky(w, job.scenes.july, about, 6, 6), one: sky(w, job.scenes.july, [[0, 0]], 0, 0), six: sky(w, job.scenes.july, about, 0, 0) };
-    // A tree on the outline, its crown four metres past it.
-    const tree = { x: 8, y: 2, plant_type: 'tree', height_m: 9, canopy_m: 8, foliage_type: 'evergreen', category: 'native_garden' };
+    // An old spruce on the outline: its shade reaches further than the picture does.
+    const tree = { x: 8, y: 2, plant_type: 'tree', height_m: 18, canopy_m: 14, foliage_type: 'evergreen', category: 'native_garden' };
     got.above = above(w, Object.assign({}, job.scenes.july, { plants: [tree], buildings: [], lines: [], month: 7 }), [[0, 5], [-7.9, 5], [-9.5, 5], [10, 2]]);
+    w.permaSetScene(job.scenes.january); got.crack = await darkest(w, [-3.1, 1.65, 12], [-3.1, 0, 8]);
     w.permaSetScene(job.scenes.july); got.horizon = await horizon(w);
-    got.wants = {}; for (const name of ['open', 'april']) got.wants[name] = wants(w, job.scenes[name]);
+    got.wants = {}; for (const name of ['open', 'april', 'empty']) got.wants[name] = wants(w, job.scenes[name]);
     if (job.wall) { w.permaSetScene(job.wall.scene); got.wall = await stripes(w, job.wall.at, job.wall.to); }
     w.permaSetQuality(0); w.permaSetScene(job.scenes.july); got.plain.stylised = surfaces(w);
     // A machine that cannot be photographed on: every square is asked for again.
