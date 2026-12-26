@@ -307,7 +307,18 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **What floats, hidden.** A pond in a yard is an opaque sheet 2 cm up. A model
   that lies on it says `afloat: true` beside its `stage` (the duckweed's), is
   drawn from a distance as its light plant and not as a card, and is
-  photographed on that pond by `shoot.py` (V4.75).
+  photographed on that pond by `shoot.py` (V4.75). So its light build **is** seen, from
+  five metres on: measure it with `far.py` and widen or narrow its blades until the
+  cover is near 1 (the Sago Pondweed's was 0.6, the bladderwort's 1.7, V4.96). A plant
+  that grows under the water is drawn as what comes to the top: everything in the first
+  centimetre over the sheet, the lowest darkest and bluest (`under`, `15zzw-underwater.js`).
+- **Strewn like a star.** Stems that float were dealt from the plant's middle outward,
+  and three weeds were asterisks. Deal them by their own middles, over the whole patch,
+  each lying its own way (`strewn`, V4.96).
+- **An arrow leaf that is a blade.** A leaf with two lobes behind its stalk has every vein
+  starting at the stalk, forward and back. Built as one sheet with a midrib from the lobes'
+  ends it was a grass blade with a notch: two fans a half, from the stalk
+  (`15zzs-arrowheads.js`, V4.96).
 - **What is low, photographed alone.** Every picture here stands a plant on open
   ground, and a yard's plants stand in beds: for 130 releases a drawn bed hid the
   low ones from eight metres on and no sheet showed it (V4.76). Before calling a
@@ -344,6 +355,12 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **A stage nobody photographed.** `shoot.py` takes the months in `shots.json`.
   Look once at every stage `check.py`'s year prints: the dogbane was committed
   with a notch in every yellow leaf (V4.79).
+- **A stage whose name the suite cannot see.** `tests/test_hand_models.py` reads a model's
+  stages from the text of its `stage` function and builds each: a name handed in from
+  outside (`stage(start, end, 'seed')`) is never built there, or an unknown one is. Write
+  every name inside the function, and let `build` stand a name it does not know (V4.96).
+- **Two runs of `shoot.py` into one folder.** Each writes its job and its counts there,
+  and two of three came back wrong or not at all. A folder a run, joined afterwards (V4.96).
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.
