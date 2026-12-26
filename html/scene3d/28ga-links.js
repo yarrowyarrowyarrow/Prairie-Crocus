@@ -154,6 +154,7 @@ function askFigures() {
   const some = figureLooks().map((look) => Object.assign(new THREE.Mesh(lnPiece(), look), { castShadow: true }));
   for (const look of markerLooks()) some.push(new THREE.Mesh(lnPiece(), look));
   _lnAsk((fn) => some.forEach(fn));
+  if (typeof manAhead === 'function') manAhead(_lnAsk);                    // and the walker himself, who is a file (V4.98, 20b-gardener.js)
 }
 // What the ground of a yard on its way is drawn with (28gb-aheadground.js's yardMaterials).
 function askYard(sc) {

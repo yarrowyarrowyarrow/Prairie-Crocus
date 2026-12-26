@@ -79,7 +79,7 @@ function _csWorn(m) {
 // Is `o` other than it was when `r` was written? `r` says how it is now. (A few hundred of these to a frame: so one long question.)
 function _csChanged(o, r) {
   const at = o.matrixWorld.elements, was = r.where, g = o.geometry, p = g.attributes.position, x = g.index, d = g.drawRange, m = o.material, k = o.customDepthMaterial || null;
-  const each = o.instanceMatrix ? o.instanceMatrix.version : 0, wrote = (p.version || 0) + (x ? x.version : 0) + (k ? _csWorn(k) : 0), wore = _csWorn(m);
+  const each = o.instanceMatrix ? o.instanceMatrix.version : o.isSkinnedMesh ? o.skeleton.turns || 0 : 0, wrote = (p.version || 0) + (x ? x.version : 0) + (k ? _csWorn(k) : 0), wore = _csWorn(m);
   const many = o.count === undefined ? g.instanceCount || 0 : o.count, map = m.map || null, cut = m.alphaMap || null;
   let same = r.each === each && r.many === many && r.shape === g && r.wears === m && r.wore === wore && r.wrote === wrote && r.at3 === p && r.index === x
     && r.from === d.start && r.to === d.count && r.dark === k && r.map === map && r.cut === cut;

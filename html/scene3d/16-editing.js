@@ -155,6 +155,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // Report what was clicked so the discovery ledger can record it. This runs
   // whether or not editing is on: walking up to a bee and clicking it is the
   // collection loop, and it should work in a landscape you are only looking at.
+  if (typeof benchTook === 'function' && benchTook(e)) return;             // it was a bench's (V4.98, 20d-bench.js)
   const hit = scenePick(e.clientX, e.clientY);
   if (_bridge && hit) {
     if (hit.type === 'fauna') _bridge.inspected('fauna', String(hit.key || ''));

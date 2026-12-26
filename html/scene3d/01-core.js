@@ -348,6 +348,7 @@ function scenePick(clientX, clientY, opts) {
     });
   }
   for (const [dx, dy] of _PICK_OFFSETS) {
+    const exact = !dx && !dy;              // under the pointer itself; `d`: how far from the eye (V4.98, for 20d-bench.js)
     _ptr.x = ((clientX + dx - rect.left) / rect.width) * 2 - 1;
     _ptr.y = -((clientY + dy - rect.top) / rect.height) * 2 + 1;
     _ray.setFromCamera(_ptr, camera);
@@ -357,7 +358,7 @@ function scenePick(clientX, clientY, opts) {
       const ch = _ray.intersectObjects(critters, false);
       if (ch.length) {
         const info = _critterAt(ch[0].object);
-        if (info && info.name) return { type: 'fauna', key: info.name, info };
+        if (info && info.name) return { type: 'fauna', key: info.name, info, exact, d: ch[0].distance };
       }
     }
     if (plants.length) {
@@ -366,7 +367,7 @@ function scenePick(clientX, clientY, opts) {
         const ud = h.object.userData;
         const id = ud.pickId && ud.pickId[h.instanceId];
         const nm = ud.pick && ud.pick[h.instanceId];
-        if (id != null || nm) return { type: 'plant', key: id, name: nm || '' };
+        if (id != null || nm) return { type: 'plant', key: id, name: nm || '', exact, d: h.distance };
       }
     }
   }
@@ -382,7 +383,8 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   _lastPick = now;
   const hit = scenePick(ev.clientX, ev.clientY);
   let html = '';
-  if (hit && hit.type === 'fauna') {
+  if (typeof benchUnder === 'function' && benchUnder(ev.clientX, ev.clientY, hit)) html = benchWords();
+  else if (hit && hit.type === 'fauna') {
     const info = hit.info;
     const verb = _REL_WORDS[info.rel] || 'uses';
     html = '🐾 <b>' + esc(info.name) + '</b>'

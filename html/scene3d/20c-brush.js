@@ -246,7 +246,8 @@ function stepBrush(t) {
                   && walkAvatar.visible) ? walkAvatar : null;
   if (!walker && !_brush) return;
   _leanPlants(dt, walker);
-  _liftInsects(dt, walker, t);
+  // Somebody who sits still on a bench is nothing to be afraid of (V4.98, 20d-bench.js).
+  _liftInsects(dt, typeof benchSits === 'function' && benchSits() ? null : walker, t);
 }
 
 // A new scene is new meshes. What he was brushing by stands upright again in the old ones,

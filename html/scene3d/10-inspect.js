@@ -295,6 +295,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // already registered.
   if (window.__permaEditMode) return;
   const hit = scenePick(e.clientX, e.clientY);
+  if (typeof benchClick === 'function' && benchClick(e, hit)) return;      // to sit down on (V4.98, 20d-bench.js)
   if (!hit) { clearSelection(); return; }
   const entry = hit.type === 'fauna'
     ? DOSSIER.fauna[hit.key] : DOSSIER.plants[String(hit.key)];
