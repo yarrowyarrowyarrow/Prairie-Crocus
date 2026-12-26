@@ -34,7 +34,8 @@ PATH_M = 1.6                        # the path's width
 EDGE_M = 0.3                        # bare ground between the path and the leaves
 BETWEEN = {"flowers": 0.35, "woody": 0.8}      # and between two plants in a row
 TWO_SEXES = ("Salix discolor", "Shepherdia canadensis", "Antennaria pulcherrima")       # four of each: see above
-AFLOAT = ("Lemna trisulca",)
+AFLOAT = ("Lemna trisulca", "Nuphar variegata", "Caltha natans", "Myriophyllum sibiricum", "Stuckenia pectinata", "Utricularia vulgaris")
+POND_M = 4.6                        # how far the pond they float in reaches from the walk's west end
 HOST = {"flowers": "Symphoricarpos albus", "woody": "Cornus sericea"}
 FILES = {"flowers": "the-flowers.perma.geojson", "woody": "the-trees-and-shrubs.perma.geojson"}
 NAMES = {"flowers": "Made by hand: the flowers", "woody": "Made by hand: trees, shrubs and vines"}
@@ -134,7 +135,7 @@ def design(which: str, rows: list, by_name: dict):
     for _ in range(50):
         plan = lay_out(rows, which, by_name, apart)
         L, mid, top = plan["length"], plan["middle"], 2 * PATH_M + plan["middle"]
-        west, east = -PATH_M - (5.0 if plan["afloat"] else 1.5), L + PATH_M + 1.5
+        west, east = -PATH_M - (POND_M + 1.6 if plan["afloat"] else 1.5), L + PATH_M + 1.5
         x0, y0 = (west + east) / 2, (top + plan["north"] - plan["south"]) / 2
         alike = [n for n in TWO_SEXES if len({sex(r, x - x0, y - y0) for r, x, y in plan["plants"] if two(r) == n}) == 1]
         if not alike:
@@ -151,12 +152,19 @@ def design(which: str, rows: list, by_name: dict):
                  box(-PATH_M, PATH_M, 0, top - PATH_M), box(L, PATH_M, L + PATH_M, top - PATH_M)):
         proj.draw_area("path", ring)
     if plan["afloat"]:
-        from math import cos, pi, sin
-        px, py = -PATH_M - 2.2, cy
-        proj.draw_area("pond", [ll(px + 1.6 * cos(i * pi / 10), py + 1.9 * sin(i * pi / 10)) for i in range(20)])
-        for r in plan["afloat"]:
-            for dx, dy in ((0.7, 0.0), (0.2, 0.9), (0.3, -0.8)):
-                proj.place_plant(r["id"], *ll(px + dx, py + dy))
+        # Along the west path, and long enough for all of them: each kind twice, by the edge and further out.
+        from math import copysign, cos, pi, sin
+        from src.vine_seating import crown_m_of
+        wide = [max(0.45, crown_m_of(r)) for r in plan["afloat"]]
+        half, px = (sum(wide) + 0.35 * len(wide)) / 2 + 0.9, -PATH_M - 0.6 - POND_M / 2
+        round_off = lambda v: copysign(abs(v) ** 0.55, v)                                       # noqa: E731
+        proj.draw_area("pond", [ll(px + POND_M / 2 * round_off(cos(i * pi / 16)), cy + half * round_off(sin(i * pi / 16))) for i in range(32)])
+        y = cy + half - 0.9
+        for r, w in zip(plan["afloat"], wide):
+            y -= w / 2 + 0.175
+            for out in (0.35 + w / 2, 1.0 + 1.5 * w):
+                proj.place_plant(r["id"], *ll(px + POND_M / 2 - out, y))
+            y -= w / 2 + 0.175
     for r, x, y in plan["plants"]:
         proj.place_plant(r["id"], *ll(x, y))
     return proj, plan

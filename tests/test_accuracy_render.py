@@ -193,7 +193,8 @@ def _build_cases():
                      "properties": {"element_type": "structure",
                                     "struct_def": dict(get_structure("pond"))}},
                     feature(_FLOATING))
-    plants.append({"name": _IN_A_POND, "month": 7, "plants": pond["plants"],
+    plants.append({"name": _IN_A_POND, "month": 7,
+                   "plants": [dict(p, by_rule=True) for p in pond["plants"]],
                    "structures": pond["structures"]})
 
     # The control bee: one whose look has generic bands and no recorded

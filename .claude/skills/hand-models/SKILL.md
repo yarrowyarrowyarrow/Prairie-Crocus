@@ -258,7 +258,9 @@ Read this before step 3. Each cost a round of pictures at least once.
   was given three outlines before this was found, and the columbine's was
   striped). Where the veins are dark and sunk instead of pale, ask the shader
   for nothing (`u` of 9) and lay them on the blade as ribbons (`fan` in
-  `15zk-cinquefoils.js`, the large-leaved avens' round leaf).
+  `15zk-cinquefoils.js`, the large-leaved avens' round leaf). A smooth leaf is no
+  such case: without the shader's midrib and fold a glossy one is a plastic paddle,
+  white from end to end (V4.96's buckbean).
 - **A bud like a cut gem.** Ten sides with every other one proud by a sixth is
   a flat-faced pentagon, and shines like one: all six of that chunk's were. A
   ridge and two sides to a face (fifteen) is round between its ridges, and a
@@ -307,7 +309,25 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **What floats, hidden.** A pond in a yard is an opaque sheet 2 cm up. A model
   that lies on it says `afloat: true` beside its `stage` (the duckweed's), is
   drawn from a distance as its light plant and not as a card, and is
-  photographed on that pond by `shoot.py` (V4.75).
+  photographed on that pond by `shoot.py` (V4.75). So its light build **is** seen, from
+  five metres on: measure it with `far.py` and widen or narrow its blades until the
+  cover is near 1 (the Sago Pondweed's was 0.6, the bladderwort's 1.7, V4.96). A plant
+  that grows under the water is drawn as what comes to the top: everything in the first
+  centimetre over the sheet, the lowest darkest and bluest (`under`, `15zzw-underwater.js`).
+- **Strewn like a star.** Stems that float were dealt from the plant's middle outward,
+  and three weeds were asterisks. Deal them by their own middles, over the whole patch,
+  each lying its own way (`strewn`, V4.96).
+- **An arrow leaf that is a blade.** A leaf with two lobes behind its stalk has every vein
+  starting at the stalk, forward and back. Built as one sheet with a midrib from the lobes'
+  ends it was a grass blade with a notch: two fans a half, from the stalk
+  (`15zzs-arrowheads.js`, V4.96).
+- **Leaves on the water, draped.** Laid at heights of their own they cut through one
+  another; draped corner by corner over what is under them, a crowd of them is
+  crumpled paper. A leaf is stiff: `rest` (`15zzv-pondlilies.js`) tips each one the way
+  that lets it lie lowest on the others (V4.96).
+- **A shape read off one photograph.** The sharpest picture of an arrowhead leaf is of
+  the broadest one there is. Take a shape from what most of the photographs agree on,
+  and a surface from the sharpest (V4.96).
 - **What is low, photographed alone.** Every picture here stands a plant on open
   ground, and a yard's plants stand in beds: for 130 releases a drawn bed hid the
   low ones from eight metres on and no sheet showed it (V4.76). Before calling a
@@ -334,6 +354,10 @@ Read this before step 3. Each cost a round of pictures at least once.
   sheet, comes out flat: where a corner is shared the light is read half way between
   the two slopes that meet there. Give each stretch between two veins corners of its
   own (`15zy-milkweed.js`, V4.83); it costs corners and no triangle.
+- **Marked without its photographs.** Four readers who were given V4.96's pictures alone gave
+  7.5 to 7.7; three who had each plant's photographs in the same picture gave a point less for
+  the same work, and named what to mend. Always make the reader's board with two photographs
+  and two pictures a row, and say nothing of earlier marks.
 - **Scored before it was magnified.** Four batches running a flower called finished in
   the whole-plant picture was wrong beside its photograph at the same size: broad
   ovals for narrow petals, flat leaves for scoops. Do that in the first round.
@@ -344,6 +368,41 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **A stage nobody photographed.** `shoot.py` takes the months in `shots.json`.
   Look once at every stage `check.py`'s year prints: the dogbane was committed
   with a notch in every yellow leaf (V4.79).
+- **A stage whose name the suite cannot see.** `tests/test_hand_models.py` reads a model's
+  stages from the text of its `stage` function and builds each: a name handed in from
+  outside (`stage(start, end, 'seed')`) is never built there, or an unknown one is. Write
+  every name inside the function, and let `build` stand a name it does not know (V4.96).
+- **Two runs of `shoot.py` into one folder.** Each writes its job and its counts there,
+  and two of three came back wrong or not at all. A folder a run, joined afterwards (V4.96).
+- **A shoot the viewer squashes.** A stage named in `rises` is drawn at a fifth of its height
+  in April and at nearly its full width, so a shoot that leans becomes a flat star on the
+  ground. Build the spring stage near upright (V4.96: three of the cattail's kin).
+- **A sword leaf that is a rush.** A strap narrowed over its whole length reads as a thread.
+  It keeps its width for four fifths of it and closes at the end; a broken one goes over in
+  an arch of several rows, or it is folded card (V4.96).
+- **Down and wool as quills.** Slivers of any width read as spines. Seed coming off is
+  tufts of `B.fuzz`; a pile on a club is under two millimetres long (V4.96).
+- **A flower joined to nothing.** A stalk of one triangle narrows to nothing at one end.
+  Cross two, one each way, or the flower floats at a hand's breadth (V4.96).
+- **What lies on water cuts what it lies on.** Leaves set at chance heights a few
+  millimetres apart draw a saw-tooth seam. Lay each on what is under it already (`mat`,
+  `15zzv-pondlilies.js`), note it only when its veins are drawn, and bring stalks up
+  through open water (V4.96).
+- **A weed on glass.** A pond is an opaque sheet, so an underwater plant looks laid on it.
+  Measure the darkest fifth of its photograph: that dark, between the threads, is what
+  says depth. One uneven ribbon under each shoot gives it (`murk`, `15zzw-underwater.js`);
+  a dark blade under every leaf was the teeth of a saw from two metres. The light build
+  needs its share, for that is what is seen of a floating plant past five metres:
+  `far.py` says when the two are as bright as each other (V4.96).
+- **Dark in `B.leaf` is shade, not a colour.** The leaf shader (`01c-leaves.js`) reads a
+  vertex colour under 1 as how much sky a leaf is robbed of, and the sun still lights it:
+  a tint of 0.24 came out olive, and that weed's depth was missing for four rounds. What
+  must be dark goes in `B.pig`, in a dark colour of its own; to darken a whole plant change
+  the model's `leaf`, not its tints (V4.96).
+- **The form the suite reads.** `skin: 'word', stage: stage` stand next to each other, a
+  joint or a head in a table is an arrow function, and a stride round a list is guarded
+  (`i * (list.length % 7 ? 7 : 1)`). Three modules failed on form alone (V4.96): run the whole
+  suite at the first stage commit, not at the last.
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.

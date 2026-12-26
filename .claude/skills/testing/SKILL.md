@@ -215,7 +215,8 @@ to the snapshot the test defends.
   V4.92's Tests jobs went red with no test failed: the module that takes a
   picture of every made plant was stopped at its 20 minutes. So a module that
   takes over two minutes here is divided, or draws its pages two at a time
-  (`tests/test_hand_models_drawn.py`, V4.93). A page that takes pictures with
+  (`tests/test_hand_models_drawn.py`, V4.93; in two halves since V4.96, by one
+  `SHARE`). A page that takes pictures with
   nobody watching says `alone: true` to `permaSnapshot` (V4.90), or the viewer
   draws its whole window again after each one: five times the picture. A test
   that waits for the viewer to settle need not draw the frames meanwhile

@@ -143,6 +143,10 @@ const fs = require('fs');
       const blowing = windUniforms.uWindAmp.value;
       let url = '';
       if (s.still) windUniforms.uWindAmp.value = 0;
+      // The viewer keeps its shadows from frame to frame (01f-still.js), and a frame that draws none of them can be
+      // one behind in what it was last told of a plant that casts one: a floating plant that had just been near
+      // was in no picture from far off (V4.96). So the shadows are drawn again for each.
+      if (typeof castsAgain === 'function') castsAgain();
       try { url = window.permaSnapshot({ width: s.px, height: s.tall || s.px, pixelRatio: 1, mime: 'image/jpeg', quality: 0.92, alone: true }); }
       finally { windUniforms.uWindAmp.value = blowing; }
       const whole = typeof handNearNow === 'function' ? handNearNow() : null;
