@@ -231,6 +231,23 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
 #: lists, the counts or the layout.
 COMMUNITY_VERSION = 2
 
+#: How many summers a wild landscape's trees and shrubs had behind them when
+#: its timeline begins (V4.99). A walk is a place that has stood for a long
+#: time, and what a person plants in it is measured against that; with trees
+#: at the pace they really grow (src/woody_growth.py) its aspens would be
+#: saplings at the twelfth year it opens on. Fifty is a grown, not an old, one:
+#: aspens of 17 m and spruces of 18.
+STOOD_SUMMERS = 50
+
+
+def stood(project: Optional[dict]) -> int:
+    """:data:`STOOD_SUMMERS` for a walk, 0 for a yard. One graduated into a
+    design is a yard: its plants are still to be bought and planted."""
+    props = (project or {}).get("properties") or {}
+    walk = "reference_version" in props and not props.get("graduated_from")
+    return STOOD_SUMMERS if walk else 0
+
+
 #: The side of the square a walk is planted in, in metres. 20 until V3.39;
 #: the grove needs the room.
 SIZE_M = 26.0

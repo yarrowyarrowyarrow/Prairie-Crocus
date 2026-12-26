@@ -56,7 +56,7 @@ from typing import Callable, Optional
 
 from src.projection import M_PER_DEG_LAT
 from src.plant_conditions import condition_tokens
-from src.scene3d import plant_3d_state
+from src.scene3d import first_summer, plant_3d_state
 from src import shade as _shade
 from src.solar import sun_position, shadow_azimuth, shadow_length_factor
 from src.geometry import in_ring
@@ -252,12 +252,13 @@ class SuccessionEngine:
                  static_casters: Optional[list] = None,
                  origin: Optional[tuple] = None,
                  lethal_stress_years: float = _LETHAL_STRESS_YEARS,
-                 fixed_only: bool = False):
+                 fixed_only: bool = False, stood: int = 0):
         if get_plant is None:
             from src.db.plants import get_plant as _gp
             get_plant = _gp
         self._lethal = max(0.5, float(lethal_stress_years))
         self._fixed_only = bool(fixed_only)
+        self._stood = int(stood)
 
         rec_cache: dict = {}
 
@@ -287,7 +288,7 @@ class SuccessionEngine:
                 "plant_id": pid,
                 "common_name": p.get("common_name") or rec.get("common_name", ""),
                 "rec": rec,
-                "lat": lat, "lng": lng,
+                "lat": lat, "lng": lng, "first": first_summer(p),
                 "sun_requirement": rec.get("sun_requirement") or "",
                 "ceiling": shade_ceiling(rec.get("sun_requirement")),
                 "mature_h": mature["height_m"],
@@ -371,7 +372,12 @@ class SuccessionEngine:
         self._cands: list = []      # per receiver index → list of (kind, j)
         for i, pl in enumerate(self._plants):
             cands: list = []
-            if pl is not None and pl["ceiling"] < 1.0 and self._moments:
+            # A wild landscape's own plants have stood under its trees for as
+            # long as the trees have (V4.99): what that shade takes is gone.
+            # Only what a person plants among them is judged.
+            settled = bool(self._stood) and pl is not None and pl["first"] is None
+            if (pl is not None and pl["ceiling"] < 1.0 and self._moments
+                    and not settled):
                 cands = self._candidates_for(i, pl, max_lf, casters if (
                     cells is None) else cells.get(
                         (_cell(pl["x"]), _cell(pl["y"])), ()))
@@ -471,8 +477,10 @@ class SuccessionEngine:
         cached = self._grow_cache.get(key)
         if cached is None:
             pl = self._plants[idx]
-            # Year >= 1 for the growth trajectory (year 0 is the mature preview).
-            st = plant_3d_state(pl["rec"], pl["lat"], pl["lng"], max(1, year))
+            # Year >= 1 for the growth trajectory (year 0 is the mature preview),
+            # each plant at the age it is drawn at (V4.99).
+            st = plant_3d_state(pl["rec"], pl["lat"], pl["lng"], max(1, year),
+                                planted_year=pl["first"], stood=self._stood)
             cached = (st["height_m"], max(0.05, st["canopy_m"] / 2.0), True)
             self._grow_cache[key] = cached
         return cached
@@ -768,7 +776,8 @@ class SuccessionEngine:
         :meth:`health_at`'s sum, kept year by year (V4.25, F338), so a later
         year adds only its own years where it summed from year 1 every time,
         twice a tick, for every plant. The same additions in the same order,
-        so the same number; a plant stressed to death adds no more."""
+        so the same number; a plant stressed to death adds no more, and one
+        that goes in in a later year has none from before it (V4.99)."""
         run = self._stress_cache.get(index)
         if run is None:
             run = self._stress_cache[index] = [(0.0, False)]
@@ -776,8 +785,9 @@ class SuccessionEngine:
             return run[year]
         stress, overtopped = run[-1]
         inv = 1.0 / (1.0 - ceiling)
+        first = self._plants[index]["first"] or 1
         for y in range(len(run), year + 1):
-            if stress < self._lethal:
+            if stress < self._lethal and y >= first:
                 over = self.experienced_shade(index, y) - ceiling
                 if over > 0:
                     overtopped = True

@@ -26,7 +26,7 @@ from __future__ import annotations
 import time
 
 
-def engine(memo, placed_recs, get_plant, casters, origin):
+def engine(memo, placed_recs, get_plant, casters, origin, stood=0):
     """The shade simulation for these plants, from ``memo`` when it was made
     for the same ones (V3.44).
 
@@ -39,15 +39,15 @@ def engine(memo, placed_recs, get_plant, casters, origin):
     """
     from src.succession_engine import SuccessionEngine
     if memo is None:
-        return SuccessionEngine(placed_recs, get_plant=get_plant,
+        return SuccessionEngine(placed_recs, get_plant=get_plant, stood=stood,
                                 static_casters=casters, origin=origin)
     key = (tuple((r.get("plant_id"), r.get("lat"), r.get("lng"),
-                  r.get("planted_year")) for r in placed_recs),
-           repr(casters), origin)
+                  r.get("planted_year"), r.get("stage_year"))
+                 for r in placed_recs), repr(casters), origin, stood)
     held = memo.get("succession")
     if held and held[0] == key and held[1] is get_plant:
         return held[2]
-    made = SuccessionEngine(placed_recs, get_plant=get_plant,
+    made = SuccessionEngine(placed_recs, get_plant=get_plant, stood=stood,
                             static_casters=casters, origin=origin)
     memo["succession"] = (key, get_plant, made)
     return made

@@ -182,9 +182,11 @@ def casters_from_project(project_dict: dict, *,
     ``get_plant`` is injectable for tests (defaults to the DB)."""
     casters: list[dict] = []
     feats = (project_dict or {}).get("features") or []
+    from src.reference_ecosystem import stood
+    before = stood(project_dict)
 
     # Lazy plant lookup so this module stays import-light / DB-optional.
-    def _plant_dims(pid, lat, lng, planted_year):
+    def _plant_dims(pid, lat, lng, props):
         try:
             if get_plant is None:
                 from src.db.plants import get_plant as _gp
@@ -197,9 +199,10 @@ def casters_from_project(project_dict: dict, *,
             if fol not in ("deciduous", "evergreen"):
                 fol = None                    # unknown → legacy opaque
             if plants_year is not None:
-                from src.scene3d import plant_3d_state
+                from src.scene3d import first_summer, plant_3d_state
                 st = plant_3d_state(row, lat, lng, int(plants_year),
-                                    planted_year=planted_year)
+                                    planted_year=first_summer(props),
+                                    stood=before)
                 return (float(st.get("height_m") or 0.0),
                         max(0.25, float(st.get("canopy_m") or 0.5) / 2), fol)
             h = row.get("mature_height_meters") or row.get("mature_height_m")
@@ -264,7 +267,7 @@ def casters_from_project(project_dict: dict, *,
                                        foliage=foliage))
         elif et == "plant":
             pid = props.get("plant_id")
-            h, r, fol = _plant_dims(pid, lat, lng, props.get("planted_year"))
+            h, r, fol = _plant_dims(pid, lat, lng, props)
             if h >= WOODY_CASTS_FROM_M:
                 casters.append(_caster(lat, lng, h, r, kind="tree",
                                        foliage=fol))

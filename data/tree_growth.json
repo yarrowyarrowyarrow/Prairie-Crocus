@@ -1,0 +1,36 @@
+{
+ "note": "How tall a tree stands twenty years after it is planted, by the planting guides that say so (V4.99, F407). Read by src/woody_growth.py, beside the USDA's own twenty-year figure in growth_sources.json. A figure for a relative says whose it is.",
+ "read": "2026-12-26, through a search service: the guides' pages could not be opened, so every figure is second hand. One the search was unsure of was left out.",
+ "sources": {
+  "montana": {
+   "name": "Conservation Trees and Shrubs for Montana",
+   "short": "Montana's planting guide",
+   "by": "USDA Natural Resources Conservation Service, Montana",
+   "url": "https://www.nrcs.usda.gov/resources/guides-and-instructions/conservation-trees-and-shrubs-for-montana",
+   "gives": "the height to expect twenty years after planting, in feet"
+  },
+  "alberta": {
+   "name": "Shelterbelt Varieties for Alberta",
+   "short": "Alberta Agriculture",
+   "by": "Alberta Agriculture",
+   "url": "https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex981",
+   "gives": "growth a year in centimetres, on fair ground and on good"
+  }
+ },
+ "trees": {
+  "Acer negundo": {"montana_ft": [18, 18], "alberta_cm": [10, 60]},
+  "Betula papyrifera": {"montana_ft": [25, 25], "alberta_cm": [10, 45]},
+  "Juniperus scopulorum": {"montana_ft": [12, 12]},
+  "Larix laricina": {"montana_ft": [17, 17], "montana_of": "Western Larch"},
+  "Picea glauca": {"montana_ft": [12, 12], "montana_of": "White Spruce crossed with Engelmann's", "alberta_cm": [30, 60]},
+  "Pinus banksiana": {"montana_ft": [17, 17], "montana_of": "Lodgepole Pine"},
+  "Pinus contorta": {"montana_ft": [17, 17], "alberta_cm": [30, 90]},
+  "Populus angustifolia": {"montana_ft": [40, 45]},
+  "Populus balsamifera": {"montana_ft": [45, 45], "montana_of": "Black Cottonwood, its western form"},
+  "Populus deltoides": {"montana_ft": [40, 45]},
+  "Populus tremuloides": {"montana_ft": [25, 25]},
+  "Pseudotsuga menziesii": {"montana_ft": [15, 15]},
+  "Quercus macrocarpa": {"montana_ft": [18, 18], "alberta_cm": [5, 30]},
+  "Salix amygdaloides": {"alberta_cm": [15, 100]}
+ }
+}

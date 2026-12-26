@@ -6,8 +6,10 @@ Both views need the same answer to "how big, and how present, is each placed
 plant at year N?". This pure, Qt-free, DB-free module is the single source of
 truth for that:
 
-  * ``growth_scale_factor`` — the fraction of mature size at a year, matching the
-    2D timeline exactly (the 2D controller calls this so the two can never drift);
+  * ``growth_shares`` — the fractions of its full height and width a plant has
+    in a given summer, matching the 2D timeline exactly (the 2D controller calls
+    this so the two can never drift): a tree's or a shrub's from
+    :mod:`src.woody_growth`, anything else's from ``growth_scale_factor``;
   * ``plant_3d_state`` — a per-plant record a 3D scene can consume directly
     (lat/lng + height_m/canopy_m scaled to the year + scale_factor +
     presence_opacity from succession);
@@ -21,6 +23,7 @@ from __future__ import annotations
 import math
 from typing import Optional
 
+from src import woody_growth
 from src.succession import successional_role, presence_factor, years_to_maturity
 
 # ── Per-plant age (V2.44) ────────────────────────────────────────────────────
@@ -35,60 +38,63 @@ from src.succession import successional_role, presence_factor, years_to_maturity
 # a young small plant not immediately at the same age as all the others."*
 #
 # **Nursery stock, not seed.** The other half of the same report: *"trees and
-# shrubs should start as small versions (3 years for shrubs, 5 years for trees
-# as noone will be planting these from seed)."* That is right, and it matters
-# because a tree drawn from age 0 is a twig nobody would ever plant. Herbs,
-# grasses and groundcovers keep age 0 — plugs and seed genuinely are how those
-# go in.
-NURSERY_AGE_YEARS = {"tree": 5, "shrub": 3}
-
-#: What the nursery ages actually produce, against the real catalogue:
-#:
-#:   trees   ytm 15–25 → 5/20  ≈ 25%  — a whip, unmistakably new
-#:   shrubs  ytm 3–6   → 3/5   ≈ 60%  — a #2-pot serviceberry
-#:
-#: The fast shrubs (ytm 3) come out already mature at planting. That is left
-#: alone deliberately rather than fudged: a three-year-old red-osier dogwood
-#: *is* a full-size shrub, and inventing a smaller number to force visible
-#: growth would be false precision about a real horticultural fact (P9).
+# shrubs should start as small versions … as noone will be planting these from
+# seed."* Until V4.99 that was so many years' head start on a curve that ended
+# at full size (5 years for a tree, 3 for a shrub), which put a poplar in at
+# 14 m. It is a size now, the one a nursery sells (``woody_growth.START_M``),
+# and a tree planted with the design starts there too.
 
 
-def nursery_age(plant: dict) -> int:
-    """How old this plant is on the day it goes in the ground."""
-    return NURSERY_AGE_YEARS.get((plant.get("plant_type") or "").lower(), 0)
+def first_summer(record) -> Optional[int]:
+    """The year of the timeline whose summer is this placed plant's first in
+    the yard, or ``None`` for one that went in with the design (year 1).
+
+    A plant put in by hand while the 3D stood at a year carries that year
+    (``planted_year``). One whose place is planted in a year of the plan
+    carries that year (``stage_year``) and, since V4.37, ``planted_year`` one
+    less, which is not a second opinion: it went in ready for that summer."""
+    stage = record.get("stage_year")
+    if stage:
+        return int(stage)
+    planted = record.get("planted_year")
+    return None if planted is None else int(planted)
 
 
-def effective_age(plant: dict, scene_year: int,
-                  planted_year: Optional[int] = None) -> int:
-    """How old to *draw* this plant when the timeline is at ``scene_year``.
+def summers_standing(scene_year: int,
+                     planted_year: Optional[int] = None) -> int:
+    """Which summer of its life in the yard to *draw* this plant in when the
+    timeline is at ``scene_year``: 1 is the one it is planted in, 0 is fully
+    grown.
 
     Two escape hatches, and both are load-bearing:
 
-    * **``planted_year is None`` → the global year, exactly as before V2.44.**
-      Nothing in an existing saved design carries a planting date, so every
-      design made before this feature renders byte-identically. The curated
-      reference communities deliberately carry none either — they are meant to
-      read as an established community, which is the contrast a newly planted
-      sapling shows up against.
-    * **``scene_year <= 0`` → the global year, for everyone.** Year 0 has meant
-      "the design at maturity" since the growth timeline shipped
-      (:func:`growth_scale_factor` returns 1.0 there), and that is the view a
-      designer reaches for when they want to see the endpoint they are aiming
-      at. Per-plant ages apply from year 1 on, so the 0 position keeps its
-      meaning and dragging the slider is what reveals real ages.
-    """
-    if planted_year is None or scene_year is None or int(scene_year) <= 0:
-        return scene_year
-    return max(0, int(scene_year) - int(planted_year)) + nursery_age(plant)
+    * **``planted_year is None`` → the scene's year.** Nothing in most designs
+      carries a planting date: they went in together, and year 1 is their
+      first summer.
+    * **``scene_year <= 0`` → 0, for everyone.** Year 0 has meant "the design
+      fully grown" since the growth timeline shipped, and that is the view a
+      designer reaches for to see what they are aiming at. Per-plant ages
+      apply from year 1 on, so the 0 position keeps its meaning.
+
+    Never less than 1 from a planting date: looked at before it went in, a
+    plant is as it came, and not "fully grown", which is what 0 says. (Until
+    V4.99 a flower planted in the year on show was drawn full size for that
+    one summer.)"""
+    if scene_year is None or int(scene_year) <= 0:
+        return 0
+    if planted_year is None:
+        return int(scene_year)
+    return max(1, int(scene_year) - int(planted_year) + 1)
 
 
 def growth_scale_factor(year: int, ytm: int, curve: str) -> float:
-    """Fraction (clamped 0.1–1.0) of mature size at ``year`` for a plant whose
-    years-to-maturity is ``ytm`` and growth curve is ``curve``.
+    """Fraction (clamped 0.1–1.0) of mature size at ``year`` for a flower, a
+    grass, a vine or a groundcover whose years-to-maturity is ``ytm`` and growth
+    curve is ``curve``. A tree or a shrub grows by :mod:`src.woody_growth`.
 
-    Matches the 2D growth timeline exactly: full size at year 0 (the mature-design
-    reference) and at/after maturity; in between, ``fast_early`` = √ratio,
-    ``slow_start`` = ratio^1.5, everything else linear."""
+    Full size at year 0 (the mature-design reference) and at/after maturity; in
+    between, ``fast_early`` = √ratio, ``slow_start`` = ratio^1.5, everything
+    else linear."""
     ytm = max(1, int(ytm or 1))
     if year <= 0 or year >= ytm:
         factor = 1.0
@@ -101,6 +107,27 @@ def growth_scale_factor(year: int, ytm: int, curve: str) -> float:
         else:                       # steady / unknown
             factor = ratio
     return max(0.1, min(1.0, factor))
+
+
+def mature_size(plant: dict) -> tuple:
+    """``(height_m, canopy_m)`` fully grown, with the per-type defaults."""
+    ptype = (plant.get("plant_type") or "").lower()
+    return (float(plant.get("mature_height_meters")
+                  or _DEFAULT_HEIGHT_M.get(ptype, 0.5)),
+            float(plant.get("mature_canopy_m")
+                  or _DEFAULT_CANOPY_M.get(ptype, 0.4)))
+
+
+def growth_shares(plant: dict, summers: int) -> tuple:
+    """``(tall, wide)``: the fractions of its full height and width ``plant``
+    has in summer number ``summers`` of its life in the yard (0: fully grown).
+    The one answer the map's timeline, the 3D, the shade and the wind draw
+    from. A colony's spreading is apart: :func:`spread_scale_factor`."""
+    if woody_growth.is_woody(plant):
+        return woody_growth.share(plant, summers, *mature_size(plant))
+    f = growth_scale_factor(summers, years_to_maturity(plant),
+                            plant.get("growth_curve") or "steady")
+    return f, f
 
 
 def spread_scale_factor(year: int, spread_habit: str, ytm: int) -> float:
@@ -143,24 +170,31 @@ _DEFAULT_CANOPY_M = {"tree": 5.0, "shrub": 1.5, "herb": 0.4,
 
 
 def plant_3d_state(plant: dict, lat: float, lng: float, year: int, *,
-                   planted_year: Optional[int] = None) -> dict:
+                   planted_year: Optional[int] = None,
+                   stood: int = 0) -> dict:
     """Per-plant 3D state at ``year``: position + scaled height/canopy + the
     growth scale factor + the succession presence opacity.
 
     ``planted_year`` (V2.44) makes the age *this plant's own* rather than the
-    design's — see :func:`effective_age`. Omit it and the behaviour is
-    identical to every version before it.
+    design's: the year whose summer is its first (:func:`first_summer` reads it
+    off a placed plant; :func:`summers_standing` says what it does).
+    ``stood`` is how many summers the trees and shrubs with no year of their
+    own had behind them when the timeline began: a wild landscape's
+    (``reference_ecosystem.stood``). It is their size alone. What comes up,
+    thins and spreads there is told from year 1, as in a yard.
     """
     ptype = (plant.get("plant_type") or "").lower()
     ytm = years_to_maturity(plant)
-    curve = plant.get("growth_curve") or "steady"
     role = successional_role(plant)
     # One age, used for all three time-varying properties below. Growth, colony
     # spread and successional presence are all answers to "how long has this
     # plant been here", so feeding two of them the design's age and one the
     # plant's would put a young plant in an old plant's succession arc.
-    year = effective_age(plant, year, planted_year)
-    factor = growth_scale_factor(year, ytm, curve)
+    year = summers_standing(year, planted_year)
+    if stood and year and planted_year is None and woody_growth.is_woody(plant):
+        factor, wide = growth_shares(plant, year + int(stood))
+    else:
+        factor, wide = growth_shares(plant, year)
     # Woody plants (trees & shrubs) don't scatter a visible clonal colony in the
     # scene: a "spreading" tree or shrub reads as the yard filling with
     # duplicates, which isn't how a canopy grows or how the user wants it drawn.
@@ -171,8 +205,7 @@ def plant_3d_state(plant: dict, lat: float, lng: float, year: int, *,
     spread = (1.0 if woody
               else spread_scale_factor(year, plant.get("spread_habit") or "", ytm))
     rate = 0.0 if woody else spread_aggressiveness(plant.get("spread_habit") or "")
-    mature_h = plant.get("mature_height_meters") or _DEFAULT_HEIGHT_M.get(ptype, 0.5)
-    mature_c = plant.get("mature_canopy_m") or _DEFAULT_CANOPY_M.get(ptype, 0.4)
+    mature_h, mature_c = mature_size(plant)
     return {
         "lat": lat,
         "lng": lng,
@@ -184,14 +217,15 @@ def plant_3d_state(plant: dict, lat: float, lng: float, year: int, *,
         # viewer can grow a colony continuously over the timeline rather than
         # plateauing with spread_factor at maturity.
         "spread_rate": round(rate, 4),
-        # Growth scales the whole plant; spread additionally widens the ground
+        # Growth scales the whole plant (a young tree narrower for its height
+        # than an old one, V4.99); spread additionally widens the ground
         # footprint (canopy) as the colony fills in — height is unaffected.
-        "height_m": round(float(mature_h) * factor, 3),
+        "height_m": round(mature_h * factor, 3),
         # The species' mature stature, resolved defaults included, so consumers
         # can express a character as a fraction of it without re-deriving the
         # fallbacks: leaf size relative to mature height is what picks a plant's
         # baked leaf archetype, and it must not change as the plant grows.
-        "mature_height_m": round(float(mature_h), 3),
+        "mature_height_m": round(mature_h, 3),
         # The species' RECORDED mature spread — deliberately without the
         # per-type default `mature_c` applies below. Height ÷ this is what picks
         # a herb's baked aspect unit (V2.34), and the asset generator reads the
@@ -206,7 +240,7 @@ def plant_3d_state(plant: dict, lat: float, lng: float, year: int, *,
         # the class above the one baked for them, and the lookup then fell back
         # to an unrelated unit. Unrounded, both sides divide the same doubles.
         "mature_canopy_m": float(plant.get("mature_canopy_m") or 0),
-        "canopy_m": round(float(mature_c) * factor * spread, 3),
+        "canopy_m": round(mature_c * wide * spread, 3),
         "presence_opacity": round(presence_factor(role, year, ytm), 3),
         # Which of presence_factor's two meanings that number has (V3.43): the
         # 3D scene draws a climax species whole and a pioneer as fewer plants.
@@ -232,7 +266,7 @@ def placed_plants_3d_state(placed_plants, year: int, get_plant=None) -> list:
             rec = get_plant(pid) or {}
             cache[pid] = rec
         st = plant_3d_state(rec, p["lat"], p["lng"], year,
-                            planted_year=p.get("planted_year"))
+                            planted_year=first_summer(p))
         st["plant_id"] = pid
         out.append(st)
     return out
