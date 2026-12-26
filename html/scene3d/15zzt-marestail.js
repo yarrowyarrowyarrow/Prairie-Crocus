@@ -48,7 +48,7 @@
         const k = s / len, t = (len - s) / len, q = handAlong(pts, k), grow = Math.min(1, 0.24 + (len - s) / 0.085), l = long * grow * (k < 0.3 ? 0.75 + k : 1), at0 = rnd() * TAU, open = last ? 0.3 : 1.66 - 1.3 * (1 - grow) + 0.6 * Math.max(0, 1 - (s - bare) / 0.05);
         for (let j = 0; j < many; j++) {
           const v = handRing(q.dir, at0 + (j + 0.08 * rnd()) / many * TAU, open + 0.05 * (rnd() - 0.5)), g = tone * (0.92 + 0.16 * rnd()), y = (1 - grow) * 1.25, c = [(0.72 + 0.62 * y) * g, (0.8 + 0.42 * y) * g, (0.84 - 0.1 * y) * g];
-          strap(B.leaf, add(q.at, mul(v.r, 0.002 * (1 - 0.5 * k))), v.t, v.n, l * (0.85 + 0.3 * rnd()), 0.0028 * (0.6 + 0.4 * grow), 0.8 + 0.12 * rnd() - 0.5 * (1 - grow), c, mul(c, 1.16));
+          strap(B.leaf, add(q.at, mul(v.r, 0.002 * (1 - 0.5 * k))), v.t, v.n, l * (0.85 + 0.3 * rnd()), 0.0028 * (0.6 + 0.4 * grow), 0.66 + 0.1 * rnd() - 0.4 * (1 - grow), c, mul(c, 1.16));
         }
         // The flowers have no petals: one dark red anther on the crook of a leaf, then a green nutlet.
         if ((stage === 'flower' || stage === 'seed') && s > Math.max(bare + 0.03, len * 0.42) && len - s > 0.026) for (let j = 0; j < many; j += stage === 'flower' ? 2 : 3) {
@@ -56,7 +56,7 @@
           handPod(B.pig, add(add(q.at, mul(v.r, 0.0029 - 0.0008 * k)), mul(q.dir, 0.0004)), q.dir, red ? 0.0026 : 0.0021, red ? 0.0013 : 0.0008, 0.5, own(red ? '#4d1c1c' : '#5f7030', 0.2), own(red ? '#7a2f2d' : '#7d8f45', 0.2), own(red ? '#96463c' : '#8d9c52', 0.2));
         }
         if (last) break;
-        s += 0.0128 * (0.3 + 0.76 * Math.min(1, t * 2.6)) * (0.92 + 0.16 * rnd()); w++;
+        s += 0.0142 * (0.3 + 0.76 * Math.min(1, t * 2.6)) * (0.94 + 0.12 * rnd()); w++;
       }
     }
   }

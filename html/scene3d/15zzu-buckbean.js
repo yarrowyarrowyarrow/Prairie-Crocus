@@ -8,8 +8,8 @@
 // A plant made by hand (V4.96, F369): BUCKBEAN (Menyanthes trifoliata), 0.3 m tall, 0.45 m across. Read from
 // iNaturalist photographs (their ids in brackets). The owner has not reviewed it.
 //
-// * The leaf: three smooth oval leaflets, 5 to 8 cm, on a stalk as long as a hand, their edges a little wavy (399270808,
-//   232216066, 17833338). They stand up out of the water one by one from a creeping stem as thick as a finger (105798695).
+// * The leaf: three oval leaflets with a blunt point, 5 to 8 cm, on a stalk as long as a hand, their edges a little wavy, the
+//   midrib pale and the net of veins faint (399270808, 232216066, 17833338). They stand up out of the water one by one from a creeping stem as thick as a finger (105798695).
 // * The flower stalk stands clear of them with a short dense head of some twenty (17833329, 17833335): pink-tipped round buds
 //   at the top (481187268), and white stars of five petals, 2 cm across, whose whole face is a fringe of white threads
 //   (6099661), with dark anthers (628728140). They open from below.
@@ -22,17 +22,15 @@
   const add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit, lit = handLit, mix = handMix, TAU = 6.2832, GOLD = 2.39996;
   const own = (h, through) => lit(handRgb(h), through == null ? 0.15 : through), near = (c, by, rnd) => mul(c, 1 - by + 2 * by * rnd());
   const line = (part, pts, r0, r1, sides, c) => handTube(part, pts, (k) => r0 + (r1 - r0) * k, sides, c, 0);
-  // Widest past its middle, round at the tip, narrowed to its foot.
-  const EGG = (x) => (x < 0.58 ? 0.1 + 0.9 * Math.pow(Math.sin(1.5708 * x / 0.58), 0.92) : Math.sqrt(Math.max(0.03, 1 - Math.pow((x - 0.58) / 0.42, 2.1))));
+  // Widest at its middle, narrowed to its foot, and with a blunt point (399270808, 232216066).
+  const OVAL = (x) => (x < 0.5 ? 0.1 + 0.9 * Math.pow(Math.sin(1.5708 * x / 0.5), 0.92) : Math.pow(Math.max(0, Math.cos(1.5708 * (x - 0.5) / 0.5)), 0.72));
 
   // A leaf: three smooth leaflets from the end of one stalk, shut upward when young and laid open when old.
   function leaf(B, at, d, az, len, shut, tone, rnd) {
     for (let j = 0; j < 3; j++) {
       const q = handRing(d, az + (j - 1) * 1.85 + (j ? 0 : 0.1) + 0.2 * (rnd() - 0.5), 0.66 - 0.5 * shut + 0.36 * rnd()),      // (they stand, and are not spread to the sun)
          l = len * (j === 1 ? 1.08 : 0.96) * (0.92 + 0.16 * rnd()), t = tone * (0.92 + 0.16 * rnd()), ph = rnd() * 6;
-      const v0 = B.leaf.uv.length;
-      handSheet(B.leaf, at, q.t, q.n, { len: l, wid: l * (0.52 + 0.06 * rnd()), rows: B.n(12, 3), cols: B.n(6, 2), uv: 'leaf', profile: EGG, cup: 0.2 + 0.5 * shut, bend: [0.18 * shut, -0.28 + 0.1 * rnd()], wave: { amp: 0.055, k: 2.4, ph: ph }, col: (x, u) => { const e = t * (Math.abs(u) < 0.1 ? 1.2 : 0.94 + 0.08 * Math.abs(u)); return [e, e, e * 0.94]; } });
-      for (let i = v0; i < B.leaf.uv.length; i += 2) B.leaf.uv[i] = 9;      // (smooth: a pale midrib and no more)
+      handSheet(B.leaf, at, q.t, q.n, { len: l, wid: l * (0.49 + 0.07 * rnd()), rows: B.n(16, 4), cols: B.n(6, 2), uv: 'leaf', profile: OVAL, cup: 0.26 + 0.5 * shut, bend: [0.18 * shut, -0.28 + 0.1 * rnd()], wave: { amp: 0.085, k: 3.4, ph: ph }, col: (x, u) => { const e = t * (Math.abs(u) < 0.1 ? 1.2 : 0.94 + 0.08 * Math.abs(u)); return [e, e, e * 0.94]; } });
     }
   }
   // Which way a leaf at `off` from the flower stalk is turned: near it, with the wide gap between its two side leaflets

@@ -345,6 +345,10 @@ Read this before step 3. Each cost a round of pictures at least once.
   sheet, comes out flat: where a corner is shared the light is read half way between
   the two slopes that meet there. Give each stretch between two veins corners of its
   own (`15zy-milkweed.js`, V4.83); it costs corners and no triangle.
+- **Marked without its photographs.** Four readers who were given V4.96's pictures alone gave
+  7.5 to 7.7; three who had each plant's photographs in the same picture gave a point less for
+  the same work, and named what to mend. Always make the reader's board with two photographs
+  and two pictures a row, and say nothing of earlier marks.
 - **Scored before it was magnified.** Four batches running a flower called finished in
   the whole-plant picture was wrong beside its photograph at the same size: broad
   ovals for narrow petals, flat leaves for scoops. Do that in the first round.
@@ -377,9 +381,10 @@ Read this before step 3. Each cost a round of pictures at least once.
   through open water (V4.96).
 - **A weed on glass.** A pond is an opaque sheet, so an underwater plant looks laid on it.
   Measure the darkest fifth of its photograph: that dark, between the threads, is what
-  says depth. A dark blade under every leaf gives it (`murk`, `15zzw-underwater.js`), and
-  the light build needs its share, for that is what is seen of a floating plant past five
-  metres: `far.py` says when the two are as bright as each other (V4.96).
+  says depth. One uneven ribbon under each shoot gives it (`murk`, `15zzw-underwater.js`);
+  a dark blade under every leaf was the teeth of a saw from two metres. The light build
+  needs its share, for that is what is seen of a floating plant past five metres:
+  `far.py` says when the two are as bright as each other (V4.96).
 - **Dark in `B.leaf` is shade, not a colour.** The leaf shader (`01c-leaves.js`) reads a
   vertex colour under 1 as how much sky a leaf is robbed of, and the sun still lights it:
   a tint of 0.24 came out olive, and that weed's depth was missing for four rounds. What

@@ -19,7 +19,7 @@
 //   fruit (181288546).
 //
 // SAGO PONDWEED (Stuckenia pectinata), 0.75 m across.
-// * Threads a millimetre wide and 5 to 14 cm long (4979526, in the hand), well over a thousand, in locks that all bend the way the
+// * Threads under a millimetre wide and 5 to 14 cm long (4979526, in the hand), some four thousand, in locks that all bend the way the
 //   water runs, with dark water between them (131252565, 68670400), green to olive; on top a few straw-coloured stems that fork,
 //   with a fan of threads at each fork (150019714).
 // * Its spikes lie on the water: five knots of brown cups on a pinkish thread, the last two touching (32910457, 580664402).
@@ -27,8 +27,8 @@
 // COMMON BLADDERWORT (Utricularia vulgaris), 0.75 m across. It has no root.
 // * Half a dozen long stems that fork and cross, like feather boas, bronze to olive, their leaves forked and forked again into
 //   hairs (275643285, 558451442, 82745209), and among the hairs the traps: black, or green when young, 2 to 3 mm (82745209).
-// * The flower stalk is stout, tan to red-brown, 10 to 13 cm tall here (15 to 20 in 200929285; the catalogue's height is 10 cm)
-//   with six to eight flowers on its upper half, the older stalks arched over with a pointed pod (17661262). The flower is 1.8 cm,
+// * The flower stalk is as thin as a straw, dark red on three in four (200929285, 200929297, 200929313, 23261039) and tan on the
+//   rest, 10 to 13 cm tall here (15 to 20 in 200929285; the catalogue's height is 10 cm), with six to eight flowers on its upper half, the older stalks arched over with a pointed pod (17661262). The flower is 1.8 cm,
 //   a yellow snapdragon: a mouth shut by an orange cushion streaked red-brown, a lip that stands behind it, a broader one that hangs
 //   before it, a spur beneath (409748434, 23261039).
 //
@@ -57,18 +57,22 @@
     _hdVert(P, sub(p, s), c0, 9, 0); _hdVert(P, add(p, s), c0, 9, 0); _hdVert(P, q, c1, 9, 0); P.idx.push(b, b + 1, b + 2);
   }
   // What of it lies deeper, too dim to make out: one dark ribbon under a whole shoot, half as wide as its threads reach
-  // (`half`, by how far along), uneven at its edges and drawn in at both ends, so that no edge of it shows. Without it the pond's black shows
+  // (`half`, by how far along), notched along its edges as finely as the leaves stand (a smooth edge is cut paper) and drawn in
+  // at both ends, so that no edge of it shows. Without it the pond's black shows
   // between the threads, where in the photographs the darkest fifth is still weed (558451442, 131252565). It is in `B.pig`,
   // a colour of its own: the leaf shader takes a leaf's darkness for shade, three tenths of it in the sun, and there it was
   // as bright as the threads. (A dark blade under each leaf instead was the teeth of a saw from two metres.)
-  function murk(B, pts, len, half, dark, rnd) {
-    const P = B.pig, b = P.pos.length / 3, n = Math.max(3, Math.ceil(len / 0.011));
+  // `from`: how far along the first leaf is. It is a point at both ends.
+  function murk(B, pts, len, half, dark, from, rnd) {
+    const P = B.pig, b = P.pos.length / 3, n = 2 * Math.max(2, Math.ceil(len / 0.0095));
     for (let i = 0; i <= n; i++) {
       const k = i / n, q = handAlong(pts, k), l = Math.hypot(q.dir[0], q.dir[2]) || 1;
-      for (const v of [-1, 1]) { const g = v * half(k) * Math.min(1, 0.15 + k * len / 0.03, 0.15 + (1 - k) * len / 0.02) * (0.6 + 0.8 * rnd()); _hdVert(P, [q.at[0] - q.dir[2] / l * g, 0.0007, q.at[2] + q.dir[0] / l * g], dark, 9, 0); }
+      for (const v of [-1, 1]) { const g = v * half(k) * Math.max(0, Math.min(1, (k * len - from) / 0.035, (1 - k) * len / 0.03)) * (i % 2 ? 0.85 + 0.75 * rnd() : 0.3 + 0.25 * rnd()), f = i % 2 ? 0.003 / l : 0; _hdVert(P, [q.at[0] - q.dir[2] / l * g + q.dir[0] * f, 0.0007, q.at[2] + q.dir[0] / l * g + q.dir[2] * f], dark, 9, 0); }
     }
     for (let i = 0; i < n; i++) { const a = b + 2 * i; P.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
+  // How thick a stem is along itself, `r0` to `r1`, drawn out to a thread at both its ends (an end cut square is a twig's).
+  const drawn = (r0, r1, len) => (k) => (r0 + (r1 - r0) * k) * Math.min(1, 0.2 + k * len / 0.045, 0.2 + (1 - k) * len / 0.035);
   // A stem that wanders over the water from `from`, at height `y`.
   function drift(from, az, len, wander, n, y, rnd) {
     const sunk = from[1] <= 0, pts = [[from[0], sunk ? -0.004 : from[1], from[2]]]; let a = az; const w = wander * (rnd() < 0.5 ? -1 : 1), ph = rnd() * 6;
@@ -98,7 +102,7 @@
 
   // ── The water-milfoil ────────────────────────────────────────────────────
   // A feather: a rib, and threads in pairs along it that lean toward its tip, the longest two fifths of the feather.
-  const DIM = own('#3c4825', 0);
+  const DIM = own('#42502a', 0);
   function feather(B, p, az, l, tint, y, rnd) {
     const P = B.leaf, curl = 0.9 * (rnd() - 0.5), tip = [p[0] + Math.cos(az + curl * 0.5) * l, y * 0.9 + 0.0008, p[2] + Math.sin(az + curl * 0.5) * l], c = under(tint, y), c2 = under(mul(tint, 1.18), y);
     if (!B.whole()) { const dim = rnd() < 0.32; hair(dim ? B.pig : P, tip, p, l * 0.63, dim ? DIM : mul(c2, 0.8), dim ? DIM : mul(c, 0.8)); return; }      // (from afar: three in ten are the dark of it, and each is broad at its end, or the patch has the edge of a saw)
@@ -130,8 +134,8 @@
     const { rnd, W, H, stage } = o, s = Math.min(1, W / 0.6), rest = stage === 'rest', early = stage === 'leaf', R = W * (early ? 0.29 : 0.42), all = weed(rest ? 4 : early ? 12 : 21, R, R * (rest ? 0.5 : 0.75), rest ? 1 : early ? 2 : 3, 0.8, rnd);      // (in May it is on its way up, and small)
     for (const { pts, len, y, main } of all) {
       const red = own(rest ? '#4e4030' : rnd() < 0.7 ? '#77773f' : '#8a5a44', 0.15), tone = 0.85 + 0.3 * rnd(), tint = rest ? [0.55, 0.42, 0.34] : [0.95 * tone, tone, 0.95 * tone], bronze = [1.5 * tone, 0.86 * tone, 0.9 * tone], young = rnd() < 0.7 ? 1 : 0.2;
-      if (B.whole()) handTube(B.pig, pts.map((p) => [p[0], p[1] - 0.0012, p[2]]), (k) => (main ? 0.0011 - 0.0004 * k : 0.0008 - 0.0003 * k) * s, 4, (k) => lit(mix(mul(red, 0.6), red, k), 0.15), 1);
-      if (B.whole()) murk(B, pts, len, (k) => 0.013 * s * Math.min(1, 0.32 + len * (1 - k) / (0.06 * s)) * (rest ? 0.5 : 1), DIM, rnd);
+      if (B.whole()) handTube(B.pig, pts.map((p) => [p[0], p[1] - 0.0012, p[2]]), main ? drawn(0.0011 * s, 0.0007 * s, len) : (k) => (0.0008 - 0.0005 * k) * s, 4, (k) => lit(mix(mul(red, 0.6), red, k), 0.15), 1);
+      if (B.whole()) murk(B, pts, len, (k) => 0.015 * s * Math.min(1, 0.32 + len * (1 - k) / (0.06 * s)) * (rest ? 0.5 : 1), DIM, main ? 0.02 : 0, rnd);
       let at = main ? 0.02 : 0.008;
       while (at < len) {
         const k = at / len, q = handAlong(pts, k), az = Math.atan2(q.dir[2], q.dir[0]), left = len - at, l = 0.028 * s * Math.min(1, 0.32 + left / (0.06 * s)) * (rest ? 0.6 : 0.85 + 0.3 * rnd()), c = mix(tint, bronze, rest ? 0 : young * Math.max(0, 1 - left / (0.05 * s)));
@@ -149,28 +153,29 @@
 
   // ── The Sago pondweed ────────────────────────────────────────────────────
   // A lock of its threads: side by side, bending together the way the water runs there (`flow`), each drawn out to a hair's point.
-  const GLOOM = own('#1e2b0f', 0);
-  function lock(B, foot, n, long, tint, y, flow, s, rnd) {
+  const GLOOM = own('#233213', 0);
+  function lock(B, foot, n, long, tint, y, flow, s, rnd, bare) {
     const steps = B.n(6, 3), a0 = flow(foot[0], foot[2]), wide = 0.0062 * s;
-    for (let i = B.whole() ? -3 : 0; i < n; i++) {        // (the first three broad and dark, and no end of them past the rest: the mass of it below)
-      const low = i < 0, e = low ? (i + 2) * 0.7 : 2 * (i + 0.5) / n - 1, off = 0.5 * (rnd() - 0.5) + 0.1 * e, l = long * (low ? 0.75 : 0.6 + 0.5 * rnd()), back = low ? 0.4 * long : ((i * 0.618) % 1) * long * 0.8, h = low ? 0.0009 : Math.max(0.0012, y + 0.0022 * (rnd() - 0.5)), pts = [], c = under(mul(tint, 0.55 + 0.9 * rnd()), h);
+    for (let i = B.whole() && !bare ? -3 : 0; i < n; i++) {        // (the first three broad and dark, and no end of them past the rest: the mass of it below)
+      const low = i < 0, e = low ? (i + 2) * 0.7 : 2 * (i + 0.5) / n - 1 + 0.12 * Math.sin(2.4 * i), off = 0.5 * (rnd() - 0.5) + 0.1 * e, l = long * (low ? 0.66 : 0.6 + 0.5 * rnd()), back = low ? 0.46 * long : ((i * 0.618) % 1) * long * 0.8, h = low ? 0.0009 : Math.max(0.0012, y + 0.0022 * (rnd() - 0.5)), pts = [], c = under(mul(tint, 0.55 + 0.9 * rnd()), h);
       let p = [foot[0] + Math.cos(a0) * back - Math.sin(a0) * e * wide, h, foot[2] + Math.sin(a0) * back + Math.cos(a0) * e * wide];
       for (let j = 0; j <= steps; j++) { pts.push(p); const a = flow(p[0], p[2]) + off * (1 - 1.7 * j / steps); p = [p[0] + Math.cos(a) * l / steps, h * (1 - 0.25 * (j + 1) / steps) + 0.0004, p[2] + Math.sin(a) * l / steps]; }
       const last = pts.pop(), prior = pts[pts.length - 1];
-      const broad = !B.whole(), w0 = low ? 0.0006 : broad ? 0.0124 : 0.00012, w1 = low ? 0.0062 : broad ? 0.0102 : 0.00058;
-      if (low || broad && rnd() < 0.36) { thread(B.pig, pts, w0, w1, GLOOM, GLOOM); hair(B.pig, prior, last, w1, GLOOM, GLOOM); continue; }
+      const broad = !B.whole(), w0 = low ? 0.0006 : broad ? 0.0116 : 0.00012, w1 = low ? 0.0062 : broad ? 0.0096 : 0.00052;
+      if (low && !broad) { const m = pts.length >> 1; thread(B.pig, pts.slice(0, m + 1), 0.0004, w1, GLOOM, GLOOM); thread(B.pig, pts.slice(m), w1, 0.0014, GLOOM, GLOOM); hair(B.pig, prior, last, 0.0014, GLOOM, GLOOM); continue; }      // (widest half way, and gone at both its ends)
+      if (broad && rnd() < (bare ? 0.08 : 0.25)) { thread(B.pig, pts, w0, w1, GLOOM, GLOOM); hair(B.pig, prior, last, w1, GLOOM, GLOOM); continue; }
       thread(B.leaf, pts, w0, w1, mul(c, 0.7), mul(c, 1.06)); hair(B.leaf, prior, last, w1, mul(c, 1.06), mul(c, 1.14));
     }
   }
   // A stem of it near the top, straw-coloured, that forks and forks, a fan of threads at each fork. Hands back where it forks.
   function sprig(B, foot, long, y, flow, s, rnd) {
     const pts = [[foot[0], Math.max(0.001, y * 0.6), foot[2]]], n = 6; let a = flow(foot[0], foot[2]) + 0.5 * (rnd() - 0.5);
-    for (let i = 0; i < n; i++) { const p = pts[i]; a = 0.6 * a + 0.4 * flow(p[0], p[2]) + 0.11 * (i % 2 ? 1 : -1); pts.push([p[0] + Math.cos(a) * long / n, y, p[2] + Math.sin(a) * long / n]); }
+    for (let i = 0; i < n; i++) { const p = pts[i]; a = 0.6 * a + 0.4 * flow(p[0], p[2]); pts.push([p[0] + Math.cos(a) * long / n, y, p[2] + Math.sin(a) * long / n]); }
     const straw = under([1.35, 0.92, 0.85], y), straw2 = under([1.2, 0.94, 0.75], y);
-    thread(B.leaf, pts, 0.0022 * s, 0.0014 * s, straw, straw2);
+    thread(B.leaf, pts, 0.0015 * s, 0.0009 * s, straw, straw2);
     for (let i = 1; i <= n; i++) {
-      const p = pts[i], q = pts[i - 1], az = Math.atan2(p[2] - q[2], p[0] - q[0]), side = i % 2 ? 1 : -1, arm = i === n ? 0 : 0.03 * s * (0.7 + 0.6 * rnd()), b = az + side * (0.6 + 0.12 * rnd()), at = [p[0] + Math.cos(b) * arm, y, p[2] + Math.sin(b) * arm];
-      if (arm) thread(B.leaf, [p, at], 0.0016 * s, 0.0012 * s, straw, straw2);
+      const p = pts[i], q = pts[i - 1], az = Math.atan2(p[2] - q[2], p[0] - q[0]), side = i % 2 ? 1 : -1, arm = i === n ? 0 : 0.03 * s * (0.7 + 0.6 * rnd()), b = az + side * (0.3 + 0.12 * rnd()), at = [p[0] + Math.cos(b) * arm, y, p[2] + Math.sin(b) * arm];
+      if (arm) thread(B.leaf, [p, [p[0] + Math.cos(b + side * 0.16) * arm * 0.5, y, p[2] + Math.sin(b + side * 0.16) * arm * 0.5], at], 0.001 * s, 0.0008 * s, straw, straw2);
       for (let j = 0, m = B.whole() ? 7 : 2; j < m; j++) {
         const e = 2 * (j + 0.5) / m - 1, l = 0.07 * s * (0.6 + 0.7 * rnd()), t = [0.92, 0.84, 0.66], c = under(mul(t, 0.6 + 0.5 * rnd()), y); let w = (arm ? b : az) + 0.36 * e, z = at; const run = [z];
         for (let g = 0; g < 3; g++) { w = 0.62 * w + 0.38 * flow(z[0], z[2]); z = [z[0] + Math.cos(w) * l / 4, Math.max(0.001, y + 0.0015 * (rnd() - 0.5)), z[2] + Math.sin(w) * l / 4]; run.push(z); }
@@ -202,7 +207,7 @@
       // The lowest first, up the water; a long patch, ragged at its end.
       const u = (i * 0.618 + 0.3) % 1, v = 2 * ((i * 0.7549 + 0.1) % 1) - 1, side = v * (0.37 + 0.08 * Math.sin(5 * u)) * (1 - 0.3 * u * u), along = -0.6 + 0.84 * u + 0.05 * rnd(), foot = add(mul(T, along * W * 0.78 * room), mul(N, side * W * 0.82 * room)), y = 0.0014 + (DEEP - 0.002) * (i / locks), k = rnd();
       const tint = rest ? [0.8, 0.58, 0.42] : k < 0.2 ? [1.12, 0.9, 0.6] : k < 0.5 ? [0.5, 0.56, 0.46] : k < 0.75 ? [0.72, 0.78, 0.6] : [0.92, 0.96, 0.7];
-      lock(B, foot, rest ? B.n(10, 5) : B.n(34, 5), 0.15 * s * (0.6 + 0.4 * room) * (0.75 + 0.5 * rnd()), tint, y, flow, s, rnd);
+      lock(B, foot, rest ? B.n(10, 5) : B.n(34, 5), 0.15 * s * (0.6 + 0.4 * room) * (0.75 + 0.5 * rnd()), tint, y, flow, s, rnd, u < 0.22);      // (none of the dark where the patch begins: its threads are too fine there to hide any)
       heads.push(foot);
     }
     if (rest) return;
@@ -213,7 +218,7 @@
 
   // ── The bladderwort ──────────────────────────────────────────────────────
   // A leaf that forks and forks again into hairs, with traps on it like black beads: `traps`, the share of its hairs that hold one.
-  const TRAP = [own('#16181c', 0.05), own('#3d4448', 0.05)], MIRK = own('#3d3224', 0);
+  const TRAP = [own('#16181c', 0.05), own('#3d4448', 0.05)], MIRK = own('#352d21', 0);
   function forked(B, p, az, l, tint, y, traps, rnd) {
     const P = B.leaf, c = under(tint, y), c2 = under(mul(tint, 1.2), y);
     if (!B.whole()) { const dim = rnd() < 0.46; hair(dim ? B.pig : P, [p[0] + Math.cos(az) * l, y, p[2] + Math.sin(az) * l], p, l * 0.56, dim ? MIRK : mul(c2, 0.76), dim ? MIRK : mul(c, 0.76)); if (rnd() < traps) handStar(B.pig, [p[0] + Math.cos(az) * l * 0.5, y + 0.0015, p[2] + Math.sin(az) * l * 0.5], [0, 1, 0], rnd() * 6, 3, [0.0024, 0], null, own('#2c3038', 0.05), own('#2c3038', 0.05)); return; }
@@ -252,13 +257,13 @@
     for (const s of [1, -1]) handSheet(B.pig, add(c, mul(fwd, -r * 0.14)), unit(add(mul(up, s), mul(fwd, 0.5))), mul(fwd, s), { len: r * 0.48, wid: r * 0.46, rows: 3, cols: 2, cup: 0.6, bend: [0, 0.4], profile: handOutline(0.4, 0.6, 0.8, 1), col: () => own('#8a4a34', 0.2) });
   }
   function scape(B, foot, az, tall, stage, s, rnd) {
-    const pts = handPath(foot, handDir(az, 1.36), handDir(az + 0.6, 1.5), tall, B.n(7, 2), 1), dark = rnd() < 0.3, stem = handRgb(dark ? '#7d4a38' : '#bf8560'), light = mix(stem, [1, 0.86, 0.7], 0.25), n = 6 + Math.round(2 * rnd()), late = stage === 'late';
-    handTube(B.pig, pts, (k) => (0.0019 - 0.0006 * k) * s, B.n(8, 3), () => lit(stem, 0.2), 1);
+    const pts = handPath(foot, handDir(az, 1.36), handDir(az + 0.6, 1.5), tall, B.n(7, 2), 1), dark = rnd() < 0.75, stem = handRgb(dark ? '#6b3029' : '#a8704e'), light = mix(stem, [1, 0.86, 0.7], 0.25), n = 6 + Math.round(2 * rnd()), late = stage === 'late';
+    handTube(B.pig, pts, (k) => (0.0014 - 0.0005 * k) * s, B.n(8, 3), () => lit(stem, 0.2), 1);
     for (let i = 0; i < n; i++) {
       const k = 0.36 + 0.64 * i / (n - 1), q = handAlong(pts, k), a = az + i * GOLD + 0.4 * rnd(), old = i < (late ? n - 2 : stage === 'full' ? 3 : 1), shut = !late && i > n - 3, out = flat(a), l = (0.0135 - 0.004 * k) * s;
       if (old) {                                             // past: its stalk arches out and down, and ends in a pointed pod between two scales
         const e = handPath(q.at, unit(add(out, [0, 0.75, 0])), unit(add(out, [0, -1.1, 0])), 0.0175 * s * (0.85 + 0.3 * rnd()), B.n(7, 2), 1), w = handAlong(e, 1), g = 0.0064 * s;
-        line(B.pig, e, 0.00085 * s, 0.0008 * s, B.n(5, 3), lit(light, 0.2));
+        line(B.pig, e, 0.0007 * s, 0.0006 * s, B.n(5, 3), lit(light, 0.2));
         handLathe(B.pig, w.at, w.dir, [[0, 0.1], [0.14, 0.34], [0.4, 0.44], [0.66, 0.32], [0.86, 0.12], [1.05, 0.02]].filter((p, m) => B.whole() || m % 2 === 0 || m === 5).map((p) => [p[0] * g, p[1] * g]), B.n(8, 3), (x) => lit(mix(stem, light, x), 0.2));
         if (B.whole()) for (const v of [1, -1]) { const z = handRing(w.dir, v * 1.57, 0.55); handSheet(B.pig, w.at, z.t, z.n, { len: g * 0.85, wid: g * 0.7, rows: 3, cols: 2, cup: 0.6, bend: [0, 0.5], profile: handOutline(0.4, 0.6, 0.8, 1), col: (x) => lit(mix(stem, handRgb('#8a4a34'), 0.5 * x), 0.2) }); }
         continue;
@@ -273,14 +278,14 @@
     const { rnd, W, H, stage } = o, s = Math.min(1, W / 0.6), rest = stage === 'rest', early = stage === 'leaf', R = W * (early ? 0.3 : 0.42), all = weed(rest ? 2 : early ? 5 : 8, R * 0.78, R * (rest ? 0.6 : 1.02), rest ? 1 : early ? 4 : 5, 2.3, rnd);
     for (const { pts, len, y, main } of all) {
       // (Some shoots are thick with traps, and others have hardly one.)
-      const laden = rnd() < 0.42, tone = 0.85 + 0.3 * rnd(), tint = rest ? [0.7, 0.55, 0.45] : rnd() < 0.5 ? [1.04 * tone, 0.76 * tone, 0.76 * tone] : [0.74 * tone, 0.8 * tone, 0.76 * tone];
-      handTube(B.pig, pts, (k) => (main ? 0.0014 - 0.0006 * k : 0.0009 - 0.0003 * k) * s, B.n(5, 3), own(rnd() < 0.5 ? '#74703f' : '#865838', 0.15), 1);
+      const laden = rnd() < 0.42, tone = 0.85 + 0.3 * rnd(), tint = rest ? [0.7, 0.55, 0.45] : rnd() < 0.45 ? [0.93 * tone, 0.77 * tone, 0.8 * tone] : [0.76 * tone, 0.8 * tone, 0.78 * tone];
+      handTube(B.pig, pts, main ? drawn(0.0013 * s, 0.0008 * s, len) : (k) => (0.0008 - 0.0005 * k) * s, B.n(5, 3), own(rnd() < 0.5 ? '#6b673c' : '#6f4c34', 0.15), 1);
       // (Those have a string of them down the stem as well: 558451442's shoots are dotted with black from end to end.)
       if (laden && !rest && B.whole()) for (let j = 0, m = Math.round(len / 0.011); j < m; j++) { const q = handAlong(pts, (j + 0.5) / m), a = rnd() * TAU, [t0, t1] = TRAP; handPod(B.pig, [q.at[0] + Math.cos(a) * 0.0024, Math.max(0.0014, q.at[1] + 0.001), q.at[2] + Math.sin(a) * 0.0024], unit([Math.cos(a), 0.3, Math.sin(a)]), 0.003, 0.0014, 0.55, t0, t1, t0); }
-      if (B.whole()) murk(B, pts, len, (k) => 0.0105 * s * Math.min(1, 0.24 + len * (1 - k) / (0.08 * s)) * (rest ? 0.5 : 1), MIRK, rnd);
+      if (B.whole()) murk(B, pts, len, (k) => 0.0115 * s * Math.min(1, 0.34 + len * (1 - k) / (0.08 * s)) * (rest ? 0.5 : 1), MIRK, 0.004, rnd);
       const n = Math.round(len / (rest ? 0.016 : B.n(112, 206) / 1e4) / s);
       for (let j = 0; j < n; j++) {
-        const k = (j + 0.5) / n, q = handAlong(pts, k), az = Math.atan2(q.dir[2], q.dir[0]), l = 0.031 * s * Math.min(1, 0.24 + len * (1 - k) / (0.08 * s)) * (main ? 0.7 + 0.3 * Math.min(1, 3 * k) : 1) * (rest ? 0.5 : 0.75 + 0.5 * rnd());
+        const k = (j + 0.5) / n, q = handAlong(pts, k), az = Math.atan2(q.dir[2], q.dir[0]), l = 0.031 * s * Math.min(1, 0.34 + len * (1 - k) / (0.08 * s)) * (main ? 0.7 + 0.3 * Math.min(1, 3 * k) : 1) * (rest ? 0.5 : 0.75 + 0.5 * rnd());
         for (const side of [1, -1]) forked(B, q.at, az + side * (1.2 - 0.4 * k) + 0.5 * (rnd() - 0.5), l, tint, Math.min(DEEP, y * (0.7 + 0.6 * rnd())), rest ? 0 : laden ? 0.4 : 0.05, rnd);
       }
     }
