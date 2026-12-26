@@ -329,7 +329,7 @@ elm. Each is as tall and as wide as the City measured it.
   - Wrong if: black poles, a limb with a sharp corner in it, an arm that starts beside the trunk and not in it, dark rings round the trunk, or leaves that flicker as you walk.
   - From: [V5.02](plans/V5.02-the-elm-and-the-oak.md)
 - [ ] **The same elm in April, close and from across the road; then May.**
-  - Should see: in April a russet haze over the bare crown, and close by small rust-red bunches along the twigs; in May pale green winged seeds before the leaves are out.
+  - Should see: in April a russet haze over the bare crown, and close by small rust-red bunches along the twigs; in May bunches of pale green winged seeds among the first small leaves.
   - Wrong if: bunches hang in the air off their twigs, or the crown is plain grey from across the road.
   - From: [V5.02](plans/V5.02-the-elm-and-the-oak.md)
 - [ ] **Walk to the oak by the road. Season: May, July, September, January.**

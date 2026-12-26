@@ -107,8 +107,9 @@ WITHOUT = [("elm", "arch"), ("elm", "droop"), ("elm", "curve"), ("oak grown", "c
 class TheReadings(unittest.TestCase):
 
     def test_both_are_read_off_photographs_and_drawn_from_that(self):
-        """The oak's leaf was put down as 20 cm, the longest the books allow; the
-        ones photographed beside a hand are about 14 (the plan has their numbers)."""
+        """The oak's leaf was put down as 20 cm with no source. The Flora of North
+        America gives 7 to 15 for most, and the plan says why it is 14 and what
+        two leaves held in a hand measure."""
         for name, form, leaf in ((ELM, "vase", 12), (OAK, "rounded", 14)):
             with self.subTest(name):
                 row = _row(name)

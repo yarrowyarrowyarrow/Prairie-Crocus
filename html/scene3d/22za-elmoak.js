@@ -35,9 +35,9 @@
 // Estimates, stated (P9): what share of the twigs carry any, and how many a
 // twig has; how small a tree bears none (`young`, a share of its grown height:
 // an elm flowers from some fifteen years, an oak from thirty-five); and the
-// size of an acorn. Those photographed, most of them far south of here, are
-// four and five centimetres across with their fringe. The oak's northern ones
-// are smaller, and these are three.
+// size of an acorn. The one photographed in a hand (2757702) is some six
+// centimetres across with its fringe. They are smaller the further north they
+// grow, and these are three.
 
 (function () {
   const rgb = woodyHue, RISE = woodySlopes(), SLOPES = RISE.length, span = (r, x) => r[0] + (r[1] - r[0]) * x;
