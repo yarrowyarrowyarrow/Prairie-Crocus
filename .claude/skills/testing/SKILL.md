@@ -41,6 +41,11 @@ python3 -m unittest tests.test_philosophy.TestBranding.test_app_name_is_prairie_
   ended, the test it was in, and the end of its output.
 - **13 skips with every dependency present under `--all`, 12 without**; a missing Qt runtime adds ~156,
   WebEngine 47, rasterio 42 (below). A skipped test proves nothing.
+- **GitHub's machine skips 25, the most it is allowed, so one more test that
+  skips there fails the run** (V5.05: none failed, and it was red). Eight of them
+  want `pdftotext`, which it does not have and a session does. To read a printed
+  page, listen as it is drawn: `tests/test_poison_words.py`, or the made-up
+  paper in `tests/test_pdf_export.py`.
 - `python3 -m unittest discover -s tests -t .` still works, in one process,
   without the slow tier. It excludes nothing, so it runs `tests.test_undo_redo`
   too.
