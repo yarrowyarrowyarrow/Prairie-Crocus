@@ -154,6 +154,8 @@
 
   const died = (p, month) => typeof diedBack === 'function' && diedBack(p, month), young = (p) => (p.opacity == null ? 1 : p.opacity) < 0.25;
   const year = (start, end) => (p, month) => { if (died(p, month)) return 'dry'; if (young(p)) return 'leaf'; const ph = handPhase(month, p.bloom_start || start, p.bloom_end || end); return ph < -2.5 || ph > 5 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : 'seed'; };
-  HAND_MODELS['lilium philadelphicum'] = { key: 'lilium philadelphicum', variants: 2, leaf: '#4b863e', skin: 'glaucous', rises: { leaf: true }, card: { texel: 0.0025 }, stage: year(6, 7), build: woodlily };
-  HAND_MODELS['cypripedium parviflorum'] = { key: 'cypripedium parviflorum', variants: 2, leaf: '#5f8f40', skin: 'pubescent', rises: { leaf: true }, card: { texel: 0.0025 }, stage: year(5, 6), build: slipper };
+  { const stage = year(6, 7);
+    HAND_MODELS['lilium philadelphicum'] = { key: 'lilium philadelphicum', variants: 2, leaf: '#4b863e', skin: 'glaucous', stage: stage, rises: { leaf: true }, card: { texel: 0.0025 }, build: woodlily }; }
+  { const stage = year(5, 6);
+    HAND_MODELS['cypripedium parviflorum'] = { key: 'cypripedium parviflorum', variants: 2, leaf: '#5f8f40', skin: 'pubescent', stage: stage, rises: { leaf: true }, card: { texel: 0.0025 }, build: slipper }; }
 })();

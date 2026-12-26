@@ -117,11 +117,11 @@
     if (old && rnd() < 0.3) for (let j = 0; j < 5; j++) { const g = handRing(d, j / 5 * TAU + 0.3, 0.9), from = add(c, mul(d, len * 0.86)); let p = from, t = g.t; const pts = [p]; for (let i = 0; i < 6; i++) { p = add(p, mul(t, 0.0032 * s)); pts.push(p); t = _hdTurn(t, _hdCross(d, g.r), 0.75); } handTube(B.pig, pts, (k) => (0.00045 + 0.0003 * k) * s, 3, lit(c0, 0.2), 0); }
   }
 
-  HAND_MODELS['geranium richardsonii'] = { key: 'geranium richardsonii', variants: 2, leaf: '#5f9440', rises: { leaf: true }, card: { texel: 0.0025 }, skin: 'pubescent', build: build,
-    stage: (p, month) => {
-      if (typeof diedBack === 'function' && diedBack(p, month)) return 'dry';
-      if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';
-      const ph = handPhase(month, p.bloom_start || 6, p.bloom_end || 8);
-      return ph < -3.5 || ph > 4 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.01 ? 'bud' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : 'seed';
-    } };
+  const stage = (p, month) => {
+    if (typeof diedBack === 'function' && diedBack(p, month)) return 'dry';
+    if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';
+    const ph = handPhase(month, p.bloom_start || 6, p.bloom_end || 8);
+    return ph < -3.5 || ph > 4 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.01 ? 'bud' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : 'seed';
+  };
+  HAND_MODELS['geranium richardsonii'] = { key: 'geranium richardsonii', variants: 2, leaf: '#5f9440', rises: { leaf: true }, card: { texel: 0.0025 }, skin: 'pubescent', stage: stage, build: build };
 })();

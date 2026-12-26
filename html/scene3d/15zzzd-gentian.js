@@ -103,7 +103,7 @@
   // A bract: broad, cut into three points, the middle one longest; dished round the stem. Half its outline, foot to tip (the tip is the midrib's).
   const TRI = [[0.14, 0], [0.42, 0.2], [0.55, 0.4], [0.57, 0.6], [0.42, 0.53], [0.31, 0.62], [0.21, 0.84]];
   function bract(B, at, d, out, len, tint, tip) {
-    const side = unit(_hdCross(d, out)), P = B.pig, b = P.pos.length / 3, whole = B.whole(), put = (x, y) => { const c = 1.25 * x, up = 0.42 * len; _hdVert(P, add(add(at, mul(d, y * len)), add(mul(side, up * 0.95 * Math.sin(c * 1.15)), mul(out, len * (0.05 + 0.1 * y * y) - up * (Math.cos(c * 1.15) < 0.2 ? 0.8 : 1 - Math.cos(c * 1.15)) * 0.75))), lit(mul(tip ? mix(tint, tip, Math.max(0, Math.min(1, (y - 0.4) * 1.5 + (Math.abs(x) > 0.5 ? 0.35 : 0)))) : tint, 0.86 + 0.2 * y + (Math.abs(x) < 0.05 ? 0.07 : 0)), 0.5), 9, 0); };
+    const side = unit(_hdCross(d, out)), P = B.pig, b = P.pos.length / 3, whole = B.whole(), put = (x, y) => { const c = 1.25 * x, up = 0.42 * len; _hdVert(P, add(add(at, mul(d, y * len)), add(mul(side, up * 0.95 * Math.sin(c * 1.15)), mul(out, len * (0.05 + 0.1 * y * y) - up * (Math.cos(c * 1.15) < 0.2 ? 0.8 : 1 - Math.cos(c * 1.15)) * 0.75))), lit(mul(tip ? mix(tint, tip, Math.max(0, Math.min(1, (y - 0.4) * 1.5 + (Math.abs(x) > 0.5 ? 0.35 : 0)))) : tint, 0.86 + 0.2 * y + (Math.abs(x) < 0.05 ? 0.07 : 0)), 0.72), 9, 0); };
     if (!whole) { put(0, 0); put(-0.5, 0.6); put(0, 1); put(0.5, 0.6); P.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); return; }
     const mid = [0, 0.22, 0.45, 0.7, 1];
     // Left and right of the midrib, which has corners of its own shared by both.
@@ -131,7 +131,7 @@
     const len = part * tall * (main ? 1 : 1), nb = B.n(Math.round(len / (0.0021 * s)), 11), Lb = (main ? 0.0175 : 0.0145) * s, tipc = 0.06 + 0.7 * red;
     for (let i = 0; i < nb; i++) {
       const k = i / nb, q = handAlong(pts, from + part * (0.985 * k)), az = a0 + i * GOLD, shut = Math.max(0, k - 0.74) / 0.26, g = handRing(q.dir, az, 0.5 - 0.38 * shut + (ripe || dead ? 0.16 : 0)), l = Lb * (1 - 0.42 * shut) * (0.88 + 0.2 * rnd()), t = 0.9 + 0.2 * rnd(), old = 1 - k;
-      const tint = mul(dead ? mix(hex('#8d7350'), hex('#a08a5f'), old) : ripe ? mix(hex('#a8a349'), hex('#b8955a'), old) : mix(hex('#9aac3a'), hex('#b9c23c'), k), t);
+      const tint = mul(dead ? mix(hex('#8d7350'), hex('#a08a5f'), old) : ripe ? mix(hex('#a8a349'), hex('#b8955a'), old) : mix(hex('#b3c549'), hex('#d2da4c'), k), t);
       bract(B, add(q.at, mul(g.r, 0.0008 * s)), g.t, mul(g.n, -1), l, tint, dead ? null : mix(tint, hex('#7a3d58'), tipc));
       if (ripe || dead) continue;
       const lo = stage === 'flower' ? 0.56 : 0.68, hi = stage === 'flower' ? 0.88 : 0.93;
@@ -141,7 +141,7 @@
   }
   // The flower: a thin tube that swells to a club with a blunt beak.
   function club(B, at, d, L, spent, rnd) {
-    const gold = hex(spent ? '#c79255' : rnd() < 0.25 ? '#ffd21c' : '#ffe024'), pale = hex(spent ? '#e0c79a' : '#fbea84'), r = spent ? 0.7 : 1;
+    const gold = hex(spent ? '#c79255' : rnd() < 0.25 ? '#f6bf18' : '#fbd022'), pale = hex(spent ? '#e0c79a' : '#f6dc6c'), r = spent ? 0.7 : 1;
     handLathe(B.pig, at, d, [[0, 0.0005], [L * 0.4, 0.0007], [L * 0.52, 0.0015 * r], [L * 0.66, 0.0022 * r], [L * 0.8, 0.002 * r], [L * 0.92, 0.0012 * r], [L * 0.99, 0.0004 * r], [L, 0]], B.n(9, 4), (h, w) => lit(mul(mix(pale, gold, Math.min(1, h * 1.6)), Math.cos(w * 3) > 0.7 ? 0.85 : 1.05), spent ? 0.4 : 0.75));
   }
 

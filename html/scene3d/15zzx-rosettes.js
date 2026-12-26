@@ -34,66 +34,69 @@
 // * It winters as a tight green bud.
 //
 // Estimates: how many rosettes stand together, how many flowers are open at once.
+// A blade drawn as rays from the end of its stalk out to its edge: for one as broad as it is long, or with lobes behind its
+// stalk. `at` the stalk's end, `dir` toward its tip, `up` its face. q: {edge: half its outline from the tip round to the
+// notch, [[across, along], ...] in metres from the stalk's end; rings; rise(x, y, f): how far over its own plane; tint(x, y,
+// f, s): its colour; uv(x, y, s): [u, v] for the viewer's veins, or none; veins: [[j, bow, wide], ...] thin pale ribbons
+// to edge j; veinTint}. The water arum, the coltsfoot and the geranium are drawn with it too.
+function handRays(B, part, at, dir, up, q) {
+  const add = _hdAdd, mul = _hdMul, unit = _hdUnit;
+  const y = unit(dir), x = unit(_hdCross(up, y)), z = _hdCross(y, x), rings = q.rings, edge = q.edge, m = edge.length;
+  const put = (px, py, s, f, lift) => add(add(add(at, mul(x, px * s)), mul(y, py)), mul(z, q.rise(px, py, f, s) + (lift || 0)));
+  const vert = (px, py, s, f) => { const t = q.uv ? q.uv(px, py, s) : [9, 0]; _hdVert(part, put(px, py, s, f), q.tint(px, py, f, s), t[0], t[1]); };
+  for (const s of [1, -1]) {
+    const root = part.pos.length / 3; vert(0, 0, s, 0);
+    const base = root + 1;
+    for (const [ex, ey] of edge) for (let i = 1; i <= rings; i++) { const f = Math.pow(i / rings, 0.85); vert(ex * f, ey * f, s, f); }
+    const tri = (c, d, e) => { if (s < 0) part.idx.push(c, d, e); else part.idx.push(c, e, d); };
+    for (let j = 0; j < m - 1; j++) {
+      const a = base + j * rings, b = a + rings; tri(root, b, a);
+      for (let i = 0; i < rings - 1; i++) { tri(a + i, b + i, a + i + 1); tri(b + i, b + i + 1, a + i + 1); }
+    }
+    if (B.whole()) for (const [j, bow, w] of q.veins || []) {
+      if (j === 0 && s < 0) continue;
+      const v0 = part.pos.length / 3, [ex, ey] = edge[j], l = Math.hypot(ex, ey), nx = ey / l, ny = -ex / l;
+      for (let i = 0; i <= 5; i++) {
+        const t = 0.02 + 0.92 * i / 5, b = bow * l * Math.sin(Math.PI * Math.pow(t, 0.8)), px = ex * t + nx * b, py = ey * t + ny * b, half = (q.wide || 0.0006) * w * (1 - 0.7 * t);
+        for (const d of [-1, 1]) _hdVert(part, put(px + d * half * nx, py + d * half * ny, s, t, 0.0005), q.veinTint, 9, 0);
+      }
+      for (let i = 0; i < 5; i++) { const e = v0 + i * 2; tri(e, e + 1, e + 2); tri(e + 1, e + 3, e + 2); }
+    }
+  }
+}
+// A petal (or a leaf) as a surface things can be laid on: handSheet's own shape, given back as a function: at(x, u, lift),
+// x along it and u across, 0 to 1 and -1 to 1. Its veins, its spots. sp: {len, wid, profile, bend, cup, twist}, each a
+// number or a function of x. handSkin draws it, and handVein a line on it.
+function handSurface(o, t, n, sp) {
+  const add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit;
+  const N = 20, fn = (v) => (typeof v === 'function' ? v : () => v || 0), bend = fn(sp.bend), cup = fn(sp.cup), twist = fn(sp.twist);
+  t = unit(t); const s = unit(_hdCross(n, t)), m = _hdCross(t, s), line = [o.slice()], dirAt = (x) => { const a = bend(x); return add(mul(t, Math.cos(a)), mul(m, Math.sin(a))); };
+  for (let i = 1; i <= N; i++) line.push(add(line[i - 1], mul(dirAt((i - 0.5) / N), sp.len / N)));
+  return (x, u, lift) => {
+    const g = Math.min(N - 1e-6, Math.max(0, x * N)), i = Math.floor(g), c = _hdLerp(line[i], line[i + 1], g - i), a = bend(x), tw = twist(x), flat = add(mul(t, -Math.sin(a)), mul(m, Math.cos(a)));
+    const sd = add(mul(s, Math.cos(tw)), mul(flat, Math.sin(tw))), up = sub(mul(flat, Math.cos(tw)), mul(s, Math.sin(tw))), w = sp.wid * 0.5 * sp.profile(x), ph = cup(x), curved = Math.abs(ph) > 1e-4;
+    const across = curved ? w * Math.sin(u * ph) / ph : w * u, rise = (curved ? w * (1 - Math.cos(u * ph)) / ph : 0) + (sp.relief ? sp.relief(x, u) * w : 0) + (lift || 0);
+    return add(c, add(mul(sd, across), mul(up, rise)));
+  };
+}
+function handSkin(part, at, rows, cols, col, back, uv) {
+  const base = part.pos.length / 3;
+  for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const x = i / rows, u = -1 + 2 * j / cols, t = uv ? uv(x, u) : [9, 0]; _hdVert(part, at(x, u), col(x, u), t[0], t[1], back ? back(x, u) : null); }
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = base + i * (cols + 1) + j, b = a + 1, e = a + cols + 1; part.idx.push(a, e, b, b, e, e + 1); }
+}
+// A line laid on such a surface, from [x, u] to [x, u], `half` as wide as that at its start and drawn to nothing.
+function handVein(part, at, a, b, half, n, col, wid) {
+  const base = part.pos.length / 3;
+  for (let i = 0; i <= n; i++) { const k = i / n, x = a[0] + (b[0] - a[0]) * k, u = a[1] + (b[1] - a[1]) * k, w = half / (wid * 0.5 * Math.max(0.12, 1)) * (1 - 0.75 * k); for (const d of [-1, 1]) _hdVert(part, at(x, u + d * w, 0.00022), col, 9, 0); }
+  for (let i = 0; i < n; i++) { const e = base + i * 2; part.idx.push(e, e + 2, e + 1, e + 1, e + 2, e + 3); }
+}
+
 (function () {
   const add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit, lit = handLit, mix = handMix, TAU = 6.2832, GOLD = 2.39996;
   const C = {}, hex = (h) => C[h] || (C[h] = handRgb(h)), own = (h, through) => lit(hex(h), through == null ? 0.15 : through);
   const near = (c, by, rnd) => mul(c, 1 - by + 2 * by * rnd());
   const line = (part, pts, r0, r1, sides, c) => handTube(part, pts, (k) => r0 + (r1 - r0) * k, sides, c, 0);
 
-  // A blade drawn as rays from the end of its stalk out to its edge: for one as broad as it is long, or with lobes behind its
-  // stalk. `at` the stalk's end, `dir` toward its tip, `up` its face. q: {edge: half its outline from the tip round to the
-  // notch, [[across, along], ...] in metres from the stalk's end; rings; rise(x, y, f): how far over its own plane; tint(x, y,
-  // f, s): its colour; uv(x, y, s): [u, v] for the viewer's veins, or none; veins: [[j, bow, wide], ...] thin pale ribbons
-  // to edge j; veinTint}. The water arum, the coltsfoot and the geranium are drawn with it too.
-  globalThis.handRays = globalThis.handRays || function (B, part, at, dir, up, q) {
-    const y = unit(dir), x = unit(_hdCross(up, y)), z = _hdCross(y, x), rings = q.rings, edge = q.edge, m = edge.length;
-    const put = (px, py, s, f, lift) => add(add(add(at, mul(x, px * s)), mul(y, py)), mul(z, q.rise(px, py, f, s) + (lift || 0)));
-    const vert = (px, py, s, f) => { const t = q.uv ? q.uv(px, py, s) : [9, 0]; _hdVert(part, put(px, py, s, f), q.tint(px, py, f, s), t[0], t[1]); };
-    for (const s of [1, -1]) {
-      const root = part.pos.length / 3; vert(0, 0, s, 0);
-      const base = root + 1;
-      for (const [ex, ey] of edge) for (let i = 1; i <= rings; i++) { const f = Math.pow(i / rings, 0.85); vert(ex * f, ey * f, s, f); }
-      const tri = (c, d, e) => { if (s < 0) part.idx.push(c, d, e); else part.idx.push(c, e, d); };
-      for (let j = 0; j < m - 1; j++) {
-        const a = base + j * rings, b = a + rings; tri(root, b, a);
-        for (let i = 0; i < rings - 1; i++) { tri(a + i, b + i, a + i + 1); tri(b + i, b + i + 1, a + i + 1); }
-      }
-      if (B.whole()) for (const [j, bow, w] of q.veins || []) {
-        if (j === 0 && s < 0) continue;
-        const v0 = part.pos.length / 3, [ex, ey] = edge[j], l = Math.hypot(ex, ey), nx = ey / l, ny = -ex / l;
-        for (let i = 0; i <= 5; i++) {
-          const t = 0.02 + 0.92 * i / 5, b = bow * l * Math.sin(Math.PI * Math.pow(t, 0.8)), px = ex * t + nx * b, py = ey * t + ny * b, half = (q.wide || 0.0006) * w * (1 - 0.7 * t);
-          for (const d of [-1, 1]) _hdVert(part, put(px + d * half * nx, py + d * half * ny, s, t, 0.0005), q.veinTint, 9, 0);
-        }
-        for (let i = 0; i < 5; i++) { const e = v0 + i * 2; tri(e, e + 1, e + 2); tri(e + 1, e + 3, e + 2); }
-      }
-    }
-  };
-  // A petal (or a leaf) as a surface things can be laid on: handSheet's own shape, given back as a function: at(x, u, lift),
-  // x along it and u across, 0 to 1 and -1 to 1. Its veins, its spots. sp: {len, wid, profile, bend, cup, twist}, each a
-  // number or a function of x. handSkin draws it, and handVein a line on it.
-  globalThis.handSurface = globalThis.handSurface || function (o, t, n, sp) {
-    const N = 20, fn = (v) => (typeof v === 'function' ? v : () => v || 0), bend = fn(sp.bend), cup = fn(sp.cup), twist = fn(sp.twist);
-    t = unit(t); const s = unit(_hdCross(n, t)), m = _hdCross(t, s), line = [o.slice()], dirAt = (x) => { const a = bend(x); return add(mul(t, Math.cos(a)), mul(m, Math.sin(a))); };
-    for (let i = 1; i <= N; i++) line.push(add(line[i - 1], mul(dirAt((i - 0.5) / N), sp.len / N)));
-    return (x, u, lift) => {
-      const g = Math.min(N - 1e-6, Math.max(0, x * N)), i = Math.floor(g), c = _hdLerp(line[i], line[i + 1], g - i), a = bend(x), tw = twist(x), flat = add(mul(t, -Math.sin(a)), mul(m, Math.cos(a)));
-      const sd = add(mul(s, Math.cos(tw)), mul(flat, Math.sin(tw))), up = sub(mul(flat, Math.cos(tw)), mul(s, Math.sin(tw))), w = sp.wid * 0.5 * sp.profile(x), ph = cup(x), curved = Math.abs(ph) > 1e-4;
-      const across = curved ? w * Math.sin(u * ph) / ph : w * u, rise = (curved ? w * (1 - Math.cos(u * ph)) / ph : 0) + (sp.relief ? sp.relief(x, u) * w : 0) + (lift || 0);
-      return add(c, add(mul(sd, across), mul(up, rise)));
-    };
-  };
-  globalThis.handSkin = globalThis.handSkin || function (part, at, rows, cols, col, back, uv) {
-    const base = part.pos.length / 3;
-    for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const x = i / rows, u = -1 + 2 * j / cols, t = uv ? uv(x, u) : [9, 0]; _hdVert(part, at(x, u), col(x, u), t[0], t[1], back ? back(x, u) : null); }
-    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = base + i * (cols + 1) + j, b = a + 1, e = a + cols + 1; part.idx.push(a, e, b, b, e, e + 1); }
-  };
-  // A line laid on such a surface, from [x, u] to [x, u], `half` as wide as that at its start and drawn to nothing.
-  globalThis.handVein = globalThis.handVein || function (part, at, a, b, half, n, col, wid) {
-    const base = part.pos.length / 3;
-    for (let i = 0; i <= n; i++) { const k = i / n, x = a[0] + (b[0] - a[0]) * k, u = a[1] + (b[1] - a[1]) * k, w = half / (wid * 0.5 * Math.max(0.12, 1)) * (1 - 0.75 * k); for (const d of [-1, 1]) _hdVert(part, at(x, u + d * w, 0.00022), col, 9, 0); }
-    for (let i = 0; i < n; i++) { const e = base + i * 2; part.idx.push(e, e + 2, e + 1, e + 1, e + 2, e + 3); }
-  };
   // The yellow of a leaf going over, on this plant's green.
   const pale = (t, much) => [t * (1 + 0.85 * much), t * (1 + 0.24 * much), t * (1 - 0.4 * much)];
 
@@ -299,8 +302,8 @@
 
   const died = (p, month) => typeof diedBack === 'function' && diedBack(p, month), young = (p) => (p.opacity == null ? 1 : p.opacity) < 0.25;
   const phase = (p, month, start, end) => handPhase(month, p.bloom_start || start, p.bloom_end || end);
-  HAND_MODELS['primula pauciflora'] = { key: 'primula pauciflora', variants: 2, leaf: '#6b8f4b', skin: 'glaucous', rises: { leaf: true }, card: { texel: 0.002 }, build: shootingstar,
-    stage: (p, month) => { if (died(p, month)) return 'dry'; if (young(p)) return 'leaf'; const ph = phase(p, month, 5, 6); return ph < -2.5 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : ph < 2.5 ? 'seed' : 'dry'; } };
+  const stage = (p, month) => { if (died(p, month)) return 'dry'; if (young(p)) return 'leaf'; const ph = phase(p, month, 5, 6); return ph < -2.5 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : ph < 2.5 ? 'seed' : 'dry'; };
+  HAND_MODELS['primula pauciflora'] = { key: 'primula pauciflora', variants: 2, leaf: '#6b8f4b', skin: 'glaucous', stage: stage, rises: { leaf: true }, card: { texel: 0.002 }, build: shootingstar };
   HAND_MODELS['pyrola asarifolia'] = { key: 'pyrola asarifolia', variants: 2, leaf: '#4f8438', card: { texel: 0.002 }, build: pyrola,
     stage: (p, month) => { if (died(p, month)) return 'dry'; if (young(p)) return 'leaf'; const ph = phase(p, month, 6, 8); return ph < -2.5 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.01 ? 'bud' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : ph < 4.5 ? 'seed' : 'dry'; } };
   HAND_MODELS['drosera rotundifolia'] = { key: 'drosera rotundifolia', variants: 2, leaf: '#a3a345', card: { texel: 0.0016 }, build: sundew,
