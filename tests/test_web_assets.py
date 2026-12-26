@@ -161,6 +161,39 @@ class WhatTheWindowHasForItsPageTest(unittest.TestCase):
         self.assertEqual(said, [])
         err.write.assert_not_called()
 
+    def test_nor_is_a_page_that_goes_away_between_two_requests(self):
+        """Or before its first. The server waited for the next request with
+        nothing round it, so a connection dropped just then was a traceback on
+        the error stream. ``test_one_connection_carries_many_files`` leaves its
+        last answer unread, and on GitHub's slower machine its traceback was
+        still being printed when the test above began to watch (V5.04)."""
+        import socket
+        import struct
+        import threading
+        at = wa.hold_text("short", b"y" * 5000)
+
+        def leaves_the_answer(s):
+            s.sendall(f"GET {at} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+            self.assertIn(b"200", s.recv(100))
+
+        srv = wa._server
+        serve, let_go = srv.finish_request, srv.shutdown_request
+        for before_it_goes in (leaves_the_answer, lambda s: None):
+            taken, over = threading.Event(), threading.Event()
+            # The server says it lets a connection go after any traceback of it.
+            with mock.patch.object(srv, "finish_request", lambda *a: (taken.set(), serve(*a))), \
+                 mock.patch.object(srv, "shutdown_request", lambda r: (let_go(r), over.set())), \
+                 mock.patch("sys.stderr") as err:
+                s = socket.create_connection(self.base.removeprefix("http://").split(":"), timeout=10)
+                self.assertTrue(taken.wait(10), "nobody took the connection")
+                before_it_goes(s)
+                # A reset, as a page's process that has gone sends: not a goodbye.
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER,
+                             struct.pack("hh" if os.name == "nt" else "ii", 1, 0))
+                s.close()
+                self.assertTrue(over.wait(10), "the connection was never let go")
+                err.write.assert_not_called()
+
 
 class ContainmentTest(unittest.TestCase):
     """The pre-existing routes, pinned alongside the new one."""

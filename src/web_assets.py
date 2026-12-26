@@ -324,6 +324,15 @@ class _Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):  # noqa: D401
         pass
 
+    def handle_one_request(self):
+        """A connection dropped between two requests, or before its first, has
+        ended and nothing is wrong (V5.04); each was a traceback on the error
+        stream. Qt's pages close theirs politely: a test's client did not."""
+        try:
+            super().handle_one_request()
+        except ConnectionError:
+            self.close_connection = True
+
     def do_GET(self):  # noqa: N802 (http.server API)
         parsed = urlparse(self.path)
 
