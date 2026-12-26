@@ -99,7 +99,7 @@
         // The first leaves lie out low, narrow, on weak stalks; the later stand up and are broader.
         const k = i / (n - 1), az = a0 + i * GOLD + 0.2 * rnd(), tall = H * (0.2 + 0.4 * k) * (0.85 + 0.3 * rnd()) * small, lean = 0.62 - 0.42 * k + 0.12 * rnd(), pts = handPath(foot, handDir(az, 1.5708 - lean * 0.45), handDir(az, 1.5708 - lean * 1.5), tall, B.n(5, 2), 1), tip = pts[pts.length - 1];
         line(B.leaf, pts, 0.0042 * s, 0.0023 * s, B.n(5, 3), [1.12, 1.06, 0.95]);
-        const l = (0.09 + 0.03 * k) * (0.85 + 0.3 * rnd()) * s, broad = 0.25 + 0.1 * k + 0.1 * rnd(), el = i % 3 ? 0.18 + 0.45 * rnd() : 0.8 + 0.35 * rnd(), roll = 0.7 * (rnd() - 0.5), t = 0.88 + 0.26 * rnd();
+        const l = (0.09 + 0.03 * k) * (0.85 + 0.3 * rnd()) * s, broad = 0.25 + 0.1 * k + 0.1 * rnd(), el = i % 3 !== 2 ? 0.18 + 0.45 * rnd() : 0.8 + 0.35 * rnd(), roll = 0.7 * (rnd() - 0.5), t = 0.88 + 0.26 * rnd();
         const dir = handDir(az + 0.4 * (rnd() - 0.5), el), face = _hdTurn(handDir(az, el + 1.5708), dir, roll);
         arrow(B, tip, dir, face, { len: l, wid: l * broad, lobe: l * (0.58 + 0.24 * rnd()), splay: l * (broad * 0.98 + 0.07 * rnd()), fold: 0.12 + 0.2 * rnd(), nod: 0.08 + 0.12 * rnd() }, (y, u) => [t * (0.96 + 0.05 * u), t * (0.98 + 0.03 * u), t * 0.97], rnd);
       }

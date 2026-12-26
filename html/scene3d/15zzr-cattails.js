@@ -25,7 +25,8 @@
 // * The fruit is a bur some 3.5 cm across its beaks: sixty five-sided green nutlets, close as cobbles, each drawn to a beak
 //   (529065217, 74741309), brown in winter (459316448).
 //
-// RAT ROOT (Acorus americanus), 0.8 m. Flat upright fans of yellow-green blades 1 to 1.5 cm wide (223931958, 137804923).
+// RAT ROOT (Acorus americanus), 0.8 m. Flat upright fans of yellow-green blades 1 to 1.5 cm wide (223931958), each fan out of
+// one narrow foot (137804923).
 // * One solid spike as long as a finger stands out from the side of a leaf-like stalk, halfway up: cream-green in June
 //   (348132788, 581971410), then set all over with little green knobs like an ear of maize (210315992, 52334427), tan by
 //   September (563392109). The leaves yellow from the tip and lie down brown (321701343).
@@ -73,7 +74,7 @@
     for (let i = 0; i < n; i++) {
       const k = i / Math.max(1, n - 1), side = az + (i % 2) * Math.PI + (K.flat ? 0 : 0.5 * (rnd() - 0.5)), len = H * (K.tall[1] - (K.tall[1] - K.tall[0]) * k) * (0.9 + 0.16 * rnd());
       const wide = k > 0.3 && rnd() < (K.sprawl || 0), room = (wide ? 0.7 : 0.56) * W - _hdDot(foot, handDir(side)), lean = wide ? Math.asin(Math.min(0.8, room / len, 0.5 + 0.3 * rnd())) : Math.min((K.lean[0] + K.lean[1] * k) * (0.6 + 0.8 * rnd()), 0.8 * room / len), snap = rnd() < K.snap && !wide && B.whole() ? [(K.snap > 0.3 ? 0.62 : 0.8) + (K.snap > 0.3 ? 0.25 : 0.12) * rnd(), (K.snap > 0.3 ? 2.62 : 2.25) + 0.45 * rnd()] : 0;
-      sword(B, add(foot, mul(handDir(side), 0.004 + 0.004 * i)), side, 1.5708 - lean, len, K.wid * (0.8 + 0.35 * rnd()), { arch: Math.min(K.arch * (0.3 + 1.2 * rnd()) * (0.5 + 0.7 * k), Math.max(0, room - len * lean) / (0.3 * len)), roll: K.roll * (rnd() - 0.5), keel: K.keel, flat: K.flat, snap: snap, foot: K.foot, tone: 0.84 + 0.3 * rnd(), brown: rnd() < K.brown ? 0.06 + 0.2 * rnd() : 0, gold: rnd() < (K.gold || 0) ? 0.3 + 0.5 * rnd() : 0 }, rnd);
+      sword(B, add(foot, K.flat ? add(mul(handDir(side), 0.002 + 0.0012 * i), mul(handDir(az + 1.5708), 0.0014 * (i - n / 2))) : mul(handDir(side), 0.004 + 0.004 * i)), side, 1.5708 - lean, len, K.wid * (0.8 + 0.35 * rnd()), { arch: Math.min(K.arch * (0.3 + 1.2 * rnd()) * (0.5 + 0.7 * k), Math.max(0, room - len * lean) / (0.3 * len)), roll: K.roll * (rnd() - 0.5), keel: K.keel, flat: K.flat, snap: snap, foot: K.foot, tone: 0.84 + 0.3 * rnd(), brown: rnd() < K.brown ? 0.06 + 0.2 * rnd() : 0, gold: rnd() < (K.gold || 0) ? 0.3 + 0.5 * rnd() : 0 }, rnd);
     }
   }
   const slab = (B, pts, r0, r1, sides, c) => handTube(B.pig, pts, (k) => r0 + (r1 - r0) * k, sides, c, 0);
@@ -150,7 +151,7 @@
     for (let i = 0; i < n; i++) {
       const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), d = unit([Math.cos(i * GOLD) * r + 0.12 * (rnd() - 0.5), y, Math.sin(i * GOLD) * r + 0.12 * (rnd() - 0.5)]), u = _hdPerp(d), v = _hdCross(d, u), P = B.pig, base = P.pos.length / 3, w = rad * 0.4, t = 0.85 + 0.3 * rnd();
       const side = lit(mul(a, t), 0.15), crown = lit(mul(b, t), 0.2), at = rnd() * TAU, tip = add(add(c, mul(d, rad * (2.1 + 0.28 * rnd()))), mul(u, rad * 0.2 * (rnd() - 0.5)));
-      for (const [h, q, s] of [[0.88, 0.96, k0], [1.26, 0.94, side], [1.48, 0.36, crown]]) for (let j = 0; j < 5; j++) { const e = at + j / 5 * TAU; _hdVert(P, add(add(c, mul(d, rad * h)), add(mul(u, Math.cos(e) * w * q), mul(v, Math.sin(e) * w * q))), s, 9, 0); }
+      for (const [h, q, s] of [[0.88, 0.96, k0], [1.26, 0.94, side], [1.5, 0.47, crown]]) for (let j = 0; j < 5; j++) { const e = at + j / 5 * TAU; _hdVert(P, add(add(c, mul(d, rad * h)), add(mul(u, Math.cos(e) * w * q), mul(v, Math.sin(e) * w * q))), s, 9, 0); }
       _hdVert(P, tip, lit(hex(G.bur[3]), 0.2), 9, 0);
       for (let e = 0; e < 2; e++) for (let j = 0; j < 5; j++) { const p = base + e * 5 + j, q = base + e * 5 + (j + 1) % 5; P.idx.push(p, q, p + 5, q, q + 5, p + 5); }
       for (let j = 0; j < 5; j++) P.idx.push(base + 10 + j, base + 10 + (j + 1) % 5, base + 15);
@@ -171,8 +172,8 @@
   }
   function burreed(B, o) {
     const { rnd, H, W, stage } = o, dead = stage === 'dry', n = B.n(15, 7), R = W * 0.32, s = Math.min(1, H / 1.1);
-    const K = { n: dead ? 5 : 7, tall: [0.5, 0.97], lean: stage === 'leaf' ? [0.004, 0.07] : [0.03, 0.24], wid: 0.017, arch: stage === 'leaf' ? 0.12 : 0.7, roll: 1.2, keel: 0.7, foot: 0.7, brown: stage === 'seed' ? 0.5 : 0.1, gold: stage === 'seed' ? 0.3 : 0, snap: dead ? 0.55 : 0, sprawl: dead || stage === 'leaf' ? 0 : 0.4 };
-    const G = { bur: dead ? ['#4d3320', '#6e4c31', '#22160e', '#2a1b11'] : stage === 'seed' ? ['#668a28', '#a3b548', '#2c3a18', '#6d5d32'] : ['#5f8a24', '#9fbe4a', '#33471a', '#4a3a20'] };
+    const K = { n: dead ? 5 : 7, tall: [0.5, 0.97], lean: stage === 'leaf' ? [0.004, 0.07] : [0.03, 0.24], wid: 0.017, arch: stage === 'leaf' ? 0.12 : 0.7, roll: 1.2, keel: 0.7, foot: 0.7, brown: stage === 'seed' ? 0.3 : 0.1, gold: stage === 'seed' ? 0.12 : 0, snap: dead ? 0.55 : 0, sprawl: dead || stage === 'leaf' ? 0 : 0.4 };
+    const G = { bur: dead ? ['#4d3320', '#6e4c31', '#22160e', '#2a1b11'] : stage === 'seed' ? ['#54801f', '#8aae38', '#33291a', '#45341f'] : ['#4c8420', '#86b234', '#33301a', '#45341f'] };
     for (let i = 0; i < n; i++) {
       const foot = place(i, n, R, rnd), az = rnd() * TAU;
       shoot(B, foot, az, H * (0.82 + 0.16 * rnd()), W, K, rnd);
@@ -221,7 +222,7 @@
   }
   function ratroot(B, o) {
     const { rnd, H, W, stage } = o, dead = stage === 'dry', n = B.n(17, 8), R = W * 0.33;
-    const K = { n: 7, tall: [0.42, 0.97], lean: stage === 'leaf' ? [0.004, 0.08] : [0.016, 0.23], wid: 0.0138, arch: stage === 'leaf' ? 0.06 : 0.36, roll: 1.1, keel: 0.25, foot: 0.8, brown: stage === 'seed' ? 0.75 : 0.08, gold: stage === 'seed' ? 0.8 : 0, snap: stage === 'seed' ? 0.14 : 0, sprawl: stage === 'seed' ? 0.4 : stage === 'leaf' ? 0 : 0.06, flat: true };
+    const K = { n: 7, tall: [0.42, 0.97], lean: stage === 'leaf' ? [0.004, 0.08] : [0.02, 0.27], wid: 0.0138, arch: stage === 'leaf' ? 0.06 : 0.36, roll: 1.1, keel: 0.25, foot: 0.8, brown: stage === 'seed' ? 0.75 : 0.08, gold: stage === 'seed' ? 0.8 : 0, snap: stage === 'seed' ? 0.14 : 0, sprawl: stage === 'seed' ? 0.4 : stage === 'leaf' ? 0 : 0.06, flat: true };
     const F = stage === 'flower' ? ['#b4bb58', '#c9ce78', '#7f8a3a', '#ece4ae', 0.3] : stage === 'full' ? ['#7ba33c', '#93b650', '#4c6f27', '#b4633a', 0.5] : dead ? ['#5d4530', '#7a5c3f', '#2f2015', '#8b6d4d', 0.2] : ['#a79a52', '#b99a55', '#655c2b', '#b06a34', 0.35];
     for (let i = 0; i < n; i++) {
       const foot = place(i, n, R, rnd), bears = stage !== 'leaf' && i >= n * 0.35 && i % 5 < 4, az = bears ? Math.atan2(foot[2], foot[0]) + 0.9 * (rnd() - 0.5) : rnd() * TAU;
@@ -235,6 +236,7 @@
       const up1 = 0.46 + 0.15 * rnd(), side = az, at = add(foot, mul(handDir(side), 0.045)), el = 1.5708 - Math.min(0.17 + 0.14 * rnd(), Math.max(0.03, (0.62 * W - _hdLen(at)) / (0.95 * H)));      // (at the clump's outer side, where it is seen)
       sword(B, at, side, el, H * (0.78 + 0.14 * rnd()), 0.0125, { arch: 0.08, roll: 0.2, keel: 0.5, foot: 0.5, tone: 1.05, gold: K.gold ? 0.4 : 0 }, rnd);
       const from = add(at, mul(handDir(side, el), H * up1));
+      handTube(B.leaf, [sub(at, [0, 0.012, 0]), from], (k) => 0.0033 - 0.0008 * k, B.n(5, 3), [1.04, 1.03, 1], 0);      // (6 mm thick: seen from its edge the leaf alone was a hair)
       finger(B, from, handDir(side + 0.5 * (rnd() - 0.5), el - (0.66 + 0.3 * rnd())), 0.07 * (0.85 + 0.3 * rnd()) * Math.min(1, H / 0.7) * (dead ? 0.8 : stage === 'flower' ? 0.92 : 1.05), 0.0072 * (stage === 'full' ? 1.12 : dead ? 0.7 : 0.96), F, rnd);
     }
   }

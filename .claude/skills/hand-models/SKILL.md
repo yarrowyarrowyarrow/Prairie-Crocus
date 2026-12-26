@@ -258,7 +258,9 @@ Read this before step 3. Each cost a round of pictures at least once.
   was given three outlines before this was found, and the columbine's was
   striped). Where the veins are dark and sunk instead of pale, ask the shader
   for nothing (`u` of 9) and lay them on the blade as ribbons (`fan` in
-  `15zk-cinquefoils.js`, the large-leaved avens' round leaf).
+  `15zk-cinquefoils.js`, the large-leaved avens' round leaf). A smooth leaf is no
+  such case: without the shader's midrib and fold a glossy one is a plastic paddle,
+  white from end to end (V4.96's buckbean).
 - **A bud like a cut gem.** Ten sides with every other one proud by a sixth is
   a flat-faced pentagon, and shines like one: all six of that chunk's were. A
   ridge and two sides to a face (fifteen) is round between its ridges, and a
@@ -319,6 +321,13 @@ Read this before step 3. Each cost a round of pictures at least once.
   starting at the stalk, forward and back. Built as one sheet with a midrib from the lobes'
   ends it was a grass blade with a notch: two fans a half, from the stalk
   (`15zzs-arrowheads.js`, V4.96).
+- **Leaves on the water, draped.** Laid at heights of their own they cut through one
+  another; draped corner by corner over what is under them, a crowd of them is
+  crumpled paper. A leaf is stiff: `rest` (`15zzv-pondlilies.js`) tips each one the way
+  that lets it lie lowest on the others (V4.96).
+- **A shape read off one photograph.** The sharpest picture of an arrowhead leaf is of
+  the broadest one there is. Take a shape from what most of the photographs agree on,
+  and a surface from the sharpest (V4.96).
 - **What is low, photographed alone.** Every picture here stands a plant on open
   ground, and a yard's plants stand in beds: for 130 releases a drawn bed hid the
   low ones from eight metres on and no sheet showed it (V4.76). Before calling a

@@ -77,19 +77,14 @@
   }
 
   function build(B, o) {
-    const { rnd, H, W, stage } = o, rest = stage === 'rest', s = Math.min(1, H / 0.26), roots = 4, young = stage === 'bud' || stage === 'leaf';
+    const { rnd, H, W, stage } = o, rest = stage === 'rest', s = Math.min(1, H / 0.26), roots = 4, young = stage === 'bud' || stage === 'leaf', stems = [];
     for (let i = 0; i < roots; i++) {
       // The creeping stem, thick, ringed with old leaf bases: in the mud, unseen, while the plant is in leaf; the cold months leave it lying bare.
       const a = i * GOLD + 0.5 * rnd(), from = [Math.cos(a) * W * 0.05, 0.0005, Math.sin(a) * W * 0.05], pts = handPath(from, handDir(a, 0), handDir(a + 2.2 * (rnd() - 0.5), 0), W * (0.34 + 0.1 * rnd()), B.n(9, 2), 1).map((p, j, all) => [p[0], p[1] - 0.0043 - 0.007 * Math.max(0, 1 - 1.6 * j / (all.length - 1)), p[2]]), brown = handRgb(rest ? '#54402e' : '#6a6440'), scar = handRgb('#4c3f2b');
       if (rest) handTube(B.pig, pts, (k) => 0.0052 * s * (1 + 0.12 * Math.sin(k * 60)), B.n(7, 3), (k) => lit(mix(brown, scar, 0.5 + 0.5 * Math.sin(k * 60)), 0.1), 1);
       if (rest) { for (let j = 0, m = B.n(4, 2); j < m; j++) { const q = handAlong(pts, 0.3 + 0.7 * j / m), az = rnd() * TAU, l = 0.07 * s * (0.7 + 0.6 * rnd()); line(B.pig, handPath(q.at, handDir(az, 0.5), handDir(az, -0.05), l, 4, 0.6).map((p) => [p[0], Math.max(0.003, p[1]), p[2]]), 0.0016, 0.0009, B.n(4, 3), own('#6b5239', 0.1)); } continue; }
       const q = handAlong(pts, 0.86), az = a + 1.2 * (rnd() - 0.5), len = H * (0.68 + 0.16 * rnd()), stem = handPath(q.at, handDir(az, 1.38), handDir(az + 1, 1.5), len, B.n(6, 2), 1), top = handAlong(stem, 1);
-      const leaves = B.n(7, 4);
-      for (let j = 0; j < leaves; j++) {
-        const k = (j + 0.6) / leaves, q = handAlong(pts, 0.25 + 0.75 * k), az = a + (j % 2 ? 1 : -1) * (1.1 - 0.7 * k) + 0.7 * (rnd() - 0.5), tall = H * (0.34 + 0.34 * rnd()) * (young ? 0.8 : 1), lean = Math.min(0.2 + 0.4 * rnd(), Math.max(0.05, (0.56 * W - _hdDot(q.at, handDir(az))) / tall)), stalk = handPath(q.at, handDir(az, 1.5708 - lean * 1.3), handDir(az, 1.5708 - lean * 0.4), tall, B.n(5, 2), 1), tip = stalk[stalk.length - 1], face = handDir(az, 1.5708 - lean * 0.6);
-        handTube(B.pig, stalk, (e) => (e < 0.25 ? 0.0036 - 0.0068 * e : 0.0019) * s, B.n(6, 3), own(j % 3 ? '#8fae58' : '#a3966a', 0.25), 0);
-        leaf(B, tip, face, spare(face, sub(tip, handAlong(stem, Math.min(1, tip[1] / len)).at), stage === 'leaf' ? 9 : 0.1 * s, az), (0.062 + 0.018 * rnd()) * s * (young ? 0.82 : 1), young ? 0.35 + 0.35 * rnd() : 0.3 * rnd(), 0.88 + 0.24 * rnd(), rnd);
-      }
+      stems.push([stem, len]);
       if (stage === 'leaf') continue;
       // The flower stalk stands well over the leaves: a dense club, opening from below.
       const club = (stage === 'bud' ? 0.036 : 0.066) * s, seed = stage === 'seed';
@@ -103,6 +98,17 @@
         else if (open) star(B, add(end, mul(face, 0.004 * s)), face, 0.0098 * s * (0.92 + 0.16 * rnd()), rnd), handTube(B.pig, [end, add(end, mul(face, 0.0045 * s))], (e) => (0.0012 + 0.0008 * e) * s, B.n(5, 3), own('#d9d9b0', 0.4), 0);
         else bud(B, end, face, 0.0062 * s * (1.05 - 0.35 * e), 0.55 + 0.45 * rnd(), rnd);
       }
+    }
+    if (rest) return;
+    // The leaves come up one by one all over the mat, in a sunflower's order by where each one's top stands, on stalks a little aslant.
+    for (let j = 0, n = B.n(25, 14); j < n; j++) {
+      const r = 0.42 * W * Math.sqrt((j + 0.5) / n), t = j * GOLD + 0.4 * (rnd() - 0.5), az = t + 2.4 * (rnd() - 0.5), lean = 0.06 + 0.24 * rnd(), tall = H * (0.36 + 0.34 * rnd()) * (young ? 0.8 : 1);
+      const p = handPath([0, 0, 0], handDir(az, 1.5708 - lean * 1.5), handDir(az, 1.5708 - lean * 0.4), tall, B.n(5, 2), 1), e = p[p.length - 1]; let x = Math.cos(t) * r, z = Math.sin(t) * r, off = [9, 0, 9];
+      for (const [stem, len] of stems) { const q = handAlong(stem, Math.min(1, e[1] / len)).at, u = [x - q[0], 0, z - q[2]]; if (Math.hypot(u[0], u[2]) < Math.hypot(off[0], off[2])) off = u; }
+      const by = Math.hypot(off[0], off[2]), push = Math.max(0, 0.02 * s - by) / (by || 1); x += off[0] * push; z += off[2] * push;      // (none stands on a flower stalk)
+      const stalk = p.map((q) => [q[0] + x - e[0], q[1], q[2] + z - e[2]]), face = handDir(az, 1.5708 - lean * 0.8);
+      handTube(B.pig, stalk, (k) => (k < 0.25 ? 0.0036 - 0.0068 * k : 0.0019) * s, B.n(6, 3), own(j % 3 ? '#8fae58' : '#a3966a', 0.25), 0);
+      leaf(B, stalk[stalk.length - 1], face, stage === 'leaf' ? rnd() * TAU : spare(face, off, 0.1 * s, rnd() * TAU), (0.06 + 0.018 * rnd()) * s * (young ? 0.82 : 1), young ? 0.35 + 0.35 * rnd() : 0.42 * rnd(), 0.88 + 0.24 * rnd(), rnd);
     }
   }
   const stage = (p, month) => {
