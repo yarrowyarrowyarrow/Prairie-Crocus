@@ -4,14 +4,14 @@
  "sources": {
   "montana": {
    "name": "Conservation Trees and Shrubs for Montana",
-   "short": "Montana's planting guide",
+   "place": "Montana",
    "by": "USDA Natural Resources Conservation Service, Montana",
    "url": "https://www.nrcs.usda.gov/resources/guides-and-instructions/conservation-trees-and-shrubs-for-montana",
    "gives": "the height to expect twenty years after planting, in feet"
   },
   "alberta": {
    "name": "Shelterbelt Varieties for Alberta",
-   "short": "Alberta Agriculture",
+   "place": "Alberta",
    "by": "Alberta Agriculture",
    "url": "https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex981",
    "gives": "growth a year in centimetres, on fair ground and on good"

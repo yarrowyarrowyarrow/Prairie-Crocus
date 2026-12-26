@@ -20,6 +20,10 @@ years. Where the two agree there is no band, and the page says the USDA agrees.
 Where the USDA rates nothing, the page says the years are the catalogue's
 estimate (unknown is not absent: such a plant is never treated as slow).
 
+**A tree has no band** (V4.99, F407). The USDA also gives most trees' height at
+twenty years, and two planting guides do too; ``src/woody_growth.py`` grows a
+tree by those, and its page says them instead of a word for its rate.
+
 Qt-free and DB-free: a function of a plant record (any mapping with
 ``scientific_name``, ``growth_rate`` and ``years_to_maturity``).
 """
@@ -90,12 +94,19 @@ def _round(x: float) -> int:
     return int(x + 0.5)
 
 
+def _is_tree(plant: Mapping) -> bool:
+    return (plant.get("plant_type") or "").strip().lower() == "tree"
+
+
 def band(plant: Mapping) -> Optional[Band]:
     """The range the plant's sources leave, or ``None`` where no outside
-    source rates its growth (or it has no years of its own)."""
+    source rates its growth (or it has no years of its own). None for a tree
+    either (V4.99): the sources give a tree's height at twenty years, which
+    says more than a word for its rate, and ``woody_growth.after_twenty`` is
+    the range they leave."""
     theirs = usda(plant.get("scientific_name") or "").get("rate", "")
     years = _years(plant)
-    if theirs not in _RANK or years is None:
+    if theirs not in _RANK or years is None or _is_tree(plant):
         return None
     ours = (plant.get("growth_rate") or "").strip().lower()
     steps = _RANK[theirs] - _RANK[ours] if ours in _RANK else 0
@@ -114,11 +125,17 @@ def years_text(plant: Mapping) -> str:
     if b and b.spread:
         return f"{b.low} to {b.high}"
     y = _years(plant)
+    if y and y >= 100 and _is_tree(plant):
+        return "100 or more"            # nobody knows the figure (V4.99)
     return str(y) if y else ""
 
 
 def source_words(plant: Mapping) -> str:
-    """One sentence saying where the plant's growth rate comes from."""
+    """One sentence saying where the plant's growth rate comes from; a
+    tree's says how tall it is after twenty years, and by whom."""
+    if _is_tree(plant):
+        from src.woody_growth import after_words             # noqa: PLC0415
+        return after_words(plant)
     b = band(plant)
     if b is None:
         if not _years(plant) or not plant.get("scientific_name"):

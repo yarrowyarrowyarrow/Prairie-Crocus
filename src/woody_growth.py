@@ -154,11 +154,45 @@ def after_twenty(plant: Mapping, full_h: Optional[float] = None,
     return After(min(says.values()), x, max(says.values()), tuple(says))
 
 
-def sources(after: Optional[After]) -> list:
-    """The names of who says so, as a sentence uses them."""
+def _who(after: After) -> str:
+    """Who says so, as a sentence names them: "the USDA's figures and the
+    planting guides of Montana and Alberta"."""
     guides = _guides().get("sources") or {}
-    return [("the USDA" if k == "usda" else (guides.get(k) or {}).get("short", k))
-            for k in (after.by if after else ())]
+    places = [guides[k]["place"] for k in after.by if k in guides]
+    said = ["the USDA's figures"] if "usda" in after.by else []
+    if len(places) == 1:
+        said.append(f"{places[0]}'s planting guide")
+    elif places:
+        said.append(f"the planting guides of {' and '.join(places)}")
+    return " and ".join(said)
+
+
+def after_figure(plant: Mapping) -> str:
+    """"about 8 m (6 to 11 m)", or "about 6 m" where the sources agree."""
+    after = after_twenty(plant)
+    if after is None:
+        return ""
+    low, x, high = (int(v + 0.5) for v in after[:3])
+    return f"about {x} m" + (f" ({low} to {high} m)" if low != high else "")
+
+
+def after_words(plant: Mapping) -> str:
+    """"Twenty years after planting it stands about 8 m tall (6 to 11 m), by
+    the USDA's figures and the planting guides of Montana and Alberta." """
+    after = after_twenty(plant)
+    if after is None:
+        return ""
+    who = _who(after) or ("this catalogue's estimate: no outside source gives "
+                          "its height")
+    figure = after_figure(plant).replace(" m", " m tall", 1)
+    return f"Twenty years after planting it stands {figure}, by {who}."
+
+
+def years_words(plant: Mapping, years: float) -> str:
+    """"in about 12 years", and past a hundred no figure: nobody knows one."""
+    if _word(plant, "plant_type") == "tree" and years >= 100:
+        return "in a hundred years or more"
+    return f"in about {years:g} year{'' if years == 1 else 's'}"
 
 
 # ── The curve ───────────────────────────────────────────────────────────────

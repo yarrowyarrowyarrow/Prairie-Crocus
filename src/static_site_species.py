@@ -25,6 +25,7 @@ from src.static_site_gallery import gallery_html
 from src.static_site_points import occurrence_map
 from src.static_site_range import range_section
 from src.static_site_render import _crumb, _esc, _page, _swatch, _up
+from src.woody_growth import after_figure
 
 
 def colour_cell_html(entry: dict, primary: str, depth: int) -> str:
@@ -240,6 +241,7 @@ def _facts_table(entry: dict, colour_cell: str, depth: int,
         ("Mature spread", _esc(_metres(entry.get("mature_canopy_m")))),
         ("Spacing", _esc(_metres(entry.get("spacing_m")))),
         ("Years to maturity", _esc(_years(entry))),
+        ("Twenty years after planting", _esc(after_figure(entry))),
         ("Bloom", _esc(entry.get("bloom"))),
         ("Flower colour", colour_cell),
         ("In bloom", month_links),
