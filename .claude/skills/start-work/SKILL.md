@@ -35,6 +35,11 @@ git ls-remote --heads origin 'refs/heads/V[0-9]*' | sed 's#.*refs/heads/##' | so
   again. Before cutting, `git merge-base --is-ancestor origin/<last> HEAD` must
   say yes.
 - **Never cut from `main`**: it trails the newest V-branch by dozens of commits.
+- **A number is yours once it is on the server, not when you cut it.** Several
+  sessions work at once: on 26 December 2026 two cut V5.06 within the hour, and
+  the one that had not pushed became V5.07, its plan, its records and its tests
+  renamed. Push the first commit with the skip marker in its message (it builds
+  no release), and look at the server again before the push that ships.
 
 ### What the hook does, and what it leaves to you
 
